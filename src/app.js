@@ -23,7 +23,8 @@ let currentDetail;
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
-  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, editions[edition], yawOffset, light));
+  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, editions[edition], yawOffset, light),
+  (canvas, destination, yawOffset, light) => globe.renderPreview(canvas, editions.retail, yawOffset, light, destination));
 
 function currentPlace() {
   return state.catalog.zoneById.get(state.city || state.zone) || state.catalog.regionById.get(state.region);

@@ -112,11 +112,15 @@
   transition: transform 220ms ease, filter 220ms ease;
 }
 
-.worlds-body[data-world='outland']:not(:disabled) .worlds-object {
-  animation: worlds-outland-drift 13s ease-in-out infinite;
+.worlds-body:is([data-world='outland'], [data-world='argus']):not(:disabled) .worlds-object {
+  animation: worlds-fragment-drift 13s ease-in-out infinite;
 }
 
-@keyframes worlds-outland-drift {
+.worlds-body[data-world='argus']:not(:disabled) .worlds-object {
+  animation-delay: -6s;
+}
+
+@keyframes worlds-fragment-drift {
   0%, 100% { translate: 0 0; rotate: 0deg; }
   50% { translate: 3px -7px; rotate: 0.65 0.2 1 -4deg; }
 }
@@ -151,7 +155,7 @@
   text-shadow: 0 2px 7px #04070b;
 }
 
-.worlds-body[data-world='outland'] .worlds-name {
+.worlds-body:is([data-world='outland'], [data-world='argus']) .worlds-name {
   margin-top: -16%;
 }
 
@@ -325,7 +329,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .worlds-scene:not([hidden]),
-  .worlds-body[data-world='outland']:not(:disabled) .worlds-object { animation: none; }
+  .worlds-body:is([data-world='outland'], [data-world='argus']):not(:disabled) .worlds-object { animation: none; }
   .worlds-object, .worlds-sun, .worlds-body, .worlds-moon, .worlds-body:disabled,
   .worlds-observatory, .worlds-observatory[data-unavailable] { transition: none; }
 }

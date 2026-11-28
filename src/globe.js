@@ -1,4 +1,4 @@
-import { drawGlobeOverlay, escape } from './cartography.js';
+import { escape } from './cartography.js';
 import { drawPaintedOverlays } from './globe-overlays.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
@@ -33,7 +33,6 @@ function artOverlay(state, project, width, height, scale) {
   const { catalog } = state;
   const selected = catalog.regionById.get(state.region);
   if ((!selected || isAzeroth(selected)) && scale < 1.23) {
-    if (state.edition === 'forever' && !state.hubs) return drawGlobeOverlay({ ...state, gameArt: true }, project, width, height);
     return catalog.regions.filter(region => isAzeroth(region) && region.id !== 'zephras-isle').map(region => {
       const [x, y, depth] = project(...regionAnchor(state.edition, region));
       if (depth < .21 || x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
@@ -158,7 +157,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       const azeroth = (state.catalog.regionById.get(state.region)?.world || 'azeroth') === 'azeroth';
       overlay.innerHTML = (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition) : '') +
-        drawPaintedOverlays(state, project, width, height, view.scale, visibleBase,
+        drawPaintedOverlays(state, project, width, height, view.scale, visibleBase?.catalog === state.catalog ? visibleBase : null,
           artOverlay(state, project, width, height, view.scale));
       lastFrame = -Infinity;
     }
@@ -226,7 +225,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     if (!bases.has(key)) {
       const tint = world === 'draenor' ? [70, 101, 106] : world === 'argus' ? [65, 65, 81] : [64, 68, 80];
       const base = world !== 'azeroth'
-        ? Promise.resolve({ image: paintedOcean({ tint }), regions: new Map() })
+        ? Promise.resolve({ image: paintedOcean({ tint }), regions: new Map(), catalog })
         : canonicalSurface(catalog);
       bases.set(key, base.catch(error => {
         bases.delete(key);
@@ -247,7 +246,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       ? await loadPaintedGlobe(catalog.image, ids)
       : composeRetailWorld(await imageAt(catalog.image), catalog.regions, ids);
     const image = regions.size ? composeChart(base, [...regions.values()]) : base;
-    return { image, regions };
+    return { image, regions, catalog };
   }
 
   async function paintGameMap(request, focus) {
@@ -264,6 +263,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       overlayKey = undefined;
       element.dataset.texture = 'game';
       element.dataset.artLevel = stage;
+      element.dataset.artPlace = stage === 'zone' ? place?.id || '' : region?.id || 'world';
       element.dataset.zoneTiles = count;
       lastFrame = -Infinity;
       schedule();
@@ -303,7 +303,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
         const span = Math.max(w, h);
         const width = span * 1.35;
         const height = width * artwork.height / artwork.width * 1.24;
-        const rect = [x + (w - width) / 2, y + (h - height) / 2, width, height];
+        const landmark = place.detailAnchor && place.anchor
+          ? chartPoint(regionChart(region), ...place.anchor) : [x + w / 2, y + h / 2];
+        const [u, v] = place.detailAnchor || [.5, .5];
+        const rect = [landmark[0] - width * u, landmark[1] - height * v, width, height];
         install(base, [{ image: artwork, rect, masked: true, reveal: [2.1, 3.25] }], 'zone', 1);
         return;
       }
@@ -348,7 +351,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     return null;
   }
 
-  function renderPreview(canvas, catalog, yawOffset = 0, light) {
+  function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth') {
     let preview = worldPreviews.get(canvas);
     if (!preview) {
       preview = { surface: createSurface(canvas) };
@@ -358,8 +361,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     preview.light = light;
     const show = () => {
       const size = 248;
-      preview.surface.draw(size, size, [size / 2, size / 2], size * .4,
-        { ...initialView, yaw: initialView.yaw + preview.yawOffset }, -1, 0, preview.light);
+      const yaws = { azeroth: initialView.yaw, draenor: 0 };
+      const view = { ...initialView, yaw: yaws[destination] + preview.yawOffset };
+      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, view, -1, 0, preview.light);
     };
     if (preview.catalog === catalog) {
       if (preview.ready) show();
@@ -367,9 +371,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     }
     preview.catalog = catalog;
     preview.ready = false;
-    baseAt(catalog, null).then(base => {
+    const region = catalog.regionById.get(destination);
+    const layers = region ? regionLayer(catalog, region).then(layer => [layer]) : Promise.resolve([]);
+    Promise.all([baseAt(catalog, region), layers]).then(([base, details]) => {
       if (preview.catalog !== catalog) return;
-      preview.surface.texture(base.image, [], catalog.id === 'classic' ? 'classic' : undefined);
+      preview.surface.texture(base.image, details, catalog.id === 'classic' ? 'classic' : region?.world);
       preview.ready = true;
       show();
     }).catch(() => {
@@ -420,7 +426,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       return zone && zone.id !== (state.city || state.zone) ? ['zone', zone.id] : null;
     }
     const atlas = state.catalog.regions.filter(isAzeroth);
-    const canonical = visibleBase?.regions;
+    const canonical = visibleBase?.catalog === state.catalog ? visibleBase.regions : null;
     const matched = canonical && atlas.find(region => {
       const layer = canonical.get(region.id);
       if (!layer || !inside(...coordinates, layer.rect)) return false;

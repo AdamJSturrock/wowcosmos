@@ -48,10 +48,11 @@ export function zoneMosaic(region, targets, tiles, land) {
   for (const { image, place } of tiles) {
     const frame = localZoneChart(region, place);
     const [left, top, w, h] = frame;
-    const size = Math.min(1, 1080 / image.naturalWidth);
-    map.width = stencil.width = Math.max(1, Math.round(image.naturalWidth * size));
-    map.height = stencil.height = Math.max(1, Math.round(image.naturalHeight * size));
-    tile.drawImage(image, 0, 0, map.width, map.height);
+    const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
+    const size = Math.min(1, 1080 / sourceWidth);
+    map.width = stencil.width = Math.max(1, Math.round(sourceWidth * size));
+    map.height = stencil.height = Math.max(1, Math.round(sourceHeight * size));
+    tile.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, map.width, map.height);
     const target = targetById.get(place.id);
     if (target?.paths.length) {
       trace(mask, target.paths, frame, map.width, map.height);
