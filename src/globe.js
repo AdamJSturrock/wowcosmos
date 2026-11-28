@@ -4,6 +4,8 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
 import { maskRegion } from './region-mask.js';
+import { suppressContinentTitle } from './map-lettering.js';
+import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
 import { nearbyZones, zoneMosaic } from './zone-mosaic.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
@@ -17,11 +19,11 @@ const isAzeroth = region => !region.world || region.world === 'azeroth';
 const inside = (x, y, [left, top, width, height]) =>
   x >= left && x <= left + width && y >= top && y <= top + height;
 
-function marker(kind, id, label, x, y, path, active = false) {
+function marker(kind, id, label, x, y, path, active = false, coast) {
   const text = escape(label);
   const width = Math.max(44, label.length * (kind === 'region' ? 6.2 : 5.5) + 17);
   return `<g class="map-target globe-${kind}${active ? ' active-zone' : ''}" data-action="${kind}" data-id="${escape(id)}" role="button" tabindex="0" aria-label="${text}">
-    ${path ? `<path class="zone-hit" d="${path}"/>` : ''}
+    ${path ? `<path class="zone-hit" d="${path}" ${coast ? `clip-path="url(#${coast})"` : ''}/>` : ''}
     ${kind === 'zone' ? `<circle class="zone-dot" r="3.7" cx="${x}" cy="${y}"/><circle class="zone-target-dot" r="11" cx="${x}" cy="${y}"/>` : ''}
     <g class="globe-label" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <rect x="${-width / 2}" y="-11" width="${width}" height="22" rx="11"/>
@@ -30,7 +32,7 @@ function marker(kind, id, label, x, y, path, active = false) {
   </g>`;
 }
 
-function artOverlay(state, project, width, height, scale) {
+function artOverlay(state, project, width, height, scale, coastClips) {
   const { catalog } = state;
   const selected = catalog.regionById.get(state.region);
   if ((!selected || isAzeroth(selected)) && scale < 1.23) {
@@ -43,10 +45,10 @@ function artOverlay(state, project, width, height, scale) {
   }
   const visibleRegions = selected && !isAzeroth(selected) ? [selected] :
     catalog.regions.filter(region => isAzeroth(region) && (region.id === state.region || region.id !== 'zephras-isle'));
-  return visibleRegions.map(region => regionOverlay(state, region, project, width, height)).join('');
+  return visibleRegions.map(region => regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id)).join('');
 }
 
-function regionOverlay(state, region, project, width, height) {
+function regionOverlay(state, region, project, width, height, coast) {
   const { catalog } = state;
   const current = state.city || state.zone;
   const frame = regionChart(region);
@@ -60,7 +62,7 @@ function regionOverlay(state, region, project, width, height) {
         <title>${zaralekEntrance.name}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
     }
     const path = registered ? targetPath(paths, project) : '';
-    return marker('zone', zone.id, zone.name, x, y, path, zone.id === current);
+    return marker('zone', zone.id, zone.name, x, y, path, zone.id === current, coast);
   }).join('');
   return targets + plazas.map(zone => {
     const layout = zone.layout;
@@ -166,10 +168,20 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       overlayKey = key;
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       const azeroth = (state.catalog.regionById.get(state.region)?.world || 'azeroth') === 'azeroth';
-      overlay.innerHTML = (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition,
+      const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
+      const coastClips = new Map();
+      for (const [id, layer] of base?.regions || []) {
+        const [main, ...islands] = layer.shoreline || [];
+        if (!main) continue;
+        const shape = targetPath([main], project);
+        if (shape) coastClips.set(id, { id: `coast-${id}`, path: shape + targetPath(islands, project) });
+      }
+      const clipDefinitions = coastClips.size ? '<defs>' + [...coastClips.values()].map(clip =>
+        `<clipPath id="${clip.id}"><path d="${clip.path}" clip-rule="evenodd"/></clipPath>`).join('') + '</defs>' : '';
+      overlay.innerHTML = clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition,
           state.region === 'kalimdor' && state.edition !== 'retail' ? regionChart(state.catalog.regionById.get('kalimdor')) : undefined) : '') +
-        drawPaintedOverlays(state, project, width, height, view.scale, visibleBase?.catalog === state.catalog ? visibleBase : null,
-          artOverlay(state, project, width, height, view.scale));
+        drawPaintedOverlays(state, project, width, height, view.scale, base,
+          artOverlay(state, project, width, height, view.scale, coastClips), coastClips);
       lastFrame = -Infinity;
     }
     if (now - lastFrame >= (surface.frameInterval ?? 0)) {
@@ -222,12 +234,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
           const [left, top, width, height] = regionChart(region);
           const landRings = catalog.targets.get(region.id).filter(target => target.registered)
             .flatMap(target => target.paths.map(ring => ring.map(([x, y]) => [(x - left) / width, (y - top) / height])));
-          artwork = maskRegion(image, region, catalog.id, landRings);
+          artwork = suppressContinentTitle(maskRegion(image, region, catalog.id, landRings), region, catalog.id);
         }
         const verifiedCoast = catalog.id !== 'retail' || ['kalimdor', 'eastern-kingdoms', 'dragon-isles'].includes(region.id);
         const isCutout = verifiedCoast || !isAzeroth(region) || Boolean(region.diagram);
-        return { image: artwork, rect: regionChart(region),
-          masked: isCutout,
+        const rect = regionChart(region);
+        const shoreline = verifiedCoast && region.id !== 'zephras-isle' ? shorelineOutline(artwork, rect) : [];
+        return { image: artwork, rect, shoreline, masked: isCutout,
           reveal: isAzeroth(region) ? undefined : [.48, .75] };
       });
       regionalLayers.set(key, layer.catch(error => {
@@ -577,6 +590,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
 
   element.addEventListener('wheel', event => {
     event.preventDefault();
+    if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+      const factor = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+      rotate(-(event.deltaX || event.deltaY) * factor, 0);
+      return;
+    }
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1);
     zoom(Math.exp(Math.max(-145, Math.min(145, -delta)) * .00175), event.clientX, event.clientY);
   }, { passive: false });

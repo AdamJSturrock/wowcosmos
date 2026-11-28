@@ -4,6 +4,7 @@ import { chartPoint, localZoneChart, regionChart, targetPath } from './map-proje
 import { paintedFlights } from './painted-flights.js';
 import { buildPaintedTravel } from './painted-travel.js';
 import { aqScarabWall } from './aq-layout.js';
+import { theramoreMap } from './kalimdor-art-layout.js';
 import { subdividePath, visiblePath } from './sphere.js';
 
 const travelByBase = new WeakMap();
@@ -61,13 +62,15 @@ function flightOverlay(state, project, width, height, scale) {
   }).join('');
 }
 
-function factionOverlay(state, project) {
+function factionOverlay(state, project, coastClips) {
   if (!state.factions || state.edition === 'retail') return '';
   return state.catalog.regions.map(region => state.catalog.targets.get(region.id).map(target => {
     const { zone, paths, registered } = target;
     const style = factions[zone.faction];
     const d = registered && style && targetPath(paths, project);
-    return d ? `<path class="painted-faction" d="${d}" fill="${style.color}" stroke="${style.color}"/>` : '';
+    const clip = coastClips.get(region.id);
+    return d ? `<path class="painted-faction" d="${d}" fill="${style.color}" stroke="${style.color}"
+      ${clip ? `clip-path="url(#${clip.id})"` : ''}/>` : '';
   }).join('')).join('');
 }
 
@@ -80,7 +83,9 @@ function placeOverlay(state, project, width, height, scale) {
   const rect = localZoneChart(catalog.regionById.get(zone.region), zone);
   return attached.map((place, id) => {
     if (place.kind === 'capital' || !Number.isFinite(place.x) || !Number.isFinite(place.y)) return '';
-    const point = showPoint(project, chartPoint(rect, place.x, place.y), width, height);
+    const location = state.edition === 'forever' && zone.id === theramoreMap.zone && place.name === 'Theramore Isle'
+      ? theramoreMap.settlement : [place.x, place.y];
+    const point = showPoint(project, chartPoint(rect, ...location), width, height);
     if (!point) return '';
     const name = escape(place.name);
     return `<g class="map-target painted-hub" data-action="${state.city ? 'landmark' : 'hub'}" data-id="${id}" role="button"
@@ -99,10 +104,10 @@ function scarabWall(state, project, width, height) {
     <title>${escape(aqScarabWall.name)}</title><circle r="8"/><text y="3.5">◈</text></g>`;
 }
 
-export function drawPaintedOverlays(state, project, width, height, scale, base, interaction) {
+export function drawPaintedOverlays(state, project, width, height, scale, base, interaction, coastClips) {
   const world = state.catalog.regionById.get(state.region)?.world;
   if (world && world !== 'azeroth') return interaction;
-  return factionOverlay(state, project) + flightOverlay(state, project, width, height, scale) + interaction +
+  return factionOverlay(state, project, coastClips) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
     scarabWall(state, project, width, height);
 }

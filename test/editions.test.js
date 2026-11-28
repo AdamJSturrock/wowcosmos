@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions, focusFor } from '../src/editions.js';
-import { chartPoint, regionChart, zoneAt } from '../src/map-projection.js';
+import { centeredView, projectSphere } from '../src/sphere.js';
+import { chartPoint, localZoneChart, regionChart, zoneAt } from '../src/map-projection.js';
 
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
@@ -61,4 +62,18 @@ test('Retail portals use their own maps and leave the historical catalogs intact
     assert.equal(edition.zoneById.has('deepholm'), false);
     assert.equal(edition.zoneById.has('ahnqiraj-the-fallen-kingdom'), false);
   }
+});
+
+test('city map artwork keeps its native proportions when facing the camera', () => {
+  const { forever } = editions;
+  const region = forever.regionById.get('kalimdor');
+  const city = forever.zoneById.get('orgrimmar');
+  const rect = localZoneChart(region, city);
+  const point = chartPoint(rect, .5, .5);
+  const view = centeredView(...point, 1);
+  const [left] = projectSphere(...chartPoint(rect, 0, .5), view);
+  const [right] = projectSphere(...chartPoint(rect, 1, .5), view);
+  const [, top] = projectSphere(...chartPoint(rect, .5, 0), view);
+  const [, bottom] = projectSphere(...chartPoint(rect, .5, 1), view);
+  assert.ok(Math.abs((right - left) / (top - bottom) - 1.5) < .015);
 });
