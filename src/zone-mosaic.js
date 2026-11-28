@@ -84,5 +84,5 @@ export function zoneMosaic(region, targets, tiles, land) {
     const [left, top, w, h] = landFrame;
     paint.drawImage(land, (left - x) * density, (top - y) * density, w * density, h * density);
   }
-  return { image: canvas, rect, masked: true, reveal: [2.1, 3.25] };
+  return { image: canvas, rect, masked: true, reveal: [1.95, 2.85] };
 }

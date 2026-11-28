@@ -64,7 +64,7 @@ export function zoneTargets(zones, frame, outlines = {}) {
     });
     const fallback = [zone.x / 1000 - .046, zone.y / 900 - .06, zone.x / 1000 + .046, zone.y / 900 + .06];
     const bounds = zone.bounds || fallback;
-    const registered = outlines[zone.id];
+    const registered = zone.outline || outlines[zone.id];
     const rings = registered?.length ? registered : [clipBounds(points, bounds)];
     const center = [zone.x / 1000, zone.y / 900];
     const largest = rings.reduce((a, b) => b.length > a.length ? b : a, []);

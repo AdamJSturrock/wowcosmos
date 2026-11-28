@@ -1,0 +1,257 @@
+import { chartPoint, localZoneChart } from './map-projection.js';
+import { routes, stops } from './travel.js';
+
+// World chart units. The same masked continent layers used to paint the globe
+// define the solid cells, so the sea lanes follow the coastline users see.
+const left = 120;
+const top = 90;
+const step = 2;
+const width = 500;
+const height = 355;
+const solidAlpha = 65;
+const move = [
+  [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
+  [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [1, 1, Math.SQRT2],
+];
+const indexAt = ([x, y]) => {
+  const u = Math.floor((x - left) / step);
+  const v = Math.floor((y - top) / step);
+  return u >= 0 && u < width && v >= 0 && v < height ? v * width + u : -1;
+};
+const pointAt = index => [left + step * (index % width + .5), top + step * (Math.floor(index / width) + .5)];
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function coastGrid(layers) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const paint = canvas.getContext('2d', { willReadFrequently: true });
+  for (const { image, rect: [x, y, w, h] } of layers.values()) {
+    paint.drawImage(image, (x - left) / step, (y - top) / step, w / step, h / step);
+  }
+  const { data } = paint.getImageData(0, 0, width, height);
+  return Uint8Array.from({ length: width * height }, (_, index) => Number(data[index * 4 + 3] >= solidAlpha));
+}
+
+function waterAt(grid, point) {
+  const index = indexAt(point);
+  return index >= 0 && !grid[index];
+}
+
+function openLine(grid, a, b) {
+  const samples = Math.max(1, Math.ceil(distance(a, b) * 1.4));
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples;
+    if (!waterAt(grid, [a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t])) return false;
+  }
+  return true;
+}
+
+function safePoint(grid, anchor, limit, landward) {
+  let best;
+  let cost = Infinity;
+  const [x, y] = anchor;
+  for (let dy = -limit; dy <= limit; dy += step) {
+    for (let dx = -limit; dx <= limit; dx += step) {
+      const index = indexAt([x + dx, y + dy]);
+      if (index < 0 || grid[index]) continue;
+      const candidate = pointAt(index);
+      if (landward) {
+        const [ox, oy] = landward;
+        const shore = [4, 8, 12].some(dist => !waterAt(grid, [candidate[0] + ox * dist, candidate[1] + oy * dist]));
+        const sea = [4, 8].every(dist => waterAt(grid, [candidate[0] - ox * dist, candidate[1] - oy * dist]));
+        if (!shore || !sea) continue;
+      }
+      const score = Math.hypot(dx, dy * 1.35);
+      if (score >= cost) continue;
+      best = candidate;
+      cost = score;
+    }
+  }
+  return best;
+}
+
+function push(heap, entry) {
+  let index = heap.length;
+  heap.push(entry);
+  while (index > 0) {
+    const parent = (index - 1) >> 1;
+    if (heap[parent][1] <= entry[1]) break;
+    heap[index] = heap[parent];
+    index = parent;
+  }
+  heap[index] = entry;
+}
+
+function pop(heap) {
+  const first = heap[0];
+  const last = heap.pop();
+  if (!heap.length) return first;
+  let index = 0;
+  while (index * 2 + 1 < heap.length) {
+    let child = index * 2 + 1;
+    if (child + 1 < heap.length && heap[child + 1][1] < heap[child][1]) child++;
+    if (heap[child][1] >= last[1]) break;
+    heap[index] = heap[child];
+    index = child;
+  }
+  heap[index] = last;
+  return first;
+}
+
+function simplify(grid, path) {
+  const result = [path[0]];
+  let index = 0;
+  while (index < path.length - 1) {
+    let next = Math.min(path.length - 1, index + 36);
+    while (next > index + 1 && !openLine(grid, path[index], path[next])) next--;
+    result.push(path[next]);
+    index = next;
+  }
+  return result;
+}
+
+function aroundLand(grid, start, finish) {
+  if (openLine(grid, start, finish)) return [start, finish];
+  const from = indexAt(start);
+  const to = indexAt(finish);
+  const costs = new Float32Array(grid.length).fill(Infinity);
+  const parents = new Int32Array(grid.length).fill(-1);
+  const settled = new Uint8Array(grid.length);
+  const queue = [];
+  costs[from] = 0;
+  push(queue, [from, distance(start, finish)]);
+  while (queue.length) {
+    const [current] = pop(queue);
+    if (settled[current]) continue;
+    if (current === to) break;
+    settled[current] = 1;
+    const u = current % width;
+    const v = Math.floor(current / width);
+    for (const [dx, dy, effort] of move) {
+      if (u + dx < 0 || u + dx >= width || v + dy < 0 || v + dy >= height) continue;
+      const next = current + dx + dy * width;
+      if (grid[next] || settled[next] || grid[current + dx] || grid[current + dy * width]) continue;
+      const cost = costs[current] + effort * step;
+      if (cost >= costs[next]) continue;
+      costs[next] = cost;
+      parents[next] = current;
+      push(queue, [next, cost + distance(pointAt(next), finish)]);
+    }
+  }
+  if (parents[to] === -1) return null;
+  const path = [finish];
+  for (let current = parents[to]; current !== from; current = parents[current]) path.push(pointAt(current));
+  path.push(start);
+  return simplify(grid, path.reverse());
+}
+
+const portOffsets = {
+  auberdine: [[.36, .45], [1, 0]], 'rutheran-village': [[.55, .93], [0, -1]],
+  'stormwind-harbor': [[.03, .13], [1, 0]], menethil: [[.05, .59], [1, 0]],
+  southshore: [[.50, .58], [0, -1]], theramore: [[.72, .57], [-1, 0]],
+  'feathermoon-stronghold': [[.32, .46], [-1, 0]], 'forgotten-coast': [[.44, .43], [1, 0]],
+  ratchet: [[.64, .39], [-1, 0]], 'booty-bay': [[.27, .77], [1, 0]],
+  'steamwheedle-port': [[.67, .22], [-1, 0]], 'powderfuse-port': [[.86, .55], [-1, 0]],
+};
+
+const northernPassage = [[268, 151], [357, 139], [439, 155], [508, 194], [540, 246]];
+const sailingCorridors = {
+  'stormwind-auberdine': [[688, 483], [613, 419], [569, 335], ...northernPassage.toReversed()],
+  'auberdine-menethil': [...northernPassage, [617, 315], [764, 357]],
+  'menethil-southshore': [[777, 352], [786, 329]],
+  'southshore-auberdine': [[757, 317], [626, 292], ...northernPassage.toReversed()],
+  'menethil-theramore': [[760, 377], [675, 419], [566, 473]],
+  'rutheran-auberdine': [],
+  'feathermoon-ferry': [],
+  'ratchet-booty-bay': [[522, 418], [604, 501], [713, 594]],
+  'steamwheedle-powderfuse': [[552, 597], [655, 630], [774, 674], [869, 678], [930, 635], [969, 571], [968, 485]],
+};
+
+const foreverOnly = new Set(['stormwind-auberdine', 'menethil-southshore', 'southshore-auberdine', 'steamwheedle-powderfuse']);
+
+function endpoint(catalog, id, grid) {
+  const stop = stops[id];
+  const zone = catalog.zoneById.get(stop.zone);
+  const region = catalog.regionById.get(zone?.region);
+  if (!region) return null;
+  let frame = localZoneChart(region, zone);
+  let offsets = [stop.x, stop.y];
+  if (id.endsWith('-tram')) {
+    const city = (id === 'stormwind-tram' && catalog.zoneById.get(catalog.id === 'classic' ? 'stormwind-city' : 'stormwind')) ||
+      (id === 'ironforge-tram' && catalog.zoneById.get('ironforge'));
+    if (city) {
+      frame = localZoneChart(region, city);
+      offsets = id === 'stormwind-tram' ? [.84, .33] : [.77, .35];
+    }
+  }
+  let point = chartPoint(frame, ...offsets);
+  const dock = portOffsets[id];
+  if (dock) {
+    point = chartPoint(frame, ...dock[0]);
+    const shore = safePoint(grid, point, 38, dock[1]) || safePoint(grid, point, 68, dock[1]);
+    if (!shore) return null;
+    point = shore;
+  }
+  return { id, ...stop, region: region.id, point };
+}
+
+function boatLine(grid, from, to, hints) {
+  const waypoints = [from, ...hints.map(hint => safePoint(grid, hint, 30)).filter(Boolean), to];
+  const points = [from];
+  for (const [i, next] of waypoints.slice(1).entries()) {
+    const leg = aroundLand(grid, waypoints[i], next);
+    if (!leg) return null;
+    points.push(...leg.slice(1));
+  }
+  const rounded = points.slice(1, -1).flatMap((point, i) => {
+    const approach = (neighbor) => {
+      const t = Math.min(.26, 14 / distance(point, neighbor));
+      return point.map((value, axis) => value + (neighbor[axis] - value) * t);
+    };
+    const entry = approach(points[i]);
+    const exit = approach(points[i + 2]);
+    const arc = Array.from({ length: 6 }, (_, sample) => {
+      const t = sample / 5;
+      return point.map((value, axis) =>
+        (1 - t) ** 2 * entry[axis] + 2 * t * (1 - t) * value + t ** 2 * exit[axis]);
+    });
+    return arc.slice(1).every((next, j) => openLine(grid, arc[j], next)) ? arc : [point];
+  });
+  return [from, ...rounded, to];
+}
+
+function inlandLine(from, to, mode) {
+  const [x, y] = from;
+  const dx = to[0] - x;
+  const dy = to[1] - y;
+  const bow = mode === 'tram' ? .07 : .16;
+  return Array.from({ length: 17 }, (_, i) => {
+    const t = i / 16;
+    const curve = Math.sin(t * Math.PI) * bow;
+    return [x + dx * t + dy * curve, y + dy * t - dx * curve];
+  });
+}
+
+export function buildPaintedTravel(catalog, layers) {
+  if (catalog.id === 'retail') return [];
+  const grid = layers.size ? coastGrid(layers) : null;
+  const endpoints = new Map();
+  function getStop(id) {
+    if (!endpoints.has(id)) endpoints.set(id, endpoint(catalog, id, grid));
+    return endpoints.get(id);
+  }
+  return routes.flatMap(route => {
+    if (route.mode === 'airship' || route.mode === 'boat' && !grid ||
+      catalog.id === 'classic' && foreverOnly.has(route.id)) return [];
+    const from = getStop(route.from);
+    const to = getStop(route.to);
+    if (!from || !to) return [];
+    const points = route.mode === 'boat'
+      ? boatLine(grid, from.point, to.point, sailingCorridors[route.id])
+      : inlandLine(from.point, to.point, route.mode);
+    if (!points) return [];
+    const registeredRoute = catalog.id === 'classic' ? { ...route, directed: false } : route;
+    return [{ route: registeredRoute, points, from, to }];
+  });
+}

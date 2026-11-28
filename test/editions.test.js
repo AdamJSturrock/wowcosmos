@@ -34,3 +34,31 @@ test('a point at a registered zone center selects a zone and focuses the same gl
     assert.ok(zoom.scale > focusFor(region).scale);
   }
 });
+
+test('historical zone highlights follow registered rings instead of area boxes', () => {
+  for (const [edition, count] of [[editions.forever, 43], [editions.classic, 40]]) {
+    const targets = [...edition.targets.values()].flat();
+    assert.equal(targets.filter(target => target.registered).length, count);
+    const barrens = targets.find(target => target.zone.id === 'the-barrens');
+    assert.ok(barrens.paths[0].length > 20);
+  }
+});
+
+test('Stormwind is linked from Elwynn art in each historical edition', () => {
+  for (const [edition, id] of [[editions.forever, 'stormwind'], [editions.classic, 'stormwind-city']]) {
+    const stormwind = edition.zoneById.get(id);
+    assert.equal(stormwind.zone, 'elwynn-forest');
+    assert.ok(stormwind.layout.zoneOutline[0].length > 20);
+    assert.ok(focusFor(edition.regionById.get('eastern-kingdoms'), stormwind).scale > 12);
+  }
+});
+
+test('Retail portals use their own maps and leave the historical catalogs intact', () => {
+  const { retail, forever, classic } = editions;
+  assert.equal(retail.zoneById.get('deepholm').region, 'the-maelstrom');
+  assert.equal(retail.zoneById.get('ahnqiraj-the-fallen-kingdom').region, 'kalimdor');
+  for (const edition of [forever, classic]) {
+    assert.equal(edition.zoneById.has('deepholm'), false);
+    assert.equal(edition.zoneById.has('ahnqiraj-the-fallen-kingdom'), false);
+  }
+});

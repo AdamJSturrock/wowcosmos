@@ -9,6 +9,7 @@ import { foreverZoneBounds } from './forever-bounds.js';
 import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
 import { argusLayouts } from './argus-layout.js';
 import { maelstromRegion, deepholm } from './retail-maelstrom.js';
+import { aqOutdoor } from './aq-layout.js';
 import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
@@ -41,7 +42,10 @@ const foreverCapitals = cities.map(city => {
 
 function createEdition(id, name, regions, places, image, art, summary) {
   const layouts = id === 'forever' ? capitalLayouts : id === 'classic' ? classicCapitalLayouts : {};
-  const zones = places.map(place => {
+  const landmarks = new Map(foreverZones.map(zone => [zone.id, zone]));
+  const zones = places.map(raw => {
+    const inherited = id === 'classic' && landmarks.get(raw.id);
+    const place = inherited ? { ...raw, faction: inherited.faction } : raw;
     const layout = place.kind === 'capital' && layouts[place.id];
     if (!layout) return place;
     const parent = places.find(zone => zone.id === layout.zone);
@@ -96,7 +100,7 @@ export const editions = {
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
   retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion],
-    [...retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id] })), deepholm],
+    [...retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id] })), deepholm, { ...aqOutdoor, zone: undefined }],
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };
 

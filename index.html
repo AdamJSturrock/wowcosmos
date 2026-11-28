@@ -37,14 +37,11 @@
     </aside>
     <main class="map-shell" aria-label="Interactive atlas">
       <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
-      <div class="map-style" role="group" aria-label="Map style">
-        <button type="button" id="game-art-mode" aria-pressed="true">Game art</button>
-        <button type="button" id="atlas-mode" aria-pressed="false">Atlas overlays</button>
-      </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
         <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
-        <button id="routes-toggle" type="button" aria-pressed="true"><span class="route-icon" aria-hidden="true">⤜</span> Routes</button>
+        <button id="routes-toggle" type="button" aria-pressed="false"><span class="route-icon" aria-hidden="true">⤜</span> Routes</button>
+        <button id="flights-toggle" type="button" aria-pressed="false"><span aria-hidden="true">⌁</span> Flights</button>
       </div>
       <div id="worlds-scene" hidden aria-label="Worlds of Warcraft"></div>
       <div id="globe-view" class="globe-view" role="group" tabindex="0" aria-label="3D globe of Azeroth. Drag or use arrow keys to rotate.">
@@ -52,10 +49,6 @@
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
         <button class="globe-inset" type="button" data-action="region" data-id="zephras-isle"><span aria-hidden="true">✦</span> Zephras Isle</button>
       </div>
-      <svg id="map" role="group" aria-label="Map of Azeroth. Use arrow keys to pan and plus or minus to zoom." tabindex="0" xmlns="http://www.w3.org/2000/svg">
-        <defs id="map-defs"></defs>
-        <g id="map-content"></g>
-      </svg>
       <div class="map-title" aria-live="polite" aria-atomic="true">
         <p id="map-kicker"></p>
         <h2 id="map-title"></h2>
