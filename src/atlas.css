@@ -241,7 +241,7 @@ button { cursor: pointer; }
 @media (max-width: 780px) {
   [data-detail="true"] .globe-view { right: 0; top: 85px; bottom: 55%; border: 0; }
   [data-detail="true"] .globe-inset { top: 0; right: 10px; }
-  [data-detail="true"] #map { left: 0; top: 45%; width: 100%; height: 45%; }
-  [data-detail="true"] .map-title { max-width: min(76%, 430px); }
+  [data-detail="true"] #map { left: 0; top: 45%; width: 100%; height: 31%; }
+  [data-detail="true"] .map-title { bottom: 40px; max-width: min(76%, 430px); }
   [data-detail="true"] .map-title h2 { font-size: clamp(22px, 7vw, 36px); }
 }

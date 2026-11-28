@@ -176,7 +176,7 @@ function paintedGlobeTexture(image) {
   const dy = (chartY - worldY) * canvas.height / worldHeight;
   const dw = chartWidth * canvas.width / worldWidth;
   const dh = chartHeight * canvas.height / worldHeight;
-  function drawCutout(path, offsetX = 0, offsetY = 0, feather = 5) {
+  function drawCutout(path, offsetX = 0, offsetY = 0, feather = 5, omit = '') {
     const shiftX = offsetX * dw / chartSize[0];
     const shiftY = offsetY * dh / chartSize[1];
     paint.resetTransform();
@@ -192,10 +192,18 @@ function paintedGlobeTexture(image) {
     matte.resetTransform();
     matte.clearRect(0, 0, softMask.width, softMask.height);
     matte.setTransform(paint.getTransform());
+    matte.globalCompositeOperation = 'source-over';
     matte.lineWidth = 13;
     matte.lineJoin = 'round';
     matte.fill(mask);
     matte.stroke(mask);
+    if (omit) {
+      const exclusion = new Path2D(omit);
+      matte.globalCompositeOperation = 'destination-out';
+      matte.lineWidth = 36;
+      matte.fill(exclusion);
+      matte.stroke(exclusion);
+    }
     paint.resetTransform();
     paint.drawImage(softMask, 0, 0);
     context.drawImage(cutouts, 0, 0);
@@ -204,6 +212,6 @@ function paintedGlobeTexture(image) {
   drawCutout(outline(islands[0]));
   drawCutout(outline(islands[1]), -17, 26);
   drawCutout(outline(islands[2]), 25, 34);
-  drawCutout(whirlpool, 0, 0, 16);
+  drawCutout(whirlpool, 0, 0, 12, islands.slice(1).map(outline).join(''));
   return canvas;
 }
