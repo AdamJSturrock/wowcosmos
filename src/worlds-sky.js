@@ -105,15 +105,48 @@ function drawStars(context, width, height, nether) {
   }
 }
 
+function renderSkywall(compact) {
+  const canvas = document.createElement('canvas');
+  canvas.width = compact ? 500 : 860;
+  canvas.height = compact ? 680 : 520;
+  const context = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const pixels = context.createImageData(width, height);
+  for (let row = 0; row < height; row++) {
+    const v = row / (height - 1);
+    const air = [45 + v * 56, 79 + v * 63, 105 + v * 66];
+    for (let column = 0; column < width; column++) {
+      const u = column / (width - 1);
+      const x = u * (compact ? 4.6 : 6.5);
+      const sway = (clouds(x * .46, v * 3.8, 287) - .5) * 1.8;
+      const fold = clouds(x, v * 7.1 + sway, 393);
+      const billow = clouds(x * .73 + 6, v * 3.3 - sway, 403);
+      const bank = fade(Math.min(1, Math.max(0, (fold * .7 + billow * .3 - .31) * 3.4))) *
+        (.33 + .44 * Math.min(1, Math.abs(u - .5) * 1.7 + Math.abs(v - .42) * 1.5));
+      const glint = taper(v - .33, .39) * taper(u - .48, .39);
+      const dusk = 1 - (.24 + .39 * taper(u - .09, compact ? .68 : .35)) *
+        fade(Math.min(1, Math.max(0, (v - .62) / .27)));
+      const i = (row * width + column) * 4;
+      pixels.data[i] = mix(air[0], 216 + glint * 22, bank) * dusk;
+      pixels.data[i + 1] = mix(air[1], 225 + glint * 16, bank) * dusk;
+      pixels.data[i + 2] = mix(air[2], 239 + glint * 9, bank) * dusk;
+      pixels.data[i + 3] = 255;
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 export function drawWorldsSky(context, width, height, variant = 'space') {
   if (!width || !height) return;
   const nether = variant === 'nether';
   const compact = width / height < .93;
-  const key = `${nether}:${compact}`;
-  if (!skies.has(key)) skies.set(key, renderNebula(compact, nether));
+  const skywall = variant === 'skywall';
+  const key = `${variant}:${compact}`;
+  if (!skies.has(key)) skies.set(key, skywall ? renderSkywall(compact) : renderNebula(compact, nether));
 
   context.save();
   context.drawImage(skies.get(key), 0, 0, width, height);
-  drawStars(context, width, height, nether);
+  if (!skywall) drawStars(context, width, height, nether);
   context.restore();
 }

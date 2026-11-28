@@ -9,7 +9,8 @@ import { chartPoint, localZoneChart, regionChart, worldChart, zoneTargets } from
 import { foreverZoneBounds } from './forever-bounds.js';
 import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
 import { argusLayouts } from './argus-layout.js';
-import { maelstromRegion, deepholm } from './retail-maelstrom.js';
+import { maelstromRegion, deepholm, goblinStartingZones } from './retail-maelstrom.js';
+import { vashjirRegion, vashjirZones } from './vashjir-layout.js';
 import { aqOutdoor } from './aq-layout.js';
 import { easternArtwork } from './eastern-art-layout.js';
 import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
@@ -29,22 +30,25 @@ export const originalContinentFrames = {
   'eastern-kingdoms': enlargeContinent([.436, .085, 1.103, .866], [.78, .49]),
 };
 const foreverRegions = regions.map(region => {
-  const bounds = originalContinentFrames[region.id] || [.35, .29, .65, .69];
+  const skywall = region.id === 'zephras-isle';
+  const bounds = originalContinentFrames[region.id];
   const source = {
     kalimdor: 'https://guildorder.com/games/wow_classic/maps/forever/kalimdor-1414',
     'eastern-kingdoms': 'https://guildorder.com/games/wow_classic/maps/forever/eastern-kingdoms-1415',
     'zephras-isle': 'https://guildorder.com/games/wow_classic/maps/forever/zephras-isle-2521',
   };
-  return { ...region, world: 'azeroth', bounds, anchor: center(bounds), art: source[region.id],
+  return { ...region, ...(skywall ? { world: 'skywall', projection: 'plane', subtitle: 'Skywall · Skyborne starting zone' } :
+    { world: 'azeroth', bounds, anchor: center(bounds) }), art: source[region.id],
     image: gameMapImage(region.id, zones.find(zone => zone.id === region.id)?.art) };
 });
 
 const foreverZones = zones.map(zone => {
-  const bounds = foreverZoneBounds[zone.id];
+  const bounds = zone.id === 'zephras-isle' ? [0, 0, 1, 1] : foreverZoneBounds[zone.id];
   const eastern = easternArtwork[zone.id];
   return { ...zone, image: gameMapImage(zone.region, zone.art), bounds, anchor: center(bounds),
     ...kalimdorArtLayouts[zone.id], ...(eastern ? {
       artBounds: eastern.bounds, coverage: eastern.coverage, paintPriority: eastern.paintPriority,
+      detailOutline: eastern.detailOutline, artWarp: eastern.artWarp,
     } : {}) };
 });
 const foreverCapitals = cities.map(city => {
@@ -77,7 +81,7 @@ function createEdition(id, name, regions, places, image, art, summary) {
     id, name, regions, zones, image, art, summary,
     regionById: new Map(regions.map(region => [region.id, region])),
     zoneById: new Map(zones.map(zone => [zone.id, zone])),
-    worlds: ['azeroth', ...new Set(regions.map(region => region.world).filter(world => world && world !== 'azeroth'))],
+    worlds: ['azeroth', ...new Set(regions.filter(region => !region.surfaceParent).map(region => region.world).filter(world => world && world !== 'azeroth' && world !== 'skywall'))],
     targets: new Map(regions.map(region => [region.id, zoneTargets(
       zones.filter(zone => zone.region === region.id && zone.kind !== 'capital' && zone.id !== region.id), regionChart(region), id === 'forever' ? foreverZoneOutlines : id === 'classic' ? classicZoneOutlines : {},
     )])),
@@ -87,10 +91,10 @@ function createEdition(id, name, regions, places, image, art, summary) {
 // The world chart has no canonical projection or scale. The atlas gives
 // northern and southern coasts room on the globe while preserving their order.
 const retailLayout = {
-  kalimdor: [.152, .537, 1.42],
-  'eastern-kingdoms': [.905, .533, 1.43],
-  northrend: [.455, -.052, 1.52],
-  pandaria: [.605, 1.022, 1.65],
+  kalimdor: [.152, .537, 1.51],
+  'eastern-kingdoms': [.905, .533, 1.52],
+  northrend: [.455, -.100, 1.52],
+  pandaria: [.644, 1.079, 1.65],
   'broken-isles': [.577, .409, 1.35],
   'kul-tiras': [.733, .473, 1.30],
   zandalar: [.640, .676, 1.33],
@@ -126,9 +130,10 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion],
+  retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion, vashjirRegion],
     [...retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id],
-      ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) })), deepholm, { ...aqOutdoor, zone: undefined }],
+      ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) })), deepholm, ...goblinStartingZones, ...vashjirZones,
+      { ...aqOutdoor, zone: undefined }],
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };
 

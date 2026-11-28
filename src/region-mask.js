@@ -1,3 +1,6 @@
+import { clipForeverEasternKingdoms } from './forever-eastern-coast.js';
+import { kalimdorShoreline } from './kalimdor-shoreline.js';
+
 // Broad windows keep the paper frame and corner illustrations outside the
 // pigment classifier. Islands have their own windows so smaller components
 // can survive without keeping isolated lettering and decorative hatching.
@@ -177,11 +180,27 @@ export function maskRegion(image, region, editionId, landRings = []) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
+  const id = typeof region === 'string' ? region : region.id;
+  if (editionId === 'forever' && id === 'eastern-kingdoms') return clipForeverEasternKingdoms(image);
+  if (editionId === 'forever' && id === 'kalimdor') {
+    context.beginPath();
+    for (const shore of kalimdorShoreline) {
+      const [[x, y], ...points] = shore;
+      context.moveTo(x * width / 1002, y * height / 668);
+      for (const [px, py] of points) context.lineTo(px * width / 1002, py * height / 668);
+      context.closePath();
+    }
+    context.save();
+    context.clip();
+    context.drawImage(image, 0, 0);
+    context.restore();
+    return canvas;
+  }
   context.drawImage(image, 0, 0);
   const retail = editionId === 'retail';
   const historical = editionId === 'forever' || editionId === 'classic';
   const windows = retail ? retailChartWindows : historical ? chartWindows : null;
-  const window = windows?.[typeof region === 'string' ? region : region.id];
+  const window = windows?.[id];
   if (!window) return canvas;
 
   const imageData = context.getImageData(0, 0, width, height);

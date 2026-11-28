@@ -26,10 +26,10 @@ export const stops = {
   'booty-bay': { name: 'Booty Bay', zone: 'stranglethorn-vale', x: 0.36, y: 0.71, kind: 'port', faction: 'neutral' },
   'steamwheedle-port': { name: 'Steamwheedle Port', zone: 'tanaris', x: 0.73, y: 0.37, kind: 'port', faction: 'neutral' },
   'powderfuse-port': { name: 'Powderfuse Port', zone: 'riverglades', x: 0.79, y: 0.53, kind: 'port', faction: 'neutral' },
-  'valanaar-east': { name: 'Valanaar High Order Skydock', zone: 'zephras-isle', x: 0.67, y: 0.79, kind: 'port', faction: 'alliance' },
-  'valanaar-west': { name: 'Valanaar Windshaper Skydock', zone: 'zephras-isle', x: 0.50, y: 0.76, kind: 'port', faction: 'horde' },
-  'dalaran-skydock': { name: 'Dalaran Skydock', zone: 'alterac-mountains', x: 0.26, y: 0.52, kind: 'port', faction: 'alliance' },
-  'skywatcher-plateau': { name: 'Skywatcher Plateau', zone: 'mulgore', x: 0.32, y: 0.41, kind: 'port', faction: 'horde' },
+  'valanaar-east': { name: 'Valanaar High Order Skydock', zone: 'zephras-isle', x: 0.659, y: 0.835, kind: 'port', faction: 'alliance' },
+  'valanaar-west': { name: 'Valanaar Windshaper Skydock', zone: 'zephras-isle', x: 0.579, y: 0.809, kind: 'port', faction: 'horde' },
+  'dalaran-skydock': { name: 'Dalaran Skydock', zone: 'alterac-mountains', x: 0.125, y: 0.518, kind: 'port', faction: 'alliance' },
+  'skywatcher-plateau': { name: 'Skywatcher Plateau', zone: 'mulgore', x: 0.343, y: 0.258, kind: 'port', faction: 'horde' },
 };
 
 export const routes = [

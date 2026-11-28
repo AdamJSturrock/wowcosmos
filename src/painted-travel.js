@@ -1,4 +1,5 @@
 import { chartPoint, localZoneChart } from './map-projection.js';
+import { paintedSeaIslands, whirlpoolSailingRadius, whirlpoolWorld } from './game-maps.js';
 import { routes, stops } from './travel.js';
 
 // World chart units. The same masked continent layers used to paint the globe
@@ -21,6 +22,12 @@ const indexAt = ([x, y]) => {
 const pointAt = index => [left + step * (index % width + .5), top + step * (Math.floor(index / width) + .5)];
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+export function maelstromWaters(x, y) {
+  const [cx, cy] = whirlpoolWorld;
+  const [rx, ry] = whirlpoolSailingRadius;
+  return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+}
+
 function coastGrid(layers) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -29,8 +36,47 @@ function coastGrid(layers) {
   for (const { image, rect: [x, y, w, h] } of layers.values()) {
     paint.drawImage(image, (x - left) / step, (y - top) / step, w / step, h / step);
   }
+  paint.lineWidth = 1.6;
+  paint.lineJoin = 'round';
+  for (const outline of paintedSeaIslands) {
+    paint.beginPath();
+    const [[x, y], ...rest] = outline;
+    paint.moveTo((x - left) / step, (y - top) / step);
+    for (const [px, py] of rest) paint.lineTo((px - left) / step, (py - top) / step);
+    paint.closePath();
+    paint.fill();
+    paint.stroke();
+  }
   const { data } = paint.getImageData(0, 0, width, height);
-  return Uint8Array.from({ length: width * height }, (_, index) => Number(data[index * 4 + 3] >= solidAlpha));
+  const grid = Uint8Array.from({ length: width * height }, (_, index) => {
+    return Number(data[index * 4 + 3] >= solidAlpha || maelstromWaters(...pointAt(index)));
+  });
+  // The coast can enclose a bay or an isolated strip of shore ink. Only
+  // water that connects to the open ocean can serve as a dock or waypoint.
+  const connected = new Int32Array(grid.length);
+  let count = 0;
+  function visit(index) {
+    if (grid[index]) return;
+    grid[index] = 2;
+    connected[count++] = index;
+  }
+  for (let x = 0; x < width; x++) {
+    visit(x);
+    visit(grid.length - width + x);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    visit(y * width);
+    visit((y + 1) * width - 1);
+  }
+  for (let next = 0; next < count; next++) {
+    const index = connected[next];
+    const column = index % width;
+    if (column > 0) visit(index - 1);
+    if (column < width - 1) visit(index + 1);
+    if (index >= width) visit(index - width);
+    if (index < grid.length - width) visit(index + width);
+  }
+  return grid.map(cell => Number(cell !== 2));
 }
 
 function waterAt(grid, point) {
@@ -157,14 +203,14 @@ const portOffsets = {
 
 const northernPassage = [[268, 151], [357, 139], [439, 155], [508, 194], [540, 246]];
 const sailingCorridors = {
-  'stormwind-auberdine': [[688, 483], [613, 419], [569, 335], ...northernPassage.toReversed()],
-  'auberdine-menethil': [...northernPassage, [617, 315], [764, 357]],
+  'stormwind-auberdine': [[736, 466], [720, 395], [698, 330], [658, 286], [607, 265], ...northernPassage.toReversed()],
+  'auberdine-menethil': [...northernPassage, [611, 283], [677, 320], [764, 357]],
   'menethil-southshore': [[777, 352], [786, 329]],
   'southshore-auberdine': [[757, 317], [626, 292], ...northernPassage.toReversed()],
-  'menethil-theramore': [[760, 377], [675, 419], [566, 473]],
+  'menethil-theramore': [[779, 389], [732, 427], [704, 481], [654, 526], [592, 541], [542, 523], [521, 506], [473, 502], [448, 513]],
   'rutheran-auberdine': [],
   'feathermoon-ferry': [],
-  'ratchet-booty-bay': [[522, 418], [604, 501], [713, 594]],
+  'ratchet-booty-bay': [[478, 442], [495, 482], [538, 526], [577, 558], [606, 610], [658, 630], [713, 643]],
   'steamwheedle-powderfuse': [[552, 597], [655, 630], [774, 674], [869, 678], [930, 635], [969, 571], [968, 485]],
 };
 

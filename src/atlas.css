@@ -152,8 +152,10 @@ button { cursor: pointer; }
   background-size: auto, 129px 173px, 197px 157px, 227px 187px, 137px 251px, auto;
 }
 .globe-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.globe-sky-nether { opacity: 0; transition: opacity .65s ease; }
+.globe-sky-nether, .globe-sky-skywall { opacity: 0; transition: opacity .65s ease; }
 [data-sky="nether"] .globe-sky-nether { opacity: 1; }
+[data-sky="skywall"] .globe-sky-skywall { opacity: 1; }
+[data-sky="skywall"] .globe-surface:not([hidden]) { filter: drop-shadow(0 18px 22px #152f49aa); }
 .globe-view:focus-visible { outline-offset: -4px; }
 .globe-view.over-land { cursor: pointer; }
 .globe-view.dragging, .globe-view.dragging * { cursor: grabbing !important; }
@@ -304,18 +306,43 @@ button { cursor: pointer; }
 .globe-inset { top: 57px; }
 .painted-faction { fill-opacity: .24; stroke-opacity: .66; stroke-width: .8; pointer-events: none; }
 .painted-route-stroke { fill: none; stroke: var(--route-color); stroke-width: 1.65; paint-order: stroke; }
-.painted-route-stroke[data-mode="zeppelin"] { stroke-dasharray: 7 5; }
-.painted-route-stroke[data-mode="tram"] { stroke-dasharray: 2 3; }
-.painted-route:hover .painted-route-stroke,
-.painted-route:focus-visible .painted-route-stroke,
-.painted-route.selected .painted-route-stroke { stroke-width: 2.55; filter: drop-shadow(0 0 2px #211d22); }
+.painted-route[data-mode="tram"] .painted-route-stroke { stroke-dasharray: 2 3; }
+.painted-route[data-mode="boat"], .painted-port[data-mode="boat"] {
+  --travel-ink: #ed735b;
+  --travel-rim: #752a22;
+  --travel-light: #ffad90;
+  --travel-dot: 3.8px;
+  --travel-step: 9px;
+}
+.painted-route[data-mode="zeppelin"], .painted-port[data-mode="zeppelin"], .painted-flight, .painted-flight-node {
+  --travel-ink: #8bbded;
+  --travel-rim: #284869;
+  --travel-light: #d5eafd;
+  --travel-dot: 2.8px;
+  --travel-step: 8px;
+}
+.travel-dotted-rim, .travel-dots {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: .01px var(--travel-step);
+}
+.travel-dotted-rim { stroke: var(--travel-rim); stroke-width: calc(var(--travel-dot) + 1.6px); }
+.travel-dots { stroke: var(--travel-ink); stroke-width: var(--travel-dot); }
+.painted-route:hover .travel-dots,
+.painted-route:focus-visible .travel-dots,
+.painted-route.selected .travel-dots { stroke: var(--travel-light); }
+.painted-route:hover .painted-route-stroke:not(.travel-dots),
+.painted-route:focus-visible .painted-route-stroke:not(.travel-dots),
+.painted-route.selected .painted-route-stroke:not(.travel-dots) { stroke-width: 2.55; }
 .painted-route-hit { fill: none; stroke: transparent; stroke-width: 13; pointer-events: stroke; }
-.painted-port circle { fill: #1e3337; stroke: #eba58b; stroke-width: 1.2; }
-.painted-port:hover circle, .painted-port:focus-visible circle { fill: #eea28d; }
-.painted-flight { fill: none; stroke: #b0e9df; stroke-width: .8; opacity: .66; stroke-dasharray: 3 2; }
-.painted-flight[data-faction="alliance"] { stroke: #9dd6ff; }
-.painted-flight[data-faction="horde"] { stroke: #ff9d8b; }
-.painted-flight-node { fill: #243f40; stroke: #c3e9db; stroke-width: .9; }
+.painted-port[data-mode="tram"] circle { fill: #1e3337; stroke: #e2bb7e; stroke-width: 1.2; }
+.travel-stop-halo { fill: var(--travel-rim); stroke: #efd7a4; stroke-opacity: .55; stroke-width: .6; }
+.travel-stop-ring { fill: var(--travel-ink); stroke: var(--travel-rim); stroke-width: 1.1; }
+.travel-stop-center { fill: var(--travel-rim); stroke: var(--travel-light); stroke-width: .8; }
+.painted-port:hover .travel-stop-center, .painted-port:focus-visible .travel-stop-center { fill: var(--travel-light); }
+.skydock-pin circle { stroke: #c8e8f3; }
+.skydock-pin text { fill: #eaf9ff; font-size: 10px; }
+.painted-flight { opacity: .76; }
 .painted-hub circle { fill: #e8b567; stroke: #4a371e; }
 
 @media (max-width: 780px) {
@@ -330,3 +357,9 @@ button { cursor: pointer; }
 .cave-entrance circle { fill: #283235; stroke: #e1bd77; }
 .cave-entrance path { fill: #efcc87; pointer-events: none; }
 .cave-entrance:hover circle, .cave-entrance:focus-visible circle { fill: #625444; }
+
+.submerged-footprint { fill: #1a5969; fill-opacity: .28; stroke: #91bec0; stroke-opacity: .28; stroke-width: 1px; pointer-events: none; }
+.submerged-entry circle { fill: #183940; stroke: #b9dad1; }
+.submerged-entry path { fill: none; stroke: #c1e6da; stroke-width: 1px; pointer-events: none; }
+.submerged-entry text { fill: #e5f3e8; font-size: 11px; text-anchor: middle; }
+.submerged-entry:hover circle, .submerged-entry:focus-visible circle { fill: #3a6870; }

@@ -23,6 +23,7 @@ test('edition catalogs keep Azeroth regions and offworld destinations distinct',
   }
   assert.notEqual(editions.forever.zoneById.get('durotar').image, editions.classic.zoneById.get('durotar').image);
   assert.equal(editions.classic.regionById.has('zephras-isle'), false);
+  assert.equal(editions.retail.regionById.has('zephras-isle'), false);
 });
 
 test('a point at a registered zone center selects a zone and focuses the same globe', () => {
@@ -99,4 +100,16 @@ test('Outland has a flat, source-proportioned crust and invertible zone coordina
     assert.ok(Math.hypot(roundTrip[0] - ground[0], roundTrip[1] - ground[1]) < 1e-9);
     assert.equal(zoneAt(retail.targets.get(region.id), ...roundTrip)?.id, hellfire.id);
   }
+});
+
+test('Forever Zephras Isle keeps its full chart coordinates in Skywall', () => {
+  const { forever } = editions;
+  const island = forever.regionById.get('zephras-isle');
+  const zone = forever.zoneById.get(island.id);
+  assert.equal(island.world, 'skywall');
+  assert.equal(island.projection, 'plane');
+  assert.deepEqual(localZoneChart(island, zone), regionChart(island));
+  const extent = flatMapExtent(island);
+  assert.deepEqual(focusFor(island, zone), { point: chartPoint(extent, .5, .5), scale: 1 });
+  assert.ok(Math.abs(extent[2] / extent[3] - 467 / 552) < 1e-12);
 });

@@ -46,6 +46,7 @@ function pathFor(kind, id, edition = state.edition) {
   if (kind === 'city' || kind === 'zone') {
     const place = catalog.zoneById.get(id);
     if (!place) return prefix + 'world';
+    if (place.region === place.id) return prefix + place.id;
     return prefix + (place.zone ? `${place.region}/${place.zone}/${id}` : `${place.region}/${id}`);
   }
   if (kind === 'region') return prefix + id;
@@ -66,7 +67,7 @@ function readPath() {
   state.region = state.catalog.regionById.has(region) ? region : null;
   const detail = state.catalog.zoneById.get(zone);
   const city = state.catalog.zoneById.get(capital);
-  state.zone = detail?.region === state.region && detail.kind !== 'capital' ? zone : null;
+  state.zone = zone !== region && detail?.region === state.region && detail.kind !== 'capital' ? zone : null;
   state.city = city?.kind === 'capital' && city.zone === state.zone ? capital :
     detail?.kind === 'capital' && detail.region === state.region ? zone : null;
   state.route = null;
@@ -124,7 +125,8 @@ function renderDirectory() {
   const capitals = zones.filter(zone => zone.kind === 'capital' &&
     (query ? searchKey(zone.name).includes(query) : !state.worlds && (!state.region || zone.region === state.region)));
   const continents = query ? regions.filter(region => searchKey(region.name).includes(query)) :
-    regions.filter(region => !region.world || region.world === 'azeroth' || region.world === state.region);
+    regions.filter(region => !region.world || region.world === 'azeroth' || region.world === state.region || region.world === 'skywall' ||
+      region.surfaceParent === state.region);
   directory.innerHTML =
     (continents.length ? `<h2>Regions</h2>${continents.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
     (capitals.length ? `<h2>Capitals</h2>${capitals.map(city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★')).join('')}` : '') +
@@ -138,16 +140,20 @@ function renderContext() {
   const region = catalog.regionById.get(state.region);
   const zone = catalog.zoneById.get(state.zone);
   const city = catalog.zoneById.get(state.city);
-  const offworld = region?.world && region.world !== 'azeroth';
+  const skywall = region?.world === 'skywall';
+  const surfaceParent = region && catalog.regionById.get(region.surfaceParent);
+  const offworld = region?.world && region.world !== 'azeroth' && !surfaceParent;
   const name = state.worlds ? 'Great Dark Beyond' : city?.name || zone?.name || region?.name || 'Azeroth';
   const trail = [['Worlds', pathFor('worlds')],
-    !state.worlds && !offworld && ['Azeroth', pathFor('world')],
+    !state.worlds && (!offworld || skywall) && ['Azeroth', pathFor('world')],
+    surfaceParent && [surfaceParent.name, pathFor('region', surfaceParent.id)],
     region && [region.name, pathFor('region', region.id)],
     zone && zone.id !== region?.id && [zone.name, pathFor('zone', zone.id)],
     city && [city.name, pathFor('city', city.id)]].filter(Boolean);
   document.querySelector('#breadcrumbs').innerHTML = trail.map(([label, url], index) =>
     index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` : `<a href="${url}">${escape(label)}</a><span aria-hidden="true">›</span>`).join('');
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
+    skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
       zone ? region?.name : region ? offworld ? 'Great Dark Beyond' : 'Azeroth' : catalog.summary;
   document.querySelector('#map-title').textContent = name;
@@ -155,6 +161,7 @@ function renderContext() {
   if (region) subtitle = state.catalog.targets.get(region.id).length ? 'Select a zone on the map to zoom in.' : 'Drag to rotate. Scroll to zoom.';
   if (zone) subtitle = [factions[zone.faction]?.label, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · ');
   if (city) subtitle = city.summary || 'Select the continent in the breadcrumb to zoom back out.';
+  if (skywall) subtitle = 'Skyborne starting zone · Levels 1–12';
   if (state.worlds) subtitle = 'Choose a world to explore. Positions are illustrative.';
   document.querySelector('#map-description').textContent = subtitle;
   editionPicker.value = state.edition;
@@ -176,9 +183,9 @@ function renderLegend() {
   document.querySelector('#legend').hidden = !available || !(state.routes || state.factions || state.flights);
   const items = [];
   if (state.factions) Object.values(factions).forEach(faction => items.push(['■', faction.label, faction.color]));
-  if (state.routes && !state.city) items.push(['─', 'Ship', routeKinds.boat.color],
-    ['┄', 'Zeppelin / airship', routeKinds.zeppelin.color], ['┈', 'Tram', routeKinds.tram.color]);
-  if (state.flights) items.push(['⌁', 'Flight paths', '#9fdbd4']);
+  if (state.routes && !state.city) items.push(['⋯', 'Ship', routeKinds.boat.color],
+    ['⋯', 'Zeppelin / airship', routeKinds.zeppelin.color], ['┈', 'Tram', routeKinds.tram.color]);
+  if (state.flights) items.push(['⋯', 'Flight paths', routeKinds.zeppelin.color]);
   document.querySelector('#legend').innerHTML = items.map(([symbol, label, color]) =>
     `<span><i ${color ? `style="--legend-color:${color}"` : ''}>${symbol}</i>${label}</span>`).join('');
 }
@@ -212,6 +219,7 @@ function renderDetail() {
 
 function renderPage(reset = false) {
   const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
+  const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   renderContext();
   updateSoundtrack(state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
@@ -223,7 +231,9 @@ function renderPage(reset = false) {
   document.querySelector('.map-tools').hidden = state.worlds;
   capitalToggle.hidden = !state.zone;
   capitalToggle.setAttribute('aria-pressed', state.capitals);
-  for (const key of ['faction', 'routes', 'flights']) document.querySelector(`#${key}-toggle`).hidden = state.edition === 'retail';
+  for (const key of ['faction', 'routes', 'flights']) {
+    document.querySelector(`#${key}-toggle`).hidden = state.edition === 'retail' || skywall && key !== 'routes';
+  }
   document.querySelector('.map-controls').hidden = state.worlds;
   document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever';
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
@@ -321,8 +331,9 @@ function ascend(toWorlds = false) {
   else if (state.city && state.zone) go('zone', state.zone);
   else if (state.city || state.zone) go('region', state.region);
   else if (state.region) {
-    const world = state.catalog.regionById.get(state.region)?.world;
-    go(world && world !== 'azeroth' ? 'worlds' : 'world');
+    const region = state.catalog.regionById.get(state.region);
+    if (region?.surfaceParent) go('region', region.surfaceParent);
+    else go(region?.world && !['azeroth', 'skywall'].includes(region.world) ? 'worlds' : 'world');
   }
   else if (!state.worlds) go('worlds');
   else return false;

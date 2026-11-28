@@ -245,8 +245,8 @@ export const zones = [
     hub("Booty Bay", neutral, 0.36, 0.71, port),
   ]),
   zone(zephrasIsle, 2521, "zephras-isle", "Zephras Isle", "1–12", neutral, "arcane", 500, 450, [
-    hub("Thendal Village", neutral, 0.42, 0.28, skyborneHub),
-    hub("Shen’dar Village", neutral, 0.54, 0.46, skyborneHub),
-    hub("Valanaar Skydocks", neutral, 0.55, 0.75, { kind: "port", source: zoneSources.skyborneHubs }),
+    hub("Thendal Village", neutral, 0.424, 0.234, skyborneHub),
+    hub("Shen’dar Village", neutral, 0.453, 0.455, skyborneHub),
+    hub("Valanaar Skydocks", neutral, 0.618, 0.804, { kind: "port", source: zoneSources.skyborneHubs }),
   ]),
 ];

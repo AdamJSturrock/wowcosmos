@@ -43,9 +43,9 @@ const contours = {
     ],
 };
 const islands = [
-  '536,108 542,87 570,78 575,62 598,56 617,64 618,85 635,96 637,113 611,120 603,133 579,141 565,128 547,126',
-  '351,444 355,422 372,406 396,406 411,428 414,452 397,470 370,465',
-  '503,454 524,412 540,406 560,422 571,451 566,474 550,500 526,507 507,491',
+  { points: '536,108 542,87 570,78 575,62 598,56 617,64 618,85 635,96 637,113 611,120 603,133 579,141 565,128 547,126', shift: [0, 0] },
+  { points: '351,444 355,422 372,406 396,406 411,428 414,452 397,470 370,465', shift: [-17, 26] },
+  { points: '503,454 524,412 540,406 560,422 571,451 566,474 550,500 526,507 507,491', shift: [25, 34] },
 ];
 const whirlpool = 'M592 326C592 382 555 437 500 437C445 437 403 390 403 333C403 279 445 232 500 232C555 232 592 270 592 326Z';
 
@@ -60,6 +60,15 @@ function chartPoint(x, y) {
 
 export const whirlpoolWorld = chartPoint(500, 333);
 const [whirlpoolX, whirlpoolY] = whirlpoolWorld;
+// The sailing exclusion extends beyond the painted arms at x=403–592 and
+// y=232–437. It also clears the decorated water when the center is animated.
+const [sailingRight, sailingBottom] = chartPoint(607, 446);
+export const whirlpoolSailingRadius = [sailingRight - whirlpoolX, sailingBottom - whirlpoolY];
+export const paintedSeaIslands = islands.map(({ points, shift: [dx, dy] }) =>
+  points.split(' ').map(pair => {
+    const [x, y] = pair.split(',').map(Number);
+    return chartPoint(x + dx, y + dy);
+  }));
 const [whirlpoolRight, whirlpoolBottom] = chartPoint(585, 421);
 export const whirlpoolTexture = [
   (whirlpoolX - textureBounds[0]) / textureBounds[2],
@@ -189,9 +198,7 @@ function paintedGlobeTexture(image, canonical) {
   const original = Object.entries(contours).filter(([id]) => !canonical.has(id)).flatMap(([, paths]) => paths);
   if (original.length) drawCutout(original.map(outline).join(''), 0, 0, 6);
   if (canonical.has('eastern-kingdoms')) drawCutout(outline('842,65 849,49 874,42 903,50 914,64 904,88 879,88 851,79'), 0, 0, 2);
-  drawCutout(outline(islands[0]));
-  drawCutout(outline(islands[1]), -17, 26);
-  drawCutout(outline(islands[2]), 25, 34);
-  drawCutout(whirlpool, 0, 0, 12, islands.slice(1).map(outline).join(''));
+  for (const { points, shift } of islands) drawCutout(outline(points), ...shift);
+  drawCutout(whirlpool, 0, 0, 12, islands.slice(1).map(({ points }) => outline(points)).join(''));
   return canvas;
 }

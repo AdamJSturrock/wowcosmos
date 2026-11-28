@@ -39,6 +39,45 @@ function reflectedMargin(context, image, source, width, height, padding) {
   }
 }
 
+// Inverse sampling keeps small corrections to road and river endpoints local.
+function warpZoneArt(context, width, height, padding, controls) {
+  if (!controls?.length) return;
+  const source = context.getImageData(padding, padding, width, height);
+  const output = context.createImageData(width, height);
+  output.data.set(source.data);
+  const left = Math.max(0, Math.floor(Math.min(...controls.map(({ to, radius }) => to[0] - radius)) * width));
+  const right = Math.min(width, Math.ceil(Math.max(...controls.map(({ to, radius }) => to[0] + radius)) * width));
+  const top = Math.max(0, Math.floor(Math.min(...controls.map(({ to, radius }) => to[1] - radius)) * height));
+  const bottom = Math.min(height, Math.ceil(Math.max(...controls.map(({ to, radius }) => to[1] + radius)) * height));
+  for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+    let dx = 0;
+    let dy = 0;
+    let weight = 0;
+    for (const { from, to, radius } of controls) {
+      const distance = ((x / width - to[0]) ** 2 + (y / height - to[1]) ** 2) / radius ** 2;
+      if (distance >= 1) continue;
+      const influence = (1 - distance) ** 2;
+      dx += (from[0] - to[0]) * width * influence;
+      dy += (from[1] - to[1]) * height * influence;
+      weight += influence;
+    }
+    if (!weight) continue;
+    const sx = Math.max(0, Math.min(width - 1, x + dx / Math.max(1, weight)));
+    const sy = Math.max(0, Math.min(height - 1, y + dy / Math.max(1, weight)));
+    const x0 = Math.floor(sx), x1 = Math.min(width - 1, x0 + 1);
+    const y0 = Math.floor(sy), y1 = Math.min(height - 1, y0 + 1);
+    const fx = sx - x0, fy = sy - y0;
+    for (let channel = 0; channel < 4; channel++) {
+      const upper = source.data[(y0 * width + x0) * 4 + channel] * (1 - fx) +
+        source.data[(y0 * width + x1) * 4 + channel] * fx;
+      const lower = source.data[(y1 * width + x0) * 4 + channel] * (1 - fx) +
+        source.data[(y1 * width + x1) * 4 + channel] * fx;
+      output.data[(y * width + x) * 4 + channel] = upper * (1 - fy) + lower * fy;
+    }
+  }
+  context.putImageData(output, padding, padding);
+}
+
 function offshoreRings(place, rect) {
   return (place.offshore || []).map(([x, y, rx, ry]) => Array.from({ length: 30 }, (_, i) => {
     const angle = Math.PI * 2 * i / 30;
@@ -46,7 +85,7 @@ function offshoreRings(place, rect) {
   }));
 }
 
-function paintTile(paint, map, stencil, data, region, target, rect, density) {
+function paintTile(paint, map, stencil, data, region, target, rect, density, tracedShore) {
   const { image, place } = data;
   const [left, top, w, h] = localZoneChart(region, place);
   const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
@@ -62,16 +101,20 @@ function paintTile(paint, map, stencil, data, region, target, rect, density) {
   const source = [sourceX + paper, sourceY + paper, sourceWidth - 2 * paper, sourceHeight - 2 * paper];
   if (padding && place.reflectArtwork !== false) reflectedMargin(tile, image, source, width, height, padding);
   else tile.drawImage(image, ...source, padding, padding, width, height);
+  warpZoneArt(tile, width, height, padding, place.artWarp);
   const externalX = w * padding / width;
   const externalY = h * padding / height;
   const frame = [left - externalX, top - externalY, w + 2 * externalX, h + 2 * externalY];
   const regionFrame = regionChart(region);
-  const offshore = offshoreRings(place, regionFrame);
+  const detailedIslands = target?.detailPaths?.slice(1) || [];
+  const overflow = place.detailArtworkOverflow?.map(ring =>
+    ring.map(point => chartPoint(regionFrame, ...point))) || [];
+  const offshore = tracedShore ? detailedIslands : offshoreRings(place, regionFrame);
   const cityLayout = data.cityOverlay && place.layout;
   const coverage = cityLayout?.zoneOutline || place.coverage;
   const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
   const known = coverage?.map(ring => ring.map(point => chartPoint(coverageFrame, ...point))) || target?.paths;
-  const shape = [...(known || []), ...offshore];
+  const shape = [...(known || []), ...offshore, ...overflow];
   if (shape.length) {
     trace(mask, shape, frame, map.width, map.height);
     mask.fill();
@@ -99,7 +142,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density) {
   }
   const [x, y] = rect;
   paint.drawImage(map, (frame[0] - x) * density, (frame[1] - y) * density, frame[2] * density, frame[3] * density);
-  return offshore;
+  return { offshore, overflow };
 }
 
 export function zoneMosaic(region, targets, tiles, land, wide = false, edition) {
@@ -108,7 +151,7 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
   const padding = Math.max(focus[2], focus[3]) * 1.55;
   const rect = wide ? landFrame : [focus[0] - padding, focus[1] - padding, focus[2] + padding * 2, focus[3] + padding * 2];
   const [x, y, width, height] = rect;
-  const density = 2700 / Math.max(width, height);
+  const density = (wide && edition === 'forever' ? 4096 : 2700) / Math.max(width, height);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * density);
   canvas.height = Math.round(height * density);
@@ -123,8 +166,12 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
     layers = [...tiles].sort((a, b) => Number(a.place.kind === 'capital') - Number(b.place.kind === 'capital')
       || (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0) || priority(a.place) - priority(b.place));
   }
-  const islandShapes = layers.flatMap(data => paintTile(paint, map, stencil, data, region,
-    targetById.get(data.place.id), rect, density));
+  const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
+  const paintedTiles = layers.map(data => paintTile(paint, map, stencil, data, region,
+    targetById.get(data.place.id), rect, density, tracedShore));
+  // Feathered registration ovals from older maps can bring the sea hatching back.
+  const islandShapes = paintedTiles.flatMap(({ offshore, overflow }) =>
+    tracedShore ? [...offshore, ...overflow] : offshore);
   if (land) {
     const [left, top, w, h] = landFrame;
     let shore = land;
@@ -135,7 +182,7 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
       const context = shore.getContext('2d');
       context.drawImage(land, 0, 0);
       trace(context, islandShapes, landFrame, shore.width, shore.height);
-      context.filter = 'blur(2px)';
+      context.filter = tracedShore ? 'blur(0.55px)' : 'blur(2px)';
       context.fill();
     }
     paint.globalCompositeOperation = 'destination-in';

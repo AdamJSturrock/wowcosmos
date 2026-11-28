@@ -27,8 +27,10 @@ export function chartRect(rect, bounds) {
 const offworldChart = [237, 116, 726, 595];
 const outlandHeight = 726 * 683 / 1024;
 const outlandChart = [237, 416 - outlandHeight / 2, 726, outlandHeight];
+const skywallChart = [237, 174, 726, 484];
 
 export function regionChart(region) {
+  if (region.world === 'skywall') return skywallChart;
   if (region.projection === 'plane') return outlandChart;
   return region.world && region.world !== 'azeroth' ? offworldChart : chartRect(worldChart, region.detailBounds || region.layoutBounds || region.bounds);
 }
@@ -83,7 +85,8 @@ export function zoneTargets(zones, frame, outlines = {}) {
     const average = largest.reduce(([x, y], point) => [x + point[0] / largest.length, y + point[1] / largest.length], [0, 0]);
     const anchor = rings.some(ring => containsPoint(ring, ...center)) ? center : average;
     const paths = rings.map(ring => ring.map(point => chartPoint(frame, ...point)));
-    return { zone, anchor, paths, registered: Boolean(registered?.length) };
+    const detailPaths = zone.detailOutline?.map(ring => ring.map(point => chartPoint(frame, ...point)));
+    return { zone, anchor, paths, detailPaths, registered: Boolean(registered?.length) };
   }).filter(target => target.paths.some(path => path.length > 2));
 }
 
@@ -101,8 +104,14 @@ function containsPoint(points, x, y) {
   }, false);
 }
 
-export function zoneAt(targets, x, y) {
-  return targets.find(({ paths }) => paths.some(points => containsPoint(points, x, y)))?.zone;
+export function zoneAt(targets, x, y, detailed) {
+  const hits = paths => paths.some(points => containsPoint(points, x, y));
+  if (detailed?.size) {
+    const exact = targets.find(({ zone, detailPaths }) => detailed.has(zone.id) && detailPaths && hits(detailPaths));
+    if (exact) return exact.zone;
+  }
+  return targets.find(({ zone, paths, detailPaths }) =>
+    !(detailPaths && detailed?.has(zone.id)) && hits(paths))?.zone;
 }
 
 export function composeChart(base, layers, transparent = false) {
