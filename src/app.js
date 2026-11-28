@@ -201,7 +201,7 @@ function renderPage(reset = false) {
   renderDetail();
   renderLegend();
   globeElement.hidden = Boolean(state.region);
-  map.hidden = !state.region;
+  map.toggleAttribute('hidden', !state.region);
   updateMap(reset);
 }
 
