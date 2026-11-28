@@ -8,6 +8,7 @@ import { chartPoint, localZoneChart, regionChart, worldChart, zoneTargets } from
 import { foreverZoneBounds } from './forever-bounds.js';
 import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
 import { argusLayouts } from './argus-layout.js';
+import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
 export const originalContinentFrames = {
@@ -37,7 +38,19 @@ const foreverCapitals = cities.map(city => {
     bounds, anchor: center(bounds), kind: 'capital' };
 });
 
-function createEdition(id, name, regions, zones, image, art, summary) {
+function createEdition(id, name, regions, places, image, art, summary) {
+  const layouts = id === 'forever' ? capitalLayouts : id === 'classic' ? classicCapitalLayouts : {};
+  const zones = places.map(place => {
+    const layout = place.kind === 'capital' && layouts[place.id];
+    if (!layout) return place;
+    const parent = places.find(zone => zone.id === layout.zone);
+    if (!parent?.bounds) return place;
+    const [left, top, right, bottom] = parent.bounds;
+    const [x1, y1, x2, y2] = layout.zoneBounds;
+    const placement = [left + x1 * (right - left), top + y1 * (bottom - top),
+      left + x2 * (right - left), top + y2 * (bottom - top)];
+    return { ...place, layout, zone: layout.zone, bounds: placement, anchor: layout.continentAnchor };
+  });
   return {
     id, name, regions, zones, image, art, summary,
     regionById: new Map(regions.map(region => [region.id, region])),
@@ -96,7 +109,7 @@ export function focusFor(region, zone) {
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
-  const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(12, 650 / Math.max(frame[2], frame[3]))) :
+  const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.kind === 'capital' ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :
     Math.max(1.31, Math.min(2.25, 865 / Math.max(frame[2], frame[3])));
   return { point, scale };
 }

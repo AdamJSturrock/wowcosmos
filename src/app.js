@@ -29,7 +29,8 @@ let scalePause = 0;
 
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
-const worldsScene = createWorldsScene(worldsElement, selectWorld);
+const worldsScene = createWorldsScene(worldsElement, selectWorld,
+  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, editions[edition], yawOffset, light));
 
 function currentPlace() {
   return state.catalog.zoneById.get(state.city || state.zone) || state.catalog.regionById.get(state.region);
@@ -239,6 +240,7 @@ function flatOverlay() {
 }
 
 function renderPage(reset = false) {
+  const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
   renderContext();
   renderDirectory();
   renderDetail();
@@ -257,10 +259,10 @@ function renderPage(reset = false) {
   document.querySelector('#game-art-mode').setAttribute('aria-pressed', state.gameArt);
   document.querySelector('#atlas-mode').setAttribute('aria-pressed', !state.gameArt);
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
-  updateMap(reset);
+  updateMap(reset, fromWorlds);
 }
 
-function updateMap(reset = false) {
+function updateMap(reset = false, fromWorlds = false) {
   if (state.worlds) {
     worldsScene.refresh({ edition: state.edition, availableWorlds: state.catalog.worlds });
     return;
@@ -276,8 +278,8 @@ function updateMap(reset = false) {
     const region = state.catalog.regionById.get(state.region);
     if (region) {
       const { point, scale } = focusFor(region, currentPlace());
-      globe.focus(point, scale);
-    } else globe.focus();
+      globe.focus(point, scale, fromWorlds);
+    } else globe.focus(null, 1, fromWorlds);
   }
 }
 

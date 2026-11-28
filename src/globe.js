@@ -4,6 +4,7 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
 import { maskRegion } from './region-mask.js';
+import { paintedOcean } from './ocean-texture.js';
 import { nearbyZones, zoneMosaic } from './zone-mosaic.js';
 import { softenOffworldChart } from './offworld-chart.js';
 import { drawSeaIllustrations } from './sea-illustrations.js';
@@ -27,9 +28,9 @@ function marker(kind, id, label, x, y, path) {
   </g>`;
 }
 
-function artOverlay(state, project, width, height) {
+function artOverlay(state, project, width, height, scale) {
   const { catalog } = state;
-  if (!state.region) {
+  if (!state.region && scale < 1.27) {
     if (state.edition === 'forever') return drawGlobeOverlay(state, project, width, height);
     return catalog.regions.filter(isAzeroth).map(region => {
       const [x, y, depth] = project(...regionAnchor(state.edition, region));
@@ -37,7 +38,14 @@ function artOverlay(state, project, width, height) {
       return marker('region', region.id, region.name, x, y);
     }).join('');
   }
-  const region = catalog.regionById.get(state.region);
+  const selected = catalog.regionById.get(state.region);
+  const visibleRegions = selected && !isAzeroth(selected) ? [selected] :
+    catalog.regions.filter(region => isAzeroth(region) && (region.id === state.region || region.id !== 'zephras-isle'));
+  return visibleRegions.map(region => regionOverlay(state, region, project, width, height)).join('');
+}
+
+function regionOverlay(state, region, project, width, height) {
+  const { catalog } = state;
   const current = state.city || state.zone;
   const frame = regionChart(region);
   const plazas = state.hubs ? catalog.zones.filter(zone => zone.region === region.id && zone.kind === 'capital' && zone.anchor) : [];
@@ -48,11 +56,21 @@ function artOverlay(state, project, width, height) {
     return marker('zone', zone.id, zone.name, x, y, path);
   }).join('');
   return targets + plazas.map(zone => {
-    const [x, y, depth] = project(...chartPoint(frame, ...zone.anchor));
-    return depth > .13 ? `<g class="map-target capital-pin" data-action="city" data-id="${escape(zone.id)}"
-      transform="translate(${x.toFixed(1)},${y.toFixed(1)})" role="button" tabindex="0" aria-label="${escape(zone.name)}">
-      <title>${escape(zone.name)}</title><circle r="8"/><text y="3.4">★</text>
-      </g>` : '';
+    const layout = zone.layout;
+    const parent = layout && state.zone === layout.zone && catalog.zoneById.get(layout.zone);
+    const targetFrame = parent ? localZoneChart(region, parent) : frame;
+    const anchor = parent ? layout.zoneAnchor : zone.anchor;
+    const outline = parent ? layout.zoneOutline : layout?.continentOutline;
+    const [x, y, depth] = project(...chartPoint(targetFrame, ...anchor));
+    const path = outline ? targetPath(outline.map(ring => ring.map(point => chartPoint(targetFrame, ...point))), project) : '';
+    if (zone.id === current || depth < .13 || x < 0 || x > width || y < 0 || y > height) return '';
+    const name = escape(zone.name);
+    return `<g class="map-target capital-pin" data-action="city" data-id="${escape(zone.id)}" role="button" tabindex="0" aria-label="${name}">
+      <title>${name}</title>${path ? `<path class="capital-hit" d="${path}"/>` : ''}
+      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+        <circle r="9"/><text y="3.4">★</text>
+      </g>
+    </g>`;
   }).join('');
 }
 
@@ -71,6 +89,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   const bases = new Map();
   const regionalLayers = new Map();
   let visibleBase;
+  let viewportTimer;
+  const worldPreviews = new WeakMap();
+  let drawnPlace;
   let zoomPause = 0;
   let updateId = 0;
   let requested = false;
@@ -93,13 +114,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const height = element.clientHeight;
     if (!width || !height) return;
     if (cameraMotion) {
-      const t = Math.min(1, (now - cameraMotion.started) / 540);
+      const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
       const eased = 1 - (1 - Math.max(0, t)) ** 3;
       const { start, target, distance } = cameraMotion;
       view.yaw = normalizeYaw(start.yaw + distance * eased);
       view.pitch = start.pitch + (target.pitch - start.pitch) * eased;
       view.scale = start.scale + (target.scale - start.scale) * eased;
-      if (t >= 1) cameraMotion = null;
+      if (t >= 1) {
+        const complete = cameraMotion.complete;
+        cameraMotion = null;
+        if (complete) queueMicrotask(complete);
+      }
     }
     size = [width, height];
     center = [width * .5, height * (width < 580 ? .46 : .49)];
@@ -114,7 +139,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       overlay.innerHTML = state.gameArt
         ? ((state.catalog.regionById.get(state.region)?.world || 'azeroth') === 'azeroth'
-          ? drawSeaIllustrations(project, width, height, view.scale) : '') + artOverlay(state, project, width, height)
+          ? drawSeaIllustrations(project, width, height, view.scale, state.edition) : '') + artOverlay(state, project, width, height, view.scale)
         : drawGlobeOverlay(state, project, width, height);
       lastFrame = -Infinity;
     }
@@ -139,6 +164,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     if (textureKey === key) return;
     textureKey = key;
     const request = ++updateId;
+    clearTimeout(viewportTimer);
     if (state.gameArt) {
       paintGameMap(request);
       return;
@@ -182,6 +208,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
           : softenOffworldChart(image, region.world),
         rect: regionChart(region),
         masked: true,
+        reveal: isAzeroth(region) ? undefined : [.48, .75],
       }));
       regionalLayers.set(key, layer.catch(error => {
         regionalLayers.delete(key);
@@ -195,8 +222,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const world = region?.world || 'azeroth';
     const key = catalog.id + '/' + world;
     if (!bases.has(key)) {
+      const tint = world === 'draenor' ? [70, 101, 106] : world === 'argus' ? [65, 65, 81] : [64, 68, 80];
       const base = world !== 'azeroth'
-        ? Promise.resolve({ image: composeChart(null, []), regions: new Map() })
+        ? Promise.resolve({ image: paintedOcean({ tint }), regions: new Map() })
         : canonicalSurface(catalog);
       bases.set(key, base.catch(error => {
         bases.delete(key);
@@ -220,10 +248,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     return { image, regions };
   }
 
-  async function paintGameMap(request) {
+  async function paintGameMap(request, focus) {
     const { catalog } = state;
-    const region = catalog.regionById.get(state.region);
-    const place = catalog.zoneById.get(state.city || state.zone);
+    const region = catalog.regionById.get(focus?.region || state.region);
+    const place = focus || catalog.zoneById.get(state.city || state.zone);
+    drawnPlace = place?.id;
     const install = (base, layers, stage, count = 0) => {
       if (request !== updateId) return;
       surface ??= createSurface(canvas);
@@ -246,24 +275,42 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const regional = canonical || await regionLayer(catalog, region).catch(() => null);
       if (request !== updateId) return;
       const layers = canonical || !regional ? [] : [regional];
-      install(base, layers, regional ? 'region' : 'world');
+      if (!place || visibleBase !== base || element.dataset.artLevel !== 'zone') install(base, layers, regional ? 'region' : 'world');
       if (!place || place.id === region.id) {
         if (!regional) onArtFailure('The published region artwork could not be loaded.');
         return;
       }
       const targets = catalog.targets.get(region.id);
       const loadTile = zone => imageAt(zone.image).then(image => ({ image, place: zone }), () => null);
-      const selected = await loadTile(place);
+      const selectedTile = loadTile(place);
+      const neighborTiles = region.id === 'argus' ? Promise.resolve([]) :
+        Promise.all(nearbyZones(region, place, targets, catalog)
+          .filter(zone => zone.id !== place.id).map(loadTile));
+      const [selected, neighbors] = await Promise.all([selectedTile, neighborTiles]);
       if (request !== updateId) return;
       if (!selected) {
         onArtFailure('The published zone artwork could not be loaded.');
         return;
       }
-      const neighbors = await Promise.all(nearbyZones(region, place, targets, catalog)
-        .filter(zone => zone.id !== place.id).map(loadTile));
-      if (request !== updateId) return;
+      if (region.id === 'argus') {
+        const artwork = softenOffworldChart(selected.image, 'argus');
+        const [x, y, w, h] = localZoneChart(region, place);
+        const span = Math.max(w, h);
+        const width = span * 1.35;
+        const height = width * artwork.height / artwork.width * 1.24;
+        const rect = [x + (w - width) / 2, y + (h - height) / 2, width, height];
+        install(base, [{ image: artwork, rect, masked: true, reveal: [2.1, 3.25] }], 'zone', 1);
+        return;
+      }
       const tiles = [...neighbors.filter(Boolean), selected];
-      const detail = zoneMosaic(region, targets, tiles, canonical?.image);
+      const zoneTargets = targets.map(target => {
+        const city = catalog.zones.find(zone => zone.layout?.zone === target.zone.id);
+        if (!city) return target;
+        const frame = localZoneChart(region, target.zone);
+        const outline = city.layout.zoneOutline.map(ring => ring.map(point => chartPoint(frame, ...point)));
+        return { ...target, paths: [...target.paths, ...outline] };
+      });
+      const detail = zoneMosaic(region, zoneTargets, tiles, canonical?.image);
       install(base, [...layers, detail], 'zone', tiles.length);
     } catch {
       if (request !== updateId) return;
@@ -272,14 +319,68 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     }
   }
 
+  function viewportDetail() {
+    clearTimeout(viewportTimer);
+    if (!state.gameArt || view.scale < 2.75 || state.city || state.worlds) return;
+    const region = state.catalog.regionById.get(state.region);
+    if (region && !isAzeroth(region)) return;
+    viewportTimer = setTimeout(() => {
+      if (pointers.size || cameraMotion) return;
+      const coordinates = unprojectSphere(0, 0, view);
+      const place = visibleZoneAt(coordinates);
+      if (place && place.id !== drawnPlace) paintGameMap(++updateId, place);
+    }, 180);
+  }
+
+  function visibleZoneAt(coordinates) {
+    const region = state.catalog.regionById.get(state.region);
+    const targets = region && !isAzeroth(region) ? [state.catalog.targets.get(region.id)] :
+      state.catalog.regions.filter(isAzeroth).map(region => state.catalog.targets.get(region.id));
+    for (const atlas of targets) {
+      const place = zoneAt(atlas, ...coordinates);
+      if (place) return place;
+    }
+    return null;
+  }
+
+  function renderPreview(canvas, catalog, yawOffset = 0, light) {
+    let preview = worldPreviews.get(canvas);
+    if (!preview) {
+      preview = { surface: createSurface(canvas) };
+      worldPreviews.set(canvas, preview);
+    }
+    preview.yawOffset = yawOffset;
+    preview.light = light;
+    const show = () => {
+      const size = 248;
+      preview.surface.draw(size, size, [size / 2, size / 2], size * .4,
+        { ...initialView, yaw: initialView.yaw + preview.yawOffset }, -1, 0, preview.light);
+    };
+    if (preview.catalog === catalog) {
+      if (preview.ready) show();
+      return;
+    }
+    preview.catalog = catalog;
+    preview.ready = false;
+    baseAt(catalog, null).then(base => {
+      if (preview.catalog !== catalog) return;
+      preview.surface.texture(base.image, [], catalog.id === 'classic' ? 'classic' : undefined);
+      preview.ready = true;
+      show();
+    }).catch(() => {
+      if (preview.catalog === catalog) preview.catalog = undefined;
+    });
+  }
+
   function reset() {
     cameraMotion = null;
     Object.assign(view, initialView);
     schedule();
   }
 
-  function focus(point, scale = 1) {
+  function focus(point, scale = 1, fromWorlds = false) {
     const target = point ? centeredView(...point, scale) : initialView;
+    if (fromWorlds) Object.assign(view, { ...target, scale: .49 });
     if (reducedMotion.matches) {
       cameraMotion = null;
       Object.assign(view, target);
@@ -293,7 +394,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     cameraMotion = null;
     const sensitivity = 1.42 / Math.max(105, radius);
     view.yaw = normalizeYaw(view.yaw - dx * sensitivity);
-    view.pitch = Math.max(-1.3, Math.min(1.3, view.pitch + dy * sensitivity));
+    view.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, view.pitch + dy * sensitivity));
+    viewportDetail();
     schedule();
   }
 
@@ -304,10 +406,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const y = (center[1] - clientY + rect.top) / radius;
     const coordinates = unprojectSphere(x, y, view);
     if (!coordinates) return null;
-    if (state.region) {
-      if (state.zone || state.city) return null;
-      const zone = zoneAt(state.catalog.targets.get(state.region), ...coordinates);
-      return zone ? ['zone', zone.id] : null;
+    if (state.region || view.scale >= 1.27) {
+      const zone = visibleZoneAt(coordinates);
+      return zone && zone.id !== (state.city || state.zone) ? ['zone', zone.id] : null;
     }
     const atlas = state.catalog.regions.filter(isAzeroth);
     const canonical = visibleBase?.regions;
@@ -329,13 +430,29 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   function zoom(factor, x, y, hit) {
     if (performance.now() < zoomPause) return;
     cameraMotion = null;
-    const next = Math.max(.72, Math.min(18, view.scale * factor));
+    const next = Math.max(.48, Math.min(23, view.scale * factor));
     const region = state.catalog.regionById.get(state.region);
     const place = state.catalog.zoneById.get(state.city || state.zone);
     const scale = region ? focusFor(region, place).scale : 1;
-    if (factor < 1 && next <= scale * (region ? .8 : .84) && onAscend()) {
-      zoomPause = performance.now() + 385;
+    const wholeWorld = !region || !isAzeroth(region) && !place;
+    if (factor < 1 && wholeWorld && view.scale > .79 && next < .79) {
+      view.scale = .78;
+      schedule();
       return;
+    }
+    if (factor < 1 && next <= (wholeWorld ? .63 : scale * .8)) {
+      if (wholeWorld && !reducedMotion.matches) {
+        const now = performance.now();
+        zoomPause = now + 390;
+        cameraMotion = { start: { ...view }, target: { ...view, scale: .48 },
+          started: now, duration: 350, distance: 0, complete: onAscend };
+        schedule();
+        return;
+      }
+      if (onAscend()) {
+        zoomPause = performance.now() + 385;
+        return;
+      }
     }
     if (factor > 1 && !place && next >= scale * (region ? 1.22 : 1.21)) {
       const action = hit ? [hit.dataset.action, hit.dataset.id] : landAt(x, y);
@@ -346,12 +463,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       }
     }
     view.scale = next;
+    viewportDetail();
     schedule();
   }
 
   function finish(event) {
     if (!pointers.delete(event.pointerId)) return;
-    if (!pointers.size) element.classList.remove('dragging');
+    if (!pointers.size) {
+      element.classList.remove('dragging');
+      if (dragged) viewportDetail();
+    }
   }
 
   element.addEventListener('pointerdown', event => {
@@ -434,5 +555,5 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   };
   document.addEventListener('visibilitychange', redraw);
   reducedMotion.addEventListener('change', redraw);
-  return { refresh, reset, zoom, focus };
+  return { refresh, reset, zoom, focus, renderPreview };
 }

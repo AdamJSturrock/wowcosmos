@@ -20,6 +20,7 @@ const fragmentSource = `
   uniform vec2 trimmed;
   uniform float cloudMode;
   uniform float cloudTime;
+  uniform vec3 sunDirection;
   uniform vec2 center;
   uniform float radius;
   uniform float yaw;
@@ -100,7 +101,7 @@ const fragmentSource = `
       art = mix(art, vec3(0.80, 0.81, 0.75), opacity * 0.64);
     }
 
-    float light = max(0.0, dot(normal, normalize(vec3(-0.48, 0.62, 0.76))));
+    float light = max(0.0, dot(normal, normalize(sunDirection)));
     vec3 lit = art * (0.49 + 0.62 * light);
     float edge = pow(1.0 - z, 3.0);
     vec3 rim = mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), light);
@@ -133,7 +134,7 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'trimmed'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'trimmed', 'sunDirection'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
   const textures = ['atlas', 'regionalMap', 'localMap'].map((name, index) => {
     const texture = gl.createTexture();
@@ -169,7 +170,7 @@ function gpuSurface(canvas) {
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
-    draw(width, height, center, radius, view, phase, time) {
+    draw(width, height, center, radius, view, phase, time, sun = [-.48, .62, .76]) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -184,6 +185,7 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.phase, phase);
       const fade = (start, end) => Math.max(0, Math.min(1, (view.scale - start) / (end - start)));
       gl.uniform1f(locations.cloudTime, time);
+      gl.uniform3fv(locations.sunDirection, sun);
       gl.uniform2f(layerVisibility, visibility[0] ? fade(...visibility[0]) : 0, visibility[1] ? fade(...visibility[1]) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

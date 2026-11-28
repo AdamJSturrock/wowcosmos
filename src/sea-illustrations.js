@@ -36,16 +36,16 @@ const octopus = `<g fill="none" stroke="${ink}" stroke-width=".92" stroke-lineca
 </g>`;
 
 const legends = [
-  { x: 221, y: 370, text: 'THE VEILED SEA', angle: -87, size: 13, reach: 81 },
-  { x: 640, y: 571, text: 'THE GREAT SEA', angle: -7, size: 12, reach: 54 },
+  { point: [221, 370], retail: [192, 367], text: 'THE VEILED SEA', angle: -87, size: 13, reach: 81 },
+  { point: [640, 571], retail: [527, 499], text: 'THE GREAT SEA', angle: -7, size: 12, reach: 54 },
 ];
 
 const figures = [
-  { x: 205, y: 502, art: turtle, reach: 34 },
-  { x: 644, y: 236, art: octopus, reach: 35 },
+  { point: [205, 502], retail: [188, 521], art: turtle, reach: 34 },
+  { point: [644, 236], retail: [484, 326], art: octopus, reach: 35 },
 ];
 
-function placement(project, width, height, x, y, reach) {
+function placement(project, width, height, [x, y], reach) {
   const [sx, sy, depth] = project(x, y);
   if (depth < .13) return null;
   const step = 6;
@@ -58,19 +58,22 @@ function placement(project, width, height, x, y, reach) {
 }
 
 // Position and foreshorten the artwork with the globe's local surface tangent.
-export function drawSeaIllustrations(project, width, height, scale) {
+export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever') {
   const fade = Math.max(0, Math.min(1, (6.3 - scale) / 2));
   if (!fade) return '';
-  const names = legends.map(({ x, y, text, angle, size, reach }) => {
-    const position = placement(project, width, height, x, y, reach);
+  const anchor = ({ point, retail }) => edition === 'retail' ? retail : point;
+  const names = legends.map(legend => {
+    const { text, angle, size, reach } = legend;
+    const position = placement(project, width, height, anchor(legend), reach);
     if (!position) return '';
     return `<g transform="matrix(${position.matrix})" opacity="${position.opacity.toFixed(3)}">
       <text class="sea-atlas-label" transform="rotate(${angle})" dominant-baseline="central" text-anchor="middle"
         style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${size}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.45px">${text}</text>
     </g>`;
   }).join('');
-  const animals = figures.map(({ x, y, art, reach }) => {
-    const position = placement(project, width, height, x, y, reach);
+  const animals = figures.map(figure => {
+    const { art, reach } = figure;
+    const position = placement(project, width, height, anchor(figure), reach);
     if (!position) return '';
     return `<g transform="matrix(${position.matrix})" opacity="${(.72 * position.opacity).toFixed(3)}">${art}</g>`;
   }).join('');

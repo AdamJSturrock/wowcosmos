@@ -30,7 +30,10 @@ function trace(context, rings, rect, width, height) {
 }
 
 export function zoneMosaic(region, targets, tiles, land) {
-  const rect = regionChart(region);
+  const landFrame = regionChart(region);
+  const focus = localZoneChart(region, tiles.at(-1).place);
+  const padding = Math.max(focus[2], focus[3]) * 1.3;
+  const rect = [focus[0] - padding, focus[1] - padding, focus[2] + padding * 2, focus[3] + padding * 2];
   const [x, y, width, height] = rect;
   const density = 2600 / Math.max(width, height);
   const canvas = document.createElement('canvas');
@@ -61,13 +64,25 @@ export function zoneMosaic(region, targets, tiles, land) {
       mask.fillRect(inset, inset, map.width - inset * 2, map.height - inset * 2);
     }
     tile.globalCompositeOperation = 'destination-in';
-    tile.filter = `blur(${target?.registered ? 4 : 12}px)`;
+    tile.filter = `blur(${target?.registered ? 5 : 12}px)`;
     tile.drawImage(stencil, 0, 0);
+    tile.filter = 'none';
+    for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
+      const fade = tile.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
+      const margin = place.kind === 'capital' ? .085 : .045;
+      fade.addColorStop(0, '#fff0');
+      fade.addColorStop(margin, '#fff');
+      fade.addColorStop(1 - margin, '#fff');
+      fade.addColorStop(1, '#fff0');
+      tile.fillStyle = fade;
+      tile.fillRect(0, 0, map.width, map.height);
+    }
     paint.drawImage(map, (left - x) * density, (top - y) * density, w * density, h * density);
   }
   if (land) {
     paint.globalCompositeOperation = 'destination-in';
-    paint.drawImage(land, 0, 0, canvas.width, canvas.height);
+    const [left, top, w, h] = landFrame;
+    paint.drawImage(land, (left - x) * density, (top - y) * density, w * density, h * density);
   }
   return { image: canvas, rect, masked: true, reveal: [2.1, 3.25] };
 }
