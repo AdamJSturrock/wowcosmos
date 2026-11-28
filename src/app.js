@@ -30,8 +30,9 @@ const globe = createGlobe(globeElement, state, activate, showArtFailure);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const overviewMaps = {
   world: 'https://azerothtools.com/forever/maps/azeroth',
-  kalimdor: 'https://azerothtools.com/forever/maps/kalimdor',
-  'eastern-kingdoms': 'https://azerothtools.com/forever/maps/eastern-kingdoms',
+  kalimdor: 'https://guildorder.com/games/wow_classic/maps/forever/kalimdor-1414',
+  'eastern-kingdoms': 'https://guildorder.com/games/wow_classic/maps/forever/eastern-kingdoms-1415',
+  'zephras-isle': 'https://guildorder.com/games/wow_classic/maps/forever/zephras-isle-2521',
 };
 
 function artworkLocation() {
@@ -42,7 +43,7 @@ function artworkLocation() {
   const cityMap = city && zone?.hubs.find(hub => hub.name === city.name)?.art;
   const id = current?.id || 'world';
   const placeLink = cityMap || zone?.art;
-  return { id, name: current?.name || 'Azeroth', url: placeLink || overviewMaps[id],
+  return { id, name: current?.name || 'Azeroth', url: overviewMaps[id] || placeLink,
     image: gameMapImage(state.region, placeLink) };
 }
 

@@ -112,6 +112,7 @@ test('published original artwork covers every map in the atlas', () => {
   const images = [...regionArt, ...zoneArt, ...cityArt];
   assert.ok(images.every(url => /^https:\/\/.+\.webp$/.test(url)));
   assert.equal(new Set(images).size, 53);
+  assert.match(gameMapImage('zephras-isle', zoneById.get('zephras-isle').art), /\/2521\.webp$/);
   for (const region of ['kalimdor', 'eastern-kingdoms']) {
     assert.equal(illustratedRegionAt(...illustratedRegionAnchor(region)), region);
   }
