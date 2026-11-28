@@ -31,10 +31,10 @@ export const factions = {
 };
 
 export const routeKinds = {
-  boat: { label: 'Ship', glyph: '⚓', dash: '' },
-  zeppelin: { label: 'Zeppelin', glyph: '◉', dash: '9 5' },
-  tram: { label: 'Tram', glyph: '▤', dash: '3 4' },
-  airship: { label: 'Airship', glyph: '✦', dash: '9 5' },
+  boat: { label: 'Ship', glyph: '⚓', dash: '', color: '#f78d77', highlight: '#ffb29d' },
+  zeppelin: { label: 'Zeppelin', glyph: '◉', dash: '6 5', color: '#a6c8e3', highlight: '#d9ecf8' },
+  tram: { label: 'Tram', glyph: '▤', dash: '2 4', color: '#e2bb7e', highlight: '#ffe4a7' },
+  airship: { label: 'Airship', glyph: '✦', dash: '6 5', color: '#a6c8e3', highlight: '#d9ecf8' },
 };
 
 const coastlines = {

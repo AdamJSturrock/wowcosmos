@@ -85,7 +85,7 @@ button { cursor: pointer; }
 .map-title { pointer-events: none; left: 25px; bottom: 65px; text-shadow: 0 2px 8px #10191c; max-width: min(68%, 470px); }
 .map-title p { margin: 0; color: #d2d6c9; font-size: 13px; }
 #map-kicker { font-size: 10px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: .22em; }
-.map-title a { display: inline-block; margin-top: 8px; color: var(--gold); font-size: 11px; pointer-events: auto; }
+.map-title a { display: inline-block; margin: 8px 0 0 8px; color: var(--gold); font-size: 11px; pointer-events: auto; }
 .map-title a:hover { text-decoration: underline; }
 .map-title h2 { font: 600 clamp(28px, 4vw, 54px)/1.06 var(--title); margin: 6px 0 6px; }
 .legend { left: 25px; bottom: 17px; color: #d5dbcd; font-size: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: calc(100% - 80px); }

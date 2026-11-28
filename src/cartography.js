@@ -59,7 +59,7 @@ function renderRegion(region, state, world) {
     const cell = cellsByRegion.get(region.id).get(zone.id);
     const palette = terrain[zone.terrain];
     const tint = state.factions ? factions[zone.faction].color : palette[0];
-    return `<path d="${cell}" fill="${tint}" stroke="#1f332e" stroke-opacity=".73" stroke-width="${world ? 1 : 2}"/>`;
+    return `<path d="${cell}" fill="${tint}" stroke="#1f332e" stroke-opacity="${world && !state.factions ? .37 : .73}" stroke-width="${world ? 1 : 2}"/>`;
   }).join('');
   const hits = world
     ? ''
@@ -123,11 +123,11 @@ function positionStop(stop, context, key) {
 
 function routeMark(route, d, active, arrow = route.directed, arrowId = 'route-arrow') {
   const info = routeKinds[route.mode];
-  const stroke = active ? '#ffc0a0' : '#ef8068';
+  const stroke = active ? info.highlight : info.color;
   return `<g ${target('route', route.id, route.name, 'route-target')}>
     <title>${escape(route.name)}</title>
     <path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>
-    <path d="${d}" fill="none" stroke="#532e34" stroke-width="${active ? 6 : 4}" stroke-linejoin="round" stroke-linecap="round" opacity=".77" pointer-events="none"/>
+    <path d="${d}" fill="none" stroke="#19292b" stroke-width="${active ? 6 : 4}" stroke-linejoin="round" stroke-linecap="round" opacity=".77" pointer-events="none"/>
     <path class="route-line" d="${d}" fill="none" stroke="${stroke}" stroke-width="${active ? 3.6 : 1.9}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${info.dash}" opacity="${active ? 1 : .82}" ${arrow ? `marker-end="url(#${arrowId})"` : ''} pointer-events="none"/>
   </g>`;
 }
@@ -254,7 +254,7 @@ export function drawGlobeOverlay(state, project, width, height) {
   const ocean = [[246, 416, 'THE VEILED SEA'], [647, 434, 'THE GREAT SEA'], [961, 743, 'THE FORBIDDING SEA']]
     .map(([wx, wy, name]) => {
       const [x, y, depth] = project(wx, wy);
-      return depth > .35 && !mobile ? `<text class="ocean-label" x="${x}" y="${y}" font-size="10">${name}</text>` : '';
+      return depth > .49 && !mobile ? `<text class="ocean-label" x="${x}" y="${y}" font-size="10">${name}</text>` : '';
     }).join('');
   return `<defs>${routeArrow('globe-route-arrow')}</defs>${ocean}${lines}${markers}${labels}`;
 }

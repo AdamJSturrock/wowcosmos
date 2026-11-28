@@ -77,7 +77,7 @@ export function createGlobe(element, state, onSelect) {
   function rotate(dx, dy) {
     const sensitivity = 1.42 / Math.max(105, radius);
     view.yaw = normalizeYaw(view.yaw - dx * sensitivity);
-    view.pitch = Math.max(-1.3, Math.min(1.3, view.pitch - dy * sensitivity));
+    view.pitch = Math.max(-1.3, Math.min(1.3, view.pitch + dy * sensitivity));
     schedule();
   }
 

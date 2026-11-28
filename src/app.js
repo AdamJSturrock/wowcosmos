@@ -151,6 +151,10 @@ function renderContext() {
   if (city) subtitle = city.summary;
   document.querySelector('#map-description').textContent = subtitle;
   artwork.refresh();
+  const source = document.querySelector('#map-reference');
+  const { url } = artworkLocation();
+  source.hidden = !url;
+  source.href = url || '#world';
   const name = city?.name || zone?.name || region?.name || 'Azeroth';
   map.setAttribute('aria-label', `Map of ${name}. Use arrow keys to pan and plus or minus to zoom.`);
   document.title = name === 'Azeroth' ? 'Azeroth Atlas · World of Warcraft: Forever' : `${name} · Azeroth Atlas`;
@@ -164,7 +168,8 @@ function renderLegend() {
     if (state.zone) items.push(['◆', 'Quest hub']);
   }
   if (state.hubs && state.zone) items.push(['•', 'Landmark']);
-  if (state.routes && !state.city) items.push(['─', 'Ship', '#f2917c'], ['┄', 'Zeppelin / airship', '#f2917c'], ['┈', 'Tram', '#f2917c']);
+  if (state.routes && !state.city) items.push(['─', 'Ship', routeKinds.boat.color],
+    ['┄', 'Zeppelin / airship', routeKinds.zeppelin.color], ['┈', 'Tram', routeKinds.tram.color]);
   document.querySelector('#legend').innerHTML = items.map(([symbol, label, color]) =>
     `<span><i ${color ? `style="--legend-color:${color}"` : ''}>${symbol}</i>${label}</span>`).join('');
 }
@@ -226,7 +231,7 @@ function activate(kind, id) {
     const to = zoneById.get(stops[route.to].zone);
     const visibleHere = !state.city && (state.zone ? route.mode !== 'boat' && [from.id, to.id].includes(state.zone) :
       state.region ? [from.region, to.region].includes(state.region) : ![from.region, to.region].includes('zephras-isle'));
-    if (!visibleHere || (!state.region && from.region === to.region)) {
+    if (!visibleHere) {
       if (from.region === 'zephras-isle') go('zone', from.id);
       else if (to.region === 'zephras-isle') go('zone', to.id);
       else if (from.region === to.region || (route.mode === 'boat' && state.zone)) go('region',
