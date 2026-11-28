@@ -34,7 +34,7 @@ function artOverlay(state, project, width, height, scale) {
   const selected = catalog.regionById.get(state.region);
   if ((!selected || isAzeroth(selected)) && scale < 1.23) {
     if (state.edition === 'forever' && !state.hubs) return drawGlobeOverlay({ ...state, gameArt: true }, project, width, height);
-    return catalog.regions.filter(isAzeroth).map(region => {
+    return catalog.regions.filter(region => isAzeroth(region) && region.id !== 'zephras-isle').map(region => {
       const [x, y, depth] = project(...regionAnchor(state.edition, region));
       if (depth < .21 || x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
       if (region.id === 'the-maelstrom') return marker('zone', 'deepholm', region.name, x, y + 31);
@@ -158,8 +158,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       const azeroth = (state.catalog.regionById.get(state.region)?.world || 'azeroth') === 'azeroth';
       overlay.innerHTML = (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition) : '') +
-        drawPaintedOverlays(state, project, width, height, view.scale, visibleBase) +
-        artOverlay(state, project, width, height, view.scale);
+        drawPaintedOverlays(state, project, width, height, view.scale, visibleBase,
+          artOverlay(state, project, width, height, view.scale));
       lastFrame = -Infinity;
     }
     if (now - lastFrame >= (surface.frameInterval ?? 0)) {
@@ -442,8 +442,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     let next = Math.max(.48, Math.min(23, view.scale * factor));
     const region = state.catalog.regionById.get(state.region);
     const place = state.catalog.zoneById.get(state.city || state.zone);
-    if (factor < 1 && view.scale > .79 && next < .79) next = .78;
-    if (factor < 1 && next <= .63) {
+    if (factor < 1 && view.scale > .94 && next < .76) next = .78;
+    if (factor < 1 && next <= .70) {
       if (!reducedMotion.matches) {
         const now = performance.now();
         zoomPause = now + 390;

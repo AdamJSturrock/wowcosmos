@@ -99,10 +99,10 @@ function scarabWall(state, project, width, height) {
     <title>${escape(aqScarabWall.name)}</title><circle r="8"/><text y="3.5">◈</text></g>`;
 }
 
-export function drawPaintedOverlays(state, project, width, height, scale, base) {
+export function drawPaintedOverlays(state, project, width, height, scale, base, interaction) {
   const world = state.catalog.regionById.get(state.region)?.world;
-  if (world && world !== 'azeroth') return '';
-  return factionOverlay(state, project) + flightOverlay(state, project, width, height, scale) +
+  if (world && world !== 'azeroth') return interaction;
+  return factionOverlay(state, project) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
     scarabWall(state, project, width, height);
 }
