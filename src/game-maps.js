@@ -122,9 +122,9 @@ function removePrintedTitles(source, patches) {
   return chart;
 }
 
-export async function loadPaintedGlobe() {
+export async function loadPaintedGlobe(sourceUrl = worldGameArt) {
   const [source, ...patches] = await Promise.all([
-    loadGameMap(worldGameArt),
+    loadGameMap(sourceUrl),
     ...lettering.map(({ url }) => loadGameMap(url).catch(() => null)),
   ]);
   return paintedGlobeTexture(removePrintedTitles(source, patches));

@@ -9,7 +9,7 @@ import { foreverZoneBounds } from './forever-bounds.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
 const foreverRegions = regions.map(region => {
-  const bounds = region.id === 'kalimdor' ? [-.02, .04, .61, .99] :
+  const bounds = region.id === 'kalimdor' ? [-.10, .058, .53, .914] :
     region.id === 'eastern-kingdoms' ? [.35, .02, 1.01, .98] : [.35, .29, .65, .69];
   const source = {
     kalimdor: 'https://guildorder.com/games/wow_classic/maps/forever/kalimdor-1414',

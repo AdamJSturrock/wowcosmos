@@ -1,6 +1,6 @@
 // Retail world coordinates are registered to the supplied The War Within chart.
 export const retailWorldImage = new URL('./retail-world.webp', import.meta.url).href;
-export const retailWorldSource = 'https://warcraft.wiki.gg/wiki/Azeroth_map';
+export const retailWorldSource = 'https://media.mmo-champion.com/images/news/2026/june/947_azeroth_old.jpg';
 
 const mapHub = 'https://gearhunter.net';
 const mapHubSource = mapHub + '/api/maphub-explorer.php';
@@ -110,6 +110,7 @@ const zoneGroups = {
     ["Wintergrasp", 4197, [.2884, .4291, .4463, .587]],
     ["Crystalsong Forest", 2817, [.4416, .3666, .5861, .511]],
     ["Hrothgar's Landing", 4742, [.3697, .0259, .5649, .2211]],
+    ["Dalaran (Northrend)", "4395-1", [.4623, .4012, .5064, .4453], "capital", "dalaran-northrend"],
   ],
   "pandaria": [
     ["The Jade Forest", 5785, [.4706, .2927, .9206, .7426]],
@@ -123,7 +124,7 @@ const zoneGroups = {
     ["Isle of Thunder", 6507, [.1359, .0401, .302, .2061]],
     ["Isle of Giants", 6661, [.435, -0.0018, .5502, .1134]],
     ["Timeless Isle", 6757, [.8273, .6232, .982, .7779]],
-    ["Shrine of Two Moons", "Zone_6141_Shrine_of_Two_Moons_ShrineofTwoMoons.webp", undefined, "capital", undefined, [.50, .39]],
+    ["Shrine of Two Moons", "6141-1", undefined, "capital", undefined, [.50, .39]],
   ],
   "broken-isles": [
     ["Azsuna", 7334, [.1735, .4344, .5233, .7843]],
@@ -213,10 +214,34 @@ const zoneGroups = {
 
 const zoneId = name => name.toLowerCase().replaceAll("'", '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+const cities = {
+  orgrimmar: ['horde', 'durotar'],
+  'thunder-bluff': ['horde', 'mulgore'],
+  darnassus: ['alliance', 'teldrassil'],
+  'the-exodar': ['alliance', 'azuremyst-isle'],
+  'gilneas-city': ['alliance', 'ruins-of-gilneas'],
+  'stormwind-city': ['alliance', 'elwynn-forest'],
+  ironforge: ['alliance', 'dun-morogh'],
+  undercity: ['horde', 'tirisfal-glades'],
+  'dalaran-northrend': ['neutral', 'crystalsong-forest'],
+  'shrine-of-two-moons': ['horde', 'vale-of-eternal-blossoms'],
+  'dalaran-broken-isles': ['neutral'],
+  boralus: ['alliance', 'tiragarde-sound'],
+  dazaralor: ['horde', 'zuldazar'],
+  valdrakken: ['neutral', 'thaldraszus'],
+  dornogal: ['neutral', 'isle-of-dorn'],
+  'silvermoon-city': ['horde', 'eversong-woods'],
+  'shattrath-city': ['neutral', 'terokkar-forest'],
+  stormshield: ['alliance', 'ashran'],
+  warspear: ['horde', 'ashran'],
+};
+
 export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =>
   rows.map(([name, asset, bounds, kind, id = zoneId(name), fallback]) => {
     const anchor = bounds ? [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2] : fallback;
-    const image = typeof asset === 'number' ? wowheadMap(asset) : zoneArt + asset;
-    return { id, name, region, anchor, bounds, kind, art: typeof asset === 'number' ? image : mapHubSource, image };
+    const mapHubAsset = typeof asset === 'string' && asset.startsWith('Zone_');
+    const image = mapHubAsset ? zoneArt + asset : wowheadMap(asset);
+    const [faction, zone] = cities[id] || [];
+    return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : image, image };
   })
 );

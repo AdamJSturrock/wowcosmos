@@ -107,11 +107,10 @@ export function composeChart(base, layers) {
   return canvas;
 }
 
-export function composeWorldChart(image, regions, edition) {
+export function composeRetailWorld(image, regions) {
   // Match the painted chart's sea and preserve the original pixels at each shore.
-  const retail = edition === 'retail';
   const coast = document.createElement('canvas');
-  coast.width = retail ? 1500 : image.naturalWidth;
+  coast.width = 1500;
   coast.height = Math.round(coast.width * image.naturalHeight / image.naturalWidth);
   const paint = coast.getContext('2d', { willReadFrequently: true });
   paint.drawImage(image, 0, 0, coast.width, coast.height);
@@ -120,28 +119,29 @@ export function composeWorldChart(image, regions, edition) {
   const { data } = pixels;
   const canvas = composeChart(null, []);
   const context = canvas.getContext('2d');
-  const sea = paintedOcean(retail ? [109, 117, 109] : [111, 117, 97]);
+  const sea = paintedOcean([109, 117, 109]);
   context.drawImage(sea, 0, 0, canvas.width, canvas.height);
 
   const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && region.id !== 'quelthalas');
-  const islands = retail ? [] : [[.34, .58, .43, .72], [.49, .59, .58, .77], [.53, .07, .64, .20]];
-  const bounds = [...areas.map(region => region.bounds), ...islands];
-  const [vortexX, vortexY] = retail ? [.466, .474] : [.5, .5];
+  const bounds = areas.map(region => region.bounds);
+  const [vortexX, vortexY] = [.466, .474];
+  const clamp = value => Math.min(1, Math.max(0, value));
   for (let y = 0; y < height; y++) {
     const v = y / height;
     for (let x = 0; x < width; x++) {
       const u = x / width;
       const i = (y * width + x) * 4;
       const vortex = Math.hypot((u - vortexX) / .067, (v - vortexY) / .105);
-      const spiral = Math.min(1, Math.max(0, (1.1 - vortex) * 2.8));
-      if (!bounds.some(([left, top, right, bottom]) => u >= left && u <= right && v >= top && v <= bottom)) {
-        data[i + 3] = 230 * spiral;
-        continue;
+      const spiral = clamp((1.1 - vortex) * 2.8);
+      let edge = 0;
+      for (const [left, top, right, bottom] of bounds) {
+        const inset = Math.min(u - left, v - top, right - u, bottom - v);
+        edge = Math.max(edge, clamp((inset + .008) / .029));
       }
       const warmth = data[i + 1] - data[i + 2];
       const ink = data[i] - data[i + 2];
-      const pigment = Math.min(1, Math.max(0, (warmth - 25) / 23 + (ink - 61) / 132));
-      data[i + 3] = 255 * Math.max(pigment, spiral);
+      const pigment = clamp((warmth - 40) / 21 + (ink - 79) / 190);
+      data[i + 3] = 255 * Math.max(pigment * edge ** 2 * (3 - 2 * edge), spiral);
     }
   }
   paint.putImageData(pixels, 0, 0);

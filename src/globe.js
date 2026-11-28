@@ -4,7 +4,7 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
 import { focusFor, regionAnchor } from './editions.js';
-import { chartPoint, composeChart, composeWorldChart, localZoneChart, regionChart, targetPath, zoneAt } from './map-projection.js';
+import { chartPoint, composeChart, composeRetailWorld, localZoneChart, regionChart, targetPath, zoneAt } from './map-projection.js';
 
 const isAzeroth = region => !region.world || region.world === 'azeroth';
 const inside = (x, y, [left, top, width, height]) =>
@@ -178,8 +178,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const key = catalog.id + '/' + world;
     if (!bases.has(key)) {
       const base = world !== 'azeroth' ? Promise.resolve(composeChart(null, [])) :
-        catalog.id === 'forever' ? loadPaintedGlobe() :
-          imageAt(catalog.image).then(image => composeWorldChart(image, catalog.regions, catalog.id));
+        catalog.id === 'retail' ? imageAt(catalog.image).then(image => composeRetailWorld(image, catalog.regions)) :
+          loadPaintedGlobe(catalog.image);
       bases.set(key, base.catch(error => {
         bases.delete(key);
         throw error;
