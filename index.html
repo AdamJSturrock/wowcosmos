@@ -7,6 +7,7 @@
   <meta name="description" content="Explore the continents, zones, capitals and travel routes of World of Warcraft: Forever.">
   <title>Azeroth Atlas · World of Warcraft: Forever</title>
   <link rel="stylesheet" href="./src/atlas.css">
+  <link rel="stylesheet" href="./src/artwork.css">
 </head>
 <body>
   <header class="masthead">
@@ -37,6 +38,11 @@
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
         <button id="routes-toggle" type="button" aria-pressed="true"><span class="route-icon" aria-hidden="true">⤜</span> Routes</button>
       </div>
+      <div id="globe-view" class="globe-view" role="group" tabindex="0" aria-label="3D globe of Azeroth. Drag or use arrow keys to rotate.">
+        <canvas class="globe-surface" aria-hidden="true"></canvas>
+        <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+        <button class="globe-inset" type="button" data-action="region" data-id="zephras-isle"><span aria-hidden="true">✦</span> Zephras Isle</button>
+      </div>
       <svg id="map" role="group" aria-label="Map of Azeroth. Use arrow keys to pan and plus or minus to zoom." tabindex="0" xmlns="http://www.w3.org/2000/svg">
         <defs id="map-defs"></defs>
         <g id="map-content"></g>
@@ -45,7 +51,7 @@
         <p id="map-kicker"></p>
         <h2 id="map-title"></h2>
         <p id="map-description"></p>
-        <a id="map-reference" target="_blank" rel="noopener">View published map collection ↗</a>
+        <button id="artwork-button" type="button">Map artwork</button>
       </div>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
       <div class="map-controls" aria-label="Map zoom">

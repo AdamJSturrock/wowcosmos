@@ -1,0 +1,66 @@
+const tau = Math.PI * 2;
+const longitudeScale = .0031;
+const latitudeScale = .0025;
+const originX = 600;
+const originY = 416;
+
+export const textureBounds = [
+  originX - Math.PI / longitudeScale,
+  originY - Math.PI / (2 * latitudeScale),
+  tau / longitudeScale,
+  Math.PI / latitudeScale,
+];
+
+export const initialView = { yaw: .1, pitch: .04, scale: 1 };
+export const normalizeYaw = yaw => Math.atan2(Math.sin(yaw), Math.cos(yaw));
+
+// World coordinates live on an equirectangular chart. Rotate the corresponding
+// unit vector into camera space, then project the visible hemisphere.
+export function projectSphere(x, y, view) {
+  const lon = (x - originX) * longitudeScale - view.yaw;
+  const lat = (originY - y) * latitudeScale;
+  const cosine = Math.cos(lat);
+  const axisY = Math.sin(lat);
+  const axisZ = cosine * Math.cos(lon);
+  const pitchCosine = Math.cos(view.pitch);
+  const pitchSine = Math.sin(view.pitch);
+  return [
+    cosine * Math.sin(lon),
+    axisY * pitchCosine - axisZ * pitchSine,
+    axisY * pitchSine + axisZ * pitchCosine,
+  ];
+}
+
+export function unprojectSphere(x, y, view, cosine = Math.cos(view.pitch), sine = Math.sin(view.pitch)) {
+  const squared = x * x + y * y;
+  if (squared > 1) return null;
+  const z = Math.sqrt(1 - squared);
+  const lat = Math.asin(Math.max(-1, Math.min(1, y * cosine + z * sine)));
+  const lon = normalizeYaw(Math.atan2(x, z * cosine - y * sine) + view.yaw);
+  return [originX + lon / longitudeScale, originY - lat / latitudeScale];
+}
+
+export function subdividePath(points, maxLength = 7) {
+  return points.flatMap((point, index) => {
+    const next = points[index + 1];
+    if (!next) return [point];
+    const dx = next[0] - point[0];
+    const dy = next[1] - point[1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / maxLength));
+    return Array.from({ length: steps }, (_, i) => [point[0] + dx * i / steps, point[1] + dy * i / steps]);
+  });
+}
+
+export function visiblePath(points, project) {
+  let drawing = false;
+  return points.map(point => {
+    const [x, y, z] = project(...point);
+    if (z < .015) {
+      drawing = false;
+      return '';
+    }
+    const op = drawing ? 'L' : 'M';
+    drawing = true;
+    return `${op}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join('');
+}

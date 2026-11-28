@@ -135,3 +135,62 @@ button { cursor: pointer; }
   .detail { right: 48px; bottom: 116px; width: min(260px, calc(100% - 61px)); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; } }
+
+.globe-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background:
+    radial-gradient(ellipse at 50% 45%, #2c485113, #101c20aa 68%, #101719d0),
+    radial-gradient(1px 1px at 46px 32px, #ccdcd978 75%, #0000),
+    radial-gradient(1px 1px at 89px 94px, #ccdcd970 60%, #0000),
+    radial-gradient(1px 1px at 114px 78px, #ccdcd943 75%, #0000),
+    radial-gradient(1px 1px at 21px 130px, #a5d6d16a 60%, #0000),
+    radial-gradient(ellipse at 50% 45%, #2a474e, #15272e 65%, #101a20);
+  background-size: auto, 129px 173px, 197px 157px, 227px 187px, 137px 251px, auto;
+}
+.globe-view:focus-visible { outline-offset: -4px; }
+.globe-view.over-land { cursor: pointer; }
+.globe-view.dragging, .globe-view.dragging * { cursor: grabbing !important; }
+.globe-surface, .globe-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+.globe-overlay { pointer-events: none; }
+.globe-overlay .map-target { pointer-events: visiblePainted; }
+.globe-overlay text {
+  user-select: none;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #192a2a;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.globe-overlay .ocean-label { stroke-width: 1.5px; }
+.globe-inset {
+  position: absolute;
+  right: 68px;
+  bottom: 48px;
+  background: #152125f0;
+  border: 1px solid #656953;
+  border-radius: 5px;
+  color: var(--text);
+  padding: 7px 10px;
+  font: 600 11px var(--title);
+}
+.globe-inset span { color: var(--gold); margin-right: 3px; }
+.globe-inset:hover { border-color: var(--gold); }
+#artwork-button {
+  pointer-events: auto;
+  margin-top: 11px;
+  padding: 5px 9px;
+  border: 1px solid #6e654e;
+  border-radius: 4px;
+  background: #162325ee;
+  color: var(--gold);
+  font-size: 11px;
+}
+#artwork-button:hover { border-color: var(--gold); }
+
+@media (max-width: 780px) {
+  .globe-inset { right: 48px; bottom: 113px; font-size: 10px; }
+}

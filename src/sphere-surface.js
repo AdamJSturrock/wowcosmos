@@ -1,0 +1,180 @@
+import { textureBounds, unprojectSphere } from './sphere.js';
+
+const vertexSource = `
+  attribute vec2 position;
+  void main() {
+    gl_Position = vec4(position, 0.0, 1.0);
+  }
+`;
+
+const fragmentSource = `
+  precision highp float;
+  uniform sampler2D atlas;
+  uniform vec2 center;
+  uniform float radius;
+  uniform float yaw;
+  uniform vec2 pitch;
+
+  void main() {
+    vec2 xy = (gl_FragCoord.xy - center) / radius;
+    float d = length(xy);
+    if (d > 1.0) {
+      float haze = exp(-40.0 * (d - 1.0)) * 0.44;
+      gl_FragColor = vec4(0.30, 0.61, 0.66, haze);
+      return;
+    }
+
+    float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
+    vec3 normal = vec3(xy, z);
+    float sourceY = xy.y * pitch.x + z * pitch.y;
+    float sourceZ = z * pitch.x - xy.y * pitch.y;
+    vec2 uv = vec2(fract(atan(xy.x, sourceZ) / 6.2831853 + yaw / 6.2831853 + 0.5),
+                   0.5 - asin(clamp(sourceY, -1.0, 1.0)) / 3.14159265);
+    vec3 art = texture2D(atlas, uv).rgb;
+
+    float light = max(0.0, dot(normal, normalize(vec3(-0.48, 0.62, 0.76))));
+    vec3 lit = art * (0.49 + 0.62 * light);
+    float edge = pow(1.0 - z, 3.0);
+    vec3 rim = mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), light);
+    gl_FragColor = vec4(mix(lit, rim, edge * 0.67), 1.0);
+  }
+`;
+
+function compile(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    throw new Error(gl.getShaderInfoLog(shader) || 'Globe shader could not compile');
+  }
+  return shader;
+}
+
+function gpuSurface(canvas) {
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertexSource));
+  gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragmentSource));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Globe shader could not link');
+  gl.useProgram(program);
+  const quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+  const attribute = gl.getAttribLocation(program, 'position');
+  gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(attribute);
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([41, 79, 88, 255]));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+
+  return {
+    texture(image) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    },
+    draw(width, height, center, radius, view) {
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const pixelWidth = Math.max(1, Math.round(width * ratio));
+      const pixelHeight = Math.max(1, Math.round(height * ratio));
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        gl.viewport(0, 0, pixelWidth, pixelHeight);
+      }
+      gl.uniform2f(locations.center, center[0] * ratio, pixelHeight - center[1] * ratio);
+      gl.uniform1f(locations.radius, radius * ratio);
+      gl.uniform1f(locations.yaw, view.yaw);
+      gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+  };
+}
+
+// Software sphere rendering keeps the same camera and hit targets when WebGL
+// is unavailable, for example in a browser with graphics acceleration disabled.
+function softwareSurface(canvas) {
+  const context = canvas.getContext('2d');
+  const texture = document.createElement('canvas');
+  const source = texture.getContext('2d', { willReadFrequently: true });
+  let pixels;
+  let frame;
+  return {
+    texture(image) {
+      texture.width = image.width;
+      texture.height = image.height;
+      source.drawImage(image, 0, 0);
+      pixels = source.getImageData(0, 0, image.width, image.height).data;
+    },
+    draw(width, height, center, radius, view) {
+      const ratio = Math.min(1, 520 / Math.max(width, height));
+      const w = Math.max(1, Math.round(width * ratio));
+      const h = Math.max(1, Math.round(height * ratio));
+      if (!frame || canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        frame = context.createImageData(w, h);
+      }
+      const [left, top, span, depth] = textureBounds;
+      const data = frame.data;
+      const pitchCosine = Math.cos(view.pitch);
+      const pitchSine = Math.sin(view.pitch);
+      data.fill(0);
+      for (let row = 0; row < h; row++) {
+        const y = (center[1] - row / ratio) / radius;
+        if (Math.abs(y) > 1.11) continue;
+        for (let column = 0; column < w; column++) {
+          const x = (column / ratio - center[0]) / radius;
+          const outside = x * x + y * y;
+          if (outside > 1.24) continue;
+          const i = (row * w + column) * 4;
+          if (outside > 1) {
+            data[i] = 77;
+            data[i + 1] = 156;
+            data[i + 2] = 168;
+            data[i + 3] = 110 * Math.exp(-40 * (Math.sqrt(outside) - 1));
+            continue;
+          }
+          const z = Math.sqrt(1 - outside);
+          const light = Math.max(0, -.43 * x + .55 * y + .7 * z);
+          let red = 41;
+          let green = 79;
+          let blue = 88;
+          if (pixels) {
+            const point = unprojectSphere(x, y, view, pitchCosine, pitchSine);
+            const tx = Math.max(0, Math.min(texture.width - 1, Math.floor((point[0] - left) / span * texture.width)));
+            const ty = Math.max(0, Math.min(texture.height - 1, Math.floor((point[1] - top) / depth * texture.height)));
+            const pixel = (ty * texture.width + tx) * 4;
+            red = pixels[pixel];
+            green = pixels[pixel + 1];
+            blue = pixels[pixel + 2];
+          }
+          const shade = .49 + .62 * light;
+          const rim = (1 - z) ** 3 * .67;
+          data[i] = red * shade * (1 - rim) + (26 + 75 * light) * rim;
+          data[i + 1] = green * shade * (1 - rim) + (59 + 111 * light) * rim;
+          data[i + 2] = blue * shade * (1 - rim) + (71 + 96 * light) * rim;
+          data[i + 3] = 255;
+        }
+      }
+      context.putImageData(frame, 0, 0);
+    },
+  };
+}
+
+export function createSurface(canvas) {
+  try {
+    const surface = gpuSurface(canvas);
+    if (surface) return surface;
+  } catch {
+    const replacement = canvas.cloneNode();
+    canvas.replaceWith(replacement);
+    return softwareSurface(replacement);
+  }
+  return softwareSurface(canvas);
+}

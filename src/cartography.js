@@ -1,5 +1,7 @@
 import { zones } from './zones.js';
 import { cities, routes, stops } from './travel.js';
+import { seaDocks, seaLanes } from './sea-lanes.js';
+import { subdividePath, textureBounds, visiblePath } from './sphere.js';
 import {
   factions, terrain, regions, regionPaths, zoneCells, projectWorld, localPoint, polygon,
   randomFrom, routeKinds, routeCurve,
@@ -17,10 +19,13 @@ export function escape(value) {
   return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
+function routeArrow(id) {
+  return `<marker id="${id}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+    <path d="M0 0L6 3 0 6 2 3Z" fill="#f48d76"/>
+  </marker>`;
+}
+
 export const defs = `
-  <radialGradient id="sea">
-    <stop stop-color="#466c6c"/><stop offset=".75" stop-color="#294c55"/><stop offset="1" stop-color="#1b333f"/>
-  </radialGradient>
   <pattern id="grain" width="95" height="89" patternUnits="userSpaceOnUse">
     <path d="M4 10h2m23 8h1m27-13h2m16 4h1m13 30h2m-89-7h1m18 5h1m22 2h2m21 2h1m-13 28h1m-24-14h2m-26 6h1m16 18h2m48 1h2m16-18h2m1-43h2M12 48h1m47 10h1m26 23h2" fill="none" stroke="#fff6d2" stroke-width="1.7" opacity=".32"/>
     <path d="M12 15l2 1m11 39 2 1m58-8 1 1m-10 25 2 1m-20-44 2 1m-23-15 1 1m8 65 1 1" fill="none" stroke="#111d22" stroke-width="2" opacity=".45"/>
@@ -28,10 +33,7 @@ export const defs = `
   <pattern id="water" width="71" height="53" patternUnits="userSpaceOnUse">
     <path d="M4 17q6-5 12 0t12 0m9 22q6-5 12 0t12 0" fill="none" stroke="#93b8af" opacity=".27" stroke-width="1"/>
   </pattern>
-  <marker id="route-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-    <path d="M0 0L6 3 0 6 2 3Z" fill="#f48d76"/>
-  </marker>
-  <clipPath id="globe"><ellipse cx="600" cy="416" rx="492" ry="365"/></clipPath>
+  ${routeArrow("route-arrow")}
   ${regions.map(region => `<clipPath id="shore-${region.id}"><path d="${regionPaths[region.id]}"/></clipPath>`).join('')}
 `;
 
@@ -60,7 +62,7 @@ function renderRegion(region, state, world) {
     return `<path d="${cell}" fill="${tint}" stroke="#1f332e" stroke-opacity=".73" stroke-width="${world ? 1 : 2}"/>`;
   }).join('');
   const hits = world
-    ? `<g ${target('region', region.id, region.name)}><path class="hit" d="${coast}" fill="transparent"/></g>`
+    ? ''
     : zones.map(zone => `<g ${target('zone', zone.id, zone.name)}><title>${escape(zone.name)}</title><path class="hit" d="${cellsByRegion.get(region.id).get(zone.id)}" fill="transparent"/></g>`).join('');
   const random = randomFrom(region.id);
   const ridges = Array.from({ length: 65 }, () => {
@@ -102,8 +104,16 @@ function pointMarker(point, x, y, context, mode, id, label) {
   </g>`;
 }
 
-function positionStop(stop, context) {
+function regionPoint(region, [x, y]) {
+  const [left, top, scale] = region.world;
+  return [(x - left) / scale, (y - top) / scale];
+}
+
+function positionStop(stop, context, key) {
   const zone = zoneById.get(stop.zone);
+  const dock = seaDocks.get(key);
+  if (dock && context === 'world') return dock;
+  if (dock && context === 'region') return regionPoint(regionById.get(zone.region), dock);
   const x = zone.x + (stop.x - .5) * 80;
   const y = zone.y + (stop.y - .5) * 73;
   if (context === 'world') return projectWorld(regionById.get(zone.region), x, y);
@@ -111,16 +121,19 @@ function positionStop(stop, context) {
   return localPoint(stop);
 }
 
-function routeMark(route, a, b, active) {
+function routeMark(route, d, active, arrow = route.directed, arrowId = 'route-arrow') {
   const info = routeKinds[route.mode];
-  const d = routeCurve(a, b, route.id);
   const stroke = active ? '#ffc0a0' : '#ef8068';
   return `<g ${target('route', route.id, route.name, 'route-target')}>
     <title>${escape(route.name)}</title>
     <path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>
-    <path d="${d}" fill="none" stroke="#532e34" stroke-width="${active ? 6 : 4}" opacity=".77" pointer-events="none"/>
-    <path class="route-line" d="${d}" fill="none" stroke="${stroke}" stroke-width="${active ? 3.6 : 1.9}" stroke-dasharray="${info.dash}" opacity="${active ? 1 : .82}" ${route.directed ? 'marker-end="url(#route-arrow)"' : ''} pointer-events="none"/>
+    <path d="${d}" fill="none" stroke="#532e34" stroke-width="${active ? 6 : 4}" stroke-linejoin="round" stroke-linecap="round" opacity=".77" pointer-events="none"/>
+    <path class="route-line" d="${d}" fill="none" stroke="${stroke}" stroke-width="${active ? 3.6 : 1.9}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${info.dash}" opacity="${active ? 1 : .82}" ${arrow ? `marker-end="url(#${arrowId})"` : ''} pointer-events="none"/>
   </g>`;
+}
+
+function routeBetween(route, from, to, active) {
+  return routeMark(route, routeCurve(from, to, route.id), active);
 }
 
 function routeLayer(state, context, id) {
@@ -130,26 +143,38 @@ function routeLayer(state, context, id) {
     const end = stops[route.to];
     const a = zoneById.get(start.zone);
     const b = zoneById.get(end.zone);
-    if (context === 'world' && [a.region, b.region].includes('zephras-isle')) return '';
     if (context === 'region' && a.region !== id && b.region !== id) return '';
     if (context === 'zone' && a.id !== id && b.id !== id) return '';
-    const from = positionStop(start, context);
-    const to = positionStop(end, context);
+    const active = state.route === route.id;
+    const lane = seaLanes.get(route.id);
+    if (lane && context === 'region') {
+      const region = regionById.get(id);
+      const [x, y, width, height] = region.focus;
+      const projected = lane.map(point => regionPoint(region, point));
+      const [endX, endY] = projected.at(-1);
+      const arrow = route.directed && endX >= x && endX <= x + width && endY >= y && endY <= y + height;
+      return routeMark(route, 'M' + projected.map(point => point.map(value => value.toFixed(1)).join(',')).join('L'), active, arrow);
+    }
+    // The zone diagrams have no registered shoreline. Keep the docks as
+    // transport markers and show the ocean crossing on the continent/globe.
+    if (lane && context === 'zone') return '';
+    const from = positionStop(start, context, route.from);
+    const to = positionStop(end, context, route.to);
     if (context === 'region' && a.region !== b.region) {
       const endpoint = a.region === id ? from : to;
       const other = regionById.get(a.region === id ? b.region : a.region);
       const current = regionById.get(id);
       const harborEdge = [other.world[0] < current.world[0] ? 148 : 840, endpoint[1] * .84 + 93];
-      return routeMark(route, a.region === id ? from : harborEdge, b.region === id ? to : harborEdge, state.route === route.id);
+      return routeBetween(route, a.region === id ? from : harborEdge, b.region === id ? to : harborEdge, active);
     }
     if (context === 'zone' && a.id !== b.id) {
       const endpoint = a.id === id ? from : to;
       const other = a.id === id ? b : a;
       const current = zoneById.get(id);
       const edge = [other.x < current.x ? 42 : 958, other.y < current.y ? endpoint[1] * .42 + 125 : endpoint[1] * .6 + 280];
-      return routeMark(route, a.id === id ? from : edge, b.id === id ? to : edge, state.route === route.id);
+      return routeBetween(route, a.id === id ? from : edge, b.id === id ? to : edge, active);
     }
-    return routeMark(route, from, to, state.route === route.id);
+    return routeBetween(route, from, to, active);
   }).join('');
 }
 
@@ -157,43 +182,81 @@ function stopMarkers(state, context, id) {
   return Object.entries(stops).map(([key, stop]) => {
     const city = cityById.get(key);
     const zone = zoneById.get(stop.zone);
-    if (context === 'world' && (zone.region === 'zephras-isle' || (!city && stop.kind !== 'port'))) return '';
     if (context === 'region' && zone.region !== id) return '';
     if (context === 'zone' && zone.id !== id) return '';
     if (!(city ? state.hubs : state.routes || state.hubs)) return '';
-    const [x, y] = positionStop(stop, context);
+    const [x, y] = positionStop(stop, context, key);
     const label = context === 'zone' || (context === 'region' && Boolean(city));
     return pointMarker(stop, x, y, context, city ? 'city' : 'stop', key, label);
   }).join('');
 }
 
-function world(state) {
-  const graticule = [-295, -197, -98, 0, 98, 197, 295].map(offset =>
-    `<path d="M100,${416 + offset} Q600,${416 + offset * 1.37} 1100,${416 + offset}"/>`).join('') +
-    [-390, -260, -130, 0, 130, 260, 390].map(offset =>
-      `<path d="M600,45 C${600 + offset * 1.6},200 ${600 + offset * 1.6},630 600,786"/>`).join('');
-  return `<ellipse cx="600" cy="416" rx="504" ry="377" fill="none" stroke="#9d997d" stroke-opacity=".42" stroke-dasharray="1 5" stroke-width="2" class="map-decoration"/>
-    <ellipse cx="600" cy="416" rx="493" ry="366" fill="url(#sea)" stroke="#b0a880" stroke-width="2"/>
-    <g clip-path="url(#globe)">
-      <ellipse cx="600" cy="416" rx="492" ry="365" fill="url(#water)" opacity=".5" class="map-decoration"/>
-      <g stroke="#b3d0c6" stroke-opacity=".22" fill="none" class="map-decoration">${graticule}</g>
-      ${regions.filter(region => region.id !== 'zephras-isle').map(region => renderRegion(region, state, true)).join('')}
-      <text x="220" y="437" class="ocean-label" font-size="18" transform="rotate(-73 220 437)">THE VEILED SEA</text>
-      <text x="658" y="391" class="ocean-label" font-size="20" transform="rotate(-27 658 391)">THE GREAT SEA</text>
-      <text x="845" y="675" class="ocean-label" font-size="15">THE FORBIDDING SEA</text>
-      ${routeLayer(state, 'world')}
-      ${stopMarkers(state, 'world')}
+const continents = regions.filter(region => region.id !== 'zephras-isle');
+
+export function drawGlobeTexture(state) {
+  const [x, y, width, height] = textureBounds;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1280" viewBox="${textureBounds.join(' ')}" preserveAspectRatio="none">
+    <defs>${defs}
+      <radialGradient id="ocean-ink" cx=".53" cy=".47" r=".72">
+        <stop stop-color="#37636a"/><stop offset="1" stop-color="#1c3b4a"/>
+      </radialGradient>
+    </defs>
+    <rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#ocean-ink)"/>
+    <rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#water)" opacity=".74"/>
+    <g fill="none" stroke="#a9c9c0" stroke-width="1.4" opacity=".23">
+      ${Array.from({ length: 11 }, (_, i) => `<path d="M${x},${y + (i + 1) * height / 12}h${width}"/>`).join('')}
+      ${Array.from({ length: 23 }, (_, i) => `<path d="M${x + (i + 1) * width / 24},${y}v${height}"/>`).join('')}
     </g>
-    <g ${target('region', 'kalimdor', 'Kalimdor')}><rect class="hit" x="282" y="135" width="159" height="39" rx="6" fill="#223536d8" stroke="#8f8a65"/><text x="361" y="161" class="map-label" font-size="17">Kalimdor</text></g>
-    <g ${target('region', 'eastern-kingdoms', 'Eastern Kingdoms')}><rect class="hit" x="706" y="148" width="221" height="40" rx="6" fill="#223536d8" stroke="#8f8a65"/><text x="816" y="174" class="map-label" font-size="16">Eastern Kingdoms</text></g>
-    <g ${target('region', 'zephras-isle', 'Zephras Isle')} transform="translate(973 581)">
-      <rect class="hit" width="174" height="130" rx="6" fill="#253e49" stroke="#8d9a8c"/>
-      <rect x="5" y="5" width="164" height="120" rx="4" fill="none" stroke="#536c6d" pointer-events="none"/>
-      <path d="${regionPaths['zephras-isle']}" transform="translate(30 0) scale(.113)" fill="#798184" stroke="#cdcfac" stroke-width="12"/>
-      <text x="87" y="110" class="map-label" font-size="14">Zephras Isle</text>
-    </g>
-    ${compass(164, 227, .9)}
-    <text x="601" y="794" class="ocean-label" font-size="10">AZEROTH</text>`;
+    ${continents.map(region => renderRegion(region, state, true)).join('')}
+  </svg>`;
+}
+
+function globeRoutePoints(route) {
+  if (seaLanes.has(route.id)) return subdividePath(seaLanes.get(route.id));
+  const from = positionStop(stops[route.from], 'world');
+  const to = positionStop(stops[route.to], 'world');
+  const curve = routeCurve(from, to, route.id);
+  const [cx, cy] = curve.slice(curve.indexOf('Q') + 1).split(' ')[0].split(',').map(Number);
+  return Array.from({ length: 48 }, (_, i) => {
+    const t = i / 47;
+    const rest = 1 - t;
+    return [from[0] * rest * rest + 2 * cx * t * rest + to[0] * t * t,
+      from[1] * rest * rest + 2 * cy * t * rest + to[1] * t * t];
+  });
+}
+
+const globeRoutes = routes.filter(route => route.mode !== 'airship').map(route => [route, globeRoutePoints(route)]);
+
+export function drawGlobeOverlay(state, project, width, height) {
+  const lines = !state.routes ? '' : globeRoutes.map(([route, points]) => {
+    const path = visiblePath(points, project);
+    if (!path.includes('L')) return '';
+    return routeMark(route, path, state.route === route.id, route.directed && project(...points.at(-1))[2] > .08, 'globe-route-arrow');
+  }).join('');
+  const markers = Object.entries(stops).map(([key, stop]) => {
+    const capital = cityById.has(key);
+    if (capital ? !state.hubs : !state.routes || !seaDocks.has(key)) return '';
+    const [x, y, depth] = project(...positionStop(stop, 'world', key));
+    if (depth < .15) return '';
+    return pointMarker(stop, x, y, 'world', capital ? 'city' : 'stop', key, false);
+  }).join('');
+  const mobile = width < 580;
+  const labels = continents.map((region, index) => {
+    const world = projectWorld(region, index === 0 ? 480 : 490, 155);
+    const [x, y, depth] = project(...world);
+    if (depth < .23 || x < 30 || x > width - 30 || y < 35 || y > height - 40) return '';
+    const labelWidth = (index === 0 ? 106 : 167) * (mobile ? .73 : 1);
+    const name = escape(region.name);
+    return `<g ${target('region', region.id, region.name)} transform="translate(${x},${y - 13})">
+      <rect width="${labelWidth}" height="25" x="${-labelWidth / 2}" y="-18" rx="12" fill="#122429ee" stroke="#a19a6e" class="hit"/>
+      <text class="map-label" font-size="${mobile ? 8.5 : 11}" y="-2">${name}</text></g>`;
+  }).join('');
+  const ocean = [[246, 416, 'THE VEILED SEA'], [647, 434, 'THE GREAT SEA'], [961, 743, 'THE FORBIDDING SEA']]
+    .map(([wx, wy, name]) => {
+      const [x, y, depth] = project(wx, wy);
+      return depth > .35 && !mobile ? `<text class="ocean-label" x="${x}" y="${y}" font-size="10">${name}</text>` : '';
+    }).join('');
+  return `<defs>${routeArrow('globe-route-arrow')}</defs>${ocean}${lines}${markers}${labels}`;
 }
 
 function regionMap(state, region) {
@@ -287,7 +350,7 @@ function detailMap(state, zone, city) {
 }
 
 export function drawMap(state) {
-  if (!state.region) return world(state);
+  if (!state.region) return '';
   const region = regionById.get(state.region);
   const zone = zoneById.get(state.zone);
   const city = cityById.get(state.city);

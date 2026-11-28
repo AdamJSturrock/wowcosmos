@@ -3,7 +3,8 @@ import test from 'node:test';
 import { zones } from '../src/zones.js';
 import { cities, routes, stops } from '../src/travel.js';
 import { factions, regionPaths, routeKinds, terrain, zoneCells, regions, projectWorld } from '../src/geometry.js';
-import { drawMap, zoneById, zonesByRegion } from '../src/cartography.js';
+import { initialView, projectSphere, unprojectSphere, visiblePath } from '../src/sphere.js';
+import { drawMap, drawGlobeOverlay, drawGlobeTexture, zoneById, zonesByRegion } from '../src/cartography.js';
 
 function contains(polygon, point) {
   return polygon.split('Z').filter(Boolean).some(path => {
@@ -68,10 +69,15 @@ test('transport lines resolve to named stops and have a valid mode', () => {
 
 test('each view renders its primary targets and updates overlay visibility', () => {
   const settings = { factions: false, hubs: true, routes: true };
-  const world = drawMap(settings);
+  const project = (x, y) => {
+    const [sx, sy, z] = projectSphere(x, y, initialView);
+    return [540 + sx * 370, 380 - sy * 370, z];
+  };
+  const world = drawGlobeOverlay(settings, project, 1080, 760);
+  assert.match(drawGlobeTexture(settings), /shore-kalimdor/);
   assert.match(world, /data-id="kalimdor"/);
   assert.match(world, /data-id="stormwind-auberdine"/);
-  assert.doesNotMatch(drawMap({ ...settings, routes: false }), /data-action="route"/);
+  assert.doesNotMatch(drawGlobeOverlay({ ...settings, routes: false }, project, 1080, 760), /data-action="route"/);
   const region = drawMap({ ...settings, region: 'eastern-kingdoms' });
   assert.match(region, /data-id="riverglades"/);
   assert.match(region, /data-id="deeprun-tram"/);
@@ -81,4 +87,16 @@ test('each view renders its primary targets and updates overlay visibility', () 
   const city = drawMap({ ...settings, region: 'eastern-kingdoms', zone: 'elwynn-forest', city: 'stormwind' });
   assert.match(city, /data-action="landmark"/);
   assert.doesNotMatch(city, /data-action="route"/);
+});
+
+test('sphere projection round-trips visible locations across rotation', () => {
+  for (const view of [initialView, { yaw: -.8, pitch: .43 }]) {
+    const [x, y, depth] = projectSphere(497, 275, view);
+    assert.ok(depth > 0);
+    const coordinates = unprojectSphere(x, y, view);
+    assert.ok(Math.abs(coordinates[0] - 497) < 1e-6);
+    assert.ok(Math.abs(coordinates[1] - 275) < 1e-6);
+  }
+  assert.equal(unprojectSphere(1.2, 0, initialView), null);
+  assert.equal(visiblePath([[0, 0], [0, 1], [1, 1]], (x, y) => [x, y, y === 0 ? -1 : 1]), 'M0.0,1.0L1.0,1.0');
 });
