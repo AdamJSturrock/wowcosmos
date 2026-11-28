@@ -28,11 +28,52 @@ const chartWindows = {
   },
 };
 
+const retailChartWindows = {
+  kalimdor: {
+    latitudeBands: [
+      [.375, .024, .478, .124],
+      [.253, .124, .641, .308],
+      [.363, .308, .695, .522],
+      [.353, .522, .640, .751],
+      [.373, .751, .631, .901],
+      [.383, .901, .626, .923],
+      [.424, .923, .576, .943],
+      [.443, .943, .550, .958],
+      [.465, .958, .530, .976],
+    ],
+    islands: [
+      [.254, .121, .376, .318], // Azuremyst and Bloodmyst
+      [.372, .024, .479, .165], // Teldrassil
+      [.595, .276, .700, .451], // Azshara's offshore rocks
+      [.561, .520, .633, .690], // The Echo Isles and Dustwallow coast
+      [.351, .660, .404, .738], // The former Feathermoon island
+    ],
+  },
+  'eastern-kingdoms': {
+    latitudeBands: [
+      [.528, .021, .590, .074],
+      [.505, .094, .619, .266],
+      [.364, .266, .632, .473],
+      [.325, .473, .644, .569],
+      [.368, .569, .641, .778],
+      [.377, .778, .591, .898],
+      [.417, .898, .507, .925],
+      [.416, .925, .467, .967],
+    ],
+    islands: [
+      [.531, .022, .585, .087], // Quel'Danas
+      [.325, .458, .387, .559], // Tol Barad
+      [.569, .493, .649, .613], // Eastern coastal islands
+      [.417, .901, .477, .964], // Southern Stranglethorn islets
+    ],
+  },
+};
+
 function isInside(x, y, [left, top, right, bottom]) {
   return x >= left && x <= right && y >= top && y <= bottom;
 }
 
-function pigmentIntegral(pixels, width, height, latitudeBands) {
+function pigmentIntegral(pixels, width, height, latitudeBands, redContrast, greenContrast) {
   const stride = width + 1;
   const integral = new Uint32Array(stride * (height + 1));
   for (let y = 0; y < height; y++) {
@@ -42,7 +83,8 @@ function pigmentIntegral(pixels, width, height, latitudeBands) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       const blue = pixels[i + 2];
-      if (band && isInside(x / width, v, band) && pixels[i + 3] && pixels[i] - blue >= 70 && pixels[i + 1] - blue >= 35) row++;
+      if (band && isInside(x / width, v, band) && pixels[i + 3] &&
+        pixels[i] - blue >= redContrast && pixels[i + 1] - blue >= greenContrast) row++;
       const previous = y * stride + x + 1;
       integral[previous + stride] = integral[previous] + row;
     }
@@ -128,7 +170,7 @@ function applyAlpha(pixels, mask, width) {
 
 // The connected exterior is transparent. Enclosed lakes, terrain and labels
 // keep their original color and all source positions keep their scale.
-export function maskRegion(image, region, editionId) {
+export function maskRegion(image, region, editionId, landRings = []) {
   const canvas = document.createElement('canvas');
   const width = image.naturalWidth || image.width;
   const height = image.naturalHeight || image.height;
@@ -136,12 +178,15 @@ export function maskRegion(image, region, editionId) {
   canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.drawImage(image, 0, 0);
-  const window = chartWindows[typeof region === 'string' ? region : region.id];
-  if (!window || (editionId !== 'forever' && editionId !== 'classic')) return canvas;
+  const retail = editionId === 'retail';
+  const historical = editionId === 'forever' || editionId === 'classic';
+  const windows = retail ? retailChartWindows : historical ? chartWindows : null;
+  const window = windows?.[typeof region === 'string' ? region : region.id];
+  if (!window) return canvas;
 
   const imageData = context.getImageData(0, 0, width, height);
   const { data } = imageData;
-  const integral = pigmentIntegral(data, width, height, window.latitudeBands);
+  const integral = pigmentIntegral(data, width, height, window.latitudeBands, retail ? 66 : 70, retail ? 30 : 35);
   const pigmentRadius = Math.max(1, Math.round(width * .003));
   const closeRadius = Math.max(1, Math.round(width * .006));
   const pigmentArea = (pigmentRadius * 2 + 1) ** 2;
@@ -152,5 +197,21 @@ export function maskRegion(image, region, editionId) {
   retainLand(mask, width, height, window.islands);
   applyAlpha(data, mask, width);
   context.putImageData(imageData, 0, 0);
+  // Painted blues and greens can otherwise connect inland terrain to the sea
+  // in the color classifier, as on Silverpine's west coast.
+  if (landRings.length) {
+    context.save();
+    context.beginPath();
+    for (const ring of landRings) {
+      ring.forEach(([x, y], i) => {
+        if (!i) context.moveTo(x * width, y * height);
+        else context.lineTo(x * width, y * height);
+      });
+      context.closePath();
+    }
+    context.clip();
+    context.drawImage(image, 0, 0, width, height);
+    context.restore();
+  }
   return canvas;
 }

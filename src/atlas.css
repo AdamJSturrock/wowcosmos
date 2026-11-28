@@ -317,3 +317,7 @@ button { cursor: pointer; }
 .globe-zone.active-zone .zone-dot { fill: var(--gold); }
 
 .globe-overlay .aq-gate text { text-anchor: middle; font-size: 10px; fill: #241b10; stroke: none; }
+
+.cave-entrance circle { fill: #283235; stroke: #e1bd77; }
+.cave-entrance path { fill: #efcc87; pointer-events: none; }
+.cave-entrance:hover circle, .cave-entrance:focus-visible circle { fill: #625444; }

@@ -236,6 +236,36 @@ function addMoonDetails(element) {
   };
 }
 
+function addSunDetails(element, launcher) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'worlds-observatory-dialog worlds-moon-dialog worlds-sun-dialog';
+  dialog.setAttribute('aria-labelledby', 'worlds-sun-title');
+  dialog.innerHTML = `
+    <header>
+      <h2 id="worlds-sun-title">Sun</h2>
+      <form method="dialog"><button type="submit" aria-label="Close Sun details" autofocus>×</button></form>
+    </header>
+    <dl>
+      <dt>Belore</dt>
+      <dd>
+        Belore means “sun” in Thalassian, the language of the high elves and blood elves.
+        <a href="https://worldofwarcraft.blizzard.com/en-us/news/20099326" target="_blank" rel="noopener">Lament of the Highborne ↗</a>
+      </dd>
+      <dt>An’she</dt>
+      <dd>
+        In Tauren creation lore, the Sun is An’she, the Earth Mother’s right eye. Mu’sha, the Moon, is her left eye.
+        <a href="https://www.wowhead.com/classic/object=177207/mists-of-dawn" target="_blank" rel="noopener">Mists of Dawn ↗</a>
+      </dd>
+      <dt>The Wickless Candle</dt>
+      <dd>
+        In a kobold tale, Twig Whiskersnoot reaches the surface and discovers that the legendary Wickless Candle is the Sun.
+        <a href="https://warcraft.wiki.gg/wiki/The_Courageous_Kobold_and_the_Wickless_Candle" target="_blank" rel="noopener">Twig’s tale ↗</a>
+      </dd>
+    </dl>`;
+  launcher.addEventListener('click', () => dialog.showModal());
+  element.append(dialog);
+}
+
 export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination) {
   element.classList.add('worlds-scene');
   const background = document.createElement('canvas');
@@ -243,14 +273,17 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   background.setAttribute('aria-hidden', 'true');
   element.append(background);
 
-  const sun = document.createElement('div');
+  const sun = document.createElement('button');
   sun.className = 'worlds-sun';
-  sun.setAttribute('aria-hidden', 'true');
+  sun.type = 'button';
+  sun.setAttribute('aria-haspopup', 'dialog');
+  sun.title = 'Sun lore';
   const sunArt = createBody('worlds-object');
   const sunLabel = document.createElement('span');
   sunLabel.textContent = 'Sun';
   sun.append(sunArt, sunLabel);
   element.append(sun);
+  addSunDetails(element, sun);
 
   const showMoonDetails = addMoonDetails(element);
   const satellites = moons.map(info => {

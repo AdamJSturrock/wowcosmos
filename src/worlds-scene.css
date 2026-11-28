@@ -50,8 +50,11 @@
 
 .worlds-sun {
   color: #d6a277;
-  pointer-events: none;
 }
+
+.worlds-sun:hover { color: #fff0cc; }
+.worlds-sun:hover .worlds-object, .worlds-sun:focus-visible .worlds-object { filter: brightness(1.12); }
+.worlds-sun:focus-visible { border-radius: 18px; outline: 1px solid #e7bd75; outline-offset: 6px; }
 
 .worlds-sun span {
   margin-top: -8%;
@@ -322,6 +325,11 @@
 .worlds-moon-dialog {
   width: min(calc(100% - 30px), 425px);
 }
+
+.worlds-sun-dialog dl { margin: 12px 0 0; }
+.worlds-sun-dialog dt { margin: 12px 0 4px; color: #f7dfb0; font-weight: 600; }
+.worlds-sun-dialog dd { margin: 0; color: #c6d2df; font-size: 13px; line-height: 1.45; }
+.worlds-sun-dialog dd a { display: block; width: fit-content; margin-top: 3px; color: #a9d2ff; text-decoration: underline; }
 
 @media (max-width: 780px) {
   .worlds-observatory { top: 10px; right: 10px; }

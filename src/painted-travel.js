@@ -3,11 +3,11 @@ import { routes, stops } from './travel.js';
 
 // World chart units. The same masked continent layers used to paint the globe
 // define the solid cells, so the sea lanes follow the coastline users see.
-const left = 120;
-const top = 90;
+const left = 72;
+const top = 38;
 const step = 2;
-const width = 500;
-const height = 355;
+const width = 572;
+const height = 419;
 const solidAlpha = 65;
 const move = [
   [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],

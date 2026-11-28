@@ -160,7 +160,7 @@ const zoneGroups = {
     ["Valdrakken", 13862, [.5312, .4583, .5886, .5157], "capital"],
     ["Amirdrassil", 15105, [.164, .5065, .3274, .67]],
     ["The Emerald Dream", 14969, [.281, .515, .339, .604]],
-    ["Zaralek Cavern", 14022, [.7913, .6946, 1, 1]],
+    ["Zaralek Cavern", 14022, [.4872, .455, .5472, .544], "portal", undefined, [.5172, .4995]],
   ],
   "khaz-algar": [
     // Positions register to the painted 11.2 Khaz Algar diagram. Its links to

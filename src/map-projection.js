@@ -1,5 +1,5 @@
 import { polygon, zoneCells } from './geometry.js';
-import { subdividePath, textureBounds } from './sphere.js';
+import { centeredView, projectSphere, subdividePath, textureBounds } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
 import { maelstromRegion } from './retail-maelstrom.js';
 
@@ -27,12 +27,21 @@ export function chartRect(rect, bounds) {
 const offworldChart = [237, 116, 726, 595];
 
 export function regionChart(region) {
-  return region.world && region.world !== 'azeroth' ? offworldChart : chartRect(worldChart, region.layoutBounds || region.bounds);
+  return region.world && region.world !== 'azeroth' ? offworldChart : chartRect(worldChart, region.detailBounds || region.layoutBounds || region.bounds);
 }
 
 export function localZoneChart(region, zone) {
   const frame = regionChart(region);
-  if (zone.bounds) return chartRect(frame, zone.bounds);
+  if (zone.bounds) {
+    const bounds = chartRect(frame, zone.artBounds || zone.bounds);
+    if (zone.kind !== 'capital') return bounds;
+    const [x, y] = chartPoint(bounds, .5, .5);
+    const view = centeredView(x, y, 1);
+    const horizontal = projectSphere(x + 1, y, view)[0];
+    const vertical = Math.abs(projectSphere(x, y + 1, view)[1]);
+    const height = bounds[2] * horizontal / vertical / 1.5;
+    return [bounds[0], y - height / 2, bounds[2], height];
+  }
   const [x, y] = zone.anchor ? chartPoint(frame, ...zone.anchor) : chartPoint(frame, .5, .5);
   return [x - 88, y - 62, 176, 124];
 }

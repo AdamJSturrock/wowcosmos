@@ -90,7 +90,7 @@ const fragmentSource = `
       float unexplored = smoothstep(0.67, 1.06,
         length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
       if (cloudMode > 1.5) {
-        unexplored = max(smoothstep(0.69, 0.97, abs(point.y)), smoothstep(0.12, 0.55, -point.z));
+        unexplored = max(smoothstep(0.78, 0.99, abs(point.y)), smoothstep(-0.18, 0.64, -point.z));
       }
       float angle = cloudTime * 6.2831853;
       vec3 drift = vec3(cos(angle), sin(angle), cos(angle + 1.1)) * 0.42;
@@ -167,7 +167,7 @@ function gpuSurface(canvas) {
       lastBase = base;
       visibility = details.map((detail, i) => detail.reveal || (i === 0 ? [1.04, 1.30] : [1.72, 3.15]));
       gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
-      gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'classic' ? 2 : 0);
+      gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'unexplored' ? 2 : 0);
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },

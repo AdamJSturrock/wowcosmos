@@ -4,18 +4,27 @@ import { zones } from './zones.js';
 import { cities } from './travel.js';
 import { regions } from './geometry.js';
 import { gameMapImage, illustratedRegionAnchor, worldGameArt } from './game-maps.js';
+import { centeredView, projectSphere } from './sphere.js';
 import { chartPoint, localZoneChart, regionChart, worldChart, zoneTargets } from './map-projection.js';
 import { foreverZoneBounds } from './forever-bounds.js';
 import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
 import { argusLayouts } from './argus-layout.js';
 import { maelstromRegion, deepholm } from './retail-maelstrom.js';
 import { aqOutdoor } from './aq-layout.js';
+import { easternArtwork } from './eastern-art-layout.js';
+import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
 import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
+const enlargeContinent = (bounds, [x, y]) =>
+  bounds.map((value, index) => {
+    const center = index % 2 ? y : x;
+    return center + (value - center) * 1.33;
+  });
+
 export const originalContinentFrames = {
-  kalimdor: [-.124, .066, .580, .886],
-  'eastern-kingdoms': [.436, .085, 1.103, .866],
+  kalimdor: enlargeContinent([-.124, .066, .580, .886], [.23, .49]),
+  'eastern-kingdoms': enlargeContinent([.436, .085, 1.103, .866], [.78, .49]),
 };
 const foreverRegions = regions.map(region => {
   const bounds = originalContinentFrames[region.id] || [.35, .29, .65, .69];
@@ -30,7 +39,9 @@ const foreverRegions = regions.map(region => {
 
 const foreverZones = zones.map(zone => {
   const bounds = foreverZoneBounds[zone.id];
-  return { ...zone, image: gameMapImage(zone.region, zone.art), bounds, anchor: center(bounds) };
+  const eastern = easternArtwork[zone.id];
+  return { ...zone, image: gameMapImage(zone.region, zone.art), bounds, anchor: center(bounds),
+    ...kalimdorArtLayouts[zone.id], ...(eastern ? { artBounds: eastern.bounds, coverage: eastern.coverage } : {}) };
 });
 const foreverCapitals = cities.map(city => {
   const zone = zones.find(zone => zone.id === city.zone);
@@ -50,7 +61,7 @@ function createEdition(id, name, regions, places, image, art, summary) {
     if (!layout) return place;
     const parent = places.find(zone => zone.id === layout.zone);
     if (!parent?.bounds) return place;
-    const [left, top, right, bottom] = parent.bounds;
+    const [left, top, right, bottom] = parent.artBounds || parent.bounds;
     const [x1, y1, x2, y2] = layout.zoneBounds;
     const placement = [left + x1 * (right - left), top + y1 * (bottom - top),
       left + x2 * (right - left), top + y2 * (bottom - top)];
@@ -70,10 +81,10 @@ function createEdition(id, name, regions, places, image, art, summary) {
 // The world chart has no canonical projection or scale. The atlas gives
 // northern and southern coasts room on the globe while preserving their order.
 const retailLayout = {
-  kalimdor: [.187, .541, 1.26],
-  'eastern-kingdoms': [.887, .530, 1.29],
-  northrend: [.493, .125, 1.51],
-  pandaria: [.467, .927, 1.49],
+  kalimdor: [.152, .537, 1.42],
+  'eastern-kingdoms': [.905, .533, 1.43],
+  northrend: [.493, .106, 1.61],
+  pandaria: [.476, .949, 1.53],
   'broken-isles': [.577, .409, 1.35],
   'kul-tiras': [.733, .473, 1.30],
   zandalar: [.640, .676, 1.33],
@@ -87,9 +98,19 @@ function scaleRetailRegion(region) {
   const [x, y, scale] = layout;
   const [u, v] = region.anchor;
   const [left, top, right, bottom] = region.bounds;
-  return { ...region, layoutAnchor: [x, y],
-    layoutBounds: [x + (left - u) * scale, y + (top - v) * scale,
-      x + (right - u) * scale, y + (bottom - v) * scale] };
+  const layoutBounds = [x + (left - u) * scale, y + (top - v) * scale,
+    x + (right - u) * scale, y + (bottom - v) * scale];
+  const centers = { kalimdor: [.51, .50], 'eastern-kingdoms': [.49, .49],
+    northrend: [.52, .49], 'khaz-algar': [.53, .50], 'dragon-isles': [.52, .48] };
+  const [cx, cy] = centers[region.id] || [.5, .5];
+  const [worldX, worldY] = chartPoint(worldChart, x, y);
+  const view = centeredView(worldX, worldY, 1);
+  const pixelRatio = projectSphere(worldX + 1, worldY, view)[0] /
+    Math.abs(projectSphere(worldX, worldY + 1, view)[1]);
+  const height = (layoutBounds[3] - layoutBounds[1]) / (region.id === 'kalimdor' || region.id === 'eastern-kingdoms' ? .84 : .74);
+  const width = height * 1.5 * worldChart[3] / worldChart[2] / pixelRatio;
+  return { ...region, layoutAnchor: [x, y], layoutBounds,
+    detailBounds: [x - cx * width, y - cy * height, x + (1 - cx) * width, y + (1 - cy) * height] };
 }
 
 export const editions = {
