@@ -194,3 +194,40 @@ button { cursor: pointer; }
 @media (max-width: 780px) {
   .globe-inset { right: 10px; top: 87px; font-size: 10px; }
 }
+
+.map-style {
+  position: absolute;
+  z-index: 1;
+  top: 17px;
+  right: 18px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #56615b;
+  border-radius: 6px;
+  background: #152125f0;
+}
+.map-style button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+.map-style button[aria-pressed="true"] {
+  background: #394036;
+  color: var(--gold);
+}
+.map-style button:hover { color: var(--gold); }
+.map-tools { top: 58px; }
+[data-game-art="false"] .globe-inset { top: 100px; }
+#map-credit { margin-top: 5px; color: #cad1c2; font-size: 10px; }
+#map-status { margin-top: 5px; color: var(--gold); }
+
+@media (max-width: 780px) {
+  .map-style { top: 45px; left: 10px; right: auto; }
+  .map-tools { top: 85px; }
+  .globe-inset { top: 46px; }
+  [data-game-art="false"] .globe-inset { top: 123px; }
+}

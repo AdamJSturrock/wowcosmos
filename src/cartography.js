@@ -1,6 +1,7 @@
 import { zones } from './zones.js';
 import { cities, routes, stops } from './travel.js';
 import { seaDocks, seaLanes } from './sea-lanes.js';
+import { illustratedRegionAnchor } from './game-maps.js';
 import { subdividePath, textureBounds, visiblePath } from './sphere.js';
 import {
   factions, terrain, regions, regionPaths, zoneCells, projectWorld, localPoint, polygon,
@@ -228,12 +229,12 @@ function globeRoutePoints(route) {
 const globeRoutes = routes.filter(route => route.mode !== 'airship').map(route => [route, globeRoutePoints(route)]);
 
 export function drawGlobeOverlay(state, project, width, height) {
-  const lines = !state.routes ? '' : globeRoutes.map(([route, points]) => {
+  const lines = state.gameArt || !state.routes ? '' : globeRoutes.map(([route, points]) => {
     const path = visiblePath(points, project);
     if (!path.includes('L')) return '';
     return routeMark(route, path, state.route === route.id, route.directed && project(...points.at(-1))[2] > .08, 'globe-route-arrow');
   }).join('');
-  const markers = Object.entries(stops).map(([key, stop]) => {
+  const markers = state.gameArt ? '' : Object.entries(stops).map(([key, stop]) => {
     const capital = cityById.has(key);
     if (capital ? !state.hubs : !state.routes || !seaDocks.has(key)) return '';
     const [x, y, depth] = project(...positionStop(stop, 'world', key));
@@ -242,7 +243,7 @@ export function drawGlobeOverlay(state, project, width, height) {
   }).join('');
   const mobile = width < 580;
   const labels = continents.map((region, index) => {
-    const world = projectWorld(region, index === 0 ? 480 : 490, 155);
+    const world = state.gameArt ? illustratedRegionAnchor(region.id) : projectWorld(region, index === 0 ? 480 : 490, 155);
     const [x, y, depth] = project(...world);
     if (depth < .23 || x < 30 || x > width - 30 || y < 35 || y > height - 40) return '';
     const labelWidth = (index === 0 ? 106 : 167) * (mobile ? .73 : 1);
@@ -251,7 +252,7 @@ export function drawGlobeOverlay(state, project, width, height) {
       <rect width="${labelWidth}" height="25" x="${-labelWidth / 2}" y="-18" rx="12" fill="#122429ee" stroke="#a19a6e" class="hit"/>
       <text class="map-label" font-size="${mobile ? 8.5 : 11}" y="-2">${name}</text></g>`;
   }).join('');
-  const ocean = [[246, 416, 'THE VEILED SEA'], [647, 434, 'THE GREAT SEA'], [961, 743, 'THE FORBIDDING SEA']]
+  const ocean = state.gameArt ? '' : [[246, 416, 'THE VEILED SEA'], [647, 434, 'THE GREAT SEA'], [961, 743, 'THE FORBIDDING SEA']]
     .map(([wx, wy, name]) => {
       const [x, y, depth] = project(wx, wy);
       return depth > .49 && !mobile ? `<text class="ocean-label" x="${x}" y="${y}" font-size="10">${name}</text>` : '';

@@ -1,15 +1,17 @@
 import { drawGlobeTexture, drawGlobeOverlay } from './cartography.js';
 import { worldLandAt } from './sea-lanes.js';
+import { illustratedRegionAt, loadGameMap, paintedGlobeTexture, worldGameArt } from './game-maps.js';
 import { initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
 
-export function createGlobe(element, state, onSelect) {
+export function createGlobe(element, state, onSelect, onArtFailure) {
   const canvas = element.querySelector('canvas');
   const overlay = element.querySelector('svg');
   const pointers = new Map();
   const view = { ...initialView };
   let surface;
   let textureKey;
+  let paintedTexture;
   let updateId = 0;
   let requested = false;
   let size = [0, 0];
@@ -48,10 +50,28 @@ export function createGlobe(element, state, onSelect) {
   function refresh() {
     if (element.hidden) return;
     schedule();
-    const key = Boolean(state.factions);
+    const key = state.gameArt ? 'painted' : state.factions ? 'factions' : 'atlas';
     if (textureKey === key) return;
     textureKey = key;
     const request = ++updateId;
+    if (state.gameArt) {
+      paintedTexture ??= loadGameMap(worldGameArt).then(paintedGlobeTexture).catch(error => {
+        paintedTexture = null;
+        throw error;
+      });
+      paintedTexture.then(texture => {
+        if (request !== updateId) return;
+        if (!surface) surface = createSurface(canvas);
+        surface.texture(texture);
+        element.dataset.texture = 'game';
+        schedule();
+      }).catch(() => {
+        if (request !== updateId) return;
+        textureKey = undefined;
+        onArtFailure(worldGameArt);
+      });
+      return;
+    }
     const svg = new Blob([drawGlobeTexture(state)], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svg);
     const image = new Image();
@@ -60,6 +80,7 @@ export function createGlobe(element, state, onSelect) {
       if (request !== updateId) return;
       if (!surface) surface = createSurface(canvas);
       surface.texture(image);
+      element.dataset.texture = 'atlas';
       schedule();
     };
     image.onerror = () => {
@@ -87,7 +108,8 @@ export function createGlobe(element, state, onSelect) {
     const x = (clientX - rect.left - center[0]) / radius;
     const y = (center[1] - clientY + rect.top) / radius;
     const coordinates = unprojectSphere(x, y, view);
-    return coordinates ? worldLandAt(...coordinates) : null;
+    if (!coordinates) return null;
+    return state.gameArt ? illustratedRegionAt(...coordinates) : worldLandAt(...coordinates);
   }
 
   function zoom(factor, x, y, hit) {

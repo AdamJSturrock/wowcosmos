@@ -3,6 +3,7 @@ import test from 'node:test';
 import { zones } from '../src/zones.js';
 import { cities, routes, stops } from '../src/travel.js';
 import { factions, regionPaths, routeKinds, terrain, zoneCells, regions, projectWorld } from '../src/geometry.js';
+import { gameMapImage, illustratedRegionAnchor, illustratedRegionAt } from '../src/game-maps.js';
 import { initialView, projectSphere, unprojectSphere, visiblePath } from '../src/sphere.js';
 import { drawMap, drawGlobeOverlay, drawGlobeTexture, zoneById, zonesByRegion } from '../src/cartography.js';
 
@@ -99,4 +100,20 @@ test('sphere projection round-trips visible locations across rotation', () => {
   }
   assert.equal(unprojectSphere(1.2, 0, initialView), null);
   assert.equal(visiblePath([[0, 0], [0, 1], [1, 1]], (x, y) => [x, y, y === 0 ? -1 : 1]), 'M0.0,1.0L1.0,1.0');
+});
+
+test('published original artwork covers every map in the atlas', () => {
+  const regionArt = [gameMapImage(null), gameMapImage('kalimdor'), gameMapImage('eastern-kingdoms')];
+  const zoneArt = zones.map(zone => gameMapImage(zone.region, zone.art));
+  const cityArt = cities.map(city => {
+    const zone = zoneById.get(city.zone);
+    return gameMapImage(zone.region, zone.hubs.find(hub => hub.name === city.name)?.art);
+  });
+  const images = [...regionArt, ...zoneArt, ...cityArt];
+  assert.ok(images.every(url => /^https:\/\/.+\.webp$/.test(url)));
+  assert.equal(new Set(images).size, 53);
+  for (const region of ['kalimdor', 'eastern-kingdoms']) {
+    assert.equal(illustratedRegionAt(...illustratedRegionAnchor(region)), region);
+  }
+  assert.equal(illustratedRegionAt(600, 416), null);
 });

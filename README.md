@@ -3,9 +3,9 @@
 An independent fan atlas with a rotatable 3D globe and 2D detail maps for the launch world of **World of Warcraft: Forever**. Explore Azeroth, Kalimdor, the Eastern Kingdoms, Zephras Isle, 44 open-world zones and six faction capitals.
 
 - Drag to rotate the globe and click or zoom towards a continent to open its map. Click or zoom towards a zone to see the next level. Drag to pan the 2D maps, scroll or pinch to zoom, and use the breadcrumbs to go back. The map also supports arrow keys and +/−.
-- Search for a zone or capital and use the **Factions**, **Places** and **Routes** toggles to change map overlays.
+- Search for a zone or capital. **Game art** shows the painted globe and the in-game map for each continent, zone, and capital. **Atlas overlays** shows the schematic geography with faction, place, and travel layers.
 - Open **Travel** to find a ship, zeppelin, skycutter or Deeprun Tram connection. Arrowheads mark the direction of the three Auberdine loop legs.
-- Open **Map artwork** for the current world, continent, zone, or capital. Follow the published map link or add an image you have permission to use. Added images stay in your browser.
+- **Published map** opens the original map viewer. **Custom map** lets you open a local image you have permission to use. Added images stay in your browser.
 
 ## Run locally
 
@@ -19,6 +19,6 @@ Open [localhost:4173](http://127.0.0.1:4173). To check atlas data and rendering 
 
 ## Map coverage
 
-The atlas uses original schematic 2D cartography. Coastlines, zone boundaries and marker positions are approximate. Ship lines follow authored ocean passages between published ports and are checked against the atlas coastline. Quest hubs and landmarks are selected, and some positions and inherited hubs still need in-game corroboration. Faction colors represent zone classifications and do not track live control. Zephras Isle is accessible as an inset because the cited client map catalog gives it no published placement relative to the continents.
+The 3D game-art globe projects the painted continents, islands and Maelstrom over a continuous ocean. The original map images are loaded from their public sources in the browser. In Atlas overlays, coastlines, zone boundaries and marker positions are approximate. Ship lines follow authored ocean passages between published ports and are checked against the atlas coastline. Quest hubs and landmarks are selected, and some positions and inherited hubs still need in-game corroboration. Faction colors represent zone classifications and do not track live control. Zephras Isle is accessible as an inset because the cited client map catalog gives it no published placement relative to the continents.
 
 [Map and travel research](RESEARCH.md) includes a catalog of external Blizzard game-art viewers for the world, both continents, all 44 zones and all six capital cities. World of Warcraft and Azeroth are Blizzard Entertainment properties.

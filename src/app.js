@@ -5,15 +5,18 @@ import { zoneById, regionById, cityById, routeById, zonesByRegion, defs, drawMap
 
 import { createGlobe } from './globe.js';
 import { initArtwork } from './artwork.js';
+import { gameMapImage, loadGameMap } from './game-maps.js';
 
 const globeElement = document.querySelector('#globe-view');
 const map = document.querySelector('#map');
+const mapShell = document.querySelector('.map-shell');
+const mapStatus = document.querySelector('#map-status');
 const content = document.querySelector('#map-content');
 const directory = document.querySelector('#directory');
 const search = document.querySelector('#search');
 const detail = document.querySelector('#detail');
 const mobileIndex = document.querySelector('.mobile-index');
-const state = { region: null, zone: null, city: null, route: null, factions: false, hubs: true, routes: true, tab: 'places' };
+const state = { region: null, zone: null, city: null, route: null, factions: false, hubs: true, routes: true, tab: 'places', gameArt: true };
 const camera = { center: [600, 435], scale: 1 };
 const pointers = new Map();
 let currentDetail;
@@ -21,8 +24,9 @@ let downOn;
 let pointerMoved = false;
 let ignoreClick = false;
 let scalePause = 0;
+let gameMap;
 
-const globe = createGlobe(globeElement, state, activate);
+const globe = createGlobe(globeElement, state, activate, showArtFailure);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const overviewMaps = {
   world: 'https://azerothtools.com/forever/maps/azeroth',
@@ -37,7 +41,9 @@ function artworkLocation() {
   const current = city || zone || region;
   const cityMap = city && zone?.hubs.find(hub => hub.name === city.name)?.art;
   const id = current?.id || 'world';
-  return { id, name: current?.name || 'Azeroth', url: cityMap || zone?.art || overviewMaps[id] };
+  const placeLink = cityMap || zone?.art;
+  return { id, name: current?.name || 'Azeroth', url: placeLink || overviewMaps[id],
+    image: gameMapImage(state.region, placeLink) };
 }
 
 document.querySelector('#map-defs').innerHTML = defs;
@@ -59,6 +65,7 @@ function readPath() {
   state.city = cityById.get(city)?.zone === state.zone ? city : null;
   state.route = null;
   currentDetail = null;
+  setMapStatus();
   renderPage(true);
 }
 
@@ -81,6 +88,10 @@ function setIndex(open) {
 }
 
 function currentBounds() {
+  if (state.gameArt && state.region && gameMap?.image) {
+    const { naturalWidth: width, naturalHeight: height } = gameMap.image;
+    return [-width * .045, -height * .10, width * 1.09, height * 1.22];
+  }
   if (state.zone) return detailBounds;
   return regionById.get(state.region)?.focus || worldBounds;
 }
@@ -146,21 +157,25 @@ function renderContext() {
   document.querySelector('#map-kicker').textContent = city ? `${factions[city.faction].label} capital` : zone ? region.name : region ? 'Azeroth' : 'World atlas';
   document.querySelector('#map-title').textContent = city?.name || zone?.name || region?.name || 'Azeroth';
   let subtitle = 'Drag to rotate. Select a continent to explore.';
-  if (region) subtitle = `${zonesByRegion.get(region.id).length} ${region.id === 'zephras-isle' ? 'starting zone' : 'zones'} · Select a zone to explore.`;
-  if (zone) subtitle = [factions[zone.faction].label, zone.levels ? `Levels ${zone.levels}` : '', 'Schematic map'].filter(Boolean).join(' · ');
+  if (region) subtitle = state.gameArt ? 'Choose a zone from the directory.' :
+    `${zonesByRegion.get(region.id).length} ${region.id === 'zephras-isle' ? 'starting zone' : 'zones'} · Select a zone to explore.`;
+  if (zone) subtitle = [factions[zone.faction].label, zone.levels ? `Levels ${zone.levels}` : '', state.gameArt ? '' : 'Schematic map'].filter(Boolean).join(' · ');
   if (city) subtitle = city.summary;
   document.querySelector('#map-description').textContent = subtitle;
   artwork.refresh();
   const source = document.querySelector('#map-reference');
-  const { url } = artworkLocation();
+  const { url, image } = artworkLocation();
   source.hidden = !url;
   source.href = url || '#world';
+  const credit = document.querySelector('#map-credit');
+  credit.hidden = !state.gameArt || !image;
   const name = city?.name || zone?.name || region?.name || 'Azeroth';
   map.setAttribute('aria-label', `Map of ${name}. Use arrow keys to pan and plus or minus to zoom.`);
   document.title = name === 'Azeroth' ? 'Azeroth Atlas · World of Warcraft: Forever' : `${name} · Azeroth Atlas`;
 }
 
 function renderLegend() {
+  document.querySelector('#legend').hidden = state.gameArt;
   const items = [];
   if (state.factions) Object.values(factions).forEach(faction => items.push(['■', faction.label, faction.color]));
   if (state.hubs && !state.city) {
@@ -207,16 +222,70 @@ function renderPage(reset = false) {
   renderLegend();
   globeElement.hidden = Boolean(state.region);
   map.toggleAttribute('hidden', !state.region);
+  mapShell.dataset.gameArt = state.gameArt;
+  document.querySelector('.map-tools').hidden = state.gameArt;
+  document.querySelector('#game-art-mode').setAttribute('aria-pressed', state.gameArt);
+  document.querySelector('#atlas-mode').setAttribute('aria-pressed', !state.gameArt);
   updateMap(reset);
 }
 
 function updateMap(reset = false) {
-  if (state.region) {
+  if (!state.region) {
+    globe.refresh();
+  } else if (state.gameArt) {
+    renderGameMap(reset);
+  } else {
     content.innerHTML = drawMap(state);
     applyCamera(reset);
-  } else {
-    globe.refresh();
   }
+}
+
+function setMapStatus(message = '') {
+  mapStatus.textContent = message;
+  mapStatus.hidden = !message;
+}
+
+function showArtFailure(url) {
+  if (!state.gameArt || artworkLocation().image !== url) return;
+  gameMap = null;
+  state.gameArt = false;
+  renderPage(true);
+  setMapStatus('Game art could not load. Select Game art to retry.');
+}
+
+function renderGameMap(reset) {
+  const { image: url } = artworkLocation();
+  if (!url) {
+    showArtFailure(url);
+    return;
+  }
+  if (gameMap?.url !== url) {
+    const request = { url, image: null };
+    gameMap = request;
+    content.replaceChildren();
+    setMapStatus('Loading game art…');
+    loadGameMap(url).then(image => {
+      if (gameMap !== request || !state.gameArt || artworkLocation().image !== url) return;
+      gameMap.image = image;
+      renderGameMap(true);
+    }).catch(() => {
+      if (gameMap === request) showArtFailure(url);
+    });
+    return;
+  }
+  if (!gameMap.image) return;
+  const { naturalWidth, naturalHeight } = gameMap.image;
+  content.innerHTML = `<image data-game-map href="${escape(url)}" width="${naturalWidth}" height="${naturalHeight}" crossorigin="anonymous" referrerpolicy="no-referrer"/>`;
+  setMapStatus();
+  applyCamera(reset);
+}
+
+function setGameArt(enabled) {
+  if (state.gameArt === enabled) return;
+  state.gameArt = enabled;
+  gameMap = null;
+  setMapStatus();
+  renderPage(true);
 }
 
 function activate(kind, id) {
@@ -227,6 +296,7 @@ function activate(kind, id) {
   if (kind === 'route') {
     const route = routeById.get(id);
     if (!route) return;
+    if (state.gameArt) setGameArt(false);
     const from = zoneById.get(stops[route.from].zone);
     const to = zoneById.get(stops[route.to].zone);
     const visibleHere = !state.city && (state.zone ? route.mode !== 'boat' && [from.id, to.id].includes(state.zone) :
@@ -283,6 +353,7 @@ function dive(mouse, hit) {
     activate(hit.dataset.action, hit.dataset.id);
     return true;
   }
+  if (state.gameArt) return false;
   if (state.region && !state.zone) {
     const zone = nearby(zonesByRegion.get(state.region).map(zone => [zone, zone.x, zone.y]), mouse, 135);
     if (zone) {
@@ -426,6 +497,8 @@ for (const tab of document.querySelectorAll('[data-tab]')) {
 }
 
 search.addEventListener('input', renderDirectory);
+document.querySelector('#game-art-mode').addEventListener('click', () => setGameArt(true));
+document.querySelector('#atlas-mode').addEventListener('click', () => setGameArt(false));
 document.querySelector('#zoom-in').addEventListener('click', () => state.region ? zoom(1.26) : globe.zoom(1.26));
 document.querySelector('#zoom-out').addEventListener('click', () => state.region ? zoom(.79) : globe.zoom(.79));
 document.querySelector('#reset').addEventListener('click', () => state.region ? applyCamera(true) : globe.reset());
