@@ -119,8 +119,8 @@ button { cursor: pointer; }
   .reference-link { display: none; }
   .mobile-index { display: inline-flex; gap: 8px; align-items: center; background: #242d2d; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
   .workspace { position: relative; display: block; height: calc(100dvh - 57px); }
-  .index { position: absolute; top: 0; bottom: 0; width: min(310px, 85vw); box-shadow: 10px 0 45px #1017199e; visibility: hidden; transform: translateX(-100%); transition: transform .2s, visibility .2s; }
-  .index.open { visibility: visible; transform: none; }
+  .index { position: absolute; top: 0; bottom: 0; width: min(310px, 85vw); box-shadow: 10px 0 45px #1017199e; visibility: hidden; transform: translateX(-100%); }
+  .index.open { visibility: visible; transform: none; transition: transform .2s; }
   .map-shell { height: 100%; }
   .breadcrumbs { top: 10px; left: 10px; font-size: 10px; }
   .map-tools { right: auto; left: 10px; top: 44px; }
@@ -168,8 +168,8 @@ button { cursor: pointer; }
 .globe-overlay .ocean-label { stroke-width: 1.5px; }
 .globe-inset {
   position: absolute;
-  right: 68px;
-  bottom: 48px;
+  right: 18px;
+  top: 58px;
   background: #152125f0;
   border: 1px solid #656953;
   border-radius: 5px;
@@ -192,5 +192,5 @@ button { cursor: pointer; }
 #artwork-button:hover { border-color: var(--gold); }
 
 @media (max-width: 780px) {
-  .globe-inset { right: 48px; bottom: 113px; font-size: 10px; }
+  .globe-inset { right: 10px; top: 87px; font-size: 10px; }
 }
