@@ -1,11 +1,11 @@
 # Azeroth Atlas
 
-An independent fan atlas with a rotatable 3D globe and 2D detail maps for the launch world of **World of Warcraft: Forever**. Explore Azeroth, Kalimdor, the Eastern Kingdoms, Zephras Isle, 44 open-world zones and six faction capitals.
+An independent fan atlas for **World of Warcraft Retail, Classic Era, and Forever**.
 
-- Drag to rotate the globe and click or zoom towards a continent to open its map alongside the globe. The globe turns toward the selected continent or zone and the Maelstrom animates with reduced-motion support. Click or zoom towards a zone to see the next level. Drag to pan the 2D maps, scroll or pinch to zoom, and use the breadcrumbs to go back. The map also supports arrow keys and +/−.
-- Search for a zone or capital. **Game art** shows the painted globe and the in-game map for each continent, zone, and capital. **Atlas overlays** shows the schematic geography with faction, place, and travel layers.
-- Open **Travel** to find a ship, zeppelin, skycutter or Deeprun Tram connection. Arrowheads mark the direction of the three Auberdine loop legs.
-- **Published map** opens the original map viewer. **Custom map** lets you open a local image you have permission to use. Added images stay in your browser.
+- Select an edition, then drag to rotate Azeroth. Select a region to zoom in, hover or focus a zone to see its name, and select it to bring its game map onto the globe. Scroll, pinch, or use +/− to zoom. Use the breadcrumbs to return to a region or world.
+- Open **Worlds** to see the Sun and Azeroth’s moons. Retail also offers Outland, alternate-timeline Draenor, and Argus. The **Ulduar Observatory** shows the Terrestrial Watchtower and three unidentified objects from its display.
+- Forever’s **Atlas overlays** shows faction classifications, selected quest hubs and landmarks, and sea, air and Deeprun Tram routes. Use the **Travel** directory to find a connection.
+- **Published map** opens the art source. **Custom map** opens a standalone viewer for a local image held in your browser.
 
 ## Run locally
 
@@ -15,10 +15,10 @@ Use Node.js 20 or newer. The app has no package dependencies or build step.
 npm start
 ```
 
-Open [localhost:4173](http://127.0.0.1:4173). To check atlas data and rendering contracts, run `npm test`. A static server can also serve `index.html` and `src/` directly.
+Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check the map and travel data.
 
 ## Map coverage
 
-The 3D game-art globe projects the painted continents, islands and Maelstrom over a continuous ocean. The original map images are loaded from their public sources in the browser. In Atlas overlays, coastlines, zone boundaries and marker positions are approximate. Ship lines follow authored ocean passages between published ports and are checked against the atlas coastline. Quest hubs and landmarks are selected, and some positions and inherited hubs still need in-game corroboration. Faction colors represent zone classifications and do not track live control. Zephras Isle is accessible as an inset because the cited client map catalog gives it no published placement relative to the continents.
+The charts use Blizzard game artwork. The edition catalogs link to their original public art sources, and the Retail globe uses the supplied *The War Within* world chart. Retail’s regional catalog includes newer art such as Midnight’s Quel’Thalas. The displayed zone selection shapes are derived from client artwork placements where available. Scale and the shapes between destinations are approximate. The Worlds view uses illustrative positions, with no inferred planetary orbits beyond the depiction of Azeroth’s moons.
 
-[Map and travel research](RESEARCH.md) includes a catalog of external Blizzard game-art viewers for the world, both continents, all 44 zones and all six capital cities. World of Warcraft and Azeroth are Blizzard Entertainment properties.
+[Map and travel research](RESEARCH.md) includes the Forever zone and travel sources and the background for the Worlds view. World of Warcraft and Azeroth are Blizzard Entertainment properties.

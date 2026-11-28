@@ -250,8 +250,8 @@ button { cursor: pointer; }
   stroke: var(--gold);
 }
 .globe-overlay .zone-hit {
-  fill: #fbe38910;
-  stroke: #2e261872;
+  fill: transparent;
+  stroke: transparent;
   stroke-width: .9px;
   pointer-events: all;
 }
