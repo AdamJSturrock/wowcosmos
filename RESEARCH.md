@@ -1,0 +1,88 @@
+# World of Warcraft Forever map research
+
+Checked 28 November 2026.
+
+## Geographic scope
+
+World of Warcraft: Forever is Blizzard's November 2026 release set in its reimagined level 1–60 Azeroth. The launch geography is Kalimdor and the Eastern Kingdoms, with four newly playable areas: Mount Hyjal, Shen'dralas, Riverglades and Zephras Isle. Blizzard places Shen'dralas between Mulgore and Desolace and gives Riverglades entrances from the Burning Steppes, Redridge Mountains, the Swamp of Sorrows and the Badlands. [Blizzard launch](https://news.blizzard.com/en-us/article/24315820/world-of-warcraft-forever-now-live) · [Return to Azeroth](https://news.blizzard.com/en-us/article/24315643/return-to-azeroth-in-world-of-warcraft-forever) · [Found Photos recap](https://news.blizzard.com/en-us/article/24304071/world-of-warcraft-forever-found-photos-panel-recap) · [What's Next recap](https://news.blizzard.com/en-us/article/24303862/world-of-warcraft-forever-whats-next-panel-recap)
+
+Zephras Isle is the shared Skyborne starting zone for levels 1–12. The cited client world-map tables assign it its own map without giving a position relative to the two continents. A separate inset can include it in an atlas without implying a longitude or introducing a separate sky layer. [Blizzard Skyborne guide](https://news.blizzard.com/en-gb/article/24302071/wow-forever-meet-the-new-skyborne) · [Forever Mastery map methodology](https://forevermastery.com/en/tools/world-map)
+
+## Map counts and art availability
+
+| Catalog | Count | What it counts |
+| --- | --- | --- |
+| Open-world zones | 44 | 23 in Eastern Kingdoms, 20 in Kalimdor and Zephras Isle. Moonglade and Deadwind Pass are included. [Forever Mastery, client build 1.60.1.70888](https://forevermastery.com/en/tools/world-map) |
+| Capital city maps | 6 | Alliance: Stormwind City, Ironforge and Darnassus. Horde: Orgrimmar, Thunder Bluff and Undercity. Combined zone and city total is 50. [Forever Codex](https://forever-codex.com/map/) |
+| World and continent art | 3 | Azeroth, Eastern Kingdoms and Kalimdor. These are overview images, in addition to the 50 local areas in this ledger. [Forever Atlas world collection](https://wowforeveratlas.com/world) |
+| Forever Atlas image collection | 53 | The publisher groups 27 Eastern Kingdoms images, 23 Kalimdor images and 3 overview images. Its collection includes battlegrounds and variants such as Eastern Plaguelands A and B, so its image count cannot establish surface-zone completeness. [Forever Atlas collection and credits](https://wowforeveratlas.com/world) |
+| Azeroth Tools map catalog | 97 | The publisher counts 44 dungeon and raid views as well as world, continent and local maps. This number describes its collection and is broader than the atlas's playable surface-zone scope. [Azeroth Tools](https://azerothtools.com/forever/maps) |
+
+Wowhead's guide groups published Forever map art under world, Kalimdor zones and cities, Eastern Kingdoms zones and cities, and PvP. Its earlier map article covers Beta additions and edits. The per-place ledger below links to viewer pages that identify their maps as Blizzard game-client art. Forever Codex identifies build 1.60.1.70245 for its 48 linked local viewers. The Darnassus and Orgrimmar links use Bind on Forever, which identifies build 1.60.1.71091. These are the viewer publishers' build tags. [Wowhead zone map gallery](https://www.wowhead.com/forever/guide/zones-maps-locations-rewards) · [Wowhead new and modified world maps](https://www.wowhead.com/ptr-2/news/new-and-modified-world-maps-in-world-of-warcraft-forever-382950)
+
+## Open-world map viewers
+
+| Eastern Kingdoms | Kalimdor |
+| --- | --- |
+| [Alterac Mountains](https://forever-codex.com/map/alterac-mountains/) | [Ashenvale](https://forever-codex.com/map/ashenvale/) |
+| [Arathi Highlands](https://forever-codex.com/map/arathi-highlands/) | [Azshara](https://forever-codex.com/map/azshara/) |
+| [Badlands](https://forever-codex.com/map/badlands/) | [Darkshore](https://forever-codex.com/map/darkshore/) |
+| [Blasted Lands](https://forever-codex.com/map/blasted-lands/) | [Desolace](https://forever-codex.com/map/desolace/) |
+| [Burning Steppes](https://forever-codex.com/map/burning-steppes/) | [Durotar](https://forever-codex.com/map/durotar/) |
+| [Deadwind Pass](https://forever-codex.com/map/deadwind-pass/) | [Dustwallow Marsh](https://forever-codex.com/map/dustwallow-marsh/) |
+| [Dun Morogh](https://forever-codex.com/map/dun-morogh/) | [Felwood](https://forever-codex.com/map/felwood/) |
+| [Duskwood](https://forever-codex.com/map/duskwood/) | [Feralas](https://forever-codex.com/map/feralas/) |
+| [Eastern Plaguelands](https://forever-codex.com/map/eastern-plaguelands/) | [Moonglade](https://forever-codex.com/map/moonglade/) |
+| [Elwynn Forest](https://forever-codex.com/map/elwynn-forest/) | [Mount Hyjal](https://forever-codex.com/map/mount-hyjal/) |
+| [Hillsbrad Foothills](https://forever-codex.com/map/hillsbrad-foothills/) | [Mulgore](https://forever-codex.com/map/mulgore/) |
+| [Loch Modan](https://forever-codex.com/map/loch-modan/) | [Shen'dralas](https://forever-codex.com/map/shendralas/) |
+| [Redridge Mountains](https://forever-codex.com/map/redridge-mountains/) | [Silithus](https://forever-codex.com/map/silithus/) |
+| [Riverglades](https://forever-codex.com/map/riverglades/) | [Stonetalon Mountains](https://forever-codex.com/map/stonetalon-mountains/) |
+| [Searing Gorge](https://forever-codex.com/map/searing-gorge/) | [Tanaris](https://forever-codex.com/map/tanaris/) |
+| [Silverpine Forest](https://forever-codex.com/map/silverpine-forest/) | [Teldrassil](https://forever-codex.com/map/teldrassil/) |
+| [Stranglethorn Vale](https://forever-codex.com/map/stranglethorn-vale/) | [The Barrens](https://forever-codex.com/map/the-barrens/) |
+| [Swamp of Sorrows](https://forever-codex.com/map/swamp-of-sorrows/) | [Thousand Needles](https://forever-codex.com/map/thousand-needles/) |
+| [The Hinterlands](https://forever-codex.com/map/the-hinterlands/) | [Un'Goro Crater](https://forever-codex.com/map/ungoro-crater/) |
+| [Tirisfal Glades](https://forever-codex.com/map/tirisfal-glades/) | [Winterspring](https://forever-codex.com/map/winterspring/) |
+| [Western Plaguelands](https://forever-codex.com/map/western-plaguelands/) | |
+| [Westfall](https://forever-codex.com/map/westfall/) | |
+| [Wetlands](https://forever-codex.com/map/wetlands/) | |
+
+The separate starting island has its own [Zephras Isle map](https://forever-codex.com/map/zephras-isle/).
+
+## Capital map viewers
+
+| Alliance | Horde |
+| --- | --- |
+| [Darnassus](https://bindonforever.com/map/darnassus) | [Orgrimmar](https://bindonforever.com/map/orgrimmar) |
+| [Ironforge](https://forever-codex.com/map/ironforge/) | [Thunder Bluff](https://forever-codex.com/map/thunder-bluff/) |
+| [Stormwind City](https://forever-codex.com/map/stormwind-city/) | [Undercity](https://forever-codex.com/map/undercity/) |
+
+## Travel routes
+
+Blizzard announced three new ship services. Method and Forever Atlas specify the direction of the Southshore loop. Forever Codex documents the inherited services, tram and Skyborne links from the client. A service with three ordered stops needs three directed segments to draw the full loop. [Blizzard Found Photos recap](https://news.blizzard.com/en-us/article/24304071/world-of-warcraft-forever-found-photos-panel-recap) · [Method travel guide](https://www.method.gg/wow-forever/all-travel-routes-in-wow-forever-boats-zeppelins) · [Forever Atlas sailing order](https://wowforeveratlas.com/boat-routes-guide) · [Forever Codex transport table](https://forever-codex.com/map/)
+
+| Mode | Route | Access in route guides |
+| --- | --- | --- |
+| Ship, new | Stormwind Harbor ↔ Auberdine | Alliance |
+| Ship, new | Auberdine → Menethil Harbor → Southshore → Auberdine | Alliance |
+| Ship, new | Steamwheedle Port ↔ Powderfuse Port | Both factions |
+| Ship | Menethil Harbor ↔ Theramore Isle | Alliance |
+| Ferry | Auberdine ↔ Rut'theran Village | Alliance |
+| Ferry | Feathermoon Stronghold ↔ Forgotten Coast | Alliance |
+| Ship | Ratchet ↔ Booty Bay | Both factions |
+| Zeppelin | Orgrimmar ↔ Undercity | Horde |
+| Zeppelin | Orgrimmar ↔ Grom'gol Base Camp | Horde |
+| Zeppelin | Undercity ↔ Grom'gol Base Camp | Horde |
+| Deeprun Tram | Stormwind City ↔ Ironforge | Alliance |
+| Skyboat | Valanaar east dock ↔ Dalaran | Both factions, commonly used by Alliance Skyborne |
+| Skyboat | Valanaar west dock ↔ Skywatcher Plateau | Both factions, commonly used by Horde Skyborne |
+
+The main network comprises seven water services, three zeppelin services and one tram service. The two Skyborne connections bring the count to 13 services. Splitting only the one-way loop into its three legs gives 15 lines. Sources differ on the Skywatcher Plateau boarding point on Zephras Isle. The November 22 post-launch travel guide places both ships at Valanaar, identifies their east and west docks, and reports both as open to both factions. The earlier client snapshot associates the Mulgore route with Fairweather Stables. The Dalaran–Stormwind Skyborne portal is a separate mode. [November 22 travel guide](https://conquestcapped.com/guides/wow-forever/wow-forever-travel-routes/) · [Forever Codex Zephras transport data](https://forever-codex.com/map/zephras-isle/)
+
+## Interpreting atlas coverage
+
+- The research verifies a public client-art reference for every one of the 44 open-world zones and six capitals, plus the three overview maps. The atlas's data covers all 50 locations and all 15 route lines in this ledger. It uses original schematic artwork. Its coastlines, boundaries and route paths are illustrative. The viewer links give players access to the published client art on external sites.
+- Faction territory, quest availability and transport eligibility are separate fields. Forever Codex marks Deadwind Pass, Moonglade, Mount Hyjal, Riverglades and Shen'dralas as contested and describes Zephras Isle as shared. Forever Mastery's faction column describes who can level in a zone. Neither label is a source for live control or player-versus-player rules. [Forever Codex map legend](https://forever-codex.com/map/) · [Forever Mastery map legend](https://forevermastery.com/en/tools/world-map) · [Blizzard ruleset guide](https://news.blizzard.com/en-us/article/24315280/new-players-starter-guide-welcome-to-world-of-warcraft-forever)
+- Zone levels depend on the measure. Riverglades is approximately 35–45 in Blizzard guidance, 36–44 in the client area's levels and 33–54 in the client Group Finder activity. Moonglade and Shen'dralas have no agreed zone range in the cited guides. City and zone pages provide selected named settlements and quest hubs. Place positions and quests that draw on a beta snapshot or reused Classic data need in-game corroboration before they can be treated as current coordinates or exhaustive coverage. [Riverglades level evidence](https://forever-codex.com/map/riverglades/) · [Example of quest-hub coverage in Stranglethorn Vale](https://forever-codex.com/map/stranglethorn-vale/)
+- Blizzard lists nine new five-player dungeons across the main continents. The 44-zone count excludes instanced dungeons, raids and battlegrounds. Outdoor sites can be located on a zone map, while indoor interiors are outside this atlas's surface scope. The Deeprun Tram is a city-to-city connection on that surface view. [Blizzard dungeon list](https://news.blizzard.com/en-us/article/24315643/return-to-azeroth-in-world-of-warcraft-forever)

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131c20">
+  <meta name="description" content="Explore the continents, zones, capitals and travel routes of World of Warcraft: Forever.">
+  <title>Azeroth Atlas · World of Warcraft: Forever</title>
+  <link rel="stylesheet" href="./src/atlas.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="#world" aria-label="Azeroth Atlas home">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>AZEROTH <strong>ATLAS</strong><small>WORLD OF WARCRAFT: FOREVER</small></span>
+    </a>
+    <button type="button" class="mobile-index" aria-controls="index" aria-expanded="false">Explore <span aria-hidden="true">☰</span></button>
+    <a class="reference-link" href="https://worldofwarcraft.blizzard.com/en-us/forever/" target="_blank" rel="noopener">Warcraft Forever <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="workspace">
+    <aside id="index" class="index" aria-label="Atlas directory">
+      <div class="index-top">
+        <h1>Explore Azeroth</h1>
+        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a zone or capital" aria-label="Find a zone or capital"></label>
+        <div class="tabs" aria-label="Directory">
+          <button type="button" data-tab="places" aria-pressed="true">Places</button>
+          <button type="button" data-tab="travel" aria-pressed="false">Travel</button>
+        </div>
+      </div>
+      <div id="directory" class="directory"></div>
+      <footer class="index-footer">Fan-made atlas <span>·</span> <a href="https://news.blizzard.com/en-us/article/24315643/return-to-azeroth-in-world-of-warcraft-forever" target="_blank" rel="noopener">Blizzard’s world guide ↗</a></footer>
+    </aside>
+    <main class="map-shell" aria-label="Interactive atlas">
+      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
+      <div class="map-tools" aria-label="Map overlays">
+        <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
+        <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
+        <button id="routes-toggle" type="button" aria-pressed="true"><span class="route-icon" aria-hidden="true">⤜</span> Routes</button>
+      </div>
+      <svg id="map" role="group" aria-label="Map of Azeroth. Use arrow keys to pan and plus or minus to zoom." tabindex="0" xmlns="http://www.w3.org/2000/svg">
+        <defs id="map-defs"></defs>
+        <g id="map-content"></g>
+      </svg>
+      <div class="map-title" aria-live="polite" aria-atomic="true">
+        <p id="map-kicker"></p>
+        <h2 id="map-title"></h2>
+        <p id="map-description"></p>
+        <a id="overview-reference" target="_blank" rel="noopener">View published map collection ↗</a>
+      </div>
+      <div id="detail" class="detail" hidden aria-live="polite"></div>
+      <div class="map-controls" aria-label="Map zoom">
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button id="reset" type="button" aria-label="Reset view">⌖</button>
+      </div>
+      <div class="legend" id="legend" aria-label="Map legend"></div>
+    </main>
+  </div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

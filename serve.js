@@ -1,0 +1,27 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('./', import.meta.url);
+const contentTypes = {
+  html: 'text/html; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8',
+};
+const port = Number(process.env.PORT ?? 4173);
+
+createServer(async (request, response) => {
+  const path = new URL(request.url, 'http://localhost').pathname;
+  const file = path === '/' ? 'index.html' : path.slice(1);
+  const extension = file.split('.').at(-1);
+  const allowed = file === 'index.html' || /^src\/[a-z-]+\.(css|js)$/.test(file);
+
+  try {
+    if (!allowed || !contentTypes[extension]) throw new Error('Unknown file');
+    const buffer = await readFile(new URL(file, root));
+    response.writeHead(200, { 'Content-Type': contentTypes[extension] }).end(buffer);
+  } catch {
+    response.writeHead(404).end('Not found');
+  }
+}).listen(port, '127.0.0.1', () => {
+  console.log(`Azeroth Atlas running at http://127.0.0.1:${port}`);
+});
