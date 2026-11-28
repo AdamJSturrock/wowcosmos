@@ -179,13 +179,13 @@ function world(state) {
       <g stroke="#b3d0c6" stroke-opacity=".22" fill="none" class="map-decoration">${graticule}</g>
       ${regions.filter(region => region.id !== 'zephras-isle').map(region => renderRegion(region, state, true)).join('')}
       <text x="220" y="437" class="ocean-label" font-size="18" transform="rotate(-73 220 437)">THE VEILED SEA</text>
-      <text x="652" y="402" class="ocean-label" font-size="21" transform="rotate(-13 652 402)">THE GREAT SEA</text>
+      <text x="658" y="391" class="ocean-label" font-size="20" transform="rotate(-27 658 391)">THE GREAT SEA</text>
       <text x="845" y="675" class="ocean-label" font-size="15">THE FORBIDDING SEA</text>
       ${routeLayer(state, 'world')}
       ${stopMarkers(state, 'world')}
     </g>
-    <g ${target('region', 'kalimdor', 'Kalimdor')}><rect class="hit" x="390" y="135" width="159" height="39" rx="6" fill="#223536d8" stroke="#8f8a65"/><text x="469" y="161" class="map-label" font-size="17">Kalimdor</text></g>
-    <g ${target('region', 'eastern-kingdoms', 'Eastern Kingdoms')}><rect class="hit" x="834" y="148" width="221" height="40" rx="6" fill="#223536d8" stroke="#8f8a65"/><text x="944" y="174" class="map-label" font-size="16">Eastern Kingdoms</text></g>
+    <g ${target('region', 'kalimdor', 'Kalimdor')}><rect class="hit" x="282" y="135" width="159" height="39" rx="6" fill="#223536d8" stroke="#8f8a65"/><text x="361" y="161" class="map-label" font-size="17">Kalimdor</text></g>
+    <g ${target('region', 'eastern-kingdoms', 'Eastern Kingdoms')}><rect class="hit" x="706" y="148" width="221" height="40" rx="6" fill="#223536d8" stroke="#8f8a65"/><text x="816" y="174" class="map-label" font-size="16">Eastern Kingdoms</text></g>
     <g ${target('region', 'zephras-isle', 'Zephras Isle')} transform="translate(973 581)">
       <rect class="hit" width="174" height="130" rx="6" fill="#253e49" stroke="#8d9a8c"/>
       <rect x="5" y="5" width="164" height="120" rx="4" fill="none" stroke="#536c6d" pointer-events="none"/>
@@ -217,7 +217,7 @@ function contours(seed, biome, city, colors) {
     }).join('');
     let feature = '';
     if (!city && ['forest', 'jungle', 'blight'].includes(biome)) {
-      feature = [0, 1, 2, 3].map(tree => {
+      feature = Array.from({ length: 4 }, () => {
         const tx = (random() - .5) * span;
         const ty = (random() - .5) * span * .55;
         return `<path d="M0-10l-5 8h3l-5 7H7L2-2h3Z" fill="${colors[2]}" stroke="${colors[1]}" stroke-opacity=".45" transform="translate(${tx},${ty})"/>`;

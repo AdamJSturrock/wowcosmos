@@ -1,4 +1,4 @@
-import { zones, zoneSources } from './zones.js';
+import { zones } from './zones.js';
 import { cities, routes, stops } from './travel.js';
 import { regions, factions, routeKinds, worldBounds, detailBounds, projectWorld } from './geometry.js';
 import { zoneById, regionById, cityById, routeById, zonesByRegion, defs, drawMap, escape } from './cartography.js';
@@ -26,7 +26,7 @@ function pathFor(kind, id) {
     return `#${zone.region}/${zone.id}/${id}`;
   }
   if (kind === 'zone') return `#${zoneById.get(id).region}/${id}`;
-  if (kind === 'region') return `#${id}`;
+  if (kind === 'region') return id === 'zephras-isle' ? `#${id}/${id}` : `#${id}`;
   return '#world';
 }
 
@@ -101,7 +101,8 @@ function renderDirectory() {
     }).join('') || '<p class="empty">No matching routes.</p>';
     return;
   }
-  const matches = query ? zones.filter(zone => searchKey(zone.name).includes(query)) : zonesByRegion.get(state.region) || [];
+  const matches = (query ? zones.filter(zone => searchKey(zone.name).includes(query)) : zonesByRegion.get(state.region) || [])
+    .filter(zone => zone.id !== zone.region);
   const capitals = cities.filter(city => query ? searchKey(city.name).includes(query) : !state.region || zoneById.get(city.zone).region === state.region);
   const continents = query ? regions.filter(region => searchKey(region.name).includes(query)) : regions;
   directory.innerHTML =
@@ -117,7 +118,7 @@ function renderContext() {
   const zone = zoneById.get(state.zone);
   const city = cityById.get(state.city);
   const trail = [['Azeroth', '#world'], region && [region.name, pathFor('region', region.id)],
-    zone && [zone.name, pathFor('zone', zone.id)], city && [city.name, pathFor('city', city.id)]].filter(Boolean);
+    zone && zone.id !== region.id && [zone.name, pathFor('zone', zone.id)], city && [city.name, pathFor('city', city.id)]].filter(Boolean);
   document.querySelector('#breadcrumbs').innerHTML = trail.map(([name, url], index) =>
     index === trail.length - 1 ? `<span aria-current="page">${escape(name)}</span>` : `<a href="${url}">${escape(name)}</a><span aria-hidden="true">›</span>`).join('');
   document.querySelector('#map-kicker').textContent = city ? `${factions[city.faction].label} capital` : zone ? region.name : region ? 'Azeroth' : 'World atlas';
@@ -127,9 +128,10 @@ function renderContext() {
   if (zone) subtitle = [factions[zone.faction].label, zone.levels ? `Levels ${zone.levels}` : '', 'Schematic map'].filter(Boolean).join(' · ');
   if (city) subtitle = city.summary;
   document.querySelector('#map-description').textContent = subtitle;
-  const reference = document.querySelector('#overview-reference');
-  reference.hidden = Boolean(zone);
-  reference.href = 'https://wowforeveratlas.com/world';
+  const reference = document.querySelector('#map-reference');
+  const cityMap = city && zone?.hubs.find(hub => hub.name === city.name)?.art;
+  reference.href = cityMap || zone?.art || 'https://wowforeveratlas.com/world';
+  reference.textContent = city ? 'View published city map ↗' : zone ? 'View published zone map ↗' : 'View published map collection ↗';
   const name = city?.name || zone?.name || region?.name || 'Azeroth';
   map.setAttribute('aria-label', `Map of ${name}. Use arrow keys to pan and plus or minus to zoom.`);
   document.title = name === 'Azeroth' ? 'Azeroth Atlas · World of Warcraft: Forever' : `${name} · Azeroth Atlas`;
@@ -153,17 +155,13 @@ function external(url, label) {
 }
 
 function renderDetail() {
-  const zone = zoneById.get(state.zone);
-  const city = cityById.get(state.city);
   const info = state.route ? routeById.get(state.route) : currentDetail;
-  detail.hidden = !info && !zone;
+  detail.hidden = !info;
   if (detail.hidden) {
     detail.innerHTML = '';
     return;
   }
   const close = `<button type="button" aria-label="Close details" data-action="close">×</button>`;
-  const cityMap = city && zone ? zone.hubs.find(hub => hub.name === city.name)?.art : null;
-  const artLink = external(cityMap || zone?.art, city ? 'View published city map' : 'View published zone map');
   if (state.route) {
     const from = stops[info.from];
     const to = stops[info.to];
@@ -172,11 +170,9 @@ function renderDetail() {
       <div class="endpoints">${endpoint(from)} <span>${info.directed ? '→' : '↔'}</span> ${endpoint(to)}</div>
       ${info.note ? `<p>${escape(info.note)}</p>` : ''}
       ${external(info.source, 'Travel guide')}`;
-  } else if (info) {
-    detail.innerHTML = `${close}<h3>${escape(info.name)}</h3>${info.faction ? `<p>${factions[info.faction].label}</p>` : ''}
-      ${external(info.source, 'Place reference')}${artLink ? `<div>${artLink}</div>` : ''}`;
   } else {
-    detail.innerHTML = `<h3>${city ? 'City map' : 'Zone map'}</h3>${artLink || external(zoneSources.sourceMaps, 'Browse published maps')}`;
+    detail.innerHTML = `${close}<h3>${escape(info.name)}</h3>${info.faction ? `<p>${factions[info.faction].label}</p>` : ''}
+      ${external(info.source, 'Place reference')}`;
   }
 }
 

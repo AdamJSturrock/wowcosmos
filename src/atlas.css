@@ -126,6 +126,9 @@ button { cursor: pointer; }
   .map-tools { right: auto; left: 10px; top: 44px; }
   .map-title { left: 12px; bottom: 57px; }
   .map-title p { font-size: 11px; }
+  .map-title a { font-size: 10px; }
+  .poi-label { font-size: 23px; }
+  .zone-label { font-size: 18px; }
   .legend { left: 12px; bottom: 10px; gap: 6px; }
   .map-controls { right: 10px; bottom: 47px; }
   .map-controls button { width: 32px; height: 32px; }

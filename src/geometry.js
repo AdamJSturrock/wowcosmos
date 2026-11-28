@@ -1,6 +1,6 @@
 export const regions = [
-  { id: 'kalimdor', name: 'Kalimdor', subtitle: 'Across the western sea', world: [260, 82, .68], focus: [110, 0, 805, 900] },
-  { id: 'eastern-kingdoms', name: 'Eastern Kingdoms', subtitle: 'Beyond the Great Sea', world: [610, 73, .71], focus: [110, 0, 805, 900] },
+  { id: 'kalimdor', name: 'Kalimdor', subtitle: 'Across the western sea', world: [135, 95, .68], focus: [110, 0, 805, 900] },
+  { id: 'eastern-kingdoms', name: 'Eastern Kingdoms', subtitle: 'Beyond the Great Sea', world: [491, 91, .69], focus: [110, 0, 805, 900] },
   { id: 'zephras-isle', name: 'Zephras Isle', subtitle: 'Skyborne starting zone', world: [782, 621, .17], focus: [100, 85, 800, 720] },
 ];
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { zones } from '../src/zones.js';
 import { cities, routes, stops } from '../src/travel.js';
-import { factions, regionPaths, routeKinds, terrain, zoneCells } from '../src/geometry.js';
+import { factions, regionPaths, routeKinds, terrain, zoneCells, regions, projectWorld } from '../src/geometry.js';
 import { drawMap, zoneById, zonesByRegion } from '../src/cartography.js';
 
 function contains(polygon, point) {
@@ -29,6 +29,17 @@ test('all 44 zones have a usable map target and published art link', () => {
       assert.ok(contains(regionPaths[region], zone), `${zone.name} site must fall on land`);
       assert.ok(contains(cells.get(zone.id), zone), `${zone.name} site must fall inside its hit target`);
       assert.ok(zone.hubs.length, zone.id);
+    }
+  }
+});
+
+test('both continent coastlines fit inside the world projection', () => {
+  for (const region of regions.filter(region => region.id !== 'zephras-isle')) {
+    const coast = regionPaths[region.id].split(/[MLZ]/).filter(Boolean);
+    for (const point of coast) {
+      const [x, y] = projectWorld(region, ...point.split(',').map(Number));
+      const radius = ((x - 600) / 492) ** 2 + ((y - 416) / 365) ** 2;
+      assert.ok(radius < 1, `${region.name} coast falls outside the world projection`);
     }
   }
 });
