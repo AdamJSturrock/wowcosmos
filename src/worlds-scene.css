@@ -115,12 +115,8 @@
   transition: transform 220ms ease, filter 220ms ease;
 }
 
-.worlds-body:is([data-world='outland'], [data-world='argus']):not(:disabled) .worlds-object {
+.worlds-body[data-world='outland']:not(:disabled) .worlds-object {
   animation: worlds-fragment-drift 13s ease-in-out infinite;
-}
-
-.worlds-body[data-world='argus']:not(:disabled) .worlds-object {
-  animation-delay: -6s;
 }
 
 @keyframes worlds-fragment-drift {
@@ -337,7 +333,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .worlds-scene:not([hidden]),
-  .worlds-body:is([data-world='outland'], [data-world='argus']):not(:disabled) .worlds-object { animation: none; }
+  .worlds-body[data-world='outland']:not(:disabled) .worlds-object { animation: none; }
   .worlds-object, .worlds-sun, .worlds-body, .worlds-moon, .worlds-body:disabled,
   .worlds-observatory, .worlds-observatory[data-unavailable] { transition: none; }
 }

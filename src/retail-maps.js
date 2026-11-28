@@ -28,7 +28,7 @@ const offworld = new Set(['outland', 'draenor', 'argus']);
 export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, asset]) => {
   const image = typeof asset === 'number' ? wowheadMap(asset) : asset;
   return { id, name, subtitle, anchor, bounds, image, art: image, world: offworld.has(id) ? id : 'azeroth',
-    diagram: id === 'khaz-algar' };
+    diagram: id === 'khaz-algar', ...(id === 'outland' ? { projection: 'plane' } : {}) };
 });
 
 // Zone art uses AreaTable IDs. Positioned regions are registered with
@@ -110,7 +110,7 @@ const zoneGroups = {
     ["Zul'Drak", 66, [.55, .2737, .8151, .5387]],
     ["Wintergrasp", 4197, [.2884, .4291, .4463, .587]],
     ["Crystalsong Forest", 2817, [.4416, .3666, .5861, .511]],
-    ["Hrothgar's Landing", 4742, [.3697, .0259, .5649, .2211]],
+    ["Hrothgar's Landing", 4742, [.3697, .0259, .5649, .2211], undefined, undefined, [472 / 1024, 25 / 683]],
     ["Dalaran (Northrend)", "4395-1", [.4623, .4012, .5064, .4453], "capital", "dalaran-northrend"],
   ],
   "pandaria": [

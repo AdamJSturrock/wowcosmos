@@ -1,0 +1,61 @@
+import { chartRect, regionChart } from './map-projection.js';
+import { mapFragments } from './worlds-fragments.js';
+
+export function flatMapExtent(region) {
+  const { width, height, crop: [x, y, w, h] } = mapFragments[region.id];
+  return chartRect(regionChart(region), [x / width, y / height, (x + w) / width, (y + h) / height]);
+}
+
+export function flatMapDensity(width, height, region) {
+  const [, , mapWidth, mapHeight] = flatMapExtent(region);
+  return .84 * Math.min(width / mapWidth, height / mapHeight);
+}
+
+export function projectFlat(x, y, focus, center, density) {
+  return [center[0] + (x - focus[0]) * density, center[1] + (y - focus[1]) * density, 1];
+}
+
+export function unprojectFlat(x, y, focus, center, density) {
+  return [focus[0] + (x - center[0]) / density, focus[1] + (y - center[1]) / density];
+}
+
+export function constrainFlatFocus(region, [x, y]) {
+  const [left, top, width, height] = flatMapExtent(region);
+  return [Math.max(left, Math.min(left + width, x)), Math.max(top, Math.min(top + height, y))];
+}
+
+export function createFlatMap(canvas) {
+  const context = canvas.getContext('2d');
+  let layers = [];
+
+  return {
+    texture(details) {
+      layers = details;
+    },
+    draw(width, height, center, focus, density, scale) {
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const bitmapWidth = Math.max(1, Math.round(width * ratio));
+      const bitmapHeight = Math.max(1, Math.round(height * ratio));
+      if (canvas.width !== bitmapWidth || canvas.height !== bitmapHeight) {
+        canvas.width = bitmapWidth;
+        canvas.height = bitmapHeight;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      for (const { image, rect: [x, y, w, h], reveal } of layers) {
+        const [left, top] = projectFlat(x, y, focus, center, density);
+        context.globalAlpha = reveal ? Math.max(0, Math.min(1, (scale - reveal[0]) / (reveal[1] - reveal[0]))) : 1;
+        context.drawImage(image, left, top, w * density, h * density);
+      }
+      context.globalAlpha = 1;
+    },
+    contains(x, y) {
+      if (!layers.length) return false;
+      const { image, rect: [left, top, width, height] } = layers[0];
+      const u = Math.floor((x - left) / width * image.width);
+      const v = Math.floor((y - top) / height * image.height);
+      return u >= 0 && u < image.width && v >= 0 && v < image.height &&
+        image.getContext('2d').getImageData(u, v, 1, 1).data[3] >= 127;
+    },
+  };
+}

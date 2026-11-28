@@ -16,7 +16,7 @@ const moons = [
 const desktop = {
   sun: [0.14, 0.47, 0.29], azeroth: [0.37, 0.48, 0.33],
   'white-lady': [0.29, 0.27, 0.036], 'blue-child': [0.47, 0.30, 0.023],
-  outland: [0.84, 0.64, 0.24], draenor: [0.84, 0.32, 0.22], argus: [0.61, 0.47, 0.21],
+  outland: [0.84, 0.64, 0.24], draenor: [0.84, 0.32, 0.22], argus: [0.654, 0.47, 0.23],
 };
 const compact = {
   sun: [0.24, 0.25, 0.31], azeroth: [0.68, 0.25, 0.37],
@@ -327,7 +327,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const observatory = addObservatory(element);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const [azeroth] = bodies;
-  const spinning = bodies.filter(({ id }) => id === 'azeroth' || id === 'draenor');
+  const spinning = bodies.filter(({ id }) => id !== 'outland');
   const painted = new Set();
   const directions = new Map();
   let edition = 'retail';
@@ -340,12 +340,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   function paint({ id, globe, seed }, time) {
     const light = directions.get(id);
-    const yaw = id === 'azeroth' ? Math.sin(time / 14000) * 0.34 : (time / 30000) % (2 * Math.PI);
+    const yaw = id === 'draenor' ? (time / 30000) % (2 * Math.PI) : Math.sin(time / 14000) * 0.34;
     painted.add(id);
     if (id === 'azeroth') {
       if (renderAzeroth) renderAzeroth(globe, edition, yaw, light);
       else drawBody(globe, id, seed, yaw, light);
-    } else if (id === 'draenor') {
+    } else if (id === 'draenor' || id === 'argus') {
       renderDestination?.(globe, id, yaw, light);
     } else {
       drawMapFragments(globe, id).catch(() => painted.delete(id));

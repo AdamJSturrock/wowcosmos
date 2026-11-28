@@ -67,7 +67,10 @@ function paintTile(paint, map, stencil, data, region, target, rect, density) {
   const frame = [left - externalX, top - externalY, w + 2 * externalX, h + 2 * externalY];
   const regionFrame = regionChart(region);
   const offshore = offshoreRings(place, regionFrame);
-  const known = place.coverage?.map(ring => ring.map(point => chartPoint(regionFrame, ...point))) || target?.paths;
+  const cityLayout = data.cityOverlay && place.layout;
+  const coverage = cityLayout?.zoneOutline || place.coverage;
+  const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
+  const known = coverage?.map(ring => ring.map(point => chartPoint(coverageFrame, ...point))) || target?.paths;
   const shape = [...(known || []), ...offshore];
   if (shape.length) {
     trace(mask, shape, frame, map.width, map.height);
@@ -81,7 +84,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density) {
     mask.fillRect(inset, inset, map.width - inset * 2, map.height - inset * 2);
   }
   tile.globalCompositeOperation = 'destination-in';
-  tile.filter = `blur(${target?.registered || place.coverage ? 9 : 12}px)`;
+  tile.filter = `blur(${target?.registered || coverage ? 9 : 12}px)`;
   tile.drawImage(stencil, 0, 0);
   tile.filter = 'none';
   for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
@@ -113,7 +116,7 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
   const map = document.createElement('canvas');
   const stencil = document.createElement('canvas');
   const targetById = new Map(targets.map(target => [target.zone.id, target]));
-  let layers = tiles;
+  let layers = [...tiles].sort((a, b) => Number(a.place.kind === 'capital') - Number(b.place.kind === 'capital'));
   if (edition === 'forever') {
     const indexById = new Map(targets.map((target, index) => [target.zone.id, index]));
     const priority = place => indexById.get(place.id) ?? -1;

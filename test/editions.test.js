@@ -3,6 +3,7 @@ import test from 'node:test';
 import { editions, focusFor } from '../src/editions.js';
 import { centeredView, projectSphere } from '../src/sphere.js';
 import { chartPoint, localZoneChart, regionChart, zoneAt } from '../src/map-projection.js';
+import { flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from '../src/flat-map.js';
 
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
@@ -77,4 +78,25 @@ test('city map artwork keeps its native proportions when facing the camera', () 
   const [, top] = projectSphere(...chartPoint(rect, .5, 0), view);
   const [, bottom] = projectSphere(...chartPoint(rect, .5, 1), view);
   assert.ok(Math.abs((right - left) / (top - bottom) - 1.5) < .015);
+});
+
+test('Outland has a flat, source-proportioned crust and invertible zone coordinates', () => {
+  const { retail } = editions;
+  const region = retail.regionById.get('outland');
+  const { point, scale } = focusFor(region);
+  const source = regionChart(region);
+  const [, , width, height] = flatMapExtent(region);
+  assert.equal(region.projection, 'plane');
+  assert.ok(Math.abs(width / height - 653 / 655) < 1e-12);
+  for (const viewport of [[1024, 720], [340, 700]]) {
+    const center = viewport.map(size => size / 2);
+    const density = flatMapDensity(...viewport, region) * scale;
+    assert.ok(width * density < viewport[0] && height * density < viewport[1]);
+    const hellfire = retail.zoneById.get('hellfire-peninsula');
+    const ground = chartPoint(source, ...hellfire.anchor);
+    const screen = projectFlat(...ground, point, center, density).slice(0, 2);
+    const roundTrip = unprojectFlat(...screen, point, center, density);
+    assert.ok(Math.hypot(roundTrip[0] - ground[0], roundTrip[1] - ground[1]) < 1e-9);
+    assert.equal(zoneAt(retail.targets.get(region.id), ...roundTrip)?.id, hellfire.id);
+  }
 });

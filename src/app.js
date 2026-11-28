@@ -18,7 +18,10 @@ const directory = document.querySelector('#directory');
 const search = document.querySelector('#search');
 const detail = document.querySelector('#detail');
 const mobileIndex = document.querySelector('.mobile-index');
-const state = { edition: 'forever', catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null, factions: false, hubs: true, routes: false, flights: false, tab: 'places' };
+const capitalsPreference = 'atlas-surface-capitals';
+const capitalToggle = document.querySelector('#capitals-toggle');
+const state = { edition: 'forever', catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
+  factions: false, hubs: true, capitals: localStorage.getItem(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
 let currentDetail;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 
@@ -163,7 +166,8 @@ function renderContext() {
   source.href = url || pathFor('world');
   document.querySelector('#artwork-button').hidden = state.worlds;
   document.querySelector('#map-credit').hidden = state.worlds || !image;
-  globeElement.setAttribute('aria-label', `3D globe of ${name}. Drag to rotate. Use plus or minus to zoom.`);
+  globeElement.setAttribute('aria-label', region?.projection === 'plane' ?
+    `Map of ${name}. Drag to pan. Use plus or minus to zoom.` : `3D globe of ${name}. Drag to rotate. Use plus or minus to zoom.`);
   document.title = `${name} · Azeroth Atlas`;
 }
 
@@ -217,6 +221,8 @@ function renderPage(reset = false) {
   globeElement.hidden = state.worlds;
   mapShell.dataset.worlds = state.worlds;
   document.querySelector('.map-tools').hidden = state.worlds;
+  capitalToggle.hidden = !state.zone;
+  capitalToggle.setAttribute('aria-pressed', state.capitals);
   for (const key of ['faction', 'routes', 'flights']) document.querySelector(`#${key}-toggle`).hidden = state.edition === 'retail';
   document.querySelector('.map-controls').hidden = state.worlds;
   document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever';
@@ -332,12 +338,13 @@ function clickAction(event) {
 
 directory.addEventListener('click', clickAction);
 detail.addEventListener('click', clickAction);
-for (const key of ['faction', 'hubs', 'routes', 'flights']) {
+for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
   const control = document.querySelector(`#${key}-toggle`);
   const property = key === 'faction' ? 'factions' : key;
   control.addEventListener('click', () => {
     state[property] = !state[property];
     control.setAttribute('aria-pressed', state[property]);
+    if (key === 'capitals') localStorage.setItem(capitalsPreference, state.capitals ? 'on' : 'off');
     if (key === 'routes' && !state.routes) state.route = null;
     renderPage();
   });

@@ -9,6 +9,9 @@ const vertexSource = `
   }
 `;
 
+const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.30] : [1.72, 3.15]);
+const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
+
 const fragmentSource = `
   precision highp float;
   uniform sampler2D atlas;
@@ -165,7 +168,7 @@ function gpuSurface(canvas) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       });
       lastBase = base;
-      visibility = details.map((detail, i) => detail.reveal || (i === 0 ? [1.04, 1.30] : [1.72, 3.15]));
+      visibility = details.map(layerRange);
       gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
       gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'unexplored' ? 2 : 0);
       details.forEach(({ rect: [x, y, w, h] }, index) =>
@@ -184,10 +187,10 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.radius, radius * ratio);
       gl.uniform1f(locations.yaw, view.yaw);
       gl.uniform1f(locations.phase, phase);
-      const fade = (start, end) => Math.max(0, Math.min(1, (view.scale - start) / (end - start)));
       gl.uniform1f(locations.cloudTime, time);
       gl.uniform3fv(locations.sunDirection, sun);
-      gl.uniform2f(layerVisibility, visibility[0] ? fade(...visibility[0]) : 0, visibility[1] ? fade(...visibility[1]) : 0);
+      gl.uniform2f(layerVisibility, visibility[0] ? detailFade(view.scale, visibility[0]) : 0,
+        visibility[1] ? detailFade(view.scale, visibility[1]) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
@@ -203,17 +206,29 @@ function softwareSurface(canvas) {
   let pixels;
   let frame;
   let vortex = whirlpoolTexture;
+  let baseImage;
+  let detailLayers = [];
+  let blendKey;
   return {
     texture(base, details = [], world, whirlpool = whirlpoolTexture) {
       vortex = whirlpool;
-      const image = details.length ? composeChart(base, details) : base;
-      texture.width = image.width;
-      texture.height = image.height;
-      source.drawImage(image, 0, 0);
-      pixels = source.getImageData(0, 0, image.width, image.height).data;
+      baseImage = base;
+      detailLayers = details;
+      blendKey = null;
     },
     frameInterval: 80,
     draw(width, height, center, radius, view, phase) {
+      const fades = detailLayers.map((detail, index) => Math.round(detailFade(view.scale, layerRange(detail, index)) * 8) / 8);
+      if (baseImage && fades.join() !== blendKey) {
+        blendKey = fades.join();
+        const layers = detailLayers.map((layer, index) => ({ ...layer, opacity: fades[index] }))
+          .filter(layer => layer.opacity > 0);
+        const image = layers.length ? composeChart(baseImage, layers) : baseImage;
+        texture.width = image.width;
+        texture.height = image.height;
+        source.drawImage(image, 0, 0);
+        pixels = source.getImageData(0, 0, image.width, image.height).data;
+      }
       const ratio = Math.min(1, 520 / Math.max(width, height));
       const w = Math.max(1, Math.round(width * ratio));
       const h = Math.max(1, Math.round(height * ratio));

@@ -2,7 +2,7 @@ import { retailRegions } from './retail-maps.js';
 
 // Source-pixel outlines follow the painted rock and cliffs. The same original
 // images are used in the destination view.
-const fragments = {
+export const mapFragments = {
   outland: {
     width: 1024,
     height: 683,
@@ -152,8 +152,31 @@ function fadePageEdges(context, [x, y, width, height]) {
   context.fillRect(x, y, width, height);
 }
 
+function paintFragments(context, image, id) {
+  const { crop, width, height, paths, fade } = mapFragments[id];
+  context.save();
+  context.beginPath();
+  context.rect(...crop);
+  context.clip();
+  context.save();
+  context.clip(new Path2D(paths.join(' ')));
+  context.drawImage(image, 0, 0, width, height);
+  context.restore();
+  if (fade) fadePageEdges(context, crop);
+  context.restore();
+}
+
+export function clipMapFragments(image, id) {
+  const { width, height } = mapFragments[id];
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  paintFragments(canvas.getContext('2d', { willReadFrequently: true }), image, id);
+  return canvas;
+}
+
 export async function drawMapFragments(canvas, id) {
-  const { crop, width, height, paths, fade } = fragments[id];
+  const { crop } = mapFragments[id];
   const [x, y, cropWidth, cropHeight] = crop;
   const image = await loadMap(id);
   const context = canvas.getContext('2d');
@@ -164,13 +187,6 @@ export async function drawMapFragments(canvas, id) {
   context.translate((canvas.width - cropWidth * scale) / 2, (canvas.height - cropHeight * scale) / 2);
   context.scale(scale, scale);
   context.translate(-x, -y);
-  context.beginPath();
-  context.rect(x, y, cropWidth, cropHeight);
-  context.clip();
-  context.save();
-  context.clip(new Path2D(paths.join(' ')));
-  context.drawImage(image, 0, 0, width, height);
-  context.restore();
-  if (fade) fadePageEdges(context, crop);
+  paintFragments(context, image, id);
   context.restore();
 }

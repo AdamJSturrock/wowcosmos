@@ -158,6 +158,15 @@ button { cursor: pointer; }
 .globe-view.over-land { cursor: pointer; }
 .globe-view.dragging, .globe-view.dragging * { cursor: grabbing !important; }
 .globe-surface, .globe-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+.argus-standalone-chart {
+  position: absolute;
+  inset: 0;
+  width: min(75%, 1000px);
+  max-height: 76%;
+  object-fit: contain;
+  margin: auto;
+  pointer-events: none;
+}
 .globe-overlay { pointer-events: none; }
 .globe-overlay .map-target { pointer-events: visiblePainted; }
 .globe-overlay text {

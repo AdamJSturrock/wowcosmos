@@ -41,6 +41,22 @@ export function clipDragonIslesSurface(image) {
   return canvas;
 }
 
+export function dragonIslesOverview(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  // At world scale keep the painted colors and original shoreline without
+  // the fine linework and lettering of the labeled province chart.
+  context.filter = 'blur(24px) saturate(.73)';
+  context.drawImage(image, 0, 0);
+  const paint = context.getImageData(0, 0, canvas.width, canvas.height);
+  const coast = image.getContext('2d').getImageData(0, 0, image.width, image.height);
+  for (let i = 3; i < paint.data.length; i += 4) paint.data[i] = coast.data[i];
+  context.putImageData(paint, 0, 0);
+  return canvas;
+}
+
 // UiMapLink 143 (1978 → 2133) is the decorative inset. The cavern itself is
 // world map 2454, separate from the Dragon Isles surface world map 2444.
 export const zaralekInsetBounds = [.7913, .6946, 1, 1];

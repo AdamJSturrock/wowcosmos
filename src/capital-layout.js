@@ -69,3 +69,7 @@ export const classicCapitalLayouts = {
     zoneBounds: bounds([320, 109, 491, 226]),
   },
 };
+
+const separateCities = new Set(['undercity', 'ironforge', 'the-exodar', 'dalaran-northrend', 'dalaran-broken-isles']);
+
+export const surfaceCapital = city => city.kind === 'capital' && city.zone && city.bounds && !separateCities.has(city.id);

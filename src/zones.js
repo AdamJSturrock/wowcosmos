@@ -236,8 +236,8 @@ export const zones = [
     hub("Temple of Atal’Hakkar", neutral, 0.66, 0.52, landmark),
   ]),
   zone(easternKingdoms, 1419, "blasted-lands", "Blasted Lands", "43–60", contested, "desert", 614, 787, [
-    hub("Nethergarde Keep", alliance, 0.61, 0.34),
-    hub("The Dark Portal", neutral, 0.54, 0.69, landmark),
+    hub("Nethergarde Keep", alliance, 0.640, 0.154),
+    hub("The Dark Portal", neutral, 0.588, 0.591, landmark),
   ]),
   zone(easternKingdoms, 1434, "stranglethorn-vale", "Stranglethorn Vale", "28–50", contested, "jungle", 450, 795, [
     hub("Rebel Camp", alliance, 0.47, 0.24, classicTerritory),

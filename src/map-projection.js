@@ -25,8 +25,11 @@ export function chartRect(rect, bounds) {
 }
 
 const offworldChart = [237, 116, 726, 595];
+const outlandHeight = 726 * 683 / 1024;
+const outlandChart = [237, 416 - outlandHeight / 2, 726, outlandHeight];
 
 export function regionChart(region) {
+  if (region.projection === 'plane') return outlandChart;
   return region.world && region.world !== 'azeroth' ? offworldChart : chartRect(worldChart, region.detailBounds || region.layoutBounds || region.bounds);
 }
 
@@ -34,7 +37,7 @@ export function localZoneChart(region, zone) {
   const frame = regionChart(region);
   if (zone.bounds) {
     const bounds = chartRect(frame, zone.artBounds || zone.bounds);
-    if (zone.kind !== 'capital' || zone.layout?.preserveRegistration) return bounds;
+    if (zone.kind !== 'capital' || zone.layout?.preserveRegistration || region.projection === 'plane') return bounds;
     const [x, y] = chartPoint(bounds, .5, .5);
     const view = centeredView(x, y, 1);
     const horizontal = projectSphere(x + 1, y, view)[0];
@@ -102,23 +105,24 @@ export function zoneAt(targets, x, y) {
   return targets.find(({ paths }) => paths.some(points => containsPoint(points, x, y)))?.zone;
 }
 
-export function composeChart(base, layers) {
+export function composeChart(base, layers, transparent = false) {
   const canvas = document.createElement('canvas');
   canvas.width = base?.width || 2048;
   canvas.height = base?.height || 1280;
   const context = canvas.getContext('2d');
   const [worldX, worldY, worldWidth, worldHeight] = textureBounds;
   if (base) context.drawImage(base, 0, 0);
-  else {
+  else if (!transparent) {
     context.fillStyle = '#465c57';
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
   const stage = document.createElement('canvas');
   const paint = stage.getContext('2d');
-  for (const { image, rect, edge = .08, masked } of layers) {
+  for (const { image, rect, edge = .08, masked, opacity = 1 } of layers) {
     const [x, y, width, height] = rect;
     const placement = [(x - worldX) / worldWidth * canvas.width, (y - worldY) / worldHeight * canvas.height,
       width / worldWidth * canvas.width, height / worldHeight * canvas.height];
+    context.globalAlpha = opacity;
     if (masked) {
       context.drawImage(image, ...placement);
       continue;

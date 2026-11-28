@@ -14,6 +14,7 @@ import { aqOutdoor } from './aq-layout.js';
 import { easternArtwork } from './eastern-art-layout.js';
 import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
 import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
+import { flatMapExtent } from './flat-map.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
@@ -88,8 +89,8 @@ function createEdition(id, name, regions, places, image, art, summary) {
 const retailLayout = {
   kalimdor: [.152, .537, 1.42],
   'eastern-kingdoms': [.905, .533, 1.43],
-  northrend: [.493, .106, 1.61],
-  pandaria: [.476, .949, 1.53],
+  northrend: [.455, -.052, 1.52],
+  pandaria: [.605, 1.022, 1.65],
   'broken-isles': [.577, .409, 1.35],
   'kul-tiras': [.733, .473, 1.30],
   zandalar: [.640, .676, 1.33],
@@ -106,7 +107,7 @@ function scaleRetailRegion(region) {
   const layoutBounds = [x + (left - u) * scale, y + (top - v) * scale,
     x + (right - u) * scale, y + (bottom - v) * scale];
   const centers = { kalimdor: [.51, .50], 'eastern-kingdoms': [.49, .49],
-    northrend: [.52, .49], 'khaz-algar': [.53, .50], 'dragon-isles': [.52, .48] };
+    northrend: [.52, .49], pandaria: [.53, .50], 'khaz-algar': [.53, .50], 'dragon-isles': [.52, .48] };
   const [cx, cy] = centers[region.id] || [.5, .5];
   const [worldX, worldY] = chartPoint(worldChart, x, y);
   const view = centeredView(worldX, worldY, 1);
@@ -139,6 +140,9 @@ export function regionAnchor(edition, region) {
 }
 
 export function focusFor(region, zone) {
+  if ((!zone || zone.id === region.id) && region.projection === 'plane') {
+    return { point: chartPoint(flatMapExtent(region), .5, .5), scale: 1 };
+  }
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
