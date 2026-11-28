@@ -60,8 +60,8 @@ function paintTile(paint, map, stencil, data, region, target, rect, density) {
   const mask = stencil.getContext('2d');
   const paper = (place.kind === 'capital' ? .022 : .017) * Math.min(sourceWidth, sourceHeight);
   const source = [sourceX + paper, sourceY + paper, sourceWidth - 2 * paper, sourceHeight - 2 * paper];
-  if (padding) reflectedMargin(tile, image, source, width, height, padding);
-  else tile.drawImage(image, ...source, 0, 0, width, height);
+  if (padding && place.reflectArtwork !== false) reflectedMargin(tile, image, source, width, height, padding);
+  else tile.drawImage(image, ...source, padding, padding, width, height);
   const externalX = w * padding / width;
   const externalY = h * padding / height;
   const frame = [left - externalX, top - externalY, w + 2 * externalX, h + 2 * externalY];
@@ -99,7 +99,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density) {
   return offshore;
 }
 
-export function zoneMosaic(region, targets, tiles, land, wide = false) {
+export function zoneMosaic(region, targets, tiles, land, wide = false, edition) {
   const landFrame = regionChart(region);
   const focus = localZoneChart(region, tiles.at(-1).place);
   const padding = Math.max(focus[2], focus[3]) * 1.55;
@@ -113,7 +113,14 @@ export function zoneMosaic(region, targets, tiles, land, wide = false) {
   const map = document.createElement('canvas');
   const stencil = document.createElement('canvas');
   const targetById = new Map(targets.map(target => [target.zone.id, target]));
-  const islandShapes = tiles.flatMap(data => paintTile(paint, map, stencil, data, region,
+  let layers = tiles;
+  if (edition === 'forever') {
+    const indexById = new Map(targets.map((target, index) => [target.zone.id, index]));
+    const priority = place => indexById.get(place.id) ?? -1;
+    layers = [...tiles].sort((a, b) => Number(a.place.kind === 'capital') - Number(b.place.kind === 'capital')
+      || (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0) || priority(a.place) - priority(b.place));
+  }
+  const islandShapes = layers.flatMap(data => paintTile(paint, map, stencil, data, region,
     targetById.get(data.place.id), rect, density));
   if (land) {
     const [left, top, w, h] = landFrame;

@@ -4,7 +4,7 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
 import { maskRegion } from './region-mask.js';
-import { suppressContinentTitle } from './map-lettering.js';
+import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
 import { nearbyZones, zoneMosaic } from './zone-mosaic.js';
@@ -225,7 +225,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const earlier = region.id === 'broken-isles'
         ? imageAt(`/published-map?source=${encodeURIComponent(earlierBrokenIsles)}`).catch(() => null)
         : Promise.resolve(null);
-      const layer = Promise.all([imageAt(region.image), earlier]).then(([image, oldPlate]) => {
+      const repair = continentTitleRepair(catalog.id, region.id);
+      const repairImage = repair ? imageAt(repair).catch(() => null) : Promise.resolve(null);
+      const layer = Promise.all([imageAt(region.image), earlier, repairImage]).then(([image, oldPlate, titleRepair]) => {
         let artwork = image;
         if (region.id === 'broken-isles') artwork = removeArgusFromPlate(image, oldPlate);
         else if (region.id === 'dragon-isles') artwork = clipDragonIslesSurface(image);
@@ -234,7 +236,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
           const [left, top, width, height] = regionChart(region);
           const landRings = catalog.targets.get(region.id).filter(target => target.registered)
             .flatMap(target => target.paths.map(ring => ring.map(([x, y]) => [(x - left) / width, (y - top) / height])));
-          artwork = suppressContinentTitle(maskRegion(image, region, catalog.id, landRings), region, catalog.id);
+          artwork = maskRegion(image, region, catalog.id, landRings);
+          if (titleRepair) applyContinentTitleRepair(artwork, titleRepair);
         }
         const verifiedCoast = catalog.id !== 'retail' || ['kalimdor', 'eastern-kingdoms', 'dragon-isles'].includes(region.id);
         const isCutout = verifiedCoast || !isAzeroth(region) || Boolean(region.diagram);
@@ -354,7 +357,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
         return { ...target, paths: [...target.paths, ...outline] };
       });
       const shore = isAzeroth(region) ? regional?.image : null;
-      const detail = zoneMosaic(region, zoneTargets, tiles, shore, wide);
+      const detail = zoneMosaic(region, zoneTargets, tiles, shore, wide, catalog.id);
       install(base, [...layers, detail], 'zone', tiles.length);
     } catch {
       if (request !== updateId) return;

@@ -6,7 +6,8 @@ import { createGlobe } from './globe.js';
 import { initArtwork } from './artwork.js';
 import { editions, focusFor } from './editions.js';
 import { createWorldsScene } from './worlds-scene.js';
-import { aqRaidMaps, aqScarabWall } from './aq-layout.js';
+import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
+import { createRegionSoundtrack } from './region-soundtrack.js';
 
 const globeElement = document.querySelector('#globe-view');
 const worldsElement = document.querySelector('#worlds-scene');
@@ -19,6 +20,7 @@ const detail = document.querySelector('#detail');
 const mobileIndex = document.querySelector('.mobile-index');
 const state = { edition: 'forever', catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null, factions: false, hubs: true, routes: false, flights: false, tab: 'places' };
 let currentDetail;
+const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
@@ -207,6 +209,7 @@ function renderDetail() {
 function renderPage(reset = false) {
   const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
   renderContext();
+  updateSoundtrack(state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
   renderDetail();
   renderLegend();
@@ -255,7 +258,13 @@ function activate(kind, id) {
   if (kind === 'gate') {
     const classic = state.edition === 'classic';
     state.route = null;
-    currentDetail = {
+    currentDetail = id === zulGurub.id ? {
+      name: zulGurub.name,
+      description: classic ? 'Level 60 · 20-player raid. The entrance is east of Lake Nazferiti.' :
+        'The entrance and map art appear in the Forever client. Blizzard has yet to announce an unlock date.',
+      references: classic ? [{ url: zulGurub.image, name: 'Classic raid map' }] :
+        [{ url: zulGurub.foreverMap, name: 'Forever client map' }],
+    } : {
       name: aqScarabWall.name,
       description: classic ? 'The Scarab Wall leads to the 20-player Ruins and 40-player Temple raids.' :
         'The gates are shown on the Silithus chart. Blizzard has not announced an Ahn’Qiraj raid date for Forever.',

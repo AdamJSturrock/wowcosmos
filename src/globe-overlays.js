@@ -3,7 +3,7 @@ import { factions, routeKinds } from './geometry.js';
 import { chartPoint, localZoneChart, regionChart, targetPath } from './map-projection.js';
 import { paintedFlights } from './painted-flights.js';
 import { buildPaintedTravel } from './painted-travel.js';
-import { aqScarabWall } from './aq-layout.js';
+import { aqScarabWall, zulGurub } from './aq-layout.js';
 import { theramoreMap } from './kalimdor-art-layout.js';
 import { subdividePath, visiblePath } from './sphere.js';
 
@@ -93,15 +93,17 @@ function placeOverlay(state, project, width, height, scale) {
   }).join('');
 }
 
-function scarabWall(state, project, width, height) {
-  if (state.zone !== aqScarabWall.zone || state.edition === 'retail') return '';
+function raidEntrance(state, project, width, height) {
+  if (state.edition === 'retail') return '';
+  const entrance = [aqScarabWall, zulGurub].find(raid => raid.zone === state.zone);
+  if (!entrance) return '';
   const zone = state.catalog.zoneById.get(state.zone);
   const frame = localZoneChart(state.catalog.regionById.get(zone.region), zone);
-  const point = showPoint(project, chartPoint(frame, ...aqScarabWall.anchor), width, height);
+  const point = showPoint(project, chartPoint(frame, ...entrance.anchor), width, height);
   if (!point) return '';
-  return `<g class="map-target painted-hub aq-gate" data-action="gate" data-id="${aqScarabWall.id}" role="button" tabindex="0"
-    aria-label="${escape(aqScarabWall.name)}" transform="translate(${point.join(',')})">
-    <title>${escape(aqScarabWall.name)}</title><circle r="8"/><text y="3.5">◈</text></g>`;
+  return `<g class="map-target painted-hub aq-gate" data-action="gate" data-id="${entrance.id}" role="button" tabindex="0"
+    aria-label="${escape(entrance.name)}" transform="translate(${point.join(',')})">
+    <title>${escape(entrance.name)}</title><circle r="8"/><text y="3.5">◈</text></g>`;
 }
 
 export function drawPaintedOverlays(state, project, width, height, scale, base, interaction, coastClips) {
@@ -109,5 +111,5 @@ export function drawPaintedOverlays(state, project, width, height, scale, base, 
   if (world && world !== 'azeroth') return interaction;
   return factionOverlay(state, project, coastClips) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
-    scarabWall(state, project, width, height);
+    raidEntrance(state, project, width, height);
 }

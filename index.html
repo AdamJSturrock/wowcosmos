@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./src/atlas.css">
   <link rel="stylesheet" href="./src/artwork.css">
   <link rel="stylesheet" href="./src/worlds-scene.css">
+  <link rel="stylesheet" href="./src/region-soundtrack.css">
 </head>
 <body>
   <header class="masthead">
@@ -58,6 +59,14 @@
         <button id="artwork-button" type="button">Custom map</button>
         <a id="map-reference" target="_blank" rel="noopener">Published map ↗</a>
       </div>
+      <section id="region-soundtrack" class="region-soundtrack" aria-label="Soundtrack" hidden>
+        <button type="button" aria-expanded="false" aria-controls="soundtrack-panel">Show soundtrack</button>
+        <div id="soundtrack-panel" class="soundtrack-panel" hidden>
+          <div class="soundtrack-video"></div>
+          <p role="status"></p>
+          <a href="https://www.youtube.com/watch?v=7duPLBnaeGk" target="_blank" rel="noopener">Open on YouTube ↗</a>
+        </div>
+      </section>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
       <div class="map-controls" aria-label="Map zoom">
         <button id="zoom-in" type="button" aria-label="Zoom in">+</button>

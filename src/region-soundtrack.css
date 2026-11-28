@@ -1,0 +1,47 @@
+.region-soundtrack {
+  position: absolute;
+  z-index: 2;
+  top: 58px;
+  right: 18px;
+  width: min(360px, calc(100% - 36px));
+  text-align: right;
+  pointer-events: none;
+}
+.region-soundtrack button, .soundtrack-panel {
+  background: #152125f0;
+  border: 1px solid #56615b;
+  border-radius: 5px;
+  pointer-events: auto;
+}
+.region-soundtrack button {
+  color: var(--gold);
+  font-size: 11px;
+  padding: 7px 9px;
+}
+.region-soundtrack button:hover { border-color: var(--gold); }
+.soundtrack-panel {
+  margin-top: 5px;
+  padding: 7px;
+  text-align: left;
+  color: var(--text);
+  font-size: 11px;
+}
+.soundtrack-video iframe {
+  display: block;
+  width: 100%;
+  height: max(200px, 20vw);
+  max-height: 208px;
+  border: 0;
+}
+.soundtrack-panel p { margin: 7px 0; color: var(--muted); }
+.soundtrack-panel p:empty { display: none; }
+.soundtrack-panel a {
+  display: inline-block;
+  margin-top: 7px;
+  color: var(--gold);
+}
+.soundtrack-panel a:hover { text-decoration: underline; }
+@media (max-width: 780px) {
+  .region-soundtrack { top: 91px; right: 10px; width: min(360px, calc(100% - 20px)); }
+}
+

@@ -14,6 +14,7 @@ import { aqOutdoor } from './aq-layout.js';
 import { easternArtwork } from './eastern-art-layout.js';
 import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
 import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
+import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
 const enlargeContinent = (bounds, [x, y]) =>
@@ -41,7 +42,9 @@ const foreverZones = zones.map(zone => {
   const bounds = foreverZoneBounds[zone.id];
   const eastern = easternArtwork[zone.id];
   return { ...zone, image: gameMapImage(zone.region, zone.art), bounds, anchor: center(bounds),
-    ...kalimdorArtLayouts[zone.id], ...(eastern ? { artBounds: eastern.bounds, coverage: eastern.coverage } : {}) };
+    ...kalimdorArtLayouts[zone.id], ...(eastern ? {
+      artBounds: eastern.bounds, coverage: eastern.coverage, paintPriority: eastern.paintPriority,
+    } : {}) };
 });
 const foreverCapitals = cities.map(city => {
   const zone = zones.find(zone => zone.id === city.zone);
@@ -52,7 +55,7 @@ const foreverCapitals = cities.map(city => {
 });
 
 function createEdition(id, name, regions, places, image, art, summary) {
-  const layouts = id === 'forever' ? capitalLayouts : id === 'classic' ? classicCapitalLayouts : {};
+  const layouts = id === 'forever' ? capitalLayouts : id === 'classic' ? classicCapitalLayouts : { 'gilneas-city': gilneasCityLayout };
   const landmarks = new Map(foreverZones.map(zone => [zone.id, zone]));
   const zones = places.map(raw => {
     const inherited = id === 'classic' && landmarks.get(raw.id);
@@ -65,7 +68,9 @@ function createEdition(id, name, regions, places, image, art, summary) {
     const [x1, y1, x2, y2] = layout.zoneBounds;
     const placement = [left + x1 * (right - left), top + y1 * (bottom - top),
       left + x2 * (right - left), top + y2 * (bottom - top)];
-    return { ...place, layout, zone: layout.zone, bounds: placement, anchor: layout.continentAnchor };
+    const coverage = layout.preserveRegistration ? layout.zoneOutline.map(ring => ring.map(([u, v]) =>
+      [left + u * (right - left), top + v * (bottom - top)])) : place.coverage;
+    return { ...place, layout, zone: layout.zone, bounds: placement, anchor: layout.continentAnchor, coverage };
   });
   return {
     id, name, regions, zones, image, art, summary,
@@ -121,7 +126,8 @@ export const editions = {
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
   retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion],
-    [...retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id] })), deepholm, { ...aqOutdoor, zone: undefined }],
+    [...retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id],
+      ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) })), deepholm, { ...aqOutdoor, zone: undefined }],
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };
 

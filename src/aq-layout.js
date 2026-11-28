@@ -43,3 +43,12 @@ export const aqRaidMaps = [
     art: 'https://www.wowhead.com/classic/zone=3428/ahnqiraj',
   },
 ];
+
+export const zulGurub = {
+  id: 'zul-gurub',
+  name: 'Zul’Gurub',
+  zone: 'stranglethorn-vale',
+  anchor: [.540, .176],
+  image: mapArt + '1977.jpg',
+  foreverMap: 'https://foreverdb.net/dungeon/309-zulgurub#map',
+};

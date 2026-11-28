@@ -34,7 +34,7 @@ export function localZoneChart(region, zone) {
   const frame = regionChart(region);
   if (zone.bounds) {
     const bounds = chartRect(frame, zone.artBounds || zone.bounds);
-    if (zone.kind !== 'capital') return bounds;
+    if (zone.kind !== 'capital' || zone.layout?.preserveRegistration) return bounds;
     const [x, y] = chartPoint(bounds, .5, .5);
     const view = centeredView(x, y, 1);
     const horizontal = projectSphere(x + 1, y, view)[0];

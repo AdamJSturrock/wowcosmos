@@ -31,7 +31,8 @@ test('a point at a registered zone center selects a zone and focuses the same gl
     const center = chartPoint(regionChart(region), ...target.zone.anchor);
     assert.equal(zoneAt(edition.targets.get(region.id), ...center)?.id, 'durotar', edition.id);
     const zoom = focusFor(region, target.zone);
-    assert.ok(Math.hypot(zoom.point[0] - center[0], zoom.point[1] - center[1]) < 1e-8);
+    const artCenter = chartPoint(localZoneChart(region, target.zone), .5, .5);
+    assert.deepEqual(zoom.point, artCenter);
     assert.ok(zoom.scale > focusFor(region).scale);
   }
 });
