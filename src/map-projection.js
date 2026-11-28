@@ -1,8 +1,18 @@
 import { polygon, zoneCells } from './geometry.js';
 import { subdividePath, textureBounds } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
+import { maelstromRegion } from './retail-maelstrom.js';
 
 export const worldChart = [144, 92, 922, 650];
+
+export const retailVortex = chartPoint(worldChart, ...maelstromRegion.anchor);
+const [vortexLeft, vortexTop, vortexWidth, vortexHeight] = chartRect(worldChart, maelstromRegion.bounds);
+export const retailVortexTexture = [
+  (retailVortex[0] - textureBounds[0]) / textureBounds[2],
+  (retailVortex[1] - textureBounds[1]) / textureBounds[3],
+  vortexWidth * .47 / textureBounds[2],
+  vortexHeight * .47 / textureBounds[3],
+];
 
 export function chartPoint(rect, u, v) {
   return [rect[0] + rect[2] * u, rect[1] + rect[3] * v];
@@ -135,7 +145,7 @@ export function composeRetailWorld(image, regions, canonical = new Set()) {
   const sea = paintedOcean();
   context.drawImage(sea, 0, 0, canvas.width, canvas.height);
 
-  const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && region.id !== 'quelthalas');
+  const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && region.id !== 'quelthalas' && region.id !== 'the-maelstrom');
   const [vortexX, vortexY] = [.466, .474];
   const clamp = value => Math.min(1, Math.max(0, value));
   const [worldX, worldY, spanX, spanY] = textureBounds;
@@ -170,6 +180,6 @@ export function composeRetailWorld(image, regions, canonical = new Set()) {
     });
   }
   drawPlacement([vortexX - .072, vortexY - .109, vortexX + .072, vortexY + .109],
-    [.302, .337, .498, .611], (x, y) => clamp((1 - Math.hypot((x - .5) * 2, (y - .5) * 2)) * 3.5));
+    maelstromRegion.bounds, (x, y) => clamp((1 - Math.hypot((x - .5) * 2, (y - .5) * 2)) * 3.5));
   return canvas;
 }

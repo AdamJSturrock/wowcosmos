@@ -155,7 +155,8 @@ function gpuSurface(canvas) {
   let lastBase;
 
   return {
-    texture(base, details = [], world) {
+    texture(base, details = [], world, vortex = whirlpoolTexture) {
+      gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
       const inputs = [base, ...details.map(detail => detail.image)];
       inputs.forEach((image, index) => {
         if (index === 0 && image === lastBase) return;
@@ -201,8 +202,10 @@ function softwareSurface(canvas) {
   const source = texture.getContext('2d', { willReadFrequently: true });
   let pixels;
   let frame;
+  let vortex = whirlpoolTexture;
   return {
-    texture(base, details = []) {
+    texture(base, details = [], world, whirlpool = whirlpoolTexture) {
+      vortex = whirlpool;
       const image = details.length ? composeChart(base, details) : base;
       texture.width = image.width;
       texture.height = image.height;
@@ -221,7 +224,7 @@ function softwareSurface(canvas) {
       }
       const [left, top, span, depth] = textureBounds;
       const data = frame.data;
-      const [vortexX, vortexY, radiusX, radiusY] = whirlpoolTexture;
+      const [vortexX, vortexY, radiusX, radiusY] = vortex;
       const pitchCosine = Math.cos(view.pitch);
       const pitchSine = Math.sin(view.pitch);
       data.fill(0);

@@ -10,6 +10,15 @@
     #080c15;
 }
 
+.worlds-scene:not([hidden]) {
+  animation: worlds-enter 480ms ease-out both;
+}
+
+@keyframes worlds-enter {
+  from { opacity: .16; }
+  to { opacity: 1; }
+}
+
 .worlds-background {
   position: absolute;
   inset: 0;
@@ -34,6 +43,8 @@
   background: none;
   text-align: center;
   transform: translate(-50%, calc(var(--world-size, 120px) * -0.5));
+  transition: top 520ms ease, left 520ms ease, width 520ms ease, transform 520ms ease,
+    opacity 380ms ease, visibility 0s;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -57,9 +68,23 @@
   font-size: clamp(8px, 1.1vw, 11px);
   line-height: 1.15;
   white-space: nowrap;
-  pointer-events: none;
   text-shadow: 0 1px 5px #04070b;
 }
+
+.worlds-moon::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(46px, 100%);
+  height: max(44px, 100%);
+  border-radius: 8px;
+  transform: translate(-50%, -50%);
+  content: '';
+}
+
+.worlds-moon:hover { color: #fff3cc; }
+.worlds-moon:focus-visible { outline: none; }
+.worlds-moon:focus-visible::before { outline: 1px solid #e7bd75; }
 
 .worlds-moon-disc {
   width: var(--world-size);
@@ -68,14 +93,14 @@
   background:
     radial-gradient(circle at 32% 27%, #d8e1dc55, transparent 20%),
     radial-gradient(circle at 48% 43%, #3d465d66, transparent 24%),
-    radial-gradient(circle at 31% 29%, #f4f4e2 3%, #b6b9b8 38%, #6c7180 67%, #242932 88%);
+    radial-gradient(circle at var(--moon-lit-x, 31%) var(--moon-lit-y, 29%), #f4f4e2 3%, #b6b9b8 38%, #6c7180 67%, #242932 88%);
   box-shadow: 0 0 7px #b9c4e14a;
 }
 
 .worlds-moon[data-moon='blue-child'] .worlds-moon-disc {
   background:
     radial-gradient(circle at 33% 35%, #16135288, transparent 23%),
-    radial-gradient(circle at 31% 29%, #d7eaff 3%, #83a7ef 36%, #415287 65%, #161c36 88%);
+    radial-gradient(circle at var(--moon-lit-x, 31%) var(--moon-lit-y, 29%), #d7eaff 3%, #83a7ef 36%, #415287 65%, #161c36 88%);
   box-shadow: 0 0 6px #80abff59;
 }
 
@@ -85,6 +110,15 @@
   height: auto;
   pointer-events: none;
   transition: transform 220ms ease, filter 220ms ease;
+}
+
+.worlds-body[data-world='outland']:not(:disabled) .worlds-object {
+  animation: worlds-outland-drift 13s ease-in-out infinite;
+}
+
+@keyframes worlds-outland-drift {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: 3px -7px; rotate: 0.65 0.2 1 -4deg; }
 }
 
 .worlds-body:not(:disabled):hover .worlds-object,
@@ -99,12 +133,12 @@
   outline-offset: 6px;
 }
 
-.worlds-body:disabled {
-  cursor: default;
-}
-
-.worlds-body:disabled .worlds-object {
-  filter: brightness(.78) saturate(.7);
+.worlds-body:disabled,
+.worlds-observatory[data-unavailable] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 250ms ease, visibility 0s linear 250ms;
 }
 
 .worlds-name {
@@ -131,10 +165,6 @@
   text-shadow: 0 2px 5px #04070b;
 }
 
-.worlds-body:disabled .worlds-story {
-  color: #a6a4a5;
-}
-
 .worlds-observatory {
   position: absolute;
   z-index: 2;
@@ -146,6 +176,7 @@
   background: #101827ed;
   color: #d7e5fa;
   font: 600 11px/1.2 var(--sans, sans-serif);
+  transition: opacity 380ms ease, visibility 0s;
 }
 
 .worlds-observatory:hover {
@@ -284,10 +315,17 @@
   text-underline-offset: 3px;
 }
 
+.worlds-moon-dialog {
+  width: min(calc(100% - 30px), 425px);
+}
+
 @media (max-width: 780px) {
   .worlds-observatory { top: 10px; right: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .worlds-object { transition: none; }
+  .worlds-scene:not([hidden]),
+  .worlds-body[data-world='outland']:not(:disabled) .worlds-object { animation: none; }
+  .worlds-object, .worlds-sun, .worlds-body, .worlds-moon, .worlds-body:disabled,
+  .worlds-observatory, .worlds-observatory[data-unavailable] { transition: none; }
 }

@@ -1,0 +1,119 @@
+import { randomFrom } from './geometry.js';
+
+const skies = new Map();
+const tau = Math.PI * 2;
+
+function hash(x, y, seed) {
+  const coordinate = Math.imul(x + 11, 0x7feb352d) ^ Math.imul(y + 101, 0x846ca68b) ^ seed;
+  let value = Math.imul(coordinate ^ (coordinate >>> 16), 0x45d9f3b);
+  value = Math.imul(value ^ (value >>> 15), 0x45d9f3b);
+  return ((value ^ (value >>> 16)) >>> 0) / 0xffffffff;
+}
+
+const mix = (a, b, t) => a + (b - a) * t;
+const fade = value => value * value * (3 - 2 * value);
+
+function noise(x, y, seed) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const u = fade(x - ix);
+  const v = fade(y - iy);
+  return mix(
+    mix(hash(ix, iy, seed), hash(ix + 1, iy, seed), u),
+    mix(hash(ix, iy + 1, seed), hash(ix + 1, iy + 1, seed), u),
+    v,
+  );
+}
+
+function clouds(x, y, seed) {
+  return .53 * noise(x, y, seed) + .27 * noise(x * 2.03, y * 2.03, seed + 1)
+    + .13 * noise(x * 4.09, y * 4.09, seed + 2) + .07 * noise(x * 8.18, y * 8.18, seed + 3);
+}
+
+const taper = (t, width) => Math.exp(-(t * t) / (width * width));
+
+function renderNebula(compact, nether) {
+  const canvas = document.createElement('canvas');
+  canvas.width = compact ? 590 : 990;
+  canvas.height = compact ? 850 : 610;
+  const context = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const pixels = context.createImageData(width, height);
+  const { data } = pixels;
+  for (let row = 0; row < height; row++) {
+    const v = row / (height - 1);
+    for (let column = 0; column < width; column++) {
+      const u = column / (width - 1);
+      const x = (u - .5) * (compact ? .94 : 1.48) + .5;
+      const warp = clouds(x * 3.8 + 15, v * 3.1 + 3, 71) - .5;
+      const cloud = clouds(x * 5.8 + warp * 2 + 4, v * 5.3 - warp + 21, 107);
+      const noiseDetail = noise(x * 37 + warp * 6, v * 34, 119);
+      const diagonal = .28 + .18 * Math.sin(x * 4.6 + .12) - .39 * x;
+      const edge = v - diagonal + warp * .29;
+      const curl = Math.sin(x * 13.4 + 1.3 + cloud) * .024;
+      const texture = Math.max(0, cloud - .12) * (1 - noiseDetail * .31);
+      const vein = taper(edge + .024 + curl, .016 + .02 * cloud) * texture;
+      const filament = taper(edge - .063 + curl, .009) * texture;
+      const blue = taper(edge + .02, .213) * texture + vein * .47;
+      const violet = taper(v - .57 + x * .34 + warp * .33, .255) * texture *
+        taper(x - .18, .59);
+      const amber = taper(v - .24 + x * .14 + warp * .22, .039) *
+        taper(x - .93, .25) * texture;
+      const haze = taper(v - .68 + x * .27 + warp * .23, .23) * taper(x - .95, .44) * texture;
+      const vignette = 1 - .48 * Math.min(1, (u - .5) ** 2 * 2.8 + (v - .43) ** 2 * 1.8);
+      const dither = (hash(column, row, 77) - .5) * 2.3;
+      const i = (row * width + column) * 4;
+      const stream = blue + filament * .32;
+      if (nether) {
+        const turbulence = taper(v - .82 + x * .68 + warp * .39, .18) * texture;
+        const ribbon = taper(v - .68 + x * .52 + warp * .13 + curl, .018) * texture;
+        data[i] = 7 + (stream * 22 + violet * 39 + turbulence * 26 + ribbon * 56) * vignette + dither;
+        data[i + 1] = 7 + (stream * 41 + violet * 17 + turbulence * 64 + ribbon * 72) * vignette + dither;
+        data[i + 2] = 15 + (stream * 44 + violet * 68 + turbulence * 32 + ribbon * 11) * vignette + dither;
+      } else {
+        data[i] = 5 + (stream * 24 + violet * 49 + amber * 47 + haze * 13) * vignette + dither;
+        data[i + 1] = 8 + (stream * 61 + violet * 21 + amber * 33 + haze * 35) * vignette + dither;
+        data[i + 2] = 17 + (stream * 83 + violet * 62 + amber * 18 + haze * 46) * vignette + dither;
+      }
+      data[i + 3] = 255;
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+function drawStars(context, width, height, nether) {
+  const random = randomFrom(nether ? 'nether-starlight' : 'great-dark-starlight');
+  const count = Math.min(770, Math.max(85, Math.round(width * height / 1450)));
+  for (let index = 0; index < count; index++) {
+    const x = random() * width;
+    const v = random();
+    const y = v * height;
+    const brightness = random();
+    const warm = random() > .84;
+    const radius = .26 + brightness ** 3.7 * .78;
+    context.globalAlpha = (.17 + brightness * .59) * (1 - .29 * v ** 2);
+    context.fillStyle = warm ? '#f5d8b7' : '#bfdcf7';
+    context.beginPath();
+    context.arc(x, y, radius, 0, tau);
+    context.fill();
+    if (brightness > .991) {
+      context.globalAlpha *= .28;
+      context.fillRect(x - radius * 3, y - .32, radius * 6, .64);
+      context.fillRect(x - .32, y - radius * 2.4, .64, radius * 4.8);
+    }
+  }
+}
+
+export function drawWorldsSky(context, width, height, variant = 'space') {
+  if (!width || !height) return;
+  const nether = variant === 'nether';
+  const compact = width / height < .93;
+  const key = `${nether}:${compact}`;
+  if (!skies.has(key)) skies.set(key, renderNebula(compact, nether));
+
+  context.save();
+  context.drawImage(skies.get(key), 0, 0, width, height);
+  drawStars(context, width, height, nether);
+  context.restore();
+}

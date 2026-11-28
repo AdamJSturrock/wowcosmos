@@ -21,3 +21,33 @@ export function softenOffworldChart(image, world) {
   context.restore();
   return canvas;
 }
+
+export const earlierBrokenIsles = 'https://maps.wowdb.com/beta/619_broken_isles.jpg';
+
+export function removeArgusFromPlate(image, earlier) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const path = new Path2D('M704 0H1024V419H947L890 408H821L770 367V259L754 220L752 168L750 95L734 48Z');
+  const mask = document.createElement('canvas');
+  mask.width = canvas.width;
+  mask.height = canvas.height;
+  const paint = mask.getContext('2d');
+  paint.setTransform(canvas.width / 1024, 0, 0, canvas.height / 683, 0, 0);
+  paint.filter = 'blur(5px)';
+  paint.fill(path);
+  paint.filter = 'none';
+  paint.fill(path);
+  paint.resetTransform();
+  if (!earlier) {
+    context.globalCompositeOperation = 'destination-out';
+    context.drawImage(mask, 0, 0);
+  } else {
+    paint.globalCompositeOperation = 'source-in';
+    paint.drawImage(earlier, 0, 0, mask.width, mask.height);
+    context.drawImage(mask, 0, 0);
+  }
+  return canvas;
+}

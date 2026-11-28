@@ -1,3 +1,5 @@
+import { drawWorldsSky } from './worlds-sky.js';
+
 const choices = [
   { id: 'azeroth', name: 'Azeroth', story: 'The worldsoul', seed: 37 },
   { id: 'outland', name: 'Outland', story: 'Shattered Draenor', seed: 23 },
@@ -6,19 +8,27 @@ const choices = [
 ];
 
 const moons = [
-  { id: 'white-lady', name: 'White Lady' },
-  { id: 'blue-child', name: 'Blue Child' },
+  { id: 'white-lady', name: 'White Lady', description: 'The larger, pale moon of Azeroth. It shares the sky with the Blue Child.' },
+  { id: 'blue-child', name: 'Blue Child', description: 'The smaller of Azeroth’s two moons. It has a blue hue and shares the sky with the White Lady.' },
 ];
 
 const desktop = {
-  sun: [0.14, 0.47, 0.29], azeroth: [0.38, 0.44, 0.32],
-  'white-lady': [0.30, 0.24, 0.036], 'blue-child': [0.49, 0.27, 0.023],
-  outland: [0.62, 0.66, 0.23], draenor: [0.70, 0.31, 0.21], argus: [0.86, 0.56, 0.21],
+  sun: [0.14, 0.47, 0.29], azeroth: [0.37, 0.48, 0.33],
+  'white-lady': [0.29, 0.27, 0.036], 'blue-child': [0.47, 0.30, 0.023],
+  outland: [0.84, 0.64, 0.24], draenor: [0.84, 0.32, 0.22], argus: [0.61, 0.47, 0.21],
 };
 const compact = {
-  sun: [0.24, 0.26, 0.31], azeroth: [0.68, 0.28, 0.37],
-  'white-lady': [0.53, 0.15, 0.057], 'blue-child': [0.85, 0.16, 0.038],
-  outland: [0.27, 0.52, 0.31], draenor: [0.73, 0.53, 0.27], argus: [0.50, 0.72, 0.25],
+  sun: [0.24, 0.25, 0.31], azeroth: [0.68, 0.25, 0.37],
+  'white-lady': [0.51, 0.13, 0.057], 'blue-child': [0.85, 0.14, 0.038],
+  outland: [0.28, 0.72, 0.31], draenor: [0.28, 0.49, 0.27], argus: [0.71, 0.51, 0.25],
+};
+const historical = {
+  sun: [0.25, 0.41, 0.40], azeroth: [0.62, 0.49, 0.46],
+  'white-lady': [0.51, 0.23, 0.040], 'blue-child': [0.80, 0.30, 0.028],
+};
+const historicalCompact = {
+  sun: [0.24, 0.24, 0.45], azeroth: [0.59, 0.52, 0.55],
+  'white-lady': [0.48, 0.36, 0.065], 'blue-child': [0.84, 0.40, 0.045],
 };
 const bodyGlows = {
   sun: ['#ffd18abb', '#e55b1f45', '#d7500000'],
@@ -60,8 +70,9 @@ function terrain(x, y, seed) {
     + 0.15 * noise(12.2 * x, 12.2 * y, seed + 2);
 }
 
-function colors(id, x, y, z, seed) {
-  const u = Math.atan2(x, z) / Math.PI;
+function colors(id, x, y, z, seed, yaw) {
+  let u = (Math.atan2(x, z) + yaw) / Math.PI;
+  u -= 2 * Math.floor((u + 1) / 2);
   const v = Math.asin(range(y, -1, 1)) / Math.PI;
   const relief = terrain(u + 4.2, v + 4.9, seed);
   if (id === 'sun') {
@@ -94,9 +105,9 @@ function colors(id, x, y, z, seed) {
   return water.map((channel, index) => mix(mix(channel + detail, high[index] + detail, land), 223, cloud));
 }
 
-function drawBody(canvas, id, seed = 13) {
+function drawBody(canvas, id, seed = 13, yaw = 0, [lightX, lightY, lightZ] = [0, 0, 1]) {
   const context = canvas.getContext('2d');
-  const size = textureSize;
+  const size = canvas.width;
   const center = size / 2;
   const radius = center * (id === 'sun' ? 0.64 : 0.80);
   if (!context) return;
@@ -106,6 +117,7 @@ function drawBody(canvas, id, seed = 13) {
   glow.addColorStop(0, inner);
   glow.addColorStop(0.46, halo);
   glow.addColorStop(1, edge);
+  context.clearRect(0, 0, size, size);
   context.fillStyle = glow;
   context.fillRect(0, 0, size, size);
 
@@ -117,11 +129,11 @@ function drawBody(canvas, id, seed = 13) {
       const distance = x * x + y * y;
       if (distance >= 1.012) continue;
       const z = Math.sqrt(Math.max(0, 1 - distance));
-      const light = id === 'sun' ? 0.72 + 0.28 * z : 0.10 + 0.98 * Math.max(0, -0.61 * x - 0.41 * y + 0.70 * z);
+      const light = id === 'sun' ? 0.72 + 0.28 * z : 0.16 + 0.92 * Math.max(0, lightX * x - lightY * y + lightZ * z);
       const rim = id === 'sun' ? 1 - z : (1 - z) ** 3 * (0.3 + 0.7 * light);
       const coverage = range((1.009 - Math.sqrt(distance)) * radius, 0, 1);
       const offset = (py * size + px) * 4;
-      const source = colors(id, x, y, z, seed);
+      const source = colors(id, x, y, z, seed, yaw);
       const illumination = Math.max(light, source[3] || 0);
       for (let channel = 0; channel < 3; channel++) {
         const lit = mix(source[channel] * illumination, atmosphere[channel], rim * 0.62);
@@ -161,6 +173,14 @@ const outlandTerrain = [
 ];
 
 const projectCrust = ([x, y]) => [0.94 * x + 0.10 * y + 16, -0.20 * x + 0.65 * y + 93];
+
+function sunlight(origin, target, width, height) {
+  const x = (origin[0] - target[0]) * width;
+  const y = (target[1] - origin[1]) * height;
+  const z = Math.hypot(x, y) * 0.82;
+  const length = Math.hypot(x, y, z) || 1;
+  return [x / length, y / length, z / length];
+}
 
 function tracePolygon(context, [start, ...points]) {
   context.beginPath();
@@ -263,19 +283,14 @@ function drawBackground(canvas, width, height, layout, available) {
   const sky = canvas.getContext('2d');
   if (!sky) return;
   sky.scale(scale, scale);
-  const count = Math.round(Math.min(570, width * height / 1700));
-  for (let index = 0; index < count; index++) {
-    const x = width * randomAt(index, 1, 17);
-    const y = height * randomAt(index, 2, 17);
-    const brightness = randomAt(index, 3, 17);
-    const radius = 0.2 + brightness ** 2.3 * 1.15;
-    sky.fillStyle = brightness > 0.88 ? '#ffe9c3' : '#b5cbdf';
-    sky.globalAlpha = 0.12 + brightness * 0.67;
-    sky.beginPath();
-    sky.arc(x, y, radius, 0, Math.PI * 2);
-    sky.fill();
-  }
-  sky.globalAlpha = 1;
+  drawWorldsSky(sky, width, height);
+  const sunX = layout.sun[0] * width;
+  const sunY = layout.sun[1] * height;
+  const glow = sky.createRadialGradient(sunX, sunY, 0, sunX, sunY, 0.36 * Math.min(width, height));
+  glow.addColorStop(0, '#e3894245');
+  glow.addColorStop(1, '#df764500');
+  sky.fillStyle = glow;
+  sky.fillRect(0, 0, width, height);
   sky.lineWidth = 1;
   sky.strokeStyle = '#91a7b542';
   sky.setLineDash([2, 8]);
@@ -290,11 +305,11 @@ function drawBackground(canvas, width, height, layout, available) {
   }
 }
 
-function createBody(className) {
+function createBody(className, size = textureSize) {
   const canvas = document.createElement('canvas');
   canvas.className = className;
-  canvas.width = textureSize;
-  canvas.height = textureSize;
+  canvas.width = size;
+  canvas.height = size;
   canvas.setAttribute('aria-hidden', 'true');
   return canvas;
 }
@@ -335,9 +350,34 @@ function addObservatory(element) {
   launcher.addEventListener('click', () => dialog.showModal());
   dialog.querySelector('a[href^="#"]').addEventListener('click', () => dialog.close());
   element.append(launcher, dialog);
+  return launcher;
 }
 
-export function createWorldsScene(element, onSelect) {
+function addMoonDetails(element) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'worlds-observatory-dialog worlds-moon-dialog';
+  dialog.setAttribute('aria-labelledby', 'worlds-moon-title');
+  dialog.innerHTML = `
+    <header>
+      <div><h2 id="worlds-moon-title"></h2><p>A moon of Azeroth</p></div>
+      <form method="dialog"><button type="submit" aria-label="Close moon details" autofocus>×</button></form>
+    </header>
+    <p class="worlds-moon-description"></p>
+    <footer>
+      <a href="https://worldofwarcraft.blizzard.com/en-us/media/short-story/elegy" target="_blank" rel="noopener">Blizzard’s <i>Elegy</i> ↗</a>
+      <a href="https://www.scholastic.ca/books/app/webroot/img/pdfs/9781338029376.pdf" target="_blank" rel="noopener"><i>Warcraft: Traveler</i> ↗</a>
+    </footer>`;
+  const title = dialog.querySelector('h2');
+  const description = dialog.querySelector('.worlds-moon-description');
+  element.append(dialog);
+  return moon => {
+    title.textContent = moon.name;
+    description.textContent = moon.description;
+    dialog.showModal();
+  };
+}
+
+export function createWorldsScene(element, onSelect, renderAzeroth) {
   element.classList.add('worlds-scene');
   const background = document.createElement('canvas');
   background.className = 'worlds-background';
@@ -353,16 +393,23 @@ export function createWorldsScene(element, onSelect) {
   sun.append(sunArt, sunLabel);
   element.append(sun);
 
-  const satellites = moons.map(({ id, name }) => {
-    const moon = document.createElement('div');
+  const showMoonDetails = addMoonDetails(element);
+  const satellites = moons.map(info => {
+    const { id, name } = info;
+    const moon = document.createElement('button');
+    moon.type = 'button';
     moon.className = 'worlds-moon';
     moon.dataset.moon = id;
+    moon.title = `${name} · Moon of Azeroth`;
+    moon.setAttribute('aria-label', `${name}, moon of Azeroth`);
+    moon.setAttribute('aria-haspopup', 'dialog');
     const disc = document.createElement('span');
     disc.className = 'worlds-moon-disc';
     disc.setAttribute('aria-hidden', 'true');
     const label = document.createElement('span');
     label.textContent = name;
     moon.append(disc, label);
+    moon.addEventListener('click', () => showMoonDetails(info));
     element.append(moon);
     return [id, moon];
   });
@@ -372,7 +419,7 @@ export function createWorldsScene(element, onSelect) {
     button.className = 'worlds-body';
     button.type = 'button';
     button.dataset.world = id;
-    const globe = createBody('worlds-object');
+    const globe = createBody('worlds-object', id === 'argus' || id === 'draenor' ? 172 : textureSize);
     const label = document.createElement('span');
     label.className = 'worlds-name';
     label.textContent = name;
@@ -382,47 +429,120 @@ export function createWorldsScene(element, onSelect) {
     button.append(globe, label, subtitle);
     button.addEventListener('click', () => onSelect(id));
     element.append(button);
-    return { id, button, story, subtitle, globe, seed };
+    return { id, button, globe, seed };
   });
 
-  addObservatory(element);
-
-  let drawn = false;
+  const observatory = addObservatory(element);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const [azeroth] = bodies;
+  const spinning = bodies.filter(({ id }) => id !== 'outland');
+  const painted = new Set();
+  const directions = new Map();
+  let edition = 'retail';
   let available = new Set(choices.map(world => world.id));
+  let frame = 0;
+  let clock = 0;
+  let lastTime;
+  let lastBackground;
+  const nextDraw = new Map();
+
+  function paint({ id, globe, seed }, time) {
+    const light = directions.get(id);
+    const yaw = id === 'azeroth' ? Math.sin(time / 14000) * 0.34 : (time / 30000) % (2 * Math.PI);
+    if (id === 'azeroth' && renderAzeroth) renderAzeroth(globe, edition, yaw, light);
+    else if (id === 'outland') drawOutland(globe, seed);
+    else drawBody(globe, id, seed, yaw, light);
+    painted.add(id);
+  }
+
+  const isVisible = () => !element.hidden && !document.hidden && element.clientWidth > 0 && element.clientHeight > 0;
+  const canAnimate = () => isVisible() && !reducedMotion.matches;
+
+  function tick(time) {
+    frame = 0;
+    if (!canAnimate()) return;
+    if (lastTime === undefined) {
+      spinning.forEach(({ id }, index) => nextDraw.set(id, time + index * 32));
+    } else clock += Math.min(45, time - lastTime);
+    lastTime = time;
+    for (const body of spinning) {
+      if (!available.has(body.id) || time < nextDraw.get(body.id)) continue;
+      paint(body, clock);
+      nextDraw.set(body.id, time + 95);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function syncMotion() {
+    if (canAnimate()) {
+      if (!frame) frame = requestAnimationFrame(tick);
+      return;
+    }
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    lastTime = undefined;
+  }
+
   const resize = () => {
+    syncMotion();
+    if (!isVisible()) {
+      if (element.hidden) {
+        for (const dialog of element.querySelectorAll('dialog[open]')) dialog.close();
+      }
+      return;
+    }
     const width = element.clientWidth;
     const height = element.clientHeight;
-    if (!width || !height) return;
-    if (!drawn) {
+    const narrow = width < 690 && height > width * 0.78;
+    const layout = edition === 'retail' ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
+    const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
+    if (!painted.has('sun')) {
       drawBody(sunArt, 'sun');
-      for (const { id, globe, seed } of bodies) {
-        if (id === 'outland') drawOutland(globe, seed);
-        else drawBody(globe, id, seed);
-      }
-      drawn = true;
+      painted.add('sun');
     }
-    const layout = width < 690 && height > width * 0.78 ? compact : desktop;
-    const unit = Math.min(width * 1.1, height * 1.35);
     const objects = [['sun', sun], ...bodies.map(body => [body.id, body.button]), ...satellites];
     for (const [id, node] of objects) {
-      const [x, y, diameter] = layout[id];
+      const position = layout[id] || (narrow ? compact : desktop)[id];
+      const [x, y, diameter] = position;
+      const direction = sunlight(layout.sun, position, width, height);
+      directions.set(id, direction);
       node.style.setProperty('--world-x', `${x * 100}%`);
       node.style.setProperty('--world-y', `${y * 100}%`);
-      const minDiameter = node.classList.contains('worlds-moon') ? 8 : 58;
+      const isMoon = node.classList.contains('worlds-moon');
+      const minDiameter = isMoon ? 8 : 58;
       node.style.setProperty('--world-size', `${Math.max(minDiameter, Math.round(unit * diameter))}px`);
+      if (isMoon) {
+        node.style.setProperty('--moon-lit-x', `${50 + direction[0] * 40}%`);
+        node.style.setProperty('--moon-lit-y', `${50 - direction[1] * 40}%`);
+      }
     }
-    drawBackground(background, width, height, layout, available);
+    for (const body of bodies) {
+      if (available.has(body.id) && (!painted.has(body.id) || reducedMotion.matches && body.id !== 'outland')) paint(body, clock);
+    }
+    const backgroundKey = [width, height, window.devicePixelRatio, edition, ...available].join('/');
+    if (backgroundKey !== lastBackground) {
+      drawBackground(background, width, height, layout, available);
+      lastBackground = backgroundKey;
+    }
   };
   const observer = new ResizeObserver(resize);
   observer.observe(element);
+  document.addEventListener('visibilitychange', resize);
+  reducedMotion.addEventListener('change', syncMotion);
 
   return {
-    refresh({ availableWorlds } = {}) {
-      available = new Set(availableWorlds ?? choices.map(world => world.id));
-      for (const { id, button, story, subtitle } of bodies) {
-        button.disabled = !available.has(id);
-        subtitle.textContent = button.disabled ? 'Retail only' : story;
+    refresh({ edition: nextEdition = 'retail', availableWorlds } = {}) {
+      const changed = nextEdition !== edition;
+      edition = nextEdition;
+      available = new Set(edition === 'retail' ? availableWorlds ?? choices.map(world => world.id) : ['azeroth']);
+      for (const { id, button } of bodies) {
+        const unavailable = !available.has(id);
+        button.disabled = unavailable;
+        button.inert = unavailable;
       }
+      observatory.inert = edition !== 'retail';
+      observatory.toggleAttribute('data-unavailable', observatory.inert);
+      if (changed) painted.delete(azeroth.id);
       resize();
     },
   };

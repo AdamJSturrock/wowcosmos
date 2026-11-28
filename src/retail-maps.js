@@ -27,7 +27,8 @@ const offworld = new Set(['outland', 'draenor', 'argus']);
 
 export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, asset]) => {
   const image = typeof asset === 'number' ? wowheadMap(asset) : asset;
-  return { id, name, subtitle, anchor, bounds, image, art: image, world: offworld.has(id) ? id : 'azeroth' };
+  return { id, name, subtitle, anchor, bounds, image, art: image, world: offworld.has(id) ? id : 'azeroth',
+    diagram: id === 'khaz-algar' };
 });
 
 // Zone art uses AreaTable IDs. Positioned regions are registered with
@@ -162,16 +163,18 @@ const zoneGroups = {
     ["Zaralek Cavern", 14022, [.7913, .6946, 1, 1]],
   ],
   "khaz-algar": [
-    ["Isle of Dorn", 14717, [.5, .01, .948, .456]],
-    ["Dornogal", 14771, [.6675, .1542, .7776, .2637], "capital"],
-    ["The Ringing Deeps", 14795, [.3829, .4181, .7208, .7561]],
-    ["Hallowfall", 14838, [.1933, .3402, .5821, .729]],
-    ["Azj-Kahet", 14752, [.2835, .5784, .6058, .9007]],
-    ["City of Threads", 14753, [.3845, .788, .4969, .9004], undefined, "hub"],
-    ["Siren Isle", 10416, undefined],
-    ["Undermine", 15347, [.67, .572, .937, .913]],
-    ["K'aresh", 15336, [.098, .07, .255, .319]],
+    // Positions register to the painted 11.2 Khaz Algar diagram. Its links to
+    // the underground settlements and K'aresh portal are navigation targets.
+    ["Isle of Dorn", 14717, [.555, .056, .934, .425], undefined, undefined, [.745, .226]],
+    ["Dornogal", 14771, [.647, .130, .702, .240], "capital", undefined, [.674, .187]],
+    ["The Ringing Deeps", 14795, [.495, .346, .746, .817], undefined, undefined, [.571, .575]],
+    ["Hallowfall", 14838, [.153, .260, .523, .648], undefined, undefined, [.332, .537]],
+    ["Azj-Kahet", 14752, [.305, .607, .590, .924], undefined, undefined, [.445, .750]],
+    ["City of Threads", 14753, [.350, .804, .460, .939], "hub", "hub", [.410, .870]],
+    ["Undermine", 15347, [.735, .587, .931, .902], undefined, undefined, [.826, .741]],
+    ["K'aresh", 15336, [.108, .075, .253, .349], "portal", undefined, [.177, .196]],
     ["Tazavesh, the Veiled Market", 15781, undefined],
+    ["Siren Isle", 10416, undefined],
   ],
   "quelthalas": [
     ["Eversong Woods", 15968, [-0.0379, .2249, .5721, .835]],
@@ -237,8 +240,8 @@ const cities = {
 };
 
 export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =>
-  rows.map(([name, asset, bounds, kind, id = zoneId(name), fallback]) => {
-    const anchor = bounds ? [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2] : fallback;
+  rows.map(([name, asset, bounds, kind, id = zoneId(name), explicitAnchor]) => {
+    const anchor = explicitAnchor || (bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]);
     const mapHubAsset = typeof asset === 'string' && asset.startsWith('Zone_');
     const image = mapHubAsset ? zoneArt + asset : wowheadMap(asset);
     const [faction, zone] = cities[id] || [];

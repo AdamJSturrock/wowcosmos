@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { retailRegions, retailZones } from './src/retail-maps.js';
+import { earlierBrokenIsles } from './src/offworld-chart.js';
 
 const root = new URL('./', import.meta.url);
 const contentTypes = {
@@ -12,6 +13,7 @@ const contentTypes = {
 const port = Number(process.env.PORT ?? 4173);
 const publishedTiles = new Set([...retailRegions, ...retailZones]
   .map(place => place.image).filter(url => url?.startsWith('https://gearhunter.net/assets/maps/')));
+publishedTiles.add(earlierBrokenIsles);
 const imageTypes = new Set(['image/webp', 'image/jpeg', 'image/png']);
 
 async function sendPublishedTile(url, response) {
