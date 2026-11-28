@@ -1,7 +1,7 @@
 import { drawGlobeTexture, drawGlobeOverlay } from './cartography.js';
 import { worldLandAt } from './sea-lanes.js';
-import { illustratedRegionAt, loadGameMap, paintedGlobeTexture, worldGameArt } from './game-maps.js';
-import { initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
+import { illustratedRegionAt, loadPaintedGlobe, worldGameArt, whirlpoolWorld } from './game-maps.js';
+import { centeredView, initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
 
 export function createGlobe(element, state, onSelect, onArtFailure) {
@@ -9,6 +9,10 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
   const overlay = element.querySelector('svg');
   const pointers = new Map();
   const view = { ...initialView };
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let cameraMotion;
+  let lastFrame = 0;
+  let overlayKey;
   let surface;
   let textureKey;
   let paintedTexture;
@@ -26,19 +30,41 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
     return [center[0] + sx * radius, center[1] - sy * radius, depth];
   };
 
-  function render() {
+  function render(now) {
     requested = false;
     if (element.hidden) return;
     const width = element.clientWidth;
     const height = element.clientHeight;
     if (!width || !height) return;
+    if (cameraMotion) {
+      const t = Math.min(1, (now - cameraMotion.started) / 540);
+      const eased = 1 - (1 - Math.max(0, t)) ** 3;
+      const { start, target, distance } = cameraMotion;
+      view.yaw = normalizeYaw(start.yaw + distance * eased);
+      view.pitch = start.pitch + (target.pitch - start.pitch) * eased;
+      view.scale = start.scale + (target.scale - start.scale) * eased;
+      if (t >= 1) cameraMotion = null;
+    }
     size = [width, height];
     center = [width * .5, height * (width < 580 ? .46 : .49)];
-    radius = Math.min(width * (width < 580 ? .46 : .405), height * .408) * view.scale;
+    const split = Boolean(state.region);
+    radius = Math.min(width * (split ? .39 : width < 580 ? .46 : .405), height * (split ? .36 : .408)) * view.scale;
     if (!surface) surface = createSurface(canvas);
-    surface.draw(width, height, center, radius, view);
-    overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    overlay.innerHTML = drawGlobeOverlay(state, project, width, height);
+    const animated = state.gameArt && element.dataset.texture === 'game' && !reducedMotion.matches &&
+      !document.hidden && project(...whirlpoolWorld)[2] > -.22;
+    const key = [width, height, view.yaw, view.pitch, view.scale, state.gameArt, state.routes, state.hubs, state.route, state.region].join();
+    if (key !== overlayKey) {
+      overlayKey = key;
+      overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      overlay.innerHTML = drawGlobeOverlay(state, project, width, height);
+      lastFrame = -Infinity;
+    }
+    if (now - lastFrame >= (surface.frameInterval ?? 0)) {
+      const phase = animated ? now % 9200 / 9200 * 2 * Math.PI : -1;
+      surface.draw(width, height, center, radius, view, phase);
+      lastFrame = now;
+    }
+    if (cameraMotion || animated) schedule();
   }
 
   function schedule() {
@@ -55,7 +81,7 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
     textureKey = key;
     const request = ++updateId;
     if (state.gameArt) {
-      paintedTexture ??= loadGameMap(worldGameArt).then(paintedGlobeTexture).catch(error => {
+      paintedTexture ??= loadPaintedGlobe().catch(error => {
         paintedTexture = null;
         throw error;
       });
@@ -63,6 +89,7 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
         if (request !== updateId) return;
         if (!surface) surface = createSurface(canvas);
         surface.texture(texture);
+        lastFrame = -Infinity;
         element.dataset.texture = 'game';
         schedule();
       }).catch(() => {
@@ -80,6 +107,7 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
       if (request !== updateId) return;
       if (!surface) surface = createSurface(canvas);
       surface.texture(image);
+      lastFrame = -Infinity;
       element.dataset.texture = 'atlas';
       schedule();
     };
@@ -91,11 +119,24 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
   }
 
   function reset() {
+    cameraMotion = null;
     Object.assign(view, initialView);
     schedule();
   }
 
+  function focus(point, scale = 1) {
+    const target = point ? centeredView(...point, scale) : initialView;
+    if (reducedMotion.matches) {
+      cameraMotion = null;
+      Object.assign(view, target);
+    } else {
+      cameraMotion = { start: { ...view }, target, started: performance.now(), distance: normalizeYaw(target.yaw - view.yaw) };
+    }
+    schedule();
+  }
+
   function rotate(dx, dy) {
+    cameraMotion = null;
     const sensitivity = 1.42 / Math.max(105, radius);
     view.yaw = normalizeYaw(view.yaw - dx * sensitivity);
     view.pitch = Math.max(-1.3, Math.min(1.3, view.pitch + dy * sensitivity));
@@ -113,10 +154,11 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
   }
 
   function zoom(factor, x, y, hit) {
+    cameraMotion = null;
     const next = Math.max(.76, Math.min(1.65, view.scale * factor));
     if (factor > 1 && next >= 1.29) {
       const region = hit?.dataset.action === 'region' ? hit.dataset.id : landAt(x, y);
-      if (region) {
+      if (region && region !== state.region) {
         onSelect('region', region);
         return;
       }
@@ -204,5 +246,11 @@ export function createGlobe(element, state, onSelect, onArtFailure) {
   });
 
   new ResizeObserver(schedule).observe(element);
-  return { refresh, reset, zoom };
+  const redraw = () => {
+    lastFrame = -Infinity;
+    schedule();
+  };
+  document.addEventListener('visibilitychange', redraw);
+  reducedMotion.addEventListener('change', redraw);
+  return { refresh, reset, zoom, focus };
 }

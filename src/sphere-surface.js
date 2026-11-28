@@ -1,3 +1,4 @@
+import { whirlpoolTexture } from './game-maps.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
 
 const vertexSource = `
@@ -14,6 +15,8 @@ const fragmentSource = `
   uniform float radius;
   uniform float yaw;
   uniform vec2 pitch;
+  uniform vec4 whirlpool;
+  uniform float phase;
 
   void main() {
     vec2 xy = (gl_FragCoord.xy - center) / radius;
@@ -30,7 +33,19 @@ const fragmentSource = `
     float sourceZ = z * pitch.x - xy.y * pitch.y;
     vec2 uv = vec2(fract(atan(xy.x, sourceZ) / 6.2831853 + yaw / 6.2831853 + 0.5),
                    0.5 - asin(clamp(sourceY, -1.0, 1.0)) / 3.14159265);
-    vec3 art = texture2D(atlas, uv).rgb;
+    float foam = 0.0;
+    if (phase >= 0.0) {
+      vec2 offset = (uv - whirlpool.xy) / whirlpool.zw;
+      float distance = length(offset);
+      if (distance < 1.0) {
+        float angle = atan(offset.y, offset.x);
+        float falloff = (1.0 - smoothstep(0.68, 1.0, distance)) * smoothstep(0.0, 0.18, distance);
+        float turn = angle * 3.0 + distance * 15.0 - phase;
+        uv += vec2(-offset.y, offset.x) * whirlpool.zw * (sin(turn) * 0.07 * falloff);
+        foam = (pow(0.5 + 0.5 * sin(turn), 3.0) - 0.24) * 0.13 * falloff;
+      }
+    }
+    vec3 art = texture2D(atlas, uv).rgb + vec3(0.8, 0.92, 0.96) * foam;
 
     float light = max(0.0, dot(normal, normalize(vec3(-0.48, 0.62, 0.76))));
     vec3 lit = art * (0.49 + 0.62 * light);
@@ -65,7 +80,8 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase'].map(name => [name, gl.getUniformLocation(program, name)]));
+  gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([41, 79, 88, 255]));
@@ -78,7 +94,7 @@ function gpuSurface(canvas) {
     texture(image) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     },
-    draw(width, height, center, radius, view) {
+    draw(width, height, center, radius, view, phase) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -90,6 +106,7 @@ function gpuSurface(canvas) {
       gl.uniform2f(locations.center, center[0] * ratio, pixelHeight - center[1] * ratio);
       gl.uniform1f(locations.radius, radius * ratio);
       gl.uniform1f(locations.yaw, view.yaw);
+      gl.uniform1f(locations.phase, phase);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
@@ -111,7 +128,8 @@ function softwareSurface(canvas) {
       source.drawImage(image, 0, 0);
       pixels = source.getImageData(0, 0, image.width, image.height).data;
     },
-    draw(width, height, center, radius, view) {
+    frameInterval: 80,
+    draw(width, height, center, radius, view, phase) {
       const ratio = Math.min(1, 520 / Math.max(width, height));
       const w = Math.max(1, Math.round(width * ratio));
       const h = Math.max(1, Math.round(height * ratio));
@@ -122,6 +140,7 @@ function softwareSurface(canvas) {
       }
       const [left, top, span, depth] = textureBounds;
       const data = frame.data;
+      const [vortexX, vortexY, radiusX, radiusY] = whirlpoolTexture;
       const pitchCosine = Math.cos(view.pitch);
       const pitchSine = Math.sin(view.pitch);
       data.fill(0);
@@ -147,12 +166,28 @@ function softwareSurface(canvas) {
           let blue = 88;
           if (pixels) {
             const point = unprojectSphere(x, y, view, pitchCosine, pitchSine);
-            const tx = Math.max(0, Math.min(texture.width - 1, Math.floor((point[0] - left) / span * texture.width)));
-            const ty = Math.max(0, Math.min(texture.height - 1, Math.floor((point[1] - top) / depth * texture.height)));
+            let u = (point[0] - left) / span;
+            let v = (point[1] - top) / depth;
+            let foam = 0;
+            if (phase >= 0 && Math.abs(u - vortexX) < radiusX && Math.abs(v - vortexY) < radiusY) {
+              const dx = (u - vortexX) / radiusX;
+              const dy = (v - vortexY) / radiusY;
+              const distance = Math.hypot(dx, dy);
+              if (distance < 1) {
+                const falloff = Math.min(1, (1 - distance) / .32, distance / .18);
+                const turn = Math.atan2(dy, dx) * 3 + distance * 15 - phase;
+                const current = Math.sin(turn);
+                u -= dy * radiusX * current * .07 * falloff;
+                v += dx * radiusY * current * .07 * falloff;
+                foam = ((.5 + .5 * current) ** 3 - .24) * 33 * falloff;
+              }
+            }
+            const tx = Math.max(0, Math.min(texture.width - 1, Math.floor(u * texture.width)));
+            const ty = Math.max(0, Math.min(texture.height - 1, Math.floor(v * texture.height)));
             const pixel = (ty * texture.width + tx) * 4;
-            red = pixels[pixel];
-            green = pixels[pixel + 1];
-            blue = pixels[pixel + 2];
+            red = pixels[pixel] + foam * .8;
+            green = pixels[pixel + 1] + foam * .92;
+            blue = pixels[pixel + 2] + foam * .96;
           }
           const shade = .49 + .62 * light;
           const rim = (1 - z) ** 3 * .67;

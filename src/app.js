@@ -1,11 +1,11 @@
 import { zones } from './zones.js';
 import { cities, routes, stops } from './travel.js';
-import { regions, factions, routeKinds, worldBounds, detailBounds } from './geometry.js';
+import { regions, factions, routeKinds, worldBounds, detailBounds, projectWorld } from './geometry.js';
 import { zoneById, regionById, cityById, routeById, zonesByRegion, defs, drawMap, escape } from './cartography.js';
 
 import { createGlobe } from './globe.js';
 import { initArtwork } from './artwork.js';
-import { gameMapImage, loadGameMap } from './game-maps.js';
+import { gameMapImage, illustratedFocus, loadGameMap } from './game-maps.js';
 
 const globeElement = document.querySelector('#globe-view');
 const map = document.querySelector('#map');
@@ -221,7 +221,7 @@ function renderPage(reset = false) {
   renderDirectory();
   renderDetail();
   renderLegend();
-  globeElement.hidden = Boolean(state.region);
+  mapShell.dataset.detail = Boolean(state.region);
   map.toggleAttribute('hidden', !state.region);
   mapShell.dataset.gameArt = state.gameArt;
   document.querySelector('.map-tools').hidden = state.gameArt;
@@ -231,14 +231,26 @@ function renderPage(reset = false) {
 }
 
 function updateMap(reset = false) {
-  if (!state.region) {
-    globe.refresh();
-  } else if (state.gameArt) {
+  globe.refresh();
+  if (reset) focusGlobe();
+  if (!state.region) return;
+  if (state.gameArt) {
     renderGameMap(reset);
   } else {
     content.innerHTML = drawMap(state);
     applyCamera(reset);
   }
+}
+
+function focusGlobe() {
+  const region = regionById.get(state.region);
+  if (!region || region.id === 'zephras-isle') {
+    globe.focus();
+    return;
+  }
+  const zone = zoneById.get(state.zone);
+  const point = state.gameArt ? illustratedFocus(region.id, zone) : projectWorld(region, zone?.x ?? 500, zone?.y ?? 430);
+  globe.focus(point, state.city ? 1.29 : zone ? 1.22 : 1.08);
 }
 
 function setMapStatus(message = '') {
@@ -247,7 +259,7 @@ function setMapStatus(message = '') {
 }
 
 function showArtFailure(url) {
-  if (!state.gameArt || artworkLocation().image !== url) return;
+  if (!state.gameArt || (gameMap?.url !== url && url !== gameMapImage(null))) return;
   gameMap = null;
   state.gameArt = false;
   renderPage(true);

@@ -6,6 +6,7 @@ const contentTypes = {
   html: 'text/html; charset=utf-8',
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
+  webp: 'image/webp',
 };
 const port = Number(process.env.PORT ?? 4173);
 
@@ -13,7 +14,7 @@ createServer(async (request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
   const file = path === '/' ? 'index.html' : path.slice(1);
   const extension = file.split('.').at(-1);
-  const allowed = file === 'index.html' || /^src\/[a-z-]+\.(css|js)$/.test(file);
+  const allowed = file === 'index.html' || /^src\/[a-z-]+\.(css|js|webp)$/.test(file);
 
   try {
     if (!allowed || !contentTypes[extension]) throw new Error('Unknown file');

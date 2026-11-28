@@ -12,6 +12,14 @@ export const textureBounds = [
 ];
 
 export const initialView = { yaw: .1, pitch: .04, scale: 1 };
+export function centeredView(x, y, scale) {
+  return {
+    yaw: normalizeYaw((x - originX) * longitudeScale),
+    pitch: Math.max(-1.3, Math.min(1.3, (originY - y) * latitudeScale)),
+    scale,
+  };
+}
+
 export const normalizeYaw = yaw => Math.atan2(Math.sin(yaw), Math.cos(yaw));
 
 // World coordinates live on an equirectangular chart. Rotate the corresponding

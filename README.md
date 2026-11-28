@@ -2,7 +2,7 @@
 
 An independent fan atlas with a rotatable 3D globe and 2D detail maps for the launch world of **World of Warcraft: Forever**. Explore Azeroth, Kalimdor, the Eastern Kingdoms, Zephras Isle, 44 open-world zones and six faction capitals.
 
-- Drag to rotate the globe and click or zoom towards a continent to open its map. Click or zoom towards a zone to see the next level. Drag to pan the 2D maps, scroll or pinch to zoom, and use the breadcrumbs to go back. The map also supports arrow keys and +/−.
+- Drag to rotate the globe and click or zoom towards a continent to open its map alongside the globe. The globe turns toward the selected continent or zone and the Maelstrom animates with reduced-motion support. Click or zoom towards a zone to see the next level. Drag to pan the 2D maps, scroll or pinch to zoom, and use the breadcrumbs to go back. The map also supports arrow keys and +/−.
 - Search for a zone or capital. **Game art** shows the painted globe and the in-game map for each continent, zone, and capital. **Atlas overlays** shows the schematic geography with faction, place, and travel layers.
 - Open **Travel** to find a ship, zeppelin, skycutter or Deeprun Tram connection. Arrowheads mark the direction of the three Auberdine loop legs.
 - **Published map** opens the original map viewer. **Custom map** lets you open a local image you have permission to use. Added images stay in your browser.

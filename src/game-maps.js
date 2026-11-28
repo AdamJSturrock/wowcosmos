@@ -26,17 +26,20 @@ export function loadGameMap(url) {
 }
 
 const chartSize = [1002, 668];
+const letteringSourceSize = [1536, 1024];
+const lettering = [
+  { url: new URL('./kalimdor-lettering.webp', import.meta.url).href, left: 154, top: 460 },
+  { url: new URL('./kingdoms-lettering.webp', import.meta.url).href, left: 960, top: 548 },
+];
 const chartBounds = [144, 92, 922, 650];
 const contours = {
   kalimdor: [
     '122,555 124,513 101,483 103,431 121,416 114,377 116,341 120,315 132,294 120,273 124,254 167,238 177,202 176,163 221,138 268,117 300,123 327,139 340,169 339,194 370,208 383,231 345,249 368,266 358,292 325,301 328,344 318,370 302,381 313,403 309,435 310,479 327,507 320,549 305,572 269,575 234,551 196,555 161,583 135,579',
     '122,107 129,83 158,69 184,66 207,83 212,107 202,126 182,141 149,140 132,130',
-    '101,301 135,300 254,304 342,304 345,335 240,338 109,336',
-  ],
+    ],
   'eastern-kingdoms': [
     '656,263 665,240 665,216 653,187 669,162 698,163 727,141 765,127 801,122 829,97 840,73 844,49 874,41 902,48 917,66 915,87 906,110 902,134 882,151 877,185 846,203 844,220 845,247 834,271 844,298 864,329 855,346 869,362 886,393 874,418 850,427 821,457 813,486 777,514 765,533 746,550 744,566 717,569 706,551 708,518 722,491 699,477 680,457 676,434 684,396 690,367 687,351 677,331 687,314 718,309 747,293 743,278 733,262 712,278 691,291 668,285',
-    '633,354 713,354 765,356 842,354 848,420 747,418 635,419',
-  ],
+    ],
 };
 const islands = [
   '536,108 542,87 570,78 575,62 598,56 617,64 618,85 635,96 637,113 611,120 603,133 579,141 565,128 547,126',
@@ -49,10 +52,32 @@ const landShapes = Object.fromEntries(Object.entries(contours).map(([id, paths])
 
 const outline = points => `M${points.replaceAll(' ', 'L')}Z`;
 
+function chartPoint(x, y) {
+  const [left, top, width, height] = chartBounds;
+  return [left + x / chartSize[0] * width, top + y / chartSize[1] * height];
+}
+
+export const whirlpoolWorld = chartPoint(500, 333);
+const [whirlpoolX, whirlpoolY] = whirlpoolWorld;
+const [whirlpoolRight, whirlpoolBottom] = chartPoint(585, 421);
+export const whirlpoolTexture = [
+  (whirlpoolX - textureBounds[0]) / textureBounds[2],
+  (whirlpoolY - textureBounds[1]) / textureBounds[3],
+  (whirlpoolRight - whirlpoolX) / textureBounds[2],
+  (whirlpoolBottom - whirlpoolY) / textureBounds[3],
+];
+
 export function illustratedRegionAnchor(region) {
-  const source = region === 'kalimdor' ? [257, 156] : [802, 135];
-  const [x, y, width, height] = chartBounds;
-  return [x + source[0] / chartSize[0] * width, y + source[1] / chartSize[1] * height];
+  return region === 'kalimdor' ? chartPoint(257, 156) : chartPoint(802, 135);
+}
+
+// Approximate focus positions on the painted world image. Detailed zone maps
+// continue to use their own artwork and scale.
+export function illustratedFocus(region, zone) {
+  if (!zone) return region === 'kalimdor' ? chartPoint(224, 342) : chartPoint(778, 328);
+  if (zone.id === 'teldrassil') return chartPoint(168, 104);
+  if (region === 'kalimdor') return chartPoint(105 + (zone.x - 218) * .49, 124 + (zone.y - 130) * .61);
+  return chartPoint(679 + (zone.x - 315) * .51, 100 + (zone.y - 100) * .61);
 }
 
 export function illustratedRegionAt(x, y) {
@@ -66,9 +91,47 @@ export function illustratedRegionAt(x, y) {
     }, false))) ?? null;
 }
 
+function removePrintedTitles(source, patches) {
+  const chart = document.createElement('canvas');
+  [chart.width, chart.height] = chartSize;
+  const context = chart.getContext('2d');
+  context.drawImage(source, 0, 0, chart.width, chart.height);
+  const sx = chart.width / letteringSourceSize[0];
+  const sy = chart.height / letteringSourceSize[1];
+  for (const [index, patch] of patches.entries()) {
+    if (!patch) continue;
+    const tile = document.createElement('canvas');
+    tile.height = patch.naturalHeight;
+    tile.width = patch.naturalWidth;
+    const alpha = tile.getContext('2d');
+    alpha.drawImage(patch, 0, 0);
+    alpha.globalCompositeOperation = 'destination-in';
+    for (const [width, height, horizontal] of [[tile.width, tile.height, true], [tile.width, tile.height, false]]) {
+      const gradient = alpha.createLinearGradient(0, 0, horizontal ? width : 0, horizontal ? 0 : height);
+      const edge = Math.min(.19, 8 / (horizontal ? width : height));
+      gradient.addColorStop(0, '#0000');
+      gradient.addColorStop(edge, '#000');
+      gradient.addColorStop(1 - edge, '#000');
+      gradient.addColorStop(1, '#0000');
+      alpha.fillStyle = gradient;
+      alpha.fillRect(0, 0, width, height);
+    }
+    context.drawImage(tile, lettering[index].left * sx, lettering[index].top * sy, tile.width * sx, tile.height * sy);
+  }
+  return chart;
+}
+
+export async function loadPaintedGlobe() {
+  const [source, ...patches] = await Promise.all([
+    loadGameMap(worldGameArt),
+    ...lettering.map(({ url }) => loadGameMap(url).catch(() => null)),
+  ]);
+  return paintedGlobeTexture(removePrintedTitles(source, patches));
+}
+
 // Use the published image in the browser and extract only the painted areas
 // into the transient texture. The equirectangular ocean closes across its seam.
-export function paintedGlobeTexture(image) {
+function paintedGlobeTexture(image) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 1280;
@@ -86,13 +149,15 @@ export function paintedGlobeTexture(image) {
     const v = y / sea.height;
     for (let x = 0; x < sea.width; x++) {
       const u = x / sea.width * tau;
-      const swell = Math.sin(u * 3 + v * 8) * 4 + Math.cos(u * 8 - v * 19) * 2;
-      const grain = (random() - .5) * 19;
-      const polar = Math.cos(v * tau) * .5 + .5;
+      const broad = Math.sin(u * 4 + v * 19 + Math.sin(u * 2 - v * 11)) * Math.sin(u * 3 - v * 14);
+      const wash = Math.sin(u * 11 - v * 38 + Math.cos(u * 5 + v * 14) * 2) * 3.4;
+      const waves = Math.cos(u * 21 - v * 62 + Math.sin(u * 9 + v * 31)) * 1.8;
+      const grain = (random() - .5) * 12;
+      const level = wash + waves + grain;
       const index = (y * sea.width + x) * 4;
-      pixels.data[index] = 103 + swell + grain + polar * 8;
-      pixels.data[index + 1] = 112 + swell + grain + polar * 8;
-      pixels.data[index + 2] = 93 + swell + grain + polar * 10;
+      pixels.data[index] = 111 + broad * 19 + level;
+      pixels.data[index + 1] = 117 + broad * 8 + level;
+      pixels.data[index + 2] = 97 - broad * 7 + level;
       pixels.data[index + 3] = 255;
     }
   }
@@ -103,16 +168,42 @@ export function paintedGlobeTexture(image) {
   cutouts.width = canvas.width;
   cutouts.height = canvas.height;
   const paint = cutouts.getContext('2d');
+  const softMask = document.createElement('canvas');
+  softMask.width = canvas.width;
+  softMask.height = canvas.height;
+  const matte = softMask.getContext('2d');
   const dx = (chartX - worldX) * canvas.width / worldWidth;
   const dy = (chartY - worldY) * canvas.height / worldHeight;
   const dw = chartWidth * canvas.width / worldWidth;
   const dh = chartHeight * canvas.height / worldHeight;
-  paint.drawImage(image, dx, dy, dw, dh);
-  paint.globalCompositeOperation = 'destination-in';
-  paint.filter = 'blur(5px)';
-  const mask = new Path2D(Object.values(contours).flat().concat(islands).map(outline).join('') + whirlpool);
-  paint.setTransform(dw / chartSize[0], 0, 0, dh / chartSize[1], dx, dy);
-  paint.fill(mask);
-  context.drawImage(cutouts, 0, 0);
+  function drawCutout(path, offsetX = 0, offsetY = 0, feather = 5) {
+    const shiftX = offsetX * dw / chartSize[0];
+    const shiftY = offsetY * dh / chartSize[1];
+    paint.resetTransform();
+    paint.clearRect(0, 0, cutouts.width, cutouts.height);
+    paint.globalCompositeOperation = 'source-over';
+    paint.filter = 'none';
+    paint.drawImage(image, dx + shiftX, dy + shiftY, dw, dh);
+    paint.globalCompositeOperation = 'destination-in';
+    paint.filter = `blur(${feather}px)`;
+    paint.setTransform(dw / chartSize[0], 0, 0, dh / chartSize[1], dx + shiftX, dy + shiftY);
+    const mask = new Path2D(path);
+    // Build one dilated, feathered mask so every coastline pixel has room.
+    matte.resetTransform();
+    matte.clearRect(0, 0, softMask.width, softMask.height);
+    matte.setTransform(paint.getTransform());
+    matte.lineWidth = 13;
+    matte.lineJoin = 'round';
+    matte.fill(mask);
+    matte.stroke(mask);
+    paint.resetTransform();
+    paint.drawImage(softMask, 0, 0);
+    context.drawImage(cutouts, 0, 0);
+  }
+  drawCutout(Object.values(contours).flat().map(outline).join(''), 0, 0, 6);
+  drawCutout(outline(islands[0]));
+  drawCutout(outline(islands[1]), -17, 26);
+  drawCutout(outline(islands[2]), 25, 34);
+  drawCutout(whirlpool, 0, 0, 16);
   return canvas;
 }

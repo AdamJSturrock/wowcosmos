@@ -4,7 +4,7 @@ import { zones } from '../src/zones.js';
 import { cities, routes, stops } from '../src/travel.js';
 import { factions, regionPaths, routeKinds, terrain, zoneCells, regions, projectWorld } from '../src/geometry.js';
 import { gameMapImage, illustratedRegionAnchor, illustratedRegionAt } from '../src/game-maps.js';
-import { initialView, projectSphere, unprojectSphere, visiblePath } from '../src/sphere.js';
+import { centeredView, initialView, projectSphere, unprojectSphere, visiblePath } from '../src/sphere.js';
 import { drawMap, drawGlobeOverlay, drawGlobeTexture, zoneById, zonesByRegion } from '../src/cartography.js';
 
 function contains(polygon, point) {
@@ -117,4 +117,14 @@ test('published original artwork covers every map in the atlas', () => {
     assert.equal(illustratedRegionAt(...illustratedRegionAnchor(region)), region);
   }
   assert.equal(illustratedRegionAt(600, 416), null);
+});
+
+
+test('a selected location can be centered while preserving the globe', () => {
+  const focus = illustratedRegionAnchor('eastern-kingdoms');
+  const view = centeredView(...focus, 1.22);
+  const [x, y, depth] = projectSphere(...focus, view);
+  assert.ok(Math.abs(x) < 1e-6 && Math.abs(y) < 1e-6);
+  assert.ok(Math.abs(depth - 1) < 1e-6);
+  assert.equal(view.scale, 1.22);
 });
