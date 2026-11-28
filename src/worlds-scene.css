@@ -1,0 +1,289 @@
+.worlds-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 21% 47%, #4228348a, transparent 53%),
+    radial-gradient(ellipse at 65% 28%, #25405272, transparent 51%),
+    radial-gradient(ellipse at 94% 51%, #203d2b6b, transparent 45%),
+    radial-gradient(ellipse at 73% 73%, #29294965, transparent 54%),
+    #080c15;
+}
+
+.worlds-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.worlds-sun,
+.worlds-body,
+.worlds-moon {
+  position: absolute;
+  top: var(--world-y, 50%);
+  left: var(--world-x, 50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: var(--world-size, 120px);
+  padding: 0;
+  border: 0;
+  color: #f5e9d2;
+  background: none;
+  text-align: center;
+  transform: translate(-50%, calc(var(--world-size, 120px) * -0.5));
+  -webkit-tap-highlight-color: transparent;
+}
+
+.worlds-sun {
+  color: #d6a277;
+  pointer-events: none;
+}
+
+.worlds-sun span {
+  margin-top: -8%;
+  font: 600 11px/1.25 var(--title, Georgia, serif);
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 5px #101018;
+}
+
+.worlds-moon {
+  z-index: 1;
+  gap: 4px;
+  color: #c9d9e5;
+  font-size: clamp(8px, 1.1vw, 11px);
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 1px 5px #04070b;
+}
+
+.worlds-moon-disc {
+  width: var(--world-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 27%, #d8e1dc55, transparent 20%),
+    radial-gradient(circle at 48% 43%, #3d465d66, transparent 24%),
+    radial-gradient(circle at 31% 29%, #f4f4e2 3%, #b6b9b8 38%, #6c7180 67%, #242932 88%);
+  box-shadow: 0 0 7px #b9c4e14a;
+}
+
+.worlds-moon[data-moon='blue-child'] .worlds-moon-disc {
+  background:
+    radial-gradient(circle at 33% 35%, #16135288, transparent 23%),
+    radial-gradient(circle at 31% 29%, #d7eaff 3%, #83a7ef 36%, #415287 65%, #161c36 88%);
+  box-shadow: 0 0 6px #80abff59;
+}
+
+.worlds-object {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  transition: transform 220ms ease, filter 220ms ease;
+}
+
+.worlds-body:not(:disabled):hover .worlds-object,
+.worlds-body:focus-visible .worlds-object {
+  transform: scale(1.065);
+  filter: saturate(1.12) brightness(1.14);
+}
+
+.worlds-body:focus-visible {
+  border-radius: 18px;
+  outline: 1px solid #e7bd75;
+  outline-offset: 6px;
+}
+
+.worlds-body:disabled {
+  cursor: default;
+}
+
+.worlds-body:disabled .worlds-object {
+  filter: brightness(.78) saturate(.7);
+}
+
+.worlds-name {
+  position: relative;
+  display: block;
+  margin-top: -10%;
+  color: #f7dfb0;
+  font: 600 clamp(16px, 2.1vw, 28px)/1.15 var(--title, Georgia, serif);
+  white-space: nowrap;
+  text-shadow: 0 2px 7px #04070b;
+}
+
+.worlds-story {
+  position: relative;
+  display: block;
+  margin-top: 5px;
+  color: #b8c4d3;
+  font-size: clamp(9px, 1.15vw, 12px);
+  white-space: nowrap;
+  text-shadow: 0 2px 5px #04070b;
+}
+
+.worlds-body:disabled .worlds-story {
+  color: #a6a4a5;
+}
+
+.worlds-observatory {
+  position: absolute;
+  z-index: 2;
+  top: 17px;
+  right: 18px;
+  padding: 8px 11px;
+  border: 1px solid #677587;
+  border-radius: 5px;
+  background: #101827ed;
+  color: #d7e5fa;
+  font: 600 11px/1.2 var(--sans, sans-serif);
+}
+
+.worlds-observatory:hover {
+  border-color: #a8c9fc;
+  color: #fff6d7;
+}
+
+.worlds-observatory-dialog {
+  box-sizing: border-box;
+  width: min(calc(100% - 30px), 690px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: clamp(13px, 3vw, 24px);
+  border: 1px solid #59748f;
+  border-radius: 11px;
+  background: #131c2b;
+  color: #e5edf8;
+  box-shadow: 0 24px 86px #02070dce;
+}
+
+.worlds-observatory-dialog::backdrop {
+  background: #030812c7;
+}
+
+.worlds-observatory-dialog header,
+.worlds-observatory-dialog footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.worlds-observatory-dialog h2 {
+  margin: 0;
+  font: 600 clamp(21px, 3vw, 32px)/1.1 var(--title, Georgia, serif);
+}
+
+.worlds-observatory-dialog p {
+  margin: 6px 0 14px;
+  color: #c6d2df;
+  font-size: 13px;
+}
+
+.worlds-observatory-dialog header button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #526982;
+  border-radius: 5px;
+  color: inherit;
+  background: #1d2d43;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.worlds-observatory-image {
+  display: block;
+  margin-bottom: 12px;
+  border: 1px solid #58738a;
+  border-radius: 6px;
+}
+
+.worlds-observatory-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+
+.worlds-observatory-bodies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 9px 0 11px;
+  list-style: none;
+  border-block: 1px solid #314257;
+}
+
+.worlds-observatory-bodies li {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  text-align: center;
+  font-size: clamp(10px, 2.9vw, 13px);
+}
+
+.worlds-observatory-bodies span {
+  position: relative;
+  display: block;
+  width: clamp(30px, 8vw, 50px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 24% 19%, #ffffffbb, transparent 42%, #0b073483 86%),
+    linear-gradient(18deg, #9ed6a4 12%, #81a79b 29%, #e3fbe2 42%, #9ed6a4 55%, #afdccb 70%, #defdea);
+  box-shadow: 0 0 10px #88cfaa63;
+}
+
+.worlds-observatory-bodies li:nth-child(2) span {
+  background:
+    radial-gradient(circle at 24% 19%, #ffffffbb, transparent 42%, #25073e87 88%),
+    linear-gradient(15deg, #a581ce 16%, #ecaee9 36%, #b998da 53%, #e6c6ff 75%, #8d70bc);
+  box-shadow: 0 0 10px #b887da6b;
+}
+
+.worlds-observatory-bodies li:nth-child(3) span {
+  background:
+    radial-gradient(circle at 23% 20%, #ddfbff99, transparent 40%, #0a203d98 88%),
+    linear-gradient(19deg, #3999c3 16%, #46def2 33%, #5d8bd2 49%, #a087d9 56%, #45cce9 75%, #4199cf);
+  box-shadow: 0 0 10px #6596ec68;
+}
+
+.worlds-observatory-bodies li:nth-child(n+2) span::after {
+  position: absolute;
+  inset: 33% -20%;
+  border: 2px solid #a18bdfb5;
+  border-top-color: #7e71bab0;
+  border-radius: 50%;
+  transform: rotate(-13deg);
+  content: '';
+}
+
+.worlds-observatory-bodies li:nth-child(2) span::after {
+  border-color: #dca6ea8a;
+  transform: rotate(-6deg);
+}
+
+.worlds-observatory-dialog footer {
+  flex-wrap: wrap;
+  color: #a9d2ff;
+  font-size: 12px;
+}
+
+.worlds-observatory-dialog footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 780px) {
+  .worlds-observatory { top: 10px; right: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .worlds-object { transition: none; }
+}

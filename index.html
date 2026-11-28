@@ -4,19 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131c20">
-  <meta name="description" content="Explore the continents, zones, capitals and travel routes of World of Warcraft: Forever.">
-  <title>Azeroth Atlas · World of Warcraft: Forever</title>
+  <meta name="description" content="Explore the worlds, continents, zones and capitals of World of Warcraft.">
+  <title>Azeroth Atlas · World of Warcraft</title>
   <link rel="stylesheet" href="./src/atlas.css">
   <link rel="stylesheet" href="./src/artwork.css">
+  <link rel="stylesheet" href="./src/worlds-scene.css">
 </head>
 <body>
   <header class="masthead">
     <a class="brand" href="#world" aria-label="Azeroth Atlas home">
       <span class="brand-mark" aria-hidden="true">✦</span>
-      <span>AZEROTH <strong>ATLAS</strong><small>WORLD OF WARCRAFT: FOREVER</small></span>
+      <span>AZEROTH <strong>ATLAS</strong><small>WORLD OF WARCRAFT</small></span>
     </a>
     <button type="button" class="mobile-index" aria-controls="index" aria-expanded="false">Explore <span aria-hidden="true">☰</span></button>
-    <a class="reference-link" href="https://worldofwarcraft.blizzard.com/en-us/forever/" target="_blank" rel="noopener">Warcraft Forever <span aria-hidden="true">↗</span></a>
+    <label class="edition-select"><span>Edition</span><select id="edition" aria-label="Game edition">
+      <option value="forever">Forever</option><option value="classic">Classic Era</option><option value="retail">Retail</option>
+    </select></label>
+    <a class="reference-link" href="https://worldofwarcraft.blizzard.com/" target="_blank" rel="noopener">World of Warcraft <span aria-hidden="true">↗</span></a>
   </header>
   <div class="workspace">
     <aside id="index" class="index" aria-label="Atlas directory">
@@ -42,6 +46,7 @@
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
         <button id="routes-toggle" type="button" aria-pressed="true"><span class="route-icon" aria-hidden="true">⤜</span> Routes</button>
       </div>
+      <div id="worlds-scene" hidden aria-label="Worlds of Warcraft"></div>
       <div id="globe-view" class="globe-view" role="group" tabindex="0" aria-label="3D globe of Azeroth. Drag or use arrow keys to rotate.">
         <canvas class="globe-surface" aria-hidden="true"></canvas>
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>

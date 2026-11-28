@@ -21,7 +21,8 @@ export function loadGameMap(url) {
     image.referrerPolicy = 'no-referrer';
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error('Game map unavailable'));
-    image.src = url;
+    image.src = url.startsWith('https://gearhunter.net/assets/maps/')
+      ? `/published-map?source=${encodeURIComponent(url)}` : url;
   });
 }
 

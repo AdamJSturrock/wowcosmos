@@ -1,14 +1,16 @@
-import { zones } from './zones.js';
-import { cities, routes, stops } from './travel.js';
-import { regions, factions, routeKinds, worldBounds, detailBounds, projectWorld } from './geometry.js';
-import { zoneById, regionById, cityById, routeById, zonesByRegion, defs, drawMap, escape } from './cartography.js';
+import { routes, stops } from './travel.js';
+import { factions, routeKinds, worldBounds, detailBounds } from './geometry.js';
+import { zoneById as foreverZoneById, regionById as foreverRegionById, routeById, zonesByRegion, defs, drawMap, escape } from './cartography.js';
 
 import { createGlobe } from './globe.js';
 import { initArtwork } from './artwork.js';
-import { gameMapImage, illustratedFocus, loadGameMap } from './game-maps.js';
+import { editions, focusFor } from './editions.js';
+import { createWorldsScene } from './worlds-scene.js';
 
 const globeElement = document.querySelector('#globe-view');
 const map = document.querySelector('#map');
+const worldsElement = document.querySelector('#worlds-scene');
+const editionPicker = document.querySelector('#edition');
 const mapShell = document.querySelector('.map-shell');
 const mapStatus = document.querySelector('#map-status');
 const content = document.querySelector('#map-content');
@@ -16,7 +18,7 @@ const directory = document.querySelector('#directory');
 const search = document.querySelector('#search');
 const detail = document.querySelector('#detail');
 const mobileIndex = document.querySelector('.mobile-index');
-const state = { region: null, zone: null, city: null, route: null, factions: false, hubs: true, routes: true, tab: 'places', gameArt: true };
+const state = { edition: 'forever', catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null, factions: false, hubs: true, routes: true, tab: 'places', gameArt: true };
 const camera = { center: [600, 435], scale: 1 };
 const pointers = new Map();
 let currentDetail;
@@ -24,63 +26,70 @@ let downOn;
 let pointerMoved = false;
 let ignoreClick = false;
 let scalePause = 0;
-let gameMap;
 
-const globe = createGlobe(globeElement, state, activate, showArtFailure);
+const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
-const overviewMaps = {
-  world: 'https://azerothtools.com/forever/maps/azeroth',
-  kalimdor: 'https://guildorder.com/games/wow_classic/maps/forever/kalimdor-1414',
-  'eastern-kingdoms': 'https://guildorder.com/games/wow_classic/maps/forever/eastern-kingdoms-1415',
-  'zephras-isle': 'https://guildorder.com/games/wow_classic/maps/forever/zephras-isle-2521',
-};
+const worldsScene = createWorldsScene(worldsElement, selectWorld);
+
+function currentPlace() {
+  return state.catalog.zoneById.get(state.city || state.zone) || state.catalog.regionById.get(state.region);
+}
 
 function artworkLocation() {
-  const region = regionById.get(state.region);
-  const zone = zoneById.get(state.zone);
-  const city = cityById.get(state.city);
-  const current = city || zone || region;
-  const cityMap = city && zone?.hubs.find(hub => hub.name === city.name)?.art;
-  const id = current?.id || 'world';
-  const placeLink = cityMap || zone?.art;
-  return { id, name: current?.name || 'Azeroth', url: overviewMaps[id] || placeLink,
-    image: gameMapImage(state.region, placeLink) };
+  const current = currentPlace() || state.catalog;
+  return { id: `${state.edition}/${current.id}`, name: state.region ? current.name : 'Azeroth', url: current.art, image: current.image };
 }
 
 document.querySelector('#map-defs').innerHTML = defs;
 
-function pathFor(kind, id) {
-  if (kind === 'city') {
-    const zone = zoneById.get(cityById.get(id).zone);
-    return `#${zone.region}/${zone.id}/${id}`;
+function pathFor(kind, id, edition = state.edition) {
+  const catalog = editions[edition];
+  const prefix = edition === 'forever' ? '#' : `#${edition}/`;
+  if (kind === 'city' || kind === 'zone') {
+    const place = catalog.zoneById.get(id);
+    if (!place) return prefix + 'world';
+    return prefix + (place.zone ? `${place.region}/${place.zone}/${id}` : `${place.region}/${id}`);
   }
-  if (kind === 'zone') return `#${zoneById.get(id).region}/${id}`;
-  if (kind === 'region') return id === 'zephras-isle' ? `#${id}/${id}` : `#${id}`;
-  return '#world';
+  if (kind === 'region') return prefix + id;
+  return prefix + (kind === 'worlds' ? 'worlds' : 'world');
 }
 
 function readPath() {
-  const [region, zone, city] = location.hash.slice(1).split('/');
-  state.region = regionById.has(region) ? region : null;
-  state.zone = zoneById.get(zone)?.region === state.region ? zone : null;
-  state.city = cityById.get(city)?.zone === state.zone ? city : null;
+  const parts = location.hash.slice(1).split('/');
+  const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
+  if (state.edition !== edition) {
+    state.gameArt = true;
+    state.tab = 'places';
+    search.value = '';
+  }
+  state.edition = edition;
+  state.catalog = editions[edition];
+  const [region, zone, capital] = parts;
+  state.worlds = region === 'worlds';
+  state.region = state.catalog.regionById.has(region) ? region : null;
+  const detail = state.catalog.zoneById.get(zone);
+  const city = state.catalog.zoneById.get(capital);
+  state.zone = detail?.region === state.region && detail.kind !== 'capital' ? zone : null;
+  state.city = city?.kind === 'capital' && city.zone === state.zone ? capital :
+    detail?.kind === 'capital' && detail.region === state.region ? zone : null;
   state.route = null;
   currentDetail = null;
   setMapStatus();
   renderPage(true);
 }
 
-function go(kind, id) {
-  const path = pathFor(kind, id);
+function go(kind, id, edition = state.edition) {
+  const path = pathFor(kind, id, edition);
   if (location.hash !== path) {
     history.pushState(null, '', path);
     readPath();
-  } else {
-    currentDetail = null;
-    state.route = null;
-    renderPage(true);
   }
   setIndex(false);
+}
+
+function selectWorld(id) {
+  if (id === 'azeroth') go('world');
+  else if (editions.retail.regionById.has(id)) go('region', id, 'retail');
 }
 
 function setIndex(open) {
@@ -89,12 +98,8 @@ function setIndex(open) {
 }
 
 function currentBounds() {
-  if (state.gameArt && state.region && gameMap?.image) {
-    const { naturalWidth: width, naturalHeight: height } = gameMap.image;
-    return [-width * .045, -height * .10, width * 1.09, height * 1.22];
-  }
-  if (state.zone) return detailBounds;
-  return regionById.get(state.region)?.focus || worldBounds;
+  if (state.zone || state.city) return detailBounds;
+  return foreverRegionById.get(state.region)?.focus || worldBounds;
 }
 
 function applyCamera(reset = false) {
@@ -135,44 +140,57 @@ function renderDirectory() {
     }).join('') || '<p class="empty">No matching routes.</p>';
     return;
   }
-  const matches = (query ? zones.filter(zone => searchKey(zone.name).includes(query)) : zonesByRegion.get(state.region) || [])
-    .filter(zone => zone.id !== zone.region);
-  const capitals = cities.filter(city => query ? searchKey(city.name).includes(query) : !state.region || zoneById.get(city.zone).region === state.region);
-  const continents = query ? regions.filter(region => searchKey(region.name).includes(query)) : regions;
+  const { zones, regions, regionById } = state.catalog;
+  const matches = zones.filter(zone => zone.kind !== 'capital' && zone.id !== zone.region &&
+    (query ? searchKey(zone.name).includes(query) : zone.region === state.region));
+  const capitals = zones.filter(zone => zone.kind === 'capital' &&
+    (query ? searchKey(zone.name).includes(query) : zone.region === state.region));
+  const continents = query ? regions.filter(region => searchKey(region.name).includes(query)) :
+    regions.filter(region => !region.world || region.world === 'azeroth' || region.world === state.region);
   directory.innerHTML =
     (continents.length ? `<h2>Regions</h2>${continents.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
-    (capitals.length ? `<h2>Capitals</h2>${capitals.map(city => item('city', city, factions[city.faction].label, '★')).join('')}` : '') +
+    (capitals.length ? `<h2>Capitals</h2>${capitals.map(city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★')).join('')}` : '') +
     (matches.length ? `<h2>Zones</h2>${matches.map(zone =>
-      item('zone', zone, [regionById.get(zone.region).name, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · '), '◆')).join('')}` : '');
+      item('zone', zone, [regionById.get(zone.region)?.name, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · '), '◆')).join('')}` : '');
   if (!directory.innerHTML) directory.innerHTML = '<p class="empty">No matching places.</p>';
 }
 
 function renderContext() {
-  const region = regionById.get(state.region);
-  const zone = zoneById.get(state.zone);
-  const city = cityById.get(state.city);
-  const trail = [['Azeroth', '#world'], region && [region.name, pathFor('region', region.id)],
-    zone && zone.id !== region.id && [zone.name, pathFor('zone', zone.id)], city && [city.name, pathFor('city', city.id)]].filter(Boolean);
-  document.querySelector('#breadcrumbs').innerHTML = trail.map(([name, url], index) =>
-    index === trail.length - 1 ? `<span aria-current="page">${escape(name)}</span>` : `<a href="${url}">${escape(name)}</a><span aria-hidden="true">›</span>`).join('');
-  document.querySelector('#map-kicker').textContent = city ? `${factions[city.faction].label} capital` : zone ? region.name : region ? 'Azeroth' : 'World atlas';
-  document.querySelector('#map-title').textContent = city?.name || zone?.name || region?.name || 'Azeroth';
-  let subtitle = 'Drag to rotate. Select a continent to explore.';
-  if (region) subtitle = state.gameArt ? 'Choose a zone from the directory.' :
-    `${zonesByRegion.get(region.id).length} ${region.id === 'zephras-isle' ? 'starting zone' : 'zones'} · Select a zone to explore.`;
-  if (zone) subtitle = [factions[zone.faction].label, zone.levels ? `Levels ${zone.levels}` : '', state.gameArt ? '' : 'Schematic map'].filter(Boolean).join(' · ');
-  if (city) subtitle = city.summary;
+  const { catalog } = state;
+  const region = catalog.regionById.get(state.region);
+  const zone = catalog.zoneById.get(state.zone);
+  const city = catalog.zoneById.get(state.city);
+  const offworld = region?.world && region.world !== 'azeroth';
+  const name = state.worlds ? 'Great Dark Beyond' : city?.name || zone?.name || region?.name || 'Azeroth';
+  const trail = [['Worlds', pathFor('worlds')],
+    !state.worlds && !offworld && ['Azeroth', pathFor('world')],
+    region && [region.name, pathFor('region', region.id)],
+    zone && zone.id !== region?.id && [zone.name, pathFor('zone', zone.id)],
+    city && [city.name, pathFor('city', city.id)]].filter(Boolean);
+  document.querySelector('#breadcrumbs').innerHTML = trail.map(([label, url], index) =>
+    index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` : `<a href="${url}">${escape(label)}</a><span aria-hidden="true">›</span>`).join('');
+  document.querySelector('#map-kicker').textContent = state.worlds ? '' :
+    city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
+      zone ? region?.name : region ? offworld ? 'Great Dark Beyond' : 'Azeroth' : catalog.summary;
+  document.querySelector('#map-title').textContent = name;
+  let subtitle = 'Drag to rotate. Select a region to explore.';
+  if (region) subtitle = 'Select a zone on the map to zoom in.';
+  if (zone) subtitle = [factions[zone.faction]?.label, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · ');
+  if (city) subtitle = city.summary || 'Select the continent in the breadcrumb to zoom back out.';
+  if (state.worlds) subtitle = 'Choose a world to explore. Positions are illustrative.';
   document.querySelector('#map-description').textContent = subtitle;
+  editionPicker.value = state.edition;
+  document.querySelector('.brand').href = pathFor('world');
   artwork.refresh();
   const source = document.querySelector('#map-reference');
   const { url, image } = artworkLocation();
-  source.hidden = !url;
-  source.href = url || '#world';
-  const credit = document.querySelector('#map-credit');
-  credit.hidden = !state.gameArt || !image;
-  const name = city?.name || zone?.name || region?.name || 'Azeroth';
+  source.hidden = state.worlds || !url;
+  source.href = url || pathFor('world');
+  document.querySelector('#artwork-button').hidden = state.worlds;
+  document.querySelector('#map-credit').hidden = state.worlds || !state.gameArt || !image;
+  globeElement.setAttribute('aria-label', `3D globe of ${name}. Drag to rotate. Use plus or minus to zoom.`);
   map.setAttribute('aria-label', `Map of ${name}. Use arrow keys to pan and plus or minus to zoom.`);
-  document.title = name === 'Azeroth' ? 'Azeroth Atlas · World of Warcraft: Forever' : `${name} · Azeroth Atlas`;
+  document.title = `${name} · Azeroth Atlas`;
 }
 
 function renderLegend() {
@@ -216,41 +234,51 @@ function renderDetail() {
   }
 }
 
+function flatOverlay() {
+  return state.edition === 'forever' && !state.gameArt && Boolean(state.region);
+}
+
 function renderPage(reset = false) {
   renderContext();
   renderDirectory();
   renderDetail();
   renderLegend();
-  mapShell.dataset.detail = Boolean(state.region);
-  map.toggleAttribute('hidden', !state.region);
+  worldsElement.hidden = !state.worlds;
+  globeElement.hidden = state.worlds || flatOverlay();
+  map.toggleAttribute('hidden', !flatOverlay());
   mapShell.dataset.gameArt = state.gameArt;
-  document.querySelector('.map-tools').hidden = state.gameArt;
+  mapShell.dataset.worlds = state.worlds;
+  document.querySelector('.map-style').hidden = state.worlds || state.edition !== 'forever';
+  document.querySelector('.map-tools').hidden = state.worlds || state.gameArt || state.edition !== 'forever';
+  document.querySelector('.map-controls').hidden = state.worlds;
+  document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever';
+  document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
+  document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('#game-art-mode').setAttribute('aria-pressed', state.gameArt);
   document.querySelector('#atlas-mode').setAttribute('aria-pressed', !state.gameArt);
+  document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
   updateMap(reset);
 }
 
 function updateMap(reset = false) {
-  globe.refresh();
-  if (reset) focusGlobe();
-  if (!state.region) return;
-  if (state.gameArt) {
-    renderGameMap(reset);
-  } else {
-    content.innerHTML = drawMap(state);
-    applyCamera(reset);
-  }
-}
-
-function focusGlobe() {
-  const region = regionById.get(state.region);
-  if (!region || region.id === 'zephras-isle') {
-    globe.focus();
+  if (state.worlds) {
+    worldsScene.refresh({ edition: state.edition, availableWorlds: state.catalog.worlds });
     return;
   }
-  const zone = zoneById.get(state.zone);
-  const point = state.gameArt ? illustratedFocus(region.id, zone) : projectWorld(region, zone?.x ?? 500, zone?.y ?? 430);
-  globe.focus(point, state.city ? 1.29 : zone ? 1.22 : 1.08);
+  if (flatOverlay()) {
+    content.innerHTML = drawMap({ ...state, zone: state.zone || state.city &&
+      state.catalog.zoneById.get(state.city)?.zone });
+    applyCamera(reset);
+    return;
+  }
+  globe.refresh();
+  if (reset) {
+    const region = state.catalog.regionById.get(state.region);
+    if (region) {
+      const { point, scale } = focusFor(region, currentPlace());
+      globe.focus(point, scale);
+    } else globe.focus();
+  }
 }
 
 function setMapStatus(message = '') {
@@ -258,60 +286,28 @@ function setMapStatus(message = '') {
   mapStatus.hidden = !message;
 }
 
-function showArtFailure(url) {
-  if (!state.gameArt || (gameMap?.url !== url && url !== gameMapImage(null))) return;
-  gameMap = null;
-  state.gameArt = false;
-  renderPage(true);
-  setMapStatus('Game art could not load. Select Game art to retry.');
-}
-
-function renderGameMap(reset) {
-  const { image: url } = artworkLocation();
-  if (!url) {
-    showArtFailure(url);
-    return;
-  }
-  if (gameMap?.url !== url) {
-    const request = { url, image: null };
-    gameMap = request;
-    content.replaceChildren();
-    setMapStatus('Loading game art…');
-    loadGameMap(url).then(image => {
-      if (gameMap !== request || !state.gameArt || artworkLocation().image !== url) return;
-      gameMap.image = image;
-      renderGameMap(true);
-    }).catch(() => {
-      if (gameMap === request) showArtFailure(url);
-    });
-    return;
-  }
-  if (!gameMap.image) return;
-  const { naturalWidth, naturalHeight } = gameMap.image;
-  content.innerHTML = `<image data-game-map href="${escape(url)}" width="${naturalWidth}" height="${naturalHeight}" crossorigin="anonymous" referrerpolicy="no-referrer"/>`;
-  setMapStatus();
-  applyCamera(reset);
+function showArtFailure(message) {
+  setMapStatus(message);
 }
 
 function setGameArt(enabled) {
   if (state.gameArt === enabled) return;
   state.gameArt = enabled;
-  gameMap = null;
   setMapStatus();
   renderPage(true);
 }
 
 function activate(kind, id) {
   if (kind === 'region' || kind === 'zone' || kind === 'city') {
-    go(kind === 'region' && id === 'zephras-isle' ? 'zone' : kind, id);
+    go(kind, id);
     return;
   }
   if (kind === 'route') {
     const route = routeById.get(id);
     if (!route) return;
     if (state.gameArt) setGameArt(false);
-    const from = zoneById.get(stops[route.from].zone);
-    const to = zoneById.get(stops[route.to].zone);
+    const from = foreverZoneById.get(stops[route.from].zone);
+    const to = foreverZoneById.get(stops[route.to].zone);
     const visibleHere = !state.city && (state.zone ? route.mode !== 'boat' && [from.id, to.id].includes(state.zone) :
       state.region ? [from.region, to.region].includes(state.region) : ![from.region, to.region].includes('zephras-isle'));
     if (!visibleHere) {
@@ -329,8 +325,8 @@ function activate(kind, id) {
     renderPage();
   } else {
     state.route = null;
-    const zone = zoneById.get(state.zone);
-    const city = cityById.get(state.city);
+    const zone = state.catalog.zoneById.get(state.zone);
+    const city = state.catalog.zoneById.get(state.city);
     currentDetail = kind === 'hub' ? zone?.hubs[Number(id)] :
       kind === 'landmark' ? city?.landmarks[Number(id)] :
       kind === 'stop' ? stops[id] : null;
@@ -378,9 +374,13 @@ function dive(mouse, hit) {
 }
 
 function ascend() {
-  if (state.city) go('zone', state.zone);
-  else if (state.zone && state.region !== 'zephras-isle') go('region', state.region);
-  else if (state.region) go('world');
+  if (state.city && state.zone) go('zone', state.zone);
+  else if (state.city || state.zone) go('region', state.region);
+  else if (state.region) {
+    const world = state.catalog.regionById.get(state.region)?.world;
+    go(world && world !== 'azeroth' ? 'worlds' : 'world');
+  }
+  else if (!state.worlds) go('worlds');
   else return false;
   return true;
 }
@@ -510,11 +510,12 @@ for (const tab of document.querySelectorAll('[data-tab]')) {
 }
 
 search.addEventListener('input', renderDirectory);
+editionPicker.addEventListener('change', () => go(state.worlds ? 'worlds' : 'world', null, editionPicker.value));
 document.querySelector('#game-art-mode').addEventListener('click', () => setGameArt(true));
 document.querySelector('#atlas-mode').addEventListener('click', () => setGameArt(false));
-document.querySelector('#zoom-in').addEventListener('click', () => state.region ? zoom(1.26) : globe.zoom(1.26));
-document.querySelector('#zoom-out').addEventListener('click', () => state.region ? zoom(.79) : globe.zoom(.79));
-document.querySelector('#reset').addEventListener('click', () => state.region ? applyCamera(true) : globe.reset());
+document.querySelector('#zoom-in').addEventListener('click', () => flatOverlay() ? zoom(1.26) : globe.zoom(1.26));
+document.querySelector('#zoom-out').addEventListener('click', () => flatOverlay() ? zoom(.79) : globe.zoom(.79));
+document.querySelector('#reset').addEventListener('click', () => flatOverlay() ? applyCamera(true) : updateMap(true));
 mobileIndex.addEventListener('click', () => setIndex(mobileIndex.getAttribute('aria-expanded') === 'false'));
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape') setIndex(false);

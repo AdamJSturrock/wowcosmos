@@ -232,16 +232,44 @@ button { cursor: pointer; }
   [data-game-art="false"] .globe-inset { top: 123px; }
 }
 
-[data-detail="true"] .globe-view { right: 49%; border-right: 1px solid #3a5053; }
-[data-detail="true"] .globe-inset { top: 62px; right: 14px; }
-[data-detail="true"] #map { left: 51%; width: 49%; }
-[data-detail="true"] .map-title { max-width: calc(49% - 42px); }
-[data-detail="true"] .map-title h2 { font-size: clamp(24px, 3.3vw, 47px); }
+/* Markers and zone boundaries share the globe camera. */
+.edition-select { display: flex; gap: 8px; align-items: center; margin-left: auto; color: var(--muted); font-size: 11px; }
+.edition-select select {
+  min-width: 96px;
+  padding: 5px 8px;
+  border: 1px solid #596563;
+  border-radius: 4px;
+  background: #1c2b30;
+  color: var(--gold);
+  font: inherit;
+}
+.globe-label rect { fill: #152a2eee; stroke: #9a8e68; }
+.globe-label text { font-size: 11px; }
+.globe-region:hover .globe-label rect, .globe-region:focus-visible .globe-label rect {
+  fill: #383b2d;
+  stroke: var(--gold);
+}
+.globe-overlay .zone-hit {
+  fill: #fbe38910;
+  stroke: #2e261872;
+  stroke-width: .9px;
+  pointer-events: all;
+}
+.globe-zone:hover .zone-hit, .globe-zone:focus-visible .zone-hit {
+  fill: #ffdc7a4f;
+  stroke: #ffe4a6;
+  stroke-width: 1.6px;
+}
+.globe-zone .globe-label { opacity: 0; pointer-events: none; }
+.globe-zone:hover .globe-label, .globe-zone:focus-visible .globe-label { opacity: 1; }
+.globe-zone .zone-dot { fill: #fff0c5; stroke: #3b2d1a; stroke-width: 1.5px; pointer-events: none; }
+.capital-pin circle { fill: #253238; stroke: #f3c66f; }
+.capital-pin text { fill: #ffe093; font-size: 9px; stroke: none; }
+[data-worlds="true"] .map-title { pointer-events: none; }
 
-@media (max-width: 780px) {
-  [data-detail="true"] .globe-view { right: 0; top: 85px; bottom: 55%; border: 0; }
-  [data-detail="true"] .globe-inset { top: 0; right: 10px; }
-  [data-detail="true"] #map { left: 0; top: 45%; width: 100%; height: 31%; }
-  [data-detail="true"] .map-title { bottom: 40px; max-width: min(76%, 430px); }
-  [data-detail="true"] .map-title h2 { font-size: clamp(22px, 7vw, 36px); }
+@media (max-width: 560px) {
+  .edition-select { gap: 4px; }
+  .edition-select span { display: none; }
+  .edition-select select { min-width: 76px; padding-inline: 4px; }
+  .globe-label text { font-size: 10px; }
 }

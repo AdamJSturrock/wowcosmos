@@ -1,3 +1,4 @@
+import { composeChart } from './map-projection.js';
 import { whirlpoolTexture } from './game-maps.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
 
@@ -11,12 +12,25 @@ const vertexSource = `
 const fragmentSource = `
   precision highp float;
   uniform sampler2D atlas;
+  uniform sampler2D regionalMap;
+  uniform sampler2D localMap;
+  uniform vec4 regionalRect;
+  uniform vec4 localRect;
+  uniform vec2 layers;
   uniform vec2 center;
   uniform float radius;
   uniform float yaw;
   uniform vec2 pitch;
   uniform vec4 whirlpool;
   uniform float phase;
+
+  vec3 inlay(vec3 base, sampler2D map, vec4 rect, vec2 uv, float blend) {
+    if (blend <= 0.0) return base;
+    vec2 point = (uv - rect.xy) / max(rect.zw, vec2(0.0001));
+    vec2 border = min(point, 1.0 - point);
+    float edge = smoothstep(0.01, 0.15, min(border.x, border.y));
+    return mix(base, texture2D(map, clamp(point, 0.0, 1.0)).rgb, blend * edge);
+  }
 
   void main() {
     vec2 xy = (gl_FragCoord.xy - center) / radius;
@@ -46,6 +60,8 @@ const fragmentSource = `
       }
     }
     vec3 art = texture2D(atlas, uv).rgb + vec3(0.8, 0.92, 0.96) * foam;
+    art = inlay(art, regionalMap, regionalRect, uv, layers.x);
+    art = inlay(art, localMap, localRect, uv, layers.y);
 
     float light = max(0.0, dot(normal, normalize(vec3(-0.48, 0.62, 0.76))));
     vec3 lit = art * (0.49 + 0.62 * light);
@@ -82,17 +98,37 @@ function gpuSurface(canvas) {
   gl.enableVertexAttribArray(attribute);
   const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([41, 79, 88, 255]));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  const textures = ['atlas', 'regionalMap', 'localMap'].map((name, index) => {
+    const texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + index);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(gl.getUniformLocation(program, name), index);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([41, 79, 88, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    return texture;
+  });
+  const rects = ['regionalRect', 'localRect'].map(name => gl.getUniformLocation(program, name));
+  const layerVisibility = gl.getUniformLocation(program, 'layers');
+  const [left, top, width, height] = textureBounds;
+  let mapCount = 0;
+  let lastBase;
 
   return {
-    texture(image) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    texture(base, details = []) {
+      const inputs = [base, ...details.map(detail => detail.image)];
+      inputs.forEach((image, index) => {
+        if (index === 0 && image === lastBase) return;
+        gl.activeTexture(gl.TEXTURE0 + index);
+        gl.bindTexture(gl.TEXTURE_2D, textures[index]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      });
+      lastBase = base;
+      mapCount = details.length;
+      details.forEach(({ rect: [x, y, w, h] }, index) =>
+        gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
     draw(width, height, center, radius, view, phase) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -107,6 +143,8 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.radius, radius * ratio);
       gl.uniform1f(locations.yaw, view.yaw);
       gl.uniform1f(locations.phase, phase);
+      const fade = (start, end) => Math.max(0, Math.min(1, (view.scale - start) / (end - start)));
+      gl.uniform2f(layerVisibility, mapCount > 0 ? fade(1.04, 1.73) : 0, mapCount > 1 ? fade(1.72, 3.15) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
@@ -122,7 +160,8 @@ function softwareSurface(canvas) {
   let pixels;
   let frame;
   return {
-    texture(image) {
+    texture(base, details = []) {
+      const image = details.length ? composeChart(base, details) : base;
       texture.width = image.width;
       texture.height = image.height;
       source.drawImage(image, 0, 0);
