@@ -261,7 +261,9 @@ button { cursor: pointer; }
   stroke-width: 1.6px;
 }
 .globe-zone .globe-label { opacity: 0; pointer-events: none; }
+.globe-zone:hover .zone-dot, .globe-zone:focus-visible .zone-dot { fill: var(--gold); }
 .globe-zone:hover .globe-label, .globe-zone:focus-visible .globe-label { opacity: 1; }
+.globe-zone .zone-target-dot { fill: transparent; pointer-events: all; }
 .globe-zone .zone-dot { fill: #fff0c5; stroke: #3b2d1a; stroke-width: 1.5px; pointer-events: none; }
 .capital-pin circle { fill: #253238; stroke: #f3c66f; }
 .globe-overlay .capital-pin text { fill: #ffe093; font-size: 9px; stroke: none; text-anchor: middle; }

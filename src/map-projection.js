@@ -1,6 +1,6 @@
 import { polygon, zoneCells } from './geometry.js';
 import { subdividePath, textureBounds } from './sphere.js';
-import { paintedOcean } from './game-maps.js';
+import { paintedOcean } from './ocean-texture.js';
 
 export const worldChart = [144, 92, 922, 650];
 
@@ -14,10 +14,10 @@ export function chartRect(rect, bounds) {
   return [x, y, rect[2] * (right - left), rect[3] * (bottom - top)];
 }
 
-const offworldChart = [260, 115, 680, 610];
+const offworldChart = [237, 116, 726, 595];
 
 export function regionChart(region) {
-  return region.world && region.world !== 'azeroth' ? offworldChart : chartRect(worldChart, region.bounds);
+  return region.world && region.world !== 'azeroth' ? offworldChart : chartRect(worldChart, region.layoutBounds || region.bounds);
 }
 
 export function localZoneChart(region, zone) {
@@ -41,7 +41,7 @@ function clipBounds(points, bounds) {
     }), points);
 }
 
-export function zoneTargets(zones, frame) {
+export function zoneTargets(zones, frame, outlines = {}) {
   const sites = zones.filter(zone => zone.anchor || zone.bounds).map(zone => {
     const [u, v] = zone.anchor || [(zone.bounds[0] + zone.bounds[2]) / 2, (zone.bounds[1] + zone.bounds[3]) / 2];
     return { ...zone, x: u * 1000, y: v * 900 };
@@ -54,23 +54,33 @@ export function zoneTargets(zones, frame) {
     });
     const fallback = [zone.x / 1000 - .046, zone.y / 900 - .06, zone.x / 1000 + .046, zone.y / 900 + .06];
     const bounds = zone.bounds || fallback;
-    const clipped = clipBounds(points, bounds).map(([u, v]) => chartPoint(frame, u, v));
-    return { zone, points: subdividePath(clipped.concat(clipped.slice(0, 1))) };
-  }).filter(target => target.points.length > 3);
+    const registered = outlines[zone.id];
+    const rings = registered?.length ? registered : [clipBounds(points, bounds)];
+    const center = [zone.x / 1000, zone.y / 900];
+    const largest = rings.reduce((a, b) => b.length > a.length ? b : a, []);
+    const average = largest.reduce(([x, y], point) => [x + point[0] / largest.length, y + point[1] / largest.length], [0, 0]);
+    const anchor = rings.some(ring => containsPoint(ring, ...center)) ? center : average;
+    const paths = rings.map(ring => ring.map(point => chartPoint(frame, ...point)));
+    return { zone, anchor, paths, registered: Boolean(registered?.length) };
+  }).filter(target => target.paths.some(path => path.length > 2));
 }
 
-export function targetPath(points, project) {
-  const projected = points.map(([x, y]) => project(x, y));
-  if (projected.some(([, , depth]) => depth < .06)) return '';
-  return polygon(projected);
+export function targetPath(paths, project) {
+  return paths.map(points => {
+    const projected = subdividePath(points.concat(points.slice(0, 1))).map(([x, y]) => project(x, y));
+    return projected.some(([, , depth]) => depth < .06) ? '' : polygon(projected);
+  }).join('');
+}
+
+function containsPoint(points, x, y) {
+  return points.reduce((inside, [ax, ay], i) => {
+    const [bx, by] = points.at(i - 1);
+    return (ay > y) !== (by > y) && x < ax + (y - ay) * (bx - ax) / (by - ay) ? !inside : inside;
+  }, false);
 }
 
 export function zoneAt(targets, x, y) {
-  return targets.find(({ points }) =>
-    points.reduce((inside, [ax, ay], i) => {
-      const [bx, by] = points.at(i - 1);
-      return (ay > y) !== (by > y) && x < ax + (y - ay) * (bx - ax) / (by - ay) ? !inside : inside;
-    }, false))?.zone;
+  return targets.find(({ paths }) => paths.some(points => containsPoint(points, x, y)))?.zone;
 }
 
 export function composeChart(base, layers) {
@@ -86,8 +96,14 @@ export function composeChart(base, layers) {
   }
   const stage = document.createElement('canvas');
   const paint = stage.getContext('2d');
-  for (const { image, rect, edge = .08 } of layers) {
+  for (const { image, rect, edge = .08, masked } of layers) {
     const [x, y, width, height] = rect;
+    const placement = [(x - worldX) / worldWidth * canvas.width, (y - worldY) / worldHeight * canvas.height,
+      width / worldWidth * canvas.width, height / worldHeight * canvas.height];
+    if (masked) {
+      context.drawImage(image, ...placement);
+      continue;
+    }
     stage.width = image.naturalWidth || image.width;
     stage.height = image.naturalHeight || image.height;
     paint.drawImage(image, 0, 0);
@@ -101,13 +117,12 @@ export function composeChart(base, layers) {
       paint.fillStyle = gradient;
       paint.fillRect(0, 0, w, h);
     }
-    context.drawImage(stage, (x - worldX) / worldWidth * canvas.width, (y - worldY) / worldHeight * canvas.height,
-      width / worldWidth * canvas.width, height / worldHeight * canvas.height);
+    context.drawImage(stage, ...placement);
   }
   return canvas;
 }
 
-export function composeRetailWorld(image, regions) {
+export function composeRetailWorld(image, regions, canonical = new Set()) {
   // Match the painted chart's sea and preserve the original pixels at each shore.
   const coast = document.createElement('canvas');
   coast.width = 1500;
@@ -115,39 +130,46 @@ export function composeRetailWorld(image, regions) {
   const paint = coast.getContext('2d', { willReadFrequently: true });
   paint.drawImage(image, 0, 0, coast.width, coast.height);
   const { width, height } = coast;
-  const pixels = paint.getImageData(0, 0, width, height);
-  const { data } = pixels;
   const canvas = composeChart(null, []);
   const context = canvas.getContext('2d');
-  const sea = paintedOcean([109, 117, 109]);
+  const sea = paintedOcean();
   context.drawImage(sea, 0, 0, canvas.width, canvas.height);
 
   const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && region.id !== 'quelthalas');
-  const bounds = areas.map(region => region.bounds);
   const [vortexX, vortexY] = [.466, .474];
   const clamp = value => Math.min(1, Math.max(0, value));
-  for (let y = 0; y < height; y++) {
-    const v = y / height;
-    for (let x = 0; x < width; x++) {
-      const u = x / width;
-      const i = (y * width + x) * 4;
-      const vortex = Math.hypot((u - vortexX) / .067, (v - vortexY) / .105);
-      const spiral = clamp((1.1 - vortex) * 2.8);
-      let edge = 0;
-      for (const [left, top, right, bottom] of bounds) {
-        const inset = Math.min(u - left, v - top, right - u, bottom - v);
-        edge = Math.max(edge, clamp((inset + .008) / .029));
-      }
-      const warmth = data[i + 1] - data[i + 2];
-      const ink = data[i] - data[i + 2];
-      const pigment = clamp((warmth - 40) / 21 + (ink - 79) / 190);
-      data[i + 3] = 255 * Math.max(pigment * edge ** 2 * (3 - 2 * edge), spiral);
-    }
-  }
-  paint.putImageData(pixels, 0, 0);
   const [worldX, worldY, spanX, spanY] = textureBounds;
-  const [left, top, w, h] = worldChart;
-  context.drawImage(coast, (left - worldX) / spanX * canvas.width, (top - worldY) / spanY * canvas.height,
-    w / spanX * canvas.width, h / spanY * canvas.height);
+  function drawPlacement(source, placement, transformAlpha) {
+    const [left, top, right, bottom] = source;
+    const sx = Math.round(left * width);
+    const sy = Math.round(top * height);
+    const sw = Math.round(right * width) - sx;
+    const sh = Math.round(bottom * height) - sy;
+    const patch = document.createElement('canvas');
+    patch.width = sw;
+    patch.height = sh;
+    const mask = patch.getContext('2d');
+    const pixels = paint.getImageData(sx, sy, sw, sh);
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const i = (y * sw + x) * 4;
+      const warmth = pixels.data[i + 1] - pixels.data[i + 2];
+      const ink = pixels.data[i] - pixels.data[i + 2];
+      pixels.data[i + 3] = 255 * transformAlpha(x / sw, y / sh, warmth, ink);
+    }
+    mask.putImageData(pixels, 0, 0);
+    const [x, y, w, h] = chartRect(worldChart, placement);
+    context.drawImage(patch, (x - worldX) / spanX * canvas.width, (y - worldY) / spanY * canvas.height,
+      w / spanX * canvas.width, h / spanY * canvas.height);
+  }
+  for (const region of areas) {
+    if (canonical.has(region.id)) continue;
+    drawPlacement(region.bounds, region.layoutBounds || region.bounds, (x, y, warmth, ink) => {
+      const edge = clamp(Math.min(x, y, 1 - x, 1 - y) / .09);
+      const pigment = clamp((warmth - 43) / 17 + (ink - 79) / 220);
+      return pigment * edge ** 2 * (3 - 2 * edge);
+    });
+  }
+  drawPlacement([vortexX - .072, vortexY - .109, vortexX + .072, vortexY + .109],
+    [.302, .337, .498, .611], (x, y) => clamp((1 - Math.hypot((x - .5) * 2, (y - .5) * 2)) * 3.5));
   return canvas;
 }

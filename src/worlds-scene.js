@@ -13,22 +13,21 @@ const moons = [
 const desktop = {
   sun: [0.14, 0.47, 0.29], azeroth: [0.38, 0.44, 0.32],
   'white-lady': [0.30, 0.24, 0.036], 'blue-child': [0.49, 0.27, 0.023],
-  outland: [0.62, 0.66, 0.20], draenor: [0.70, 0.31, 0.21], argus: [0.86, 0.56, 0.21],
+  outland: [0.62, 0.66, 0.23], draenor: [0.70, 0.31, 0.21], argus: [0.86, 0.56, 0.21],
 };
 const compact = {
   sun: [0.24, 0.26, 0.31], azeroth: [0.68, 0.28, 0.37],
   'white-lady': [0.53, 0.15, 0.057], 'blue-child': [0.85, 0.16, 0.038],
-  outland: [0.27, 0.52, 0.28], draenor: [0.73, 0.53, 0.27], argus: [0.50, 0.72, 0.25],
+  outland: [0.27, 0.52, 0.31], draenor: [0.73, 0.53, 0.27], argus: [0.50, 0.72, 0.25],
 };
 const bodyGlows = {
   sun: ['#ffd18abb', '#e55b1f45', '#d7500000'],
   azeroth: ['#9adafac6', '#54a5c42b', '#4195b200'],
-  outland: ['#c688a88c', '#703e9233', '#7e64b000'],
   draenor: ['#e7bd9299', '#ad654139', '#d0843a00'],
   argus: ['#b5dd81af', '#4a812852', '#337d4000'],
 };
 const bodyAtmospheres = {
-  sun: [255, 148, 54], azeroth: [96, 171, 201], outland: [145, 100, 162],
+  sun: [255, 148, 54], azeroth: [96, 171, 201],
   draenor: [96, 171, 201], argus: [120, 199, 56],
 };
 const textureSize = 248;
@@ -70,12 +69,6 @@ function colors(id, x, y, z, seed) {
     const flare = Math.sin(24 * u + 10 * v + 9 * swirl);
     return [255, 111 + 102 * relief + 23 * flare, 31 + 127 * relief];
   }
-  if (id === 'outland') {
-    const grain = noise(u * 22, v * 22, seed + 5);
-    const rift = 0.17 * Math.sin(u * 8.5) + 0.085 + 0.11 * (relief - 0.5);
-    const glow = Math.max(0, 1 - Math.abs(v - rift) * 32);
-    return [54 + 80 * relief + 76 * glow, 41 + 42 * relief + 139 * glow, 51 + 58 * grain + 30 * glow];
-  }
   if (id === 'argus') {
     const fractures = noise(u * 31, v * 29, seed + 8);
     const fault = u + 0.55 * v - 0.08 * Math.sin(v * 26) + 0.17 * (fractures - 0.5);
@@ -105,7 +98,7 @@ function drawBody(canvas, id, seed = 13) {
   const context = canvas.getContext('2d');
   const size = textureSize;
   const center = size / 2;
-  const radius = center * (id === 'sun' ? 0.64 : id === 'outland' ? 0.70 : 0.80);
+  const radius = center * (id === 'sun' ? 0.64 : 0.80);
   if (!context) return;
   const glow = context.createRadialGradient(center, center, radius * 0.8, center, center, center);
   const [inner, halo, edge] = bodyGlows[id];
@@ -138,17 +131,126 @@ function drawBody(canvas, id, seed = 13) {
     }
   }
   context.putImageData(surface, 0, 0);
-  if (id === 'outland') {
-    context.fillStyle = '#ab8d92';
-    const fragments = [[209, 70, 9], [218, 108, 5], [199, 173, 7], [54, 199, 7], [46, 180, 4], [208, 190, 4]];
-    for (const [x, y, radius] of fragments) {
-      context.beginPath();
-      context.moveTo(x - radius, y + 1);
-      context.lineTo(x - 2, y - radius);
-      context.lineTo(x + radius, y - 2);
-      context.lineTo(x + 2, y + radius);
-      context.fill();
+}
+
+const outlandCrust = [
+  [7, 89], [15, 78], [29, 76], [31, 66], [46, 57], [46, 49], [55, 44], [53, 32], [63, 27],
+  [69, 14], [80, 19], [94, 13], [97, 21], [108, 16], [117, 21], [112, 31], [122, 35], [118, 44],
+  [127, 51], [139, 47], [144, 52], [157, 49], [167, 55], [180, 50], [191, 54], [204, 63], [196, 71],
+  [184, 74], [183, 84], [170, 86], [179, 94], [193, 97], [198, 110], [190, 119], [174, 113],
+  [166, 124], [155, 122], [144, 134], [131, 129], [119, 139], [111, 126], [96, 131], [91, 119],
+  [78, 124], [67, 118], [52, 120], [46, 113], [32, 117], [26, 106], [14, 105], [17, 97],
+];
+const outlandFragments = [
+  [[123, 12], [132, 6], [145, 10], [151, 18], [143, 25], [130, 23], [125, 28], [119, 21]],
+  [[155, 11], [168, 8], [174, 13], [185, 12], [191, 20], [185, 26], [176, 23], [166, 29], [157, 24], [149, 25]],
+  [[156, 32], [165, 29], [176, 34], [188, 30], [198, 37], [191, 43], [179, 41], [166, 48], [157, 42]],
+  [[132, 34], [143, 29], [150, 36], [145, 44], [133, 45], [127, 40]],
+  [[198, 16], [208, 13], [214, 19], [207, 25], [198, 23]],
+  [[7, 111], [13, 115], [11, 122], [3, 120]],
+  [[69, 129], [81, 131], [86, 137], [77, 144], [64, 139]],
+  [[204, 82], [213, 79], [216, 86], [208, 93], [199, 90]],
+];
+
+// Approximate the illustrated chart's zone colors across a tilted rock shelf.
+const outlandTerrain = [
+  [29, 94, 26, [151, 166, 93]], [60, 77, 19, [81, 153, 158]],
+  [81, 35, 27, [177, 132, 89]], [105, 94, 25, [130, 144, 88]],
+  [129, 119, 23, [178, 150, 112]], [174, 69, 27, [185, 83, 51]],
+  [172, 109, 20, [85, 111, 70]], [158, 24, 32, [150, 114, 169]],
+];
+
+const projectCrust = ([x, y]) => [0.94 * x + 0.10 * y + 16, -0.20 * x + 0.65 * y + 93];
+
+function tracePolygon(context, [start, ...points]) {
+  context.beginPath();
+  context.moveTo(...start);
+  for (const point of points) context.lineTo(...point);
+  context.closePath();
+}
+
+function paintOutlandTerrain(seed) {
+  const terrainCanvas = document.createElement('canvas');
+  terrainCanvas.width = 220;
+  terrainCanvas.height = 146;
+  const context = terrainCanvas.getContext('2d');
+  const pixels = context.createImageData(terrainCanvas.width, terrainCanvas.height);
+  for (let y = 0; y < terrainCanvas.height; y++) {
+    for (let x = 0; x < terrainCanvas.width; x++) {
+      const grain = noise(x * 0.25, y * 0.23, seed);
+      const scale = noise(x * 0.08, y * 0.095, seed + 1);
+      const color = [0, 0, 0];
+      let weight = 0;
+      for (const [cx, cy, radius, shade] of outlandTerrain) {
+        const distance = ((x - cx) ** 2 + (y - cy) ** 2) / radius ** 2;
+        const influence = 1 / (0.3 + distance ** 2);
+        weight += influence;
+        color.forEach((value, channel) => { color[channel] = value + shade[channel] * influence; });
+      }
+      const ridge = noise(x * 0.13 + y * 0.08, y * 0.31, seed + 2)
+        - noise(x * 0.13 + y * 0.08 + 0.15, y * 0.31 + 0.35, seed + 2);
+      const detail = (grain - 0.5) * 30 + (scale - 0.5) * 47 + ridge * 53;
+      let index = (y * terrainCanvas.width + x) * 4;
+      for (const channel of color) pixels.data[index++] = channel / weight + detail;
+      pixels.data[index] = 255;
     }
+  }
+  context.putImageData(pixels, 0, 0);
+  return terrainCanvas;
+}
+
+function paintOutlandIsland(context, terrainCanvas, outline, depth, seed) {
+  const rim = outline.map(projectCrust);
+  const center = rim.reduce((sum, [x]) => sum + x, 0) / rim.length;
+  const underside = rim.map(([x, y], index) => [mix(x, center, 0.21), y + depth * (0.54 + randomAt(index, 4, seed) * 0.55)]);
+  const edges = rim.map(([x, y], index) => {
+    const next = (index + 1) % rim.length;
+    return { index, next, front: rim[next][0] < x, order: (y + rim[next][1]) / 2 };
+  }).filter(edge => edge.front).sort((a, b) => a.order - b.order);
+
+  for (const { index, next } of edges) {
+    const top = rim[index];
+    const bottom = underside[index];
+    const light = randomAt(index, 5, seed);
+    const face = context.createLinearGradient(0, top[1], 0, Math.max(top[1] + 1, bottom[1]));
+    face.addColorStop(0, `hsl(${22 + 14 * light} 31% ${31 + 15 * light}%)`);
+    face.addColorStop(0.34, `hsl(${13 + 14 * light} 29% ${22 + 14 * light}%)`);
+    face.addColorStop(1, '#241829');
+    tracePolygon(context, [top, rim[next], underside[next], bottom]);
+    context.fillStyle = face;
+    context.fill();
+    context.beginPath();
+    context.moveTo(mix(top[0], bottom[0], 0.34), mix(top[1], bottom[1], 0.34));
+    context.lineTo(mix(rim[next][0], underside[next][0], 0.48), mix(rim[next][1], underside[next][1], 0.48));
+    context.strokeStyle = '#20172080';
+    context.lineWidth = 1;
+    context.stroke();
+  }
+
+  context.save();
+  tracePolygon(context, rim);
+  context.clip();
+  context.transform(0.94, -0.20, 0.10, 0.65, 16, 93);
+  context.drawImage(terrainCanvas, 0, 0);
+  context.restore();
+  context.strokeStyle = '#dac69a9c';
+  context.lineWidth = 0.95;
+  context.stroke();
+}
+
+function drawOutland(canvas, seed) {
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const terrainCanvas = paintOutlandTerrain(seed);
+  const mist = context.createRadialGradient(124, 116, 21, 124, 116, 115);
+  mist.addColorStop(0, '#845d924a');
+  mist.addColorStop(1, '#6b469f00');
+  context.fillStyle = mist;
+  context.fillRect(0, 0, textureSize, textureSize);
+  outlandFragments.slice(0, 5).forEach((outline, index) => paintOutlandIsland(context, terrainCanvas, outline, 9 + index % 3 * 4, seed + index));
+  paintOutlandIsland(context, terrainCanvas, outlandCrust, 39, seed);
+  for (const outline of outlandFragments.slice(5)) {
+    paintOutlandIsland(context, terrainCanvas, outline, 10, seed);
   }
 }
 
@@ -293,7 +395,10 @@ export function createWorldsScene(element, onSelect) {
     if (!width || !height) return;
     if (!drawn) {
       drawBody(sunArt, 'sun');
-      for (const { id, globe, seed } of bodies) drawBody(globe, id, seed);
+      for (const { id, globe, seed } of bodies) {
+        if (id === 'outland') drawOutland(globe, seed);
+        else drawBody(globe, id, seed);
+      }
       drawn = true;
     }
     const layout = width < 690 && height > width * 0.78 ? compact : desktop;

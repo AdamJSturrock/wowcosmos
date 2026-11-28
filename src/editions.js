@@ -6,11 +6,16 @@ import { regions } from './geometry.js';
 import { gameMapImage, illustratedRegionAnchor, worldGameArt } from './game-maps.js';
 import { chartPoint, localZoneChart, regionChart, worldChart, zoneTargets } from './map-projection.js';
 import { foreverZoneBounds } from './forever-bounds.js';
+import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
+import { argusLayouts } from './argus-layout.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
+export const originalContinentFrames = {
+  kalimdor: [-.124, .066, .580, .886],
+  'eastern-kingdoms': [.436, .085, 1.103, .866],
+};
 const foreverRegions = regions.map(region => {
-  const bounds = region.id === 'kalimdor' ? [-.10, .058, .53, .914] :
-    region.id === 'eastern-kingdoms' ? [.35, .02, 1.01, .98] : [.35, .29, .65, .69];
+  const bounds = originalContinentFrames[region.id] || [.35, .29, .65, .69];
   const source = {
     kalimdor: 'https://guildorder.com/games/wow_classic/maps/forever/kalimdor-1414',
     'eastern-kingdoms': 'https://guildorder.com/games/wow_classic/maps/forever/eastern-kingdoms-1415',
@@ -39,30 +44,59 @@ function createEdition(id, name, regions, zones, image, art, summary) {
     zoneById: new Map(zones.map(zone => [zone.id, zone])),
     worlds: ['azeroth', ...new Set(regions.map(region => region.world).filter(world => world && world !== 'azeroth'))],
     targets: new Map(regions.map(region => [region.id, zoneTargets(
-      zones.filter(zone => zone.region === region.id && zone.kind !== 'capital' && zone.id !== region.id), regionChart(region),
+      zones.filter(zone => zone.region === region.id && zone.kind !== 'capital' && zone.id !== region.id), regionChart(region), id === 'forever' ? foreverZoneOutlines : id === 'classic' ? classicZoneOutlines : {},
     )])),
   };
+}
+
+// The world chart has no canonical projection or scale. The atlas gives
+// northern and southern coasts room on the globe while preserving their order.
+const retailLayout = {
+  kalimdor: [.187, .541, 1.26],
+  'eastern-kingdoms': [.887, .530, 1.29],
+  northrend: [.493, .125, 1.51],
+  pandaria: [.467, .927, 1.49],
+  'broken-isles': [.577, .409, 1.35],
+  'kul-tiras': [.733, .473, 1.30],
+  zandalar: [.640, .676, 1.33],
+  'dragon-isles': [.793, .207, 1.38],
+  'khaz-algar': [.282, .893, 1.20],
+};
+
+function scaleRetailRegion(region) {
+  const layout = retailLayout[region.id];
+  if (!layout) return region;
+  const [x, y, scale] = layout;
+  const [u, v] = region.anchor;
+  const [left, top, right, bottom] = region.bounds;
+  return { ...region, layoutAnchor: [x, y],
+    layoutBounds: [x + (left - u) * scale, y + (top - v) * scale,
+      x + (right - u) * scale, y + (bottom - v) * scale] };
 }
 
 export const editions = {
   forever: createEdition('forever', 'Forever', foreverRegions, [...foreverZones, ...foreverCapitals],
     worldGameArt, 'https://wowforeveratlas.com/world', 'World of Warcraft: Forever'),
-  classic: createEdition('classic', 'Classic Era', classicRegions, classicZones,
+  classic: createEdition('classic', 'Classic Era', classicRegions.map(region => ({
+    ...region, bounds: originalContinentFrames[region.id],
+  })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', retailRegions, retailZones,
+  retail: createEdition('retail', 'Retail', retailRegions.map(scaleRetailRegion), retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id] })),
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };
 
 export function regionAnchor(edition, region) {
-  if (edition === 'forever') return illustratedRegionAnchor(region.id);
-  const anchor = region.anchor || center(region.bounds);
+  if (edition === 'forever' || edition === 'classic') return illustratedRegionAnchor(region.id);
+  if (region.id === 'quelthalas' && edition === 'retail') return chartPoint(worldChart, .923, .282);
+  const anchor = region.layoutAnchor || region.anchor || center(region.bounds);
   return chartPoint(worldChart, ...anchor);
 }
 
 export function focusFor(region, zone) {
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);
+  if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
   const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(12, 650 / Math.max(frame[2], frame[3]))) :
-    Math.max(1.48, Math.min(2.25, 950 / Math.max(frame[2], frame[3])));
+    Math.max(1.31, Math.min(2.25, 865 / Math.max(frame[2], frame[3])));
   return { point, scale };
 }

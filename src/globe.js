@@ -3,6 +3,10 @@ import { worldLandAt } from './sea-lanes.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
+import { maskRegion } from './region-mask.js';
+import { nearbyZones, zoneMosaic } from './zone-mosaic.js';
+import { softenOffworldChart } from './offworld-chart.js';
+import { drawSeaIllustrations } from './sea-illustrations.js';
 import { focusFor, regionAnchor } from './editions.js';
 import { chartPoint, composeChart, composeRetailWorld, localZoneChart, regionChart, targetPath, zoneAt } from './map-projection.js';
 
@@ -10,21 +14,12 @@ const isAzeroth = region => !region.world || region.world === 'azeroth';
 const inside = (x, y, [left, top, width, height]) =>
   x >= left && x <= left + width && y >= top && y <= top + height;
 
-function cropImage(image, bounds) {
-  const [left, top, right, bottom] = bounds;
-  const { naturalWidth: w, naturalHeight: h } = image;
-  const crop = document.createElement('canvas');
-  crop.width = Math.max(1, Math.round(w * (right - left)));
-  crop.height = Math.max(1, Math.round(h * (bottom - top)));
-  crop.getContext('2d').drawImage(image, w * left, h * top, crop.width, crop.height, 0, 0, crop.width, crop.height);
-  return crop;
-}
-
 function marker(kind, id, label, x, y, path) {
   const text = escape(label);
   const width = Math.max(44, label.length * (kind === 'region' ? 6.2 : 5.5) + 17);
   return `<g class="map-target globe-${kind}" data-action="${kind}" data-id="${escape(id)}" role="button" tabindex="0" aria-label="${text}">
-    ${path ? `<path class="zone-hit" d="${path}"/><circle class="zone-dot" r="2.8" cx="${x}" cy="${y}"/>` : ''}
+    ${path ? `<path class="zone-hit" d="${path}"/>` : ''}
+    ${kind === 'zone' ? `<circle class="zone-dot" r="3.7" cx="${x}" cy="${y}"/><circle class="zone-target-dot" r="11" cx="${x}" cy="${y}"/>` : ''}
     <g class="globe-label" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <rect x="${-width / 2}" y="-11" width="${width}" height="22" rx="11"/>
       <text y="3.6">${text}</text>
@@ -42,14 +37,15 @@ function artOverlay(state, project, width, height) {
       return marker('region', region.id, region.name, x, y);
     }).join('');
   }
-  if (state.zone || state.city) return '';
   const region = catalog.regionById.get(state.region);
+  const current = state.city || state.zone;
   const frame = regionChart(region);
   const plazas = state.hubs ? catalog.zones.filter(zone => zone.region === region.id && zone.kind === 'capital' && zone.anchor) : [];
-  const targets = catalog.targets.get(region.id).map(({ zone, points }) => {
-    const [x, y, depth] = project(...chartPoint(frame, ...zone.anchor));
-    const path = targetPath(points, project);
-    return depth > .12 && path ? marker('zone', zone.id, zone.name, x, y, path) : '';
+  const targets = catalog.targets.get(region.id).map(({ zone, paths, anchor, registered }) => {
+    const [x, y, depth] = project(...chartPoint(frame, ...anchor));
+    if (zone.id === current || depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
+    const path = registered ? targetPath(paths, project) : '';
+    return marker('zone', zone.id, zone.name, x, y, path);
   }).join('');
   return targets + plazas.map(zone => {
     const [x, y, depth] = project(...chartPoint(frame, ...zone.anchor));
@@ -73,6 +69,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   let textureKey;
   const images = new Map();
   const bases = new Map();
+  const regionalLayers = new Map();
+  let visibleBase;
   let zoomPause = 0;
   let updateId = 0;
   let requested = false;
@@ -107,6 +105,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     center = [width * .5, height * (width < 580 ? .46 : .49)];
     radius = Math.min(width * .49, height * .463) * view.scale;
     if (!surface) surface = createSurface(canvas);
+    const clouds = (state.edition === 'classic' || state.region === 'draenor') && state.gameArt && !reducedMotion.matches && !document.hidden;
     const animated = state.edition === 'forever' && !state.region && state.gameArt && element.dataset.texture === 'game' && !reducedMotion.matches &&
       !document.hidden && project(...whirlpoolWorld)[2] > -.22;
     const key = [width, height, view.yaw, view.pitch, view.scale, state.gameArt, state.routes, state.hubs, state.route, state.edition, state.region, state.zone, state.city].join();
@@ -114,16 +113,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       overlayKey = key;
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       overlay.innerHTML = state.gameArt
-        ? artOverlay(state, project, width, height)
+        ? ((state.catalog.regionById.get(state.region)?.world || 'azeroth') === 'azeroth'
+          ? drawSeaIllustrations(project, width, height, view.scale) : '') + artOverlay(state, project, width, height)
         : drawGlobeOverlay(state, project, width, height);
       lastFrame = -Infinity;
     }
     if (now - lastFrame >= (surface.frameInterval ?? 0)) {
       const phase = animated ? now % 9200 / 9200 * 2 * Math.PI : -1;
-      surface.draw(width, height, center, radius, view, phase);
+      surface.draw(width, height, center, radius, view, phase, clouds ? now % 42000 / 42000 : 0);
       lastFrame = now;
     }
-    if (cameraMotion || animated) schedule();
+    if (cameraMotion || animated || clouds) schedule();
   }
 
   function schedule() {
@@ -173,13 +173,31 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     return images.get(url);
   }
 
+  function regionLayer(catalog, region) {
+    const key = catalog.id + '/' + region.id;
+    if (!regionalLayers.has(key)) {
+      const layer = imageAt(region.image).then(image => ({
+        image: isAzeroth(region)
+          ? region.id === 'zephras-isle' ? image : maskRegion(image, region, catalog.id)
+          : softenOffworldChart(image, region.world),
+        rect: regionChart(region),
+        masked: true,
+      }));
+      regionalLayers.set(key, layer.catch(error => {
+        regionalLayers.delete(key);
+        throw error;
+      }));
+    }
+    return regionalLayers.get(key);
+  }
+
   function baseAt(catalog, region) {
     const world = region?.world || 'azeroth';
     const key = catalog.id + '/' + world;
     if (!bases.has(key)) {
-      const base = world !== 'azeroth' ? Promise.resolve(composeChart(null, [])) :
-        catalog.id === 'retail' ? imageAt(catalog.image).then(image => composeRetailWorld(image, catalog.regions)) :
-          loadPaintedGlobe(catalog.image);
+      const base = world !== 'azeroth'
+        ? Promise.resolve({ image: composeChart(null, []), regions: new Map() })
+        : canonicalSurface(catalog);
       bases.set(key, base.catch(error => {
         bases.delete(key);
         throw error;
@@ -188,41 +206,65 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     return bases.get(key);
   }
 
+  async function canonicalSurface(catalog) {
+    const historical = catalog.id !== 'retail';
+    const candidates = historical ? catalog.regions.filter(region => region.id !== 'zephras-isle') : [];
+    const loaded = await Promise.all(candidates.map(region => regionLayer(catalog, region)
+      .then(layer => [region.id, layer]).catch(() => null)));
+    const regions = new Map(loaded.filter(Boolean));
+    const ids = new Set(regions.keys());
+    const base = historical
+      ? await loadPaintedGlobe(catalog.image, ids)
+      : composeRetailWorld(await imageAt(catalog.image), catalog.regions, ids);
+    const image = regions.size ? composeChart(base, [...regions.values()]) : base;
+    return { image, regions };
+  }
+
   async function paintGameMap(request) {
     const { catalog } = state;
     const region = catalog.regionById.get(state.region);
     const place = catalog.zoneById.get(state.city || state.zone);
-    const install = (base, layers, stage) => {
+    const install = (base, layers, stage, count = 0) => {
       if (request !== updateId) return;
       surface ??= createSurface(canvas);
-      surface.texture(base, layers);
+      surface.texture(base.image, layers, catalog.id === 'classic' ? 'classic' : region?.world);
+      visibleBase = base;
       element.dataset.texture = 'game';
       element.dataset.artLevel = stage;
+      element.dataset.zoneTiles = count;
       lastFrame = -Infinity;
       schedule();
     };
-    const local = place && place.id !== region?.id
-      ? imageAt(place.image).then(image => ({ image, rect: localZoneChart(region, place) }),
-        () => null)
-      : Promise.resolve(null);
-    const regional = region ? imageAt(region.image).then(image => ({
-      image: region.image === catalog.image ? cropImage(image, region.bounds) : image,
-      rect: regionChart(region),
-    }), () => null)
-      : Promise.resolve(null);
     try {
       const base = await baseAt(catalog, region);
       if (request !== updateId) return;
-      install(base, [], 'world');
-      const layer = await regional;
-      if (layer) install(base, [layer], 'region');
-      const detail = await local;
-      if (detail && layer) install(base, [layer, detail], 'zone');
-      else if (detail) install(base, [detail], 'zone');
-      if (request === updateId && (place && place.id !== region?.id ? !detail : region && !layer)) {
-        textureKey = undefined;
-        onArtFailure('Published map artwork is temporarily unavailable.');
+      if (!region) {
+        install(base, [], 'world');
+        return;
       }
+      const canonical = base.regions.get(region.id);
+      const regional = canonical || await regionLayer(catalog, region).catch(() => null);
+      if (request !== updateId) return;
+      const layers = canonical || !regional ? [] : [regional];
+      install(base, layers, regional ? 'region' : 'world');
+      if (!place || place.id === region.id) {
+        if (!regional) onArtFailure('The published region artwork could not be loaded.');
+        return;
+      }
+      const targets = catalog.targets.get(region.id);
+      const loadTile = zone => imageAt(zone.image).then(image => ({ image, place: zone }), () => null);
+      const selected = await loadTile(place);
+      if (request !== updateId) return;
+      if (!selected) {
+        onArtFailure('The published zone artwork could not be loaded.');
+        return;
+      }
+      const neighbors = await Promise.all(nearbyZones(region, place, targets, catalog)
+        .filter(zone => zone.id !== place.id).map(loadTile));
+      if (request !== updateId) return;
+      const tiles = [...neighbors.filter(Boolean), selected];
+      const detail = zoneMosaic(region, targets, tiles, canonical?.image);
+      install(base, [...layers, detail], 'zone', tiles.length);
     } catch {
       if (request !== updateId) return;
       textureKey = undefined;
@@ -267,9 +309,20 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const zone = zoneAt(state.catalog.targets.get(state.region), ...coordinates);
       return zone ? ['zone', zone.id] : null;
     }
-    const id = !state.gameArt ? worldLandAt(...coordinates) :
-      state.edition === 'forever' ? illustratedRegionAt(...coordinates) :
-        state.catalog.regions.find(region => isAzeroth(region) && inside(...coordinates, regionChart(region)))?.id;
+    const atlas = state.catalog.regions.filter(isAzeroth);
+    const canonical = visibleBase?.regions;
+    const matched = canonical && atlas.find(region => {
+      const layer = canonical.get(region.id);
+      if (!layer || !inside(...coordinates, layer.rect)) return false;
+      const [left, top, width, height] = layer.rect;
+      const { image } = layer;
+      const x = Math.floor((coordinates[0] - left) / width * image.width);
+      const y = Math.floor((coordinates[1] - top) / height * image.height);
+      return image.getContext('2d').getImageData(x, y, 1, 1).data[3] > 160;
+    });
+    const id = !state.gameArt ? worldLandAt(...coordinates) : matched?.id ||
+      (state.edition === 'retail' ? atlas.find(region => inside(...coordinates, regionChart(region)))?.id :
+        !canonical?.size && illustratedRegionAt(...coordinates));
     return id ? ['region', id] : null;
   }
 

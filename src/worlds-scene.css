@@ -117,6 +117,10 @@
   text-shadow: 0 2px 7px #04070b;
 }
 
+.worlds-body[data-world='outland'] .worlds-name {
+  margin-top: -16%;
+}
+
 .worlds-story {
   position: relative;
   display: block;

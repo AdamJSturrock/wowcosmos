@@ -17,6 +17,9 @@ const fragmentSource = `
   uniform vec4 regionalRect;
   uniform vec4 localRect;
   uniform vec2 layers;
+  uniform vec2 trimmed;
+  uniform float cloudMode;
+  uniform float cloudTime;
   uniform vec2 center;
   uniform float radius;
   uniform float yaw;
@@ -24,12 +27,29 @@ const fragmentSource = `
   uniform vec4 whirlpool;
   uniform float phase;
 
-  vec3 inlay(vec3 base, sampler2D map, vec4 rect, vec2 uv, float blend) {
+  vec3 inlay(vec3 base, sampler2D map, vec4 rect, vec2 uv, float blend, float mask) {
     if (blend <= 0.0) return base;
     vec2 point = (uv - rect.xy) / max(rect.zw, vec2(0.0001));
     vec2 border = min(point, 1.0 - point);
-    float edge = smoothstep(0.01, 0.15, min(border.x, border.y));
-    return mix(base, texture2D(map, clamp(point, 0.0, 1.0)).rgb, blend * edge);
+    if (min(border.x, border.y) < 0.0) return base;
+    vec4 artwork = texture2D(map, point);
+    float edge = mix(smoothstep(0.01, 0.15, min(border.x, border.y)), 1.0, mask);
+    return mix(base, artwork.rgb, blend * edge * artwork.a);
+  }
+
+  float hashCell(vec3 cell) {
+    return fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+  }
+
+  float grain(vec3 p) {
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hashCell(cell), hashCell(cell + vec3(1,0,0)), f.x),
+          mix(hashCell(cell + vec3(0,1,0)), hashCell(cell + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hashCell(cell + vec3(0,0,1)), hashCell(cell + vec3(1,0,1)), f.x),
+          mix(hashCell(cell + vec3(0,1,1)), hashCell(cell + vec3(1,1,1)), f.x), f.y), f.z);
   }
 
   void main() {
@@ -60,8 +80,25 @@ const fragmentSource = `
       }
     }
     vec3 art = texture2D(atlas, uv).rgb + vec3(0.8, 0.92, 0.96) * foam;
-    art = inlay(art, regionalMap, regionalRect, uv, layers.x);
-    art = inlay(art, localMap, localRect, uv, layers.y);
+    art = inlay(art, regionalMap, regionalRect, uv, layers.x, trimmed.x);
+    art = inlay(art, localMap, localRect, uv, layers.y, trimmed.y);
+    vec3 point = vec3(xy.x * cos(yaw) + sourceZ * sin(yaw), sourceY,
+                      sourceZ * cos(yaw) - xy.x * sin(yaw));
+    art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
+    if (cloudMode > 0.0) {
+      float unexplored = smoothstep(0.67, 1.06,
+        length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
+      if (cloudMode > 1.5) {
+        unexplored = max(smoothstep(0.69, 0.97, abs(point.y)), smoothstep(0.12, 0.55, -point.z));
+      }
+      float angle = cloudTime * 6.2831853;
+      vec3 drift = vec3(cos(angle), sin(angle), cos(angle + 1.1)) * 0.42;
+      float folds = grain(point * 9.0 + drift) * 0.52
+                  + grain(point * 21.0 + drift * 1.8) * 0.29
+                  + grain(point * 47.0 + drift * 2.8) * 0.19;
+      float opacity = smoothstep(0.27, 0.73, folds) * unexplored;
+      art = mix(art, vec3(0.80, 0.81, 0.75), opacity * 0.64);
+    }
 
     float light = max(0.0, dot(normal, normalize(vec3(-0.48, 0.62, 0.76))));
     vec3 lit = art * (0.49 + 0.62 * light);
@@ -96,7 +133,7 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'trimmed'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
   const textures = ['atlas', 'regionalMap', 'localMap'].map((name, index) => {
     const texture = gl.createTexture();
@@ -113,11 +150,11 @@ function gpuSurface(canvas) {
   const rects = ['regionalRect', 'localRect'].map(name => gl.getUniformLocation(program, name));
   const layerVisibility = gl.getUniformLocation(program, 'layers');
   const [left, top, width, height] = textureBounds;
-  let mapCount = 0;
+  let visibility = [];
   let lastBase;
 
   return {
-    texture(base, details = []) {
+    texture(base, details = [], world) {
       const inputs = [base, ...details.map(detail => detail.image)];
       inputs.forEach((image, index) => {
         if (index === 0 && image === lastBase) return;
@@ -126,11 +163,13 @@ function gpuSurface(canvas) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       });
       lastBase = base;
-      mapCount = details.length;
+      visibility = details.map((detail, i) => detail.reveal || (i === 0 ? [1.04, 1.30] : [1.72, 3.15]));
+      gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
+      gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'classic' ? 2 : 0);
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
-    draw(width, height, center, radius, view, phase) {
+    draw(width, height, center, radius, view, phase, time) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -144,7 +183,8 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.yaw, view.yaw);
       gl.uniform1f(locations.phase, phase);
       const fade = (start, end) => Math.max(0, Math.min(1, (view.scale - start) / (end - start)));
-      gl.uniform2f(layerVisibility, mapCount > 0 ? fade(1.04, 1.73) : 0, mapCount > 1 ? fade(1.72, 3.15) : 0);
+      gl.uniform1f(locations.cloudTime, time);
+      gl.uniform2f(layerVisibility, visibility[0] ? fade(...visibility[0]) : 0, visibility[1] ? fade(...visibility[1]) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },

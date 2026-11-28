@@ -1,4 +1,4 @@
-import { randomFrom } from './geometry.js';
+import { paintedOcean } from './ocean-texture.js';
 import { textureBounds } from './sphere.js';
 
 export const worldGameArt = 'https://wowforeveratlas.com/media/forever-maps/azeroth.webp';
@@ -122,45 +122,17 @@ function removePrintedTitles(source, patches) {
   return chart;
 }
 
-export async function loadPaintedGlobe(sourceUrl = worldGameArt) {
+export async function loadPaintedGlobe(sourceUrl = worldGameArt, canonical = new Set()) {
   const [source, ...patches] = await Promise.all([
     loadGameMap(sourceUrl),
     ...lettering.map(({ url }) => loadGameMap(url).catch(() => null)),
   ]);
-  return paintedGlobeTexture(removePrintedTitles(source, patches));
-}
-
-export function paintedOcean(tint = [111, 117, 97]) {
-  const sea = document.createElement('canvas');
-  sea.width = 512;
-  sea.height = 320;
-  const ocean = sea.getContext('2d');
-  const pixels = ocean.createImageData(sea.width, sea.height);
-  const random = randomFrom('azeroth-sea');
-  const tau = Math.PI * 2;
-  for (let y = 0; y < sea.height; y++) {
-    const v = y / sea.height;
-    for (let x = 0; x < sea.width; x++) {
-      const u = x / sea.width * tau;
-      const broad = Math.sin(u * 4 + v * 19 + Math.sin(u * 2 - v * 11)) * Math.sin(u * 3 - v * 14);
-      const wash = Math.sin(u * 11 - v * 38 + Math.cos(u * 5 + v * 14) * 2) * 3.4;
-      const waves = Math.cos(u * 21 - v * 62 + Math.sin(u * 9 + v * 31)) * 1.8;
-      const grain = (random() - .5) * 12;
-      const level = wash + waves + grain;
-      const index = (y * sea.width + x) * 4;
-      pixels.data[index] = tint[0] + broad * 19 + level;
-      pixels.data[index + 1] = tint[1] + broad * 8 + level;
-      pixels.data[index + 2] = tint[2] - broad * 7 + level;
-      pixels.data[index + 3] = 255;
-    }
-  }
-  ocean.putImageData(pixels, 0, 0);
-  return sea;
+  return paintedGlobeTexture(removePrintedTitles(source, patches), canonical);
 }
 
 // Use the published image in the browser and extract only the painted areas
 // into the transient texture. The equirectangular ocean closes across its seam.
-function paintedGlobeTexture(image) {
+function paintedGlobeTexture(image, canonical) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 1280;
@@ -214,7 +186,9 @@ function paintedGlobeTexture(image) {
     paint.drawImage(softMask, 0, 0);
     context.drawImage(cutouts, 0, 0);
   }
-  drawCutout(Object.values(contours).flat().map(outline).join(''), 0, 0, 6);
+  const original = Object.entries(contours).filter(([id]) => !canonical.has(id)).flatMap(([, paths]) => paths);
+  if (original.length) drawCutout(original.map(outline).join(''), 0, 0, 6);
+  if (canonical.has('eastern-kingdoms')) drawCutout(outline('842,65 849,49 874,42 903,50 914,64 904,88 879,88 851,79'), 0, 0, 2);
   drawCutout(outline(islands[0]));
   drawCutout(outline(islands[1]), -17, 26);
   drawCutout(outline(islands[2]), 25, 34);
