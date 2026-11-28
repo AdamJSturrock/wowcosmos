@@ -130,15 +130,7 @@ export async function loadPaintedGlobe() {
   return paintedGlobeTexture(removePrintedTitles(source, patches));
 }
 
-// Use the published image in the browser and extract only the painted areas
-// into the transient texture. The equirectangular ocean closes across its seam.
-function paintedGlobeTexture(image) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1280;
-  const context = canvas.getContext('2d');
-  const [worldX, worldY, worldWidth, worldHeight] = textureBounds;
-  const [chartX, chartY, chartWidth, chartHeight] = chartBounds;
+export function paintedOcean(tint = [111, 117, 97]) {
   const sea = document.createElement('canvas');
   sea.width = 512;
   sea.height = 320;
@@ -156,13 +148,26 @@ function paintedGlobeTexture(image) {
       const grain = (random() - .5) * 12;
       const level = wash + waves + grain;
       const index = (y * sea.width + x) * 4;
-      pixels.data[index] = 111 + broad * 19 + level;
-      pixels.data[index + 1] = 117 + broad * 8 + level;
-      pixels.data[index + 2] = 97 - broad * 7 + level;
+      pixels.data[index] = tint[0] + broad * 19 + level;
+      pixels.data[index + 1] = tint[1] + broad * 8 + level;
+      pixels.data[index + 2] = tint[2] - broad * 7 + level;
       pixels.data[index + 3] = 255;
     }
   }
   ocean.putImageData(pixels, 0, 0);
+  return sea;
+}
+
+// Use the published image in the browser and extract only the painted areas
+// into the transient texture. The equirectangular ocean closes across its seam.
+function paintedGlobeTexture(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 1280;
+  const context = canvas.getContext('2d');
+  const [worldX, worldY, worldWidth, worldHeight] = textureBounds;
+  const [chartX, chartY, chartWidth, chartHeight] = chartBounds;
+  const sea = paintedOcean();
   context.drawImage(sea, 0, 0, canvas.width, canvas.height);
 
   const cutouts = document.createElement('canvas');

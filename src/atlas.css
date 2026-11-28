@@ -233,7 +233,7 @@ button { cursor: pointer; }
 }
 
 /* Markers and zone boundaries share the globe camera. */
-.edition-select { display: flex; gap: 8px; align-items: center; margin-left: auto; color: var(--muted); font-size: 11px; }
+.edition-select { display: flex; gap: 8px; align-items: center; margin-left: auto; margin-right: 15px; color: var(--muted); font-size: 11px; }
 .edition-select select {
   min-width: 96px;
   padding: 5px 8px;
@@ -244,7 +244,7 @@ button { cursor: pointer; }
   font: inherit;
 }
 .globe-label rect { fill: #152a2eee; stroke: #9a8e68; }
-.globe-label text { font-size: 11px; }
+.globe-overlay .globe-label text { font-size: 11px; text-anchor: middle; fill: #fff0d1; }
 .globe-region:hover .globe-label rect, .globe-region:focus-visible .globe-label rect {
   fill: #383b2d;
   stroke: var(--gold);
@@ -264,12 +264,18 @@ button { cursor: pointer; }
 .globe-zone:hover .globe-label, .globe-zone:focus-visible .globe-label { opacity: 1; }
 .globe-zone .zone-dot { fill: #fff0c5; stroke: #3b2d1a; stroke-width: 1.5px; pointer-events: none; }
 .capital-pin circle { fill: #253238; stroke: #f3c66f; }
-.capital-pin text { fill: #ffe093; font-size: 9px; stroke: none; }
+.globe-overlay .capital-pin text { fill: #ffe093; font-size: 9px; stroke: none; text-anchor: middle; }
 [data-worlds="true"] .map-title { pointer-events: none; }
 
 @media (max-width: 560px) {
-  .edition-select { gap: 4px; }
+  .edition-select { gap: 4px; margin-right: 0; }
   .edition-select span { display: none; }
   .edition-select select { min-width: 76px; padding-inline: 4px; }
-  .globe-label text { font-size: 10px; }
+  .globe-overlay .globe-label text { font-size: 10px; }
+}
+
+@media (max-width: 700px) {
+  [data-worlds="true"] .map-title { bottom: 14px; max-width: calc(100% - 36px); }
+  [data-worlds="true"] .map-title h2 { margin-bottom: 3px; font-size: clamp(18px, 5.6vw, 26px); }
+  [data-worlds="true"] .map-title p { font-size: 11px; }
 }

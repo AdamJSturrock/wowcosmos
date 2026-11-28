@@ -18,7 +18,7 @@ const desktop = {
 const compact = {
   sun: [0.24, 0.26, 0.31], azeroth: [0.68, 0.28, 0.37],
   'white-lady': [0.53, 0.15, 0.057], 'blue-child': [0.85, 0.16, 0.038],
-  outland: [0.27, 0.52, 0.28], draenor: [0.73, 0.53, 0.27], argus: [0.50, 0.77, 0.27],
+  outland: [0.27, 0.52, 0.28], draenor: [0.73, 0.53, 0.27], argus: [0.50, 0.72, 0.25],
 };
 const bodyGlows = {
   sun: ['#ffd18abb', '#e55b1f45', '#d7500000'],

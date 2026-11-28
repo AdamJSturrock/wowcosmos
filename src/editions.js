@@ -16,7 +16,7 @@ const foreverRegions = regions.map(region => {
     'eastern-kingdoms': 'https://guildorder.com/games/wow_classic/maps/forever/eastern-kingdoms-1415',
     'zephras-isle': 'https://guildorder.com/games/wow_classic/maps/forever/zephras-isle-2521',
   };
-  return { ...region, bounds, anchor: center(bounds), art: source[region.id],
+  return { ...region, world: 'azeroth', bounds, anchor: center(bounds), art: source[region.id],
     image: gameMapImage(region.id, zones.find(zone => zone.id === region.id)?.art) };
 });
 

@@ -1,5 +1,6 @@
 import { polygon, zoneCells } from './geometry.js';
 import { subdividePath, textureBounds } from './sphere.js';
+import { paintedOcean } from './game-maps.js';
 
 export const worldChart = [144, 92, 922, 650];
 
@@ -106,6 +107,47 @@ export function composeChart(base, layers) {
   return canvas;
 }
 
-export function gameWorldChart() {
-  return [110, 68, 982, 700];
+export function composeWorldChart(image, regions, edition) {
+  // Match the painted chart's sea and preserve the original pixels at each shore.
+  const retail = edition === 'retail';
+  const coast = document.createElement('canvas');
+  coast.width = retail ? 1500 : image.naturalWidth;
+  coast.height = Math.round(coast.width * image.naturalHeight / image.naturalWidth);
+  const paint = coast.getContext('2d', { willReadFrequently: true });
+  paint.drawImage(image, 0, 0, coast.width, coast.height);
+  const { width, height } = coast;
+  const pixels = paint.getImageData(0, 0, width, height);
+  const { data } = pixels;
+  const canvas = composeChart(null, []);
+  const context = canvas.getContext('2d');
+  const sea = paintedOcean(retail ? [109, 117, 109] : [111, 117, 97]);
+  context.drawImage(sea, 0, 0, canvas.width, canvas.height);
+
+  const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && region.id !== 'quelthalas');
+  const islands = retail ? [] : [[.34, .58, .43, .72], [.49, .59, .58, .77], [.53, .07, .64, .20]];
+  const bounds = [...areas.map(region => region.bounds), ...islands];
+  const [vortexX, vortexY] = retail ? [.466, .474] : [.5, .5];
+  for (let y = 0; y < height; y++) {
+    const v = y / height;
+    for (let x = 0; x < width; x++) {
+      const u = x / width;
+      const i = (y * width + x) * 4;
+      const vortex = Math.hypot((u - vortexX) / .067, (v - vortexY) / .105);
+      const spiral = Math.min(1, Math.max(0, (1.1 - vortex) * 2.8));
+      if (!bounds.some(([left, top, right, bottom]) => u >= left && u <= right && v >= top && v <= bottom)) {
+        data[i + 3] = 230 * spiral;
+        continue;
+      }
+      const warmth = data[i + 1] - data[i + 2];
+      const ink = data[i] - data[i + 2];
+      const pigment = Math.min(1, Math.max(0, (warmth - 25) / 23 + (ink - 61) / 132));
+      data[i + 3] = 255 * Math.max(pigment, spiral);
+    }
+  }
+  paint.putImageData(pixels, 0, 0);
+  const [worldX, worldY, spanX, spanY] = textureBounds;
+  const [left, top, w, h] = worldChart;
+  context.drawImage(coast, (left - worldX) / spanX * canvas.width, (top - worldY) / spanY * canvas.height,
+    w / spanX * canvas.width, h / spanY * canvas.height);
+  return canvas;
 }

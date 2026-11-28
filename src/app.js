@@ -144,7 +144,7 @@ function renderDirectory() {
   const matches = zones.filter(zone => zone.kind !== 'capital' && zone.id !== zone.region &&
     (query ? searchKey(zone.name).includes(query) : zone.region === state.region));
   const capitals = zones.filter(zone => zone.kind === 'capital' &&
-    (query ? searchKey(zone.name).includes(query) : zone.region === state.region));
+    (query ? searchKey(zone.name).includes(query) : !state.worlds && (!state.region || zone.region === state.region)));
   const continents = query ? regions.filter(region => searchKey(region.name).includes(query)) :
     regions.filter(region => !region.world || region.world === 'azeroth' || region.world === state.region);
   directory.innerHTML =
@@ -174,7 +174,7 @@ function renderContext() {
       zone ? region?.name : region ? offworld ? 'Great Dark Beyond' : 'Azeroth' : catalog.summary;
   document.querySelector('#map-title').textContent = name;
   let subtitle = 'Drag to rotate. Select a region to explore.';
-  if (region) subtitle = 'Select a zone on the map to zoom in.';
+  if (region) subtitle = state.catalog.targets.get(region.id).length ? 'Select a zone on the map to zoom in.' : 'Drag to rotate. Scroll to zoom.';
   if (zone) subtitle = [factions[zone.faction]?.label, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · ');
   if (city) subtitle = city.summary || 'Select the continent in the breadcrumb to zoom back out.';
   if (state.worlds) subtitle = 'Choose a world to explore. Positions are illustrative.';
