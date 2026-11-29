@@ -3,6 +3,9 @@
 // which the small Azeroth map omits. The surrounding hatching and display
 // titles are printed on the chart's sea and lie outside these paths.
 import { clipQuelThalas } from './midnight-surface.js';
+import { retailBrokenIslesCoast } from './retail-broken-isles-coast.js';
+import { kulTirasCoasts } from './retail-kul-tiras-coast.js';
+import { zandalarCoast } from './retail-zandalar-coast.js';
 
 const northrend = [
   // The mainland from Sholazar Basin clockwise through Howling Fjord.
@@ -67,7 +70,9 @@ const pandaria = [
   'M507 635L514 628 522 632 530 630 537 624 544 624 549 629 546 637 537 642 528 644 517 642 511 639Z',
 ];
 
-const coasts = { northrend, pandaria };
+const coasts = {
+  northrend, pandaria, 'broken-isles': retailBrokenIslesCoast, 'kul-tiras': kulTirasCoasts, zandalar: zandalarCoast,
+};
 
 export const retailSurfaceRegions = [...Object.keys(coasts), 'quelthalas'];
 

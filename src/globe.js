@@ -412,7 +412,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const repairImage = repair ? imageAt(repair).catch(() => null) : Promise.resolve(null);
       const layer = Promise.all([imageAt(region.image), earlier, repairImage]).then(([image, oldPlate, titleRepair]) => {
         let artwork = image;
-        if (region.id === 'broken-isles') artwork = removeArgusFromPlate(image, oldPlate);
+        if (region.id === 'broken-isles') {
+          artwork = clipRetailContinent(removeArgusFromPlate(image, oldPlate), region.id);
+        }
         else if (region.id === 'dragon-isles') artwork = clipDragonIslesSurface(image);
         else if (region.id === 'draenor') artwork = clipDraenorArtwork(image);
         else if (region.id === 'vashjir') artwork = clipVashjirArtwork(image);
