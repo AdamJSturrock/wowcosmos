@@ -102,6 +102,7 @@ export function createCinematicMode({
     if (!active) {
       active = true;
       returnFocus = document.activeElement;
+      returnFocus?.blur?.();
       shell.dataset.cinematic = 'true';
       onStart?.();
     }

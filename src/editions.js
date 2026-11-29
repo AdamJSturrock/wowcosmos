@@ -21,6 +21,8 @@ import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
 import { flatMapExtent } from './flat-map.js';
 import { midnightCharts } from './midnight-offworld.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
+import { shadowlandsZones } from './shadowlands-atlas.js';
+import { amirdrassilChartLayouts, emeraldDreamLandmarks } from './emerald-dream.js';
 import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 
@@ -139,6 +141,8 @@ function scaleRetailRegion(region) {
 const retailSurfaceRegions = retailRegions.map(scaleRetailRegion);
 const retailEasternKingdoms = retailSurfaceRegions.find(region => region.id === 'eastern-kingdoms');
 
+const amirdrassilLayouts = amirdrassilChartLayouts(retailZones);
+
 export const editions = {
   forever: createEdition('forever', 'Forever', foreverRegions, [...foreverZones, ...foreverCapitals],
     worldGameArt, 'https://wowforeveratlas.com/world', 'World of Warcraft: Forever'),
@@ -148,9 +152,9 @@ export const editions = {
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
   retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), ...midnightCharts, ...cosmicRealmCharts, telogrusRiftChart, ...legionInvasionCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
-      { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
+      { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id], ...amirdrassilLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },
-    ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, coiledVaults,
+    ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, coiledVaults,
       { ...aqOutdoor, zone: undefined }],
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };

@@ -16,7 +16,8 @@ import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
-import { greaterVoidPortal, midnightLegacyPaths, midnightPortalLinks } from './midnight-offworld.js';
+import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
+import { worldPortalLinks } from './world-portals.js';
 
 const globeElement = document.querySelector('#globe-view');
 const worldsElement = document.querySelector('#worlds-scene');
@@ -238,7 +239,7 @@ function renderDirectory() {
     regions.filter(region => !introduced?.includes(region.id) && !region.mapParent && (!region.world || region.world === 'azeroth' ||
       region.world === state.region || region.world === 'skywall' || region.surfaceParent === state.region));
   const portals = !state.worlds && !query && state.edition === 'retail'
-    ? (midnightPortalLinks[state.city || state.zone || state.region] || []).filter(link => link.destination && availableAtExpansion(state.expansion, link.destination)) : [];
+    ? (worldPortalLinks[state.city || state.zone || state.region] || []).filter(link => link.destination && availableAtExpansion(state.expansion, link.destination)) : [];
   const featured = !query && introduced?.map(id => regionById.get(id));
   directory.innerHTML =
     (featured?.length ? `<h2>${state.expansion.name}</h2>${featured.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
@@ -708,9 +709,9 @@ function waitForCinematicMap(shot, signal) {
     const check = now => {
       const drawn = globeElement.dataset.artPlace;
       const ready = state.worlds ? !worldsElement.hidden :
-        globeElement.dataset.texture === 'game' &&
+        !globeElement.hasAttribute('data-handoff') && globeElement.dataset.texture === 'game' &&
         (shot.kind === 'world' ? drawn === 'world' : drawn === shot.id);
-      if (signal.aborted || now - started > 2950 || (ready && now - started >= 820)) resolve();
+      if (signal.aborted || now - started > 4200 || (ready && now - started >= 820)) resolve();
       else requestAnimationFrame(check);
     };
     requestAnimationFrame(check);
