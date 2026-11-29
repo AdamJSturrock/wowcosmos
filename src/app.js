@@ -3,10 +3,13 @@ import { factions, routeKinds } from './geometry.js';
 import { zoneById as foreverZoneById, routeById, escape } from './cartography.js';
 
 import { createGlobe } from './globe.js';
-import { readRetailPlacement, retailCoordinateExport, saveRetailPlacement, withRetailPlacement } from './retail-layout-editor.js';
+import {
+  constrainRetailScale, editableRetailRegions, placementScaleLimit, readRetailLayout, readRetailPlacement,
+  retailCoordinateExport, retailPlacementDefaults, saveRetailLayout, saveRetailPlacement, withRetailPlacement,
+} from './retail-layout-editor.js';
 import { initArtwork } from './artwork.js';
 import { editions, focusFor } from './editions.js';
-import { expansions, foreverExpansion, expansionAt, worldsForExpansion } from './expansion-timeline.js';
+import { expansions, foreverExpansion, expansionAt, availableAtExpansion, worldsForExpansion } from './expansion-timeline.js';
 import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
@@ -34,15 +37,27 @@ const placementTools = document.querySelector('.placement-tools');
 const placementToggle = document.querySelector('#placement-toggle');
 const placementCopy = document.querySelector('#placement-copy');
 const placementReset = document.querySelector('#placement-reset');
-let retailPlacement = readRetailPlacement();
-let retailCatalog = withRetailPlacement(editions.retail, retailPlacement);
+const projectionSelect = document.querySelector('#retail-projection');
+const placementPanel = document.querySelector('#placement-adjustments');
+const placementRegion = document.querySelector('#placement-region-select');
+const placementScale = document.querySelector('#placement-scale-value');
+const placementMinus = document.querySelector('#placement-scale-minus');
+const placementPlus = document.querySelector('#placement-scale-plus');
+let retailLayout = readRetailLayout();
+let placementDraft = readRetailPlacement(retailLayout);
+let placementDefaults = retailPlacementDefaults(editions.retail, retailLayout);
+let retailCatalog = buildRetailCatalog();
+for (const id of editableRetailRegions) {
+  const region = editions.retail.regionById.get(id);
+  placementRegion.append(new Option(region.surface?.name || region.name, id));
+}
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
   factions: false, hubs: true, capitals: localStorage.getItem(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
 let currentDetail;
 let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 
-const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion);
+const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
@@ -62,11 +77,11 @@ function pathFor(kind, id, edition = state.edition, expansion = expansionAt(edit
   const prefix = expansion.regions ? `#retail/era/${expansion.id}/` : edition === 'forever' ? '#' : `#${edition}/`;
   if (kind === 'city' || kind === 'zone') {
     const place = catalog.zoneById.get(id);
-    if (!place) return prefix + 'world';
+    if (!place || !availableAtExpansion(expansion, place.region)) return prefix + 'world';
     if (place.region === place.id) return prefix + place.id;
     return prefix + (place.zone ? `${place.region}/${place.zone}/${id}` : `${place.region}/${id}`);
   }
-  if (kind === 'region') return prefix + id;
+  if (kind === 'region') return prefix + (availableAtExpansion(expansion, id) ? id : 'world');
   return prefix + (kind === 'worlds' ? 'worlds' : 'world');
 }
 
@@ -92,6 +107,11 @@ function readPath(afterDeparture = false) {
     region = midnightLegacyPaths[zone];
     zone = capital = undefined;
     history.replaceState(null, '', pathFor('region', region, edition, expansion));
+  }
+  if (editions[edition].regionById.has(region) && !availableAtExpansion(expansion, region)) {
+    region = 'world';
+    zone = capital = undefined;
+    history.replaceState(null, '', pathFor('world', undefined, edition, expansion));
   }
   state.edition = edition;
   state.expansion = expansion;
@@ -146,7 +166,7 @@ function timelinePath(expansion) {
 
 function timelineNode(expansion) {
   return `<a class="era-node${expansion === foreverExpansion ? ' era-node--forever' : ''}" data-era="${expansion.id}" href="${timelinePath(expansion)}">
-    <span class="era-node-art" aria-hidden="true">${expansion.sigil}</span>
+    <span class="era-node-art" aria-hidden="true"><img src="/src/era-logo-${expansion.id}.webp" alt="" draggable="false"></span>
     <span class="era-node-name">${expansion.name}</span>
     <small class="era-node-year">${expansion.year}</small>
   </a>`;
@@ -202,7 +222,9 @@ function renderDirectory() {
     }).join('') || '<p class="empty">No matching routes.</p>';
     return;
   }
-  const { zones, regions, regionById } = state.catalog;
+  const { regionById } = state.catalog;
+  const zones = state.catalog.zones.filter(zone => availableAtExpansion(state.expansion, zone.region));
+  const regions = state.catalog.regions.filter(region => availableAtExpansion(state.expansion, region.id));
   const matches = zones.filter(zone => zone.kind !== 'capital' && zone.id !== zone.region &&
     (query ? searchKey(`${zone.name} ${zone.chartLabel || ''}`).includes(query) : zone.region === state.region && !zone.chartParent));
   const capitals = zones.filter(zone => zone.kind === 'capital' &&
@@ -212,7 +234,7 @@ function renderDirectory() {
     regions.filter(region => !introduced?.includes(region.id) && !region.mapParent && (!region.world || region.world === 'azeroth' ||
       region.world === state.region || region.world === 'skywall' || region.surfaceParent === state.region));
   const portals = !state.worlds && !query && state.edition === 'retail'
-    ? (midnightPortalLinks[state.city || state.zone || state.region] || []).filter(link => link.destination) : [];
+    ? (midnightPortalLinks[state.city || state.zone || state.region] || []).filter(link => link.destination && availableAtExpansion(state.expansion, link.destination)) : [];
   const featured = !query && introduced?.map(id => regionById.get(id));
   directory.innerHTML =
     (featured?.length ? `<h2>${state.expansion.name}</h2>${featured.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
@@ -425,30 +447,73 @@ function updateMap(reset = false, fromWorlds = false, pose) {
   }
 }
 
-function renderPlacementTools() {
-  placementTools.hidden = state.edition !== 'retail' || state.worlds || Boolean(state.expansion.regions);
-  placementToggle.setAttribute('aria-pressed', Boolean(state.layoutEditing));
-  placementCopy.hidden = placementReset.hidden = !state.layoutEditing;
+function buildRetailCatalog() {
+  return withRetailPlacement(editions.retail, { ...placementDefaults, ...placementDraft }, retailLayout);
 }
 
-function installRetailPlacement(offsets) {
-  retailPlacement = offsets;
-  saveRetailPlacement(offsets);
-  retailCatalog = withRetailPlacement(editions.retail, offsets);
+function renderPlacementTools() {
+  const region = state.catalog.regionById.get(state.region);
+  const onAzeroth = !region || (region.world === 'azeroth' && !region.diagram && !region.standaloneChart);
+  projectionSelect.hidden = state.edition !== 'retail' || state.worlds || !onAzeroth;
+  projectionSelect.value = retailLayout;
+  placementTools.hidden = state.edition !== 'retail' || state.worlds || Boolean(state.expansion.regions) || !onAzeroth;
+  placementToggle.setAttribute('aria-pressed', Boolean(state.layoutEditing));
+  placementPanel.hidden = placementCopy.hidden = placementReset.hidden = !state.layoutEditing;
+  const { scale } = retailCatalog.placement[placementRegion.value];
+  placementScale.value = `${Math.round(scale * 100)}%`;
+  placementMinus.disabled = scale <= placementScaleLimit[0];
+  placementPlus.disabled = scale >= placementScaleLimit[1];
+}
+
+function selectPlacementRegion(id) {
+  placementRegion.value = id;
+  renderPlacementTools();
+}
+
+function installRetailPlacement(draft) {
+  placementDraft = draft;
+  saveRetailPlacement(retailLayout, draft);
+  retailCatalog = buildRetailCatalog();
   state.catalog = retailCatalog;
+  renderPlacementTools();
   globe.refresh();
 }
 
 function moveRetailRegion(id, dx, dy) {
-  const [x, y] = retailPlacement[id] || [0, 0];
-  installRetailPlacement({ ...retailPlacement, [id]: [x + dx, y + dy] });
+  const { offset: [x, y], scale } = retailCatalog.placement[id];
+  selectPlacementRegion(id);
+  installRetailPlacement({ ...placementDraft, [id]: { offset: [x + dx, y + dy], scale } });
 }
+
+function scaleRetailRegion(factor) {
+  const id = placementRegion.value;
+  const region = retailCatalog.regionById.get(id);
+  const { offset: [x, y], scale } = retailCatalog.placement[id];
+  const [minimum, maximum] = placementScaleLimit;
+  const next = Math.max(minimum, Math.min(maximum, Math.round((scale + factor) * 100) / 100));
+  const shift = constrainRetailScale(region, scale, next);
+  installRetailPlacement({ ...placementDraft, [id]: { offset: [x, y + shift], scale: next } });
+}
+
+projectionSelect.addEventListener('change', () => {
+  retailLayout = projectionSelect.value;
+  saveRetailLayout(retailLayout);
+  placementDefaults = retailPlacementDefaults(editions.retail, retailLayout);
+  placementDraft = readRetailPlacement(retailLayout);
+  retailCatalog = buildRetailCatalog();
+  state.catalog = retailCatalog;
+  renderPlacementTools();
+  updateMap(Boolean(state.region));
+});
+placementRegion.addEventListener('change', renderPlacementTools);
+placementMinus.addEventListener('click', () => scaleRetailRegion(-.05));
+placementPlus.addEventListener('click', () => scaleRetailRegion(.05));
 
 placementToggle.addEventListener('click', () => {
   state.layoutEditing = !state.layoutEditing;
   if (state.layoutEditing && state.region) go('world');
   renderPlacementTools();
-  setMapStatus(state.layoutEditing ? 'Drag a coastline or use its label and the arrow keys to move it.' : '');
+  setMapStatus(state.layoutEditing ? 'Drag a coastline or use the arrow keys to move it. Use + and − beside the selected continent to resize it.' : '');
   globe.refresh();
 });
 
@@ -472,7 +537,7 @@ placementCopy.addEventListener('click', async () => {
 
 placementReset.addEventListener('click', () => {
   installRetailPlacement({});
-  setMapStatus('Continent positions reset.');
+  setMapStatus('Globe layout reset.');
 });
 
 function setMapStatus(message = '') {

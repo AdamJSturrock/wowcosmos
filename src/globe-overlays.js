@@ -1,3 +1,4 @@
+import { availableAtExpansion } from './expansion-timeline.js';
 import { escape } from './cartography.js';
 import { factions, routeKinds } from './geometry.js';
 import { chartPoint, localZoneChart, regionChart, targetPath } from './map-projection.js';
@@ -150,7 +151,7 @@ function coiledVaultGates(state, project, width, height) {
 
 function underwaterEntrance(state, project, width, height, scale) {
   const region = state.catalog.regionById.get('vashjir');
-  if (!region || state.region === region.id || scale < 1.24 || scale >= 2.2) return '';
+  if (!region || !availableAtExpansion(state.expansion, region.id) || state.region === region.id || scale < 1.24 || scale >= 2.2) return '';
   const parent = state.catalog.regionById.get(region.surfaceParent);
   const frame = regionChart(parent);
   const point = showPoint(project, chartPoint(frame, ...region.surfaceAnchor), width, height);

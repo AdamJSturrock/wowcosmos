@@ -12,14 +12,26 @@ const vertexSource = `
 const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.30] : [1.72, 3.15]);
 const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
 const tau = Math.PI * 2;
-const fogStart = 1.89;
-const fogEnd = 4.05;
-const fogOpaqueStart = 2.29;
-const fogOpaqueEnd = 3.67;
+// Texture-longitude center and half-width, in turns. The default reproduces
+// the original Retail cloud field for callers without registered coastlines.
+export const defaultRetailFogBand = [.5 - (1.89 + 4.05) / (2 * tau), (4.05 - 1.89) / (2 * tau)];
 
-export function retailFogVisible(yaw) {
-  const middle = (fogStart + fogEnd) / 2;
-  return Math.cos(yaw + middle) > Math.cos((fogEnd - fogStart) / 2 + Math.PI / 2);
+export function retailFogBand(easternShoreX, westernShoreX, signedGapWidth) {
+  const [left, , span] = textureBounds;
+  if (!Number.isFinite(easternShoreX) || !Number.isFinite(westernShoreX)) return defaultRetailFogBand;
+  const delta = westernShoreX - easternShoreX;
+  // Coastlines may straddle the longitude seam. An explicit signed width
+  // preserves the intended winding even when the open sea spans a hemisphere.
+  const gap = signedGapWidth ?? (delta < 0 ? delta + span : delta);
+  const width = Math.min(span, Math.max(0, gap));
+  const center = (easternShoreX + width / 2 - left) / span;
+  return [center - Math.floor(center), width / (2 * span)];
+}
+
+export function retailFogVisible(yaw, [center, radius] = defaultRetailFogBand) {
+  if (radius <= 0) return false;
+  const separation = yaw - (center - .5) * tau;
+  return radius >= .25 || Math.cos(separation) > Math.cos(radius * tau + Math.PI / 2);
 }
 
 function smoothStep(start, end, value) {
@@ -38,6 +50,7 @@ const fragmentSource = `
   uniform vec2 trimmed;
   uniform float cloudMode;
   uniform float cloudTime;
+  uniform vec2 fogBand;
   uniform vec3 sunDirection;
   uniform vec2 center;
   uniform float radius;
@@ -108,11 +121,9 @@ const fragmentSource = `
       float unexplored = smoothstep(0.67, 1.06,
         length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
       if (cloudMode > 2.5) {
-        float longitude = atan(point.x, point.z);
-        float west = mod(-longitude + 1.6, 6.2831853) - 1.6;
-        unexplored = smoothstep(${fogStart}, ${fogOpaqueStart}, west) *
-          (1.0 - smoothstep(${fogOpaqueEnd}, ${fogEnd}, west)) *
-          (1.0 - smoothstep(0.83, 0.98, abs(point.y)));
+        float distance = abs(fract(uv.x - fogBand.x + 0.5) - 0.5);
+        unexplored = (1.0 - smoothstep(fogBand.y * 0.63, max(fogBand.y, 0.000001), distance)) *
+          step(0.000001, fogBand.y) * (1.0 - smoothstep(0.83, 0.98, abs(point.y)));
       } else if (cloudMode > 1.5) {
         unexplored = max(smoothstep(0.78, 0.99, abs(point.y)), smoothstep(-0.18, 0.64, -point.z));
       }
@@ -158,7 +169,7 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'trimmed', 'sunDirection'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
   const textures = ['atlas', 'regionalMap', 'localMap'].map((name, index) => {
     const texture = gl.createTexture();
@@ -179,7 +190,8 @@ function gpuSurface(canvas) {
   const lastImages = [];
 
   return {
-    texture(base, details = [], world, vortex = whirlpoolTexture) {
+    texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand) {
+      gl.uniform2fv(locations.fogBand, band);
       gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
       const inputs = [base, ...details.map(detail => detail.image)];
       inputs.forEach((image, index) => {
@@ -231,8 +243,10 @@ function softwareSurface(canvas) {
   let detailLayers = [];
   let blendKey;
   let cloudWorld;
+  let band = defaultRetailFogBand;
   return {
-    texture(base, details = [], world, whirlpool = whirlpoolTexture) {
+    texture(base, details = [], world, whirlpool = whirlpoolTexture, fogBand = defaultRetailFogBand) {
+      band = fogBand;
       vortex = whirlpool;
       baseImage = base;
       detailLayers = details;
@@ -266,7 +280,8 @@ function softwareSurface(canvas) {
       const pitchCosine = Math.cos(view.pitch);
       const pitchSine = Math.sin(view.pitch);
       const retailFog = cloudWorld === 'retail-unexplored';
-      const fog = cloudWorld === 'unexplored' || retailFog && retailFogVisible(view.yaw);
+      const fog = cloudWorld === 'unexplored' || retailFog && retailFogVisible(view.yaw, band);
+      const [fogCenter, fogRadius] = band;
       const driftX = Math.cos(time * tau);
       const driftY = Math.sin(time * tau);
       data.fill(0);
@@ -316,12 +331,11 @@ function softwareSurface(canvas) {
             blue = pixels[pixel + 2] + foam * .96;
             if (fog) {
               const longitude = Math.PI - u * tau;
-              const west = longitude < -1.6 ? longitude + tau : longitude;
+              const offset = Math.abs(u - fogCenter);
               const latitude = Math.PI * (.5 - v);
               const polar = Math.abs(Math.sin(latitude));
               const coverage = retailFog
-                ? smoothStep(fogStart, fogOpaqueStart, west) *
-                  (1 - smoothStep(fogOpaqueEnd, fogEnd, west)) *
+                ? (1 - smoothStep(fogRadius * .63, fogRadius, Math.min(offset, 1 - offset))) *
                   (1 - smoothStep(.83, .98, polar))
                 : Math.max(smoothStep(.78, .99, polar), smoothStep(-.18, .64, -Math.cos(latitude) * Math.cos(longitude)));
               if (coverage > 0) {

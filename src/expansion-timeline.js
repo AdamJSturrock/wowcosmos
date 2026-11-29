@@ -1,20 +1,20 @@
 export const expansions = [
-  { id: 'classic', name: 'Classic', year: 2004, edition: 'classic', sigil: '✦' },
-  { id: 'burning-crusade', name: 'The Burning Crusade', year: 2007, regions: ['outland'], sigil: '◬' },
-  { id: 'wrath', name: 'Wrath of the Lich King', year: 2008, regions: ['northrend'], sigil: '❄' },
-  { id: 'cataclysm', name: 'Cataclysm', year: 2010, regions: ['the-maelstrom', 'vashjir'], sigil: 'ϟ' },
-  { id: 'mists', name: 'Mists of Pandaria', year: 2012, regions: ['pandaria'], sigil: '◎' },
-  { id: 'warlords', name: 'Warlords of Draenor', year: 2014, regions: ['draenor'], sigil: '⬟' },
-  { id: 'legion', name: 'Legion', year: 2016, regions: ['broken-isles', 'argus', 'mardum'], sigil: '♢' },
-  { id: 'battle-for-azeroth', name: 'Battle for Azeroth', year: 2018, regions: ['zandalar', 'kul-tiras'], sigil: '⚓' },
-  { id: 'shadowlands', name: 'Shadowlands', year: 2020, regions: ['shadowlands'], sigil: '◈' },
-  { id: 'dragonflight', name: 'Dragonflight', year: 2022, regions: ['dragon-isles', 'emerald-dream'], sigil: '✧' },
-  { id: 'the-war-within', name: 'The War Within', year: 2024, regions: ['khaz-algar'], sigil: '⬢' },
-  { id: 'midnight', name: 'Midnight', year: 2026, edition: 'retail', sigil: '☾' },
+  { id: 'classic', name: 'Classic', year: 2004, edition: 'classic' },
+  { id: 'burning-crusade', name: 'The Burning Crusade', year: 2007, regions: ['outland'] },
+  { id: 'wrath', name: 'Wrath of the Lich King', year: 2008, regions: ['northrend'] },
+  { id: 'cataclysm', name: 'Cataclysm', year: 2010, regions: ['the-maelstrom', 'vashjir'] },
+  { id: 'mists', name: 'Mists of Pandaria', year: 2012, regions: ['pandaria'] },
+  { id: 'warlords', name: 'Warlords of Draenor', year: 2014, regions: ['draenor'] },
+  { id: 'legion', name: 'Legion', year: 2016, regions: ['broken-isles', 'argus', 'mardum'] },
+  { id: 'battle-for-azeroth', name: 'Battle for Azeroth', year: 2018, regions: ['zandalar', 'kul-tiras'] },
+  { id: 'shadowlands', name: 'Shadowlands', year: 2020, regions: ['shadowlands'] },
+  { id: 'dragonflight', name: 'Dragonflight', year: 2022, regions: ['dragon-isles', 'emerald-dream'] },
+  { id: 'the-war-within', name: 'The War Within', year: 2024, regions: ['khaz-algar'] },
+  { id: 'midnight', name: 'Midnight', year: 2026, edition: 'retail' },
 ];
 
 export const foreverExpansion = {
-  id: 'forever', name: 'Forever', year: 2026, edition: 'forever', sigil: '∞',
+  id: 'forever', name: 'Forever', year: 2026, edition: 'forever',
 };
 
 export const expansionById = new Map(
@@ -27,9 +27,14 @@ export function expansionAt(edition, id) {
   return expansionById.get(edition === 'retail' ? 'midnight' : edition);
 }
 
+const releaseYears = new Map(expansions.flatMap(era => (era.regions || []).map(id => [id, era.year])));
+for (const id of ['azeroth', 'kalimdor', 'eastern-kingdoms']) releaseYears.set(id, expansions[0].year);
+
+export function availableAtExpansion(expansion, regionId) {
+  return !expansion.regions || (releaseYears.get(regionId) ?? expansions.at(-1).year) <= expansion.year;
+}
+
 export function worldsForExpansion(catalog, expansion) {
   if (expansion === foreverExpansion) return [...catalog.worlds, 'skywall'];
-  if (!expansion.regions) return catalog.worlds;
-  const released = new Set(expansions.filter(era => era.year <= expansion.year).flatMap(era => era.regions || []));
-  return catalog.worlds.filter(id => id === 'azeroth' || released.has(id));
+  return catalog.worlds.filter(id => availableAtExpansion(expansion, id));
 }

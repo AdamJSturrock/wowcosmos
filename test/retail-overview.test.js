@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions, focusFor, regionAnchor } from '../src/editions.js';
 import { chartPoint, regionChart, worldChart } from '../src/map-projection.js';
-import { editableRetailRegions, retailCoordinateExport, withRetailPlacement } from '../src/retail-layout-editor.js';
+import { editableRetailRegions, retailCoordinateExport, retailPlacementDefaults, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
-import { initialView } from '../src/sphere.js';
+import { initialView, textureBounds, worldXNear, wrappedLayerLefts } from '../src/sphere.js';
 
 test('Retail continent selections complete the shared world artwork transition', () => {
   assert.ok(initialView.scale < retailDetailReveal[0]);
@@ -47,4 +47,31 @@ test('Retail moves translate zone geometry, attached maps and exported coordinat
     assert.deepEqual(moved.targets.get(id)[0].paths[0][0], [x + 18, y - 11]);
   }
   assert.deepEqual(regionChart(moved.regionById.get('khaz-algar')), regionChart(retail.regionById.get('khaz-algar')));
+});
+
+
+test('Cartographic defaults match the supplied coordinates and Lore has separate scales', () => {
+  const { retail } = editions;
+  const cartographic = withRetailPlacement(retail, retailPlacementDefaults(retail, 'cartographic'));
+  const lore = withRetailPlacement(retail, retailPlacementDefaults(retail, 'lore'), 'lore');
+  const expected = retailCoordinateExport(cartographic).regions;
+  assert.ok(expected.find(region => region.id === 'kalimdor').chartBounds.every((value, index) =>
+    Math.abs(value - [-413.41699, 34.36535, 771.61889, 636.62083][index]) < .00002));
+  assert.equal(expected.find(region => region.id === 'vashjir').longitude, 90.88862);
+  assert.equal(retailCoordinateExport(lore).layout, 'lore');
+  assert.equal(lore.placement.pandaria.scale, .47);
+  const [originalX, originalY] = regionAnchor('retail', retail.regionById.get('eastern-kingdoms'));
+  const parent = lore.regionById.get('eastern-kingdoms');
+  const [movedX, movedY] = regionAnchor('retail', parent);
+  const child = retail.targets.get('vashjir')[0].paths[0][0];
+  const transformed = lore.targets.get('vashjir')[0].paths[0][0];
+  assert.ok(Math.abs(transformed[0] - (movedX + (child[0] - originalX) * .97)) < .00001);
+  assert.ok(Math.abs(transformed[1] - (movedY + (child[1] - originalY) * .97)) < .00001);
+});
+
+test('a continent crossing the texture seam paints and picks on both sides', () => {
+  const [left, , span] = textureBounds;
+  assert.deepEqual(wrappedLayerLefts(left - 40, 90, left, span), [left - 40, left + span - 40]);
+  assert.deepEqual(wrappedLayerLefts(left + span + 10, 50, left, span), [left + span + 10 - span]);
+  assert.equal(worldXNear(left + span - 7, left + 4), left + span - 7 - span);
 });

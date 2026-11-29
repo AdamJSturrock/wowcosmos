@@ -11,6 +11,19 @@ export const textureBounds = [
   Math.PI / latitudeScale,
 ];
 
+// Use the longitude equivalent nearest a particular unwrapped chart frame.
+export function worldXNear(x, reference) {
+  const span = textureBounds[2];
+  return x + Math.round((reference - x) / span) * span;
+}
+
+export function wrappedLayerLefts(left, width, frameLeft, frameWidth) {
+  const span = textureBounds[2];
+  const first = Math.floor((frameLeft - left - width) / span) + 1;
+  const last = Math.ceil((frameLeft + frameWidth - left) / span) - 1;
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => left + (first + index) * span);
+}
+
 export const initialView = { yaw: .1, pitch: .04, scale: 1 };
 export function centeredView(x, y, scale) {
   return {

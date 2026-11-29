@@ -1,3 +1,4 @@
+import { addCosmicRelations } from './cosmic-relations.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { createMoonFocus } from './moon-focus.js';
@@ -21,25 +22,25 @@ const moons = [
 ];
 
 const desktop = {
-  sun: [.26,.52,.19], azeroth: [.46,.46,.27],
+  sun: [.46,.13,.16], azeroth: [.46,.46,.27],
   'white-lady': [.39,.29,.039], 'blue-child': [.52,.31,.026],
   outland: [.65,.30,.14], draenor: [.73,.49,.13], argus: [.86,.16,.18],
   'emerald-dream': [.24,.22,.15], shadowlands: [.62,.68,.15],
-  skywall: [.73,.44,.19], predacea: [.39,.79,.17],
+  skywall: [.73,.44,.19], predacea: [.46,.79,.17],
 };
 const compact = {
-  sun: [.13,.46,.17], azeroth: [.45,.47,.35],
+  sun: [.45,.16,.15], azeroth: [.45,.47,.35],
   'white-lady': [.32,.34,.045], 'blue-child': [.54,.365,.032],
-  outland: [.57,.195,.19], draenor: [.82,.37,.16], argus: [.84,.105,.19],
-  'emerald-dream': [.20,.18,.20], shadowlands: [.76,.66,.22],
-  skywall: [.80,.47,.22], predacea: [.36,.78,.23],
+  outland: [.68,.25,.16], draenor: [.83,.42,.16], argus: [.87,.135,.16],
+  'emerald-dream': [.17,.22,.18], shadowlands: [.76,.66,.22],
+  skywall: [.80,.47,.22], predacea: [.45,.76,.20],
 };
 const historical = {
-  ...desktop, sun: [.25,.46,.29], azeroth: [.49,.48,.39],
+  ...desktop, sun: [.49,.14,.19], azeroth: [.49,.48,.39],
   'white-lady': [.40,.24,.046], 'blue-child': [.58,.29,.030],
 };
 const historicalCompact = {
-  ...compact, sun: [.15,.45,.21], azeroth: [.45,.49,.39],
+  ...compact, sun: [.45,.16,.18], azeroth: [.45,.49,.39],
 };
 const bodyGlows = {
   sun: ['#ffd18abb', '#e55b1f45', '#d7500000'],
@@ -346,6 +347,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
 
   const observatory = addObservatory(element);
+  const refreshRelations = addCosmicRelations(element, onSelect);
   const [azeroth] = bodies;
   const painted = new Set();
   let edition = 'retail';
@@ -497,6 +499,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         button.disabled = unavailable;
         button.inert = unavailable;
       }
+      refreshRelations(available);
       observatory.inert = edition !== 'retail';
       observatory.toggleAttribute('data-unavailable', observatory.inert);
       if (changed) painted.delete(azeroth.id);

@@ -1,5 +1,5 @@
 import { polygon, zoneCells } from './geometry.js';
-import { centeredView, projectSphere, subdividePath, textureBounds } from './sphere.js';
+import { centeredView, projectSphere, subdividePath, textureBounds, wrappedLayerLefts } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
 import { maelstromRegion } from './retail-maelstrom.js';
 
@@ -136,11 +136,16 @@ export function composeChart(base, layers, transparent = false) {
   const paint = stage.getContext('2d');
   for (const { image, rect, edge = .08, masked, opacity = 1 } of layers) {
     const [x, y, width, height] = rect;
-    const placement = [(x - worldX) / worldWidth * canvas.width, (y - worldY) / worldHeight * canvas.height,
-      width / worldWidth * canvas.width, height / worldHeight * canvas.height];
+    const top = (y - worldY) / worldHeight * canvas.height;
+    const draw = tile => {
+      for (const left of wrappedLayerLefts(x, width, worldX, worldWidth)) {
+        context.drawImage(tile, (left - worldX) / worldWidth * canvas.width, top,
+          width / worldWidth * canvas.width, height / worldHeight * canvas.height);
+      }
+    };
     context.globalAlpha = opacity;
     if (masked) {
-      context.drawImage(image, ...placement);
+      draw(image);
       continue;
     }
     stage.width = image.naturalWidth || image.width;
@@ -156,7 +161,7 @@ export function composeChart(base, layers, transparent = false) {
       paint.fillStyle = gradient;
       paint.fillRect(0, 0, w, h);
     }
-    context.drawImage(stage, ...placement);
+    draw(stage);
   }
   return canvas;
 }
@@ -198,8 +203,10 @@ export function composeRetailWorld(image, regions, canonical = new Set()) {
     }
     mask.putImageData(pixels, 0, 0);
     const [x, y, w, h] = chartRect(worldChart, placement);
-    context.drawImage(patch, (x - worldX) / spanX * canvas.width, (y - worldY) / spanY * canvas.height,
-      w / spanX * canvas.width, h / spanY * canvas.height);
+    for (const left of wrappedLayerLefts(x, w, worldX, spanX)) {
+      context.drawImage(patch, (left - worldX) / spanX * canvas.width, (y - worldY) / spanY * canvas.height,
+        w / spanX * canvas.width, h / spanY * canvas.height);
+    }
   }
   for (const region of areas) {
     if (canonical.has(region.id)) continue;

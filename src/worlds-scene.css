@@ -432,3 +432,53 @@
 }
 @keyframes world-sky-handoff { from { opacity: 0; } to { opacity: 1; } }
 @keyframes world-markers-handoff { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
+
+.worlds-cosmology-launch {
+  position: absolute; top: 17px; right: 156px; z-index: 2;
+  border: 1px solid #80795e; border-radius: 5px;
+  padding: 8px 11px; background: #171a1ded; color: #f2e2b6;
+  font: 600 11px/1.2 var(--sans,sans-serif);
+}
+.worlds-observatory[data-unavailable] ~ .worlds-cosmology-launch { right: 18px; }
+.has-moon-focus > .worlds-cosmology-launch { visibility: hidden; }
+.worlds-cosmology {
+  box-sizing: border-box; width: min(650px, calc(100% - 22px)); max-height: 90dvh;
+  overflow-y: auto; padding: clamp(16px, 3vw, 28px); border: 1px solid #716c56;
+  border-radius: 9px; color: #e8e2ce;
+  background: radial-gradient(ellipse at 50% 42%,#283646,#111a26 60%,#0a101b);
+}
+.worlds-cosmology::backdrop { background: #05090ebd; }
+.worlds-cosmology header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.worlds-cosmology h2, .worlds-cosmology h3, .worlds-cosmology p { margin: 0; }
+.worlds-cosmology h2 { color: #ffedc1; font: 500 clamp(23px,4vw,33px)/1.1 var(--title,Georgia,serif); }
+.worlds-cosmology header p { margin: 5px 0 12px; font-size: 12px; color: #c1c6c9; }
+.worlds-cosmology button { background: #14202b; color: #e4e0ce; border: 1px solid #757766; border-radius: 4px; }
+.worlds-cosmology button:hover, .worlds-cosmology-launch:hover { background: #283749; }
+.worlds-cosmology form button { font-size: 21px; width: 34px; height: 34px; }
+.cosmology-wheel {
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px 2px;
+  grid-template-areas: ". light ." "life . disorder" ". reality ." "order . death" ". shadow .";
+  padding: 9px 0; text-align: center;
+  background: radial-gradient(ellipse at center,transparent 29%,#a4b3bc35 29.4%,transparent 30%,transparent 44%,#899bb530 44.3%,transparent 45%);
+}
+.cosmology-force { align-self: center; padding: 4px 0; background: radial-gradient(ellipse at center,#182230 43%,transparent 72%); }
+.cosmology-force[data-force=light] { grid-area:light; }
+.cosmology-force[data-force=life] { grid-area:life; }
+.cosmology-force[data-force=disorder] { grid-area:disorder; }
+.cosmology-force[data-force=order] { grid-area:order; }
+.cosmology-force[data-force=death] { grid-area:death; }
+.cosmology-force[data-force=shadow] { grid-area:shadow; }
+.cosmology-force h3, .cosmology-reality h3 { font: 600 clamp(16px, 2.8vw, 23px)/1.1 var(--title,Georgia,serif); color: var(--force-color,#eed7a1); }
+.cosmology-force p, .cosmology-reality p { margin: 3px 0; font-size: 12px; }
+.cosmology-force small { color: #c0c8ce; font-size: 11px; }
+.cosmology-reality { grid-area:reality; align-self:center; }
+.cosmology-elements,.cosmology-destinations { border-top:1px solid #74736460; padding-top:9px; margin-top:9px; }
+.cosmology-elements h3,.cosmology-destinations h3 { font:600 15px var(--title,Georgia,serif); color:#ecd6a5; }
+.cosmology-elements p, .cosmology-destinations div { margin-top:5px; font-size:13px; }
+.cosmology-destinations div { display:flex; flex-wrap:wrap; gap:5px; }
+.cosmology-destinations button { padding:5px 9px; font-size:12px; }
+.worlds-cosmology footer { margin-top:12px; color:#b7cbd9; font-size:11px; }
+@media (max-width:780px) {
+  .worlds-cosmology-launch { top:10px; right:135px; }
+  .worlds-observatory[data-unavailable] ~ .worlds-cosmology-launch { right:10px; }
+}
