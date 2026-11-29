@@ -170,8 +170,7 @@ const zoneGroups = {
     ["Zaralek Cavern", 14022, [.4872, .455, .5472, .544], "portal", undefined, [.5172, .4995]],
   ],
   "khaz-algar": [
-    // Positions register to the painted 11.2 Khaz Algar diagram. Its links to
-    // the underground settlements and K'aresh portal are navigation targets.
+    // Positions register to the painted 11.2 Khaz Algar diagram.
     ["Isle of Dorn", 14717, [.555, .056, .934, .425], undefined, undefined, [.745, .226]],
     ["Dornogal", 14771, [.647, .130, .702, .240], "capital", undefined, [.674, .187]],
     ["The Ringing Deeps", 14795, [.495, .346, .746, .817], undefined, undefined, [.571, .575]],
@@ -179,8 +178,6 @@ const zoneGroups = {
     ["Azj-Kahet", 14752, [.305, .607, .590, .924], undefined, undefined, [.445, .750]],
     ["City of Threads", 14753, [.350, .804, .460, .939], "hub", "hub", [.410, .870]],
     ["Undermine", 15347, [.735, .587, .931, .902], undefined, undefined, [.826, .741]],
-    ["K'aresh", 15336, [.108, .075, .253, .349], "portal", undefined, [.177, .196]],
-    ["Tazavesh, the Veiled Market", 15781, undefined],
     ["Siren Isle", 10416, undefined],
   ],
   "quelthalas": [
@@ -250,9 +247,12 @@ export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =
   rows.map(([name, asset, bounds, kind, id = zoneId(name), explicitAnchor]) => {
     const anchor = explicitAnchor || (bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]);
     const mapHubAsset = typeof asset === 'string' && asset.startsWith('Zone_');
-    const image = mapHubAsset ? zoneArt + asset : wowheadMap(asset);
+    const map = mapHubAsset ? zoneArt + asset : wowheadMap(asset);
+    const detachedCityChart = id === 'dalaran-broken-isles';
+    const image = detachedCityChart ? new URL('./dalaran-broken-isles.webp', import.meta.url).href : map;
     const [faction, zone] = cities[id] || [];
     const layout = region === 'broken-isles' ? brokenIslesZoneLayout(id, bounds, highmountainBounds) : {};
-    return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : image, image, ...layout };
+    return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : map, image,
+      ...(detachedCityChart ? { detachedCityChart: true } : {}), ...layout };
   })
 );

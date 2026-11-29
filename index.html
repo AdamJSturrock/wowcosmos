@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131c20">
   <meta name="description" content="Explore the worlds, continents, zones and capitals of World of Warcraft.">
-  <title>Azeroth Atlas · World of Warcraft</title>
+  <title>World of Warcraft Explorer</title>
   <link rel="stylesheet" href="./src/atlas.css">
   <link rel="stylesheet" href="./src/artwork.css">
   <link rel="stylesheet" href="./src/worlds-scene.css">
@@ -18,9 +18,9 @@
     <aside id="index" class="index" aria-label="Atlas directory">
       <div class="index-top">
         <div class="index-heading">
-          <a class="brand" href="#world" aria-label="Azeroth Atlas home">
-            <span class="brand-mark" aria-hidden="true">✦</span>
-            <span>AZEROTH <strong>ATLAS</strong><small>WORLD OF WARCRAFT</small></span>
+          <a class="brand explorer-brand" href="#world" aria-label="World of Warcraft Explorer home">
+            <img src="./src/world-of-warcraft-logo.webp" alt="" width="700" height="277">
+            <span aria-hidden="true">Explorer</span>
           </a>
           <button type="button" class="index-close" aria-label="Collapse directory" aria-controls="index"><span aria-hidden="true">‹</span></button>
         </div>
@@ -36,10 +36,11 @@
     <div class="map-panel">
     <main class="map-shell" aria-label="Interactive atlas">
       <div class="map-navigation">
-        <button type="button" class="index-open" aria-controls="index" aria-expanded="false" aria-label="Expand atlas directory"><span class="brand-mark" aria-hidden="true"></span><span>Azeroth Atlas</span><span aria-hidden="true">›</span></button>
+        <button type="button" class="index-open" aria-controls="index" aria-expanded="false" aria-label="Expand atlas directory"><img src="./src/world-of-warcraft-logo.webp" alt="" width="700" height="277"><span>Explorer</span><span aria-hidden="true">›</span></button>
         <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
       </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
+        <button id="cosmic-forces-toggle" type="button" aria-haspopup="dialog">Cosmic forces</button>
         <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
         <button id="capitals-toggle" type="button" aria-label="Overlay surface capital maps" aria-pressed="false">City maps</button>
@@ -68,7 +69,7 @@
         </div>
         <button id="flights-toggle" type="button" aria-pressed="false"><span aria-hidden="true">⌁</span> Flights</button>
       </div>
-      <div id="worlds-scene" hidden aria-label="Worlds of Warcraft"></div>
+      <div id="worlds-scene" hidden tabindex="0" aria-label="Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset."></div>
       <div id="globe-view" class="globe-view" role="group" tabindex="0" aria-label="3D globe of Azeroth. Drag or use arrow keys to rotate.">
         <canvas class="globe-surface" aria-hidden="true"></canvas>
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>

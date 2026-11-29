@@ -106,7 +106,7 @@ export function loadMoonSurface(id) {
   return textures.get(id);
 }
 
-export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0 } = {}, light = [-.35, .2, .91]) {
+export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1 } = {}, light = [-.35, .2, .91]) {
   let frame = frames.get(canvas);
   if (!frame || frame.image.width !== canvas.width || frame.image.height !== canvas.height) {
     const context = canvas.getContext('2d');
@@ -115,8 +115,8 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
   }
   const { image, context } = frame;
   const radius = Math.min(image.width, image.height) * .445 * zoom;
-  const cX = image.width / 2 + panX * image.width;
-  const cY = image.height / 2 + panY * image.height;
+  const cX = image.width / 2;
+  const cY = image.height / 2;
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
   const [lightX, lightY, lightZ] = light;
@@ -163,7 +163,7 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
 }
 
 export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, autoRotate = true } = {}) {
-  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+  const view = { yaw: 0, pitch: 0, zoom: 1 };
   let active = false;
   let texture;
   let sunlight;
@@ -217,7 +217,7 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
     stop();
     view.yaw = (view.yaw + dx) % tau;
     view.pitch = clamp(view.pitch + dy, -1.47, 1.47);
-    view.zoom = clamp(view.zoom * zoom, .55, 3.5);
+    view.zoom = clamp(view.zoom * zoom, .55, 1.06);
     paint();
   }
 
@@ -255,17 +255,12 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
     if (![0, 2].includes(event.button) || pointer) return;
     canvas.setPointerCapture(event.pointerId);
     stop();
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pan: event.shiftKey || event.button === 2 };
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
     canvas.classList.add('dragging');
   });
   canvas.addEventListener('pointermove', event => {
     if (event.pointerId !== pointer?.id || touches.size > 1) return;
-    if (pointer.pan) {
-      const size = canvas.getBoundingClientRect().width;
-      view.panX = clamp(view.panX + (event.clientX - pointer.x) / size, -.6, .6);
-      view.panY = clamp(view.panY + (event.clientY - pointer.y) / size, -.6, .6);
-      paint();
-    } else change((pointer.x - event.clientX) * .009, (event.clientY - pointer.y) * .009);
+    change((pointer.x - event.clientX) * .009, (event.clientY - pointer.y) * .009);
     pointer.x = event.clientX;
     pointer.y = event.clientY;
   });
@@ -282,13 +277,6 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
       '+': [0, 0, 1.13], '=': [0, 0, 1.13], '-': [0, 0, .88] };
     if (!keys[event.key]) return;
     event.preventDefault();
-    if (event.shiftKey && event.key.startsWith('Arrow')) {
-      view.panX = clamp(view.panX + (event.key === 'ArrowRight' ? .06 : event.key === 'ArrowLeft' ? -.06 : 0), -.6, .6);
-      view.panY = clamp(view.panY + (event.key === 'ArrowDown' ? .06 : event.key === 'ArrowUp' ? -.06 : 0), -.6, .6);
-      stop();
-      paint();
-      return;
-    }
     change(...keys[event.key]);
   });
 
@@ -299,7 +287,7 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
       texture = undefined;
       frames.get(canvas)?.context.clearRect(0, 0, canvas.width, canvas.height);
       sunlight = light;
-      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 });
+      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
       loadMoonSurface(id).then(surface => {
         if (!active || current !== request) return;
         texture = surface;
@@ -313,18 +301,12 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
       canvas.classList.remove('dragging');
       stop();
     },
-    pan(dx, dy) {
-      stop();
-      view.panX = clamp(view.panX + dx, -.6, .6);
-      view.panY = clamp(view.panY + dy, -.6, .6);
-      paint();
-    },
     zoom(factor) {
       change(0, 0, factor);
     },
     refresh: paint,
     reset() {
-      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 });
+      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
       paint();
       start();
     },

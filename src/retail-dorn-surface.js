@@ -6,6 +6,24 @@ export const isleOfDornSurface = {
   bounds: [.154, 1.04, .284, 1.134],
 };
 
+export const dornSurfaceZoom = 3.25;
+export const isDornSurface = (region, place) => region?.id === 'khaz-algar' && place?.id === 'isle-of-dorn';
+
+// Outline of the underground cross-section on the published Khaz Algar
+// plate, in 740 × 493 registration. The separate surface island and portal
+// vignettes are outside this path.
+const khazCutaway = 'M103 214L142 194 174 177 205 161 237 143 267 130 305 118 334 121 361 126 339 136 325 153 340 167 363 182 390 192 416 187 441 194 465 212 477 244 494 261 487 276 502 288 486 297 476 310 482 329 493 335 513 329 528 339 520 354 542 366 530 378 504 385 479 374 456 369 437 382 420 396 431 421 420 431 398 431 390 445 381 450 365 445 351 453 331 459 310 466 290 453 264 453 254 439 264 426 263 403 276 389 253 382 247 365 229 353 228 335 217 322 193 333 204 317 185 310 168 318 153 311 130 312 136 300 120 290 117 276 129 268 120 252 119 229Z';
+
+export function dornDepthPreview(image, x, y, width, opacity) {
+  const scale = width / 444;
+  return `<defs><clipPath id="khaz-depth-mask"><path d="${khazCutaway}"/></clipPath></defs>
+    <g class="dorn-depth-preview" aria-hidden="true" opacity="${opacity}"
+      transform="translate(${x - width / 2},${y}) scale(${scale}) translate(-100,-117)">
+      <image href="${image}" width="740" height="493" clip-path="url(#khaz-depth-mask)" preserveAspectRatio="none"/>
+      <path d="${khazCutaway}" fill="none" stroke="#754e31" stroke-width="2.5"/>
+    </g>`;
+}
+
 const crop = [378, 788, 118, 96];
 // Traced in the magnified overview crop, before the world placement.
 const coast = [

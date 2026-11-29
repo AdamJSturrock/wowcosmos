@@ -1,3 +1,5 @@
+import { kezanSurface, lostIslesAspect, lostIslesOutline, lostIslesSurface, riftSurface } from './maelstrom-surface-art.js';
+
 const artwork = id => `https://wow.zamimg.com/images/wow/maps/enus/original/${id}.jpg`;
 const maelstromArt = new URL('./maelstrom-the-maelstrom.webp', import.meta.url).href;
 const riftArt = new URL('./maelstrom-the-maelstrom-rift.webp', import.meta.url).href;
@@ -21,11 +23,15 @@ export const maelstromRegion = {
 export const deepholm = {
   id: 'deepholm',
   name: 'Deepholm',
-  region: maelstromRegion.id,
-  chartParent: 'the-maelstrom-rift',
-  kind: 'portal',
+  world: 'deepholm',
+  element: 'Earth',
+  subtitle: 'Elemental Plane of Earth',
+  description: 'Therazane’s realm beyond the Maelstrom Rift.',
+  projection: 'plane',
+  standaloneChart: true,
+  chartSize: [1009, 673],
   art: 'https://www.wowhead.com/zone=5042/deepholm',
-  image: artwork(5042),
+  image: new URL('./deepholm-chart.webp', import.meta.url).href,
 };
 
 export const maelstromRift = {
@@ -38,7 +44,6 @@ export const maelstromRift = {
     [.531, .346], [.528, .380], [.597, .384], [.572, .421], [.487, .444], [.425, .402],
     [.393, .342], [.387, .267], [.405, .203], [.451, .156]]],
   kind: 'portal',
-  chartLinks: ['deepholm'],
   art: 'https://www.wowhead.com/zone=5416/the-maelstrom',
   image: riftArt,
 };
@@ -97,7 +102,8 @@ function sourceFrame(zone, project) {
   const [left, top, right, bottom] = zone.bounds;
   const { center, width } = surfaceIslands[zone.id];
   const [x, y] = project(...center);
-  const height = width * (bottom - top) * 667 / ((right - left) * 1000);
+  const height = zone.id === 'the-lost-isles' ? width / lostIslesAspect :
+    width * (bottom - top) * 667 / ((right - left) * 1000);
   return [x - width / 2, y - height / 2, width, height];
 }
 
@@ -112,11 +118,13 @@ export function maelstromGlobeZones([worldLeft, worldTop, worldWidth, worldHeigh
     const [sourceLeft, sourceTop, sourceRight, sourceBottom] = zone.bounds;
     const sourcePoint = ([u, v]) => regionPoint(x + width * (u - sourceLeft) / (sourceRight - sourceLeft),
       y + height * (v - sourceTop) / (sourceBottom - sourceTop));
+    const nativePoint = ([u, v]) => regionPoint(x + u * width, y + v * height);
+    const lostIsles = zone.id === 'the-lost-isles';
     return {
       ...zone,
       bounds: [...regionPoint(x, y), ...regionPoint(x + width, y + height)],
-      outline: zone.outline.map(ring => ring.map(sourcePoint)),
-      anchor: sourcePoint(zone.anchor),
+      outline: lostIsles ? lostIslesOutline().map(ring => ring.map(nativePoint)) : zone.outline.map(ring => ring.map(sourcePoint)),
+      anchor: lostIsles ? nativePoint([.70, .43]) : sourcePoint(zone.anchor),
     };
   });
   const [x, y] = worldPoint(...maelstromRegion.anchor);
@@ -125,22 +133,38 @@ export function maelstromGlobeZones([worldLeft, worldTop, worldWidth, worldHeigh
     const angle = index / 32 * Math.PI * 2;
     return regionPoint(x + rx * Math.cos(angle), y + ry * Math.sin(angle));
   });
-  return [...islands, deepholm, { ...maelstromRift, anchor: regionPoint(x, y),
+  return [...islands, { ...maelstromRift, anchor: regionPoint(x, y),
     bounds: [...regionPoint(x - rx, y - ry), ...regionPoint(x + rx, y + ry)], outline: [ring] }];
 }
 
+const surfaceZoom = new Map([
+  ['the-maelstrom-rift', 3.45], ['kezan', 9.8], ['the-lost-isles', 11.4],
+]);
+
+export function isMaelstromSurface(region, place) {
+  return region?.id === maelstromRegion.id && surfaceZoom.has(place?.id);
+}
+
 export function maelstromChart(region, place) {
-  if (region?.id !== maelstromRegion.id || !place || place.id === region.id) return region;
+  if (region?.id !== maelstromRegion.id || !place?.chartParent) return region;
   return { ...region, projection: 'plane', standaloneChart: true, chartSize: [1000, 667] };
+}
+
+export function maelstromSurfaceFocus(region, place, chartPoint, regionChart) {
+  if (!isMaelstromSurface(region, place)) return null;
+  return { point: chartPoint(regionChart(region), ...place.anchor), scale: surfaceZoom.get(place.id) };
 }
 
 export function containsMaelstromRift(x, y, [centerX, centerY]) {
   return Math.hypot((x - centerX) / riftRadius[0], (y - centerY) / riftRadius[1]) <= 1;
 }
 
-export function goblinSurfaceLayers(image, project) {
+export function goblinSurfaceLayers(image, project, lostIslesSource) {
   return Object.keys(surfaceIslands).map(id => {
     const zone = goblinStartingZones.find(zone => zone.id === id);
+    if (id === 'the-lost-isles' && lostIslesSource) {
+      return { id, image: lostIslesSurface(lostIslesSource), rect: sourceFrame(zone, project), masked: true };
+    }
     const { bounds, outline } = zone;
     const [left, top, right, bottom] = bounds;
     const dx = left * image.naturalWidth;
@@ -164,4 +188,17 @@ export function goblinSurfaceLayers(image, project) {
     paint.drawImage(image, -dx, -dy);
     return { id, image: canvas, rect: sourceFrame(zone, project), masked: true };
   });
+}
+
+
+export function maelstromDetailLayers(islands, rift, kezan, project) {
+  const layers = islands.map(island => island.id === 'kezan' && kezan
+    ? { ...island, image: kezanSurface(island.image, kezan) } : island);
+  if (rift) {
+    const [left, top, right, bottom] = maelstromRegion.bounds;
+    const [x, y] = project(left, top);
+    const [endX, endY] = project(right, bottom);
+    layers.push({ id: maelstromRift.id, image: riftSurface(rift), rect: [x, y, endX - x, endY - y], masked: true });
+  }
+  return layers;
 }

@@ -12,7 +12,7 @@ export const expansions = [
   { id: 'battle-for-azeroth', name: 'Battle for Azeroth', year: 2018, regions: ['zandalar', 'kul-tiras'] },
   { id: 'shadowlands', name: 'Shadowlands', year: 2020, regions: ['shadowlands'] },
   { id: 'dragonflight', name: 'Dragonflight', year: 2022, regions: ['dragon-isles', 'emerald-dream'] },
-  { id: 'the-war-within', name: 'The War Within', year: 2024, regions: ['khaz-algar'] },
+  { id: 'the-war-within', name: 'The War Within', year: 2024, regions: ['khaz-algar', 'karesh'] },
   { id: 'midnight', name: 'Midnight', year: 2026, edition: 'retail' },
 ];
 
@@ -32,6 +32,8 @@ export function expansionAt(edition, id) {
 
 const releaseYears = new Map(expansions.flatMap(era => (era.regions || []).map(id => [id, era.year])));
 for (const chart of elementalPlaneCharts) releaseYears.set(chart.id, expansionById.get('cataclysm').year);
+releaseYears.set('brackenhide-hollow', expansionById.get('dragonflight').year);
+releaseYears.set('deepholm', expansionById.get('cataclysm').year);
 releaseYears.set('emerald-dream-echo', releaseYears.get('emerald-dream'));
 releaseYears.set('emerald-dream-early', releaseYears.get('emerald-dream'));
 for (const id of ['azeroth', 'kalimdor', 'eastern-kingdoms']) releaseYears.set(id, expansions[0].year);

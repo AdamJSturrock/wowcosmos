@@ -1,4 +1,4 @@
-import { elementalPlaneCharts } from './elemental-planes.js';
+import { brackenhideHollow, elementalPlaneCharts } from './elemental-planes.js';
 import { classicRegions, classicZones, classicWorldImage, classicWorldSource } from './classic-maps.js';
 import { retailRegions, retailZones, retailWorldImage, retailWorldSource } from './retail-maps.js';
 import { retailSilithusPhases } from './retail-silithus.js';
@@ -12,7 +12,7 @@ import { foreverZoneBounds } from './forever-bounds.js';
 import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
 import { argusLayouts } from './argus-layout.js';
 import { legionInvasionCharts } from './legion-invasions.js';
-import { maelstromChart, maelstromGlobeZones, maelstromRegion } from './retail-maelstrom.js';
+import { deepholm, maelstromChart, maelstromGlobeZones, maelstromRegion, maelstromSurfaceFocus } from './retail-maelstrom.js';
 import { telogrusRiftChart } from './telogrus-rift.js';
 import { registerVashjir, vashjirZones } from './vashjir-layout.js';
 import { aqOutdoor } from './aq-layout.js';
@@ -24,8 +24,10 @@ import { midnightCharts } from './midnight-offworld.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { shadowlandsZones } from './shadowlands-atlas.js';
 import { emeraldDreamLandmarks } from './emerald-dream.js';
+import { dornSurfaceZoom, isDornSurface } from './retail-dorn-surface.js';
 import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
+import { kareshChart, tazaveshMarket } from './karesh.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
 const enlargeContinent = (bounds, [x, y]) =>
@@ -149,11 +151,11 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), ...midnightCharts, ...cosmicRealmCharts, ...elementalPlaneCharts, telogrusRiftChart, ...legionInvasionCharts],
+  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },
-    ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, coiledVaults,
+    ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, coiledVaults, tazaveshMarket,
       { ...aqOutdoor, zone: undefined }],
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };
@@ -164,8 +166,20 @@ export function regionAnchor(edition, region) {
   return chartPoint(worldChart, ...anchor);
 }
 
+export function displayMapRegion(region, place) {
+  if (isDornSurface(region, place)) return { ...region, projection: undefined, diagram: false, standaloneChart: false };
+  if (region?.id === kareshChart.id && place?.id === tazaveshMarket.id) return { ...region, chartSize: place.chartSize };
+  if (place?.detachedCityChart) return { ...region, projection: 'plane', standaloneChart: true, chartSize: [1024, 683] };
+  return maelstromChart(region, place);
+}
+
 export function focusFor(region, zone) {
-  const display = maelstromChart(region, zone);
+  if (isDornSurface(region, zone)) {
+    return { point: chartPoint(worldChart, ...region.surface.anchor), scale: dornSurfaceZoom };
+  }
+  const maelstrom = maelstromSurfaceFocus(region, zone, chartPoint, regionChart);
+  if (maelstrom) return maelstrom;
+  const display = displayMapRegion(region, zone);
   if (display.standaloneChart || ((!zone || zone.id === region.id) && display.projection === 'plane')) {
     return { point: chartPoint(flatMapExtent(display), .5, .5), scale: 1 };
   }

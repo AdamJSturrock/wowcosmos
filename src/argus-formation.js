@@ -1,14 +1,15 @@
 import { createPlanarCrust, drawCrustPreview, rotateCrustPoint } from './argus-surface.js';
+import { argusCrustRadius } from './argus-crust.js';
 
 const netherLight = [.16, .77, .38];
 const fleet = [
   {
     id: 'mardum', action: 'region', name: 'Mardum', title: 'Mardum, the Shattered Abyss · Twisting Nether',
-    anchor: [-.63, .52, -.29], diameter: .36, clearance: .147, rate: .055, drift: .10,
+    anchor: [-.79, .66, -.31], diameter: .36, rate: .055, drift: .085,
   },
   {
     id: 'the-vindicaar', action: 'zone', name: 'The Vindicaar', title: 'The Vindicaar · Lightforged vessel',
-    anchor: [.55, .65, .68], diameter: .29, clearance: .115, rate: .21, drift: .15,
+    anchor: [.72, .67, .63], diameter: .29, rate: .21, drift: .12,
   },
 ];
 
@@ -36,26 +37,6 @@ function paintShip(canvas, image, time, view) {
   context.restore();
 }
 
-function outsideCrust(surface, view, x, y, clearance) {
-  const length = Math.hypot(x, y);
-  if (length < .001) return [x, y];
-  const dx = x / length;
-  const dy = y / length;
-  for (let distance = 1.08; distance >= .35; distance -= .035) {
-    if (surface.pick(dx * distance, dy * distance, view)) {
-      let inside = distance;
-      let outside = distance + .035;
-      for (let i = 0; i < 4; i++) {
-        const middle = (inside + outside) / 2;
-        if (surface.pick(dx * middle, dy * middle, view)) inside = middle;
-        else outside = middle;
-      }
-      return [dx * (inside + clearance), dy * (inside + clearance)];
-    }
-  }
-  return [x, y];
-}
-
 export function createArgusFormation(element, schedule) {
   const bodies = fleet.map(body => {
     const button = document.createElement('button');
@@ -71,10 +52,13 @@ export function createArgusFormation(element, schedule) {
     canvas.height = 156;
     canvas.setAttribute('aria-hidden', 'true');
     const label = document.createElement('span');
+    label.className = 'argus-formation-label';
+    label.setAttribute('aria-hidden', 'true');
+    label.hidden = true;
     label.textContent = body.name;
-    button.append(canvas, label);
-    element.append(button);
-    return { ...body, button, canvas };
+    button.append(canvas);
+    element.append(button, label);
+    return { ...body, button, canvas, label };
   });
   let time = 0;
   let last;
@@ -88,7 +72,7 @@ export function createArgusFormation(element, schedule) {
       mardum ??= createPlanarCrust(bodies[0].canvas, 'mardum');
       lastPaint = -Infinity;
     },
-    update(now, active, motion, center, radius, view, surface) {
+    update(now, active, motion, center, radius, view) {
       if (active && motion && last !== undefined) time += Math.min(60, now - last) / 1000;
       last = active && motion ? now : undefined;
       if (active && !shipArtwork) {
@@ -100,18 +84,28 @@ export function createArgusFormation(element, schedule) {
         shipArtwork.src = new URL('./vindicaar-exterior.webp', import.meta.url);
       }
       const repaint = !motion || now - lastPaint > 42;
-      const narrow = active && element.clientWidth < 560 && view.scale < 1.32;
       for (const body of bodies) {
         const isMardum = body.id === 'mardum';
         body.button.hidden = !active || (isMardum ? !mardumImage : !shipArtwork.naturalWidth);
+        body.label.hidden = body.button.hidden;
         if (body.button.hidden) continue;
         const orbit = Math.sin(time * body.rate);
-        const [x, y, depth] = rotateCrustPoint(body.anchor,
+        const [u, v, w] = body.anchor;
+        const [x, y, depth] = rotateCrustPoint([u, v + .025 * orbit, w],
           { yaw: view.yaw + body.drift * orbit, pitch: view.pitch });
-        const bearing = narrow ? x * .66 : x;
-        const [screenX, screenY] = outsideCrust(surface, view, bearing, y + .025 * orbit, body.clearance);
-        body.button.style.transform = `translate(${center[0] + screenX * radius}px,${center[1] - screenY * radius}px) translate(-50%, -50%)`;
-        body.button.style.width = `${radius * body.diameter * (1 + depth * .15)}px`;
+        const behind = depth < 0;
+        const limbDistance = Math.hypot(x, y) - argusCrustRadius;
+        const opacity = behind ? Math.max(0, Math.min(1, (limbDistance + .12) / .12)) : 1;
+        const size = radius * body.diameter * (1 + depth * .15);
+        const screenX = center[0] + x * radius;
+        const screenY = center[1] - y * radius;
+        body.button.classList.toggle('behind', behind);
+        body.button.style.opacity = opacity;
+        body.button.disabled = opacity < .4;
+        body.button.style.transform = `translate(${screenX}px,${screenY}px) translate(-50%, -50%)`;
+        body.button.style.width = `${size}px`;
+        body.label.style.transform = `translate(${screenX}px,${screenY + size * .282}px) translateX(-50%)`;
+        body.label.style.opacity = Math.max(0, (opacity - .35) / .65);
         if (!repaint) continue;
         if (isMardum) {
           drawCrustPreview(mardum, mardumImage, 224, 156,

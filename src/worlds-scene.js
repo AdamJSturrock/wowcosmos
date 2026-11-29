@@ -4,6 +4,9 @@ import { drawWorldsSky } from './worlds-sky.js';
 import { createMoonFocus } from './moon-focus.js';
 import { drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
+import { legionInvasionCharts } from './legion-invasions.js';
+import { addTitanAtlas, titanCompact, titanDesktop } from './titan-atlas.js';
+import { drawWorldConnections, projectWorldLayout } from './worlds-camera.js';
 
 const choices = [
   { id: 'azeroth', name: 'Azeroth', story: 'The worldsoul', seed: 37 },
@@ -13,6 +16,8 @@ const choices = [
   { id: 'emerald-dream', name: 'Emerald Dream', story: 'Realm of Life' },
   { id: 'shadowlands', name: 'Shadowlands', story: 'Realms of Death' },
   { id: 'skywall', name: 'Zephras Isle', story: 'Skywall' },
+  { id: 'deepholm', name: 'Deepholm', story: 'Elemental Plane of Earth' },
+  { id: 'karesh', name: 'K’aresh', story: 'Shattered homeworld' },
   { id: 'predacea', name: 'Predacea', story: 'Voidstorm' },
 ];
 
@@ -24,16 +29,16 @@ const moons = [
 const desktop = {
   sun: [.46,.13,.16], azeroth: [.46,.46,.27],
   'white-lady': [.39,.29,.039], 'blue-child': [.52,.31,.026],
-  outland: [.65,.30,.14], draenor: [.14,.15,.13], argus: [.86,.16,.18],
+  outland: [.68,.27,.14], draenor: [.14,.15,.13], argus: [.885,.135,.18],
   'emerald-dream': [.25,.34,.15], shadowlands: [.62,.68,.15],
-  skywall: [.73,.44,.19], predacea: [.46,.79,.17],
+  skywall: [.73,.44,.19], deepholm: [.23,.58,.13], karesh: [.344,.698,.132], predacea: [.465,.82,.17],
 };
 const compact = {
   sun: [.45,.16,.15], azeroth: [.45,.47,.35],
   'white-lady': [.32,.34,.045], 'blue-child': [.54,.365,.032],
-  outland: [.68,.25,.16], draenor: [.14,.135,.16], argus: [.87,.135,.16],
+  outland: [.70,.23,.16], draenor: [.14,.135,.16], argus: [.88,.11,.16],
   'emerald-dream': [.18,.30,.18], shadowlands: [.76,.66,.22],
-  skywall: [.80,.47,.22], predacea: [.45,.76,.20],
+  skywall: [.80,.47,.22], deepholm: [.20,.572,.14], karesh: [.405,.666,.17], predacea: [.54,.81,.20],
 };
 const historical = {
   ...desktop, sun: [.49,.14,.19], azeroth: [.49,.48,.39],
@@ -156,7 +161,7 @@ function sunlight(origin, target, width, height) {
   return [x / length, y / length, z / length];
 }
 
-function drawBackground(canvas, width, height, layout, available) {
+function drawBackground(canvas, width, height) {
   const scale = Math.min(window.devicePixelRatio || 1, 1.5);
   const pixelWidth = Math.max(1, Math.round(width * scale));
   const pixelHeight = Math.max(1, Math.round(height * scale));
@@ -166,34 +171,6 @@ function drawBackground(canvas, width, height, layout, available) {
   if (!sky) return;
   sky.scale(scale, scale);
   drawWorldsSky(sky, width, height);
-  if (available.has('argus')) {
-    const [x, y] = layout.argus;
-    const haze = sky.createRadialGradient(x * width, y * height, 0, x * width, y * height, Math.min(width, height) * .40);
-    haze.addColorStop(0, '#7fb33e55');
-    haze.addColorStop(.5, '#62782622');
-    haze.addColorStop(1, '#33482000');
-    sky.fillStyle = haze;
-    sky.fillRect(0, 0, width, height);
-  }
-  const sunX = layout.sun[0] * width;
-  const sunY = layout.sun[1] * height;
-  const glow = sky.createRadialGradient(sunX, sunY, 0, sunX, sunY, 0.36 * Math.min(width, height));
-  glow.addColorStop(0, '#e3894245');
-  glow.addColorStop(1, '#df764500');
-  sky.fillStyle = glow;
-  sky.fillRect(0, 0, width, height);
-  sky.lineWidth = 1;
-  sky.strokeStyle = '#91a7b542';
-  sky.setLineDash([2, 8]);
-  const start = layout.azeroth;
-  for (const { id } of choices) {
-    if (id === 'azeroth' || !available.has(id)) continue;
-    const end = layout[id];
-    sky.beginPath();
-    sky.moveTo(start[0] * width, start[1] * height);
-    sky.quadraticCurveTo((start[0] + end[0]) / 2 * width, (end[1] - 0.11) * height, end[0] * width, end[1] * height);
-    sky.stroke();
-  }
 }
 
 function createBody(className, size = textureSize) {
@@ -293,7 +270,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const background = document.createElement('canvas');
   background.className = 'worlds-background';
   background.setAttribute('aria-hidden', 'true');
-  element.append(background);
+  const connections = createBody('worlds-connections');
+  const connectionInk = connections.getContext('2d');
+  element.append(background, connections);
+  element.tabIndex = 0;
+  element.setAttribute('aria-label', 'Great Dark Beyond. Drag to orbit. Shift-drag to pan. Scroll to zoom.');
   const nether = document.createElement('div');
   nether.className = 'worlds-nether';
   const netherArt = createBody('worlds-nether-sky');
@@ -324,7 +305,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     moon.className = 'worlds-moon';
     moon.dataset.moon = id;
     moon.title = `${name} · Moon of Azeroth`;
-    moon.setAttribute('aria-label', `${name}, moon of Azeroth`);
     moon.setAttribute('aria-label', `Explore ${name}, moon of Azeroth`);
     const disc = createBody('worlds-moon-disc', 104);
     const label = document.createElement('span');
@@ -354,7 +334,35 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
 
   const observatory = addObservatory(element);
-  const refreshRelations = addCosmicRelations(element, onSelect);
+  const relations = addCosmicRelations(element, onSelect);
+  const cameraHome = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+  const camera = { ...cameraHome };
+  const resetView = document.createElement('button');
+  resetView.type = 'button';
+  resetView.className = 'worlds-camera-reset';
+  resetView.textContent = 'Reset view';
+  resetView.hidden = true;
+  resetView.addEventListener('click', () => {
+    Object.assign(camera, cameraHome);
+    resize();
+    element.focus({ preventScroll: true });
+  });
+  element.append(resetView);
+  const rifts = legionInvasionCharts.map(({ id, name }) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'worlds-rift';
+    button.dataset.rift = id;
+    button.setAttribute('aria-label', `${name} · Legion Invasion Point`);
+    const label = document.createElement('span');
+    label.textContent = name;
+    button.append(label);
+    button.addEventListener('click', () => onSelect(id));
+    element.append(button);
+    return { id, button };
+  });
+  const { bodies: titans } = addTitanAtlas(element);
+  const objects = [{id: 'sun', button: sun}, ...bodies, ...satellites, ...rifts, ...titans];
   const [azeroth] = bodies;
   const painted = new Set();
   let edition = 'retail';
@@ -363,12 +371,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   let clock = 0;
   let lastTime;
   let lastBackground;
+  let positions;
+  let lastStrands = -Infinity;
   const nextDraw = new Map();
 
   function paint(body, time) {
     const { id, globe, seed } = body;
     const light = directions.get(id);
-    const yaw = previewYaw(id, time);
+    const yaw = previewYaw(id, time) + camera.yaw * .54;
     painted.add(id);
     if (id === 'azeroth') {
       if (renderAzeroth) body.view = renderAzeroth(globe, edition, yaw, light);
@@ -401,6 +411,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       bodies.forEach(({ id }, index) => nextDraw.set(id, time + index * 32));
     } else clock += Math.min(45, time - lastTime);
     lastTime = time;
+    if (positions && time - lastStrands > 55) {
+      drawWorldConnections(connectionInk, connections.width, connections.height, positions, available, clock);
+      lastStrands = time;
+    }
     for (const body of bodies) {
       if (!available.has(body.id) || body.button.hasAttribute('data-handoff') || time < nextDraw.get(body.id)) continue;
       paint(body, clock);
@@ -435,52 +449,67 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const width = element.clientWidth;
     const height = element.clientHeight;
     const narrow = width < 690 && height > width * 0.78;
-    const layout = available.size > 2 ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
+    const startingLayout = available.size > 2 ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
+    const layout = { ...startingLayout, ...(narrow ? titanCompact : titanDesktop) };
+    const [argusX, argusY] = layout.argus;
+    const horizontal = narrow ? 1.24 : 1;
+    const offsets = [[-.143,.125],[-.099,.166],[-.053,.194],[-.007,.218],[.052,.184],[.074,.132]];
+    rifts.forEach(({ id }, index) => {
+      const [x, y] = offsets[index];
+      layout[id] = [Math.min(.96, argusX + x * horizontal), argusY + y, .033];
+    });
+    positions = projectWorldLayout(layout, camera, width / height);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
     if (!painted.has('sun')) {
       drawBody(sunArt, 'sun');
       painted.add('sun');
     }
-    const objects = [['sun', sun], ...[...bodies, ...satellites].map(body => [body.id, body.button])];
-    for (const [id, node] of objects) {
-      const position = layout[id] || (narrow ? compact : desktop)[id];
-      const [x, y, diameter] = position;
-      const direction = sunlight(layout.sun, position, width, height);
+    for (const { id, button: node } of objects) {
+      const position = positions[id];
+      const [x, y, diameter, depth] = position;
+      const direction = sunlight(positions.sun, position, width, height);
       directions.set(id, direction);
       node.style.setProperty('--world-x', `${x * 100}%`);
       node.style.setProperty('--world-y', `${y * 100}%`);
       const isMoon = node.classList.contains('worlds-moon');
-      const minDiameter = isMoon ? 8 : 58;
+      const minDiameter = isMoon || node.classList.contains('worlds-rift') ? 14 : 38;
       node.style.setProperty('--world-size', `${Math.max(minDiameter, Math.round(unit * diameter))}px`);
+      node.style.zIndex = String(3 + Math.max(0, Math.min(18, Math.round((depth + 1.4) * 6))));
       if (isMoon) {
         node.style.setProperty('--moon-lit-x', `${50 + direction[0] * 40}%`);
         node.style.setProperty('--moon-lit-y', `${50 - direction[1] * 40}%`);
       }
     }
+    element.toggleAttribute('data-camera-moved', Object.keys(cameraHome).some(key => camera[key] !== cameraHome[key]));
+    resetView.hidden = !element.hasAttribute('data-camera-moved');
+    const [netherX, netherY, netherDiameter] = positions.outland;
+    const netherSize = Math.max(38, unit * netherDiameter);
+    nether.style.setProperty('--nether-x', `${netherX * 100}%`);
+    nether.style.setProperty('--nether-y', `${netherY * 100}%`);
+    nether.style.setProperty('--nether-width', `${Math.round(netherSize * 2.90)}px`);
+    nether.style.setProperty('--nether-height', `${Math.round(netherSize * 1.96)}px`);
     for (const body of bodies) {
       if (available.has(body.id) && (!painted.has(body.id) || reducedMotion.matches)) paint(body, clock);
     }
-    for (const moon of satellites) paintSatellite(moon, clock);
     const backgroundKey = [width, height, window.devicePixelRatio, edition, ...available].join('/');
     if (backgroundKey !== lastBackground) {
-      drawBackground(background, width, height, layout, available);
+      drawBackground(background, width, height);
+      connections.width = width;
+      connections.height = height;
       nether.hidden = !available.has('outland');
       if (!nether.hidden) {
-        const [x, y, diameter] = layout.outland;
+        const [, , diameter] = layout.outland;
         const size = Math.max(58, unit * diameter);
         const scale = Math.min(1.5, window.devicePixelRatio || 1);
         const width = Math.round(size * 2.62);
         const height = Math.round(size * 1.75);
-        nether.style.setProperty('--nether-x', `${x * 100}%`);
-        nether.style.setProperty('--nether-y', `${y * 100}%`);
-        nether.style.setProperty('--nether-width', `${width}px`);
-        nether.style.setProperty('--nether-height', `${height}px`);
         netherArt.width = Math.round(width * scale);
         netherArt.height = Math.round(height * scale);
         drawWorldsSky(netherArt.getContext('2d'), netherArt.width, netherArt.height, 'twisting-nether', { overview: true });
       }
       lastBackground = backgroundKey;
     }
+    drawWorldConnections(connectionInk, width, height, positions, available, clock);
   };
   for (const moon of satellites) loadMoonSurface(moon.id).then(texture => {
     moonViews.set(moon.id, texture);
@@ -488,11 +517,74 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
   const observer = new ResizeObserver(resize);
   observer.observe(element);
+  const pointers = new Map();
+  let cameraFrame;
+  let suppressClick = false;
+  const queueResize = () => {
+    if (!cameraFrame) cameraFrame = requestAnimationFrame(() => { cameraFrame = undefined; resize(); });
+  };
+  const setZoom = value => { camera.zoom = Math.min(2.1, Math.max(.55, value)); };
+  const inputBlocked = () => element.inert || element.classList.contains('has-moon-focus') || element.querySelector('dialog[open]');
+  element.addEventListener('pointerdown', event => {
+    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset')) return;
+    if (!pointers.size) suppressClick = false;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  });
+  element.addEventListener('pointermove', event => {
+    const previous = pointers.get(event.pointerId);
+    if (!previous || inputBlocked()) return;
+    const { clientX: x, clientY: y } = event;
+    const dx = x - previous.x, dy = y - previous.y;
+    if (!suppressClick && pointers.size === 1 && Math.hypot(dx, dy) < 5) return;
+    suppressClick = true;
+    if (!element.hasPointerCapture(event.pointerId)) element.setPointerCapture(event.pointerId);
+    if (pointers.size > 1) {
+      const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
+      setZoom(camera.zoom * Math.hypot(x - other.x, y - other.y) / Math.max(1, Math.hypot(previous.x - other.x, previous.y - other.y)));
+    } else if (event.shiftKey) {
+      camera.panX = Math.max(-.65, Math.min(.65, camera.panX + dx / element.clientWidth));
+      camera.panY = Math.max(-.65, Math.min(.65, camera.panY + dy / element.clientHeight));
+    } else {
+      camera.yaw -= dx * .007;
+      camera.pitch = Math.max(-1.5, Math.min(1.5, camera.pitch + dy * .007));
+    }
+    pointers.set(event.pointerId, { x, y });
+    queueResize();
+  });
+  const finishDrag = event => pointers.delete(event.pointerId);
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+  element.addEventListener('click', event => {
+    if (!suppressClick || !event.detail) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  element.addEventListener('wheel', event => {
+    if (inputBlocked()) return;
+    event.preventDefault();
+    setZoom(camera.zoom * Math.exp(Math.max(-180, Math.min(180, -event.deltaY)) * .0017));
+    queueResize();
+  }, { passive: false });
+  element.addEventListener('keydown', event => {
+    if (event.target !== element || inputBlocked()) return;
+    const keys = { ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.13], ArrowDown: [0, .13] };
+    const turn = keys[event.key];
+    if (turn) {
+      camera.yaw += turn[0];
+      camera.pitch = Math.max(-1.5, Math.min(1.5, camera.pitch + turn[1]));
+    } else if (['+', '=', '-'].includes(event.key)) setZoom(camera.zoom * (event.key === '-' ? .87 : 1.15));
+    else if (event.key === 'Home') Object.assign(camera, cameraHome);
+    else return;
+    event.preventDefault();
+    queueResize();
+  });
   element.addEventListener('moonfocuschange', syncMotion);
   document.addEventListener('visibilitychange', resize);
   reducedMotion.addEventListener('change', syncMotion);
 
   return {
+    openCosmology: relations.open,
     pose(id) {
       const body = bodies.find(body => body.id === id);
       if (!body?.view || body.button.disabled) return null;
@@ -507,6 +599,15 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       };
     },
     handoff(id, direction) {
+      const pivot = positions?.[id];
+      if (direction && pivot) {
+        for (const body of [...objects, { id: 'outland', button: nether }]) {
+          const point = positions[body.id];
+          body.button.style.setProperty('--departure-x', `${(point[0] - pivot[0]) * element.clientWidth * 2.3}px`);
+          body.button.style.setProperty('--departure-y', `${(point[1] - pivot[1]) * element.clientHeight * 2.3}px`);
+        }
+        connections.style.transformOrigin = `${pivot[0] * 100}% ${pivot[1] * 100}%`;
+      }
       if (direction) element.dataset.handoff = direction;
       else delete element.dataset.handoff;
       for (const body of bodies) body.button.toggleAttribute('data-handoff', body.id === id);
@@ -516,12 +617,17 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       const changed = nextEdition !== edition;
       edition = nextEdition;
       available = new Set(availableWorlds ?? (edition === 'retail' ? choices.filter(world => world.id !== 'skywall').map(world => world.id) : ['azeroth']));
+      for (const rift of rifts) {
+        rift.button.hidden = !available.has('argus') || !loreDestinations.includes(rift.id);
+        if (!rift.button.hidden) available.add(rift.id);
+      }
+      for (const { button } of titans) button.hidden = !available.has('argus');
       for (const { id, button } of bodies) {
         const unavailable = !available.has(id);
         button.disabled = unavailable;
         button.inert = unavailable;
       }
-      refreshRelations(new Set([...available, ...loreDestinations]));
+      relations.refresh(new Set([...available, ...loreDestinations]));
       observatory.inert = edition !== 'retail';
       observatory.toggleAttribute('data-unavailable', observatory.inert);
       if (changed) painted.delete(azeroth.id);

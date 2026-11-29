@@ -12,7 +12,7 @@ const forces = [
   ['Death', 'Necromantic', 'Undead · Shadowlands', '#a1bed0',
     'Necromancy reaches into Death. The Shadowlands contain many realms of the afterlife.', ['shadowlands']],
   ['Shadow', 'Void', 'Old Gods · Void Lords', '#c4a4ea',
-    'Shadow magic draws on the Void. Old Gods and Void Lords are among its agents.', ['predacea', 'telogrus-rift']],
+    'Shadow magic draws on the Void. Old Gods and Void Lords are among its agents.', ['karesh', 'predacea', 'telogrus-rift', 'val', 'naigtal']],
 ];
 
 const chartsFor = element => elementalPlaneCharts.filter(chart => chart.element === element).map(chart => chart.id);
@@ -22,9 +22,18 @@ const elements = [
   ['Air', 'Skywall is the domain of elemental air. Zephras Isle lies here in Forever.', [...chartsFor('Air'), 'skywall']],
   ['Earth', 'Deepholm is the domain of elemental earth. The Maelstrom Rift leads into it.', ['deepholm']],
   ['Water', 'The Abyssal Maw is the domain of elemental water. Vashj’ir lies beneath Azeroth’s sea and is linked to it.', [...chartsFor('Water'), 'vashjir']],
-  ['Spirit', 'Spirit is the fifth element. Draenor’s abundance of Spirit fed its Evergrowth.', ['draenor']],
-  ['Decay', 'Decay is shown opposite Spirit in the Chronicle chart.', []],
+  ['Spirit', 'Shamans use Spirit to commune with the elements. Draenor’s abundance of Spirit fed the Evergrowth.', ['draenor', 'nagrand-draenor']],
+  ['Decay', 'The Brackenhide gnolls wield Decay in the Azure Span. Its rot spreads from Brackenhide Hollow.', ['brackenhide-hollow', 'the-azure-span']],
 ];
+
+const elementMedallions = {
+  fire: ['Firelands', new URL('./elemental-firelands.webp', import.meta.url).href],
+  air: ['Skywall', new URL('./elemental-vortex-pinnacle.webp', import.meta.url).href],
+  earth: ['Deepholm', new URL('./deepholm-chart.webp', import.meta.url).href],
+  water: ['Abyssal Maw', new URL('./elemental-throne-of-the-tides.webp', import.meta.url).href],
+  spirit: ['Evergrowth', ''],
+  decay: ['Brackenhide', new URL('./brackenhide-hollow.webp', import.meta.url).href],
+};
 
 const routes = {
   ...Object.fromEntries(elementalPlaneCharts.map(chart => [chart.id, chart.name])),
@@ -32,6 +41,12 @@ const routes = {
   outland: 'Outland',
   draenor: 'Alternate Draenor',
   argus: 'Argus',
+  karesh: 'K’aresh',
+  'nagrand-draenor': 'Nagrand · Draenor',
+  'brackenhide-hollow': 'Brackenhide Hollow',
+  'the-azure-span': 'The Azure Span',
+  val: 'Val · Midnight',
+  naigtal: 'Naigtal · Midnight',
   mardum: 'Mardum',
   predacea: 'Voidstorm · Predacea',
   'telogrus-rift': 'Telogrus Rift',
@@ -54,8 +69,8 @@ const routes = {
 export const cosmicMapIds = Object.keys(routes);
 const nodeId = name => name.toLowerCase();
 const topics = new Map([
-  ['reality', { name: 'Reality', description: 'The Great Dark Beyond is the physical universe. Azeroth and Draenor are among its worlds.',
-    destinations: ['azeroth', 'draenor', 'argus'] }],
+  ['reality', { name: 'Reality', description: 'Drag the Worlds view to orbit through the physical universe. The chart shows relationships between worlds and planes.',
+    destinations: ['azeroth', 'draenor', 'argus', 'karesh'] }],
   ...forces.map(([name, , , , description, destinations]) => [nodeId(name), { name, description, destinations }]),
   ...elements.map(([name, description, destinations]) => [nodeId(name), { name, description, destinations }]),
 ]);
@@ -75,18 +90,23 @@ export function addCosmicRelations(element, selectWorld) {
   dialog.innerHTML = `
     <header><div><h2 id="cosmology-title">Cosmic forces</h2>
       <p>Select a force or element to explore its connections.</p></div>
-      <form method="dialog"><button autofocus aria-label="Return to worlds">×</button></form></header>
+      <form method="dialog"><button autofocus aria-label="Close Cosmic Forces">×</button></form></header>
     <section class="cosmology-wheel" aria-label="Forces and their associations">
       ${forces.map(([force, magic, denizens, color]) => `<button type="button" class="cosmology-force"
         data-force="${nodeId(force)}" data-topic="${nodeId(force)}" style="--force-color:${color}" aria-pressed="false">
         <strong>${force}</strong><span>${magic}</span><small>${denizens}</small>
       </button>`).join('')}
       <button type="button" class="cosmology-reality" data-topic="reality" aria-pressed="true">
+        <span class="cosmology-star" aria-hidden="true">✦</span>
         <strong>Reality</strong><span>The Great Dark Beyond</span>
       </button>
-    </section>
-    <section class="cosmology-elements"><h3>Elements</h3>
-      <div>${elements.map(([name]) => `<button type="button" data-topic="${nodeId(name)}" aria-pressed="false">${name}</button>`).join('')}</div>
+      ${elements.map(([name]) => {
+        const id = nodeId(name);
+        const [place, image] = elementMedallions[id];
+        return `<button type="button" class="cosmology-element" data-topic="${id}" aria-pressed="false">
+          <span class="cosmology-medallion" aria-hidden="true">${image ? `<img src="${image}" alt="">` : ''}</span>
+          <strong>${name}</strong><small>${place}</small></button>`;
+      }).join('')}
     </section>
     <section class="cosmology-detail" aria-live="polite">
       <h3></h3><p></p><div class="cosmology-topic-routes"></div>
@@ -107,7 +127,11 @@ export function addCosmicRelations(element, selectWorld) {
     detail.querySelector('.cosmology-topic-routes').innerHTML = destinations.filter(id => available.has(id)).map(routeButton).join('');
   }
 
-  launcher.addEventListener('click', () => { showTopic(current); dialog.showModal(); });
+  function open() {
+    showTopic(current);
+    if (!dialog.open) dialog.showModal();
+  }
+  launcher.addEventListener('click', open);
   dialog.addEventListener('click', event => {
     const topic = event.target.closest('[data-topic]');
     if (topic) showTopic(topic.dataset.topic);
@@ -118,9 +142,13 @@ export function addCosmicRelations(element, selectWorld) {
     }
   });
   window.addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
-  element.append(launcher, dialog);
-  return destinations => {
-    available = destinations;
-    if (dialog.open) showTopic(current);
+  element.append(launcher);
+  document.body.append(dialog);
+  return {
+    open,
+    refresh(destinations) {
+      available = destinations;
+      if (dialog.open) showTopic(current);
+    },
   };
 }

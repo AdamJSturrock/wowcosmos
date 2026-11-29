@@ -25,3 +25,19 @@ export const elementalPlaneCharts = maps.map(([id, name, element, plate, descrip
   art: `https://wow.zamimg.com/images/wow/maps/enus/original/${plate}.jpg`,
   source: id === 'molten-front' ? moltenFront : element === 'Fire' ? firelands : dungeons,
 }));
+
+export const brackenhideHollow = {
+  id: 'brackenhide-hollow',
+  name: 'Brackenhide Hollow',
+  subtitle: 'The Azure Span',
+  description: 'Decay spreads from the gnoll settlement into the Azure Span.',
+  world: 'azeroth',
+  mapParent: 'dragon-isles',
+  projection: 'plane',
+  standaloneChart: true,
+  reveal: true,
+  chartSize: [1024, 683],
+  image: new URL('./brackenhide-hollow.webp', import.meta.url).href,
+  art: 'https://wow.zamimg.com/images/wow/maps/enus/original/13991.jpg',
+  source: 'https://worldofwarcraft.blizzard.com/en-us/news/23816413',
+};

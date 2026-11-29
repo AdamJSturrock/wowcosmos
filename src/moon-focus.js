@@ -16,16 +16,7 @@ export function createMoonFocus(element, reducedMotion) {
     </div>
     <footer class="moon-focus-footer">
       <p class="moon-focus-description"></p>
-      <p id="moon-focus-guide">Drag to rotate · Shift-drag to pan · Scroll to zoom</p>
-      <div class="moon-focus-controls" role="group" aria-label="Moon view controls">
-        <button type="button" data-action="out" aria-label="Zoom out">−</button>
-        <button type="button" data-action="in" aria-label="Zoom in">+</button>
-        <button type="button" data-action="left" aria-label="Pan left">←</button>
-        <button type="button" data-action="right" aria-label="Pan right">→</button>
-        <button type="button" data-action="up" aria-label="Pan up">↑</button>
-        <button type="button" data-action="down" aria-label="Pan down">↓</button>
-        <button type="button" data-action="reset">Reset view</button>
-      </div>
+      <p id="moon-focus-guide">Drag to rotate · Scroll or pinch to zoom</p>
     </footer>`;
   element.append(stage);
   const canvas = stage.querySelector('canvas');
@@ -55,16 +46,6 @@ export function createMoonFocus(element, reducedMotion) {
   stage.querySelector('.moon-focus-back').addEventListener('click', () => close());
   stage.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); close(); }
-  });
-  stage.querySelector('.moon-focus-controls').addEventListener('click', event => {
-    const action = event.target.closest('[data-action]')?.dataset.action;
-    if (action === 'in') orbit.zoom(1.15);
-    if (action === 'out') orbit.zoom(1 / 1.15);
-    if (action === 'reset') orbit.reset();
-    if (action === 'left') orbit.pan(-.08, 0);
-    if (action === 'right') orbit.pan(.08, 0);
-    if (action === 'up') orbit.pan(0, -.08);
-    if (action === 'down') orbit.pan(0, .08);
   });
   window.addEventListener('hashchange', () => {
     if (!stage.hidden && location.hash !== `${previousHash}/moon/${focusedId}`) close({ restoreHash: false });

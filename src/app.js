@@ -8,8 +8,7 @@ import {
   retailCoordinateExport, retailPlacementDefaults, saveRetailLayout, saveRetailPlacement, withRetailPlacement,
 } from './retail-layout-editor.js';
 import { initArtwork } from './artwork.js';
-import { editions, focusFor } from './editions.js';
-import { maelstromChart } from './retail-maelstrom.js';
+import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
@@ -17,7 +16,7 @@ import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
-import { worldPortalLinks } from './world-portals.js';
+import { portalDestination, portalLinksFor } from './world-portals.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
 const globeElement = document.querySelector('#globe-view');
@@ -114,15 +113,26 @@ function readPath(afterDeparture = false) {
     zone = capital = undefined;
     history.replaceState(null, '', pathFor('region', region, edition, expansion));
   }
-  if (editions[edition].regionById.has(region) && !availableAtExpansion(expansion, region)) {
-    region = 'world';
-    zone = capital = undefined;
-    history.replaceState(null, '', pathFor('world', undefined, edition, expansion));
-  }
   if (edition === 'retail' && region === 'dragon-isles' && zone === 'the-emerald-dream') {
     region = earlierDreamChart.id;
     zone = capital = undefined;
     history.replaceState(null, '', pathFor('region', region, edition, expansion));
+  }
+  if (edition === 'retail' && region === 'the-maelstrom' && zone === 'deepholm') {
+    region = 'deepholm';
+    zone = capital = undefined;
+    history.replaceState(null, '', pathFor('region', region, edition, expansion));
+  }
+  if (edition === 'retail' && region === 'khaz-algar' && ['karesh', 'tazavesh-the-veiled-market'].includes(zone)) {
+    region = 'karesh';
+    if (zone === region) zone = undefined;
+    capital = undefined;
+    history.replaceState(null, '', zone ? pathFor('zone', zone, edition, expansion) : pathFor('region', region, edition, expansion));
+  }
+  if (editions[edition].regionById.has(region) && !availableAtExpansion(expansion, region)) {
+    region = 'world';
+    zone = capital = undefined;
+    history.replaceState(null, '', pathFor('world', undefined, edition, expansion));
   }
   state.edition = edition;
   state.expansion = expansion;
@@ -251,15 +261,14 @@ function renderDirectory() {
     regions.filter(region => !introduced?.includes(region.id) && !region.mapParent && (!region.world || region.world === 'azeroth' ||
       region.world === state.region || region.world === 'skywall' || region.surfaceParent === state.region));
   const portals = !state.worlds && !query && state.edition === 'retail'
-    ? (worldPortalLinks[state.city || state.zone || state.region] || []).filter(link => link.destination && availableAtExpansion(state.expansion, link.destination)) : [];
+    ? portalLinksFor(state, state.city || state.zone || state.region) : [];
+  const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
   const featured = !query && introduced?.map(id => regionById.get(id));
   directory.innerHTML =
     (featured?.length ? `<h2>${state.expansion.name}</h2>${featured.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
     (continents.length ? `<h2>Regions</h2>${continents.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
-    (portals.length ? `<h2>Portals</h2>${portals.map(link => {
-      const destination = regionById.get(link.destination);
-      return item('region', { ...destination, name: link.name }, destination.subtitle, '◈');
-    }).join('')}` : '') +
+    (visiblePortals.length ? `<h2>Portals</h2>${visiblePortals.map(([link, destination]) =>
+      item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈')).join('')}` : '') +
     (capitals.length ? `<h2>Capitals</h2>${capitals.map(city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★')).join('')}` : '') +
     (matches.length ? `<h2>Zones</h2>${matches.map(zone =>
       item('zone', zone, [regionById.get(zone.region)?.name, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · '), '◆')).join('')}` : '');
@@ -269,8 +278,8 @@ function renderDirectory() {
 function renderContext() {
   const { catalog } = state;
   const zone = catalog.zoneById.get(state.zone);
-  const region = maelstromChart(catalog.regionById.get(state.region), zone);
   const city = catalog.zoneById.get(state.city);
+  const region = displayMapRegion(catalog.regionById.get(state.region), city || zone);
   const skywall = region?.world === 'skywall';
   const surfaceParent = catalog.regionById.get(region?.surfaceParent);
   const parent = surfaceParent || catalog.regionById.get(region?.mapParent);
@@ -301,7 +310,7 @@ function renderContext() {
   if (zone) subtitle = [factions[zone.faction]?.label, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · ');
   if (city) subtitle = city.summary || 'Select the continent in the breadcrumb to zoom back out.';
   if (skywall) subtitle = 'Skyborne starting zone · Levels 1–12';
-  if (state.worlds) subtitle = 'Choose a world to explore. Positions are illustrative.';
+  if (state.worlds) subtitle = 'Drag to orbit · Shift-drag to pan · Scroll to zoom';
   document.querySelector('#map-description').textContent = subtitle;
   const coverage = document.querySelector('#era-coverage');
   const historical = state.expansion.regions;
@@ -317,7 +326,18 @@ function renderContext() {
     return id === state.zone ? `<span aria-current="page">${label}</span>` :
       `<a href="${pathFor('zone', id)}" data-action="zone" data-id="${id}">${label}</a>`;
   }).join('');
-  chartLinks.hidden = !dreamChart && !relatedCharts.length;
+  const relatedPortals = portalLinksFor(state, city?.id || zone?.id || region?.id);
+  for (const link of relatedPortals) {
+    const destination = portalDestination(state, link);
+    if (!destination || link.anchor) continue;
+    const anchor = document.createElement('a');
+    anchor.href = pathFor(destination.kind, destination.id);
+    anchor.dataset.action = destination.kind;
+    anchor.dataset.id = destination.id;
+    anchor.textContent = link.name;
+    chartLinks.append(anchor);
+  }
+  chartLinks.hidden = !chartLinks.childElementCount;
   renderTimeline();
   document.querySelector('.brand').href = pathFor('world');
   artwork.refresh();
@@ -329,9 +349,9 @@ function renderContext() {
   document.querySelector('#map-credit').hidden = state.worlds || !image;
   const crust = ['outland', 'mardum'].includes(region?.id);
   const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :
-    region?.projection === 'plane' ? 'Drag to pan.' : 'Drag to rotate.';
+    region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.';
   globeElement.setAttribute('aria-label', `Map of ${name}. ${instructions} Use plus or minus to zoom.`);
-  document.title = `${name} · Azeroth Atlas`;
+  document.title = `${name} · World of Warcraft Explorer`;
 }
 
 function renderLegend() {
@@ -409,6 +429,11 @@ function refreshWorlds() {
   worldsScene.refresh({ edition: state.edition, availableWorlds, loreDestinations });
 }
 
+document.querySelector('#cosmic-forces-toggle').addEventListener('click', () => {
+  refreshWorlds();
+  worldsScene.openCosmology();
+});
+
 function departForWorlds() {
   const id = sphericalWorld();
   if (!id || globeElement.dataset.texture !== 'game' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -468,7 +493,7 @@ function updateMap(reset = false, fromWorlds = false, pose) {
     if (region) {
       const place = currentPlace();
       const { point, scale } = focusFor(region, place);
-      globe.focus(point, scale, fromWorlds, Boolean(state.zone && !state.city && !place?.chartInset), pose, clearWorldHandoff);
+      globe.focus(point, scale, fromWorlds, Boolean(state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset), pose, clearWorldHandoff);
     } else globe.focus(null, 1, fromWorlds, false, pose, clearWorldHandoff);
   }
 }
@@ -478,7 +503,7 @@ function buildRetailCatalog() {
 }
 
 function renderPlacementTools() {
-  const region = maelstromChart(state.catalog.regionById.get(state.region), state.catalog.zoneById.get(state.zone));
+  const region = displayMapRegion(state.catalog.regionById.get(state.region), state.catalog.zoneById.get(state.city || state.zone));
   const onAzeroth = !region || (region.world === 'azeroth' && !region.diagram && !region.standaloneChart);
   projectionSelect.hidden = state.edition !== 'retail' || state.worlds || !onAzeroth;
   projectionSelect.value = retailLayout;
@@ -643,7 +668,9 @@ function hitFrom(element) {
 function ascend(toWorlds = false) {
   const zone = state.catalog.zoneById.get(state.zone);
   const parentZone = zone?.chartParent || zone?.parentZone;
-  if (toWorlds) go('worlds');
+  if (state.zone === 'isle-of-dorn') go('world');
+  else if (state.region === 'khaz-algar' && !state.zone && !state.city) go('zone', 'isle-of-dorn');
+  else if (toWorlds) go('worlds');
   else if (state.city && state.zone) go('zone', state.zone);
   else if (parentZone) go('zone', parentZone);
   else if (state.city || state.zone) go('region', state.region);

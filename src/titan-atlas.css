@@ -1,0 +1,21 @@
+[data-titan=amanthul] { --lit:#ffe7a2; --night:#624623; --mark:repeating-radial-gradient(ellipse at 28% 80%, transparent 0 10%, #ffeead88 11% 13%, transparent 14% 20%); }
+[data-titan=eonar] { --lit:#b7f2ad; --night:#174333; --mark:repeating-radial-gradient(ellipse at 7% 23%, #387758aa 0 6%, transparent 11% 20%, #a3edac99 21% 23%); }
+[data-titan=norgannon] { --lit:#ddaaff; --night:#392a69; --mark:repeating-linear-gradient(56deg,transparent 0 18%,#ead1ff9c 19% 20%,transparent 21% 28%),repeating-linear-gradient(-54deg,transparent 0 22%,#e4bcff9e 23% 24%,transparent 25% 34%); }
+[data-titan=khazgoroth] { --lit:#efae64; --night:#46271e; --mark:repeating-conic-gradient(from 37deg at 48% 56%,#602e17a8 0deg 29deg,#ffad55 32deg,transparent 35deg 65deg); }
+[data-titan=golganneth] { --lit:#a4eaff; --night:#22486a; --mark:repeating-radial-gradient(ellipse at 77% 18%,transparent 0 13%,#d9fbff94 16%,#407daa55 22% 28%); }
+[data-titan=aggramar] { --lit:#ffba7b; --night:#692c21; --mark:linear-gradient(131deg,transparent 43%,#fff6bd 45%,#ff7736 48%,transparent 51%); }
+[data-titan=sargeras] { --lit:#bfea63; --night:#3d3320; --mark:repeating-conic-gradient(from 35deg at 64% 69%,#251e18c9 4deg 36deg,#e2ff67 38deg,transparent 43deg 64deg); }
+.titan-orb { display:block; width:100%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 22% 23%,#fff5,transparent 35%,#06101a80 70%,#05080e 97%),var(--mark),radial-gradient(circle at 31% 30%,var(--lit),var(--night) 76%); box-shadow:inset 1px 0 2px var(--lit),0 0 9px color-mix(in srgb,var(--lit) 30%,transparent); }
+.titan-body .titan-orb { width:72%; margin:14% 0 0; }
+.titan-body .titan-label { font:600 clamp(8px,.82vw,12px)/1.2 Georgia,serif; color:#eadabf; white-space:nowrap; text-shadow:0 1px 3px black; }
+.titan-body:hover .titan-label,.titan-body:focus-visible .titan-label { color:white; }
+.titan-lore { width:min(23rem,85vw); box-sizing:border-box; padding:1.5rem; color:#eadfc9; background:#111b22; border:1px solid #8c7957; border-radius:.5rem; box-shadow:0 .75rem 4rem #000a; }
+.titan-lore::backdrop { background:#030810b8; }
+.titan-lore form { position:absolute; right:.65rem; top:.45rem; }
+.titan-lore button { color:#efe0bf; font-size:1.35rem; background:transparent; border:0; cursor:pointer; }
+.titan-portrait { width:4rem; margin:0 auto 1.1rem; }
+.titan-lore small { color:#bfbaac; }
+.titan-lore h2 { margin:.2rem 0 .7rem; font:1.75rem Georgia,serif; color:#f2dcac; }
+.titan-lore p { line-height:1.5; }
+.titan-lore footer { display:grid; gap:.4rem; font-size:.8rem; }
+.titan-lore a { color:#d6c18c; }

@@ -296,6 +296,15 @@
   text-shadow: 0 2px 4px #080d12;
 }
 .index-open .brand-mark { width: 32px; height: 32px; }
+.index-heading .explorer-brand { display: grid; gap: 0; justify-items: center; width: min(210px, 82%); white-space: normal; }
+.explorer-brand img { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 4px #080a09bc); }
+.explorer-brand span {
+  z-index: 1; margin-top: -3%; padding: 2px 13px 3px; text-transform: uppercase;
+  font: 700 16px/1.2 var(--title, Georgia, serif); letter-spacing: .21em; color: #ffe09b;
+  border-block: 1px solid #a67336; background: linear-gradient(90deg,#151f26,#213745 48%,#151f26);
+  text-shadow: 0 1px #7e4621, 0 2px 3px #060307;
+}
+.index-open img { width: 52px; height: auto; display: block; }
 @media (max-width: 640px) {
   .index-open span:nth-child(2) { display: none; }
 }

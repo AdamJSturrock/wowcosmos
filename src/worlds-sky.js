@@ -138,6 +138,32 @@ function renderSkywall(compact) {
   return canvas;
 }
 
+export function drawSkywallMist(context, x, y, width, height, phase = 0) {
+  let field = skies.get('skywall-mist');
+  if (!field) {
+    field = document.createElement('canvas');
+    field.width = 540;
+    field.height = 360;
+    const paint = field.getContext('2d');
+    const image = paint.createImageData(field.width, field.height);
+    for (let py = 0; py < field.height; py++) for (let px = 0; px < field.width; px++) {
+      const u = px / field.width;
+      const v = py / field.height;
+      const sweep = (clouds(u * 5.2, v * 3.2, 73) - .5) * 2;
+      const wisps = clouds(u * 4.1, v * 10 + sweep, 47);
+      const envelope = taper(v - .48, .34) * taper(u - .5, .36);
+      const i = (py * field.width + px) * 4;
+      image.data[i] = 216;
+      image.data[i + 1] = 234;
+      image.data[i + 2] = 246;
+      image.data[i + 3] = 158 * envelope * Math.max(0, Math.min(1, (wisps - .34) * 3.6));
+    }
+    paint.putImageData(image, 0, 0);
+    skies.set('skywall-mist', field);
+  }
+  context.drawImage(field, x + Math.sin(phase) * width * .10, y, width, height);
+}
+
 const wrap = (value, period = 1) => ((value % period) + period) % period;
 const clampUnit = value => Math.max(0, Math.min(1, value));
 
@@ -324,6 +350,7 @@ export function drawWorldsSky(context, width, height, variant = 'space', pose = 
   const nether = variant === 'nether';
   const compact = width / height < .93;
   const skywall = variant === 'skywall';
+  if (variant === 'skywall-clouds') return drawSkywallMist(context, -width * .25, -height * .13, width * 1.5, height * 1.15);
   if (variant === 'voidstorm-clouds') return drawVoidstormField(context, width, height, 'foreground');
   if (variant === 'voidstorm') {
     drawVoidstormField(context, width, height, 'background');

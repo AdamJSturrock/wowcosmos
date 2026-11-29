@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { editions, focusFor } from '../src/editions.js';
+import { displayMapRegion, editions, focusFor } from '../src/editions.js';
 import { centeredView, projectSphere } from '../src/sphere.js';
 import { chartPoint, localZoneChart, regionChart, retailVortex, zoneAt } from '../src/map-projection.js';
 import { flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from '../src/flat-map.js';
@@ -11,7 +11,7 @@ import { availableAtExpansion, expansionById } from '../src/expansion-timeline.j
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
   assert.deepEqual(editions.classic.worlds, ['azeroth']);
-  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'predacea', 'shadowlands', 'emerald-dream', 'telogrus-rift']);
+  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'karesh', 'predacea', 'shadowlands', 'emerald-dream', 'deepholm', 'telogrus-rift']);
   assert.equal(editions.retail.regionById.get('mardum').world, 'mardum');
   assert.equal(editions.retail.zoneById.get('the-vindicaar').region, 'argus');
   for (const edition of Object.values(editions)) {
@@ -29,6 +29,26 @@ test('edition catalogs keep Azeroth regions and offworld destinations distinct',
   assert.notEqual(editions.forever.zoneById.get('durotar').image, editions.classic.zoneById.get('durotar').image);
   assert.equal(editions.classic.regionById.has('zephras-isle'), false);
   assert.equal(editions.retail.regionById.has('zephras-isle'), false);
+});
+
+test('K’aresh has one Retail world chart and Tazavesh is on its drawn city shard', () => {
+  const { regionById, targets, zoneById } = editions.retail;
+  const karesh = regionById.get('karesh');
+  const market = zoneById.get('tazavesh-the-veiled-market');
+  assert.equal(karesh.world, karesh.id);
+  assert.equal(karesh.projection, 'plane');
+  assert.equal(zoneById.has('karesh'), false);
+  assert.equal(market.region, karesh.id);
+  assert.equal(targets.get('khaz-algar').some(target => [market.id, karesh.id].includes(target.zone.id)), false);
+  const frame = regionChart(karesh);
+  assert.equal(zoneAt(targets.get(karesh.id), ...chartPoint(frame, ...market.anchor))?.id, market.id);
+  assert.equal(zoneAt(targets.get(karesh.id), ...chartPoint(frame, .666, .66)), undefined);
+  const [, , width, height] = regionChart(displayMapRegion(karesh, market));
+  assert.equal(width / height, 1002 / 668);
+  assert.equal(availableAtExpansion(expansionById.get('dragonflight'), karesh.id), false);
+  assert.equal(availableAtExpansion(expansionById.get('the-war-within'), karesh.id), true);
+  assert.equal(editions.forever.regionById.has(karesh.id), false);
+  assert.equal(editions.classic.regionById.has(karesh.id), false);
 });
 
 test('the Dream echo has no zone targets and leaves the detailed chart reachable', () => {
@@ -81,9 +101,11 @@ test('Stormwind is linked from Elwynn art in each historical edition', () => {
 
 test('Retail portals use their own maps and leave the historical catalogs intact', () => {
   const { retail, forever, classic } = editions;
-  assert.equal(retail.zoneById.get('deepholm').region, 'the-maelstrom');
+  assert.equal(retail.regionById.get('deepholm').world, 'deepholm');
+  assert.equal(retail.zoneById.has('deepholm'), false);
   assert.equal(retail.zoneById.get('ahnqiraj-the-fallen-kingdom').region, 'kalimdor');
   for (const edition of [forever, classic]) {
+    assert.equal(edition.regionById.has('deepholm'), false);
     assert.equal(edition.zoneById.has('deepholm'), false);
     assert.equal(edition.zoneById.has('ahnqiraj-the-fallen-kingdom'), false);
   }
@@ -198,6 +220,14 @@ test('the Maelstrom zoom stays on Azeroth with physical islands and a single rif
   });
   assert.ok(lostIsles[0] < kezan[0] && lostIsles[1] < kezan[1]);
   assert.ok(kezan[0] < retailVortex[0] && kezan[1] > retailVortex[1]);
-  assert.equal(retail.zoneById.get('deepholm').chartParent, 'the-maelstrom-rift');
-  assert.equal(focusFor(region, retail.zoneById.get('deepholm')).scale, 1);
+  for (const { zone } of targets) {
+    assert.equal(displayMapRegion(region, zone), region);
+    assert.ok(focusFor(region, zone).scale > focusFor(region).scale);
+  }
+  const rift = focusFor(region, retail.zoneById.get('the-maelstrom-rift'));
+  assert.ok(rift.scale < 4);
+  assert.ok(rift.point.every((value, axis) => Math.abs(value - retailVortex[axis]) < 1e-8));
+  const afterEruption = retail.zoneById.get('the-lost-isles-after-eruption');
+  assert.equal(displayMapRegion(region, afterEruption).projection, 'plane');
+  assert.equal(focusFor(retail.regionById.get('deepholm')).scale, 1);
 });

@@ -7,14 +7,51 @@ const paper = '#d3b77e';
 const historicalGreatSea = [461, 355, 529];
 const retailGreatSea = [294, 340, 438];
 
-// Transparent ink cutouts of the in-game Kalimdor plate (1414). Keep each
-// engraving at one offshore coordinate so it stays put through every zoom.
+// Transparent ink cutouts from the in-game Kalimdor and Eastern Kingdoms plates.
+// Each engraving stays at one offshore coordinate through every zoom.
 const decorations = [
   { id: 'turtle', image: new URL('./sea-turtle.webp', import.meta.url).href,
-    point: [85, 450], retail: [427, 260], size: [92, 48] },
+    points: [[85, 450], [57, 580], [149, 655]], retail: [[420, 248], [365, 288], [350, 220], [125, 600]], size: [92, 48] },
+  { id: 'compass', image: new URL('./sea-compass.webp', import.meta.url).href,
+    points: [[1060, 258], [1100, 345], [122, 263], [129, 563]],
+    retail: [[1108, 268], [1066, 578], [111, 281], [128, 524]], size: [56, 55] },
   { id: 'octopus', image: new URL('./sea-octopus.webp', import.meta.url).href,
-    point: [573, 220], retail: [858, 648], size: [80, 53] },
+    points: [[573, 220], [575, 145], [790, 640]], retail: [[858, 648], [902, 688], [811, 687], [880, 760]], size: [80, 53] },
 ];
+
+export function findOpenSea(points, size, intersectsPaint) {
+  const [width, height] = size;
+  // Allow room for the shoreline inlays revealed at higher zoom.
+  const margin = 22;
+  return points.find(([x, y]) => !intersectsPaint(x - width / 2 - margin, y - height / 2 - margin,
+    width + margin * 2, height + margin * 2));
+}
+
+export function placeSeaDecorations(world, ocean, edition) {
+  const [left, top, span, depth] = textureBounds;
+  const { width, height } = world;
+  const pixels = world.getContext('2d').getImageData(0, 0, width, height).data;
+  const clear = ocean.getContext('2d').getImageData(0, 0, width, height).data;
+  const intersectsPaint = (x, y, w, h) => {
+    const x0 = Math.floor((x - left) / span * width);
+    const x1 = Math.ceil((x + w - left) / span * width);
+    const y0 = Math.floor((y - top) / depth * height);
+    const y1 = Math.ceil((y + h - top) / depth * height);
+    if (y0 < 0 || y1 > height) return true;
+    for (let row = y0; row < y1; row++) {
+      for (let column = x0; column < x1; column++) {
+        const i = (row * width + (column % width + width) % width) * 4;
+        if (Math.abs(pixels[i] - clear[i]) + Math.abs(pixels[i + 1] - clear[i + 1]) +
+          Math.abs(pixels[i + 2] - clear[i + 2]) > 15) return true;
+      }
+    }
+    return false;
+  };
+  return decorations.flatMap(item => {
+    const point = findOpenSea(edition === 'retail' ? item.retail : item.points, item.size, intersectsPaint);
+    return point ? [{ ...item, point }] : [];
+  });
+}
 
 function placement(project, width, height, [x, y], reach) {
   const [sx, sy, depth] = project(x, y);
@@ -28,9 +65,9 @@ function placement(project, width, height, [x, y], reach) {
   return { matrix: [...tangent, sx, sy].map(value => value.toFixed(3)).join(' '), opacity: Math.min(1, (depth - .13) / .22) };
 }
 
-function decorationImage({ id, image, point, retail, size }, project, width, height, edition) {
+function decorationImage({ id, image, point, size }, project, width, height) {
   const [markWidth, markHeight] = size;
-  const visible = placement(project, width, height, edition === 'retail' ? retail : point, markWidth / 2);
+  const visible = placement(project, width, height, point, markWidth / 2);
   if (!visible) return '';
   return `<image class="sea-chart-decoration" data-sea-decoration="${id}" href="${image}"
     x="${-markWidth / 2}" y="${-markHeight / 2}" width="${markWidth}" height="${markHeight}"
@@ -114,9 +151,9 @@ export function drawSeaIllustrations(project, width, height, scale = 1, edition 
   const forbidding = retail && seas?.forbiddingBand ?
     cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
   const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, retail ? seas?.veiledBand : undefined);
-  const animals = decorations.map(item => decorationImage(item, project, width, height, edition)).join('');
+  const engravings = (seas?.decorationPlacements || []).map(item => decorationImage(item, project, width, height)).join('');
   const edge = globe ? `<defs><clipPath id="sea-sphere-limb"><circle cx="${globe[0]}" cy="${globe[1]}" r="${globe[2]}"/></clipPath></defs>` : '';
   return `${edge}<g class="sea-atlas-illustrations" aria-hidden="true" pointer-events="none" opacity="${fade.toFixed(3)}"
     ${globe ? 'clip-path="url(#sea-sphere-limb)"' : ''}>
-    ${animals}${great}${forbidding}${veiled}</g>`;
+    ${engravings}${great}${forbidding}${veiled}</g>`;
 }
