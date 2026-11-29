@@ -190,3 +190,20 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
   }
   return { image: canvas, rect, masked: true, reveal: [1.95, 2.85] };
 }
+
+// Pack the loaded region mosaics into one overlay with a fixed world-space frame.
+export function composeZoneMosaics(layers, rect) {
+  if (!layers.length) return null;
+  const [x, y, width, height] = rect;
+  const density = 4096 / Math.max(width, height);
+  const image = document.createElement('canvas');
+  image.width = Math.ceil(width * density);
+  image.height = Math.ceil(height * density);
+  const paint = image.getContext('2d');
+  for (const layer of layers) {
+    const [left, top, w, h] = layer.rect;
+    paint.drawImage(layer.image, (left - x) / width * image.width, (top - y) / height * image.height,
+      w / width * image.width, h / height * image.height);
+  }
+  return { image, rect, masked: true, reveal: [1.95, 2.85] };
+}

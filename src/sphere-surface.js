@@ -176,19 +176,19 @@ function gpuSurface(canvas) {
   const layerVisibility = gl.getUniformLocation(program, 'layers');
   const [left, top, width, height] = textureBounds;
   let visibility = [];
-  let lastBase;
+  const lastImages = [];
 
   return {
     texture(base, details = [], world, vortex = whirlpoolTexture) {
       gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
       const inputs = [base, ...details.map(detail => detail.image)];
       inputs.forEach((image, index) => {
-        if (index === 0 && image === lastBase) return;
+        if (image === lastImages[index]) return;
         gl.activeTexture(gl.TEXTURE0 + index);
         gl.bindTexture(gl.TEXTURE_2D, textures[index]);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        lastImages[index] = image;
       });
-      lastBase = base;
       visibility = details.map(layerRange);
       gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
       gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);

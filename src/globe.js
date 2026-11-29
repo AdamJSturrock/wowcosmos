@@ -15,7 +15,7 @@ import { clipVashjirArtwork } from './vashjir-layout.js';
 import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
-import { nearbyZones, zoneMosaic } from './zone-mosaic.js';
+import { composeZoneMosaics, nearbyZones, zoneMosaic } from './zone-mosaic.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
 import { clipMapFragments, mapFragments } from './worlds-fragments.js';
@@ -199,8 +199,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   let mardumThumbLoading;
   let textureKey;
   const images = new Map();
-  const continentMosaics = new Map();
-  let drawnContinent;
+  const surfaceAtlases = new WeakMap();
+  let activeAtlas;
   let exactTileIds;
   const bases = new Map();
   const regionalLayers = new Map();
@@ -546,22 +546,89 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     return imageAt(zone.image).then(image => ({ image, place: zone }), () => null);
   }
 
-  function continentMosaic(catalog, region, shore) {
-    if (!continentMosaics.has(region.id)) {
-      const targets = catalog.targets.get(region.id);
+  function surfaceAtlas(base) {
+    if (surfaceAtlases.has(base)) return surfaceAtlases.get(base);
+    const regions = base.catalog.regions.filter(region => base.regions.has(region.id) &&
+      isAzeroth(region) && !region.diagram && !region.standaloneChart);
+    if (!regions.length) return null;
+    const frames = regions.map(regionChart);
+    const left = Math.min(...frames.map(([x]) => x));
+    const top = Math.min(...frames.map(([, y]) => y));
+    const right = Math.max(...frames.map(([x, , w]) => x + w));
+    const bottom = Math.max(...frames.map(([, y, , h]) => y + h));
+    const atlas = {
+      base, regions, rect: [left, top, right - left, bottom - top],
+      pending: new Set(regions), mosaics: new Map(), loading: 0, batch: [],
+    };
+    surfaceAtlases.set(base, atlas);
+    return atlas;
+  }
+
+  function primeSurfaceAtlas(atlas, preferred) {
+    if (atlas !== activeAtlas || !atlas.pending.size || atlas.loading >= 2) return;
+    const { base } = atlas;
+    const distance = region => 1 - projectSphere(...regionAnchor(base.catalog.id, region), view)[2];
+    const regions = [...atlas.pending].sort((a, b) =>
+      Number(b.id === preferred) - Number(a.id === preferred) || distance(a) - distance(b));
+    for (const region of regions.slice(0, 2 - atlas.loading)) {
+      atlas.pending.delete(region);
+      atlas.loading++;
+      const targets = base.catalog.targets.get(region.id);
       const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal');
-      const loaded = Promise.all(zones.map(loadTile)).then(results => {
+      // A finished region can release its decoded sources. The stitched canvas
+      // remains resident, and the browser still caches the individual images.
+      Promise.all(zones.map(loadTile)).then(results => {
         const tiles = results.filter(Boolean);
-        const detail = tiles.length ? zoneMosaic(region, targets, tiles, shore, true, catalog.id) : null;
-        if (tiles.length !== zones.length) continentMosaics.delete(region.id);
-        return { detail, tiles };
-      }).catch(error => {
-        continentMosaics.delete(region.id);
-        throw error;
+        if (!tiles.length) return;
+        const shore = base.regions.get(region.id).image;
+        const layer = zoneMosaic(region, targets, tiles, shore, true, base.catalog.id);
+        atlas.mosaics.set(region.id, { layer, tiles: tiles.map(({ place }) => ({ place })) });
+        for (const { place } of tiles) images.delete(place.image);
+        atlas.batch.push(region.id);
+      }).catch(() => {}).finally(() => {
+        atlas.loading--;
+        if (!atlas.loading && atlas.batch.length) {
+          atlas.batch.length = 0;
+          // Catalog order is invariant as the camera moves or requests finish.
+          const mosaics = atlas.regions.map(area => atlas.mosaics.get(area.id)).filter(Boolean);
+          atlas.detail = composeZoneMosaics(mosaics.map(mosaic => mosaic.layer), atlas.rect);
+          atlas.tiles = mosaics.flatMap(mosaic => mosaic.tiles);
+          atlas.render?.();
+        }
+        if (!atlas.loading) primeSurfaceAtlas(atlas, preferred);
       });
-      continentMosaics.set(region.id, loaded);
     }
-    return continentMosaics.get(region.id);
+  }
+
+  async function paintSurfaceAtlas(request, base, region, place, install) {
+    const atlas = activeAtlas = surfaceAtlas(base);
+    if (!atlas) return false;
+    const chosen = state.capitals && place?.kind !== 'capital' ?
+      base.catalog.zones.filter(city => surfaceCapital(city) && city.zone === place?.id) : [];
+    const alternatives = [...chosen, ...((place?.chartParent || place?.kind === 'capital') && place.image ? [place] : [])];
+    let inlay;
+    const renderAtlas = () => {
+      const detail = inlay ? composeZoneMosaics([atlas.detail, inlay].filter(Boolean), atlas.rect) : atlas.detail;
+      const tiles = atlas.tiles || [];
+      const hasPlace = place && (inlay || tiles.some(tile => tile.place.id === place.id));
+      install(base, detail ? [detail] : [], hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles);
+      if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
+    };
+    atlas.render = renderAtlas;
+    renderAtlas();
+    if (region || view.scale >= 1.24) primeSurfaceAtlas(atlas, region?.id);
+    if (alternatives.length) {
+      const onScreen = (await Promise.all(alternatives.map(loadTile))).filter(Boolean);
+      if (request !== updateId) return true;
+      const tiles = onScreen.map(tile => tile.place.kind === 'capital' && tile.place.layout ? {
+        ...tile, cityOverlay: true, parentFrame: localZoneChart(region, base.catalog.zoneById.get(tile.place.zone)),
+      } : tile);
+      if (tiles.length) {
+        inlay = zoneMosaic(region, base.catalog.targets.get(region.id), tiles, base.regions.get(region.id).image, false, base.catalog.id);
+        renderAtlas();
+      } else onArtFailure('The published zone artwork could not be loaded.');
+    }
+    return true;
   }
 
   async function paintGameMap(request, focus) {
@@ -569,11 +636,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const region = catalog.regionById.get(focus?.region || state.region);
     const place = focus || catalog.zoneById.get(state.city || state.zone);
     drawnPlace = place?.id;
-    const stitched = catalog.id === 'forever' && region &&
-      ['kalimdor', 'eastern-kingdoms'].includes(region.id) && !state.capitals && !place?.kind;
     const wide = region && isAzeroth(region) && !place?.kind && view.scale < 3.55;
     drawnWide = wide;
-    const install = (base, layers, stage, count = 0, tiles = [], continent) => {
+    const install = (base, layers, stage, count = 0, tiles = []) => {
       if (request !== updateId) return;
       if (region?.projection === 'plane') {
         planarSurface(region).texture(layers);
@@ -585,7 +650,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
           catalog.id === 'retail' ? retailVortexTexture : undefined);
       }
       visibleBase = base;
-      drawnContinent = continent;
+      if (!activeAtlas || activeAtlas.base !== base) delete element.dataset.stitchedRegions;
       exactTileIds = tiles.length ? new Set(tiles.filter(tile => tile.place.detailOutline).map(tile => tile.place.id)) : undefined;
       overlayKey = undefined;
       element.dataset.texture = 'game';
@@ -596,6 +661,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       schedule();
     };
     try {
+      activeAtlas = undefined;
       if (region?.standaloneChart) {
         const image = await imageAt(place?.image || region.image);
         install({ regions: new Map(), catalog }, [{ image, rect: regionChart(region) }], place ? 'zone' : 'region', place ? 1 : 0);
@@ -608,6 +674,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const base = place?.standaloneChart ? { image: paintedOcean({ tint: [28, 50, 46] }),
         regions: new Map(), catalog } : await baseAt(catalog, region);
       if (request !== updateId) return;
+      if ((!region || base.regions.has(region.id)) && !place?.standaloneChart && place?.kind !== 'portal' &&
+        await paintSurfaceAtlas(request, base, region, place, install)) return;
       if (!region) {
         install(base, [], 'world');
         return;
@@ -617,15 +685,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const regional = portal || place?.standaloneChart ? null : canonical || await regionLayer(catalog, region).catch(() => null);
       if (request !== updateId) return;
       const layers = canonical || !regional ? [] : [regional];
-      if (stitched && regional) {
-        if (visibleBase !== base || drawnContinent !== region.id) install(base, layers, 'region');
-        const { detail, tiles } = await continentMosaic(catalog, region, regional.image);
-        if (request !== updateId) return;
-        if (detail && (!place || tiles.some(tile => tile.place.id === place.id))) {
-          install(base, [...layers, detail], place ? 'zone' : 'region', tiles.length, tiles, region.id);
-          return;
-        }
-      }
       if (!place || visibleBase !== base || element.dataset.artLevel !== 'zone') install(base, layers, regional ? 'region' : 'world');
       if (!place || place.id === region.id) {
         if (!regional) onArtFailure('The published region artwork could not be loaded.');
@@ -683,14 +742,18 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
 
   function viewportDetail() {
     clearTimeout(viewportTimer);
-    if (view.scale < 2.1 || state.city || state.worlds || currentRegion()?.standaloneChart || state.catalog.zoneById.get(state.zone)?.standaloneChart) return;
+    if (activeAtlas) {
+      if (view.scale >= 1.24) primeSurfaceAtlas(activeAtlas, state.region);
+      return;
+    }
+    if (view.scale < 2.1 || state.city || state.worlds || currentRegion()?.standaloneChart || standaloneZone()) return;
     const region = state.catalog.regionById.get(state.region);
     if (region && !isAzeroth(region) && region.projection !== 'plane') return;
     viewportTimer = setTimeout(() => {
       if (pointers.size || cameraMotion) return;
       const coordinates = region?.projection === 'plane' ? flatFocus : unprojectSphere(0, 0, view);
       const place = visibleZoneAt(coordinates, true);
-      if (place && place.region !== drawnContinent && place.kind !== 'portal' && (place.id !== drawnPlace || drawnWide !== (view.scale < 3.55))) paintGameMap(++updateId, place);
+      if (place && place.kind !== 'portal' && (place.id !== drawnPlace || drawnWide !== (view.scale < 3.55))) paintGameMap(++updateId, place);
     }, 180);
   }
 
