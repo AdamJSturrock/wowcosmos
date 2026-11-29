@@ -72,17 +72,12 @@ export function clipIsleOfDornDetail(image) {
   return canvas;
 }
 
-export function blendIsleOfDornOverview(overview, detail) {
+export function isleOfDornOverview(overview, detail) {
   if (!detail) return overview;
   const canvas = document.createElement('canvas');
   canvas.width = overview.width;
   canvas.height = overview.height;
   const context = canvas.getContext('2d');
   context.drawImage(detail, 0, 0, canvas.width, canvas.height);
-  // Keep the overview's gold in the overlapping geography. The detailed
-  // coastline determines alpha at every zoom, including between shoals.
-  context.globalCompositeOperation = 'source-atop';
-  context.globalAlpha = .73;
-  context.drawImage(overview, 0, 0);
   return canvas;
 }

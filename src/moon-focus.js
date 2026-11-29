@@ -45,7 +45,10 @@ export function createMoonFocus(element, reducedMotion) {
     element.dispatchEvent(new Event('moonfocuschange'));
     for (const [node, inert] of inertSiblings) node.inert = inert;
     inertSiblings.clear();
-    if (restoreHash && location.hash === `${previousHash}/moon/${focusedId}`) history.replaceState(history.state, '', previousHash || `${location.pathname}${location.search}`);
+    if (restoreHash && location.hash === `${previousHash}/moon/${focusedId}`) {
+      if (history.state?.atlasMoonFrom === previousHash) history.back();
+      else history.replaceState(history.state, '', previousHash || `${location.pathname}${location.search}`);
+    }
     opener?.focus({ preventScroll: true });
     focusedId = undefined;
   }
@@ -70,11 +73,11 @@ export function createMoonFocus(element, reducedMotion) {
   observer.observe(element, { attributes: true, attributeFilter: ['hidden'] });
 
   function open(moon, light, source, updateUrl = true) {
-    if (!stage.hidden) close();
+    if (!stage.hidden) close({ restoreHash: false });
     opener = source || document.activeElement;
     previousHash = location.hash.replace(/\/moon\/(white-lady|blue-child)$/, '');
     focusedId = moon.id;
-    if (updateUrl) history.pushState(history.state, '', `${previousHash}/moon/${moon.id}`);
+    if (updateUrl) history.pushState({ ...history.state, atlasMoonFrom: previousHash }, '', `${previousHash}/moon/${moon.id}`);
     stage.querySelector('h2').textContent = moon.name;
     stage.querySelector('.moon-focus-description').textContent = moon.description;
     canvas.setAttribute('aria-label', `Interactive globe of ${moon.name}. Arrow keys rotate; plus and minus zoom.`);

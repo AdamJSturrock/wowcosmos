@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions, focusFor, regionAnchor } from '../src/editions.js';
 import { chartPoint, regionChart, worldChart } from '../src/map-projection.js';
+import { editableRetailRegions, retailCoordinateExport, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
 import { initialView } from '../src/sphere.js';
 
@@ -25,4 +26,25 @@ test('the Isle of Dorn has a surface placement separate from the Khaz Algar diag
   assert.ok(regionAnchor('retail', khazAlgar)[0] < regionAnchor('retail', pandaria)[0]);
   assert.ok(khazAlgar.diagram);
   assert.equal(retail.zoneById.get('hallowfall').region, 'khaz-algar');
+});
+
+
+test('Retail moves translate zone geometry, attached maps and exported coordinates together', () => {
+  const { retail } = editions;
+  const moved = withRetailPlacement(retail, { 'eastern-kingdoms': [18, -11], 'khaz-algar': [-12, 8] });
+  const [before, after] = [retailCoordinateExport(retail), retailCoordinateExport(moved)];
+  assert.ok(editableRetailRegions.every(id => after.regions.some(region => region.id === id)));
+  for (const id of ['eastern-kingdoms', 'vashjir', 'quelthalas', 'khaz-algar']) {
+    const entry = after.regions.find(region => region.id === id);
+    const original = before.regions.find(region => region.id === id);
+    const delta = id === 'khaz-algar' ? [-12, 8] : [18, -11];
+    assert.deepEqual(entry.offset, delta);
+    assert.ok(Math.abs(entry.chartBounds[0] - original.chartBounds[0] - delta[0]) < .00002);
+    assert.ok(Math.abs(entry.chartBounds[1] - original.chartBounds[1] - delta[1]) < .00002);
+  }
+  for (const id of ['eastern-kingdoms', 'vashjir']) {
+    const [x, y] = retail.targets.get(id)[0].paths[0][0];
+    assert.deepEqual(moved.targets.get(id)[0].paths[0][0], [x + 18, y - 11]);
+  }
+  assert.deepEqual(regionChart(moved.regionById.get('khaz-algar')), regionChart(retail.regionById.get('khaz-algar')));
 });

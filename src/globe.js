@@ -12,7 +12,7 @@ import { restoreMidnightNorthernCoast } from './midnight-surface.js';
 import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-coasts.js';
 import { overviewTitleRepair, retailDetailReveal, retailOverviewPaint, retailRegionOverview } from './retail-overview.js';
 import { clipDraenorArtwork, draenorOceanTint } from './draenor-layout.js';
-import { blendIsleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail } from './retail-dorn-surface.js';
+import { isleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail } from './retail-dorn-surface.js';
 import { goblinSurfaceLayers } from './retail-maelstrom.js';
 import { clipVashjirArtwork } from './vashjir-layout.js';
 import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
@@ -511,7 +511,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const dornDetail = dornSource && clipIsleOfDornDetail(dornSource);
       const dorn = {
         id: khazAlgar.id,
-        image: blendIsleOfDornOverview(clipIsleOfDorn(paper), dornDetail),
+        image: isleOfDornOverview(clipIsleOfDorn(paper), dornDetail),
         rect: chartRect(worldChart, khazAlgar.surface.bounds),
         masked: true,
       };
@@ -1040,7 +1040,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const zone = visibleZoneAt(coordinates);
       return zone && zone.id !== (state.city || state.zone) ? ['zone', zone.id] : null;
     }
-    const atlas = state.catalog.regions.filter(region => isAzeroth(region) && !region.diagram && !region.standaloneChart);
+    const atlas = state.catalog.regions.filter(region => isAzeroth(region) && !region.diagram &&
+      !region.standaloneChart && !region.reveal);
     const canonical = base?.regions;
     const matched = canonical && (atlas.find(region => region.id === 'quelthalas' && artworkContains(canonical.get(region.id), coordinates)) ||
       atlas.find(region => artworkContains(canonical.get(region.id), coordinates)));

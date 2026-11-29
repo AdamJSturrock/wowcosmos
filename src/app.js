@@ -45,7 +45,7 @@ const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
-  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, editions[edition], yawOffset, light),
+  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
   (canvas, destination, yawOffset, light) => globe.renderPreview(canvas, editions.retail, yawOffset, light, destination));
 
 function currentPlace() {

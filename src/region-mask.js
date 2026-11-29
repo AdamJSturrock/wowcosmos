@@ -234,5 +234,14 @@ export function maskRegion(image, region, editionId, landRings = []) {
     context.restore();
   }
   if (retail && id === 'kalimdor') restoreRetailTeldrassil(context, image, width, height);
+  if (retail && id === 'eastern-kingdoms') {
+    // The first title letters cross open water above Vashj’ir. Follow the
+    // dry edge through that strip so the letters cannot become land.
+    context.save();
+    context.scale(width / 1600, height / 1066);
+    context.globalCompositeOperation = 'destination-out';
+    context.fill(new Path2D('M565 651H651L650 663 651 673 654 684 659 696 660 706H565Z'));
+    context.restore();
+  }
   return canvas;
 }

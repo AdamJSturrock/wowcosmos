@@ -29,12 +29,17 @@ export function saveRetailPlacement(offsets) {
   }
 }
 
+function placementOffset(region, offsets) {
+  const parent = region.surfaceParent || (region.id === 'quelthalas' ? 'eastern-kingdoms' : null);
+  return offsets[region.id] || offsets[parent] || [0, 0];
+}
+
 export function withRetailPlacement(catalog, offsets) {
+  if (!Object.values(offsets).some(delta => delta.some(Boolean))) return catalog;
   const targets = new Map(catalog.targets);
   const regions = catalog.regions.map(region => {
-    const parent = region.surfaceParent || (region.id === 'quelthalas' ? 'eastern-kingdoms' : null);
-    const delta = offsets[region.id] || offsets[parent];
-    if (!delta?.some(Boolean)) return region;
+    const delta = placementOffset(region, offsets);
+    if (!delta.some(Boolean)) return region;
 
     const normalized = [delta[0] / worldChart[2], delta[1] / worldChart[3]];
     const moved = {
@@ -85,7 +90,7 @@ export function retailCoordinateExport(catalog) {
       latitude: round(90 - (wy - y) / height * 180),
       longitude: round((wx - x) / width * 360 - 180),
       chartBounds: rect.map(round),
-      offset: (catalog.placement?.[id] || [0, 0]).map(round),
+      offset: placementOffset(region, catalog.placement || {}).map(round),
     }];
   });
   return { atlas: 'Azeroth', edition: 'retail', projection: 'equirectangular', regions };

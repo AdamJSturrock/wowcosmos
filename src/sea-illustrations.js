@@ -13,7 +13,7 @@ const decorations = [
   { id: 'turtle', image: new URL('./sea-turtle.webp', import.meta.url).href,
     point: [85, 450], retail: [427, 260], size: [92, 48] },
   { id: 'octopus', image: new URL('./sea-octopus.webp', import.meta.url).href,
-    point: [573, 220], retail: [850, 573], size: [80, 53] },
+    point: [573, 220], retail: [858, 648], size: [80, 53] },
 ];
 
 function placement(project, width, height, [x, y], reach) {
