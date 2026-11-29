@@ -5,12 +5,11 @@ import { argusCrustMesh, argusCrustRadius, argusCrustShader, argusSkybox } from 
 
 const layout = mapFragments.argus;
 const [chartX, chartY, chartWidth, chartHeight] = regionChart({ world: 'argus' });
-const { width, height, paths } = layout;
+const { width, height } = layout;
 const origin = [627, 541];
 const artRadius = 756;
 const lightDirection = [-.48, .62, .76];
-const elevations = paths.map((_, i) => [-.052, -.043, .012, .105, .028][i] ?? .02 + .017 * (i % 6));
-const argusModel = { ...layout, origin, radius: artRadius, elevations };
+const argusModel = { ...layout, origin, radius: artRadius };
 const slabWorlds = Object.fromEntries(['outland', 'mardum'].map(id => {
   const layout = mapFragments[id];
   const [x, y, w, h] = layout.crop;
@@ -46,7 +45,6 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 // distinguishable in the one-byte mask without changing the other models.
 const maskStep = model => model.outland ? 5 : 10;
 const maskCode = (index, model) => (index + 1) * maskStep(model);
-const eredathMaterial = maskCode(3, argusModel) / 255;
 const slabDepth = (index, model, relativeSize) => {
   if (index === 0) return model.outland ? .31 : .39;
   if (index === 1) return model.outland ? .19 : .27;
@@ -60,10 +58,10 @@ function outlandRockPoint([x, y, z], [centerX, centerY], depth, layer) {
   return [x + (centerX - x) * inset, y + (centerY - y) * inset, z - layer * depth];
 }
 
-function pointOnCrust(u, v, depth = 0) {
+function pointOnCrust(u, v) {
   const x = (u * width - origin[0]) / artRadius;
   const y = (origin[1] - v * height) / artRadius;
-  return [x, y, Math.sqrt(Math.max(.018, 1 - x * x - y * y)) + depth];
+  return [x, y, Math.sqrt(Math.max(.018, 1 - x * x - y * y))];
 }
 
 function pointOnSlab({ width, height, radius, origin: [x, y] }, u, v, elevation = 0) {
@@ -116,28 +114,29 @@ function panelGeometry(path) {
 }
 
 function fragmentMesh(model) {
-  const { width, height, paths, elevations, slab } = model;
-  const data = slab ? [] : argusCrustMesh();
   const vertexWidth = 10;
+  if (!model.slab) return { vertices: new Float32Array(argusCrustMesh()), vertexWidth };
+  const { width, height, paths, elevations } = model;
+  const data = [];
   const wallBands = model.outland ? outlandWallBands : [0, 1];
   for (const [index, path] of paths.entries()) {
     const polygon = panelGeometry(path);
     const [left, top] = [0, 1].map(axis => Math.min(...polygon.map(point => point[axis])));
     const [right, bottom] = [0, 1].map(axis => Math.max(...polygon.map(point => point[axis])));
     const lift = elevations[index];
-    const depth = slab ? slabDepth(index, model, Math.sqrt((right - left) * (bottom - top)) / model.radius) : index === 0 || index === 4 ? .22 : index < 5 ? .16 : .052;
-    const midpoint = slab && pointOnSlab(model, (left + right) / width / 2, (top + bottom) / height / 2);
+    const depth = slabDepth(index, model, Math.sqrt((right - left) * (bottom - top)) / model.radius);
+    const midpoint = pointOnSlab(model, (left + right) / width / 2, (top + bottom) / height / 2);
     const makeVertex = ([x, y], layer, wall) => {
       const u = x / width;
       const v = y / height;
-      const normal = slab ? [0, 0, 1] : pointOnCrust(u, v);
+      const normal = [0, 0, 1];
       let position;
       if (model.outland) {
         position = outlandRockPoint(pointOnSlab(model, u, v, lift), midpoint, depth, layer);
       } else {
-        position = (slab ? pointOnSlab(model, u, v) : normal).map((value, axis) =>
-          slab && axis < 2 ? value + layer * (midpoint[axis] - value) * .18 : value * (1 - depth * layer));
-        const strata = slab ? .8 + .13 * Math.sin(x * .053 + y * .043) + .08 * Math.cos(y * .112) : 0;
+        position = pointOnSlab(model, u, v).map((value, axis) =>
+          axis < 2 ? value + layer * (midpoint[axis] - value) * .18 : value * (1 - depth * layer));
+        const strata = .8 + .13 * Math.sin(x * .053 + y * .043) + .08 * Math.cos(y * .112);
         position[2] += lift - layer * depth * strata;
       }
       return [...position, ...(wall || normal), u, v, maskCode(index, model) / 255, wall ? 1 : layer * 2];
@@ -211,32 +210,29 @@ const pixelShader = `
     float face = modelArt.w;
     float shade = max(0.0, dot(normalize(modelLight), normalize(light)));
     if (face > 2.5) {
-      gl_FragColor = vec4(argusRock(modelPoint, normalize(modelLight), shade, step(3.5, face)), 1.0);
+      vec3 normal = normalize(modelLight);
+      if (face < 3.5 && normal.z < 0.0) discard;
+      vec3 stone = argusRock(modelPoint, normal, shade, step(3.5, face));
+      vec3 surface = normalize(modelPoint);
+      vec2 mapUV = (vec2(surface.x, -surface.y) * ${artRadius}.0 + vec2(${origin[0]}.0, ${origin[1]}.0)) / vec2(${width}.0, ${height}.0);
+      float fault = abs(mapUV.x - (.467 + .017 * sin(mapUV.y * 22.0) + .008 * sin(mapUV.y * 82.0)));
+      float scar = (1.0 - smoothstep(.002, .021, fault)) * smoothstep(.13, .26, mapUV.y) *
+        (1.0 - smoothstep(.65, .91, mapUV.y)) * smoothstep(.10, .42, surface.z);
+      if (face < 3.5) stone = mix(stone, stone * .64 + vec3(.195, .238, .018), scar * .38);
+      vec2 local = (mapUV - chart.xy) / chart.zw;
+      float edge = min(min(local.x, local.y), 1.0 - max(local.x, local.y));
+      if (face < 3.5 && zoom.x > 0.0 && surface.z > .065 && edge > 0.0) {
+        vec4 inset = texture2D(detail, local);
+        float blend = zoom.x * smoothstep(.0, .085, edge) * smoothstep(.08, .32, normal.z);
+        stone = mix(stone, inset.rgb * (.76 + .24 * shade), inset.a * blend);
+      }
+      gl_FragColor = vec4(stone, 1.0);
       return;
-    }
-    float edge = 1.0;
-    if (slab < .5 && (id < 0.05 || abs(id - 50.0 / 255.0) < 0.006)) {
-      edge = 1.0 - smoothstep(0.923, 1.01, length((uv - vec2(.407, .502)) * vec2(2.43, 2.02)));
-      if (edge < .055) discard;
     }
     float maskTolerance = outland > .5 ? .008 : .015;
     if (abs(face - 1.0) > .1 && abs(texture2D(mask, uv).r - id) > maskTolerance) discard;
-    if (slab < .5 && face < .5 && modelLight.z < .025) discard;
-    vec3 color = slab < .5 && face > .5 ?
-      argusRock(modelPoint, normalize(modelLight), shade, 0.0) : texture2D(art, uv).rgb;
+    vec3 color = texture2D(art, uv).rgb;
     if (face < 0.5) {
-      if (slab < .5 && zoom.x > .01 && abs(zoom.y - ${eredathMaterial}) < .01 && abs(id - zoom.y) < .01) {
-        // Feather clean stone from just below the baked overview label as the local chart appears.
-        vec2 sourceSize = vec2(${width}.0, ${height}.0);
-        vec2 pixel = uv * sourceSize;
-        float lettering = smoothstep(850.0, 868.0, pixel.x) * (1.0 - smoothstep(1020.0, 1041.0, pixel.x)) *
-          smoothstep(346.0, 360.0, pixel.y) * (1.0 - smoothstep(385.0, 398.0, pixel.y));
-        vec2 stone = vec2(858.0 + (pixel.x - 850.0) * .58, 395.0 + (pixel.y - 346.0) * .35);
-        color = mix(color, texture2D(art, stone / sourceSize).rgb, lettering * zoom.x);
-      }
-      if (slab < .5 && hasSkin > .5) {
-        color = mix(color, argusRock(modelPoint, normalize(modelLight), shade, 0.0), .17 + (1.0 - edge) * .24);
-      }
       vec2 tile = (uv - chart.xy) / chart.zw;
       vec2 inside = min(tile, 1.0 - tile);
       if (zoom.x > .01 && (zoom.y < 0.0 || abs(zoom.y - id) < .012) && min(inside.x, inside.y) > 0.0) {
@@ -246,7 +242,6 @@ const pixelShader = `
           zoom.x * localArt.a * smoothstep(0.0, inset, min(inside.x, inside.y)));
       }
       color *= .57 + .57 * shade;
-      if (slab < .5) edge *= smoothstep(.025, .14, modelLight.z);
     } else {
       float strata = .6 + .4 * sin(110.0 * modelPoint.z + 18.0 * sin(38.0 * modelPoint.x));
       float crack = pow(max(0.0, sin(32.0 * modelPoint.x - 28.0 * modelPoint.y +
@@ -277,7 +272,7 @@ const pixelShader = `
         }
       }
     }
-    gl_FragColor = vec4(color, edge);
+    gl_FragColor = vec4(color, 1.0);
   }
 `;
 
@@ -350,7 +345,7 @@ function gpuRenderer(canvas, gl, mask, model) {
   const [artwork, applyMask, detail, applySkin] = makeTextures(gl, program);
   const uniforms = Object.fromEntries(['viewport', 'orient', 'light', 'chart', 'zoom', 'slab', 'outland', 'hasSkin'].map(name =>
     [name, gl.getUniformLocation(program, name)]));
-  applyMask(mask);
+  if (mask) applyMask(mask);
   gl.uniform1f(uniforms.slab, model.fel ? 2 : Number(Boolean(model.slab)));
   gl.uniform1f(uniforms.outland, Number(Boolean(model.outland)));
   gl.enable(gl.DEPTH_TEST);
@@ -384,20 +379,11 @@ function gpuRenderer(canvas, gl, mask, model) {
   };
 }
 
-function softwareRenderer(canvas, mask) {
-  const stage = document.createElement('canvas');
-  const texture = stage.getContext('2d');
+function softwareRenderer(canvas) {
   const context = canvas.getContext('2d');
-  stage.width = width;
-  stage.height = height;
   let tileImage;
   let skin;
   return {
-    artwork(image) {
-      texture.drawImage(image, 0, 0, width, height);
-      texture.globalCompositeOperation = 'destination-in';
-      texture.drawImage(mask, 0, 0);
-    },
     detail(image) { tileImage = image; },
     skin(image) { skin = image; },
     draw(w, h, [cx, cy], radius, view, _light, tile) {
@@ -422,21 +408,23 @@ function softwareRenderer(canvas, mask) {
         context.save();
         context.clip();
         context.globalAlpha = clamp((facing - .04) / .42, 0, 1);
-        context.drawImage(skin, 44, 44, 934, 934,
-          cx - crustRadius, cy - crustRadius, crustRadius * 2, crustRadius * 2);
+        context.translate(cx, cy);
+        context.scale(-1, 1);
+        context.drawImage(skin, 44, 44, 934, 934, -crustRadius, -crustRadius, crustRadius * 2, crustRadius * 2);
         context.restore();
       }
       if (facing <= .04) return;
-      const left = cx - radius * (Math.sin(view.yaw) + origin[0] / artRadius);
-      const top = cy - radius * (origin[1] / artRadius - Math.sin(view.pitch));
-      const span = radius / artRadius;
-      context.globalAlpha = clamp((facing - .04) / .42, 0, 1);
-      context.drawImage(stage, left, top, width * span, height * span);
-      if (tile && tileImage && view.scale > 2) {
-        const [x, y, w, h] = tile.rect;
-        context.drawImage(tileImage, left + x * width * span, top + y * height * span, w * width * span, h * height * span);
+      if (tile && tileImage && view.scale > 1.65) {
+        const left = cx - crustRadius * (Math.sin(view.yaw) + origin[0] / artRadius);
+        const top = cy - crustRadius * (origin[1] / artRadius - Math.sin(view.pitch));
+        const span = crustRadius / artRadius;
+        const [x, y, wide, tall] = tile.rect;
+        context.save();
+        context.clip();
+        context.globalAlpha = clamp((view.scale - 1.65) / .72, 0, 1);
+        context.drawImage(tileImage, left + x * width * span, top + y * height * span, wide * width * span, tall * height * span);
+        context.restore();
       }
-      context.globalAlpha = 1;
     },
   };
 }
@@ -474,10 +462,9 @@ function loadArgusSkybox() {
 export function createArgusSurface(canvas) {
   const mask = makeMask(argusModel);
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
-  const renderer = gl ? gpuRenderer(canvas, gl, mask.canvas, argusModel) : softwareRenderer(canvas, mask.canvas);
+  const renderer = gl ? gpuRenderer(canvas, gl, null, argusModel) : softwareRenderer(canvas);
   const paintedFragment = (u, v) => fragmentAt(mask.pixels, u, v, argusModel);
   let tile;
-  let ready = false;
   let lastDraw;
   loadArgusSkybox().then(image => {
     if (!image) return;
@@ -485,10 +472,6 @@ export function createArgusSurface(canvas) {
     if (lastDraw) renderer.draw(...lastDraw);
   });
   return {
-    texture(image) {
-      renderer.artwork(image);
-      ready = true;
-    },
     zone(image, place) {
       tile = undefined;
       if (!image || !place?.anchor || !place.detailAnchor) return;
@@ -498,50 +481,36 @@ export function createArgusSurface(canvas) {
       const vertical = span * image.naturalHeight * width / image.naturalWidth / height;
       const [u, v] = place.anchor;
       const [a, b] = place.detailAnchor;
-      tile = { id: maskCode(index, argusModel) / 255, rect: [u - a * span, v - b * vertical, span, vertical] };
+      tile = { rect: [u - a * span, v - b * vertical, span, vertical] };
       const outline = zoneShorelines[place.id];
       renderer.detail(outline ? cropZoneArt(image, outline) : image);
     },
     draw(w, h, center, radius, view, light = lightDirection) {
-      if (!ready) return;
       lastDraw = [w, h, center, radius, view, light, tile];
       renderer.draw(...lastDraw);
     },
     project(x, y, view) {
       const [u, v] = artPoint(x, y);
-      const index = paintedFragment(u, v);
-      if (index < 0) return [0, 0, -1];
-      const coordinates = pointOnCrust(u, v, elevations[index]);
-      const rotation = rotationFor(view);
-      const facing = gl ? rotate(pointOnCrust(u, v), rotation)[2] : rotation[1] * rotation[3];
-      if (facing < .065) return [0, 0, -1];
-      return gl ? rotate(coordinates, rotation) : [coordinates[0] - Math.sin(view.yaw), coordinates[1] - Math.sin(view.pitch), 1];
+      if (paintedFragment(u, v) < 0) return [0, 0, -1];
+      const point = pointOnCrust(u, v);
+      const [screenX, screenY, depth] = gl ? rotateCrustPoint(point, view) :
+        [point[0] - Math.sin(view.yaw), point[1] - Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch)];
+      if (depth < .065) return [0, 0, -1];
+      return [screenX * argusCrustRadius, screenY * argusCrustRadius, depth];
     },
     pick(x, y, view) {
-      if (!gl) {
-        if (Math.cos(view.yaw) * Math.cos(view.pitch) < .065) return null;
-        const uv = coordinatesOf(x + Math.sin(view.yaw), y + Math.sin(view.pitch));
-        return paintedFragment(...uv) >= 0 ? chartPoint(...uv) : null;
-      }
-      const [sy, cy, sp, cp] = rotationFor(view);
-      const direction = [sy * cp, sp, cy * cp];
-      const base = [x * cy - y * sy * sp, y * cp, -x * sy - y * cy * sp];
-      let nearest = null;
-      let nearestDepth = Math.sqrt(Math.max(0, (argusCrustRadius - .025) ** 2 - x * x - y * y));
-      for (const [index, elevation] of elevations.entries()) {
-        const start = [base[0], base[1], base[2] - elevation];
-        const b = start.reduce((sum, value, axis) => sum + value * direction[axis], 0);
-        const square = b * b + 1 - start.reduce((sum, value) => sum + value * value, 0);
-        if (square < 0) continue;
-        const t = -b + Math.sqrt(square);
-        if (t <= nearestDepth || t < 0) continue;
-        const uv = coordinatesOf(start[0] + direction[0] * t, start[1] + direction[1] * t);
-        if (paintedFragment(...uv) !== index) continue;
-        if (rotate(pointOnCrust(...uv), [sy, cy, sp, cp])[2] < .065) continue;
-        nearest = chartPoint(...uv);
-        nearestDepth = t;
-      }
-      return nearest;
+      const screenX = x / argusCrustRadius;
+      const screenY = y / argusCrustRadius;
+      const depth = Math.sqrt(Math.max(0, 1 - screenX * screenX - screenY * screenY));
+      if (depth < .065) return null;
+      const [sinYaw, cosYaw, sinPitch, cosPitch] = rotationFor(view);
+      const ahead = depth * cosPitch - screenY * sinPitch;
+      const [localX, localY, localDepth] = gl
+        ? [screenX * cosYaw + ahead * sinYaw, screenY * cosPitch + depth * sinPitch, ahead * cosYaw - screenX * sinYaw]
+        : [screenX + sinYaw, screenY + sinPitch, cosYaw * cosPitch];
+      if (localDepth < .065) return null;
+      const uv = coordinatesOf(localX, localY);
+      return paintedFragment(...uv) < 0 ? null : chartPoint(...uv);
     },
   };
 }
@@ -753,7 +722,7 @@ export function drawCrustPreview(surface, image, width, height, view, light, id)
 }
 
 export function argusFocus(point, scale, place) {
-  if (!place) return { yaw: 0, pitch: 0, scale: Math.min(scale, 1.02) };
+  if (!place) return { yaw: 0, pitch: 0, scale: Math.min(scale, .94) };
   const [x, y, z] = pointOnCrust(...(place.anchor || artPoint(...point)));
   return { yaw: Math.atan2(x, z), pitch: Math.atan2(y, Math.hypot(x, z)), scale };
 }

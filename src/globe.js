@@ -248,7 +248,7 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
     return marker('zone', id, zone.name, x, y, path, id === current, exact ? undefined : coast,
-      ['the-maelstrom', 'shadowlands', 'karesh'].includes(region.id));
+      ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id));
   }).join('');
   const chartInsets = current ? catalog.zones.filter(zone => zone.chartInset && zone.chartParent === current)
     .map(zone => {
@@ -350,7 +350,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let overlayKey;
   let surface;
   let argus;
-  let argusArtwork;
   let mardumArtwork;
   let textureKey;
   const images = new Map();
@@ -451,8 +450,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     for (const [id, model] of flatCanvases) model.hidden = !plane || id !== region.id;
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
-    const nether = world === 'outland' || world === 'draenor' || world === 'mardum';
-    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : world === 'outland' || world === 'argus' ? 'twisting-nether' :
+    const nether = ['draenor', 'mardum', 'argus'].includes(world);
+    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : world === 'outland' ? 'twisting-nether' :
       ['predacea', 'telogrus-rift'].includes(world) ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
     element.toggleAttribute('data-layout-editing', Boolean(state.layoutEditing));
@@ -726,13 +725,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         schedule();
       }).catch(() => { mardumArtwork = undefined; });
     }
-    const image = await imageAt(region.image);
-    if (request !== updateId) return;
     argus ??= createArgusSurface(argusCanvas);
-    if (argusArtwork !== image) {
-      argus.texture(image);
-      argusArtwork = image;
-    }
     const install = (selected, detail) => {
       argus.zone(selected, detail);
       argusChart.hidden = !selected || Boolean(detail?.detailAnchor);
@@ -1080,10 +1073,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (!preview) {
         preview = { surface: createArgusSurface(canvas) };
         argusPreviews.set(canvas, preview);
-        imageAt(catalog.regionById.get(destination).image).then(image => {
-          preview.surface.texture(image);
-          preview.paint?.();
-        }).catch(() => argusPreviews.delete(canvas));
       }
       preview.paint = () => preview.surface.draw(248, 248, [121, 120], 113,
         { yaw: -.22 + yawOffset * .8, pitch: .12, scale: 1 }, light);
