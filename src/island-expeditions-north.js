@@ -6,7 +6,7 @@ const northernCharts = [
   ['dread-chain', 'The Dread Chain', [.187, .099], 9576, [1009, 673]],
   ['jorundall', 'Jorundall', [.675, .322], 9616, [1024, 683]],
   ['havenswood', 'Havenswood', [.709, .372], 9548, [1024, 683]],
-  ['crestfall', 'Crestfall', [.707, .449], 10222, [1024, 683]],
+  ['crestfall', 'Crestfall', [.691, .453], 10222, [1024, 683], [.707, .449]],
   ['whispering-reef', 'Whispering Reef', [.176, .453], 9591, [1009, 673]],
   ['uncharted-island', 'Uncharted Island', null, 9778, [1009, 673]],
 ];
@@ -97,9 +97,10 @@ function islandShore(id, [width, height]) {
   return { shore, islets };
 }
 
-export const northernExpeditions = northernCharts.map(([id, name, anchor, area, chartSize]) => ({
+export const northernExpeditions = northernCharts.map(([id, name, anchor, area, chartSize, cartographicAnchor]) => ({
   id, name, anchor, chartSize,
   image: new URL(`./expedition-${id}.webp`, import.meta.url).href,
   art: `https://wow.zamimg.com/images/wow/maps/enus/original/${area}.jpg`,
+  ...(cartographicAnchor && { cartographicAnchor }),
   ...(anchor ? islandShore(id, chartSize) : { tutorial: true }),
 }));

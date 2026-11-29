@@ -1,5 +1,8 @@
 import { drawNetherBodyDisc, netherSkyBodies } from './worlds-sky.js';
 
+const exposedSamples = [[0, 0], [-.8, 0], [.8, 0], [0, -.8], [0, .8],
+  [-.56, -.56], [.56, -.56], [-.56, .56], [.56, .56]];
+
 export function createUnknownNetherBodies(owner) {
   const element = document.createElement('div');
   element.className = 'nether-body-layer';
@@ -11,6 +14,7 @@ export function createUnknownNetherBodies(owner) {
     <h2>Unknown</h2>
     <p>This distant world is visible from Outland.</p>`;
   const disc = dialog.querySelector('canvas').getContext('2d');
+  let canPick;
   const buttons = Array.from({ length: 3 }, (_, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -20,6 +24,7 @@ export function createUnknownNetherBodies(owner) {
     button.setAttribute('aria-label', `Explore distant Outland world ${index + 1}`);
     button.setAttribute('aria-haspopup', 'dialog');
     button.addEventListener('click', event => {
+      if (event.detail && canPick && !canPick(event)) return;
       event.stopPropagation();
       drawNetherBodyDisc(disc, index);
       if (!dialog.open) dialog.showModal();
@@ -43,9 +48,18 @@ export function createUnknownNetherBodies(owner) {
     element,
     update(width, height, pose, visible) {
       const positions = netherSkyBodies(width, height, pose);
+      canPick = visible && (event => {
+        const bounds = element.getBoundingClientRect();
+        return visible({ x: (event.clientX - bounds.left) * width / bounds.width,
+          y: (event.clientY - bounds.top) * height / bounds.height });
+      });
       for (const [index, button] of buttons.entries()) {
         const point = positions.find(point => point.index === index);
-        button.hidden = !point || Boolean(visible && !visible(point));
+        button.hidden = !point || Boolean(visible && !exposedSamples.some(([dx, dy]) => {
+          const x = point.x + dx * point.radiusX;
+          const y = point.y + dy * point.radiusY;
+          return x >= 0 && x < width && y >= 0 && y < height && visible({ x, y });
+        }));
         if (button.hidden) continue;
         button.style.left = `${100 * point.x / width}%`;
         button.style.top = `${100 * point.y / height}%`;

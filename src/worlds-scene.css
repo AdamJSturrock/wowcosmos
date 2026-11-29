@@ -613,8 +613,8 @@
 .nether-body-details p { margin: 0; color: #cec5d6; font-size: .93rem; }
 .worlds-nether > span {
   position: absolute;
-  top: 24%;
-  left: 42%;
+  top: 27%;
+  left: 32%;
   width: max-content;
   transform: translateX(-50%);
   color: #ded0fc;

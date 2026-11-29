@@ -156,8 +156,9 @@ export function drawSeaIllustrations(project, width, height, scale = 1, edition 
     cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
   const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, retail ? seas?.veiledBand : undefined);
   const engravings = (seas?.decorationPlacements || []).map(item => decorationImage(item, project, width, height)).join('');
-  const regionalSeas = retail ? azerothSeaNames.map(({ name, anchor, width: textWidth }) => {
-    const [x, y, depth] = project(...chartPoint(worldChart, ...anchor));
+  const regionalSeas = retail ? azerothSeaNames.map(({ name, anchor, cartographicAnchor, width: textWidth }) => {
+    const placement = seas?.catalog?.layout === 'cartographic' ? cartographicAnchor || anchor : anchor;
+    const [x, y, depth] = project(...chartPoint(worldChart, ...placement));
     if (depth < .40 || x < textWidth / 2 || x > width - textWidth / 2 || y < 31 || y > height - 25) return '';
     return `<text class="sea-regional-name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" opacity="${Math.min(.76, (depth - .40) * 2.7).toFixed(2)}">${name}</text>`;
   }).join('') : '';

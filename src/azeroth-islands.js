@@ -5,7 +5,8 @@ export const wanderingIsle = {
   name: 'The Wandering Isle',
   subtitle: 'Shen-zin Su · South Seas',
   description: 'Shen-zin Su carries the Wandering Isle across Azeroth’s oceans. The atlas shows the turtle on a passage between Pandaria and the Eastern Kingdoms.',
-  anchor: [.685, .827],
+  anchor: [.705, .859],
+  cartographicAnchor: [.665, .839],
   chartSize: [1009, 673],
   image: new URL('./wandering-isle.webp', import.meta.url).href,
   art: clientMap(5736),
@@ -44,8 +45,8 @@ export const telAbim = {
 };
 
 export const azerothSeaNames = [
-  { name: 'THE FROZEN SEA', anchor: [.244,.088], width: 110 },
-  { name: 'THE NORTH SEA', anchor: [.901,.099], width: 108 },
+  { name: 'THE FROZEN SEA', anchor: [.204,.145], cartographicAnchor: [.244,.088], width: 110 },
+  { name: 'THE NORTH SEA', anchor: [.901,.099], cartographicAnchor: [1.09,.103], width: 108 },
   { name: 'THE SOUTH SEAS', anchor: [.564,1.355], width: 124 },
 ];
 

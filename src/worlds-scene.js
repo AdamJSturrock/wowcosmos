@@ -35,8 +35,8 @@ const desktop = {
   outland: [.774,.27,.117], draenor: [.14,.14,.116], argus: [.919,.163,.146],
   'emerald-dream': [.245,.30,.135], shadowlands: [.665,.62,.143],
   'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
-  skywall: [.69,.445,.17], deepholm: [.266,.633,.117],
-  karesh: [.445,.671,.118], predacea: [.445,.852,.125],
+  skywall: [.754,.446,.148], deepholm: [.266,.633,.117],
+  karesh: [.445,.683,.117], predacea: [.445,.852,.125],
 };
 const compact = {
   sun: [.44,.133,.15], azeroth: [.425,.447,.30],
@@ -44,7 +44,7 @@ const compact = {
   outland: [.767,.245,.13], draenor: [.15,.152,.14], argus: [.895,.147,.135],
   'emerald-dream': [.153,.303,.16], shadowlands: [.756,.623,.18],
   'throne-of-the-tides': [.202,.438,.112], firelands: [.658,.366,.133],
-  skywall: [.78,.478,.18], deepholm: [.245,.613,.125],
+  skywall: [.78,.472,.165], deepholm: [.245,.613,.125],
   karesh: [.425,.685,.16], predacea: [.425,.854,.165],
 };
 const historical = {
