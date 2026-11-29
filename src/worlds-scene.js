@@ -391,6 +391,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   let positions;
   let lastStrands = -Infinity;
   let showRiftRoutes = false;
+  let cinematicMotion;
   const nextDraw = new Map();
 
   function paint(body, time) {
@@ -429,6 +430,15 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       bodies.forEach(({ id }, index) => nextDraw.set(id, time + index * 32));
     } else clock += Math.min(45, time - lastTime);
     lastTime = time;
+    if (cinematicMotion && !cinematicMotion.paused && time - cinematicMotion.lastUpdate > 32) {
+      const t = Math.min(1, (time - cinematicMotion.started) / cinematicMotion.duration);
+      const ease = t * t * (3 - 2 * t);
+      camera.yaw = cinematicMotion.yaw + cinematicMotion.arc * ease;
+      camera.pitch = cinematicMotion.pitch + .04 * ease;
+      cinematicMotion.lastUpdate = time;
+      if (t === 1) cinematicMotion = undefined;
+      resize();
+    }
     if (positions && time - lastStrands > 55) {
       drawWorldConnections(connectionInk, connections.width, connections.height, positions, available, clock, pantheon, showRiftRoutes);
       lastStrands = time;
@@ -609,6 +619,25 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   reducedMotion.addEventListener('change', syncMotion);
 
   return {
+    captureView: () => ({ ...camera }),
+    restoreView(view) {
+      cinematicMotion = undefined;
+      Object.assign(camera, view);
+      resize();
+    },
+    pauseCinematic(paused) {
+      if (!cinematicMotion || cinematicMotion.paused === paused) return;
+      cinematicMotion.paused = paused;
+      const now = performance.now();
+      if (paused) cinematicMotion.pausedAt = now;
+      else cinematicMotion.started += now - cinematicMotion.pausedAt;
+    },
+    cinematicDrift(shot, signal, paused) {
+      const started = performance.now();
+      const motion = cinematicMotion = { yaw: camera.yaw, pitch: camera.pitch,
+        arc: shot.reverse ? -.14 : .14, duration: shot.duration, started, lastUpdate: started, paused, pausedAt: started };
+      signal.addEventListener('abort', () => { if (motion === cinematicMotion) cinematicMotion = undefined; }, { once: true });
+    },
     openCosmology: relations.open,
     pose(id) {
       const body = bodies.find(body => body.id === id);
@@ -638,7 +667,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       for (const body of bodies) body.button.toggleAttribute('data-handoff', body.id === id);
       element.inert = Boolean(direction);
     },
-    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [] } = {}) {
+    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic = false } = {}) {
       const changed = nextEdition !== edition;
       edition = nextEdition;
       available = new Set(availableWorlds ?? (edition === 'retail' ? choices.filter(world => world.id !== 'skywall').map(world => world.id) : ['azeroth']));
@@ -663,7 +692,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         painted.delete('skywall');
       }
       resize();
-      showMoonDetails.sync(moons, directions, satellites);
+      showMoonDetails.sync(moons, directions, satellites, cinematic ? '' : location.hash);
     },
   };
 }

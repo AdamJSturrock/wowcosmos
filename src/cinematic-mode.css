@@ -1,91 +1,87 @@
-.workspace:not([data-cinematic]) .era-timeline {
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-}
-
-#cinematic-open, #cinematic-close {
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--trim);
-  background: #1c2423;
-  color: var(--gold);
-}
+.workspace:not([data-cinematic]) .era-timeline { grid-template-columns: auto auto minmax(0, 1fr) auto; }
 
 #cinematic-open {
+  display: grid;
+  place-items: center;
   align-self: stretch;
   align-content: center;
   gap: 5px;
   padding-inline: 12px;
+  border: solid var(--trim);
   border-width: 0 1px 0 0;
+  background: #1c2423;
+  color: var(--gold);
   font: 600 10px var(--title);
 }
-
-#cinematic-open:is(:hover, :focus-visible),
-#cinematic-close:is(:hover, :focus-visible) { color: #fff1cd; background: #34392e; }
+#cinematic-open:is(:hover, :focus-visible) { color: #fff1cd; background: #34392e; }
 #cinematic-open:focus-visible { outline-offset: -4px; }
-.workspace:not([data-cinematic]) :is(#cinematic-close, #cinematic-title),
+.workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-curtain),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
   .map-title, .region-soundtrack, .detail, .legend, .map-controls, .globe-inset,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
-  .worlds-observatory, .worlds-cosmology-launch, .legion-invasions, .globe-overlay,
-  .moon-focus-header, .moon-focus-footer) {
+  .worlds-observatory, .worlds-cosmology-launch, .worlds-camera-reset, .legion-invasions, .globe-overlay) {
   display: none;
 }
-
 .workspace[data-cinematic] { display: block; }
 .workspace[data-cinematic] .map-panel { position: relative; display: block; height: 100%; overflow: hidden; }
 .workspace[data-cinematic] .map-shell { position: absolute; inset: 0; }
-
 .workspace[data-cinematic] .era-timeline {
   position: absolute;
   inset: auto 0 0;
   z-index: 5;
   opacity: 0;
-  transform: translateY(calc(100% - 12px));
-  transition: opacity .22s ease, transform .22s ease;
+  transform: translateY(calc(100% - 8px));
+  transition: opacity .24s ease, transform .24s ease;
 }
-.workspace[data-cinematic][data-cinematic-controls]:not([data-cinematic-controls="false"]) .era-timeline,
-.workspace[data-cinematic] .era-timeline:focus-within {
-  opacity: 1;
-  transform: none;
-}
-
-#cinematic-close, #cinematic-title {
+.workspace[data-cinematic][data-tour-eras] .era-timeline,
+.workspace[data-cinematic] .era-timeline:is(:hover, :focus-within) { opacity: 1; transform: none; }
+#cinematic-controls {
   position: absolute;
-  z-index: 5;
-  opacity: 0;
-  transition: opacity .22s ease;
-}
-#cinematic-close {
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #101719ce;
-  color: #f9ebcc;
-}
-#cinematic-title {
-  top: max(18px, env(safe-area-inset-top));
-  left: max(18px, env(safe-area-inset-left));
-  max-width: calc(100% - 90px);
-  margin: 0;
-  color: #f7ebce;
-  font: 500 clamp(17px, 2.2vw, 28px)/1.2 var(--title);
-  text-shadow: 0 1px 6px #030708, 0 2px 12px #030708;
+  inset: 0;
+  z-index: 4;
   pointer-events: none;
+  background: linear-gradient(0deg, #060b13f5, #060b1380 138px, transparent 260px);
 }
-.workspace[data-cinematic][data-cinematic-controls]:not([data-cinematic-controls="false"]) :is(#cinematic-close, #cinematic-title),
-#cinematic-close:focus-visible { opacity: 1; }
-@media (hover: hover) {
-  .workspace[data-cinematic] .era-timeline:hover { opacity: 1; transform: none; }
-  #cinematic-close:hover { opacity: 1; }
+.tour-curtain { position: absolute; inset: 0; z-index: 4; opacity: 0; pointer-events: none; background: #070d16; }
+#cinematic-close, #cinematic-eras, .tour-actions button {
+  min-height: 42px;
+  color: #f6e9cb;
+  background: #141d28e8;
+  border: 1px solid #847250;
+  border-radius: 5px;
+  pointer-events: auto;
 }
+#cinematic-close:is(:hover, :focus-visible), #cinematic-eras:is(:hover, :focus-visible), .tour-actions button:is(:hover, :focus-visible) { background: #35414a; }
+#cinematic-close { position: absolute; top: 20px; right: 20px; width: 44px; display: grid; place-items: center; }
+#cinematic-eras { position: absolute; top: 20px; left: 20px; padding-inline: 12px; }
+.tour-dock {
+  position: absolute;
+  inset: auto clamp(18px, 4.3vw, 68px) 28px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px 30px;
+}
+.tour-caption { max-width: 600px; text-shadow: 0 2px 6px #060b13, 0 2px 16px #060b13; }
+#cinematic-chapter { margin: 0; color: #f2cb80; font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+#cinematic-title { margin: 4px 0; color: #fff0d1; font: 600 clamp(25px, 4.3vw, 54px)/1.12 var(--title); }
+#cinematic-caption { margin: 0; color: #e8e9ef; font-size: clamp(13px, 1.3vw, 16px); }
+.tour-actions { display: flex; gap: 6px; align-items: center; }
+.tour-actions button { white-space: nowrap; padding: 0 11px; }
+.tour-actions button:is([data-tour="previous"], [data-tour="next"]) { min-width: 42px; font-size: 21px; }
+.tour-actions button[data-tour="explore"] { color: #141719; background: #eccc8c; font-weight: 700; }
+.tour-actions button[data-tour="explore"]:hover { background: #ffe6ae; }
+.tour-actions button:disabled { opacity: .45; cursor: wait; }
 @media (max-width: 680px) {
   #cinematic-open { min-width: 40px; padding-inline: 8px; }
   #cinematic-open span { display: none; }
+  #cinematic-close { top: 12px; right: 12px; }
+  .tour-dock { align-items: start; flex-direction: column; }
+  .tour-actions { flex-wrap: wrap; }
+  #cinematic-eras { top: 12px; left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace[data-cinematic] .era-timeline { transition: none; }
 }
 
-.workspace[data-cinematic] .worlds-moon-focus { grid-template-rows: minmax(0, 1fr); }
-@media (prefers-reduced-motion: reduce) {
-  .workspace[data-cinematic] :is(.era-timeline, #cinematic-title, #cinematic-close) { transition: none; }
-}
+.workspace[data-tour-eras] .tour-dock { bottom: clamp(96px, 14vh, 132px); }

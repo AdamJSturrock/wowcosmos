@@ -1,166 +1,126 @@
-const shotDuration = 7200;
-const readinessLimit = 5200;
-const controlsTimeout = 2200;
+const shotDuration = 8200;
 
-export function createCinematicMode({
-  shell, exitButton, idleRegions = [], playShot, onStart, onStop, onError,
-}) {
+export function createCinematicMode({ shell, controls, playShot, onStart, onStop, onPause }) {
   const document = shell.ownerDocument;
   const window = document.defaultView;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const controlRegions = new Set([exitButton, ...idleRegions].filter(Boolean));
-  const hoveredRegions = new Set();
-  let active = false;
+  const pauseButton = controls.querySelector('[data-tour="pause"]');
+  const exploreButton = controls.querySelector('[data-tour="explore"]');
   let queue = [];
   let index = 0;
-  let shotTask;
-  let pendingAdvance;
-  let advanceTimer;
-  let idleTimer;
+  let task;
+  let timer;
+  let started;
+  let remaining;
+  let paused = false;
+  let current;
   let returnFocus;
 
-  function keepControlsVisible() {
-    return hoveredRegions.size || [...controlRegions].some(region => region.contains(document.activeElement));
+  function suspend() {
+    if (started === undefined) return;
+    window.clearTimeout(timer);
+    remaining = Math.max(0, remaining - (window.performance.now() - started));
+    started = undefined;
   }
 
-  function reveal() {
-    if (!active) return;
-    shell.dataset.cinematicControls = 'true';
-    window.clearTimeout(idleTimer);
-    if (!keepControlsVisible()) {
-      idleTimer = window.setTimeout(() => {
-        if (!keepControlsVisible()) shell.dataset.cinematicControls = 'false';
-      }, controlsTimeout);
-    }
+  function resume() {
+    if (paused || document.hidden || remaining === undefined || started !== undefined) return;
+    started = window.performance.now();
+    timer = window.setTimeout(() => step(1), remaining);
   }
 
-  function cancelShot() {
-    shotTask?.abort();
-    shotTask = undefined;
-    window.clearTimeout(advanceTimer);
-    pendingAdvance = undefined;
-  }
-
-  function resumeAdvance() {
-    if (!pendingAdvance || document.hidden) return;
-    pendingAdvance.startedAt = window.performance.now();
-    advanceTimer = window.setTimeout(() => {
-      const run = pendingAdvance.run;
-      pendingAdvance = undefined;
-      run();
-    }, pendingAdvance.remaining);
-  }
-
-  function advanceAfter(remaining, run) {
-    pendingAdvance = { remaining, run, startedAt: null };
-    resumeAdvance();
+  function setPaused(next) {
+    paused = next;
+    pauseButton.textContent = paused ? 'Play' : 'Pause';
+    if (paused) suspend();
+    else resume();
+    onPause?.(paused || document.hidden);
   }
 
   async function showShot() {
-    const shot = queue[index];
-    const task = new AbortController();
+    suspend();
+    remaining = undefined;
+    task?.abort();
+    task = new AbortController();
     const { signal } = task;
-    shotTask = task;
-    let readinessTimer;
-    let finishWaiting;
-    const readyOrTimeout = new Promise(resolve => {
-      finishWaiting = resolve;
-      readinessTimer = window.setTimeout(resolve, readinessLimit);
-    });
-    signal.addEventListener('abort', finishWaiting, { once: true });
-    try {
-      await Promise.race([playShot(shot, { reducedMotion: motion.matches, signal }), readyOrTimeout]);
-    } catch (error) {
-      if (!signal.aborted) onError?.(error, shot);
-    } finally {
-      signal.removeEventListener('abort', finishWaiting);
-      window.clearTimeout(readinessTimer);
-    }
+    const shot = queue[index];
+    exploreButton.disabled = true;
+    const shown = () => {
+      current = shot;
+      exploreButton.disabled = false;
+    };
+    await playShot(shot, { index, count: queue.length, reducedMotion: motion.matches, signal, shown,
+      paused: () => paused || document.hidden });
     if (signal.aborted) return;
-    const duration = Number.isFinite(shot.duration) && shot.duration >= 0 ? shot.duration : shotDuration;
-    advanceAfter(duration, () => {
-      task.abort();
-      index = (index + 1) % queue.length;
-      showShot();
-    });
+    remaining = shot.duration ?? shotDuration;
+    resume();
+  }
+
+  function step(direction) {
+    if (!queue.length) return;
+    index = (index + direction + queue.length) % queue.length;
+    showShot();
   }
 
   function select(shots) {
-    const next = Array.from(shots || []).filter(Boolean);
-    if (!active || !next.length) return false;
-    cancelShot();
-    queue = next;
+    if (!queue.length || !shots.length) return;
+    queue = shots;
     index = 0;
-    reveal();
-    advanceAfter(0, showShot);
-    return true;
+    showShot();
   }
 
   function start(shots) {
-    const next = Array.from(shots || []).filter(Boolean);
-    if (!next.length) return false;
-    if (!active) {
-      active = true;
-      returnFocus = document.activeElement;
-      returnFocus?.blur?.();
-      shell.dataset.cinematic = 'true';
-      onStart?.();
-    }
-    return select(next);
+    if (!shots.length || queue.length) return;
+    returnFocus = document.activeElement;
+    queue = shots;
+    current = undefined;
+    index = 0;
+    shell.dataset.cinematic = 'true';
+    onStart?.();
+    setPaused(motion.matches);
+    controls.querySelector('[data-tour="exit"]').focus({ preventScroll: true });
+    showShot();
   }
 
-  function stop() {
-    if (!active) return;
-    active = false;
-    cancelShot();
+  function stop(explore = false) {
+    if (!queue.length) return;
+    suspend();
+    task?.abort();
+    remaining = undefined;
     queue = [];
-    window.clearTimeout(idleTimer);
-    hoveredRegions.clear();
     delete shell.dataset.cinematic;
-    delete shell.dataset.cinematicControls;
-    onStop?.();
-    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    onStop?.(explore ? current : undefined);
+    if (!explore && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     returnFocus = undefined;
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (!active || !pendingAdvance) return;
-    if (!document.hidden) {
-      resumeAdvance();
-    } else if (pendingAdvance.startedAt !== null) {
-      window.clearTimeout(advanceTimer);
-      pendingAdvance.remaining = Math.max(0, pendingAdvance.remaining - (window.performance.now() - pendingAdvance.startedAt));
-      pendingAdvance.startedAt = null;
-    }
+  controls.addEventListener('click', event => {
+    const action = event.target.closest('button')?.dataset.tour;
+    if (action === 'exit') stop();
+    if (action === 'explore') stop(true);
+    if (action === 'pause') setPaused(!paused);
+    if (action === 'previous') step(-1);
+    if (action === 'next') step(1);
   });
-
-  for (const region of controlRegions) {
-    region.addEventListener('pointerenter', event => {
-      if (active && event.pointerType !== 'touch') hoveredRegions.add(region);
-      reveal();
-    });
-    region.addEventListener('pointerleave', () => {
-      hoveredRegions.delete(region);
-      reveal();
-    });
-    region.addEventListener('focusin', reveal);
-    region.addEventListener('focusout', () => queueMicrotask(reveal));
-  }
-
-  shell.addEventListener('pointermove', reveal, { passive: true });
-  shell.addEventListener('pointerdown', reveal, { passive: true });
-  exitButton?.addEventListener('click', stop);
+  document.addEventListener('visibilitychange', () => {
+    if (!queue.length) return;
+    if (document.hidden) suspend();
+    else resume();
+    onPause?.(paused || document.hidden);
+  });
   document.addEventListener('keydown', event => {
-    if (!active) return;
+    if (!queue.length || event.defaultPrevented) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       stop();
     } else if (event.key === 'F6') {
       event.preventDefault();
-      reveal();
-      exitButton?.focus({ preventScroll: true });
-    } else if (event.key === 'Tab') reveal();
+      pauseButton.focus({ preventScroll: true });
+    } else if (['ArrowLeft', 'ArrowRight'].includes(event.key) && !event.target.closest('.era-timeline')) {
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    }
   });
 
-  return { start, stop, select, reveal, get active() { return active; } };
+  return { start, stop, select, get active() { return queue.length > 0; } };
 }

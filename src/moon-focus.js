@@ -85,8 +85,8 @@ export function createMoonFocus(element, reducedMotion) {
     }
     canvas.focus({ preventScroll: true });
   }
-  open.sync = (moons, directions, satellites) => {
-    const id = location.hash.match(/\/moon\/(white-lady|blue-child)$/)?.[1];
+  open.sync = (moons, directions, satellites, hash) => {
+    const id = hash.match(/\/moon\/(white-lady|blue-child)$/)?.[1];
     if (id === focusedId) return;
     if (!id) { close({ restoreHash: false }); return; }
     const moon = moons.find(moon => moon.id === id);

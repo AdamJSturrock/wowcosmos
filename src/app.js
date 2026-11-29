@@ -10,6 +10,8 @@ import {
 import { initArtwork } from './artwork.js';
 import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
+import { tourStops } from './cinematic-tour.js';
+import { placeLore } from './place-lore.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
@@ -37,6 +39,9 @@ const mapStatus = document.querySelector('#map-status');
 const directory = document.querySelector('#directory');
 const search = document.querySelector('#search');
 const detail = document.querySelector('#detail');
+const lorePanel = document.querySelector('#place-lore');
+const loreToggle = document.querySelector('#place-lore-toggle');
+const loreClose = document.querySelector('#place-lore-close');
 const capitalsPreference = 'atlas-surface-capitals';
 const capitalToggle = document.querySelector('#capitals-toggle');
 const placementTools = document.querySelector('.placement-tools');
@@ -92,8 +97,8 @@ function pathFor(kind, id, edition = state.edition, expansion = expansionAt(edit
   return prefix + (kind === 'worlds' ? 'worlds' : 'world');
 }
 
-function readPath(afterDeparture = false) {
-  const parts = location.hash.slice(1).split('/');
+function readPath(afterDeparture = false, hash = location.hash, cinematicCut = false) {
+  const parts = hash.slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
   let [region, zone, capital] = parts;
@@ -106,7 +111,7 @@ function readPath(afterDeparture = false) {
   if (state.expansion !== expansion) {
     state.tab = 'places';
     search.value = '';
-    search.placeholder = 'Find a zone or capital';
+    search.placeholder = 'Find a place';
     search.setAttribute('aria-label', search.placeholder);
     directory.scrollTop = 0;
   }
@@ -150,13 +155,14 @@ function readPath(afterDeparture = false) {
   state.route = null;
   currentDetail = null;
   setMapStatus();
-  renderPage(true);
+  renderPage(true, cinematicCut);
 }
 
 function followPath(path) {
   const focusWasInIndex = index.contains(document.activeElement);
   if (location.hash !== path) {
     history.pushState(null, '', path);
+    if (!search.value) directory.scrollTop = 0;
     readPath();
   }
   if (indexOverlay.matches) setIndex(false, focusWasInIndex);
@@ -263,24 +269,32 @@ function renderDirectory() {
   const seaIslands = regions.filter(region => region.seaIsland && (query ? matchesRegion(region) : !state.worlds && (!state.region || state.catalog.regionById.get(state.region)?.seaIsland)));
   const otherRegions = regions.filter(region => !region.seaIsland);
   const continents = query ? otherRegions.filter(matchesRegion) :
-    otherRegions.filter(region => !introduced?.includes(region.id) && !region.mapParent && (!region.world || region.world === 'azeroth' ||
-      region.world === state.region || state.worlds && region.world === 'skywall' || region.surfaceParent === state.region));
+    otherRegions.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
+      !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth'));
+  const linkedRegions = continents.filter(region => region.id !== state.region);
+  const results = (heading, items, render) => items.length ? `<h2>${heading}</h2>${items.map(render).join('')}` : '';
   const portals = !state.worlds && !query && state.edition === 'retail'
     ? portalLinksFor(state, state.city || state.zone || state.region) : [];
   const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
-  const featured = !query && introduced?.map(id => regionById.get(id));
+  const featured = !query && !state.region && (introduced || []).map(id => regionById.get(id)).filter(Boolean);
   const expeditions = seaIslands.filter(island => island.expedition);
   const otherIslands = seaIslands.filter(island => !island.expedition);
-  directory.innerHTML =
-    (featured?.length ? `<h2>${state.expansion.name}</h2>${featured.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
-    (continents.length ? `<h2>Regions</h2>${continents.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
-    (expeditions.length ? `<h2>Island Expeditions</h2>${expeditions.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
-    (otherIslands.length ? `<h2>Islands</h2>${otherIslands.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
-    (visiblePortals.length ? `<h2>Portals</h2>${visiblePortals.map(([link, destination]) =>
-      item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈')).join('')}` : '') +
-    (capitals.length ? `<h2>Capitals</h2>${capitals.map(city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★')).join('')}` : '') +
-    (matches.length ? `<h2>Zones</h2>${matches.map(zone =>
-      item('zone', zone, [regionById.get(zone.region)?.name, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · '), '◆')).join('')}` : '');
+  const activePlace = state.catalog.zoneById.get(state.city || state.zone);
+  const activeRegion = state.catalog.regionById.get(state.region);
+  const parentMap = !query && activeRegion && (activePlace ? activeRegion :
+    regionById.get(activeRegion.surfaceParent || activeRegion.mapParent));
+  const contextual = parentMap ? results('In this area', [parentMap], region => item('region', region, '', '↑')) : '';
+  const regionList = results(state.worlds && !query ? 'Worlds & realms' : 'Regions', linkedRegions,
+    region => item('region', region, region.subtitle, '◇'));
+  const zoneList = results('Zones', matches, zone => item('zone', zone,
+    [regionById.get(zone.region)?.name, zone.levels && `Levels ${zone.levels}`].filter(Boolean).join(' · '), '◆'));
+  const portalList = results('Portals', visiblePortals, ([link, destination]) =>
+    item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈'));
+  directory.innerHTML = contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
+    (state.region && !query ? portalList + zoneList + regionList : regionList + zoneList + portalList) +
+    results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
+    results('Islands', otherIslands, region => item('region', region, region.subtitle, '◇')) +
+    results('Capitals', capitals, city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★'));
   if (!directory.innerHTML) directory.innerHTML = '<p class="empty">No matching places.</p>';
 }
 
@@ -385,6 +399,58 @@ function external(url, label) {
   return url ? `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a>` : '';
 }
 
+let lastLorePlace;
+
+function setPlaceLore(open, moveFocus = true) {
+  lorePanel.hidden = !open;
+  loreToggle.setAttribute('aria-expanded', open);
+  if (open) renderPlaceLore();
+  if (moveFocus) (open ? loreClose : loreToggle).focus({ preventScroll: true });
+}
+
+function renderPlaceLore() {
+  if (lorePanel.hidden || state.cinematic) return;
+  const { catalog, expansion } = state;
+  const place = currentPlace();
+  const id = place?.id || (state.worlds ? 'worlds' : 'azeroth');
+  const region = catalog.regionById.get(place?.region);
+  const { lead, note, source, nearby } = placeLore(id, place);
+  const available = item => item && item.id !== id && availableAtExpansion(expansion, item.region || item.id);
+  function link(next) {
+    const kind = !next.region ? 'region' : next.kind === 'capital' ? 'city' : 'zone';
+    return `<a href="${pathFor(kind, next.id)}" data-action="${kind}" data-id="${escape(next.id)}">${escape(next.name)}<span aria-hidden="true">›</span></a>`;
+  }
+  const related = nearby.map(id => catalog.regionById.get(id) || catalog.zoneById.get(id)).filter(available);
+  const portals = portalLinksFor(state, id).map(portal => portalDestination(state, portal)).filter(available);
+  const closeBy = place && catalog.targets.get(place.id)?.slice(0, 5).map(({ zone }) => zone) || [];
+  const maps = [...new Map([...related, ...portals, ...closeBy.filter(available), ...(!related.length && available(region) ? [region] : [])]
+    .map(next => [next.id, next])).values()].slice(0, 8);
+  const landmarks = (place?.landmarks || place?.hubs || []).slice(0, 8);
+  lorePanel.querySelector('.place-lore-context').textContent = region?.name || place?.subtitle || expansion.name;
+  lorePanel.querySelector('#place-lore-title').textContent = place?.name || (state.worlds ? 'Great Dark Beyond' : 'Azeroth');
+  lorePanel.querySelector('.place-lore-content').innerHTML = `
+    ${lead ? `<p class="place-lore-lead">${escape(lead)}</p>` : ''}
+    ${note ? `<p>${escape(note)}</p>` : ''}
+    ${landmarks.length ? `<section><h3>On this map</h3><ul>${landmarks.map(item =>
+      `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
+    ${maps.length ? `<section><h3>Explore next</h3><nav aria-label="Related places">${maps.map(link).join('')}</nav></section>` : ''}
+    ${source ? external(source.url, source.name) : place?.art ? external(place.art, 'Published map') : ''}`;
+  if (lastLorePlace !== id) lorePanel.scrollTop = 0;
+  lastLorePlace = id;
+}
+
+loreToggle.addEventListener('click', () => setPlaceLore(lorePanel.hidden));
+loreClose.addEventListener('click', () => setPlaceLore(false));
+lorePanel.addEventListener('click', event => {
+  clickAction(event);
+  if (!lorePanel.hidden && event.defaultPrevented) loreClose.focus({ preventScroll: true });
+});
+lorePanel.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  setPlaceLore(false);
+});
+
 function renderDetail() {
   const info = state.route ? routeById.get(state.route) : currentDetail;
   detail.hidden = !info;
@@ -441,7 +507,7 @@ function refreshWorlds() {
     const region = state.catalog.regionById.get(id)?.id || state.catalog.zoneById.get(id)?.region;
     return region && availableAtExpansion(state.expansion, region);
   });
-  worldsScene.refresh({ edition: state.edition, availableWorlds, loreDestinations });
+  worldsScene.refresh({ edition: state.edition, availableWorlds, loreDestinations, cinematic: state.cinematic });
 }
 
 document.querySelector('#cosmic-forces-toggle').addEventListener('click', () => {
@@ -468,12 +534,13 @@ function departForWorlds() {
   return true;
 }
 
-function renderPage(reset = false) {
+function renderPage(reset = false, cinematicCut = false) {
   const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   const id = fromWorlds && sphericalWorld();
-  const pose = id && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldsScene.pose(id) : null;
+  const pose = id && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldsScene.pose(id) : null;
   renderContext();
+  renderPlaceLore();
   updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
   renderDetail();
@@ -494,10 +561,10 @@ function renderPage(reset = false) {
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
-  updateMap(reset, fromWorlds, pose);
+  updateMap(reset, fromWorlds, pose, cinematicCut);
 }
 
-function updateMap(reset = false, fromWorlds = false, pose) {
+function updateMap(reset = false, fromWorlds = false, pose, cinematicCut = false) {
   if (state.worlds) {
     refreshWorlds();
     return;
@@ -508,8 +575,9 @@ function updateMap(reset = false, fromWorlds = false, pose) {
     if (region) {
       const place = currentPlace();
       const { point, scale } = focusFor(region, place);
-      globe.focus(point, scale, fromWorlds, Boolean(state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset), pose, clearWorldHandoff);
-    } else globe.focus(null, 1, fromWorlds, false, pose, clearWorldHandoff);
+      globe.focus(point, scale, fromWorlds, Boolean(!state.cinematic && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset),
+        pose, clearWorldHandoff, cinematicCut);
+    } else globe.focus(null, 1, fromWorlds, false, pose, clearWorldHandoff, cinematicCut);
   }
 }
 
@@ -732,97 +800,171 @@ for (const tab of document.querySelectorAll('[data-tab]')) {
   tab.addEventListener('click', () => {
     state.tab = tab.dataset.tab;
     search.value = '';
-    search.setAttribute('placeholder', state.tab === 'travel' ? 'Find a travel route' : 'Find a zone or capital');
-    search.setAttribute('aria-label', state.tab === 'travel' ? 'Find a travel route' : 'Find a zone or capital');
+    search.setAttribute('placeholder', state.tab === 'travel' ? 'Find a travel route' : 'Find a place');
+    search.setAttribute('aria-label', state.tab === 'travel' ? 'Find a travel route' : 'Find a place');
     for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', button === tab);
     directory.scrollTop = 0;
     renderDirectory();
   });
 }
 
-search.addEventListener('input', renderDirectory);
+search.addEventListener('input', () => {
+  directory.scrollTop = 0;
+  renderDirectory();
+});
+search.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && search.value.trim() && !event.isComposing) {
+    event.preventDefault();
+    const exact = [...directory.querySelectorAll('[data-id]')].find(item =>
+      searchKey(item.querySelector('strong').textContent) === searchKey(search.value.trim()));
+    (exact || directory.querySelector('[data-id]'))?.click();
+  } else if (event.key === 'Escape' && search.value) {
+    event.stopPropagation();
+    search.value = '';
+    renderDirectory();
+  }
+});
 timeline.innerHTML = expansions.map((expansion, index) =>
   `<li class="era-stop${index === 0 ? ' era-stop--classic' : ''}">${timelineNode(expansion)}${index === 0 ?
     `<div class="era-fork" aria-label="Classic branch">${timelineNode(foreverExpansion)}</div>` : ''}</li>`,
 ).join('');
-function cinematicShots(expansion) {
+function cinematicShots(expansion, first) {
   const edition = expansion.edition || 'retail';
-  const catalog = editions[edition];
-  const shot = (kind, id, name, duration = 7200) => ({
-    path: pathFor(kind, id, edition, expansion), kind, id, name, duration,
-  });
-  const worlds = shot('worlds', undefined, 'Great Dark Beyond', 4900);
-  const moon = (id, name) => ({ ...worlds, path: `${worlds.path}/moon/${id}`, name, duration: 5800 });
-  const featuredZones = ['ashenvale', 'elwynn-forest', 'northern-barrens', 'grizzly-hills',
-    'highmountain', 'isle-of-dorn', 'the-lost-isles'];
-  const mapShots = catalog.regions.filter(region =>
-    availableAtExpansion(expansion, region.id)).flatMap(region => {
-    const regionShot = shot('region', region.id, region.name);
-    const zone = featuredZones.map(id => catalog.zoneById.get(id)).find(place => place?.region === region.id);
-    return zone ? [regionShot, shot('zone', zone.id, zone.name)] : [regionShot];
-  });
-  const surface = shot('world', undefined, 'Azeroth', 8400);
-  const journey = [worlds, surface, ...mapShots.slice(0, 2), moon('white-lady', 'White Lady'),
-    ...mapShots.slice(2), moon('blue-child', 'Blue Child')];
-  return journey.map((frame, index) => ({ ...frame, reverse: index % 2 === 1, pullBack: index % 3 === 2 }));
+  return tourStops(editions[edition], expansion, (kind, id) => pathFor(kind, id, edition, expansion),
+    (id, place) => placeLore(id, place).lead || place?.subtitle || '', first);
 }
 
 function waitForCinematicMap(shot, signal) {
-  const started = performance.now();
   return new Promise(resolve => {
-    const check = now => {
-      const drawn = globeElement.dataset.artPlace;
-      const ready = state.worlds ? !worldsElement.hidden :
-        !globeElement.hasAttribute('data-handoff') && globeElement.dataset.texture === 'game' &&
-        (shot.kind === 'world' ? drawn === 'world' : drawn === shot.id);
-      if (signal.aborted || now - started > 4200 || (ready && now - started >= 820)) resolve();
-      else requestAnimationFrame(check);
-    };
-    requestAnimationFrame(check);
+    const started = performance.now();
+    let frame;
+    const timeout = setTimeout(() => finish(false), 4600);
+    function finish(ready) {
+      clearTimeout(timeout);
+      cancelAnimationFrame(frame);
+      signal.removeEventListener('abort', abort);
+      resolve(ready);
+    }
+    const abort = () => finish(false);
+    function check(now) {
+      const ready = state.worlds ? Boolean(worldsElement.querySelector('[data-world="azeroth"][data-preview-ready]')) :
+        globeElement.dataset.artPlace === (shot.kind === 'world' ? 'world' : shot.id) && !globe.moving;
+      if (ready && now - started > 90) finish(true);
+      else frame = requestAnimationFrame(check);
+    }
+    signal.addEventListener('abort', abort, { once: true });
+    frame = requestAnimationFrame(check);
   });
 }
 
+const tourControls = document.querySelector('#cinematic-controls');
 const cinematicTitle = document.querySelector('#cinematic-title');
+const tourCaption = document.querySelector('#cinematic-caption');
+const tourChapter = document.querySelector('#cinematic-chapter');
+const tourCurtain = document.querySelector('.tour-curtain');
+const tourEras = document.querySelector('#cinematic-eras');
 let cinematicOrigin;
+let visibleShot;
+let curtainAnimation;
+
+function showTourEras(open) {
+  workspace.toggleAttribute('data-tour-eras', open);
+  tourEras.setAttribute('aria-expanded', open);
+}
+tourEras.addEventListener('click', () => showTourEras(!workspace.hasAttribute('data-tour-eras')));
+
+async function fadeTour(opacity, duration, signal) {
+  const from = Number(getComputedStyle(tourCurtain).opacity);
+  curtainAnimation?.cancel();
+  tourCurtain.style.opacity = opacity;
+  const fade = curtainAnimation = tourCurtain.animate([{ opacity: from }, { opacity }],
+    { duration, easing: 'ease-in-out' });
+  const abort = () => fade.cancel();
+  signal.addEventListener('abort', abort, { once: true });
+  await fade.finished.catch(() => {});
+  signal.removeEventListener('abort', abort);
+}
+
 const cinematic = createCinematicMode({
   shell: workspace,
-  exitButton: document.querySelector('#cinematic-close'),
-  idleRegions: [timelineScroll.closest('.era-timeline')],
+  controls: tourControls,
   onStart() {
-    cinematicOrigin = { hash: location.hash, historyState: history.state };
+    cinematicOrigin = { hash: location.hash, view: globe.captureView(), worldsView: worldsScene.captureView(),
+      search: search.value, directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
+    if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
     state.layoutEditing = false;
     mapShell.inert = true;
+    visibleShot = undefined;
+    cinematicTitle.textContent = '';
+    tourChapter.textContent = '';
+    tourCaption.textContent = '';
+    tourCurtain.style.opacity = 0;
   },
-  onStop() {
+  onPause(paused) {
+    globe.pauseCinematic(paused);
+    worldsScene.pauseCinematic(paused);
+  },
+  onStop(explore) {
+    const origin = cinematicOrigin;
+    cinematicOrigin = undefined;
+    curtainAnimation?.cancel();
+    tourCurtain.style.opacity = 0;
+    showTourEras(false);
     state.cinematic = false;
     mapShell.inert = false;
-    cinematicTitle.textContent = '';
-    const { hash, historyState } = cinematicOrigin;
-    history.replaceState(historyState, '', hash || location.pathname + location.search);
-    readPath(true);
-    cinematicOrigin = undefined;
-  },
-  async playShot(shot, { reducedMotion, signal }) {
-    cinematicTitle.textContent = shot.name;
-    const dissolve = !reducedMotion && !state.worlds && shot.kind !== 'worlds';
-    history.replaceState(null, '', shot.path);
-    readPath();
-    if (dissolve) {
-      const transition = mapShell.animate([{ opacity: .58 }, { opacity: 1 }], { duration: 460, easing: 'ease-out' });
-      signal.addEventListener('abort', () => transition.cancel(), { once: true });
+    if (explore) {
+      const view = globe.captureView();
+      if (location.hash !== explore.path) history.pushState(null, '', explore.path);
+      readPath(true, location.hash, true);
+      globe.restoreView(view);
+      loreToggle.focus({ preventScroll: true });
+    } else {
+      readPath(true, location.hash, true);
+      if (location.hash === origin.hash) {
+        globe.restoreView(origin.view);
+        worldsScene.restoreView(origin.worldsView);
+        search.value = origin.search;
+        state.tab = origin.tab;
+        renderDirectory();
+        directory.scrollTop = origin.directoryTop;
+        setPlaceLore(origin.lore, false);
+      }
     }
-    await waitForCinematicMap(shot, signal);
-    if (!reducedMotion) globe.cinematicDrift(shot, signal);
+  },
+  async playShot(shot, { index, count, reducedMotion, signal, shown, paused }) {
+    const cut = !visibleShot || visibleShot.family !== shot.family;
+    const cover = !reducedMotion && (cut || Number(tourCurtain.style.opacity) > 0);
+    if (cover) await fadeTour(1, 320, signal);
+    if (signal.aborted) return;
+    readPath(true, shot.path, cut);
+    visibleShot = shot;
+    const ready = await waitForCinematicMap(shot, signal);
+    if (signal.aborted) return;
+    tourChapter.textContent = `${state.expansion.name} · ${index + 1} of ${count}`;
+    cinematicTitle.textContent = shot.name;
+    tourCaption.textContent = ready ? shot.caption : 'Map artwork is still loading.';
+    if (cover) await fadeTour(0, 560, signal);
+    if (signal.aborted) return;
+    shown();
+    if (ready && !reducedMotion) {
+      if (state.worlds) worldsScene.cinematicDrift(shot, signal, paused());
+      else globe.cinematicDrift(shot, signal, paused());
+    }
   },
 });
-document.querySelector('#cinematic-open').addEventListener('click', () => cinematic.start(cinematicShots(state.expansion)));
+document.querySelector('#cinematic-open').addEventListener('click', () =>
+  cinematic.start(cinematicShots(state.expansion, currentPlace()?.id)));
 
 function followAtlasLink(event) {
   const link = event.target.closest('a');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  if (cinematic.active && link.dataset.era) cinematic.select(cinematicShots(expansionById.get(link.dataset.era)));
+  if (cinematic.active && link.dataset.era) {
+    showTourEras(false);
+    cinematic.select(cinematicShots(expansionById.get(link.dataset.era)));
+    tourEras.focus({ preventScroll: true });
+  }
   else followPath(link.hash);
 }
 timeline.addEventListener('click', followAtlasLink);
@@ -842,9 +984,7 @@ window.addEventListener('keydown', event => {
 });
 setIndex(!indexOverlay.matches);
 window.addEventListener('hashchange', () => {
-  if (cinematic.active) {
-    cinematicOrigin = { hash: location.hash, historyState: history.state };
-    cinematic.stop();
-  } else readPath();
+  if (cinematic.active) cinematic.stop();
+  else readPath();
 });
 readPath();

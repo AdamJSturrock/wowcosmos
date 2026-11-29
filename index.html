@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./src/region-soundtrack.css">
   <link rel="stylesheet" href="./src/timeline.css">
   <link rel="stylesheet" href="./src/cinematic-mode.css">
+  <link rel="stylesheet" href="./src/place-lore.css">
 </head>
 <body>
   <div class="workspace">
@@ -26,7 +27,7 @@
           </a>
           <button type="button" class="index-close" aria-label="Collapse directory" aria-controls="index"><span aria-hidden="true">‹</span></button>
         </div>
-        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a zone or capital" aria-label="Find a zone or capital"></label>
+        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a place" aria-label="Find a place"></label>
         <div class="tabs" aria-label="Directory">
           <button type="button" data-tab="places" aria-pressed="true">Places</button>
           <button type="button" data-tab="travel" aria-pressed="false">Travel</button>
@@ -88,8 +89,11 @@
         <nav class="chart-links" aria-label="Related maps" hidden></nav>
         <p id="map-status" role="status" hidden></p>
         <p id="map-credit" hidden>Map artwork © Blizzard Entertainment</p>
-        <button id="artwork-button" type="button">Custom map</button>
-        <a id="map-reference" target="_blank" rel="noopener">Published map ↗</a>
+        <div class="map-actions">
+          <button id="place-lore-toggle" type="button" aria-controls="place-lore" aria-expanded="false">Lore &amp; places</button>
+          <button id="artwork-button" type="button">Custom map</button>
+          <a id="map-reference" target="_blank" rel="noopener">Published map ↗</a>
+        </div>
       </div>
       <section id="region-soundtrack" class="region-soundtrack" aria-label="Soundtrack" hidden>
         <button type="button" aria-expanded="false" aria-controls="soundtrack-panel">Show soundtrack</button>
@@ -99,6 +103,14 @@
           <a href="https://www.youtube.com/watch?v=7duPLBnaeGk" target="_blank" rel="noopener">Open on YouTube ↗</a>
         </div>
       </section>
+      <aside id="place-lore" class="place-lore" aria-labelledby="place-lore-title" hidden>
+        <div class="place-lore-heading">
+          <div><p class="place-lore-context"></p><h2 id="place-lore-title"></h2></div>
+          <button id="place-lore-close" type="button" aria-label="Close lore and places">×</button>
+        </div>
+        <div class="place-lore-content"></div>
+      </aside>
+      <div class="tour-curtain" aria-hidden="true"></div>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
       <div class="map-controls" aria-label="Map zoom">
         <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
@@ -107,10 +119,25 @@
       </div>
       <div class="legend" id="legend" aria-label="Map legend"></div>
     </main>
-      <button id="cinematic-close" type="button" aria-label="Exit cinematic mode" title="Exit cinematic mode (Esc)">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-      </button>
-      <p id="cinematic-title"></p>
+      <div id="cinematic-controls" aria-label="Cinematic tour">
+        <button id="cinematic-close" data-tour="exit" type="button" aria-label="Exit cinematic mode" title="Exit cinematic mode (Esc)">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        </button>
+        <button id="cinematic-eras" type="button" aria-expanded="false" aria-controls="era-scroll">Change era</button>
+        <div class="tour-dock">
+          <div class="tour-caption" aria-live="polite" aria-atomic="true">
+            <p id="cinematic-chapter"></p>
+            <h2 id="cinematic-title"></h2>
+            <p id="cinematic-caption"></p>
+          </div>
+          <div class="tour-actions">
+            <button data-tour="previous" type="button" aria-label="Previous stop">‹</button>
+            <button data-tour="pause" type="button">Pause</button>
+            <button data-tour="next" type="button" aria-label="Next stop">›</button>
+            <button data-tour="explore" type="button">Explore this stop</button>
+          </div>
+        </div>
+      </div>
       <nav class="era-timeline" aria-label="Expansion timeline">
         <button id="cinematic-open" type="button" aria-label="Start cinematic mode" title="Start cinematic mode">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke="none"/></svg>

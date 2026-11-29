@@ -9,7 +9,9 @@ An independent fan atlas for **World of Warcraft Retail, Classic Era, and Foreve
 
 On the Retail globe, switch between **Cartographic** and **Lore** layouts. Use the pencil to move or resize continents, then copy the placement coordinates. Each layout keeps its own edits. Lore placement references [The Sundered World](https://warcraft.wiki.gg/wiki/File:Chronicle_-_Map_of_Azeroth.jpg) and [the northern view from the Vindicaar](https://warcraft.wiki.gg/wiki/File:Northrend_Broken_Isles_and_Maelstrom_from_the_Vindicaar.jpg).
 
-Select **Cinematic** beside the timeline for a full-window tour. Move the pointer or press F6 to bring back the controls, then pick an expansion to change the tour. Press Escape to return to your map.
+Open **Lore & places** on a map for its story, landmarks, portals, and connected destinations. Search accepts a place name and Enter opens the closest match.
+
+Select **Cinematic** beside the timeline for a full-window tour. Pause, skip between stops, or choose **Explore this stop** to return to the map at the current destination. **Change era** switches itineraries. Press Escape to return to where you started.
 
 ## Run locally
 
