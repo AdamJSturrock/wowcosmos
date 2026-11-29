@@ -1,5 +1,6 @@
 import { clipForeverEasternKingdoms } from './forever-eastern-coast.js';
 import { kalimdorShoreline } from './kalimdor-shoreline.js';
+import { restoreRetailTeldrassil } from './retail-teldrassil.js';
 
 // Broad windows keep the paper frame and corner illustrations outside the
 // pigment classifier. Islands have their own windows so smaller components
@@ -232,5 +233,6 @@ export function maskRegion(image, region, editionId, landRings = []) {
     context.drawImage(image, 0, 0, width, height);
     context.restore();
   }
+  if (retail && id === 'kalimdor') restoreRetailTeldrassil(context, image, width, height);
   return canvas;
 }

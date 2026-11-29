@@ -148,7 +148,7 @@ function coiledVaultGates(state, project, width, height) {
   }).filter(Boolean).join('');
 }
 
-function underwaterEntrance(state, project, width, height) {
+function underwaterEntrance(state, project, width, height, scale) {
   const region = state.catalog.regionById.get('vashjir');
   if (!region) return '';
   const parent = state.catalog.regionById.get(region.surfaceParent);
@@ -156,14 +156,13 @@ function underwaterEntrance(state, project, width, height) {
   const point = showPoint(project, chartPoint(frame, ...region.surfaceAnchor), width, height);
   if (!point) return '';
   const rings = region.surfaceOutline.map(ring => ring.map(([x, y]) => chartPoint(frame, x, y)));
-  const paintedEdge = targetPath(rings, project);
+  const paintedEdge = scale >= 1.24 ? targetPath(rings, project) : '';
   const name = escape(region.name);
-  return `${paintedEdge ? `<path class="submerged-footprint" d="${paintedEdge}"/>` : ''}
-    <g class="map-target submerged-entry" data-action="region" data-id="${region.id}" role="button"
-      tabindex="0" aria-label="${name}" transform="translate(${point.join(',')})">
-      <title>${name}</title><circle r="11"/>
-      <path d="M-5 -2Q-2 -5 1 -2T6 -2 M-5 2Q-2 -1 1 2T6 2 M-5 6Q-2 3 1 6T6 6"/>
-      <text y="-16">${name}</text>
+  return `<g class="map-target submerged-entry" data-action="region" data-id="${region.id}" role="button" tabindex="0" aria-label="${name}">
+      <title>${name}</title>${paintedEdge ? `<path class="submerged-footprint" d="${paintedEdge}"/>` : ''}
+      <g transform="translate(${point.join(',')})"><circle r="11"/>
+        <path class="submerged-waves" d="M-5 -2Q-2 -5 1 -2T6 -2 M-5 2Q-2 -1 1 2T6 2 M-5 6Q-2 3 1 6T6 6"/>
+        <text y="-16">${name}</text></g>
     </g>`;
 }
 
@@ -174,6 +173,6 @@ export function drawPaintedOverlays(state, project, width, height, scale, base, 
   if (world && world !== 'azeroth') return interaction;
   return factionOverlay(state, project, coastClips) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
-    raidEntrance(state, project, width, height) + underwaterEntrance(state, project, width, height) +
+    raidEntrance(state, project, width, height) + underwaterEntrance(state, project, width, height, scale) +
     coiledVaultGates(state, project, width, height) + skydockOverlay(state, project, width, height);
 }

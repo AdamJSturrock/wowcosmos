@@ -307,6 +307,12 @@
   transform: rotate(-6deg);
 }
 
+.worlds-observatory-display {
+  margin: 0 0 16px;
+  color: #c6d2df;
+  font-size: 13px;
+}
+
 .worlds-observatory-dialog footer {
   flex-wrap: wrap;
   color: #a9d2ff;

@@ -32,6 +32,7 @@ const mardumHeight = 726 * 673 / 1009;
 const mardumChart = [237, 416 - mardumHeight / 2, 726, mardumHeight];
 
 export function regionChart(region) {
+  if (region.flatChart) return region.flatChart;
   if (region.world === 'skywall') return skywallChart;
   if (region.projection === 'plane') {
     if (!region.chartSize) return region.id === 'mardum' ? mardumChart : outlandChart;

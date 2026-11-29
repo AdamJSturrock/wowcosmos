@@ -168,7 +168,7 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
   }
   const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
   const paintedTiles = layers.map(data => paintTile(paint, map, stencil, data, region,
-    targetById.get(data.place.id), rect, density, tracedShore));
+    targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore));
   // Feathered registration ovals from older maps can bring the sea hatching back.
   const islandShapes = paintedTiles.flatMap(({ offshore, overflow }) =>
     tracedShore ? [...offshore, ...overflow] : offshore);

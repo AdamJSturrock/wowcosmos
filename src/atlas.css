@@ -151,6 +151,8 @@ button { cursor: pointer; }
     radial-gradient(ellipse at 50% 45%, #2a474e, #15272e 65%, #101a20);
   background-size: auto, 129px 173px, 197px 157px, 227px 187px, 137px 251px, auto;
 }
+[data-sky="underwater"] .globe-sky { visibility: hidden; }
+.globe-view[data-sky="underwater"] { background: radial-gradient(ellipse at 55% 36%, #314d51, #1c333b 60%, #10242c); }
 .globe-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .globe-sky-nether, .globe-sky-skywall,
 .globe-sky-voidstorm, .globe-sky-voidstorm-clouds { opacity: 0; transition: opacity .65s ease; }
@@ -264,6 +266,15 @@ button { cursor: pointer; }
 .map-style button:hover { color: var(--gold); }
 .map-tools { top: 58px; }
 [data-game-art="false"] .globe-inset { top: 100px; }
+.chart-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; pointer-events: auto; }
+.chart-links[hidden] { display: none; }
+.chart-links a, .chart-links span {
+  border: 1px solid #7f704f; border-radius: 4px; padding: 4px 8px;
+  background: #182223; color: #f0ca83; font-size: 12px;
+}
+.chart-links a:hover, .chart-links a:focus-visible { background: #2e3a36; }
+.chart-links span { border-color: #d8ad64; color: #f7e2b5; }
+
 #map-credit { margin-top: 5px; color: #cad1c2; font-size: 10px; }
 #map-status { margin-top: 5px; color: var(--gold); }
 
@@ -301,6 +312,11 @@ button { cursor: pointer; }
   fill: #ffdc7a4f;
   stroke: #ffe4a6;
   stroke-width: 1.6px;
+}
+[data-sky="underwater"] .globe-zone:is(:hover, :focus-visible) .zone-hit {
+  fill: #9cd2d111;
+  stroke: #a1d5cf;
+  stroke-width: 1.1px;
 }
 .globe-zone .globe-label { opacity: 0; pointer-events: none; }
 .globe-zone:hover .zone-dot, .globe-zone:focus-visible .zone-dot { fill: var(--gold); }
@@ -386,8 +402,10 @@ button { cursor: pointer; }
 .cave-entrance path { fill: #efcc87; pointer-events: none; }
 .cave-entrance:hover circle, .cave-entrance:focus-visible circle { fill: #625444; }
 
-.submerged-footprint { fill: #1a5969; fill-opacity: .28; stroke: #91bec0; stroke-opacity: .28; stroke-width: 1px; pointer-events: none; }
+.submerged-footprint { fill: #184c52; fill-opacity: .08; stroke: #84a8a1; stroke-opacity: .23; stroke-width: 1px; }
+.submerged-entry:hover .submerged-footprint,
+.submerged-entry:focus-visible .submerged-footprint { fill-opacity: .17; stroke-opacity: .68; }
 .submerged-entry circle { fill: #183940; stroke: #b9dad1; }
-.submerged-entry path { fill: none; stroke: #c1e6da; stroke-width: 1px; pointer-events: none; }
+.submerged-waves { fill: none; stroke: #c1e6da; stroke-width: 1px; pointer-events: none; }
 .submerged-entry text { fill: #e5f3e8; font-size: 11px; text-anchor: middle; }
 .submerged-entry:hover circle, .submerged-entry:focus-visible circle { fill: #3a6870; }

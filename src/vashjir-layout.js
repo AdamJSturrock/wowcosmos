@@ -5,14 +5,22 @@ const artwork = id => `https://wow.zamimg.com/images/wow/maps/enus/original/${id
 
 // The underwater silhouette is visible on the original 1024 × 683 continent chart.
 const silhouette = [
-  [252,458], [256,450], [261,441], [265,435], [273,431], [277,426],
-  [275,418], [281,411], [290,407], [299,406], [307,409], [316,404],
-  [322,398], [330,401], [336,407], [347,407], [355,400], [365,402],
-  [373,401], [382,405], [388,414], [388,423], [392,429], [388,439],
-  [388,446], [384,454], [376,459], [375,470], [368,479], [358,482],
-  [350,480], [344,475], [336,470], [328,475], [319,476], [316,470],
-  [315,463], [304,464], [293,469], [280,469], [268,464], [260,468],
+  [256,458], [258,452], [263,447], [261,443], [263,440], [269,436],
+  [275,433], [277,429], [277,423], [281,413], [287,408], [294,407],
+  [302,410], [310,412], [316,407], [321,402], [325,402], [330,406],
+  [335,410], [339,410], [344,407], [347,400], [348,395], [351,388],
+  [356,382], [364,381], [369,382], [372,389], [374,394], [378,398],
+  [384,405], [385,410], [384,415], [379,421], [378,431], [379,437],
+  [381,444], [379,449], [374,454], [372,460], [374,468], [371,475],
+  [365,478], [359,482], [354,481], [350,477], [343,474], [339,473],
+  [336,474], [332,477], [325,477], [321,472], [317,469], [317,462],
+  [314,460], [311,463], [305,465], [296,466], [289,470], [281,469],
+  [273,468], [265,469], [260,466],
 ];
+
+const sourceWidth = 1009;
+const sourceHeight = 673;
+const waterHeight = 726 * sourceHeight / sourceWidth;
 
 export const vashjirRegion = {
   id: 'vashjir',
@@ -22,10 +30,42 @@ export const vashjirRegion = {
   surfaceParent: 'eastern-kingdoms',
   surfaceAnchor: [328 / 1024, 445 / 683],
   surfaceOutline: [silhouette.map(([x, y]) => [x / 1024, y / 683])],
-  diagram: true,
+  projection: 'plane',
+  flatChart: [237, 416 - waterHeight / 2, 726, waterHeight],
+  artExtent: { width: sourceWidth, height: sourceHeight, crop: [99, 42, 740, 616] },
   image: artwork(5146),
   art: artwork(5146),
 };
+
+// The painted ridge and shelf contours on the 5146 overview. A narrow fade
+// follows the actual cliffs into the water, including the lower gradients.
+const seabed = `M116 497 L120 474 133 463 154 453 168 435 170 410 166 384 174 357
+  187 341 202 334 222 338 243 350 254 343 262 328 260 303 255 273 256 248 253 234
+  269 225 293 214 317 207 342 206 367 210 389 228 388 202 387 185 396 164 403 139
+  414 119 431 113 452 114 468 128 493 128 513 137 536 138 556 150 569 173 578 193
+  589 209 611 203 617 180 621 154 631 136 630 114 629 91 641 69 659 56 681 49
+  704 48 727 57 753 56 780 61 794 72 802 94 802 122 811 147 823 163 827 186
+  825 211 821 240 811 261 802 285 802 308 798 336 784 359 787 396 790 421 786 453
+  780 481 785 508 782 534 778 558 780 582 770 614 754 634 731 643 707 644 676 642
+  650 630 624 622 604 612 575 630 554 636 532 640 514 642 493 650 477 644 467 624
+  460 601 445 589 421 596 401 604 372 610 345 620 316 627 288 629 262 621 236 619
+  212 610 193 594 171 577 155 563 145 540 126 528Z`;
+export function clipVashjirArtwork(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = sourceWidth;
+  canvas.height = sourceHeight;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0, sourceWidth, sourceHeight);
+  const mask = document.createElement('canvas');
+  mask.width = sourceWidth;
+  mask.height = sourceHeight;
+  const paint = mask.getContext('2d');
+  paint.filter = 'blur(10px)';
+  paint.fill(new Path2D(seabed));
+  context.globalCompositeOperation = 'destination-in';
+  context.drawImage(mask, 0, 0);
+  return canvas;
+}
 
 function underwaterZone(id, name, asset, bounds, [x, y], outline) {
   return {

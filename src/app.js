@@ -134,7 +134,7 @@ function renderDirectory() {
   }
   const { zones, regions, regionById } = state.catalog;
   const matches = zones.filter(zone => zone.kind !== 'capital' && zone.id !== zone.region &&
-    (query ? searchKey(zone.name).includes(query) : zone.region === state.region));
+    (query ? searchKey(`${zone.name} ${zone.chartLabel || ''}`).includes(query) : zone.region === state.region && !zone.chartParent));
   const capitals = zones.filter(zone => zone.kind === 'capital' &&
     (query ? searchKey(zone.name).includes(query) : !state.worlds && (!state.region || zone.region === state.region)));
   const continents = query ? regions.filter(region => searchKey(`${region.name} ${region.subtitle}`).includes(query)) :
@@ -162,7 +162,8 @@ function renderContext() {
   const skywall = region?.world === 'skywall';
   const surfaceParent = catalog.regionById.get(region?.surfaceParent);
   const parent = surfaceParent || catalog.regionById.get(region?.mapParent);
-  const parentZone = catalog.zoneById.get(zone?.parentZone);
+  const chartParent = catalog.zoneById.get(zone?.chartParent);
+  const parentZone = chartParent || catalog.zoneById.get(zone?.parentZone);
   const offworld = region?.world && region.world !== 'azeroth' && !surfaceParent;
   const name = state.worlds ? 'Great Dark Beyond' : city?.name || zone?.name || region?.name || 'Azeroth';
   const trail = [['Worlds', pathFor('worlds')],
@@ -189,6 +190,15 @@ function renderContext() {
   if (skywall) subtitle = 'Skyborne starting zone · Levels 1–12';
   if (state.worlds) subtitle = 'Choose a world to explore. Positions are illustrative.';
   document.querySelector('#map-description').textContent = subtitle;
+  const chartLinks = document.querySelector('.chart-links');
+  const relatedCharts = (chartParent || zone)?.chartLinks || [];
+  chartLinks.innerHTML = relatedCharts.map(id => {
+    const chart = catalog.zoneById.get(id);
+    const label = escape(chart.chartLabel || chart.name);
+    return id === state.zone ? `<span aria-current="page">${label}</span>` :
+      `<a href="${pathFor('zone', id)}" data-action="zone" data-id="${id}">${label}</a>`;
+  }).join('');
+  chartLinks.hidden = !relatedCharts.length;
   editionPicker.value = state.edition;
   document.querySelector('.brand').href = pathFor('world');
   artwork.refresh();
@@ -405,7 +415,8 @@ function hitFrom(element) {
 }
 
 function ascend(toWorlds = false) {
-  const parentZone = state.catalog.zoneById.get(state.zone)?.parentZone;
+  const zone = state.catalog.zoneById.get(state.zone);
+  const parentZone = zone?.chartParent || zone?.parentZone;
   if (toWorlds) go('worlds');
   else if (state.city && state.zone) go('zone', state.zone);
   else if (parentZone) go('zone', parentZone);
@@ -429,6 +440,7 @@ function clickAction(event) {
 }
 
 directory.addEventListener('click', clickAction);
+document.querySelector('.chart-links').addEventListener('click', clickAction);
 detail.addEventListener('click', clickAction);
 for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
   const control = document.querySelector(`#${key}-toggle`);

@@ -2,7 +2,7 @@ import { chartRect, regionChart } from './map-projection.js';
 import { mapFragments } from './worlds-fragments.js';
 
 export function flatMapExtent(region) {
-  const source = mapFragments[region.id];
+  const source = region.artExtent || mapFragments[region.id];
   if (!source) return regionChart(region);
   const { width, height, crop: [x, y, w, h] } = source;
   return chartRect(regionChart(region), [x / width, y / height, (x + w) / width, (y + h) / height]);
@@ -56,8 +56,9 @@ export function createFlatMap(canvas) {
       const { image, rect: [left, top, width, height] } = layers[0];
       const u = Math.floor((x - left) / width * image.width);
       const v = Math.floor((y - top) / height * image.height);
-      return u >= 0 && u < image.width && v >= 0 && v < image.height &&
-        image.getContext('2d').getImageData(u, v, 1, 1).data[3] >= 127;
+      if (u < 0 || u >= image.width || v < 0 || v >= image.height) return false;
+      const pixels = image.getContext?.('2d');
+      return !pixels || pixels.getImageData(u, v, 1, 1).data[3] >= 127;
     },
   };
 }

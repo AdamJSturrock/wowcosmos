@@ -188,6 +188,7 @@ function createBody(className, size = textureSize) {
 
 function addObservatory(element) {
   const image = new URL('./ulduar-observatory.webp', import.meta.url).href;
+  const celestialDisplay = new URL('./ulduar-celestial-display.webp', import.meta.url).href;
   const launcher = document.createElement('button');
   launcher.className = 'worlds-observatory';
   launcher.type = 'button';
@@ -214,6 +215,12 @@ function addObservatory(element) {
       <li><span aria-hidden="true"></span>Violet ringed body</li>
       <li><span aria-hidden="true"></span>Blue ringed body</li>
     </ul>
+    <figure class="worlds-observatory-display">
+      <a class="worlds-observatory-image" href="${celestialDisplay}" target="_blank" rel="noopener" aria-label="Open full celestial display image in a new tab">
+        <img src="${celestialDisplay}" width="1920" height="1080" loading="lazy" alt="Four large blue, orange, violet and pale globes float beneath constellations alongside smaller spheres">
+      </a>
+      <figcaption>In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.</figcaption>
+    </figure>
     <footer>
       <a href="#retail/northrend/the-storm-peaks">Find Ulduar in The Storm Peaks</a>
       <a href="https://warcraft.wiki.gg/wiki/Terrestrial_Watchtower" target="_blank" rel="noopener">Terrestrial Watchtower ↗</a>

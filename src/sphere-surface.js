@@ -11,6 +11,21 @@ const vertexSource = `
 
 const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.30] : [1.72, 3.15]);
 const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
+const tau = Math.PI * 2;
+const fogStart = 1.89;
+const fogEnd = 4.05;
+const fogOpaqueStart = 2.29;
+const fogOpaqueEnd = 3.67;
+
+export function retailFogVisible(yaw) {
+  const middle = (fogStart + fogEnd) / 2;
+  return Math.cos(yaw + middle) > Math.cos((fogEnd - fogStart) / 2 + Math.PI / 2);
+}
+
+function smoothStep(start, end, value) {
+  const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
 
 const fragmentSource = `
   precision highp float;
@@ -92,7 +107,13 @@ const fragmentSource = `
     if (cloudMode > 0.0) {
       float unexplored = smoothstep(0.67, 1.06,
         length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
-      if (cloudMode > 1.5) {
+      if (cloudMode > 2.5) {
+        float longitude = atan(point.x, point.z);
+        float west = mod(-longitude + 1.6, 6.2831853) - 1.6;
+        unexplored = smoothstep(${fogStart}, ${fogOpaqueStart}, west) *
+          (1.0 - smoothstep(${fogOpaqueEnd}, ${fogEnd}, west)) *
+          (1.0 - smoothstep(0.83, 0.98, abs(point.y)));
+      } else if (cloudMode > 1.5) {
         unexplored = max(smoothstep(0.78, 0.99, abs(point.y)), smoothstep(-0.18, 0.64, -point.z));
       }
       float angle = cloudTime * 6.2831853;
@@ -170,7 +191,7 @@ function gpuSurface(canvas) {
       lastBase = base;
       visibility = details.map(layerRange);
       gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
-      gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'unexplored' ? 2 : 0);
+      gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
@@ -209,15 +230,17 @@ function softwareSurface(canvas) {
   let baseImage;
   let detailLayers = [];
   let blendKey;
+  let cloudWorld;
   return {
     texture(base, details = [], world, whirlpool = whirlpoolTexture) {
       vortex = whirlpool;
       baseImage = base;
       detailLayers = details;
       blendKey = null;
+      cloudWorld = world;
     },
     frameInterval: 80,
-    draw(width, height, center, radius, view, phase) {
+    draw(width, height, center, radius, view, phase, time = 0) {
       const fades = detailLayers.map((detail, index) => Math.round(detailFade(view.scale, layerRange(detail, index)) * 8) / 8);
       if (baseImage && fades.join() !== blendKey) {
         blendKey = fades.join();
@@ -242,6 +265,10 @@ function softwareSurface(canvas) {
       const [vortexX, vortexY, radiusX, radiusY] = vortex;
       const pitchCosine = Math.cos(view.pitch);
       const pitchSine = Math.sin(view.pitch);
+      const retailFog = cloudWorld === 'retail-unexplored';
+      const fog = cloudWorld === 'unexplored' || retailFog && retailFogVisible(view.yaw);
+      const driftX = Math.cos(time * tau);
+      const driftY = Math.sin(time * tau);
       data.fill(0);
       for (let row = 0; row < h; row++) {
         const y = (center[1] - row / ratio) / radius;
@@ -287,6 +314,26 @@ function softwareSurface(canvas) {
             red = pixels[pixel] + foam * .8;
             green = pixels[pixel + 1] + foam * .92;
             blue = pixels[pixel + 2] + foam * .96;
+            if (fog) {
+              const longitude = Math.PI - u * tau;
+              const west = longitude < -1.6 ? longitude + tau : longitude;
+              const latitude = Math.PI * (.5 - v);
+              const polar = Math.abs(Math.sin(latitude));
+              const coverage = retailFog
+                ? smoothStep(fogStart, fogOpaqueStart, west) *
+                  (1 - smoothStep(fogOpaqueEnd, fogEnd, west)) *
+                  (1 - smoothStep(.83, .98, polar))
+                : Math.max(smoothStep(.78, .99, polar), smoothStep(-.18, .64, -Math.cos(latitude) * Math.cos(longitude)));
+              if (coverage > 0) {
+                const folds = .54 + .23 * Math.sin(longitude * 13 + latitude * 8 + driftX)
+                  + .14 * Math.sin(longitude * 27 - latitude * 15 + driftY * 1.5)
+                  + .09 * Math.sin(longitude * 44 + latitude * 19 + driftX + driftY);
+                const opacity = .64 * coverage * smoothStep(.25, .79, folds);
+                red += (204 - red) * opacity;
+                green += (207 - green) * opacity;
+                blue += (191 - blue) * opacity;
+              }
+            }
           }
           const shade = .49 + .62 * light;
           const rim = (1 - z) ** 3 * .67;

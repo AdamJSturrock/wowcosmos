@@ -1,5 +1,7 @@
 import { retailEasternKingdomsImage } from './midnight-surface.js';
 
+import { isleOfDornSurface } from './retail-dorn-surface.js';
+
 // Retail world coordinates are registered to the supplied The War Within chart.
 export const retailWorldImage = new URL('./retail-world.webp', import.meta.url).href;
 export const retailWorldSource = 'https://media.mmo-champion.com/images/news/2026/june/947_azeroth_old.jpg';
@@ -31,7 +33,9 @@ const offworld = new Set(['outland', 'draenor', 'argus', 'mardum']);
 export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, asset]) => {
   const image = typeof asset === 'number' ? wowheadMap(asset) : asset;
   return { id, name, subtitle, anchor, bounds, image, art: image, world: offworld.has(id) ? id : 'azeroth',
-    diagram: id === 'khaz-algar', ...(['outland', 'mardum'].includes(id) ? { projection: 'plane' } : {}) };
+    diagram: id === 'khaz-algar', surface: id === 'khaz-algar' ? isleOfDornSurface : undefined,
+    ...(id === 'khaz-algar' ? { projection: 'plane', standaloneChart: true, chartSize: [1002, 668] } :
+      ['outland', 'mardum'].includes(id) ? { projection: 'plane' } : {}) };
 });
 
 // Zone art uses AreaTable IDs. Positioned regions are registered with
