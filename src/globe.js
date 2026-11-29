@@ -11,6 +11,7 @@ import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-co
 import { overviewTitleRepair, retailDetailReveal, retailOverviewPaint, retailRegionOverview } from './retail-overview.js';
 import { clipDraenorArtwork, draenorOceanTint } from './draenor-layout.js';
 import { clipIsleOfDorn } from './retail-dorn-surface.js';
+import { goblinSurfaceLayers } from './retail-maelstrom.js';
 import { clipVashjirArtwork } from './vashjir-layout.js';
 import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
 import { shorelineOutline } from './shoreline-outline.js';
@@ -461,14 +462,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const ids = new Set(regions.keys());
     let base;
     let worldDetail;
-    let dorn;
+    let islands = [];
     let layers = [...regions.values()];
     if (historical) base = await loadPaintedGlobe(catalog.image, ids);
     else {
-      const [world, repairs] = await Promise.all([imageAt(catalog.image), imageAt(overviewTitleRepair).catch(() => null)]);
+      const [world, repairs, maelstrom] = await Promise.all([
+        imageAt(catalog.image), imageAt(overviewTitleRepair).catch(() => null),
+        imageAt(catalog.regionById.get('the-maelstrom').image).catch(() => null),
+      ]);
       const khazAlgar = catalog.regionById.get('khaz-algar');
       const paper = retailOverviewPaint(world, repairs);
-      dorn = { image: clipIsleOfDorn(paper), rect: chartRect(worldChart, khazAlgar.surface.bounds), masked: true };
+      const dorn = { id: 'khaz-algar', image: clipIsleOfDorn(paper), rect: chartRect(worldChart, khazAlgar.surface.bounds), masked: true };
       ids.add(khazAlgar.id);
       base = composeRetailWorld(world, catalog.regions, ids);
       if (repairs) {
@@ -484,10 +488,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
           rect: textureBounds, masked: true, reveal: retailDetailReveal,
         };
       }
-      layers.push(dorn);
+      islands = [dorn, ...(maelstrom ? goblinSurfaceLayers(maelstrom, (u, v) => chartPoint(worldChart, u, v)) : [])];
+      layers.push(...islands);
     }
     const image = layers.length ? composeChart(base, layers) : base;
-    return { image, regions, catalog, worldDetail, dorn };
+    return { image, regions, catalog, worldDetail, islands };
   }
 
   function globeDetails(base, layers) {
@@ -969,7 +974,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const coordinates = unproject(x, y);
     if (!coordinates) return null;
     const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
-    if (artworkContains(base?.dorn, coordinates)) return ['region', 'khaz-algar'];
+    const island = base?.islands?.find(layer => artworkContains(layer, coordinates));
+    if (island) return island.id === 'khaz-algar' ? ['region', island.id] : ['zone', island.id];
     if (state.edition === 'retail' && (!region || isAzeroth(region) && !region.diagram) && Math.hypot(
       (coordinates[0] - retailVortex[0]) / 64, (coordinates[1] - retailVortex[1]) / 61,
     ) < 1) return ['region', 'the-maelstrom'];

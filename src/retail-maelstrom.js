@@ -85,3 +85,40 @@ export const goblinStartingZones = [
     image: eruptionArt,
   }),
 ];
+
+// The native parent chart and Chronicle agree on their order southwest of the
+// Maelstrom. The positions below place that group in this globe projection.
+const surfaceIslands = {
+  'the-lost-isles': { center: [.280, .563], width: 32 },
+  kezan: { center: [.327, .615], width: 46 },
+};
+
+export function goblinSurfaceLayers(image, project) {
+  return Object.entries(surfaceIslands).map(([id, placement]) => {
+    const { bounds, outline } = goblinStartingZones.find(zone => zone.id === id);
+    const [left, top, right, bottom] = bounds;
+    const dx = left * image.naturalWidth;
+    const dy = top * image.naturalHeight;
+    const width = (right - left) * image.naturalWidth;
+    const height = (bottom - top) * image.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(width);
+    canvas.height = Math.ceil(height);
+    const paint = canvas.getContext('2d');
+    paint.beginPath();
+    for (const ring of outline) {
+      ring.forEach(([u, v], index) => {
+        const point = [u * image.naturalWidth - dx, v * image.naturalHeight - dy];
+        if (index) paint.lineTo(...point);
+        else paint.moveTo(...point);
+      });
+      paint.closePath();
+    }
+    paint.clip();
+    paint.drawImage(image, -dx, -dy);
+    const [x, y] = project(...placement.center);
+    const w = placement.width;
+    const h = w * height / width;
+    return { id, image: canvas, rect: [x - w / 2, y - h / 2, w, h], masked: true };
+  });
+}

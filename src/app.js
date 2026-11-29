@@ -208,8 +208,10 @@ function renderContext() {
   source.href = url || pathFor('world');
   document.querySelector('#artwork-button').hidden = state.worlds;
   document.querySelector('#map-credit').hidden = state.worlds || !image;
-  globeElement.setAttribute('aria-label', region?.projection === 'plane' ?
-    `Map of ${name}. Drag to rotate the crust or pan when zoomed in. Use plus or minus to zoom.` : `3D globe of ${name}. Drag to rotate. Use plus or minus to zoom.`);
+  const crust = ['outland', 'mardum'].includes(region?.id);
+  const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :
+    region?.projection === 'plane' ? 'Drag to pan.' : 'Drag to rotate.';
+  globeElement.setAttribute('aria-label', `Map of ${name}. ${instructions} Use plus or minus to zoom.`);
   document.title = `${name} · Azeroth Atlas`;
 }
 
