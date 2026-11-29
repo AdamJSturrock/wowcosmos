@@ -1,4 +1,4 @@
-import { emeraldDreamChart } from './emerald-dream.js';
+import { emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
 export const cosmicRealmCharts = [
   {
@@ -8,5 +8,6 @@ export const cosmicRealmCharts = [
     art: 'https://wow.zamimg.com/images/wow/maps/enus/original/-12.jpg',
     source: 'https://worldofwarcraft.blizzard.com/en-us/news/23429193',
   },
+  { ...emeraldDreamEcho, world: emeraldDreamChart.id },
   emeraldDreamChart,
-].map(region => ({ ...region, world: region.id, projection: 'plane', chartSize: [1024, 683] }));
+].map(region => ({ world: region.id, projection: 'plane', chartSize: [1024, 683], ...region }));

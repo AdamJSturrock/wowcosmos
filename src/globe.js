@@ -28,7 +28,8 @@ import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from '.
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
 import { clipMapFragments } from './worlds-fragments.js';
 import { prepareMidnightChart } from './midnight-offworld.js';
-import { worldPortalLinks } from './world-portals.js';
+import { ancientBough, worldPortalLinks } from './world-portals.js';
+import { emeraldDreamEcho, paintEmeraldDreamEcho } from './emerald-dream.js';
 import { drawSeaIllustrations } from './sea-illustrations.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { clipDragonIslesSurface, zaralekEntrance } from './dragon-isles-layout.js';
@@ -110,6 +111,16 @@ function marker(kind, id, label, x, y, path, active = false, coast, showLabel = 
 function artOverlay(state, project, width, height, scale, coastClips, detailed, nativeTiles) {
   const { catalog } = state;
   const selected = catalog.regionById.get(state.region);
+  if (selected?.id === emeraldDreamEcho.id) {
+    const isles = catalog.regionById.get('dragon-isles');
+    const plains = catalog.zoneById.get(ancientBough.zone);
+    const [worldX, worldY, spanX, spanY] = textureBounds;
+    const [boughX, boughY] = chartPoint(localZoneChart(isles, plains), ...ancientBough.anchor);
+    const u = (worldXNear(boughX, worldX + spanX / 2) - worldX) / spanX;
+    const [x, y] = project(...chartPoint(regionChart(selected), u, (boughY - worldY) / spanY));
+    if (x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
+    return marker('region', ancientBough.destination, 'Ancient Bough', x, y, '');
+  }
   if (selected?.standaloneChart) {
     return state.zone ? '' : regionOverlay(state, selected, project, width, height);
   }
@@ -289,6 +300,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let exactTileIds;
   let nativeTileIds;
   const bases = new WeakMap();
+  const dreamEchoes = new WeakMap();
   const regionalLayers = new Map();
   const combinedRegionalLayers = new WeakMap();
   let visibleBase;
@@ -377,7 +389,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
     const nether = world === 'outland' || world === 'draenor' || world === 'mardum';
-    const skyType = world === 'shadowlands' ? 'shadowlands' : world === 'outland' || region?.invasionPoint ? 'twisting-nether' :
+    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : world === 'outland' || region?.invasionPoint ? 'twisting-nether' :
       ['predacea', 'telogrus-rift'].includes(world) ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
     element.toggleAttribute('data-layout-editing', Boolean(state.layoutEditing));
@@ -810,6 +822,20 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     };
     try {
       activeAtlas = undefined;
+      if (region?.id === emeraldDreamEcho.id) {
+        const base = await baseAt(catalog);
+        if (request !== updateId) return;
+        const { expansion } = state;
+        if (dreamEchoes.get(catalog)?.expansion !== expansion) {
+          const visible = id => availableAtExpansion(expansion, id);
+          const layers = [...base.regions].flatMap(([id, layer]) => id !== 'vashjir' && visible(id) ? [layer] : []);
+          const islands = base.islands.filter(island => visible(island.id || 'the-maelstrom'));
+          dreamEchoes.set(catalog, { expansion, image: paintEmeraldDreamEcho([...layers, ...islands]) });
+        }
+        const { image } = dreamEchoes.get(catalog);
+        install({ catalog }, [{ image, rect: regionChart(region) }], 'region');
+        return;
+      }
       if (region?.id === 'shadowlands') {
         const image = await imageAt(place?.image || shadowlandsOverview);
         const rect = place ? localZoneChart(region, place) : regionChart(region);

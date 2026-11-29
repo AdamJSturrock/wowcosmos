@@ -1,6 +1,6 @@
 import { midnightPortalLinks } from './midnight-offworld.js';
 
-const ancientBough = {
+export const ancientBough = {
   id: 'ancient-bough-entrance',
   name: 'Ancient Bough · Emerald Dream',
   destination: 'emerald-dream',

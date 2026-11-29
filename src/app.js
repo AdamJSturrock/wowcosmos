@@ -18,6 +18,7 @@ import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
 import { worldPortalLinks } from './world-portals.js';
+import { emeraldDreamEcho } from './emerald-dream.js';
 
 const globeElement = document.querySelector('#globe-view');
 const worldsElement = document.querySelector('#worlds-scene');
@@ -149,6 +150,7 @@ function go(kind, id, edition = state.edition) {
 
 function selectWorld(id) {
   if (id === 'azeroth') go('world');
+  else if (id === 'emerald-dream') go('region', emeraldDreamEcho.id);
   else if (id === 'skywall' && state.edition === 'forever') go('region', 'zephras-isle');
   else if (state.catalog.regionById.has(id)) go('region', id);
   else if (state.catalog.zoneById.has(id)) go('zone', id);
@@ -278,7 +280,7 @@ function renderContext() {
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
     skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
-      zone ? region?.name : region?.id === 'mardum' ? 'Twisting Nether' :
+      zone ? region?.name : region?.world === 'emerald-dream' ? 'Realm of Life' : region?.id === 'mardum' ? 'Twisting Nether' :
         region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary;
   document.querySelector('#map-title').textContent = name;
   let subtitle = 'Drag to rotate. Select a region to explore.';
