@@ -4,12 +4,14 @@ import { drawVoidstormField } from './voidstorm-field.js';
 import { clipMapFragments } from './worlds-fragments.js';
 import { deepholm } from './retail-maelstrom.js';
 import { drawSkywallMist } from './worlds-sky.js';
+import { telogrusRiftChart } from './telogrus-rift.js';
 
 const colors = {
   shadowlands: ['#92cfff', '#2e4590'],
   'skywall-retail': ['#d2ecfa', '#345774'],
   skywall: ['#bbdff4', '#264766'],
   predacea: ['#ddb3ff', '#6615a4'],
+  'telogrus-rift': ['#cfa9ff', '#402269'],
   deepholm: ['#efcea4', '#67553c'],
   karesh: ['#d095ff', '#493490'],
   firelands: ['#ffc384', '#9a3331'],
@@ -22,6 +24,7 @@ const artwork = new Map([...cosmicRealmCharts, ...elementalPlaneCharts].map(regi
 artwork.set('skywall-retail', artwork.get('vortex-pinnacle'));
 artwork.set('skywall', new URL('./zephras-preview.webp', import.meta.url).href);
 artwork.set('deepholm', deepholm.image);
+artwork.set('telogrus-rift', telogrusRiftChart.image);
 artwork.set('karesh', new URL('./karesh-preview.webp', import.meta.url).href);
 
 function loadPlate(id) {
@@ -88,6 +91,16 @@ export function drawCosmicPreview(canvas, id, time) {
     feather.addColorStop(1, '#0000');
     ctx.fillStyle = feather;
     ctx.fillRect(-124, -124, 248, 248);
+  } else if (id === 'telogrus-rift') {
+    ctx.rotate(-.32);
+    ctx.scale(1, .71);
+    if (slot.image) ctx.drawImage(slot.image, -108, -83, 216, 166);
+    ctx.globalCompositeOperation = 'destination-in';
+    const mist = ctx.createRadialGradient(0, 0, 49, 0, 0, 96);
+    mist.addColorStop(0, '#fff');
+    mist.addColorStop(1, '#fff0');
+    ctx.fillStyle = mist;
+    ctx.fillRect(-124, -170, 248, 340);
   } else if (id === 'deepholm') {
     ctx.save();
     ctx.translate(-110, -91);

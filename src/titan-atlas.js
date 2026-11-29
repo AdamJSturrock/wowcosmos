@@ -31,6 +31,7 @@ export function addTitanAtlas(element) {
   dialog.innerHTML = `<form method="dialog"><button aria-label="Close Titan lore" autofocus>×</button></form>
     <div class="titan-portrait" aria-hidden="true"><i class="titan-orb"></i></div>
     <small>Symbolic world-soul impression</small><h2 id="titan-lore-name"></h2><p></p>
+    <small class="titan-surface-note">Illustrative surface · Based on zone art and lore</small>
     <footer><a></a><a></a></footer>`;
   element.append(dialog);
   const close = () => { if (dialog.open) dialog.close(); };

@@ -92,7 +92,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const registration = localZoneChart(region, place);
   const [left, top, w, h] = nativeFrame || registration;
   const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
-  const size = Math.min(1, (nativeFrame ? 1900 : 1000) / sourceWidth);
+  const size = Math.min(1, nativeFrame ? 4096 / Math.max(sourceWidth, sourceHeight) : 1000 / sourceWidth);
   const width = Math.max(1, Math.round(sourceWidth * size));
   const height = Math.max(1, Math.round(sourceHeight * size));
   const padding = nativeFrame ? 0 : Math.ceil(Math.min(width, height) * (place.kind === 'capital' ? .0 : .10));
@@ -221,12 +221,13 @@ export function composeZoneMosaics(layers, rect, wrap = false) {
 
 // This frame covers the camera and a margin for panning. Tile masks belong to
 // their individual charts. A continent's coarse cutout never clips this layer.
-export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean) {
+export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean, requestedDensity) {
   const [left, top, width, height] = rect;
-  const density = Math.min(20, 4096 / Math.max(width, height));
+  const textureLimit = 4096;
+  const density = Math.min(requestedDensity, textureLimit / Math.max(width, height));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(width * density);
-  canvas.height = Math.ceil(height * density);
+  canvas.width = Math.min(textureLimit, Math.ceil(width * density));
+  canvas.height = Math.min(textureLimit, Math.ceil(height * density));
   const paint = canvas.getContext('2d');
   const [worldX, worldY, worldWidth, worldHeight] = textureBounds;
   const nearestWorld = Math.round((left + width / 2 - worldX - worldWidth / 2) / worldWidth);

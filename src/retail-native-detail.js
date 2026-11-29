@@ -26,6 +26,12 @@ export function nativeCoverage(viewport) {
   return [x - width * .34, y - height * .34, width * 1.68, height * 1.68];
 }
 
+export function nativeDetailDensity([, , viewWidth, viewHeight], width, height, pixelRatio = 1) {
+  const density = Math.max(width / viewWidth, height / viewHeight) * Math.min(2, pixelRatio);
+  // Half-octave steps preserve detail through a zoom without rebuilding on every wheel event.
+  return Math.max(20, 2 ** (Math.ceil(Math.log2(density) * 2) / 2));
+}
+
 export function coversNativeViewport(coverage, viewport) {
   if (!coverage) return false;
   const [x, y, width, height] = coverage;
@@ -40,7 +46,7 @@ function framesOverlap([x, y, width, height], [left, top, w, h]) {
   return x < left + w && y < top + h && x + width > left && y + height > top;
 }
 
-export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, available }) {
+export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, available, density = 20 }) {
   const { catalog } = atlas.base;
   const [left, , width] = rect;
   const centerX = left + width * .5;
@@ -75,6 +81,6 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   if (!loaded.length && !surfaceFeatures.length) return null;
   // Draw in catalog order as the view pans. City inlays sit above zone charts.
   loaded.sort((a, b) => Number(Boolean(a.place.kind === 'capital' || a.place.chartInset)) - Number(Boolean(b.place.kind === 'capital' || b.place.chartInset)));
-  const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, paintedOcean());
-  return { image, rect, reveal: nativeDetailReveal, masked: true, ids: loaded.map(({ place }) => place.id) };
+  const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, paintedOcean(), density);
+  return { image, rect, density, reveal: nativeDetailReveal, masked: true, ids: loaded.map(({ place }) => place.id) };
 }

@@ -98,3 +98,18 @@ test('Faire portals share the estimated Darkmoon Island and both return routes',
   assert.deepEqual(entrance(cata, darkmoon.id).map(place => place.id), ['elwynn-forest', 'mulgore']);
   assert.deepEqual(entrance(retailState('wrath'), 'mulgore'), []);
 });
+
+
+test('the Caverns of Time opens from Tanaris with timeways appropriate to the selected expansion', () => {
+  const burningCrusade = retailState('burning-crusade');
+  const [hub] = entrance(burningCrusade, 'tanaris');
+  assert.equal(hub.id, 'caverns-of-time');
+  const ids = state => entrance(state, hub.id).map(chart => chart.id);
+  assert.deepEqual(ids(burningCrusade), ['black-morass', 'old-hillsbrad-foothills', 'battle-for-mount-hyjal', 'tanaris']);
+  assert.ok(ids(retailState('wrath')).includes('culling-of-stratholme'));
+  assert.ok(!ids(retailState('wrath')).includes('end-time'));
+  const cataclysm = retailState('cataclysm');
+  assert.equal(ids(cataclysm).length, 9);
+  assert.equal(entrance(cataclysm, 'end-time')[0].id, hub.id);
+  assert.equal(cataclysm.catalog.regionById.get('end-time').encounterEra, 'Possible future');
+});

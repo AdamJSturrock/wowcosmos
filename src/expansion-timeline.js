@@ -1,6 +1,7 @@
 import { elementalPlaneCharts } from './elemental-planes.js';
 import { islandExpeditions } from './island-expeditions.js';
 import { legionInvasionCharts } from './legion-invasions.js';
+import { cavernsOfTimeBranches, cavernsOfTimeHub } from './caverns-of-time.js';
 
 export const expansions = [
   { id: 'classic', name: 'Classic', year: 2004, edition: 'classic' },
@@ -32,6 +33,9 @@ export function expansionAt(edition, id) {
 }
 
 const releaseYears = new Map(expansions.flatMap(era => (era.regions || []).map(id => [id, era.year])));
+for (const chart of [cavernsOfTimeHub, ...cavernsOfTimeBranches]) {
+  releaseYears.set(chart.id, expansionById.get(chart.expansion).year);
+}
 for (const island of islandExpeditions) releaseYears.set(island.id, expansionById.get('battle-for-azeroth').year);
 for (const chart of elementalPlaneCharts) releaseYears.set(chart.id, expansionById.get('cataclysm').year);
 releaseYears.set('brackenhide-hollow', expansionById.get('dragonflight').year);

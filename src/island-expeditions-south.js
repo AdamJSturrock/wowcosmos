@@ -77,7 +77,7 @@ const charts = [
   },
   {
     id: 'rotting-mire', name: 'The Rotting Mire', area: 9466,
-    anchor: [.558, 1.112], cartographicAnchor: [.695, 1.178], approximate: true,
+    anchor: [.695, 1.244], cartographicAnchor: [.895, 1.298], approximate: true,
     shore: ring([
       [163, 162], [173, 145], [186, 132], [202, 123], [223, 122], [242, 125],
       [253, 132], [269, 128], [285, 132], [293, 144], [285, 151], [274, 154],

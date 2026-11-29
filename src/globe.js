@@ -7,7 +7,7 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere } from './sphere.js';
 import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
-import { argusFocus, createArgusSurface, createPlanarCrust, drawOutlandPreview, outlandPose } from './argus-surface.js';
+import { argusFocus, createArgusSurface, createPlanarCrust, drawCrustPreview, outlandPose } from './argus-surface.js';
 import { createArgusFormation } from './argus-formation.js';
 import { createLegionInvasionPicker } from './legion-invasions.js';
 import { maskRegion } from './region-mask.js';
@@ -22,7 +22,7 @@ import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
 import { composeZoneMosaics, nearbyZones, zoneMosaic } from './zone-mosaic.js';
-import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailReveal, nativeViewport } from './retail-native-detail.js';
+import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativeViewport } from './retail-native-detail.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
@@ -31,7 +31,7 @@ import { prepareMidnightChart } from './midnight-offworld.js';
 import { ancientBough, portalDestination, portalLinksFor } from './world-portals.js';
 import { emeraldDreamEcho, paintEmeraldDreamEcho } from './emerald-dream.js';
 import { drawSeaIllustrations, placeSeaDecorations } from './sea-illustrations.js';
-import { telAbim } from './azeroth-islands.js';
+import { telAbim, wanderingIsle, wanderingIsleAnchor } from './azeroth-islands.js';
 import { createUnknownNetherBodies } from './nether-worlds.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { clipDragonIslesSurface, zaralekEntrance } from './dragon-isles-layout.js';
@@ -110,33 +110,40 @@ function marker(kind, id, label, x, y, path, active = false, coast, showLabel = 
   </g>`;
 }
 
+function islandProjection(island, anchor, project, width, height, layout) {
+  const [wx, wy] = chartPoint(worldChart, ...anchor);
+  const [x, y, depth] = project(wx, wy);
+  const visible = depth >= .21 && x >= 20 && x <= width - 20 && y >= 22 && y <= height - 30;
+  const turtle = island.id === wanderingIsle.id;
+  const scale = layout === 'cartographic' ? 1 : island.loreSurfaceScale || 1;
+  const [rx, ry] = project(wx + (turtle ? 44 : 34) * scale, wy);
+  const [bx, by] = project(wx, wy + (turtle ? 33 : 27) * scale);
+  const a = rx - x, b = ry - y, c = bx - x, d = by - y;
+  const matrix = [a, b, c, d, x - (a + c) / 2, y - (b + d) / 2].map(value => value.toFixed(2)).join(' ');
+  return { visible, art: `matrix(${matrix})`, pin: `translate(${x.toFixed(1)} ${y.toFixed(1)})` };
+}
+
 function seaIslandMarker(island, project, width, height, scale, layout) {
   const anchor = layout === 'cartographic' ? island.cartographicAnchor || island.anchor : island.anchor;
   if (!anchor) return '';
-  const [wx, wy] = chartPoint(worldChart, ...anchor);
-  const [x, y, depth] = project(wx, wy);
-  if (depth < .21 || x < 20 || x > width - 20 || y < 22 || y > height - 30) return '';
+  const position = islandProjection(island, anchor, project, width, height, layout);
+  if (!position.visible && island.id !== wanderingIsle.id) return '';
   const name = escape(island.name);
   const isNote = island.id === telAbim.id;
   let art = '';
   if ((island.shore || island.coast) && scale > 1.16) {
-    const [wide, tall] = island.id === 'the-wandering-isle' ? [44, 33] : [34, 27];
-    const [rx, ry] = project(wx + wide, wy);
-    const [bx, by] = project(wx, wy + tall);
-    const a = rx - x, b = ry - y, c = bx - x, d = by - y;
-    const transform = [a, b, c, d, x - (a + c) / 2, y - (b + d) / 2].map(value => value.toFixed(2)).join(' ');
     const [artWidth, artHeight] = island.chartSize;
     const outline = island.coast
       ? `<path d="${island.coast}" clip-rule="evenodd" transform="scale(${1 / artWidth} ${1 / artHeight})"/>`
       : [island.shore, ...(island.islets || [])].map(ring => `<polygon points="${ring.map(point => point.join(',')).join(' ')}"/>`).join('');
-    art = `<g aria-hidden="true" transform="matrix(${transform})">
+    art = `<g aria-hidden="true" data-island-art transform="${position.art}">
       <defs><clipPath id="shore-${island.id}">${outline}</clipPath></defs>
       <image href="${island.image}" x="0" y="0" width="1" height="1" clip-path="url(#shore-${island.id})" preserveAspectRatio="none"/>
     </g>`;
   }
   return `<g class="map-target sea-island-marker" data-action="${isNote ? 'sea-landmark' : 'region'}" data-id="${island.id}"
-    role="button" tabindex="0" aria-label="${name}"><title>${name}${island.approximate ? ' · Estimated location' : ''}</title>${art}
-    <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+    role="button" tabindex="0" aria-label="${name}"${position.visible ? '' : ' display="none"'}><title>${name}${island.approximate ? ' · Estimated location' : ''}</title>${art}
+    <g data-island-pin transform="${position.pin}">
       <circle class="sea-island-hit" r="12"/><path class="sea-island-point" d="M0 -4 4 0 0 4 -4 0Z"/>
       <text class="sea-island-name" y="19">${name}</text>
     </g></g>`;
@@ -339,6 +346,22 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const pointers = new Map();
   const view = { ...initialView };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const wanderingStarted = performance.now();
+  let wanderingMarker;
+  let wanderingTimer;
+  const updateWanderingIsle = () => {
+    wanderingTimer = undefined;
+    if (!wanderingMarker || element.hidden || document.hidden) return;
+    const layout = state.catalog.layout;
+    const elapsed = reducedMotion.matches ? 0 : performance.now() - wanderingStarted;
+    const position = islandProjection(wanderingIsle, wanderingIsleAnchor(layout, elapsed), project, ...size, layout);
+    if (position.visible) {
+      wanderingMarker.removeAttribute('display');
+      wanderingMarker.querySelector('[data-island-pin]').setAttribute('transform', position.pin);
+      wanderingMarker.querySelector('[data-island-art]')?.setAttribute('transform', position.art);
+    } else wanderingMarker.setAttribute('display', 'none');
+    if (!reducedMotion.matches) wanderingTimer = setTimeout(updateWanderingIsle, 50);
+  };
   let layoutDrag;
   let placementClick = false;
   let lastNetherPose;
@@ -505,10 +528,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined),
           coastClips);
+      wanderingMarker = overlay.querySelector('[data-id="the-wandering-isle"]');
+      clearTimeout(wanderingTimer);
+      updateWanderingIsle();
       if (focusedHandle) [...overlay.querySelectorAll('[data-layout-region]')]
         .find(node => node.dataset.layoutRegion === focusedHandle)?.focus({ preventScroll: true });
       lastFrame = -Infinity;
     }
+    if (!wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
       !reducedMotion.matches && !document.hidden, center, radius, view);
     const redraw = brokenWorld ? lastFrame === -Infinity : now - lastFrame >= (plane ? 0 : surface.frameInterval ?? 0);
@@ -830,6 +857,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const detail = inlay ? composeZoneMosaics([atlas.detail, inlay].filter(Boolean), atlas.rect, true) : atlas.detail;
       const tiles = atlas.tiles || [];
       const hasPlace = place && (inlay || native?.ids.includes(place.id) || tiles.some(tile => tile.place.id === place.id) ||
+        isDornSurface(region, place) ||
         isMaelstromSurface(region, place) && base.surfaceInlays.some(layer => layer.id === place.id));
       install(base, detail ? [detail] : [], hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles, native);
       if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
@@ -838,22 +866,28 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     atlas.requestNative = base.catalog.id !== 'retail' || place?.kind === 'capital' ? undefined : () => {
       if (pending || request !== updateId) return;
       const viewport = nativeViewport(...size, center, radius, view);
-      if (!viewport || coversNativeViewport(native?.rect, viewport) || coversNativeViewport(failed, viewport)) return;
+      if (!viewport) return;
+      const density = nativeDetailDensity(viewport, ...size, window.devicePixelRatio || 1);
+      if (native?.density >= density && coversNativeViewport(native.rect, viewport) ||
+          failed?.density >= density && coversNativeViewport(failed.rect, viewport)) return;
       const coverage = nativeCoverage(viewport);
       pending = true;
       loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities: place?.chartInset ? [...chosen, place] : chosen,
-        available: id => availableAtExpansion(state.expansion, id) })
+        available: id => availableAtExpansion(state.expansion, id), density })
         .then(detail => {
           if (request !== updateId) return;
           if (!detail) {
-            failed = coverage;
+            failed = { rect: coverage, density };
             return;
           }
           native = atlas.native = { ...detail, selection };
           renderAtlas();
         })
-        .catch(() => { failed = coverage; })
-        .finally(() => { pending = false; });
+        .catch(() => { failed = { rect: coverage, density }; })
+        .finally(() => {
+          pending = false;
+          if (request === updateId) schedule();
+        });
     };
     renderAtlas();
     if (!state.layoutEditing && (region || view.scale >= 1.24)) primeSurfaceAtlas(atlas, region?.id);
@@ -892,8 +926,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           catalog.id === 'retail' ? retailVortexTexture : undefined, base.fogBand, native);
       }
       nativeTileIds = native && new Set(native.ids);
-      if (native) element.dataset.nativeDetail = native.ids.join(' ');
-      else delete element.dataset.nativeDetail;
+      if (native) {
+        element.dataset.nativeDetail = native.ids.join(' ');
+        element.dataset.nativeDensity = native.density;
+      } else {
+        delete element.dataset.nativeDetail;
+        delete element.dataset.nativeDensity;
+      }
       visibleBase = base;
       if (!activeAtlas || activeAtlas.base !== base) delete element.dataset.stitchedRegions;
       exactTileIds = tiles.length ? new Set(tiles.filter(tile => tile.place.detailOutline).map(tile => tile.place.id)) : undefined;
@@ -909,6 +948,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       activeAtlas = undefined;
       if (dorn) {
         const base = await baseAt(catalog);
+        if (request !== updateId || await paintSurfaceAtlas(request, base, display, place, install)) return;
         install(base, base.surfaceInlays.map(layer => ({ ...layer, reveal: [2.1, 2.7] })), 'zone');
         return;
       }
@@ -1052,7 +1092,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth', time = 0) {
-    if (destination === 'outland') {
+    if (crustPlanes.has(destination)) {
       let preview = outlandPreviews.get(canvas);
       if (!preview) {
         preview = { surface: createPlanarCrust(canvas, destination) };
@@ -1063,7 +1103,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         }).catch(() => outlandPreviews.delete(canvas));
       }
       preview.paint = () => {
-        if (preview.image) drawOutlandPreview(preview.surface, preview.image, 248, 248, yawOffset, light);
+        if (!preview.image) return;
+        const view = { yaw: outlandPose.yaw + yawOffset * .6, pitch: outlandPose.pitch - .12, scale: 1 };
+        drawCrustPreview(preview.surface, preview.image, 248, 248, view, light, destination);
       };
       preview.paint();
       return;

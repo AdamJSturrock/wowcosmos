@@ -1,7 +1,7 @@
 const depths = {
   azeroth: 0, sun: -.53, draenor: -.37, 'emerald-dream': .22, shadowlands: .26,
-  outland: -.36, argus: -.54, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
-  predacea: -.22, karesh: .16, skywall: .20, sargeras: -.40,
+  outland: -.36, argus: -.54, mardum: -.57, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
+  predacea: -.22, 'telogrus-rift': -.28, karesh: .16, skywall: .20, sargeras: -.40,
   'white-lady': .20, 'blue-child': .16,
 };
 const distance = 1.75;
@@ -61,8 +61,9 @@ export function drawWorldConnections(context, width, height, layout, available, 
     const invasion = id.startsWith('invasion-');
     const hasVoidstormPortal = available.has('predacea') && ['invasion-naigtal', 'invasion-val'].includes(id);
     if (invasion && !showRiftRoutes && !hasVoidstormPortal) continue;
+    const relatedWorld = { mardum: 'argus', predacea: 'karesh' }[id];
     const start = invasion ? point(showRiftRoutes ? 'argus' : 'predacea') :
-      id === 'predacea' && available.has('karesh') ? point('karesh') : azeroth;
+      available.has(relatedWorld) ? point(relatedWorld) : azeroth;
     const end = point(id);
     const dx = end[0] - start[0], dy = end[1] - start[1];
     const effect = connectionEffects[id];

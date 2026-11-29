@@ -16,6 +16,7 @@ import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
+import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
@@ -291,6 +292,7 @@ function renderContext() {
   const skywall = region?.world === 'skywall';
   const surfaceParent = catalog.regionById.get(region?.surfaceParent);
   const parent = surfaceParent || catalog.regionById.get(region?.mapParent);
+  const parentAnchor = catalog.zoneById.get(region?.mapParentZone);
   const chartParent = catalog.zoneById.get(zone?.chartParent);
   const parentZone = chartParent || catalog.zoneById.get(zone?.parentZone);
   const offworld = region?.world && region.world !== 'azeroth' && !surfaceParent;
@@ -299,6 +301,7 @@ function renderContext() {
     !state.worlds && !offworld && ['Azeroth', pathFor('world')],
     skywall && ['Skywall'],
     parent && [parent.name, pathFor('region', parent.id)],
+    parentAnchor && [parentAnchor.name, pathFor('zone', parentAnchor.id)],
     region && [region.name, pathFor('region', region.id)],
     parentZone && [parentZone.name, pathFor('zone', parentZone.id)],
     zone && zone.id !== region?.id && [zone.name, pathFor('zone', zone.id)],
@@ -306,12 +309,13 @@ function renderContext() {
   document.querySelector('#breadcrumbs').innerHTML = trail.map(([label, url], index) =>
     index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` :
       `${url ? `<a href="${url}">${escape(label)}</a>` : `<span>${escape(label)}</span>`}<span aria-hidden="true">›</span>`).join('');
+  const timeway = region?.encounterEra || (region?.id === cavernsOfTimeHub.id && region.subtitle);
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
     skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
-      zone ? region?.name : region?.element ? region.subtitle :
+      zone ? region?.name : timeway || (region?.element ? region.subtitle :
         region?.world === 'emerald-dream' ? 'Realm of Life' : region?.id === 'mardum' ? 'Twisting Nether' :
-        region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary;
+        region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary);
   document.querySelector('#map-title').textContent = name;
   let subtitle = 'Drag to rotate. Select a region to explore.';
   if (region) subtitle = state.catalog.targets.get(region.id).length ? 'Select a zone on the map to zoom in.' : 'Drag to rotate. Scroll to zoom.';
@@ -339,7 +343,7 @@ function renderContext() {
   const relatedPortals = portalLinksFor(state, city?.id || zone?.id || region?.id);
   for (const link of relatedPortals) {
     const destination = portalDestination(state, link);
-    if (!destination || link.anchor) continue;
+    if (!destination || (link.anchor && region?.id !== cavernsOfTimeHub.id)) continue;
     const anchor = document.createElement('a');
     anchor.href = pathFor(destination.kind, destination.id);
     anchor.dataset.action = destination.kind;
@@ -692,7 +696,8 @@ function ascend(toWorlds = false) {
   else if (state.region) {
     const region = state.catalog.regionById.get(state.region);
     const parent = region?.surfaceParent || region?.mapParent;
-    if (parent) go('region', parent);
+    if (region?.mapParentZone) go('zone', region.mapParentZone);
+    else if (parent) go('region', parent);
     else go(region?.world && region.world !== 'azeroth' ? 'worlds' : 'world');
   }
   else if (!state.worlds) go('worlds');

@@ -11,15 +11,25 @@ export const legionInvasionCharts = invasionCharts.map(([key, name, area, terrai
   id: `invasion-${key}`,
   name, terrain,
   subtitle: `Legion Invasion Point · ${terrain}`,
-  description: `${terrain}. Legion forces reached this world through portals on Argus. ${encounter} appears in the Greater Invasion Point encounter here.`,
+  description: `${terrain}. Legion forces reached this world through portals on Argus. ${encounter} appears in the Greater Invasion Point encounter here. Globe preview: Illustrative surface · Based on zone art and lore.`,
   world: `invasion-${key}`,
   projection: 'plane',
   standaloneChart: true,
   invasionPoint: true,
+  source: 'https://news.blizzard.com/en-gb/article/20979710/patch-7-3-preview-invasion-points',
   chartSize: [1009, 673],
   art: `https://wow.zamimg.com/images/wow/maps/enus/original/${area}.jpg`,
   image: new URL(`./invasion-${key}.webp`, import.meta.url).href,
 }));
+
+export function attachInvasionSurface(button, id) {
+  const surface = document.createElement('i');
+  surface.className = 'invasion-orb';
+  surface.dataset.surface = id;
+  surface.setAttribute('aria-hidden', 'true');
+  button.classList.add('has-invasion-surface');
+  button.prepend(surface);
+}
 
 export function createLegionInvasionPicker(element) {
   const picker = document.createElement('details');

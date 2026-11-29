@@ -1,0 +1,100 @@
+const burningCrusade = 'https://us.media.blizzard.com/manuals/wow/wow-bc-manual-enUS.pdf';
+const mountHyjal = 'https://worldofwarcraft.blizzard.com/en-gb/news/23764312';
+const wrath = 'https://investor.activision.com/node/35536/pdf';
+const cataclysm = 'https://news.blizzard.com/en-us/article/24173042/cataclysm-classic-baradin-hold-alizabal-now-live';
+const hubArt = 'https://warcraft.wiki.gg/images/WorldMap-MicroDungeon-Tanaris-CavernsofTime1.jpg';
+
+export const cavernsOfTimeHub = {
+  id: 'caverns-of-time',
+  name: 'Caverns of Time',
+  subtitle: 'Tanaris · Bronze dragonflight',
+  description: 'Enter a portal to explore the moments guarded by the bronze dragonflight.',
+  world: 'azeroth',
+  mapParent: 'kalimdor',
+  mapParentZone: 'tanaris',
+  projection: 'plane',
+  standaloneChart: true,
+  expansion: 'burning-crusade',
+  chartSize: [1002, 668],
+  image: new URL('./caverns-of-time-chart.webp', import.meta.url).href,
+  art: hubArt,
+  source: burningCrusade,
+};
+
+export const cavernsOfTimeEntrance = {
+  id: 'caverns-of-time-entrance',
+  name: 'Caverns of Time',
+  destination: cavernsOfTimeHub.id,
+  zone: 'tanaris',
+  anchor: [.6475, .4996],
+};
+
+// The portal positions use the playable hub floor (UiMap 75).
+// Entries follow the order of the events, with the possible future last.
+const branches = [
+  {
+    id: 'well-of-eternity', name: 'Well of Eternity', area: 5788, hubAnchor: [.22, .63],
+    encounterEra: 'War of the Ancients', expansion: 'cataclysm', source: cataclysm,
+    description: 'Visit Zin-Azshari 10,000 years before the Cataclysm to recover the Dragon Soul.',
+  },
+  {
+    id: 'black-morass', name: 'The Black Morass', area: 2366, hubAnchor: [.34, .84],
+    encounterEra: 'Opening of the Dark Portal', expansion: 'burning-crusade', source: burningCrusade,
+    description: 'Protect Medivh as he opens the Dark Portal in the swamp that becomes the Blasted Lands.',
+  },
+  {
+    id: 'old-hillsbrad-foothills', name: 'Old Hillsbrad Foothills', area: 2367, hubAnchor: [.26, .33],
+    encounterEra: 'Before the Third War', expansion: 'burning-crusade', source: burningCrusade,
+    description: 'Help Thrall escape from Durnholde Keep.',
+  },
+  {
+    id: 'culling-of-stratholme', name: 'The Culling of Stratholme', area: 4100, hubAnchor: [.59, .82],
+    encounterEra: 'Third War', expansion: 'wrath', source: wrath,
+    description: 'Revisit the purge of plague-stricken Stratholme, a turning point for Prince Arthas.',
+  },
+  {
+    id: 'battle-for-mount-hyjal', name: 'Battle for Mount Hyjal', area: 3606, hubAnchor: [.39, .16],
+    encounterEra: 'Third War', expansion: 'burning-crusade', source: mountHyjal,
+    description: 'Defend Mount Hyjal and preserve the defeat of Archimonde.',
+  },
+  {
+    id: 'hour-of-twilight', name: 'Hour of Twilight', area: 5844, hubAnchor: [.68, .29],
+    encounterEra: 'Cataclysm-era Dragonblight', expansion: 'cataclysm', source: cataclysm,
+    description: 'Escort Thrall and the recovered Dragon Soul to Wyrmrest Temple.',
+  },
+  {
+    id: 'dragon-soul', name: 'Dragon Soul', area: 5892, hubAnchor: [.60, .22],
+    encounterEra: 'Cataclysm finale', expansion: 'cataclysm', source: cataclysm,
+    description: 'Join the assault on Deathwing in the raid that closes the Cataclysm storyline.',
+  },
+  {
+    id: 'end-time', name: 'End Time', area: 5789, hubAnchor: [.57, .26],
+    encounterEra: 'Possible future', expansion: 'cataclysm', source: cataclysm,
+    description: 'Explore a ruined Dragonblight in a future where Deathwing prevailed.',
+  },
+];
+
+export const cavernsOfTimeBranches = branches.map(({ area, hubAnchor, ...branch }) => ({
+  ...branch,
+  subtitle: branch.encounterEra,
+  world: 'azeroth',
+  mapParent: cavernsOfTimeHub.id,
+  projection: 'plane',
+  standaloneChart: true,
+  chartSize: [1009, 673],
+  image: new URL(`./timeway-${branch.id}.webp`, import.meta.url).href,
+  art: `https://wow.zamimg.com/images/wow/maps/enus/original/${area}.jpg`,
+}));
+
+export const cavernsOfTimePortalLinks = {
+  kalimdor: [cavernsOfTimeEntrance],
+  tanaris: [cavernsOfTimeEntrance],
+  [cavernsOfTimeHub.id]: [
+    ...branches.map(({ id, name, hubAnchor }) => ({ destination: id, name, anchor: hubAnchor })),
+    { destination: 'tanaris', name: 'Return to Tanaris' },
+  ],
+  ...Object.fromEntries(branches.map(({ id }) => [id, [{
+    destination: cavernsOfTimeHub.id,
+    name: 'Return to the Caverns of Time',
+  }]])),
+};

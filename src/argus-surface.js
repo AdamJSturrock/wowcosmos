@@ -706,11 +706,6 @@ export function createPlanarCrust(canvas, id) {
   };
 }
 
-export function drawOutlandPreview(surface, image, width, height, yaw, light) {
-  drawCrustPreview(surface, image, width, height,
-    { yaw: outlandPose.yaw + yaw * .6, pitch: outlandPose.pitch - .12, scale: 1 }, light, 'outland');
-}
-
 export function drawCrustPreview(surface, image, width, height, view, light, id) {
   const { width: sourceWidth, height: sourceHeight, origin: [x, y],
     crop: [, , slabWidth, slabHeight], frame } = slabWorlds[id];

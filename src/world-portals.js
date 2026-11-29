@@ -1,4 +1,5 @@
 import { availableAtExpansion } from './expansion-timeline.js';
+import { cavernsOfTimePortalLinks } from './caverns-of-time.js';
 import { midnightPortalLinks } from './midnight-offworld.js';
 
 export const ancientBough = {
@@ -39,6 +40,7 @@ const abyssalBreach = {
 
 export const worldPortalLinks = {
   ...midnightPortalLinks,
+  ...cavernsOfTimePortalLinks,
   vashjir: [abyssalBreach],
   'abyssal-depths': [abyssalBreach],
   'throne-of-the-tides': [

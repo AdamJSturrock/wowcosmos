@@ -5,7 +5,7 @@ import { drawWorldsSky } from './worlds-sky.js';
 import { createMoonFocus } from './moon-focus.js';
 import { drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
-import { legionInvasionCharts } from './legion-invasions.js';
+import { attachInvasionSurface, legionInvasionCharts } from './legion-invasions.js';
 import { addTitanAtlas, pantheon, titanLayout } from './titan-atlas.js';
 import { drawWorldConnections, projectWorldLayout } from './worlds-camera.js';
 
@@ -14,6 +14,7 @@ const choices = [
   { id: 'outland', name: 'Outland', story: 'Shattered Draenor' },
   { id: 'draenor', name: 'Draenor', story: 'Alternate timeline' },
   { id: 'argus', name: 'Argus', story: 'Draenei homeworld' },
+  { id: 'mardum', name: 'Mardum', story: 'Shattered Abyss' },
   { id: 'emerald-dream', name: 'Emerald Dream', story: 'Realm of Life' },
   { id: 'shadowlands', name: 'Shadowlands', story: 'Realms of Death' },
   { id: 'firelands', name: 'Firelands', story: 'Elemental Plane of Fire' },
@@ -22,6 +23,7 @@ const choices = [
   { id: 'deepholm', name: 'Deepholm', story: 'Elemental Plane of Earth' },
   { id: 'karesh', name: 'K’aresh', story: 'Shattered homeworld' },
   { id: 'predacea', name: 'Predacea', story: 'Voidstorm' },
+  { id: 'telogrus-rift', name: 'Telogrus Rift', story: 'Void elf refuge' },
 ];
 
 const moons = [
@@ -37,6 +39,7 @@ const desktop = {
   'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
   skywall: [.754,.446,.148], deepholm: [.266,.633,.117],
   karesh: [.445,.683,.117], predacea: [.445,.852,.125],
+  mardum: [.865,.36,.073], 'telogrus-rift': [.56,.824,.077],
 };
 const compact = {
   sun: [.44,.133,.15], azeroth: [.425,.447,.30],
@@ -46,6 +49,7 @@ const compact = {
   'throne-of-the-tides': [.202,.438,.112], firelands: [.658,.366,.133],
   skywall: [.78,.472,.165], deepholm: [.245,.613,.125],
   karesh: [.425,.685,.16], predacea: [.425,.854,.165],
+  mardum: [.876,.33,.083], 'telogrus-rift': [.588,.841,.087],
 };
 const historical = {
   ...desktop, sun: [.49,.14,.19], azeroth: [.49,.48,.39],
@@ -369,6 +373,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const label = document.createElement('span');
     label.textContent = name;
     button.append(label);
+    attachInvasionSurface(button, id);
     button.addEventListener('click', () => onSelect(id));
     element.append(button);
     return { id, button };

@@ -80,10 +80,13 @@ const detailedCoast = [
 
 export function clipIsleOfDornDetail(image) {
   const [left, top, width, height] = detailCrop;
+  const scaleX = image.naturalWidth / 1024;
+  const scaleY = image.naturalHeight / 683;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.round(width * scaleX);
+  canvas.height = Math.round(height * scaleY);
   const context = canvas.getContext('2d');
+  context.scale(scaleX, scaleY);
   context.translate(-left, -top);
   context.clip(new Path2D(detailedCoast.join(' ')));
   context.drawImage(image, 0, 0, 1024, 683);
