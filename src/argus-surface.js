@@ -14,7 +14,7 @@ const slabWorlds = Object.fromEntries(['outland', 'mardum'].map(id => {
   const layout = mapFragments[id];
   const [x, y, w, h] = layout.crop;
   return [id, {
-    ...layout, slab: true, fel: id === 'mardum',
+    ...layout, slab: true, fel: id === 'mardum', outland: id === 'outland',
     origin: [x + w / 2, y + h / 2], radius: Math.max(w, h) / 2,
     frame: regionChart({ id, projection: 'plane' }),
     elevations: layout.paths.map((_, i) => [0, -.025][i] ?? .012 + .02 * (i % 3)),
@@ -42,6 +42,7 @@ const zoneShorelines = {
 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const maskCode = i => (i + 1) * 10;
+const slabDepth = index => [.39, .27][index] || .09;
 
 function pointOnCrust(u, v, depth = 0) {
   const x = (u * width - origin[0]) / artRadius;
@@ -103,7 +104,7 @@ function fragmentMesh(model) {
     const [left, top] = [0, 1].map(axis => Math.min(...polygon.map(point => point[axis])));
     const [right, bottom] = [0, 1].map(axis => Math.max(...polygon.map(point => point[axis])));
     const lift = elevations[index];
-    const depth = slab ? ([.39, .27][index] || .09) : index === 0 || index === 4 ? .22 : index < 5 ? .16 : .052;
+    const depth = slab ? slabDepth(index) : index === 0 || index === 4 ? .22 : index < 5 ? .16 : .052;
     const midpoint = slab && pointOnSlab(model, (left + right) / width / 2, (top + bottom) / height / 2);
     const makeVertex = ([x, y], layer, wall) => {
       const u = x / width;
@@ -170,6 +171,7 @@ const pixelShader = `
   uniform vec2 zoom;
   uniform vec3 light;
   uniform float slab;
+  uniform float outland;
   varying vec4 modelArt;
   varying vec3 modelLight;
   varying vec3 modelPoint;
@@ -208,6 +210,14 @@ const pixelShader = `
         vec3 emission = slab > 1.5 ? vec3(.40, .72, .10) : vec3(.31, .10, .41) * .38;
         vec3 stone = mix(material, texture2D(art, uv).rgb, .36);
         color = stone * (.48 + .48 * shade + .39 * grain) + emission * crack * .35;
+        if (outland > .5 && face > 1.5) {
+          float strata = .5 + .5 * sin(49.0 * modelPoint.x + 31.0 * modelPoint.y +
+            2.1 * sin(16.0 * modelPoint.y - 9.0 * modelPoint.x) + 21.0 * modelPoint.z);
+          float fault = pow(max(0.0, 1.0 - abs(sin(19.0 * modelPoint.x +
+            14.0 * modelPoint.y + sin(23.0 * modelPoint.y)))), 13.0);
+          color = vec3(.205, .131, .122) * (.62 + .32 * shade + .32 * grain + .34 * strata) +
+            vec3(.21, .33, .055) * fault * (.16 + .42 * strata);
+        }
       }
     }
     gl_FragColor = vec4(color, edge);
@@ -279,10 +289,11 @@ function gpuRenderer(canvas, gl, mask, model) {
     gl.enableVertexAttribArray(location);
   });
   const [artwork, applyMask, detail] = makeTextures(gl, program);
-  const uniforms = Object.fromEntries(['viewport', 'orient', 'light', 'chart', 'zoom', 'slab'].map(name =>
+  const uniforms = Object.fromEntries(['viewport', 'orient', 'light', 'chart', 'zoom', 'slab', 'outland'].map(name =>
     [name, gl.getUniformLocation(program, name)]));
   applyMask(mask);
   gl.uniform1f(uniforms.slab, model.fel ? 2 : Number(Boolean(model.slab)));
+  gl.uniform1f(uniforms.outland, Number(Boolean(model.outland)));
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -423,6 +434,101 @@ export function createArgusSurface(canvas) {
   };
 }
 
+function outlandSoftwareRenderer(canvas, model) {
+  const context = canvas.getContext('2d');
+  const { width, height, radius, elevations, origin } = model;
+  const fragments = model.paths.map((source, index) => {
+    const path = new Path2D(source);
+    const top = panelGeometry(source).map(([x, y]) =>
+      pointOnSlab(model, x / width, y / height, elevations[index]));
+    const boxCenter = [0, 1].map(axis => {
+      const values = top.map(point => point[axis]);
+      return (Math.min(...values) + Math.max(...values)) / 2;
+    });
+    const depth = slabDepth(index) * .82;
+    return { path, top, boxCenter, elevation: elevations[index], depth };
+  });
+  let art;
+  let detailImage;
+  return {
+    artwork(image) { art = image; },
+    detail(image) { detailImage = image; },
+    draw(w, h, [cx, cy], density, view, _light, tile) {
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      context.clearRect(0, 0, w, h);
+      const rotation = rotationFor(view);
+      const [sy, cyAngle, sp, cp] = rotation;
+      const paintedSide = cyAngle * cp >= 0;
+      const basisX = [cyAngle, sy * sp];
+      const basisY = [0, cp];
+      const basisZ = [-sy, cyAngle * sp];
+      const commands = [];
+      for (const { path, top, boxCenter, elevation, depth } of fragments) {
+        const upper = top.map(point => rotate(point, rotation));
+        const lower = top.map(([x, y, z]) => rotate([
+          x * .82 + boxCenter[0] * .18, y * .82 + boxCenter[1] * .18, z - depth,
+        ], rotation));
+        const face = paintedSide ? upper : lower;
+        commands.push({ z: face.reduce((sum, point) => sum + point[2], 0) / face.length,
+          draw() {
+            const factor = paintedSide ? 1 : .82;
+            const z = paintedSide ? elevation : elevation - depth;
+            const shift = boxCenter.map(value => value * (1 - factor));
+            const x = shift[0] - origin[0] * factor / radius;
+            const y = shift[1] + origin[1] * factor / radius;
+            const unit = density * factor / radius;
+            context.save();
+            context.transform(unit * basisX[0], unit * basisX[1], 0, unit * basisY[1],
+              cx + (basisX[0] * x + basisZ[0] * z) * density,
+              cy + (basisX[1] * x - basisY[1] * y + basisZ[1] * z) * density);
+            if (paintedSide) {
+              context.clip(path);
+              context.drawImage(art, 0, 0, width, height);
+              if (tile && detailImage) {
+                const [start, end] = tile.reveal || [1.65, 2.37];
+                const [u, v, spanX, spanY] = tile.rect;
+                context.globalAlpha = clamp((view.scale - start) / (end - start), 0, 1);
+                context.drawImage(detailImage, u * width, v * height, spanX * width, spanY * height);
+              }
+            } else {
+              const mineral = context.createLinearGradient(170, 100, 810, 630);
+              mineral.addColorStop(0, '#3d2929');
+              mineral.addColorStop(.29, '#694633');
+              mineral.addColorStop(.44, '#443736');
+              mineral.addColorStop(.58, '#69543d');
+              mineral.addColorStop(.7, '#463532');
+              mineral.addColorStop(1, '#2a2126');
+              context.fillStyle = mineral;
+              context.fill(path);
+            }
+            context.restore();
+          } });
+        for (let index = 0; index < upper.length; index++) {
+          const next = (index + 1) % upper.length;
+          const wall = [upper[index], upper[next], lower[next], lower[index]];
+          const outward = wall.reduce((sum, [x, y], i) => {
+            const [a, b] = wall[(i + 1) % wall.length];
+            return sum + x * b - y * a;
+          }, 0);
+          if (outward <= 0) continue;
+          commands.push({ z: wall.reduce((sum, point) => sum + point[2], 0) / wall.length,
+            draw() {
+              context.beginPath();
+              for (const [x, y] of wall) context.lineTo(cx + x * density, cy - y * density);
+              context.fillStyle = ['#4e3530', '#5b3b31', '#654132', '#583a2f'][index % 4];
+              context.fill();
+            } });
+        }
+      }
+      commands.sort((a, b) => a.z - b.z);
+      commands.forEach(command => command.draw());
+    },
+  };
+}
+
 export function createPlanarCrust(canvas, id) {
   const model = slabWorlds[id];
   const { width, height, radius, elevations, origin, frame } = model;
@@ -433,7 +539,9 @@ export function createPlanarCrust(canvas, id) {
   const mask = makeMask(model);
   const paintedFragment = (u, v) => fragmentAt(mask.pixels, u, v, model);
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
-  const renderer = gl ? gpuRenderer(canvas, gl, mask.canvas, model) : createFlatMap(canvas);
+  const flatFallback = !gl && !model.outland;
+  const renderer = gl ? gpuRenderer(canvas, gl, mask.canvas, model) :
+    flatFallback ? createFlatMap(canvas) : outlandSoftwareRenderer(canvas, model);
   const cameraCenter = (center, focus, density, rotation) => {
     const [dx, dy] = rotate(pointOnSlab(model, ...modelPoint(...focus)), rotation);
     const k = scale(density);
@@ -449,7 +557,7 @@ export function createPlanarCrust(canvas, id) {
   };
   return {
     texture(layers) {
-      if (!gl) {
+      if (flatFallback) {
         const [first, ...details] = layers;
         if (first?.image instanceof HTMLImageElement) {
           if (original !== first.image) flatArtwork = clipMapFragments(first.image, id);
@@ -470,21 +578,22 @@ export function createPlanarCrust(canvas, id) {
       renderer.detail(detail.image);
     },
     draw(w, h, center, focus, density, view, light = lightDirection) {
-      if (!gl) renderer.draw(w, h, center, focus, density, view.scale);
+      if (flatFallback) renderer.draw(w, h, center, focus, density, view.scale);
       else if (original) renderer.draw(w, h, cameraCenter(center, focus, density, rotationFor(view)), scale(density), view, light, tile);
     },
     project(worldX, worldY, focus, center, density, view) {
-      if (!gl) return projectFlat(worldX, worldY, focus, center, density);
+      if (flatFallback) return projectFlat(worldX, worldY, focus, center, density);
       const uv = modelPoint(worldX, worldY);
       const rotation = rotationFor(view);
       const [cx, cy] = cameraCenter(center, focus, density, rotation);
       const top = elevations[paintedFragment(...uv)] || 0;
       const [sx, sy] = rotate(pointOnSlab(model, ...uv, top), rotation);
       const k = scale(density);
-      return [cx + sx * k, cy - sy * k, 1];
+      const face = model.outland && rotation[1] * rotation[3] <= .025 ? -1 : 1;
+      return [cx + sx * k, cy - sy * k, face];
     },
     chartAt(screenX, screenY, focus, center, density, view, landOnly = false) {
-      if (!gl) {
+      if (flatFallback) {
         const point = unprojectFlat(screenX, screenY, focus, center, density);
         return !landOnly || renderer.contains(...point) ? point : null;
       }
@@ -495,6 +604,7 @@ export function createPlanarCrust(canvas, id) {
       const sx = (screenX - cx) / k;
       const syScreen = (py - screenY) / k;
       const direction = [sy * cp, sp, cy * cp];
+      if (model.outland && (Math.abs(direction[2]) <= .08 || landOnly && direction[2] < 0)) return null;
       const base = [sx * cy - syScreen * sy * sp, syScreen * cp, -sx * sy - syScreen * cy * sp];
       if (!landOnly) return toChart(...toUV(base, direction, 0).uv);
       let nearest = null;
