@@ -461,8 +461,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const layout = { ...startingLayout, ...titanLayout(narrow) };
     // World placements suggest their environments and leave the rift origins visible.
     const invasionLayout = narrow
-      ? [[.394,.241], [.242,.244], [.868,.441], [.905,.819], [.910,.547], [.735,.863]]
-      : [[.559,.196], [.298,.218], [.742,.426], [.669,.851], [.828,.607], [.554,.852]];
+      ? [[.908,.465], [.242,.244], [.758,.368], [.905,.819], [.910,.560], [.206,.521]]
+      : [[.605,.435], [.298,.218], [.706,.335], [.669,.851], [.828,.607], [.345,.514]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
     positions = projectWorldLayout(layout, camera, width / height);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
