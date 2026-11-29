@@ -133,7 +133,8 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
       const [x, y] = project(...chartPoint(regionChart(selected), .495, .55));
       return marker('zone', 'the-maelstrom-rift', 'Return to the Maelstrom', x, y, '', false, undefined, true);
     }
-    return state.zone ? '' : regionOverlay(state, selected, project, width, height);
+    return state.zone ? '' : regionOverlay(state, selected, project, width, height) +
+      portalOverlay(state, selected, project, width, height);
   }
   const regionMarker = region => {
     if (region.reveal) return '';
