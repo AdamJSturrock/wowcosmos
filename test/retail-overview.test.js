@@ -50,25 +50,30 @@ test('Retail moves translate zone geometry, attached maps and exported coordinat
 });
 
 
-test('Cartographic defaults match the supplied coordinates and Lore has separate scales', () => {
+test('Cartographic and Lore defaults match the supplied coordinates and scales', () => {
   const { retail } = editions;
-  const cartographic = withRetailPlacement(retail, retailPlacementDefaults(retail, 'cartographic'));
-  const lore = withRetailPlacement(retail, retailPlacementDefaults(retail, 'lore'), 'lore');
+  const cartographic = withRetailPlacement(retail, retailPlacementDefaults('cartographic'));
+  const lore = withRetailPlacement(retail, retailPlacementDefaults('lore'), 'lore');
   const expected = retailCoordinateExport(cartographic).regions;
   assert.ok(expected.find(region => region.id === 'kalimdor').chartBounds.every((value, index) =>
     Math.abs(value - [-320.31941, 38.30691, 771.61889, 636.62083][index]) < .00002));
   assert.ok(Math.abs(expected.find(region => region.id === 'vashjir').longitude - 69.88986) < .00002);
   assert.equal(expected.find(region => region.id === 'vashjir').scale, 1.1);
   assert.equal(expected.find(region => region.id === 'broken-isles').scale, .8);
-  assert.equal(retailCoordinateExport(lore).layout, 'lore');
+  const loreExport = retailCoordinateExport(lore);
+  assert.equal(loreExport.layout, 'lore');
+  const loreKalimdor = loreExport.regions.find(region => region.id === 'kalimdor');
+  assert.ok(Math.abs(loreKalimdor.longitude + 88.7288) < .00002);
+  assert.equal(loreKalimdor.scale, 1.08);
+  assert.equal(loreExport.regions.find(region => region.id === 'vashjir').scale, 1.22);
   assert.equal(lore.placement.pandaria.scale, .47);
   const [originalX, originalY] = regionAnchor('retail', retail.regionById.get('eastern-kingdoms'));
   const parent = lore.regionById.get('eastern-kingdoms');
   const [movedX, movedY] = regionAnchor('retail', parent);
   const child = retail.targets.get('vashjir')[0].paths[0][0];
   const transformed = lore.targets.get('vashjir')[0].paths[0][0];
-  assert.ok(Math.abs(transformed[0] - (movedX + (child[0] - originalX) * .97)) < .00001);
-  assert.ok(Math.abs(transformed[1] - (movedY + (child[1] - originalY) * .97)) < .00001);
+  assert.ok(Math.abs(transformed[0] - (movedX + (child[0] - originalX) * 1.22)) < .00001);
+  assert.ok(Math.abs(transformed[1] - (movedY + (child[1] - originalY) * 1.22)) < .00001);
 });
 
 test('a continent crossing the texture seam paints and picks on both sides', () => {

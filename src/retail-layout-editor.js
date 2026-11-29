@@ -23,18 +23,18 @@ const cartographicPlacements = {
   'khaz-algar': [-144.39595, -126.82532, .95],
 };
 
-// Approximate plate registrations from Chronicle's The Sundered World and
-// the northern Vindicaar views. The later chart-only islands use inferred offsets.
+// The Lore baseline began with Chronicle and Vindicaar references, then
+// received its own coordinates and scales through the placement editor.
 const lorePlacements = {
-  kalimdor: [123, 456, .93],
-  'eastern-kingdoms': [1013, 421, .97],
-  northrend: [533, 141, .71],
-  pandaria: [521, 801, .47],
-  'broken-isles': [732, 356, .46],
-  'kul-tiras': [855, 457, .60],
-  zandalar: [574, 601, .45],
-  'dragon-isles': [914, 183, .70],
-  'khaz-algar': [249, 700, .92],
+  kalimdor: [-139.43952, -11.88603, 1.08],
+  'eastern-kingdoms': [4.19045, 29.33626, 1.22],
+  northrend: [-30.51, 114, .71],
+  pandaria: [-216.768, 7.65, .47],
+  'broken-isles': [31.61645, -4.50115, .46],
+  'kul-tiras': [-40.84441, 64.96425, .45],
+  zandalar: [-160.08, 69.6, .45],
+  'dragon-isles': [10.68584, -38.0984, .5],
+  'khaz-algar': [-56.18111, -69.27027, .92],
 };
 
 function pivotFor(region) {
@@ -45,13 +45,10 @@ function setting(value) {
   return Array.isArray(value) ? { offset: value, scale: 1 } : value || defaultSetting;
 }
 
-export function retailPlacementDefaults(catalog, layout) {
-  if (layout !== 'lore') return Object.fromEntries(Object.entries(cartographicPlacements)
+export function retailPlacementDefaults(layout) {
+  const placements = layout === 'lore' ? lorePlacements : cartographicPlacements;
+  return Object.fromEntries(Object.entries(placements)
     .map(([id, [x, y, scale]]) => [id, { offset: [x, y], scale }]));
-  return Object.fromEntries(Object.entries(lorePlacements).map(([id, [x, y, scale]]) => {
-    const [baseX, baseY] = chartPoint(worldChart, ...pivotFor(catalog.regionById.get(id)));
-    return [id, { offset: [x - baseX, y - baseY], scale }];
-  }));
 }
 
 export function readRetailLayout() {

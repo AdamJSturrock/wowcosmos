@@ -45,7 +45,7 @@ const placementMinus = document.querySelector('#placement-scale-minus');
 const placementPlus = document.querySelector('#placement-scale-plus');
 let retailLayout = readRetailLayout();
 let placementDraft = readRetailPlacement(retailLayout);
-let placementDefaults = retailPlacementDefaults(editions.retail, retailLayout);
+let placementDefaults = retailPlacementDefaults(retailLayout);
 let retailCatalog = buildRetailCatalog();
 for (const id of editableRetailRegions) {
   const region = editions.retail.regionById.get(id);
@@ -498,7 +498,7 @@ function scaleRetailRegion(factor) {
 projectionSelect.addEventListener('change', () => {
   retailLayout = projectionSelect.value;
   saveRetailLayout(retailLayout);
-  placementDefaults = retailPlacementDefaults(editions.retail, retailLayout);
+  placementDefaults = retailPlacementDefaults(retailLayout);
   placementDraft = readRetailPlacement(retailLayout);
   retailCatalog = buildRetailCatalog();
   state.catalog = retailCatalog;
