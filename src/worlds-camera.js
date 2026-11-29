@@ -5,6 +5,7 @@ const depths = {
   'white-lady': .20, 'blue-child': .16,
 };
 const distance = 1.75;
+const connectedWorlds = { mardum: 'argus', predacea: 'karesh' };
 
 export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, aspect) {
   const [originX, originY] = layout.azeroth;
@@ -61,7 +62,7 @@ export function drawWorldConnections(context, width, height, layout, available, 
     const invasion = id.startsWith('invasion-');
     const hasVoidstormPortal = available.has('predacea') && ['invasion-naigtal', 'invasion-val'].includes(id);
     if (invasion && !showRiftRoutes && !hasVoidstormPortal) continue;
-    const relatedWorld = { mardum: 'argus', predacea: 'karesh' }[id];
+    const relatedWorld = connectedWorlds[id];
     const start = invasion ? point(showRiftRoutes ? 'argus' : 'predacea') :
       available.has(relatedWorld) ? point(relatedWorld) : azeroth;
     const end = point(id);

@@ -343,7 +343,8 @@ function renderContext() {
   const relatedPortals = portalLinksFor(state, city?.id || zone?.id || region?.id);
   for (const link of relatedPortals) {
     const destination = portalDestination(state, link);
-    if (!destination || (link.anchor && region?.id !== cavernsOfTimeHub.id)) continue;
+    const timewayLink = region?.id === cavernsOfTimeHub.id || destination?.id === cavernsOfTimeHub.id;
+    if (!destination || (link.anchor && !timewayLink)) continue;
     const anchor = document.createElement('a');
     anchor.href = pathFor(destination.kind, destination.id);
     anchor.dataset.action = destination.kind;

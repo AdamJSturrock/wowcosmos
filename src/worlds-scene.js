@@ -49,7 +49,7 @@ const compact = {
   'throne-of-the-tides': [.202,.438,.112], firelands: [.658,.366,.133],
   skywall: [.78,.472,.165], deepholm: [.245,.613,.125],
   karesh: [.425,.685,.16], predacea: [.425,.854,.165],
-  mardum: [.876,.33,.083], 'telogrus-rift': [.588,.841,.087],
+  mardum: [.809,.347,.083], 'telogrus-rift': [.588,.841,.087],
 };
 const historical = {
   ...desktop, sun: [.49,.14,.19], azeroth: [.49,.48,.39],
