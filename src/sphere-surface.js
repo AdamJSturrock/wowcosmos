@@ -44,8 +44,11 @@ const fragmentSource = `
   uniform sampler2D atlas;
   uniform sampler2D regionalMap;
   uniform sampler2D localMap;
+  uniform sampler2D nativeMap;
   uniform vec4 regionalRect;
   uniform vec4 localRect;
+  uniform vec4 nativeRect;
+  uniform float nativeMix;
   uniform vec2 layers;
   uniform vec2 trimmed;
   uniform float cloudMode;
@@ -114,6 +117,8 @@ const fragmentSource = `
     vec3 art = texture2D(atlas, uv).rgb + vec3(0.8, 0.92, 0.96) * foam;
     art = inlay(art, regionalMap, regionalRect, uv, layers.x, trimmed.x);
     art = inlay(art, localMap, localRect, uv, layers.y, trimmed.y);
+    float localX = uv.x + floor(nativeRect.x + nativeRect.z * 0.5 - uv.x + 0.5);
+    art = inlay(art, nativeMap, nativeRect, vec2(localX, uv.y), nativeMix, 1.0);
     vec3 point = vec3(xy.x * cos(yaw) + sourceZ * sin(yaw), sourceY,
                       sourceZ * cos(yaw) - xy.x * sin(yaw));
     art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
@@ -169,9 +174,9 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
-  const textures = ['atlas', 'regionalMap', 'localMap'].map((name, index) => {
+  const textures = ['atlas', 'regionalMap', 'localMap', 'nativeMap'].map((name, index) => {
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + index);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -187,21 +192,27 @@ function gpuSurface(canvas) {
   const layerVisibility = gl.getUniformLocation(program, 'layers');
   const [left, top, width, height] = textureBounds;
   let visibility = [];
+  let nativeReveal;
   const lastImages = [];
 
   return {
-    texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand) {
+    texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
       gl.uniform2fv(locations.fogBand, band);
       gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
-      const inputs = [base, ...details.map(detail => detail.image)];
+      const inputs = [base, details[0]?.image, details[1]?.image, native?.image];
       inputs.forEach((image, index) => {
-        if (image === lastImages[index]) return;
+        if (!image || image === lastImages[index]) return;
         gl.activeTexture(gl.TEXTURE0 + index);
         gl.bindTexture(gl.TEXTURE_2D, textures[index]);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         lastImages[index] = image;
       });
       visibility = details.map(layerRange);
+      nativeReveal = native?.reveal;
+      if (native) {
+        const [x, y, w, h] = native.rect;
+        gl.uniform4f(locations.nativeRect, (x - left) / width, (y - top) / height, w / width, h / height);
+      }
       gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
       gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
       details.forEach(({ rect: [x, y, w, h] }, index) =>
@@ -224,6 +235,7 @@ function gpuSurface(canvas) {
       gl.uniform3fv(locations.sunDirection, sun);
       gl.uniform2f(layerVisibility, visibility[0] ? detailFade(view.scale, visibility[0]) : 0,
         visibility[1] ? detailFade(view.scale, visibility[1]) : 0);
+      gl.uniform1f(locations.nativeMix, nativeReveal ? detailFade(view.scale, nativeReveal) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
@@ -243,15 +255,22 @@ function softwareSurface(canvas) {
   let detailLayers = [];
   let blendKey;
   let cloudWorld;
+  let nativeTexture;
+  let nativePixels;
   let band = defaultRetailFogBand;
   return {
-    texture(base, details = [], world, whirlpool = whirlpoolTexture, fogBand = defaultRetailFogBand) {
+    texture(base, details = [], world, whirlpool = whirlpoolTexture, fogBand = defaultRetailFogBand, native) {
       band = fogBand;
       vortex = whirlpool;
       baseImage = base;
       detailLayers = details;
       blendKey = null;
       cloudWorld = world;
+      if (nativeTexture !== native) {
+        nativeTexture = native;
+        const image = native?.image;
+        nativePixels = image?.getContext('2d').getImageData(0, 0, image.width, image.height).data;
+      }
     },
     frameInterval: 80,
     draw(width, height, center, radius, view, phase, time = 0) {
@@ -266,7 +285,8 @@ function softwareSurface(canvas) {
         source.drawImage(image, 0, 0);
         pixels = source.getImageData(0, 0, image.width, image.height).data;
       }
-      const ratio = Math.min(1, 520 / Math.max(width, height));
+      const nativeFade = nativeTexture ? detailFade(view.scale, nativeTexture.reveal) : 0;
+      const ratio = Math.min(1, (nativeFade ? 820 : 520) / Math.max(width, height));
       const w = Math.max(1, Math.round(width * ratio));
       const h = Math.max(1, Math.round(height * ratio));
       if (!frame || canvas.width !== w || canvas.height !== h) {
@@ -329,6 +349,20 @@ function softwareSurface(canvas) {
             red = pixels[pixel] + foam * .8;
             green = pixels[pixel + 1] + foam * .92;
             blue = pixels[pixel + 2] + foam * .96;
+            if (nativeFade) {
+              const [nx, ny, nw, nh] = nativeTexture.rect;
+              const localX = point[0] + span * Math.round((nx + nw / 2 - point[0]) / span);
+              const px = (localX - nx) / nw;
+              const py = (point[1] - ny) / nh;
+              if (px >= 0 && px < 1 && py >= 0 && py < 1) {
+                const { width: sourceWidth, height: sourceHeight } = nativeTexture.image;
+                const localPixel = (Math.floor(py * sourceHeight) * sourceWidth + Math.floor(px * sourceWidth)) * 4;
+                const weight = nativeFade * nativePixels[localPixel + 3] / 255;
+                red += (nativePixels[localPixel] - red) * weight;
+                green += (nativePixels[localPixel + 1] - green) * weight;
+                blue += (nativePixels[localPixel + 2] - blue) * weight;
+              }
+            }
             if (fog) {
               const longitude = Math.PI - u * tau;
               const offset = Math.abs(u - fogCenter);

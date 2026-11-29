@@ -20,6 +20,7 @@ import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
 import { composeZoneMosaics, nearbyZones, zoneMosaic } from './zone-mosaic.js';
+import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailReveal, nativeViewport } from './retail-native-detail.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
 import { clipMapFragments } from './worlds-fragments.js';
@@ -253,6 +254,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const surfaceAtlases = new WeakMap();
   let activeAtlas;
   let exactTileIds;
+  let nativeTileIds;
   const bases = new WeakMap();
   const regionalLayers = new Map();
   const combinedRegionalLayers = new WeakMap();
@@ -352,6 +354,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     size = [width, height];
     center = handoffFrame?.center || cameraCenter(width, height);
     radius = cameraRadius(width, height) * view.scale;
+    if (view.scale >= nativeDetailReveal[0] && !state.layoutEditing && !cameraMotion) activeAtlas?.requestNative?.();
+    const nativeActive = nativeTileIds && view.scale >= nativeDetailReveal[1];
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
     if (!plane && !brokenWorld && !surface) surface = createSurface(canvas);
     const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor' ||
@@ -370,7 +374,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const azeroth = (!region || isAzeroth(region)) && !region?.diagram;
       const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
       const coastClips = new Map();
-      for (const [id, layer] of base?.regions || []) {
+      for (const [id, layer] of (nativeActive ? [] : base?.regions) || []) {
         const [main, ...islands] = layer.shoreline || [];
         if (!main) continue;
         const shape = targetPath([main], project);
@@ -682,14 +686,39 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       base.catalog.zones.filter(city => surfaceCapital(city) && city.zone === place?.id) : [];
     const alternatives = [...chosen, ...((place?.chartParent || place?.kind === 'capital') && place.image ? [place] : [])];
     let inlay;
+    const selection = [place?.kind === 'capital' ? place.id : null, state.capitals, state.expansion.id].join('/');
+    let native = atlas.native?.selection === selection ? atlas.native : undefined;
+    let pending = false;
+    let failed;
     const renderAtlas = () => {
       const detail = inlay ? composeZoneMosaics([atlas.detail, inlay].filter(Boolean), atlas.rect, true) : atlas.detail;
       const tiles = atlas.tiles || [];
-      const hasPlace = place && (inlay || tiles.some(tile => tile.place.id === place.id));
-      install(base, detail ? [detail] : [], hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles);
+      const hasPlace = place && (inlay || native?.ids.includes(place.id) || tiles.some(tile => tile.place.id === place.id));
+      install(base, detail ? [detail] : [], hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles, native);
       if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
     };
     atlas.render = renderAtlas;
+    atlas.requestNative = base.catalog.id !== 'retail' ? undefined : () => {
+      if (pending || request !== updateId) return;
+      const viewport = nativeViewport(...size, center, radius, view);
+      if (!viewport || coversNativeViewport(native?.rect, viewport) || coversNativeViewport(failed, viewport)) return;
+      const coverage = nativeCoverage(viewport);
+      pending = true;
+      const cities = place?.kind === 'capital' ? [place] : chosen;
+      loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities,
+        available: id => availableAtExpansion(state.expansion, id) })
+        .then(detail => {
+          if (request !== updateId) return;
+          if (!detail) {
+            failed = coverage;
+            return;
+          }
+          native = atlas.native = { ...detail, selection };
+          renderAtlas();
+        })
+        .catch(() => { failed = coverage; })
+        .finally(() => { pending = false; });
+    };
     renderAtlas();
     if (!state.layoutEditing && (region || view.scale >= 1.24)) primeSurfaceAtlas(atlas, region?.id);
     if (alternatives.length) {
@@ -713,7 +742,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     drawnPlace = place?.id;
     const wide = region && isAzeroth(region) && !place?.kind && view.scale < 3.55;
     drawnWide = wide;
-    const install = (base, layers, stage, count = 0, tiles = []) => {
+    const install = (base, layers, stage, count = 0, tiles = [], native) => {
       if (request !== updateId) return;
       if (region?.projection === 'plane') {
         planarSurface(region).texture(layers);
@@ -722,8 +751,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         surface ??= createSurface(canvas);
         const atmosphere = catalog.id !== 'retail' ? 'unexplored' : hasRetailFog(region) ? 'retail-unexplored' : region?.world;
         surface.texture(base.image, globeDetails(base, layers), atmosphere,
-          catalog.id === 'retail' ? retailVortexTexture : undefined, base.fogBand);
+          catalog.id === 'retail' ? retailVortexTexture : undefined, base.fogBand, native);
       }
+      nativeTileIds = native && new Set(native.ids);
+      if (native) element.dataset.nativeDetail = native.ids.join(' ');
+      else delete element.dataset.nativeDetail;
       visibleBase = base;
       if (!activeAtlas || activeAtlas.base !== base) delete element.dataset.stitchedRegions;
       exactTileIds = tiles.length ? new Set(tiles.filter(tile => tile.place.detailOutline).map(tile => tile.place.id)) : undefined;

@@ -1,0 +1,71 @@
+import { paintedOcean } from './ocean-texture.js';
+import { worldXNear, unprojectSphere } from './sphere.js';
+import { paintRetailNativeMosaic } from './zone-mosaic.js';
+import { localZoneChart } from './map-projection.js';
+
+export const nativeDetailReveal = [3.15, 4.1];
+export function nativeViewport(width, height, center, radius, view) {
+  const origin = unprojectSphere(0, 0, view);
+  const edges = [];
+  for (const x of [0, center[0], width]) {
+    for (const y of [0, center[1], height]) {
+      const coordinate = unprojectSphere((x - center[0]) / radius, (center[1] - y) / radius, view);
+      if (coordinate) edges.push([worldXNear(coordinate[0], origin[0]), coordinate[1]]);
+    }
+  }
+  if (edges.length < 9) return null;
+  const left = Math.min(...edges.map(([x]) => x));
+  const top = Math.min(...edges.map(([, y]) => y));
+  const right = Math.max(...edges.map(([x]) => x));
+  const bottom = Math.max(...edges.map(([, y]) => y));
+  return [left, top, right - left, bottom - top];
+}
+
+export function nativeCoverage(viewport) {
+  const [x, y, width, height] = viewport;
+  return [x - width * .34, y - height * .34, width * 1.68, height * 1.68];
+}
+
+export function coversNativeViewport(coverage, viewport) {
+  if (!coverage) return false;
+  const [x, y, width, height] = coverage;
+  const [left, top, w, h] = viewport;
+  const unwrapped = worldXNear(left, x);
+  const margin = .105;
+  return unwrapped > x + width * margin && top > y + height * margin &&
+    unwrapped + w < x + width * (1 - margin) && top + h < y + height * (1 - margin);
+}
+
+function framesOverlap([x, y, width, height], [left, top, w, h]) {
+  return x < left + w && y < top + h && x + width > left && y + height > top;
+}
+
+export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, available }) {
+  const { catalog } = atlas.base;
+  const [left, , width] = rect;
+  const centerX = left + width * .5;
+  const frames = atlas.regions.filter(region => available(region.id)).flatMap(region => {
+    const targets = catalog.targets.get(region.id);
+    const places = targets.map(({ zone }) => activeChart(zone));
+    places.push(...cities.filter(place => place.region === region.id));
+    return places.filter(place => place.image && place.kind !== 'portal').flatMap(place => {
+      const frame = localZoneChart(region, place);
+      frame[0] = worldXNear(frame[0], centerX);
+      const [x, y, w, h] = frame;
+      const padded = [x - w * .1, y - h * .1, w * 1.2, h * 1.2];
+      if (!framesOverlap(padded, rect)) return [];
+      const target = targets.find(target => target.zone.id === (place.chartParent || place.id));
+      return [{ region, place, frame, target }];
+    });
+  });
+  if (!frames.length) return null;
+  const tiles = await Promise.all(frames.map(async frame => {
+    const tile = await loadTile(frame.place);
+    return tile && { ...frame, image: tile.image };
+  }));
+  // Keep the overview while art is loading and when a requested source fails.
+  if (tiles.some(tile => !tile)) return null;
+  tiles.sort((a, b) => Number(a.place.kind === 'capital') - Number(b.place.kind === 'capital'));
+  const image = paintRetailNativeMosaic(rect, tiles, [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])], paintedOcean());
+  return { image, rect, reveal: nativeDetailReveal, masked: true, ids: tiles.map(({ place }) => place.id) };
+}

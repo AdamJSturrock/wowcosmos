@@ -1,4 +1,5 @@
-import { wrappedLayerLefts } from './sphere.js';
+import { textureBounds, wrappedLayerLefts } from './sphere.js';
+import { retailNativeCoasts } from './retail-native-coasts.js';
 import { chartPoint, localZoneChart, regionChart } from './map-projection.js';
 
 const intersects = (a, b, margin) =>
@@ -86,19 +87,20 @@ function offshoreRings(place, rect) {
   }));
 }
 
-function paintTile(paint, map, stencil, data, region, target, rect, density, tracedShore) {
+function paintTile(paint, map, stencil, data, region, target, rect, density, tracedShore, nativeFrame) {
   const { image, place } = data;
-  const [left, top, w, h] = localZoneChart(region, place);
+  const registration = localZoneChart(region, place);
+  const [left, top, w, h] = nativeFrame || registration;
   const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
-  const size = Math.min(1, 1000 / sourceWidth);
+  const size = Math.min(1, (nativeFrame ? 1900 : 1000) / sourceWidth);
   const width = Math.max(1, Math.round(sourceWidth * size));
   const height = Math.max(1, Math.round(sourceHeight * size));
-  const padding = Math.ceil(Math.min(width, height) * (place.kind === 'capital' ? .0 : .10));
+  const padding = nativeFrame ? 0 : Math.ceil(Math.min(width, height) * (place.kind === 'capital' ? .0 : .10));
   map.width = stencil.width = width + padding * 2;
   map.height = stencil.height = height + padding * 2;
   const tile = map.getContext('2d');
   const mask = stencil.getContext('2d');
-  const paper = (place.kind === 'capital' ? .022 : .017) * Math.min(sourceWidth, sourceHeight);
+  const paper = nativeFrame ? 0 : (place.kind === 'capital' ? .022 : .017) * Math.min(sourceWidth, sourceHeight);
   const source = [sourceX + paper, sourceY + paper, sourceWidth - 2 * paper, sourceHeight - 2 * paper];
   if (padding && place.reflectArtwork !== false) reflectedMargin(tile, image, source, width, height, padding);
   else tile.drawImage(image, ...source, padding, padding, width, height);
@@ -115,25 +117,34 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const coverage = cityLayout?.zoneOutline || place.coverage;
   const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
   const known = coverage?.map(ring => ring.map(point => chartPoint(coverageFrame, ...point))) || target?.paths;
-  const shape = [...(known || []), ...offshore, ...overflow];
+  const native = nativeFrame && retailNativeCoasts[place.id];
+  const nativeRings = native?.rings.map(ring => ring.split(' ').map(pair => {
+    const [x, y] = pair.split(',').map(Number);
+    return chartPoint(frame, x / native.size[0], y / native.size[1]);
+  }));
+  const shift = left - registration[0];
+  const shape = nativeRings || [...(nativeFrame && target?.detailPaths && !coverage ? target.detailPaths : known || []),
+    ...offshore, ...overflow].map(ring => ring.map(([x, y]) => [x + shift, y]));
   if (shape.length) {
     trace(mask, shape, frame, map.width, map.height);
     mask.fill();
-    mask.lineWidth = place.bleed ? place.bleed * regionFrame[2] / frame[2] * map.width
-      : target?.registered ? 35 : 26;
-    mask.lineJoin = 'round';
-    mask.stroke();
+    if (!native) {
+      mask.lineWidth = place.bleed ? place.bleed * regionFrame[2] / frame[2] * map.width
+        : target?.registered ? 35 : 26;
+      mask.lineJoin = 'round';
+      mask.stroke();
+    }
   } else {
     const inset = Math.min(map.width, map.height) * .016;
     mask.fillRect(inset, inset, map.width - inset * 2, map.height - inset * 2);
   }
   tile.globalCompositeOperation = 'destination-in';
-  tile.filter = `blur(${target?.registered || coverage ? 9 : 12}px)`;
+  tile.filter = `blur(${native ? 1.25 : target?.registered || coverage ? 9 : 12}px)`;
   tile.drawImage(stencil, 0, 0);
   tile.filter = 'none';
   for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
     const fade = tile.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
-    const margin = place.kind === 'capital' ? .065 : .035;
+    const margin = nativeFrame ? .045 : place.kind === 'capital' ? .065 : .035;
     fade.addColorStop(0, '#fff0');
     fade.addColorStop(margin, '#fff');
     fade.addColorStop(1 - margin, '#fff');
@@ -209,4 +220,42 @@ export function composeZoneMosaics(layers, rect, wrap = false) {
     }
   }
   return { image, rect, masked: true, reveal: [1.95, 2.85] };
+}
+
+
+// This frame covers the camera and a margin for panning. Tile masks belong to
+// their individual charts. A continent's coarse cutout never clips this layer.
+export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean) {
+  const [left, top, width, height] = rect;
+  const density = Math.min(20, 4096 / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(width * density);
+  canvas.height = Math.ceil(height * density);
+  const paint = canvas.getContext('2d');
+  const [worldX, worldY, worldWidth, worldHeight] = textureBounds;
+  const nearestWorld = Math.round((left + width / 2 - worldX - worldWidth / 2) / worldWidth);
+  for (const shift of [nearestWorld - 1, nearestWorld, nearestWorld + 1]) {
+    paint.drawImage(ocean, (worldX + shift * worldWidth - left) * density, (worldY - top) * density,
+      worldWidth * density, worldHeight * density);
+  }
+  const map = document.createElement('canvas');
+  const stencil = document.createElement('canvas');
+  for (const tile of tiles) {
+    paintTile(paint, map, stencil, tile, tile.region, tile.target, rect, density, false, tile.frame);
+  }
+  for (const { image, rect: [x, y, w, h] } of surfaces) {
+    const unwrapped = x + worldWidth * Math.round((left + width / 2 - x - w / 2) / worldWidth);
+    paint.drawImage(image, (unwrapped - left) * density, (y - top) * density, w * density, h * density);
+  }
+  paint.globalCompositeOperation = 'destination-in';
+  for (const [extent, horizontal] of [[canvas.width, true], [canvas.height, false]]) {
+    const gradient = paint.createLinearGradient(0, 0, horizontal ? extent : 0, horizontal ? 0 : extent);
+    gradient.addColorStop(0, '#0000');
+    gradient.addColorStop(.085, '#000');
+    gradient.addColorStop(.915, '#000');
+    gradient.addColorStop(1, '#0000');
+    paint.fillStyle = gradient;
+    paint.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  return canvas;
 }
