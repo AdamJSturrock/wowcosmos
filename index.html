@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./src/worlds-scene.css">
   <link rel="stylesheet" href="./src/region-soundtrack.css">
   <link rel="stylesheet" href="./src/timeline.css">
+  <link rel="stylesheet" href="./src/cinematic-mode.css">
 </head>
 <body>
   <div class="workspace">
@@ -100,7 +101,15 @@
       </div>
       <div class="legend" id="legend" aria-label="Map legend"></div>
     </main>
+      <button id="cinematic-close" type="button" aria-label="Exit cinematic mode" title="Exit cinematic mode (Esc)">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+      <p id="cinematic-title"></p>
       <nav class="era-timeline" aria-label="Expansion timeline">
+        <button id="cinematic-open" type="button" aria-label="Start cinematic mode" title="Start cinematic mode">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke="none"/></svg>
+          <span>Cinematic</span>
+        </button>
         <button class="era-step era-step--previous" type="button" aria-label="Scroll to earlier eras" aria-controls="era-scroll" disabled><span aria-hidden="true">‹</span></button>
         <div id="era-scroll" class="era-scroll"><ol class="era-track"></ol></div>
         <button class="era-step era-step--next" type="button" aria-label="Scroll to later eras" aria-controls="era-scroll" disabled><span aria-hidden="true">›</span></button>

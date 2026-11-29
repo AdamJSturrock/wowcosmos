@@ -294,6 +294,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   background.className = 'worlds-background';
   background.setAttribute('aria-hidden', 'true');
   element.append(background);
+  const nether = document.createElement('div');
+  nether.className = 'worlds-nether';
+  const netherArt = createBody('worlds-nether-sky');
+  const netherName = document.createElement('span');
+  netherName.textContent = 'Twisting Nether';
+  nether.append(netherArt, netherName);
+  element.append(nether);
 
   const sun = document.createElement('button');
   sun.className = 'worlds-sun';
@@ -457,6 +464,21 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const backgroundKey = [width, height, window.devicePixelRatio, edition, ...available].join('/');
     if (backgroundKey !== lastBackground) {
       drawBackground(background, width, height, layout, available);
+      nether.hidden = !available.has('outland');
+      if (!nether.hidden) {
+        const [x, y, diameter] = layout.outland;
+        const size = Math.max(58, unit * diameter);
+        const scale = Math.min(1.5, window.devicePixelRatio || 1);
+        const width = Math.round(size * 2.62);
+        const height = Math.round(size * 1.75);
+        nether.style.setProperty('--nether-x', `${x * 100}%`);
+        nether.style.setProperty('--nether-y', `${y * 100}%`);
+        nether.style.setProperty('--nether-width', `${width}px`);
+        nether.style.setProperty('--nether-height', `${height}px`);
+        netherArt.width = Math.round(width * scale);
+        netherArt.height = Math.round(height * scale);
+        drawWorldsSky(netherArt.getContext('2d'), netherArt.width, netherArt.height, 'twisting-nether', { overview: true });
+      }
       lastBackground = backgroundKey;
     }
   };

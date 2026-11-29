@@ -1,6 +1,9 @@
+import { brokenIslesZoneCoasts } from './retail-broken-isles-zones.js';
+
 // Source shapes for the Barrens' coastal charts. Rivers joining the land
 // tiles stay in the artwork. Open ocean and ornamental parchment stay out.
 export const retailNativeCoasts = {
+  ...brokenIslesZoneCoasts,
   'northern-barrens': {
     size: [1022, 668],
     rings: [

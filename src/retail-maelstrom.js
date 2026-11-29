@@ -13,18 +13,16 @@ export const maelstromRegion = {
   subtitle: 'Kezan, the Lost Isles and the rift',
   bounds: [.302, .337, .498, .611],
   anchor: [.4, .474],
+  detailBounds: [.240, .382, .495, .678],
   art: 'https://warcraft.wiki.gg/wiki/Maelstrom',
   image: maelstromArt,
-  projection: 'plane',
-  standaloneChart: true,
 };
 
 export const deepholm = {
   id: 'deepholm',
   name: 'Deepholm',
   region: maelstromRegion.id,
-  anchor: [.615, .357],
-  bounds: [.537, .327, .709, .381],
+  chartParent: 'the-maelstrom-rift',
   kind: 'portal',
   art: 'https://www.wowhead.com/zone=5042/deepholm',
   image: artwork(5042),
@@ -88,14 +86,62 @@ export const goblinStartingZones = [
 
 // The native parent chart and Chronicle agree on their order southwest of the
 // Maelstrom. The positions below place that group in this globe projection.
+export const maelstromZoom = 1.52;
+const riftRadius = [26, 27];
 const surfaceIslands = {
   'the-lost-isles': { center: [.280, .563], width: 32 },
   kezan: { center: [.327, .615], width: 46 },
 };
 
+function sourceFrame(zone, project) {
+  const [left, top, right, bottom] = zone.bounds;
+  const { center, width } = surfaceIslands[zone.id];
+  const [x, y] = project(...center);
+  const height = width * (bottom - top) * 667 / ((right - left) * 1000);
+  return [x - width / 2, y - height / 2, width, height];
+}
+
+export function maelstromGlobeZones([worldLeft, worldTop, worldWidth, worldHeight]) {
+  const worldPoint = (u, v) => [worldLeft + u * worldWidth, worldTop + v * worldHeight];
+  const [left, top, right, bottom] = maelstromRegion.detailBounds;
+  const regionPoint = (x, y) => [((x - worldLeft) / worldWidth - left) / (right - left),
+    ((y - worldTop) / worldHeight - top) / (bottom - top)];
+  const islands = goblinStartingZones.map(zone => {
+    if (!surfaceIslands[zone.id]) return zone;
+    const [x, y, width, height] = sourceFrame(zone, worldPoint);
+    const [sourceLeft, sourceTop, sourceRight, sourceBottom] = zone.bounds;
+    const sourcePoint = ([u, v]) => regionPoint(x + width * (u - sourceLeft) / (sourceRight - sourceLeft),
+      y + height * (v - sourceTop) / (sourceBottom - sourceTop));
+    return {
+      ...zone,
+      bounds: [...regionPoint(x, y), ...regionPoint(x + width, y + height)],
+      outline: zone.outline.map(ring => ring.map(sourcePoint)),
+      anchor: sourcePoint(zone.anchor),
+    };
+  });
+  const [x, y] = worldPoint(...maelstromRegion.anchor);
+  const [rx, ry] = riftRadius;
+  const ring = Array.from({ length: 32 }, (_, index) => {
+    const angle = index / 32 * Math.PI * 2;
+    return regionPoint(x + rx * Math.cos(angle), y + ry * Math.sin(angle));
+  });
+  return [...islands, deepholm, { ...maelstromRift, anchor: regionPoint(x, y),
+    bounds: [...regionPoint(x - rx, y - ry), ...regionPoint(x + rx, y + ry)], outline: [ring] }];
+}
+
+export function maelstromChart(region, place) {
+  if (region?.id !== maelstromRegion.id || !place || place.id === region.id) return region;
+  return { ...region, projection: 'plane', standaloneChart: true, chartSize: [1000, 667] };
+}
+
+export function containsMaelstromRift(x, y, [centerX, centerY]) {
+  return Math.hypot((x - centerX) / riftRadius[0], (y - centerY) / riftRadius[1]) <= 1;
+}
+
 export function goblinSurfaceLayers(image, project) {
-  return Object.entries(surfaceIslands).map(([id, placement]) => {
-    const { bounds, outline } = goblinStartingZones.find(zone => zone.id === id);
+  return Object.keys(surfaceIslands).map(id => {
+    const zone = goblinStartingZones.find(zone => zone.id === id);
+    const { bounds, outline } = zone;
     const [left, top, right, bottom] = bounds;
     const dx = left * image.naturalWidth;
     const dy = top * image.naturalHeight;
@@ -116,9 +162,6 @@ export function goblinSurfaceLayers(image, project) {
     }
     paint.clip();
     paint.drawImage(image, -dx, -dy);
-    const [x, y] = project(...placement.center);
-    const w = placement.width;
-    const h = w * height / width;
-    return { id, image: canvas, rect: [x - w / 2, y - h / 2, w, h], masked: true };
+    return { id, image: canvas, rect: sourceFrame(zone, project), masked: true };
   });
 }

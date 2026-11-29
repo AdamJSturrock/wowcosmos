@@ -61,16 +61,20 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
       return [{ region, place, frame, target, cityOverlay, parentFrame }];
     });
   });
-  if (!frames.length) return null;
+  const surfaceFeatures = [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])]
+    .filter(layer => {
+      const [x, y, w, h] = layer.rect;
+      return framesOverlap([worldXNear(x, centerX), y, w, h], rect);
+    });
+  if (!frames.length && !surfaceFeatures.length) return null;
   const tiles = await Promise.all(frames.map(async frame => {
     const tile = await loadTile(frame.place);
     return tile && { ...frame, image: tile.image };
   }));
   const loaded = tiles.filter(Boolean);
-  if (!loaded.length) return null;
+  if (!loaded.length && !surfaceFeatures.length) return null;
   // Draw in catalog order as the view pans. City inlays sit above zone charts.
-  loaded.sort((a, b) => Number(a.place.kind === 'capital') - Number(b.place.kind === 'capital'));
-  const surfaceFeatures = [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])];
+  loaded.sort((a, b) => Number(Boolean(a.place.kind === 'capital' || a.place.chartInset)) - Number(Boolean(b.place.kind === 'capital' || b.place.chartInset)));
   const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, paintedOcean());
   return { image, rect, reveal: nativeDetailReveal, masked: true, ids: loaded.map(({ place }) => place.id) };
 }

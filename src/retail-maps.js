@@ -1,6 +1,7 @@
 import { retailEasternKingdomsImage } from './midnight-surface.js';
 
 import { isleOfDornSurface } from './retail-dorn-surface.js';
+import { brokenIslesZoneLayout } from './retail-broken-isles-zones.js';
 
 // Retail world coordinates are registered to the supplied The War Within chart.
 export const retailWorldImage = new URL('./retail-world.webp', import.meta.url).href;
@@ -244,12 +245,15 @@ const cities = {
   warspear: ['horde', 'ashran'],
 };
 
+const highmountainBounds = zoneGroups['broken-isles'].find(([, asset]) => asset === 7503)[2];
+
 export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =>
   rows.map(([name, asset, bounds, kind, id = zoneId(name), explicitAnchor]) => {
     const anchor = explicitAnchor || (bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]);
     const mapHubAsset = typeof asset === 'string' && asset.startsWith('Zone_');
     const image = mapHubAsset ? zoneArt + asset : wowheadMap(asset);
     const [faction, zone] = cities[id] || [];
-    return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : image, image };
+    const layout = region === 'broken-isles' ? brokenIslesZoneLayout(id, bounds, highmountainBounds) : {};
+    return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : image, image, ...layout };
   })
 );

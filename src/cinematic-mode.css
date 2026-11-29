@@ -1,0 +1,91 @@
+.workspace:not([data-cinematic]) .era-timeline {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+
+#cinematic-open, #cinematic-close {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--trim);
+  background: #1c2423;
+  color: var(--gold);
+}
+
+#cinematic-open {
+  align-self: stretch;
+  align-content: center;
+  gap: 5px;
+  padding-inline: 12px;
+  border-width: 0 1px 0 0;
+  font: 600 10px var(--title);
+}
+
+#cinematic-open:is(:hover, :focus-visible),
+#cinematic-close:is(:hover, :focus-visible) { color: #fff1cd; background: #34392e; }
+#cinematic-open:focus-visible { outline-offset: -4px; }
+.workspace:not([data-cinematic]) :is(#cinematic-close, #cinematic-title),
+.workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
+  .map-title, .region-soundtrack, .detail, .legend, .map-controls, .globe-inset,
+  .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
+  .worlds-observatory, .worlds-cosmology-launch, .legion-invasions, .globe-overlay,
+  .moon-focus-header, .moon-focus-footer) {
+  display: none;
+}
+
+.workspace[data-cinematic] { display: block; }
+.workspace[data-cinematic] .map-panel { position: relative; display: block; height: 100%; overflow: hidden; }
+.workspace[data-cinematic] .map-shell { position: absolute; inset: 0; }
+
+.workspace[data-cinematic] .era-timeline {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  opacity: 0;
+  transform: translateY(calc(100% - 12px));
+  transition: opacity .22s ease, transform .22s ease;
+}
+.workspace[data-cinematic][data-cinematic-controls]:not([data-cinematic-controls="false"]) .era-timeline,
+.workspace[data-cinematic] .era-timeline:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+#cinematic-close, #cinematic-title {
+  position: absolute;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+#cinematic-close {
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #101719ce;
+  color: #f9ebcc;
+}
+#cinematic-title {
+  top: max(18px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  max-width: calc(100% - 90px);
+  margin: 0;
+  color: #f7ebce;
+  font: 500 clamp(17px, 2.2vw, 28px)/1.2 var(--title);
+  text-shadow: 0 1px 6px #030708, 0 2px 12px #030708;
+  pointer-events: none;
+}
+.workspace[data-cinematic][data-cinematic-controls]:not([data-cinematic-controls="false"]) :is(#cinematic-close, #cinematic-title),
+#cinematic-close:focus-visible { opacity: 1; }
+@media (hover: hover) {
+  .workspace[data-cinematic] .era-timeline:hover { opacity: 1; transform: none; }
+  #cinematic-close:hover { opacity: 1; }
+}
+@media (max-width: 680px) {
+  #cinematic-open { min-width: 40px; padding-inline: 8px; }
+  #cinematic-open span { display: none; }
+}
+
+.workspace[data-cinematic] .worlds-moon-focus { grid-template-rows: minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) {
+  .workspace[data-cinematic] :is(.era-timeline, #cinematic-title, #cinematic-close) { transition: none; }
+}

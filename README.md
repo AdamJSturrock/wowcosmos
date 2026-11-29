@@ -9,6 +9,8 @@ An independent fan atlas for **World of Warcraft Retail, Classic Era, and Foreve
 
 On the Retail globe, switch between **Cartographic** and **Lore** layouts. Use the pencil to move or resize continents, then copy the placement coordinates. Each layout keeps its own edits. Lore placement references [The Sundered World](https://warcraft.wiki.gg/wiki/File:Chronicle_-_Map_of_Azeroth.jpg) and [the northern view from the Vindicaar](https://warcraft.wiki.gg/wiki/File:Northrend_Broken_Isles_and_Maelstrom_from_the_Vindicaar.jpg).
 
+Select **Cinematic** beside the timeline for a full-window tour. Move the pointer or press F6 to bring back the controls, then pick an expansion to change the tour. Press Escape to return to your map.
+
 ## Run locally
 
 Use Node.js 20 or newer. The app has no package dependencies or build step.

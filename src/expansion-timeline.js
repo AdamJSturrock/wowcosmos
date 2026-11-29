@@ -1,3 +1,5 @@
+import { legionInvasionCharts } from './legion-invasions.js';
+
 export const expansions = [
   { id: 'classic', name: 'Classic', year: 2004, edition: 'classic' },
   { id: 'burning-crusade', name: 'The Burning Crusade', year: 2007, regions: ['outland'] },
@@ -29,6 +31,9 @@ export function expansionAt(edition, id) {
 
 const releaseYears = new Map(expansions.flatMap(era => (era.regions || []).map(id => [id, era.year])));
 for (const id of ['azeroth', 'kalimdor', 'eastern-kingdoms']) releaseYears.set(id, expansions[0].year);
+for (const id of ['telogrus-rift', ...legionInvasionCharts.map(chart => chart.id)]) {
+  releaseYears.set(id, expansionById.get('legion').year);
+}
 
 export function availableAtExpansion(expansion, regionId) {
   return !expansion.regions || (releaseYears.get(regionId) ?? expansions.at(-1).year) <= expansion.year;

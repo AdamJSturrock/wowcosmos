@@ -29,7 +29,7 @@ export function createMoonFocus(element, reducedMotion) {
     </footer>`;
   element.append(stage);
   const canvas = stage.querySelector('canvas');
-  const orbit = createMoonInspector(canvas, reducedMotion, { maxSize: 850, autoRotate: false });
+  const orbit = createMoonInspector(canvas, reducedMotion, { maxSize: 1200, autoRotate: false });
   let opener;
   let previousHash;
   let focusedId;
@@ -98,6 +98,9 @@ export function createMoonFocus(element, reducedMotion) {
         { transform: `translate(${origin.left + origin.width / 2 - target.left - target.width / 2}px, ${origin.top + origin.height / 2 - target.top - target.height / 2}px) scale(${scale})`, opacity: .5 },
         { transform: 'translate(0, 0) scale(1)', opacity: 1 },
       ], { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      animation.finished.then(() => {
+        if (!stage.hidden && focusedId === moon.id) orbit.refresh();
+      }).catch(() => {}); // Closing or switching moons cancels the entry animation.
     }
     canvas.focus({ preventScroll: true });
   }

@@ -1,5 +1,5 @@
 const tau = Math.PI * 2;
-const width = 640;
+const width = 1536;
 const height = width / 2;
 const plateUrl = new URL('./moon-sky-plates.webp', import.meta.url).href;
 const moons = {
@@ -77,10 +77,18 @@ function makeTexture({ disk, seed, rock, variation }, source) {
         mineral = smooth(.25, .72, coarse * .7 + patches * .3) - .5 + (grain - .5) * .33
           + (fine - .5) * .13;
       }
-      const sourceIndex = blend ? 4 * (Math.round(diskY - y * diskRadius) * source.width + Math.round(diskX + x * diskRadius)) : 0;
+      const sourceX = diskX + x * diskRadius;
+      const sourceY = diskY - y * diskRadius;
+      const left = Math.floor(sourceX);
+      const top = Math.floor(sourceY);
+      const sourceIndex = blend ? 4 * (top * source.width + left) : 0;
       for (let channel = 0; channel < 3; channel++) {
         const ground = rock[channel] + mineral * variation;
-        const shaded = blend === 0 ? ground : source.data[sourceIndex + channel] / (.81 + .19 * Math.abs(z));
+        const sample = blend === 0 ? ground : interpolate(
+          interpolate(source.data[sourceIndex + channel], source.data[sourceIndex + 4 + channel], sourceX - left),
+          interpolate(source.data[sourceIndex + source.width * 4 + channel], source.data[sourceIndex + source.width * 4 + 4 + channel], sourceX - left),
+          sourceY - top);
+        const shaded = blend === 0 ? ground : sample / (.81 + .19 * Math.abs(z));
         pixels[id + channel] = interpolate(ground, shaded, blend);
       }
     }
@@ -120,7 +128,10 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
       const radiusSquared = x * x + y * y;
       const offset = 4 * (py * image.width + px);
       if (radiusSquared >= 1) {
-        const opacity = radiusSquared > 1.23 ? 0 : Math.exp((1 - radiusSquared) * 30) * 70;
+        const distance = (Math.sqrt(radiusSquared) - 1) * radius;
+        const coverage = clamp(.5 - distance);
+        const glow = radiusSquared > 1.23 ? 0 : Math.exp((1 - radiusSquared) * 36) * 28;
+        const opacity = coverage * 255 + (1 - coverage) * glow;
         data[offset] = rim[0];
         data[offset + 1] = rim[1];
         data[offset + 2] = rim[2];
@@ -144,7 +155,8 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
         const second = interpolate(pixels[3 * (bottom * width + left) + channel], pixels[3 * (bottom * width + right) + channel], u - left);
         data[offset + channel] = interpolate(interpolate(first, second, v - top) * lit, rim[channel], haze);
       }
-      data[offset + 3] = interpolate(70, 255, clamp((1 - radiusSquared) * radius));
+      const coverage = clamp((1 - Math.sqrt(radiusSquared)) * radius + .5);
+      data[offset + 3] = coverage * 255 + (1 - coverage) * 28;
     }
   }
   context.putImageData(image, 0, 0);
@@ -163,7 +175,8 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
 
   function paint() {
     if (!active || !texture) return;
-    const size = Math.min(maxSize, Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1)));
+    // Layout dimensions exclude the entry animation’s thumbnail transform.
+    const size = Math.min(maxSize, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1)));
     if (size < 1) return;
     if (canvas.width !== size) canvas.width = canvas.height = size;
     drawMoon(canvas, texture, view, sunlight);
@@ -309,6 +322,7 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
     zoom(factor) {
       change(0, 0, factor);
     },
+    refresh: paint,
     reset() {
       Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 });
       paint();

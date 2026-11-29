@@ -41,8 +41,15 @@ const zoneShorelines = {
     'M548 388 577 368 618 351 655 355 670 377 654 399 593 402 560 405Z',
 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const maskCode = i => (i + 1) * 10;
-const slabDepth = index => [.39, .27][index] || .09;
+// Outland contains dozens of small fragments. Keep their individual IDs
+// distinguishable in the one-byte mask without changing the other models.
+const maskStep = model => model.outland ? 5 : 10;
+const maskCode = (index, model) => (index + 1) * maskStep(model);
+const slabDepth = (index, model, relativeSize) => {
+  if (index === 0) return .39;
+  if (index === 1) return .27;
+  return model.outland ? clamp(relativeSize * .57, .012, .09) : .09;
+};
 
 function pointOnCrust(u, v, depth = 0) {
   const x = (u * width - origin[0]) / artRadius;
@@ -108,7 +115,7 @@ function fragmentMesh(model) {
     const [left, top] = [0, 1].map(axis => Math.min(...polygon.map(point => point[axis])));
     const [right, bottom] = [0, 1].map(axis => Math.max(...polygon.map(point => point[axis])));
     const lift = elevations[index];
-    const depth = slab ? slabDepth(index) : index === 0 || index === 4 ? .22 : index < 5 ? .16 : .052;
+    const depth = slab ? slabDepth(index, model, Math.sqrt((right - left) * (bottom - top)) / model.radius) : index === 0 || index === 4 ? .22 : index < 5 ? .16 : .052;
     const midpoint = slab && pointOnSlab(model, (left + right) / width / 2, (top + bottom) / height / 2);
     const makeVertex = ([x, y], layer, wall) => {
       const u = x / width;
@@ -118,7 +125,7 @@ function fragmentMesh(model) {
         slab && axis < 2 ? value + layer * (midpoint[axis] - value) * .18 : value * (1 - depth * layer));
       const strata = slab ? .8 + .13 * Math.sin(x * .053 + y * .043) + .08 * Math.cos(y * .112) : 0;
       position[2] += lift - layer * depth * strata;
-      return [...position, ...(wall || normal), u, v, maskCode(index) / 255, wall ? 1 : layer * 2];
+      return [...position, ...(wall || normal), u, v, maskCode(index, model) / 255, wall ? 1 : layer * 2];
     };
     const quad = (a, b, c, d) => data.push(...a, ...b, ...c, ...a, ...c, ...d);
     const nx = Math.max(1, Math.ceil((right - left) / 15));
@@ -189,7 +196,8 @@ const pixelShader = `
       edge = 1.0 - smoothstep(0.923, 1.01, length((uv - vec2(.407, .502)) * vec2(2.43, 2.02)));
       if (edge < .055) discard;
     }
-    if (abs(face - 1.0) > .1 && abs(texture2D(mask, uv).r - id) > .015) discard;
+    float maskTolerance = outland > .5 ? .008 : .015;
+    if (abs(face - 1.0) > .1 && abs(texture2D(mask, uv).r - id) > maskTolerance) discard;
     vec3 color = texture2D(art, uv).rgb;
     if (face < 0.5) {
       vec2 tile = (uv - chart.xy) / chart.zw;
@@ -243,22 +251,24 @@ function programFor(gl) {
   return program;
 }
 
-function makeMask({ width, height, paths }) {
+function makeMask(model) {
+  const { width, height, paths } = model;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   paths.forEach((source, id) => {
-    context.fillStyle = 'rgb(' + maskCode(id) + ', 0, 0)';
+    context.fillStyle = 'rgb(' + maskCode(id, model) + ', 0, 0)';
     context.fill(new Path2D(source));
   });
   return { canvas, pixels: context.getImageData(0, 0, width, height).data };
 }
 
-function fragmentAt(pixels, u, v, { width, height, slab }) {
+function fragmentAt(pixels, u, v, model) {
   if (u < 0 || u >= 1 || v < 0 || v >= 1) return -1;
+  const { width, height, slab } = model;
   const i = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
-  const index = Math.round(pixels[i] / 10) - 1;
+  const index = Math.round(pixels[i] / maskStep(model)) - 1;
   return pixels[i + 3] < 128 || !slab && (index === 0 || index === 4) && shelfFade(u, v) < .30 ? -1 : index;
 }
 
@@ -445,11 +455,13 @@ function outlandSoftwareRenderer(canvas, model) {
     const path = new Path2D(source);
     const top = panelGeometry(source).map(([x, y]) =>
       pointOnSlab(model, x / width, y / height, elevations[index]));
-    const boxCenter = [0, 1].map(axis => {
+    const bounds = [0, 1].map(axis => {
       const values = top.map(point => point[axis]);
-      return (Math.min(...values) + Math.max(...values)) / 2;
+      return [Math.min(...values), Math.max(...values)];
     });
-    const depth = slabDepth(index) * .82;
+    const boxCenter = bounds.map(([min, max]) => (min + max) / 2);
+    const [wide, high] = bounds.map(([min, max]) => max - min);
+    const depth = slabDepth(index, model, Math.sqrt(wide * high)) * .82;
     return { path, top, boxCenter, elevation: elevations[index], depth };
   });
   let art;

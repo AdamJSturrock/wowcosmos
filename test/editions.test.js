@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions, focusFor } from '../src/editions.js';
 import { centeredView, projectSphere } from '../src/sphere.js';
-import { chartPoint, localZoneChart, regionChart, zoneAt } from '../src/map-projection.js';
+import { chartPoint, localZoneChart, regionChart, retailVortex, zoneAt } from '../src/map-projection.js';
 import { flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from '../src/flat-map.js';
 import { greaterVoidPortal, midnightPortalLinks } from '../src/midnight-offworld.js';
 
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
   assert.deepEqual(editions.classic.worlds, ['azeroth']);
-  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'predacea', 'shadowlands', 'emerald-dream']);
+  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'predacea', 'shadowlands', 'emerald-dream', 'telogrus-rift']);
   assert.equal(editions.retail.regionById.get('mardum').world, 'mardum');
   assert.equal(editions.retail.zoneById.get('the-vindicaar').region, 'argus');
   for (const edition of Object.values(editions)) {
@@ -158,4 +158,27 @@ test('Vashj’ir is registered off the Eastern Kingdoms on the Retail sphere', (
     assert.equal(zoneAt(retail.targets.get(region.id), ...point)?.id, target.zone.id);
     assert.ok(focusFor(region, target.zone).scale > focusFor(region).scale);
   }
+});
+
+test('the Maelstrom zoom stays on Azeroth with physical islands and a single rift entrance', () => {
+  const { retail } = editions;
+  const region = retail.regionById.get('the-maelstrom');
+  assert.equal(region.projection, undefined);
+  assert.notEqual(region.standaloneChart, true);
+  assert.ok(focusFor(region).scale > 1.52);
+  assert.deepEqual(focusFor(region, region), focusFor(region));
+  const targets = retail.targets.get(region.id);
+  assert.deepEqual(new Set(targets.map(({ zone }) => zone.id)),
+    new Set(['kezan', 'the-lost-isles', 'the-maelstrom-rift']));
+  assert.equal(zoneAt(targets, ...retailVortex)?.id, 'the-maelstrom-rift');
+  const [lostIsles, kezan] = ['the-lost-isles', 'kezan'].map(id => {
+    const target = targets.find(({ zone }) => zone.id === id);
+    const actual = chartPoint(regionChart(region), ...target.anchor);
+    assert.equal(zoneAt(targets, ...actual)?.id, id);
+    return actual;
+  });
+  assert.ok(lostIsles[0] < kezan[0] && lostIsles[1] < kezan[1]);
+  assert.ok(kezan[0] < retailVortex[0] && kezan[1] > retailVortex[1]);
+  assert.equal(retail.zoneById.get('deepholm').chartParent, 'the-maelstrom-rift');
+  assert.equal(focusFor(region, retail.zoneById.get('deepholm')).scale, 1);
 });

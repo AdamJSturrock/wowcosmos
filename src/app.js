@@ -9,7 +9,9 @@ import {
 } from './retail-layout-editor.js';
 import { initArtwork } from './artwork.js';
 import { editions, focusFor } from './editions.js';
-import { expansions, foreverExpansion, expansionAt, availableAtExpansion, worldsForExpansion } from './expansion-timeline.js';
+import { maelstromChart } from './retail-maelstrom.js';
+import { createCinematicMode } from './cinematic-mode.js';
+import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
@@ -253,8 +255,8 @@ function renderDirectory() {
 
 function renderContext() {
   const { catalog } = state;
-  const region = catalog.regionById.get(state.region);
   const zone = catalog.zoneById.get(state.zone);
+  const region = maelstromChart(catalog.regionById.get(state.region), zone);
   const city = catalog.zoneById.get(state.city);
   const skywall = region?.world === 'skywall';
   const surfaceParent = catalog.regionById.get(region?.surfaceParent);
@@ -458,7 +460,7 @@ function buildRetailCatalog() {
 }
 
 function renderPlacementTools() {
-  const region = state.catalog.regionById.get(state.region);
+  const region = maelstromChart(state.catalog.regionById.get(state.region), state.catalog.zoneById.get(state.zone));
   const onAzeroth = !region || (region.world === 'azeroth' && !region.diagram && !region.standaloneChart);
   projectionSelect.hidden = state.edition !== 'retail' || state.worlds || !onAzeroth;
   projectionSelect.value = retailLayout;
@@ -677,11 +679,85 @@ timeline.innerHTML = expansions.map((expansion, index) =>
   `<li class="era-stop${index === 0 ? ' era-stop--classic' : ''}">${timelineNode(expansion)}${index === 0 ?
     `<div class="era-fork" aria-label="Classic branch">${timelineNode(foreverExpansion)}</div>` : ''}</li>`,
 ).join('');
+function cinematicShots(expansion) {
+  const edition = expansion.edition || 'retail';
+  const catalog = editions[edition];
+  const shot = (kind, id, name, duration = 7200) => ({
+    path: pathFor(kind, id, edition, expansion), kind, id, name, duration,
+  });
+  const worlds = shot('worlds', undefined, 'Great Dark Beyond', 4900);
+  const moon = (id, name) => ({ ...worlds, path: `${worlds.path}/moon/${id}`, name, duration: 5800 });
+  const featuredZones = ['ashenvale', 'elwynn-forest', 'northern-barrens', 'grizzly-hills',
+    'highmountain', 'isle-of-dorn', 'the-lost-isles'];
+  const mapShots = catalog.regions.filter(region =>
+    !region.invasionPoint && availableAtExpansion(expansion, region.id)).flatMap(region => {
+    const regionShot = shot('region', region.id, region.name);
+    const zone = featuredZones.map(id => catalog.zoneById.get(id)).find(place => place?.region === region.id);
+    return zone ? [regionShot, shot('zone', zone.id, zone.name)] : [regionShot];
+  });
+  const surface = shot('world', undefined, 'Azeroth', 8400);
+  const journey = [worlds, surface, ...mapShots.slice(0, 2), moon('white-lady', 'White Lady'),
+    ...mapShots.slice(2), moon('blue-child', 'Blue Child')];
+  return journey.map((frame, index) => ({ ...frame, reverse: index % 2 === 1, pullBack: index % 3 === 2 }));
+}
+
+function waitForCinematicMap(shot, signal) {
+  const started = performance.now();
+  return new Promise(resolve => {
+    const check = now => {
+      const drawn = globeElement.dataset.artPlace;
+      const ready = state.worlds ? !worldsElement.hidden :
+        globeElement.dataset.texture === 'game' &&
+        (shot.kind === 'world' ? drawn === 'world' : drawn === shot.id);
+      if (signal.aborted || now - started > 2950 || (ready && now - started >= 820)) resolve();
+      else requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
+}
+
+const cinematicTitle = document.querySelector('#cinematic-title');
+let cinematicOrigin;
+const cinematic = createCinematicMode({
+  shell: workspace,
+  exitButton: document.querySelector('#cinematic-close'),
+  idleRegions: [timelineScroll.closest('.era-timeline')],
+  onStart() {
+    cinematicOrigin = { hash: location.hash, historyState: history.state };
+    state.cinematic = true;
+    state.layoutEditing = false;
+    mapShell.inert = true;
+  },
+  onStop() {
+    state.cinematic = false;
+    mapShell.inert = false;
+    cinematicTitle.textContent = '';
+    const { hash, historyState } = cinematicOrigin;
+    history.replaceState(historyState, '', hash || location.pathname + location.search);
+    readPath(true);
+    cinematicOrigin = undefined;
+  },
+  async playShot(shot, { reducedMotion, signal }) {
+    cinematicTitle.textContent = shot.name;
+    const dissolve = !reducedMotion && !state.worlds && shot.kind !== 'worlds';
+    history.replaceState(null, '', shot.path);
+    readPath();
+    if (dissolve) {
+      const transition = mapShell.animate([{ opacity: .58 }, { opacity: 1 }], { duration: 460, easing: 'ease-out' });
+      signal.addEventListener('abort', () => transition.cancel(), { once: true });
+    }
+    await waitForCinematicMap(shot, signal);
+    if (!reducedMotion) globe.cinematicDrift(shot, signal);
+  },
+});
+document.querySelector('#cinematic-open').addEventListener('click', () => cinematic.start(cinematicShots(state.expansion)));
+
 function followAtlasLink(event) {
   const link = event.target.closest('a');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  followPath(link.hash);
+  if (cinematic.active && link.dataset.era) cinematic.select(cinematicShots(expansionById.get(link.dataset.era)));
+  else followPath(link.hash);
 }
 timeline.addEventListener('click', followAtlasLink);
 timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: true });
@@ -699,5 +775,10 @@ window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
 setIndex(!indexOverlay.matches);
-window.addEventListener('hashchange', readPath);
+window.addEventListener('hashchange', () => {
+  if (cinematic.active) {
+    cinematicOrigin = { hash: location.hash, historyState: history.state };
+    cinematic.stop();
+  } else readPath();
+});
 readPath();

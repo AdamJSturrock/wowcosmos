@@ -259,45 +259,51 @@ function renderNetherDust(width, height) {
     const u = column / width;
     const v = row / height;
     const angle = u * tau;
-    const bend = Math.sin(angle * 2 - .5) * .075 + Math.sin(angle * 3 + 1.5) * .042;
-    const veil = v + u * 2 + bend;
+    const wave = .054 * Math.sin(angle * 2 - .9) + .034 * Math.sin(angle * 3 + 1.6);
     const warp = netherDust(u, v, 631) - .5;
-    const cloud = netherDust(u, veil + warp * .26, 719);
-    const filament = periodicNoise(u, veil + warp * .22, 28, 19, 761);
-    const drift = Math.sin(tau * (veil + warp * .29)) * .5 + .5;
-    const counter = Math.sin(tau * (2 * v - u + bend + warp * .29)) * .5 + .5;
-    const violet = drift ** 2.2 * clampUnit((cloud - .22) * 1.45);
-    const mauve = counter ** 2.6 * clampUnit((cloud - .24) * 1.25);
-    const torrent = wrap(veil + .17 + warp * .19 + .5) - .5;
-    const green = taper(torrent, .128) * (.24 + .76 * cloud) * (.38 + .62 * (1 - filament));
-    const fel = taper(torrent + .019 + Math.sin(angle * 8) * .01, .019 + cloud * .036) *
-      clampUnit((cloud - .26) * 1.72) * (.42 + .58 * filament);
-    const spark = taper(torrent, .06) * clampUnit((cloud - .49) * 1.8) * (1 - filament);
-    const grain = hash(column, row, 803) - .5;
+    const ribbon = v + u * 2 + wave + warp * .37;
+    const drift = periodicNoise(u, ribbon, 14, 5, 763) - .5;
+    const stream = ribbon + drift * .058;
+    const cloud = netherDust(u, stream, 719);
+    const thread = periodicNoise(u, stream, 19, 56, 761);
+    const fine = periodicNoise(u, stream - thread * .013, 53, 138, 769);
+    const mist = periodicNoise(u, v, 11, 8, 799);
+    const knot = clampUnit((cloud - .21) * 1.72);
+    const edge = .31 + .69 * thread;
+    const violet = (.5 + .5 * Math.sin(tau * (stream + .035))) ** 2.8 * knot * edge;
+    const lilac = taper(wrap(2 * v - u + wave + warp * .48 + .5) - .5, .165) * knot * (.4 + fine * .6);
+    const torrent = wrap(stream + .22 + .5) - .5;
+    const green = taper(torrent, .096 + .055 * mist) * knot * (.33 + edge * .67);
+    const sheath = taper(torrent - .051 - .024 * mist, .027) * knot * fine;
+    const seam = .02 * Math.sin(angle * 5 + cloud * 4) + (thread - .5) * .026;
+    const fel = taper(torrent + seam, .012 + .038 * mist) *
+      clampUnit((cloud - .3) * 2.25) * (.31 + thread * .69);
+    const ember = taper(torrent + seam + .034, .075) * clampUnit((cloud - .5) * 2.6) * fine;
+    const grain = hash(column, row, 803) * 1.8 - .9;
     const i = (row * width + column) * 4;
-    pixels.data[i] = 6 + violet * 86 + mauve * 49 + green * 16 + fel * 127 + spark * 48 + grain;
-    pixels.data[i + 1] = 4 + violet * 37 + mauve * 11 + green * 91 + fel * 135 + spark * 36 + grain;
-    pixels.data[i + 2] = 12 + violet * 149 + mauve * 73 + green * 40 + fel * 19 + spark * 3 + grain;
+    pixels.data[i] = 5 + violet * 111 + lilac * 63 + green * 19 + sheath * 21 + fel * 177 + ember * 78 + grain;
+    pixels.data[i + 1] = 4 + violet * 49 + lilac * 20 + green * 106 + sheath * 61 + fel * 192 + ember * 58 + grain;
+    pixels.data[i + 2] = 11 + violet * 195 + lilac * 104 + green * 35 + sheath * 24 + fel * 27 + ember * 12 + grain;
     pixels.data[i + 3] = 255;
   }
   context.putImageData(pixels, 0, 0);
   return canvas;
 }
 
-function composeTwistingNether(dust, compact) {
+function composeTwistingNether(dust, compact, overview) {
   const canvas = document.createElement('canvas');
   const width = canvas.width = 1920;
   const height = canvas.height = 864;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.drawImage(dust, 0, 0, width, height);
   const random = randomFrom('twisting-nether-stars');
-  for (let index = 0; index < 2350; index++) {
+  for (let index = 0; index < 3450; index++) {
     const x = 4 + random() * (width - 8);
     const y = 4 + random() * (height - 8);
     const brightness = random();
-    const radius = .18 + brightness ** 4 * .86;
+    const radius = .15 + brightness ** 5 * .84;
     const warm = random() > .8;
-    if (brightness > .959) {
+    if (brightness > .968) {
       const halo = context.createRadialGradient(x, y, .1, x, y, radius * 4);
       halo.addColorStop(0, warm ? '#ffeabb65' : '#c7c8ff63');
       halo.addColorStop(1, '#00000000');
@@ -311,10 +317,12 @@ function composeTwistingNether(dust, compact) {
     context.fill();
   }
   context.globalAlpha = 1;
-  for (const body of netherBodies) {
-    const u = compact ? .5 + (body.u - .5) * .42 : body.u;
-    const radius = compact ? Math.round(body.radius * .69) : body.radius;
-    paintNetherBody(context, Math.round(u * width), Math.round(body.v * height), { ...body, radius });
+  const overviewPositions = [[.618, .37], [.418, .377], [.638, .552]];
+  for (const [index, body] of netherBodies.entries()) {
+    const [u, v] = overview ? overviewPositions[index] :
+      [compact ? .5 + (body.u - .5) * .42 : body.u, body.v];
+    const radius = Math.round(body.radius * (overview ? .64 : compact ? .69 : 1));
+    paintNetherBody(context, Math.round(u * width), Math.round(v * height), { ...body, radius });
   }
   return canvas;
 }
@@ -322,12 +330,13 @@ function composeTwistingNether(dust, compact) {
 let netherDustImage;
 const pendingNetherSkies = new Map();
 
-function drawTwistingNether(context, width, height, { yaw = 0, pitch = 0 }) {
+function drawTwistingNether(context, width, height, { yaw = -.16, pitch = -.37, overview = false }) {
   const compact = width / height < .84;
-  const key = `twisting-nether:${compact}`;
+  const key = `twisting-nether:${overview ? "overview" : compact}`;
   if (!netherDustImage) {
     netherDustImage = new Image();
     netherDustImage.onload = () => {
+      skies.delete('twisting-nether:overview');
       skies.delete('twisting-nether:true');
       skies.delete('twisting-nether:false');
       for (const [target, frame] of pendingNetherSkies) {
@@ -340,18 +349,18 @@ function drawTwistingNether(context, width, height, { yaw = 0, pitch = 0 }) {
     netherDustImage.onerror = () => pendingNetherSkies.clear();
     netherDustImage.src = new URL('./twisting-nether-dust.webp', import.meta.url).href;
   }
-  if (!netherDustImage.complete) pendingNetherSkies.set(context, { width, height, yaw, pitch });
+  if (!netherDustImage.complete) pendingNetherSkies.set(context, { width, height, yaw, pitch, overview });
   if (!skies.has(key)) {
     const dust = netherDustImage.naturalWidth ? netherDustImage : renderNetherDust(360, 162);
-    skies.set(key, composeTwistingNether(dust, compact));
+    skies.set(key, composeTwistingNether(dust, compact, overview));
   }
   const sky = skies.get(key);
   const scale = Math.max(width / (sky.width * .39), height / (sky.height * .59));
-  const spanX = sky.width * scale;
-  const spanY = sky.height * scale;
+  const spanX = Math.round(sky.width * scale);
+  const spanY = Math.round(sky.height * scale);
   const cameraX = .51;
-  const left = -wrap(cameraX + (yaw + .16) / tau - width / spanX / 2) * spanX;
-  const top = -wrap(.48 + (pitch + .37) / tau - height / spanY / 2) * spanY;
+  const left = -Math.round(wrap(cameraX + (yaw + .16) / tau - width / spanX / 2) * spanX);
+  const top = -Math.round(wrap(.48 + (pitch + .37) / tau - height / spanY / 2) * spanY);
   for (let y = top; y < height; y += spanY) {
     for (let x = left; x < width; x += spanX) context.drawImage(sky, x, y, spanX, spanY);
   }

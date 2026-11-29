@@ -365,7 +365,8 @@ button { cursor: pointer; }
 }
 .globe-zone .globe-label { opacity: 0; pointer-events: none; }
 .globe-zone:hover .zone-dot, .globe-zone:focus-visible .zone-dot { fill: var(--gold); }
-.globe-zone:hover .globe-label, .globe-zone:focus-visible .globe-label { opacity: 1; }
+.globe-zone:hover .globe-label, .globe-zone:focus-visible .globe-label, .labeled-zone .globe-label { opacity: 1; }
+.labeled-zone .globe-label { pointer-events: all; }
 .globe-zone .zone-target-dot { fill: transparent; pointer-events: all; }
 .globe-zone .zone-dot { fill: #fff0c5; stroke: #3b2d1a; stroke-width: 1.5px; pointer-events: none; }
 .capital-pin .capital-hit { fill: transparent; pointer-events: all; }
