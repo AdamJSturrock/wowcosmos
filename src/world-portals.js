@@ -32,8 +32,20 @@ export function portalDestination(state, link) {
   return { ...destination, kind: region ? 'region' : zone.kind === 'capital' ? 'city' : 'zone' };
 }
 
+const abyssalBreach = {
+  name: 'Abyssal Breach · Throne of the Tides', destination: 'throne-of-the-tides',
+  zone: 'abyssal-depths', anchor: [.70, .29],
+};
+
 export const worldPortalLinks = {
   ...midnightPortalLinks,
+  vashjir: [abyssalBreach],
+  'abyssal-depths': [abyssalBreach],
+  'throne-of-the-tides': [
+    { name: 'Throne of Neptulon', destination: 'throne-of-neptulon' },
+    { name: 'Return to Vashj’ir', destination: 'abyssal-depths' },
+  ],
+  'throne-of-neptulon': [{ name: 'Abyssal Halls', destination: 'throne-of-the-tides' }],
   dornogal: [{ name: 'Portal to Tazavesh', destination: 'tazavesh-the-veiled-market' }],
   'khaz-algar': [{ name: 'Portal to Tazavesh · Dornogal', destination: 'tazavesh-the-veiled-market', anchor: [.177, .196] }],
   'tazavesh-the-veiled-market': [{ name: 'Return to Dornogal', destination: 'dornogal' }],

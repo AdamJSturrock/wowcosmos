@@ -412,7 +412,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
     const nether = world === 'outland' || world === 'draenor' || world === 'mardum';
-    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : world === 'outland' || region?.invasionPoint ? 'twisting-nether' :
+    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : world === 'outland' || world === 'argus' ? 'twisting-nether' :
       ['predacea', 'telogrus-rift'].includes(world) ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
     element.toggleAttribute('data-layout-editing', Boolean(state.layoutEditing));
@@ -1047,9 +1047,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     let preview = worldPreviews.get(canvas);
     if (!preview) {
-      preview = { surface: createSurface(canvas) };
+      preview = { card: canvas.parentElement, surface: createSurface(canvas) };
       worldPreviews.set(canvas, preview);
     }
+    const { card } = preview;
     const dream = destination === 'emerald-dream';
     const expansion = dream ? state.expansion : null;
     const yaws = { azeroth: initialView.yaw, draenor: 0, 'emerald-dream': initialView.yaw };
@@ -1067,6 +1068,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     preview.catalog = catalog;
     preview.expansion = expansion;
     preview.ready = false;
+    delete card.dataset.previewReady;
     const region = catalog.regionById.get(destination);
     const layers = !dream && region ? regionLayer(catalog, region).then(layer => [layer]) : Promise.resolve([]);
     const map = dream ? dreamEchoAt(catalog, expansion).then(image => ({ image })) : baseAt(catalog, region);
@@ -1076,6 +1078,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       preview.surface.texture(base.image, details, atmosphere, undefined, base.fogBand);
       preview.ready = true;
       show();
+      card.dataset.previewReady = '';
     }).catch(() => {
       if (preview.catalog === catalog && preview.expansion === expansion) preview.catalog = undefined;
     });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions } from '../src/editions.js';
-import { expansionById } from '../src/expansion-timeline.js';
+import { expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
 import { projectWorldLayout } from '../src/worlds-camera.js';
 
@@ -43,5 +43,32 @@ test('Legion and Midnight retain separate Val and Naigtal charts', () => {
     assert.deepEqual(entrance(retailState('legion'), `invasion-${destination}`), []);
     assert.equal(entrance(retailState('midnight'), `invasion-${destination}`)[0].id, destination);
     assert.equal(entrance(retailState('midnight'), destination)[0].id, `invasion-${destination}`);
+  }
+});
+
+
+test('the four elemental entries unlock together and link to canonical charts', () => {
+  const planes = ['deepholm', 'firelands', 'skywall', 'throne-of-the-tides'];
+  const { retail } = editions;
+  const older = worldsForExpansion(retail, expansionById.get('wrath'));
+  const cataclysm = worldsForExpansion(retail, expansionById.get('cataclysm'));
+  for (const id of planes) {
+    assert.ok(!older.includes(id));
+    assert.ok(cataclysm.includes(id));
+  }
+  const state = retailState('cataclysm');
+  assert.equal(retail.regionById.get('vashjir').world, 'azeroth');
+  assert.equal(entrance(state, 'vashjir')[0].id, 'throne-of-the-tides');
+  assert.equal(entrance(state, 'abyssal-depths')[0].id, 'throne-of-the-tides');
+  assert.equal(entrance(state, 'throne-of-the-tides').at(-1).id, 'abyssal-depths');
+});
+
+test('the Legion charts belong to their destination worlds', () => {
+  const { retail } = editions;
+  for (const id of ['aurinor', 'bonich', 'cengar', 'naigtal', 'sangua', 'val']) {
+    const region = retail.regionById.get(`invasion-${id}`);
+    assert.equal(region.world, region.id);
+    assert.equal(region.mapParent, undefined);
+    assert.ok(worldsForExpansion(retail, expansionById.get('legion')).includes(region.id));
   }
 });

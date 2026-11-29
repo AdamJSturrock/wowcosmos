@@ -6,7 +6,7 @@ const forces = [
   ['Life', 'Nature', 'Wild Gods · Emerald Dream', '#8ed9a1',
     'Nature magic draws on Life. The Emerald Dream is tied to Azeroth, while the Evergrowth belongs to Draenor.', ['emerald-dream', 'draenor']],
   ['Disorder', 'Fel', 'Burning Legion', '#aad16d',
-    'Fel magic is associated with the Burning Legion and the Twisting Nether.', ['argus', 'mardum', 'outland', 'invasion-aurinor', 'invasion-bonich', 'invasion-cengar', 'invasion-naigtal', 'invasion-sangua', 'invasion-val']],
+    'Fel magic is associated with the Burning Legion and the Twisting Nether. Argus held Legion portals to worlds across the Great Dark Beyond.', ['argus', 'mardum', 'outland', 'invasion-aurinor', 'invasion-bonich', 'invasion-cengar', 'invasion-naigtal', 'invasion-sangua', 'invasion-val']],
   ['Order', 'Arcane', 'Titans', '#91bafa',
     'The Titans drew on arcane magic in their work shaping worlds. Their keepers built facilities across Azeroth.', ['uldum']],
   ['Death', 'Necromantic', 'Undead · Shadowlands', '#a1bed0',
@@ -69,7 +69,7 @@ const routes = {
 export const cosmicMapIds = Object.keys(routes);
 const nodeId = name => name.toLowerCase();
 const topics = new Map([
-  ['reality', { name: 'Reality', description: 'Drag the Worlds view to orbit through the physical universe. The chart shows relationships between worlds and planes.',
+  ['reality', { name: 'Reality', description: 'Drag the Worlds view to orbit through the physical universe. World positions are schematic.',
     destinations: ['azeroth', 'draenor', 'argus', 'karesh'] }],
   ...forces.map(([name, , , , description, destinations]) => [nodeId(name), { name, description, destinations }]),
   ...elements.map(([name, description, destinations]) => [nodeId(name), { name, description, destinations }]),

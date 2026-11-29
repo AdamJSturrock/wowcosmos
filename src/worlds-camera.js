@@ -1,7 +1,8 @@
 const depths = {
   azeroth: 0, sun: -.53, draenor: -.37, 'emerald-dream': .22, shadowlands: .26,
-  outland: -.24, argus: -.47, deepholm: .31, predacea: -.12, karesh: .16, skywall: .20,
-  'white-lady': -.14, 'blue-child': -.05,
+  outland: -.36, argus: -.54, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
+  predacea: -.22, karesh: .16, skywall: .20, sargeras: -.40,
+  'white-lady': .20, 'blue-child': .16,
 };
 const distance = 1.75;
 
@@ -24,47 +25,85 @@ export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, asp
   }));
 }
 
-const astral = { 'emerald-dream': '127,230,161', shadowlands: '147,214,254' };
+const connectionEffects = {
+  'emerald-dream': ['122,236,157', .15, 1],
+  shadowlands: ['151,222,255', .16, .82],
+  skywall: ['215,237,255', .16, 1.85],
+  'throne-of-the-tides': ['58,195,221', .20, 1.36, 'ripples'],
+  firelands: ['255,126,43', .18, 2.5, 'embers'],
+  deepholm: ['226,173,98', .11, .58, 'crystals'],
+};
+const mistTextures = new Map();
 
-export function drawWorldConnections(context, width, height, layout, available, time) {
+function mistTexture(rgb) {
+  if (mistTextures.has(rgb)) return mistTextures.get(rgb);
+  const texture = document.createElement('canvas');
+  const size = 64;
+  texture.width = texture.height = size;
+  const context = texture.getContext('2d');
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, `rgba(${rgb},.42)`);
+  gradient.addColorStop(.27, `rgba(${rgb},.30)`);
+  gradient.addColorStop(.63, `rgba(${rgb},.09)`);
+  gradient.addColorStop(1, `rgba(${rgb},0)`);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+  mistTextures.set(rgb, texture);
+  return texture;
+}
+
+export function drawWorldConnections(context, width, height, layout, available, time, pantheon, showRiftRoutes) {
   context.clearRect(0, 0, width, height);
   const point = id => [layout[id][0] * width, layout[id][1] * height];
   const azeroth = point('azeroth');
   for (const id of available) {
     if (id === 'azeroth' || !layout[id]) continue;
-    const start = id.startsWith('invasion-') ? point('argus') : id === 'predacea' && available.has('karesh') ? point('karesh') : azeroth;
+    const invasion = id.startsWith('invasion-');
+    const hasVoidstormPortal = available.has('predacea') && ['invasion-naigtal', 'invasion-val'].includes(id);
+    if (invasion && !showRiftRoutes && !hasVoidstormPortal) continue;
+    const start = invasion ? point(showRiftRoutes ? 'argus' : 'predacea') :
+      id === 'predacea' && available.has('karesh') ? point('karesh') : azeroth;
     const end = point(id);
     const dx = end[0] - start[0], dy = end[1] - start[1];
-    const rgb = astral[id];
+    const effect = connectionEffects[id];
     const span = Math.hypot(dx, dy) || 1;
     context.save();
-    if (rgb) {
-      context.lineCap = 'round';
-      const reach = Math.min(27, span * .13);
-      for (let strand = 0; strand < 6; strand++) {
-        const light = context.createLinearGradient(...start, ...end);
-        light.addColorStop(0, `rgba(${rgb},0)`);
-        light.addColorStop(.40, `rgba(${rgb},${.15 - strand * .013})`);
-        light.addColorStop(.68, `rgba(${rgb},${.21 - strand * .018})`);
-        light.addColorStop(1, `rgba(${rgb},0)`);
-        context.strokeStyle = light;
-        context.lineWidth = strand === 0 ? Math.max(14, reach * .97) : 2.5 + strand * 1.7;
-        context.shadowColor = `rgba(${rgb},.44)`;
-        context.shadowBlur = 12;
-        context.beginPath();
-        for (let step = 0; step <= 24; step++) {
-          const t = step / 24;
-          const curve = Math.sin(t * Math.PI) * reach;
-          const flow = curve * (.36 + .50 * Math.sin(strand * 1.4 + t * 7.3 - time / 2250));
-          const x = start[0] + dx * t - dy / span * flow;
-          const y = start[1] + dy * t + dx / span * flow;
-          if (step) context.lineTo(x, y);
-          else context.moveTo(x, y);
+    if (effect) {
+      const [rgb, breadth, speed, detail] = effect;
+      const mist = mistTexture(rgb);
+      const reach = Math.min(37, span * breadth);
+      for (let stream = 0; stream < 4; stream++) {
+        for (let step = 0; step < 25; step++) {
+          const t = (step + ((time * speed / (710 + stream * 105)) % 1)) / 25;
+          const taper = Math.sin(t * Math.PI);
+          const phase = stream * 1.89 + t * (6.3 + stream * 1.45) - time * speed / (1800 + stream * 490);
+          const drift = reach * taper * (.29 + Math.sin(phase) * .56);
+          const x = start[0] + dx * t - dy / span * drift;
+          const y = start[1] + dy * t + dx / span * drift;
+          const radius = reach * (.40 + stream * .14) * (.74 + taper * .40 + Math.cos(phase *.8) * .18);
+          context.globalAlpha = taper * (.24 + .17 * Math.cos(phase + stream));
+          context.drawImage(mist, x - radius, y - radius, radius * 2, radius * 2);
+          if (!detail || stream !== 0 || step % 3) continue;
+          context.globalAlpha = taper * (.36 + .24 * Math.cos(phase * 3));
+          context.fillStyle = context.strokeStyle = `rgb(${rgb})`;
+          context.beginPath();
+          if (detail === 'ripples') {
+            context.ellipse(x, y, 4 + taper * 3, 1.4 + taper, Math.atan2(dy, dx), .08, Math.PI * 1.8);
+            context.stroke();
+          } else if (detail === 'crystals') {
+            context.moveTo(x, y - 3);
+            context.lineTo(x + 1.7, y);
+            context.lineTo(x, y + 3);
+            context.lineTo(x - 1.7, y);
+            context.fill();
+          } else {
+            context.arc(x, y - taper * 6, 1 + .8 * taper, 0, Math.PI * 2);
+            context.fill();
+          }
         }
-        context.stroke();
       }
     } else {
-      context.strokeStyle = id.startsWith('invasion-') ? '#92ad6d63' : '#91a7b53a';
+      context.strokeStyle = invasion ? showRiftRoutes ? '#a8c4856a' : '#b98dfb65' : '#91a7b53a';
       context.setLineDash([2, 8]);
       context.beginPath();
       context.moveTo(...start);
@@ -73,4 +112,21 @@ export function drawWorldConnections(context, width, height, layout, available, 
     }
     context.restore();
   }
+  if (available.has('argus')) {
+    const chart = pantheon.map(point);
+    context.save();
+    context.strokeStyle = '#eed39a4d';
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.moveTo(...chart[0]);
+    for (let i = 1; i < chart.length - 1; i++) {
+      const [x, y] = chart[i];
+      const [nextX, nextY] = chart[i + 1];
+      context.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+    }
+    context.lineTo(...chart.at(-1));
+    context.stroke();
+    context.restore();
+  }
+
 }

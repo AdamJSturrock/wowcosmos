@@ -47,5 +47,9 @@ export function availableAtExpansion(expansion, regionId) {
 
 export function worldsForExpansion(catalog, expansion) {
   if (expansion === foreverExpansion) return [...catalog.worlds, 'skywall'];
-  return catalog.worlds.filter(id => availableAtExpansion(expansion, id));
+  const available = id => availableAtExpansion(expansion, id);
+  const elementalWorlds = ['firelands', 'throne-of-the-tides', 'vortex-pinnacle']
+    .filter(id => catalog.regionById.has(id) && available(id))
+    .map(id => id === 'vortex-pinnacle' ? 'skywall' : id);
+  return [...catalog.worlds.filter(available), ...elementalWorlds];
 }

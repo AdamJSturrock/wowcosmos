@@ -9,11 +9,10 @@ const invasionCharts = [
 
 export const legionInvasionCharts = invasionCharts.map(([key, name, area, terrain, encounter]) => ({
   id: `invasion-${key}`,
-  name,
+  name, terrain,
   subtitle: `Legion Invasion Point · ${terrain}`,
-  description: `${terrain}. ${encounter} appears in the Greater Invasion Point encounter here.`,
-  world: 'argus',
-  mapParent: 'argus',
+  description: `${terrain}. Legion forces reached this world through portals on Argus. ${encounter} appears in the Greater Invasion Point encounter here.`,
+  world: `invasion-${key}`,
   projection: 'plane',
   standaloneChart: true,
   invasionPoint: true,

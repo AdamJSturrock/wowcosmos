@@ -558,8 +558,8 @@
 }
 .worlds-nether > span {
   position: absolute;
-  top: 4%;
-  left: 50%;
+  top: 24%;
+  left: 42%;
   width: max-content;
   transform: translateX(-50%);
   color: #ded0fc;
@@ -640,4 +640,13 @@
 @media (max-width: 560px) {
   .worlds-cosmology .cosmology-element { min-height: 52px; }
   .cosmology-element small { display: none; }
+}
+.worlds-body[data-world='skywall'] .worlds-object {
+  mask-image: radial-gradient(ellipse 50% 48%, #000 44%, #000c 68%, transparent 99%);
+}
+.worlds-body[data-world='azeroth']:not([data-preview-ready]) .worlds-object {
+  background: radial-gradient(circle at 36% 30%, #477f8d 0%, #283b51 51%, #0d1922 72%, #0e3b5529 73%, transparent 82%) center / 80% 80% no-repeat;
+}
+.worlds-body[data-world='emerald-dream']:not([data-preview-ready]) .worlds-object {
+  background: radial-gradient(circle at 36% 30%, #326a51 0%, #1d423e 51%, #091c22 72%, #24986126 73%, transparent 82%) center / 80% 80% no-repeat;
 }

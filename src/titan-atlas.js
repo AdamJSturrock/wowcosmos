@@ -12,16 +12,17 @@ const titans = [
   ['sargeras', 'Sargeras', 'The Burning Legion', 'Once the Pantheon’s champion, Sargeras turned against his kin and led the Burning Legion. Fel fire marks his place beside the Legion’s stronghold on Argus.', antorus],
 ];
 
-export const titanDesktop = {
-  amanthul: [.075,.52,.058], eonar: [.15,.54,.052], norgannon: [.075,.635,.050],
-  khazgoroth: [.155,.66,.053], golganneth: [.085,.75,.053], aggramar: [.22,.76,.056],
-  sargeras: [.71,.095,.065],
-};
-export const titanCompact = {
-  amanthul: [.075,.52,.051], eonar: [.245,.49,.050], norgannon: [.07,.64,.050],
-  khazgoroth: [.27,.69,.051], golganneth: [.075,.755,.05], aggramar: [.225,.80,.052],
-  sargeras: [.685,.075,.065],
-};
+export const pantheon = titans.slice(0, -1).map(([id]) => id);
+
+export function titanLayout(compact) {
+  const [x, y, width, height] = compact ? [.213, .642, .158, .191] : [.210, .622, .158, .208];
+  const layout = Object.fromEntries(pantheon.map((id, index) => {
+    const angle = -1.12 + index * .545;
+    return [id, [x - Math.cos(angle) * width, y + Math.sin(angle) * height, compact ? .050 : .052]];
+  }));
+  layout.sargeras = compact ? [.759, .097, .057] : [.845, .080, .053];
+  return layout;
+}
 
 export function addTitanAtlas(element) {
   const dialog = document.createElement('dialog');

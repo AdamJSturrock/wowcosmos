@@ -1,3 +1,4 @@
+import { elementalPlaneCharts } from './elemental-planes.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { drawVoidstormField } from './voidstorm-field.js';
 import { clipMapFragments } from './worlds-fragments.js';
@@ -6,15 +7,19 @@ import { drawSkywallMist } from './worlds-sky.js';
 
 const colors = {
   shadowlands: ['#92cfff', '#2e4590'],
+  'skywall-retail': ['#d2ecfa', '#345774'],
   skywall: ['#bbdff4', '#264766'],
   predacea: ['#ddb3ff', '#6615a4'],
   deepholm: ['#efcea4', '#67553c'],
   karesh: ['#d095ff', '#493490'],
+  firelands: ['#ffc384', '#9a3331'],
+  'throne-of-the-tides': ['#a5e8ff', '#195c78'],
 };
 export const hasCosmicPreview = id => Object.hasOwn(colors, id);
 const plates = new Map();
-const artwork = new Map(cosmicRealmCharts.map(region => [region.id, region.image]));
+const artwork = new Map([...cosmicRealmCharts, ...elementalPlaneCharts].map(region => [region.id, region.image]));
 // Reduced copy of the Zephras chart used in the atlas.
+artwork.set('skywall-retail', artwork.get('vortex-pinnacle'));
 artwork.set('skywall', new URL('./zephras-preview.webp', import.meta.url).href);
 artwork.set('deepholm', deepholm.image);
 artwork.set('karesh', new URL('./karesh-preview.webp', import.meta.url).href);
@@ -51,9 +56,17 @@ export function drawCosmicPreview(canvas, id, time) {
   halo.addColorStop(1, dark + '00');
   ctx.fillStyle = halo;
   ctx.fillRect(-120, -120, 240, 240);
-  if (id === 'skywall') {
+  if (id.startsWith('skywall')) {
     drawSkywallMist(ctx, -146, -99, 284, 214, phase);
-    if (slot.image) ctx.drawImage(slot.image, 292, 70, 467, 552, -63, -72 + 4 * Math.sin(phase), 126, 149);
+    if (slot.image && id === 'skywall') ctx.drawImage(slot.image, 292, 70, 467, 552, -63, -72 + 4 * Math.sin(phase), 126, 149);
+    if (slot.image && id === 'skywall-retail') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 70, 66, -.24, 0, 2 * Math.PI);
+      ctx.clip();
+      ctx.drawImage(slot.image, -105, -70 + Math.sin(phase) * 3, 210, 140);
+      ctx.restore();
+    }
     ctx.globalAlpha = .80;
     drawSkywallMist(ctx, -163, -40, 326, 170, phase + 2.8);
     ctx.globalAlpha = 1;
@@ -84,15 +97,17 @@ export function drawCosmicPreview(canvas, id, time) {
     ctx.restore();
   } else {
     ctx.save();
-    ctx.rotate(-.30);
-    ctx.scale(.74, 1);
+    if (id === 'shadowlands') {
+      ctx.rotate(-.30);
+      ctx.scale(.74, 1);
+    }
     ctx.beginPath();
     ctx.arc(0, 0, 84, 0, 2 * Math.PI);
     ctx.clip();
     ctx.fillStyle = dark;
     ctx.fillRect(-84, -84, 168, 168);
     if (slot.image) {
-      const drift = 8 * Math.sin(phase / 3);
+      const drift = (id === 'shadowlands' ? 8 : 3) * Math.sin(phase / 3);
       ctx.drawImage(slot.image, -125 + drift, -88, 250, 176);
     }
     const shade = ctx.createRadialGradient(-37, -29, 6, 5, 2, 90);

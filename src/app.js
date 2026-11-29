@@ -167,7 +167,7 @@ function go(kind, id, edition = state.edition) {
 function selectWorld(id) {
   if (id === 'azeroth') go('world');
   else if (id === 'emerald-dream') go('region', emeraldDreamEcho.id);
-  else if (id === 'skywall' && state.edition === 'forever') go('region', 'zephras-isle');
+  else if (id === 'skywall') go('region', state.edition === 'forever' ? 'zephras-isle' : 'vortex-pinnacle');
   else if (state.catalog.regionById.has(id)) go('region', id);
   else if (state.catalog.zoneById.has(id)) go('zone', id);
 }
@@ -259,7 +259,7 @@ function renderDirectory() {
   const introduced = state.expansion.regions;
   const continents = query ? regions.filter(region => searchKey(`${region.name} ${region.subtitle}`).includes(query)) :
     regions.filter(region => !introduced?.includes(region.id) && !region.mapParent && (!region.world || region.world === 'azeroth' ||
-      region.world === state.region || region.world === 'skywall' || region.surfaceParent === state.region));
+      region.world === state.region || state.worlds && region.world === 'skywall' || region.surfaceParent === state.region));
   const portals = !state.worlds && !query && state.edition === 'retail'
     ? portalLinksFor(state, state.city || state.zone || state.region) : [];
   const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
@@ -288,14 +288,16 @@ function renderContext() {
   const offworld = region?.world && region.world !== 'azeroth' && !surfaceParent;
   const name = state.worlds ? 'Great Dark Beyond' : city?.name || zone?.name || region?.name || 'Azeroth';
   const trail = [['Worlds', pathFor('worlds')],
-    !state.worlds && (!offworld || skywall) && ['Azeroth', pathFor('world')],
+    !state.worlds && !offworld && ['Azeroth', pathFor('world')],
+    skywall && ['Skywall'],
     parent && [parent.name, pathFor('region', parent.id)],
     region && [region.name, pathFor('region', region.id)],
     parentZone && [parentZone.name, pathFor('zone', parentZone.id)],
     zone && zone.id !== region?.id && [zone.name, pathFor('zone', zone.id)],
     city && [city.name, pathFor('city', city.id)]].filter(Boolean);
   document.querySelector('#breadcrumbs').innerHTML = trail.map(([label, url], index) =>
-    index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` : `<a href="${url}">${escape(label)}</a><span aria-hidden="true">›</span>`).join('');
+    index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` :
+      `${url ? `<a href="${url}">${escape(label)}</a>` : `<span>${escape(label)}</span>`}<span aria-hidden="true">›</span>`).join('');
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
     skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
@@ -678,7 +680,7 @@ function ascend(toWorlds = false) {
     const region = state.catalog.regionById.get(state.region);
     const parent = region?.surfaceParent || region?.mapParent;
     if (parent) go('region', parent);
-    else go(region?.world && !['azeroth', 'skywall'].includes(region.world) ? 'worlds' : 'world');
+    else go(region?.world && region.world !== 'azeroth' ? 'worlds' : 'world');
   }
   else if (!state.worlds) go('worlds');
   else return false;
