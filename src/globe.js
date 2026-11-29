@@ -31,6 +31,8 @@ import { prepareMidnightChart } from './midnight-offworld.js';
 import { ancientBough, portalDestination, portalLinksFor } from './world-portals.js';
 import { emeraldDreamEcho, paintEmeraldDreamEcho } from './emerald-dream.js';
 import { drawSeaIllustrations, placeSeaDecorations } from './sea-illustrations.js';
+import { telAbim } from './azeroth-islands.js';
+import { createUnknownNetherBodies } from './nether-worlds.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { clipDragonIslesSurface, zaralekEntrance } from './dragon-isles-layout.js';
 import { displayMapRegion, focusFor, regionAnchor } from './editions.js';
@@ -108,6 +110,38 @@ function marker(kind, id, label, x, y, path, active = false, coast, showLabel = 
   </g>`;
 }
 
+function seaIslandMarker(island, project, width, height, scale, layout) {
+  const anchor = layout === 'cartographic' ? island.cartographicAnchor || island.anchor : island.anchor;
+  if (!anchor) return '';
+  const [wx, wy] = chartPoint(worldChart, ...anchor);
+  const [x, y, depth] = project(wx, wy);
+  if (depth < .21 || x < 20 || x > width - 20 || y < 22 || y > height - 30) return '';
+  const name = escape(island.name);
+  const isNote = island.id === telAbim.id;
+  let art = '';
+  if ((island.shore || island.coast) && scale > 1.16) {
+    const [wide, tall] = island.id === 'the-wandering-isle' ? [44, 33] : [34, 27];
+    const [rx, ry] = project(wx + wide, wy);
+    const [bx, by] = project(wx, wy + tall);
+    const a = rx - x, b = ry - y, c = bx - x, d = by - y;
+    const transform = [a, b, c, d, x - (a + c) / 2, y - (b + d) / 2].map(value => value.toFixed(2)).join(' ');
+    const [artWidth, artHeight] = island.chartSize;
+    const outline = island.coast
+      ? `<path d="${island.coast}" clip-rule="evenodd" transform="scale(${1 / artWidth} ${1 / artHeight})"/>`
+      : [island.shore, ...(island.islets || [])].map(ring => `<polygon points="${ring.map(point => point.join(',')).join(' ')}"/>`).join('');
+    art = `<g aria-hidden="true" transform="matrix(${transform})">
+      <defs><clipPath id="shore-${island.id}">${outline}</clipPath></defs>
+      <image href="${island.image}" x="0" y="0" width="1" height="1" clip-path="url(#shore-${island.id})" preserveAspectRatio="none"/>
+    </g>`;
+  }
+  return `<g class="map-target sea-island-marker" data-action="${isNote ? 'sea-landmark' : 'region'}" data-id="${island.id}"
+    role="button" tabindex="0" aria-label="${name}"><title>${name}${island.approximate ? ' · Estimated location' : ''}</title>${art}
+    <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+      <circle class="sea-island-hit" r="12"/><path class="sea-island-point" d="M0 -4 4 0 0 4 -4 0Z"/>
+      <text class="sea-island-name" y="19">${name}</text>
+    </g></g>`;
+}
+
 function artOverlay(state, project, width, height, scale, coastClips, detailed, nativeTiles) {
   const { catalog } = state;
   const selected = catalog.regionById.get(state.region);
@@ -137,6 +171,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
       portalOverlay(state, selected, project, width, height);
   }
   const regionMarker = region => {
+    if (region.seaIsland) return seaIslandMarker(region, project, width, height, scale, catalog.layout);
     if (region.reveal) return '';
     const [x, y, depth] = project(...regionAnchor(state.edition, region));
     if (depth < .21 || x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
@@ -144,8 +179,11 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
     return marker(region.surface ? 'zone' : 'region', region.surface ? 'isle-of-dorn' : region.id,
       region.surface?.name || region.name, x, y + offset, '', false, undefined, Boolean(region.surface));
   };
-  if ((!selected || isAzeroth(selected) && !selected.diagram) && scale < 1.23) {
-    return catalog.regions.filter(region => isAzeroth(region) && availableAtExpansion(state.expansion, region.id)).map(regionMarker).join('');
+  const onWorldMap = (!selected || isAzeroth(selected) && !selected.diagram);
+  const southSeasLandmark = state.edition === 'retail' && onWorldMap
+    ? seaIslandMarker(telAbim, project, width, height, scale, catalog.layout) : '';
+  if (onWorldMap && scale < 1.23) {
+    return catalog.regions.filter(region => isAzeroth(region) && availableAtExpansion(state.expansion, region.id)).map(regionMarker).join('') + southSeasLandmark;
   }
   const visibleRegions = selected && (!isAzeroth(selected) || selected.diagram) ? [selected] :
     catalog.regions.filter(region => isAzeroth(region) && availableAtExpansion(state.expansion, region.id));
@@ -154,7 +192,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
     if (region.id === 'the-maelstrom' && region !== selected && scale < maelstromZoom) return regionMarker(region);
     if (region !== selected && (region.diagram || region.standaloneChart)) return regionMarker(region);
     return regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed, nativeTiles);
-  }).join('') + portalOverlay(state, selected, project, width, height) +
+  }).join('') + southSeasLandmark + portalOverlay(state, selected, project, width, height) +
     riftPortalOverlay(state, selected, project, width, height);
 }
 
@@ -289,6 +327,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   element.insertBefore(argusChart, overlay);
   const argusFormation = createArgusFormation(element, schedule);
   const invasionPicker = createLegionInvasionPicker(element);
+  const netherWorlds = createUnknownNetherBodies(element);
+  element.insertBefore(netherWorlds.element, overlay);
   const skies = ['space', 'nether', 'twisting-nether', 'skywall', 'skywall-clouds', 'voidstorm', 'voidstorm-clouds'].map(variant => {
     const sky = document.createElement('canvas');
     sky.className = `globe-sky globe-sky-${variant}`;
@@ -445,6 +485,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || [])].join();
     if (!state.cinematic && key !== overlayKey) {
       overlayKey = key;
+      const netherMap = world === 'outland' && flatTransform;
+      netherWorlds.update(netherMap ? width : 0, netherMap ? height : 0, flatPose, point =>
+        !flatSurface?.chartAt(point.x, point.y, flatFocus, center, flatTransform[2], flatPose, true));
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       const azeroth = (!region || isAzeroth(region)) && !region?.diagram;
       const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
@@ -657,7 +700,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       layers.push(...islands);
     }
     const image = layers.length ? composeChart(base, layers) : base;
-    const decorationPlacements = placeSeaDecorations(image, paintedOcean(), catalog.id);
+    const chartedIslands = catalog.regions.filter(region => region.seaIsland && region.anchor).map(region =>
+      chartPoint(worldChart, ...(catalog.layout === 'cartographic' ? region.cartographicAnchor || region.anchor : region.anchor)));
+    const decorationPlacements = placeSeaDecorations(image, paintedOcean(), catalog.id, chartedIslands);
     return { image, regions, catalog, worldDetail, islands, surfaceInlays, decorationPlacements, ...seaLayout(regions, historical, islands) };
   }
 

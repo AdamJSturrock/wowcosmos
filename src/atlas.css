@@ -499,3 +499,15 @@ button { cursor: pointer; }
 .submerged-waves { fill: none; stroke: #c1e6da; stroke-width: 1px; pointer-events: none; }
 .submerged-entry text { fill: #e5f3e8; font-size: 11px; text-anchor: middle; }
 .submerged-entry:hover circle, .submerged-entry:focus-visible circle { fill: #3a6870; }
+.sea-island-hit { fill: transparent; }
+.sea-island-point { fill: #e7ce8d; stroke: #3c2d1b; stroke-width: 1; }
+.sea-island-marker:hover .sea-island-point, .sea-island-marker:focus-visible .sea-island-point { fill: #fff2c8; }
+.globe-overlay .sea-island-name {
+  opacity: 0; pointer-events: none; text-anchor: middle; fill: #fff2c7;
+  font: 600 11px var(--sans); stroke: #1a2b2c; stroke-width: 3px; paint-order: stroke;
+}
+.sea-island-marker:hover .sea-island-name, .sea-island-marker:focus-visible .sea-island-name { opacity: 1; }
+.globe-overlay .sea-regional-name {
+  text-anchor: middle; font: 600 14px Georgia, serif; letter-spacing: .14em;
+  fill: #4d3926; stroke: #d4bc8450; paint-order: stroke; stroke-width: .7px;
+}

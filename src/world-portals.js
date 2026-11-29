@@ -46,6 +46,12 @@ export const worldPortalLinks = {
     { name: 'Return to Vashj’ir', destination: 'abyssal-depths' },
   ],
   'throne-of-neptulon': [{ name: 'Abyssal Halls', destination: 'throne-of-the-tides' }],
+  'elwynn-forest': [{ name: 'Darkmoon Faire portal', destination: 'darkmoon-island', zone: 'elwynn-forest', anchor: [.419,.695] }],
+  mulgore: [{ name: 'Darkmoon Faire portal', destination: 'darkmoon-island', zone: 'mulgore', anchor: [.365,.393] }],
+  'darkmoon-island': [
+    { name: 'Elwynn Forest portal', destination: 'elwynn-forest' },
+    { name: 'Mulgore portal', destination: 'mulgore' },
+  ],
   dornogal: [{ name: 'Portal to Tazavesh', destination: 'tazavesh-the-veiled-market' }],
   'khaz-algar': [{ name: 'Portal to Tazavesh · Dornogal', destination: 'tazavesh-the-veiled-market', anchor: [.177, .196] }],
   'tazavesh-the-veiled-market': [{ name: 'Return to Dornogal', destination: 'dornogal' }],

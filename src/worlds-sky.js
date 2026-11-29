@@ -193,6 +193,43 @@ const netherBodies = [
   { u: .389, v: .488, radius: 43, tint: [113, 150, 186], seed: 509, light: [.59, -.48] },
   { u: .418, v: .638, radius: 62, tint: [182, 87, 76], seed: 553, light: [.53, -.63] },
 ];
+const netherSkySize = [1920, 864];
+const overviewPositions = [[.602, .560], [.405, .397], [.547, .590]];
+
+function netherBodyPlacement(compact, overview) {
+  const [width, height] = netherSkySize;
+  return netherBodies.map((body, index) => {
+    const [u, v] = overview ? overviewPositions[index] :
+      [compact ? .5 + (body.u - .5) * .42 : body.u, body.v];
+    return { x: Math.round(u * width), y: Math.round(v * height),
+      radius: Math.round(body.radius * (overview ? .64 : compact ? .69 : 1)) };
+  });
+}
+
+function netherSkyProjection(width, height, yaw, pitch) {
+  const [skyWidth, skyHeight] = netherSkySize;
+  const scale = Math.max(width / (skyWidth * .39), height / (skyHeight * .59));
+  const spanX = Math.round(skyWidth * scale);
+  const spanY = Math.round(skyHeight * scale);
+  const left = -Math.round(wrap(.51 + (yaw + .16) / tau - width / spanX / 2) * spanX);
+  const top = -Math.round(wrap(.48 + (pitch + .37) / tau - height / spanY / 2) * spanY);
+  return { left, top, spanX, spanY };
+}
+
+export function netherSkyBodies(width, height, { yaw = -.16, pitch = -.37, overview = false } = {}) {
+  if (width <= 0 || height <= 0) return [];
+  const [skyWidth, skyHeight] = netherSkySize;
+  const { left, top, spanX, spanY } = netherSkyProjection(width, height, yaw, pitch);
+  return netherBodyPlacement(width / height < .84, overview).flatMap(({ x, y, radius }, index) => {
+    const nearestCopy = (center, extent, period) => center + Math.round((extent / 2 - center) / period) * period;
+    const centerX = nearestCopy(left + x * spanX / skyWidth, width, spanX);
+    const centerY = nearestCopy(top + y * spanY / skyHeight, height, spanY);
+    const radiusX = radius * spanX / skyWidth;
+    const radiusY = radius * spanY / skyHeight;
+    if (centerX + radiusX <= 0 || centerX - radiusX >= width || centerY + radiusY <= 0 || centerY - radiusY >= height) return [];
+    return [{ index, x: centerX, y: centerY, radiusX, radiusY }];
+  });
+}
 
 function paintNetherBody(context, x, y, { radius, tint, seed, light }) {
   const glow = context.createRadialGradient(x, y, radius * .84, x, y, radius * 1.24);
@@ -225,6 +262,19 @@ function paintNetherBody(context, x, y, { radius, tint, seed, light }) {
     }
   }
   context.putImageData(pixels, x - radius, y - radius);
+}
+
+export function drawNetherBodyDisc(context, index) {
+  const { width, height } = context.canvas;
+  const x = Math.round(width / 2);
+  const y = Math.round(height / 2);
+  const radius = Math.round(Math.min(width, height) * .41);
+  context.clearRect(0, 0, width, height);
+  context.fillStyle = '#0b0914';
+  context.beginPath();
+  context.arc(x, y, radius, 0, tau);
+  context.fill();
+  paintNetherBody(context, x, y, { ...netherBodies[index], radius });
 }
 
 function renderNetherDust(width, height) {
@@ -270,8 +320,9 @@ function renderNetherDust(width, height) {
 
 function composeTwistingNether(dust, compact, overview) {
   const canvas = document.createElement('canvas');
-  const width = canvas.width = 1920;
-  const height = canvas.height = 864;
+  const [width, height] = netherSkySize;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.drawImage(dust, 0, 0, width, height);
   const random = randomFrom('twisting-nether-stars');
@@ -295,12 +346,8 @@ function composeTwistingNether(dust, compact, overview) {
     context.fill();
   }
   context.globalAlpha = 1;
-  const overviewPositions = [[.618, .37], [.418, .377], [.638, .552]];
-  for (const [index, body] of netherBodies.entries()) {
-    const [u, v] = overview ? overviewPositions[index] :
-      [compact ? .5 + (body.u - .5) * .42 : body.u, body.v];
-    const radius = Math.round(body.radius * (overview ? .64 : compact ? .69 : 1));
-    paintNetherBody(context, Math.round(u * width), Math.round(v * height), { ...body, radius });
+  for (const [index, { x, y, radius }] of netherBodyPlacement(compact, overview).entries()) {
+    paintNetherBody(context, x, y, { ...netherBodies[index], radius });
   }
   return canvas;
 }
@@ -333,12 +380,7 @@ function drawTwistingNether(context, width, height, { yaw = -.16, pitch = -.37, 
     skies.set(key, composeTwistingNether(dust, compact, overview));
   }
   const sky = skies.get(key);
-  const scale = Math.max(width / (sky.width * .39), height / (sky.height * .59));
-  const spanX = Math.round(sky.width * scale);
-  const spanY = Math.round(sky.height * scale);
-  const cameraX = .51;
-  const left = -Math.round(wrap(cameraX + (yaw + .16) / tau - width / spanX / 2) * spanX);
-  const top = -Math.round(wrap(.48 + (pitch + .37) / tau - height / spanY / 2) * spanY);
+  const { left, top, spanX, spanY } = netherSkyProjection(width, height, yaw, pitch);
   for (let y = top; y < height; y += spanY) {
     for (let x = left; x < width; x += spanX) context.drawImage(sky, x, y, spanX, spanY);
   }

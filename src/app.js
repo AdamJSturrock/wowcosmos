@@ -16,6 +16,7 @@ import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
+import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
@@ -257,16 +258,23 @@ function renderDirectory() {
   const capitals = zones.filter(zone => zone.kind === 'capital' &&
     (query ? searchKey(zone.name).includes(query) : !state.worlds && (!state.region || zone.region === state.region)));
   const introduced = state.expansion.regions;
-  const continents = query ? regions.filter(region => searchKey(`${region.name} ${region.subtitle}`).includes(query)) :
-    regions.filter(region => !introduced?.includes(region.id) && !region.mapParent && (!region.world || region.world === 'azeroth' ||
+  const matchesRegion = region => searchKey(`${region.name} ${region.subtitle}`).includes(query);
+  const seaIslands = regions.filter(region => region.seaIsland && (query ? matchesRegion(region) : !state.worlds && (!state.region || state.catalog.regionById.get(state.region)?.seaIsland)));
+  const otherRegions = regions.filter(region => !region.seaIsland);
+  const continents = query ? otherRegions.filter(matchesRegion) :
+    otherRegions.filter(region => !introduced?.includes(region.id) && !region.mapParent && (!region.world || region.world === 'azeroth' ||
       region.world === state.region || state.worlds && region.world === 'skywall' || region.surfaceParent === state.region));
   const portals = !state.worlds && !query && state.edition === 'retail'
     ? portalLinksFor(state, state.city || state.zone || state.region) : [];
   const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
   const featured = !query && introduced?.map(id => regionById.get(id));
+  const expeditions = seaIslands.filter(island => island.expedition);
+  const otherIslands = seaIslands.filter(island => !island.expedition);
   directory.innerHTML =
     (featured?.length ? `<h2>${state.expansion.name}</h2>${featured.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
     (continents.length ? `<h2>Regions</h2>${continents.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
+    (expeditions.length ? `<h2>Island Expeditions</h2>${expeditions.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
+    (otherIslands.length ? `<h2>Islands</h2>${otherIslands.map(region => item('region', region, region.subtitle, '◇')).join('')}` : '') +
     (visiblePortals.length ? `<h2>Portals</h2>${visiblePortals.map(([link, destination]) =>
       item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈')).join('')}` : '') +
     (capitals.length ? `<h2>Capitals</h2>${capitals.map(city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★')).join('')}` : '') +
@@ -603,6 +611,11 @@ function showArtFailure(message) {
 }
 
 function activate(kind, id) {
+  if (kind === 'sea-landmark' && id === telAbim.id) {
+    currentDetail = telAbim;
+    renderDetail();
+    return;
+  }
   if (kind === 'region' || kind === 'zone' || kind === 'city') {
     go(kind, id);
     return;

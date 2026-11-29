@@ -1,4 +1,5 @@
 import { elementalPlaneCharts } from './elemental-planes.js';
+import { islandExpeditions } from './island-expeditions.js';
 import { legionInvasionCharts } from './legion-invasions.js';
 
 export const expansions = [
@@ -31,8 +32,11 @@ export function expansionAt(edition, id) {
 }
 
 const releaseYears = new Map(expansions.flatMap(era => (era.regions || []).map(id => [id, era.year])));
+for (const island of islandExpeditions) releaseYears.set(island.id, expansionById.get('battle-for-azeroth').year);
 for (const chart of elementalPlaneCharts) releaseYears.set(chart.id, expansionById.get('cataclysm').year);
 releaseYears.set('brackenhide-hollow', expansionById.get('dragonflight').year);
+releaseYears.set('darkmoon-island', expansionById.get('cataclysm').year);
+releaseYears.set('the-wandering-isle', expansionById.get('mists').year);
 releaseYears.set('deepholm', expansionById.get('cataclysm').year);
 releaseYears.set('emerald-dream-echo', releaseYears.get('emerald-dream'));
 releaseYears.set('emerald-dream-early', releaseYears.get('emerald-dream'));

@@ -1,5 +1,6 @@
 import { addCosmicRelations } from './cosmic-relations.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
+import { createUnknownNetherBodies } from './nether-worlds.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { createMoonFocus } from './moon-focus.js';
 import { drawMoon, loadMoonSurface } from './moon-surface.js';
@@ -284,9 +285,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const nether = document.createElement('div');
   nether.className = 'worlds-nether';
   const netherArt = createBody('worlds-nether-sky');
+  const netherAtmosphere = document.createElement('div');
+  netherAtmosphere.className = 'worlds-nether-art';
+  const netherWorlds = createUnknownNetherBodies(element);
+  netherAtmosphere.append(netherArt, netherWorlds.element);
   const netherName = document.createElement('span');
   netherName.textContent = 'Twisting Nether';
-  nether.append(netherArt, netherName);
+  nether.append(netherAtmosphere, netherName);
   element.append(nether);
 
   const sun = document.createElement('button');
@@ -461,8 +466,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const layout = { ...startingLayout, ...titanLayout(narrow) };
     // World placements suggest their environments and leave the rift origins visible.
     const invasionLayout = narrow
-      ? [[.908,.465], [.242,.244], [.758,.368], [.905,.819], [.910,.560], [.206,.521]]
-      : [[.605,.435], [.298,.218], [.706,.335], [.669,.851], [.828,.607], [.345,.514]];
+      ? [[.930,.459], [.071,.248], [.921,.335], [.902,.820], [.915,.566], [.070,.408]]
+      : [[.913,.466], [.095,.275], [.937,.333], [.699,.846], [.864,.618], [.075,.393]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
     positions = projectWorldLayout(layout, camera, width / height);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
@@ -512,7 +517,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         const height = Math.round(size * 1.75);
         netherArt.width = Math.round(width * scale);
         netherArt.height = Math.round(height * scale);
-        drawWorldsSky(netherArt.getContext('2d'), netherArt.width, netherArt.height, 'twisting-nether', { overview: true });
+        const pose = { overview: true };
+        drawWorldsSky(netherArt.getContext('2d'), netherArt.width, netherArt.height, 'twisting-nether', pose);
+        netherWorlds.update(netherArt.width, netherArt.height, pose);
       }
       lastBackground = backgroundKey;
     }

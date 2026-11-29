@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions } from '../src/editions.js';
-import { expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
+import { availableAtExpansion, expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
 import { projectWorldLayout } from '../src/worlds-camera.js';
 
@@ -71,4 +71,30 @@ test('the Legion charts belong to their destination worlds', () => {
     assert.equal(region.mapParent, undefined);
     assert.ok(worldsForExpansion(retail, expansionById.get('legion')).includes(region.id));
   }
+});
+
+
+test('Retail shows 11 plotted expedition islands and one unplaced tutorial from Battle for Azeroth onward', () => {
+  const { retail } = editions;
+  const all = retail.regions.filter(region => region.expedition);
+  assert.equal(all.filter(region => region.anchor).length, 11);
+  assert.deepEqual(all.filter(region => !region.anchor).map(region => region.id), ['uncharted-island']);
+  for (const region of all) {
+    assert.equal(region.world, 'azeroth');
+    assert.ok(region.image.endsWith('.webp'));
+    assert.ok(region.shore || region.coast || region.tutorial);
+    assert.ok(!availableAtExpansion(expansionById.get('legion'), region.id));
+    assert.ok(availableAtExpansion(expansionById.get('battle-for-azeroth'), region.id));
+  }
+});
+
+test('Faire portals share the estimated Darkmoon Island and both return routes', () => {
+  const darkmoon = editions.retail.regionById.get('darkmoon-island');
+  assert.ok(darkmoon.approximate);
+  const cata = retailState('cataclysm');
+  for (const town of ['elwynn-forest', 'mulgore']) {
+    assert.equal(entrance(cata, town)[0].id, darkmoon.id);
+  }
+  assert.deepEqual(entrance(cata, darkmoon.id).map(place => place.id), ['elwynn-forest', 'mulgore']);
+  assert.deepEqual(entrance(retailState('wrath'), 'mulgore'), []);
 });

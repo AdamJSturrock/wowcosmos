@@ -1,3 +1,5 @@
+import { azerothSeaNames } from './azeroth-islands.js';
+import { chartPoint, worldChart } from './map-projection.js';
 import { textureBounds } from './sphere.js';
 
 const ink = '#3b2b18';
@@ -27,12 +29,14 @@ export function findOpenSea(points, size, intersectsPaint) {
     width + margin * 2, height + margin * 2));
 }
 
-export function placeSeaDecorations(world, ocean, edition) {
+export function placeSeaDecorations(world, ocean, edition, chartedIslands = []) {
   const [left, top, span, depth] = textureBounds;
   const { width, height } = world;
   const pixels = world.getContext('2d').getImageData(0, 0, width, height).data;
   const clear = ocean.getContext('2d').getImageData(0, 0, width, height).data;
   const intersectsPaint = (x, y, w, h) => {
+    if (chartedIslands.some(([islandX, islandY]) => islandX > x - 22 && islandX < x + w + 22 &&
+      islandY > y - 17 && islandY < y + h + 17)) return true;
     const x0 = Math.floor((x - left) / span * width);
     const x1 = Math.ceil((x + w - left) / span * width);
     const y0 = Math.floor((y - top) / depth * height);
@@ -152,8 +156,13 @@ export function drawSeaIllustrations(project, width, height, scale = 1, edition 
     cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
   const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, retail ? seas?.veiledBand : undefined);
   const engravings = (seas?.decorationPlacements || []).map(item => decorationImage(item, project, width, height)).join('');
+  const regionalSeas = retail ? azerothSeaNames.map(({ name, anchor, width: textWidth }) => {
+    const [x, y, depth] = project(...chartPoint(worldChart, ...anchor));
+    if (depth < .40 || x < textWidth / 2 || x > width - textWidth / 2 || y < 31 || y > height - 25) return '';
+    return `<text class="sea-regional-name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" opacity="${Math.min(.76, (depth - .40) * 2.7).toFixed(2)}">${name}</text>`;
+  }).join('') : '';
   const edge = globe ? `<defs><clipPath id="sea-sphere-limb"><circle cx="${globe[0]}" cy="${globe[1]}" r="${globe[2]}"/></clipPath></defs>` : '';
   return `${edge}<g class="sea-atlas-illustrations" aria-hidden="true" pointer-events="none" opacity="${fade.toFixed(3)}"
     ${globe ? 'clip-path="url(#sea-sphere-limb)"' : ''}>
-    ${engravings}${great}${forbidding}${veiled}</g>`;
+    ${engravings}${great}${forbidding}${veiled}${regionalSeas}</g>`;
 }
