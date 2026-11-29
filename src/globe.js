@@ -36,6 +36,15 @@ const cameraCenter = (width, height) => [width * .5, height * (width < 580 ? .46
 const cameraRadius = (width, height) => Math.min(width * .49, height * .463);
 const mixVector = (start, end, time) => start.map((value, i) => value + (end[i] - value) * time);
 
+function artworkContains(layer, point) {
+  if (!layer || !inside(...point, layer.rect)) return false;
+  const [left, top, width, height] = layer.rect;
+  const { image } = layer;
+  const x = Math.floor((point[0] - left) / width * image.width);
+  const y = Math.floor((point[1] - top) / height * image.height);
+  return image.getContext('2d').getImageData(x, y, 1, 1).data[3] > 160;
+}
+
 function marker(kind, id, label, x, y, path, active = false, coast) {
   const text = escape(label);
   const width = Math.max(44, label.length * (kind === 'region' ? 6.2 : 5.5) + 17);
@@ -974,7 +983,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const coordinates = unproject(x, y);
     if (!coordinates) return null;
     const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
-    const island = base?.islands?.find(layer => artworkContains(layer, coordinates));
+    const island = (!region || isAzeroth(region)) && base?.islands?.find(layer => artworkContains(layer, coordinates));
     if (island) return island.id === 'khaz-algar' ? ['region', island.id] : ['zone', island.id];
     if (state.edition === 'retail' && (!region || isAzeroth(region) && !region.diagram) && Math.hypot(
       (coordinates[0] - retailVortex[0]) / 64, (coordinates[1] - retailVortex[1]) / 61,
