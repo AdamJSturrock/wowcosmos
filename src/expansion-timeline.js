@@ -1,3 +1,4 @@
+import { elementalPlaneCharts } from './elemental-planes.js';
 import { legionInvasionCharts } from './legion-invasions.js';
 
 export const expansions = [
@@ -30,7 +31,9 @@ export function expansionAt(edition, id) {
 }
 
 const releaseYears = new Map(expansions.flatMap(era => (era.regions || []).map(id => [id, era.year])));
+for (const chart of elementalPlaneCharts) releaseYears.set(chart.id, expansionById.get('cataclysm').year);
 releaseYears.set('emerald-dream-echo', releaseYears.get('emerald-dream'));
+releaseYears.set('emerald-dream-early', releaseYears.get('emerald-dream'));
 for (const id of ['azeroth', 'kalimdor', 'eastern-kingdoms']) releaseYears.set(id, expansions[0].year);
 for (const id of ['telogrus-rift', ...legionInvasionCharts.map(chart => chart.id)]) {
   releaseYears.set(id, expansionById.get('legion').year);

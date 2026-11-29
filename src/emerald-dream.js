@@ -9,7 +9,8 @@ const image = new URL('./emerald-dream-chart.webp', import.meta.url).href;
 export const emeraldDreamEcho = {
   id: 'emerald-dream-echo', name: 'Emerald Dream', subtitle: 'Realm of Life',
   description: 'An illustrative echo of Azeroth. Select the Ancient Bough to explore the mapped Dream around Amirdrassil.',
-  flatChart: [0, 0, 1200, 600],
+  projection: 'globe',
+  initialScale: .93,
   generatedChart: true,
 };
 
@@ -17,6 +18,13 @@ export const emeraldDreamChart = {
   id: 'emerald-dream', name: 'Amirdrassil in the Dream', subtitle: 'Emerald Dream',
   description: 'Explore the mapped reaches around Amirdrassil in the Emerald Dream.',
   image, art, source, chartSize, mapParent: emeraldDreamEcho.id,
+};
+
+export const earlierDreamChart = {
+  id: 'emerald-dream-early', name: 'Earlier Emerald Dream chart', subtitle: 'Emerald Dream',
+  mapParent: emeraldDreamChart.id, world: emeraldDreamChart.id, standaloneChart: true,
+  image: new URL('./amirdrassil-early-chart.webp', import.meta.url).href,
+  art: 'https://wow.zamimg.com/images/wow/maps/enus/original/14969.jpg',
 };
 
 export function paintEmeraldDreamEcho(layers) {
@@ -32,16 +40,6 @@ export function paintEmeraldDreamEcho(layers) {
   context.fillRect(0, 0, width, height);
   context.globalCompositeOperation = 'destination-over';
   context.drawImage(paintedOcean({ width: 768, height: 384, tint: [15, 64, 53] }), 0, 0, width, height);
-  context.globalCompositeOperation = 'destination-in';
-  for (const [x, y] of [[width, 0], [0, height]]) {
-    const fade = context.createLinearGradient(0, 0, x, y);
-    fade.addColorStop(0, '#0000');
-    fade.addColorStop(.13, '#000');
-    fade.addColorStop(.87, '#000');
-    fade.addColorStop(1, '#0000');
-    context.fillStyle = fade;
-    context.fillRect(0, 0, width, height);
-  }
   context.globalCompositeOperation = 'source-over';
   return coast;
 }
@@ -71,17 +69,3 @@ export const emeraldDreamLandmarks = landmarks.map(([id, name, x, y]) => {
     reflectArtwork: false,
   };
 });
-
-// The plate previously shown as the Dream is an Amirdrassil chart. Keep
-// its existing route and register it with the other Azeroth-side chart.
-const amirdrassilCharts = ['amirdrassil', 'the-emerald-dream'];
-export function amirdrassilChartLayouts(retailZones) {
-  const current = retailZones.find(zone => zone.id === amirdrassilCharts[0]);
-  return {
-    [amirdrassilCharts[0]]: { chartLabel: 'Bel’ameth chart', chartLinks: amirdrassilCharts },
-    [amirdrassilCharts[1]]: {
-      name: 'Amirdrassil (early chart)', chartLabel: 'Earlier chart', chartParent: current.id,
-      anchor: current.anchor, bounds: current.bounds, image: new URL('./amirdrassil-early-chart.webp', import.meta.url).href,
-    },
-  };
-}

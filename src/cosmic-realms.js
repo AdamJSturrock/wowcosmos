@@ -1,4 +1,4 @@
-import { emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
+import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
 export const cosmicRealmCharts = [
   {
@@ -10,4 +10,5 @@ export const cosmicRealmCharts = [
   },
   { ...emeraldDreamEcho, world: emeraldDreamChart.id },
   emeraldDreamChart,
+  earlierDreamChart,
 ].map(region => ({ world: region.id, projection: 'plane', chartSize: [1024, 683], ...region }));

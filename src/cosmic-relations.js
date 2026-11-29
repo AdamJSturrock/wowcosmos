@@ -1,3 +1,4 @@
+import { elementalPlaneCharts } from './elemental-planes.js';
 // Relationships from the cosmology plate in Warcraft Chronicle, Volume I.
 const forces = [
   ['Light', 'Holy', 'Naaru', '#f1d186',
@@ -14,16 +15,19 @@ const forces = [
     'Shadow magic draws on the Void. Old Gods and Void Lords are among its agents.', ['predacea', 'telogrus-rift']],
 ];
 
+const chartsFor = element => elementalPlaneCharts.filter(chart => chart.element === element).map(chart => chart.id);
+
 const elements = [
-  ['Fire', 'The Firelands are the domain of elemental fire. Mount Hyjal is the site of the crisis that led to its gates.', ['mount-hyjal']],
-  ['Air', 'Skywall is the domain of elemental air. Zephras Isle lies here in Forever.', ['skywall']],
+  ['Fire', 'The Firelands are the domain of elemental fire. Mount Hyjal is the site of the crisis that led to its gates.', [...chartsFor('Fire'), 'mount-hyjal']],
+  ['Air', 'Skywall is the domain of elemental air. Zephras Isle lies here in Forever.', [...chartsFor('Air'), 'skywall']],
   ['Earth', 'Deepholm is the domain of elemental earth. The Maelstrom Rift leads into it.', ['deepholm']],
-  ['Water', 'The Abyssal Maw is the domain of elemental water. Vashj’ir lies beneath Azeroth’s sea and is linked to it.', ['vashjir']],
+  ['Water', 'The Abyssal Maw is the domain of elemental water. Vashj’ir lies beneath Azeroth’s sea and is linked to it.', [...chartsFor('Water'), 'vashjir']],
   ['Spirit', 'Spirit is the fifth element. Draenor’s abundance of Spirit fed its Evergrowth.', ['draenor']],
   ['Decay', 'Decay is shown opposite Spirit in the Chronicle chart.', []],
 ];
 
 const routes = {
+  ...Object.fromEntries(elementalPlaneCharts.map(chart => [chart.id, chart.name])),
   azeroth: 'Azeroth',
   outland: 'Outland',
   draenor: 'Alternate Draenor',

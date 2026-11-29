@@ -18,7 +18,7 @@ import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
 import { worldPortalLinks } from './world-portals.js';
-import { emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
+import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
 const globeElement = document.querySelector('#globe-view');
 const worldsElement = document.querySelector('#worlds-scene');
@@ -66,7 +66,8 @@ const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend,
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
-  (canvas, destination, yawOffset, light) => globe.renderPreview(canvas, editions.retail, yawOffset, light, destination));
+  (canvas, destination, yawOffset, light, time) => globe.renderPreview(
+    canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time));
 
 function currentPlace() {
   return state.catalog.zoneById.get(state.city || state.zone) || state.catalog.regionById.get(state.region);
@@ -117,6 +118,11 @@ function readPath(afterDeparture = false) {
     region = 'world';
     zone = capital = undefined;
     history.replaceState(null, '', pathFor('world', undefined, edition, expansion));
+  }
+  if (edition === 'retail' && region === 'dragon-isles' && zone === 'the-emerald-dream') {
+    region = earlierDreamChart.id;
+    zone = capital = undefined;
+    history.replaceState(null, '', pathFor('region', region, edition, expansion));
   }
   state.edition = edition;
   state.expansion = expansion;
@@ -284,7 +290,8 @@ function renderContext() {
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
     skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
-      zone ? region?.name : region?.world === 'emerald-dream' ? 'Realm of Life' : region?.id === 'mardum' ? 'Twisting Nether' :
+      zone ? region?.name : region?.element ? region.subtitle :
+        region?.world === 'emerald-dream' ? 'Realm of Life' : region?.id === 'mardum' ? 'Twisting Nether' :
         region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary;
   document.querySelector('#map-title').textContent = name;
   let subtitle = 'Drag to rotate. Select a region to explore.';
@@ -302,13 +309,15 @@ function renderContext() {
   coverage.textContent = historical ? `${state.expansion.name} · Retail map artwork` : '';
   const chartLinks = document.querySelector('.chart-links');
   const relatedCharts = (chartParent || zone)?.chartLinks || [];
-  chartLinks.innerHTML = relatedCharts.map(id => {
+  const dreamChart = !zone && (region?.id === emeraldDreamChart.id ? earlierDreamChart :
+    region?.id === earlierDreamChart.id ? emeraldDreamChart : null);
+  chartLinks.innerHTML = dreamChart ? `<a href="${pathFor('region', dreamChart.id)}">${escape(dreamChart.name)}</a>` : relatedCharts.map(id => {
     const chart = catalog.zoneById.get(id);
     const label = escape(chart.chartLabel || chart.name);
     return id === state.zone ? `<span aria-current="page">${label}</span>` :
       `<a href="${pathFor('zone', id)}" data-action="zone" data-id="${id}">${label}</a>`;
   }).join('');
-  chartLinks.hidden = !relatedCharts.length;
+  chartLinks.hidden = !dreamChart && !relatedCharts.length;
   renderTimeline();
   document.querySelector('.brand').href = pathFor('world');
   artwork.refresh();
@@ -371,6 +380,7 @@ function renderDetail() {
 
 function sphericalWorld() {
   const world = state.catalog.regionById.get(state.region)?.world || 'azeroth';
+  if (state.region === emeraldDreamEcho.id) return emeraldDreamChart.id;
   return world === 'azeroth' || world === 'draenor' ? world : null;
 }
 

@@ -376,7 +376,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     } else if (hasCosmicPreview(id)) {
       drawCosmicPreview(globe, id, time);
     } else if (renderDestination) {
-      body.view = renderDestination(globe, id, yaw, light);
+      body.view = renderDestination(globe, id, yaw, light, time);
     } else {
       drawMapFragments(globe, id).catch(() => painted.delete(id));
     }

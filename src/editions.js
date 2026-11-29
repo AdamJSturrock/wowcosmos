@@ -1,3 +1,4 @@
+import { elementalPlaneCharts } from './elemental-planes.js';
 import { classicRegions, classicZones, classicWorldImage, classicWorldSource } from './classic-maps.js';
 import { retailRegions, retailZones, retailWorldImage, retailWorldSource } from './retail-maps.js';
 import { retailSilithusPhases } from './retail-silithus.js';
@@ -22,7 +23,7 @@ import { flatMapExtent } from './flat-map.js';
 import { midnightCharts } from './midnight-offworld.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { shadowlandsZones } from './shadowlands-atlas.js';
-import { amirdrassilChartLayouts, emeraldDreamLandmarks } from './emerald-dream.js';
+import { emeraldDreamLandmarks } from './emerald-dream.js';
 import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 
@@ -92,7 +93,7 @@ function createEdition(id, name, regions, places, image, art, summary) {
     regionById: new Map(regions.map(region => [region.id, region])),
     zoneById: new Map(zones.map(zone => [zone.id, zone])),
     worlds: ['azeroth', ...new Set(regions.filter(region => !region.surfaceParent && !region.mapParent)
-      .map(region => region.world).filter(world => world && world !== 'azeroth' && world !== 'skywall'))],
+      .map(region => region.world).filter(world => world && world !== 'azeroth' && world !== 'skywall' && world !== 'elemental-plane'))],
     targets: new Map(regions.map(region => [region.id, zoneTargets(
       zones.filter(zone => zone.region === region.id && zone.kind !== 'capital' && zone.id !== region.id && !zone.parentZone && !zone.chartParent), regionChart(region), id === 'forever' ? foreverZoneOutlines : id === 'classic' ? classicZoneOutlines : {},
     )])),
@@ -141,8 +142,6 @@ function scaleRetailRegion(region) {
 const retailSurfaceRegions = retailRegions.map(scaleRetailRegion);
 const retailEasternKingdoms = retailSurfaceRegions.find(region => region.id === 'eastern-kingdoms');
 
-const amirdrassilLayouts = amirdrassilChartLayouts(retailZones);
-
 export const editions = {
   forever: createEdition('forever', 'Forever', foreverRegions, [...foreverZones, ...foreverCapitals],
     worldGameArt, 'https://wowforeveratlas.com/world', 'World of Warcraft: Forever'),
@@ -150,9 +149,9 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), ...midnightCharts, ...cosmicRealmCharts, telogrusRiftChart, ...legionInvasionCharts],
+  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), ...midnightCharts, ...cosmicRealmCharts, ...elementalPlaneCharts, telogrusRiftChart, ...legionInvasionCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
-      { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id], ...amirdrassilLayouts[zone.id],
+      { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },
     ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, coiledVaults,
       { ...aqOutdoor, zone: undefined }],
@@ -172,6 +171,7 @@ export function focusFor(region, zone) {
   }
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);
+  if ((!zone || zone.id === region.id) && region.initialScale) return { point, scale: region.initialScale };
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
   const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.kind === 'capital' || zone.chartInset ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :
     Math.max(1.31, Math.min(2.25, 865 / Math.max(frame[2], frame[3])));

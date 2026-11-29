@@ -5,7 +5,7 @@ import { centeredView, projectSphere } from '../src/sphere.js';
 import { chartPoint, localZoneChart, regionChart, retailVortex, zoneAt } from '../src/map-projection.js';
 import { flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from '../src/flat-map.js';
 import { greaterVoidPortal, midnightPortalLinks } from '../src/midnight-offworld.js';
-import { emeraldDreamChart, emeraldDreamEcho } from '../src/emerald-dream.js';
+import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from '../src/emerald-dream.js';
 import { availableAtExpansion, expansionById } from '../src/expansion-timeline.js';
 
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
@@ -32,11 +32,16 @@ test('edition catalogs keep Azeroth regions and offworld destinations distinct',
 });
 
 test('the Dream echo has no zone targets and leaves the detailed chart reachable', () => {
-  const { regionById, targets } = editions.retail;
+  const { regionById, targets, zoneById } = editions.retail;
   const echo = regionById.get(emeraldDreamEcho.id);
   const chart = regionById.get(emeraldDreamChart.id);
   assert.equal(chart.mapParent, echo.id);
   assert.equal(echo.world, chart.world);
+  assert.equal(echo.projection, 'globe');
+  assert.equal(chart.projection, 'plane');
+  assert.equal(regionById.get(earlierDreamChart.id).mapParent, chart.id);
+  assert.equal(zoneById.has('the-emerald-dream'), false);
+  assert.equal(zoneById.get('amirdrassil').region, 'dragon-isles');
   assert.equal(targets.get(echo.id).length, 0);
   assert.equal(targets.get(chart.id).length, 9);
   assert.equal(availableAtExpansion(expansionById.get('shadowlands'), echo.id), false);

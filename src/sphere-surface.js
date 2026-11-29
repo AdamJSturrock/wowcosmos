@@ -90,9 +90,10 @@ const fragmentSource = `
   void main() {
     vec2 xy = (gl_FragCoord.xy - center) / radius;
     float d = length(xy);
+    bool dream = cloudMode > 3.5;
     if (d > 1.0) {
       float haze = exp(-40.0 * (d - 1.0)) * 0.44;
-      gl_FragColor = vec4(0.30, 0.61, 0.66, haze);
+      gl_FragColor = vec4(dream ? vec3(0.23, 0.85, 0.49) : vec3(0.30, 0.61, 0.66), haze);
       return;
     }
 
@@ -129,7 +130,15 @@ const fragmentSource = `
     vec3 point = vec3(xy.x * cos(yaw) + sourceZ * sin(yaw), sourceY,
                       sourceZ * cos(yaw) - xy.x * sin(yaw));
     art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
-    if (cloudMode > 0.0) {
+    if (dream) {
+      float turn = cloudTime * 6.2831853;
+      vec3 drift = vec3(cos(turn), sin(turn), cos(turn + 1.5));
+      vec3 wind = point * 6.0 + sin(point.yzx * 6.0 + drift) * 0.92;
+      float mist = grain(wind + drift * 0.74) * 0.60
+                 + grain(wind * 2.1 + drift * 1.2) * 0.27
+                 + grain(wind * 4.1) * 0.13;
+      art = mix(art, vec3(0.53, 0.96, 0.71), smoothstep(0.38, 0.76, mist) * 0.48);
+    } else if (cloudMode > 0.0) {
       float unexplored = smoothstep(0.67, 1.06,
         length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
       if (cloudMode > 2.5) {
@@ -151,7 +160,8 @@ const fragmentSource = `
     float light = max(0.0, dot(normal, normalize(sunDirection)));
     vec3 lit = art * (0.49 + 0.62 * light);
     float edge = pow(1.0 - z, 3.0);
-    vec3 rim = mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), light);
+    vec3 rim = dream ? mix(vec3(0.08, 0.28, 0.17), vec3(0.30, 0.76, 0.49), light)
+                     : mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), light);
     gl_FragColor = vec4(mix(lit, rim, edge * 0.67), 1.0);
   }
 `;
@@ -222,7 +232,8 @@ function gpuSurface(canvas) {
         gl.uniform4f(locations.nativeRect, (x - left) / width, (y - top) / height, w / width, h / height);
       }
       gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
-      gl.uniform1f(locations.cloudMode, world === 'draenor' ? 1 : world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
+      gl.uniform1f(locations.cloudMode, world === 'emerald-dream' ? 4 : world === 'draenor' ? 1 :
+        world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
@@ -307,6 +318,7 @@ function softwareSurface(canvas) {
       const [vortexX, vortexY, radiusX, radiusY] = vortex;
       const pitchCosine = Math.cos(view.pitch);
       const pitchSine = Math.sin(view.pitch);
+      const dream = cloudWorld === 'emerald-dream';
       const retailFog = cloudWorld === 'retail-unexplored';
       const fog = cloudWorld === 'unexplored' || retailFog && retailFogVisible(view.yaw, band);
       const [fogCenter, fogRadius] = band;
@@ -322,9 +334,9 @@ function softwareSurface(canvas) {
           if (outside > 1.24) continue;
           const i = (row * w + column) * 4;
           if (outside > 1) {
-            data[i] = 77;
-            data[i + 1] = 156;
-            data[i + 2] = 168;
+            data[i] = dream ? 59 : 77;
+            data[i + 1] = dream ? 217 : 156;
+            data[i + 2] = dream ? 125 : 168;
             data[i + 3] = 110 * Math.exp(-40 * (Math.sqrt(outside) - 1));
             continue;
           }
@@ -371,7 +383,18 @@ function softwareSurface(canvas) {
                 blue += (nativePixels[localPixel + 2] - blue) * weight;
               }
             }
-            if (fog) {
+            if (dream) {
+              const longitude = u * tau;
+              const latitude = Math.PI * (.5 - v);
+              const curve = Math.sin(latitude * 9 + longitude * 2 + driftX) * 1.8;
+              const folds = .5 + .26 * Math.sin(longitude * 6 - latitude * 8 + curve + driftY)
+                + .14 * Math.sin(longitude * 13 + latitude * 22 + curve)
+                + .08 * Math.cos(longitude * 24 - latitude * 41 + driftX);
+              const mist = .39 * smoothStep(.43, .82, folds);
+              red += (135 - red) * mist;
+              green += (245 - green) * mist;
+              blue += (181 - blue) * mist;
+            } else if (fog) {
               const longitude = Math.PI - u * tau;
               const offset = Math.abs(u - fogCenter);
               const latitude = Math.PI * (.5 - v);
@@ -393,9 +416,9 @@ function softwareSurface(canvas) {
           }
           const shade = .49 + .62 * light;
           const rim = (1 - z) ** 3 * .67;
-          data[i] = red * shade * (1 - rim) + (26 + 75 * light) * rim;
-          data[i + 1] = green * shade * (1 - rim) + (59 + 111 * light) * rim;
-          data[i + 2] = blue * shade * (1 - rim) + (71 + 96 * light) * rim;
+          data[i] = red * shade * (1 - rim) + (dream ? 20 + 56 * light : 26 + 75 * light) * rim;
+          data[i + 1] = green * shade * (1 - rim) + (dream ? 71 + 123 * light : 59 + 111 * light) * rim;
+          data[i + 2] = blue * shade * (1 - rim) + (dream ? 43 + 82 * light : 71 + 96 * light) * rim;
           data[i + 3] = 255;
         }
       }

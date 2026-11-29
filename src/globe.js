@@ -114,11 +114,8 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
   if (selected?.id === emeraldDreamEcho.id) {
     const isles = catalog.regionById.get('dragon-isles');
     const plains = catalog.zoneById.get(ancientBough.zone);
-    const [worldX, worldY, spanX, spanY] = textureBounds;
-    const [boughX, boughY] = chartPoint(localZoneChart(isles, plains), ...ancientBough.anchor);
-    const u = (worldXNear(boughX, worldX + spanX / 2) - worldX) / spanX;
-    const [x, y] = project(...chartPoint(regionChart(selected), u, (boughY - worldY) / spanY));
-    if (x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
+    const [x, y, depth] = project(...chartPoint(localZoneChart(isles, plains), ...ancientBough.anchor));
+    if (depth < .13 || x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
     return marker('region', ancientBough.destination, 'Ancient Bough', x, y, '');
   }
   if (selected?.standaloneChart) {
@@ -409,7 +406,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const nativeActive = nativeTileIds && view.scale >= nativeDetailReveal[1];
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
     if (!plane && !brokenWorld && !surface) surface = createSurface(canvas);
-    const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor' ||
+    const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor' || region?.id === emeraldDreamEcho.id ||
       hasRetailFog(region) && retailFogVisible(view.yaw, visibleBase?.fogBand)) && !reducedMotion.matches && !document.hidden;
     const vortex = state.edition === 'retail' ? retailVortex : whirlpoolWorld;
     const [vortexX, vortexY, vortexDepth] = project(...vortex);
@@ -475,7 +472,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       placementCatalog = state.catalog;
       textureKey = overlayKey = undefined;
     }
-    const key = [state.edition, state.region, state.zone, state.city, state.capitals].join();
+    const key = [state.edition, state.expansion.id, state.region, state.zone, state.city, state.capitals].join();
     if (textureKey === key) return;
     textureKey = key;
     if (!isArgus()) argusChart.hidden = true;
@@ -559,6 +556,21 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }));
     }
     return worldBases.get(world);
+  }
+
+  function dreamEchoAt(catalog, expansion) {
+    if (dreamEchoes.get(catalog)?.expansion === expansion) return dreamEchoes.get(catalog).image;
+    const image = baseAt(catalog).then(base => {
+      const visible = id => availableAtExpansion(expansion, id);
+      const land = [...base.regions].flatMap(([id, layer]) => id !== 'vashjir' && visible(id) ? [layer] : []);
+      const islands = base.islands.filter(island => visible(island.id === 'khaz-algar' ? 'khaz-algar' : 'the-maelstrom'));
+      return paintEmeraldDreamEcho([...land, ...islands]);
+    }).catch(error => {
+      if (dreamEchoes.get(catalog)?.image === image) dreamEchoes.delete(catalog);
+      throw error;
+    });
+    dreamEchoes.set(catalog, { expansion, image });
+    return image;
   }
 
   async function canonicalSurface(catalog) {
@@ -823,17 +835,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     try {
       activeAtlas = undefined;
       if (region?.id === emeraldDreamEcho.id) {
-        const base = await baseAt(catalog);
-        if (request !== updateId) return;
-        const { expansion } = state;
-        if (dreamEchoes.get(catalog)?.expansion !== expansion) {
-          const visible = id => availableAtExpansion(expansion, id);
-          const layers = [...base.regions].flatMap(([id, layer]) => id !== 'vashjir' && visible(id) ? [layer] : []);
-          const islands = base.islands.filter(island => visible(island.id || 'the-maelstrom'));
-          dreamEchoes.set(catalog, { expansion, image: paintEmeraldDreamEcho([...layers, ...islands]) });
-        }
-        const { image } = dreamEchoes.get(catalog);
-        install({ catalog }, [{ image, rect: regionChart(region) }], 'region');
+        const image = await dreamEchoAt(catalog, state.expansion);
+        install({ image, regions: new Map(), catalog }, [], 'region');
         return;
       }
       if (region?.id === 'shadowlands') {
@@ -969,7 +972,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return closest && activeChart(closest);
   }
 
-  function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth') {
+  function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth', time = 0) {
     if (destination === 'outland') {
       let preview = outlandPreviews.get(canvas);
       if (!preview) {
@@ -1006,29 +1009,34 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       preview = { surface: createSurface(canvas) };
       worldPreviews.set(canvas, preview);
     }
-    const yaws = { azeroth: initialView.yaw, draenor: 0 };
+    const dream = destination === 'emerald-dream';
+    const expansion = dream ? state.expansion : null;
+    const yaws = { azeroth: initialView.yaw, draenor: 0, 'emerald-dream': initialView.yaw };
     preview.view = { ...initialView, yaw: yaws[destination] + yawOffset };
     preview.light = light;
+    preview.cloudTime = dream ? time % 42000 / 42000 : 0;
     const show = () => {
       const size = 248;
-      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, 0, preview.light);
+      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light);
     };
-    if (preview.catalog === catalog) {
+    if (preview.catalog === catalog && preview.expansion === expansion) {
       if (preview.ready) show();
       return preview.view;
     }
     preview.catalog = catalog;
+    preview.expansion = expansion;
     preview.ready = false;
     const region = catalog.regionById.get(destination);
-    const layers = region ? regionLayer(catalog, region).then(layer => [layer]) : Promise.resolve([]);
-    Promise.all([baseAt(catalog, region), layers]).then(([base, details]) => {
-      if (preview.catalog !== catalog) return;
+    const layers = !dream && region ? regionLayer(catalog, region).then(layer => [layer]) : Promise.resolve([]);
+    const map = dream ? dreamEchoAt(catalog, expansion).then(image => ({ image })) : baseAt(catalog, region);
+    Promise.all([map, layers]).then(([base, details]) => {
+      if (preview.catalog !== catalog || preview.expansion !== expansion) return;
       const atmosphere = catalog.id !== 'retail' ? 'unexplored' : hasRetailFog(region) ? 'retail-unexplored' : region?.world;
       preview.surface.texture(base.image, details, atmosphere, undefined, base.fogBand);
       preview.ready = true;
       show();
     }).catch(() => {
-      if (preview.catalog === catalog) preview.catalog = undefined;
+      if (preview.catalog === catalog && preview.expansion === expansion) preview.catalog = undefined;
     });
     return preview.view;
   }
@@ -1070,6 +1078,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     cameraMotion = null;
     Object.assign(flatPose, outlandPose);
     const region = currentRegion();
+    if (region?.id === emeraldDreamEcho.id) {
+      const { point, scale } = focusFor(region);
+      Object.assign(view, centeredView(...point, scale));
+      schedule();
+      return;
+    }
     if (region?.world === 'skywall') {
       const { point, scale } = focusFor(region);
       flatFocus = point;
@@ -1177,7 +1191,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function landAt(clientX, clientY) {
-    if (standaloneZone() || state.region === 'shadowlands' && state.zone) return null;
+    if (state.region === emeraldDreamEcho.id || standaloneZone() || state.region === 'shadowlands' && state.zone) return null;
     if (!size[0] || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
     const rect = element.getBoundingClientRect();
     const region = currentRegion();
