@@ -5,6 +5,7 @@ import { paintedFlights } from './painted-flights.js';
 import { buildPaintedTravel } from './painted-travel.js';
 import { routes, stops } from './travel.js';
 import { aqScarabWall, zulGurub } from './aq-layout.js';
+import { coiledVaultEntrances, coiledVaults } from './midnight-surface.js';
 import { theramoreMap } from './kalimdor-art-layout.js';
 import { subdividePath, visiblePath } from './sphere.js';
 
@@ -134,6 +135,19 @@ function raidEntrance(state, project, width, height) {
     <title>${escape(entrance.name)}</title><circle r="8"/><text y="3.5">◈</text></g>`;
 }
 
+function coiledVaultGates(state, project, width, height) {
+  if (state.edition !== 'retail' || state.zone !== coiledVaults.parentZone) return '';
+  const zone = state.catalog.zoneById.get(state.zone);
+  const frame = localZoneChart(state.catalog.regionById.get(zone.region), zone);
+  const name = escape(coiledVaults.name);
+  return coiledVaultEntrances.map(anchor => {
+    const point = showPoint(project, chartPoint(frame, ...anchor), width, height);
+    return point && `<g class="map-target painted-hub aq-gate" data-action="zone" data-id="${coiledVaults.id}"
+      role="button" tabindex="0" aria-label="${name} entrance" transform="translate(${point.join(',')})">
+      <title>${name}</title><circle r="8"/><text y="3.5">◈</text></g>`;
+  }).filter(Boolean).join('');
+}
+
 function underwaterEntrance(state, project, width, height) {
   const region = state.catalog.regionById.get('vashjir');
   if (!region) return '';
@@ -160,5 +174,6 @@ export function drawPaintedOverlays(state, project, width, height, scale, base, 
   if (world && world !== 'azeroth') return interaction;
   return factionOverlay(state, project, coastClips) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
-    raidEntrance(state, project, width, height) + underwaterEntrance(state, project, width, height) + skydockOverlay(state, project, width, height);
+    raidEntrance(state, project, width, height) + underwaterEntrance(state, project, width, height) +
+    coiledVaultGates(state, project, width, height) + skydockOverlay(state, project, width, height);
 }

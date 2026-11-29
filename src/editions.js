@@ -16,6 +16,8 @@ import { easternArtwork } from './eastern-art-layout.js';
 import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
 import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
 import { flatMapExtent } from './flat-map.js';
+import { midnightCharts } from './midnight-offworld.js';
+import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
@@ -60,7 +62,9 @@ const foreverCapitals = cities.map(city => {
 });
 
 function createEdition(id, name, regions, places, image, art, summary) {
-  const layouts = id === 'forever' ? capitalLayouts : id === 'classic' ? classicCapitalLayouts : { 'gilneas-city': gilneasCityLayout };
+  const layouts = id === 'forever' ? capitalLayouts : id === 'classic' ? classicCapitalLayouts : {
+    'gilneas-city': gilneasCityLayout, 'silvermoon-city': silvermoonLayout,
+  };
   const landmarks = new Map(foreverZones.map(zone => [zone.id, zone]));
   const zones = places.map(raw => {
     const inherited = id === 'classic' && landmarks.get(raw.id);
@@ -81,9 +85,10 @@ function createEdition(id, name, regions, places, image, art, summary) {
     id, name, regions, zones, image, art, summary,
     regionById: new Map(regions.map(region => [region.id, region])),
     zoneById: new Map(zones.map(zone => [zone.id, zone])),
-    worlds: ['azeroth', ...new Set(regions.filter(region => !region.surfaceParent).map(region => region.world).filter(world => world && world !== 'azeroth' && world !== 'skywall'))],
+    worlds: ['azeroth', ...new Set(regions.filter(region => !region.surfaceParent && !region.mapParent)
+      .map(region => region.world).filter(world => world && world !== 'azeroth' && world !== 'skywall'))],
     targets: new Map(regions.map(region => [region.id, zoneTargets(
-      zones.filter(zone => zone.region === region.id && zone.kind !== 'capital' && zone.id !== region.id), regionChart(region), id === 'forever' ? foreverZoneOutlines : id === 'classic' ? classicZoneOutlines : {},
+      zones.filter(zone => zone.region === region.id && zone.kind !== 'capital' && zone.id !== region.id && !zone.parentZone), regionChart(region), id === 'forever' ? foreverZoneOutlines : id === 'classic' ? classicZoneOutlines : {},
     )])),
   };
 }
@@ -103,6 +108,10 @@ const retailLayout = {
 };
 
 function scaleRetailRegion(region) {
+  if (region.id === 'quelthalas') {
+    const easternKingdoms = retailRegions.find(parent => parent.id === 'eastern-kingdoms');
+    return registerQuelThalas(region, scaleRetailRegion(easternKingdoms));
+  }
   const layout = retailLayout[region.id];
   if (!layout) return region;
   const [x, y, scale] = layout;
@@ -130,16 +139,15 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion, vashjirRegion],
-    [...retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id],
-      ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) })), deepholm, ...goblinStartingZones, ...vashjirZones,
+  retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion, vashjirRegion, ...midnightCharts],
+    [...retailZones.map(zone => ({ ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
+      ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) })), deepholm, ...goblinStartingZones, ...vashjirZones, coiledVaults,
       { ...aqOutdoor, zone: undefined }],
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };
 
 export function regionAnchor(edition, region) {
   if (edition === 'forever' || edition === 'classic') return illustratedRegionAnchor(region.id);
-  if (region.id === 'quelthalas' && edition === 'retail') return chartPoint(worldChart, .923, .282);
   const anchor = region.layoutAnchor || region.anchor || center(region.bounds);
   return chartPoint(worldChart, ...anchor);
 }

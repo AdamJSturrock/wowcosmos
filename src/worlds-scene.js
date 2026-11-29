@@ -1,4 +1,5 @@
 import { drawWorldsSky } from './worlds-sky.js';
+import { createMoonInspector, drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
 
 const choices = [
@@ -49,6 +50,18 @@ function randomAt(x, y, seed) {
 const mix = (a, b, t) => a + (b - a) * t;
 const range = (value, min, max) => Math.max(min, Math.min(max, value));
 const ease = value => value * value * (3 - 2 * value);
+
+const chartSway = {
+  azeroth: { arc: .23, period: 74000 },
+  draenor: { arc: .17, period: 66000 },
+};
+
+function previewYaw(id, time) {
+  const chart = chartSway[id];
+  if (!chart) return Math.sin(time / 14000) * .34;
+  const start = ease(Math.min(1, time / 4200));
+  return start * chart.arc * Math.sin(time * (2 * Math.PI) / chart.period);
+}
 
 function noise(x, y, seed) {
   const u = Math.floor(x);
@@ -212,27 +225,47 @@ function addObservatory(element) {
   return launcher;
 }
 
-function addMoonDetails(element) {
+function addMoonDetails(element, reducedMotion) {
   const dialog = document.createElement('dialog');
-  dialog.className = 'worlds-observatory-dialog worlds-moon-dialog';
+  dialog.className = 'worlds-observatory-dialog worlds-moon-dialog worlds-moon-inspector';
   dialog.setAttribute('aria-labelledby', 'worlds-moon-title');
   dialog.innerHTML = `
     <header>
       <div><h2 id="worlds-moon-title"></h2><p>A moon of Azeroth</p></div>
       <form method="dialog"><button type="submit" aria-label="Close moon details" autofocus>×</button></form>
     </header>
+    <div class="worlds-moon-stage">
+      <canvas width="480" height="480" tabindex="0" aria-describedby="worlds-moon-controls"></canvas>
+      <div class="worlds-moon-buttons" role="group" aria-label="Moon view controls">
+        <button type="button" data-moon-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" data-moon-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-moon-reset>Reset view</button>
+      </div>
+    </div>
+    <p class="worlds-moon-guide" id="worlds-moon-controls">Drag or use arrow keys to rotate. Scroll or use + and − to zoom.</p>
     <p class="worlds-moon-description"></p>
+    <p class="worlds-moon-credit">The visible faces use Blizzard sky art. The far sides are illustrated.</p>
     <footer>
+      <a href="https://www.wowhead.com/news/secrets-of-the-moon-elune-themed-weapons-and-new-moon-texture-found-in-327780" target="_blank" rel="noopener">Sky art reference ↗</a>
       <a href="https://worldofwarcraft.blizzard.com/en-us/media/short-story/elegy" target="_blank" rel="noopener">Blizzard’s <i>Elegy</i> ↗</a>
       <a href="https://www.scholastic.ca/books/app/webroot/img/pdfs/9781338029376.pdf" target="_blank" rel="noopener"><i>Warcraft: Traveler</i> ↗</a>
     </footer>`;
   const title = dialog.querySelector('h2');
   const description = dialog.querySelector('.worlds-moon-description');
+  const canvas = dialog.querySelector('canvas');
+  const orbit = createMoonInspector(canvas, reducedMotion);
+  for (const button of dialog.querySelectorAll('[data-moon-zoom]')) {
+    button.addEventListener('click', () => orbit.zoom(button.dataset.moonZoom === 'in' ? 1.13 : 1 / 1.13));
+  }
+  dialog.querySelector('[data-moon-reset]').addEventListener('click', orbit.reset);
+  dialog.addEventListener('close', orbit.close);
   element.append(dialog);
-  return moon => {
+  return (moon, light) => {
     title.textContent = moon.name;
     description.textContent = moon.description;
+    canvas.setAttribute('aria-label', `Interactive globe of ${moon.name}`);
     dialog.showModal();
+    orbit.open(moon.id, light);
   };
 }
 
@@ -285,7 +318,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   element.append(sun);
   addSunDetails(element, sun);
 
-  const showMoonDetails = addMoonDetails(element);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const directions = new Map();
+  const showMoonDetails = addMoonDetails(element, reducedMotion);
   const satellites = moons.map(info => {
     const { id, name } = info;
     const moon = document.createElement('button');
@@ -295,15 +330,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     moon.title = `${name} · Moon of Azeroth`;
     moon.setAttribute('aria-label', `${name}, moon of Azeroth`);
     moon.setAttribute('aria-haspopup', 'dialog');
-    const disc = document.createElement('span');
-    disc.className = 'worlds-moon-disc';
-    disc.setAttribute('aria-hidden', 'true');
+    const disc = createBody('worlds-moon-disc', 104);
     const label = document.createElement('span');
     label.textContent = name;
     moon.append(disc, label);
-    moon.addEventListener('click', () => showMoonDetails(info));
+    moon.addEventListener('click', () => showMoonDetails(info, directions.get(id)));
     element.append(moon);
-    return [id, moon];
+    return { id, button: moon, globe: disc };
   });
 
   const bodies = choices.map(({ id, name, story, seed }) => {
@@ -325,11 +358,16 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
 
   const observatory = addObservatory(element);
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const predacea = document.createElement('button');
+  predacea.className = 'worlds-portal';
+  predacea.type = 'button';
+  predacea.hidden = true;
+  predacea.dataset.world = 'predacea';
+  predacea.innerHTML = '<span aria-hidden="true">◈</span><strong>Predacea</strong><small>Voidstorm</small>';
+  predacea.addEventListener('click', () => onSelect('predacea'));
+  element.append(predacea);
   const [azeroth] = bodies;
-  const spinning = bodies.filter(({ id }) => id !== 'outland');
   const painted = new Set();
-  const directions = new Map();
   let edition = 'retail';
   let available = new Set(choices.map(world => world.id));
   let frame = 0;
@@ -338,15 +376,16 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   let lastBackground;
   const nextDraw = new Map();
 
-  function paint({ id, globe, seed }, time) {
+  function paint(body, time) {
+    const { id, globe, seed } = body;
     const light = directions.get(id);
-    const yaw = id === 'draenor' ? (time / 30000) % (2 * Math.PI) : Math.sin(time / 14000) * 0.34;
+    const yaw = previewYaw(id, time);
     painted.add(id);
     if (id === 'azeroth') {
-      if (renderAzeroth) renderAzeroth(globe, edition, yaw, light);
+      if (renderAzeroth) body.view = renderAzeroth(globe, edition, yaw, light);
       else drawBody(globe, id, seed, yaw, light);
-    } else if (id === 'draenor' || id === 'argus') {
-      renderDestination?.(globe, id, yaw, light);
+    } else if (renderDestination) {
+      body.view = renderDestination(globe, id, yaw, light);
     } else {
       drawMapFragments(globe, id).catch(() => painted.delete(id));
     }
@@ -354,18 +393,32 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   const isVisible = () => !element.hidden && !document.hidden && element.clientWidth > 0 && element.clientHeight > 0;
   const canAnimate = () => isVisible() && !reducedMotion.matches;
+  const moonViews = new Map();
+
+  function paintSatellite(moon, time) {
+    const texture = moonViews.get(moon.id);
+    if (!texture) return;
+    const yaw = time * (moon.id === 'white-lady' ? -.000075 : .00011);
+    drawMoon(moon.globe, texture, { yaw }, directions.get(moon.id));
+    moon.button.dataset.textured = '';
+  }
 
   function tick(time) {
     frame = 0;
     if (!canAnimate()) return;
     if (lastTime === undefined) {
-      spinning.forEach(({ id }, index) => nextDraw.set(id, time + index * 32));
+      bodies.forEach(({ id }, index) => nextDraw.set(id, time + index * 32));
     } else clock += Math.min(45, time - lastTime);
     lastTime = time;
-    for (const body of spinning) {
-      if (!available.has(body.id) || time < nextDraw.get(body.id)) continue;
+    for (const body of bodies) {
+      if (!available.has(body.id) || body.button.hasAttribute('data-handoff') || time < nextDraw.get(body.id)) continue;
       paint(body, clock);
       nextDraw.set(body.id, time + 95);
+    }
+    for (const moon of satellites) {
+      if (time < (nextDraw.get(moon.id) || 0)) continue;
+      paintSatellite(moon, clock);
+      nextDraw.set(moon.id, time + 150);
     }
     frame = requestAnimationFrame(tick);
   }
@@ -397,7 +450,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       drawBody(sunArt, 'sun');
       painted.add('sun');
     }
-    const objects = [['sun', sun], ...bodies.map(body => [body.id, body.button]), ...satellites];
+    const objects = [['sun', sun], ...[...bodies, ...satellites].map(body => [body.id, body.button])];
     for (const [id, node] of objects) {
       const position = layout[id] || (narrow ? compact : desktop)[id];
       const [x, y, diameter] = position;
@@ -414,20 +467,44 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       }
     }
     for (const body of bodies) {
-      if (available.has(body.id) && (!painted.has(body.id) || reducedMotion.matches && spinning.includes(body))) paint(body, clock);
+      if (available.has(body.id) && (!painted.has(body.id) || reducedMotion.matches)) paint(body, clock);
     }
+    for (const moon of satellites) paintSatellite(moon, clock);
     const backgroundKey = [width, height, window.devicePixelRatio, edition, ...available].join('/');
     if (backgroundKey !== lastBackground) {
       drawBackground(background, width, height, layout, available);
       lastBackground = backgroundKey;
     }
   };
+  for (const moon of satellites) loadMoonSurface(moon.id).then(texture => {
+    moonViews.set(moon.id, texture);
+    if (isVisible()) paintSatellite(moon, clock);
+  });
   const observer = new ResizeObserver(resize);
   observer.observe(element);
   document.addEventListener('visibilitychange', resize);
   reducedMotion.addEventListener('change', syncMotion);
 
   return {
+    pose(id) {
+      const body = bodies.find(body => body.id === id);
+      if (!body?.view || body.button.disabled) return null;
+      const stage = element.getBoundingClientRect();
+      const card = body.globe.getBoundingClientRect();
+      if (!card.width || !card.height) return null;
+      return {
+        center: [card.left + card.width / 2 - stage.left, card.top + card.height / 2 - stage.top],
+        radius: card.width * .4,
+        view: body.view,
+        light: directions.get(id),
+      };
+    },
+    handoff(id, direction) {
+      if (direction) element.dataset.handoff = direction;
+      else delete element.dataset.handoff;
+      for (const body of bodies) body.button.toggleAttribute('data-handoff', body.id === id);
+      element.inert = Boolean(direction);
+    },
     refresh({ edition: nextEdition = 'retail', availableWorlds } = {}) {
       const changed = nextEdition !== edition;
       edition = nextEdition;
@@ -439,6 +516,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       }
       observatory.inert = edition !== 'retail';
       observatory.toggleAttribute('data-unavailable', observatory.inert);
+      predacea.hidden = !available.has('predacea');
       if (changed) painted.delete(azeroth.id);
       resize();
     },

@@ -82,8 +82,8 @@ function renderNebula(compact, nether) {
   return canvas;
 }
 
-function drawStars(context, width, height, nether) {
-  const random = randomFrom(nether ? 'nether-starlight' : 'great-dark-starlight');
+function drawStars(context, width, height, theme) {
+  const random = randomFrom(`${theme}-starlight`);
   const count = Math.min(770, Math.max(85, Math.round(width * height / 1450)));
   for (let index = 0; index < count; index++) {
     const x = random() * width;
@@ -93,7 +93,7 @@ function drawStars(context, width, height, nether) {
     const warm = random() > .84;
     const radius = .26 + brightness ** 3.7 * .78;
     context.globalAlpha = (.17 + brightness * .59) * (1 - .29 * v ** 2);
-    context.fillStyle = warm ? '#f5d8b7' : '#bfdcf7';
+    context.fillStyle = theme === 'voidstorm' ? '#a9c6ff' : warm ? '#f5d8b7' : '#bfdcf7';
     context.beginPath();
     context.arc(x, y, radius, 0, tau);
     context.fill();
@@ -137,16 +137,72 @@ function renderSkywall(compact) {
   return canvas;
 }
 
+function renderVoidstorm(compact, cloudsOnly) {
+  const canvas = document.createElement('canvas');
+  canvas.width = compact ? 470 : 720;
+  canvas.height = compact ? 620 : 470;
+  const context = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const pixels = context.createImageData(width, height);
+  for (let row = 0; row < height; row++) {
+    const v = row / (height - 1);
+    for (let column = 0; column < width; column++) {
+      const u = column / (width - 1);
+      const x = u * (compact ? 1.08 : 1.65);
+      const index = (row * width + column) * 4;
+      const { data } = pixels;
+      if (cloudsOnly) {
+        const roll = clouds(x * 3.2 + 10, v * 4.2, 736);
+        const veil = clouds(x * 4.05 + 2, v * 7.6 + roll * 2.2, 767);
+        const shoulder = taper(v - .48 + (roll - .5) * .54, .36);
+        const fleck = noise(x * 26, v * 40, 799);
+        data[index] = 70 + veil * 61;
+        data[index + 1] = 35 + veil * 37;
+        data[index + 2] = 124 + veil * 58;
+        data[index + 3] = 132 * shoulder * fade(Math.max(0, Math.min(1, (veil - .32) * 2.1))) * (.76 + fleck * .24);
+        continue;
+      }
+      const pullX = x - (compact ? .91 : 1.43);
+      const pullY = v + .12;
+      const swirl = Math.atan2(pullY, pullX) + Math.hypot(pullX, pullY) * 2.2;
+      const shift = clouds(x * 3.4 + Math.cos(swirl), v * 3.6 + Math.sin(swirl), 640) - .5;
+      const dust = clouds(x * 6.1 + shift * 1.7, v * 7.4 - shift, 663);
+      const arc = Math.hypot(pullX * .79, pullY) - .56 - shift * .23;
+      const filaments = dust * (taper(arc, .13) + .37 * taper(arc + .116, .034)) * taper(u - .85, .65);
+      const billow = taper(v - .43 + .19 * Math.sin(x * 3.1) + shift * .4, .31)
+        * fade(Math.max(0, (dust - .18) * 1.16));
+      const horizonHeight = .85 + Math.sin(x * 2.9) * .048;
+      const horizon = taper(v - horizonHeight - shift * .11, .092) * taper(u - .10, .57) * (.43 + dust * .57);
+      const light = taper(v - horizonHeight + .005 - shift * .11, .013) * horizon;
+      const shadow = 1 - .33 * taper(v - .51, .29) * taper(u - .50, .35);
+      const grain = (hash(column, row, 682) - .5) * 2.2;
+      data[index] = 6 + (53 * filaments + 32 * billow + 45 * horizon + 19 * light) * shadow + grain;
+      data[index + 1] = 7 + (24 * filaments + 23 * billow + 9 * horizon + 6 * light) * shadow + grain;
+      data[index + 2] = 23 + (78 * filaments + 45 * billow + 39 * horizon + 17 * light) * shadow + grain;
+      data[index + 3] = 255;
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 export function drawWorldsSky(context, width, height, variant = 'space') {
   if (!width || !height) return;
   const nether = variant === 'nether';
   const compact = width / height < .93;
   const skywall = variant === 'skywall';
+  const voidstorm = variant === 'voidstorm' || variant === 'voidstorm-clouds';
   const key = `${variant}:${compact}`;
-  if (!skies.has(key)) skies.set(key, skywall ? renderSkywall(compact) : renderNebula(compact, nether));
+  if (!skies.has(key)) {
+    const image = voidstorm ? renderVoidstorm(compact, variant === 'voidstorm-clouds') :
+      skywall ? renderSkywall(compact) : renderNebula(compact, nether);
+    skies.set(key, image);
+  }
 
   context.save();
   context.drawImage(skies.get(key), 0, 0, width, height);
-  if (!skywall) drawStars(context, width, height, nether);
+  if (!skywall && variant !== 'voidstorm-clouds') {
+    drawStars(context, width, height, variant === 'space' ? 'great-dark' : variant);
+  }
   context.restore();
 }

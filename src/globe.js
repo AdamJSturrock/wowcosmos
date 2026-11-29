@@ -4,8 +4,9 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, unprojectSphere } from './sphere.js';
 import { createSurface } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
-import { argusFocus, createArgusSurface } from './argus-surface.js';
+import { argusFocus, createArgusSurface, createPlanarCrust, drawOutlandPreview, outlandPose } from './argus-surface.js';
 import { maskRegion } from './region-mask.js';
+import { restoreMidnightNorthernCoast } from './midnight-surface.js';
 import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-coasts.js';
 import { overviewTitleRepair, retailDetailReveal, retailOverviewPaint, retailRegionOverview } from './retail-overview.js';
 import { clipDraenorArtwork, draenorOceanTint } from './draenor-layout.js';
@@ -15,16 +16,21 @@ import { paintedOcean } from './ocean-texture.js';
 import { nearbyZones, zoneMosaic } from './zone-mosaic.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
-import { clipMapFragments } from './worlds-fragments.js';
+import { clipMapFragments, mapFragments } from './worlds-fragments.js';
+import { midnightPortalLinks, prepareMidnightChart } from './midnight-offworld.js';
 import { drawSeaIllustrations } from './sea-illustrations.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { clipDragonIslesSurface, zaralekEntrance } from './dragon-isles-layout.js';
 import { focusFor, regionAnchor } from './editions.js';
 import { chartPoint, composeChart, composeRetailWorld, localZoneChart, regionChart, retailVortex, retailVortexTexture, targetPath, zoneAt } from './map-projection.js';
 
-const isAzeroth = region => !region.world || region.world === 'azeroth';
+const isAzeroth = region => (!region.world || region.world === 'azeroth') && !region.mapParent;
 const inside = (x, y, [left, top, width, height]) =>
   x >= left && x <= left + width && y >= top && y <= top + height;
+const chartLight = [-.48, .62, .76];
+const cameraCenter = (width, height) => [width * .5, height * (width < 580 ? .46 : .49)];
+const cameraRadius = (width, height) => Math.min(width * .49, height * .463);
+const mixVector = (start, end, time) => start.map((value, i) => value + (end[i] - value) * time);
 
 function marker(kind, id, label, x, y, path, active = false, coast) {
   const text = escape(label);
@@ -52,7 +58,24 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed) 
   }
   const visibleRegions = selected && !isAzeroth(selected) ? [selected] :
     catalog.regions.filter(isAzeroth);
-  return visibleRegions.map(region => regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed)).join('');
+  return visibleRegions.map(region => regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed)).join('') +
+    portalOverlay(state, selected, project, width, height);
+}
+
+function portalOverlay(state, region, project, width, height) {
+  if (!region || state.edition !== 'retail') return '';
+  const links = midnightPortalLinks[state.city || state.zone || region.id] || [];
+  return links.map(({ destination, id, name, zone, anchor }) => {
+    const place = zone && state.catalog.zoneById.get(zone);
+    const frame = place ? localZoneChart(region, place) : regionChart(region);
+    const [x, y, depth] = project(...chartPoint(frame, ...anchor));
+    if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
+    const label = escape(name);
+    return `<g class="map-target cave-entrance midnight-portal" data-action="${destination ? 'region' : 'portal'}"
+      data-id="${destination || id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+      <title>${label}</title><circle r="10"/><path d="M0 -6 5 0 0 6 -5 0ZM0 -3 -2.5 0 0 3 2.5 0Z" fill-rule="evenodd"/>
+    </g>`;
+  }).join('');
 }
 
 function regionOverlay(state, region, project, width, height, coast, detailed) {
@@ -97,17 +120,45 @@ function regionOverlay(state, region, project, width, height, coast, detailed) {
   }).join('');
 }
 
+const crustPlanes = new Set(['outland', 'mardum']);
+
+function createPlanarSurface(canvas, region) {
+  if (crustPlanes.has(region.id)) return createPlanarCrust(canvas, region.id);
+  const map = createFlatMap(canvas);
+  return {
+    texture: map.texture,
+    project: projectFlat,
+    chartAt(x, y, focus, center, density, _pose, requireArtwork = false) {
+      const point = unprojectFlat(x, y, focus, center, density);
+      return !requireArtwork || map.contains(...point) ? point : null;
+    },
+    draw(width, height, center, focus, density, { scale }) {
+      map.draw(width, height, center, focus, density, scale);
+    },
+  };
+}
+
 export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   const canvas = element.querySelector('canvas');
   const overlay = element.querySelector('svg');
-  const flatCanvas = document.createElement('canvas');
-  flatCanvas.className = 'globe-surface';
-  flatCanvas.setAttribute('aria-hidden', 'true');
-  flatCanvas.hidden = true;
-  element.insertBefore(flatCanvas, overlay);
-  const flatSurface = createFlatMap(flatCanvas);
+  const flatCanvases = new Map();
+  const flatSurfaces = new Map();
+
+  function planarSurface(region) {
+    if (flatSurfaces.has(region.id)) return flatSurfaces.get(region.id);
+    const model = document.createElement('canvas');
+    model.className = 'globe-surface';
+    model.setAttribute('aria-hidden', 'true');
+    model.hidden = true;
+    element.insertBefore(model, overlay);
+    const renderer = createPlanarSurface(model, region);
+    flatCanvases.set(region.id, model);
+    flatSurfaces.set(region.id, renderer);
+    return renderer;
+  }
+  let flatSurface;
   const argusCanvas = document.createElement('canvas');
-  argusCanvas.className = 'globe-surface';
+  argusCanvas.className = 'globe-surface argus-crust';
   argusCanvas.setAttribute('aria-hidden', 'true');
   argusCanvas.hidden = true;
   element.insertBefore(argusCanvas, overlay);
@@ -116,22 +167,25 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   argusChart.alt = '';
   argusChart.hidden = true;
   element.insertBefore(argusChart, overlay);
-  const skies = ['space', 'nether', 'skywall'].map(variant => {
+  const skies = ['space', 'nether', 'skywall', 'voidstorm', 'voidstorm-clouds'].map(variant => {
     const sky = document.createElement('canvas');
     sky.className = `globe-sky globe-sky-${variant}`;
     sky.setAttribute('aria-hidden', 'true');
     element.insertBefore(sky, canvas);
-    return { sky, variant };
+    return { sky, variant, theme: variant === 'voidstorm-clouds' ? 'voidstorm' : variant };
   });
   const pointers = new Map();
   const view = { ...initialView };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let cameraMotion;
+  let handoffFrame;
   let lastFrame = 0;
   let overlayKey;
   let surface;
   let argus;
   let argusArtwork;
+  let mardumThumb;
+  let mardumThumbLoading;
   let textureKey;
   const images = new Map();
   const continentMosaics = new Map();
@@ -144,6 +198,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   let viewportTimer;
   const worldPreviews = new WeakMap();
   const argusPreviews = new WeakMap();
+  const outlandPreviews = new WeakMap();
   let drawnPlace;
   let drawnWide;
   let zoomPause = 0;
@@ -154,6 +209,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   let radius = 1;
   let flatFocus = [600, 416];
   let flatTransform;
+  const flatPose = { ...outlandPose };
   let dragOrigin;
   let dragged = false;
   let lastAction;
@@ -163,11 +219,31 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   const isArgus = () => state.region === 'argus';
 
   const project = (x, y) => {
-    if (flatTransform) return projectFlat(x, y, ...flatTransform);
+    if (flatTransform) return flatSurface?.project(x, y, ...flatTransform) || [0, 0, -1];
     const [sx, sy, depth] = isArgus() ? argus?.project(x, y, view) || [0, 0, -1] : projectSphere(x, y, view);
     return [center[0] + sx * radius, center[1] - sy * radius, depth];
   };
   const unproject = (x, y) => isArgus() ? argus?.pick(x, y, view) : unprojectSphere(x, y, view);
+
+  function nearbyDestinations(width, height) {
+    if (!isArgus() || state.zone) return '';
+    const mardumX = width * (width < 600 ? .27 : .37);
+    const shipX = width * (width < 600 ? .73 : .56);
+    const y = Math.max(59, height * .075);
+    const card = ({ id, kind, name, description, x, picture, note }) =>
+      `<g class="map-target nearby-destination" transform="translate(${x},${y})"
+        data-action="${kind}" data-id="${id}" role="button" tabindex="0" aria-label="${name}">
+        <title>${description}</title><rect class="nearby-destination-hit" x="-58" y="-33" width="116" height="80" rx="13"/>
+        ${picture}<text class="nearby-destination-label" y="30">${name}</text>
+        ${note ? `<text class="nearby-destination-note" y="44">${note}</text>` : ''}</g>`;
+    return card({ id: 'mardum', kind: 'region', name: 'Mardum', x: mardumX, note: 'Twisting Nether',
+      description: 'Mardum, the Shattered Abyss · Twisting Nether',
+      picture: mardumThumb ? `<image x="-43" y="-35" width="86" height="55" href="${mardumThumb}"/>` :
+        '<circle cx="0" cy="-8" r="17" fill="#172f27" stroke="#a7d270"/><path fill="#a7d270" d="m0-21 12 10-7 13-9 2-10-12 4-10Z"/>' }) +
+      card({ id: 'the-vindicaar', kind: 'zone', name: 'The Vindicaar', x: shipX,
+        description: 'The Vindicaar · Lightforged vessel',
+        picture: '<path class="vindicaar-symbol" d="M0-31 21 7 7 0 0 16-7 0-21 7Z"/><path class="vindicaar-light" d="M0-21 4-7 0 0-4-7Z"/>' });
+  }
 
   function render(now) {
     requested = false;
@@ -176,9 +252,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const height = element.clientHeight;
     if (!width || !height) return;
     if (cameraMotion) {
+      cameraMotion.started ??= now;
       const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
-      const eased = 1 - (1 - Math.max(0, t)) ** 3;
-      const { start, target, distance } = cameraMotion;
+      const time = Math.max(0, t);
+      const { start, target, distance, handoff } = cameraMotion;
+      const eased = handoff ? time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
+      if (handoff) handoffFrame = {
+        center: mixVector(handoff.startCenter, handoff.targetCenter, eased),
+        light: mixVector(handoff.startLight, handoff.targetLight, eased),
+        chartProgress: handoff.opening ? eased : 1 - eased,
+      };
       if (cameraMotion.flatPoint) {
         flatFocus = cameraMotion.startPoint.map((value, i) => value + (cameraMotion.flatPoint[i] - value) * eased);
       } else {
@@ -195,24 +278,27 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const region = currentRegion();
     const world = region?.world;
     const plane = region?.projection === 'plane';
+    element.toggleAttribute('data-subterranean', plane && region.world === 'azeroth' && Boolean(region.mapParent));
     const brokenWorld = isArgus();
     element.dataset.projection = plane ? 'plane' : brokenWorld ? 'fragments' : 'globe';
-    flatCanvas.hidden = !plane;
+    element.dataset.planeWorld = plane ? region.id : '';
+    flatSurface = plane ? flatSurfaces.get(region.id) : undefined;
+    for (const [id, model] of flatCanvases) model.hidden = !plane || id !== region.id;
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
-    const nether = world === 'outland' || world === 'draenor';
-    const skyType = world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
+    const nether = world === 'outland' || world === 'draenor' || world === 'mardum';
+    const skyType = world === 'predacea' ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
-    for (const { sky, variant } of skies) {
-      if (variant !== 'space' && variant !== skyType || sky.width === width && sky.height === height) continue;
+    for (const { sky, variant, theme } of skies) {
+      if (theme !== 'space' && theme !== skyType || sky.width === width && sky.height === height) continue;
       sky.width = width;
       sky.height = height;
       drawWorldsSky(sky.getContext('2d'), width, height, variant);
     }
     size = [width, height];
-    center = [width * .5, height * (width < 580 ? .46 : .49)];
-    radius = Math.min(width * .49, height * .463) * view.scale;
-    flatTransform = plane ? [flatFocus, center, flatPixels(region)] : undefined;
+    center = handoffFrame?.center || cameraCenter(width, height);
+    radius = cameraRadius(width, height) * view.scale;
+    flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
     if (!plane && !brokenWorld && !surface) surface = createSurface(canvas);
     const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor') && !reducedMotion.matches && !document.hidden;
     const vortex = state.edition === 'retail' ? retailVortex : whirlpoolWorld;
@@ -221,12 +307,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       vortexY > -80 && vortexY < height + 80;
     const animated = !plane && (state.edition !== 'retail' || !state.region) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
-    const camera = plane ? flatFocus : [view.yaw, view.pitch];
-    const key = [width, height, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.region, state.zone, state.city].join();
+    const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.region, state.zone, state.city].join();
     if (key !== overlayKey) {
       overlayKey = key;
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      const azeroth = (state.catalog.regionById.get(state.region)?.world || 'azeroth') === 'azeroth';
+      const azeroth = !region || isAzeroth(region);
       const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
       const coastClips = new Map();
       for (const [id, layer] of base?.regions || []) {
@@ -240,15 +326,19 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       overlay.innerHTML = brokenWorld && !argusChart.hidden ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition,
           state.region === 'kalimdor' && state.edition !== 'retail' ? regionChart(state.catalog.regionById.get('kalimdor')) : undefined) : '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
-          artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined), coastClips);
+          artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined),
+          coastClips) + nearbyDestinations(width, height);
       lastFrame = -Infinity;
     }
     if (now - lastFrame >= (plane || brokenWorld ? 0 : surface.frameInterval ?? 0)) {
-      if (plane) flatSurface.draw(width, height, center, flatFocus, flatTransform[2], view.scale);
+      if (plane) flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale });
       else if (brokenWorld) argus?.draw(width, height, center, radius, view);
       else {
-        const phase = animated ? now % 9200 / 9200 * 2 * Math.PI : -1;
-        surface.draw(width, height, center, radius, view, phase, clouds ? now % 42000 / 42000 : 0);
+        const chartProgress = handoffFrame?.chartProgress ?? 1;
+        const phase = animated && chartProgress > .5 ? now % 9200 / 9200 * 2 * Math.PI : -1;
+        const textureView = handoffFrame ? { ...view, scale: Math.max(1, view.scale) } : view;
+        surface.draw(width, height, center, radius, textureView, phase,
+          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light);
       }
       lastFrame = now;
     }
@@ -297,6 +387,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
         else if (region.id === 'dragon-isles') artwork = clipDragonIslesSurface(image);
         else if (region.id === 'draenor') artwork = clipDraenorArtwork(image);
         else if (catalog.id === 'retail' && retailSurfaceRegions.includes(region.id)) artwork = clipRetailContinent(image, region.id);
+        else if (region.chartSize) artwork = prepareMidnightChart(image);
         else if (region.projection === 'plane') artwork = clipMapFragments(image, region.id);
         else if (region.diagram || !isAzeroth(region)) artwork = softenOffworldChart(image, region.id);
         else {
@@ -304,6 +395,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
           const landRings = catalog.targets.get(region.id).filter(target => target.registered)
             .flatMap(target => target.paths.map(ring => ring.map(([x, y]) => [(x - left) / width, (y - top) / height])));
           artwork = maskRegion(image, region, catalog.id, landRings);
+          if (catalog.id === 'retail' && region.id === 'eastern-kingdoms') restoreMidnightNorthernCoast(artwork, image);
           if (titleRepair) applyContinentTitleRepair(artwork, titleRepair);
         }
         const verifiedCoast = catalog.id !== 'retail' ||
@@ -323,7 +415,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   }
 
   function baseAt(catalog, region) {
-    const world = region?.diagram ? region.id : region?.world || 'azeroth';
+    const world = region?.diagram || region?.mapParent ? region.id : region?.world || 'azeroth';
     const key = catalog.id + '/' + world;
     if (!bases.has(key)) {
       const tint = world === 'draenor' ? draenorOceanTint : world === 'argus' ? [65, 65, 81] :
@@ -386,6 +478,20 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     return [combinedRegionalLayers.get(first), ...rest];
   }
   async function paintArgus(request, region, place) {
+    const mardum = state.catalog.regionById.get('mardum');
+    if (mardum?.image && !place && !mardumThumb && !mardumThumbLoading) {
+      mardumThumbLoading = imageAt(mardum.image).then(image => {
+        const clipped = clipMapFragments(image, 'mardum');
+        const [x, y, w, h] = mapFragments.mardum.crop;
+        const thumb = document.createElement('canvas');
+        thumb.width = 172;
+        thumb.height = Math.round(172 * h / w);
+        thumb.getContext('2d').drawImage(clipped, x, y, w, h, 0, 0, thumb.width, thumb.height);
+        mardumThumb = thumb.toDataURL('image/webp');
+        overlayKey = undefined;
+        schedule();
+      }).catch(() => {}).finally(() => { mardumThumbLoading = undefined; });
+    }
     const image = await imageAt(region.image);
     if (request !== updateId) return;
     argus ??= createArgusSurface(argusCanvas);
@@ -444,7 +550,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     drawnWide = wide;
     const install = (base, layers, stage, count = 0, tiles = [], continent) => {
       if (request !== updateId) return;
-      if (region?.projection === 'plane') flatSurface.texture(layers);
+      if (region?.projection === 'plane') {
+        planarSurface(region).texture(layers);
+      }
       else {
         surface ??= createSurface(canvas);
         surface.texture(base.image, globeDetails(base, layers), catalog.id !== 'retail' ? 'unexplored' : region?.world,
@@ -475,7 +583,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       }
       const canonical = base.regions.get(region.id);
       const portal = region.id === 'the-maelstrom' && place;
-      const regional = portal ? null : canonical || await regionLayer(catalog, region).catch(() => null);
+      const regional = portal || place?.standaloneChart ? null : canonical || await regionLayer(catalog, region).catch(() => null);
       if (request !== updateId) return;
       const layers = canonical || !regional ? [] : [regional];
       if (stitched && regional) {
@@ -513,7 +621,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
         const [x, y, w, h] = localZoneChart(region, place);
         const span = Math.max(w, h);
         const width = span * 1.35;
-        const height = width * artwork.height / artwork.width * 1.24;
+        const height = width * artwork.height / artwork.width * (place.standaloneChart ? 1 : 1.24);
         const landmark = place.detailAnchor && place.anchor
           ? chartPoint(regionChart(region), ...place.anchor) : [x + w / 2, y + h / 2];
         const [u, v] = place.detailAnchor || [.5, .5];
@@ -543,7 +651,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
 
   function viewportDetail() {
     clearTimeout(viewportTimer);
-    if (view.scale < 2.1 || state.city || state.worlds) return;
+    if (view.scale < 2.1 || state.city || state.worlds || state.catalog.zoneById.get(state.zone)?.standaloneChart) return;
     const region = state.catalog.regionById.get(state.region);
     if (region && !isAzeroth(region) && region.projection !== 'plane') return;
     viewportTimer = setTimeout(() => {
@@ -578,6 +686,22 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   }
 
   function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth') {
+    if (destination === 'outland') {
+      let preview = outlandPreviews.get(canvas);
+      if (!preview) {
+        preview = { surface: createPlanarCrust(canvas, destination) };
+        outlandPreviews.set(canvas, preview);
+        imageAt(catalog.regionById.get(destination).image).then(image => {
+          preview.image = image;
+          preview.paint();
+        }).catch(() => outlandPreviews.delete(canvas));
+      }
+      preview.paint = () => {
+        if (preview.image) drawOutlandPreview(preview.surface, preview.image, 248, 248, yawOffset, light);
+      };
+      preview.paint();
+      return;
+    }
     if (destination === 'argus') {
       let preview = argusPreviews.get(canvas);
       if (!preview) {
@@ -598,17 +722,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       preview = { surface: createSurface(canvas) };
       worldPreviews.set(canvas, preview);
     }
-    preview.yawOffset = yawOffset;
+    const yaws = { azeroth: initialView.yaw, draenor: 0 };
+    preview.view = { ...initialView, yaw: yaws[destination] + yawOffset };
     preview.light = light;
     const show = () => {
       const size = 248;
-      const yaws = { azeroth: initialView.yaw, draenor: 0 };
-      const view = { ...initialView, yaw: yaws[destination] + preview.yawOffset };
-      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, view, -1, 0, preview.light);
+      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, 0, preview.light);
     };
     if (preview.catalog === catalog) {
       if (preview.ready) show();
-      return;
+      return preview.view;
     }
     preview.catalog = catalog;
     preview.ready = false;
@@ -622,10 +745,45 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     }).catch(() => {
       if (preview.catalog === catalog) preview.catalog = undefined;
     });
+    return preview.view;
+  }
+
+  function handoffWorld(pose, target, opening, complete) {
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+    const atlasCenter = cameraCenter(width, height);
+    const card = { ...pose.view, scale: pose.radius / cameraRadius(width, height) };
+    const start = opening ? card : { ...view };
+    const end = opening ? target : card;
+    if (opening) Object.assign(view, start);
+    cameraMotion = {
+      start, target: end, duration: 630, distance: normalizeYaw(end.yaw - start.yaw), complete,
+      handoff: {
+        opening,
+        startCenter: opening ? pose.center : center,
+        targetCenter: opening ? atlasCenter : pose.center,
+        startLight: opening ? pose.light || chartLight : handoffFrame?.light || chartLight,
+        targetLight: opening ? chartLight : pose.light || chartLight,
+      },
+    };
+    schedule();
+  }
+
+  function finishHandoff() {
+    if (cameraMotion?.handoff) cameraMotion = null;
+    handoffFrame = undefined;
+    schedule();
+  }
+
+  function departWorld(pose, complete) {
+    if (reducedMotion.matches || !pose || !size[0]) return false;
+    handoffWorld(pose, null, false, complete);
+    return true;
   }
 
   function reset() {
     cameraMotion = null;
+    Object.assign(flatPose, outlandPose);
     const region = currentRegion();
     if (region?.world === 'skywall') {
       const { point, scale } = focusFor(region);
@@ -634,15 +792,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       schedule();
       return;
     }
+    if (region?.projection === 'plane') flatFocus = focusFor(region).point;
     Object.assign(view, isArgus() ? argusFocus(null, initialView.scale) : initialView);
     schedule();
   }
 
-  function focus(point, scale = 1, fromWorlds = false, keepDetailScale = false) {
+  function focus(point, scale = 1, fromWorlds = false, keepDetailScale = false, pose, onArrival) {
     const detailScale = keepDetailScale && view.scale >= 2.5 ? view.scale : scale;
     if (point && currentRegion()?.projection === 'plane') {
-      if (element.dataset.projection !== 'plane') {
+      if (element.dataset.planeWorld !== currentRegion().id) {
         flatFocus = point;
+        Object.assign(flatPose, outlandPose);
         view.scale = fromWorlds ? .49 : detailScale;
       }
       if (reducedMotion.matches) {
@@ -657,7 +817,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       return;
     }
     const place = state.catalog.zoneById.get(state.zone);
-    const target = isArgus() ? argusFocus(point, detailScale, place) : point ? centeredView(...point, detailScale) : initialView;
+    const target = isArgus() ? (place?.id === 'the-vindicaar'
+      ? argusFocus(null, 1.255) : argusFocus(point, detailScale, place)) : point ? centeredView(...point, detailScale) : initialView;
+    if (pose && !reducedMotion.matches) {
+      handoffWorld(pose, target, true, onArrival);
+      return;
+    }
     if (fromWorlds) Object.assign(view, { ...target, scale: .49 });
     if (reducedMotion.matches) {
       cameraMotion = null;
@@ -673,7 +838,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const region = currentRegion();
     if (region?.projection === 'plane') {
       const density = flatPixels(region);
-      flatFocus = constrainFlatFocus(region, [flatFocus[0] - dx / density, flatFocus[1] - dy / density]);
+      if (crustPlanes.has(region.id) && view.scale <= 1.7) {
+        const movement = 1.30 / Math.max(120, radius);
+        flatPose.yaw = Math.max(-.61, Math.min(.61, flatPose.yaw - dx * movement));
+        flatPose.pitch = Math.max(-.81, Math.min(.65, flatPose.pitch + dy * movement));
+      } else {
+        const point = flatSurface?.chartAt(center[0] - dx, center[1] - dy, flatFocus, center, density, flatPose);
+        flatFocus = constrainFlatFocus(region, point || [flatFocus[0] - dx / density, flatFocus[1] - dy / density]);
+      }
       viewportDetail();
       schedule();
       return;
@@ -690,8 +862,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const rect = element.getBoundingClientRect();
     const region = currentRegion();
     if (region?.projection === 'plane') {
-      const point = unprojectFlat(clientX - rect.left, clientY - rect.top, flatFocus, center, flatPixels(region));
-      if (!flatSurface.contains(...point)) return null;
+      const point = flatSurface?.chartAt(clientX - rect.left, clientY - rect.top, flatFocus, center, flatPixels(region), flatPose, true);
+      if (!point) return null;
       const zone = visibleZoneAt(point);
       return zone && zone.id !== (state.city || state.zone) ? ['zone', zone.id] : null;
     }
@@ -732,7 +904,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const place = state.catalog.zoneById.get(state.city || state.zone);
     if (factor < 1 && view.scale > .94 && next < .76) next = .78;
     if (factor < 1 && next <= .70) {
-      const toWorlds = region?.world !== 'skywall' && !region?.surfaceParent;
+      const toWorlds = region?.world !== 'skywall' && !region?.surfaceParent && !region?.mapParent;
       if (!reducedMotion.matches) {
         const now = performance.now();
         zoomPause = now + 390;
@@ -753,9 +925,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       if (region?.projection === 'plane') {
         const offset = [x - rect.left, y - rect.top];
         const density = flatPixels(region);
-        const before = unprojectFlat(...offset, flatFocus, center, density);
-        const after = unprojectFlat(...offset, flatFocus, center, density * next / view.scale);
-        flatFocus = constrainFlatFocus(region, flatFocus.map((value, i) => value + before[i] - after[i]));
+        const before = flatSurface?.chartAt(...offset, flatFocus, center, density, flatPose);
+        const after = flatSurface?.chartAt(...offset, flatFocus, center, density * next / view.scale, flatPose);
+        if (before && after) flatFocus = constrainFlatFocus(region, flatFocus.map((value, i) => value + before[i] - after[i]));
       } else {
         const sx = (x - rect.left - center[0]) / radius;
         const sy = (center[1] - (y - rect.top)) / radius;
@@ -867,5 +1039,5 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   };
   document.addEventListener('visibilitychange', redraw);
   reducedMotion.addEventListener('change', redraw);
-  return { refresh, reset, zoom, focus, renderPreview };
+  return { refresh, reset, zoom, focus, renderPreview, departWorld, finishHandoff };
 }

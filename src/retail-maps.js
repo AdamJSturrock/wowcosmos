@@ -1,3 +1,5 @@
+import { retailEasternKingdomsImage } from './midnight-surface.js';
+
 // Retail world coordinates are registered to the supplied The War Within chart.
 export const retailWorldImage = new URL('./retail-world.webp', import.meta.url).href;
 export const retailWorldSource = 'https://media.mmo-champion.com/images/news/2026/june/947_azeroth_old.jpg';
@@ -9,7 +11,7 @@ const wowheadMap = id => `https://wow.zamimg.com/images/wow/maps/enus/original/$
 
 const regions = [
   ["kalimdor", "Kalimdor", "Western Azeroth", [.181, .56], [.050, .302, .292, .813], -6],
-  ["eastern-kingdoms", "Eastern Kingdoms", "Eastern Azeroth", [.881, .57], [.797, .302, .960, .788], -3],
+  ["eastern-kingdoms", "Eastern Kingdoms", "Eastern Azeroth", [.881, .57], [.797, .302, .960, .788], retailEasternKingdomsImage],
   ["northrend", "Northrend", "The frozen north", [.499, .15], [.374, .030, .616, .285], -5],
   ["pandaria", "Pandaria", "The southern continent", [.481, .819], [.381, .676, .585, .944], -7],
   ["broken-isles", "Broken Isles", "East of the Maelstrom", [.587, .415], [.518, .297, .654, .527], -9],
@@ -21,14 +23,15 @@ const regions = [
   ["outland", "Outland", "The shattered remains of Draenor", [.50, .50], [.08, .10, .92, .90], -2],
   ["draenor", "Draenor", "An alternate timeline", [.50, .50], [.08, .10, .92, .90], -8],
   ["argus", "Argus", "Homeworld of the eredar", [.50, .50], [.08, .10, .92, .90], "https://wow.zamimg.com/uploads/blog/images/25011-9-1-5-ptr.jpg"],
+  ["mardum", "Mardum", "The Shattered Abyss · Twisting Nether", [.50, .50], [.08, .08, .94, .96], 7705],
 ];
 
-const offworld = new Set(['outland', 'draenor', 'argus']);
+const offworld = new Set(['outland', 'draenor', 'argus', 'mardum']);
 
 export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, asset]) => {
   const image = typeof asset === 'number' ? wowheadMap(asset) : asset;
   return { id, name, subtitle, anchor, bounds, image, art: image, world: offworld.has(id) ? id : 'azeroth',
-    diagram: id === 'khaz-algar', ...(id === 'outland' ? { projection: 'plane' } : {}) };
+    diagram: id === 'khaz-algar', ...(['outland', 'mardum'].includes(id) ? { projection: 'plane' } : {}) };
 });
 
 // Zone art uses AreaTable IDs. Positioned regions are registered with
@@ -177,13 +180,11 @@ const zoneGroups = {
     ["Siren Isle", 10416, undefined],
   ],
   "quelthalas": [
-    ["Eversong Woods", 15968, [-0.0379, .2249, .5721, .835]],
+    ["Eversong Woods", 15968, [-.03793, .22495, .57208, .83499]],
     ["Silvermoon City", 15969, [.1875, .263, .3693, .4448], "capital"],
-    ["Zul'Aman", 15947, [.2073, .4062, .7873, .986]],
-    ["Isle of Quel'Danas", 16215, [.1614, .0498, .3688, .2571]],
-    ["Harandar", 15355, [.73, .035, .905, .3]],
-    ["Voidstorm", 15458, [.435, .065, .63, .4]],
-    ["The Coiled Isle", 16365, [.4444, .377, .9757, .9083]],
+    ["Zul'Aman", 15947, [.20734, .40616, .78726, .98603]],
+    ["Isle of Quel'Danas", 16215, [.16145, .04981, .36879, .25714]],
+    ["The Coiled Isle", 16365, [.44438, .377, .9757, .90828]],
   ],
   "outland": [
     ["Hellfire Peninsula", 3483, [.4269, .3728, .7227, .6686]],

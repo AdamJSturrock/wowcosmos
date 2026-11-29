@@ -2,7 +2,9 @@ import { chartRect, regionChart } from './map-projection.js';
 import { mapFragments } from './worlds-fragments.js';
 
 export function flatMapExtent(region) {
-  const { width, height, crop: [x, y, w, h] } = mapFragments[region.id];
+  const source = mapFragments[region.id];
+  if (!source) return regionChart(region);
+  const { width, height, crop: [x, y, w, h] } = source;
   return chartRect(regionChart(region), [x / width, y / height, (x + w) / width, (y + h) / height]);
 }
 

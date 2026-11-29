@@ -4,11 +4,14 @@ import { editions, focusFor } from '../src/editions.js';
 import { centeredView, projectSphere } from '../src/sphere.js';
 import { chartPoint, localZoneChart, regionChart, zoneAt } from '../src/map-projection.js';
 import { flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from '../src/flat-map.js';
+import { greaterVoidPortal, midnightPortalLinks } from '../src/midnight-offworld.js';
 
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
   assert.deepEqual(editions.classic.worlds, ['azeroth']);
-  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus']);
+  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'predacea']);
+  assert.equal(editions.retail.regionById.get('mardum').world, 'mardum');
+  assert.equal(editions.retail.zoneById.get('the-vindicaar').region, 'argus');
   for (const edition of Object.values(editions)) {
     assert.equal(edition.zoneById.size, edition.zones.length);
     for (const zone of edition.zones) {
@@ -65,6 +68,30 @@ test('Retail portals use their own maps and leave the historical catalogs intact
     assert.equal(edition.zoneById.has('deepholm'), false);
     assert.equal(edition.zoneById.has('ahnqiraj-the-fallen-kingdom'), false);
   }
+});
+
+test('Midnight realm charts preserve original aspect ratios and connect from their published portals', () => {
+  const { retail, classic, forever } = editions;
+  const predacea = retail.regionById.get('predacea');
+  const harandar = retail.regionById.get('harandar');
+  assert.equal(harandar.world, 'azeroth');
+  assert.equal(harandar.mapParent, 'quelthalas');
+  assert.equal(midnightPortalLinks.quelthalas.find(link => link.destination === 'harandar').zone, 'eversong-woods');
+  assert.match(predacea.image, /15458\.jpg$/);
+  assert.deepEqual(greaterVoidPortal.destinations, ['val', 'naigtal']);
+  assert.ok(midnightPortalLinks.predacea.includes(greaterVoidPortal));
+  for (const id of ['predacea', 'harandar', 'val', 'naigtal']) {
+    const chart = retail.regionById.get(id);
+    const [, , width, height] = flatMapExtent(chart);
+    assert.equal(chart.projection, 'plane');
+    assert.ok(Math.abs(width / height - chart.chartSize[0] / chart.chartSize[1]) < 1e-12);
+    assert.equal(classic.regionById.has(id), false);
+    assert.equal(forever.regionById.has(id), false);
+    assert.equal(retail.worlds.includes(id), id === 'predacea');
+  }
+  for (const id of greaterVoidPortal.destinations) assert.equal(retail.regionById.get(id).mapParent, 'predacea');
+  assert.match(retail.regionById.get('val').image, /16900\.jpg$/);
+  assert.match(retail.regionById.get('naigtal').image, /16943\.jpg$/);
 });
 
 test('city map artwork keeps its native proportions when facing the camera', () => {

@@ -28,10 +28,16 @@ const offworldChart = [237, 116, 726, 595];
 const outlandHeight = 726 * 683 / 1024;
 const outlandChart = [237, 416 - outlandHeight / 2, 726, outlandHeight];
 const skywallChart = [237, 174, 726, 484];
+const mardumHeight = 726 * 673 / 1009;
+const mardumChart = [237, 416 - mardumHeight / 2, 726, mardumHeight];
 
 export function regionChart(region) {
   if (region.world === 'skywall') return skywallChart;
-  if (region.projection === 'plane') return outlandChart;
+  if (region.projection === 'plane') {
+    if (!region.chartSize) return region.id === 'mardum' ? mardumChart : outlandChart;
+    const span = 726 * region.chartSize[1] / region.chartSize[0];
+    return [237, 416 - span / 2, 726, span];
+  }
   return region.world && region.world !== 'azeroth' ? offworldChart : chartRect(worldChart, region.detailBounds || region.layoutBounds || region.bounds);
 }
 
@@ -167,7 +173,8 @@ export function composeRetailWorld(image, regions, canonical = new Set()) {
   const sea = paintedOcean();
   context.drawImage(sea, 0, 0, canvas.width, canvas.height);
 
-  const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && region.id !== 'quelthalas' && region.id !== 'the-maelstrom');
+  const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && !region.mapParent &&
+    region.id !== 'quelthalas' && region.id !== 'the-maelstrom');
   const [vortexX, vortexY] = [.466, .474];
   const clamp = value => Math.min(1, Math.max(0, value));
   const [worldX, worldY, spanX, spanY] = textureBounds;
