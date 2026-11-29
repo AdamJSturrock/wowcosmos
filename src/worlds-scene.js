@@ -24,15 +24,15 @@ const moons = [
 const desktop = {
   sun: [.46,.13,.16], azeroth: [.46,.46,.27],
   'white-lady': [.39,.29,.039], 'blue-child': [.52,.31,.026],
-  outland: [.65,.30,.14], draenor: [.73,.49,.13], argus: [.86,.16,.18],
-  'emerald-dream': [.24,.22,.15], shadowlands: [.62,.68,.15],
+  outland: [.65,.30,.14], draenor: [.14,.15,.13], argus: [.86,.16,.18],
+  'emerald-dream': [.25,.34,.15], shadowlands: [.62,.68,.15],
   skywall: [.73,.44,.19], predacea: [.46,.79,.17],
 };
 const compact = {
   sun: [.45,.16,.15], azeroth: [.45,.47,.35],
   'white-lady': [.32,.34,.045], 'blue-child': [.54,.365,.032],
-  outland: [.68,.25,.16], draenor: [.83,.42,.16], argus: [.87,.135,.16],
-  'emerald-dream': [.17,.22,.18], shadowlands: [.76,.66,.22],
+  outland: [.68,.25,.16], draenor: [.14,.135,.16], argus: [.87,.135,.16],
+  'emerald-dream': [.18,.30,.18], shadowlands: [.76,.66,.22],
   skywall: [.80,.47,.22], predacea: [.45,.76,.20],
 };
 const historical = {

@@ -401,7 +401,20 @@
   .worlds-observatory, .worlds-observatory[data-unavailable] { transition: none; }
 }
 
-.worlds-scene[data-handoff] { pointer-events: none; }
+/* Keep the moon buttons and their labels on the cosmic plane while the
+   separate foreground globe moves through the camera handoff. */
+.worlds-scene[data-handoff] { pointer-events: none; isolation: isolate; }
+.worlds-scene[data-handoff='opening'] .worlds-moon {
+  transition: none;
+  opacity: 0;
+}
+.worlds-scene[data-handoff='closing'] .worlds-moon {
+  animation: moon-handoff 630ms linear both reverse;
+}
+@keyframes moon-handoff {
+  0% { opacity: 1; }
+  20%, 100% { opacity: 0; }
+}
 .worlds-scene[data-handoff='opening']:not([hidden]) { animation: none; }
 .worlds-body[data-handoff] { visibility: hidden; transition: none; }
 

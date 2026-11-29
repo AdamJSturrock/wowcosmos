@@ -7,7 +7,7 @@ export const editableRetailRegions = [
 ];
 export const placementScaleLimit = [.45, 1.75];
 
-export const defaultRetailLayout = 'cartographic';
+export const defaultRetailLayout = 'lore';
 const preference = 'azeroth-atlas-retail-placement';
 const orientationPreference = 'azeroth-atlas-retail-layout';
 const defaultSetting = { offset: [0, 0], scale: 1 };
@@ -26,15 +26,15 @@ const cartographicPlacements = {
 // The Lore baseline began with Chronicle and Vindicaar references, then
 // received its own coordinates and scales through the placement editor.
 const lorePlacements = {
-  kalimdor: [-139.43952, -11.88603, 1.08],
-  'eastern-kingdoms': [4.19045, 29.33626, 1.22],
-  northrend: [-30.51, 114, .71],
+  kalimdor: [-115.9548, -30.21841, 1.03],
+  'eastern-kingdoms': [-103.96224, 51.68007, 1.12],
+  northrend: [-18.70419, 86.61251, .66],
   pandaria: [-216.768, 7.65, .47],
-  'broken-isles': [31.61645, -4.50115, .46],
-  'kul-tiras': [-40.84441, 64.96425, .45],
-  zandalar: [-160.08, 69.6, .45],
-  'dragon-isles': [10.68584, -38.0984, .5],
-  'khaz-algar': [-56.18111, -69.27027, .92],
+  'broken-isles': [15.18024, -10.50185, .46],
+  'kul-tiras': [-130.82972, 78.29728, .45],
+  zandalar: [-145.16093, 65.52811, .45],
+  'dragon-isles': [-48.16909, -6.26922, .45],
+  'khaz-algar': [-41.29266, -96.42745, .92],
 };
 
 function pivotFor(region) {
@@ -52,7 +52,7 @@ export function retailPlacementDefaults(layout) {
 }
 
 export function readRetailLayout() {
-  try { return localStorage.getItem(orientationPreference) === 'lore' ? 'lore' : defaultRetailLayout; }
+  try { return localStorage.getItem(orientationPreference) === 'cartographic' ? 'cartographic' : defaultRetailLayout; }
   catch { return defaultRetailLayout; }
 }
 
@@ -64,7 +64,7 @@ export function saveRetailLayout(layout) {
 export function readRetailPlacement(layout) {
   try {
     const raw = localStorage.getItem(preference + '/' + layout) ||
-      (layout === defaultRetailLayout ? localStorage.getItem(preference) : null);
+      (layout === 'cartographic' ? localStorage.getItem(preference) : null);
     const stored = JSON.parse(raw || '{}');
     return Object.fromEntries(editableRetailRegions.flatMap(id => {
       const value = setting(stored?.[id]);

@@ -81,8 +81,9 @@ function seaLayout(regions, historical) {
   const gap = west + textureBounds[2] - east;
   return {
     greatSeaPoint, greatSeaSize,
-    fogBand: retailFogBand(east + gap * .33, west, gap * .67),
-    forbiddingSeaPoint: gap > 300 ? [east + gap * .17, vortexY + 32] : undefined,
+    fogBand: retailFogBand(east, west, gap),
+    veiledBand: retailFogBand(east + gap * .51, west, gap * .49),
+    forbiddingBand: retailFogBand(east, east + gap * .49, gap * .49),
   };
 }
 
@@ -391,7 +392,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const clipDefinitions = coastClips.size ? '<defs>' + [...coastClips.values()].map(clip =>
         `<clipPath id="${clip.id}"><path d="${clip.path}" clip-rule="evenodd"/></clipPath>`).join('') + '</defs>' : '';
       const focusedHandle = document.activeElement?.dataset.layoutRegion;
-      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.standaloneChart ? artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition, base?.fogBand, base, [...center, radius]) : '') +
+      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.standaloneChart ? artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition, base, [...center, radius]) : '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined),

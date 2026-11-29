@@ -117,8 +117,15 @@ const fragmentSource = `
     vec3 art = texture2D(atlas, uv).rgb + vec3(0.8, 0.92, 0.96) * foam;
     art = inlay(art, regionalMap, regionalRect, uv, layers.x, trimmed.x);
     art = inlay(art, localMap, localRect, uv, layers.y, trimmed.y);
-    float localX = uv.x + floor(nativeRect.x + nativeRect.z * 0.5 - uv.x + 0.5);
-    art = inlay(art, nativeMap, nativeRect, vec2(localX, uv.y), nativeMix, 1.0);
+    if (nativeMix > 0.0) {
+      float localX = uv.x + floor(nativeRect.x + nativeRect.z * 0.5 - uv.x + 0.5);
+      vec2 nativePoint = (vec2(localX, uv.y) - nativeRect.xy) / nativeRect.zw;
+      vec2 nativeBorder = min(nativePoint, 1.0 - nativePoint);
+      if (min(nativeBorder.x, nativeBorder.y) >= 0.0) {
+        vec4 detail = texture2D(nativeMap, nativePoint);
+        art = art * (1.0 - detail.a * nativeMix) + detail.rgb * nativeMix;
+      }
+    }
     vec3 point = vec3(xy.x * cos(yaw) + sourceZ * sin(yaw), sourceY,
                       sourceZ * cos(yaw) - xy.x * sin(yaw));
     art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
@@ -204,6 +211,7 @@ function gpuSurface(canvas) {
         if (!image || image === lastImages[index]) return;
         gl.activeTexture(gl.TEXTURE0 + index);
         gl.bindTexture(gl.TEXTURE_2D, textures[index]);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, index === 3);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         lastImages[index] = image;
       });

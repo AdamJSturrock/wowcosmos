@@ -41,15 +41,15 @@ function decorationImage({ id, image, point, retail, size }, project, width, hei
 // opposite the chart's inhabited continents in both the classic and retail fog.
 // Weight by camera-facing depth so the label follows the visible part of the sea
 // without following individual animated cloud folds.
-function veiledSea(project, width, height, band) {
+function cloudSeaName(id, name, project, width, height, band, latitude = .49) {
   if (band && band[1] <= 0) return '';
   const [left, top, span, heightSpan] = textureBounds;
   let weight = 0, sumX = 0, sumY = 0, maxDepth = 0;
   const samples = band ? [-.6, -.3, 0, .3, .6].map(fraction => band[0] + band[1] * fraction)
     : [.025, .045, .065, .085, .105, .93, .95, .97, .99];
   for (const u of samples) {
-    for (const v of [.39, .43, .47, .51, .55, .59]) {
-      const [x, y, depth] = project(left + span * u, top + heightSpan * v);
+    for (const offset of [-.10, -.06, -.02, .02, .06, .10]) {
+      const [x, y, depth] = project(left + span * u, top + heightSpan * (latitude + offset));
       const w = Math.max(0, depth - .15) ** 2;
       weight += w;
       sumX += x * w;
@@ -63,21 +63,21 @@ function veiledSea(project, width, height, band) {
   // there is no sea left to name; a thin strait can still carry it on zoom.
   let labelScale = 1;
   if (band && band[1] < .25) {
-    const [cx, cy, facing] = project(left + span * band[0], top + heightSpan * .49);
-    const [ex, ey] = project(left + span * (band[0] + .001), top + heightSpan * .49);
+    const [cx, cy, facing] = project(left + span * band[0], top + heightSpan * latitude);
+    const [ex, ey] = project(left + span * (band[0] + .001), top + heightSpan * latitude);
     const pixels = 2 * band[1] * Math.hypot(ex - cx, ey - cy) / .001;
-    labelScale = Math.min(1, pixels / 195);
+    labelScale = Math.min(1, pixels / (name.length * 12));
     if (labelScale < .56 || facing < .12) return '';
   }
-  const half = 80 * labelScale;
+  const half = name.length * 6.2 * labelScale;
   const edge = Math.min(x - half - 5, width - x - half - 5, y - 25, height - y - 25);
   const opacity = Math.max(0, Math.min(1, (maxDepth - .2) / .35, edge / 35));
   if (!opacity) return '';
   // A screen-space baseline remains legible and left-to-right as the globe turns.
-  return `<defs><path id="veiled-sea-baseline" d="M${(x - half).toFixed(2)},${(y + 3).toFixed(2)} Q${x.toFixed(2)},${(y - 8).toFixed(2)} ${(x + half).toFixed(2)},${(y + 3).toFixed(2)}"/></defs>
+  return `<defs><path id="${id}-baseline" d="M${(x - half).toFixed(2)},${(y + 3).toFixed(2)} Q${x.toFixed(2)},${(y - 8).toFixed(2)} ${(x + half).toFixed(2)},${(y + 3).toFixed(2)}"/></defs>
     <text class="sea-atlas-label" opacity="${opacity.toFixed(3)}"
       style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${(16 * labelScale).toFixed(2)}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.45px">
-      <textPath href="#veiled-sea-baseline" startOffset="50%" text-anchor="middle">THE VEILED SEA</textPath>
+      <textPath href="#${id}-baseline" startOffset="50%" text-anchor="middle">${name}</textPath>
     </text>`;
 }
 
@@ -95,7 +95,7 @@ function seaName(name, point, project, width, height, fontSize, reach, angle) {
     </g>` : '';
 }
 
-export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever', fogBand, seas, globe) {
+export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever', seas, globe) {
   const fade = Math.max(0, Math.min(1, (6.3 - scale) / 2));
   if (!fade) return '';
   const retail = edition === 'retail';
@@ -103,11 +103,12 @@ export function drawSeaIllustrations(project, width, height, scale = 1, edition 
   const greatPoint = seas?.greatSeaPoint === undefined ? (retail ? retailGreatSea : historicalGreatSea) : seas.greatSeaPoint;
   const great = seaName('THE GREAT SEA', greatPoint, project, width, height,
     greatSize, greatSize * 4.7, -23);
-  const forbidding = retail && seas?.forbiddingSeaPoint ?
-    seaName('THE FORBIDDING SEA', seas.forbiddingSeaPoint, project, width, height, 15, 96, -12) : '';
+  const forbidding = retail && seas?.forbiddingBand ?
+    cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
+  const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, retail ? seas?.veiledBand : undefined);
   const animals = decorations.map(item => decorationImage(item, project, width, height, edition)).join('');
   const edge = globe ? `<defs><clipPath id="sea-sphere-limb"><circle cx="${globe[0]}" cy="${globe[1]}" r="${globe[2]}"/></clipPath></defs>` : '';
   return `${edge}<g class="sea-atlas-illustrations" aria-hidden="true" pointer-events="none" opacity="${fade.toFixed(3)}"
-    ${globe ? 'clip-path="url(#sea-sphere-limb)"' : ''}>` + `
-    ${animals}${great}${forbidding}${veiledSea(project, width, height, retail ? fogBand : undefined)}</g>`;
+    ${globe ? 'clip-path="url(#sea-sphere-limb)"' : ''}>
+    ${animals}${great}${forbidding}${veiled}</g>`;
 }
