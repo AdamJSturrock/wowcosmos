@@ -1,6 +1,4 @@
 import { cosmicRealmCharts } from './cosmic-realms.js';
-import { midnightCharts } from './midnight-offworld.js';
-import { editions } from './editions.js';
 import { clipMapFragments } from './worlds-fragments.js';
 
 const colors = {
@@ -11,20 +9,22 @@ const colors = {
 };
 export const hasCosmicPreview = id => Object.hasOwn(colors, id);
 const plates = new Map();
+const artwork = new Map(cosmicRealmCharts.map(region => [region.id, region.image]));
+// Reduced copies of the same Voidstorm and Zephras charts used in the atlas.
+artwork.set('predacea', new URL('./predacea-preview.webp', import.meta.url).href);
+artwork.set('skywall', new URL('./zephras-preview.webp', import.meta.url).href);
 
 function loadPlate(id) {
   if (plates.has(id)) return plates.get(id);
   const slot = {};
   plates.set(id, slot);
-  const entry = id === 'skywall' ? editions.forever.regionById.get('zephras-isle')
-    : [...cosmicRealmCharts, ...midnightCharts].find(region => region.id === id);
   const image = new Image();
   image.onload = () => {
     slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') : image;
     slot.repaint?.();
     slot.repaint = null;
   };
-  image.src = entry.image;
+  image.src = artwork.get(id);
   return slot;
 }
 
