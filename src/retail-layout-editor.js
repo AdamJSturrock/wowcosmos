@@ -11,16 +11,16 @@ export const defaultRetailLayout = 'cartographic';
 const preference = 'azeroth-atlas-retail-placement';
 const orientationPreference = 'azeroth-atlas-retail-layout';
 const defaultSetting = { offset: [0, 0], scale: 1 };
-const cartographicOffsets = {
-  kalimdor: [-259.77935, -88.37424],
-  'eastern-kingdoms': [254.86688, -7.01353],
-  northrend: [-53.40281, -6.17418],
-  pandaria: [-202.63028, 15.76197],
-  'broken-isles': [67.61218, 10.26397],
-  'kul-tiras': [140.01974, -29.29182],
-  zandalar: [119.34148, 64.95954],
-  'dragon-isles': [210.52467, -93.9741],
-  'khaz-algar': [-183.56306, -156.3664],
+const cartographicPlacements = {
+  kalimdor: [-166.68178, -84.43267, 1],
+  'eastern-kingdoms': [149.16722, -9.96721, 1.1],
+  northrend: [-1.01706, 7.22852, 1],
+  pandaria: [-169.92003, 8.66142, .9],
+  'broken-isles': [58.42634, 21.41755, .8],
+  'kul-tiras': [89.57367, -26.50494, .8],
+  zandalar: [79.81469, 64.54124, .8],
+  'dragon-isles': [142.08917, -87.96073, .8],
+  'khaz-algar': [-144.39595, -126.82532, .95],
 };
 
 // Approximate plate registrations from Chronicle's The Sundered World and
@@ -46,8 +46,8 @@ function setting(value) {
 }
 
 export function retailPlacementDefaults(catalog, layout) {
-  if (layout !== 'lore') return Object.fromEntries(Object.entries(cartographicOffsets)
-    .map(([id, offset]) => [id, { offset, scale: 1 }]));
+  if (layout !== 'lore') return Object.fromEntries(Object.entries(cartographicPlacements)
+    .map(([id, [x, y, scale]]) => [id, { offset: [x, y], scale }]));
   return Object.fromEntries(Object.entries(lorePlacements).map(([id, [x, y, scale]]) => {
     const [baseX, baseY] = chartPoint(worldChart, ...pivotFor(catalog.regionById.get(id)));
     return [id, { offset: [x - baseX, y - baseY], scale }];

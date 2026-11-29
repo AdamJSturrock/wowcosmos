@@ -56,8 +56,10 @@ test('Cartographic defaults match the supplied coordinates and Lore has separate
   const lore = withRetailPlacement(retail, retailPlacementDefaults(retail, 'lore'), 'lore');
   const expected = retailCoordinateExport(cartographic).regions;
   assert.ok(expected.find(region => region.id === 'kalimdor').chartBounds.every((value, index) =>
-    Math.abs(value - [-413.41699, 34.36535, 771.61889, 636.62083][index]) < .00002));
-  assert.equal(expected.find(region => region.id === 'vashjir').longitude, 90.88862);
+    Math.abs(value - [-320.31941, 38.30691, 771.61889, 636.62083][index]) < .00002));
+  assert.ok(Math.abs(expected.find(region => region.id === 'vashjir').longitude - 69.88986) < .00002);
+  assert.equal(expected.find(region => region.id === 'vashjir').scale, 1.1);
+  assert.equal(expected.find(region => region.id === 'broken-isles').scale, .8);
   assert.equal(retailCoordinateExport(lore).layout, 'lore');
   assert.equal(lore.placement.pandaria.scale, .47);
   const [originalX, originalY] = regionAnchor('retail', retail.regionById.get('eastern-kingdoms'));
