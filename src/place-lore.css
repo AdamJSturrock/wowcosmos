@@ -1,4 +1,5 @@
-.map-actions { display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: center; margin-top: 9px; pointer-events: auto; }
+.map-actions { display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: center; margin-top: 9px; pointer-events: none; }
+.map-actions > button { pointer-events: auto; }
 .map-actions > #map-reference { margin: 0; }
 #place-lore-toggle {
   min-height: 34px;
@@ -68,7 +69,7 @@
 .place-lore-content > a { display: inline-block; margin-top: 12px; color: #e7c891; font-size: 11px; text-decoration: underline; }
 .workspace[data-cinematic] .place-lore, .map-shell:has(.has-moon-focus) .place-lore { display: none; }
 @media (max-width: 780px) {
-  .place-lore { top: auto; bottom: 10px; inset-inline: 10px; width: auto; max-height: min(62%, 520px); padding: 14px 16px 17px; }
+  .place-lore { top: auto; bottom: 10px; inset-inline: 10px; width: auto; max-height: min(46%, 430px); padding: 14px 16px 17px; }
   .place-lore h2 { font-size: 22px; }
   #place-lore-close { width: 40px; height: 40px; }
   .place-lore nav a { min-height: 40px; }

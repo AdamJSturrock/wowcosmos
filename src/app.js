@@ -881,7 +881,10 @@ async function fadeTour(opacity, duration, signal) {
     { duration, easing: 'ease-in-out' });
   const abort = () => fade.cancel();
   signal.addEventListener('abort', abort, { once: true });
-  await fade.finished.catch(() => {});
+  let deadline;
+  await Promise.race([fade.finished.catch(() => {}), new Promise(resolve => { deadline = setTimeout(resolve, duration + 120); })]);
+  clearTimeout(deadline);
+  fade.cancel();
   signal.removeEventListener('abort', abort);
 }
 
@@ -933,18 +936,20 @@ const cinematic = createCinematicMode({
     }
   },
   async playShot(shot, { index, count, reducedMotion, signal, shown, paused }) {
-    const cut = !visibleShot || visibleShot.family !== shot.family;
+    const livePath = visibleShot?.path || location.hash;
+    const staysHere = !visibleShot && (livePath === shot.path || !livePath && shot.path === '#world');
+    const cut = !staysHere && (!visibleShot || visibleShot.family !== shot.family);
     const cover = !reducedMotion && (cut || Number(tourCurtain.style.opacity) > 0);
-    if (cover) await fadeTour(1, 320, signal);
+    if (cover) await fadeTour(1, 300, signal);
     if (signal.aborted) return;
-    readPath(true, shot.path, cut);
+    if (!staysHere) readPath(true, shot.path, cut);
     visibleShot = shot;
-    const ready = await waitForCinematicMap(shot, signal);
-    if (signal.aborted) return;
     tourChapter.textContent = `${state.expansion.name} · ${index + 1} of ${count}`;
     cinematicTitle.textContent = shot.name;
-    tourCaption.textContent = ready ? shot.caption : 'Map artwork is still loading.';
-    if (cover) await fadeTour(0, 560, signal);
+    tourCaption.textContent = shot.caption;
+    const ready = await waitForCinematicMap(shot, signal);
+    if (signal.aborted) return;
+    if (cover) await fadeTour(0, 480, signal);
     if (signal.aborted) return;
     shown();
     if (ready && !reducedMotion) {
@@ -954,7 +959,7 @@ const cinematic = createCinematicMode({
   },
 });
 document.querySelector('#cinematic-open').addEventListener('click', () =>
-  cinematic.start(cinematicShots(state.expansion, currentPlace()?.id)));
+  cinematic.start(cinematicShots(state.expansion, currentPlace()?.id || (state.worlds ? 'worlds' : 'azeroth'))));
 
 function followAtlasLink(event) {
   const link = event.target.closest('a');

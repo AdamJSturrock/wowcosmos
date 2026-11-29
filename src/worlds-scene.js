@@ -437,7 +437,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       camera.pitch = cinematicMotion.pitch + .04 * ease;
       cinematicMotion.lastUpdate = time;
       if (t === 1) cinematicMotion = undefined;
-      resize();
+      resize({ updateMotion: false });
     }
     if (positions && time - lastStrands > 55) {
       drawWorldConnections(connectionInk, connections.width, connections.height, positions, available, clock, pantheon, showRiftRoutes);
@@ -466,8 +466,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     lastTime = undefined;
   }
 
-  const resize = () => {
-    syncMotion();
+  const resize = ({ updateMotion = true } = {}) => {
+    if (updateMotion) syncMotion();
     if (!isVisible()) {
       if (element.hidden) {
         for (const dialog of element.querySelectorAll('dialog[open]')) dialog.close();
