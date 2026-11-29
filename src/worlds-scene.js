@@ -1,3 +1,4 @@
+import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { createMoonInspector, drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
@@ -7,6 +8,10 @@ const choices = [
   { id: 'outland', name: 'Outland', story: 'Shattered Draenor' },
   { id: 'draenor', name: 'Draenor', story: 'Alternate timeline' },
   { id: 'argus', name: 'Argus', story: 'Draenei homeworld' },
+  { id: 'emerald-dream', name: 'Emerald Dream', story: 'Realm of Life' },
+  { id: 'shadowlands', name: 'Shadowlands', story: 'Realms of Death' },
+  { id: 'skywall', name: 'Zephras Isle', story: 'Skywall' },
+  { id: 'predacea', name: 'Predacea', story: 'Voidstorm' },
 ];
 
 const moons = [
@@ -15,22 +20,25 @@ const moons = [
 ];
 
 const desktop = {
-  sun: [0.14, 0.47, 0.29], azeroth: [0.37, 0.48, 0.33],
-  'white-lady': [0.29, 0.27, 0.036], 'blue-child': [0.47, 0.30, 0.023],
-  outland: [0.84, 0.64, 0.24], draenor: [0.84, 0.32, 0.22], argus: [0.654, 0.47, 0.23],
+  sun: [.26,.52,.19], azeroth: [.46,.46,.27],
+  'white-lady': [.39,.29,.039], 'blue-child': [.52,.31,.026],
+  outland: [.65,.30,.14], draenor: [.73,.49,.13], argus: [.86,.16,.18],
+  'emerald-dream': [.24,.22,.15], shadowlands: [.62,.68,.15],
+  skywall: [.73,.44,.19], predacea: [.39,.79,.17],
 };
 const compact = {
-  sun: [0.24, 0.25, 0.31], azeroth: [0.68, 0.25, 0.37],
-  'white-lady': [0.51, 0.13, 0.057], 'blue-child': [0.85, 0.14, 0.038],
-  outland: [0.28, 0.72, 0.31], draenor: [0.28, 0.49, 0.27], argus: [0.71, 0.51, 0.25],
+  sun: [.13,.46,.17], azeroth: [.45,.47,.35],
+  'white-lady': [.32,.34,.045], 'blue-child': [.54,.365,.032],
+  outland: [.57,.195,.19], draenor: [.82,.37,.16], argus: [.84,.105,.19],
+  'emerald-dream': [.20,.18,.20], shadowlands: [.76,.66,.22],
+  skywall: [.80,.47,.22], predacea: [.36,.78,.23],
 };
 const historical = {
-  sun: [0.25, 0.41, 0.40], azeroth: [0.62, 0.49, 0.46],
-  'white-lady': [0.51, 0.23, 0.040], 'blue-child': [0.80, 0.30, 0.028],
+  ...desktop, sun: [.25,.46,.29], azeroth: [.49,.48,.39],
+  'white-lady': [.40,.24,.046], 'blue-child': [.58,.29,.030],
 };
 const historicalCompact = {
-  sun: [0.24, 0.24, 0.45], azeroth: [0.59, 0.52, 0.55],
-  'white-lady': [0.48, 0.36, 0.065], 'blue-child': [0.84, 0.40, 0.045],
+  ...compact, sun: [.15,.45,.21], azeroth: [.45,.49,.39],
 };
 const bodyGlows = {
   sun: ['#ffd18abb', '#e55b1f45', '#d7500000'],
@@ -156,6 +164,15 @@ function drawBackground(canvas, width, height, layout, available) {
   if (!sky) return;
   sky.scale(scale, scale);
   drawWorldsSky(sky, width, height);
+  if (available.has('argus')) {
+    const [x, y] = layout.argus;
+    const haze = sky.createRadialGradient(x * width, y * height, 0, x * width, y * height, Math.min(width, height) * .40);
+    haze.addColorStop(0, '#7fb33e55');
+    haze.addColorStop(.5, '#62782622');
+    haze.addColorStop(1, '#33482000');
+    sky.fillStyle = haze;
+    sky.fillRect(0, 0, width, height);
+  }
   const sunX = layout.sun[0] * width;
   const sunY = layout.sun[1] * height;
   const glow = sky.createRadialGradient(sunX, sunY, 0, sunX, sunY, 0.36 * Math.min(width, height));
@@ -189,6 +206,7 @@ function createBody(className, size = textureSize) {
 function addObservatory(element) {
   const image = new URL('./ulduar-observatory.webp', import.meta.url).href;
   const celestialDisplay = new URL('./ulduar-celestial-display.webp', import.meta.url).href;
+  const caverns = new URL('./caverns-of-time-sky.webp', import.meta.url).href;
   const launcher = document.createElement('button');
   launcher.className = 'worlds-observatory';
   launcher.type = 'button';
@@ -220,6 +238,12 @@ function addObservatory(element) {
         <img src="${celestialDisplay}" width="1920" height="1080" loading="lazy" alt="Four large blue, orange, violet and pale globes float beneath constellations alongside smaller spheres">
       </a>
       <figcaption>In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.</figcaption>
+    </figure>
+    <figure class="worlds-observatory-display">
+      <a class="worlds-observatory-image" href="${caverns}" target="_blank" rel="noopener" aria-label="Open Caverns of Time sky image">
+        <img src="${caverns}" loading="lazy" alt="Purple and red celestial bodies and a large ringed body against a star field">
+      </a>
+      <figcaption>The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.</figcaption>
     </figure>
     <footer>
       <a href="#retail/northrend/the-storm-peaks">Find Ulduar in The Storm Peaks</a>
@@ -365,14 +389,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
 
   const observatory = addObservatory(element);
-  const predacea = document.createElement('button');
-  predacea.className = 'worlds-portal';
-  predacea.type = 'button';
-  predacea.hidden = true;
-  predacea.dataset.world = 'predacea';
-  predacea.innerHTML = '<span aria-hidden="true">◈</span><strong>Predacea</strong><small>Voidstorm</small>';
-  predacea.addEventListener('click', () => onSelect('predacea'));
-  element.append(predacea);
   const [azeroth] = bodies;
   const painted = new Set();
   let edition = 'retail';
@@ -391,6 +407,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (id === 'azeroth') {
       if (renderAzeroth) body.view = renderAzeroth(globe, edition, yaw, light);
       else drawBody(globe, id, seed, yaw, light);
+    } else if (hasCosmicPreview(id)) {
+      drawCosmicPreview(globe, id, time);
     } else if (renderDestination) {
       body.view = renderDestination(globe, id, yaw, light);
     } else {
@@ -451,7 +469,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const width = element.clientWidth;
     const height = element.clientHeight;
     const narrow = width < 690 && height > width * 0.78;
-    const layout = edition === 'retail' ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
+    const layout = available.size > 2 ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
     if (!painted.has('sun')) {
       drawBody(sunArt, 'sun');
@@ -515,7 +533,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     refresh({ edition: nextEdition = 'retail', availableWorlds } = {}) {
       const changed = nextEdition !== edition;
       edition = nextEdition;
-      available = new Set(edition === 'retail' ? availableWorlds ?? choices.map(world => world.id) : ['azeroth']);
+      available = new Set(availableWorlds ?? (edition === 'retail' ? choices.filter(world => world.id !== 'skywall').map(world => world.id) : ['azeroth']));
       for (const { id, button } of bodies) {
         const unavailable = !available.has(id);
         button.disabled = unavailable;
@@ -523,7 +541,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       }
       observatory.inert = edition !== 'retail';
       observatory.toggleAttribute('data-unavailable', observatory.inert);
-      predacea.hidden = !available.has('predacea');
       if (changed) painted.delete(azeroth.id);
       resize();
     },
