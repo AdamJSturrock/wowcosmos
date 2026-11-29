@@ -18,7 +18,7 @@ import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
 import { worldPortalLinks } from './world-portals.js';
-import { emeraldDreamEcho } from './emerald-dream.js';
+import { emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
 const globeElement = document.querySelector('#globe-view');
 const worldsElement = document.querySelector('#worlds-scene');
@@ -230,6 +230,10 @@ function renderDirectory() {
     return;
   }
   const { regionById } = state.catalog;
+  if (!query && state.region === emeraldDreamEcho.id) {
+    directory.innerHTML = item('region', { ...emeraldDreamChart, name: 'Ancient Bough' }, 'Amirdrassil in the Dream', '◈');
+    return;
+  }
   const zones = state.catalog.zones.filter(zone => availableAtExpansion(state.expansion, zone.region));
   const regions = state.catalog.regions.filter(region => availableAtExpansion(state.expansion, region.id));
   const matches = zones.filter(zone => zone.kind !== 'capital' && zone.id !== zone.region &&
@@ -312,7 +316,7 @@ function renderContext() {
   const { url, image } = artworkLocation();
   source.hidden = state.worlds || !url;
   source.href = url || pathFor('world');
-  document.querySelector('#artwork-button').hidden = state.worlds;
+  document.querySelector('#artwork-button').hidden = state.worlds || Boolean(region?.generatedChart);
   document.querySelector('#map-credit').hidden = state.worlds || !image;
   const crust = ['outland', 'mardum'].includes(region?.id);
   const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :

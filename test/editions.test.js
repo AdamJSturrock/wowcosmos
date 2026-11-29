@@ -5,6 +5,8 @@ import { centeredView, projectSphere } from '../src/sphere.js';
 import { chartPoint, localZoneChart, regionChart, retailVortex, zoneAt } from '../src/map-projection.js';
 import { flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from '../src/flat-map.js';
 import { greaterVoidPortal, midnightPortalLinks } from '../src/midnight-offworld.js';
+import { emeraldDreamChart, emeraldDreamEcho } from '../src/emerald-dream.js';
+import { availableAtExpansion, expansionById } from '../src/expansion-timeline.js';
 
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
@@ -19,7 +21,7 @@ test('edition catalogs keep Azeroth regions and offworld destinations distinct',
       assert.ok(zone.image, zone.name);
     }
     for (const region of edition.regions) {
-      assert.ok(region.image, region.name);
+      assert.ok(region.image || region.generatedChart, region.name);
       const [x, y, width, height] = regionChart(region);
       assert.ok([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0, region.name);
     }
@@ -27,6 +29,18 @@ test('edition catalogs keep Azeroth regions and offworld destinations distinct',
   assert.notEqual(editions.forever.zoneById.get('durotar').image, editions.classic.zoneById.get('durotar').image);
   assert.equal(editions.classic.regionById.has('zephras-isle'), false);
   assert.equal(editions.retail.regionById.has('zephras-isle'), false);
+});
+
+test('the Dream echo has no zone targets and leaves the detailed chart reachable', () => {
+  const { regionById, targets } = editions.retail;
+  const echo = regionById.get(emeraldDreamEcho.id);
+  const chart = regionById.get(emeraldDreamChart.id);
+  assert.equal(chart.mapParent, echo.id);
+  assert.equal(echo.world, chart.world);
+  assert.equal(targets.get(echo.id).length, 0);
+  assert.equal(targets.get(chart.id).length, 9);
+  assert.equal(availableAtExpansion(expansionById.get('shadowlands'), echo.id), false);
+  assert.equal(availableAtExpansion(expansionById.get('dragonflight'), echo.id), true);
 });
 
 test('a point at a registered zone center selects a zone and focuses the same globe', () => {

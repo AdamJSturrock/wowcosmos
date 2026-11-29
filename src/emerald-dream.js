@@ -10,6 +10,7 @@ export const emeraldDreamEcho = {
   id: 'emerald-dream-echo', name: 'Emerald Dream', subtitle: 'Realm of Life',
   description: 'An illustrative echo of Azeroth. Select the Ancient Bough to explore the mapped Dream around Amirdrassil.',
   flatChart: [0, 0, 1200, 600],
+  generatedChart: true,
 };
 
 export const emeraldDreamChart = {
@@ -31,6 +32,16 @@ export function paintEmeraldDreamEcho(layers) {
   context.fillRect(0, 0, width, height);
   context.globalCompositeOperation = 'destination-over';
   context.drawImage(paintedOcean({ width: 768, height: 384, tint: [15, 64, 53] }), 0, 0, width, height);
+  context.globalCompositeOperation = 'destination-in';
+  for (const [x, y] of [[width, 0], [0, height]]) {
+    const fade = context.createLinearGradient(0, 0, x, y);
+    fade.addColorStop(0, '#0000');
+    fade.addColorStop(.13, '#000');
+    fade.addColorStop(.87, '#000');
+    fade.addColorStop(1, '#0000');
+    context.fillStyle = fade;
+    context.fillRect(0, 0, width, height);
+  }
   context.globalCompositeOperation = 'source-over';
   return coast;
 }
