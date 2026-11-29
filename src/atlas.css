@@ -218,6 +218,34 @@ button { cursor: pointer; }
 .argus-formation-body:hover canvas, .argus-formation-body:focus-visible canvas { filter: drop-shadow(0 0 5px #cce6c3a6); }
 .argus-formation-body:hover span, .argus-formation-body:focus-visible span { text-decoration: underline; }
 .argus-formation-body:focus-visible { outline-offset: 1px; border-radius: 40%; }
+.legion-invasions {
+  position: absolute;
+  right: 18px;
+  top: 57px;
+  z-index: 4;
+  min-width: 134px;
+  border: 1px solid #77694b;
+  border-radius: 5px;
+  background: #152125f5;
+  color: #efdfb8;
+  font-size: 12px;
+}
+.legion-invasions summary { padding: 7px 10px; cursor: pointer; }
+.legion-invasions ul { margin: 0; padding: 3px; border-top: 1px solid #555448; list-style: none; }
+.legion-invasions button {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.legion-invasions button:hover, .legion-invasions button[aria-current] { background: #2e3a36; color: var(--gold); }
+@media (max-width: 780px) {
+  .legion-invasions { right: 10px; top: 56px; }
+}
 .globe-overlay text {
   user-select: none;
   pointer-events: none;

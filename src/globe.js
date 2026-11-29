@@ -8,6 +8,7 @@ import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface
 import { surfaceCapital } from './capital-layout.js';
 import { argusFocus, createArgusSurface, createPlanarCrust, drawOutlandPreview, outlandPose } from './argus-surface.js';
 import { createArgusFormation } from './argus-formation.js';
+import { createLegionInvasionPicker } from './legion-invasions.js';
 import { maskRegion } from './region-mask.js';
 import { restoreMidnightNorthernCoast } from './midnight-surface.js';
 import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-coasts.js';
@@ -239,6 +240,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   argusChart.hidden = true;
   element.insertBefore(argusChart, overlay);
   const argusFormation = createArgusFormation(element, schedule);
+  const invasionPicker = createLegionInvasionPicker(element);
   const skies = ['space', 'nether', 'twisting-nether', 'skywall', 'voidstorm', 'voidstorm-clouds'].map(variant => {
     const sky = document.createElement('canvas');
     sky.className = `globe-sky globe-sky-${variant}`;
@@ -345,6 +347,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const plane = region?.projection === 'plane';
     element.toggleAttribute('data-subterranean', Boolean(standaloneZone() || (plane && region.world === 'azeroth' && region.mapParent)));
     const brokenWorld = isArgus();
+    invasionPicker(region?.invasionPoint || brokenWorld && !state.zone, region?.id);
     element.dataset.projection = plane ? 'plane' : brokenWorld ? 'fragments' : 'globe';
     element.dataset.planeWorld = plane ? region.id : '';
     flatSurface = plane ? flatSurfaces.get(region.id) : undefined;
@@ -352,7 +355,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
     const nether = world === 'outland' || world === 'draenor' || world === 'mardum';
-    const skyType = world === 'outland' ? 'twisting-nether' : world === 'predacea' ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
+    const skyType = world === 'outland' || region?.invasionPoint ? 'twisting-nether' :
+      world === 'predacea' ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
     element.toggleAttribute('data-layout-editing', Boolean(state.layoutEditing));
     for (const { sky, variant, theme } of skies) {

@@ -10,6 +10,7 @@ import { chartPoint, localZoneChart, regionChart, worldChart, zoneTargets } from
 import { foreverZoneBounds } from './forever-bounds.js';
 import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
 import { argusLayouts } from './argus-layout.js';
+import { legionInvasionCharts } from './legion-invasions.js';
 import { maelstromRegion, maelstromRift, deepholm, goblinStartingZones } from './retail-maelstrom.js';
 import { registerVashjir, vashjirZones } from './vashjir-layout.js';
 import { aqOutdoor } from './aq-layout.js';
@@ -144,7 +145,7 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), ...midnightCharts, ...cosmicRealmCharts],
+  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), ...midnightCharts, ...cosmicRealmCharts, ...legionInvasionCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },

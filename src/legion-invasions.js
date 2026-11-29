@@ -1,0 +1,63 @@
+const invasionCharts = [
+  ['aurinor', 'Aurinor', 9100, 'Floating islands', 'Pit Lord Vilemus'],
+  ['bonich', 'Bonich', 9180, 'Misty forest', 'Mistress Alluradel'],
+  ['cengar', "Cen'gar", 9126, 'Volcanic terrain', 'Matron Folnuna'],
+  ['naigtal', 'Naigtal', 9102, 'Fungal marsh', 'Inquisitor Meto'],
+  ['sangua', 'Sangua', 9128, 'Blood pools and bone fields', 'Sotanathor'],
+  ['val', 'Val', 9127, 'Icy ridges', 'Occularus'],
+];
+
+export const legionInvasionCharts = invasionCharts.map(([key, name, area, terrain, encounter]) => ({
+  id: `invasion-${key}`,
+  name,
+  subtitle: `Legion Invasion Point · ${terrain}`,
+  description: `${terrain}. ${encounter} appears in the Greater Invasion Point encounter here.`,
+  world: 'argus',
+  mapParent: 'argus',
+  projection: 'plane',
+  standaloneChart: true,
+  invasionPoint: true,
+  chartSize: [1009, 673],
+  art: `https://wow.zamimg.com/images/wow/maps/enus/original/${area}.jpg`,
+  image: new URL(`./invasion-${key}.webp`, import.meta.url).href,
+}));
+
+export function createLegionInvasionPicker(element) {
+  const picker = document.createElement('details');
+  picker.className = 'legion-invasions';
+  picker.hidden = true;
+  const summary = document.createElement('summary');
+  summary.textContent = 'Invasion Points';
+  const list = document.createElement('ul');
+  for (const chart of legionInvasionCharts) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.id = chart.id;
+    button.dataset.action = 'region';
+    button.textContent = chart.name;
+    item.append(button);
+    list.append(item);
+  }
+  picker.append(summary, list);
+  picker.addEventListener('pointerdown', event => event.stopPropagation());
+  picker.addEventListener('keydown', event => event.stopPropagation());
+  picker.addEventListener('click', event => {
+    if (!event.target.closest('button')) return;
+    picker.open = false;
+    summary.focus({ preventScroll: true });
+  });
+  element.append(picker);
+  let previous;
+  return (active, selected) => {
+    const current = active ? selected : undefined;
+    if (current === previous) return;
+    previous = current;
+    picker.hidden = !active;
+    picker.open = false;
+    for (const button of list.querySelectorAll('button')) {
+      if (button.dataset.id === selected) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+  };
+}
