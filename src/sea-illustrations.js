@@ -4,7 +4,7 @@ const ink = '#3b2b18';
 const paper = '#d3b77e';
 
 
-const historicalGreatSea = [489, 478];
+const historicalGreatSea = [528, 473];
 const retailGreatSea = [365, 455];
 
 // Transparent ink cutouts of the in-game Kalimdor plate (1414). Keep each
@@ -84,21 +84,30 @@ function veiledSea(project, width, height, band) {
 function seaName(name, point, project, width, height, fontSize, reach, angle) {
   if (!point) return '';
   const position = placement(project, width, height, point, reach);
-  return position ? `<g transform="matrix(${position.matrix})" opacity="${position.opacity.toFixed(3)}">
+  if (!position) return '';
+  const [x, y] = point;
+  const edge = Math.min(project(x - reach * .75, y + reach * .30)[2],
+    project(x + reach * .75, y - reach * .30)[2]);
+  const opacity = position.opacity * Math.max(0, Math.min(1, (edge - .07) / .18));
+  return opacity ? `<g transform="matrix(${position.matrix})" opacity="${opacity.toFixed(3)}">
       <text class="sea-atlas-label" transform="rotate(${angle})" dominant-baseline="central" text-anchor="middle"
         style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${fontSize}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.6px">${name}</text>
     </g>` : '';
 }
 
-export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever', fogBand, seas) {
+export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever', fogBand, seas, globe) {
   const fade = Math.max(0, Math.min(1, (6.3 - scale) / 2));
   if (!fade) return '';
   const retail = edition === 'retail';
-  const great = seaName('THE GREAT SEA', retail ? seas?.greatSeaPoint || retailGreatSea : historicalGreatSea,
-    project, width, height, 23, 108, -23);
+  const greatSize = seas?.greatSeaSize || 22;
+  const greatPoint = seas?.greatSeaPoint === undefined ? (retail ? retailGreatSea : historicalGreatSea) : seas.greatSeaPoint;
+  const great = seaName('THE GREAT SEA', greatPoint, project, width, height,
+    greatSize, greatSize * 4.7, -23);
   const forbidding = retail && seas?.forbiddingSeaPoint ?
     seaName('THE FORBIDDING SEA', seas.forbiddingSeaPoint, project, width, height, 15, 96, -12) : '';
   const animals = decorations.map(item => decorationImage(item, project, width, height, edition)).join('');
-  return `<g class="sea-atlas-illustrations" aria-hidden="true" pointer-events="none" opacity="${fade.toFixed(3)}">
+  const edge = globe ? `<defs><clipPath id="sea-sphere-limb"><circle cx="${globe[0]}" cy="${globe[1]}" r="${globe[2]}"/></clipPath></defs>` : '';
+  return `${edge}<g class="sea-atlas-illustrations" aria-hidden="true" pointer-events="none" opacity="${fade.toFixed(3)}"
+    ${globe ? 'clip-path="url(#sea-sphere-limb)"' : ''}>` + `
     ${animals}${great}${forbidding}${veiledSea(project, width, height, retail ? fogBand : undefined)}</g>`;
 }

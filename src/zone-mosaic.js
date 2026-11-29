@@ -1,5 +1,5 @@
 import { textureBounds, wrappedLayerLefts } from './sphere.js';
-import { retailNativeCoasts } from './retail-native-coasts.js';
+import { nativeCoastRings } from './retail-native-coasts.js';
 import { chartPoint, localZoneChart, regionChart } from './map-projection.js';
 
 const intersects = (a, b, margin) =>
@@ -117,18 +117,14 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const coverage = cityLayout?.zoneOutline || place.coverage;
   const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
   const known = coverage?.map(ring => ring.map(point => chartPoint(coverageFrame, ...point))) || target?.paths;
-  const native = nativeFrame && retailNativeCoasts[place.id];
-  const nativeRings = native?.rings.map(ring => ring.split(' ').map(pair => {
-    const [x, y] = pair.split(',').map(Number);
-    return chartPoint(frame, x / native.size[0], y / native.size[1]);
-  }));
+  const nativeRings = nativeFrame && nativeCoastRings(place.id, frame);
   const shift = left - registration[0];
   const shape = nativeRings || [...(nativeFrame && target?.detailPaths && !coverage ? target.detailPaths : known || []),
     ...offshore, ...overflow].map(ring => ring.map(([x, y]) => [x + shift, y]));
   if (shape.length) {
     trace(mask, shape, frame, map.width, map.height);
     mask.fill();
-    if (!native) {
+    if (!nativeRings) {
       mask.lineWidth = place.bleed ? place.bleed * regionFrame[2] / frame[2] * map.width
         : target?.registered ? 35 : 26;
       mask.lineJoin = 'round';
@@ -139,7 +135,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
     mask.fillRect(inset, inset, map.width - inset * 2, map.height - inset * 2);
   }
   tile.globalCompositeOperation = 'destination-in';
-  tile.filter = `blur(${native ? 1.25 : target?.registered || coverage ? 9 : 12}px)`;
+  tile.filter = `blur(${nativeRings ? 1.8 : target?.registered || coverage ? 9 : 12}px)`;
   tile.drawImage(stencil, 0, 0);
   tile.filter = 'none';
   for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
@@ -234,9 +230,16 @@ export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean) {
   const paint = canvas.getContext('2d');
   const [worldX, worldY, worldWidth, worldHeight] = textureBounds;
   const nearestWorld = Math.round((left + width / 2 - worldX - worldWidth / 2) / worldWidth);
-  for (const shift of [nearestWorld - 1, nearestWorld, nearestWorld + 1]) {
-    paint.drawImage(ocean, (worldX + shift * worldWidth - left) * density, (worldY - top) * density,
-      worldWidth * density, worldHeight * density);
+  const water = tiles.flatMap(({ place, frame }) => nativeCoastRings(place.id, frame, 'water') || []);
+  if (water.length) {
+    paint.save();
+    trace(paint, water, rect, canvas.width, canvas.height);
+    paint.clip();
+    for (const shift of [nearestWorld - 1, nearestWorld, nearestWorld + 1]) {
+      paint.drawImage(ocean, (worldX + shift * worldWidth - left) * density, (worldY - top) * density,
+        worldWidth * density, worldHeight * density);
+    }
+    paint.restore();
   }
   const map = document.createElement('canvas');
   const stencil = document.createElement('canvas');

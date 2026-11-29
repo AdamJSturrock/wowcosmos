@@ -21,6 +21,7 @@ import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
 import { composeZoneMosaics, nearbyZones, zoneMosaic } from './zone-mosaic.js';
 import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailReveal, nativeViewport } from './retail-native-detail.js';
+import { nativeCoastRings } from './retail-native-coasts.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
 import { clipMapFragments } from './worlds-fragments.js';
@@ -59,22 +60,28 @@ function registerLayer(layer, rect) {
     [left + (u - x) * width / w, top + (v - y) * height / h])) };
 }
 
-function retailSeas(regions) {
+function seaLayout(regions, historical) {
   const shorePoints = id => (regions.get(id)?.shoreline || []).flat();
   const kalimdor = shorePoints('kalimdor');
+  if (!kalimdor.length) return {};
+  const [vortexX, vortexY] = historical ? whirlpoolWorld : retailVortex;
+  const y = vortexY + 57;
+  const line = kalimdor.filter(([, coastY]) => Math.abs(coastY - y) < 65);
+  const kalimdorEast = Math.max(...(line.length ? line : kalimdor).map(([x]) => x));
+  const start = worldXNear(kalimdorEast, vortexX) + 22;
+  const end = vortexX - 45;
+  const greatSeaPoint = end > start ? [(start + end) / 2, y] : null;
+  const greatSeaSize = Math.min(22, Math.max(12, (end - start) / 6.4));
+  if (historical) return { greatSeaPoint, greatSeaSize };
+
   const eastern = [...shorePoints('eastern-kingdoms'), ...shorePoints('quelthalas')];
-  if (!kalimdor.length || !eastern.length) return {};
+  if (!eastern.length) return { greatSeaPoint, greatSeaSize };
   const west = Math.min(...kalimdor.map(([x]) => x));
   const east = Math.max(...eastern.map(([x]) => x));
   const gap = west + textureBounds[2] - east;
-  const [vortexX, vortexY] = retailVortex;
-  const line = kalimdor.filter(([, y]) => Math.abs(y - vortexY) < 90);
-  const kalimdorEast = Math.max(...(line.length ? line : kalimdor).map(([x]) => x));
-  const nearbyCoast = worldXNear(kalimdorEast, vortexX);
   return {
+    greatSeaPoint, greatSeaSize,
     fogBand: retailFogBand(east + gap * .33, west, gap * .67),
-    greatSeaPoint: nearbyCoast < vortexX - 42
-      ? [(nearbyCoast + vortexX - 42) / 2, vortexY + 55] : [vortexX - 100, vortexY + 55],
     forbiddingSeaPoint: gap > 300 ? [east + gap * .17, vortexY + 32] : undefined,
   };
 }
@@ -92,7 +99,7 @@ function marker(kind, id, label, x, y, path, active = false, coast) {
   </g>`;
 }
 
-function artOverlay(state, project, width, height, scale, coastClips, detailed) {
+function artOverlay(state, project, width, height, scale, coastClips, detailed, nativeTiles) {
   const { catalog } = state;
   const selected = catalog.regionById.get(state.region);
   if (selected?.standaloneChart) {
@@ -113,7 +120,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed) 
   return visibleRegions.map(region => {
     if (region !== selected && region.reveal && scale < 2.2) return '';
     if (region !== selected && (region.diagram || region.standaloneChart)) return regionMarker(region);
-    return regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed);
+    return regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed, nativeTiles);
   }).join('') + portalOverlay(state, selected, project, width, height);
 }
 
@@ -134,7 +141,7 @@ function portalOverlay(state, region, project, width, height) {
   }).join('');
 }
 
-function regionOverlay(state, region, project, width, height, coast, detailed) {
+function regionOverlay(state, region, project, width, height, coast, detailed, nativeTiles) {
   const { catalog } = state;
   const current = state.city || state.zone;
   const activeParent = catalog.zoneById.get(current)?.chartParent;
@@ -151,7 +158,8 @@ function regionOverlay(state, region, project, width, height, coast, detailed) {
         role="button" tabindex="0" aria-label="${zaralekEntrance.name}" transform="translate(${x},${y})">
         <title>${zaralekEntrance.name}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
     }
-    const exact = detailed?.has(zone.id) && detailPaths;
+    const native = nativeTiles?.has(zone.id) && nativeCoastRings(zone.id, localZoneChart(region, zone));
+    const exact = native || detailed?.has(zone.id) && detailPaths;
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
     return marker('zone', id, zone.name, x, y, path, id === current, exact ? undefined : coast);
@@ -374,7 +382,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const azeroth = (!region || isAzeroth(region)) && !region?.diagram;
       const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
       const coastClips = new Map();
-      for (const [id, layer] of (nativeActive ? [] : base?.regions) || []) {
+      for (const [id, layer] of base?.regions || []) {
         const [main, ...islands] = layer.shoreline || [];
         if (!main) continue;
         const shape = targetPath([main], project);
@@ -383,9 +391,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const clipDefinitions = coastClips.size ? '<defs>' + [...coastClips.values()].map(clip =>
         `<clipPath id="${clip.id}"><path d="${clip.path}" clip-rule="evenodd"/></clipPath>`).join('') + '</defs>' : '';
       const focusedHandle = document.activeElement?.dataset.layoutRegion;
-      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.standaloneChart ? artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition, base?.fogBand, base) : '') +
+      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.standaloneChart ? artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition, base?.fogBand, base, [...center, radius]) : '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
-          artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined),
+          artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
+            nativeActive ? nativeTileIds : undefined),
           coastClips);
       if (focusedHandle) [...overlay.querySelectorAll('[data-layout-region]')]
         .find(node => node.dataset.layoutRegion === focusedHandle)?.focus({ preventScroll: true });
@@ -560,7 +569,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       layers.push(...islands);
     }
     const image = layers.length ? composeChart(base, layers) : base;
-    return { image, regions, catalog, worldDetail, islands, surfaceInlays, ...(historical ? {} : retailSeas(regions)) };
+    return { image, regions, catalog, worldDetail, islands, surfaceInlays, ...seaLayout(regions, historical) };
   }
 
   function globeDetails(base, layers) {
@@ -698,14 +707,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
     };
     atlas.render = renderAtlas;
-    atlas.requestNative = base.catalog.id !== 'retail' ? undefined : () => {
+    atlas.requestNative = base.catalog.id !== 'retail' || place?.kind === 'capital' ? undefined : () => {
       if (pending || request !== updateId) return;
       const viewport = nativeViewport(...size, center, radius, view);
       if (!viewport || coversNativeViewport(native?.rect, viewport) || coversNativeViewport(failed, viewport)) return;
       const coverage = nativeCoverage(viewport);
       pending = true;
-      const cities = place?.kind === 'capital' ? [place] : chosen;
-      loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities,
+      loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities: chosen,
         available: id => availableAtExpansion(state.expansion, id) })
         .then(detail => {
           if (request !== updateId) return;
@@ -876,7 +884,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const [x, y] = coordinates;
       const chartX = standalone ? x : worldXNear(x, frame[0] + frame[2] / 2);
       const targets = state.catalog.targets.get(area.id);
-      const place = zoneAt(targets, chartX, y, view.scale >= 2.6 ? exactTileIds : undefined);
+      const hits = nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
+        if (!nativeTileIds.has(target.zone.id)) return target;
+        const rings = nativeCoastRings(target.zone.id, localZoneChart(area, target.zone));
+        return rings ? { ...target, paths: rings, detailPaths: rings } : target;
+      }) : targets;
+      const place = zoneAt(hits, chartX, y, view.scale >= 2.6 ? exactTileIds : undefined);
       if (place) return activeChart(place);
       if (!nearest) continue;
       for (const { zone, anchor } of targets) {
