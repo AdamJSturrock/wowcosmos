@@ -18,6 +18,7 @@ import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
 import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
 import { flatMapExtent } from './flat-map.js';
 import { midnightCharts } from './midnight-offworld.js';
+import { cosmicRealmCharts } from './cosmic-realms.js';
 import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 
@@ -140,7 +141,7 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion, vashjirRegion, ...midnightCharts],
+  retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion, vashjirRegion, ...midnightCharts, ...cosmicRealmCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },

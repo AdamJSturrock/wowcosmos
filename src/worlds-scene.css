@@ -1,3 +1,5 @@
+@import './moon-focus.css';
+
 .worlds-scene {
   position: absolute;
   inset: 0;

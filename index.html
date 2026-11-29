@@ -10,23 +10,19 @@
   <link rel="stylesheet" href="./src/artwork.css">
   <link rel="stylesheet" href="./src/worlds-scene.css">
   <link rel="stylesheet" href="./src/region-soundtrack.css">
+  <link rel="stylesheet" href="./src/timeline.css">
 </head>
 <body>
-  <header class="masthead">
-    <a class="brand" href="#world" aria-label="Azeroth Atlas home">
-      <span class="brand-mark" aria-hidden="true">✦</span>
-      <span>AZEROTH <strong>ATLAS</strong><small>WORLD OF WARCRAFT</small></span>
-    </a>
-    <button type="button" class="mobile-index" aria-controls="index" aria-expanded="false">Explore <span aria-hidden="true">☰</span></button>
-    <label class="edition-select"><span>Edition</span><select id="edition" aria-label="Game edition">
-      <option value="forever">Forever</option><option value="classic">Classic Era</option><option value="retail">Retail</option>
-    </select></label>
-    <a class="reference-link" href="https://worldofwarcraft.blizzard.com/" target="_blank" rel="noopener">World of Warcraft <span aria-hidden="true">↗</span></a>
-  </header>
   <div class="workspace">
     <aside id="index" class="index" aria-label="Atlas directory">
       <div class="index-top">
-        <h1>Explore Azeroth</h1>
+        <div class="index-heading">
+          <a class="brand" href="#world" aria-label="Azeroth Atlas home">
+            <span class="brand-mark" aria-hidden="true">✦</span>
+            <span>AZEROTH <strong>ATLAS</strong><small>WORLD OF WARCRAFT</small></span>
+          </a>
+          <button type="button" class="index-close" aria-label="Collapse directory" aria-controls="index"><span aria-hidden="true">‹</span></button>
+        </div>
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a zone or capital" aria-label="Find a zone or capital"></label>
         <div class="tabs" aria-label="Directory">
           <button type="button" data-tab="places" aria-pressed="true">Places</button>
@@ -36,8 +32,12 @@
       <div id="directory" class="directory"></div>
       <footer class="index-footer">Fan-made atlas <span>·</span> <a href="https://news.blizzard.com/en-us/article/24315643/return-to-azeroth-in-world-of-warcraft-forever" target="_blank" rel="noopener">Blizzard’s world guide ↗</a></footer>
     </aside>
+    <div class="map-panel">
     <main class="map-shell" aria-label="Interactive atlas">
-      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
+      <div class="map-navigation">
+        <button type="button" class="index-open" aria-controls="index" aria-expanded="false">Explore</button>
+        <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
+      </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
         <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
@@ -55,6 +55,7 @@
         <p id="map-kicker"></p>
         <h2 id="map-title"></h2>
         <p id="map-description"></p>
+        <p id="era-coverage" hidden></p>
         <nav class="chart-links" aria-label="Related maps" hidden></nav>
         <p id="map-status" role="status" hidden></p>
         <p id="map-credit" hidden>Map artwork © Blizzard Entertainment</p>
@@ -77,6 +78,12 @@
       </div>
       <div class="legend" id="legend" aria-label="Map legend"></div>
     </main>
+      <nav class="era-timeline" aria-label="Expansion timeline">
+        <button class="era-step era-step--previous" type="button" aria-label="Scroll to earlier eras" aria-controls="era-scroll" disabled><span aria-hidden="true">‹</span></button>
+        <div id="era-scroll" class="era-scroll"><ol class="era-track"></ol></div>
+        <button class="era-step era-step--next" type="button" aria-label="Scroll to later eras" aria-controls="era-scroll" disabled><span aria-hidden="true">›</span></button>
+      </nav>
+    </div>
   </div>
   <script type="module" src="./src/app.js"></script>
 </body>

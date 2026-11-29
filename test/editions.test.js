@@ -9,7 +9,7 @@ import { greaterVoidPortal, midnightPortalLinks } from '../src/midnight-offworld
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
   assert.deepEqual(editions.classic.worlds, ['azeroth']);
-  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'predacea']);
+  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'predacea', 'shadowlands', 'emerald-dream']);
   assert.equal(editions.retail.regionById.get('mardum').world, 'mardum');
   assert.equal(editions.retail.zoneById.get('the-vindicaar').region, 'argus');
   for (const edition of Object.values(editions)) {

@@ -1,6 +1,7 @@
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
 import { drawWorldsSky } from './worlds-sky.js';
-import { createMoonInspector, drawMoon, loadMoonSurface } from './moon-surface.js';
+import { createMoonFocus } from './moon-focus.js';
+import { drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
 
 const choices = [
@@ -256,50 +257,6 @@ function addObservatory(element) {
   return launcher;
 }
 
-function addMoonDetails(element, reducedMotion) {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'worlds-observatory-dialog worlds-moon-dialog worlds-moon-inspector';
-  dialog.setAttribute('aria-labelledby', 'worlds-moon-title');
-  dialog.innerHTML = `
-    <header>
-      <div><h2 id="worlds-moon-title"></h2><p>A moon of Azeroth</p></div>
-      <form method="dialog"><button type="submit" aria-label="Close moon details" autofocus>×</button></form>
-    </header>
-    <div class="worlds-moon-stage">
-      <canvas width="480" height="480" tabindex="0" aria-describedby="worlds-moon-controls"></canvas>
-      <div class="worlds-moon-buttons" role="group" aria-label="Moon view controls">
-        <button type="button" data-moon-zoom="out" aria-label="Zoom out">−</button>
-        <button type="button" data-moon-zoom="in" aria-label="Zoom in">+</button>
-        <button type="button" data-moon-reset>Reset view</button>
-      </div>
-    </div>
-    <p class="worlds-moon-guide" id="worlds-moon-controls">Drag or use arrow keys to rotate. Scroll or use + and − to zoom.</p>
-    <p class="worlds-moon-description"></p>
-    <p class="worlds-moon-credit">The visible faces use Blizzard sky art. The far sides are illustrated.</p>
-    <footer>
-      <a href="https://www.wowhead.com/news/secrets-of-the-moon-elune-themed-weapons-and-new-moon-texture-found-in-327780" target="_blank" rel="noopener">Sky art reference ↗</a>
-      <a href="https://worldofwarcraft.blizzard.com/en-us/media/short-story/elegy" target="_blank" rel="noopener">Blizzard’s <i>Elegy</i> ↗</a>
-      <a href="https://www.scholastic.ca/books/app/webroot/img/pdfs/9781338029376.pdf" target="_blank" rel="noopener"><i>Warcraft: Traveler</i> ↗</a>
-    </footer>`;
-  const title = dialog.querySelector('h2');
-  const description = dialog.querySelector('.worlds-moon-description');
-  const canvas = dialog.querySelector('canvas');
-  const orbit = createMoonInspector(canvas, reducedMotion);
-  for (const button of dialog.querySelectorAll('[data-moon-zoom]')) {
-    button.addEventListener('click', () => orbit.zoom(button.dataset.moonZoom === 'in' ? 1.13 : 1 / 1.13));
-  }
-  dialog.querySelector('[data-moon-reset]').addEventListener('click', orbit.reset);
-  dialog.addEventListener('close', orbit.close);
-  element.append(dialog);
-  return (moon, light) => {
-    title.textContent = moon.name;
-    description.textContent = moon.description;
-    canvas.setAttribute('aria-label', `Interactive globe of ${moon.name}`);
-    dialog.showModal();
-    orbit.open(moon.id, light);
-  };
-}
-
 function addSunDetails(element, launcher) {
   const dialog = document.createElement('dialog');
   dialog.className = 'worlds-observatory-dialog worlds-moon-dialog worlds-sun-dialog';
@@ -351,7 +308,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const directions = new Map();
-  const showMoonDetails = addMoonDetails(element, reducedMotion);
+  const showMoonDetails = createMoonFocus(element, reducedMotion);
   const satellites = moons.map(info => {
     const { id, name } = info;
     const moon = document.createElement('button');
@@ -360,12 +317,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     moon.dataset.moon = id;
     moon.title = `${name} · Moon of Azeroth`;
     moon.setAttribute('aria-label', `${name}, moon of Azeroth`);
-    moon.setAttribute('aria-haspopup', 'dialog');
+    moon.setAttribute('aria-label', `Explore ${name}, moon of Azeroth`);
     const disc = createBody('worlds-moon-disc', 104);
     const label = document.createElement('span');
     label.textContent = name;
     moon.append(disc, label);
-    moon.addEventListener('click', () => showMoonDetails(info, directions.get(id)));
+    moon.addEventListener('click', () => showMoonDetails(info, directions.get(id), moon));
     element.append(moon);
     return { id, button: moon, globe: disc };
   });
@@ -417,7 +374,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }
 
   const isVisible = () => !element.hidden && !document.hidden && element.clientWidth > 0 && element.clientHeight > 0;
-  const canAnimate = () => isVisible() && !reducedMotion.matches;
+  const canAnimate = () => isVisible() && !reducedMotion.matches && !element.classList.contains('has-moon-focus');
   const moonViews = new Map();
 
   function paintSatellite(moon, time) {
@@ -507,6 +464,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
   const observer = new ResizeObserver(resize);
   observer.observe(element);
+  element.addEventListener('moonfocuschange', syncMotion);
   document.addEventListener('visibilitychange', resize);
   reducedMotion.addEventListener('change', syncMotion);
 
@@ -543,6 +501,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       observatory.toggleAttribute('data-unavailable', observatory.inert);
       if (changed) painted.delete(azeroth.id);
       resize();
+      showMoonDetails.sync(moons, directions, satellites);
     },
   };
 }

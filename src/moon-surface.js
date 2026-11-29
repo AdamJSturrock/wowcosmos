@@ -38,29 +38,6 @@ function terrain(x, y, z, frequency, seed) {
   return interpolate(blendLayer(iz), blendLayer(iz + 1), fz);
 }
 
-function craterField(seed) {
-  return Array.from({ length: 136 }, (_, index) => {
-    const y = noiseCell(index, 1, 3, seed) * 2 - 1;
-    const bend = noiseCell(index, 2, 3, seed) * tau;
-    const span = Math.sqrt(1 - y * y);
-    const radius = .017 + .16 * noiseCell(index, 3, 3, seed) ** 3;
-    return { x: Math.cos(bend) * span, y, z: Math.sin(bend) * span, area: 1 - Math.cos(radius) };
-  });
-}
-
-function reliefAt(x, y, z, craters) {
-  let relief = 0;
-  for (const crater of craters) {
-    const chord = 1 - crater.x * x - crater.y * y - crater.z * z;
-    if (chord > crater.area * 1.37) continue;
-    const distance = Math.sqrt(Math.max(0, chord / crater.area));
-    const rim = Math.max(0, 1 - Math.abs(distance - .93) * 7);
-    const basin = 1 - smooth(.53, .94, distance);
-    relief += (.22 * rim - .37 * basin) * (.77 + .23 * (x - crater.x));
-  }
-  return clamp(relief, -.45, .31);
-}
-
 function loadPlates() {
   if (!plate) plate = new Promise(resolve => {
     const image = new Image();
@@ -80,7 +57,6 @@ function loadPlates() {
 
 function makeTexture({ disk, seed, rock, variation }, source) {
   const pixels = new Uint8ClampedArray(width * height * 3);
-  const craters = craterField(seed);
   const [diskX, diskY, diskRadius] = disk;
   for (let row = 0; row < height; row++) {
     const lat = (.5 - (row + .5) / height) * Math.PI;
@@ -90,7 +66,7 @@ function makeTexture({ disk, seed, rock, variation }, source) {
       const lon = ((column + .5) / width - .5) * tau;
       const x = span * Math.sin(lon);
       const z = span * Math.cos(lon);
-      const blend = source ? smooth(.24, .59, z) : 0;
+      const blend = source ? 1 : 0;
       const id = 3 * (row * width + column);
       let mineral = 0;
       if (blend < 1) {
@@ -99,12 +75,12 @@ function makeTexture({ disk, seed, rock, variation }, source) {
         const grain = terrain(x, y, z, 33, seed + 24);
         const fine = terrain(x, y, z, 124, seed + 26);
         mineral = smooth(.25, .72, coarse * .7 + patches * .3) - .5 + (grain - .5) * .33
-          + (fine - .5) * .13 + reliefAt(x, y, z, craters);
+          + (fine - .5) * .13;
       }
       const sourceIndex = blend ? 4 * (Math.round(diskY - y * diskRadius) * source.width + Math.round(diskX + x * diskRadius)) : 0;
       for (let channel = 0; channel < 3; channel++) {
         const ground = rock[channel] + mineral * variation;
-        const shaded = blend === 0 ? ground : source.data[sourceIndex + channel] / (.81 + .19 * z);
+        const shaded = blend === 0 ? ground : source.data[sourceIndex + channel] / (.81 + .19 * Math.abs(z));
         pixels[id + channel] = interpolate(ground, shaded, blend);
       }
     }
@@ -112,8 +88,9 @@ function makeTexture({ disk, seed, rock, variation }, source) {
   return pixels;
 }
 
-// Reproject the visible skybox disks onto the near hemispheres. Original
-// crater fields supply the unseen surfaces and meet the disk inside its glow.
+// Reproject the supplied disk onto both hemispheres. The reflected reverse
+// keeps the same material and feature scale without inventing a crater field.
+// This is a continuous artistic wrap, not a claim about an observed far side.
 export function loadMoonSurface(id) {
   if (!textures.has(id)) {
     textures.set(id, loadPlates().then(asset => ({ pixels: makeTexture(moons[id], asset), rim: moons[id].rim })));
@@ -121,7 +98,7 @@ export function loadMoonSurface(id) {
   return textures.get(id);
 }
 
-export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1 } = {}, light = [-.35, .2, .91]) {
+export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0 } = {}, light = [-.35, .2, .91]) {
   let frame = frames.get(canvas);
   if (!frame || frame.image.width !== canvas.width || frame.image.height !== canvas.height) {
     const context = canvas.getContext('2d');
@@ -130,8 +107,8 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
   }
   const { image, context } = frame;
   const radius = Math.min(image.width, image.height) * .445 * zoom;
-  const cX = image.width / 2;
-  const cY = image.height / 2;
+  const cX = image.width / 2 + panX * image.width;
+  const cY = image.height / 2 + panY * image.height;
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
   const [lightX, lightY, lightZ] = light;
@@ -173,8 +150,8 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
   context.putImageData(image, 0, 0);
 }
 
-export function createMoonInspector(canvas, reducedMotion) {
-  const view = { yaw: 0, pitch: 0, zoom: 1 };
+export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, autoRotate = true } = {}) {
+  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
   let active = false;
   let texture;
   let sunlight;
@@ -186,7 +163,7 @@ export function createMoonInspector(canvas, reducedMotion) {
 
   function paint() {
     if (!active || !texture) return;
-    const size = Math.min(490, Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1)));
+    const size = Math.min(maxSize, Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1)));
     if (size < 1) return;
     if (canvas.width !== size) canvas.width = canvas.height = size;
     drawMoon(canvas, texture, view, sunlight);
@@ -213,7 +190,7 @@ export function createMoonInspector(canvas, reducedMotion) {
 
   function start() {
     stop();
-    if (!active || reducedMotion.matches || document.hidden) return;
+    if (!active || !autoRotate || reducedMotion.matches || document.hidden) return;
     moving = true;
     frame = requestAnimationFrame(rotate);
   }
@@ -227,20 +204,55 @@ export function createMoonInspector(canvas, reducedMotion) {
     stop();
     view.yaw = (view.yaw + dx) % tau;
     view.pitch = clamp(view.pitch + dy, -1.47, 1.47);
-    view.zoom = clamp(view.zoom * zoom, .74, 1.42);
+    view.zoom = clamp(view.zoom * zoom, .55, 3.5);
     paint();
   }
 
+  const touches = new Map();
+  let pinchDistance;
   canvas.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || pointer) return;
+    if (event.pointerType !== 'touch') return;
+    touches.set(event.pointerId, [event.clientX, event.clientY]);
+    canvas.setPointerCapture(event.pointerId);
+    if (touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      pinchDistance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!touches.has(event.pointerId)) return;
+    touches.set(event.pointerId, [event.clientX, event.clientY]);
+    if (touches.size !== 2) return;
+    const [a, b] = [...touches.values()];
+    const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinchDistance > 0) change(0, 0, distance / pinchDistance);
+    pinchDistance = distance;
+    if (pointer?.id === event.pointerId) Object.assign(pointer, { x: event.clientX, y: event.clientY });
+  });
+  const releaseTouch = event => {
+    touches.delete(event.pointerId);
+    pinchDistance = undefined;
+    pointer = undefined;
+    canvas.classList.remove('dragging');
+  };
+  canvas.addEventListener('pointerup', releaseTouch);
+  canvas.addEventListener('pointercancel', releaseTouch);
+  canvas.addEventListener('contextmenu' , event => event.preventDefault());
+  canvas.addEventListener('pointerdown', event => {
+    if (![0, 2].includes(event.button) || pointer) return;
     canvas.setPointerCapture(event.pointerId);
     stop();
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pan: event.shiftKey || event.button === 2 };
     canvas.classList.add('dragging');
   });
   canvas.addEventListener('pointermove', event => {
-    if (event.pointerId !== pointer?.id) return;
-    change((pointer.x - event.clientX) * .009, (event.clientY - pointer.y) * .009);
+    if (event.pointerId !== pointer?.id || touches.size > 1) return;
+    if (pointer.pan) {
+      const size = canvas.getBoundingClientRect().width;
+      view.panX = clamp(view.panX + (event.clientX - pointer.x) / size, -.6, .6);
+      view.panY = clamp(view.panY + (event.clientY - pointer.y) / size, -.6, .6);
+      paint();
+    } else change((pointer.x - event.clientX) * .009, (event.clientY - pointer.y) * .009);
     pointer.x = event.clientX;
     pointer.y = event.clientY;
   });
@@ -257,6 +269,13 @@ export function createMoonInspector(canvas, reducedMotion) {
       '+': [0, 0, 1.13], '=': [0, 0, 1.13], '-': [0, 0, .88] };
     if (!keys[event.key]) return;
     event.preventDefault();
+    if (event.shiftKey && event.key.startsWith('Arrow')) {
+      view.panX = clamp(view.panX + (event.key === 'ArrowRight' ? .06 : event.key === 'ArrowLeft' ? -.06 : 0), -.6, .6);
+      view.panY = clamp(view.panY + (event.key === 'ArrowDown' ? .06 : event.key === 'ArrowUp' ? -.06 : 0), -.6, .6);
+      stop();
+      paint();
+      return;
+    }
     change(...keys[event.key]);
   });
 
@@ -267,7 +286,7 @@ export function createMoonInspector(canvas, reducedMotion) {
       texture = undefined;
       frames.get(canvas)?.context.clearRect(0, 0, canvas.width, canvas.height);
       sunlight = light;
-      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
+      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 });
       loadMoonSurface(id).then(surface => {
         if (!active || current !== request) return;
         texture = surface;
@@ -281,11 +300,17 @@ export function createMoonInspector(canvas, reducedMotion) {
       canvas.classList.remove('dragging');
       stop();
     },
+    pan(dx, dy) {
+      stop();
+      view.panX = clamp(view.panX + dx, -.6, .6);
+      view.panY = clamp(view.panY + dy, -.6, .6);
+      paint();
+    },
     zoom(factor) {
       change(0, 0, factor);
     },
     reset() {
-      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
+      Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 });
       paint();
       start();
     },

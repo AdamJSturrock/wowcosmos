@@ -1,9 +1,8 @@
-import { chartPoint } from './map-projection.js';
-import { subdividePath } from './sphere.js';
+import { textureBounds } from './sphere.js';
 
 const ink = '#3b2b18';
 const paper = '#d3b77e';
-const westernSea = [[.367, .752], [.312, .681], [.287, .607], [.281, .522], [.298, .438], [.338, .369]];
+
 
 // This label sits south of both historical islands and stays there when zooming.
 const greatSea = { point: [640, 650], retail: [527, 499], size: 12, reach: 54 };
@@ -38,21 +37,32 @@ function decorationImage({ id, image, point, retail, size }, project, width, hei
     transform="matrix(${visible.matrix})" opacity="${(.88 * visible.opacity).toFixed(3)}" preserveAspectRatio="none"/>`;
 }
 
-function veiledSea(frame, project, width, height) {
-  const points = subdividePath(westernSea.map(([x, y]) => chartPoint(frame, x, y)));
-  const projected = points.map(([x, y]) => project(x, y));
-  const [x, y, depth] = projected[Math.floor(projected.length / 2)];
-  if (depth < .18 || x < -70 || x > width + 70 || y < -90 || y > height + 90) return '';
-  const visible = projected.filter(([, , z]) => z > .1);
-  const length = visible.slice(1).reduce((total, [x, y], index) =>
-    total + Math.hypot(x - visible[index][0], y - visible[index][1]), 0);
-  if (length < 75) return '';
-  const path = visible.map(([x, y]) => [x.toFixed(2), y.toFixed(2)].join(',')).join('L');
-  const size = Math.min(20, length / 9.4);
-  const opacity = Math.min(1, (depth - .18) / .24).toFixed(3);
-  return `<defs><path id="veiled-sea-baseline" d="M${path}"/></defs>
-    <text class="sea-atlas-label" opacity="${opacity}"
-      style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${size.toFixed(1)}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.45px">
+// Sample the shared opaque core of the unexplored cloud field. Its longitude is
+// opposite the chart's inhabited continents in both the classic and retail fog.
+// Weight by camera-facing depth so the label follows the visible part of the sea
+// without following individual animated cloud folds.
+function veiledSea(project, width, height) {
+  const [left, top, span, heightSpan] = textureBounds;
+  let weight = 0, sumX = 0, sumY = 0, maxDepth = 0;
+  for (const u of [.025, .045, .065, .085, .105, .93, .95, .97, .99]) {
+    for (const v of [.39, .43, .47, .51, .55, .59]) {
+      const [x, y, depth] = project(left + span * u, top + heightSpan * v);
+      const w = Math.max(0, depth - .15) ** 2;
+      weight += w;
+      sumX += x * w;
+      sumY += y * w;
+      maxDepth = Math.max(maxDepth, depth);
+    }
+  }
+  if (!weight) return '';
+  const x = sumX / weight, y = sumY / weight;
+  const edge = Math.min(x - 85, width - x - 85, y - 25, height - y - 25);
+  const opacity = Math.max(0, Math.min(1, (maxDepth - .2) / .35, edge / 35));
+  if (!opacity) return '';
+  // A screen-space baseline remains legible and left-to-right as the globe turns.
+  return `<defs><path id="veiled-sea-baseline" d="M${(x - 80).toFixed(2)},${(y + 3).toFixed(2)} Q${x.toFixed(2)},${(y - 8).toFixed(2)} ${(x + 80).toFixed(2)},${(y + 3).toFixed(2)}"/></defs>
+    <text class="sea-atlas-label" opacity="${opacity.toFixed(3)}"
+      style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:16px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.45px">
       <textPath href="#veiled-sea-baseline" startOffset="50%" text-anchor="middle">THE VEILED SEA</textPath>
     </text>`;
 }
@@ -69,5 +79,5 @@ export function drawSeaIllustrations(project, width, height, scale = 1, edition 
     </g>` : '';
   const animals = decorations.map(item => decorationImage(item, project, width, height, edition)).join('');
   return `<g class="sea-atlas-illustrations" aria-hidden="true" pointer-events="none" opacity="${fade.toFixed(3)}">
-    ${animals}${names}${kalimdorFrame ? veiledSea(kalimdorFrame, project, width, height) : ''}</g>`;
+    ${animals}${names}${veiledSea(project, width, height)}</g>`;
 }

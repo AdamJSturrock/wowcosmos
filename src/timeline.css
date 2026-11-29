@@ -1,0 +1,278 @@
+.workspace {
+  --directory-width: 284px;
+  grid-template-columns: var(--directory-width) minmax(0, 1fr);
+  height: 100%;
+  height: 100dvh;
+}
+
+.workspace[data-index-open="false"] { --directory-width: 0px; }
+.index-top { padding-top: 19px; }
+.index-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 18px;
+}
+.index-heading .brand { min-width: 0; font-size: 16px; gap: 9px; }
+.index-heading .brand-mark { flex: none; }
+.index-close, .index-open {
+  border: 1px solid #786345;
+  border-radius: 5px;
+  background: #171e21;
+  color: var(--gold);
+  min-height: 34px;
+}
+.index-close { flex: none; width: 34px; font-size: 22px; }
+.index-open { padding-inline: 9px; font-size: 12px; }
+.index-close:hover, .index-open:hover { border-color: var(--gold); }
+
+.map-panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-column: 2 / -1;
+  min-width: 0;
+  min-height: 0;
+}
+.map-navigation {
+  position: absolute;
+  z-index: 2;
+  inset: 17px auto auto 18px;
+  max-width: calc(100% - 36px);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.map-navigation .breadcrumbs { position: static; max-width: 100%; }
+#era-coverage { margin-top: 5px; color: var(--gold); }
+
+.era-timeline {
+  --rail: #846747;
+  color: #d8c6a4;
+  background: linear-gradient(180deg, #23211e, #141a1b);
+  border-top: 1px solid var(--rail);
+  box-shadow: 0 -7px 20px #080b0b40;
+  z-index: 2;
+  min-width: 0;
+}
+.era-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #8f7047 #1a2020; }
+.era-track {
+  list-style: none;
+  display: flex;
+  min-width: 100%;
+  width: max-content;
+  margin: 0;
+  padding: 9px 14px 6px;
+  position: relative;
+}
+.era-stop { position: relative; flex: 1 0 82px; }
+.era-stop::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  width: 100%;
+  height: 1px;
+  background: var(--rail);
+}
+.era-stop--classic { display: flex; justify-content: center; }
+.era-stop--classic::before { left: 25%; width: 125%; }
+.era-stop:last-child::before { content: none; }
+.era-node {
+  color: inherit;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  position: relative;
+  z-index: 1;
+  gap: 2px;
+  text-align: center;
+  padding: 0 3px 3px;
+  width: 100%;
+  min-height: 72px;
+}
+.era-stop--classic > .era-node, .era-fork { min-width: 58px; }
+.era-node-art {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--rail);
+  border-radius: 50%;
+  background: #202323;
+  color: var(--gold);
+  font-size: 18px;
+}
+.era-node-name {
+  font: 700 10px/1.2 var(--title);
+  max-width: 92px;
+}
+.era-node-year { color: #b4ad9d; font-size: 9px; line-height: 1.2; }
+.era-node:is(:hover, :focus-visible, [aria-current]) { color: #ffdf9b; }
+.era-node:is(:hover, :focus-visible, [aria-current]) .era-node-art {
+  border-color: var(--gold);
+  background: #473423;
+  box-shadow: 0 0 10px #e7bd7533;
+}
+.era-fork {
+  position: relative;
+  margin-top: 12px;
+  --rail: #80aaa2;
+  --gold: #b4e5d4;
+}
+.era-fork::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 5px;
+  width: 56px;
+  height: 12px;
+  border: solid var(--rail);
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 9px;
+}
+.era-node--forever .era-node-art { background: #192925; }
+.era-node--forever:is(:hover, :focus-visible, [aria-current]) .era-node-art { background: #284639; }
+
+@media (max-width: 1050px) {
+  .workspace { --directory-width: 255px; }
+  .index-heading .brand { font-size: 14px; }
+  .index-heading .brand-mark { width: 31px; height: 31px; font-size: 21px; }
+}
+@media (max-width: 780px) {
+  .workspace { display: block; }
+  .map-panel { height: 100%; }
+  .index { z-index: 4; }
+  .map-navigation {
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+  }
+  .index-open { min-height: 30px; }
+}
+
+/* The directory and time dial share the materials of the atlas compass. */
+.workspace {
+  --brass: #af8a4f;
+  --trim: #514936;
+  --ink: #12191a;
+  --dim: #abae9d;
+  --gold: #edc985;
+}
+.index {
+  background: radial-gradient(ellipse 135% 40% at 5% 0%, #343329, transparent), #181e1e;
+  border-right: 1px solid var(--brass);
+}
+.index-top { padding-inline: 15px; }
+.index-heading { padding-bottom: 16px; }
+.index-heading .brand { gap: 9px; letter-spacing: .045em; white-space: nowrap; }
+.index-heading .brand-mark {
+  width: 44px;
+  height: 44px;
+  font-size: 0;
+  border: 0;
+  border-radius: 0;
+  background: url('./atlas-emblem.webp') center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #050908);
+}
+.brand small { color: #c0b59b; font-size: 8px; letter-spacing: .21em; }
+.index-close, .index-open, .breadcrumbs, .map-controls button, .map-tools button {
+  border-radius: 3px;
+  border-color: #756345;
+  background: linear-gradient(#30332df5, #181f1ef5);
+  box-shadow: inset 0 1px #f8e6b817, 0 2px 5px #090e0f56;
+}
+.index-close { background: transparent; border-color: var(--trim); }
+.index-open { font-family: var(--title); font-weight: 700; }
+.search-wrap { border-radius: 3px; border-color: var(--trim); background: #111818; }
+.tabs { border-color: var(--trim); }
+.tabs button[aria-pressed="true"] { background: linear-gradient(0deg, #b4975922, transparent 75%); }
+.directory { scrollbar-color: #685e47 transparent; }
+.directory h2 { font: 600 10px var(--title); letter-spacing: .17em; color: #d0b98a; }
+.index-item .glyph { background: linear-gradient(135deg,#394238,#202a2a); border-color: #5c5e48; border-radius: 3px; }
+.index-item[aria-current] { background: linear-gradient(100deg,#363a2d,#282c27); border-color: #78623f; }
+.index-footer { border-color: var(--trim); }
+.era-timeline {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: stretch;
+  background: linear-gradient(#403a29 0,#222822 3px,#1e2423 48%,#131a1b);
+  border-top-color: #b69253;
+}
+.era-scroll { min-width: 0; scrollbar-width: thin; }
+.era-track { padding: 10px 6px 4px; }
+.era-stop { flex: 1 0 76px; width: 76px; }
+.era-stop--classic { flex-basis: 122px; width: 122px; }
+.era-node { color: #dfd7bf; min-height: 76px; gap: 3px; }
+.era-node-name { font-size: 10px; max-width: 87px; line-height: 1.18; }
+.era-node-year { color: #bcb59e; font-variant-numeric: tabular-nums; }
+.era-node-art {
+  color: var(--accent,#ebc179);
+  border-color: #887347;
+  background: radial-gradient(circle at 45% 28%,#454943,#232c2c 65%);
+  box-shadow: inset 0 0 0 2px #141c1c,0 2px 4px #090d0db3;
+  font-family: Georgia, serif;
+}
+[data-era="burning-crusade"],[data-era="legion"] { --accent:#c0de75; }
+[data-era="wrath"],[data-era="shadowlands"] { --accent:#a8d9ee; }
+[data-era="cataclysm"],[data-era="warlords"] { --accent:#f6a47e; }
+[data-era="mists"],[data-era="forever"] { --accent:#9adbb7; }
+[data-era="midnight"] { --accent:#deb2f2; }
+.era-node[aria-current] .era-node-art {
+  border: 2px solid #f5d497;
+  box-shadow: 0 0 0 2px #202421,0 0 0 3px #917040,0 0 13px #ecc26e55;
+}
+.era-node:focus-visible { outline-offset: -1px; border-radius: 3px; }
+.era-step {
+  align-self: stretch;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: #181e1eda;
+  color: var(--gold);
+  font: 25px Georgia, serif;
+}
+.era-step:disabled { color: #746f5e; cursor: default; }
+.era-step:focus-visible { outline-offset: -3px; }
+.era-step:hover:enabled { background: #36372d; }
+.era-step--previous { border-right: 1px solid var(--trim); }
+.era-step--next { border-left: 1px solid var(--trim); }
+@media (max-width: 780px) {
+  .index-heading .brand { font-size: 16px; }
+  .index-close, .index-open { min-height: 36px; }
+  .era-step { width: 25px; }
+}
+@media (max-height: 500px) {
+  .era-track { padding-block: 5px 3px; }
+  .era-node-art { width: 24px; height: 24px; font-size: 14px; }
+  .era-node { min-height: 49px; }
+  .era-node-name { font-size: 9px; }
+  .era-node-year { display: none; }
+  .era-stop::before { top: 12px; }
+  .era-fork { margin-top: 7px; }
+}
+
+/* Keep long location trails above the overlay controls on compact maps. */
+.map-navigation .breadcrumbs {
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+@media (min-width: 781px) {
+  .map-shell:has(.map-tools:not([hidden])) .map-navigation { max-width: calc(100% - 390px); }
+}
+@media (min-width: 781px) and (max-width: 1050px) {
+  .map-shell:has(.map-tools:not([hidden])) .map-navigation { max-width: calc(100% - 36px); }
+  .map-tools { top: 60px; }
+  .globe-inset { top: 99px; }
+}
+@media (max-width: 360px) {
+  .index-heading .brand { font-size: 14px; gap: 6px; }
+  .index-heading .brand-mark { width: 36px; height: 36px; }
+  .map-tools { max-width: calc(100% - 20px); overflow-x: auto; }
+  .map-tools button { white-space: nowrap; }
+}
+.era-stop--classic > .era-node, .era-fork { width: 50%; flex: 0 0 50%; }
+.era-fork::before { width: 100%; left: -50%; }
