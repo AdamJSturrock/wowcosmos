@@ -10,6 +10,7 @@ import {
 import { initArtwork } from './artwork.js';
 import { editions, focusFor } from './editions.js';
 import { expansions, foreverExpansion, expansionAt, availableAtExpansion, worldsForExpansion } from './expansion-timeline.js';
+import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
@@ -147,6 +148,7 @@ function selectWorld(id) {
   if (id === 'azeroth') go('world');
   else if (id === 'skywall' && state.edition === 'forever') go('region', 'zephras-isle');
   else if (state.catalog.regionById.has(id)) go('region', id);
+  else if (state.catalog.zoneById.has(id)) go('zone', id);
 }
 
 function setIndex(open, moveFocus = false) {
@@ -381,7 +383,11 @@ function clearWorldHandoff() {
 
 function refreshWorlds() {
   const availableWorlds = worldsForExpansion(state.catalog, state.expansion);
-  worldsScene.refresh({ edition: state.edition, availableWorlds });
+  const loreDestinations = cosmicMapIds.filter(id => {
+    const region = state.catalog.regionById.get(id)?.id || state.catalog.zoneById.get(id)?.region;
+    return region && availableAtExpansion(state.expansion, region);
+  });
+  worldsScene.refresh({ edition: state.edition, availableWorlds, loreDestinations });
 }
 
 function departForWorlds() {

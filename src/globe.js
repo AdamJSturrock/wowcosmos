@@ -60,27 +60,31 @@ function registerLayer(layer, rect) {
     [left + (u - x) * width / w, top + (v - y) * height / h])) };
 }
 
-function seaLayout(regions, historical) {
+function seaLayout(regions, historical, islands) {
   const shorePoints = id => (regions.get(id)?.shoreline || []).flat();
   const kalimdor = shorePoints('kalimdor');
   if (!kalimdor.length) return {};
   const [vortexX, vortexY] = historical ? whirlpoolWorld : retailVortex;
-  const y = vortexY + 57;
-  const line = kalimdor.filter(([, coastY]) => Math.abs(coastY - y) < 65);
-  const kalimdorEast = Math.max(...(line.length ? line : kalimdor).map(([x]) => x));
-  const start = worldXNear(kalimdorEast, vortexX) + 22;
-  const end = vortexX - 45;
-  const greatSeaPoint = end > start ? [(start + end) / 2, y] : null;
-  const greatSeaSize = Math.min(22, Math.max(12, (end - start) / 6.4));
-  if (historical) return { greatSeaPoint, greatSeaSize };
+  const greatSeaArc = [-60, -105, 135, 165].flatMap(offset => {
+    const y = vortexY + offset;
+    const line = kalimdor.filter(([, coastY]) => coastY >= y - 47 && coastY <= y + 32);
+    const east = Math.max(...(line.length ? line : kalimdor).map(([x]) => x));
+    const start = worldXNear(east, vortexX) + 20;
+    const end = vortexX - 75;
+    if (end - start < 65) return [];
+    if (islands.some(({ rect: [x, top, w, h] }) =>
+      x < end + 15 && x + w > start - 15 && top < y + 32 && top + h > y - 47)) return [];
+    return [[start, y, end]];
+  })[0] || null;
+  if (historical) return { greatSeaArc };
 
   const eastern = [...shorePoints('eastern-kingdoms'), ...shorePoints('quelthalas')];
-  if (!eastern.length) return { greatSeaPoint, greatSeaSize };
+  if (!eastern.length) return { greatSeaArc };
   const west = Math.min(...kalimdor.map(([x]) => x));
   const east = Math.max(...eastern.map(([x]) => x));
   const gap = west + textureBounds[2] - east;
   return {
-    greatSeaPoint, greatSeaSize,
+    greatSeaArc,
     fogBand: retailFogBand(east, west, gap),
     veiledBand: retailFogBand(east + gap * .51, west, gap * .49),
     forbiddingBand: retailFogBand(east, east + gap * .49, gap * .49),
@@ -570,7 +574,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       layers.push(...islands);
     }
     const image = layers.length ? composeChart(base, layers) : base;
-    return { image, regions, catalog, worldDetail, islands, surfaceInlays, ...seaLayout(regions, historical) };
+    return { image, regions, catalog, worldDetail, islands, surfaceInlays, ...seaLayout(regions, historical, islands) };
   }
 
   function globeDetails(base, layers) {

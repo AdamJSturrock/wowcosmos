@@ -490,7 +490,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       for (const body of bodies) body.button.toggleAttribute('data-handoff', body.id === id);
       element.inert = Boolean(direction);
     },
-    refresh({ edition: nextEdition = 'retail', availableWorlds } = {}) {
+    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [] } = {}) {
       const changed = nextEdition !== edition;
       edition = nextEdition;
       available = new Set(availableWorlds ?? (edition === 'retail' ? choices.filter(world => world.id !== 'skywall').map(world => world.id) : ['azeroth']));
@@ -499,7 +499,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         button.disabled = unavailable;
         button.inert = unavailable;
       }
-      refreshRelations(available);
+      refreshRelations(new Set([...available, ...loreDestinations]));
       observatory.inert = edition !== 'retail';
       observatory.toggleAttribute('data-unavailable', observatory.inert);
       if (changed) painted.delete(azeroth.id);

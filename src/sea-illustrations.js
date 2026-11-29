@@ -4,8 +4,8 @@ const ink = '#3b2b18';
 const paper = '#d3b77e';
 
 
-const historicalGreatSea = [528, 473];
-const retailGreatSea = [365, 455];
+const historicalGreatSea = [461, 355, 529];
+const retailGreatSea = [294, 340, 438];
 
 // Transparent ink cutouts of the in-game Kalimdor plate (1414). Keep each
 // engraving at one offshore coordinate so it stays put through every zoom.
@@ -81,28 +81,36 @@ function cloudSeaName(id, name, project, width, height, band, latitude = .49) {
     </text>`;
 }
 
-function seaName(name, point, project, width, height, fontSize, reach, angle) {
-  if (!point) return '';
-  const position = placement(project, width, height, point, reach);
-  if (!position) return '';
-  const [x, y] = point;
-  const edge = Math.min(project(x - reach * .75, y + reach * .30)[2],
-    project(x + reach * .75, y - reach * .30)[2]);
-  const opacity = position.opacity * Math.max(0, Math.min(1, (edge - .07) / .18));
-  return opacity ? `<g transform="matrix(${position.matrix})" opacity="${opacity.toFixed(3)}">
-      <text class="sea-atlas-label" transform="rotate(${angle})" dominant-baseline="central" text-anchor="middle"
-        style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${fontSize}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.6px">${name}</text>
-    </g>` : '';
+function greatSeaLabel(project, width, height, arc, globe) {
+  if (!arc) return '';
+  const [left, y, right] = arc;
+  const points = Array.from({ length: 13 }, (_, index) => {
+    const t = index / 12;
+    return project(left + (right - left) * t, y + 18 - 31 * t - 45 * t * (1 - t));
+  });
+  const [cx, cy, radius] = globe || [width / 2, height / 2, Infinity];
+  const arcPoints = points.filter(([x, sy, depth]) =>
+    depth > .16 && x > 15 && x < width - 15 && sy > 20 && sy < height - 20 &&
+    Math.hypot(x - cx, sy - cy) < radius - 17);
+  if (arcPoints.length < 6) return '';
+  const length = arcPoints.slice(1).reduce((sum, [x, sy], index) =>
+    sum + Math.hypot(x - arcPoints[index][0], sy - arcPoints[index][1]), 0);
+  const size = Math.min(34, length / 9.5);
+  if (size < 12) return '';
+  const path = arcPoints.map(([x, sy], index) => `${index ? 'L' : 'M'}${x.toFixed(1)},${sy.toFixed(1)}`).join('');
+  return `<defs><path id="great-sea-baseline" d="${path}"/></defs>
+    <text class="sea-atlas-label" style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${size.toFixed(1)}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.6px">
+      <textPath href="#great-sea-baseline" startOffset="50%" text-anchor="middle"
+        textLength="${Math.min(size * 8.2, length * .85).toFixed(1)}" lengthAdjust="spacingAndGlyphs">THE GREAT SEA</textPath>
+    </text>`;
 }
 
 export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever', seas, globe) {
   const fade = Math.max(0, Math.min(1, (6.3 - scale) / 2));
   if (!fade) return '';
   const retail = edition === 'retail';
-  const greatSize = seas?.greatSeaSize || 22;
-  const greatPoint = seas?.greatSeaPoint === undefined ? (retail ? retailGreatSea : historicalGreatSea) : seas.greatSeaPoint;
-  const great = seaName('THE GREAT SEA', greatPoint, project, width, height,
-    greatSize, greatSize * 4.7, -23);
+  const arc = seas?.greatSeaArc === undefined ? (retail ? retailGreatSea : historicalGreatSea) : seas.greatSeaArc;
+  const great = greatSeaLabel(project, width, height, arc, globe);
   const forbidding = retail && seas?.forbiddingBand ?
     cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
   const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, retail ? seas?.veiledBand : undefined);
