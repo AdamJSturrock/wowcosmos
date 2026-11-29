@@ -28,7 +28,7 @@ import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from '.
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
 import { clipMapFragments } from './worlds-fragments.js';
 import { prepareMidnightChart } from './midnight-offworld.js';
-import { ancientBough, portalLinksFor } from './world-portals.js';
+import { ancientBough, portalDestination, portalLinksFor } from './world-portals.js';
 import { emeraldDreamEcho, paintEmeraldDreamEcho } from './emerald-dream.js';
 import { drawSeaIllustrations, placeSeaDecorations } from './sea-illustrations.js';
 import { drawWorldsSky } from './worlds-sky.js';
@@ -168,16 +168,17 @@ function riftPortalOverlay(state, region, project, width, height) {
 function portalOverlay(state, region, project, width, height) {
   if (!region || state.edition !== 'retail') return '';
   const links = portalLinksFor(state, state.city || state.zone || region.id);
-  return links.filter(link => !link.destination || availableAtExpansion(state.expansion, link.destination))
-    .filter(link => link.anchor)
-    .map(({ destination, id, name, zone, anchor }) => {
+  return links.filter(link => link.anchor).map(link => {
+      const { id, name, zone, anchor } = link;
+      const destination = portalDestination(state, link);
+      if (link.destination && !destination) return '';
     const place = zone && state.catalog.zoneById.get(zone);
     const frame = place ? localZoneChart(region, place) : regionChart(region);
     const [x, y, depth] = project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
     const label = escape(name);
-    return `<g class="map-target cave-entrance midnight-portal" data-action="${destination ? 'region' : 'portal'}"
-      data-id="${destination || id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+    return `<g class="map-target cave-entrance midnight-portal" data-action="${destination?.kind || 'portal'}"
+      data-id="${destination?.id || id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <title>${label}</title><circle r="10"/><path d="M0 -6 5 0 0 6 -5 0ZM0 -3 -2.5 0 0 3 2.5 0Z" fill-rule="evenodd"/>
       ${region.id === 'predacea' && destination ? `<text class="void-portal-label" y="29">${label}</text>` : ''}
     </g>`;

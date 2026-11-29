@@ -190,7 +190,6 @@ export function goblinSurfaceLayers(image, project, lostIslesSource) {
   });
 }
 
-
 export function maelstromDetailLayers(islands, rift, kezan, project) {
   const layers = islands.map(island => island.id === 'kezan' && kezan
     ? { ...island, image: kezanSurface(island.image, kezan) } : island);

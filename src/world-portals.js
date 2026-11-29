@@ -35,7 +35,7 @@ export function portalDestination(state, link) {
 export const worldPortalLinks = {
   ...midnightPortalLinks,
   dornogal: [{ name: 'Portal to Tazavesh', destination: 'tazavesh-the-veiled-market' }],
-  'khaz-algar': [{ name: 'Portal to Tazavesh · Dornogal', destination: 'tazavesh-the-veiled-market' }],
+  'khaz-algar': [{ name: 'Portal to Tazavesh · Dornogal', destination: 'tazavesh-the-veiled-market', anchor: [.177, .196] }],
   'tazavesh-the-veiled-market': [{ name: 'Return to Dornogal', destination: 'dornogal' }],
   'invasion-val': [{ name: 'Val · Midnight', destination: 'val' }],
   'invasion-naigtal': [{ name: 'Naigtal · Midnight', destination: 'naigtal' }],
