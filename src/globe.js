@@ -1,3 +1,4 @@
+import { constrainRetailMove, editableRetailRegions } from './retail-layout-editor.js';
 import { escape } from './cartography.js';
 import { drawPaintedOverlays } from './globe-overlays.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
@@ -5,12 +6,13 @@ import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, 
 import { createSurface, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { argusFocus, createArgusSurface, createPlanarCrust, drawOutlandPreview, outlandPose } from './argus-surface.js';
+import { createArgusFormation } from './argus-formation.js';
 import { maskRegion } from './region-mask.js';
 import { restoreMidnightNorthernCoast } from './midnight-surface.js';
 import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-coasts.js';
 import { overviewTitleRepair, retailDetailReveal, retailOverviewPaint, retailRegionOverview } from './retail-overview.js';
 import { clipDraenorArtwork, draenorOceanTint } from './draenor-layout.js';
-import { clipIsleOfDorn } from './retail-dorn-surface.js';
+import { blendIsleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail } from './retail-dorn-surface.js';
 import { goblinSurfaceLayers } from './retail-maelstrom.js';
 import { clipVashjirArtwork } from './vashjir-layout.js';
 import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
@@ -19,7 +21,7 @@ import { paintedOcean } from './ocean-texture.js';
 import { composeZoneMosaics, nearbyZones, zoneMosaic } from './zone-mosaic.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
-import { clipMapFragments, mapFragments } from './worlds-fragments.js';
+import { clipMapFragments } from './worlds-fragments.js';
 import { midnightPortalLinks, prepareMidnightChart } from './midnight-offworld.js';
 import { drawSeaIllustrations } from './sea-illustrations.js';
 import { drawWorldsSky } from './worlds-sky.js';
@@ -45,6 +47,15 @@ function artworkContains(layer, point) {
   return image.getContext('2d').getImageData(x, y, 1, 1).data[3] > 160;
 }
 
+function moveLayer(layer, dx, dy) {
+  if (!dx && !dy) return layer;
+  const [x, y, w, h] = layer.rect;
+  return {
+    ...layer, rect: [x + dx, y + dy, w, h],
+    shoreline: layer.shoreline?.map(ring => ring.map(([u, v]) => [u + dx, v + dy])),
+  };
+}
+
 function marker(kind, id, label, x, y, path, active = false, coast) {
   const text = escape(label);
   const width = Math.max(44, label.length * (kind === 'region' ? 6.2 : 5.5) + 17);
@@ -65,6 +76,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed) 
     return state.zone ? '' : regionOverlay(state, selected, project, width, height);
   }
   const regionMarker = region => {
+    if (region.reveal) return '';
     const [x, y, depth] = project(...regionAnchor(state.edition, region));
     if (depth < .21 || x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
     const offset = region.surface ? 25 : region.id === 'the-maelstrom' ? 31 : 0;
@@ -76,6 +88,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed) 
   const visibleRegions = selected && (!isAzeroth(selected) || selected.diagram) ? [selected] :
     catalog.regions.filter(isAzeroth);
   return visibleRegions.map(region => {
+    if (region !== selected && region.reveal && scale < 2.2) return '';
     if (region !== selected && (region.diagram || region.standaloneChart)) return regionMarker(region);
     return regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed);
   }).join('') + portalOverlay(state, selected, project, width, height);
@@ -159,7 +172,7 @@ function createPlanarSurface(canvas, region) {
   };
 }
 
-export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
+export function createGlobe(element, state, onSelect, onArtFailure, onAscend, onPlacement) {
   const canvas = element.querySelector('canvas');
   const overlay = element.querySelector('svg');
   const flatCanvases = new Map();
@@ -188,7 +201,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   argusChart.alt = '';
   argusChart.hidden = true;
   element.insertBefore(argusChart, overlay);
-  const skies = ['space', 'nether', 'skywall', 'voidstorm', 'voidstorm-clouds'].map(variant => {
+  const argusFormation = createArgusFormation(element);
+  const skies = ['space', 'nether', 'twisting-nether', 'skywall', 'voidstorm', 'voidstorm-clouds'].map(variant => {
     const sky = document.createElement('canvas');
     sky.className = `globe-sky globe-sky-${variant}`;
     sky.setAttribute('aria-hidden', 'true');
@@ -198,6 +212,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   const pointers = new Map();
   const view = { ...initialView };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let layoutDrag;
+  let placementClick = false;
+  let lastNetherPose;
+  let placementCatalog;
+  const reusableMosaics = new Map();
   let cameraMotion;
   let handoffFrame;
   let lastFrame = 0;
@@ -205,14 +224,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   let surface;
   let argus;
   let argusArtwork;
-  let mardumThumb;
-  let mardumThumbLoading;
+  let mardumArtwork;
   let textureKey;
   const images = new Map();
   const surfaceAtlases = new WeakMap();
   let activeAtlas;
   let exactTileIds;
-  const bases = new Map();
+  const bases = new WeakMap();
   const regionalLayers = new Map();
   const combinedRegionalLayers = new WeakMap();
   let visibleBase;
@@ -253,26 +271,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   };
   const unproject = (x, y) => isArgus() ? argus?.pick(x, y, view) : unprojectSphere(x, y, view);
 
-  function nearbyDestinations(width, height) {
-    if (!isArgus() || state.zone) return '';
-    const mardumX = width * (width < 600 ? .27 : .37);
-    const shipX = width * (width < 600 ? .73 : .56);
-    const y = Math.max(59, height * .075);
-    const card = ({ id, kind, name, description, x, picture, note }) =>
-      `<g class="map-target nearby-destination" transform="translate(${x},${y})"
-        data-action="${kind}" data-id="${id}" role="button" tabindex="0" aria-label="${name}">
-        <title>${description}</title><rect class="nearby-destination-hit" x="-58" y="-33" width="116" height="80" rx="13"/>
-        ${picture}<text class="nearby-destination-label" y="30">${name}</text>
-        ${note ? `<text class="nearby-destination-note" y="44">${note}</text>` : ''}</g>`;
-    return card({ id: 'mardum', kind: 'region', name: 'Mardum', x: mardumX, note: 'Twisting Nether',
-      description: 'Mardum, the Shattered Abyss · Twisting Nether',
-      picture: mardumThumb ? `<image x="-43" y="-35" width="86" height="55" href="${mardumThumb}"/>` :
-        '<circle cx="0" cy="-8" r="17" fill="#172f27" stroke="#a7d270"/><path fill="#a7d270" d="m0-21 12 10-7 13-9 2-10-12 4-10Z"/>' }) +
-      card({ id: 'the-vindicaar', kind: 'zone', name: 'The Vindicaar', x: shipX,
-        description: 'The Vindicaar · Lightforged vessel',
-        picture: '<path class="vindicaar-symbol" d="M0-31 21 7 7 0 0 16-7 0-21 7Z"/><path class="vindicaar-light" d="M0-21 4-7 0 0-4-7Z"/>' });
-  }
-
   function render(now) {
     requested = false;
     if (element.hidden) return;
@@ -305,6 +303,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     }
     const region = currentRegion();
     const world = region?.world;
+    element.dataset.region = region?.id || '';
     const plane = region?.projection === 'plane';
     element.toggleAttribute('data-subterranean', Boolean(standaloneZone() || (plane && region.world === 'azeroth' && region.mapParent)));
     const brokenWorld = isArgus();
@@ -315,13 +314,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
     const nether = world === 'outland' || world === 'draenor' || world === 'mardum';
-    const skyType = world === 'vashjir' ? 'underwater' : world === 'predacea' ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
+    const skyType = world === 'outland' ? 'twisting-nether' : world === 'predacea' ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
+    element.toggleAttribute('data-layout-editing', Boolean(state.layoutEditing));
     for (const { sky, variant, theme } of skies) {
-      if (theme !== 'space' && theme !== skyType || sky.width === width && sky.height === height) continue;
+      if (theme !== 'space' && theme !== skyType) continue;
+      const pose = variant === 'twisting-nether' ? `${width}/${height}/${flatPose.yaw}/${flatPose.pitch}` : null;
+      if (sky.width === width && sky.height === height && (!pose || pose === lastNetherPose)) continue;
       sky.width = width;
       sky.height = height;
-      drawWorldsSky(sky.getContext('2d'), width, height, variant);
+      if (pose) lastNetherPose = pose;
+      drawWorldsSky(sky.getContext('2d'), width, height, variant, flatPose);
     }
     size = [width, height];
     center = handoffFrame?.center || cameraCenter(width, height);
@@ -337,7 +340,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const animated = !plane && (state.edition !== 'retail' || !state.region) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.region, state.zone, state.city].join();
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || [])].join();
     if (key !== overlayKey) {
       overlayKey = key;
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -352,14 +355,19 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       }
       const clipDefinitions = coastClips.size ? '<defs>' + [...coastClips.values()].map(clip =>
         `<clipPath id="${clip.id}"><path d="${clip.path}" clip-rule="evenodd"/></clipPath>`).join('') + '</defs>' : '';
-      overlay.innerHTML = region?.standaloneChart ? artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition,
-          regionChart(state.catalog.regionById.get('kalimdor'))) : '') +
+      const focusedHandle = document.activeElement?.dataset.layoutRegion;
+      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.standaloneChart ? artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition) : '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined),
-          coastClips) + nearbyDestinations(width, height);
+          coastClips);
+      if (focusedHandle) [...overlay.querySelectorAll('[data-layout-region]')]
+        .find(node => node.dataset.layoutRegion === focusedHandle)?.focus({ preventScroll: true });
       lastFrame = -Infinity;
     }
-    if (now - lastFrame >= (plane || brokenWorld ? 0 : surface.frameInterval ?? 0)) {
+    const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
+      !reducedMotion.matches && !document.hidden, center, radius, view, argus);
+    const redraw = brokenWorld ? lastFrame === -Infinity : now - lastFrame >= (plane ? 0 : surface.frameInterval ?? 0);
+    if (redraw) {
       if (plane) flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale });
       else if (brokenWorld) argus?.draw(width, height, center, radius, view);
       else {
@@ -371,7 +379,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       }
       lastFrame = now;
     }
-    if (cameraMotion || animated || clouds) schedule();
+    if (cameraMotion || animated || clouds || formationMotion) schedule();
   }
 
   function schedule() {
@@ -383,6 +391,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   function refresh() {
     if (element.hidden) return;
     schedule();
+    if (placementCatalog !== state.catalog) {
+      placementCatalog = state.catalog;
+      textureKey = undefined;
+    }
     const key = [state.edition, state.region, state.zone, state.city, state.capitals].join();
     if (textureKey === key) return;
     textureKey = key;
@@ -403,6 +415,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   }
 
   function regionLayer(catalog, region) {
+    if (region.originalRegion) {
+      const original = region.originalRegion;
+      return regionLayer(catalog, original).then(layer => {
+        const [x, y] = regionChart(region);
+        return moveLayer(layer, x - layer.rect[0], y - layer.rect[1]);
+      });
+    }
     const key = catalog.id + '/' + region.id;
     if (!regionalLayers.has(key)) {
       const earlier = region.id === 'broken-isles'
@@ -423,15 +442,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
         else if (region.projection === 'plane') artwork = clipMapFragments(image, region.id);
         else if (region.diagram || !isAzeroth(region)) artwork = softenOffworldChart(image, region.id);
         else {
-          const [left, top, width, height] = regionChart(region);
+          const [, , width, height] = regionChart(region);
+          const activeFrame = regionChart(catalog.regionById.get(region.id));
           const landRings = catalog.targets.get(region.id).filter(target => target.registered)
-            .flatMap(target => target.paths.map(ring => ring.map(([x, y]) => [(x - left) / width, (y - top) / height])));
+            .flatMap(target => target.paths.map(ring => ring.map(([x, y]) =>
+              [(x - activeFrame[0]) / width, (y - activeFrame[1]) / height])));
           artwork = maskRegion(image, region, catalog.id, landRings);
           if (catalog.id === 'retail' && region.id === 'eastern-kingdoms') restoreMidnightNorthernCoast(artwork, image);
           if (titleRepair) applyContinentTitleRepair(artwork, titleRepair);
         }
         const verifiedCoast = catalog.id !== 'retail' ||
-          ['kalimdor', 'eastern-kingdoms', 'dragon-isles', ...retailSurfaceRegions].includes(region.id);
+          ['kalimdor', 'eastern-kingdoms', 'dragon-isles', 'vashjir', ...retailSurfaceRegions].includes(region.id);
         const isCutout = verifiedCoast || !isAzeroth(region) || Boolean(region.diagram);
         const rect = regionChart(region);
         const shoreline = verifiedCoast ? shorelineOutline(artwork, rect) : [];
@@ -448,24 +469,25 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
 
   function baseAt(catalog, region) {
     const world = region?.diagram || region?.mapParent ? region.id : region?.world || 'azeroth';
-    const key = catalog.id + '/' + world;
-    if (!bases.has(key)) {
+    if (!bases.has(catalog)) bases.set(catalog, new Map());
+    const worldBases = bases.get(catalog);
+    if (!worldBases.has(world)) {
       const tint = world === 'draenor' ? draenorOceanTint : world === 'argus' ? [65, 65, 81] :
         region?.surfaceParent ? [37, 71, 77] : [64, 68, 80];
       const base = world !== 'azeroth'
         ? Promise.resolve({ image: region?.projection === 'plane' ? null : paintedOcean({ tint }), regions: new Map(), catalog })
         : canonicalSurface(catalog);
-      bases.set(key, base.catch(error => {
-        bases.delete(key);
+      worldBases.set(world, base.catch(error => {
+        worldBases.delete(world);
         throw error;
       }));
     }
-    return bases.get(key);
+    return worldBases.get(world);
   }
 
   async function canonicalSurface(catalog) {
     const historical = catalog.id !== 'retail';
-    const verified = new Set(['kalimdor', 'eastern-kingdoms', 'dragon-isles', ...retailSurfaceRegions]);
+    const verified = new Set(['kalimdor', 'eastern-kingdoms', 'dragon-isles', 'vashjir', ...retailSurfaceRegions]);
     const candidates = catalog.regions.filter(region => verified.has(region.id));
     const loaded = await Promise.all(candidates.map(region => regionLayer(catalog, region)
       .then(layer => [region.id, layer]).catch(() => null)));
@@ -474,36 +496,48 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     let base;
     let worldDetail;
     let islands = [];
+    const surfaceInlays = [];
     let layers = [...regions.values()];
     if (historical) base = await loadPaintedGlobe(catalog.image, ids);
     else {
-      const [world, repairs, maelstrom] = await Promise.all([
+      const dornZone = catalog.zoneById.get('isle-of-dorn');
+      const [world, repairs, maelstrom, dornSource] = await Promise.all([
         imageAt(catalog.image), imageAt(overviewTitleRepair).catch(() => null),
         imageAt(catalog.regionById.get('the-maelstrom').image).catch(() => null),
+        imageAt(dornZone.image).catch(() => null),
       ]);
       const khazAlgar = catalog.regionById.get('khaz-algar');
       const paper = retailOverviewPaint(world, repairs);
-      const dorn = { id: 'khaz-algar', image: clipIsleOfDorn(paper), rect: chartRect(worldChart, khazAlgar.surface.bounds), masked: true };
+      const dornDetail = dornSource && clipIsleOfDornDetail(dornSource);
+      const dorn = {
+        id: khazAlgar.id,
+        image: blendIsleOfDornOverview(clipIsleOfDorn(paper), dornDetail),
+        rect: chartRect(worldChart, khazAlgar.surface.bounds),
+        masked: true,
+      };
+      dorn.shoreline = shorelineOutline(dorn.image, dorn.rect);
+      if (dornDetail) surfaceInlays.push({ ...dorn, image: dornDetail });
       ids.add(khazAlgar.id);
       base = composeRetailWorld(world, catalog.regions, ids);
-      if (repairs) {
-        const details = [];
-        layers = [...regions].map(([id, layer]) => {
-          const image = retailRegionOverview(id, layer.image, paper);
-          if (image === layer.image) return layer;
+      const details = [];
+      layers = [...regions].flatMap(([id, layer]) => {
+        if (catalog.regionById.get(id).reveal) {
           details.push(layer);
-          return { ...layer, image };
-        });
-        if (details.length) worldDetail = {
-          image: composeChart(null, details, true),
-          rect: textureBounds, masked: true, reveal: retailDetailReveal,
-        };
-      }
+          return [];
+        }
+        const image = repairs ? retailRegionOverview(id, layer.image, paper) : layer.image;
+        if (image !== layer.image) details.push(layer);
+        return [{ ...layer, image }];
+      });
+      if (details.length) worldDetail = {
+        image: composeChart(null, details, true),
+        rect: textureBounds, masked: true, reveal: retailDetailReveal,
+      };
       islands = [dorn, ...(maelstrom ? goblinSurfaceLayers(maelstrom, (u, v) => chartPoint(worldChart, u, v)) : [])];
       layers.push(...islands);
     }
     const image = layers.length ? composeChart(base, layers) : base;
-    return { image, regions, catalog, worldDetail, islands };
+    return { image, regions, catalog, worldDetail, islands, surfaceInlays };
   }
 
   function globeDetails(base, layers) {
@@ -520,18 +554,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   }
   async function paintArgus(request, region, place) {
     const mardum = state.catalog.regionById.get('mardum');
-    if (mardum?.image && !place && !mardumThumb && !mardumThumbLoading) {
-      mardumThumbLoading = imageAt(mardum.image).then(image => {
-        const clipped = clipMapFragments(image, 'mardum');
-        const [x, y, w, h] = mapFragments.mardum.crop;
-        const thumb = document.createElement('canvas');
-        thumb.width = 172;
-        thumb.height = Math.round(172 * h / w);
-        thumb.getContext('2d').drawImage(clipped, x, y, w, h, 0, 0, thumb.width, thumb.height);
-        mardumThumb = thumb.toDataURL('image/webp');
-        overlayKey = undefined;
+    if (mardum?.image && !place && !mardumArtwork) {
+      mardumArtwork = imageAt(mardum.image).then(image => {
+        argusFormation.texture(image);
         schedule();
-      }).catch(() => {}).finally(() => { mardumThumbLoading = undefined; });
+      }).catch(() => { mardumArtwork = undefined; });
     }
     const image = await imageAt(region.image);
     if (request !== updateId) return;
@@ -567,7 +594,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const regions = base.catalog.regions.filter(region => base.regions.has(region.id) &&
       isAzeroth(region) && !region.diagram && !region.standaloneChart);
     if (!regions.length) return null;
-    const frames = regions.map(regionChart);
+    const frames = [...regions.map(regionChart), ...base.surfaceInlays.map(layer => layer.rect)];
     const left = Math.min(...frames.map(([x]) => x));
     const top = Math.min(...frames.map(([, y]) => y));
     const right = Math.max(...frames.map(([x, , w]) => x + w));
@@ -576,6 +603,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       base, regions, rect: [left, top, right - left, bottom - top],
       pending: new Set(regions), mosaics: new Map(), loading: 0, batch: [],
     };
+    if (base.surfaceInlays.length) atlas.detail = composeZoneMosaics(base.surfaceInlays, atlas.rect);
     surfaceAtlases.set(base, atlas);
     return atlas;
   }
@@ -593,13 +621,21 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal');
       // A finished region can release its decoded sources. The stitched canvas
       // remains resident, and the browser still caches the individual images.
-      Promise.all(zones.map(loadTile)).then(results => {
+      const cacheKey = `${base.catalog.id}/${region.id}`;
+      const cached = reusableMosaics.get(cacheKey);
+      const tileLoad = cached ? Promise.resolve([]) : Promise.all(zones.map(loadTile));
+      tileLoad.then(results => {
         const tiles = results.filter(Boolean);
-        if (!tiles.length) return;
-        const shore = base.regions.get(region.id).image;
-        const layer = zoneMosaic(region, targets, tiles, shore, true, base.catalog.id);
-        atlas.mosaics.set(region.id, { layer, tiles: tiles.map(({ place }) => ({ place })) });
-        for (const { place } of tiles) images.delete(place.image);
+        const [x, y] = regionChart(region);
+        if (cached?.tiles.length === zones.length) {
+          atlas.mosaics.set(region.id, { layer: moveLayer(cached.layer, x - cached.layer.rect[0], y - cached.layer.rect[1]), tiles: cached.tiles });
+        } else if (tiles.length) {
+          const layer = zoneMosaic(region, targets, tiles, base.regions.get(region.id).image, true, base.catalog.id);
+          const mosaic = { layer, tiles: tiles.map(({ place }) => ({ place })) };
+          atlas.mosaics.set(region.id, mosaic);
+          for (const { place } of tiles) images.delete(place.image);
+          if (tiles.length === zones.length) reusableMosaics.set(cacheKey, mosaic);
+        } else return;
         atlas.batch.push(region.id);
       }).catch(() => {}).finally(() => {
         atlas.loading--;
@@ -607,7 +643,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
           atlas.batch.length = 0;
           // Catalog order is invariant as the camera moves or requests finish.
           const mosaics = atlas.regions.map(area => atlas.mosaics.get(area.id)).filter(Boolean);
-          atlas.detail = composeZoneMosaics(mosaics.map(mosaic => mosaic.layer), atlas.rect);
+          atlas.detail = composeZoneMosaics([...mosaics.map(mosaic => mosaic.layer), ...base.surfaceInlays], atlas.rect);
           atlas.tiles = mosaics.flatMap(mosaic => mosaic.tiles);
           atlas.render?.();
         }
@@ -632,7 +668,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     };
     atlas.render = renderAtlas;
     renderAtlas();
-    if (region || view.scale >= 1.24) primeSurfaceAtlas(atlas, region?.id);
+    if (!state.layoutEditing && (region || view.scale >= 1.24)) primeSurfaceAtlas(atlas, region?.id);
     if (alternatives.length) {
       const onScreen = (await Promise.all(alternatives.map(loadTile))).filter(Boolean);
       if (request !== updateId) return true;
@@ -747,7 +783,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       });
       const shore = isAzeroth(region) || region.projection === 'plane' ? regional?.image : null;
       const detail = zoneMosaic(region, zoneTargets, tiles, shore, wide, catalog.id);
-      if (region.id === 'vashjir') detail.reveal = [1.08, 1.55];
       install(base, [...layers, detail], 'zone', tiles.length, tiles);
     } catch {
       if (request !== updateId) return;
@@ -759,7 +794,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   function viewportDetail() {
     clearTimeout(viewportTimer);
     if (activeAtlas) {
-      if (view.scale >= 1.24) primeSurfaceAtlas(activeAtlas, state.region);
+      if (!state.layoutEditing && view.scale >= 1.24) primeSurfaceAtlas(activeAtlas, state.region);
       return;
     }
     if (view.scale < 2.1 || state.city || state.worlds || currentRegion()?.standaloneChart || standaloneZone()) return;
@@ -776,7 +811,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   function visibleZoneAt(coordinates, nearest = false) {
     const region = state.catalog.regionById.get(state.region);
     const targets = region && (region.standaloneChart || region.diagram || !isAzeroth(region)) ? [state.catalog.targets.get(region.id)] :
-      state.catalog.regions.filter(area => isAzeroth(area) && !area.standaloneChart && !area.diagram).map(area => state.catalog.targets.get(area.id));
+      state.catalog.regions.filter(area => isAzeroth(area) && !area.standaloneChart && !area.diagram &&
+        (!area.reveal || area === region || view.scale >= 2.2)).map(area => state.catalog.targets.get(area.id));
     for (const atlas of targets) {
       const place = zoneAt(atlas, ...coordinates, view.scale >= 2.6 ? exactTileIds : undefined);
       if (place) return activeChart(place);
@@ -911,6 +947,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   function focus(point, scale = 1, fromWorlds = false, keepDetailScale = false, pose, onArrival) {
     const detailScale = keepDetailScale && view.scale >= 2.5 ? view.scale : scale;
     if (point && currentRegion()?.projection === 'plane') {
+      if (currentRegion().id === 'outland' && state.zone && Math.cos(flatPose.yaw) * Math.cos(flatPose.pitch) <= .025) {
+        Object.assign(flatPose, outlandPose);
+      }
       if (element.dataset.planeWorld !== currentRegion().id) {
         flatFocus = point;
         Object.assign(flatPose, outlandPose);
@@ -951,8 +990,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
       const density = flatPixels(region);
       if (crustPlanes.has(region.id) && view.scale <= 1.7) {
         const movement = 1.30 / Math.max(120, radius);
-        flatPose.yaw = Math.max(-.61, Math.min(.61, flatPose.yaw - dx * movement));
-        flatPose.pitch = Math.max(-.81, Math.min(.65, flatPose.pitch + dy * movement));
+        if (region.id === 'outland') {
+          flatPose.yaw = normalizeYaw(flatPose.yaw - dx * movement);
+          flatPose.pitch = normalizeYaw(flatPose.pitch + dy * movement);
+        } else {
+          flatPose.yaw = Math.max(-.61, Math.min(.61, flatPose.yaw - dx * movement));
+          flatPose.pitch = Math.max(-.81, Math.min(.65, flatPose.pitch + dy * movement));
+        }
       } else {
         const point = flatSurface?.chartAt(center[0] - dx, center[1] - dy, flatFocus, center, density, flatPose);
         flatFocus = constrainFlatFocus(region, point || [flatFocus[0] - dx / density, flatFocus[1] - dy / density]);
@@ -987,6 +1031,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
     const island = (!region || isAzeroth(region)) && base?.islands?.find(layer => artworkContains(layer, coordinates));
     if (island) return island.id === 'khaz-algar' ? ['region', island.id] : ['zone', island.id];
+    if (state.region !== 'vashjir' && view.scale >= 1.24 && view.scale < 2.2 &&
+      artworkContains(base?.regions.get('vashjir'), coordinates)) return ['region', 'vashjir'];
     if (state.edition === 'retail' && (!region || isAzeroth(region) && !region.diagram) && Math.hypot(
       (coordinates[0] - retailVortex[0]) / 64, (coordinates[1] - retailVortex[1]) / 61,
     ) < 1) return ['region', 'the-maelstrom'];
@@ -1007,7 +1053,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   function zoom(factor, x, y) {
     if (performance.now() < zoomPause) return;
     cameraMotion = null;
-    let next = Math.max(.48, Math.min(23, view.scale * factor));
+    let next = Math.max(state.layoutEditing ? .82 : .48, Math.min(48, view.scale * factor));
     const region = state.catalog.regionById.get(state.region);
     const place = state.catalog.zoneById.get(state.city || state.zone);
     if (factor < 1 && view.scale > .94 && next < .76) next = .78;
@@ -1054,7 +1100,46 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
     schedule();
   }
 
+  function placementPoint(clientX, clientY) {
+    const rect = element.getBoundingClientRect();
+    return unprojectSphere((clientX - rect.left - center[0]) / radius,
+      (center[1] - clientY + rect.top) / radius, view);
+  }
+
+  function editableLayer(base, id) {
+    if (id === 'khaz-algar') return base?.islands?.find(layer => layer.id === id);
+    return base?.regions.get(id);
+  }
+
+  function editOverlay(base, width, height) {
+    return editableRetailRegions.map(id => {
+      const region = state.catalog.regionById.get(id);
+      const layer = editableLayer(base, id);
+      const [dx, dy] = layoutDrag?.id === id ? layoutDrag.delta : [0, 0];
+      const [u, v] = regionAnchor(state.edition, region);
+      const [x, y, depth] = project(u + dx, v + dy);
+      const path = targetPath(layer?.shoreline || [], (wx, wy) => project(wx + dx, wy + dy));
+      const label = escape(region.surface?.name || region.name);
+      if (!path && (depth < .16 || x < 0 || x > width || y < 0 || y > height)) return '';
+      return `<g class="layout-handle" data-layout-region="${id}" ${layoutDrag?.id === id ? 'data-dragging' : ''}
+          role="button" tabindex="0" aria-label="Move ${label}">
+        ${path ? `<path class="layout-outline" fill-rule="evenodd" d="${path}"/>` : ''}
+        ${depth >= .16 ? `<circle class="layout-dot" r="4.5" cx="${x}" cy="${y}"/>
+        <text class="layout-name" x="${x}" y="${y - 10}">${label}</text>` : ''}
+      </g>`;
+    }).join('');
+  }
+
   function finish(event) {
+    if (layoutDrag?.pointer === event.pointerId) {
+      const { id, delta } = layoutDrag;
+      layoutDrag = undefined;
+      placementClick = true;
+      element.classList.remove('layout-grabbing');
+      if (event.type === 'pointerup' && delta.some(Boolean)) onPlacement(id, ...delta);
+      schedule();
+      return;
+    }
     if (!pointers.delete(event.pointerId)) return;
     if (!pointers.size) {
       element.classList.remove('dragging');
@@ -1064,6 +1149,23 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
 
   element.addEventListener('pointerdown', event => {
     if (event.target.closest('button') || (event.button !== 0 && event.pointerType !== 'touch')) return;
+    placementClick = false;
+    if (state.layoutEditing) {
+      const origin = placementPoint(event.clientX, event.clientY);
+      const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
+      const id = event.target.closest('[data-layout-region]')?.dataset.layoutRegion ||
+        (origin && editableRetailRegions.find(candidate => artworkContains(editableLayer(base, candidate), origin)));
+      if (id && origin) {
+        event.preventDefault();
+        event.target.closest('[data-layout-region]')?.focus({ preventScroll: true });
+        cameraMotion = null;
+        layoutDrag = { id, origin, pointer: event.pointerId, delta: [0, 0] };
+        element.setPointerCapture(event.pointerId);
+        element.classList.add('layout-grabbing');
+        schedule();
+        return;
+      }
+    }
     if (!pointers.size) {
       dragOrigin = [event.clientX, event.clientY];
       lastAction = event.target.closest('[data-action]');
@@ -1073,6 +1175,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   });
 
   element.addEventListener('pointermove', event => {
+    if (layoutDrag?.pointer === event.pointerId) {
+      const point = placementPoint(event.clientX, event.clientY);
+      if (!point) return;
+      const { id, origin } = layoutDrag;
+      layoutDrag.delta = constrainRetailMove(state.catalog.regionById.get(id), point[0] - origin[0], point[1] - origin[1]);
+      schedule();
+      return;
+    }
     const before = pointers.get(event.pointerId);
     const x = event.clientX;
     const y = event.clientY;
@@ -1101,6 +1211,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   window.addEventListener('pointercancel', finish);
 
   element.addEventListener('click', event => {
+    if (state.layoutEditing || placementClick) return;
     const hit = event.target.closest('[data-action]') || (event.detail ? lastAction : null);
     lastAction = null;
     if (dragged && event.detail && !event.target.closest('button')) return;
@@ -1123,6 +1234,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend) {
   }, { passive: false });
 
   element.addEventListener('keydown', event => {
+    const handle = event.target.closest('[data-layout-region]');
+    const nudge = handle && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (nudge) {
+      event.preventDefault();
+      const region = state.catalog.regionById.get(handle.dataset.layoutRegion);
+      const step = event.shiftKey ? 12 : 3;
+      onPlacement(region.id, ...constrainRetailMove(region, nudge[0] * step, nudge[1] * step));
+      return;
+    }
     const hit = event.target.closest('g[data-action]');
     if (hit && ['Enter', ' '].includes(event.key)) {
       event.preventDefault();

@@ -150,13 +150,13 @@ function coiledVaultGates(state, project, width, height) {
 
 function underwaterEntrance(state, project, width, height, scale) {
   const region = state.catalog.regionById.get('vashjir');
-  if (!region) return '';
+  if (!region || state.region === region.id || scale < 1.24 || scale >= 2.2) return '';
   const parent = state.catalog.regionById.get(region.surfaceParent);
   const frame = regionChart(parent);
   const point = showPoint(project, chartPoint(frame, ...region.surfaceAnchor), width, height);
   if (!point) return '';
   const rings = region.surfaceOutline.map(ring => ring.map(([x, y]) => chartPoint(frame, x, y)));
-  const paintedEdge = scale >= 1.24 ? targetPath(rings, project) : '';
+  const paintedEdge = targetPath(rings, project);
   const name = escape(region.name);
   return `<g class="map-target submerged-entry" data-action="region" data-id="${region.id}" role="button" tabindex="0" aria-label="${name}">
       <title>${name}</title>${paintedEdge ? `<path class="submerged-footprint" d="${paintedEdge}"/>` : ''}

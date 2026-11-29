@@ -174,7 +174,7 @@ export function composeRetailWorld(image, regions, canonical = new Set()) {
   const sea = paintedOcean();
   context.drawImage(sea, 0, 0, canvas.width, canvas.height);
 
-  const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && !region.mapParent &&
+  const areas = regions.filter(region => (!region.world || region.world === 'azeroth') && !region.mapParent && !region.reveal &&
     region.id !== 'quelthalas' && region.id !== 'the-maelstrom');
   const [vortexX, vortexY] = [.466, .474];
   const clamp = value => Math.min(1, Math.max(0, value));

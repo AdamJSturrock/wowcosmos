@@ -68,7 +68,7 @@ function veiledSea(project, width, height) {
 }
 
 // Position and foreshorten both layers with the geographic surface tangent.
-export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever', kalimdorFrame) {
+export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever') {
   const fade = Math.max(0, Math.min(1, (6.3 - scale) / 2));
   if (!fade) return '';
   const { point, retail, size, reach } = greatSea;

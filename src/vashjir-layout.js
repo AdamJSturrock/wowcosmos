@@ -20,22 +20,34 @@ const silhouette = [
 
 const sourceWidth = 1009;
 const sourceHeight = 673;
-const waterHeight = 726 * sourceHeight / sourceWidth;
 
-export const vashjirRegion = {
+const vashjirRegion = {
   id: 'vashjir',
   name: 'Vashj’ir',
   subtitle: 'Beneath the Great Sea',
-  world: 'vashjir',
+  world: 'azeroth',
   surfaceParent: 'eastern-kingdoms',
   surfaceAnchor: [328 / 1024, 445 / 683],
   surfaceOutline: [silhouette.map(([x, y]) => [x / 1024, y / 683])],
-  projection: 'plane',
-  flatChart: [237, 416 - waterHeight / 2, 726, waterHeight],
-  artExtent: { width: sourceWidth, height: sourceHeight, crop: [99, 42, 740, 616] },
   image: artwork(5146),
   art: artwork(5146),
 };
+
+// The continent shows the seabed around the same shelf, with the named entrance
+// above the Shimmering Expanse. The outlying cliffs extend past the printed area.
+export const vashjirReveal = [1.10, 1.30];
+const shelf = [239 / 1024, 365 / 683, 413 / 1024, 497 / 683];
+
+export function registerVashjir(easternKingdoms) {
+  const [left, top, right, bottom] = easternKingdoms.detailBounds;
+  const point = ([x, y]) => [left + (right - left) * x, top + (bottom - top) * y];
+  return {
+    ...vashjirRegion,
+    detailBounds: [...point(shelf.slice(0, 2)), ...point(shelf.slice(2))],
+    layoutAnchor: point(vashjirRegion.surfaceAnchor),
+    reveal: vashjirReveal,
+  };
+}
 
 // The painted ridge and shelf contours on the 5146 overview. A narrow fade
 // follows the actual cliffs into the water, including the lower gradients.

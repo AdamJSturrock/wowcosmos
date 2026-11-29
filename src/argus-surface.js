@@ -67,6 +67,10 @@ function rotate([x, y, z], [sy, cy, sp, cp]) {
   return [x * cy - z * sy, y * cp - depth * sp, y * sp + depth * cp];
 }
 
+export function rotateCrustPoint(point, view) {
+  return rotate(point, rotationFor(view));
+}
+
 function shelfFade(u, v) {
   return 1 - clamp((Math.hypot((u - .407) * 2.43, (v - .502) * 2.02) - .923) / .087, 0, 1);
 }
@@ -621,14 +625,18 @@ export function createPlanarCrust(canvas, id) {
 }
 
 export function drawOutlandPreview(surface, image, width, height, yaw, light) {
+  drawCrustPreview(surface, image, width, height,
+    { yaw: outlandPose.yaw + yaw * .6, pitch: outlandPose.pitch - .12, scale: 1 }, light, 'outland');
+}
+
+export function drawCrustPreview(surface, image, width, height, view, light, id) {
   const { width: sourceWidth, height: sourceHeight, origin: [x, y],
-    crop: [, , slabWidth, slabHeight], frame } = slabWorlds.outland;
+    crop: [, , slabWidth, slabHeight], frame } = slabWorlds[id];
   const [left, top, spanX, spanY] = frame;
   const focus = [left + x / sourceWidth * spanX, top + y / sourceHeight * spanY];
   const density = .77 * Math.min(width / (spanX * slabWidth / sourceWidth), height / (spanY * slabHeight / sourceHeight));
   surface.texture([{ image, rect: frame }]);
-  surface.draw(width, height, [width / 2, height * .47], focus, density,
-    { yaw: outlandPose.yaw + yaw * .6, pitch: outlandPose.pitch - .12, scale: 1 }, light);
+  surface.draw(width, height, [width / 2, height * .47], focus, density, view, light);
 }
 
 export function argusFocus(point, scale, place) {

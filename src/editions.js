@@ -11,7 +11,7 @@ import { foreverZoneBounds } from './forever-bounds.js';
 import { classicZoneOutlines, foreverZoneOutlines } from './zone-outlines.js';
 import { argusLayouts } from './argus-layout.js';
 import { maelstromRegion, maelstromRift, deepholm, goblinStartingZones } from './retail-maelstrom.js';
-import { vashjirRegion, vashjirZones } from './vashjir-layout.js';
+import { registerVashjir, vashjirZones } from './vashjir-layout.js';
 import { aqOutdoor } from './aq-layout.js';
 import { easternArtwork } from './eastern-art-layout.js';
 import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
@@ -134,6 +134,9 @@ function scaleRetailRegion(region) {
     detailBounds: [x - cx * width, y - cy * height, x + (1 - cx) * width, y + (1 - cy) * height] };
 }
 
+const retailSurfaceRegions = retailRegions.map(scaleRetailRegion);
+const retailEasternKingdoms = retailSurfaceRegions.find(region => region.id === 'eastern-kingdoms');
+
 export const editions = {
   forever: createEdition('forever', 'Forever', foreverRegions, [...foreverZones, ...foreverCapitals],
     worldGameArt, 'https://wowforeveratlas.com/world', 'World of Warcraft: Forever'),
@@ -141,7 +144,7 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailRegions.map(scaleRetailRegion), maelstromRegion, vashjirRegion, ...midnightCharts, ...cosmicRealmCharts],
+  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, maelstromRegion, registerVashjir(retailEasternKingdoms), ...midnightCharts, ...cosmicRealmCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },
@@ -161,10 +164,6 @@ export function focusFor(region, zone) {
     return { point: chartPoint(flatMapExtent(region), .5, .5), scale: 1 };
   }
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
-  if (zone && region.id === 'vashjir') {
-    return { point: chartPoint(regionChart(region), ...zone.anchor),
-      scale: zone.id === 'kelpthar-forest' ? 2.05 : 1.65 };
-  }
   const point = chartPoint(frame, .5, .5);
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
   const scale = region.id === 'the-maelstrom' && zone ? 5.8 : zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.kind === 'capital' ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :

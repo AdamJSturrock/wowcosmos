@@ -166,7 +166,7 @@
 .index-top { padding-inline: 15px; }
 .index-heading { padding-bottom: 16px; }
 .index-heading .brand { gap: 9px; letter-spacing: .045em; white-space: nowrap; }
-.index-heading .brand-mark {
+.index-heading .brand-mark, .index-open .brand-mark {
   width: 44px;
   height: 44px;
   font-size: 0;
@@ -276,3 +276,34 @@
 }
 .era-stop--classic > .era-node, .era-fork { width: 50%; flex: 0 0 50%; }
 .era-fork::before { width: 100%; left: -50%; }
+
+.placement-tools:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.placement-tools button { min-height: 32px; white-space: nowrap; }
+.placement-tools button svg { display: block; }
+.placement-output { position: absolute; z-index: 20; right: 14px; top: 110px; width: min(400px, 90%); height: 160px; }
+.globe-view[data-layout-editing] .globe-overlay { pointer-events: none; }
+.globe-view[data-layout-editing] .layout-handle { pointer-events: all; cursor: grab; }
+.layout-handle .layout-outline { fill: #e4bb5810; stroke: #d6b875a0; stroke-width: 1.15; }
+.layout-handle .layout-dot { fill: #f0ca78; stroke: #241c12; stroke-width: 2; }
+.layout-handle .layout-name {
+  fill: #ffe5a7; stroke: #120f0c; stroke-width: 3px; paint-order: stroke; font-size: 12px; text-anchor: middle;
+}
+.layout-handle:hover .layout-outline, .layout-handle:focus-visible .layout-outline,
+.layout-handle[data-dragging] .layout-outline { fill: #ffd87d38; stroke: #ffdc85; stroke-width: 2; }
+.globe-view.layout-grabbing, .globe-view.layout-grabbing * { cursor: grabbing !important; }
+
+.index-open:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 0 4px;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  white-space: nowrap;
+  text-shadow: 0 2px 4px #080d12;
+}
+.index-open .brand-mark { width: 32px; height: 32px; }
+@media (max-width: 640px) {
+  .index-open span:nth-child(2) { display: none; }
+}

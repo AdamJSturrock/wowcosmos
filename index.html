@@ -35,7 +35,7 @@
     <div class="map-panel">
     <main class="map-shell" aria-label="Interactive atlas">
       <div class="map-navigation">
-        <button type="button" class="index-open" aria-controls="index" aria-expanded="false">Explore</button>
+        <button type="button" class="index-open" aria-controls="index" aria-expanded="false" aria-label="Expand atlas directory"><span class="brand-mark" aria-hidden="true"></span><span>Azeroth Atlas</span><span aria-hidden="true">›</span></button>
         <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
       </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
@@ -43,6 +43,13 @@
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
         <button id="capitals-toggle" type="button" aria-label="Overlay surface capital maps" aria-pressed="false">City maps</button>
         <button id="routes-toggle" type="button" aria-pressed="false"><span class="route-icon" aria-hidden="true">⤜</span> Routes</button>
+        <div class="placement-tools" aria-label="Retail map placement" hidden>
+          <button id="placement-toggle" type="button" aria-label="Edit continent placement" title="Edit continent placement" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l4.6-.9L20 7.7a1.5 1.5 0 0 0 0-2.2l-1.5-1.5a1.5 1.5 0 0 0-2.2 0L5 15.4 4 20zm10.4-13.6 3.3 3.3"/></svg>
+          </button>
+          <button id="placement-copy" type="button" hidden>Copy coordinates</button>
+          <button id="placement-reset" type="button" hidden>Reset positions</button>
+        </div>
         <button id="flights-toggle" type="button" aria-pressed="false"><span aria-hidden="true">⌁</span> Flights</button>
       </div>
       <div id="worlds-scene" hidden aria-label="Worlds of Warcraft"></div>

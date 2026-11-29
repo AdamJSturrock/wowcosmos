@@ -151,12 +151,10 @@ button { cursor: pointer; }
     radial-gradient(ellipse at 50% 45%, #2a474e, #15272e 65%, #101a20);
   background-size: auto, 129px 173px, 197px 157px, 227px 187px, 137px 251px, auto;
 }
-[data-sky="underwater"] .globe-sky { visibility: hidden; }
-.globe-view[data-sky="underwater"] { background: radial-gradient(ellipse at 55% 36%, #314d51, #1c333b 60%, #10242c); }
 .globe-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.globe-sky-nether, .globe-sky-skywall,
+.globe-sky-nether, .globe-sky-twisting-nether, .globe-sky-skywall,
 .globe-sky-voidstorm, .globe-sky-voidstorm-clouds { opacity: 0; transition: opacity .65s ease; }
-[data-sky="nether"] .globe-sky-nether { opacity: 1; }
+[data-sky="nether"] .globe-sky-nether, [data-sky="twisting-nether"] .globe-sky-twisting-nether { opacity: 1; }
 [data-sky="skywall"] .globe-sky-skywall { opacity: 1; }
 [data-sky="voidstorm"] .globe-sky-voidstorm, [data-sky="voidstorm"] .globe-sky-voidstorm-clouds { opacity: 1; }
 [data-sky="voidstorm"] .globe-sky-voidstorm-clouds {
@@ -193,14 +191,34 @@ button { cursor: pointer; }
 .globe-view:has(.argus-standalone-chart:not([hidden])) .argus-crust { opacity: .32; }
 .globe-overlay { pointer-events: none; }
 .globe-overlay .map-target { pointer-events: visiblePainted; }
-.nearby-destination-hit { fill: #10202066; stroke: #8fa1884a; }
-.nearby-destination:hover .nearby-destination-hit,
-.nearby-destination:focus-visible .nearby-destination-hit { fill: #254531a6; stroke: #d0e5a6; }
-.nearby-destination { cursor: pointer; text-anchor: middle; }
-.nearby-destination-label { fill: #f2dfac; font-size: 12px; }
-.nearby-destination-note { fill: #b9cdb1; font-size: 9px; }
-.vindicaar-symbol { fill: #d8b45c; stroke: #fff0b3; stroke-width: 1.1; }
-.vindicaar-light { fill: #eefcff; filter: drop-shadow(0 0 5px #a7e5ff); }
+.globe-view[data-projection="fragments"] { isolation: isolate; }
+.argus-crust { z-index: 1; pointer-events: none; }
+.argus-standalone-chart, .globe-view[data-projection="fragments"] .globe-overlay { z-index: 3; }
+.argus-formation-body {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #efdfb8;
+  cursor: pointer;
+}
+.argus-formation-body.behind { z-index: 0; }
+.argus-formation-body canvas { display: block; width: 100%; height: auto; pointer-events: none; }
+.argus-formation-body span {
+  position: absolute;
+  top: 90%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 600 clamp(10px, 1.1vw, 14px) var(--title);
+  text-shadow: 0 2px 5px #000, 0 1px 2px #000;
+}
+.argus-formation-body[data-id="the-vindicaar"] span { top: 79%; }
+.argus-formation-body:hover canvas, .argus-formation-body:focus-visible canvas { filter: drop-shadow(0 0 5px #cce6c3a6); }
+.argus-formation-body:hover span, .argus-formation-body:focus-visible span { text-decoration: underline; }
+.argus-formation-body:focus-visible { outline-offset: 1px; border-radius: 40%; }
 .globe-overlay text {
   user-select: none;
   pointer-events: none;
@@ -313,7 +331,7 @@ button { cursor: pointer; }
   stroke: #ffe4a6;
   stroke-width: 1.6px;
 }
-[data-sky="underwater"] .globe-zone:is(:hover, :focus-visible) .zone-hit {
+[data-region="vashjir"] .globe-zone:is(:hover, :focus-visible) .zone-hit {
   fill: #9cd2d111;
   stroke: #a1d5cf;
   stroke-width: 1.1px;

@@ -140,3 +140,22 @@ test('Forever Zephras Isle keeps its full chart coordinates in Skywall', () => {
   assert.deepEqual(focusFor(island, zone), { point: chartPoint(extent, .5, .5), scale: 1 });
   assert.ok(Math.abs(extent[2] / extent[3] - 467 / 552) < 1e-12);
 });
+
+test('Vashj’ir is registered off the Eastern Kingdoms on the Retail sphere', () => {
+  const { retail } = editions;
+  const easternKingdoms = retail.regionById.get('eastern-kingdoms');
+  const region = retail.regionById.get('vashjir');
+  const continentFrame = regionChart(easternKingdoms);
+  const regionFrame = regionChart(region);
+  assert.equal(region.world, 'azeroth');
+  assert.equal(region.projection, undefined);
+  assert.equal(region.surfaceParent, easternKingdoms.id);
+  assert.ok(region.reveal[0] > 1);
+  const location = chartPoint(continentFrame, 239 / 1024, 365 / 683);
+  assert.ok(regionFrame.slice(0, 2).every((value, index) => Math.abs(value - location[index]) < 1e-8));
+  for (const target of retail.targets.get(region.id)) {
+    const point = chartPoint(regionFrame, ...target.anchor);
+    assert.equal(zoneAt(retail.targets.get(region.id), ...point)?.id, target.zone.id);
+    assert.ok(focusFor(region, target.zone).scale > focusFor(region).scale);
+  }
+});

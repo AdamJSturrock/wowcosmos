@@ -3,6 +3,7 @@ import { factions, routeKinds } from './geometry.js';
 import { zoneById as foreverZoneById, routeById, escape } from './cartography.js';
 
 import { createGlobe } from './globe.js';
+import { readRetailPlacement, retailCoordinateExport, saveRetailPlacement, withRetailPlacement } from './retail-layout-editor.js';
 import { initArtwork } from './artwork.js';
 import { editions, focusFor } from './editions.js';
 import { expansions, foreverExpansion, expansionAt, worldsForExpansion } from './expansion-timeline.js';
@@ -29,13 +30,19 @@ const search = document.querySelector('#search');
 const detail = document.querySelector('#detail');
 const capitalsPreference = 'atlas-surface-capitals';
 const capitalToggle = document.querySelector('#capitals-toggle');
+const placementTools = document.querySelector('.placement-tools');
+const placementToggle = document.querySelector('#placement-toggle');
+const placementCopy = document.querySelector('#placement-copy');
+const placementReset = document.querySelector('#placement-reset');
+let retailPlacement = readRetailPlacement();
+let retailCatalog = withRetailPlacement(editions.retail, retailPlacement);
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
   factions: false, hubs: true, capitals: localStorage.getItem(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
 let currentDetail;
 let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 
-const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend);
+const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, editions[edition], yawOffset, light),
@@ -88,7 +95,8 @@ function readPath(afterDeparture = false) {
   }
   state.edition = edition;
   state.expansion = expansion;
-  state.catalog = editions[edition];
+  if (state.edition !== 'retail' || expansion.regions || region === 'worlds') state.layoutEditing = false;
+  state.catalog = edition === 'retail' ? retailCatalog : editions[edition];
   state.worlds = region === 'worlds';
   state.region = state.catalog.regionById.has(region) ? region : null;
   const detail = state.catalog.zoneById.get(zone);
@@ -388,6 +396,7 @@ function renderPage(reset = false) {
   if (pose) stageWorldHandoff(id, 'opening', location.hash);
   mapShell.dataset.worlds = state.worlds;
   document.querySelector('.map-tools').hidden = state.worlds;
+  renderPlacementTools();
   capitalToggle.hidden = !state.zone;
   capitalToggle.setAttribute('aria-pressed', state.capitals);
   for (const key of ['faction', 'routes', 'flights']) {
@@ -415,6 +424,56 @@ function updateMap(reset = false, fromWorlds = false, pose) {
     } else globe.focus(null, 1, fromWorlds, false, pose, clearWorldHandoff);
   }
 }
+
+function renderPlacementTools() {
+  placementTools.hidden = state.edition !== 'retail' || state.worlds || Boolean(state.expansion.regions);
+  placementToggle.setAttribute('aria-pressed', Boolean(state.layoutEditing));
+  placementCopy.hidden = placementReset.hidden = !state.layoutEditing;
+}
+
+function installRetailPlacement(offsets) {
+  retailPlacement = offsets;
+  saveRetailPlacement(offsets);
+  retailCatalog = withRetailPlacement(editions.retail, offsets);
+  state.catalog = retailCatalog;
+  globe.refresh();
+}
+
+function moveRetailRegion(id, dx, dy) {
+  const [x, y] = retailPlacement[id] || [0, 0];
+  installRetailPlacement({ ...retailPlacement, [id]: [x + dx, y + dy] });
+}
+
+placementToggle.addEventListener('click', () => {
+  state.layoutEditing = !state.layoutEditing;
+  if (state.layoutEditing && state.region) go('world');
+  renderPlacementTools();
+  setMapStatus(state.layoutEditing ? 'Drag a coastline or use its label and the arrow keys to move it.' : '');
+  globe.refresh();
+});
+
+placementCopy.addEventListener('click', async () => {
+  const text = JSON.stringify(retailCoordinateExport(retailCatalog), null, 2);
+  try {
+    await navigator.clipboard.writeText(text);
+    setMapStatus('Coordinates copied.');
+  } catch {
+    const selection = document.createElement('textarea');
+    selection.className = 'placement-output';
+    selection.setAttribute('aria-label', 'Continent coordinates');
+    selection.value = text;
+    mapShell.append(selection);
+    selection.focus();
+    selection.select();
+    selection.addEventListener('blur', () => selection.remove(), { once: true });
+    setMapStatus('Coordinates selected. Use your copy shortcut.');
+  }
+});
+
+placementReset.addEventListener('click', () => {
+  installRetailPlacement({});
+  setMapStatus('Continent positions reset.');
+});
 
 function setMapStatus(message = '') {
   mapStatus.textContent = message;
