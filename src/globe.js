@@ -224,7 +224,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   argusChart.alt = '';
   argusChart.hidden = true;
   element.insertBefore(argusChart, overlay);
-  const argusFormation = createArgusFormation(element);
+  const argusFormation = createArgusFormation(element, schedule);
   const skies = ['space', 'nether', 'twisting-nether', 'skywall', 'voidstorm', 'voidstorm-clouds'].map(variant => {
     const sky = document.createElement('canvas');
     sky.className = `globe-sky globe-sky-${variant}`;

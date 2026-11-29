@@ -204,7 +204,6 @@ button { cursor: pointer; }
   color: #efdfb8;
   cursor: pointer;
 }
-.argus-formation-body.behind { z-index: 0; }
 .argus-formation-body canvas { display: block; width: 100%; height: auto; pointer-events: none; }
 .argus-formation-body span {
   position: absolute;
@@ -215,7 +214,7 @@ button { cursor: pointer; }
   font: 600 clamp(10px, 1.1vw, 14px) var(--title);
   text-shadow: 0 2px 5px #000, 0 1px 2px #000;
 }
-.argus-formation-body[data-id="the-vindicaar"] span { top: 79%; }
+.argus-formation-body[data-id="the-vindicaar"] span { top: 92%; }
 .argus-formation-body:hover canvas, .argus-formation-body:focus-visible canvas { filter: drop-shadow(0 0 5px #cce6c3a6); }
 .argus-formation-body:hover span, .argus-formation-body:focus-visible span { text-decoration: underline; }
 .argus-formation-body:focus-visible { outline-offset: 1px; border-radius: 40%; }
