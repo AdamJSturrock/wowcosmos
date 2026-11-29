@@ -4,7 +4,7 @@ const netherLight = [.16, .77, .38];
 const fleet = [
   {
     id: 'mardum', action: 'region', name: 'Mardum', title: 'Mardum, the Shattered Abyss · Twisting Nether',
-    anchor: [-.63, .52, -.29], diameter: .36, clearance: .135, rate: .055, drift: .10,
+    anchor: [-.63, .52, -.29], diameter: .36, clearance: .147, rate: .055, drift: .10,
   },
   {
     id: 'the-vindicaar', action: 'zone', name: 'The Vindicaar', title: 'The Vindicaar · Lightforged vessel',
@@ -43,7 +43,14 @@ function outsideCrust(surface, view, x, y, clearance) {
   const dy = y / length;
   for (let distance = 1.08; distance >= .35; distance -= .035) {
     if (surface.pick(dx * distance, dy * distance, view)) {
-      return [dx * (distance + clearance), dy * (distance + clearance)];
+      let inside = distance;
+      let outside = distance + .035;
+      for (let i = 0; i < 4; i++) {
+        const middle = (inside + outside) / 2;
+        if (surface.pick(dx * middle, dy * middle, view)) inside = middle;
+        else outside = middle;
+      }
+      return [dx * (inside + clearance), dy * (inside + clearance)];
     }
   }
   return [x, y];
@@ -93,6 +100,7 @@ export function createArgusFormation(element, schedule) {
         shipArtwork.src = new URL('./vindicaar-exterior.webp', import.meta.url);
       }
       const repaint = !motion || now - lastPaint > 42;
+      const narrow = active && element.clientWidth < 560 && view.scale < 1.32;
       for (const body of bodies) {
         const isMardum = body.id === 'mardum';
         body.button.hidden = !active || (isMardum ? !mardumImage : !shipArtwork.naturalWidth);
@@ -100,7 +108,8 @@ export function createArgusFormation(element, schedule) {
         const orbit = Math.sin(time * body.rate);
         const [x, y, depth] = rotateCrustPoint(body.anchor,
           { yaw: view.yaw + body.drift * orbit, pitch: view.pitch });
-        const [screenX, screenY] = outsideCrust(surface, view, x, y + .025 * orbit, body.clearance);
+        const bearing = narrow ? x * .66 : x;
+        const [screenX, screenY] = outsideCrust(surface, view, bearing, y + .025 * orbit, body.clearance);
         body.button.style.transform = `translate(${center[0] + screenX * radius}px,${center[1] - screenY * radius}px) translate(-50%, -50%)`;
         body.button.style.width = `${radius * body.diameter * (1 + depth * .15)}px`;
         if (!repaint) continue;
