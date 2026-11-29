@@ -417,7 +417,7 @@ function renderPage(reset = false) {
   const id = fromWorlds && sphericalWorld();
   const pose = id && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldsScene.pose(id) : null;
   renderContext();
-  updateSoundtrack(state.edition === 'forever' && state.region === 'eastern-kingdoms');
+  updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
   renderDetail();
   renderLegend();
@@ -449,8 +449,9 @@ function updateMap(reset = false, fromWorlds = false, pose) {
   if (reset) {
     const region = state.catalog.regionById.get(state.region);
     if (region) {
-      const { point, scale } = focusFor(region, currentPlace());
-      globe.focus(point, scale, fromWorlds, Boolean(state.zone && !state.city), pose, clearWorldHandoff);
+      const place = currentPlace();
+      const { point, scale } = focusFor(region, place);
+      globe.focus(point, scale, fromWorlds, Boolean(state.zone && !state.city && !place?.chartInset), pose, clearWorldHandoff);
     } else globe.focus(null, 1, fromWorlds, false, pose, clearWorldHandoff);
   }
 }
@@ -690,7 +691,7 @@ function cinematicShots(expansion) {
   const featuredZones = ['ashenvale', 'elwynn-forest', 'northern-barrens', 'grizzly-hills',
     'highmountain', 'isle-of-dorn', 'the-lost-isles'];
   const mapShots = catalog.regions.filter(region =>
-    !region.invasionPoint && availableAtExpansion(expansion, region.id)).flatMap(region => {
+    availableAtExpansion(expansion, region.id)).flatMap(region => {
     const regionShot = shot('region', region.id, region.name);
     const zone = featuredZones.map(id => catalog.zoneById.get(id)).find(place => place?.region === region.id);
     return zone ? [regionShot, shot('zone', zone.id, zone.name)] : [regionShot];

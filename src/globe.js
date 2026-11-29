@@ -724,7 +724,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       base.catalog.zones.filter(city => surfaceCapital(city) && city.zone === place?.id) : [];
     const alternatives = [...chosen, ...((place?.chartParent || place?.kind === 'capital') && place.image ? [place] : [])];
     let inlay;
-    const selection = [place?.kind === 'capital' ? place.id : null, state.capitals, state.expansion.id].join('/');
+    const selection = [place?.kind === 'capital' || place?.chartInset ? place.id : null, state.capitals, state.expansion.id].join('/');
     let native = atlas.native?.selection === selection ? atlas.native : undefined;
     let pending = false;
     let failed;

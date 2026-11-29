@@ -169,7 +169,7 @@ export function focusFor(region, zone) {
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
-  const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.kind === 'capital' ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :
+  const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.kind === 'capital' || zone.chartInset ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :
     Math.max(1.31, Math.min(2.25, 865 / Math.max(frame[2], frame[3])));
   return { point, scale };
 }
