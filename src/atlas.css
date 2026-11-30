@@ -152,10 +152,10 @@ button { cursor: pointer; }
   background-size: auto, 129px 173px, 197px 157px, 227px 187px, 137px 251px, auto;
 }
 .globe-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.globe-sky-nether, .globe-sky-twisting-nether, .globe-sky-skywall, .globe-sky-skywall-clouds,
+.globe-sky-nether, .globe-sky-twisting-nether, .globe-sky-mardum, .globe-sky-skywall, .globe-sky-skywall-clouds,
 .globe-sky-voidstorm, .globe-sky-voidstorm-clouds { opacity: 0; transition: opacity .65s ease; }
 [data-sky="nether"] .globe-sky-nether, [data-sky="twisting-nether"] .globe-sky-twisting-nether { opacity: 1; }
-[data-sky="skywall"] .globe-sky-skywall { opacity: 1; }
+[data-sky="mardum"] .globe-sky-mardum, [data-sky="skywall"] .globe-sky-skywall { opacity: 1; }
 [data-sky="voidstorm"] .globe-sky-voidstorm, [data-sky="voidstorm"] .globe-sky-voidstorm-clouds { opacity: 1; }
 [data-sky="voidstorm"] .globe-sky-voidstorm-clouds {
   transform: scale(1.14);

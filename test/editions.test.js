@@ -7,13 +7,15 @@ import { chartPoint, localZoneChart, regionChart, retailVortex, zoneAt } from '.
 import { flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from '../src/flat-map.js';
 import { greaterVoidPortal, midnightPortalLinks } from '../src/midnight-offworld.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from '../src/emerald-dream.js';
-import { availableAtExpansion, expansionById } from '../src/expansion-timeline.js';
+import { availableAtExpansion, expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
 
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
   assert.deepEqual(editions.classic.worlds, ['azeroth']);
   assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'niskara', 'dreadscar-rift', 'elunaria', 'netherlight-temple', 'seat-of-the-pantheon', 'xandros', 'karesh', 'predacea', 'shadowlands', 'emerald-dream', 'deepholm', 'telogrus-rift', ...legionInvasionCharts.map(chart => chart.id)]);
   assert.equal(editions.retail.regionById.get('mardum').world, 'mardum');
+  assert.equal(worldsForExpansion(editions.retail, expansionById.get('legion')).includes('mardum'), true);
+  assert.equal(worldsForExpansion(editions.retail, expansionById.get('warlords')).includes('mardum'), false);
   assert.equal(editions.retail.zoneById.get('the-vindicaar').region, 'argus');
   for (const edition of Object.values(editions)) {
     assert.equal(edition.zoneById.size, edition.zones.length);

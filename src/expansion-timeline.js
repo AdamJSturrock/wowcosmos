@@ -62,6 +62,6 @@ export function worldsForExpansion(catalog, expansion) {
   const elementalWorlds = ['firelands', 'throne-of-the-tides', 'vortex-pinnacle']
     .filter(id => catalog.regionById.has(id) && available(id))
     .map(id => id === 'vortex-pinnacle' ? 'skywall' : id);
-  return [...catalog.worlds.filter(id => id !== 'mardum' && available(id)), ...elementalWorlds,
+  return [...catalog.worlds.filter(available), ...elementalWorlds,
     ...((catalog.regionById.has(cavernsOfTimeHub.id) && available(cavernsOfTimeHub.id)) ? [cavernsOfTimeHub.id] : [])];
 }

@@ -20,6 +20,7 @@ const choices = [
   { id: 'draenor', name: 'Draenor', story: 'Alternate timeline' },
   { id: 'argus', name: 'Argus', story: 'Draenei homeworld' },
   { id: 'niskara', name: 'Niskara', story: 'Legion prison world' },
+  { id: 'mardum', name: 'Mardum', story: 'The Shattered Abyss' },
   { id: 'caverns-of-time', name: 'Caverns of Time', story: 'Timeways · Tanaris' },
   { id: 'emerald-dream', name: 'Emerald Dream', story: 'Realm of Life' },
   { id: 'shadowlands', name: 'Shadowlands', story: 'Realms of Death' },
@@ -40,7 +41,7 @@ const moons = [
 const desktop = {
   sun: [.445,.12,.13], azeroth: [.445,.423,.24],
   'white-lady': [.355,.255,.035], 'blue-child': [.536,.27,.025],
-  outland: [.778,.328,.102], draenor: [.158,.174,.105], argus: [.907,.102,.128], niskara: [.855,.198,.060],
+  outland: [.778,.328,.102], draenor: [.158,.174,.105], argus: [.907,.102,.128], niskara: [.855,.198,.060], mardum: [.917,.446,.088],
   'emerald-dream': [.245,.30,.135], shadowlands: [.782,.647,.123],
   'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
   skywall: [.739,.487,.127], deepholm: [.263,.664,.103],
@@ -50,7 +51,7 @@ const desktop = {
 const compact = {
   sun: [.425,.133,.135], azeroth: [.425,.447,.30],
   'white-lady': [.30,.302,.040], 'blue-child': [.55,.31,.030],
-  outland: [.774,.278,.104], draenor: [.151,.207,.113], argus: [.914,.132,.112], niskara: [.870,.219,.068],
+  outland: [.774,.278,.104], draenor: [.151,.207,.113], argus: [.914,.132,.112], niskara: [.870,.219,.068], mardum: [.909,.379,.091],
   'emerald-dream': [.153,.303,.16], shadowlands: [.798,.592,.125],
   'throne-of-the-tides': [.242,.457,.109], firelands: [.658,.366,.133],
   skywall: [.818,.474,.132], deepholm: [.245,.613,.125],
@@ -541,7 +542,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     // World placements suggest their environments and leave the rift origins visible.
     const invasionLayout = narrow
       ? [[.930,.459], [.071,.248], [.921,.335], [.936,.710], [.915,.566], [.070,.408]]
-      : [[.913,.466], [.095,.275], [.937,.333], [.899,.867], [.864,.618], [.075,.393]];
+      : [[.923,.535], [.095,.275], [.937,.333], [.899,.867], [.864,.618], [.075,.393]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
     Object.assign(layout, stellarLayout(layout, narrow));
     positions = projectWorldLayout(layout, camera, width / height);

@@ -387,7 +387,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     realmSky.append(particle);
   }
   element.insertBefore(realmSky, canvas);
-  const skies = ['space', 'nether', 'twisting-nether', 'skywall', 'skywall-clouds', 'voidstorm', 'voidstorm-clouds'].map(variant => {
+  const skies = ['space', 'nether', 'twisting-nether', 'mardum', 'skywall', 'skywall-clouds', 'voidstorm', 'voidstorm-clouds'].map(variant => {
     const sky = document.createElement('canvas');
     sky.className = `globe-sky globe-sky-${variant}`;
     sky.setAttribute('aria-hidden', 'true');
@@ -427,7 +427,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let overlayKey;
   let surface;
   let argus;
-  let mardumArtwork;
   let textureKey;
   const images = new Map();
   const surfaceAtlases = new WeakMap();
@@ -533,11 +532,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     for (const [id, model] of flatCanvases) model.hidden = !plane || id !== region.id;
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
-    const nether = ['draenor', 'mardum', 'niskara', 'argus'].includes(world);
+    const nether = ['draenor', 'niskara', 'argus'].includes(world);
     const realm = region?.id === 'caverns-of-time' || region?.mapParent === 'caverns-of-time' ? 'timeways'
       : region?.element?.toLowerCase() || (['deepholm', 'telogrus-rift', 'karesh'].includes(region?.id) ? region.id : '');
     element.dataset.realm = realm;
-    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : (region?.netherWorld || world === 'niskara' || world === 'outland') ? 'twisting-nether' :
+    const skyType = world === 'mardum' ? 'mardum' : world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : (region?.netherWorld || world === 'niskara' || world === 'outland') ? 'twisting-nether' :
       ['predacea', 'telogrus-rift'].includes(world) ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
     element.toggleAttribute('data-layout-editing', Boolean(state.layoutEditing));
@@ -831,13 +830,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return [combinedRegionalLayers.get(first), ...rest];
   }
   async function paintArgus(request, region, place) {
-    const mardum = state.catalog.regionById.get('mardum');
-    if (mardum?.image && !place && !mardumArtwork) {
-      mardumArtwork = imageAt(mardum.image).then(image => {
-        argusFormation.texture(image);
-        schedule();
-      }).catch(() => { mardumArtwork = undefined; });
-    }
     argus ??= createArgusSurface(argusCanvas);
     const install = (selected, detail) => {
       argus.zone(selected, detail);

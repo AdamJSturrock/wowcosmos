@@ -1,12 +1,7 @@
-import { createPlanarCrust, drawCrustPreview, rotateCrustPoint } from './argus-surface.js';
+import { rotateCrustPoint } from './argus-surface.js';
 import { argusCrustRadius } from './argus-crust.js';
 
-const netherLight = [.16, .77, .38];
 const fleet = [
-  {
-    id: 'mardum', action: 'region', name: 'Mardum', title: 'Mardum, the Shattered Abyss · Twisting Nether',
-    anchor: [.86, .89, -.25], diameter: .36, rate: .055, drift: .085,
-  },
   {
     id: 'the-vindicaar', action: 'zone', name: 'The Vindicaar', title: 'The Vindicaar · Lightforged vessel',
     anchor: [-.83, .55, .65], diameter: .29, rate: .21, drift: .085,
@@ -63,15 +58,8 @@ export function createArgusFormation(element, schedule) {
   let time = 0;
   let last;
   let lastPaint = -Infinity;
-  let mardum;
-  let mardumImage;
   let shipArtwork;
   return {
-    texture(image) {
-      mardumImage = image;
-      mardum ??= createPlanarCrust(bodies[0].canvas, 'mardum');
-      lastPaint = -Infinity;
-    },
     update(now, active, motion, center, radius, view) {
       if (active && motion && last !== undefined) time += Math.min(60, now - last) / 1000;
       last = active && motion ? now : undefined;
@@ -85,8 +73,7 @@ export function createArgusFormation(element, schedule) {
       }
       const repaint = !motion || now - lastPaint > 42;
       for (const body of bodies) {
-        const isMardum = body.id === 'mardum';
-        body.button.hidden = !active || (isMardum ? !mardumImage : !shipArtwork.naturalWidth);
+        body.button.hidden = !active || !shipArtwork?.naturalWidth;
         body.label.hidden = body.button.hidden;
         if (body.button.hidden) continue;
         const orbit = Math.sin(time * body.rate);
@@ -110,12 +97,7 @@ export function createArgusFormation(element, schedule) {
         body.button.style.width = `${size}px`;
         body.label.style.transform = `translate(${screenX}px,${screenY + labelDrop}px) translateX(-50%)`;
         body.label.style.opacity = labelOpacity;
-        if (!repaint) continue;
-        if (isMardum) {
-          drawCrustPreview(mardum, mardumImage, 224, 156,
-            { yaw: -.16 + view.yaw * .73 + .30 * orbit, pitch: -.43 + view.pitch * .65, scale: 1 },
-            netherLight, 'mardum');
-        } else paintShip(body.canvas, shipArtwork, time, view);
+        if (repaint) paintShip(body.canvas, shipArtwork, time, view);
       }
       if (active && repaint) lastPaint = now;
       return active && motion;

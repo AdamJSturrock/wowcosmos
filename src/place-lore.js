@@ -127,6 +127,12 @@ const entries = new Map([
     ['antorus', 'The Burning Legion’s fortress lies at the core of Argus.',
       'From Light’s Breach, the raid presses into the Legion’s stronghold where Sargeras has imprisoned the worldsoul of Argus.', ['antoran-wastes', 'the-vindicaar']],
   ]),
+  ['mardum', {
+    lead: 'Sargeras created Mardum to imprison demons and later shattered it across the Twisting Nether.',
+    note: 'The Illidari recovered the Sargerite Keystone here. It can open portals to Legion worlds.',
+    nearby: ['argus', 'niskara'],
+    source: { name: 'Blizzard’s Illidari walkthrough', url: 'https://worldofwarcraft.blizzard.com/en-us/news/20245589/being-illidari-the-way-out-is-the-way-through' },
+  }],
   ['niskara', {
     lead: 'Niskara is a Legion prison world in the Twisting Nether.',
     note: 'Adventurers reached the stronghold through a demon portal to rescue captured priests and paladins.',

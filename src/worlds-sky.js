@@ -386,9 +386,56 @@ function drawTwistingNether(context, width, height, { yaw = -.16, pitch = -.37, 
   }
 }
 
+function drawMardumSky(context, width, height) {
+  context.fillStyle = '#0b110d';
+  context.fillRect(0, 0, width, height);
+  const x = width * .24;
+  const y = height * .34;
+  const haze = context.createRadialGradient(x, y, 0, x, y, Math.max(width, height) * .62);
+  haze.addColorStop(0, '#53612259');
+  haze.addColorStop(.42, '#35492447');
+  haze.addColorStop(1, '#13221900');
+  context.fillStyle = haze;
+  context.fillRect(0, 0, width, height);
+  drawStars(context, width, height, 'mardum');
+
+  const compact = width / height < .84;
+  const radius = Math.max(12, Math.round(Math.min(width, height) * .098));
+  paintNetherBody(context, Math.round(width * (compact ? .79 : .84)), Math.round(height * .32),
+    { radius, tint: [79, 103, 36], seed: 1742, light: [-.52, -.40] });
+  const starX = width * (compact ? .23 : .26);
+  const starY = height * .54;
+  const glow = context.createRadialGradient(starX, starY, 0, starX, starY, 14);
+  glow.addColorStop(0, '#fff7c6');
+  glow.addColorStop(.18, '#f2c878e0');
+  glow.addColorStop(.52, '#e1ad4e46');
+  glow.addColorStop(1, '#e1ad4e00');
+  context.fillStyle = glow;
+  context.fillRect(starX - 14, starY - 14, 28, 28);
+
+  const random = randomFrom('mardum-shattered-debris');
+  for (let index = 0; index < 58; index++) {
+    const u = random();
+    const rockY = height * (.24 - u * .14 + (random() - .5) * .15);
+    const rockX = width * u;
+    const size = 1.3 + random() ** 3 * radius * .47;
+    const turn = random() * tau;
+    context.beginPath();
+    for (let side = 0; side < 6; side++) {
+      const angle = turn + side * tau / 6;
+      const reach = size * (.51 + random() * .49);
+      context.lineTo(rockX + Math.cos(angle) * reach, rockY + Math.sin(angle) * reach * .68);
+    }
+    context.closePath();
+    context.fillStyle = index % 3 ? '#171b15' : '#2e3222';
+    context.fill();
+  }
+}
+
 export function drawWorldsSky(context, width, height, variant = 'space', pose = {}) {
   if (!width || !height) return;
   if (variant === 'twisting-nether') return drawTwistingNether(context, width, height, pose);
+  if (variant === 'mardum') return drawMardumSky(context, width, height);
   const nether = variant === 'nether';
   const compact = width / height < .93;
   const skywall = variant === 'skywall';
