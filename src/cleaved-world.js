@@ -51,7 +51,7 @@ function fracture(side, angle) {
 function makeModel(segments, bands) {
   const vertices = [];
   const indices = [];
-  const random = randomFrom(61289);
+  const random = randomFrom('cleaved-world');
   const craters = craterField(random);
   const rootRoll = -.64;
   const rollCos = Math.cos(rootRoll), rollSin = Math.sin(rootRoll);
