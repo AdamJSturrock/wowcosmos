@@ -993,7 +993,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         ...skyEvents.events.map(({ id, name }) => result(id, name, 'sky', 'Azeroth sky event', () => skyEvents.open(id))),
       ];
     },
-    showMap: browser.showMap,
+    showMap() {
+      detail.close();
+      skyEvents.close();
+      browser.showMap();
+    },
     ready: () => sceneReady,
     marker(ids) {
       if (browser.active || !element.hasAttribute('data-scene-ready')) return null;
