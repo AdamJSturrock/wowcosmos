@@ -103,14 +103,15 @@ const continentLabelAnchors = {
 const majorMapLabels = new Set(['kalimdor', 'eastern-kingdoms', 'northrend', 'pandaria',
   'broken-isles', 'kul-tiras', 'zandalar', 'dragon-isles']);
 const maelstromIslands = new Set(['kezan', 'the-lost-isles']);
+const maelstromLabelOffset = 27;
 
-function marker(kind, id, label, x, y, path, active = false, coast, showLabel = false, inscription = false) {
+function marker(kind, id, label, x, y, path, active = false, coast, showLabel = false, inscription = false, labelOffset = 0) {
   const text = escape(label);
   const width = Math.max(44, label.length * (kind === 'region' ? 6.2 : 5.5) + 17);
   const labelX = x.toFixed(1);
   const labelText = id === 'eastern-kingdoms' && inscription ?
     `<tspan x="${labelX}" dy="-.55em">Eastern</tspan><tspan x="${labelX}" dy="1.12em">Kingdoms</tspan>` : text;
-  const mapText = inscription ? `<text class="atlas-map-label ${inscription === 'major' ? 'atlas-continent-label' : 'atlas-place-label'}" x="${labelX}" y="${(y + 5).toFixed(1)}">${labelText}</text>` :
+  const mapText = inscription ? `<text class="atlas-map-label ${inscription === 'major' ? 'atlas-continent-label' : 'atlas-place-label'}" x="${labelX}" y="${(y + 5 + labelOffset).toFixed(1)}">${labelText}</text>` :
     `<g class="globe-label" transform="translate(${x.toFixed(1)},${(y + (showLabel ? 17 : 0)).toFixed(1)})">
       <rect x="${-width / 2}" y="-11" width="${width}" height="22" rx="11"/>
       <text y="3.6">${text}</text>
@@ -201,9 +202,9 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
     const parent = region.surfaceParent && catalog.regionById.get(region.surfaceParent);
     const path = parent && region.surfaceOutline ? targetPath(region.surfaceOutline.map(ring =>
       ring.map(point => chartPoint(regionChart(parent), ...point))), project) : '';
-    const offset = region.surface ? 13 : region.id === 'the-maelstrom' ? 27 : 0;
     return marker(region.surface ? 'zone' : 'region', region.surface ? 'isle-of-dorn' : region.id,
-      region.name, x, y + offset, path, false, undefined, false, majorMapLabels.has(region.id) ? 'major' : 'place');
+      region.name, x, y + (region.surface ? 13 : 0), path, false, undefined, false,
+      majorMapLabels.has(region.id) ? 'major' : 'place', region.id === 'the-maelstrom' ? maelstromLabelOffset : 0);
   };
   const onWorldMap = (!selected || isAzeroth(selected) && !selected.diagram);
   const maelstrom = catalog.regionById.get('the-maelstrom');
@@ -275,7 +276,8 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
   const orderedTargets = catalog.targets.get(region.id).slice()
     .sort((a, b) => Number(hasDetail(a)) - Number(hasDetail(b)));
   const targets = orderedTargets.map(({ zone, paths, detailPaths, anchor, registered }) => {
-    if (zone.id === 'the-maelstrom-rift' && current === zone.id) return '';
+    const rift = zone.id === 'the-maelstrom-rift';
+    if (rift && current === zone.id) return '';
     if (region.surface && ['isle-of-dorn', 'siren-isle', 'undermine'].includes(zone.id)) return '';
     const [x, y, depth] = project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
@@ -288,10 +290,11 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const exact = native || detailed?.has(zone.id) && detailPaths;
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
-    const inscription = region.id === 'draenor' || maelstromIslands.has(id);
-    const name = region.id === 'draenor' ? zone.name.replace(' (Draenor)', '') : zone.name;
+    const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id);
+    const name = rift ? region.name : region.id === 'draenor' ? zone.name.replace(' (Draenor)', '') : zone.name;
     return marker('zone', id, name, x, y, path, id === current, exact ? undefined : coast,
-      ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false);
+      ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
+      rift ? maelstromLabelOffset : 0);
   }).join('');
   const chartInsets = current ? catalog.zones.filter(zone => zone.chartInset && zone.chartParent === current)
     .map(zone => {
