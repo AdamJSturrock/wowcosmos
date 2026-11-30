@@ -1,8 +1,6 @@
 const measurementId = 'G-W2Y72CX8DX';
 const preferenceKey = 'wowcosmos.analytics';
-const onProduction = location.protocol === 'https:' && location.hostname === 'wowcosmos.com';
-const notice = document.querySelector('#analytics-notice');
-const settings = document.querySelector('#analytics-settings');
+const onProduction = location.origin === 'https://wowcosmos.com';
 const disableKey = `ga-disable-${measurementId}`;
 const denied = {
   analytics_storage: 'denied',
@@ -11,31 +9,33 @@ const denied = {
   ad_personalization: 'denied',
 };
 
-let preference;
 let configured = false;
 let lastLocation;
 let currentView;
+let optedOut = readOptOut();
 const entryReferrer = document.referrer ? new URL(document.referrer).origin : '';
+
+function readOptOut() {
+  try { return localStorage.getItem(preferenceKey) === 'declined'; } catch { return false; }
+}
 
 function tag() {
   window.dataLayer.push(arguments);
 }
 
-function enableAnalytics() {
-  window[disableKey] = false;
-  if (configured) {
-    tag('consent', 'update', { analytics_storage: 'granted' });
-    return;
-  }
+function configureAnalytics() {
+  if (configured) return;
   configured = true;
   window.dataLayer ||= [];
   tag('consent', 'default', denied);
-  tag('consent', 'update', { ...denied, analytics_storage: 'granted' });
+  tag('set', 'ads_data_redaction', true);
   tag('js', new Date());
   tag('config', measurementId, {
     send_page_view: false,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    page_location: currentView.location,
+    page_referrer: entryReferrer,
   });
   const script = document.createElement('script');
   script.async = true;
@@ -43,20 +43,9 @@ function enableAnalytics() {
   document.head.append(script);
 }
 
-function disableAnalytics() {
-  window[disableKey] = true;
-  if (configured) tag('consent', 'update', denied);
-  lastLocation = undefined;
-  for (const entry of document.cookie.split(';')) {
-    const name = entry.split('=')[0].trim();
-    if (name !== '_ga' && name !== `_ga_${measurementId.slice(2)}`) continue;
-    document.cookie = `${name}=; Max-Age=0; Path=/`;
-    document.cookie = `${name}=; Max-Age=0; Path=/; Domain=wowcosmos.com`;
-  }
-}
-
 function reportView() {
-  if (preference !== 'allowed' || !currentView || currentView.location === lastLocation) return;
+  if (!onProduction || optedOut || !currentView || currentView.location === lastLocation) return;
+  configureAnalytics();
   const referrer = lastLocation || entryReferrer;
   lastLocation = currentView.location;
   tag('event', 'page_view', {
@@ -69,38 +58,48 @@ function reportView() {
 
 export function recordAtlasView(path, title) {
   if (!onProduction) return;
-  currentView = { location: new URL(path, location.origin).href, title };
+  const view = new URL(path, location.origin);
+  view.search = '';
+  currentView = { location: view.href, title };
   reportView();
 }
 
-if (onProduction) {
-  try {
-    preference = localStorage.getItem(preferenceKey);
-  } catch {
-    // The choice still applies for the current visit if storage is disabled.
-  }
-  if (preference === 'allowed') enableAnalytics();
-  settings.hidden = false;
-  notice.hidden = preference === 'allowed' || preference === 'declined';
+function applyPreference(disabled) {
+  optedOut = disabled;
+  if (!onProduction) return;
+  window[disableKey] = disabled;
+  if (disabled) lastLocation = undefined;
+  else reportView();
+}
 
-  settings.addEventListener('click', () => {
-    document.querySelector('#about-dialog').close();
-    notice.hidden = false;
-    requestAnimationFrame(() => notice.querySelector('button').focus());
-  });
-
-  notice.addEventListener('click', event => {
-    const choice = event.target.closest('button[data-analytics-choice]')?.dataset.analyticsChoice;
-    if (!choice) return;
-    preference = choice;
+applyPreference(optedOut);
+const setting = document.querySelector('#analytics-opt-out');
+if (setting) {
+  const status = document.querySelector('#analytics-status');
+  setting.checked = optedOut;
+  setting.disabled = false;
+  setting.addEventListener('change', () => {
+    const disabled = setting.checked;
     try {
-      localStorage.setItem(preferenceKey, preference);
+      localStorage.setItem(preferenceKey, disabled ? 'declined' : 'allowed');
     } catch {
-      // Continue using the choice in memory.
+      setting.checked = optedOut;
+      status.textContent = 'This browser couldn’t save your preference.';
+      return;
     }
-    if (preference === 'allowed') enableAnalytics();
-    else disableAnalytics();
-    reportView();
-    notice.hidden = true;
+    applyPreference(disabled);
+    if (disabled && onProduction) {
+      for (const name of ['_ga', `_ga_${measurementId.slice(2)}`]) {
+        document.cookie = `${name}=; Max-Age=0; Path=/`;
+        document.cookie = `${name}=; Max-Age=0; Path=/; Domain=wowcosmos.com`;
+      }
+    }
+    status.textContent = disabled ? 'Analytics is off in this browser.' : 'Cookieless analytics is on in this browser.';
   });
 }
+
+window.addEventListener('storage', event => {
+  if (event.key !== preferenceKey && event.key !== null) return;
+  applyPreference(readOptOut());
+  if (setting) setting.checked = optedOut;
+});
