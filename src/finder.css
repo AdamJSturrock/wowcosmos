@@ -1,0 +1,198 @@
+.finder-launch, .finder-dialog button {
+  color: var(--chrome-text);
+  background: var(--chrome-raised);
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.finder-launch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 10px;
+  color: var(--chrome-accent);
+  font-weight: 650;
+  text-align: left;
+}
+
+.finder-launch kbd {
+  margin-inline-start: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 4px;
+  color: var(--chrome-muted);
+  font-size: 12px;
+}
+
+.finder-dialog {
+  --finder-top: clamp(12px, 9dvh, 70px);
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 24px));
+  max-height: min(680px, calc(100dvh - var(--finder-top) - 12px));
+  margin: var(--finder-top) auto auto;
+  padding: 0;
+  border: 1px solid var(--chrome-edge);
+  border-radius: 12px;
+  background: var(--chrome-surface);
+  color: var(--chrome-text);
+  box-shadow: 0 22px 75px #070511a6;
+  overflow: hidden;
+}
+
+.finder-dialog::backdrop { background: var(--chrome-backdrop); }
+
+.finder-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.finder-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px 10px;
+}
+
+.finder-dialog h2, .finder-record h3 {
+  margin: 0;
+  font: 650 26px/1.15 var(--title, Georgia, serif);
+}
+
+.finder-dialog header button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.finder-browse:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.finder-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 18px;
+  padding-inline: 11px;
+  border: 1px solid var(--chrome-edge);
+  border-radius: 7px;
+  background: var(--chrome-ink);
+  color: var(--chrome-accent);
+}
+
+.finder-search svg { flex: none; }
+.finder-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 0;
+  outline: none;
+  border: 0;
+  background: transparent;
+  color: var(--chrome-text);
+  font: 400 16px/1.35 var(--sans, sans-serif);
+}
+
+.finder-search input::placeholder { color: var(--chrome-muted); }
+.finder-search:focus-within {
+  border-color: var(--chrome-focus);
+  outline: 2px solid var(--chrome-focus);
+  outline-offset: 2px;
+}
+
+.finder-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 13px 18px 10px;
+}
+
+.finder-filters button,
+.finder-more,
+.finder-record > button {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.finder-dialog button:hover, .finder-launch:hover {
+  border-color: var(--chrome-focus);
+  background: var(--chrome-hover);
+}
+
+.finder-filters button[aria-pressed="true"] {
+  border-color: var(--chrome-focus);
+  background: var(--chrome-selection);
+}
+
+.finder-status {
+  margin: 2px 18px 8px;
+  color: var(--chrome-muted);
+  font-size: 12px;
+}
+
+.finder-scroll, .finder-record {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--chrome-scroll) var(--chrome-ink);
+  scrollbar-width: thin;
+  padding: 2px 18px 16px;
+}
+
+.finder-results {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.finder-results button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.finder-results strong { font-size: 15px; }
+.finder-results small { color: var(--chrome-muted); font-size: 12px; }
+.finder-results small:empty { display: none; }
+.finder-results span {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--chrome-accent);
+  font-size: 19px;
+}
+.finder-more { margin-top: 9px; }
+
+.finder-record > button { margin-bottom: 18px; }
+.finder-record-category {
+  margin-bottom: 4px;
+  color: var(--chrome-accent);
+  font-size: 13px;
+}
+.finder-record p { line-height: 1.5; }
+
+@media (max-width: 540px) {
+  .finder-dialog { --finder-top: 12px; }
+  .finder-dialog header button, .finder-filters button { min-height: 44px; }
+  .finder-filters button { padding-inline: 8px; }
+  .finder-dialog header { padding-inline: 12px; }
+  .finder-search, .finder-filters, .finder-status { margin-inline: 12px; }
+  .finder-scroll, .finder-record { padding-inline: 12px; }
+}

@@ -1,6 +1,8 @@
 import './about.js';
 import { recordAtlasView } from './analytics.js';
 import { atlasUrl } from './atlas-url.js';
+import { createFinder } from './finder.js';
+import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { atlasPath, socialDestination } from './social-catalog.js';
 import { routes, stops } from './travel.js';
 import { createAtlasShare } from './share.js';
@@ -45,7 +47,6 @@ const laterEras = document.querySelector('.era-step--next');
 const mapShell = document.querySelector('.map-shell');
 const mapStatus = document.querySelector('#map-status');
 const directory = document.querySelector('#directory');
-const search = document.querySelector('#search');
 const detail = document.querySelector('#detail');
 const loreDock = document.querySelector('.place-lore-dock');
 const lorePanel = loreDock.querySelector('#place-lore');
@@ -87,7 +88,23 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
     canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
-  inspectorLore => share.mount(inspectorLore || loreFooter), celestialSightings);
+  inspectorLore => share.mount(inspectorLore || loreFooter), celestialSightings,
+  id => finder.openRecord(worldSkyRecord(id)));
+const finder = createFinder(document.querySelector('#atlas-finder'), {
+  getExpansion: () => state.expansion.id,
+  getSceneEntries: worldsScene.finderEntries,
+  shortcutEnabled: () => !state.cinematic,
+  onSelect(entry, opener) {
+    const path = entry.currentWorlds ? pathFor('worlds') :
+      entry.distantWorld && state.edition === 'retail' ? pathFor('worlds') + '/world/' + entry.distantWorld : entry.path;
+    followPath(path, Boolean(entry.select));
+    if (entry.select) entry.select(opener?.getClientRects().length ? opener : worldsElement);
+    if (entry.action) {
+      activate(entry.action, entry.id);
+      if (!detail.hidden) detail.querySelector('button')?.focus({ preventScroll: true });
+    }
+  },
+});
 
 const surfaceLabels = { key: 'atlas-map-labels', defaultValue: 'on', toggle: document.querySelector('#labels-toggle') };
 const worldsLabels = { key: 'atlas-worlds-labels', defaultValue: 'off', toggle: worldsScene.labelToggle };
@@ -148,9 +165,6 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
   }
   if (state.expansion !== expansion) {
     state.tab = 'places';
-    search.value = '';
-    search.placeholder = 'Find a place';
-    search.setAttribute('aria-label', search.placeholder);
     directory.scrollTop = 0;
   }
   if (edition === 'retail' && region === 'quelthalas' && Object.hasOwn(midnightLegacyPaths, zone)) {
@@ -204,12 +218,13 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
   return renderPage(true, cinematicCut);
 }
 
-function followPath(path) {
+function followPath(path, immediate = false) {
   const focusWasInIndex = index.contains(document.activeElement);
   if (location.hash !== path) {
     history.pushState(null, '', atlasUrl(path, location.search));
-    if (!search.value) directory.scrollTop = 0;
-    readPath();
+    directory.scrollTop = 0;
+    if (immediate && worldHandoff) clearWorldHandoff();
+    readPath(immediate);
   }
   if (indexOverlay.matches) setIndex(false, focusWasInIndex);
 }
@@ -291,65 +306,57 @@ function item(kind, entry, subtitle, glyph) {
     <small>${escape(subtitle)}</small></span><span class="chevron" aria-hidden="true">›</span></${control}>`;
 }
 
-function searchKey(value) {
-  return value.toLowerCase().normalize('NFKD').replace(/[’'ʻ]/g, '');
-}
-
 function renderDirectory() {
-  const query = searchKey(search.value.trim());
   if (state.tab === 'travel') {
-    const visible = routes.filter(route => searchKey(`${route.name} ${routeKinds[route.mode].label} ${stops[route.from].name} ${stops[route.to].name}`).includes(query));
     directory.innerHTML = Object.entries(routeKinds).map(([kind, info]) => {
-      const matching = visible.filter(route => route.mode === kind);
+      const matching = routes.filter(route => route.mode === kind);
       return matching.length ? `<h2>${info.label} routes</h2>${matching.map(route =>
         item('route', route, `${stops[route.from].name} ${route.directed ? '→' : '↔'} ${stops[route.to].name}`, info.glyph)).join('')}` : '';
-    }).join('') || '<p class="empty">No matching routes.</p>';
+    }).join('');
     return;
   }
   const { regionById } = state.catalog;
-  if (!query && state.region === emeraldDreamEcho.id) {
+  if (state.region === emeraldDreamEcho.id) {
     directory.innerHTML = item('region', { ...emeraldDreamChart, name: 'Ancient Bough' }, 'Amirdrassil in the Dream', '◈');
     return;
   }
   const zones = state.catalog.zones.filter(zone => availableAtExpansion(state.expansion, zone.region));
   const regions = state.catalog.regions.filter(region => availableAtExpansion(state.expansion, region.id));
   const matches = zones.filter(zone => zone.kind !== 'capital' && zone.id !== zone.region &&
-    (query ? searchKey(`${zone.name} ${zone.chartLabel || ''}`).includes(query) : zone.region === state.region && !zone.chartParent));
+    zone.region === state.region && !zone.chartParent);
   const capitals = zones.filter(zone => zone.kind === 'capital' &&
-    (query ? searchKey(zone.name).includes(query) : !state.worlds && (!state.region || zone.region === state.region)));
+    !state.worlds && (!state.region || zone.region === state.region));
   const introduced = state.expansion.regions;
-  const matchesRegion = region => searchKey(`${region.name} ${region.subtitle}`).includes(query);
-  const orderHalls = regions.filter(region => region.orderHallClass && (query ? matchesRegion(region) :
-    !state.region || !state.zone && !state.city && region.mapParent === state.region))
+  const orderHalls = regions.filter(region => region.orderHallClass &&
+    (!state.region || !state.zone && !state.city && region.mapParent === state.region))
     .sort((a, b) => a.orderHallClass.localeCompare(b.orderHallClass));
-  const seaIslands = regions.filter(region => region.seaIsland && (query ? matchesRegion(region) : !state.worlds && (!state.region || state.catalog.regionById.get(state.region)?.seaIsland)));
+  const seaIslands = regions.filter(region => region.seaIsland && !state.worlds && (!state.region || regionById.get(state.region)?.seaIsland));
   const otherRegions = regions.filter(region => !region.seaIsland);
   const regionalCharts = otherRegions.filter(region => !region.orderHallClass);
-  const continents = query ? regionalCharts.filter(matchesRegion) :
-    regionalCharts.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
+  const continents = regionalCharts.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
       !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth'));
   const linkedRegions = continents.filter(region => region.id !== state.region);
   const results = (heading, items, render) => items.length ? `<h2>${heading}</h2>${items.map(render).join('')}` : '';
-  const portals = !state.worlds && !query && state.edition === 'retail'
+  const portals = !state.worlds && state.edition === 'retail'
     ? portalLinksFor(state, state.city || state.zone || state.region) : [];
   const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
   const portalIds = new Set(visiblePortals.map(([, destination]) => destination.id));
-  const featured = !query && !state.region && (introduced || []).map(id => regionById.get(id)).filter(Boolean);
+  const featured = !state.region && (introduced || []).map(id => regionById.get(id)).filter(Boolean);
   const expeditions = seaIslands.filter(island => island.expedition);
   const otherIslands = seaIslands.filter(island => !island.expedition);
   const activePlace = state.catalog.zoneById.get(state.city || state.zone);
   const activeRegion = state.catalog.regionById.get(state.region);
-  const parentMap = !query && activeRegion && (activePlace ? activeRegion :
+  const parentMap = activeRegion && (activePlace ? activeRegion :
     regionById.get(activeRegion.surfaceParent || activeRegion.mapParent));
   const contextual = parentMap ? results('In this area', [parentMap], region => item('region', region, '', '↑')) : '';
-  const regionList = results(state.worlds && !query ? 'Worlds & realms' : 'Regions', linkedRegions,
+  const regionList = results(state.worlds ? 'Worlds & realms' : 'Regions', linkedRegions,
     region => item('region', region, region.subtitle, '◇'));
   const zoneList = results('Zones', matches, zone => item('zone', zone,
     [regionById.get(zone.region)?.name, zone.levels && `Levels ${zone.levels}`].filter(Boolean).join(' · '), '◆'));
   const portalList = results('Portals', visiblePortals, ([link, destination]) =>
     item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈'));
   directory.innerHTML = contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
-    (state.region && !query ? portalList + zoneList + regionList : regionList + zoneList + portalList) +
+    (state.region ? portalList + zoneList + regionList : regionList + zoneList + portalList) +
     results('Legion Order Halls', orderHalls.filter(hall => !portalIds.has(hall.id)), region => item('region', region, region.subtitle, '◈')) +
     results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
     results('Islands', otherIslands, region => item('region', region, region.subtitle, '◇')) +
@@ -928,31 +935,12 @@ for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
 for (const tab of document.querySelectorAll('[data-tab]')) {
   tab.addEventListener('click', () => {
     state.tab = tab.dataset.tab;
-    search.value = '';
-    search.setAttribute('placeholder', state.tab === 'travel' ? 'Find a travel route' : 'Find a place');
-    search.setAttribute('aria-label', state.tab === 'travel' ? 'Find a travel route' : 'Find a place');
     for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', button === tab);
     directory.scrollTop = 0;
     renderDirectory();
   });
 }
 
-search.addEventListener('input', () => {
-  directory.scrollTop = 0;
-  renderDirectory();
-});
-search.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && search.value.trim() && !event.isComposing) {
-    event.preventDefault();
-    const exact = [...directory.querySelectorAll('[data-id]')].find(item =>
-      searchKey(item.querySelector('strong').textContent) === searchKey(search.value.trim()));
-    (exact || directory.querySelector('[data-id]'))?.click();
-  } else if (event.key === 'Escape' && search.value) {
-    event.stopPropagation();
-    search.value = '';
-    renderDirectory();
-  }
-});
 timeline.innerHTML = expansions.map((expansion, index) =>
   `<li class="era-stop${index === 0 ? ' era-stop--classic' : ''}">${timelineNode(expansion)}${index === 0 ?
     `<div class="era-fork" aria-label="Classic branch">${timelineNode(foreverExpansion)}</div>` : ''}</li>`,
@@ -1023,7 +1011,7 @@ const cinematic = createCinematicMode({
   controls: tourControls,
   onStart() {
     cinematicOrigin = { hash: location.hash, view: globe.captureView(), worldsView: worldsScene.captureView(),
-      search: search.value, directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
+      directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
     share.close();
@@ -1059,7 +1047,6 @@ const cinematic = createCinematicMode({
       if (location.hash === origin.hash) {
         globe.restoreView(origin.view);
         worldsScene.restoreView(origin.worldsView);
-        search.value = origin.search;
         state.tab = origin.tab;
         renderDirectory();
         directory.scrollTop = origin.directoryTop;

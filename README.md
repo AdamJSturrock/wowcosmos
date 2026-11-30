@@ -20,13 +20,14 @@ The atlas combines in-game cartography with locations named or depicted across W
 - **Start on Azeroth.** Choose an era from the timeline, rotate the globe, and zoom from continents into zones, cities, and landmarks. Use **Lore & places** to find the local story, portals, and connected destinations.
 - **Open Worlds.** Explore the Great Dark Beyond, Azeroth’s moons, Outland, Draenor, Argus, the elemental planes, the Shadowlands, and distant worlds known from lore. Visit **Ulduar Observatory** to see the bodies depicted by the Titans.
 - **Follow the routes.** Compare the Retail globe’s cartographic and lore layouts or use the travel overlays in the eras that support them. Use **Cinematic** for a full-window tour with slow camera movement and crossfades between stops.
+- **Find a destination.** Open **Finder**, or press **/**, to search across maps, worlds, sky records, and travel routes.
 - **Share a destination.** Open **Lore & places** and choose **Share** near the source links.
 - **Read the lore.** Open **Lore & places** for credited artwork and further reading. [See the Eversong Woods lore panel](docs/screenshots/eversong-lore.webp). **Custom map** opens a local image in your browser.
 
 <details>
 <summary>Mobile Browse view</summary>
 
-Search for a destination or expand a realm group on your phone. Tap <strong>Map</strong> to switch to the spatial view.
+Open Finder or expand a realm group on your phone. Tap <strong>Map</strong> to switch to the spatial view.
 
 <img src="docs/screenshots/worlds-browse.webp" alt="Great Dark Beyond on mobile with Browse selected and destinations grouped by realm" width="280">
 </details>

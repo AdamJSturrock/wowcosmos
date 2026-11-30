@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./src/collection-book.css">
   <link rel="stylesheet" href="./src/celestial-sightings-markers.css">
   <link rel="stylesheet" href="./src/interface.css">
+  <link rel="stylesheet" href="./src/finder.css">
 </head>
 <body>
   <div class="workspace">
@@ -40,7 +41,7 @@
           </button>
           <button type="button" class="atlas-header-button index-close" aria-label="Collapse directory" aria-controls="index"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg></button>
         </div>
-        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a place" aria-label="Find a place"></label>
+        <button type="button" data-open-finder aria-haspopup="dialog" aria-controls="atlas-finder" aria-keyshortcuts="Control+K Meta+K /" class="finder-launch"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25"/><path d="m12.4 12.4 4.1 4.1"/></svg><span>Finder</span><kbd aria-hidden="true">/</kbd></button>
         <div class="tabs" aria-label="Directory">
           <button type="button" data-tab="places" aria-pressed="true">Places</button>
           <button type="button" data-tab="travel" aria-pressed="false">Travel</button>
@@ -61,6 +62,7 @@
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2v-13Zm0 13a2 2 0 0 1 2-2h13m-8-8 .7 2.2 2.3.8-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.8.7-2.2Z"/></svg>
             <span class="collection-count" aria-hidden="true" hidden></span>
           </button>
+          <button type="button" data-open-finder aria-haspopup="dialog" aria-controls="atlas-finder" aria-keyshortcuts="Control+K Meta+K /" class="atlas-header-button" aria-label="Finder" title="Finder"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25"/><path d="m12.4 12.4 4.1 4.1"/></svg></button>
           <button type="button" class="atlas-header-button index-open" aria-label="Show sidebar" title="Show sidebar" aria-controls="index" aria-expanded="false">
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M6 3v10"/></svg>
           </button>
@@ -241,6 +243,33 @@
     </div>
     <p class="about-attribution">WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.</p>
     <button id="analytics-settings" class="analytics-settings" type="button" hidden>Analytics preferences</button>
+  </dialog>
+  <dialog id="atlas-finder" class="finder-dialog" aria-labelledby="finder-title">
+    <div class="finder-shell">
+      <header>
+        <h2 id="finder-title">Finder</h2>
+        <form method="dialog"><button type="submit" aria-label="Close Finder">×</button></form>
+      </header>
+      <div class="finder-browse">
+        <label class="finder-search">
+          <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25"/><path d="m12.4 12.4 4.1 4.1"/></svg>
+          <input type="search" aria-label="Search the atlas" placeholder="Search the atlas" autocomplete="off" autofocus>
+        </label>
+        <div class="finder-filters" role="group" aria-label="Result category"></div>
+        <p class="finder-status" role="status"></p>
+        <div class="finder-scroll">
+          <ul class="finder-results" aria-label="Finder results"></ul>
+          <button type="button" class="finder-more" hidden>Show more results</button>
+        </div>
+      </div>
+      <article class="finder-record" hidden>
+        <button type="button">← Back to results</button>
+        <div class="finder-record-category"></div>
+        <h3 tabindex="-1"></h3>
+        <p></p>
+        <div class="lore-references" role="group" aria-label="Sources"></div>
+      </article>
+    </div>
   </dialog>
   <aside id="analytics-notice" class="analytics-notice" aria-labelledby="analytics-heading" hidden>
     <h2 id="analytics-heading">Optional analytics</h2>

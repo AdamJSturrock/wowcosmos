@@ -12,10 +12,6 @@ export const worldsBrowseGroups = [
   ['sightings', 'Distant sightings', '#a0afcd'],
 ];
 
-function searchText(value) {
-  return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f’']/g, '');
-}
-
 export function addWorldsBrowser(scene, onViewChange) {
   const screen = matchMedia(compact);
   const picker = document.createElement('div');
@@ -29,15 +25,12 @@ export function addWorldsBrowser(scene, onViewChange) {
   const browser = document.createElement('section');
   browser.className = 'worlds-browser';
   browser.setAttribute('aria-labelledby', 'worlds-browser-title');
-  browser.innerHTML = `<header class="worlds-browser-heading"><h2 id="worlds-browser-title">Great Dark Beyond</h2>
-    <input aria-label="Find a world or realm" type="search" placeholder="Find a world or realm" autocomplete="off"></header>
+  browser.innerHTML = `<header class="worlds-browser-heading"><h2 id="worlds-browser-title" tabindex="-1">Great Dark Beyond</h2></header>
     <div class="worlds-browser-groups"></div>
-    <p class="worlds-browser-empty" role="status" hidden>No matching worlds or realms.</p>
     <div class="worlds-browser-tools" aria-label="Atlases and sky events"></div>`;
 
-  const search = browser.querySelector('input');
+  const title = browser.querySelector('h2');
   const sections = browser.querySelector('.worlds-browser-groups');
-  const empty = browser.querySelector('.worlds-browser-empty');
   const tools = browser.querySelector('.worlds-browser-tools');
   let mode = 'browse';
   let cinematic = false;
@@ -45,23 +38,6 @@ export function addWorldsBrowser(scene, onViewChange) {
   let data;
   let groups = [];
   let rows = [];
-  let openGroups = new Set();
-  let searching = false;
-
-  function filter() {
-    const terms = searchText(search.value.trim()).split(/\s+/).filter(Boolean);
-    if (terms.length && !searching) openGroups = new Set(groups.filter(({ section }) => section.open).map(({ group }) => group));
-    const restoring = !terms.length && searching;
-    searching = Boolean(terms.length);
-    for (const { item, text } of rows) item.hidden = !terms.every(term => text.includes(term));
-    for (const { group, section, list } of groups) {
-      section.hidden = ![...list.children].some(item => !item.hidden);
-      if (searching) section.open = !section.hidden;
-      if (restoring) section.open = openGroups.has(group);
-    }
-    empty.hidden = groups.some(({ section }) => !section.hidden);
-  }
-
   function makeButton(name, select) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -76,7 +52,7 @@ export function addWorldsBrowser(scene, onViewChange) {
   function render() {
     if (!data || data.key === rendered) return;
     rendered = data.key;
-    if (!searching && groups.length) openGroups = new Set(groups.filter(({ section }) => section.open).map(({ group }) => group));
+    const openGroups = new Set(groups.filter(({ section }) => section.open).map(({ group }) => group));
     rows = [];
     groups = [];
     sections.replaceChildren();
@@ -100,11 +76,11 @@ export function addWorldsBrowser(scene, onViewChange) {
         }
         item.append(button);
         list.append(item);
-        rows.push({ item, text: searchText([name, label, subtitle || ''].join(' ')) });
+        rows.push(button);
       }
       section.append(heading, list);
       sections.append(section);
-      groups.push({ group, section, list });
+      groups.push({ group, section });
     }
     tools.replaceChildren(...data.tools.map(({ name, select, dialog }) => {
       const button = makeButton(name, select);
@@ -112,7 +88,6 @@ export function addWorldsBrowser(scene, onViewChange) {
       return button;
     }));
     tools.hidden = !data.tools.length;
-    filter();
   }
 
   function sync() {
@@ -134,7 +109,6 @@ export function addWorldsBrowser(scene, onViewChange) {
       sync();
     });
   }
-  search.addEventListener('input', filter);
   screen.addEventListener('change', sync);
   picker.hidden = browser.hidden = true;
   scene.append(picker, browser);
@@ -146,8 +120,8 @@ export function addWorldsBrowser(scene, onViewChange) {
     },
     reveal(id, fallback) {
       if (browser.hidden) return fallback;
-      const button = rows.find(({ item }) => item.firstElementChild.dataset.browseObject === id)?.item.firstElementChild;
-      if (!button || button.parentElement.hidden) return search;
+      const button = rows.find(button => button.dataset.browseObject === id);
+      if (!button) return title;
       button.closest('details').open = true;
       return button;
     },

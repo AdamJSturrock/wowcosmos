@@ -5,7 +5,6 @@ import { atlasUrl } from './atlas-url.js';
 import { addAzerothSkyEvents } from './azeroth-sky-events.js';
 import { addCosmicRelations } from './cosmic-relations.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
-import { addDistantWorlds } from './distant-worlds.js';
 import { createUnknownNetherBodies, outlandBlueBody, outlandBlueId } from './nether-worlds.js';
 import { createCelestialDetail } from './celestial-detail.js';
 import { addWorldsComets, cometLayout } from './worlds-comets.js';
@@ -21,7 +20,7 @@ import { hasElementalPreviewEffect } from './elemental-preview-effects.js';
 import { attachInvasionSurface, legionInvasionCharts } from './legion-invasions.js';
 import { addTitanAtlas, pantheon, titanLayout } from './titan-atlas.js';
 import { drawWorldConnections, projectWorldLayout, worldDepthIndex } from './worlds-camera.js';
-import { addSkyCatalog, worldSkyRecord } from './worlds-sky-catalog.js';
+import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { addStellarLayout, paintStellarFocus, stellarLayout } from './worlds-stellar-layout.js';
 
 const choices = [
@@ -306,7 +305,7 @@ const twistingNetherLore = {
   ],
 };
 
-export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore, sightings) {
+export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore, sightings, openSkyRecord) {
   element.classList.add('worlds-scene');
   const background = document.createElement('canvas');
   background.className = 'worlds-background';
@@ -424,9 +423,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       const body = satellites.find(moon => moon.id === moonId);
       selectMoon(moons.find(moon => moon.id === moonId), browser.reveal(moonId, body.button), false);
     } else if (distantId === everdrifter.id && everdrifterAvailable) {
-      selectEverdrifter(browser.reveal(distantId, drifter.node), false);
+      selectEverdrifter(drifter.node, false);
     } else if (distantId && edition === 'retail' && distantWorldCatalog.some(world => world.id === distantId)) {
-      selectDistant(distantId, browser.reveal(distantId, distantWorlds.launcher), false);
+      selectDistant(distantId, browser.reveal(distantId, element), false);
     } else if (detail.id === everdrifter.id || moons.some(moon => moon.id === detail.id) || distantWorldCatalog.some(world => world.id === detail.id)) {
       detail.close(false, true);
     }
@@ -471,8 +470,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
 
   const observatory = addObservatory(element);
-  const skyCatalog = addSkyCatalog(element);
-  const relations = addCosmicRelations(element, onSelect, skyCatalog.open);
+  const relations = addCosmicRelations(element, onSelect, openSkyRecord);
   function selectDistant(id, trigger, updateUrl = true) {
     const entry = distantWorldCatalog.find(world => world.id === id);
     const map = entry.mapId || id;
@@ -507,7 +505,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (!record) return;
     detail.show({ ...record, id, render: canvas => paintStellarFocus(canvas, trigger) }, trigger);
   }
-  const distantWorlds = addDistantWorlds(element, selectDistant);
   const positionStars = addStellarLayout(worldObjects, { openRecord: selectSky, openWorld: selectDistant });
   const tools = document.createElement('div');
   tools.className = 'worlds-tools';
@@ -526,7 +523,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   labelToggle.className = 'labels-toggle';
   labelToggle.id = 'worlds-labels-toggle';
   labelToggle.textContent = 'Labels';
-  tools.append(moreTools, labelToggle, relations.launcher, distantWorlds.launcher, skyCatalog.launcher, observatory);
+  tools.append(moreTools, labelToggle, relations.launcher, observatory);
   element.append(tools);
   const skyEvents = addAzerothSkyEvents(element);
   // Store zoom relative to the current layout so resets and resizes use the same framing.
@@ -593,9 +590,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     }));
     const entries = [
       ...destinations,
-      ...(everdrifterAvailable ? [{
-        id: everdrifter.id, name: everdrifter.name, group: 'sightings', subtitle: everdrifter.category, select: selectEverdrifter,
-      }] : []),
       ...(available.has('outland') ? [{
         id: twistingNetherLore.id, name: twistingNetherLore.name, group: 'nether',
         subtitle: twistingNetherLore.category, select: trigger => detail.show(twistingNetherLore, trigger),
@@ -626,13 +620,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const tools = [
       { name: 'Cosmic forces', dialog: true, select: () => relations.open() },
       ...(edition === 'retail' ? [
-        { name: 'Distant worlds', dialog: true, select: trigger => distantWorlds.open(trigger) },
-        { name: 'Sky catalog', dialog: true, select: () => skyCatalog.open() },
         { name: 'Ulduar Observatory', dialog: true, select: () => observatory.click() },
         { name: 'Azeroth’s sky', select: () => skyEvents.open() },
       ] : []),
     ];
-    browser.refresh({ key: [edition, everdrifterAvailable, ...available].join('/'), entries, tools }, cinematic);
+    browser.refresh({ key: [edition, ...available].join('/'), entries, tools }, cinematic);
   }
 
   function canCompareMoons() {
@@ -996,6 +988,25 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     },
     stopCinematicDrift() { cinematicMotion = undefined; },
     openCosmology: relations.open,
+    finderEntries() {
+      const result = (key, name, category, subtitle, select, options) => ({
+        key: 'scene/' + key, name, category, subtitle, path: '#retail/worlds', select, ...options,
+      });
+      return [
+        result('sun', azerothSunLore.name, 'sky', 'Star of Azeroth',
+          trigger => detail.show(azerothSunLore, trigger, sunArt), { currentWorlds: true, aliases: 'An’she Belore' }),
+        result('twisting-nether', twistingNetherLore.name, 'worlds', twistingNetherLore.category,
+          trigger => detail.show(twistingNetherLore, trigger)),
+        ...titans.filter(({ id }) => !distantWorldCatalog.some(world => world.id === id))
+          .map(({ id, name, trait, choose }) => result(id, name, trait === 'Draenor moon' ? 'sky' : 'worlds', trait, choose)),
+        ...netherWorlds.names.map((name, index) => result('outland-body-' + index, name, 'sky', 'Outland sky sighting',
+          () => netherWorlds.select(index))),
+        result('observatory', 'Ulduar Observatory', 'sky', 'Celestial displays', () => observatory.click()),
+        result('cosmic-forces', 'Cosmic forces', 'worlds', 'Warcraft cosmology', () => relations.open()),
+        result('azeroth-sky', 'Azeroth’s sky', 'sky', 'Sky events', () => skyEvents.open()),
+        ...skyEvents.events.map(({ id, name }) => result(id, name, 'sky', 'Azeroth sky event', () => skyEvents.open(id))),
+      ];
+    },
     ready: () => sceneReady,
     marker(ids) {
       if (browser.active || !element.hasAttribute('data-scene-ready')) return null;
@@ -1062,7 +1073,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         button.inert = unavailable;
       }
       relations.refresh(new Set([...available, ...loreDestinations]));
-      distantWorlds.refresh(edition === 'retail');
       observatory.inert = edition !== 'retail';
       skyEvents.launcher.hidden = edition !== 'retail';
       observatory.toggleAttribute('data-unavailable', observatory.inert);

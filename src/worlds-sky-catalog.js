@@ -80,66 +80,9 @@ const catalog = [
   },
 ];
 
+export const skyRecords = catalog.flatMap(({ label, entries }) =>
+  entries.map(([name, description, sources, id]) => ({ id, name, description, sources, category: label })));
+
 export function worldSkyRecord(id) {
-  for (const category of catalog) {
-    const match = category.entries.find(entry => entry[3] === id);
-    if (!match) continue;
-    const [name, description, sources] = match;
-    return { name, description, sources, category: category.label };
-  }
-}
-
-export function addSkyCatalog(element) {
-  const launcher = document.createElement('button');
-  launcher.type = 'button';
-  launcher.className = 'worlds-sky-catalog-launch';
-  launcher.textContent = 'Sky catalog';
-  launcher.setAttribute('aria-haspopup', 'dialog');
-  launcher.setAttribute('aria-controls', 'worlds-sky-catalog');
-
-  const dialog = document.createElement('dialog');
-  dialog.id = 'worlds-sky-catalog';
-  dialog.className = 'worlds-observatory-dialog worlds-sky-catalog';
-  dialog.setAttribute('aria-labelledby', 'worlds-sky-catalog-title');
-  dialog.innerHTML = `
-    <header>
-      <h2 id="worlds-sky-catalog-title">Sky catalog</h2>
-      <form method="dialog"><button type="submit" aria-label="Close sky catalog" autofocus>×</button></form>
-    </header>
-    <div class="sky-catalog-filters" role="group" aria-label="Sky catalog category">
-      ${catalog.map(({ id, label }, index) => `<button type="button" data-sky-category="${id}" aria-controls="sky-catalog-${id}" aria-pressed="${index === 0}">${label}</button>`).join('')}
-    </div>
-    ${catalog.map(({ id, label, entries }, index) => `
-      <section class="sky-catalog-entries" id="sky-catalog-${id}" aria-label="${label}" ${index === 0 ? '' : 'hidden'}>
-        ${entries.map(([name, description, sources, record]) => `<article class="sky-catalog-entry${record ? ' stellar-record' : ''}"${record ? ` data-stellar-record="${record}" tabindex="-1"` : ''}>
-          <h3>${name}</h3>
-          <p>${description}</p>
-          <ul aria-label="Sources">${sources.map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${label}<span aria-hidden="true"> ↗</span></a></li>`).join('')}</ul>
-        </article>`).join('')}
-      </section>`).join('')}`;
-
-  const filters = dialog.querySelectorAll('[data-sky-category]');
-  const sections = dialog.querySelectorAll('.sky-catalog-entries');
-  function showCategory(id) {
-    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.getAttribute('aria-controls') === id));
-    for (const section of sections) section.hidden = section.id !== id;
-  }
-
-  function open(record) {
-    const entry = record && dialog.querySelector(`[data-stellar-record="${record}"]`);
-    if (entry) showCategory(entry.parentElement.id);
-    if (!dialog.open) dialog.showModal();
-    if (entry) {
-      entry.focus({ preventScroll: true });
-      entry.scrollIntoView({ block: 'nearest' });
-    }
-  }
-
-  for (const filter of filters) {
-    filter.addEventListener('click', () => showCategory(filter.getAttribute('aria-controls')));
-  }
-  launcher.addEventListener('click', () => open());
-  window.addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
-  element.append(dialog);
-  return { launcher, open };
+  return skyRecords.find(record => record.id === id);
 }

@@ -73,17 +73,6 @@
     color: var(--chrome-text);
     font: 650 clamp(24px, 6.5vw, 35px)/1.1 var(--title, Georgia, serif);
   }
-  .worlds-browser-heading input {
-    width: 100%;
-    min-height: 46px;
-    padding: 9px 12px;
-    border: 1px solid var(--chrome-edge);
-    border-radius: 7px;
-    color: var(--chrome-text);
-    background: var(--chrome-ink);
-    font: 400 16px var(--sans, sans-serif);
-  }
-  .worlds-browser-heading input::placeholder { color: var(--chrome-muted); }
   .worlds-browser-groups { display: grid; gap: 8px; }
   .worlds-browser details {
     border: 1px solid color-mix(in srgb, var(--realm-accent) 58%, var(--chrome-panel));
@@ -152,7 +141,6 @@
   }
   .worlds-browser li > button:is(:hover, :focus-visible) { background: var(--chrome-hover); }
   .worlds-browser li > button:focus-visible, .worlds-browser summary:focus-visible { outline-offset: -3px; }
-  .worlds-browser-empty { padding: 9px 4px; color: var(--chrome-muted); }
   .worlds-browser-tools {
     display: flex;
     flex-wrap: wrap;

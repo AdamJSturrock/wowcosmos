@@ -70,6 +70,7 @@ export function createUnknownNetherBodies(owner, { detail, onCompare, canCompare
     element,
     select,
     buttons,
+    names: skyBodies.map(([name]) => name),
     update(width, height, pose, visible) {
       if (ownDetail && (!width || !height)) detail.close();
       const positions = pose.localBodies || netherSkyBodies(width, height, pose);

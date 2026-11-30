@@ -43,11 +43,6 @@ button { cursor: pointer; }
 .index { background: var(--panel); display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); z-index: 3; }
 .index-top { padding: 25px 19px 0; }
 .index h1 { font: 600 21px var(--title); margin: 0 0 16px; }
-.search-wrap { display: flex; align-items: center; padding: 0 10px; height: 40px; gap: 8px; background: #11191a; border: 1px solid var(--border); border-radius: 5px; }
-.search-wrap span { font-size: 21px; color: var(--gold); }
-.search-wrap input { min-width: 0; width: 100%; border: 0; background: none; outline: none; font-size: 13px; }
-.search-wrap:focus-within { border-color: var(--gold); }
-.search-wrap input::placeholder { color: #a2a9a4; }
 .tabs { display: flex; margin-top: 15px; border-bottom: 1px solid var(--border); }
 .tabs button { flex: 1; padding: 10px 0; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); }
 .tabs button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }

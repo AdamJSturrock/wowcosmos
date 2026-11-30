@@ -35,20 +35,12 @@ body { background: var(--chrome-ink); }
   color: var(--chrome-accent);
 }
 
-.search-wrap, #retail-projection, #placement-region-select {
+#retail-projection, #placement-region-select {
   border-color: var(--chrome-edge);
   border-radius: 6px;
   background: var(--chrome-ink);
   color: var(--chrome-text);
 }
-.search-wrap:focus-within {
-  border-color: var(--chrome-focus);
-  outline: 2px solid var(--chrome-focus);
-  outline-offset: 2px;
-}
-.search-wrap span { color: var(--chrome-accent); }
-.search-wrap input::placeholder { color: var(--chrome-muted); }
-
 :is(.atlas-header-button, .breadcrumbs, .map-tools button, .map-controls button,
   .worlds-tools > button, .worlds-camera-reset) {
   border: 1px solid var(--chrome-edge);
