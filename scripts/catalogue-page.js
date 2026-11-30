@@ -22,7 +22,7 @@ export function renderCataloguePage({ page, head, assets = '', body }) {
   </header>
   <main>${body}</main>
   <footer class="library-footer">
-    <a href="/">WoWCosmos atlas</a>
+    <nav aria-label="Site information"><a href="/">WoWCosmos atlas</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></nav>
     <p>Warcraft and its artwork belong to Blizzard Entertainment and their respective rights holders.</p>
     <p>WoWCosmos currently earns no commission from Amazon links.</p>
   </footer>

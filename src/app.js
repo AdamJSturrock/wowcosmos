@@ -39,6 +39,9 @@ const workspace = document.querySelector('.workspace');
 const index = document.querySelector('#index');
 const indexOpen = document.querySelector('.index-open');
 const indexClose = document.querySelector('.index-close');
+const atlasMore = document.querySelector('#atlas-more');
+const atlasOverflow = document.querySelector('#atlas-overflow');
+const mobileDirectory = atlasOverflow.querySelector('[data-open-directory]');
 const homeLinks = document.querySelectorAll('.atlas-brand');
 const indexOverlay = matchMedia('(max-width: 780px)');
 const timelineScroll = document.querySelector('.era-scroll');
@@ -53,6 +56,8 @@ const detail = document.querySelector('#detail');
 const loreDock = document.querySelector('.place-lore-dock');
 const lorePanel = loreDock.querySelector('#place-lore');
 const loreToggle = loreDock.querySelector('#place-lore-toggle');
+const mobileLore = atlasOverflow.querySelector('[data-toggle-lore]');
+const loreClose = lorePanel.querySelector('.place-lore-close');
 const loreFooter = lorePanel.querySelector('.place-lore-footer');
 const loreGallery = createLoreGallery(lorePanel.querySelector('.place-lore-media'));
 const loreReferences = lorePanel.querySelector('.place-lore-references');
@@ -162,7 +167,7 @@ function replaceAtlasPath(path) {
 }
 
 function readPath(afterDeparture = false, hash = location.hash, cinematicCut = false) {
-  const parts = hash.slice(1).split('/');
+  const parts = (hash || '#retail/worlds').slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
   let [region, zone, capital] = parts;
@@ -224,7 +229,9 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
   state.route = null;
   currentDetail = null;
   setMapStatus();
-  return renderPage(true, cinematicCut);
+  const ready = renderPage(true, cinematicCut);
+  if (!hash && !state.cinematic) worldsScene.showMap();
+  return ready;
 }
 
 function followPath(path, immediate = false) {
@@ -254,8 +261,13 @@ function selectWorld(id, trigger) {
     setPlaceLore(true, false);
   }
   if (!state.worlds && trigger?.hasAttribute('data-browse-object')) {
-    loreToggle.focus({ preventScroll: true });
+    focusPlaceLore();
   }
+}
+
+function closeAtlasOverflow() {
+  atlasOverflow.hidePopover();
+  atlasMore.focus({ preventScroll: true });
 }
 
 function setIndex(open, moveFocus = false) {
@@ -263,7 +275,8 @@ function setIndex(open, moveFocus = false) {
   index.hidden = !open;
   index.classList.toggle('open', open);
   indexOpen.setAttribute('aria-expanded', open);
-  if (moveFocus) (open ? indexClose : indexOpen).focus();
+  mobileDirectory.setAttribute('aria-expanded', open);
+  if (moveFocus) (open ? indexClose : indexOverlay.matches ? atlasMore : indexOpen).focus();
 }
 
 function timelinePath(expansion) {
@@ -446,8 +459,6 @@ function renderContext() {
   }
   chartLinks.hidden = !chartLinks.childElementCount;
   renderTimeline();
-  const homePath = pathFor('world');
-  for (const link of homeLinks) link.href = homePath;
   artwork.refresh();
   const { image } = artworkLocation();
   document.querySelector('#artwork-button').hidden = state.worlds || Boolean(region?.generatedChart);
@@ -478,16 +489,22 @@ function external(url, label) {
 let lastLorePlace;
 let worldSelectionLore = false;
 
+function focusPlaceLore() {
+  const target = indexOverlay.matches ? (lorePanel.hidden ? atlasMore : loreClose) : loreToggle;
+  target.focus({ preventScroll: true });
+}
+
 function setPlaceLore(open, moveFocus = true) {
   if (moveFocus) worldSelectionLore = false;
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
+  mobileLore.setAttribute('aria-expanded', open);
   if (open) renderPlaceLore();
   else {
     share.close();
     loreGallery.close();
   }
-  if (moveFocus) loreToggle.focus({ preventScroll: true });
+  if (moveFocus) focusPlaceLore();
 }
 
 function renderPlaceLore() {
@@ -536,9 +553,14 @@ function renderPlaceLore() {
 }
 
 loreToggle.addEventListener('click', () => setPlaceLore(lorePanel.hidden));
+mobileLore.addEventListener('click', () => {
+  closeAtlasOverflow();
+  setPlaceLore(lorePanel.hidden);
+});
+loreClose.addEventListener('click', () => setPlaceLore(false));
 lorePanel.addEventListener('click', event => {
   clickAction(event);
-  if (!lorePanel.hidden && event.defaultPrevented) loreToggle.focus({ preventScroll: true });
+  if (!lorePanel.hidden && event.defaultPrevented) focusPlaceLore();
 });
 loreDock.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || lorePanel.hidden) return;
@@ -670,7 +692,7 @@ function renderPage(reset = false, cinematicCut = false) {
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
-  if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
+  if (!state.cinematic) recordAtlasView(atlasUrl(location.hash ? shareHash() : ''), document.title);
   renderPlaceLore();
   updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
@@ -1058,7 +1080,7 @@ const cinematic = createCinematicMode({
       if (location.hash !== explore.path) history.pushState(null, '', atlasUrl(explore.path, location.search));
       readPath(true, location.hash, true);
       globe.restoreView(view);
-      loreToggle.focus({ preventScroll: true });
+      focusPlaceLore();
     } else {
       readPath(true, location.hash, true);
       if (location.hash === origin.hash) {
@@ -1127,7 +1149,17 @@ document.querySelector('#zoom-out').addEventListener('click', () => globe.zoom(.
 document.querySelector('#reset').addEventListener('click', () => updateMap(true));
 indexOpen.addEventListener('click', () => setIndex(true, true));
 indexClose.addEventListener('click', () => setIndex(false, true));
-indexOverlay.addEventListener('change', () => setIndex(!indexOverlay.matches, index.contains(document.activeElement)));
+mobileDirectory.addEventListener('click', () => {
+  closeAtlasOverflow();
+  setIndex(true, true);
+});
+atlasOverflow.addEventListener('click', event => {
+  if (event.target.closest('[aria-haspopup="dialog"]')) closeAtlasOverflow();
+}, { capture: true });
+indexOverlay.addEventListener('change', () => {
+  if (atlasOverflow.matches(':popover-open')) atlasOverflow.hidePopover();
+  setIndex(!indexOverlay.matches, index.contains(document.activeElement));
+});
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !document.querySelector('dialog[open]') && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });

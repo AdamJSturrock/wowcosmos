@@ -8,6 +8,7 @@ import { renderLibraryPage } from './scripts/library-pages.js';
 import { coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
 import { libraryPath, merchandisePath } from './src/library-paths.js';
+import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
@@ -48,6 +49,7 @@ createServer(async (request, response) => {
   }
 
   const discovery = siteDiscovery.get(path);
+  const policyPath = path.endsWith('/') ? path : path + '/';
   const book = libraryBookForPath(path);
   const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
   const entry = socialPageForPath(path === '/index.html' ? '/' : path);
@@ -59,6 +61,8 @@ createServer(async (request, response) => {
     if (discovery) {
       const body = discovery.render(origin);
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
+    } else if (policyPages.has(policyPath)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin));
     } else if (path === merchandisePath || path === merchandisePath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin));
     } else if (cover) {

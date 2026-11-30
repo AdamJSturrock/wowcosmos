@@ -909,7 +909,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   window.addEventListener('pointerup', finishDrag);
   window.addEventListener('pointercancel', finishDrag);
   element.addEventListener('click', event => {
-    if (!suppressClick || !event.detail || event.target.closest('.worlds-view-picker, .worlds-browser')) return;
+    if (!suppressClick || !event.detail || event.target.closest('.worlds-browser')) return;
     suppressClick = false;
     event.preventDefault();
     event.stopImmediatePropagation();

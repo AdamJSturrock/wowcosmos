@@ -6,6 +6,7 @@ import { coverPath, coverWidths, downloadableCover } from './library-cover-sourc
 import { renderCoverVariants } from './library-cover-images.js';
 import { renderMerchandisePage } from './merchandise-page.js';
 import { bookPath, libraryPath, merchandisePath } from '../src/library-paths.js';
+import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
@@ -29,6 +30,12 @@ await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(fil
 await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', output));
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
+
+for (const path of policyPages.keys()) {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), renderPolicyPage(path, origin));
+}
 
 await Promise.all([
   writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex()),
