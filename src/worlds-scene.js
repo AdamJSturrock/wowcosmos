@@ -12,6 +12,7 @@ import { hasDistantWorldSurface, loadDistantWorldSurface, loadDistantWorldThumbn
 import { loadOrbTexture } from './orb-textures.js';
 import { createMoonInspector, drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
+import { hasElementalPreviewEffect } from './elemental-preview-effects.js';
 import { attachInvasionSurface, legionInvasionCharts } from './legion-invasions.js';
 import { addTitanAtlas, pantheon, titanLayout } from './titan-atlas.js';
 import { drawWorldConnections, projectWorldLayout } from './worlds-camera.js';
@@ -53,7 +54,7 @@ const desktop = {
   'dreadscar-rift': [.716,.400,.084], 'netherlight-temple': [.698,.230,.099],
   'emerald-dream': [.245,.30,.135], shadowlands: [.776,.656,.123],
   skyhold: [.537,.215,.096], helheim: [.890,.735,.100],
-  'throne-of-the-tides': [.272,.473,.105], firelands: [.620,.321,.108],
+  'throne-of-the-tides': [.272,.473,.105], firelands: [.618,.346,.108],
   skywall: [.744,.518,.127], deepholm: [.263,.664,.103],
   karesh: [.616,.746,.112], predacea: [.610,.908,.105],
   'caverns-of-time': [.721,.127,.075], 'telogrus-rift': [.745,.844,.091],
@@ -65,7 +66,7 @@ const compact = {
   'dreadscar-rift': [.659,.462,.086], 'netherlight-temple': [.673,.301,.107],
   'emerald-dream': [.153,.303,.16], shadowlands: [.798,.592,.125],
   skyhold: [.559,.282,.099], helheim: [.882,.759,.102],
-  'throne-of-the-tides': [.242,.457,.109], firelands: [.684,.382,.133],
+  'throne-of-the-tides': [.225,.437,.109], firelands: [.684,.382,.133],
   skywall: [.818,.474,.132], deepholm: [.245,.613,.125],
   karesh: [.609,.723,.113], predacea: [.555,.824,.105],
   'caverns-of-time': [.748,.205,.073], 'telogrus-rift': [.815,.828,.082],
@@ -385,7 +386,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (story) button.append(subtitle);
     button.addEventListener('click', () => onSelect(id));
     element.append(button);
-    return { id, button, globe, seed, sighting };
+    return { id, button, globe, seed, sighting, paintInterval: hasElementalPreviewEffect(id) ? 32 : 95 };
   });
 
   const observatory = addObservatory(element);
@@ -547,7 +548,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     for (const body of bodies) {
       if (!available.has(body.id) || body.button.hasAttribute('data-handoff') || time < nextDraw.get(body.id)) continue;
       paint(body, clock);
-      nextDraw.set(body.id, time + 95);
+      nextDraw.set(body.id, time + body.paintInterval);
     }
     for (const moon of satellites) {
       if (time < (nextDraw.get(moon.id) || 0)) continue;

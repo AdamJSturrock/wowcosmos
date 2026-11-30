@@ -1,6 +1,7 @@
 import { clipRealmArtwork } from './realm-artwork.js';
 import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { elementalPlaneCharts } from './elemental-planes.js';
+import { drawElementalPreviewEffect, hasElementalPreviewEffect } from './elemental-preview-effects.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { drawVoidstormField } from './voidstorm-field.js';
 import { clipMapFragments, mapFragments } from './worlds-fragments.js';
@@ -88,12 +89,16 @@ export function drawCosmicPreview(canvas, id, time, fallback) {
   ctx.save();
   ctx.scale(size / 248, size / 248);
   ctx.translate(124, 124);
-  const halo = ctx.createRadialGradient(0, 0, 30, 0, 0, 116);
-  halo.addColorStop(0, edge);
-  halo.addColorStop(.63, dark + 'aa');
-  halo.addColorStop(1, dark + '00');
-  ctx.fillStyle = halo;
-  ctx.fillRect(-120, -120, 240, 240);
+  if (hasElementalPreviewEffect(id)) {
+    drawElementalPreviewEffect(ctx, id, time);
+  } else {
+    const halo = ctx.createRadialGradient(0, 0, 30, 0, 0, 116);
+    halo.addColorStop(0, edge);
+    halo.addColorStop(.63, dark + 'aa');
+    halo.addColorStop(1, dark + '00');
+    ctx.fillStyle = halo;
+    ctx.fillRect(-120, -120, 240, 240);
+  }
   if (id.startsWith('skywall')) {
     drawSkywallMist(ctx, -146, -99, 284, 214, phase);
     if (slot.image && id === 'skywall') ctx.drawImage(slot.image, 292, 70, 467, 552, -63, -72 + 4 * Math.sin(phase), 126, 149);
@@ -144,6 +149,16 @@ export function drawCosmicPreview(canvas, id, time, fallback) {
     ctx.filter = id === 'telogrus-rift' ? 'sepia(.22) hue-rotate(223deg) saturate(1.45)' : 'saturate(.78)';
     if (slot.image) ctx.drawImage(slot.image, -131, -86, 248, 166);
     ctx.restore();
+  } else if (id === 'firelands' || id === 'throne-of-the-tides') {
+    if (slot.image) {
+      if (id === 'firelands') {
+        ctx.filter = 'contrast(1.15) saturate(1.13)';
+        ctx.drawImage(slot.image, -104, -78, 220, 156);
+      } else {
+        ctx.filter = 'brightness(1.15) contrast(1.10)';
+        ctx.drawImage(slot.image, -119, -85, 238, 170);
+      }
+    }
   } else if (id === 'deepholm') {
     ctx.save();
     ctx.translate(-110, -91);

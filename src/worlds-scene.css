@@ -181,6 +181,10 @@
   margin-top: -16%;
 }
 
+.worlds-body:is([data-world='firelands'], [data-world='throne-of-the-tides'], [data-world='deepholm']) .worlds-name {
+  margin-top: -3%;
+}
+
 .worlds-body:not([data-world='azeroth']) .worlds-name {
   font-size: clamp(13px, 1.5vw, 21px);
 }
