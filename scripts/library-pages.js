@@ -2,6 +2,7 @@ import { escape } from '../src/cartography.js';
 import { amazonListing, bookPath, libraryPath } from '../src/library-paths.js';
 import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
 import { libraryHead, libraryTitle } from './library-metadata.js';
+import { readerRating } from './library-ratings.js';
 
 const categoryLabel = category => libraryCategoryLabels[category] || category;
 const creditNames = book => book.authors.join(', ');
@@ -98,6 +99,26 @@ function browseShelf(group, shelf) {
   return `<a href="${escape(libraryPath + '?' + query + '#bookshelves')}">${escape(shelf)}</a>`;
 }
 
+function bookRating(book) {
+  const rating = readerRating(book.id);
+  if (!rating) return '<p class="book-rating-empty">No reader ratings available.</p>';
+  const { score, count, sources } = rating;
+  const countLabel = value => new Intl.NumberFormat('en-GB').format(value);
+  const scoreLabel = score.toFixed(1);
+  return `<div class="book-rating">
+    <p>
+      <span class="book-rating-stars" role="img" aria-label="${scoreLabel} out of 5 stars">
+        <span aria-hidden="true">★★★★★</span><span aria-hidden="true" style="inline-size:${(score * 20).toFixed(2)}%">★★★★★</span>
+      </span>
+      <strong aria-hidden="true">${scoreLabel}/5</strong>
+      <span>${countLabel(count)} ${count === 1 ? 'reader rating' : 'reader ratings'}</span>
+    </p>
+    <ul aria-label="Rating sources">${sources.map(({ name, score, count, url }) => `<li>
+      <a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${name} <span>${score.toFixed(1)}/5 · ${countLabel(count)}</span></a>
+    </li>`).join('')}</ul>
+  </div>`;
+}
+
 function bookDetail(book) {
   const { edition } = book;
   const listing = amazonListing(book);
@@ -132,6 +153,7 @@ function bookDetail(book) {
         <div class="book-copy">
           <p class="book-category">${escape(categoryLabel(book.category))}${book.series ? ` <span aria-hidden="true">·</span> ${browseShelf('series', book.series)}` : ''}</p>
           <h1>${escape(book.title)}</h1>
+          ${bookRating(book)}
           ${book.description ? `<p class="book-description">${escape(book.description)}</p>` : ''}
           <dl class="book-edition">
             ${book.authors.length ? `<div><dt>${book.authors.length > 1 ? 'Authors' : 'Author'}</dt><dd>${book.authors.map(author => browseShelf('author', author)).join(', ')}</dd></div>` : ''}
@@ -141,6 +163,11 @@ function bookDetail(book) {
             ${listing ? `<a class="library-button" href="${escape(listing.url)}" target="_blank" rel="noopener noreferrer">${listing.label} <span aria-hidden="true">↗</span></a>` : ''}
             ${preview ? `<a href="${escape(preview.url)}" class="library-preview-open" data-preview-provider="${preview.provider}" target="_blank" rel="noopener noreferrer">Read a preview</a>` : ''}
             ${book.sourceUrl ? `<a href="${escape(book.sourceUrl)}" target="_blank" rel="noopener noreferrer">Edition source <span aria-hidden="true">↗</span></a>` : ''}
+          </div>
+          <div class="book-share" hidden>
+            <button type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m8.6 10.6 6.8-4.2m-6.8 7 6.8 4.2"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg> Share book</button>
+            <span role="status"></span>
+            <input type="url" aria-label="Book link" readonly hidden>
           </div>
           ${book.category === 'Tabletop' ? '<p class="book-continuity">Tabletop roleplaying material belongs to a separate continuity from the games.</p>' : ''}
         </div>
@@ -175,7 +202,7 @@ export function renderLibraryPage(origin, book) {
   <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="/src/library.css">
   <script type="module" src="/src/library-covers.js"></script>
-  ${book ? '' : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>'}
+  ${book ? '<script type="module" src="/src/library-share.js"></script>' : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>'}
   ${book && bookPreviews[book.id] ? '<script type="module" src="/src/library-preview.js"></script>' : ''}
 </head>
 <body>

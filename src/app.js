@@ -46,6 +46,7 @@ const timeline = timelineScroll.querySelector('.era-track');
 const earlierEras = document.querySelector('.era-step--previous');
 const laterEras = document.querySelector('.era-step--next');
 const mapShell = document.querySelector('.map-shell');
+const mapControls = document.querySelector('.map-controls');
 const mapStatus = document.querySelector('#map-status');
 const directory = document.querySelector('#directory');
 const detail = document.querySelector('#detail');
@@ -590,6 +591,7 @@ function prepareWorldHandoff(hash) {
   worldHandoff = { hash };
   worldsElement.inert = true;
   globeElement.inert = true;
+  mapControls.inert = true;
   return worldHandoff;
 }
 
@@ -618,6 +620,7 @@ function clearWorldHandoff(keepWorlds = false) {
   worldsElement.hidden = !state.worlds && !keepWorlds;
   delete globeElement.dataset.handoff;
   globeElement.inert = false;
+  mapControls.inert = false;
   globe.finishHandoff();
 }
 
@@ -689,7 +692,7 @@ function renderPage(reset = false, cinematicCut = false) {
   for (const key of ['faction', 'routes', 'flights']) {
     document.querySelector(`#${key}-toggle`).hidden = state.edition === 'retail' || skywall && key !== 'routes';
   }
-  document.querySelector('.map-controls').hidden = state.worlds;
+  mapControls.hidden = state.worlds;
   document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever';
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');

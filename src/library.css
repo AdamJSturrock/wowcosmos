@@ -344,3 +344,41 @@ button, input { font: inherit; }
   text-decoration: none;
 }
 .book-topics a:hover { border-color: var(--gold); color: var(--gold); }
+
+.book-share { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin-top: 12px; }
+.book-share button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--paper);
+  font-weight: 650;
+  font-size: 13px;
+  cursor: pointer;
+}
+.book-share button:hover { color: var(--gold); border-color: var(--gold); }
+.book-share [role="status"] { color: var(--quiet); font-size: 13px; }
+.book-share input {
+  flex-basis: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--night);
+  color: var(--paper);
+}
+
+.book-rating { margin: 13px 0 16px; }
+.book-rating p { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin: 0; color: var(--quiet); font-size: 14px; }
+.book-rating strong { color: var(--paper); font-size: 15px; }
+.book-rating-stars { position: relative; display: inline-block; color: #9c82a5; font: 700 21px/1.2 system-ui, sans-serif; letter-spacing: .08em; }
+.book-rating-stars span + span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--gold); white-space: nowrap; }
+.book-rating ul { display: flex; flex-wrap: wrap; gap: 4px 13px; margin: 3px 0 0; padding: 0; list-style: none; }
+.book-rating li { color: var(--quiet); font-size: 12px; }
+.book-rating li a { text-decoration-color: var(--line); text-underline-offset: 3px; }
+.book-rating li a:hover { color: var(--gold); }
+.book-rating-empty { margin: 11px 0; color: var(--quiet); font-size: 13px; }

@@ -40,7 +40,12 @@ export async function libraryCoverLayer(book, covers) {
   const width = Math.round(cover.width * scale);
   const height = Math.round(cover.height * scale);
   const x = Math.round(955 - (width + 27) / 2);
-  const y = Math.round(303 - (height - width * .104) / 2);
+  const y = Math.round(299 - (height - width * .104) / 2);
+  const bottom = Math.round(y + height - width * .054);
+  const glowY = bottom + 24;
+  const glowRadius = Math.max(125, Math.round(width * .62));
+  const left = 955 - glowRadius;
+  const right = 955 + glowRadius;
 
   return `
     <defs>
@@ -54,7 +59,15 @@ export async function libraryCoverLayer(book, covers) {
       <filter id="book-shadow" x="-.3" y="-.3" width="1.65" height="1.7">
         <feDropShadow dx="7" dy="15" stdDeviation="17" flood-color="#110a16" flood-opacity=".83"/>
       </filter>
+      <filter id="levitation-bloom" x="-.5" y="-1" width="2" height="3">
+        <feGaussianBlur stdDeviation="8"/>
+      </filter>
     </defs>
+    <ellipse cx="958" cy="${glowY + 17}" rx="${Math.round(width * .48)}" ry="15" fill="#110a16" fill-opacity=".84" filter="url(#levitation-bloom)"/>
+    <ellipse cx="955" cy="${glowY}" rx="${glowRadius}" ry="27" transform="rotate(-9 955 ${glowY})"
+      fill="none" stroke="#b78bff" stroke-width="4" stroke-opacity=".64" filter="url(#levitation-bloom)"/>
+    <path d="M${left} ${glowY + 15}Q${left + 45} ${glowY - 25} 955 ${glowY - 23}T${right} ${glowY - 19}"
+      fill="none" stroke="#caa6ff" stroke-width="1.15" stroke-opacity=".72"/>
     <g transform="matrix(1 -.104 0 1 ${x} ${y})" filter="url(#book-shadow)">
       <path d="M${width - 2} -1l26 16v${height - 1}l-26 -15Z" fill="url(#page-edges)" stroke="#492e32" stroke-width="2"/>
       <path d="M${width + 22} 15v${height - 4}l5 1v-${height - 4}Z" fill="#3e2a36"/>
@@ -63,5 +76,17 @@ export async function libraryCoverLayer(book, covers) {
       <path d="M1 ${height - 2}l23 17h${width + 2}l-26 -17Z" fill="#5e4240"/>
       <image href="data:image/jpeg;base64,${cover.data.toString('base64')}" width="${width}" height="${height}" />
       <rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="1" fill="url(#binding-edge)" stroke="#f7debb" stroke-opacity=".28"/>
+    </g>
+    <path d="M${left + 14} ${glowY + 17}Q${left + 78} ${glowY + 48} 955 ${glowY + 29}T${right - 4} ${glowY - 17}"
+      fill="none" stroke="#a977ff" stroke-width="4" stroke-opacity=".66" filter="url(#levitation-bloom)"/>
+    <path d="M${left + 14} ${glowY + 17}Q${left + 78} ${glowY + 48} 955 ${glowY + 29}T${right - 4} ${glowY - 17}"
+      fill="none" stroke="#e5c9ff" stroke-width="1.5" stroke-opacity=".88"/>
+    <g fill="#e9d6ff">
+      <circle cx="${left + 13}" cy="${glowY - 2}" r="1.65"/>
+      <circle cx="${left + 3}" cy="${glowY + 22}" r="1.2"/>
+      <circle cx="${right - 15}" cy="${glowY - 35}" r="1.7"/>
+      <circle cx="${right + 6}" cy="${glowY - 20}" r="1.15"/>
+      <circle cx="${right - 35}" cy="${glowY + 6}" r="1.45"/>
+      <path d="M${left + 31} ${glowY - 28}l1.4 4.2 4.2 1.4-4.2 1.4-1.4 4.2-1.4-4.2-4.2-1.4 4.2-1.4Z"/>
     </g>`;
 }
