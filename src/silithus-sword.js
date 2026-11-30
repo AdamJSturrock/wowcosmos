@@ -3,12 +3,14 @@ import { chartPoint, localZoneChart } from './map-projection.js';
 import { projectSphere } from './sphere.js';
 
 const height = .235; // In globe radii. Exaggerated so the landmark reads from orbit.
-const iron = [48, 50, 57];
-const bevel = [110, 118, 127];
-const brass = [146, 113, 70];
-const darkBrass = [90, 65, 46];
-const grip = [55, 42, 43];
-const ember = [237, 94, 42];
+const iron = [53, 59, 67];
+const bevel = [113, 135, 152];
+const brass = [147, 118, 69];
+const gilt = [178, 151, 93];
+const darkBrass = [83, 64, 46];
+const grip = [47, 34, 35];
+const ember = [244, 87, 23];
+const deepEmber = [124, 34, 18];
 const triangles = [];
 
 const subtract = (a, b) => a.map((value, index) => value - b[index]);
@@ -43,52 +45,87 @@ function loft(rings, colors) {
   }
 }
 
-// The whole blade has a point. The sphere occludes the part below the crater.
+// Fine cutting edges and a thick central ridge rise from the buried point.
 const blade = [
-  [-.34, .002, .002], [-.13, .102, .027], [.19, .129, .035],
-  [.38, .143, .043], [.51, .119, .040], [.57, .116, .037],
+  [-.36, .002, .001], [-.17, .073, .023], [.015, .085, .029],
+  [.14, .093, .031], [.25, .103, .035], [.31, .101, .036],
+  [.38, .116, .039], [.43, .107, .043], [.50, .125, .043], [.57, .102, .042],
 ];
 loft(blade.map(([y, w, d]) => [
-  [w, y, 0], [w * .72, y, d * .78], [0, y, d], [-w * .72, y, d * .78],
-  [-w, y, 0], [-w * .72, y, -d * .78], [0, y, -d], [w * .72, y, -d * .78],
-]), side => side % 4 === 0 || side % 4 === 3 ? bevel : iron);
+  [w, y, 0], [w * .89, y, d * .45], [w * .69, y, d * .70], [w * .21, y, d * .96],
+  [0, y, d], [-w * .21, y, d * .96], [-w * .69, y, d * .70], [-w * .89, y, d * .45],
+  [-w, y, 0], [-w * .89, y, -d * .45], [-w * .69, y, -d * .70], [-w * .21, y, -d * .96],
+  [0, y, -d], [w * .21, y, -d * .96], [w * .69, y, -d * .70], [w * .89, y, -d * .45],
+]), side => side % 8 === 0 || side % 8 === 7 ? gilt :
+  side % 8 === 1 || side % 8 === 6 ? bevel : iron);
+
+function inlay(stations, color, glow) {
+  for (const side of [-1, 1]) {
+    for (let i = 1; i < stations.length; i++) {
+      const [x, y, z, width] = stations[i - 1], [nx, ny, nz, nextWidth] = stations[i];
+      const a = [x - width, y, side * z], b = [x + width, y, side * z];
+      const c = [nx - nextWidth, ny, side * nz], d = [nx + nextWidth, ny, side * nz];
+      face(a, b, c, color, glow);
+      face(c, b, d, color, glow);
+    }
+  }
+}
+const fuller = [[0, .073, .031, .003], [0, .18, .035, .010], [-.004, .26, .038, .012],
+  [.004, .36, .041, .013], [0, .44, .046, .020], [0, .54, .047, .022]];
+inlay(fuller, darkBrass, false);
+inlay(fuller.map(([x, y, z, w]) => [x, y, z + .001, w * .54]), deepEmber, true);
+inlay(fuller.slice(1).map(([x, y, z, w]) => [x, y, z + .002, w * .22]), ember, true);
+
+const cylinder = sections => sections.map(([y, w, d]) =>
+  Array.from({ length: 12 }, (_, i) => [Math.cos(i * Math.PI / 6) * w, y, Math.sin(i * Math.PI / 6) * d]));
+loft(cylinder([[.51, .108, .053], [.55, .138, .070], [.58, .137, .075],
+  [.613, .091, .064], [.646, .055, .038], [.665, .041, .033]]),
+  (side, ring) => ring === 1 || ring === 4 ? gilt : ring === 3 ? darkBrass : brass);
+loft(cylinder([[.650, .040, .032], [.683, .038, .031],
+  [.728, .031, .027], [.804, .028, .023], [.850, .033, .026], [.885, .036, .030]]),
+  (side, ring) => ring === 1 || ring > 4 ? brass : grip);
+for (const y of [.713, .749, .785, .821]) {
+  loft(cylinder([[y, .032, .027], [y + .009, .039, .030], [y + .014, .032, .026]]), () => darkBrass);
+}
+loft(cylinder([[.876, .036, .030], [.908, .046, .035], [.949, .052, .041],
+  [.981, .039, .037], [1, .018, .022]]), (side, ring) => ring === 2 ? iron : ring === 3 ? gilt : brass);
+
+// The quillons sweep into tapered points. Narrow raised edges enclose
+// recessed faces, with a small lozenge set into either side of the hilt.
 for (const side of [-1, 1]) {
-  const seam = [[-.013, .06, .033], [.008, .19, .036], [-.012, .38, .044], [.012, .52, .041]];
-  for (let i = 1; i < seam.length; i++) {
-    const [x, y, z] = seam[i - 1], [nx, ny, nz] = seam[i];
-    const a = [x - .007, y, side * z], b = [x + .007, y, side * z];
-    const c = [nx - .007, ny, side * nz], d = [nx + .007, ny, side * nz];
-    face(a, b, c, ember, true);
-    face(c, b, d, ember, true);
+  const bend = side === 1 ? .020 : -.014;
+  const guard = [[.060, .569, .048, .063], [.106, .552, .045, .060], [.150, .536, .043, .052],
+    [.184, .542, .041, .050], [.219, .565 + bend, .036, .043], [.250, .605 + bend, .027, .035],
+    [.272, .647 + bend, .016, .025], [.281, .682 + bend, .005, .013], [.280, .708 + bend, .001, .003]];
+  const rings = guard.map(([x, y, h, d]) => {
+    const points = [[x * side, y - h, 0], [x * side, y - h * .78, d * .75],
+      [x * side, y - h * .48, d], [x * side, y + h * .51, d],
+      [x * side, y + h * .78, d * .74], [x * side, y + h, 0],
+      [x * side, y + h * .78, -d * .74], [x * side, y + h * .51, -d],
+      [x * side, y - h * .48, -d], [x * side, y - h * .78, -d * .75]];
+    return side > 0 ? points : points.reverse();
+  });
+  loft(rings, (index, ring) => ring > 6 || [1, 3, 6, 8].includes(index) ? gilt :
+    [2, 7].includes(index) ? darkBrass : brass);
+  for (const facing of [-1, 1]) {
+    const a = [side * .128, .544, facing * .057], b = [side * .187, .542, facing * .052];
+    const c = [side * .247, .608 + bend, facing * .037], d = [side * .215, .565 + bend, facing * .046];
+    face(a, b, d, deepEmber, true);
+    face(d, b, c, deepEmber, true);
   }
 }
 
-const cylinder = sections => sections.map(([y, w, d]) =>
-  Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * w, y, Math.sin(i * Math.PI / 4) * d]));
-loft(cylinder([[.51, .13, .061], [.57, .151, .083], [.64, .071, .056], [.66, .049, .036]]),
-  (side, ring) => ring === 2 ? darkBrass : brass);
-loft(cylinder([[.65, .045, .034], [.70, .039, .032], [.84, .034, .031], [.88, .046, .036], [.90, .043, .034]]),
-  (side, ring) => ring === 1 || ring > 2 ? brass : grip);
-for (const y of [.724, .768, .812]) {
-  loft(cylinder([[y, .042, .035], [y + .015, .041, .035]]), () => darkBrass);
-}
-loft(cylinder([[.885, .041, .035], [.914, .061, .050], [.970, .053, .048], [1, .022, .024]]),
-  (side, ring) => ring === 2 ? iron : brass);
-
-// Twin swept quillons and inset metal rivets, with a slightly unequal sweep.
 for (const side of [-1, 1]) {
-  const bend = side === 1 ? .018 : -.016;
-  const guard = [[.07, .559, .056, .063], [.167, .553, .045, .053],
-    [.234, .583 + bend, .029, .042], [.279, .631 + bend, .014, .027], [.289, .669 + bend, .003, .009]];
-  const rings = guard.map(([x, y, halfHeight, d]) => {
-    const points = [[x * side, y - halfHeight, 0], [x * side, y, d],
-      [x * side, y + halfHeight, 0], [x * side, y, -d]];
-    return side > 0 ? points : points.reverse();
-  });
-  loft(rings, (faceIndex, ring) => ring === 1 ? darkBrass : brass);
-}
-for (const side of [-1, 1]) {
-  face([-.023, .565, side * .083], [.023, .565, side * .083], [0, .617, side * .075], ember, true);
+  const frame = [[0, .544, side * .074], [.040, .576, side * .077],
+    [0, .621, side * .070], [-.040, .576, side * .077]];
+  const inset = frame.map(([x, y, z]) => [x * .73, .58 + (y - .58) * .73, z + side * .003]);
+  const core = [0, .590, side * .089];
+  for (let i = 0; i < frame.length; i++) {
+    const next = (i + 1) % frame.length;
+    face(frame[i], frame[next], inset[i], gilt);
+    face(inset[i], frame[next], inset[next], brass);
+    face(inset[i], inset[next], core, i === 0 ? ember : deepEmber, true);
+  }
 }
 
 export function silithusSwordSite(catalog, expansion, zone) {
@@ -113,6 +150,7 @@ export function projectSilithusSword(site, view, sun) {
   const right = across.map((value, i) => value * .78 + side[i] * .626);
   const forward = cross(right, up);
   const light = unit(sun);
+  const halfLight = unit([light[0], light[1], light[2] + 1]);
   const poses = new Map();
   function place(point) {
     if (!poses.has(point)) {
@@ -124,8 +162,10 @@ export function projectSilithusSword(site, view, sun) {
   }
   return triangles.map(({ points, normal, color, glow }) => {
     const orientation = right.map((value, i) => value * normal[0] + up[i] * normal[1] + forward[i] * normal[2]);
-    const shade = glow ? 1 : .49 + .51 * Math.max(0, dot(orientation, light));
-    return { points: points.map(place), color: color.map(value => value * shade) };
+    const diffuse = Math.max(0, dot(orientation, light));
+    const glint = glow ? 0 : .24 * Math.max(0, dot(orientation, halfLight)) ** 16;
+    const shade = glow ? 1 : .46 + .54 * diffuse + glint;
+    return { points: points.map(place), surface: points, glow, color: color.map(value => value * shade) };
   });
 }
 
@@ -133,25 +173,53 @@ export function createSwordPass(gl, compile) {
   const program = gl.createProgram();
   gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, `
     attribute vec3 position;
-    attribute vec3 color;
+    attribute vec4 color;
+    attribute vec3 modelPoint;
     uniform vec2 screenOrigin;
     uniform vec2 screenScale;
     varying highp vec3 point;
-    varying mediump vec3 pigment;
+    varying mediump vec4 pigment;
+    varying highp vec3 materialPoint;
     void main() {
       point = position;
       pigment = color;
+      materialPoint = modelPoint;
       gl_Position = vec4(screenOrigin + position.xy * screenScale, -position.z * .65, 1.0);
     }
   `));
   gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, `
     precision highp float;
     varying vec3 point;
-    varying mediump vec3 pigment;
+    varying mediump vec4 pigment;
+    varying vec3 materialPoint;
+    uniform float textureStrength;
+
+    float hash(vec3 p) {
+      return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+    }
+
+    float metalNoise(vec3 p) {
+      vec3 cell = floor(p);
+      vec3 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(mix(hash(cell), hash(cell + vec3(1,0,0)), f.x),
+            mix(hash(cell + vec3(0,1,0)), hash(cell + vec3(1,1,0)), f.x), f.y),
+        mix(mix(hash(cell + vec3(0,0,1)), hash(cell + vec3(1,0,1)), f.x),
+            mix(hash(cell + vec3(0,1,1)), hash(cell + vec3(1,1,1)), f.x), f.y), f.z);
+    }
+
     void main() {
       float outside = dot(point.xy, point.xy);
       if (outside <= 1.0 && point.z <= sqrt(1.0 - outside)) discard;
-      gl_FragColor = vec4(pigment, 1.0);
+      vec3 p = materialPoint;
+      float patina = metalNoise(p * vec3(37.0, 29.0, 42.0));
+      float grain = metalNoise(p * vec3(226.0, 190.0, 220.0));
+      float brushing = sin(p.x * 315.0 + p.y * 49.0 + patina * 9.0);
+      float variation = (patina - .5) * .54 + (grain - .5) * .23 + brushing * .08;
+      vec3 metal = pigment.rgb * (1.0 + variation * textureStrength);
+      vec3 fire = pigment.rgb * (.83 + .30 * patina + .15 * grain);
+      gl_FragColor = vec4(mix(metal, fire, pigment.a), 1.0);
     }
   `));
   gl.linkProgram(program);
@@ -159,16 +227,21 @@ export function createSwordPass(gl, compile) {
   const buffer = gl.createBuffer();
   const position = gl.getAttribLocation(program, 'position');
   const color = gl.getAttribLocation(program, 'color');
+  const material = gl.getAttribLocation(program, 'modelPoint');
   const origin = gl.getUniformLocation(program, 'screenOrigin');
   const scale = gl.getUniformLocation(program, 'screenScale');
-  const vertices = new Float32Array(triangles.length * 18);
+  const detail = gl.getUniformLocation(program, 'textureStrength');
+  const vertices = new Float32Array(triangles.length * 30);
   return (faces, [cx, cy], radius, width, height) => {
     let index = 0;
     for (const face of faces) {
-      for (const point of face.points) {
+      const color = face.color.map(channel => channel / 255);
+      for (const [vertex, point] of face.points.entries()) {
         vertices.set(point, index);
-        vertices.set(face.color.map(channel => channel / 255), index + 3);
-        index += 6;
+        vertices.set(color, index + 3);
+        vertices[index + 6] = Number(face.glow);
+        vertices.set(face.surface[vertex], index + 7);
+        index += 10;
       }
     }
     gl.useProgram(program);
@@ -176,16 +249,20 @@ export function createSwordPass(gl, compile) {
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(position);
     gl.enableVertexAttribArray(color);
-    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 24, 0);
-    gl.vertexAttribPointer(color, 3, gl.FLOAT, false, 24, 12);
+    gl.enableVertexAttribArray(material);
+    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 40, 0);
+    gl.vertexAttribPointer(color, 4, gl.FLOAT, false, 40, 12);
+    gl.vertexAttribPointer(material, 3, gl.FLOAT, false, 40, 28);
     gl.uniform2f(origin, 2 * cx / width - 1, 1 - 2 * cy / height);
     gl.uniform2f(scale, 2 * radius / width, 2 * radius / height);
+    gl.uniform1f(detail, Math.min(1, radius / 700));
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLES, 0, index / 6);
+    gl.drawArrays(gl.TRIANGLES, 0, index / 10);
     gl.disable(gl.DEPTH_TEST);
     gl.disableVertexAttribArray(position);
     gl.disableVertexAttribArray(color);
+    gl.disableVertexAttribArray(material);
   };
 }
 
@@ -196,7 +273,7 @@ export function paintSwordPixels(frame, faces, [cx, cy], radius) {
   const { width, height, data } = frame;
   const depth = new Float32Array(width * height).fill(-Infinity);
   const edge = ([ax, ay], [bx, by], x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
-  for (const { points, color } of faces) {
+  for (const { points, surface, color, glow } of faces) {
     const [a, b, c] = points.map(([x, y, z]) => [cx + radius * x, cy - radius * y, z]);
     const area = edge(a, b, ...c);
     if (Math.abs(area) < 1e-8) continue;
@@ -214,8 +291,16 @@ export function paintSwordPixels(frame, faces, [cx, cy], radius) {
         const outside = ((x - cx) / radius) ** 2 + ((y - cy) / radius) ** 2;
         if (z <= depth[offset] || outside <= 1 && z <= Math.sqrt(1 - outside)) continue;
         depth[offset] = z;
-        data.set(color, offset * 4);
-        data[offset * 4 + 3] = 255;
+        const brush = surface ? surface[0].map((value, axis) =>
+          u * value + v * surface[1][axis] + w * surface[2][axis]) : null;
+        const tone = brush && !glow ? 1 + Math.min(1, radius / 500) *
+          (.15 * Math.sin(brush[0] * 212 + brush[1] * 95) * Math.cos(brush[1] * 84 + brush[2] * 92) +
+            .10 * Math.sin(brush[0] * 49 + brush[1] * 22)) : 1;
+        const rgba = offset * 4;
+        data[rgba] = color[0] * tone;
+        data[rgba + 1] = color[1] * tone;
+        data[rgba + 2] = color[2] * tone;
+        data[rgba + 3] = 255;
       }
     }
   }
