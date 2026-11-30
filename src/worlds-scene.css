@@ -133,10 +133,10 @@
 .worlds-mardum-sighting {
   position: absolute;
   z-index: -1;
-  width: 111%;
+  width: 164%;
   height: auto;
-  left: 8%;
-  top: 3%;
+  left: -34%;
+  top: -28%;
   pointer-events: none;
 }
 .worlds-object {

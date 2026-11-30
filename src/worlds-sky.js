@@ -387,6 +387,36 @@ function drawTwistingNether(context, width, height, { yaw = -.16, pitch = -.37, 
   }
 }
 
+const mardumSideBodies = [
+  { tint: [72, 94, 31], seed: 1742, light: [.38, -.71] },
+  { tint: [45, 47, 26], seed: 3069, light: [-.43, -.65] },
+  { tint: [72, 92, 35], seed: 4821, light: [-.57, -.60] },
+];
+
+function paintMardumSideBodies(context, width, height, placements) {
+  const unit = Math.min(width, height);
+  placements.forEach(([u, v, scale], index) => {
+    const x = Math.round(width * u), y = Math.round(height * v);
+    const radius = Math.max(1, Math.round(unit * scale));
+    const body = mardumSideBodies[index];
+    context.fillStyle = '#0c1109';
+    context.beginPath();
+    context.arc(x, y, radius, 0, tau);
+    context.fill();
+    paintNetherBody(context, x, y, { ...body, radius });
+  });
+}
+
+export function drawMardumSighting(canvas) {
+  const context = canvas.getContext('2d');
+  const { width, height } = canvas;
+  return loadMardumPlanet().then(planet => {
+    if (!planet) return;
+    paintMardumPlanet(context, width * .63, height * .49, width * .28);
+    paintMardumSideBodies(context, width, height, [[.19, .36, .061], [.34, .23, .052], [.92, .25, .048]]);
+  });
+}
+
 function drawMardumSky(context, width, height) {
   context.fillStyle = '#0b110d';
   context.fillRect(0, 0, width, height);
@@ -407,6 +437,9 @@ function drawMardumSky(context, width, height) {
       if (planet && context.canvas.width === width && context.canvas.height === height) drawMardumSky(context, width, height);
     });
   }
+  paintMardumSideBodies(context, width, height, compact
+    ? [[.17, .20, .077], [.61, .12, .071], [.89, .24, .052]]
+    : [[.20, .21, .092], [.09, .50, .087], [.87, .125, .065]]);
   const starX = width * (compact ? .23 : .11);
   const starY = height * .36;
   const glow = context.createRadialGradient(starX, starY, 0, starX, starY, 14);

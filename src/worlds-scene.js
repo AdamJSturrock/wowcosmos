@@ -5,8 +5,7 @@ import { addDistantWorlds } from './distant-worlds.js';
 import { createUnknownNetherBodies, outlandBlueBody, outlandBlueId } from './nether-worlds.js';
 import { createCelestialDetail } from './celestial-detail.js';
 import { addWorldsComets, cometLayout } from './worlds-comets.js';
-import { drawWorldsSky } from './worlds-sky.js';
-import { loadMardumPlanet, paintMardumPlanet } from './mardum-planet.js';
+import { drawMardumSighting, drawWorldsSky } from './worlds-sky.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { distantWorldPlacements } from './distant-world-placements.js';
 import { hasDistantWorldSurface, loadDistantWorldSurface, paintDistantWorld } from './distant-world-preview.js';
@@ -52,7 +51,7 @@ const desktop = {
   outland: [.778,.328,.102], draenor: [.158,.174,.105], argus: [.907,.102,.128], niskara: [.855,.198,.060], mardum: [.917,.446,.088],
   'dreadscar-rift': [.716,.400,.066],
   'emerald-dream': [.245,.30,.135], shadowlands: [.776,.656,.123],
-  skyhold: [.537,.204,.096], helheim: [.890,.735,.100],
+  skyhold: [.537,.215,.096], helheim: [.890,.735,.100],
   'throne-of-the-tides': [.272,.473,.105], firelands: [.620,.321,.108],
   skywall: [.744,.518,.127], deepholm: [.263,.664,.103],
   karesh: [.616,.746,.112], predacea: [.610,.908,.105],
@@ -496,11 +495,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   function paint(body, time) {
     const { id, globe, seed, sighting } = body;
-    if (sighting && !body.sightingReady) {
-      body.sightingReady = loadMardumPlanet().then(planet => {
-        if (planet) paintMardumPlanet(sighting.getContext('2d'), sighting.width / 2, sighting.height / 2, sighting.width * .43);
-      });
-    }
+    if (sighting) body.sightingReady ??= drawMardumSighting(sighting);
     const light = directions.get(id);
     const yaw = previewYaw(id, time) + camera.yaw * .54;
     if (hasCosmicPreview(id)) return drawCosmicPreview(globe, id === 'skywall' && edition === 'retail' ? 'skywall-retail' : id, time);
