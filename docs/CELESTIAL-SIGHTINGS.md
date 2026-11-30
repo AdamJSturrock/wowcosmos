@@ -4,6 +4,7 @@
 
 - Assign eight Hearthstone starships to different celestial bodies once per browser. The ships hover above the worlds’ detailed maps. Their locations persist across visits.
 - Keep Uluu as the only collectible on the galaxy chart and the Vindicaar above Argus. The first arrival at a populated world opens the book and records the sighting, including on deep links. After the first find, select each hovering ship to record it.
+- Base each lore question on the next ship’s saved hiding place. Display recovered ships beside the Retail Azeroth globe, where selecting a ship opens its entry in the book.
 - Open the collection on the first discovery. Show ten silhouettes, reveal each in colour with a short lore entry, and retain the discoveries across visits. The Collections button opens the book from any era. Continue the hunt returns to the Retail galaxy map. Visitors at their starting point can use Open hunt map.
 - Give discovery a short original sound and visual reveal. Celebrate all ten with a distinct WoWCosmos achievement, let visitors dismiss it, and unlock the Hearthstone Starships reference after completion.
 - Keep discovery and progress available with keyboard and touch. Follow reduced-motion preferences and provide a sound control.

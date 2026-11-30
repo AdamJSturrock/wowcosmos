@@ -1,17 +1,12 @@
 import { createCollectionBook } from './collection-book.js';
-import { sightings, sightingAnchors } from './celestial-sightings-data.js';
+import { sightings, sightingAnchorClues, sightingAnchors } from './celestial-sightings-data.js';
 
 export const sightingsKey = 'wowcosmos-sightings-v1';
 const soundKey = 'wowcosmos-sightings-sound';
-const allIds = new Set(sightings.map(sighting => sighting.id));
+const byId = new Map(sightings.map(sighting => [sighting.id, sighting]));
 const ships = sightings.filter(sighting => !sighting.anchor);
+const clueOrder = ['uluu', ...ships.map(ship => ship.id), 'vindicaar'];
 const anchorIds = new Set(sightingAnchors);
-const anchorNames = new Map([
-  ['outland', 'Outland'], ['emerald-dream', 'the Emerald Dream'], ['shadowlands', 'the Shadowlands'],
-  ['firelands', 'the Firelands'], ['throne-of-the-tides', 'the Abyssal Maw'], ['deepholm', 'Deepholm'],
-  ['karesh', 'K’aresh'], ['predacea', 'Predacea'], ['helheim', 'Helheim'], ['mardum', 'Mardum'],
-  ['skyhold', 'Skyhold'], ['caverns-of-time', 'the Caverns of Time'],
-]);
 
 function storedValue(storage, key) {
   try { return storage?.getItem(key); } catch { return undefined; }
@@ -24,7 +19,7 @@ function saveValue(storage, key, value) {
 function storedProgress(storage) {
   try {
     const saved = JSON.parse(storedValue(storage, sightingsKey));
-    const found = Array.isArray(saved?.found) ? saved.found.filter(id => allIds.has(id)) : [];
+    const found = Array.isArray(saved?.found) ? saved.found.filter(id => byId.has(id)) : [];
     const locations = ships.map(({ id }) => saved?.placements?.[id]);
     const placements = new Set(locations).size === ships.length && locations.every(anchor => anchorIds.has(anchor))
       ? Object.fromEntries(ships.map(({ id }, index) => [id, locations[index]]))
@@ -65,15 +60,19 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
   return {
     get placements() { return placements; },
     get found() { return [...found]; },
+    get clue() {
+      const next = clueOrder.find(id => !found.has(id));
+      return next ? byId.get(next).clue ?? sightingAnchorClues[placements[next]] : null;
+    },
     refresh,
     collect(id) {
-      if (!allIds.has(id)) return null;
+      if (!byId.has(id)) return null;
       refresh();
       if (found.has(id)) return null;
       const first = found.size === 0;
       found.add(id);
       persist();
-      return { first, complete: found.size === allIds.size };
+      return { first, complete: found.size === byId.size };
     },
   };
 }
@@ -82,7 +81,7 @@ export function sightingRegionAnchor(region) {
   return region === 'emerald-dream-echo' ? 'emerald-dream' : region;
 }
 
-export function createCelestialSightings({ openHunt, canOpenHunt }) {
+export function createCelestialSightings({ fleet, openHunt, canOpenHunt }) {
   let storage;
   try { storage = window.localStorage; } catch { /* Use session memory. */ }
   const progress = createSightingsProgress({ storage });
@@ -93,6 +92,8 @@ export function createCelestialSightings({ openHunt, canOpenHunt }) {
   };
   let soundEnabled = storedValue(storage, soundKey) !== 'off';
   let playing;
+  let fleetVisible = false;
+  const displayedShips = new Set();
   const book = createCollectionBook({
     entries: sightings,
     openHunt,
@@ -104,14 +105,7 @@ export function createCelestialSightings({ openHunt, canOpenHunt }) {
       if (!enabled) playing?.pause();
       saveValue(storage, soundKey, enabled ? 'on' : 'off');
     },
-    getHint() {
-      const found = progress.found;
-      if (!found.includes('uluu')) return 'Watch for Uluu drifting across the Great Dark Beyond.';
-      const missing = ships.find(({ id }) => !found.includes(id));
-      if (missing) return `Visit ${anchorNames.get(progress.placements[missing.id])} and watch for a ship above the world.`;
-      if (!found.includes('vindicaar')) return 'Enter Argus and look for the vessel above the planet.';
-      return null;
-    },
+    getHint: () => progress.clue,
     playSound(cue) {
       if (!soundEnabled || !cuePaths[cue] || navigator.userActivation?.hasBeenActive === false) return;
       playing?.pause();
@@ -121,8 +115,32 @@ export function createCelestialSightings({ openHunt, canOpenHunt }) {
     },
   });
 
+  function updateFleet() {
+    for (const id of progress.found) {
+      if (id === 'uluu' || displayedShips.has(id)) continue;
+      const ship = byId.get(id);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'recovered-ship';
+      button.title = ship.name;
+      button.setAttribute('aria-label', ship.name);
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.style.setProperty('--sighting-accent', ship.accent);
+      const image = new Image();
+      image.alt = '';
+      image.decoding = 'async';
+      image.src = ship.art;
+      button.append(image);
+      button.addEventListener('click', () => book.open(button, id));
+      fleet.append(button);
+      displayedShips.add(id);
+    }
+    fleet.hidden = !fleetVisible || displayedShips.size === 0;
+  }
+
   function notify() {
     book.refresh();
+    updateFleet();
     for (const update of subscribers) update();
   }
 
@@ -154,6 +172,10 @@ export function createCelestialSightings({ openHunt, canOpenHunt }) {
   return {
     get found() { return progress.found; },
     shipAt,
+    showFleet(visible) {
+      fleetVisible = visible;
+      updateFleet();
+    },
     subscribe(update) { subscribers.add(update); },
     collect,
     arrive(region, trigger) {

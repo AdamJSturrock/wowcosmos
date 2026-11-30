@@ -44,19 +44,32 @@ export const sightings = [
   {
     id: 'uluu', name: 'Uluu, the Everdrifter', category: 'Hearthstone · Roaming sighting',
     art: art('./uluu-cutout.webp'), accent: '#9ee4d7', anchor: 'uluu',
+    clue: 'What creature carries a world on its shell and drifts west of the red sun of the orcs’ ancestral home?',
     description: 'A gentle giant drifts among the stars with a living landscape on his back. Watch the sky for his slow passage through the Great Dark Beyond.',
   },
   {
     id: 'vindicaar', name: 'The Vindicaar', category: 'Warcraft · Lightforged vessel',
     art: art('./sighting-vindicaar.webp'), accent: '#ffdc96', anchor: 'argus',
-    description: 'The Vindicaar ferried the champions of Azeroth to Argus and served as their command ship during the Legion campaign. Look for her above Argus.',
+    clue: 'Which eredar homeworld must you enter to follow Velen’s campaign alongside the Army of the Light?',
+    description: 'The Vindicaar ferried the champions of Azeroth to Argus and served as their command ship during the Legion campaign.',
   },
 ];
 
 // These are visible anchors on the current Retail chart. The three main
 // worlds keep their own silhouettes and the Vindicaar stays above Argus.
-export const sightingAnchors = [
-  'outland', 'emerald-dream', 'shadowlands', 'firelands',
-  'throne-of-the-tides', 'deepholm', 'karesh', 'predacea',
-  'helheim', 'mardum', 'skyhold', 'caverns-of-time',
-];
+export const sightingAnchorClues = {
+  outland: 'What shattered realm remained after Ner’zhul opened gateways to other worlds?',
+  'emerald-dream': 'Which realm did Xavius corrupt from the Rift of Aln, twisting it into a nightmare?',
+  shadowlands: 'Which realm of many afterlives began sending every soul to the Maw when its Arbiter fell silent?',
+  firelands: 'In which elemental realm could Ragnaros finally be slain after his defeat in Molten Core?',
+  'throne-of-the-tides': 'Which elemental realm holds the throne that Lady Naz’jar besieged with the kraken Ozumat?',
+  deepholm: 'Which realm nearly collapsed after Deathwing shattered its World Pillar on his way back to Azeroth?',
+  karesh: 'On the ruins of which homeworld did the Shadowguard try to restore Dimensius at Manaforge Omega?',
+  predacea: 'On which world did Azeroth’s champions storm the Voidspire to challenge Xal’atath’s Devouring Host?',
+  helheim: 'Where did Odyn’s former right hand reign, with a sleepless three-headed hound guarding her gates?',
+  mardum: 'Which prison did Sargeras shatter to free the demons that would become his Burning Legion?',
+  skyhold: 'Which warrior order hall received the heroes Odyn’s val’kyr carried back from the brink of death?',
+  'caverns-of-time': 'From which Tanaris sanctuary do the bronze dragons send champions back to protect Medivh as he opens the Dark Portal?',
+};
+
+export const sightingAnchors = Object.keys(sightingAnchorClues);

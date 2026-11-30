@@ -94,3 +94,56 @@
   filter: drop-shadow(0 0 5px var(--flare));
   pointer-events: none;
 }
+
+.recovered-fleet {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  gap: 2px 5px;
+  width: max-content;
+  margin-block-end: 16px;
+}
+
+.recovered-ship {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sighting-accent) 17%, transparent), transparent 70%);
+  pointer-events: auto;
+}
+
+.recovered-ship img {
+  width: 100%;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #070614) drop-shadow(0 0 5px color-mix(in srgb, var(--sighting-accent) 50%, transparent));
+}
+
+.recovered-ship:is(:hover, :focus-visible) img {
+  filter: brightness(1.22) drop-shadow(0 0 6px var(--sighting-accent));
+}
+
+@media (max-width: 1180px) {
+  .recovered-fleet { grid-template-columns: repeat(2, 46px); }
+}
+
+@media (max-width: 780px) {
+  .recovered-fleet {
+    position: absolute;
+    inset: calc(100% + 4px) auto auto 0;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 44px;
+    gap: 2px;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+    margin: 0;
+    padding-block: 2px;
+    scrollbar-width: thin;
+    pointer-events: auto;
+  }
+  .recovered-ship img { height: 33px; }
+}
