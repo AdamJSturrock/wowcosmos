@@ -1,6 +1,6 @@
-const burningCrusade = 'https://us.media.blizzard.com/manuals/wow/wow-bc-manual-enUS.pdf';
+const burningCrusade = 'https://worldofwarcraft.blizzard.com/en-us/news/23716331';
 const mountHyjal = 'https://worldofwarcraft.blizzard.com/en-gb/news/23764312';
-const wrath = 'https://investor.activision.com/node/35536/pdf';
+const wrath = 'https://worldofwarcraft.blizzard.com/en-us/news/23793177';
 const cataclysm = 'https://news.blizzard.com/en-us/article/24173042/cataclysm-classic-baradin-hold-alizabal-now-live';
 const hubArt = 'https://warcraft.wiki.gg/images/WorldMap-MicroDungeon-Tanaris-CavernsofTime1.jpg';
 

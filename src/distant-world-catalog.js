@@ -1,4 +1,6 @@
-const illidanChapter = ['William King, Illidan, chapter 14', 'https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/'];
+import { illidanBookUrl } from './lore-sources.js';
+
+const illidanChapter = ['William King, Illidan, chapter 14', illidanBookUrl];
 
 export const distantWorldCatalog = [
   {
@@ -26,13 +28,13 @@ export const distantWorldCatalog = [
     id: 'niskara', name: 'Niskara', kind: 'Prison world', realm: 'Twisting Nether', mapId: 'niskara',
     description: 'The Legion held Alleria Windrunner and Locus-Walker on Niskara. Several class orders later opened portals to its prison to recover captives or retrieve artifacts.',
     source: ['A Thousand Years of War', 'https://worldofwarcraft.blizzard.com/en-gb/news/21061014'],
-    references: [['The Invasion of Niskara', 'https://warcraft.wiki.gg/wiki/The_Invasion_of_Niskara'], ['The Rescue', 'https://www.wowhead.com/quest=40419/the-rescue']],
+    references: [['The Invasion of Niskara', 'https://warcraft.wiki.gg/wiki/The_Invasion_of_Niskara'], ['Rescue Mission', 'https://www.wowhead.com/quest=40419/rescue-mission']],
     surface: { style: 'map-fragment', notes: 'The island outlines follow the playable prison.' },
   },
   {
     id: 'dreadscar-rift', name: 'Dreadscar Rift', kind: 'Portal world', realm: 'Twisting Nether', mapId: 'dreadscar-rift',
     description: 'The Council of the Black Harvest took this Legion portal world from the pit lord Jagganoth and made it the warlock Order Hall.',
-    source: ['Blizzard’s Legion warlock preview', 'https://media.wow-europe.com/email/2016/world-of-warcraft/legion-artifacts-weapons/warlock/en-gb/index.html'],
+    source: ['Blizzard’s Legion warlock preview', 'https://worldofwarcraft.blizzard.com/en-gb/news/19941528'],
     references: [['The Dreadscar Rift campaign', 'https://warcraft.wiki.gg/wiki/Dreadscar_Rift']],
     surface: { style: 'cosmic-preview' },
   },

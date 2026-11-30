@@ -53,7 +53,6 @@ export const playableDistantWorlds = [
     subtitle: 'Twisting Nether · Remains of Xandros',
     description: 'A portal from Auchindoun leads to a fragment of the world Mongrethod destroyed. This is the terrain of the encounter reached during Destination: Unknown.',
     image: new URL('./xandros-minimap.webp', import.meta.url).href,
-    art: 'https://wowtools.work/maps/TerongorsConfrontation/1308',
     source: 'https://www.wowhead.com/quest=34154/destination-unknown',
     chartSize: [1536, 1536],
   },

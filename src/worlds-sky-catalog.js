@@ -1,10 +1,12 @@
+import { illidanBookUrl } from './lore-sources.js';
+
 const darkPortal = ['Beyond the Dark Portal, chapter 16', 'https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594'];
 export const outlandSkyLoreSource = ['Beyond the Dark Portal, p. 418', darkPortal[1]];
 export const mardumSkyImage = ['Mardum’s sky in-game', 'https://wow.zamimg.com/uploads/screenshots/normal/569962-.jpg'];
 
 const doomOfKaresh = ['The Doom of K’aresh, chapter 3', 'https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blte78b568064cc8b3e/686741316616e57623594461/WOW_Karesh_EN.pdf?pubDate=20250708'];
 const bloodTies = ['Blood Ties, Christie Golden', 'https://www.penguinrandomhouse.com/books/538376/blood-ties-world-of-warcraft-midnight-by-christie-golden/'];
-const illidan = ['Illidan, William King', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'];
+const illidan = ['Illidan, William King', illidanBookUrl];
 const catalog = [
   {
     id: 'stars',

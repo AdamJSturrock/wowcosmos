@@ -299,7 +299,7 @@ const twistingNetherLore = {
   description: 'The Twisting Nether is a magical realm that touches many worlds. Sargeras used it to imprison demons, and the Burning Legion used portals to reach worlds across the cosmos.',
   sources: [
     ['Warcraft Chronicle, Volume I · Cosmology plate', 'https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf'],
-    ['Warcraft III manual · The Origin of the Burning Legion', 'https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf'],
+    ['Warcraft III manual · The Origin of the Burning Legion', 'https://warcraft.wiki.gg/wiki/Warcraft_III:_Reign_of_Chaos_Game_Manual#Origin_of_the_Burning_Legion'],
   ],
 };
 

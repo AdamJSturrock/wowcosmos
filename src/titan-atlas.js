@@ -1,6 +1,8 @@
 import { drawMoon } from './moon-surface.js';
 import { loadOrbTexture } from './orb-textures.js';
 import { drawOrbitingMoons, moonOrbits } from './orbital-moons.js';
+import { illidanBookUrl } from './lore-sources.js';
+
 // Positions group the Pantheon by story. They are illustrative sky coordinates.
 const antorus = ['Blizzard’s Antorus raid preview', 'https://news.blizzard.com/en-gb/article/21245598/antorus-the-burning-throne-now-live-updated-1-2'];
 const lore = ['Blizzard’s Titan lore', 'https://news.blizzard.com/en-us/article/23973116/the-lore-of-the-titans'];
@@ -18,7 +20,7 @@ const distant = [
   ['fanlindeskor', 'Fanlin’Deskor', 'Destroyed world', 'Velen showed Anduin a blue-stone world beneath amber skies and four unnamed moons. The Burning Legion ravaged its surface.',
     ['Velen: Prophet’s Lesson', 'https://worldofwarcraft.blizzard.com/en-gb/media/short-story/velen-prophets-lesson'], 4],
   ['nathreza', 'Nathreza', 'Twisting Nether', 'Illidan shattered the dreadlords’ obsidian homeworld after raiding the Legion’s archive. A tiny green sun and dozens of glowing moonlets orbited its ruins.',
-    ['Illidan', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'], 26],
+    ['Illidan, William King', illidanBookUrl], 26],
   ['pale-lady', 'Pale Lady', 'Draenor moon', 'The larger moon seen from Shadowmoon Valley in alternate Draenor. Its cold blue glow lights much of the valley.',
     ['Blizzard’s Shadowmoon Valley preview', 'https://worldofwarcraft.blizzard.com/en-us/news/14061289']],
   ['draenor-small-moon', 'Unnamed moon', 'Draenor moon', 'A smaller, darker moon is visible alongside the Pale Lady in Shadowmoon Valley. Its name is unknown.',

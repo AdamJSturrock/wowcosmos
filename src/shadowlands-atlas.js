@@ -117,6 +117,6 @@ export const shadowlandsZones = [
     chartParent: 'oribos', source: 'https://worldofwarcraft.blizzard.com/en-us/news/23731242',
   }),
   realmChart('zereth-mortis', 'Zereth Mortis', 'zereth', 13536, [.465, .487], .32, {
-    chartParent: 'oribos', source: 'https://warcraft.wiki.gg/wiki/Path_to_Zereth_Mortis',
+    chartParent: 'oribos', source: 'https://warcraft.wiki.gg/wiki/This_Old_Waystone',
   }),
 ];
