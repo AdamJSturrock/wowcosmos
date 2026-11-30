@@ -1,3 +1,4 @@
+import './about.js';
 import { atlasUrl } from './atlas-url.js';
 import { atlasPath, socialDestination } from './social-catalog.js';
 import { routes, stops } from './travel.js';
