@@ -2,6 +2,7 @@ import { paintedOcean } from './ocean-texture.js';
 import { worldXNear, unprojectSphere } from './sphere.js';
 import { paintRetailNativeMosaic } from './zone-mosaic.js';
 import { localZoneChart } from './map-projection.js';
+import { isDornSurface } from './retail-dorn-surface.js';
 
 export const nativeDetailReveal = [3.15, 4.1];
 export function nativeViewport(width, height, center, radius, view) {
@@ -55,7 +56,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
     const regionShore = region.id === 'pandaria' ? atlas.base.regions.get(region.id)?.image : undefined;
     const places = includeZones ? targets.map(({ zone }) => activeChart(zone)) : [];
     places.push(...cities.filter(place => place.region === region.id));
-    return places.filter(place => place.image && place.kind !== 'portal').flatMap(place => {
+    return places.filter(place => place.image && place.kind !== 'portal' && !isDornSurface(region, place)).flatMap(place => {
       const frame = localZoneChart(region, place);
       frame[0] = worldXNear(frame[0], centerX);
       const [x, y, w, h] = frame;
@@ -72,7 +73,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   const surfaceFeatures = (includeZones ? [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])] : [])
     .filter(layer => {
       const [x, y, w, h] = layer.rect;
-      return framesOverlap([worldXNear(x, centerX), y, w, h], rect);
+      return !layer.cutaway && framesOverlap([worldXNear(x, centerX), y, w, h], rect);
     });
   if (!frames.length && !surfaceFeatures.length) return null;
   const tiles = await Promise.all(frames.map(async frame => {

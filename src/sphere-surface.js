@@ -12,6 +12,10 @@ const vertexSource = `
 
 const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.30] : [1.72, 3.15]);
 const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
+const layerFade = (scale, detail, index) => detailFade(scale, layerRange(detail, index)) *
+  (detail.fadeOut ? 1 - detailFade(scale, detail.fadeOut) : 1);
+const detailSlots = ['regional', 'local', 'upper'];
+const nativeSlot = detailSlots.length + 1;
 // Blend before the Mercator chart reaches its edge at sin(latitude) ≈ .917.
 const polarBlend = [.887, .911];
 const chartEdgeLatitude = .5 - Math.atan(Math.sinh(Math.PI / 2)) / Math.PI;
@@ -49,14 +53,16 @@ const fragmentSource = `
   uniform sampler2D atlas;
   uniform sampler2D regionalMap;
   uniform sampler2D localMap;
+  uniform sampler2D upperMap;
   uniform sampler2D nativeMap;
   uniform sampler2D polarMap;
   uniform vec4 regionalRect;
   uniform vec4 localRect;
+  uniform vec4 upperRect;
   uniform vec4 nativeRect;
   uniform float nativeMix;
-  uniform vec2 layers;
-  uniform vec2 trimmed;
+  uniform vec3 layers;
+  uniform vec3 trimmed;
   uniform float cloudMode;
   uniform float cloudTime;
   uniform vec2 fogBand;
@@ -126,6 +132,7 @@ const fragmentSource = `
     vec3 art = texture2D(atlas, uv).rgb + vec3(0.8, 0.92, 0.96) * foam;
     art = inlay(art, regionalMap, regionalRect, uv, layers.x, trimmed.x);
     art = inlay(art, localMap, localRect, uv, layers.y, trimmed.y);
+    art = inlay(art, upperMap, upperRect, uv, layers.z, trimmed.z);
     if (nativeMix > 0.0) {
       float localX = uv.x + floor(nativeRect.x + nativeRect.z * 0.5 - uv.x + 0.5);
       vec2 nativePoint = (vec2(localX, uv.y) - nativeRect.xy) / nativeRect.zw;
@@ -210,7 +217,7 @@ function gpuSurface(canvas) {
   gl.enableVertexAttribArray(attribute);
   const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
-  const textures = ['atlas', 'regionalMap', 'localMap', 'nativeMap', 'polarMap'].map((name, index) => {
+  const textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'polarMap'].map((name, index) => {
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + index);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -222,10 +229,10 @@ function gpuSurface(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     return texture;
   });
-  const rects = ['regionalRect', 'localRect'].map(name => gl.getUniformLocation(program, name));
+  const rects = detailSlots.map(slot => gl.getUniformLocation(program, slot + 'Rect'));
   const layerVisibility = gl.getUniformLocation(program, 'layers');
   const [left, top, width, height] = textureBounds;
-  let visibility = [];
+  let detailLayers = [];
   let nativeReveal;
   const lastImages = [];
   const cap = polarPigment();
@@ -234,22 +241,22 @@ function gpuSurface(canvas) {
     texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
       gl.uniform2fv(locations.fogBand, band);
       gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
-      const inputs = [base, details[0]?.image, details[1]?.image, native?.image, cap];
+      const inputs = [base, ...detailSlots.map((_, index) => details[index]?.image), native?.image, cap];
       inputs.forEach((image, index) => {
         if (!image || image === lastImages[index]) return;
         gl.activeTexture(gl.TEXTURE0 + index);
         gl.bindTexture(gl.TEXTURE_2D, textures[index]);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, index === 3);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, index === nativeSlot);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         lastImages[index] = image;
       });
-      visibility = details.map(layerRange);
+      detailLayers = details;
       nativeReveal = native?.reveal;
       if (native) {
         const [x, y, w, h] = native.rect;
         gl.uniform4f(locations.nativeRect, (x - left) / width, (y - top) / height, w / width, h / height);
       }
-      gl.uniform2f(locations.trimmed, Number(Boolean(details[0]?.masked)), Number(Boolean(details[1]?.masked)));
+      gl.uniform3f(locations.trimmed, ...detailSlots.map((_, index) => Number(Boolean(details[index]?.masked))));
       gl.uniform1f(locations.cloudMode, world === 'emerald-dream' ? 4 : world === 'draenor' ? 1 :
         world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
       details.forEach(({ rect: [x, y, w, h] }, index) =>
@@ -270,8 +277,7 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.phase, phase);
       gl.uniform1f(locations.cloudTime, time);
       gl.uniform3fv(locations.sunDirection, sun);
-      gl.uniform2f(layerVisibility, visibility[0] ? detailFade(view.scale, visibility[0]) : 0,
-        visibility[1] ? detailFade(view.scale, visibility[1]) : 0);
+      gl.uniform3f(layerVisibility, ...detailSlots.map((_, index) => detailLayers[index] ? layerFade(view.scale, detailLayers[index], index) : 0));
       gl.uniform1f(locations.nativeMix, nativeReveal ? detailFade(view.scale, nativeReveal) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -313,7 +319,7 @@ function softwareSurface(canvas) {
     },
     frameInterval: 80,
     draw(width, height, center, radius, view, phase, time = 0) {
-      const fades = detailLayers.map((detail, index) => Math.round(detailFade(view.scale, layerRange(detail, index)) * 8) / 8);
+      const fades = detailLayers.map((detail, index) => Math.round(layerFade(view.scale, detail, index) * 8) / 8);
       if (baseImage && fades.join() !== blendKey) {
         blendKey = fades.join();
         const layers = detailLayers.map((layer, index) => ({ ...layer, opacity: fades[index] }))

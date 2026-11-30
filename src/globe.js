@@ -16,7 +16,7 @@ import { restoreMidnightNorthernCoast } from './midnight-surface.js';
 import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-coasts.js';
 import { overviewTitleRepair, retailDetailReveal, retailOverviewPaint, retailRegionOverview } from './retail-overview.js';
 import { clipDraenorArtwork, draenorOceanTint } from './draenor-layout.js';
-import { isleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail, clipKhazDepth, dornCutawayReveal, isDornSurface } from './retail-dorn-surface.js';
+import { isleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail, clipKhazDepth, dornCutawayReveal, isDornSurface, khazDepthZones, khazDetailReveal } from './retail-dorn-surface.js';
 import { containsMaelstromRift, goblinSurfaceLayers, isMaelstromSurface, maelstromDetailLayers, maelstromZoom } from './retail-maelstrom.js';
 import { clipVashjirArtwork } from './vashjir-layout.js';
 import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
@@ -232,7 +232,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
     if (region !== selected && region.reveal && scale < 2.2) return '';
     if (region.id === 'the-maelstrom' && region !== selected && scale < maelstromZoom) return regionMarker(region);
     if (region.seaIsland || region !== selected && (region.diagram || region.standaloneChart)) return regionMarker(region);
-    return regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed, nativeTiles);
+    return regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed, nativeTiles, scale);
   }).join('') + goblinLabels + southSeasLandmark + portalOverlay(state, selected, project, width, height) +
     riftPortalOverlay(state, selected, project, width, height);
 }
@@ -265,20 +265,21 @@ function portalOverlay(state, region, project, width, height) {
   }).join('');
 }
 
-function regionOverlay(state, region, project, width, height, coast, detailed, nativeTiles) {
+function regionOverlay(state, region, project, width, height, coast, detailed, nativeTiles, scale) {
   const { catalog } = state;
   const current = state.city || state.zone;
   const activeZone = catalog.zoneById.get(current);
   const activeParent = !activeZone?.chartInset && activeZone?.chartParent;
   const frame = regionChart(region);
   const plazas = state.hubs ? catalog.zones.filter(zone => zone.region === region.id && zone.kind === 'capital' && zone.anchor) : [];
-  const hasDetail = target => Boolean(detailed?.has(target.zone.id) && target.detailPaths);
+  const depthOverview = region.surface && scale < khazDetailReveal[1];
+  const hasDetail = target => !depthOverview && Boolean(detailed?.has(target.zone.id) && target.detailPaths);
   const orderedTargets = catalog.targets.get(region.id).slice()
     .sort((a, b) => Number(hasDetail(a)) - Number(hasDetail(b)));
   const targets = orderedTargets.map(({ zone, paths, detailPaths, anchor, registered }) => {
     const rift = zone.id === 'the-maelstrom-rift';
     if (rift && current === zone.id) return '';
-    if (region.surface && ['isle-of-dorn', 'siren-isle', 'undermine'].includes(zone.id)) return '';
+    if (region.surface && (zone.id === 'isle-of-dorn' || scale < dornCutawayReveal[0])) return '';
     const [x, y, depth] = project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
     if (zone.id === zaralekEntrance.id) {
@@ -286,14 +287,14 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
         role="button" tabindex="0" aria-label="${zaralekEntrance.name}" transform="translate(${x},${y})">
         <title>${zaralekEntrance.name}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
     }
-    const native = nativeTiles?.has(zone.id) && nativeCoastRings(zone.id, localZoneChart(region, zone));
-    const exact = native || detailed?.has(zone.id) && detailPaths;
+    const native = !depthOverview && nativeTiles?.has(zone.id) && nativeCoastRings(zone.id, localZoneChart(region, zone));
+    const exact = native || !depthOverview && detailed?.has(zone.id) && detailPaths;
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
     const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id);
     const name = rift ? region.name : region.id === 'draenor' ? zone.name.replace(' (Draenor)', '') : zone.name;
     return marker('zone', id, name, x, y, path, id === current, exact ? undefined : coast,
-      ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
+      khazDepthZones.has(id) || ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
       rift ? maelstromLabelOffset : 0);
   }).join('');
   const chartInsets = current ? catalog.zones.filter(zone => zone.chartInset && zone.chartParent === current)
@@ -888,7 +889,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       atlas.pending.delete(region);
       atlas.loading++;
       const targets = base.catalog.targets.get(region.id);
-      const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal');
+      const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal' && !isDornSurface(region, zone));
       // A finished region can release its decoded sources. The stitched canvas
       // remains resident, and the browser still caches the individual images.
       const cacheKey = `${base.catalog.id}/${region.id}`;
@@ -937,10 +938,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const detail = inlay ? composeZoneMosaics([atlas.detail, inlay].filter(Boolean), atlas.rect, true) : atlas.detail;
       const cutaway = base.surfaceInlays.find(layer => layer.cutaway);
       const tiles = atlas.tiles || [];
+      const depthTiles = atlas.mosaics.get('khaz-algar')?.tiles || [];
+      const hasDepthCharts = [...khazDepthZones].every(id => depthTiles.some(tile => tile.place.id === id));
+      const layers = cutaway && hasDepthCharts
+        ? [detail, { ...cutaway, fadeOut: khazDetailReveal }] : [cutaway, detail];
       const hasPlace = place && (inlay || native?.ids.includes(place.id) || tiles.some(tile => tile.place.id === place.id) ||
         isDornSurface(region, place) ||
         isMaelstromSurface(region, place) && base.surfaceInlays.some(layer => layer.id === place.id));
-      install(base, [detail, cutaway].filter(Boolean), hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles, native);
+      install(base, layers.filter(Boolean), hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles, native);
       if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
     };
     atlas.render = renderAtlas;
@@ -1157,16 +1162,18 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     let closest = null;
     let distance = 75;
     for (const area of regions) {
+      if (area.surface && view.scale < dornCutawayReveal[0]) continue;
       const frame = regionChart(area);
       const [x, y] = coordinates;
       const chartX = standalone ? x : worldXNear(x, frame[0] + frame[2] / 2);
-      const targets = state.catalog.targets.get(area.id);
-      const hits = nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
+      const targets = state.catalog.targets.get(area.id).filter(({ zone }) => !isDornSurface(area, zone));
+      const detailVisible = view.scale >= (area.surface ? khazDetailReveal[1] : 2.6);
+      const hits = detailVisible && nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
         if (!nativeTileIds.has(target.zone.id)) return target;
         const rings = nativeCoastRings(target.zone.id, localZoneChart(area, target.zone));
         return rings ? { ...target, paths: rings, detailPaths: rings } : target;
       }) : targets;
-      const place = zoneAt(hits, chartX, y, view.scale >= 2.6 ? exactTileIds : undefined);
+      const place = zoneAt(hits, chartX, y, detailVisible ? exactTileIds : undefined);
       if (place) return activeChart(place);
       if (!nearest) continue;
       for (const { zone, anchor } of targets) {

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions, focusFor, regionAnchor } from '../src/editions.js';
-import { chartPoint, regionChart, worldChart } from '../src/map-projection.js';
+import { chartPoint, localZoneChart, regionChart, worldChart, zoneAt } from '../src/map-projection.js';
 import { editableRetailRegions, retailCoordinateExport, retailPlacementDefaults, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
+import { khazDepthZones } from '../src/retail-dorn-surface.js';
 import { centeredView, chartAxisRatio, initialView, projectSphere, textureBounds, unprojectSphere, worldXNear, wrappedLayerLefts } from '../src/sphere.js';
 
 test('Retail continent selections complete the shared world artwork transition', () => {
@@ -29,6 +30,20 @@ test('the Khaz Algar cutaway is attached south of the Isle of Dorn on Azeroth', 
   assert.ok(chartPoint(regionChart(khazAlgar), .435, .25)[1] > coastSouth);
   assert.ok(focusFor(khazAlgar).scale >= 2.65);
   assert.equal(retail.zoneById.get('hallowfall').region, 'khaz-algar');
+});
+
+test('Khaz Algar depth charts keep the overview targets and mask the detailed chart paper', () => {
+  const { retail } = editions;
+  const region = retail.regionById.get('khaz-algar');
+  const targets = retail.targets.get(region.id);
+  for (const id of ['the-ringing-deeps', 'hallowfall', 'azj-kahet', 'undermine']) {
+    const target = targets.find(({ zone }) => zone.id === id);
+    const frame = localZoneChart(region, target.zone);
+    assert.equal(zoneAt(targets, ...chartPoint(regionChart(region), ...target.anchor))?.id, id);
+    assert.equal(zoneAt(targets, ...chartPoint(frame, .5, .5), khazDepthZones)?.id, id);
+    assert.equal(zoneAt([target], ...chartPoint(frame, .97, .03), khazDepthZones), undefined, id);
+    assert.ok(focusFor(region, target.zone).scale > focusFor(region).scale, id);
+  }
 });
 
 
