@@ -1,4 +1,4 @@
-@import './moon-focus.css';
+@import './celestial-focus.css';
 @import './titan-atlas.css';
 @import './azeroth-sky-events.css';
 @import './distant-worlds.css';
@@ -342,67 +342,6 @@
   text-underline-offset: 3px;
 }
 
-.worlds-moon-dialog {
-  width: min(calc(100% - 30px), 425px);
-}
-
-.worlds-moon-inspector {
-  width: min(calc(100% - 26px), 665px);
-}
-
-.worlds-moon-stage {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  overflow: hidden;
-  border: 1px solid #3b5068;
-  border-radius: 7px;
-  background: radial-gradient(ellipse at 53% 44%, #203447, #101b2b 62%, #090f1c);
-}
-
-.worlds-moon-stage canvas {
-  display: block;
-  width: min(100%, 48dvh, 490px);
-  height: auto;
-  aspect-ratio: 1;
-  cursor: grab;
-  touch-action: none;
-}
-
-.worlds-moon-stage canvas.dragging { cursor: grabbing; }
-.worlds-moon-stage canvas:focus-visible { outline: 1px solid #d8e5f6; outline-offset: -2px; }
-
-.worlds-moon-buttons {
-  display: flex;
-  gap: 6px;
-  padding: 0 8px 10px;
-}
-
-.worlds-moon-buttons button {
-  min-width: 32px;
-  padding: 5px 9px;
-  border: 1px solid #526982;
-  border-radius: 4px;
-  color: #e5edf8;
-  background: #152437;
-  font: 500 12px/1.25 var(--sans, sans-serif);
-}
-
-.worlds-moon-buttons button:hover { border-color: #a8c9fc; }
-.worlds-moon-inspector .worlds-moon-guide,
-.worlds-moon-inspector .worlds-moon-credit {
-  margin-bottom: 7px;
-  color: #a8bad1;
-  font-size: 11px;
-}
-
-.worlds-moon-inspector .worlds-moon-description { margin-bottom: 6px; }
-
-.worlds-sun-dialog dl { margin: 12px 0 0; }
-.worlds-sun-dialog dt { margin: 12px 0 4px; color: #f7dfb0; font-weight: 600; }
-.worlds-sun-dialog dd { margin: 0; color: #c6d2df; font-size: 13px; line-height: 1.45; }
-.worlds-sun-dialog dd a { display: block; width: fit-content; margin-top: 3px; color: #a9d2ff; text-decoration: underline; }
-
 @media (max-width: 780px) {
   .worlds-observatory { top: 10px; right: 10px; }
 }
@@ -469,7 +408,7 @@
   font: 600 11px/1.2 var(--sans,sans-serif);
 }
 .worlds-observatory[data-unavailable] ~ .worlds-cosmology-launch { right: 18px; }
-.has-moon-focus > .worlds-cosmology-launch { visibility: hidden; }
+.has-sky-events > .worlds-cosmology-launch { visibility: hidden; }
 .worlds-cosmology {
   box-sizing: border-box; width: min(750px, calc(100% - 22px)); max-height: 92dvh;
   overflow-y: auto; padding: clamp(16px, 3vw, 28px); border: 1px solid #716c56;
@@ -601,7 +540,7 @@
   text-transform: uppercase;
   text-shadow: 0 1px 4px #080510, 0 0 12px #6550a2;
 }
-.worlds-scene.has-moon-focus > :is(.worlds-nether, .nether-body-layer) { visibility: hidden; }
+.worlds-scene.has-sky-events > :is(.worlds-nether, .nether-body-layer) { visibility: hidden; }
 
 @keyframes nether-perimeter {
   from { transform: scale(.98, 1.02) rotate(-2deg); }
@@ -644,7 +583,7 @@
 .worlds-rift[data-rift='invasion-val'] span, .worlds-rift[data-rift='invasion-sangua'] span { right: 0; }
 .worlds-rift:hover, .worlds-rift:focus-visible { color: #fff; z-index: 34 !important; }
 .worlds-rift:hover::before, .worlds-rift:focus-visible::before { filter: brightness(1.35); }
-.worlds-scene.has-moon-focus > :is(.worlds-rift,.worlds-camera-reset,.worlds-connections) { visibility: hidden; }
+.worlds-scene.has-sky-events > :is(.worlds-rift,.worlds-camera-reset,.worlds-connections) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .worlds-nether-art { animation: none; }
   .worlds-scene[data-handoff] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-connections) { animation: none; }
@@ -697,7 +636,7 @@
   gap: 6px;
 }
 .worlds-tools :is(.worlds-observatory,.worlds-cosmology-launch) { position: static; }
-.worlds-tools [data-unavailable], .has-moon-focus > .worlds-tools { display: none; }
+.worlds-tools [data-unavailable], .has-sky-events > .worlds-tools { display: none; }
 .worlds-tools .labels-toggle {
   border: 1px solid #817052;
   border-radius: 5px;
@@ -738,14 +677,14 @@
   cursor: auto;
 }
 .celestial-controls:not([hidden]) { display: block; text-align: center; margin: 0 0 9px; }
-.celestial-detail h2 {
+:is(.celestial-detail, .celestial-focus) h2 {
   margin: .19rem 2rem .55rem 0;
   color: #f5dfb4;
   font: 1.45rem Georgia, serif;
 }
-.celestial-detail p { margin: .3rem 0 .65rem; font-size: .87rem; line-height: 1.46; }
-.celestial-detail small { color: #bfb9aa; font-size: .72rem; }
-.celestial-close, .celestial-detail button:not(.celestial-close) {
+:is(.celestial-detail, .celestial-focus) p { margin: .3rem 0 .65rem; font-size: .87rem; line-height: 1.46; }
+:is(.celestial-detail, .celestial-focus) small { color: #bfb9aa; font-size: .72rem; }
+.celestial-close, :is(.celestial-detail, .celestial-focus) button:not(.celestial-close) {
   color: #efe1c8;
   border: 1px solid #847454;
   border-radius: 5px;
@@ -754,8 +693,8 @@
   font: inherit;
 }
 .celestial-close { position: absolute; top: 12px; right: 12px; width: 29px; height: 29px; }
-.celestial-detail button:not(.celestial-close) { padding: 6px 8px; font-size: .78rem; }
-.celestial-detail button:hover { background: #344351; }
+:is(.celestial-detail, .celestial-focus) button:not(.celestial-close) { padding: 6px 8px; font-size: .78rem; }
+:is(.celestial-detail, .celestial-focus) button:hover { background: #344351; }
 .celestial-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .celestial-actions a { color: #e2c58d; font-size: .78rem; }
 .celestial-relationship {
@@ -789,3 +728,4 @@
     visibility: hidden;
   }
 }
+\n.celestial-focus > .celestial-close { position: static; width: auto; height: auto; }\n

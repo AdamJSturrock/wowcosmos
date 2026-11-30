@@ -159,6 +159,10 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
   if (state.edition !== 'retail' || expansion.regions || region === 'worlds') state.layoutEditing = false;
   state.catalog = edition === 'retail' ? retailCatalog : editions[edition];
   state.worlds = region === 'worlds';
+  if (state.worlds && worldSelectionLore) {
+    worldSelectionLore = false;
+    setPlaceLore(false, false);
+  }
   state.region = state.catalog.regionById.has(region) ? region : null;
   const detail = state.catalog.zoneById.get(zone);
   const city = state.catalog.zoneById.get(capital);
@@ -186,11 +190,16 @@ function go(kind, id, edition = state.edition) {
 }
 
 function selectWorld(id) {
+  const revealLore = state.worlds && lorePanel.hidden;
   if (id === 'azeroth') go('world');
   else if (id === 'emerald-dream') go('region', emeraldDreamEcho.id);
   else if (id === 'skywall') go('region', state.edition === 'forever' ? 'zephras-isle' : 'vortex-pinnacle');
   else if (state.catalog.regionById.has(id)) go('region', id);
   else if (state.catalog.zoneById.has(id)) go('zone', id);
+  if (!state.worlds && !state.cinematic && revealLore) {
+    worldSelectionLore = true;
+    setPlaceLore(true, false);
+  }
 }
 
 function setIndex(open, moveFocus = false) {
@@ -413,8 +422,10 @@ function external(url, label) {
 }
 
 let lastLorePlace;
+let worldSelectionLore = false;
 
 function setPlaceLore(open, moveFocus = true) {
+  if (moveFocus) worldSelectionLore = false;
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
   if (open) renderPlaceLore();

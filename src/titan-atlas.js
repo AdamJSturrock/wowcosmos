@@ -1,4 +1,4 @@
-import { createMoonInspector, drawMoon } from './moon-surface.js';
+import { drawMoon } from './moon-surface.js';
 import { loadOrbTexture } from './orb-textures.js';
 import { drawOrbitingMoons, moonOrbits } from './orbital-moons.js';
 // Positions group the Pantheon by story. They are illustrative sky coordinates.
@@ -44,9 +44,8 @@ export function titanLayout(compact) {
   return layout;
 }
 
-export function addTitanAtlas(element, detail, onCompare, canCompare) {
+export function addTitanAtlas(element, detail, inspector, onCompare, canCompare) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const inspector = createMoonInspector(detail.canvas, motion, { maxSize: 420, loadSurface: loadOrbTexture });
   let orbitFrame;
   const stop = () => {
     inspector.close();
@@ -92,7 +91,7 @@ export function addTitanAtlas(element, detail, onCompare, canCompare) {
       button.append(label);
     }
     const choose = () => detail.show({
-      id, name, description, source, stop, rotatable: true, orbits: orbits.length,
+      id, name, description, source, stop, rotatable: true, orbits: orbits.length, refresh: inspector.refresh,
       category: trait === 'Draenor moon' ? 'Draenor moon · Shadowmoon Valley sky' : distant.some(entry => entry[0] === id) ? trait : 'Symbolic world-soul impression',
       comparison: id === 'pale-lady' ? {
         copy: 'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.',

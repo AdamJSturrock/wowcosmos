@@ -88,7 +88,7 @@ export function addAzerothSkyEvents(element, { constellationImage } = {}) {
     if (stage.hidden) return;
     stage.hidden = true;
     request++;
-    element.classList.remove('has-moon-focus', 'has-sky-events');
+    element.classList.remove('has-sky-events');
     for (const [node, inert] of priorInert) node.inert = inert;
     priorInert.clear();
     element.dispatchEvent(new Event('moonfocuschange'));
@@ -98,7 +98,7 @@ export function addAzerothSkyEvents(element, { constellationImage } = {}) {
     if (stage.hidden) {
       opener = document.activeElement;
       stage.hidden = false;
-      element.classList.add('has-moon-focus', 'has-sky-events');
+      element.classList.add('has-sky-events');
       for (const node of element.children) {
         if (node === stage || node.classList.contains('worlds-background')) continue;
         priorInert.set(node, node.inert);

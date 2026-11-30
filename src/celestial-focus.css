@@ -1,0 +1,64 @@
+/* A destination within the sky. The scene stays in place beneath the selected object. */
+.celestial-focus[hidden] { display: none; }
+.celestial-focus {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(240px, 33%);
+  gap: 20px;
+  padding: clamp(13px, 3.1vw, 34px);
+  color: #eee0c9;
+  background: radial-gradient(ellipse at 42% 45%, #0a142040 5%, #050912cf 94%);
+  cursor: auto;
+}
+.worlds-scene.has-celestial-focus > :not(.worlds-background, .celestial-focus),
+.worlds-scene.has-sky-events > :is(.worlds-body, .worlds-sun, .worlds-moon, .worlds-observatory, .worlds-portal) { visibility: hidden; }
+.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > :is(.map-title, .map-navigation, .map-controls, .place-lore) { visibility: hidden; }
+.celestial-focus > .celestial-close {
+  position: static;
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: auto;
+  height: auto;
+  padding: 9px 13px;
+  font-size: .84rem;
+}
+.celestial-focus .celestial-visual:not([hidden]) {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  container-type: size;
+}
+.celestial-focus .celestial-surface { width: min(100cqw, calc(100cqh - 29px), 650px); margin: 0; }
+.celestial-focus .celestial-surface:not([data-system]) { max-width: 560px; }
+.celestial-focus .celestial-controls { margin: 0; }
+.celestial-focus .celestial-lore {
+  align-self: center;
+  min-height: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 2.35vw, 28px);
+  border: 1px solid #8c795785;
+  border-radius: 9px;
+  background: #111b24f2;
+  box-shadow: 0 9px 38px #03071070;
+}
+.celestial-focus:not([data-has-visual]) { grid-template-columns: 1fr; }
+.celestial-focus:not([data-has-visual]) .celestial-lore { width: min(470px, 100%); justify-self: center; }
+.celestial-focus .celestial-lore h2 { font: 1.8rem var(--title, Georgia, serif); margin-right: 0; }
+.celestial-focus .celestial-lore h2:focus { outline: none; }
+.celestial-focus .celestial-note { color: #c4bbad; }
+@media (max-width: 740px) {
+  .celestial-focus {
+    grid-template: auto minmax(115px, 1fr) minmax(0, auto) / minmax(0, 1fr);
+    gap: 8px;
+  }
+  .celestial-focus .celestial-lore { max-height: min(43vh, 300px); }
+  .celestial-focus .celestial-lore h2 { font-size: 1.43rem; }
+  .celestial-focus:not([data-has-visual]) { grid-template-rows: auto minmax(0, 1fr); }
+}

@@ -67,7 +67,7 @@
 .place-lore nav a:is(:hover, :focus-visible) { border-color: #ba9c66; background: #2c383f; }
 .place-lore nav a span { color: #d9b77f; font-size: 16px; }
 .place-lore-content > a { display: inline-block; margin-top: 12px; color: #e7c891; font-size: 11px; text-decoration: underline; }
-.workspace[data-cinematic] .place-lore, .map-shell:has(.has-moon-focus) .place-lore { display: none; }
+.workspace[data-cinematic] .place-lore, .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) .place-lore { display: none; }
 @media (max-width: 780px) {
   .place-lore { top: auto; bottom: 10px; inset-inline: 10px; width: auto; max-height: min(46%, 430px); padding: 14px 16px 17px; }
   .place-lore h2 { font-size: 22px; }
