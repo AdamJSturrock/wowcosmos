@@ -106,7 +106,7 @@ export function loadMoonSurface(id) {
   return textures.get(id);
 }
 
-export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1 } = {}, light = [-.35, .2, .91]) {
+export function drawMoon(canvas, { pixels, rim, mapWidth = width, mapHeight = height, ambient = .55 }, { yaw = 0, pitch = 0, zoom = 1 } = {}, light = [-.35, .2, .91]) {
   let frame = frames.get(canvas);
   if (!frame || frame.image.width !== canvas.width || frame.image.height !== canvas.height) {
     const context = canvas.getContext('2d');
@@ -142,17 +142,17 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
       const sourceY = y * cosPitch + z * sinPitch;
       const sourceZ = z * cosPitch - y * sinPitch;
       const longitude = (Math.atan2(x, sourceZ) + yaw) / tau + .5;
-      const u = (longitude - Math.floor(longitude)) * width;
-      const v = clamp(.5 - Math.asin(clamp(sourceY, -1, 1)) / Math.PI) * (height - 1);
+      const u = (longitude - Math.floor(longitude)) * mapWidth;
+      const v = clamp(.5 - Math.asin(clamp(sourceY, -1, 1)) / Math.PI) * (mapHeight - 1);
       const top = Math.floor(v);
       const left = Math.floor(u);
-      const right = (left + 1) % width;
-      const bottom = Math.min(height - 1, top + 1);
-      const lit = .55 + .57 * Math.max(0, lightX * x + lightY * y + lightZ * z);
+      const right = (left + 1) % mapWidth;
+      const bottom = Math.min(mapHeight - 1, top + 1);
+      const lit = ambient + (1.12 - ambient) * Math.max(0, lightX * x + lightY * y + lightZ * z);
       const haze = (1 - z) ** 4 * .17;
       for (let channel = 0; channel < 3; channel++) {
-        const first = interpolate(pixels[3 * (top * width + left) + channel], pixels[3 * (top * width + right) + channel], u - left);
-        const second = interpolate(pixels[3 * (bottom * width + left) + channel], pixels[3 * (bottom * width + right) + channel], u - left);
+        const first = interpolate(pixels[3 * (top * mapWidth + left) + channel], pixels[3 * (top * mapWidth + right) + channel], u - left);
+        const second = interpolate(pixels[3 * (bottom * mapWidth + left) + channel], pixels[3 * (bottom * mapWidth + right) + channel], u - left);
         data[offset + channel] = interpolate(interpolate(first, second, v - top) * lit, rim[channel], haze);
       }
       const coverage = clamp((1 - Math.sqrt(radiusSquared)) * radius + .5);
@@ -162,7 +162,7 @@ export function drawMoon(canvas, { pixels, rim }, { yaw = 0, pitch = 0, zoom = 1
   context.putImageData(image, 0, 0);
 }
 
-export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, autoRotate = true } = {}) {
+export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, autoRotate = true, loadSurface = loadMoonSurface } = {}) {
   const view = { yaw: 0, pitch: 0, zoom: 1 };
   let active = false;
   let texture;
@@ -288,12 +288,12 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
       frames.get(canvas)?.context.clearRect(0, 0, canvas.width, canvas.height);
       sunlight = light;
       Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
-      loadMoonSurface(id).then(surface => {
+      loadSurface(id).then(surface => {
         if (!active || current !== request) return;
         texture = surface;
         paint();
         start();
-      });
+      }).catch(() => {});
     },
     close() {
       active = false;

@@ -5,7 +5,7 @@ export const kareshChart = {
   id: 'karesh',
   name: 'K’aresh',
   subtitle: 'Shattered homeworld of the ethereals',
-  description: 'Explore the remnants of K’aresh and visit Tazavesh, the Veiled Market.',
+  description: 'Dimensius consumed K’aresh’s twin suns, Meter and Ti’meter. A distant purple light is still visible in the sky above the shattered world. Its identity is unknown.',
   world: 'karesh',
   projection: 'plane',
   standaloneChart: true,

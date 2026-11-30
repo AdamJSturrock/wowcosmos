@@ -1,22 +1,56 @@
-// Coast and city plans registered to the published Retail paintings.
-// Normalize after the zone mosaic's inner paper crop.
-const normalize = ([width, height], [x, y], inset = 0) =>
-  [(x - inset) / (width - 2 * inset), (y - inset) / (height - 2 * inset)];
-const continentPoint = point => normalize([1024, 683], point);
-const gilneasPoint = point => normalize([1009, 673], point, 673 * .017);
+// Traced on the published Retail zone plate and registered to Midnight’s
+// Eastern Kingdoms painting. The north road meets Silverpine at Greymane Wall.
+const zoneSize = [1009, 673];
+const continentPoint = ([x, y]) => [x / 1024, y / 683];
+const gilneasPoint = ([x, y]) => [x / zoneSize[0], y / zoneSize[1]];
+const frame = [382.4, 317.1, 460.6, 366.2];
+const registeredPoint = ([x, y]) => {
+  const [u, v] = gilneasPoint([x, y]);
+  const [left, top, right, bottom] = frame;
+  return continentPoint([left + (right - left) * u, top + (bottom - top) * v]);
+};
 
-const peninsula = [
-  [393, 303], [396, 307], [399, 312], [406, 315], [409, 310], [406, 305],
-  [404, 301], [408, 301], [416, 303], [424, 306], [432, 306], [438, 309],
-  [435, 313], [434, 321], [439, 325], [435, 329], [432, 335], [427, 337],
-  [426, 341], [418, 343], [407, 343], [398, 341], [399, 337], [398, 331],
-  [395, 327], [388, 327], [385, 323], [387, 319], [389, 313],
+const gilneasCoast = [
+  // The mainland passes around Keel Harbor, through the wall and the
+  // Emberstone peninsula, then west along the Blackwald and Headlands.
+  '178,348 185,338 199,334 213,330 226,320 236,311 243,294 238,280 235,268 232,260 239,250 235,244 239,231 235,224 236,212 243,202 240,190 250,184 250,174 260,162 256,153 263,143 267,131 279,118 287,108 295,102 307,100 318,107 329,116 337,130 344,139 351,157 358,170 362,185 372,198 376,212 382,219 390,230 398,240 414,245 424,255 435,265 449,273 466,282 478,285 491,277 506,263 505,250 496,237 491,219 483,203 479,189 474,177 466,171 459,158 452,142 446,135 441,116 446,99 449,87 456,75 462,64 475,56 481,39 486,28 502,29 516,37 537,43 551,47 569,53 585,54 590,65 599,64 598,54 614,55 626,56 628,72 637,89 651,102 664,111 683,115 703,112 721,108 739,100 756,94 774,90 795,93 808,102 818,113 826,127 834,142 845,154 858,168 872,181 868,196 857,201 847,195 839,212 837,231 826,245 822,260 825,272 822,290 822,310 828,328 830,343 832,353 830,366 840,374 852,383 863,391 868,403 860,413 872,425 865,432 856,440 848,443 848,455 839,466 828,471 821,482 809,486 804,500 790,507 778,506 773,516 758,518 759,530 745,531 745,544 737,553 736,569 729,582 730,596 721,606 718,617 704,625 690,625 680,632 665,632 652,636 638,632 630,639 618,634 606,635 598,642 584,640 574,628 560,623 543,625 532,619 521,617 514,620 499,614 489,604 475,608 460,602 450,608 439,610 433,616 420,614 414,622 404,617 392,613 399,605 407,600 404,591 409,580 412,570 416,555 414,544 411,535 415,521 411,509 407,498 412,488 406,473 405,463 397,454 393,442 398,432 388,430 376,425 364,425 360,419 346,418 335,412 323,412 315,406 306,402 296,406 287,400 279,400 274,393 262,391 253,383 247,390 242,405 230,407 222,399 219,391 220,381 211,373 198,368 187,368 180,362',
+  '222,49 231,53 236,59 238,69 234,78 227,83 216,77 212,69 214,59',
+  '368,44 379,33 393,29 404,34 407,43 417,48 415,59 407,69 397,73 398,83 394,94 384,100 377,94 376,83 365,76 363,65 359,57',
+  '207,89 212,86 218,89 218,94 213,97 209,95',
+  '237,412 245,409 258,409 263,415 256,424 248,428 241,424',
+  '309,466 314,461 321,464 324,470 320,476 312,475 307,472',
+  '337,546 344,541 352,546 353,552 347,558 341,555',
+  '359,549 370,541 376,545 378,553 384,559 379,568 366,564 359,558',
+  '353,572 361,567 369,571 372,578 383,580 390,588 386,596 379,597 370,591 366,584 356,582',
+  '382,620 394,614 404,612 403,624 398,635 391,644 381,641 372,633 373,627',
+  '842,482 852,477 860,481 866,490 873,501 873,513 867,521 853,525 841,520 836,515 834,502 838,491',
+  '860,558 866,550 874,552 876,559 871,569 865,569 863,564',
+  '844,571 855,568 865,572 866,581 873,587 868,600 861,605 852,603 845,598 838,593 837,584',
+  '913,413 921,414 927,423 929,432 921,439 912,443 907,435 905,425',
+  '959,466 966,459 973,464 977,471 975,478 969,480 962,475',
+  '919,497 924,492 931,493 934,498 929,505 922,505',
 ];
 
+const toPoints = ring => ring.split(' ').map(pair => pair.split(',').map(Number));
+const outline = gilneasCoast.map(ring => toPoints(ring).map(registeredPoint));
+
+export const gilneasNativeCoasts = {
+  'ruins-of-gilneas': {
+    size: zoneSize,
+    rings: gilneasCoast,
+    // Replace the coarse open sea around the peninsula. The northeastern
+    // edge stops below Silverpine and Hillsbrad’s shared mainland.
+    water: [
+      '38,77 390,77 435,99 450,252 494,276 545,270 604,250 668,223 722,188 778,171 821,197 840,239 832,325 861,356 911,356 953,325 977,335 1000,402 1000,722 83,722 80,664 69,613 35,543',
+    ],
+    exactAtAllZooms: true,
+  },
+};
+
 export const gilneasZoneLayout = {
-  bounds: [...continentPoint([373.5, 298.9]), ...continentPoint([448.2, 345])],
-  anchor: continentPoint([409, 331]),
-  outline: [peninsula.map(continentPoint)],
+  bounds: [...continentPoint(frame.slice(0, 2)), ...continentPoint(frame.slice(2))],
+  anchor: registeredPoint([527, 469]),
+  outline,
 };
 
 const cityWalls = [
@@ -29,11 +63,8 @@ const cityWalls = [
 
 export const gilneasCityLayout = {
   zone: 'ruins-of-gilneas',
-  continentAnchor: continentPoint([420, 322]),
-  continentOutline: [[
-    [407, 319], [411, 316], [417, 314], [423, 315], [428, 319], [429, 324],
-    [425, 329], [419, 330], [414, 328], [409, 326],
-  ].map(continentPoint)],
+  continentAnchor: registeredPoint([626, 343]),
+  continentOutline: [cityWalls.map(registeredPoint)],
   zoneAnchor: gilneasPoint([626, 343]),
   zoneOutline: [cityWalls.map(gilneasPoint)],
   // Fit the Merchant Square, Greymane Court and Military District around the

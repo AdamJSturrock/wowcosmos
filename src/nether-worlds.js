@@ -29,6 +29,12 @@ export function createUnknownNetherBodies(owner) {
       drawNetherBodyDisc(disc, index);
       if (!dialog.open) dialog.showModal();
     });
+    const preview = document.createElement('canvas');
+    preview.width = preview.height = 140;
+    preview.setAttribute('aria-hidden', 'true');
+    preview.hidden = true;
+    drawNetherBodyDisc(preview.getContext('2d'), index);
+    button.append(preview);
     element.append(button);
     return button;
   });
@@ -47,7 +53,7 @@ export function createUnknownNetherBodies(owner) {
   return {
     element,
     update(width, height, pose, visible) {
-      const positions = netherSkyBodies(width, height, pose);
+      const positions = pose.localBodies || netherSkyBodies(width, height, pose);
       canPick = visible && (event => {
         const bounds = element.getBoundingClientRect();
         return visible({ x: (event.clientX - bounds.left) * width / bounds.width,
@@ -61,6 +67,7 @@ export function createUnknownNetherBodies(owner) {
           return x >= 0 && x < width && y >= 0 && y < height && visible({ x, y });
         }));
         if (button.hidden) continue;
+        button.firstElementChild.hidden = !pose.localBodies;
         button.style.left = `${100 * point.x / width}%`;
         button.style.top = `${100 * point.y / height}%`;
         button.style.width = `${200 * point.radiusX / width}%`;

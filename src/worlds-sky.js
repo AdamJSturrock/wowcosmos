@@ -346,7 +346,7 @@ function composeTwistingNether(dust, compact, overview) {
     context.fill();
   }
   context.globalAlpha = 1;
-  for (const [index, { x, y, radius }] of netherBodyPlacement(compact, overview).entries()) {
+  for (const [index, { x, y, radius }] of (overview ? [] : netherBodyPlacement(compact, false)).entries()) {
     paintNetherBody(context, x, y, { ...netherBodies[index], radius });
   }
   return canvas;

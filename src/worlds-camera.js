@@ -5,7 +5,7 @@ const depths = {
   'white-lady': .20, 'blue-child': .16,
 };
 const distance = 1.75;
-const connectedWorlds = { mardum: 'argus', predacea: 'karesh' };
+const connectedWorlds = { 'telogrus-rift': 'karesh' };
 
 export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, aspect) {
   const [originX, originY] = layout.azeroth;
@@ -58,13 +58,14 @@ export function drawWorldConnections(context, width, height, layout, available, 
   const point = id => [layout[id][0] * width, layout[id][1] * height];
   const azeroth = point('azeroth');
   for (const id of available) {
-    if (id === 'azeroth' || !layout[id]) continue;
+    if (['azeroth', 'karesh', 'predacea'].includes(id) || !layout[id]) continue;
     const invasion = id.startsWith('invasion-');
     const hasVoidstormPortal = available.has('predacea') && ['invasion-naigtal', 'invasion-val'].includes(id);
     if (invasion && !showRiftRoutes && !hasVoidstormPortal) continue;
     const relatedWorld = connectedWorlds[id];
     const start = invasion ? point(showRiftRoutes ? 'argus' : 'predacea') :
-      available.has(relatedWorld) ? point(relatedWorld) : azeroth;
+      relatedWorld ? available.has(relatedWorld) && point(relatedWorld) : azeroth;
+    if (!start) continue;
     const end = point(id);
     const dx = end[0] - start[0], dy = end[1] - start[1];
     const effect = connectionEffects[id];

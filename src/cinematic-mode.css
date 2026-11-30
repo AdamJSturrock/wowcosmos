@@ -19,7 +19,7 @@
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
   .map-title, .region-soundtrack, .detail, .legend, .map-controls, .globe-inset,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
-  .worlds-observatory, .worlds-cosmology-launch, .worlds-camera-reset, .legion-invasions, .globe-overlay) {
+  .worlds-tools, .worlds-camera-reset, .legion-invasions, .globe-overlay) {
   display: none;
 }
 .workspace[data-cinematic] { display: block; }

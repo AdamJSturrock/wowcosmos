@@ -1,3 +1,4 @@
+import { moveTolBarad } from './retail-tol-barad-coasts.js';
 import { retailEasternKingdomsImage } from './midnight-surface.js';
 
 import { isleOfDornSurface } from './retail-dorn-surface.js';
@@ -34,9 +35,8 @@ const offworld = new Set(['outland', 'draenor', 'argus', 'mardum']);
 export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, asset]) => {
   const image = typeof asset === 'number' ? wowheadMap(asset) : asset;
   return { id, name, subtitle, anchor, bounds, image, art: image, world: offworld.has(id) ? id : 'azeroth',
-    diagram: id === 'khaz-algar', surface: id === 'khaz-algar' ? isleOfDornSurface : undefined,
-    ...(id === 'khaz-algar' ? { projection: 'plane', standaloneChart: true, chartSize: [1002, 668] } :
-      ['outland', 'mardum'].includes(id) ? { projection: 'plane' } : {}) };
+    surface: id === 'khaz-algar' ? isleOfDornSurface : undefined,
+    ...(['outland', 'mardum'].includes(id) ? { projection: 'plane' } : {}) };
 });
 
 // Zone art uses AreaTable IDs. Positioned regions are registered with
@@ -99,8 +99,8 @@ const zoneGroups = {
     ["Westfall", 40, [.3828, .7848, .4669, .869]],
     ["Wetlands", 11, [.4647, .5234, .564, .6228]],
     ["Western Plaguelands", 28, [.4453, .3246, .5486, .428]],
-    ["Tol Barad", 5095, [.3483, .532, .3893, .559]],
-    ["Tol Barad Peninsula", 5389, [.3402, .5131, .3775, .5377]],
+    ["Tol Barad", 5095, moveTolBarad([.3483, .532, .3893, .559])],
+    ["Tol Barad Peninsula", 5389, moveTolBarad([.3402, .5131, .3775, .5377])],
     ["Stormwind City", 1519, [.4139, .7342, .4556, .776], "capital"],
     ["Ironforge", 1537, [.4724, .6107, .4914, .6297], "capital"],
     ["Undercity", 1497, [.4343, .3783, .4574, .4014], "capital"],

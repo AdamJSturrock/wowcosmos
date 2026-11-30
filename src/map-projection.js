@@ -1,6 +1,7 @@
 import { polygon, zoneCells } from './geometry.js';
 import { centeredView, projectSphere, subdividePath, textureBounds, wrappedLayerLefts } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
+import { khazSurfaceBounds } from './retail-dorn-surface.js';
 import { maelstromRegion } from './retail-maelstrom.js';
 
 export const worldChart = [144, 92, 922, 650];
@@ -33,6 +34,7 @@ const mardumChart = [237, 416 - mardumHeight / 2, 726, mardumHeight];
 
 export function regionChart(region) {
   if (region.flatChart) return region.flatChart;
+  if (region.surface) return chartRect(worldChart, khazSurfaceBounds(region.surface));
   if (region.world === 'skywall') return skywallChart;
   if (region.projection === 'plane') {
     if (!region.chartSize) return region.id === 'mardum' ? mardumChart : outlandChart;
@@ -44,6 +46,10 @@ export function regionChart(region) {
 
 export function localZoneChart(region, zone) {
   const frame = regionChart(region);
+  if (region.surface && (zone.id === 'isle-of-dorn' || zone.zone === 'isle-of-dorn')) {
+    const dorn = chartRect(worldChart, region.surface.bounds);
+    return zone.id === 'isle-of-dorn' ? dorn : chartRect(dorn, [.24, .35, .47, .56]);
+  }
   if (zone.bounds) {
     const bounds = chartRect(frame, zone.artBounds || zone.bounds);
     if (zone.kind !== 'capital' || zone.layout?.preserveRegistration || region.projection === 'plane') return bounds;

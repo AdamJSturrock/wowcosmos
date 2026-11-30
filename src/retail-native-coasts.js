@@ -1,9 +1,13 @@
 import { brokenIslesZoneCoasts } from './retail-broken-isles-zones.js';
+import { pandariaNativeCoasts } from './retail-pandaria-coasts.js';
+import { tolBaradNativeCoasts } from './retail-tol-barad-coasts.js';
 
 // Source shapes for the Barrens' coastal charts. Rivers joining the land
 // tiles stay in the artwork. Open ocean and ornamental parchment stay out.
 export const retailNativeCoasts = {
   ...brokenIslesZoneCoasts,
+  ...pandariaNativeCoasts,
+  ...tolBaradNativeCoasts,
   'northern-barrens': {
     size: [1022, 668],
     rings: [
@@ -79,4 +83,8 @@ export function nativeCoastRings(id, [left, top, width, height], type = 'rings')
     const [x, y] = pair.split(',').map(Number);
     return [left + width * x / coast.size[0], top + height * y / coast.size[1]];
   }));
+}
+
+export function coastAtEveryZoom(id) {
+  return Boolean(retailNativeCoasts[id]?.exactAtAllZooms);
 }

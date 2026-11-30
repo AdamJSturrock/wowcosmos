@@ -1,7 +1,7 @@
 import { regionChart } from './map-projection.js';
 import { clipMapFragments, mapFragments } from './worlds-fragments.js';
 import { createFlatMap, projectFlat, unprojectFlat } from './flat-map.js';
-import { argusCrustMesh, argusCrustRadius, argusCrustShader, argusSkybox } from './argus-crust.js';
+import { argusCrustMesh, argusCrustRadius, argusCrustShader, argusRadiusAt, argusSkybox } from './argus-crust.js';
 
 const layout = mapFragments.argus;
 const [chartX, chartY, chartWidth, chartHeight] = regionChart({ world: 'argus' });
@@ -211,8 +211,17 @@ const pixelShader = `
     float shade = max(0.0, dot(normalize(modelLight), normalize(light)));
     if (face > 2.5) {
       vec3 normal = normalize(modelLight);
-      if (face < 3.5 && normal.z < 0.0) discard;
-      vec3 stone = argusRock(modelPoint, normal, shade, step(3.5, face));
+      if ((face < 3.5 || abs(face - 6.0) < .4) && normal.z < 0.0) discard;
+      vec3 source = face > 5.5 ? modelArt.xyz : modelPoint;
+      vec3 stone = argusRock(source, normal, shade, abs(face - 4.0) < .4 ? 1.0 : 0.0);
+      if (abs(face - 5.0) < .4 || face > 6.5) {
+        float radius = length(modelPoint);
+        float seams = crustNoise(source * 42.0);
+        float bedding = .54 + .46 * sin(radius * 105.0 + seams * 7.0);
+        float veins = 1.0 - smoothstep(.012, .056, abs(crustNoise(source * 34.0 + seams) - .51));
+        vec3 basalt = mix(vec3(.085, .068, .103), stone, .32) * (.59 + shade * .64 + .35 * bedding);
+        stone = basalt + vec3(.22, .46, .042) * veins * (.2 + .4 * bedding);
+      }
       vec3 surface = normalize(modelPoint);
       vec2 mapUV = (vec2(surface.x, -surface.y) * ${artRadius}.0 + vec2(${origin[0]}.0, ${origin[1]}.0)) / vec2(${width}.0, ${height}.0);
       float fault = abs(mapUV.x - (.467 + .017 * sin(mapUV.y * 22.0) + .008 * sin(mapUV.y * 82.0)));
@@ -493,21 +502,34 @@ export function createArgusSurface(canvas) {
       const [u, v] = artPoint(x, y);
       if (paintedFragment(u, v) < 0) return [0, 0, -1];
       const point = pointOnCrust(u, v);
+      const shellRadius = gl ? argusRadiusAt(point) : argusCrustRadius;
+      if (shellRadius === null) return [0, 0, -1];
       const [screenX, screenY, depth] = gl ? rotateCrustPoint(point, view) :
         [point[0] - Math.sin(view.yaw), point[1] - Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch)];
       if (depth < .065) return [0, 0, -1];
-      return [screenX * argusCrustRadius, screenY * argusCrustRadius, depth];
+      return [screenX * shellRadius, screenY * shellRadius, depth];
     },
     pick(x, y, view) {
-      const screenX = x / argusCrustRadius;
-      const screenY = y / argusCrustRadius;
-      const depth = Math.sqrt(Math.max(0, 1 - screenX * screenX - screenY * screenY));
-      if (depth < .065) return null;
       const [sinYaw, cosYaw, sinPitch, cosPitch] = rotationFor(view);
-      const ahead = depth * cosPitch - screenY * sinPitch;
-      const [localX, localY, localDepth] = gl
-        ? [screenX * cosYaw + ahead * sinYaw, screenY * cosPitch + depth * sinPitch, ahead * cosYaw - screenX * sinYaw]
-        : [screenX + sinYaw, screenY + sinPitch, cosYaw * cosPitch];
+      let localX = x / argusCrustRadius + sinYaw;
+      let localY = y / argusCrustRadius + sinPitch;
+      let localDepth = cosYaw * cosPitch;
+      if (gl) {
+        // Refine the ray against the relief used by the shell itself.
+        let radius = argusCrustRadius;
+        for (let pass = 0; pass < 4; pass++) {
+          const screenX = x / radius;
+          const screenY = y / radius;
+          const depth = Math.sqrt(Math.max(0, 1 - screenX * screenX - screenY * screenY));
+          if (depth < .065) return null;
+          const ahead = depth * cosPitch - screenY * sinPitch;
+          localX = screenX * cosYaw + ahead * sinYaw;
+          localY = screenY * cosPitch + depth * sinPitch;
+          localDepth = ahead * cosYaw - screenX * sinYaw;
+          radius = argusRadiusAt([localX, localY, localDepth]);
+          if (radius === null) return null;
+        }
+      } else if (Math.hypot(x, y) > argusCrustRadius) return null;
       if (localDepth < .065) return null;
       const uv = coordinatesOf(localX, localY);
       return paintedFragment(...uv) < 0 ? null : chartPoint(...uv);

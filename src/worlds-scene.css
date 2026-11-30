@@ -1,5 +1,6 @@
 @import './moon-focus.css';
 @import './titan-atlas.css';
+@import './azeroth-sky-events.css';
 
 .worlds-scene {
   position: absolute;
@@ -699,9 +700,43 @@
 .worlds-body[data-world='skywall'] .worlds-object {
   mask-image: radial-gradient(ellipse 50% 48%, #000 44%, #000c 68%, transparent 99%);
 }
-.worlds-body[data-world='azeroth']:not([data-preview-ready]) .worlds-object {
-  background: radial-gradient(circle at 36% 30%, #477f8d 0%, #283b51 51%, #0d1922 72%, #0e3b5529 73%, transparent 82%) center / 80% 80% no-repeat;
+/* Match the 0.4-canvas-radius textured sphere while its art downloads. */
+.worlds-body:is([data-world='azeroth'], [data-world='emerald-dream'], [data-world='draenor']):not([data-preview-ready]) .worlds-object {
+  --preview-lit: #4d8896;
+  --preview-midtone: #294756;
+  background: radial-gradient(circle at 34% 30%, var(--preview-lit), var(--preview-midtone) 35%, #08141e 65%);
+  mask-image: radial-gradient(circle closest-side, #000 79%, #000c 80%, transparent 81%);
 }
 .worlds-body[data-world='emerald-dream']:not([data-preview-ready]) .worlds-object {
-  background: radial-gradient(circle at 36% 30%, #326a51 0%, #1d423e 51%, #091c22 72%, #24986126 73%, transparent 82%) center / 80% 80% no-repeat;
+  --preview-lit: #529679;
+  --preview-midtone: #245346;
 }
+.worlds-tools {
+  position: absolute;
+  z-index: 35;
+  top: 17px;
+  right: 18px;
+  display: flex;
+  gap: 6px;
+}
+.worlds-tools :is(.worlds-observatory,.worlds-cosmology-launch) { position: static; }
+.worlds-tools [data-unavailable], .has-moon-focus > .worlds-tools { display: none; }
+.worlds-tools .labels-toggle {
+  border: 1px solid #817052;
+  border-radius: 5px;
+  padding: 8px 11px;
+  background: #171a1ded;
+  color: #f2e2b6;
+  font: 600 11px/1.2 var(--sans,sans-serif);
+}
+.worlds-tools .labels-toggle:hover { background: #283749; }
+.labels-toggle[aria-pressed="false"] { opacity: .68; }
+@media (max-width: 780px) {
+  .worlds-tools { top: 51px; right: 10px; gap: 4px; }
+  .worlds-tools > button { padding: 7px 8px; }
+}
+[data-labels="off"] :is(.worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
+  .worlds-nether > span, .worlds-rift > span, .titan-label) { visibility: hidden; pointer-events: none; }
+
+.worlds-scene > .nether-body-layer { z-index: 2; }
+.nether-body-hotspot canvas { position: absolute; inset: -10%; width: 120%; height: 120%; pointer-events: none; }

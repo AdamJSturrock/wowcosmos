@@ -1,3 +1,5 @@
+import { clipRealmArtwork } from './realm-artwork.js';
+import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { elementalPlaneCharts } from './elemental-planes.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { drawVoidstormField } from './voidstorm-field.js';
@@ -14,6 +16,7 @@ const colors = {
   'telogrus-rift': ['#cfa9ff', '#402269'],
   deepholm: ['#efcea4', '#67553c'],
   karesh: ['#d095ff', '#493490'],
+  'caverns-of-time': ['#cf9dea', '#55375c'],
   firelands: ['#ffc384', '#9a3331'],
   'throne-of-the-tides': ['#a5e8ff', '#195c78'],
 };
@@ -25,6 +28,7 @@ artwork.set('skywall-retail', artwork.get('vortex-pinnacle'));
 artwork.set('skywall', new URL('./zephras-preview.webp', import.meta.url).href);
 artwork.set('deepholm', deepholm.image);
 artwork.set('telogrus-rift', telogrusRiftChart.image);
+artwork.set('caverns-of-time', cavernsOfTimeHub.image);
 artwork.set('karesh', new URL('./karesh-preview.webp', import.meta.url).href);
 
 function loadPlate(id) {
@@ -33,7 +37,7 @@ function loadPlate(id) {
   plates.set(id, slot);
   const image = new Image();
   image.onload = () => {
-    slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') : image;
+    slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') : clipRealmArtwork(image, id);
     slot.repaint?.();
     slot.repaint = null;
   };
@@ -91,16 +95,12 @@ export function drawCosmicPreview(canvas, id, time) {
     feather.addColorStop(1, '#0000');
     ctx.fillStyle = feather;
     ctx.fillRect(-124, -124, 248, 248);
-  } else if (id === 'telogrus-rift') {
-    ctx.rotate(-.32);
-    ctx.scale(1, .71);
-    if (slot.image) ctx.drawImage(slot.image, -108, -83, 216, 166);
-    ctx.globalCompositeOperation = 'destination-in';
-    const mist = ctx.createRadialGradient(0, 0, 49, 0, 0, 96);
-    mist.addColorStop(0, '#fff');
-    mist.addColorStop(1, '#fff0');
-    ctx.fillStyle = mist;
-    ctx.fillRect(-124, -170, 248, 340);
+  } else if (id === 'telogrus-rift' || id === 'caverns-of-time') {
+    ctx.save();
+    ctx.rotate(-.16);
+    ctx.filter = id === 'telogrus-rift' ? 'sepia(.22) hue-rotate(223deg) saturate(1.45)' : 'saturate(.78)';
+    if (slot.image) ctx.drawImage(slot.image, -131, -86, 248, 166);
+    ctx.restore();
   } else if (id === 'deepholm') {
     ctx.save();
     ctx.translate(-110, -91);

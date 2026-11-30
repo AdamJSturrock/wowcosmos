@@ -170,7 +170,7 @@ export function regionAnchor(edition, region) {
 }
 
 export function displayMapRegion(region, place) {
-  if (isDornSurface(region, place)) return { ...region, projection: undefined, diagram: false, standaloneChart: false };
+  if (region?.seaIsland && region.anchor) return { ...region, projection: undefined, standaloneChart: false };
   if (region?.id === kareshChart.id && place?.id === tazaveshMarket.id) return { ...region, chartSize: place.chartSize };
   if (place?.detachedCityChart) return { ...region, projection: 'plane', standaloneChart: true, chartSize: [1024, 683] };
   return maelstromChart(region, place);
@@ -180,6 +180,8 @@ export function focusFor(region, zone) {
   if (isDornSurface(region, zone)) {
     return { point: chartPoint(worldChart, ...region.surface.anchor), scale: dornSurfaceZoom };
   }
+  if (!zone && region?.surface) return { point: chartPoint(regionChart(region), .435, .41), scale: 3.25 };
+  if (region?.seaIsland && region.anchor) return { point: chartPoint(worldChart, ...region.anchor), scale: 6 };
   const maelstrom = maelstromSurfaceFocus(region, zone, chartPoint, regionChart);
   if (maelstrom) return maelstrom;
   const display = displayMapRegion(region, zone);

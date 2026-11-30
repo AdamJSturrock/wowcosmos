@@ -5,11 +5,11 @@ const netherLight = [.16, .77, .38];
 const fleet = [
   {
     id: 'mardum', action: 'region', name: 'Mardum', title: 'Mardum, the Shattered Abyss · Twisting Nether',
-    anchor: [-.79, .66, -.31], diameter: .36, rate: .055, drift: .085,
+    anchor: [.86, .89, -.25], diameter: .36, rate: .055, drift: .085,
   },
   {
     id: 'the-vindicaar', action: 'zone', name: 'The Vindicaar', title: 'The Vindicaar · Lightforged vessel',
-    anchor: [.72, .67, .63], diameter: .29, rate: .21, drift: .12,
+    anchor: [-.83, .55, .65], diameter: .29, rate: .21, drift: .085,
   },
 ];
 
@@ -96,16 +96,20 @@ export function createArgusFormation(element, schedule) {
         const behind = depth < 0;
         const limbDistance = Math.hypot(x, y) - argusCrustRadius;
         const opacity = behind ? Math.max(0, Math.min(1, (limbDistance + .12) / .12)) : 1;
-        const size = radius * body.diameter * (1 + depth * .15);
+        const worldSize = body.diameter * (1 + depth * .15);
+        const size = radius * worldSize;
         const screenX = center[0] + x * radius;
         const screenY = center[1] - y * radius;
+        const labelDrop = size * .282;
+        const labelClearance = Math.hypot(x, y - worldSize * .282) - argusCrustRadius;
+        const labelOpacity = behind ? Math.max(0, Math.min(opacity, labelClearance / .06)) : opacity;
         body.button.classList.toggle('behind', behind);
         body.button.style.opacity = opacity;
         body.button.disabled = opacity < .4;
         body.button.style.transform = `translate(${screenX}px,${screenY}px) translate(-50%, -50%)`;
         body.button.style.width = `${size}px`;
-        body.label.style.transform = `translate(${screenX}px,${screenY + size * .282}px) translateX(-50%)`;
-        body.label.style.opacity = Math.max(0, (opacity - .35) / .65);
+        body.label.style.transform = `translate(${screenX}px,${screenY + labelDrop}px) translateX(-50%)`;
+        body.label.style.opacity = labelOpacity;
         if (!repaint) continue;
         if (isMardum) {
           drawCrustPreview(mardum, mardumImage, 224, 156,

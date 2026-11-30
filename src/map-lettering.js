@@ -4,7 +4,15 @@ const repairs = {
   'eastern-kingdoms': new URL('./kingdoms-title-repair.webp', import.meta.url).href,
 };
 
+// The localized Eastern Kingdoms charts expose the inlet covered by the English title.
+// https://wow.zamimg.com/images/wow/maps/zhcn/original/-3.jpg
+const retailRepairs = {
+  'eastern-kingdoms': new URL('./retail-kingdoms-title-repair.webp', import.meta.url).href,
+  kalimdor: new URL('./retail-kalimdor-title-repair.webp', import.meta.url).href,
+};
+
 export function continentTitleRepair(edition, region) {
+  if (edition === 'retail') return retailRepairs[region];
   return edition === 'forever' || edition === 'classic' ? repairs[region] : undefined;
 }
 

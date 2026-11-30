@@ -33,3 +33,18 @@
 .titan-lore p { line-height:1.5; }
 .titan-lore footer { display:grid; gap:.4rem; font-size:.8rem; }
 .titan-lore a { color:#d6c18c; }
+
+.titan-orb.has-orb-texture { background: none; }
+.titan-lore .titan-portrait {
+  width: min(100%, 20rem); aspect-ratio: 1; display: block; margin: 0 auto;
+  cursor: grab; touch-action: none;
+}
+.titan-lore .titan-portrait.dragging { cursor: grabbing; }
+.draenor-moon .titan-orb { width: 85%; }
+.archived-world-moons { position: absolute; inset: 4% 9% 22%; pointer-events: none; transform: rotate(-13deg); }
+.archived-world-moons i {
+  position: absolute; width: 4%; aspect-ratio: 1; border-radius: 50%; background: #ead5ac;
+  box-shadow: 0 0 5px #eac78bb3;
+}
+[data-titan='nathreza'] .archived-world-moons i { width: 2.7%; background: #c9e0ac; box-shadow: 0 0 4px #a8cf7f; }
+[data-titan='nathreza'] .archived-world-moons i:first-child { width: 11%; background: #c0ff61; box-shadow: 0 0 12px #a9ff44; }

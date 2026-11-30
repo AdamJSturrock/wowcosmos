@@ -101,8 +101,10 @@ const fragmentSource = `
     vec3 normal = vec3(xy, z);
     float sourceY = xy.y * pitch.x + z * pitch.y;
     float sourceZ = z * pitch.x - xy.y * pitch.y;
+    float north = clamp(sourceY, -0.9999999, 0.9999999);
+    float chartY = 0.5 - 0.5 * log((1.0 + north) / (1.0 - north)) / 3.14159265;
     vec2 uv = vec2(fract(atan(xy.x, sourceZ) / 6.2831853 + yaw / 6.2831853 + 0.5),
-                   0.5 - asin(clamp(sourceY, -1.0, 1.0)) / 3.14159265);
+                   chartY);
     float foam = 0.0;
     if (phase >= 0.0) {
       vec2 offset = (uv - whirlpool.xy) / whirlpool.zw;
@@ -385,7 +387,7 @@ function softwareSurface(canvas) {
             }
             if (dream) {
               const longitude = u * tau;
-              const latitude = Math.PI * (.5 - v);
+              const latitude = Math.asin(Math.max(-1, Math.min(1, y * pitchCosine + z * pitchSine)));
               const curve = Math.sin(latitude * 9 + longitude * 2 + driftX) * 1.8;
               const folds = .5 + .26 * Math.sin(longitude * 6 - latitude * 8 + curve + driftY)
                 + .14 * Math.sin(longitude * 13 + latitude * 22 + curve)
@@ -397,7 +399,7 @@ function softwareSurface(canvas) {
             } else if (fog) {
               const longitude = Math.PI - u * tau;
               const offset = Math.abs(u - fogCenter);
-              const latitude = Math.PI * (.5 - v);
+              const latitude = Math.asin(Math.max(-1, Math.min(1, y * pitchCosine + z * pitchSine)));
               const polar = Math.abs(Math.sin(latitude));
               const coverage = retailFog
                 ? (1 - smoothStep(fogRadius * .63, fogRadius, Math.min(offset, 1 - offset))) *

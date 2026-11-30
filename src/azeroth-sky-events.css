@@ -1,0 +1,38 @@
+.worlds-sky-events-launch { padding:8px 11px; border:1px solid #817052; border-radius:5px; background:#171a1ded; color:#f2e2b6; font:600 11px/1.2 var(--sans,sans-serif); cursor:pointer; }
+.worlds-sky-events-launch:hover { background:#283749; }
+.azeroth-sky-events[hidden] { display:none; }
+.azeroth-sky-events { position:absolute; inset:0; z-index:40; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr); gap:18px; padding:24px 32px; color:#e6edf2; background:radial-gradient(ellipse at 50% 45%,#091a3266,#050c16dc); }
+.sky-events-header { display:flex; align-items:center; gap:24px; }
+.sky-events-header h2 { margin:0; font:400 clamp(24px,3vw,36px)/1.2 Georgia,serif; }
+.azeroth-sky-events button { border:1px solid #8c9daa66; border-radius:5px; padding:9px 12px; color:#e5ebee; background:#102034e8; cursor:pointer; }
+.azeroth-sky-events button:focus-visible,.azeroth-sky-events a:focus-visible,.azeroth-sky-events input:focus-visible { outline:2px solid #ead49c; outline-offset:4px; }
+.sky-event-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.sky-event-tabs [aria-selected="true"] { border-color:#d8c288; color:#ffe8ad; background:#29384c; }
+.sky-event-content { min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:12px; }
+.sky-event-art { position:relative; min-height:0; container-type:size; overflow:hidden; }
+.sky-event-white,.sky-event-blue { position:absolute; display:block; aspect-ratio:1; height:auto; top:50%; transform:translate(-50%,-50%); }
+.sky-event-white { width:min(75cqh,62cqw); left:calc(48% - var(--embrace-separation,0%)); }
+.sky-event-blue { width:min(31cqh,25cqw); left:calc(57% + var(--embrace-separation,0%)); top:57%; }
+.sky-event-details { text-align:center; max-width:760px; margin-inline:auto; font-size:13px; line-height:1.5; }
+.sky-event-details h3 { margin:0 0 6px; font:400 24px/1.2 Georgia,serif; }
+.sky-event-details p { margin:0 0 12px; }
+.sky-event-details a { display:inline-block; color:#b6d9ef; margin:5px 10px; text-decoration:underline; }
+.sky-embrace-scrub { display:flex; align-items:center; justify-content:center; gap:14px; color:#c0cfda; font-size:12px; }
+.sky-embrace-scrub input { width:min(240px,40vw); accent-color:#adcfe4; }
+.sky-ysera-art { display:none; position:absolute; inset:0; align-items:center; justify-content:center; }
+.sky-ysera-art :is(svg,img) { display:block; width:100%; height:100%; object-fit:contain; }
+[data-event="ysera"] :is(.sky-event-white,.sky-event-blue,.sky-embrace-scrub,.sky-event-lore) { display:none; }
+[data-event="ysera"] .sky-ysera-art { display:flex; }
+[data-event="red-moon"] :is(.sky-event-blue,.sky-embrace-scrub) { display:none; }
+[data-event="red-moon"] .sky-event-white { left:50%; filter:sepia(1) saturate(4) hue-rotate(315deg) brightness(.8); }
+@media(max-width:650px) {
+ .azeroth-sky-events { padding:16px; gap:12px; }
+ .sky-events-header { gap:14px; }
+ .sky-events-header h2 { font-size:23px; }
+ .sky-events-header button { padding:8px; font-size:11px; }
+ .sky-event-tabs { gap:5px; }
+ .sky-event-tabs button { font-size:11px; padding:8px; }
+ .sky-event-details { font-size:12px; }
+ .sky-event-details h3 { font-size:22px; }
+ .sky-embrace-scrub { gap:8px; font-size:10px; }
+}

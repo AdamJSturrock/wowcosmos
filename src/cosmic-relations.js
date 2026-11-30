@@ -145,7 +145,7 @@ export function addCosmicRelations(element, selectWorld) {
   element.append(launcher);
   document.body.append(dialog);
   return {
-    open,
+    open, launcher,
     refresh(destinations) {
       available = destinations;
       if (dialog.open) showTopic(current);

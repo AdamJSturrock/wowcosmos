@@ -1,6 +1,7 @@
 import { clipForeverEasternKingdoms } from './forever-eastern-coast.js';
 import { kalimdorShoreline } from './kalimdor-shoreline.js';
 import { restoreRetailTeldrassil } from './retail-teldrassil.js';
+import { relocateTolBaradOverview } from './retail-tol-barad-coasts.js';
 
 // Broad windows keep the paper frame and corner illustrations outside the
 // pigment classifier. Islands have their own windows so smaller components
@@ -235,6 +236,7 @@ export function maskRegion(image, region, editionId, landRings = []) {
   }
   if (retail && id === 'kalimdor') restoreRetailTeldrassil(context, image, width, height);
   if (retail && id === 'eastern-kingdoms') {
+    relocateTolBaradOverview(context, image, width, height);
     // The first title letters cross open water above Vashj’ir. Follow the
     // dry edge through that strip so the letters cannot become land.
     context.save();

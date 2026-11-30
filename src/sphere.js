@@ -24,22 +24,26 @@ export function wrappedLayerLefts(left, width, frameLeft, frameWidth) {
   return Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => left + (first + index) * span);
 }
 
+// Inverse Mercator lets the two local axes shrink by the same factor as
+// meridians converge. The chart finishes before the geographic poles.
+const chartLatitude = y => Math.atan(Math.sinh((originY - y) * latitudeScale));
+export const chartAxisRatio = longitudeScale / latitudeScale;
+
 export const initialView = { yaw: .1, pitch: .04, scale: 1 };
 export function centeredView(x, y, scale) {
   return {
     yaw: normalizeYaw((x - originX) * longitudeScale),
-    pitch: Math.max(-1.3, Math.min(1.3, (originY - y) * latitudeScale)),
+    pitch: Math.max(-1.3, Math.min(1.3, chartLatitude(y))),
     scale,
   };
 }
 
 export const normalizeYaw = yaw => Math.atan2(Math.sin(yaw), Math.cos(yaw));
 
-// World coordinates live on an equirectangular chart. Rotate the corresponding
-// unit vector into camera space, then project the visible hemisphere.
+// Rotate the chart’s unit vector into camera space and project the visible hemisphere.
 export function projectSphere(x, y, view) {
   const lon = (x - originX) * longitudeScale - view.yaw;
-  const lat = (originY - y) * latitudeScale;
+  const lat = chartLatitude(y);
   const cosine = Math.cos(lat);
   const axisY = Math.sin(lat);
   const axisZ = cosine * Math.cos(lon);
@@ -56,9 +60,9 @@ export function unprojectSphere(x, y, view, cosine = Math.cos(view.pitch), sine 
   const squared = x * x + y * y;
   if (squared > 1) return null;
   const z = Math.sqrt(1 - squared);
-  const lat = Math.asin(Math.max(-1, Math.min(1, y * cosine + z * sine)));
+  const north = Math.max(-.9999999, Math.min(.9999999, y * cosine + z * sine));
   const lon = normalizeYaw(Math.atan2(x, z * cosine - y * sine) + view.yaw);
-  return [originX + lon / longitudeScale, originY - lat / latitudeScale];
+  return [originX + lon / longitudeScale, originY - Math.atanh(north) / latitudeScale];
 }
 
 export function subdividePath(points, maxLength = 7) {

@@ -296,50 +296,40 @@
   text-shadow: 0 2px 4px #080d12;
 }
 .index-open .brand-mark { width: 32px; height: 32px; }
-.index-heading .explorer-brand { width: min(210px, 82%); }
+.index-heading .explorer-brand { flex: 1; min-width: 0; }
 .explorer-lockup {
-  display: grid;
-  width: 100%;
-  justify-items: center;
-  isolation: isolate;
-  filter: drop-shadow(0 3px 4px #080a09bc);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #f1d59b;
 }
-.explorer-lockup img { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
-.explorer-plaque {
-  --plaque-shape: polygon(0 4%, 10% 10%, 90% 10%, 100% 4%, 96% 29%, 94% 63%, 88% 87%, 72% 97%,
-    57% 97%, 50% 100%, 43% 97%, 28% 97%, 12% 87%, 6% 63%, 4% 29%);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 62%;
-  min-height: 28px;
-  margin-top: -6%;
-  padding: 6px 5px 3px;
-  color: #f8d78d;
-  background: linear-gradient(170deg, #351b0b 9%, #b6772d 43%, #ffe7a0 54%, #754422 63%, #241209 75%, #c89244 90%);
-  clip-path: var(--plaque-shape);
-  font: 700 clamp(13px, 1.2vw, 17px)/1.05 var(--title);
-  letter-spacing: .08em;
+.explorer-lockup img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px #080c0c);
+}
+.explorer-wordmark { display: grid; justify-items: start; }
+.explorer-wordmark small {
+  margin: 0 0 3px 1px;
+  color: #c9bea5;
+  font: 600 8px/1 var(--sans);
+  letter-spacing: .19em;
   text-transform: uppercase;
 }
-.explorer-plaque::before {
-  content: '';
-  position: absolute;
-  inset: 2px 3px 3px;
-  clip-path: var(--plaque-shape);
-  background: radial-gradient(ellipse at 50% 12%, #315762c9, transparent 80%), linear-gradient(#141a29, #092a38 64%, #081a24);
-  box-shadow: inset 0 -2px 4px #020910c9;
+.explorer-wordmark strong {
+  color: #f1d59b;
+  font: 600 26px/1 var(--title);
+  letter-spacing: .025em;
 }
-.explorer-plaque > span {
-  position: relative;
-  background: linear-gradient(#fff2b9 20%, #eac572 49%, #c28538 52%, #f3cc73 85%);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 0 #271309) drop-shadow(0 1px 1px #0a0a10);
+.index-open .explorer-lockup { gap: 5px; }
+.index-open .explorer-lockup img { width: 32px; height: 32px; }
+.index-open .explorer-wordmark small { display: none; }
+.index-open .explorer-wordmark strong { font-size: 15px; }
+@media (max-width: 640px) {
+  .index-open .explorer-wordmark { display: none; }
 }
-.index-open .explorer-lockup { width: 72px; }
-.index-open .explorer-plaque { width: 68%; min-height: 12px; padding: 3px 2px 2px; font-size: 7px; letter-spacing: .035em; }
-.index-open .explorer-plaque::before { inset: 1px 1.5px; }
 
 #retail-projection, #placement-region-select {
   min-width: 0;

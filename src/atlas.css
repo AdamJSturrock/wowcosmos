@@ -511,3 +511,102 @@ button { cursor: pointer; }
   text-anchor: middle; font: 600 14px Georgia, serif; letter-spacing: .14em;
   fill: #4d3926; stroke: #d4bc8450; paint-order: stroke; stroke-width: .7px;
 }
+
+/* Map inscriptions are independent of the source artwork and its controls. */
+.globe-overlay .atlas-continent-label {
+  font: 700 clamp(12px, 1.5vw, 21px) Baskerville, Georgia, serif;
+  text-anchor: middle;
+  text-transform: uppercase;
+  letter-spacing: .11em;
+  fill: #382915;
+  stroke: #e9c990a0;
+  stroke-width: 1.5px;
+  paint-order: stroke;
+}
+.globe-overlay .map-target:is(:hover, :focus-visible) .atlas-continent-label { fill: #fff3d2; stroke: #372816; }
+.globe-overlay .region-label-pin, .globe-overlay .region-pin-hit { visibility: hidden; }
+.globe-overlay .atlas-continent-pin + .region-pin-hit { visibility: visible; }
+.globe-overlay .region-label-pin { fill: #f0d393; stroke: #2a2c2a; stroke-width: 1.5px; pointer-events: none; }
+.globe-overlay .region-pin-hit { fill: transparent; pointer-events: all; }
+[data-labels="off"] :is(.globe-label, .globe-overlay text:not(.capital-pin text), .argus-formation-label) {
+  visibility: hidden;
+  pointer-events: none;
+}
+[data-labels="off"] .globe-overlay :is(.region-label-pin, .region-pin-hit) { visibility: visible; }
+
+.wandering-isle-route {
+  fill: none;
+  stroke: #f2d496;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+  opacity: .78;
+  pointer-events: none;
+}
+
+.realm-sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  display: none;
+}
+[data-realm]:not([data-realm=""]) .realm-sky { display: block; }
+.realm-sky::before, .realm-sky::after {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  background-size: cover;
+  background-position: center;
+}
+[data-realm="deepholm"] {
+  --realm-light: #be9360;
+  --realm-atmosphere: radial-gradient(ellipse at 75% 90%, #614130 0%, transparent 54%), radial-gradient(ellipse at 15% 30%, #5b4b38, #0d101d 68%);
+}
+[data-realm="water"] {
+  --realm-light: #b9efee;
+  --realm-atmosphere: conic-gradient(from 148deg at 43% -24%, #57d2d58c, #11476a40 5deg, #61d7de4d 13deg, #134b62 22deg, #4ab6da45 29deg, #0d1936 47deg, #0a162d 90deg), radial-gradient(ellipse at top, #137a91, #030c19 78%);
+  --realm-overlay: repeating-radial-gradient(ellipse at 45% -45%, transparent 0 5.2%, #75dfe720 5.6% 5.9%, transparent 6.3% 7.2%);
+}
+[data-realm="fire"] {
+  --realm-light: #ffb65a;
+  --realm-atmosphere: radial-gradient(ellipse at 67% 104%, #a53217 0%, transparent 47%), radial-gradient(ellipse at 27% 65%, #592417, #170e19 65%);
+  --realm-overlay: radial-gradient(ellipse at 67% 81%, #ff71302b, transparent 43%), radial-gradient(ellipse at 19% 61%, #fe671c3e, transparent 29%);
+}
+[data-realm="telogrus-rift"], [data-realm="karesh"] {
+  --realm-light: #ad77ff;
+  --realm-atmosphere: url('./telogrus-sky.webp');
+  --realm-overlay: radial-gradient(ellipse at 70% 55%, #6123af3d, transparent 45%);
+}
+[data-realm="timeways"] {
+  --realm-light: #e7a9f2;
+  --realm-atmosphere: url('./timeways-sky.webp');
+  --realm-overlay: radial-gradient(ellipse at 62% 55%, #bc32d529, transparent 54%);
+}
+.realm-sky::before { background-image: var(--realm-atmosphere); animation: realm-drift 49s ease-in-out infinite alternate; }
+.realm-sky::after { background-image: var(--realm-overlay); animation: realm-drift 23s ease-in-out infinite alternate-reverse; }
+.realm-sky i {
+  position: absolute;
+  left: var(--x); top: var(--y);
+  width: var(--size); height: var(--size);
+  border-radius: 50%;
+  background: var(--realm-light);
+  box-shadow: 0 0 9px var(--realm-light);
+  opacity: .46;
+  animation: realm-particles var(--pace) var(--delay) ease-in-out infinite;
+}
+[data-realm="deepholm"] .realm-sky i { border-radius: 0; transform: rotate(42deg); }
+[data-realm="water"] .realm-sky i { background: transparent; border: 1px solid var(--realm-light); }
+[data-realm="karesh"] .realm-sky { background: radial-gradient(ellipse at 82% 26%, #a959cc68, #534bab22 4%, transparent 16%); }
+@keyframes realm-drift {
+  from { transform: translate(-2%, -1%) scale(1.07); opacity: .84; }
+  to { transform: translate(2%, 1%) scale(1.12); opacity: 1; }
+}
+@keyframes realm-particles {
+  0% { opacity: 0; transform: translate(0, 42px) scale(.45); }
+  35% { opacity: .55; }
+  100% { opacity: 0; transform: translate(25px, -105px) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .realm-sky::before, .realm-sky::after, .realm-sky i { animation: none; }
+}

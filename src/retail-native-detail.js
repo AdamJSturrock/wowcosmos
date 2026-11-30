@@ -52,6 +52,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   const centerX = left + width * .5;
   const frames = atlas.regions.filter(region => available(region.id)).flatMap(region => {
     const targets = catalog.targets.get(region.id);
+    const regionShore = region.id === 'pandaria' ? atlas.base.regions.get(region.id)?.image : undefined;
     const places = targets.map(({ zone }) => activeChart(zone));
     places.push(...cities.filter(place => place.region === region.id));
     return places.filter(place => place.image && place.kind !== 'portal').flatMap(place => {
@@ -64,7 +65,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
       const parent = place.layout && catalog.zoneById.get(place.layout.zone);
       const cityOverlay = place.kind === 'capital' && Boolean(parent);
       const parentFrame = cityOverlay ? localZoneChart(region, parent) : undefined;
-      return [{ region, place, frame, target, cityOverlay, parentFrame }];
+      return [{ region, place, frame, target, cityOverlay, parentFrame, regionShore }];
     });
   });
   const surfaceFeatures = [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])]

@@ -75,6 +75,19 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
     canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time));
 
+const labelsPreference = 'atlas-map-labels';
+const labelToggles = [document.querySelector('#labels-toggle'), worldsScene.labelToggle];
+function setLabels(show) {
+  mapShell.dataset.labels = show ? 'on' : 'off';
+  for (const toggle of labelToggles) toggle.setAttribute('aria-pressed', show);
+}
+setLabels(localStorage.getItem(labelsPreference) !== 'off');
+for (const toggle of labelToggles) toggle.addEventListener('click', () => {
+  const show = mapShell.dataset.labels === 'off';
+  localStorage.setItem(labelsPreference, show ? 'on' : 'off');
+  setLabels(show);
+});
+
 function currentPlace() {
   return state.catalog.zoneById.get(state.city || state.zone) || state.catalog.regionById.get(state.region);
 }
