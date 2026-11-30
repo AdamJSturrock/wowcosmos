@@ -28,7 +28,7 @@
   position: absolute;
   z-index: 2;
   inset: 17px auto auto 18px;
-  max-width: calc(100% - 36px);
+  max-width: calc(100% - 36px - var(--lore-toggle-space));
   display: flex;
   align-items: center;
   gap: 6px;
@@ -151,7 +151,7 @@
   .map-navigation {
     top: 10px;
     left: 10px;
-    max-width: calc(100% - 20px);
+    max-width: calc(100% - 20px - var(--lore-toggle-space));
   }
   .workspace:not([data-index-open="true"]) .map-brand { display: flex; }
   .map-home { display: none; }
@@ -252,11 +252,11 @@
   white-space: nowrap;
   scrollbar-width: thin;
 }
-@media (min-width: 781px) {
-  .map-shell:has(.map-tools:not([hidden])) .map-navigation { max-width: calc(100% - 390px); }
+@media (min-width: 1051px) {
+  .map-tools { right: calc(18px + var(--lore-toggle-space)); }
+  .map-shell:has(.map-tools:not([hidden])) .map-navigation { max-width: calc(100% - 390px - var(--lore-toggle-space)); }
 }
 @media (min-width: 781px) and (max-width: 1050px) {
-  .map-shell:has(.map-tools:not([hidden])) .map-navigation { max-width: calc(100% - 36px); }
   .map-tools { top: 60px; }
   .globe-inset { top: 99px; }
 }

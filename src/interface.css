@@ -50,7 +50,7 @@ body { background: var(--chrome-ink); }
 .search-wrap input::placeholder { color: var(--chrome-muted); }
 
 :is(.atlas-header-button, .breadcrumbs, .map-tools button, .map-controls button,
-  .worlds-tools > button, .worlds-camera-reset, #place-lore-close) {
+  .worlds-tools > button, .worlds-camera-reset) {
   border: 1px solid var(--chrome-edge);
   border-radius: 6px;
   background: linear-gradient(var(--chrome-raised), var(--chrome-panel));
@@ -59,7 +59,7 @@ body { background: var(--chrome-ink); }
 }
 
 :is(.atlas-header-button, .map-tools button, .map-controls button,
-  .worlds-tools > button, .worlds-camera-reset, #place-lore-close):hover {
+  .worlds-tools > button, .worlds-camera-reset):hover {
   border-color: var(--chrome-focus);
   background: var(--chrome-hover);
   color: var(--chrome-accent);
@@ -133,7 +133,7 @@ body { background: var(--chrome-ink); }
 }
 
 @media (max-width: 780px) {
-  :is(.atlas-header-button, .about-close, #place-lore-close) {
+  :is(.atlas-header-button, .about-close) {
     width: 44px;
     height: 44px;
   }

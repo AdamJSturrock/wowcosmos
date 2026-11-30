@@ -1,16 +1,16 @@
 .worlds-browser, .worlds-view-picker, .worlds-tools-more { display: none; }
 
 @media (max-width: 689px) {
-  .map-shell[data-worlds="true"] { --worlds-view-picker-width: 128px; }
+  .map-shell[data-worlds="true"] { --worlds-view-picker-width: clamp(106px, calc(100vw - 214px), 128px); }
   .map-shell[data-worlds="true"]:has(.worlds-view-picker:not([hidden])) > .map-navigation {
-    max-width: calc(100% - var(--worlds-view-picker-width) - 26px);
+    max-width: calc(100% - var(--worlds-view-picker-width) - 26px - var(--lore-toggle-space));
   }
   .map-shell[data-worlds="true"] .map-navigation .breadcrumbs { padding-inline: 7px; }
 
   .worlds-view-picker {
     position: absolute;
     z-index: 35;
-    inset: 8px 10px auto auto;
+    inset: 8px calc(10px + var(--lore-toggle-space)) auto auto;
     display: flex;
     width: var(--worlds-view-picker-width);
     padding: 2px;
@@ -20,9 +20,9 @@
   }
   .worlds-view-picker button {
     flex: 1;
-    min-width: 52px;
+    min-width: 0;
     min-height: 44px;
-    padding-inline: 8px;
+    padding-inline: 4px;
     border: 1px solid transparent;
     border-radius: 5px;
     color: var(--chrome-text);

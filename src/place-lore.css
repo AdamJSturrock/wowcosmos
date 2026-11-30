@@ -1,12 +1,34 @@
 .map-actions { display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: center; margin-top: 9px; pointer-events: none; }
 .map-actions > button { pointer-events: auto; }
-.place-lore {
+.map-shell {
+  --lore-toggle-width: 88px;
+  --lore-toggle-space: calc(var(--lore-toggle-width) + 6px);
+}
+.place-lore-dock {
   position: absolute;
   z-index: 3;
-  top: 66px;
-  right: 19px;
+  top: 17px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
   width: min(360px, 44%);
-  max-height: calc(100% - 224px);
+  max-height: calc(100% - 170px);
+  pointer-events: none;
+}
+.place-lore-dock > * { pointer-events: auto; }
+#place-lore-toggle {
+  width: var(--lore-toggle-width);
+  justify-content: space-between;
+  gap: 6px;
+  padding-inline: 8px;
+  font-size: 12px;
+  font-weight: 650;
+}
+#place-lore-toggle[aria-expanded="true"] .place-lore-indicator path:last-child { visibility: hidden; }
+.place-lore {
+  width: 100%;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 19px 21px 22px;
@@ -17,20 +39,8 @@
   color: #e9e7dc;
   scrollbar-width: thin;
 }
-.place-lore-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .place-lore-context { margin: 0 0 6px; color: #e8c686; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .11em; }
 .place-lore h2 { margin: 0; color: #ffedc8; font: 600 26px/1.14 var(--title); }
-#place-lore-close {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border: 1px solid #5c6160;
-  border-radius: 4px;
-  background: #19252d;
-  color: #f0dfbd;
-  font-size: 20px;
-}
-#place-lore-close:hover { border-color: var(--gold); }
 .place-lore-content > p { margin: 12px 0 0; color: #d3d8db; font-size: 13px; line-height: 1.52; }
 .place-lore-content > .place-lore-lead { color: #f4ebd7; font-size: 15px; line-height: 1.44; }
 .place-lore section { margin-top: 17px; padding-top: 11px; border-top: 1px solid #79858845; }
@@ -55,11 +65,11 @@
 .place-lore nav a span { color: #d9b77f; font-size: 16px; }
 .place-lore-footer { display: grid; gap: 8px; margin-top: 14px; }
 .place-lore-footer .place-lore-references { margin-top: 0; }
-.workspace[data-cinematic] .place-lore, .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) .place-lore { display: none; }
+.workspace[data-cinematic] .place-lore-dock { display: none; }
 @media (max-width: 780px) {
-  .place-lore { top: auto; bottom: 10px; inset-inline: 10px; width: auto; max-height: min(46%, 430px); padding: 14px 16px 17px; }
+  .place-lore-dock { top: 10px; right: 10px; width: min(360px, calc(100% - 20px)); max-height: min(calc(46% + 50px), 480px); }
+  .place-lore { padding: 14px 16px 17px; }
   .place-lore h2 { font-size: 22px; }
-  #place-lore-close { width: 40px; height: 40px; }
   .place-lore nav a { min-height: 40px; }
 }
 

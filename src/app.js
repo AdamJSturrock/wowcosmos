@@ -46,9 +46,9 @@ const mapStatus = document.querySelector('#map-status');
 const directory = document.querySelector('#directory');
 const search = document.querySelector('#search');
 const detail = document.querySelector('#detail');
-const lorePanel = document.querySelector('#place-lore');
-const loreToggle = document.querySelector('#place-lore-toggle');
-const loreClose = document.querySelector('#place-lore-close');
+const loreDock = document.querySelector('.place-lore-dock');
+const lorePanel = loreDock.querySelector('#place-lore');
+const loreToggle = loreDock.querySelector('#place-lore-toggle');
 const loreFooter = lorePanel.querySelector('.place-lore-footer');
 const paintLoreGallery = createLoreGallery(lorePanel.querySelector('.place-lore-media'));
 const loreReferences = lorePanel.querySelector('.place-lore-references');
@@ -227,7 +227,7 @@ function selectWorld(id, trigger) {
     setPlaceLore(true, false);
   }
   if (!state.worlds && trigger?.hasAttribute('data-browse-object')) {
-    (lorePanel.hidden ? loreToggle : loreClose).focus({ preventScroll: true });
+    loreToggle.focus({ preventScroll: true });
   }
 }
 
@@ -465,7 +465,7 @@ function setPlaceLore(open, moveFocus = true) {
   loreToggle.setAttribute('aria-expanded', open);
   if (open) renderPlaceLore();
   else share.close();
-  if (moveFocus) (open ? loreClose : loreToggle).focus({ preventScroll: true });
+  if (moveFocus) loreToggle.focus({ preventScroll: true });
 }
 
 function renderPlaceLore() {
@@ -513,13 +513,12 @@ function renderPlaceLore() {
 }
 
 loreToggle.addEventListener('click', () => setPlaceLore(lorePanel.hidden));
-loreClose.addEventListener('click', () => setPlaceLore(false));
 lorePanel.addEventListener('click', event => {
   clickAction(event);
-  if (!lorePanel.hidden && event.defaultPrevented) loreClose.focus({ preventScroll: true });
+  if (!lorePanel.hidden && event.defaultPrevented) loreToggle.focus({ preventScroll: true });
 });
-lorePanel.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
+loreDock.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || lorePanel.hidden) return;
   event.stopPropagation();
   setPlaceLore(false);
 });

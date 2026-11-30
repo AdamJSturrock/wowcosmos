@@ -402,11 +402,11 @@
 
 .globe-view[data-handoff] { background: transparent; }
 .globe-view[data-handoff='preparing'] { visibility: hidden; }
-.map-shell:has(.globe-view[data-handoff='preparing']) > :is(.map-title,.place-lore,.map-controls,.map-tools) { visibility: hidden; }
-.map-shell:has(.worlds-scene[data-handoff='opening']) > :is(.map-title,.place-lore,.map-controls,.map-tools) {
+.map-shell:has(.globe-view[data-handoff='preparing']) > :is(.map-title,.place-lore-dock,.map-controls,.map-tools) { visibility: hidden; }
+.map-shell:has(.worlds-scene[data-handoff='opening']) > :is(.map-title,.place-lore-dock,.map-controls,.map-tools) {
   animation: world-markers-handoff 630ms ease both;
 }
-.map-shell:has(.worlds-scene[data-handoff='closing']) > :is(.map-title,.place-lore,.map-controls,.map-tools) {
+.map-shell:has(.worlds-scene[data-handoff='closing']) > :is(.map-title,.place-lore-dock,.map-controls,.map-tools) {
   animation: world-markers-handoff 630ms ease both reverse;
 }
 .globe-view[data-handoff] .globe-sky { transition: none; }
@@ -654,7 +654,7 @@
   position: absolute;
   z-index: 35;
   top: 17px;
-  right: 18px;
+  right: calc(18px + var(--lore-toggle-space));
   display: flex;
   gap: 6px;
   pointer-events: none;
@@ -673,7 +673,7 @@
   }
 }
 @media (max-width: 780px) {
-  .worlds-tools { top: 51px; right: 10px; gap: 4px; }
+  .worlds-tools { top: 60px; right: 10px; gap: 4px; }
   .worlds-tools > button { padding: 7px 8px; }
 }
 [data-labels="off"] :is(.worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
