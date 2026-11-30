@@ -142,6 +142,11 @@ function bookDetail(book) {
             ${preview ? `<a href="${escape(preview.url)}" class="library-preview-open" data-preview-provider="${preview.provider}" target="_blank" rel="noopener noreferrer">Read a preview</a>` : ''}
             ${book.sourceUrl ? `<a href="${escape(book.sourceUrl)}" target="_blank" rel="noopener noreferrer">Edition source <span aria-hidden="true">↗</span></a>` : ''}
           </div>
+          <div class="book-share" hidden>
+            <button type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m8.6 10.6 6.8-4.2m-6.8 7 6.8 4.2"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg> Share book</button>
+            <span role="status"></span>
+            <input type="url" aria-label="Book link" readonly hidden>
+          </div>
           ${book.category === 'Tabletop' ? '<p class="book-continuity">Tabletop roleplaying material belongs to a separate continuity from the games.</p>' : ''}
         </div>
       </article>
@@ -175,7 +180,7 @@ export function renderLibraryPage(origin, book) {
   <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="/src/library.css">
   <script type="module" src="/src/library-covers.js"></script>
-  ${book ? '' : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>'}
+  ${book ? '<script type="module" src="/src/library-share.js"></script>' : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>'}
   ${book && bookPreviews[book.id] ? '<script type="module" src="/src/library-preview.js"></script>' : ''}
 </head>
 <body>
