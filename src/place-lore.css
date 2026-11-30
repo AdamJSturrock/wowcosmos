@@ -65,6 +65,7 @@
 
 .lore-gallery { margin: 14px 0 0; }
 .lore-gallery-art {
+  width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid #79678f;
@@ -79,6 +80,7 @@
   justify-content: space-between;
   gap: 6px;
   min-height: 22px;
+  padding-top: 4px;
   color: var(--chrome-muted, #bdb2c8);
   font-size: 11px;
 }

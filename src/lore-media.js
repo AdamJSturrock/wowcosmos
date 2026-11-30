@@ -63,20 +63,23 @@ export function loreReferences(sources) {
   });
 }
 
-function mapCredit(image) {
-  const url = new URL(image, import.meta.url);
-  if (url.hostname === 'wow.zamimg.com') return 'Blizzard map via Wowhead';
-  if (url.hostname === 'gearhunter.net') return 'Blizzard map via GearHunter';
-  if (url.hostname === 'wowforeveratlas.com') return 'Blizzard map via WoW Forever Atlas';
-  if (url.hostname.endsWith('wiki.gg')) return 'Blizzard map via Warcraft Wiki';
-  if (url.hostname === 'forever.azerpug.com') return 'Blizzard map via AzerPUG';
-  return 'Atlas map artwork';
-}
+const chartProviders = {
+  'wow.zamimg.com': 'Wowhead',
+  'gearhunter.net': 'GearHunter',
+  'wowforeveratlas.com': 'WoW Forever Atlas',
+  'warcraft.wiki.gg': 'Warcraft Wiki',
+  'forever.azerpug.com': 'AzerPUG',
+};
 
-function chartArtwork(place, name) {
+function chartArtwork(place, name, article) {
   if (!place?.image) return;
-  const link = readableReference(place.art) || readableReference(place.source);
-  return { image: place.image, name: `Map of ${name}`, credit: mapCredit(place.image), url: link?.href, chart: true };
+  const link = readableReference(place.art) || readableReference(place.source) || readableReference(article);
+  const imageProvider = chartProviders[new URL(place.image, import.meta.url).hostname];
+  const sourceProvider = place.art && chartProviders[new URL(place.art, import.meta.url).hostname];
+  const provider = imageProvider || sourceProvider;
+  const credit = place.generatedChart ? 'WoWCosmos · Illustrated map'
+    : provider ? `Blizzard map via ${provider}` : 'Atlas map artwork';
+  return { image: place.image, name: `Map of ${name}`, credit, url: link?.href, chart: true };
 }
 
 export function placeMedia({ id, place, region, catalog, expansion, source }) {
@@ -89,7 +92,7 @@ export function placeMedia({ id, place, region, catalog, expansion, source }) {
   const key = place?.region ? place.region + '/' + id : id;
   const wikiImage = wikiLoreMedia[key];
   if (art) frames.push({ image: asset(`lore-${art[0]}`), name: place?.name || id, credit: blizzard, url: blizzardMedia + art[1] });
-  if (wikiImage) {
+  if (wikiImage?.[0]) {
     const [image, file, , author] = wikiImage;
     frames.push({ image, name: place.name, url: file, credit: `${author} · Warcraft Wiki` });
   }
@@ -97,7 +100,7 @@ export function placeMedia({ id, place, region, catalog, expansion, source }) {
     const image = asset(`social-galaxy-${expansion.id}`);
     frames.push({ image, name: `Great Dark Beyond in ${expansion.name}`, credit: 'WoWCosmos atlas view', url: image });
   }
-  const chart = chartArtwork(place, place?.name) || chartArtwork(region, region?.name) ||
+  const chart = chartArtwork(place, place?.name, wikiImage?.[2]) || chartArtwork(region, region?.name, wikiLoreMedia[region?.id]?.[2]) ||
     (id !== 'worlds' && chartArtwork(catalog, 'Azeroth'));
   if (chart) frames.push(chart);
   const onAzeroth = id !== 'worlds' && (place?.world || region?.world || 'azeroth') === 'azeroth';
