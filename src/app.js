@@ -1111,7 +1111,7 @@ indexOpen.addEventListener('click', () => setIndex(true, true));
 indexClose.addEventListener('click', () => setIndex(false, true));
 indexOverlay.addEventListener('change', () => setIndex(!indexOverlay.matches, index.contains(document.activeElement)));
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]') && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
 setIndex(!indexOverlay.matches);
 const landingRoute = document.querySelector('meta[name="atlas-route"]')?.content;
