@@ -9,7 +9,7 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
 import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
-import { argusFocus, createArgusSurface, createPlanarCrust, drawCrustPreview, outlandPose } from './argus-surface.js';
+import { argusFocus, createArgusSurface, createPlanarCrust, crustWorlds, drawCrustPreview, outlandPose } from './argus-surface.js';
 import { createArgusFormation } from './argus-formation.js';
 import { createLegionInvasionPicker } from './legion-invasions.js';
 import { maskRegion } from './region-mask.js';
@@ -327,10 +327,9 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
   }).join('');
 }
 
-const crustPlanes = new Set(['outland', 'mardum', 'niskara']);
 
 function createPlanarSurface(canvas, region) {
-  if (crustPlanes.has(region.id)) return createPlanarCrust(canvas, region.id);
+  if (crustWorlds.has(region.id)) return createPlanarCrust(canvas, region.id);
   const map = createFlatMap(canvas);
   return {
     texture: map.texture,
@@ -1058,7 +1057,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       if (display?.standaloneChart) {
         const source = await imageAt(place?.image || region.image);
-        const image = place ? source : clipRealmArtwork(source, region.id);
+        const image = place || crustWorlds.has(display.id) ? source : clipRealmArtwork(source, region.id);
         install({ regions: new Map(), catalog }, [{ image, rect: regionChart(display) }], place ? 'zone' : 'region', place ? 1 : 0);
         return;
       }
@@ -1186,7 +1185,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth', time = 0) {
-    if (crustPlanes.has(destination)) {
+    if (crustWorlds.has(destination)) {
       let preview = outlandPreviews.get(canvas);
       if (!preview) {
         preview = { surface: createPlanarCrust(canvas, destination) };
@@ -1420,7 +1419,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const region = currentRegion();
     if (region?.projection === 'plane') {
       const density = flatPixels(region);
-      if (crustPlanes.has(region.id) && view.scale <= 1.7) {
+      if (crustWorlds.has(region.id) && view.scale <= 1.7) {
         const movement = 1.30 / Math.max(120, radius);
         if (region.id === 'outland') {
           flatPose.yaw = normalizeYaw(flatPose.yaw - dx * movement);

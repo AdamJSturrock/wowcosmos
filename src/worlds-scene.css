@@ -176,6 +176,10 @@
   font-size: clamp(13px, 1.5vw, 21px);
 }
 
+[data-world='dreadscar-rift'].worlds-body .worlds-name {
+  font: 600 clamp(9px, 1vw, 13px)/1.2 var(--sans, sans-serif);
+}
+
 .worlds-story {
   position: relative;
   display: block;

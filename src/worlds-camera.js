@@ -84,20 +84,26 @@ export function drawWorldConnections(context, width, height, layout, available, 
     context.fillStyle = shadow;
     context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
-  if (comparison) {
-    const [from, to] = comparison.map(point);
+  const dottedLink = (endpoints, color, bend, glow) => {
+    const [from, to] = endpoints.map(point);
     context.save();
     context.beginPath();
     context.moveTo(...from);
-    context.quadraticCurveTo((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + Math.min(width * .06, 48), ...to);
+    context.quadraticCurveTo((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + bend, ...to);
     context.setLineDash([2, 7]);
     context.lineCap = 'round';
     context.lineWidth = 2;
-    context.strokeStyle = '#b8d9ff';
-    context.shadowColor = '#79afff';
-    context.shadowBlur = 7;
+    if (glow) {
+      context.shadowColor = glow;
+      context.shadowBlur = 7;
+    }
+    context.strokeStyle = color;
     context.stroke();
     context.restore();
+  };
+  if (comparison) dottedLink(comparison, '#b8d9ff', Math.min(width * .06, 48), '#79afff');
+  if (available.has('dreadscar-rift') && available.has('argus') && layout['dreadscar-rift'] && layout.xerrath) {
+    dottedLink(['dreadscar-rift', 'xerrath'], '#e1bc83b8', Math.min(width * .085, height * .14));
   }
   for (const id of available) {
     if (['azeroth', 'karesh', 'predacea'].includes(id) || !layout[id]) continue;
