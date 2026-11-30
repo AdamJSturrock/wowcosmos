@@ -726,7 +726,7 @@
   border: 1px solid #8c7957;
   border-radius: 9px;
   color: #eee0c9;
-  background: #111b24f7;
+  background: #111b24;
   box-shadow: 0 9px 38px #030710bf;
   cursor: auto;
 }
@@ -776,4 +776,9 @@
 }
 @media (max-width: 690px) {
   .celestial-detail { right: 10px; bottom: 10px; max-height: 48%; width: min(295px, calc(100% - 20px)); }
+  .celestial-surface { width: min(174px, 100%); }
+  .worlds-nether > span { left: 18%; }
+  .map-shell:has(:is(.worlds-scene,.globe-view):not([hidden]) > .celestial-detail:not([hidden])) :is(.map-title,.map-controls) {
+    visibility: hidden;
+  }
 }

@@ -72,7 +72,7 @@ export function drawWorldConnections(context, width, height, layout, available, 
     context.save();
     context.beginPath();
     context.moveTo(...from);
-    context.lineTo(...to);
+    context.quadraticCurveTo((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + Math.min(width * .06, 48), ...to);
     context.setLineDash([2, 7]);
     context.lineCap = 'round';
     context.lineWidth = 2;

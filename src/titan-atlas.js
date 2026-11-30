@@ -33,7 +33,7 @@ export function titanLayout(compact) {
     const angle = -1.12 + index * .545;
     return [id, [x - Math.cos(angle) * width, y + Math.sin(angle) * height, compact ? .050 : .052]];
   }));
-  layout.sargeras = compact ? [.795, .092, .057] : [.807, .123, .057];
+  layout.sargeras = compact ? [.804, .134, .057] : [.807, .123, .057];
   Object.assign(layout, compact ? {
     'fanlindeskor': [.077,.128,.062], nathreza: [.949,.253,.059],
     'pale-lady': [.260,.158,.033], 'draenor-small-moon': [.307,.110,.022],

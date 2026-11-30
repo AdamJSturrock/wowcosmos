@@ -41,6 +41,7 @@ export function drawOrbitingMoons(canvas, orbits, elapsed, planetRadius, yaw = 0
     if (z < 0 && Math.hypot(x, y) * planetRadius < opaqueCenter + radius * 1.8) {
       ctx.beginPath();
       ctx.rect(0, 0, canvas.width, canvas.height);
+      ctx.moveTo(center + opaqueCenter, center);
       ctx.arc(center, center, opaqueCenter, 0, turn);
       ctx.clip('evenodd');
     }
