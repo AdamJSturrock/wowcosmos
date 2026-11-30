@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import opentype from 'opentype.js';
+import { libraryCoverLayer } from './library-card-cover.js';
 
 export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
@@ -41,6 +42,7 @@ function cacheFor(root) {
       artwork: new Map(),
       expansionLogos: new Map(),
       backdrops: new Map(),
+      libraryCovers: new Map(),
       logo: sharp(join(root, 'src/brand-lockup.webp')).resize(415, 139, { fit: 'inside' }).png().toBuffer(),
       panoramaLogo: sharp(join(root, 'src/brand-lockup.webp')).resize(252, 84, { fit: 'inside' }).png().toBuffer(),
       font: readFile(join(root, 'brand/social/cinzel.ttf')).then(bytes => opentype.parse(Uint8Array.from(bytes).buffer)),
@@ -386,7 +388,9 @@ export async function renderLibraryCard(book, projectRoot) {
     cache.backdrops.set(backdropPath, sharp(join(root, backdropPath))
       .resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover' }).jpeg({ quality: 93 }).toBuffer());
   }
-  const [backdrop, logo, font] = await Promise.all([cache.backdrops.get(backdropPath), cache.panoramaLogo, cache.font]);
+  const [backdrop, logo, font, cover] = await Promise.all([
+    cache.backdrops.get(backdropPath), cache.panoramaLogo, cache.font, libraryCoverLayer(book, cache.libraryCovers),
+  ]);
   const palette = {
     Novel: '#efc995', 'Lore & history': '#f0cf94', 'World guide': '#b6e1ce',
     'Comics & manga': '#eeb8c3', Anthology: '#e0ceff', Film: '#f4bc99', Tabletop: '#b9d5f0',
@@ -404,6 +408,7 @@ export async function renderLibraryCard(book, projectRoot) {
       <stop offset=".78" stop-color="#100a15" stop-opacity="0"/>
     </linearGradient></defs>
     <rect width="1200" height="630" fill="url(#library-shade)"/>
+${cover}
     <rect x="22" y="22" width="1156" height="586" rx="6" fill="none" stroke="${accent}" stroke-opacity=".45"/>
     <path d="M22 83V22H83M1117 22h61v61M22 547v61h61m1034 0h61v-61"
       fill="none" stroke="${accent}" stroke-opacity=".83" stroke-width="2"/>
