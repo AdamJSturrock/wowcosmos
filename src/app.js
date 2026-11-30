@@ -162,7 +162,7 @@ function replaceAtlasPath(path) {
 }
 
 function readPath(afterDeparture = false, hash = location.hash, cinematicCut = false) {
-  const parts = hash.slice(1).split('/');
+  const parts = (hash || '#retail/worlds').slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
   let [region, zone, capital] = parts;
@@ -224,7 +224,9 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
   state.route = null;
   currentDetail = null;
   setMapStatus();
-  return renderPage(true, cinematicCut);
+  const ready = renderPage(true, cinematicCut);
+  if (!hash && !state.cinematic) worldsScene.showMap();
+  return ready;
 }
 
 function followPath(path, immediate = false) {
@@ -446,8 +448,6 @@ function renderContext() {
   }
   chartLinks.hidden = !chartLinks.childElementCount;
   renderTimeline();
-  const homePath = pathFor('world');
-  for (const link of homeLinks) link.href = homePath;
   artwork.refresh();
   const { image } = artworkLocation();
   document.querySelector('#artwork-button').hidden = state.worlds || Boolean(region?.generatedChart);
@@ -670,7 +670,7 @@ function renderPage(reset = false, cinematicCut = false) {
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
-  if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
+  if (!state.cinematic) recordAtlasView(atlasUrl(location.hash ? shareHash() : ''), document.title);
   renderPlaceLore();
   updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();

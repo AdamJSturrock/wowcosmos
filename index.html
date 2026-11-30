@@ -31,7 +31,7 @@
     <aside id="index" class="index" aria-label="Atlas directory">
       <div class="index-top">
         <div class="index-heading">
-          <a class="brand atlas-brand" href="#world" aria-label="WoWCosmos home">
+          <a class="brand atlas-brand" href="/" aria-label="WoWCosmos home">
             <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
           </a>
           <button type="button" class="atlas-header-button about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.25h.01"/></svg></button>
@@ -48,13 +48,13 @@
         </div>
       </div>
       <div id="directory" class="directory"></div>
-      <footer class="index-footer">Fan-made atlas <span>·</span> <a href="https://news.blizzard.com/en-us/article/24315643/return-to-azeroth-in-world-of-warcraft-forever" target="_blank" rel="noopener">Blizzard’s world guide ↗</a></footer>
+      <footer class="index-footer">Fan-made atlas <span>·</span> <a href="/terms/">T&amp;Cs</a> <span>·</span> <a href="/privacy/">Privacy</a></footer>
     </aside>
     <div class="map-panel">
     <main class="map-shell" aria-label="Interactive atlas">
       <div class="map-navigation">
         <div class="map-brand">
-          <a class="brand atlas-brand map-home" href="#world" aria-label="WoWCosmos home">
+          <a class="brand atlas-brand map-home" href="/" aria-label="WoWCosmos home">
             <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
           </a>
           <button type="button" class="atlas-header-button about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.25h.01"/></svg></button>
@@ -223,7 +223,7 @@
     </form>
     <h2 id="about-title">About WoWCosmos</h2>
     <div class="about-creator">
-      <img src="/src/adam-sturrock.webp" alt="" width="240" height="240" loading="lazy">
+      <img src="/src/adam-sturrock-portrait.webp" alt="" width="240" height="240" loading="lazy">
       <div>
         <p>Made by</p>
         <h3>Adam Sturrock</h3>
@@ -247,7 +247,7 @@
       <p>Found something missing, broken, or wrong? <a href="https://github.com/AdamJSturrock/wowcosmos/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributions are welcome.</a></p>
     </div>
     <p class="about-attribution">WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.</p>
-    <button id="analytics-settings" class="analytics-settings" type="button" hidden>Analytics preferences</button>
+    <a class="analytics-settings" href="/privacy/#analytics">Analytics preferences</a>
   </dialog>
   <dialog id="atlas-finder" class="finder-dialog" aria-labelledby="finder-title">
     <div class="finder-shell">
@@ -276,14 +276,6 @@
       </article>
     </div>
   </dialog>
-  <aside id="analytics-notice" class="analytics-notice" aria-labelledby="analytics-heading" hidden>
-    <h2 id="analytics-heading">Optional analytics</h2>
-    <p>Google Analytics uses cookies to measure which atlas pages people visit. You can change your choice in About WoWCosmos.</p>
-    <div>
-      <button type="button" data-analytics-choice="declined">Decline</button>
-      <button type="button" data-analytics-choice="allowed">Allow analytics</button>
-    </div>
-  </aside>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>

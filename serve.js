@@ -6,6 +6,7 @@ import { libraryBookForPath, libraryIndexPath, renderLibraryIndex } from './scri
 import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
 import { libraryPath } from './src/library-paths.js';
+import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
@@ -32,6 +33,7 @@ createServer(async (request, response) => {
   }
 
   const discovery = siteDiscovery.get(path);
+  const policyPath = path.endsWith('/') ? path : path + '/';
   const book = libraryBookForPath(path);
   const entry = socialPageForPath(path === '/index.html' ? '/' : path);
   const card = socialCardForPath(path);
@@ -42,6 +44,8 @@ createServer(async (request, response) => {
     if (discovery) {
       const body = discovery.render(origin);
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
+    } else if (policyPages.has(policyPath)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin));
     } else if (book || path === libraryPath || path === libraryPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, book || undefined));
     } else if (path === libraryIndexPath) {

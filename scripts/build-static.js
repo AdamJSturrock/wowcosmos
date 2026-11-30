@@ -3,6 +3,7 @@ import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-ca
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
 import { bookPath, libraryPath } from '../src/library-paths.js';
+import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
@@ -26,6 +27,12 @@ await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(fil
 await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', output));
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
+
+for (const path of policyPages.keys()) {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), renderPolicyPage(path, origin));
+}
 
 await writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex());
 await Promise.all([undefined, ...libraryBooks].map(async book => {
