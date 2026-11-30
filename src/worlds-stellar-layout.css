@@ -6,7 +6,7 @@
   transform: translate(-50%, -50%);
 }
 
-.stellar-anchor[hidden], .has-moon-focus > .stellar-anchor,
+.stellar-anchor[hidden], .has-sky-events > .stellar-anchor,
 .worlds-scene[data-handoff] > .stellar-anchor {
   display: none;
 }
@@ -201,4 +201,21 @@
 @media (max-width: 690px) {
   .stellar-distant-world .stellar-caption { opacity: 0; }
   .stellar-distant-world:is(:hover, :focus-visible) .stellar-caption { opacity: 1; }
+}
+
+.stellar-comet {
+  display: block;
+  width: max(48px, var(--stellar-size));
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #f7dfb0;
+  background: transparent;
+}
+.stellar-comet-art { display: block; width: 100%; height: auto; pointer-events: none; }
+.stellar-comet .stellar-caption { top: 88%; font-size: clamp(9px, 1.15vw, 12px); }
+.stellar-comet:is(:hover, :focus-visible) { outline: 1px solid #ac9dc16e; outline-offset: 2px; z-index: 24; }
+@media (max-width: 540px) {
+  .stellar-comet[data-comet='draenor-comet'] .stellar-caption { opacity: 0; }
+  .stellar-comet[data-comet='draenor-comet']:is(:hover, :focus-visible) .stellar-caption { opacity: 1; }
 }

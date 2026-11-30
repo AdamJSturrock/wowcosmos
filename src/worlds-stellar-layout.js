@@ -68,25 +68,24 @@ function stellarButton(id, name, artwork, action) {
   button.type = 'button';
   button.className = 'stellar-anchor stellar-marker';
   button.dataset.stellar = id;
-  button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-label', name);
   const label = document.createElement('span');
   label.className = 'stellar-caption';
   label.textContent = name;
   button.append(artwork, label);
-  button.addEventListener('click', action);
+  button.addEventListener('click', () => action(button));
   return button;
 }
 
 export function addStellarLayout(element, { openRecord, openWorld }) {
   const hammer = stellarButton('turalyons-hammer', 'Turalyon’s Hammer', hammerArtwork(),
-    () => openRecord('turalyons-hammer'));
+    button => openRecord('turalyons-hammer', button));
   hammer.title = 'Turalyon’s Hammer · Illustrative constellation';
   const stars = suns.map(({ id, name, world, record }) => {
     const artwork = document.createElement('span');
     artwork.className = 'stellar-sun';
     artwork.setAttribute('aria-hidden', 'true');
-    return { id, world, node: stellarButton(id, name, artwork, () => openRecord(record)) };
+    return { id, world, node: stellarButton(id, name, artwork, button => openRecord(record, button)) };
   });
 
   const distantWorlds = [{ id: 'fyzandi', gate: 'azeroth' }, ...distantWorldPlacements].map(({ id, gate }) => {
@@ -95,7 +94,7 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     artwork.width = artwork.height = 156;
     artwork.setAttribute('aria-hidden', 'true');
     paintDistantWorld(artwork, entry);
-    const node = stellarButton(id, entry.name, artwork, () => openWorld(id));
+    const node = stellarButton(id, entry.name, artwork, button => openWorld(id, button));
     node.title = entry.name;
     if (id !== 'fyzandi') node.classList.add('stellar-distant-world');
     return { id, node, world: gate };
@@ -108,9 +107,8 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
   omensTitle.type = 'button';
   omensTitle.className = 'stellar-omens-title';
   omensTitle.textContent = 'Shadowmoon omens';
-  omensTitle.setAttribute('aria-haspopup', 'dialog');
   omensTitle.setAttribute('aria-label', 'Read Draenor’s Shadowmoon omens');
-  omensTitle.addEventListener('click', () => openRecord('shadowmoon-star-lore'));
+  omensTitle.addEventListener('click', () => openRecord('shadowmoon-star-lore', omensTitle));
   const row = document.createElement('div');
   row.className = 'stellar-omen-row';
   for (const [id, name, color, record] of omens) {
@@ -120,9 +118,8 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     omen.dataset.omen = id;
     omen.title = name;
     omen.setAttribute('aria-label', name);
-    omen.setAttribute('aria-haspopup', 'dialog');
     omen.style.setProperty('--omen-color', color);
-    omen.addEventListener('click', () => openRecord(record));
+    omen.addEventListener('click', () => openRecord(record, omen));
     row.append(omen);
   }
   group.append(omensTitle, row);
@@ -147,4 +144,30 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
       node.style.setProperty('--stellar-size', `${Math.round(size * unit)}px`);
     }
   };
+}
+
+export function paintStellarFocus(canvas, trigger) {
+  const context = canvas.getContext('2d');
+  const size = canvas.width;
+  const art = trigger?.querySelector('canvas');
+  if (art) {
+    const height = size * art.height / art.width;
+    context.drawImage(art, 0, (size - height) / 2, size, height);
+    return;
+  }
+  const omenGroup = trigger?.closest('.stellar-omens');
+  const lit = omenGroup ? [...omenGroup.querySelectorAll('.stellar-omen')] : [trigger];
+  for (const [index, item] of lit.entries()) {
+    const style = getComputedStyle(item);
+    const x = lit.length === 1 ? size / 2 : size * (.16 + index * .17);
+    const y = size * (lit.length === 1 ? .5 : .37 + .075 * ((index - 2) ** 2));
+    const radius = size * (lit.length === 1 ? .20 : .046);
+    const color = (style.getPropertyValue('--omen-color') || style.getPropertyValue('--star-body')).trim();
+    const glow = context.createRadialGradient(x, y, 0, x, y, radius * 1.9);
+    glow.addColorStop(0, '#fff5d6');
+    glow.addColorStop(.48, color);
+    glow.addColorStop(1, color + '00');
+    context.fillStyle = glow;
+    context.fillRect(x - radius * 2, y - radius * 2, radius * 4, radius * 4);
+  }
 }

@@ -7,11 +7,4 @@
 .distant-world-index canvas { width: 62px; height: 62px; }
 .distant-world-index strong { font: 650 14px/1.15 var(--title, Georgia, serif); }
 .distant-world-index small { color: #bbc7d7; font-size: 10px; }
-.distant-world-detail { display: flow-root; }
-.distant-world-detail h3 { margin: 12px 0 0; font: 600 27px var(--title, Georgia, serif); color: #f2ddaf; }
-.distant-world-detail canvas { float: right; width: min(35%, 180px); height: auto; margin: 0 0 10px 16px; }
-.distant-world-detail .distant-world-surface { color: #abb9cc; }
-.distant-world-detail button { padding: 7px 10px; border: 1px solid #8a7653; border-radius: 5px; background: #222838; color: #f2ddaf; font-weight: 600; cursor: pointer; }
-.distant-world-references { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 13px; }
-.distant-world-references a { color: #f2ddaf; font-size: 12px; }
 .distant-worlds [hidden] { display: none; }

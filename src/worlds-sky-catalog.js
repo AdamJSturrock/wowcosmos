@@ -25,11 +25,15 @@ const catalog = [
     entries: [
       ['Turalyon’s Hammer', 'Khadgar names this constellation while on Draenor. Arator points it out above Silvermoon in A Whisper of Warning, and Blood Ties describes it as barely visible from Outland. The atlas shows an illustrative pattern.',
         [darkPortal, ['A Whisper of Warning, p. 26', 'https://bnetcmsus-a.akamaihd.net/cms/template_resource/1PZND2M7A5OY1714690946816.pdf#page=26'], bloodTies], 'turalyons-hammer'],
-      ['The Staff, the Tome and the Seer', 'Medivh’s charts name three patterns in Draenor’s sky. Every 547 years, a reddish point appears inside the Tome, a comet crosses the Staff and a full moon aligns with the Seer.', [darkPortal]],
+      ['The Staff, the Tome and the Seer', 'Medivh’s charts name three patterns in Draenor’s sky. Every 547 years, a reddish point appears inside the Tome, a comet crosses the Staff and a full moon aligns with the Seer.', [darkPortal], 'draenor-constellations'],
       ['A Nightborne constellation', 'The Stars’ Design describes a spellblade patterned after a cherished Nightborne constellation. The item leaves the constellation unnamed.',
         [['The Stars’ Design', 'https://www.wowhead.com/item=139559/the-stars-design']]],
       ['Ysera’s constellation', 'Stars take the shape of a dragon as Ysera’s spirit rises above the Temple of Elune in Val’sharah.',
-        [['The Fate of Val’sharah', 'https://warcraft.wiki.gg/wiki/The_Fate_of_Val%27sharah']]],
+        [['Blizzard’s Val’sharah cinematic', 'https://www.youtube.com/watch?v=P4lRZ3mJQOM']]],
+      ['The Bear', 'The licensed Warcraft RPG mentions the Bear in its description of a furbolg amulet. This entry comes from the tabletop sourcebook.',
+        [['Magic & Mayhem, p. 127', 'https://public.ds003.info/wcbooks/rpg/Warcraft%20RPG%20-%20Magic%20_%20Mayhem.pdf']]],
+      ['Halls of Lightning star patterns', 'Astronomical artwork appears in the Halls of Lightning, including the celestial display at Loken’s throne. The patterns in the dungeon have no established in-universe names.',
+        [['Loken’s celestial display', 'https://warcraft.wiki.gg/wiki/Terrestrial_Watchtower']]],
       ['Shadowmoon alignments', 'Seer Kazal describes the sign of the emissary and alignments associated with arena combat, Apexis crystals and unusually capable small creatures.',
         [['Emissary of War', 'https://warcraft.wiki.gg/wiki/Emissary_of_War_(Warlords_of_Draenor)'], ['Seer Kazal’s other omens', 'https://warcraft.wiki.gg/wiki/Constellation#Seer_Kazal']], 'shadowmoon-alignments'],
     ],
@@ -38,13 +42,13 @@ const catalog = [
     id: 'comets',
     label: 'Comets',
     entries: [
-      ['An’shuul, the Cosmic Wanderer', 'Beacon to the Beyond opens gates to the Void and redirects An’shuul’s orbit. A second trinket calls it an abyssal comet.',
-        [['Beacon to the Beyond', 'https://www.wowhead.com/item=203963/beacon-to-the-beyond'], ['Screams of a Forgotten Sky', 'https://www.wowhead.com/spell=1242897/screams-of-a-forgotten-sky-anshuul']]],
-      ['An’xoth', 'One of the abyssal comets named by Screams of a Forgotten Sky. Its usual path is unknown.',
-        [['An’xoth’s item effect', 'https://www.wowhead.com/spell=1242875/screams-of-a-forgotten-sky-anxoth']]],
-      ['An’zuq', 'Another abyssal comet named by Screams of a Forgotten Sky. Its usual path is unknown.',
-        [['An’zuq’s item effect', 'https://www.wowhead.com/spell=1242895/screams-of-a-forgotten-sky-anzuq']]],
-      ['Draenor’s unnamed comet', 'Khadgar expects a comet to cross the Staff during the rare alignment Ner’zhul uses to open his portals. The novel leaves the comet unnamed.', [darkPortal]],
+      ['An’shuul, the Cosmic Wanderer', 'Beacon to the Beyond opens gates to the Void and redirects An’shuul’s orbit. Screams of a Forgotten Sky also names it as an abyssal comet. Its usual path is unknown.',
+        [['Beacon to the Beyond', 'https://www.wowhead.com/item=203963/beacon-to-the-beyond'], ['Screams of a Forgotten Sky', 'https://www.wowhead.com/spell=1242897/screams-of-a-forgotten-sky-anshuul']], 'anshuul'],
+      ['An’xoth', 'An abyssal comet named by Screams of a Forgotten Sky, a trinket from Dimensius in Manaforge Omega. Its usual path is unknown.',
+        [['An’xoth’s item effect', 'https://www.wowhead.com/spell=1242875/screams-of-a-forgotten-sky-anxoth'], ['Screams of a Forgotten Sky', 'https://www.wowhead.com/item=242399/screams-of-a-forgotten-sky']], 'anxoth'],
+      ['An’zuq', 'An abyssal comet named by Screams of a Forgotten Sky. Its usual path is unknown.',
+        [['An’zuq’s item effect', 'https://www.wowhead.com/spell=1242895/screams-of-a-forgotten-sky-anzuq'], ['Screams of a Forgotten Sky', 'https://www.wowhead.com/item=242399/screams-of-a-forgotten-sky']], 'anzuq'],
+      ['Draenor’s unnamed comet', 'Khadgar predicts that a comet will pass through the Staff as seen from Draenor. The crossing is part of the rare alignment Ner’zhul uses to open his portals.', [darkPortal], 'draenor-comet'],
     ],
   },
   {
@@ -70,6 +74,15 @@ const catalog = [
     ],
   },
 ];
+
+export function worldSkyRecord(id) {
+  for (const category of catalog) {
+    const match = category.entries.find(entry => entry[3] === id);
+    if (!match) continue;
+    const [name, description, sources] = match;
+    return { name, description, sources, category: category.label };
+  }
+}
 
 export function addSkyCatalog(element) {
   const launcher = document.createElement('button');
