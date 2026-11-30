@@ -1,18 +1,19 @@
 const depths = {
   azeroth: 0, sun: -.53, draenor: -.37, 'emerald-dream': .22, shadowlands: .26,
   outland: -.36, argus: -.54, mardum: -.57, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
-  predacea: -.22, 'telogrus-rift': -.28, karesh: .16, skywall: .20, sargeras: -.40,
+  skywall: .20, sargeras: -.40,
   'white-lady': .20, 'blue-child': .16,
 };
 const distance = 1.75;
+const voidWorlds = ['karesh', 'predacea', 'telogrus-rift'];
+const voidDepth = -.61;
 const connectedWorlds = { 'telogrus-rift': 'karesh' };
 
 export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, aspect) {
   const [originX, originY] = layout.azeroth;
   const sy = Math.sin(yaw), cy = Math.cos(yaw);
   const sp = Math.sin(pitch), cp = Math.cos(pitch);
-  return Object.fromEntries(Object.entries(layout).map(([id, [left, top, diameter]]) => {
-    const z = depths[id] ?? -.54;
+  const project = ([left, top, diameter], z) => {
     const home = distance / (distance - z);
     const x = (left - originX) * aspect / home;
     const y = (top - originY) / home;
@@ -21,9 +22,25 @@ export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, asp
     const turnY = y * cp - turnZ * sp;
     const depth = turnZ * cp + y * sp;
     const perspective = distance / Math.max(.30, distance - depth) * zoom;
-    return [id, [originX + turnX * perspective / aspect + panX, originY + turnY * perspective + panY,
-      diameter * perspective / home, depth]];
-  }));
+    return [originX + turnX * perspective / aspect + panX, originY + turnY * perspective + panY,
+      diameter * perspective / home, depth];
+  };
+  const projected = Object.fromEntries(Object.entries(layout).map(([id, placement]) =>
+    [id, project(placement, depths[id] ?? -.54)]));
+  const members = voidWorlds.filter(id => layout[id]);
+  if (!members.length) return projected;
+
+  // Orbit the Void region as one position. Its local chart faces the viewer,
+  // keeping the destinations legible even where the main chart is edge-on.
+  const centerX = members.reduce((sum, id) => sum + layout[id][0], 0) / members.length;
+  const centerY = members.reduce((sum, id) => sum + layout[id][1], 0) / members.length;
+  const [x, y, size, depth] = project([centerX, centerY, 1], voidDepth);
+  const scale = Math.max(.72 * zoom, Math.min(1.3 * zoom, size));
+  for (const id of members) {
+    const [left, top, diameter] = layout[id];
+    projected[id] = [x + (left - centerX) * scale, y + (top - centerY) * scale, diameter * scale, depth];
+  }
+  return projected;
 }
 
 const connectionEffects = {
@@ -57,7 +74,7 @@ export function drawWorldConnections(context, width, height, layout, available, 
   context.clearRect(0, 0, width, height);
   const point = id => [layout[id][0] * width, layout[id][1] * height];
   const azeroth = point('azeroth');
-  if (['karesh', 'predacea', 'telogrus-rift'].every(id => available.has(id))) {
+  if (voidWorlds.every(id => available.has(id))) {
     const [kx, ky] = point('karesh'), [px, py] = point('predacea'), [tx, ty] = point('telogrus-rift');
     const x = (kx + px + tx) / 3, y = (ky + py + ty) / 3;
     const radius = Math.hypot(tx - px, ky - py) * .96;

@@ -74,8 +74,17 @@
 }
 
 [data-stellar='turalyons-hammer'] .stellar-caption {
-  top: 92%;
-  font: 600 clamp(13px, 1.6vw, 18px)/1.15 var(--title, Georgia, serif);
+  top: 89%;
+  max-width: none;
+  white-space: nowrap;
+  font: 600 clamp(12px, 1.55vw, 17px)/1.15 var(--title, Georgia, serif);
+}
+
+[data-stellar='draenor-sun'] .stellar-caption {
+  top: 93%;
+  right: 30%;
+  left: auto;
+  transform: none;
 }
 
 [data-stellar='argus-sun'] .stellar-caption, [data-stellar='nathreza-sun'] .stellar-caption {
@@ -163,7 +172,10 @@
     font-size: 9px;
   }
 
-  [data-stellar='argus-sun'] .stellar-caption, [data-stellar='nathreza-sun'] .stellar-caption {
+  [data-stellar='draenor-sun'] .stellar-caption,
+  [data-stellar='argus-sun'] .stellar-caption,
+  [data-stellar='nathreza-sun'] .stellar-caption,
+  [data-world='niskara'] .worlds-story {
     visibility: hidden;
   }
 }

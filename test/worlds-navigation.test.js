@@ -21,6 +21,30 @@ test('the Worlds camera preserves home alignment and projects depth through an o
   assert.deepEqual(panned.azeroth.slice(0, 2), [.6, .4]);
 });
 
+test('the Void destinations retain their local formation through a full atlas orbit', () => {
+  const layout = {
+    azeroth: [.445, .423, .24],
+    karesh: [.618, .700, .112], predacea: [.610, .862, .105], 'telogrus-rift': [.742, .794, .091],
+  };
+  const members = ['karesh', 'predacea', 'telogrus-rift'];
+  for (const aspect of [.53, 1.48, 2.1]) {
+    for (const pitch of [-.8, 0, .8]) {
+      for (let step = 0; step < 16; step++) {
+        const view = { ...home, yaw: step * Math.PI / 8, pitch, zoom: .93 };
+        const projected = projectWorldLayout(layout, view, aspect);
+        const scale = projected.karesh[2] / layout.karesh[2];
+        for (const id of members) {
+          assert.equal(projected[id][3], projected.karesh[3]);
+          for (const axis of [0, 1]) {
+            const delta = projected[id][axis] - projected.karesh[axis];
+            assert.ok(Math.abs(delta - (layout[id][axis] - layout.karesh[axis]) * scale) < 1e-12);
+          }
+        }
+      }
+    }
+  }
+});
+
 const retailState = era => ({ edition: 'retail', catalog: editions.retail, expansion: expansionById.get(era) });
 const entrance = (state, area) => portalLinksFor(state, area).map(link => portalDestination(state, link)).filter(Boolean);
 

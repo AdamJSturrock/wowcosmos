@@ -135,7 +135,7 @@ export function addCosmicRelations(element, selectWorld, openSkyRecord) {
     }
     detail.querySelector('h3').textContent = name;
     detail.querySelector('p').textContent = current === 'light'
-      ? `${description} The atlas pairs Turalyon’s constellation with Shadowmoon omens as a theme. Shadowmoon astrology is its own tradition.`
+      ? `${description} Khadgar named Turalyon’s Hammer for a paladin of the Light. Shadowmoon seers read their own omens in Draenor’s sky.`
       : description;
     const topicRoutes = detail.querySelector('.cosmology-topic-routes');
     topicRoutes.innerHTML = destinations.filter(id => available.has(id)).map(routeButton).join('');

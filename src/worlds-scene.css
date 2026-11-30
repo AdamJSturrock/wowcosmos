@@ -784,7 +784,7 @@
 @media (max-width: 690px) {
   .celestial-detail { right: 10px; bottom: 10px; max-height: 48%; width: min(295px, calc(100% - 20px)); }
   .celestial-surface { width: min(174px, 100%); }
-  .worlds-nether > span { left: 18%; }
+  .worlds-nether > span { top: 20%; left: 5%; font-size: 8px; }
   .map-shell:has(:is(.worlds-scene,.globe-view):not([hidden]) > .celestial-detail:not([hidden])) :is(.map-title,.map-controls) {
     visibility: hidden;
   }
