@@ -21,6 +21,7 @@ import { tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
+import { createLocationLoreDialog, locationPageTitle } from './location-lore.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
@@ -86,7 +87,17 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
 let currentDetail;
 let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
-const share = createAtlasShare(loreFooter.querySelector('.atlas-share'), shareHash);
+const shareElement = loreFooter.querySelector('.atlas-share');
+const share = createAtlasShare(shareElement, shareHash);
+const locationLoreElement = document.querySelector('#location-lore');
+const locationLoreDialog = createLocationLoreDialog(locationLoreElement);
+const [mapLoreButton, drawerLoreButton] = document.querySelectorAll('[data-open-location-lore]');
+const inspectorLoreButton = mapLoreButton.cloneNode(true);
+function openLocationLore() {
+  locationLoreDialog.update(socialDestination(shareHash()));
+  locationLoreDialog.open();
+}
+for (const button of [mapLoreButton, drawerLoreButton, inspectorLoreButton]) button.addEventListener('click', openLocationLore);
 
 const celestialSightings = createCelestialSightings({
   fleet: document.querySelector('#recovered-fleet'),
@@ -102,7 +113,19 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
     canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
-  inspectorLore => share.mount(inspectorLore || loreFooter), celestialSightings,
+  inspectorLore => {
+    share.mount(inspectorLore || loreFooter);
+    if (inspectorLore) {
+      shareElement.querySelector('.lore-reading-actions').append(inspectorLoreButton);
+      document.title = locationPageTitle(socialDestination(shareHash()));
+    } else {
+      inspectorLoreButton.remove();
+      queueMicrotask(() => {
+        if (state.worlds) document.title = locationPageTitle(socialDestination(atlasRoute()));
+      });
+    }
+    locationLoreDialog.update(socialDestination(shareHash()));
+  }, celestialSightings,
   id => finder.openRecord(worldSkyRecord(id)));
 const finder = createFinder(document.querySelector('#atlas-finder'), {
   getExpansion: () => state.expansion.id,
@@ -434,7 +457,8 @@ function renderContext() {
   if (state.worlds) subtitle = matchMedia('(pointer: coarse)').matches
     ? 'Drag to orbit · Pinch to zoom'
     : 'Drag to orbit · Shift-drag to pan · Scroll to zoom';
-  document.querySelector('#map-description').textContent = subtitle;
+  const entry = socialDestination(shareHash());
+  document.querySelector('#map-description').textContent = entry.loreSummary ? entry.description : subtitle;
   const coverage = document.querySelector('#era-coverage');
   const historical = state.expansion.regions;
   coverage.hidden = !historical;
@@ -471,7 +495,7 @@ function renderContext() {
   const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :
     region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.';
   globeElement.setAttribute('aria-label', `Map of ${name}. ${instructions} Use plus or minus to zoom.`);
-  document.title = location.pathname === '/' ? 'WoWCosmos · A World of Warcraft atlas' : `${name} · WoWCosmos`;
+  document.title = locationPageTitle(location.pathname === '/' ? socialDestination('') : entry);
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
 }
@@ -698,6 +722,7 @@ function renderPage(reset = false, cinematicCut = false) {
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
+  locationLoreDialog.update(socialDestination(shareHash()));
   if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
   renderPlaceLore();
   updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
@@ -1150,6 +1175,9 @@ function followAtlasLink(event) {
 }
 timeline.addEventListener('click', followAtlasLink);
 document.querySelector('#breadcrumbs').addEventListener('click', followAtlasLink);
+locationLoreElement.addEventListener('click', event => {
+  if (event.target.closest('a[data-atlas-route]')) followAtlasLink(event);
+});
 timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: true });
 new ResizeObserver(updateTimelineControls).observe(timelineScroll);
 earlierEras.addEventListener('click', () => moveTimeline(-1));

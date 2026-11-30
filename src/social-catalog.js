@@ -1,6 +1,7 @@
 import { editions } from './editions.js';
 import { availableAtExpansion, expansions, foreverExpansion, regionReleaseExpansion } from './expansion-timeline.js';
 import { placeLore } from './place-lore.js';
+import { placeHistory } from './place-lore-history.js';
 
 import { retailLandSpan } from './retail-continent-coasts.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
@@ -78,12 +79,12 @@ function pathKey(hash) {
 }
 
 function makeEntry({ hash, segments, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
-  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker, mapExpansion }) {
+  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary }) {
   const key = pathKey(hash);
   return {
     key, hash, segments, title, description: summary(description), kicker,
     hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface, cardTitle, backdrop,
-    cardKey: illustration || key, mapSubject, mapFocus, mapKicker, mapExpansion,
+    cardKey: illustration || key, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary,
     expansion: expansion.id,
     edition: expansion.edition || 'retail',
     expansionName: expansion.name,
@@ -163,14 +164,19 @@ function placeEntry(catalog, expansion, kind, place) {
     kind === 'region' || canonicalChart ? (canonicalChart || place).subtitle || context : context;
   const mapFocus = mapFocusByPlace[place.id] ||
     (kind === 'region' && catalog.id === 'retail' && !art ? retailLandSpan(place.id) : undefined);
+  const history = placeHistory(place.id)?.[1];
+  const loreSummary = placeLore(place.id, place).lead || (history && history.split('. ')[0] + '.');
   const segments = regionSegments(catalog, region);
   if (kind === 'city' && place.zone && place.zone !== region.id) segments.push(place.zone);
   if (kind !== 'region') segments.push(place.id);
   return makeEntry({
     hash: atlasPath(kind, place.id, catalog.id, expansion),
     segments,
+    placeId: place.id,
+    placeKind: kind,
     title: place.id === 'the-motherlode' ? 'The Motherlode' : place.name,
-    description: placeLore(place.id, place).lead || `Explore ${place.name} on the WoWCosmos interactive atlas.`,
+    loreSummary,
+    description: loreSummary || `Explore ${place.name} on the WoWCosmos interactive atlas.`,
     kicker: timelineLanding && place.name !== expansion.name ? expansion.name : mapKicker,
     context,
     mapSubject, mapFocus, mapKicker, mapExpansion,
@@ -255,19 +261,19 @@ function destinationIndex() {
     const highlight = catalog.regionById.get(azerothHighlights[expansion.id]);
     const map = highlight && placeEntry(catalog, expansion, 'region', highlight);
     entries.push(makeEntry({
-      hash: world, segments: [], title: 'Azeroth', kicker: map ? `${era} · Azeroth` : era, context: expansion.name,
+      hash: world, segments: [], title: 'Azeroth', kicker: map ? `${era} · Azeroth` : era, context: expansion.name, placeId: 'azeroth',
       cardTitle: map?.title, description: placeLore('azeroth').lead,
       art: map ? map.art : azerothArt(expansion.id), artCrop: map?.artCrop, sourceArt: map?.sourceArt,
       backdrop: map?.backdrop, mapFocus: map?.mapFocus, artLayout: map ? 'map' : 'panorama', expansion,
     }), makeEntry({
-      hash: worlds, segments: ['worlds'], title: 'Great Dark Beyond', kicker: era, context: expansion.name,
+      hash: worlds, segments: ['worlds'], title: 'Great Dark Beyond', kicker: era, context: expansion.name, placeId: 'worlds',
       description: `Explore the worlds, moons, and magical realms of Warcraft in ${expansion.name}.`,
       art: galaxyArt(expansion.id), artLayout: 'panorama', expansion,
     }));
     for (const [id, title, description, artCrop] of moonDestinations) {
       entries.push(makeEntry({
         hash: `${worlds}/moon/${id}`, segments: ['worlds', 'moons', id], illustration: `illustration--moon--${id}`,
-        title, description, kicker: 'Moon of Azeroth', context: 'Azeroth', art: moonArt, artCrop, expansion,
+        title, description, kicker: 'Moon of Azeroth', context: 'Azeroth', art: moonArt, artCrop, expansion, placeId: id, placeKind: 'moon',
       }));
     }
     if (catalog.id === 'retail') for (const world of distantWorldCatalog) {
@@ -275,14 +281,14 @@ function destinationIndex() {
         hash: `${worlds}/world/${world.id}`, segments: ['worlds', world.id], illustration: `illustration--world--${world.id}`,
         title: world.name, description: world.description,
         kicker: world.kind + ' · ' + world.realm, context: world.realm,
-        surface: world.id, expansion,
+        surface: world.id, expansion, placeId: world.id, placeKind: 'distant-world',
       }));
     }
     if (huntAvailable(catalog.id, expansion)) {
       entries.push(makeEntry({
         hash: `${worlds}/world/${everdrifter.id}`, segments: ['worlds', everdrifter.id], illustration: 'illustration--world--uluu',
         title: everdrifter.name, description: everdrifter.description, kicker: everdrifter.category,
-        context: 'Great Dark Beyond', art: everdrifter.art, expansion,
+        context: 'Great Dark Beyond', art: everdrifter.art, expansion, placeId: everdrifter.id, placeKind: 'sighting',
       }));
     }
     for (const region of catalog.regions) {

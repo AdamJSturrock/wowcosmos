@@ -1,10 +1,22 @@
 import { audioResponse } from './audio-response.js';
+import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
 import { publishedMap } from './published-map.js';
+
+let legacyPaths;
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/published-map') return publishedMap(url);
+
+    const key = legacyAtlasKey(url.pathname);
+    if (key) {
+      if (!legacyPaths) {
+        const manifest = await env.ASSETS.fetch(new Request(new URL(atlasRedirectManifest, url)));
+        if (manifest.ok) legacyPaths = await manifest.json();
+      }
+      if (legacyPaths && Object.hasOwn(legacyPaths, key)) return atlasRedirect(url, legacyPaths[key]);
+    }
 
     const asset = await env.ASSETS.fetch(request);
     if (!/^\/src\/[a-z-]+\.mp3$/.test(url.pathname) || asset.status !== 200) return asset;

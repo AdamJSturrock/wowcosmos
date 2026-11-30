@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { audioResponse } from './server/audio-response.js';
+import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
 import { publishedMap } from './server/published-map.js';
 import { booksById, libraryBookForPath, libraryIndexPath, renderLibraryIndex } from './scripts/library-catalog.js';
 import { libraryCardForPath } from './scripts/library-metadata.js';
@@ -10,7 +11,7 @@ import { renderMerchandisePage } from './scripts/merchandise-page.js';
 import { libraryPath, merchandisePath } from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
-import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
+import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
 const root = new URL('./', import.meta.url);
 const contentTypes = {
@@ -41,7 +42,14 @@ function localCoverVariants(book) {
 
 createServer(async (request, response) => {
   const localOrigin = `http://127.0.0.1:${request.socket.localPort}`;
-  const { pathname: path } = new URL(request.url, localOrigin);
+  const url = new URL(request.url, localOrigin);
+  const path = url.pathname;
+  const legacyKey = legacyAtlasKey(path);
+  if (legacyKey && Object.hasOwn(legacyAtlasPaths, legacyKey)) {
+    const redirect = atlasRedirect(url, legacyAtlasPaths[legacyKey]);
+    response.writeHead(redirect.status, Object.fromEntries(redirect.headers)).end();
+    return;
+  }
   if (path === '/published-map') {
     const result = await publishedMap(new URL(request.url, localOrigin));
     response.writeHead(result.status, Object.fromEntries(result.headers)).end(Buffer.from(await result.arrayBuffer()));

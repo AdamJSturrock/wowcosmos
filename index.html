@@ -19,6 +19,10 @@
   <link rel="stylesheet" href="./src/timeline.css">
   <link rel="stylesheet" href="./src/cinematic-mode.css">
   <link rel="stylesheet" href="./src/place-lore.css">
+  <noscript><style>
+    #location-lore[data-route] { display: block; position: static; max-height: none; margin-block: 1rem; }
+    #location-lore form, [data-open-location-lore] { display: none; }
+  </style></noscript>
   <link rel="stylesheet" href="./src/share.css">
   <link rel="stylesheet" href="./src/about.css">
   <link rel="stylesheet" href="./src/collection-book.css">
@@ -147,6 +151,7 @@
           <p id="map-status" role="status" hidden></p>
           <p id="map-credit" hidden>Map artwork © Blizzard Entertainment</p>
           <div class="map-actions">
+            <button class="location-lore-open" data-open-location-lore type="button" aria-haspopup="dialog" aria-controls="location-lore">Read more lore</button>
             <button id="artwork-button" type="button">Custom map</button>
           </div>
         </div>
@@ -166,6 +171,7 @@
           </div>
           <div class="place-lore-media"></div>
           <div class="place-lore-content"></div>
+          <button class="location-lore-open" data-open-location-lore type="button" aria-haspopup="dialog" aria-controls="location-lore">Read more lore</button>
           <div class="place-lore-footer">
             <section class="lore-books" hidden></section>
             <section class="place-lore-references" hidden>
@@ -285,6 +291,19 @@
         <div class="lore-references" role="group" aria-label="Sources"></div>
       </article>
     </div>
+  </dialog>
+  <dialog id="location-lore" class="location-lore-dialog" aria-labelledby="location-lore-title">
+    <header>
+      <div>
+        <p class="location-lore-context"></p>
+        <h2 id="location-lore-title" tabindex="-1" autofocus></h2>
+      </div>
+      <form method="dialog">
+        <button class="atlas-header-button" type="submit" aria-label="Close lore">×</button>
+      </form>
+    </header>
+    <article class="location-lore-article"></article>
+    <section class="lore-books" hidden></section>
   </dialog>
   <script type="module" src="./src/app.js"></script>
 </body>

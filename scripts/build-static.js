@@ -9,8 +9,9 @@ import { bookPath, libraryPath, merchandisePath } from '../src/library-paths.js'
 import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
-import { productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
+import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
+import { atlasRedirectManifest } from '../server/atlas-redirect.js';
 
 const project = new URL('../', import.meta.url);
 const output = new URL('dist/', project);
@@ -39,6 +40,7 @@ for (const path of policyPages.keys()) {
 
 await Promise.all([
   writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex()),
+  writeFile(new URL(atlasRedirectManifest.slice(1), output), JSON.stringify(legacyAtlasPaths)),
   writeFile(new URL(merchandisePath.slice(1) + 'index.html', output), renderMerchandisePage(origin)),
   writeFile(new URL('_headers', output), '/covers/*\n  Cache-Control: public, max-age=86400\n'),
 ]);

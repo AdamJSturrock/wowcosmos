@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { atlasRoute, atlasUrl } from '../src/atlas-url.js';
-import { socialPath } from '../src/social-catalog.js';
-import { renderSocialPage, socialCardForPath, socialImagePath, socialPageForPath } from '../scripts/social-pages.js';
+import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
+import { locationLore } from '../src/location-lore.js';
+import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialImagePath, socialPageForPath } from '../scripts/social-pages.js';
+import worker from '../server/worker.js';
 
 const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -43,4 +45,38 @@ test('clean paths resolve direct entries while history retains the browsing era'
   assert.equal(atlasRoute(clean, '', remembered), remembered);
   assert.equal(atlasRoute(clean, '', '#classic/kalimdor'), release);
   assert.equal(atlasUrl(remembered), clean);
+});
+
+test('each canonical destination ships with substantive lore and sources in its initial HTML', () => {
+  for (const entry of canonicalSocialEntries().filter(entry => entry.placeId)) {
+    const path = socialPath(entry);
+    const lore = locationLore(entry);
+    assert.ok(lore.lead || lore.history, path);
+    assert.ok(lore.references.length, path);
+    assert.ok(lore.related.every(related => socialPageForPath(socialPath(related))), path);
+    const page = renderSocialPage(template, entry);
+    assert.match(page, /<dialog id="location-lore" data-route="#[^"]+"[^>]*>/, path);
+    assert.match(page, /<article class="location-lore-article">\s*<(?:p|section)[ >]/, path);
+  }
+  const page = renderSocialPage(template, socialPageForPath('/classic/eastern-kingdoms/elwynn-forest/'));
+  assert.match(page, /<title>Elwynn Forest · Classic Map &amp; Lore · WoWCosmos<\/title>/);
+  assert.match(page, /<a href="\/classic\/eastern-kingdoms\/">Eastern Kingdoms<\/a>/);
+  assert.match(page, /From Northshire to the capital/);
+});
+
+test('the Worker permanently redirects legacy share URLs and preserves query strings', async () => {
+  const assets = {
+    fetch(request) {
+      return new URL(request.url).pathname === '/atlas-redirects.json'
+        ? Response.json(legacyAtlasPaths)
+        : new Response(null, { status: 404 });
+    },
+  };
+  const response = await worker.fetch(new Request('https://wowcosmos.com/share/classic--kalimdor?ref=old'), { ASSETS: assets });
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get('Location'), '/classic/kalimdor/?ref=old');
+  const home = await worker.fetch(new Request('https://wowcosmos.com/share/retail--worlds/'), { ASSETS: assets });
+  assert.equal(home.headers.get('Location'), '/');
+  const unknown = await worker.fetch(new Request('https://wowcosmos.com/share/no-such-zone/'), { ASSETS: assets });
+  assert.equal(unknown.status, 404);
 });
