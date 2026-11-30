@@ -314,12 +314,21 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const directions = new Map();
   const comets = addWorldsComets(element, detail, reducedMotion);
+  let cleavedWorldPainter;
   const inspector = createMoonInspector(detail.canvas, reducedMotion, {
     maxSize: 800,
     loadSurface(id) {
+      if (id === 'unnamed-corrupted-world') {
+        cleavedWorldPainter ??= import('./cleaved-world.js').then(({ createCleavedWorldPainter }) => createCleavedWorldPainter());
+        return cleavedWorldPainter;
+      }
       if (moons.some(moon => moon.id === id)) return loadMoonSurface(id);
       const entry = distantWorldCatalog.find(world => world.id === id);
       return entry ? loadDistantWorldSurface(entry) : loadOrbTexture(id);
+    },
+    drawSurface(canvas, surface, view, light) {
+      if (typeof surface === 'function') surface(canvas, view);
+      else drawMoon(canvas, surface, view, light);
     },
   });
   const moonPath = /\/moon\/(white-lady|blue-child)$/;
@@ -396,7 +405,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const map = entry.mapId || id;
     if (available.has(map) || availableLore.has(map)) return onSelect(map);
     const placement = distantWorldPlacements.find(world => world.id === id);
-    const rotatable = hasDistantWorldSurface(entry);
+    const cleaved = entry.surface?.style === 'cleaved';
+    const rotatable = cleaved || hasDistantWorldSurface(entry);
     detail.show({
       id, name: entry.name, category: entry.kind + ' · ' + entry.realm, description: entry.description,
       note: [entry.surface.notes, rotatable && 'Illustrative surface.', placement?.note, entry.development].filter(Boolean).join(' '),
@@ -404,7 +414,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       rotatable, stop: rotatable ? inspector.close : undefined, refresh: rotatable ? inspector.refresh : undefined,
       render(canvas) {
         const isCurrent = () => detail.id === id;
-        const painted = paintDistantWorld(canvas, entry, { detail: !rotatable, isCurrent });
+        const painted = paintDistantWorld(canvas, entry, { detail: cleaved || !rotatable, isCurrent });
         if (rotatable) painted?.then(() => { if (isCurrent()) inspector.open(id); });
       },
     }, trigger);

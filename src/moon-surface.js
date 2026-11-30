@@ -162,7 +162,9 @@ export function drawMoon(canvas, { pixels, rim, mapWidth = width, mapHeight = he
   context.putImageData(image, 0, 0);
 }
 
-export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, autoRotate = true, loadSurface = loadMoonSurface } = {}) {
+export function createMoonInspector(canvas, reducedMotion, {
+  maxSize = 490, autoRotate = true, loadSurface = loadMoonSurface, drawSurface = drawMoon,
+} = {}) {
   const view = { yaw: 0, pitch: 0, zoom: 1 };
   let active = false;
   let texture;
@@ -179,7 +181,7 @@ export function createMoonInspector(canvas, reducedMotion, { maxSize = 490, auto
     const size = Math.min(maxSize, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1)));
     if (size < 1) return;
     if (canvas.width !== size) canvas.width = canvas.height = size;
-    drawMoon(canvas, texture, view, sunlight);
+    drawSurface(canvas, texture, view, sunlight);
   }
 
   function stop() {
