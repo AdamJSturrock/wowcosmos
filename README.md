@@ -31,7 +31,7 @@ Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check map data a
 
 ## Social previews
 
-The static build includes a crawlable HTML page for each shareable map view and its Open Graph and X preview metadata. The card templates pull names, captions, and available artwork from the atlas catalog. Equivalent views share image files, and each link keeps the edition or era that a reader shared.
+The static build includes a crawlable HTML page for each shareable map view and its Open Graph and X preview metadata. The card templates pull names, captions, and available artwork from the atlas catalog. The homepage uses the full Retail Great Dark Beyond view. Each edition and expansion has its own galaxy overview from the in-app map, and every expansion landing has a labeled preview. Equivalent location views share image files, and each link keeps the edition or era that a reader shared.
 
 The canonical origin defaults to `https://wowcosmos.com`. Set `SITE_ORIGIN` when building for a different public origin. The local server renders the same metadata and preview images on demand.
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import test from 'node:test';
-import { expansionById } from '../src/expansion-timeline.js';
+import { expansionById, expansions, foreverExpansion } from '../src/expansion-timeline.js';
 import { atlasPath, socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
 
 test('share locations preserve the active map, edition, and era', () => {
@@ -29,6 +29,28 @@ test('moon share paths retain the inspector selection and distinct imagery', () 
   assert.equal(blue.kicker, 'Moon of Azeroth');
   assert.equal(blue.art, pale.art);
   assert.notDeepEqual(blue.artCrop, pale.artCrop);
+});
+
+test('the homepage uses the full Retail galaxy and every era has its own overview cards', () => {
+  const home = socialDestination('');
+  const retail = socialDestination('#retail/worlds');
+  assert.equal(home.art, retail.art);
+  assert.equal(home.artLayout, 'panorama');
+  const overviewCards = new Set();
+  for (const era of [...expansions, foreverExpansion]) {
+    const edition = era.edition || 'retail';
+    const galaxy = socialDestination(atlasPath('worlds', undefined, edition, era));
+    assert.equal(galaxy.art, `src/social-galaxy-${era.id}.webp`);
+    assert.equal(galaxy.artLayout, 'panorama');
+    overviewCards.add(galaxy.cardKey);
+    overviewCards.add(socialDestination(atlasPath('world', undefined, edition, era)).cardKey);
+    if (era.regions) {
+      const landing = socialDestination(atlasPath('region', era.regions[0], edition, era));
+      assert.equal(landing.kicker, era.name);
+      assert.equal(landing.cardKey, landing.key);
+    }
+  }
+  assert.equal(overviewCards.size, 2 * (expansions.length + 1));
 });
 
 test('the share catalog only exposes known atlas headings and safe local assets', async () => {

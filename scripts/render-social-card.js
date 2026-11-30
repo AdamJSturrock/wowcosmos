@@ -8,6 +8,7 @@ export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
 
 const artworkWidth = 683;
+const pngOptions = { compressionLevel: 8, palette: true, quality: 90, effort: 3, dither: .58 };
 const assetsByRoot = new Map();
 
 const themes = {
@@ -33,6 +34,7 @@ function cacheFor(root) {
     assetsByRoot.set(root, {
       artwork: new Map(),
       logo: sharp(join(root, 'src/brand-lockup.webp')).resize(415, 139, { fit: 'inside' }).png().toBuffer(),
+      panoramaLogo: sharp(join(root, 'src/brand-lockup.webp')).resize(252, 84, { fit: 'inside' }).png().toBuffer(),
       font: readFile(join(root, 'brand/social/cinzel.ttf')).then(bytes => opentype.parse(Uint8Array.from(bytes).buffer)),
     });
   }
@@ -219,13 +221,34 @@ function frame(theme, hasArtwork, kickerY, typography) {
   `);
 }
 
+async function renderPanorama(entry, root, cache, theme) {
+  const [map, logo, font] = await Promise.all([
+    sharp(join(root, entry.art)).resize(1160, 510, { fit: 'contain', background: '#080b14' }).png().toBuffer(),
+    cache.panoramaLogo,
+    cache.font,
+  ]);
+  const title = entry.hash ? entry.title : 'The Great Dark Beyond';
+  const heading = layoutType(font, title, { size: 43, width: 812, height: 40 });
+  const context = layoutType(font, entry.kicker.toUpperCase(), { size: 17, width: 812, height: 20, tracking: 2.4 });
+  const trim = svgCard(`
+    <path d="M20 107H1180" stroke="${theme.line}" stroke-opacity=".7"/>
+    <rect x="19.5" y="13.5" width="1161" height="604" rx="2" fill="none" stroke="${theme.line}" stroke-opacity=".55"/>
+    <path d="M298 37V85" stroke="${theme.line}" stroke-opacity=".4"/>
+    ${typeLayer(context, 327, 29, theme.light, .4)}
+    ${typeLayer(heading, 327, 50, '#f9f2ff', .9)}
+  `);
+  return sharp({ create: { width: SOCIAL_CARD_WIDTH, height: SOCIAL_CARD_HEIGHT, channels: 3, background: '#100b19' } })
+    .composite([{ input: map, left: 20, top: 107 }, { input: trim }, { input: logo, left: 28, top: 21 }])
+    .png(pngOptions).toBuffer();
+}
+
 export async function renderSocialCard(entry, projectRoot) {
   const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
   const cache = cacheFor(root);
   const theme = themeFor(entry);
-  const isHome = entry.title === 'WoWCosmos';
-  const title = isHome ? 'Explore the Warcraft cosmos' : entry.title;
-  const kicker = isHome ? 'Interactive fan atlas' : entry.kicker || 'Warcraft atlas';
+  if (entry.artLayout === 'panorama') return renderPanorama(entry, root, cache, theme);
+  const { title } = entry;
+  const kicker = entry.kicker || 'Warcraft atlas';
   const titleSize = title.length < 19 ? 83 : title.length < 31 ? 72 : 60;
   const [logo, artwork, font] = await Promise.all([
     cache.logo,
@@ -249,6 +272,6 @@ export async function renderSocialCard(entry, projectRoot) {
       { input: frame(theme, Boolean(artwork), kickerY, typography), top: 0, left: 0 },
       { input: logo, left: 68, top: 54 },
     ])
-    .png({ compressionLevel: 8, palette: true, quality: 90, effort: 3, dither: .58 })
+    .png(pngOptions)
     .toBuffer();
 }

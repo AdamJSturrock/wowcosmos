@@ -35,7 +35,8 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   const title = isHome ? 'WoWCosmos · A World of Warcraft atlas' : `${entry.title} · WoWCosmos`;
   const canonical = new URL(socialPath(entry), origin).href;
   const image = new URL(socialImagePath(entry), origin).href;
-  const imageAlt = isHome ? 'WoWCosmos, a World of Warcraft atlas' : `${entry.title} on the WoWCosmos atlas`;
+  const imageAlt = isHome ? 'The WoWCosmos crest above the full Retail Great Dark Beyond galaxy map' :
+    entry.artLayout === 'panorama' ? `The ${entry.kicker} Great Dark Beyond galaxy map on WoWCosmos` : `${entry.title} on the WoWCosmos atlas`;
   const meta = (attribute, name, value) => `  <meta ${attribute}="${name}" content="${escapeHtml(value)}">`;
   const socialHead = [
     `  <title>${escapeHtml(title)}</title>`,
