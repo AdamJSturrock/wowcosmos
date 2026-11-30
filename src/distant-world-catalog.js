@@ -1,4 +1,4 @@
-const illidanChapter = ['William King, Illidan, chapter 14', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'];
+const illidanChapter = ['William King, Illidan, chapter 14', 'https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/'];
 
 export const distantWorldCatalog = [
   {
@@ -27,7 +27,7 @@ export const distantWorldCatalog = [
     description: 'The Legion held Alleria Windrunner and Locus-Walker on Niskara. Several class orders later opened portals to its prison to recover captives or retrieve artifacts.',
     source: ['A Thousand Years of War', 'https://worldofwarcraft.blizzard.com/en-gb/news/21061014'],
     references: [['The Invasion of Niskara', 'https://warcraft.wiki.gg/wiki/The_Invasion_of_Niskara'], ['The Rescue', 'https://www.wowhead.com/quest=40419/the-rescue']],
-    surface: { style: 'prison', palette: ['#222838', '#55536c', '#9aaa70'], notes: 'The broken ground and fel light draw on the playable prison.' },
+    surface: { style: 'map-fragment', notes: 'The island outlines follow the playable prison.' },
   },
   {
     id: 'dreadscar-rift', name: 'Dreadscar Rift', kind: 'Portal world', realm: 'Twisting Nether', mapId: 'dreadscar-rift',
@@ -148,7 +148,7 @@ export const distantWorldCatalog = [
   },
   {
     id: 'illidan-cemetery-world', name: 'World of cemetery cities', kind: 'Unnamed world', realm: 'Placement unknown',
-    description: 'On his search for Nathreza, Illidan visited a Legion-ravaged world with ruined cities that had become cemeteries.',
+    description: 'On his search for Nathreza, Illidan visited a Legion-ravaged desert whose ruined cities had become cemeteries.',
     source: illidanChapter,
     surface: { style: 'rock', palette: ['#242532', '#706971', '#c8b6a3'], notes: 'Cold, scarred terrain evokes the ruined cemetery cities.' },
   },

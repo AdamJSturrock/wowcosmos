@@ -8,7 +8,7 @@ import { addWorldsComets, cometLayout } from './worlds-comets.js';
 import { drawMardumSighting, drawWorldsSky } from './worlds-sky.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { distantWorldPlacements } from './distant-world-placements.js';
-import { hasDistantWorldSurface, loadDistantWorldSurface, paintDistantWorld } from './distant-world-preview.js';
+import { hasDistantWorldSurface, loadDistantWorldSurface, loadDistantWorldThumbnails, paintDistantWorld } from './distant-world-preview.js';
 import { loadOrbTexture } from './orb-textures.js';
 import { createMoonInspector, drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
@@ -403,8 +403,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       sources: [entry.source, ...(entry.references || [])],
       rotatable, stop: rotatable ? inspector.close : undefined, refresh: rotatable ? inspector.refresh : undefined,
       render(canvas) {
-        if (rotatable) inspector.open(id);
-        paintDistantWorld(canvas, entry);
+        const isCurrent = () => detail.id === id;
+        const painted = paintDistantWorld(canvas, entry, { detail: !rotatable, isCurrent });
+        if (rotatable) painted?.then(() => { if (isCurrent()) inspector.open(id); });
       },
     }, trigger);
   }
@@ -652,6 +653,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         }
         return rift.ready;
       });
+      if (edition === 'retail') previews.push(loadDistantWorldThumbnails());
       Promise.allSettled([...previews, ...moonLoads, ...invasionArt, ...titans.filter(titan => !titan.button.hidden).map(titan => titan.ready)]).then(() => {
         if (preparedScene !== sceneKey) return;
         element.setAttribute('data-scene-ready', '');

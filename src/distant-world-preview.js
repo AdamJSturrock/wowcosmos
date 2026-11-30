@@ -1,3 +1,4 @@
+import { distantWorldArt } from './distant-world-art.js';
 import { drawMoon, valueNoise3D } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
 import { drawCosmicPreview } from './cosmic-previews.js';
@@ -7,6 +8,9 @@ const size = 156;
 const defaultPalette = ['#111827', '#3b4963', '#8998b4'];
 const previews = new WeakMap();
 const textures = new WeakMap();
+const thumbnailWidth = 192;
+const thumbnailColumns = 7;
+let thumbnailSheet;
 
 const clamp = value => Math.max(0, Math.min(1, value));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -106,8 +110,49 @@ function buildTexture(entry, mapWidth) {
   return { pixels, mapWidth, mapHeight, rim: middle, ambient: .52 };
 }
 
+function loadImage(url) {
+  const image = new Image();
+  image.src = url;
+  return image.decode().then(() => image);
+}
+
+export function loadDistantWorldThumbnails() {
+  thumbnailSheet ??= loadImage(new URL('./distant-world-thumbnails.webp', import.meta.url).href).catch(() => null);
+  return thumbnailSheet;
+}
+
+function readSurface(entry, canvas) {
+  const { width: mapWidth, height: mapHeight } = canvas;
+  const rgba = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, mapWidth, mapHeight).data;
+  const pixels = new Uint8ClampedArray(mapWidth * mapHeight * 3);
+  for (let source = 0, target = 0; source < rgba.length; source += 4, target += 3) {
+    pixels[target] = rgba[source];
+    pixels[target + 1] = rgba[source + 1];
+    pixels[target + 2] = rgba[source + 2];
+  }
+  const rim = pigment(entry.surface?.palette?.[1] ?? defaultPalette[1], defaultPalette[1]);
+  return { pixels, mapWidth, mapHeight, rim, ambient: .56 };
+}
+
+function drawImageRegion(image, left, top, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(image, left, top, width, height, 0, 0, width, height);
+  return canvas;
+}
+
 export function loadDistantWorldSurface(entry) {
-  if (!textures.has(entry)) textures.set(entry, Promise.resolve().then(() => buildTexture(entry, 768)));
+  if (!textures.has(entry)) {
+    const fallback = () => buildTexture(entry, 768);
+    const texture = distantWorldArt.has(entry.id)
+      ? loadImage(new URL(`./world-surface-${entry.id}.webp`, import.meta.url).href)
+        .then(image => readSurface(entry, drawImageRegion(image, 0, 0, image.naturalWidth, image.naturalHeight)))
+        .catch(fallback)
+      : Promise.resolve().then(fallback);
+    textures.set(entry, texture);
+  }
   return textures.get(entry);
 }
 
@@ -270,7 +315,20 @@ function createCleavedWorld(entry) {
   return canvas;
 }
 
-function createPreview(entry) {
+async function createPreview(entry) {
+  const slot = distantWorldArt.get(entry.id);
+  const sheet = slot === undefined ? null : await loadDistantWorldThumbnails();
+  if (sheet) {
+    const left = slot % thumbnailColumns * thumbnailWidth;
+    const top = Math.floor(slot / thumbnailColumns) * thumbnailWidth;
+    const globe = hasDistantWorldSurface(entry);
+    const region = drawImageRegion(sheet, left, top, thumbnailWidth, globe ? thumbnailWidth / 2 : thumbnailWidth);
+    if (!globe) return region;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    drawMoon(canvas, readSurface(entry, region), { zoom: .91 });
+    return canvas;
+  }
   if (entry.surface?.style === 'fragment') return createFragment(entry);
   if (entry.surface?.style === 'sector') return createSector(entry);
   if (entry.surface?.style === 'cleaved') return createCleavedWorld(entry);
@@ -280,13 +338,27 @@ function createPreview(entry) {
   return canvas;
 }
 
-export function paintDistantWorld(canvas, entry) {
-  if (entry.surface?.style === 'cosmic-preview') return drawCosmicPreview(canvas, entry.mapId, 0);
+export function paintDistantWorld(canvas, entry, { detail = false, isCurrent = () => true } = {}) {
   if (entry.surface?.style === 'map-fragment') return drawMapFragments(canvas, entry.mapId).catch(() => {});
   const context = canvas.getContext('2d');
   if (!context) return;
-  if (!previews.has(entry)) previews.set(entry, createPreview(entry));
   const length = Math.min(canvas.width, canvas.height);
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(previews.get(entry), (canvas.width - length) / 2, (canvas.height - length) / 2, length, length);
+  const draw = image => {
+    if (!isCurrent()) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, (canvas.width - length) / 2, (canvas.height - length) / 2, length, length);
+  };
+  const paintPreview = () => {
+    if (!previews.has(entry)) previews.set(entry, createPreview(entry));
+    return previews.get(entry).then(draw);
+  };
+  if (entry.surface?.style === 'cosmic-preview') {
+    const fallback = distantWorldArt.has(entry.id) ? paintPreview : undefined;
+    return drawCosmicPreview(canvas, entry.mapId, 0, fallback);
+  }
+  if (detail && !hasDistantWorldSurface(entry) && distantWorldArt.has(entry.id)) {
+    return loadImage(new URL(`./world-surface-${entry.id}.webp`, import.meta.url).href)
+      .then(draw, paintPreview);
+  }
+  return paintPreview();
 }

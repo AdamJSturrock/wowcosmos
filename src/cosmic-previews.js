@@ -76,7 +76,7 @@ function loadPlate(id) {
   return slot;
 }
 
-export function drawCosmicPreview(canvas, id, time) {
+export function drawCosmicPreview(canvas, id, time, fallback) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const size = canvas.width;
@@ -183,5 +183,5 @@ export function drawCosmicPreview(canvas, id, time) {
   }
   ctx.restore();
   if (!slot.image) slot.repaints?.set(canvas, time);
-  return slot.ready;
+  return fallback ? slot.ready.then(() => { if (!slot.image) return fallback(); }) : slot.ready;
 }
