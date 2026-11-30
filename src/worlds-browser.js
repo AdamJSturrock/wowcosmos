@@ -45,7 +45,7 @@ export function addWorldsBrowser(scene, onViewChange) {
   let data;
   let groups = [];
   let rows = [];
-  let openGroups = new Set(['azeroth']);
+  let openGroups = new Set();
   let searching = false;
 
   function filter() {
@@ -85,7 +85,7 @@ export function addWorldsBrowser(scene, onViewChange) {
       if (!entries.length) continue;
       const section = document.createElement('details');
       section.style.setProperty('--realm-accent', color);
-      section.open = openGroups.has(group) || !groups.length;
+      section.open = openGroups.has(group);
       const heading = document.createElement('summary');
       heading.textContent = name;
       const list = document.createElement('ul');
