@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSightingsProgress, sightingRegionAnchor, sightingsKey } from '../src/celestial-sightings.js';
+import { clueForSighting, createSightingsProgress, huntAvailable, sightingRegionAnchor, sightingsKey } from '../src/celestial-sightings.js';
 import { sightings, sightingAnchorClues, sightingAnchors } from '../src/celestial-sightings-data.js';
 import { editions } from '../src/editions.js';
 import { expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
@@ -84,4 +84,60 @@ test('bad assignments regenerate and storage denial leaves a playable session', 
   const inMemory = createSightingsProgress({ storage: { getItem: deny, setItem: deny } });
   assert.deepEqual(inMemory.collect('battlecruiser'), { first: true, complete: false });
   assert.equal(inMemory.collect('battlecruiser'), null);
+});
+
+test('restarting keeps hiding places, clears other tabs and can be undone before a discovery', () => {
+  const storage = browserStorage();
+  const first = createSightingsProgress({ storage });
+  const second = createSightingsProgress({ storage });
+  const places = first.placements;
+  first.collect('uluu');
+  second.collect('vindicaar');
+  assert.equal(first.restart(), true);
+  assert.deepEqual(first.found, []);
+  assert.equal(first.canUndoRestart, true);
+  second.refresh();
+  assert.deepEqual(second.found, []);
+  assert.deepEqual(second.placements, places);
+  const reload = createSightingsProgress({ storage });
+  assert.equal(reload.undoRestart(), true);
+  first.refresh();
+  assert.deepEqual(first.found, ['uluu', 'vindicaar']);
+  assert.equal(first.restart(), true);
+  assert.deepEqual(second.collect('uluu'), { first: true, complete: false });
+  first.refresh();
+  assert.deepEqual(first.found, ['uluu']);
+  assert.equal(first.undoRestart(), false);
+  assert.deepEqual(first.placements, places);
+});
+
+test('the hunt starts in The Burning Crusade and every hiding place has an indirect clue', () => {
+  for (const era of expansionById.values()) {
+    const edition = era.edition || 'retail';
+    assert.equal(huntAvailable(edition, era), edition === 'retail', era.id);
+  }
+  const { placements } = createSightingsProgress();
+  const clues = sightings.map(({ id }) => clueForSighting(id, placements));
+  assert.ok(clues.every(clue => clue?.length > 30));
+  assert.equal(new Set(clues).size, sightings.length);
+  for (const anchor of sightingAnchors) {
+    const name = editions.retail.regionById.get(anchor).name;
+    const clue = clueForSighting('exiles-hope', { 'exiles-hope': anchor });
+    assert.ok(clue?.length > 30 && !clue.toLowerCase().includes(name.toLowerCase()), anchor);
+  }
+});
+
+test('a reset migrates existing progress and ignores later writes from old atlas tabs', () => {
+  const storage = browserStorage();
+  const { placements } = createSightingsProgress();
+  const oldKey = 'wowcosmos-sightings-v1';
+  storage.setItem(oldKey, JSON.stringify({ placements, found: ['uluu'] }));
+  const hunt = createSightingsProgress({ storage });
+  assert.deepEqual(hunt.found, ['uluu']);
+  assert.equal(hunt.restart(), true);
+  storage.setItem(oldKey, JSON.stringify({ placements, found: ['uluu', 'vindicaar'] }));
+  const reload = createSightingsProgress({ storage });
+  assert.deepEqual(reload.placements, placements);
+  assert.deepEqual(reload.found, []);
+  assert.equal(reload.canUndoRestart, true);
 });
