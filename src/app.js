@@ -101,9 +101,9 @@ function currentPlace() {
 function shareHash() {
   if (state.worlds) {
     const worlds = pathFor('worlds');
-    if (location.hash.startsWith(worlds + '/moon/')) {
-      const moon = socialDestination(location.hash);
-      if (moon.hash) return moon.hash;
+    if (location.hash.startsWith(worlds + '/moon/') || location.hash.startsWith(worlds + '/world/')) {
+      const inspector = socialDestination(location.hash);
+      if (inspector.hash) return inspector.hash;
     }
     return worlds;
   }

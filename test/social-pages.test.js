@@ -27,7 +27,7 @@ test('a classic region opens the correct map and serves an absolute social image
   const page = renderSocialPage(template, entry, 'https://preview.example');
   assert.match(page, /<base href="\/"/);
   assert.match(page, /<meta name="atlas-route" content="#classic\/kalimdor">/);
-  assert.match(page, /<meta property="og:title" content="Kalimdor · WoWCosmos">/);
+  assert.match(page, /<meta property="og:title" content="Kalimdor · Classic · WoWCosmos">/);
   assert.match(page, /<meta property="og:url" content="https:\/\/preview.example\/share\/classic--kalimdor\/">/);
   assert.match(page, /<meta property="og:image" content="https:\/\/preview.example\/social\/.+\.png">/);
   assert.equal(socialPageForPath('/share/unknown/'), undefined);

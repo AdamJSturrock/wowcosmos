@@ -353,32 +353,44 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     },
   });
   const moonPath = /\/moon\/(white-lady|blue-child)$/;
+  const distantPath = /\/world\/([a-z0-9-]+)$/;
+  function inspectorHistory(kind, id, updateUrl) {
+    const preceding = location.hash.replace(moonPath, '').replace(distantPath, '');
+    const destination = `${preceding}/${kind}/${id}`;
+    if (updateUrl && location.hash !== destination) {
+      history.pushState({ ...history.state, atlasInspectorFrom: preceding }, '', atlasUrl(destination, location.search));
+    }
+    return () => {
+      if (location.hash !== destination) return;
+      if (history.state?.atlasInspectorFrom === preceding || history.state?.atlasMoonFrom === preceding) history.back();
+      else history.replaceState(history.state, '', atlasUrl(preceding, location.search));
+    };
+  }
+
   function selectMoon(info, trigger, updateUrl = true) {
-    const preceding = location.hash.replace(moonPath, '');
-    const destination = preceding + '/moon/' + info.id;
-    if (updateUrl && location.hash !== destination) history.pushState({ ...history.state, atlasMoonFrom: preceding }, '', atlasUrl(destination, location.search));
+    const onBack = inspectorHistory('moon', info.id, updateUrl);
     detail.show({
       ...info, category: 'Moon of Azeroth', rotatable: true, illustratedSurface: true,
       note: 'The globe wraps the visible side around both hemispheres.',
       stop: inspector.close, refresh: inspector.refresh,
       render: () => inspector.open(info.id, directions.get(info.id)),
-      onBack() {
-        if (location.hash !== destination) return;
-        if (history.state?.atlasMoonFrom === preceding) history.back();
-        else history.replaceState(history.state, '', atlasUrl(preceding, location.search));
-      },
+      onBack,
       sources: [['Azeroth’s moons', 'https://warcraft.wiki.gg/wiki/Moon']],
     }, trigger);
   }
-  function syncMoon(hash) {
-    const id = hash.match(moonPath)?.[1];
+  function syncInspector(hash) {
+    const moonId = hash.match(moonPath)?.[1];
+    const distantId = hash.match(distantPath)?.[1];
+    const id = moonId || distantId;
     if (id === detail.id) return;
-    if (!id) {
-      if (moons.some(moon => moon.id === detail.id)) detail.close(false, true);
-      return;
+    if (moonId) {
+      const body = satellites.find(moon => moon.id === moonId);
+      selectMoon(moons.find(moon => moon.id === moonId), browser.reveal(moonId, body.button), false);
+    } else if (distantId && edition === 'retail' && distantWorldCatalog.some(world => world.id === distantId)) {
+      selectDistant(distantId, browser.reveal(distantId, distantWorlds.launcher), false);
+    } else if (moons.some(moon => moon.id === detail.id) || distantWorldCatalog.some(world => world.id === detail.id)) {
+      detail.close(false, true);
     }
-    const body = satellites.find(moon => moon.id === id);
-    selectMoon(moons.find(moon => moon.id === id), browser.reveal(id, body.button), false);
   }
   const satellites = moons.map(info => {
     const { id, name } = info;
@@ -422,11 +434,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const observatory = addObservatory(element);
   const skyCatalog = addSkyCatalog(element);
   const relations = addCosmicRelations(element, onSelect, skyCatalog.open);
-  function selectDistant(id, trigger) {
+  function selectDistant(id, trigger, updateUrl = true) {
     const entry = distantWorldCatalog.find(world => world.id === id);
     const map = entry.mapId || id;
     const hasChart = available.has(map) || availableLore.has(map);
-    if (hasChart && id !== 'elunaria') return onSelect(map, trigger);
+    if (updateUrl && hasChart && id !== 'elunaria') return onSelect(map, trigger);
+    const onBack = inspectorHistory('world', id, updateUrl);
     const placement = distantWorldPlacements.find(world => world.id === id);
     const cleaved = entry.surface?.style === 'cleaved';
     const rotatable = cleaved || hasDistantWorldSurface(entry);
@@ -435,8 +448,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       illustratedSurface: rotatable || entry.surface?.style === 'fragment',
       note: [entry.surface?.notes, placement?.note, entry.development].filter(Boolean).join(' '),
       sources: [entry.source, ...(entry.references || [])],
+      onBack,
       openChart: hasChart ? {
-        label: 'Explore Elunaria’s approach',
+        label: id === 'elunaria' ? 'Explore Elunaria’s approach' : 'Open the map',
         select() {
           detail.close(false, true, () => onSelect(map, trigger));
         },
@@ -982,7 +996,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air';
       refreshBrowser(cinematic);
       resize();
-      syncMoon(cinematic || element.hidden ? '' : location.hash);
+      syncInspector(cinematic || element.hidden ? '' : location.hash);
     },
   };
 }

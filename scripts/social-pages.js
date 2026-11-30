@@ -32,11 +32,11 @@ const escapeHtml = value => value.replace(/[&<>"']/g, character => htmlEntities[
 
 export function renderSocialPage(template, entry = socialDestination(''), origin = productionOrigin) {
   const isHome = !entry.hash;
-  const title = isHome ? 'WoWCosmos · A World of Warcraft atlas' : `${entry.title} · WoWCosmos`;
+  const title = isHome ? 'WoWCosmos · A World of Warcraft atlas' : `${entry.title} · ${entry.expansionName} · WoWCosmos`;
   const canonical = new URL(socialPath(entry), origin).href;
   const image = new URL(socialImagePath(entry), origin).href;
   const imageAlt = isHome ? 'The WoWCosmos crest above the full Retail Great Dark Beyond galaxy map' :
-    entry.artLayout === 'panorama' ? `The ${entry.kicker} Great Dark Beyond galaxy map on WoWCosmos` : `${entry.title} on the WoWCosmos atlas`;
+    entry.artLayout === 'panorama' ? `${entry.title} in ${entry.expansionName} on WoWCosmos` : `${entry.title} on the WoWCosmos atlas`;
   const meta = (attribute, name, value) => `  <meta ${attribute}="${name}" content="${escapeHtml(value)}">`;
   const socialHead = [
     `  <title>${escapeHtml(title)}</title>`,
