@@ -1,203 +1,85 @@
-const videoId = '7duPLBnaeGk';
-const quietTime = 2500;
-const fadeSeconds = 1.5;
-const playbackVolume = 35;
-const playing = 1;
-const ended = 0;
-
-let youtubeApi;
-
-function loadYouTubeApi() {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!youtubeApi) {
-    youtubeApi = new Promise((resolve, reject) => {
-      const previous = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        previous?.();
-        resolve(window.YT);
-      };
-      const script = document.createElement('script');
-      script.src = 'https://www.youtube.com/iframe_api';
-      script.async = true;
-      script.addEventListener('error', reject, { once: true });
-      document.head.append(script);
-    }).catch(error => {
-      youtubeApi = undefined;
-      throw error;
-    });
-  }
-  return youtubeApi;
-}
+const track = new URL('./eastern-kingdoms-theme.mp3', import.meta.url);
 
 export function createRegionSoundtrack(root) {
-  const button = root.querySelector('button');
-  const panel = root.querySelector('.soundtrack-panel');
-  const status = root.querySelector('[role=status]');
-  const slot = root.querySelector('.soundtrack-video');
+  const toggle = root.querySelector('[aria-controls="soundtrack-panel"]');
+  const panel = root.querySelector('#soundtrack-panel');
+  const playButton = root.querySelector('[data-soundtrack-play]');
+  const loop = root.querySelector('input');
+  const status = root.querySelector('[role="status"]');
+  const audio = new Audio();
+  audio.loop = loop.checked;
+  audio.volume = .35;
+
   let inRegion = false;
-  let expanded = true;
-  let player;
-  let ready = false;
-  let autoplay = false;
-  let playbackActive = false;
-  let startTimer;
-  let volumeTimer;
-  let leaveTimer;
-  let lastVolume;
+  let pausedByUser = false;
 
-  const canPlay = () => inRegion && expanded && !document.hidden;
-  function render() {
-    root.hidden = !inRegion;
-    panel.hidden = !expanded;
-    button.textContent = expanded ? 'Hide soundtrack' : 'Show soundtrack';
-    button.setAttribute('aria-expanded', String(expanded));
+  function setPanel(open) {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
   }
 
-  function setVolume(volume) {
-    const next = Math.round(volume);
-    if (next !== lastVolume) {
-      player.setVolume(next);
-      lastVolume = next;
-    }
+  function updateButton() {
+    playButton.textContent = audio.paused || audio.ended ? 'Play' : 'Pause';
   }
 
-  function playWhenReady() {
-    if (!ready || !canPlay() || !autoplay) return;
-    autoplay = false;
-    setVolume(0);
-    player.playVideo();
-  }
-
-  function queueStart(restart = false) {
-    clearTimeout(startTimer);
-    autoplay = false;
-    startTimer = setTimeout(() => {
-      if (!canPlay()) return;
-      if (restart && ready) player.seekTo(0, true);
-      autoplay = true;
-      playWhenReady();
-    }, quietTime);
-  }
-
-  function watchVolume() {
-    if (!canPlay() || !playbackActive) return;
-    const time = player.getCurrentTime();
-    const duration = player.getDuration();
-    const fadeIn = Math.min(1, time / fadeSeconds);
-    const fadeOut = duration > 0 ? Math.min(1, Math.max(0, duration - time) / fadeSeconds) : 1;
-    setVolume(playbackVolume * Math.min(fadeIn, fadeOut));
-  }
-
-  function onStateChange({ data }) {
-    playbackActive = data === playing;
-    clearInterval(volumeTimer);
-    if (data === playing) {
-      if (!canPlay()) {
-        player.pauseVideo();
-        return;
-      }
-      clearTimeout(startTimer);
-      status.textContent = '';
-      lastVolume = undefined;
-      watchVolume();
-      volumeTimer = setInterval(watchVolume, 120);
-    }
-    if (data === ended && canPlay()) queueStart(true);
-  }
-
-  function makePlayer() {
-    if (slot.firstChild) return;
-    const iframe = document.createElement('iframe');
-    iframe.title = 'Eastern Kingdoms soundtrack on YouTube';
-    const source = new URL(`https://www.youtube.com/embed/${videoId}`);
-    source.search = new URLSearchParams({ enablejsapi: '1', origin: location.origin, playsinline: '1', rel: '0' });
-    iframe.src = source.href;
-    iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-    iframe.allowFullscreen = true;
-    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-    slot.append(iframe);
-
-    loadYouTubeApi().then(api => {
-      if (!iframe.isConnected) return;
-      player = new api.Player(iframe, { events: {
-        onReady(event) {
-          if (!iframe.isConnected) return;
-          player = event.target;
-          ready = true;
-          setVolume(playbackVolume);
-          playWhenReady();
-        },
-        onStateChange,
-        onAutoplayBlocked() {
-          setVolume(playbackVolume);
-          status.textContent = 'Press Play in the video to start.';
-        },
-        onError() {
-          status.textContent = 'The video is unavailable in the atlas. Open it on YouTube.';
-        },
-      } });
-    }).catch(() => {
-      status.textContent = 'Use the video controls or open it on YouTube.';
+  function tryPlayback() {
+    if (!inRegion || pausedByUser || document.hidden || !audio.paused) return;
+    if (!audio.src) audio.src = track.href;
+    audio.play().catch(error => {
+      if (!inRegion || error.name === 'NotAllowedError' || error.name === 'AbortError') return;
+      status.textContent = 'Couldn’t play the soundtrack.';
     });
   }
 
-  function pause({ fade = false } = {}) {
-    clearTimeout(startTimer);
-    clearInterval(volumeTimer);
-    clearInterval(leaveTimer);
-    autoplay = false;
-    if (!ready || !playbackActive || !fade) {
-      if (ready) player.pauseVideo();
-      else {
-        player?.destroy();
-        player = undefined;
-        slot.replaceChildren();
-      }
-      render();
-      return;
+  function tryAutoplay() {
+    if (!audio.ended) tryPlayback();
+  }
+
+  for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateButton);
+  audio.addEventListener('playing', () => { status.textContent = ''; });
+
+  toggle.addEventListener('click', () => setPanel(panel.hidden));
+  playButton.addEventListener('click', () => {
+    pausedByUser = !audio.paused && !audio.ended;
+    if (pausedByUser) {
+      audio.pause();
+    } else {
+      if (audio.error) audio.load();
+      tryPlayback();
     }
-    const volume = player.getVolume();
-    const started = performance.now();
-    leaveTimer = setInterval(() => {
-      const elapsed = performance.now() - started;
-      setVolume(volume * Math.max(0, 1 - elapsed / 550));
-      if (elapsed >= 550) {
-        clearInterval(leaveTimer);
-        player.pauseVideo();
-        render();
-      }
-    }, 55);
-  }
-
-  function open() {
-    clearInterval(leaveTimer);
-    render();
-    if (!canPlay()) return;
-    makePlayer();
-    if (playbackActive) {
-      lastVolume = undefined;
-      watchVolume();
-      clearInterval(volumeTimer);
-      volumeTimer = setInterval(watchVolume, 120);
-    } else queueStart();
-  }
-
-  button.addEventListener('click', () => {
-    expanded = !expanded;
-    if (expanded) open();
-    else pause({ fade: true });
   });
+  loop.addEventListener('change', () => { audio.loop = loop.checked; });
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || panel.hidden) return;
+    event.stopPropagation();
+    setPanel(false);
+    toggle.focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!panel.hidden && !root.contains(event.target)) setPanel(false);
+  });
+
+  // A direct visit can be blocked until the next real click, tap or key press.
+  document.addEventListener('click', tryAutoplay);
+  document.addEventListener('keydown', tryAutoplay);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
-    else if (inRegion && expanded) open();
+    if (document.hidden) audio.pause();
+    else tryAutoplay();
   });
-  window.addEventListener('pagehide', () => pause());
+  window.addEventListener('pagehide', () => audio.pause());
+  window.addEventListener('pageshow', tryAutoplay);
 
   return hasSoundtrack => {
     if (hasSoundtrack === inRegion) return;
     inRegion = hasSoundtrack;
-    if (inRegion) open();
-    else pause({ fade: true });
+    root.hidden = !inRegion;
+    if (inRegion) {
+      tryPlayback();
+    } else {
+      setPanel(false);
+      audio.pause();
+      if (audio.src) audio.currentTime = 0;
+      status.textContent = '';
+    }
   };
 }
-

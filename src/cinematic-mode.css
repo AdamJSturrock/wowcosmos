@@ -17,7 +17,7 @@
 #cinematic-open:focus-visible { outline-offset: -4px; }
 .workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-dissolve),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
-  .map-title, .region-soundtrack, .detail, .legend, .map-controls, .globe-inset,
+  .map-title, .detail, .legend, .map-controls, .globe-inset,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
   .worlds-nether-label, .worlds-rift > span, .titan-label, .stellar-caption, .stellar-omens-title,
   .worlds-tools, .worlds-sky-events-launch, .celestial-detail, .celestial-focus,

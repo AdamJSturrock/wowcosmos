@@ -55,6 +55,19 @@
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M6 3v10"/></svg>
           </button>
         </div>
+        <div id="region-soundtrack" hidden>
+          <button class="atlas-header-button" type="button" aria-label="Soundtrack" title="Soundtrack" aria-expanded="false" aria-controls="soundtrack-panel">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11.5V4l7-1.5V10M6 6l7-1.5"/><ellipse cx="4.25" cy="11.5" rx="1.75" ry="1.25"/><ellipse cx="11.25" cy="10" rx="1.75" ry="1.25"/></svg>
+          </button>
+          <div id="soundtrack-panel" class="soundtrack-panel" role="group" aria-labelledby="soundtrack-title" hidden>
+            <p id="soundtrack-title">World of Warcraft Main Theme</p>
+            <div class="soundtrack-actions">
+              <button type="button" data-soundtrack-play>Play</button>
+              <label><input type="checkbox" checked> Loop</label>
+            </div>
+            <p role="status"></p>
+          </div>
+        </div>
         <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
       </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
@@ -106,14 +119,6 @@
           <button id="artwork-button" type="button">Custom map</button>
         </div>
       </div>
-      <section id="region-soundtrack" class="region-soundtrack" aria-label="Soundtrack" hidden>
-        <button type="button" aria-expanded="false" aria-controls="soundtrack-panel">Show soundtrack</button>
-        <div id="soundtrack-panel" class="soundtrack-panel" hidden>
-          <div class="soundtrack-video"></div>
-          <p role="status"></p>
-          <a href="https://www.youtube.com/watch?v=7duPLBnaeGk" target="_blank" rel="noopener">Open on YouTube ↗</a>
-        </div>
-      </section>
       <div class="place-lore-dock">
         <button id="place-lore-toggle" class="atlas-header-button" type="button" aria-controls="place-lore" aria-expanded="false">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4a5.5 5.5 0 0 0-6-1v9a5.5 5.5 0 0 1 6 1 5.5 5.5 0 0 1 6-1V3a5.5 5.5 0 0 0-6 1v9"/></svg>

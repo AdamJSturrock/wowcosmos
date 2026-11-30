@@ -14,7 +14,7 @@ await Promise.all(['src/', 'brand/', 'social/'].map(folder => mkdir(new URL(fold
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
-  ...sources.filter(asset => asset.isFile() && /^[a-z-]+\.(css|js|webp)$/.test(asset.name))
+  ...sources.filter(asset => asset.isFile() && /^[a-z-]+\.(css|js|mp3|webp)$/.test(asset.name))
     .map(asset => `src/${asset.name}`),
   ...brand.filter(asset => asset.isFile()).map(asset => `brand/${asset.name}`),
 ];

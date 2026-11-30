@@ -8,6 +8,7 @@ const root = new URL('./', import.meta.url);
 const contentTypes = {
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
+  mp3: 'audio/mpeg',
   webp: 'image/webp',
   ico: 'image/x-icon',
   png: 'image/png',
@@ -15,6 +16,29 @@ const contentTypes = {
   webmanifest: 'application/manifest+json',
 };
 const port = Number(process.env.PORT ?? 4173);
+
+function sendAudio(request, response, buffer) {
+  const headers = { 'Content-Type': contentTypes.mp3, 'Accept-Ranges': 'bytes' };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '');
+  if (!range || (!range[1] && !range[2])) {
+    response.writeHead(200, { ...headers, 'Content-Length': buffer.length }).end(buffer);
+    return;
+  }
+
+  const start = range[1] ? Number(range[1]) : Math.max(0, buffer.length - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), buffer.length - 1) : buffer.length - 1;
+  if (start > end) {
+    response.writeHead(416, { ...headers, 'Content-Range': `bytes */${buffer.length}` }).end();
+    return;
+  }
+
+  const chunk = buffer.subarray(start, end + 1);
+  response.writeHead(206, {
+    ...headers,
+    'Content-Range': `bytes ${start}-${end}/${buffer.length}`,
+    'Content-Length': chunk.length,
+  }).end(chunk);
+}
 
 createServer(async (request, response) => {
   const localOrigin = `http://127.0.0.1:${request.socket.localPort}`;
@@ -42,8 +66,12 @@ createServer(async (request, response) => {
       const { renderSocialCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderSocialCard(card, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
-    } else if (/^src\/[a-z-]+\.(css|js|webp)$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
+    } else if (/^src\/[a-z-]+\.(css|js|mp3|webp)$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
       const buffer = await readFile(new URL(file, root));
+      if (extension === 'mp3') {
+        sendAudio(request, response, buffer);
+        return;
+      }
       response.writeHead(200, { 'Content-Type': contentTypes[extension] }).end(buffer);
     } else {
       response.writeHead(404).end('Not found');

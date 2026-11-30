@@ -1,50 +1,42 @@
-.region-soundtrack {
+#soundtrack-panel {
   position: absolute;
-  z-index: 2;
-  top: 58px;
-  right: 18px;
-  width: min(360px, calc(100% - 36px));
-  text-align: right;
-  pointer-events: none;
-}
-.region-soundtrack button, .soundtrack-panel {
-  background: var(--chrome-raised);
+  z-index: 1;
+  inset: calc(100% + 8px) auto auto 0;
+  display: grid;
+  gap: 9px;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 20px));
+  padding: 11px;
   border: 1px solid var(--chrome-edge);
-  border-radius: 6px;
-  pointer-events: auto;
-}
-.region-soundtrack button {
+  border-radius: 7px;
+  background: var(--chrome-surface);
   color: var(--chrome-text);
-  font-size: 11px;
-  padding: 7px 9px;
+  box-shadow: 0 8px 24px #08050e80;
+  font-size: 12px;
 }
-.region-soundtrack button:is(:hover, [aria-expanded="true"]) {
+
+#soundtrack-title { margin: 0; font-weight: 700; }
+.soundtrack-actions { display: flex; align-items: center; gap: 12px; }
+.soundtrack-actions :is(button, label) { min-height: 34px; }
+.soundtrack-actions button {
+  min-width: 62px;
+  padding: 4px 9px;
+  border: 1px solid var(--chrome-edge);
+  border-radius: 5px;
+  background: var(--chrome-raised);
+  color: var(--chrome-text);
+  font-weight: 650;
+}
+.soundtrack-actions button:hover,
+#region-soundtrack .atlas-header-button[aria-expanded="true"] {
   border-color: var(--chrome-focus);
   background: var(--chrome-hover);
 }
-.soundtrack-panel {
-  margin-top: 5px;
-  padding: 7px;
-  text-align: left;
-  color: var(--chrome-text);
-  font-size: 11px;
-}
-.soundtrack-video iframe {
-  display: block;
-  width: 100%;
-  height: max(200px, 20vw);
-  max-height: 208px;
-  border: 0;
-}
-.soundtrack-panel p { margin: 7px 0; color: var(--chrome-muted); }
-.soundtrack-panel p:empty { display: none; }
-.soundtrack-panel a {
-  display: inline-block;
-  margin-top: 7px;
-  color: var(--chrome-accent);
-}
-.soundtrack-panel a:hover { text-decoration: underline; }
-@media (max-width: 780px) {
-  .region-soundtrack { top: 91px; right: 10px; width: min(360px, calc(100% - 20px)); }
-}
+.soundtrack-actions label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.soundtrack-actions input { accent-color: var(--chrome-selection); }
+.soundtrack-panel [role="status"] { margin: 0; color: var(--chrome-muted); }
+.soundtrack-panel [role="status"]:empty { display: none; }
 
+@media (max-width: 780px) {
+  .soundtrack-actions :is(button, label) { min-height: 44px; }
+}
