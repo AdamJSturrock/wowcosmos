@@ -1,4 +1,4 @@
-.worlds-browser, .worlds-view-picker { display: none; }
+.worlds-browser, .worlds-view-picker, .worlds-tools-more { display: none; }
 
 @media (max-width: 689px) {
   .map-shell[data-worlds="true"]:has(.worlds-view-picker:not([hidden])) > .map-navigation {
@@ -57,6 +57,10 @@
     touch-action: pan-y;
     scrollbar-width: thin;
     scrollbar-color: #77658b #121626;
+  }
+  .map-shell:has(> .atlas-share:not([hidden])) .worlds-browser {
+    inset-block-end: 56px;
+    border-bottom: 1px solid #423852;
   }
   .worlds-browser-heading { margin-bottom: 16px; }
   .worlds-browser-heading h2 {
@@ -161,5 +165,17 @@
   .worlds-browser-tools button:is(:hover, :focus-visible) { background: #382a4c; }
 
   .worlds-scene .worlds-tools { left: 10px; top: 60px; flex-wrap: wrap; justify-content: end; }
+  .worlds-tools > .worlds-tools-more {
+    display: block;
+    min-height: 44px;
+    padding-inline: 11px;
+    border: 1px solid #6d6286;
+    border-radius: 6px;
+    background: #111424ee;
+    color: #f5e5fc;
+    font-weight: 650;
+  }
+  .worlds-tools > button:not(.worlds-tools-more) { min-height: 44px; }
+  .worlds-tools:not([data-expanded]) > button:not(.worlds-tools-more) { display: none; }
   .worlds-scene .worlds-camera-reset { top: auto; bottom: 12px; right: 10px; min-height: 44px; }
 }

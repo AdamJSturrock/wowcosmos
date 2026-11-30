@@ -390,7 +390,9 @@ function renderContext() {
   if (zone) subtitle = [factions[zone.faction]?.label, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · ');
   if (city) subtitle = city.summary || 'Select the continent in the breadcrumb to zoom back out.';
   if (skywall) subtitle = 'Skyborne starting zone · Levels 1–12';
-  if (state.worlds) subtitle = 'Drag to orbit · Shift-drag to pan · Scroll to zoom';
+  if (state.worlds) subtitle = matchMedia('(pointer: coarse)').matches
+    ? 'Drag to orbit · Pinch to zoom'
+    : 'Drag to orbit · Shift-drag to pan · Scroll to zoom';
   document.querySelector('#map-description').textContent = subtitle;
   const coverage = document.querySelector('#era-coverage');
   const historical = state.expansion.regions;

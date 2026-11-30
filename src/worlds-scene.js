@@ -459,12 +459,21 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const tools = document.createElement('div');
   tools.className = 'worlds-tools';
   tools.setAttribute('aria-label', 'Worlds overlays');
+  const moreTools = document.createElement('button');
+  moreTools.type = 'button';
+  moreTools.className = 'worlds-tools-more';
+  moreTools.textContent = 'Map tools';
+  moreTools.setAttribute('aria-expanded', 'false');
+  moreTools.addEventListener('click', () => {
+    const open = tools.toggleAttribute('data-expanded');
+    moreTools.setAttribute('aria-expanded', String(open));
+  });
   const labelToggle = document.createElement('button');
   labelToggle.type = 'button';
   labelToggle.className = 'labels-toggle';
   labelToggle.id = 'worlds-labels-toggle';
   labelToggle.textContent = 'Labels';
-  tools.append(labelToggle, relations.launcher, distantWorlds.launcher, skyCatalog.launcher, observatory);
+  tools.append(moreTools, labelToggle, relations.launcher, distantWorlds.launcher, skyCatalog.launcher, observatory);
   element.append(tools);
   const skyEvents = addAzerothSkyEvents(element);
   // Store zoom relative to the current layout so resets and resizes use the same framing.
@@ -805,7 +814,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const inputBlocked = () => browser.active || !element.hasAttribute('data-scene-ready') || element.inert ||
     element.matches('.has-celestial-focus, .has-sky-events') || element.querySelector('dialog[open]');
   element.addEventListener('pointerdown', event => {
-    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset,.worlds-view-picker')) return;
+    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset,.worlds-view-picker,.worlds-tools-more')) return;
     if (!pointers.size) suppressClick = false;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   });
