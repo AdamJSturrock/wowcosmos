@@ -1,4 +1,5 @@
 import { drawMoon, loadMoonSurface } from './moon-surface.js';
+import { renderYseraConstellation } from './ysera-constellation.js';
 
 const events = [
   { id: 'embrace', name: 'The Embrace', text: 'A rare conjunction brings the White Lady and Blue Child together. In the tale “The Embrace”, their reunion lights the sky with joy.', source: 'https://warcraft.wiki.gg/wiki/Embrace', link: 'The conjunction and its story' },
@@ -32,21 +33,16 @@ export function addAzerothSkyEvents(element, { constellationImage } = {}) {
       </div>
     </div>`;
   const art = stage.querySelector('.sky-ysera-art');
+  let constellation;
   if (constellationImage) {
     const image = document.createElement('img');
     image.src = constellationImage;
     image.alt = '';
     art.append(image);
   } else {
-    // Bright stars and eclipse placement traced from the supplied cinematic
-    // still; keep the stars unconnected, as shown in the reference.
-    const stars = [[1008,626,4],[1106,626,2.5],[1028,679,1.7],[1085,722,1.8],
-      [892,731,2.8],[652,797,4],[1356,775,3.8],[1874,635,2],
-      [2027,726,4],[1666,825,2.3],[1276,846,1.7],[1105,865,1.5],
-      [1099,895,1.6],[1354,905,1.7],[1176,1034,2],
-      [439,1013,3],[422,940,2],[1214,1299,3.8]];
-    art.innerHTML = `<svg viewBox="0 0 2460 1357" xmlns="http://www.w3.org/2000/svg"><defs><filter id="ysera-star-glow"><feGaussianBlur stdDeviation="14"/></filter><radialGradient id="ysera-corona"><stop offset=".67" stop-color="#061021"/><stop offset=".73" stop-color="#d7f7ff"/><stop offset=".8" stop-color="#8bc9f3" stop-opacity=".4"/><stop offset="1" stop-color="#6b9bdb" stop-opacity="0"/></radialGradient></defs><circle cx="1210" cy="208" r="247" fill="url(#ysera-corona)"/><path d="M1095 346Q1070 416 980 451T856 541M1339 337Q1373 408 1438 453" stroke="#b2e6ff" stroke-width="6" fill="none" opacity=".65"/>${stars.map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r*6}" fill="#8dccff" opacity=".55" filter="url(#ysera-star-glow)"/><path d="M${x-r*5} ${y}H${x+r*5}M${x} ${y-r*5}V${y+r*5}" stroke="#b5e4ff" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="${r}" fill="#effbff"/>`).join('')}</svg>`;
+    constellation = art.appendChild(document.createElement('canvas'));
   }
+  let constellationPainted = false;
   (element.querySelector('.worlds-tools') || element).append(launcher);
   element.append(stage);
   const white = stage.querySelector('.sky-event-white');
@@ -78,7 +74,13 @@ export function addAzerothSkyEvents(element, { constellationImage } = {}) {
       button.setAttribute('aria-selected', String(active));
       button.tabIndex = active ? 0 : -1;
     }
-    if (selected === 'ysera') return;
+    if (selected === 'ysera') {
+      if (constellation && !constellationPainted) {
+        renderYseraConstellation(constellation);
+        constellationPainted = true;
+      }
+      return;
+    }
     const [lady, child] = await Promise.all([loadMoonSurface('white-lady'), loadMoonSurface('blue-child')]);
     if (stage.hidden || current !== request) return;
     drawMoon(white, lady, {}, [-.25,.2,.95]);
