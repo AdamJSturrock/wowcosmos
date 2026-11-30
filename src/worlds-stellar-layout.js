@@ -1,10 +1,10 @@
 import { distantWorldCatalog } from './distant-world-catalog.js';
+import { distantWorldPlacements } from './distant-world-placements.js';
 import { paintDistantWorld } from './distant-world-preview.js';
 
 const suns = [
   { id: 'draenor-sun', name: 'Draenor’s red sun', world: 'draenor', record: 'draenor-sun', size: .044 },
   { id: 'argus-sun', name: 'Argus’ early sun', world: 'argus', record: 'argus-sun', size: .037 },
-  { id: 'nathreza-sun', name: 'Nathreza’s green sun', world: 'argus', record: 'nathreza-sun', size: .026 },
   { id: 'tarratus-sun', name: 'Tarratus’ sun', world: 'argus', record: 'tarratus-sun', size: .029 },
 ];
 
@@ -20,13 +20,12 @@ export function stellarLayout(worldLayout, narrow) {
   const near = (world, dx, dy, size) => [worldLayout[world][0] + dx, worldLayout[world][1] + dy, size];
   return {
     'turalyons-hammer': narrow ? [.487, .204, .21] : [.555, .110, .20],
-    'shadowmoon-omens': narrow ? [.447, .322, .11] : [.555, .236, .11],
+    'shadowmoon-omens': narrow ? [.307, .249, .11] : [.337, .112, .11],
     fyzandi: narrow ? [.451, .620, .116] : [.499, .631, .098],
     'draenor-sun': near('draenor', narrow ? -.071 : -.070, narrow ? -.006 : .019, suns[0].size),
     'argus-sun': near('argus', narrow ? .044 : .056, narrow ? .054 : .025, suns[1].size),
-    'nathreza-sun': near('nathreza', narrow ? .025 : .033, narrow ? -.024 : -.051, suns[2].size),
-    'tarratus-record': narrow ? [.823, .723, .045] : [.876, .762, .045],
-    'tarratus-sun': narrow ? [.878, .659, suns[3].size] : [.929, .712, suns[3].size],
+    ...Object.fromEntries(distantWorldPlacements.map(({ id, desktop, compact }) => [id, narrow ? compact : desktop])),
+    'tarratus-sun': narrow ? [.923, .723, suns[2].size] : [.970, .755, suns[2].size],
   };
 }
 
@@ -79,7 +78,7 @@ function stellarButton(id, name, artwork, action) {
   return button;
 }
 
-export function addStellarLayout(element, { openRecord, openLight, openWorld }) {
+export function addStellarLayout(element, { openRecord, openWorld }) {
   const hammer = stellarButton('turalyons-hammer', 'Turalyon’s Hammer', hammerArtwork(),
     () => openRecord('turalyons-hammer'));
   hammer.title = 'Turalyon’s Hammer · Illustrative constellation';
@@ -90,29 +89,28 @@ export function addStellarLayout(element, { openRecord, openLight, openWorld }) 
     return { id, world, node: stellarButton(id, name, artwork, () => openRecord(record)) };
   });
 
-  const fyzandiArt = document.createElement('canvas');
-  fyzandiArt.width = fyzandiArt.height = 156;
-  fyzandiArt.setAttribute('aria-hidden', 'true');
-  paintDistantWorld(fyzandiArt, distantWorldCatalog.find(entry => entry.id === 'fyzandi'));
-  const fyzandi = stellarButton('fyzandi', 'Fyzandi', fyzandiArt, () => openWorld('fyzandi'));
-  fyzandi.title = 'Fyzandi · Scarred by an Old God';
-
-  const tarratusArt = document.createElement('span');
-  tarratusArt.className = 'stellar-world-record';
-  tarratusArt.setAttribute('aria-hidden', 'true');
-  const tarratus = stellarButton('tarratus-record', 'Tarratus', tarratusArt, () => openWorld('tarratus'));
-  tarratus.title = 'Tarratus · Illustrative location';
+  const distantWorlds = [{ id: 'fyzandi', gate: 'azeroth' }, ...distantWorldPlacements].map(({ id, gate }) => {
+    const entry = distantWorldCatalog.find(world => world.id === id);
+    const artwork = document.createElement('canvas');
+    artwork.width = artwork.height = 156;
+    artwork.setAttribute('aria-hidden', 'true');
+    paintDistantWorld(artwork, entry);
+    const node = stellarButton(id, entry.name, artwork, () => openWorld(id));
+    node.title = entry.name;
+    if (id !== 'fyzandi') node.classList.add('stellar-distant-world');
+    return { id, node, world: gate };
+  });
 
   const group = document.createElement('section');
   group.className = 'stellar-anchor stellar-omens';
   group.setAttribute('aria-label', 'Shadowmoon stars and omens');
-  const light = document.createElement('button');
-  light.type = 'button';
-  light.className = 'stellar-light';
-  light.textContent = 'Light · Shadowmoon omens';
-  light.setAttribute('aria-haspopup', 'dialog');
-  light.setAttribute('aria-label', 'Explore the Light and Shadowmoon sky lore');
-  light.addEventListener('click', openLight);
+  const omensTitle = document.createElement('button');
+  omensTitle.type = 'button';
+  omensTitle.className = 'stellar-omens-title';
+  omensTitle.textContent = 'Shadowmoon omens';
+  omensTitle.setAttribute('aria-haspopup', 'dialog');
+  omensTitle.setAttribute('aria-label', 'Read Draenor’s Shadowmoon omens');
+  omensTitle.addEventListener('click', () => openRecord('shadowmoon-star-lore'));
   const row = document.createElement('div');
   row.className = 'stellar-omen-row';
   for (const [id, name, color, record] of omens) {
@@ -127,14 +125,13 @@ export function addStellarLayout(element, { openRecord, openLight, openWorld }) 
     omen.addEventListener('click', () => openRecord(record));
     row.append(omen);
   }
-  group.append(light, row);
+  group.append(omensTitle, row);
 
   const markers = [
     { id: 'turalyons-hammer', node: hammer },
     { id: 'shadowmoon-omens', node: group, world: 'draenor' },
     ...stars,
-    { id: 'fyzandi', node: fyzandi, world: 'azeroth' },
-    { id: 'tarratus-record', node: tarratus, world: 'argus' },
+    ...distantWorlds,
   ];
   for (const { node } of markers) {
     node.hidden = true;

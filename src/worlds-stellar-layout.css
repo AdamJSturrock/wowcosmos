@@ -52,7 +52,6 @@
 
 [data-stellar='draenor-sun'] { --star-core: #ffc285; --star-body: #f87550; --star-edge: #a62f2c; }
 [data-stellar='argus-sun'] { --star-core: #fff4c5; --star-body: #ffca7c; --star-edge: #b47335; }
-[data-stellar='nathreza-sun'] { --star-core: #efffce; --star-body: #a9f68b; --star-edge: #4baf55; }
 [data-stellar='tarratus-sun'] { --star-core: #fffdf0; --star-body: #ffeab0; --star-edge: #e0a758; }
 
 .stellar-caption {
@@ -87,11 +86,6 @@
   transform: none;
 }
 
-[data-stellar='nathreza-sun'] .stellar-caption {
-  left: 57%;
-  transform: translateX(-50%);
-}
-
 [data-stellar='argus-sun'] .stellar-caption {
   top: 50%;
   right: 100%;
@@ -109,47 +103,56 @@
 .stellar-omens {
   display: grid;
   justify-items: center;
+  gap: 1px;
   width: max-content;
   border-radius: 6px;
-  background: radial-gradient(ellipse, #302a265c 4%, transparent 74%);
 }
 
-.stellar-light {
+.stellar-omens-title {
   padding: 3px 5px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: #ecd39b;
-  font: 600 10px/1.1 var(--sans, sans-serif);
+  font: 600 12px/1.1 var(--title, Georgia, serif);
   text-shadow: 0 1px 5px #05070b, 0 1px 3px #05070b;
 }
 
-.stellar-light:hover {
+.stellar-omens-title:hover {
   color: #fff4d5;
   text-decoration: underline;
 }
 
 .stellar-omen-row {
   display: flex;
+  align-items: flex-start;
+  height: 49px;
 }
 
 .stellar-omen {
   display: grid;
-  width: 25px;
-  height: 25px;
+  width: clamp(19px, 2.9vw, 29px);
+  height: 30px;
   place-items: center;
+  transform: translateY(var(--omen-drop));
   padding: 0;
   border: 0;
   border-radius: 5px;
   background: none;
 }
 
+.stellar-omen:nth-child(1) { --omen-drop: 21px; --omen-size: 13px; }
+.stellar-omen:nth-child(2) { --omen-drop: 7px; --omen-size: 11px; }
+.stellar-omen:nth-child(3) { --omen-drop: 0px; --omen-size: 15px; }
+.stellar-omen:nth-child(4) { --omen-drop: 4px; --omen-size: 12px; }
+.stellar-omen:nth-child(5) { --omen-drop: 17px; --omen-size: 10px; }
+
 .stellar-omen::before {
-  width: 6px;
+  width: var(--omen-size);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--omen-color);
-  box-shadow: 0 0 7px 1px var(--omen-color);
+  background: radial-gradient(circle at 37% 33%, #fff7e2, var(--omen-color) 52%, transparent 100%);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--omen-color) 74%, transparent);
   content: '';
 }
 
@@ -163,9 +166,9 @@
 }
 
 [data-labels='off'] .stellar-caption,
-[data-labels='off'] .stellar-light { opacity: 0; }
+[data-labels='off'] .stellar-omens-title { opacity: 0; }
 
-[data-labels='off'] .stellar-light:is(:hover, :focus-visible) { opacity: 1; }
+[data-labels='off'] .stellar-omens-title:is(:hover, :focus-visible) { opacity: 1; }
 
 .stellar-record:focus {
   outline: 1px solid #e7bd75;
@@ -179,22 +182,20 @@
 
   [data-stellar='draenor-sun'] .stellar-caption,
   [data-stellar='argus-sun'] .stellar-caption,
-  [data-stellar='nathreza-sun'] .stellar-caption,
   [data-world='niskara'] .worlds-story {
     visibility: hidden;
   }
 }
 
-.stellar-world-record {
-  width: clamp(13px, var(--stellar-size), 24px);
-  aspect-ratio: 1;
-  border: 1px solid #ac9aba;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 28%, #a18bb3, #51415f 57%, #171322 82%);
-  box-shadow: 0 0 10px #a38ac775;
-  pointer-events: none;
+.stellar-distant-world .stellar-caption {
+  top: 92%;
 }
 
-[data-stellar='tarratus-record']:is(:hover, :focus-visible) .stellar-world-record {
-  filter: brightness(1.3);
+.stellar-distant-world:is(:hover, :focus-visible) {
+  z-index: 34;
+}
+
+@media (max-width: 690px) {
+  .stellar-distant-world .stellar-caption { opacity: 0; }
+  .stellar-distant-world:is(:hover, :focus-visible) .stellar-caption { opacity: 1; }
 }

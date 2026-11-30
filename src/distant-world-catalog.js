@@ -14,7 +14,7 @@ export const distantWorldCatalog = [
     surface: { style: 'desert', palette: ['#443059', '#924555', '#d38078'], notes: 'Crimson land and purple water follow Tul’amar’s description.' },
   },
   {
-    id: 'xandros', name: 'Xandros', kind: 'Ruined world', realm: 'Twisting Nether',
+    id: 'xandros', name: 'Xandros', kind: 'Ruined world', realm: 'Twisting Nether', mapId: 'xandros',
     description: 'Mongrethod destroyed Xandros for the Burning Legion. Teron’gor retreated through a portal to its remains during the campaign on alternate Draenor.',
     source: ['Destination: Unknown', 'https://www.wowhead.com/quest=34154/destination-unknown'],
     references: [['Blizzard’s Talador zone preview', 'https://news.blizzard.com/en-us/article/14833868/warlords-of-draenor-zone-preview-talador']],

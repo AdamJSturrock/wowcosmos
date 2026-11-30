@@ -1,4 +1,5 @@
 import { distantWorldCatalog } from './distant-world-catalog.js';
+import { distantWorldPlacements } from './distant-world-placements.js';
 import { paintDistantWorld } from './distant-world-preview.js';
 
 export function addDistantWorlds(element, onSelect) {
@@ -54,7 +55,15 @@ export function addDistantWorlds(element, onSelect) {
       link.textContent = label;
       references.append(link);
     }
-    detail.replaceChildren(back, heading, realm, visual, description, surface, references);
+    detail.replaceChildren(back, heading, realm, visual, description, surface);
+    const placement = distantWorldPlacements.find(world => world.id === entry.id);
+    if (placement) {
+      const caption = document.createElement('p');
+      caption.className = 'distant-world-surface';
+      caption.textContent = placement.note;
+      detail.append(caption);
+    }
+    detail.append(references);
     const map = entry.mapId || entry.id;
     if (available.has(map)) {
       const explore = document.createElement('button');

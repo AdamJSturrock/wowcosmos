@@ -367,7 +367,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const distantWorlds = addDistantWorlds(element, onSelect);
   const positionStars = addStellarLayout(element, {
     openRecord: skyCatalog.open,
-    openLight: () => relations.open('light'),
     openWorld: id => distantWorlds.open(id),
   });
   const tools = document.createElement('div');
