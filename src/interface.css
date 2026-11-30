@@ -1,0 +1,115 @@
+:root {
+  --chrome-ink: #10101a;
+  --chrome-panel: #181524;
+  --chrome-raised: #232033;
+  --chrome-edge: #79678f;
+  --chrome-text: #eee8f7;
+  --chrome-muted: #bdb2c8;
+  --chrome-accent: #ddd0ff;
+  --chrome-focus: #c9a6ff;
+  --chrome-selection: #7042a0;
+}
+
+:focus-visible { outline-color: var(--chrome-focus); }
+
+.index, .era-timeline {
+  background: linear-gradient(150deg, var(--chrome-panel), var(--chrome-ink));
+  border-color: var(--chrome-edge);
+}
+.index { color: var(--chrome-text); }
+.index-footer, .tabs { border-color: #51435e; }
+.index-footer, .index .tabs button, .index-item small, .index-item .chevron { color: var(--chrome-muted); }
+.directory h2 { color: var(--chrome-accent); }
+.index-item .glyph { background: var(--chrome-raised); border-color: #51435e; color: var(--chrome-accent); }
+.index-item:hover { background: var(--chrome-raised); }
+.index-item[aria-current] { background: #312341; border-color: var(--chrome-edge); }
+.index .tabs button[aria-pressed="true"] {
+  border-color: var(--chrome-focus);
+  background: linear-gradient(0deg, #7042a04d, transparent);
+  color: var(--chrome-accent);
+}
+
+.search-wrap, #retail-projection, #placement-region-select {
+  border-color: var(--chrome-edge);
+  border-radius: 6px;
+  background: var(--chrome-ink);
+  color: var(--chrome-text);
+}
+.search-wrap:focus-within {
+  border-color: var(--chrome-focus);
+  outline: 2px solid var(--chrome-focus);
+  outline-offset: 2px;
+}
+.search-wrap span { color: var(--chrome-accent); }
+.search-wrap input::placeholder { color: var(--chrome-muted); }
+
+:is(.index-close, .breadcrumbs, .map-tools button, .map-controls button,
+  .worlds-tools > button, .worlds-reset, #place-lore-close, .celestial-close) {
+  border-color: var(--chrome-edge);
+  border-radius: 6px;
+  background: linear-gradient(var(--chrome-raised), var(--chrome-panel));
+  color: var(--chrome-text);
+  box-shadow: inset 0 1px #f6e9ff10, 0 2px 5px #08050e65;
+}
+
+:is(.index-close, .map-tools button, .map-controls button,
+  .worlds-tools > button, .worlds-reset, #place-lore-close, .celestial-close):hover {
+  border-color: var(--chrome-focus);
+  background: #2e2440;
+  color: var(--chrome-accent);
+}
+
+:is(.map-tools button, .worlds-tools > button)[aria-pressed="true"] {
+  border-color: var(--chrome-focus);
+  background: #38274e;
+  color: #f6eeff;
+}
+.breadcrumbs a { color: var(--chrome-muted); }
+.breadcrumbs a:hover, .breadcrumbs [aria-current] { color: var(--chrome-accent); }
+
+.era-step {
+  background: var(--chrome-panel);
+  border-color: var(--chrome-edge);
+  color: var(--chrome-accent);
+}
+.era-step:disabled { color: #9385a3; }
+.era-step:hover:enabled { background: var(--chrome-raised); }
+.era-node[aria-current] .era-node-art {
+  border-color: var(--chrome-focus);
+  background: #312341;
+  box-shadow: 0 0 10px #c9a6ff35;
+}
+
+:is(.place-lore, .celestial-detail, .worlds-observatory-dialog, .worlds-sky-catalog, .placement-adjustments) {
+  border-color: var(--chrome-edge);
+  background: linear-gradient(145deg, var(--chrome-raised), var(--chrome-panel) 65%);
+  color: var(--chrome-text);
+}
+.place-lore h2 { color: var(--chrome-text); }
+.place-lore-context, .place-lore-content > a, .place-lore section h3 { color: var(--chrome-accent); }
+.place-lore-content > p { color: var(--chrome-muted); }
+.place-lore-content > .place-lore-lead { color: var(--chrome-text); }
+.place-lore nav a {
+  border-color: var(--chrome-edge);
+  border-radius: 6px;
+  background: var(--chrome-raised);
+  color: var(--chrome-text);
+}
+.place-lore nav a:is(:hover, :focus-visible) { border-color: var(--chrome-focus); background: #312341; }
+.place-lore nav a span { color: var(--chrome-accent); }
+#place-lore-toggle { border-radius: 6px; }
+
+:is(.directory, .era-scroll, .breadcrumbs, .place-lore, .about-dialog,
+  .atlas-share-panel, .celestial-detail, .worlds-sky-catalog, .worlds-observatory-dialog) {
+  scrollbar-color: #9e82bf var(--chrome-ink);
+  scrollbar-width: thin;
+}
+
+@media (max-width: 780px) {
+  :is(.index-close, .about-open, .about-close, #place-lore-close) {
+    width: 44px;
+    height: 44px;
+  }
+
+  #place-lore-toggle, .place-lore nav a { min-height: 44px; }
+}
