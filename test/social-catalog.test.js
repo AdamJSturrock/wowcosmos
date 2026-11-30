@@ -16,8 +16,8 @@ test('share locations preserve the active map, edition, and era', () => {
   assert.deepEqual(krokuun.hashtags, ['WoWCosmos', 'WorldOfWarcraft', 'Krokuun', 'Argus']);
   const retail = socialDestination('#retail/argus/krokuun');
   assert.equal(krokuun.cardKey, retail.cardKey);
-  assert.equal(krokuun.expansionLogo, undefined);
-  assert.equal(retail.expansionLogo, undefined);
+  assert.equal(krokuun.expansionLogo, 'src/era-logo-legion.webp');
+  assert.equal(retail.expansionLogo, krokuun.expansionLogo);
 
   const city = socialDestination('#classic/eastern-kingdoms/elwynn-forest/stormwind-city');
   assert.equal(city.title, 'Stormwind City');
@@ -65,7 +65,7 @@ test('the homepage uses the full Retail galaxy and every era has its own overvie
     if (era.regions) {
       const landing = socialDestination(atlasPath('region', era.regions[0], edition, era));
       assert.ok(landing.mapSubject);
-      if (landing.title !== era.name && landing.expansionLogo) assert.equal(landing.kicker, era.name);
+      if (landing.title !== era.name && landing.cardKey === landing.key) assert.equal(landing.kicker, era.name);
     }
   }
   assert.equal(overviewCards.size, 2 * (expansions.length + 1));
@@ -91,11 +91,8 @@ test('the share catalog only exposes known atlas headings and safe local assets'
     const { title, kicker, art, artCrop, artLayout, sourceArt, surface, backdrop, expansionLogo, mapFocus } = entry;
     const artwork = { title, kicker, art, artCrop, artLayout, sourceArt, surface, backdrop, expansionLogo, mapFocus };
     const previous = cards.get(entry.cardKey);
-    if (previous) {
-      if (previous.expansion !== entry.expansion) assert.equal(expansionLogo, undefined);
-      assert.deepEqual(artwork, previous.artwork, entry.cardKey);
-    }
-    cards.set(entry.cardKey, { expansion: entry.expansion, artwork });
+    if (previous) assert.deepEqual(artwork, previous, entry.cardKey);
+    cards.set(entry.cardKey, artwork);
     if (expansionLogo) assets.add(expansionLogo);
     if (backdrop) assets.add(backdrop);
     if (entry.art) {
@@ -115,11 +112,34 @@ test('unchanged zone art shares a card across eras while changed charts retain d
   const depths = socialEntries().filter(entry => entry.title === 'Abyssal Depths');
   assert.ok(depths.length > 1);
   assert.equal(new Set(depths.map(entry => entry.cardKey)).size, 1);
-  assert.ok(depths.every(entry => !entry.expansionLogo));
+  assert.ok(depths.every(entry => entry.expansionLogo === 'src/era-logo-cataclysm.webp'));
   const classic = socialDestination('#classic/kalimdor/darkshore');
   const retail = socialDestination('#retail/kalimdor/darkshore');
   assert.notEqual(classic.sourceArt, retail.sourceArt);
   assert.notEqual(classic.cardKey, retail.cardKey);
+  assert.equal(retail.expansionLogo, undefined);
+});
+
+test('shared expansion maps use their release logo across all timeline links', () => {
+  const expected = {
+    outland: 'burning-crusade',
+    'outland/blades-edge-mountains': 'burning-crusade',
+    northrend: 'wrath',
+    'the-maelstrom': 'cataclysm',
+    'the-maelstrom/the-motherlode': 'battle-for-azeroth',
+    pandaria: 'mists',
+    draenor: 'warlords',
+    'broken-isles': 'legion',
+    shadowlands: 'shadowlands',
+    'dragon-isles': 'dragonflight',
+    'khaz-algar': 'the-war-within',
+  };
+  for (const [path, expansion] of Object.entries(expected)) {
+    const current = socialDestination(`#retail/${path}`);
+    const matching = socialEntries().filter(entry => entry.cardKey === current.cardKey);
+    assert.ok(matching.length > 1, path);
+    assert.ok(matching.every(entry => entry.expansionLogo === `src/era-logo-${expansion}.webp`), path);
+  }
 });
 
 test('map artwork frames the named subject in the right panel', () => {
@@ -140,6 +160,7 @@ test('maps and world inspections use the destination artwork', () => {
   const naigtal = socialDestination('#retail/naigtal');
   assert.equal(naigtal.art, 'src/invasion-naigtal.webp');
   assert.equal(naigtal.cardKey, socialDestination('#retail/era/legion/invasion-naigtal').cardKey);
+  assert.equal(naigtal.expansionLogo, 'src/era-logo-legion.webp');
   const telogrus = socialDestination('#retail/telogrus-rift');
   assert.equal(telogrus.art, 'src/telogrus-rift-chart.webp');
   assert.equal(telogrus.backdrop, 'src/telogrus-sky.webp');

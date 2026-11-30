@@ -1,5 +1,5 @@
 import { editions } from './editions.js';
-import { availableAtExpansion, expansions, foreverExpansion } from './expansion-timeline.js';
+import { availableAtExpansion, expansions, foreverExpansion, regionReleaseExpansion } from './expansion-timeline.js';
 import { placeLore } from './place-lore.js';
 
 import { retailLandSpan } from './retail-continent-coasts.js';
@@ -14,6 +14,7 @@ const azerothHighlights = {
 };
 const azerothArt = era => `src/social-azeroth-${era}.webp`;
 const galaxyArt = expansion => `src/social-galaxy-${expansion}.webp`;
+const expansionLogo = id => `src/era-logo-${id}.webp`;
 const moonArt = 'src/moon-sky-plates.webp';
 const moonDestinations = [
   ['white-lady', 'White Lady', 'The larger, pale moon of Azeroth. It shares the sky with the Blue Child.', [97, 92, 520, 520]],
@@ -71,15 +72,15 @@ function pathKey(hash) {
 }
 
 function makeEntry({ hash, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
-  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker }) {
+  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker, mapExpansion }) {
   const key = pathKey(hash);
   return {
     key, hash, title, description: summary(description), kicker,
     hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface, cardTitle, backdrop,
-    cardKey: illustration || key, mapSubject, mapFocus, mapKicker,
+    cardKey: illustration || key, mapSubject, mapFocus, mapKicker, mapExpansion,
     expansion: expansion.id,
     expansionName: expansion.name,
-    expansionLogo: illustration ? undefined : `src/era-logo-${expansion.id}.webp`,
+    expansionLogo: illustration ? undefined : expansionLogo(expansion.id),
   };
 }
 
@@ -117,6 +118,14 @@ const mapFocusByPlace = {
   kezan: [.07, .77],
 };
 
+// Standalone charts can belong to a different expansion than their parent map.
+const chartExpansions = {
+  'azuremyst-isle': 'burning-crusade',
+  'bloodmyst-isle': 'burning-crusade',
+  'the-exodar': 'burning-crusade',
+  'the-motherlode': 'battle-for-azeroth',
+};
+
 function placeEntry(catalog, expansion, kind, place) {
   const region = kind === 'region' ? place : catalog.regionById.get(place.region);
   const parent = kind === 'region' ? catalog.regionById.get(region.surfaceParent || region.mapParent) :
@@ -124,6 +133,8 @@ function placeEntry(catalog, expansion, kind, place) {
   const context = parent?.name || (region.world && region.world !== 'azeroth' ? 'Great Dark Beyond' : 'Azeroth');
   const canonicalChart = kind === 'zone' && catalog.regionById.get(place.id);
   const mapSubject = place.id === 'invasion-naigtal' ? 'naigtal' : place.id;
+  const mapExpansion = chartExpansions[mapSubject] ||
+    regionReleaseExpansion(place.id)?.id || regionReleaseExpansion(region.id)?.id;
   const featured = featuredArt[mapSubject];
   const viewArt = kind === 'region' && place.id === 'shadowlands' ? 'src/social-shadowlands-view.webp' : undefined;
   const art = viewArt || featured || localArtwork(canonicalChart) || localArtwork(place);
@@ -141,7 +152,7 @@ function placeEntry(catalog, expansion, kind, place) {
     description: placeLore(place.id, place).lead || `Explore ${place.name} on the WoWCosmos interactive atlas.`,
     kicker: timelineLanding && place.name !== expansion.name ? expansion.name : mapKicker,
     context,
-    mapSubject, mapFocus, mapKicker,
+    mapSubject, mapFocus, mapKicker, mapExpansion,
     art,
     artCrop: art && !viewArt && !featured && !canonicalChart ? place.sourceCrop : undefined,
     sourceArt: !art && /^https:\/\//.test(image || '') ? image : undefined,
@@ -169,10 +180,16 @@ function shareUnchangedMaps(entries) {
       group.find(entry => entry.hash.startsWith('#retail/') && !entry.hash.startsWith('#retail/era/'));
     const reference = current || group[0];
     const hasOneEra = group.every(entry => entry.expansion === reference.expansion);
+    const mapExpansion = reference.mapExpansion || group.find(entry => entry.mapExpansion)?.mapExpansion;
+    // A base-game continent can contain modern charts with no documented version.
+    const releaseLogo = mapExpansion && mapExpansion !== 'classic' && !reference.surface
+      ? expansionLogo(mapExpansion)
+      : undefined;
+    const logo = hasOneEra ? reference.expansionLogo : releaseLogo;
     for (const entry of group) {
       entry.cardKey = reference.key;
       entry.kicker = reference.mapKicker;
-      if (!hasOneEra) entry.expansionLogo = undefined;
+      entry.expansionLogo = logo;
     }
   }
 }

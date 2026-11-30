@@ -53,6 +53,11 @@ for (const id of ['telogrus-rift', 'niskara', ...[...legionInvasionCharts, ...pl
 
 releaseYears.set('xandros', expansionById.get('warlords').year);
 
+export function regionReleaseExpansion(regionId) {
+  const year = releaseYears.get(regionId);
+  return expansions.find(expansion => expansion.year === year);
+}
+
 export function availableAtExpansion(expansion, regionId) {
   return !expansion.regions || (releaseYears.get(regionId) ?? expansions.at(-1).year) <= expansion.year;
 }
