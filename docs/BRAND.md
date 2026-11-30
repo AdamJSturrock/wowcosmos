@@ -6,7 +6,7 @@ WoWCosmos is an independent atlas of the known World of Warcraft universe. The i
 
 - Use the silver and violet lockup on a dark, quiet surface. Keep the orb, lettering, and pointed ends intact with their original transparency and proportions. Leave at least 8 px clear around the compact header logo and more in promotional placements.
 - Use the full supplied lockup for the directory header, site previews, and promotional art. Allow about 120–160 CSS px in compact navigation and 160–220 px in the directory where space permits. Test legibility at the actual display size.
-- Use a separately drawn astrolabe or violet star icon for the favicon or square avatar. Keep controls and headings in live text so they remain legible apart from the logo.
+- Use the standalone fractured astrolabe for browser, app, and touch icons. Use the full WoWCosmos wordmark inside a circle-safe square for social avatars. Keep controls and headings in live text so they remain legible apart from the logo.
 - Set the brand name as **WoWCosmos** in prose and **wowcosmos.com** when presenting the address.
 
 ## Interface palette
