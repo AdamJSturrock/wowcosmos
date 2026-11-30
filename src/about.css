@@ -1,0 +1,60 @@
+.map-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workspace[data-index-open="true"] .map-brand { display: none; }
+
+.about-open, .about-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #786b88;
+  border-radius: 50%;
+  background: #16131fe8;
+  color: #efdcff;
+}
+
+.about-open { font: 700 italic 18px Georgia, serif; }
+.about-close { font-size: 21px; }
+.about-open:hover, .about-close:hover, .about-projects a:hover { border-color: #ddbfff; }
+
+.about-dialog {
+  box-sizing: border-box;
+  width: min(470px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  padding: clamp(19px, 5vw, 30px);
+  border: 1px solid #786b88;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at top right, #271838, #141720 72%);
+  color: var(--text);
+  box-shadow: 0 20px 80px #030307c4;
+}
+
+.about-dialog::backdrop { background: #05040bc9; }
+.about-dialog h2 { margin: 0 42px 22px 0; font: 600 clamp(23px, 6vw, 30px)/1.1 var(--title); }
+.about-dialog form { position: absolute; top: 16px; right: 16px; }
+.about-creator { display: flex; align-items: center; gap: clamp(12px, 4vw, 20px); }
+.about-creator img { width: clamp(64px, 21vw, 96px); height: auto; border: 1px solid #9b83aa; border-radius: 50%; }
+.about-creator p { margin: 0 0 2px; color: #cfc4d9; font-size: 13px; }
+.about-creator h3 { margin: 0 0 8px; font: 600 clamp(18px, 5vw, 24px)/1.15 var(--title); }
+.about-socials { display: flex; gap: 16px; }
+.about-socials a { color: #ebd7ff; text-decoration: underline; text-underline-offset: 3px; }
+
+.about-projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px 0; }
+.about-projects a {
+  display: grid;
+  min-height: 76px;
+  place-items: center;
+  padding: 10px;
+  border: 1px solid #665674;
+  border-radius: 7px;
+  background: #100f19;
+}
+.about-projects img { width: 100%; max-width: 145px; height: 52px; object-fit: contain; }
+.about-attribution { margin: 0; color: #cfc4d9; font-size: 12px; line-height: 1.5; }
