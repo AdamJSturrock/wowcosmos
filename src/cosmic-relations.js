@@ -1,3 +1,4 @@
+import { bookPath } from './library-paths.js';
 import { elementalPlaneCharts } from './elemental-planes.js';
 // Relationships from the cosmology plate in Warcraft Chronicle, Volume I.
 const forces = [
@@ -115,7 +116,8 @@ export function addCosmicRelations(element, selectWorld, openSkyRecord) {
     <section class="cosmology-detail" aria-live="polite">
       <h3></h3><p></p><div class="cosmology-topic-routes"></div>
     </section>
-    <footer><a href="https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf" target="_blank" rel="noopener">Chronicle Volume I · Cosmology plate ↗</a></footer>`;
+    <footer><a href="${bookPath('chronicle-volume-1')}">Chronicle Volume I ›</a>
+      <a href="https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf" target="_blank" rel="noopener">Cosmology plate ↗</a></footer>`;
 
   const detail = dialog.querySelector('.cosmology-detail');
   const skyLink = document.createElement('button');

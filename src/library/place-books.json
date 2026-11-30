@@ -1,0 +1,964 @@
+{
+  "acherus": [
+    {
+      "bookId": "death-knight",
+      "note": "The manga follows Thassarian from a soldier in Arthas’s army to a death knight of Acherus."
+    }
+  ],
+  "ahnqiraj-the-fallen-kingdom": [
+    {
+      "bookId": "chronicle-volume-3",
+      "note": "The history covers the return of C’Thun and the opening of Ahn’Qiraj’s gates.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/world-of-warcraft-chronicle-vol-3"
+    }
+  ],
+  "antorus": [
+    {
+      "bookId": "chronicle-volume-4",
+      "note": "The history follows the Alliance and Horde to the Burning Legion’s stronghold at the close of the Legion campaign.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/"
+    }
+  ],
+  "arathi-highlands": [
+    {
+      "bookId": "before-the-storm",
+      "note": "Anduin and Sylvanas arrange a meeting between Forsaken and their living relatives in the Arathi Highlands.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538200/world-of-warcraft-before-the-storm-by-christie-golden/paperback/"
+    },
+    {
+      "bookId": "crossroads-the-war-within-anthology",
+      "note": "In “Heartlands,” Thrall and Jaina investigate escalating conflict in the Arathi Highlands.",
+      "sourceUrl": "https://news.blizzard.com/en-us/article/24158486/delve-into-the-war-within-with-the-audio-novella-heartlands"
+    }
+  ],
+  "ardenweald": [
+    {
+      "bookId": "grimoire-of-the-shadowlands-and-beyond",
+      "note": "Ta’lora visits the groves of Ardenweald in this survey of the afterlives.",
+      "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/"
+    }
+  ],
+  "argus": [
+    {
+      "bookId": "rise-of-the-horde",
+      "note": "The novel opens with the eredar and Velen’s flight from their original homeworld."
+    },
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The history traces Sargeras’s recruitment of the eredar of Argus for the Burning Legion."
+    },
+    {
+      "bookId": "chronicle-volume-4",
+      "note": "The Legion campaign brings Azeroth’s champions to the draenei homeworld.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/"
+    }
+  ],
+  "ashenvale": [
+    {
+      "bookId": "wolfheart",
+      "note": "The Horde’s push into Ashenvale brings the night elves and the Alliance into conflict.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/wolfheart"
+    },
+    {
+      "bookId": "elegy-and-a-good-war",
+      "note": "The Horde’s campaign through Ashenvale leads north toward Darkshore and Teldrassil.",
+      "sourceUrl": "https://news.blizzard.com/en-us/article/21647285/collectors-edition-a-tale-of-two-novellas"
+    }
+  ],
+  "azeroth": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The opening volume traces Azeroth’s earliest ages, from the Titans to its ancient empires.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    },
+    {
+      "bookId": "chronicle-volume-3",
+      "note": "The history follows Azeroth from the Third War through the Cataclysm.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/world-of-warcraft-chronicle-vol-3"
+    }
+  ],
+  "bastion": [
+    {
+      "bookId": "grimoire-of-the-shadowlands-and-beyond",
+      "note": "Ta’lora’s tour of the afterlives explores Bastion and its kyrian.",
+      "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/"
+    }
+  ],
+  "battle-for-mount-hyjal": [
+    {
+      "bookId": "chronicle-volume-3",
+      "note": "An illustration depicts Archimonde assaulting Nordrassil during the battle that ended the Third War.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/world-of-warcraft-chronicle-vol-3"
+    }
+  ],
+  "black-morass": [
+    {
+      "bookId": "the-last-guardian",
+      "note": "Medivh’s role in opening the first Dark Portal is central to Khadgar’s story."
+    },
+    {
+      "bookId": "chronicle-volume-2",
+      "note": "The history of the First War covers the opening of the Dark Portal."
+    }
+  ],
+  "blasted-lands": [
+    {
+      "bookId": "chronicle-volume-2",
+      "note": "This volume documents the Dark Portal and the early wars that connected Azeroth with Draenor."
+    },
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "The Alliance expedition crosses the Dark Portal to pursue Ner’zhul’s forces on Draenor.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    }
+  ],
+  "blue-child": [
+    {
+      "bookId": "traveler-the-spiral-path",
+      "note": "The opening chapter names both moons as Aramar Thorne sketches by moonlight.",
+      "sourceUrl": "https://www.scholastic.ca/books/app/webroot/img/pdfs/9781338029376.pdf"
+    },
+    {
+      "bookId": "elegy-and-a-good-war",
+      "note": "“Elegy” describes both moons hanging in the sky above Teldrassil.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/short-story/elegy"
+    }
+  ],
+  "boralus": [
+    {
+      "bookId": "crossroads-the-war-within-anthology",
+      "note": "“Heartlands” opens with a summit at Boralus.",
+      "sourceUrl": "https://www.youtube.com/watch?v=S5C32Ygj3Vk"
+    }
+  ],
+  "borean-tundra": [
+    {
+      "bookId": "shadow-wing-nexus-point",
+      "note": "Tyrygosa’s journey brings the nether dragons to the Nexus in Coldarra."
+    }
+  ],
+  "broken-isles": [
+    {
+      "bookId": "exploring-azeroth-islands-and-isles",
+      "note": "The island survey includes Suramar, one of the Broken Isles’ oldest cities.",
+      "sourceUrl": "https://titanbooks.com/71937-world-of-warcraft-exploring-azeroth-islands-and-isles/"
+    },
+    {
+      "bookId": "chronicle-volume-4",
+      "note": "The history recounts the Burning Legion’s invasion and the campaigns fought across the Broken Isles.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/"
+    }
+  ],
+  "burning-steppes": [
+    {
+      "bookId": "exploring-azeroth-eastern-kingdoms",
+      "note": "The guide includes Blackrock Mountain, the volcanic stronghold on the edge of the Burning Steppes.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/exploring-azeroth-the-eastern-kingdoms"
+    }
+  ],
+  "crystalsong-forest": [
+    {
+      "bookId": "exploring-azeroth-northrend",
+      "note": "The guide visits Northrend’s violet Crystalsong Forest.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23867912"
+    }
+  ],
+  "culling-of-stratholme": [
+    {
+      "bookId": "arthas-rise-of-the-lich-king",
+      "note": "The novel revisits Arthas’s decision to purge Stratholme and the rift it opens with Jaina and Uther.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/arthas-rise-of-the-lich-king"
+    }
+  ],
+  "darkshore": [
+    {
+      "bookId": "elegy-and-a-good-war",
+      "note": "The novellas follow the march through Darkshore and the night elves’ defense on the road to Teldrassil.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/short-story/elegy"
+    }
+  ],
+  "darnassus": [
+    {
+      "bookId": "wolfheart",
+      "note": "Varian travels to Darnassus as the Alliance considers admitting the worgen.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/wolfheart"
+    }
+  ],
+  "deadwind-pass": [
+    {
+      "bookId": "the-last-guardian",
+      "note": "Khadgar becomes Medivh’s apprentice in Karazhan, the tower in Deadwind Pass."
+    },
+    {
+      "bookId": "dark-riders",
+      "note": "The riders hunting artifacts for Karazhan drive this graphic novel’s mystery.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/9710950/world-of-warcraft-comic-free-peek"
+    }
+  ],
+  "deepholm": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The cosmology plate shows Deepholm as the domain of elemental earth.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "draenor": [
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "The novel follows the Alliance expedition into the original Draenor, before it breaks apart into Outland.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    },
+    {
+      "bookId": "rise-of-the-horde",
+      "note": "This account of the orc clans and the draenei takes place on the original Draenor before the First War."
+    },
+    {
+      "bookId": "chronicle-volume-4",
+      "note": "This volume follows the expedition to alternate Draenor and the campaign against the Iron Horde.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/"
+    }
+  ],
+  "draenor-comet": [
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "Khadgar predicts the comet’s crossing of the Staff constellation.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    }
+  ],
+  "draenor-constellations": [
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "Medivh’s charts name the Staff, the Tome and the Seer in chapter 16.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    }
+  ],
+  "draenor-sun": [
+    {
+      "bookId": "the-last-guardian",
+      "note": "Khadgar sees a dull red sun in a vision of Draenor.",
+      "sourceUrl": "https://warcraft.wiki.gg/wiki/Sun#Draenor"
+    }
+  ],
+  "dragon-isles": [
+    {
+      "bookId": "the-dragonflight-codex",
+      "note": "Khadgar’s illustrated guide covers the Dragon Isles and the flights that call them home.",
+      "sourceUrl": "https://www.simonandschuster.net/books/World-of-Warcraft-The-Dragonflight-Codex/Insight-Editions/WORLD-OF-WARCRAFT/9798886630091"
+    },
+    {
+      "bookId": "exploring-azeroth-islands-and-isles",
+      "note": "The island survey includes the Dragon Isles during Thalyssra and Lor’themar’s voyage.",
+      "sourceUrl": "https://titanbooks.com/71937-world-of-warcraft-exploring-azeroth-islands-and-isles/"
+    },
+    {
+      "bookId": "war-of-the-scaleborn",
+      "note": "This novel follows the ancient war between the dragon Aspects and the Primal Incarnates."
+    }
+  ],
+  "dragon-soul": [
+    {
+      "bookId": "chronicle-volume-3",
+      "note": "The closing part of the volume covers the campaign that ends with Deathwing’s defeat.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/world-of-warcraft-chronicle-vol-3"
+    }
+  ],
+  "dragonblight": [
+    {
+      "bookId": "exploring-azeroth-northrend",
+      "note": "The guide explores Dragonblight’s frozen valleys and history.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23867912"
+    }
+  ],
+  "duskwood": [
+    {
+      "bookId": "dark-riders",
+      "note": "A murder and the pursuit of a stolen artifact draw the heroes into the dangers of Duskwood.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/9710950/world-of-warcraft-comic-free-peek"
+    }
+  ],
+  "dustwallow-marsh": [
+    {
+      "bookId": "jaina-proudmoore-tides-of-war",
+      "note": "Jaina learns that the Horde is marching on Theramore, on the coast of Dustwallow Marsh.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Jaina-Proudmoore-Tides-of-War/Christie-Golden/9781668293379"
+    }
+  ],
+  "eastern-kingdoms": [
+    {
+      "bookId": "exploring-azeroth-eastern-kingdoms",
+      "note": "Mathias Shaw and Flynn Fairwind travel the Eastern Kingdoms and catalogue their relics.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/exploring-azeroth-the-eastern-kingdoms"
+    }
+  ],
+  "eastern-plaguelands": [
+    {
+      "bookId": "ashbringer",
+      "note": "Alexandros Mograine wields the Ashbringer against the Scourge as undeath spreads through Lordaeron.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/comic/world-of-warcraft-ashbringer"
+    },
+    {
+      "bookId": "arthas-rise-of-the-lich-king",
+      "note": "Arthas’s pursuit of the Scourge brings him to Stratholme before the region becomes the Plaguelands.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/arthas-rise-of-the-lich-king"
+    }
+  ],
+  "emerald-dream": [
+    {
+      "bookId": "stormrage",
+      "note": "Malfurion and his allies confront the Nightmare spreading through the Emerald Dream.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Stormrage/Richard-A-Knaak/9781668272572"
+    },
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "An account of the Dream’s place in Azeroth’s early history accompanies the cosmology plate.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "emerald-dream-early": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The first volume’s cosmology offers context for the Emerald Dream and Azeroth’s ancient history.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "eversong-woods": [
+    {
+      "bookId": "sylvanas",
+      "note": "The novel revisits the Windrunner family and the defense of their homeland against the Scourge.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23665016/warcraft-sylvanas-now-available"
+    }
+  ],
+  "firelands": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The cosmology plate shows the Firelands as the domain of elemental fire.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "gilneas-city": [
+    {
+      "bookId": "curse-of-the-worgen",
+      "note": "Halford Ramsey investigates killings within the walls of Gilneas.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/comic/curse-of-the-worgen"
+    }
+  ],
+  "hallowfall": [
+    {
+      "bookId": "crossroads-the-war-within-anthology",
+      "note": "“Faith & Flame” follows Faerin Lothar and the Arathi of Hallowfall.",
+      "sourceUrl": "https://news.blizzard.com/en-us/article/24209851/warcraft-short-story-faith-flame"
+    }
+  ],
+  "hellfire-peninsula": [
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "Chapter 28 describes the moons and ribbons of light seen above Hellfire.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    }
+  ],
+  "hillsbrad-foothills": [
+    {
+      "bookId": "lord-of-the-clans",
+      "note": "Thrall grows up imprisoned at Durnholde Keep and eventually returns to confront Blackmoore."
+    }
+  ],
+  "icecrown": [
+    {
+      "bookId": "arthas-rise-of-the-lich-king",
+      "note": "Arthas’s story culminates at the Frozen Throne in Icecrown.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/arthas-rise-of-the-lich-king"
+    },
+    {
+      "bookId": "exploring-azeroth-northrend",
+      "note": "The Bronzebeard brothers’ guide includes Icecrown Citadel and the Scourge.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23867912"
+    }
+  ],
+  "illidan-buried-towers-world": [
+    {
+      "bookId": "illidan",
+      "note": "Illidan sees towers buried in the sand while searching for Nathreza in chapter 14.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/"
+    }
+  ],
+  "illidan-cemetery-world": [
+    {
+      "bookId": "illidan",
+      "note": "Illidan finds the ruined cemetery cities while searching for Nathreza in chapter 14.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/"
+    }
+  ],
+  "illidan-red-ocean-world": [
+    {
+      "bookId": "illidan",
+      "note": "Illidan encounters this world’s poisoned red ocean in chapter 14.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/"
+    }
+  ],
+  "ironforge": [
+    {
+      "bookId": "the-shattering",
+      "note": "Magni’s attempt to reach the troubled earth sets off a succession crisis in Ironforge.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/9998460/the-library-the-shattering"
+    }
+  ],
+  "isle-of-queldanas": [
+    {
+      "bookId": "arthas-rise-of-the-lich-king",
+      "note": "Arthas reaches the Sunwell and uses its power to raise Kel’Thuzad.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/arthas-rise-of-the-lich-king"
+    },
+    {
+      "bookId": "sunwell-ghostlands",
+      "note": "The trilogy’s final volume follows Anveena and the power of the shattered Sunwell."
+    }
+  ],
+  "kalimdor": [
+    {
+      "bookId": "exploring-azeroth-kalimdor",
+      "note": "Rexxar and Zekhan cross Kalimdor to record its peoples, places and relics.",
+      "sourceUrl": "https://titanbooks.com/70821-world-of-warcraft-exploring-azeroth-kalimdor/"
+    }
+  ],
+  "karesh": [
+    {
+      "bookId": "crossroads-the-war-within-anthology",
+      "note": "“The Doom of K’aresh” recounts how Dimensius overtook the home of the ethereals and brokers.",
+      "sourceUrl": "https://news.blizzard.com/en-us/article/24213957/warcraft-audio-novella-the-doom-of-karesh"
+    }
+  ],
+  "khaz-algar": [
+    {
+      "bookId": "crossroads-the-war-within-anthology",
+      "note": "These stories follow Azeroth’s heroes after their journey into Khaz Algar.",
+      "sourceUrl": "https://titanbooks.com/72956-world-of-warcraft-crossroads-the-war-within-anthology/"
+    }
+  ],
+  "kul-tiras": [
+    {
+      "bookId": "exploring-azeroth-islands-and-isles",
+      "note": "Thalyssra and Lor’themar travel the seas of Kul Tiras on their island tour.",
+      "sourceUrl": "https://titanbooks.com/71937-world-of-warcraft-exploring-azeroth-islands-and-isles/"
+    }
+  ],
+  "kun-lai-summit": [
+    {
+      "bookId": "war-crimes",
+      "note": "Garrosh’s trial takes place at the Temple of the White Tiger.",
+      "sourceUrl": "https://www.simonandschuster.net/books/World-of-Warcraft-War-Crimes/Christie-Golden/WORLD-OF-WARCRAFT/9781668286708"
+    },
+    {
+      "bookId": "voljin-shadows-of-the-horde",
+      "note": "Vol’jin finds refuge with the Shado-Pan in the mountains of Kun-Lai.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/10175203"
+    }
+  ],
+  "maldraxxus": [
+    {
+      "bookId": "grimoire-of-the-shadowlands-and-beyond",
+      "note": "The guide examines Maldraxxus and the forces charged with defending the Shadowlands.",
+      "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/"
+    }
+  ],
+  "mardum": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The history describes Sargeras’s use of Mardum to imprison the demons he hunted."
+    }
+  ],
+  "mount-hyjal": [
+    {
+      "bookId": "chronicle-volume-3",
+      "note": "The volume recounts the Third War at Mount Hyjal and the later struggle for the world tree.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/world-of-warcraft-chronicle-vol-3"
+    }
+  ],
+  "mulgore": [
+    {
+      "bookId": "exploring-azeroth-kalimdor",
+      "note": "Rexxar and Zekhan’s journey takes in Mulgore’s plains and tauren country.",
+      "sourceUrl": "https://titanbooks.com/70821-world-of-warcraft-exploring-azeroth-kalimdor/"
+    }
+  ],
+  "nathreza": [
+    {
+      "bookId": "illidan",
+      "note": "Illidan infiltrates the dreadlords’ homeworld in his campaign against the Burning Legion.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/"
+    }
+  ],
+  "nathreza-sun": [
+    {
+      "bookId": "illidan",
+      "note": "The novel describes the green sun that circles Nathreza.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/"
+    }
+  ],
+  "nihilam": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "Pages 50–51 describe the Pantheon’s clash with Sargeras near this world."
+    }
+  ],
+  "northrend": [
+    {
+      "bookId": "exploring-azeroth-northrend",
+      "note": "The Bronzebeard brothers travel across Northrend in a survey of its peoples and history.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23867912"
+    },
+    {
+      "bookId": "arthas-rise-of-the-lich-king",
+      "note": "Arthas pursues Mal’Ganis to Northrend, where he seeks Frostmourne.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/arthas-rise-of-the-lich-king"
+    }
+  ],
+  "old-hillsbrad-foothills": [
+    {
+      "bookId": "lord-of-the-clans",
+      "note": "The novel tells the story of Thrall’s captivity and escape from Durnholde."
+    }
+  ],
+  "orgrimmar": [
+    {
+      "bookId": "exploring-azeroth-kalimdor",
+      "note": "The survey includes the Horde capital’s ramparts and the lands beyond them.",
+      "sourceUrl": "https://titanbooks.com/70821-world-of-warcraft-exploring-azeroth-kalimdor/"
+    },
+    {
+      "bookId": "the-shattering",
+      "note": "Cairne challenges Garrosh for the leadership of the Horde in Orgrimmar.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/9998460/the-library-the-shattering"
+    }
+  ],
+  "outland": [
+    {
+      "bookId": "illidan",
+      "note": "The novel follows the Illidari in Outland while Illidan prepares to strike at the Burning Legion.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/"
+    },
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "The final chapters describe the shattering of Draenor and the sky above what survives.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    },
+    {
+      "bookId": "shadow-wing-dragons-of-outland",
+      "note": "Tyrygosa and Jorad Mace travel to Outland and encounter its nether dragons."
+    },
+    {
+      "bookId": "blood-ties",
+      "note": "The novel describes Turalyon’s Hammer as barely visible from Outland.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538376/blood-ties-world-of-warcraft-midnight-by-christie-golden/"
+    }
+  ],
+  "outland-body-1": [
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "Chapter 28 describes a small, light-blue sphere near the moon in Outland’s sky.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    }
+  ],
+  "outland-body-2": [
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "Chapter 28 describes a rosy sphere near the moon in Outland’s sky.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    }
+  ],
+  "pandaria": [
+    {
+      "bookId": "exploring-azeroth-pandaria",
+      "note": "Chen and Li Li Stormstout explore Pandaria and record its people and artifacts.",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Exploring-Azeroth-Pandaria/Alex-Acks/9781803366142"
+    },
+    {
+      "bookId": "pearl-of-pandaria",
+      "note": "Li Li follows in Chen’s footsteps in a story about finding her ancestral homeland.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/10057894/pearl-of-pandaria-the-graphic-novel"
+    },
+    {
+      "bookId": "voljin-shadows-of-the-horde",
+      "note": "Vol’jin recovers among the Shado-Pan as the Zandalari threaten Pandaria.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/10175203"
+    },
+    {
+      "bookId": "chronicle-volume-4",
+      "note": "The history opens with the rediscovery of Pandaria and the arrival of the Alliance and Horde.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/"
+    }
+  ],
+  "quelthalas": [
+    {
+      "bookId": "sylvanas",
+      "note": "Sylvanas’s life as ranger-general and her homeland’s fall are part of the history she tells Anduin.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23665016/warcraft-sylvanas-now-available"
+    },
+    {
+      "bookId": "arthas-rise-of-the-lich-king",
+      "note": "Arthas brings the Scourge through Quel’Thalas to reach the Sunwell.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/book/arthas-rise-of-the-lich-king"
+    },
+    {
+      "bookId": "tides-of-darkness",
+      "note": "The Horde’s alliance with the Amani brings the Second War to the high elves’ kingdom.",
+      "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Tides_of_Darkness.html?id=B30EmgEACAAJ"
+    }
+  ],
+  "revendreth": [
+    {
+      "bookId": "grimoire-of-the-shadowlands-and-beyond",
+      "note": "The guide covers Revendreth and the role of the venthyr in the afterlife.",
+      "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/"
+    }
+  ],
+  "ruins-of-gilneas": [
+    {
+      "bookId": "curse-of-the-worgen",
+      "note": "A murder investigation inside Gilneas reveals the origins of the worgen curse.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/media/comic/curse-of-the-worgen"
+    }
+  ],
+  "sargeras": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The first Chronicle follows Sargeras’s break with the Pantheon and formation of the Burning Legion."
+    }
+  ],
+  "searing-gorge": [
+    {
+      "bookId": "exploring-azeroth-eastern-kingdoms",
+      "note": "The guide includes Blackrock Mountain, which borders the Searing Gorge.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/exploring-azeroth-the-eastern-kingdoms"
+    }
+  ],
+  "shadowlands": [
+    {
+      "bookId": "grimoire-of-the-shadowlands-and-beyond",
+      "note": "A Broker’s guide to the afterlives, from the Covenant realms to the Maw.",
+      "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/"
+    },
+    {
+      "bookId": "sylvanas",
+      "note": "Sylvanas recounts her life and her alliance with the Jailer while Anduin is held in the Shadowlands.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23665016/warcraft-sylvanas-now-available"
+    },
+    {
+      "bookId": "chronicle-volume-4",
+      "note": "The final part of this volume follows the campaign into the realms of death.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/"
+    }
+  ],
+  "shadowmoon-valley": [
+    {
+      "bookId": "illidan",
+      "note": "The Black Temple, Illidan’s base of operations, stands in Outland’s Shadowmoon Valley.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/535580/world-of-warcraft-illidan-by-william-king/"
+    }
+  ],
+  "silithus": [
+    {
+      "bookId": "before-the-storm",
+      "note": "The novel picks up after Sargeras drives his sword into Azeroth and Azerite emerges from the wound.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538200/world-of-warcraft-before-the-storm-by-christie-golden/paperback/"
+    }
+  ],
+  "silithus-before-the-wound": [
+    {
+      "bookId": "chronicle-volume-3",
+      "note": "The account follows the reopening of the gates of Ahn’Qiraj during the original World of Warcraft campaign.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/world-of-warcraft-chronicle-vol-3"
+    }
+  ],
+  "silvermoon-city": [
+    {
+      "bookId": "exploring-azeroth-eastern-kingdoms",
+      "note": "Mathias Shaw and Flynn Fairwind include the blood elf capital in their survey.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/exploring-azeroth-the-eastern-kingdoms"
+    },
+    {
+      "bookId": "the-voices-within",
+      "note": "“A Whisper of Warning” follows Alleria home to Silvermoon, where she reconnects with Arator.",
+      "sourceUrl": "https://bnetcmsus-a.akamaihd.net/cms/template_resource/1PZND2M7A5OY1714690946816.pdf#page=26"
+    },
+    {
+      "bookId": "sylvanas",
+      "note": "The novel returns to Sylvanas’s years defending the high elves as ranger-general of Silvermoon.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23665016/warcraft-sylvanas-now-available"
+    }
+  ],
+  "skywall": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The cosmology plate shows Skywall as the domain of elemental air.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "stormwind": [
+    {
+      "bookId": "exploring-azeroth-eastern-kingdoms",
+      "note": "Mathias Shaw and Flynn Fairwind document Stormwind during their survey for the Alliance.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/exploring-azeroth-the-eastern-kingdoms"
+    },
+    {
+      "bookId": "the-last-guardian",
+      "note": "Khadgar and Medivh’s story unfolds as Stormwind faces the first orc invasion."
+    }
+  ],
+  "stormwind-city": [
+    {
+      "bookId": "exploring-azeroth-eastern-kingdoms",
+      "note": "Mathias Shaw and Flynn Fairwind document Stormwind during their survey for the Alliance.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/exploring-azeroth-the-eastern-kingdoms"
+    },
+    {
+      "bookId": "the-last-guardian",
+      "note": "Khadgar and Medivh’s story unfolds as Stormwind faces the first orc invasion."
+    }
+  ],
+  "suramar": [
+    {
+      "bookId": "exploring-azeroth-islands-and-isles",
+      "note": "Thalyssra and Lor’themar’s island voyage takes in the Nightborne city of Suramar.",
+      "sourceUrl": "https://titanbooks.com/71937-world-of-warcraft-exploring-azeroth-islands-and-isles/"
+    }
+  ],
+  "teldrassil": [
+    {
+      "bookId": "elegy-and-a-good-war",
+      "note": "Two novellas tell the story of the burning of Teldrassil through Alliance and Horde eyes.",
+      "sourceUrl": "https://news.blizzard.com/en-us/article/21647285/collectors-edition-a-tale-of-two-novellas"
+    }
+  ],
+  "the-azure-span": [
+    {
+      "bookId": "war-of-the-scaleborn",
+      "note": "The ancient conflict takes in Vakthros, a site of power in the Azure Span.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538375/war-of-the-scaleborn-world-of-warcraft-dragonflight-by-courtney-alameda/"
+    }
+  ],
+  "the-forbidden-reach": [
+    {
+      "bookId": "war-of-the-scaleborn",
+      "note": "Raszageth attacks Neltharion’s dracthyr on the Forbidden Reach in the opening of the ancient conflict.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538375/war-of-the-scaleborn-world-of-warcraft-dragonflight-by-courtney-alameda/"
+    }
+  ],
+  "the-jade-forest": [
+    {
+      "bookId": "exploring-azeroth-pandaria",
+      "note": "The guide features Pandaria’s Jade Forest and the history of its people.",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Exploring-Azeroth-Pandaria/Alex-Acks/9781803366142"
+    }
+  ],
+  "the-maelstrom": [
+    {
+      "bookId": "the-sundering",
+      "note": "The collapse of the Well of Eternity leaves the Maelstrom at the heart of a shattered continent."
+    },
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The first Chronicle recounts the Sundering and the reshaping of ancient Kalimdor."
+    }
+  ],
+  "the-maelstrom-rift": [
+    {
+      "bookId": "chronicle-volume-3",
+      "note": "The history picks up Deathwing’s return during the Cataclysm.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/book/world-of-warcraft-chronicle-vol-3"
+    }
+  ],
+  "the-maw": [
+    {
+      "bookId": "grimoire-of-the-shadowlands-and-beyond",
+      "note": "The Broker’s account reaches the Maw, the realm of the Jailer.",
+      "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/"
+    },
+    {
+      "bookId": "sylvanas",
+      "note": "The novel explores Sylvanas’s dealings with the Jailer and the cost of their pact.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23665016/warcraft-sylvanas-now-available"
+    }
+  ],
+  "the-storm-peaks": [
+    {
+      "bookId": "exploring-azeroth-northrend",
+      "note": "The guide takes the Bronzebeard brothers into the Storm Peaks and introduces the Frostborn.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/23867912"
+    }
+  ],
+  "the-waking-shores": [
+    {
+      "bookId": "the-dragonflight-codex",
+      "note": "The illustrated guide explores the Dragon Isles’ regions and their dragonflights.",
+      "sourceUrl": "https://www.simonandschuster.net/books/World-of-Warcraft-The-Dragonflight-Codex/Insight-Editions/WORLD-OF-WARCRAFT/9798886630091"
+    },
+    {
+      "bookId": "war-of-the-scaleborn",
+      "note": "The Waking Shores are home to the Obsidian Citadel, a stronghold during the war.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538375/war-of-the-scaleborn-world-of-warcraft-dragonflight-by-courtney-alameda/"
+    }
+  ],
+  "the-wandering-isle": [
+    {
+      "bookId": "exploring-azeroth-pandaria",
+      "note": "The survey visits the home of the Stormstout family on Shen-zin Su’s shell.",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Exploring-Azeroth-Pandaria/Alex-Acks/9781803366142"
+    },
+    {
+      "bookId": "pearl-of-pandaria",
+      "note": "The Wandering Isle is home to Li Li Stormstout before she sets out after Chen.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/10057894/pearl-of-pandaria-the-graphic-novel"
+    }
+  ],
+  "throne-of-the-tides": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The cosmology plate shows the Abyssal Maw as the domain of elemental water.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "thunder-bluff": [
+    {
+      "bookId": "the-shattering",
+      "note": "The struggle for Thunder Bluff follows Cairne Bloodhoof’s challenge to Garrosh.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/9998460/the-library-the-shattering"
+    }
+  ],
+  "tirisfal-glades": [
+    {
+      "bookId": "before-the-storm",
+      "note": "Sylvanas’s Forsaken and the Desolate Council are at the center of the novel’s conflict in Lordaeron.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538200/world-of-warcraft-before-the-storm-by-christie-golden/paperback/"
+    }
+  ],
+  "turalyons-hammer": [
+    {
+      "bookId": "beyond-the-dark-portal",
+      "note": "Khadgar names this constellation while on Draenor in chapter 16.",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    },
+    {
+      "bookId": "the-voices-within",
+      "note": "In “A Whisper of Warning,” Arator points out the constellation over Silvermoon.",
+      "sourceUrl": "https://bnetcmsus-a.akamaihd.net/cms/template_resource/1PZND2M7A5OY1714690946816.pdf#page=26"
+    },
+    {
+      "bookId": "blood-ties",
+      "note": "Christie Golden’s novel describes the constellation as barely visible from Outland.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538376/blood-ties-world-of-warcraft-midnight-by-christie-golden/"
+    }
+  ],
+  "twilight-highlands": [
+    {
+      "bookId": "day-of-the-dragon",
+      "note": "Alexstrasza is held at Grim Batol by the Dragonmaw clan, and Rhonin is sent to free her.",
+      "sourceUrl": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf"
+    },
+    {
+      "bookId": "night-of-the-dragon",
+      "note": "A new threat draws Krasus and his companions back to Grim Batol.",
+      "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Night-of-the-Dragon/Richard-A-Knaak/WORLD-OF-WARCRAFT/9780743471374"
+    }
+  ],
+  "twisting-nether": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The cosmology plate places the Twisting Nether alongside the Great Dark Beyond.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "undercity": [
+    {
+      "bookId": "before-the-storm",
+      "note": "The novel follows the Desolate Council, which governs the Undercity in Sylvanas’s absence.",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/538200/world-of-warcraft-before-the-storm-by-christie-golden/paperback/"
+    }
+  ],
+  "undermine": [
+    {
+      "bookId": "crossroads-the-war-within-anthology",
+      "note": "“The Tipping Point” follows Renzik the Shiv and his history in Undermine.",
+      "sourceUrl": "https://news.blizzard.com/en-us/article/24177512/warcraft-short-story-the-tipping-point"
+    }
+  ],
+  "ungoro-crater": [
+    {
+      "bookId": "exploring-azeroth-kalimdor",
+      "note": "Rexxar and Zekhan venture into the wilds of Un’Goro Crater.",
+      "sourceUrl": "https://titanbooks.com/70821-world-of-warcraft-exploring-azeroth-kalimdor/"
+    }
+  ],
+  "unnamed-corrupted-world": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "Pages 23–24 recount Sargeras cleaving a world whose soul had been corrupted by the Void."
+    }
+  ],
+  "unnamed-first-legion-world": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "Page 49 describes the fledgling Burning Legion’s first assault."
+    }
+  ],
+  "valdrakken": [
+    {
+      "bookId": "the-dragonflight-codex",
+      "note": "The guide supplies context for the dragonflights and their home in the Dragon Isles.",
+      "sourceUrl": "https://www.simonandschuster.net/books/World-of-Warcraft-The-Dragonflight-Codex/Insight-Editions/WORLD-OF-WARCRAFT/9798886630091"
+    }
+  ],
+  "well-of-eternity": [
+    {
+      "bookId": "the-well-of-eternity",
+      "note": "The first War of the Ancients novel visits the source of the night elves’ power as the Legion’s invasion begins."
+    },
+    {
+      "bookId": "the-sundering",
+      "note": "The trilogy’s finale follows the battle for the Well and the catastrophe that breaks ancient Kalimdor apart."
+    }
+  ],
+  "western-plaguelands": [
+    {
+      "bookId": "warcraft-archive",
+      "note": "In “Of Blood and Honor,” Tirion Fordring faces a choice between prejudice and mercy in Lordaeron."
+    }
+  ],
+  "white-lady": [
+    {
+      "bookId": "traveler-the-spiral-path",
+      "note": "The opening chapter names both moons as Aramar Thorne sketches by moonlight.",
+      "sourceUrl": "https://www.scholastic.ca/books/app/webroot/img/pdfs/9781338029376.pdf"
+    },
+    {
+      "bookId": "elegy-and-a-good-war",
+      "note": "“Elegy” describes both moons hanging in the sky above Teldrassil.",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/media/short-story/elegy"
+    }
+  ],
+  "worlds": [
+    {
+      "bookId": "chronicle-volume-1",
+      "note": "The cosmology plate charts the forces and realms that shape Warcraft’s universe.",
+      "sourceUrl": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+    }
+  ],
+  "zandalar": [
+    {
+      "bookId": "exploring-azeroth-islands-and-isles",
+      "note": "Thalyssra and Lor’themar visit Zandalar’s jungles and sites during their voyage.",
+      "sourceUrl": "https://titanbooks.com/71937-world-of-warcraft-exploring-azeroth-islands-and-isles/"
+    },
+    {
+      "bookId": "shadows-rising",
+      "note": "Talanji and Zekhan’s story follows a plot against the loa Bwonsamdi in Zandalar.",
+      "sourceUrl": "https://news.blizzard.com/en-us/article/23317721/shadows-rising-now-available"
+    }
+  ],
+  "zulaman": [
+    {
+      "bookId": "tides-of-darkness",
+      "note": "Zul’jin and the Amani join the Horde and renew their war against Quel’Thalas.",
+      "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Tides_of_Darkness.html?id=B30EmgEACAAJ"
+    }
+  ]
+}

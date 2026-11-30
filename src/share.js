@@ -1,3 +1,4 @@
+import { createLibraryLink } from './library-links.js';
 import { socialDestination, socialPath } from './social-catalog.js';
 
 function composeUrl(endpoint, parameters) {
@@ -31,6 +32,7 @@ export function createAtlasShare(root, getHash) {
   const links = Array.from(root.querySelectorAll('a[data-share]'));
   let current;
 
+  root.querySelector('.lore-reading-actions').append(createLibraryLink());
   native.hidden = typeof navigator.share !== 'function';
 
   function resetFeedback() {

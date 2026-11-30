@@ -1,3 +1,4 @@
+import { bookCitationPath } from './library-links.js';
 import { wikiLoreMedia } from './lore-wiki-media.js';
 import { mardumSkyImage } from './worlds-sky-catalog.js';
 
@@ -135,10 +136,13 @@ export function renderLoreReferences(container, references) {
   container.replaceChildren(...references.map(({ label, provider, icon, url }) => {
     const link = document.createElement('a');
     link.className = 'lore-reference';
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    if (icon) {
+    const book = bookCitationPath(label, url);
+    link.href = book || url;
+    if (!book) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    if (icon && !book) {
       const logo = document.createElement('img');
       logo.src = icon;
       logo.alt = '';
@@ -146,7 +150,7 @@ export function renderLoreReferences(container, references) {
       logo.addEventListener('error', () => logo.remove(), { once: true });
       link.append(logo);
     }
-    link.append(provider && provider !== label && provider !== blizzard ? `${provider} · ${label}` : label, ' ↗');
+    link.append(!book && provider && provider !== label && provider !== blizzard ? `${provider} · ${label}` : label, book ? ' ›' : ' ↗');
     return link;
   }));
 }

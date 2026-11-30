@@ -1,0 +1,195 @@
+import { escape } from '../src/cartography.js';
+import { amazonListing, bookPath, libraryPath } from '../src/library-paths.js';
+import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
+import { libraryHead, libraryTitle } from './library-metadata.js';
+
+const categoryLabel = category => libraryCategoryLabels[category] || category;
+const creditNames = book => book.authors.join(', ');
+const yearFor = book => book.edition.published?.slice(0, 4);
+
+function cover(book, eager = false, describe = false) {
+  const theme = libraryCategories.indexOf(book.category);
+  const alt = describe ? (book.cover?.kind === 'product-photo' ? 'Collector’s Edition packaging and booklet' : `Front cover of ${book.title}`) : '';
+  return `<span class="book-cover" data-theme="${theme}"${describe ? '' : ' aria-hidden="true"'}>
+    <span class="book-cover-fallback" aria-hidden="true"><span>${escape(book.series || categoryLabel(book.category))}</span>
+      <strong>${escape(book.title)}</strong><span>${escape(book.authors[0] || '')}</span></span>
+    ${book.cover ? `<img src="${escape(book.cover.url)}" alt="${escape(alt)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer">` : ''}
+  </span>`;
+}
+
+function bookTile(book) {
+  const { characters = [], factions = [], eras = [], collections = [] } = bookTopics[book.id] || {};
+  const search = [book.title, creditNames(book), book.series, categoryLabel(book.category), book.edition.isbn13, book.edition.isbn10,
+    yearFor(book), ...characters, ...factions, ...eras, ...collections].filter(Boolean).join(' ');
+  const attrs = { search, title: book.title, published: book.edition.published, series: book.series,
+    authors: JSON.stringify(book.authors), character: JSON.stringify(characters), faction: JSON.stringify(factions),
+    era: JSON.stringify(eras), collection: JSON.stringify(collections) };
+  return `<li class="library-book" data-book ${Object.entries(attrs).map(([key, value]) => `data-${key}="${escape(value)}"`).join(' ')}>
+    <a href="${bookPath(book.id)}">
+      <span class="book-stand">${cover(book)}</span>
+      <span class="book-tile-title">${escape(book.title)}</span>
+      ${book.authors.length ? `<small>${escape(creditNames(book))}</small>` : ''}
+    </a>
+  </li>`;
+}
+
+function libraryHome() {
+  const featured = ['chronicle-volume-1', 'blood-ties', 'exploring-azeroth-eastern-kingdoms']
+    .map(id => booksById.get(id)).filter(Boolean);
+  const shelves = libraryCategories.map(category => ({ category, books: libraryBooks.filter(book => book.category === category) }))
+    .filter(shelf => shelf.books.length);
+  return `
+    <header class="library-hero">
+      <div class="library-hero-copy">
+        <h1>${libraryTitle}</h1>
+        <p>Find the novels, comics, and histories behind the places you explore in the atlas.</p>
+        <a class="library-button" href="#bookshelves">Browse the shelves <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="library-featured" aria-label="Featured books">
+        ${featured.map(book => `<a href="${bookPath(book.id)}" aria-label="${escape(book.title)}">${cover(book, true)}</a>`).join('')}
+      </div>
+    </header>
+    <div class="library-content" id="bookshelves">
+      <div class="library-controls" hidden>
+        <div class="library-search">
+          <label for="library-search">Find a book</label>
+          <input id="library-search" type="search" placeholder="Title, author, or ISBN">
+        </div>
+        <fieldset class="library-filters">
+          <legend>Browse by category</legend>
+          <button type="button" data-filter="all" aria-pressed="true">All books</button>
+          ${shelves.map(({ category }) => `<button type="button" data-filter="${escape(category)}" aria-pressed="false">${escape(categoryLabel(category))}</button>`).join('')}
+        </fieldset>
+        <div class="library-selects">
+          <label class="library-select" for="library-group">Group shelves by
+            <select id="library-group">
+              <option value="category">Category</option><option value="series">Series</option><option value="author">Author</option>
+              <option value="collection">Collected editions</option><option value="year">Publication year</option>
+              <option value="character">Character</option><option value="faction">Faction</option><option value="era">Warcraft timeline</option>
+            </select>
+          </label>
+          <label class="library-select" for="library-sort">Sort books by
+            <select id="library-sort"><option value="title">Title A–Z</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+          </label>
+        </div>
+        <p class="library-count" role="status"></p>
+      </div>
+      <div class="library-shelves">${shelves.map(({ category, books }, index) => `<section class="library-shelf" data-category="${escape(category)}" aria-labelledby="shelf-${index}">
+        <h2 id="shelf-${index}">${escape(categoryLabel(category))}</h2>
+        <ul>${books.map(bookTile).join('')}</ul>
+      </section>`).join('')}</div>
+      <p class="library-empty" hidden>No books match your filters.</p>
+    </div>`;
+}
+
+function publisherDate(date) {
+  if (!date || date.length === 4) return date;
+  const format = { month: 'long', year: 'numeric', timeZone: 'UTC' };
+  if (date.length > 7) format.day = 'numeric';
+  return new Intl.DateTimeFormat('en-GB', format).format(new Date(date.length === 7 ? date + '-01' : date));
+}
+
+function publisherPrice(price) {
+  return price && new Intl.NumberFormat('en-GB', { style: 'currency', currency: price.currency, currencyDisplay: 'symbol' }).format(price.amount);
+}
+
+function browseShelf(group, shelf) {
+  const query = new URLSearchParams({ group, shelf });
+  return `<a href="${escape(libraryPath + '?' + query + '#bookshelves')}">${escape(shelf)}</a>`;
+}
+
+function bookDetail(book) {
+  const { edition } = book;
+  const listing = amazonListing(book);
+  const places = placesForBook(book);
+  const coverSource = book.cover?.sourceUrl;
+  const coverLabel = book.cover?.kind === 'product-photo' ? 'Collector’s Edition photo'
+    : coverSource?.startsWith('https://openlibrary.org/') ? 'Cover from Open Library' : 'Cover source';
+  const preview = bookPreviews[book.id];
+  const { characters = [], factions = [], eras = [], collections = [] } = bookTopics[book.id] || {};
+  const topics = [
+    ['character', 'Characters', characters],
+    ['faction', 'Factions', factions],
+    ['era', 'Warcraft timeline', eras],
+    ['collection', 'Collections', collections],
+  ].filter(([, , labels]) => labels.length);
+  const credits = [
+    ['Publisher', edition.publisher],
+    ['Publication date', publisherDate(edition.published)],
+    ['Format', edition.format],
+    ['Length', edition.pages && `${edition.pages} pages`],
+    ['ISBN', edition.isbn13 || edition.isbn10],
+    ['Publisher list price', publisherPrice(edition.listPrice)],
+  ].filter(([, value]) => value);
+  return `
+    <div class="library-content library-detail">
+      <a class="library-back" href="${libraryPath}"><span aria-hidden="true">←</span> All books</a>
+      <article class="book-detail">
+        <div class="book-display">
+          ${cover(book, true, true)}
+          ${coverSource ? `<a class="cover-credit" href="${escape(coverSource)}" target="_blank" rel="noopener noreferrer">${coverLabel} <span aria-hidden="true">↗</span></a>` : ''}
+        </div>
+        <div class="book-copy">
+          <p class="book-category">${escape(categoryLabel(book.category))}${book.series ? ` <span aria-hidden="true">·</span> ${browseShelf('series', book.series)}` : ''}</p>
+          <h1>${escape(book.title)}</h1>
+          ${book.description ? `<p class="book-description">${escape(book.description)}</p>` : ''}
+          <dl class="book-edition">
+            ${book.authors.length ? `<div><dt>${book.authors.length > 1 ? 'Authors' : 'Author'}</dt><dd>${book.authors.map(author => browseShelf('author', author)).join(', ')}</dd></div>` : ''}
+            ${credits.map(([key, value]) => `<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`).join('')}
+          </dl>
+          <div class="book-actions">
+            ${listing ? `<a class="library-button" href="${escape(listing.url)}" target="_blank" rel="noopener noreferrer">${listing.label} <span aria-hidden="true">↗</span></a>` : ''}
+            ${preview ? `<a href="${escape(preview.url)}" class="library-preview-open" data-preview-provider="${preview.provider}" target="_blank" rel="noopener noreferrer">Read a preview</a>` : ''}
+            ${book.sourceUrl ? `<a href="${escape(book.sourceUrl)}" target="_blank" rel="noopener noreferrer">Edition source <span aria-hidden="true">↗</span></a>` : ''}
+          </div>
+          ${book.category === 'Tabletop' ? '<p class="book-continuity">Tabletop roleplaying material belongs to a separate continuity from the games.</p>' : ''}
+        </div>
+      </article>
+      ${preview ? `<dialog class="library-preview" aria-labelledby="library-preview-title">
+        <header><h2 id="library-preview-title">Book preview</h2>
+          <form method="dialog"><button type="submit" autofocus aria-label="Close preview">×</button></form>
+        </header>
+        <div class="library-preview-viewer"></div>
+        <p class="library-preview-status" role="status"></p>
+        <a class="library-preview-source" href="${escape(preview.url)}" target="_blank" rel="noopener noreferrer">${preview.provider === 'google' ? 'Open in Google Books' : 'Open publisher preview'} <span aria-hidden="true">↗</span></a>
+      </dialog>` : ''}
+      ${topics.length ? `<section class="book-topics" aria-labelledby="book-topics-title">
+        <h2 id="book-topics-title">Explore related books</h2>
+        <dl>${topics.map(([group, label, labels]) => `<div><dt>${label}</dt><dd>${labels.map(name => browseShelf(group, name)).join('')}</dd></div>`).join('')}</dl>
+      </section>` : ''}
+      ${places.length ? `<section class="book-places" aria-labelledby="book-places-title">
+        <h2 id="book-places-title">Places in this book</h2>
+        <ul>${places.map(({ name, href, note }) => `<li><a href="${href}">${escape(name)} <span aria-hidden="true">↗</span></a><p>${escape(note)}</p></li>`).join('')}</ul>
+      </section>` : ''}
+    </div>`;
+}
+
+export function renderLibraryPage(origin, book) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14101c">
+  ${libraryHead(origin, book).trimStart()}
+  <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="/src/library.css">
+  <script type="module" src="/src/library-covers.js"></script>
+  ${book ? '' : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>'}
+  ${book && bookPreviews[book.id] ? '<script type="module" src="/src/library-preview.js"></script>' : ''}
+</head>
+<body>
+  <header class="library-masthead">
+    <nav aria-label="WoWCosmos">
+      <a class="library-brand" href="/" aria-label="WoWCosmos atlas"><img src="/src/brand-masthead.webp" width="128" height="43" alt=""></a>
+      <div class="library-nav"><a href="/">Atlas</a><a href="${libraryPath}"${book ? '' : ' aria-current="page"'}>Library</a></div>
+    </nav>
+  </header>
+  <main>${book ? bookDetail(book) : libraryHome()}</main>
+  <footer class="library-footer">
+    <a href="/">WoWCosmos atlas</a>
+    <p>Warcraft and its book artwork belong to Blizzard Entertainment and their respective rights holders.</p>
+  </footer>
+</body>
+</html>\n`;
+}

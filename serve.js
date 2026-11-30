@@ -2,6 +2,10 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { audioResponse } from './server/audio-response.js';
 import { publishedMap } from './server/published-map.js';
+import { libraryBookForPath, libraryIndexPath, renderLibraryIndex } from './scripts/library-catalog.js';
+import { libraryCardForPath } from './scripts/library-metadata.js';
+import { renderLibraryPage } from './scripts/library-pages.js';
+import { libraryPath } from './src/library-paths.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
@@ -28,6 +32,7 @@ createServer(async (request, response) => {
   }
 
   const discovery = siteDiscovery.get(path);
+  const book = libraryBookForPath(path);
   const entry = socialPageForPath(path === '/index.html' ? '/' : path);
   const card = socialCardForPath(path);
   const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
@@ -37,6 +42,14 @@ createServer(async (request, response) => {
     if (discovery) {
       const body = discovery.render(origin);
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
+    } else if (book || path === libraryPath || path === libraryPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, book || undefined));
+    } else if (path === libraryIndexPath) {
+      response.writeHead(200, { 'Content-Type': contentTypes.js }).end(renderLibraryIndex());
+    } else if (libraryCardForPath.has(path)) {
+      const { renderLibraryCard } = await import('./scripts/render-social-card.js');
+      const buffer = await renderLibraryCard(libraryCardForPath.get(path), root);
+      response.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(buffer);
     } else if (entry) {
       const template = await readFile(new URL('index.html', root), 'utf8');
       const page = renderSocialPage(template, entry, origin);

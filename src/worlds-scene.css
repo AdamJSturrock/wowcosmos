@@ -673,7 +673,7 @@
 .labels-toggle[aria-pressed="false"] { opacity: .68; }
 @media (min-width: 781px) {
   @container (max-width: 720px) {
-    .worlds-tools { max-width: calc(100% - 150px); flex-wrap: wrap; justify-content: flex-end; }
+    .worlds-tools { max-width: calc(100% - var(--lore-toggle-space) - 60px); flex-wrap: wrap; justify-content: flex-end; }
   }
 }
 @media (max-width: 780px) {

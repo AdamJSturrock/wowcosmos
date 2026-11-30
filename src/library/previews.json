@@ -1,0 +1,71 @@
+{
+  "a-is-for-azeroth": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=cW_dEAAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9798886630206"
+  },
+  "chronicle-volume-1": {
+    "provider": "pdf",
+    "url": "https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf"
+  },
+  "chronicle-volume-2": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=tstFDgAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9781616558468"
+  },
+  "chronicle-volume-3": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=YpFPDwAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9781616558475"
+  },
+  "chronicle-volume-4": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=gfzuEAAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9781506731919"
+  },
+  "dawn-of-the-aspects": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=jG4TAgAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9781476761374"
+  },
+  "jaina-proudmoore-tides-of-war": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=8-F2LoSQX_MC&printsec=frontcover",
+    "identifier": "ISBN:9781451697919"
+  },
+  "rise-of-the-horde-and-lord-of-the-clans-the-illustrated-novels": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=xa8eEAAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9781645173489"
+  },
+  "the-dragonflight-codex": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=fg7mEAAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9781647221584"
+  },
+  "the-shattering": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=4_6qjog5n3sC&printsec=frontcover",
+    "identifier": "ISBN:9781439172742"
+  },
+  "voljin-shadows-of-the-horde": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=uOhnAwAAQBAJ&printsec=frontcover",
+    "identifier": "ISBN:9781476702971"
+  },
+  "war-of-the-ancients-archive": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=k3ueyFlCFbcC&printsec=frontcover",
+    "identifier": "ISBN:9781416552031"
+  },
+  "warcraft-archive": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=2FGuufB90P0C&printsec=frontcover",
+    "identifier": "ISBN:9781416525820"
+  },
+  "wolfheart": {
+    "provider": "google",
+    "url": "https://books.google.com/books?id=6eb6yqX3l48C&printsec=frontcover",
+    "identifier": "ISBN:9781451605761"
+  }
+}

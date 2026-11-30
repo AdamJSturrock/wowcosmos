@@ -1,0 +1,463 @@
+[
+  {
+    "id": "warcraft-the-roleplaying-game",
+    "title": "Warcraft: The Roleplaying Game",
+    "category": "Tabletop",
+    "authors": [
+      "Christopher Aylott",
+      "Zach Bush",
+      "Jeff Grubb",
+      "Luke Johnson",
+      "Seth Johnson",
+      "Mur Lafferty",
+      "Greg Netcher"
+    ],
+    "description": "The original tabletop setting explores Azeroth in the aftermath of the Third War and adapts its peoples and places for adventures using third-edition D&D rules.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588460714",
+      "isbn10": "1588460711",
+      "publisher": "White Wolf Publishing",
+      "published": "2003-07-28",
+      "pages": 240,
+      "listPrice": {
+        "amount": 34.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.tsrarchive.com/d20/ww/ww-wc.html",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/856603-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588460714"
+    }
+  },
+  {
+    "id": "manual-of-monsters",
+    "title": "Manual of Monsters",
+    "category": "Tabletop",
+    "authors": [
+      "R. Sean Borgstrom",
+      "Joseph D. Carriker",
+      "Bob Fitch",
+      "Graveyard Greg",
+      "Jason Langlois",
+      "Chris Metzen",
+      "Ree Soesbee",
+      "William Timmins",
+      "David Wendt"
+    ],
+    "series": "Warcraft: The Roleplaying Game",
+    "description": "A bestiary for the original Warcraft roleplaying game, with creatures, demons, and dragons from across Azeroth.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588460707",
+      "isbn10": "1588460703",
+      "publisher": "White Wolf Publishing",
+      "published": "2003-10-02",
+      "pages": 204,
+      "listPrice": {
+        "amount": 17.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.tsrarchive.com/d20/ww/ww-wc.html",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/856602-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588460707"
+    }
+  },
+  {
+    "id": "alliance-and-horde-compendium",
+    "title": "Alliance & Horde Compendium",
+    "category": "Tabletop",
+    "authors": [
+      "Bob Fitch",
+      "Luke Johnson",
+      "Seth Johnson",
+      "Mur Lafferty",
+      "James Maliszewski",
+      "Chris Metzen"
+    ],
+    "series": "Warcraft: The Roleplaying Game",
+    "description": "A character and setting supplement for campaigns built around Azeroth’s rival alliances and the peoples who join them.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781588460639",
+      "isbn10": "1588460630",
+      "publisher": "White Wolf Publishing",
+      "published": "2003-12-15",
+      "pages": 128
+    },
+    "sourceUrl": "https://www.tsrarchive.com/d20/ww/ww-wc.html",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/856597-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588460639"
+    }
+  },
+  {
+    "id": "magic-and-mayhem",
+    "title": "Magic & Mayhem",
+    "category": "Tabletop",
+    "authors": [
+      "Rob Baxter",
+      "Scott Bennie",
+      "Bob Fitch",
+      "Bruce Graw",
+      "Luke Johnson",
+      "Seth Johnson"
+    ],
+    "series": "Warcraft: The Roleplaying Game",
+    "description": "Azeroth’s spellcasters and engineers take the lead in this tabletop guide to arcane corruption, rune magic, enchanted items, and mechanical inventions. It also describes several Azerothian constellations.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588469540",
+      "isbn10": "1588469549",
+      "publisher": "White Wolf Publishing",
+      "published": "2004-06-07",
+      "pages": 192,
+      "listPrice": {
+        "amount": 29.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://books.google.com/books/about/WarCraft.html?id=a_tRAAAACAAJ",
+    "cover": {
+      "url": "https://books.google.com/books/content?id=a_tRAAAACAAJ&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books/about/WarCraft.html?id=a_tRAAAACAAJ"
+    }
+  },
+  {
+    "id": "lands-of-conflict",
+    "title": "Lands of Conflict",
+    "category": "Tabletop",
+    "authors": [
+      "Rob Baxter",
+      "Tim Campbell",
+      "Bob Fitch",
+      "Luke Johnson",
+      "Seth Johnson",
+      "Mur Lafferty",
+      "Andrew J. Scott"
+    ],
+    "series": "Warcraft: The Roleplaying Game",
+    "description": "A guide to the Eastern Kingdoms after the Third War, with regional histories, settlements, points of interest, and tabletop adventures.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588469601",
+      "isbn10": "1588469603",
+      "publisher": "White Wolf Publishing",
+      "published": "2004-09-20",
+      "pages": 200,
+      "listPrice": {
+        "amount": 29.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Lands_of_Conflict",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/856976-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588469601"
+    }
+  },
+  {
+    "id": "shadows-and-light",
+    "title": "Shadows & Light",
+    "category": "Tabletop",
+    "authors": [
+      "Tim Campbell",
+      "Bob Fitch",
+      "Bruce Graw",
+      "Luke Johnson",
+      "Seth Johnson"
+    ],
+    "series": "Warcraft: The Roleplaying Game",
+    "description": "An epic-level tabletop sourcebook about Azeroth’s planes, cosmic powers, and legendary figures.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781588469731",
+      "isbn10": "1588469735",
+      "publisher": "White Wolf Publishing",
+      "published": "2004-11-29",
+      "pages": 175,
+      "listPrice": {
+        "amount": 24.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.tsrarchive.com/d20/ww/ww-wc.html",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/2946709-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588469731"
+    }
+  },
+  {
+    "id": "world-of-warcraft-the-roleplaying-game",
+    "title": "World of Warcraft: The Roleplaying Game",
+    "category": "Tabletop",
+    "authors": [
+      "Rob Baxter",
+      "Bob Fitch",
+      "Luke Johnson",
+      "Seth Johnson",
+      "Mur Lafferty",
+      "Andrew Rowe"
+    ],
+    "description": "The second tabletop core book expands the setting to the early World of Warcraft era and provides rules for building adventurers in Azeroth.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588467812",
+      "isbn10": "1588467813",
+      "publisher": "White Wolf Publishing",
+      "published": "2005-06-27",
+      "pages": 384
+    },
+    "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_the_Roleplaying_Game.html?id=T7jkPQAACAAJ",
+    "cover": {
+      "url": "https://books.google.com/books/content?id=T7jkPQAACAAJ&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_the_Roleplaying_Game.html?id=T7jkPQAACAAJ"
+    }
+  },
+  {
+    "id": "more-magic-and-mayhem",
+    "title": "More Magic and Mayhem",
+    "category": "Tabletop",
+    "authors": [
+      "Rob Baxter",
+      "Scott Bennie",
+      "Joseph Carriker",
+      "Bob Fitch",
+      "Bruce Graw",
+      "Mur Lafferty",
+      "Andrew Rowe"
+    ],
+    "series": "World of Warcraft: The Roleplaying Game",
+    "description": "An expanded guide to Azeroth’s spellcraft and engineering, including spells, rituals, enchanted artefacts, and technological inventions.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588469458",
+      "isbn10": "158846945X",
+      "publisher": "White Wolf Publishing",
+      "published": "2005-11-14",
+      "pages": 200,
+      "listPrice": {
+        "amount": 29.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/More_Magic_and_Mayhem",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/856966-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588469458"
+    }
+  },
+  {
+    "id": "lands-of-mystery",
+    "title": "Lands of Mystery",
+    "category": "Tabletop",
+    "authors": [
+      "Scott Bennie",
+      "Bruce Graw",
+      "Luke Johnson",
+      "Mur Lafferty",
+      "Aaron Rosenberg",
+      "Andrew Rowe"
+    ],
+    "series": "World of Warcraft: The Roleplaying Game",
+    "description": "Brann Bronzebeard’s travels frame a tabletop guide to Kalimdor, Northrend, and the islands of the South Seas.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588467843",
+      "isbn10": "1588467848",
+      "publisher": "White Wolf Publishing",
+      "published": "2006-04-03",
+      "pages": 208,
+      "listPrice": {
+        "amount": 29.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Lands_of_Mystery.html?id=OyybAAAACAAJ",
+    "cover": {
+      "url": "https://books.google.com/books/content?id=OyybAAAACAAJ&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Lands_of_Mystery.html?id=OyybAAAACAAJ"
+    }
+  },
+  {
+    "id": "horde-players-guide",
+    "title": "Horde Player’s Guide",
+    "category": "Tabletop",
+    "authors": [
+      "Scott Bennie",
+      "Richard Farrese",
+      "Bob Fitch",
+      "Bruce Graw",
+      "Luke Johnson",
+      "Adam Loyd",
+      "Andrew Rowe",
+      "Amber E. Scott"
+    ],
+    "series": "World of Warcraft: The Roleplaying Game",
+    "description": "A guide to the Horde’s peoples, history, politics, and military, with player options and adventures for Horde characters.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588467720",
+      "isbn10": "1588467724",
+      "publisher": "White Wolf Publishing",
+      "published": "2006-06-01",
+      "pages": 240,
+      "listPrice": {
+        "amount": 34.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Horde_Player%27s_Guide",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/856903-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588467720"
+    }
+  },
+  {
+    "id": "alliance-players-guide",
+    "title": "Alliance Player’s Guide",
+    "category": "Tabletop",
+    "authors": [
+      "Scott Bennie",
+      "Bruce Graw",
+      "Luke Johnson",
+      "Mur Lafferty",
+      "Adam Loyd",
+      "Aaron Rosenberg",
+      "Andrew Rowe"
+    ],
+    "series": "World of Warcraft: The Roleplaying Game",
+    "description": "A guide to the Alliance’s peoples, leaders, and institutions, featuring Brann Bronzebeard’s account of the faction and options for Alliance characters.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588467737",
+      "isbn10": "1588467732",
+      "publisher": "White Wolf Publishing",
+      "published": "2006-06-28",
+      "listPrice": {
+        "amount": 34.99,
+        "currency": "USD"
+      },
+      "pages": 232
+    },
+    "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_the_Role_Playing_Game.html?id=9YEb0gEACAAJ",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/856904-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588467737"
+    }
+  },
+  {
+    "id": "monster-guide",
+    "title": "Monster Guide",
+    "category": "Tabletop",
+    "authors": [
+      "Jackie Cassada",
+      "Brandon Crowley",
+      "Richard Farrese",
+      "Bob Fitch",
+      "Bruce Graw",
+      "Luke Johnson",
+      "Adam Loyd",
+      "Andrew Rowe",
+      "Amber E. Scott"
+    ],
+    "series": "World of Warcraft: The Roleplaying Game",
+    "description": "A bestiary for tabletop campaigns set in the World of Warcraft era, with creature lore and encounters drawn from the online game.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588469366",
+      "isbn10": "1588469360",
+      "publisher": "White Wolf Publishing",
+      "published": "2007-02-07",
+      "pages": 212,
+      "listPrice": {
+        "amount": 39.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://books.google.com/books/about/Monster_Guide.html?id=iS6xAAAACAAJ",
+    "cover": {
+      "url": "https://books.google.com/books/content?id=iS6xAAAACAAJ&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books/about/Monster_Guide.html?id=iS6xAAAACAAJ"
+    }
+  },
+  {
+    "id": "dark-factions",
+    "title": "Dark Factions",
+    "category": "Tabletop",
+    "authors": [
+      "Rob Baxter",
+      "Scott Bennie",
+      "Richard Farrese",
+      "Bob Fitch",
+      "Bruce Graw",
+      "Luke Johnson",
+      "Adam Loyd",
+      "Jeffrey Moller",
+      "Andrew Rowe",
+      "David Schwartz",
+      "Amber E. Scott"
+    ],
+    "series": "World of Warcraft: The Roleplaying Game",
+    "description": "Explore groups beyond the Alliance and Horde, from the Darkmoon Faire to the naga, with rules for characters tied to those factions.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781588464460",
+      "isbn10": "1588464466",
+      "publisher": "White Wolf Publishing",
+      "published": "2008-05-14",
+      "pages": 224,
+      "listPrice": {
+        "amount": 34.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Dark_Factions",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/id/7577430-L.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781588464460"
+    }
+  },
+  {
+    "id": "dungeons-and-dragons-world-of-warcraft",
+    "title": "Dungeons & Dragons: World of Warcraft Gameplay Expansion",
+    "category": "Tabletop",
+    "authors": [
+      "Justice Ramin Arman",
+      "Leon Barillaro",
+      "Makenzie De Armas",
+      "Joey Haeck",
+      "Amanda Hamon",
+      "Taylor Navarro",
+      "Ben Petrisor",
+      "Patrick Renie",
+      "Erin Roberts",
+      "F. Wesley Schneider",
+      "Carl Sibley",
+      "Jason Tondro",
+      "James Wyatt"
+    ],
+    "series": "Dungeons & Dragons",
+    "description": "A fifth-edition D&D adaptation of Azeroth, with faction lore, a bestiary, character options, and tabletop versions of seven Warcraft dungeons.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9780786970100",
+      "isbn10": "0786970103",
+      "publisher": "Wizards of the Coast",
+      "published": "2026-11-17",
+      "pages": 256,
+      "listPrice": {
+        "amount": 59.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://wpn.wizards.com/en/products/dnd-world-of-warcraft",
+    "cover": {
+      "url": "https://images.ctfassets.net/0piqveu8x9oj/2OoaQCIyjsKXemIhc1xB1d/ff5f52588fa99d21496bba889e57d777/DnD_WOW_BkCvrTRAD_01.webp?w=480",
+      "sourceUrl": "https://wpn.wizards.com/en/products/dnd-world-of-warcraft"
+    }
+  }
+]

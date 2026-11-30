@@ -19,6 +19,7 @@ import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
+import { renderPlaceBookLinks } from './library-links.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
@@ -528,6 +529,7 @@ function renderPlaceLore() {
   loreGallery.render(media);
   loreReferences.hidden = !media.references.length;
   renderLoreReferences(loreReferences.querySelector('.lore-references'), media.references);
+  renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
   lastLorePlace = loreLocation;

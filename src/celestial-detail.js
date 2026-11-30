@@ -1,3 +1,4 @@
+import { createLibraryLink, renderPlaceBookLinks } from './library-links.js';
 import { createLoreGallery, loreReferences, renderLoreReferences } from './lore-media.js';
 
 export function createCelestialDetail(owner, onChange = () => {}, { focus = false } = {}) {
@@ -22,6 +23,8 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       <div class="celestial-relationship" hidden><small>Possible match · Unconfirmed</small><p></p><button type="button"></button></div>
       <div class="celestial-actions"></div>
       <div class="celestial-references lore-references" aria-label="Learn more" hidden></div>
+      <section class="lore-books" hidden></section>
+      <div class="celestial-library lore-reading-actions"></div>
     </div>`;
   owner.append(panel);
 
@@ -35,6 +38,8 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const compare = relation.querySelector('button');
   const actions = panel.querySelector('.celestial-actions');
   const references = panel.querySelector('.celestial-references');
+  const books = panel.querySelector('.lore-books');
+  panel.querySelector('.celestial-library').append(createLibraryLink());
   const credit = panel.querySelector('.celestial-art-credit');
   const siblings = new Map();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -149,6 +154,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }
     const related = loreReferences(details.sources || (details.source ? [details.source] : []));
     renderLoreReferences(references, related);
+    renderPlaceBookLinks(books, details.id, related);
     references.hidden = !related.length;
     actions.hidden = !actions.childElementCount;
     if (focus) {

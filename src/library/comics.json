@@ -1,0 +1,692 @@
+[
+  {
+    "id": "sunwell-dragon-hunt",
+    "title": "Warcraft: Dragon Hunt",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "The Sunwell Trilogy",
+    "description": "Kalecgos investigates an unexpected surge of magic and crosses paths with Anveena, a young woman being hunted for reasons neither of them understands.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683145",
+      "isbn10": "1945683147",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018",
+      "pages": 168,
+      "listPrice": {
+        "amount": 19.5,
+        "currency": "CAD"
+      }
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_18S-10021.pdf",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683145&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683145"
+    }
+  },
+  {
+    "id": "sunwell-shadows-of-ice",
+    "title": "Warcraft: Shadows of Ice",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "The Sunwell Trilogy",
+    "description": "Kalecgos and Anveena seek help in the mountains as an undead army closes in. There they meet the tauren Trag Highmountain.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683190",
+      "isbn10": "1945683198",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018",
+      "pages": 192,
+      "listPrice": {
+        "amount": 19.5,
+        "currency": "CAD"
+      }
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_18F-10016.pdf",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683190&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683190"
+    }
+  },
+  {
+    "id": "sunwell-ghostlands",
+    "title": "Warcraft: Ghostlands",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "The Sunwell Trilogy",
+    "description": "The trail leads to Quel’Thalas, where Dar’Khan Drathir hunts for the power of the fallen Sunwell and Anveena learns what connects her to it.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683183",
+      "isbn10": "194568318X",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018-09-15",
+      "pages": 192,
+      "listPrice": {
+        "amount": 12.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Ghostlands_(manga)",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683183&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683183"
+    }
+  },
+  {
+    "id": "sunwell-ultimate-edition",
+    "title": "Warcraft: The Sunwell Trilogy – Ultimate Edition",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "The Sunwell Trilogy",
+    "description": "The three Sunwell manga volumes in one hardcover, with an illustrated prologue about the Sunwell’s creation and an afterword by Chris Metzen.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781427806901",
+      "isbn10": "142780690X",
+      "publisher": "Tokyopop",
+      "published": "2007-10-16",
+      "pages": 504
+    },
+    "sourceUrl": "https://obnb.uk/p14515659-warcraft-the-sunwell-trilogy",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781427806901&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781427806901"
+    }
+  },
+  {
+    "id": "sunwell-essential-collection",
+    "title": "Warcraft: The Essential Sunwell Collection",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "The Sunwell Trilogy",
+    "description": "A paperback omnibus of Dragon Hunt, Shadows of Ice and Ghostlands, with bonus material on the making of the trilogy.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781427818973",
+      "isbn10": "1427818975",
+      "publisher": "Tokyopop",
+      "published": "2010-11-09",
+      "pages": 608
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/The_Essential_Sunwell_Collection",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781427818973&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781427818973"
+    }
+  },
+  {
+    "id": "warcraft-legends-1",
+    "title": "Warcraft: Legends, Volume 1",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak",
+      "Dan Jolley",
+      "Troy Lewter",
+      "Mike Wellman"
+    ],
+    "series": "Warcraft: Legends",
+    "description": "The opening anthology follows Trag Highmountain after his return from death and visits a farming family near Andorhal, an unlikely gnome inventor and a dwarf on the road.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9780989700146",
+      "isbn10": "0989700143",
+      "publisher": "Blizzard Entertainment",
+      "published": "2016-11-15",
+      "pages": 192,
+      "listPrice": {
+        "amount": 12.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9780989700146",
+      "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished"
+    }
+  },
+  {
+    "id": "warcraft-legends-2",
+    "title": "Warcraft: Legends, Volume 2",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak",
+      "Grace Randolph",
+      "Aaron Sparrow",
+      "Dan Jolley"
+    ],
+    "series": "Warcraft: Legends",
+    "description": "Trag struggles with the Lich King’s hold on him in a collection that also follows separated sisters, a goblin engineer and a family in peril.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9780989700153",
+      "isbn10": "0989700151",
+      "publisher": "Blizzard Entertainment",
+      "published": "2016-11-15",
+      "pages": 192,
+      "listPrice": {
+        "amount": 12.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9780989700153",
+      "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished"
+    }
+  },
+  {
+    "id": "warcraft-legends-3",
+    "title": "Warcraft: Legends, Volume 3",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak",
+      "Christie Golden",
+      "Troy Lewter",
+      "Dan Jolley"
+    ],
+    "series": "Warcraft: Legends",
+    "description": "Trag’s journey continues alongside a Scarlet Crusade vendetta, a goblin’s Winter Veil scheme and Hemet Nesingwary’s encounter with three frostsaber cubs.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683039",
+      "isbn10": "1945683031",
+      "publisher": "Blizzard Entertainment",
+      "published": "2017-10-15",
+      "pages": 168,
+      "listPrice": {
+        "amount": 12.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Legends_Volume_3",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683039&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683039"
+    }
+  },
+  {
+    "id": "warcraft-legends-4",
+    "title": "Warcraft: Legends, Volume 4",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak",
+      "Christie Golden",
+      "Dan Jolley",
+      "Evelyn Fredericksen"
+    ],
+    "series": "Warcraft: Legends",
+    "description": "Trag’s story reaches its conclusion. Elsewhere, Draka sets out to prove herself and the Bloodsail Buccaneers bring trouble to Azeroth’s seas.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683046",
+      "isbn10": "194568304X",
+      "publisher": "Blizzard Entertainment",
+      "published": "2017",
+      "pages": 168,
+      "listPrice": {
+        "amount": 12.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Legends_Volume_4",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683046&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683046"
+    }
+  },
+  {
+    "id": "warcraft-legends-5",
+    "title": "Warcraft: Legends, Volume 5",
+    "category": "Comics & manga",
+    "authors": [
+      "Christie Golden",
+      "Dan Jolley",
+      "Louise Simonson",
+      "Evelyn Fredericksen",
+      "Tim Beedle"
+    ],
+    "series": "Warcraft: Legends",
+    "description": "The final anthology returns to Draka and Karazhan, and tells stories about the first Guardian of Tirisfal and the origins of the Headless Horseman.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683138",
+      "isbn10": "1945683139",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018-03-15",
+      "pages": 168,
+      "listPrice": {
+        "amount": 12.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Legends_Volume_5",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683138&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683138"
+    }
+  },
+  {
+    "id": "death-knight",
+    "title": "World of Warcraft: Death Knight",
+    "category": "Comics & manga",
+    "authors": [
+      "Dan Jolley"
+    ],
+    "description": "Thassarian remembers his life in Lordaeron and his service to the Scourge as he searches for a way to reclaim his freedom.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683602",
+      "isbn10": "1945683600",
+      "publisher": "Blizzard Entertainment",
+      "published": "2019",
+      "pages": 192,
+      "listPrice": {
+        "amount": 19.5,
+        "currency": "CAD"
+      }
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_19F-10019.pdf",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683602&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683602"
+    }
+  },
+  {
+    "id": "mage",
+    "title": "World of Warcraft: Mage",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "description": "The apprentice Aodhan looks to his uncle for help when the blue dragonflight attacks Dalaran.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683626",
+      "isbn10": "1945683627",
+      "publisher": "Blizzard Entertainment",
+      "published": "2020",
+      "pages": 192
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/Mage_(manga)",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683626&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683626"
+    }
+  },
+  {
+    "id": "shaman",
+    "title": "World of Warcraft: Shaman",
+    "category": "Comics & manga",
+    "authors": [
+      "Paul Benjamin"
+    ],
+    "description": "As disasters shake Azeroth, the Earthen Ring sends Muln Earthfury to investigate. An unfamiliar shaman urges him to take control of the elemental spirits.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781956916157",
+      "isbn10": "1956916156",
+      "publisher": "Blizzard Entertainment",
+      "published": "2023",
+      "pages": 192
+    },
+    "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft.html?id=E444zwEACAAJ",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781956916157&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781956916157"
+    }
+  },
+  {
+    "id": "shadow-wing-dragons-of-outland",
+    "title": "World of Warcraft: Shadow Wing – The Dragons of Outland",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "Shadow Wing",
+    "description": "Tyrygosa and the paladin Jorad Mace reach the shattered lands of Outland and discover the nether dragons.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781950366828",
+      "isbn10": "1950366820",
+      "publisher": "Blizzard Entertainment",
+      "published": "2022-04-26",
+      "pages": 192,
+      "listPrice": {
+        "amount": 17.95,
+        "currency": "CAD"
+      }
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_22W-10024.pdf",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781950366828&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781950366828"
+    }
+  },
+  {
+    "id": "shadow-wing-nexus-point",
+    "title": "World of Warcraft: Shadow Wing – Nexus Point",
+    "category": "Comics & manga",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "Shadow Wing",
+    "description": "A death knight presses his attack with an army of fel orcs and enslaved dragons. Tyrygosa and Jorad race to stop him before he can reach Azeroth.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781956916041",
+      "isbn10": "1956916040",
+      "publisher": "Blizzard Entertainment",
+      "published": "2022-10-18",
+      "pages": 192
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_22F-10026.pdf",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781956916041&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781956916041"
+    }
+  },
+  {
+    "id": "wow-comic-1",
+    "title": "World of Warcraft: Book One",
+    "category": "Comics & manga",
+    "authors": [
+      "Walter Simonson"
+    ],
+    "series": "World of Warcraft: The Comic",
+    "description": "A human gladiator with no memory of his past fights alongside two elves while the clues to his identity take him across Kalimdor.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781945683237",
+      "isbn10": "1945683236",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018",
+      "pages": 171,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/World_of_Warcraft:_Book_One",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683237&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683237"
+    }
+  },
+  {
+    "id": "wow-comic-2",
+    "title": "World of Warcraft: Book Two",
+    "category": "Comics & manga",
+    "authors": [
+      "Walter Simonson"
+    ],
+    "series": "World of Warcraft: The Comic",
+    "description": "The road leads back to Stormwind, where the kingdom’s succession and a dragon’s schemes threaten the returning king.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781945683244",
+      "isbn10": "1945683244",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018",
+      "pages": 171,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/World_of_Warcraft:_Book_Two",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683244&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683244"
+    }
+  },
+  {
+    "id": "wow-comic-3",
+    "title": "World of Warcraft: Book Three",
+    "category": "Comics & manga",
+    "authors": [
+      "Walter Simonson",
+      "Louise Simonson"
+    ],
+    "series": "World of Warcraft: The Comic",
+    "description": "The focus shifts to Garona, her son Med’an and the allies trying to stop the Twilight’s Hammer.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781945683336",
+      "isbn10": "1945683333",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018-10-15",
+      "pages": 176,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/World_of_Warcraft:_Book_Three",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683336&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683336"
+    }
+  },
+  {
+    "id": "wow-comic-4",
+    "title": "World of Warcraft: Book Four",
+    "category": "Comics & manga",
+    "authors": [
+      "Walter Simonson",
+      "Louise Simonson",
+      "Mike Costa"
+    ],
+    "series": "World of Warcraft: The Comic",
+    "description": "The final volume follows Med’an and the new Council of Tirisfal as the threat of Cho’gall grows.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781945683343",
+      "isbn10": "1945683341",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018",
+      "pages": 176,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://warcraft.wiki.gg/wiki/World_of_Warcraft:_Book_Four",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781945683343&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781945683343"
+    }
+  },
+  {
+    "id": "ashbringer",
+    "title": "World of Warcraft: Ashbringer",
+    "category": "Comics & manga",
+    "authors": [
+      "Micky Neilson"
+    ],
+    "description": "Alexandros Mograine takes up the Ashbringer against the Scourge, only to find the fate of his sword bound to the choices of his sons.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781945683763",
+      "isbn10": "1945683767",
+      "publisher": "Blizzard Entertainment",
+      "published": "2019",
+      "pages": 136,
+      "listPrice": {
+        "amount": 22.5,
+        "currency": "CAD"
+      }
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_19F-10019.pdf",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781945683763",
+      "sourceUrl": "https://services.raincoast.com/pdf/PGC_19F-10019.pdf"
+    }
+  },
+  {
+    "id": "curse-of-the-worgen",
+    "title": "World of Warcraft: Curse of the Worgen",
+    "category": "Comics & manga",
+    "authors": [
+      "Micky Neilson",
+      "James Waugh"
+    ],
+    "description": "A murder investigation in besieged Gilneas draws Halford Ramsey into the history of the worgen curse and the Scythe of Elune.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781945683527",
+      "isbn10": "194568352X",
+      "publisher": "Blizzard Entertainment",
+      "published": "2019",
+      "pages": 160
+    },
+    "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/10030234",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781945683527",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/news/10030234"
+    }
+  },
+  {
+    "id": "pearl-of-pandaria",
+    "title": "World of Warcraft: Pearl of Pandaria",
+    "category": "Comics & manga",
+    "authors": [
+      "Micky Neilson",
+      "Sean Galloway"
+    ],
+    "description": "Li Li Stormstout slips away from the Wandering Isle in search of her uncle Chen, carrying a pearl that might lead her to Pandaria.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781789095739",
+      "isbn10": "1789095735",
+      "publisher": "Titan Books",
+      "published": "2020-10-20",
+      "pages": 112,
+      "listPrice": {
+        "amount": 12.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/70439-world-of-warcraft-pearl-of-pandaria/",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781789095739&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781789095739"
+    }
+  },
+  {
+    "id": "dark-riders",
+    "title": "World of Warcraft: Dark Riders",
+    "category": "Comics & manga",
+    "authors": [
+      "Mike Costa"
+    ],
+    "description": "A stolen artifact draws an Alliance group into Duskwood, where they hunt for the riders tied to Karazhan.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781950366606",
+      "isbn10": "195036660X",
+      "publisher": "Blizzard Entertainment",
+      "published": "2021",
+      "pages": 144,
+      "listPrice": {
+        "amount": 21.5,
+        "currency": "CAD"
+      }
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_21F-10022.pdf",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781950366606&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781950366606"
+    }
+  },
+  {
+    "id": "bloodsworn",
+    "title": "World of Warcraft: Bloodsworn",
+    "category": "Comics & manga",
+    "authors": [
+      "Doug Wagner"
+    ],
+    "description": "In the aftermath of the Cataclysm, Garrosh gathers Horde warriors from across Azeroth and sends them against a new threat.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781950366859",
+      "isbn10": "1950366855",
+      "publisher": "Blizzard Entertainment",
+      "published": "2022",
+      "pages": 152,
+      "listPrice": {
+        "amount": 20.95,
+        "currency": "CAD"
+      }
+    },
+    "sourceUrl": "https://services.raincoast.com/pdf/PGC_22W-10024.pdf",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781950366859&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781950366859"
+    }
+  },
+  {
+    "id": "wow-comic-collection-1",
+    "title": "World of Warcraft: Comic Collection, Volume One",
+    "category": "Comics & manga",
+    "authors": [
+      "Blizzard Entertainment"
+    ],
+    "description": "Eleven stories from Warlords of Draenor, Legion and Battle for Azeroth, including tales of Gul’dan, Magni and the Windrunner sisters.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781950366132",
+      "isbn10": "1950366138",
+      "publisher": "Blizzard Entertainment",
+      "published": "2020-10-13",
+      "pages": 136,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://books.google.com/books/about/The_World_of_Warcraft_Comic_Collection.html?id=qEpRyQEACAAJ",
+    "cover": {
+      "url": "https://books.google.com/books/content?vid=ISBN9781950366132&printsec=frontcover&img=1&zoom=1",
+      "sourceUrl": "https://books.google.com/books?vid=ISBN9781950366132"
+    }
+  },
+  {
+    "id": "bonds-of-brotherhood",
+    "title": "Warcraft: Bonds of Brotherhood",
+    "category": "Film",
+    "authors": [
+      "Paul Cornell",
+      "Chris Metzen"
+    ],
+    "description": "In this prequel to the 2016 film, a young Llane, Lothar and Medivh make a dangerous journey that binds the three together.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781681160139",
+      "isbn10": "1681160137",
+      "publisher": "Legendary Comics",
+      "published": "2016-06-07",
+      "pages": 112,
+      "listPrice": {
+        "amount": 24.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.legendary.com/comics/warcraft-bonds-of-brotherhood/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781681160139",
+      "sourceUrl": "https://www.legendary.com/comics/warcraft-bonds-of-brotherhood/"
+    }
+  }
+]

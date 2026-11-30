@@ -1,0 +1,459 @@
+[
+  {
+    "id": "chronicle-volume-1",
+    "title": "World of Warcraft: Chronicle Volume 1",
+    "category": "Lore & history",
+    "authors": [
+      "Chris Metzen",
+      "Matt Burns",
+      "Robert Brooks"
+    ],
+    "series": "Warcraft Chronicle",
+    "description": "An illustrated history of the Warcraft cosmos, the Titans, and the rise of Azeroth’s earliest civilizations. Its maps follow the world through the War of the Ancients and the Sundering.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781616558451",
+      "isbn10": "1616558458",
+      "publisher": "Dark Horse Books",
+      "published": "2016-03-15",
+      "pages": 184,
+      "listPrice": {
+        "amount": 49.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.penguinrandomhouse.com/books/253192/world-of-warcraft-chronicle-volume-1-by-blizzard-entertainment/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781616558451",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/253192/world-of-warcraft-chronicle-volume-1-by-blizzard-entertainment/"
+    }
+  },
+  {
+    "id": "chronicle-volume-2",
+    "title": "World of Warcraft: Chronicle Volume 2",
+    "category": "Lore & history",
+    "authors": [
+      "Chris Metzen",
+      "Matt Burns",
+      "Robert Brooks"
+    ],
+    "series": "Warcraft Chronicle",
+    "description": "The history of Draenor and the rise of the Horde lead into the opening of the Dark Portal and the wars that followed.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781616558468",
+      "isbn10": "1616558466",
+      "publisher": "Dark Horse Books",
+      "published": "2017-03-14",
+      "pages": 184,
+      "listPrice": {
+        "amount": 49.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://prhcomics.com/book/?isbn=9781616558468",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781616558468",
+      "sourceUrl": "https://prhcomics.com/book/?isbn=9781616558468"
+    }
+  },
+  {
+    "id": "chronicle-volume-3",
+    "title": "World of Warcraft: Chronicle Volume 3",
+    "category": "Lore & history",
+    "authors": [
+      "Chris Metzen",
+      "Matt Burns",
+      "Robert Brooks"
+    ],
+    "series": "Warcraft Chronicle",
+    "description": "The history of Azeroth from the Third War through the Cataclysm connects the Scourge, the Burning Legion’s return, and the rise and fall of the Lich King.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781616558475",
+      "isbn10": "1616558474",
+      "publisher": "Dark Horse Books",
+      "published": "2018-03-27",
+      "pages": 184,
+      "listPrice": {
+        "amount": 49.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.penguinrandomhouse.com/books/564085/world-of-warcraft-chronicle-volume-3-by-blizzard-entertainment/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781616558475",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/564085/world-of-warcraft-chronicle-volume-3-by-blizzard-entertainment/"
+    }
+  },
+  {
+    "id": "chronicle-volume-4",
+    "title": "World of Warcraft: Chronicle Volume 4",
+    "category": "Lore & history",
+    "authors": [
+      "Matt Forbeck",
+      "Marty Forbeck"
+    ],
+    "series": "Warcraft Chronicle",
+    "description": "The fourth volume traces the events of five expansions, from the rediscovery of Pandaria to the journey into the Shadowlands.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781506731919",
+      "isbn10": "1506731910",
+      "publisher": "Dark Horse Books",
+      "published": "2024-07-16",
+      "pages": 224,
+      "listPrice": {
+        "amount": 49.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781506731919",
+      "sourceUrl": "https://www.penguinrandomhouse.com/books/739185/world-of-warcraft-chronicle-volume-4-by-written-by-matt-forbeck-written-by-marty-forbeck/"
+    }
+  },
+  {
+    "id": "exploring-azeroth-eastern-kingdoms",
+    "title": "World of Warcraft: Exploring Azeroth — The Eastern Kingdoms",
+    "category": "World guide",
+    "authors": [
+      "Christie Golden"
+    ],
+    "series": "Exploring Azeroth",
+    "description": "Spymaster Matthias Shaw and Captain Flynn Fairwind travel the Eastern Kingdoms to document the weapons, relics, and stories they find along the way.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781789095715",
+      "isbn10": "1789095719",
+      "publisher": "Titan Books",
+      "published": "2020-12-16",
+      "pages": 144,
+      "listPrice": {
+        "amount": 24.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/70437-world-of-warcraft-exploring-azeroth-the-eastern-kingdoms/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781789095715/world-of-warcraft-exploring-azeroth-the-eastern-kingdoms-9781789095715_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/70437-world-of-warcraft-exploring-azeroth-the-eastern-kingdoms/"
+    }
+  },
+  {
+    "id": "exploring-azeroth-kalimdor",
+    "title": "World of Warcraft: Exploring Azeroth — Kalimdor",
+    "category": "World guide",
+    "authors": [
+      "Sean Copeland"
+    ],
+    "series": "Exploring Azeroth",
+    "description": "Rexxar and Zekhan recount their journey across Kalimdor, from the streets of Orgrimmar to the plains of Mulgore and the wilds of Un’Goro Crater.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781789099102",
+      "isbn10": "1789099102",
+      "publisher": "Titan Books",
+      "published": "2021-12-20",
+      "pages": 144,
+      "listPrice": {
+        "amount": 27.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/70821-world-of-warcraft-exploring-azeroth-kalimdor/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781789099102/world-of-warcraft-exploring-azeroth-kalimdor-9781789099102_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/70821-world-of-warcraft-exploring-azeroth-kalimdor/"
+    }
+  },
+  {
+    "id": "exploring-azeroth-northrend",
+    "title": "World of Warcraft: Exploring Azeroth — Northrend",
+    "category": "World guide",
+    "authors": [
+      "Alex Acks"
+    ],
+    "series": "Exploring Azeroth",
+    "description": "The Bronzebeard brothers explore Northrend as they investigate an artifact discovered by the frostborn dwarves.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781803361611",
+      "isbn10": "1803361611",
+      "publisher": "Titan Books",
+      "published": "2022-11-16",
+      "pages": 168,
+      "listPrice": {
+        "amount": 24.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/71100-world-of-warcraft-exploring-azeroth-northrend/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781803361611/world-of-warcraft-exploring-azeroth-northrend-9781803361611_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/71100-world-of-warcraft-exploring-azeroth-northrend/"
+    }
+  },
+  {
+    "id": "exploring-azeroth-pandaria",
+    "title": "World of Warcraft: Exploring Azeroth — Pandaria",
+    "category": "World guide",
+    "authors": [
+      "Alex Acks"
+    ],
+    "series": "Exploring Azeroth",
+    "description": "Li Li Stormstout, Chen, and Catelyn the Blade travel through Pandaria and visit the Wandering Isle as Li Li considers what it means to return home.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781803366142",
+      "isbn10": "1803366141",
+      "publisher": "Titan Books",
+      "published": "2023-10-17",
+      "pages": 160,
+      "listPrice": {
+        "amount": 24.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/71626-world-of-warcraft-exploring-azeroth-pandaria/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781803366142/world-of-warcraft-exploring-azeroth-pandaria-9781803366142_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/71626-world-of-warcraft-exploring-azeroth-pandaria/"
+    }
+  },
+  {
+    "id": "exploring-azeroth-islands-and-isles",
+    "title": "World of Warcraft: Exploring Azeroth — Islands & Isles",
+    "category": "World guide",
+    "authors": [
+      "Alex Acks"
+    ],
+    "series": "Exploring Azeroth",
+    "description": "Thalyssra and Lor’themar look for a place to celebrate their marriage as they sail through the Broken Isles, Zandalar, Kul Tiras, and the Dragon Isles.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781803368610",
+      "isbn10": "1803368616",
+      "publisher": "Titan Books",
+      "published": "2024-11-06",
+      "pages": 192,
+      "listPrice": {
+        "amount": 27.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/71937-world-of-warcraft-exploring-azeroth-islands-and-isles/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781803368610/world-of-warcraft-exploring-azeroth-islands-and-isles-9781803368610_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/71937-world-of-warcraft-exploring-azeroth-islands-and-isles/"
+    }
+  },
+  {
+    "id": "exploring-azeroth-complete-collection",
+    "title": "World of Warcraft: Exploring Azeroth — The Complete Collection",
+    "category": "World guide",
+    "authors": [
+      "Christie Golden",
+      "Sean Copeland",
+      "Alex Acks"
+    ],
+    "series": "Exploring Azeroth",
+    "description": "All five Exploring Azeroth volumes in one boxed set, with journeys through the Eastern Kingdoms, Kalimdor, Northrend, Pandaria, and the islands of the Great Sea.",
+    "edition": {
+      "format": "Hardcover box set",
+      "isbn13": "9781835413074",
+      "isbn10": "1835413072",
+      "publisher": "Titan Books",
+      "published": "2024-12-30",
+      "pages": 856,
+      "listPrice": {
+        "amount": 139.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/72517-world-of-warcraft-exploring-azeroth-the-complete-collection/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781835413074/world-of-warcraft-exploring-azeroth-the-complete-collection-9781835413074_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/72517-world-of-warcraft-exploring-azeroth-the-complete-collection/"
+    }
+  },
+  {
+    "id": "grimoire-of-the-shadowlands-and-beyond",
+    "title": "World of Warcraft: Grimoire of the Shadowlands and Beyond",
+    "category": "Lore & history",
+    "authors": [
+      "Sean Copeland",
+      "Steve Danuser"
+    ],
+    "description": "A Broker’s account of what lies beyond death, from the customs of Azeroth’s peoples to the realms of the Shadowlands and the depths of the Maw.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781789097559",
+      "isbn10": "178909755X",
+      "publisher": "Titan Books",
+      "published": "2021-08-25",
+      "pages": 208,
+      "listPrice": {
+        "amount": 22.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781789097559/world-of-warcraft-grimoire-of-the-shadowlands-and-beyond-9781789097559_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/70652-world-of-warcraft-grimoire-of-the-shadowlands-and-beyond/"
+    }
+  },
+  {
+    "id": "the-dragonflight-codex",
+    "title": "World of Warcraft: The Dragonflight Codex",
+    "category": "Lore & history",
+    "authors": [
+      "Sandra Rosner",
+      "Doug Walsh"
+    ],
+    "description": "Written in the voice of Khadgar, this field guide traces Azeroth’s dragons from their earliest ancestors to the dragonflights and the newly awakened dracthyr.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781647221584",
+      "isbn10": "1647221587",
+      "publisher": "Insight Editions",
+      "published": "2023-12-26",
+      "pages": 192,
+      "listPrice": {
+        "amount": 35,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-The-Dragonflight-Codex/Sandra-Rosner/WORLD-OF-WARCRAFT/9781647221584",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781647221584/world-of-warcraft-the-dragonflight-codex-9781647221584_lg.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-The-Dragonflight-Codex/Sandra-Rosner/WORLD-OF-WARCRAFT/9781647221584"
+    }
+  },
+  {
+    "id": "ultimate-visual-guide",
+    "title": "World of Warcraft: Ultimate Visual Guide, Updated and Expanded",
+    "category": "Lore & history",
+    "authors": [
+      "DK"
+    ],
+    "description": "An illustrated introduction to the characters, places, and history of Warcraft through Warlords of Draenor, with a look at the development of Azeroth.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781465444202",
+      "isbn10": "1465444203",
+      "publisher": "DK",
+      "published": "2016-05-03",
+      "pages": 216,
+      "listPrice": {
+        "amount": 30,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://dk.com/en-us/products/9781465444202-world-of-warcraft-ultimate-visual-guide-updated-and-expanded",
+    "cover": {
+      "url": "https://dk.com/cdn/shop/files/getfile_8e9daefc-1bd9-4782-81d6-e26048b9f21b.jpg?v=1759326106&width=384",
+      "sourceUrl": "https://dk.com/en-us/products/9781465444202-world-of-warcraft-ultimate-visual-guide-updated-and-expanded"
+    }
+  },
+  {
+    "id": "the-art-of-world-of-warcraft",
+    "title": "The Art of World of Warcraft",
+    "category": "World guide",
+    "authors": [
+      "Blizzard Entertainment"
+    ],
+    "description": "Concept art and commentary follow the visual development of Warcraft’s characters, creatures, and environments through Warlords of Draenor.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781608874491",
+      "isbn10": "1608874494",
+      "publisher": "Insight Editions",
+      "published": "2015-06-16",
+      "pages": 224,
+      "listPrice": {
+        "amount": 45,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/The-Art-of-World-of-Warcraft/Blizzard-Entertainment/9781608874491",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781608874491/the-art-of-world-of-warcraft-9781608874491_lg.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/The-Art-of-World-of-Warcraft/Blizzard-Entertainment/9781608874491"
+    }
+  },
+  {
+    "id": "world-of-warcraft-pop-up-book",
+    "title": "The World of Warcraft Pop-Up Book",
+    "category": "World guide",
+    "authors": [
+      "Matthew Reinhart"
+    ],
+    "description": "A paper-engineered tour of Warcraft landmarks including Stormwind, Orgrimmar, and Lordaeron. The spreads unfold into a map of Azeroth.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781789092561",
+      "isbn10": "1789092566",
+      "publisher": "Titan Books",
+      "published": "2019-10-25",
+      "pages": 12,
+      "listPrice": {
+        "amount": 49.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/70057-the-world-of-warcraft-pop-up-book/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781789092561/the-world-of-warcraft-pop-up-book-9781789092561_lg.jpg",
+      "sourceUrl": "https://titanbooks.com/70057-the-world-of-warcraft-pop-up-book/"
+    }
+  },
+  {
+    "id": "a-is-for-azeroth",
+    "title": "A Is for Azeroth: The ABC’s of World of Warcraft",
+    "category": "World guide",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "An illustrated alphabet of Warcraft characters, creatures, and places, from the Azuremyst Isles to Zandalar.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9798886630206",
+      "publisher": "Insight Editions",
+      "published": "2023-11-14",
+      "pages": 32,
+      "listPrice": {
+        "amount": 16.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://insighteditions.com/products/a-is-for-azeroth",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9798886630206/a-is-for-azeroth-9798886630206_lg.jpg",
+      "sourceUrl": "https://insighteditions.com/products/a-is-for-azeroth"
+    }
+  },
+  {
+    "id": "world-of-warcraft-atlas",
+    "title": "World of Warcraft Atlas",
+    "category": "World guide",
+    "authors": [
+      "BradyGames"
+    ],
+    "description": "Maps and indexes record the cities, zones, and routes of early World of Warcraft before the expansions.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9780744004410",
+      "isbn10": "0744004411",
+      "publisher": "BradyGames",
+      "published": "2006"
+    },
+    "sourceUrl": "https://obnb.uk/p13240264-world-of-warcraft-atlas",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/isbn/9780744004410-M.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9780744004410"
+    }
+  }
+]

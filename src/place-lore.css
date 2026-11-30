@@ -2,7 +2,8 @@
 .map-actions > button { pointer-events: auto; }
 .map-shell {
   --lore-toggle-width: 88px;
-  --lore-toggle-space: calc(var(--lore-toggle-width) + 6px);
+  --library-toggle-width: 84px;
+  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + 12px);
 }
 .place-lore-dock {
   position: absolute;
@@ -184,3 +185,38 @@
 .lore-art-dialog > .lore-art-size { top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 1; }
 @media (pointer: coarse) { .lore-art-size { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .lore-art-size { transition: none; } }
+
+.atlas-library.atlas-header-button {
+  position: absolute;
+  z-index: 4;
+  top: 17px;
+  right: calc(24px + var(--lore-toggle-width));
+  width: var(--library-toggle-width);
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.map-shell[data-worlds="true"] .atlas-library { height: var(--worlds-control-height); }
+.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library,
+.workspace[data-cinematic] .atlas-library { right: 18px; }
+.workspace[data-cinematic] .atlas-library { z-index: 42; }
+
+.lore-books ul { margin: 0; padding-left: 0; list-style: none; }
+.lore-books li + li { margin-top: 8px; }
+.lore-books a { color: var(--chrome-accent); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+.lore-books li p { margin: 2px 0 0; color: var(--chrome-muted); }
+.celestial-lore > .lore-books { margin-block: 12px; font-size: 13px; }
+.celestial-lore > .lore-books h3 { margin: 0 0 6px; color: var(--chrome-accent); font-size: 13px; }
+.place-lore-footer .lore-books { margin-top: 0; }
+
+@media (max-width: 780px) {
+  .map-shell { --library-toggle-width: 44px; }
+  .atlas-library.atlas-header-button { top: 10px; right: calc(16px + var(--lore-toggle-width)); }
+  .atlas-library span { display: none; }
+  .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library,
+  .workspace[data-cinematic] .atlas-library { right: 10px; }
+}
+
+@media (max-width: 370px) {
+  .map-brand .about-open { display: none; }
+}

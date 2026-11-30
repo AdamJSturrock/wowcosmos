@@ -72,3 +72,24 @@
   .atlas-share-toggle,
   .atlas-share-panel :is(a, button) { min-height: 44px; }
 }
+
+.lore-reading-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.lore-reading-actions .lore-library-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  background: var(--chrome-raised);
+  color: var(--chrome-text);
+  font: 650 12px/1.2 var(--sans);
+}
+.lore-reading-actions .lore-library-link:hover { border-color: var(--chrome-focus); background: var(--chrome-hover); }
+.lore-library-link svg { color: var(--chrome-accent); }
+.celestial-library { margin-top: 10px; }
+.celestial-lore:has(> .atlas-share) > .celestial-library { display: none; }
+@media (max-width: 780px) {
+  .lore-reading-actions .lore-library-link { min-height: 44px; }
+}

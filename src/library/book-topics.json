@@ -1,0 +1,1464 @@
+{
+  "alliance-and-horde-compendium": {
+    "factions": [
+      "Alliance",
+      "Horde"
+    ],
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "alliance-players-guide": {
+    "characters": [
+      "Brann Bronzebeard"
+    ],
+    "factions": [
+      "Alliance"
+    ],
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "arthas-rise-of-the-lich-king": {
+    "characters": [
+      "Arthas Menethil",
+      "Jaina Proudmoore",
+      "Uther the Lightbringer",
+      "Sylvanas Windrunner",
+      "Muradin Bronzebeard"
+    ],
+    "factions": [
+      "Scourge",
+      "Kingdom of Lordaeron",
+      "Knights of the Silver Hand"
+    ],
+    "eras": [
+      "Third War",
+      "Wrath of the Lich King"
+    ]
+  },
+  "ashbringer": {
+    "characters": [
+      "Alexandros Mograine",
+      "Darion Mograine",
+      "Renault Mograine",
+      "Tirion Fordring",
+      "Kel’Thuzad"
+    ],
+    "factions": [
+      "Scourge",
+      "Knights of the Silver Hand",
+      "Scarlet Crusade",
+      "Argent Dawn"
+    ],
+    "eras": [
+      "Second War",
+      "Third War",
+      "World of Warcraft",
+      "Wrath of the Lich King"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "before-the-storm": {
+    "characters": [
+      "Anduin Wrynn",
+      "Sylvanas Windrunner",
+      "Calia Menethil",
+      "Nathanos Blightcaller",
+      "Genn Greymane"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Forsaken",
+      "Desolate Council"
+    ],
+    "eras": [
+      "Battle for Azeroth"
+    ]
+  },
+  "beyond-the-dark-portal": {
+    "characters": [
+      "Khadgar",
+      "Turalyon",
+      "Alleria Windrunner",
+      "Ner’zhul",
+      "Grommash Hellscream",
+      "Danath Trollbane"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Alliance Expedition"
+    ],
+    "eras": [
+      "After the Second War"
+    ]
+  },
+  "blood-ties": {
+    "characters": [
+      "Alleria Windrunner",
+      "Turalyon",
+      "Arator"
+    ],
+    "factions": [
+      "Alliance",
+      "Army of the Light",
+      "Burning Legion"
+    ],
+    "eras": [
+      "Midnight"
+    ]
+  },
+  "bloodsworn": {
+    "characters": [
+      "Garrosh Hellscream"
+    ],
+    "factions": [
+      "Horde"
+    ],
+    "eras": [
+      "Cataclysm"
+    ]
+  },
+  "bonds-of-brotherhood": {
+    "characters": [
+      "Llane Wrynn",
+      "Anduin Lothar",
+      "Medivh"
+    ],
+    "factions": [
+      "Kingdom of Stormwind"
+    ],
+    "eras": [
+      "Warcraft film continuity"
+    ]
+  },
+  "chronicle-volume-1": {
+    "characters": [
+      "Aman’Thul",
+      "Sargeras",
+      "Queen Azshara",
+      "Malfurion Stormrage",
+      "Tyrande Whisperwind",
+      "Illidan Stormrage"
+    ],
+    "factions": [
+      "Titans",
+      "Titan Keepers",
+      "Old Gods",
+      "Burning Legion",
+      "Night Elves",
+      "Highborne",
+      "Dragonflights",
+      "Zandalari Empire"
+    ],
+    "eras": [
+      "Ancient Azeroth",
+      "War of the Ancients"
+    ]
+  },
+  "chronicle-volume-2": {
+    "characters": [
+      "Velen",
+      "Durotan",
+      "Gul’dan",
+      "Ner’zhul",
+      "Medivh",
+      "Khadgar",
+      "Anduin Lothar",
+      "Orgrim Doomhammer"
+    ],
+    "factions": [
+      "Horde",
+      "Alliance",
+      "Draenei",
+      "Burning Legion"
+    ],
+    "eras": [
+      "Rise of the Horde",
+      "First War",
+      "Second War",
+      "After the Second War"
+    ]
+  },
+  "chronicle-volume-3": {
+    "characters": [
+      "Arthas Menethil",
+      "Thrall",
+      "Jaina Proudmoore",
+      "Sylvanas Windrunner",
+      "Illidan Stormrage",
+      "Neltharion",
+      "Malfurion Stormrage"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Scourge",
+      "Burning Legion",
+      "Illidari",
+      "Dragonflights",
+      "Twilight’s Hammer"
+    ],
+    "eras": [
+      "Third War",
+      "World of Warcraft",
+      "The Burning Crusade",
+      "Wrath of the Lich King",
+      "Cataclysm"
+    ]
+  },
+  "chronicle-volume-4": {
+    "characters": [
+      "Garrosh Hellscream",
+      "Varian Wrynn",
+      "Anduin Wrynn",
+      "Sylvanas Windrunner",
+      "Illidan Stormrage",
+      "The Jailer"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Burning Legion",
+      "Iron Horde"
+    ],
+    "eras": [
+      "Mists of Pandaria",
+      "Warlords of Draenor",
+      "Legion",
+      "Battle for Azeroth",
+      "Shadowlands"
+    ]
+  },
+  "chronicles-of-war": {
+    "characters": [
+      "Durotan",
+      "Gul’dan",
+      "Medivh",
+      "Khadgar",
+      "Anduin Lothar",
+      "Turalyon",
+      "Alleria Windrunner",
+      "Orgrim Doomhammer",
+      "Ner’zhul"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Burning Legion"
+    ],
+    "eras": [
+      "Rise of the Horde",
+      "First War",
+      "Second War",
+      "After the Second War"
+    ],
+    "collections": [
+      "Collected novels"
+    ]
+  },
+  "crossroads-the-war-within-anthology": {
+    "characters": [
+      "Thrall",
+      "Jaina Proudmoore",
+      "Renzik the Shiv",
+      "Faerin Lothar",
+      "Alleria Windrunner",
+      "Locus-Walker",
+      "Dimensius"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Arathi",
+      "Ethereals"
+    ],
+    "eras": [
+      "The War Within"
+    ],
+    "collections": [
+      "Story anthologies"
+    ]
+  },
+  "curse-of-the-worgen": {
+    "characters": [
+      "Halford Ramsey",
+      "Genn Greymane",
+      "Ralaar Fangfire (Alpha Prime)"
+    ],
+    "factions": [
+      "Gilneas",
+      "Worgen",
+      "Night Elves"
+    ],
+    "eras": [
+      "Cataclysm"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "cycle-of-hatred": {
+    "characters": [
+      "Thrall",
+      "Jaina Proudmoore",
+      "Aegwynn"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Theramore"
+    ],
+    "eras": [
+      "World of Warcraft"
+    ]
+  },
+  "dark-factions": {
+    "factions": [
+      "Darkmoon Faire",
+      "Naga",
+      "Earthen Ring"
+    ],
+    "eras": [
+      "Tabletop setting"
+    ],
+    "characters": [
+      "Muln Earthfury"
+    ]
+  },
+  "dark-riders": {
+    "characters": [
+      "Karlain",
+      "Mardigan",
+      "Revil Kost",
+      "Brink"
+    ],
+    "factions": [
+      "Alliance",
+      "Dark Riders of Karazhan"
+    ],
+    "eras": [
+      "Cataclysm"
+    ]
+  },
+  "dawn-of-the-aspects": {
+    "characters": [
+      "Kalecgos",
+      "Galakrond",
+      "Alexstrasza",
+      "Malygos",
+      "Nozdormu",
+      "Ysera",
+      "Neltharion"
+    ],
+    "factions": [
+      "Dragonflights"
+    ],
+    "eras": [
+      "Ancient Azeroth",
+      "Mists of Pandaria"
+    ]
+  },
+  "day-of-the-dragon": {
+    "characters": [
+      "Rhonin",
+      "Alexstrasza",
+      "Vereesa Windrunner",
+      "Krasus (Korialstrasz)",
+      "Neltharion"
+    ],
+    "factions": [
+      "Alliance",
+      "Dragonmaw Clan",
+      "Red Dragonflight",
+      "Black Dragonflight"
+    ],
+    "eras": [
+      "After the Second War"
+    ]
+  },
+  "death-knight": {
+    "characters": [
+      "Thassarian",
+      "Koltira Deathweaver",
+      "Arthas Menethil"
+    ],
+    "factions": [
+      "Scourge",
+      "Knights of the Ebon Blade"
+    ],
+    "eras": [
+      "Third War",
+      "Wrath of the Lich King"
+    ]
+  },
+  "dungeons-and-dragons-world-of-warcraft": {
+    "factions": [
+      "Alliance",
+      "Horde"
+    ],
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "elegy-and-a-good-war": {
+    "characters": [
+      "Sylvanas Windrunner",
+      "Varok Saurfang",
+      "Tyrande Whisperwind",
+      "Malfurion Stormrage",
+      "Delaryn Summermoon"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Night Elves",
+      "Forsaken"
+    ],
+    "eras": [
+      "Battle for Azeroth"
+    ],
+    "collections": [
+      "Story anthologies"
+    ]
+  },
+  "exploring-azeroth-complete-collection": {
+    "characters": [
+      "Mathias Shaw",
+      "Flynn Fairwind",
+      "Rexxar",
+      "Zekhan",
+      "Brann Bronzebeard",
+      "Magni Bronzebeard",
+      "Muradin Bronzebeard",
+      "Li Li Stormstout",
+      "Chen Stormstout",
+      "Catelyn the Blade",
+      "Thalyssra",
+      "Lor’themar Theron"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Explorers’ League",
+      "Pandaren"
+    ],
+    "collections": [
+      "Box sets"
+    ]
+  },
+  "exploring-azeroth-eastern-kingdoms": {
+    "characters": [
+      "Mathias Shaw",
+      "Flynn Fairwind"
+    ],
+    "factions": [
+      "Alliance",
+      "SI:7"
+    ]
+  },
+  "exploring-azeroth-islands-and-isles": {
+    "characters": [
+      "Thalyssra",
+      "Lor’themar Theron"
+    ],
+    "factions": [
+      "Horde",
+      "Nightborne",
+      "Blood Elves"
+    ]
+  },
+  "exploring-azeroth-kalimdor": {
+    "characters": [
+      "Rexxar",
+      "Zekhan"
+    ],
+    "factions": [
+      "Horde"
+    ]
+  },
+  "exploring-azeroth-northrend": {
+    "characters": [
+      "Brann Bronzebeard",
+      "Magni Bronzebeard",
+      "Muradin Bronzebeard"
+    ],
+    "factions": [
+      "Explorers’ League",
+      "Frostborn"
+    ]
+  },
+  "exploring-azeroth-pandaria": {
+    "characters": [
+      "Li Li Stormstout",
+      "Chen Stormstout",
+      "Catelyn the Blade"
+    ],
+    "factions": [
+      "Pandaren"
+    ]
+  },
+  "folk-and-fairy-tales-of-azeroth": {
+    "characters": [
+      "Elune",
+      "Tyrande Whisperwind",
+      "Vereesa Windrunner",
+      "Sylvanas Windrunner"
+    ],
+    "collections": [
+      "Story anthologies"
+    ]
+  },
+  "grimoire-of-the-shadowlands-and-beyond": {
+    "characters": [
+      "Ta’lora"
+    ],
+    "factions": [
+      "Brokers",
+      "Kyrian",
+      "Necrolords",
+      "Night Fae",
+      "Venthyr"
+    ],
+    "eras": [
+      "Shadowlands"
+    ]
+  },
+  "horde-players-guide": {
+    "factions": [
+      "Horde"
+    ],
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "illidan": {
+    "characters": [
+      "Illidan Stormrage",
+      "Maiev Shadowsong",
+      "Akama",
+      "Vandel",
+      "Kael’thas Sunstrider"
+    ],
+    "factions": [
+      "Illidari",
+      "Wardens",
+      "Burning Legion",
+      "Blood Elves"
+    ],
+    "eras": [
+      "The Burning Crusade",
+      "Legion"
+    ]
+  },
+  "jaina-proudmoore-tides-of-war": {
+    "characters": [
+      "Jaina Proudmoore",
+      "Kalecgos",
+      "Garrosh Hellscream",
+      "Rhonin",
+      "Thrall"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Theramore",
+      "Kirin Tor"
+    ],
+    "eras": [
+      "Mists of Pandaria"
+    ]
+  },
+  "lands-of-conflict": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "lands-of-mystery": {
+    "characters": [
+      "Brann Bronzebeard"
+    ],
+    "factions": [
+      "Explorers’ League"
+    ],
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "lord-of-the-clans": {
+    "characters": [
+      "Thrall",
+      "Aedelas Blackmoore",
+      "Taretha Foxton",
+      "Orgrim Doomhammer",
+      "Drek’Thar"
+    ],
+    "factions": [
+      "Horde",
+      "Frostwolf Clan",
+      "Alliance"
+    ],
+    "eras": [
+      "After the Second War"
+    ]
+  },
+  "mage": {
+    "characters": [
+      "Aodhan",
+      "Malygos"
+    ],
+    "factions": [
+      "Kirin Tor",
+      "Blue Dragonflight"
+    ],
+    "eras": [
+      "Wrath of the Lich King"
+    ]
+  },
+  "magic-and-mayhem": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "manual-of-monsters": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "monster-guide": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "more-magic-and-mayhem": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "night-of-the-dragon": {
+    "characters": [
+      "Krasus (Korialstrasz)",
+      "Vereesa Windrunner",
+      "Sintharia"
+    ],
+    "factions": [
+      "Red Dragonflight",
+      "Black Dragonflight",
+      "Twilight Dragonflight"
+    ],
+    "eras": [
+      "The Burning Crusade"
+    ]
+  },
+  "pearl-of-pandaria": {
+    "characters": [
+      "Li Li Stormstout",
+      "Chen Stormstout"
+    ],
+    "factions": [
+      "Pandaren"
+    ],
+    "eras": [
+      "Mists of Pandaria"
+    ]
+  },
+  "rise-of-the-horde": {
+    "characters": [
+      "Durotan",
+      "Orgrim Doomhammer",
+      "Gul’dan",
+      "Ner’zhul",
+      "Velen",
+      "Kil’jaeden"
+    ],
+    "factions": [
+      "Horde",
+      "Frostwolf Clan",
+      "Draenei",
+      "Burning Legion"
+    ],
+    "eras": [
+      "Rise of the Horde"
+    ]
+  },
+  "rise-of-the-horde-and-lord-of-the-clans-the-illustrated-novels": {
+    "characters": [
+      "Durotan",
+      "Thrall",
+      "Gul’dan",
+      "Orgrim Doomhammer",
+      "Velen",
+      "Drek’Thar"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Frostwolf Clan",
+      "Draenei"
+    ],
+    "eras": [
+      "Rise of the Horde",
+      "After the Second War"
+    ],
+    "collections": [
+      "Collected novels"
+    ]
+  },
+  "shadow-wing-dragons-of-outland": {
+    "characters": [
+      "Tyrygosa",
+      "Jorad Mace",
+      "Zzeraku"
+    ],
+    "factions": [
+      "Blue Dragonflight",
+      "Netherwing"
+    ],
+    "eras": [
+      "The Burning Crusade"
+    ]
+  },
+  "shadow-wing-nexus-point": {
+    "characters": [
+      "Tyrygosa",
+      "Jorad Mace",
+      "Malygos",
+      "Zzeraku"
+    ],
+    "factions": [
+      "Blue Dragonflight",
+      "Netherwing"
+    ],
+    "eras": [
+      "The Burning Crusade",
+      "Wrath of the Lich King"
+    ]
+  },
+  "shadows-and-light": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "shadows-rising": {
+    "characters": [
+      "Talanji",
+      "Zekhan",
+      "Bwonsamdi",
+      "Sylvanas Windrunner",
+      "Nathanos Blightcaller",
+      "Sira Moonwarden"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Zandalari Empire"
+    ],
+    "eras": [
+      "Shadowlands"
+    ]
+  },
+  "shaman": {
+    "characters": [
+      "Muln Earthfury",
+      "Shotoa"
+    ],
+    "factions": [
+      "Earthen Ring"
+    ],
+    "eras": [
+      "Cataclysm"
+    ]
+  },
+  "stormrage": {
+    "characters": [
+      "Malfurion Stormrage",
+      "Tyrande Whisperwind",
+      "Ysera",
+      "Xavius",
+      "Broll Bearmantle"
+    ],
+    "factions": [
+      "Night Elves",
+      "Green Dragonflight",
+      "Cenarion Circle"
+    ],
+    "eras": [
+      "Wrath of the Lich King",
+      "Cataclysm"
+    ]
+  },
+  "sunwell-dragon-hunt": {
+    "characters": [
+      "Kalecgos",
+      "Anveena Teague",
+      "Tyrygosa",
+      "Jorad Mace"
+    ],
+    "factions": [
+      "Blue Dragonflight",
+      "Scourge"
+    ],
+    "eras": [
+      "World of Warcraft"
+    ]
+  },
+  "sunwell-essential-collection": {
+    "characters": [
+      "Kalecgos",
+      "Anveena Teague",
+      "Tyrygosa",
+      "Jorad Mace",
+      "Dar’Khan Drathir",
+      "Trag Highmountain"
+    ],
+    "factions": [
+      "Blue Dragonflight",
+      "Scourge",
+      "Blood Elves"
+    ],
+    "eras": [
+      "World of Warcraft"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "sunwell-ghostlands": {
+    "characters": [
+      "Kalecgos",
+      "Anveena Teague",
+      "Tyrygosa",
+      "Jorad Mace",
+      "Dar’Khan Drathir"
+    ],
+    "factions": [
+      "Blue Dragonflight",
+      "Scourge",
+      "Blood Elves"
+    ],
+    "eras": [
+      "World of Warcraft"
+    ]
+  },
+  "sunwell-shadows-of-ice": {
+    "characters": [
+      "Kalecgos",
+      "Anveena Teague",
+      "Tyrygosa",
+      "Jorad Mace",
+      "Trag Highmountain"
+    ],
+    "factions": [
+      "Blue Dragonflight",
+      "Scourge"
+    ],
+    "eras": [
+      "World of Warcraft"
+    ]
+  },
+  "sunwell-ultimate-edition": {
+    "characters": [
+      "Kalecgos",
+      "Anveena Teague",
+      "Tyrygosa",
+      "Jorad Mace",
+      "Dar’Khan Drathir",
+      "Trag Highmountain"
+    ],
+    "factions": [
+      "Blue Dragonflight",
+      "Scourge",
+      "Blood Elves"
+    ],
+    "eras": [
+      "World of Warcraft"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "sylvanas": {
+    "characters": [
+      "Sylvanas Windrunner",
+      "Arthas Menethil",
+      "Anduin Wrynn",
+      "The Jailer",
+      "Nathanos Blightcaller",
+      "Alleria Windrunner",
+      "Vereesa Windrunner"
+    ],
+    "factions": [
+      "Forsaken",
+      "Scourge",
+      "Horde",
+      "High Elves"
+    ],
+    "eras": [
+      "Third War",
+      "Wrath of the Lich King",
+      "Battle for Azeroth",
+      "Shadowlands"
+    ]
+  },
+  "the-art-of-world-of-warcraft": {
+    "eras": [
+      "World of Warcraft",
+      "The Burning Crusade",
+      "Wrath of the Lich King",
+      "Cataclysm",
+      "Mists of Pandaria",
+      "Warlords of Draenor"
+    ]
+  },
+  "the-demon-soul": {
+    "characters": [
+      "Illidan Stormrage",
+      "Malfurion Stormrage",
+      "Tyrande Whisperwind",
+      "Queen Azshara",
+      "Rhonin",
+      "Krasus (Korialstrasz)",
+      "Broxigar",
+      "Neltharion"
+    ],
+    "factions": [
+      "Night Elves",
+      "Highborne",
+      "Dragonflights",
+      "Burning Legion"
+    ],
+    "eras": [
+      "War of the Ancients"
+    ]
+  },
+  "the-dragonflight-codex": {
+    "characters": [
+      "Khadgar",
+      "Alexstrasza",
+      "Malygos",
+      "Nozdormu",
+      "Ysera",
+      "Neltharion"
+    ],
+    "factions": [
+      "Dragonflights",
+      "Dracthyr"
+    ],
+    "eras": [
+      "Ancient Azeroth",
+      "Dragonflight"
+    ]
+  },
+  "the-last-guardian": {
+    "characters": [
+      "Khadgar",
+      "Medivh",
+      "Garona Halforcen",
+      "Anduin Lothar"
+    ],
+    "factions": [
+      "Kingdom of Stormwind",
+      "Kirin Tor",
+      "Horde"
+    ],
+    "eras": [
+      "First War"
+    ]
+  },
+  "the-shattering": {
+    "characters": [
+      "Thrall",
+      "Garrosh Hellscream",
+      "Cairne Bloodhoof",
+      "Baine Bloodhoof",
+      "Anduin Wrynn",
+      "Magni Bronzebeard",
+      "Moira Thaurissan"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Earthen Ring",
+      "Grimtotem Tribe"
+    ],
+    "eras": [
+      "Cataclysm"
+    ]
+  },
+  "the-sundering": {
+    "characters": [
+      "Illidan Stormrage",
+      "Malfurion Stormrage",
+      "Tyrande Whisperwind",
+      "Queen Azshara",
+      "Rhonin",
+      "Krasus (Korialstrasz)",
+      "Broxigar"
+    ],
+    "factions": [
+      "Night Elves",
+      "Highborne",
+      "Burning Legion"
+    ],
+    "eras": [
+      "War of the Ancients"
+    ]
+  },
+  "the-voices-within": {
+    "characters": [
+      "Alleria Windrunner",
+      "Arator",
+      "Anduin Wrynn",
+      "Thrall",
+      "Gazlowe",
+      "Moira Thaurissan",
+      "Magni Bronzebeard"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde"
+    ],
+    "eras": [
+      "The War Within"
+    ],
+    "collections": [
+      "Story anthologies"
+    ]
+  },
+  "the-well-of-eternity": {
+    "characters": [
+      "Illidan Stormrage",
+      "Malfurion Stormrage",
+      "Tyrande Whisperwind",
+      "Queen Azshara",
+      "Rhonin",
+      "Krasus (Korialstrasz)",
+      "Broxigar"
+    ],
+    "factions": [
+      "Night Elves",
+      "Highborne",
+      "Burning Legion"
+    ],
+    "eras": [
+      "War of the Ancients"
+    ]
+  },
+  "thrall-twilight-of-the-aspects": {
+    "characters": [
+      "Thrall",
+      "Ysera",
+      "Neltharion",
+      "Nozdormu",
+      "Alexstrasza",
+      "Kalecgos"
+    ],
+    "factions": [
+      "Dragonflights",
+      "Twilight’s Hammer",
+      "Earthen Ring"
+    ],
+    "eras": [
+      "Cataclysm"
+    ]
+  },
+  "tides-of-darkness": {
+    "characters": [
+      "Anduin Lothar",
+      "Turalyon",
+      "Khadgar",
+      "Alleria Windrunner",
+      "Orgrim Doomhammer",
+      "Zul’jin"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Amani",
+      "High Elves"
+    ],
+    "eras": [
+      "Second War"
+    ]
+  },
+  "traveler": {
+    "characters": [
+      "Aramar Thorne",
+      "Makasa Flintwill"
+    ]
+  },
+  "traveler-the-shining-blade": {
+    "characters": [
+      "Aramar Thorne",
+      "Makasa Flintwill"
+    ]
+  },
+  "traveler-the-spiral-path": {
+    "characters": [
+      "Aramar Thorne",
+      "Makasa Flintwill"
+    ]
+  },
+  "ultimate-visual-guide": {
+    "factions": [
+      "Alliance",
+      "Horde"
+    ],
+    "eras": [
+      "Ancient Azeroth",
+      "War of the Ancients",
+      "First War",
+      "Second War",
+      "Third War",
+      "World of Warcraft",
+      "The Burning Crusade",
+      "Wrath of the Lich King",
+      "Cataclysm",
+      "Mists of Pandaria",
+      "Warlords of Draenor"
+    ]
+  },
+  "voljin-shadows-of-the-horde": {
+    "characters": [
+      "Vol’jin",
+      "Chen Stormstout",
+      "Tyrathan Khort",
+      "Taran Zhu"
+    ],
+    "factions": [
+      "Horde",
+      "Darkspear Tribe",
+      "Shado-Pan",
+      "Zandalari Empire"
+    ],
+    "eras": [
+      "Mists of Pandaria"
+    ]
+  },
+  "war-crimes": {
+    "characters": [
+      "Garrosh Hellscream",
+      "Jaina Proudmoore",
+      "Anduin Wrynn",
+      "Baine Bloodhoof",
+      "Tyrande Whisperwind",
+      "Kairozdormu"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "August Celestials"
+    ],
+    "eras": [
+      "Mists of Pandaria",
+      "Warlords of Draenor"
+    ]
+  },
+  "war-of-the-ancients-archive": {
+    "characters": [
+      "Illidan Stormrage",
+      "Malfurion Stormrage",
+      "Tyrande Whisperwind",
+      "Queen Azshara",
+      "Rhonin",
+      "Krasus (Korialstrasz)",
+      "Broxigar",
+      "Neltharion"
+    ],
+    "factions": [
+      "Night Elves",
+      "Highborne",
+      "Dragonflights",
+      "Burning Legion"
+    ],
+    "eras": [
+      "War of the Ancients"
+    ],
+    "collections": [
+      "Collected novels"
+    ]
+  },
+  "war-of-the-scaleborn": {
+    "characters": [
+      "Alexstrasza",
+      "Vyranoth",
+      "Neltharion",
+      "Raszageth",
+      "Fyrakk",
+      "Iridikron",
+      "Malygos"
+    ],
+    "factions": [
+      "Dragonflights",
+      "Primalists",
+      "Dracthyr"
+    ],
+    "eras": [
+      "Ancient Azeroth",
+      "Dragonflight"
+    ]
+  },
+  "warcraft-archive": {
+    "characters": [
+      "Thrall",
+      "Rhonin",
+      "Khadgar",
+      "Medivh",
+      "Tirion Fordring",
+      "Eitrigg"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Red Dragonflight",
+      "Knights of the Silver Hand"
+    ],
+    "eras": [
+      "First War",
+      "After the Second War"
+    ],
+    "collections": [
+      "Collected novels"
+    ]
+  },
+  "warcraft-durotan": {
+    "characters": [
+      "Durotan",
+      "Draka",
+      "Gul’dan",
+      "Orgrim Doomhammer"
+    ],
+    "factions": [
+      "Horde",
+      "Frostwolf Clan"
+    ],
+    "eras": [
+      "Warcraft film continuity"
+    ]
+  },
+  "warcraft-legends-1": {
+    "characters": [
+      "Trag Highmountain"
+    ],
+    "factions": [
+      "Scourge"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "warcraft-legends-2": {
+    "characters": [
+      "Trag Highmountain",
+      "Arthas Menethil"
+    ],
+    "factions": [
+      "Scourge"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "warcraft-legends-3": {
+    "characters": [
+      "Trag Highmountain",
+      "Hemet Nesingwary"
+    ],
+    "factions": [
+      "Scourge",
+      "Scarlet Crusade"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "warcraft-legends-4": {
+    "characters": [
+      "Trag Highmountain",
+      "Draka"
+    ],
+    "factions": [
+      "Scourge",
+      "Frostwolf Clan",
+      "Bloodsail Buccaneers"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "warcraft-legends-5": {
+    "characters": [
+      "Draka",
+      "Alodi",
+      "Thomas Thomson"
+    ],
+    "factions": [
+      "Frostwolf Clan",
+      "Council of Tirisfal",
+      "Scarlet Crusade"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "warcraft-the-official-movie-novelization": {
+    "characters": [
+      "Durotan",
+      "Anduin Lothar",
+      "Garona Halforcen",
+      "Medivh",
+      "Khadgar",
+      "Llane Wrynn",
+      "Gul’dan"
+    ],
+    "factions": [
+      "Horde",
+      "Frostwolf Clan",
+      "Kingdom of Stormwind"
+    ],
+    "eras": [
+      "Warcraft film continuity"
+    ]
+  },
+  "warcraft-the-roleplaying-game": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "wolfheart": {
+    "characters": [
+      "Varian Wrynn",
+      "Genn Greymane",
+      "Tyrande Whisperwind",
+      "Malfurion Stormrage",
+      "Garrosh Hellscream",
+      "Maiev Shadowsong"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Gilneas",
+      "Night Elves"
+    ],
+    "eras": [
+      "Cataclysm"
+    ]
+  },
+  "world-of-warcraft-atlas": {
+    "factions": [
+      "Alliance",
+      "Horde"
+    ],
+    "eras": [
+      "World of Warcraft"
+    ]
+  },
+  "world-of-warcraft-pop-up-book": {
+    "factions": [
+      "Alliance",
+      "Horde"
+    ]
+  },
+  "world-of-warcraft-the-roleplaying-game": {
+    "eras": [
+      "Tabletop setting"
+    ]
+  },
+  "wow-comic-1": {
+    "characters": [
+      "Varian Wrynn",
+      "Broll Bearmantle",
+      "Valeera Sanguinar"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde"
+    ],
+    "eras": [
+      "World of Warcraft",
+      "The Burning Crusade"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "wow-comic-2": {
+    "characters": [
+      "Varian Wrynn",
+      "Broll Bearmantle",
+      "Valeera Sanguinar",
+      "Onyxia",
+      "Anduin Wrynn"
+    ],
+    "factions": [
+      "Alliance",
+      "Black Dragonflight"
+    ],
+    "eras": [
+      "The Burning Crusade"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "wow-comic-3": {
+    "characters": [
+      "Med’an",
+      "Garona Halforcen",
+      "Cho’gall"
+    ],
+    "factions": [
+      "Twilight’s Hammer"
+    ],
+    "eras": [
+      "Wrath of the Lich King"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "wow-comic-4": {
+    "characters": [
+      "Med’an",
+      "Garona Halforcen",
+      "Cho’gall"
+    ],
+    "factions": [
+      "Council of Tirisfal",
+      "Twilight’s Hammer"
+    ],
+    "eras": [
+      "Wrath of the Lich King"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  },
+  "wow-comic-collection-1": {
+    "characters": [
+      "Alleria Windrunner",
+      "Sylvanas Windrunner",
+      "Vereesa Windrunner",
+      "Gul’dan",
+      "Magni Bronzebeard"
+    ],
+    "factions": [
+      "Alliance",
+      "Horde",
+      "Iron Horde",
+      "Burning Legion"
+    ],
+    "eras": [
+      "Warlords of Draenor",
+      "Legion",
+      "Battle for Azeroth"
+    ],
+    "collections": [
+      "Graphic collections"
+    ]
+  }
+}

@@ -377,3 +377,42 @@ export async function renderSocialCard(entry, projectRoot) {
     .png(pngOptions)
     .toBuffer();
 }
+
+export async function renderLibraryCard(book, projectRoot) {
+  const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
+  const cache = cacheFor(root);
+  const backdropPath = 'brand/social/library-archive.jpg';
+  if (!cache.backdrops.has(backdropPath)) {
+    cache.backdrops.set(backdropPath, sharp(join(root, backdropPath))
+      .resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover' }).jpeg({ quality: 93 }).toBuffer());
+  }
+  const [backdrop, logo, font] = await Promise.all([cache.backdrops.get(backdropPath), cache.panoramaLogo, cache.font]);
+  const palette = {
+    Novel: '#efc995', 'Lore & history': '#f0cf94', 'World guide': '#b6e1ce',
+    'Comics & manga': '#eeb8c3', Anthology: '#e0ceff', Film: '#f4bc99', Tabletop: '#b9d5f0',
+  };
+  const accent = palette[book?.category] || '#efc995';
+  const size = book ? (book.title.length > 53 ? 53 : 69) : 87;
+  const heading = layoutType(font, book?.title || 'Warcraft Lore Library', { size, width: 668, height: 235 });
+  const context = book && layoutType(font, book.category.toUpperCase(), { size: 22, width: 665, height: 23, tracking: 2.9 });
+  const authors = book?.authors.slice(0, 2).join(' · ') || '';
+  const credit = book ? [authors && (book.authors.length > 2 ? authors + ' et al.' : authors), book.edition.published?.slice(0, 4)].filter(Boolean).join(' · ') : 'Novels · Comics · Histories';
+  const headingY = 335 - heading.height / 2;
+  const overlay = svgCard(`
+    <defs><linearGradient id="library-shade" x2="1" y2="0">
+      <stop stop-color="#100a15" stop-opacity=".62"/><stop offset=".51" stop-color="#100a15" stop-opacity=".47"/>
+      <stop offset=".78" stop-color="#100a15" stop-opacity="0"/>
+    </linearGradient></defs>
+    <rect width="1200" height="630" fill="url(#library-shade)"/>
+    <rect x="22" y="22" width="1156" height="586" rx="6" fill="none" stroke="${accent}" stroke-opacity=".45"/>
+    <path d="M22 83V22H83M1117 22h61v61M22 547v61h61m1034 0h61v-61"
+      fill="none" stroke="${accent}" stroke-opacity=".83" stroke-width="2"/>
+    <path d="M66 135h250M66 518h255" stroke="${accent}" stroke-opacity=".54"/>
+    ${context ? typeLayer(context, 67, headingY - 46, accent, .4) : ''}
+    ${typeLayer(heading, 64, headingY, '#fff2df', .95)}
+    ${credit ? typeLayer(layoutType(font, credit, { size: 26, width: 625, height: 28 }), 68, headingY + heading.height + 23, '#efdecc', .25) : ''}
+    ${domainMark(font, 560)}
+  `);
+  return sharp(backdrop).composite([{ input: overlay }, { input: logo, left: 63, top: 44 }])
+    .jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+}

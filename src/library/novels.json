@@ -1,0 +1,995 @@
+[
+  {
+    "id": "day-of-the-dragon",
+    "title": "Day of the Dragon",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "description": "Rhonin travels to Khaz Modan to investigate the orcs’ hold over the red dragons and finds a chance to free their queen, Alexstrasza.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683466",
+      "isbn10": "1945683465",
+      "publisher": "Blizzard Entertainment",
+      "published": "2019-02-28",
+      "pages": 384,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://bookshop.org/p/books/warcraft-day-of-the-dragon-blizzard-legends-richard-a-knaak/cd05ad6535faea84",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/isbn/9781945683466-M.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781945683466"
+    }
+  },
+  {
+    "id": "lord-of-the-clans",
+    "title": "Lord of the Clans",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "Raised as a prisoner by humans, Thrall escapes to seek out his people and learns what it means to lead the orc clans.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9780989700115",
+      "isbn10": "0989700119",
+      "publisher": "Blizzard Entertainment",
+      "published": "2016",
+      "pages": 278,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9780989700115",
+      "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished"
+    }
+  },
+  {
+    "id": "the-last-guardian",
+    "title": "The Last Guardian",
+    "category": "Novel",
+    "authors": [
+      "Jeff Grubb"
+    ],
+    "description": "Khadgar becomes Medivh’s apprentice at Karazhan as the Guardian’s secrets draw them toward the opening of the Dark Portal.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9780989700122",
+      "isbn10": "0989700127",
+      "publisher": "Blizzard Entertainment",
+      "published": "2016",
+      "pages": 320,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9780989700122",
+      "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished"
+    }
+  },
+  {
+    "id": "the-well-of-eternity",
+    "title": "The Well of Eternity",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "War of the Ancients",
+    "description": "A disturbance in time strands three travelers in ancient Kalimdor as Queen Azshara’s Highborne draw the Burning Legion toward Azeroth.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683008",
+      "isbn10": "1945683007",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018-01-02",
+      "pages": 370,
+      "listPrice": {
+        "amount": 22.99,
+        "currency": "AUD"
+      }
+    },
+    "sourceUrl": "https://newsouthbooks.com.au/books/warcraft-war-of-the-ancients-book-one/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781945683008",
+      "sourceUrl": "https://newsouthbooks.com.au/books/warcraft-war-of-the-ancients-book-one/"
+    }
+  },
+  {
+    "id": "the-demon-soul",
+    "title": "The Demon Soul",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "War of the Ancients",
+    "description": "As the Burning Legion closes in, Neltharion persuades the dragonflights to lend their power to a weapon he intends to control.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683107",
+      "isbn10": "1945683104",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018-03-15",
+      "pages": 384,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://bulkbooks.com/products/the-demon-soul",
+    "cover": {
+      "url": "https://i5.walmartimages.com/seo/Warcraft-Blizzard-Legends-Warcraft-War-of-the-Ancients-Book-Two-The-Demon-Soul-Paperback-9781945683107_8b330032-7dc1-4aa2-b6cb-ad3d69354931.d91dc3277f23b87602b9873745b02002.jpeg?odnHeight=480&odnWidth=480",
+      "sourceUrl": "https://www.walmart.com/ip/555441641"
+    }
+  },
+  {
+    "id": "the-sundering",
+    "title": "The Sundering",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "War of the Ancients",
+    "description": "The resistance makes its last stand against the Burning Legion at the Well of Eternity, where the outcome will reshape Azeroth.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781945683152",
+      "isbn10": "1945683155",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018-11-23",
+      "pages": 384,
+      "listPrice": {
+        "amount": 27.99,
+        "currency": "AUD"
+      }
+    },
+    "sourceUrl": "https://newsouthbooks.com.au/books/warcraft-war-of-the-ancients-3-the-sundering/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781945683152",
+      "sourceUrl": "https://newsouthbooks.com.au/books/warcraft-war-of-the-ancients-3-the-sundering/"
+    }
+  },
+  {
+    "id": "cycle-of-hatred",
+    "title": "Cycle of Hatred",
+    "category": "Novel",
+    "authors": [
+      "Keith R. A. DeCandido"
+    ],
+    "description": "Thrall and Jaina contend with renewed violence that threatens the fragile peace between Durotar and Theramore.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9780743471367",
+      "isbn10": "0743471369",
+      "publisher": "Pocket Star",
+      "published": "2006",
+      "pages": 272
+    },
+    "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Cycle_of_Hatred.html?id=FltwlAEACAAJ",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9780743471367",
+      "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Cycle_of_Hatred.html?id=FltwlAEACAAJ"
+    }
+  },
+  {
+    "id": "rise-of-the-horde",
+    "title": "Rise of the Horde",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "On Draenor, Kil’jaeden manipulates the orc clans into turning against their draenei neighbors and forging the Horde.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9780989700139",
+      "isbn10": "0989700135",
+      "publisher": "Blizzard Entertainment",
+      "published": "2016",
+      "pages": 355,
+      "listPrice": {
+        "amount": 14.95,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9780989700139",
+      "sourceUrl": "https://blizzard.gamespress.com/en-GB/BlizzardPublishingEstablished"
+    }
+  },
+  {
+    "id": "tides-of-darkness",
+    "title": "Tides of Darkness",
+    "category": "Novel",
+    "authors": [
+      "Aaron Rosenberg"
+    ],
+    "description": "Following Stormwind’s fall, Anduin Lothar rallies the northern kingdoms and their allies against the Horde’s renewed offensive.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781416539902",
+      "isbn10": "1416539905",
+      "publisher": "Pocket Star",
+      "published": "2007-08-28",
+      "pages": 384
+    },
+    "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Tides_of_Darkness.html?id=B30EmgEACAAJ",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781416539902",
+      "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Tides_of_Darkness.html?id=B30EmgEACAAJ"
+    }
+  },
+  {
+    "id": "beyond-the-dark-portal",
+    "title": "Beyond the Dark Portal",
+    "category": "Novel",
+    "authors": [
+      "Aaron Rosenberg",
+      "Christie Golden"
+    ],
+    "description": "The Alliance sends an expedition through the Dark Portal as Ner’zhul seeks a way for the Horde to escape the dying world of Draenor.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781668289594",
+      "isbn10": "1668289598",
+      "publisher": "Gallery Books",
+      "published": "2026-11-07",
+      "pages": 432,
+      "listPrice": {
+        "amount": 22,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781668289594/world-of-warcraft-beyond-the-dark-portal-9781668289594.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594"
+    }
+  },
+  {
+    "id": "night-of-the-dragon",
+    "title": "Night of the Dragon",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "description": "Krasus returns to Grim Batol with a new company of allies to investigate the experiments hidden within the fortress.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9780743471374",
+      "isbn10": "0743471377",
+      "publisher": "Gallery Books",
+      "published": "2008-12-01",
+      "pages": 336,
+      "listPrice": {
+        "amount": 8.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Night-of-the-Dragon/Richard-A-Knaak/WORLD-OF-WARCRAFT/9780743471374",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9780743471374/world-of-warcraft-night-of-the-dragon-9780743471374.jpg",
+      "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Night-of-the-Dragon/Richard-A-Knaak/WORLD-OF-WARCRAFT/9780743471374"
+    }
+  },
+  {
+    "id": "arthas-rise-of-the-lich-king",
+    "title": "Arthas: Rise of the Lich King",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "Arthas Menethil’s pursuit of the Scourge takes him from Lordaeron to Northrend, where Frostmourne changes the course of his life.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781439157602",
+      "isbn10": "143915760X",
+      "publisher": "Pocket Books",
+      "published": "2013-01-17",
+      "pages": 416,
+      "listPrice": {
+        "amount": 9.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Arthas/Christie-Golden/9781439157602",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781439157602/world-of-warcraft-arthas-9781439157602.jpg",
+      "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Arthas/Christie-Golden/9781439157602"
+    }
+  },
+  {
+    "id": "stormrage",
+    "title": "Stormrage",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "description": "Tyrande and her allies search the Emerald Dream for Malfurion as the Nightmare spreads into the waking world.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781439189467",
+      "isbn10": "1439189463",
+      "publisher": "Pocket Books",
+      "published": "2013-01-17",
+      "pages": 464,
+      "listPrice": {
+        "amount": 9.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Stormrage/Richard-A-Knaak/9781439189467",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/cvr9781439189467_9781439189467.jpg",
+      "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Stormrage/Richard-A-Knaak/9781439189467"
+    }
+  },
+  {
+    "id": "the-shattering",
+    "title": "The Shattering: Prelude to Cataclysm",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "The elements grow restless, Thrall answers a shamanic calling, and the Horde and Alliance face upheaval before Deathwing’s return.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781439172742",
+      "isbn10": "1439172749",
+      "publisher": "Pocket Star",
+      "published": "2011-05-31",
+      "pages": 432,
+      "listPrice": {
+        "amount": 10.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-The-Shattering/Christie-Golden/9781439172742",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781439172742/world-of-warcraft-the-shattering-9781439172742.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-The-Shattering/Christie-Golden/9781439172742"
+    }
+  },
+  {
+    "id": "thrall-twilight-of-the-aspects",
+    "title": "Thrall: Twilight of the Aspects",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "Ysera draws Thrall into the affairs of the dragonflights as they struggle to reunite against Deathwing.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781416550884",
+      "isbn10": "1416550887",
+      "publisher": "Gallery Books",
+      "published": "2011-07-19",
+      "pages": 336,
+      "listPrice": {
+        "amount": 18.57,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Thrall-Twilight-of-the-Aspects/Christie-Golden/9781416550884",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/cvr9781416550884_9781416550884.jpg",
+      "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Thrall-Twilight-of-the-Aspects/Christie-Golden/9781416550884"
+    }
+  },
+  {
+    "id": "wolfheart",
+    "title": "Wolfheart",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "description": "Varian Wrynn faces a decision about the Gilnean worgen as fighting in Ashenvale threatens the night elves.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781451605761",
+      "isbn10": "1451605765",
+      "publisher": "Pocket Books",
+      "published": "2012-05-29",
+      "pages": 464,
+      "listPrice": {
+        "amount": 10.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Wolfheart/Richard-A-Knaak/9781451605761",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781451605761/world-of-warcraft-wolfheart-9781451605761.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Wolfheart/Richard-A-Knaak/9781451605761"
+    }
+  },
+  {
+    "id": "jaina-proudmoore-tides-of-war",
+    "title": "Jaina Proudmoore: Tides of War",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "The theft of the Focusing Iris brings Jaina and Kalecgos together as Garrosh’s campaign threatens Theramore.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781451697919",
+      "isbn10": "1451697910",
+      "publisher": "Pocket Books",
+      "published": "2013-04-30",
+      "pages": 400,
+      "listPrice": {
+        "amount": 10.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Jaina-Proudmoore-Tides-of-War/Christie-Golden/9781451697919",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781451697919/world-of-warcraft-jaina-proudmoore-tides-of-war-9781451697919.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Jaina-Proudmoore-Tides-of-War/Christie-Golden/9781451697919"
+    }
+  },
+  {
+    "id": "voljin-shadows-of-the-horde",
+    "title": "Vol’jin: Shadows of the Horde",
+    "category": "Novel",
+    "authors": [
+      "Michael A. Stackpole"
+    ],
+    "description": "Wounded after an assassination attempt, Vol’jin recovers among the Shado-Pan and must choose how he will fight for his people.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781476702971",
+      "isbn10": "1476702977",
+      "publisher": "Pocket Books",
+      "published": "2014-05-08",
+      "pages": 368,
+      "listPrice": {
+        "amount": 7.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Voljin-Shadows-of-the-Horde/Michael-A-Stackpole/WORLD-OF-WARCRAFT/9781476702971",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781476702971/world-of-warcraft-voljin-shadows-of-the-horde-9781476702971.jpg",
+      "sourceUrl": "https://www.simonandschuster.co.uk/books/World-of-Warcraft-Voljin-Shadows-of-the-Horde/Michael-A-Stackpole/WORLD-OF-WARCRAFT/9781476702971"
+    }
+  },
+  {
+    "id": "dawn-of-the-aspects",
+    "title": "Dawn of the Aspects",
+    "category": "Novel",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "description": "Kalecgos relives the distant past, when five proto-dragons united against Galakrond and set the course for the dragonflights.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781476761374",
+      "isbn10": "147676137X",
+      "publisher": "Gallery Books",
+      "published": "2013-11-19",
+      "pages": 384,
+      "listPrice": {
+        "amount": 18.99,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Dawn-of-the-Aspects/Richard-A-Knaak/9781476761374",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781476761374/world-of-warcraft-dawn-of-the-aspects-9781476761374.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-Dawn-of-the-Aspects/Richard-A-Knaak/9781476761374"
+    }
+  },
+  {
+    "id": "war-crimes",
+    "title": "War Crimes",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "At the Temple of the White Tiger, Garrosh Hellscream stands trial before the Celestials and witnesses revisit the events that brought him there.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781668286708",
+      "isbn10": "166828670X",
+      "publisher": "Gallery Books",
+      "published": "2026-11-14",
+      "pages": 400,
+      "listPrice": {
+        "amount": 22,
+        "currency": "USD"
+      }
+    },
+    "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-War-Crimes/Christie-Golden/WORLD-OF-WARCRAFT/9781668286708",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781668286708/world-of-warcraft-war-crimes-9781668286708.jpg",
+      "sourceUrl": "https://www.simonandschuster.com/books/World-of-Warcraft-War-Crimes/Christie-Golden/WORLD-OF-WARCRAFT/9781668286708"
+    }
+  },
+  {
+    "id": "illidan",
+    "title": "Illidan",
+    "category": "Novel",
+    "authors": [
+      "William King"
+    ],
+    "description": "Illidan builds an army in Outland to strike at the Burning Legion while Maiev Shadowsong and her Watchers hunt him down.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781785652417",
+      "isbn10": "1785652419",
+      "publisher": "Titan Books",
+      "published": "2016-04-12",
+      "pages": 416,
+      "listPrice": {
+        "amount": 9.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/8846-world-of-warcraft-illidan/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781785652417/world-of-warcraft-illidan-9781785652417.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Illidan/William-King/9781785652417"
+    }
+  },
+  {
+    "id": "before-the-storm",
+    "title": "Before the Storm",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "The discovery of Azerite and Anduin’s attempt to reunite human and Forsaken families push an uneasy truce to its limit.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781785655012",
+      "isbn10": "1785655019",
+      "publisher": "Titan Books",
+      "published": "2018-06-12",
+      "pages": 400,
+      "listPrice": {
+        "amount": 8.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/9158-world-of-warcraft-before-the-storm/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781785655012/world-of-warcraft-before-the-storm-9781785655012.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Before-the-Storm/Christie-Golden/9781785655012"
+    }
+  },
+  {
+    "id": "shadows-rising",
+    "title": "Shadows Rising",
+    "category": "Novel",
+    "authors": [
+      "Madeleine Roux"
+    ],
+    "description": "The newly formed Horde council sends Zekhan to aid Queen Talanji in Zandalar, where Sylvanas’s agents are pursuing Bwonsamdi.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781785654992",
+      "isbn10": "1785654993",
+      "publisher": "Titan Books",
+      "published": "2020-07-14",
+      "pages": 352,
+      "listPrice": {
+        "amount": 8.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/9156-world-of-warcraft-shadows-rising/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781785654992/world-of-warcraft-shadows-rising-9781785654992.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Shadows-Rising/Madeleine-Roux/9781785654992"
+    }
+  },
+  {
+    "id": "sylvanas",
+    "title": "Sylvanas",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "The life of Sylvanas Windrunner follows her from Silvermoon’s ranger-general to leader of the Forsaken and ally of the Jailer.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781803361017",
+      "isbn10": "1803361018",
+      "publisher": "Titan Books",
+      "published": "2023-03-16",
+      "pages": 496,
+      "listPrice": {
+        "amount": 9.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/71034-world-of-warcraft-sylvanas/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781803361017/world-of-warcraft-sylvanas-9781803361017.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Sylvanas/Christie-Golden/9781803361017"
+    }
+  },
+  {
+    "id": "war-of-the-scaleborn",
+    "title": "War of the Scaleborn",
+    "category": "Novel",
+    "authors": [
+      "Courtney Alameda"
+    ],
+    "description": "Alexstrasza and Vyranoth try to preserve a friendship as the Aspects and the Primal Incarnates draw dragonkind into civil war.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781785655050",
+      "isbn10": "1785655051",
+      "publisher": "Titan Books",
+      "published": "2023-11-07",
+      "pages": 512,
+      "listPrice": {
+        "amount": 9.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/9162-world-of-warcraft-war-of-the-scaleborn/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781785655050/world-of-warcraft-war-of-the-scaleborn-9781785655050.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-War-of-the-Scaleborn/Courtney-Alameda/9781785655050"
+    }
+  },
+  {
+    "id": "blood-ties",
+    "title": "Blood Ties",
+    "category": "Novel",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "Alleria and Turalyon pursue an old enemy while their son Arator confronts the distance their years apart have left between them.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781835417522",
+      "isbn10": "1835417523",
+      "publisher": "Titan Books",
+      "published": "2025-12-05",
+      "pages": 448,
+      "listPrice": {
+        "amount": 9.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/73034-blood-ties-world-of-warcraft-midnight/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781835417522/blood-ties-world-of-warcraft-midnight-9781835417522.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/Blood-Ties-%28World-of-Warcraft-Midnight%29/Christie-Golden/9781835417522"
+    }
+  },
+  {
+    "id": "traveler",
+    "title": "Traveler",
+    "category": "Novel",
+    "authors": [
+      "Greg Weisman"
+    ],
+    "series": "World of Warcraft: Traveler",
+    "description": "After a pirate attack, young Aramar Thorne and Makasa set out across Azeroth with a sketchbook and a compass that never points north.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781338225679",
+      "isbn10": "1338225677",
+      "publisher": "Scholastic",
+      "published": "2018-02-27",
+      "pages": 384
+    },
+    "sourceUrl": "https://www.scholastic.ca/our-books/book/world-of-warcraft-traveler-9781338225679",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781338225679",
+      "sourceUrl": "https://www.scholastic.ca/our-books/book/world-of-warcraft-traveler-9781338225679"
+    }
+  },
+  {
+    "id": "traveler-the-spiral-path",
+    "title": "Traveler: The Spiral Path",
+    "category": "Novel",
+    "authors": [
+      "Greg Weisman"
+    ],
+    "series": "World of Warcraft: Traveler",
+    "description": "Aram and Makasa continue their journey across Azeroth, following the peculiar compass through new dangers and encounters.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781338029376",
+      "isbn10": "1338029371",
+      "publisher": "Scholastic",
+      "published": "2018",
+      "pages": 432
+    },
+    "sourceUrl": "https://www.scholastic.ca/our-books/book/world-of-warcraft-traveler-the-spiral-path-9781338029376",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/isbn/9781338029376-M.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781338029376"
+    }
+  },
+  {
+    "id": "traveler-the-shining-blade",
+    "title": "Traveler: The Shining Blade",
+    "category": "Novel",
+    "authors": [
+      "Madeleine Roux"
+    ],
+    "series": "World of Warcraft: Traveler",
+    "description": "Aram and Makasa seek the pieces of a legendary blade as the mysteries behind Aram’s father and his compass come into focus.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781338538946",
+      "isbn10": "1338538942",
+      "publisher": "Scholastic",
+      "published": "2019-12-26",
+      "pages": 400
+    },
+    "sourceUrl": "https://www.scholastic.ca/our-books/book/world-of-warcraft-traveler-the-shining-blade-9781338538946",
+    "cover": {
+      "url": "https://bnetcmsus-a.akamaihd.net/cms/template_resource/QQH3U0MCUHC71579651957152.jpg",
+      "sourceUrl": "https://worldofwarcraft.blizzard.com/en-gb/story/book/traveler-shining-blade"
+    }
+  },
+  {
+    "id": "warcraft-durotan",
+    "title": "Warcraft: Durotan",
+    "category": "Film",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "In this prequel to the 2016 film, Durotan weighs Gul’dan’s offer of new hunting grounds against the Frostwolf Clan’s ties to Frostfire Ridge.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781783299607",
+      "isbn10": "1783299606",
+      "publisher": "Titan Books",
+      "published": "2016-05-06",
+      "pages": 320,
+      "listPrice": {
+        "amount": 7.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/8540-warcraft-durotan-the-official-movie-prequel/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781783299607",
+      "sourceUrl": "https://titanbooks.com/8540-warcraft-durotan-the-official-movie-prequel/"
+    }
+  },
+  {
+    "id": "warcraft-the-official-movie-novelization",
+    "title": "Warcraft: The Official Movie Novelization",
+    "category": "Film",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "The story of the 2016 film follows the orcs through the Dark Portal and the humans of Stormwind’s response to their arrival.",
+    "edition": {
+      "format": "Mass market paperback",
+      "isbn13": "9781783295593",
+      "isbn10": "1783295597",
+      "publisher": "Titan Books",
+      "published": "2016-06-03",
+      "pages": 304,
+      "listPrice": {
+        "amount": 7.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/8046-warcraft-the-official-movie-novelization/",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781783295593",
+      "sourceUrl": "https://titanbooks.com/8046-warcraft-the-official-movie-novelization/"
+    }
+  },
+  {
+    "id": "warcraft-archive",
+    "title": "Warcraft Archive",
+    "category": "Anthology",
+    "authors": [
+      "Richard A. Knaak",
+      "Christie Golden",
+      "Jeff Grubb",
+      "Chris Metzen"
+    ],
+    "description": "Collects Day of the Dragon, Lord of the Clans, The Last Guardian, and Of Blood and Honor, the novella about Tirion Fordring and Eitrigg.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781416525820",
+      "isbn10": "1416525823",
+      "publisher": "Pocket Books",
+      "published": "2006-10-24",
+      "pages": 624
+    },
+    "sourceUrl": "https://openlibrary.org/books/OL8457120M/WarCraft_Archive_%28Warcraft%29",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781416525820",
+      "sourceUrl": "https://openlibrary.org/books/OL8457120M/WarCraft_Archive_%28Warcraft%29"
+    }
+  },
+  {
+    "id": "war-of-the-ancients-archive",
+    "title": "War of the Ancients Archive",
+    "category": "Anthology",
+    "authors": [
+      "Richard A. Knaak"
+    ],
+    "series": "War of the Ancients",
+    "description": "Collects The Well of Eternity, The Demon Soul, and The Sundering in a single volume.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781416552031",
+      "isbn10": "1416552030",
+      "publisher": "Pocket Books",
+      "published": "2007-12-11",
+      "pages": 736
+    },
+    "sourceUrl": "https://openlibrary.org/books/OL11758147M/WarCraft_War_of_the_Ancients_Archive_%28Warcraft%29",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781416552031",
+      "sourceUrl": "https://openlibrary.org/books/OL11758147M/WarCraft_War_of_the_Ancients_Archive_%28Warcraft%29"
+    }
+  },
+  {
+    "id": "chronicles-of-war",
+    "title": "Chronicles of War",
+    "category": "Anthology",
+    "authors": [
+      "Christie Golden",
+      "Jeff Grubb",
+      "Aaron Rosenberg"
+    ],
+    "description": "An omnibus containing Rise of the Horde, The Last Guardian, Tides of Darkness, and Beyond the Dark Portal.",
+    "edition": {
+      "format": "Paperback",
+      "isbn13": "9781439172728",
+      "isbn10": "1439172722",
+      "publisher": "Gallery Books",
+      "published": "2010",
+      "pages": 772
+    },
+    "sourceUrl": "https://openlibrary.org/books/OL24828176M/World_of_Warcraft",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781439172728",
+      "sourceUrl": "https://openlibrary.org/books/OL24828176M/World_of_Warcraft"
+    }
+  },
+  {
+    "id": "rise-of-the-horde-and-lord-of-the-clans-the-illustrated-novels",
+    "title": "Rise of the Horde & Lord of the Clans: The Illustrated Novels",
+    "category": "Anthology",
+    "authors": [
+      "Christie Golden"
+    ],
+    "description": "An illustrated edition of two novels that follow the founding of the old Horde on Draenor and Thrall’s rise on Azeroth.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781645173489",
+      "isbn10": "1645173488",
+      "publisher": "Canterbury Classics",
+      "published": "2020-10-20",
+      "pages": 336
+    },
+    "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Rise_of_the_Horde_Lord.html?id=xYxEzQEACAAJ",
+    "cover": {
+      "url": "https://images.penguinrandomhouse.com/cover/9781645173489",
+      "sourceUrl": "https://books.google.com/books/about/World_of_Warcraft_Rise_of_the_Horde_Lord.html?id=xYxEzQEACAAJ"
+    }
+  },
+  {
+    "id": "folk-and-fairy-tales-of-azeroth",
+    "title": "Folk & Fairy Tales of Azeroth",
+    "category": "Anthology",
+    "authors": [
+      "Various authors"
+    ],
+    "description": "Illustrated folktales told across Azeroth, from stories of merfolk and dragons to accounts of how the world began.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781950366477",
+      "isbn10": "1950366472",
+      "publisher": "Blizzard Entertainment",
+      "published": "2021-09-15",
+      "pages": 208,
+      "listPrice": {
+        "amount": 62.99,
+        "currency": "AUD"
+      }
+    },
+    "sourceUrl": "https://newsouthbooks.com.au/books/world-of-warcraft-folk-fairy-tales-of-azeroth/",
+    "cover": {
+      "url": "https://covers.openlibrary.org/b/isbn/9781950366477-M.jpg?default=false",
+      "sourceUrl": "https://openlibrary.org/isbn/9781950366477"
+    }
+  },
+  {
+    "id": "the-voices-within",
+    "title": "The Voices Within",
+    "category": "Anthology",
+    "authors": [
+      "Courtney Alameda",
+      "Delilah S. Dawson",
+      "Christie Golden",
+      "Jonathan Maberry",
+      "Andrew Robinson",
+      "Catherynne M. Valente"
+    ],
+    "description": "Six stories follow Alleria, Anduin, Thrall, Gazlowe, and others as they reckon with family and home before The War Within.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781835413029",
+      "isbn10": "1835413021",
+      "publisher": "Titan Books",
+      "published": "2024-12-17",
+      "pages": 244,
+      "listPrice": {
+        "amount": 22.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/72512-world-of-warcraft-the-voices-within-short-story-collection/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781835413029/world-of-warcraft-the-voices-within-short-story-collection-9781835413029.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-The-Voices-Within-%28Short-Story-Collection%29/Courtney-Alameda/9781835413029"
+    }
+  },
+  {
+    "id": "crossroads-the-war-within-anthology",
+    "title": "Crossroads: The War Within Anthology",
+    "category": "Anthology",
+    "authors": [
+      "Adam Christopher",
+      "L. L. McKinney",
+      "Andrew Robinson"
+    ],
+    "description": "Collects Heartlands and other stories from The War Within, following characters whose paths cross as Azeroth faces a new threat.",
+    "edition": {
+      "format": "Hardcover",
+      "isbn13": "9781835416914",
+      "isbn10": "1835416918",
+      "publisher": "Titan Books",
+      "published": "2025-12-12",
+      "pages": 256,
+      "listPrice": {
+        "amount": 22.99,
+        "currency": "GBP"
+      }
+    },
+    "sourceUrl": "https://titanbooks.com/72956-world-of-warcraft-crossroads-the-war-within-anthology/",
+    "cover": {
+      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781835416914/world-of-warcraft-crossroads-the-war-within-anthology-9781835416914.jpg",
+      "sourceUrl": "https://www.simonandschuster.com.au/books/World-of-Warcraft-Crossroads-The-War-Within-Anthology/Adam-Christopher/9781835416914"
+    }
+  },
+  {
+    "id": "elegy-and-a-good-war",
+    "title": "Elegy & A Good War",
+    "category": "Anthology",
+    "authors": [
+      "Christie Golden",
+      "Robert Brooks"
+    ],
+    "description": "Two novellas tell the story of the Burning of Teldrassil from the Alliance and Horde perspectives. The double-sided hardcover came with the Battle for Azeroth Collector’s Edition.",
+    "edition": {
+      "format": "Hardcover",
+      "publisher": "Blizzard Entertainment",
+      "published": "2018"
+    },
+    "sourceUrl": "https://news.blizzard.com/en-gb/article/21669947/battle-for-azerothtm-collectors-edition",
+    "cover": {
+      "url": "https://bnetcmsus-a.akamaihd.net/cms/blog_header/57/57F0P4CHLEYC1522885898446.jpg",
+      "sourceUrl": "https://news.blizzard.com/en-gb/article/21669947/battle-for-azerothtm-collectors-edition",
+      "kind": "product-photo"
+    }
+  }
+]

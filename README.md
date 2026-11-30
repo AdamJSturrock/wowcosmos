@@ -22,6 +22,7 @@ The atlas combines in-game cartography with locations named or depicted across W
 - **Follow the routes.** Compare the Retail globe’s cartographic and lore layouts or use the travel overlays in the eras that support them. Use **Cinematic** for a full-window tour with slow camera movement and crossfades between stops.
 - **Find a destination.** Open **Finder**, or press **/**, to search across maps, worlds, sky records, and travel routes.
 - **Share a destination.** Open **Lore & places** and choose **Share** near the source links.
+- **Browse the books.** Open the [Warcraft Lore Library](https://wowcosmos.com/library/) from the atlas toolbar or next to Share in a Lore panel. Follow book references from the map to the matching book page and explore related places from there.
 - **Read the lore.** Open **Lore & places** for credited artwork and further reading. [See the Eversong Woods lore panel](docs/screenshots/eversong-lore.webp). **Custom map** opens a local image in your browser.
 
 <details>
@@ -49,6 +50,18 @@ npm start
 
 Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check map data and navigation. Run `npm run build` to generate the static site in `dist/`.
 
+## Monetization
+
+The Warcraft Lore Library links to physical books on Amazon UK. The links are currently ordinary retailer links, and WoWCosmos earns no commission from them.
+
+If WoWCosmos joins an affiliate programme, it may earn a commission on qualifying purchases made through labelled retailer links. The site will disclose the relationship on pages with affiliate links. The library chooses books for their relevance to Warcraft lore.
+
+## Library catalogue
+
+The catalogue and place-to-book references live in `src/library/` as static JSON. The site builds a page per book and supports browsing by category, series, author, publication year, and documented Warcraft story connections. Edition dates, page counts, ISBNs and publisher list prices refer to the displayed print edition. Publisher list prices are supplied where documented. Retailers set their own prices. Cover images link back to their sources. Book samples use official embeds when available. Library and book pages have dedicated sharing images and structured metadata.
+
+The catalogue covers prose, graphic editions, world guides, histories and tabletop material. Film and tabletop titles are shelved separately. Digital-only stories, periodical issues and duplicate reprints are generally outside the catalogue, although a collected print edition can include them.
+
 ## Deploy
 
 Cloudflare Workers serves the generated site from `dist/` and handles `/published-map`. After `npm ci`, run `npm run build` and `npx wrangler@4.169.1 deploy` from the Cloudflare account that hosts WoWCosmos.
@@ -61,7 +74,7 @@ The static build includes a crawlable HTML page for each shareable map view and 
 
 The canonical origin defaults to `https://wowcosmos.com`. Set `SITE_ORIGIN` when building for a different public origin. The local server renders the same metadata and preview images on demand.
 
-The static build and local server publish `/sitemap.xml`, `/robots.txt` and `/llms.txt`. The sitemap lists the homepage and every canonical share page, and `llms.txt` describes the atlas, key destinations and source material. Their site URLs use the same origin as the canonical page metadata.
+The static build and local server publish `/sitemap.xml`, `/robots.txt` and `/llms.txt`. The sitemap lists the homepage, canonical share pages and the library, and `llms.txt` describes the atlas, key destinations and source material. Their site URLs use the same origin as the canonical page metadata.
 
 ## Map coverage
 

@@ -1,0 +1,198 @@
+const controls = document.querySelector('.library-controls');
+
+const comparison = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const alphabetically = comparison.compare;
+const eras = [
+  'Ancient Azeroth', 'War of the Ancients', 'Rise of the Horde', 'First War', 'Second War', 'After the Second War', 'Third War',
+  'World of Warcraft', 'The Burning Crusade', 'Wrath of the Lich King', 'Cataclysm', 'Mists of Pandaria',
+  'Warlords of Draenor', 'Legion', 'Battle for Azeroth', 'Shadowlands', 'Dragonflight', 'The War Within',
+  'Midnight', 'The Last Titan', 'Warcraft film continuity', 'Tabletop setting',
+];
+const eraOrder = new Map(eras.map((name, index) => [name, index]));
+const normalize = value => value.toLocaleLowerCase('en').normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, '').replace(/(\d)[-\u2010-\u2015](?=[0-9x])/g, '$1');
+const readLabels = value => value ? JSON.parse(value) : [];
+const labelsOr = (labels, fallback) => labels.length ? labels : [fallback];
+
+function readBook(tile, category, categoryLabel) {
+  const { title, published, series, search, authors, collection, character, faction, era } = tile.dataset;
+  const facets = {
+    category: [categoryLabel],
+    series: [series || 'Standalone books'],
+    author: labelsOr(readLabels(authors), 'Author unlisted'),
+    collection: readLabels(collection),
+    year: [published ? published.slice(0, 4) : 'Date unlisted'],
+    character: readLabels(character),
+    faction: readLabels(faction),
+    era: readLabels(era),
+  };
+  return {
+    tile, category, title, published, facets,
+    searchable: normalize([search, ...Object.values(facets).flat()].join(' ')),
+  };
+}
+
+function sortByDate(a, b, newestFirst) {
+  if (!a.published || !b.published) return Number(Boolean(b.published)) - Number(Boolean(a.published));
+  return (newestFirst ? -1 : 1) * a.published.localeCompare(b.published);
+}
+
+function booksByOrder(order) {
+  return (a, b) => (order !== 'title' && sortByDate(a, b, order === 'newest')) || alphabetically(a.title, b.title);
+}
+
+function shelfOrder(group, order, categoryOrder) {
+  if (group === 'category') return (a, b) => categoryOrder.indexOf(a) - categoryOrder.indexOf(b);
+  if (group === 'era') return (a, b) => (eraOrder.get(a) ?? eras.length) - (eraOrder.get(b) ?? eras.length) || alphabetically(a, b);
+  if (group === 'year') {
+    return (a, b) => (a === 'Date unlisted') - (b === 'Date unlisted') ||
+      (order === 'oldest' ? 1 : -1) * alphabetically(a, b);
+  }
+  return alphabetically;
+}
+
+function getShelves(books, group) {
+  const grouped = new Map();
+  for (const book of books) {
+    for (const name of new Set(book.facets[group])) {
+      if (!grouped.has(name)) grouped.set(name, []);
+      grouped.get(name).push(book);
+    }
+  }
+  return grouped;
+}
+
+function renderShelves(destination, groups) {
+  const used = new Set();
+  const fragment = document.createDocumentFragment();
+  groups.forEach(([name, books], index) => {
+    const shelf = document.createElement('section');
+    const heading = document.createElement('h2');
+    const list = document.createElement('ul');
+    shelf.className = 'library-shelf';
+    heading.id = `shelf-${index}`;
+    heading.textContent = name;
+    shelf.setAttribute('aria-labelledby', heading.id);
+    shelf.dataset.category = books[0].category;
+    list.append(...books.map(({ tile }) => {
+      if (used.has(tile)) return tile.cloneNode(true);
+      used.add(tile);
+      return tile;
+    }));
+    shelf.append(heading, list);
+    fragment.append(shelf);
+  });
+  destination.replaceChildren(fragment);
+}
+
+function setChoice(select, requested, fallback) {
+  select.value = [...select.options].some(option => option.value === requested) ? requested : fallback;
+}
+
+if (controls) {
+  const search = controls.querySelector('#library-search');
+  const group = controls.querySelector('#library-group');
+  const sort = controls.querySelector('#library-sort');
+  const filters = [...controls.querySelectorAll('[data-filter]')];
+  const status = controls.querySelector('[role="status"]');
+  const shelves = document.querySelector('.library-shelves');
+  const initialShelves = [...shelves.querySelectorAll('.library-shelf')];
+  const categoryOrder = initialShelves.map(shelf => shelf.querySelector('h2').textContent);
+  const books = initialShelves.flatMap((shelf, i) => [...shelf.querySelectorAll('[data-book]')]
+    .map(tile => readBook(tile, shelf.dataset.category, categoryOrder[i])));
+  const empty = document.querySelector('.library-empty');
+
+  const shelfControl = document.createElement('label');
+  const shelfChoice = document.createElement('select');
+  shelfControl.className = 'library-select';
+  shelfControl.append('Shelf', shelfChoice);
+  controls.querySelector('.library-selects').append(shelfControl);
+
+  let category = 'all';
+  let selectedShelf = '';
+  let lastShelfGroup;
+  let lastShelfOptions = [];
+
+  function syncUrl() {
+    const url = new URL(location.href);
+    const values = {
+      q: search.value.trim(),
+      category: category === 'all' ? '' : category,
+      group: group.value === 'category' ? '' : group.value,
+      sort: sort.value === 'title' ? '' : sort.value,
+      shelf: selectedShelf,
+    };
+    for (const [key, value] of Object.entries(values)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
+
+  function refreshShelfChoice(names) {
+    const unchanged = group.value === lastShelfGroup && names.length === lastShelfOptions.length &&
+      names.every((name, i) => name === lastShelfOptions[i]);
+    if (!unchanged) {
+      shelfChoice.replaceChildren(new Option('All shelves', ''), ...names.map(name => new Option(name, name)));
+      lastShelfGroup = group.value;
+      lastShelfOptions = names;
+    }
+    shelfControl.hidden = group.value === 'category' || names.length < 2;
+    setChoice(shelfChoice, selectedShelf, '');
+    selectedShelf = shelfChoice.value;
+  }
+
+  function update() {
+    const terms = normalize(search.value).trim().split(/\s+/).filter(Boolean);
+    const candidates = books.filter(book => (category === 'all' || book.category === category));
+    const grouped = getShelves(candidates, group.value);
+    const names = [...grouped.keys()].sort(shelfOrder(group.value, sort.value, categoryOrder));
+    refreshShelfChoice(names);
+
+    const matching = new Set();
+    const sortBooks = booksByOrder(sort.value);
+    const groups = names.filter(name => !selectedShelf || name === selectedShelf).flatMap(name => {
+      const groupBooks = grouped.get(name).filter(book => terms.every(term => book.searchable.includes(term))).sort(sortBooks);
+      for (const book of groupBooks) matching.add(book);
+      return groupBooks.length ? [[name, groupBooks]] : [];
+    });
+    renderShelves(shelves, groups);
+    status.textContent = `${matching.size} ${matching.size === 1 ? 'book' : 'books'}`;
+    empty.hidden = matching.size !== 0;
+
+    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.filter === category));
+  }
+
+  function readUrl() {
+    const params = new URLSearchParams(location.search);
+    const requestedCategory = params.get('category');
+    search.value = params.get('q') || '';
+    category = filters.some(button => button.dataset.filter === requestedCategory) ? requestedCategory : 'all';
+    setChoice(group, params.get('group'), 'category');
+    setChoice(sort, params.get('sort'), 'title');
+    selectedShelf = group.value === 'category' ? '' : params.get('shelf') || '';
+    update();
+  }
+
+  function applyFilters() {
+    update();
+    syncUrl();
+  }
+
+  for (const button of filters) button.addEventListener('click', () => {
+    category = button.dataset.filter;
+    applyFilters();
+  });
+  group.addEventListener('change', () => {
+    selectedShelf = '';
+    applyFilters();
+  });
+  sort.addEventListener('change', applyFilters);
+  search.addEventListener('input', applyFilters);
+  shelfChoice.addEventListener('change', () => {
+    selectedShelf = shelfChoice.value;
+    applyFilters();
+  });
+  window.addEventListener('popstate', readUrl);
+  controls.hidden = false;
+  readUrl();
+}
