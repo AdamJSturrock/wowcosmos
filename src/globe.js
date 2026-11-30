@@ -1577,7 +1577,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function zoom(factor, x, y) {
-    if (performance.now() < zoomPause) return;
+    if (element.inert || performance.now() < zoomPause) return;
     cameraMotion = null;
     let next = Math.max(state.layoutEditing ? .82 : .48, Math.min(48, view.scale * factor));
     const region = currentRegion();
