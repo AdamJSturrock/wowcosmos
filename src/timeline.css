@@ -103,6 +103,13 @@
   object-fit: contain;
   filter: drop-shadow(0 2px 2px #080b0d);
 }
+/* Scale the artwork inside each frame to compensate for transparent padding. */
+.era-node[data-era="forever"] img { scale: 1.2; }
+.era-node[data-era="the-war-within"] img { scale: 1.65; }
+.era-node[data-era="midnight"] img { scale: 1.5; }
+.era-node:is([data-era="forever"], [data-era="the-war-within"], [data-era="midnight"]) .era-node-art {
+  overflow: clip;
+}
 .era-node-name {
   font: 700 10px/1.2 var(--title);
   max-width: 92px;
