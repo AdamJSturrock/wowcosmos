@@ -2,6 +2,7 @@ import { moveTolBarad } from './retail-tol-barad-coasts.js';
 import { retailEasternKingdomsImage } from './midnight-surface.js';
 
 import { isleOfDornSurface } from './retail-dorn-surface.js';
+import { nativeCoastRings } from './retail-native-coasts.js';
 import { brokenIslesZoneLayout } from './retail-broken-isles-zones.js';
 
 // Retail world coordinates are registered to the supplied The War Within chart.
@@ -178,10 +179,10 @@ const zoneGroups = {
     // Positions register to the painted 11.2 Khaz Algar diagram.
     ["Isle of Dorn", 14717, [.555, .056, .934, .425], undefined, undefined, [.745, .226]],
     ["Dornogal", 14771, [.647, .130, .702, .240], "capital", undefined, [.674, .187]],
-    ["The Ringing Deeps", 14795, [.495, .346, .746, .817], undefined, undefined, [.571, .575]],
-    ["Hallowfall", 14838, [.153, .260, .523, .648], undefined, undefined, [.332, .537]],
-    ["Azj-Kahet", 14752, [.305, .607, .590, .924], undefined, undefined, [.445, .750]],
-    ["City of Threads", 14753, [.350, .804, .460, .939], "hub", "hub", [.410, .870]],
+    ["The Ringing Deeps", 14795, [.425, .346, .676, .817], undefined, undefined, [.571, .575]],
+    ["Hallowfall", 14838, [.153, .315, .623, .730], undefined, undefined, [.332, .537]],
+    ["Azj-Kahet", 14752, [.305, .567, .590, .924], undefined, undefined, [.445, .750]],
+    ["City of Threads", 14753, [.384, .791, .527, .933], "hub", "hub", [.445, .870]],
     ["Undermine", 15347, [.735, .587, .931, .902], undefined, undefined, [.826, .741]],
     ["Siren Isle", 10416, undefined],
   ],
@@ -257,8 +258,11 @@ export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =
     const image = id === 'dalaran-broken-isles' ? new URL('./dalaran-broken-isles.webp', import.meta.url).href : map;
     const [faction, zone] = cities[id] || [];
     const layout = region === 'broken-isles' ? brokenIslesZoneLayout(id, bounds, highmountainBounds) : {};
+    const [left, top, right, bottom] = bounds || [];
+    const detailOutline = region === 'khaz-algar' && bounds
+      ? nativeCoastRings(id, [left, top, right - left, bottom - top]) : undefined;
     return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : map, image,
-      ...(detachedCityChart ? { detachedCityChart: true } : {}), ...layout };
+      ...(detachedCityChart ? { detachedCityChart: true } : {}), ...(detailOutline && { detailOutline }), ...layout };
   })
 ).concat({
   id: 'antorus',
