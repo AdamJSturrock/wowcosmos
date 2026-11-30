@@ -68,15 +68,3 @@
     radial-gradient(ellipse at 30% 38%, #6946a977, transparent 61%),
     radial-gradient(ellipse at 62% 70%, #216c7580, #090c1ce8 72%);
 }
-
-.celestial-focus[data-everdrifter] .celestial-lore {
-  --uluu-lore-offset: clamp(0px, 5vh, 42px);
-  align-self: start;
-  margin-block-start: var(--uluu-lore-offset);
-  width: min(490px, 100%);
-  max-height: calc(100% - var(--uluu-lore-offset));
-}
-
-@media (max-width: 740px) {
-  .celestial-focus[data-everdrifter] .celestial-lore { --uluu-lore-offset: 0px; }
-}

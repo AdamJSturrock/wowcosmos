@@ -1,5 +1,7 @@
 const artwork = new URL('./uluu-everdrifter.webp', import.meta.url);
 const sprite = new URL('./uluu-cutout.webp', import.meta.url);
+const card = new URL('./uluu-hearthstone-card.webp', import.meta.url);
+const cardSource = 'https://hearthstone.blizzard.com/en-us/news/24242740/34-6-patch-notes';
 const driftDuration = 44000;
 
 export const everdrifter = {
@@ -9,10 +11,17 @@ export const everdrifter = {
   description: 'An ancient alien turtle carries a planetary ecosystem on his back and drifts through the Great Dark Beyond without a fixed orbit.',
   note: 'The image of a world carried through space by a turtle echoes Great A’Tuin in Terry Pratchett’s Discworld.',
   art: 'src/uluu-everdrifter.webp',
-  frames: [{
-    image: artwork.href, name: 'Uluu carrying a world on his back',
-    credit: 'Illustration by Nicola Saviori · Blizzard Entertainment',
-  }],
+  portrait: sprite.href,
+  frames: [
+    {
+      image: artwork.href, name: 'Uluu carrying a world on his back',
+      credit: 'Illustration by Nicola Saviori · Blizzard Entertainment',
+    },
+    {
+      image: card.href, name: 'Uluu, the Everdrifter Hearthstone card',
+      credit: 'Hearthstone card · Blizzard Entertainment', url: cardSource,
+    },
+  ],
   sources: [
     ['Uluu’s lore · Hearthstone Wiki', 'https://hearthstone.wiki.gg/wiki/Uluu,_the_Everdrifter'],
     ['The Great Dark Beyond · Hearthstone', 'https://hearthstone.blizzard.com/en-us/expansions-adventures/the-great-dark-beyond'],
@@ -73,5 +82,5 @@ export function addEverdrifter(scene, onSelect) {
     node.style.setProperty('--uluu-wake-opacity', wakeOpacity);
   }
 
-  return { node, move };
+  return { node, portrait, move };
 }

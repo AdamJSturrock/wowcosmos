@@ -7,7 +7,11 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   panel.setAttribute('aria-label', 'Celestial object details');
   panel.innerHTML = `<button type="button" class="celestial-close" aria-label="${focus ? 'Back to Worlds' : 'Close details'}">${focus ? '← Back to Worlds' : '×'}</button>
     <div class="celestial-visual" hidden>
-      <div class="celestial-surface"><canvas width="540" height="540" tabindex="0"></canvas><canvas class="celestial-orbits" aria-hidden="true"></canvas></div>
+      <div class="celestial-surface">
+        <canvas width="540" height="540" tabindex="0"></canvas>
+        <canvas class="celestial-orbits" aria-hidden="true"></canvas>
+        <img class="celestial-portrait" alt="" hidden>
+      </div>
       <small class="celestial-art-credit" hidden></small>
       <small class="celestial-controls" hidden>Drag to rotate · Scroll or pinch to zoom</small>
     </div>
@@ -24,8 +28,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const heading = panel.querySelector('h2');
   const visual = panel.querySelector('.celestial-visual');
   const surface = panel.querySelector('.celestial-surface');
-  const canvas = surface.firstElementChild;
-  const orbitCanvas = surface.lastElementChild;
+  const [canvas, orbitCanvas, portrait] = surface.children;
   const controls = panel.querySelector('.celestial-controls');
   const note = panel.querySelector('.celestial-note');
   const relation = panel.querySelector('.celestial-relationship');
@@ -97,9 +100,9 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }).catch(() => {});
   }
 
-  function show(details, trigger) {
-    const art = trigger?.querySelector('canvas, .stellar-comet-art, .stellar-sun, .stellar-omen') || trigger;
+  function show(details, trigger, art = trigger?.querySelector('canvas, .stellar-comet-art, .stellar-sun, .stellar-omen') || trigger) {
     const origin = focus && !motion.matches && art?.getBoundingClientRect();
+    const hasVisual = Boolean(details.render || details.portrait);
     animation?.cancel();
     fade?.cancel();
     selected?.stop?.();
@@ -108,8 +111,14 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     anchor = art;
     panel.hidden = false;
     panel.inert = false;
-    panel.toggleAttribute('data-has-visual', Boolean(details.render));
-    visual.hidden = !details.render;
+    panel.toggleAttribute('data-has-visual', hasVisual);
+    visual.hidden = !hasVisual;
+    canvas.hidden = !details.render;
+    portrait.hidden = !details.portrait;
+    if (details.portrait) {
+      portrait.src = details.portrait;
+      portrait.alt = details.name;
+    }
     orbitCanvas.hidden = !details.orbits;
     controls.hidden = !details.rotatable;
     surface.toggleAttribute('data-system', Boolean(details.orbits));
@@ -159,12 +168,12 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
         canvas.getContext('2d').drawImage(art, (540 - width) / 2, (540 - height) / 2, width, height);
       }
       details.render(canvas, orbitCanvas);
-      if (origin?.width) {
-        animation = surface.animate([
-          { transform: anchorTransform(origin) }, { transform: 'none' },
-        ], flight);
-        animation.finished.then(() => { if (selected === details) details.refresh?.(); }).catch(() => {});
-      }
+    }
+    if (hasVisual && origin?.width) {
+      animation = surface.animate([
+        { transform: anchorTransform(origin) }, { transform: 'none' },
+      ], flight);
+      animation.finished.then(() => { if (selected === details) details.refresh?.(); }).catch(() => {});
     }
     if (focus && !motion.matches) fade = panel.animate([{ opacity: 0 }, { opacity: 1 }], flight);
     onChange(details.id);

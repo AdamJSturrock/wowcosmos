@@ -766,7 +766,8 @@
   margin: 0 auto 3px;
   aspect-ratio: 1;
 }
-.celestial-surface > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.celestial-surface > :is(canvas, .celestial-portrait) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.celestial-portrait { object-fit: contain; }
 .celestial-surface[data-system] > canvas:first-child { inset: 21.5%; width: 57%; height: 57%; }
 .celestial-surface canvas[tabindex="0"] { cursor: grab; touch-action: none; }
 .celestial-surface canvas.dragging { cursor: grabbing; }

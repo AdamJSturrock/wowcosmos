@@ -395,7 +395,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   function selectEverdrifter(trigger, updateUrl = true) {
     const onBack = inspectorHistory('world', everdrifter.id, updateUrl);
-    detail.show({ ...everdrifter, onBack }, trigger);
+    detail.show({ ...everdrifter, onBack }, trigger, drifter.portrait);
   }
 
   function syncInspector(hash) {
