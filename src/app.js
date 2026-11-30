@@ -503,7 +503,7 @@ function renderPlaceLore() {
     ${landmarks.length ? `<section><h3>On this map</h3><ul>${landmarks.map(item =>
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${exploration}`;
-  const media = placeMedia({ id, place, region, catalog, expansion, source });
+  const media = placeMedia({ id, place, region, catalog, expansion, source, loreSources: references });
   paintLoreGallery(media);
   loreReferences.hidden = !media.references.length;
   renderLoreReferences(loreReferences.querySelector('.lore-references'), media.references);

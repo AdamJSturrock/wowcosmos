@@ -720,10 +720,6 @@
   border-color: var(--chrome-focus); background: var(--chrome-hover);
 }
 .celestial-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.celestial-sources { margin-top: 12px; }
-.celestial-sources h3 { margin: 0; color: var(--chrome-text); font-size: .78rem; }
-.celestial-sources ul { display: grid; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
-.celestial-sources a { color: var(--chrome-accent); font-size: .78rem; text-decoration: underline; text-underline-offset: 2px; }
 .celestial-relationship {
   margin: 9px 0 12px;
   padding: 7px 0 0 10px;

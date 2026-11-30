@@ -1,4 +1,5 @@
 import { wikiLoreMedia } from './lore-wiki-media.js';
+import { mardumSkyImage } from './worlds-sky-catalog.js';
 
 const asset = name => new URL(`./${name}.webp`, import.meta.url).href;
 const blizzardMedia = 'https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/';
@@ -34,9 +35,10 @@ export const unchartedArtwork = {
   url: asset('lore-uncharted-world'),
 };
 
-function readableReference(url) {
+function readableReference(url, allowScreenshot = false) {
   try {
     const link = new URL(url);
+    if (allowScreenshot && link.origin === 'https://wow.zamimg.com' && link.pathname.startsWith('/uploads/screenshots/')) return link;
     if (link.protocol !== 'https:' || /\.(?:webp|jpe?g|png|gif|svg|avif)$/i.test(link.pathname)) return;
     if (link.hostname === 'wow.zamimg.com' || link.hostname === 'gearhunter.net' ||
         link.hostname === 'wowforeveratlas.com' || link.hostname === 'forever.azerpug.com') return;
@@ -45,7 +47,7 @@ function readableReference(url) {
 }
 
 function referenceProvider(hostname) {
-  if (hostname === 'www.wowhead.com' || hostname === 'wowhead.com') return ['Wowhead', asset('lore-wowhead')];
+  if (hostname === 'www.wowhead.com' || hostname === 'wowhead.com' || hostname === 'wow.zamimg.com') return ['Wowhead', asset('lore-wowhead')];
   if (hostname === 'warcraft.wiki.gg') return ['Warcraft Wiki', asset('lore-warcraft-wiki')];
   if (hostname === 'wowpedia.fandom.com') return ['Wowpedia'];
   if (hostname.endsWith('.blizzard.com')) return [blizzard];
@@ -55,7 +57,7 @@ function referenceProvider(hostname) {
 export function loreReferences(sources) {
   const seen = new Set();
   return sources.flatMap(([label, url]) => {
-    const link = readableReference(url);
+    const link = readableReference(url, true);
     if (!link || seen.has(link.href)) return [];
     seen.add(link.href);
     const [provider, icon] = referenceProvider(link.hostname);
@@ -82,7 +84,7 @@ function chartArtwork(place, name, article) {
   return { image: place.image, name: `Map of ${name}`, credit, url: link?.href, chart: true };
 }
 
-export function placeMedia({ id, place, region, catalog, expansion, source }) {
+export function placeMedia({ id, place, region, catalog, expansion, source, loreSources = [] }) {
   const modernEversong = catalog.id === 'retail' && (!place?.region || place.region === 'quelthalas' || place.region === 'eversong-woods');
   const modernSilvermoon = place?.zone === 'eversong-woods' && catalog.id === 'retail' && expansion.id === 'midnight';
   const useMidnight = id === 'eversong-woods' ? modernEversong
@@ -95,6 +97,10 @@ export function placeMedia({ id, place, region, catalog, expansion, source }) {
   if (wikiImage?.[0]) {
     const [image, file, , author] = wikiImage;
     frames.push({ image, name: place.name, url: file, credit: `${author} · Warcraft Wiki` });
+  }
+  if (id === 'mardum') {
+    const [name, url] = mardumSkyImage;
+    frames.push({ image: url, name, url, credit: 'Blizzard screenshot via Wowhead' });
   }
   if (id === 'worlds') {
     const image = asset(`social-galaxy-${expansion.id}`);
@@ -115,6 +121,7 @@ export function placeMedia({ id, place, region, catalog, expansion, source }) {
     ...refs.map(url => [undefined, url]),
     [undefined, wikiImage?.[2]],
     [source?.name, source?.url],
+    ...loreSources.map(({ name, url }) => [name, url]),
     [undefined, place?.source],
     [undefined, place?.art],
   ]);
