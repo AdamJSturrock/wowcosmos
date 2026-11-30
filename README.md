@@ -1,18 +1,22 @@
 # WoWCosmos
 
-An independent fan atlas for **World of Warcraft Retail, Classic Era, and Forever**.
+[Explore the atlas at wowcosmos.com](https://wowcosmos.com/)
 
-- Choose an era from the timeline, then drag to rotate Azeroth. Zoom to reveal neighboring game charts at the same level. Hover or focus a zone to see its boundary, then select it to center the globe. Scroll, pinch, or use +/− to zoom. Use the breadcrumbs to return to a region or world.
-- Open **Worlds** to see the Sun and Azeroth’s moons. Select either moon to rotate and zoom into it. Retail also offers Outland, alternate-timeline Draenor, and Argus. On the Retail globe, open the Maelstrom chart to explore Kezan, the Lost Isles, and Deepholm. The **Ulduar Observatory** shows the Terrestrial Watchtower and three unidentified objects from its display.
-- Toggle factions, ships, zeppelins, the Deeprun Tram, and flight paths over the painted globe in Forever and Classic Era. Use the **Travel** directory in Forever to find a connection.
-- **Share** opens a link to the selected destination, with a copyable caption and contextual hashtags. It also opens the device share sheet where supported and offers shortcuts for X, Bluesky, and Reddit.
-- **Published map** opens the art source. **Custom map** opens a standalone viewer for a local image held in your browser.
+WoWCosmos is an interactive fan atlas of the known World of Warcraft universe. It began as a globe for World of Warcraft: Forever and grew into a cosmological map spanning Azeroth, other planets, and the realms beyond.
 
-On the Retail globe, switch between **Cartographic** and **Lore** layouts. Use the pencil to move or resize continents, then copy the placement coordinates. Each layout keeps its own edits. Lore placement references [The Sundered World](https://warcraft.wiki.gg/wiki/File:Chronicle_-_Map_of_Azeroth.jpg) and [the northern view from the Vindicaar](https://warcraft.wiki.gg/wiki/File:Northrend_Broken_Isles_and_Maelstrom_from_the_Vindicaar.jpg).
+The atlas combines in-game cartography with locations named or depicted across Warcraft lore. Where an official map or image is unavailable, some worlds and landmarks are illustrated from in-game and lore descriptions. Bodies, realm layouts, distances, and transitions between source maps are sometimes approximate. The goal is to give every known place a way to be found and explored.
 
-Open **Lore & places** on a map for its story, landmarks, portals, and connected destinations. Search accepts a place name and Enter opens the closest match.
+## Explore
 
-Select **Cinematic** beside the timeline for a full-window tour with slow camera movement and crossfades between stops. Pause, skip between stops, or choose **Explore this stop** to return to the map at the current destination. **Change era** switches itineraries. Press Escape to return to where you started.
+- **Start on Azeroth.** Choose an era from the timeline, rotate the globe, and zoom from continents into zones, cities, and landmarks. Use **Lore & places** to find the local story, portals, and connected destinations.
+- **Open Worlds.** Explore the Great Dark Beyond, Azeroth’s moons, Outland, Draenor, Argus, the elemental planes, the Shadowlands, and distant worlds known from lore. Visit **Ulduar Observatory** to see the bodies depicted by the Titans.
+- **Follow the routes.** Compare the Retail globe’s cartographic and lore layouts or use the travel overlays in the eras that support them. Use **Cinematic** for a full-window tour with slow camera movement and crossfades between stops.
+- **Share a destination.** Open **Share** to copy a link or share the current map view.
+- **Look up the original.** Choose **Published map** where available to open the source chart. **Custom map** opens a local image in your browser.
+
+## Contribute
+
+Found a missing place, a broken link, a lore error, or a map that doesn’t line up? [Open an issue](https://github.com/AdamJSturrock/wowcosmos/issues/new) or submit a pull request. Include the place, era, any relevant source, and a screenshot if the issue is visual. See the [contributing guide](CONTRIBUTING.md) for local setup and review details.
 
 ## Run locally
 
@@ -23,11 +27,11 @@ npm ci
 npm start
 ```
 
-Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check the map and travel data.
+Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check map data and navigation. Run `npm run build` to generate the static site in `dist/`.
 
 ## Social previews
 
-Run `npm run build` to generate the static site in `dist/`. It includes a crawlable HTML page for each shareable map view and its Open Graph and X preview metadata. The card templates pull names, captions, and available artwork from the atlas catalog. Equivalent views share image files, and each link keeps the edition or era that a reader shared.
+The static build includes a crawlable HTML page for each shareable map view and its Open Graph and X preview metadata. The card templates pull names, captions, and available artwork from the atlas catalog. Equivalent views share image files, and each link keeps the edition or era that a reader shared.
 
 The canonical origin defaults to `https://wowcosmos.com`. Set `SITE_ORIGIN` when building for a different public origin. The local server renders the same metadata and preview images on demand.
 
@@ -35,7 +39,7 @@ The canonical origin defaults to `https://wowcosmos.com`. Set `SITE_ORIGIN` when
 
 The charts use Blizzard game artwork. The edition catalogs link to their original public art sources, and the Retail globe uses the supplied *The War Within* world chart. Retail’s regional catalog includes newer art such as Midnight’s Quel’Thalas. Forever and Classic zone selection follows the printed art. Retail uses zone markers where a verified outline is unavailable. Scale and the shapes between destinations are approximate. The Worlds view uses illustrative positions, with no inferred planetary orbits beyond the depiction of Azeroth’s moons.
 
-[Map and travel research](RESEARCH.md) includes the Forever zone and travel sources and the background for the Worlds view. World of Warcraft and Azeroth are Blizzard Entertainment properties.
+[Map and travel research](RESEARCH.md) includes the Forever zone and travel sources and the background for the Worlds view. See the [license](LICENSE) for the atlas source code. World of Warcraft, its expansion logos, and Blizzard game artwork belong to Blizzard Entertainment. Third-party maps, project logos, and photographs are excluded from the source code license.
 
 ## Expansion logos
 
