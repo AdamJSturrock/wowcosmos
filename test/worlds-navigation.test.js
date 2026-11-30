@@ -18,6 +18,7 @@ test('shared-map sightings sit near their Legion charts in both Worlds layouts',
       const [x, y] = layout[id], [invasionX, invasionY] = worlds[invasion];
       assert.ok(Math.hypot(x - invasionX, y - invasionY) < .14);
       assert.notDeepEqual([x, y], [invasionX, invasionY]);
+      if (id === 'chills-reach') assert.ok(x < invasionX);
     }
   }
 });

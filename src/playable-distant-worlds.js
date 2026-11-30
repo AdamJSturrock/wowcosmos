@@ -16,7 +16,7 @@ export const playableDistantWorlds = [
   },
   {
     id: 'elunaria', name: 'Elunaria', world: 'elunaria',
-    subtitle: 'Eonar’s refuge · Antorus',
+    subtitle: 'Eonar’s refuge · Great Dark Beyond',
     description: 'Eonar’s essence took refuge on Elunaria. A portal in Antorus leads to this cliffside approach to the Elarian Sanctuary.',
     image: new URL('./elunaria-map.webp', import.meta.url).href,
     art: 'https://warcraft.wiki.gg/wiki/File:WorldMap-ArgusRaid3.jpg',

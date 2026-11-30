@@ -81,6 +81,7 @@
     left: auto;
     transform: none;
   }
+  [data-stellar='argus-sun'] .stellar-caption { font-size: clamp(9px, 1.05cqw, 11px); }
 }
 
 .stellar-marker:hover .stellar-sun,
@@ -186,6 +187,10 @@
 
 .stellar-distant-world .stellar-caption {
   top: 92%;
+}
+
+.stellar-distant-world[data-stellar='seat-of-the-pantheon'] canvas {
+  filter: drop-shadow(0 0 5px #cfa9749c);
 }
 
 .stellar-distant-world:is(:hover, :focus-visible) {

@@ -33,14 +33,14 @@ export function titanLayout(compact) {
     const angle = (compact ? -.90 : -1.19) + index * (compact ? .57 : .559);
     return [id, [x - Math.cos(angle) * width, y + Math.sin(angle) * height, compact ? .050 : .052]];
   }));
-  if (compact) layout.aggramar = [.241, .776, .050];
+  layout.aggramar = compact ? [.241, .776, .050] : [.240, .767, .052];
   layout.sargeras = compact ? [.790, .193, .057] : [.807, .156, .057];
   Object.assign(layout, compact ? {
     'fanlindeskor': [.059,.138,.062], nathreza: [.969,.281,.059],
     'pale-lady': [.233,.134,.033], 'draenor-small-moon': [.277,.174,.022],
   } : {
     'fanlindeskor': [.065,.129,.064], nathreza: [.944,.256,.073],
-    'pale-lady': [.200,.088,.039], 'draenor-small-moon': [.262,.069,.023],
+    'pale-lady': [.200,.088,.039], 'draenor-small-moon': [.252,.079,.023],
   });
   return layout;
 }

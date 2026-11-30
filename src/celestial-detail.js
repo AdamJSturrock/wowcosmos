@@ -79,6 +79,13 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       compare.hidden = !details.comparison.select;
     }
     actions.replaceChildren();
+    if (details.openChart) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = details.openChart.label;
+      button.addEventListener('click', details.openChart.select);
+      actions.append(button);
+    }
     for (const [label, url] of details.sources || (details.source ? [details.source] : [])) {
       const link = document.createElement('a');
       link.textContent = label;

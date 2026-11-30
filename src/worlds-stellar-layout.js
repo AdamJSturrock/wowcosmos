@@ -23,7 +23,7 @@ export function stellarLayout(worldLayout, narrow) {
   return {
     'turalyons-hammer': narrow ? [.641, .208, .18] : [.561, .115, .17],
     'shadowmoon-omens': narrow ? [.335, .266, .11] : [.325, .142, .11],
-    'draenor-sun': near('draenor', narrow ? -.064 : -.065, narrow ? -.061 : .028, suns[0].size),
+    'draenor-sun': near('draenor', narrow ? -.064 : -.057, narrow ? -.061 : .028, suns[0].size),
     'argus-sun': near('argus', narrow ? .065 : .077, narrow ? .032 : .080, suns[1].size),
     ...Object.fromEntries(distantWorldPlacements.map(({ id, desktop, compact }) => [id, narrow ? compact : desktop])),
     ...Object.fromEntries(nearbyTerrain),
@@ -93,9 +93,10 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
   const distantWorlds = distantWorldPlacements.map(({ id, gate, small }) => {
     const entry = distantWorldCatalog.find(world => world.id === id);
     const artwork = document.createElement('canvas');
-    artwork.width = artwork.height = 156;
+    const isPantheonSeat = id === 'seat-of-the-pantheon';
+    artwork.width = artwork.height = isPantheonSeat ? 512 : 156;
     artwork.setAttribute('aria-hidden', 'true');
-    paintDistantWorld(artwork, entry);
+    paintDistantWorld(artwork, entry, { detail: isPantheonSeat });
     const node = stellarButton(id, entry.name, artwork, button => openWorld(id, button));
     const shared = sharedTerrainLinks.find(link => link.id === id);
     node.title = shared ? `${entry.name} · Same map as ${shared.name}` : entry.name;
