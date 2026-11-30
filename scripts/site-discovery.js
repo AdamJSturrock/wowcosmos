@@ -1,10 +1,10 @@
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
 import { libraryPath, merchandisePath } from '../src/library-paths.js';
-import { socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
+import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 function renderSitemap(origin) {
-  const urls = [...socialEntries().map(socialPath), ...libraryPaths, merchandisePath, ...policyPages.keys()].map(path => {
+  const urls = [...canonicalSocialEntries().map(socialPath), ...libraryPaths, merchandisePath, ...policyPages.keys()].map(path => {
     const url = new URL(path, origin).href.replaceAll('&', '&amp;');
     return `  <url><loc>${url}</loc></url>`;
   });
@@ -33,7 +33,6 @@ The atlas combines Blizzard's in-game cartography with destinations documented i
 ## Start exploring
 
 - [WoWCosmos atlas](${page('')}): Open the Great Dark Beyond in the current Retail era.
-- [Great Dark Beyond in Retail](${page('#retail/worlds')}): Browse planets, Azeroth's moons, the elemental planes, the Twisting Nether and other realms.
 - [Azeroth in Retail](${page('#retail/world')}): Rotate the globe and explore continents, zones and cities.
 - [Azeroth in Classic](${page('#classic/world')}): View the world with the Classic map catalog.
 - [Azeroth in Forever](${page('#world')}): Explore the Forever map catalog.

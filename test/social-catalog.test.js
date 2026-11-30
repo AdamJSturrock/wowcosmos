@@ -4,7 +4,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import { cachedSourceName, mapArtworkPlacement, panoramaHeight, panoramaWidth } from '../scripts/render-social-card.js';
 import { expansionById, expansions, foreverExpansion } from '../src/expansion-timeline.js';
-import { atlasPath, socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
+import { atlasPath, canonicalSocialEntries, socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
 
 test('share locations preserve the active map, edition, and era', () => {
   const legion = expansionById.get('legion');
@@ -12,15 +12,17 @@ test('share locations preserve the active map, edition, and era', () => {
   assert.equal(krokuun.hash, '#retail/era/legion/argus/krokuun');
   assert.equal(krokuun.title, 'Krokuun');
   assert.equal(krokuun.kicker, 'Argus');
-  assert.equal(socialPath(krokuun), '/share/retail--era--legion--argus--krokuun/');
+  assert.equal(socialPath(krokuun), '/legion/argus/krokuun/');
   assert.deepEqual(krokuun.hashtags, ['WoWCosmos', 'WorldOfWarcraft', 'Krokuun', 'Argus']);
   const retail = socialDestination('#retail/argus/krokuun');
+  assert.equal(socialPath(retail), socialPath(krokuun));
   assert.equal(krokuun.cardKey, retail.cardKey);
   assert.equal(krokuun.expansionLogo, 'src/era-logo-legion.webp');
   assert.equal(retail.expansionLogo, krokuun.expansionLogo);
 
   const city = socialDestination('#classic/eastern-kingdoms/elwynn-forest/stormwind-city');
   assert.equal(city.title, 'Stormwind City');
+  assert.equal(socialPath(city), '/classic/eastern-kingdoms/elwynn-forest/stormwind-city/');
   assert.equal(city.kicker, 'Elwynn Forest');
   assert.equal(socialDestination('#zephras-isle').title, 'Zephras Isle');
   assert.ok(socialDestination('#retail/karesh').hashtags.includes('Karesh'));
@@ -38,10 +40,10 @@ test('moon share paths retain the inspector selection and distinct imagery', () 
 
 test('Uluu has a share page as a Hearthstone sighting on the current Retail chart', () => {
   const entry = socialDestination('#retail/worlds/world/uluu');
-  assert.equal(socialPath(entry), '/share/retail--worlds--world--uluu/');
+  assert.equal(socialPath(entry), '/midnight/worlds/uluu/');
   assert.equal(entry.kicker, 'Hearthstone sighting');
   assert.equal(entry.art, 'src/uluu-everdrifter.webp');
-  assert.equal(socialDestination('#retail/era/legion/worlds/world/uluu').hash, '');
+  assert.equal(socialPath(socialDestination('#retail/era/legion/worlds/world/uluu')), socialPath(entry));
 });
 
 test('the homepage uses the full Retail galaxy and every era has its own overview cards', () => {
@@ -81,7 +83,7 @@ test('the share catalog only exposes known atlas headings and safe local assets'
   const paths = new Set();
   const cards = new Map();
   const assets = new Set();
-  for (const entry of socialEntries()) {
+  for (const entry of canonicalSocialEntries()) {
     const path = socialPath(entry);
     assert.ok(!paths.has(path), path);
     paths.add(path);
@@ -181,4 +183,15 @@ test('panorama source art fills the framed opening without bars or cropping', as
     const { width, height } = await sharp(await readFile(new URL(`../${path}`, import.meta.url))).metadata();
     assert.equal(width * panoramaHeight, height * panoramaWidth, path);
   }
+});
+
+test('canonical URLs retain different editions and consolidate reused Retail map versions', () => {
+  const page = hash => socialPath(socialDestination(hash));
+  assert.equal(page('#retail/worlds'), '/');
+  assert.equal(page('#retail/world'), '/midnight/');
+  assert.equal(page('#classic/kalimdor'), '/classic/kalimdor/');
+  assert.equal(page('#kalimdor'), '/forever/kalimdor/');
+  assert.equal(page('#retail/kalimdor'), '/midnight/kalimdor/');
+  assert.equal(page('#retail/outland/blades-edge-mountains'), '/burning-crusade/outland/blades-edge-mountains/');
+  assert.equal(page('#retail/era/wrath/outland/blades-edge-mountains'), '/burning-crusade/outland/blades-edge-mountains/');
 });

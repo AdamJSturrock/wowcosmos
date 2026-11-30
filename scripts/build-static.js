@@ -10,7 +10,7 @@ import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
-import { socialEntries, socialPath } from '../src/social-catalog.js';
+import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
 const project = new URL('../', import.meta.url);
 const output = new URL('dist/', project);
@@ -62,7 +62,7 @@ await Promise.all([undefined, ...libraryBooks].map(async book => {
   await writeFile(new URL('index.html', directory), renderLibraryPage(origin, book, optimizedCovers));
 }));
 
-const entries = socialEntries();
+const entries = canonicalSocialEntries();
 for (const entry of entries) {
   const directory = new URL(socialPath(entry).slice(1), output);
   if (entry.hash) await mkdir(directory, { recursive: true });

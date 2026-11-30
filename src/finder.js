@@ -125,7 +125,7 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
-  window.addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
+  window.addEventListener('popstate', () => { if (dialog.open) dialog.close(); });
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || !shortcutEnabled() || document.querySelector('dialog[open]')) return;
     const key = event.key.toLowerCase();
