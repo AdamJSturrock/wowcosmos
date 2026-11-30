@@ -106,15 +106,18 @@ export function addDistantWorlds(element, onSelect) {
   launcher.type = 'button';
   launcher.textContent = 'Distant worlds';
   launcher.setAttribute('aria-haspopup', 'dialog');
-  launcher.addEventListener('click', () => {
-    dialog.showModal();
+  function open(id) {
+    if (!dialog.open) dialog.showModal();
     for (const { canvas, entry } of cards) paintDistantWorld(canvas, entry);
     previous = null;
-    showIndex();
-  });
+    selected = distantWorldCatalog.find(entry => entry.id === id);
+    if (selected) addDetail(selected);
+    else showIndex();
+  }
+  launcher.addEventListener('click', () => open());
   element.append(dialog);
   return {
-    launcher,
+    launcher, open,
     refresh(destinations, retail) {
       available = destinations;
       launcher.hidden = !retail;

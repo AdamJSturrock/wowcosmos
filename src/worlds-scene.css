@@ -3,6 +3,7 @@
 @import './azeroth-sky-events.css';
 @import './distant-worlds.css';
 @import './worlds-sky-catalog.css';
+@import './worlds-stellar-layout.css';
 
 .worlds-scene {
   position: absolute;
@@ -19,7 +20,7 @@
     #080c15;
 }
 
-.worlds-scene:not([data-scene-ready]) {
+.worlds-scene:not([hidden]):not([data-scene-ready]) {
   opacity: 0;
   visibility: hidden;
 }

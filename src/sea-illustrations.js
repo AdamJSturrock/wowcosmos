@@ -146,7 +146,11 @@ export function drawSeaIllustrations(project, width, height, scale = 1, edition 
   if (!fade) return '';
   const retail = edition === 'retail';
   const arc = seas?.greatSeaArc === undefined ? (retail ? retailGreatSea : historicalGreatSea) : seas.greatSeaArc;
-  const great = greatSeaLabel(project, width, height, arc, globe);
+  const [greatX, greatY, facing] = project(...chartPoint(worldChart, ...(retail ? [.275, .323] : [.462, .350])));
+  const greatFallback = facing > .30 && greatX > 100 && greatX < width - 100 && greatY > 35 && greatY < height - 35
+    ? '<text class="atlas-map-label sea-atlas-label" x="' + greatX.toFixed(1) + '" y="' + greatY.toFixed(1) +
+      '" style="font-size:17px">The Great Sea</text>' : '';
+  const great = greatSeaLabel(project, width, height, arc, globe) || greatFallback;
   const forbidding = seas?.forbiddingBand ?
     cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
   const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, seas?.veiledBand);

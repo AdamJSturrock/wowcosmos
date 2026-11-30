@@ -81,7 +81,7 @@ const topics = new Map([
 
 const routeButton = id => `<button type="button" data-destination="${id}">${routes[id]}</button>`;
 
-export function addCosmicRelations(element, selectWorld) {
+export function addCosmicRelations(element, selectWorld, openSkyRecord) {
   const launcher = document.createElement('button');
   launcher.className = 'worlds-cosmology-launch';
   launcher.type = 'button';
@@ -118,6 +118,13 @@ export function addCosmicRelations(element, selectWorld) {
     <footer><a href="https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf" target="_blank" rel="noopener">Chronicle Volume I · Cosmology plate ↗</a></footer>`;
 
   const detail = dialog.querySelector('.cosmology-detail');
+  const skyLink = document.createElement('button');
+  skyLink.type = 'button';
+  skyLink.textContent = 'Turalyon’s Hammer';
+  skyLink.addEventListener('click', () => {
+    dialog.close();
+    openSkyRecord('turalyons-hammer');
+  });
   let available = new Set();
   let current = 'reality';
   function showTopic(id) {
@@ -127,15 +134,19 @@ export function addCosmicRelations(element, selectWorld) {
       button.setAttribute('aria-pressed', button.dataset.topic === current);
     }
     detail.querySelector('h3').textContent = name;
-    detail.querySelector('p').textContent = description;
-    detail.querySelector('.cosmology-topic-routes').innerHTML = destinations.filter(id => available.has(id)).map(routeButton).join('');
+    detail.querySelector('p').textContent = current === 'light'
+      ? `${description} The atlas pairs Turalyon’s constellation with Shadowmoon omens as a theme. Shadowmoon astrology is its own tradition.`
+      : description;
+    const topicRoutes = detail.querySelector('.cosmology-topic-routes');
+    topicRoutes.innerHTML = destinations.filter(id => available.has(id)).map(routeButton).join('');
+    if (current === 'light') topicRoutes.append(skyLink);
   }
 
-  function open() {
-    showTopic(current);
+  function open(topic = current) {
+    showTopic(topic);
     if (!dialog.open) dialog.showModal();
   }
-  launcher.addEventListener('click', open);
+  launcher.addEventListener('click', () => open());
   dialog.addEventListener('click', event => {
     const topic = event.target.closest('[data-topic]');
     if (topic) showTopic(topic.dataset.topic);

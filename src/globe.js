@@ -537,7 +537,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const realm = region?.id === 'caverns-of-time' || region?.mapParent === 'caverns-of-time' ? 'timeways'
       : region?.element?.toLowerCase() || (['deepholm', 'telogrus-rift', 'karesh'].includes(region?.id) ? region.id : '');
     element.dataset.realm = realm;
-    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : world === 'outland' ? 'twisting-nether' :
+    const skyType = world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : (region?.netherWorld || world === 'niskara' || world === 'outland') ? 'twisting-nether' :
       ['predacea', 'telogrus-rift'].includes(world) ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
     element.dataset.sky = skyType;
     element.toggleAttribute('data-layout-editing', Boolean(state.layoutEditing));
@@ -1126,7 +1126,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const outline = city.layout.zoneOutline.map(ring => ring.map(point => chartPoint(frame, ...point)));
         return { ...target, paths: [...target.paths, ...outline] };
       });
-      const shore = isAzeroth(region) || region.projection === 'plane' ? regional?.image : null;
+      const shore = isAzeroth(region) || region.id === 'draenor' || region.projection === 'plane' ? regional?.image : null;
       const detail = zoneMosaic(region, zoneTargets, tiles, shore, wide, catalog.id);
       install(base, [...layers, detail], 'zone', tiles.length, tiles);
     } catch {

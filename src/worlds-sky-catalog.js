@@ -1,34 +1,37 @@
 const darkPortal = ['Beyond the Dark Portal, chapter 16', 'https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594'];
 const doomOfKaresh = ['The Doom of K’aresh, chapter 3', 'https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blte78b568064cc8b3e/686741316616e57623594461/WOW_Karesh_EN.pdf?pubDate=20250708'];
+const bloodTies = ['Blood Ties, Christie Golden', 'https://www.penguinrandomhouse.com/books/538376/blood-ties-world-of-warcraft-midnight-by-christie-golden/'];
+const illidan = ['Illidan, William King', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'];
 const catalog = [
   {
     id: 'stars',
     label: 'Stars',
     entries: [
       ['Draenor’s sun', 'Khadgar sees a dull red sun in a vision of Draenor in The Last Guardian. The arakkoa harnessed sunlight to power their devices.',
-        [['The Last Guardian, pp. 144 and 405', 'https://warcraft.wiki.gg/wiki/Sun#Draenor'], ['Spires of the Betrayer', 'https://warcraft.wiki.gg/wiki/Spires_of_the_Betrayer']]],
-      ['Argus’ early sun', 'A memory shared with Alleria shows the worldsoul of Argus finding warmth near an unnamed sun. The world forms around the worldsoul as it grows.',
-        [['The Emerald Star, p. 25', 'https://bnetcmsus-a.akamaihd.net/cms/template_resource/U5IQKY6K35271505861653212.pdf#page=25']]],
-      ['Tarratus’ sun', 'The keystone from Antorus describes the prison world of Tarratus and its unusually radiant sun. The star’s name is unknown.',
-        [['Tarratus Keystone', 'https://www.wowhead.com/item=151958/tarratus-keystone']]],
+        [['The Last Guardian, pp. 144 and 405', 'https://warcraft.wiki.gg/wiki/Sun#Draenor'], ['Spires of the Betrayer', 'https://warcraft.wiki.gg/wiki/Spires_of_the_Betrayer']], 'draenor-sun'],
+      ['Argus’ early sun', 'A memory shared with Alleria shows the worldsoul of Argus finding warmth near an unnamed sun. The world forms around the worldsoul as it grows. The account gives the sun’s place in Argus’ formation.',
+        [['The Emerald Star, p. 25', 'https://bnetcmsus-a.akamaihd.net/cms/template_resource/U5IQKY6K35271505861653212.pdf#page=25']], 'argus-sun'],
+      ['Nathreza’s green sun', 'Illidan describes a tiny green sun orbiting Nathreza every few minutes, alongside dozens of small moons. Its current fate is unknown.', [illidan], 'nathreza-sun'],
+      ['Tarratus’ sun', 'The keystone from Antorus describes the prison world of Tarratus and its unusually radiant sun. The star’s name and the system’s location are unknown.',
+        [['Tarratus Keystone', 'https://www.wowhead.com/item=151958/tarratus-keystone']], 'tarratus-sun'],
       ['Meter and Ti’meter', 'These twin suns lit K’aresh before Dimensius consumed them. The K’areshi held off the Void beneath barriers that became their only source of light and warmth.', [doomOfKaresh]],
-      ['Shadowmoon star lore', 'Seer Kazal names the blazing star, chill star, Destroyer’s star and battle star in Draenor’s skies. Each has a different omen in Shadowmoon astrology.',
-        [['Blazing star', 'https://www.wowhead.com/quest=39020/a-burning-path-through-time'], ['Chill star', 'https://www.wowhead.com/quest=39021/a-frozen-path-through-time'], ['Destroyer’s star', 'https://warcraft.wiki.gg/wiki/A_Shattered_Path_Through_Time_(Warlords_of_Draenor)'], ['Battle star', 'https://warcraft.wiki.gg/wiki/A_Call_to_Battle_(Warlords_of_Draenor)']]],
+      ['Shadowmoon star lore', 'Seer Kazal names the blazing star, chill star, Destroyer’s star and battle star in Draenor’s skies. Each has a different omen in Shadowmoon astrology. The atlas colours mark the different tales.',
+        [['Blazing star', 'https://www.wowhead.com/quest=39020/a-burning-path-through-time'], ['Chill star', 'https://www.wowhead.com/quest=39021/a-frozen-path-through-time'], ['Destroyer’s star', 'https://warcraft.wiki.gg/wiki/A_Shattered_Path_Through_Time_(Warlords_of_Draenor)'], ['Battle star', 'https://warcraft.wiki.gg/wiki/A_Call_to_Battle_(Warlords_of_Draenor)']], 'shadowmoon-star-lore'],
     ],
   },
   {
     id: 'constellations',
     label: 'Constellations',
     entries: [
-      ['Turalyon’s Hammer', 'Khadgar names a constellation for Turalyon while on Draenor. Years later, Arator points it out in the sky above Silvermoon.',
-        [darkPortal, ['A Whisper of Warning, p. 26', 'https://bnetcmsus-a.akamaihd.net/cms/template_resource/1PZND2M7A5OY1714690946816.pdf#page=26']]],
+      ['Turalyon’s Hammer', 'Khadgar names this constellation while on Draenor. Arator points it out above Silvermoon in A Whisper of Warning, and Blood Ties describes it as barely visible from Outland. The atlas shows an illustrative pattern.',
+        [darkPortal, ['A Whisper of Warning, p. 26', 'https://bnetcmsus-a.akamaihd.net/cms/template_resource/1PZND2M7A5OY1714690946816.pdf#page=26'], bloodTies], 'turalyons-hammer'],
       ['The Staff, the Tome and the Seer', 'Medivh’s charts name three patterns in Draenor’s sky. Every 547 years, a reddish point appears inside the Tome, a comet crosses the Staff and a full moon aligns with the Seer.', [darkPortal]],
       ['A Nightborne constellation', 'The Stars’ Design describes a spellblade patterned after a cherished Nightborne constellation. The item leaves the constellation unnamed.',
         [['The Stars’ Design', 'https://www.wowhead.com/item=139559/the-stars-design']]],
       ['Ysera’s constellation', 'Stars take the shape of a dragon as Ysera’s spirit rises above the Temple of Elune in Val’sharah.',
         [['The Fate of Val’sharah', 'https://warcraft.wiki.gg/wiki/The_Fate_of_Val%27sharah']]],
       ['Shadowmoon alignments', 'Seer Kazal describes the sign of the emissary and alignments associated with arena combat, Apexis crystals and unusually capable small creatures.',
-        [['Emissary of War', 'https://warcraft.wiki.gg/wiki/Emissary_of_War_(Warlords_of_Draenor)'], ['Seer Kazal’s other omens', 'https://warcraft.wiki.gg/wiki/Constellation#Seer_Kazal']]],
+        [['Emissary of War', 'https://warcraft.wiki.gg/wiki/Emissary_of_War_(Warlords_of_Draenor)'], ['Seer Kazal’s other omens', 'https://warcraft.wiki.gg/wiki/Constellation#Seer_Kazal']], 'shadowmoon-alignments'],
     ],
   },
   {
@@ -88,7 +91,7 @@ export function addSkyCatalog(element) {
     </div>
     ${catalog.map(({ id, label, entries }, index) => `
       <section class="sky-catalog-entries" id="sky-catalog-${id}" aria-label="${label}" ${index === 0 ? '' : 'hidden'}>
-        ${entries.map(([name, description, sources]) => `<article class="sky-catalog-entry">
+        ${entries.map(([name, description, sources, record]) => `<article class="sky-catalog-entry${record ? ' stellar-record' : ''}"${record ? ` data-stellar-record="${record}" tabindex="-1"` : ''}>
           <h3>${name}</h3>
           <p>${description}</p>
           <ul aria-label="Sources">${sources.map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${label}<span aria-hidden="true"> ↗</span></a></li>`).join('')}</ul>
@@ -97,14 +100,26 @@ export function addSkyCatalog(element) {
 
   const filters = dialog.querySelectorAll('[data-sky-category]');
   const sections = dialog.querySelectorAll('.sky-catalog-entries');
-  for (const filter of filters) {
-    filter.addEventListener('click', () => {
-      for (const option of filters) option.setAttribute('aria-pressed', String(option === filter));
-      for (const section of sections) section.hidden = section.id !== filter.getAttribute('aria-controls');
-    });
+  function showCategory(id) {
+    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.getAttribute('aria-controls') === id));
+    for (const section of sections) section.hidden = section.id !== id;
   }
-  launcher.addEventListener('click', () => dialog.showModal());
+
+  function open(record) {
+    const entry = record && dialog.querySelector(`[data-stellar-record="${record}"]`);
+    if (entry) showCategory(entry.parentElement.id);
+    if (!dialog.open) dialog.showModal();
+    if (entry) {
+      entry.focus({ preventScroll: true });
+      entry.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  for (const filter of filters) {
+    filter.addEventListener('click', () => showCategory(filter.getAttribute('aria-controls')));
+  }
+  launcher.addEventListener('click', () => open());
   window.addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
   element.append(dialog);
-  return launcher;
+  return { launcher, open };
 }

@@ -1,0 +1,178 @@
+.stellar-anchor {
+  position: absolute;
+  z-index: 6;
+  top: var(--stellar-y);
+  left: var(--stellar-x);
+  transform: translate(-50%, -50%);
+}
+
+.stellar-anchor[hidden], .has-moon-focus > .stellar-anchor,
+.worlds-scene[data-handoff] > .stellar-anchor {
+  display: none;
+}
+
+.stellar-marker {
+  display: grid;
+  width: max(30px, var(--stellar-size));
+  height: max(30px, var(--stellar-size));
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #f7dfb0;
+  background: transparent;
+}
+
+.stellar-anchor button:focus-visible, .stellar-marker:focus-visible {
+  outline: 1px solid #e7bd75;
+  outline-offset: 2px;
+}
+
+.stellar-marker[data-stellar='turalyons-hammer'] {
+  width: clamp(83px, var(--stellar-size), 156px);
+  height: auto;
+}
+
+.stellar-marker canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.stellar-sun {
+  display: block;
+  width: clamp(9px, var(--stellar-size), 30px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 43% 43%, var(--star-core) 13%, var(--star-body) 48%, var(--star-edge) 74%);
+  box-shadow: 0 0 11px 2px var(--star-edge), 0 0 24px 6px color-mix(in srgb, var(--star-edge) 32%, transparent);
+  pointer-events: none;
+}
+
+[data-stellar='draenor-sun'] { --star-core: #ffc285; --star-body: #f87550; --star-edge: #a62f2c; }
+[data-stellar='argus-sun'] { --star-core: #fff4c5; --star-body: #ffca7c; --star-edge: #b47335; }
+[data-stellar='nathreza-sun'] { --star-core: #efffce; --star-body: #a9f68b; --star-edge: #4baf55; }
+[data-stellar='tarratus-sun'] { --star-core: #fffdf0; --star-body: #ffeab0; --star-edge: #e0a758; }
+
+.stellar-caption {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 145px;
+  transform: translateX(-50%);
+  color: #f7dfb0;
+  font: 600 11px/1.2 var(--sans, sans-serif);
+  text-shadow: 0 1px 6px #05070b, 0 1px 4px #05070b;
+  pointer-events: none;
+}
+
+[data-stellar='turalyons-hammer'] .stellar-caption {
+  top: 92%;
+  font: 600 clamp(13px, 1.6vw, 18px)/1.15 var(--title, Georgia, serif);
+}
+
+[data-stellar='argus-sun'] .stellar-caption, [data-stellar='nathreza-sun'] .stellar-caption {
+  top: 50%;
+  right: 100%;
+  left: auto;
+  transform: translateY(-50%);
+}
+
+.stellar-marker:hover .stellar-sun,
+.stellar-marker:focus-visible .stellar-sun,
+.stellar-marker:hover canvas,
+.stellar-marker:focus-visible canvas {
+  filter: brightness(1.3);
+}
+
+.stellar-omens {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  border-radius: 6px;
+  background: radial-gradient(ellipse, #302a265c 4%, transparent 74%);
+}
+
+.stellar-light {
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #ecd39b;
+  font: 600 10px/1.1 var(--sans, sans-serif);
+  text-shadow: 0 1px 5px #05070b, 0 1px 3px #05070b;
+}
+
+.stellar-light:hover {
+  color: #fff4d5;
+  text-decoration: underline;
+}
+
+.stellar-omen-row {
+  display: flex;
+}
+
+.stellar-omen {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+}
+
+.stellar-omen::before {
+  width: 6px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--omen-color);
+  box-shadow: 0 0 7px 1px var(--omen-color);
+  content: '';
+}
+
+.stellar-omen[data-omen='emissary']::before {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.stellar-omen:is(:hover, :focus-visible)::before {
+  filter: brightness(1.35);
+}
+
+[data-labels='off'] .stellar-caption,
+[data-labels='off'] .stellar-light { opacity: 0; }
+
+[data-labels='off'] .stellar-light:is(:hover, :focus-visible) { opacity: 1; }
+
+.stellar-record:focus {
+  outline: 1px solid #e7bd75;
+  outline-offset: -1px;
+}
+
+@media (max-width: 540px) {
+  .stellar-caption {
+    font-size: 9px;
+  }
+
+  [data-stellar='argus-sun'] .stellar-caption, [data-stellar='nathreza-sun'] .stellar-caption {
+    visibility: hidden;
+  }
+}
+
+.stellar-world-record {
+  width: clamp(13px, var(--stellar-size), 24px);
+  aspect-ratio: 1;
+  border: 1px solid #ac9aba;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #a18bb3, #51415f 57%, #171322 82%);
+  box-shadow: 0 0 10px #a38ac775;
+  pointer-events: none;
+}
+
+[data-stellar='tarratus-record']:is(:hover, :focus-visible) .stellar-world-record {
+  filter: brightness(1.3);
+}

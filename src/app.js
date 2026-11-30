@@ -341,7 +341,7 @@ function renderContext() {
     skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
       zone ? region?.name : timeway || (region?.element ? region.subtitle :
-        region?.world === 'emerald-dream' ? 'Realm of Life' : ['mardum', 'niskara'].includes(region?.id) ? 'Twisting Nether' :
+        region?.world === 'emerald-dream' ? 'Realm of Life' : (region?.netherWorld || ['mardum', 'niskara'].includes(region?.id)) ? 'Twisting Nether' :
         region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary);
   document.querySelector('#map-title').textContent = name;
   let subtitle = 'Drag to rotate. Select a region to explore.';

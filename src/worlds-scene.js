@@ -11,6 +11,7 @@ import { attachInvasionSurface, legionInvasionCharts } from './legion-invasions.
 import { addTitanAtlas, pantheon, titanLayout } from './titan-atlas.js';
 import { drawWorldConnections, projectWorldLayout } from './worlds-camera.js';
 import { addSkyCatalog } from './worlds-sky-catalog.js';
+import { addStellarLayout, stellarLayout } from './worlds-stellar-layout.js';
 
 const choices = [
   { id: 'azeroth', name: 'Azeroth', story: 'The worldsoul', seed: 37 },
@@ -355,8 +356,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
 
   const observatory = addObservatory(element);
-  const relations = addCosmicRelations(element, onSelect);
+  const skyCatalog = addSkyCatalog(element);
+  const relations = addCosmicRelations(element, onSelect, skyCatalog.open);
   const distantWorlds = addDistantWorlds(element, onSelect);
+  const positionStars = addStellarLayout(element, {
+    openRecord: skyCatalog.open,
+    openLight: () => relations.open('light'),
+    openWorld: id => distantWorlds.open(id),
+  });
   const tools = document.createElement('div');
   tools.className = 'worlds-tools';
   tools.setAttribute('aria-label', 'Worlds overlays');
@@ -365,7 +372,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   labelToggle.className = 'labels-toggle';
   labelToggle.id = 'worlds-labels-toggle';
   labelToggle.textContent = 'Labels';
-  tools.append(labelToggle, relations.launcher, distantWorlds.launcher, addSkyCatalog(element), observatory);
+  tools.append(labelToggle, relations.launcher, distantWorlds.launcher, skyCatalog.launcher, observatory);
   element.append(tools);
   const skyEvents = addAzerothSkyEvents(element);
   const cameraHome = { yaw: 0, pitch: 0, zoom: .93, panX: 0, panY: 0 };
@@ -508,8 +515,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       ? [[.930,.459], [.071,.248], [.921,.335], [.900,.760], [.915,.566], [.070,.408]]
       : [[.913,.466], [.095,.275], [.937,.333], [.785,.847], [.864,.618], [.075,.393]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
+    Object.assign(layout, stellarLayout(layout, narrow));
     positions = projectWorldLayout(layout, camera, width / height);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
+    positionStars(positions, unit, available, edition === 'retail');
     if (!sunPainted) {
       drawBody(sunArt, 'sun');
       sunPainted = true;
