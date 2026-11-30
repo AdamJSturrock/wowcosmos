@@ -2,6 +2,7 @@ import { escape } from '../src/cartography.js';
 import { amazonListing, bookPath, libraryPath } from '../src/library-paths.js';
 import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
 import { libraryHead, libraryTitle } from './library-metadata.js';
+import { readerRating } from './library-ratings.js';
 
 const categoryLabel = category => libraryCategoryLabels[category] || category;
 const creditNames = book => book.authors.join(', ');
@@ -98,6 +99,26 @@ function browseShelf(group, shelf) {
   return `<a href="${escape(libraryPath + '?' + query + '#bookshelves')}">${escape(shelf)}</a>`;
 }
 
+function bookRating(book) {
+  const rating = readerRating(book.id);
+  if (!rating) return '<p class="book-rating-empty">No reader ratings available.</p>';
+  const { score, count, sources } = rating;
+  const countLabel = value => new Intl.NumberFormat('en-GB').format(value);
+  const scoreLabel = score.toFixed(1);
+  return `<div class="book-rating">
+    <p>
+      <span class="book-rating-stars" role="img" aria-label="${scoreLabel} out of 5 stars">
+        <span aria-hidden="true">★★★★★</span><span aria-hidden="true" style="inline-size:${(score * 20).toFixed(2)}%">★★★★★</span>
+      </span>
+      <strong aria-hidden="true">${scoreLabel}/5</strong>
+      <span>${countLabel(count)} ${count === 1 ? 'reader rating' : 'reader ratings'}</span>
+    </p>
+    <ul aria-label="Rating sources">${sources.map(({ name, score, count, url }) => `<li>
+      <a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${name} <span>${score.toFixed(1)}/5 · ${countLabel(count)}</span></a>
+    </li>`).join('')}</ul>
+  </div>`;
+}
+
 function bookDetail(book) {
   const { edition } = book;
   const listing = amazonListing(book);
@@ -132,6 +153,7 @@ function bookDetail(book) {
         <div class="book-copy">
           <p class="book-category">${escape(categoryLabel(book.category))}${book.series ? ` <span aria-hidden="true">·</span> ${browseShelf('series', book.series)}` : ''}</p>
           <h1>${escape(book.title)}</h1>
+          ${bookRating(book)}
           ${book.description ? `<p class="book-description">${escape(book.description)}</p>` : ''}
           <dl class="book-edition">
             ${book.authors.length ? `<div><dt>${book.authors.length > 1 ? 'Authors' : 'Author'}</dt><dd>${book.authors.map(author => browseShelf('author', author)).join(', ')}</dd></div>` : ''}

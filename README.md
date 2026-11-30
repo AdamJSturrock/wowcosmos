@@ -62,6 +62,8 @@ The catalogue and place-to-book references live in `src/library/` as static JSON
 
 The catalogue covers prose, graphic editions, world guides, histories and tabletop material. Film and tabletop titles are shelved separately. Digital-only stories, periodical issues and duplicate reprints are generally outside the catalogue, although a collected print edition can include them.
 
+Reader ratings are snapshots of ISBN-matched records. When multiple sources are available, the score is weighted by each source’s rating count. The counts can include the same reader on multiple services. Book pages link to the individual sources, and books without a source score are left unrated.
+
 ## Deploy
 
 Cloudflare Workers serves the generated site from `dist/` and handles `/published-map`. After `npm ci`, run `npm run build` and `npx wrangler@4.169.1 deploy` from the Cloudflare account that hosts WoWCosmos.

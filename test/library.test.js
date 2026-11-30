@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { booksById, libraryBooks, libraryBookForPath, libraryCategories, placeBooks, placesForBook, renderLibraryIndex } from '../scripts/library-catalog.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
+import { readerRating } from '../scripts/library-ratings.js';
 import { amazonListing, bookPath } from '../src/library-paths.js';
 import { bookCitationPath } from '../src/library-links.js';
 import { illidanBookUrl } from '../src/lore-sources.js';
@@ -81,4 +82,23 @@ test('book and library pages describe their visible content and unique social ca
 
   assert.match(renderLibraryPage(origin, booksById.get('chronicle-volume-1')), /data-preview-provider="pdf"/);
   assert.match(renderLibraryPage(origin, booksById.get('chronicle-volume-4')), /data-preview-provider="google"/);
+});
+
+test('source ratings render on the detail page and leave unrated editions without stars', () => {
+  const origin = 'https://atlas.example';
+  const illidan = booksById.get('illidan');
+  const rating = readerRating(illidan.id);
+  assert.ok(rating.count > 0);
+  for (const book of libraryBooks) {
+    const result = readerRating(book.id);
+    if (!result) continue;
+    assert.ok(result.score >= 1 && result.score <= 5, book.id);
+    assert.equal(result.count, result.sources.reduce((total, source) => total + source.count, 0));
+    assert.ok(result.sources.every(source => source.count > 0 && new URL(source.url).protocol === 'https:'));
+  }
+  const rated = renderLibraryPage(origin, illidan);
+  assert.match(rated, /class="book-rating-stars"/);
+  assert.match(rated, /Open Library/);
+  assert.doesNotMatch(rated, /"aggregateRating"/);
+  assert.match(renderLibraryPage(origin, booksById.get('elegy-and-a-good-war')), /No reader ratings available/);
 });
