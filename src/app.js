@@ -341,7 +341,7 @@ function renderContext() {
     skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
       zone ? region?.name : timeway || (region?.element ? region.subtitle :
-        region?.world === 'emerald-dream' ? 'Realm of Life' : region?.id === 'mardum' ? 'Twisting Nether' :
+        region?.world === 'emerald-dream' ? 'Realm of Life' : ['mardum', 'niskara'].includes(region?.id) ? 'Twisting Nether' :
         region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary);
   document.querySelector('#map-title').textContent = name;
   let subtitle = 'Drag to rotate. Select a region to explore.';
@@ -389,7 +389,7 @@ function renderContext() {
   source.href = url || pathFor('world');
   document.querySelector('#artwork-button').hidden = state.worlds || Boolean(region?.generatedChart);
   document.querySelector('#map-credit').hidden = state.worlds || !image;
-  const crust = ['outland', 'mardum'].includes(region?.id);
+  const crust = ['outland', 'mardum', 'niskara'].includes(region?.id);
   const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :
     region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.';
   globeElement.setAttribute('aria-label', `Map of ${name}. ${instructions} Use plus or minus to zoom.`);
@@ -860,7 +860,7 @@ function waitForCinematicMap(shot, signal) {
     }
     const abort = () => finish(false);
     function check(now) {
-      const ready = state.worlds ? Boolean(worldsElement.querySelector('[data-world="azeroth"][data-preview-ready]')) :
+      const ready = state.worlds ? worldsElement.hasAttribute('data-scene-ready') :
         globeElement.dataset.artPlace === (shot.kind === 'world' ? 'world' : shot.id) && !globe.moving;
       if (ready && now - started > 90) finish(true);
       else frame = requestAnimationFrame(check);

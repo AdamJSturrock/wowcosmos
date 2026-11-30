@@ -1,7 +1,7 @@
 import { polygon, zoneCells } from './geometry.js';
 import { centeredView, projectSphere, subdividePath, textureBounds, wrappedLayerLefts } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
-import { khazSurfaceBounds } from './retail-dorn-surface.js';
+import { dornogalInset, khazSurfaceBounds } from './retail-dorn-surface.js';
 import { maelstromRegion } from './retail-maelstrom.js';
 
 export const worldChart = [144, 92, 922, 650];
@@ -31,13 +31,16 @@ const outlandChart = [237, 416 - outlandHeight / 2, 726, outlandHeight];
 const skywallChart = [237, 174, 726, 484];
 const mardumHeight = 726 * 673 / 1009;
 const mardumChart = [237, 416 - mardumHeight / 2, 726, mardumHeight];
+const niskaraHeight = 726 * 667 / 1000;
+const niskaraChart = [237, 416 - niskaraHeight / 2, 726, niskaraHeight];
+const crustCharts = { outland: outlandChart, mardum: mardumChart, niskara: niskaraChart };
 
 export function regionChart(region) {
   if (region.flatChart) return region.flatChart;
   if (region.surface) return chartRect(worldChart, khazSurfaceBounds(region.surface));
   if (region.world === 'skywall') return skywallChart;
   if (region.projection === 'plane') {
-    if (!region.chartSize) return region.id === 'mardum' ? mardumChart : outlandChart;
+    if (!region.chartSize) return crustCharts[region.id] || outlandChart;
     const span = 726 * region.chartSize[1] / region.chartSize[0];
     return [237, 416 - span / 2, 726, span];
   }
@@ -48,7 +51,7 @@ export function localZoneChart(region, zone) {
   const frame = regionChart(region);
   if (region.surface && (zone.id === 'isle-of-dorn' || zone.zone === 'isle-of-dorn')) {
     const dorn = chartRect(worldChart, region.surface.bounds);
-    return zone.id === 'isle-of-dorn' ? dorn : chartRect(dorn, [.24, .35, .47, .56]);
+    return zone.id === 'isle-of-dorn' ? dorn : chartRect(dorn, dornogalInset);
   }
   if (zone.bounds) {
     const bounds = chartRect(frame, zone.artBounds || zone.bounds);

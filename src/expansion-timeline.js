@@ -2,6 +2,7 @@ import { elementalPlaneCharts } from './elemental-planes.js';
 import { islandExpeditions } from './island-expeditions.js';
 import { legionInvasionCharts } from './legion-invasions.js';
 import { cavernsOfTimeBranches, cavernsOfTimeHub } from './caverns-of-time.js';
+import { playableDistantWorlds } from './playable-distant-worlds.js';
 
 export const expansions = [
   { id: 'classic', name: 'Classic', year: 2004, edition: 'classic' },
@@ -45,7 +46,7 @@ releaseYears.set('deepholm', expansionById.get('cataclysm').year);
 releaseYears.set('emerald-dream-echo', releaseYears.get('emerald-dream'));
 releaseYears.set('emerald-dream-early', releaseYears.get('emerald-dream'));
 for (const id of ['azeroth', 'kalimdor', 'eastern-kingdoms']) releaseYears.set(id, expansions[0].year);
-for (const id of ['telogrus-rift', ...legionInvasionCharts.map(chart => chart.id)]) {
+for (const id of ['telogrus-rift', 'niskara', ...[...legionInvasionCharts, ...playableDistantWorlds].map(chart => chart.id)]) {
   releaseYears.set(id, expansionById.get('legion').year);
 }
 

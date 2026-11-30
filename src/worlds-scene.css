@@ -1,6 +1,8 @@
 @import './moon-focus.css';
 @import './titan-atlas.css';
 @import './azeroth-sky-events.css';
+@import './distant-worlds.css';
+@import './worlds-sky-catalog.css';
 
 .worlds-scene {
   position: absolute;
@@ -17,12 +19,17 @@
     #080c15;
 }
 
-.worlds-scene:not([hidden]) {
+.worlds-scene:not([data-scene-ready]) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.worlds-scene:not([hidden])[data-scene-ready] {
   animation: worlds-enter 480ms ease-out both;
 }
 
 @keyframes worlds-enter {
-  from { opacity: .16; }
+  from { opacity: 0; }
   to { opacity: 1; }
 }
 
@@ -50,8 +57,7 @@
   background: none;
   text-align: center;
   transform: translate(-50%, calc(var(--world-size, 120px) * -0.5));
-  transition: top 520ms ease, left 520ms ease, width 520ms ease, transform 520ms ease,
-    opacity 380ms ease, visibility 0s;
+  transition: opacity 380ms ease, visibility 0s;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -614,7 +620,7 @@
 .nether-body-details p { margin: 0; color: #cec5d6; font-size: .93rem; }
 .worlds-nether > span {
   position: absolute;
-  top: 27%;
+  top: 12%;
   left: 32%;
   width: max-content;
   transform: translateX(-50%);

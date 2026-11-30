@@ -1,0 +1,116 @@
+.worlds-sky-catalog-launch {
+  padding: 8px 11px;
+  border: 1px solid #677587;
+  border-radius: 5px;
+  background: #101827ed;
+  color: #d7e5fa;
+  font: 600 11px/1.2 var(--sans, sans-serif);
+}
+
+.worlds-sky-catalog-launch:hover {
+  border-color: #a8c9fc;
+  color: #fff6d7;
+}
+
+.worlds-sky-catalog {
+  width: min(calc(100% - 24px), 720px);
+  cursor: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.worlds-sky-catalog > header {
+  align-items: center;
+}
+
+.sky-catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.sky-catalog-filters button {
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid #526982;
+  border-radius: 5px;
+  color: #d7e5fa;
+  background: #1a283a;
+  font: 600 13px/1.15 var(--sans, sans-serif);
+}
+
+.sky-catalog-filters button:hover {
+  background: #253950;
+}
+
+.sky-catalog-filters [aria-pressed='true'] {
+  border-color: #c89c60;
+  color: #fff0cb;
+  background: #3b3029;
+}
+
+.worlds-sky-catalog :is(a, button):focus-visible,
+.worlds-sky-catalog-launch:focus-visible {
+  outline: 2px solid #e7bd75;
+  outline-offset: 2px;
+}
+
+.sky-catalog-entries:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sky-catalog-entry {
+  padding: 11px 13px;
+  border: 1px solid #374c63;
+  border-radius: 7px;
+  background: #101827;
+}
+
+.sky-catalog-entry h3 {
+  margin: 0;
+  color: #f7dfb0;
+  font: 600 17px/1.25 var(--title, Georgia, serif);
+}
+
+.sky-catalog-entry p {
+  margin: 5px 0 7px;
+  line-height: 1.45;
+}
+
+.sky-catalog-entry ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sky-catalog-entry a {
+  color: #a9d0f5;
+  font-size: 12px;
+  line-height: 1.5;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 780px) {
+  .worlds-tools {
+    max-width: calc(100% - 20px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 540px) {
+  .sky-catalog-entries:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sky-catalog-filters button {
+    min-height: 38px;
+    padding-inline: 8px;
+  }
+}

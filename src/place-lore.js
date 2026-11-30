@@ -119,10 +119,20 @@ const entries = new Map([
     ['eredath-macaree', 'Eredath preserves the halls and ruins of eredar civilization, with traces of Argus before the Legion.',
       'The region, called Mac’Aree in the original patch guide, is a window into Velen’s past.', ['krokuun', 'the-vindicaar', 'antoran-wastes']],
     ['antoran-wastes', 'The Antoran Wastes are the Legion’s heavily fortified center on Argus.',
-      'Antorus, the Burning Throne, lies beyond its defenses. The atmosphere and terrain here show how deeply fel power altered the world.', ['krokuun', 'the-vindicaar']],
+      'The approach to Antorus leads through the Legion’s defenses.', ['antorus', 'krokuun', 'the-vindicaar']],
     ['the-vindicaar', 'The Vindicaar takes the campaign from Azeroth to Argus and serves as its command ship.',
       'The vessel connects landing points on Krokuun, Eredath and the Antoran Wastes as the campaign spreads.', ['krokuun', 'eredath-macaree', 'antoran-wastes']],
   ]),
+  ...guide('Antorus, the Burning Throne', 21245598, [
+    ['antorus', 'The Burning Legion’s fortress lies at the core of Argus.',
+      'From Light’s Breach, the raid presses into the Legion’s stronghold where Sargeras has imprisoned the worldsoul of Argus.', ['antoran-wastes', 'the-vindicaar']],
+  ]),
+  ['niskara', {
+    lead: 'Niskara is a Legion prison world in the Twisting Nether.',
+    note: 'Adventurers reached the stronghold through a demon portal to rescue captured priests and paladins.',
+    nearby: ['argus', 'mardum'],
+    source: { name: 'Crossing Legion Lines', url: 'https://www.wowhead.com/quest=43394/crossing-legion-lines' },
+  }],
   ...guide('Battle for Azeroth zone stories', 23035750, [
     ['kul-tiras', 'The sea kingdom of Kul Tiras is built on ships, shipwrights and the tidesages who guide its fleets.',
       'The campaign follows the Proudmoores to the heart of their island as the great houses confront troubles in Tiragarde, Drustvar and Stormsong.', ['boralus', 'tiragarde-sound', 'drustvar', 'stormsong-valley']],

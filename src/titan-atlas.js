@@ -20,9 +20,9 @@ const distant = [
   ['nathreza', 'Nathreza', 'Twisting Nether', 'Illidan shattered the dreadlords’ obsidian homeworld after raiding the Legion’s archive. A tiny green sun and dozens of glowing moonlets orbited its ruins. The atlas illustrates a surviving fragment.',
     ['Illidan', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'], 26],
   ['pale-lady', 'Pale Lady', 'Draenor moon', 'The larger moon seen from Shadowmoon Valley in alternate Draenor. Its cold blue glow lights much of the valley.',
-    ['Shadowmoon Valley', 'https://www.youtube.com/watch?v=HK7gTTOXdH8']],
+    ['Blizzard’s Shadowmoon Valley preview', 'https://worldofwarcraft.blizzard.com/en-us/news/14061289']],
   ['draenor-small-moon', 'Unnamed moon', 'Draenor moon', 'A smaller, darker moon is visible alongside the Pale Lady in Shadowmoon Valley. Its name is unknown.',
-    ['Shadowmoon Valley', 'https://www.youtube.com/watch?v=HK7gTTOXdH8']],
+    ['Shadowmoon Valley sky', 'https://www.youtube.com/watch?v=HK7gTTOXdH8']],
 ];
 
 export const pantheon = titans.slice(0, -1).map(([id]) => id);
@@ -80,7 +80,7 @@ export function addTitanAtlas(element) {
       drawMoon(orb, surface, { yaw: yaw * .7 + time * .00009, pitch: .08 });
       lastPaint = time;
     };
-    loadOrbTexture(id).then(texture => {
+    const ready = loadOrbTexture(id).then(texture => {
       surface = texture;
       drawMoon(orb, surface, {});
       orb.classList.add('has-orb-texture');
@@ -109,6 +109,9 @@ export function addTitanAtlas(element) {
       canvas.setAttribute('aria-label', 'Rotate the globe of ' + name);
       dialog.querySelector('h2').textContent = name;
       dialog.querySelector('p').textContent = description;
+      dialog.querySelector('.titan-surface-note').textContent = trait === 'Draenor moon'
+        ? 'Shadowmoon Valley sky reference · Drag to rotate · Scroll to zoom'
+        : 'Illustrative surface · Drag to rotate · Scroll to zoom';
       dialog.querySelectorAll('a').forEach((link, index) => {
         link.hidden = index === 0 && distant.some(entry => entry[0] === id);
         const [title, url] = [chronicle, source][index];
@@ -121,7 +124,7 @@ export function addTitanAtlas(element) {
       inspector.open(id, [-.4, .42, .77]);
     });
     element.append(button);
-    return { id, button, paint };
+    return { id, button, paint, ready };
   });
   return { bodies, close };
 }

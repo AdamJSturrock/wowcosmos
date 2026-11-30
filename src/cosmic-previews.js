@@ -36,12 +36,12 @@ function loadPlate(id) {
   const slot = {};
   plates.set(id, slot);
   const image = new Image();
-  image.onload = () => {
+  image.src = artwork.get(id);
+  slot.ready = image.decode().then(() => {
     slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') : id === 'karesh' ? image : clipRealmArtwork(image, id);
     slot.repaint?.();
     slot.repaint = null;
-  };
-  image.src = artwork.get(id);
+  }).catch(() => {});
   return slot;
 }
 
@@ -140,4 +140,5 @@ export function drawCosmicPreview(canvas, id, time) {
   }
   ctx.restore();
   if (!slot.image) slot.repaint = () => drawCosmicPreview(canvas, id, time);
+  return slot.ready;
 }

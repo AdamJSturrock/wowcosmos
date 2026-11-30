@@ -28,15 +28,19 @@ const regions = [
   ["draenor", "Draenor", "An alternate timeline", [.50, .50], [.08, .10, .92, .90], -8],
   ["argus", "Argus", "Homeworld of the eredar", [.50, .50], [.08, .10, .92, .90], "https://wow.zamimg.com/uploads/blog/images/25011-9-1-5-ptr.jpg"],
   ["mardum", "Mardum", "The Shattered Abyss · Twisting Nether", [.50, .50], [.08, .08, .94, .96], 7705],
+  ["niskara", "Niskara", "Legion prison world · Twisting Nether", [.50, .50], [.08, .08, .86, .98],
+    new URL('./niskara-map.webp', import.meta.url).href],
 ];
 
-const offworld = new Set(['outland', 'draenor', 'argus', 'mardum']);
+const offworld = new Set(['outland', 'draenor', 'argus', 'mardum', 'niskara']);
 
 export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, asset]) => {
   const image = typeof asset === 'number' ? wowheadMap(asset) : asset;
-  return { id, name, subtitle, anchor, bounds, image, art: image, world: offworld.has(id) ? id : 'azeroth',
+  const art = id === 'niskara' ? 'https://www.wowhead.com/quest=43394/crossing-legion-lines' : image;
+  return { id, name, subtitle, anchor, bounds, image, art, world: offworld.has(id) ? id : 'azeroth',
     surface: id === 'khaz-algar' ? isleOfDornSurface : undefined,
-    ...(['outland', 'mardum'].includes(id) ? { projection: 'plane' } : {}) };
+    ...(['outland', 'mardum', 'niskara'].includes(id) ? { projection: 'plane' } : {}),
+    ...(id === 'niskara' ? { description: 'The Burning Legion held prisoners on this world in the Twisting Nether.' } : {}) };
 });
 
 // Zone art uses AreaTable IDs. Positioned regions are registered with
@@ -256,4 +260,12 @@ export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =
     return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : map, image,
       ...(detachedCityChart ? { detachedCityChart: true } : {}), ...layout };
   })
-);
+).concat({
+  id: 'antorus',
+  name: 'Antorus, the Burning Throne',
+  region: 'argus',
+  parentZone: 'antoran-wastes',
+  standaloneChart: true,
+  art: 'https://worldofwarcraft.blizzard.com/en-gb/news/21245598/raid-preview-antorus-the-burning-throne',
+  image: new URL('./antorus-map.webp', import.meta.url).href,
+});

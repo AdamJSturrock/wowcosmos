@@ -247,13 +247,13 @@ function riftPortalOverlay(state, region, project, width, height) {
 function portalOverlay(state, region, project, width, height) {
   if (!region || state.edition !== 'retail') return '';
   const links = portalLinksFor(state, state.city || state.zone || region.id);
-  return links.filter(link => link.anchor).map(link => {
-      const { id, name, zone, anchor } = link;
+  return links.filter(link => link.anchor || link.detailAnchor).map(link => {
+    const { id, name, zone, anchor, detailAnchor } = link;
       const destination = portalDestination(state, link);
       if (link.destination && !destination) return '';
     const place = zone && state.catalog.zoneById.get(zone);
     const frame = place ? localZoneChart(region, place) : regionChart(region);
-    const [x, y, depth] = project(...chartPoint(frame, ...anchor));
+    const [x, y, depth] = detailAnchor ? project(...detailAnchor, true) : project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
     const label = escape(name);
     return `<g class="map-target cave-entrance midnight-portal" data-action="${destination?.kind || 'portal'}"
@@ -323,7 +323,7 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
   }).join('');
 }
 
-const crustPlanes = new Set(['outland', 'mardum']);
+const crustPlanes = new Set(['outland', 'mardum', 'niskara']);
 
 function createPlanarSurface(canvas, region) {
   if (crustPlanes.has(region.id)) return createPlanarCrust(canvas, region.id);
@@ -473,9 +473,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const isArgus = () => state.region === 'argus';
   const standaloneZone = () => state.catalog.zoneById.get(state.zone)?.standaloneChart;
 
-  const project = (x, y) => {
+  const project = (x, y, detail = false) => {
     if (flatTransform) return flatSurface?.project(x, y, ...flatTransform) || [0, 0, -1];
-    const [sx, sy, depth] = isArgus() ? argus?.project(x, y, view) || [0, 0, -1] : projectSphere(x, y, view);
+    const [sx, sy, depth] = isArgus()
+      ? (detail === true ? argus?.projectDetail(x, y, view) : argus?.project(x, y, view)) || [0, 0, -1]
+      : projectSphere(x, y, view);
     return [center[0] + sx * radius, center[1] - sy * radius, depth];
   };
   const unproject = (x, y) => isArgus() ? argus?.pick(x, y, view) : unprojectSphere(x, y, view);
@@ -531,7 +533,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     for (const [id, model] of flatCanvases) model.hidden = !plane || id !== region.id;
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
-    const nether = ['draenor', 'mardum', 'argus'].includes(world);
+    const nether = ['draenor', 'mardum', 'niskara', 'argus'].includes(world);
     const realm = region?.id === 'caverns-of-time' || region?.mapParent === 'caverns-of-time' ? 'timeways'
       : region?.element?.toLowerCase() || (['deepholm', 'telogrus-rift', 'karesh'].includes(region?.id) ? region.id : '');
     element.dataset.realm = realm;
@@ -1191,9 +1193,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (!preview) {
         preview = { surface: createPlanarCrust(canvas, destination) };
         outlandPreviews.set(canvas, preview);
-        imageAt(catalog.regionById.get(destination).image).then(image => {
+        preview.ready = imageAt(catalog.regionById.get(destination).image).then(image => {
           preview.image = image;
           preview.paint();
+          return true;
         }).catch(() => outlandPreviews.delete(canvas));
       }
       preview.paint = () => {
@@ -1202,7 +1205,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         drawCrustPreview(preview.surface, preview.image, 248, 248, view, light, destination);
       };
       preview.paint();
-      return;
+      return preview;
     }
     if (destination === 'argus') {
       let preview = argusPreviews.get(canvas);
@@ -1213,7 +1216,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       preview.paint = () => preview.surface.draw(248, 248, [121, 120], 113,
         { yaw: -.22 + yawOffset * .8, pitch: .12, scale: 1 }, light);
       preview.paint();
-      return;
+      return preview;
     }
     let preview = worldPreviews.get(canvas);
     if (!preview) {
@@ -1232,27 +1235,28 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light);
     };
     if (preview.catalog === catalog && preview.expansion === expansion) {
-      if (preview.ready) show();
-      return preview.view;
+      if (preview.textured) show();
+      return preview;
     }
     preview.catalog = catalog;
     preview.expansion = expansion;
-    preview.ready = false;
+    preview.textured = false;
     delete card.dataset.previewReady;
     const region = catalog.regionById.get(destination);
     const layers = !dream && region ? regionLayer(catalog, region).then(layer => [layer]) : Promise.resolve([]);
     const map = dream ? dreamEchoAt(catalog, expansion).then(image => ({ image })) : baseAt(catalog, region);
-    Promise.all([map, layers]).then(([base, details]) => {
+    preview.ready = Promise.all([map, layers]).then(([base, details]) => {
       if (preview.catalog !== catalog || preview.expansion !== expansion) return;
       const atmosphere = catalog.id !== 'retail' ? 'unexplored' : hasRetailFog(region) ? 'retail-unexplored' : region?.world;
       preview.surface.texture(base.image, details, atmosphere, undefined, base.fogBand);
-      preview.ready = true;
+      preview.textured = true;
       show();
       card.dataset.previewReady = '';
+      return true;
     }).catch(() => {
-      if (preview.catalog === catalog && preview.expansion === expansion) preview.catalog = undefined;
+      return false;
     });
-    return preview.view;
+    return preview;
   }
 
   function handoffWorld(pose, target, opening, complete) {

@@ -1,0 +1,17 @@
+.distant-worlds { max-width: 760px; }
+.distant-world-search { display: flex; align-items: center; gap: 10px; color: #c6d2df; font: 600 13px var(--sans, sans-serif); }
+.distant-world-search input { min-width: 0; flex: 1; padding: 7px 10px; border: 1px solid #536078; border-radius: 5px; background: #0e1524; color: #f3e7d1; font: inherit; }
+.distant-world-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(103px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.distant-world-index button { display: grid; justify-items: center; gap: 3px; width: 100%; height: 100%; min-height: 113px; padding: 7px; border: 1px solid #36455f; border-radius: 7px; color: #f2ddaf; background: #101723; cursor: pointer; }
+.distant-world-index button:is(:hover, :focus-visible) { border-color: #c9a472; background: #1d2637; }
+.distant-world-index canvas { width: 62px; height: 62px; }
+.distant-world-index strong { font: 650 14px/1.15 var(--title, Georgia, serif); }
+.distant-world-index small { color: #bbc7d7; font-size: 10px; }
+.distant-world-detail { display: flow-root; }
+.distant-world-detail h3 { margin: 12px 0 0; font: 600 27px var(--title, Georgia, serif); color: #f2ddaf; }
+.distant-world-detail canvas { float: right; width: min(35%, 180px); height: auto; margin: 0 0 10px 16px; }
+.distant-world-detail .distant-world-surface { color: #abb9cc; }
+.distant-world-detail button { padding: 7px 10px; border: 1px solid #8a7653; border-radius: 5px; background: #222838; color: #f2ddaf; font-weight: 600; cursor: pointer; }
+.distant-world-references { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 13px; }
+.distant-world-references a { color: #f2ddaf; font-size: 12px; }
+.distant-worlds [hidden] { display: none; }

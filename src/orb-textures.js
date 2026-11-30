@@ -1,3 +1,5 @@
+import { applyDraenorMoonReference } from './draenor-moon-surface.js';
+
 const size = 768;
 const titanIds = ['amanthul', 'eonar', 'norgannon', 'khazgoroth', 'golganneth', 'aggramar', 'sargeras'];
 const distantIds = ['fanlindeskor', 'nathreza', 'pale-lady', 'draenor-small-moon'];
@@ -34,7 +36,8 @@ export function loadOrbTexture(id) {
       pixels[p + 1] = data[i + 1];
       pixels[p + 2] = data[i + 2];
     }
-    return { pixels, rim: rims[titan >= 0 ? index : titanIds.length + index], mapWidth: size, mapHeight: height, ambient: .38 };
+    const texture = { pixels, rim: rims[titan >= 0 ? index : titanIds.length + index], mapWidth: size, mapHeight: height, ambient: .38 };
+    return applyDraenorMoonReference(id, texture);
   });
   textures.set(id, loading);
   return loading;

@@ -10,11 +10,11 @@ const origin = [627, 541];
 const artRadius = 756;
 const lightDirection = [-.48, .62, .76];
 const argusModel = { ...layout, origin, radius: artRadius };
-const slabWorlds = Object.fromEntries(['outland', 'mardum'].map(id => {
+const slabWorlds = Object.fromEntries(['outland', 'mardum', 'niskara'].map(id => {
   const layout = mapFragments[id];
   const [x, y, w, h] = layout.crop;
   return [id, {
-    ...layout, slab: true, fel: id === 'mardum', outland: id === 'outland',
+    ...layout, slab: true, fel: id !== 'outland', outland: id === 'outland', niskara: id === 'niskara',
     origin: [x + w / 2, y + h / 2], radius: Math.max(w, h) / 2,
     frame: regionChart({ id, projection: 'plane' }),
     elevations: layout.paths.map((_, i) => [0, -.025][i] ?? .012 + .02 * (i % 3)),
@@ -46,6 +46,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const maskStep = model => model.outland ? 5 : 10;
 const maskCode = (index, model) => (index + 1) * maskStep(model);
 const slabDepth = (index, model, relativeSize) => {
+  if (model.niskara) return index === 0 ? .18 : clamp(relativeSize * .52, .012, .05);
   if (index === 0) return model.outland ? .31 : .39;
   if (index === 1) return model.outland ? .19 : .27;
   return model.outland ? clamp(relativeSize * .50, .01, .072) : .09;
@@ -475,6 +476,16 @@ export function createArgusSurface(canvas) {
   const paintedFragment = (u, v) => fragmentAt(mask.pixels, u, v, argusModel);
   let tile;
   let lastDraw;
+  function projectArt(u, v, view) {
+    if (paintedFragment(u, v) < 0) return [0, 0, -1];
+    const point = pointOnCrust(u, v);
+    const shellRadius = gl ? argusRadiusAt(point) : argusCrustRadius;
+    if (shellRadius === null) return [0, 0, -1];
+    const [screenX, screenY, depth] = gl ? rotateCrustPoint(point, view) :
+      [point[0] - Math.sin(view.yaw), point[1] - Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch)];
+    if (depth < .065) return [0, 0, -1];
+    return [screenX * shellRadius, screenY * shellRadius, depth];
+  }
   loadArgusSkybox().then(image => {
     if (!image) return;
     renderer.skin(image);
@@ -499,15 +510,12 @@ export function createArgusSurface(canvas) {
       renderer.draw(...lastDraw);
     },
     project(x, y, view) {
-      const [u, v] = artPoint(x, y);
-      if (paintedFragment(u, v) < 0) return [0, 0, -1];
-      const point = pointOnCrust(u, v);
-      const shellRadius = gl ? argusRadiusAt(point) : argusCrustRadius;
-      if (shellRadius === null) return [0, 0, -1];
-      const [screenX, screenY, depth] = gl ? rotateCrustPoint(point, view) :
-        [point[0] - Math.sin(view.yaw), point[1] - Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch)];
-      if (depth < .065) return [0, 0, -1];
-      return [screenX * shellRadius, screenY * shellRadius, depth];
+      return projectArt(...artPoint(x, y), view);
+    },
+    projectDetail(u, v, view) {
+      if (!tile || view.scale < 2.1) return [0, 0, -1];
+      const [x, y, w, h] = tile.rect;
+      return projectArt(x + u * w, y + v * h, view);
     },
     pick(x, y, view) {
       const [sinYaw, cosYaw, sinPitch, cosPitch] = rotationFor(view);
