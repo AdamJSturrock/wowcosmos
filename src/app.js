@@ -288,11 +288,12 @@ function renderDirectory() {
     (query ? searchKey(zone.name).includes(query) : !state.worlds && (!state.region || zone.region === state.region)));
   const introduced = state.expansion.regions;
   const matchesRegion = region => searchKey(`${region.name} ${region.subtitle}`).includes(query);
-  const orderHalls = regions.filter(region => region.orderHallClass && (query ? matchesRegion(region) : !state.region))
+  const orderHalls = regions.filter(region => region.orderHallClass && (query ? matchesRegion(region) :
+    !state.region || !state.zone && !state.city && region.mapParent === state.region))
     .sort((a, b) => a.orderHallClass.localeCompare(b.orderHallClass));
   const seaIslands = regions.filter(region => region.seaIsland && (query ? matchesRegion(region) : !state.worlds && (!state.region || state.catalog.regionById.get(state.region)?.seaIsland)));
   const otherRegions = regions.filter(region => !region.seaIsland);
-  const regionalCharts = otherRegions.filter(region => !orderHalls.includes(region));
+  const regionalCharts = otherRegions.filter(region => !region.orderHallClass);
   const continents = query ? regionalCharts.filter(matchesRegion) :
     regionalCharts.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
       !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth'));

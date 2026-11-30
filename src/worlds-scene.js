@@ -47,11 +47,11 @@ const moons = [
 
 const desktop = {
   sun: [.445,.12,.13], azeroth: [.445,.423,.24],
-  'white-lady': [.355,.255,.035], 'blue-child': [.536,.27,.025],
+  'white-lady': [.355,.255,.035], 'blue-child': [.491,.287,.025],
   outland: [.778,.328,.102], draenor: [.158,.174,.105], argus: [.907,.102,.128], niskara: [.855,.198,.060], mardum: [.917,.446,.088],
   'dreadscar-rift': [.705,.368,.066],
   'emerald-dream': [.245,.30,.135], shadowlands: [.782,.647,.123],
-  skyhold: [.590,.191,.096], helheim: [.890,.735,.100],
+  skyhold: [.537,.204,.096], helheim: [.890,.735,.100],
   'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
   skywall: [.739,.487,.127], deepholm: [.263,.664,.103],
   karesh: [.616,.746,.112], predacea: [.610,.908,.105],

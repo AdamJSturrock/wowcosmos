@@ -25,6 +25,6 @@ export const distantWorldPlacements = [
   { id: 'fyzandi', desktop: [.540, .728, .048], compact: [.523, .665, .052], gate: 'azeroth' },
   { id: 'karkora', desktop: [.512, .805, .048], compact: [.458, .698, .052], gate: 'azeroth',
     note: 'Shown toward K’aresh and the Void because Dimensius attacked both worlds. The naaru T’uure saved Karkora.' },
-  { id: 'tarratus', desktop: [.924, .793, .046], compact: [.837, .753, .048], gate: 'argus',
+  { id: 'tarratus', desktop: [.963, .821, .046], compact: [.952, .811, .044], gate: 'argus',
     note: 'Shown past the lower-right Legion worlds, alongside the bright sun its keystone describes. Its plane and distance are unknown.' },
 ];
