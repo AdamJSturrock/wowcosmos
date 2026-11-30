@@ -50,7 +50,7 @@ const loreDock = document.querySelector('.place-lore-dock');
 const lorePanel = loreDock.querySelector('#place-lore');
 const loreToggle = loreDock.querySelector('#place-lore-toggle');
 const loreFooter = lorePanel.querySelector('.place-lore-footer');
-const paintLoreGallery = createLoreGallery(lorePanel.querySelector('.place-lore-media'));
+const loreGallery = createLoreGallery(lorePanel.querySelector('.place-lore-media'));
 const loreReferences = lorePanel.querySelector('.place-lore-references');
 const capitalsPreference = 'atlas-surface-capitals';
 const capitalToggle = document.querySelector('#capitals-toggle');
@@ -464,7 +464,10 @@ function setPlaceLore(open, moveFocus = true) {
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
   if (open) renderPlaceLore();
-  else share.close();
+  else {
+    share.close();
+    loreGallery.close();
+  }
   if (moveFocus) loreToggle.focus({ preventScroll: true });
 }
 
@@ -504,7 +507,7 @@ function renderPlaceLore() {
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${exploration}`;
   const media = placeMedia({ id, place, region, catalog, expansion, source, loreSources: references });
-  paintLoreGallery(media);
+  loreGallery.render(media);
   loreReferences.hidden = !media.references.length;
   renderLoreReferences(loreReferences.querySelector('.lore-references'), media.references);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;

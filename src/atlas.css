@@ -527,6 +527,27 @@ button { cursor: pointer; }
 }
 [data-labels="off"] .globe-overlay :is(.region-label-pin, .region-pin-hit) { visibility: visible; }
 
+.globe-hover-label {
+  position: absolute;
+  z-index: 6;
+  max-width: calc(100% - 16px);
+  padding: 4px 9px;
+  border: 1px solid var(--chrome-edge, #79678f);
+  border-radius: 6px;
+  background: var(--chrome-panel, #171120);
+  color: var(--chrome-text, #f4eafa);
+  box-shadow: 0 3px 12px #08050e82;
+  font: 600 12px/1.35 var(--sans, sans-serif);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+[data-labels="off"] .globe-hover-label[data-visible] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .globe-hover-label { transition: none; } }
+
+
 .wandering-isle-route {
   fill: none;
   stroke: #f2d496;

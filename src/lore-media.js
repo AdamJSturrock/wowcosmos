@@ -65,25 +65,6 @@ export function loreReferences(sources) {
   });
 }
 
-const chartProviders = {
-  'wow.zamimg.com': 'Wowhead',
-  'gearhunter.net': 'GearHunter',
-  'wowforeveratlas.com': 'WoW Forever Atlas',
-  'warcraft.wiki.gg': 'Warcraft Wiki',
-  'forever.azerpug.com': 'AzerPUG',
-};
-
-function chartArtwork(place, name, article) {
-  if (!place?.image) return;
-  const link = readableReference(place.art) || readableReference(place.source) || readableReference(article);
-  const imageProvider = chartProviders[new URL(place.image, import.meta.url).hostname];
-  const sourceProvider = place.art && chartProviders[new URL(place.art, import.meta.url).hostname];
-  const provider = imageProvider || sourceProvider;
-  const credit = place.generatedChart ? 'WoWCosmos · Illustrated map'
-    : provider ? `Blizzard map via ${provider}` : 'Atlas map artwork';
-  return { image: place.image, name: `Map of ${name}`, credit, url: link?.href, chart: true };
-}
-
 export function placeMedia({ id, place, region, catalog, expansion, source, loreSources = [] }) {
   const modernEversong = catalog.id === 'retail' && (!place?.region || place.region === 'quelthalas' || place.region === 'eversong-woods');
   const modernSilvermoon = place?.zone === 'eversong-woods' && catalog.id === 'retail' && expansion.id === 'midnight';
@@ -93,27 +74,21 @@ export function placeMedia({ id, place, region, catalog, expansion, source, lore
   const frames = [];
   const key = place?.region ? place.region + '/' + id : id;
   const wikiImage = wikiLoreMedia[key];
-  if (art) frames.push({ image: asset(`lore-${art[0]}`), name: place?.name || id, credit: blizzard, url: blizzardMedia + art[1] });
+  if (art) {
+    const url = blizzardMedia + art[1];
+    frames.push({ image: asset(`lore-${art[0]}`), fullImage: url, name: place?.name || id, credit: blizzard, url });
+  }
   if (wikiImage?.[0]) {
-    const [image, file, , author] = wikiImage;
-    frames.push({ image, name: place.name, url: file, credit: `${author} · Warcraft Wiki` });
+    const [thumbnail, file, , author, title, localImage] = wikiImage;
+    const fullImage = thumbnail.replace(/\/thumb\/([^/]+)\/[^/?]+/, '/$1');
+    frames.push({ image: localImage ? asset(localImage) : thumbnail, fullImage, name: title || place?.name || id, url: file, credit: `${author} · Warcraft Wiki` });
   }
   if (id === 'mardum') {
     const [name, url] = mardumSkyImage;
     frames.push({ image: url, name, url, credit: 'Blizzard screenshot via Wowhead' });
   }
-  if (id === 'worlds') {
-    const image = asset(`social-galaxy-${expansion.id}`);
-    frames.push({ image, name: `Great Dark Beyond in ${expansion.name}`, credit: 'WoWCosmos atlas view', url: image });
-  }
-  const chart = chartArtwork(place, place?.name, wikiImage?.[2]) || chartArtwork(region, region?.name, wikiLoreMedia[region?.id]?.[2]) ||
-    (id !== 'worlds' && chartArtwork(catalog, 'Azeroth'));
-  if (chart) frames.push(chart);
-  const onAzeroth = id !== 'worlds' && (place?.world || region?.world || 'azeroth') === 'azeroth';
-  const fallback = onAzeroth ? {
-    image: asset('retail-world'), name: 'Map of Azeroth', credit: 'Blizzard map', chart: true,
-  } : unchartedArtwork;
-  if (!frames.length) frames.push(fallback);
+  const world = place?.world || region?.world;
+  if (!frames.length && world && world !== 'azeroth') frames.push(unchartedArtwork);
 
   const refs = (verifiedReferences[id] || []).filter(url =>
     url !== 'https://www.wowhead.com/zone=15968/eversong-woods' || modernEversong);
@@ -125,7 +100,7 @@ export function placeMedia({ id, place, region, catalog, expansion, source, lore
     [undefined, place?.source],
     [undefined, place?.art],
   ]);
-  return { frames, fallback, references };
+  return { frames, references };
 }
 
 export function renderLoreReferences(container, references) {
@@ -148,40 +123,99 @@ export function renderLoreReferences(container, references) {
   }));
 }
 
+function setArtworkCredit(container, frame) {
+  if (!frame.url) {
+    container.textContent = frame.credit;
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = frame.url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = frame.credit + ' ↗';
+  container.replaceChildren(link);
+}
+
 export function createLoreGallery(container) {
   const figure = document.createElement('figure');
   figure.className = 'lore-gallery';
-  figure.innerHTML = `<div class="lore-gallery-art"><img alt="" decoding="async" referrerpolicy="no-referrer"></div>
+  figure.hidden = true;
+  figure.innerHTML = `<div class="lore-gallery-art">
+    <img alt="" decoding="async" referrerpolicy="no-referrer">
+    <button class="lore-art-size" type="button" aria-label="Expand artwork" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6"/></svg>
+    </button>
+  </div>
     <figcaption><span></span><div class="lore-gallery-controls">
       <button type="button" aria-label="Previous lore image">‹</button>
       <span aria-live="polite"></span>
       <button type="button" aria-label="Next lore image">›</button>
     </div></figcaption>`;
   container.append(figure);
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lore-art-dialog';
+  dialog.setAttribute('aria-label', 'Expanded lore artwork');
+  dialog.innerHTML = `<button class="lore-art-size" type="button" aria-label="Close expanded artwork" autofocus>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6 6m0-6v6h6M4 20l6-6m0 6v-6H4"/></svg>
+  </button>
+  <figure><img alt="" decoding="async" referrerpolicy="no-referrer"><figcaption></figcaption></figure>`;
+  document.body.append(dialog);
+
   const picture = figure.querySelector('img');
   const credit = figure.querySelector('figcaption > span');
+  const expand = figure.querySelector('.lore-art-size');
+  const expandedPicture = dialog.querySelector('img');
+  const expandedCredit = dialog.querySelector('figcaption');
   const controls = figure.querySelector('.lore-gallery-controls');
   const [previous, next] = controls.querySelectorAll('button');
   const position = controls.querySelector('span');
   const unavailable = new Set();
-  let frames;
+  let frames = [];
   let index = 0;
   let key;
-  let fallback;
+
+  expand.addEventListener('click', () => {
+    const frame = frames[index];
+    if (!frame) return;
+    expandedPicture.alt = frame.name;
+    expandedPicture.src = frame.image;
+    setArtworkCredit(expandedCredit, frame);
+    dialog.showModal();
+    if (frame.fullImage && frame.fullImage !== frame.image) {
+      const original = new Image();
+      original.referrerPolicy = 'no-referrer';
+      original.src = frame.fullImage;
+      original.decode().then(() => {
+        if (dialog.open && frames[index] === frame) expandedPicture.src = original.src;
+      }).catch(() => {});
+    }
+  });
+  function close() {
+    if (dialog.open) dialog.close();
+  }
+  dialog.querySelector('button').addEventListener('click', close);
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) expandedPicture.removeAttribute('src');
+  });
+  expandedPicture.addEventListener('error', () => {
+    const frame = frames[index];
+    if (dialog.open && frame && expandedPicture.src !== frame.image) expandedPicture.src = frame.image;
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) close();
+  });
 
   function update() {
     const frame = frames[index];
-    figure.toggleAttribute('data-chart', Boolean(frame.chart));
+    figure.hidden = !frame;
+    if (!frame) {
+      picture.removeAttribute('src');
+      return;
+    }
     picture.alt = frame.name;
     picture.src = frame.image;
-    if (frame.url) {
-      const link = document.createElement('a');
-      link.href = frame.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = frame.credit + ' ↗';
-      credit.replaceChildren(link);
-    } else credit.textContent = frame.credit;
+    setArtworkCredit(credit, frame);
     position.textContent = `${index + 1} / ${frames.length}`;
     controls.hidden = frames.length < 2;
   }
@@ -198,23 +232,23 @@ export function createLoreGallery(container) {
     move(event.key === 'ArrowLeft' ? -1 : 1);
   });
   picture.addEventListener('error', () => {
-    unavailable.add(frames[index].image);
+    const current = frames[index];
+    if (!current) return;
+    unavailable.add(current.image);
     frames = frames.filter(frame => !unavailable.has(frame.image));
-    if (!frames.length && fallback && !unavailable.has(fallback.image)) frames = [fallback];
-    if (!frames.length) return void (figure.hidden = true);
-    index = Math.min(index, frames.length - 1);
+    index = Math.max(0, Math.min(index, frames.length - 1));
     update();
   });
 
-  return ({ frames: entries, fallback: spare }) => {
+  function render({ frames: entries }) {
     const revision = JSON.stringify(entries);
-    fallback = spare;
     if (revision === key) return;
+    close();
     key = revision;
     frames = entries.filter(frame => !unavailable.has(frame.image));
-    if (!frames.length && fallback && !unavailable.has(fallback.image)) frames = [fallback];
     index = 0;
-    figure.hidden = !frames.length;
-    if (frames.length) update();
-  };
+    update();
+  }
+
+  return { render, close };
 }

@@ -364,6 +364,10 @@ function createPlanarSurface(canvas, region) {
 export function createGlobe(element, state, onSelect, onArtFailure, onAscend, onPlacement, onPlacementSelect) {
   const canvas = element.querySelector('canvas');
   const overlay = element.querySelector('svg');
+  const hoverLabel = document.createElement('span');
+  hoverLabel.className = 'globe-hover-label';
+  hoverLabel.setAttribute('aria-hidden', 'true');
+  element.append(hoverLabel);
   const flatCanvases = new Map();
   const flatSurfaces = new Map();
 
@@ -1713,6 +1717,30 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     pointers.set(event.pointerId, [event.clientX, event.clientY]);
   });
 
+  function showHoverLabel(name, clientX, clientY) {
+    if (!name || state.layoutEditing || !element.closest('[data-labels="off"]')) {
+      hoverLabel.removeAttribute('data-visible');
+      return;
+    }
+    const { left, top, width } = element.getBoundingClientRect();
+    if (hoverLabel.textContent !== name) hoverLabel.textContent = name;
+    const edge = Math.min(width / 2, hoverLabel.offsetWidth / 2 + 6);
+    hoverLabel.style.left = `${Math.max(edge, Math.min(width - edge, clientX - left))}px`;
+    hoverLabel.style.top = `${Math.max(26, clientY - top - 12)}px`;
+    hoverLabel.setAttribute('data-visible', '');
+  }
+
+  const clearHoverLabel = () => showHoverLabel();
+  element.addEventListener('pointerleave', clearHoverLabel);
+  element.addEventListener('pointerdown', clearHoverLabel);
+  element.addEventListener('focusout', clearHoverLabel);
+  element.addEventListener('focusin', event => {
+    const target = event.target.closest('[data-action], .argus-formation-body, .nether-body-hotspot');
+    if (!target?.matches(':focus-visible')) return;
+    const { left, top, width } = target.getBoundingClientRect();
+    showHoverLabel(target.getAttribute('aria-label'), left + width / 2, top);
+  });
+
   element.addEventListener('pointermove', event => {
     if (layoutDrag?.pointer === event.pointerId) {
       const point = placementPoint(event.clientX, event.clientY);
@@ -1727,7 +1755,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const y = event.clientY;
     if (!before) {
       if (event.pointerType !== 'touch') {
-        element.classList.toggle('over-land', Boolean(event.target.closest('[data-action]') || landAt(x, y)));
+        const target = event.target.closest('[data-action], .argus-formation-body, .nether-body-hotspot');
+        const action = target ? null : landAt(x, y);
+        element.classList.toggle('over-land', Boolean(target || action));
+        const place = action && (action[0] === 'region' ? state.catalog.regionById : state.catalog.zoneById).get(action[1]);
+        showHoverLabel(target?.getAttribute('aria-label') || place?.name, x, y);
       }
       return;
     }
@@ -1763,6 +1795,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   element.addEventListener('wheel', event => {
     event.preventDefault();
+    clearHoverLabel();
     if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
       const factor = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
       rotate(-(event.deltaX || event.deltaY) * factor, 0);

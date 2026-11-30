@@ -155,10 +155,14 @@
   filter: brightness(1.35);
 }
 
+
+:is(.stellar-caption, .stellar-omens-title) { transition: opacity 150ms ease; }
 [data-labels='off'] .stellar-caption,
 [data-labels='off'] .stellar-omens-title { opacity: 0; }
 
+[data-labels='off'] .stellar-anchor:is(:hover, :focus-visible):not(:disabled) > .stellar-caption,
 [data-labels='off'] .stellar-omens-title:is(:hover, :focus-visible) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { :is(.stellar-caption, .stellar-omens-title) { transition: none; } }
 
 .stellar-record:focus {
   outline: 1px solid #e7bd75;
