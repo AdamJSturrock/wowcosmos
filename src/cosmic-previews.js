@@ -37,7 +37,7 @@ function loadPlate(id) {
   plates.set(id, slot);
   const image = new Image();
   image.onload = () => {
-    slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') : clipRealmArtwork(image, id);
+    slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') : id === 'karesh' ? image : clipRealmArtwork(image, id);
     slot.repaint?.();
     slot.repaint = null;
   };

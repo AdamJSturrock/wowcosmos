@@ -1,5 +1,6 @@
 import { composeChart } from './map-projection.js';
 import { whirlpoolTexture } from './game-maps.js';
+import { paintedOcean } from './ocean-texture.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
 
 const vertexSource = `
@@ -11,6 +12,9 @@ const vertexSource = `
 
 const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.30] : [1.72, 3.15]);
 const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
+// Blend before the Mercator chart reaches its edge at sin(latitude) ≈ .917.
+const polarBlend = [.887, .911];
+const polarPigment = () => paintedOcean({ width: 1024, height: 512 });
 const tau = Math.PI * 2;
 // Texture-longitude center and half-width, in turns. The default reproduces
 // the original Retail cloud field for callers without registered coastlines.
@@ -45,6 +49,7 @@ const fragmentSource = `
   uniform sampler2D regionalMap;
   uniform sampler2D localMap;
   uniform sampler2D nativeMap;
+  uniform sampler2D polarMap;
   uniform vec4 regionalRect;
   uniform vec4 localRect;
   uniform vec4 nativeRect;
@@ -129,6 +134,14 @@ const fragmentSource = `
         art = art * (1.0 - detail.a * nativeMix) + detail.rgb * nativeMix;
       }
     }
+    if (abs(north) > ${polarBlend[0]}) {
+      // Sample ocean directly on the sphere outside the painted chart.
+      vec2 pole = vec2(0.5, step(north, 0.0));
+      vec2 oceanUV = vec2(uv.x, 0.5 - asin(north) / 3.14159265);
+      vec3 pigment = texture2D(polarMap, oceanUV).rgb - texture2D(polarMap, pole).rgb;
+      vec3 cap = texture2D(atlas, pole).rgb + pigment;
+      art = mix(art, cap, smoothstep(${polarBlend[0]}, ${polarBlend[1]}, abs(north)));
+    }
     vec3 point = vec3(xy.x * cos(yaw) + sourceZ * sin(yaw), sourceY,
                       sourceZ * cos(yaw) - xy.x * sin(yaw));
     art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
@@ -195,7 +208,7 @@ function gpuSurface(canvas) {
   gl.enableVertexAttribArray(attribute);
   const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
-  const textures = ['atlas', 'regionalMap', 'localMap', 'nativeMap'].map((name, index) => {
+  const textures = ['atlas', 'regionalMap', 'localMap', 'nativeMap', 'polarMap'].map((name, index) => {
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + index);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -213,12 +226,13 @@ function gpuSurface(canvas) {
   let visibility = [];
   let nativeReveal;
   const lastImages = [];
+  const cap = polarPigment();
 
   return {
     texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
       gl.uniform2fv(locations.fogBand, band);
       gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
-      const inputs = [base, details[0]?.image, details[1]?.image, native?.image];
+      const inputs = [base, details[0]?.image, details[1]?.image, native?.image, cap];
       inputs.forEach((image, index) => {
         if (!image || image === lastImages[index]) return;
         gl.activeTexture(gl.TEXTURE0 + index);
@@ -269,6 +283,8 @@ function softwareSurface(canvas) {
   const context = canvas.getContext('2d');
   const texture = document.createElement('canvas');
   const source = texture.getContext('2d', { willReadFrequently: true });
+  const cap = polarPigment();
+  const capPixels = cap.getContext('2d').getImageData(0, 0, cap.width, cap.height).data;
   let pixels;
   let frame;
   let vortex = whirlpoolTexture;
@@ -348,6 +364,7 @@ function softwareSurface(canvas) {
           let green = 79;
           let blue = 88;
           if (pixels) {
+            const north = y * pitchCosine + z * pitchSine;
             const point = unprojectSphere(x, y, view, pitchCosine, pitchSine);
             let u = (point[0] - left) / span;
             let v = (point[1] - top) / depth;
@@ -385,22 +402,35 @@ function softwareSurface(canvas) {
                 blue += (nativePixels[localPixel + 2] - blue) * weight;
               }
             }
+            const polar = Math.abs(north);
+            const capMix = polar > polarBlend[0] ? smoothStep(polarBlend[0], polarBlend[1], polar) : 0;
+            if (capMix > 0) {
+              const latitude = Math.asin(Math.max(-1, Math.min(1, north)));
+              const capX = Math.min(cap.width - 1, Math.max(0, Math.floor(u * cap.width)));
+              const capY = Math.round((.5 - latitude / Math.PI) * (cap.height - 1));
+              const pigment = (capY * cap.width + capX) * 4;
+              const pole = north > 0 ? 0 : 1;
+              const capEdge = pole * (cap.height - 1) * cap.width * 4;
+              const atlasEdge = (pole * (texture.height - 1) * texture.width + Math.floor(texture.width / 2)) * 4;
+              red += (pixels[atlasEdge] + capPixels[pigment] - capPixels[capEdge] - red) * capMix;
+              green += (pixels[atlasEdge + 1] + capPixels[pigment + 1] - capPixels[capEdge + 1] - green) * capMix;
+              blue += (pixels[atlasEdge + 2] + capPixels[pigment + 2] - capPixels[capEdge + 2] - blue) * capMix;
+            }
             if (dream) {
               const longitude = u * tau;
-              const latitude = Math.asin(Math.max(-1, Math.min(1, y * pitchCosine + z * pitchSine)));
+              const latitude = Math.asin(Math.max(-1, Math.min(1, north)));
               const curve = Math.sin(latitude * 9 + longitude * 2 + driftX) * 1.8;
               const folds = .5 + .26 * Math.sin(longitude * 6 - latitude * 8 + curve + driftY)
                 + .14 * Math.sin(longitude * 13 + latitude * 22 + curve)
                 + .08 * Math.cos(longitude * 24 - latitude * 41 + driftX);
-              const mist = .39 * smoothStep(.43, .82, folds);
+              const mist = .39 * smoothStep(.43, .82, .5 + (folds - .5) * (1 - capMix));
               red += (135 - red) * mist;
               green += (245 - green) * mist;
               blue += (181 - blue) * mist;
             } else if (fog) {
               const longitude = Math.PI - u * tau;
               const offset = Math.abs(u - fogCenter);
-              const latitude = Math.asin(Math.max(-1, Math.min(1, y * pitchCosine + z * pitchSine)));
-              const polar = Math.abs(Math.sin(latitude));
+              const latitude = Math.asin(Math.max(-1, Math.min(1, north)));
               const coverage = retailFog
                 ? (1 - smoothStep(fogRadius * .63, fogRadius, Math.min(offset, 1 - offset))) *
                   (1 - smoothStep(.83, .98, polar))
@@ -409,7 +439,7 @@ function softwareSurface(canvas) {
                 const folds = .54 + .23 * Math.sin(longitude * 13 + latitude * 8 + driftX)
                   + .14 * Math.sin(longitude * 27 - latitude * 15 + driftY * 1.5)
                   + .09 * Math.sin(longitude * 44 + latitude * 19 + driftX + driftY);
-                const opacity = .64 * coverage * smoothStep(.25, .79, folds);
+                const opacity = .64 * coverage * smoothStep(.25, .79, .54 + (folds - .54) * (1 - capMix));
                 red += (204 - red) * opacity;
                 green += (207 - green) * opacity;
                 blue += (191 - blue) * opacity;

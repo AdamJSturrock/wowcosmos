@@ -35,7 +35,7 @@ const moons = [
 const desktop = {
   sun: [.445,.12,.13], azeroth: [.445,.423,.24],
   'white-lady': [.355,.255,.035], 'blue-child': [.536,.27,.025],
-  outland: [.778,.328,.102], draenor: [.145,.195,.105], argus: [.907,.102,.128],
+  outland: [.778,.328,.102], draenor: [.158,.213,.105], argus: [.907,.102,.128],
   'emerald-dream': [.245,.30,.135], shadowlands: [.665,.62,.143],
   'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
   skywall: [.695,.474,.127], deepholm: [.263,.664,.103],
@@ -43,14 +43,14 @@ const desktop = {
   'caverns-of-time': [.664,.167,.075], 'telogrus-rift': [.658,.835,.092],
 };
 const compact = {
-  sun: [.44,.133,.15], azeroth: [.425,.447,.30],
+  sun: [.425,.133,.135], azeroth: [.425,.447,.30],
   'white-lady': [.30,.302,.040], 'blue-child': [.55,.31,.030],
-  outland: [.774,.278,.104], draenor: [.151,.185,.123], argus: [.914,.132,.112],
+  outland: [.774,.278,.104], draenor: [.151,.207,.113], argus: [.914,.132,.112],
   'emerald-dream': [.153,.303,.16], shadowlands: [.756,.623,.18],
-  'throne-of-the-tides': [.202,.438,.112], firelands: [.658,.366,.133],
+  'throne-of-the-tides': [.242,.457,.109], firelands: [.658,.366,.133],
   skywall: [.78,.472,.165], deepholm: [.245,.613,.125],
-  karesh: [.457,.729,.125], predacea: [.498,.896,.122],
-  'caverns-of-time': [.572,.143,.085], 'telogrus-rift': [.606,.850,.087],
+  karesh: [.458,.671,.115], predacea: [.498,.812,.111],
+  'caverns-of-time': [.578,.204,.073], 'telogrus-rift': [.698,.786,.086],
 };
 const historical = {
   ...desktop, sun: [.49,.14,.19], azeroth: [.49,.48,.39],
@@ -426,7 +426,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }
 
   const isVisible = () => !element.hidden && !document.hidden && element.clientWidth > 0 && element.clientHeight > 0;
-  const canAnimate = () => isVisible() && !reducedMotion.matches && !element.matches('.has-moon-focus, [data-sky-event-open]');
+  const canAnimate = () => isVisible() && !reducedMotion.matches && !element.classList.contains('has-moon-focus');
   const moonViews = new Map();
 
   function paintSatellite(moon, time) {
@@ -494,7 +494,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const height = element.clientHeight;
     const narrow = width < 690 && height > width * 0.78;
     const startingLayout = available.size > 2 ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
-    const outlandMoons = narrow ? [[.877,.260,.039], [.738,.217,.023], [.870,.366,.032]]
+    const outlandMoons = narrow ? [[.837,.283,.039], [.738,.218,.023], [.885,.367,.032]]
       : [[.860,.294,.044], [.744,.246,.027], [.862,.384,.034]];
     const layout = { ...startingLayout, ...titanLayout(narrow),
       ...Object.fromEntries(outlandMoons.map((position, index) => ['outland-body-' + index, position])) };
@@ -503,8 +503,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     }
     // World placements suggest their environments and leave the rift origins visible.
     const invasionLayout = narrow
-      ? [[.930,.459], [.071,.248], [.921,.335], [.902,.820], [.915,.566], [.070,.408]]
-      : [[.913,.466], [.095,.275], [.937,.333], [.699,.846], [.864,.618], [.075,.393]];
+      ? [[.930,.459], [.071,.248], [.921,.335], [.900,.760], [.915,.566], [.070,.408]]
+      : [[.913,.466], [.095,.275], [.937,.333], [.785,.847], [.864,.618], [.075,.393]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
     positions = projectWorldLayout(layout, camera, width / height);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
@@ -581,7 +581,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (!cameraFrame) cameraFrame = requestAnimationFrame(() => { cameraFrame = undefined; resize(); });
   };
   const setZoom = value => { camera.zoom = Math.min(2.1, Math.max(.55, value)); };
-  const inputBlocked = () => element.inert || element.matches('.has-moon-focus, [data-sky-event-open]') || element.querySelector('dialog[open]');
+  const inputBlocked = () => element.inert || element.classList.contains('has-moon-focus') || element.querySelector('dialog[open]');
   element.addEventListener('pointerdown', event => {
     if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset')) return;
     if (!pointers.size) suppressClick = false;

@@ -28,17 +28,17 @@ const distant = [
 export const pantheon = titans.slice(0, -1).map(([id]) => id);
 
 export function titanLayout(compact) {
-  const [x, y, width, height] = compact ? [.213, .642, .158, .191] : [.210, .622, .158, .208];
+  const [x, y, width, height] = compact ? [.176, .668, .136, .172] : [.210, .622, .158, .208];
   const layout = Object.fromEntries(pantheon.map((id, index) => {
     const angle = -1.12 + index * .545;
     return [id, [x - Math.cos(angle) * width, y + Math.sin(angle) * height, compact ? .050 : .052]];
   }));
   layout.sargeras = compact ? [.795, .092, .057] : [.807, .123, .057];
   Object.assign(layout, compact ? {
-    'fanlindeskor': [.065,.126,.065], nathreza: [.918,.255,.071],
-    'pale-lady': [.217,.099,.033], 'draenor-small-moon': [.272,.076,.022],
+    'fanlindeskor': [.077,.128,.062], nathreza: [.949,.253,.059],
+    'pale-lady': [.260,.158,.033], 'draenor-small-moon': [.307,.110,.022],
   } : {
-    'fanlindeskor': [.078,.145,.064], nathreza: [.944,.233,.073],
+    'fanlindeskor': [.065,.137,.064], nathreza: [.944,.233,.073],
     'pale-lady': [.222,.092,.039], 'draenor-small-moon': [.262,.066,.023],
   });
   return layout;

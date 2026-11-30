@@ -551,7 +551,7 @@ button { cursor: pointer; }
   pointer-events: none;
   display: none;
 }
-[data-realm]:not([data-realm=""]) .realm-sky { display: block; }
+[data-realm]:not([data-realm=""], [data-realm="air"]) .realm-sky { display: block; }
 .realm-sky::before, .realm-sky::after {
   content: "";
   position: absolute;
@@ -561,16 +561,16 @@ button { cursor: pointer; }
 }
 [data-realm="deepholm"] {
   --realm-light: #be9360;
-  --realm-atmosphere: radial-gradient(ellipse at 75% 90%, #614130 0%, transparent 54%), radial-gradient(ellipse at 15% 30%, #5b4b38, #0d101d 68%);
+  --realm-atmosphere: url('./realm-earth-sky.webp');
 }
 [data-realm="water"] {
   --realm-light: #b9efee;
-  --realm-atmosphere: conic-gradient(from 148deg at 43% -24%, #57d2d58c, #11476a40 5deg, #61d7de4d 13deg, #134b62 22deg, #4ab6da45 29deg, #0d1936 47deg, #0a162d 90deg), radial-gradient(ellipse at top, #137a91, #030c19 78%);
+  --realm-atmosphere: url('./realm-water-sky.webp');
   --realm-overlay: repeating-radial-gradient(ellipse at 45% -45%, transparent 0 5.2%, #75dfe720 5.6% 5.9%, transparent 6.3% 7.2%);
 }
 [data-realm="fire"] {
   --realm-light: #ffb65a;
-  --realm-atmosphere: radial-gradient(ellipse at 67% 104%, #a53217 0%, transparent 47%), radial-gradient(ellipse at 27% 65%, #592417, #170e19 65%);
+  --realm-atmosphere: url('./realm-fire-sky.webp');
   --realm-overlay: radial-gradient(ellipse at 67% 81%, #ff71302b, transparent 43%), radial-gradient(ellipse at 19% 61%, #fe671c3e, transparent 29%);
 }
 [data-realm="telogrus-rift"], [data-realm="karesh"] {
@@ -583,6 +583,9 @@ button { cursor: pointer; }
   --realm-atmosphere: url('./timeways-sky.webp');
   --realm-overlay: radial-gradient(ellipse at 62% 55%, #bc32d529, transparent 54%);
 }
+[data-realm="deepholm"] .realm-sky::before,
+[data-realm="water"] .realm-sky::before,
+[data-realm="fire"] .realm-sky::before { background-size: 100% 100%; }
 .realm-sky::before { background-image: var(--realm-atmosphere); animation: realm-drift 49s ease-in-out infinite alternate; }
 .realm-sky::after { background-image: var(--realm-overlay); animation: realm-drift 23s ease-in-out infinite alternate-reverse; }
 .realm-sky i {
@@ -597,7 +600,19 @@ button { cursor: pointer; }
 }
 [data-realm="deepholm"] .realm-sky i { border-radius: 0; transform: rotate(42deg); }
 [data-realm="water"] .realm-sky i { background: transparent; border: 1px solid var(--realm-light); }
-[data-realm="karesh"] .realm-sky { background: radial-gradient(ellipse at 82% 26%, #a959cc68, #534bab22 4%, transparent 16%); }
+[data-realm="karesh"] .realm-sky i:last-child {
+  left: 81%; top: 26%;
+  width: 26px; height: 2px;
+  background: #d599ff;
+  box-shadow: 0 0 12px 4px #9468d992;
+  animation: unknown-light 12s ease-in-out infinite alternate;
+  transform: rotate(-15deg);
+}
+[data-realm="karesh"] .realm-sky i:last-child::after {
+  content: ""; position: absolute; inset: -9px 12px;
+  background: linear-gradient(transparent, #d1a4f5, transparent);
+}
+@keyframes unknown-light { from { opacity: .5; } to { opacity: .9; } }
 @keyframes realm-drift {
   from { transform: translate(-2%, -1%) scale(1.07); opacity: .84; }
   to { transform: translate(2%, 1%) scale(1.12); opacity: 1; }

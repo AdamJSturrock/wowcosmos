@@ -207,7 +207,7 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
     paint.globalCompositeOperation = 'source-over';
   }
   const water = sourceCoasts.flatMap(({ place }) => nativeCoastRings(place.id, localZoneChart(region, place), 'water') || []);
-  if (water.length) paintWater(paint, water, rect, density, paintedOcean());
+  if (water.length) paintWater(paint, water, rect, paintedOcean());
   for (const data of sourceCoasts) {
     paintTile(paint, map, stencil, data, region, targetById.get(data.place.id), rect, density, false);
   }
@@ -234,18 +234,27 @@ export function composeZoneMosaics(layers, rect, wrap = false) {
 }
 
 
-function paintWater(paint, rings, rect, density, ocean) {
-  const [left, top, width] = rect;
+function paintWater(paint, rings, rect, ocean) {
+  const [left, top, width, height] = rect;
   const [worldX, worldY, worldWidth, worldHeight] = textureBounds;
   const nearestWorld = Math.round((left + width / 2 - worldX - worldWidth / 2) / worldWidth);
-  paint.save();
-  trace(paint, rings, rect, paint.canvas.width, paint.canvas.height);
-  paint.clip();
+  const water = document.createElement('canvas');
+  water.width = Math.ceil(paint.canvas.width / 2);
+  water.height = Math.ceil(paint.canvas.height / 2);
+  const tone = water.getContext('2d');
+  const xScale = water.width / width;
+  const yScale = water.height / height;
   for (const shift of [nearestWorld - 1, nearestWorld, nearestWorld + 1]) {
-    paint.drawImage(ocean, (worldX + shift * worldWidth - left) * density, (worldY - top) * density,
-      worldWidth * density, worldHeight * density);
+    const x = (worldX + shift * worldWidth - left) * xScale;
+    if (x >= water.width || x + worldWidth * xScale <= 0) continue;
+    tone.drawImage(ocean, x, (worldY - top) * yScale, worldWidth * xScale, worldHeight * yScale);
   }
-  paint.restore();
+  // Keep the edge of the replacement sea from drawing a visible ring.
+  tone.globalCompositeOperation = 'destination-in';
+  tone.filter = 'blur(5px)';
+  trace(tone, rings, rect, water.width, water.height);
+  tone.fill();
+  paint.drawImage(water, 0, 0, paint.canvas.width, paint.canvas.height);
 }
 
 // This frame covers the camera and a margin for panning. Tile masks belong to
@@ -260,7 +269,7 @@ export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean, requestedD
   const paint = canvas.getContext('2d');
   const worldWidth = textureBounds[2];
   const water = tiles.flatMap(({ place, frame }) => nativeCoastRings(place.id, frame, 'water') || []);
-  if (water.length) paintWater(paint, water, rect, density, ocean);
+  if (water.length) paintWater(paint, water, rect, ocean);
   const map = document.createElement('canvas');
   const stencil = document.createElement('canvas');
   for (const tile of tiles) {

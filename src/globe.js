@@ -649,6 +649,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         else if (region.id === 'vashjir') artwork = clipVashjirArtwork(image);
         else if (catalog.id === 'retail' && retailSurfaceRegions.includes(region.id)) artwork = clipRetailContinent(image, region.id);
         else if (region.chartSize) artwork = prepareMidnightChart(image, region.id);
+        else if (region.id === 'telogrus-rift') artwork = clipRealmArtwork(image, region.id);
         else if (region.projection === 'plane') artwork = clipMapFragments(image, region.id);
         else if (region.diagram || !isAzeroth(region)) artwork = softenOffworldChart(image, region.id);
         else {
