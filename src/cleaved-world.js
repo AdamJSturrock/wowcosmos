@@ -26,15 +26,16 @@ function craterField(random) {
     const ring = Math.sqrt(1 - x * x);
     return [x, ring * Math.cos(angle), ring * Math.sin(angle), .021 + random() ** 3 * .17];
   });
-  craters.push([-.58, .38, .72, .135], [-.82, -.31, .48, .103], [.50, -.40, .77, .114]);
+  craters.push([-.58, .38, .72, .18], [-.82, -.31, .48, .13], [.50, -.40, .77, .145],
+    [-.42, -.22, .88, .081], [.68, .38, .62, .118], [.84, .06, -.54, .17]);
   return ([x, y, z]) => {
     let height = 0;
     for (const [cx, cy, cz, radius] of craters) {
       const distance = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2;
       if (distance > radius * radius * 1.55) continue;
       const d = Math.sqrt(distance) / radius;
-      height += radius * (.15 * (1 - smooth(0, .27, Math.abs(d - .84))) -
-        .33 * (1 - smooth(.19, .91, d)));
+      height += radius * (.23 * (1 - smooth(0, .25, Math.abs(d - .83))) -
+        .44 * (1 - smooth(.27, .88, d)));
     }
     return height;
   };
@@ -53,7 +54,7 @@ function makeModel(segments, bands) {
   const indices = [];
   const random = randomFrom('cleaved-world');
   const craters = craterField(random);
-  const rootRoll = -.64;
+  const rootRoll = -.735;
   const rollCos = Math.cos(rootRoll), rollSin = Math.sin(rootRoll);
   const roll = ([x, y, z]) => [x * rollCos - y * rollSin, x * rollSin + y * rollCos, z];
   const addPatch = (pointAt, place, sideSteps, ringSteps, reversed) => {
@@ -83,12 +84,12 @@ function makeModel(segments, bands) {
   };
 
   for (const side of [-1, 1]) {
-    const angle = side * .34 - .025;
+    const angle = side * .248 - .024;
     const openSin = Math.sin(angle), openCos = Math.cos(angle);
     const hinge = side * .64;
     const place = ([x, y, z], normal) => {
       const shifted = turn([x - hinge, y, z], openSin, openCos);
-      shifted[0] += hinge + side * .19;
+      shifted[0] += hinge + side * .349;
       shifted[1] += side * .025;
       shifted[2] += side * .033;
       return [roll(shifted), roll(turn(normal, openSin, openCos))];
@@ -111,7 +112,7 @@ function makeModel(segments, bands) {
       const rock = rockNoise(anchor, 8, 122);
       const large = rockNoise(anchor, 3.7, 558);
       const shale = rockNoise(anchor, 20, 336);
-      const bowl = (1 - u * u) * .26;
+      const bowl = (1 - u * u) * .31;
       const gullies = (.24 * (large - .33) + .15 * (rock - .56) +
         .053 * (shale - .5)) * smooth(0, .24, 1 - u);
       const layering = .019 * Math.sin((1 - u) * 49 + large * 11 + rock * 5) * smooth(0, .12, 1 - u);
@@ -201,17 +202,18 @@ const frag = `
     stone *= .42 + diffuse * .77;
     float fault = abs(noise(p * 8.3 + vec3(ripple * .7, grit * .16, ripple * .8)) - .485);
     float breakLine = (1.0 - smoothstep(.012, .030, fault)) * smoothstep(.41,.66, wide);
-    stone *= 1.0 - breakLine * .74;
+    stone *= 1.0 - breakLine * (.37 + .28 * ripple);
     float leaked = (1.0 - smoothstep(.025,.145,abs(p.x))) * breakLine * ripple;
     stone += vec3(.35,.13,.50) * leaked;
-    float curved = abs(p.x) * 44.0 + length(p.yz) * 11.0 - wide * 10.0 + ripple * 3.4;
+    float curved = abs(p.x) * 30.0 + length(p.yz) * 17.0 - wide * 6.5 + ripple * 1.4;
     float strata = .50 + .50 * sin(curved);
-    float threads = pow(.50 + .50 * sin(curved * 2.1 + grit), 9.0);
-    float lightPocket = smoothstep(.24, .80, wide * .75 + ripple * .25);
-    float purple = clamp(.14 + .32 * lightPocket + .32 * strata + grit * .30, 0.0, 1.0);
-    vec3 core = mix(vec3(.079,.035,.111), vec3(.45,.228,.555), purple);
-    core *= .52 + diffuse * .61 + .42 * lightPocket;
-    core += vec3(.25,.103,.32) * threads * lightPocket * (.39 + diffuse * .42);
+    float laminae = .50 + .50 * sin(curved * 3.6 + grit * 1.8);
+    float threads = pow(.50 + .50 * sin(curved * 1.7 + grit), 12.0);
+    float lightPocket = smoothstep(.27, .76, wide * .75 + ripple * .25);
+    float purple = clamp(.10 + .31 * lightPocket + .27 * strata + .12 * laminae + grit * .29, 0.0, 1.0);
+    vec3 core = mix(vec3(.057,.027,.086), vec3(.49,.286,.551), purple);
+    core *= .54 + diffuse * .74 + .28 * lightPocket;
+    core += vec3(.28,.123,.38) * threads * lightPocket * (.38 + diffuse * .4);
     vec3 color = mix(stone, core, smoothstep(.05,.89,vInterior));
     gl_FragColor = vec4(color, 1.0);
   }
@@ -273,7 +275,7 @@ function createGpuPainter() {
   };
 }
 
-const viewScale = .79;
+const viewScale = .742;
 
 function createSoftwarePainter() {
   const { vertices, indices } = makeModel(84, 24);

@@ -415,7 +415,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       render(canvas) {
         const isCurrent = () => detail.id === id;
         const painted = paintDistantWorld(canvas, entry, { detail: cleaved || !rotatable, isCurrent });
-        if (rotatable) painted?.then(() => { if (isCurrent()) inspector.open(id); });
+        if (rotatable) painted?.then(() => { if (isCurrent()) inspector.open(id, undefined, { orbitOnOpen: !cleaved }); });
       },
     }, trigger);
   }

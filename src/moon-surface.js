@@ -167,6 +167,7 @@ export function createMoonInspector(canvas, reducedMotion, {
 } = {}) {
   const view = { yaw: 0, pitch: 0, zoom: 1 };
   let active = false;
+  let orbit;
   let texture;
   let sunlight;
   let pointer;
@@ -205,7 +206,7 @@ export function createMoonInspector(canvas, reducedMotion, {
 
   function start() {
     stop();
-    if (!active || !autoRotate || reducedMotion.matches || document.hidden) return;
+    if (!active || !orbit || reducedMotion.matches || document.hidden) return;
     moving = true;
     frame = requestAnimationFrame(rotate);
   }
@@ -283,7 +284,8 @@ export function createMoonInspector(canvas, reducedMotion, {
   });
 
   return {
-    open(id, light) {
+    open(id, light, { orbitOnOpen = autoRotate } = {}) {
+      orbit = orbitOnOpen;
       const current = ++request;
       active = true;
       texture = undefined;
