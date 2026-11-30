@@ -62,7 +62,7 @@
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2v-13Zm0 13a2 2 0 0 1 2-2h13m-8-8 .7 2.2 2.3.8-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.8.7-2.2Z"/></svg>
             <span class="collection-count" aria-hidden="true" hidden></span>
           </button>
-          <button type="button" data-open-finder aria-haspopup="dialog" aria-controls="atlas-finder" aria-keyshortcuts="Control+K Meta+K /" class="atlas-header-button" aria-label="Finder" title="Finder"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25"/><path d="m12.4 12.4 4.1 4.1"/></svg></button>
+          <button type="button" data-open-finder aria-haspopup="dialog" aria-controls="atlas-finder" aria-keyshortcuts="Control+K Meta+K /" class="atlas-header-button" aria-label="Search the atlas" title="Finder"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25"/><path d="m12.4 12.4 4.1 4.1"/></svg><span class="map-search-label">Search</span></button>
           <button type="button" class="atlas-header-button index-open" aria-label="Show sidebar" title="Show sidebar" aria-controls="index" aria-expanded="false">
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M6 3v10"/></svg>
           </button>
@@ -81,6 +81,18 @@
           </div>
         </div>
         <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
+        <div class="worlds-view-picker" role="group" aria-label="Worlds view" hidden>
+          <button type="button" data-view="browse">Browse</button>
+          <button type="button" data-view="map">Map</button>
+        </div>
+        <button id="atlas-more" class="atlas-header-button" type="button" popovertarget="atlas-overflow">More</button>
+        <div id="atlas-overflow" popover role="group" aria-label="Atlas options">
+          <button type="button" data-open-directory aria-controls="index" aria-expanded="false">Directory</button>
+          <button type="button" data-toggle-lore aria-controls="place-lore" aria-expanded="false">Lore</button>
+          <a href="/library/">Library</a>
+          <button class="collection-launch" type="button" aria-haspopup="dialog" aria-controls="collection-book">Collections<span class="collection-count" aria-hidden="true" hidden></span></button>
+          <button class="about-open" type="button" aria-haspopup="dialog" aria-controls="about-dialog">About WoWCosmos</button>
+        </div>
       </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
         <button id="labels-toggle" class="labels-toggle" type="button" aria-pressed="true">Labels</button>
@@ -142,6 +154,7 @@
           <svg class="place-lore-indicator" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/><path d="M8 3v10"/></svg>
         </button>
         <aside id="place-lore" class="place-lore" aria-labelledby="place-lore-title" hidden>
+          <button class="atlas-header-button place-lore-close" type="button" aria-label="Close lore">×</button>
           <div class="place-lore-heading">
             <p class="place-lore-context"></p>
             <h2 id="place-lore-title"></h2>

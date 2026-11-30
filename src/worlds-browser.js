@@ -1,4 +1,4 @@
-const compact = '(max-width: 689px)';
+const compact = '(max-width: 780px)';
 
 export const worldsBrowseGroups = [
   ['azeroth', 'Azeroth and its sky', '#92bfdc'],
@@ -14,12 +14,7 @@ export const worldsBrowseGroups = [
 
 export function addWorldsBrowser(scene, onViewChange) {
   const screen = matchMedia(compact);
-  const picker = document.createElement('div');
-  picker.className = 'worlds-view-picker';
-  picker.setAttribute('role', 'group');
-  picker.setAttribute('aria-label', 'Worlds view');
-  picker.innerHTML = `<button type="button" data-view="browse">Browse</button>
-    <button type="button" data-view="map">Map</button>`;
+  const picker = scene.parentElement.querySelector('.worlds-view-picker');
   const viewButtons = [...picker.querySelectorAll('button')];
 
   const browser = document.createElement('section');
@@ -111,7 +106,7 @@ export function addWorldsBrowser(scene, onViewChange) {
   }
   screen.addEventListener('change', sync);
   picker.hidden = browser.hidden = true;
-  scene.append(picker, browser);
+  scene.append(browser);
   return {
     refresh(next, touring) {
       data = next;

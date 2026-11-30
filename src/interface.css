@@ -124,7 +124,79 @@ body { background: var(--chrome-ink); }
   scrollbar-width: thin;
 }
 
+#atlas-more, .map-search-label, .place-lore-close.atlas-header-button { display: none; }
+
 @media (max-width: 780px) {
+  .map-shell { --lore-toggle-space: 0px; }
+  .map-navigation { right: 10px; max-width: none; }
+  .workspace[data-index-open="true"] .map-navigation { visibility: hidden; }
+
+  .map-shell[data-worlds="true"] .map-navigation {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    top: 8px;
+  }
+  .map-shell[data-worlds="true"] .map-navigation .breadcrumbs,
+  .map-navigation .map-brand > :is(.about-open, .collection-launch, .index-open),
+  #place-lore-toggle,
+  .workspace:not([data-cinematic]) .map-shell:not(:has(.has-celestial-focus, .has-sky-events)) > .atlas-library {
+    display: none;
+  }
+
+  .map-navigation .map-brand [data-open-finder],
+  #atlas-more {
+    display: inline-flex;
+    width: auto;
+    min-width: 58px;
+    gap: 5px;
+    padding-inline: 9px;
+    font-weight: 650;
+  }
+  .map-search-label { display: inline; }
+  #atlas-more { margin-inline-start: auto; }
+  .map-shell[data-worlds="true"] #atlas-more { grid-column: 3; }
+  .map-navigation:has(#atlas-overflow:popover-open) #atlas-more {
+    border-color: var(--chrome-focus);
+    background: var(--chrome-hover);
+  }
+  #atlas-overflow:popover-open {
+    position: fixed;
+    inset: 62px 10px auto auto;
+    display: grid;
+    gap: 2px;
+    width: min(212px, calc(100vw - 20px));
+    max-height: calc(100dvh - 72px);
+    margin: 0;
+    padding: 5px;
+    overflow: auto;
+    border: 1px solid var(--chrome-edge);
+    border-radius: 8px;
+    background: var(--chrome-panel);
+    color: var(--chrome-text);
+    box-shadow: 0 8px 24px #08050e99;
+  }
+  #atlas-overflow > :is(button, a) {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    text-align: left;
+  }
+  #atlas-overflow > :is(button, a):is(:hover, :focus-visible) { background: var(--chrome-hover); }
+  #atlas-overflow > :is(button, a):focus-visible { outline-offset: -2px; }
+  #atlas-overflow .collection-count { position: static; margin-inline-start: auto; }
+
+  .place-lore-dock { top: 62px; max-height: min(calc(100% - 72px), 480px); }
+  .place-lore-close.atlas-header-button {
+    display: inline-flex;
+    float: right;
+    margin-inline-start: 10px;
+    font-size: 22px;
+  }
+
   :is(.atlas-header-button, .about-close) {
     width: 44px;
     height: 44px;
