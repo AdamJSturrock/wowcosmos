@@ -20,6 +20,7 @@ function artwork(entry, defer = false) {
 
 export function createCollectionBook({
   entries, getProgress, playSound, getHint = () => null,
+  openHunt, canOpenHunt = () => Boolean(openHunt),
   getSoundEnabled = () => true, setSoundEnabled = () => {},
 }) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -35,10 +36,13 @@ export function createCollectionBook({
       <span class="collection-hero-icon">${bookIcon}</span>
       <h2 id="collection-title">Can you find them all?</h2>
       <p id="collection-intro">Explore The Great Dark Beyond, learn a little lore and help recover the lost Draenei ships along the way!</p>
-      <div class="collection-progress">
-        <label for="collection-progress">Sightings</label>
-        <output for="collection-progress"></output>
-        <progress id="collection-progress" max="${entries.length}" value="0"></progress>
+      <div class="collection-hero-controls">
+        <div class="collection-progress">
+          <label for="collection-progress">Sightings</label>
+          <output for="collection-progress"></output>
+          <progress id="collection-progress" max="${entries.length}" value="0"></progress>
+        </div>
+        <button class="collection-button collection-continue" type="button" hidden></button>
       </div>
     </header>
     <div class="collection-achievement" hidden>
@@ -69,6 +73,7 @@ export function createCollectionBook({
     </footer>`;
 
   const close = dialog.querySelector('.collection-close');
+  const continueHunt = dialog.querySelector('.collection-continue');
   const counter = dialog.querySelector('output');
   const progress = dialog.querySelector('progress');
   const slots = dialog.querySelector('.collection-slots');
@@ -92,9 +97,14 @@ export function createCollectionBook({
   toast.className = 'collection-toast';
   toast.hidden = true;
   toast.innerHTML = `<div class="collection-toast-art"></div>
-    <div class="collection-toast-copy"><p>Sighting recorded</p><button type="button"></button></div>
+    <div class="collection-toast-copy">
+      <p>Sighting recorded</p>
+      <button class="collection-toast-open" type="button"></button>
+      <button class="collection-toast-hunt" type="button" hidden>Continue the hunt <span aria-hidden="true">↗</span></button>
+    </div>
     <button class="collection-toast-dismiss" type="button" aria-label="Dismiss discovery">×</button>`;
-  const toastOpen = toast.querySelector('.collection-toast-copy button');
+  const toastOpen = toast.querySelector('.collection-toast-open');
+  const toastHunt = toast.querySelector('.collection-toast-hunt');
   const toastArt = toast.querySelector('.collection-toast-art');
 
   const modalLive = live.cloneNode();
@@ -102,6 +112,7 @@ export function createCollectionBook({
   document.body.append(dialog, live, toast);
 
   let opener;
+  let continuing = false;
   let selected;
   let hintText;
   let toastTimer;
@@ -146,6 +157,8 @@ export function createCollectionBook({
     const complete = collected.size === entries.length;
     counter.textContent = `${collected.size} / ${entries.length}`;
     progress.value = collected.size;
+    continueHunt.hidden = !openHunt || complete || (!collected.size && !canOpenHunt());
+    continueHunt.textContent = collected.size ? 'Continue the hunt' : 'Open hunt map';
     for (const launcher of launchers) {
       const count = launcher.querySelector('.collection-count');
       count.textContent = collected.size;
@@ -200,6 +213,7 @@ export function createCollectionBook({
     toastArt.replaceChildren(artwork(entry));
     toastOpen.textContent = entry.name;
     toastOpen.setAttribute('aria-label', `Open ${entry.name} in Collections`);
+    toastHunt.hidden = !openHunt;
     toast.hidden = false;
     toastAnimation?.cancel();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -237,6 +251,10 @@ export function createCollectionBook({
   dialog.addEventListener('close', () => {
     achievement.classList.remove('collection-earned');
     for (const { tile } of tiles.values()) tile.classList.remove('collection-discovered');
+    if (continuing) {
+      continuing = false;
+      return;
+    }
     if (opener?.isConnected && opener.getClientRects().length && !opener.disabled && !opener.closest('[inert]')) {
       opener.focus({ preventScroll: true });
     } else {
@@ -249,6 +267,17 @@ export function createCollectionBook({
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
   });
   toastOpen.addEventListener('click', () => open(undefined, toastEntry));
+  function goToHunt() {
+    hideToast();
+    if (dialog.open) {
+      continuing = true;
+      opener = undefined;
+      dialog.close();
+    }
+    openHunt?.();
+  }
+  continueHunt.addEventListener('click', goToHunt);
+  toastHunt.addEventListener('click', goToHunt);
   toast.querySelector('.collection-toast-dismiss').addEventListener('click', () => {
     hideToast();
     launchers.find(button => button.getClientRects().length)?.focus({ preventScroll: true });

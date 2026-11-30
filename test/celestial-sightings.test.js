@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSightingsProgress, sightingsKey } from '../src/celestial-sightings.js';
+import { createSightingsProgress, sightingRegionAnchor, sightingsKey } from '../src/celestial-sightings.js';
 import { sightings, sightingAnchors } from '../src/celestial-sightings-data.js';
 import { editions } from '../src/editions.js';
 import { expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
@@ -27,6 +27,8 @@ test('eight ships get unique eligible anchors and keep them across visits', () =
     assert.ok(visible.has(anchor), anchor);
     assert.ok(!['azeroth', 'draenor', 'argus'].includes(anchor), anchor);
   }
+  assert.equal(sightingRegionAnchor('emerald-dream-echo'), 'emerald-dream');
+  assert.equal(sightingRegionAnchor('outland'), 'outland');
   assert.equal(first.placements.uluu, undefined);
   assert.equal(first.placements.vindicaar, undefined);
 });

@@ -1,13 +1,13 @@
 .celestial-sighting-layer {
   position: absolute;
   inset: 0;
-  z-index: 22;
+  z-index: 2;
   pointer-events: none;
 }
 
 .celestial-sighting-layer[hidden],
 .celestial-sighting-marker[hidden],
-.worlds-scene:is([data-browsing], [data-handoff], .has-sky-events) > .celestial-sighting-layer,
+.globe-view:is([data-handoff], [data-layout-editing]) > .celestial-sighting-layer,
 .workspace[data-cinematic] .celestial-sighting-layer {
   display: none;
 }
@@ -17,9 +17,10 @@
   inset: 0 auto auto 0;
   transform: translate(var(--sighting-x), var(--sighting-y)) translate(-50%, -50%);
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: max(46px, var(--sighting-size));
+  height: max(46px, calc(var(--sighting-size) * .82));
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -33,10 +34,11 @@
 .celestial-sighting-marker::before {
   position: absolute;
   z-index: -1;
-  inset: 8px -4px;
+  inset: 17% -5% 12% -35%;
   background:
     radial-gradient(ellipse at 20% 52%, var(--sighting-accent) 0 1px, transparent 2px),
     radial-gradient(ellipse at 9% 40%, var(--sighting-accent) 0 .5px, transparent 1.6px),
+    radial-gradient(ellipse 39% 9% at 45% 51%, color-mix(in srgb, var(--sighting-accent), transparent 59%), transparent),
     radial-gradient(ellipse at center, color-mix(in srgb, var(--sighting-accent), transparent 72%), transparent 65%);
   opacity: .48;
   transform: rotate(-14deg);
@@ -46,11 +48,11 @@
 
 .celestial-sighting-marker img {
   display: block;
-  width: clamp(32px, 4.3cqw, 43px);
-  height: 36px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 1px 2px #080813) drop-shadow(0 0 4px color-mix(in srgb, var(--sighting-accent), transparent 45%));
-  animation: celestial-sighting-float 6.4s ease-in-out var(--sighting-phase) infinite;
+  animation: celestial-sighting-float 6.4s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -65,8 +67,8 @@
 }
 
 @keyframes celestial-sighting-float {
-  0%, 100% { transform: translateY(1px) rotate(-4deg); }
-  50% { transform: translateY(-3px) rotate(1deg); }
+  0%, 100% { transform: translateY(2px) rotate(-3deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -135,13 +135,22 @@
   height: 44px;
 }
 
+.collection-hero-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 16px;
+}
+
 .collection-progress {
+  flex: 0 1 370px;
+  min-width: 108px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 6px 12px;
-  width: min(370px, 100%);
-  margin-top: 16px;
+  max-width: 100%;
 }
 
 .collection-progress label {
@@ -362,6 +371,18 @@
   color: white;
 }
 
+.collection-button.collection-continue {
+  border-color: #c29aef;
+  background: linear-gradient(#754d9d, #553174);
+  box-shadow: inset 0 1px #f4daff65, 0 2px 14px #713ca947;
+  color: #fff6ff;
+}
+
+.collection-button.collection-continue:is(:hover, :focus-visible) {
+  border-color: #e6cdff;
+  background: linear-gradient(#895cb5, #6b4491);
+}
+
 .collection-book :is(a, button):focus-visible,
 .collection-toast button:focus-visible {
   outline: 2px solid var(--chrome-focus);
@@ -430,7 +451,7 @@
   background: radial-gradient(ellipse, color-mix(in srgb, var(--sighting) 25%, #2b1b39), #281b38 70%);
 }
 
-.collection-toast-copy button {
+.collection-toast-open {
   display: block;
   padding: 0;
   border: 0;
@@ -442,7 +463,22 @@
   text-wrap: balance;
 }
 
-.collection-toast-copy button:hover { text-decoration: underline; }
+.collection-toast-open:hover { text-decoration: underline; }
+
+.collection-toast-hunt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 5px 2px 0;
+  border: 0;
+  background: transparent;
+  color: #e9d2ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.collection-toast-hunt:is(:hover, :focus-visible) { text-decoration: underline; }
 .collection-toast-dismiss { width: 36px; height: 40px; }
 
 .collection-achievement {
@@ -555,6 +591,8 @@
   .collection-hero { padding: 15px 16px 14px; }
   .collection-hero h2 { max-width: 320px; }
   .collection-hero p { max-width: 405px; font-size: 14px; }
+  .collection-hero-controls { gap: 8px 10px; margin-top: 12px; }
+  .collection-progress { flex: 1; }
   .collection-hero::before {
     background-image: linear-gradient(90deg, #171021 0%, #171021ee 38%, #1710216b), url("./collection-astrolabe.webp"),
       radial-gradient(ellipse at 84% 48%, #59397d, transparent 70%);

@@ -125,6 +125,10 @@ export function addWorldsBrowser(scene, onViewChange) {
       button.closest('details').open = true;
       return button;
     },
+    showMap() {
+      mode = 'map';
+      sync();
+    },
     get active() { return !browser.hidden; },
   };
 }

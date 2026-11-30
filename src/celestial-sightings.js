@@ -78,7 +78,11 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
   };
 }
 
-export function createCelestialSightings() {
+export function sightingRegionAnchor(region) {
+  return region === 'emerald-dream-echo' ? 'emerald-dream' : region;
+}
+
+export function createCelestialSightings({ openHunt, canOpenHunt }) {
   let storage;
   try { storage = window.localStorage; } catch { /* Use session memory. */ }
   const progress = createSightingsProgress({ storage });
@@ -91,6 +95,8 @@ export function createCelestialSightings() {
   let playing;
   const book = createCollectionBook({
     entries: sightings,
+    openHunt,
+    canOpenHunt,
     getProgress: () => progress.found,
     getSoundEnabled: () => soundEnabled,
     setSoundEnabled(enabled) {
@@ -102,12 +108,12 @@ export function createCelestialSightings() {
       const found = progress.found;
       if (!found.includes('uluu')) return 'Watch for Uluu drifting across the Great Dark Beyond.';
       const missing = ships.find(({ id }) => !found.includes(id));
-      if (missing) return `Look for a moving light near ${anchorNames.get(progress.placements[missing.id])} on the Great Dark Beyond map.`;
+      if (missing) return `Visit ${anchorNames.get(progress.placements[missing.id])} and watch for a ship above the world.`;
       if (!found.includes('vindicaar')) return 'Enter Argus and look for the vessel above the planet.';
       return null;
     },
     playSound(cue) {
-      if (!soundEnabled || !cuePaths[cue]) return;
+      if (!soundEnabled || !cuePaths[cue] || navigator.userActivation?.hasBeenActive === false) return;
       playing?.pause();
       playing = new Audio(cuePaths[cue]);
       playing.volume = .47;
@@ -131,15 +137,32 @@ export function createCelestialSightings() {
     }
   });
 
+  function shipAt(region) {
+    const anchor = sightingRegionAnchor(region);
+    if (!anchorIds.has(anchor)) return undefined;
+    const found = progress.found;
+    return ships.find(({ id }) => progress.placements[id] === anchor && !found.includes(id));
+  }
+
+  function collect(id, trigger) {
+    const discovery = progress.collect(id);
+    if (discovery) book.discovered(id, { ...discovery, trigger });
+    notify();
+    return Boolean(discovery);
+  }
+
   return {
-    get placements() { return progress.placements; },
     get found() { return progress.found; },
+    shipAt,
     subscribe(update) { subscribers.add(update); },
-    collect(id, trigger) {
-      const discovery = progress.collect(id);
-      if (discovery) book.discovered(id, { ...discovery, trigger });
-      notify();
-      return Boolean(discovery);
+    collect,
+    arrive(region, trigger) {
+      // An arrival starts the hunt once. Later sightings are found by looking for
+      // and selecting the ship while exploring the world.
+      progress.refresh();
+      if (progress.found.length) return;
+      const id = region === 'argus' ? 'vindicaar' : shipAt(region)?.id;
+      if (id) collect(id, trigger);
     },
   };
 }

@@ -81,8 +81,16 @@ let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 const share = createAtlasShare(loreFooter.querySelector('.atlas-share'), shareHash);
 
-const celestialSightings = createCelestialSightings();
-const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion);
+const celestialSightings = createCelestialSightings({
+  canOpenHunt: () => !state.worlds || state.edition !== 'retail' || Boolean(state.expansion.regions) ||
+    worldsElement.hasAttribute('data-browsing'),
+  openHunt() {
+    followPath(atlasPath('worlds', undefined, 'retail', expansionAt('retail')), true);
+    worldsScene.showMap();
+    worldsElement.focus({ preventScroll: true });
+  },
+});
+const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
@@ -684,7 +692,11 @@ function renderPage(reset = false, cinematicCut = false) {
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
-  return updateMap(reset, fromWorlds, marker, cinematicCut);
+  const ready = updateMap(reset, fromWorlds, marker, cinematicCut);
+  if (reset && state.edition === 'retail' && state.region && !state.zone && !state.city && !state.cinematic) {
+    celestialSightings.arrive(state.region, globeElement);
+  }
+  return ready;
 }
 
 function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = false) {

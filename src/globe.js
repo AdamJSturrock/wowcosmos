@@ -12,6 +12,8 @@ import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface
 import { surfaceCapital } from './capital-layout.js';
 import { argusFocus, createArgusSurface, createPlanarCrust, crustWorlds, drawCrustPreview, outlandPose } from './argus-surface.js';
 import { createArgusFormation } from './argus-formation.js';
+import { sightingRegionAnchor } from './celestial-sightings.js';
+import { createSightingMarkers } from './celestial-sightings-markers.js';
 import { createLegionInvasionPicker } from './legion-invasions.js';
 import { maskRegion } from './region-mask.js';
 import { restoreMidnightNorthernCoast } from './midnight-surface.js';
@@ -28,7 +30,7 @@ import { composeZoneMosaics, nearbyZones, zoneMosaic } from './zone-mosaic.js';
 import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativeViewport } from './retail-native-detail.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
-import { constrainFlatFocus, createFlatMap, flatMapDensity, projectFlat, unprojectFlat } from './flat-map.js';
+import { constrainFlatFocus, createFlatMap, flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from './flat-map.js';
 import { clipMapFragments } from './worlds-fragments.js';
 import { prepareMidnightChart } from './midnight-offworld.js';
 import { ancientBough, portalDestination, portalLinksFor } from './world-portals.js';
@@ -361,7 +363,7 @@ function createPlanarSurface(canvas, region) {
   };
 }
 
-export function createGlobe(element, state, onSelect, onArtFailure, onAscend, onPlacement, onPlacementSelect) {
+export function createGlobe(element, state, onSelect, onArtFailure, onAscend, onPlacement, onPlacementSelect, sightings) {
   const canvas = element.querySelector('canvas');
   const overlay = element.querySelector('svg');
   const hoverLabel = document.createElement('span');
@@ -395,6 +397,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   argusChart.hidden = true;
   element.insertBefore(argusChart, overlay);
   const argusFormation = createArgusFormation(element, schedule);
+  const sightingMarkers = createSightingMarkers(element, { onCollect: (id, trigger) => sightings.collect(id, trigger) });
+  sightings.subscribe(schedule);
   const invasionPicker = createLegionInvasionPicker(element);
   const netherWorlds = createUnknownNetherBodies(element);
   element.insertBefore(netherWorlds.element, overlay);
@@ -646,6 +650,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
       !reducedMotion.matches && !document.hidden, center, radius, view);
+    const canShowShip = Boolean(region && state.edition === 'retail' && !state.cinematic && !state.zone && !state.city &&
+      !element.inert && !element.hasAttribute('data-handoff'));
+    const ship = canShowShip ? sightings.shipAt(state.region) : undefined;
+    if (ship) {
+      const limb = [center[0] + radius * .59, center[1] - radius * .79];
+      const [x, y, depth] = plane && flatSurface ? project(...chartPoint(flatMapExtent(region), .72, -.04)) : [];
+      sightingMarkers.update({
+        sighting: ship, anchor: sightingRegionAnchor(state.region), position: depth > 0 ? [x, y] : limb,
+        width, height, size: Math.min(width, height) * .13, visible: true,
+      });
+    } else sightingMarkers.update({ width, height, visible: canShowShip });
     const chartMotion = flatSurface?.animated && !reducedMotion.matches && !document.hidden;
     const interval = plane ? (chartMotion && !cameraMotion ? 32 : 0) : surface?.frameInterval ?? 0;
     const redraw = brokenWorld ? lastFrame === -Infinity || cameraMoving : now - lastFrame >= interval;
