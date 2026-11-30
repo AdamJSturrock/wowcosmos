@@ -24,6 +24,7 @@ export const distantWorldPlacements = [
     note: 'Shown with Centralis and Kerxan through their shared history of Legion invasions.' },
   { id: 'kerxan', desktop: [.434, .793, .037], compact: [.339, .799, .048], gate: 'argus',
     note: 'Shown with the Legion campaign worlds. Its position and surface are unknown.' },
+  { id: 'fyzandi', desktop: [.540, .728, .048], compact: [.523, .665, .052], gate: 'azeroth' },
   { id: 'karkora', desktop: [.512, .805, .048], compact: [.458, .698, .052], gate: 'azeroth',
     note: 'Shown toward K’aresh and the Void because Dimensius attacked both worlds. The naaru T’uure saved Karkora.' },
   { id: 'tarratus', desktop: [.924, .793, .046], compact: [.837, .753, .048], gate: 'argus',

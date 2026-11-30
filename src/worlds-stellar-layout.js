@@ -21,7 +21,6 @@ export function stellarLayout(worldLayout, narrow) {
   return {
     'turalyons-hammer': narrow ? [.487, .204, .21] : [.555, .110, .20],
     'shadowmoon-omens': narrow ? [.323, .239, .11] : [.337, .112, .11],
-    fyzandi: narrow ? [.451, .620, .116] : [.499, .631, .098],
     'draenor-sun': near('draenor', narrow ? -.071 : -.070, narrow ? -.006 : .019, suns[0].size),
     'argus-sun': near('argus', narrow ? .044 : .056, narrow ? .054 : .025, suns[1].size),
     ...Object.fromEntries(distantWorldPlacements.map(({ id, desktop, compact }) => [id, narrow ? compact : desktop])),
@@ -88,7 +87,7 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     return { id, world, node: stellarButton(id, name, artwork, button => openRecord(record, button)) };
   });
 
-  const distantWorlds = [{ id: 'fyzandi', gate: 'azeroth' }, ...distantWorldPlacements].map(({ id, gate }) => {
+  const distantWorlds = distantWorldPlacements.map(({ id, gate }) => {
     const entry = distantWorldCatalog.find(world => world.id === id);
     const artwork = document.createElement('canvas');
     artwork.width = artwork.height = 156;
@@ -96,7 +95,7 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     paintDistantWorld(artwork, entry);
     const node = stellarButton(id, entry.name, artwork, button => openWorld(id, button));
     node.title = entry.name;
-    if (id !== 'fyzandi') node.classList.add('stellar-distant-world');
+    node.classList.add('stellar-distant-world');
     return { id, node, world: gate };
   });
 
