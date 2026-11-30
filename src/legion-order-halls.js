@@ -65,8 +65,8 @@ const hallRecords = [
   {
     id: 'skyhold', name: 'Skyhold', orderHallClass: 'Warrior',
     location: 'Above Stormheim', parent: 'stormheim', mapParent: 'broken-isles', fromDalaran: true,
-    artFile: 'WorldMap-ValhallasWarriorOrderHome.jpg', chartSize: [1000, 667],
-    description: 'Odyn’s Valarjar gather in this part of the Halls of Valor, raised from Ulduar above Stormheim. The halls stand above Helya’s realm of Helheim.',
+    artFile: 'WorldMap-ValhallasWarriorOrderHome.jpg', chartSize: [1000, 667], realmSky: 'skyhold',
+    description: 'Odyn’s Valarjar gather in the Halls of Valor, a pocket realm raised from Ulduar above Stormheim. Skyhold lies high above Helya’s Helheim.',
     nearby: ['helheim', 'the-storm-peaks'],
     landmarks: ['Eye of Odyn', 'Forge of Odyn', 'Arena of Glory', 'The Great Mead Hall'].map(name => ({ name })),
   },
@@ -89,7 +89,7 @@ export const orderHallCharts = hallRecords.filter(hall => hall.artFile).map(
 
 export const helheim = standaloneChart('helheim', 'WorldMap-Helheim.jpg', {
   name: 'Helheim', subtitle: 'Helya’s realm · Below the Halls of Valor',
-  mapParent: 'broken-isles', mapParentZone: 'stormheim', chartSize: [1000, 667],
+  mapParent: 'broken-isles', mapParentZone: 'stormheim', chartSize: [1000, 667], realmSky: 'helheim',
   description: 'Helya’s pocket realm lies below the Halls of Valor. At the gates, Guarm guards the way to her throne.',
   nearby: ['skyhold', 'shadowlands'],
   landmarks: [{ name: 'Helya’s Throne' }, { name: 'The Eternal Battlefield' }],
@@ -103,10 +103,16 @@ const anchoredMaelstromHall = { name: 'Heart of Azeroth · Shaman Order Hall', d
   anchor: [.52, .30], showInTitle: true };
 
 const destination = ({ id, name }) => ({ name, destination: id });
+const returnNames = {
+  [dalaran]: 'Dalaran',
+  'eastern-plaguelands': 'the Eastern Plaguelands',
+  'the-wandering-isle': 'the Wandering Isle',
+  'the-maelstrom': 'the Maelstrom',
+};
 
 export const orderHallPortalLinks = {
   ...Object.fromEntries(hallRecords.filter(hall => hall.parent).map(hall => [hall.id, [{
-    name: `Return to ${{ [dalaran]: 'Dalaran', 'eastern-plaguelands': 'the Eastern Plaguelands' }[hall.parent] || hall.location.replace(/^Above /, '')}`,
+    name: `Return to ${returnNames[hall.parent] || hall.location.replace(/^Above /, '')}`,
     destination: hall.parent,
   }]])),
   [dalaran]: hallRecords.filter(hall => hall.fromDalaran).map(hall => ({

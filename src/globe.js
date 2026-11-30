@@ -526,7 +526,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const world = region?.world;
     element.dataset.region = region?.id || '';
     const plane = region?.projection === 'plane';
-    element.toggleAttribute('data-subterranean', Boolean(standaloneZone() || (plane && region.world === 'azeroth' && region.mapParent)));
+    element.toggleAttribute('data-subterranean', Boolean(standaloneZone() || (plane && region.world === 'azeroth' && region.mapParent && !region.realmSky)));
     const brokenWorld = isArgus();
     invasionPicker(region?.invasionPoint || brokenWorld && !state.zone, region?.id);
     element.dataset.projection = plane ? 'plane' : brokenWorld ? 'fragments' : 'globe';
@@ -537,7 +537,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     argusCanvas.hidden = !brokenWorld;
     const nether = ['draenor', 'niskara', 'argus'].includes(world);
     const realm = region?.id === 'caverns-of-time' || region?.mapParent === 'caverns-of-time' ? 'timeways'
-      : region?.element?.toLowerCase() || (['deepholm', 'telogrus-rift', 'karesh', 'skyhold', 'helheim'].includes(region?.id) ? region.id : '');
+      : region?.realmSky || region?.element?.toLowerCase() || (['deepholm', 'telogrus-rift', 'karesh'].includes(region?.id) ? region.id : '');
     element.dataset.realm = realm;
     const skyType = world === 'mardum' ? 'mardum' : world === 'emerald-dream' ? 'emerald-dream' : world === 'shadowlands' ? 'shadowlands' : (region?.netherWorld || world === 'niskara' || world === 'outland') ? 'twisting-nether' :
       ['predacea', 'telogrus-rift'].includes(world) ? 'voidstorm' : world === 'skywall' ? 'skywall' : nether ? 'nether' : 'space';
