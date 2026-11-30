@@ -15,7 +15,7 @@
 }
 #cinematic-open:is(:hover, :focus-visible) { color: var(--chrome-text); background: var(--chrome-hover); }
 #cinematic-open:focus-visible { outline-offset: -4px; }
-.workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-dissolve),
+.workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-fade),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
   .map-title, .detail, .legend, .map-controls, .globe-inset,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
@@ -44,8 +44,7 @@
   pointer-events: none;
   background: linear-gradient(0deg, #060b13f5, #060b1380 138px, transparent 260px);
 }
-.tour-dissolve { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.tour-dissolve *, .tour-dissolve *::before, .tour-dissolve *::after { animation-play-state: paused; }
+.tour-fade { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: #060b13; opacity: 0; }
 .workspace[data-cinematic] .worlds-scene[data-scene-ready] { animation: none; }
 .workspace[data-cinematic] :is(.globe-sky, .worlds-scene *) { transition: none; }
 #cinematic-close, #cinematic-eras, .tour-actions button {

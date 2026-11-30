@@ -13,6 +13,7 @@ const vertexSource = `
 
 const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.30] : [1.72, 3.15]);
 const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
+const nativeOpacity = (scale, reveal, sharp) => sharp ? Number(scale >= reveal[1]) : detailFade(scale, reveal);
 const layerFade = (scale, detail, index) => detailFade(scale, layerRange(detail, index)) *
   (detail.fadeOut ? 1 - detailFade(scale, detail.fadeOut) : 1);
 const detailSlots = ['regional', 'local', 'upper'];
@@ -265,7 +266,7 @@ function gpuSurface(canvas) {
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
-    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword) {
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -281,7 +282,7 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.cloudTime, time);
       gl.uniform3fv(locations.sunDirection, sun);
       gl.uniform3f(layerVisibility, ...detailSlots.map((_, index) => detailLayers[index] ? layerFade(view.scale, detailLayers[index], index) : 0));
-      gl.uniform1f(locations.nativeMix, nativeReveal ? detailFade(view.scale, nativeReveal) : 0);
+      gl.uniform1f(locations.nativeMix, nativeReveal ? nativeOpacity(view.scale, nativeReveal, sharpDetail) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const faces = projectSilithusSword(sword, view, sun);
@@ -330,7 +331,7 @@ function softwareSurface(canvas) {
       }
     },
     frameInterval: 80,
-    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword) {
+    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword, sharpDetail = false) {
       const fades = detailLayers.map((detail, index) => Math.round(layerFade(view.scale, detail, index) * 8) / 8);
       if (baseImage && fades.join() !== blendKey) {
         blendKey = fades.join();
@@ -342,7 +343,7 @@ function softwareSurface(canvas) {
         source.drawImage(image, 0, 0);
         pixels = source.getImageData(0, 0, image.width, image.height).data;
       }
-      const nativeFade = nativeTexture ? detailFade(view.scale, nativeTexture.reveal) : 0;
+      const nativeFade = nativeTexture ? nativeOpacity(view.scale, nativeTexture.reveal, sharpDetail) : 0;
       const ratio = Math.min(1, (nativeFade ? 820 : 520) / Math.max(width, height));
       const w = Math.max(1, Math.round(width * ratio));
       const h = Math.max(1, Math.round(height * ratio));

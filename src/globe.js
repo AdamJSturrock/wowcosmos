@@ -520,12 +520,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const width = element.clientWidth;
     const height = element.clientHeight;
     if (!width || !height) return;
-    if (cameraMotion && !cameraMotion.pausedAt) {
+    const cameraMoving = cameraMotion && cameraMotion.pausedAt === undefined;
+    if (cameraMoving) {
       cameraMotion.started ??= now;
       const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
       const time = Math.max(0, t);
       const { start, target, distance, handoff } = cameraMotion;
-      const eased = cameraMotion.cinematic || handoff ? time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
+      const eased = cameraMotion.cinematic ? time : handoff ? time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
       if (handoff) handoffFrame = {
         center: mixVector(handoff.startCenter, handoff.targetCenter, eased),
         light: mixVector(handoff.startLight, handoff.targetLight, eased),
@@ -647,7 +648,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       !reducedMotion.matches && !document.hidden, center, radius, view);
     const chartMotion = flatSurface?.animated && !reducedMotion.matches && !document.hidden;
     const interval = plane ? (chartMotion && !cameraMotion ? 32 : 0) : surface?.frameInterval ?? 0;
-    const redraw = brokenWorld ? lastFrame === -Infinity : now - lastFrame >= interval;
+    const redraw = brokenWorld ? lastFrame === -Infinity || cameraMoving : now - lastFrame >= interval;
     if (redraw) {
       if (plane) {
         const effectTime = flatSurface?.animated ? chartMotion ? now : 0 : undefined;
@@ -660,7 +661,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const sword = onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         surface.draw(width, height, center, radius, textureView, phase,
-          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword);
+          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city));
       }
       lastFrame = now;
     }
@@ -670,14 +671,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   function schedule() {
     if (frameRequest !== undefined || element.hidden) return;
     frameRequest = requestAnimationFrame(render);
-  }
-
-  function captureFrame(copy) {
-    // Copy just after drawing, while WebGL's drawing buffers are still available.
-    cancelAnimationFrame(frameRequest);
-    lastFrame = -Infinity;
-    render(performance.now());
-    copy();
   }
 
   function refresh() {
@@ -1000,7 +993,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     let inlay;
     const selection = [place?.kind === 'capital' || place?.chartInset ? place.id : null, state.capitals, state.expansion.id].join('/');
     let native = atlas.native?.selection === selection ? atlas.native : undefined;
-    let pending = false;
+    let pending;
     let failed;
     const hall = region?.id === 'the-maelstrom' && availableAtExpansion(state.expansion, 'heart-of-azeroth') ? base.maelstromHall : null;
     const renderAtlas = () => {
@@ -1021,15 +1014,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const retail = base.catalog.id === 'retail';
     const cities = place?.chartInset || place?.kind === 'capital' ? [...chosen, place] : chosen;
     atlas.requestNative = !retail && !cities.length ? undefined : () => {
-      if (pending || request !== updateId) return;
+      if (request !== updateId) return;
+      if (pending) return pending;
       const viewport = nativeViewport(...size, center, radius, view);
       if (!viewport) return;
       const density = nativeDetailDensity(viewport, ...size, window.devicePixelRatio || 1);
       if (native?.density >= density && coversNativeViewport(native.rect, viewport) ||
           failed?.density >= density && coversNativeViewport(failed.rect, viewport)) return;
       const coverage = nativeCoverage(viewport);
-      pending = true;
-      loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities, cityFocus: place?.kind === 'capital' ? place.id : undefined,
+      pending = loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities, cityFocus: place?.kind === 'capital' ? place.id : undefined,
         includeZones: retail, available: id => availableAtExpansion(state.expansion, id), density })
         .then(detail => {
           if (request !== updateId) return;
@@ -1042,9 +1035,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         })
         .catch(() => { failed = { rect: coverage, density }; })
         .finally(() => {
-          pending = false;
+          pending = undefined;
           if (request === updateId) schedule();
         });
+      return pending;
     };
     renderAtlas();
     const inlayTiles = Promise.all(alternatives.map(loadTile));
@@ -1397,7 +1391,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     const selected = state.catalog.zoneById.get(state.zone);
     const fixedMaelstromView = region?.id === 'the-maelstrom' && (region.projection === 'plane' || isMaelstromSurface(region, selected));
-    const detailScale = keepDetailScale && view.scale >= 2.5 && !fixedMaelstromView ? view.scale : scale;
+    const detailScale = keepDetailScale && view.scale >= 2.5 && !fixedMaelstromView ? Math.max(view.scale, scale) : scale;
     if (point && currentRegion()?.projection === 'plane') {
       if (currentRegion().id === 'outland' && state.zone && Math.cos(flatPose.yaw) * Math.cos(flatPose.pitch) <= .025) {
         Object.assign(flatPose, outlandPose);
@@ -1436,8 +1430,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     schedule();
   }
 
-  function cinematicDrift(shot, duration, signal, paused) {
-    if (!state.cinematic || reducedMotion.matches || signal.aborted || element.hidden || cameraMotion?.handoff) return;
+  function cinematicDetail() {
+    if (view.scale >= nativeDetailReveal[0]) return activeAtlas?.requestNative?.();
+  }
+
+  function cinematicDrift(shot, duration, paused) {
+    if (!state.cinematic || reducedMotion.matches || element.hidden || cameraMotion?.handoff) return;
     const frame = currentRegion();
     const activity = { start: { ...view }, started: performance.now(), duration, cinematic: 'drift' };
     const direction = shot.reverse ? -1 : 1;
@@ -1455,10 +1453,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     cameraMotion = activity;
     pauseCinematic(paused);
-    signal.addEventListener('abort', () => {
-      if (cameraMotion === activity) cameraMotion = null;
-    }, { once: true });
     schedule();
+  }
+
+  function stopCinematicDrift() {
+    if (cameraMotion?.cinematic === 'drift') cameraMotion = null;
   }
 
   function pauseCinematic(paused) {
@@ -1839,6 +1838,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   };
   document.addEventListener('visibilitychange', redraw);
   reducedMotion.addEventListener('change', redraw);
-  return { refresh, reset, zoom, focus, renderPreview, departWorld, finishHandoff, cinematicDrift, pauseCinematic,
-    captureFrame, captureView, restoreView };
+  return { refresh, reset, zoom, focus, renderPreview, departWorld, finishHandoff, cinematicDetail,
+    cinematicDrift, stopCinematicDrift, pauseCinematic, captureView, restoreView };
 }

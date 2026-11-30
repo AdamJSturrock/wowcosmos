@@ -677,10 +677,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     lastTime = time;
     if (cinematicMotion && !cinematicMotion.paused && time - cinematicMotion.lastUpdate > 32) {
       const t = Math.min(1, (time - cinematicMotion.started) / cinematicMotion.duration);
-      const ease = t * t * (3 - 2 * t);
-      camera.yaw = cinematicMotion.yaw + cinematicMotion.arc * ease;
-      camera.pitch = cinematicMotion.pitch + cinematicMotion.tilt * ease;
-      camera.zoom = cinematicMotion.zoom * cinematicMotion.zoomRatio ** ease;
+      camera.yaw = cinematicMotion.yaw + cinematicMotion.arc * t;
+      camera.pitch = cinematicMotion.pitch + cinematicMotion.tilt * t;
+      camera.zoom = cinematicMotion.zoom * cinematicMotion.zoomRatio ** t;
       cinematicMotion.lastUpdate = time;
       if (t === 1) cinematicMotion = undefined;
       resize({ updateMotion: false });
@@ -957,14 +956,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       if (paused) cinematicMotion.pausedAt = now;
       else cinematicMotion.started += now - cinematicMotion.pausedAt;
     },
-    cinematicDrift(shot, duration, signal, paused) {
+    cinematicDrift(shot, duration, paused) {
       const started = performance.now();
       const direction = shot.skyAngle || shot.reverse ? -1 : 1;
-      const motion = cinematicMotion = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom,
+      cinematicMotion = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom,
         arc: direction * .12, tilt: direction * .04, zoomRatio: direction < 0 ? .96 : 1.05,
         duration, started, lastUpdate: started, paused, pausedAt: started };
-      signal.addEventListener('abort', () => { if (motion === cinematicMotion) cinematicMotion = undefined; }, { once: true });
     },
+    stopCinematicDrift() { cinematicMotion = undefined; },
     openCosmology: relations.open,
     ready: () => sceneReady,
     marker(ids) {

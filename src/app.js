@@ -958,11 +958,11 @@ function cinematicShots(expansion, first) {
     (id, place) => placeLore(id, place).lead || place?.subtitle || '', first);
 }
 
-function waitForCinematicMap(loading, signal) {
+function waitForCinematicMap(loading, signal, timeoutMs = 13000) {
   return new Promise(resolve => {
     let frame;
     let settled = false;
-    const timeout = setTimeout(() => finish(false), 13000);
+    const timeout = setTimeout(() => finish(false), timeoutMs);
     function finish(ready) {
       if (settled) return;
       settled = true;
@@ -985,12 +985,12 @@ const tourControls = document.querySelector('#cinematic-controls');
 const cinematicTitle = document.querySelector('#cinematic-title');
 const tourCaption = document.querySelector('#cinematic-caption');
 const tourChapter = document.querySelector('#cinematic-chapter');
-const tourTransition = document.querySelector('.tour-dissolve');
-const dissolveDuration = 1100;
+const tourTransition = document.querySelector('.tour-fade');
+const fadeDuration = 500;
 const tourEras = document.querySelector('#cinematic-eras');
 let cinematicOrigin;
 let hasTourFrame;
-let dissolve;
+let tourFade;
 
 function showTourEras(open) {
   workspace.toggleAttribute('data-tour-eras', open);
@@ -998,41 +998,19 @@ function showTourEras(open) {
 }
 tourEras.addEventListener('click', () => showTourEras(!workspace.hasAttribute('data-tour-eras')));
 
-function holdTourFrame() {
-  if (tourTransition.firstChild) return;
-  const source = state.worlds ? worldsElement : globeElement;
-  if (source.hidden || state.worlds && !source.hasAttribute('data-scene-ready')) return;
-  const capture = () => {
-    const copy = source.cloneNode(true);
-    copy.removeAttribute('id');
-    copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-    const canvases = copy.querySelectorAll('canvas');
-    source.querySelectorAll('canvas').forEach((canvas, index) => {
-      if (canvas.width && canvas.height && canvas.getClientRects().length) {
-        canvases[index].getContext('2d').drawImage(canvas, 0, 0);
-      }
-    });
-    const times = source.getAnimations({ subtree: true })
-      .filter(animation => animation instanceof CSSAnimation)
-      .map(animation => animation.currentTime);
-    tourTransition.append(copy);
-    copy.getAnimations({ subtree: true }).filter(animation => animation instanceof CSSAnimation)
-      .forEach((animation, index) => { animation.currentTime = times[index] ?? 0; });
-  };
-  if (state.worlds) capture();
-  else globe.captureFrame(capture);
+async function fadeTourFrame(opacity) {
+  const fade = tourFade = tourTransition.animate({ opacity },
+    { duration: fadeDuration, easing: 'ease-in-out', fill: 'forwards' });
+  await fade.finished.catch(() => {});
+  if (tourFade !== fade) return;
+  tourTransition.style.opacity = opacity;
+  tourFade = undefined;
+  fade.cancel();
 }
 
-function revealTourFrame() {
-  if (!tourTransition.firstChild) return;
-  const fade = tourTransition.animate([{ opacity: 1 }, { opacity: 0 }],
-    { duration: dissolveDuration, easing: 'ease-in-out', fill: 'forwards' });
-  dissolve = fade.finished.catch(() => {}).then(() => {
-    tourTransition.replaceChildren();
-    fade.cancel();
-    dissolve = undefined;
-  });
-  return dissolve;
+function stopTourDrift() {
+  globe.stopCinematicDrift();
+  worldsScene.stopCinematicDrift();
 }
 
 const cinematic = createCinematicMode({
@@ -1050,7 +1028,6 @@ const cinematic = createCinematicMode({
     cinematicTitle.textContent = '';
     tourChapter.textContent = '';
     tourCaption.textContent = '';
-    tourTransition.replaceChildren();
   },
   onPause(paused) {
     globe.pauseCinematic(paused);
@@ -1059,8 +1036,10 @@ const cinematic = createCinematicMode({
   onStop(explore) {
     const origin = cinematicOrigin;
     cinematicOrigin = undefined;
-    tourTransition.getAnimations().forEach(animation => animation.cancel());
-    tourTransition.replaceChildren();
+    tourFade?.cancel();
+    tourFade = undefined;
+    tourTransition.style.opacity = '';
+    stopTourDrift();
     showTourEras(false);
     state.cinematic = false;
     mapShell.inert = false;
@@ -1084,24 +1063,33 @@ const cinematic = createCinematicMode({
     }
   },
   async playShot(shot, { index, count, reducedMotion, signal, shown, paused }) {
-    // Let a dissolve already on screen finish before preparing another shot.
-    if (dissolve) await dissolve;
+    if (tourFade) await tourFade.finished.catch(() => {});
     if (signal.aborted) return;
-    if (!reducedMotion && hasTourFrame) holdTourFrame();
+    if (!reducedMotion && hasTourFrame && tourTransition.style.opacity !== '1') {
+      // Keep the outgoing renderer live until the scene is fully covered.
+      await fadeTourFrame(1);
+      if (signal.aborted) return;
+    }
+    stopTourDrift();
     if (shot.kind === 'worlds') worldsScene.frameCinematic(shot.skyAngle);
     const loading = readPath(true, shot.path, true);
     const ready = await waitForCinematicMap(loading, signal);
     if (signal.aborted) return;
+    if (ready && shot.kind === 'zone' && tourTransition.style.opacity === '1') {
+      const detail = globe.cinematicDetail();
+      if (detail) await waitForCinematicMap(detail, signal, 1000);
+      if (signal.aborted) return;
+    }
     tourChapter.textContent = `${state.expansion.name} · ${index + 1} of ${count}`;
     cinematicTitle.textContent = shot.name;
     tourCaption.textContent = shot.caption;
     if (ready && !reducedMotion) {
-      const duration = shot.duration + (tourTransition.firstChild ? dissolveDuration : 0);
-      if (state.worlds) worldsScene.cinematicDrift(shot, duration, signal, paused());
-      else globe.cinematicDrift(shot, duration, signal, paused());
+      const duration = shot.duration + 2 * fadeDuration + 100;
+      if (state.worlds) worldsScene.cinematicDrift(shot, duration, paused());
+      else globe.cinematicDrift(shot, duration, paused());
     }
     hasTourFrame = true;
-    await revealTourFrame();
+    if (tourTransition.style.opacity === '1') await fadeTourFrame(0);
     if (!signal.aborted) shown();
   },
 });

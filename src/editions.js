@@ -201,7 +201,7 @@ export function focusFor(region, zone) {
   }
   if ((!zone || zone.id === region.id) && region.initialScale) return { point, scale: region.initialScale };
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
-  const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.chartInset ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :
+  const scale = zone && zone.id !== region.id ? Math.max(3.15, Math.min(zone.chartInset ? 22 : 12, 800 / Math.max(frame[2], frame[3]))) :
     Math.max(1.31, Math.min(2.25, 865 / Math.max(frame[2], frame[3])));
   return { point, scale };
 }

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { editions, focusFor, regionAnchor } from '../src/editions.js';
 import { chartPoint, localZoneChart, regionChart, worldChart, zoneAt } from '../src/map-projection.js';
 import { editableRetailPlaces, editableRetailRegions, placementFrame, retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, withRetailPlacement } from '../src/retail-layout-editor.js';
+import { nativeDetailReveal } from '../src/retail-native-detail.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
 import { indexSeaLand, seaLabelFits } from '../src/sea-illustrations.js';
 import { khazDepthZones } from '../src/retail-dorn-surface.js';
@@ -13,6 +14,15 @@ test('Retail continent selections complete the shared world artwork transition',
   for (const id of ['northrend', 'pandaria', 'dragon-isles']) {
     const region = editions.retail.regionById.get(id);
     assert.ok(focusFor(region).scale >= retailDetailReveal[1], id);
+  }
+});
+
+test('Eversong Woods opens beyond the native artwork blend in both Retail layouts', () => {
+  for (const layout of ['lore', 'cartographic']) {
+    const catalog = withRetailPlacement(editions.retail, retailPlacementDefaults(layout), layout);
+    const zone = catalog.zoneById.get('eversong-woods');
+    const region = catalog.regionById.get(zone.region);
+    assert.ok(focusFor(region, zone).scale > nativeDetailReveal[1], layout);
   }
 });
 
