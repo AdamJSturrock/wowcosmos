@@ -35,7 +35,7 @@ export function createCollectionBook({
       <form method="dialog"><button class="collection-close" type="submit" aria-label="Close collections" autofocus>×</button></form>
       <span class="collection-hero-icon">${bookIcon}</span>
       <h2 id="collection-title">Can you find them all?</h2>
-      <p id="collection-intro">Explore The Great Dark Beyond, learn a little lore and help recover the lost Draenei ships along the way!</p>
+      <p id="collection-intro">Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.</p>
       <div class="collection-hero-controls">
         <div class="collection-progress">
           <label for="collection-progress">Sightings</label>

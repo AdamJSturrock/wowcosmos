@@ -82,6 +82,7 @@ const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-
 const share = createAtlasShare(loreFooter.querySelector('.atlas-share'), shareHash);
 
 const celestialSightings = createCelestialSightings({
+  fleet: document.querySelector('#recovered-fleet'),
   canOpenHunt: () => !state.worlds || state.edition !== 'retail' || Boolean(state.expansion.regions) ||
     worldsElement.hasAttribute('data-browsing'),
   openHunt() {
@@ -679,6 +680,7 @@ function renderPage(reset = false, cinematicCut = false) {
     globeElement.dataset.handoff = 'preparing';
   }
   mapShell.dataset.worlds = state.worlds;
+  celestialSightings.showFleet(state.edition === 'retail' && !state.worlds && !state.region && !state.cinematic);
   renderLabels();
   document.querySelector('.map-tools').hidden = state.worlds;
   renderPlacementTools();
