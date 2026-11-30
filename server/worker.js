@@ -7,7 +7,7 @@ export default {
     if (url.pathname === '/published-map') return publishedMap(url);
 
     const asset = await env.ASSETS.fetch(request);
-    if (url.pathname !== '/src/eastern-kingdoms-theme.mp3' || asset.status !== 200) return asset;
+    if (!/^\/src\/[a-z-]+\.mp3$/.test(url.pathname) || asset.status !== 200) return asset;
 
     const headers = new Headers(asset.headers);
     const range = request.headers.get('Range');
