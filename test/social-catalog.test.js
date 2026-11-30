@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { access } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { cachedSourceName } from '../scripts/render-social-card.js';
+import sharp from 'sharp';
+import { cachedSourceName, panoramaHeight, panoramaWidth } from '../scripts/render-social-card.js';
 import { expansionById, expansions, foreverExpansion } from '../src/expansion-timeline.js';
 import { atlasPath, socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
 
@@ -39,6 +40,11 @@ test('the homepage uses the full Retail galaxy and every era has its own overvie
   const retail = socialDestination('#retail/worlds');
   assert.equal(home.art, retail.art);
   assert.equal(home.artLayout, 'panorama');
+  const wrath = socialDestination('#retail/era/wrath/world');
+  assert.equal(wrath.title, 'Azeroth');
+  assert.equal(wrath.cardTitle, 'Northrend');
+  assert.equal(wrath.sourceArt, socialDestination('#retail/era/wrath/northrend').sourceArt);
+  assert.equal(wrath.artLayout, 'map');
   const overviewCards = new Set();
   for (const era of [...expansions, foreverExpansion]) {
     const edition = era.edition || 'retail';
@@ -49,7 +55,8 @@ test('the homepage uses the full Retail galaxy and every era has its own overvie
     overviewCards.add(socialDestination(atlasPath('world', undefined, edition, era)).cardKey);
     if (era.regions) {
       const landing = socialDestination(atlasPath('region', era.regions[0], edition, era));
-      assert.equal(landing.kicker, era.name);
+      if (landing.title === era.name) assert.notEqual(landing.kicker, era.name);
+      else assert.equal(landing.kicker, era.name);
       assert.equal(landing.cardKey, landing.key);
     }
   }
@@ -64,7 +71,7 @@ test('the share catalog only exposes known atlas headings and safe local assets'
   }
 
   const paths = new Set();
-  const cards = new Set();
+  const cards = new Map();
   const assets = new Set();
   for (const entry of socialEntries()) {
     const path = socialPath(entry);
@@ -73,9 +80,15 @@ test('the share catalog only exposes known atlas headings and safe local assets'
     assert.match(entry.key, /^[a-z0-9-]+$/);
     assert.match(entry.cardKey, /^[a-z0-9-]+$/);
     assert.ok(entry.description.length <= 155);
-    assert.ok(!cards.has(entry.cardKey), entry.cardKey);
-    cards.add(entry.cardKey);
-    assets.add(entry.expansionLogo);
+    const { title, kicker, description, art, artCrop, sourceArt, surface, backdrop, expansionLogo } = entry;
+    const artwork = { title, kicker, description, art, artCrop, sourceArt, surface, backdrop, expansionLogo };
+    if (cards.has(entry.cardKey)) {
+      assert.equal(expansionLogo, undefined);
+      assert.deepEqual(artwork, cards.get(entry.cardKey), entry.cardKey);
+    }
+    cards.set(entry.cardKey, artwork);
+    if (expansionLogo) assets.add(expansionLogo);
+    if (backdrop) assets.add(backdrop);
     if (entry.art) {
       assert.match(entry.art, /^src\/[a-z-]+\.webp$/);
       assets.add(entry.art);
@@ -98,6 +111,19 @@ test('maps and world inspections use the destination artwork', () => {
   assert.equal(socialDestination('#retail/naigtal').art, 'src/invasion-naigtal.webp');
   const world = socialDestination('#retail/era/legion/worlds/world/nashabor');
   assert.equal(world.surface, 'nashabor');
-  assert.equal(world.expansionLogo, 'src/era-logo-legion.webp');
+  assert.equal(world.expansionLogo, undefined);
+  const absolarn = socialEntries().filter(entry => entry.title === 'Absolarn');
+  assert.ok(absolarn.length > 1);
+  assert.equal(new Set(absolarn.map(entry => entry.cardKey)).size, 1);
+  assert.ok(absolarn.every(entry => !entry.expansionLogo));
+  assert.equal(socialDestination('#retail/shadowlands').backdrop, 'src/shadowlands-mist.webp');
   assert.equal(socialDestination('#retail/the-maelstrom/the-motherlode').title, 'The Motherlode');
+});
+
+test('panorama source art fills the framed opening without bars or cropping', async () => {
+  const art = new Set(socialEntries().filter(entry => entry.artLayout === 'panorama').map(entry => entry.art));
+  for (const path of art) {
+    const { width, height } = await sharp(await readFile(new URL(`../${path}`, import.meta.url))).metadata();
+    assert.equal(width * panoramaHeight, height * panoramaWidth, path);
+  }
 });

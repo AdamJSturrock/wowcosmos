@@ -5,6 +5,11 @@ import { placeLore } from './place-lore.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 
 const distantWorlds = new Set(distantWorldCatalog.map(world => world.id));
+const azerothHighlights = {
+  wrath: 'northrend', cataclysm: 'the-maelstrom', mists: 'pandaria',
+  legion: 'broken-isles', 'battle-for-azeroth': 'zandalar', dragonflight: 'dragon-isles',
+  'the-war-within': 'khaz-algar', midnight: 'quelthalas',
+};
 const azerothArt = era => `src/social-azeroth-${era}.webp`;
 const galaxyArt = expansion => `src/social-galaxy-${expansion}.webp`;
 const moonArt = 'src/moon-sky-plates.webp';
@@ -64,16 +69,16 @@ function pathKey(hash) {
   return hash ? hash.slice(1).replaceAll('/', '--') : 'home';
 }
 
-function makeEntry({ hash, title, description, kicker, context, art, artCrop, artLayout,
+function makeEntry({ hash, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
   sourceArt, surface, expansion }) {
   const key = pathKey(hash);
   return {
     key, hash, title, description: summary(description), kicker,
-    hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface,
-    cardKey: key,
+    hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface, cardTitle, backdrop,
+    cardKey: illustration || key,
     expansion: expansion.id,
     expansionName: expansion.name,
-    expansionLogo: `src/era-logo-${expansion.id}.webp`,
+    expansionLogo: illustration ? undefined : `src/era-logo-${expansion.id}.webp`,
   };
 }
 
@@ -83,6 +88,24 @@ const home = makeEntry({
   description: 'Explore Azeroth, the Great Dark Beyond, and the realms of World of Warcraft in an interactive fan atlas.',
 });
 
+const realmBackdrops = {
+  shadowlands: 'src/shadowlands-mist.webp',
+  argus: 'src/argus-skybox.webp',
+  deepholm: 'src/realm-earth-sky.webp',
+  water: 'src/realm-water-sky.webp',
+  fire: 'src/realm-fire-sky.webp',
+  'telogrus-rift': 'src/telogrus-sky.webp',
+  karesh: 'src/telogrus-sky.webp',
+  timeways: 'src/timeways-sky.webp',
+};
+
+function realmBackdrop(region) {
+  const realm = region.id === 'caverns-of-time' || region.mapParent === 'caverns-of-time'
+    ? 'timeways' : region.realmSky || region.element?.toLowerCase();
+  return realmBackdrops[realm] || realmBackdrops[region.world] || realmBackdrops[region.id] ||
+    (region.netherWorld || region.world === 'outland' ? 'src/twisting-nether-dust.webp' : undefined);
+}
+
 function placeEntry(catalog, expansion, kind, place) {
   const region = kind === 'region' ? place : catalog.regionById.get(place.region);
   const parent = kind === 'region' ? catalog.regionById.get(region.surfaceParent || region.mapParent) :
@@ -90,7 +113,8 @@ function placeEntry(catalog, expansion, kind, place) {
   const context = parent?.name || (region.world && region.world !== 'azeroth' ? 'Great Dark Beyond' : 'Azeroth');
   const canonicalChart = kind === 'zone' && catalog.regionById.get(place.id);
   const featured = featuredArt[place.id];
-  const art = featured || localArtwork(canonicalChart) || localArtwork(place);
+  const viewArt = kind === 'region' && place.id === 'shadowlands' ? 'src/social-shadowlands-view.webp' : undefined;
+  const art = viewArt || featured || localArtwork(canonicalChart) || localArtwork(place);
   const image = canonicalChart?.image || place.image;
   const surface = kind === 'region' && distantWorlds.has(place.id) ? place.id : undefined;
   const timelineLanding = kind === 'region' && expansion.regions?.[0] === place.id;
@@ -98,13 +122,14 @@ function placeEntry(catalog, expansion, kind, place) {
     hash: atlasPath(kind, place.id, catalog.id, expansion),
     title: place.id === 'the-motherlode' ? 'The Motherlode' : place.name,
     description: placeLore(place.id, place).lead || `Explore ${place.name} on the WoWCosmos interactive atlas.`,
-    kicker: timelineLanding ? expansion.name : kind === 'region' ? place.subtitle || context : context,
+    kicker: timelineLanding && place.name !== expansion.name ? expansion.name : kind === 'region' ? place.subtitle || context : context,
     context,
     art,
-    artCrop: art && !featured && !canonicalChart ? place.sourceCrop : undefined,
+    artCrop: art && !viewArt && !featured && !canonicalChart ? place.sourceCrop : undefined,
     sourceArt: !art && /^https:\/\//.test(image || '') ? image : undefined,
     surface,
     artLayout: featured || surface ? undefined : 'map',
+    backdrop: realmBackdrop(region),
     expansion,
   });
 }
@@ -119,9 +144,13 @@ function destinationIndex() {
     const world = atlasPath('world', undefined, catalog.id, expansion);
     const worlds = atlasPath('worlds', undefined, catalog.id, expansion);
     const era = expansion.id === 'midnight' ? 'Retail · Midnight' : expansion.name;
+    const highlight = catalog.regionById.get(azerothHighlights[expansion.id]);
+    const map = highlight && placeEntry(catalog, expansion, 'region', highlight);
     entries.push(makeEntry({
-      hash: world, title: 'Azeroth', kicker: era, context: expansion.name,
-      description: placeLore('azeroth').lead, art: azerothArt(expansion.id), artLayout: 'panorama', expansion,
+      hash: world, title: 'Azeroth', kicker: map ? `${era} · Azeroth` : era, context: expansion.name,
+      cardTitle: map?.title, description: placeLore('azeroth').lead,
+      art: map ? map.art : azerothArt(expansion.id), artCrop: map?.artCrop, sourceArt: map?.sourceArt,
+      backdrop: map?.backdrop, artLayout: map ? 'map' : 'panorama', expansion,
     }), makeEntry({
       hash: worlds, title: 'Great Dark Beyond', kicker: era, context: expansion.name,
       description: `Explore the worlds, moons, and magical realms of Warcraft in ${expansion.name}.`,
@@ -129,13 +158,14 @@ function destinationIndex() {
     }));
     for (const [id, title, description, artCrop] of moonDestinations) {
       entries.push(makeEntry({
-        hash: `${worlds}/moon/${id}`,
+        hash: `${worlds}/moon/${id}`, illustration: `illustration--moon--${id}`,
         title, description, kicker: 'Moon of Azeroth', context: 'Azeroth', art: moonArt, artCrop, expansion,
       }));
     }
     if (catalog.id === 'retail') for (const world of distantWorldCatalog) {
       entries.push(makeEntry({
-        hash: `${worlds}/world/${world.id}`, title: world.name, description: world.description,
+        hash: `${worlds}/world/${world.id}`, illustration: `illustration--world--${world.id}`,
+        title: world.name, description: world.description,
         kicker: world.kind + ' · ' + world.realm, context: world.realm,
         surface: world.id, expansion,
       }));

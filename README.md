@@ -50,7 +50,7 @@ Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check map data a
 
 ## Social previews
 
-The static build includes a crawlable HTML page for each shareable map view and its Open Graph and X preview metadata. The card templates pull names, captions, and available artwork from the atlas catalog. The homepage uses the full Retail Great Dark Beyond view. Each edition and expansion has its own galaxy overview from the in-app map, and every expansion landing has a labeled preview. The Azeroth overviews face the expansion’s region where it has one on Azeroth. Destination cards use the atlas’s own chart, cached published map, or rendered world surface. Each card includes its expansion’s timeline logo, and the link keeps that era.
+The static build includes a crawlable HTML page for each shareable map view and its Open Graph and X preview metadata. The card templates pull names, captions, and available artwork from the atlas catalog. The homepage uses the full Retail Great Dark Beyond view. Each edition and expansion has its own galaxy overview from the in-app map, and every expansion landing has a labeled preview. The Azeroth previews highlight the detailed expansion map where it has a region on Azeroth. Destination cards use the atlas’s own chart, cached published map, or rendered world surface. Playable maps and era overviews use matching timeline logos. Illustrated distant worlds and moons share one preview each across their timeline links.
 
 [See the repository’s social preview image](docs/screenshots/github-social-preview.jpg).
 
