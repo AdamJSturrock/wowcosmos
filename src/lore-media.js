@@ -2,7 +2,7 @@ import { wikiLoreMedia } from './lore-wiki-media.js';
 import { mardumSkyImage } from './worlds-sky-catalog.js';
 
 const asset = name => new URL(`./${name}.webp`, import.meta.url).href;
-const blizzardMedia = 'https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/';
+const blizzardMedia = 'https://bnetcmsus-a.akamaihd.net/cms/';
 const blizzard = 'Blizzard Entertainment';
 const wiki = 'https://warcraft.wiki.gg/wiki/';
 
@@ -17,6 +17,29 @@ const laterArt = {
   karesh: ['karesh','LS3GPBFP097A1752607525287.png'],
   'tazavesh-the-veiled-market': ['tazavesh','hj/HJ7UEM2EHELZ1752608207188.png'],
 };
+const blizzardPreviews = {
+  'draenor/talador': ['gallery/MPGUHQ24EVLO1405550420554.jpg', '14833868'],
+  'emerald-dream-echo': ['content_entry_media/WMV150BYV40T1693945699734.png', '24020034'],
+  'emerald-dream': ['content_entry_media/QB7K00WKKFZR1693945699298.png', '23999605'],
+  'emerald-dream/amirdrassil-in-the-dream': ['content_entry_media/6K6Z89WII3L01693945700775.png', '23999605'],
+  naigtal: ['content_entry_media/BZ4MWORXCDQC1777415621947.png', '24266797'],
+  'shadowlands/ardenweald': ['page_media/AJB7K0WX56GI1590489981107.jpg', '23434527'],
+  'shadowlands/bastion': ['blog_header/sn/SNMSPLA4B4HZ1572643755610.jpg', '23187292'],
+  'shadowlands/korthia': ['gallery/QDGD2PYYEBUC1623299514476.jpg', '23674945'],
+  'shadowlands/maldraxxus': ['gallery/3GTHCL0CM9M91591826464276.jpg', '23451089'],
+  'shadowlands/oribos': ['blog_header/g3/G3QKSFB3QBVY1590078027127.jpg', '23429193'],
+  'shadowlands/revendreth': ['gallery/OTW4RDWOMMKE1587519459150.jpg', '23391567'],
+  'shadowlands/the-maw': ['blog_header/g7/G7KVXK3CNQ281623301128134.jpg', '23674945'],
+  val: ['content_entry_media/8FDMQTC5QKFP1777415625345.png', '24266797'],
+  'zephras-isle': ['content_entry_media/YR7DZUTSQ1GZ1789335694504.png', '24304071'],
+};
+const atlasIllustrations = {
+  argus: ['argus-skybox', 'Argus seen from space'],
+  'argus/the-vindicaar': ['vindicaar-exterior', 'The Vindicaar above Argus'],
+  deepholm: ['realm-earth-sky', 'The caverns of Deepholm'],
+  'netherlight-temple': ['world-surface-netherlight-temple', 'The Netherlight Temple'],
+  shadowlands: ['shadowlands-mist', 'The In-Between of the Shadowlands'],
+};
 const verifiedReferences = {
   'eversong-woods': [wiki + 'Eversong_Woods', 'https://www.wowhead.com/zone=15968/eversong-woods'],
   'silvermoon-city': [wiki + 'Silvermoon_City'],
@@ -26,13 +49,6 @@ const verifiedReferences = {
   'tazavesh-the-veiled-market': [wiki + 'Tazavesh,_the_Veiled_Market'],
   worlds: [wiki + 'Great_Dark_Beyond'],
   azeroth: [wiki + 'Azeroth'],
-};
-
-export const unchartedArtwork = {
-  image: asset('lore-uncharted-world'),
-  name: 'Illustration of an uncharted world',
-  credit: 'WoWCosmos · AI illustration',
-  url: asset('lore-uncharted-world'),
 };
 
 function readableReference(url, allowScreenshot = false) {
@@ -65,7 +81,7 @@ export function loreReferences(sources) {
   });
 }
 
-export function placeMedia({ id, place, region, catalog, expansion, source, loreSources = [] }) {
+export function placeMedia({ id, place, catalog, expansion, source, loreSources = [] }) {
   const modernEversong = catalog.id === 'retail' && (!place?.region || place.region === 'quelthalas' || place.region === 'eversong-woods');
   const modernSilvermoon = place?.zone === 'eversong-woods' && catalog.id === 'retail' && expansion.id === 'midnight';
   const useMidnight = id === 'eversong-woods' ? modernEversong
@@ -74,8 +90,10 @@ export function placeMedia({ id, place, region, catalog, expansion, source, lore
   const frames = [];
   const key = place?.region ? place.region + '/' + id : id;
   const wikiImage = wikiLoreMedia[key];
+  const preview = blizzardPreviews[key];
+  const illustration = atlasIllustrations[key];
   if (art) {
-    const url = blizzardMedia + art[1];
+    const url = blizzardMedia + 'content_entry_media/' + art[1];
     frames.push({ image: asset(`lore-${art[0]}`), fullImage: url, name: place?.name || id, credit: blizzard, url });
   }
   if (wikiImage?.[0]) {
@@ -83,12 +101,22 @@ export function placeMedia({ id, place, region, catalog, expansion, source, lore
     const fullImage = thumbnail.replace(/\/thumb\/([^/]+)\/[^/?]+/, '/$1');
     frames.push({ image: localImage ? asset(localImage) : thumbnail, fullImage, name: title || place?.name || id, url: file, credit: `${author} · Warcraft Wiki` });
   }
+  if (preview) {
+    const [path, article] = preview;
+    frames.push({
+      image: blizzardMedia + path, name: place?.name || id,
+      url: `https://news.blizzard.com/en-us/article/${article}`, credit: blizzard,
+    });
+  }
+  if (!frames.length && illustration) {
+    const [file, name] = illustration;
+    const image = asset(file);
+    frames.push({ image, name, credit: 'WoWCosmos · AI illustration', url: image });
+  }
   if (id === 'mardum') {
     const [name, url] = mardumSkyImage;
     frames.push({ image: url, name, url, credit: 'Blizzard screenshot via Wowhead' });
   }
-  const world = place?.world || region?.world;
-  if (!frames.length && world && world !== 'azeroth') frames.push(unchartedArtwork);
 
   const refs = (verifiedReferences[id] || []).filter(url =>
     url !== 'https://www.wowhead.com/zone=15968/eversong-woods' || modernEversong);
