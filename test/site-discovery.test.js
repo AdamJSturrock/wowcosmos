@@ -4,13 +4,14 @@ import { libraryPaths } from '../scripts/library-catalog.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { productionOrigin } from '../scripts/social-pages.js';
+import { merchandisePath } from '../src/library-paths.js';
 import { socialEntries, socialPath } from '../src/social-catalog.js';
 
 test('the sitemap lists every canonical atlas page without browser routing fragments', () => {
   const sitemap = siteDiscovery.get('/sitemap.xml').render(productionOrigin);
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
-  const expected = [...socialEntries().map(socialPath), ...libraryPaths, '/terms/', '/privacy/'].map(path => new URL(path, productionOrigin).href);
+  const expected = [...socialEntries().map(socialPath), ...libraryPaths, merchandisePath, '/terms/', '/privacy/'].map(path => new URL(path, productionOrigin).href);
   assert.deepEqual(urls, expected);
   assert.equal(new Set(urls).size, urls.length);
   assert.ok(urls.includes('https://wowcosmos.com/share/retail--worlds/'));

@@ -48,7 +48,8 @@ function structuredLibrary({ book, canonical, name, description, image, imageAlt
     bookFormat: bookFormats[edition.format] ? `https://schema.org/${bookFormats[edition.format]}` : undefined,
     genre: book.category,
     isPartOf: book.series ? { '@type': 'CreativeWorkSeries', name: book.series } : undefined,
-    image: book.cover?.url,
+    image: book.cover?.panels ? book.cover.panels.map(panel => url(panel.url))
+      : book.cover?.url ? url(book.cover.url) : undefined,
     citation: book.sourceUrl,
     mainEntityOfPage: { '@id': page['@id'] },
   } : {

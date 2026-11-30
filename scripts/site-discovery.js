@@ -1,10 +1,10 @@
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
-import { libraryPath } from '../src/library-paths.js';
+import { libraryPath, merchandisePath } from '../src/library-paths.js';
 import { socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
 
 function renderSitemap(origin) {
-  const urls = [...socialEntries().map(socialPath), ...libraryPaths, ...policyPages.keys()].map(path => {
+  const urls = [...socialEntries().map(socialPath), ...libraryPaths, merchandisePath, ...policyPages.keys()].map(path => {
     const url = new URL(path, origin).href.replaceAll('&', '&amp;');
     return `  <url><loc>${url}</loc></url>`;
   });
@@ -52,7 +52,8 @@ The atlas combines Blizzard's in-game cartography with destinations documented i
 ## Sources and contributions
 
 - [Warcraft Lore Library](${new URL(libraryPath, origin).href}): Browse physical books by title, author, or category and see where they connect to the atlas.
-- [Sitemap](${sitemap}): Public atlas and library pages, including edition- and era-specific share links. The share URL works without a hash fragment.
+- [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to Amazon UK.
+- [Sitemap](${sitemap}): Public atlas, library, and merchandise pages, including edition- and era-specific share links. The share URL works without a hash fragment.
 - [Map and travel research](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/RESEARCH.md): Source references and notes on map coverage, travel data and the Worlds view.
 - [Contributing guide](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/CONTRIBUTING.md): Local setup, map review and contribution guidance.
 `;

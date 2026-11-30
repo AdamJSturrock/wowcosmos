@@ -1,26 +1,13 @@
-import sharp from 'sharp';
+import { loadCoverImage } from './library-cover-images.js';
+import { downloadableCover } from './library-cover-sources.js';
 
-// These publisher catalogues supply downloadable cover art for book promotion.
-const publisherCoverHosts = new Set(['images.penguinrandomhouse.com', 'd28hgpri8am2if.cloudfront.net']);
-
-export function downloadableCover(book) {
-  if (!book?.cover || book.cover.kind === 'product-photo') return undefined;
-  const url = new URL(book.cover.url);
-  if (url.protocol === 'https:' && publisherCoverHosts.has(url.hostname)) return url.href;
-}
-
-async function downloadCover(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
-  if (!response.ok || Number(response.headers.get('content-length')) > 10_000_000) return;
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length > 10_000_000 || bytes.length === 13721) return;
-
-  const { data, info } = await sharp(bytes, { limitInputPixels: 20_000_000 })
-    .rotate()
-    .resize(700, 850, { fit: 'inside' })
+async function downloadCover(book) {
+  const image = await loadCoverImage(book);
+  if (!image) return undefined;
+  const { data, info } = await image.resize(700, 850, { fit: 'inside' })
     .jpeg({ quality: 87 })
     .toBuffer({ resolveWithObject: true });
-  if (info.width < 44 || info.height < 70) return;
+  if (info.width < 44 || info.height < 70) return undefined;
   return { data, ...info };
 }
 
@@ -28,7 +15,7 @@ export async function libraryCoverLayer(book, covers) {
   const url = downloadableCover(book);
   if (!url) return '';
   if (!covers.has(url)) {
-    covers.set(url, downloadCover(url).catch(() => undefined).then(cover => {
+    covers.set(url, downloadCover(book).catch(() => undefined).then(cover => {
       if (!cover) covers.delete(url);
       return cover;
     }));

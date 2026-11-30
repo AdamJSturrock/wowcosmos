@@ -52,13 +52,13 @@ Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check map data a
 
 ## Monetization
 
-The Warcraft Lore Library links to physical books on Amazon UK. The links are currently ordinary retailer links, and WoWCosmos earns no commission from them.
+The Warcraft Lore Library and [Merchandise](https://wowcosmos.com/merchandise/) link to books, collectibles, games, and accessories on Amazon UK. The links are currently ordinary retailer links, and WoWCosmos earns no commission from them.
 
-If WoWCosmos joins an affiliate programme, it may earn a commission on qualifying purchases made through labelled retailer links. The site will disclose the relationship on pages with affiliate links. The library chooses books for their relevance to Warcraft lore.
+If WoWCosmos joins Amazon Associates, update the retail disclosure when the affiliate URLs are activated. Use clearly labelled affiliate links and Amazon’s required statement, “As an Amazon Associate I earn from qualifying purchases.” The catalogue chooses products for their relevance to Warcraft.
 
 ## Library catalogue
 
-The catalogue and place-to-book references live in `src/library/` as static JSON. The site builds a page per book and supports browsing by category, series, author, publication year, and documented Warcraft story connections. Edition dates, page counts, ISBNs and publisher list prices refer to the displayed print edition. Publisher list prices are supplied where documented. Retailers set their own prices. Cover images link back to their sources. Book samples use official embeds when available. Library and book pages have dedicated sharing images and structured metadata. Book share cards use the front cover when a publisher provides a downloadable promotional image.
+The catalogue and place-to-book references live in `src/library/` as static JSON. The site builds a page per book and supports browsing by category, series, author, publication year, and documented Warcraft story connections. Edition dates, page counts, ISBNs and publisher list prices refer to the displayed print edition. Publisher list prices are supplied where documented. Retailers set their own prices. Cover images link back to their sources. Publisher-downloadable covers ship as responsive WebP assets. Covers supplied as hosted previews retain their source URLs. The bookshelf reserves each cover’s aspect ratio and lazy-loads shelf images. Book samples use official embeds when available. Library and book pages have dedicated sharing images and structured metadata. Book share cards use the front cover when a publisher provides a downloadable promotional image.
 
 The catalogue covers prose, graphic editions, world guides, histories and tabletop material. Film and tabletop titles are shelved separately. Digital-only stories, periodical issues and duplicate reprints are generally outside the catalogue, although a collected print edition can include them.
 
