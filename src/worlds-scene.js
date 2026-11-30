@@ -1,3 +1,4 @@
+import { atlasUrl } from './atlas-url.js';
 import { addAzerothSkyEvents } from './azeroth-sky-events.js';
 import { addCosmicRelations } from './cosmic-relations.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
@@ -343,7 +344,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   function selectMoon(info, trigger, updateUrl = true) {
     const preceding = location.hash.replace(moonPath, '');
     const destination = preceding + '/moon/' + info.id;
-    if (updateUrl && location.hash !== destination) history.pushState({ ...history.state, atlasMoonFrom: preceding }, '', destination);
+    if (updateUrl && location.hash !== destination) history.pushState({ ...history.state, atlasMoonFrom: preceding }, '', atlasUrl(destination, location.search));
     detail.show({
       ...info, category: 'Moon of Azeroth', rotatable: true, illustratedSurface: true,
       note: 'The globe wraps the visible side around both hemispheres.',
@@ -352,7 +353,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       onBack() {
         if (location.hash !== destination) return;
         if (history.state?.atlasMoonFrom === preceding) history.back();
-        else history.replaceState(history.state, '', preceding);
+        else history.replaceState(history.state, '', atlasUrl(preceding, location.search));
       },
       sources: [['Azeroth’s moons', 'https://warcraft.wiki.gg/wiki/Moon']],
     }, trigger);

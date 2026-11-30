@@ -1,4 +1,7 @@
+import { atlasUrl } from './atlas-url.js';
+import { atlasPath, socialDestination } from './social-catalog.js';
 import { routes, stops } from './travel.js';
+import { createAtlasShare } from './share.js';
 import { factions, routeKinds } from './geometry.js';
 import { zoneById as foreverZoneById, routeById, escape } from './cartography.js';
 
@@ -67,6 +70,7 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
 let currentDetail;
 let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
+const share = createAtlasShare(index, mapShell, shareHash);
 
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
@@ -92,22 +96,32 @@ function currentPlace() {
   return state.catalog.zoneById.get(state.city || state.zone) || state.catalog.regionById.get(state.region);
 }
 
+function shareHash() {
+  if (state.worlds) {
+    const worlds = pathFor('worlds');
+    if (location.hash.startsWith(worlds + '/moon/')) {
+      const moon = socialDestination(location.hash);
+      if (moon.hash) return moon.hash;
+    }
+    return worlds;
+  }
+  if (state.city) return pathFor('city', state.city);
+  if (state.zone) return pathFor('zone', state.zone);
+  if (state.region) return pathFor('region', state.region);
+  return location.hash ? pathFor('world') : '';
+}
+
 function artworkLocation() {
   const current = currentPlace() || state.catalog;
   return { id: `${state.edition}/${current.id}`, name: state.region ? current.name : 'Azeroth', url: current.art, image: current.image };
 }
 
 function pathFor(kind, id, edition = state.edition, expansion = expansionAt(edition, state.expansion.id)) {
-  const catalog = editions[edition];
-  const prefix = expansion.regions ? `#retail/era/${expansion.id}/` : edition === 'forever' ? '#' : `#${edition}/`;
-  if (kind === 'city' || kind === 'zone') {
-    const place = catalog.zoneById.get(id);
-    if (!place || !availableAtExpansion(expansion, place.region)) return prefix + 'world';
-    if (place.region === place.id) return prefix + place.id;
-    return prefix + (place.zone ? `${place.region}/${place.zone}/${id}` : `${place.region}/${id}`);
-  }
-  if (kind === 'region') return prefix + (availableAtExpansion(expansion, id) ? id : 'world');
-  return prefix + (kind === 'worlds' ? 'worlds' : 'world');
+  return atlasPath(kind, id, edition, expansion);
+}
+
+function replaceAtlasPath(path) {
+  history.replaceState(history.state, '', atlasUrl(path, location.search));
 }
 
 function readPath(afterDeparture = false, hash = location.hash, cinematicCut = false) {
@@ -131,28 +145,32 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
   if (edition === 'retail' && region === 'quelthalas' && Object.hasOwn(midnightLegacyPaths, zone)) {
     region = midnightLegacyPaths[zone];
     zone = capital = undefined;
-    history.replaceState(null, '', pathFor('region', region, edition, expansion));
+    replaceAtlasPath(pathFor('region', region, edition, expansion));
   }
   if (edition === 'retail' && region === 'dragon-isles' && zone === 'the-emerald-dream') {
     region = earlierDreamChart.id;
     zone = capital = undefined;
-    history.replaceState(null, '', pathFor('region', region, edition, expansion));
+    replaceAtlasPath(pathFor('region', region, edition, expansion));
   }
   if (edition === 'retail' && region === 'the-maelstrom' && zone === 'deepholm') {
     region = 'deepholm';
     zone = capital = undefined;
-    history.replaceState(null, '', pathFor('region', region, edition, expansion));
+    replaceAtlasPath(pathFor('region', region, edition, expansion));
   }
   if (edition === 'retail' && region === 'khaz-algar' && ['karesh', 'tazavesh-the-veiled-market'].includes(zone)) {
     region = 'karesh';
     if (zone === region) zone = undefined;
     capital = undefined;
-    history.replaceState(null, '', zone ? pathFor('zone', zone, edition, expansion) : pathFor('region', region, edition, expansion));
+    replaceAtlasPath(zone ? pathFor('zone', zone, edition, expansion) : pathFor('region', region, edition, expansion));
   }
   if (editions[edition].regionById.has(region) && !availableAtExpansion(expansion, region)) {
     region = 'world';
     zone = capital = undefined;
-    history.replaceState(null, '', pathFor('world', undefined, edition, expansion));
+    replaceAtlasPath(pathFor('world', undefined, edition, expansion));
+  }
+  const canonicalUrl = atlasUrl(location.hash, location.search);
+  if (canonicalUrl !== location.pathname + location.search + location.hash) {
+    history.replaceState(history.state, '', canonicalUrl);
   }
   state.edition = edition;
   state.expansion = expansion;
@@ -178,7 +196,7 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
 function followPath(path) {
   const focusWasInIndex = index.contains(document.activeElement);
   if (location.hash !== path) {
-    history.pushState(null, '', path);
+    history.pushState(null, '', atlasUrl(path, location.search));
     if (!search.value) directory.scrollTop = 0;
     readPath();
   }
@@ -208,6 +226,7 @@ function setIndex(open, moveFocus = false) {
   index.classList.toggle('open', open);
   indexOpen.hidden = open;
   indexOpen.setAttribute('aria-expanded', open);
+  share.move(open);
   if (moveFocus) (open ? indexClose : indexOpen).focus();
 }
 
@@ -409,7 +428,7 @@ function renderContext() {
   const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :
     region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.';
   globeElement.setAttribute('aria-label', `Map of ${name}. ${instructions} Use plus or minus to zoom.`);
-  document.title = `${name} · World of Warcraft Explorer`;
+  document.title = location.hash ? `${name} · WoWCosmos` : 'WoWCosmos · A World of Warcraft atlas';
 }
 
 function renderLegend() {
@@ -606,6 +625,7 @@ function departForWorlds() {
 }
 
 function renderPage(reset = false, cinematicCut = false) {
+  share.refresh();
   const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
@@ -979,6 +999,7 @@ const cinematic = createCinematicMode({
       search: search.value, directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
+    share.close();
     state.layoutEditing = false;
     mapShell.inert = true;
     visibleShot = undefined;
@@ -1001,7 +1022,7 @@ const cinematic = createCinematicMode({
     mapShell.inert = false;
     if (explore) {
       const view = globe.captureView();
-      if (location.hash !== explore.path) history.pushState(null, '', explore.path);
+      if (location.hash !== explore.path) history.pushState(null, '', atlasUrl(explore.path, location.search));
       readPath(true, location.hash, true);
       globe.restoreView(view);
       loreToggle.focus({ preventScroll: true });
@@ -1071,6 +1092,8 @@ window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
 setIndex(!indexOverlay.matches);
+const landingRoute = document.querySelector('meta[name="atlas-route"]')?.content;
+if (!location.hash && landingRoute) replaceAtlasPath(landingRoute);
 window.addEventListener('hashchange', () => {
   if (cinematic.active) cinematic.stop();
   else readPath();

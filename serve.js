@@ -1,34 +1,54 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import sendPublishedTile from './api/published-map.js';
+import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
 const root = new URL('./', import.meta.url);
 const contentTypes = {
-  html: 'text/html; charset=utf-8',
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
   webp: 'image/webp',
+  ico: 'image/x-icon',
+  png: 'image/png',
+  svg: 'image/svg+xml',
+  webmanifest: 'application/manifest+json',
 };
 const port = Number(process.env.PORT ?? 4173);
 
 createServer(async (request, response) => {
-  const url = new URL(request.url, 'http://localhost');
-  const path = url.pathname;
+  const localOrigin = `http://127.0.0.1:${request.socket.localPort}`;
+  const { pathname: path } = new URL(request.url, localOrigin);
   if (path === '/published-map') {
     await sendPublishedTile(request, response);
     return;
   }
-  const file = path === '/' ? 'index.html' : path.slice(1);
-  const extension = file.split('.').at(-1);
-  const allowed = file === 'index.html' || /^src\/[a-z-]+\.(css|js|webp)$/.test(file);
 
+  const entry = socialPageForPath(path === '/index.html' ? '/' : path);
+  const card = socialCardForPath(path);
+  const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
+  const extension = file.split('.').at(-1);
   try {
-    if (!allowed || !contentTypes[extension]) throw new Error('Unknown file');
-    const buffer = await readFile(new URL(file, root));
-    response.writeHead(200, { 'Content-Type': contentTypes[extension] }).end(buffer);
-  } catch {
-    response.writeHead(404).end('Not found');
+    if (entry) {
+      const template = await readFile(new URL('index.html', root), 'utf8');
+      const page = renderSocialPage(template, entry, process.env.SITE_ORIGIN || localOrigin);
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page);
+    } else if (card) {
+      const { renderSocialCard } = await import('./scripts/render-social-card.js');
+      const buffer = await renderSocialCard(card, root);
+      response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
+    } else if (/^src\/[a-z-]+\.(css|js|webp)$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
+      const buffer = await readFile(new URL(file, root));
+      response.writeHead(200, { 'Content-Type': contentTypes[extension] }).end(buffer);
+    } else {
+      response.writeHead(404).end('Not found');
+    }
+  } catch (error) {
+    if (error.code === 'ENOENT') response.writeHead(404).end('Not found');
+    else {
+      console.error(error);
+      response.writeHead(500).end('Could not load this atlas resource');
+    }
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log(`Azeroth Atlas running at http://127.0.0.1:${port}`);
+  console.log(`WoWCosmos running at http://127.0.0.1:${port}`);
 });

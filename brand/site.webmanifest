@@ -1,0 +1,28 @@
+{
+  "name": "WoWCosmos",
+  "short_name": "WoWCosmos",
+  "description": "An interactive fan-made atlas of Azeroth and the Warcraft cosmos.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#171f21",
+  "theme_color": "#171f21",
+  "icons": [
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

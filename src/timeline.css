@@ -295,40 +295,16 @@
   white-space: nowrap;
   text-shadow: 0 2px 4px #080d12;
 }
-.index-open .brand-mark { width: 32px; height: 32px; }
-.index-heading .explorer-brand { flex: 1; min-width: 0; }
-.explorer-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: #f1d59b;
-}
-.explorer-lockup img {
+.index-heading .atlas-brand { flex: 1; min-width: 0; }
+.brand-crest {
   display: block;
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 2px #080c0c);
+  width: min(100%, 222px);
+  height: auto;
+  filter: drop-shadow(0 2px 3px #08090d);
 }
-.explorer-wordmark { display: grid; justify-items: start; }
-.explorer-wordmark small {
-  margin: 0 0 3px 1px;
-  color: #c9bea5;
-  font: 600 8px/1 var(--sans);
-  letter-spacing: .19em;
-  text-transform: uppercase;
-}
-.explorer-wordmark strong {
-  color: #f1d59b;
-  font: 600 26px/1 var(--title);
-  letter-spacing: .025em;
-}
-.index-open .explorer-lockup { gap: 5px; }
-.index-open .explorer-lockup img { width: 32px; height: 32px; }
-.index-open .explorer-wordmark small { display: none; }
-.index-open .explorer-wordmark strong { font-size: 15px; }
+.index-open .brand-crest { width: 112px; }
 @media (max-width: 640px) {
-  .index-open .explorer-wordmark { display: none; }
+  .index-open .brand-crest { width: 32px; height: 32px; }
 }
 
 #retail-projection, #placement-region-select {

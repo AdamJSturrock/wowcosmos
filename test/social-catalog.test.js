@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { access } from 'node:fs/promises';
+import test from 'node:test';
+import { expansionById } from '../src/expansion-timeline.js';
+import { atlasPath, socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
+
+test('share locations preserve the active map, edition, and era', () => {
+  const legion = expansionById.get('legion');
+  const krokuun = socialDestination(atlasPath('zone', 'krokuun', 'retail', legion));
+  assert.equal(krokuun.hash, '#retail/era/legion/argus/krokuun');
+  assert.equal(krokuun.title, 'Krokuun');
+  assert.equal(krokuun.kicker, 'Argus');
+  assert.equal(socialPath(krokuun), '/share/retail--era--legion--argus--krokuun/');
+  assert.deepEqual(krokuun.hashtags, ['WoWCosmos', 'WorldOfWarcraft', 'Krokuun', 'Argus']);
+  assert.equal(krokuun.cardKey, socialDestination('#retail/argus/krokuun').cardKey);
+
+  const city = socialDestination('#classic/eastern-kingdoms/elwynn-forest/stormwind-city');
+  assert.equal(city.title, 'Stormwind City');
+  assert.equal(city.kicker, 'Elwynn Forest');
+  assert.equal(socialDestination('#zephras-isle').title, 'Zephras Isle');
+  assert.ok(socialDestination('#retail/karesh').hashtags.includes('Karesh'));
+});
+
+test('moon share paths retain the inspector selection and distinct imagery', () => {
+  const pale = socialDestination('#worlds/moon/white-lady');
+  const blue = socialDestination('#retail/era/cataclysm/worlds/moon/blue-child');
+  assert.equal(pale.title, 'White Lady');
+  assert.equal(blue.title, 'Blue Child');
+  assert.equal(blue.kicker, 'Moon of Azeroth');
+  assert.equal(blue.art, pale.art);
+  assert.notDeepEqual(blue.artCrop, pale.artCrop);
+});
+
+test('the share catalog only exposes known atlas headings and safe local assets', async () => {
+  const home = socialDestination('');
+  assert.equal(socialPath(home), '/');
+  for (const hash of ['#missing', '#retail/era/cataclysm/argus', '#worlds/moon/unknown', '#<script>']) {
+    assert.equal(socialDestination(hash), home);
+  }
+
+  const paths = new Set();
+  const cards = new Map();
+  const assets = new Set();
+  for (const entry of socialEntries()) {
+    const path = socialPath(entry);
+    assert.ok(!paths.has(path), path);
+    paths.add(path);
+    assert.match(entry.key, /^[a-z0-9-]+$/);
+    assert.match(entry.cardKey, /^[a-z0-9-]+$/);
+    assert.ok(entry.description.length <= 155);
+    const { title, kicker, description, hashtags, art, artCrop } = entry;
+    const payload = { title, kicker, description, hashtags, art, artCrop };
+    if (cards.has(entry.cardKey)) assert.deepEqual(payload, cards.get(entry.cardKey), entry.cardKey);
+    cards.set(entry.cardKey, payload);
+    if (art) {
+      assert.match(art, /^src\/[a-z-]+\.webp$/);
+      assets.add(art);
+    }
+  }
+  await Promise.all([...assets].map(asset => access(new URL(`../${asset}`, import.meta.url))));
+});

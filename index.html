@@ -3,9 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#131c20">
-  <meta name="description" content="Explore the worlds, continents, zones and capitals of World of Warcraft.">
-  <title>World of Warcraft Explorer</title>
+  <meta name="theme-color" content="#171f21">
+  <meta name="description" content="Explore Azeroth and the Warcraft cosmos in an interactive fan-made atlas of worlds, realms, continents, and zones.">
+  <title>WoWCosmos · An interactive Warcraft atlas</title>
+  <link rel="icon" href="/brand/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/brand/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="/brand/site.webmanifest">
   <link rel="stylesheet" href="./src/atlas.css">
   <link rel="stylesheet" href="./src/artwork.css">
   <link rel="stylesheet" href="./src/worlds-scene.css">
@@ -13,17 +18,15 @@
   <link rel="stylesheet" href="./src/timeline.css">
   <link rel="stylesheet" href="./src/cinematic-mode.css">
   <link rel="stylesheet" href="./src/place-lore.css">
+  <link rel="stylesheet" href="./src/share.css">
 </head>
 <body>
   <div class="workspace">
     <aside id="index" class="index" aria-label="Atlas directory">
       <div class="index-top">
         <div class="index-heading">
-          <a class="brand explorer-brand" href="#world" aria-label="World of Warcraft Explorer home">
-            <span class="explorer-lockup" aria-hidden="true">
-              <img src="./src/atlas-emblem.webp" alt="" width="48" height="48">
-              <span class="explorer-wordmark"><small>World of Warcraft</small><strong>Explorer</strong></span>
-            </span>
+          <a class="brand atlas-brand" href="#world" aria-label="WoWCosmos home">
+            <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
           </a>
           <button type="button" class="index-close" aria-label="Collapse directory" aria-controls="index"><span aria-hidden="true">‹</span></button>
         </div>
@@ -34,15 +37,40 @@
         </div>
       </div>
       <div id="directory" class="directory"></div>
+      <div class="atlas-share" hidden>
+        <button type="button" class="atlas-share-toggle" aria-expanded="false" aria-controls="atlas-share-panel">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="1.65" aria-hidden="true"><path d="m8.6 10.6 6.8-4.2m-6.8 7 6.8 4.2"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg>
+          Share
+        </button>
+        <section id="atlas-share-panel" class="atlas-share-panel" aria-labelledby="atlas-share-title" hidden>
+          <h2 id="atlas-share-title" class="atlas-share-title"></h2>
+          <div class="atlas-share-actions">
+            <button type="button" data-share="link">Copy link</button>
+            <button type="button" data-share="post">Copy post</button>
+          </div>
+          <div class="atlas-share-services">
+            <a data-share="x" target="_blank" rel="noopener noreferrer" aria-label="Share on X">X</a>
+            <a data-share="bluesky" target="_blank" rel="noopener noreferrer" aria-label="Share on Bluesky">Bluesky</a>
+            <a data-share="reddit" target="_blank" rel="noopener noreferrer" aria-label="Share on Reddit">Reddit</a>
+            <button type="button" data-share="native" hidden>More ways to share</button>
+          </div>
+          <p class="atlas-share-tags"></p>
+          <textarea class="atlas-share-selection" aria-label="Text to copy" readonly hidden></textarea>
+          <p class="atlas-share-status" role="status"></p>
+        </section>
+      </div>
       <footer class="index-footer">Fan-made atlas <span>·</span> <a href="https://news.blizzard.com/en-us/article/24315643/return-to-azeroth-in-world-of-warcraft-forever" target="_blank" rel="noopener">Blizzard’s world guide ↗</a></footer>
     </aside>
     <div class="map-panel">
     <main class="map-shell" aria-label="Interactive atlas">
       <div class="map-navigation">
-        <button type="button" class="index-open" aria-controls="index" aria-expanded="false" aria-label="Expand atlas directory"><span class="explorer-lockup" aria-hidden="true">
-              <img src="./src/atlas-emblem.webp" alt="" width="48" height="48">
-              <span class="explorer-wordmark"><small>World of Warcraft</small><strong>Explorer</strong></span>
-            </span><span aria-hidden="true">›</span></button>
+        <button type="button" class="index-open" aria-controls="index" aria-expanded="false" aria-label="Expand atlas directory">
+          <picture aria-hidden="true">
+            <source media="(max-width: 640px)" srcset="/brand/icon.svg">
+            <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
+          </picture>
+          <span aria-hidden="true">›</span>
+        </button>
         <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
       </div>
       <div class="map-tools" aria-label="Map overlays" hidden>

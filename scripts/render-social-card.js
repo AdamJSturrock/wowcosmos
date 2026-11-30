@@ -1,0 +1,254 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import opentype from 'opentype.js';
+
+export const SOCIAL_CARD_WIDTH = 1200;
+export const SOCIAL_CARD_HEIGHT = 630;
+
+const artworkWidth = 683;
+const assetsByRoot = new Map();
+
+const themes = {
+  astral: { line: '#bd8be7', glow: '#743bb7', light: '#e8c6ff', shade: '#25123b' },
+  ember: { line: '#e4a46e', glow: '#ad512c', light: '#ffe5aa', shade: '#3d1a20' },
+  verdant: { line: '#93ccaa', glow: '#3a9a78', light: '#dcf6d3', shade: '#15332e' },
+  tide: { line: '#86beeb', glow: '#28659b', light: '#c4ebff', shade: '#122b40' },
+  gilded: { line: '#d7bb85', glow: '#95722f', light: '#fff0bf', shade: '#322331' },
+};
+
+function themeFor(entry) {
+  const context = `${entry.title} ${entry.kicker}`;
+  if (/emerald|ardenweald|dream|harandar|verdant/i.test(context)) return themes.verdant;
+  if (/fire|molten|inferno|fel|sargeras|burning|blast|volcan|flame/i.test(context)) return themes.ember;
+  if (/dalaran|argus|void|nether|shadowlands|astral|great dark beyond/i.test(context)) return themes.astral;
+  if (/water|northrend|azure|frost|tide|vashj|kultiras|kul tiras|ocean|sea|moon/i.test(context)) return themes.tide;
+  if (/titan|ulduar|dorn|tanaris|tazavesh|silithus|azeroth|goblin|stone/i.test(context)) return themes.gilded;
+  return themes.astral;
+}
+
+function cacheFor(root) {
+  if (!assetsByRoot.has(root)) {
+    assetsByRoot.set(root, {
+      artwork: new Map(),
+      logo: sharp(join(root, 'src/brand-lockup.webp')).resize(415, 139, { fit: 'inside' }).png().toBuffer(),
+      font: readFile(join(root, 'brand/social/cinzel.ttf')).then(bytes => opentype.parse(Uint8Array.from(bytes).buffer)),
+    });
+  }
+  return assetsByRoot.get(root);
+}
+
+async function resizeArtwork(root, path, crop) {
+  let source;
+  try {
+    source = await readFile(join(root, path));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+
+  let image = sharp(source);
+  if (Array.isArray(crop) && crop.length === 4 && crop.every(Number.isInteger)) {
+    const [left, top, width, height] = crop;
+    const bounds = await image.metadata();
+    if (left >= 0 && top >= 0 && width > 0 && height > 0 && left + width <= bounds.width && top + height <= bounds.height) {
+      image = image.extract({ left, top, width, height });
+    }
+  }
+
+  return image.resize(artworkWidth, SOCIAL_CARD_HEIGHT, { fit: 'cover' }).webp({ quality: 87 }).toBuffer();
+}
+
+async function artworkFor(entry, root, cache) {
+  const paths = Array.isArray(entry.art) ? entry.art : [entry.art];
+  for (const candidate of paths) {
+    const path = typeof candidate === 'string' && candidate.replace(/^\.\//, '');
+    if (!path || !/^src\/[a-z0-9-]+\.(?:webp|png|jpe?g)$/i.test(path)) continue;
+    const key = JSON.stringify([path, entry.artCrop]);
+    if (!cache.has(key)) {
+      if (cache.size >= 32) cache.delete(cache.keys().next().value);
+      cache.set(key, resizeArtwork(root, path, entry.artCrop));
+    }
+    const artwork = await cache.get(key);
+    if (artwork) return artwork;
+  }
+  return null;
+}
+
+function wrapTitle(font, value, size, width, options) {
+  const lines = [];
+  let line = '';
+  for (const word of value.trim().split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && font.getAdvanceWidth(next, size, options) > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  return [...lines, line];
+}
+
+// Embedding glyph outlines keeps the card identical on hosts without installed fonts.
+function layoutType(font, value, { size, width, height, tracking = 0 }) {
+  const options = { letterSpacing: tracking / size };
+  const lines = wrapTitle(font, value, size, width, options);
+  const paths = lines.map((line, row) => font.getPath(line, 0, row * size * 1.07, size, options));
+  const boxes = paths.map(path => path.getBoundingBox());
+  const left = Math.min(...boxes.map(box => box.x1));
+  const right = Math.max(...boxes.map(box => box.x2));
+  const top = Math.min(...boxes.map(box => box.y1));
+  const bottom = Math.max(...boxes.map(box => box.y2));
+  const scale = Math.min(1, width / (right - left), height / (bottom - top));
+  return { paths, left, top, scale, height: (bottom - top) * scale };
+}
+
+function typeLayer(layout, x, y, color, weight) {
+  const { paths, left, top, scale } = layout;
+  return `<g transform="translate(${x} ${y}) scale(${scale}) translate(${-left} ${-top})" fill="${color}" stroke="${color}" stroke-width="${weight}" stroke-linejoin="round">${
+    paths.map(path => `<path d="${path.toPathData(2)}"/>`).join('')
+  }</g>`;
+}
+
+function starField(theme, key) {
+  let seed = 2166136261;
+  for (const character of String(key)) seed = Math.imul(seed ^ character.codePointAt(0), 16777619);
+  function next() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  return Array.from({ length: 180 }, () => {
+    const x = Math.round(47 + next() * 1105);
+    const y = Math.round(39 + next() * 550);
+    const radius = (0.43 + next() * 1.27).toFixed(2);
+    const opacity = ((x < 610 ? .31 : .72) * next()).toFixed(2);
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="${theme.light}" opacity="${opacity}"/>`;
+  }).join('');
+}
+
+function star(x, y, size, fill, opacity = 1) {
+  return `<path d="M0 -${size} 2 -2 ${size} 0 2 2 0 ${size} -2 2 -${size} 0 -2 -2Z" transform="translate(${x} ${y})" fill="${fill}" opacity="${opacity}"/>`;
+}
+
+function svgCard(contents) {
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${SOCIAL_CARD_WIDTH}" height="${SOCIAL_CARD_HEIGHT}" viewBox="0 0 ${SOCIAL_CARD_WIDTH} ${SOCIAL_CARD_HEIGHT}">${contents}</svg>`);
+}
+
+function cosmos(theme, key, hasArtwork) {
+  return svgCard(`
+    <defs>
+      <linearGradient id="ground" x2="1" y2="1">
+        <stop stop-color="#100b19"/><stop offset=".56" stop-color="${theme.shade}"/><stop offset="1" stop-color="#090711"/>
+      </linearGradient>
+      <radialGradient id="nebula" cx=".76" cy=".50" r=".34" gradientTransform="translate(0 .26) scale(1 .56)">
+        <stop stop-color="${theme.glow}" stop-opacity=".7"/><stop offset=".5" stop-color="${theme.glow}" stop-opacity=".27"/><stop offset="1" stop-color="${theme.glow}" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="body" cx=".34" cy=".25" r=".72">
+        <stop offset="0" stop-color="${theme.line}"/><stop offset=".26" stop-color="${theme.glow}"/>
+        <stop offset=".69" stop-color="${theme.shade}"/><stop offset="1" stop-color="#0c0912"/>
+      </radialGradient>
+      <linearGradient id="ring" x2="1" y2="0">
+        <stop stop-color="${theme.line}" stop-opacity=".48"/><stop offset=".46" stop-color="${theme.light}" stop-opacity=".88"/><stop offset="1" stop-color="${theme.glow}" stop-opacity=".21"/>
+      </linearGradient>
+      <clipPath id="planet"><circle cx="935" cy="315" r="147"/></clipPath>
+    </defs>
+    <path d="M0 0H1200V630H0Z" fill="url(#ground)"/>
+    <path d="M0 0H1200V630H0Z" fill="url(#nebula)" transform="rotate(-13 911 314) scale(1.18 1.25) translate(-142 -58)"/>
+    ${starField(theme, key)}
+    ${hasArtwork ? '' : `
+      <g fill="none" stroke="${theme.line}">
+        <circle cx="935" cy="315" r="213" opacity=".2"/>
+        <circle cx="935" cy="315" r="188" opacity=".26" stroke-dasharray="1 6"/>
+        <path d="M935 84V101M935 529V546M705 315H722M1148 315H1166" opacity=".52"/>
+      </g>
+      <g transform="rotate(-23 935 315)" fill="none" stroke="url(#ring)">
+        <ellipse cx="935" cy="315" rx="237" ry="68" opacity=".44" stroke-width="1.5"/>
+        <ellipse cx="935" cy="315" rx="217" ry="56" opacity=".36"/>
+      </g>
+      <circle cx="935" cy="315" r="147" fill="url(#body)" stroke="${theme.line}" stroke-opacity=".37"/>
+      <g clip-path="url(#planet)" fill="none" stroke="${theme.light}" opacity=".27">
+        <path d="M783 247Q936 314 1087 247M783 278Q936 346 1087 278M783 308Q935 380 1087 308M783 341Q935 407 1087 341M790 371Q937 432 1080 371M825 407Q938 449 1048 407"/>
+        <ellipse cx="935" cy="315" rx="106" ry="147" opacity=".47"/>
+        <ellipse cx="935" cy="315" rx="60" ry="147" opacity=".47"/>
+      </g>
+      <path d="M698 315A237 68 0 0 0 1172 315M719 315A216 55 0 0 0 1151 315" transform="rotate(-23 935 315)" fill="none" stroke="url(#ring)" stroke-width="1.4"/>
+      ${star(1063, 141, 18, theme.light, .87)}
+      ${star(750, 389, 12, theme.light, .7)}
+      <circle cx="1127" cy="218" r="6" fill="${theme.line}"/>
+      <circle cx="805" cy="183" r="3" fill="${theme.light}" opacity=".63"/>
+    `}
+  `);
+}
+
+function frame(theme, hasArtwork, kickerY, typography) {
+  const artworkTreatment = hasArtwork ? `
+    <defs>
+      <linearGradient id="scrim" x2="1" y2="0">
+        <stop stop-color="#100b19"/><stop offset=".43" stop-color="#100b19"/>
+        <stop offset=".60" stop-color="#100b19" stop-opacity=".66"/>
+        <stop offset=".82" stop-color="#100b19" stop-opacity=".11"/>
+        <stop offset="1" stop-color="#100b19" stop-opacity=".20"/>
+      </linearGradient>
+      <linearGradient id="shade" x2="0" y2="1">
+        <stop stop-color="${theme.shade}" stop-opacity=".33"/>
+        <stop offset=".31" stop-color="${theme.shade}" stop-opacity=".05"/>
+        <stop offset=".68" stop-color="#0b0812" stop-opacity=".05"/>
+        <stop offset="1" stop-color="#0b0812" stop-opacity=".66"/>
+      </linearGradient>
+    </defs>
+    <path d="M517 0H1200V630H517Z" fill="url(#shade)"/>
+    <path d="M0 0H1200V630H0Z" fill="url(#scrim)"/>
+    <g fill="none" stroke="${theme.line}" opacity=".28">
+      <circle cx="953" cy="310" r="222" stroke-dasharray="1 7"/>
+      <path d="M953 76V95M953 526V545M721 310H739M1172 310H1189"/>
+    </g>` : '';
+  return svgCard(`
+    ${artworkTreatment}
+    <rect x="19.5" y="19.5" width="1161" height="591" rx="2" fill="none" stroke="${theme.line}" stroke-opacity=".35"/>
+    <rect x="29.5" y="29.5" width="1141" height="571" rx="1" fill="none" stroke="${theme.line}" stroke-opacity=".15"/>
+    <g fill="none" stroke="${theme.line}" stroke-width="2">
+      <path d="M20 79V20H81M1119 20H1180V79M20 551V610H81M1119 610H1180V551" opacity=".82"/>
+      <path d="M73 527H122M146 527H334" opacity=".62"/>
+    </g>
+    ${star(134, 527, 6, theme.light, .87)}
+    ${star(80, kickerY + 8, 8, theme.line, .96)}
+    ${typography}
+  `);
+}
+
+export async function renderSocialCard(entry, projectRoot) {
+  const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
+  const cache = cacheFor(root);
+  const theme = themeFor(entry);
+  const isHome = entry.title === 'WoWCosmos';
+  const title = isHome ? 'Explore the Warcraft cosmos' : entry.title;
+  const kicker = isHome ? 'Interactive fan atlas' : entry.kicker || 'Warcraft atlas';
+  const titleSize = title.length < 19 ? 83 : title.length < 31 ? 72 : 60;
+  const [logo, artwork, font] = await Promise.all([
+    cache.logo,
+    artworkFor(entry, root, cache.artwork),
+    cache.font,
+  ]);
+  const heading = layoutType(font, title, { size: titleSize, width: artworkWidth, height: 187 });
+  const context = layoutType(font, kicker.toUpperCase(), { size: 23, width: 570, height: 56, tracking: 2.6 });
+  const domain = layoutType(font, 'WOWCOSMOS.COM', { size: 19, width: 300, height: 22, tracking: 2.1 });
+  const titleY = 480 - heading.height;
+  const kickerY = titleY - context.height - 24;
+  const typography = [
+    typeLayer(heading, 72, titleY, '#f9f2ff', 1.35),
+    typeLayer(context, 100, kickerY, theme.light, .45),
+    typeLayer(domain, 72, 553, '#e2c7ef', .4),
+  ].join('');
+  const layers = artwork ? [{ input: artwork, top: 0, left: SOCIAL_CARD_WIDTH - artworkWidth }] : [];
+  return sharp(cosmos(theme, entry.cardKey || entry.key || title, Boolean(artwork)))
+    .composite([
+      ...layers,
+      { input: frame(theme, Boolean(artwork), kickerY, typography), top: 0, left: 0 },
+      { input: logo, left: 68, top: 54 },
+    ])
+    .png({ compressionLevel: 8, palette: true, quality: 90, effort: 3, dither: .58 })
+    .toBuffer();
+}
