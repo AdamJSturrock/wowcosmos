@@ -601,7 +601,7 @@
   text-transform: uppercase;
   text-shadow: 0 1px 4px #080510, 0 0 12px #6550a2;
 }
-.worlds-scene.has-moon-focus > .worlds-nether { visibility: hidden; }
+.worlds-scene.has-moon-focus > :is(.worlds-nether, .nether-body-layer) { visibility: hidden; }
 
 @keyframes nether-perimeter {
   from { transform: scale(.98, 1.02) rotate(-2deg); }
