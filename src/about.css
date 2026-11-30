@@ -1,12 +1,4 @@
-.map-brand {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.workspace[data-index-open="true"] .map-brand { display: none; }
-
-.about-open, .about-close {
+.about-close {
   display: grid;
   place-items: center;
   flex: none;
@@ -19,9 +11,8 @@
   color: #efdcff;
 }
 
-.about-open { font: 700 italic 18px Georgia, serif; }
 .about-close { font-size: 21px; }
-.about-open:hover, .about-close:hover, .about-projects a:hover { border-color: #ddbfff; }
+.about-close:hover, .about-projects a:hover { border-color: #ddbfff; }
 
 .about-dialog {
   box-sizing: border-box;

@@ -43,7 +43,7 @@
 .search-wrap span { color: var(--chrome-accent); }
 .search-wrap input::placeholder { color: var(--chrome-muted); }
 
-:is(.index-close, .breadcrumbs, .map-tools button, .map-controls button,
+:is(.atlas-header-button, .breadcrumbs, .map-tools button, .map-controls button,
   .worlds-tools > button, .worlds-reset, #place-lore-close, .celestial-close) {
   border-color: var(--chrome-edge);
   border-radius: 6px;
@@ -52,14 +52,26 @@
   box-shadow: inset 0 1px #f6e9ff10, 0 2px 5px #08050e65;
 }
 
-:is(.index-close, .map-tools button, .map-controls button,
+:is(.atlas-header-button, .map-tools button, .map-controls button,
   .worlds-tools > button, .worlds-reset, #place-lore-close, .celestial-close):hover {
   border-color: var(--chrome-focus);
   background: #2e2440;
   color: var(--chrome-accent);
 }
 
-:is(.map-tools button, .worlds-tools > button)[aria-pressed="true"] {
+.atlas-header-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--chrome-edge);
+}
+
+:is(.map-tools button, .worlds-tools > button)[aria-pressed="true"],
+#place-lore-toggle[aria-expanded="true"] {
   border-color: var(--chrome-focus);
   background: #38274e;
   color: #f6eeff;
@@ -97,7 +109,6 @@
 }
 .place-lore nav a:is(:hover, :focus-visible) { border-color: var(--chrome-focus); background: #312341; }
 .place-lore nav a span { color: var(--chrome-accent); }
-#place-lore-toggle { border-radius: 6px; }
 
 :is(.directory, .era-scroll, .breadcrumbs, .place-lore, .about-dialog,
   .atlas-share-panel, .celestial-detail, .worlds-sky-catalog, .worlds-observatory-dialog) {
@@ -106,12 +117,12 @@
 }
 
 @media (max-width: 780px) {
-  :is(.index-close, .about-open, .about-close, #place-lore-close) {
+  :is(.atlas-header-button, .about-close, #place-lore-close) {
     width: 44px;
     height: 44px;
   }
 
-  #place-lore-toggle, .place-lore nav a { min-height: 44px; }
+  .place-lore nav a { min-height: 44px; }
 }
 
 .analytics-settings {

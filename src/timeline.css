@@ -16,16 +16,6 @@
 }
 .index-heading .brand { min-width: 0; font-size: 16px; gap: 9px; }
 .index-heading .brand-mark { flex: none; }
-.index-close, .index-open {
-  border: 1px solid #786345;
-  border-radius: 5px;
-  background: #171e21;
-  color: var(--gold);
-  min-height: 34px;
-}
-.index-close { flex: none; width: 34px; font-size: 22px; }
-.index-open { padding-inline: 9px; font-size: 12px; }
-.index-close:hover, .index-open:hover { border-color: var(--gold); }
 
 .map-panel {
   display: grid;
@@ -40,10 +30,14 @@
   inset: 17px auto auto 18px;
   max-width: calc(100% - 36px);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 6px;
 }
+/* Match the responsive directory defaults while the app is starting. */
+.map-brand { display: none; align-items: center; gap: 6px; flex: none; }
+.workspace[data-index-open="false"] .map-brand { display: flex; }
 .map-navigation .breadcrumbs { position: static; max-width: 100%; }
+.map-navigation .breadcrumbs:empty { display: none; }
 #era-coverage { margin-top: 5px; color: var(--gold); }
 
 .era-timeline {
@@ -152,7 +146,9 @@
     left: 10px;
     max-width: calc(100% - 20px);
   }
-  .index-open { min-height: 30px; }
+  .workspace:not([data-index-open="true"]) .map-brand { display: flex; }
+  .map-home { display: none; }
+  .map-tools { top: 60px; }
 }
 
 /* The directory and time dial share the materials of the atlas compass. */
@@ -170,7 +166,7 @@
 .index-top { padding-inline: 15px; }
 .index-heading { padding-bottom: 16px; }
 .index-heading .brand { gap: 9px; letter-spacing: .045em; white-space: nowrap; }
-.index-heading .brand-mark, .index-open .brand-mark {
+.index-heading .brand-mark {
   width: 44px;
   height: 44px;
   font-size: 0;
@@ -180,14 +176,12 @@
   filter: drop-shadow(0 2px 2px #050908);
 }
 .brand small { color: #c0b59b; font-size: 8px; letter-spacing: .21em; }
-.index-close, .index-open, .breadcrumbs, .map-controls button, .map-tools button {
+.breadcrumbs, .map-controls button, .map-tools button {
   border-radius: 3px;
   border-color: #756345;
   background: linear-gradient(#30332df5, #181f1ef5);
   box-shadow: inset 0 1px #f8e6b817, 0 2px 5px #090e0f56;
 }
-.index-close { background: transparent; border-color: var(--trim); }
-.index-open { font-family: var(--title); font-weight: 700; }
 .search-wrap { border-radius: 3px; border-color: var(--trim); background: #111818; }
 .tabs { border-color: var(--trim); }
 .tabs button[aria-pressed="true"] { background: linear-gradient(0deg, #b4975922, transparent 75%); }
@@ -232,7 +226,6 @@
 .era-step--next { border-left: 1px solid var(--trim); }
 @media (max-width: 780px) {
   .index-heading .brand { font-size: 16px; }
-  .index-close, .index-open { min-height: 36px; }
   .era-step { width: 25px; }
 }
 @media (max-height: 500px) {
@@ -284,17 +277,6 @@
 .layout-handle[data-dragging] .layout-outline { fill: #ffd87d38; stroke: #ffdc85; stroke-width: 2; }
 .globe-view.layout-grabbing, .globe-view.layout-grabbing * { cursor: grabbing !important; }
 
-.index-open:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding-inline: 0 4px;
-  background: none;
-  border-color: transparent;
-  box-shadow: none;
-  white-space: nowrap;
-  text-shadow: 0 2px 4px #080d12;
-}
 .index-heading .atlas-brand { flex: 1; min-width: 0; }
 .brand-crest {
   display: block;
@@ -302,10 +284,7 @@
   height: auto;
   filter: drop-shadow(0 2px 3px #08090d);
 }
-.index-open .brand-crest { width: 112px; }
-@media (max-width: 640px) {
-  .index-open .brand-crest { width: 32px; height: 32px; }
-}
+.map-home .brand-crest { width: 102px; }
 
 #retail-projection, #placement-region-select {
   min-width: 0;

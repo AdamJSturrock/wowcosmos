@@ -579,7 +579,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         { name: 'Ulduar Observatory', dialog: true, select: () => observatory.click() },
         { name: 'Azeroth’s sky', select: () => skyEvents.open() },
       ] : []),
-      { id: 'worlds-browser-lore', name: 'Lore & places', select: () => element.parentElement.querySelector('#place-lore-toggle').click() },
     ];
     browser.refresh({ key: [edition, ...available].join('/'), entries, tools }, cinematic);
   }
@@ -893,7 +892,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   return {
     labelToggle,
-    get browseLoreTrigger() { return browser.loreTrigger; },
     captureView: () => ({ ...camera }),
     restoreView(view) {
       cinematicMotion = undefined;

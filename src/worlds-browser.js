@@ -33,7 +33,7 @@ export function addWorldsBrowser(scene, onViewChange) {
     <input aria-label="Find a world or realm" type="search" placeholder="Find a world or realm" autocomplete="off"></header>
     <div class="worlds-browser-groups"></div>
     <p class="worlds-browser-empty" role="status" hidden>No matching worlds or realms.</p>
-    <div class="worlds-browser-tools" aria-label="Atlases and lore"></div>`;
+    <div class="worlds-browser-tools" aria-label="Atlases and sky events"></div>`;
 
   const search = browser.querySelector('input');
   const sections = browser.querySelector('.worlds-browser-groups');
@@ -106,16 +106,12 @@ export function addWorldsBrowser(scene, onViewChange) {
       sections.append(section);
       groups.push({ group, section, list });
     }
-    tools.replaceChildren(...data.tools.map(({ name, select, id, dialog }) => {
+    tools.replaceChildren(...data.tools.map(({ name, select, dialog }) => {
       const button = makeButton(name, select);
-      if (id) {
-        button.id = id;
-        button.setAttribute('aria-controls', 'place-lore');
-        button.setAttribute('aria-expanded', String(!document.querySelector('#place-lore').hidden));
-      }
       if (dialog) button.setAttribute('aria-haspopup', 'dialog');
       return button;
     }));
+    tools.hidden = !data.tools.length;
     filter();
   }
 
@@ -156,6 +152,5 @@ export function addWorldsBrowser(scene, onViewChange) {
       return button;
     },
     get active() { return !browser.hidden; },
-    get loreTrigger() { return browser.hidden ? null : tools.querySelector('#worlds-browser-lore'); },
   };
 }

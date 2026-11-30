@@ -30,8 +30,8 @@
           <a class="brand atlas-brand" href="#world" aria-label="WoWCosmos home">
             <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
           </a>
-          <button type="button" class="about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><span aria-hidden="true">i</span></button>
-          <button type="button" class="index-close" aria-label="Collapse directory" aria-controls="index"><span aria-hidden="true">‹</span></button>
+          <button type="button" class="atlas-header-button about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.25h.01"/></svg></button>
+          <button type="button" class="atlas-header-button index-close" aria-label="Collapse directory" aria-controls="index"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg></button>
         </div>
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a place" aria-label="Find a place"></label>
         <div class="tabs" aria-label="Directory">
@@ -68,15 +68,17 @@
     <main class="map-shell" aria-label="Interactive atlas">
       <div class="map-navigation">
         <div class="map-brand">
-          <button type="button" class="index-open" aria-controls="index" aria-expanded="false" aria-label="Expand atlas directory">
-            <picture aria-hidden="true">
-              <source media="(max-width: 640px)" srcset="/brand/icon.svg">
-              <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
-            </picture>
-            <span aria-hidden="true">›</span>
+          <button type="button" class="atlas-header-button index-open" aria-label="Show sidebar" title="Show sidebar" aria-controls="index" aria-expanded="false">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M6 3v10"/></svg>
           </button>
-          <button type="button" class="about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><span aria-hidden="true">i</span></button>
+          <a class="brand atlas-brand map-home" href="#world" aria-label="WoWCosmos home">
+            <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
+          </a>
+          <button type="button" class="atlas-header-button about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.25h.01"/></svg></button>
         </div>
+        <button id="place-lore-toggle" class="atlas-header-button" type="button" aria-label="Lore &amp; places" title="Lore &amp; places" aria-controls="place-lore" aria-expanded="false">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4a5.5 5.5 0 0 0-6-1v9a5.5 5.5 0 0 1 6 1 5.5 5.5 0 0 1 6-1V3a5.5 5.5 0 0 0-6 1v9"/></svg>
+        </button>
         <nav id="breadcrumbs" class="breadcrumbs" aria-label="Map location"></nav>
       </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
@@ -125,7 +127,6 @@
         <p id="map-status" role="status" hidden></p>
         <p id="map-credit" hidden>Map artwork © Blizzard Entertainment</p>
         <div class="map-actions">
-          <button id="place-lore-toggle" type="button" aria-controls="place-lore" aria-expanded="false">Lore &amp; places</button>
           <button id="artwork-button" type="button">Custom map</button>
           <a id="map-reference" target="_blank" rel="noopener">Published map ↗</a>
         </div>

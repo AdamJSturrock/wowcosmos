@@ -1,21 +1,25 @@
 .worlds-browser, .worlds-view-picker, .worlds-tools-more { display: none; }
 
 @media (max-width: 689px) {
+  .map-shell[data-worlds="true"] { --worlds-view-picker-width: 128px; }
   .map-shell[data-worlds="true"]:has(.worlds-view-picker:not([hidden])) > .map-navigation {
-    max-width: calc(100% - 152px);
+    max-width: calc(100% - var(--worlds-view-picker-width) - 26px);
   }
+  .map-shell[data-worlds="true"] .map-navigation .breadcrumbs { padding-inline: 7px; }
 
   .worlds-view-picker {
     position: absolute;
     z-index: 35;
     inset: 8px 10px auto auto;
     display: flex;
+    width: var(--worlds-view-picker-width);
     padding: 2px;
     border: 1px solid #6d6286;
     border-radius: 8px;
     background: #111424ee;
   }
   .worlds-view-picker button {
+    flex: 1;
     min-width: 52px;
     min-height: 44px;
     padding-inline: 8px;
@@ -178,4 +182,10 @@
   .worlds-tools > button:not(.worlds-tools-more) { min-height: 44px; }
   .worlds-tools:not([data-expanded]) > button:not(.worlds-tools-more) { display: none; }
   .worlds-scene .worlds-camera-reset { top: auto; bottom: 12px; right: 10px; min-height: 44px; }
+}
+
+@media (max-width: 360px) {
+  .map-shell[data-worlds="true"]:has(.worlds-view-picker:not([hidden])) > .map-navigation .breadcrumbs {
+    display: none;
+  }
 }

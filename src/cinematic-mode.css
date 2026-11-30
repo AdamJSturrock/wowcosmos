@@ -7,13 +7,13 @@
   align-content: center;
   gap: 5px;
   padding-inline: 12px;
-  border: solid var(--trim);
+  border: solid var(--chrome-edge);
   border-width: 0 1px 0 0;
-  background: #1c2423;
-  color: var(--gold);
+  background: linear-gradient(var(--chrome-raised), var(--chrome-panel));
+  color: var(--chrome-accent);
   font: 600 10px var(--title);
 }
-#cinematic-open:is(:hover, :focus-visible) { color: #fff1cd; background: #34392e; }
+#cinematic-open:is(:hover, :focus-visible) { color: var(--chrome-text); background: #38274e; }
 #cinematic-open:focus-visible { outline-offset: -4px; }
 .workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-dissolve),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,

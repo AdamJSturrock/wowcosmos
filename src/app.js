@@ -34,6 +34,7 @@ const workspace = document.querySelector('.workspace');
 const index = document.querySelector('#index');
 const indexOpen = document.querySelector('.index-open');
 const indexClose = document.querySelector('.index-close');
+const homeLinks = document.querySelectorAll('.atlas-brand');
 const indexOverlay = matchMedia('(max-width: 780px)');
 const timelineScroll = document.querySelector('.era-scroll');
 const timeline = timelineScroll.querySelector('.era-track');
@@ -229,7 +230,6 @@ function setIndex(open, moveFocus = false) {
   workspace.dataset.indexOpen = open;
   index.hidden = !open;
   index.classList.toggle('open', open);
-  indexOpen.hidden = open;
   indexOpen.setAttribute('aria-expanded', open);
   share.move(open);
   if (moveFocus) (open ? indexClose : indexOpen).focus();
@@ -423,7 +423,8 @@ function renderContext() {
   }
   chartLinks.hidden = !chartLinks.childElementCount;
   renderTimeline();
-  document.querySelector('.brand').href = pathFor('world');
+  const homePath = pathFor('world');
+  for (const link of homeLinks) link.href = homePath;
   artwork.refresh();
   const source = document.querySelector('#map-reference');
   const { url, image } = artworkLocation();
@@ -462,9 +463,7 @@ function setPlaceLore(open, moveFocus = true) {
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
   if (open) renderPlaceLore();
-  const browseTrigger = state.worlds ? worldsScene.browseLoreTrigger : null;
-  browseTrigger?.setAttribute('aria-expanded', open);
-  if (moveFocus) (open ? loreClose : browseTrigger || loreToggle).focus({ preventScroll: true });
+  if (moveFocus) (open ? loreClose : loreToggle).focus({ preventScroll: true });
 }
 
 function renderPlaceLore() {
@@ -1113,7 +1112,7 @@ timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: tru
 new ResizeObserver(updateTimelineControls).observe(timelineScroll);
 earlierEras.addEventListener('click', () => moveTimeline(-1));
 laterEras.addEventListener('click', () => moveTimeline(1));
-document.querySelector('.brand').addEventListener('click', followAtlasLink);
+for (const link of homeLinks) link.addEventListener('click', followAtlasLink);
 document.querySelector('#zoom-in').addEventListener('click', () => globe.zoom(1.22));
 document.querySelector('#zoom-out').addEventListener('click', () => globe.zoom(.82));
 document.querySelector('#reset').addEventListener('click', () => updateMap(true));
