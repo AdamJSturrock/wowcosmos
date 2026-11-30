@@ -4,6 +4,7 @@ import { editions, focusFor, regionAnchor } from '../src/editions.js';
 import { chartPoint, localZoneChart, regionChart, worldChart, zoneAt } from '../src/map-projection.js';
 import { editableRetailRegions, retailCoordinateExport, retailPlacementDefaults, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
+import { indexSeaLand, seaLabelFits } from '../src/sea-illustrations.js';
 import { khazDepthZones } from '../src/retail-dorn-surface.js';
 import { centeredView, chartAxisRatio, initialView, projectSphere, textureBounds, unprojectSphere, worldXNear, wrappedLayerLefts } from '../src/sphere.js';
 
@@ -100,6 +101,19 @@ test('a continent crossing the texture seam paints and picks on both sides', () 
   assert.deepEqual(wrappedLayerLefts(left - 40, 90, left, span), [left - 40, left + span - 40]);
   assert.deepEqual(wrappedLayerLefts(left + span + 10, 50, left, span), [left + span + 10 - span]);
   assert.equal(worldXNear(left + span - 7, left + 4), left + span - 7 - span);
+});
+
+test('sea lettering avoids a painted island under the end of the name, including across the seam', () => {
+  const [left, top, span] = textureBounds;
+  const width = 40, height = 20;
+  const data = new Uint8ClampedArray(width * height * 4);
+  data[4 * (8 * width + 2) + 3] = 255;
+  const image = { width, height, getContext: () => ({ getImageData: () => ({ data }) }) };
+  const land = indexSeaLand(image, [left, top, 80, 40]);
+  const chartAt = (x, y) => [x < 0 ? left + span + x : left + x, top + y];
+  assert.equal(land(left + span - 10, top + 15, 16, 4), true);
+  assert.equal(seaLabelFits([-32, 15, 6, 18], chartAt, land), false);
+  assert.equal(seaLabelFits([-32, 32, 6, 35], chartAt, land), true);
 });
 
 test('high-latitude chart positions round trip and retain the local artwork aspect ratio', () => {

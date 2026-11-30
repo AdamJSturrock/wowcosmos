@@ -1,5 +1,11 @@
 // These placements group worlds by story connections. They do not represent distance.
+export const sharedTerrainLinks = [
+  { id: 'shattered-grove', invasion: 'invasion-aurinor', name: 'Aurinor', desktop: [-.039, -.075], compact: [-.044, .057] },
+  { id: 'chills-reach', invasion: 'invasion-val', name: 'Val', desktop: [.058, .117], compact: [.075, .059] },
+];
+
 export const distantWorldPlacements = [
+  { id: 'unnamed-corrupted-world', desktop: [.465,.890,.070], compact: [.405,.888,.082], gate: 'argus' },
   { id: 'nashabor', desktop: [.295, .192, .054], compact: [.180, .391, .055], gate: 'azeroth',
     note: 'Shown near Draenor and the Emerald Dream as a draenei refuge with abundant life. Its distance from Draenor is unknown.' },
   { id: 'shargel', desktop: [.345, .192, .036], compact: [.205, .129, .043], gate: 'argus',
@@ -35,7 +41,6 @@ const additionalSightings = [
   ['absolarn', [.765,.095], [.720,.157], 'argus'],
   ['kareth', [.804,.079], [.892,.037], 'argus'],
   ['ruvaraad', [.845,.090], [.967,.211], 'argus'],
-  ['unnamed-corrupted-world', [.552,.930], [.466,.876], 'argus'],
   ['unnamed-aldrachi-world', [.054,.782], [.103,.654], 'argus'],
   ['illidan-cemetery-world', [.978,.354], [.973,.345], 'argus'],
   ['illidan-red-ocean-world', [.978,.415], [.828,.379], 'argus'],
@@ -54,7 +59,6 @@ const additionalSightings = [
   ['unnamed-felbat-world', [.977,.551], [.956,.519], 'argus'],
   ['unnamed-kruul-domain', [.865,.553], [.860,.556], 'argus'],
   ['seat-of-the-pantheon', [.146,.610], [.117,.706], 'seat-of-the-pantheon'],
-  ['netherlight-temple', [.697,.231], [.667,.322], 'netherlight-temple'],
   ['shattered-grove', [.845,.687], [.751,.669], 'shadowlands'],
   ['chills-reach', [.816,.789], [.764,.727], 'shadowlands'],
   ['harasamid-sector', [.833,.489], [.753,.379], 'outland'],

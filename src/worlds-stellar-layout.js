@@ -1,5 +1,5 @@
 import { distantWorldCatalog } from './distant-world-catalog.js';
-import { distantWorldPlacements } from './distant-world-placements.js';
+import { distantWorldPlacements, sharedTerrainLinks } from './distant-world-placements.js';
 import { paintDistantWorld } from './distant-world-preview.js';
 
 const suns = [
@@ -18,12 +18,15 @@ const omens = [
 
 export function stellarLayout(worldLayout, narrow) {
   const near = (world, dx, dy, size) => [worldLayout[world][0] + dx, worldLayout[world][1] + dy, size];
+  const nearbyTerrain = sharedTerrainLinks.filter(({ invasion }) => worldLayout[invasion])
+    .map(({ id, invasion, desktop, compact }) => [id, near(invasion, ...(narrow ? compact : desktop), narrow ? .043 : .036)]);
   return {
     'turalyons-hammer': narrow ? [.548, .183, .18] : [.550, .092, .17],
     'shadowmoon-omens': narrow ? [.323, .239, .11] : [.337, .112, .11],
     'draenor-sun': near('draenor', narrow ? -.071 : -.070, narrow ? -.006 : .019, suns[0].size),
     'argus-sun': near('argus', narrow ? .044 : .056, narrow ? .054 : .025, suns[1].size),
     ...Object.fromEntries(distantWorldPlacements.map(({ id, desktop, compact }) => [id, narrow ? compact : desktop])),
+    ...Object.fromEntries(nearbyTerrain),
     'tarratus-sun': narrow ? [.923, .723, suns[2].size] : [.970, .755, suns[2].size],
   };
 }
@@ -94,9 +97,10 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     artwork.setAttribute('aria-hidden', 'true');
     paintDistantWorld(artwork, entry);
     const node = stellarButton(id, entry.name, artwork, button => openWorld(id, button));
-    node.title = entry.name;
+    const shared = sharedTerrainLinks.find(link => link.id === id);
+    node.title = shared ? `${entry.name} · Same map as ${shared.name}` : entry.name;
     node.classList.add('stellar-distant-world');
-    node.toggleAttribute('data-small-sighting', Boolean(small));
+    node.toggleAttribute('data-small-sighting', Boolean(small && !shared));
     return { id, node, world: gate };
   });
 

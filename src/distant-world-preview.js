@@ -1,5 +1,7 @@
 import { drawMoon, valueNoise3D } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
+import { drawCosmicPreview } from './cosmic-previews.js';
+import { randomFrom } from './geometry.js';
 
 const size = 156;
 const defaultPalette = ['#111827', '#3b4963', '#8998b4'];
@@ -35,7 +37,7 @@ function noise(x, y, seed) {
 }
 
 export function hasDistantWorldSurface(entry) {
-  return !['fragment', 'map-fragment', 'sector'].includes(entry.surface?.style);
+  return !['cleaved', 'cosmic-preview', 'fragment', 'map-fragment', 'sector'].includes(entry.surface?.style);
 }
 
 function buildTexture(entry, mapWidth) {
@@ -179,9 +181,99 @@ function createSector(entry) {
   return canvas;
 }
 
+function createCleavedWorld(entry) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 384;
+  const globe = document.createElement('canvas');
+  globe.width = globe.height = 272;
+  const radius = globe.width * .445;
+  drawMoon(globe, { ...buildTexture(entry, 320), ambient: .31 }, { yaw: -.19, pitch: .29 }, [-.65, .43, .64]);
+  const ink = canvas.getContext('2d');
+  ink.translate(192, 192);
+  ink.rotate(-.34);
+  const halo = ink.createRadialGradient(0, 0, 2, 0, 0, 176);
+  halo.addColorStop(0, '#7846c778');
+  halo.addColorStop(.43, '#62299c48');
+  halo.addColorStop(1, '#47266500');
+  ink.fillStyle = halo;
+  ink.fillRect(-178, -178, 356, 356);
+  const random = randomFrom(entry.id);
+  const seam = Array.from({ length: 35 }, (_, i) => {
+    const t = i / 34;
+    const width = Math.sin(t * Math.PI);
+    return [width * ((random() - .5) * 22 + Math.sin(t * 29) * 5), (t * 2 - 1) * radius];
+  });
+  for (const side of [-1, 1]) {
+    ink.save();
+    ink.translate(side * 36, side * 12);
+    ink.rotate(side * .055);
+    const thickness = side < 0 ? 35 : 23;
+    const inner = seam.map(([x, y]) => [x - side * Math.sqrt(Math.max(0, 1 - (y / radius) ** 2)) * thickness, y]);
+    const rim = new Path2D();
+    for (const [x, y] of seam) rim.lineTo(x, y);
+    for (const [x, y] of [...inner].reverse()) rim.lineTo(x, y);
+    rim.closePath();
+
+    // The nearest edge of each cut catches violet light from the exposed core.
+    ink.save();
+    ink.clip(rim);
+    ink.fillStyle = '#322046';
+    ink.fillRect(-thickness - 16, -radius, (thickness + 16) * 2, radius * 2);
+    const core = ink.createRadialGradient(-side * thickness, 0, 0, 0, 0, radius);
+    core.addColorStop(0, '#ffd9ff');
+    core.addColorStop(.11, '#c499f5');
+    core.addColorStop(.30, '#743ba4');
+    core.addColorStop(.55, '#462354');
+    core.addColorStop(.84, '#241c34');
+    core.addColorStop(1, '#5c436c');
+    ink.fillStyle = core;
+    ink.fillRect(-radius, -radius, radius * 2, radius * 2);
+    for (let index = 0; index < 85; index++) {
+      const x = (random() - .5) * (thickness + 20) * 2, y = (random() * 2 - 1) * radius;
+      ink.strokeStyle = index % 5 === 0 ? '#ffd5f28a' : '#15102269';
+      ink.lineWidth = .3 + random() * 1.5;
+      ink.beginPath();
+      ink.moveTo(x, y);
+      ink.lineTo(x + (random() - .5) * 8, y + 4 + random() * 15);
+      ink.stroke();
+    }
+    ink.restore();
+
+    const crust = new Path2D();
+    for (const [x, y] of seam) crust.lineTo(x, y);
+    crust.arc(0, 0, radius, Math.PI / 2, -Math.PI / 2, side > 0);
+    crust.closePath();
+    ink.save();
+    ink.clip(crust);
+    ink.drawImage(globe, -globe.width / 2, -globe.height / 2);
+    ink.restore();
+    ink.beginPath();
+    for (const [x, y] of seam) ink.lineTo(x, y);
+    ink.strokeStyle = '#e9c1ff9e';
+    ink.lineWidth = 1.65;
+    ink.stroke();
+    ink.restore();
+  }
+  for (let index = 0; index < 91; index++) {
+    const spread = random();
+    const x = (random() - .5) * (26 + spread * 111);
+    const y = (random() - .5) * 302;
+    const rock = .45 + random() ** 4 * 5;
+    ink.fillStyle = index % 6 === 0 ? '#e1bdffcd' : index % 3 ? '#68527c9c' : '#a38bb18b';
+    ink.beginPath();
+    ink.moveTo(x + rock, y);
+    ink.lineTo(x - rock * .1, y - rock * .72);
+    ink.lineTo(x - rock * .82, y + rock * .48);
+    ink.lineTo(x + rock * .08, y + rock);
+    ink.fill();
+  }
+  return canvas;
+}
+
 function createPreview(entry) {
   if (entry.surface?.style === 'fragment') return createFragment(entry);
   if (entry.surface?.style === 'sector') return createSector(entry);
+  if (entry.surface?.style === 'cleaved') return createCleavedWorld(entry);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   drawMoon(canvas, buildTexture(entry, 192), { zoom: .91 });
@@ -189,6 +281,7 @@ function createPreview(entry) {
 }
 
 export function paintDistantWorld(canvas, entry) {
+  if (entry.surface?.style === 'cosmic-preview') return drawCosmicPreview(canvas, entry.mapId, 0);
   if (entry.surface?.style === 'map-fragment') return drawMapFragments(canvas, entry.mapId).catch(() => {});
   const context = canvas.getContext('2d');
   if (!context) return;

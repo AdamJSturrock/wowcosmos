@@ -1,6 +1,6 @@
 import { azerothSeaNames } from './azeroth-islands.js';
 import { chartPoint, worldChart } from './map-projection.js';
-import { textureBounds } from './sphere.js';
+import { textureBounds, worldXNear, wrappedLayerLefts } from './sphere.js';
 
 const historicalGreatSea = [461, 355, 529];
 const retailGreatSea = [294, 340, 438];
@@ -25,32 +25,96 @@ export function findOpenSea(points, size, intersectsPaint) {
     width + margin * 2, height + margin * 2));
 }
 
-export function placeSeaDecorations(world, ocean, edition, chartedIslands = []) {
-  const [left, top, span, depth] = textureBounds;
+// Index blocks of painted terrain once so checking a label's whole footprint
+// is cheap while the globe rotates. Transparent inlays use the same index.
+export function indexSeaLand(world, rect = textureBounds, ocean) {
+  const scale = Math.min(1, 1536 / Math.max(world.width, world.height));
+  if (!ocean && scale < 1) {
+    const sample = document.createElement('canvas');
+    sample.width = Math.ceil(world.width * scale);
+    sample.height = Math.ceil(world.height * scale);
+    sample.getContext('2d', { willReadFrequently: true }).drawImage(world, 0, 0, sample.width, sample.height);
+    world = sample;
+  }
   const { width, height } = world;
   const pixels = world.getContext('2d').getImageData(0, 0, width, height).data;
-  const clear = ocean.getContext('2d').getImageData(0, 0, width, height).data;
-  const intersectsPaint = (x, y, w, h) => {
-    if (chartedIslands.some(([islandX, islandY]) => islandX > x - 22 && islandX < x + w + 22 &&
-      islandY > y - 17 && islandY < y + h + 17)) return true;
-    const x0 = Math.floor((x - left) / span * width);
-    const x1 = Math.ceil((x + w - left) / span * width);
-    const y0 = Math.floor((y - top) / depth * height);
-    const y1 = Math.ceil((y + h - top) / depth * height);
-    if (y0 < 0 || y1 > height) return true;
-    for (let row = y0; row < y1; row++) {
-      for (let column = x0; column < x1; column++) {
-        const i = (row * width + (column % width + width) % width) * 4;
-        if (Math.abs(pixels[i] - clear[i]) + Math.abs(pixels[i + 1] - clear[i + 1]) +
-          Math.abs(pixels[i + 2] - clear[i + 2]) > 15) return true;
-      }
+  const clear = ocean?.getContext('2d').getImageData(0, 0, width, height).data;
+  const block = 4;
+  const columns = Math.ceil(width / block);
+  const rows = Math.ceil(height / block);
+  const stride = columns + 1;
+  const sums = new Uint32Array(stride * (rows + 1));
+  for (let y = 0; y < height; y++) {
+    let cell = (1 + Math.floor(y / block)) * stride + 1;
+    for (let x = 0; x < width; x++, cell += Number(x % block === block - 1)) {
+      if (sums[cell]) continue;
+      const i = (y * width + x) * 4;
+      sums[cell] = clear ? Number(Math.abs(pixels[i] - clear[i]) + Math.abs(pixels[i + 1] - clear[i + 1]) +
+        Math.abs(pixels[i + 2] - clear[i + 2]) > 15) : Number(pixels[i + 3] > 28);
     }
-    return false;
+  }
+  for (let y = 1; y <= rows; y++) {
+    let count = 0;
+    for (let x = 1; x <= columns; x++) {
+      const i = y * stride + x;
+      count += sums[i];
+      sums[i] = count + sums[i - stride];
+    }
+  }
+  const [left, top, span, depth] = rect;
+  const clamp = (value, limit) => Math.max(0, Math.min(limit, value));
+  return (x, y, w, h) => {
+    if (y >= top + depth || y + h <= top) return false;
+    const y0 = clamp(Math.floor((y - top) / depth * height / block), rows) * stride;
+    const y1 = clamp(Math.ceil((y + h - top) / depth * height / block), rows) * stride;
+    return wrappedLayerLefts(left, span, x, w).some(start => {
+      const x0 = clamp(Math.floor((x - start) / span * width / block), columns);
+      const x1 = clamp(Math.ceil((x + w - start) / span * width / block), columns);
+      return sums[y1 + x1] - sums[y0 + x1] - sums[y1 + x0] + sums[y0 + x0] > 0;
+    });
   };
+}
+
+export function placeSeaDecorations(edition, intersectsPaint) {
   return decorations.flatMap(item => {
     const point = findOpenSea(edition === 'retail' ? item.retail : item.points, item.size, intersectsPaint);
     return point ? [{ ...item, point }] : [];
   });
+}
+
+export function seaLabelFits([left, top, right, bottom], chartAt, intersectsLand) {
+  const midX = (left + right) / 2, midY = (top + bottom) / 2;
+  const center = chartAt(midX, midY);
+  if (!center) return false;
+  const points = [];
+  for (const y of [top, midY, bottom]) {
+    for (const x of [left, midX, right]) {
+      const point = chartAt(x, y);
+      if (!point) return false;
+      points.push([worldXNear(point[0], center[0]), point[1]]);
+    }
+  }
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  const width = Math.max(...xs) - x, height = Math.max(...ys) - y;
+  // Sample the edges as well as the corners and allow for projection curvature.
+  return width < textureBounds[2] / 2 && !intersectsLand(x - 4, y - 4, width + 8, height + 8);
+}
+
+function labelBounds(x, y, name, size) {
+  const half = name.length * size * .42 + 5;
+  return [x - half, y - size - 5, x + half, y + size * .25 + 5];
+}
+
+const labelOffsets = [[0, 0], [0, -25], [-32, 0], [32, 0], [0, 25], [-37, -35], [37, -35], [0, -52]];
+
+function openLabel(anchors, name, size, fits) {
+  const seen = anchors.filter(([, , depth]) => depth > .26).sort((a, b) => b[2] - a[2]);
+  for (const [dx, dy] of labelOffsets) {
+    for (const [x, y, depth] of seen) {
+      if (fits(labelBounds(x + dx, y + dy, name, size))) return [x + dx, y + dy, depth];
+    }
+  }
 }
 
 function placement(project, width, height, [x, y], reach) {
@@ -78,7 +142,7 @@ function decorationImage({ id, image, point, size }, project, width, height) {
 // opposite the chart's inhabited continents in both the classic and retail fog.
 // Weight by camera-facing depth so the label follows the visible part of the sea
 // without following individual animated cloud folds.
-function cloudSeaName(id, name, project, width, height, band, latitude = .49) {
+function cloudSeaName(id, name, project, width, height, fits, band, latitude = .49) {
   if (band && band[1] <= 0) return '';
   const [left, top, span, heightSpan] = textureBounds;
   let weight = 0, sumX = 0, sumY = 0, maxDepth = 0;
@@ -109,7 +173,7 @@ function cloudSeaName(id, name, project, width, height, band, latitude = .49) {
   const half = name.length * 6.2 * labelScale;
   const edge = Math.min(x - half - 5, width - x - half - 5, y - 25, height - y - 25);
   const opacity = Math.max(0, Math.min(1, (maxDepth - .2) / .35, edge / 35));
-  if (!opacity) return '';
+  if (!opacity || !fits(labelBounds(x, y, name, 16 * labelScale))) return '';
   // A screen-space baseline remains legible and left-to-right as the globe turns.
   return `<defs><path id="${id}-baseline" d="M${(x - half).toFixed(2)},${(y + 3).toFixed(2)} Q${x.toFixed(2)},${(y - 8).toFixed(2)} ${(x + half).toFixed(2)},${(y + 3).toFixed(2)}"/></defs>
     <text class="atlas-map-label sea-atlas-label" opacity="${opacity.toFixed(3)}" style="font-size:${(16 * labelScale).toFixed(2)}px">
@@ -117,7 +181,7 @@ function cloudSeaName(id, name, project, width, height, band, latitude = .49) {
     </text>`;
 }
 
-function greatSeaLabel(project, width, height, arc, globe) {
+function greatSeaLabel(project, width, height, arc, globe, fits) {
   if (!arc) return '';
   const [left, y, right] = arc;
   const points = Array.from({ length: 13 }, (_, index) => {
@@ -133,6 +197,8 @@ function greatSeaLabel(project, width, height, arc, globe) {
     sum + Math.hypot(x - arcPoints[index][0], sy - arcPoints[index][1]), 0);
   const size = Math.min(34, length / 9.5);
   if (size < 12) return '';
+  const xs = arcPoints.map(([x]) => x), ys = arcPoints.map(([, y]) => y);
+  if (!fits([Math.min(...xs) - 5, Math.min(...ys) - size - 5, Math.max(...xs) + 5, Math.max(...ys) + size * .35 + 5])) return '';
   const path = arcPoints.map(([x, sy], index) => `${index ? 'L' : 'M'}${x.toFixed(1)},${sy.toFixed(1)}`).join('');
   return `<defs><path id="great-sea-baseline" d="${path}"/></defs>
     <text class="atlas-map-label sea-atlas-label" style="font-size:${size.toFixed(1)}px">
@@ -141,26 +207,26 @@ function greatSeaLabel(project, width, height, arc, globe) {
     </text>`;
 }
 
-export function drawSeaIllustrations(project, width, height, scale = 1, edition = 'forever', seas, globe) {
+export function drawSeaIllustrations(project, width, height, scale, edition, seas, globe, chartAt, intersectsLand, labelSize) {
   const fade = Math.max(0, Math.min(1, (6.3 - scale) / 2));
   if (!fade) return '';
   const retail = edition === 'retail';
+  const fits = box => intersectsLand && box[0] >= 10 && box[1] >= 10 && box[2] <= width - 10 && box[3] <= height - 10 &&
+    seaLabelFits(box, chartAt, intersectsLand);
   const arc = seas?.greatSeaArc === undefined ? (retail ? retailGreatSea : historicalGreatSea) : seas.greatSeaArc;
-  const [greatX, greatY, facing] = project(...chartPoint(worldChart, ...(retail ? [.275, .323] : [.462, .350])));
-  const greatFallback = facing > .30 && greatX > 100 && greatX < width - 100 && greatY > 35 && greatY < height - 35
-    ? '<text class="atlas-map-label sea-atlas-label" x="' + greatX.toFixed(1) + '" y="' + greatY.toFixed(1) +
-      '" style="font-size:17px">The Great Sea</text>' : '';
-  const great = greatSeaLabel(project, width, height, arc, globe) || greatFallback;
+  const greatAnchor = project(...chartPoint(worldChart, ...(retail ? [.275, .323] : [.462, .350])));
+  let great = greatSeaLabel(project, width, height, arc, globe, fits);
+  if (!great) {
+    const spot = openLabel([greatAnchor], 'The Great Sea', 17, fits);
+    if (spot) great = `<text class="atlas-map-label sea-atlas-label" x="${spot[0].toFixed(1)}" y="${spot[1].toFixed(1)}" style="font-size:17px">The Great Sea</text>`;
+  }
   const forbidding = seas?.forbiddingBand ?
-    cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
-  const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, seas?.veiledBand);
+    cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, fits, seas.forbiddingBand, .53) : '';
+  const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, fits, seas?.veiledBand);
   const engravings = (seas?.decorationPlacements || []).map(item => decorationImage(item, project, width, height)).join('');
   const regionalSeas = azerothSeaNames.map(({ name, anchors, cartographic, historical }) => {
     const placements = !retail ? historical : seas?.catalog?.layout === 'cartographic' ? cartographic : anchors;
-    const halfWidth = name.length * 5.4;
-    const [visible] = placements.map(point => project(...chartPoint(worldChart, ...point)))
-      .filter(([x, y, depth]) => depth > .26 && x > halfWidth && x < width - halfWidth && y > 32 && y < height - 25)
-      .sort((a, b) => b[2] - a[2]);
+    const visible = openLabel(placements.map(point => project(...chartPoint(worldChart, ...point))), name, labelSize, fits);
     if (!visible) return '';
     const [x, y, depth] = visible;
     return `<text class="atlas-map-label sea-regional-name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" opacity="${Math.min(1, (depth - .26) * 3.4).toFixed(2)}">${name}</text>`;

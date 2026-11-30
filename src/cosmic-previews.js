@@ -3,10 +3,11 @@ import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { elementalPlaneCharts } from './elemental-planes.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { drawVoidstormField } from './voidstorm-field.js';
-import { clipMapFragments } from './worlds-fragments.js';
+import { clipMapFragments, mapFragments } from './worlds-fragments.js';
 import { deepholm } from './retail-maelstrom.js';
 import { drawSkywallMist } from './worlds-sky.js';
 import { legionHallCharts } from './legion-order-halls.js';
+import { playableDistantWorlds } from './playable-distant-worlds.js';
 import { telogrusRiftChart } from './telogrus-rift.js';
 
 const colors = {
@@ -19,16 +20,18 @@ const colors = {
   karesh: ['#d095ff', '#493490'],
   'caverns-of-time': ['#cf9dea', '#55375c'],
   skyhold: ['#ffe4b7', '#73572c'],
+  'netherlight-temple': ['#e1d0ff', '#544077'],
+  'dreadscar-rift': ['#bdcb85', '#455136'],
   helheim: ['#87bdbb', '#283b4c'],
   firelands: ['#ffc384', '#9a3331'],
   'throne-of-the-tides': ['#a5e8ff', '#195c78'],
 };
 export const hasCosmicPreview = id => Object.hasOwn(colors, id);
 const plates = new Map();
-const artwork = new Map([...cosmicRealmCharts, ...elementalPlaneCharts, ...legionHallCharts].map(region => [region.id, region.image]));
+const artwork = new Map([...cosmicRealmCharts, ...elementalPlaneCharts, ...legionHallCharts, ...playableDistantWorlds].map(region => [region.id, region.image]));
 // Crop to the painted halls and islands in the orbital views. The floor plans
 // remain full-sized for navigation after entering either realm.
-const stormheimCuts = {
+const floatingCuts = {
   skyhold: {
     crop: [342, 62, 540, 555],
     path: 'M585 65Q614 67 637 94Q671 126 650 178L632 201 649 216 673 218 680 162 729 152 751 125 773 125 796 151 834 153 872 172 868 207 879 230 874 285 850 312 843 343 807 339 781 369 756 361 729 338 695 343 676 310 678 281 644 279 613 287 612 439 623 449 660 437 705 403 730 363 747 353 736 391 727 410 822 391 871 367 860 397 810 419 758 432 723 446 690 465 646 480 696 495 716 525 738 557 703 596 654 596 625 615 570 616 554 594 499 603 462 584 436 549 452 520 471 491 527 476 518 459 478 452 437 437 390 423 365 405 344 377 382 402 417 405 402 373 392 347 412 366 443 402 483 416 530 440 550 446 557 291 535 278 500 271 483 289 482 307 454 321 427 312 421 285 381 280 371 253 385 226 409 215 425 204 428 179 452 159 484 185 486 217 521 224 551 205 539 186 524 146 537 110 553 86Z',
@@ -36,6 +39,19 @@ const stormheimCuts = {
   helheim: {
     crop: [143, 64, 817, 595],
     path: 'M159 281 204 262 226 226 252 211 278 179 302 146 323 151 343 131 370 112 402 112 408 85 438 81 466 103 492 91 516 106 533 90 557 110 583 105 612 132 644 113 665 89 692 85 724 98 752 117 775 115 801 133 826 158 829 185 853 195 876 219 884 242 902 261 914 293 915 325 938 349 952 372 947 404 923 421 887 420 851 426 816 451 791 482 763 493 737 522 709 528 678 526 643 546 624 569 602 585 578 606 550 600 536 626 498 647 459 637 425 610 390 604 361 615 333 593 305 579 282 568 252 551 230 525 209 501 193 477 188 448 173 427 176 399 190 373 183 346 168 321Z',
+  },
+  'netherlight-temple': {
+    crop: [78, 55, 502, 320],
+    chartSize: [660, 440],
+    tilt: -.065,
+    filter: 'contrast(1.18) brightness(1.22) saturate(1.06)',
+    path: 'M299 69L300 62 312 58 318 59 329 55 342 59 348 59 359 65 360 74 367 83 371 95 383 98 Q391 83 405 77 Q418 69 428 75 Q436 81 429 99 L414 123 410 135 420 148 433 139 447 137 455 128 461 141 476 146 Q494 137 515 143 L531 153 531 129 537 122 544 126 545 146 Q571 145 578 179 Q576 205 550 219 L545 221 544 232 535 234 530 227 530 214 Q509 226 482 217 L464 207 457 224 451 221 447 216 432 213 419 205 409 219 417 237 Q439 268 430 278 Q422 292 393 273 L376 259 372 271 357 272 350 266 352 341 Q352 357 339 372 L319 372 Q303 361 304 342 L304 266 291 273 280 265 273 258 Q244 287 230 284 Q216 278 229 250 L241 222 234 202 220 209 209 209 203 219 193 215 189 205 Q166 226 140 218 L125 211 126 224 119 235 112 229 111 213 Q84 211 80 183 Q79 151 111 137 L113 127 120 123 126 132 125 151 Q151 132 173 145 L189 150 195 133 204 133 206 143 223 142 237 150 246 134 244 121 Q220 85 225 76 Q235 64 255 78 L274 95 283 94 289 81Z',
+  },
+  'dreadscar-rift': {
+    crop: mapFragments['dreadscar-rift'].crop,
+    chartSize: [1002, 668],
+    tilt: .08,
+    filter: 'contrast(1.12) brightness(1.12) saturate(1.13)',
   },
 };
 // Reduced copy of the Zephras chart used in the atlas.
@@ -48,15 +64,15 @@ artwork.set('karesh', new URL('./karesh-preview.webp', import.meta.url).href);
 
 function loadPlate(id) {
   if (plates.has(id)) return plates.get(id);
-  const slot = {};
+  const slot = { repaints: new Map() };
   plates.set(id, slot);
   const image = new Image();
   image.src = artwork.get(id);
   slot.ready = image.decode().then(() => {
-    slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') : id === 'karesh' ? image : clipRealmArtwork(image, id);
-    slot.repaint?.();
-    slot.repaint = null;
-  }).catch(() => {});
+    slot.image = id === 'skywall' ? clipMapFragments(image, 'zephras-isle') :
+      id === 'dreadscar-rift' ? clipMapFragments(image, id) : id === 'karesh' ? image : clipRealmArtwork(image, id);
+    for (const [canvas, time] of slot.repaints) drawCosmicPreview(canvas, id, time);
+  }).catch(() => {}).finally(() => { slot.repaints = undefined; });
   return slot;
 }
 
@@ -110,15 +126,17 @@ export function drawCosmicPreview(canvas, id, time) {
     feather.addColorStop(1, '#0000');
     ctx.fillStyle = feather;
     ctx.fillRect(-124, -124, 248, 248);
-  } else if (stormheimCuts[id]) {
-    const { crop: [x, y, w, h], path } = stormheimCuts[id];
+  } else if (floatingCuts[id]) {
+    const { crop: [x, y, w, h], path, chartSize = [1000, 667],
+      tilt = id === 'skyhold' ? -.12 : .10, filter = 'none' } = floatingCuts[id];
     const scale = Math.min(191 / w, 181 / h);
     ctx.save();
-    ctx.rotate(id === 'skyhold' ? -.12 : .10);
+    ctx.rotate(tilt);
     ctx.scale(scale, scale);
     ctx.translate(-x - w / 2, -y - h / 2);
-    ctx.clip(new Path2D(path));
-    if (slot.image) ctx.drawImage(slot.image, 0, 0, 1000, 667);
+    if (path) ctx.clip(new Path2D(path));
+    ctx.filter = filter;
+    if (slot.image) ctx.drawImage(slot.image, 0, 0, ...chartSize);
     ctx.restore();
   } else if (id === 'telogrus-rift' || id === 'caverns-of-time') {
     ctx.save();
@@ -164,6 +182,6 @@ export function drawCosmicPreview(canvas, id, time) {
     ctx.stroke();
   }
   ctx.restore();
-  if (!slot.image) slot.repaint = () => drawCosmicPreview(canvas, id, time);
+  if (!slot.image) slot.repaints?.set(canvas, time);
   return slot.ready;
 }

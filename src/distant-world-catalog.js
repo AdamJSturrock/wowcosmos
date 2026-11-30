@@ -34,7 +34,7 @@ export const distantWorldCatalog = [
     description: 'The Council of the Black Harvest took this Legion portal world from the pit lord Jagganoth and made it the warlock Order Hall.',
     source: ['Blizzard’s Legion warlock preview', 'https://media.wow-europe.com/email/2016/world-of-warcraft/legion-artifacts-weapons/warlock/en-gb/index.html'],
     references: [['The Dreadscar Rift campaign', 'https://warcraft.wiki.gg/wiki/Dreadscar_Rift']],
-    surface: { style: 'map-fragment', notes: 'The island outlines follow the playable Order Hall.' },
+    surface: { style: 'cosmic-preview' },
   },
   {
     id: 'xoroth', name: 'Xoroth', kind: 'World', realm: 'Twisting Nether',
@@ -138,7 +138,7 @@ export const distantWorldCatalog = [
     description: 'Sargeras found a world whose soul was corrupted by the Void and split the planet apart. Its possible connection to Telogrus Rift remains unresolved.',
     source: ['World of Warcraft: Chronicle, Volume I, pp. 23–24', 'https://warcraft.wiki.gg/wiki/Unnamed_worldsoul'],
     references: [['Sargeras recounts the destruction on Frachtorn', 'https://warcraft.wiki.gg/wiki/The_War_Unending']],
-    surface: { style: 'fragment', palette: ['#262032', '#4e3b71', '#a076a9'], notes: 'Chronicle depicts the planet cleaved by Sargeras.' },
+    surface: { style: 'cleaved', palette: ['#171822', '#454057', '#8b819d'], notes: 'Chronicle depicts the planet cleaved by Sargeras.' },
   },
   {
     id: 'unnamed-aldrachi-world', name: 'Aldrachi homeworld', kind: 'Unnamed world', realm: 'Great Dark Beyond',
@@ -259,11 +259,11 @@ export const distantWorldCatalog = [
     surface: { style: 'fragment', palette: ['#26384a', '#5d7991', '#b8c6d3'], notes: 'The colors evoke the Titan platform seen in Antorus.' },
   },
   {
-    id: 'netherlight-temple', name: 'Netherlight Temple', kind: 'Draenei structure', realm: 'Twisting Nether',
+    id: 'netherlight-temple', name: 'Netherlight Temple', kind: 'Draenei structure', realm: 'Twisting Nether', mapId: 'netherlight-temple',
     description: 'The draenei built Netherlight Temple to contain and study the fallen naaru Saa’ra. It later became the priest Order Hall.',
     source: ['The Light and the Void', 'https://warcraft.wiki.gg/wiki/The_Light_and_the_Void'],
     references: [['Netherlight Temple zone and quest sources', 'https://warcraft.wiki.gg/wiki/Netherlight_Temple']],
-    surface: { style: 'fragment', palette: ['#33354c', '#706e8d', '#bcb1da'], notes: 'The colors evoke the draenei architecture seen in Legion.' },
+    surface: { style: 'cosmic-preview' },
   },
   {
     id: 'shadowgore-citadel', name: 'Shadowgore Citadel', kind: 'Legion fortress', realm: 'Twisting Nether',
@@ -274,10 +274,10 @@ export const distantWorldCatalog = [
   },
   {
     id: 'shattered-grove', name: 'Shattered Grove', kind: 'Broker portal destination', realm: 'Placement unknown',
-    description: 'A Broker at the Challenger’s Promenade sends adventurers to the Shattered Grove for a Maldraxxus world quest. Its wider location is unknown.',
+    description: 'A Broker at the Challenger’s Promenade sends adventurers to the Shattered Grove for a Maldraxxus world quest. It uses Aurinor’s map. Its wider location is unknown.',
     source: ['Working for the Living', 'https://warcraft.wiki.gg/wiki/Working_for_the_Living'],
     references: [['Shattered Grove zone', 'https://www.wowhead.com/zone=13366/shattered-grove']],
-    surface: { style: 'fragment', palette: ['#253049', '#5f6592', '#a8a2bd'], notes: 'The quest shows scattered islands. The game reuses Aurinor’s terrain.' },
+    surface: { style: 'fragment', palette: ['#253049', '#5f6592', '#a8a2bd'], notes: 'The quest shows scattered islands.' },
   },
   {
     id: 'chills-reach', name: 'Chill’s Reach', kind: 'Broker portal destination', realm: 'Placement unknown',

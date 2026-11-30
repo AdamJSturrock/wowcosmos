@@ -4,8 +4,27 @@ import { editions } from '../src/editions.js';
 import { availableAtExpansion, expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
 import { projectWorldLayout } from '../src/worlds-camera.js';
+import { sharedTerrainLinks } from '../src/distant-world-placements.js';
+import { stellarLayout } from '../src/worlds-stellar-layout.js';
+import { hasCosmicPreview } from '../src/cosmic-previews.js';
 
 const home = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+
+test('shared-map sightings sit near their Legion charts in both Worlds layouts', () => {
+  const worlds = { draenor: [.15, .20], argus: [.9, .12], 'invasion-aurinor': [.92, .57], 'invasion-val': [.08, .39] };
+  for (const compact of [false, true]) {
+    const layout = stellarLayout(worlds, compact);
+    for (const { id, invasion } of sharedTerrainLinks) {
+      const [x, y] = layout[id], [invasionX, invasionY] = worlds[invasion];
+      assert.ok(Math.hypot(x - invasionX, y - invasionY) < .14);
+      assert.notDeepEqual([x, y], [invasionX, invasionY]);
+    }
+  }
+});
+
+test('the three Order Halls on the Worlds scene use the illustrated preview renderer', () => {
+  for (const id of ['skyhold', 'netherlight-temple', 'dreadscar-rift']) assert.equal(hasCosmicPreview(id), true, id);
+});
 
 test('the Worlds camera preserves home alignment and projects depth through an orbit', () => {
   const layout = { azeroth: [.5, .5, .3], argus: [.87, .16, .13], karesh: [.32, .71, .1] };

@@ -1,3 +1,5 @@
+import { sharedTerrainLinks } from './distant-world-placements.js';
+
 const depths = {
   azeroth: 0, sun: -.53, draenor: -.37, 'emerald-dream': .22, shadowlands: .26,
   outland: -.36, argus: -.54, mardum: -.57, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
@@ -104,6 +106,11 @@ export function drawWorldConnections(context, width, height, layout, available, 
   if (comparison) dottedLink(comparison, '#b8d9ff', Math.min(width * .06, 48), '#79afff');
   if (available.has('dreadscar-rift') && available.has('argus') && layout['dreadscar-rift'] && layout.xerrath) {
     dottedLink(['dreadscar-rift', 'xerrath'], '#e1bc83b8', Math.min(width * .085, height * .14));
+  }
+  for (const { id, invasion } of sharedTerrainLinks) {
+    if (available.has('shadowlands') && available.has(invasion) && layout[id] && layout[invasion]) {
+      dottedLink([invasion, id], '#a6d4eddd', Math.min(width * .018, height * .023, 14));
+    }
   }
   for (const id of available) {
     if (['azeroth', 'karesh', 'predacea'].includes(id) || !layout[id]) continue;

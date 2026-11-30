@@ -128,8 +128,8 @@ export const telAbim = {
 };
 
 export const azerothSeaNames = [
-  { name: 'The Frozen Sea', anchors: [[.225,.035], [.315,-.115]],
-    cartographic: [[.225,.060], [.328,-.040]], historical: [[.270,.055], [.350,-.065]] },
+  { name: 'The Frozen Sea', anchors: [[.225,.035], [.315,-.115], [.250,-.045]],
+    cartographic: [[.225,.060], [.328,-.040], [.235,-.040]], historical: [[.270,.055], [.350,-.065], [.266,-.042]] },
   { name: 'The North Sea', anchors: [[.895,.028]], cartographic: [[1.090,.038]], historical: [[.807,-.028]] },
   { name: 'The South Seas', anchors: [[.409,.954]], cartographic: [[.293,.929]], historical: [[.503,.953]] },
 ];

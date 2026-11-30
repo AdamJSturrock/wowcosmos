@@ -32,7 +32,7 @@ import { clipMapFragments } from './worlds-fragments.js';
 import { prepareMidnightChart } from './midnight-offworld.js';
 import { ancientBough, portalDestination, portalLinksFor } from './world-portals.js';
 import { emeraldDreamEcho, paintEmeraldDreamEcho } from './emerald-dream.js';
-import { drawSeaIllustrations, placeSeaDecorations } from './sea-illustrations.js';
+import { drawSeaIllustrations, indexSeaLand, placeSeaDecorations } from './sea-illustrations.js';
 import { telAbim, wanderingIsle, wanderingIslePose, wanderingIsleRoute } from './azeroth-islands.js';
 import { createUnknownNetherBodies } from './nether-worlds.js';
 import { drawWorldsSky } from './worlds-sky.js';
@@ -442,6 +442,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const regionalLayers = new Map();
   const combinedRegionalLayers = new WeakMap();
   let visibleBase;
+  let visibleSeaLayers = [];
+  const seaLayerIndexes = new WeakMap();
   let viewportTimer;
   const worldPreviews = new WeakMap();
   const argusPreviews = new WeakMap();
@@ -589,7 +591,20 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const clipDefinitions = coastClips.size ? '<defs>' + [...coastClips.values()].map(clip =>
         `<clipPath id="${clip.id}"><path d="${clip.path}" clip-rule="evenodd"/></clipPath>`).join('') + '</defs>' : '';
       const focusedHandle = document.activeElement?.dataset.layoutRegion;
-      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.id === 'shadowlands' && state.zone ? '' : region?.standaloneChart ? state.city ? '' : state.zone ? '' : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (azeroth ? drawSeaIllustrations(project, width, height, view.scale, state.edition, base, [...center, radius]) : '') +
+      const chartAt = (x, y) => unprojectSphere((x - center[0]) / radius, (center[1] - y) / radius, view);
+      const intersectsLand = base?.seaLand && ((...box) => base.seaLand(...box) ||
+        visibleSeaLayers.some(layer => {
+          if (layer.reveal && view.scale <= layer.reveal[0] || layer.fadeOut && view.scale >= layer.fadeOut[1]) return false;
+          const [left, top, w, h] = layer.rect;
+          const [x, y, width, height] = box;
+          const chartX = worldXNear(x + width / 2, left + w / 2) - width / 2;
+          if (chartX >= left + w || chartX + width <= left || y >= top + h || y + height <= top) return false;
+          if (!seaLayerIndexes.has(layer)) seaLayerIndexes.set(layer, indexSeaLand(layer.image, layer.rect));
+          return seaLayerIndexes.get(layer)(...box);
+        }));
+      const seaLabels = azeroth && !state.layoutEditing && drawSeaIllustrations(project, width, height, view.scale, state.edition, base,
+        [...center, radius], chartAt, intersectsLand, Math.max(11, Math.min(16, window.innerWidth * .0105)));
+      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.id === 'shadowlands' && state.zone ? '' : region?.standaloneChart ? state.city ? '' : state.zone ? '' : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (seaLabels || '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined),
@@ -819,8 +834,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const image = layers.length ? composeChart(base, layers) : base;
     const chartedIslands = catalog.regions.filter(region => region.seaIsland && region.anchor).map(region =>
       chartPoint(worldChart, ...(catalog.layout === 'cartographic' ? region.cartographicAnchor || region.anchor : region.anchor)));
-    const decorationPlacements = placeSeaDecorations(image, paintedOcean(), catalog.id, chartedIslands);
-    return { image, regions, catalog, worldDetail, islands, surfaceInlays, decorationPlacements, ...seaLayout(regions, historical, islands) };
+    const land = indexSeaLand(image, textureBounds, paintedOcean());
+    const seaLand = (x, y, w, h) => land(x, y, w, h) || chartedIslands.some(([islandX, islandY]) => {
+      const longitude = worldXNear(islandX, x + w / 2);
+      return longitude > x - 22 && longitude < x + w + 22 && islandY > y - 17 && islandY < y + h + 17;
+    });
+    const decorationPlacements = placeSeaDecorations(catalog.id, seaLand);
+    return { image, regions, catalog, worldDetail, islands, surfaceInlays, seaLand, decorationPlacements, ...seaLayout(regions, historical, islands) };
   }
 
   function globeDetails(base, layers) {
@@ -1014,7 +1034,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       else {
         surface ??= createSurface(canvas);
         const atmosphere = catalog.id !== 'retail' ? 'unexplored' : hasRetailFog(region) ? 'retail-unexplored' : region?.world;
-        surface.texture(base.image, globeDetails(base, layers), atmosphere,
+        const details = globeDetails(base, layers);
+        visibleSeaLayers = base.seaLand ? [...details, native].filter(Boolean) : [];
+        surface.texture(base.image, details, atmosphere,
           catalog.id === 'retail' ? retailVortexTexture : undefined, base.fogBand, native);
       }
       nativeTileIds = native && new Set(native.ids);
