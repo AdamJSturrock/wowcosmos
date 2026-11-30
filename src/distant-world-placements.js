@@ -8,8 +8,6 @@ export const distantWorldPlacements = [
     note: 'Shown by the Emerald Dream because it sheltered Eonar the Life-Binder. The playable route comes through Antorus.' },
   { id: 'xandros', desktop: [.580, .644, .051], compact: [.601, .625, .054], gate: 'xandros',
     note: 'Shown on the Nether side of the Void grouping. A portal from alternate Draenor reaches these Legion-destroyed remains.' },
-  { id: 'dreadscar-rift', desktop: [.705, .368, .042], compact: [.802, .308, .049], gate: 'dreadscar-rift',
-    note: 'Shown at the edge of the Twisting Nether near its other Legion strongholds.' },
   { id: 'xoroth', desktop: [.908, .635, .043], compact: [.922, .592, .052], gate: 'argus',
     note: 'Shown in the lower-right Legion group. Xoroth is in the Twisting Nether, and Hasabel opens a portal to it from Antorus.' },
   { id: 'rancora', desktop: [.950, .669, .043], compact: [.871, .621, .052], gate: 'argus',

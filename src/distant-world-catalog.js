@@ -32,7 +32,7 @@ export const distantWorldCatalog = [
     description: 'The Council of the Black Harvest took this Legion portal world from the pit lord Jagganoth and made it the warlock Order Hall.',
     source: ['Blizzard’s Legion warlock preview', 'https://media.wow-europe.com/email/2016/world-of-warcraft/legion-artifacts-weapons/warlock/en-gb/index.html'],
     references: [['The Dreadscar Rift campaign', 'https://warcraft.wiki.gg/wiki/Dreadscar_Rift']],
-    surface: { style: 'fel', palette: ['#262a32', '#544653', '#98b65f'], notes: 'The colors draw on the playable Order Hall.' },
+    surface: { style: 'map-fragment', notes: 'The island outlines follow the playable Order Hall.' },
   },
   {
     id: 'xoroth', name: 'Xoroth', kind: 'World', realm: 'Twisting Nether',
@@ -49,8 +49,10 @@ export const distantWorldCatalog = [
   },
   {
     id: 'xerrath', name: 'Xerrath', kind: 'Destroyed world', realm: 'Placement unknown',
-    description: 'A lost nathrezim tome describes a route to Xerrath. The Legion destroyed the world as a demonstration of power while enslaving Xoroth.',
-    source: ['An Unusual Tome', 'https://warcraft.wiki.gg/wiki/An_Unusual_Tome'],
+    description: 'The Legion destroyed Xerrath as a demonstration of power while enslaving Xoroth. A lost nathrezim codex in the warlock Green Fire quests describes how to open a gate to the destroyed world.',
+    source: ['An Unusual Tome', 'https://www.wowhead.com/quest=32295/an-unusual-tome'],
+    references: [['The Codex of Xerrath', 'https://www.wowhead.com/mop-classic/item=92441/the-codex-of-xerrath'], ['Development history', 'https://warcraft.wiki.gg/wiki/Xerrath#Trivia']],
+    development: 'The dotted line marks a development link. Terrain planned for Xerrath’s cut Green Fire quests was adapted into Dreadscar Rift for Legion.',
     surface: { style: 'fragment', palette: ['#2b2336', '#665367', '#af8c8d'], notes: 'The fragments symbolize the destruction. Surviving terrain is unknown.' },
   },
   {

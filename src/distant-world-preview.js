@@ -1,3 +1,5 @@
+import { drawMapFragments } from './worlds-fragments.js';
+
 const size = 156;
 const defaultPalette = ['#111827', '#3b4963', '#8998b4'];
 const previews = new WeakMap();
@@ -105,6 +107,7 @@ function createPreview(entry) {
 // Catalog swatches suggest only the features the source supports. Worlds
 // without a description receive an abstract disk instead of terrain.
 export function paintDistantWorld(canvas, entry) {
+  if (entry.surface?.style === 'map-fragment') return drawMapFragments(canvas, entry.mapId).catch(() => {});
   const context = canvas.getContext('2d');
   if (!context) return;
   if (!previews.has(entry)) previews.set(entry, createPreview(entry));

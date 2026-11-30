@@ -24,6 +24,7 @@ const choices = [
   { id: 'draenor', name: 'Draenor', story: 'Alternate timeline' },
   { id: 'argus', name: 'Argus', story: 'Draenei homeworld' },
   { id: 'niskara', name: 'Niskara', story: 'Legion prison world' },
+  { id: 'dreadscar-rift', name: 'Dreadscar Rift' },
   { id: 'mardum', name: 'Mardum', story: 'The Shattered Abyss' },
   { id: 'caverns-of-time', name: 'Caverns of Time', story: 'Timeways · Tanaris' },
   { id: 'emerald-dream', name: 'Emerald Dream', story: 'Realm of Life' },
@@ -46,6 +47,7 @@ const desktop = {
   sun: [.445,.12,.13], azeroth: [.445,.423,.24],
   'white-lady': [.355,.255,.035], 'blue-child': [.536,.27,.025],
   outland: [.778,.328,.102], draenor: [.158,.174,.105], argus: [.907,.102,.128], niskara: [.855,.198,.060], mardum: [.917,.446,.088],
+  'dreadscar-rift': [.705,.368,.066],
   'emerald-dream': [.245,.30,.135], shadowlands: [.782,.647,.123],
   'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
   skywall: [.739,.487,.127], deepholm: [.263,.664,.103],
@@ -56,6 +58,7 @@ const compact = {
   sun: [.425,.133,.135], azeroth: [.425,.447,.30],
   'white-lady': [.30,.302,.040], 'blue-child': [.55,.31,.030],
   outland: [.774,.278,.104], draenor: [.151,.207,.113], argus: [.914,.132,.112], niskara: [.870,.219,.068], mardum: [.909,.379,.091],
+  'dreadscar-rift': [.659,.462,.072],
   'emerald-dream': [.153,.303,.16], shadowlands: [.798,.592,.125],
   'throne-of-the-tides': [.242,.457,.109], firelands: [.658,.366,.133],
   skywall: [.818,.474,.132], deepholm: [.245,.613,.125],
@@ -366,8 +369,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     label.textContent = name;
     const subtitle = document.createElement('span');
     subtitle.className = 'worlds-story';
-    subtitle.textContent = story;
-    button.append(globe, label, subtitle);
+    subtitle.textContent = story || '';
+    button.append(globe, label);
+    if (story) button.append(subtitle);
     button.addEventListener('click', () => onSelect(id));
     element.append(button);
     return { id, button, globe, seed };
@@ -383,7 +387,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const placement = distantWorldPlacements.find(world => world.id === id);
     detail.show({
       id, name: entry.name, category: entry.kind + ' · ' + entry.realm, description: entry.description,
-      note: [entry.surface.notes, placement?.note].filter(Boolean).join(' '),
+      note: [entry.surface.notes, placement?.note, entry.development].filter(Boolean).join(' '),
       sources: [entry.source, ...(entry.references || [])],
       render: canvas => paintDistantWorld(canvas, entry),
     }, trigger);

@@ -10,13 +10,14 @@ const origin = [627, 541];
 const artRadius = 756;
 const lightDirection = [-.48, .62, .76];
 const argusModel = { ...layout, origin, radius: artRadius };
-const slabWorlds = Object.fromEntries(['outland', 'mardum', 'niskara'].map(id => {
+export const crustWorlds = new Set(['outland', 'mardum', 'niskara', 'dreadscar-rift']);
+const slabWorlds = Object.fromEntries([...crustWorlds].map(id => {
   const layout = mapFragments[id];
   const [x, y, w, h] = layout.crop;
   return [id, {
     ...layout, slab: true, fel: id !== 'outland', outland: id === 'outland', niskara: id === 'niskara',
     origin: [x + w / 2, y + h / 2], radius: Math.max(w, h) / 2,
-    frame: regionChart({ id, projection: 'plane' }),
+    frame: regionChart({ id, projection: 'plane', chartSize: [layout.width, layout.height] }),
     elevations: layout.paths.map((_, i) => [0, -.025][i] ?? .012 + .02 * (i % 3)),
   }];
 }));

@@ -133,6 +133,12 @@ const entries = new Map([
     nearby: ['argus', 'niskara'],
     source: { name: 'Blizzard’s Illidari walkthrough', url: 'https://worldofwarcraft.blizzard.com/en-us/news/20245589/being-illidari-the-way-out-is-the-way-through' },
   }],
+  ['dreadscar-rift', {
+    lead: 'Dreadscar Rift is a floating Legion stronghold in the Twisting Nether. The Council of the Black Harvest took it from Jagganoth.',
+    note: 'The dotted line to Xerrath marks a development link. Terrain planned for the cut Green Fire quests was adapted into Dreadscar Rift for Legion.',
+    nearby: ['dalaran-broken-isles', 'mardum'],
+    source: { name: 'Xerrath’s development history', url: 'https://warcraft.wiki.gg/wiki/Xerrath#Trivia' },
+  }],
   ['niskara', {
     lead: 'Niskara is a Legion prison world in the Twisting Nether.',
     note: 'Adventurers reached the stronghold through a demon portal to rescue captured priests and paladins.',
