@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
-import { cachedSourceName, panoramaHeight, panoramaWidth } from '../scripts/render-social-card.js';
+import { cachedSourceName, mapArtworkPlacement, panoramaHeight, panoramaWidth } from '../scripts/render-social-card.js';
 import { expansionById, expansions, foreverExpansion } from '../src/expansion-timeline.js';
 import { atlasPath, socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
 
@@ -14,9 +14,10 @@ test('share locations preserve the active map, edition, and era', () => {
   assert.equal(krokuun.kicker, 'Argus');
   assert.equal(socialPath(krokuun), '/share/retail--era--legion--argus--krokuun/');
   assert.deepEqual(krokuun.hashtags, ['WoWCosmos', 'WorldOfWarcraft', 'Krokuun', 'Argus']);
-  assert.notEqual(krokuun.cardKey, socialDestination('#retail/argus/krokuun').cardKey);
-  assert.equal(krokuun.expansionLogo, 'src/era-logo-legion.webp');
-  assert.equal(socialDestination('#retail/argus/krokuun').expansionLogo, 'src/era-logo-midnight.webp');
+  const retail = socialDestination('#retail/argus/krokuun');
+  assert.equal(krokuun.cardKey, retail.cardKey);
+  assert.equal(krokuun.expansionLogo, undefined);
+  assert.equal(retail.expansionLogo, undefined);
 
   const city = socialDestination('#classic/eastern-kingdoms/elwynn-forest/stormwind-city');
   assert.equal(city.title, 'Stormwind City');
@@ -63,9 +64,8 @@ test('the homepage uses the full Retail galaxy and every era has its own overvie
     overviewCards.add(socialDestination(atlasPath('world', undefined, edition, era)).cardKey);
     if (era.regions) {
       const landing = socialDestination(atlasPath('region', era.regions[0], edition, era));
-      if (landing.title === era.name) assert.notEqual(landing.kicker, era.name);
-      else assert.equal(landing.kicker, era.name);
-      assert.equal(landing.cardKey, landing.key);
+      assert.ok(landing.mapSubject);
+      if (landing.title !== era.name && landing.expansionLogo) assert.equal(landing.kicker, era.name);
     }
   }
   assert.equal(overviewCards.size, 2 * (expansions.length + 1));
@@ -88,13 +88,14 @@ test('the share catalog only exposes known atlas headings and safe local assets'
     assert.match(entry.key, /^[a-z0-9-]+$/);
     assert.match(entry.cardKey, /^[a-z0-9-]+$/);
     assert.ok(entry.description.length <= 155);
-    const { title, kicker, description, art, artCrop, sourceArt, surface, backdrop, expansionLogo } = entry;
-    const artwork = { title, kicker, description, art, artCrop, sourceArt, surface, backdrop, expansionLogo };
-    if (cards.has(entry.cardKey)) {
-      assert.equal(expansionLogo, undefined);
-      assert.deepEqual(artwork, cards.get(entry.cardKey), entry.cardKey);
+    const { title, kicker, art, artCrop, artLayout, sourceArt, surface, backdrop, expansionLogo, mapFocus } = entry;
+    const artwork = { title, kicker, art, artCrop, artLayout, sourceArt, surface, backdrop, expansionLogo, mapFocus };
+    const previous = cards.get(entry.cardKey);
+    if (previous) {
+      if (previous.expansion !== entry.expansion) assert.equal(expansionLogo, undefined);
+      assert.deepEqual(artwork, previous.artwork, entry.cardKey);
     }
-    cards.set(entry.cardKey, artwork);
+    cards.set(entry.cardKey, { expansion: entry.expansion, artwork });
     if (expansionLogo) assets.add(expansionLogo);
     if (backdrop) assets.add(backdrop);
     if (entry.art) {
@@ -110,13 +111,38 @@ test('the share catalog only exposes known atlas headings and safe local assets'
   await Promise.all([...assets].map(asset => access(new URL(`../${asset}`, import.meta.url))));
 });
 
+test('unchanged zone art shares a card across eras while changed charts retain distinct cards', () => {
+  const depths = socialEntries().filter(entry => entry.title === 'Abyssal Depths');
+  assert.ok(depths.length > 1);
+  assert.equal(new Set(depths.map(entry => entry.cardKey)).size, 1);
+  assert.ok(depths.every(entry => !entry.expansionLogo));
+  const classic = socialDestination('#classic/kalimdor/darkshore');
+  const retail = socialDestination('#retail/kalimdor/darkshore');
+  assert.notEqual(classic.sourceArt, retail.sourceArt);
+  assert.notEqual(classic.cardKey, retail.cardKey);
+});
+
+test('map artwork frames the named subject in the right panel', () => {
+  const span = socialDestination('#classic/kalimdor/darkshore').mapFocus;
+  const placement = mapArtworkPlacement(1024, 683, span);
+  const origin = placement.left - placement.inset;
+  const subjectCenter = origin + placement.scaledWidth * (span[0] + span[1]) / 2;
+  assert.ok(Math.abs(subjectCenter - 875) < 1);
+  assert.equal(placement.left + placement.width, 1200);
+});
+
 test('maps and world inspections use the destination artwork', () => {
   const island = socialDestination('#retail/eastern-kingdoms/darkmoon-island');
   assert.equal(island.art, 'src/darkmoon-island.webp');
   assert.equal(island.art, socialDestination('#retail/darkmoon-island').art);
   assert.match(socialDestination('#retail/outland').sourceArt, /-2\.jpg$/);
   assert.match(socialDestination('#retail/northrend').sourceArt, /-5\.jpg$/);
-  assert.equal(socialDestination('#retail/naigtal').art, 'src/invasion-naigtal.webp');
+  const naigtal = socialDestination('#retail/naigtal');
+  assert.equal(naigtal.art, 'src/invasion-naigtal.webp');
+  assert.equal(naigtal.cardKey, socialDestination('#retail/era/legion/invasion-naigtal').cardKey);
+  const telogrus = socialDestination('#retail/telogrus-rift');
+  assert.equal(telogrus.art, 'src/telogrus-rift-chart.webp');
+  assert.equal(telogrus.backdrop, 'src/telogrus-sky.webp');
   const world = socialDestination('#retail/era/legion/worlds/world/nashabor');
   assert.equal(world.surface, 'nashabor');
   assert.equal(world.expansionLogo, undefined);

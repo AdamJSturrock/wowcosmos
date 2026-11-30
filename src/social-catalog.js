@@ -2,6 +2,7 @@ import { editions } from './editions.js';
 import { availableAtExpansion, expansions, foreverExpansion } from './expansion-timeline.js';
 import { placeLore } from './place-lore.js';
 
+import { retailLandSpan } from './retail-continent-coasts.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { everdrifter } from './worlds-everdrifter.js';
 
@@ -24,7 +25,6 @@ const featuredArt = {
   'emerald-dream-echo': 'src/emerald-dream-chart.webp',
   karesh: 'src/karesh-preview.webp',
   predacea: 'src/predacea-preview.webp',
-  'telogrus-rift': 'src/telogrus-sky.webp',
   'zephras-isle': 'src/zephras-preview.webp',
 };
 
@@ -71,12 +71,12 @@ function pathKey(hash) {
 }
 
 function makeEntry({ hash, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
-  sourceArt, surface, expansion }) {
+  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker }) {
   const key = pathKey(hash);
   return {
     key, hash, title, description: summary(description), kicker,
     hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface, cardTitle, backdrop,
-    cardKey: illustration || key,
+    cardKey: illustration || key, mapSubject, mapFocus, mapKicker,
     expansion: expansion.id,
     expansionName: expansion.name,
     expansionLogo: illustration ? undefined : `src/era-logo-${expansion.id}.webp`,
@@ -92,6 +92,7 @@ const home = makeEntry({
 const realmBackdrops = {
   shadowlands: 'src/shadowlands-mist.webp',
   argus: 'src/argus-skybox.webp',
+  naigtal: 'src/invasion-naigtal.webp',
   deepholm: 'src/realm-earth-sky.webp',
   water: 'src/realm-water-sky.webp',
   fire: 'src/realm-fire-sky.webp',
@@ -107,32 +108,73 @@ function realmBackdrop(region) {
     (region.netherWorld || region.world === 'outland' ? 'src/twisting-nether-dust.webp' : undefined);
 }
 
+// Bounds of subjects that share a plate with a large adjacent area.
+const mapFocusByPlace = {
+  shadowlands: [.17, .73],
+  darkshore: [.31, .61],
+  'deadwind-pass': [.25, .63],
+  'stranglethorn-vale': [.14, .62],
+  kezan: [.07, .77],
+};
+
 function placeEntry(catalog, expansion, kind, place) {
   const region = kind === 'region' ? place : catalog.regionById.get(place.region);
   const parent = kind === 'region' ? catalog.regionById.get(region.surfaceParent || region.mapParent) :
     catalog.zoneById.get(place.zone) || region;
   const context = parent?.name || (region.world && region.world !== 'azeroth' ? 'Great Dark Beyond' : 'Azeroth');
   const canonicalChart = kind === 'zone' && catalog.regionById.get(place.id);
-  const featured = featuredArt[place.id];
+  const mapSubject = place.id === 'invasion-naigtal' ? 'naigtal' : place.id;
+  const featured = featuredArt[mapSubject];
   const viewArt = kind === 'region' && place.id === 'shadowlands' ? 'src/social-shadowlands-view.webp' : undefined;
   const art = viewArt || featured || localArtwork(canonicalChart) || localArtwork(place);
   const image = canonicalChart?.image || place.image;
+  const backdrop = realmBackdrop(region);
   const surface = kind === 'region' && distantWorlds.has(place.id) ? place.id : undefined;
   const timelineLanding = kind === 'region' && expansion.regions?.[0] === place.id;
+  const mapKicker = mapSubject === 'naigtal' ? 'Fungal world' :
+    kind === 'region' || canonicalChart ? (canonicalChart || place).subtitle || context : context;
+  const mapFocus = mapFocusByPlace[place.id] ||
+    (kind === 'region' && catalog.id === 'retail' && !art ? retailLandSpan(place.id) : undefined);
   return makeEntry({
     hash: atlasPath(kind, place.id, catalog.id, expansion),
     title: place.id === 'the-motherlode' ? 'The Motherlode' : place.name,
     description: placeLore(place.id, place).lead || `Explore ${place.name} on the WoWCosmos interactive atlas.`,
-    kicker: timelineLanding && place.name !== expansion.name ? expansion.name : kind === 'region' ? place.subtitle || context : context,
+    kicker: timelineLanding && place.name !== expansion.name ? expansion.name : mapKicker,
     context,
+    mapSubject, mapFocus, mapKicker,
     art,
     artCrop: art && !viewArt && !featured && !canonicalChart ? place.sourceCrop : undefined,
     sourceArt: !art && /^https:\/\//.test(image || '') ? image : undefined,
     surface,
     artLayout: featured || surface ? undefined : 'map',
-    backdrop: realmBackdrop(region),
+    backdrop: backdrop === art ? undefined : backdrop,
     expansion,
   });
+}
+
+function shareUnchangedMaps(entries) {
+  const groups = new Map();
+  for (const entry of entries) {
+    if (!entry.mapSubject) continue;
+    const artwork = entry.surface || entry.art || entry.sourceArt;
+    const version = JSON.stringify([entry.mapSubject, entry.title, artwork, entry.artCrop,
+      entry.artLayout, entry.mapFocus, entry.backdrop]);
+    const group = groups.get(version);
+    if (group) group.push(entry);
+    else groups.set(version, [entry]);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const current = group.find(entry => entry.hash === `#retail/${entry.mapSubject}`) ||
+      group.find(entry => entry.hash.startsWith('#retail/') && !entry.hash.startsWith('#retail/era/'));
+    const reference = current || group[0];
+    const hasOneEra = group.every(entry => entry.expansion === reference.expansion);
+    for (const entry of group) {
+      entry.cardKey = reference.key;
+      entry.kicker = reference.mapKicker;
+      if (!hasOneEra) entry.expansionLogo = undefined;
+    }
+  }
 }
 
 let byHash;
@@ -151,7 +193,7 @@ function destinationIndex() {
       hash: world, title: 'Azeroth', kicker: map ? `${era} · Azeroth` : era, context: expansion.name,
       cardTitle: map?.title, description: placeLore('azeroth').lead,
       art: map ? map.art : azerothArt(expansion.id), artCrop: map?.artCrop, sourceArt: map?.sourceArt,
-      backdrop: map?.backdrop, artLayout: map ? 'map' : 'panorama', expansion,
+      backdrop: map?.backdrop, mapFocus: map?.mapFocus, artLayout: map ? 'map' : 'panorama', expansion,
     }), makeEntry({
       hash: worlds, title: 'Great Dark Beyond', kicker: era, context: expansion.name,
       description: `Explore the worlds, moons, and magical realms of Warcraft in ${expansion.name}.`,
@@ -187,6 +229,7 @@ function destinationIndex() {
       }
     }
   }
+  shareUnchangedMaps(entries);
   byHash = new Map(entries.map(entry => [entry.hash, entry]));
   return byHash;
 }

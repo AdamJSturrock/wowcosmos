@@ -74,6 +74,17 @@ const coasts = {
   northrend, pandaria, 'broken-isles': retailBrokenIslesCoast, 'kul-tiras': kulTirasCoasts, zandalar: zandalarCoast,
 };
 
+// The source-pixel outlines also give social previews the landmass extent.
+export function retailLandSpan(region) {
+  const paths = coasts[region];
+  if (!paths) return undefined;
+  const xCoordinates = paths.flatMap(path => {
+    const points = path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+    return points.filter((_, index) => index % 2 === 0);
+  });
+  return [Math.min(...xCoordinates) / 1024, Math.max(...xCoordinates) / 1024];
+}
+
 export const retailSurfaceRegions = [...Object.keys(coasts), 'quelthalas'];
 
 export function clipRetailContinent(image, region) {

@@ -9,11 +9,10 @@ export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
 
 const artworkWidth = 683;
-const imageBottom = 561;
 const badgeRight = 1138;
-const badgeCenterY = 579;
+const badgeBottom = 593;
 export const panoramaWidth = 1160;
-export const panoramaHeight = imageBottom - 107;
+export const panoramaHeight = 510;
 const cardArt = 'brand/social/card-art/';
 const pngOptions = { compressionLevel: 8, palette: true, quality: 90, effort: 3, dither: .58 };
 const assetsByRoot = new Map();
@@ -50,7 +49,18 @@ function cacheFor(root) {
   return assetsByRoot.get(root);
 }
 
-async function resizeArtwork(root, path, crop, fit) {
+export function mapArtworkPlacement(width, height, span = [.15, .85]) {
+  const scaledWidth = Math.round(width / height * SOCIAL_CARD_HEIGHT);
+  const center = (span[0] + span[1]) / 2;
+  const rightLimit = 1166 - (span[1] - center) * scaledWidth;
+  const desiredCenter = Math.min(875, rightLimit);
+  const origin = Math.round(desiredCenter - center * scaledWidth);
+  const left = Math.max(0, origin);
+  const inset = left - origin;
+  return { left, inset, scaledWidth, width: Math.min(scaledWidth - inset, SOCIAL_CARD_WIDTH - left) };
+}
+
+async function resizeArtwork(root, path, crop, fit, focus) {
   let source;
   try {
     source = await readFile(join(root, path));
@@ -71,8 +81,15 @@ async function resizeArtwork(root, path, crop, fit) {
   }
 
   const fillsHeight = fit === 'height';
-  const layerWidth = fillsHeight ? Math.min(SOCIAL_CARD_WIDTH, Math.round(width / height * SOCIAL_CARD_HEIGHT)) : artworkWidth;
-  image = image.resize(layerWidth, SOCIAL_CARD_HEIGHT, { fit: fillsHeight ? 'cover' : fit, background: '#00000000' });
+  const placement = fillsHeight ? mapArtworkPlacement(width, height, focus) :
+    { left: SOCIAL_CARD_WIDTH - artworkWidth, inset: 0, width: artworkWidth, scaledWidth: artworkWidth };
+  const layerWidth = placement.width;
+  image = image.resize(placement.scaledWidth, SOCIAL_CARD_HEIGHT, {
+    fit: fillsHeight ? 'cover' : fit, background: '#00000000',
+  });
+  if (placement.inset || layerWidth !== placement.scaledWidth) {
+    image = image.extract({ left: placement.inset, top: 0, width: layerWidth, height: SOCIAL_CARD_HEIGHT });
+  }
   if (fillsHeight || fit === 'cover') {
     const fade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${layerWidth}" height="${SOCIAL_CARD_HEIGHT}">
       <linearGradient id="fade" x2="32%" y2="0%"><stop stop-opacity="0"/><stop offset="1" stop-opacity="1"/></linearGradient>
@@ -80,7 +97,7 @@ async function resizeArtwork(root, path, crop, fit) {
     </svg>`);
     image = image.ensureAlpha().composite([{ input: fade, blend: 'dest-in' }]);
   }
-  return image.webp({ quality: 87 }).toBuffer({ resolveWithObject: true });
+  return { data: await image.webp({ quality: 87 }).toBuffer(), left: placement.left };
 }
 
 export function cachedSourceName(url) {
@@ -94,10 +111,10 @@ async function artworkFor(entry, root, cache) {
     entry.sourceArt && [cardArt + cachedSourceName(entry.sourceArt), undefined, 'height'],
   ].filter(Boolean);
   for (const [path, crop, fit] of paths) {
-    const key = JSON.stringify([path, crop, fit]);
+    const key = JSON.stringify([path, crop, fit, entry.mapFocus]);
     if (!cache.has(key)) {
       if (cache.size >= 96) cache.delete(cache.keys().next().value);
-      cache.set(key, resizeArtwork(root, path, crop, fit));
+      cache.set(key, resizeArtwork(root, path, crop, fit, entry.mapFocus));
     }
     const artwork = await cache.get(key);
     if (artwork) return artwork;
@@ -105,22 +122,26 @@ async function artworkFor(entry, root, cache) {
   return null;
 }
 
+async function normalizeBadge(path) {
+  const { data, info } = await sharp(path).ensureAlpha().trim({ background: '#00000000', threshold: 8 })
+    .raw().toBuffer({ resolveWithObject: true });
+  // Translucent glow has less visual weight than the solid lettering.
+  let coverage = 0;
+  for (let pixel = 3; pixel < data.length; pixel += 4) coverage += (data[pixel] / 255) ** 1.5;
+  const scale = Math.min(Math.sqrt(11200 / coverage), 222 / info.width, 102 / info.height);
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .resize({ width: Math.round(info.width * scale) }).png().toBuffer({ resolveWithObject: true });
+}
+
 function expansionBadge(entry, root, cache) {
   const path = entry.expansionLogo;
   if (!path) return null;
-  if (!cache.expansionLogos.has(path)) {
-    cache.expansionLogos.set(path, sharp(join(root, path)).ensureAlpha().trim({ background: '#00000000', threshold: 4 })
-      .resize(180, 36, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true }));
-  }
+  if (!cache.expansionLogos.has(path)) cache.expansionLogos.set(path, normalizeBadge(join(root, path)));
   return cache.expansionLogos.get(path);
 }
 
 function badgeLayer({ data, info }) {
-  return {
-    input: data,
-    left: badgeRight - info.width,
-    top: badgeCenterY - Math.floor(info.height / 2),
-  };
+  return { input: data, left: badgeRight - info.width, top: badgeBottom - info.height };
 }
 
 function realmBackdrop(entry, root, cache) {
@@ -246,15 +267,18 @@ function domainMark(font, y) {
   return typeLayer(domain, 43, y, '#f9f2ff', .55);
 }
 
-function footer(theme, font) {
+function cornerShade() {
   return `
-    <path d="M21 ${imageBottom}H1179V617H21Z" fill="#100b19"/>
-    <path d="M20 ${imageBottom}H1180" stroke="${theme.line}" stroke-opacity=".46"/>
-    ${domainMark(font, 583)}
+    <defs>
+      <radialGradient id="corner" cx="91%" cy="92%" r="21%">
+        <stop stop-color="#080710" stop-opacity=".79"/><stop offset="1" stop-color="#080710" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <path d="M0 0H1200V630H0Z" fill="url(#corner)"/>
   `;
 }
 
-function frame(theme, hasArtwork, kickerY, typography, hasBackdrop) {
+function frame(theme, hasArtwork, kickerY, typography, hasBackdrop, hasBadge) {
   const artworkTreatment = hasArtwork ? `
     <defs>
       <linearGradient id="scrim" x2="1" y2="0">
@@ -279,6 +303,7 @@ function frame(theme, hasArtwork, kickerY, typography, hasBackdrop) {
     </g>` : '';
   return svgCard(`
     ${artworkTreatment}
+    ${hasBadge ? cornerShade() : ''}
     <rect x="19.5" y="19.5" width="1161" height="591" rx="2" fill="none" stroke="${theme.line}" stroke-opacity=".35"/>
     <rect x="29.5" y="29.5" width="1141" height="571" rx="1" fill="none" stroke="${theme.line}" stroke-opacity=".15"/>
     <g fill="none" stroke="${theme.line}" stroke-width="2">
@@ -303,7 +328,8 @@ async function renderPanorama(entry, root, cache, theme) {
   const context = layoutType(font, entry.kicker.toUpperCase(), { size: 17, width: 812, height: 20, tracking: 2.4 });
   const trim = svgCard(`
     <path d="M20 107H1180" stroke="${theme.line}" stroke-opacity=".7"/>
-    ${footer(theme, font)}
+    ${cornerShade()}
+    ${domainMark(font, 570)}
     <rect x="19.5" y="13.5" width="1161" height="604" rx="2" fill="none" stroke="${theme.line}" stroke-opacity=".55"/>
     <path d="M298 37V85" stroke="${theme.line}" stroke-opacity=".4"/>
     ${typeLayer(context, 327, 29, theme.light, .4)}
@@ -340,11 +366,11 @@ export async function renderSocialCard(entry, projectRoot) {
   ].join('');
   const layers = [];
   if (backdrop) layers.push({ input: backdrop });
-  if (artwork) layers.push({ input: artwork.data, top: 0, left: SOCIAL_CARD_WIDTH - artwork.info.width });
+  if (artwork) layers.push({ input: artwork.data, top: 0, left: artwork.left });
   return sharp(cosmos(theme, entry.cardKey || entry.key || title, Boolean(artwork) || entry.artLayout === 'map'))
     .composite([
       ...layers,
-      { input: frame(theme, Boolean(artwork || backdrop), kickerY, typography, Boolean(backdrop)), top: 0, left: 0 },
+      { input: frame(theme, Boolean(artwork || backdrop), kickerY, typography, Boolean(backdrop), Boolean(badge)), top: 0, left: 0 },
       { input: logo, left: 68, top: 54 },
       ...(badge ? [badgeLayer(badge)] : []),
     ])
