@@ -62,7 +62,7 @@ const desktop = {
 };
 const compact = {
   sun: [.335,.160,.135], azeroth: [.425,.447,.30],
-  'white-lady': [.316,.364,.040], 'blue-child': [.376,.339,.030],
+  'white-lady': [.310,.370,.040], 'blue-child': [.376,.339,.030],
   outland: [.769,.401,.104], draenor: [.134,.241,.113], argus: [.900,.197,.112], niskara: [.839,.252,.068], mardum: [.912,.444,.091],
   'dreadscar-rift': [.603,.515,.086], 'netherlight-temple': [.618,.340,.107],
   'emerald-dream': [.151,.330,.16], shadowlands: [.684,.626,.125],

@@ -214,6 +214,8 @@
     pointer-events: none;
   }
   [data-labels='on'] .worlds-body:is(:hover, :focus-visible) .worlds-story { visibility: visible; }
+  .worlds-moon[data-moon='white-lady'] > span { transform: translateX(-8px); }
+  .worlds-moon[data-moon='blue-child'] > span { transform: translateX(6px); }
 }
 
 .worlds-observatory {

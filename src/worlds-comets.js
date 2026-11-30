@@ -8,7 +8,7 @@ const comets = [
   { id: 'anzuq', label: 'An’zuq', gate: 'karesh', tint: '#d751ad', core: '#ffd2f6', angle: -.94, speed: 7600,
     desktop: [.926, .902, .101], compact: [.915, .907, .121] },
   { id: 'draenor-comet', label: 'Draenor’s comet', gate: 'draenor', tint: '#66cbd3', core: '#fff6ca', angle: .32, speed: 7900,
-    desktop: [.122, .047, .124], compact: [.147, .150, .129] },
+    desktop: [.122, .047, .124], compact: [.155, .140, .129] },
 ];
 
 export function cometLayout(narrow) {
