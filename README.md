@@ -56,6 +56,8 @@ The static build includes a crawlable HTML page for each shareable map view and 
 
 The canonical origin defaults to `https://wowcosmos.com`. Set `SITE_ORIGIN` when building for a different public origin. The local server renders the same metadata and preview images on demand.
 
+The static build and local server publish `/sitemap.xml`, `/robots.txt` and `/llms.txt`. The sitemap lists the homepage and every canonical share page, and `llms.txt` describes the atlas, key destinations and source material. Their site URLs use the same origin as the canonical page metadata.
+
 ## Map coverage
 
 The charts use Blizzard game artwork. The edition catalogs link to their original public art sources, and the Retail globe uses the supplied *The War Within* world chart. Retail’s regional catalog includes newer art such as Midnight’s Quel’Thalas. Forever and Classic zone selection follows the printed art. Retail uses zone markers where a verified outline is unavailable. Scale and the shapes between destinations are approximate. The Worlds view uses illustrative positions, with no inferred planetary orbits beyond the depiction of Azeroth’s moons.

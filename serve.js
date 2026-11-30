@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import sendPublishedTile from './api/published-map.js';
+import { siteDiscovery } from './scripts/site-discovery.js';
 import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
 const root = new URL('./', import.meta.url);
@@ -23,14 +24,19 @@ createServer(async (request, response) => {
     return;
   }
 
+  const discovery = siteDiscovery.get(path);
   const entry = socialPageForPath(path === '/index.html' ? '/' : path);
   const card = socialCardForPath(path);
   const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
   const extension = file.split('.').at(-1);
+  const origin = process.env.SITE_ORIGIN || localOrigin;
   try {
-    if (entry) {
+    if (discovery) {
+      const body = discovery.render(origin);
+      response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
+    } else if (entry) {
       const template = await readFile(new URL('index.html', root), 'utf8');
-      const page = renderSocialPage(template, entry, process.env.SITE_ORIGIN || localOrigin);
+      const page = renderSocialPage(template, entry, origin);
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page);
     } else if (card) {
       const { renderSocialCard } = await import('./scripts/render-social-card.js');

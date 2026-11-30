@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { siteDiscovery } from '../scripts/site-discovery.js';
+import { productionOrigin } from '../scripts/social-pages.js';
+import { socialEntries, socialPath } from '../src/social-catalog.js';
+
+test('the sitemap lists every canonical atlas page without browser routing fragments', () => {
+  const sitemap = siteDiscovery.get('/sitemap.xml').render(productionOrigin);
+  assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+  const expected = socialEntries().map(entry => new URL(socialPath(entry), productionOrigin).href);
+  assert.deepEqual(urls, expected);
+  assert.equal(new Set(urls).size, urls.length);
+  assert.ok(urls.includes('https://wowcosmos.com/share/retail--worlds/'));
+  assert.ok(urls.every(url => !new URL(url).hash));
+});
+
+test('robots.txt and the atlas guide link to the sitemap and pages on the configured origin', () => {
+  const origin = 'https://atlas.example';
+  const robots = siteDiscovery.get('/robots.txt').render(origin);
+  const sitemap = siteDiscovery.get('/sitemap.xml').render(origin);
+  const guide = siteDiscovery.get('/llms.txt').render(origin);
+  assert.ok(robots.includes('Sitemap: https://atlas.example/sitemap.xml'));
+  assert.match(guide, /^# WoWCosmos\n\n> /);
+  assert.ok(guide.includes('[Great Dark Beyond in Retail](https://atlas.example/share/retail--worlds/)'));
+  assert.ok(guide.includes('[Sitemap](https://atlas.example/sitemap.xml)'));
+
+  const destinations = [...guide.matchAll(/\]\((https:\/\/atlas\.example\/[^)]*)\)/g)]
+    .map(([, url]) => url)
+    .filter(url => url !== `${origin}/sitemap.xml`);
+  assert.equal(new Set(destinations).size, destinations.length);
+  assert.ok(destinations.every(url => sitemap.includes(`<loc>${url}</loc>`)));
+});

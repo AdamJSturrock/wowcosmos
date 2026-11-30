@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { renderSocialCard } from './render-social-card.js';
+import { siteDiscovery } from './site-discovery.js';
 import { productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { socialEntries, socialPath } from '../src/social-catalog.js';
 
@@ -19,6 +20,8 @@ const files = [
 ];
 await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(file, output))));
 await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', output));
+await Promise.all([...siteDiscovery].map(([path, { render }]) =>
+  writeFile(new URL(path.slice(1), output), render(origin))));
 
 const entries = socialEntries();
 for (const entry of entries) {
