@@ -12,7 +12,7 @@ import { availableAtExpansion, expansionById } from '../src/expansion-timeline.j
 test('edition catalogs keep Azeroth regions and offworld destinations distinct', () => {
   assert.deepEqual(editions.forever.worlds, ['azeroth']);
   assert.deepEqual(editions.classic.worlds, ['azeroth']);
-  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'karesh', 'predacea', 'shadowlands', 'emerald-dream', 'deepholm', 'telogrus-rift', ...legionInvasionCharts.map(chart => chart.id)]);
+  assert.deepEqual(editions.retail.worlds, ['azeroth', 'outland', 'draenor', 'argus', 'mardum', 'niskara', 'dreadscar-rift', 'elunaria', 'netherlight-temple', 'seat-of-the-pantheon', 'xandros', 'karesh', 'predacea', 'shadowlands', 'emerald-dream', 'deepholm', 'telogrus-rift', ...legionInvasionCharts.map(chart => chart.id)]);
   assert.equal(editions.retail.regionById.get('mardum').world, 'mardum');
   assert.equal(editions.retail.zoneById.get('the-vindicaar').region, 'argus');
   for (const edition of Object.values(editions)) {

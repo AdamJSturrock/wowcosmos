@@ -55,10 +55,10 @@ export const distantWorldCatalog = [
   },
   {
     id: 'fyzandi', name: 'Fyzandi', kind: 'World', realm: 'Great Dark Beyond',
-    description: 'Fyzandi was home to Thiernax and Qadarin. An Old God’s arrival began the Endless War. Thiernax became a Night Warrior of Elune and helped vanquish it.',
+    description: 'Fyzandi was home to Thiernax and Qadarin. An Old God’s impact wiped out a kingdom and left a wasteland. During the Endless War, Thiernax became a Night Warrior of Elune and helped defeat the Old God. Its corruption lingered.',
     source: ['Qadarin’s dialogue', 'https://warcraft.wiki.gg/wiki/Qadarin#Gossip'],
     references: [['Thiernax’s dialogue', 'https://warcraft.wiki.gg/wiki/Thiernax#Gossip']],
-    surface: { style: 'verdant', palette: ['#293e35', '#587b52', '#a8af79'], notes: 'Qadarin recalls forests, mountains, and tranquil plains.' },
+    surface: { style: 'verdant', palette: ['#25453c', '#64844d', '#c3c695'], impactScar: true, notes: 'Qadarin recalls vast forests, high mountains, quiet plains and a wasteland at the impact site.' },
   },
   {
     id: 'nihilam', name: 'Nihilam', kind: 'World', realm: 'Great Dark Beyond',

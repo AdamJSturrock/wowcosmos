@@ -57,7 +57,7 @@ function fragmentEdge(x, y, variant) {
 }
 
 function createPreview(entry) {
-  const { style = 'unknown', palette = defaultPalette } = entry.surface ?? {};
+  const { style = 'unknown', palette = defaultPalette, impactScar = false } = entry.surface ?? {};
   const [dark, middle, bright] = defaultPalette.map((fallback, index) => pigment(palette[index], fallback));
   const seed = seedFor(entry.id || entry.name || style);
   const canvas = document.createElement('canvas');
@@ -66,6 +66,7 @@ function createPreview(entry) {
   const frame = context.createImageData(size, size);
   const pixels = frame.data;
   const radius = size * .405;
+  const wasteland = [79, 49, 81];
   const variant = (seed >>> 0) / 4294967295 * Math.PI * 2;
 
   for (let py = 0; py < size; py++) {
@@ -78,7 +79,11 @@ function createPreview(entry) {
       if (!coverage && !halo) continue;
 
       const z = Math.sqrt(Math.max(0, 1 - distance ** 2));
-      const albedo = coverage ? clamp(terrain(style, Math.atan2(x, z), Math.asin(clamp((1 - y) / 2) * 2 - 1), seed)) : 0;
+      const u = Math.atan2(x, z);
+      const v = Math.asin(clamp((1 - y) / 2) * 2 - 1);
+      const albedo = coverage ? clamp(terrain(style, u, v, seed)) : 0;
+      const scar = impactScar && coverage ? 1 - smooth((Math.hypot(u - .38, v + .10) +
+        .12 * noise(u * 9, v * 9, seed + 5) - .12) / .25) : 0;
       const shade = .34 + .67 * Math.max(0, -.44 * x - .51 * y + .74 * z);
       const bevel = style === 'fragment' ? 1 - .35 * smooth((y - .16) * 6 + .28 * x) : 1;
       const rim = (1 - z) ** 3 * (.14 + .20 * shade);
@@ -88,7 +93,7 @@ function createPreview(entry) {
         const high = bright[channel];
         const color = albedo < .56 ? mix(dark[channel], middle[channel], albedo / .56) :
           mix(middle[channel], high, (albedo - .56) / .44);
-        pixels[offset + channel] = mix(high, mix(color * shade * bevel, high, rim), weight);
+        pixels[offset + channel] = mix(high, mix(mix(color, wasteland[channel], scar) * shade * bevel, high, rim), weight);
       }
       pixels[offset + 3] = 255 * (coverage + halo);
     }
