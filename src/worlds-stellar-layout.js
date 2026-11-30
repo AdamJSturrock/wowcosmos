@@ -19,7 +19,7 @@ const omens = [
 export function stellarLayout(worldLayout, narrow) {
   const near = (world, dx, dy, size) => [worldLayout[world][0] + dx, worldLayout[world][1] + dy, size];
   return {
-    'turalyons-hammer': narrow ? [.548, .171, .18] : [.551, .074, .18],
+    'turalyons-hammer': narrow ? [.548, .171, .18] : [.550, .092, .17],
     'shadowmoon-omens': narrow ? [.323, .239, .11] : [.337, .112, .11],
     'draenor-sun': near('draenor', narrow ? -.071 : -.070, narrow ? -.006 : .019, suns[0].size),
     'argus-sun': near('argus', narrow ? .044 : .056, narrow ? .054 : .025, suns[1].size),
@@ -87,7 +87,7 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     return { id, world, node: stellarButton(id, name, artwork, button => openRecord(record, button)) };
   });
 
-  const distantWorlds = distantWorldPlacements.map(({ id, gate }) => {
+  const distantWorlds = distantWorldPlacements.map(({ id, gate, small }) => {
     const entry = distantWorldCatalog.find(world => world.id === id);
     const artwork = document.createElement('canvas');
     artwork.width = artwork.height = 156;
@@ -96,6 +96,7 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     const node = stellarButton(id, entry.name, artwork, button => openWorld(id, button));
     node.title = entry.name;
     node.classList.add('stellar-distant-world');
+    node.toggleAttribute('data-small-sighting', Boolean(small));
     return { id, node, world: gate };
   });
 
@@ -138,6 +139,8 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
       const [x, y, size] = positions[id];
       node.hidden = !retail || Boolean(world && !available.has(world)) || x < .02 || x > .985 || y < .03 || y > .975;
       if (node.hidden) continue;
+      node.toggleAttribute('data-east-edge', x > .87);
+      node.toggleAttribute('data-west-edge', x < .13);
       node.style.setProperty('--stellar-x', `${x * 100}%`);
       node.style.setProperty('--stellar-y', `${y * 100}%`);
       node.style.setProperty('--stellar-size', `${Math.round(size * unit)}px`);

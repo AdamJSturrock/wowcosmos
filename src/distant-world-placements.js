@@ -28,3 +28,39 @@ export const distantWorldPlacements = [
   { id: 'tarratus', desktop: [.963, .821, .046], compact: [.952, .811, .044], gate: 'argus',
     note: 'Shown past the lower-right Legion worlds, alongside the bright sun its keystone describes. Its plane and distance are unknown.' },
 ];
+
+// Small markers plot reported sightings near the stories that mention them.
+const additionalSightings = [
+  ['frachtorn', [.681,.765], [.630,.869], 'predacea'],
+  ['absolarn', [.765,.095], [.720,.157], 'argus'],
+  ['kareth', [.804,.079], [.892,.037], 'argus'],
+  ['ruvaraad', [.845,.090], [.967,.211], 'argus'],
+  ['unnamed-corrupted-world', [.552,.930], [.466,.876], 'argus'],
+  ['unnamed-aldrachi-world', [.054,.782], [.103,.654], 'argus'],
+  ['illidan-cemetery-world', [.978,.354], [.973,.345], 'argus'],
+  ['illidan-red-ocean-world', [.978,.415], [.828,.379], 'argus'],
+  ['illidan-buried-towers-world', [.974,.469], [.973,.465], 'argus'],
+  ['unnamed-aliothe-world', [.145,.347], [.034,.368], 'shadowlands'],
+  ['unnamed-iriktu-world', [.251,.784], [.231,.743], 'shadowlands'],
+  ['unnamed-khaliiq-world', [.106,.574], [.142,.562], 'shadowlands'],
+  ['unnamed-murmur-world', [.790,.248], [.678,.288], 'outland'],
+  ['unnamed-immolanth-world', [.339,.688], [.335,.567], 'argus'],
+  ['unnamed-azgoth-world', [.393,.728], [.404,.602], 'argus'],
+  ['unnamed-goremaw-world', [.268,.846], [.255,.801], 'argus'],
+  ['unnamed-akaari-world', [.454,.704], [.494,.591], 'argus'],
+  ['unnamed-shadowgore-world', [.850,.301], [.873,.349], 'argus'],
+  ['unnamed-legion-prison-world', [.675,.948], [.710,.938], 'argus'],
+  ['unnamed-first-legion-world', [.358,.764], [.395,.681], 'argus'],
+  ['unnamed-felbat-world', [.977,.551], [.956,.519], 'argus'],
+  ['unnamed-kruul-domain', [.865,.553], [.860,.556], 'argus'],
+  ['seat-of-the-pantheon', [.146,.610], [.117,.706], 'seat-of-the-pantheon'],
+  ['netherlight-temple', [.697,.231], [.667,.322], 'netherlight-temple'],
+  ['shattered-grove', [.845,.687], [.751,.669], 'shadowlands'],
+  ['chills-reach', [.816,.789], [.764,.727], 'shadowlands'],
+  ['harasamid-sector', [.833,.489], [.753,.379], 'outland'],
+  ['xarodi-sector', [.857,.446], [.729,.504], 'outland'],
+];
+
+for (const [id, desktop, compact, gate] of additionalSightings) {
+  distantWorldPlacements.push({ id, desktop: [...desktop, .030], compact: [...compact, .037], gate, small: true });
+}

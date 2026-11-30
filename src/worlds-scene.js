@@ -8,7 +8,7 @@ import { addWorldsComets, cometLayout } from './worlds-comets.js';
 import { drawWorldsSky } from './worlds-sky.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { distantWorldPlacements } from './distant-world-placements.js';
-import { paintDistantWorld } from './distant-world-preview.js';
+import { hasDistantWorldSurface, loadDistantWorldSurface, paintDistantWorld } from './distant-world-preview.js';
 import { loadOrbTexture } from './orb-textures.js';
 import { createMoonInspector, drawMoon, loadMoonSurface } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
@@ -49,11 +49,11 @@ const desktop = {
   sun: [.445,.12,.13], azeroth: [.445,.423,.24],
   'white-lady': [.355,.255,.035], 'blue-child': [.491,.287,.025],
   outland: [.778,.328,.102], draenor: [.158,.174,.105], argus: [.907,.102,.128], niskara: [.855,.198,.060], mardum: [.917,.446,.088],
-  'dreadscar-rift': [.705,.368,.066],
-  'emerald-dream': [.245,.30,.135], shadowlands: [.782,.647,.123],
+  'dreadscar-rift': [.716,.400,.066],
+  'emerald-dream': [.245,.30,.135], shadowlands: [.776,.656,.123],
   skyhold: [.537,.204,.096], helheim: [.890,.735,.100],
-  'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
-  skywall: [.739,.487,.127], deepholm: [.263,.664,.103],
+  'throne-of-the-tides': [.272,.473,.105], firelands: [.620,.321,.108],
+  skywall: [.744,.518,.127], deepholm: [.263,.664,.103],
   karesh: [.616,.746,.112], predacea: [.610,.908,.105],
   'caverns-of-time': [.721,.127,.075], 'telogrus-rift': [.745,.844,.091],
 };
@@ -315,7 +315,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const comets = addWorldsComets(element, detail, reducedMotion);
   const inspector = createMoonInspector(detail.canvas, reducedMotion, {
     maxSize: 800,
-    loadSurface: id => moons.some(moon => moon.id === id) ? loadMoonSurface(id) : loadOrbTexture(id),
+    loadSurface(id) {
+      if (moons.some(moon => moon.id === id)) return loadMoonSurface(id);
+      const entry = distantWorldCatalog.find(world => world.id === id);
+      return entry ? loadDistantWorldSurface(entry) : loadOrbTexture(id);
+    },
   });
   const moonPath = /\/moon\/(white-lady|blue-child)$/;
   function selectMoon(info, trigger, updateUrl = true) {
@@ -389,11 +393,16 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const map = entry.mapId || id;
     if (available.has(map) || availableLore.has(map)) return onSelect(map);
     const placement = distantWorldPlacements.find(world => world.id === id);
+    const rotatable = hasDistantWorldSurface(entry);
     detail.show({
       id, name: entry.name, category: entry.kind + ' · ' + entry.realm, description: entry.description,
-      note: [entry.surface.notes, placement?.note, entry.development].filter(Boolean).join(' '),
+      note: [entry.surface.notes, rotatable && 'Illustrative surface.', placement?.note, entry.development].filter(Boolean).join(' '),
       sources: [entry.source, ...(entry.references || [])],
-      render: canvas => paintDistantWorld(canvas, entry),
+      rotatable, stop: rotatable ? inspector.close : undefined, refresh: rotatable ? inspector.refresh : undefined,
+      render(canvas) {
+        if (rotatable) inspector.open(id);
+        paintDistantWorld(canvas, entry);
+      },
     }, trigger);
   }
   function selectSky(id, trigger) {
@@ -414,7 +423,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   tools.append(labelToggle, relations.launcher, distantWorlds.launcher, skyCatalog.launcher, observatory);
   element.append(tools);
   const skyEvents = addAzerothSkyEvents(element);
-  const cameraHome = { yaw: 0, pitch: 0, zoom: .93, panX: 0, panY: 0 };
+  const cameraHome = { yaw: 0, pitch: 0, zoom: .87, panX: 0, panY: 0 };
   const camera = { ...cameraHome };
   const resetView = document.createElement('button');
   resetView.type = 'button';
@@ -573,7 +582,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const layout = { ...startingLayout, ...titanLayout(narrow),
       ...Object.fromEntries(outlandMoons.map((position, index) => ['outland-body-' + index, position])) };
     if (available.size > 2) {
-      for (const [id, [x, y, size]] of Object.entries(layout)) layout[id] = [x, y, size * .88];
+      for (const [id, [x, y, size]] of Object.entries(layout)) layout[id] = [x, y, size * .84];
     }
     // World placements suggest their environments and leave the rift origins visible.
     const invasionLayout = narrow
@@ -581,6 +590,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       : [[.920,.572], [.095,.275], [.937,.333], [.899,.867], [.864,.618], [.075,.393]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
     Object.assign(layout, stellarLayout(layout, narrow), cometLayout(narrow));
+    if (available.size > 2) {
+      const [centerX, centerY] = layout.azeroth;
+      const spacingX = narrow ? 1.10 : 1.13;
+      const spacingY = narrow ? 1.10 : 1.12;
+      for (const [id, [x, y, size]] of Object.entries(layout)) {
+        layout[id] = [centerX + (x - centerX) * spacingX, centerY + (y - centerY) * spacingY, size];
+      }
+    }
     positions = projectWorldLayout(layout, camera, width / height);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
     positionStars(positions, unit, available, edition === 'retail');
