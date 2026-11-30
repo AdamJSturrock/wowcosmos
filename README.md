@@ -1,13 +1,13 @@
 <h1 align="center"><img src="src/brand-lockup.webp" alt="WoWCosmos" width="480"></h1>
 
 <p align="center"><strong>An interactive atlas of the Warcraft universe</strong></p>
-<p align="center"><a href="https://wowcosmos.com/">wowcosmos.com</a> · <a href="https://world-of-warcraft-atlas-explorer.vercel.app/">Open the live preview</a></p>
+<p align="center"><a href="https://wowcosmos.com/">wowcosmos.com</a></p>
 
 WoWCosmos is an interactive fan atlas of the known World of Warcraft universe. It began as a globe for World of Warcraft: Forever and grew into a cosmological map spanning Azeroth, other planets, and the realms beyond.
 
 The atlas combines in-game cartography with locations named or depicted across Warcraft lore. Where an official map or image is unavailable, some worlds and landmarks are illustrated from in-game and lore descriptions. Bodies, realm layouts, distances, and transitions between source maps are sometimes approximate. The goal is to give every known place a way to be found and explored.
 
-[![The Great Dark Beyond on desktop, with Azeroth, the elemental planes, the Twisting Nether, and distant worlds](docs/screenshots/great-dark-beyond.webp)](https://world-of-warcraft-atlas-explorer.vercel.app/share/retail--worlds/)
+[![The Great Dark Beyond on desktop, with Azeroth, the elemental planes, the Twisting Nether, and distant worlds](docs/screenshots/great-dark-beyond.webp)](https://wowcosmos.com/share/retail--worlds/)
 
 *The Great Dark Beyond in Retail. Select the screenshot to open the interactive map.*
 
@@ -47,6 +47,10 @@ npm start
 ```
 
 Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check map data and navigation. Run `npm run build` to generate the static site in `dist/`.
+
+## Deploy
+
+Cloudflare Workers serves the generated site from `dist/` and handles `/published-map`. After `npm ci`, run `npm run build` and `npx wrangler@4.169.1 deploy` from the Cloudflare account that hosts WoWCosmos.
 
 ## Social previews
 

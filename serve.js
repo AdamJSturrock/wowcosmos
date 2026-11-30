@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import sendPublishedTile from './api/published-map.js';
+import { audioResponse } from './server/audio-response.js';
+import { publishedMap } from './server/published-map.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
@@ -17,34 +18,12 @@ const contentTypes = {
 };
 const port = Number(process.env.PORT ?? 4173);
 
-function sendAudio(request, response, buffer) {
-  const headers = { 'Content-Type': contentTypes.mp3, 'Accept-Ranges': 'bytes' };
-  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '');
-  if (!range || (!range[1] && !range[2])) {
-    response.writeHead(200, { ...headers, 'Content-Length': buffer.length }).end(buffer);
-    return;
-  }
-
-  const start = range[1] ? Number(range[1]) : Math.max(0, buffer.length - Number(range[2]));
-  const end = range[1] && range[2] ? Math.min(Number(range[2]), buffer.length - 1) : buffer.length - 1;
-  if (start > end) {
-    response.writeHead(416, { ...headers, 'Content-Range': `bytes */${buffer.length}` }).end();
-    return;
-  }
-
-  const chunk = buffer.subarray(start, end + 1);
-  response.writeHead(206, {
-    ...headers,
-    'Content-Range': `bytes ${start}-${end}/${buffer.length}`,
-    'Content-Length': chunk.length,
-  }).end(chunk);
-}
-
 createServer(async (request, response) => {
   const localOrigin = `http://127.0.0.1:${request.socket.localPort}`;
   const { pathname: path } = new URL(request.url, localOrigin);
   if (path === '/published-map') {
-    await sendPublishedTile(request, response);
+    const result = await publishedMap(new URL(request.url, localOrigin));
+    response.writeHead(result.status, Object.fromEntries(result.headers)).end(Buffer.from(await result.arrayBuffer()));
     return;
   }
 
@@ -69,7 +48,8 @@ createServer(async (request, response) => {
     } else if (/^src\/[a-z-]+\.(css|js|mp3|webp)$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
       const buffer = await readFile(new URL(file, root));
       if (extension === 'mp3') {
-        sendAudio(request, response, buffer);
+        const audio = audioResponse(buffer, request.headers.range, { 'Content-Type': contentTypes.mp3 });
+        response.writeHead(audio.status, Object.fromEntries(audio.headers)).end(Buffer.from(await audio.arrayBuffer()));
         return;
       }
       response.writeHead(200, { 'Content-Type': contentTypes[extension] }).end(buffer);

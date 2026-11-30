@@ -6,20 +6,18 @@ const publishedTiles = new Set([...retailRegions, ...retailZones]
 publishedTiles.add(earlierBrokenIsles);
 const imageTypes = new Set(['image/webp', 'image/jpeg', 'image/png']);
 
-export default async function sendPublishedTile(request, response) {
-  const url = new URL(request.url, 'http://localhost').searchParams.get('source');
-  if (!publishedTiles.has(url)) {
-    response.writeHead(404).end('Unknown atlas map');
-    return;
-  }
+export async function publishedMap(requestUrl) {
+  const url = new URL(requestUrl).searchParams.get('source');
+  if (!publishedTiles.has(url)) return new Response('Unknown atlas map', { status: 404 });
 
   try {
-    const source = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
+    const source = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(12000) });
     const type = source.headers.get('content-type')?.split(';')[0];
     if (!source.ok || !imageTypes.has(type)) throw new Error('Map host unavailable');
-    const artwork = Buffer.from(await source.arrayBuffer());
-    response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' }).end(artwork);
+    return new Response(await source.arrayBuffer(), {
+      headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' },
+    });
   } catch {
-    response.writeHead(502).end('Map host unavailable');
+    return new Response('Map host unavailable', { status: 502 });
   }
 }
