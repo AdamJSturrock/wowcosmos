@@ -13,16 +13,17 @@ import { maelstromHallAnchor } from '../src/retail-maelstrom.js';
 
 const home = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
 
-test('Uluu crosses the chart along separate paths and fades between sightings', () => {
+test('Uluu reverses along a vertical drift west of Bonich', () => {
   for (const compact of [false, true]) {
     const arrival = everdrifterPose(0, compact);
-    const later = everdrifterPose(20000, compact);
-    assert.equal(arrival.opacity, 1);
-    assert.ok(later.placement[0] > arrival.placement[0]);
-    assert.equal(later.direction, 1);
-    assert.ok(everdrifterPose(45000, compact).opacity < .2);
-    assert.equal(everdrifterPose(62000, compact).direction, -1);
-    assert.ok(everdrifterPose(82000, compact).placement[0] < everdrifterPose(62000, compact).placement[0]);
+    const bottom = everdrifterPose(11000, compact);
+    const top = everdrifterPose(33000, compact);
+    assert.ok(arrival.placement[0] < (compact ? .053 : .095));
+    assert.equal(bottom.placement[0], top.placement[0]);
+    assert.ok(top.placement[1] < arrival.placement[1] && arrival.placement[1] < bottom.placement[1]);
+    assert.ok(bottom.wakeOpacity < .01 && top.wakeOpacity < .01);
+    assert.equal(everdrifterPose(22000, compact).wakeAngle, -90);
+    assert.deepEqual(everdrifterPose(44000, compact), arrival);
   }
 });
 

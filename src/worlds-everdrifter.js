@@ -1,12 +1,6 @@
 const artwork = new URL('./uluu-everdrifter.webp', import.meta.url);
 const sprite = new URL('./uluu-cutout.webp', import.meta.url);
-const crossingDuration = 62000;
-const crossings = [
-  { from: .36, to: .485, height: .659, rise: -.016 },
-  { from: .48, to: .36, height: .669, rise: -.018 },
-  { from: .36, to: .47, height: .647, rise: .012 },
-  { from: .47, to: .37, height: .659, rise: .014 },
-];
+const driftDuration = 44000;
 
 export const everdrifter = {
   id: 'uluu',
@@ -27,18 +21,15 @@ export const everdrifter = {
 };
 
 export function everdrifterPose(elapsed, compact) {
-  const journey = (elapsed + .27 * crossingDuration) / crossingDuration;
-  const index = Math.floor(journey);
-  const progress = journey - index;
-  const { from, to, height, rise } = crossings[index % crossings.length];
-  const direction = Math.sign(to - from);
-  const x = from + (to - from) * progress;
-  const y = height + Math.sin(Math.PI * progress) * rise + Math.sin(progress * 2 * Math.PI) * .008;
+  const phase = (elapsed % driftDuration) / driftDuration * 2 * Math.PI;
+  const speed = Math.cos(phase);
+  // The compact map puts Bonich and the red sun higher along the west edge.
+  const y = (compact ? .312 : .285) + Math.sin(phase) * (compact ? .029 : .036);
   return {
-    placement: [compact ? .44 + (x - .44) * .78 : x, compact ? y + .012 : y, compact ? .086 : .072],
-    opacity: Math.min(1, progress * 18, (1 - progress) * 18),
-    bank: Math.sin(elapsed / 3400) * 4,
-    direction,
+    placement: [compact ? .033 : .044, y, compact ? .086 : .072],
+    bank: speed * 4,
+    wakeAngle: speed >= 0 ? 90 : -90,
+    wakeOpacity: Math.abs(speed),
   };
 }
 
@@ -71,15 +62,15 @@ export function addEverdrifter(scene, onSelect) {
     // Keep the moving target still while a visitor points to it or tabs to it.
     if (previousClock !== undefined && !node.matches(':hover, :focus-visible')) elapsed += clock - previousClock;
     previousClock = clock;
-    const { placement, opacity, bank, direction } = everdrifterPose(elapsed, compact);
+    const { placement, bank, wakeAngle, wakeOpacity } = everdrifterPose(elapsed, compact);
     const [x, y, diameter] = project(placement);
-    node.hidden = opacity < .08 || x < .045 || x > .955 || y < .055 || y > .945;
+    node.hidden = x < .045 || x > .955 || y < .055 || y > .945;
     node.style.setProperty('--uluu-x', `${x * width}px`);
     node.style.setProperty('--uluu-y', `${y * height}px`);
     node.style.setProperty('--uluu-size', `${Math.max(compact ? 27 : 34, Math.min(compact ? 38 : 52, unit * diameter))}px`);
-    node.style.setProperty('--uluu-opacity', opacity);
     node.style.setProperty('--uluu-bank', `${bank}deg`);
-    node.style.setProperty('--uluu-direction', direction);
+    node.style.setProperty('--uluu-wake-angle', `${wakeAngle}deg`);
+    node.style.setProperty('--uluu-wake-opacity', wakeOpacity);
   }
 
   return { node, move };

@@ -5,7 +5,6 @@
   width: var(--uluu-size);
   height: var(--uluu-size);
   transform: translate(var(--uluu-x), var(--uluu-y)) translate(-50%, -50%);
-  opacity: var(--uluu-opacity);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -20,7 +19,8 @@
   z-index: -1;
   inset: 21% -10% 24% -68%;
   transform-origin: 78% center;
-  transform: rotate(var(--uluu-bank)) scaleX(var(--uluu-direction));
+  transform: rotate(var(--uluu-wake-angle));
+  opacity: var(--uluu-wake-opacity);
   background:
     radial-gradient(ellipse at 8% 53%, #bd71f9ba 0 1.4px, transparent 2px),
     radial-gradient(ellipse at 28% 31%, #94fbf6cf 0 1px, transparent 2px),
@@ -37,7 +37,6 @@
   height: 100%;
   object-fit: contain;
   transform: rotate(var(--uluu-bank));
-  mask-image: linear-gradient(90deg, transparent, #000 8%);
   pointer-events: none;
 }
 
