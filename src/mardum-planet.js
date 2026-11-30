@@ -27,11 +27,11 @@ export function loadMardumPlanet() {
           const output = (start + x) * 3;
           for (let channel = 0; channel < 3; channel++) {
             const value = data[sample + channel];
-            pixels[output + channel] = 1.18 * (value + (data[opposite + channel] - value) * wrap);
+            pixels[output + channel] = 1.48 * (value + (data[opposite + channel] - value) * wrap);
           }
         }
       }
-      const texture = { pixels, mapWidth, mapHeight, rim: [91, 122, 35], ambient: .69 };
+      const texture = { pixels, mapWidth, mapHeight, rim: [113, 149, 39], ambient: .79 };
       planet = document.createElement('canvas');
       planet.width = planet.height = 640;
       drawMoon(planet, texture, { yaw: .91, pitch: .12 }, [.16, .74, .66]);

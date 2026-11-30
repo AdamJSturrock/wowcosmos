@@ -302,6 +302,7 @@ function renderDirectory() {
   const portals = !state.worlds && !query && state.edition === 'retail'
     ? portalLinksFor(state, state.city || state.zone || state.region) : [];
   const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
+  const portalIds = new Set(visiblePortals.map(([, destination]) => destination.id));
   const featured = !query && !state.region && (introduced || []).map(id => regionById.get(id)).filter(Boolean);
   const expeditions = seaIslands.filter(island => island.expedition);
   const otherIslands = seaIslands.filter(island => !island.expedition);
@@ -318,7 +319,7 @@ function renderDirectory() {
     item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈'));
   directory.innerHTML = contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
     (state.region && !query ? portalList + zoneList + regionList : regionList + zoneList + portalList) +
-    results('Legion Order Halls', orderHalls, region => item('region', region, region.subtitle, '◈')) +
+    results('Legion Order Halls', orderHalls.filter(hall => !portalIds.has(hall.id)), region => item('region', region, region.subtitle, '◈')) +
     results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
     results('Islands', otherIslands, region => item('region', region, region.subtitle, '◇')) +
     results('Capitals', capitals, city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★'));

@@ -431,8 +431,16 @@ function drawMardumSky(context, width, height) {
   drawStars(context, width, height, 'mardum');
 
   const compact = width / height < .84;
-  const radius = height * (compact ? .58 : .91);
-  if (!paintMardumPlanet(context, width * (compact ? .78 : .72), height * (compact ? .88 : 1.11), radius)) {
+  const radius = height * (compact ? .57 : .79);
+  const planetX = width * (compact ? .78 : .68);
+  const planetY = height * (compact ? .86 : .99);
+  const limb = context.createRadialGradient(planetX, planetY, radius * .97, planetX, planetY, radius * 1.055);
+  limb.addColorStop(0, '#55691f00');
+  limb.addColorStop(.30, '#728b294a');
+  limb.addColorStop(1, '#55691f00');
+  context.fillStyle = limb;
+  context.fillRect(0, 0, width, height);
+  if (!paintMardumPlanet(context, planetX, planetY, radius)) {
     loadMardumPlanet().then(planet => {
       if (planet && context.canvas.width === width && context.canvas.height === height) drawMardumSky(context, width, height);
     });
