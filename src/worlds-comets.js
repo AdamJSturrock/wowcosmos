@@ -6,7 +6,7 @@ const comets = [
   { id: 'anxoth', label: 'An’xoth', gate: 'karesh', tint: '#817cff', core: '#d5ecff', angle: -.52, speed: 8400,
     desktop: [.829, .901, .102], compact: [.792, .910, .121] },
   { id: 'anzuq', label: 'An’zuq', gate: 'karesh', tint: '#d751ad', core: '#ffd2f6', angle: -.94, speed: 7600,
-    desktop: [.920, .902, .101], compact: [.924, .848, .121] },
+    desktop: [.920, .902, .101], compact: [.924, .891, .121] },
   { id: 'draenor-comet', label: 'Draenor’s comet', gate: 'draenor', tint: '#66cbd3', core: '#fff6ca', angle: .32, speed: 7900,
     desktop: [.160, .063, .124], compact: [.177, .152, .129] },
 ];
