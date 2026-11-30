@@ -1,3 +1,5 @@
+const illidanChapter = ['William King, Illidan, chapter 14', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'];
+
 export const distantWorldCatalog = [
   {
     id: 'elunaria', name: 'Elunaria', kind: 'World', realm: 'Great Dark Beyond', mapId: 'elunaria',
@@ -11,7 +13,7 @@ export const distantWorldCatalog = [
     description: 'The Nethersent found refuge on Nashabor. Tul’amar describes crimson salt plains, cool purple lakes, and rivers crowded with great lily pads.',
     source: ['Tul’amar’s dialogue', 'https://warcraft.wiki.gg/wiki/Tul%27amar%2C_Twice-Exiled#Quotes'],
     references: [['Stargrim Revelations', 'https://warcraft.wiki.gg/wiki/Stargrim_Revelations']],
-    surface: { style: 'desert', palette: ['#443059', '#924555', '#d38078'], notes: 'Crimson land and purple water follow Tul’amar’s description.' },
+    surface: { style: 'salt', palette: ['#632b47', '#ad475c', '#e49b88'], notes: 'Crimson land and purple water follow Tul’amar’s description.' },
   },
   {
     id: 'xandros', name: 'Xandros', kind: 'Ruined world', realm: 'Twisting Nether', mapId: 'xandros',
@@ -72,32 +74,32 @@ export const distantWorldCatalog = [
     id: 'centralis', name: 'Centralis', kind: 'Dead world', realm: 'Placement unknown',
     description: 'Centralis resisted the Burning Legion for longer than most worlds. Kil’jaeden sent Gorelix and the Maw of the Damned to kill its inhabitants.',
     source: ['Libram of the Dead · Maw of the Damned, Part Ten', 'https://warcraft.wiki.gg/wiki/Libram_of_the_Dead#Maw_of_the_Damned'],
-    surface: { style: 'unknown', palette: ['#313037', '#696672', '#a99c96'], notes: 'The account describes a lifeless world. Its terrain is unknown.' },
+    surface: { style: 'rock', palette: ['#29242b', '#64585c', '#b4a193'], notes: 'The account describes a lifeless world. Its terrain is unknown.' },
   },
   {
     id: 'navane', name: 'Navane', kind: 'World', realm: 'Placement unknown',
     description: 'Navane’s peoples set aside old rivalries to resist the Legion. The dreadlord Kathra’natir infiltrated their army and used Apocalypse to turn the defenders against each other.',
     source: ['Libram of the Dead · Apocalypse', 'https://warcraft.wiki.gg/wiki/Libram_of_the_Dead#Apocalypse'],
-    surface: { style: 'unknown', palette: ['#2e2a3b', '#655463', '#aa8491'], notes: 'The account records the invasion. The surface is unknown.' },
+    surface: { style: 'desert', palette: ['#42263d', '#8b5460', '#c8a380'], notes: 'The account records the invasion. The surface is unknown.' },
   },
   {
     id: 'karkora', name: 'Karkora', kind: 'World', realm: 'Great Dark Beyond',
     description: 'Dimensius threatened the mortal inhabitants of Karkora. The naaru T’uure shattered itself in a burst of Light that drove him from the world.',
     source: ['Word of the Conclave · T’uure, Beacon of the Naaru', 'https://warcraft.wiki.gg/wiki/Word_of_the_Conclave'],
-    surface: { style: 'unknown', palette: ['#253841', '#587a75', '#cab88b'], notes: 'The colors evoke T’uure’s intervention. The terrain is unknown.' },
+    surface: { style: 'verdant', palette: ['#235764', '#648c7b', '#cfc096'], notes: 'The colors evoke T’uure’s intervention. The terrain is unknown.' },
   },
   {
     id: 'shargel', name: 'Shar’gel', kind: 'World', realm: 'Placement unknown',
     description: 'During their flight from Argus, the draenei thought Shar’gel might give them shelter. The Burning Legion was waiting there and ambushed them.',
     source: ['Word of the Conclave · T’uure, Beacon of the Naaru, Part Five', 'https://warcraft.wiki.gg/wiki/Word_of_the_Conclave'],
-    surface: { style: 'unknown', palette: ['#262e3a', '#556774', '#aca2b0'], notes: 'The account identifies the refuge and ambush. The terrain is unknown.' },
+    surface: { style: 'ice', palette: ['#283349', '#617c9d', '#c4d6dd'], notes: 'The account identifies the refuge and ambush. The terrain is unknown.' },
   },
   {
     id: 'kerxan', name: 'Kerxan', kind: 'World', realm: 'Placement unknown',
     description: 'Four giants seized power on Kerxan and weakened its armies with their rivalries. The Burning Legion conquered the world and killed its rulers.',
     source: ['Hands of Defiance: A Chronicle of Woe', 'https://warcraft.wiki.gg/wiki/Hands_of_Defiance:_A_Chronicle_of_Woe'],
     references: [['Scepter of Kerxan', 'https://www.wowhead.com/item=143742/scepter-of-kerxan']],
-    surface: { style: 'unknown', palette: ['#262c38', '#626071', '#b29d82'], notes: 'The chronicle describes Kerxan’s rulers. Its terrain is unknown.' },
+    surface: { style: 'rock', palette: ['#382e26', '#82694f', '#d8b783'], notes: 'The chronicle describes Kerxan’s rulers. Its terrain is unknown.' },
   },
   {
     id: 'tarratus', name: 'Tarratus', kind: 'Prison world', realm: 'Placement unknown',
@@ -116,20 +118,20 @@ export const distantWorldCatalog = [
     id: 'absolarn', name: 'Absolarn', kind: 'Possible world', realm: 'Placement unknown',
     description: 'The Riftworld Codex opens portals to other worlds. One effect is called Light of Absolarn, the evidence for this destination’s name.',
     source: ['Riftworld Codex · Light of Absolarn', 'https://www.wowhead.com/spell=252545/light-of-absolarn'],
-    surface: { style: 'unknown', palette: ['#394052', '#818d9b', '#ddd6ad'], notes: 'The colors evoke the portal’s light. The destination’s appearance is unknown.' },
+    surface: { style: 'ice', palette: ['#364866', '#899fc1', '#f4e8be'], notes: 'The colors evoke the portal’s light. The destination’s appearance is unknown.' },
   },
   {
     id: 'kareth', name: 'Kareth', kind: 'Possible world', realm: 'Placement unknown',
     description: 'The Riftworld Codex opens portals to other worlds. One effect is called Winds of Kareth, the evidence for this destination’s name.',
     source: ['Riftworld Codex · Winds of Kareth', 'https://www.wowhead.com/spell=251938/winds-of-kareth'],
-    surface: { style: 'unknown', palette: ['#293b46', '#5b7976', '#a5b491'], notes: 'The colors evoke the spell. The destination’s appearance is unknown.' },
+    surface: { style: 'verdant', palette: ['#27414b', '#618984', '#adc88f'], notes: 'The colors evoke the spell. The destination’s appearance is unknown.' },
   },
   {
     id: 'ruvaraad', name: 'Ruvaraad', kind: 'Possible world', realm: 'Placement unknown',
     description: 'The Riftworld Codex opens portals to other worlds and can grant Flames of Ruvaraad. Warlock equipment also invokes Ruvaraad’s shadowflame.',
     source: ['Riftworld Codex · Flames of Ruvaraad', 'https://www.wowhead.com/spell=252550/flames-of-ruvaraad'],
     references: [['Rite of Ruvaraad', 'https://warcraft.wiki.gg/wiki/Ruvaraad']],
-    surface: { style: 'unknown', palette: ['#342638', '#78465a', '#b57070'], notes: 'The tones evoke shadowflame. The destination’s appearance is unknown.' },
+    surface: { style: 'fel', palette: ['#30223e', '#995473', '#e9a780'], notes: 'The tones evoke shadowflame. The destination’s appearance is unknown.' },
   },
   {
     id: 'unnamed-corrupted-world', name: 'World cleaved by Sargeras', kind: 'Unnamed world', realm: 'Great Dark Beyond',
@@ -145,10 +147,22 @@ export const distantWorldCatalog = [
     surface: { style: 'fel', palette: ['#2c2532', '#74403c', '#d28b59'], notes: 'The color and texture evoke the fires left by the Legion.' },
   },
   {
-    id: 'unnamed-illidan-worlds', name: 'Three worlds visited by Illidan', kind: 'Unnamed worlds', realm: 'Placement unknown',
-    description: 'Searching for Nathreza, Illidan visited three Legion-ravaged worlds. He found ruined cemetery cities, a poisoned red ocean, and a desert with poisoned oases and buried towers.',
-    source: ['William King, Illidan, chapter 14', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'],
-    surface: { style: 'desert', palette: ['#392938', '#88514f', '#ba8d67'], notes: 'The colors combine details from the three descriptions.' },
+    id: 'illidan-cemetery-world', name: 'World of cemetery cities', kind: 'Unnamed world', realm: 'Placement unknown',
+    description: 'On his search for Nathreza, Illidan visited a Legion-ravaged world with ruined cities that had become cemeteries.',
+    source: illidanChapter,
+    surface: { style: 'rock', palette: ['#242532', '#706971', '#c8b6a3'], notes: 'Cold, scarred terrain evokes the ruined cemetery cities.' },
+  },
+  {
+    id: 'illidan-red-ocean-world', name: 'World of the poisoned red ocean', kind: 'Unnamed world', realm: 'Placement unknown',
+    description: 'Illidan encountered a poisoned red ocean on another of the worlds he searched for clues to Nathreza.',
+    source: illidanChapter,
+    surface: { style: 'red-ocean', palette: ['#392230', '#97635d', '#c8ae9c'], notes: 'A rust-red ocean follows the feature Illidan saw.' },
+  },
+  {
+    id: 'illidan-buried-towers-world', name: 'World of the buried towers', kind: 'Unnamed world', realm: 'Placement unknown',
+    description: 'On a third world in his search for Nathreza, Illidan found a desert with poisoned oases and towers buried in the sand.',
+    source: illidanChapter,
+    surface: { style: 'desert', palette: ['#432f31', '#aa7651', '#e9c48b'], notes: 'Ochre sands and dark basins evoke the desert and its poisoned oases.' },
   },
   {
     id: 'unnamed-aliothe-world', name: 'Aliothe’s homeworld', kind: 'Unnamed world', realm: 'Great Dark Beyond',
@@ -235,7 +249,7 @@ export const distantWorldCatalog = [
     id: 'elarian-sanctuary', name: 'Elarian Sanctuary', kind: 'Titan sanctuary', realm: 'Elunaria', mapId: 'elarian-sanctuary',
     description: 'Eonar’s essence hid in the Elarian Sanctuary for millennia. Azeroth’s champions defended it against the Legion during the Antorus raid.',
     source: ['Blizzard’s Antorus raid preview', 'https://news.blizzard.com/en-us/article/21245598/antorus-the-burning-throne-now-live-updated-1-16'],
-    surface: { style: 'verdant', palette: ['#25433d', '#608f5e', '#b7d194'], notes: 'The colors follow the sanctuary’s vegetation.' },
+    surface: { style: 'fragment', palette: ['#25433d', '#608f5e', '#b7d194'], notes: 'The colors follow the sanctuary’s vegetation.' },
   },
   {
     id: 'seat-of-the-pantheon', name: 'Seat of the Pantheon', kind: 'Titan structure', realm: 'Great Dark Beyond',
@@ -256,7 +270,7 @@ export const distantWorldCatalog = [
     description: 'The eredar assassin Akaari Shadowgore built this fortress on a dead world. Rogues entered it to recover the Fangs of the Devourer.',
     source: ['Fangs of the Devourer', 'https://warcraft.wiki.gg/wiki/Fangs_of_the_Devourer_(quest)'],
     references: [['Blood Ledger · Fangs of the Devourer, Part Nine', 'https://warcraft.wiki.gg/wiki/Blood_Ledger#Fangs_of_the_Devourer']],
-    surface: { style: 'fel', palette: ['#2a2b35', '#514e57', '#a6ac70'], notes: 'The colors evoke the fortress seen during the quest.' },
+    surface: { style: 'fragment', palette: ['#2a2b35', '#514e57', '#a6ac70'], notes: 'The colors evoke the fortress seen during the quest.' },
   },
   {
     id: 'shattered-grove', name: 'Shattered Grove', kind: 'Broker portal destination', realm: 'Placement unknown',
@@ -270,18 +284,18 @@ export const distantWorldCatalog = [
     description: 'So’mi and the player follow a trade party to the icy Chill’s Reach. The quest uses Val’s terrain, and their relationship remains uncertain.',
     source: ['A Brokered Deal', 'https://warcraft.wiki.gg/wiki/A_Brokered_Deal'],
     references: [['Strength of Fire tooltip', 'https://www.wowhead.com/spell=343191/strength-of-fire']],
-    surface: { style: 'ice', palette: ['#263947', '#597d97', '#b9d5df'], notes: 'Snow and ice give the quest location its characteristic appearance.' },
+    surface: { style: 'fragment', palette: ['#263947', '#597d97', '#b9d5df'], notes: 'Snow and ice give the quest location its characteristic appearance.' },
   },
   {
     id: 'harasamid-sector', name: 'Hara’samid Sector', kind: 'Trade sector', realm: 'Placement unknown',
     description: 'At Aeris Landing in Outland, a Consortium runner reports seventeen new orders in the Hara’samid Sector and a collapse in the heavy veldarite market.',
     source: ['Gezhe and the Consortium Nether Runner', 'https://warcraft.wiki.gg/wiki/Gezhe#Quotes'],
-    surface: { style: 'unknown', palette: ['#242e42', '#57577f', '#9a8ec5'], notes: 'The borders and contents of the sector are unknown.' },
+    surface: { style: 'sector', palette: ['#242e42', '#57577f', '#9a8ec5'], notes: 'The borders and contents of the sector are unknown.' },
   },
   {
     id: 'xarodi-sector', name: 'Xarodi Sector', kind: 'Trade sector', realm: 'Placement unknown',
     description: 'A Consortium runner tells Gezhe that Xarodi markets have reopened. Their conversation tracks prices for gems and metals.',
     source: ['Gezhe and the Consortium Nether Runner', 'https://warcraft.wiki.gg/wiki/Gezhe#Quotes'],
-    surface: { style: 'unknown', palette: ['#253349', '#516e88', '#a5a7c1'], notes: 'The borders and contents of the sector are unknown.' },
+    surface: { style: 'sector', palette: ['#253349', '#516e88', '#a5a7c1'], notes: 'The borders and contents of the sector are unknown.' },
   },
 ];

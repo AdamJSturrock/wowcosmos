@@ -23,7 +23,7 @@ function noiseCell(x, y, z, seed) {
   return ((value ^ (value >>> 16)) >>> 0) / 4294967295;
 }
 
-function terrain(x, y, z, frequency, seed) {
+export function valueNoise3D(x, y, z, frequency, seed) {
   const sx = x * frequency;
   const sy = y * frequency;
   const sz = z * frequency;
@@ -70,10 +70,10 @@ function makeTexture({ disk, seed, rock, variation }, source) {
       const id = 3 * (row * width + column);
       let mineral = 0;
       if (blend < 1) {
-        const coarse = terrain(x, y, z, 4.1, seed);
-        const patches = terrain(x, y, z, 10.5, seed + 11);
-        const grain = terrain(x, y, z, 33, seed + 24);
-        const fine = terrain(x, y, z, 124, seed + 26);
+        const coarse = valueNoise3D(x, y, z, 4.1, seed);
+        const patches = valueNoise3D(x, y, z, 10.5, seed + 11);
+        const grain = valueNoise3D(x, y, z, 33, seed + 24);
+        const fine = valueNoise3D(x, y, z, 124, seed + 26);
         mineral = smooth(.25, .72, coarse * .7 + patches * .3) - .5 + (grain - .5) * .33
           + (fine - .5) * .13;
       }

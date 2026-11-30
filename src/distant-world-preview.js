@@ -1,8 +1,10 @@
+import { drawMoon, valueNoise3D } from './moon-surface.js';
 import { drawMapFragments } from './worlds-fragments.js';
 
 const size = 156;
 const defaultPalette = ['#111827', '#3b4963', '#8998b4'];
 const previews = new WeakMap();
+const textures = new WeakMap();
 
 const clamp = value => Math.max(0, Math.min(1, value));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -32,23 +34,79 @@ function noise(x, y, seed) {
     mix(grain(u, v + 1, seed), grain(u + 1, v + 1, seed), dx), dy);
 }
 
-function terrain(style, x, y, seed) {
-  if (style === 'unknown') return .51 + .13 * x - .13 * y;
-  const broad = noise(x * 3.1, y * 3.1, seed);
-  const detail = noise(x * 11, y * 10, seed + 1);
-  const fleck = noise(x * 33, y * 31, seed + 2);
-  const raised = .58 * broad + .30 * detail + .12 * fleck;
+export function hasDistantWorldSurface(entry) {
+  return !['fragment', 'map-fragment', 'sector'].includes(entry.surface?.style);
+}
 
-  switch (style) {
-    case 'verdant': return .22 + .55 * smooth((raised - .21) * 1.9) + .09 * fleck;
-    case 'fel': return .26 + .24 * raised + .46 * (1 - smooth(Math.abs(broad - .48 + .09 * detail) * 24));
-    case 'ice': return .37 + .46 * raised + .15 * (1 - Math.abs(2 * detail - 1));
-    case 'desert': return .23 + .55 * raised + .14 * Math.sin(y * 27 + x * 3 + broad * 5);
-    case 'void': return .25 + .25 * raised + .32 * Math.max(0, Math.sin(5 * x - 17 * y + broad * 8)) ** 4;
-    case 'prison': return .23 + .41 * raised + .19 * (1 - smooth(Math.abs(detail - .52) * 16));
-    case 'fragment': return .30 + .68 * raised;
-    default: return .18 + .71 * raised + .10 * Math.abs(2 * detail - 1);
+function buildTexture(entry, mapWidth) {
+  const { style, palette = defaultPalette, impactScar = false } = entry.surface ?? {};
+  const [dark, middle, bright] = defaultPalette.map((fallback, index) => pigment(palette[index], fallback));
+  const seed = seedFor(entry.id || entry.name);
+  const terrain = (x, y, z, scale, offset) => valueNoise3D(x, y, z, scale, seed + offset);
+  const mapHeight = mapWidth / 2;
+  const pixels = new Uint8ClampedArray(mapWidth * mapHeight * 3);
+  for (let row = 0; row < mapHeight; row++) {
+    const latitude = (.5 - (row + .5) / mapHeight) * Math.PI;
+    const y = Math.sin(latitude);
+    const ring = Math.cos(latitude);
+    for (let column = 0; column < mapWidth; column++) {
+      const longitude = ((column + .5) / mapWidth - .5) * Math.PI * 2;
+      const x = ring * Math.sin(longitude);
+      const z = ring * Math.cos(longitude);
+      const warp = (terrain(x, y, z, 3.5, 0) - .5) * .29;
+      const broad = terrain(x + warp, y - warp, z, 4.7, 13);
+      const ridges = terrain(x + warp, y, z - warp, 13, 29);
+      const grain = terrain(x, y, z, 37, 43);
+      const grit = terrain(x, y, z, 104, 59);
+      const relief = broad * .66 + ridges * .23 + grain * .11;
+      const ridge = (1 - Math.abs(ridges * 2 - 1)) ** 5;
+      const elevation = clamp(.25 + (relief - .39) * 2.5 + .14 * ridge + .13 * (grit - .5));
+      let low = dark, mid = middle, high = bright, value = elevation;
+      switch (style) {
+        case 'verdant':
+          if (relief < .47) {
+            low = dark.map((channel, index) => channel * [.50, .72, 1.15][index]);
+            value = .18 + grain * .29 + grit * .10;
+          } else value = clamp(.38 + (relief - .47) * 2.7 + ridge * .12 + grit * .10);
+          break;
+        case 'salt':
+        case 'red-ocean':
+          if (relief < (style === 'salt' ? .455 : .57)) {
+            low = style === 'salt' ? [49, 31, 80] : [56, 13, 29];
+            mid = style === 'salt' ? [115, 71, 160] : [163, 43, 54];
+            high = mid;
+            value = .28 + grain * .4;
+          } else value = clamp(elevation + .23 * (1 - smooth(Math.abs(relief - (style === 'salt' ? .467 : .58)) * 38)));
+          break;
+        case 'desert':
+          value = clamp(elevation * .84 + .19 * Math.sin(latitude * 34 + broad * 10 + ridges * 4) * (.5 + grain * .5));
+          break;
+        case 'ice':
+          value = clamp(.19 + elevation * .73 + .22 * smooth((Math.abs(y) - .53) * 2.8) - .16 * ridge);
+          break;
+        case 'fel':
+        case 'void':
+          value = clamp(.13 + elevation * .56 + (1 - smooth(Math.abs(broad - .46 + .08 * ridges) * 30)) * .61);
+          break;
+        case 'prison':
+          value = clamp(elevation * .75 + ridge * .22);
+          break;
+      }
+      const scar = impactScar ? 1 - smooth((Math.hypot(x - .37, y + .10, z - .89) + grain * .09 - .10) / .23) : 0;
+      const offset = 3 * (row * mapWidth + column);
+      for (let channel = 0; channel < 3; channel++) {
+        const pigment = value < .56 ? mix(low[channel], mid[channel], value / .56) :
+          mix(mid[channel], high[channel], (value - .56) / .44);
+        pixels[offset + channel] = mix(pigment, [78, 38, 92][channel] + 20 * grain, scar);
+      }
+    }
   }
+  return { pixels, mapWidth, mapHeight, rim: middle, ambient: .52 };
+}
+
+export function loadDistantWorldSurface(entry) {
+  if (!textures.has(entry)) textures.set(entry, Promise.resolve().then(() => buildTexture(entry, 768)));
+  return textures.get(entry);
 }
 
 function fragmentEdge(x, y, variant) {
@@ -58,23 +116,22 @@ function fragmentEdge(x, y, variant) {
   return Math.hypot(x, y * 1.15) / edge;
 }
 
-function createPreview(entry) {
-  const { style = 'unknown', palette = defaultPalette, impactScar = false } = entry.surface ?? {};
+function createFragment(entry) {
+  const { palette = defaultPalette } = entry.surface ?? {};
   const [dark, middle, bright] = defaultPalette.map((fallback, index) => pigment(palette[index], fallback));
-  const seed = seedFor(entry.id || entry.name || style);
+  const seed = seedFor(entry.id || entry.name);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const context = canvas.getContext('2d');
   const frame = context.createImageData(size, size);
   const pixels = frame.data;
   const radius = size * .405;
-  const wasteland = [79, 49, 81];
   const variant = (seed >>> 0) / 4294967295 * Math.PI * 2;
 
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
       const x = (px + .5 - size / 2) / radius, y = (py + .5 - size / 2) / radius;
-      const distance = style === 'fragment' ? fragmentEdge(x, y, variant) : Math.hypot(x, y);
+      const distance = fragmentEdge(x, y, variant);
       const coverage = clamp(.5 + (1 - distance) * radius);
       const intoHalo = Math.max(0, distance - .96);
       const halo = .15 * (1 - smooth(intoHalo / .27)) * (1 - coverage);
@@ -83,11 +140,11 @@ function createPreview(entry) {
       const z = Math.sqrt(Math.max(0, 1 - distance ** 2));
       const u = Math.atan2(x, z);
       const v = Math.asin(clamp((1 - y) / 2) * 2 - 1);
-      const albedo = coverage ? clamp(terrain(style, u, v, seed)) : 0;
-      const scar = impactScar && coverage ? 1 - smooth((Math.hypot(u - .38, v + .10) +
-        .12 * noise(u * 9, v * 9, seed + 5) - .12) / .25) : 0;
+      const broad = noise(u * 4.8, v * 5.2, seed);
+      const grain = noise(u * 29, v * 37, seed + 1);
+      const albedo = clamp(.18 + .59 * broad + .24 * grain);
       const shade = .34 + .67 * Math.max(0, -.44 * x - .51 * y + .74 * z);
-      const bevel = style === 'fragment' ? 1 - .35 * smooth((y - .16) * 6 + .28 * x) : 1;
+      const bevel = 1 - .35 * smooth((y - .16) * 6 + .28 * x);
       const rim = (1 - z) ** 3 * (.14 + .20 * shade);
       const weight = coverage / (coverage + halo);
       const offset = (py * size + px) * 4;
@@ -95,7 +152,7 @@ function createPreview(entry) {
         const high = bright[channel];
         const color = albedo < .56 ? mix(dark[channel], middle[channel], albedo / .56) :
           mix(middle[channel], high, (albedo - .56) / .44);
-        pixels[offset + channel] = mix(high, mix(mix(color, wasteland[channel], scar) * shade * bevel, high, rim), weight);
+        pixels[offset + channel] = mix(high, mix(color * shade * bevel, high, rim), weight);
       }
       pixels[offset + 3] = 255 * (coverage + halo);
     }
@@ -104,8 +161,33 @@ function createPreview(entry) {
   return canvas;
 }
 
-// Catalog swatches suggest only the features the source supports. Worlds
-// without a description receive an abstract disk instead of terrain.
+function createSector(entry) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d');
+  const seed = seedFor(entry.id);
+  const color = entry.surface.palette[2];
+  for (let i = 0; i < 62; i++) {
+    const x = (grain(i, 0, seed) - .5) * 132;
+    const y = (grain(i, 1, seed) - .5) * 90 + x * .22;
+    context.globalAlpha = .21 + grain(i, 2, seed) * .78;
+    context.fillStyle = color;
+    context.beginPath();
+    context.arc(size / 2 + x, size / 2 + y, .55 + 1.6 * grain(i, 3, seed), 0, Math.PI * 2);
+    context.fill();
+  }
+  return canvas;
+}
+
+function createPreview(entry) {
+  if (entry.surface?.style === 'fragment') return createFragment(entry);
+  if (entry.surface?.style === 'sector') return createSector(entry);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  drawMoon(canvas, buildTexture(entry, 192), { zoom: .91 });
+  return canvas;
+}
+
 export function paintDistantWorld(canvas, entry) {
   if (entry.surface?.style === 'map-fragment') return drawMapFragments(canvas, entry.mapId).catch(() => {});
   const context = canvas.getContext('2d');

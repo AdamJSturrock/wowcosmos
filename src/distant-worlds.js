@@ -33,10 +33,12 @@ export function addDistantWorlds(element, onSelect) {
     return { item, entry, canvas };
   });
 
+  const searchWords = text => text.toLowerCase().replace(/[’']/g, '').trim().split(/\s+/).filter(Boolean);
   search.addEventListener('input', () => {
-    const query = search.value.trim().toLowerCase().replace(/[’']/g, '');
+    const query = searchWords(search.value);
     for (const { item, entry } of cards) {
-      item.hidden = !`${entry.name} ${entry.kind} ${entry.realm}`.toLowerCase().replace(/[’']/g, '').includes(query);
+      const target = searchWords([entry.name, entry.kind, entry.realm, entry.description, entry.source[0]].join(' ')).join(' ');
+      item.hidden = !query.every(word => target.includes(word));
     }
     empty.hidden = cards.some(({ item }) => !item.hidden);
   });

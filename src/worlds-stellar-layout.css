@@ -214,3 +214,17 @@
   .stellar-comet[data-comet='draenor-comet'] .stellar-caption { opacity: 0; }
   .stellar-comet[data-comet='draenor-comet']:is(:hover, :focus-visible) .stellar-caption { opacity: 1; }
 }
+
+.stellar-distant-world[data-small-sighting] {
+  width: max(22px, var(--stellar-size));
+  height: max(22px, var(--stellar-size));
+}
+.stellar-distant-world[data-small-sighting] .stellar-caption { opacity: 0; }
+.stellar-distant-world[data-small-sighting]:is(:hover, :focus-visible) .stellar-caption { opacity: 1; }
+.stellar-distant-world[data-east-edge] .stellar-caption { right: 20%; left: auto; transform: none; }
+
+.stellar-distant-world[data-west-edge] .stellar-caption { left: 20%; transform: none; }
+@media (max-width: 540px) {
+  .stellar-marker[data-stellar='turalyons-hammer'] { width: 67px; }
+  [data-stellar='turalyons-hammer'] .stellar-caption { font-size: 10px; }
+}
