@@ -4,7 +4,7 @@ import { editions, focusFor, regionAnchor } from '../src/editions.js';
 import { chartPoint, regionChart, worldChart } from '../src/map-projection.js';
 import { editableRetailRegions, retailCoordinateExport, retailPlacementDefaults, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
-import { initialView, textureBounds, worldXNear, wrappedLayerLefts } from '../src/sphere.js';
+import { centeredView, chartAxisRatio, initialView, projectSphere, textureBounds, unprojectSphere, worldXNear, wrappedLayerLefts } from '../src/sphere.js';
 
 test('Retail continent selections complete the shared world artwork transition', () => {
   assert.ok(initialView.scale < retailDetailReveal[0]);
@@ -14,7 +14,7 @@ test('Retail continent selections complete the shared world artwork transition',
   }
 });
 
-test('the Isle of Dorn has a surface placement separate from the Khaz Algar diagram', () => {
+test('the Khaz Algar cutaway is attached south of the Isle of Dorn on Azeroth', () => {
   const { retail } = editions;
   const khazAlgar = retail.regionById.get('khaz-algar');
   const kalimdor = retail.regionById.get('kalimdor');
@@ -24,7 +24,10 @@ test('the Isle of Dorn has a surface placement separate from the Khaz Algar diag
   const [, north] = chartPoint(worldChart, ...khazAlgar.surface.bounds.slice(0, 2));
   assert.ok(north > chartPoint(regionChart(kalimdor), .5, 1)[1]);
   assert.ok(regionAnchor('retail', khazAlgar)[0] < regionAnchor('retail', pandaria)[0]);
-  assert.ok(khazAlgar.diagram);
+  assert.equal(khazAlgar.projection, undefined);
+  const coastSouth = chartPoint(worldChart, ...khazAlgar.surface.bounds.slice(2))[1];
+  assert.ok(chartPoint(regionChart(khazAlgar), .435, .25)[1] > coastSouth);
+  assert.ok(focusFor(khazAlgar).scale >= 2.65);
   assert.equal(retail.zoneById.get('hallowfall').region, 'khaz-algar');
 });
 
@@ -46,7 +49,8 @@ test('Retail moves translate zone geometry, attached maps and exported coordinat
     const [x, y] = retail.targets.get(id)[0].paths[0][0];
     assert.deepEqual(moved.targets.get(id)[0].paths[0][0], [x + 18, y - 11]);
   }
-  assert.deepEqual(regionChart(moved.regionById.get('khaz-algar')), regionChart(retail.regionById.get('khaz-algar')));
+  const [x, y, width, height] = regionChart(retail.regionById.get('khaz-algar'));
+  assert.deepEqual(regionChart(moved.regionById.get('khaz-algar')), [x - 12, y + 8, width, height]);
 });
 
 
@@ -56,8 +60,8 @@ test('Cartographic and Lore defaults match the supplied coordinates and scales',
   const lore = withRetailPlacement(retail, retailPlacementDefaults('lore'), 'lore');
   const expected = retailCoordinateExport(cartographic).regions;
   assert.ok(expected.find(region => region.id === 'kalimdor').chartBounds.every((value, index) =>
-    Math.abs(value - [-320.31941, 38.30691, 771.61889, 636.62083][index]) < .00002));
-  assert.ok(Math.abs(expected.find(region => region.id === 'vashjir').longitude - 69.88986) < .00002);
+    Math.abs(value - [-319.51687, 38.30691, 770.04528, 636.62083][index]) < .00002));
+  assert.ok(Math.abs(expected.find(region => region.id === 'vashjir').longitude - 69.93013) < .00002);
   assert.equal(expected.find(region => region.id === 'vashjir').scale, 1.1);
   assert.equal(expected.find(region => region.id === 'broken-isles').scale, .8);
   const loreExport = retailCoordinateExport(lore);
@@ -81,4 +85,19 @@ test('a continent crossing the texture seam paints and picks on both sides', () 
   assert.deepEqual(wrappedLayerLefts(left - 40, 90, left, span), [left - 40, left + span - 40]);
   assert.deepEqual(wrappedLayerLefts(left + span + 10, 50, left, span), [left + span + 10 - span]);
   assert.equal(worldXNear(left + span - 7, left + 4), left + span - 7 - span);
+});
+
+test('high-latitude chart positions round trip and retain the local artwork aspect ratio', () => {
+  const [left, top, , height] = textureBounds;
+  for (const y of [top + 15, 416, top + height - 15]) {
+    const x = left + 1;
+    const view = centeredView(x, y, 1);
+    const [east] = projectSphere(x + .01, y, view);
+    const [, south] = projectSphere(x, y + .01, view);
+    assert.ok(Math.abs(east / -south - chartAxisRatio) < .0001);
+    const projected = projectSphere(x + 16, y + 20, view);
+    const roundTrip = unprojectSphere(projected[0], projected[1], view);
+    assert.ok(Math.abs(worldXNear(roundTrip[0], x) - x - 16) < .00001);
+    assert.ok(Math.abs(roundTrip[1] - y - 20) < .00001);
+  }
 });

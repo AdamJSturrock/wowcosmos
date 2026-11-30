@@ -35,8 +35,8 @@ function noise(lattice, x, y, z) {
 
 // Paint at the atlas texture's native resolution. Evaluating every octave on
 // the sphere gives the seam and both poles a single underlying 3D sample.
-export function paintedOcean({ width = 2048, height = 1280, tint = palette } = {}) {
-  const key = [width, height, ...tint].join(',');
+export function paintedOcean({ width = 2048, height = 1280, tint = palette, spherical = false } = {}) {
+  const key = [width, height, ...tint, spherical].join(',');
   if (cache.has(key)) return cache.get(key);
 
   const sea = document.createElement('canvas');
@@ -52,9 +52,13 @@ export function paintedOcean({ width = 2048, height = 1280, tint = palette } = {
   });
 
   for (let row = 0; row < height; row++) {
-    const latitude = (.5 - row / Math.max(1, height - 1)) * Math.PI;
+    const angle = (.5 - row / Math.max(1, height - 1)) * Math.PI;
+    // Keep the original equatorial pigment and align the outer chart to
+    // the sphere before it meets the cap texture.
+    const register = spherical ? 0 : ease(Math.max(0, Math.min(1, (Math.abs(angle) - .62) / .60)));
+    const latitude = mix(angle, Math.atan(Math.sinh(angle)), register);
     const y = Math.sin(latitude);
-    const latitudeRadius = row === 0 || row === height - 1 ? 0 : Math.cos(latitude);
+    const latitudeRadius = Math.cos(latitude);
     for (let column = 0; column < width; column++) {
       const [sine, cosine] = longitude[column];
       const x = sine * latitudeRadius;

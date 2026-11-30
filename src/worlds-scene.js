@@ -494,7 +494,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const height = element.clientHeight;
     const narrow = width < 690 && height > width * 0.78;
     const startingLayout = available.size > 2 ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
-    const outlandMoons = narrow ? [[.837,.283,.039], [.738,.218,.023], [.885,.367,.032]]
+    const outlandMoons = narrow ? [[.837,.283,.039], [.738,.218,.023], [.843,.403,.032]]
       : [[.860,.294,.044], [.744,.246,.027], [.862,.384,.034]];
     const layout = { ...startingLayout, ...titanLayout(narrow),
       ...Object.fromEntries(outlandMoons.map((position, index) => ['outland-body-' + index, position])) };

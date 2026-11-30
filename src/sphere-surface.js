@@ -14,7 +14,8 @@ const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.3
 const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
 // Blend before the Mercator chart reaches its edge at sin(latitude) ≈ .917.
 const polarBlend = [.887, .911];
-const polarPigment = () => paintedOcean({ width: 1024, height: 512 });
+const chartEdgeLatitude = .5 - Math.atan(Math.sinh(Math.PI / 2)) / Math.PI;
+const polarPigment = () => paintedOcean({ width: 1024, height: 512, spherical: true });
 const tau = Math.PI * 2;
 // Texture-longitude center and half-width, in turns. The default reproduces
 // the original Retail cloud field for callers without registered coastlines.
@@ -138,7 +139,8 @@ const fragmentSource = `
       // Sample ocean directly on the sphere outside the painted chart.
       vec2 pole = vec2(0.5, step(north, 0.0));
       vec2 oceanUV = vec2(uv.x, 0.5 - asin(north) / 3.14159265);
-      vec3 pigment = texture2D(polarMap, oceanUV).rgb - texture2D(polarMap, pole).rgb;
+      vec2 oceanEdge = vec2(pole.x, mix(${chartEdgeLatitude}, ${1 - chartEdgeLatitude}, pole.y));
+      vec3 pigment = texture2D(polarMap, oceanUV).rgb - texture2D(polarMap, oceanEdge).rgb;
       vec3 cap = texture2D(atlas, pole).rgb + pigment;
       art = mix(art, cap, smoothstep(${polarBlend[0]}, ${polarBlend[1]}, abs(north)));
     }
@@ -410,7 +412,8 @@ function softwareSurface(canvas) {
               const capY = Math.round((.5 - latitude / Math.PI) * (cap.height - 1));
               const pigment = (capY * cap.width + capX) * 4;
               const pole = north > 0 ? 0 : 1;
-              const capEdge = pole * (cap.height - 1) * cap.width * 4;
+              const edgeY = Math.round((pole ? 1 - chartEdgeLatitude : chartEdgeLatitude) * (cap.height - 1));
+              const capEdge = (edgeY * cap.width + Math.floor(cap.width / 2)) * 4;
               const atlasEdge = (pole * (texture.height - 1) * texture.width + Math.floor(texture.width / 2)) * 4;
               red += (pixels[atlasEdge] + capPixels[pigment] - capPixels[capEdge] - red) * capMix;
               green += (pixels[atlasEdge + 1] + capPixels[pigment + 1] - capPixels[capEdge + 1] - green) * capMix;
