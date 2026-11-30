@@ -50,5 +50,5 @@ export const zulGurub = {
   zone: 'stranglethorn-vale',
   anchor: [.540, .176],
   image: mapArt + '1977.jpg',
-  foreverMap: 'https://foreverdb.net/dungeon/309-zulgurub#map',
+  foreverMap: 'https://foreverdb.net/dungeon/309-zulgurub',
 };

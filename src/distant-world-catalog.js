@@ -232,7 +232,7 @@ export const distantWorldCatalog = [
   {
     id: 'unnamed-first-legion-world', name: 'First world attacked by the Legion', kind: 'Unnamed world', realm: 'Placement unknown',
     description: 'The first assault of the newly formed Burning Legion extinguished several civilizations. Sargeras killed the constellar charged with watching over the planet.',
-    source: ['World of Warcraft: Chronicle, Volume I, p. 49', 'https://warcraft.wiki.gg/wiki/Sargeras#The_Burning_Legion'],
+    source: ['World of Warcraft: Chronicle, Volume I, p. 49', 'https://warcraft.wiki.gg/wiki/Sargeras#Betrayal_and_birth_of_the_Legion'],
     surface: { style: 'unknown', palette: ['#322b34', '#705055', '#bc8c76'], notes: 'The account describes the ruined civilizations. The planet’s surface is unknown.' },
   },
   {
