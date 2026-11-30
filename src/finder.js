@@ -1,5 +1,36 @@
 import { createFinderIndex, findAtlasEntries, finderCategories } from './finder-index.js';
+import { getLocale, localizePath, tr } from './i18n.js';
 import { loreReferences, renderLoreReferences } from './lore-media.js';
+
+const finderUi = {
+  fr: {
+    All: 'Tout',
+    Sky: 'Ciel',
+    result: n => (n === 1 ? '1 résultat' : `${n} résultats`),
+  },
+  es: {
+    All: 'Todo',
+    Sky: 'Cielo',
+    result: n => (n === 1 ? '1 resultado' : `${n} resultados`),
+  },
+  de: {
+    All: 'Alle',
+    Sky: 'Himmel',
+    result: n => (n === 1 ? '1 Ergebnis' : `${n} Ergebnisse`),
+  },
+  it: {
+    All: 'Tutto',
+    Sky: 'Cielo',
+    result: n => (n === 1 ? '1 risultato' : `${n} risultati`),
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return finderUi[locale]?.[text] || text;
+}
 
 export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, shortcutEnabled }) {
   const launchers = [...document.querySelectorAll('[data-open-finder]')];
@@ -22,7 +53,7 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   for (const [id, name] of finderCategories) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = name;
+    button.textContent = label(name);
     button.dataset.category = id;
     button.addEventListener('click', () => {
       category = id;
@@ -32,22 +63,37 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   }
 
   function showRecord(record, trigger) {
+    const locale = getLocale();
     returnTo = trigger;
     browse.hidden = true;
     detail.hidden = false;
-    heading.textContent = record.name;
-    detail.querySelector('.finder-record-category').textContent = record.category;
-    detail.querySelector('p').textContent = record.description;
-    renderLoreReferences(detail.querySelector('.lore-references'), loreReferences(record.sources));
+    heading.textContent = tr(record.name, locale);
+    detail.querySelector('.finder-record-category').textContent = tr(record.category, locale);
+    detail.querySelector('p').textContent = tr(record.description, locale);
+    const refContainer = detail.querySelector('.lore-references');
+    const refs = loreReferences(record.sources);
+    renderLoreReferences(refContainer, refs);
+    if (locale !== 'en') {
+      const links = [...refContainer.querySelectorAll('a')];
+      links.forEach((link, i) => {
+        const href = link.getAttribute('href') || '';
+        if (href.startsWith('/library/')) link.setAttribute('href', localizePath(href, locale));
+        const textNode = [...link.childNodes].find(node => node.nodeType === 3);
+        if (textNode && refs[i]) textNode.textContent = tr(refs[i].label, locale);
+      });
+    }
     heading.focus({ preventScroll: true });
   }
 
   function render() {
+    const locale = getLocale();
     const current = getExpansion();
     const entries = findAtlasEntries(index, search.value, category, current);
     for (const filter of filters.children) filter.setAttribute('aria-pressed', String(filter.dataset.category === category));
-    status.textContent = entries.length ? (category === 'all' && !search.value.trim() ? 'Explore the atlas' :
-      entries.length + (entries.length === 1 ? ' result' : ' results')) : 'No matches found.';
+    if (!entries.length) status.textContent = tr('No matches found.', locale);
+    else if (category === 'all' && !search.value.trim()) status.textContent = tr('Explore the atlas', locale);
+    else if (locale === 'en') status.textContent = entries.length + (entries.length === 1 ? ' result' : ' results');
+    else status.textContent = finderUi[locale]?.result(entries.length) || `${entries.length}`;
     more.hidden = entries.length <= limit;
     list.replaceChildren(...entries.slice(0, limit).map(entry => {
       const row = document.createElement('li');

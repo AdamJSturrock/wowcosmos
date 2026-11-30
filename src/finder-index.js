@@ -1,4 +1,5 @@
 import { editions } from './editions.js';
+import { getLocale, tr } from './i18n.js';
 import { atlasPath } from './social-catalog.js';
 import { availableAtExpansion, expansions, foreverExpansion } from './expansion-timeline.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
@@ -17,6 +18,96 @@ const distantWorldIds = new Set(distantWorldCatalog.map(world => world.id));
 // The ship on Argus also has a navigable zone with a different ID.
 const unlisted = new Set([...sightings.map(({ id }) => id), 'the-vindicaar']);
 
+const finderUi = {
+  fr: {
+    'World map': 'Carte du monde',
+    'Cosmic map': 'Carte cosmique',
+    'Atlas era': 'Époque de l’atlas',
+    'Island of Azeroth': 'Île d’Azeroth',
+    Portal: 'Portail',
+    'Travel stop': 'Étape de voyage',
+    'Distant worlds': 'Mondes lointains',
+    Ship: 'Navire',
+    Zeppelin: 'Zeppelin',
+    Tram: 'Tram',
+    Airship: 'Aéronef',
+    'Star of Azeroth': 'Étoile d’Azeroth',
+    'Draenor moon': 'Lune de Draenor',
+    'Outland sky sighting': 'Observation du ciel de l’Outreterre',
+    'Celestial displays': 'Affichages célestes',
+    'Warcraft cosmology': 'Cosmologie de Warcraft',
+    'Sky events': 'Événements célestes',
+    'Azeroth sky event': 'Événement céleste d’Azeroth',
+  },
+  es: {
+    'World map': 'Mapa del mundo',
+    'Cosmic map': 'Mapa cósmico',
+    'Atlas era': 'Época del atlas',
+    'Island of Azeroth': 'Isla de Azeroth',
+    Portal: 'Portal',
+    'Travel stop': 'Parada de viaje',
+    'Distant worlds': 'Mundos distantes',
+    Ship: 'Barco',
+    Zeppelin: 'Zepelín',
+    Tram: 'Tranvía',
+    Airship: 'Aeroplano',
+    'Star of Azeroth': 'Estrella de Azeroth',
+    'Draenor moon': 'Luna de Draenor',
+    'Outland sky sighting': 'Avistamiento del cielo de Terrallende',
+    'Celestial displays': 'Exhibiciones celestiales',
+    'Warcraft cosmology': 'Cosmología de Warcraft',
+    'Sky events': 'Eventos del cielo',
+    'Azeroth sky event': 'Evento del cielo de Azeroth',
+  },
+  de: {
+    'World map': 'Weltkarte',
+    'Cosmic map': 'Kosmische Karte',
+    'Atlas era': 'Atlas-Ära',
+    'Island of Azeroth': 'Insel von Azeroth',
+    Portal: 'Portal',
+    'Travel stop': 'Reisepunkt',
+    'Distant worlds': 'Ferne Welten',
+    Ship: 'Schiff',
+    Zeppelin: 'Zeppelin',
+    Tram: 'Tiefenbahn',
+    Airship: 'Luftschiff',
+    'Star of Azeroth': 'Stern von Azeroth',
+    'Draenor moon': 'Mond von Draenor',
+    'Outland sky sighting': 'Himmelsbeobachtung der Scherbenwelt',
+    'Celestial displays': 'Himmelsdarstellungen',
+    'Warcraft cosmology': 'Warcraft-Kosmologie',
+    'Sky events': 'Himmelsereignisse',
+    'Azeroth sky event': 'Himmelsereignis von Azeroth',
+  },
+  it: {
+    'World map': 'Mappa del mondo',
+    'Cosmic map': 'Mappa cosmica',
+    'Atlas era': 'Epoca dell’atlante',
+    'Island of Azeroth': 'Isola di Azeroth',
+    Portal: 'Portale',
+    'Travel stop': 'Fermata di viaggio',
+    'Distant worlds': 'Mondi lontani',
+    Ship: 'Nave',
+    Zeppelin: 'Zeppelin',
+    Tram: 'Tram',
+    Airship: 'Aeronave',
+    'Star of Azeroth': 'Stella di Azeroth',
+    'Draenor moon': 'Luna di Draenor',
+    'Outland sky sighting': 'Avvistamento del cielo delle Terre Esterne',
+    'Celestial displays': 'Esposizioni celesti',
+    'Warcraft cosmology': 'Cosmologia di Warcraft',
+    'Sky events': 'Eventi celesti',
+    'Azeroth sky event': 'Evento celeste di Azeroth',
+  },
+};
+
+function label(text, locale) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return finderUi[locale]?.[text] || text;
+}
+
 export const finderCategories = [
   ['all', 'All'], ['places', 'Places'], ['worlds', 'Worlds'], ['sky', 'Sky'], ['travel', 'Travel'],
 ];
@@ -26,11 +117,13 @@ function normalize(text) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-function eraNames(era) {
-  return era.id === 'midnight' ? 'Midnight Retail' : era.name;
+function eraNames(era, locale = 'en') {
+  if (era.id === 'midnight') return `${label('Midnight', locale)} ${label('Retail', locale)}`;
+  return label(era.name, locale);
 }
 
-export function createFinderIndex(sceneEntries = []) {
+export function createFinderIndex(sceneEntries = [], locale = getLocale()) {
+  const T = value => label(value, locale);
   const entries = [...sceneEntries];
   for (const era of eras) {
     const edition = era.edition || 'retail';
@@ -82,7 +175,9 @@ export function createFinderIndex(sceneEntries = []) {
           if (!destination || unlisted.has(destination.id)) continue;
           entries.push({
             key: `portal/${link.name}/${area}`, name: link.name, category: 'travel', subtitle: from.name,
-            aliases: 'Portal ' + destination.name, path: path(destination.kind, destination.id), expansion,
+            aliases: 'Portal ' + destination.name, rawAliases: ['Portal', destination.name],
+            localizedSubtitle: T(from.name), localizedAliases: [T('Portal'), T(destination.name)],
+            path: path(destination.kind, destination.id), expansion,
           });
         }
       }
@@ -93,8 +188,11 @@ export function createFinderIndex(sceneEntries = []) {
   for (const world of distantWorldCatalog) {
     if (unlisted.has(world.id)) continue;
     entries.push({
-      key: 'distant/' + world.id, name: world.name, category: 'worlds', subtitle: world.kind + ' · ' + world.realm,
+      key: 'distant/' + world.id, name: world.name, category: 'worlds',
+      subtitle: world.kind + ' · ' + world.realm,
+      localizedSubtitle: T(world.kind) + ' · ' + T(world.realm),
       aliases: ['Distant worlds', world.description, world.source[0]].join(' '),
+      localizedAliases: [T('Distant worlds'), T(world.description), T(world.source[0])],
       path: '#retail/worlds/world/' + world.id, distantWorld: world.id,
     });
   }
@@ -105,10 +203,13 @@ export function createFinderIndex(sceneEntries = []) {
     });
   }
   for (const { id, name, mode, from, to, directed } of routes) {
-    const subtitle = stops[from].name + (directed ? ' → ' : ' ↔ ') + stops[to].name;
+    const arrow = directed ? ' → ' : ' ↔ ';
+    const subtitle = stops[from].name + arrow + stops[to].name;
     entries.push({
       key: 'route/' + id, name, category: 'travel', subtitle,
-      aliases: routeKinds[mode].label, path: '#world', expansion: 'forever', action: 'route', id,
+      localizedSubtitle: T(stops[from].name) + arrow + T(stops[to].name),
+      aliases: routeKinds[mode].label, localizedAliases: [T(routeKinds[mode].label)],
+      path: '#world', expansion: 'forever', action: 'route', id,
     });
   }
   for (const [id, stop] of Object.entries(stops)) {
@@ -119,9 +220,26 @@ export function createFinderIndex(sceneEntries = []) {
     });
   }
   return entries.map(entry => {
-    const title = normalize(entry.name);
+    const localizedName = T(entry.name);
+    const localizedSubtitle = entry.localizedSubtitle || T(entry.subtitle);
+    const rawTitle = normalize(entry.name);
+    const title = normalize(localizedName);
     const era = entry.expansion && eras.find(era => era.id === entry.expansion);
-    return { ...entry, title, eraLabel: era?.name, text: normalize([title, entry.subtitle, entry.aliases, era && eraNames(era)].filter(Boolean).join(' ')) };
+    const localizedAliases = entry.localizedAliases || (entry.aliases ? [T(entry.aliases)] : []);
+    const terms = [
+      title, rawTitle, localizedSubtitle, entry.subtitle,
+      ...localizedAliases, entry.aliases, ...(entry.rawAliases || []),
+      era && eraNames(era, locale), era && eraNames(era, 'en'),
+    ].filter(Boolean).join(' ');
+    return {
+      ...entry,
+      name: localizedName,
+      subtitle: localizedSubtitle,
+      title,
+      rawTitle: rawTitle !== title ? rawTitle : undefined,
+      eraLabel: era && T(era.name),
+      text: normalize(terms),
+    };
   });
 }
 
@@ -129,11 +247,16 @@ const startingPoints = [
   'worlds', 'world', 'region/argus', 'distant/nashabor', 'moon/white-lady', 'sky/Turalyon’s Hammer',
 ];
 
+function matchScore(field, phrase, words) {
+  return field === phrase ? 0 : field.startsWith(phrase) ? 1 : words.every(word => field.includes(word)) ? 2 : 3;
+}
+
 export function findAtlasEntries(index, query, category, expansion) {
   const phrase = normalize(query);
   const words = phrase ? phrase.split(' ') : [];
-  const score = entry => entry.title === phrase ? 0 : entry.title.startsWith(phrase) ? 1 :
-    words.every(word => entry.title.includes(word)) ? 2 : 3;
+  const score = entry => entry.rawTitle
+    ? Math.min(matchScore(entry.title, phrase, words), matchScore(entry.rawTitle, phrase, words))
+    : matchScore(entry.title, phrase, words);
   const eraOrder = entry => entry.expansion === expansion ? -2 : entry.expansion === 'midnight' ? -1 :
     entry.expansion ? eras.length - eras.findIndex(era => era.id === entry.expansion) : 0;
   const sorted = index.filter(entry =>

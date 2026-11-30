@@ -1,9 +1,20 @@
+import { escape } from '../src/cartography.js';
+import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, t, tr } from '../src/i18n.js';
 import { libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
 
-export function renderCataloguePage({ page, head, assets = '', body }) {
+export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT_LOCALE) {
+  const result = locale && locale !== DEFAULT_LOCALE ? t(key, vars, locale) : key;
+  if (result !== key) return result;
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => (
+    Object.hasOwn(vars, name) && vars[name] != null ? String(vars[name]) : match
+  ));
+}
+
+export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOCALE, head, assets = '', body }) {
   const navigation = [['Atlas', '/'], ['Library', libraryPath], ['Videos', videosPath], ['Merchandise', merchandisePath]];
   return `<!doctype html>
-<html lang="en">
+<html lang="${escape(locale)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,15 +27,15 @@ export function renderCataloguePage({ page, head, assets = '', body }) {
 <body>
   <header class="library-masthead">
     <nav aria-label="WoWCosmos">
-      <a class="library-brand" href="/" aria-label="WoWCosmos atlas"><img src="/src/brand-masthead.webp" width="128" height="43" alt=""></a>
-      <div class="library-nav">${navigation.map(([label, href]) => `<a href="${href}"${page === label ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</div>
+      <a class="library-brand" href="${escape(localizePath('/', locale))}" aria-label="${escape(tr('WoWCosmos atlas', locale))}"><img src="/src/brand-masthead.webp" width="128" height="43" alt=""></a>
+      <div class="library-nav">${navigation.map(([label, href]) => `<a href="${escape(localizePath(href, locale))}"${page === label ? ' aria-current="page"' : ''}>${escape(tr(label, locale))}</a>`).join('')}${renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' })}</div>
     </nav>
   </header>
   <main>${body}</main>
   <footer class="library-footer">
-    <nav aria-label="Site information"><a href="/">WoWCosmos atlas</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></nav>
-    <p>Warcraft and its artwork belong to Blizzard Entertainment and their respective rights holders.</p>
-    <p>WoWCosmos currently earns no commission from Amazon links.</p>
+    <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath('/', locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a></nav>
+    <p>${escape(tr('Warcraft and its artwork belong to Blizzard Entertainment and their respective rights holders.', locale))}</p>
+    <p>${escape(tr('WoWCosmos currently earns no commission from Amazon links.', locale))}</p>
   </footer>
 </body>
 </html>\n`;

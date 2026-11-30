@@ -1,6 +1,20 @@
+import { isSupportedLocale, loadLocale, localeFromPath, tr } from './i18n.js';
+
+const shareUi = {
+  fr: 'Lien sélectionné. Utilisez la commande de copie de votre appareil.',
+  es: 'Enlace seleccionado. Usa el comando de copia de tu dispositivo.',
+  de: 'Link markiert. Verwende den Kopierbefehl deines Geräts.',
+  it: 'Link selezionato. Usa il comando di copia del tuo dispositivo.',
+};
+
 const share = document.querySelector('.book-share');
 
 if (share) {
+  const pathLocale = localeFromPath(location.pathname);
+  const docLocale = document.documentElement.lang;
+  const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(docLocale) ? docLocale : 'en');
+  const localeReady = locale !== 'en' ? loadLocale(locale, ['core']) : Promise.resolve();
+
   const button = share.querySelector('button');
   const status = share.querySelector('[role="status"]');
   const selection = share.querySelector('input');
@@ -9,6 +23,7 @@ if (share) {
   share.hidden = false;
 
   button.addEventListener('click', async () => {
+    await localeReady;
     status.textContent = '';
     selection.hidden = true;
     if (typeof navigator.share === 'function') {
@@ -21,13 +36,16 @@ if (share) {
     }
     try {
       await navigator.clipboard.writeText(url);
-      status.textContent = 'Link copied.';
+      const primary = tr('Link copied.', locale);
+      status.textContent = primary !== 'Link copied.' ? primary : (locale === 'en' ? 'Link copied.' : tr('Link copied', locale));
     } catch {
       selection.value = url;
       selection.hidden = false;
       selection.focus();
       selection.select();
-      status.textContent = 'Link selected. Use your device’s copy command.';
+      const fallback = 'Link selected. Use your device’s copy command.';
+      const translated = tr(fallback, locale);
+      status.textContent = translated !== fallback ? translated : (shareUi[locale] || fallback);
     }
   });
 }

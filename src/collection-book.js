@@ -1,3 +1,159 @@
+import { getLocale, tr } from './i18n.js';
+
+const collectionUi = {
+  fr: {
+    'Hunt rules': 'Règles de la chasse',
+    'Close collections': 'Fermer les collections',
+    'Can you find them all?': 'Pouvez-vous tous les trouver ?',
+    'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Résolvez les indices et explorez les mondes qu’ils désignent. Les vaisseaux retrouvés se rassemblent près d’Azeroth.',
+    Sightings: 'Observations',
+    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Les vaisseaux restent sur les mêmes mondes à travers les époques.',
+    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Sélectionnez une silhouette pour obtenir un indice. Explorez son monde ou observez le ciel pour découvrir l’observation.',
+    'Achievement unlocked': 'Haut fait débloqué',
+    'Keeper of the Starways': 'Gardien des routes stellaires',
+    'Collection sightings': 'Observations de collection',
+    'Show next clue': 'Indice suivant',
+    'Read about Hearthstone’s starships': 'Découvrir les vaisseaux de Hearthstone',
+    'Discovery sound': 'Son de découverte',
+    Sound: 'Son',
+    'Restart hunt': 'Recommencer',
+    'Undo restart': 'Annuler',
+    'Continue the hunt': 'Continuer la chasse',
+    'Confirm restart': 'Confirmer la réinitialisation',
+    'Start from zero with the same hiding places?': 'Repartir de zéro avec les mêmes cachettes ?',
+    'Keep progress': 'Garder la progression',
+    'Sighting recorded': 'Observation enregistrée',
+    'Dismiss discovery': 'Fermer la notification',
+    'Undiscovered sighting': 'Observation non découverte',
+    Clues: 'Indices',
+    'Select a silhouette for a clue.': 'Sélectionnez une silhouette pour obtenir un indice.',
+    'Sound on': 'Son activé',
+    'Sound off': 'Son coupé',
+    'Keeper of the Starways. All sightings recorded.': 'Gardien des routes stellaires. Toutes les observations sont enregistrées.',
+    'Hunt restarted. No sightings recorded.': 'Chasse réinitialisée. Aucune observation enregistrée.',
+    'Previous sightings restored.': 'Observations précédentes restaurées.',
+    countLabel: (n, total) => `Collections, ${n} sur ${total} enregistrées`,
+    clueFor: n => `Afficher l’indice de l’observation ${n}`,
+    openIn: name => `Ouvrir ${name} dans les Collections`,
+    recorded: (name, n, total) => `${name} enregistré. ${n} sur ${total} observations trouvées.`,
+  },
+  es: {
+    'Hunt rules': 'Reglas de la caza',
+    'Close collections': 'Cerrar colecciones',
+    'Can you find them all?': '¿Puedes encontrarlos todos?',
+    'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Resuelve las pistas y explora los mundos que señalan. Las naves recuperadas se reúnen junto a Azeroth.',
+    Sightings: 'Avistamientos',
+    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Busca en The Burning Crusade o cualquier expansión posterior. Las naves permanecen en los mismos mundos a través de las épocas.',
+    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Selecciona cualquier silueta para obtener una pista. Explora su mundo u observa el cielo para descubrir el avistamiento.',
+    'Achievement unlocked': 'Logro desbloqueado',
+    'Keeper of the Starways': 'Guardián de las rutas estelares',
+    'Collection sightings': 'Avistamientos de la colección',
+    'Show next clue': 'Siguiente pista',
+    'Read about Hearthstone’s starships': 'Leer sobre las naves de Hearthstone',
+    'Discovery sound': 'Sonido de descubrimiento',
+    Sound: 'Sonido',
+    'Restart hunt': 'Reiniciar caza',
+    'Undo restart': 'Deshacer reinicio',
+    'Continue the hunt': 'Seguir buscando',
+    'Confirm restart': 'Confirmar reinicio',
+    'Start from zero with the same hiding places?': '¿Empezar de cero con los mismos escondites?',
+    'Keep progress': 'Mantener progreso',
+    'Sighting recorded': 'Avistamiento registrado',
+    'Dismiss discovery': 'Descartar aviso',
+    'Undiscovered sighting': 'Avistamiento por descubrir',
+    Clues: 'Pistas',
+    'Select a silhouette for a clue.': 'Selecciona una silueta para obtener una pista.',
+    'Sound on': 'Sonido activado',
+    'Sound off': 'Sonido silenciado',
+    'Keeper of the Starways. All sightings recorded.': 'Guardián de las rutas estelares. Todos los avistamientos registrados.',
+    'Hunt restarted. No sightings recorded.': 'Caza reiniciada. Ningún avistamiento registrado.',
+    'Previous sightings restored.': 'Avistamientos anteriores restaurados.',
+    countLabel: (n, total) => `Colecciones, ${n} de ${total} registrados`,
+    clueFor: n => `Mostrar pista del avistamiento ${n}`,
+    openIn: name => `Abrir ${name} en Colecciones`,
+    recorded: (name, n, total) => `${name} registrado. ${n} de ${total} avistamientos encontrados.`,
+  },
+  de: {
+    'Hunt rules': 'Jagdregeln',
+    'Close collections': 'Sammlungen schließen',
+    'Can you find them all?': 'Kannst du alle finden?',
+    'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Löse Hinweise und erkunde die Welten, auf die sie deuten. Gefundene Schiffe versammeln sich neben Azeroth.',
+    Sightings: 'Sichtungen',
+    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Schiffe bleiben über alle Ären hinweg bei denselben Welten.',
+    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Wähle eine Silhouette für einen Hinweis. Erkunde ihre Welt oder beobachte den Himmel.',
+    'Achievement unlocked': 'Erfolg freigeschaltet',
+    'Keeper of the Starways': 'Hüter der Sternenpfade',
+    'Collection sightings': 'Sammlungssichtungen',
+    'Show next clue': 'Nächster Hinweis',
+    'Read about Hearthstone’s starships': 'Über Hearthstones Raumschiffe lesen',
+    'Discovery sound': 'Entdeckungsklang',
+    Sound: 'Ton',
+    'Restart hunt': 'Jagd neu starten',
+    'Undo restart': 'Rückgängig',
+    'Continue the hunt': 'Jagd fortsetzen',
+    'Confirm restart': 'Neustart bestätigen',
+    'Start from zero with the same hiding places?': 'Mit denselben Verstecken von vorn beginnen?',
+    'Keep progress': 'Fortschritt behalten',
+    'Sighting recorded': 'Sichtung aufgezeichnet',
+    'Dismiss discovery': 'Hinweis schließen',
+    'Undiscovered sighting': 'Unentdeckte Sichtung',
+    Clues: 'Hinweise',
+    'Select a silhouette for a clue.': 'Wähle eine Silhouette für einen Hinweis.',
+    'Sound on': 'Ton an',
+    'Sound off': 'Ton aus',
+    'Keeper of the Starways. All sightings recorded.': 'Hüter der Sternenpfade. Alle Sichtungen aufgezeichnet.',
+    'Hunt restarted. No sightings recorded.': 'Jagd neu gestartet. Keine Sichtungen aufgezeichnet.',
+    'Previous sightings restored.': 'Vorherige Sichtungen wiederhergestellt.',
+    countLabel: (n, total) => `Sammlungen, ${n} von ${total} aufgezeichnet`,
+    clueFor: n => `Hinweis für Sichtung ${n} anzeigen`,
+    openIn: name => `${name} in Sammlungen öffnen`,
+    recorded: (name, n, total) => `${name} aufgezeichnet. ${n} von ${total} Sichtungen gefunden.`,
+  },
+  it: {
+    'Hunt rules': 'Regole della caccia',
+    'Close collections': 'Chiudi collezioni',
+    'Can you find them all?': 'Riesci a trovarle tutte?',
+    'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Risolvi gli indizi ed esplora i mondi indicati. Le navi recuperate si radunano accanto ad Azeroth.',
+    Sightings: 'Avvistamenti',
+    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Le navi restano sugli stessi mondi attraverso le epoche.',
+    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Seleziona una sagoma per un indizio. Esplora il suo mondo o osserva il cielo.',
+    'Achievement unlocked': 'Impresa sbloccata',
+    'Keeper of the Starways': 'Custode delle Vie Stellari',
+    'Collection sightings': 'Avvistamenti della collezione',
+    'Show next clue': 'Prossimo indizio',
+    'Read about Hearthstone’s starships': 'Scopri le astronavi di Hearthstone',
+    'Discovery sound': 'Suono di scoperta',
+    Sound: 'Audio',
+    'Restart hunt': 'Ricomincia caccia',
+    'Undo restart': 'Annulla',
+    'Continue the hunt': 'Continua la caccia',
+    'Confirm restart': 'Conferma riavvio',
+    'Start from zero with the same hiding places?': 'Ricominciare da zero con gli stessi nascondigli?',
+    'Keep progress': 'Mantieni progressi',
+    'Sighting recorded': 'Avvistamento registrato',
+    'Dismiss discovery': 'Chiudi avviso',
+    'Undiscovered sighting': 'Avvistamento non scoperto',
+    Clues: 'Indizi',
+    'Select a silhouette for a clue.': 'Seleziona una sagoma per un indizio.',
+    'Sound on': 'Audio attivo',
+    'Sound off': 'Audio disattivo',
+    'Keeper of the Starways. All sightings recorded.': 'Custode delle Vie Stellari. Tutti gli avvistamenti registrati.',
+    'Hunt restarted. No sightings recorded.': 'Caccia riavviata. Nessun avvistamento registrato.',
+    'Previous sightings restored.': 'Avvistamenti precedenti ripristinati.',
+    countLabel: (n, total) => `Collezioni, ${n} su ${total} registrati`,
+    clueFor: n => `Mostra indizio per l’avvistamento ${n}`,
+    openIn: name => `Apri ${name} nelle Collezioni`,
+    recorded: (name, n, total) => `${name} registrato. ${n} su ${total} avvistamenti trovati.`,
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return collectionUi[locale]?.[text] || text;
+}
+
 const bookIcon = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2v-13Zm0 13a2 2 0 0 1 2-2h13m-8-8 .7 2.2 2.3.8-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.8.7-2.2Z"/></svg>`;
 
 const awardIcon = `<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="32" stroke-width="1" stroke-dasharray="2 6"/><ellipse cx="50" cy="50" rx="48" ry="16" transform="rotate(-30 50 50)" stroke-width="1.3"/><ellipse cx="50" cy="50" rx="48" ry="16" transform="rotate(30 50 50)" stroke-width="1.3"/><path d="M50 23l6 21 21 6-21 6-6 21-6-21-21-6 21-6 6-21Z" stroke-width="2"/><path d="M50 40v20m-10-10h20" stroke-width="1.2"/></svg>`;
@@ -32,28 +188,28 @@ export function createCollectionBook({
   dialog.innerHTML = `
     <header class="collection-hero">
       <div class="collection-hero-actions">
-        <button class="collection-rules-toggle" type="button" aria-label="Hunt rules" aria-controls="collection-rules" aria-expanded="false"><span aria-hidden="true">ⓘ</span></button>
-        <form method="dialog"><button class="collection-close" type="submit" aria-label="Close collections" autofocus>×</button></form>
+        <button class="collection-rules-toggle" type="button" aria-label="${label('Hunt rules')}" aria-controls="collection-rules" aria-expanded="false"><span aria-hidden="true">ⓘ</span></button>
+        <form method="dialog"><button class="collection-close" type="submit" aria-label="${label('Close collections')}" autofocus>×</button></form>
       </div>
       <span class="collection-hero-icon">${bookIcon}</span>
-      <h2 id="collection-title">Can you find them all?</h2>
-      <p id="collection-intro">Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.</p>
+      <h2 id="collection-title">${label('Can you find them all?')}</h2>
+      <p id="collection-intro">${label('Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.')}</p>
       <div class="collection-hero-controls">
         <div class="collection-progress">
-          <label for="collection-progress">Sightings</label>
+          <label for="collection-progress">${label('Sightings')}</label>
           <output for="collection-progress"></output>
           <progress id="collection-progress" max="${entries.length}" value="0"></progress>
         </div>
       </div>
       <div id="collection-rules" class="collection-rules" hidden>
-        <h3>Hunt rules</h3>
-        <p>Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.</p>
-        <p>Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.</p>
+        <h3>${label('Hunt rules')}</h3>
+        <p>${label('Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.')}</p>
+        <p>${label('Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.')}</p>
       </div>
     </header>
     <div class="collection-achievement" hidden>
       <div class="collection-achievement-crest">${awardIcon}</div>
-      <div><p>Achievement unlocked</p><h3>Keeper of the Starways</h3></div>
+      <div><p>${label('Achievement unlocked')}</p><h3>${label('Keeper of the Starways')}</h3></div>
       <div class="collection-rings" aria-hidden="true"><i></i><i></i><i></i></div>
     </div>
     <div class="collection-pages">
@@ -65,22 +221,22 @@ export function createCollectionBook({
           <p class="collection-description"></p>
         </div>
       </section>
-      <ul class="collection-slots" aria-label="Collection sightings"></ul>
+      <ul class="collection-slots" aria-label="${label('Collection sightings')}"></ul>
     </div>
     <footer class="collection-footer">
-      <button class="collection-button collection-next-clue" type="button">Show next clue</button>
-      <a class="collection-source" href="https://hearthstone.wiki.gg/wiki/Starship#Starships" target="_blank" rel="noopener noreferrer" hidden>Read about Hearthstone’s starships ↗</a>
-      <button class="collection-button collection-sound" type="button" aria-label="Discovery sound" aria-pressed="true">
+      <button class="collection-button collection-next-clue" type="button">${label('Show next clue')}</button>
+      <a class="collection-source" href="https://hearthstone.wiki.gg/wiki/Starship#Starships" target="_blank" rel="noopener noreferrer" hidden>${label('Read about Hearthstone’s starships')} ↗</a>
+      <button class="collection-button collection-sound" type="button" aria-label="${label('Discovery sound')}" aria-pressed="true">
         <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="collection-sound-waves" d="M13 8a3 3 0 0 1 0 4m2-6a6 6 0 0 1 0 8"/><path class="collection-sound-slash" d="m13 8 4 4m0-4-4 4"/></svg>
-        Sound
+        ${label('Sound')}
       </button>
-      <button class="collection-button collection-restart" type="button" aria-controls="collection-restart-confirm" aria-expanded="false" hidden>Restart hunt</button>
-      <button class="collection-button collection-undo" type="button" hidden>Undo restart</button>
-      <button class="collection-button collection-continue" type="button">Continue the hunt <span aria-hidden="true">→</span></button>
-      <div id="collection-restart-confirm" class="collection-restart-confirm" role="group" aria-label="Confirm restart" hidden>
-        <p>Start from zero with the same hiding places?</p>
-        <button class="collection-button collection-cancel-restart" type="button">Keep progress</button>
-        <button class="collection-button collection-confirm-restart" type="button">Restart hunt</button>
+      <button class="collection-button collection-restart" type="button" aria-controls="collection-restart-confirm" aria-expanded="false" hidden>${label('Restart hunt')}</button>
+      <button class="collection-button collection-undo" type="button" hidden>${label('Undo restart')}</button>
+      <button class="collection-button collection-continue" type="button">${label('Continue the hunt')} <span aria-hidden="true">→</span></button>
+      <div id="collection-restart-confirm" class="collection-restart-confirm" role="group" aria-label="${label('Confirm restart')}" hidden>
+        <p>${label('Start from zero with the same hiding places?')}</p>
+        <button class="collection-button collection-cancel-restart" type="button">${label('Keep progress')}</button>
+        <button class="collection-button collection-confirm-restart" type="button">${label('Restart hunt')}</button>
       </div>
     </footer>`;
 
@@ -115,11 +271,11 @@ export function createCollectionBook({
   toast.hidden = true;
   toast.innerHTML = `<div class="collection-toast-art"></div>
     <div class="collection-toast-copy">
-      <p>Sighting recorded</p>
+      <p>${label('Sighting recorded')}</p>
       <button class="collection-toast-open" type="button"></button>
-      <button class="collection-toast-hunt" type="button" hidden>Continue the hunt <span aria-hidden="true">→</span></button>
+      <button class="collection-toast-hunt" type="button" hidden>${label('Continue the hunt')} <span aria-hidden="true">→</span></button>
     </div>
-    <button class="collection-toast-dismiss" type="button" aria-label="Dismiss discovery">×</button>`;
+    <button class="collection-toast-dismiss" type="button" aria-label="${label('Dismiss discovery')}">×</button>`;
   const toastOpen = toast.querySelector('.collection-toast-open');
   const toastHunt = toast.querySelector('.collection-toast-hunt');
   const toastArt = toast.querySelector('.collection-toast-art');
@@ -165,9 +321,9 @@ export function createCollectionBook({
     if (known) detailArt.append(artwork(known));
     else detailArt.innerHTML = awardIcon;
     category.hidden = !known?.category;
-    category.textContent = known?.category || '';
-    detailTitle.textContent = known?.name || (entry ? 'Undiscovered sighting' : 'Clues');
-    description.textContent = known?.description || (entry ? getClue(id) : 'Select a silhouette for a clue.');
+    category.textContent = known?.category ? label(known.category) : '';
+    detailTitle.textContent = known?.name ? label(known.name) : label(entry ? 'Undiscovered sighting' : 'Clues');
+    description.textContent = known?.description ? label(known.description) : (entry ? label(getClue(id)) : label('Select a silhouette for a clue.'));
     for (const [tileId, { tile }] of tiles) tile.setAttribute('aria-pressed', String(tileId === id));
   }
 
@@ -177,6 +333,8 @@ export function createCollectionBook({
   }
 
   function refresh() {
+    const locale = getLocale();
+    const ui = collectionUi[locale];
     const collected = new Set(getProgress().filter(id => byId.has(id)));
     const complete = collected.size === entries.length;
     if (toastEntry && !collected.has(toastEntry)) hideToast();
@@ -186,20 +344,22 @@ export function createCollectionBook({
     restartButton.hidden = !collected.size;
     undoButton.hidden = !canUndoRestart();
     if (!collected.size) showRestartConfirmation(false);
+    const launcherAria = ui?.countLabel ? ui.countLabel(collected.size, entries.length) : `Collections, ${collected.size} of ${entries.length} recorded`;
     for (const launcher of launchers) {
       const count = launcher.querySelector('.collection-count');
       count.textContent = collected.size;
       count.hidden = collected.size === 0;
-      launcher.setAttribute('aria-label', `Collections, ${collected.size} of ${entries.length} recorded`);
+      launcher.setAttribute('aria-label', launcherAria);
       launcher.toggleAttribute('data-complete', complete);
     }
     for (const [index, entry] of entries.entries()) {
       const { tile, caption } = tiles.get(entry.id);
       const known = collected.has(entry.id);
+      const name = label(entry.name, locale);
       tile.toggleAttribute('data-found', known);
       caption.hidden = !known;
-      caption.textContent = known ? entry.name : '';
-      tile.setAttribute('aria-label', known ? entry.name : `Show clue for sighting ${index + 1}`);
+      caption.textContent = known ? name : '';
+      tile.setAttribute('aria-label', known ? name : (ui?.clueFor ? ui.clueFor(index + 1) : `Show clue for sighting ${index + 1}`));
     }
     const shown = selected ?? [...collected].at(-1);
     if (shown !== selected || !detailArt.hasChildNodes() || detail.hasAttribute('data-known') !== collected.has(shown)) {
@@ -207,7 +367,7 @@ export function createCollectionBook({
     }
     const soundEnabled = getSoundEnabled();
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
-    soundButton.title = soundEnabled ? 'Sound on' : 'Sound off';
+    soundButton.title = label(soundEnabled ? 'Sound on' : 'Sound off', locale);
     sourceLink.hidden = !complete;
     achievement.hidden = !complete;
   }
@@ -233,11 +393,14 @@ export function createCollectionBook({
   }
 
   function showToast(entry) {
+    const locale = getLocale();
+    const ui = collectionUi[locale];
+    const name = label(entry.name, locale);
     toastEntry = entry.id;
     toast.style.setProperty('--sighting', entry.accent || 'var(--chrome-focus)');
     toastArt.replaceChildren(artwork(entry));
-    toastOpen.textContent = entry.name;
-    toastOpen.setAttribute('aria-label', `Open ${entry.name} in Collections`);
+    toastOpen.textContent = name;
+    toastOpen.setAttribute('aria-label', ui?.openIn ? ui.openIn(name) : `Open ${name} in Collections`);
     toastHunt.hidden = !openHunt;
     toast.hidden = false;
     toastAnimation?.cancel();
@@ -266,10 +429,13 @@ export function createCollectionBook({
         requestAnimationFrame(() => achievement.classList.add('collection-earned'));
       }
     } else showToast(entry);
+    const locale = getLocale();
+    const ui = collectionUi[locale];
+    const name = label(entry.name, locale);
     const status = dialog.open ? modalLive : live;
     status.textContent = complete
-      ? 'Keeper of the Starways. All sightings recorded.'
-      : `${entry.name} recorded. ${progress.value} of ${entries.length} sightings found.`;
+      ? label('Keeper of the Starways. All sightings recorded.', locale)
+      : (ui?.recorded ? ui.recorded(name, progress.value, entries.length) : `${name} recorded. ${progress.value} of ${entries.length} sightings found.`);
   }
 
   for (const launcher of launchers) launcher.addEventListener('click', () => open(launcher));
@@ -341,12 +507,12 @@ export function createCollectionBook({
     showRestartConfirmation(false);
     selected = undefined;
     restart();
-    modalLive.textContent = 'Hunt restarted. No sightings recorded.';
+    modalLive.textContent = label('Hunt restarted. No sightings recorded.');
     continueHunt.focus();
   });
   undoButton.addEventListener('click', () => {
     undoRestart();
-    modalLive.textContent = 'Previous sightings restored.';
+    modalLive.textContent = label('Previous sightings restored.');
     restartButton.focus();
   });
 

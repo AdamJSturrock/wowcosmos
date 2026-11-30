@@ -1,3 +1,16 @@
+import { escape } from '../src/cartography.js';
+import {
+  alternateLinksHtml,
+  DEFAULT_LOCALE,
+  getPolicyTranslation,
+  localeMeta,
+  localizePath,
+  ogLocaleMetaHtml,
+  renderLanguageSwitcher,
+  tr,
+} from '../src/i18n.js';
+import { formatTemplate } from './catalogue-page.js';
+
 const contact = '<a href="https://www.linkedin.com/in/adamsturrock/">message Adam Sturrock on LinkedIn</a>';
 
 const terms = {
@@ -38,18 +51,69 @@ const privacy = {
 
 export const policyPages = new Map([['/terms/', terms], ['/privacy/', privacy]]);
 
-export function renderPolicyPage(path, origin) {
-  const { title, description, content } = policyPages.get(path);
+export function renderPolicyPage(path, origin, locale = DEFAULT_LOCALE) {
   const privacyPage = path === '/privacy/';
+  const pageKey = privacyPage ? 'privacy' : 'terms';
+  const fallback = policyPages.get(path);
+  const translated = getPolicyTranslation(locale, pageKey);
+  const title = translated?.title || tr(fallback.title, locale);
+  const description = translated?.description || tr(fallback.description, locale);
+  const content = translated?.content || fallback.content;
+  const fullTitle = formatTemplate('site.title.page', '{title} · WoWCosmos', { title }, locale);
+  const canonical = new URL(localizePath(path, locale), origin).href;
+  const image = new URL('/social/home.png', origin).href;
+  const imageAlt = formatTemplate(
+    'site.imageAlt.home',
+    'The WoWCosmos crest above the full Retail Great Dark Beyond galaxy map',
+    undefined,
+    locale,
+  );
+  const updatedIso = '2026-11-30';
+  const formattedDate = new Intl.DateTimeFormat(localeMeta(locale).bcp47, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${updatedIso}T00:00:00Z`));
+  const updatedHtml = formatTemplate(
+    'policy.updated',
+    'Updated {date}',
+    { date: `<time datetime="${updatedIso}">${escape(formattedDate)}</time>` },
+    locale,
+  );
+  const linkedData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: fullTitle,
+    description,
+    url: canonical,
+    inLanguage: locale,
+    isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: new URL(localizePath('/', locale), origin).href },
+  };
   return `<!doctype html>
-<html lang="en">
+<html lang="${escape(locale)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10101a">
-  <meta name="description" content="${description}">
-  <title>${title} · WoWCosmos</title>
-  <link rel="canonical" href="${new URL(path, origin).href}">
+  <meta name="description" content="${escape(description)}">
+  <title>${escape(fullTitle)}</title>
+  <link rel="canonical" href="${escape(canonical)}">
+${alternateLinksHtml(path, origin).join('\n')}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WoWCosmos">
+${ogLocaleMetaHtml(locale).join('\n')}
+  <meta property="og:title" content="${escape(fullTitle)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${escape(canonical)}">
+  <meta property="og:image" content="${escape(image)}">
+  <meta property="og:image:alt" content="${escape(imageAlt)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escape(fullTitle)}">
+  <meta name="twitter:description" content="${escape(description)}">
+  <meta name="twitter:image" content="${escape(image)}">
+  <meta name="twitter:image:alt" content="${escape(imageAlt)}">
+  <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="icon" href="/brand/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/src/policy.css">
   ${privacyPage ? '<script type="module" src="/src/analytics.js"></script>' : ''}
@@ -57,19 +121,22 @@ export function renderPolicyPage(path, origin) {
 <body>
   <header class="policy-header">
     <nav aria-label="WoWCosmos">
-      <a href="/" aria-label="WoWCosmos atlas"><img src="/src/brand-masthead.webp" alt="" width="128" height="43"></a>
-      <a href="/">Back to the atlas</a>
+      <a href="${escape(localizePath('/', locale))}" aria-label="${escape(tr('WoWCosmos atlas', locale))}"><img src="/src/brand-masthead.webp" alt="" width="128" height="43"></a>
+      <div class="policy-nav-actions">
+        <a href="${escape(localizePath('/', locale))}">${escape(tr('Back to the atlas', locale))}</a>
+        ${renderLanguageSwitcher({ basePath: path, locale, variant: 'policy' })}
+      </div>
     </nav>
   </header>
   <main>
-    <h1>${title}</h1>
-    <p class="policy-date">Updated <time datetime="2026-11-30">30 November 2026</time></p>
+    <h1>${escape(title)}</h1>
+    <p class="policy-date">${updatedHtml}</p>
     ${content}
   </main>
   <footer class="policy-footer">
-    <nav aria-label="Site policies">
-      <a href="/terms/"${privacyPage ? '' : ' aria-current="page"'}>T&amp;Cs</a>
-      <a href="/privacy/"${privacyPage ? ' aria-current="page"' : ''}>Privacy</a>
+    <nav aria-label="${escape(tr('Site policies', locale))}">
+      <a href="${escape(localizePath('/terms/', locale))}"${privacyPage ? '' : ' aria-current="page"'}>${escape(tr('T&Cs', locale))}</a>
+      <a href="${escape(localizePath('/privacy/', locale))}"${privacyPage ? ' aria-current="page"' : ''}>${escape(tr('Privacy', locale))}</a>
     </nav>
   </footer>
 </body>

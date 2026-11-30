@@ -1,4 +1,5 @@
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
@@ -14,21 +15,26 @@ import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } fro
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { atlasRedirectManifest } from '../server/atlas-redirect.js';
 
+await loadAllLocales(['core', 'lore', 'catalogue']);
+
 const project = new URL('../', import.meta.url);
 const output = new URL('dist/', project);
 const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/audio-tours/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/audio-tours/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
+const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
-  ...sources.filter(asset => asset.isFile() && /^[a-z-]+\.(css|js|mp3|webp)$/.test(asset.name))
+  ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|webp)$/.test(asset.name))
     .map(asset => `src/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
     .map(asset => `src/audio-tours/${asset.name}`),
+  ...i18nSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
+    .map(asset => `src/i18n/${asset.name}`),
   ...brand.filter(asset => asset.isFile()).map(asset => `brand/${asset.name}`),
 ];
 await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(file, output))));
@@ -36,17 +42,25 @@ await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', out
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
 
-for (const path of policyPages.keys()) {
-  const directory = new URL(path.slice(1), output);
-  await mkdir(directory, { recursive: true });
-  await writeFile(new URL('index.html', directory), renderPolicyPage(path, origin));
+for (const locale of LOCALES) {
+  for (const path of policyPages.keys()) {
+    const directory = new URL(localizePath(path, locale).slice(1), output);
+    await mkdir(directory, { recursive: true });
+    await writeFile(new URL('index.html', directory), renderPolicyPage(path, origin, locale));
+  }
 }
 
 await Promise.all([
   writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex()),
   writeFile(new URL(atlasRedirectManifest.slice(1), output), JSON.stringify(legacyAtlasPaths)),
-  writeFile(new URL(merchandisePath.slice(1) + 'index.html', output), renderMerchandisePage(origin)),
-  writeFile(new URL(videosPath.slice(1) + 'index.html', output), renderVideosPage(origin)),
+  ...LOCALES.map(async locale => {
+    const merchDir = new URL(localizePath(merchandisePath, locale).slice(1), output);
+    await mkdir(merchDir, { recursive: true });
+    await writeFile(new URL('index.html', merchDir), renderMerchandisePage(origin, locale));
+    const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
+    await mkdir(videosDir, { recursive: true });
+    await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
+  }),
   writeFile(new URL('_headers', output), '/covers/*\n  Cache-Control: public, max-age=86400\n'),
 ]);
 const covers = libraryBooks.filter(downloadableCover).values();
@@ -63,17 +77,22 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     optimizedCovers.add(book.id);
   }
 }));
-await Promise.all([undefined, ...libraryBooks].map(async book => {
-  const directory = new URL((book ? bookPath(book.id) : libraryPath).slice(1), output);
-  await mkdir(directory, { recursive: true });
-  await writeFile(new URL('index.html', directory), renderLibraryPage(origin, book, optimizedCovers));
-}));
+for (const locale of LOCALES) {
+  await Promise.all([undefined, ...libraryBooks].map(async book => {
+    const directory = new URL(localizePath(book ? bookPath(book.id) : libraryPath, locale).slice(1), output);
+    await mkdir(directory, { recursive: true });
+    await writeFile(new URL('index.html', directory), renderLibraryPage(origin, book, optimizedCovers, locale));
+  }));
+}
 
 const entries = canonicalSocialEntries();
-for (const entry of entries) {
-  const directory = new URL(socialPath(entry).slice(1), output);
-  if (entry.hash) await mkdir(directory, { recursive: true });
-  await writeFile(new URL('index.html', directory), renderSocialPage(template, entry, origin));
+for (const locale of LOCALES) {
+  for (const entry of entries) {
+    const localized = localizePath(socialPath(entry), locale);
+    const directory = new URL(localized.slice(1), output);
+    if (localized !== '/') await mkdir(directory, { recursive: true });
+    await writeFile(new URL('index.html', directory), renderSocialPage(template, entry, origin, locale));
+  }
 }
 
 const cards = [...socialCards()];
@@ -87,4 +106,5 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     await writeFile(new URL(path.slice(1), output), buffer);
   }
 }));
-console.log(`Built ${entries.length} atlas pages, ${libraryCards.length} library pages, ${cards.length + libraryCards.length} social preview images, and ${optimizedCovers.size} responsive book covers.`);
+const totalPages = (entries.length + libraryCards.length + policyPages.size + 1) * LOCALES.length;
+console.log(`Built ${totalPages} HTML pages across ${LOCALES.length} locales (${entries.length} atlas, ${libraryCards.length} library, ${policyPages.size} policy, 1 merchandise per locale), ${cards.length + libraryCards.length} social preview images, and ${optimizedCovers.size} responsive book covers.`);

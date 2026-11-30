@@ -1,16 +1,44 @@
+import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
 import { libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
-function renderSitemap(origin) {
-  const urls = [...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, ...policyPages.keys()].map(path => {
-    const url = new URL(path, origin).href.replaceAll('&', '&amp;');
-    return `  <url><loc>${url}</loc></url>`;
+const escapeXml = value => value.replaceAll('&', '&amp;');
+
+function canonicalPaths() {
+  return [...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, ...policyPages.keys()];
+}
+
+function renderSitemapIndex(origin) {
+  const sitemaps = LOCALES.map(locale => {
+    const loc = escapeXml(new URL(`/sitemap-${locale}.xml`, origin).href);
+    return `  <sitemap><loc>${loc}</loc></sitemap>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...sitemaps,
+    '</sitemapindex>',
+    '',
+  ].join('\n');
+}
+
+function renderLocaleSitemap(origin, locale) {
+  const urls = canonicalPaths().map(path => {
+    const loc = escapeXml(new URL(localizePath(path, locale), origin).href);
+    const alternates = [
+      ...LOCALES.map(code => {
+        const href = escapeXml(new URL(localizePath(path, code), origin).href);
+        return `    <xhtml:link rel="alternate" hreflang="${code}" href="${href}"/>`;
+      }),
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(new URL(localizePath(path, DEFAULT_LOCALE), origin).href)}"/>`,
+    ];
+    return `  <url>\n    <loc>${loc}</loc>\n${alternates.join('\n')}\n  </url>`;
+  });
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...urls,
     '</urlset>',
     '',
@@ -29,6 +57,15 @@ Use the timeline to switch between Classic, Retail expansion eras, and World of 
 Retail offers cartographic and lore layouts for Azeroth. Supported eras have travel overlays, and Cinematic mode tours selected locations. Where available, Published map opens the source chart and Custom map lets you view an image from your device. In Lore & places, use Share to copy a link that preserves the destination and its edition or era.
 
 The atlas combines Blizzard's in-game cartography with destinations documented in Warcraft lore. Some worlds and landmarks are illustrated from descriptions. Positions, scale, distances and connections can be approximate. Check a destination's published chart or the map research for source details. WoWCosmos is a fan project. World of Warcraft, its expansion logos and Blizzard game artwork belong to Blizzard Entertainment.
+
+## Language editions
+
+WoWCosmos is available in five languages: English at \`/\` (default), French at \`/fr/\`, Spanish at \`/es/\`, German at \`/de/\`, and Italian at \`/it/\`:
+
+- [Français](${new URL('/fr/', origin).href}): French edition of the atlas, Warcraft Lore Library, and catalogue.
+- [Español](${new URL('/es/', origin).href}): Spanish edition of the atlas, Warcraft Lore Library, and catalogue.
+- [Deutsch](${new URL('/de/', origin).href}): German edition of the atlas, Warcraft Lore Library, and catalogue.
+- [Italiano](${new URL('/it/', origin).href}): Italian edition of the atlas, Warcraft Lore Library, and catalogue.
 
 ## Start exploring
 
@@ -53,14 +90,18 @@ The atlas combines Blizzard's in-game cartography with destinations documented i
 - [Warcraft Lore Library](${new URL(libraryPath, origin).href}): Browse physical books by title, author, or category and see where they connect to the atlas.
 - [Warcraft Lore Videos](${new URL(videosPath, origin).href}): Watch verified Warcraft lore videos, novel recaps, and official Blizzard animated shorts linked to Azeroth’s map and library.
 - [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to Amazon UK.
-- [Sitemap](${sitemap}): Public atlas, library, videos, and merchandise pages, including edition- and era-specific share links. The share URL works without a hash fragment.
+- [Sitemap](${sitemap}): Sitemap index linking to all five language sitemaps (\`/sitemap-en.xml\`, \`/sitemap-fr.xml\`, \`/sitemap-es.xml\`, \`/sitemap-de.xml\`, \`/sitemap-it.xml\`) covering atlas, library, videos, merchandise, and policy pages.
 - [Map and travel research](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/RESEARCH.md): Source references and notes on map coverage, travel data and the Worlds view.
 - [Contributing guide](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/CONTRIBUTING.md): Local setup, map review and contribution guidance.
 `;
 }
 
 export const siteDiscovery = new Map([
-  ['/sitemap.xml', { contentType: 'application/xml; charset=utf-8', render: renderSitemap }],
+  ['/sitemap.xml', { contentType: 'application/xml; charset=utf-8', render: renderSitemapIndex }],
+  ...LOCALES.map(locale => [
+    `/sitemap-${locale}.xml`,
+    { contentType: 'application/xml; charset=utf-8', render: origin => renderLocaleSitemap(origin, locale) },
+  ]),
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
     render: origin => `User-agent: *\nAllow: /\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,

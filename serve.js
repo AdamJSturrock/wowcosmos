@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { loadAllLocales, localeFromPath, stripLocalePrefix } from './src/i18n.js';
 import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
 import { publishedMap } from './server/published-map.js';
@@ -13,6 +14,8 @@ import { libraryPath, merchandisePath, videosPath } from './src/library-paths.js
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
+
+await loadAllLocales(['core', 'lore', 'catalogue']);
 
 const root = new URL('./', import.meta.url);
 const contentTypes = {
@@ -57,11 +60,13 @@ createServer(async (request, response) => {
     return;
   }
 
+  const locale = localeFromPath(path);
+  const basePath = stripLocalePrefix(path);
   const discovery = siteDiscovery.get(path);
-  const policyPath = path.endsWith('/') ? path : path + '/';
-  const book = libraryBookForPath(path);
+  const policyPath = basePath.endsWith('/') ? basePath : basePath + '/';
+  const book = libraryBookForPath(basePath);
   const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
-  const entry = socialPageForPath(path === '/index.html' ? '/' : path);
+  const entry = socialPageForPath(basePath === '/index.html' ? '/' : basePath);
   const card = socialCardForPath(path);
   const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
   const extension = file.split('.').at(-1);
@@ -71,11 +76,11 @@ createServer(async (request, response) => {
       const body = discovery.render(origin);
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
     } else if (policyPages.has(policyPath)) {
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin));
-    } else if (path === merchandisePath || path === merchandisePath.slice(0, -1)) {
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin));
-    } else if (path === videosPath || path === videosPath.slice(0, -1)) {
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin));
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin, locale));
+    } else if (basePath === merchandisePath || basePath === merchandisePath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin, locale));
+    } else if (basePath === videosPath || basePath === videosPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
     } else if (cover) {
       const edition = booksById.get(cover[1]);
       const variants = downloadableCover(edition) && await localCoverVariants(edition);
@@ -85,8 +90,8 @@ createServer(async (request, response) => {
       }
       response.writeHead(200, { 'Content-Type': contentTypes.webp, 'Cache-Control': 'public, max-age=86400' })
         .end(variants[coverWidths.indexOf(Number(cover[2]))]);
-    } else if (book || path === libraryPath || path === libraryPath.slice(0, -1)) {
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, book || undefined));
+    } else if (book || basePath === libraryPath || basePath === libraryPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, book || undefined, undefined, locale));
     } else if (path === libraryIndexPath) {
       response.writeHead(200, { 'Content-Type': contentTypes.js }).end(renderLibraryIndex());
     } else if (libraryCardForPath.has(path)) {
@@ -95,13 +100,13 @@ createServer(async (request, response) => {
       response.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(buffer);
     } else if (entry) {
       const template = await readFile(new URL('index.html', root), 'utf8');
-      const page = renderSocialPage(template, entry, origin);
+      const page = renderSocialPage(template, entry, origin, locale);
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page);
     } else if (card) {
       const { renderSocialCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderSocialCard(card, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
-    } else if (/^src\/(?:audio-tours\/)?[a-z0-9-]+\.(css|js|mp3|webp)$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
+    } else if (/^src\/(?:audio-tours\/)?[a-z0-9-]+\.(css|js|mp3|webp)$/.test(file) || /^src\/i18n\/[a-z-]+\.js$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
       const buffer = await readFile(new URL(file, root));
       if (extension === 'mp3') {
         const audio = audioResponse(buffer, request.headers.range, { 'Content-Type': contentTypes.mp3 });

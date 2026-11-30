@@ -1,5 +1,6 @@
 import { createCollectionBook } from './collection-book.js';
 import { expansionById } from './expansion-timeline.js';
+import { tr } from './i18n.js';
 import { sightings, sightingAnchors, sightingAnchorClues } from './celestial-sightings-data.js';
 
 export const sightingsKey = 'wowcosmos-sightings-v2';
@@ -156,7 +157,7 @@ export function createCelestialSightings({ fleet, openHunt }) {
       if (!enabled) playing?.pause();
       saveValue(storage, soundKey, enabled ? 'on' : 'off');
     },
-    getClue: id => clueForSighting(id, progress.placements),
+    getClue: id => tr(clueForSighting(id, progress.placements)),
     nextSighting: progress.nextSighting,
     canUndoRestart: () => progress.canUndoRestart,
     restart() {
@@ -186,11 +187,12 @@ export function createCelestialSightings({ fleet, openHunt }) {
     for (const id of found) {
       if (id === 'uluu' || displayedShips.has(id)) continue;
       const ship = byId.get(id);
+      const name = tr(ship.name);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'recovered-ship';
-      button.title = ship.name;
-      button.setAttribute('aria-label', ship.name);
+      button.title = name;
+      button.setAttribute('aria-label', name);
       button.setAttribute('aria-haspopup', 'dialog');
       button.style.setProperty('--sighting-accent', ship.accent);
       const image = new Image();

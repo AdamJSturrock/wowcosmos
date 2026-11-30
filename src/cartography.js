@@ -1,3 +1,4 @@
+import { getLocale, tr } from './i18n.js';
 import { zones } from './zones.js';
 import { cities, routes, stops } from './travel.js';
 import { seaDocks, seaLanes } from './sea-lanes.js';
@@ -7,6 +8,36 @@ import {
   factions, terrain, regions, regionPaths, zoneCells, projectWorld, localPoint, polygon,
   randomFrom, routeKinds, routeCurve,
 } from './geometry.js';
+
+const oceanNames = {
+  fr: {
+    'The Veiled Sea': 'La Mer Voilée',
+    'The Great Sea': 'La Grande Mer',
+    'The Forbidding Sea': 'La Mer Interdite',
+  },
+  es: {
+    'The Veiled Sea': 'El Mar Velado',
+    'The Great Sea': 'El Mare Magnum',
+    'The Forbidding Sea': 'El Mar Adusto',
+  },
+  de: {
+    'The Veiled Sea': 'Das Verhüllte Meer',
+    'The Great Sea': 'Das Große Meer',
+    'The Forbidding Sea': 'Das Verbotene Meer',
+  },
+  it: {
+    'The Veiled Sea': 'Il Mare Velato',
+    'The Great Sea': 'Il Grande Mare',
+    'The Forbidding Sea': 'Il Mare Proibito',
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return oceanNames[locale]?.[text] || text;
+}
 
 export const zoneById = new Map(zones.map(zone => [zone.id, zone]));
 export const regionById = new Map(regions.map(region => [region.id, region]));
@@ -52,7 +83,7 @@ function compass(x, y, scale = 1) {
   </g>`;
 }
 
-function renderRegion(region, state, world) {
+function renderRegion(region, state, world, locale = getLocale()) {
   const zones = zonesByRegion.get(region.id);
   const coast = regionPaths[region.id];
   const [x, y, scale] = world ? region.world : [0, 0, 1];
@@ -64,7 +95,10 @@ function renderRegion(region, state, world) {
   }).join('');
   const hits = world
     ? ''
-    : zones.map(zone => `<g ${target('zone', zone.id, zone.name)}><title>${escape(zone.name)}</title><path class="hit" d="${cellsByRegion.get(region.id).get(zone.id)}" fill="transparent"/></g>`).join('');
+    : zones.map(zone => {
+      const name = label(zone.name, locale);
+      return `<g ${target('zone', zone.id, name)}><title>${escape(name)}</title><path class="hit" d="${cellsByRegion.get(region.id).get(zone.id)}" fill="transparent"/></g>`;
+    }).join('');
   const random = randomFrom(region.id);
   const ridges = Array.from({ length: 65 }, () => {
     const x = 190 + random() * 650;
@@ -80,7 +114,7 @@ function renderRegion(region, state, world) {
       ${hits}
     </g>
     <path class="map-decoration" d="${coast}" fill="none" stroke="#d3c594" stroke-opacity=".66" stroke-width="1.8"/>
-    ${world ? '' : zones.map(zone => `<text x="${zone.x}" y="${zone.y + 17}" class="zone-label">${escape(zone.name)}</text>`).join('')}
+    ${world ? '' : zones.map(zone => `<text x="${zone.x}" y="${zone.y + 17}" class="zone-label">${escape(label(zone.name, locale))}</text>`).join('')}
   </g>`;
 }
 
@@ -91,17 +125,18 @@ function mountain(x, y, size, light, dark, opacity = 1) {
   </g>`;
 }
 
-function pointMarker(point, x, y, context, mode, id, label) {
+function pointMarker(point, x, y, context, mode, id, showLabel, locale = getLocale()) {
   const glyph = glyphs[point.kind] || glyphs.landmark;
   const color = factions[point.faction]?.color || '#efd08d';
   const size = context === 'world' ? 7 : context === 'region' ? 7 : 11;
   const textOffset = size + 5;
-  return `<g ${target(mode, id, point.name, 'marker-target')} transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
-    <title>${escape(point.name)}</title>
+  const name = label(point.name, locale);
+  return `<g ${target(mode, id, name, 'marker-target')} transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+    <title>${escape(name)}</title>
     <circle r="${size + 6}" fill="transparent"/>
     <circle r="${size}" class="marker-shape" stroke="${color}" stroke-width="1.25" fill="#203034"/>
     <text x="0" y=".5" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="${size + 2}">${glyph}</text>
-    ${label ? `<text x="${textOffset}" y="5" class="poi-label">${escape(point.name)}</text>` : ''}
+    ${showLabel ? `<text x="${textOffset}" y="5" class="poi-label">${escape(name)}</text>` : ''}
   </g>`;
 }
 
@@ -122,22 +157,23 @@ function positionStop(stop, context, key) {
   return localPoint(stop);
 }
 
-function routeMark(route, d, active, arrow = route.directed, arrowId = 'route-arrow') {
+function routeMark(route, d, active, arrow = route.directed, arrowId = 'route-arrow', locale = getLocale()) {
   const info = routeKinds[route.mode];
   const stroke = active ? info.highlight : info.color;
-  return `<g ${target('route', route.id, route.name, 'route-target')}>
-    <title>${escape(route.name)}</title>
+  const name = label(route.name, locale);
+  return `<g ${target('route', route.id, name, 'route-target')}>
+    <title>${escape(name)}</title>
     <path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>
     <path d="${d}" fill="none" stroke="#19292b" stroke-width="${active ? 6 : 4}" stroke-linejoin="round" stroke-linecap="round" opacity=".77" pointer-events="none"/>
     <path class="route-line" d="${d}" fill="none" stroke="${stroke}" stroke-width="${active ? 3.6 : 1.9}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${info.dash}" opacity="${active ? 1 : .82}" ${arrow ? `marker-end="url(#${arrowId})"` : ''} pointer-events="none"/>
   </g>`;
 }
 
-function routeBetween(route, from, to, active) {
-  return routeMark(route, routeCurve(from, to, route.id), active);
+function routeBetween(route, from, to, active, locale = getLocale()) {
+  return routeMark(route, routeCurve(from, to, route.id), active, route.directed, 'route-arrow', locale);
 }
 
-function routeLayer(state, context, id) {
+function routeLayer(state, context, id, locale = getLocale()) {
   if (!state.routes) return '';
   return routes.map(route => {
     const start = stops[route.from];
@@ -154,7 +190,7 @@ function routeLayer(state, context, id) {
       const projected = lane.map(point => regionPoint(region, point));
       const [endX, endY] = projected.at(-1);
       const arrow = route.directed && endX >= x && endX <= x + width && endY >= y && endY <= y + height;
-      return routeMark(route, 'M' + projected.map(point => point.map(value => value.toFixed(1)).join(',')).join('L'), active, arrow);
+      return routeMark(route, 'M' + projected.map(point => point.map(value => value.toFixed(1)).join(',')).join('L'), active, arrow, 'route-arrow', locale);
     }
     // The zone diagrams have no registered shoreline. Keep the docks as
     // transport markers and show the ocean crossing on the continent/globe.
@@ -166,20 +202,20 @@ function routeLayer(state, context, id) {
       const other = regionById.get(a.region === id ? b.region : a.region);
       const current = regionById.get(id);
       const harborEdge = [other.world[0] < current.world[0] ? 148 : 840, endpoint[1] * .84 + 93];
-      return routeBetween(route, a.region === id ? from : harborEdge, b.region === id ? to : harborEdge, active);
+      return routeBetween(route, a.region === id ? from : harborEdge, b.region === id ? to : harborEdge, active, locale);
     }
     if (context === 'zone' && a.id !== b.id) {
       const endpoint = a.id === id ? from : to;
       const other = a.id === id ? b : a;
       const current = zoneById.get(id);
       const edge = [other.x < current.x ? 42 : 958, other.y < current.y ? endpoint[1] * .42 + 125 : endpoint[1] * .6 + 280];
-      return routeBetween(route, a.id === id ? from : edge, b.id === id ? to : edge, active);
+      return routeBetween(route, a.id === id ? from : edge, b.id === id ? to : edge, active, locale);
     }
-    return routeBetween(route, from, to, active);
+    return routeBetween(route, from, to, active, locale);
   }).join('');
 }
 
-function stopMarkers(state, context, id) {
+function stopMarkers(state, context, id, locale = getLocale()) {
   return Object.entries(stops).map(([key, stop]) => {
     const city = cityById.get(key);
     const zone = zoneById.get(stop.zone);
@@ -188,13 +224,13 @@ function stopMarkers(state, context, id) {
     if (!(city ? state.hubs : state.routes || state.hubs)) return '';
     const [x, y] = positionStop(stop, context, key);
     const label = context === 'zone' || (context === 'region' && Boolean(city));
-    return pointMarker(stop, x, y, context, city ? 'city' : 'stop', key, label);
+    return pointMarker(stop, x, y, context, city ? 'city' : 'stop', key, label, locale);
   }).join('');
 }
 
 const continents = regions.filter(region => region.id !== 'zephras-isle');
 
-export function drawGlobeTexture(state) {
+export function drawGlobeTexture(state, locale = getLocale()) {
   const [x, y, width, height] = textureBounds;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1280" viewBox="${textureBounds.join(' ')}" preserveAspectRatio="none">
     <defs>${defs}
@@ -208,7 +244,7 @@ export function drawGlobeTexture(state) {
       ${Array.from({ length: 11 }, (_, i) => `<path d="M${x},${y + (i + 1) * height / 12}h${width}"/>`).join('')}
       ${Array.from({ length: 23 }, (_, i) => `<path d="M${x + (i + 1) * width / 24},${y}v${height}"/>`).join('')}
     </g>
-    ${continents.map(region => renderRegion(region, state, true)).join('')}
+    ${continents.map(region => renderRegion(region, state, true, locale)).join('')}
   </svg>`;
 }
 
@@ -228,43 +264,45 @@ function globeRoutePoints(route) {
 
 const globeRoutes = routes.filter(route => route.mode !== 'airship').map(route => [route, globeRoutePoints(route)]);
 
-export function drawGlobeOverlay(state, project, width, height) {
+export function drawGlobeOverlay(state, project, width, height, locale = getLocale()) {
   const lines = state.gameArt || !state.routes ? '' : globeRoutes.map(([route, points]) => {
     const path = visiblePath(points, project);
     if (!path.includes('L')) return '';
-    return routeMark(route, path, state.route === route.id, route.directed && project(...points.at(-1))[2] > .08, 'globe-route-arrow');
+    return routeMark(route, path, state.route === route.id, route.directed && project(...points.at(-1))[2] > .08, 'globe-route-arrow', locale);
   }).join('');
   const markers = state.gameArt ? '' : Object.entries(stops).map(([key, stop]) => {
     const capital = cityById.has(key);
     if (capital ? !state.hubs : !state.routes || !seaDocks.has(key)) return '';
     const [x, y, depth] = project(...positionStop(stop, 'world', key));
     if (depth < .15) return '';
-    return pointMarker(stop, x, y, 'world', capital ? 'city' : 'stop', key, false);
+    return pointMarker(stop, x, y, 'world', capital ? 'city' : 'stop', key, false, locale);
   }).join('');
   const mobile = width < 580;
   const labels = continents.map((region, index) => {
     const world = state.gameArt ? illustratedRegionAnchor(region.id) : projectWorld(region, index === 0 ? 480 : 490, 155);
     const [x, y, depth] = project(...world);
     if (depth < .23 || x < 30 || x > width - 30 || y < 35 || y > height - 40) return '';
-    const labelWidth = (index === 0 ? 106 : 167) * (mobile ? .73 : 1);
-    const name = escape(region.name);
-    return `<g ${target('region', region.id, region.name)} transform="translate(${x},${y - 13})">
+    const text = label(region.name, locale);
+    const baseWidth = index === 0 ? 106 : 167;
+    const labelWidth = (!locale || locale === 'en' ? baseWidth : Math.max(baseWidth, text.length * 7.6 + 20)) * (mobile ? .73 : 1);
+    const name = escape(text);
+    return `<g ${target('region', region.id, text)} transform="translate(${x},${y - 13})">
       <rect width="${labelWidth}" height="25" x="${-labelWidth / 2}" y="-18" rx="12" fill="#122429ee" stroke="#a19a6e" class="hit"/>
       <text class="map-label" font-size="${mobile ? 8.5 : 11}" y="-2">${name}</text></g>`;
   }).join('');
-  const ocean = state.gameArt ? '' : [[246, 416, 'THE VEILED SEA'], [647, 434, 'THE GREAT SEA'], [961, 743, 'THE FORBIDDING SEA']]
+  const ocean = state.gameArt ? '' : [[246, 416, 'The Veiled Sea'], [647, 434, 'The Great Sea'], [961, 743, 'The Forbidding Sea']]
     .map(([wx, wy, name]) => {
       const [x, y, depth] = project(wx, wy);
-      return depth > .49 && !mobile ? `<text class="ocean-label" x="${x}" y="${y}" font-size="10">${name}</text>` : '';
+      return depth > .49 && !mobile ? `<text class="ocean-label" x="${x}" y="${y}" font-size="10">${escape(label(name, locale).toUpperCase())}</text>` : '';
     }).join('');
   return `<defs>${routeArrow('globe-route-arrow')}</defs>${ocean}${lines}${markers}${labels}`;
 }
 
-function regionMap(state, region) {
+function regionMap(state, region, locale = getLocale()) {
   return `<rect x="0" y="0" width="1000" height="900" fill="url(#water)" class="map-decoration"/>
-    ${renderRegion(region, state, false)}
-    ${routeLayer(state, 'region', region.id)}
-    ${stopMarkers(state, 'region', region.id)}
+    ${renderRegion(region, state, false, locale)}
+    ${routeLayer(state, 'region', region.id, locale)}
+    ${stopMarkers(state, 'region', region.id, locale)}
     ${compass(804, 152, .8)}`;
 }
 
@@ -310,7 +348,7 @@ function cityBlocks(seed, worldPoints, colors) {
   return `<path d="${roads}" fill="none" stroke="${colors[2]}" stroke-width="12" stroke-linejoin="round"/><path d="${roads}" fill="none" stroke="${colors[1]}" stroke-width="2" stroke-dasharray="6 2"/>${blocks}`;
 }
 
-function detailMap(state, zone, city) {
+function detailMap(state, zone, city, locale = getLocale()) {
   const current = city || zone;
   const pal = terrain[current.terrain];
   const random = randomFrom(current.id);
@@ -343,18 +381,18 @@ function detailMap(state, zone, city) {
       ${!city ? `<path d="${roads}" fill="none" stroke="#e0cb92" stroke-dasharray="4 4" opacity=".65" stroke-width="2"/>` : ''}
       <path d="${outline}" fill="url(#grain)"/>
     </g>
-    ${city || !state.routes ? '' : routeLayer(state, 'zone', zone.id)}
-    ${state.hubs && city ? city.landmarks.map((landmark, index) => pointMarker({ ...landmark, faction: city.faction, kind: 'landmark' }, ...points[index], 'city', 'landmark', String(index), true)).join('') : ''}
-    ${state.hubs && !city ? zonePoints.map(({ hub, index }) => pointMarker(hub, ...localPoint(hub, index), 'zone', 'hub', String(index), true)).join('') : ''}
-    ${city ? '' : stopMarkers(state, 'zone', zone.id)}
+    ${city || !state.routes ? '' : routeLayer(state, 'zone', zone.id, locale)}
+    ${state.hubs && city ? city.landmarks.map((landmark, index) => pointMarker({ ...landmark, faction: city.faction, kind: 'landmark' }, ...points[index], 'city', 'landmark', String(index), true, locale)).join('') : ''}
+    ${state.hubs && !city ? zonePoints.map(({ hub, index }) => pointMarker(hub, ...localPoint(hub, index), 'zone', 'hub', String(index), true, locale)).join('') : ''}
+    ${city ? '' : stopMarkers(state, 'zone', zone.id, locale)}
     ${compass(874, 101, .72)}`;
 }
 
-export function drawMap(state) {
+export function drawMap(state, locale = getLocale()) {
   if (!state.region) return '';
   const region = regionById.get(state.region);
   const zone = zoneById.get(state.zone);
   const city = cityById.get(state.city);
-  if (!zone) return regionMap(state, region);
-  return detailMap(state, zone, city);
+  if (!zone) return regionMap(state, region, locale);
+  return detailMap(state, zone, city, locale);
 }

@@ -1,5 +1,44 @@
+import { getLocale, localizePath, tr } from './i18n.js';
 import { createLibraryLink } from './library-links.js';
 import { socialDestination, socialPath } from './social-catalog.js';
+
+const shareStrings = {
+  fr: {
+    homeCaption: 'Explorez le cosmos de Warcraft dans WoWCosmos.',
+    placeCaption: name => `Explorez ${name} dans WoWCosmos.`,
+    'Text selected. Use your device’s copy command.': 'Texte sélectionné. Utilisez la commande de copie de votre appareil.',
+    'Couldn’t open device sharing. Try Copy link.': 'Impossible d’ouvrir le partage de l’appareil. Essayez Copier le lien.',
+  },
+  es: {
+    homeCaption: 'Explora el cosmos de Warcraft en WoWCosmos.',
+    placeCaption: name => `Explora ${name} en WoWCosmos.`,
+    'Text selected. Use your device’s copy command.': 'Texto seleccionado. Usa el comando de copia de tu dispositivo.',
+    'Couldn’t open device sharing. Try Copy link.': 'No se pudo abrir el menú de compartir. Prueba Copiar enlace.',
+  },
+  de: {
+    homeCaption: 'Entdecke den Warcraft-Kosmos auf WoWCosmos.',
+    placeCaption: name => `Entdecke ${name} auf WoWCosmos.`,
+    'Text selected. Use your device’s copy command.': 'Text markiert. Verwende den Kopierbefehl deines Geräts.',
+    'Couldn’t open device sharing. Try Copy link.': 'Teilen konnte nicht geöffnet werden. Versuche Link kopieren.',
+  },
+  it: {
+    homeCaption: 'Esplora il cosmo di Warcraft su WoWCosmos.',
+    placeCaption: name => `Esplora ${name} su WoWCosmos.`,
+    'Text selected. Use your device’s copy command.': 'Testo selezionato. Usa il comando di copia del tuo dispositivo.',
+    'Couldn’t open device sharing. Try Copy link.': 'Impossibile aprire la condivisione. Prova Copia link.',
+  },
+};
+
+function shareUi(text, secondary, locale = getLocale()) {
+  if (!locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  if (secondary) {
+    const alt = tr(secondary, locale);
+    if (alt !== secondary) return alt;
+  }
+  return shareStrings[locale]?.[text] || text;
+}
 
 function composeUrl(endpoint, parameters) {
   const url = new URL(endpoint);
@@ -7,11 +46,23 @@ function composeUrl(endpoint, parameters) {
   return url.href;
 }
 
-export function sharePayload(entry, origin) {
-  const path = socialPath(entry);
+export function sharePayload(entry, origin, locale = getLocale()) {
+  const basePath = socialPath(entry);
+  const path = localizePath(basePath, locale);
   const url = new URL(path, origin).href;
-  const title = path === '/' ? 'WoWCosmos' : `${entry.title} · WoWCosmos`;
-  const caption = path === '/' ? 'Explore the Warcraft cosmos in WoWCosmos.' : `Explore ${entry.title} in WoWCosmos.`;
+  const isHome = basePath === '/';
+  const entryTitle = tr(entry.title, locale);
+  const title = isHome ? 'WoWCosmos' : `${entryTitle} · WoWCosmos`;
+  let caption;
+  if (!locale || locale === 'en') {
+    caption = isHome ? 'Explore the Warcraft cosmos in WoWCosmos.' : `Explore ${entry.title} in WoWCosmos.`;
+  } else {
+    const localized = shareStrings[locale];
+    caption = isHome
+      ? (tr('Explore the Warcraft cosmos in WoWCosmos.', locale) !== 'Explore the Warcraft cosmos in WoWCosmos.'
+        ? tr('Explore the Warcraft cosmos in WoWCosmos.', locale) : localized?.homeCaption || 'Explore the Warcraft cosmos in WoWCosmos.')
+      : (localized?.placeCaption(entryTitle) || `Explore ${entryTitle} in WoWCosmos.`);
+  }
   const tags = entry.hashtags.map(tag => `#${tag}`).join(' ');
   const post = [caption, url, tags].join('\n');
   return {
@@ -78,26 +129,26 @@ export function createAtlasShare(root, getHash) {
     panel.scrollIntoView({ block: 'nearest' });
   });
 
-  async function copy(key, message) {
+  async function copy(key, message, fallbackKey) {
     const payload = current;
     const value = payload[key];
     try {
       await navigator.clipboard.writeText(value);
       if (current !== payload) return;
       resetFeedback();
-      status.textContent = message;
+      status.textContent = shareUi(message, fallbackKey);
     } catch {
       if (current !== payload) return;
       selection.value = value;
       selection.hidden = false;
       selection.focus();
       selection.select();
-      status.textContent = 'Text selected. Use your device’s copy command.';
+      status.textContent = shareUi('Text selected. Use your device’s copy command.');
     }
   }
 
-  root.querySelector('[data-share="link"]').addEventListener('click', () => copy('url', 'Link copied.'));
-  root.querySelector('[data-share="post"]').addEventListener('click', () => copy('post', 'Post copied.'));
+  root.querySelector('[data-share="link"]').addEventListener('click', () => copy('url', 'Link copied.', 'Link copied'));
+  root.querySelector('[data-share="post"]').addEventListener('click', () => copy('post', 'Post copied.', 'Post copied'));
   native.addEventListener('click', async () => {
     const payload = current;
     try {
@@ -105,7 +156,7 @@ export function createAtlasShare(root, getHash) {
       if (current === payload) close(true);
     } catch (error) {
       if (current === payload && error.name !== 'AbortError') {
-        status.textContent = 'Couldn’t open device sharing. Try Copy link.';
+        status.textContent = shareUi('Couldn’t open device sharing. Try Copy link.');
       }
     }
   });

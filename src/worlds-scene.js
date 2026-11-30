@@ -1,3 +1,4 @@
+import { getLocale, tr } from './i18n.js';
 import { addWorldsBrowser } from './worlds-browser.js';
 import { atlasRoute, atlasUrl } from './atlas-url.js';
 import { addAzerothSkyEvents } from './azeroth-sky-events.js';
@@ -20,6 +21,308 @@ import { addTitanAtlas, pantheon, titanLayout } from './titan-atlas.js';
 import { drawWorldConnections, projectWorldLayout, worldDepthIndex } from './worlds-camera.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { addStellarLayout, paintStellarFocus, stellarLayout } from './worlds-stellar-layout.js';
+
+const worldsUi = {
+  fr: {
+    'The worldsoul': 'L’âme-monde',
+    'Shattered Draenor': 'Draenor brisée',
+    'Draenei homeworld': 'Monde natal des draeneï',
+    'Legion prison world': 'Monde-prison de la Légion',
+    'Priest Order Hall': 'Domaine de classe des prêtres',
+    'The Shattered Abyss': 'L’Abîme brisé',
+    'Timeways · Tanaris': 'Voies temporelles · Tanaris',
+    'Above Stormheim': 'Au-dessus de Tornheim',
+    'Helya’s realm': 'Royaume d’Helya',
+    'Elemental Plane of Fire': 'Plan élémentaire du Feu',
+    'Elemental Plane of Water': 'Plan élémentaire de l’Eau',
+    'Zephras Isle · Plane of Air': 'Île Zéphras · Plan de l’Air',
+    'Elemental Plane of Air': 'Plan élémentaire de l’Air',
+    'Elemental Plane of Earth': 'Plan élémentaire de la Terre',
+    'Shattered homeworld': 'Monde natal brisé',
+    'Ulduar Observatory': 'Observatoire d’Ulduar',
+    'Terrestrial Watchtower · Halls of Lightning': 'Tour de guet terrestre · Salles de Foudre',
+    'Close observatory': 'Fermer l’observatoire',
+    'Open full Ulduar hologram image in a new tab': 'Ouvrir l’hologramme d’Ulduar dans un nouvel onglet',
+    'The three large bodies around Azeroth’s projection are unidentified. Their orbits are unknown.': 'Les trois grands corps autour de la projection d’Azeroth ne sont pas identifiés. Leurs orbites sont inconnues.',
+    'Unidentified bodies in the display': 'Corps non identifiés dans l’affichage',
+    'Pale green body': 'Corps vert pâle',
+    'Violet ringed body': 'Corps annelé violet',
+    'Blue ringed body': 'Corps annelé bleu',
+    'Open full celestial display image in a new tab': 'Ouvrir l’affichage céleste dans un nouvel onglet',
+    'In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.': 'Dans cet affichage séparé, quatre grands globes et plusieurs corps plus petits flottent sous un champ de constellations. Leurs identités et leur lien avec Azeroth sont inconnus.',
+    'Open Caverns of Time sky image': 'Ouvrir l’image du ciel des Grottes du temps',
+    'The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.': 'Le ciel des Grottes du temps montre plusieurs corps, dont un muni d’anneaux. Leurs noms sont inconnus.',
+    'Find Ulduar in The Storm Peaks': 'Trouver Ulduar aux Pics Foudroyés',
+    'Terrestrial Watchtower': 'Tour de guet terrestre',
+    'Blizzard’s dungeon guide': 'Guide des donjons de Blizzard',
+    Sun: 'Soleil',
+    'Sun lore': 'Histoire du Soleil',
+    'Cosmic realm': 'Royaume cosmique',
+    'Star of Azeroth': 'Étoile d’Azeroth',
+    'Worlds overlays': 'Couches des mondes',
+    'Map tools': 'Outils de carte',
+    'Legion Invasion Point': 'Point d’invasion de la Légion',
+    'Legion invasion point': 'Point d’invasion de la Légion',
+    'The globe wraps the visible side around both hemispheres.': 'Le globe enveloppe le côté visible sur les deux hémisphères.',
+    'Record sighting': 'Enregistrer l’observation',
+    'Explore Elunaria’s approach': 'Explorer l’approche d’Élunaria',
+    'Open the map': 'Ouvrir la carte',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'La Grande Ténèbre de l’Au-delà. Utilisez les flèches pour orbiter, + ou − pour zoomer et Origine pour réinitialiser.',
+    'Shadowmoon omens': 'Présages d’Ombrelune',
+    'Read Draenor’s Shadowmoon omens': 'Lire les présages d’Ombrelune de Draenor',
+    'Close Cosmic Forces': 'Fermer les Forces cosmiques',
+    'Select a force or element to explore its connections.': 'Sélectionnez une force ou un élément pour explorer ses liens.',
+    Reality: 'Réalité',
+    'The Great Dark Beyond': 'La Grande Ténèbre de l’Au-delà',
+    Light: 'Lumière',
+    Holy: 'Sacré',
+    Life: 'Vie',
+    Nature: 'Nature',
+    Disorder: 'Désordre',
+    Fel: 'Gangrène',
+    Order: 'Ordre',
+    Arcane: 'Arcane',
+    Death: 'Mort',
+    Necromantic: 'Nécromancie',
+    Shadow: 'Ombre',
+    Void: 'Vide',
+    Spirit: 'Esprit',
+    Decay: 'Décomposition',
+    'Chronicle Volume I': 'Chronique, Volume I',
+    'Cosmology plate': 'Planche de cosmologie',
+    '← Back to worlds': '← Retour aux mondes',
+    'Bring the moons together': 'Rapprocher les lunes',
+    'Read about “The Embrace”': 'Lire sur « L’Étreinte »',
+    'The Embrace': 'L’Étreinte',
+    'The red moon': 'La lune rouge',
+  },
+  es: {
+    'The worldsoul': 'El alma del mundo',
+    'Shattered Draenor': 'Draenor fragmentado',
+    'Draenei homeworld': 'Mundo natal draenei',
+    'Legion prison world': 'Mundo prisión de la Legión',
+    'Priest Order Hall': 'Sede de clase de Sacerdote',
+    'The Shattered Abyss': 'El Abismo Quebrado',
+    'Timeways · Tanaris': 'Sendas del Tiempo · Tanaris',
+    'Above Stormheim': 'Sobre Tormenheim',
+    'Helya’s realm': 'Reino de Helya',
+    'Elemental Plane of Fire': 'Plano elemental del Fuego',
+    'Elemental Plane of Water': 'Plano elemental del Agua',
+    'Zephras Isle · Plane of Air': 'Isla Zefras · Plano del Aire',
+    'Elemental Plane of Air': 'Plano elemental del Aire',
+    'Elemental Plane of Earth': 'Plano elemental de la Tierra',
+    'Shattered homeworld': 'Mundo natal fragmentado',
+    'Ulduar Observatory': 'Observatorio de Ulduar',
+    'Terrestrial Watchtower · Halls of Lightning': 'Atalaya Terrestre · Cámaras de Relámpagos',
+    'Close observatory': 'Cerrar observatorio',
+    'Open full Ulduar hologram image in a new tab': 'Abrir imagen completa del holograma de Ulduar en una nueva pestaña',
+    'The three large bodies around Azeroth’s projection are unidentified. Their orbits are unknown.': 'Los tres grandes cuerpos alrededor de la proyección de Azeroth no están identificados. Sus órbitas son desconocidas.',
+    'Unidentified bodies in the display': 'Cuerpos no identificados en la exhibición',
+    'Pale green body': 'Cuerpo verde pálido',
+    'Violet ringed body': 'Cuerpo violeta con anillos',
+    'Blue ringed body': 'Cuerpo azul con anillos',
+    'Open full celestial display image in a new tab': 'Abrir imagen completa del cielo en una nueva pestaña',
+    'In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.': 'En esta exhibición aparte, cuatro grandes globos y varios cuerpos menores flotan bajo un campo de constelaciones. Se desconocen sus identidades y relación con Azeroth.',
+    'Open Caverns of Time sky image': 'Abrir imagen del cielo de las Cavernas del Tiempo',
+    'The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.': 'El cielo de las Cavernas del Tiempo muestra varios cuerpos, incluido uno con anillos. Sus nombres son desconocidos.',
+    'Find Ulduar in The Storm Peaks': 'Buscar Ulduar en Las Cumbres Tormentosas',
+    'Terrestrial Watchtower': 'Atalaya Terrestre',
+    'Blizzard’s dungeon guide': 'Guía de mazmorras de Blizzard',
+    Sun: 'Sol',
+    'Sun lore': 'Historia del Sol',
+    'Cosmic realm': 'Reino cósmico',
+    'Star of Azeroth': 'Estrella de Azeroth',
+    'Worlds overlays': 'Capas de mundos',
+    'Map tools': 'Herramientas del mapa',
+    'Legion Invasion Point': 'Punto de invasión de la Legión',
+    'Legion invasion point': 'Punto de invasión de la Legión',
+    'The globe wraps the visible side around both hemispheres.': 'El globo envuelve el lado visible en ambos hemisferios.',
+    'Record sighting': 'Registrar avistamiento',
+    'Explore Elunaria’s approach': 'Explorar la aproximación a Elunaria',
+    'Open the map': 'Abrir el mapa',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'La Gran Oscuridad del Más Allá. Usa las flechas para orbitar, + o − para hacer zoom e Inicio para restablecer.',
+    'Shadowmoon omens': 'Presagios Sombraluna',
+    'Read Draenor’s Shadowmoon omens': 'Leer los presagios Sombraluna de Draenor',
+    'Close Cosmic Forces': 'Cerrar Fuerzas cósmicas',
+    'Select a force or element to explore its connections.': 'Selecciona una fuerza o elemento para explorar sus conexiones.',
+    Reality: 'Realidad',
+    'The Great Dark Beyond': 'La Gran Oscuridad del Más Allá',
+    Light: 'Luz',
+    Holy: 'Sagrado',
+    Life: 'Vida',
+    Nature: 'Naturaleza',
+    Disorder: 'Desorden',
+    Fel: 'Vil',
+    Order: 'Orden',
+    Arcane: 'Arcano',
+    Death: 'Muerte',
+    Necromantic: 'Nigromancia',
+    Shadow: 'Sombra',
+    Void: 'Vacío',
+    Spirit: 'Espíritu',
+    Decay: 'Putrefacción',
+    'Chronicle Volume I': 'Crónicas, Volumen I',
+    'Cosmology plate': 'Lámina de cosmología',
+    '← Back to worlds': '← Volver a los mundos',
+    'Bring the moons together': 'Acercar las lunas',
+    'Read about “The Embrace”': 'Leer sobre «El Abrazo»',
+    'The Embrace': 'El Abrazo',
+    'The red moon': 'La luna roja',
+  },
+  de: {
+    'The worldsoul': 'Die Weltenseele',
+    'Shattered Draenor': 'Zerschmettertes Draenor',
+    'Draenei homeworld': 'Heimatwelt der Draenei',
+    'Legion prison world': 'Gefängniswelt der Legion',
+    'Priest Order Hall': 'Ordenshalle der Priester',
+    'The Shattered Abyss': 'Der Zersplitterte Abgrund',
+    'Timeways · Tanaris': 'Zeitwege · Tanaris',
+    'Above Stormheim': 'Über Sturmheim',
+    'Helya’s realm': 'Helyas Reich',
+    'Elemental Plane of Fire': 'Elementarebene des Feuers',
+    'Elemental Plane of Water': 'Elementarebene des Wassers',
+    'Zephras Isle · Plane of Air': 'Insel Zephras · Ebene der Luft',
+    'Elemental Plane of Air': 'Elementarebene der Luft',
+    'Elemental Plane of Earth': 'Elementarebene der Erde',
+    'Shattered homeworld': 'Zerschmetterte Heimatwelt',
+    'Ulduar Observatory': 'Observatorium von Ulduar',
+    'Terrestrial Watchtower · Halls of Lightning': 'Irdischer Wachturm · Hallen der Blitze',
+    'Close observatory': 'Observatorium schließen',
+    'Open full Ulduar hologram image in a new tab': 'Vollständiges Ulduar-Hologramm in neuem Tab öffnen',
+    'The three large bodies around Azeroth’s projection are unidentified. Their orbits are unknown.': 'Die drei großen Körper um Azeroths Projektion sind nicht identifiziert. Ihre Umlaufbahnen sind unbekannt.',
+    'Unidentified bodies in the display': 'Unbekannte Körper in der Darstellung',
+    'Pale green body': 'Blassgrüner Körper',
+    'Violet ringed body': 'Violetter beringter Körper',
+    'Blue ringed body': 'Blauer beringter Körper',
+    'Open full celestial display image in a new tab': 'Vollständige Himmelsdarstellung in neuem Tab öffnen',
+    'In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.': 'In dieser separaten Darstellung schweben vier große Kugeln und mehrere kleinere Körper unter einem Sternbildfeld. Ihre Identität und Beziehung zu Azeroth sind unbekannt.',
+    'Open Caverns of Time sky image': 'Himmel der Höhlen der Zeit öffnen',
+    'The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.': 'Der Himmel der Höhlen der Zeit zeigt mehrere Körper, darunter einen mit Ringen. Ihre Namen sind unbekannt.',
+    'Find Ulduar in The Storm Peaks': 'Ulduar in den Sturmgipfeln finden',
+    'Terrestrial Watchtower': 'Irdischer Wachturm',
+    'Blizzard’s dungeon guide': 'Blizzards Dungeonkompendium',
+    Sun: 'Sonne',
+    'Sun lore': 'Überlieferung der Sonne',
+    'Cosmic realm': 'Kosmisches Reich',
+    'Star of Azeroth': 'Stern von Azeroth',
+    'Worlds overlays': 'Welten-Ebenen',
+    'Map tools': 'Kartenwerkzeuge',
+    'Legion Invasion Point': 'Invasionspunkt der Legion',
+    'Legion invasion point': 'Invasionspunkt der Legion',
+    'The globe wraps the visible side around both hemispheres.': 'Der Globus hüllt beide Hemisphären mit der sichtbaren Seite ein.',
+    'Record sighting': 'Sichtung aufzeichnen',
+    'Explore Elunaria’s approach': 'Anflug auf Elunaria erkunden',
+    'Open the map': 'Karte öffnen',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'Die Großen Dunklen Weiten. Pfeiltasten zum Kreisen, + oder − zum Zoomen und Pos1 zum Zurücksetzen.',
+    'Shadowmoon omens': 'Omen des Schattenmonds',
+    'Read Draenor’s Shadowmoon omens': 'Draenors Schattenmond-Omen lesen',
+    'Close Cosmic Forces': 'Kosmische Kräfte schließen',
+    'Select a force or element to explore its connections.': 'Wähle eine Kraft oder ein Element, um die Verbindungen zu erkunden.',
+    Reality: 'Realität',
+    'The Great Dark Beyond': 'Die Großen Dunklen Weiten',
+    Light: 'Licht',
+    Holy: 'Heilig',
+    Life: 'Leben',
+    Nature: 'Natur',
+    Disorder: 'Unordnung',
+    Fel: 'Teufelsmagie',
+    Order: 'Ordnung',
+    Arcane: 'Arkan',
+    Death: 'Tod',
+    Necromantic: 'Nekromantisch',
+    Shadow: 'Schatten',
+    Void: 'Leere',
+    Spirit: 'Geist',
+    Decay: 'Verfall',
+    'Chronicle Volume I': 'Chroniken, Band 1',
+    'Cosmology plate': 'Kosmologie-Tafel',
+    '← Back to worlds': '← Zurück zu den Welten',
+    'Bring the moons together': 'Monde zusammenführen',
+    'Read about “The Embrace”': 'Über „Die Umarmung“ lesen',
+    'The Embrace': 'Die Umarmung',
+    'The red moon': 'Der rote Mond',
+  },
+  it: {
+    'The worldsoul': 'L’Anima del Mondo',
+    'Shattered Draenor': 'Draenor frantumata',
+    'Draenei homeworld': 'Mondo natale dei draenei',
+    'Legion prison world': 'Mondo-prigione della Legione',
+    'Priest Order Hall': 'Enclave di Classe dei Sacerdoti',
+    'The Shattered Abyss': 'L’Abisso Infranto',
+    'Timeways · Tanaris': 'Vie del Tempo · Tanaris',
+    'Above Stormheim': 'Sopra Stromheim',
+    'Helya’s realm': 'Regno di Helya',
+    'Elemental Plane of Fire': 'Piano Elementale del Fuoco',
+    'Elemental Plane of Water': 'Piano Elementale dell’Acqua',
+    'Zephras Isle · Plane of Air': 'Isola di Zefras · Piano dell’Aria',
+    'Elemental Plane of Air': 'Piano Elementale dell’Aria',
+    'Elemental Plane of Earth': 'Piano Elementale della Terra',
+    'Shattered homeworld': 'Mondo natale frantumato',
+    'Ulduar Observatory': 'Osservatorio di Ulduar',
+    'Terrestrial Watchtower · Halls of Lightning': 'Torre di Guardia Terrestre · Sale del Fulmine',
+    'Close observatory': 'Chiudi osservatorio',
+    'Open full Ulduar hologram image in a new tab': 'Apri l’ologramma completo di Ulduar in una nuova scheda',
+    'The three large bodies around Azeroth’s projection are unidentified. Their orbits are unknown.': 'I tre grandi corpi attorno alla proiezione di Azeroth non sono identificati. Le loro orbite sono sconosciute.',
+    'Unidentified bodies in the display': 'Corpi non identificati nella mostra',
+    'Pale green body': 'Corpo verde pallido',
+    'Violet ringed body': 'Corpo viola ad anelli',
+    'Blue ringed body': 'Corpo blu ad anelli',
+    'Open full celestial display image in a new tab': 'Apri l’immagine celeste completa in una nuova scheda',
+    'In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.': 'In questa esposizione separata, quattro grandi globi e diversi corpi più piccoli fluttuano sotto un campo di costellazioni. Identità e legame con Azeroth sono sconosciuti.',
+    'Open Caverns of Time sky image': 'Apri l’immagine del cielo delle Caverne del Tempo',
+    'The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.': 'Il cielo delle Caverne del Tempo mostra diversi corpi, incluso uno con anelli. I loro nomi sono sconosciuti.',
+    'Find Ulduar in The Storm Peaks': 'Trova Ulduar nelle Cime Tempestose',
+    'Terrestrial Watchtower': 'Torre di Guardia Terrestre',
+    'Blizzard’s dungeon guide': 'Guida alle spedizioni di Blizzard',
+    Sun: 'Sole',
+    'Sun lore': 'Storia del Sole',
+    'Cosmic realm': 'Regno cosmico',
+    'Star of Azeroth': 'Stella di Azeroth',
+    'Worlds overlays': 'Livelli dei mondi',
+    'Map tools': 'Strumenti mappa',
+    'Legion Invasion Point': 'Punto d’Invasione della Legione',
+    'Legion invasion point': 'Punto d’invasione della Legione',
+    'The globe wraps the visible side around both hemispheres.': 'Il globo avvolge entrambi gli emisferi con il lato visibile.',
+    'Record sighting': 'Registra avvistamento',
+    'Explore Elunaria’s approach': 'Esplora l’avvicinamento a Elunaria',
+    'Open the map': 'Apri la mappa',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'La Grande Oscurità. Usa le frecce per orbitare, + o − per ingrandire e Inizio per reimpostare.',
+    'Shadowmoon omens': 'Presagi di Torvaluna',
+    'Read Draenor’s Shadowmoon omens': 'Leggi i presagi di Torvaluna di Draenor',
+    'Close Cosmic Forces': 'Chiudi Forze cosmiche',
+    'Select a force or element to explore its connections.': 'Seleziona una forza o un elemento per esplorarne le connessioni.',
+    Reality: 'Realtà',
+    'The Great Dark Beyond': 'La Grande Oscurità',
+    Light: 'Luce',
+    Holy: 'Sacro',
+    Life: 'Vita',
+    Nature: 'Natura',
+    Disorder: 'Disordine',
+    Fel: 'Vile',
+    Order: 'Ordine',
+    Arcane: 'Arcano',
+    Death: 'Morte',
+    Necromantic: 'Negromanzia',
+    Shadow: 'Ombra',
+    Void: 'Vuoto',
+    Spirit: 'Spirito',
+    Decay: 'Decadimento',
+    'Chronicle Volume I': 'Cronache, Volume I',
+    'Cosmology plate': 'Tavola cosmologica',
+    '← Back to worlds': '← Torna ai mondi',
+    'Bring the moons together': 'Avvicina le lune',
+    'Read about “The Embrace”': 'Leggi su «L’Abbraccio»',
+    'The Embrace': 'L’Abbraccio',
+    'The red moon': 'La luna rossa',
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return worldsUi[locale]?.[text] || text;
+}
 
 const choices = [
   { id: 'azeroth', name: 'Azeroth', story: 'The worldsoul', seed: 37 },
@@ -238,7 +541,7 @@ function addObservatory(element) {
   launcher.className = 'worlds-observatory';
   launcher.type = 'button';
   launcher.setAttribute('aria-haspopup', 'dialog');
-  launcher.textContent = 'Ulduar Observatory';
+  launcher.textContent = label('Ulduar Observatory');
 
   const dialog = document.createElement('dialog');
   dialog.className = 'worlds-observatory-dialog';
@@ -246,36 +549,36 @@ function addObservatory(element) {
   dialog.innerHTML = `
     <header>
       <div>
-        <h2 id="worlds-observatory-title">Ulduar Observatory</h2>
-        <p>Terrestrial Watchtower · Halls of Lightning</p>
+        <h2 id="worlds-observatory-title">${label('Ulduar Observatory')}</h2>
+        <p>${label('Terrestrial Watchtower · Halls of Lightning')}</p>
       </div>
-      <form method="dialog"><button type="submit" aria-label="Close observatory" autofocus>×</button></form>
+      <form method="dialog"><button type="submit" aria-label="${label('Close observatory')}" autofocus>×</button></form>
     </header>
-    <a class="worlds-observatory-image" href="${image}" target="_blank" rel="noopener" aria-label="Open full Ulduar hologram image in a new tab">
+    <a class="worlds-observatory-image" href="${image}" target="_blank" rel="noopener" aria-label="${label('Open full Ulduar hologram image in a new tab')}">
       <img src="${image}" width="1100" height="500" loading="lazy" alt="Ulduar's glowing Azeroth projection with green, violet and blue bodies in the surrounding arches">
     </a>
-    <p>The three large bodies around Azeroth’s projection are unidentified. Their orbits are unknown.</p>
-    <ul class="worlds-observatory-bodies" aria-label="Unidentified bodies in the display">
-      <li><span aria-hidden="true"></span>Pale green body</li>
-      <li><span aria-hidden="true"></span>Violet ringed body</li>
-      <li><span aria-hidden="true"></span>Blue ringed body</li>
+    <p>${label('The three large bodies around Azeroth’s projection are unidentified. Their orbits are unknown.')}</p>
+    <ul class="worlds-observatory-bodies" aria-label="${label('Unidentified bodies in the display')}">
+      <li><span aria-hidden="true"></span>${label('Pale green body')}</li>
+      <li><span aria-hidden="true"></span>${label('Violet ringed body')}</li>
+      <li><span aria-hidden="true"></span>${label('Blue ringed body')}</li>
     </ul>
     <figure class="worlds-observatory-display">
-      <a class="worlds-observatory-image" href="${celestialDisplay}" target="_blank" rel="noopener" aria-label="Open full celestial display image in a new tab">
+      <a class="worlds-observatory-image" href="${celestialDisplay}" target="_blank" rel="noopener" aria-label="${label('Open full celestial display image in a new tab')}">
         <img src="${celestialDisplay}" width="1920" height="1080" loading="lazy" alt="Four large blue, orange, violet and pale globes float beneath constellations alongside smaller spheres">
       </a>
-      <figcaption>In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.</figcaption>
+      <figcaption>${label('In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.')}</figcaption>
     </figure>
     <figure class="worlds-observatory-display">
-      <a class="worlds-observatory-image" href="${caverns}" target="_blank" rel="noopener" aria-label="Open Caverns of Time sky image">
+      <a class="worlds-observatory-image" href="${caverns}" target="_blank" rel="noopener" aria-label="${label('Open Caverns of Time sky image')}">
         <img src="${caverns}" loading="lazy" alt="Purple and red celestial bodies and a large ringed body against a star field">
       </a>
-      <figcaption>The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.</figcaption>
+      <figcaption>${label('The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.')}</figcaption>
     </figure>
     <footer>
-      <a href="${atlasUrl('#retail/northrend/the-storm-peaks')}">Find Ulduar in The Storm Peaks</a>
-      <a href="https://warcraft.wiki.gg/wiki/Terrestrial_Watchtower" target="_blank" rel="noopener">Terrestrial Watchtower ↗</a>
-      <a href="https://worldofwarcraft.blizzard.com/en-us/news/24165125/take-a-timewalk-through-turbulent-timeways" target="_blank" rel="noopener">Blizzard’s dungeon guide ↗</a>
+      <a href="${atlasUrl('#retail/northrend/the-storm-peaks')}">${label('Find Ulduar in The Storm Peaks')}</a>
+      <a href="https://warcraft.wiki.gg/wiki/Terrestrial_Watchtower" target="_blank" rel="noopener">${label('Terrestrial Watchtower')} ↗</a>
+      <a href="https://worldofwarcraft.blizzard.com/en-us/news/24165125/take-a-timewalk-through-turbulent-timeways" target="_blank" rel="noopener">${label('Blizzard’s dungeon guide')} ↗</a>
     </footer>`;
   launcher.addEventListener('click', () => dialog.showModal());
   element.append(launcher, dialog);
@@ -313,7 +616,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   worldObjects.className = 'worlds-objects';
   element.append(background, connections);
   element.tabIndex = 0;
-  element.setAttribute('aria-label', 'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.');
+  element.setAttribute('aria-label', label('Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.'));
   const nether = document.createElement('div');
   nether.className = 'worlds-nether';
   const netherArt = createBody('worlds-nether-sky');
@@ -327,7 +630,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const netherName = document.createElement('button');
   netherName.type = 'button';
   netherName.className = 'worlds-nether-label';
-  netherName.textContent = twistingNetherLore.name;
+  netherName.textContent = label(twistingNetherLore.name);
   netherName.hidden = true;
   netherName.addEventListener('click', () => detail.show(twistingNetherLore, netherName));
   nether.append(netherAtmosphere);
@@ -336,10 +639,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const sun = document.createElement('button');
   sun.className = 'worlds-sun';
   sun.type = 'button';
-  sun.title = 'Sun lore';
+  sun.title = label('Sun lore');
   const sunArt = createBody('worlds-object');
   const sunLabel = document.createElement('span');
-  sunLabel.textContent = 'Sun';
+  sunLabel.textContent = label('Sun');
   sun.append(sunArt, sunLabel);
   worldObjects.append(sun);
   sun.addEventListener('click', () => detail.show(azerothSunLore, sun));
@@ -386,7 +689,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const onBack = inspectorHistory('moon', info.id, updateUrl);
     detail.show({
       ...info, category: 'Moon of Azeroth', rotatable: true, illustratedSurface: true,
-      note: 'The globe wraps the visible side around both hemispheres.',
+      note: label('The globe wraps the visible side around both hemispheres.'),
       stop: inspector.close, refresh: inspector.refresh,
       render: () => inspector.open(info.id, directions.get(info.id)),
       onBack,
@@ -401,7 +704,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const recordOnOpen = canRecord && (updateUrl || !found.length);
     const record = () => sightings.collect('uluu', detail.element.querySelector('.celestial-close'));
     const openChart = canRecord && !recordOnOpen ? {
-      label: 'Record sighting',
+      label: label('Record sighting'),
       select() {
         detail.element.querySelector('.celestial-actions button')?.remove();
         record();
@@ -429,37 +732,40 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }
   const satellites = moons.map(info => {
     const { id, name } = info;
+    const localized = label(name);
     const moon = document.createElement('button');
     moon.type = 'button';
     moon.className = 'worlds-moon';
     moon.dataset.moon = id;
-    moon.title = `${name} · Moon of Azeroth`;
-    moon.setAttribute('aria-label', `Explore ${name}, moon of Azeroth`);
+    moon.title = `${localized} · ${label('Moon of Azeroth')}`;
+    moon.setAttribute('aria-label', `${localized} · ${label('Moon of Azeroth')}`);
     const disc = createBody('worlds-moon-disc', 104);
-    const label = document.createElement('span');
-    label.textContent = name;
-    moon.append(disc, label);
+    const discLabel = document.createElement('span');
+    discLabel.textContent = localized;
+    moon.append(disc, discLabel);
     moon.addEventListener('click', () => selectMoon(info, moon));
     worldObjects.append(moon);
     return { id, button: moon, globe: disc };
   });
 
   const bodies = choices.map(({ id, name, story, seed }) => {
+    const localizedName = label(name);
+    const localizedStory = story ? label(story) : '';
     const button = document.createElement('button');
     button.className = 'worlds-body';
     button.type = 'button';
     button.dataset.world = id;
-    button.setAttribute('aria-label', name);
+    button.setAttribute('aria-label', localizedName);
     const globe = createBody('worlds-object');
-    const label = document.createElement('span');
-    label.className = 'worlds-name';
-    label.textContent = name;
+    const nameLabel = document.createElement('span');
+    nameLabel.className = 'worlds-name';
+    nameLabel.textContent = localizedName;
     const subtitle = document.createElement('span');
     subtitle.className = 'worlds-story';
-    subtitle.textContent = story || '';
+    subtitle.textContent = localizedStory;
     const sighting = id === 'mardum' ? createBody('worlds-mardum-sighting') : undefined;
     if (sighting) button.append(sighting);
-    button.append(globe, label);
+    button.append(globe, nameLabel);
     if (story) button.append(subtitle);
     button.addEventListener('click', () => onSelect(id));
     worldObjects.append(button);
@@ -478,13 +784,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const cleaved = entry.surface?.style === 'cleaved';
     const rotatable = cleaved || hasDistantWorldSurface(entry);
     detail.show({
-      id, name: entry.name, category: entry.kind + ' · ' + entry.realm, description: entry.description,
+      id, name: entry.name, category: label(entry.kind) + ' · ' + label(entry.realm), description: entry.description,
       illustratedSurface: rotatable || entry.surface?.style === 'fragment',
-      note: [entry.surface?.notes, placement?.note, entry.development].filter(Boolean).join(' '),
+      note: [label(entry.surface?.notes), label(placement?.note), label(entry.development)].filter(Boolean).join(' '),
       sources: [entry.source, ...(entry.references || [])],
       onBack,
       openChart: hasChart ? {
-        label: id === 'elunaria' ? 'Explore Elunaria’s approach' : 'Open the map',
+        label: label(id === 'elunaria' ? 'Explore Elunaria’s approach' : 'Open the map'),
         select() {
           detail.close(false, true, () => onSelect(map, trigger));
         },
@@ -505,11 +811,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const positionStars = addStellarLayout(worldObjects, { openRecord: selectSky, openWorld: selectDistant });
   const tools = document.createElement('div');
   tools.className = 'worlds-tools';
-  tools.setAttribute('aria-label', 'Worlds overlays');
+  tools.setAttribute('aria-label', label('Worlds overlays'));
   const moreTools = document.createElement('button');
   moreTools.type = 'button';
   moreTools.className = 'worlds-tools-more';
-  moreTools.textContent = 'Map tools';
+  moreTools.textContent = label('Map tools');
   moreTools.setAttribute('aria-expanded', 'false');
   moreTools.addEventListener('click', () => {
     const open = tools.toggleAttribute('data-expanded');
@@ -519,7 +825,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   labelToggle.type = 'button';
   labelToggle.className = 'labels-toggle';
   labelToggle.id = 'worlds-labels-toggle';
-  labelToggle.textContent = 'Labels';
+  labelToggle.textContent = label('Labels');
   tools.append(moreTools, labelToggle, relations.launcher, observatory);
   element.append(tools);
   const skyEvents = addAzerothSkyEvents(element);
@@ -530,7 +836,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const resetView = document.createElement('button');
   resetView.type = 'button';
   resetView.className = 'worlds-camera-reset';
-  resetView.textContent = 'Reset view';
+  resetView.textContent = label('Reset view');
   resetView.hidden = true;
   resetView.addEventListener('click', () => {
     Object.assign(camera, cameraHome);
@@ -539,15 +845,16 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
   tools.prepend(resetView);
   const rifts = legionInvasionCharts.map(({ id, name, terrain, image }) => {
+    const localized = label(name);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'worlds-rift';
     button.dataset.rift = id;
-    button.setAttribute('aria-label', `${name} · Legion Invasion Point`);
-    button.title = `${name} · ${terrain}`;
-    const label = document.createElement('span');
-    label.textContent = name;
-    button.append(label);
+    button.setAttribute('aria-label', `${localized} · ${label('Legion Invasion Point')}`);
+    button.title = `${localized} · ${label(terrain)}`;
+    const riftLabel = document.createElement('span');
+    riftLabel.textContent = localized;
+    button.append(riftLabel);
     attachInvasionSurface(button, id);
     button.addEventListener('click', () => onSelect(id));
     worldObjects.append(button);
@@ -556,6 +863,43 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const titanAtlas = addTitanAtlas(worldObjects, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons);
   const { bodies: titans } = titanAtlas;
   const browser = addWorldsBrowser(element, syncMotion);
+  if (getLocale() !== 'en') {
+    relations.launcher.textContent = label('Cosmic forces');
+    skyEvents.launcher.textContent = label('Azeroth’s sky');
+    const localizeNode = node => {
+      for (const attr of ['aria-label', 'title']) {
+        const value = node.getAttribute?.(attr);
+        if (value) node.setAttribute(attr, label(value));
+      }
+      for (const child of node.childNodes) {
+        if (child.nodeType === 3 && child.textContent.trim()) {
+          const text = child.textContent;
+          const arrow = text.match(/(\s*[↗›←]\s*)$/)?.[0] || '';
+          const core = arrow ? text.slice(0, -arrow.length) : text;
+          const prefix = core.match(/^(\s*←\s*)/)?.[0] || '';
+          const body = prefix ? core.slice(prefix.length) : core;
+          child.textContent = prefix + label(body) + arrow;
+        }
+      }
+    };
+    const localizeTree = root => {
+      localizeNode(root);
+      root.querySelectorAll('*').forEach(localizeNode);
+    };
+    for (const root of [worldObjects, element.querySelector('.worlds-cosmology'), element.querySelector('.azeroth-sky-events')]) {
+      if (root) localizeTree(root);
+    }
+    for (const dynamic of [element.querySelector('.cosmology-detail'), element.querySelector('.sky-event-details')]) {
+      if (!dynamic) continue;
+      let syncing = false;
+      new MutationObserver(() => {
+        if (syncing) return;
+        syncing = true;
+        localizeTree(dynamic);
+        syncing = false;
+      }).observe(dynamic, { childList: true, subtree: true, characterData: true });
+    }
+  }
   const objects = [{id: 'sun', button: sun}, ...bodies, ...satellites, ...rifts, ...titans];
   let sunPainted = false;
   let edition = 'retail';
@@ -579,24 +923,24 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   function refreshBrowser() {
     const moveTo = id => trigger => onSelect(id, trigger);
     const destinations = choices.filter(({ id }) => available.has(id)).map(({ id, name, story }) => ({
-      id, name, subtitle: id === 'skywall' ? (edition === 'forever' ? story : 'Elemental Plane of Air') : story,
+      id, name: label(name), subtitle: label(id === 'skywall' ? (edition === 'forever' ? story : 'Elemental Plane of Air') : story),
       group: browseGroups[id], select: moveTo(id),
     }));
     const entries = [
       ...destinations,
       ...(available.has('outland') ? [{
-        id: twistingNetherLore.id, name: twistingNetherLore.name, group: 'nether',
-        subtitle: twistingNetherLore.category, select: trigger => detail.show(twistingNetherLore, trigger),
+        id: twistingNetherLore.id, name: label(twistingNetherLore.name), group: 'nether',
+        subtitle: label(twistingNetherLore.category), select: trigger => detail.show(twistingNetherLore, trigger),
       }] : []),
-      { id: 'sun', name: 'Sun', group: 'azeroth', subtitle: 'Star of Azeroth', select: trigger => detail.show(azerothSunLore, trigger) },
+      { id: 'sun', name: label('Sun'), group: 'azeroth', subtitle: label('Star of Azeroth'), select: trigger => detail.show(azerothSunLore, trigger) },
       ...moons.map(info => ({
-        id: info.id, name: info.name, group: 'azeroth', subtitle: 'Moon of Azeroth', select: trigger => selectMoon(info, trigger),
+        id: info.id, name: label(info.name), group: 'azeroth', subtitle: label('Moon of Azeroth'), select: trigger => selectMoon(info, trigger),
       })),
       ...rifts.filter(rift => !rift.button.hidden).map(({ id, name }) => ({
-        id, name, group: 'nether', subtitle: 'Legion invasion point', select: moveTo(id),
+        id, name: label(name), group: 'nether', subtitle: label('Legion invasion point'), select: moveTo(id),
       })),
       ...titans.filter(titan => !titan.button.hidden).map(({ id, name, trait, choose }) => ({
-        id, name, group: browseGroups[id] || 'titans', subtitle: trait, select: choose,
+        id, name: label(name), group: browseGroups[id] || 'titans', subtitle: label(trait), select: choose,
       })),
     ];
     if (edition === 'retail') {
@@ -605,17 +949,17 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         const gate = realmGates.get(id);
         if (!gate || !available.has(gate) || destinations.some(entry => entry.id === id)) continue;
         entries.push({
-          id, name, subtitle: kind,
+          id, name: label(name), subtitle: label(kind),
           group: browseGroups[id] || (realm === 'Twisting Nether' ? 'nether' : 'sightings'),
           select: trigger => selectDistant(id, trigger),
         });
       }
     }
     const tools = [
-      { name: 'Cosmic forces', dialog: true, select: () => relations.open() },
+      { name: label('Cosmic forces'), dialog: true, select: () => relations.open() },
       ...(edition === 'retail' ? [
-        { name: 'Ulduar Observatory', dialog: true, select: () => observatory.click() },
-        { name: 'Azeroth’s sky', select: () => skyEvents.open() },
+        { name: label('Ulduar Observatory'), dialog: true, select: () => observatory.click() },
+        { name: label('Azeroth’s sky'), select: () => skyEvents.open() },
       ] : []),
     ];
     browser.refresh({ key: [edition, ...available].join('/'), entries, tools }, cinematic);
@@ -1068,8 +1412,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       skyEvents.launcher.hidden = edition !== 'retail';
       observatory.toggleAttribute('data-unavailable', observatory.inert);
       const skywall = bodies.find(body => body.id === 'skywall');
-      skywall.button.querySelector('.worlds-story').textContent = edition === 'forever'
-        ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air';
+      skywall.button.querySelector('.worlds-story').textContent = label(edition === 'forever'
+        ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air');
       refreshBrowser();
       resize();
       syncInspector(cinematic || element.hidden ? '' : atlasRoute());

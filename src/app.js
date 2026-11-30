@@ -2,8 +2,9 @@ import './about.js';
 import { recordAtlasView } from './analytics.js';
 import { atlasRoute, atlasUrl } from './atlas-url.js';
 import { createFinder } from './finder.js';
+import { getLocale, isSupportedLocale, loadLocale, localeFromPath, localeMeta, localizePath, renderLanguageSwitcher, setLocale, stripLocalePrefix, t, tr } from './i18n.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
-import { atlasPath, socialDestination } from './social-catalog.js';
+import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
 import { routes, stops } from './travel.js';
 import { createAtlasShare } from './share.js';
 import { factions, routeKinds } from './geometry.js';
@@ -35,6 +36,670 @@ import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
+
+const pathLocale = localeFromPath(location.pathname);
+const metaLocale = document.querySelector('meta[name="atlas-locale"]')?.content || document.documentElement.lang;
+const activeLocale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(metaLocale) ? metaLocale : 'en');
+setLocale(activeLocale);
+if (activeLocale !== 'en') await loadLocale(activeLocale, ['core', 'lore']);
+document.documentElement.lang = activeLocale;
+
+const appUi = {
+  fr: {
+    'Atlas directory': 'Répertoire de l’atlas',
+    'Interactive atlas': 'Atlas interactif',
+    'Map location': 'Position sur la carte',
+    'Worlds view': 'Vue des mondes',
+    'Atlas options': 'Options de l’atlas',
+    'Map overlays': 'Couches de carte',
+    'Overlay surface capital maps': 'Superposer les plans des capitales',
+    'Retail globe layout': 'Disposition du globe Retail',
+    'Retail map placement': 'Placement de la carte Retail',
+    'Globe placement': 'Placement sur le globe',
+    'Continent scale': 'Échelle du continent',
+    'Decrease continent scale': 'Réduire l’échelle du continent',
+    'Increase continent scale': 'Agrandir l’échelle du continent',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'La Grande Ténèbre de l’Au-delà. Utilisez les flèches pour orbiter, + ou − pour zoomer et Origine pour réinitialiser.',
+    '3D globe of Azeroth. Drag or use arrow keys to rotate.': 'Globe 3D d’Azeroth. Glissez ou utilisez les flèches pour pivoter.',
+    'Recovered fleet': 'Flotte retrouvée',
+    'Related maps': 'Cartes associées',
+    'Sharing options': 'Options de partage',
+    'Text to copy': 'Texte à copier',
+    'Share on X': 'Partager sur X',
+    'Share on Bluesky': 'Partager sur Bluesky',
+    'Share on Reddit': 'Partager sur Reddit',
+    'Map zoom': 'Zoom de la carte',
+    'Map legend': 'Légende de la carte',
+    'Cinematic tour': 'Mode cinématique',
+    'Exit cinematic mode (Esc)': 'Quitter le mode cinématique (Échap)',
+    'Expansion timeline': 'Chronologie des extensions',
+    'Scroll to earlier eras': 'Faire défiler vers les époques précédentes',
+    'Scroll to later eras': 'Faire défiler vers les époques suivantes',
+    'Close About WoWCosmos': 'Fermer À propos de WoWCosmos',
+    'Made by': 'Créé par',
+    'Open source': 'Code source ouvert',
+    'View on GitHub': 'Voir sur GitHub',
+    'Found something missing, broken, or wrong?': 'Quelque chose manque, est cassé ou erroné ?',
+    'Contributions are welcome.': 'Les contributions sont les bienvenues.',
+    'WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.': 'WoWCosmos est un atlas indépendant créé par un fan. World of Warcraft et ses illustrations appartiennent à Blizzard Entertainment.',
+    'Analytics preferences': 'Préférences d’analyse',
+    'Close Finder': 'Fermer la recherche',
+    'Result category': 'Catégorie de résultat',
+    'Finder results': 'Résultats de recherche',
+    'Show more results': 'Afficher plus de résultats',
+    '← Back to results': '← Retour aux résultats',
+    'World of Warcraft Main Theme': 'Thème principal de World of Warcraft',
+    'Classic branch': 'Branche Classique',
+    'In this area': 'Dans cette zone',
+    'Worlds & realms': 'Mondes et royaumes',
+    Regions: 'Régions',
+    Zones: 'Zones',
+    Portals: 'Portails',
+    'Legion Order Halls': 'Domaines de classe de Legion',
+    'Island Expeditions': 'Explorations des îles',
+    Islands: 'Îles',
+    Capitals: 'Capitales',
+    'No matching places.': 'Aucun lieu correspondant.',
+    'On this map': 'Sur cette carte',
+    'Related places': 'Lieux associés',
+    'Worlds and realms': 'Mondes et royaumes',
+    'Skywall · Elemental Plane of Air': 'Mur-Céleste · Plan élémentaire de l’Air',
+    Capital: 'Capitale',
+    'Beneath Azeroth': 'Sous Azeroth',
+    'Drag to rotate. Select a region to explore.': 'Glissez pour pivoter. Sélectionnez une région à explorer.',
+    'Select a zone on the map to zoom in.': 'Sélectionnez une zone sur la carte pour zoomer.',
+    'Drag to rotate. Scroll to zoom.': 'Glissez pour pivoter. Molette pour zoomer.',
+    'Select the continent in the breadcrumb to zoom back out.': 'Sélectionnez le continent dans le fil d’Ariane pour dézoomer.',
+    'Skyborne starting zone · Levels 1–12': 'Zone de départ des Fils du Ciel · Niveaux 1–12',
+    'Drag to orbit · Pinch to zoom': 'Glisser pour orbiter · Pincer pour zoomer',
+    'Drag to orbit · Shift-drag to pan · Scroll to zoom': 'Glisser pour orbiter · Maj+glisser pour déplacer · Molette pour zoomer',
+    'Retail map artwork': 'Cartographie Retail',
+    'Drag to rotate the crust or pan when zoomed in.': 'Glissez pour pivoter ou déplacez une fois zoomé.',
+    'Drag to pan.': 'Glissez pour déplacer.',
+    'Drag to rotate.': 'Glissez pour pivoter.',
+    Ship: 'Navire',
+    'Zeppelin / airship': 'Zeppelin / aéronef',
+    Tram: 'Tram',
+    'Flight paths': 'Trajets aériens',
+    Zeppelin: 'Zeppelin',
+    Airship: 'Aéronef',
+    Contested: 'Contesté',
+    Neutral: 'Neutre',
+    'Close details': 'Fermer les détails',
+    'Travel guide': 'Guide de voyage',
+    'Place reference': 'Référence du lieu',
+    'Classic raid map': 'Carte de raid Classic',
+    'Forever client map': 'Carte du client Forever',
+    'Forever raid schedule': 'Calendrier des raids Forever',
+    'Level 60 · 20-player raid. The entrance is east of Lake Nazferiti.': 'Niveau 60 · Raid à 20 joueurs. L’entrée se trouve à l’est du lac Nazferiti.',
+    'The entrance and map art appear in the Forever client. Blizzard has yet to announce an unlock date.': 'L’entrée et la carte apparaissent dans le client Forever. Blizzard n’a pas encore annoncé de date d’ouverture.',
+    'The Scarab Wall leads to the 20-player Ruins and 40-player Temple raids.': 'Le Mur du Scarabée mène aux Ruines (20 joueurs) et au Temple (40 joueurs).',
+    'The gates are shown on the Silithus chart. Blizzard has not announced an Ahn’Qiraj raid date for Forever.': 'Les portes figurent sur la carte de Silithus. Blizzard n’a pas encore annoncé de date pour Ahn’Qiraj dans Forever.',
+    'Drag a coastline or island to move it. Select a handle and use the arrow keys to fine-tune. Use + and − to resize.': 'Faites glisser une côte ou une île pour la déplacer. Sélectionnez une poignée et utilisez les flèches pour ajuster, + et − pour redimensionner.',
+    'Coordinates copied.': 'Coordonnées copiées.',
+    'Globe placement coordinates': 'Coordonnées de placement du globe',
+    'Coordinates selected. Use your copy shortcut.': 'Coordonnées sélectionnées. Utilisez votre raccourci de copie.',
+    'Globe layout reset.': 'Disposition du globe réinitialisée.',
+    routeHeading: kind => `Itinéraires (${kind})`,
+    levels: v => `Niveaux ${v}`,
+    factionCap: f => `Capitale (${f})`,
+    featuredIn: era => `À l’affiche dans ${era}`,
+    mapAria: (name, instr) => `Carte : ${name}. ${instr} Utilisez + ou − pour zoomer.`,
+    routeMeta: (mode, fac) => `${mode} · ${fac}`,
+    tourChapter: (era, n, total) => `${era} · ${n} sur ${total}`,
+  },
+  es: {
+    'Atlas directory': 'Directorio del atlas',
+    'Interactive atlas': 'Atlas interactivo',
+    'Map location': 'Ubicación en el mapa',
+    'Worlds view': 'Vista de mundos',
+    'Atlas options': 'Opciones del atlas',
+    'Map overlays': 'Capas del mapa',
+    'Overlay surface capital maps': 'Superponer mapas de capitales',
+    'Retail globe layout': 'Diseño del globo Retail',
+    'Retail map placement': 'Posición del mapa Retail',
+    'Globe placement': 'Posición en el globo',
+    'Continent scale': 'Escala del continente',
+    'Decrease continent scale': 'Reducir escala del continente',
+    'Increase continent scale': 'Aumentar escala del continente',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'La Gran Oscuridad del Más Allá. Usa las flechas para orbitar, + o − para hacer zoom e Inicio para restablecer.',
+    '3D globe of Azeroth. Drag or use arrow keys to rotate.': 'Globo 3D de Azeroth. Arrastra o usa las flechas para rotar.',
+    'Recovered fleet': 'Flota recuperada',
+    'Related maps': 'Mapas relacionados',
+    'Sharing options': 'Opciones para compartir',
+    'Text to copy': 'Texto para copiar',
+    'Share on X': 'Compartir en X',
+    'Share on Bluesky': 'Compartir en Bluesky',
+    'Share on Reddit': 'Compartir en Reddit',
+    'Map zoom': 'Zoom del mapa',
+    'Map legend': 'Leyenda del mapa',
+    'Cinematic tour': 'Recorrido cinemático',
+    'Exit cinematic mode (Esc)': 'Salir del modo cinemático (Esc)',
+    'Expansion timeline': 'Cronología de expansiones',
+    'Scroll to earlier eras': 'Desplazar a eras anteriores',
+    'Scroll to later eras': 'Desplazar a eras posteriores',
+    'Close About WoWCosmos': 'Cerrar Acerca de WoWCosmos',
+    'Made by': 'Creado por',
+    'Open source': 'Código abierto',
+    'View on GitHub': 'Ver en GitHub',
+    'Found something missing, broken, or wrong?': '¿Falta algo, está roto o incorrecto?',
+    'Contributions are welcome.': 'Las contribuciones son bienvenidas.',
+    'WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.': 'WoWCosmos es un atlas independiente creado por un fan. World of Warcraft y su arte pertenecen a Blizzard Entertainment.',
+    'Analytics preferences': 'Preferencias de analítica',
+    'Close Finder': 'Cerrar buscador',
+    'Result category': 'Categoría de resultados',
+    'Finder results': 'Resultados del buscador',
+    'Show more results': 'Mostrar más resultados',
+    '← Back to results': '← Volver a los resultados',
+    'World of Warcraft Main Theme': 'Tema principal de World of Warcraft',
+    'Classic branch': 'Rama Clásica',
+    'In this area': 'En esta zona',
+    'Worlds & realms': 'Mundos y reinos',
+    Regions: 'Regiones',
+    Zones: 'Zonas',
+    Portals: 'Portales',
+    'Legion Order Halls': 'Sedes de clase de Legion',
+    'Island Expeditions': 'Expediciones insulares',
+    Islands: 'Islas',
+    Capitals: 'Capitales',
+    'No matching places.': 'No hay lugares coincidentes.',
+    'On this map': 'En este mapa',
+    'Related places': 'Lugares relacionados',
+    'Worlds and realms': 'Mundos y reinos',
+    'Skywall · Elemental Plane of Air': 'Muro Celeste · Plano elemental del Aire',
+    Capital: 'Capital',
+    'Beneath Azeroth': 'Bajo Azeroth',
+    'Drag to rotate. Select a region to explore.': 'Arrastra para rotar. Selecciona una región para explorar.',
+    'Select a zone on the map to zoom in.': 'Selecciona una zona en el mapa para acercar.',
+    'Drag to rotate. Scroll to zoom.': 'Arrastra para rotar. Rueda para hacer zoom.',
+    'Select the continent in the breadcrumb to zoom back out.': 'Selecciona el continente en la ruta de navegación para alejar.',
+    'Skyborne starting zone · Levels 1–12': 'Zona inicial de los Hijos del Cielo · Niveles 1–12',
+    'Drag to orbit · Pinch to zoom': 'Arrastrar para orbitar · Pellizcar para hacer zoom',
+    'Drag to orbit · Shift-drag to pan · Scroll to zoom': 'Arrastrar para orbitar · Mayús+arrastrar para desplazar · Rueda para hacer zoom',
+    'Retail map artwork': 'Mapa de Retail',
+    'Drag to rotate the crust or pan when zoomed in.': 'Arrastra para rotar o desplázate al acercar.',
+    'Drag to pan.': 'Arrastra para desplazar.',
+    'Drag to rotate.': 'Arrastra para rotar.',
+    Ship: 'Barco',
+    'Zeppelin / airship': 'Zepelín / aeroplano',
+    Tram: 'Tranvía',
+    'Flight paths': 'Rutas de vuelo',
+    Zeppelin: 'Zepelín',
+    Airship: 'Aeroplano',
+    Contested: 'En disputa',
+    Neutral: 'Neutral',
+    'Close details': 'Cerrar detalles',
+    'Travel guide': 'Guía de viaje',
+    'Place reference': 'Referencia del lugar',
+    'Classic raid map': 'Mapa de banda Classic',
+    'Forever client map': 'Mapa del cliente Forever',
+    'Forever raid schedule': 'Calendario de bandas de Forever',
+    'Level 60 · 20-player raid. The entrance is east of Lake Nazferiti.': 'Nivel 60 · Banda de 20 jugadores. La entrada está al este del Lago Nazferiti.',
+    'The entrance and map art appear in the Forever client. Blizzard has yet to announce an unlock date.': 'La entrada y el mapa aparecen en el cliente Forever. Blizzard aún no ha anunciado fecha.',
+    'The Scarab Wall leads to the 20-player Ruins and 40-player Temple raids.': 'El Muro del Escarabajo conduce a las Ruinas (20 jugadores) y al Templo (40 jugadores).',
+    'The gates are shown on the Silithus chart. Blizzard has not announced an Ahn’Qiraj raid date for Forever.': 'Las puertas aparecen en el mapa de Silithus. Blizzard no ha anunciado fecha de Ahn’Qiraj para Forever.',
+    'Drag a coastline or island to move it. Select a handle and use the arrow keys to fine-tune. Use + and − to resize.': 'Arrastra una costa o isla para moverla. Usa un selector y las flechas para ajustar, + y − para cambiar tamaño.',
+    'Coordinates copied.': 'Coordenadas copiadas.',
+    'Globe placement coordinates': 'Coordenadas de posición del globo',
+    'Coordinates selected. Use your copy shortcut.': 'Coordenadas seleccionadas. Usa tu atajo para copiar.',
+    'Globe layout reset.': 'Diseño del globo restablecido.',
+    routeHeading: kind => `Rutas (${kind})`,
+    levels: v => `Niveles ${v}`,
+    factionCap: f => `Capital (${f})`,
+    featuredIn: era => `Destacado en ${era}`,
+    mapAria: (name, instr) => `Mapa de ${name}. ${instr} Usa + o − para hacer zoom.`,
+    routeMeta: (mode, fac) => `${mode} · ${fac}`,
+    tourChapter: (era, n, total) => `${era} · ${n} de ${total}`,
+  },
+  de: {
+    'Atlas directory': 'Atlasverzeichnis',
+    'Interactive atlas': 'Interaktiver Atlas',
+    'Map location': 'Kartenposition',
+    'Worlds view': 'Weltenansicht',
+    'Atlas options': 'Atlasoptionen',
+    'Map overlays': 'Kartenebenen',
+    'Overlay surface capital maps': 'Stadtkarten auf Oberfläche einblenden',
+    'Retail globe layout': 'Retail-Globus-Layout',
+    'Retail map placement': 'Retail-Kartenplatzierung',
+    'Globe placement': 'Globusplatzierung',
+    'Continent scale': 'Kontinentmaßstab',
+    'Decrease continent scale': 'Kontinentmaßstab verkleinern',
+    'Increase continent scale': 'Kontinentmaßstab vergrößern',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'Die Großen Dunklen Weiten. Pfeiltasten zum Kreisen, + oder − zum Zoomen und Pos1 zum Zurücksetzen.',
+    '3D globe of Azeroth. Drag or use arrow keys to rotate.': '3D-Globus von Azeroth. Ziehen oder Pfeiltasten zum Drehen.',
+    'Recovered fleet': 'Geborgene Flotte',
+    'Related maps': 'Verwandte Karten',
+    'Sharing options': 'Teilen-Optionen',
+    'Text to copy': 'Text zum Kopieren',
+    'Share on X': 'Auf X teilen',
+    'Share on Bluesky': 'Auf Bluesky teilen',
+    'Share on Reddit': 'Auf Reddit teilen',
+    'Map zoom': 'Kartenzoom',
+    'Map legend': 'Kartenlegende',
+    'Cinematic tour': 'Filmische Tour',
+    'Exit cinematic mode (Esc)': 'Filmischen Modus beenden (Esc)',
+    'Expansion timeline': 'Erweiterungs-Zeitlinie',
+    'Scroll to earlier eras': 'Zu früheren Ären scrollen',
+    'Scroll to later eras': 'Zu späteren Ären scrollen',
+    'Close About WoWCosmos': 'Über WoWCosmos schließen',
+    'Made by': 'Erstellt von',
+    'Open source': 'Open Source',
+    'View on GitHub': 'Auf GitHub ansehen',
+    'Found something missing, broken, or wrong?': 'Fehlt etwas, ist etwas defekt oder falsch?',
+    'Contributions are welcome.': 'Beiträge sind willkommen.',
+    'WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.': 'WoWCosmos ist ein unabhängiger Fan-Atlas. World of Warcraft und seine Grafiken gehören Blizzard Entertainment.',
+    'Analytics preferences': 'Analyse-Einstellungen',
+    'Close Finder': 'Suche schließen',
+    'Result category': 'Ergebniskategorie',
+    'Finder results': 'Suchergebnisse',
+    'Show more results': 'Mehr Ergebnisse anzeigen',
+    '← Back to results': '← Zurück zu den Ergebnissen',
+    'World of Warcraft Main Theme': 'World of Warcraft Hauptthema',
+    'Classic branch': 'Classic-Zweig',
+    'In this area': 'In diesem Gebiet',
+    'Worlds & realms': 'Welten & Reiche',
+    Regions: 'Regionen',
+    Zones: 'Gebiete',
+    Portals: 'Portale',
+    'Legion Order Halls': 'Ordenshallen von Legion',
+    'Island Expeditions': 'Inselexpeditionen',
+    Islands: 'Inseln',
+    Capitals: 'Hauptstädte',
+    'No matching places.': 'Keine passenden Orte.',
+    'On this map': 'Auf dieser Karte',
+    'Related places': 'Verwandte Orte',
+    'Worlds and realms': 'Welten und Reiche',
+    'Skywall · Elemental Plane of Air': 'Himmelswall · Elementarebene der Luft',
+    Capital: 'Hauptstadt',
+    'Beneath Azeroth': 'Unter Azeroth',
+    'Drag to rotate. Select a region to explore.': 'Ziehen zum Drehen. Wähle eine Region zum Erkunden.',
+    'Select a zone on the map to zoom in.': 'Wähle ein Gebiet auf der Karte zum Hineinzoomen.',
+    'Drag to rotate. Scroll to zoom.': 'Ziehen zum Drehen. Scrollen zum Zoomen.',
+    'Select the continent in the breadcrumb to zoom back out.': 'Wähle den Kontinent im Pfad oben, um herauszuzoomen.',
+    'Skyborne starting zone · Levels 1–12': 'Startgebiet der Himmelsgeborenen · Stufen 1–12',
+    'Drag to orbit · Pinch to zoom': 'Ziehen zum Kreisen · Aufziehen zum Zoomen',
+    'Drag to orbit · Shift-drag to pan · Scroll to zoom': 'Ziehen zum Kreisen · Umschalt+Ziehen zum Verschieben · Scrollen zum Zoomen',
+    'Retail map artwork': 'Retail-Kartenwerk',
+    'Drag to rotate the crust or pan when zoomed in.': 'Ziehen zum Drehen oder bei Zoom verschieben.',
+    'Drag to pan.': 'Ziehen zum Verschieben.',
+    'Drag to rotate.': 'Ziehen zum Drehen.',
+    Ship: 'Schiff',
+    'Zeppelin / airship': 'Zeppelin / Luftschiff',
+    Tram: 'Tiefenbahn',
+    'Flight paths': 'Flugrouten',
+    Zeppelin: 'Zeppelin',
+    Airship: 'Luftschiff',
+    Contested: 'Umkämpft',
+    Neutral: 'Neutral',
+    'Close details': 'Details schließen',
+    'Travel guide': 'Reiseführer',
+    'Place reference': 'Ortsreferenz',
+    'Classic raid map': 'Classic-Schlachtzugskarte',
+    'Forever client map': 'Forever-Clientkarte',
+    'Forever raid schedule': 'Forever-Schlachtzugszeitplan',
+    'Level 60 · 20-player raid. The entrance is east of Lake Nazferiti.': 'Stufe 60 · 20-Spieler-Schlachtzug. Der Eingang liegt östlich des Nazferitisees.',
+    'The entrance and map art appear in the Forever client. Blizzard has yet to announce an unlock date.': 'Eingang und Karte erscheinen im Forever-Client. Blizzard hat noch kein Datum bekannt gegeben.',
+    'The Scarab Wall leads to the 20-player Ruins and 40-player Temple raids.': 'Der Skarabäuswall führt zu den Ruinen (20 Spieler) und dem Tempel (40 Spieler).',
+    'The gates are shown on the Silithus chart. Blizzard has not announced an Ahn’Qiraj raid date for Forever.': 'Die Tore sind auf der Silithus-Karte eingezeichnet. Blizzard hat für Forever noch keinen Termin für Ahn’Qiraj genannt.',
+    'Drag a coastline or island to move it. Select a handle and use the arrow keys to fine-tune. Use + and − to resize.': 'Ziehe eine Küste oder Insel zum Verschieben. Wähle einen Punkt und nutze die Pfeiltasten zur Feinjustierung sowie + und − zum Skalieren.',
+    'Coordinates copied.': 'Koordinaten kopiert.',
+    'Globe placement coordinates': 'Globus-Platzierungskoordinaten',
+    'Coordinates selected. Use your copy shortcut.': 'Koordinaten markiert. Verwende deinen Kopierbefehl.',
+    'Globe layout reset.': 'Globus-Layout zurückgesetzt.',
+    routeHeading: kind => `Routen (${kind})`,
+    levels: v => `Stufen ${v}`,
+    factionCap: f => `Hauptstadt (${f})`,
+    featuredIn: era => `Im Fokus in ${era}`,
+    mapAria: (name, instr) => `Karte von ${name}. ${instr} Mit + oder − zoomen.`,
+    routeMeta: (mode, fac) => `${mode} · ${fac}`,
+    tourChapter: (era, n, total) => `${era} · ${n} von ${total}`,
+  },
+  it: {
+    'Atlas directory': 'Indice dell’atlante',
+    'Interactive atlas': 'Atlante interattivo',
+    'Map location': 'Posizione sulla mappa',
+    'Worlds view': 'Vista dei mondi',
+    'Atlas options': 'Opzioni dell’atlante',
+    'Map overlays': 'Livelli mappa',
+    'Overlay surface capital maps': 'Sovrapponi mappe delle capitali',
+    'Retail globe layout': 'Layout globo Retail',
+    'Retail map placement': 'Posizionamento mappa Retail',
+    'Globe placement': 'Posizionamento sul globo',
+    'Continent scale': 'Scala del continente',
+    'Decrease continent scale': 'Riduci scala del continente',
+    'Increase continent scale': 'Aumenta scala del continente',
+    'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.': 'La Grande Oscurità. Usa le frecce per orbitare, + o − per ingrandire e Inizio per reimpostare.',
+    '3D globe of Azeroth. Drag or use arrow keys to rotate.': 'Globo 3D di Azeroth. Trascina o usa le frecce per ruotare.',
+    'Recovered fleet': 'Flotta recuperata',
+    'Related maps': 'Mappe correlate',
+    'Sharing options': 'Opzioni di condivisione',
+    'Text to copy': 'Testo da copiare',
+    'Share on X': 'Condividi su X',
+    'Share on Bluesky': 'Condividi su Bluesky',
+    'Share on Reddit': 'Condividi su Reddit',
+    'Map zoom': 'Zoom della mappa',
+    'Map legend': 'Legenda della mappa',
+    'Cinematic tour': 'Tour cinematografico',
+    'Exit cinematic mode (Esc)': 'Esci dalla modalità cinematografica (Esc)',
+    'Expansion timeline': 'Cronologia delle espansioni',
+    'Scroll to earlier eras': 'Scorri alle ere precedenti',
+    'Scroll to later eras': 'Scorri alle ere successive',
+    'Close About WoWCosmos': 'Chiudi Info su WoWCosmos',
+    'Made by': 'Creato da',
+    'Open source': 'Open source',
+    'View on GitHub': 'Vedi su GitHub',
+    'Found something missing, broken, or wrong?': 'Manca qualcosa, è rotto o errato?',
+    'Contributions are welcome.': 'I contributi sono benvenuti.',
+    'WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.': 'WoWCosmos è un atlante indipendente creato da un fan. World of Warcraft e le sue opere appartengono a Blizzard Entertainment.',
+    'Analytics preferences': 'Preferenze statistiche',
+    'Close Finder': 'Chiudi ricerca',
+    'Result category': 'Categoria risultati',
+    'Finder results': 'Risultati di ricerca',
+    'Show more results': 'Mostra più risultati',
+    '← Back to results': '← Torna ai risultati',
+    'World of Warcraft Main Theme': 'Tema principale di World of Warcraft',
+    'Classic branch': 'Ramo Classic',
+    'In this area': 'In questa zona',
+    'Worlds & realms': 'Mondi e regni',
+    Regions: 'Regioni',
+    Zones: 'Zone',
+    Portals: 'Portali',
+    'Legion Order Halls': 'Enclavi di Classe di Legion',
+    'Island Expeditions': 'Spedizioni sulle Isole',
+    Islands: 'Isole',
+    Capitals: 'Capitali',
+    'No matching places.': 'Nessun luogo corrispondente.',
+    'On this map': 'Su questa mappa',
+    'Related places': 'Luoghi correlati',
+    'Worlds and realms': 'Mondi e regni',
+    'Skywall · Elemental Plane of Air': 'Muro Celeste · Piano Elementale dell’Aria',
+    Capital: 'Capitale',
+    'Beneath Azeroth': 'Sotto Azeroth',
+    'Drag to rotate. Select a region to explore.': 'Trascina per ruotare. Seleziona una regione da esplorare.',
+    'Select a zone on the map to zoom in.': 'Seleziona una zona sulla mappa per ingrandire.',
+    'Drag to rotate. Scroll to zoom.': 'Trascina per ruotare. Scorri per ingrandire.',
+    'Select the continent in the breadcrumb to zoom back out.': 'Seleziona il continente nel percorso in alto per tornare indietro.',
+    'Skyborne starting zone · Levels 1–12': 'Zona iniziale dei Figli del Cielo · Livelli 1–12',
+    'Drag to orbit · Pinch to zoom': 'Trascina per orbitare · Pizzica per ingrandire',
+    'Drag to orbit · Shift-drag to pan · Scroll to zoom': 'Trascina per orbitare · Maiusc+trascina per spostare · Scorri per ingrandire',
+    'Retail map artwork': 'Mappa Retail',
+    'Drag to rotate the crust or pan when zoomed in.': 'Trascina per ruotare o sposta con lo zoom.',
+    'Drag to pan.': 'Trascina per spostare.',
+    'Drag to rotate.': 'Trascina per ruotare.',
+    Ship: 'Nave',
+    'Zeppelin / airship': 'Zeppelin / aeronave',
+    Tram: 'Tram',
+    'Flight paths': 'Rotte di volo',
+    Zeppelin: 'Zeppelin',
+    Airship: 'Aeronave',
+    Contested: 'Contesa',
+    Neutral: 'Neutrale',
+    'Close details': 'Chiudi dettagli',
+    'Travel guide': 'Guida di viaggio',
+    'Place reference': 'Riferimento luogo',
+    'Classic raid map': 'Mappa incursione Classic',
+    'Forever client map': 'Mappa client Forever',
+    'Forever raid schedule': 'Calendario incursioni Forever',
+    'Level 60 · 20-player raid. The entrance is east of Lake Nazferiti.': 'Livello 60 · Incursione da 20 giocatori. L’ingresso è a est del Lago Nazferiti.',
+    'The entrance and map art appear in the Forever client. Blizzard has yet to announce an unlock date.': 'L’ingresso e la mappa compaiono nel client Forever. Blizzard non ha ancora annunciato la data.',
+    'The Scarab Wall leads to the 20-player Ruins and 40-player Temple raids.': 'Il Muro dello Scarabeo conduce alle Rovine (20 giocatori) e al Tempio (40 giocatori).',
+    'The gates are shown on the Silithus chart. Blizzard has not announced an Ahn’Qiraj raid date for Forever.': 'I cancelli sono mostrati sulla mappa di Silitus. Blizzard non ha annunciato la data per Ahn’Qiraj su Forever.',
+    'Drag a coastline or island to move it. Select a handle and use the arrow keys to fine-tune. Use + and − to resize.': 'Trascina una costa o isola per spostarla. Seleziona un punto e usa le frecce per rifinire, + e − per ridimensionare.',
+    'Coordinates copied.': 'Coordinate copiate.',
+    'Globe placement coordinates': 'Coordinate di posizionamento del globo',
+    'Coordinates selected. Use your copy shortcut.': 'Coordinate selezionate. Usa il comando di copia.',
+    'Globe layout reset.': 'Disposizione del globo reimpostata.',
+    routeHeading: kind => `Rotte (${kind})`,
+    levels: v => `Livelli ${v}`,
+    factionCap: f => `Capitale (${f})`,
+    featuredIn: era => `In evidenza in ${era}`,
+    mapAria: (name, instr) => `Mappa di ${name}. ${instr} Usa + o − per ingrandire.`,
+    routeMeta: (mode, fac) => `${mode} · ${fac}`,
+    tourChapter: (era, n, total) => `${era} · ${n} di ${total}`,
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return appUi[locale]?.[text] || text;
+}
+
+function uiFmt(key, fallback, ...args) {
+  const locale = getLocale();
+  if (locale === 'en') return fallback(...args);
+  const fn = appUi[locale]?.[key];
+  return fn ? fn(...args) : fallback(...args);
+}
+
+function translateTemplate(key, fallback, vars) {
+  const locale = getLocale();
+  const result = locale && locale !== 'en' ? t(key, vars, locale) : key;
+  if (result !== key) return result;
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => (
+    Object.hasOwn(vars, name) && vars[name] != null ? String(vars[name]) : match
+  ));
+}
+
+function ensureLanguageSwitchers() {
+  const locale = getLocale();
+  const basePath = stripLocalePrefix(location.pathname);
+  if (!document.querySelector('[data-lang-switcher]')) {
+    const libraryButton = document.querySelector('.atlas-library');
+    if (libraryButton) {
+      libraryButton.insertAdjacentHTML('beforebegin', renderLanguageSwitcher({ basePath, locale, variant: 'atlas' }));
+    }
+  }
+  if (!document.querySelector('#atlas-overflow .lang-switcher-inline')) {
+    document.querySelector('#atlas-overflow')?.insertAdjacentHTML('beforeend', renderLanguageSwitcher({ basePath, locale, variant: 'overflow' }));
+  }
+}
+
+function updateLanguageSwitchers(routeHash) {
+  const locale = getLocale();
+  const basePath = socialPath(socialDestination(routeHash || '')) || '/';
+  const current = localeMeta(locale);
+  const langLabel = label('Language', locale);
+  const desktop = document.querySelector('[data-lang-switcher]');
+  if (desktop) {
+    const summary = desktop.querySelector('summary');
+    const codeSpan = summary?.querySelector('span');
+    const nav = desktop.querySelector('.lang-switcher-menu');
+    if (summary) {
+      summary.setAttribute('aria-label', `${langLabel}: ${current.nativeName}`);
+      summary.title = langLabel;
+    }
+    if (codeSpan) codeSpan.textContent = current.short;
+    if (nav) nav.setAttribute('aria-label', langLabel);
+  }
+  const mobile = document.querySelector('#atlas-overflow .lang-switcher-inline');
+  if (mobile) mobile.setAttribute('aria-label', langLabel);
+  for (const link of document.querySelectorAll('[data-locale-link]')) {
+    const code = link.dataset.localeLink;
+    if (!code) continue;
+    link.href = localizePath(basePath, code) + location.search;
+    if (code === locale) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function translateStaticShell(locale) {
+  if (!locale || locale === 'en') return;
+  const setText = (selector, text) => {
+    for (const el of document.querySelectorAll(selector)) el.textContent = label(text, locale);
+  };
+  const setAttr = (selector, attr, text) => {
+    for (const el of document.querySelectorAll(selector)) el.setAttribute(attr, label(text, locale));
+  };
+  const setLeadingText = (selector, text) => {
+    for (const el of document.querySelectorAll(selector)) {
+      const node = [...el.childNodes].find(child => child.nodeType === 3 && child.textContent.trim());
+      if (node) node.textContent = (node.textContent.startsWith(' ') ? ' ' : '') + label(text, locale);
+    }
+  };
+
+  const desc = document.querySelector('meta[name="description"]');
+  if (desc) desc.content = translateTemplate('site.description.home', desc.content);
+  for (const link of document.querySelectorAll('.atlas-brand')) link.href = localizePath('/', locale);
+  for (const link of document.querySelectorAll('a[href="/library/"]')) link.href = localizePath('/library/', locale);
+  for (const link of document.querySelectorAll('a[href="/terms/"]')) link.href = localizePath('/terms/', locale);
+  for (const link of document.querySelectorAll('a[href="/privacy/"]')) link.href = localizePath('/privacy/', locale);
+  for (const link of document.querySelectorAll('a[href="/privacy/#analytics"]')) link.href = localizePath('/privacy/', locale) + '#analytics';
+
+  setAttr('#index', 'aria-label', 'Atlas directory');
+  setAttr('.atlas-brand', 'aria-label', 'WoWCosmos home');
+  setAttr('.about-open', 'aria-label', 'About WoWCosmos');
+  setAttr('#index .collection-launch, .map-brand .collection-launch', 'aria-label', 'Collections');
+  setAttr('#index .collection-launch, .map-brand .collection-launch', 'title', 'Collections');
+  setAttr('.index-close', 'aria-label', 'Collapse directory');
+  setText('.finder-launch span', 'Finder');
+  setAttr('.tabs', 'aria-label', 'Directory');
+  setText('[data-tab="places"]', 'Places');
+  setText('[data-tab="travel"]', 'Travel');
+  setLeadingText('.index-github', 'Fan-made atlas');
+  setText('.index-footer a[href$="/terms/"]', 'T&Cs');
+  setText('.index-footer a[href$="/privacy/"]', 'Privacy');
+
+  setAttr('.map-shell', 'aria-label', 'Interactive atlas');
+  setAttr('.map-brand [data-open-finder]', 'aria-label', 'Search the atlas');
+  setAttr('.map-brand [data-open-finder]', 'title', 'Finder');
+  setText('.map-search-label', 'Search');
+  setAttr('.index-open', 'aria-label', 'Show sidebar');
+  setAttr('.index-open', 'title', 'Show sidebar');
+  setAttr('#region-soundtrack > button', 'aria-label', 'Soundtrack');
+  setAttr('#region-soundtrack > button', 'title', 'Soundtrack');
+  setText('#soundtrack-title', 'World of Warcraft Main Theme');
+  setText('[data-soundtrack-play]', 'Play');
+  setLeadingText('#soundtrack-panel label', 'Loop');
+  setAttr('#breadcrumbs', 'aria-label', 'Map location');
+  setAttr('.worlds-view-picker', 'aria-label', 'Worlds view');
+  setText('.worlds-view-picker [data-view="browse"]', 'Browse');
+  setText('.worlds-view-picker [data-view="map"]', 'Map');
+  setText('#atlas-more', 'More');
+  setAttr('#atlas-overflow', 'aria-label', 'Atlas options');
+  setText('#atlas-overflow [data-open-directory]', 'Directory');
+  setText('#atlas-overflow [data-toggle-lore]', 'Lore');
+  setText('#atlas-overflow a[href$="/library/"]', 'Library');
+  setLeadingText('#atlas-overflow .collection-launch', 'Collections');
+  setText('#atlas-overflow .about-open', 'About WoWCosmos');
+
+  setAttr('.map-tools', 'aria-label', 'Map overlays');
+  setText('#labels-toggle', 'Labels');
+  setText('#cosmic-forces-toggle', 'Cosmic forces');
+  setLeadingText('#faction-toggle', 'Factions');
+  setLeadingText('#hubs-toggle', 'Places');
+  setAttr('#capitals-toggle', 'aria-label', 'Overlay surface capital maps');
+  setText('#capitals-toggle', 'City maps');
+  setLeadingText('#routes-toggle', 'Routes');
+  setAttr('#retail-projection', 'aria-label', 'Retail globe layout');
+  setText('#retail-projection option[value="cartographic"]', 'Cartographic');
+  setText('#retail-projection option[value="lore"]', 'Lore');
+  setAttr('.placement-tools', 'aria-label', 'Retail map placement');
+  setAttr('#placement-toggle', 'aria-label', 'Edit globe placement');
+  setAttr('#placement-toggle', 'title', 'Edit globe placement');
+  setAttr('#placement-adjustments', 'aria-label', 'Globe placement');
+  setText('.placement-continent', 'Land or island');
+  setAttr('.placement-scale', 'aria-label', 'Continent scale');
+  setAttr('#placement-scale-minus', 'aria-label', 'Decrease continent scale');
+  setAttr('#placement-scale-value', 'aria-label', 'Continent scale');
+  setAttr('#placement-scale-plus', 'aria-label', 'Increase continent scale');
+  setText('#placement-copy', 'Copy coordinates');
+  setText('#placement-reset', 'Reset positions');
+  setLeadingText('#flights-toggle', 'Flights');
+
+  setAttr('#worlds-scene', 'aria-label', 'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.');
+  setAttr('#globe-view', 'aria-label', '3D globe of Azeroth. Drag or use arrow keys to rotate.');
+  const globeInset = document.querySelector('.globe-inset');
+  if (globeInset) {
+    const node = [...globeInset.childNodes].find(child => child.nodeType === 3);
+    if (node) node.textContent = ` ${label('Zephras Isle', locale)} · ${label('Skywall', locale)}`;
+  }
+  setAttr('#recovered-fleet', 'aria-label', 'Recovered fleet');
+  setAttr('.chart-links', 'aria-label', 'Related maps');
+  setText('#map-credit', 'Map artwork © Blizzard Entertainment');
+  setText('[data-open-location-lore]', 'Read more lore');
+  setText('#artwork-button', 'Custom map');
+  setAttr('.atlas-library', 'aria-label', 'Library');
+  setAttr('.atlas-library', 'title', 'Warcraft Lore Library');
+  setText('.atlas-library span', 'Library');
+  setText('#place-lore-toggle span', 'Lore');
+  setAttr('.place-lore-close', 'aria-label', 'Close lore');
+  setText('.place-lore-references h3', 'Learn more');
+  setLeadingText('.atlas-share-toggle', 'Share');
+  setAttr('#atlas-share-panel', 'aria-label', 'Sharing options');
+  setText('[data-share="link"]', 'Copy link');
+  setText('[data-share="post"]', 'Copy post');
+  setAttr('.atlas-share-selection', 'aria-label', 'Text to copy');
+  setAttr('[data-share="x"]', 'aria-label', 'Share on X');
+  setAttr('[data-share="bluesky"]', 'aria-label', 'Share on Bluesky');
+  setAttr('[data-share="reddit"]', 'aria-label', 'Share on Reddit');
+  setText('[data-share="native"]', 'More ways to share');
+  setAttr('.map-controls', 'aria-label', 'Map zoom');
+  setAttr('#zoom-in', 'aria-label', 'Zoom in');
+  setAttr('#zoom-out', 'aria-label', 'Zoom out');
+  setAttr('#reset', 'aria-label', 'Reset view');
+  setAttr('#legend', 'aria-label', 'Map legend');
+
+  setAttr('#cinematic-controls', 'aria-label', 'Cinematic tour');
+  setAttr('#cinematic-close', 'aria-label', 'Exit cinematic mode');
+  setAttr('#cinematic-close', 'title', 'Exit cinematic mode (Esc)');
+  setText('#cinematic-eras', 'Change era');
+  setAttr('[data-tour="previous"]', 'aria-label', 'Previous stop');
+  setText('[data-tour="pause"]', 'Pause');
+  setAttr('[data-tour="next"]', 'aria-label', 'Next stop');
+  setText('[data-tour="explore"]', 'Explore this stop');
+  setAttr('.era-timeline', 'aria-label', 'Expansion timeline');
+  setAttr('#cinematic-open', 'aria-label', 'Start cinematic mode');
+  setAttr('#cinematic-open', 'title', 'Start cinematic mode');
+  setText('#cinematic-open span', 'Cinematic');
+  setAttr('.era-step--previous', 'aria-label', 'Scroll to earlier eras');
+  setAttr('.era-step--next', 'aria-label', 'Scroll to later eras');
+
+  setAttr('.about-close', 'aria-label', 'Close About WoWCosmos');
+  setText('#about-title', 'About WoWCosmos');
+  setText('.about-creator p', 'Made by');
+  setText('.about-source h3', 'Open source');
+  setText('.about-source > a', 'View on GitHub');
+  const contribP = document.querySelector('.about-source p');
+  if (contribP) {
+    const first = [...contribP.childNodes].find(child => child.nodeType === 3);
+    const link = contribP.querySelector('a');
+    if (first) first.textContent = label('Found something missing, broken, or wrong?', locale) + ' ';
+    if (link) link.textContent = label('Contributions are welcome.', locale);
+  }
+  setText('.about-attribution', 'WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.');
+  setText('.analytics-settings', 'Analytics preferences');
+
+  setText('#finder-title', 'Finder');
+  setAttr('.finder-shell header button', 'aria-label', 'Close Finder');
+  setAttr('.finder-search input', 'aria-label', 'Search the atlas');
+  setAttr('.finder-search input', 'placeholder', 'Search the atlas');
+  setAttr('.finder-filters', 'aria-label', 'Result category');
+  setAttr('.finder-results', 'aria-label', 'Finder results');
+  setText('.finder-more', 'Show more results');
+  setText('.finder-record > button', '← Back to results');
+  setAttr('.finder-record .lore-references', 'aria-label', 'Sources');
+
+  setAttr('#location-lore header button', 'aria-label', 'Close lore');
+}
+
+ensureLanguageSwitchers();
+translateStaticShell(activeLocale);
+const langSwitcherEl = document.querySelector('[data-lang-switcher]');
+if (langSwitcherEl) {
+  document.addEventListener('pointerdown', event => {
+    if (langSwitcherEl.open && !langSwitcherEl.contains(event.target)) langSwitcherEl.open = false;
+  });
+  langSwitcherEl.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !langSwitcherEl.open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    langSwitcherEl.open = false;
+    langSwitcherEl.querySelector('summary')?.focus({ preventScroll: true });
+  });
+}
 
 const globeElement = document.querySelector('#globe-view');
 const worldsElement = document.querySelector('#worlds-scene');
@@ -82,7 +747,7 @@ let placementDefaults = retailPlacementDefaults(retailLayout);
 let retailCatalog = buildRetailCatalog();
 for (const id of editableRetailPlaces) {
   const region = retailPlacementPlace(retailCatalog, id);
-  placementRegion.append(new Option(region.surface?.name || region.name, id));
+  placementRegion.append(new Option(label(region.surface?.name || region.name), id));
 }
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
   factions: false, hubs: true, capitals: localStorage.getItem(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
@@ -135,13 +800,21 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
     canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
   inspectorLore => {
     share.mount(inspectorLore || loreFooter);
+    const syncInspectorMeta = () => {
+      const route = atlasRoute();
+      updateLanguageSwitchers(route);
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(route), canonical.href).href;
+    };
     if (inspectorLore) {
       shareElement.querySelector('.lore-reading-actions').append(inspectorLoreButton);
       document.title = locationPageTitle(socialDestination(shareHash()));
+      syncInspectorMeta();
     } else {
       inspectorLoreButton.remove();
       queueMicrotask(() => {
         if (state.worlds) document.title = locationPageTitle(socialDestination(atlasRoute()));
+        syncInspectorMeta();
       });
     }
     locationLoreDialog.update(socialDestination(shareHash()));
@@ -280,6 +953,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
 }
 
 function followPath(path, immediate = false) {
+  if (langSwitcherEl?.open) langSwitcherEl.open = false;
   const focusWasInIndex = index.contains(document.activeElement);
   if (atlasRoute() !== path) {
     history.pushState({ atlasRoute: path }, '', atlasUrl(path, location.search));
@@ -335,7 +1009,7 @@ function routeLink(route) {
 function timelineNode(expansion) {
   return `<a class="era-node${expansion === foreverExpansion ? ' era-node--forever' : ''}" data-era="${expansion.id}" ${routeLink(timelinePath(expansion))}>
     <span class="era-node-art" aria-hidden="true"><img src="/src/era-logo-${expansion.id}.webp" alt="" draggable="false"></span>
-    <span class="era-node-name">${expansion.name}</span>
+    <span class="era-node-name">${escape(label(expansion.name))}</span>
     <small class="era-node-year">${expansion.year}</small>
   </a>`;
 }
@@ -371,16 +1045,16 @@ function item(kind, entry, subtitle, glyph) {
   const control = kind === 'route' ? 'button' : 'a';
   const attributes = kind === 'route' ? 'type="button"' : routeLink(pathFor(kind, entry.id));
   return `<${control} ${attributes} class="index-item" data-action="${kind}" data-id="${entry.id}" ${active ? 'aria-current="true"' : ''}>
-    <span class="glyph" aria-hidden="true">${glyph}</span><span class="label"><strong>${escape(entry.name)}</strong>
-    <small>${escape(subtitle)}</small></span><span class="chevron" aria-hidden="true">›</span></${control}>`;
+    <span class="glyph" aria-hidden="true">${glyph}</span><span class="label"><strong>${escape(label(entry.name))}</strong>
+    <small>${escape(label(subtitle))}</small></span><span class="chevron" aria-hidden="true">›</span></${control}>`;
 }
 
 function renderDirectory() {
   if (state.tab === 'travel') {
     directory.innerHTML = Object.entries(routeKinds).map(([kind, info]) => {
       const matching = routes.filter(route => route.mode === kind);
-      return matching.length ? `<h2>${info.label} routes</h2>${matching.map(route =>
-        item('route', route, `${stops[route.from].name} ${route.directed ? '→' : '↔'} ${stops[route.to].name}`, info.glyph)).join('')}` : '';
+      return matching.length ? `<h2>${escape(uiFmt('routeHeading', l => `${l} routes`, label(info.label)))}</h2>${matching.map(route =>
+        item('route', route, `${label(stops[route.from].name)} ${route.directed ? '→' : '↔'} ${label(stops[route.to].name)}`, info.glyph)).join('')}` : '';
     }).join('');
     return;
   }
@@ -405,7 +1079,7 @@ function renderDirectory() {
   const continents = regionalCharts.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
       !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth'));
   const linkedRegions = continents.filter(region => region.id !== state.region);
-  const results = (heading, items, render) => items.length ? `<h2>${heading}</h2>${items.map(render).join('')}` : '';
+  const results = (heading, items, render) => items.length ? `<h2>${escape(label(heading))}</h2>${items.map(render).join('')}` : '';
   const portals = !state.worlds && state.edition === 'retail'
     ? portalLinksFor(state, state.city || state.zone || state.region) : [];
   const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
@@ -421,7 +1095,7 @@ function renderDirectory() {
   const regionList = results(state.worlds ? 'Worlds & realms' : 'Regions', linkedRegions,
     region => item('region', region, region.subtitle, '◇'));
   const zoneList = results('Zones', matches, zone => item('zone', zone,
-    [regionById.get(zone.region)?.name, zone.levels && `Levels ${zone.levels}`].filter(Boolean).join(' · '), '◆'));
+    [label(regionById.get(zone.region)?.name), zone.levels && uiFmt('levels', v => `Levels ${v}`, zone.levels)].filter(Boolean).join(' · '), '◆'));
   const portalList = results('Portals', visiblePortals, ([link, destination]) =>
     item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈'));
   directory.innerHTML = contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
@@ -430,7 +1104,7 @@ function renderDirectory() {
     results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
     results('Islands', otherIslands, region => item('region', region, region.subtitle, '◇')) +
     results('Capitals', capitals, city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★'));
-  if (!directory.innerHTML) directory.innerHTML = '<p class="empty">No matching places.</p>';
+  if (!directory.innerHTML) directory.innerHTML = `<p class="empty">${escape(label('No matching places.'))}</p>`;
 }
 
 function renderContext() {
@@ -445,7 +1119,7 @@ function renderContext() {
   const chartParent = catalog.zoneById.get(zone?.chartParent);
   const parentZone = chartParent || catalog.zoneById.get(zone?.parentZone);
   const offworld = region?.world && region.world !== 'azeroth' && !surfaceParent;
-  const name = state.worlds ? 'Great Dark Beyond' : city?.name || zone?.name || region?.name || 'Azeroth';
+  const name = label(state.worlds ? 'Great Dark Beyond' : city?.name || zone?.name || region?.name || 'Azeroth');
   const trail = [['Worlds', pathFor('worlds')],
     !state.worlds && !offworld && ['Azeroth', pathFor('world')],
     skywall && ['Skywall'],
@@ -455,43 +1129,43 @@ function renderContext() {
     parentZone && [parentZone.name, pathFor('zone', parentZone.id)],
     zone && zone.id !== region?.id && [zone.name, pathFor('zone', zone.id)],
     city && [city.name, pathFor('city', city.id)]].filter(Boolean);
-  document.querySelector('#breadcrumbs').innerHTML = trail.map(([label, url], index) =>
-    index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` :
-      `${url ? `<a ${routeLink(url)}>${escape(label)}</a>` : `<span>${escape(label)}</span>`}<span aria-hidden="true">›</span>`).join('');
+  document.querySelector('#breadcrumbs').innerHTML = trail.map(([itemLabel, url], index) =>
+    index === trail.length - 1 ? `<span aria-current="page">${escape(label(itemLabel))}</span>` :
+      `${url ? `<a ${routeLink(url)}>${escape(label(itemLabel))}</a>` : `<span>${escape(label(itemLabel))}</span>`}<span aria-hidden="true">›</span>`).join('');
   const chartContext = region?.encounterEra || ((region?.id === cavernsOfTimeHub.id ||
     region?.id === 'helheim' || region?.orderHallClass) && region.subtitle);
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
-    skywall ? 'Skywall · Elemental Plane of Air' :
-    city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
-      zone ? region?.name : chartContext || (region?.element ? region.subtitle :
-        region?.world === 'emerald-dream' ? 'Realm of Life' : (region?.netherWorld || ['mardum', 'niskara'].includes(region?.id)) ? 'Twisting Nether' :
-        region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary);
+    skywall ? label('Skywall · Elemental Plane of Air') :
+    city ? factions[city.faction]?.label ? uiFmt('factionCap', f => `${f} capital`, label(factions[city.faction].label)) : label('Capital') :
+      zone ? label(region?.name) : label(chartContext) || (region?.element ? label(region.subtitle) :
+        region?.world === 'emerald-dream' ? label('Realm of Life') : (region?.netherWorld || ['mardum', 'niskara'].includes(region?.id)) ? label('Twisting Nether') :
+        region ? offworld ? label('Great Dark Beyond') : region.mapParent ? label('Beneath Azeroth') : label('Azeroth') : label(catalog.summary));
   document.querySelector('#map-title').textContent = name;
-  let subtitle = 'Drag to rotate. Select a region to explore.';
-  if (region) subtitle = state.catalog.targets.get(region.id).length ? 'Select a zone on the map to zoom in.' : 'Drag to rotate. Scroll to zoom.';
-  if (region?.id === 'mardum') subtitle = 'The Shattered Abyss';
-  if (region?.description) subtitle = region.description;
-  if (zone) subtitle = [factions[zone.faction]?.label, zone.levels ? `Levels ${zone.levels}` : ''].filter(Boolean).join(' · ');
-  if (city) subtitle = city.summary || 'Select the continent in the breadcrumb to zoom back out.';
-  if (skywall) subtitle = 'Skyborne starting zone · Levels 1–12';
+  let subtitle = label('Drag to rotate. Select a region to explore.');
+  if (region) subtitle = state.catalog.targets.get(region.id).length ? label('Select a zone on the map to zoom in.') : label('Drag to rotate. Scroll to zoom.');
+  if (region?.id === 'mardum') subtitle = label('The Shattered Abyss');
+  if (region?.description) subtitle = label(region.description);
+  if (zone) subtitle = [factions[zone.faction]?.label && label(factions[zone.faction].label), zone.levels ? uiFmt('levels', v => `Levels ${v}`, zone.levels) : ''].filter(Boolean).join(' · ');
+  if (city) subtitle = label(city.summary) || label('Select the continent in the breadcrumb to zoom back out.');
+  if (skywall) subtitle = label('Skyborne starting zone · Levels 1–12');
   if (state.worlds) subtitle = matchMedia('(pointer: coarse)').matches
-    ? 'Drag to orbit · Pinch to zoom'
-    : 'Drag to orbit · Shift-drag to pan · Scroll to zoom';
+    ? label('Drag to orbit · Pinch to zoom')
+    : label('Drag to orbit · Shift-drag to pan · Scroll to zoom');
   const entry = socialDestination(shareHash());
-  document.querySelector('#map-description').textContent = entry.loreSummary ? entry.description : subtitle;
+  document.querySelector('#map-description').textContent = entry.loreSummary ? label(entry.description) : subtitle;
   const coverage = document.querySelector('#era-coverage');
   const historical = state.expansion.regions;
   coverage.hidden = !historical;
-  coverage.textContent = historical ? `${state.expansion.name} · Retail map artwork` : '';
+  coverage.textContent = historical ? `${label(state.expansion.name)} · ${label('Retail map artwork')}` : '';
   const chartLinks = document.querySelector('.chart-links');
   const relatedCharts = (chartParent || zone)?.chartLinks || [];
   const dreamChart = !zone && (region?.id === emeraldDreamChart.id ? earlierDreamChart :
     region?.id === earlierDreamChart.id ? emeraldDreamChart : null);
-  chartLinks.innerHTML = dreamChart ? `<a ${routeLink(pathFor('region', dreamChart.id))}>${escape(dreamChart.name)}</a>` : relatedCharts.map(id => {
+  chartLinks.innerHTML = dreamChart ? `<a ${routeLink(pathFor('region', dreamChart.id))}>${escape(label(dreamChart.name))}</a>` : relatedCharts.map(id => {
     const chart = catalog.zoneById.get(id);
-    const label = escape(chart.chartLabel || chart.name);
-    return id === state.zone ? `<span aria-current="page">${label}</span>` :
-      `<a ${routeLink(pathFor('zone', id))} data-action="zone" data-id="${id}">${label}</a>`;
+    const chartLabel = escape(label(chart.chartLabel || chart.name));
+    return id === state.zone ? `<span aria-current="page">${chartLabel}</span>` :
+      `<a ${routeLink(pathFor('zone', id))} data-action="zone" data-id="${id}">${chartLabel}</a>`;
   }).join('');
   const relatedPortals = portalLinksFor(state, city?.id || zone?.id || region?.id);
   for (const link of relatedPortals) {
@@ -502,7 +1176,7 @@ function renderContext() {
     anchor.href = atlasUrl(pathFor(destination.kind, destination.id));
     anchor.dataset.action = destination.kind;
     anchor.dataset.id = destination.id;
-    anchor.textContent = link.name;
+    anchor.textContent = label(link.name);
     chartLinks.append(anchor);
   }
   chartLinks.hidden = !chartLinks.childElementCount;
@@ -512,24 +1186,25 @@ function renderContext() {
   document.querySelector('#artwork-button').hidden = state.worlds || Boolean(region?.generatedChart);
   document.querySelector('#map-credit').hidden = state.worlds || !image;
   const crust = ['outland', 'mardum', 'niskara'].includes(region?.id);
-  const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :
-    region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.';
-  globeElement.setAttribute('aria-label', `Map of ${name}. ${instructions} Use plus or minus to zoom.`);
-  document.title = locationPageTitle(location.pathname === '/' ? socialDestination('') : entry);
+  const instructions = label(crust ? 'Drag to rotate the crust or pan when zoomed in.' :
+    region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.');
+  globeElement.setAttribute('aria-label', uiFmt('mapAria', (n, ins) => `Map of ${n}. ${ins} Use plus or minus to zoom.`, name, instructions));
+  document.title = locationPageTitle(stripLocalePrefix(location.pathname) === '/' ? socialDestination('') : entry);
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
+  updateLanguageSwitchers(atlasRoute());
 }
 
 function renderLegend() {
   const available = !state.worlds && state.edition !== 'retail';
   document.querySelector('#legend').hidden = !available || !(state.routes || state.factions || state.flights);
   const items = [];
-  if (state.factions) Object.values(factions).forEach(faction => items.push(['■', faction.label, faction.color]));
-  if (state.routes && !state.city) items.push(['⋯', 'Ship', routeKinds.boat.color],
-    ['⋯', 'Zeppelin / airship', routeKinds.zeppelin.color], ['┈', 'Tram', routeKinds.tram.color]);
-  if (state.flights) items.push(['⋯', 'Flight paths', routeKinds.zeppelin.color]);
-  document.querySelector('#legend').innerHTML = items.map(([symbol, label, color]) =>
-    `<span><i ${color ? `style="--legend-color:${color}"` : ''}>${symbol}</i>${label}</span>`).join('');
+  if (state.factions) Object.values(factions).forEach(faction => items.push(['■', label(faction.label), faction.color]));
+  if (state.routes && !state.city) items.push(['⋯', label('Ship'), routeKinds.boat.color],
+    ['⋯', label('Zeppelin / airship'), routeKinds.zeppelin.color], ['┈', label('Tram'), routeKinds.tram.color]);
+  if (state.flights) items.push(['⋯', label('Flight paths'), routeKinds.zeppelin.color]);
+  document.querySelector('#legend').innerHTML = items.map(([symbol, itemLabel, color]) =>
+    `<span><i ${color ? `style="--legend-color:${color}"` : ''}>${symbol}</i>${escape(itemLabel)}</span>`).join('');
 }
 
 function external(url, label) {
@@ -568,37 +1243,52 @@ function renderPlaceLore() {
   const available = item => item && item.id !== id && availableAtExpansion(expansion, item.region || item.id);
   function link(next) {
     const kind = next.id === 'azeroth' ? 'world' : !next.region ? 'region' : next.kind === 'capital' ? 'city' : 'zone';
-    return `<a ${routeLink(pathFor(kind, next.id))} data-action="${kind}" data-id="${escape(next.id)}">${escape(next.name)}<span aria-hidden="true">›</span></a>`;
+    return `<a ${routeLink(pathFor(kind, next.id))} data-action="${kind}" data-id="${escape(next.id)}">${escape(label(next.name))}<span aria-hidden="true">›</span></a>`;
   }
-  const explore = (heading, places, label = heading) => places.length
-    ? `<section><h3>${escape(heading)}</h3><nav aria-label="${escape(label)}">${places.map(link).join('')}</nav></section>` : '';
+  const explore = (heading, places, aria = heading) => places.length
+    ? `<section><h3>${escape(heading)}</h3><nav aria-label="${escape(aria)}">${places.map(link).join('')}</nav></section>` : '';
   let exploration;
   if (state.worlds) {
     const { worlds, featured } = worldsExploreNext(catalog, expansion);
-    exploration = explore('Explore next', worlds, 'Worlds and realms') + explore(`Featured in ${expansion.name}`, featured);
+    exploration = explore(label('Explore next'), worlds, label('Worlds and realms')) +
+      explore(uiFmt('featuredIn', name => `Featured in ${name}`, label(expansion.name)), featured);
   } else {
     const related = nearby.map(id => catalog.regionById.get(id) || catalog.zoneById.get(id)).filter(available);
     const portals = portalLinksFor(state, id).map(portal => portalDestination(state, portal)).filter(available);
     const closeBy = place && catalog.targets.get(place.id)?.slice(0, 5).map(({ zone }) => zone) || [];
     const maps = [...new Map([...related, ...portals, ...closeBy.filter(available), ...(!related.length && available(region) ? [region] : [])]
       .map(next => [next.id, next])).values()].slice(0, 8);
-    exploration = explore('Explore next', maps, 'Related places');
+    exploration = explore(label('Explore next'), maps, label('Related places'));
   }
   const landmarks = (place?.landmarks || place?.hubs || []).slice(0, 8);
-  lorePanel.querySelector('.place-lore-context').textContent = region?.name || place?.subtitle || expansion.name;
-  lorePanel.querySelector('#place-lore-title').textContent = place?.name || (state.worlds ? 'Great Dark Beyond' : 'Azeroth');
+  lorePanel.querySelector('.place-lore-context').textContent = label(region?.name || place?.subtitle || expansion.name);
+  lorePanel.querySelector('#place-lore-title').textContent = label(place?.name || (state.worlds ? 'Great Dark Beyond' : 'Azeroth'));
   lorePanel.querySelector('.place-lore-content').innerHTML = `
-    ${lead ? `<p class="place-lore-lead">${escape(lead)}</p>` : ''}
-    ${note ? `<p>${escape(note)}</p>` : ''}
-    ${landmarks.length ? `<section><h3>On this map</h3><ul>${landmarks.map(item =>
-      `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
+    ${lead ? `<p class="place-lore-lead">${escape(label(lead))}</p>` : ''}
+    ${note ? `<p>${escape(label(note))}</p>` : ''}
+    ${landmarks.length ? `<section><h3>${escape(label('On this map'))}</h3><ul>${landmarks.map(item =>
+      `<li><strong>${escape(label(item.name))}</strong>${item.description ? `<p>${escape(label(item.description))}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${exploration}`;
   const media = placeMedia({ id, place, catalog, expansion, source, loreSources: references });
-  loreGallery.render(media);
+  const localizedMedia = activeLocale === 'en' ? media : {
+    ...media,
+    frames: media.frames.map(frame => ({ ...frame, name: label(frame.name), credit: label(frame.credit) })),
+  };
+  loreGallery.render(localizedMedia);
   loreReferences.hidden = !media.references.length;
-  renderLoreReferences(loreReferences.querySelector('.lore-references'), media.references);
+  const refContainer = loreReferences.querySelector('.lore-references');
+  renderLoreReferences(refContainer, media.references);
+  if (activeLocale !== 'en') {
+    const links = [...refContainer.querySelectorAll('a')];
+    links.forEach((anchor, i) => {
+      const href = anchor.getAttribute('href') || '';
+      if (href.startsWith('/library/')) anchor.setAttribute('href', localizePath(href, activeLocale));
+      const textNode = [...anchor.childNodes].find(node => node.nodeType === 3);
+      if (textNode && media.references[i]) textNode.textContent = label(media.references[i].label);
+    });
+  }
   renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id);
-  renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references);
+  renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references, activeLocale);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
   lastLorePlace = loreLocation;
@@ -632,24 +1322,24 @@ function renderDetail() {
     detail.innerHTML = '';
     return;
   }
-  const close = `<button type="button" aria-label="Close details" data-action="close">×</button>`;
+  const close = `<button type="button" aria-label="${escape(label('Close details'))}" data-action="close">×</button>`;
   if (state.route) {
     const from = stops[info.from];
     const to = stops[info.to];
-    const endpoint = stop => `<a ${routeLink(pathFor('zone', stop.zone))}>${escape(stop.name)}</a>`;
-    detail.innerHTML = `${close}<h3>${escape(info.name)}</h3><p>${routeKinds[info.mode].label} · ${factions[info.faction].label} route</p>
+    const endpoint = stop => `<a ${routeLink(pathFor('zone', stop.zone))}>${escape(label(stop.name))}</a>`;
+    detail.innerHTML = `${close}<h3>${escape(label(info.name))}</h3><p>${escape(uiFmt('routeMeta', (m, f) => `${m} · ${f} route`, label(routeKinds[info.mode].label), label(factions[info.faction].label)))}</p>
       <div class="endpoints">${endpoint(from)} <span>${info.directed ? '→' : '↔'}</span> ${endpoint(to)}</div>
-      ${info.note ? `<p>${escape(info.note)}</p>` : ''}
-      ${external(info.source, 'Travel guide')}`;
+      ${info.note ? `<p>${escape(label(info.note))}</p>` : ''}
+      ${external(info.source, label('Travel guide'))}`;
   } else {
     const destinations = info.destinations?.map(id => {
       const region = state.catalog.regionById.get(id);
-      return `<a ${routeLink(pathFor('region', id))}>${escape(region.name)}</a>`;
+      return `<a ${routeLink(pathFor('region', id))}>${escape(label(region.name))}</a>`;
     });
-    detail.innerHTML = `${close}<h3>${escape(info.name)}</h3>${info.faction ? `<p>${factions[info.faction].label}</p>` : ''}
-      ${info.description ? `<p>${escape(info.description)}</p>` : ''}
+    detail.innerHTML = `${close}<h3>${escape(label(info.name))}</h3>${info.faction ? `<p>${escape(label(factions[info.faction].label))}</p>` : ''}
+      ${info.description ? `<p>${escape(label(info.description))}</p>` : ''}
       ${destinations?.length ? `<div class="endpoints">${destinations.join(' <span aria-hidden="true">·</span> ')}</div>` : ''}
-      ${info.references?.map(({ url, name }) => external(url, name)).join('') || external(info.source, 'Place reference')}`;
+      ${info.references?.map(({ url, name }) => external(url, label(name))).join('') || external(info.source, label('Place reference'))}`;
   }
 }
 
@@ -877,7 +1567,7 @@ placementToggle.addEventListener('click', () => {
   state.layoutEditing = !state.layoutEditing;
   if (state.layoutEditing && state.region) go('world');
   renderPlacementTools();
-  setMapStatus(state.layoutEditing ? 'Drag a coastline or island to move it. Select a handle and use the arrow keys to fine-tune. Use + and − to resize.' : '');
+  setMapStatus(state.layoutEditing ? label('Drag a coastline or island to move it. Select a handle and use the arrow keys to fine-tune. Use + and − to resize.') : '');
   globe.refresh();
 });
 
@@ -885,23 +1575,23 @@ placementCopy.addEventListener('click', async () => {
   const text = JSON.stringify(retailCoordinateExport(retailCatalog), null, 2);
   try {
     await navigator.clipboard.writeText(text);
-    setMapStatus('Coordinates copied.');
+    setMapStatus(label('Coordinates copied.'));
   } catch {
     const selection = document.createElement('textarea');
     selection.className = 'placement-output';
-    selection.setAttribute('aria-label', 'Globe placement coordinates');
+    selection.setAttribute('aria-label', label('Globe placement coordinates'));
     selection.value = text;
     mapShell.append(selection);
     selection.focus();
     selection.select();
     selection.addEventListener('blur', () => selection.remove(), { once: true });
-    setMapStatus('Coordinates selected. Use your copy shortcut.');
+    setMapStatus(label('Coordinates selected. Use your copy shortcut.'));
   }
 });
 
 placementReset.addEventListener('click', () => {
   installRetailPlacement({});
-  setMapStatus('Globe layout reset.');
+  setMapStatus(label('Globe layout reset.'));
 });
 
 function setMapStatus(message = '') {
@@ -1044,12 +1734,12 @@ for (const tab of document.querySelectorAll('[data-tab]')) {
 
 timeline.innerHTML = expansions.map((expansion, index) =>
   `<li class="era-stop${index === 0 ? ' era-stop--classic' : ''}">${timelineNode(expansion)}${index === 0 ?
-    `<div class="era-fork" aria-label="Classic branch">${timelineNode(foreverExpansion)}</div>` : ''}</li>`,
+    `<div class="era-fork" aria-label="${escape(label('Classic branch'))}">${timelineNode(foreverExpansion)}</div>` : ''}</li>`,
 ).join('');
 function cinematicShots(expansion, first) {
   const edition = expansion.edition || 'retail';
   return tourStops(editions[edition], expansion, (kind, id) => pathFor(kind, id, edition, expansion),
-    (id, place) => placeLore(id, place).lead || place?.subtitle || '', first);
+    (id, place) => label(placeLore(id, place).lead || place?.subtitle || ''), first);
 }
 
 function waitForCinematicMap(loading, signal, timeoutMs = 13000) {
@@ -1076,6 +1766,15 @@ function waitForCinematicMap(loading, signal, timeoutMs = 13000) {
 }
 
 const tourControls = document.querySelector('#cinematic-controls');
+const tourPauseButton = tourControls.querySelector('[data-tour="pause"]');
+if (activeLocale !== 'en' && tourPauseButton) {
+  new MutationObserver(() => {
+    const raw = tourPauseButton.textContent;
+    if (raw !== 'Play' && raw !== 'Pause') return;
+    const translated = label(raw, activeLocale);
+    if (translated !== raw) tourPauseButton.textContent = translated;
+  }).observe(tourPauseButton, { childList: true, characterData: true, subtree: true });
+}
 const cinematicTitle = document.querySelector('#cinematic-title');
 const tourCaption = document.querySelector('#cinematic-caption');
 const tourChapter = document.querySelector('#cinematic-chapter');
@@ -1174,9 +1873,9 @@ const cinematic = createCinematicMode({
       if (detail) await waitForCinematicMap(detail, signal, 1000);
       if (signal.aborted) return;
     }
-    tourChapter.textContent = `${state.expansion.name} · ${index + 1} of ${count}`;
-    cinematicTitle.textContent = shot.name;
-    tourCaption.textContent = shot.caption;
+    tourChapter.textContent = uiFmt('tourChapter', (era, n, total) => `${era} · ${n} of ${total}`, label(state.expansion.name), index + 1, count);
+    cinematicTitle.textContent = label(shot.name);
+    tourCaption.textContent = label(shot.caption);
     if (ready && !reducedMotion) {
       const duration = shot.duration + 2 * fadeDuration + 100;
       if (state.worlds) worldsScene.cinematicDrift(shot, duration, paused());

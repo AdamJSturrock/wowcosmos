@@ -1,4 +1,5 @@
 import { escape } from '../src/cartography.js';
+import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml } from '../src/i18n.js';
 import { bookPath, libraryPath, videosPath } from '../src/library-paths.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
@@ -49,8 +50,8 @@ function videoCard(video) {
   </li>`;
 }
 
-export function renderVideosPage(origin) {
-  const url = new URL(videosPath, origin).href;
+export function renderVideosPage(origin, locale = DEFAULT_LOCALE) {
+  const url = new URL(localizePath(videosPath, locale), origin).href;
   const image = new URL('/social/home.png', origin).href;
   const title = 'Warcraft Lore Videos · WoWCosmos';
   const description = 'Watch curated World of Warcraft lore videos and animated shorts from The Karazhan Library, PlatinumWoW, Nobbel87, Flying Buttress, Blizzard Entertainment, Hirumaredx, and Doronsmovies.';
@@ -63,6 +64,7 @@ export function renderVideosPage(origin) {
     name: title,
     url,
     description,
+    inLanguage: locale,
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: loreVideos.length,
@@ -78,8 +80,10 @@ export function renderVideosPage(origin) {
   const head = `<title>${title}</title>
   <meta name="description" content="${description}">
   <link rel="canonical" href="${escape(url)}">
+${alternateLinksHtml(videosPath, origin).join('\n')}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WoWCosmos">
+${ogLocaleMetaHtml(locale).join('\n')}
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta property="og:url" content="${escape(url)}">
@@ -94,6 +98,8 @@ export function renderVideosPage(origin) {
 
   return renderCataloguePage({
     page: 'Videos',
+    basePath: videosPath,
+    locale,
     head,
     assets: '<link rel="stylesheet" href="/src/videos.css"><script type="module" src="/src/videos-page.js"></script>',
     body: `<header class="videos-hero">

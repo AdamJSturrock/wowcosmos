@@ -1,4 +1,52 @@
+import { getLocale, tr } from './i18n.js';
+
 const compact = '(max-width: 780px)';
+
+const browserUi = {
+  fr: {
+    'Elemental planes': 'Plans élémentaires',
+    'Life and the Emerald Dream': 'La Vie et le Rêve d’émeraude',
+    'Death and the Shadowlands': 'La Mort et l’Ombreterre',
+    'Void and its echoes': 'Le Vide et ses échos',
+    'Titans and the Pantheon': 'Les Titans et le Panthéon',
+    'Distant sightings': 'Observations lointaines',
+    'Atlases and sky events': 'Atlas et événements célestes',
+  },
+  es: {
+    'Elemental planes': 'Planos elementales',
+    'Life and the Emerald Dream': 'La Vida y el Sueño Esmeralda',
+    'Death and the Shadowlands': 'La Muerte y las Tierras Sombrías',
+    'Void and its echoes': 'El Vacío y sus ecos',
+    'Titans and the Pantheon': 'Los Titanes y el Panteón',
+    'Distant sightings': 'Avistamientos lejanos',
+    'Atlases and sky events': 'Atlas y eventos del cielo',
+  },
+  de: {
+    'Elemental planes': 'Elementarebenen',
+    'Life and the Emerald Dream': 'Leben und der Smaragdgrüne Traum',
+    'Death and the Shadowlands': 'Tod und die Schattenlande',
+    'Void and its echoes': 'Die Leere und ihre Echos',
+    'Titans and the Pantheon': 'Titanen und das Pantheon',
+    'Distant sightings': 'Ferne Sichtungen',
+    'Atlases and sky events': 'Atlanten und Himmelsereignisse',
+  },
+  it: {
+    'Elemental planes': 'Piani elementali',
+    'Life and the Emerald Dream': 'La Vita e il Sogno di Smeraldo',
+    'Death and the Shadowlands': 'La Morte e le Terretetre',
+    'Void and its echoes': 'Il Vuoto e i suoi echi',
+    'Titans and the Pantheon': 'Titani e il Pantheon',
+    'Distant sightings': 'Avvistamenti lontani',
+    'Atlases and sky events': 'Atlanti ed eventi celesti',
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return browserUi[locale]?.[text] || text;
+}
 
 export const worldsBrowseGroups = [
   ['azeroth', 'Azeroth and its sky', '#92bfdc'],
@@ -20,9 +68,9 @@ export function addWorldsBrowser(scene, onViewChange) {
   const browser = document.createElement('section');
   browser.className = 'worlds-browser';
   browser.setAttribute('aria-labelledby', 'worlds-browser-title');
-  browser.innerHTML = `<header class="worlds-browser-heading"><h2 id="worlds-browser-title" tabindex="-1">Great Dark Beyond</h2></header>
+  browser.innerHTML = `<header class="worlds-browser-heading"><h2 id="worlds-browser-title" tabindex="-1">${label('Great Dark Beyond')}</h2></header>
     <div class="worlds-browser-groups"></div>
-    <div class="worlds-browser-tools" aria-label="Atlases and sky events"></div>`;
+    <div class="worlds-browser-tools" aria-label="${label('Atlases and sky events')}"></div>`;
 
   const title = browser.querySelector('h2');
   const sections = browser.querySelector('.worlds-browser-groups');
@@ -36,7 +84,7 @@ export function addWorldsBrowser(scene, onViewChange) {
   function makeButton(name, select) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = name;
+    button.textContent = label(name);
     button.addEventListener('click', () => {
       button.focus({ preventScroll: true });
       select(button);
@@ -58,15 +106,15 @@ export function addWorldsBrowser(scene, onViewChange) {
       section.style.setProperty('--realm-accent', color);
       section.open = openGroups.has(group);
       const heading = document.createElement('summary');
-      heading.textContent = name;
+      heading.textContent = label(name);
       const list = document.createElement('ul');
-      for (const { id, name: label, subtitle, select } of entries) {
+      for (const { id, name: itemLabel, subtitle, select } of entries) {
         const item = document.createElement('li');
-        const button = makeButton(label, select);
+        const button = makeButton(itemLabel, select);
         button.dataset.browseObject = id;
         if (subtitle) {
           const sub = document.createElement('small');
-          sub.textContent = subtitle;
+          sub.textContent = label(subtitle);
           button.append(sub);
         }
         item.append(button);

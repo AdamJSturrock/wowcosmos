@@ -1,7 +1,48 @@
+import { isSupportedLocale, loadLocale, localeFromPath, tr } from './i18n.js';
+
+const previewUi = {
+  fr: {
+    'Loading preview…': 'Chargement de l’aperçu…',
+    'Google Books preview': 'Aperçu Google Livres',
+    'Publisher’s book preview': 'Aperçu de l’éditeur',
+    'Preview unavailable here. Open it at the source.': 'Aperçu indisponible ici. Ouvrez-le sur la source.',
+  },
+  es: {
+    'Loading preview…': 'Cargando vista previa…',
+    'Google Books preview': 'Vista previa de Google Libros',
+    'Publisher’s book preview': 'Vista previa de la editorial',
+    'Preview unavailable here. Open it at the source.': 'Vista previa no disponible aquí. Ábrela en el origen.',
+  },
+  de: {
+    'Loading preview…': 'Vorschau wird geladen…',
+    'Google Books preview': 'Google Books-Vorschau',
+    'Publisher’s book preview': 'Buchvorschau des Verlags',
+    'Preview unavailable here. Open it at the source.': 'Vorschau hier nicht verfügbar. Bei der Quelle öffnen.',
+  },
+  it: {
+    'Loading preview…': 'Caricamento anteprima…',
+    'Google Books preview': 'Anteprima Google Libri',
+    'Publisher’s book preview': 'Anteprima dell’editore',
+    'Preview unavailable here. Open it at the source.': 'Anteprima non disponibile qui. Aprila alla fonte.',
+  },
+};
+
+function label(text, locale) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return previewUi[locale]?.[text] || text;
+}
+
 const link = document.querySelector('.library-preview-open');
 const dialog = document.querySelector('dialog.library-preview');
 
 if (link && dialog?.showModal) {
+  const pathLocale = localeFromPath(location.pathname);
+  const docLocale = document.documentElement.lang;
+  const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(docLocale) ? docLocale : 'en');
+  if (locale !== 'en') loadLocale(locale, ['core']);
+
   const viewer = dialog.querySelector('.library-preview-viewer');
   const status = dialog.querySelector('.library-preview-status');
   let dispose;
@@ -22,11 +63,11 @@ if (link && dialog?.showModal) {
     dialog.showModal();
     viewer.hidden = false;
     viewer.setAttribute('aria-busy', 'true');
-    status.textContent = 'Loading preview…';
+    status.textContent = label('Loading preview…', locale);
 
     const frame = document.createElement('iframe');
     frame.className = 'library-preview-content';
-    frame.title = google ? 'Google Books preview' : 'Publisher’s book preview';
+    frame.title = label(google ? 'Google Books preview' : 'Publisher’s book preview', locale);
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     const timer = setTimeout(unavailable, 14000);
 
@@ -39,7 +80,7 @@ if (link && dialog?.showModal) {
     }
 
     function unavailable() {
-      complete('Preview unavailable here. Open it at the source.');
+      complete(label('Preview unavailable here. Open it at the source.', locale));
     }
 
     frame.addEventListener('load', () => complete(), { once: true });

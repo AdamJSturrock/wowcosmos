@@ -2,6 +2,7 @@ import { escape } from './cartography.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
+import { getLocale, localizePath, t, tr } from './i18n.js';
 import { bookCitationPath, renderPlaceBookLinks } from './library-links.js';
 import { loreReferences, placeMedia } from './lore-media.js';
 import { placeLore } from './place-lore.js';
@@ -10,7 +11,64 @@ import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { everdrifter } from './worlds-everdrifter.js';
 
-export function locationLore(entry) {
+const uiLabels = {
+  fr: {
+    Capital: 'Capitale',
+    Location: 'Lieu',
+    'Story era': 'Époque',
+    'Atlas map': 'Carte de l’atlas',
+    'Levels shown on this map': 'Niveaux affichés sur cette carte',
+    Landmarks: 'Lieux notables',
+    'Related locations': 'Lieux associés',
+    'Explore nearby and connected places': 'Explorer ensuite',
+  },
+  es: {
+    Capital: 'Capital',
+    Location: 'Lugar',
+    'Story era': 'Época',
+    'Atlas map': 'Mapa del atlas',
+    'Levels shown on this map': 'Niveles mostrados en este mapa',
+    Landmarks: 'Lugares notables',
+    'Related locations': 'Ubicaciones relacionadas',
+    'Explore nearby and connected places': 'Explorar a continuación',
+  },
+  de: {
+    Capital: 'Hauptstadt',
+    Location: 'Ort',
+    'Story era': 'Ära',
+    'Atlas map': 'Atlaskarte',
+    'Levels shown on this map': 'Auf dieser Karte gezeigte Stufen',
+    Landmarks: 'Bemerkenswerte Orte',
+    'Related locations': 'Verwandte Orte',
+    'Explore nearby and connected places': 'Als Nächstes erkunden',
+  },
+  it: {
+    Capital: 'Capitale',
+    Location: 'Luogo',
+    'Story era': 'Epoca',
+    'Atlas map': 'Mappa dell’atlante',
+    'Levels shown on this map': 'Livelli mostrati su questa mappa',
+    Landmarks: 'Luoghi notevoli',
+    'Related locations': 'Luoghi correlati',
+    'Explore nearby and connected places': 'Esplora poi',
+  },
+};
+
+function labelFor(text, locale, secondary) {
+  if (!text) return text;
+  if (!locale || locale === 'en') return text;
+  const direct = tr(text, locale);
+  if (direct !== text) return direct;
+  if (secondary) {
+    const alt = tr(secondary, locale);
+    if (alt !== secondary) return alt;
+  }
+  return uiLabels[locale]?.[text] || text;
+}
+
+export function locationLore(entry, locale = getLocale()) {
+  const T = value => (value ? tr(value, locale) : value);
+  const L = (value, alt) => labelFor(value, locale, alt);
   const { placeId: id, placeKind: kind, edition } = entry;
   const catalog = editions[edition];
   const expansion = expansionById.get(entry.expansion) || foreverExpansion;
@@ -21,7 +79,7 @@ export function locationLore(entry) {
   const [historyTitle, history, citation] = placeHistory(id) || [];
   const parent = find(place?.zone || place?.parentZone || place?.region || place?.surfaceParent || place?.mapParent);
   const cosmos = kind === 'moon' || inspector || (place?.world && place.world !== 'azeroth');
-  const placeType = kind === 'city' ? 'Capital' : kind === 'moon' ? 'Moon of Azeroth' : inspector?.kind || inspector?.category;
+  const placeType = kind === 'city' ? L('Capital') : kind === 'moon' ? T('Moon of Azeroth') : T(inspector?.kind || inspector?.category);
   const relatedEntries = new Map();
   const addRoute = route => {
     const related = socialDestination(route);
@@ -65,41 +123,62 @@ export function locationLore(entry) {
   ];
   const lead = inspector?.description || story.lead || (kind === 'moon' ? entry.description : '');
   const context = parent?.name || inspector?.realm || (kind === 'moon' ? 'Azeroth' : place && (cosmos ? 'Great Dark Beyond' : 'Azeroth'));
+  const rawLandmarks = place?.landmarks || place?.hubs || [];
   return {
-    id, title: entry.title, lead, note: inspector?.note || story.note, historyTitle, history, context,
+    id,
+    title: T(entry.title),
+    lead: T(lead),
+    note: T(inspector?.note || story.note),
+    historyTitle: T(historyTitle),
+    history: T(history),
+    context: T(context),
     facts: [
-      (placeType || (kind !== 'region' && place?.subtitle)) && ['Location', placeType || place.subtitle],
-      (inspector?.encounter || place?.encounterEra) && ['Story era', inspector?.encounter || place.encounterEra],
-      ['Atlas map', entry.expansionName],
-      place?.levels && ['Levels shown on this map', place.levels],
+      (placeType || (kind !== 'region' && place?.subtitle)) && [L('Location'), placeType || T(place.subtitle)],
+      (inspector?.encounter || place?.encounterEra) && [L('Story era'), T(inspector?.encounter || place.encounterEra)],
+      [L('Atlas map'), T(entry.expansionName)],
+      place?.levels && [L('Levels shown on this map'), place.levels],
     ].filter(Boolean),
-    landmarks: place?.landmarks || place?.hubs || [],
-    chartNote: inspector?.surface?.notes,
+    landmarks: !locale || locale === 'en' ? rawLandmarks : rawLandmarks.map(item => ({
+      ...item,
+      name: T(item.name),
+      description: item.description ? T(item.description) : undefined,
+    })),
+    chartNote: T(inspector?.surface?.notes),
     related: [...relatedEntries.values()].slice(0, 10),
-    references: loreReferences(sources),
+    references: loreReferences(sources).map(ref => ({ ...ref, rawLabel: ref.label, label: T(ref.label) })),
   };
 }
 
-export function locationPageTitle(entry) {
-  return entry.placeId
-    ? `${entry.title} · ${entry.expansionName} Map & Lore · WoWCosmos`
-    : 'WoWCosmos · A World of Warcraft atlas';
+export function locationPageTitle(entry, locale = getLocale()) {
+  if (!locale || locale === 'en') {
+    return entry.placeId
+      ? `${entry.title} · ${entry.expansionName} Map & Lore · WoWCosmos`
+      : 'WoWCosmos · A World of Warcraft atlas';
+  }
+  if (!entry.placeId) {
+    const homeTitle = t('site.title.home', undefined, locale);
+    return homeTitle === 'site.title.home' ? 'WoWCosmos · A World of Warcraft atlas' : homeTitle;
+  }
+  const vars = { title: tr(entry.title, locale), expansion: tr(entry.expansionName, locale) };
+  const pageTitle = t('site.title.pageEra', vars, locale);
+  return pageTitle === 'site.title.pageEra' ? `${vars.title} · ${vars.expansion} · WoWCosmos` : pageTitle;
 }
 
-export function renderLocationLore(lore) {
+export function renderLocationLore(lore, locale = getLocale()) {
   const { lead, note, historyTitle, history, facts, landmarks, chartNote, related, references } = lore;
+  const L = (text, alt) => labelFor(text, locale, alt);
   return `
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
     ${history ? `<section><h3>${escape(historyTitle)}</h3><p>${escape(history)}</p></section>` : ''}
     ${note ? `<p>${escape(note)}</p>` : ''}
     <dl class="location-lore-facts">${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     ${chartNote ? `<p>${escape(chartNote)}</p>` : ''}
-    ${landmarks.length ? `<section><h3>Landmarks</h3><ul>${landmarks.map(item =>
+    ${landmarks.length ? `<section><h3>${escape(L('Landmarks', 'Notable places'))}</h3><ul>${landmarks.map(item =>
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
-    ${related.length ? `<nav aria-label="Related locations"><h3>Explore nearby and connected places</h3><ul>${related.map(place =>
-      `<li><a href="${escape(socialPath(place))}" data-atlas-route="${escape(place.hash)}">${escape(place.title)}</a></li>`).join('')}</ul></nav>` : ''}
-    ${references.length ? `<section><h3>Sources</h3><ul>${references.map(({ label, url }) =>
-      `<li><a href="${escape(bookCitationPath(label, url) || url)}">${escape(label)}</a></li>`).join('')}</ul></section>` : ''}`;
+    ${related.length ? `<nav aria-label="${escape(L('Related locations'))}"><h3>${escape(L('Explore nearby and connected places', 'Explore next'))}</h3><ul>${related.map(place =>
+      `<li><a href="${escape(localizePath(socialPath(place), locale))}" data-atlas-route="${escape(place.hash)}">${escape(tr(place.title, locale))}</a></li>`).join('')}</ul></nav>` : ''}
+    ${references.length ? `<section><h3>${escape(tr('Sources', locale))}</h3><ul>${references.map(({ label, rawLabel, url }) =>
+      `<li><a href="${escape(bookCitationPath(rawLabel || label, url, locale) || url)}">${escape(label)}</a></li>`).join('')}</ul></section>` : ''}`;
 }
 
 export function createLocationLoreDialog(dialog) {
@@ -111,19 +190,21 @@ export function createLocationLoreDialog(dialog) {
   let lore;
 
   function update(next) {
-    if (next === entry) return;
+    const locale = getLocale();
+    if (next === entry && dialog.dataset.locale === locale) return;
     if (dialog.open) dialog.close();
     entry = next;
-    lore = locationLore(entry);
-    if (dialog.dataset.route === entry.hash) return;
+    lore = locationLore(entry, locale);
+    if (dialog.dataset.route === entry.hash && (locale === 'en' && !dialog.dataset.locale || dialog.dataset.locale === locale)) return;
     dialog.dataset.route = entry.hash;
+    dialog.dataset.locale = locale;
     title.textContent = lore.title;
     context.textContent = lore.context || '';
-    article.innerHTML = renderLocationLore(lore);
+    article.innerHTML = renderLocationLore(lore, locale);
   }
 
   function open() {
-    renderPlaceBookLinks(books, lore.id, lore.references);
+    renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
     dialog.showModal();
     dialog.scrollTop = 0;
   }

@@ -17,6 +17,88 @@ a { color: var(--accent); text-underline-offset: .18em; }
 .policy-header nav, main, .policy-footer { width: min(720px, calc(100% - 36px)); margin: auto; }
 .policy-header nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
 .policy-header img { display: block; }
+.policy-nav-actions { display: flex; align-items: center; gap: 14px; }
+.lang-switcher--policy { position: relative; }
+.lang-switcher--policy .lang-switcher-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.lang-switcher--policy .lang-switcher-toggle::-webkit-details-marker { display: none; }
+.lang-switcher--policy[open] .lang-switcher-toggle,
+.lang-switcher--policy .lang-switcher-toggle:hover {
+  border-color: #c9a6ff;
+  background: #232033;
+}
+.lang-switcher--policy .lang-switcher-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  min-width: 170px;
+  padding: 5px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 12px 28px #06050cb8;
+}
+.lang-switcher--policy .lang-switcher-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+.lang-switcher--policy .lang-switcher-menu a:hover {
+  background: #2b233d;
+  color: var(--accent);
+}
+.lang-switcher--policy .lang-switcher-menu a[aria-current="true"] {
+  background: #36284e;
+  color: var(--accent);
+  font-weight: 700;
+}
+.lang-switcher--policy .lang-code {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.lang-switcher--policy .lang-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lang-flag {
+  display: block;
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.24);
+}
+@media (max-width: 440px) {
+  .policy-header img { width: 96px; height: auto; }
+  .policy-nav-actions { gap: 10px; font-size: 14px; }
+}
 main { padding-block: clamp(30px, 6vw, 64px); }
 h1 { margin: 0; font: 600 clamp(30px, 6vw, 46px)/1.15 Georgia, serif; }
 h2 { margin: 32px 0 6px; font-size: 20px; line-height: 1.35; }

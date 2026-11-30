@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  NON_DEFAULT_LOCALES,
+  getPolicyTranslation,
+  loadAllLocales,
+  localeFromPath,
+  localeMeta,
+  localizePath,
+  stripLocalePrefix,
+  t,
+  tr,
+} from '../src/i18n.js';
+import { atlasRoute, atlasUrl } from '../src/atlas-url.js';
+import { amazonListing, amazonStoreLink, bookPath } from '../src/library-paths.js';
+import { booksById } from '../scripts/library-catalog.js';
+import { renderLibraryPage } from '../scripts/library-pages.js';
+import { renderMerchandisePage } from '../scripts/merchandise-page.js';
+import { renderPolicyPage } from '../scripts/policy-pages.js';
+import { productionOrigin, renderSocialPage } from '../scripts/social-pages.js';
+import { socialDestination } from '../src/social-catalog.js';
+
+await loadAllLocales(['core', 'lore', 'catalogue']);
+const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+test('locale path helpers default to English unprefixed and prefix fr/es/de/it cleanly', () => {
+  assert.equal(localeFromPath('/'), 'en');
+  assert.equal(localeFromPath('/classic/kalimdor/'), 'en');
+  assert.equal(localeFromPath('/fr/'), 'fr');
+  assert.equal(localeFromPath('/es/classic/kalimdor/'), 'es');
+  assert.equal(localeFromPath('/de/library/'), 'de');
+  assert.equal(localeFromPath('/it/privacy/'), 'it');
+
+  assert.equal(stripLocalePrefix('/fr/'), '/');
+  assert.equal(stripLocalePrefix('/de/classic/kalimdor/'), '/classic/kalimdor/');
+  assert.equal(stripLocalePrefix('/classic/kalimdor/'), '/classic/kalimdor/');
+
+  assert.equal(localizePath('/', 'en'), '/');
+  assert.equal(localizePath('/', 'fr'), '/fr/');
+  assert.equal(localizePath('/library/', 'es'), '/es/library/');
+  assert.equal(localizePath('/fr/library/', 'de'), '/de/library/');
+});
+
+test('atlasUrl and atlasRoute preserve and strip locale prefixes without breaking English', () => {
+  assert.equal(atlasUrl('#classic/kalimdor', '', 'en'), '/classic/kalimdor/');
+  assert.equal(atlasUrl('#classic/kalimdor', '', 'fr'), '/fr/classic/kalimdor/');
+  assert.equal(atlasUrl('#classic/kalimdor', '', 'de'), '/de/classic/kalimdor/');
+  assert.equal(atlasRoute('/fr/classic/kalimdor/', '', null), '#classic/kalimdor');
+  assert.equal(atlasRoute('/it/classic/eastern-kingdoms/', '', null), '#classic/eastern-kingdoms');
+});
+
+test('all four non-English locales load core, lore, catalogue, and policy translations', () => {
+  for (const locale of NON_DEFAULT_LOCALES) {
+    assert.notEqual(tr('Eastern Kingdoms', locale), 'Eastern Kingdoms', `${locale} translates Eastern Kingdoms`);
+    assert.notEqual(tr('Outland', locale), 'Outland', `${locale} translates Outland`);
+    assert.notEqual(tr('Library', locale), 'Library', `${locale} translates Library`);
+    assert.notEqual(t('site.title.home', undefined, locale), 'site.title.home', `${locale} has home title template`);
+    assert.ok(t('library.book.languageNotice', { store: localeMeta(locale).amazonName }, locale).includes(localeMeta(locale).amazonName));
+    const terms = getPolicyTranslation(locale, 'terms');
+    const privacy = getPolicyTranslation(locale, 'privacy');
+    assert.ok(terms?.title && terms?.content, `${locale} has translated Terms`);
+    assert.ok(privacy?.title && privacy?.content?.includes('id="analytics-opt-out"'), `${locale} has translated Privacy with opt-out`);
+  }
+});
+
+test('atlas pages emit localized lang, canonical, hreflang alternates, og:locale, and language switcher', () => {
+  const entry = socialDestination('#classic/eastern-kingdoms');
+  for (const locale of LOCALES) {
+    const html = renderSocialPage(template, entry, productionOrigin, locale);
+    const expectedCanonical = new URL(localizePath('/classic/eastern-kingdoms/', locale), productionOrigin).href;
+    assert.match(html, new RegExp(`<html lang="${locale}">`));
+    assert.ok(html.includes(`<link rel="canonical" href="${expectedCanonical}">`));
+    assert.ok(html.includes(`hreflang="x-default" href="https://wowcosmos.com/classic/eastern-kingdoms/"`));
+    assert.ok(html.includes(`<meta property="og:locale" content="${localeMeta(locale).ogLocale}">`));
+    assert.ok(html.includes('data-lang-switcher'));
+    for (const alt of LOCALES) {
+      assert.ok(html.includes(`hreflang="${alt}"`));
+    }
+  }
+  const frHtml = renderSocialPage(template, entry, productionOrigin, 'fr');
+  assert.ok(frHtml.includes('Royaumes de l'));
+  const deHtml = renderSocialPage(template, entry, productionOrigin, 'de');
+  assert.ok(deHtml.includes('Östliche Königreiche'));
+});
+
+test('library book pages use local Amazon storefronts and show edition language + warning notice on non-English pages', () => {
+  const book = booksById.get('chronicle-volume-1');
+  assert.ok(book);
+
+  const enListing = amazonListing(book, 'en');
+  assert.ok(enListing.url.includes('amazon.co.uk'));
+  const enPage = renderLibraryPage(productionOrigin, book, undefined, 'en');
+  assert.match(enPage, /<html lang="en">/);
+  assert.ok(enPage.includes('Edition language'));
+  assert.doesNotMatch(enPage, /class="book-language-notice"/);
+
+  for (const locale of NON_DEFAULT_LOCALES) {
+    const listing = amazonListing(book, locale);
+    const meta = localeMeta(locale);
+    assert.ok(listing.url.includes(meta.amazonHost), `${locale} book links to ${meta.amazonHost}`);
+    const page = renderLibraryPage(productionOrigin, book, undefined, locale);
+    assert.match(page, new RegExp(`<html lang="${locale}">`));
+    assert.ok(page.includes(`rel="canonical" href="${new URL(bookPath(book.id, locale), productionOrigin).href}"`));
+    assert.ok(page.includes('class="book-language-notice"'), `${locale} book page shows language notice`);
+    assert.ok(page.includes(meta.amazonName), `${locale} book page mentions ${meta.amazonName}`);
+    assert.ok(page.includes('data-lang-switcher'), `${locale} book page includes language switcher`);
+  }
+});
+
+test('merchandise and policy pages localize URLs, Amazon links, hreflang tags, and language switcher', () => {
+  for (const locale of LOCALES) {
+    const meta = localeMeta(locale);
+    const merch = renderMerchandisePage(productionOrigin, locale);
+    assert.match(merch, new RegExp(`<html lang="${locale}">`));
+    assert.ok(merch.includes(meta.amazonHost));
+    assert.ok(merch.includes('hreflang="x-default"'));
+    assert.ok(merch.includes('data-lang-switcher'));
+
+    const terms = renderPolicyPage('/terms/', productionOrigin, locale);
+    const privacy = renderPolicyPage('/privacy/', productionOrigin, locale);
+    assert.match(terms, new RegExp(`<html lang="${locale}">`));
+    assert.match(privacy, new RegExp(`<html lang="${locale}">`));
+    assert.ok(privacy.includes('id="analytics-opt-out"'));
+    assert.ok(terms.includes('data-lang-switcher'));
+  }
+
+  const esMerchLink = amazonStoreLink(undefined, 'World of Warcraft Funko', 'es');
+  assert.ok(esMerchLink.url.startsWith('https://www.amazon.es/s?'));
+  assert.equal(DEFAULT_LOCALE, 'en');
+});

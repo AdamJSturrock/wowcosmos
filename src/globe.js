@@ -1,3 +1,4 @@
+import { getLocale, tr } from './i18n.js';
 import { silithusSwordSite } from './silithus-sword.js';
 import { clipRealmArtwork } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
@@ -100,6 +101,77 @@ function seaLayout(regions, historical, islands) {
   };
 }
 
+const globeUi = {
+  fr: {
+    'Estimated location': 'Emplacement estimé',
+    'Enter the Coreway': 'Entrer dans la Voie centrale',
+    'Enter Deepholm': 'Entrer au Tréfonds',
+    'The Veiled Sea': 'La Mer Voilée',
+    'The Great Sea': 'La Grande Mer',
+    'The Forbidding Sea': 'La Mer Interdite',
+    'The published zone artwork could not be loaded.': 'Impossible de charger la carte officielle de la zone.',
+    'The published region artwork could not be loaded.': 'Impossible de charger la carte officielle de la région.',
+    'The world artwork could not be loaded.': 'Impossible de charger la carte du monde.',
+    move: name => `Déplacer ${name}`,
+  },
+  es: {
+    'Estimated location': 'Ubicación estimada',
+    'Enter the Coreway': 'Entrar en la Vía del Núcleo',
+    'Enter Deepholm': 'Entrar en Infralar',
+    'The Veiled Sea': 'El Mar Velado',
+    'The Great Sea': 'El Mare Magnum',
+    'The Forbidding Sea': 'El Mar Adusto',
+    'The published zone artwork could not be loaded.': 'No se pudo cargar el mapa publicado de la zona.',
+    'The published region artwork could not be loaded.': 'No se pudo cargar el mapa publicado de la región.',
+    'The world artwork could not be loaded.': 'No se pudo cargar el arte del mundo.',
+    move: name => `Mover ${name}`,
+  },
+  de: {
+    'Estimated location': 'Geschätzte Position',
+    'Enter the Coreway': 'Kernweg betreten',
+    'Enter Deepholm': 'Tiefenheim betreten',
+    'The Veiled Sea': 'Das Verhüllte Meer',
+    'The Great Sea': 'Das Große Meer',
+    'The Forbidding Sea': 'Das Verbotene Meer',
+    'The published zone artwork could not be loaded.': 'Die veröffentlichte Gebietskarte konnte nicht geladen werden.',
+    'The published region artwork could not be loaded.': 'Die veröffentlichte Regionskarte konnte nicht geladen werden.',
+    'The world artwork could not be loaded.': 'Die Weltkarte konnte nicht geladen werden.',
+    move: name => `${name} verschieben`,
+  },
+  it: {
+    'Estimated location': 'Posizione stimata',
+    'Enter the Coreway': 'Entra nella Via del Nucleo',
+    'Enter Deepholm': 'Entra a Rocciafonda',
+    'The Veiled Sea': 'Il Mare Velato',
+    'The Great Sea': 'Il Grande Mare',
+    'The Forbidding Sea': 'Il Mare Proibito',
+    'The published zone artwork could not be loaded.': 'Impossibile caricare la mappa pubblicata della zona.',
+    'The published region artwork could not be loaded.': 'Impossibile caricare la mappa pubblicata della regione.',
+    'The world artwork could not be loaded.': 'Impossibile caricare la mappa del mondo.',
+    move: name => `Sposta ${name}`,
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return globeUi[locale]?.[text] || text;
+}
+
+function moveLabel(name, locale = getLocale()) {
+  return locale && locale !== 'en' && globeUi[locale]?.move ? globeUi[locale].move(name) : `Move ${name}`;
+}
+
+function splitInscription(text, labelX) {
+  const words = text.split(' ');
+  if (words.length < 2) return escape(text);
+  const mid = Math.ceil(words.length / 2);
+  const first = escape(words.slice(0, mid).join(' '));
+  const second = escape(words.slice(mid).join(' '));
+  return `<tspan x="${labelX}" dy="-.55em">${first}</tspan><tspan x="${labelX}" dy="1.12em">${second}</tspan>`;
+}
+
 const continentLabelAnchors = {
   kalimdor: [.50, .51],
   'eastern-kingdoms': [.50, .52],
@@ -109,12 +181,17 @@ const majorMapLabels = new Set(['kalimdor', 'eastern-kingdoms', 'northrend', 'pa
 const maelstromIslands = new Set(['kezan', 'the-lost-isles']);
 const maelstromLabelOffset = 27;
 
-function marker(kind, id, label, x, y, path, active = false, coast, showLabel = false, inscription = false, labelOffset = 0) {
-  const text = escape(label);
-  const width = Math.max(44, label.length * (kind === 'region' ? 6.2 : 5.5) + 17);
+function marker(kind, id, rawLabel, x, y, path, active = false, coast, showLabel = false, inscription = false, labelOffset = 0) {
+  const locale = getLocale();
+  const translated = label(rawLabel, locale);
+  const text = escape(translated);
+  const width = Math.max(44, translated.length * (kind === 'region' ? 6.2 : 5.5) + 17);
   const labelX = x.toFixed(1);
-  const labelText = id === 'eastern-kingdoms' && inscription ?
-    `<tspan x="${labelX}" dy="-.55em">Eastern</tspan><tspan x="${labelX}" dy="1.12em">Kingdoms</tspan>` : text;
+  const labelText = id === 'eastern-kingdoms' && inscription
+    ? (!locale || locale === 'en'
+      ? `<tspan x="${labelX}" dy="-.55em">Eastern</tspan><tspan x="${labelX}" dy="1.12em">Kingdoms</tspan>`
+      : splitInscription(translated, labelX))
+    : text;
   const mapText = inscription ? `<text class="atlas-map-label ${inscription === 'major' ? 'atlas-continent-label' : 'atlas-place-label'}" x="${labelX}" y="${(y + 5 + labelOffset).toFixed(1)}">${labelText}</text>` :
     `<g class="globe-label" transform="translate(${x.toFixed(1)},${(y + (showLabel ? 17 : 0)).toFixed(1)})">
       <rect x="${-width / 2}" y="-11" width="${width}" height="22" rx="11"/>
@@ -155,7 +232,8 @@ function seaIslandMarker(island, project, width, height, scale, layout, edit) {
   if (!anchor) return '';
   const position = islandProjection(island, anchor, project, width, height, layout, edit?.heading);
   if (!position.visible && (edit || island.id !== wanderingIsle.id)) return '';
-  const name = escape(island.name);
+  const translated = label(island.name);
+  const name = escape(translated);
   const isNote = island.id === telAbim.id;
   let art = '';
   if ((island.shore || island.coast) && (edit || scale > 1.16)) {
@@ -171,9 +249,9 @@ function seaIslandMarker(island, project, width, height, scale, layout, edit) {
   const handle = edit
     ? `class="layout-handle sea-island-marker" data-layout-region="${island.id}"${edit.dragging ? ' data-dragging' : ''}`
     : `class="map-target sea-island-marker" data-action="${isNote ? 'sea-landmark' : 'region'}" data-id="${island.id}"`;
-  const label = edit ? `Move ${name}` : name;
+  const aria = edit ? escape(moveLabel(translated)) : name;
   return `<g ${handle}
-    role="button" tabindex="0" aria-label="${label}"${position.visible ? '' : ' display="none"'}><title>${name}${island.approximate ? ' · Estimated location' : ''}</title>${art}
+    role="button" tabindex="0" aria-label="${aria}"${position.visible ? '' : ' display="none"'}><title>${name}${island.approximate ? ` · ${escape(label('Estimated location'))}` : ''}</title>${art}
     <g data-island-pin transform="${position.pin}">
       <circle class="sea-island-hit" r="12"/><path class="sea-island-point" d="M0 -4 4 0 0 4 -4 0Z"/>
       <text class="sea-island-name" y="19">${name}</text>
@@ -272,11 +350,11 @@ function portalOverlay(state, region, project, width, height) {
     if (destination?.id === 'heart-of-azeroth' && region.id === 'the-maelstrom') {
       return marker('region', destination.id, 'Heart of Azeroth', x, y, '');
     }
-    const label = escape(name);
+    const text = escape(label(name));
     return `<g class="map-target cave-entrance midnight-portal" data-action="${destination?.kind || 'portal'}"
-      data-id="${destination?.id || id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
-      <title>${label}</title><circle r="10"/><path d="M0 -6 5 0 0 6 -5 0ZM0 -3 -2.5 0 0 3 2.5 0Z" fill-rule="evenodd"/>
-      ${region.id === 'predacea' && destination ? `<text class="void-portal-label" y="29">${label}</text>` : ''}
+      data-id="${destination?.id || id}" role="button" tabindex="0" aria-label="${text}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+      <title>${text}</title><circle r="10"/><path d="M0 -6 5 0 0 6 -5 0ZM0 -3 -2.5 0 0 3 2.5 0Z" fill-rule="evenodd"/>
+      ${region.id === 'predacea' && destination ? `<text class="void-portal-label" y="29">${text}</text>` : ''}
     </g>`;
   }).join('');
 }
@@ -299,16 +377,17 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const [x, y, depth] = project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
     if (zone.id === zaralekEntrance.id) {
+      const zaralekName = escape(label(zaralekEntrance.name));
       return `<g class="map-target cave-entrance" data-action="zone" data-id="${zone.id}"
-        role="button" tabindex="0" aria-label="${zaralekEntrance.name}" transform="translate(${x},${y})">
-        <title>${zaralekEntrance.name}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
+        role="button" tabindex="0" aria-label="${zaralekName}" transform="translate(${x},${y})">
+        <title>${zaralekName}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
     }
     const native = !depthOverview && nativeTiles?.has(zone.id) && nativeCoastRings(zone.id, localZoneChart(region, zone));
     const exact = native || !depthOverview && detailed?.has(zone.id) && detailPaths;
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
     const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id);
-    const name = rift ? region.name : region.id === 'draenor' ? zone.name.replace(' (Draenor)', '') : zone.name;
+    const name = rift ? region.name : region.id === 'draenor' ? label(zone.name).replace(/\s*\(Draenor\)$/i, '') : zone.name;
     return marker('zone', id, name, x, y, path, id === current, exact ? undefined : coast,
       khazDepthZones.has(id) || ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
       rift ? maelstromLabelOffset : 0);
@@ -333,7 +412,7 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const [x, y, depth] = project(...point);
     const path = outline ? targetPath(outline.map(ring => ring.map(point => chartPoint(targetFrame, ...point))), project) : '';
     if (zone.id === current || depth < .13 || x < 0 || x > width || y < 0 || y > height) return '';
-    const name = escape(zone.name);
+    const name = escape(label(zone.name));
     return `<g class="map-target capital-pin" data-action="city" data-id="${escape(zone.id)}" role="button" tabindex="0" aria-label="${name}">
       <title>${name}</title>${path ? `<path class="capital-hit" d="${path}"/>` : ''}
       <g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
@@ -640,6 +719,22 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined),
           coastClips);
+      if (getLocale() !== 'en') {
+        const seaTitles = { 'THE GREAT SEA': 'The Great Sea', 'THE FORBIDDING SEA': 'The Forbidding Sea', 'THE VEILED SEA': 'The Veiled Sea' };
+        for (const node of overlay.querySelectorAll('.sea-atlas-label textPath, .sea-regional-name, .sea-atlas-label')) {
+          if (node.classList.contains('sea-atlas-label') && node.querySelector('textPath')) continue;
+          const raw = node.textContent;
+          const upper = Boolean(seaTitles[raw]);
+          const translated = label(seaTitles[raw] || raw);
+          node.textContent = upper ? translated.toUpperCase() : translated;
+        }
+        for (const node of overlay.querySelectorAll('[aria-label]')) {
+          node.setAttribute('aria-label', label(node.getAttribute('aria-label')));
+        }
+        for (const node of overlay.querySelectorAll('title')) {
+          node.textContent = label(node.textContent);
+        }
+      }
       wanderingMarker = overlay.querySelector('[data-id="the-wandering-isle"]');
       clearTimeout(wanderingTimer);
       updateWanderingIsle();
@@ -1067,7 +1162,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (tiles.length) {
         inlay = zoneMosaic(region, base.catalog.targets.get(region.id), tiles, base.regions.get(region.id).image, false, base.catalog.id);
         renderAtlas();
-      } else onArtFailure('The published zone artwork could not be loaded.');
+      } else onArtFailure(label('The published zone artwork could not be loaded.'));
     }
     return true;
   }
@@ -1163,7 +1258,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const layers = canonical || !regional ? [] : [regional];
       if (!place || visibleBase !== base || element.dataset.artLevel !== 'zone') install(base, layers, regional ? 'region' : 'world');
       if (!place || place.id === region.id) {
-        if (!regional) onArtFailure('The published region artwork could not be loaded.');
+        if (!regional) onArtFailure(label('The published region artwork could not be loaded.'));
         return;
       }
       const targets = catalog.targets.get(region.id);
@@ -1179,7 +1274,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const [selected, neighbors] = await Promise.all([selectedTile, neighborTiles]);
       if (request !== updateId) return;
       if (!selected) {
-        onArtFailure('The published zone artwork could not be loaded.');
+        onArtFailure(label('The published zone artwork could not be loaded.'));
         return;
       }
       if (region.diagram || place.kind === 'portal') {
@@ -1211,7 +1306,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     } catch {
       if (request !== updateId) return;
       textureKey = undefined;
-      onArtFailure('The world artwork could not be loaded.');
+      onArtFailure(label('The world artwork could not be loaded.'));
     }
   }
 
@@ -1675,13 +1770,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const [u, v] = regionAnchor(state.edition, region);
       const [x, y, depth] = project(u + dx, v + dy);
       const path = targetPath(layer?.shoreline || [], (wx, wy) => project(wx + dx, wy + dy));
-      const label = escape(region.surface?.name || region.name);
+      const translated = label(region.surface?.name || region.name);
+      const text = escape(translated);
       if (!path && (depth < .16 || x < 0 || x > width || y < 0 || y > height)) return '';
       return `<g class="layout-handle" data-layout-region="${id}" ${layoutDrag?.id === id ? 'data-dragging' : ''}
-          role="button" tabindex="0" aria-label="Move ${label}">
+          role="button" tabindex="0" aria-label="${escape(moveLabel(translated))}">
         ${path ? `<path class="layout-outline" fill-rule="evenodd" d="${path}"/>` : ''}
         ${depth >= .16 ? `<circle class="layout-dot" r="4.5" cx="${x}" cy="${y}"/>
-        <text class="layout-name" x="${x}" y="${y - 10}">${label}</text>` : ''}
+        <text class="layout-name" x="${x}" y="${y - 10}">${text}</text>` : ''}
       </g>`;
     }).join('');
   }
@@ -1736,8 +1832,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       hoverLabel.removeAttribute('data-visible');
       return;
     }
+    const text = label(name);
     const { left, top, width } = element.getBoundingClientRect();
-    if (hoverLabel.textContent !== name) hoverLabel.textContent = name;
+    if (hoverLabel.textContent !== text) hoverLabel.textContent = text;
     const edge = Math.min(width / 2, hoverLabel.offsetWidth / 2 + 6);
     hoverLabel.style.left = `${Math.max(edge, Math.min(width - edge, clientX - left))}px`;
     hoverLabel.style.top = `${Math.max(26, clientY - top - 12)}px`;

@@ -1,12 +1,91 @@
+import { getLocale, localizePath, tr } from './i18n.js';
 import { createLibraryLink, renderPlaceBookLinks } from './library-links.js';
 import { createLoreGallery, loreReferences, renderLoreReferences } from './lore-media.js';
+
+const celestialUi = {
+  fr: {
+    'Celestial object details': 'Détails de l’objet céleste',
+    'Back to Worlds': 'Retour aux mondes',
+    '← Back to Worlds': '← Retour aux mondes',
+    'Close details': 'Fermer les détails',
+    'Drag to rotate · Scroll or pinch to zoom': 'Glisser pour faire pivoter · Molette ou pincer pour zoomer',
+    'Possible match · Unconfirmed': 'Correspondance possible · Non confirmée',
+    'WoWCosmos · Illustrative surface': 'WoWCosmos · Surface illustrative',
+    'Outland sky sighting': 'Observation du ciel de l’Outreterre',
+    'Draenor moon · Shadowmoon Valley sky': 'Lune de Draenor · Ciel de la vallée d’Ombrelune',
+    'Symbolic world-soul impression': 'Impression symbolique d’âme-monde',
+    'Select Outland’s blue body': 'Sélectionner le corps bleu de l’Outreterre',
+    'Select the Pale Lady': 'Sélectionner la Dame pâle',
+    'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'La Dame pâle a survécu au cataclysme de Draenor. Le corps bleu dans le ciel de l’Outreterre pourrait être cette lune.',
+    'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'La Dame pâle est connue dans l’histoire de l’Outreterre. L’identité du corps bleu dans le ciel n’est pas confirmée.',
+    globe: name => `Globe interactif de ${name}`,
+  },
+  es: {
+    'Celestial object details': 'Detalles del objeto celestial',
+    'Back to Worlds': 'Volver a los mundos',
+    '← Back to Worlds': '← Volver a los mundos',
+    'Close details': 'Cerrar detalles',
+    'Drag to rotate · Scroll or pinch to zoom': 'Arrastra para rotar · Rueda o pellizca para zoom',
+    'Possible match · Unconfirmed': 'Posible coincidencia · Sin confirmar',
+    'WoWCosmos · Illustrative surface': 'WoWCosmos · Superficie ilustrativa',
+    'Outland sky sighting': 'Avistamiento del cielo de Terrallende',
+    'Draenor moon · Shadowmoon Valley sky': 'Luna de Draenor · Cielo del Valle Sombraluna',
+    'Symbolic world-soul impression': 'Impresión simbólica de alma del mundo',
+    'Select Outland’s blue body': 'Seleccionar el cuerpo azul de Terrallende',
+    'Select the Pale Lady': 'Seleccionar la Dama Pálida',
+    'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'La Dama Pálida sobrevivió al cataclismo de Draenor. El cuerpo azul del cielo de Terrallende podría ser esa luna.',
+    'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'La Dama Pálida aparece en la historia de Terrallende. La identidad del cuerpo azul no está confirmada.',
+    globe: name => `Globo interactivo de ${name}`,
+  },
+  de: {
+    'Celestial object details': 'Details zum Himmelsobjekt',
+    'Back to Worlds': 'Zurück zu den Welten',
+    '← Back to Worlds': '← Zurück zu den Welten',
+    'Close details': 'Details schließen',
+    'Drag to rotate · Scroll or pinch to zoom': 'Ziehen zum Drehen · Scrollen oder Aufziehen zum Zoomen',
+    'Possible match · Unconfirmed': 'Mögliche Übereinstimmung · Unbestätigt',
+    'WoWCosmos · Illustrative surface': 'WoWCosmos · Illustrative Oberfläche',
+    'Outland sky sighting': 'Himmelsbeobachtung der Scherbenwelt',
+    'Draenor moon · Shadowmoon Valley sky': 'Mond von Draenor · Himmel des Schattenmondtals',
+    'Symbolic world-soul impression': 'Symbolische Darstellung einer Weltenseele',
+    'Select Outland’s blue body': 'Blauen Körper der Scherbenwelt wählen',
+    'Select the Pale Lady': 'Die Bleiche Dame wählen',
+    'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'Die Bleiche Dame überdauerte die Zerstörung Draenors. Der blaue Körper am Himmel der Scherbenwelt könnte dieser Mond sein.',
+    'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'Die Bleiche Dame ist aus der Geschichte der Scherbenwelt bekannt. Die Identität des blauen Körpers ist unbestätigt.',
+    globe: name => `Interaktiver Globus von ${name}`,
+  },
+  it: {
+    'Celestial object details': 'Dettagli dell’oggetto celeste',
+    'Back to Worlds': 'Torna ai mondi',
+    '← Back to Worlds': '← Torna ai mondi',
+    'Close details': 'Chiudi dettagli',
+    'Drag to rotate · Scroll or pinch to zoom': 'Trascina per ruotare · Scorri o pizzica per ingrandire',
+    'Possible match · Unconfirmed': 'Possibile corrispondenza · Non confermata',
+    'WoWCosmos · Illustrative surface': 'WoWCosmos · Superficie illustrativa',
+    'Outland sky sighting': 'Avvistamento del cielo delle Terre Esterne',
+    'Draenor moon · Shadowmoon Valley sky': 'Luna di Draenor · Cielo della Valle di Torvaluna',
+    'Symbolic world-soul impression': 'Rappresentazione simbolica di un’Anima del Mondo',
+    'Select Outland’s blue body': 'Seleziona il corpo blu delle Terre Esterne',
+    'Select the Pale Lady': 'Seleziona la Dama Pallida',
+    'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'La Dama Pallida è sopravvissuta alla distruzione di Draenor. Il corpo blu nel cielo delle Terre Esterne potrebbe essere quella luna.',
+    'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'La Dama Pallida è nota nella storia delle Terre Esterne. L’identità del corpo blu non è confermata.',
+    globe: name => `Globo interattivo di ${name}`,
+  },
+};
+
+function label(text, locale = getLocale()) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return celestialUi[locale]?.[text] || text;
+}
 
 export function createCelestialDetail(owner, onChange = () => {}, { focus = false } = {}) {
   const panel = document.createElement('section');
   panel.className = focus ? 'celestial-focus' : 'celestial-detail';
   panel.hidden = true;
-  panel.setAttribute('aria-label', 'Celestial object details');
-  panel.innerHTML = `<button type="button" class="celestial-close" aria-label="${focus ? 'Back to Worlds' : 'Close details'}">${focus ? '← Back to Worlds' : '×'}</button>
+  panel.setAttribute('aria-label', label('Celestial object details'));
+  panel.innerHTML = `<button type="button" class="celestial-close" aria-label="${label(focus ? 'Back to Worlds' : 'Close details')}">${focus ? label('← Back to Worlds') : '×'}</button>
     <div class="celestial-visual" hidden>
       <div class="celestial-surface">
         <canvas width="540" height="540" tabindex="0"></canvas>
@@ -14,15 +93,15 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
         <img class="celestial-portrait" alt="" hidden>
       </div>
       <small class="celestial-art-credit" hidden></small>
-      <small class="celestial-controls" hidden>Drag to rotate · Scroll or pinch to zoom</small>
+      <small class="celestial-controls" hidden>${label('Drag to rotate · Scroll or pinch to zoom')}</small>
     </div>
     <div class="celestial-lore">
       <small class="celestial-category"></small>
       <h2 tabindex="-1"></h2><div class="celestial-lore-media"></div><p class="celestial-description"></p>
       <p class="celestial-note" hidden></p>
-      <div class="celestial-relationship" hidden><small>Possible match · Unconfirmed</small><p></p><button type="button"></button></div>
+      <div class="celestial-relationship" hidden><small>${label('Possible match · Unconfirmed')}</small><p></p><button type="button"></button></div>
       <div class="celestial-actions"></div>
-      <div class="celestial-references lore-references" aria-label="Learn more" hidden></div>
+      <div class="celestial-references lore-references" aria-label="${label('Learn more')}" hidden></div>
       <section class="lore-books" hidden></section>
       <div class="celestial-library lore-reading-actions"></div>
     </div>`;
@@ -119,42 +198,59 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     panel.toggleAttribute('data-has-visual', hasVisual);
     visual.hidden = !hasVisual;
     canvas.hidden = !details.render;
+    const locale = getLocale();
+    const name = label(details.name, locale);
     portrait.hidden = !details.portrait;
     if (details.portrait) {
       portrait.src = details.portrait;
-      portrait.alt = details.name;
+      portrait.alt = name;
     }
     orbitCanvas.hidden = !details.orbits;
     controls.hidden = !details.rotatable;
     surface.toggleAttribute('data-system', Boolean(details.orbits));
-    canvas.setAttribute('aria-label', details.rotatable ? 'Interactive globe of ' + details.name : details.name);
+    const globeLabel = locale !== 'en' && celestialUi[locale]?.globe ? celestialUi[locale].globe(name) : `Interactive globe of ${name}`;
+    canvas.setAttribute('aria-label', details.rotatable ? globeLabel : name);
     canvas.tabIndex = details.rotatable ? 0 : -1;
-    panel.querySelector('.celestial-category').textContent = details.category;
-    heading.textContent = details.name;
-    panel.querySelector('.celestial-description').textContent = details.description;
-    credit.textContent = details.illustratedSurface ? 'WoWCosmos · Illustrative surface' : '';
+    panel.querySelector('.celestial-category').textContent = label(details.category, locale);
+    heading.textContent = name;
+    panel.querySelector('.celestial-description').textContent = label(details.description, locale);
+    credit.textContent = details.illustratedSurface ? label('WoWCosmos · Illustrative surface', locale) : '';
     credit.hidden = !credit.textContent;
-    note.textContent = details.note || '';
+    note.textContent = label(details.note || '', locale);
     note.hidden = !note.textContent;
     if (details.frames?.length) gallery ??= createLoreGallery(panel.querySelector('.celestial-lore-media'));
-    gallery?.render({ frames: details.frames || [] });
+    const frames = !locale || locale === 'en' ? (details.frames || []) : (details.frames || []).map(frame => ({
+      ...frame,
+      name: label(frame.name, locale),
+      credit: label(frame.credit, locale),
+    }));
+    gallery?.render({ frames });
     relation.hidden = !details.comparison;
     if (details.comparison) {
-      relation.querySelector('p').textContent = details.comparison.copy;
-      compare.textContent = details.comparison.label;
+      relation.querySelector('p').textContent = label(details.comparison.copy, locale);
+      compare.textContent = label(details.comparison.label, locale);
       compare.hidden = !details.comparison.select;
     }
     actions.replaceChildren();
     if (details.openChart) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = details.openChart.label;
+      button.textContent = label(details.openChart.label, locale);
       button.addEventListener('click', details.openChart.select);
       actions.append(button);
     }
     const related = loreReferences(details.sources || (details.source ? [details.source] : []));
     renderLoreReferences(references, related);
-    renderPlaceBookLinks(books, details.id, related);
+    if (locale !== 'en') {
+      const links = [...references.querySelectorAll('a')];
+      links.forEach((link, i) => {
+        const href = link.getAttribute('href') || '';
+        if (href.startsWith('/library/')) link.setAttribute('href', localizePath(href, locale));
+        const textNode = [...link.childNodes].find(node => node.nodeType === 3);
+        if (textNode && related[i]) textNode.textContent = label(related[i].label, locale);
+      });
+    }
+    renderPlaceBookLinks(books, details.id, related, locale);
     references.hidden = !related.length;
     actions.hidden = !actions.childElementCount;
     if (focus) {

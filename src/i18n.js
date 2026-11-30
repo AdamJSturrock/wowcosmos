@@ -1,0 +1,229 @@
+export const DEFAULT_LOCALE = 'en';
+export const LOCALES = ['en', 'fr', 'es', 'de', 'it'];
+export const NON_DEFAULT_LOCALES = ['fr', 'es', 'de', 'it'];
+
+export const LOCALE_META = {
+  en: {
+    code: 'en',
+    bcp47: 'en-GB',
+    ogLocale: 'en_GB',
+    name: 'English',
+    nativeName: 'English',
+    short: 'EN',
+    amazonHost: 'www.amazon.co.uk',
+    amazonName: 'Amazon UK',
+  },
+  fr: {
+    code: 'fr',
+    bcp47: 'fr-FR',
+    ogLocale: 'fr_FR',
+    name: 'French',
+    nativeName: 'Français',
+    short: 'FR',
+    amazonHost: 'www.amazon.fr',
+    amazonName: 'Amazon.fr',
+  },
+  es: {
+    code: 'es',
+    bcp47: 'es-ES',
+    ogLocale: 'es_ES',
+    name: 'Spanish',
+    nativeName: 'Español',
+    short: 'ES',
+    amazonHost: 'www.amazon.es',
+    amazonName: 'Amazon.es',
+  },
+  de: {
+    code: 'de',
+    bcp47: 'de-DE',
+    ogLocale: 'de_DE',
+    name: 'German',
+    nativeName: 'Deutsch',
+    short: 'DE',
+    amazonHost: 'www.amazon.de',
+    amazonName: 'Amazon.de',
+  },
+  it: {
+    code: 'it',
+    bcp47: 'it-IT',
+    ogLocale: 'it_IT',
+    name: 'Italian',
+    nativeName: 'Italiano',
+    short: 'IT',
+    amazonHost: 'www.amazon.it',
+    amazonName: 'Amazon.it',
+  },
+};
+
+const localePattern = new RegExp(`^\\/(${NON_DEFAULT_LOCALES.join('|')})(?=\\/|$)`);
+
+const dictionaries = new Map();
+let activeLocale = DEFAULT_LOCALE;
+
+export function isSupportedLocale(value) {
+  return LOCALES.includes(value);
+}
+
+export function localeMeta(locale = activeLocale) {
+  return LOCALE_META[locale] || LOCALE_META[DEFAULT_LOCALE];
+}
+
+export function localeFromPath(pathname = typeof location !== 'undefined' ? location.pathname : '/') {
+  const match = localePattern.exec(pathname || '/');
+  return match ? match[1] : DEFAULT_LOCALE;
+}
+
+export function stripLocalePrefix(pathname = '/') {
+  const stripped = (pathname || '/').replace(localePattern, '');
+  return stripped ? (stripped.startsWith('/') ? stripped : '/' + stripped) : '/';
+}
+
+export function localizePath(path = '/', locale = activeLocale) {
+  const normalized = stripLocalePrefix(path || '/');
+  if (!locale || locale === DEFAULT_LOCALE) return normalized;
+  return normalized === '/' ? `/${locale}/` : `/${locale}${normalized}`;
+}
+
+export function getLocale() {
+  return activeLocale;
+}
+
+export function setLocale(locale) {
+  activeLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
+  return activeLocale;
+}
+
+export function registerLocaleData(locale, data) {
+  if (!isSupportedLocale(locale) || !data) return;
+  const existing = dictionaries.get(locale) || { strings: {}, templates: {}, policy: {} };
+  if (data.strings) Object.assign(existing.strings, data.strings);
+  if (data.templates) Object.assign(existing.templates, data.templates);
+  if (data.policy) Object.assign(existing.policy, data.policy);
+  dictionaries.set(locale, existing);
+}
+
+const loadedBundles = new Set();
+
+export async function loadLocale(locale, bundles = ['core', 'lore']) {
+  setLocale(locale);
+  if (locale === DEFAULT_LOCALE) return;
+  const tasks = [];
+  for (const bundle of bundles) {
+    const key = `${locale}:${bundle}`;
+    if (loadedBundles.has(key)) continue;
+    loadedBundles.add(key);
+    const suffix = bundle === 'core' ? '' : `-${bundle}`;
+    tasks.push(
+      import(`./i18n/${locale}${suffix}.js`)
+        .then(mod => registerLocaleData(locale, mod.default || mod))
+        .catch(() => {
+          loadedBundles.delete(key);
+        })
+    );
+  }
+  await Promise.all(tasks);
+}
+
+export async function loadAllLocales(bundles = ['core', 'lore', 'catalogue']) {
+  await Promise.all(NON_DEFAULT_LOCALES.map(locale => loadLocale(locale, bundles)));
+  setLocale(DEFAULT_LOCALE);
+}
+
+function interpolate(template, vars) {
+  if (!vars) return template;
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, key) => (
+    Object.hasOwn(vars, key) && vars[key] != null ? String(vars[key]) : match
+  ));
+}
+
+export function tr(text, locale = activeLocale) {
+  if (typeof text !== 'string' || !text || !locale || locale === DEFAULT_LOCALE) return text;
+  const dict = dictionaries.get(locale);
+  if (!dict) return text;
+  if (Object.hasOwn(dict.strings, text)) return dict.strings[text];
+  const trimmed = text.trim();
+  if (trimmed !== text && Object.hasOwn(dict.strings, trimmed)) {
+    return text.replace(trimmed, dict.strings[trimmed]);
+  }
+  return text;
+}
+
+export function t(key, vars = undefined, locale = activeLocale) {
+  const dict = locale && locale !== DEFAULT_LOCALE ? dictionaries.get(locale) : undefined;
+  const template = dict?.templates?.[key] ?? key;
+  return interpolate(template, vars);
+}
+
+export function getPolicyTranslation(locale, pageKey) {
+  if (!locale || locale === DEFAULT_LOCALE) return undefined;
+  return dictionaries.get(locale)?.policy?.[pageKey];
+}
+
+export function localeStrings(locale = activeLocale) {
+  return dictionaries.get(locale)?.strings || {};
+}
+
+const htmlEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeAttr = value => String(value).replace(/[&<>"']/g, ch => htmlEntities[ch]);
+
+export function alternateLinksHtml(basePath, origin) {
+  const normalized = stripLocalePrefix(basePath);
+  const links = LOCALES.map(locale => {
+    const href = new URL(localizePath(normalized, locale), origin).href;
+    return `  <link rel="alternate" hreflang="${locale}" href="${escapeAttr(href)}">`;
+  });
+  const defaultHref = new URL(localizePath(normalized, DEFAULT_LOCALE), origin).href;
+  links.push(`  <link rel="alternate" hreflang="x-default" href="${escapeAttr(defaultHref)}">`);
+  return links;
+}
+
+export function ogLocaleMetaHtml(locale = DEFAULT_LOCALE) {
+  const current = localeMeta(locale).ogLocale;
+  const tags = [`  <meta property="og:locale" content="${current}">`];
+  for (const other of LOCALES) {
+    if (other === locale) continue;
+    tags.push(`  <meta property="og:locale:alternate" content="${localeMeta(other).ogLocale}">`);
+  }
+  return tags;
+}
+
+const LOCALE_FLAGS = {
+  en: '<svg class="lang-flag" viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="18" height="12" fill="#012169"/><path d="M0 0l18 12M18 0L0 12" stroke="#fff" stroke-width="2.4"/><path d="M0 0l18 12M18 0L0 12" stroke="#C8102E" stroke-width="1.2"/><path d="M9 0v12M0 6h18" stroke="#fff" stroke-width="3.6"/><path d="M9 0v12M0 6h18" stroke="#C8102E" stroke-width="2"/></svg>',
+  fr: '<svg class="lang-flag" viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="6" height="12" fill="#002654"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#CE1126"/></svg>',
+  es: '<svg class="lang-flag" viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="18" height="12" fill="#AA151B"/><rect y="3" width="18" height="6" fill="#F1BF00"/><rect x="4" y="4.5" width="2.2" height="3" rx="0.5" fill="#AA151B"/></svg>',
+  de: '<svg class="lang-flag" viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="18" height="4" fill="#000"/><rect y="4" width="18" height="4" fill="#DD0000"/><rect y="8" width="18" height="4" fill="#FFCE00"/></svg>',
+  it: '<svg class="lang-flag" viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="6" height="12" fill="#009246"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#CE2B37"/></svg>',
+};
+
+export function localeFlagSvg(locale = DEFAULT_LOCALE) {
+  return LOCALE_FLAGS[locale] || LOCALE_FLAGS[DEFAULT_LOCALE];
+}
+
+export function renderLanguageSwitcher({ basePath = '/', locale = DEFAULT_LOCALE, variant = 'atlas' } = {}) {
+  const normalized = stripLocalePrefix(basePath);
+  const current = localeMeta(locale);
+  const label = tr('Language', locale);
+  const items = LOCALES.map(code => {
+    const meta = LOCALE_META[code];
+    const href = localizePath(normalized, code);
+    const active = code === locale;
+    return `<a href="${escapeAttr(href)}" hreflang="${code}" lang="${code}" data-locale-link="${code}"${active ? ' aria-current="true"' : ''}><span class="lang-label">${localeFlagSvg(code)}<span>${meta.nativeName}</span></span><span class="lang-code" aria-hidden="true">${meta.short}</span></a>`;
+  }).join('');
+
+  if (variant === 'overflow') {
+    return `<div class="lang-switcher-inline" role="group" aria-label="${escapeAttr(label)}">${LOCALES.map(code => {
+      const meta = LOCALE_META[code];
+      const href = localizePath(normalized, code);
+      const active = code === locale;
+      return `<a href="${escapeAttr(href)}" hreflang="${code}" lang="${code}" data-locale-link="${code}"${active ? ' aria-current="true"' : ''}>${localeFlagSvg(code)}<span>${meta.short}</span></a>`;
+    }).join('')}</div>`;
+  }
+
+  return `<details class="lang-switcher lang-switcher--${variant}" data-lang-switcher>
+    <summary class="${variant === 'atlas' ? 'atlas-header-button ' : ''}lang-switcher-toggle" aria-label="${escapeAttr(label)}: ${escapeAttr(current.nativeName)}" title="${escapeAttr(label)}">
+      ${localeFlagSvg(locale)}
+      <span>${current.short}</span>
+    </summary>
+    <nav class="lang-switcher-menu" aria-label="${escapeAttr(label)}">${items}</nav>
+  </details>`;
+}

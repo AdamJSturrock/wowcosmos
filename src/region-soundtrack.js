@@ -1,3 +1,12 @@
+import { getLocale, tr } from './i18n.js';
+
+const soundtrackErrors = {
+  fr: 'Impossible de lire la bande-son.',
+  es: 'No se pudo reproducir la banda sonora.',
+  de: 'Der Soundtrack konnte nicht abgespielt werden.',
+  it: 'Impossibile riprodurre la colonna sonora.',
+};
+
 const track = new URL('./eastern-kingdoms-theme.mp3', import.meta.url);
 
 export function createRegionSoundtrack(root) {
@@ -19,7 +28,7 @@ export function createRegionSoundtrack(root) {
   }
 
   function updateButton() {
-    playButton.textContent = audio.paused || audio.ended ? 'Play' : 'Pause';
+    playButton.textContent = tr(audio.paused || audio.ended ? 'Play' : 'Pause');
   }
 
   function tryPlayback() {
@@ -27,7 +36,8 @@ export function createRegionSoundtrack(root) {
     if (!audio.src) audio.src = track.href;
     audio.play().catch(error => {
       if (!inRegion || error.name === 'NotAllowedError' || error.name === 'AbortError') return;
-      status.textContent = 'Couldn’t play the soundtrack.';
+      const locale = getLocale();
+      status.textContent = locale !== 'en' && soundtrackErrors[locale] ? soundtrackErrors[locale] : 'Couldn’t play the soundtrack.';
     });
   }
 

@@ -1,3 +1,39 @@
+import { isSupportedLocale, loadLocale, localeFromPath, tr } from './i18n.js';
+
+const analyticsUi = {
+  fr: {
+    'This browser couldn’t save your preference.': 'Ce navigateur n’a pas pu enregistrer votre préférence.',
+    'Analytics is off in this browser.': 'Les statistiques sont désactivées dans ce navigateur.',
+    'Cookieless analytics is on in this browser.': 'Les statistiques sans cookie sont activées dans ce navigateur.',
+  },
+  es: {
+    'This browser couldn’t save your preference.': 'Este navegador no pudo guardar tu preferencia.',
+    'Analytics is off in this browser.': 'La analítica está desactivada en este navegador.',
+    'Cookieless analytics is on in this browser.': 'La analítica sin cookies está activa en este navegador.',
+  },
+  de: {
+    'This browser couldn’t save your preference.': 'Dieser Browser konnte deine Einstellung nicht speichern.',
+    'Analytics is off in this browser.': 'Analyse ist in diesem Browser deaktiviert.',
+    'Cookieless analytics is on in this browser.': 'Cookielose Analyse ist in diesem Browser aktiv.',
+  },
+  it: {
+    'This browser couldn’t save your preference.': 'Questo browser non ha potuto salvare la tua preferenza.',
+    'Analytics is off in this browser.': 'Le statistiche sono disattivate in questo browser.',
+    'Cookieless analytics is on in this browser.': 'Le statistiche senza cookie sono attive in questo browser.',
+  },
+};
+
+function analyticsMessage(primary, secondary, locale) {
+  if (!locale || locale === 'en') return primary;
+  const translated = tr(primary, locale);
+  if (translated !== primary) return translated;
+  if (secondary) {
+    const alt = tr(secondary, locale);
+    if (alt !== secondary) return alt;
+  }
+  return analyticsUi[locale]?.[primary] || primary;
+}
+
 const measurementId = 'G-W2Y72CX8DX';
 const preferenceKey = 'wowcosmos.analytics';
 const onProduction = location.origin === 'https://wowcosmos.com';
@@ -75,16 +111,21 @@ function applyPreference(disabled) {
 applyPreference(optedOut);
 const setting = document.querySelector('#analytics-opt-out');
 if (setting) {
+  const pathLocale = localeFromPath(location.pathname);
+  const metaLocale = document.documentElement.lang;
+  const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(metaLocale) ? metaLocale : 'en');
+  const localeReady = locale !== 'en' ? loadLocale(locale, ['core']) : Promise.resolve();
   const status = document.querySelector('#analytics-status');
   setting.checked = optedOut;
   setting.disabled = false;
-  setting.addEventListener('change', () => {
+  setting.addEventListener('change', async () => {
+    await localeReady;
     const disabled = setting.checked;
     try {
       localStorage.setItem(preferenceKey, disabled ? 'declined' : 'allowed');
     } catch {
       setting.checked = optedOut;
-      status.textContent = 'This browser couldn’t save your preference.';
+      status.textContent = analyticsMessage('This browser couldn’t save your preference.', undefined, locale);
       return;
     }
     applyPreference(disabled);
@@ -94,7 +135,9 @@ if (setting) {
         document.cookie = `${name}=; Max-Age=0; Path=/; Domain=wowcosmos.com`;
       }
     }
-    status.textContent = disabled ? 'Analytics is off in this browser.' : 'Cookieless analytics is on in this browser.';
+    status.textContent = disabled
+      ? analyticsMessage('Analytics is off in this browser.', 'Analytics is turned off in this browser.', locale)
+      : analyticsMessage('Cookieless analytics is on in this browser.', 'Analytics is active in cookieless mode in this browser.', locale);
   });
 }
 

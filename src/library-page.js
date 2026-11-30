@@ -1,94 +1,159 @@
+import { isSupportedLocale, loadLocale, localeFromPath, localeMeta, setLocale, t, tr } from './i18n.js';
+
+const libraryUi = {
+  fr: {
+    Shelf: 'Étagère',
+    'All shelves': 'Toutes les étagères',
+    'Standalone books': 'Livres indépendants',
+    'Author unlisted': 'Auteur non précisé',
+    'Date unlisted': 'Date non précisée',
+  },
+  es: {
+    Shelf: 'Estante',
+    'All shelves': 'Todos los estantes',
+    'Standalone books': 'Libros independientes',
+    'Author unlisted': 'Autor no indicado',
+    'Date unlisted': 'Fecha no indicada',
+  },
+  de: {
+    Shelf: 'Regal',
+    'All shelves': 'Alle Regale',
+    'Standalone books': 'Einzelbände',
+    'Author unlisted': 'Autor nicht angegeben',
+    'Date unlisted': 'Datum nicht angegeben',
+  },
+  it: {
+    Shelf: 'Scaffale',
+    'All shelves': 'Tutti gli scaffali',
+    'Standalone books': 'Libri autonomi',
+    'Author unlisted': 'Autore non indicato',
+    'Date unlisted': 'Data non indicata',
+  },
+};
+
+function uiLabel(text, locale) {
+  if (!text || !locale || locale === 'en') return text;
+  const translated = tr(text, locale);
+  if (translated !== text) return translated;
+  return libraryUi[locale]?.[text] || text;
+}
+
+function formatCount(key, fallback, vars, locale) {
+  const result = locale && locale !== 'en' ? t(key, vars, locale) : key;
+  const template = result !== key ? result : fallback;
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => (
+    Object.hasOwn(vars, name) && vars[name] != null ? String(vars[name]) : match
+  ));
+}
+
 const controls = document.querySelector('.library-controls');
 
-const comparison = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-const alphabetically = comparison.compare;
 const eras = [
   'Ancient Azeroth', 'War of the Ancients', 'Rise of the Horde', 'First War', 'Second War', 'After the Second War', 'Third War',
   'World of Warcraft', 'The Burning Crusade', 'Wrath of the Lich King', 'Cataclysm', 'Mists of Pandaria',
   'Warlords of Draenor', 'Legion', 'Battle for Azeroth', 'Shadowlands', 'Dragonflight', 'The War Within',
   'Midnight', 'The Last Titan', 'Warcraft film continuity', 'Tabletop setting',
 ];
-const eraOrder = new Map(eras.map((name, index) => [name, index]));
-const normalize = value => value.toLocaleLowerCase('en').normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, '').replace(/(\d)[-\u2010-\u2015](?=[0-9x])/g, '$1');
 const readLabels = value => value ? JSON.parse(value) : [];
 const labelsOr = (labels, fallback) => labels.length ? labels : [fallback];
-
-function readBook(tile, category, categoryLabel) {
-  const { title, published, series, search, authors, collection, character, faction, era } = tile.dataset;
-  const facets = {
-    category: [categoryLabel],
-    series: [series || 'Standalone books'],
-    author: labelsOr(readLabels(authors), 'Author unlisted'),
-    collection: readLabels(collection),
-    year: [published ? published.slice(0, 4) : 'Date unlisted'],
-    character: readLabels(character),
-    faction: readLabels(faction),
-    era: readLabels(era),
-  };
-  return {
-    tile, category, title, published, facets,
-    searchable: normalize([search, ...Object.values(facets).flat()].join(' ')),
-  };
-}
-
-function sortByDate(a, b, newestFirst) {
-  if (!a.published || !b.published) return Number(Boolean(b.published)) - Number(Boolean(a.published));
-  return (newestFirst ? -1 : 1) * a.published.localeCompare(b.published);
-}
-
-function booksByOrder(order) {
-  return (a, b) => (order !== 'title' && sortByDate(a, b, order === 'newest')) || alphabetically(a.title, b.title);
-}
-
-function shelfOrder(group, order, categoryOrder) {
-  if (group === 'category') return (a, b) => categoryOrder.indexOf(a) - categoryOrder.indexOf(b);
-  if (group === 'era') return (a, b) => (eraOrder.get(a) ?? eras.length) - (eraOrder.get(b) ?? eras.length) || alphabetically(a, b);
-  if (group === 'year') {
-    return (a, b) => (a === 'Date unlisted') - (b === 'Date unlisted') ||
-      (order === 'oldest' ? 1 : -1) * alphabetically(a, b);
-  }
-  return alphabetically;
-}
-
-function getShelves(books, group) {
-  const grouped = new Map();
-  for (const book of books) {
-    for (const name of new Set(book.facets[group])) {
-      if (!grouped.has(name)) grouped.set(name, []);
-      grouped.get(name).push(book);
-    }
-  }
-  return grouped;
-}
-
-function renderShelves(destination, groups) {
-  const used = new Set();
-  const fragment = document.createDocumentFragment();
-  groups.forEach(([name, books], index) => {
-    const shelf = document.createElement('section');
-    const heading = document.createElement('h2');
-    const list = document.createElement('ul');
-    shelf.className = 'library-shelf';
-    heading.id = `shelf-${index}`;
-    heading.textContent = name;
-    shelf.setAttribute('aria-labelledby', heading.id);
-    shelf.dataset.category = books[0].category;
-    list.append(...books.map(({ tile }) => {
-      if (used.has(tile)) return tile.cloneNode(true);
-      used.add(tile);
-      return tile;
-    }));
-    shelf.append(heading, list);
-    fragment.append(shelf);
-  });
-  destination.replaceChildren(fragment);
-}
 
 function setChoice(select, requested, fallback) {
   select.value = [...select.options].some(option => option.value === requested) ? requested : fallback;
 }
 
 if (controls) {
+  const pathLocale = localeFromPath(location.pathname);
+  const docLocale = document.documentElement.lang;
+  const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(docLocale) ? docLocale : 'en');
+  setLocale(locale);
+  if (locale !== 'en') await loadLocale(locale, ['core', 'catalogue']);
+
+  const bcp47 = localeMeta(locale).bcp47;
+  const comparison = new Intl.Collator(bcp47, { numeric: true, sensitivity: 'base' });
+  const alphabetically = comparison.compare;
+  const eraOrder = new Map();
+  eras.forEach((name, index) => {
+    eraOrder.set(name, index);
+    if (locale !== 'en') eraOrder.set(tr(name, locale), index);
+  });
+  const normalize = value => value.toLocaleLowerCase(bcp47).normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, '').replace(/(\d)[-\u2010-\u2015](?=[0-9x])/g, '$1');
+  const dateUnlisted = uiLabel('Date unlisted', locale);
+  const standaloneLabel = uiLabel('Standalone books', locale);
+  const authorUnlisted = uiLabel('Author unlisted', locale);
+
+  function readBook(tile, category, categoryLabel) {
+    const { title, published, series, search, authors, collection, character, faction, era } = tile.dataset;
+    const bookTitle = tr(title, locale);
+    const mapFacet = list => list.map(item => tr(item, locale));
+    const facets = {
+      category: [categoryLabel],
+      series: [series && series !== 'undefined' ? tr(series, locale) : standaloneLabel],
+      author: labelsOr(readLabels(authors), authorUnlisted),
+      collection: mapFacet(readLabels(collection)),
+      year: [published ? published.slice(0, 4) : dateUnlisted],
+      character: mapFacet(readLabels(character)),
+      faction: mapFacet(readLabels(faction)),
+      era: mapFacet(readLabels(era)),
+    };
+    return {
+      tile, category, title: bookTitle, published, facets,
+      searchable: normalize([search, bookTitle, ...Object.values(facets).flat()].join(' ')),
+    };
+  }
+
+  function sortByDate(a, b, newestFirst) {
+    if (!a.published || !b.published) return Number(Boolean(b.published)) - Number(Boolean(a.published));
+    return (newestFirst ? -1 : 1) * a.published.localeCompare(b.published);
+  }
+
+  function booksByOrder(order) {
+    return (a, b) => (order !== 'title' && sortByDate(a, b, order === 'newest')) || alphabetically(a.title, b.title);
+  }
+
+  function shelfOrder(group, order, categoryOrder) {
+    if (group === 'category') return (a, b) => categoryOrder.indexOf(a) - categoryOrder.indexOf(b);
+    if (group === 'era') return (a, b) => (eraOrder.get(a) ?? eras.length) - (eraOrder.get(b) ?? eras.length) || alphabetically(a, b);
+    if (group === 'year') {
+      return (a, b) => (a === dateUnlisted) - (b === dateUnlisted) ||
+        (order === 'oldest' ? 1 : -1) * alphabetically(a, b);
+    }
+    return alphabetically;
+  }
+
+  function getShelves(books, group) {
+    const grouped = new Map();
+    for (const book of books) {
+      for (const name of new Set(book.facets[group])) {
+        if (!grouped.has(name)) grouped.set(name, []);
+        grouped.get(name).push(book);
+      }
+    }
+    return grouped;
+  }
+
+  function renderShelves(destination, groups) {
+    const used = new Set();
+    const fragment = document.createDocumentFragment();
+    groups.forEach(([name, books], index) => {
+      const shelf = document.createElement('section');
+      const heading = document.createElement('h2');
+      const list = document.createElement('ul');
+      shelf.className = 'library-shelf';
+      heading.id = `shelf-${index}`;
+      heading.textContent = name;
+      shelf.setAttribute('aria-labelledby', heading.id);
+      shelf.dataset.category = books[0].category;
+      list.append(...books.map(({ tile }) => {
+        if (used.has(tile)) return tile.cloneNode(true);
+        used.add(tile);
+        return tile;
+      }));
+      shelf.append(heading, list);
+      fragment.append(shelf);
+    });
+    destination.replaceChildren(fragment);
+  }
+
   const search = controls.querySelector('#library-search');
   const group = controls.querySelector('#library-group');
   const sort = controls.querySelector('#library-sort');
@@ -104,7 +169,7 @@ if (controls) {
   const shelfControl = document.createElement('label');
   const shelfChoice = document.createElement('select');
   shelfControl.className = 'library-select';
-  shelfControl.append('Shelf', shelfChoice);
+  shelfControl.append(uiLabel('Shelf', locale), shelfChoice);
   controls.querySelector('.library-selects').append(shelfControl);
 
   let category = 'all';
@@ -132,7 +197,7 @@ if (controls) {
     const unchanged = group.value === lastShelfGroup && names.length === lastShelfOptions.length &&
       names.every((name, i) => name === lastShelfOptions[i]);
     if (!unchanged) {
-      shelfChoice.replaceChildren(new Option('All shelves', ''), ...names.map(name => new Option(name, name)));
+      shelfChoice.replaceChildren(new Option(uiLabel('All shelves', locale), ''), ...names.map(name => new Option(name, name)));
       lastShelfGroup = group.value;
       lastShelfOptions = names;
     }
@@ -156,7 +221,11 @@ if (controls) {
       return groupBooks.length ? [[name, groupBooks]] : [];
     });
     renderShelves(shelves, groups);
-    status.textContent = `${matching.size} ${matching.size === 1 ? 'book' : 'books'}`;
+    status.textContent = locale === 'en'
+      ? `${matching.size} ${matching.size === 1 ? 'book' : 'books'}`
+      : (matching.size === books.length
+        ? formatCount('library.countAll', '{total} books', { total: books.length }, locale)
+        : formatCount('library.count', 'Showing {shown} of {total} books', { shown: matching.size, total: books.length }, locale));
     empty.hidden = matching.size !== 0;
 
     for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.filter === category));
