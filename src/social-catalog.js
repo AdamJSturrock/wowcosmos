@@ -3,6 +3,7 @@ import { availableAtExpansion, expansions, foreverExpansion } from './expansion-
 import { placeLore } from './place-lore.js';
 
 import { distantWorldCatalog } from './distant-world-catalog.js';
+import { everdrifter } from './worlds-everdrifter.js';
 
 const distantWorlds = new Set(distantWorldCatalog.map(world => world.id));
 const azerothHighlights = {
@@ -168,6 +169,13 @@ function destinationIndex() {
         title: world.name, description: world.description,
         kicker: world.kind + ' · ' + world.realm, context: world.realm,
         surface: world.id, expansion,
+      }));
+    }
+    if (catalog.id === 'retail' && !expansion.regions) {
+      entries.push(makeEntry({
+        hash: `${worlds}/world/${everdrifter.id}`, illustration: 'illustration--world--uluu',
+        title: everdrifter.name, description: everdrifter.description, kicker: everdrifter.category,
+        context: 'Great Dark Beyond', art: everdrifter.art, expansion,
       }));
     }
     for (const region of catalog.regions) {

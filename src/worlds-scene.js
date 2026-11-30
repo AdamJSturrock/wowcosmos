@@ -10,6 +10,7 @@ import { addWorldsComets, cometLayout } from './worlds-comets.js';
 import { drawMardumSighting, drawWorldsSky } from './worlds-sky.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { distantWorldPlacements } from './distant-world-placements.js';
+import { addEverdrifter, everdrifter } from './worlds-everdrifter.js';
 import { hasDistantWorldSurface, loadDistantWorldSurface, loadDistantWorldThumbnails, paintDistantWorld } from './distant-world-preview.js';
 import { loadOrbTexture } from './orb-textures.js';
 import { createMoonInspector, drawMoon, loadMoonSurface } from './moon-surface.js';
@@ -346,6 +347,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const directions = new Map();
   const comets = addWorldsComets(element, detail, reducedMotion);
+  const drifter = addEverdrifter(element, selectEverdrifter);
   let cleavedWorldPainter;
   const inspector = createMoonInspector(detail.canvas, reducedMotion, {
     maxSize: 800,
@@ -390,6 +392,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       sources: [['Azeroth’s moons', 'https://warcraft.wiki.gg/wiki/Moon']],
     }, trigger);
   }
+
+  function selectEverdrifter(trigger, updateUrl = true) {
+    const onBack = inspectorHistory('world', everdrifter.id, updateUrl);
+    detail.show({ ...everdrifter, onBack }, trigger);
+  }
+
   function syncInspector(hash) {
     const moonId = hash.match(moonPath)?.[1];
     const distantId = hash.match(distantPath)?.[1];
@@ -398,9 +406,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (moonId) {
       const body = satellites.find(moon => moon.id === moonId);
       selectMoon(moons.find(moon => moon.id === moonId), browser.reveal(moonId, body.button), false);
+    } else if (distantId === everdrifter.id && everdrifterAvailable) {
+      selectEverdrifter(browser.reveal(distantId, drifter.node), false);
     } else if (distantId && edition === 'retail' && distantWorldCatalog.some(world => world.id === distantId)) {
       selectDistant(distantId, browser.reveal(distantId, distantWorlds.launcher), false);
-    } else if (moons.some(moon => moon.id === detail.id) || distantWorldCatalog.some(world => world.id === detail.id)) {
+    } else if (detail.id === everdrifter.id || moons.some(moon => moon.id === detail.id) || distantWorldCatalog.some(world => world.id === detail.id)) {
       detail.close(false, true);
     }
   }
@@ -538,6 +548,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const objects = [{id: 'sun', button: sun}, ...bodies, ...satellites, ...rifts, ...titans];
   let sunPainted = false;
   let edition = 'retail';
+  let everdrifterAvailable = false;
+  let moveEverdrifter;
   let available = new Set(choices.map(world => world.id));
   let availableLore = new Set();
   let frame = 0;
@@ -560,6 +572,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     }));
     const entries = [
       ...destinations,
+      ...(everdrifterAvailable ? [{
+        id: everdrifter.id, name: everdrifter.name, group: 'sightings', subtitle: everdrifter.category, select: selectEverdrifter,
+      }] : []),
       ...(available.has('outland') ? [{
         id: twistingNetherLore.id, name: twistingNetherLore.name, group: 'nether',
         subtitle: twistingNetherLore.category, select: trigger => detail.show(twistingNetherLore, trigger),
@@ -596,7 +611,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         { name: 'Azeroth’s sky', select: () => skyEvents.open() },
       ] : []),
     ];
-    browser.refresh({ key: [edition, ...available].join('/'), entries, tools }, cinematic);
+    browser.refresh({ key: [edition, everdrifterAvailable, ...available].join('/'), entries, tools }, cinematic);
   }
 
   function canCompareMoons() {
@@ -604,7 +619,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }
 
   function markSelection(id) {
-    const shareable = moons.some(moon => moon.id === id) || distantWorldCatalog.some(world => world.id === id);
+    const isEverdrifter = id === everdrifter.id;
+    detail.element.toggleAttribute('data-everdrifter', isEverdrifter);
+    const shareable = isEverdrifter || moons.some(moon => moon.id === id) || distantWorldCatalog.some(world => world.id === id);
     onInspectorLore(shareable ? inspectorLore : null);
     const related = canCompareMoons() && ['pale-lady', outlandBlueId].includes(id);
     for (const { id: name, button } of [...titans, ...netherWorlds.buttons.map((button, index) => ({
@@ -671,6 +688,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (positions && time - lastStrands > 55) {
       paintConnections();
       comets.paint(clock);
+      if (everdrifterAvailable) moveEverdrifter?.();
       lastStrands = time;
     }
     for (const body of bodies) {
@@ -733,8 +751,17 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         layout[id] = [centerX + (x - centerX) * spacingX, centerY + (y - centerY) * spacingY, size];
       }
     }
-    positions = projectWorldLayout(layout, { ...camera, zoom: camera.zoom * framing.zoom }, width / height);
+    const projection = { ...camera, zoom: camera.zoom * framing.zoom };
+    const aspect = width / height;
+    positions = projectWorldLayout(layout, projection, aspect);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
+    moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable, ([x, y, size]) => {
+      const [originX, originY] = layout.azeroth;
+      const [spacingX, spacingY] = hasRealmLayout ? framing.spacing : [1, 1];
+      const placement = [originX + (x - originX) * spacingX, originY + (y - originY) * spacingY, size];
+      return projectWorldLayout({ azeroth: layout.azeroth, uluu: placement }, projection, aspect).uluu;
+    });
+    moveEverdrifter();
     positionStars(positions, unit, available, edition === 'retail');
     comets.position(positions, unit, available, edition === 'retail');
     if (!sunPainted) {
@@ -983,10 +1010,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       for (const body of bodies) body.button.toggleAttribute('data-handoff', spherical && body.id === id);
       element.inert = Boolean(direction);
     },
-    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic = false } = {}) {
+    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic = false, showEverdrifter = false } = {}) {
       const previousEdition = edition;
       const previousWorlds = [...available].join('/');
       edition = nextEdition;
+      everdrifterAvailable = showEverdrifter;
       availableLore = new Set(loreDestinations);
       available = new Set(availableWorlds ?? (edition === 'retail' ? choices.filter(world => world.id !== 'skywall').map(world => world.id) : ['azeroth']));
       for (const rift of rifts) {

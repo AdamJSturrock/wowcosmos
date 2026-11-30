@@ -141,7 +141,11 @@ export function createLoreGallery(container) {
   figure.className = 'lore-gallery';
   figure.hidden = true;
   figure.innerHTML = `<div class="lore-gallery-art">
-    <img alt="" decoding="async" referrerpolicy="no-referrer">
+    <div class="lore-gallery-fill" aria-hidden="true" hidden>
+      <img alt="" decoding="async" referrerpolicy="no-referrer">
+      <img alt="" decoding="async" referrerpolicy="no-referrer">
+    </div>
+    <img class="lore-gallery-image" alt="" decoding="async" referrerpolicy="no-referrer">
     <button class="lore-art-size" type="button" aria-label="Expand artwork" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6"/></svg>
     </button>
@@ -162,7 +166,9 @@ export function createLoreGallery(container) {
   <figure><img alt="" decoding="async" referrerpolicy="no-referrer"><figcaption></figcaption></figure>`;
   document.body.append(dialog);
 
-  const picture = figure.querySelector('img');
+  const art = figure.querySelector('.lore-gallery-art');
+  const picture = art.querySelector('.lore-gallery-image');
+  const fill = art.querySelector('.lore-gallery-fill');
   const credit = figure.querySelector('figcaption > span');
   const expand = figure.querySelector('.lore-art-size');
   const expandedPicture = dialog.querySelector('img');
@@ -175,6 +181,10 @@ export function createLoreGallery(container) {
   let index = 0;
   let key;
 
+  // Keep the expand button in place until activation when a sharing panel is open.
+  expand.addEventListener('mousedown', event => {
+    if (event.button === 0) event.preventDefault();
+  });
   expand.addEventListener('click', () => {
     const frame = frames[index];
     if (!frame) return;
@@ -206,19 +216,31 @@ export function createLoreGallery(container) {
     if (event.target === dialog) close();
   });
 
+  function framePicture() {
+    const portrait = picture.naturalHeight > picture.naturalWidth;
+    art.toggleAttribute('data-portrait', portrait);
+    fill.hidden = !portrait;
+    if (portrait) for (const copy of fill.children) copy.src = picture.src;
+  }
+
   function update() {
     const frame = frames[index];
     figure.hidden = !frame;
+    art.removeAttribute('data-portrait');
+    fill.hidden = true;
     if (!frame) {
       picture.removeAttribute('src');
       return;
     }
     picture.alt = frame.name;
-    picture.src = frame.image;
+    if (picture.src !== frame.image) picture.src = frame.image;
+    else if (picture.complete) framePicture();
     setArtworkCredit(credit, frame);
     position.textContent = `${index + 1} / ${frames.length}`;
     controls.hidden = frames.length < 2;
   }
+
+  picture.addEventListener('load', framePicture);
 
   function move(direction) {
     index = (index + direction + frames.length) % frames.length;

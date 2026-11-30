@@ -4,6 +4,7 @@ import { editions } from '../src/editions.js';
 import { availableAtExpansion, expansionById, worldsForExpansion, worldsExploreNext } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
 import { projectWorldLayout } from '../src/worlds-camera.js';
+import { everdrifterPose } from '../src/worlds-everdrifter.js';
 import { distantWorldPlacements, sharedTerrainLinks } from '../src/distant-world-placements.js';
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { stellarLayout } from '../src/worlds-stellar-layout.js';
@@ -11,6 +12,19 @@ import { hasCosmicPreview } from '../src/cosmic-previews.js';
 import { maelstromHallAnchor } from '../src/retail-maelstrom.js';
 
 const home = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+
+test('Uluu crosses the chart along separate paths and fades between sightings', () => {
+  for (const compact of [false, true]) {
+    const arrival = everdrifterPose(0, compact);
+    const later = everdrifterPose(20000, compact);
+    assert.equal(arrival.opacity, 1);
+    assert.ok(later.placement[0] > arrival.placement[0]);
+    assert.equal(later.direction, 1);
+    assert.ok(everdrifterPose(45000, compact).opacity < .2);
+    assert.equal(everdrifterPose(62000, compact).direction, -1);
+    assert.ok(everdrifterPose(82000, compact).placement[0] < everdrifterPose(62000, compact).placement[0]);
+  }
+});
 
 test('Explore next keeps the main Worlds links available from their first playable era onward', () => {
   const ids = places => places.map(place => place.id);

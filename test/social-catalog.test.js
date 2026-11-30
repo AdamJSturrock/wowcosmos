@@ -35,6 +35,14 @@ test('moon share paths retain the inspector selection and distinct imagery', () 
   assert.notDeepEqual(blue.artCrop, pale.artCrop);
 });
 
+test('Uluu has a share page as a Hearthstone sighting on the current Retail chart', () => {
+  const entry = socialDestination('#retail/worlds/world/uluu');
+  assert.equal(socialPath(entry), '/share/retail--worlds--world--uluu/');
+  assert.equal(entry.kicker, 'Hearthstone sighting');
+  assert.equal(entry.art, 'src/uluu-everdrifter.webp');
+  assert.equal(socialDestination('#retail/era/legion/worlds/world/uluu').hash, '');
+});
+
 test('the homepage uses the full Retail galaxy and every era has its own overview cards', () => {
   const home = socialDestination('');
   const retail = socialDestination('#retail/worlds');

@@ -1,4 +1,4 @@
-import { loreReferences, renderLoreReferences } from './lore-media.js';
+import { createLoreGallery, loreReferences, renderLoreReferences } from './lore-media.js';
 
 export function createCelestialDetail(owner, onChange = () => {}, { focus = false } = {}) {
   const panel = document.createElement('section');
@@ -13,7 +13,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     </div>
     <div class="celestial-lore">
       <small class="celestial-category"></small>
-      <h2 tabindex="-1"></h2><p class="celestial-description"></p>
+      <h2 tabindex="-1"></h2><div class="celestial-lore-media"></div><p class="celestial-description"></p>
       <p class="celestial-note" hidden></p>
       <div class="celestial-relationship" hidden><small>Possible match · Unconfirmed</small><p></p><button type="button"></button></div>
       <div class="celestial-actions"></div>
@@ -35,6 +35,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const credit = panel.querySelector('.celestial-art-credit');
   const siblings = new Map();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let gallery;
   let selected;
   let opener;
   let anchor;
@@ -49,6 +50,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     animation?.cancel();
     fade?.cancel();
     previous.stop?.();
+    gallery?.close();
     panel.hidden = true;
     panel.inert = false;
     if (focus) {
@@ -120,6 +122,8 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     credit.hidden = !credit.textContent;
     note.textContent = details.note || '';
     note.hidden = !note.textContent;
+    if (details.frames?.length) gallery ??= createLoreGallery(panel.querySelector('.celestial-lore-media'));
+    gallery?.render({ frames: details.frames || [] });
     relation.hidden = !details.comparison;
     if (details.comparison) {
       relation.querySelector('p').textContent = details.comparison.copy;

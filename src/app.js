@@ -608,7 +608,10 @@ function refreshWorlds() {
     const region = state.catalog.regionById.get(id)?.id || state.catalog.zoneById.get(id)?.region;
     return region && availableAtExpansion(state.expansion, region);
   });
-  worldsScene.refresh({ edition: state.edition, availableWorlds, loreDestinations, cinematic: state.cinematic });
+  worldsScene.refresh({
+    edition: state.edition, availableWorlds, loreDestinations, cinematic: state.cinematic,
+    showEverdrifter: state.edition === 'retail' && !state.expansion.regions,
+  });
 }
 
 document.querySelector('#cosmic-forces-toggle').addEventListener('click', () => {

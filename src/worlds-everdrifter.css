@@ -1,0 +1,83 @@
+.worlds-everdrifter {
+  position: absolute;
+  z-index: 11;
+  inset: 0 auto auto 0;
+  width: var(--uluu-size);
+  height: var(--uluu-size);
+  transform: translate(var(--uluu-x), var(--uluu-y)) translate(-50%, -50%);
+  opacity: var(--uluu-opacity);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  isolation: isolate;
+  background: none;
+  color: #ffe2a3;
+}
+
+.worlds-everdrifter::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 21% -10% 24% -68%;
+  transform-origin: 78% center;
+  transform: rotate(var(--uluu-bank)) scaleX(var(--uluu-direction));
+  background:
+    radial-gradient(ellipse at 8% 53%, #bd71f9ba 0 1.4px, transparent 2px),
+    radial-gradient(ellipse at 28% 31%, #94fbf6cf 0 1px, transparent 2px),
+    radial-gradient(ellipse at 46% 64%, #ffe3a1d8 0 1.4px, transparent 2.5px),
+    radial-gradient(ellipse 69% 14% at 75% 43%, #94ffe2b0, #784bd370 57%, transparent 100%),
+    radial-gradient(ellipse at 70% 43%, #83f9d6a3, #7554c879 35%, transparent 73%);
+  mask-image: radial-gradient(ellipse 50% 50% at center, #000 42%, transparent 100%);
+  pointer-events: none;
+}
+
+.everdrifter-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: rotate(var(--uluu-bank));
+  mask-image: linear-gradient(90deg, transparent, #000 8%);
+  pointer-events: none;
+}
+
+.worlds-everdrifter:is(:hover, :focus-visible) {
+  z-index: 26;
+  filter: brightness(1.2);
+}
+
+.worlds-everdrifter:focus-visible { outline: 1px solid #b8ffe7; outline-offset: 3px; }
+
+.everdrifter-label {
+  position: absolute;
+  top: 88%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 650 clamp(10px, 1.15cqw, 15px)/1.15 var(--title, Georgia, serif);
+  text-shadow: 0 1px 6px #060516, 0 2px 2px #060516;
+  pointer-events: none;
+}
+
+[data-labels='off'] .everdrifter-label,
+.workspace[data-cinematic] .everdrifter-label { visibility: hidden; }
+
+.worlds-scene[data-browsing] > .worlds-everdrifter,
+.worlds-scene[data-handoff] > .worlds-everdrifter { display: none; }
+
+.celestial-focus[data-everdrifter] {
+  background:
+    radial-gradient(ellipse at 30% 38%, #6946a977, transparent 61%),
+    radial-gradient(ellipse at 62% 70%, #216c7580, #090c1ce8 72%);
+}
+
+.celestial-focus[data-everdrifter] .celestial-lore {
+  --uluu-lore-offset: clamp(0px, 5vh, 42px);
+  align-self: start;
+  margin-block-start: var(--uluu-lore-offset);
+  width: min(490px, 100%);
+  max-height: calc(100% - var(--uluu-lore-offset));
+}
+
+@media (max-width: 740px) {
+  .celestial-focus[data-everdrifter] .celestial-lore { --uluu-lore-offset: 0px; }
+}
