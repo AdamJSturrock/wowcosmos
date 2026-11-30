@@ -511,6 +511,9 @@ button { cursor: pointer; }
   paint-order: stroke;
 }
 .globe-overlay .atlas-continent-label { font-size: clamp(13px, 1.5vw, 22px); }
+.globe-overlay :is([data-id="the-maelstrom"], [data-id="the-maelstrom-rift"]) > .atlas-place-label {
+  pointer-events: visiblePainted;
+}
 .globe-overlay .map-target:is(:hover, :focus-visible) .atlas-map-label { fill: #fff3d2; stroke: #372816; }
 .globe-overlay .region-label-pin, .globe-overlay .region-pin-hit { visibility: hidden; }
 .globe-overlay .atlas-continent-pin + .region-pin-hit { visibility: visible; }
