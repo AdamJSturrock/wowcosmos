@@ -59,15 +59,15 @@ const desktop = {
 };
 const compact = {
   sun: [.425,.133,.135], azeroth: [.425,.447,.30],
-  'white-lady': [.30,.302,.040], 'blue-child': [.55,.31,.030],
+  'white-lady': [.30,.302,.040], 'blue-child': [.492,.341,.030],
   outland: [.774,.278,.104], draenor: [.151,.207,.113], argus: [.914,.132,.112], niskara: [.870,.219,.068], mardum: [.909,.379,.091],
   'dreadscar-rift': [.659,.462,.072],
   'emerald-dream': [.153,.303,.16], shadowlands: [.798,.592,.125],
-  skyhold: [.563,.217,.099], helheim: [.882,.759,.102],
-  'throne-of-the-tides': [.242,.457,.109], firelands: [.658,.366,.133],
+  skyhold: [.559,.282,.099], helheim: [.882,.759,.102],
+  'throne-of-the-tides': [.242,.457,.109], firelands: [.684,.382,.133],
   skywall: [.818,.474,.132], deepholm: [.245,.613,.125],
   karesh: [.609,.723,.113], predacea: [.555,.824,.105],
-  'caverns-of-time': [.676,.178,.073], 'telogrus-rift': [.815,.828,.082],
+  'caverns-of-time': [.748,.205,.073], 'telogrus-rift': [.815,.828,.082],
 };
 const historical = {
   ...desktop, sun: [.49,.14,.19], azeroth: [.49,.48,.39],
