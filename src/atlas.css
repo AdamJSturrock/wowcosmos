@@ -492,13 +492,6 @@ button { cursor: pointer; }
   font: 600 12px var(--title, Georgia, serif);
 }
 
-.submerged-footprint { fill: #184c52; fill-opacity: .08; stroke: #84a8a1; stroke-opacity: .23; stroke-width: 1px; }
-.submerged-entry:hover .submerged-footprint,
-.submerged-entry:focus-visible .submerged-footprint { fill-opacity: .17; stroke-opacity: .68; }
-.submerged-entry circle { fill: #183940; stroke: #b9dad1; }
-.submerged-waves { fill: none; stroke: #c1e6da; stroke-width: 1px; pointer-events: none; }
-.submerged-entry text { fill: #e5f3e8; font-size: 11px; text-anchor: middle; }
-.submerged-entry:hover circle, .submerged-entry:focus-visible circle { fill: #3a6870; }
 .sea-island-hit { fill: transparent; }
 .sea-island-point { fill: #e7ce8d; stroke: #3c2d1b; stroke-width: 1; }
 .sea-island-marker:hover .sea-island-point, .sea-island-marker:focus-visible .sea-island-point { fill: #fff2c8; }
@@ -507,23 +500,18 @@ button { cursor: pointer; }
   font: 600 11px var(--sans); stroke: #1a2b2c; stroke-width: 3px; paint-order: stroke;
 }
 .sea-island-marker:hover .sea-island-name, .sea-island-marker:focus-visible .sea-island-name { opacity: 1; }
-.globe-overlay .sea-regional-name {
-  text-anchor: middle; font: 600 14px Georgia, serif; letter-spacing: .14em;
-  fill: #4d3926; stroke: #d4bc8450; paint-order: stroke; stroke-width: .7px;
-}
-
-/* Map inscriptions are independent of the source artwork and its controls. */
-.globe-overlay .atlas-continent-label {
-  font: 700 clamp(12px, 1.5vw, 21px) Baskerville, Georgia, serif;
+.globe-overlay .atlas-map-label {
+  font: 700 clamp(11px, 1.05vw, 16px) Baskerville, Georgia, serif;
   text-anchor: middle;
   text-transform: uppercase;
-  letter-spacing: .11em;
-  fill: #382915;
+  letter-spacing: .10em;
+  fill: #392b1a;
   stroke: #e9c990a0;
-  stroke-width: 1.5px;
+  stroke-width: 1.2px;
   paint-order: stroke;
 }
-.globe-overlay .map-target:is(:hover, :focus-visible) .atlas-continent-label { fill: #fff3d2; stroke: #372816; }
+.globe-overlay .atlas-continent-label { font-size: clamp(13px, 1.5vw, 22px); }
+.globe-overlay .map-target:is(:hover, :focus-visible) .atlas-map-label { fill: #fff3d2; stroke: #372816; }
 .globe-overlay .region-label-pin, .globe-overlay .region-pin-hit { visibility: hidden; }
 .globe-overlay .atlas-continent-pin + .region-pin-hit { visibility: visible; }
 .globe-overlay .region-label-pin { fill: #f0d393; stroke: #2a2c2a; stroke-width: 1.5px; pointer-events: none; }

@@ -46,14 +46,14 @@ function framesOverlap([x, y, width, height], [left, top, w, h]) {
   return x < left + w && y < top + h && x + width > left && y + height > top;
 }
 
-export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, available, density = 20 }) {
+export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, cityFocus, includeZones = true, available, density = 20 }) {
   const { catalog } = atlas.base;
   const [left, , width] = rect;
   const centerX = left + width * .5;
   const frames = atlas.regions.filter(region => available(region.id)).flatMap(region => {
     const targets = catalog.targets.get(region.id);
     const regionShore = region.id === 'pandaria' ? atlas.base.regions.get(region.id)?.image : undefined;
-    const places = targets.map(({ zone }) => activeChart(zone));
+    const places = includeZones ? targets.map(({ zone }) => activeChart(zone)) : [];
     places.push(...cities.filter(place => place.region === region.id));
     return places.filter(place => place.image && place.kind !== 'portal').flatMap(place => {
       const frame = localZoneChart(region, place);
@@ -61,14 +61,15 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
       const [x, y, w, h] = frame;
       const padded = [x - w * .1, y - h * .1, w * 1.2, h * 1.2];
       if (!framesOverlap(padded, rect)) return [];
-      const target = targets.find(target => target.zone.id === (place.chartParent || place.id));
+      const focusedCity = place.id === cityFocus;
+      const target = focusedCity ? undefined : targets.find(target => target.zone.id === (place.chartParent || place.id));
       const parent = place.layout && catalog.zoneById.get(place.layout.zone);
-      const cityOverlay = place.kind === 'capital' && Boolean(parent);
+      const cityOverlay = !focusedCity && place.kind === 'capital' && Boolean(parent);
       const parentFrame = cityOverlay ? localZoneChart(region, parent) : undefined;
-      return [{ region, place, frame, target, cityOverlay, parentFrame, regionShore }];
+      return [{ region, place, frame, target, cityOverlay, parentFrame, regionShore, focusedCity }];
     });
   });
-  const surfaceFeatures = [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])]
+  const surfaceFeatures = (includeZones ? [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])] : [])
     .filter(layer => {
       const [x, y, w, h] = layer.rect;
       return framesOverlap([worldXNear(x, centerX), y, w, h], rect);

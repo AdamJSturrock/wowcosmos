@@ -89,7 +89,7 @@ function offshoreRings(place, rect) {
 }
 
 function paintTile(paint, map, stencil, data, region, target, rect, density, tracedShore, nativeFrame) {
-  const { image, place, regionShore } = data;
+  const { image, place, regionShore, focusedCity } = data;
   const registration = localZoneChart(region, place);
   const [left, top, w, h] = nativeFrame || registration;
   const fullSource = nativeFrame || coastAtEveryZoom(place.id);
@@ -116,14 +116,16 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
     ring.map(point => chartPoint(regionFrame, ...point))) || [];
   const offshore = tracedShore ? detailedIslands : offshoreRings(place, regionFrame);
   const cityLayout = data.cityOverlay && place.layout;
-  const coverage = cityLayout?.zoneOutline || place.coverage;
+  const coverage = focusedCity ? undefined : cityLayout?.zoneOutline || place.coverage;
   const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
   const known = coverage?.map(ring => ring.map(point => chartPoint(coverageFrame, ...point))) || target?.paths;
   const nativeRings = fullSource && nativeCoastRings(place.id, frame);
   const shift = left - registration[0];
   const shape = nativeRings || [...(nativeFrame && target?.detailPaths && !coverage ? target.detailPaths : known || []),
     ...offshore, ...overflow].map(ring => ring.map(([x, y]) => [x + shift, y]));
-  if (shape.length) {
+  if (focusedCity) {
+    mask.fillRect(0, 0, map.width, map.height);
+  } else if (shape.length) {
     trace(mask, shape, frame, map.width, map.height);
     mask.fill();
     if (!nativeRings) {
@@ -137,7 +139,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
     mask.fillRect(inset, inset, map.width - inset * 2, map.height - inset * 2);
   }
   tile.globalCompositeOperation = 'destination-in';
-  tile.filter = `blur(${nativeRings ? 1.8 : target?.registered || coverage ? 9 : 12}px)`;
+  tile.filter = focusedCity ? 'none' : `blur(${nativeRings ? 1.8 : target?.registered || coverage ? 9 : 12}px)`;
   tile.drawImage(stencil, 0, 0);
   tile.filter = 'none';
   if (regionShore && !nativeRings) {
@@ -272,13 +274,14 @@ export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean, requestedD
   if (water.length) paintWater(paint, water, rect, ocean);
   const map = document.createElement('canvas');
   const stencil = document.createElement('canvas');
-  for (const tile of tiles) {
-    paintTile(paint, map, stencil, tile, tile.region, tile.target, rect, density, false, tile.frame);
-  }
+  const isInset = ({ place }) => place.kind === 'capital' || place.chartInset;
+  const drawTile = tile => paintTile(paint, map, stencil, tile, tile.region, tile.target, rect, density, false, tile.frame);
+  tiles.filter(tile => !isInset(tile)).forEach(drawTile);
   for (const { image, rect: [x, y, w, h] } of surfaces) {
     const unwrapped = x + worldWidth * Math.round((left + width / 2 - x - w / 2) / worldWidth);
     paint.drawImage(image, (unwrapped - left) * density, (y - top) * density, w * density, h * density);
   }
+  tiles.filter(isInset).forEach(drawTile);
   paint.globalCompositeOperation = 'destination-in';
   for (const [extent, horizontal] of [[canvas.width, true], [canvas.height, false]]) {
     const gradient = paint.createLinearGradient(0, 0, horizontal ? extent : 0, horizontal ? 0 : extent);

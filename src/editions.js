@@ -190,9 +190,16 @@ export function focusFor(region, zone) {
   }
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);
+  if (zone?.kind === 'capital') {
+    const camera = centeredView(...point, 1);
+    const [left, top] = projectSphere(...chartPoint(frame, 0, 0), camera);
+    const [right, bottom] = projectSphere(...chartPoint(frame, 1, 1), camera);
+    const span = Math.max(right - left, top - bottom);
+    return { point, scale: Math.max(2.7, Math.min(44, 1.45 / span)) };
+  }
   if ((!zone || zone.id === region.id) && region.initialScale) return { point, scale: region.initialScale };
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
-  const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.kind === 'capital' || zone.chartInset ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :
+  const scale = zone && zone.id !== region.id ? Math.max(2.7, Math.min(zone.chartInset ? 22 : 12, 670 / Math.max(frame[2], frame[3]))) :
     Math.max(1.31, Math.min(2.25, 865 / Math.max(frame[2], frame[3])));
   return { point, scale };
 }

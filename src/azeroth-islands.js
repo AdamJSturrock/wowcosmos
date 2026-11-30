@@ -128,9 +128,10 @@ export const telAbim = {
 };
 
 export const azerothSeaNames = [
-  { name: 'THE FROZEN SEA', anchor: [.204,.145], cartographicAnchor: [.244,.088], width: 110 },
-  { name: 'THE NORTH SEA', anchor: [.901,.099], cartographicAnchor: [1.09,.103], width: 108 },
-  { name: 'THE SOUTH SEAS', anchor: [.564,1.355], width: 124 },
+  { name: 'The Frozen Sea', anchors: [[.225,.035], [.315,-.115]],
+    cartographic: [[.225,.060], [.328,-.040]], historical: [[.270,.055], [.350,-.065]] },
+  { name: 'The North Sea', anchors: [[.895,.028]], cartographic: [[1.090,.038]], historical: [[.807,.052]] },
+  { name: 'The South Seas', anchors: [[.409,.954]], cartographic: [[.293,.929]], historical: [[.503,.953]] },
 ];
 
 export function registerAzerothIsland(spot) {

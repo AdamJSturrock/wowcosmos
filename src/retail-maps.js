@@ -133,7 +133,8 @@ const zoneGroups = {
     ["Isle of Thunder", 6507, [.1359, .0401, .302, .2061]],
     ["Isle of Giants", 6661, [.435, -0.0018, .5502, .1134]],
     ["Timeless Isle", 6757, [.8273, .6232, .982, .7779]],
-    ["Shrine of Two Moons", "6141-1", undefined, "capital", undefined, [.50, .39]],
+    // Hall of the Crescent Moon (UiMap 391) registered through the Vale (390).
+    ["Shrine of Two Moons", "6141-1", [.4969, .4746, .511, .4887], "capital"],
   ],
   "broken-isles": [
     ["Azsuna", 7334, [.1735, .4344, .5233, .7843]],
@@ -248,8 +249,8 @@ export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =
     const anchor = explicitAnchor || (bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]);
     const mapHubAsset = typeof asset === 'string' && asset.startsWith('Zone_');
     const map = mapHubAsset ? zoneArt + asset : wowheadMap(asset);
-    const detachedCityChart = id === 'dalaran-broken-isles';
-    const image = detachedCityChart ? new URL('./dalaran-broken-isles.webp', import.meta.url).href : map;
+    const detachedCityChart = id === 'dalaran-broken-isles' || id === 'shrine-of-two-moons';
+    const image = id === 'dalaran-broken-isles' ? new URL('./dalaran-broken-isles.webp', import.meta.url).href : map;
     const [faction, zone] = cities[id] || [];
     const layout = region === 'broken-isles' ? brokenIslesZoneLayout(id, bounds, highmountainBounds) : {};
     return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : map, image,

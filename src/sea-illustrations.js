@@ -2,10 +2,6 @@ import { azerothSeaNames } from './azeroth-islands.js';
 import { chartPoint, worldChart } from './map-projection.js';
 import { textureBounds } from './sphere.js';
 
-const ink = '#3b2b18';
-const paper = '#d3b77e';
-
-
 const historicalGreatSea = [461, 355, 529];
 const retailGreatSea = [294, 340, 438];
 
@@ -116,8 +112,7 @@ function cloudSeaName(id, name, project, width, height, band, latitude = .49) {
   if (!opacity) return '';
   // A screen-space baseline remains legible and left-to-right as the globe turns.
   return `<defs><path id="${id}-baseline" d="M${(x - half).toFixed(2)},${(y + 3).toFixed(2)} Q${x.toFixed(2)},${(y - 8).toFixed(2)} ${(x + half).toFixed(2)},${(y + 3).toFixed(2)}"/></defs>
-    <text class="sea-atlas-label" opacity="${opacity.toFixed(3)}"
-      style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${(16 * labelScale).toFixed(2)}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.45px">
+    <text class="atlas-map-label sea-atlas-label" opacity="${opacity.toFixed(3)}" style="font-size:${(16 * labelScale).toFixed(2)}px">
       <textPath href="#${id}-baseline" startOffset="50%" text-anchor="middle">${name}</textPath>
     </text>`;
 }
@@ -140,7 +135,7 @@ function greatSeaLabel(project, width, height, arc, globe) {
   if (size < 12) return '';
   const path = arcPoints.map(([x, sy], index) => `${index ? 'L' : 'M'}${x.toFixed(1)},${sy.toFixed(1)}`).join('');
   return `<defs><path id="great-sea-baseline" d="${path}"/></defs>
-    <text class="sea-atlas-label" style="font-family:Baskerville,Georgia,serif;font-weight:600;font-size:${size.toFixed(1)}px;letter-spacing:.13em;fill:${ink};stroke:${paper}55;stroke-width:.6px">
+    <text class="atlas-map-label sea-atlas-label" style="font-size:${size.toFixed(1)}px">
       <textPath href="#great-sea-baseline" startOffset="50%" text-anchor="middle"
         textLength="${Math.min(size * 8.2, length * .85).toFixed(1)}" lengthAdjust="spacingAndGlyphs">THE GREAT SEA</textPath>
     </text>`;
@@ -152,16 +147,20 @@ export function drawSeaIllustrations(project, width, height, scale = 1, edition 
   const retail = edition === 'retail';
   const arc = seas?.greatSeaArc === undefined ? (retail ? retailGreatSea : historicalGreatSea) : seas.greatSeaArc;
   const great = greatSeaLabel(project, width, height, arc, globe);
-  const forbidding = retail && seas?.forbiddingBand ?
+  const forbidding = seas?.forbiddingBand ?
     cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, seas.forbiddingBand, .53) : '';
-  const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, retail ? seas?.veiledBand : undefined);
+  const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, seas?.veiledBand);
   const engravings = (seas?.decorationPlacements || []).map(item => decorationImage(item, project, width, height)).join('');
-  const regionalSeas = retail ? azerothSeaNames.map(({ name, anchor, cartographicAnchor, width: textWidth }) => {
-    const placement = seas?.catalog?.layout === 'cartographic' ? cartographicAnchor || anchor : anchor;
-    const [x, y, depth] = project(...chartPoint(worldChart, ...placement));
-    if (depth < .40 || x < textWidth / 2 || x > width - textWidth / 2 || y < 31 || y > height - 25) return '';
-    return `<text class="sea-regional-name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" opacity="${Math.min(.76, (depth - .40) * 2.7).toFixed(2)}">${name}</text>`;
-  }).join('') : '';
+  const regionalSeas = azerothSeaNames.map(({ name, anchors, cartographic, historical }) => {
+    const placements = !retail ? historical : seas?.catalog?.layout === 'cartographic' ? cartographic : anchors;
+    const halfWidth = name.length * 5.4;
+    const [visible] = placements.map(point => project(...chartPoint(worldChart, ...point)))
+      .filter(([x, y, depth]) => depth > .26 && x > halfWidth && x < width - halfWidth && y > 32 && y < height - 25)
+      .sort((a, b) => b[2] - a[2]);
+    if (!visible) return '';
+    const [x, y, depth] = visible;
+    return `<text class="atlas-map-label sea-regional-name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" opacity="${Math.min(1, (depth - .26) * 3.4).toFixed(2)}">${name}</text>`;
+  }).join('');
   const edge = globe ? `<defs><clipPath id="sea-sphere-limb"><circle cx="${globe[0]}" cy="${globe[1]}" r="${globe[2]}"/></clipPath></defs>` : '';
   return `${edge}<g class="sea-atlas-illustrations" aria-hidden="true" pointer-events="none" opacity="${fade.toFixed(3)}"
     ${globe ? 'clip-path="url(#sea-sphere-limb)"' : ''}>
