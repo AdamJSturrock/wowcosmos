@@ -59,21 +59,22 @@ test('charted sightings open documented lore records', () => {
   }
 });
 
-test('Shadowlands and its nearby mortal worlds retain their separation through an orbit', () => {
-  const layout = {
-    azeroth: [.445, .423, .24],
-    shadowlands: [.783, .686, .123],
-    'unnamed-khaliiq-world': [.842, .822, .030],
-    'unnamed-iriktu-world': [.850, .861, .030],
-  };
-  for (const aspect of [.53, 1.48, 2.1]) {
-    for (let step = 0; step < 16; step++) {
-      const chart = projectWorldLayout(layout, { ...home, yaw: step * Math.PI / 8, pitch: .37 }, aspect);
-      for (const id of ['unnamed-khaliiq-world', 'unnamed-iriktu-world']) {
-        assert.equal(chart[id][3], chart.shadowlands[3]);
-        const scale = chart.shadowlands[2] / layout.shadowlands[2];
-        assert.ok(Math.abs(chart[id][0] - chart.shadowlands[0] - scale * (layout[id][0] - layout.shadowlands[0])) < 1e-12);
-      }
+test('Khaliiq and Irik-tu’s worlds sit among distant worlds in both atlas layouts', () => {
+  const worlds = ['unnamed-khaliiq-world', 'unnamed-iriktu-world'];
+  const neighbors = ['frachtorn', 'telogrus-rift', 'invasion-naigtal'];
+  for (const [view, aspect, anchors] of [
+    ['desktop', 1.48, { helheim: [.886, .746, .100], 'telogrus-rift': [.745, .844, .091], 'invasion-naigtal': [.893, .863, .033] }],
+    ['compact', .53, { helheim: [.807, .778, .102], 'telogrus-rift': [.813, .855, .082], 'invasion-naigtal': [.956, .679, .033] }],
+  ]) {
+    const placements = distantWorldPlacements.filter(({ id }) => worlds.includes(id) || id === 'frachtorn');
+    const layout = Object.fromEntries(placements.map(placement => [placement.id, placement[view]]));
+    const chart = projectWorldLayout({ azeroth: [.445, .423, .24], ...anchors, ...layout }, home, aspect);
+    for (const id of worlds) {
+      const [x, y, , depth] = chart[id];
+      const distanceTo = other => Math.hypot((x - chart[other][0]) * aspect, y - chart[other][1]);
+      assert.ok(neighbors.some(neighbor => distanceTo(neighbor) < distanceTo('helheim')), `${id}: ${view}`);
+      assert.equal(depth, chart.frachtorn[3]);
+      assert.ok(depth < chart.helheim[3]);
     }
   }
 });

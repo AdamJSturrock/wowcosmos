@@ -93,8 +93,14 @@ test('Cartographic and Lore defaults match the supplied coordinates and scales',
   const loreExport = retailCoordinateExport(lore);
   assert.equal(loreExport.layout, 'lore');
   const loreKalimdor = loreExport.regions.find(region => region.id === 'kalimdor');
-  assert.ok(Math.abs(loreKalimdor.longitude + 84.55752) < .00002);
+  assert.equal(loreKalimdor.latitude, .72539);
+  assert.equal(loreKalimdor.longitude, -84.60426);
   assert.equal(loreKalimdor.scale, 1.03);
+  const loreNorthrend = loreExport.regions.find(region => region.id === 'northrend');
+  assert.equal(loreNorthrend.latitude, 55.43047);
+  assert.equal(loreNorthrend.longitude, -7.36885);
+  assert.deepEqual(loreNorthrend.chartBounds, [342.00808, -139.47109, 416.35497, 343.86405]);
+  assert.equal(loreNorthrend.scale, 1.01);
   assert.equal(loreExport.regions.find(region => region.id === 'vashjir').scale, 1.12);
   assert.equal(lore.placement.pandaria.scale, .47);
   const [originalX, originalY] = regionAnchor('retail', retail.regionById.get('eastern-kingdoms'));

@@ -58,7 +58,8 @@ button { cursor: pointer; }
 .index-item .chevron { color: var(--dim); }
 .empty { color: var(--muted); margin: 18px 8px; font-size: 13px; }
 .index-footer { padding: 12px 19px; border-top: 1px solid var(--border); font-size: 10px; color: var(--dim); }
-.index-footer a { margin-left: 5px; }
+.index-footer a:not(.index-github) { margin-left: 5px; }
+.index-github { display: inline-flex; align-items: center; gap: 5px; }
 .index-footer a:hover, .reference-link:hover { color: var(--gold); }
 
 .map-shell { min-width: 0; position: relative; overflow: hidden; isolation: isolate; background: #000; }
