@@ -7,7 +7,7 @@ WoWCosmos is an interactive fan atlas of the known World of Warcraft universe. I
 
 The atlas combines in-game cartography with locations named or depicted across Warcraft lore. Where an official map or image is unavailable, some worlds and landmarks are illustrated from in-game and lore descriptions. Bodies, realm layouts, distances, and transitions between source maps are sometimes approximate. The goal is to give every known place a way to be found and explored.
 
-[![The Great Dark Beyond on desktop, with Azeroth, the elemental planes, the Twisting Nether, and distant worlds](docs/screenshots/great-dark-beyond.webp)](https://wowcosmos.com/share/retail--worlds/)
+[![The Great Dark Beyond on desktop, with Azeroth, the elemental planes, the Twisting Nether, and distant worlds](docs/screenshots/great-dark-beyond.webp)](https://wowcosmos.com/)
 
 *The Great Dark Beyond in Retail. Select the screenshot to open the interactive map.*
 

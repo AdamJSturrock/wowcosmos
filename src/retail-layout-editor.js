@@ -33,9 +33,9 @@ const cartographicPlacements = {
 // The Lore baseline began with Chronicle and Vindicaar references, then
 // received its own coordinates and scales through the placement editor.
 const lorePlacements = {
-  kalimdor: [-115.9548, -30.21841, 1.03],
+  kalimdor: [-116.21798, -30.11418, 1.03],
   'eastern-kingdoms': [-103.96224, 51.68007, 1.12],
-  northrend: [-18.70419, 86.61251, .66],
+  northrend: [-4.997338, 2.0223, 1.01],
   pandaria: [-216.768, 7.65, .47],
   'broken-isles': [15.18024, -10.50185, .46],
   'kul-tiras': [-130.82972, 78.29728, .45],

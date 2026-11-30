@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { atlasUrl } from '../src/atlas-url.js';
+import { atlasRoute, atlasUrl } from '../src/atlas-url.js';
 import { socialPath } from '../src/social-catalog.js';
 import { renderSocialPage, socialCardForPath, socialImagePath, socialPageForPath } from '../scripts/social-pages.js';
 
@@ -18,18 +18,29 @@ test('the home page includes a crawlable card, canonical URL and app icons', () 
 });
 
 test('a classic region opens the correct map and serves an absolute social image', () => {
-  const path = '/share/classic--kalimdor/';
+  const path = '/classic/kalimdor/';
   const entry = socialPageForPath(path);
   assert.equal(entry.hash, '#classic/kalimdor');
   assert.equal(socialPageForPath(path.slice(0, -1)), entry);
-  assert.equal(atlasUrl(entry.hash, '?ref=share'), `${socialPath(entry)}?ref=share${entry.hash}`);
+  assert.equal(atlasUrl(entry.hash, '?ref=share'), `${socialPath(entry)}?ref=share`);
   assert.ok(socialCardForPath(socialImagePath(entry)));
   const page = renderSocialPage(template, entry, 'https://preview.example');
   assert.match(page, /<base href="\/"/);
   assert.match(page, /<meta name="atlas-route" content="#classic\/kalimdor">/);
   assert.match(page, /<meta property="og:title" content="Kalimdor · Classic · WoWCosmos">/);
-  assert.match(page, /<meta property="og:url" content="https:\/\/preview.example\/share\/classic--kalimdor\/">/);
+  assert.match(page, /<meta property="og:url" content="https:\/\/preview.example\/classic\/kalimdor\/">/);
   assert.match(page, /<meta property="og:image" content="https:\/\/preview.example\/social\/.+\.png">/);
+  assert.match(page, /<h1 id="map-title">Kalimdor<\/h1>/);
   assert.equal(socialPageForPath('/share/unknown/'), undefined);
   assert.equal(socialCardForPath('/social/unknown.png'), undefined);
+});
+
+test('clean paths resolve direct entries while history retains the browsing era', () => {
+  const clean = '/burning-crusade/outland/blades-edge-mountains/';
+  const release = '#retail/era/burning-crusade/outland/blades-edge-mountains';
+  const remembered = '#retail/era/wrath/outland/blades-edge-mountains';
+  assert.equal(atlasRoute(clean, '', null), release);
+  assert.equal(atlasRoute(clean, '', remembered), remembered);
+  assert.equal(atlasRoute(clean, '', '#classic/kalimdor'), release);
+  assert.equal(atlasUrl(remembered), clean);
 });

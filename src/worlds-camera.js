@@ -10,7 +10,6 @@ const distance = 1.75;
 const voidWorlds = ['karesh', 'predacea', 'telogrus-rift'];
 const skyGroups = [
   { ids: voidWorlds, depth: -.61 },
-  { ids: ['shadowlands', 'unnamed-khaliiq-world', 'unnamed-iriktu-world'], depth: depths.shadowlands },
 ];
 const connectedWorlds = { 'telogrus-rift': 'karesh' };
 

@@ -1,5 +1,5 @@
 import { addWorldsBrowser } from './worlds-browser.js';
-import { atlasUrl } from './atlas-url.js';
+import { atlasRoute, atlasUrl } from './atlas-url.js';
 import { addAzerothSkyEvents } from './azeroth-sky-events.js';
 import { addCosmicRelations } from './cosmic-relations.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
@@ -273,12 +273,11 @@ function addObservatory(element) {
       <figcaption>The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.</figcaption>
     </figure>
     <footer>
-      <a href="#retail/northrend/the-storm-peaks">Find Ulduar in The Storm Peaks</a>
+      <a href="${atlasUrl('#retail/northrend/the-storm-peaks')}">Find Ulduar in The Storm Peaks</a>
       <a href="https://warcraft.wiki.gg/wiki/Terrestrial_Watchtower" target="_blank" rel="noopener">Terrestrial Watchtower ↗</a>
       <a href="https://worldofwarcraft.blizzard.com/en-us/news/24165125/take-a-timewalk-through-turbulent-timeways" target="_blank" rel="noopener">Blizzard’s dungeon guide ↗</a>
     </footer>`;
   launcher.addEventListener('click', () => dialog.showModal());
-  dialog.querySelector('a[href^="#"]').addEventListener('click', () => dialog.close());
   element.append(launcher, dialog);
   return launcher;
 }
@@ -370,15 +369,16 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const moonPath = /\/moon\/(white-lady|blue-child)$/;
   const distantPath = /\/world\/([a-z0-9-]+)$/;
   function inspectorHistory(kind, id, updateUrl) {
-    const preceding = location.hash.replace(moonPath, '').replace(distantPath, '');
+    const current = atlasRoute();
+    const preceding = (current || '#retail/worlds').replace(moonPath, '').replace(distantPath, '');
     const destination = `${preceding}/${kind}/${id}`;
-    if (updateUrl && location.hash !== destination) {
-      history.pushState({ ...history.state, atlasInspectorFrom: preceding }, '', atlasUrl(destination, location.search));
+    if (updateUrl && current !== destination) {
+      history.pushState({ atlasRoute: destination, atlasInspectorFrom: preceding }, '', atlasUrl(destination, location.search));
     }
     return () => {
-      if (location.hash !== destination) return;
+      if (atlasRoute() !== destination) return;
       if (history.state?.atlasInspectorFrom === preceding || history.state?.atlasMoonFrom === preceding) history.back();
-      else history.replaceState(history.state, '', atlasUrl(preceding, location.search));
+      else history.replaceState({ atlasRoute: preceding }, '', atlasUrl(preceding, location.search));
     };
   }
 
@@ -1072,7 +1072,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air';
       refreshBrowser();
       resize();
-      syncInspector(cinematic || element.hidden ? '' : location.hash);
+      syncInspector(cinematic || element.hidden ? '' : atlasRoute());
     },
   };
 }

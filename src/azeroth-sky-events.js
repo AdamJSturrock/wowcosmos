@@ -128,6 +128,6 @@ export function addAzerothSkyEvents(element, { constellationImage } = {}) {
   });
   const observer = new MutationObserver(() => { if (element.hidden) close(); });
   observer.observe(element, { attributes: true, attributeFilter: ['hidden'] });
-  window.addEventListener('hashchange', close);
+  window.addEventListener('popstate', close);
   return { launcher, open, close, events };
 }

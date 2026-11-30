@@ -158,7 +158,7 @@ export function addCosmicRelations(element, selectWorld, openSkyRecord) {
       selectWorld(route.dataset.destination);
     }
   });
-  window.addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
+  window.addEventListener('popstate', () => { if (dialog.open) dialog.close(); });
   element.append(launcher);
   document.body.append(dialog);
   return {

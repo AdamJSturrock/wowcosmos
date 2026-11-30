@@ -5,8 +5,14 @@ import { placeLore } from './place-lore.js';
 import { retailLandSpan } from './retail-continent-coasts.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { everdrifter } from './worlds-everdrifter.js';
+import { huntAvailable } from './celestial-sightings.js';
 
 const distantWorlds = new Set(distantWorldCatalog.map(world => world.id));
+const eraSlugs = {
+  wrath: 'wrath-of-the-lich-king',
+  mists: 'mists-of-pandaria',
+  warlords: 'warlords-of-draenor',
+};
 const azerothHighlights = {
   wrath: 'northrend', cataclysm: 'the-maelstrom', mists: 'pandaria',
   legion: 'broken-isles', 'battle-for-azeroth': 'zandalar', dragonflight: 'dragon-isles',
@@ -71,14 +77,15 @@ function pathKey(hash) {
   return hash ? hash.slice(1).replaceAll('/', '--') : 'home';
 }
 
-function makeEntry({ hash, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
+function makeEntry({ hash, segments, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
   sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker, mapExpansion }) {
   const key = pathKey(hash);
   return {
-    key, hash, title, description: summary(description), kicker,
+    key, hash, segments, title, description: summary(description), kicker,
     hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface, cardTitle, backdrop,
     cardKey: illustration || key, mapSubject, mapFocus, mapKicker, mapExpansion,
     expansion: expansion.id,
+    edition: expansion.edition || 'retail',
     expansionName: expansion.name,
     expansionLogo: illustration ? undefined : expansionLogo(expansion.id),
   };
@@ -126,6 +133,16 @@ const chartExpansions = {
   'the-motherlode': 'battle-for-azeroth',
 };
 
+function regionSegments(catalog, region) {
+  const ids = [region.id];
+  let parent = catalog.regionById.get(region.surfaceParent || region.mapParent);
+  while (parent && !ids.includes(parent.id)) {
+    ids.unshift(parent.id);
+    parent = catalog.regionById.get(parent.surfaceParent || parent.mapParent);
+  }
+  return ids;
+}
+
 function placeEntry(catalog, expansion, kind, place) {
   const region = kind === 'region' ? place : catalog.regionById.get(place.region);
   const parent = kind === 'region' ? catalog.regionById.get(region.surfaceParent || region.mapParent) :
@@ -146,8 +163,12 @@ function placeEntry(catalog, expansion, kind, place) {
     kind === 'region' || canonicalChart ? (canonicalChart || place).subtitle || context : context;
   const mapFocus = mapFocusByPlace[place.id] ||
     (kind === 'region' && catalog.id === 'retail' && !art ? retailLandSpan(place.id) : undefined);
+  const segments = regionSegments(catalog, region);
+  if (kind === 'city' && place.zone && place.zone !== region.id) segments.push(place.zone);
+  if (kind !== 'region') segments.push(place.id);
   return makeEntry({
     hash: atlasPath(kind, place.id, catalog.id, expansion),
+    segments,
     title: place.id === 'the-motherlode' ? 'The Motherlode' : place.name,
     description: placeLore(place.id, place).lead || `Explore ${place.name} on the WoWCosmos interactive atlas.`,
     kicker: timelineLanding && place.name !== expansion.name ? expansion.name : mapKicker,
@@ -195,6 +216,33 @@ function shareUnchangedMaps(entries) {
 }
 
 let byHash;
+let byPath;
+
+function groupCanonicalRoutes(entries) {
+  const groups = new Map();
+  const paths = new Map([['/', home]]);
+  home.path = '/';
+  for (const entry of entries) {
+    if (entry === home || entry.hash === '#retail/worlds') {
+      entry.path = '/';
+      continue;
+    }
+    const version = `${entry.edition}/${entry.cardKey}`;
+    const group = groups.get(version);
+    if (group) group.push(entry);
+    else groups.set(version, [entry]);
+  }
+  for (const group of groups.values()) {
+    const canonical = group.find(entry => entry.expansion === entry.mapExpansion) ||
+      group.find(entry => entry.hash === `#retail/${entry.mapSubject}`) || group.at(-1);
+    const prefix = eraSlugs[canonical.expansion] || canonical.expansion;
+    const path = '/' + [prefix, ...canonical.segments].join('/') + '/';
+    if (paths.has(path)) throw new Error(`Conflicting atlas versions at ${path}`);
+    paths.set(path, canonical);
+    for (const entry of group) entry.path = path;
+  }
+  return paths;
+}
 
 function destinationIndex() {
   if (byHash) return byHash;
@@ -207,32 +255,32 @@ function destinationIndex() {
     const highlight = catalog.regionById.get(azerothHighlights[expansion.id]);
     const map = highlight && placeEntry(catalog, expansion, 'region', highlight);
     entries.push(makeEntry({
-      hash: world, title: 'Azeroth', kicker: map ? `${era} · Azeroth` : era, context: expansion.name,
+      hash: world, segments: [], title: 'Azeroth', kicker: map ? `${era} · Azeroth` : era, context: expansion.name,
       cardTitle: map?.title, description: placeLore('azeroth').lead,
       art: map ? map.art : azerothArt(expansion.id), artCrop: map?.artCrop, sourceArt: map?.sourceArt,
       backdrop: map?.backdrop, mapFocus: map?.mapFocus, artLayout: map ? 'map' : 'panorama', expansion,
     }), makeEntry({
-      hash: worlds, title: 'Great Dark Beyond', kicker: era, context: expansion.name,
+      hash: worlds, segments: ['worlds'], title: 'Great Dark Beyond', kicker: era, context: expansion.name,
       description: `Explore the worlds, moons, and magical realms of Warcraft in ${expansion.name}.`,
       art: galaxyArt(expansion.id), artLayout: 'panorama', expansion,
     }));
     for (const [id, title, description, artCrop] of moonDestinations) {
       entries.push(makeEntry({
-        hash: `${worlds}/moon/${id}`, illustration: `illustration--moon--${id}`,
+        hash: `${worlds}/moon/${id}`, segments: ['worlds', 'moons', id], illustration: `illustration--moon--${id}`,
         title, description, kicker: 'Moon of Azeroth', context: 'Azeroth', art: moonArt, artCrop, expansion,
       }));
     }
     if (catalog.id === 'retail') for (const world of distantWorldCatalog) {
       entries.push(makeEntry({
-        hash: `${worlds}/world/${world.id}`, illustration: `illustration--world--${world.id}`,
+        hash: `${worlds}/world/${world.id}`, segments: ['worlds', world.id], illustration: `illustration--world--${world.id}`,
         title: world.name, description: world.description,
         kicker: world.kind + ' · ' + world.realm, context: world.realm,
         surface: world.id, expansion,
       }));
     }
-    if (catalog.id === 'retail' && !expansion.regions) {
+    if (huntAvailable(catalog.id, expansion)) {
       entries.push(makeEntry({
-        hash: `${worlds}/world/${everdrifter.id}`, illustration: 'illustration--world--uluu',
+        hash: `${worlds}/world/${everdrifter.id}`, segments: ['worlds', everdrifter.id], illustration: 'illustration--world--uluu',
         title: everdrifter.name, description: everdrifter.description, kicker: everdrifter.category,
         context: 'Great Dark Beyond', art: everdrifter.art, expansion,
       }));
@@ -247,6 +295,7 @@ function destinationIndex() {
     }
   }
   shareUnchangedMaps(entries);
+  byPath = groupCanonicalRoutes(entries);
   byHash = new Map(entries.map(entry => [entry.hash, entry]));
   return byHash;
 }
@@ -259,6 +308,16 @@ export function socialDestination(hash) {
   return destinationIndex().get(hash) || home;
 }
 
+export function canonicalSocialEntries() {
+  destinationIndex();
+  return [...byPath.values()];
+}
+
+export function socialDestinationForPath(path) {
+  destinationIndex();
+  return byPath.get(path.endsWith('/') ? path : path + '/');
+}
+
 export function socialPath(entry) {
-  return entry.hash ? `/share/${entry.key}/` : '/';
+  return entry.path;
 }

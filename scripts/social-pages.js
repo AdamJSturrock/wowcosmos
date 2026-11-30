@@ -1,12 +1,11 @@
-import { socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
+import { canonicalSocialEntries, socialDestination, socialDestinationForPath, socialPath } from '../src/social-catalog.js';
 
 export const productionOrigin = 'https://wowcosmos.com';
 export const socialCardWidth = 1200;
 export const socialCardHeight = 630;
 
-const pages = new Map(socialEntries().map(entry => [socialPath(entry), entry]));
 const cards = new Map();
-for (const entry of pages.values()) {
+for (const entry of canonicalSocialEntries()) {
   const path = socialImagePath(entry);
   if (!cards.has(path)) cards.set(path, entry);
 }
@@ -16,7 +15,7 @@ export function socialImagePath(entry) {
 }
 
 export function socialPageForPath(path) {
-  return pages.get(path) || pages.get(`${path}/`);
+  return socialDestinationForPath(path);
 }
 
 export function socialCardForPath(path) {
@@ -62,5 +61,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
 
   return template
     .replace(/^  <meta name="description"[^>]*>\r?\n/m, '')
-    .replace(/^  <title>[^<]*<\/title>/m, socialHead.join('\n'));
+    .replace(/^  <title>[^<]*<\/title>/m, socialHead.join('\n'))
+    .replace('<h1 id="map-title"></h1>', () => `<h1 id="map-title">${escapeHtml(isHome ? 'Great Dark Beyond' : entry.title)}</h1>`)
+    .replace('<p id="map-description"></p>', () => `<p id="map-description">${escapeHtml(entry.description)}</p>`);
 }

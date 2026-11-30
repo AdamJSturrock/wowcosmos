@@ -1,6 +1,6 @@
 import './about.js';
 import { recordAtlasView } from './analytics.js';
-import { atlasUrl } from './atlas-url.js';
+import { atlasRoute, atlasUrl } from './atlas-url.js';
 import { createFinder } from './finder.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { atlasPath, socialDestination } from './social-catalog.js';
@@ -139,10 +139,11 @@ function currentPlace() {
 }
 
 function shareHash() {
+  const activeRoute = atlasRoute();
   if (state.worlds) {
     const worlds = pathFor('worlds');
-    if (location.hash.startsWith(worlds + '/moon/') || location.hash.startsWith(worlds + '/world/')) {
-      const inspector = socialDestination(location.hash);
+    if (activeRoute.startsWith(worlds + '/moon/') || activeRoute.startsWith(worlds + '/world/')) {
+      const inspector = socialDestination(activeRoute);
       if (inspector.hash) return inspector.hash;
     }
     return worlds;
@@ -150,7 +151,7 @@ function shareHash() {
   if (state.city) return pathFor('city', state.city);
   if (state.zone) return pathFor('zone', state.zone);
   if (state.region) return pathFor('region', state.region);
-  return location.hash ? pathFor('world') : '';
+  return activeRoute ? pathFor('world') : '';
 }
 
 function artworkLocation() {
@@ -163,16 +164,16 @@ function pathFor(kind, id, edition = state.edition, expansion = expansionAt(edit
 }
 
 function replaceAtlasPath(path) {
-  history.replaceState(history.state, '', atlasUrl(path, location.search));
+  history.replaceState({ ...history.state, atlasRoute: path }, '', atlasUrl(path, location.search));
 }
 
-function readPath(afterDeparture = false, hash = location.hash, cinematicCut = false) {
+function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false) {
   const parts = (hash || '#retail/worlds').slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
   let [region, zone, capital] = parts;
   if (afterDeparture !== true) {
-    if (worldHandoff?.hash === location.hash) return;
+    if (worldHandoff?.hash === hash) return;
     if (worldHandoff) clearWorldHandoff();
     if (region === 'worlds' && mapShell.dataset.worlds === 'false' &&
       expansion === state.expansion && departForWorlds()) return;
@@ -207,9 +208,10 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
     zone = capital = undefined;
     replaceAtlasPath(pathFor('world', undefined, edition, expansion));
   }
-  const canonicalUrl = atlasUrl(location.hash, location.search);
+  const browserRoute = atlasRoute();
+  const canonicalUrl = atlasUrl(browserRoute, location.search);
   if (canonicalUrl !== location.pathname + location.search + location.hash) {
-    history.replaceState(history.state, '', canonicalUrl);
+    replaceAtlasPath(browserRoute);
   }
   state.edition = edition;
   state.expansion = expansion;
@@ -236,8 +238,8 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
 
 function followPath(path, immediate = false) {
   const focusWasInIndex = index.contains(document.activeElement);
-  if (location.hash !== path) {
-    history.pushState(null, '', atlasUrl(path, location.search));
+  if (atlasRoute() !== path) {
+    history.pushState({ atlasRoute: path }, '', atlasUrl(path, location.search));
     directory.scrollTop = 0;
     if (immediate && worldHandoff) clearWorldHandoff();
     readPath(immediate);
@@ -280,13 +282,15 @@ function setIndex(open, moveFocus = false) {
 }
 
 function timelinePath(expansion) {
-  const destination = expansion.regions?.[0];
-  const kind = destination ? 'region' : expansion.regions ? 'worlds' : 'world';
-  return pathFor(kind, destination, expansion.edition || 'retail', expansion);
+  return pathFor('worlds', undefined, expansion.edition || 'retail', expansion);
+}
+
+function routeLink(route) {
+  return `href="${atlasUrl(route)}" data-atlas-route="${route}"`;
 }
 
 function timelineNode(expansion) {
-  return `<a class="era-node${expansion === foreverExpansion ? ' era-node--forever' : ''}" data-era="${expansion.id}" href="${timelinePath(expansion)}">
+  return `<a class="era-node${expansion === foreverExpansion ? ' era-node--forever' : ''}" data-era="${expansion.id}" ${routeLink(timelinePath(expansion))}>
     <span class="era-node-art" aria-hidden="true"><img src="/src/era-logo-${expansion.id}.webp" alt="" draggable="false"></span>
     <span class="era-node-name">${expansion.name}</span>
     <small class="era-node-year">${expansion.year}</small>
@@ -322,7 +326,7 @@ function renderTimeline() {
 function item(kind, entry, subtitle, glyph) {
   const active = state[kind] === entry.id;
   const control = kind === 'route' ? 'button' : 'a';
-  const attributes = kind === 'route' ? 'type="button"' : `href="${pathFor(kind, entry.id)}"`;
+  const attributes = kind === 'route' ? 'type="button"' : routeLink(pathFor(kind, entry.id));
   return `<${control} ${attributes} class="index-item" data-action="${kind}" data-id="${entry.id}" ${active ? 'aria-current="true"' : ''}>
     <span class="glyph" aria-hidden="true">${glyph}</span><span class="label"><strong>${escape(entry.name)}</strong>
     <small>${escape(subtitle)}</small></span><span class="chevron" aria-hidden="true">›</span></${control}>`;
@@ -410,7 +414,7 @@ function renderContext() {
     city && [city.name, pathFor('city', city.id)]].filter(Boolean);
   document.querySelector('#breadcrumbs').innerHTML = trail.map(([label, url], index) =>
     index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` :
-      `${url ? `<a href="${url}">${escape(label)}</a>` : `<span>${escape(label)}</span>`}<span aria-hidden="true">›</span>`).join('');
+      `${url ? `<a ${routeLink(url)}>${escape(label)}</a>` : `<span>${escape(label)}</span>`}<span aria-hidden="true">›</span>`).join('');
   const chartContext = region?.encounterEra || ((region?.id === cavernsOfTimeHub.id ||
     region?.id === 'helheim' || region?.orderHallClass) && region.subtitle);
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
@@ -439,11 +443,11 @@ function renderContext() {
   const relatedCharts = (chartParent || zone)?.chartLinks || [];
   const dreamChart = !zone && (region?.id === emeraldDreamChart.id ? earlierDreamChart :
     region?.id === earlierDreamChart.id ? emeraldDreamChart : null);
-  chartLinks.innerHTML = dreamChart ? `<a href="${pathFor('region', dreamChart.id)}">${escape(dreamChart.name)}</a>` : relatedCharts.map(id => {
+  chartLinks.innerHTML = dreamChart ? `<a ${routeLink(pathFor('region', dreamChart.id))}>${escape(dreamChart.name)}</a>` : relatedCharts.map(id => {
     const chart = catalog.zoneById.get(id);
     const label = escape(chart.chartLabel || chart.name);
     return id === state.zone ? `<span aria-current="page">${label}</span>` :
-      `<a href="${pathFor('zone', id)}" data-action="zone" data-id="${id}">${label}</a>`;
+      `<a ${routeLink(pathFor('zone', id))} data-action="zone" data-id="${id}">${label}</a>`;
   }).join('');
   const relatedPortals = portalLinksFor(state, city?.id || zone?.id || region?.id);
   for (const link of relatedPortals) {
@@ -451,7 +455,7 @@ function renderContext() {
     const timewayLink = region?.id === cavernsOfTimeHub.id || destination?.id === cavernsOfTimeHub.id;
     if (!destination || link.directoryOnly || (link.anchor && !timewayLink && !link.showInTitle)) continue;
     const anchor = document.createElement('a');
-    anchor.href = pathFor(destination.kind, destination.id);
+    anchor.href = atlasUrl(pathFor(destination.kind, destination.id));
     anchor.dataset.action = destination.kind;
     anchor.dataset.id = destination.id;
     anchor.textContent = link.name;
@@ -467,7 +471,9 @@ function renderContext() {
   const instructions = crust ? 'Drag to rotate the crust or pan when zoomed in.' :
     region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.';
   globeElement.setAttribute('aria-label', `Map of ${name}. ${instructions} Use plus or minus to zoom.`);
-  document.title = location.hash ? `${name} · WoWCosmos` : 'WoWCosmos · A World of Warcraft atlas';
+  document.title = location.pathname === '/' ? 'WoWCosmos · A World of Warcraft atlas' : `${name} · WoWCosmos`;
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
 }
 
 function renderLegend() {
@@ -517,7 +523,7 @@ function renderPlaceLore() {
   const available = item => item && item.id !== id && availableAtExpansion(expansion, item.region || item.id);
   function link(next) {
     const kind = next.id === 'azeroth' ? 'world' : !next.region ? 'region' : next.kind === 'capital' ? 'city' : 'zone';
-    return `<a href="${pathFor(kind, next.id)}" data-action="${kind}" data-id="${escape(next.id)}">${escape(next.name)}<span aria-hidden="true">›</span></a>`;
+    return `<a ${routeLink(pathFor(kind, next.id))} data-action="${kind}" data-id="${escape(next.id)}">${escape(next.name)}<span aria-hidden="true">›</span></a>`;
   }
   const explore = (heading, places, label = heading) => places.length
     ? `<section><h3>${escape(heading)}</h3><nav aria-label="${escape(label)}">${places.map(link).join('')}</nav></section>` : '';
@@ -579,7 +585,7 @@ function renderDetail() {
   if (state.route) {
     const from = stops[info.from];
     const to = stops[info.to];
-    const endpoint = stop => `<a href="${pathFor('zone', stop.zone)}">${escape(stop.name)}</a>`;
+    const endpoint = stop => `<a ${routeLink(pathFor('zone', stop.zone))}>${escape(stop.name)}</a>`;
     detail.innerHTML = `${close}<h3>${escape(info.name)}</h3><p>${routeKinds[info.mode].label} · ${factions[info.faction].label} route</p>
       <div class="endpoints">${endpoint(from)} <span>${info.directed ? '→' : '↔'}</span> ${endpoint(to)}</div>
       ${info.note ? `<p>${escape(info.note)}</p>` : ''}
@@ -587,7 +593,7 @@ function renderDetail() {
   } else {
     const destinations = info.destinations?.map(id => {
       const region = state.catalog.regionById.get(id);
-      return `<a href="${pathFor('region', id)}">${escape(region.name)}</a>`;
+      return `<a ${routeLink(pathFor('region', id))}>${escape(region.name)}</a>`;
     });
     detail.innerHTML = `${close}<h3>${escape(info.name)}</h3>${info.faction ? `<p>${factions[info.faction].label}</p>` : ''}
       ${info.description ? `<p>${escape(info.description)}</p>` : ''}
@@ -667,7 +673,7 @@ function departForWorlds() {
   if (globeElement.dataset.texture !== 'game' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   worldsElement.hidden = false;
   refreshWorlds();
-  const handoff = prepareWorldHandoff(location.hash);
+  const handoff = prepareWorldHandoff(atlasRoute());
   const complete = () => {
     if (worldHandoff !== handoff) return;
     clearWorldHandoff(true);
@@ -692,7 +698,7 @@ function renderPage(reset = false, cinematicCut = false) {
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
-  if (!state.cinematic) recordAtlasView(atlasUrl(location.hash ? shareHash() : ''), document.title);
+  if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
   renderPlaceLore();
   updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
@@ -701,7 +707,7 @@ function renderPage(reset = false, cinematicCut = false) {
   worldsElement.hidden = !state.worlds && !marker;
   globeElement.hidden = state.worlds;
   if (marker) {
-    prepareWorldHandoff(location.hash);
+    prepareWorldHandoff(atlasRoute());
     globeElement.dataset.handoff = 'preparing';
   }
   mapShell.dataset.worlds = state.worlds;
@@ -951,7 +957,11 @@ function ascend(toWorlds = false) {
 
 function clickAction(event) {
   const hit = hitFrom(event.target);
-  if (!hit || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!hit) {
+    if (event.target.closest('a[data-atlas-route]')) followAtlasLink(event);
+    return;
+  }
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   activate(hit.dataset.action, hit.dataset.id, hit);
 }
@@ -1049,7 +1059,7 @@ const cinematic = createCinematicMode({
   shell: workspace,
   controls: tourControls,
   onStart() {
-    cinematicOrigin = { hash: location.hash, view: globe.captureView(), worldsView: worldsScene.captureView(),
+    cinematicOrigin = { hash: atlasRoute(), view: globe.captureView(), worldsView: worldsScene.captureView(),
       directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
@@ -1077,13 +1087,13 @@ const cinematic = createCinematicMode({
     mapShell.inert = false;
     if (explore) {
       const view = globe.captureView();
-      if (location.hash !== explore.path) history.pushState(null, '', atlasUrl(explore.path, location.search));
-      readPath(true, location.hash, true);
+      if (atlasRoute() !== explore.path) history.pushState({ atlasRoute: explore.path }, '', atlasUrl(explore.path, location.search));
+      readPath(true, atlasRoute(), true);
       globe.restoreView(view);
       focusPlaceLore();
     } else {
-      readPath(true, location.hash, true);
-      if (location.hash === origin.hash) {
+      readPath(true, atlasRoute(), true);
+      if (atlasRoute() === origin.hash) {
         globe.restoreView(origin.view);
         worldsScene.restoreView(origin.worldsView);
         state.tab = origin.tab;
@@ -1136,9 +1146,10 @@ function followAtlasLink(event) {
     cinematic.select(cinematicShots(expansionById.get(link.dataset.era)));
     tourEras.focus({ preventScroll: true });
   }
-  else followPath(link.hash);
+  else followPath(link.dataset.atlasRoute || '');
 }
 timeline.addEventListener('click', followAtlasLink);
+document.querySelector('#breadcrumbs').addEventListener('click', followAtlasLink);
 timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: true });
 new ResizeObserver(updateTimelineControls).observe(timelineScroll);
 earlierEras.addEventListener('click', () => moveTimeline(-1));
@@ -1163,11 +1174,10 @@ indexOverlay.addEventListener('change', () => {
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !document.querySelector('dialog[open]') && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
-setIndex(!indexOverlay.matches);
-const landingRoute = document.querySelector('meta[name="atlas-route"]')?.content;
-if (!location.hash && landingRoute) replaceAtlasPath(landingRoute);
-window.addEventListener('hashchange', () => {
+function readBrowserHistory() {
   if (cinematic.active) cinematic.stop();
   else readPath();
-});
+}
+setIndex(!indexOverlay.matches);
+window.addEventListener('popstate', readBrowserHistory);
 readPath();
