@@ -21,6 +21,7 @@ export function createUnknownNetherBodies(owner, { detail, onCompare, canCompare
       name: blue ? 'Unidentified blue body' : 'Unknown world',
       category: 'Outland sky',
       description: 'This body is visible from Outland.',
+      illustratedSurface: true,
       source: blue ? outlandSkySource : undefined,
       comparison: blue ? {
         copy: 'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.',

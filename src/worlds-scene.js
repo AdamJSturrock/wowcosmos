@@ -344,7 +344,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const destination = preceding + '/moon/' + info.id;
     if (updateUrl && location.hash !== destination) history.pushState({ ...history.state, atlasMoonFrom: preceding }, '', destination);
     detail.show({
-      ...info, category: 'Moon of Azeroth', rotatable: true,
+      ...info, category: 'Moon of Azeroth', rotatable: true, illustratedSurface: true,
+      note: 'The globe wraps the visible side around both hemispheres.',
       stop: inspector.close, refresh: inspector.refresh,
       render: () => inspector.open(info.id, directions.get(info.id)),
       onBack() {
@@ -417,7 +418,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const rotatable = cleaved || hasDistantWorldSurface(entry);
     detail.show({
       id, name: entry.name, category: entry.kind + ' · ' + entry.realm, description: entry.description,
-      note: [entry.surface.notes, rotatable && 'Illustrative surface.', placement?.note, entry.development].filter(Boolean).join(' '),
+      illustratedSurface: rotatable || entry.surface?.style === 'fragment',
+      note: [entry.surface?.notes, placement?.note, entry.development].filter(Boolean).join(' '),
       sources: [entry.source, ...(entry.references || [])],
       openChart: hasChart ? {
         label: 'Explore Elunaria’s approach',

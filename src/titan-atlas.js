@@ -15,9 +15,9 @@ const titans = [
 ];
 
 const distant = [
-  ['fanlindeskor', 'Fanlin’Deskor', 'Destroyed world', 'Velen showed Anduin a blue-stone world beneath amber skies and four unnamed moons. The Burning Legion ravaged its surface. The atlas depicts Velen’s description. Its position is illustrative.',
+  ['fanlindeskor', 'Fanlin’Deskor', 'Destroyed world', 'Velen showed Anduin a blue-stone world beneath amber skies and four unnamed moons. The Burning Legion ravaged its surface.',
     ['Velen: Prophet’s Lesson', 'https://worldofwarcraft.blizzard.com/en-gb/media/short-story/velen-prophets-lesson'], 4],
-  ['nathreza', 'Nathreza', 'Twisting Nether', 'Illidan shattered the dreadlords’ obsidian homeworld after raiding the Legion’s archive. A tiny green sun and dozens of glowing moonlets orbited its ruins. The atlas illustrates a surviving fragment.',
+  ['nathreza', 'Nathreza', 'Twisting Nether', 'Illidan shattered the dreadlords’ obsidian homeworld after raiding the Legion’s archive. A tiny green sun and dozens of glowing moonlets orbited its ruins.',
     ['Illidan', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'], 26],
   ['pale-lady', 'Pale Lady', 'Draenor moon', 'The larger moon seen from Shadowmoon Valley in alternate Draenor. Its cold blue glow lights much of the valley.',
     ['Blizzard’s Shadowmoon Valley preview', 'https://worldofwarcraft.blizzard.com/en-us/news/14061289']],
@@ -36,10 +36,10 @@ export function titanLayout(compact) {
   layout.aggramar = compact ? [.241, .776, .050] : [.240, .767, .052];
   layout.sargeras = compact ? [.790, .193, .057] : [.807, .156, .057];
   Object.assign(layout, compact ? {
-    'fanlindeskor': [.059,.138,.062], nathreza: [.969,.281,.059],
+    'fanlindeskor': [.059,.111,.062], nathreza: [.969,.281,.059],
     'pale-lady': [.233,.134,.033], 'draenor-small-moon': [.277,.174,.022],
   } : {
-    'fanlindeskor': [.065,.129,.064], nathreza: [.944,.256,.073],
+    'fanlindeskor': [.056,.091,.064], nathreza: [.944,.256,.073],
     'pale-lady': [.200,.088,.039], 'draenor-small-moon': [.252,.079,.023],
   });
   return layout;
@@ -93,6 +93,9 @@ export function addTitanAtlas(element, detail, inspector, onCompare, canCompare)
     }
     const choose = () => detail.show({
       id, name, description, source, stop, rotatable: true, orbits: orbits.length, refresh: inspector.refresh,
+      illustratedSurface: true,
+      note: id === 'fanlindeskor' ? 'The atlas follows Velen’s account. The world’s position is illustrative.'
+        : id === 'nathreza' ? 'The atlas depicts a surviving fragment.' : undefined,
       category: trait === 'Draenor moon' ? 'Draenor moon · Shadowmoon Valley sky' : distant.some(entry => entry[0] === id) ? trait : 'Symbolic world-soul impression',
       comparison: id === 'pale-lady' ? {
         copy: 'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.',

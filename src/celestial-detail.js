@@ -70,8 +70,8 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     panel.querySelector('.celestial-category').textContent = details.category;
     heading.textContent = details.name;
     panel.querySelector('.celestial-description').textContent = details.description;
-    note.hidden = !details.note;
-    note.textContent = details.note || '';
+    note.textContent = [details.illustratedSurface && 'Illustrative surface.', details.note].filter(Boolean).join(' ');
+    note.hidden = !note.textContent;
     relation.hidden = !details.comparison;
     if (details.comparison) {
       relation.querySelector('p').textContent = details.comparison.copy;

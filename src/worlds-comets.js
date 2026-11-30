@@ -2,7 +2,7 @@ import { worldSkyRecord } from './worlds-sky-catalog.js';
 
 const comets = [
   { id: 'anshuul', label: 'An’shuul', gate: 'emerald-dream', tint: '#bc6ff7', core: '#ffe4ff', angle: -.27, speed: 6700,
-    desktop: [.541, .858, .148], compact: [.451, .781, .138] },
+    desktop: [.550, .864, .106], compact: [.468, .846, .112] },
   { id: 'anxoth', label: 'An’xoth', gate: 'karesh', tint: '#817cff', core: '#d5ecff', angle: -.52, speed: 8400,
     desktop: [.829, .901, .102], compact: [.817, .958, .121] },
   { id: 'anzuq', label: 'An’zuq', gate: 'karesh', tint: '#d751ad', core: '#ffd2f6', angle: -.94, speed: 7600,
