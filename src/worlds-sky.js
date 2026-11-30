@@ -1,5 +1,6 @@
 import { drawVoidstormField } from './voidstorm-field.js';
 import { randomFrom } from './geometry.js';
+import { loadMardumPlanet, paintMardumPlanet } from './mardum-planet.js';
 
 const skies = new Map();
 const tau = Math.PI * 2;
@@ -400,9 +401,12 @@ function drawMardumSky(context, width, height) {
   drawStars(context, width, height, 'mardum');
 
   const compact = width / height < .84;
-  const radius = Math.max(12, Math.round(Math.min(width, height) * .098));
-  paintNetherBody(context, Math.round(width * (compact ? .80 : .24)), Math.round(height * .245),
-    { radius, tint: [79, 103, 36], seed: 1742, light: [-.52, -.40] });
+  const radius = height * (compact ? .58 : .91);
+  if (!paintMardumPlanet(context, width * (compact ? .78 : .72), height * (compact ? .88 : 1.11), radius)) {
+    loadMardumPlanet().then(planet => {
+      if (planet && context.canvas.width === width && context.canvas.height === height) drawMardumSky(context, width, height);
+    });
+  }
   const starX = width * (compact ? .23 : .11);
   const starY = height * .36;
   const glow = context.createRadialGradient(starX, starY, 0, starX, starY, 14);
@@ -413,12 +417,28 @@ function drawMardumSky(context, width, height) {
   context.fillStyle = glow;
   context.fillRect(starX - 14, starY - 14, 28, 28);
 
+  const bandDepth = height * .14;
+  const slope = height * .37;
+  context.save();
+  context.translate(0, height * .28);
+  context.rotate(Math.atan2(slope, width));
+  const dust = context.createLinearGradient(0, -bandDepth, 0, bandDepth);
+  dust.addColorStop(0, '#4d713400');
+  dust.addColorStop(.38, '#50814521');
+  dust.addColorStop(.50, '#6c962948');
+  dust.addColorStop(.63, '#345c533d');
+  dust.addColorStop(1, '#20413700');
+  context.fillStyle = dust;
+  context.fillRect(0, -bandDepth, Math.hypot(width, slope), 2 * bandDepth);
+  context.restore();
+
   const random = randomFrom('mardum-shattered-debris');
-  for (let index = 0; index < 58; index++) {
+  for (let index = 0; index < 310; index++) {
     const u = random();
-    const rockY = height * (.24 - u * .14 + (random() - .5) * .15);
+    const spread = (random() + random() - 1) * .15;
+    const rockY = height * (.28 + u * .37 + spread);
     const rockX = width * u;
-    const size = 1.3 + random() ** 3 * radius * .47;
+    const size = .8 + random() ** (index < 280 ? 5 : 1.9) * Math.min(width, height) * (index < 280 ? .012 : .055);
     const turn = random() * tau;
     context.beginPath();
     for (let side = 0; side < 6; side++) {
@@ -427,7 +447,7 @@ function drawMardumSky(context, width, height) {
       context.lineTo(rockX + Math.cos(angle) * reach, rockY + Math.sin(angle) * reach * .68);
     }
     context.closePath();
-    context.fillStyle = index % 3 ? '#171b15' : '#2e3222';
+    context.fillStyle = index % 3 ? '#141a13' : '#333724';
     context.fill();
   }
 }

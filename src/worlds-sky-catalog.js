@@ -55,7 +55,7 @@ const catalog = [
     id: 'sightings',
     label: 'Sightings',
     entries: [
-      ['Mardum’s green body and bright point', 'An unidentified green sphere and a small golden light appear above Mardum in the Demon Hunter starting experience. Rock fragments fill part of the sky. The green body’s identity and the light’s nature are unknown.',
+      ['Mardum’s green body and bright point', 'A large, unidentified green planet fills part of Mardum’s sky, behind a band of floating debris. A smaller golden light is also visible. The planet’s identity and its relationship to Mardum are unknown.',
         [['Demon Hunter starting experience', 'https://worldofwarcraft.blizzard.com/en-us/news/20231211/becoming-illidari-a-look-at-the-demon-hunter'], ['In-game Mardum screenshot', 'https://wow.zamimg.com/uploads/screenshots/normal/569962-.jpg']], 'mardum-sky'],
       ['A sailor’s constant star', 'The Lost Sailors’ Memorial in Drustvar tells of a sailor who follows a star to navigate at sea. Its name is unknown.',
         [['Lost Sailors’ Memorial', 'https://warcraft.wiki.gg/wiki/Lost_Sailors%27_Memorial']]],

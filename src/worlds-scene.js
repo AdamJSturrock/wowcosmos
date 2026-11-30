@@ -6,6 +6,7 @@ import { createUnknownNetherBodies, outlandBlueBody, outlandBlueId } from './net
 import { createCelestialDetail } from './celestial-detail.js';
 import { addWorldsComets, cometLayout } from './worlds-comets.js';
 import { drawWorldsSky } from './worlds-sky.js';
+import { loadMardumPlanet, paintMardumPlanet } from './mardum-planet.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { distantWorldPlacements } from './distant-world-placements.js';
 import { hasDistantWorldSurface, loadDistantWorldSurface, paintDistantWorld } from './distant-world-preview.js';
@@ -378,11 +379,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const subtitle = document.createElement('span');
     subtitle.className = 'worlds-story';
     subtitle.textContent = story || '';
+    const sighting = id === 'mardum' ? createBody('worlds-mardum-sighting') : undefined;
+    if (sighting) button.append(sighting);
     button.append(globe, label);
     if (story) button.append(subtitle);
     button.addEventListener('click', () => onSelect(id));
     element.append(button);
-    return { id, button, globe, seed };
+    return { id, button, globe, seed, sighting };
   });
 
   const observatory = addObservatory(element);
@@ -492,7 +495,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }
 
   function paint(body, time) {
-    const { id, globe, seed } = body;
+    const { id, globe, seed, sighting } = body;
+    if (sighting && !body.sightingReady) {
+      body.sightingReady = loadMardumPlanet().then(planet => {
+        if (planet) paintMardumPlanet(sighting.getContext('2d'), sighting.width / 2, sighting.height / 2, sighting.width * .43);
+      });
+    }
     const light = directions.get(id);
     const yaw = previewYaw(id, time) + camera.yaw * .54;
     if (hasCosmicPreview(id)) return drawCosmicPreview(globe, id === 'skywall' && edition === 'retail' ? 'skywall-retail' : id, time);

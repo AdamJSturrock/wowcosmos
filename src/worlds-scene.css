@@ -130,6 +130,15 @@
   filter: drop-shadow(0 0 3px #9ed3f050);
 }
 
+.worlds-mardum-sighting {
+  position: absolute;
+  z-index: -1;
+  width: 111%;
+  height: auto;
+  left: 8%;
+  top: 3%;
+  pointer-events: none;
+}
 .worlds-object {
   display: block;
   width: 100%;
