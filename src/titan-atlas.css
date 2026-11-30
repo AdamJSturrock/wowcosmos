@@ -19,32 +19,16 @@
 .worlds-rift.has-invasion-surface::before { content:none; }
 .worlds-rift .invasion-orb { grid-area:1 / 1; width:var(--world-size); filter:drop-shadow(0 0 3px var(--rift-color)); }
 .worlds-rift:is(:hover,:focus-visible) .invasion-orb { filter:brightness(1.18) drop-shadow(0 0 3px var(--rift-color)); }
-.titan-surface-note { display:block; margin:.4rem 0 1rem; }
 .titan-body .titan-orb { width:72%; margin:14% 0 0; }
 .titan-body .titan-label { font:600 clamp(8px,.82vw,12px)/1.2 Georgia,serif; color:#eadabf; white-space:nowrap; text-shadow:0 1px 3px black; }
 .titan-body:hover .titan-label,.titan-body:focus-visible .titan-label { color:white; }
-.titan-lore { width:min(23rem,85vw); box-sizing:border-box; padding:1.5rem; color:#eadfc9; background:#111b22; border:1px solid #8c7957; border-radius:.5rem; box-shadow:0 .75rem 4rem #000a; }
-.titan-lore::backdrop { background:#030810b8; }
-.titan-lore form { position:absolute; right:.65rem; top:.45rem; }
-.titan-lore button { color:#efe0bf; font-size:1.35rem; background:transparent; border:0; cursor:pointer; }
-.titan-portrait { width:clamp(6rem,25vw,10rem); margin:0 auto 1.1rem; }
-.titan-lore small { color:#bfbaac; }
-.titan-lore h2 { margin:.2rem 0 .7rem; font:1.75rem Georgia,serif; color:#f2dcac; }
-.titan-lore p { line-height:1.5; }
-.titan-lore footer { display:grid; gap:.4rem; font-size:.8rem; }
-.titan-lore a { color:#d6c18c; }
-
 .titan-orb.has-orb-texture { background: none; }
-.titan-lore .titan-portrait {
-  width: min(100%, 20rem); aspect-ratio: 1; display: block; margin: 0 auto;
-  cursor: grab; touch-action: none;
+.draenor-moon .titan-orb { width: 85%; margin: 7.5% 0; }
+.atlas-orbit-layer {
+  position: absolute;
+  inset: calc(var(--world-size) * .5) auto auto 50%;
+  width: 142%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
-.titan-lore .titan-portrait.dragging { cursor: grabbing; }
-.draenor-moon .titan-orb { width: 85%; }
-.archived-world-moons { position: absolute; inset: 4% 9% 22%; pointer-events: none; transform: rotate(-13deg); }
-.archived-world-moons i {
-  position: absolute; width: 4%; aspect-ratio: 1; border-radius: 50%; background: #ead5ac;
-  box-shadow: 0 0 5px #eac78bb3;
-}
-[data-titan='nathreza'] .archived-world-moons i { width: 2.7%; background: #c9e0ac; box-shadow: 0 0 4px #a8cf7f; }
-[data-titan='nathreza'] .archived-world-moons i:first-child { width: 11%; background: #c0ff61; box-shadow: 0 0 12px #a9ff44; }

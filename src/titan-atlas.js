@@ -1,7 +1,7 @@
 import { createMoonInspector, drawMoon } from './moon-surface.js';
 import { loadOrbTexture } from './orb-textures.js';
+import { drawOrbitingMoons, moonOrbits } from './orbital-moons.js';
 // Positions group the Pantheon by story. They are illustrative sky coordinates.
-const chronicle = ['World of Warcraft Chronicle, Volume I', 'https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf'];
 const antorus = ['Blizzard’s Antorus raid preview', 'https://news.blizzard.com/en-gb/article/21245598/antorus-the-burning-throne-now-live-updated-1-2'];
 const lore = ['Blizzard’s Titan lore', 'https://news.blizzard.com/en-us/article/23973116/the-lore-of-the-titans'];
 const titans = [
@@ -11,7 +11,7 @@ const titans = [
   ['khazgoroth', 'Khaz’goroth', 'The forge', 'Khaz’goroth is the Pantheon’s smith. Seams of molten ore trace the heat of his forge across this impression.', lore],
   ['golganneth', 'Golganneth', 'Storms', 'The call of Golganneth’s horn summons a storm. Pale bands sweep across a deep blue surface like squalls at sea.', lore],
   ['aggramar', 'Aggramar', 'The Avenger', 'Aggramar once served as the Pantheon’s Avenger. A bright blade cuts across this ember-red impression in tribute to his sword, Taeshalach.', antorus],
-  ['sargeras', 'Sargeras', 'The Burning Legion', 'Once the Pantheon’s champion, Sargeras turned against his kin and led the Burning Legion. Fel fire marks his place beside the Legion’s stronghold on Argus.', antorus],
+  ['sargeras', 'Sargeras', 'The Burning Legion', 'Once the Pantheon’s champion, Sargeras turned against his kin and led the Burning Legion. Basalt plates and ember-lit fractures evoke the fallen titan’s campaigns.', antorus],
 ];
 
 const distant = [
@@ -44,22 +44,14 @@ export function titanLayout(compact) {
   return layout;
 }
 
-export function addTitanAtlas(element) {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'titan-lore';
-  dialog.setAttribute('aria-labelledby', 'titan-lore-name');
-  dialog.innerHTML = `<form method="dialog"><button aria-label="Close Titan lore" autofocus>×</button></form>
-    <canvas class="titan-portrait" tabindex="0"></canvas>
-    <small class="titan-category"></small><h2 id="titan-lore-name"></h2><p></p>
-    <small class="titan-surface-note">Illustrative surface · Drag to rotate · Scroll to zoom</small>
-    <footer><a></a><a></a></footer>`;
-  element.append(dialog);
-  const canvas = dialog.querySelector('canvas');
+export function addTitanAtlas(element, detail, onCompare, canCompare) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const inspector = createMoonInspector(canvas, motion, { maxSize: 420, loadSurface: loadOrbTexture });
-  dialog.addEventListener('close', inspector.close);
-  const close = () => { if (dialog.open) dialog.close(); };
-  window.addEventListener('hashchange', close);
+  const inspector = createMoonInspector(detail.canvas, motion, { maxSize: 420, loadSurface: loadOrbTexture });
+  let orbitFrame;
+  const stop = () => {
+    inspector.close();
+    cancelAnimationFrame(orbitFrame);
+  };
   const bodies = [...titans, ...distant].map(([id, name, trait, description, source, moons]) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -67,17 +59,23 @@ export function addTitanAtlas(element) {
     button.className = 'worlds-body titan-body';
     if (!moons && distant.some(entry => entry[0] === id)) button.classList.add('draenor-moon');
     button.setAttribute('aria-label', name + ' · ' + trait);
-    button.setAttribute('aria-haspopup', 'dialog');
     button.title = name + ' · ' + trait;
     const orb = document.createElement('canvas');
     orb.className = 'titan-orb';
     orb.width = orb.height = 144;
     orb.setAttribute('aria-hidden', 'true');
+    const orbits = moonOrbits(id, moons || 0);
+    const orbitCanvas = document.createElement('canvas');
+    orbitCanvas.className = 'atlas-orbit-layer';
+    orbitCanvas.width = orbitCanvas.height = 224;
+    orbitCanvas.setAttribute('aria-hidden', 'true');
+    if (orbits.length) button.append(orbitCanvas);
     let surface;
     let lastPaint = -Infinity;
     const paint = (time, yaw = 0) => {
-      if (!surface || button.hidden || time - lastPaint < 100) return;
-      drawMoon(orb, surface, { yaw: yaw * .7 + time * .00009, pitch: .08 });
+      if (button.hidden || time - lastPaint < 100) return;
+      if (surface) drawMoon(orb, surface, { yaw: yaw * .7 + time * .00009, pitch: .08 });
+      if (orbits.length) drawOrbitingMoons(orbitCanvas, orbits, time, 51, yaw);
       lastPaint = time;
     };
     loadOrbTexture(id).then(texture => {
@@ -85,43 +83,38 @@ export function addTitanAtlas(element) {
       drawMoon(orb, surface, {});
       orb.classList.add('has-orb-texture');
     }).catch(() => {});
-    if (moons) {
-      const orbit = document.createElement('span');
-      orbit.className = 'archived-world-moons';
-      orbit.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < moons; i++) {
-        const moon = document.createElement('i');
-        const a = (i / moons) * Math.PI * 2 + .2;
-        const radius = 46 + (i % 4) * 3;
-        moon.style.left = `${50 + Math.cos(a) * radius}%`;
-        moon.style.top = `${50 + Math.sin(a) * radius * .43 - Math.cos(a) * 14}%`;
-        orbit.append(moon);
-      }
-      button.append(orbit);
+    if (orbits.length) drawOrbitingMoons(orbitCanvas, orbits, 0, 51);
+    button.append(orb);
+    if (id !== 'draenor-small-moon') {
+      const label = document.createElement('span');
+      label.className = 'titan-label';
+      label.textContent = name;
+      button.append(label);
     }
-    const label = document.createElement('span');
-    label.className = 'titan-label';
-    label.textContent = name;
-    button.append(orb, label);
-    button.addEventListener('click', () => {
-      dialog.dataset.titan = id;
-      dialog.querySelector('.titan-category').textContent = distant.some(entry => entry[0] === id) ? trait : 'Symbolic world-soul impression';
-      canvas.setAttribute('aria-label', 'Rotate the globe of ' + name);
-      dialog.querySelector('h2').textContent = name;
-      dialog.querySelector('p').textContent = description;
-      dialog.querySelectorAll('a').forEach((link, index) => {
-        link.hidden = index === 0 && distant.some(entry => entry[0] === id);
-        const [title, url] = [chronicle, source][index];
-        link.textContent = title;
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-      });
-      dialog.showModal();
-      inspector.open(id, [-.4, .42, .77]);
-    });
+    const choose = () => detail.show({
+      id, name, description, source, stop, rotatable: true, orbits: orbits.length,
+      category: distant.some(entry => entry[0] === id) ? trait : 'Symbolic world-soul impression',
+      comparison: id === 'pale-lady' ? {
+        copy: 'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.',
+        label: 'Select Outland’s blue body',
+        select: canCompare() ? onCompare : undefined,
+      } : undefined,
+      render(_canvas, orbitalCanvas) {
+        inspector.open(id, [-.4, .42, .77]);
+        if (!orbits.length) return;
+        const start = performance.now();
+        const draw = time => {
+          const size = Math.max(1, Math.round(orbitalCanvas.clientWidth * Math.min(2, devicePixelRatio)));
+          if (orbitalCanvas.width !== size) orbitalCanvas.width = orbitalCanvas.height = size;
+          drawOrbitingMoons(orbitalCanvas, orbits, motion.matches ? 0 : time - start, size * .254);
+          if (!motion.matches) orbitFrame = requestAnimationFrame(draw);
+        };
+        draw(start);
+      },
+    }, button);
+    button.addEventListener('click', choose);
     element.append(button);
-    return { id, button, paint };
+    return { id, button, paint, choose };
   });
-  return { bodies, close };
+  return { bodies, choose: id => bodies.find(body => body.id === id)?.choose() };
 }

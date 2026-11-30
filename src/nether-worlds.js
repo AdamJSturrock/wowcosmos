@@ -1,33 +1,49 @@
+import { createCelestialDetail } from './celestial-detail.js';
 import { drawNetherBodyDisc, netherSkyBodies } from './worlds-sky.js';
 
 const exposedSamples = [[0, 0], [-.8, 0], [.8, 0], [0, -.8], [0, .8],
   [-.56, -.56], [.56, -.56], [-.56, .56], [.56, .56]];
 
-export function createUnknownNetherBodies(owner) {
+export const outlandBlueBody = 1;
+export const outlandBlueId = 'outland-body-' + outlandBlueBody;
+export const outlandSkySource = ['Outland sky lore', 'https://warcraft.wiki.gg/wiki/Outland'];
+
+export function createUnknownNetherBodies(owner, { detail, onCompare, canCompare } = {}) {
   const element = document.createElement('div');
   element.className = 'nether-body-layer';
-  const dialog = document.createElement('dialog');
-  dialog.className = 'nether-body-details';
-  dialog.setAttribute('aria-label', 'Unknown world');
-  dialog.innerHTML = `<form method="dialog"><button type="submit" aria-label="Close world details" autofocus>×</button></form>
-    <canvas width="224" height="224" aria-hidden="true"></canvas>
-    <h2>Unknown</h2>
-    <p>This distant world is visible from Outland.</p>`;
-  const disc = dialog.querySelector('canvas').getContext('2d');
+  const ownDetail = !detail;
+  detail ??= createCelestialDetail(owner);
   let canPick;
+  function select(index) {
+    const blue = index === outlandBlueBody;
+    detail.show({
+      id: 'outland-body-' + index,
+      name: blue ? 'Unidentified blue body' : 'Unknown world',
+      category: 'Outland sky',
+      description: 'This body is visible from Outland.',
+      source: blue ? outlandSkySource : undefined,
+      comparison: blue ? {
+        copy: 'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.',
+        label: 'Select the Pale Lady',
+        select: canCompare?.() ? onCompare : undefined,
+      } : undefined,
+      render(canvas) {
+        canvas.width = canvas.height = 440;
+        drawNetherBodyDisc(canvas.getContext('2d'), index);
+      },
+    }, buttons[index]);
+  }
   const buttons = Array.from({ length: 3 }, (_, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'nether-body-hotspot';
     button.dataset.netherBody = index;
     button.hidden = true;
-    button.setAttribute('aria-label', `Explore distant Outland world ${index + 1}`);
-    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-label', index === outlandBlueBody ? 'Select Outland’s unidentified blue body' : `Explore distant Outland world ${index + 1}`);
     button.addEventListener('click', event => {
       if (event.detail && canPick && !canPick(event)) return;
       event.stopPropagation();
-      drawNetherBodyDisc(disc, index);
-      if (!dialog.open) dialog.showModal();
+      select(index);
     });
     const preview = document.createElement('canvas');
     preview.width = preview.height = 140;
@@ -38,21 +54,12 @@ export function createUnknownNetherBodies(owner) {
     element.append(button);
     return button;
   });
-  dialog.addEventListener('click', event => {
-    event.stopPropagation();
-    if (event.target === dialog) {
-      const rect = dialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-    }
-  });
-  for (const action of ['pointerdown', 'pointermove', 'keydown', 'wheel']) {
-    dialog.addEventListener(action, event => event.stopPropagation());
-  }
-  owner.append(dialog);
-
   return {
     element,
+    select,
+    buttons,
     update(width, height, pose, visible) {
+      if (ownDetail && (!width || !height)) detail.close();
       const positions = pose.localBodies || netherSkyBodies(width, height, pose);
       canPick = visible && (event => {
         const bounds = element.getBoundingClientRect();

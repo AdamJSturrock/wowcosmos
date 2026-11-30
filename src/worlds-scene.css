@@ -582,36 +582,6 @@
   outline: 2px solid #f1d69c;
   outline-offset: -2px;
 }
-.nether-body-details {
-  position: fixed;
-  inset: 0;
-  box-sizing: border-box;
-  width: min(92vw, 24rem);
-  margin: auto;
-  padding: 1.4rem 2rem 2rem;
-  border: 1px solid #655478;
-  border-radius: 12px;
-  color: #eee4d1;
-  background: radial-gradient(ellipse at top, #201c30, #10121c 70%);
-  box-shadow: 0 26px 85px #000a;
-  text-align: center;
-  cursor: auto;
-}
-.nether-body-details::backdrop { background: #070812ac; }
-.nether-body-details form { position: absolute; top: .7rem; right: .8rem; }
-.nether-body-details form button {
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid #655478;
-  border-radius: 5px;
-  color: inherit;
-  background: #151421;
-  font-size: 1.25rem;
-  cursor: pointer;
-}
-.nether-body-details canvas { display: block; width: min(100%, 12.5rem); height: auto; margin: 0 auto; }
-.nether-body-details h2 { margin: .1rem 0 .5rem; font: 600 2rem var(--title, Georgia, serif); }
-.nether-body-details p { margin: 0; color: #cec5d6; font-size: .93rem; }
 .worlds-nether > span {
   position: absolute;
   top: 27%;
@@ -740,3 +710,70 @@
 
 .worlds-scene > .nether-body-layer { z-index: 2; }
 .nether-body-hotspot canvas { position: absolute; inset: -10%; width: 120%; height: 120%; pointer-events: none; }
+
+.worlds-scene > .worlds-connections { z-index: 1; }
+.celestial-detail {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 36;
+  width: min(310px, calc(100% - 32px));
+  max-height: calc(100% - 88px);
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 17px 20px 18px;
+  border: 1px solid #8c7957;
+  border-radius: 9px;
+  color: #eee0c9;
+  background: #111b24f7;
+  box-shadow: 0 9px 38px #030710bf;
+  cursor: auto;
+}
+.celestial-controls:not([hidden]) { display: block; text-align: center; margin: 0 0 9px; }
+.celestial-detail h2 {
+  margin: .19rem 2rem .55rem 0;
+  color: #f5dfb4;
+  font: 1.45rem Georgia, serif;
+}
+.celestial-detail p { margin: .3rem 0 .65rem; font-size: .87rem; line-height: 1.46; }
+.celestial-detail small { color: #bfb9aa; font-size: .72rem; }
+.celestial-close, .celestial-detail button:not(.celestial-close) {
+  color: #efe1c8;
+  border: 1px solid #847454;
+  border-radius: 5px;
+  background: #202e38;
+  cursor: pointer;
+  font: inherit;
+}
+.celestial-close { position: absolute; top: 12px; right: 12px; width: 29px; height: 29px; }
+.celestial-detail button:not(.celestial-close) { padding: 6px 8px; font-size: .78rem; }
+.celestial-detail button:hover { background: #344351; }
+.celestial-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.celestial-actions a { color: #e2c58d; font-size: .78rem; }
+.celestial-relationship {
+  margin: 9px 0 12px;
+  padding: 7px 0 0 10px;
+  border-top: 1px solid #a5c9f14a;
+  border-left: 1px dotted #a5c9f1ba;
+}
+.celestial-relationship small { color: #badcff; }
+.celestial-surface {
+  position: relative;
+  width: min(232px, 100%);
+  margin: 0 auto 3px;
+  aspect-ratio: 1;
+}
+.celestial-surface > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.celestial-surface[data-system] > canvas:first-child { inset: 21.5%; width: 57%; height: 57%; }
+.celestial-surface canvas[tabindex="0"] { cursor: grab; touch-action: none; }
+.celestial-surface canvas.dragging { cursor: grabbing; }
+.celestial-surface .celestial-orbits { pointer-events: none; }
+.titan-body[aria-pressed="true"] .titan-orb,
+.titan-body[data-comparison] .titan-orb,
+.nether-body-hotspot:is([aria-pressed="true"], [data-comparison]) canvas {
+  filter: drop-shadow(0 0 5px #aacdff);
+}
+@media (max-width: 690px) {
+  .celestial-detail { right: 10px; bottom: 10px; max-height: 48%; width: min(295px, calc(100% - 20px)); }
+}

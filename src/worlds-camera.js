@@ -53,10 +53,35 @@ function mistTexture(rgb) {
   return texture;
 }
 
-export function drawWorldConnections(context, width, height, layout, available, time, pantheon, showRiftRoutes) {
+export function drawWorldConnections(context, width, height, layout, available, time, pantheon, showRiftRoutes, comparison) {
   context.clearRect(0, 0, width, height);
   const point = id => [layout[id][0] * width, layout[id][1] * height];
   const azeroth = point('azeroth');
+  if (['karesh', 'predacea', 'telogrus-rift'].every(id => available.has(id))) {
+    const [kx, ky] = point('karesh'), [px, py] = point('predacea'), [tx, ty] = point('telogrus-rift');
+    const x = (kx + px + tx) / 3, y = (ky + py + ty) / 3;
+    const radius = Math.hypot(tx - px, ky - py) * .96;
+    const shadow = context.createRadialGradient(x, y, 0, x, y, radius);
+    shadow.addColorStop(0, '#6825b935');
+    shadow.addColorStop(1, '#6825b900');
+    context.fillStyle = shadow;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  if (comparison) {
+    const [from, to] = comparison.map(point);
+    context.save();
+    context.beginPath();
+    context.moveTo(...from);
+    context.lineTo(...to);
+    context.setLineDash([2, 7]);
+    context.lineCap = 'round';
+    context.lineWidth = 2;
+    context.strokeStyle = '#b8d9ff';
+    context.shadowColor = '#79afff';
+    context.shadowBlur = 7;
+    context.stroke();
+    context.restore();
+  }
   for (const id of available) {
     if (['azeroth', 'karesh', 'predacea'].includes(id) || !layout[id]) continue;
     const invasion = id.startsWith('invasion-');
