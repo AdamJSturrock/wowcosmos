@@ -67,11 +67,6 @@
   pointer-events: none;
 }
 
-[data-stellar='fyzandi'] .stellar-caption {
-  top: 87%;
-  font: 600 clamp(13px, 1.5vw, 20px)/1.15 var(--title, Georgia, serif);
-}
-
 [data-stellar='turalyons-hammer'] .stellar-caption {
   top: 89%;
   max-width: none;
