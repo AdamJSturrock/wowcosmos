@@ -45,6 +45,12 @@
   pointer-events: none;
 }
 
+.worlds-objects {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
 .worlds-sun,
 .worlds-body,
 .worlds-moon {
@@ -570,7 +576,7 @@
   text-shadow: 0 1px 4px #080510, 0 0 12px #6550a2;
 }
 .worlds-nether-label:is(:hover, :focus-visible) { background: var(--chrome-raised); color: var(--chrome-text); }
-.worlds-scene.has-sky-events > :is(.worlds-nether, .worlds-nether-label, .nether-body-layer) { visibility: hidden; }
+.worlds-scene.has-sky-events > :is(.worlds-nether, .worlds-nether-label, .worlds-objects, .worlds-connections) { visibility: hidden; }
 
 @keyframes nether-perimeter {
   from { transform: scale(.98, 1.02) rotate(-2deg); }
@@ -605,9 +611,8 @@
   font-size: 11px; text-shadow: 0 1px 5px #000; transition: color 150ms;
 }
 .worlds-rift[data-rift='invasion-val'] span, .worlds-rift[data-rift='invasion-sangua'] span { right: 0; }
-.worlds-rift:hover, .worlds-rift:focus-visible { color: #fff; z-index: 34 !important; }
+.worlds-rift:hover, .worlds-rift:focus-visible { color: #fff; }
 .worlds-rift:hover::before, .worlds-rift:focus-visible::before { filter: brightness(1.35); }
-.worlds-scene.has-sky-events > :is(.worlds-rift,.worlds-connections) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .worlds-nether-art { animation: none; }
   .worlds-scene[data-handoff] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.worlds-connections,.stellar-anchor,.nether-body-layer) { animation: none; }
@@ -691,7 +696,6 @@
     .worlds-nether-label, .worlds-rift > span, .titan-label) { transition: none; }
 }
 
-.worlds-scene > .nether-body-layer { z-index: 2; }
 .nether-body-hotspot canvas { position: absolute; inset: -10%; width: 120%; height: 120%; pointer-events: none; }
 
 [data-labels="off"] .worlds-scene .nether-body-hotspot::after {

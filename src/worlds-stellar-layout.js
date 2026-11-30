@@ -1,6 +1,7 @@
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { distantWorldPlacements, sharedTerrainLinks } from './distant-world-placements.js';
 import { paintDistantWorld } from './distant-world-preview.js';
+import { worldDepthIndex } from './worlds-camera.js';
 
 const suns = [
   { id: 'draenor-sun', name: 'Draenor’s red sun', world: 'draenor', record: 'draenor-sun', size: .044 },
@@ -141,12 +142,13 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
   }
   return function positionStellarLayout(positions, unit, available, retail, cinematic) {
     for (const { id, node, world } of markers) {
-      const [x, y, size] = positions[id];
+      const [x, y, size, depth] = positions[id];
       const nearEdge = x < .02 || x > .985 || y < .03 || y > .975;
       node.hidden = !retail || Boolean(world && !available.has(world)) || (!cinematic && nearEdge);
       if (node.hidden) continue;
       node.toggleAttribute('data-east-edge', x > .87);
       node.toggleAttribute('data-west-edge', x < .13);
+      node.style.zIndex = String(worldDepthIndex(depth));
       node.style.setProperty('--stellar-x', `${x * 100}%`);
       node.style.setProperty('--stellar-y', `${y * 100}%`);
       node.style.setProperty('--stellar-size', `${Math.round(size * unit)}px`);

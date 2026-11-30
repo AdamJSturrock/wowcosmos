@@ -3,7 +3,7 @@ import test from 'node:test';
 import { editions } from '../src/editions.js';
 import { availableAtExpansion, expansionById, worldsForExpansion, worldsExploreNext } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
-import { projectWorldLayout } from '../src/worlds-camera.js';
+import { projectWorldLayout, worldDepthIndex } from '../src/worlds-camera.js';
 import { everdrifterPose } from '../src/worlds-everdrifter.js';
 import { distantWorldPlacements, sharedTerrainLinks } from '../src/distant-world-placements.js';
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
@@ -118,6 +118,31 @@ test('the Worlds camera preserves home alignment and projects depth through an o
   assert.ok(turned.karesh[0] > turned.azeroth[0]);
   const panned = projectWorldLayout(layout, { ...home, panX: .1, panY: -.1 }, 1.5);
   assert.deepEqual(panned.azeroth.slice(0, 2), [.6, .4]);
+});
+
+test('Uluu can pass behind and in front of Azeroth during a Worlds orbit', () => {
+  const azeroth = [.445, .423, .24 * .84];
+  const [x, y, diameter] = everdrifterPose(0, false).placement;
+  const layout = {
+    azeroth,
+    uluu: [azeroth[0] + (x - azeroth[0]) * 1.52, azeroth[1] + (y - azeroth[1]) * 1.53, diameter],
+  };
+  const aspect = 1030 / 850;
+  const behind = { ...home, yaw: -1.12, pitch: .26, zoom: .64 };
+  const front = { ...home, yaw: 2.08, pitch: -.26, zoom: .64 };
+  for (const [view, inFront] of [[behind, false], [front, true]]) {
+    const chart = projectWorldLayout(layout, view, aspect);
+    const [ux, uy, , depth] = chart.uluu;
+    const [ax, ay, planetSize, planetDepth] = chart.azeroth;
+    assert.ok(Math.hypot((ux - ax) * aspect, uy - ay) < planetSize * .4);
+    assert.equal(worldDepthIndex(depth) > worldDepthIndex(planetDepth), inFront);
+  }
+  const initial = projectWorldLayout(layout, behind, aspect).uluu;
+  const panned = projectWorldLayout(layout, { ...behind, panX: .15, panY: -.12 }, aspect).uluu;
+  const zoomed = projectWorldLayout(layout, { ...behind, zoom: behind.zoom * 2 }, aspect).uluu;
+  assert.deepEqual(panned, [initial[0] + .15, initial[1] - .12, initial[2], initial[3]]);
+  assert.equal(zoomed[2], initial[2] * 2);
+  assert.equal(zoomed[3], initial[3]);
 });
 
 test('the Void destinations retain their local formation through a full atlas orbit', () => {

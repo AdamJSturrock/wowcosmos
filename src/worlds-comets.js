@@ -1,3 +1,4 @@
+import { worldDepthIndex } from './worlds-camera.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
 
 const comets = [
@@ -130,10 +131,11 @@ export function addWorldsComets(element, detail, motion) {
   return {
     position(positions, unit, available, retail, cinematic) {
       for (const { comet, button, art } of markers) {
-        const [x, y, size] = positions[comet.id];
+        const [x, y, size, depth] = positions[comet.id];
         const nearEdge = x < .02 || x > .985 || y < .04 || y > .969;
         button.hidden = !retail || !available.has(comet.gate) || (!cinematic && nearEdge);
         if (button.hidden) continue;
+        button.style.zIndex = String(worldDepthIndex(depth));
         button.style.setProperty('--stellar-x', x * 100 + '%');
         button.style.setProperty('--stellar-y', y * 100 + '%');
         button.style.setProperty('--stellar-size', Math.round(size * unit) + 'px');

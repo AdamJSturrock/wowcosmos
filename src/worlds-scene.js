@@ -18,7 +18,7 @@ import { drawMapFragments } from './worlds-fragments.js';
 import { hasElementalPreviewEffect } from './elemental-preview-effects.js';
 import { attachInvasionSurface, legionInvasionCharts } from './legion-invasions.js';
 import { addTitanAtlas, pantheon, titanLayout } from './titan-atlas.js';
-import { drawWorldConnections, projectWorldLayout } from './worlds-camera.js';
+import { drawWorldConnections, projectWorldLayout, worldDepthIndex } from './worlds-camera.js';
 import { addSkyCatalog, worldSkyRecord } from './worlds-sky-catalog.js';
 import { addStellarLayout, paintStellarFocus, stellarLayout } from './worlds-stellar-layout.js';
 
@@ -311,6 +311,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   background.setAttribute('aria-hidden', 'true');
   const connections = createBody('worlds-connections');
   const connectionInk = connections.getContext('2d');
+  const worldObjects = document.createElement('div');
+  worldObjects.className = 'worlds-objects';
   element.append(background, connections);
   element.tabIndex = 0;
   element.setAttribute('aria-label', 'Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.');
@@ -323,7 +325,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const inspectorLore = detail.element.querySelector('.celestial-lore');
   const netherWorlds = createUnknownNetherBodies(element, { detail, onCompare: () => titanAtlas.choose('pale-lady'), canCompare: canCompareMoons });
   netherAtmosphere.append(netherArt);
-  element.append(netherWorlds.element);
+  worldObjects.append(netherWorlds.element);
   const netherName = document.createElement('button');
   netherName.type = 'button';
   netherName.className = 'worlds-nether-label';
@@ -331,7 +333,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   netherName.hidden = true;
   netherName.addEventListener('click', () => detail.show(twistingNetherLore, netherName));
   nether.append(netherAtmosphere);
-  element.append(nether, netherName);
+  element.append(nether, netherName, worldObjects);
 
   const sun = document.createElement('button');
   sun.className = 'worlds-sun';
@@ -341,13 +343,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const sunLabel = document.createElement('span');
   sunLabel.textContent = 'Sun';
   sun.append(sunArt, sunLabel);
-  element.append(sun);
+  worldObjects.append(sun);
   sun.addEventListener('click', () => detail.show(azerothSunLore, sun));
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const directions = new Map();
-  const comets = addWorldsComets(element, detail, reducedMotion);
-  const drifter = addEverdrifter(element, selectEverdrifter);
+  const comets = addWorldsComets(worldObjects, detail, reducedMotion);
+  const drifter = addEverdrifter(worldObjects, selectEverdrifter);
   let cleavedWorldPainter;
   const inspector = createMoonInspector(detail.canvas, reducedMotion, {
     maxSize: 800,
@@ -427,7 +429,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     label.textContent = name;
     moon.append(disc, label);
     moon.addEventListener('click', () => selectMoon(info, moon));
-    element.append(moon);
+    worldObjects.append(moon);
     return { id, button: moon, globe: disc };
   });
 
@@ -449,7 +451,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     button.append(globe, label);
     if (story) button.append(subtitle);
     button.addEventListener('click', () => onSelect(id));
-    element.append(button);
+    worldObjects.append(button);
     return { id, button, globe, seed, sighting, paintInterval: hasElementalPreviewEffect(id) ? 32 : 95 };
   });
 
@@ -491,7 +493,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     detail.show({ ...record, id, render: canvas => paintStellarFocus(canvas, trigger) }, trigger);
   }
   const distantWorlds = addDistantWorlds(element, selectDistant);
-  const positionStars = addStellarLayout(element, { openRecord: selectSky, openWorld: selectDistant });
+  const positionStars = addStellarLayout(worldObjects, { openRecord: selectSky, openWorld: selectDistant });
   const tools = document.createElement('div');
   tools.className = 'worlds-tools';
   tools.setAttribute('aria-label', 'Worlds overlays');
@@ -539,10 +541,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     button.append(label);
     attachInvasionSurface(button, id);
     button.addEventListener('click', () => onSelect(id));
-    element.append(button);
+    worldObjects.append(button);
     return { id, name, button, image };
   });
-  const titanAtlas = addTitanAtlas(element, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons);
+  const titanAtlas = addTitanAtlas(worldObjects, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons);
   const { bodies: titans } = titanAtlas;
   const browser = addWorldsBrowser(element, syncMotion);
   const objects = [{id: 'sun', button: sun}, ...bodies, ...satellites, ...rifts, ...titans];
@@ -755,7 +757,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const aspect = width / height;
     positions = projectWorldLayout(layout, projection, aspect);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
-    moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable, cinematic, ([x, y, size]) => {
+    moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable, ([x, y, size]) => {
       const [originX, originY] = layout.azeroth;
       const [spacingX, spacingY] = hasRealmLayout ? framing.spacing : [1, 1];
       const placement = [originX + (x - originX) * spacingX, originY + (y - originY) * spacingY, size];
@@ -780,7 +782,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       const isSmallMarker = isMoon || node.classList.contains('worlds-rift');
       const minDiameter = isSmallMarker ? (narrow ? 18 : 21) : (narrow ? 28 : 38);
       node.style.setProperty('--world-size', `${Math.max(minDiameter, Math.round(unit * diameter))}px`);
-      node.style.zIndex = String(3 + Math.max(0, Math.min(18, Math.round((depth + 1.4) * 6))));
+      node.style.zIndex = String(worldDepthIndex(depth));
       if (isMoon) {
         node.style.setProperty('--moon-lit-x', `${50 + direction[0] * 40}%`);
         node.style.setProperty('--moon-lit-y', `${50 - direction[1] * 40}%`);
@@ -848,7 +850,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       lastBackground = backgroundKey;
     }
     const localBodies = available.has('outland') ? outlandMoons.map((_, index) => {
-      const [x, y, size] = positions['outland-body-' + index];
+      const [x, y, size, depth] = positions['outland-body-' + index];
+      netherWorlds.buttons[index].style.zIndex = String(worldDepthIndex(depth));
       const radius = size * unit * .5;
       return { index, x: x * width, y: y * height, radiusX: radius, radiusY: radius };
     }) : [];

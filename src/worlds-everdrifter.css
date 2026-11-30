@@ -1,6 +1,5 @@
 .worlds-everdrifter {
   position: absolute;
-  z-index: 11;
   inset: 0 auto auto 0;
   width: var(--uluu-size);
   height: var(--uluu-size);
@@ -41,7 +40,6 @@
 }
 
 .worlds-everdrifter:is(:hover, :focus-visible) {
-  z-index: 26;
   filter: brightness(1.2);
 }
 
@@ -60,8 +58,7 @@
 [data-labels='off'] .worlds-everdrifter:not(:hover, :focus-visible) .everdrifter-label,
 .workspace[data-cinematic] .everdrifter-label { visibility: hidden; }
 
-.worlds-scene[data-browsing] > .worlds-everdrifter,
-.worlds-scene[data-handoff] > .worlds-everdrifter { display: none; }
+.worlds-scene[data-handoff] .worlds-everdrifter { display: none; }
 
 .celestial-focus[data-everdrifter] {
   background:

@@ -44,9 +44,8 @@
     cursor: auto;
     touch-action: auto;
   }
-  .worlds-scene[data-browsing] > :is(.worlds-sun, .worlds-moon, .worlds-body, .worlds-rift,
-    .worlds-nether, .worlds-nether-label, .nether-body-layer, .worlds-connections,
-    .worlds-tools, .stellar-anchor),
+  .worlds-scene[data-browsing] > :is(.worlds-objects, .worlds-nether, .worlds-nether-label,
+    .worlds-connections, .worlds-tools),
   .map-shell[data-worlds="true"]:has(.worlds-scene[data-browsing]) > .map-title {
     display: none;
   }

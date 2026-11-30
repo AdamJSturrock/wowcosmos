@@ -1,3 +1,5 @@
+import { worldDepthIndex } from './worlds-camera.js';
+
 const artwork = new URL('./uluu-everdrifter.webp', import.meta.url);
 const sprite = new URL('./uluu-cutout.webp', import.meta.url);
 const card = new URL('./uluu-hearthstone-card.webp', import.meta.url);
@@ -61,7 +63,7 @@ export function addEverdrifter(scene, onSelect) {
   let elapsed = 0;
   let previousClock;
 
-  function move(clock, width, height, unit, compact, enabled, cinematic, project) {
+  function move(clock, width, height, unit, compact, enabled, project) {
     if (!enabled) {
       node.hidden = true;
       previousClock = undefined;
@@ -72,11 +74,15 @@ export function addEverdrifter(scene, onSelect) {
     if (previousClock !== undefined && !node.matches(':hover, :focus-visible')) elapsed += clock - previousClock;
     previousClock = clock;
     const { placement, bank, wakeAngle, wakeOpacity } = everdrifterPose(elapsed, compact);
-    const [x, y, diameter] = project(placement);
-    node.hidden = !cinematic && (x < .045 || x > .955 || y < .055 || y > .945);
-    node.style.setProperty('--uluu-x', `${x * width}px`);
-    node.style.setProperty('--uluu-y', `${y * height}px`);
-    node.style.setProperty('--uluu-size', `${Math.max(compact ? 27 : 34, Math.min(compact ? 38 : 52, unit * diameter))}px`);
+    const [x, y, diameter, depth] = project(placement);
+    const left = x * width, top = y * height, size = unit * diameter;
+    // Let the viewport clip the sprite and its wake before hiding the button.
+    const reach = size * 1.5;
+    node.hidden = left < -reach || left > width + reach || top < -reach || top > height + reach;
+    node.style.zIndex = String(worldDepthIndex(depth));
+    node.style.setProperty('--uluu-x', `${left}px`);
+    node.style.setProperty('--uluu-y', `${top}px`);
+    node.style.setProperty('--uluu-size', `${size}px`);
     node.style.setProperty('--uluu-bank', `${bank}deg`);
     node.style.setProperty('--uluu-wake-angle', `${wakeAngle}deg`);
     node.style.setProperty('--uluu-wake-opacity', wakeOpacity);

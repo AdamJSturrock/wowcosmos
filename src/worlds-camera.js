@@ -4,7 +4,7 @@ const depths = {
   azeroth: 0, sun: -.53, draenor: -.37, 'emerald-dream': .22, shadowlands: .26,
   outland: -.36, argus: -.54, mardum: -.57, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
   skywall: .20, skyhold: -.14, 'turalyons-hammer': -.14, helheim: .26, sargeras: -.40,
-  'white-lady': .20, 'blue-child': .16,
+  'white-lady': .20, 'blue-child': .16, uluu: -.54,
 };
 const distance = 1.75;
 const voidWorlds = ['karesh', 'predacea', 'telogrus-rift'];
@@ -13,6 +13,11 @@ const skyGroups = [
   { ids: ['shadowlands', 'unnamed-khaliiq-world', 'unnamed-iriktu-world'], depth: depths.shadowlands },
 ];
 const connectedWorlds = { 'telogrus-rift': 'karesh' };
+
+// Projected artwork shares a stacking context below the map controls.
+export function worldDepthIndex(depth) {
+  return Math.round(depth * 10000);
+}
 
 export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, aspect) {
   const [originX, originY] = layout.azeroth;
