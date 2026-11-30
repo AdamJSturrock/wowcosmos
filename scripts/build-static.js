@@ -2,7 +2,10 @@ import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promi
 import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
-import { bookPath, libraryPath } from '../src/library-paths.js';
+import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
+import { renderCoverVariants } from './library-cover-images.js';
+import { renderMerchandisePage } from './merchandise-page.js';
+import { bookPath, libraryPath, merchandisePath } from '../src/library-paths.js';
 import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
@@ -14,7 +17,7 @@ const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'brand/', 'social/library/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'brand/', 'social/library/', 'covers/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
@@ -27,11 +30,29 @@ await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', out
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
 
-await writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex());
+await Promise.all([
+  writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex()),
+  writeFile(new URL(merchandisePath.slice(1) + 'index.html', output), renderMerchandisePage(origin)),
+  writeFile(new URL('_headers', output), '/covers/*\n  Cache-Control: public, max-age=86400\n'),
+]);
+const covers = libraryBooks.filter(downloadableCover).values();
+const optimizedCovers = new Set();
+await Promise.all(Array.from({ length: 6 }, async () => {
+  for (const book of covers) {
+    const variants = await renderCoverVariants(book, coverWidths).catch(() => undefined);
+    if (!variants) {
+      console.warn(`Using source image for ${book.id}`);
+      continue;
+    }
+    await Promise.all(coverWidths.map((width, index) =>
+      writeFile(new URL(coverPath(book.id, width).slice(1), output), variants[index])));
+    optimizedCovers.add(book.id);
+  }
+}));
 await Promise.all([undefined, ...libraryBooks].map(async book => {
   const directory = new URL((book ? bookPath(book.id) : libraryPath).slice(1), output);
   await mkdir(directory, { recursive: true });
-  await writeFile(new URL('index.html', directory), renderLibraryPage(origin, book));
+  await writeFile(new URL('index.html', directory), renderLibraryPage(origin, book, optimizedCovers));
 }));
 
 const entries = socialEntries();
@@ -52,4 +73,4 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     await writeFile(new URL(path.slice(1), output), buffer);
   }
 }));
-console.log(`Built ${entries.length} atlas pages, ${libraryCards.length} library pages, and ${cards.length + libraryCards.length} social preview images.`);
+console.log(`Built ${entries.length} atlas pages, ${libraryCards.length} library pages, ${cards.length + libraryCards.length} social preview images, and ${optimizedCovers.size} responsive book covers.`);

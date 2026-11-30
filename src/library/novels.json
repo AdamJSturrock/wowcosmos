@@ -987,9 +987,25 @@
     },
     "sourceUrl": "https://news.blizzard.com/en-gb/article/21669947/battle-for-azerothtm-collectors-edition",
     "cover": {
-      "url": "https://bnetcmsus-a.akamaihd.net/cms/blog_header/57/57F0P4CHLEYC1522885898446.jpg",
+      "url": "/src/elegy-cover.webp",
       "sourceUrl": "https://news.blizzard.com/en-gb/article/21669947/battle-for-azerothtm-collectors-edition",
-      "kind": "product-photo"
+      "panels": [
+        {
+          "name": "Elegy",
+          "url": "/src/elegy-cover.webp",
+          "thumbnail": "/src/elegy-cover-thumb.webp",
+          "width": 393,
+          "height": 508
+        },
+        {
+          "name": "A Good War",
+          "url": "/src/a-good-war-cover.webp",
+          "thumbnail": "/src/a-good-war-cover-thumb.webp",
+          "width": 512,
+          "height": 663
+        }
+      ],
+      "packagePhoto": "/src/battle-for-azeroth-collectors-edition.webp"
     }
   }
 ]

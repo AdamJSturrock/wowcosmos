@@ -2,10 +2,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { audioResponse } from './server/audio-response.js';
 import { publishedMap } from './server/published-map.js';
-import { libraryBookForPath, libraryIndexPath, renderLibraryIndex } from './scripts/library-catalog.js';
+import { booksById, libraryBookForPath, libraryIndexPath, renderLibraryIndex } from './scripts/library-catalog.js';
 import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
-import { libraryPath } from './src/library-paths.js';
+import { coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
+import { renderMerchandisePage } from './scripts/merchandise-page.js';
+import { libraryPath, merchandisePath } from './src/library-paths.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
@@ -21,6 +23,20 @@ const contentTypes = {
   webmanifest: 'application/manifest+json',
 };
 const port = Number(process.env.PORT ?? 4173);
+const coverVariants = new Map();
+
+function localCoverVariants(book) {
+  if (!coverVariants.has(book.id)) {
+    coverVariants.set(book.id, import('./scripts/library-cover-images.js')
+      .then(({ renderCoverVariants }) => renderCoverVariants(book, coverWidths))
+      .catch(() => undefined)
+      .then(variants => {
+        if (!variants) coverVariants.delete(book.id);
+        return variants;
+      }));
+  }
+  return coverVariants.get(book.id);
+}
 
 createServer(async (request, response) => {
   const localOrigin = `http://127.0.0.1:${request.socket.localPort}`;
@@ -33,6 +49,7 @@ createServer(async (request, response) => {
 
   const discovery = siteDiscovery.get(path);
   const book = libraryBookForPath(path);
+  const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
   const entry = socialPageForPath(path === '/index.html' ? '/' : path);
   const card = socialCardForPath(path);
   const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
@@ -42,6 +59,17 @@ createServer(async (request, response) => {
     if (discovery) {
       const body = discovery.render(origin);
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
+    } else if (path === merchandisePath || path === merchandisePath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin));
+    } else if (cover) {
+      const edition = booksById.get(cover[1]);
+      const variants = downloadableCover(edition) && await localCoverVariants(edition);
+      if (!variants) {
+        response.writeHead(404).end('Cover unavailable');
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': contentTypes.webp, 'Cache-Control': 'public, max-age=86400' })
+        .end(variants[coverWidths.indexOf(Number(cover[2]))]);
     } else if (book || path === libraryPath || path === libraryPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, book || undefined));
     } else if (path === libraryIndexPath) {

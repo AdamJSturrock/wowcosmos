@@ -1,24 +1,51 @@
+import { renderCataloguePage } from './catalogue-page.js';
 import { escape } from '../src/cartography.js';
 import { amazonListing, bookPath, libraryPath } from '../src/library-paths.js';
 import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
 import { libraryHead, libraryTitle } from './library-metadata.js';
 import { readerRating } from './library-ratings.js';
+import { coverGeometry, coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
 
 const categoryLabel = category => libraryCategoryLabels[category] || category;
 const creditNames = book => book.authors.join(', ');
 const yearFor = book => book.edition.published?.slice(0, 4);
 
-function cover(book, eager = false, describe = false) {
+function cover(book, optimizedCovers, placement = 'shelf') {
   const theme = libraryCategories.indexOf(book.category);
+  const eager = placement !== 'shelf';
+  const describe = placement === 'detail';
   const alt = describe ? (book.cover?.kind === 'product-photo' ? 'Collector’s Edition packaging and booklet' : `Front cover of ${book.title}`) : '';
-  return `<span class="book-cover" data-theme="${theme}"${describe ? '' : ' aria-hidden="true"'}>
+  const media = coverGeometry(book.id);
+  const [left, top, faceWidth, faceHeight] = media?.crop || [0, 0, media?.width, media?.height];
+  const ratio = faceWidth && faceHeight ? ` style="--cover-ratio:${faceWidth / faceHeight}"` : '';
+  const crop = media?.crop ? [
+    `--image-left:${-100 * left / faceWidth}%`, `--image-top:${-100 * top / faceHeight}%`,
+    `--image-width:${100 * media.width / faceWidth}%`, `--image-height:${100 * media.height / faceHeight}%`,
+  ].join(';') : '';
+  const optimized = optimizedCovers ? optimizedCovers.has(book.id) : Boolean(downloadableCover(book));
+  const source = optimized ? coverPath(book.id, coverWidths[0]) : book.cover?.url;
+  const sizes = describe ? '(max-width: 540px) 160px, 242px' : eager ? '(max-width: 700px) 120px, 190px' : '(max-width: 700px) 122px, 150px';
+  const responsive = optimized ? ` srcset="${coverWidths.map(width => `${coverPath(book.id, width)} ${width}w`).join(', ')}" sizes="${sizes}" data-cover-original="${escape(book.cover.url)}"${crop ? ` data-cover-crop="${crop}"` : ''}` : '';
+  return `<span class="book-cover" data-theme="${theme}"${ratio}${describe ? '' : ' aria-hidden="true"'}>
     <span class="book-cover-fallback" aria-hidden="true"><span>${escape(book.series || categoryLabel(book.category))}</span>
       <strong>${escape(book.title)}</strong><span>${escape(book.authors[0] || '')}</span></span>
-    ${book.cover ? `<img src="${escape(book.cover.url)}" alt="${escape(alt)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer">` : ''}
+    ${source ? `<img src="${escape(source)}"${responsive}${faceWidth && faceHeight ? ` width="${faceWidth}" height="${faceHeight}"` : ''}${crop && !optimized ? ` style="${crop}"` : ''} alt="${escape(alt)}" loading="${eager ? 'eager' : 'lazy'}"${['detail', 'hero-primary'].includes(placement) ? ' fetchpriority="high"' : ''} decoding="async" referrerpolicy="no-referrer">` : ''}
   </span>`;
 }
 
-function bookTile(book) {
+function pairedCovers(panels, detail = false) {
+  return `<span class="paired-covers">${panels.map(({ name, url, thumbnail, width, height }) => {
+    const loading = detail ? 'eager' : 'lazy';
+    return `<span class="paired-cover">
+      <span class="book-cover" style="--cover-ratio:${width / height}">
+        <img src="${escape(detail ? url : thumbnail)}" width="${width}" height="${height}"
+          alt="${detail ? escape(name + ' cover') : ''}" loading="${loading}" decoding="async">
+      </span>${detail ? `<span>${escape(name)}</span>` : ''}
+    </span>`;
+  }).join('')}</span>`;
+}
+
+function bookTile(book, optimizedCovers) {
   const { characters = [], factions = [], eras = [], collections = [] } = bookTopics[book.id] || {};
   const search = [book.title, creditNames(book), book.series, categoryLabel(book.category), book.edition.isbn13, book.edition.isbn10,
     yearFor(book), ...characters, ...factions, ...eras, ...collections].filter(Boolean).join(' ');
@@ -27,14 +54,14 @@ function bookTile(book) {
     era: JSON.stringify(eras), collection: JSON.stringify(collections) };
   return `<li class="library-book" data-book ${Object.entries(attrs).map(([key, value]) => `data-${key}="${escape(value)}"`).join(' ')}>
     <a href="${bookPath(book.id)}">
-      <span class="book-stand">${cover(book)}</span>
+      <span class="book-stand${book.cover?.panels ? ' book-stand--paired' : ''}">${book.cover?.panels ? pairedCovers(book.cover.panels) : cover(book, optimizedCovers)}</span>
       <span class="book-tile-title">${escape(book.title)}</span>
       ${book.authors.length ? `<small>${escape(creditNames(book))}</small>` : ''}
     </a>
   </li>`;
 }
 
-function libraryHome() {
+function libraryHome(optimizedCovers) {
   const featured = ['chronicle-volume-1', 'blood-ties', 'exploring-azeroth-eastern-kingdoms']
     .map(id => booksById.get(id)).filter(Boolean);
   const shelves = libraryCategories.map(category => ({ category, books: libraryBooks.filter(book => book.category === category) }))
@@ -47,7 +74,7 @@ function libraryHome() {
         <a class="library-button" href="#bookshelves">Browse the shelves <span aria-hidden="true">↓</span></a>
       </div>
       <div class="library-featured" aria-label="Featured books">
-        ${featured.map(book => `<a href="${bookPath(book.id)}" aria-label="${escape(book.title)}">${cover(book, true)}</a>`).join('')}
+        ${featured.map((book, index) => `<a href="${bookPath(book.id)}" aria-label="${escape(book.title)}">${cover(book, optimizedCovers, index === 1 ? 'hero-primary' : 'hero')}</a>`).join('')}
       </div>
     </header>
     <div class="library-content" id="bookshelves">
@@ -77,7 +104,7 @@ function libraryHome() {
       </div>
       <div class="library-shelves">${shelves.map(({ category, books }, index) => `<section class="library-shelf" data-category="${escape(category)}" aria-labelledby="shelf-${index}">
         <h2 id="shelf-${index}">${escape(categoryLabel(category))}</h2>
-        <ul>${books.map(bookTile).join('')}</ul>
+        <ul>${books.map(book => bookTile(book, optimizedCovers)).join('')}</ul>
       </section>`).join('')}</div>
       <p class="library-empty" hidden>No books match your filters.</p>
     </div>`;
@@ -119,12 +146,13 @@ function bookRating(book) {
   </div>`;
 }
 
-function bookDetail(book) {
+function bookDetail(book, optimizedCovers) {
   const { edition } = book;
   const listing = amazonListing(book);
   const places = placesForBook(book);
   const coverSource = book.cover?.sourceUrl;
-  const coverLabel = book.cover?.kind === 'product-photo' ? 'Collector’s Edition photo'
+  const coverLabel = book.cover?.kind === 'reconstructed-front' ? 'Box set front · AI reconstruction'
+    : book.cover?.kind === 'product-photo' ? 'Collector’s Edition photo'
     : coverSource?.startsWith('https://openlibrary.org/') ? 'Cover from Open Library' : 'Cover source';
   const preview = bookPreviews[book.id];
   const { characters = [], factions = [], eras = [], collections = [] } = bookTopics[book.id] || {};
@@ -146,8 +174,8 @@ function bookDetail(book) {
     <div class="library-content library-detail">
       <a class="library-back" href="${libraryPath}"><span aria-hidden="true">←</span> All books</a>
       <article class="book-detail">
-        <div class="book-display">
-          ${cover(book, true, true)}
+        <div class="book-display${book.cover?.panels ? ' book-display--paired' : ''}">
+          ${book.cover?.panels ? pairedCovers(book.cover.panels, true) : cover(book, optimizedCovers, 'detail')}
           ${coverSource ? `<a class="cover-credit" href="${escape(coverSource)}" target="_blank" rel="noopener noreferrer">${coverLabel} <span aria-hidden="true">↗</span></a>` : ''}
         </div>
         <div class="book-copy">
@@ -172,6 +200,11 @@ function bookDetail(book) {
           ${book.category === 'Tabletop' ? '<p class="book-continuity">Tabletop roleplaying material belongs to a separate continuity from the games.</p>' : ''}
         </div>
       </article>
+      ${book.cover?.packagePhoto ? `<figure class="edition-package">
+        <img src="${escape(book.cover.packagePhoto)}" alt="Battle for Azeroth Collector’s Edition box, book, and extras"
+          width="1120" height="630" loading="lazy" decoding="async">
+        <figcaption>Battle for Azeroth Collector’s Edition</figcaption>
+      </figure>` : ''}
       ${preview ? `<dialog class="library-preview" aria-labelledby="library-preview-title">
         <header><h2 id="library-preview-title">Book preview</h2>
           <form method="dialog"><button type="submit" autofocus aria-label="Close preview">×</button></form>
@@ -191,32 +224,17 @@ function bookDetail(book) {
     </div>`;
 }
 
-export function renderLibraryPage(origin, book) {
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14101c">
-  ${libraryHead(origin, book).trimStart()}
-  <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="/src/library.css">
-  <script type="module" src="/src/library-covers.js"></script>
-  ${book ? '<script type="module" src="/src/library-share.js"></script>' : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>'}
-  ${book && bookPreviews[book.id] ? '<script type="module" src="/src/library-preview.js"></script>' : ''}
-</head>
-<body>
-  <header class="library-masthead">
-    <nav aria-label="WoWCosmos">
-      <a class="library-brand" href="/" aria-label="WoWCosmos atlas"><img src="/src/brand-masthead.webp" width="128" height="43" alt=""></a>
-      <div class="library-nav"><a href="/">Atlas</a><a href="${libraryPath}"${book ? '' : ' aria-current="page"'}>Library</a></div>
-    </nav>
-  </header>
-  <main>${book ? bookDetail(book) : libraryHome()}</main>
-  <footer class="library-footer">
-    <a href="/">WoWCosmos atlas</a>
-    <p>Warcraft and its book artwork belong to Blizzard Entertainment and their respective rights holders.</p>
-  </footer>
-</body>
-</html>\n`;
+export function renderLibraryPage(origin, book, optimizedCovers) {
+  const assets = [
+    '<script type="module" src="/src/library-covers.js"></script>',
+    book ? '<script type="module" src="/src/library-share.js"></script>'
+      : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>',
+    book && bookPreviews[book.id] ? '<script type="module" src="/src/library-preview.js"></script>' : '',
+  ].filter(Boolean).join('\n  ');
+  return renderCataloguePage({
+    page: book ? undefined : 'Library',
+    head: libraryHead(origin, book),
+    assets,
+    body: book ? bookDetail(book, optimizedCovers) : libraryHome(optimizedCovers),
+  });
 }

@@ -274,7 +274,8 @@
     },
     "sourceUrl": "https://titanbooks.com/72517-world-of-warcraft-exploring-azeroth-the-complete-collection/",
     "cover": {
-      "url": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781835413074/world-of-warcraft-exploring-azeroth-the-complete-collection-9781835413074_lg.jpg",
+      "url": "/src/exploring-azeroth-collection-front.webp",
+      "kind": "reconstructed-front",
       "sourceUrl": "https://titanbooks.com/72517-world-of-warcraft-exploring-azeroth-the-complete-collection/"
     }
   },

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { booksById, libraryBooks, libraryBookForPath, libraryCategories, placeBooks, placesForBook, renderLibraryIndex } from '../scripts/library-catalog.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
+import { coverGeometry } from '../scripts/library-cover-sources.js';
+import { merchandise, renderMerchandisePage } from '../scripts/merchandise-page.js';
 import { readerRating } from '../scripts/library-ratings.js';
-import { amazonListing, bookPath } from '../src/library-paths.js';
+import { amazonListing, amazonStoreLink, bookPath } from '../src/library-paths.js';
 import { bookCitationPath } from '../src/library-links.js';
 import { illidanBookUrl } from '../src/lore-sources.js';
 import { socialPageForPath } from '../scripts/social-pages.js';
@@ -26,7 +28,7 @@ test('each shelf edition has a unique route and ISBN editions have untagged Amaz
       assert.equal(listing.searchParams.has('tag'), false, book.id);
     }
     if (book.cover) {
-      assert.equal(new URL(book.cover.url).protocol, 'https:');
+      assert.equal(new URL(book.cover.url, 'https://atlas.example/').protocol, 'https:');
       assert.equal(new URL(book.cover.sourceUrl).protocol, 'https:');
     }
   }
@@ -101,4 +103,38 @@ test('source ratings render on the detail page and leave unrated editions withou
   assert.match(rated, /Open Library/);
   assert.doesNotMatch(rated, /"aggregateRating"/);
   assert.match(renderLibraryPage(origin, booksById.get('elegy-and-a-good-war')), /No reader ratings available/);
+});
+
+test('cover sizes are reserved and only shelf images load lazily on the library landing page', () => {
+  const origin = 'https://atlas.example';
+  const home = renderLibraryPage(origin);
+  const imageTags = selector => [...home.split(selector)[1].matchAll(/<img [^>]+>/g)].map(([tag]) => tag);
+  const featured = imageTags('aria-label="Featured books">').slice(0, 3);
+  const shelf = imageTags('class="library-shelves">');
+  assert.ok(featured.every(tag => tag.includes('loading="eager"')));
+  assert.equal(featured.filter(tag => tag.includes('fetchpriority="high"')).length, 1);
+  assert.ok(shelf.every(tag => tag.includes('loading="lazy"') && /width="\d+" height="\d+"/.test(tag)));
+  assert.match(home, /\/covers\/illidan-256\.webp 256w, \/covers\/illidan-512\.webp 512w/);
+  assert.ok(coverGeometry('dungeons-and-dragons-world-of-warcraft').crop);
+  const dnd = renderLibraryPage(origin, booksById.get('dungeons-and-dragons-world-of-warcraft'));
+  assert.match(dnd, /--image-width:143\./);
+  const pair = renderLibraryPage(origin, booksById.get('elegy-and-a-good-war'));
+  assert.match(pair, /alt="Elegy cover"/);
+  assert.match(pair, /alt="A Good War cover"/);
+  assert.match(pair, /battle-for-azeroth-collectors-edition\.webp/);
+});
+
+test('merchandise has sourced products and only untagged Amazon UK links', () => {
+  assert.equal(new Set(merchandise.map(item => item.id)).size, merchandise.length);
+  for (const item of merchandise) {
+    assert.equal(new URL(item.sourceUrl).protocol, 'https:');
+    const { url } = amazonStoreLink(item.amazonUrl, item.amazonQuery);
+    const listing = new URL(url);
+    assert.equal(listing.hostname, 'www.amazon.co.uk');
+    assert.equal(listing.searchParams.has('tag'), false);
+  }
+  const page = renderMerchandisePage('https://atlas.example');
+  assert.match(page, /rel="canonical" href="https:\/\/atlas\.example\/merchandise\/"/);
+  assert.match(page, /WoWCosmos currently earns no commission/);
+  assert.equal([...page.matchAll(/class="merch-card"/g)].length, merchandise.length);
 });
