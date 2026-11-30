@@ -103,6 +103,9 @@ export function drawWorldConnections(context, width, height, layout, available, 
     context.stroke();
     context.restore();
   };
+  if (available.has('draenor') && available.has('outland') && layout.draenor && layout.outland) {
+    dottedLink(['draenor', 'outland'], '#dfc293ac', -height * .14);
+  }
   if (comparison) dottedLink(comparison, '#b8d9ff', Math.min(width * .06, 48), '#79afff');
   if (available.has('dreadscar-rift') && available.has('argus') && layout['dreadscar-rift'] && layout.xerrath) {
     dottedLink(['dreadscar-rift', 'xerrath'], '#e1bc83b8', Math.min(width * .085, height * .14));
