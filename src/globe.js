@@ -1,5 +1,6 @@
 import { silithusSwordSite } from './silithus-sword.js';
 import { clipRealmArtwork } from './realm-artwork.js';
+import { createElementalChartEffect } from './elemental-preview-effects.js';
 import { shadowlandsOverview } from './shadowlands-atlas.js';
 import { availableAtExpansion } from './expansion-timeline.js';
 import { constrainRetailMove, editableRetailRegions } from './retail-layout-editor.js';
@@ -333,14 +334,17 @@ function createPlanarSurface(canvas, region) {
   if (crustWorlds.has(region.id)) return createPlanarCrust(canvas, region.id);
   const map = createFlatMap(canvas);
   return {
-    texture: map.texture,
+    texture(layers) {
+      map.texture(layers, createElementalChartEffect(region.id, layers[0]?.image));
+    },
+    get animated() { return map.animated; },
     project: projectFlat,
     chartAt(x, y, focus, center, density, _pose, requireArtwork = false) {
       const point = unprojectFlat(x, y, focus, center, density);
       return !requireArtwork || map.contains(...point) ? point : null;
     },
-    draw(width, height, center, focus, density, { scale }) {
-      map.draw(width, height, center, focus, density, scale);
+    draw(width, height, center, focus, density, { scale }, time) {
+      map.draw(width, height, center, focus, density, scale, time);
     },
   };
 }
@@ -619,9 +623,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
       !reducedMotion.matches && !document.hidden, center, radius, view);
-    const redraw = brokenWorld ? lastFrame === -Infinity : now - lastFrame >= (plane ? 0 : surface.frameInterval ?? 0);
+    const chartMotion = flatSurface?.animated && !reducedMotion.matches && !document.hidden;
+    const interval = plane ? (chartMotion && !cameraMotion ? 32 : 0) : surface?.frameInterval ?? 0;
+    const redraw = brokenWorld ? lastFrame === -Infinity : now - lastFrame >= interval;
     if (redraw) {
-      if (plane) flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale });
+      if (plane) flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale }, chartMotion ? now : 0);
       else if (brokenWorld) argus?.draw(width, height, center, radius, view);
       else {
         const chartProgress = handoffFrame?.chartProgress ?? 1;
@@ -634,7 +640,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       lastFrame = now;
     }
-    if (cameraMotion && !cameraMotion.pausedAt || animated || clouds || formationMotion) schedule();
+    if (cameraMotion && !cameraMotion.pausedAt || animated || clouds || formationMotion || chartMotion) schedule();
   }
 
   function schedule() {

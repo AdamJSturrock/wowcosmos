@@ -29,12 +29,15 @@ export function constrainFlatFocus(region, [x, y]) {
 export function createFlatMap(canvas) {
   const context = canvas.getContext('2d');
   let layers = [];
+  let effect;
 
   return {
-    texture(details) {
+    texture(details, backdrop) {
       layers = details;
+      effect = backdrop;
     },
-    draw(width, height, center, focus, density, scale) {
+    get animated() { return Boolean(effect); },
+    draw(width, height, center, focus, density, scale, time) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const bitmapWidth = Math.max(1, Math.round(width * ratio));
       const bitmapHeight = Math.max(1, Math.round(height * ratio));
@@ -44,6 +47,11 @@ export function createFlatMap(canvas) {
       }
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
+      if (effect) {
+        const [x, y, w, h] = layers[0].rect;
+        const [left, top] = projectFlat(x, y, focus, center, density);
+        effect(context, left, top, w * density, h * density, time);
+      }
       for (const { image, rect: [x, y, w, h], reveal } of layers) {
         const [left, top] = projectFlat(x, y, focus, center, density);
         context.globalAlpha = reveal ? Math.max(0, Math.min(1, (scale - reveal[0]) / (reveal[1] - reveal[0]))) : 1;

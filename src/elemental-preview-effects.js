@@ -1,4 +1,6 @@
-// All coordinates use the 248px Worlds preview space, with the origin at its center.
+import { fireOutlineField } from './elemental-fire-outline.js';
+
+// Effects use a 248px reference space and are projected at the preview or chart scale.
 const turn = 2 * Math.PI;
 const elementalIds = new Set(['firelands', 'throne-of-the-tides', 'deepholm']);
 export const hasElementalPreviewEffect = id => elementalIds.has(id);
@@ -51,27 +53,27 @@ function noise(u, v) {
 
 const fieldSize = 208;
 const fields = new Map();
-function createField(id) {
+function createField(id, size = fieldSize) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = fieldSize;
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const pixels = ctx.createImageData(fieldSize, fieldSize);
+  const pixels = ctx.createImageData(size, size);
   const coordinates = [];
   const fire = id === 'firelands';
-  for (let y = 0; y < fieldSize; y++) {
-    for (let x = 0; x < fieldSize; x++) {
-      const dx = x + .5 - fieldSize / 2;
-      const dy = y + .5 - fieldSize / 2;
-      const r = Math.hypot(dx, dy) * 248 / fieldSize;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x + .5 - size / 2;
+      const dy = y + .5 - size / 2;
+      const r = Math.hypot(dx, dy) * 248 / size;
       const angle = Math.atan2(dy, dx);
       const u = (angle / turn + .5) * tileSize;
       if (fire) {
         const edge = 75 + Math.sin(angle * 3 + .8) * 5 + Math.cos(angle * 2) * 5 + Math.sin(angle * 6) * 2;
         if (r < edge - 19 || r > 121) continue;
-        coordinates.push({ offset: (y * fieldSize + x) * 4, r, u, edge, lift: Math.sin(angle) });
+        coordinates.push({ offset: (y * size + x) * 4, height: r - edge, u, lift: Math.sin(angle), margin: 122 - r });
       } else if (r < 121) {
         const shelter = .78 + .22 * Math.cos(angle + 1.7);
-        coordinates.push({ offset: (y * fieldSize + x) * 4, r, u, shelter, spiral: 52 * Math.log1p(r / 26) });
+        coordinates.push({ offset: (y * size + x) * 4, r, u, shelter, spiral: 52 * Math.log1p(r / 26) });
       }
     }
   }
@@ -100,8 +102,7 @@ const waterColors = colorRamp([
 
 function firePixels({ pixels, coordinates }, time) {
   const data = pixels.data;
-  for (const { offset, r, u, edge, lift } of coordinates) {
-    const height = r - edge;
+  for (const { offset, height, u, lift, margin } of coordinates) {
     // Pull the flame toward the top of the chart while letting each tongue
     // shear sideways and separate from the rim as it rises.
     const strain = noise(3 * u + time * 10, 23 - time * 19);
@@ -113,13 +114,13 @@ function firePixels({ pixels, coordinates }, time) {
     const body = (billow * .78 + filament * .34) - Math.max(0, height) / reach;
     const root = fade((height + 19) / 19);
     const flame = fade((body + .09) * 2.7) * root;
-    const smoke = fade((120 - r) / 16) * fade((body + .41) * 1.45) * root;
+    const smoke = fade((margin - 2) / 16) * fade((body + .41) * 1.45) * root;
     const heat = clamp((body + .14) * 1.28 + .12 * filament);
     const [red, green, blue] = flameColors[(heat * 255) | 0];
     data[offset] = red;
     data[offset + 1] = green;
     data[offset + 2] = blue;
-    data[offset + 3] = 255 * Math.max(smoke * .32, flame * fade((122 - r) / 6));
+    data[offset + 3] = 255 * Math.max(smoke * .32, flame * fade(margin / 6));
   }
 }
 
@@ -184,10 +185,11 @@ function drawParticles(ctx, fire, time) {
   ctx.restore();
 }
 
-function drawFluid(ctx, id, time) {
+function drawFluid(ctx, id, time, size = fieldSize) {
   turbulence ??= noiseTile();
-  if (!fields.has(id)) fields.set(id, createField(id));
-  const field = fields.get(id);
+  const key = id + '/' + size;
+  if (!fields.has(key)) fields.set(key, createField(id, size));
+  const field = fields.get(key);
   const fire = id === 'firelands';
   if (fire) firePixels(field, time);
   else waterPixels(field, time);
@@ -266,8 +268,9 @@ function createStoneGrain() {
   return canvas;
 }
 
-function drawFormation(ctx, stone, grain, time) {
-  const { x, y, size, stretch, phase, spin, tilt, ochre, vertices, faces } = stone;
+function drawFormation(ctx, stone, grain, time, proportion) {
+  const { x, y, stretch, phase, spin, tilt, ochre, vertices, faces } = stone;
+  const size = stone.size * proportion;
   const pitch = Math.sin(time * .20 + phase) * .34;
   const turnY = phase + time * (spin + .10);
   const roll = tilt + Math.sin(time * .15 + phase) * .22;
@@ -301,7 +304,7 @@ function drawFormation(ctx, stone, grain, time) {
     silhouette.addPath(face);
     ctx.fill(face);
     ctx.stroke(face);
-    ctx.strokeStyle = `rgba(230, 201, 156, ${.27 * light})`;
+    ctx.strokeStyle = `rgba(230, 201, 156, ${.27 * light * proportion})`;
     ctx.lineWidth = .68;
     ctx.beginPath();
     ctx.moveTo(mix(p[0], q[0], seam), mix(p[1], q[1], seam));
@@ -318,7 +321,7 @@ function drawFormation(ctx, stone, grain, time) {
   ctx.restore();
 }
 
-function drawEarth(ctx, time) {
+function drawEarth(ctx, time, rockProportion = 1) {
   const shade = ctx.createRadialGradient(0, -2, 48, 0, -2, 116);
   shade.addColorStop(0, '#3d3438');
   shade.addColorStop(.5, '#514136ad');
@@ -327,11 +330,81 @@ function drawEarth(ctx, time) {
   ctx.fillRect(-120, -120, 240, 240);
   turbulence ??= noiseTile();
   stoneGrain ??= createStoneGrain();
-  for (const stone of formations) drawFormation(ctx, stone, stoneGrain, time);
+  for (const stone of formations) drawFormation(ctx, stone, stoneGrain, time, rockProportion);
 }
 
 export function drawElementalPreviewEffect(ctx, id, time) {
   const seconds = time / 1000;
   if (id === 'deepholm') drawEarth(ctx, seconds);
   else drawFluid(ctx, id, seconds);
+}
+
+function drawCoastSparks(ctx, emitters, time) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#ff9a45';
+  ctx.fillStyle = '#ffe0a2';
+  emitters.forEach(([x, y], index) => {
+    const phase = (index * .618 + time * (.42 + (index % 7) * .023)) % 1;
+    const u = x + phase * (8 * Math.sin(index * 4.1) + 3);
+    const v = y - phase * (9 + index % 15);
+    const size = .24 + (index % 5) * .085;
+    ctx.globalAlpha = .84 * Math.sin(phase * Math.PI) ** 1.5;
+    ctx.lineWidth = size * 1.45;
+    ctx.beginPath();
+    ctx.moveTo(u, v);
+    ctx.lineTo(u - phase, v + 1.4 + size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(u, v, size, 0, turn);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+export function createElementalChartEffect(id, artwork) {
+  if (!hasElementalPreviewEffect(id) || !artwork) return;
+  const fire = id === 'firelands' ? fireOutlineField(artwork) : undefined;
+  const canvas = document.createElement('canvas');
+  // Keep motion rendering at a fixed cost when the user zooms deep into the chart.
+  const scale = 2.15;
+  const chartWidth = 248;
+  const chartHeight = chartWidth * artwork.height / artwork.width;
+  const padding = 38;
+  canvas.width = Math.ceil((chartWidth + 2 * padding) * scale);
+  canvas.height = Math.ceil((chartHeight + 2 * padding) * scale);
+  const ink = canvas.getContext('2d');
+  let frame;
+  return (ctx, left, top, width, height, time) => {
+    const next = Math.floor(time / 34);
+    if (next !== frame) {
+      frame = next;
+      const seconds = next * .034;
+      ink.clearRect(0, 0, canvas.width, canvas.height);
+      ink.save();
+      ink.scale(scale, scale);
+      ink.translate(padding, padding);
+      if (fire) {
+        turbulence ??= noiseTile();
+        firePixels(fire, seconds);
+        fire.ctx.putImageData(fire.pixels, 0, 0);
+        ink.translate(-fire.padding, -fire.padding);
+        ink.drawImage(fire.canvas, 0, 0, fire.canvas.width / fire.scale, fire.canvas.height / fire.scale);
+        drawCoastSparks(ink, fire.emitters, seconds);
+      } else {
+        ink.translate(chartWidth * .5, chartHeight * (id === 'deepholm' ? .50 : .53));
+        if (id === 'deepholm') {
+          ink.scale(1.10, .93);
+          drawEarth(ink, seconds, .76);
+        } else {
+          ink.scale(.71, chartHeight * 1.18 / 248);
+          drawFluid(ink, id, seconds, 374);
+        }
+      }
+      ink.restore();
+    }
+    const dx = width / chartWidth;
+    const dy = height / chartHeight;
+    ctx.drawImage(canvas, left - padding * dx, top - padding * dy, canvas.width / scale * dx, canvas.height / scale * dy);
+  };
 }
