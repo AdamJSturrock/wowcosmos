@@ -12,6 +12,7 @@ export function addDistantWorlds(element, onSelect) {
   const index = dialog.querySelector('ul');
   const search = dialog.querySelector('input');
   const empty = dialog.querySelector('.distant-world-empty');
+  let opener;
   const cards = distantWorldCatalog.map(entry => {
     const item = document.createElement('li');
     const button = document.createElement('button');
@@ -26,7 +27,7 @@ export function addDistantWorlds(element, onSelect) {
     button.append(canvas, name, kind);
     button.addEventListener('click', () => {
       dialog.close();
-      onSelect(entry.id, launcher);
+      onSelect(entry.id, opener);
     });
     item.append(button);
     index.append(item);
@@ -48,11 +49,13 @@ export function addDistantWorlds(element, onSelect) {
   launcher.type = 'button';
   launcher.textContent = 'Distant worlds';
   launcher.setAttribute('aria-haspopup', 'dialog');
-  launcher.addEventListener('click', () => {
+  function open(trigger = launcher) {
+    opener = trigger;
     dialog.showModal();
     for (const { canvas, entry } of cards) paintDistantWorld(canvas, entry);
     search.focus();
-  });
+  }
+  launcher.addEventListener('click', () => open());
   element.append(dialog);
-  return { launcher, refresh(retail) { launcher.hidden = !retail; } };
+  return { launcher, open, refresh(retail) { launcher.hidden = !retail; } };
 }

@@ -551,6 +551,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const tools = [
       { name: 'Cosmic forces', dialog: true, select: () => relations.open() },
       ...(edition === 'retail' ? [
+        { name: 'Distant worlds', dialog: true, select: trigger => distantWorlds.open(trigger) },
         { name: 'Sky catalog', dialog: true, select: () => skyCatalog.open() },
         { name: 'Ulduar Observatory', dialog: true, select: () => observatory.click() },
         { name: 'Azeroth’s sky', select: () => skyEvents.open() },
