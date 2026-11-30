@@ -569,6 +569,16 @@ button { cursor: pointer; }
   --realm-atmosphere: url('./telogrus-sky.webp');
   --realm-overlay: radial-gradient(ellipse at 70% 55%, #6123af3d, transparent 45%);
 }
+[data-realm="skyhold"] {
+  --realm-light: #f6dea9;
+  --realm-atmosphere: radial-gradient(ellipse at 53% 16%, #d4ac6d56, transparent 63%);
+  --realm-overlay: radial-gradient(ellipse at 36% 70%, #c0c9ca31, transparent 54%);
+}
+[data-realm="helheim"] {
+  --realm-light: #83c4b8;
+  --realm-atmosphere: radial-gradient(ellipse at 50% 56%, #25605a6b, transparent 70%);
+  --realm-overlay: radial-gradient(ellipse at 68% 78%, #506d8245, transparent 58%);
+}
 [data-realm="timeways"] {
   --realm-light: #e7a9f2;
   --realm-atmosphere: url('./timeways-sky.webp');

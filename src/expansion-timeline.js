@@ -2,6 +2,7 @@ import { elementalPlaneCharts } from './elemental-planes.js';
 import { islandExpeditions } from './island-expeditions.js';
 import { legionInvasionCharts } from './legion-invasions.js';
 import { cavernsOfTimeBranches, cavernsOfTimeHub } from './caverns-of-time.js';
+import { legionHallCharts, stormheimRealms } from './legion-order-halls.js';
 import { playableDistantWorlds } from './playable-distant-worlds.js';
 
 export const expansions = [
@@ -46,7 +47,7 @@ releaseYears.set('deepholm', expansionById.get('cataclysm').year);
 releaseYears.set('emerald-dream-echo', releaseYears.get('emerald-dream'));
 releaseYears.set('emerald-dream-early', releaseYears.get('emerald-dream'));
 for (const id of ['azeroth', 'kalimdor', 'eastern-kingdoms']) releaseYears.set(id, expansions[0].year);
-for (const id of ['telogrus-rift', 'niskara', ...[...legionInvasionCharts, ...playableDistantWorlds].map(chart => chart.id)]) {
+for (const id of ['telogrus-rift', 'niskara', ...[...legionInvasionCharts, ...playableDistantWorlds, ...legionHallCharts].map(chart => chart.id)]) {
   releaseYears.set(id, expansionById.get('legion').year);
 }
 
@@ -62,6 +63,7 @@ export function worldsForExpansion(catalog, expansion) {
   const elementalWorlds = ['firelands', 'throne-of-the-tides', 'vortex-pinnacle']
     .filter(id => catalog.regionById.has(id) && available(id))
     .map(id => id === 'vortex-pinnacle' ? 'skywall' : id);
-  return [...catalog.worlds.filter(available), ...elementalWorlds,
-    ...((catalog.regionById.has(cavernsOfTimeHub.id) && available(cavernsOfTimeHub.id)) ? [cavernsOfTimeHub.id] : [])];
+  const realmEntrances = [cavernsOfTimeHub.id, ...stormheimRealms]
+    .filter(id => catalog.regionById.has(id) && available(id));
+  return [...catalog.worlds.filter(available), ...elementalWorlds, ...realmEntrances];
 }

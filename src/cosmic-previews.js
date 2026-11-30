@@ -6,6 +6,7 @@ import { drawVoidstormField } from './voidstorm-field.js';
 import { clipMapFragments } from './worlds-fragments.js';
 import { deepholm } from './retail-maelstrom.js';
 import { drawSkywallMist } from './worlds-sky.js';
+import { legionHallCharts } from './legion-order-halls.js';
 import { telogrusRiftChart } from './telogrus-rift.js';
 
 const colors = {
@@ -17,12 +18,26 @@ const colors = {
   deepholm: ['#efcea4', '#67553c'],
   karesh: ['#d095ff', '#493490'],
   'caverns-of-time': ['#cf9dea', '#55375c'],
+  skyhold: ['#ffe4b7', '#73572c'],
+  helheim: ['#87bdbb', '#283b4c'],
   firelands: ['#ffc384', '#9a3331'],
   'throne-of-the-tides': ['#a5e8ff', '#195c78'],
 };
 export const hasCosmicPreview = id => Object.hasOwn(colors, id);
 const plates = new Map();
-const artwork = new Map([...cosmicRealmCharts, ...elementalPlaneCharts].map(region => [region.id, region.image]));
+const artwork = new Map([...cosmicRealmCharts, ...elementalPlaneCharts, ...legionHallCharts].map(region => [region.id, region.image]));
+// Crop to the painted halls and islands in the orbital views. The floor plans
+// remain full-sized for navigation after entering either realm.
+const stormheimCuts = {
+  skyhold: {
+    crop: [342, 62, 540, 555],
+    path: 'M585 65Q614 67 637 94Q671 126 650 178L632 201 649 216 673 218 680 162 729 152 751 125 773 125 796 151 834 153 872 172 868 207 879 230 874 285 850 312 843 343 807 339 781 369 756 361 729 338 695 343 676 310 678 281 644 279 613 287 612 439 623 449 660 437 705 403 730 363 747 353 736 391 727 410 822 391 871 367 860 397 810 419 758 432 723 446 690 465 646 480 696 495 716 525 738 557 703 596 654 596 625 615 570 616 554 594 499 603 462 584 436 549 452 520 471 491 527 476 518 459 478 452 437 437 390 423 365 405 344 377 382 402 417 405 402 373 392 347 412 366 443 402 483 416 530 440 550 446 557 291 535 278 500 271 483 289 482 307 454 321 427 312 421 285 381 280 371 253 385 226 409 215 425 204 428 179 452 159 484 185 486 217 521 224 551 205 539 186 524 146 537 110 553 86Z',
+  },
+  helheim: {
+    crop: [143, 64, 817, 595],
+    path: 'M159 281 204 262 226 226 252 211 278 179 302 146 323 151 343 131 370 112 402 112 408 85 438 81 466 103 492 91 516 106 533 90 557 110 583 105 612 132 644 113 665 89 692 85 724 98 752 117 775 115 801 133 826 158 829 185 853 195 876 219 884 242 902 261 914 293 915 325 938 349 952 372 947 404 923 421 887 420 851 426 816 451 791 482 763 493 737 522 709 528 678 526 643 546 624 569 602 585 578 606 550 600 536 626 498 647 459 637 425 610 390 604 361 615 333 593 305 579 282 568 252 551 230 525 209 501 193 477 188 448 173 427 176 399 190 373 183 346 168 321Z',
+  },
+};
 // Reduced copy of the Zephras chart used in the atlas.
 artwork.set('skywall-retail', artwork.get('vortex-pinnacle'));
 artwork.set('skywall', new URL('./zephras-preview.webp', import.meta.url).href);
@@ -95,6 +110,16 @@ export function drawCosmicPreview(canvas, id, time) {
     feather.addColorStop(1, '#0000');
     ctx.fillStyle = feather;
     ctx.fillRect(-124, -124, 248, 248);
+  } else if (stormheimCuts[id]) {
+    const { crop: [x, y, w, h], path } = stormheimCuts[id];
+    const scale = Math.min(191 / w, 181 / h);
+    ctx.save();
+    ctx.rotate(id === 'skyhold' ? -.12 : .10);
+    ctx.scale(scale, scale);
+    ctx.translate(-x - w / 2, -y - h / 2);
+    ctx.clip(new Path2D(path));
+    if (slot.image) ctx.drawImage(slot.image, 0, 0, 1000, 667);
+    ctx.restore();
   } else if (id === 'telogrus-rift' || id === 'caverns-of-time') {
     ctx.save();
     ctx.rotate(-.16);

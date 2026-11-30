@@ -288,10 +288,13 @@ function renderDirectory() {
     (query ? searchKey(zone.name).includes(query) : !state.worlds && (!state.region || zone.region === state.region)));
   const introduced = state.expansion.regions;
   const matchesRegion = region => searchKey(`${region.name} ${region.subtitle}`).includes(query);
+  const orderHalls = regions.filter(region => region.orderHallClass && (query ? matchesRegion(region) : !state.region))
+    .sort((a, b) => a.orderHallClass.localeCompare(b.orderHallClass));
   const seaIslands = regions.filter(region => region.seaIsland && (query ? matchesRegion(region) : !state.worlds && (!state.region || state.catalog.regionById.get(state.region)?.seaIsland)));
   const otherRegions = regions.filter(region => !region.seaIsland);
-  const continents = query ? otherRegions.filter(matchesRegion) :
-    otherRegions.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
+  const regionalCharts = otherRegions.filter(region => !orderHalls.includes(region));
+  const continents = query ? regionalCharts.filter(matchesRegion) :
+    regionalCharts.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
       !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth'));
   const linkedRegions = continents.filter(region => region.id !== state.region);
   const results = (heading, items, render) => items.length ? `<h2>${heading}</h2>${items.map(render).join('')}` : '';
@@ -314,6 +317,7 @@ function renderDirectory() {
     item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈'));
   directory.innerHTML = contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
     (state.region && !query ? portalList + zoneList + regionList : regionList + zoneList + portalList) +
+    results('Legion Order Halls', orderHalls, region => item('region', region, region.subtitle, '◈')) +
     results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
     results('Islands', otherIslands, region => item('region', region, region.subtitle, '◇')) +
     results('Capitals', capitals, city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★'));
@@ -345,11 +349,12 @@ function renderContext() {
   document.querySelector('#breadcrumbs').innerHTML = trail.map(([label, url], index) =>
     index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` :
       `${url ? `<a href="${url}">${escape(label)}</a>` : `<span>${escape(label)}</span>`}<span aria-hidden="true">›</span>`).join('');
-  const timeway = region?.encounterEra || (region?.id === cavernsOfTimeHub.id && region.subtitle);
+  const chartContext = region?.encounterEra || ((region?.id === cavernsOfTimeHub.id ||
+    region?.id === 'helheim' || region?.orderHallClass) && region.subtitle);
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
     skywall ? 'Skywall · Elemental Plane of Air' :
     city ? factions[city.faction]?.label ? `${factions[city.faction].label} capital` : 'Capital' :
-      zone ? region?.name : timeway || (region?.element ? region.subtitle :
+      zone ? region?.name : chartContext || (region?.element ? region.subtitle :
         region?.world === 'emerald-dream' ? 'Realm of Life' : (region?.netherWorld || ['mardum', 'niskara'].includes(region?.id)) ? 'Twisting Nether' :
         region ? offworld ? 'Great Dark Beyond' : region.mapParent ? 'Beneath Azeroth' : 'Azeroth' : catalog.summary);
   document.querySelector('#map-title').textContent = name;
@@ -380,7 +385,7 @@ function renderContext() {
   for (const link of relatedPortals) {
     const destination = portalDestination(state, link);
     const timewayLink = region?.id === cavernsOfTimeHub.id || destination?.id === cavernsOfTimeHub.id;
-    if (!destination || (link.anchor && !timewayLink)) continue;
+    if (!destination || link.directoryOnly || (link.anchor && !timewayLink && !link.showInTitle)) continue;
     const anchor = document.createElement('a');
     anchor.href = pathFor(destination.kind, destination.id);
     anchor.dataset.action = destination.kind;

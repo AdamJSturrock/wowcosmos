@@ -1,5 +1,6 @@
 import { availableAtExpansion } from './expansion-timeline.js';
 import { cavernsOfTimePortalLinks } from './caverns-of-time.js';
+import { orderHallPortalLinks } from './legion-order-halls.js';
 import { midnightPortalLinks } from './midnight-offworld.js';
 
 export const ancientBough = {
@@ -18,7 +19,7 @@ export function darkPortalDestination(edition, expansion) {
 
 export function portalLinksFor(state, area) {
   if (state.edition !== 'retail') return [];
-  const links = worldPortalLinks[area] || [];
+  const links = [...(worldPortalLinks[area] || []), ...(orderHallPortalLinks[area] || [])];
   if (area !== 'blasted-lands' && area !== 'eastern-kingdoms') return links;
   return [...links, { id: 'dark-portal', name: 'The Dark Portal', zone: 'blasted-lands', anchor: [.549, .50],
     destination: darkPortalDestination(state.edition, state.expansion) }];
@@ -67,10 +68,6 @@ export const worldPortalLinks = {
   'seat-of-the-pantheon': [{ name: 'Return to Antorus', destination: 'antorus' }],
   elunaria: [{ name: 'Elarian Sanctuary', destination: 'elarian-sanctuary' }, { name: 'Return to Antorus', destination: 'antorus' }],
   'elarian-sanctuary': [{ name: 'Return to Elunaria', destination: 'elunaria' }],
-  'dalaran-broken-isles': [{ name: 'Underbelly portal to Dreadscar Rift', destination: 'dreadscar-rift' },
-    { name: 'Portal to Netherlight Temple', destination: 'netherlight-temple' }],
-  'netherlight-temple': [{ name: 'Return to Dalaran', destination: 'dalaran-broken-isles' }],
-  'dreadscar-rift': [{ name: 'Return to Dalaran', destination: 'dalaran-broken-isles' }],
   'the-maelstrom-rift': [{ name: 'Enter Deepholm', destination: 'deepholm' }],
   'dragon-isles': [ancientBough],
   'the-azure-span': [{ name: 'Brackenhide Hollow', destination: 'brackenhide-hollow', zone: 'the-azure-span', anchor: [.116, .488] }],

@@ -1,6 +1,7 @@
 import { brackenhideHollow, elementalPlaneCharts } from './elemental-planes.js';
 import { classicRegions, classicZones, classicWorldImage, classicWorldSource } from './classic-maps.js';
 import { retailRegions, retailZones, retailWorldImage, retailWorldSource } from './retail-maps.js';
+import { legionHallCharts } from './legion-order-halls.js';
 import { retailSilithusPhases } from './retail-silithus.js';
 import { zones } from './zones.js';
 import { cities } from './travel.js';
@@ -155,7 +156,7 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, ...playableDistantWorlds, ...[darkmoonIsland, wanderingIsle, ...islandExpeditions].map(registerAzerothIsland), maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts, cavernsOfTimeHub, ...cavernsOfTimeBranches],
+  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, ...playableDistantWorlds, ...[darkmoonIsland, wanderingIsle, ...islandExpeditions].map(registerAzerothIsland), maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts, cavernsOfTimeHub, ...cavernsOfTimeBranches, ...legionHallCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },

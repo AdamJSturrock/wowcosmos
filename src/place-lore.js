@@ -231,6 +231,6 @@ export function placeLore(id, place) {
   const story = entries.get(id);
   if (story) return story;
   if (!place) return { nearby: [] };
-  return { lead: place.description || place.summary, nearby: [],
+  return { lead: place.description || place.summary, nearby: place.nearby || [],
     source: place.source && { name: 'Place reference', url: place.source } };
 }

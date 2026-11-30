@@ -7,6 +7,7 @@ export const playableDistantWorlds = [
   {
     id: 'dreadscar-rift', name: 'Dreadscar Rift', world: 'dreadscar-rift',
     netherWorld: true,
+    orderHallClass: 'Warlock',
     subtitle: 'Twisting Nether · Warlock Order Hall',
     description: 'The Council of the Black Harvest seized Jagganoth’s stronghold. A portal in the Underbelly of the Broken Isles Dalaran leads to the Rift.',
     image: new URL('./dreadscar-rift-map.webp', import.meta.url).href,
@@ -32,6 +33,7 @@ export const playableDistantWorlds = [
   {
     id: 'netherlight-temple', name: 'Netherlight Temple', world: 'netherlight-temple',
     netherWorld: true,
+    orderHallClass: 'Priest',
     subtitle: 'Twisting Nether · Priest Order Hall',
     description: 'The Conclave’s sanctuary houses the Hall of Balance between its wings devoted to the Light and the Void. Priests reach the temple through portals in the Broken Isles Dalaran.',
     image: new URL('./netherlight-temple-map.webp', import.meta.url).href,

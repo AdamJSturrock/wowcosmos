@@ -1,7 +1,7 @@
 const depths = {
   azeroth: 0, sun: -.53, draenor: -.37, 'emerald-dream': .22, shadowlands: .26,
   outland: -.36, argus: -.54, mardum: -.57, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
-  skywall: .20, sargeras: -.40,
+  skywall: .20, skyhold: .10, helheim: .26, sargeras: -.40,
   'white-lady': .20, 'blue-child': .16,
 };
 const distance = 1.75;
