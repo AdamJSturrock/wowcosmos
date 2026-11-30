@@ -1,8 +1,8 @@
 // These placements group worlds by story connections. They do not represent distance.
 export const distantWorldPlacements = [
-  { id: 'nashabor', desktop: [.295, .192, .054], compact: [.248, .248, .055], gate: 'azeroth',
+  { id: 'nashabor', desktop: [.295, .192, .054], compact: [.180, .391, .055], gate: 'azeroth',
     note: 'Shown near Draenor and the Emerald Dream as a draenei refuge with abundant life. Its distance from Draenor is unknown.' },
-  { id: 'shargel', desktop: [.345, .192, .036], compact: [.381, .250, .043], gate: 'argus',
+  { id: 'shargel', desktop: [.345, .192, .036], compact: [.205, .129, .043], gate: 'argus',
     note: 'Shown with the draenei refuge worlds. The Legion ambushed the Genedar refugees here during their flight from Argus.' },
   { id: 'elunaria', desktop: [.327, .401, .043], compact: [.291, .364, .051], gate: 'elunaria',
     note: 'Shown by the Emerald Dream because it sheltered Eonar the Life-Binder. The playable route comes through Antorus.' },

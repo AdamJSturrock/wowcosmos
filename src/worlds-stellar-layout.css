@@ -180,6 +180,9 @@
     font-size: 9px;
   }
 
+  .stellar-omens-title { font-size: 10px; }
+  .stellar-omen { width: 18px; }
+
   [data-stellar='draenor-sun'] .stellar-caption,
   [data-stellar='argus-sun'] .stellar-caption,
   [data-world='niskara'] .worlds-story {
