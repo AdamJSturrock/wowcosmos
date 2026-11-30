@@ -8,7 +8,8 @@ import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
 import { coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
-import { libraryPath, merchandisePath } from './src/library-paths.js';
+import { renderVideosPage } from './scripts/videos-page.js';
+import { libraryPath, merchandisePath, videosPath } from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
@@ -73,6 +74,8 @@ createServer(async (request, response) => {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin));
     } else if (path === merchandisePath || path === merchandisePath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin));
+    } else if (path === videosPath || path === videosPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin));
     } else if (cover) {
       const edition = booksById.get(cover[1]);
       const variants = downloadableCover(edition) && await localCoverVariants(edition);
@@ -98,7 +101,7 @@ createServer(async (request, response) => {
       const { renderSocialCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderSocialCard(card, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
-    } else if (/^src\/[a-z-]+\.(css|js|mp3|webp)$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
+    } else if (/^src\/(?:audio-tours\/)?[a-z0-9-]+\.(css|js|mp3|webp)$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
       const buffer = await readFile(new URL(file, root));
       if (extension === 'mp3') {
         const audio = audioResponse(buffer, request.headers.range, { 'Content-Type': contentTypes.mp3 });

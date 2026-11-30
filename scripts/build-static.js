@@ -5,7 +5,8 @@ import { renderLibraryPage } from './library-pages.js';
 import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
 import { renderCoverVariants } from './library-cover-images.js';
 import { renderMerchandisePage } from './merchandise-page.js';
-import { bookPath, libraryPath, merchandisePath } from '../src/library-paths.js';
+import { renderVideosPage } from './videos-page.js';
+import { bookPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
@@ -19,12 +20,15 @@ const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'brand/', 'social/library/', 'covers/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/audio-tours/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
+const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
   ...sources.filter(asset => asset.isFile() && /^[a-z-]+\.(css|js|mp3|webp)$/.test(asset.name))
     .map(asset => `src/${asset.name}`),
+  ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
+    .map(asset => `src/audio-tours/${asset.name}`),
   ...brand.filter(asset => asset.isFile()).map(asset => `brand/${asset.name}`),
 ];
 await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(file, output))));
@@ -42,6 +46,7 @@ await Promise.all([
   writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex()),
   writeFile(new URL(atlasRedirectManifest.slice(1), output), JSON.stringify(legacyAtlasPaths)),
   writeFile(new URL(merchandisePath.slice(1) + 'index.html', output), renderMerchandisePage(origin)),
+  writeFile(new URL(videosPath.slice(1) + 'index.html', output), renderVideosPage(origin)),
   writeFile(new URL('_headers', output), '/covers/*\n  Cache-Control: public, max-age=86400\n'),
 ]);
 const covers = libraryBooks.filter(downloadableCover).values();

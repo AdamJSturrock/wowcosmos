@@ -139,7 +139,7 @@ body { background: var(--chrome-ink); }
   .map-shell[data-worlds="true"] .map-navigation .breadcrumbs,
   .map-navigation .map-brand > :is(.about-open, .collection-launch, .index-open),
   #place-lore-toggle,
-  .workspace:not([data-cinematic]) .map-shell:not(:has(.has-celestial-focus, .has-sky-events)) > .atlas-library {
+  .workspace:not([data-cinematic]) .map-shell:not(:has(.has-celestial-focus, .has-sky-events)) > :is(.atlas-library, .atlas-videos) {
     display: none;
   }
 

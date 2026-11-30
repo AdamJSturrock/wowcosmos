@@ -1,0 +1,114 @@
+{
+  "fall-of-lordaeron-tirisfal-crownlands.mp3": {
+    "hash": "3e5c63053e05385b0e011e9edc9994ed306d1f32352c4e7a548a4c632be3f810",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 325,
+    "bytes": 328558
+  },
+  "fall-of-lordaeron-andorhal-plague.mp3": {
+    "hash": "029de97a91646c72c537375225825895748e1db837463d0a6fcf0ec8270bd2f0",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 319,
+    "bytes": 314766
+  },
+  "fall-of-lordaeron-stratholme-marches.mp3": {
+    "hash": "be747eff867ab6ba53f9c5eebbdd4305e0977b294c4fb97ea6cb8c6ae040c452",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 344,
+    "bytes": 325215
+  },
+  "fall-of-lordaeron-undercity-throne.mp3": {
+    "hash": "f30cf456c33f975bcb02a8505652cc26311bbdcf7885057eda90e6211d02d77a",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 328,
+    "bytes": 334828
+  },
+  "fall-of-lordaeron-icecrown-throne.mp3": {
+    "hash": "3df696fbe99937dbdbe360db439040b984e860209a170b2c69d0cbaf2dd864bf",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 321,
+    "bytes": 334828
+  },
+  "ancient-kalimdor-maelstrom-scar.mp3": {
+    "hash": "27453ccaa96ff4185d536b239a64b73fa2812908b5846beb28661caa8ef1dccf",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 333,
+    "bytes": 358652
+  },
+  "ancient-kalimdor-kalimdor-surviving.mp3": {
+    "hash": "a3a848cdfd95fca78a7f9d4a248f2a07eed846816e43530d3c21903aea7dd73d",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 308,
+    "bytes": 301809
+  },
+  "ancient-kalimdor-ashenvale-canopy.mp3": {
+    "hash": "068a3011d74b346e13d3291800c4bcfddde0d1b38aff026aca4d688974fe644c",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 313,
+    "bytes": 321871
+  },
+  "ancient-kalimdor-hyjal-nordrassil.mp3": {
+    "hash": "ff3879f182ddd100976822626714b824c22b9c5c28222d78a9a74895f09beff9",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 321,
+    "bytes": 340679
+  },
+  "ancient-kalimdor-silithus-sands.mp3": {
+    "hash": "f8809dc2574314044ccb8c2717355f6a085577e95c3ea5223c544acef8af0f45",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 322,
+    "bytes": 341515
+  },
+  "stormwind-first-war-dark-portal.mp3": {
+    "hash": "e22db0373c1f33f739d385d520f1f3ce12d871120ddf846a552865b2dfbfae5a",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 295,
+    "bytes": 328558
+  },
+  "stormwind-first-war-karazhan-shadow.mp3": {
+    "hash": "03398f30c8dba38dede18b7cf2bf4638c23b5abf2213a04a5ea28b2eca1d6574",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 316,
+    "bytes": 331902
+  },
+  "stormwind-first-war-elwynn-roads.mp3": {
+    "hash": "6665b5e4151d5383a72a3eabe5b4ddfc7177379766d4190a404c772c50850f73",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 312,
+    "bytes": 303481
+  },
+  "stormwind-first-war-stormwind-reborn.mp3": {
+    "hash": "17f603021eb6be5badf145599a8e71f94fd31b7fee278290e2a222ac6952e895",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_multilingual_v2",
+    "chars": 323,
+    "bytes": 325215
+  }
+}

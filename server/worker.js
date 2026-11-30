@@ -19,7 +19,7 @@ export default {
     }
 
     const asset = await env.ASSETS.fetch(request);
-    if (!/^\/src\/[a-z-]+\.mp3$/.test(url.pathname) || asset.status !== 200) return asset;
+    if (!/^\/src\/(?:audio-tours\/)?[a-z0-9-]+\.mp3$/.test(url.pathname) || asset.status !== 200) return asset;
 
     const headers = new Headers(asset.headers);
     const range = request.headers.get('Range');

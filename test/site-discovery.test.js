@@ -4,14 +4,14 @@ import { libraryPaths } from '../scripts/library-catalog.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { productionOrigin } from '../scripts/social-pages.js';
-import { merchandisePath } from '../src/library-paths.js';
+import { merchandisePath, videosPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
 test('the sitemap lists every canonical atlas page without browser routing fragments', () => {
   const sitemap = siteDiscovery.get('/sitemap.xml').render(productionOrigin);
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
-  const expected = [...canonicalSocialEntries().map(socialPath), ...libraryPaths, merchandisePath, '/terms/', '/privacy/'].map(path => new URL(path, productionOrigin).href);
+  const expected = [...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, '/terms/', '/privacy/'].map(path => new URL(path, productionOrigin).href);
   assert.deepEqual(urls, expected);
   assert.equal(new Set(urls).size, urls.length);
   assert.ok(urls.includes('https://wowcosmos.com/classic/kalimdor/'));

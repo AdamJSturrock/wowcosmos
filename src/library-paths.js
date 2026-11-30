@@ -1,4 +1,5 @@
 export const libraryPath = '/library/';
+export const videosPath = '/videos/';
 export const merchandisePath = '/merchandise/';
 export const bookPath = id => libraryPath + id + '/';
 

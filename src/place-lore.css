@@ -63,7 +63,8 @@
 .map-shell {
   --lore-toggle-width: 88px;
   --library-toggle-width: 84px;
-  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + 12px);
+  --videos-toggle-width: 82px;
+  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + 18px);
 }
 .place-lore-dock {
   position: absolute;
@@ -246,20 +247,91 @@
 @media (pointer: coarse) { .lore-art-size { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .lore-art-size { transition: none; } }
 
+.atlas-videos.atlas-header-button,
 .atlas-library.atlas-header-button {
   position: absolute;
   z-index: 4;
   top: 17px;
-  right: calc(24px + var(--lore-toggle-width));
-  width: var(--library-toggle-width);
   gap: 6px;
   font-size: 12px;
   font-weight: 650;
 }
-.map-shell[data-worlds="true"] .atlas-library { height: var(--worlds-control-height); }
+.atlas-library.atlas-header-button {
+  right: calc(24px + var(--lore-toggle-width));
+  width: var(--library-toggle-width);
+}
+.atlas-videos.atlas-header-button {
+  right: calc(30px + var(--lore-toggle-width) + var(--library-toggle-width));
+  width: var(--videos-toggle-width);
+}
+.map-shell[data-worlds="true"] :is(.atlas-library, .atlas-videos) { height: var(--worlds-control-height); }
 .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library,
 .workspace[data-cinematic] .atlas-library { right: 18px; }
-.workspace[data-cinematic] .atlas-library { z-index: 42; }
+.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-videos,
+.workspace[data-cinematic] .atlas-videos { right: calc(24px + var(--library-toggle-width)); }
+.workspace[data-cinematic] :is(.atlas-library, .atlas-videos) { z-index: 42; }
+
+.lore-videos-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.lore-videos-header h3 { margin: 0; }
+.lore-videos-header a {
+  color: var(--chrome-accent);
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lore-videos .lore-video-list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 11px; }
+.lore-video-item {
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 7px;
+  background: var(--chrome-ink);
+  overflow: hidden;
+}
+.lore-video-item .yt-facade {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0c0914;
+  overflow: hidden;
+}
+.lore-video-item .yt-facade iframe { display: block; width: 100%; height: 100%; border: 0; }
+.lore-video-item .yt-play-button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #0c0914;
+  cursor: pointer;
+}
+.lore-video-item .yt-play-button img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lore-video-item .yt-play-badge {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0c091455;
+}
+.lore-video-item .yt-play-button:is(:hover, :focus-visible) .yt-play-badge { background: #0c091430; }
+.lore-video-meta { padding: 8px 10px 9px; }
+.lore-video-meta a {
+  display: block;
+  color: var(--chrome-text);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.32;
+  text-decoration: none;
+}
+.lore-video-meta a:hover { color: var(--chrome-accent); text-decoration: underline; }
+.lore-video-meta p { margin: 2px 0 0; color: var(--chrome-muted); font-size: 11px; }
+.place-lore-footer .lore-videos { margin-top: 0; }
 
 .lore-books ul { margin: 0; padding-left: 0; list-style: none; }
 .lore-books li + li { margin-top: 8px; }
@@ -270,11 +342,14 @@
 .place-lore-footer .lore-books { margin-top: 0; }
 
 @media (max-width: 780px) {
-  .map-shell { --library-toggle-width: 44px; }
+  .map-shell { --library-toggle-width: 44px; --videos-toggle-width: 44px; }
   .atlas-library.atlas-header-button { top: 10px; right: calc(16px + var(--lore-toggle-width)); }
-  .atlas-library span { display: none; }
+  .atlas-videos.atlas-header-button { top: 10px; right: calc(22px + var(--lore-toggle-width) + var(--library-toggle-width)); }
+  :is(.atlas-library, .atlas-videos) span { display: none; }
   .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library,
   .workspace[data-cinematic] .atlas-library { right: 10px; }
+  .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-videos,
+  .workspace[data-cinematic] .atlas-videos { right: calc(16px + var(--library-toggle-width)); }
 }
 
 @media (max-width: 370px) {

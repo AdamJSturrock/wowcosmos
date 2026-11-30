@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./src/region-soundtrack.css">
   <link rel="stylesheet" href="./src/timeline.css">
   <link rel="stylesheet" href="./src/cinematic-mode.css">
+  <link rel="stylesheet" href="./src/audio-tours.css">
   <link rel="stylesheet" href="./src/place-lore.css">
   <noscript><style>
     #location-lore[data-route] { display: block; position: static; max-height: none; margin-block: 1rem; }
@@ -98,7 +99,10 @@
         <div id="atlas-overflow" popover role="group" aria-label="Atlas options">
           <button type="button" data-open-directory aria-controls="index" aria-expanded="false">Directory</button>
           <button type="button" data-toggle-lore aria-controls="place-lore" aria-expanded="false">Lore</button>
+          <button type="button" data-open-audio-tours aria-controls="audio-tours-panel" aria-expanded="false">Audio Tours</button>
           <a href="/library/">Library</a>
+          <a href="/videos/">Videos</a>
+          <a href="/merchandise/">Merchandise</a>
           <button class="collection-launch" type="button" aria-haspopup="dialog" aria-controls="collection-book">Collections<span class="collection-count" aria-hidden="true" hidden></span></button>
           <button class="about-open" type="button" aria-haspopup="dialog" aria-controls="about-dialog">About WoWCosmos</button>
         </div>
@@ -156,6 +160,7 @@
           </div>
         </div>
       </div>
+      <a class="atlas-header-button atlas-videos" href="/videos/" aria-label="Lore Videos" title="Warcraft Lore Videos"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.75"/><path d="m6.75 6 3.5 2-3.5 2Z" fill="currentColor" stroke="none"/></svg><span>Videos</span></a>
       <a class="atlas-header-button atlas-library" href="/library/" aria-label="Library" title="Warcraft Lore Library"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13.5h12M3 11V3h2.5v8M7 11V3h2.5v8m2 0 1.7-.4L11.5 3l-1.7.4"/></svg><span>Library</span></a>
       <div class="place-lore-dock">
         <button id="place-lore-toggle" class="atlas-header-button" type="button" aria-controls="place-lore" aria-expanded="false">
@@ -173,6 +178,7 @@
           <div class="place-lore-content"></div>
           <button class="location-lore-open" data-open-location-lore type="button" aria-haspopup="dialog" aria-controls="location-lore">Read more lore</button>
           <div class="place-lore-footer">
+            <section class="lore-videos" hidden></section>
             <section class="lore-books" hidden></section>
             <section class="place-lore-references" hidden>
               <h3>Learn more</h3>
@@ -202,6 +208,51 @@
           </div>
         </aside>
       </div>
+      <div id="audio-tour-beacon" role="status" aria-live="polite" hidden>
+        <span class="audio-tour-beacon-dot" aria-hidden="true"></span>
+        <span class="audio-tour-beacon-step"></span>
+        <span class="audio-tour-beacon-place"></span>
+        <span class="audio-tour-beacon-title"></span>
+      </div>
+      <aside id="audio-tours-panel" aria-labelledby="audio-tours-heading" hidden>
+        <div class="audio-tours-picker">
+          <div class="audio-tours-header">
+            <div>
+              <p class="audio-tours-kicker">Guided Atlas Narration</p>
+              <h2 id="audio-tours-heading">Audio Tours</h2>
+              <p class="audio-tours-voice"></p>
+            </div>
+            <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Close Audio Tours">×</button>
+          </div>
+          <ul class="audio-tours-list"></ul>
+        </div>
+        <div class="audio-tours-player" hidden>
+          <div class="audio-tour-player-top">
+            <button type="button" class="audio-tour-back" data-audio-tour="back">← All tours</button>
+            <span class="audio-tour-progress"></span>
+            <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Close Audio Tours">×</button>
+          </div>
+          <h2 class="audio-tour-title"></h2>
+          <div class="audio-tour-stops" role="group" aria-label="Tour stops"></div>
+          <div class="audio-tour-stop-heading">
+            <p class="audio-tour-stop-place"></p>
+            <h3 class="audio-tour-stop-title"></h3>
+          </div>
+          <div class="audio-tour-captions" aria-live="polite"></div>
+          <div class="audio-tour-scrubber-row">
+            <span class="audio-tour-current">0:00</span>
+            <input class="audio-tour-scrubber" type="range" min="0" max="1000" value="0" aria-label="Seek narration">
+            <span class="audio-tour-duration">0:00</span>
+          </div>
+          <div class="audio-tour-controls">
+            <button type="button" data-audio-tour="prev" aria-label="Previous stop">‹ Prev</button>
+            <button type="button" data-audio-tour="play" aria-pressed="false">Play</button>
+            <button type="button" data-audio-tour="next" aria-label="Next stop">Next ›</button>
+            <label class="audio-tour-auto"><input type="checkbox" checked> Auto-advance</label>
+          </div>
+          <p class="audio-tour-status" role="status"></p>
+        </div>
+      </aside>
       <div class="tour-fade" aria-hidden="true"></div>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
       <div class="map-controls" aria-label="Map zoom">
@@ -234,6 +285,10 @@
         <button id="cinematic-open" type="button" aria-label="Start cinematic mode" title="Start cinematic mode">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke="none"/></svg>
           <span>Cinematic</span>
+        </button>
+        <button id="audio-tours-open" type="button" aria-label="Open Audio Tours" title="Guided Audio Tours" aria-controls="audio-tours-panel" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="3.5" height="6" rx="1.5"/><rect x="17.5" y="13" width="3.5" height="6" rx="1.5"/></svg>
+          <span>Audio Tours</span>
         </button>
         <button class="era-step era-step--previous" type="button" aria-label="Scroll to earlier eras" aria-controls="era-scroll" disabled><span aria-hidden="true">‹</span></button>
         <div id="era-scroll" class="era-scroll"><ol class="era-track"></ol></div>

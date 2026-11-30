@@ -17,9 +17,11 @@ import {
 import { initArtwork } from './artwork.js';
 import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
+import { createAudioTours } from './audio-tours.js';
 import { tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
+import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
 import { createLocationLoreDialog, locationPageTitle } from './location-lore.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
@@ -87,6 +89,24 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
 let currentDetail;
 let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
+const mobileAudioTours = atlasOverflow.querySelector('[data-open-audio-tours]');
+const audioTours = createAudioTours({
+  panel: document.querySelector('#audio-tours-panel'),
+  openButtons: [document.querySelector('#audio-tours-open')],
+  beacon: document.querySelector('#audio-tour-beacon'),
+  mapShell,
+  navigateStop(stop) {
+    followPath(stop.route, state.worlds);
+  },
+  onPlayingChange(playing) {
+    if (playing) updateSoundtrack(false);
+    else updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
+  },
+});
+mobileAudioTours.addEventListener('click', () => {
+  closeAtlasOverflow();
+  audioTours.open();
+});
 const shareElement = loreFooter.querySelector('.atlas-share');
 const share = createAtlasShare(shareElement, shareHash);
 const locationLoreElement = document.querySelector('#location-lore');
@@ -533,6 +553,7 @@ function setPlaceLore(open, moveFocus = true) {
   else {
     share.close();
     loreGallery.close();
+    resetVideoFacades(loreFooter.querySelector('.lore-videos'));
   }
   if (moveFocus) focusPlaceLore();
 }
@@ -576,6 +597,7 @@ function renderPlaceLore() {
   loreGallery.render(media);
   loreReferences.hidden = !media.references.length;
   renderLoreReferences(loreReferences.querySelector('.lore-references'), media.references);
+  renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id);
   renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
@@ -589,6 +611,11 @@ mobileLore.addEventListener('click', () => {
 });
 loreClose.addEventListener('click', () => setPlaceLore(false));
 lorePanel.addEventListener('click', event => {
+  const playButton = event.target.closest('.yt-play-button');
+  if (playButton) {
+    activateVideoFacade(playButton);
+    return;
+  }
   clickAction(event);
   if (!lorePanel.hidden && event.defaultPrevented) focusPlaceLore();
 });
@@ -725,7 +752,7 @@ function renderPage(reset = false, cinematicCut = false) {
   locationLoreDialog.update(socialDestination(shareHash()));
   if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
   renderPlaceLore();
-  updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
+  updateSoundtrack(!state.cinematic && !audioTours.isPlaying && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
   renderDetail();
   renderLegend();
@@ -1084,6 +1111,7 @@ const cinematic = createCinematicMode({
   shell: workspace,
   controls: tourControls,
   onStart() {
+    audioTours.stop();
     cinematicOrigin = { hash: atlasRoute(), view: globe.captureView(), worldsView: worldsScene.captureView(),
       directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();

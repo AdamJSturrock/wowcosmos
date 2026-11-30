@@ -1,7 +1,7 @@
-import { libraryPath, merchandisePath } from '../src/library-paths.js';
+import { libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
 
 export function renderCataloguePage({ page, head, assets = '', body }) {
-  const navigation = [['Atlas', '/'], ['Library', libraryPath], ['Merchandise', merchandisePath]];
+  const navigation = [['Atlas', '/'], ['Library', libraryPath], ['Videos', videosPath], ['Merchandise', merchandisePath]];
   return `<!doctype html>
 <html lang="en">
 <head>
