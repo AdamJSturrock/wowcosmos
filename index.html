@@ -214,7 +214,16 @@
       <p>Found something missing, broken, or wrong? <a href="https://github.com/AdamJSturrock/wowcosmos/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributions are welcome.</a></p>
     </div>
     <p class="about-attribution">WoWCosmos is an independent fan atlas. World of Warcraft and its artwork belong to Blizzard Entertainment.</p>
+    <button id="analytics-settings" class="analytics-settings" type="button" hidden>Analytics preferences</button>
   </dialog>
+  <aside id="analytics-notice" class="analytics-notice" aria-labelledby="analytics-heading" hidden>
+    <h2 id="analytics-heading">Optional analytics</h2>
+    <p>Google Analytics uses cookies to measure which atlas pages people visit. You can change your choice in About WoWCosmos.</p>
+    <div>
+      <button type="button" data-analytics-choice="declined">Decline</button>
+      <button type="button" data-analytics-choice="allowed">Allow analytics</button>
+    </div>
+  </aside>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>

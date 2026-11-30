@@ -1,4 +1,5 @@
 import './about.js';
+import { recordAtlasView } from './analytics.js';
 import { atlasUrl } from './atlas-url.js';
 import { atlasPath, socialDestination } from './social-catalog.js';
 import { routes, stops } from './travel.js';
@@ -638,6 +639,7 @@ function renderPage(reset = false, cinematicCut = false) {
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
   const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
+  if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
   renderPlaceLore();
   updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
