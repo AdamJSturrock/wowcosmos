@@ -188,7 +188,7 @@ export function focusFor(region, zone) {
   if (maelstrom) return maelstrom;
   const display = displayMapRegion(region, zone);
   if (display.standaloneChart || ((!zone || zone.id === region.id) && display.projection === 'plane')) {
-    return { point: chartPoint(flatMapExtent(display), .5, .5), scale: 1 };
+    return { point: chartPoint(flatMapExtent(display), ...(display.chartFocus || [.5, .5])), scale: 1 };
   }
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);

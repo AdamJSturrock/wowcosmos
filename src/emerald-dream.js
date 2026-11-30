@@ -9,6 +9,7 @@ const image = new URL('./emerald-dream-chart.webp', import.meta.url).href;
 export const emeraldDreamEcho = {
   id: 'emerald-dream-echo', name: 'Emerald Dream', subtitle: 'Realm of Life',
   description: 'An illustrative echo of Azeroth. Select the Ancient Bough to explore the mapped Dream around Amirdrassil.',
+  source: 'https://news.blizzard.com/en-us/article/24017021/take-flight-in-the-emerald-dream-with-dragonriding-updates',
   projection: 'globe',
   initialScale: .93,
   generatedChart: true,

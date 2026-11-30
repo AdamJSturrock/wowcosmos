@@ -1,3 +1,5 @@
+import { maelstromHallAnchor } from './retail-maelstrom.js';
+
 const classHallSource = 'https://news.blizzard.com/en-us/article/20243887/legion-preview-class-halls';
 const stormheimSource = 'https://news.blizzard.com/en-us/article/20328828/raid-preview-taking-on-the-trial-of-valor';
 const dalaran = 'dalaran-broken-isles';
@@ -55,7 +57,7 @@ const hallRecords = [
   {
     id: 'heart-of-azeroth', name: 'Heart of Azeroth', orderHallClass: 'Shaman',
     location: 'The Maelstrom', parent: 'the-maelstrom', fromDalaran: true,
-    artFile: 'WorldMap-MaelstromShaman.jpg', chartSize: [1000, 667],
+    artFile: 'WorldMap-MaelstromShaman.jpg', chartSize: [1000, 667], chartFocus: [.26, .525],
     description: 'The Earthen Ring’s refuge sits on the cliffs overlooking the Maelstrom. During Legion a portal near Dalaran’s flight master led here.',
     landmarks: [{ name: 'Storm’s Eye Overlook' }],
   },
@@ -100,7 +102,7 @@ export const legionHallCharts = [...orderHallCharts, helheim];
 export const stormheimRealms = ['skyhold', helheim.id];
 
 const anchoredMaelstromHall = { name: 'Heart of Azeroth · Shaman Order Hall', destination: 'heart-of-azeroth',
-  anchor: [.52, .30], showInTitle: true };
+  anchor: maelstromHallAnchor, showInTitle: true };
 
 const destination = ({ id, name }) => ({ name, destination: id });
 const returnNames = {
@@ -125,7 +127,7 @@ export const orderHallPortalLinks = {
   'the-wandering-isle': [{ name: 'Temple of Five Dawns', destination: 'temple-of-five-dawns' }],
   'eastern-plaguelands': [{ name: 'Sanctum of Light', destination: 'sanctum-of-light' }],
   'the-maelstrom': [anchoredMaelstromHall],
-  'the-maelstrom-rift': [{ name: 'Heart of Azeroth · Shaman Order Hall', destination: 'heart-of-azeroth' }],
+  'the-maelstrom-rift': [anchoredMaelstromHall],
   stormheim: [{ name: 'Skyhold · Halls of Valor', destination: 'skyhold' }, destination(helheim)],
   skyhold: [{ name: 'Stormheim', destination: 'stormheim' }, destination(helheim)],
   helheim: [{ name: 'Stormheim', destination: 'stormheim' }, { name: 'Skyhold · Halls of Valor', destination: 'skyhold' }],

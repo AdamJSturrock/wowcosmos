@@ -61,7 +61,7 @@ const additionalSightings = [
     'The chart places Aliothe’s forested homeworld toward Life, near the Emerald Dream.'],
   ['unnamed-iriktu-world', [.850,.861], [.924,.841], 'shadowlands',
     'Placed on the edge of Death because Irik-tu’s account survives in the Shadowlands, where Firim recorded it.'],
-  ['unnamed-khaliiq-world', [.822,.839], [.831,.927], 'shadowlands',
+  ['unnamed-khaliiq-world', [.842,.822], [.831,.927], 'shadowlands',
     'Placed near Death because Khaliiq recounts her mortal world from Maldraxxus.'],
   ['unnamed-murmur-world', [.794,.231], [.518,.272], 'outland',
     'The chart places this world on the Nether side because the Codex of Blood in Outland records the summoning.'],

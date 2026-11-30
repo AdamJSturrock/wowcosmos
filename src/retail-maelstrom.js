@@ -1,4 +1,4 @@
-import { kezanSurface, lostIslesAspect, lostIslesOutline, lostIslesSurface, riftSurface } from './maelstrom-surface-art.js';
+import { heartOfAzerothSurface, kezanSurface, lostIslesAspect, lostIslesOutline, lostIslesSurface, riftSurface } from './maelstrom-surface-art.js';
 
 const artwork = id => `https://wow.zamimg.com/images/wow/maps/enus/original/${id}.jpg`;
 const maelstromArt = new URL('./maelstrom-the-maelstrom.webp', import.meta.url).href;
@@ -19,6 +19,21 @@ export const maelstromRegion = {
   art: 'https://warcraft.wiki.gg/wiki/Maelstrom',
   image: maelstromArt,
 };
+
+const maelstromHallCenter = [.308, .466];
+const [maelstromLeft, maelstromTop, maelstromRight, maelstromBottom] = maelstromRegion.detailBounds;
+export const maelstromHallAnchor = [
+  (maelstromHallCenter[0] - maelstromLeft) / (maelstromRight - maelstromLeft),
+  (maelstromHallCenter[1] - maelstromTop) / (maelstromBottom - maelstromTop),
+];
+
+export function maelstromHallLayer(source, project) {
+  const image = heartOfAzerothSurface(source, true);
+  const [x, y] = project(...maelstromHallCenter);
+  const width = 35;
+  const height = width * image.height / image.width;
+  return { id: 'heart-of-azeroth', image, rect: [x - width / 2, y - height / 2, width, height], masked: true };
+}
 
 export const deepholm = {
   id: 'deepholm',

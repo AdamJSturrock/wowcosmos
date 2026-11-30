@@ -4,11 +4,52 @@ import { editions } from '../src/editions.js';
 import { availableAtExpansion, expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
 import { projectWorldLayout } from '../src/worlds-camera.js';
-import { sharedTerrainLinks } from '../src/distant-world-placements.js';
+import { distantWorldPlacements, sharedTerrainLinks } from '../src/distant-world-placements.js';
+import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { stellarLayout } from '../src/worlds-stellar-layout.js';
 import { hasCosmicPreview } from '../src/cosmic-previews.js';
+import { maelstromHallAnchor } from '../src/retail-maelstrom.js';
 
 const home = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+
+test('charted sightings open documented lore records', () => {
+  const records = new Map(distantWorldCatalog.map(record => [record.id, record]));
+  for (const { id } of distantWorldPlacements) {
+    const record = records.get(id);
+    assert.ok(record?.name && record.realm && record.description, id);
+    assert.ok(record.source?.[0] && record.source[1]?.startsWith('https://'), id);
+  }
+});
+
+test('Shadowlands and its nearby mortal worlds retain their separation through an orbit', () => {
+  const layout = {
+    azeroth: [.445, .423, .24],
+    shadowlands: [.783, .686, .123],
+    'unnamed-khaliiq-world': [.842, .822, .030],
+    'unnamed-iriktu-world': [.850, .861, .030],
+  };
+  for (const aspect of [.53, 1.48, 2.1]) {
+    for (let step = 0; step < 16; step++) {
+      const chart = projectWorldLayout(layout, { ...home, yaw: step * Math.PI / 8, pitch: .37 }, aspect);
+      for (const id of ['unnamed-khaliiq-world', 'unnamed-iriktu-world']) {
+        assert.equal(chart[id][3], chart.shadowlands[3]);
+        const scale = chart.shadowlands[2] / layout.shadowlands[2];
+        assert.ok(Math.abs(chart[id][0] - chart.shadowlands[0] - scale * (layout[id][0] - layout.shadowlands[0])) < 1e-12);
+      }
+    }
+  }
+});
+
+test('the Maelstrom approach and rift share the hall marker west of the vortex', () => {
+  const state = { catalog: editions.retail, edition: 'retail', expansion: expansionById.get('legion') };
+  const rift = editions.retail.zoneById.get('the-maelstrom-rift');
+  assert.ok(maelstromHallAnchor[0] < rift.anchor[0]);
+  for (const id of ['the-maelstrom', 'the-maelstrom-rift']) {
+    const hall = portalLinksFor(state, id).find(link => link.destination === 'heart-of-azeroth');
+    assert.deepEqual(hall?.anchor, maelstromHallAnchor);
+  }
+  assert.equal(editions.retail.regionById.get('telogrus-rift').standaloneChart, true);
+});
 
 test('shared-map sightings sit near their Legion charts in both Worlds layouts', () => {
   const worlds = { draenor: [.15, .20], argus: [.9, .12], 'invasion-aurinor': [.92, .57], 'invasion-val': [.08, .39] };

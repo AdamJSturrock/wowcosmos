@@ -516,17 +516,43 @@ function sphericalWorld() {
   return world === 'azeroth' || world === 'draenor' ? world : null;
 }
 
-function stageWorldHandoff(id, direction, hash) {
-  worldHandoff = { hash };
-  worldsScene.handoff(id, direction);
-  globeElement.dataset.handoff = direction;
-  globeElement.inert = true;
+function worldMarker() {
+  const region = state.catalog.regionById.get(state.region);
+  const world = state.region === emeraldDreamEcho.id ? emeraldDreamChart.id : region?.world || 'azeroth';
+  const plane = { Air: 'skywall', Fire: 'firelands', Water: 'throne-of-the-tides', Earth: 'deepholm' }[region?.element];
+  return worldsScene.marker([currentPlace()?.id, state.region, region?.mapParent, plane, world]);
 }
 
-function clearWorldHandoff() {
+function prepareWorldHandoff(hash) {
+  worldHandoff = { hash };
+  worldsElement.inert = true;
+  globeElement.inert = true;
+  return worldHandoff;
+}
+
+function stageWorldHandoff(handoff, marker, direction, spherical) {
+  worldsScene.handoff(marker.id, direction, spherical);
+  if (spherical) {
+    globeElement.dataset.handoff = direction;
+    return;
+  }
+  delete globeElement.dataset.handoff;
+  const [x, y] = marker.center;
+  const frame = [
+    { transform: 'scale(.34)', transformOrigin: `${x}px ${y}px`, opacity: 0 },
+    { transform: 'scale(1)', transformOrigin: `${x}px ${y}px`, opacity: 1 },
+  ];
+  handoff.animation = globeElement.animate(frame, {
+    duration: 630, easing: 'cubic-bezier(.42,0,.58,1)', fill: 'both',
+    direction: direction === 'closing' ? 'reverse' : 'normal',
+  });
+}
+
+function clearWorldHandoff(keepWorlds = false) {
+  worldHandoff?.animation?.cancel();
   worldHandoff = undefined;
   worldsScene.handoff();
-  worldsElement.hidden = !state.worlds;
+  worldsElement.hidden = !state.worlds && !keepWorlds;
   delete globeElement.dataset.handoff;
   globeElement.inert = false;
   globe.finishHandoff();
@@ -547,38 +573,44 @@ document.querySelector('#cosmic-forces-toggle').addEventListener('click', () => 
 });
 
 function departForWorlds() {
-  const id = sphericalWorld();
-  if (!id || globeElement.dataset.texture !== 'game' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (globeElement.dataset.texture !== 'game' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   worldsElement.hidden = false;
   refreshWorlds();
-  const pose = worldsScene.pose(id);
-  const hash = location.hash;
-  if (!globe.departWorld(pose, () => {
-    if (worldHandoff?.hash !== hash) return;
-    clearWorldHandoff();
+  const handoff = prepareWorldHandoff(location.hash);
+  const complete = () => {
+    if (worldHandoff !== handoff) return;
+    clearWorldHandoff(true);
     readPath(true);
-  })) {
-    worldsElement.hidden = true;
-    return false;
-  }
-  stageWorldHandoff(id, 'closing', hash);
+  };
+  Promise.resolve(worldsScene.ready()).then(() => {
+    if (worldHandoff !== handoff) return;
+    const marker = worldMarker();
+    if (!marker) return complete();
+    const id = sphericalWorld();
+    const pose = id === marker.id ? worldsScene.pose(id) : null;
+    const spherical = globe.departWorld(pose, complete);
+    stageWorldHandoff(handoff, marker, 'closing', spherical);
+    if (!spherical) handoff.animation.finished.then(complete).catch(() => {});
+  });
   return true;
 }
 
 function renderPage(reset = false, cinematicCut = false) {
   const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
-  const id = fromWorlds && sphericalWorld();
-  const pose = id && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldsScene.pose(id) : null;
+  const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
   renderPlaceLore();
   updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
   renderDetail();
   renderLegend();
-  worldsElement.hidden = !state.worlds && !pose;
+  worldsElement.hidden = !state.worlds && !marker;
   globeElement.hidden = state.worlds;
-  if (pose) stageWorldHandoff(id, 'opening', location.hash);
+  if (marker) {
+    prepareWorldHandoff(location.hash);
+    globeElement.dataset.handoff = 'preparing';
+  }
   mapShell.dataset.worlds = state.worlds;
   document.querySelector('.map-tools').hidden = state.worlds;
   renderPlacementTools();
@@ -592,24 +624,34 @@ function renderPage(reset = false, cinematicCut = false) {
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
-  updateMap(reset, fromWorlds, pose, cinematicCut);
+  updateMap(reset, fromWorlds, marker, cinematicCut);
 }
 
-function updateMap(reset = false, fromWorlds = false, pose, cinematicCut = false) {
+function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = false) {
   if (state.worlds) {
     refreshWorlds();
     return;
   }
-  globe.refresh();
-  if (reset) {
-    const region = state.catalog.regionById.get(state.region);
-    if (region) {
-      const place = currentPlace();
-      const { point, scale } = focusFor(region, place);
-      globe.focus(point, scale, fromWorlds, Boolean(!state.cinematic && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset),
-        pose, clearWorldHandoff, cinematicCut);
-    } else globe.focus(null, 1, fromWorlds, false, pose, clearWorldHandoff, cinematicCut);
+  const ready = globe.refresh();
+  if (!reset) return;
+  const region = state.catalog.regionById.get(state.region);
+  const place = currentPlace();
+  const { point, scale } = region ? focusFor(region, place) : { point: null, scale: 1 };
+  const keepDetail = Boolean(!state.cinematic && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset);
+  if (!marker) {
+    globe.focus(point, scale, fromWorlds, keepDetail, null, undefined, cinematicCut);
+    return;
   }
+  const handoff = worldHandoff;
+  const complete = () => { if (worldHandoff === handoff) clearWorldHandoff(); };
+  Promise.resolve(ready).then(() => requestAnimationFrame(() => {
+    if (worldHandoff !== handoff) return;
+    const id = sphericalWorld();
+    const pose = id === marker.id ? worldsScene.pose(id) : null;
+    stageWorldHandoff(handoff, marker, 'opening', Boolean(pose));
+    globe.focus(point, scale, true, keepDetail, pose, complete, !pose);
+    if (!pose) handoff.animation.finished.then(complete).catch(() => {});
+  }));
 }
 
 function buildRetailCatalog() {

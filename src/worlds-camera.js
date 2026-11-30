@@ -8,7 +8,10 @@ const depths = {
 };
 const distance = 1.75;
 const voidWorlds = ['karesh', 'predacea', 'telogrus-rift'];
-const voidDepth = -.61;
+const skyGroups = [
+  { ids: voidWorlds, depth: -.61 },
+  { ids: ['shadowlands', 'unnamed-khaliiq-world', 'unnamed-iriktu-world'], depth: depths.shadowlands },
+];
 const connectedWorlds = { 'telogrus-rift': 'karesh' };
 
 export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, aspect) {
@@ -29,18 +32,18 @@ export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, asp
   };
   const projected = Object.fromEntries(Object.entries(layout).map(([id, placement]) =>
     [id, project(placement, depths[id] ?? -.54)]));
-  const members = voidWorlds.filter(id => layout[id]);
-  if (!members.length) return projected;
-
-  // Orbit the Void region as one position. Its local chart faces the viewer,
-  // keeping the destinations legible even where the main chart is edge-on.
-  const centerX = members.reduce((sum, id) => sum + layout[id][0], 0) / members.length;
-  const centerY = members.reduce((sum, id) => sum + layout[id][1], 0) / members.length;
-  const [x, y, size, depth] = project([centerX, centerY, 1], voidDepth);
-  const scale = Math.max(.72 * zoom, Math.min(1.3 * zoom, size));
-  for (const id of members) {
-    const [left, top, diameter] = layout[id];
-    projected[id] = [x + (left - centerX) * scale, y + (top - centerY) * scale, diameter * scale, depth];
+  // Keep each local chart facing the viewer as its center orbits through the wider atlas.
+  for (const group of skyGroups) {
+    const members = group.ids.filter(id => layout[id]);
+    if (members.length < 2) continue;
+    const centerX = members.reduce((sum, id) => sum + layout[id][0], 0) / members.length;
+    const centerY = members.reduce((sum, id) => sum + layout[id][1], 0) / members.length;
+    const [x, y, size, depth] = project([centerX, centerY, 1], group.depth);
+    const scale = Math.max(.72 * zoom, Math.min(1.3 * zoom, size));
+    for (const id of members) {
+      const [left, top, diameter] = layout[id];
+      projected[id] = [x + (left - centerX) * scale, y + (top - centerY) * scale, diameter * scale, depth];
+    }
   }
   return projected;
 }

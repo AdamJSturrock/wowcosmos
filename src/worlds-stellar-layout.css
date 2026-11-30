@@ -6,8 +6,7 @@
   transform: translate(-50%, -50%);
 }
 
-.stellar-anchor[hidden], .has-sky-events > .stellar-anchor,
-.worlds-scene[data-handoff] > .stellar-anchor {
+.stellar-anchor[hidden], .has-sky-events > .stellar-anchor {
   display: none;
 }
 

@@ -31,17 +31,22 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let selected;
   let opener;
+  let anchor;
   let animation;
+  let fade;
+  const flight = { duration: 430, easing: 'cubic-bezier(.2,.72,.2,1)' };
 
-  function close(restoreFocus = false) {
+  function finishClose(restoreFocus) {
     if (!selected) return;
     const previous = selected;
     selected = undefined;
     animation?.cancel();
+    fade?.cancel();
     previous.stop?.();
     panel.hidden = true;
+    panel.inert = false;
     if (focus) {
-      owner.classList.remove('has-celestial-focus');
+      owner.classList.remove('has-celestial-focus', 'is-celestial-returning');
       for (const [node, inert] of siblings) node.inert = inert;
       siblings.clear();
     }
@@ -52,14 +57,49 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }
   }
 
+  function anchorTransform(origin) {
+    const target = surface.getBoundingClientRect();
+    const scale = Math.max(.04, origin.width / Math.max(1, target.width));
+    return `translate(${origin.left + (origin.width - target.width) / 2 - target.left}px, ${origin.top + (origin.height - target.height) / 2 - target.top}px) scale(${scale})`;
+  }
+
+  function close(restoreFocus = false, animate = restoreFocus, complete) {
+    if (!selected) return;
+    if (!focus || !animate || owner.hidden || motion.matches) {
+      finishClose(restoreFocus);
+      complete?.();
+      return;
+    }
+    if (panel.inert) return;
+    const origin = anchor?.getBoundingClientRect();
+    const from = getComputedStyle(surface).transform;
+    const opacity = getComputedStyle(panel).opacity;
+    animation?.cancel();
+    fade?.cancel();
+    owner.classList.add('is-celestial-returning');
+    panel.inert = true;
+    if (origin?.width && !visual.hidden) {
+      animation = surface.animate([{ transform: from }, { transform: anchorTransform(origin) }],
+        { ...flight, easing: 'cubic-bezier(.8,.28,.8,1)', fill: 'forwards' });
+    }
+    fade = panel.animate([{ opacity }, { opacity: 0 }], { ...flight, fill: 'forwards' });
+    fade.finished.then(() => {
+      finishClose(restoreFocus);
+      complete?.();
+    }).catch(() => {});
+  }
+
   function show(details, trigger) {
     const art = trigger?.querySelector('canvas, .stellar-comet-art, .stellar-sun, .stellar-omen') || trigger;
     const origin = focus && !motion.matches && art?.getBoundingClientRect();
     animation?.cancel();
+    fade?.cancel();
     selected?.stop?.();
     selected = details;
     opener = trigger;
+    anchor = art;
     panel.hidden = false;
+    panel.inert = false;
     panel.toggleAttribute('data-has-visual', Boolean(details.render));
     visual.hidden = !details.render;
     orbitCanvas.hidden = !details.orbits;
@@ -96,6 +136,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }
     actions.hidden = !actions.childElementCount;
     if (focus) {
+      owner.classList.remove('is-celestial-returning');
       owner.classList.add('has-celestial-focus');
       for (const node of owner.children) {
         if (node === panel || node.classList.contains('worlds-background') || siblings.has(node)) continue;
@@ -105,17 +146,20 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }
     if (details.render) {
       canvas.width = canvas.height = 540;
+      if (art instanceof HTMLCanvasElement && art.width && art.height) {
+        const scale = 540 / Math.max(art.width, art.height);
+        const width = art.width * scale, height = art.height * scale;
+        canvas.getContext('2d').drawImage(art, (540 - width) / 2, (540 - height) / 2, width, height);
+      }
       details.render(canvas, orbitCanvas);
       if (origin?.width) {
-        const target = surface.getBoundingClientRect();
-        const scale = Math.max(.04, origin.width / Math.max(1, target.width));
         animation = surface.animate([
-          { transform: `translate(${origin.left + (origin.width - target.width) / 2 - target.left}px, ${origin.top + (origin.height - target.height) / 2 - target.top}px) scale(${scale})`, opacity: .55 },
-          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-        ], { duration: 430, easing: 'cubic-bezier(.2,.72,.2,1)' });
+          { transform: anchorTransform(origin) }, { transform: 'none' },
+        ], flight);
         animation.finished.then(() => { if (selected === details) details.refresh?.(); }).catch(() => {});
       }
     }
+    if (focus && !motion.matches) fade = panel.animate([{ opacity: 0 }, { opacity: 1 }], flight);
     onChange(details.id);
     heading.focus({ preventScroll: true });
   }

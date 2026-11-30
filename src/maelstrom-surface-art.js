@@ -21,6 +21,20 @@ export function lostIslesOutline() {
 
 export const lostIslesAspect = lostIslesCrop[2] / lostIslesCrop[3];
 
+const hallCliffs = 'M284 85L301 95 309 103 316 93 326 92 338 100 342 117 365 148 376 155 365 177 373 193 368 202 371 215 361 234 351 252 353 270 361 285 356 300 341 312 342 329 352 349 348 362 355 383 348 398 350 413 337 424 345 438 344 462 367 467 377 460 392 464 397 481 389 504 394 516 380 536 363 550 370 570 359 584 350 588 341 606 328 615 310 606 291 604 278 595 272 579 255 569 249 551 252 516 231 534 215 540 191 564 166 575 146 594 120 584 145 565 158 546 171 528 188 516 198 500 211 496 194 485 170 475 154 462 153 449 167 429 177 413 187 391 201 380 187 378 175 383 162 378 144 383 122 377 143 368 167 368 180 360 181 347 193 324 211 316 222 306 231 274 225 252 219 230 226 216 222 202 231 191 250 185 266 185 275 169 274 144 282 128 290 116 291 105Z';
+
+export function heartOfAzerothSurface(source, crop) {
+  const [left, top, width, height] = crop ? [117, 80, 285, 540] : [0, 0, 1000, 667];
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const paint = canvas.getContext('2d');
+  paint.translate(-left, -top);
+  paint.clip(new Path2D(hallCliffs));
+  paint.drawImage(source, 0, 0, 1000, 667);
+  return canvas;
+}
+
 function cropArt(source, [left, top, width, height]) {
   const canvas = document.createElement('canvas');
   canvas.width = width;

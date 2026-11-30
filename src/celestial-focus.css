@@ -13,7 +13,8 @@
   background: radial-gradient(ellipse at 42% 45%, #0a142040 5%, #050912cf 94%);
   cursor: auto;
 }
-.worlds-scene.has-celestial-focus > :not(.worlds-background, .celestial-focus),
+.worlds-scene.has-celestial-focus > :not(.worlds-background, .celestial-focus) { transition: opacity 430ms ease; }
+.worlds-scene.has-celestial-focus:not(.is-celestial-returning) > :not(.worlds-background, .celestial-focus) { opacity: 0; }
 .worlds-scene.has-sky-events > :is(.worlds-body, .worlds-sun, .worlds-moon, .worlds-observatory, .worlds-portal) { visibility: hidden; }
 .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > :is(.map-title, .map-navigation, .map-controls, .place-lore) { visibility: hidden; }
 .celestial-focus > .celestial-close {

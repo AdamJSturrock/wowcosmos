@@ -163,7 +163,7 @@ export function drawMoon(canvas, { pixels, rim, mapWidth = width, mapHeight = he
 }
 
 export function createMoonInspector(canvas, reducedMotion, {
-  maxSize = 490, autoRotate = true, loadSurface = loadMoonSurface, drawSurface = drawMoon,
+  maxSize = 490, autoRotate = true, loadSurface = loadMoonSurface, drawSurface = drawMoon, onZoomOut,
 } = {}) {
   const view = { yaw: 0, pitch: 0, zoom: 1 };
   let active = false;
@@ -217,6 +217,10 @@ export function createMoonInspector(canvas, reducedMotion, {
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
 
   function change(dx, dy, zoom = 1) {
+    if (zoom < 1 && view.zoom === .55 && onZoomOut) {
+      onZoomOut();
+      return;
+    }
     stop();
     view.yaw = (view.yaw + dx) % tau;
     view.pitch = clamp(view.pitch + dy, -1.47, 1.47);
@@ -289,7 +293,6 @@ export function createMoonInspector(canvas, reducedMotion, {
       const current = ++request;
       active = true;
       texture = undefined;
-      frames.get(canvas)?.context.clearRect(0, 0, canvas.width, canvas.height);
       sunlight = light;
       Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
       loadSurface(id).then(surface => {

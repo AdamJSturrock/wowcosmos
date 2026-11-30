@@ -569,6 +569,7 @@ button { cursor: pointer; }
   --realm-atmosphere: url('./telogrus-sky.webp');
   --realm-overlay: radial-gradient(ellipse at 70% 55%, #6123af3d, transparent 45%);
 }
+[data-realm="karesh"] .globe-sky-space { opacity: 0; }
 [data-realm="skyhold"] {
   --realm-light: #f6dea9;
   --realm-atmosphere: radial-gradient(ellipse at 53% 16%, #d4ac6d56, transparent 63%);

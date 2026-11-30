@@ -324,6 +324,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   let cleavedWorldPainter;
   const inspector = createMoonInspector(detail.canvas, reducedMotion, {
     maxSize: 800,
+    onZoomOut: () => detail.close(true),
     loadSurface(id) {
       if (id === 'unnamed-corrupted-world') {
         cleavedWorldPainter ??= import('./cleaved-world.js').then(({ createCleavedWorldPainter }) => createCleavedWorldPainter());
@@ -360,7 +361,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const id = hash.match(moonPath)?.[1];
     if (id === detail.id) return;
     if (!id) {
-      if (moons.some(moon => moon.id === detail.id)) detail.close();
+      if (moons.some(moon => moon.id === detail.id)) detail.close(false, true);
       return;
     }
     const body = satellites.find(moon => moon.id === id);
@@ -424,8 +425,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       openChart: hasChart ? {
         label: 'Explore Elunaria’s approach',
         select() {
-          detail.close();
-          onSelect(map);
+          detail.close(false, true, () => onSelect(map));
         },
       } : undefined,
       rotatable, stop: rotatable ? inspector.close : undefined, refresh: rotatable ? inspector.refresh : undefined,
@@ -496,6 +496,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   let lastTime;
   let lastBackground;
   let preparedScene;
+  let sceneReady;
   let positions;
   let lastStrands = -Infinity;
   let showRiftRoutes = false;
@@ -690,7 +691,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         return rift.ready;
       });
       if (edition === 'retail') previews.push(loadDistantWorldThumbnails());
-      Promise.allSettled([...previews, ...moonLoads, ...invasionArt, ...titans.filter(titan => !titan.button.hidden).map(titan => titan.ready)]).then(() => {
+      sceneReady = Promise.allSettled([...previews, ...moonLoads, ...invasionArt, ...titans.filter(titan => !titan.button.hidden).map(titan => titan.ready)]).then(() => {
         if (preparedScene !== sceneKey) return;
         element.setAttribute('data-scene-ready', '');
         syncMotion();
@@ -830,6 +831,19 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       signal.addEventListener('abort', () => { if (motion === cinematicMotion) cinematicMotion = undefined; }, { once: true });
     },
     openCosmology: relations.open,
+    ready: () => sceneReady,
+    marker(ids) {
+      if (!element.hasAttribute('data-scene-ready')) return null;
+      const stars = [...element.querySelectorAll('[data-stellar]')].map(button => ({ id: button.dataset.stellar, button }));
+      const markers = [...objects, ...stars];
+      for (const id of ids) {
+        const target = markers.find(body => body.id === id && !body.button.hidden && !body.button.disabled);
+        if (!target) continue;
+        const [x, y] = positions[id];
+        return { id, center: [x * element.clientWidth, y * element.clientHeight] };
+      }
+      return null;
+    },
     pose(id) {
       const body = bodies.find(body => body.id === id);
       if (!element.hasAttribute('data-scene-ready') || !body?.view || body.button.disabled) return null;
@@ -843,10 +857,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         light: directions.get(id),
       };
     },
-    handoff(id, direction) {
+    handoff(id, direction, spherical = false) {
       const pivot = positions?.[id];
       if (direction && pivot) {
-        for (const body of [...objects, { id: 'outland', button: nether }, { id: 'twisting-nether', button: netherName }]) {
+        const stars = [...element.querySelectorAll('.stellar-anchor')].map(button => ({
+          id: button.dataset.stellar || button.dataset.comet || 'shadowmoon-omens', button,
+        }));
+        for (const body of [...objects, ...stars, { id: 'outland', button: nether }, { id: 'twisting-nether', button: netherName }]) {
           const point = positions[body.id];
           body.button.style.setProperty('--departure-x', `${(point[0] - pivot[0]) * element.clientWidth * 2.3}px`);
           body.button.style.setProperty('--departure-y', `${(point[1] - pivot[1]) * element.clientHeight * 2.3}px`);
@@ -855,7 +872,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       }
       if (direction) element.dataset.handoff = direction;
       else delete element.dataset.handoff;
-      for (const body of bodies) body.button.toggleAttribute('data-handoff', body.id === id);
+      for (const body of bodies) body.button.toggleAttribute('data-handoff', spherical && body.id === id);
       element.inert = Boolean(direction);
     },
     refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic = false } = {}) {

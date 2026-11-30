@@ -386,13 +386,12 @@
 
 /* Keep nearby bodies in the same scene as the camera closes in. */
 .worlds-scene[data-handoff] { pointer-events: none; }
-.worlds-scene[data-handoff]:not([hidden]) { animation: none; }
-.worlds-scene[data-handoff] :is(.worlds-body:not([data-handoff]),.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label) {
+.worlds-scene[data-handoff] :is(.worlds-body:not([data-handoff]),.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.stellar-anchor,.nether-body-layer) {
   animation: worlds-dolly 630ms cubic-bezier(.42,0,.58,1) both;
   transition: none;
 }
 .worlds-scene[data-handoff] .worlds-connections { animation: strands-dolly 630ms ease both; }
-.worlds-scene[data-handoff='closing'] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.worlds-connections) {
+.worlds-scene[data-handoff='closing'] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.worlds-connections,.stellar-anchor,.nether-body-layer) {
   animation-direction: reverse;
 }
 .worlds-body[data-handoff] { visibility: hidden; transition: none; }
@@ -416,6 +415,14 @@
 }
 
 .globe-view[data-handoff] { background: transparent; }
+.globe-view[data-handoff='preparing'] { visibility: hidden; }
+.map-shell:has(.globe-view[data-handoff='preparing']) > :is(.map-title,.place-lore,.map-controls,.map-tools) { visibility: hidden; }
+.map-shell:has(.worlds-scene[data-handoff='opening']) > :is(.map-title,.place-lore,.map-controls,.map-tools) {
+  animation: world-markers-handoff 630ms ease both;
+}
+.map-shell:has(.worlds-scene[data-handoff='closing']) > :is(.map-title,.place-lore,.map-controls,.map-tools) {
+  animation: world-markers-handoff 630ms ease both reverse;
+}
 .globe-view[data-handoff] .globe-sky { transition: none; }
 .globe-view[data-handoff] .globe-sky-space { opacity: 0; }
 .globe-view[data-handoff='opening'][data-sky='nether'] .globe-sky-nether {
@@ -618,7 +625,7 @@
 .worlds-scene.has-sky-events > :is(.worlds-rift,.worlds-camera-reset,.worlds-connections) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .worlds-nether-art { animation: none; }
-  .worlds-scene[data-handoff] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.worlds-connections) { animation: none; }
+  .worlds-scene[data-handoff] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.worlds-connections,.stellar-anchor,.nether-body-layer) { animation: none; }
 }
 .worlds-cosmology .cosmology-element {
   display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 72px;
@@ -761,4 +768,3 @@
     visibility: hidden;
   }
 }
-\n.celestial-focus > .celestial-close { position: static; width: auto; height: auto; }\n
