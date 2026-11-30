@@ -139,10 +139,11 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     node.hidden = true;
     element.append(node);
   }
-  return function positionStellarLayout(positions, unit, available, retail) {
+  return function positionStellarLayout(positions, unit, available, retail, cinematic) {
     for (const { id, node, world } of markers) {
       const [x, y, size] = positions[id];
-      node.hidden = !retail || Boolean(world && !available.has(world)) || x < .02 || x > .985 || y < .03 || y > .975;
+      const nearEdge = x < .02 || x > .985 || y < .03 || y > .975;
+      node.hidden = !retail || Boolean(world && !available.has(world)) || (!cinematic && nearEdge);
       if (node.hidden) continue;
       node.toggleAttribute('data-east-edge', x > .87);
       node.toggleAttribute('data-west-edge', x < .13);

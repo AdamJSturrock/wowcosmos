@@ -61,7 +61,7 @@ export function addEverdrifter(scene, onSelect) {
   let elapsed = 0;
   let previousClock;
 
-  function move(clock, width, height, unit, compact, enabled, project) {
+  function move(clock, width, height, unit, compact, enabled, cinematic, project) {
     if (!enabled) {
       node.hidden = true;
       previousClock = undefined;
@@ -73,7 +73,7 @@ export function addEverdrifter(scene, onSelect) {
     previousClock = clock;
     const { placement, bank, wakeAngle, wakeOpacity } = everdrifterPose(elapsed, compact);
     const [x, y, diameter] = project(placement);
-    node.hidden = x < .045 || x > .955 || y < .055 || y > .945;
+    node.hidden = !cinematic && (x < .045 || x > .955 || y < .055 || y > .945);
     node.style.setProperty('--uluu-x', `${x * width}px`);
     node.style.setProperty('--uluu-y', `${y * height}px`);
     node.style.setProperty('--uluu-size', `${Math.max(compact ? 27 : 34, Math.min(compact ? 38 : 52, unit * diameter))}px`);

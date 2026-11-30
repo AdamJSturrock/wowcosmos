@@ -561,10 +561,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   let positions;
   let lastStrands = -Infinity;
   let showRiftRoutes = false;
+  let cinematic = false;
   let cinematicMotion;
   const nextDraw = new Map();
 
-  function refreshBrowser(cinematic) {
+  function refreshBrowser() {
     const moveTo = id => trigger => onSelect(id, trigger);
     const destinations = choices.filter(({ id }) => available.has(id)).map(({ id, name, story }) => ({
       id, name, subtitle: id === 'skywall' ? (edition === 'forever' ? story : 'Elemental Plane of Air') : story,
@@ -754,15 +755,16 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const aspect = width / height;
     positions = projectWorldLayout(layout, projection, aspect);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
-    moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable, ([x, y, size]) => {
+    moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable, cinematic, ([x, y, size]) => {
       const [originX, originY] = layout.azeroth;
       const [spacingX, spacingY] = hasRealmLayout ? framing.spacing : [1, 1];
       const placement = [originX + (x - originX) * spacingX, originY + (y - originY) * spacingY, size];
       return projectWorldLayout({ azeroth: layout.azeroth, uluu: placement }, projection, aspect).uluu;
     });
     moveEverdrifter();
-    positionStars(positions, unit, available, edition === 'retail');
-    comets.position(positions, unit, available, edition === 'retail');
+    // The cinematic viewport clips the artwork, including glows and trails.
+    positionStars(positions, unit, available, edition === 'retail', cinematic);
+    comets.position(positions, unit, available, edition === 'retail', cinematic);
     if (!sunPainted) {
       drawBody(sunArt, 'sun');
       sunPainted = true;
@@ -1009,10 +1011,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       for (const body of bodies) body.button.toggleAttribute('data-handoff', spherical && body.id === id);
       element.inert = Boolean(direction);
     },
-    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic = false, showEverdrifter = false } = {}) {
+    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic: nextCinematic = false, showEverdrifter = false } = {}) {
       const previousEdition = edition;
       const previousWorlds = [...available].join('/');
       edition = nextEdition;
+      cinematic = nextCinematic;
       everdrifterAvailable = showEverdrifter;
       availableLore = new Set(loreDestinations);
       available = new Set(availableWorlds ?? (edition === 'retail' ? choices.filter(world => world.id !== 'skywall').map(world => world.id) : ['azeroth']));
@@ -1037,7 +1040,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       const skywall = bodies.find(body => body.id === 'skywall');
       skywall.button.querySelector('.worlds-story').textContent = edition === 'forever'
         ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air';
-      refreshBrowser(cinematic);
+      refreshBrowser();
       resize();
       syncInspector(cinematic || element.hidden ? '' : location.hash);
     },

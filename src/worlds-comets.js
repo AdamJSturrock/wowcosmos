@@ -128,10 +128,11 @@ export function addWorldsComets(element, detail, motion) {
     return { comet, button, art };
   });
   return {
-    position(positions, unit, available, retail) {
+    position(positions, unit, available, retail, cinematic) {
       for (const { comet, button, art } of markers) {
         const [x, y, size] = positions[comet.id];
-        button.hidden = !retail || !available.has(comet.gate) || x < .02 || x > .985 || y < .04 || y > .969;
+        const nearEdge = x < .02 || x > .985 || y < .04 || y > .969;
+        button.hidden = !retail || !available.has(comet.gate) || (!cinematic && nearEdge);
         if (button.hidden) continue;
         button.style.setProperty('--stellar-x', x * 100 + '%');
         button.style.setProperty('--stellar-y', y * 100 + '%');
