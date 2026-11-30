@@ -55,6 +55,7 @@
 .place-lore nav a:is(:hover, :focus-visible) { border-color: #ba9c66; background: #2c383f; }
 .place-lore nav a span { color: #d9b77f; font-size: 16px; }
 .place-lore-footer { display: grid; gap: 8px; margin-top: 14px; }
+.place-lore-source { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .place-lore-source:empty { display: none; }
 .place-lore-source a { color: #e7c891; font-size: 11px; text-decoration: underline; }
 .workspace[data-cinematic] .place-lore, .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) .place-lore { display: none; }

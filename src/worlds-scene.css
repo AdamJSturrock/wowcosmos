@@ -557,14 +557,18 @@
   position: absolute;
   z-index: 26;
   width: max-content;
-  pointer-events: none;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
   transform: translate(-50%, -50%);
-  color: #ded0fc;
+  color: var(--chrome-accent);
   font: 600 clamp(8px, 1.1vw, 12px)/1.2 var(--title, Georgia, serif);
   letter-spacing: .13em;
   text-transform: uppercase;
   text-shadow: 0 1px 4px #080510, 0 0 12px #6550a2;
 }
+.worlds-nether-label:is(:hover, :focus-visible) { background: var(--chrome-raised); color: var(--chrome-text); }
 .worlds-scene.has-sky-events > :is(.worlds-nether, .worlds-nether-label, .nether-body-layer) { visibility: hidden; }
 
 @keyframes nether-perimeter {
@@ -716,7 +720,10 @@
   border-color: var(--chrome-focus); background: var(--chrome-hover);
 }
 .celestial-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.celestial-actions a { color: var(--chrome-accent); font-size: .78rem; }
+.celestial-sources { margin-top: 12px; }
+.celestial-sources h3 { margin: 0; color: var(--chrome-text); font-size: .78rem; }
+.celestial-sources ul { display: grid; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
+.celestial-sources a { color: var(--chrome-accent); font-size: .78rem; text-decoration: underline; text-underline-offset: 2px; }
 .celestial-relationship {
   margin: 9px 0 12px;
   padding: 7px 0 0 10px;

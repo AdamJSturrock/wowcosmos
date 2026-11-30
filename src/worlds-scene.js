@@ -294,6 +294,15 @@ const azerothSunLore = {
   render: canvas => drawBody(canvas, 'sun'),
 };
 
+const twistingNetherLore = {
+  id: 'twisting-nether', name: 'Twisting Nether', category: 'Cosmic realm',
+  description: 'The Twisting Nether is a magical realm that touches many worlds. Sargeras used it to imprison demons, and the Burning Legion used portals to reach worlds across the cosmos.',
+  sources: [
+    ['Warcraft Chronicle, Volume I · Cosmology plate', 'https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf'],
+    ['Warcraft III manual · The Origin of the Burning Legion', 'https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf'],
+  ],
+};
+
 export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore) {
   element.classList.add('worlds-scene');
   const background = document.createElement('canvas');
@@ -314,10 +323,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const netherWorlds = createUnknownNetherBodies(element, { detail, onCompare: () => titanAtlas.choose('pale-lady'), canCompare: canCompareMoons });
   netherAtmosphere.append(netherArt);
   element.append(netherWorlds.element);
-  const netherName = document.createElement('span');
+  const netherName = document.createElement('button');
+  netherName.type = 'button';
   netherName.className = 'worlds-nether-label';
-  netherName.textContent = 'Twisting Nether';
+  netherName.textContent = twistingNetherLore.name;
   netherName.hidden = true;
+  netherName.addEventListener('click', () => detail.show(twistingNetherLore, netherName));
   nether.append(netherAtmosphere);
   element.append(nether, netherName);
 
@@ -549,6 +560,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     }));
     const entries = [
       ...destinations,
+      ...(available.has('outland') ? [{
+        id: twistingNetherLore.id, name: twistingNetherLore.name, group: 'nether',
+        subtitle: twistingNetherLore.category, select: trigger => detail.show(twistingNetherLore, trigger),
+      }] : []),
       { id: 'sun', name: 'Sun', group: 'azeroth', subtitle: 'Star of Azeroth', select: trigger => detail.show(azerothSunLore, trigger) },
       ...moons.map(info => ({
         id: info.id, name: info.name, group: 'azeroth', subtitle: 'Moon of Azeroth', select: trigger => selectMoon(info, trigger),

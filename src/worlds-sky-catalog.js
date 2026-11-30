@@ -1,4 +1,7 @@
 const darkPortal = ['Beyond the Dark Portal, chapter 16', 'https://www.simonandschuster.com/books/World-of-Warcraft-Beyond-the-Dark-Portal/Aaron-Rosenberg/WORLD-OF-WARCRAFT/9781668289594'];
+export const outlandSkyLoreSource = ['Beyond the Dark Portal, p. 418', darkPortal[1]];
+export const mardumSkyImage = ['Mardum’s sky in-game', 'https://wow.zamimg.com/uploads/screenshots/normal/569962-.jpg'];
+
 const doomOfKaresh = ['The Doom of K’aresh, chapter 3', 'https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blte78b568064cc8b3e/686741316616e57623594461/WOW_Karesh_EN.pdf?pubDate=20250708'];
 const bloodTies = ['Blood Ties, Christie Golden', 'https://www.penguinrandomhouse.com/books/538376/blood-ties-world-of-warcraft-midnight-by-christie-golden/'];
 const illidan = ['Illidan, William King', 'https://www.penguinrandomhouse.com/books/251956/world-of-warcraft-illidan-by-william-king/'];
@@ -56,7 +59,7 @@ const catalog = [
     label: 'Sightings',
     entries: [
       ['The skies of Mardum', 'A large green planet fills part of Mardum’s sky, behind a band of debris. Three smaller bodies and a golden point are shown to either side. Their identities and distances are unknown.',
-        [['Demon Hunter starting experience', 'https://worldofwarcraft.blizzard.com/en-us/news/20231211/becoming-illidari-a-look-at-the-demon-hunter'], ['In-game Mardum screenshot', 'https://wow.zamimg.com/uploads/screenshots/normal/569962-.jpg']], 'mardum-sky'],
+        [['Demon Hunter starting experience', 'https://worldofwarcraft.blizzard.com/en-us/news/20231211/becoming-illidari-a-look-at-the-demon-hunter'], mardumSkyImage], 'mardum-sky'],
       ['A sailor’s constant star', 'The Lost Sailors’ Memorial in Drustvar tells of a sailor who follows a star to navigate at sea. Its name is unknown.',
         [['Lost Sailors’ Memorial', 'https://warcraft.wiki.gg/wiki/Lost_Sailors%27_Memorial']]],
       ['Uldum’s star orbs', 'The Chamber of the Stars holds orbs named for the Morning Star, Evening Star, North Star and Shooting Star. Their astronomical counterparts are unknown.',

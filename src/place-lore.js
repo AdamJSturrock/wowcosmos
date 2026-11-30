@@ -1,3 +1,5 @@
+import { mardumSkyImage } from './worlds-sky-catalog.js';
+
 const blizzard = id => `https://worldofwarcraft.blizzard.com/en-us/news/${id}`;
 const guide = (name, id, entries) => entries.map(([key, lead, note, nearby]) =>
   [key, { lead, note, nearby: nearby || [], source: { name, url: blizzard(id) } }]);
@@ -131,6 +133,7 @@ const entries = new Map([
     lead: 'Sargeras created Mardum to imprison demons and later shattered it across the Twisting Nether.',
     note: 'The Illidari recovered the Sargerite Keystone here. It can open portals to Legion worlds. Beyond the debris, an unidentified green planet is visible in the sky.',
     nearby: ['argus', 'niskara'],
+    references: [{ name: mardumSkyImage[0], url: mardumSkyImage[1] }],
     source: { name: 'Blizzard’s Illidari walkthrough', url: 'https://worldofwarcraft.blizzard.com/en-us/news/20245589/being-illidari-the-way-out-is-the-way-through' },
   }],
   ['dreadscar-rift', {

@@ -474,7 +474,7 @@ function renderPlaceLore() {
   const place = currentPlace();
   const id = place?.id || (state.worlds ? 'worlds' : 'azeroth');
   const region = catalog.regionById.get(place?.region);
-  const { lead, note, source, nearby } = placeLore(id, place);
+  const { lead, note, source, references = [], nearby } = placeLore(id, place);
   const available = item => item && item.id !== id && availableAtExpansion(expansion, item.region || item.id);
   function link(next) {
     const kind = next.id === 'azeroth' ? 'world' : !next.region ? 'region' : next.kind === 'capital' ? 'city' : 'zone';
@@ -503,8 +503,9 @@ function renderPlaceLore() {
     ${landmarks.length ? `<section><h3>On this map</h3><ul>${landmarks.map(item =>
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${exploration}`;
-  loreFooter.querySelector('.place-lore-source').innerHTML =
-    source ? external(source.url, source.name) : place?.art ? external(place.art, 'Published map') : '';
+  const mapSource = source || (place?.art ? { name: 'Published map', url: place.art } : null);
+  loreFooter.querySelector('.place-lore-source').innerHTML = [mapSource, ...references].filter(Boolean)
+    .map(({ name, url }) => external(url, name)).join('');
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
   lastLorePlace = loreLocation;

@@ -14,6 +14,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       <p class="celestial-note" hidden></p>
       <div class="celestial-relationship" hidden><small>Possible match · Unconfirmed</small><p></p><button type="button"></button></div>
       <div class="celestial-actions"></div>
+      <div class="celestial-sources" hidden><h3>Sources</h3><ul></ul></div>
     </div>`;
   owner.append(panel);
 
@@ -27,6 +28,8 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const relation = panel.querySelector('.celestial-relationship');
   const compare = relation.querySelector('button');
   const actions = panel.querySelector('.celestial-actions');
+  const sources = panel.querySelector('.celestial-sources');
+  const sourceList = sources.querySelector('ul');
   const siblings = new Map();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let selected;
@@ -126,15 +129,19 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       button.addEventListener('click', details.openChart.select);
       actions.append(button);
     }
+    actions.hidden = !actions.childElementCount;
+    sourceList.replaceChildren();
     for (const [label, url] of details.sources || (details.source ? [details.source] : [])) {
+      const item = document.createElement('li');
       const link = document.createElement('a');
       link.textContent = label;
       link.href = url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      actions.append(link);
+      item.append(link);
+      sourceList.append(item);
     }
-    actions.hidden = !actions.childElementCount;
+    sources.hidden = !sourceList.childElementCount;
     if (focus) {
       owner.classList.remove('is-celestial-returning');
       owner.classList.add('has-celestial-focus');

@@ -1,12 +1,20 @@
 import { createCelestialDetail } from './celestial-detail.js';
 import { drawNetherBodyDisc, netherSkyBodies } from './worlds-sky.js';
+import { outlandSkyLoreSource } from './worlds-sky-catalog.js';
 
 const exposedSamples = [[0, 0], [-.8, 0], [.8, 0], [0, -.8], [0, .8],
   [-.56, -.56], [.56, -.56], [-.56, .56], [.56, .56]];
 
 export const outlandBlueBody = 1;
 export const outlandBlueId = 'outland-body-' + outlandBlueBody;
-export const outlandSkySource = ['Outland sky lore', 'https://warcraft.wiki.gg/wiki/Outland'];
+const skyBodies = [
+  ['Unidentified golden body', 'A large yellow sphere appears in the in-game Outland sky. Its identity and distance are unknown.',
+    'Moon_Over_Outland_Big_yellow.jpg'],
+  ['Unidentified blue body', 'Beyond the Dark Portal describes a small, light-blue sphere in Outland’s sky. Its identity is unknown.',
+    'More_moons.jpg'],
+  ['Unidentified rosy body', 'Beyond the Dark Portal describes a rosy sphere in Outland’s sky. Its identity and distance are unknown.',
+    'More_moons.jpg'],
+];
 
 export function createUnknownNetherBodies(owner, { detail, onCompare, canCompare } = {}) {
   const element = document.createElement('div');
@@ -16,13 +24,16 @@ export function createUnknownNetherBodies(owner, { detail, onCompare, canCompare
   let canPick;
   function select(index) {
     const blue = index === outlandBlueBody;
+    const [name, description, screenshot] = skyBodies[index];
     detail.show({
       id: 'outland-body-' + index,
-      name: blue ? 'Unidentified blue body' : 'Unknown world',
-      category: 'Outland sky',
-      description: 'This body is visible from Outland.',
+      name, description,
+      category: 'Outland sky sighting',
       illustratedSurface: true,
-      source: blue ? outlandSkySource : undefined,
+      sources: [
+        ['Outland sky in-game', 'https://warcraft.wiki.gg/wiki/File:' + screenshot],
+        outlandSkyLoreSource,
+      ],
       comparison: blue ? {
         copy: 'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.',
         label: 'Select the Pale Lady',
@@ -34,13 +45,13 @@ export function createUnknownNetherBodies(owner, { detail, onCompare, canCompare
       },
     }, buttons[index]);
   }
-  const buttons = Array.from({ length: 3 }, (_, index) => {
+  const buttons = skyBodies.map(([name], index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'nether-body-hotspot';
     button.dataset.netherBody = index;
     button.hidden = true;
-    button.setAttribute('aria-label', index === outlandBlueBody ? 'Select Outland’s unidentified blue body' : `Explore distant Outland world ${index + 1}`);
+    button.setAttribute('aria-label', name + ' in Outland’s sky');
     button.addEventListener('click', event => {
       if (event.detail && canPick && !canPick(event)) return;
       event.stopPropagation();
