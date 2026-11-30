@@ -2,6 +2,7 @@ import { composeChart } from './map-projection.js';
 import { whirlpoolTexture } from './game-maps.js';
 import { paintedOcean } from './ocean-texture.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
+import { createSwordPass, paintSwordPixels, projectSilithusSword } from './silithus-sword.js';
 
 const vertexSource = `
   attribute vec2 position;
@@ -14,6 +15,7 @@ const layerRange = (detail, index) => detail.reveal || (index === 0 ? [1.04, 1.3
 const detailFade = (scale, [start, end]) => Math.max(0, Math.min(1, (scale - start) / (end - start)));
 // Blend before the Mercator chart reaches its edge at sin(latitude) ≈ .917.
 const polarBlend = [.887, .911];
+const defaultSun = [-.48, .62, .76];
 const chartEdgeLatitude = .5 - Math.atan(Math.sinh(Math.PI / 2)) / Math.PI;
 const polarPigment = () => paintedOcean({ width: 1024, height: 512, spherical: true });
 const tau = Math.PI * 2;
@@ -228,6 +230,7 @@ function gpuSurface(canvas) {
   let visibility = [];
   let nativeReveal;
   const lastImages = [];
+  let swordPass;
   const cap = polarPigment();
 
   return {
@@ -255,7 +258,7 @@ function gpuSurface(canvas) {
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
-    draw(width, height, center, radius, view, phase, time, sun = [-.48, .62, .76]) {
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -275,6 +278,15 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.nativeMix, nativeReveal ? detailFade(view.scale, nativeReveal) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      const faces = projectSilithusSword(sword, view, sun);
+      if (faces.length) {
+        swordPass ??= createSwordPass(gl, compile);
+        swordPass(faces, center.map(value => value * ratio), radius * ratio, pixelWidth, pixelHeight);
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+        gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(attribute);
+      }
     },
   };
 }
@@ -312,7 +324,7 @@ function softwareSurface(canvas) {
       }
     },
     frameInterval: 80,
-    draw(width, height, center, radius, view, phase, time = 0) {
+    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword) {
       const fades = detailLayers.map((detail, index) => Math.round(detailFade(view.scale, layerRange(detail, index)) * 8) / 8);
       if (baseImage && fades.join() !== blendKey) {
         blendKey = fades.join();
@@ -457,6 +469,7 @@ function softwareSurface(canvas) {
           data[i + 3] = 255;
         }
       }
+      paintSwordPixels(frame, projectSilithusSword(sword, view, sun), center.map(value => value * ratio), radius * ratio);
       context.putImageData(frame, 0, 0);
     },
   };

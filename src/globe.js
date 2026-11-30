@@ -1,3 +1,4 @@
+import { silithusSwordSite } from './silithus-sword.js';
 import { clipRealmArtwork } from './realm-artwork.js';
 import { shadowlandsOverview } from './shadowlands-atlas.js';
 import { availableAtExpansion } from './expansion-timeline.js';
@@ -611,8 +612,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const chartProgress = handoffFrame?.chartProgress ?? 1;
         const phase = animated && chartProgress > .5 ? now % 9200 / 9200 * 2 * Math.PI : -1;
         const textureView = handoffFrame ? { ...view, scale: Math.max(1, view.scale) } : view;
+        const sword = onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
+          ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         surface.draw(width, height, center, radius, textureView, phase,
-          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light);
+          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword);
       }
       lastFrame = now;
     }
@@ -1227,7 +1230,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     preview.cloudTime = dream ? time % 42000 / 42000 : 0;
     const show = () => {
       const size = 248;
-      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light);
+      const sword = destination === 'azeroth' ? silithusSwordSite(catalog, state.expansion) : undefined;
+      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword);
     };
     if (preview.catalog === catalog && preview.expansion === expansion) {
       if (preview.textured) show();
