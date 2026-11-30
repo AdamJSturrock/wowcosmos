@@ -579,10 +579,6 @@
 .worlds-scene:active { cursor: grabbing; }
 .worlds-scene:focus-visible { outline: 1px solid #b48e55; outline-offset: -2px; }
 .worlds-scene[data-camera-moved] :is(.worlds-sun,.worlds-body,.worlds-moon) { transition: none; }
-.worlds-camera-reset {
-  position: absolute; z-index: 35; right: 18px; top: 60px;
-  padding: 8px 12px; font-size: 12px;
-}
 .worlds-rift {
   position: absolute; left: var(--world-x); top: var(--world-y); translate: -50% -50%;
   width: max(24px, var(--world-size)); height: max(24px, var(--world-size));
@@ -610,7 +606,7 @@
 .worlds-rift[data-rift='invasion-val'] span, .worlds-rift[data-rift='invasion-sangua'] span { right: 0; }
 .worlds-rift:hover, .worlds-rift:focus-visible { color: #fff; z-index: 34 !important; }
 .worlds-rift:hover::before, .worlds-rift:focus-visible::before { filter: brightness(1.35); }
-.worlds-scene.has-sky-events > :is(.worlds-rift,.worlds-camera-reset,.worlds-connections) { visibility: hidden; }
+.worlds-scene.has-sky-events > :is(.worlds-rift,.worlds-connections) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .worlds-nether-art { animation: none; }
   .worlds-scene[data-handoff] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.worlds-connections,.stellar-anchor,.nether-body-layer) { animation: none; }
@@ -666,11 +662,16 @@
 .worlds-tools > button { pointer-events: auto; }
 .worlds-tools :is(.worlds-observatory,.worlds-cosmology-launch) { position: static; }
 .worlds-tools [data-unavailable], .has-sky-events > .worlds-tools { display: none; }
-.worlds-tools .labels-toggle {
+.worlds-tools :is(.labels-toggle, .worlds-camera-reset) {
   padding: 8px 11px;
   font: 600 11px/1.2 var(--sans,sans-serif);
 }
 .labels-toggle[aria-pressed="false"] { opacity: .68; }
+@media (min-width: 781px) {
+  @container (max-width: 720px) {
+    .worlds-tools { max-width: calc(100% - 150px); flex-wrap: wrap; justify-content: flex-end; }
+  }
+}
 @media (max-width: 780px) {
   .worlds-tools { top: 51px; right: 10px; gap: 4px; }
   .worlds-tools > button { padding: 7px 8px; }

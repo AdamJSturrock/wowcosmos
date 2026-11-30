@@ -224,6 +224,14 @@
 }
 .stellar-distant-world[data-small-sighting] .stellar-caption { opacity: 0; }
 .stellar-distant-world[data-small-sighting]:is(:hover, :focus-visible) .stellar-caption { opacity: 1; }
+[data-stellar='unnamed-first-legion-world']:not([data-east-edge], [data-west-edge]) .stellar-caption {
+  translate: 35px 0;
+}
+@container (max-width: 689px) {
+  [data-stellar='unnamed-first-legion-world']:not([data-east-edge], [data-west-edge]) .stellar-caption {
+    translate: -50px 0;
+  }
+}
 .stellar-distant-world[data-east-edge] .stellar-caption { right: 20%; left: auto; transform: none; }
 
 .stellar-distant-world[data-west-edge] .stellar-caption { left: 20%; transform: none; }

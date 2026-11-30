@@ -65,7 +65,7 @@ const desktop = {
   'white-lady': [.370,.284,.035], 'blue-child': [.454,.268,.025],
   outland: [.793,.356,.102], draenor: [.167,.172,.105], argus: [.891,.110,.128], niskara: [.835,.233,.060], mardum: [.926,.455,.088],
   'dreadscar-rift': [.702,.423,.084], 'netherlight-temple': [.689,.240,.099],
-  'emerald-dream': [.235,.324,.135], shadowlands: [.783,.686,.123],
+  'emerald-dream': [.334,.350,.135], shadowlands: [.783,.686,.123],
   skyhold: [.547,.220,.096], helheim: [.886,.746,.100],
   'throne-of-the-tides': [.268,.479,.105], firelands: [.591,.355,.108],
   skywall: [.713,.532,.127], deepholm: [.263,.634,.103],
@@ -78,7 +78,7 @@ const compact = {
   'white-lady': [.310,.370,.040], 'blue-child': [.376,.339,.030],
   outland: [.769,.401,.104], draenor: [.134,.241,.113], argus: [.900,.197,.112], niskara: [.839,.252,.068], mardum: [.912,.444,.091],
   'dreadscar-rift': [.603,.515,.086], 'netherlight-temple': [.618,.340,.107],
-  'emerald-dream': [.151,.330,.16], shadowlands: [.684,.626,.125],
+  'emerald-dream': [.251,.303,.16], shadowlands: [.684,.626,.125],
   skyhold: [.485,.313,.099], helheim: [.807,.778,.102],
   'throne-of-the-tides': [.194,.468,.109], firelands: [.617,.418,.133],
   skywall: [.777,.513,.132], deepholm: [.247,.628,.125],
@@ -516,7 +516,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     resize();
     element.focus({ preventScroll: true });
   });
-  element.append(resetView);
+  tools.prepend(resetView);
   const rifts = legionInvasionCharts.map(({ id, name, terrain, image }) => {
     const button = document.createElement('button');
     button.type = 'button';

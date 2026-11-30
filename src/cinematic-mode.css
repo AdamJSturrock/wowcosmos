@@ -20,7 +20,7 @@
   .map-title, .region-soundtrack, .detail, .legend, .map-controls, .globe-inset,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
   .worlds-nether-label, .worlds-rift > span, .titan-label, .stellar-caption, .stellar-omens-title,
-  .worlds-tools, .worlds-camera-reset, .worlds-sky-events-launch, .celestial-detail, .celestial-focus,
+  .worlds-tools, .worlds-sky-events-launch, .celestial-detail, .celestial-focus,
   .legion-invasions, .argus-formation-label, .globe-overlay) {
   display: none;
 }
