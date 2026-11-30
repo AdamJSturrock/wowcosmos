@@ -1,0 +1,165 @@
+.worlds-browser, .worlds-view-picker { display: none; }
+
+@media (max-width: 689px) {
+  .map-shell[data-worlds="true"]:has(.worlds-view-picker:not([hidden])) > .map-navigation {
+    max-width: calc(100% - 152px);
+  }
+
+  .worlds-view-picker {
+    position: absolute;
+    z-index: 35;
+    inset: 8px 10px auto auto;
+    display: flex;
+    padding: 2px;
+    border: 1px solid #6d6286;
+    border-radius: 8px;
+    background: #111424ee;
+  }
+  .worlds-view-picker button {
+    min-width: 52px;
+    min-height: 44px;
+    padding-inline: 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: #e3ddef;
+    background: transparent;
+    font-weight: 650;
+  }
+  .worlds-view-picker button[aria-pressed="true"] {
+    border-color: #a58ac1;
+    color: #fff0ff;
+    background: #423058;
+  }
+  .worlds-view-picker button:focus-visible { outline-offset: -3px; }
+
+  .worlds-scene[data-browsing] {
+    cursor: auto;
+    touch-action: auto;
+  }
+  .worlds-scene[data-browsing] > :is(.worlds-sun, .worlds-moon, .worlds-body, .worlds-rift,
+    .worlds-nether, .worlds-nether-label, .nether-body-layer, .worlds-connections,
+    .worlds-tools, .worlds-camera-reset, .stellar-anchor),
+  .map-shell[data-worlds="true"]:has(.worlds-scene[data-browsing]) > .map-title {
+    display: none;
+  }
+  .has-sky-events > :is(.worlds-browser, .worlds-view-picker) { visibility: hidden; }
+
+  .worlds-browser {
+    position: absolute;
+    z-index: 28;
+    inset: 60px 0 0;
+    display: block;
+    padding: 12px clamp(12px, 4vw, 26px) 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: #eee8f5;
+    background: linear-gradient(180deg, #111327e8, #0b101de0 32%, #0b101df5);
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: #77658b #121626;
+  }
+  .worlds-browser-heading { margin-bottom: 16px; }
+  .worlds-browser-heading h2 {
+    margin: 0 0 12px;
+    color: #f5e5fc;
+    font: 650 clamp(24px, 6.5vw, 35px)/1.1 var(--title, Georgia, serif);
+  }
+  .worlds-browser-heading input {
+    width: 100%;
+    min-height: 46px;
+    padding: 9px 12px;
+    border: 1px solid #786a90;
+    border-radius: 7px;
+    color: #f1ebf8;
+    background: #16192a;
+    font: 400 16px var(--sans, sans-serif);
+  }
+  .worlds-browser-heading input::placeholder { color: #c3b8d1; }
+  .worlds-browser-groups { display: grid; gap: 8px; }
+  .worlds-browser details {
+    border: 1px solid color-mix(in srgb, var(--realm-accent) 58%, #191b2c);
+    border-radius: 8px;
+    background: #14192b;
+  }
+  .worlds-browser summary {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) 12px;
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 9px 12px;
+    border-radius: inherit;
+    color: var(--realm-accent);
+    font: 650 14px/1.24 var(--title, Georgia, serif);
+    list-style: none;
+    cursor: pointer;
+  }
+  .worlds-browser summary::-webkit-details-marker { display: none; }
+  .worlds-browser summary::before {
+    content: '';
+    width: 7px;
+    aspect-ratio: 1;
+    rotate: 45deg;
+    background: currentColor;
+    box-shadow: 0 0 8px color-mix(in srgb, currentColor 55%, transparent);
+  }
+  .worlds-browser summary::after {
+    content: '';
+    width: 7px;
+    aspect-ratio: 1;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+  .worlds-browser details[open] > summary::after { rotate: 225deg; translate: 0 2px; }
+  .worlds-browser ul { list-style: none; margin: 0; padding: 0 10px 5px; }
+  .worlds-browser li > button {
+    display: block;
+    position: relative;
+    width: 100%;
+    min-height: 49px;
+    padding: 8px 32px 8px 13px;
+    border: solid #6c62894d;
+    border-width: 1px 0 0;
+    color: #f1edf5;
+    background: transparent;
+    font: 600 15px/1.16 var(--sans, sans-serif);
+    text-align: left;
+  }
+  .worlds-browser li > button::after {
+    content: '›';
+    position: absolute;
+    inset: 50% 10px auto auto;
+    translate: 0 -50%;
+    color: var(--realm-accent);
+    font-size: 20px;
+  }
+  .worlds-browser li small {
+    display: block;
+    margin-top: 4px;
+    color: #c0b8cb;
+    font: 400 12px/1.2 var(--sans, sans-serif);
+  }
+  .worlds-browser li > button:is(:hover, :focus-visible) { background: #26243b; }
+  .worlds-browser li > button:focus-visible, .worlds-browser summary:focus-visible { outline-offset: -3px; }
+  .worlds-browser-empty { padding: 9px 4px; color: #ddd0e8; }
+  .worlds-browser-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .worlds-browser-tools button {
+    min-height: 44px;
+    padding: 7px 10px;
+    border: 1px solid #73658b;
+    border-radius: 6px;
+    color: #e9dbf5;
+    background: #1b1a30;
+  }
+  .worlds-browser-tools button:is(:hover, :focus-visible) { background: #382a4c; }
+
+  .worlds-scene .worlds-tools { left: 10px; top: 60px; flex-wrap: wrap; justify-content: end; }
+  .worlds-scene .worlds-camera-reset { top: auto; bottom: 12px; right: 10px; min-height: 44px; }
+}

@@ -91,7 +91,7 @@ export function addTitanAtlas(element, detail, inspector, onCompare, canCompare)
       label.textContent = name;
       button.append(label);
     }
-    const choose = () => detail.show({
+    const choose = (trigger = button) => detail.show({
       id, name, description, source, stop, rotatable: true, orbits: orbits.length, refresh: inspector.refresh,
       illustratedSurface: true,
       note: id === 'fanlindeskor' ? 'The atlas follows Velen’s account. The world’s position is illustrative.'
@@ -114,10 +114,10 @@ export function addTitanAtlas(element, detail, inspector, onCompare, canCompare)
         };
         draw(start);
       },
-    }, button);
-    button.addEventListener('click', choose);
+    }, trigger);
+    button.addEventListener('click', () => choose());
     element.append(button);
-    return { id, button, paint, choose, ready };
+    return { id, name, trait, button, paint, choose, ready };
   });
   return { bodies, choose: id => bodies.find(body => body.id === id)?.choose() };
 }

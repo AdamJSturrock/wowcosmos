@@ -4,6 +4,7 @@
 @import './distant-worlds.css';
 @import './worlds-sky-catalog.css';
 @import './worlds-stellar-layout.css';
+@import './worlds-browser.css';
 
 .worlds-scene {
   position: absolute;
@@ -21,12 +22,12 @@
     #080c15;
 }
 
-.worlds-scene:not([hidden]):not([data-scene-ready]) {
+.worlds-scene:not([hidden]):not([data-scene-ready]):not([data-browsing]) {
   opacity: 0;
   visibility: hidden;
 }
 
-.worlds-scene:not([hidden])[data-scene-ready] {
+.worlds-scene:not([hidden])[data-scene-ready]:not([data-browsing]) {
   animation: worlds-enter 480ms ease-out both;
 }
 

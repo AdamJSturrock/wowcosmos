@@ -208,7 +208,7 @@ function go(kind, id, edition = state.edition) {
   followPath(pathFor(kind, id, edition));
 }
 
-function selectWorld(id) {
+function selectWorld(id, trigger) {
   const revealLore = state.worlds && lorePanel.hidden;
   if (id === 'azeroth') go('world');
   else if (id === 'emerald-dream') go('region', emeraldDreamEcho.id);
@@ -218,6 +218,9 @@ function selectWorld(id) {
   if (!state.worlds && !state.cinematic && revealLore) {
     worldSelectionLore = true;
     setPlaceLore(true, false);
+  }
+  if (!state.worlds && trigger?.hasAttribute('data-browse-object')) {
+    (lorePanel.hidden ? loreToggle : loreClose).focus({ preventScroll: true });
   }
 }
 
@@ -456,7 +459,9 @@ function setPlaceLore(open, moveFocus = true) {
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
   if (open) renderPlaceLore();
-  if (moveFocus) (open ? loreClose : loreToggle).focus({ preventScroll: true });
+  const browseTrigger = state.worlds ? worldsScene.browseLoreTrigger : null;
+  browseTrigger?.setAttribute('aria-expanded', open);
+  if (moveFocus) (open ? loreClose : browseTrigger || loreToggle).focus({ preventScroll: true });
 }
 
 function renderPlaceLore() {

@@ -1,3 +1,4 @@
+import { addWorldsBrowser } from './worlds-browser.js';
 import { atlasUrl } from './atlas-url.js';
 import { addAzerothSkyEvents } from './azeroth-sky-events.js';
 import { addCosmicRelations } from './cosmic-relations.js';
@@ -42,6 +43,17 @@ const choices = [
   { id: 'predacea', name: 'Predacea', story: 'Voidstorm' },
   { id: 'telogrus-rift', name: 'Telogrus Rift', story: 'Void elf refuge' },
 ];
+
+const browseGroups = {
+  azeroth: 'azeroth', outland: 'nether', draenor: 'worlds', argus: 'nether',
+  niskara: 'nether', 'dreadscar-rift': 'nether', 'netherlight-temple': 'worlds', mardum: 'nether',
+  'caverns-of-time': 'azeroth', 'emerald-dream': 'life', shadowlands: 'death',
+  skyhold: 'azeroth', helheim: 'death', firelands: 'elements', 'throne-of-the-tides': 'elements',
+  skywall: 'elements', deepholm: 'elements', karesh: 'void', predacea: 'void', 'telogrus-rift': 'void',
+  elunaria: 'life', nathreza: 'nether', 'pale-lady': 'worlds', 'draenor-small-moon': 'worlds',
+  fanlindeskor: 'sightings', 'seat-of-the-pantheon': 'titans', 'unnamed-corrupted-world': 'void',
+  'chills-reach': 'death', 'shattered-grove': 'death',
+};
 
 const moons = [
   { id: 'white-lady', name: 'White Lady', description: 'The larger, pale moon of Azeroth. It shares the sky with the Blue Child.' },
@@ -366,7 +378,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       return;
     }
     const body = satellites.find(moon => moon.id === id);
-    selectMoon(moons.find(moon => moon.id === id), body.button, false);
+    selectMoon(moons.find(moon => moon.id === id), browser.reveal(id, body.button), false);
   }
   const satellites = moons.map(info => {
     const { id, name } = info;
@@ -414,7 +426,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const entry = distantWorldCatalog.find(world => world.id === id);
     const map = entry.mapId || id;
     const hasChart = available.has(map) || availableLore.has(map);
-    if (hasChart && id !== 'elunaria') return onSelect(map);
+    if (hasChart && id !== 'elunaria') return onSelect(map, trigger);
     const placement = distantWorldPlacements.find(world => world.id === id);
     const cleaved = entry.surface?.style === 'cleaved';
     const rotatable = cleaved || hasDistantWorldSurface(entry);
@@ -426,7 +438,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       openChart: hasChart ? {
         label: 'Explore Elunaria’s approach',
         select() {
-          detail.close(false, true, () => onSelect(map));
+          detail.close(false, true, () => onSelect(map, trigger));
         },
       } : undefined,
       rotatable, stop: rotatable ? inspector.close : undefined, refresh: rotatable ? inspector.refresh : undefined,
@@ -483,10 +495,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     attachInvasionSurface(button, id);
     button.addEventListener('click', () => onSelect(id));
     element.append(button);
-    return { id, button, image };
+    return { id, name, button, image };
   });
   const titanAtlas = addTitanAtlas(element, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons);
   const { bodies: titans } = titanAtlas;
+  const browser = addWorldsBrowser(element, syncMotion);
   const objects = [{id: 'sun', button: sun}, ...bodies, ...satellites, ...rifts, ...titans];
   let sunPainted = false;
   let edition = 'retail';
@@ -503,6 +516,49 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   let showRiftRoutes = false;
   let cinematicMotion;
   const nextDraw = new Map();
+
+  function refreshBrowser(cinematic) {
+    const moveTo = id => trigger => onSelect(id, trigger);
+    const destinations = choices.filter(({ id }) => available.has(id)).map(({ id, name, story }) => ({
+      id, name, subtitle: id === 'skywall' ? (edition === 'forever' ? story : 'Elemental Plane of Air') : story,
+      group: browseGroups[id], select: moveTo(id),
+    }));
+    const entries = [
+      ...destinations,
+      { id: 'sun', name: 'Sun', group: 'azeroth', subtitle: 'Star of Azeroth', select: trigger => detail.show(azerothSunLore, trigger) },
+      ...moons.map(info => ({
+        id: info.id, name: info.name, group: 'azeroth', subtitle: 'Moon of Azeroth', select: trigger => selectMoon(info, trigger),
+      })),
+      ...rifts.filter(rift => !rift.button.hidden).map(({ id, name }) => ({
+        id, name, group: 'nether', subtitle: 'Legion invasion point', select: moveTo(id),
+      })),
+      ...titans.filter(titan => !titan.button.hidden).map(({ id, name, trait, choose }) => ({
+        id, name, group: browseGroups[id] || 'titans', subtitle: trait, select: choose,
+      })),
+    ];
+    if (edition === 'retail') {
+      const realmGates = new Map(distantWorldPlacements.map(place => [place.id, place.gate]));
+      for (const { id, name, kind, realm } of distantWorldCatalog) {
+        const gate = realmGates.get(id);
+        if (!gate || !available.has(gate) || destinations.some(entry => entry.id === id)) continue;
+        entries.push({
+          id, name, subtitle: kind,
+          group: browseGroups[id] || (realm === 'Twisting Nether' ? 'nether' : 'sightings'),
+          select: trigger => selectDistant(id, trigger),
+        });
+      }
+    }
+    const tools = [
+      { name: 'Cosmic forces', dialog: true, select: () => relations.open() },
+      ...(edition === 'retail' ? [
+        { name: 'Sky catalog', dialog: true, select: () => skyCatalog.open() },
+        { name: 'Ulduar Observatory', dialog: true, select: () => observatory.click() },
+        { name: 'Azeroth’s sky', select: () => skyEvents.open() },
+      ] : []),
+      { id: 'worlds-browser-lore', name: 'Lore & places', select: () => element.parentElement.querySelector('#place-lore-toggle').click() },
+    ];
+    browser.refresh({ key: [edition, ...available].join('/'), entries, tools }, cinematic);
+  }
 
   function canCompareMoons() {
     return available.has('outland') && available.has('draenor');
@@ -542,7 +598,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }
 
   const isVisible = () => !element.hidden && !document.hidden && element.clientWidth > 0 && element.clientHeight > 0;
-  const canAnimate = () => isVisible() && element.hasAttribute('data-scene-ready') &&
+  const canAnimate = () => !browser.active && isVisible() && element.hasAttribute('data-scene-ready') &&
     !reducedMotion.matches && !element.matches('.has-celestial-focus, .has-sky-events');
   const moonViews = new Map();
 
@@ -745,10 +801,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const setZoom = value => {
     camera.zoom = Math.min(2.1 / framing.zoom, Math.max(framing.minZoom / framing.zoom, value));
   };
-  const inputBlocked = () => !element.hasAttribute('data-scene-ready') || element.inert ||
+  const inputBlocked = () => browser.active || !element.hasAttribute('data-scene-ready') || element.inert ||
     element.matches('.has-celestial-focus, .has-sky-events') || element.querySelector('dialog[open]');
   element.addEventListener('pointerdown', event => {
-    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset')) return;
+    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset,.worlds-view-picker')) return;
     if (!pointers.size) suppressClick = false;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   });
@@ -777,7 +833,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   window.addEventListener('pointerup', finishDrag);
   window.addEventListener('pointercancel', finishDrag);
   element.addEventListener('click', event => {
-    if (!suppressClick || !event.detail) return;
+    if (!suppressClick || !event.detail || event.target.closest('.worlds-view-picker, .worlds-browser')) return;
     suppressClick = false;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -813,6 +869,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   return {
     labelToggle,
+    get browseLoreTrigger() { return browser.loreTrigger; },
     captureView: () => ({ ...camera }),
     restoreView(view) {
       cinematicMotion = undefined;
@@ -844,7 +901,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     openCosmology: relations.open,
     ready: () => sceneReady,
     marker(ids) {
-      if (!element.hasAttribute('data-scene-ready')) return null;
+      if (browser.active || !element.hasAttribute('data-scene-ready')) return null;
       const stars = [...element.querySelectorAll('[data-stellar]')].map(button => ({ id: button.dataset.stellar, button }));
       const markers = [...objects, ...stars];
       for (const id of ids) {
@@ -913,6 +970,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       const skywall = bodies.find(body => body.id === 'skywall');
       skywall.button.querySelector('.worlds-story').textContent = edition === 'forever'
         ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air';
+      refreshBrowser(cinematic);
       resize();
       syncMoon(cinematic || element.hidden ? '' : location.hash);
     },
