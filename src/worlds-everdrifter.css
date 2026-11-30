@@ -57,7 +57,7 @@
   pointer-events: none;
 }
 
-[data-labels='off'] .everdrifter-label,
+[data-labels='off'] .worlds-everdrifter:not(:hover, :focus-visible) .everdrifter-label,
 .workspace[data-cinematic] .everdrifter-label { visibility: hidden; }
 
 .worlds-scene[data-browsing] > .worlds-everdrifter,

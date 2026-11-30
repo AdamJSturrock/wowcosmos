@@ -87,17 +87,18 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
     canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
   inspectorLore => share.mount(inspectorLore || loreFooter));
 
-const labelsPreference = 'atlas-map-labels';
-const labelToggles = [document.querySelector('#labels-toggle'), worldsScene.labelToggle];
-function setLabels(show) {
+const surfaceLabels = { key: 'atlas-map-labels', defaultValue: 'on', toggle: document.querySelector('#labels-toggle') };
+const worldsLabels = { key: 'atlas-worlds-labels', defaultValue: 'off', toggle: worldsScene.labelToggle };
+function renderLabels() {
+  const { key, defaultValue, toggle } = state.worlds ? worldsLabels : surfaceLabels;
+  const show = (localStorage.getItem(key) ?? defaultValue) === 'on';
   mapShell.dataset.labels = show ? 'on' : 'off';
-  for (const toggle of labelToggles) toggle.setAttribute('aria-pressed', show);
+  toggle.setAttribute('aria-pressed', show);
 }
-setLabels(localStorage.getItem(labelsPreference) !== 'off');
-for (const toggle of labelToggles) toggle.addEventListener('click', () => {
+for (const { key, toggle } of [surfaceLabels, worldsLabels]) toggle.addEventListener('click', () => {
   const show = mapShell.dataset.labels === 'off';
-  localStorage.setItem(labelsPreference, show ? 'on' : 'off');
-  setLabels(show);
+  localStorage.setItem(key, show ? 'on' : 'off');
+  renderLabels();
 });
 
 function currentPlace() {
@@ -661,6 +662,7 @@ function renderPage(reset = false, cinematicCut = false) {
     globeElement.dataset.handoff = 'preparing';
   }
   mapShell.dataset.worlds = state.worlds;
+  renderLabels();
   document.querySelector('.map-tools').hidden = state.worlds;
   renderPlacementTools();
   capitalToggle.hidden = !state.zone;

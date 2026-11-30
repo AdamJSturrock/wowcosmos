@@ -26,6 +26,7 @@
   font-size: 12px;
   font-weight: 650;
 }
+.map-shell[data-worlds="true"] #place-lore-toggle { height: var(--worlds-control-height); }
 #place-lore-toggle[aria-expanded="true"] .place-lore-indicator path:last-child { visibility: hidden; }
 .place-lore {
   width: 100%;

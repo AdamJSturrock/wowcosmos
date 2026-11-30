@@ -1,7 +1,11 @@
 .worlds-browser, .worlds-view-picker, .worlds-tools-more { display: none; }
+.map-shell[data-worlds="true"] { --worlds-control-height: 32px; }
 
 @media (max-width: 689px) {
-  .map-shell[data-worlds="true"] { --worlds-view-picker-width: clamp(106px, calc(100vw - 214px), 128px); }
+  .map-shell[data-worlds="true"] {
+    --worlds-control-height: 44px;
+    --worlds-view-picker-width: clamp(106px, calc(100vw - 214px), 128px);
+  }
   .map-shell[data-worlds="true"]:has(.worlds-view-picker:not([hidden])) > .map-navigation {
     max-width: calc(100% - var(--worlds-view-picker-width) - 26px - var(--lore-toggle-space));
   }
@@ -172,11 +176,9 @@
   .worlds-scene .worlds-tools { left: 10px; top: 60px; flex-wrap: wrap; justify-content: end; }
   .worlds-tools > .worlds-tools-more {
     display: block;
-    min-height: 44px;
     padding-inline: 11px;
     font-weight: 650;
   }
-  .worlds-tools > button:not(.worlds-tools-more) { min-height: 44px; }
   .worlds-tools:not([data-expanded]) > button:not(.worlds-tools-more, .worlds-camera-reset) { display: none; }
 }
 

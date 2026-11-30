@@ -660,7 +660,7 @@
   gap: 6px;
   pointer-events: none;
 }
-.worlds-tools > button { pointer-events: auto; }
+.worlds-tools > button { height: var(--worlds-control-height); pointer-events: auto; }
 .worlds-tools :is(.worlds-observatory,.worlds-cosmology-launch) { position: static; }
 .worlds-tools [data-unavailable], .has-sky-events > .worlds-tools { display: none; }
 .worlds-tools :is(.labels-toggle, .worlds-camera-reset) {
