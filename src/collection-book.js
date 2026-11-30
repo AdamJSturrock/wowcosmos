@@ -19,8 +19,7 @@ function artwork(entry, defer = false) {
 }
 
 export function createCollectionBook({
-  entries, getProgress, playSound, getHint = () => null,
-  openHunt, canOpenHunt = () => Boolean(openHunt),
+  entries, getProgress, playSound, getClue, nextSighting, openHunt, restart, undoRestart, canUndoRestart,
   getSoundEnabled = () => true, setSoundEnabled = () => {},
 }) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -32,7 +31,10 @@ export function createCollectionBook({
   dialog.setAttribute('aria-describedby', 'collection-intro');
   dialog.innerHTML = `
     <header class="collection-hero">
-      <form method="dialog"><button class="collection-close" type="submit" aria-label="Close collections" autofocus>×</button></form>
+      <div class="collection-hero-actions">
+        <button class="collection-rules-toggle" type="button" aria-label="Hunt rules" aria-controls="collection-rules" aria-expanded="false"><span aria-hidden="true">ⓘ</span></button>
+        <form method="dialog"><button class="collection-close" type="submit" aria-label="Close collections" autofocus>×</button></form>
+      </div>
       <span class="collection-hero-icon">${bookIcon}</span>
       <h2 id="collection-title">Can you find them all?</h2>
       <p id="collection-intro">Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.</p>
@@ -42,7 +44,11 @@ export function createCollectionBook({
           <output for="collection-progress"></output>
           <progress id="collection-progress" max="${entries.length}" value="0"></progress>
         </div>
-        <button class="collection-button collection-continue" type="button" hidden></button>
+      </div>
+      <div id="collection-rules" class="collection-rules" hidden>
+        <h3>Hunt rules</h3>
+        <p>Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.</p>
+        <p>Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.</p>
       </div>
     </header>
     <div class="collection-achievement" hidden>
@@ -53,7 +59,7 @@ export function createCollectionBook({
     <div class="collection-pages">
       <section class="collection-detail" aria-labelledby="collection-detail-title">
         <div class="collection-detail-art"></div>
-        <div class="collection-detail-copy">
+        <div class="collection-detail-copy" aria-live="polite">
           <p class="collection-category"></p>
           <h3 id="collection-detail-title"></h3>
           <p class="collection-description"></p>
@@ -62,14 +68,20 @@ export function createCollectionBook({
       <ul class="collection-slots" aria-label="Collection sightings"></ul>
     </div>
     <footer class="collection-footer">
-      <p id="collection-hint" class="collection-hint" aria-live="polite" hidden></p>
-      <button class="collection-button collection-hint-toggle" type="button" aria-controls="collection-hint" aria-expanded="false" hidden>Show a hint</button>
+      <button class="collection-button collection-next-clue" type="button">Show next clue</button>
       <a class="collection-source" href="https://hearthstone.wiki.gg/wiki/Starship#Starships" target="_blank" rel="noopener noreferrer" hidden>Read about Hearthstone’s starships ↗</a>
       <button class="collection-button collection-sound" type="button" aria-label="Discovery sound" aria-pressed="true">
         <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="collection-sound-waves" d="M13 8a3 3 0 0 1 0 4m2-6a6 6 0 0 1 0 8"/><path class="collection-sound-slash" d="m13 8 4 4m0-4-4 4"/></svg>
         Sound
       </button>
-      <form method="dialog"><button class="collection-button" type="submit">Back to the atlas</button></form>
+      <button class="collection-button collection-restart" type="button" aria-controls="collection-restart-confirm" aria-expanded="false" hidden>Restart hunt</button>
+      <button class="collection-button collection-undo" type="button" hidden>Undo restart</button>
+      <button class="collection-button collection-continue" type="button">Continue the hunt <span aria-hidden="true">→</span></button>
+      <div id="collection-restart-confirm" class="collection-restart-confirm" role="group" aria-label="Confirm restart" hidden>
+        <p>Start from zero with the same hiding places?</p>
+        <button class="collection-button collection-cancel-restart" type="button">Keep progress</button>
+        <button class="collection-button collection-confirm-restart" type="button">Restart hunt</button>
+      </div>
     </footer>`;
 
   const close = dialog.querySelector('.collection-close');
@@ -82,8 +94,13 @@ export function createCollectionBook({
   const detailTitle = dialog.querySelector('#collection-detail-title');
   const category = dialog.querySelector('.collection-category');
   const description = dialog.querySelector('.collection-description');
-  const hint = dialog.querySelector('.collection-hint');
-  const hintButton = dialog.querySelector('.collection-hint-toggle');
+  const nextClue = dialog.querySelector('.collection-next-clue');
+  const rules = dialog.querySelector('#collection-rules');
+  const rulesToggle = dialog.querySelector('.collection-rules-toggle');
+  const restartButton = dialog.querySelector('.collection-restart');
+  const undoButton = dialog.querySelector('.collection-undo');
+  const restartConfirm = dialog.querySelector('.collection-restart-confirm');
+  const cancelRestart = dialog.querySelector('.collection-cancel-restart');
   const soundButton = dialog.querySelector('.collection-sound');
   const achievement = dialog.querySelector('.collection-achievement');
   const sourceLink = dialog.querySelector('.collection-source');
@@ -100,7 +117,7 @@ export function createCollectionBook({
     <div class="collection-toast-copy">
       <p>Sighting recorded</p>
       <button class="collection-toast-open" type="button"></button>
-      <button class="collection-toast-hunt" type="button" hidden>Continue the hunt <span aria-hidden="true">↗</span></button>
+      <button class="collection-toast-hunt" type="button" hidden>Continue the hunt <span aria-hidden="true">→</span></button>
     </div>
     <button class="collection-toast-dismiss" type="button" aria-label="Dismiss discovery">×</button>`;
   const toastOpen = toast.querySelector('.collection-toast-open');
@@ -114,7 +131,6 @@ export function createCollectionBook({
   let opener;
   let continuing = false;
   let selected;
-  let hintText;
   let toastTimer;
   let toastAnimation;
   let toastEntry;
@@ -129,36 +145,47 @@ export function createCollectionBook({
     const caption = document.createElement('span');
     caption.className = 'collection-slot-caption';
     tile.append(artwork(entry, true), caption);
-    tile.addEventListener('click', () => select(entry.id));
+    tile.addEventListener('click', () => {
+      select(entry.id);
+      detail.scrollIntoView({ block: 'nearest' });
+    });
 
     item.append(tile);
     slots.append(item);
     tiles.set(entry.id, { tile, caption });
   }
 
-  function select(id) {
-    if (selected === id && detailArt.hasChildNodes()) return;
+  function select(id, collected = new Set(getProgress())) {
     selected = id;
     const entry = byId.get(id);
-    detail.style.setProperty('--sighting', entry?.accent || 'var(--chrome-focus)');
-    detail.toggleAttribute('data-known', Boolean(entry));
+    const known = collected.has(id) && entry;
+    detail.style.setProperty('--sighting', known?.accent || 'var(--chrome-focus)');
+    detail.toggleAttribute('data-known', Boolean(known));
     detailArt.replaceChildren();
-    if (entry) detailArt.append(artwork(entry));
+    if (known) detailArt.append(artwork(known));
     else detailArt.innerHTML = awardIcon;
-    category.hidden = !entry?.category;
-    category.textContent = entry?.category || '';
-    detailTitle.textContent = entry?.name || 'No sightings recorded';
-    description.textContent = entry?.description || 'Watch for visitors near the worlds of The Great Dark Beyond.';
+    category.hidden = !known?.category;
+    category.textContent = known?.category || '';
+    detailTitle.textContent = known?.name || (entry ? 'Undiscovered sighting' : 'Clues');
+    description.textContent = known?.description || (entry ? getClue(id) : 'Select a silhouette for a clue.');
     for (const [tileId, { tile }] of tiles) tile.setAttribute('aria-pressed', String(tileId === id));
+  }
+
+  function showRestartConfirmation(show) {
+    restartConfirm.hidden = !show;
+    restartButton.setAttribute('aria-expanded', String(show));
   }
 
   function refresh() {
     const collected = new Set(getProgress().filter(id => byId.has(id)));
     const complete = collected.size === entries.length;
+    if (toastEntry && !collected.has(toastEntry)) hideToast();
     counter.textContent = `${collected.size} / ${entries.length}`;
     progress.value = collected.size;
-    continueHunt.hidden = !openHunt || complete || (!collected.size && !canOpenHunt());
-    continueHunt.textContent = collected.size ? 'Continue the hunt' : 'Open hunt map';
+    nextClue.hidden = complete;
+    restartButton.hidden = !collected.size;
+    undoButton.hidden = !canUndoRestart();
+    if (!collected.size) showRestartConfirmation(false);
     for (const launcher of launchers) {
       const count = launcher.querySelector('.collection-count');
       count.textContent = collected.size;
@@ -166,23 +193,18 @@ export function createCollectionBook({
       launcher.setAttribute('aria-label', `Collections, ${collected.size} of ${entries.length} recorded`);
       launcher.toggleAttribute('data-complete', complete);
     }
-    for (const entry of entries) {
+    for (const [index, entry] of entries.entries()) {
       const { tile, caption } = tiles.get(entry.id);
       const known = collected.has(entry.id);
-      tile.disabled = !known;
       tile.toggleAttribute('data-found', known);
       caption.hidden = !known;
       caption.textContent = known ? entry.name : '';
-      tile.setAttribute('aria-label', known ? entry.name : 'Undiscovered sighting');
+      tile.setAttribute('aria-label', known ? entry.name : `Show clue for sighting ${index + 1}`);
     }
-    if (!collected.has(selected)) select([...collected].at(-1));
-    hintText = complete ? null : getHint();
-    hintButton.hidden = !hintText;
-    if (hint.hidden || !hintText) {
-      hint.hidden = true;
-      hintButton.textContent = 'Show a hint';
-      hintButton.setAttribute('aria-expanded', 'false');
-    } else hint.textContent = hintText;
+    const shown = selected ?? [...collected].at(-1);
+    if (shown !== selected || !detailArt.hasChildNodes() || detail.hasAttribute('data-known') !== collected.has(shown)) {
+      select(shown, collected);
+    }
     const soundEnabled = getSoundEnabled();
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
     soundButton.title = soundEnabled ? 'Sound on' : 'Sound off';
@@ -201,6 +223,9 @@ export function createCollectionBook({
     if (id && getProgress().includes(id)) select(id);
     hideToast();
     if (dialog.open) return;
+    rules.hidden = true;
+    rulesToggle.setAttribute('aria-expanded', 'false');
+    showRestartConfirmation(false);
     opener = trigger;
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -294,11 +319,35 @@ export function createCollectionBook({
     setSoundEnabled(!getSoundEnabled());
     refresh();
   });
-  hintButton.addEventListener('click', () => {
-    hint.hidden = !hint.hidden;
-    hint.textContent = hintText || '';
-    hintButton.textContent = hint.hidden ? 'Show a hint' : 'Hide hint';
-    hintButton.setAttribute('aria-expanded', String(!hint.hidden));
+  rulesToggle.addEventListener('click', () => {
+    rules.hidden = !rules.hidden;
+    rulesToggle.setAttribute('aria-expanded', String(!rules.hidden));
+  });
+  nextClue.addEventListener('click', () => {
+    const next = nextSighting(selected);
+    if (!next) return;
+    select(next);
+    detail.scrollIntoView({ block: 'nearest' });
+  });
+  restartButton.addEventListener('click', () => {
+    showRestartConfirmation(restartConfirm.hidden);
+    if (!restartConfirm.hidden) cancelRestart.focus();
+  });
+  cancelRestart.addEventListener('click', () => {
+    showRestartConfirmation(false);
+    restartButton.focus();
+  });
+  dialog.querySelector('.collection-confirm-restart').addEventListener('click', () => {
+    showRestartConfirmation(false);
+    selected = undefined;
+    restart();
+    modalLive.textContent = 'Hunt restarted. No sightings recorded.';
+    continueHunt.focus();
+  });
+  undoButton.addEventListener('click', () => {
+    undoRestart();
+    modalLive.textContent = 'Previous sightings restored.';
+    restartButton.focus();
   });
 
   refresh();

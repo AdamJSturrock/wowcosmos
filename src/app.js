@@ -24,7 +24,7 @@ import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-medi
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
-import { createCelestialSightings } from './celestial-sightings.js';
+import { createCelestialSightings, huntAvailable } from './celestial-sightings.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
@@ -46,6 +46,7 @@ const timeline = timelineScroll.querySelector('.era-track');
 const earlierEras = document.querySelector('.era-step--previous');
 const laterEras = document.querySelector('.era-step--next');
 const mapShell = document.querySelector('.map-shell');
+const mapControls = document.querySelector('.map-controls');
 const mapStatus = document.querySelector('#map-status');
 const directory = document.querySelector('#directory');
 const detail = document.querySelector('#detail');
@@ -84,8 +85,6 @@ const share = createAtlasShare(loreFooter.querySelector('.atlas-share'), shareHa
 
 const celestialSightings = createCelestialSightings({
   fleet: document.querySelector('#recovered-fleet'),
-  canOpenHunt: () => !state.worlds || state.edition !== 'retail' || Boolean(state.expansion.regions) ||
-    worldsElement.hasAttribute('data-browsing'),
   openHunt() {
     followPath(atlasPath('worlds', undefined, 'retail', expansionAt('retail')), true);
     worldsScene.showMap();
@@ -592,6 +591,7 @@ function prepareWorldHandoff(hash) {
   worldHandoff = { hash };
   worldsElement.inert = true;
   globeElement.inert = true;
+  mapControls.inert = true;
   return worldHandoff;
 }
 
@@ -620,6 +620,7 @@ function clearWorldHandoff(keepWorlds = false) {
   worldsElement.hidden = !state.worlds && !keepWorlds;
   delete globeElement.dataset.handoff;
   globeElement.inert = false;
+  mapControls.inert = false;
   globe.finishHandoff();
 }
 
@@ -631,7 +632,7 @@ function refreshWorlds() {
   });
   worldsScene.refresh({
     edition: state.edition, availableWorlds, loreDestinations, cinematic: state.cinematic,
-    showEverdrifter: state.edition === 'retail' && !state.expansion.regions,
+    showEverdrifter: huntAvailable(state.edition, state.expansion),
   });
 }
 
@@ -682,7 +683,7 @@ function renderPage(reset = false, cinematicCut = false) {
     globeElement.dataset.handoff = 'preparing';
   }
   mapShell.dataset.worlds = state.worlds;
-  celestialSightings.showFleet(state.edition === 'retail' && !state.worlds && !state.region && !state.cinematic);
+  celestialSightings.showFleet(huntAvailable(state.edition, state.expansion) && !state.worlds && !state.region && !state.cinematic);
   renderLabels();
   document.querySelector('.map-tools').hidden = state.worlds;
   renderPlacementTools();
@@ -691,13 +692,13 @@ function renderPage(reset = false, cinematicCut = false) {
   for (const key of ['faction', 'routes', 'flights']) {
     document.querySelector(`#${key}-toggle`).hidden = state.edition === 'retail' || skywall && key !== 'routes';
   }
-  document.querySelector('.map-controls').hidden = state.worlds;
+  mapControls.hidden = state.worlds;
   document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever';
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
   const ready = updateMap(reset, fromWorlds, marker, cinematicCut);
-  if (reset && state.edition === 'retail' && state.region && !state.zone && !state.city && !state.cinematic) {
+  if (reset && huntAvailable(state.edition, state.expansion) && state.region && !state.zone && !state.city && !state.cinematic) {
     celestialSightings.arrive(state.region, globeElement);
   }
   return ready;
@@ -840,7 +841,7 @@ function activate(kind, id, trigger) {
   }
   if (kind === 'world' || kind === 'region' || kind === 'zone' || kind === 'city') {
     go(kind, id);
-    if (id === 'the-vindicaar' && state.edition === 'retail' && !state.cinematic && state.zone === id) {
+    if (id === 'the-vindicaar' && huntAvailable(state.edition, state.expansion) && !state.cinematic && state.zone === id) {
       celestialSightings.collect('vindicaar', trigger);
     }
     return;

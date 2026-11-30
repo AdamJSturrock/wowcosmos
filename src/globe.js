@@ -12,7 +12,7 @@ import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface
 import { surfaceCapital } from './capital-layout.js';
 import { argusFocus, createArgusSurface, createPlanarCrust, crustWorlds, drawCrustPreview, outlandPose } from './argus-surface.js';
 import { createArgusFormation } from './argus-formation.js';
-import { sightingRegionAnchor } from './celestial-sightings.js';
+import { huntAvailable, sightingRegionAnchor } from './celestial-sightings.js';
 import { createSightingMarkers } from './celestial-sightings-markers.js';
 import { createLegionInvasionPicker } from './legion-invasions.js';
 import { maskRegion } from './region-mask.js';
@@ -650,7 +650,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
       !reducedMotion.matches && !document.hidden, center, radius, view);
-    const canShowShip = Boolean(region && state.edition === 'retail' && !state.cinematic && !state.zone && !state.city &&
+    const canShowShip = Boolean(region && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.zone && !state.city &&
       !element.inert && !element.hasAttribute('data-handoff'));
     const ship = canShowShip ? sightings.shipAt(state.region) : undefined;
     if (ship) {
@@ -1577,7 +1577,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function zoom(factor, x, y) {
-    if (performance.now() < zoomPause) return;
+    if (element.inert || performance.now() < zoomPause) return;
     cameraMotion = null;
     let next = Math.max(state.layoutEditing ? .82 : .48, Math.min(48, view.scale * factor));
     const region = currentRegion();
