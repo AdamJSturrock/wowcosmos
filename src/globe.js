@@ -1785,7 +1785,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const hit = event.target.closest('[data-action]') || (event.detail ? lastAction : null);
     lastAction = null;
     if (dragged && event.detail && !event.target.closest('button')) return;
-    if (hit) onSelect(hit.dataset.action, hit.dataset.id);
+    if (hit) onSelect(hit.dataset.action, hit.dataset.id, hit);
     else if (event.detail) {
       const action = landAt(event.clientX, event.clientY);
       if (action) onSelect(...action);

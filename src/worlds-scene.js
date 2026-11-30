@@ -1,4 +1,6 @@
 import { addWorldsBrowser } from './worlds-browser.js';
+import { sightings as sightingEntries } from './celestial-sightings-data.js';
+import { createSightingMarkers } from './celestial-sightings-markers.js';
 import { atlasUrl } from './atlas-url.js';
 import { addAzerothSkyEvents } from './azeroth-sky-events.js';
 import { addCosmicRelations } from './cosmic-relations.js';
@@ -304,7 +306,7 @@ const twistingNetherLore = {
   ],
 };
 
-export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore) {
+export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore, sightings) {
   element.classList.add('worlds-scene');
   const background = document.createElement('canvas');
   background.className = 'worlds-background';
@@ -350,6 +352,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const directions = new Map();
   const comets = addWorldsComets(worldObjects, detail, reducedMotion);
   const drifter = addEverdrifter(worldObjects, selectEverdrifter);
+  const sightingMarkers = createSightingMarkers(element, { onCollect: (id, trigger) => sightings.collect(id, trigger) });
+  let updateSightings = () => {};
+  sightings.subscribe(() => updateSightings());
   let cleavedWorldPainter;
   const inspector = createMoonInspector(detail.canvas, reducedMotion, {
     maxSize: 800,
@@ -397,7 +402,17 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   function selectEverdrifter(trigger, updateUrl = true) {
     const onBack = inspectorHistory('world', everdrifter.id, updateUrl);
-    detail.show({ ...everdrifter, onBack }, trigger, drifter.portrait);
+    const canRecord = everdrifterAvailable && !cinematic && !sightings.found.includes('uluu');
+    const record = () => sightings.collect('uluu', detail.element.querySelector('.celestial-close'));
+    const openChart = canRecord && !updateUrl ? {
+      label: 'Record sighting',
+      select() {
+        detail.element.querySelector('.celestial-actions button')?.remove();
+        record();
+      },
+    } : undefined;
+    detail.show({ ...everdrifter, onBack, openChart }, trigger, drifter.portrait);
+    if (canRecord && updateUrl) record();
   }
 
   function syncInspector(hash) {
@@ -546,7 +561,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   });
   const titanAtlas = addTitanAtlas(worldObjects, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons);
   const { bodies: titans } = titanAtlas;
-  const browser = addWorldsBrowser(element, syncMotion);
+  const browser = addWorldsBrowser(element, () => {
+    syncMotion();
+    updateSightings();
+  });
   const objects = [{id: 'sun', button: sun}, ...bodies, ...satellites, ...rifts, ...titans];
   let sunPainted = false;
   let edition = 'retail';
@@ -757,6 +775,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const aspect = width / height;
     positions = projectWorldLayout(layout, projection, aspect);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
+    updateSightings = () => sightingMarkers.update({
+      positions, available, width, height, unit,
+      visible: everdrifterAvailable && !cinematic && !browser.active && !element.hidden &&
+        element.hasAttribute('data-scene-ready'),
+      sightings: sightingEntries, placements: sightings.placements, found: sightings.found,
+    });
+    updateSightings();
     moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable, ([x, y, size]) => {
       const [originX, originY] = layout.azeroth;
       const [spacingX, spacingY] = hasRealmLayout ? framing.spacing : [1, 1];
@@ -823,6 +848,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       sceneReady = Promise.allSettled([...previews, ...moonLoads, ...invasionArt, ...titans.filter(titan => !titan.button.hidden).map(titan => titan.ready)]).then(() => {
         if (preparedScene !== sceneKey) return;
         element.setAttribute('data-scene-ready', '');
+        updateSightings();
         syncMotion();
       });
     } else if (reducedMotion.matches && element.hasAttribute('data-scene-ready')) {

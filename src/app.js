@@ -21,6 +21,7 @@ import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-medi
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
+import { createCelestialSightings } from './celestial-sightings.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
@@ -79,13 +80,14 @@ let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 const share = createAtlasShare(loreFooter.querySelector('.atlas-share'), shareHash);
 
+const celestialSightings = createCelestialSightings();
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
     canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
-  inspectorLore => share.mount(inspectorLore || loreFooter));
+  inspectorLore => share.mount(inspectorLore || loreFooter), celestialSightings);
 
 const surfaceLabels = { key: 'atlas-map-labels', defaultValue: 'on', toggle: document.querySelector('#labels-toggle') };
 const worldsLabels = { key: 'atlas-worlds-labels', defaultValue: 'off', toggle: worldsScene.labelToggle };
@@ -807,7 +809,7 @@ function showArtFailure(message) {
   setMapStatus(message);
 }
 
-function activate(kind, id) {
+function activate(kind, id, trigger) {
   if (kind === 'sea-landmark' && id === telAbim.id) {
     currentDetail = telAbim;
     renderDetail();
@@ -815,6 +817,9 @@ function activate(kind, id) {
   }
   if (kind === 'world' || kind === 'region' || kind === 'zone' || kind === 'city') {
     go(kind, id);
+    if (id === 'the-vindicaar' && state.edition === 'retail' && !state.cinematic && state.zone === id) {
+      celestialSightings.collect('vindicaar', trigger);
+    }
     return;
   }
   if (kind === 'portal' && id === greaterVoidPortal.id && state.region === 'predacea') {
@@ -902,7 +907,7 @@ function clickAction(event) {
   const hit = hitFrom(event.target);
   if (!hit || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  activate(hit.dataset.action, hit.dataset.id);
+  activate(hit.dataset.action, hit.dataset.id, hit);
 }
 
 directory.addEventListener('click', clickAction);

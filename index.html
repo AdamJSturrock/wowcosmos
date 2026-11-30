@@ -21,6 +21,8 @@
   <link rel="stylesheet" href="./src/place-lore.css">
   <link rel="stylesheet" href="./src/share.css">
   <link rel="stylesheet" href="./src/about.css">
+  <link rel="stylesheet" href="./src/collection-book.css">
+  <link rel="stylesheet" href="./src/celestial-sightings-markers.css">
   <link rel="stylesheet" href="./src/interface.css">
 </head>
 <body>
@@ -32,6 +34,10 @@
             <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
           </a>
           <button type="button" class="atlas-header-button about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.25h.01"/></svg></button>
+          <button class="atlas-header-button collection-launch" type="button" aria-label="Collections" title="Collections" aria-haspopup="dialog" aria-controls="collection-book">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2v-13Zm0 13a2 2 0 0 1 2-2h13m-8-8 .7 2.2 2.3.8-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.8.7-2.2Z"/></svg>
+            <span class="collection-count" aria-hidden="true" hidden></span>
+          </button>
           <button type="button" class="atlas-header-button index-close" aria-label="Collapse directory" aria-controls="index"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg></button>
         </div>
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a place" aria-label="Find a place"></label>
@@ -51,6 +57,10 @@
             <img class="brand-crest" src="/src/brand-masthead.webp" alt="" width="528" height="176">
           </a>
           <button type="button" class="atlas-header-button about-open" aria-label="About WoWCosmos" aria-haspopup="dialog" aria-controls="about-dialog"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.25h.01"/></svg></button>
+          <button class="atlas-header-button collection-launch" type="button" aria-label="Collections" title="Collections" aria-haspopup="dialog" aria-controls="collection-book">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2v-13Zm0 13a2 2 0 0 1 2-2h13m-8-8 .7 2.2 2.3.8-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.8.7-2.2Z"/></svg>
+            <span class="collection-count" aria-hidden="true" hidden></span>
+          </button>
           <button type="button" class="atlas-header-button index-open" aria-label="Show sidebar" title="Show sidebar" aria-controls="index" aria-expanded="false">
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M6 3v10"/></svg>
           </button>

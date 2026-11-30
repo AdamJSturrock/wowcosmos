@@ -1,0 +1,94 @@
+.celestial-sighting-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+}
+
+.celestial-sighting-layer[hidden],
+.celestial-sighting-marker[hidden],
+.worlds-scene:is([data-browsing], [data-handoff], .has-sky-events) > .celestial-sighting-layer,
+.workspace[data-cinematic] .celestial-sighting-layer {
+  display: none;
+}
+
+.celestial-sighting-marker {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform: translate(var(--sighting-x), var(--sighting-y)) translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  isolation: isolate;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.celestial-sighting-marker::before {
+  position: absolute;
+  z-index: -1;
+  inset: 8px -4px;
+  background:
+    radial-gradient(ellipse at 20% 52%, var(--sighting-accent) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 9% 40%, var(--sighting-accent) 0 .5px, transparent 1.6px),
+    radial-gradient(ellipse at center, color-mix(in srgb, var(--sighting-accent), transparent 72%), transparent 65%);
+  opacity: .48;
+  transform: rotate(-14deg);
+  content: '';
+  pointer-events: none;
+}
+
+.celestial-sighting-marker img {
+  display: block;
+  width: clamp(32px, 4.3cqw, 43px);
+  height: 36px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px #080813) drop-shadow(0 0 4px color-mix(in srgb, var(--sighting-accent), transparent 45%));
+  animation: celestial-sighting-float 6.4s ease-in-out var(--sighting-phase) infinite;
+  pointer-events: none;
+}
+
+.celestial-sighting-marker:is(:hover, :focus-visible) img {
+  filter: brightness(1.18) drop-shadow(0 0 8px var(--sighting-accent));
+  animation-play-state: paused;
+}
+
+.celestial-sighting-marker:focus-visible {
+  outline: 1px solid var(--sighting-accent, #d5b1fa);
+  outline-offset: 2px;
+}
+
+@keyframes celestial-sighting-float {
+  0%, 100% { transform: translateY(1px) rotate(-4deg); }
+  50% { transform: translateY(-3px) rotate(1deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celestial-sighting-marker img { animation: none; }
+}
+
+.celestial-sighting-flare {
+  --flare: var(--sighting-accent, #d5b1fa);
+  position: absolute;
+  left: var(--sighting-x);
+  top: var(--sighting-y);
+  translate: -50% -50%;
+  width: 84px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #fff7ff 0 2%, var(--flare) 5%, transparent 13%),
+    radial-gradient(ellipse 43% 4% at 50% 50%, var(--flare), transparent),
+    radial-gradient(ellipse 4% 43% at 50% 50%, var(--flare), transparent),
+    radial-gradient(ellipse 42% 39% at 50% 50%, transparent 61%, var(--flare) 64%, transparent 72%),
+    radial-gradient(circle at 73% 30%, #fff7ff 0 1.5%, transparent 2.8%),
+    radial-gradient(circle at 25% 69%, var(--flare) 0 2%, transparent 3.8%);
+  filter: drop-shadow(0 0 5px var(--flare));
+  pointer-events: none;
+}
