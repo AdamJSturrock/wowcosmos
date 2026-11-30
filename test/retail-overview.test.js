@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions, focusFor, regionAnchor } from '../src/editions.js';
 import { chartPoint, localZoneChart, regionChart, worldChart, zoneAt } from '../src/map-projection.js';
-import { editableRetailRegions, retailCoordinateExport, retailPlacementDefaults, withRetailPlacement } from '../src/retail-layout-editor.js';
+import { editableRetailPlaces, editableRetailRegions, placementFrame, retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
 import { indexSeaLand, seaLabelFits } from '../src/sea-illustrations.js';
 import { khazDepthZones } from '../src/retail-dorn-surface.js';
@@ -129,4 +129,28 @@ test('high-latitude chart positions round trip and retain the local artwork aspe
     assert.ok(Math.abs(worldXNear(roundTrip[0], x) - x - 16) < .00001);
     assert.ok(Math.abs(roundTrip[1] - y - 20) < .00001);
   }
+});
+
+
+test('island placement keeps the atlas handle, chart selection and click geometry registered', () => {
+  const { retail } = editions;
+  const cartographic = withRetailPlacement(retail, retailPlacementDefaults('cartographic'), 'cartographic');
+  const delta = [18, -11];
+  const moved = withRetailPlacement(retail, {
+    ...retailPlacementDefaults('cartographic'),
+    'darkmoon-island': { offset: delta, scale: 1.15 },
+    kezan: { offset: delta, scale: 1 },
+    'tel-abim': { offset: delta, scale: 1 },
+  }, 'cartographic');
+  const near = (actual, expected) => actual.forEach((value, index) => assert.ok(Math.abs(value - expected[index]) < 1e-8));
+  const before = focusFor(cartographic.regionById.get('darkmoon-island')).point;
+  near(focusFor(moved.regionById.get('darkmoon-island')).point, [before[0] + delta[0], before[1] + delta[1]]);
+  const originalKezan = placementFrame(retailPlacementPlace(cartographic, 'kezan'));
+  near(placementFrame(retailPlacementPlace(moved, 'kezan')),
+    [originalKezan[0] + delta[0], originalKezan[1] + delta[1], ...originalKezan.slice(2)]);
+  const target = catalog => catalog.targets.get('the-maelstrom').find(entry => entry.zone.id === 'kezan').paths[0][0];
+  near(target(moved), target(cartographic).map((value, index) => value + delta[index]));
+  assert.deepEqual(retailCoordinateExport(moved).regions.find(region => region.id === 'tel-abim').offset, delta);
+  assert.ok(!editableRetailPlaces.includes('uncharted-island'));
+  assert.ok(editableRetailPlaces.includes('the-wandering-isle'));
 });

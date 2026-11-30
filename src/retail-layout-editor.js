@@ -1,10 +1,17 @@
-import { chartPoint, chartRect, regionChart, worldChart } from './map-projection.js';
+import { chartPoint, chartRect, localZoneChart, regionChart, worldChart, zoneTargets } from './map-projection.js';
 import { textureBounds } from './sphere.js';
+import { darkmoonIsland, telAbim, wanderingIsle } from './azeroth-islands.js';
+import { islandExpeditions } from './island-expeditions.js';
+import { maelstromRegion } from './retail-maelstrom.js';
 
 export const editableRetailRegions = [
   'kalimdor', 'eastern-kingdoms', 'northrend', 'pandaria', 'broken-isles', 'kul-tiras',
   'zandalar', 'dragon-isles', 'khaz-algar',
 ];
+export const editableGoblinIslands = ['kezan', 'the-lost-isles'];
+const anchoredIslands = [darkmoonIsland, wanderingIsle, ...islandExpeditions].filter(island => island.anchor);
+const movableIslands = [...anchoredIslands.map(({ id }) => id), telAbim.id];
+export const editableRetailPlaces = [...editableRetailRegions, ...editableGoblinIslands, ...movableIslands];
 export const placementScaleLimit = [.45, 1.75];
 
 export const defaultRetailLayout = 'lore';
@@ -47,8 +54,9 @@ function setting(value) {
 
 export function retailPlacementDefaults(layout) {
   const placements = layout === 'lore' ? lorePlacements : cartographicPlacements;
-  return Object.fromEntries(Object.entries(placements)
-    .map(([id, [x, y, scale]]) => [id, { offset: [x, y], scale }]));
+  return { ...Object.fromEntries([...movableIslands, ...editableGoblinIslands].map(id => [id, defaultSetting])),
+    ...Object.fromEntries(Object.entries(placements)
+    .map(([id, [x, y, scale]]) => [id, { offset: [x, y], scale }])) };
 }
 
 export function readRetailLayout() {
@@ -66,7 +74,7 @@ export function readRetailPlacement(layout) {
     const raw = localStorage.getItem(preference + '/' + layout) ||
       (layout === 'cartographic' ? localStorage.getItem(preference) : null);
     const stored = JSON.parse(raw || '{}');
-    return Object.fromEntries(editableRetailRegions.flatMap(id => {
+    return Object.fromEntries(editableRetailPlaces.flatMap(id => {
       const value = setting(stored?.[id]);
       return stored?.[id] && Array.isArray(value.offset) && value.offset.length === 2 &&
         value.offset.every(Number.isFinite) && Number.isFinite(value.scale) && value.scale >= placementScaleLimit[0] &&
@@ -96,9 +104,44 @@ function worldTransform(place, pivot, normalizedPivot) {
   };
 }
 
+function placedSeaIsland(island, place, layout) {
+  const move = point => transformPair(point, [0, 0], [place.offset[0] / worldChart[2], place.offset[1] / worldChart[3]], 1);
+  const anchor = move(island.anchor);
+  const cartographicAnchor = move(island.cartographicAnchor || island.anchor);
+  const active = layout === 'cartographic' ? cartographicAnchor : anchor;
+  const [u, v] = active;
+  const inset = .024 * place.scale;
+  return { ...island, anchor, cartographicAnchor, layoutAnchor: active, placementScale: place.scale,
+    placementBounds: [u - inset, v - inset, u + inset, v + inset] };
+}
+
+export function retailPlacementPlace(catalog, id) {
+  if (id === telAbim.id) return catalog.telAbim || placedSeaIsland(telAbim, defaultSetting, catalog.layout);
+  const region = catalog.regionById.get(id);
+  if (region) return region;
+  const zone = editableGoblinIslands.includes(id) && catalog.zoneById.get(id);
+  if (!zone) return;
+  const [x, y, width, height] = localZoneChart(maelstromRegion, zone);
+  const [left, top, worldWidth, worldHeight] = worldChart;
+  const [anchorX, anchorY] = chartPoint(regionChart(maelstromRegion), ...zone.anchor);
+  return { ...zone, layoutAnchor: [(anchorX - left) / worldWidth, (anchorY - top) / worldHeight],
+    editorRect: [x, y, width, height] };
+}
+
+function placedGoblinZone(zone, place) {
+  const [, , width, height] = regionChart(maelstromRegion);
+  const [dx, dy] = place.offset;
+  const [x, y, endX, endY] = zone.bounds;
+  const center = [(x + endX) / 2, (y + endY) / 2];
+  const move = point => transformPair(point, center, [dx / width, dy / height], place.scale);
+  return { ...zone, anchor: move(zone.anchor), bounds: move(zone.bounds),
+    outline: zone.outline.map(ring => ring.map(move)) };
+}
+
 export function withRetailPlacement(catalog, placements, layout = defaultRetailLayout) {
   const targets = new Map(catalog.targets);
   const regions = catalog.regions.map(region => {
+    if (region.seaIsland && region.anchor) return placedSeaIsland(region, setting(placements[region.id]), layout);
     const parent = catalog.regionById.get(placementParent(region));
     const place = setting(placements[parent.id]);
     if (place.scale === 1 && !place.offset.some(Boolean)) return region;
@@ -122,11 +165,25 @@ export function withRetailPlacement(catalog, placements, layout = defaultRetailL
     })));
     return moved;
   });
-  return { ...catalog, placement: placements, layout, regions, targets,
+  const movedIslands = editableGoblinIslands.some(id => {
+    const place = setting(placements[id]);
+    return place.scale !== 1 || place.offset.some(Boolean);
+  });
+  const zones = movedIslands ? catalog.zones.map(zone => editableGoblinIslands.includes(zone.id)
+    ? placedGoblinZone(zone, setting(placements[zone.id])) : zone) : catalog.zones;
+  if (movedIslands) {
+    targets.set(maelstromRegion.id, zoneTargets(zones.filter(zone => zone.region === maelstromRegion.id && !zone.chartParent),
+      regionChart(maelstromRegion)));
+  }
+  return { ...catalog, placement: placements, layout, regions, targets, zones,
+    telAbim: placedSeaIsland(telAbim, setting(placements[telAbim.id]), layout),
+    zoneById: movedIslands ? new Map(zones.map(zone => [zone.id, zone])) : catalog.zoneById,
     regionById: new Map(regions.map(region => [region.id, region])) };
 }
 
 export function placementFrame(region) {
+  if (region.editorRect) return region.editorRect;
+  if (region.placementBounds) return chartRect(worldChart, region.placementBounds);
   return region.surface ? chartRect(worldChart, region.surface.bounds) : regionChart(region);
 }
 
@@ -149,8 +206,8 @@ export function constrainRetailScale(region, currentScale, nextScale) {
 export function retailCoordinateExport(catalog) {
   const [x, y, width, height] = textureBounds;
   const round = value => Number(value.toFixed(5));
-  const regions = [...editableRetailRegions, 'quelthalas', 'vashjir'].flatMap(id => {
-    const region = catalog.regionById.get(id);
+  const regions = [...editableRetailPlaces, 'quelthalas', 'vashjir'].flatMap(id => {
+    const region = retailPlacementPlace(catalog, id);
     if (!region) return [];
     const rect = placementFrame(region);
     const [wx, wy] = chartPoint(worldChart, ...pivotFor(region));

@@ -183,7 +183,7 @@ export function focusFor(region, zone) {
     return { point: chartPoint(worldChart, ...region.surface.anchor), scale: dornSurfaceZoom };
   }
   if (!zone && region?.surface) return { point: chartPoint(regionChart(region), .435, .41), scale: 3.25 };
-  if (region?.seaIsland && region.anchor) return { point: chartPoint(worldChart, ...region.anchor), scale: 6 };
+  if (region?.seaIsland && region.anchor) return { point: chartPoint(worldChart, ...(region.layoutAnchor || region.anchor)), scale: 6 };
   const maelstrom = maelstromSurfaceFocus(region, zone, chartPoint, regionChart);
   if (maelstrom) return maelstrom;
   const display = displayMapRegion(region, zone);

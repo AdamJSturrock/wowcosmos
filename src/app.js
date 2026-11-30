@@ -9,14 +9,15 @@ import { zoneById as foreverZoneById, routeById, escape } from './cartography.js
 
 import { createGlobe } from './globe.js';
 import {
-  constrainRetailScale, editableRetailRegions, placementScaleLimit, readRetailLayout, readRetailPlacement,
-  retailCoordinateExport, retailPlacementDefaults, saveRetailLayout, saveRetailPlacement, withRetailPlacement,
+  constrainRetailScale, editableRetailPlaces, placementScaleLimit, readRetailLayout, readRetailPlacement,
+  retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, saveRetailLayout, saveRetailPlacement, withRetailPlacement,
 } from './retail-layout-editor.js';
 import { initArtwork } from './artwork.js';
 import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
+import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
@@ -49,6 +50,8 @@ const lorePanel = document.querySelector('#place-lore');
 const loreToggle = document.querySelector('#place-lore-toggle');
 const loreClose = document.querySelector('#place-lore-close');
 const loreFooter = lorePanel.querySelector('.place-lore-footer');
+const paintLoreGallery = createLoreGallery(lorePanel.querySelector('.place-lore-media'));
+const loreReferences = lorePanel.querySelector('.place-lore-references');
 const capitalsPreference = 'atlas-surface-capitals';
 const capitalToggle = document.querySelector('#capitals-toggle');
 const placementTools = document.querySelector('.placement-tools');
@@ -65,8 +68,8 @@ let retailLayout = readRetailLayout();
 let placementDraft = readRetailPlacement(retailLayout);
 let placementDefaults = retailPlacementDefaults(retailLayout);
 let retailCatalog = buildRetailCatalog();
-for (const id of editableRetailRegions) {
-  const region = editions.retail.regionById.get(id);
+for (const id of editableRetailPlaces) {
+  const region = retailPlacementPlace(retailCatalog, id);
   placementRegion.append(new Option(region.surface?.name || region.name, id));
 }
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
@@ -427,10 +430,7 @@ function renderContext() {
   const homePath = pathFor('world');
   for (const link of homeLinks) link.href = homePath;
   artwork.refresh();
-  const source = document.querySelector('#map-reference');
-  const { url, image } = artworkLocation();
-  source.hidden = state.worlds || !url;
-  source.href = url || pathFor('world');
+  const { image } = artworkLocation();
   document.querySelector('#artwork-button').hidden = state.worlds || Boolean(region?.generatedChart);
   document.querySelector('#map-credit').hidden = state.worlds || !image;
   const crust = ['outland', 'mardum', 'niskara'].includes(region?.id);
@@ -503,9 +503,10 @@ function renderPlaceLore() {
     ${landmarks.length ? `<section><h3>On this map</h3><ul>${landmarks.map(item =>
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${exploration}`;
-  const mapSource = source || (place?.art ? { name: 'Published map', url: place.art } : null);
-  loreFooter.querySelector('.place-lore-source').innerHTML = [mapSource, ...references].filter(Boolean)
-    .map(({ name, url }) => external(url, name)).join('');
+  const media = placeMedia({ id, place, region, catalog, expansion, source });
+  paintLoreGallery(media);
+  loreReferences.hidden = !media.references.length;
+  renderLoreReferences(loreReferences.querySelector('.lore-references'), media.references);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
   lastLorePlace = loreLocation;
@@ -737,7 +738,7 @@ function moveRetailRegion(id, dx, dy) {
 
 function scaleRetailRegion(factor) {
   const id = placementRegion.value;
-  const region = retailCatalog.regionById.get(id);
+  const region = retailPlacementPlace(retailCatalog, id);
   const { offset: [x, y], scale } = retailCatalog.placement[id];
   const [minimum, maximum] = placementScaleLimit;
   const next = Math.max(minimum, Math.min(maximum, Math.round((scale + factor) * 100) / 100));
@@ -763,7 +764,7 @@ placementToggle.addEventListener('click', () => {
   state.layoutEditing = !state.layoutEditing;
   if (state.layoutEditing && state.region) go('world');
   renderPlacementTools();
-  setMapStatus(state.layoutEditing ? 'Drag a coastline or use the arrow keys to move it. Use + and − beside the selected continent to resize it.' : '');
+  setMapStatus(state.layoutEditing ? 'Drag a coastline or island to move it. Select a handle and use the arrow keys to fine-tune. Use + and − to resize.' : '');
   globe.refresh();
 });
 
@@ -775,7 +776,7 @@ placementCopy.addEventListener('click', async () => {
   } catch {
     const selection = document.createElement('textarea');
     selection.className = 'placement-output';
-    selection.setAttribute('aria-label', 'Continent coordinates');
+    selection.setAttribute('aria-label', 'Globe placement coordinates');
     selection.value = text;
     mapShell.append(selection);
     selection.focus();

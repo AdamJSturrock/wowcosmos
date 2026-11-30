@@ -72,11 +72,11 @@
           <option value="lore">Lore</option>
         </select>
         <div class="placement-tools" role="group" aria-label="Retail map placement" hidden>
-          <button id="placement-toggle" type="button" aria-label="Edit continent placement" title="Edit continent placement" aria-pressed="false" aria-controls="placement-adjustments">
+          <button id="placement-toggle" type="button" aria-label="Edit globe placement" title="Edit globe placement" aria-pressed="false" aria-controls="placement-adjustments">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l4.6-.9L20 7.7a1.5 1.5 0 0 0 0-2.2l-1.5-1.5a1.5 1.5 0 0 0-2.2 0L5 15.4 4 20zm10.4-13.6 3.3 3.3"/></svg>
           </button>
-          <div id="placement-adjustments" class="placement-adjustments" role="group" aria-label="Continent placement" hidden>
-            <label class="placement-continent" for="placement-region-select">Continent</label>
+          <div id="placement-adjustments" class="placement-adjustments" role="group" aria-label="Globe placement" hidden>
+            <label class="placement-continent" for="placement-region-select">Land or island</label>
             <select id="placement-region-select"></select>
             <div class="placement-scale" role="group" aria-label="Continent scale">
               <button id="placement-scale-minus" type="button" aria-label="Decrease continent scale">−</button>
@@ -107,7 +107,6 @@
         <p id="map-credit" hidden>Map artwork © Blizzard Entertainment</p>
         <div class="map-actions">
           <button id="artwork-button" type="button">Custom map</button>
-          <a id="map-reference" target="_blank" rel="noopener">Published map ↗</a>
         </div>
       </div>
       <section id="region-soundtrack" class="region-soundtrack" aria-label="Soundtrack" hidden>
@@ -123,9 +122,13 @@
           <div><p class="place-lore-context"></p><h2 id="place-lore-title"></h2></div>
           <button id="place-lore-close" type="button" aria-label="Close lore and places">×</button>
         </div>
+        <div class="place-lore-media"></div>
         <div class="place-lore-content"></div>
         <div class="place-lore-footer">
-          <div class="place-lore-source"></div>
+          <section class="place-lore-references" hidden>
+            <h3>Learn more</h3>
+            <div class="lore-references"></div>
+          </section>
           <div class="atlas-share">
             <button type="button" class="atlas-share-toggle" aria-expanded="false" aria-controls="atlas-share-panel">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="1.65" aria-hidden="true"><path d="m8.6 10.6 6.8-4.2m-6.8 7 6.8 4.2"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg>

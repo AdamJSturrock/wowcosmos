@@ -1,3 +1,5 @@
+import { loreReferences, renderLoreReferences } from './lore-media.js';
+
 export function createCelestialDetail(owner, onChange = () => {}, { focus = false } = {}) {
   const panel = document.createElement('section');
   panel.className = focus ? 'celestial-focus' : 'celestial-detail';
@@ -6,6 +8,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   panel.innerHTML = `<button type="button" class="celestial-close" aria-label="${focus ? 'Back to Worlds' : 'Close details'}">${focus ? '← Back to Worlds' : '×'}</button>
     <div class="celestial-visual" hidden>
       <div class="celestial-surface"><canvas width="540" height="540" tabindex="0"></canvas><canvas class="celestial-orbits" aria-hidden="true"></canvas></div>
+      <small class="celestial-art-credit" hidden></small>
       <small class="celestial-controls" hidden>Drag to rotate · Scroll or pinch to zoom</small>
     </div>
     <div class="celestial-lore">
@@ -14,7 +17,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       <p class="celestial-note" hidden></p>
       <div class="celestial-relationship" hidden><small>Possible match · Unconfirmed</small><p></p><button type="button"></button></div>
       <div class="celestial-actions"></div>
-      <div class="celestial-sources" hidden><h3>Sources</h3><ul></ul></div>
+      <div class="celestial-references lore-references" aria-label="Learn more" hidden></div>
     </div>`;
   owner.append(panel);
 
@@ -28,8 +31,8 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const relation = panel.querySelector('.celestial-relationship');
   const compare = relation.querySelector('button');
   const actions = panel.querySelector('.celestial-actions');
-  const sources = panel.querySelector('.celestial-sources');
-  const sourceList = sources.querySelector('ul');
+  const references = panel.querySelector('.celestial-references');
+  const credit = panel.querySelector('.celestial-art-credit');
   const siblings = new Map();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let selected;
@@ -113,7 +116,9 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     panel.querySelector('.celestial-category').textContent = details.category;
     heading.textContent = details.name;
     panel.querySelector('.celestial-description').textContent = details.description;
-    note.textContent = [details.illustratedSurface && 'Illustrative surface.', details.note].filter(Boolean).join(' ');
+    credit.textContent = details.illustratedSurface ? 'WoWCosmos · Illustrative surface' : '';
+    credit.hidden = !credit.textContent;
+    note.textContent = details.note || '';
     note.hidden = !note.textContent;
     relation.hidden = !details.comparison;
     if (details.comparison) {
@@ -129,19 +134,10 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       button.addEventListener('click', details.openChart.select);
       actions.append(button);
     }
+    const related = loreReferences(details.sources || (details.source ? [details.source] : []));
+    renderLoreReferences(references, related);
+    references.hidden = !related.length;
     actions.hidden = !actions.childElementCount;
-    sourceList.replaceChildren();
-    for (const [label, url] of details.sources || (details.source ? [details.source] : [])) {
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      link.textContent = label;
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      item.append(link);
-      sourceList.append(item);
-    }
-    sources.hidden = !sourceList.childElementCount;
     if (focus) {
       owner.classList.remove('is-celestial-returning');
       owner.classList.add('has-celestial-focus');

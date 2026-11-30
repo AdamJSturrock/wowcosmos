@@ -3,7 +3,7 @@ import { clipRealmArtwork } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
 import { shadowlandsOverview } from './shadowlands-atlas.js';
 import { availableAtExpansion } from './expansion-timeline.js';
-import { constrainRetailMove, editableRetailRegions } from './retail-layout-editor.js';
+import { constrainRetailMove, editableRetailPlaces, retailPlacementPlace } from './retail-layout-editor.js';
 import { escape } from './cartography.js';
 import { drawPaintedOverlays } from './globe-overlays.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
@@ -131,7 +131,7 @@ function islandProjection(island, anchor, project, width, height, layout, headin
   const [x, y, depth] = project(wx, wy);
   const visible = depth >= .21 && x >= 20 && x <= width - 20 && y >= 22 && y <= height - 30;
   const turtle = island.id === wanderingIsle.id;
-  const scale = layout === 'cartographic' ? 1 : island.loreSurfaceScale || 1;
+  const scale = (layout === 'cartographic' ? 1 : island.loreSurfaceScale || 1) * (island.placementScale || 1);
   const span = (turtle ? 44 : 34) * scale;
   const aspect = island.chartSize ? island.chartSize[0] / island.chartSize[1] : 1.5;
   const angle = heading ? Math.atan2(-heading[1] * worldChart[3], -heading[0] * worldChart[2] * chartAxisRatio) : 0;
@@ -143,15 +143,15 @@ function islandProjection(island, anchor, project, width, height, layout, headin
   return { visible, art: `matrix(${matrix})`, pin: `translate(${x.toFixed(1)} ${y.toFixed(1)})` };
 }
 
-function seaIslandMarker(island, project, width, height, scale, layout) {
-  const anchor = layout === 'cartographic' ? island.cartographicAnchor || island.anchor : island.anchor;
+function seaIslandMarker(island, project, width, height, scale, layout, edit) {
+  const anchor = edit?.anchor || (layout === 'cartographic' ? island.cartographicAnchor || island.anchor : island.anchor);
   if (!anchor) return '';
-  const position = islandProjection(island, anchor, project, width, height, layout);
-  if (!position.visible && island.id !== wanderingIsle.id) return '';
+  const position = islandProjection(island, anchor, project, width, height, layout, edit?.heading);
+  if (!position.visible && (edit || island.id !== wanderingIsle.id)) return '';
   const name = escape(island.name);
   const isNote = island.id === telAbim.id;
   let art = '';
-  if ((island.shore || island.coast) && scale > 1.16) {
+  if ((island.shore || island.coast) && (edit || scale > 1.16)) {
     const [artWidth, artHeight] = island.chartSize;
     const outline = island.coast
       ? `<path d="${island.coast}" clip-rule="evenodd" transform="scale(${1 / artWidth} ${1 / artHeight})"/>`
@@ -161,8 +161,12 @@ function seaIslandMarker(island, project, width, height, scale, layout) {
       <image href="${island.image}" x="0" y="0" width="1" height="1" clip-path="url(#shore-${island.id})" preserveAspectRatio="none"/>
     </g>`;
   }
-  return `<g class="map-target sea-island-marker" data-action="${isNote ? 'sea-landmark' : 'region'}" data-id="${island.id}"
-    role="button" tabindex="0" aria-label="${name}"${position.visible ? '' : ' display="none"'}><title>${name}${island.approximate ? ' · Estimated location' : ''}</title>${art}
+  const handle = edit
+    ? `class="layout-handle sea-island-marker" data-layout-region="${island.id}"${edit.dragging ? ' data-dragging' : ''}`
+    : `class="map-target sea-island-marker" data-action="${isNote ? 'sea-landmark' : 'region'}" data-id="${island.id}"`;
+  const label = edit ? `Move ${name}` : name;
+  return `<g ${handle}
+    role="button" tabindex="0" aria-label="${label}"${position.visible ? '' : ' display="none"'}><title>${name}${island.approximate ? ' · Estimated location' : ''}</title>${art}
     <g data-island-pin transform="${position.pin}">
       <circle class="sea-island-hit" r="12"/><path class="sea-island-point" d="M0 -4 4 0 0 4 -4 0Z"/>
       <text class="sea-island-name" y="19">${name}</text>
@@ -218,7 +222,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
         ? marker('zone', id, place.name, x, y + 15, '', false, undefined, false, 'place') : '';
     }).join('') : '';
   const southSeasLandmark = state.edition === 'retail' && onWorldMap
-    ? seaIslandMarker(telAbim, project, width, height, scale, catalog.layout) : '';
+    ? seaIslandMarker(catalog.telAbim || telAbim, project, width, height, scale, catalog.layout) : '';
   if (onWorldMap && scale < 1.23) {
     return catalog.regions.filter(region => isAzeroth(region) && availableAtExpansion(state.expansion, region.id)).map(regionMarker).join('') + goblinLabels + southSeasLandmark;
   }
@@ -410,8 +414,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let wanderingStarted = performance.now();
   let wanderingPaused;
-  const turtlePose = () => wanderingIslePose(state.catalog.layout,
-    reducedMotion.matches ? 0 : (wanderingPaused ?? performance.now()) - wanderingStarted);
+  let editWanderingTime;
+  const turtlePose = () => {
+    const time = state.layoutEditing ? editWanderingTime ??= performance.now() : performance.now();
+    const pose = wanderingIslePose(state.catalog.layout,
+      reducedMotion.matches ? 0 : (wanderingPaused ?? time) - wanderingStarted);
+    const [x, y] = state.catalog.placement?.[wanderingIsle.id]?.offset || [0, 0];
+    return { ...pose, anchor: [pose.anchor[0] + x / worldChart[2], pose.anchor[1] + y / worldChart[3]] };
+  };
   let wanderingMarker;
   let wanderingTimer;
   const updateWanderingIsle = () => {
@@ -419,7 +429,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!wanderingMarker || element.hidden || document.hidden) return;
     const layout = state.catalog.layout;
     const { anchor, heading } = turtlePose();
-    const position = islandProjection(wanderingIsle, anchor, project, ...size, layout, heading);
+    const artwork = state.catalog.regionById.get(wanderingIsle.id) || wanderingIsle;
+    const position = islandProjection(artwork, anchor, project, ...size, layout, heading);
     if (position.visible) {
       wanderingMarker.removeAttribute('display');
       wanderingMarker.querySelector('[data-island-pin]').setAttribute('transform', position.pin);
@@ -610,6 +621,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         }));
       const seaLabels = azeroth && !state.layoutEditing && drawSeaIllustrations(project, width, height, view.scale, state.edition, base,
         [...center, radius], chartAt, intersectsLand, Math.max(11, Math.min(16, window.innerWidth * .0105)));
+      if (!state.layoutEditing) editWanderingTime = undefined;
       overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.id === 'shadowlands' && state.zone ? '' : region?.standaloneChart ? state.city ? '' : state.zone ? '' : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (seaLabels || '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
@@ -839,7 +851,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       };
       const position = (u, v) => chartPoint(worldChart, u, v);
       if (hall) maelstromHall = maelstromHallLayer(hall, position);
-      const goblinIslands = maelstrom ? goblinSurfaceLayers(maelstrom, position, lostIsles) : [];
+      const goblinIslands = maelstrom ? goblinSurfaceLayers(maelstrom, position, lostIsles).map(layer => {
+        const rect = retailPlacementPlace(catalog, layer.id).editorRect;
+        const registered = registerLayer(layer, rect);
+        return { ...registered, shoreline: shorelineOutline(registered.image, rect) };
+      }) : [];
       islands = [dorn, ...goblinIslands];
       surfaceInlays.push(...maelstromDetailLayers(goblinIslands, rift, kezan, position));
       layers.push(...islands);
@@ -852,7 +868,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
     }
     const image = layers.length ? composeChart(base, layers) : base;
-    const chartedIslands = catalog.regions.filter(region => region.seaIsland && region.anchor).map(region =>
+    const chartedIslands = [...catalog.regions, ...(catalog.telAbim ? [catalog.telAbim] : [])]
+      .filter(region => (region.seaIsland || region.id === telAbim.id) && region.anchor).map(region =>
       chartPoint(worldChart, ...(catalog.layout === 'cartographic' ? region.cartographicAnchor || region.anchor : region.anchor)));
     const land = indexSeaLand(image, textureBounds, paintedOcean());
     const seaLand = (x, y, w, h) => land(x, y, w, h) || chartedIslands.some(([islandX, islandY]) => {
@@ -1617,15 +1634,22 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function editableLayer(base, id) {
-    if (id === 'khaz-algar') return base?.islands?.find(layer => layer.id === id);
-    return base?.regions.get(id);
+    return base?.islands?.find(layer => layer.id === id) || base?.regions.get(id);
   }
 
   function editOverlay(base, width, height) {
-    return editableRetailRegions.map(id => {
-      const region = state.catalog.regionById.get(id);
+    return editableRetailPlaces.map(id => {
+      const region = retailPlacementPlace(state.catalog, id);
+      if (!region || !availableAtExpansion(state.expansion, region.region || id)) return '';
       const layer = editableLayer(base, id);
-      const [dx, dy] = layoutDrag?.id === id ? layoutDrag.delta : [0, 0];
+      const dragging = layoutDrag?.id === id;
+      const [dx, dy] = dragging ? layoutDrag.delta : [0, 0];
+      if (region.seaIsland || id === telAbim.id) {
+        const pose = id === wanderingIsle.id ? turtlePose() : { anchor: region.layoutAnchor };
+        const anchor = [pose.anchor[0] + dx / worldChart[2], pose.anchor[1] + dy / worldChart[3]];
+        return seaIslandMarker(region, project, width, height, view.scale, state.catalog.layout,
+          { anchor, heading: pose.heading, dragging });
+      }
       const [u, v] = regionAnchor(state.edition, region);
       const [x, y, depth] = project(u + dx, v + dy);
       const path = targetPath(layer?.shoreline || [], (wx, wy) => project(wx + dx, wy + dy));
@@ -1664,7 +1688,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const origin = placementPoint(event.clientX, event.clientY);
       const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
       const id = event.target.closest('[data-layout-region]')?.dataset.layoutRegion ||
-        (origin && editableRetailRegions.find(candidate => artworkContains(editableLayer(base, candidate), origin)));
+        (origin && editableRetailPlaces.find(candidate => artworkContains(editableLayer(base, candidate), origin)));
       if (id && origin) {
         event.preventDefault();
         event.target.closest('[data-layout-region]')?.focus({ preventScroll: true });
@@ -1690,7 +1714,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const point = placementPoint(event.clientX, event.clientY);
       if (!point) return;
       const { id, origin } = layoutDrag;
-      layoutDrag.delta = constrainRetailMove(state.catalog.regionById.get(id), worldXNear(point[0], origin[0]) - origin[0], point[1] - origin[1]);
+      layoutDrag.delta = constrainRetailMove(retailPlacementPlace(state.catalog, id), worldXNear(point[0], origin[0]) - origin[0], point[1] - origin[1]);
       schedule();
       return;
     }
@@ -1749,7 +1773,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const nudge = handle && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (nudge) {
       event.preventDefault();
-      const region = state.catalog.regionById.get(handle.dataset.layoutRegion);
+      const region = retailPlacementPlace(state.catalog, handle.dataset.layoutRegion);
       const step = event.shiftKey ? 12 : 3;
       onPlacement(region.id, ...constrainRetailMove(region, nudge[0] * step, nudge[1] * step));
       return;
