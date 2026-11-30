@@ -48,28 +48,30 @@ const moons = [
 ];
 
 const desktop = {
-  sun: [.445,.12,.13], azeroth: [.445,.423,.24],
-  'white-lady': [.355,.255,.035], 'blue-child': [.491,.287,.025],
-  outland: [.778,.328,.102], draenor: [.158,.174,.105], argus: [.907,.102,.128], niskara: [.855,.198,.060], mardum: [.917,.446,.088],
-  'dreadscar-rift': [.716,.400,.084], 'netherlight-temple': [.698,.230,.099],
-  'emerald-dream': [.245,.30,.135], shadowlands: [.776,.656,.123],
-  skyhold: [.537,.215,.096], helheim: [.890,.735,.100],
-  'throne-of-the-tides': [.272,.473,.105], firelands: [.618,.346,.108],
-  skywall: [.744,.518,.127], deepholm: [.263,.664,.103],
-  karesh: [.616,.746,.112], predacea: [.610,.908,.105],
-  'caverns-of-time': [.721,.127,.075], 'telogrus-rift': [.745,.844,.091],
+  sun: [.460,.106,.13], azeroth: [.445,.423,.24],
+  'white-lady': [.370,.284,.035], 'blue-child': [.454,.268,.025],
+  outland: [.793,.356,.102], draenor: [.167,.172,.105], argus: [.891,.100,.128], niskara: [.835,.233,.060], mardum: [.926,.455,.088],
+  'dreadscar-rift': [.702,.423,.084], 'netherlight-temple': [.689,.240,.099],
+  'emerald-dream': [.235,.324,.135], shadowlands: [.783,.686,.123],
+  skyhold: [.547,.220,.096], helheim: [.886,.746,.100],
+  'throne-of-the-tides': [.268,.479,.105], firelands: [.591,.355,.108],
+  skywall: [.713,.532,.127], deepholm: [.263,.634,.103],
+  karesh: [.615,.739,.112], predacea: [.616,.906,.105],
+  'caverns-of-time': [.709,.114,.075], 'telogrus-rift': [.745,.844,.091],
+  'twisting-nether': [.757,.069,0],
 };
 const compact = {
-  sun: [.425,.133,.135], azeroth: [.425,.447,.30],
-  'white-lady': [.30,.302,.040], 'blue-child': [.492,.341,.030],
-  outland: [.774,.278,.104], draenor: [.151,.207,.113], argus: [.914,.132,.112], niskara: [.870,.219,.068], mardum: [.909,.379,.091],
-  'dreadscar-rift': [.659,.462,.086], 'netherlight-temple': [.673,.301,.107],
-  'emerald-dream': [.153,.303,.16], shadowlands: [.798,.592,.125],
-  skyhold: [.559,.282,.099], helheim: [.882,.759,.102],
-  'throne-of-the-tides': [.225,.437,.109], firelands: [.684,.382,.133],
-  skywall: [.818,.474,.132], deepholm: [.245,.613,.125],
-  karesh: [.609,.723,.113], predacea: [.555,.824,.105],
-  'caverns-of-time': [.748,.205,.073], 'telogrus-rift': [.815,.828,.082],
+  sun: [.335,.160,.135], azeroth: [.425,.447,.30],
+  'white-lady': [.316,.364,.040], 'blue-child': [.376,.339,.030],
+  outland: [.769,.401,.104], draenor: [.134,.241,.113], argus: [.900,.197,.112], niskara: [.839,.252,.068], mardum: [.912,.444,.091],
+  'dreadscar-rift': [.603,.515,.086], 'netherlight-temple': [.618,.340,.107],
+  'emerald-dream': [.151,.330,.16], shadowlands: [.684,.626,.125],
+  skyhold: [.485,.313,.099], helheim: [.807,.778,.102],
+  'throne-of-the-tides': [.194,.468,.109], firelands: [.617,.418,.133],
+  skywall: [.777,.513,.132], deepholm: [.247,.628,.125],
+  karesh: [.604,.714,.113], predacea: [.557,.805,.105],
+  'caverns-of-time': [.731,.279,.073], 'telogrus-rift': [.813,.855,.082],
+  'twisting-nether': [.770,.171,0],
 };
 const historical = {
   ...desktop, sun: [.49,.14,.19], azeroth: [.49,.48,.39],
@@ -438,7 +440,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   tools.append(labelToggle, relations.launcher, distantWorlds.launcher, skyCatalog.launcher, observatory);
   element.append(tools);
   const skyEvents = addAzerothSkyEvents(element);
-  const cameraHome = { yaw: 0, pitch: 0, zoom: .87, panX: 0, panY: 0 };
+  const cameraHome = { yaw: 0, pitch: 0, zoom: .76, panX: 0, panY: 0 };
   const camera = { ...cameraHome };
   const resetView = document.createElement('button');
   resetView.type = 'button';
@@ -593,8 +595,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const height = element.clientHeight;
     const narrow = width < 690 && height > width * 0.78;
     const startingLayout = available.size > 2 ? (narrow ? compact : desktop) : (narrow ? historicalCompact : historical);
-    const outlandMoons = narrow ? [[.837,.283,.039], [.738,.218,.023], [.843,.403,.032]]
-      : [[.860,.294,.044], [.744,.246,.027], [.862,.384,.034]];
+    const outlandMoons = narrow ? [[.845,.334,.039], [.796,.328,.023], [.814,.455,.032]]
+      : [[.894,.360,.044], [.764,.247,.027], [.859,.395,.034]];
     const layout = { ...startingLayout, ...titanLayout(narrow),
       ...Object.fromEntries(outlandMoons.map((position, index) => ['outland-body-' + index, position])) };
     if (available.size > 2) {
@@ -602,16 +604,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     }
     // World placements suggest their environments and leave the rift origins visible.
     const invasionLayout = narrow
-      ? [[.930,.459], [.071,.248], [.921,.335], [.936,.710], [.915,.566], [.070,.408]]
-      : [[.920,.572], [.095,.275], [.937,.333], [.899,.867], [.864,.618], [.075,.393]];
+      ? [[.915,.519], [.053,.209], [.931,.362], [.956,.679], [.797,.593], [.023,.432]]
+      : [[.920,.572], [.095,.275], [.943,.352], [.893,.863], [.864,.627], [.075,.393]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
     Object.assign(layout, stellarLayout(layout, narrow), cometLayout(narrow));
     if (available.size > 2) {
       const [centerX, centerY] = layout.azeroth;
-      const spacingX = narrow ? 1.10 : 1.13;
-      const spacingY = narrow ? 1.10 : 1.12;
       for (const [id, [x, y, size]] of Object.entries(layout)) {
-        layout[id] = [centerX + (x - centerX) * spacingX, centerY + (y - centerY) * spacingY, size];
+        layout[id] = [centerX + (x - centerX) * 1.24, centerY + (y - centerY) * 1.23, size];
       }
     }
     positions = projectWorldLayout(layout, camera, width / height);
@@ -630,7 +630,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       node.style.setProperty('--world-x', `${x * 100}%`);
       node.style.setProperty('--world-y', `${y * 100}%`);
       const isMoon = node.matches('.worlds-moon,.draenor-moon');
-      const minDiameter = isMoon || node.classList.contains('worlds-rift') ? 21 : 38;
+      const isSmallMarker = isMoon || node.classList.contains('worlds-rift');
+      const minDiameter = isSmallMarker ? (narrow ? 18 : 21) : (narrow ? 28 : 38);
       node.style.setProperty('--world-size', `${Math.max(minDiameter, Math.round(unit * diameter))}px`);
       node.style.zIndex = String(3 + Math.max(0, Math.min(18, Math.round((depth + 1.4) * 6))));
       if (isMoon) {
@@ -643,10 +644,15 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const [outlandX, outlandY, outlandDiameter] = positions.outland;
     const [argusX, argusY, argusDiameter] = available.has('argus') ? positions.argus : positions.outland;
     const netherRadius = Math.max(40, unit * (outlandDiameter + argusDiameter) * .62);
-    nether.style.setProperty('--nether-x', `${(outlandX + argusX) * 50}%`);
-    nether.style.setProperty('--nether-y', `${(outlandY + argusY) * 50}%`);
+    const netherX = (outlandX + argusX) / 2;
+    const netherY = (outlandY + argusY) / 2;
+    nether.style.setProperty('--nether-x', `${netherX * 100}%`);
+    nether.style.setProperty('--nether-y', `${netherY * 100}%`);
     nether.style.setProperty('--nether-width', `${Math.round(Math.abs(argusX - outlandX) * width + netherRadius * 2.30)}px`);
     nether.style.setProperty('--nether-height', `${Math.round(Math.abs(argusY - outlandY) * height + netherRadius * 1.90)}px`);
+    const [netherLabelX, netherLabelY] = positions['twisting-nether'];
+    netherName.style.left = `calc(50% + ${(netherLabelX - netherX) * width}px)`;
+    netherName.style.top = `calc(50% + ${(netherLabelY - netherY) * height}px)`;
     const sceneKey = [edition, ...available].join('/');
     if (sceneKey !== preparedScene) {
       preparedScene = sceneKey;

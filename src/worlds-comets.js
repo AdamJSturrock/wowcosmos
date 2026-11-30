@@ -2,13 +2,13 @@ import { worldSkyRecord } from './worlds-sky-catalog.js';
 
 const comets = [
   { id: 'anshuul', label: 'An’shuul', gate: 'emerald-dream', tint: '#bc6ff7', core: '#ffe4ff', angle: -.27, speed: 6700,
-    desktop: [.497, .864, .148], compact: [.466, .817, .138] },
+    desktop: [.541, .858, .148], compact: [.451, .781, .138] },
   { id: 'anxoth', label: 'An’xoth', gate: 'karesh', tint: '#817cff', core: '#d5ecff', angle: -.52, speed: 8400,
-    desktop: [.829, .901, .102], compact: [.792, .910, .121] },
+    desktop: [.829, .901, .102], compact: [.817, .958, .121] },
   { id: 'anzuq', label: 'An’zuq', gate: 'karesh', tint: '#d751ad', core: '#ffd2f6', angle: -.94, speed: 7600,
-    desktop: [.920, .902, .101], compact: [.924, .891, .121] },
+    desktop: [.926, .902, .101], compact: [.915, .907, .121] },
   { id: 'draenor-comet', label: 'Draenor’s comet', gate: 'draenor', tint: '#66cbd3', core: '#fff6ca', angle: .32, speed: 7900,
-    desktop: [.160, .063, .124], compact: [.177, .152, .129] },
+    desktop: [.122, .047, .124], compact: [.147, .150, .129] },
 ];
 
 export function cometLayout(narrow) {

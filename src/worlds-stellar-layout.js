@@ -21,13 +21,13 @@ export function stellarLayout(worldLayout, narrow) {
   const nearbyTerrain = sharedTerrainLinks.filter(({ invasion }) => worldLayout[invasion])
     .map(({ id, invasion, desktop, compact }) => [id, near(invasion, ...(narrow ? compact : desktop), narrow ? .043 : .036)]);
   return {
-    'turalyons-hammer': narrow ? [.548, .183, .18] : [.550, .092, .17],
-    'shadowmoon-omens': narrow ? [.323, .239, .11] : [.337, .112, .11],
-    'draenor-sun': near('draenor', narrow ? -.071 : -.070, narrow ? -.006 : .019, suns[0].size),
-    'argus-sun': near('argus', narrow ? .044 : .056, narrow ? .054 : .025, suns[1].size),
+    'turalyons-hammer': narrow ? [.641, .208, .18] : [.561, .115, .17],
+    'shadowmoon-omens': narrow ? [.335, .266, .11] : [.325, .142, .11],
+    'draenor-sun': near('draenor', narrow ? -.064 : -.065, narrow ? -.061 : .028, suns[0].size),
+    'argus-sun': near('argus', narrow ? .065 : .077, narrow ? .032 : .080, suns[1].size),
     ...Object.fromEntries(distantWorldPlacements.map(({ id, desktop, compact }) => [id, narrow ? compact : desktop])),
     ...Object.fromEntries(nearbyTerrain),
-    'tarratus-sun': narrow ? [.923, .723, suns[2].size] : [.970, .755, suns[2].size],
+    'tarratus-sun': narrow ? [.939, .737, suns[2].size] : [.970, .755, suns[2].size],
   };
 }
 

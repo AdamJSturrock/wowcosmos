@@ -10,6 +10,7 @@
   inset: 0;
   overflow: hidden;
   isolation: isolate;
+  container-type: inline-size;
   touch-action: none;
   cursor: grab;
   background:
@@ -172,7 +173,7 @@
   display: block;
   margin-top: -10%;
   color: #f7dfb0;
-  font: 600 clamp(16px, 2.1vw, 28px)/1.15 var(--title, Georgia, serif);
+  font: 600 clamp(16px, 2.1cqw, 28px)/1.15 var(--title, Georgia, serif);
   white-space: nowrap;
   text-shadow: 0 2px 7px #04070b;
 }
@@ -186,7 +187,7 @@
 }
 
 .worlds-body:not([data-world='azeroth']) .worlds-name {
-  font-size: clamp(13px, 1.5vw, 21px);
+  font-size: clamp(11px, 1.45cqw, 21px);
 }
 
 [data-world='dreadscar-rift'].worlds-body .worlds-name {
@@ -198,9 +199,21 @@
   display: block;
   margin-top: 5px;
   color: #b8c4d3;
-  font-size: clamp(9px, 1.15vw, 12px);
+  font-size: clamp(9px, 1.1cqw, 12px);
   white-space: nowrap;
   text-shadow: 0 2px 5px #04070b;
+}
+
+@container (max-width: 689px) {
+  .worlds-story {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  [data-labels='on'] .worlds-body:is(:hover, :focus-visible) .worlds-story { visibility: visible; }
 }
 
 .worlds-observatory {
@@ -547,10 +560,8 @@
 }
 .worlds-nether > span {
   position: absolute;
-  top: 20%;
-  left: 38%;
   width: max-content;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   color: #ded0fc;
   font: 600 clamp(8px, 1.1vw, 12px)/1.2 var(--title, Georgia, serif);
   letter-spacing: .13em;
@@ -651,7 +662,9 @@
   right: 18px;
   display: flex;
   gap: 6px;
+  pointer-events: none;
 }
+.worlds-tools > button { pointer-events: auto; }
 .worlds-tools :is(.worlds-observatory,.worlds-cosmology-launch) { position: static; }
 .worlds-tools [data-unavailable], .has-sky-events > .worlds-tools { display: none; }
 .worlds-tools .labels-toggle {
@@ -740,7 +753,6 @@
 @media (max-width: 690px) {
   .celestial-detail { right: 10px; bottom: 10px; max-height: 48%; width: min(295px, calc(100% - 20px)); }
   .celestial-surface { width: min(174px, 100%); }
-  .worlds-nether > span { top: 20%; left: 5%; font-size: 8px; }
   .map-shell:has(:is(.worlds-scene,.globe-view):not([hidden]) > .celestial-detail:not([hidden])) :is(.map-title,.map-controls) {
     visibility: hidden;
   }

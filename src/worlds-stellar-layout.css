@@ -71,21 +71,16 @@
   top: 89%;
   max-width: none;
   white-space: nowrap;
-  font: 600 clamp(12px, 1.55vw, 17px)/1.15 var(--title, Georgia, serif);
+  font: 600 clamp(10px, 1.35cqw, 17px)/1.15 var(--title, Georgia, serif);
 }
 
-[data-stellar='draenor-sun'] .stellar-caption {
-  top: 93%;
-  right: 30%;
-  left: auto;
-  transform: none;
-}
-
-[data-stellar='argus-sun'] .stellar-caption {
-  top: 50%;
-  right: 100%;
-  left: auto;
-  transform: translateY(-50%);
+@container (min-width: 690px) {
+  [data-stellar='draenor-sun'] .stellar-caption {
+    top: 93%;
+    right: 30%;
+    left: auto;
+    transform: none;
+  }
 }
 
 .stellar-marker:hover .stellar-sun,
@@ -175,14 +170,18 @@
     font-size: 9px;
   }
 
-  .stellar-omens-title { font-size: 10px; }
-  .stellar-omen { width: 18px; }
+  .stellar-omens-title { font-size: 9px; }
+  .stellar-omen { width: 16px; }
 
-  [data-stellar='draenor-sun'] .stellar-caption,
   [data-stellar='argus-sun'] .stellar-caption,
   [data-world='niskara'] .worlds-story {
     visibility: hidden;
   }
+}
+
+@container (max-width: 689px) {
+  [data-stellar='draenor-sun'] .stellar-caption { visibility: hidden; }
+  [data-stellar='draenor-sun']:is(:hover, :focus-visible) .stellar-caption { visibility: visible; }
 }
 
 .stellar-distant-world .stellar-caption {
