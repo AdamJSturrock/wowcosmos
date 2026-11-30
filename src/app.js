@@ -190,7 +190,7 @@ function readPath(afterDeparture = false, hash = location.hash, cinematicCut = f
   state.route = null;
   currentDetail = null;
   setMapStatus();
-  renderPage(true, cinematicCut);
+  return renderPage(true, cinematicCut);
 }
 
 function followPath(path) {
@@ -654,13 +654,13 @@ function renderPage(reset = false, cinematicCut = false) {
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
-  updateMap(reset, fromWorlds, marker, cinematicCut);
+  return updateMap(reset, fromWorlds, marker, cinematicCut);
 }
 
 function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = false) {
   if (state.worlds) {
     refreshWorlds();
-    return;
+    return worldsScene.ready();
   }
   const ready = globe.refresh();
   if (!reset) return;
@@ -670,7 +670,7 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
   const keepDetail = Boolean(!state.cinematic && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset);
   if (!marker) {
     globe.focus(point, scale, fromWorlds, keepDetail, null, undefined, cinematicCut);
-    return;
+    return ready;
   }
   const handoff = worldHandoff;
   const complete = () => { if (worldHandoff === handoff) clearWorldHandoff(); };
@@ -937,26 +937,26 @@ function cinematicShots(expansion, first) {
     (id, place) => placeLore(id, place).lead || place?.subtitle || '', first);
 }
 
-function waitForCinematicMap(shot, signal) {
+function waitForCinematicMap(loading, signal) {
   return new Promise(resolve => {
-    const started = performance.now();
     let frame;
-    const timeout = setTimeout(() => finish(false), 4600);
+    let settled = false;
+    const timeout = setTimeout(() => finish(false), 13000);
     function finish(ready) {
+      if (settled) return;
+      settled = true;
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
       signal.removeEventListener('abort', abort);
       resolve(ready);
     }
-    const abort = () => finish(false);
-    function check(now) {
-      const ready = state.worlds ? worldsElement.hasAttribute('data-scene-ready') :
-        globeElement.dataset.artPlace === (shot.kind === 'world' ? 'world' : shot.id) && !globe.moving;
-      if (ready && now - started > 90) finish(true);
-      else frame = requestAnimationFrame(check);
-    }
+    function abort() { finish(false); }
     signal.addEventListener('abort', abort, { once: true });
-    frame = requestAnimationFrame(check);
+    Promise.resolve(loading).then(() => {
+      if (settled) return;
+      // The renderers install artwork before the animation frame that paints it.
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => finish(true)); });
+    }, () => finish(false));
   });
 }
 
@@ -964,11 +964,12 @@ const tourControls = document.querySelector('#cinematic-controls');
 const cinematicTitle = document.querySelector('#cinematic-title');
 const tourCaption = document.querySelector('#cinematic-caption');
 const tourChapter = document.querySelector('#cinematic-chapter');
-const tourCurtain = document.querySelector('.tour-curtain');
+const tourTransition = document.querySelector('.tour-dissolve');
+const dissolveDuration = 1100;
 const tourEras = document.querySelector('#cinematic-eras');
 let cinematicOrigin;
-let visibleShot;
-let curtainAnimation;
+let hasTourFrame;
+let dissolve;
 
 function showTourEras(open) {
   workspace.toggleAttribute('data-tour-eras', open);
@@ -976,19 +977,41 @@ function showTourEras(open) {
 }
 tourEras.addEventListener('click', () => showTourEras(!workspace.hasAttribute('data-tour-eras')));
 
-async function fadeTour(opacity, duration, signal) {
-  const from = Number(getComputedStyle(tourCurtain).opacity);
-  curtainAnimation?.cancel();
-  tourCurtain.style.opacity = opacity;
-  const fade = curtainAnimation = tourCurtain.animate([{ opacity: from }, { opacity }],
-    { duration, easing: 'ease-in-out' });
-  const abort = () => fade.cancel();
-  signal.addEventListener('abort', abort, { once: true });
-  let deadline;
-  await Promise.race([fade.finished.catch(() => {}), new Promise(resolve => { deadline = setTimeout(resolve, duration + 120); })]);
-  clearTimeout(deadline);
-  fade.cancel();
-  signal.removeEventListener('abort', abort);
+function holdTourFrame() {
+  if (tourTransition.firstChild) return;
+  const source = state.worlds ? worldsElement : globeElement;
+  if (source.hidden || state.worlds && !source.hasAttribute('data-scene-ready')) return;
+  const capture = () => {
+    const copy = source.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    const canvases = copy.querySelectorAll('canvas');
+    source.querySelectorAll('canvas').forEach((canvas, index) => {
+      if (canvas.width && canvas.height && canvas.getClientRects().length) {
+        canvases[index].getContext('2d').drawImage(canvas, 0, 0);
+      }
+    });
+    const times = source.getAnimations({ subtree: true })
+      .filter(animation => animation instanceof CSSAnimation)
+      .map(animation => animation.currentTime);
+    tourTransition.append(copy);
+    copy.getAnimations({ subtree: true }).filter(animation => animation instanceof CSSAnimation)
+      .forEach((animation, index) => { animation.currentTime = times[index] ?? 0; });
+  };
+  if (state.worlds) capture();
+  else globe.captureFrame(capture);
+}
+
+function revealTourFrame() {
+  if (!tourTransition.firstChild) return;
+  const fade = tourTransition.animate([{ opacity: 1 }, { opacity: 0 }],
+    { duration: dissolveDuration, easing: 'ease-in-out', fill: 'forwards' });
+  dissolve = fade.finished.catch(() => {}).then(() => {
+    tourTransition.replaceChildren();
+    fade.cancel();
+    dissolve = undefined;
+  });
+  return dissolve;
 }
 
 const cinematic = createCinematicMode({
@@ -1002,11 +1025,11 @@ const cinematic = createCinematicMode({
     share.close();
     state.layoutEditing = false;
     mapShell.inert = true;
-    visibleShot = undefined;
+    hasTourFrame = false;
     cinematicTitle.textContent = '';
     tourChapter.textContent = '';
     tourCaption.textContent = '';
-    tourCurtain.style.opacity = 0;
+    tourTransition.replaceChildren();
   },
   onPause(paused) {
     globe.pauseCinematic(paused);
@@ -1015,8 +1038,8 @@ const cinematic = createCinematicMode({
   onStop(explore) {
     const origin = cinematicOrigin;
     cinematicOrigin = undefined;
-    curtainAnimation?.cancel();
-    tourCurtain.style.opacity = 0;
+    tourTransition.getAnimations().forEach(animation => animation.cancel());
+    tourTransition.replaceChildren();
     showTourEras(false);
     state.cinematic = false;
     mapShell.inert = false;
@@ -1040,26 +1063,25 @@ const cinematic = createCinematicMode({
     }
   },
   async playShot(shot, { index, count, reducedMotion, signal, shown, paused }) {
-    const livePath = visibleShot?.path || location.hash;
-    const staysHere = !visibleShot && (livePath === shot.path || !livePath && shot.path === '#world');
-    const cut = !staysHere && (!visibleShot || visibleShot.family !== shot.family);
-    const cover = !reducedMotion && (cut || Number(tourCurtain.style.opacity) > 0);
-    if (cover) await fadeTour(1, 300, signal);
+    // Let a dissolve already on screen finish before preparing another shot.
+    if (dissolve) await dissolve;
     if (signal.aborted) return;
-    if (!staysHere) readPath(true, shot.path, cut);
-    visibleShot = shot;
+    if (!reducedMotion && hasTourFrame) holdTourFrame();
+    if (shot.kind === 'worlds') worldsScene.frameCinematic(shot.skyAngle);
+    const loading = readPath(true, shot.path, true);
+    const ready = await waitForCinematicMap(loading, signal);
+    if (signal.aborted) return;
     tourChapter.textContent = `${state.expansion.name} · ${index + 1} of ${count}`;
     cinematicTitle.textContent = shot.name;
     tourCaption.textContent = shot.caption;
-    const ready = await waitForCinematicMap(shot, signal);
-    if (signal.aborted) return;
-    if (cover) await fadeTour(0, 480, signal);
-    if (signal.aborted) return;
-    shown();
     if (ready && !reducedMotion) {
-      if (state.worlds) worldsScene.cinematicDrift(shot, signal, paused());
-      else globe.cinematicDrift(shot, signal, paused());
+      const duration = shot.duration + (tourTransition.firstChild ? dissolveDuration : 0);
+      if (state.worlds) worldsScene.cinematicDrift(shot, duration, signal, paused());
+      else globe.cinematicDrift(shot, duration, signal, paused());
     }
+    hasTourFrame = true;
+    await revealTourFrame();
+    if (!signal.aborted) shown();
   },
 });
 document.querySelector('#cinematic-open').addEventListener('click', () =>

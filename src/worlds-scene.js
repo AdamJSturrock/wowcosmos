@@ -565,7 +565,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       const t = Math.min(1, (time - cinematicMotion.started) / cinematicMotion.duration);
       const ease = t * t * (3 - 2 * t);
       camera.yaw = cinematicMotion.yaw + cinematicMotion.arc * ease;
-      camera.pitch = cinematicMotion.pitch + .04 * ease;
+      camera.pitch = cinematicMotion.pitch + cinematicMotion.tilt * ease;
+      camera.zoom = cinematicMotion.zoom * cinematicMotion.zoomRatio ** ease;
       cinematicMotion.lastUpdate = time;
       if (t === 1) cinematicMotion = undefined;
       resize({ updateMotion: false });
@@ -818,6 +819,13 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       Object.assign(camera, view);
       resize();
     },
+    frameCinematic(alternate) {
+      Object.assign(camera, cameraHome);
+      if (alternate) Object.assign(camera, { yaw: .27, pitch: -.12, zoom: 1.08 });
+      detail.close();
+      skyEvents.close();
+      for (const dialog of element.querySelectorAll('dialog[open]')) dialog.close();
+    },
     pauseCinematic(paused) {
       if (!cinematicMotion || cinematicMotion.paused === paused) return;
       cinematicMotion.paused = paused;
@@ -825,10 +833,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       if (paused) cinematicMotion.pausedAt = now;
       else cinematicMotion.started += now - cinematicMotion.pausedAt;
     },
-    cinematicDrift(shot, signal, paused) {
+    cinematicDrift(shot, duration, signal, paused) {
       const started = performance.now();
-      const motion = cinematicMotion = { yaw: camera.yaw, pitch: camera.pitch,
-        arc: shot.reverse ? -.14 : .14, duration: shot.duration, started, lastUpdate: started, paused, pausedAt: started };
+      const direction = shot.skyAngle || shot.reverse ? -1 : 1;
+      const motion = cinematicMotion = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom,
+        arc: direction * .12, tilt: direction * .04, zoomRatio: direction < 0 ? .96 : 1.05,
+        duration, started, lastUpdate: started, paused, pausedAt: started };
       signal.addEventListener('abort', () => { if (motion === cinematicMotion) cinematicMotion = undefined; }, { once: true });
     },
     openCosmology: relations.open,

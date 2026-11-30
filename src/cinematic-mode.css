@@ -15,11 +15,13 @@
 }
 #cinematic-open:is(:hover, :focus-visible) { color: #fff1cd; background: #34392e; }
 #cinematic-open:focus-visible { outline-offset: -4px; }
-.workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-curtain),
+.workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-dissolve),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
   .map-title, .region-soundtrack, .detail, .legend, .map-controls, .globe-inset,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
-  .worlds-tools, .worlds-camera-reset, .legion-invasions, .globe-overlay) {
+  .worlds-nether-label, .worlds-rift > span, .titan-label, .stellar-caption, .stellar-omens-title,
+  .worlds-tools, .worlds-camera-reset, .worlds-sky-events-launch, .celestial-detail, .celestial-focus,
+  .legion-invasions, .argus-formation-label, .globe-overlay) {
   display: none;
 }
 .workspace[data-cinematic] { display: block; }
@@ -42,7 +44,10 @@
   pointer-events: none;
   background: linear-gradient(0deg, #060b13f5, #060b1380 138px, transparent 260px);
 }
-.tour-curtain { position: absolute; inset: 0; z-index: 4; opacity: 0; pointer-events: none; background: #070d16; }
+.tour-dissolve { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.tour-dissolve *, .tour-dissolve *::before, .tour-dissolve *::after { animation-play-state: paused; }
+.workspace[data-cinematic] .worlds-scene[data-scene-ready] { animation: none; }
+.workspace[data-cinematic] :is(.globe-sky, .worlds-scene *) { transition: none; }
 #cinematic-close, #cinematic-eras, .tour-actions button {
   min-height: 42px;
   color: #f6e9cb;

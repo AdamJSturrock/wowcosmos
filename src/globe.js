@@ -460,7 +460,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let drawnWide;
   let zoomPause = 0;
   let updateId = 0;
-  let requested = false;
+  let frameRequest;
   let size = [0, 0];
   let center = [0, 0];
   let radius = 1;
@@ -496,7 +496,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const unproject = (x, y) => isArgus() ? argus?.pick(x, y, view) : unprojectSphere(x, y, view);
 
   function render(now) {
-    requested = false;
+    frameRequest = undefined;
     if (element.hidden) return;
     const width = element.clientWidth;
     const height = element.clientHeight;
@@ -506,9 +506,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
       const time = Math.max(0, t);
       const { start, target, distance, handoff } = cameraMotion;
-      const eased = cameraMotion.cinematic === 'travel' ? time ** 3 * (10 + time * (-15 + time * 6)) :
-        cameraMotion.cinematic === 'drift' ? time * time * (3 - 2 * time) :
-          handoff ? time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
+      const eased = cameraMotion.cinematic || handoff ? time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
       if (handoff) handoffFrame = {
         center: mixVector(handoff.startCenter, handoff.targetCenter, eased),
         light: mixVector(handoff.startLight, handoff.targetLight, eased),
@@ -526,7 +524,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       const zoom = cameraMotion.cinematic ? start.scale * (target.scale / start.scale) ** eased :
         start.scale + (target.scale - start.scale) * eased;
-      view.scale = zoom * (1 - (cameraMotion.widen || 0) * Math.sin(Math.PI * eased) ** 2);
+      view.scale = zoom;
       if (t >= 1) {
         const complete = cameraMotion.complete;
         cameraMotion = null;
@@ -650,9 +648,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function schedule() {
-    if (requested || element.hidden) return;
-    requested = true;
-    requestAnimationFrame(render);
+    if (frameRequest !== undefined || element.hidden) return;
+    frameRequest = requestAnimationFrame(render);
+  }
+
+  function captureFrame(copy) {
+    // Copy just after drawing, while WebGL's drawing buffers are still available.
+    cancelAnimationFrame(frameRequest);
+    lastFrame = -Infinity;
+    render(performance.now());
+    copy();
   }
 
   function refresh() {
@@ -1372,7 +1377,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (currentRegion().id === 'outland' && state.zone && Math.cos(flatPose.yaw) * Math.cos(flatPose.pitch) <= .025) {
         Object.assign(flatPose, outlandPose);
       }
-      if (element.dataset.planeWorld !== currentRegion().id) {
+      if (element.dataset.planeWorld !== region.id || state.cinematic && cinematicCut) {
         flatFocus = point;
         Object.assign(flatPose, outlandPose);
         view.scale = fromWorlds ? .49 : detailScale;
@@ -1383,7 +1388,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         view.scale = detailScale;
       } else {
         cameraMotion = { start: { ...view }, target: { ...view, scale: detailScale }, started: performance.now(),
-          startPoint: flatFocus, flatPoint: point, ...(state.cinematic ? { cinematic: 'travel', duration: 1160 } : {}) };
+          startPoint: flatFocus, flatPoint: point };
       }
       schedule();
       return;
@@ -1402,22 +1407,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     } else {
       const distance = normalizeYaw(target.yaw - view.yaw);
       cameraMotion = { start: { ...view }, target, started: performance.now(), distance };
-      if (state.cinematic) {
-        const travel = Math.hypot(distance, target.pitch - view.pitch);
-        Object.assign(cameraMotion, { cinematic: 'travel', duration: 980 + Math.min(560, travel * 240),
-          widen: Math.min(.28, Math.max(0, travel - .45) * .16) });
-      }
     }
     schedule();
   }
 
-  function cinematicDrift(shot, signal, paused) {
+  function cinematicDrift(shot, duration, signal, paused) {
     if (!state.cinematic || reducedMotion.matches || signal.aborted || element.hidden || cameraMotion?.handoff) return;
     const frame = currentRegion();
-    const activity = { start: { ...view }, started: performance.now(), duration: shot.duration, cinematic: 'drift' };
+    const activity = { start: { ...view }, started: performance.now(), duration, cinematic: 'drift' };
     const direction = shot.reverse ? -1 : 1;
     const proximity = Math.max(1, view.scale);
-    const zoom = shot.reverse ? .966 : 1.043;
+    const zoom = shot.reverse ? .965 : 1.045;
     activity.target = { ...view, scale: view.scale * zoom };
     if (frame?.projection === 'plane') {
       activity.startPoint = flatFocus;
@@ -1778,6 +1778,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   };
   document.addEventListener('visibilitychange', redraw);
   reducedMotion.addEventListener('change', redraw);
-  return { refresh, reset, zoom, focus, renderPreview, departWorld, finishHandoff, cinematicDrift, pauseCinematic, captureView, restoreView,
-    get moving() { return Boolean(cameraMotion); } };
+  return { refresh, reset, zoom, focus, renderPreview, departWorld, finishHandoff, cinematicDrift, pauseCinematic,
+    captureFrame, captureView, restoreView };
 }

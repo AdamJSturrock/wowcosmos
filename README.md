@@ -12,7 +12,7 @@ On the Retail globe, switch between **Cartographic** and **Lore** layouts. Use t
 
 Open **Lore & places** on a map for its story, landmarks, portals, and connected destinations. Search accepts a place name and Enter opens the closest match.
 
-Select **Cinematic** beside the timeline for a full-window tour. Pause, skip between stops, or choose **Explore this stop** to return to the map at the current destination. **Change era** switches itineraries. Press Escape to return to where you started.
+Select **Cinematic** beside the timeline for a full-window tour with slow camera movement and crossfades between stops. Pause, skip between stops, or choose **Explore this stop** to return to the map at the current destination. **Change era** switches itineraries. Press Escape to return to where you started.
 
 ## Run locally
 
