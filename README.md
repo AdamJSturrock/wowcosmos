@@ -20,7 +20,7 @@ The atlas combines in-game cartography with locations named or depicted across W
 - **Start on Azeroth.** Choose an era from the timeline, rotate the globe, and zoom from continents into zones, cities, and landmarks. Use **Lore & places** to find the local story, portals, and connected destinations.
 - **Open Worlds.** Explore the Great Dark Beyond, Azeroth’s moons, Outland, Draenor, Argus, the elemental planes, the Shadowlands, and distant worlds known from lore. Visit **Ulduar Observatory** to see the bodies depicted by the Titans.
 - **Follow the routes.** Compare the Retail globe’s cartographic and lore layouts or use the travel overlays in the eras that support them. Use **Cinematic** for a full-window tour with slow camera movement and crossfades between stops.
-- **Share a destination.** Open **Share** to copy a link or share the current map view.
+- **Share a destination.** Open **Lore & places** and choose **Share** near the source links.
 - **Look up the original.** Choose **Published map** where available to open the source chart. **Custom map** opens a local image in your browser.
 
 <details>

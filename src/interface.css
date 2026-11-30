@@ -98,7 +98,7 @@
   color: var(--chrome-text);
 }
 .place-lore h2 { color: var(--chrome-text); }
-.place-lore-context, .place-lore-content > a, .place-lore section h3 { color: var(--chrome-accent); }
+.place-lore-context, .place-lore-source a, .place-lore section h3 { color: var(--chrome-accent); }
 .place-lore-content > p { color: var(--chrome-muted); }
 .place-lore-content > .place-lore-lead { color: var(--chrome-text); }
 .place-lore nav a {

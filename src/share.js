@@ -21,12 +21,9 @@ export function sharePayload(entry, origin) {
   };
 }
 
-export function createAtlasShare(index, mapShell, getHash) {
-  const footer = index.querySelector('.index-footer');
-  const root = index.querySelector('.atlas-share');
+export function createAtlasShare(root, getHash) {
   const toggle = root.querySelector('.atlas-share-toggle');
   const panel = root.querySelector('.atlas-share-panel');
-  const title = root.querySelector('.atlas-share-title');
   const tags = root.querySelector('.atlas-share-tags');
   const status = root.querySelector('.atlas-share-status');
   const selection = root.querySelector('.atlas-share-selection');
@@ -35,7 +32,6 @@ export function createAtlasShare(index, mapShell, getHash) {
   let current;
 
   native.hidden = typeof navigator.share !== 'function';
-  root.hidden = false;
 
   function resetFeedback() {
     status.textContent = '';
@@ -49,7 +45,6 @@ export function createAtlasShare(index, mapShell, getHash) {
     const payload = sharePayload(entry, location.origin);
     if (payload.url === current?.url) return;
     current = payload;
-    title.textContent = entry.title;
     tags.textContent = payload.tags;
     for (const link of links) link.href = payload[link.dataset.share];
     resetFeedback();
@@ -60,17 +55,14 @@ export function createAtlasShare(index, mapShell, getHash) {
     panel.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
     current = undefined;
-    if (restoreFocus) toggle.focus({ preventScroll: true });
+    if (restoreFocus) toggle.focus();
     resetFeedback();
   }
 
-  function move(indexOpen) {
-    if (indexOpen === (root.parentElement === index)) return;
-    const hadFocus = root.contains(document.activeElement);
+  function mount(container) {
+    if (root.parentElement === container) return;
     close();
-    if (indexOpen) footer.before(root);
-    else mapShell.append(root);
-    if (hadFocus) toggle.focus({ preventScroll: true });
+    container.append(root);
   }
 
   toggle.addEventListener('click', () => {
@@ -81,6 +73,7 @@ export function createAtlasShare(index, mapShell, getHash) {
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     refresh();
+    panel.scrollIntoView({ block: 'nearest' });
   });
 
   async function copy(key, message) {
@@ -121,12 +114,12 @@ export function createAtlasShare(index, mapShell, getHash) {
   root.addEventListener('focusout', event => {
     if (event.relatedTarget && !root.contains(event.relatedTarget)) close();
   });
-  document.addEventListener('keydown', event => {
+  root.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || panel.hidden) return;
     event.preventDefault();
     event.stopPropagation();
     close(true);
-  }, { capture: true });
+  });
 
-  return { close, move, refresh };
+  return { close, mount, refresh };
 }

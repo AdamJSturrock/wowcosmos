@@ -2,11 +2,9 @@
   --share-ink: #1d1728;
   --share-edge: #6a527f;
   --share-highlight: #d6b6ff;
-  position: relative;
-  flex: none;
-  align-self: flex-start;
-  margin: 0 15px 10px;
 }
+
+.celestial-lore > .atlas-share { margin-top: 10px; }
 
 .atlas-share-toggle,
 .atlas-share-panel :is(a, button) {
@@ -34,25 +32,11 @@
 .atlas-share :focus-visible { outline-color: var(--share-highlight); }
 
 .atlas-share-panel {
-  position: absolute;
-  z-index: 2;
-  inset: auto auto calc(100% + 8px) 0;
-  width: min(252px, calc(85vw - 30px));
-  max-height: min(420px, 72dvh);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 13px;
+  margin-top: 8px;
+  padding: 10px;
   border: 1px solid var(--share-edge);
   border-radius: 7px;
   background: linear-gradient(145deg, #2a203a, #181421 78%);
-  box-shadow: 0 12px 35px #07050cb8;
-}
-
-.atlas-share-title {
-  margin: 0 0 10px;
-  color: #f8edff;
-  font: 650 16px/1.25 var(--title);
-  overflow-wrap: anywhere;
 }
 
 .atlas-share-actions,
@@ -90,28 +74,9 @@
   font: inherit;
 }
 
-.map-shell > .atlas-share {
-  position: absolute;
-  z-index: 5;
-  bottom: 12px;
-  left: 18px;
-  margin: 0;
-}
-.map-shell > .atlas-share .atlas-share-panel { max-height: min(420px, calc(100dvh - 170px)); }
-.map-shell:has(> .atlas-share) .legend { left: 105px; max-width: calc(100% - 164px); }
-.map-shell[data-worlds="true"]:has(> .atlas-share) .map-title { bottom: 60px; }
 .workspace[data-cinematic] .atlas-share { display: none; }
 
 @media (max-width: 780px) {
   .atlas-share-toggle,
   .atlas-share-panel :is(a, button) { min-height: 44px; }
-  .map-shell > .atlas-share { bottom: 8px; left: 10px; }
-  .map-shell > .atlas-share .atlas-share-panel { width: min(252px, calc(100vw - 20px)); }
-  .map-shell:has(> .atlas-share) .legend { left: 97px; max-width: calc(100% - 143px); }
-  .map-shell:has(> .atlas-share) .celestial-focus { padding-bottom: 55px; }
-  .map-shell:has(> .atlas-share) > .place-lore { bottom: 56px; }
-}
-
-@media (max-height: 500px) {
-  .map-shell > .atlas-share .atlas-share-panel { max-height: calc(100dvh - 130px); }
 }

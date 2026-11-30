@@ -23,7 +23,7 @@ function renderLlmsTxt(origin) {
 
 Use the timeline to switch between Classic, Retail expansion eras, and World of Warcraft: Forever. An era controls which destinations are available. Use the directory to search for a place, or select a place on the map and open Lore & places for its background, portals and connected destinations. On mobile, Browse groups destinations by realm and Map opens the spatial view.
 
-Retail offers cartographic and lore layouts for Azeroth. Supported eras have travel overlays, and Cinematic mode tours selected locations. Where available, Published map opens the source chart and Custom map lets you view an image from your device. Use Share to copy a link that preserves the destination and its edition or era.
+Retail offers cartographic and lore layouts for Azeroth. Supported eras have travel overlays, and Cinematic mode tours selected locations. Where available, Published map opens the source chart and Custom map lets you view an image from your device. In Lore & places, use Share to copy a link that preserves the destination and its edition or era.
 
 The atlas combines Blizzard's in-game cartography with destinations documented in Warcraft lore. Some worlds and landmarks are illustrated from descriptions. Positions, scale, distances and connections can be approximate. Check a destination's published chart or the map research for source details. WoWCosmos is a fan project. World of Warcraft, its expansion logos and Blizzard game artwork belong to Blizzard Entertainment.
 

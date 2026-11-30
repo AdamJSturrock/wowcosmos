@@ -294,7 +294,7 @@ const azerothSunLore = {
   render: canvas => drawBody(canvas, 'sun'),
 };
 
-export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination) {
+export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore) {
   element.classList.add('worlds-scene');
   const background = document.createElement('canvas');
   background.className = 'worlds-background';
@@ -310,6 +310,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const netherAtmosphere = document.createElement('div');
   netherAtmosphere.className = 'worlds-nether-art';
   const detail = createCelestialDetail(element, markSelection, { focus: true });
+  const inspectorLore = detail.element.querySelector('.celestial-lore');
   const netherWorlds = createUnknownNetherBodies(element, { detail, onCompare: () => titanAtlas.choose('pale-lady'), canCompare: canCompareMoons });
   netherAtmosphere.append(netherArt);
   element.append(netherWorlds.element);
@@ -588,6 +589,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }
 
   function markSelection(id) {
+    const shareable = moons.some(moon => moon.id === id) || distantWorldCatalog.some(world => world.id === id);
+    onInspectorLore(shareable ? inspectorLore : null);
     const related = canCompareMoons() && ['pale-lady', outlandBlueId].includes(id);
     for (const { id: name, button } of [...titans, ...netherWorlds.buttons.map((button, index) => ({
       id: 'outland-body-' + index, button,

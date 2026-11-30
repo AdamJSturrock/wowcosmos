@@ -48,6 +48,7 @@ const detail = document.querySelector('#detail');
 const lorePanel = document.querySelector('#place-lore');
 const loreToggle = document.querySelector('#place-lore-toggle');
 const loreClose = document.querySelector('#place-lore-close');
+const loreFooter = lorePanel.querySelector('.place-lore-footer');
 const capitalsPreference = 'atlas-surface-capitals';
 const capitalToggle = document.querySelector('#capitals-toggle');
 const placementTools = document.querySelector('.placement-tools');
@@ -73,14 +74,15 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
 let currentDetail;
 let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
-const share = createAtlasShare(index, mapShell, shareHash);
+const share = createAtlasShare(loreFooter.querySelector('.atlas-share'), shareHash);
 
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
-    canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time));
+    canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
+  inspectorLore => share.mount(inspectorLore || loreFooter));
 
 const labelsPreference = 'atlas-map-labels';
 const labelToggles = [document.querySelector('#labels-toggle'), worldsScene.labelToggle];
@@ -231,7 +233,6 @@ function setIndex(open, moveFocus = false) {
   index.hidden = !open;
   index.classList.toggle('open', open);
   indexOpen.setAttribute('aria-expanded', open);
-  share.move(open);
   if (moveFocus) (open ? indexClose : indexOpen).focus();
 }
 
@@ -463,6 +464,7 @@ function setPlaceLore(open, moveFocus = true) {
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
   if (open) renderPlaceLore();
+  else share.close();
   if (moveFocus) (open ? loreClose : loreToggle).focus({ preventScroll: true });
 }
 
@@ -500,8 +502,9 @@ function renderPlaceLore() {
     ${note ? `<p>${escape(note)}</p>` : ''}
     ${landmarks.length ? `<section><h3>On this map</h3><ul>${landmarks.map(item =>
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
-    ${exploration}
-    ${source ? external(source.url, source.name) : place?.art ? external(place.art, 'Published map') : ''}`;
+    ${exploration}`;
+  loreFooter.querySelector('.place-lore-source').innerHTML =
+    source ? external(source.url, source.name) : place?.art ? external(place.art, 'Published map') : '';
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
   lastLorePlace = loreLocation;
