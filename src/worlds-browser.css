@@ -14,9 +14,9 @@
     display: flex;
     width: var(--worlds-view-picker-width);
     padding: 2px;
-    border: 1px solid #6d6286;
+    border: 1px solid var(--chrome-edge);
     border-radius: 8px;
-    background: #111424ee;
+    background: var(--chrome-panel);
   }
   .worlds-view-picker button {
     flex: 1;
@@ -25,14 +25,14 @@
     padding-inline: 8px;
     border: 1px solid transparent;
     border-radius: 5px;
-    color: #e3ddef;
+    color: var(--chrome-text);
     background: transparent;
     font-weight: 650;
   }
+  .worlds-view-picker button:hover { background: var(--chrome-hover); }
   .worlds-view-picker button[aria-pressed="true"] {
-    border-color: #a58ac1;
-    color: #fff0ff;
-    background: #423058;
+    border-color: var(--chrome-focus);
+    background: var(--chrome-selection);
   }
   .worlds-view-picker button:focus-visible { outline-offset: -3px; }
 
@@ -56,11 +56,9 @@
     padding: 12px clamp(12px, 4vw, 26px) 24px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    color: #eee8f5;
-    background: linear-gradient(180deg, #111327e8, #0b101de0 32%, #0b101df5);
+    color: var(--chrome-text);
+    background: var(--chrome-surface);
     touch-action: pan-y;
-    scrollbar-width: thin;
-    scrollbar-color: #77658b #121626;
   }
   .map-shell:has(> .atlas-share:not([hidden])) .worlds-browser {
     inset-block-end: 56px;
@@ -69,25 +67,25 @@
   .worlds-browser-heading { margin-bottom: 16px; }
   .worlds-browser-heading h2 {
     margin: 0 0 12px;
-    color: #f5e5fc;
+    color: var(--chrome-text);
     font: 650 clamp(24px, 6.5vw, 35px)/1.1 var(--title, Georgia, serif);
   }
   .worlds-browser-heading input {
     width: 100%;
     min-height: 46px;
     padding: 9px 12px;
-    border: 1px solid #786a90;
+    border: 1px solid var(--chrome-edge);
     border-radius: 7px;
-    color: #f1ebf8;
-    background: #16192a;
+    color: var(--chrome-text);
+    background: var(--chrome-ink);
     font: 400 16px var(--sans, sans-serif);
   }
-  .worlds-browser-heading input::placeholder { color: #c3b8d1; }
+  .worlds-browser-heading input::placeholder { color: var(--chrome-muted); }
   .worlds-browser-groups { display: grid; gap: 8px; }
   .worlds-browser details {
-    border: 1px solid color-mix(in srgb, var(--realm-accent) 58%, #191b2c);
+    border: 1px solid color-mix(in srgb, var(--realm-accent) 58%, var(--chrome-panel));
     border-radius: 8px;
-    background: #14192b;
+    background: var(--chrome-raised);
   }
   .worlds-browser summary {
     display: grid;
@@ -128,9 +126,9 @@
     width: 100%;
     min-height: 49px;
     padding: 8px 32px 8px 13px;
-    border: solid #6c62894d;
+    border: solid var(--chrome-subtle-edge);
     border-width: 1px 0 0;
-    color: #f1edf5;
+    color: var(--chrome-text);
     background: transparent;
     font: 600 15px/1.16 var(--sans, sans-serif);
     text-align: left;
@@ -146,12 +144,12 @@
   .worlds-browser li small {
     display: block;
     margin-top: 4px;
-    color: #c0b8cb;
+    color: var(--chrome-muted);
     font: 400 12px/1.2 var(--sans, sans-serif);
   }
-  .worlds-browser li > button:is(:hover, :focus-visible) { background: #26243b; }
+  .worlds-browser li > button:is(:hover, :focus-visible) { background: var(--chrome-hover); }
   .worlds-browser li > button:focus-visible, .worlds-browser summary:focus-visible { outline-offset: -3px; }
-  .worlds-browser-empty { padding: 9px 4px; color: #ddd0e8; }
+  .worlds-browser-empty { padding: 9px 4px; color: var(--chrome-muted); }
   .worlds-browser-tools {
     display: flex;
     flex-wrap: wrap;
@@ -161,22 +159,21 @@
   .worlds-browser-tools button {
     min-height: 44px;
     padding: 7px 10px;
-    border: 1px solid #73658b;
+    border: 1px solid var(--chrome-edge);
     border-radius: 6px;
-    color: #e9dbf5;
-    background: #1b1a30;
+    color: var(--chrome-text);
+    background: var(--chrome-raised);
   }
-  .worlds-browser-tools button:is(:hover, :focus-visible) { background: #382a4c; }
+  .worlds-browser-tools button:is(:hover, :focus-visible) {
+    border-color: var(--chrome-focus);
+    background: var(--chrome-hover);
+  }
 
   .worlds-scene .worlds-tools { left: 10px; top: 60px; flex-wrap: wrap; justify-content: end; }
   .worlds-tools > .worlds-tools-more {
     display: block;
     min-height: 44px;
     padding-inline: 11px;
-    border: 1px solid #6d6286;
-    border-radius: 6px;
-    background: #111424ee;
-    color: #f5e5fc;
     font-weight: 650;
   }
   .worlds-tools > button:not(.worlds-tools-more) { min-height: 44px; }

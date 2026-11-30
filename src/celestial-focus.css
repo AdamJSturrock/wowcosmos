@@ -44,16 +44,15 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: clamp(14px, 2.35vw, 28px);
-  border: 1px solid #8c795785;
+  border: 1px solid var(--chrome-edge);
   border-radius: 9px;
-  background: #111b24f2;
   box-shadow: 0 9px 38px #03071070;
 }
 .celestial-focus:not([data-has-visual]) { grid-template-columns: 1fr; }
 .celestial-focus:not([data-has-visual]) .celestial-lore { width: min(470px, 100%); justify-self: center; }
 .celestial-focus .celestial-lore h2 { font: 1.8rem var(--title, Georgia, serif); margin-right: 0; }
 .celestial-focus .celestial-lore h2:focus { outline: none; }
-.celestial-focus .celestial-note { color: #c4bbad; }
+.celestial-focus .celestial-note { color: var(--chrome-muted); }
 @media (max-width: 740px) {
   .celestial-focus {
     grid-template: auto minmax(115px, 1fr) minmax(0, auto) / minmax(0, 1fr);

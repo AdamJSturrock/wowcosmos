@@ -1,9 +1,3 @@
-.atlas-share {
-  --share-ink: #1d1728;
-  --share-edge: #6a527f;
-  --share-highlight: #d6b6ff;
-}
-
 .celestial-lore > .atlas-share { margin-top: 10px; }
 
 .atlas-share-toggle,
@@ -14,29 +8,27 @@
   gap: 6px;
   min-height: 36px;
   padding: 6px 10px;
-  border: 1px solid var(--share-edge);
-  border-radius: 5px;
-  color: #f1e6fb;
-  background: var(--share-ink);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  color: var(--chrome-text);
+  background: var(--chrome-raised);
   font: 650 12px/1.2 var(--sans);
   text-align: center;
 }
 
-.atlas-share-toggle :is(path, circle) { stroke: var(--share-highlight); }
+.atlas-share-toggle :is(path, circle) { stroke: var(--chrome-accent); }
 .atlas-share-toggle:is(:hover, [aria-expanded="true"]),
 .atlas-share-panel :is(a, button):hover {
-  border-color: var(--share-highlight);
-  background: #342447;
+  border-color: var(--chrome-focus);
+  background: var(--chrome-hover);
 }
-
-.atlas-share :focus-visible { outline-color: var(--share-highlight); }
 
 .atlas-share-panel {
   margin-top: 8px;
   padding: 10px;
-  border: 1px solid var(--share-edge);
+  border: 1px solid var(--chrome-subtle-edge);
   border-radius: 7px;
-  background: linear-gradient(145deg, #2a203a, #181421 78%);
+  background: var(--chrome-panel);
 }
 
 .atlas-share-actions,
@@ -48,13 +40,13 @@
 .atlas-share-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .atlas-share-services { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
 .atlas-share-services button { grid-column: 1 / -1; }
-.atlas-share-panel [data-share="link"] { background: #67468a; border-color: #b48adf; }
-.atlas-share-panel [data-share="link"]:hover { background: #7952a1; }
+.atlas-share-panel [data-share="link"] { background: var(--chrome-selection); }
+.atlas-share-panel [data-share="link"]:hover { background: var(--chrome-selection-hover); }
 
 .atlas-share-tags,
 .atlas-share-status {
   margin: 9px 0 0;
-  color: var(--share-highlight);
+  color: var(--chrome-accent);
   font-size: 11px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -67,9 +59,9 @@
   min-height: 4em;
   padding: 6px;
   margin: 8px 0 0;
-  border: 1px solid var(--share-edge);
+  border: 1px solid var(--chrome-edge);
   border-radius: 4px;
-  background: var(--share-ink);
+  background: var(--chrome-ink);
   color: inherit;
   font: inherit;
 }

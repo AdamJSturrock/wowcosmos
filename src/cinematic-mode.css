@@ -13,7 +13,7 @@
   color: var(--chrome-accent);
   font: 600 10px var(--title);
 }
-#cinematic-open:is(:hover, :focus-visible) { color: var(--chrome-text); background: #38274e; }
+#cinematic-open:is(:hover, :focus-visible) { color: var(--chrome-text); background: var(--chrome-hover); }
 #cinematic-open:focus-visible { outline-offset: -4px; }
 .workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-dissolve),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
@@ -50,13 +50,16 @@
 .workspace[data-cinematic] :is(.globe-sky, .worlds-scene *) { transition: none; }
 #cinematic-close, #cinematic-eras, .tour-actions button {
   min-height: 42px;
-  color: #f6e9cb;
-  background: #141d28e8;
-  border: 1px solid #847250;
-  border-radius: 5px;
+  color: var(--chrome-text);
+  background: var(--chrome-raised);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
   pointer-events: auto;
 }
-#cinematic-close:is(:hover, :focus-visible), #cinematic-eras:is(:hover, :focus-visible), .tour-actions button:is(:hover, :focus-visible) { background: #35414a; }
+:is(#cinematic-close, #cinematic-eras, .tour-actions button:enabled):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--chrome-focus);
+  background: var(--chrome-hover);
+}
 #cinematic-close { position: absolute; top: 20px; right: 20px; width: 44px; display: grid; place-items: center; }
 #cinematic-eras { position: absolute; top: 20px; left: 20px; padding-inline: 12px; }
 .tour-dock {
@@ -74,8 +77,8 @@
 .tour-actions { display: flex; gap: 6px; align-items: center; }
 .tour-actions button { white-space: nowrap; padding: 0 11px; }
 .tour-actions button:is([data-tour="previous"], [data-tour="next"]) { min-width: 42px; font-size: 21px; }
-.tour-actions button[data-tour="explore"] { color: #141719; background: #eccc8c; font-weight: 700; }
-.tour-actions button[data-tour="explore"]:hover { background: #ffe6ae; }
+.tour-actions button[data-tour="explore"] { background: var(--chrome-selection); font-weight: 700; }
+.tour-actions button[data-tour="explore"]:enabled:is(:hover, :focus-visible) { background: var(--chrome-selection-hover); }
 .tour-actions button:disabled { opacity: .45; cursor: wait; }
 @media (max-width: 680px) {
   #cinematic-open { min-width: 40px; padding-inline: 8px; }

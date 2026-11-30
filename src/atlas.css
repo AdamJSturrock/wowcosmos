@@ -13,11 +13,11 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; }
-body { background: #17252a; color: var(--text); font: 14px var(--sans); }
+body { color: var(--text); font: 14px var(--sans); }
 a { color: inherit; text-decoration: none; }
 button, input { color: inherit; font: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--chrome-focus); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
 .masthead {
@@ -91,12 +91,13 @@ button { cursor: pointer; }
 .legend { left: 25px; bottom: 17px; color: #d5dbcd; font-size: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: calc(100% - 80px); }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { color: var(--legend-color, var(--gold)); font: normal 13px var(--sans); line-height: 1; }
-.detail { right: 65px; bottom: 47px; width: min(270px, 36%); padding: 14px 16px; border: 1px solid #79674c; border-radius: 6px; background: #152125f7; box-shadow: 0 12px 35px #0a1418a0; }
+.detail { right: 65px; bottom: 47px; width: min(270px, 36%); padding: 14px 16px; border: 1px solid var(--chrome-edge); border-radius: 6px; background: var(--chrome-surface); color: var(--chrome-text); box-shadow: 0 12px 35px #0a1418a0; }
 .detail h3 { font: 600 16px var(--title); margin: 0 21px 5px 0; }
-.detail p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
-.detail a { display: inline-block; color: var(--gold); font-size: 12px; margin-top: 8px; }
+.detail p { margin: 6px 0 0; color: var(--chrome-muted); font-size: 12px; }
+.detail a { display: inline-block; color: var(--chrome-accent); font-size: 12px; margin-top: 8px; }
 .detail a:hover { text-decoration: underline; }
-.detail button { position: absolute; top: 6px; right: 7px; border: 0; background: none; color: var(--muted); font-size: 18px; }
+.detail button { position: absolute; top: 6px; right: 7px; border: 0; border-radius: 6px; background: none; color: var(--chrome-muted); font-size: 18px; }
+.detail button:hover { background: var(--chrome-hover); color: var(--chrome-text); }
 .detail + .map-controls { z-index: 2; }
 
 #map text { user-select: none; pointer-events: none; paint-order: stroke; stroke: #1b2b29; stroke-width: 3px; stroke-linejoin: round; }
@@ -259,14 +260,14 @@ button { cursor: pointer; }
   top: 57px;
   z-index: 4;
   min-width: 134px;
-  border: 1px solid #77694b;
-  border-radius: 5px;
-  background: #152125f5;
-  color: #efdfb8;
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  background: var(--chrome-panel);
+  color: var(--chrome-text);
   font-size: 12px;
 }
 .legion-invasions summary { padding: 7px 10px; cursor: pointer; }
-.legion-invasions ul { margin: 0; padding: 3px; border-top: 1px solid #555448; list-style: none; }
+.legion-invasions ul { margin: 0; padding: 3px; border-top: 1px solid var(--chrome-subtle-edge); list-style: none; }
 .legion-invasions button {
   display: block;
   width: 100%;
@@ -277,7 +278,7 @@ button { cursor: pointer; }
   text-align: left;
   cursor: pointer;
 }
-.legion-invasions button:hover, .legion-invasions button[aria-current] { background: #2e3a36; color: var(--gold); }
+.legion-invasions :is(summary, button):hover, .legion-invasions button[aria-current] { background: var(--chrome-hover); color: var(--chrome-accent); }
 @media (max-width: 780px) {
   .legion-invasions { right: 10px; top: 56px; }
 }
@@ -294,26 +295,25 @@ button { cursor: pointer; }
   position: absolute;
   right: 18px;
   top: 58px;
-  background: #152125f0;
-  border: 1px solid #656953;
-  border-radius: 5px;
-  color: var(--text);
+  background: var(--chrome-raised);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  color: var(--chrome-text);
   padding: 7px 10px;
   font: 600 11px var(--title);
 }
-.globe-inset span { color: var(--gold); margin-right: 3px; }
-.globe-inset:hover { border-color: var(--gold); }
+.globe-inset span { color: var(--chrome-accent); margin-right: 3px; }
 #artwork-button {
   pointer-events: auto;
   margin-top: 11px;
   padding: 5px 9px;
-  border: 1px solid #6e654e;
-  border-radius: 4px;
-  background: #162325ee;
-  color: var(--gold);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  background: var(--chrome-raised);
+  color: var(--chrome-text);
   font-size: 11px;
 }
-#artwork-button:hover { border-color: var(--gold); }
+#map-reference { color: var(--chrome-accent); }
 
 @media (max-width: 780px) {
   .globe-inset { right: 10px; top: 87px; font-size: 10px; }
@@ -349,11 +349,13 @@ button { cursor: pointer; }
 .chart-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; pointer-events: auto; }
 .chart-links[hidden] { display: none; }
 .chart-links a, .chart-links span {
-  border: 1px solid #7f704f; border-radius: 4px; padding: 4px 8px;
-  background: #182223; color: #f0ca83; font-size: 12px;
+  border: 1px solid var(--chrome-edge); border-radius: 6px; padding: 4px 8px;
+  background: var(--chrome-raised); color: var(--chrome-text); font-size: 12px;
 }
-.chart-links a:hover, .chart-links a:focus-visible { background: #2e3a36; }
-.chart-links span { border-color: #d8ad64; color: #f7e2b5; }
+:is(#artwork-button, .globe-inset, .chart-links a):hover {
+  border-color: var(--chrome-focus); background: var(--chrome-hover);
+}
+.chart-links span { border-color: var(--chrome-focus); background: var(--chrome-hover); }
 
 #map-credit { margin-top: 5px; color: #cad1c2; font-size: 10px; }
 #map-status { margin-top: 5px; color: var(--gold); }

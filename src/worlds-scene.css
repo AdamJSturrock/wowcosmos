@@ -225,17 +225,8 @@
   top: 17px;
   right: 18px;
   padding: 8px 11px;
-  border: 1px solid #677587;
-  border-radius: 5px;
-  background: #101827ed;
-  color: #d7e5fa;
   font: 600 11px/1.2 var(--sans, sans-serif);
   transition: opacity 380ms ease, visibility 0s;
-}
-
-.worlds-observatory:hover {
-  border-color: #a8c9fc;
-  color: #fff6d7;
 }
 
 .worlds-observatory-dialog {
@@ -244,15 +235,9 @@
   max-height: 90dvh;
   overflow-y: auto;
   padding: clamp(13px, 3vw, 24px);
-  border: 1px solid #59748f;
+  border: 1px solid var(--chrome-edge);
   border-radius: 11px;
-  background: #131c2b;
-  color: #e5edf8;
   box-shadow: 0 24px 86px #02070dce;
-}
-
-.worlds-observatory-dialog::backdrop {
-  background: #030812c7;
 }
 
 .worlds-observatory-dialog header,
@@ -269,7 +254,7 @@
 
 .worlds-observatory-dialog p {
   margin: 6px 0 14px;
-  color: #c6d2df;
+  color: var(--chrome-muted);
   font-size: 13px;
 }
 
@@ -277,10 +262,10 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid #526982;
-  border-radius: 5px;
-  color: inherit;
-  background: #1d2d43;
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  color: var(--chrome-text);
+  background: var(--chrome-raised);
   font-size: 23px;
   line-height: 1;
 }
@@ -288,7 +273,7 @@
 .worlds-observatory-image {
   display: block;
   margin-bottom: 12px;
-  border: 1px solid #58738a;
+  border: 1px solid var(--chrome-subtle-edge);
   border-radius: 6px;
 }
 
@@ -360,13 +345,13 @@
 
 .worlds-observatory-display {
   margin: 0 0 16px;
-  color: #c6d2df;
+  color: var(--chrome-muted);
   font-size: 13px;
 }
 
 .worlds-observatory-dialog footer {
   flex-wrap: wrap;
-  color: #a9d2ff;
+  color: var(--chrome-accent);
   font-size: 12px;
 }
 
@@ -443,25 +428,26 @@
 
 .worlds-cosmology-launch {
   position: absolute; top: 17px; right: 156px; z-index: 35;
-  border: 1px solid #80795e; border-radius: 5px;
-  padding: 8px 11px; background: #171a1ded; color: #f2e2b6;
+  padding: 8px 11px;
   font: 600 11px/1.2 var(--sans,sans-serif);
 }
 .worlds-observatory[data-unavailable] ~ .worlds-cosmology-launch { right: 18px; }
 .has-sky-events > .worlds-cosmology-launch { visibility: hidden; }
 .worlds-cosmology {
   box-sizing: border-box; width: min(750px, calc(100% - 22px)); max-height: 92dvh;
-  overflow-y: auto; padding: clamp(16px, 3vw, 28px); border: 1px solid #716c56;
-  border-radius: 9px; color: #e8e2ce;
-  background: radial-gradient(ellipse at 50% 42%,#283646,#111a26 60%,#0a101b);
+  overflow-y: auto; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--chrome-edge);
+  border-radius: 9px;
 }
-.worlds-cosmology::backdrop { background: #05090ebd; }
 .worlds-cosmology header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .worlds-cosmology h2, .worlds-cosmology h3, .worlds-cosmology p { margin: 0; }
-.worlds-cosmology h2 { color: #ffedc1; font: 500 clamp(23px,4vw,33px)/1.1 var(--title,Georgia,serif); }
-.worlds-cosmology header p { margin: 5px 0 12px; font-size: 12px; color: #c1c6c9; }
-.worlds-cosmology button { background: #14202b; color: #e4e0ce; border: 1px solid #757766; border-radius: 4px; }
-.worlds-cosmology button:hover, .worlds-cosmology-launch:hover { background: #283749; }
+.worlds-cosmology h2 { font: 500 clamp(23px,4vw,33px)/1.1 var(--title,Georgia,serif); }
+.worlds-cosmology header p { margin: 5px 0 12px; font-size: 12px; color: var(--chrome-muted); }
+.worlds-cosmology button {
+  background: var(--chrome-raised); color: var(--chrome-text); border: 1px solid var(--chrome-edge); border-radius: 6px;
+}
+:is(.worlds-observatory-dialog header, .worlds-cosmology) button:not([data-topic]):hover {
+  border-color: var(--chrome-focus); background: var(--chrome-hover);
+}
 .worlds-cosmology form button { font-size: 21px; width: 34px; height: 34px; }
 .cosmology-wheel {
   display: grid; grid-template-columns: 1.36fr .68fr 1.12fr .68fr 1.36fr; gap: 8px 5px;
@@ -479,13 +465,12 @@
 .worlds-cosmology .cosmology-force,
 .worlds-cosmology .cosmology-reality {
   min-width: 0; align-self: center; padding: 9px 4px; border-radius: 18px;
-  border-color: color-mix(in srgb, var(--force-color,#d9c18a) 48%, #151e2b);
-  background: radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--force-color,#d9c18a) 17%,#1b2534),#101925 80%);
+  border-color: color-mix(in srgb, var(--force-color, var(--chrome-accent)) 48%, var(--chrome-panel));
+  background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--force-color, var(--chrome-accent)) 17%, var(--chrome-raised)), var(--chrome-panel) 80%);
 }
 .worlds-cosmology [data-topic][aria-pressed="true"], .worlds-cosmology [data-topic]:hover {
-  border-color: var(--force-color,#c9ac6f);
-  background-color: #273443;
-  box-shadow: 0 0 14px color-mix(in srgb,var(--force-color,#c9ac6f) 25%,transparent);
+  border-color: var(--force-color, var(--chrome-focus));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--force-color, var(--chrome-focus)) 25%, transparent);
 }
 .cosmology-force[data-force=light] { grid-area:light; }
 .cosmology-force[data-force=life] { grid-area:life; }
@@ -501,8 +486,8 @@
 .worlds-cosmology .cosmology-element {
   align-self: center; justify-self: center; min-width: min(100%,66px); min-height: 44px; padding: 5px 4px;
   font: 600 clamp(11px, 2.2vw, 16px)/1 var(--title,Georgia,serif); border-radius: 50%;
-  border-color: #a496695f;
-  background: radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--force-color) 31%,#1a2633),#111b29 94%);
+  border-color: color-mix(in srgb, var(--force-color) 40%, var(--chrome-panel));
+  background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--force-color) 28%, var(--chrome-raised)), var(--chrome-panel) 94%);
 }
 .cosmology-element[data-topic=spirit] { grid-area:spirit; --force-color:#82d6b4; }
 .cosmology-element[data-topic=fire] { grid-area:fire; --force-color:#ea9b66; }
@@ -510,12 +495,12 @@
 .cosmology-element[data-topic=air] { grid-area:air; --force-color:#d5dee5; }
 .cosmology-element[data-topic=earth] { grid-area:earth; --force-color:#cba870; }
 .cosmology-element[data-topic=decay] { grid-area:decay; --force-color:#be9cbd; }
-.cosmology-detail { border-top:1px solid #74736460; padding-top:9px; margin-top:9px; }
-.cosmology-detail h3 { font:600 15px var(--title,Georgia,serif); color:#ecd6a5; }
+.cosmology-detail { border-top:1px solid var(--chrome-subtle-edge); padding-top:9px; margin-top:9px; }
+.cosmology-detail h3 { font:600 15px var(--title,Georgia,serif); color:var(--chrome-accent); }
 .cosmology-detail p { margin-top:5px; font-size:13px; }
 .cosmology-topic-routes { margin-top: 6px; display:flex; flex-wrap:wrap; gap:5px; }
 .cosmology-topic-routes button { padding:5px 9px; font-size:12px; }
-.worlds-cosmology footer { margin-top:12px; color:#b7cbd9; font-size:11px; }
+.worlds-cosmology footer { margin-top:12px; color:var(--chrome-muted); font-size:11px; }
 @media (max-width:780px) {
   .worlds-cosmology-launch { top:10px; right:135px; }
   .worlds-observatory[data-unavailable] ~ .worlds-cosmology-launch { right:10px; }
@@ -592,10 +577,8 @@
 .worlds-scene[data-camera-moved] :is(.worlds-sun,.worlds-body,.worlds-moon) { transition: none; }
 .worlds-camera-reset {
   position: absolute; z-index: 35; right: 18px; top: 60px;
-  padding: 8px 12px; color: #f3e0b6; background: #15202bec; border: 1px solid #817956;
-  border-radius: 4px; font-size: 12px; cursor: pointer;
+  padding: 8px 12px; font-size: 12px;
 }
-.worlds-camera-reset:hover { background: #283749; }
 .worlds-rift {
   position: absolute; left: var(--world-x); top: var(--world-y); translate: -50% -50%;
   width: max(24px, var(--world-size)); height: max(24px, var(--world-size));
@@ -680,14 +663,9 @@
 .worlds-tools :is(.worlds-observatory,.worlds-cosmology-launch) { position: static; }
 .worlds-tools [data-unavailable], .has-sky-events > .worlds-tools { display: none; }
 .worlds-tools .labels-toggle {
-  border: 1px solid #817052;
-  border-radius: 5px;
   padding: 8px 11px;
-  background: #171a1ded;
-  color: #f2e2b6;
   font: 600 11px/1.2 var(--sans,sans-serif);
 }
-.worlds-tools .labels-toggle:hover { background: #283749; }
 .labels-toggle[aria-pressed="false"] { opacity: .68; }
 @media (max-width: 780px) {
   .worlds-tools { top: 51px; right: 10px; gap: 4px; }
@@ -711,41 +689,40 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 17px 20px 18px;
-  border: 1px solid #8c7957;
+  border: 1px solid var(--chrome-edge);
   border-radius: 9px;
-  color: #eee0c9;
-  background: #111b24;
   box-shadow: 0 9px 38px #030710bf;
   cursor: auto;
 }
 .celestial-controls:not([hidden]) { display: block; text-align: center; margin: 0 0 9px; }
 :is(.celestial-detail, .celestial-focus) h2 {
   margin: .19rem 2rem .55rem 0;
-  color: #f5dfb4;
+  color: var(--chrome-text);
   font: 1.45rem Georgia, serif;
 }
 :is(.celestial-detail, .celestial-focus) p { margin: .3rem 0 .65rem; font-size: .87rem; line-height: 1.46; }
-:is(.celestial-detail, .celestial-focus) small { color: #bfb9aa; font-size: .72rem; }
+:is(.celestial-detail, .celestial-focus) small { color: var(--chrome-muted); font-size: .72rem; }
 .celestial-close, :is(.celestial-detail, .celestial-focus) button:not(.celestial-close) {
-  color: #efe1c8;
-  border: 1px solid #847454;
-  border-radius: 5px;
-  background: #202e38;
+  color: var(--chrome-text);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  background: var(--chrome-raised);
   cursor: pointer;
   font: inherit;
 }
 .celestial-close { position: absolute; top: 12px; right: 12px; width: 29px; height: 29px; }
 :is(.celestial-detail, .celestial-focus) button:not(.celestial-close) { padding: 6px 8px; font-size: .78rem; }
-:is(.celestial-detail, .celestial-focus) button:hover { background: #344351; }
+:is(.celestial-close, .celestial-actions button, .celestial-controls button):hover {
+  border-color: var(--chrome-focus); background: var(--chrome-hover);
+}
 .celestial-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.celestial-actions a { color: #e2c58d; font-size: .78rem; }
+.celestial-actions a { color: var(--chrome-accent); font-size: .78rem; }
 .celestial-relationship {
   margin: 9px 0 12px;
   padding: 7px 0 0 10px;
-  border-top: 1px solid #a5c9f14a;
-  border-left: 1px dotted #a5c9f1ba;
+  border-top: 1px solid var(--chrome-subtle-edge);
+  border-left: 1px dotted var(--chrome-edge);
 }
-.celestial-relationship small { color: #badcff; }
 .celestial-surface {
   position: relative;
   width: min(232px, 100%);

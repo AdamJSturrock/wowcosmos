@@ -3,29 +3,35 @@
   --chrome-panel: #181524;
   --chrome-raised: #232033;
   --chrome-edge: #79678f;
+  --chrome-subtle-edge: #51435e;
   --chrome-text: #eee8f7;
   --chrome-muted: #bdb2c8;
   --chrome-accent: #ddd0ff;
   --chrome-focus: #c9a6ff;
   --chrome-selection: #7042a0;
+  --chrome-selection-hover: #8153af;
+  --chrome-hover: #38274e;
+  --chrome-surface: linear-gradient(145deg, var(--chrome-raised), var(--chrome-panel) 65%);
+  --chrome-backdrop: #090611c9;
+  --chrome-scroll: #9e82bf;
 }
 
-:focus-visible { outline-color: var(--chrome-focus); }
+body { background: var(--chrome-ink); }
 
 .index, .era-timeline {
   background: linear-gradient(150deg, var(--chrome-panel), var(--chrome-ink));
   border-color: var(--chrome-edge);
 }
 .index { color: var(--chrome-text); }
-.index-footer, .tabs { border-color: #51435e; }
+.index-footer, .tabs { border-color: var(--chrome-subtle-edge); }
 .index-footer, .index .tabs button, .index-item small, .index-item .chevron { color: var(--chrome-muted); }
 .directory h2 { color: var(--chrome-accent); }
-.index-item .glyph { background: var(--chrome-raised); border-color: #51435e; color: var(--chrome-accent); }
+.index-item .glyph { background: var(--chrome-raised); border-color: var(--chrome-subtle-edge); color: var(--chrome-accent); }
 .index-item:hover { background: var(--chrome-raised); }
-.index-item[aria-current] { background: #312341; border-color: var(--chrome-edge); }
+.index-item[aria-current] { background: var(--chrome-hover); border-color: var(--chrome-edge); }
 .index .tabs button[aria-pressed="true"] {
   border-color: var(--chrome-focus);
-  background: linear-gradient(0deg, #7042a04d, transparent);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--chrome-selection) 40%, transparent), transparent);
   color: var(--chrome-accent);
 }
 
@@ -44,8 +50,8 @@
 .search-wrap input::placeholder { color: var(--chrome-muted); }
 
 :is(.atlas-header-button, .breadcrumbs, .map-tools button, .map-controls button,
-  .worlds-tools > button, .worlds-reset, #place-lore-close, .celestial-close) {
-  border-color: var(--chrome-edge);
+  .worlds-tools > button, .worlds-camera-reset, #place-lore-close) {
+  border: 1px solid var(--chrome-edge);
   border-radius: 6px;
   background: linear-gradient(var(--chrome-raised), var(--chrome-panel));
   color: var(--chrome-text);
@@ -53,9 +59,9 @@
 }
 
 :is(.atlas-header-button, .map-tools button, .map-controls button,
-  .worlds-tools > button, .worlds-reset, #place-lore-close, .celestial-close):hover {
+  .worlds-tools > button, .worlds-camera-reset, #place-lore-close):hover {
   border-color: var(--chrome-focus);
-  background: #2e2440;
+  background: var(--chrome-hover);
   color: var(--chrome-accent);
 }
 
@@ -71,9 +77,9 @@
 }
 
 :is(.map-tools button, .worlds-tools > button)[aria-pressed="true"],
-#place-lore-toggle[aria-expanded="true"] {
+:is(#place-lore-toggle, .worlds-tools-more)[aria-expanded="true"] {
   border-color: var(--chrome-focus);
-  background: #38274e;
+  background: var(--chrome-hover);
   color: #f6eeff;
 }
 .breadcrumbs a { color: var(--chrome-muted); }
@@ -85,17 +91,26 @@
   color: var(--chrome-accent);
 }
 .era-step:disabled { color: #9385a3; }
-.era-step:hover:enabled { background: var(--chrome-raised); }
+.era-step:hover:enabled { background: var(--chrome-hover); }
+.era-node:is(:hover, :focus-visible, [aria-current]) { color: var(--chrome-accent); }
+.era-node:is(:hover, :focus-visible) .era-node-art {
+  border-color: var(--chrome-edge);
+  background: var(--chrome-hover);
+}
 .era-node[aria-current] .era-node-art {
   border-color: var(--chrome-focus);
-  background: #312341;
+  background: var(--chrome-hover);
   box-shadow: 0 0 10px #c9a6ff35;
 }
 
-:is(.place-lore, .celestial-detail, .worlds-observatory-dialog, .worlds-sky-catalog, .placement-adjustments) {
+:is(.place-lore, .celestial-detail, .celestial-focus .celestial-lore, .placement-adjustments,
+  .about-dialog, .artwork-dialog, .worlds-observatory-dialog, .worlds-cosmology) {
   border-color: var(--chrome-edge);
-  background: linear-gradient(145deg, var(--chrome-raised), var(--chrome-panel) 65%);
+  background: var(--chrome-surface);
   color: var(--chrome-text);
+}
+:is(.about-dialog, .artwork-dialog, .worlds-observatory-dialog, .worlds-cosmology)::backdrop {
+  background: var(--chrome-backdrop);
 }
 .place-lore h2 { color: var(--chrome-text); }
 .place-lore-context, .place-lore-source a, .place-lore section h3 { color: var(--chrome-accent); }
@@ -107,12 +122,13 @@
   background: var(--chrome-raised);
   color: var(--chrome-text);
 }
-.place-lore nav a:is(:hover, :focus-visible) { border-color: var(--chrome-focus); background: #312341; }
+.place-lore nav a:is(:hover, :focus-visible) { border-color: var(--chrome-focus); background: var(--chrome-hover); }
 .place-lore nav a span { color: var(--chrome-accent); }
 
 :is(.directory, .era-scroll, .breadcrumbs, .place-lore, .about-dialog,
-  .atlas-share-panel, .celestial-detail, .worlds-sky-catalog, .worlds-observatory-dialog) {
-  scrollbar-color: #9e82bf var(--chrome-ink);
+  .atlas-share-panel, .artwork-viewport, .celestial-detail, .celestial-lore, .worlds-browser,
+  .worlds-cosmology, .worlds-observatory-dialog) {
+  scrollbar-color: var(--chrome-scroll) var(--chrome-ink);
   scrollbar-width: thin;
 }
 
@@ -160,4 +176,4 @@
   background: var(--chrome-raised);
   color: var(--chrome-text);
 }
-.analytics-notice button:hover { border-color: var(--chrome-focus); background: #38274e; }
+.analytics-notice button:hover { border-color: var(--chrome-focus); background: var(--chrome-hover); }

@@ -23,7 +23,7 @@ WoWCosmos is an independent atlas of the known World of Warcraft universe. The i
 | Focus | `#C9A6FF` | Keyboard ring with a dark gap around the control |
 | Control edge | `#79678F` | Borders that indicate an interactive boundary |
 
-Silver and muted text on the panel reach 14.96:1 and 8.85:1. Selected mode text reaches 6.25:1 on violet. The control edge reaches 3.13:1 on the raised panel. Those ratios apply to solid colours. Check composited labels and controls over stars, bright skies, and pale parchment. Use dark backing wherever the artwork lowers contrast. Reserve amber for the primary Lore & places button. Retain warm cartographic lettering and the existing colour distinctions for realms, factions, routes, and map overlays.
+Silver and muted text on the panel reach 14.96:1 and 8.85:1. Selected mode text reaches 6.25:1 on violet. The control edge reaches 3.13:1 on the raised panel. Those ratios apply to solid colours. Check composited labels and controls over stars, bright skies, and pale parchment. Use dark backing wherever the artwork lowers contrast. Use the shared palette in `src/interface.css` for controls, dialogs, and panels. Retain warm cartographic lettering and the existing colour distinctions for realms, factions, routes, and map overlays.
 
 ## Type and artwork
 

@@ -8,22 +8,25 @@
   pointer-events: none;
 }
 .region-soundtrack button, .soundtrack-panel {
-  background: #152125f0;
-  border: 1px solid #56615b;
-  border-radius: 5px;
+  background: var(--chrome-raised);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
   pointer-events: auto;
 }
 .region-soundtrack button {
-  color: var(--gold);
+  color: var(--chrome-text);
   font-size: 11px;
   padding: 7px 9px;
 }
-.region-soundtrack button:hover { border-color: var(--gold); }
+.region-soundtrack button:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--chrome-focus);
+  background: var(--chrome-hover);
+}
 .soundtrack-panel {
   margin-top: 5px;
   padding: 7px;
   text-align: left;
-  color: var(--text);
+  color: var(--chrome-text);
   font-size: 11px;
 }
 .soundtrack-video iframe {
@@ -33,12 +36,12 @@
   max-height: 208px;
   border: 0;
 }
-.soundtrack-panel p { margin: 7px 0; color: var(--muted); }
+.soundtrack-panel p { margin: 7px 0; color: var(--chrome-muted); }
 .soundtrack-panel p:empty { display: none; }
 .soundtrack-panel a {
   display: inline-block;
   margin-top: 7px;
-  color: var(--gold);
+  color: var(--chrome-accent);
 }
 .soundtrack-panel a:hover { text-decoration: underline; }
 @media (max-width: 780px) {
