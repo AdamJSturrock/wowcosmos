@@ -1,12 +1,21 @@
-# WoWCosmos
+<h1 align="center"><img src="src/brand-lockup.webp" alt="WoWCosmos" width="480"></h1>
 
-[Explore the atlas at wowcosmos.com](https://wowcosmos.com/)
+<p align="center"><strong>An interactive atlas of the Warcraft universe</strong></p>
+<p align="center"><a href="https://wowcosmos.com/">wowcosmos.com</a> · <a href="https://world-of-warcraft-atlas-explorer.vercel.app/">Open the live preview</a></p>
 
 WoWCosmos is an interactive fan atlas of the known World of Warcraft universe. It began as a globe for World of Warcraft: Forever and grew into a cosmological map spanning Azeroth, other planets, and the realms beyond.
 
 The atlas combines in-game cartography with locations named or depicted across Warcraft lore. Where an official map or image is unavailable, some worlds and landmarks are illustrated from in-game and lore descriptions. Bodies, realm layouts, distances, and transitions between source maps are sometimes approximate. The goal is to give every known place a way to be found and explored.
 
+[![The Great Dark Beyond on desktop, with Azeroth, the elemental planes, the Twisting Nether, and distant worlds](docs/screenshots/great-dark-beyond.webp)](https://world-of-warcraft-atlas-explorer.vercel.app/share/retail--worlds/)
+
+*The Great Dark Beyond in Retail. Select the screenshot to open the interactive map.*
+
 ## Explore
+
+| Azeroth in Forever | K’aresh in Retail |
+| --- | --- |
+| ![The rotating Azeroth globe showing Kalimdor, the Eastern Kingdoms, and the Maelstrom](docs/screenshots/azeroth-globe.webp) | ![The shattered chart of K’aresh and Tazavesh against its violet sky](docs/screenshots/karesh.webp) |
 
 - **Start on Azeroth.** Choose an era from the timeline, rotate the globe, and zoom from continents into zones, cities, and landmarks. Use **Lore & places** to find the local story, portals, and connected destinations.
 - **Open Worlds.** Explore the Great Dark Beyond, Azeroth’s moons, Outland, Draenor, Argus, the elemental planes, the Shadowlands, and distant worlds known from lore. Visit **Ulduar Observatory** to see the bodies depicted by the Titans.
@@ -14,9 +23,19 @@ The atlas combines in-game cartography with locations named or depicted across W
 - **Share a destination.** Open **Share** to copy a link or share the current map view.
 - **Look up the original.** Choose **Published map** where available to open the source chart. **Custom map** opens a local image in your browser.
 
+<details>
+<summary>Mobile Browse view</summary>
+
+Search for a destination or expand a realm group on your phone. Tap <strong>Map</strong> to switch to the spatial view.
+
+<img src="docs/screenshots/worlds-browse.webp" alt="Great Dark Beyond on mobile with Browse selected and destinations grouped by realm" width="280">
+</details>
+
 ## Contribute
 
-Found a missing place, a broken link, a lore error, or a map that doesn’t line up? [Open an issue](https://github.com/AdamJSturrock/wowcosmos/issues/new) or submit a pull request. Include the place, era, any relevant source, and a screenshot if the issue is visual. See the [contributing guide](CONTRIBUTING.md) for local setup and review details.
+**Map alignment corrections go through pull requests.** Include the fix and before-and-after screenshots of the same view. Match the era, location, and zoom so reviewers can see what moved. Add the source you used when one is available.
+
+For a missing place, broken link, lore error, or app bug, [open an issue](https://github.com/AdamJSturrock/wowcosmos/issues/new). The [contributing guide](CONTRIBUTING.md) covers local setup and map review.
 
 ## Run locally
 
@@ -32,6 +51,8 @@ Open [localhost:4173](http://127.0.0.1:4173). Run `npm test` to check map data a
 ## Social previews
 
 The static build includes a crawlable HTML page for each shareable map view and its Open Graph and X preview metadata. The card templates pull names, captions, and available artwork from the atlas catalog. The homepage uses the full Retail Great Dark Beyond view. Each edition and expansion has its own galaxy overview from the in-app map, and every expansion landing has a labeled preview. Equivalent location views share image files, and each link keeps the edition or era that a reader shared.
+
+[See the repository’s social preview image](docs/screenshots/github-social-preview.jpg).
 
 The canonical origin defaults to `https://wowcosmos.com`. Set `SITE_ORIGIN` when building for a different public origin. The local server renders the same metadata and preview images on demand.
 

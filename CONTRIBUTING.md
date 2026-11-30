@@ -1,6 +1,12 @@
 # Contributing to WoWCosmos
 
-Check the [open issues](https://github.com/AdamJSturrock/wowcosmos/issues) or start a new one. For a missing location or lore correction, include the location’s name, era, and the quest, book, chart, or other source that supports it. For a visual or interaction bug, include the atlas URL, what you expected, what you saw, and a screenshot if relevant.
+## Map alignment
+
+Submit map alignment corrections as pull requests with the fix. Include before-and-after screenshots of the same view at the same era, location, projection, and zoom. Identify the landmarks that moved and link to the chart or source you used when available.
+
+## Other reports
+
+Check the [open issues](https://github.com/AdamJSturrock/wowcosmos/issues) for missing locations, lore errors, broken links, and app bugs. For locations or lore, give the name, era, and relevant quest, book, or chart. For bugs, give the atlas URL, steps to reproduce, and a screenshot if it helps show the problem.
 
 ## Make a change
 
