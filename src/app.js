@@ -12,7 +12,7 @@ import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
-import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion } from './expansion-timeline.js';
+import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
@@ -448,14 +448,23 @@ function renderPlaceLore() {
   const { lead, note, source, nearby } = placeLore(id, place);
   const available = item => item && item.id !== id && availableAtExpansion(expansion, item.region || item.id);
   function link(next) {
-    const kind = !next.region ? 'region' : next.kind === 'capital' ? 'city' : 'zone';
+    const kind = next.id === 'azeroth' ? 'world' : !next.region ? 'region' : next.kind === 'capital' ? 'city' : 'zone';
     return `<a href="${pathFor(kind, next.id)}" data-action="${kind}" data-id="${escape(next.id)}">${escape(next.name)}<span aria-hidden="true">›</span></a>`;
   }
-  const related = nearby.map(id => catalog.regionById.get(id) || catalog.zoneById.get(id)).filter(available);
-  const portals = portalLinksFor(state, id).map(portal => portalDestination(state, portal)).filter(available);
-  const closeBy = place && catalog.targets.get(place.id)?.slice(0, 5).map(({ zone }) => zone) || [];
-  const maps = [...new Map([...related, ...portals, ...closeBy.filter(available), ...(!related.length && available(region) ? [region] : [])]
-    .map(next => [next.id, next])).values()].slice(0, 8);
+  const explore = (heading, places, label = heading) => places.length
+    ? `<section><h3>${escape(heading)}</h3><nav aria-label="${escape(label)}">${places.map(link).join('')}</nav></section>` : '';
+  let exploration;
+  if (state.worlds) {
+    const { worlds, featured } = worldsExploreNext(catalog, expansion);
+    exploration = explore('Explore next', worlds, 'Worlds and realms') + explore(`Featured in ${expansion.name}`, featured);
+  } else {
+    const related = nearby.map(id => catalog.regionById.get(id) || catalog.zoneById.get(id)).filter(available);
+    const portals = portalLinksFor(state, id).map(portal => portalDestination(state, portal)).filter(available);
+    const closeBy = place && catalog.targets.get(place.id)?.slice(0, 5).map(({ zone }) => zone) || [];
+    const maps = [...new Map([...related, ...portals, ...closeBy.filter(available), ...(!related.length && available(region) ? [region] : [])]
+      .map(next => [next.id, next])).values()].slice(0, 8);
+    exploration = explore('Explore next', maps, 'Related places');
+  }
   const landmarks = (place?.landmarks || place?.hubs || []).slice(0, 8);
   lorePanel.querySelector('.place-lore-context').textContent = region?.name || place?.subtitle || expansion.name;
   lorePanel.querySelector('#place-lore-title').textContent = place?.name || (state.worlds ? 'Great Dark Beyond' : 'Azeroth');
@@ -464,10 +473,11 @@ function renderPlaceLore() {
     ${note ? `<p>${escape(note)}</p>` : ''}
     ${landmarks.length ? `<section><h3>On this map</h3><ul>${landmarks.map(item =>
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
-    ${maps.length ? `<section><h3>Explore next</h3><nav aria-label="Related places">${maps.map(link).join('')}</nav></section>` : ''}
+    ${exploration}
     ${source ? external(source.url, source.name) : place?.art ? external(place.art, 'Published map') : ''}`;
-  if (lastLorePlace !== id) lorePanel.scrollTop = 0;
-  lastLorePlace = id;
+  const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
+  if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
+  lastLorePlace = loreLocation;
 }
 
 loreToggle.addEventListener('click', () => setPlaceLore(lorePanel.hidden));
@@ -762,7 +772,7 @@ function activate(kind, id) {
     renderDetail();
     return;
   }
-  if (kind === 'region' || kind === 'zone' || kind === 'city') {
+  if (kind === 'world' || kind === 'region' || kind === 'zone' || kind === 'city') {
     go(kind, id);
     return;
   }

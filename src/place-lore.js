@@ -5,7 +5,7 @@ const guide = (name, id, entries) => entries.map(([key, lead, note, nearby]) =>
 const entries = new Map([
   ...guide('The lore of the Titans', 23973116, [
     ['worlds', 'Azeroth is one world in a much larger cosmos, where mortal worlds and other realms meet.',
-      'The chart brings physical worlds and magical realms together so you can follow their connections. Positions show relationships and themes.', ['argus', 'emerald-dream', 'shadowlands']],
+      'The chart brings physical worlds and magical realms together so you can follow their connections. Positions show relationships and themes.'],
     ['azeroth', 'A world-soul slumbers beneath Azeroth’s seas and continents.',
       'The Titans shaped the young world and left keepers and vast facilities behind. Traces of their works run from Ulduar to the machinery beneath Khaz Algar.', ['the-storm-peaks', 'uldum', 'isle-of-dorn']],
   ]),

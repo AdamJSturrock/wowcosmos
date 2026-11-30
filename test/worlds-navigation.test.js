@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editions } from '../src/editions.js';
-import { availableAtExpansion, expansionById, worldsForExpansion } from '../src/expansion-timeline.js';
+import { availableAtExpansion, expansionById, worldsForExpansion, worldsExploreNext } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
 import { projectWorldLayout } from '../src/worlds-camera.js';
 import { distantWorldPlacements, sharedTerrainLinks } from '../src/distant-world-placements.js';
@@ -11,6 +11,29 @@ import { hasCosmicPreview } from '../src/cosmic-previews.js';
 import { maelstromHallAnchor } from '../src/retail-maelstrom.js';
 
 const home = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+
+test('Explore next keeps the main Worlds links available from their first playable era onward', () => {
+  const ids = places => places.map(place => place.id);
+  const retail = era => worldsExploreNext(editions.retail, expansionById.get(era));
+  assert.deepEqual(ids(worldsExploreNext(editions.classic, expansionById.get('classic')).worlds), ['azeroth']);
+  assert.deepEqual(ids(retail('burning-crusade').worlds), ['azeroth', 'outland']);
+  assert.deepEqual(ids(retail('warlords').worlds), ['azeroth', 'draenor', 'outland']);
+  assert.deepEqual(ids(retail('legion').worlds), ['azeroth', 'draenor', 'outland', 'argus']);
+  assert.deepEqual(ids(retail('shadowlands').worlds), ['azeroth', 'shadowlands', 'draenor', 'outland', 'argus']);
+  assert.deepEqual(ids(retail('midnight').worlds), ids(retail('shadowlands').worlds));
+});
+
+test('Worlds highlights follow the selected expansion and omit repeated world links', () => {
+  const featured = (era, catalog = editions.retail) =>
+    worldsExploreNext(catalog, expansionById.get(era)).featured.map(place => place.id);
+  assert.deepEqual(featured('burning-crusade'), []);
+  assert.deepEqual(featured('legion'), ['broken-isles', 'mardum']);
+  assert.deepEqual(featured('shadowlands'), []);
+  assert.deepEqual(featured('dragonflight'), ['dragon-isles', 'emerald-dream']);
+  assert.deepEqual(featured('the-war-within'), ['khaz-algar', 'karesh']);
+  assert.deepEqual(featured('midnight'), ['quelthalas', 'zulaman', 'harandar', 'predacea']);
+  assert.deepEqual(featured('forever', editions.forever), ['zephras-isle']);
+});
 
 test('charted sightings open documented lore records', () => {
   const records = new Map(distantWorldCatalog.map(record => [record.id, record]));

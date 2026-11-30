@@ -17,11 +17,11 @@ export const expansions = [
   { id: 'shadowlands', name: 'Shadowlands', year: 2020, regions: ['shadowlands'] },
   { id: 'dragonflight', name: 'Dragonflight', year: 2022, regions: ['dragon-isles', 'emerald-dream'] },
   { id: 'the-war-within', name: 'The War Within', year: 2024, regions: ['khaz-algar', 'karesh'] },
-  { id: 'midnight', name: 'Midnight', year: 2026, edition: 'retail' },
+  { id: 'midnight', name: 'Midnight', year: 2026, edition: 'retail', featuredPlaces: ['quelthalas', 'zulaman', 'harandar', 'predacea'] },
 ];
 
 export const foreverExpansion = {
-  id: 'forever', name: 'Forever', year: 2026, edition: 'forever',
+  id: 'forever', name: 'Forever', year: 2026, edition: 'forever', featuredPlaces: ['zephras-isle'],
 };
 
 export const expansionById = new Map(
@@ -66,4 +66,16 @@ export function worldsForExpansion(catalog, expansion) {
   const realmEntrances = [cavernsOfTimeHub.id, ...stormheimRealms]
     .filter(id => catalog.regionById.has(id) && available(id));
   return [...catalog.worlds.filter(available), ...elementalWorlds, ...realmEntrances];
+}
+
+const mainWorlds = ['azeroth', 'shadowlands', 'draenor', 'outland', 'argus'];
+
+export function worldsExploreNext(catalog, expansion) {
+  const availableWorlds = worldsForExpansion(catalog, expansion);
+  const lookup = id => id === 'azeroth' ? { id, name: 'Azeroth' } :
+    catalog.regionById.get(id) || catalog.zoneById.get(id);
+  const worlds = mainWorlds.filter(id => availableWorlds.includes(id)).map(lookup).filter(Boolean);
+  const featured = (expansion.featuredPlaces || expansion.regions || []).map(lookup).filter(place =>
+    place && availableAtExpansion(expansion, place.region || place.id) && !worlds.some(world => world.id === place.id));
+  return { worlds, featured };
 }
