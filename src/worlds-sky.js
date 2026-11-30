@@ -401,10 +401,10 @@ function drawMardumSky(context, width, height) {
 
   const compact = width / height < .84;
   const radius = Math.max(12, Math.round(Math.min(width, height) * .098));
-  paintNetherBody(context, Math.round(width * (compact ? .79 : .84)), Math.round(height * .32),
+  paintNetherBody(context, Math.round(width * (compact ? .80 : .24)), Math.round(height * .245),
     { radius, tint: [79, 103, 36], seed: 1742, light: [-.52, -.40] });
-  const starX = width * (compact ? .23 : .26);
-  const starY = height * .54;
+  const starX = width * (compact ? .23 : .11);
+  const starY = height * .36;
   const glow = context.createRadialGradient(starX, starY, 0, starX, starY, 14);
   glow.addColorStop(0, '#fff7c6');
   glow.addColorStop(.18, '#f2c878e0');

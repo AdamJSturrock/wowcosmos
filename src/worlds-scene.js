@@ -46,7 +46,7 @@ const desktop = {
   'throne-of-the-tides': [.272,.473,.105], firelands: [.625,.289,.108],
   skywall: [.739,.487,.127], deepholm: [.263,.664,.103],
   karesh: [.616,.746,.112], predacea: [.610,.908,.105],
-  'caverns-of-time': [.697,.127,.075], 'telogrus-rift': [.745,.844,.091],
+  'caverns-of-time': [.721,.127,.075], 'telogrus-rift': [.745,.844,.091],
 };
 const compact = {
   sun: [.425,.133,.135], azeroth: [.425,.447,.30],
@@ -542,7 +542,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     // World placements suggest their environments and leave the rift origins visible.
     const invasionLayout = narrow
       ? [[.930,.459], [.071,.248], [.921,.335], [.936,.710], [.915,.566], [.070,.408]]
-      : [[.923,.535], [.095,.275], [.937,.333], [.899,.867], [.864,.618], [.075,.393]];
+      : [[.920,.572], [.095,.275], [.937,.333], [.899,.867], [.864,.618], [.075,.393]];
     rifts.forEach(({ id }, index) => { layout[id] = [...invasionLayout[index], .033]; });
     Object.assign(layout, stellarLayout(layout, narrow));
     positions = projectWorldLayout(layout, camera, width / height);

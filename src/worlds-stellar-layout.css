@@ -87,7 +87,12 @@
   transform: none;
 }
 
-[data-stellar='argus-sun'] .stellar-caption, [data-stellar='nathreza-sun'] .stellar-caption {
+[data-stellar='nathreza-sun'] .stellar-caption {
+  left: 57%;
+  transform: translateX(-50%);
+}
+
+[data-stellar='argus-sun'] .stellar-caption {
   top: 50%;
   right: 100%;
   left: auto;
