@@ -226,8 +226,9 @@ button, input { font: inherit; }
   background: radial-gradient(ellipse at 45% 25%, #5b4056, #2b202f 75%);
 }
 .book-display .book-cover { max-width: 242px; }
-.cover-credit, .book-actions > a:not(.library-button) { color: var(--quiet); font-size: 13px; text-underline-offset: 3px; }
-.cover-credit:hover, .book-actions > a:hover { color: var(--gold); }
+.cover-caption { margin: 0; color: var(--quiet); font-size: 13px; text-align: center; }
+.book-actions > a:not(.library-button) { color: var(--quiet); font-size: 13px; text-underline-offset: 3px; }
+.book-actions > a:hover { color: var(--gold); }
 .book-actions > .library-button:hover { color: #2b1823; }
 .book-category { margin: 0 0 11px; color: var(--gold); font-size: 13px; font-weight: 750; }
 .book-copy h1 { max-width: 26ch; font-size: clamp(28px, 4.2vw, 58px); overflow-wrap: anywhere; }

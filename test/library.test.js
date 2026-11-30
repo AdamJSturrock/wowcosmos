@@ -60,6 +60,9 @@ test('shelf and detail pages render readable content and share URLs without Java
   assert.match(illidan, /Places in this book/);
   assert.match(illidan, /amazon\.co\.uk\//);
   assert.doesNotMatch(illidan, /[?&]tag=/);
+  assert.doesNotMatch(illidan, /cover-credit|Cover source|Cover from Open Library/);
+  const collection = renderLibraryPage(origin, booksById.get('exploring-azeroth-complete-collection'));
+  assert.match(collection, /<p class="cover-caption">Box set front · AI reconstruction<\/p>/);
 });
 
 test('book and library pages describe their visible content and unique social cards', () => {

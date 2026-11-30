@@ -150,10 +150,6 @@ function bookDetail(book, optimizedCovers) {
   const { edition } = book;
   const listing = amazonListing(book);
   const places = placesForBook(book);
-  const coverSource = book.cover?.sourceUrl;
-  const coverLabel = book.cover?.kind === 'reconstructed-front' ? 'Box set front · AI reconstruction'
-    : book.cover?.kind === 'product-photo' ? 'Collector’s Edition photo'
-    : coverSource?.startsWith('https://openlibrary.org/') ? 'Cover from Open Library' : 'Cover source';
   const preview = bookPreviews[book.id];
   const { characters = [], factions = [], eras = [], collections = [] } = bookTopics[book.id] || {};
   const topics = [
@@ -176,7 +172,7 @@ function bookDetail(book, optimizedCovers) {
       <article class="book-detail">
         <div class="book-display${book.cover?.panels ? ' book-display--paired' : ''}">
           ${book.cover?.panels ? pairedCovers(book.cover.panels, true) : cover(book, optimizedCovers, 'detail')}
-          ${coverSource ? `<a class="cover-credit" href="${escape(coverSource)}" target="_blank" rel="noopener noreferrer">${coverLabel} <span aria-hidden="true">↗</span></a>` : ''}
+          ${book.cover?.kind === 'reconstructed-front' ? '<p class="cover-caption">Box set front · AI reconstruction</p>' : ''}
         </div>
         <div class="book-copy">
           <p class="book-category">${escape(categoryLabel(book.category))}${book.series ? ` <span aria-hidden="true">·</span> ${browseShelf('series', book.series)}` : ''}</p>
