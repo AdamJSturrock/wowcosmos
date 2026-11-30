@@ -1,6 +1,6 @@
 // Schematic positions group worlds by their strongest documented story connection.
 export const sharedTerrainLinks = [
-  { id: 'shattered-grove', invasion: 'invasion-aurinor', name: 'Aurinor', desktop: [-.039, -.075], compact: [-.044, .057] },
+  { id: 'shattered-grove', invasion: 'invasion-aurinor', name: 'Aurinor', desktop: [-.064, -.077], compact: [.040, .093] },
   { id: 'chills-reach', invasion: 'invasion-val', name: 'Val', desktop: [.058, .117], compact: [.075, .059] },
 ];
 
@@ -61,8 +61,8 @@ const additionalSightings = [
     'Placed on the edge of Death because Irik-tu’s account survives in the Shadowlands, where Firim recorded it.'],
   ['unnamed-khaliiq-world', [.822,.839], [.831,.898], 'shadowlands',
     'Placed near Death because Khaliiq recounts her mortal world from Maldraxxus.'],
-  ['unnamed-murmur-world', [.790,.248], [.678,.288], 'outland',
-    'Shown near Outland, where the Codex of Blood records Murmur’s earlier summoning.'],
+  ['unnamed-murmur-world', [.805,.235], [.562,.227], 'outland',
+    'The chart places this world on the Nether side because the Codex of Blood in Outland records the summoning.'],
   ['unnamed-immolanth-world', [.945,.282], [.937,.301], 'argus',
     'The chart groups this captured nexus world with Legion strongholds.'],
   ['unnamed-azgoth-world', [.843,.570], [.841,.677], 'argus',
@@ -83,8 +83,6 @@ const additionalSightings = [
     'Shown along the edge of the Nether beside other Legion destinations.'],
   ['seat-of-the-pantheon', [.146,.610], [.117,.706], 'seat-of-the-pantheon',
     'Shown among the Titans on the Order side of the chart.'],
-  ['netherlight-temple', [.697,.231], [.667,.322], 'netherlight-temple',
-    'Its chart position lies between Light and the Nether, where the draenei built the temple.'],
   ['shattered-grove', [.845,.687], [.751,.669], 'shadowlands',
     'The Maldraxxus quest led here. The chart places it near Aurinor because they share the same terrain.'],
   ['chills-reach', [.816,.789], [.764,.727], 'shadowlands',
