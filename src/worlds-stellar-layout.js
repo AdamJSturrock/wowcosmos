@@ -19,7 +19,7 @@ const omens = [
 export function stellarLayout(worldLayout, narrow) {
   const near = (world, dx, dy, size) => [worldLayout[world][0] + dx, worldLayout[world][1] + dy, size];
   return {
-    'turalyons-hammer': narrow ? [.487, .204, .21] : [.555, .110, .20],
+    'turalyons-hammer': narrow ? [.548, .057, .18] : [.551, .047, .18],
     'shadowmoon-omens': narrow ? [.323, .239, .11] : [.337, .112, .11],
     'draenor-sun': near('draenor', narrow ? -.071 : -.070, narrow ? -.006 : .019, suns[0].size),
     'argus-sun': near('argus', narrow ? .044 : .056, narrow ? .054 : .025, suns[1].size),

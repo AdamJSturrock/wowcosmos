@@ -29,7 +29,7 @@
 }
 
 .stellar-marker[data-stellar='turalyons-hammer'] {
-  width: clamp(83px, var(--stellar-size), 156px);
+  width: clamp(75px, var(--stellar-size), 139px);
   height: auto;
 }
 
