@@ -126,6 +126,11 @@ function marker(kind, id, label, x, y, path, active = false, coast, showLabel = 
   </g>`;
 }
 
+function placedWanderingAnchor(catalog, anchor) {
+  const [x, y] = catalog.placement?.[wanderingIsle.id]?.offset || [0, 0];
+  return [anchor[0] + x / worldChart[2], anchor[1] + y / worldChart[3]];
+}
+
 function islandProjection(island, anchor, project, width, height, layout, heading) {
   const [wx, wy] = chartPoint(worldChart, ...anchor);
   const [x, y, depth] = project(wx, wy);
@@ -182,7 +187,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
   const entrance = coreway[2] > .18 && coreway[0] > 35 && coreway[0] < width - 35 && coreway[1] > 42 && coreway[1] < height - 45
     ? marker('region', khaz.id, 'Enter the Coreway', coreway[0], coreway[1], '') : '';
   const route = selected?.id === wanderingIsle.id
-    ? visiblePath(wanderingIsleRoute(catalog.layout).map(anchor => chartPoint(worldChart, ...anchor)), project) : '';
+    ? visiblePath(wanderingIsleRoute(catalog.layout).map(anchor => chartPoint(worldChart, ...placedWanderingAnchor(catalog, anchor))), project) : '';
   const routeInk = route ? `<path class="wandering-isle-route" d="${route}"/>` : '';
   if (selected?.id === emeraldDreamEcho.id) {
     const isles = catalog.regionById.get('dragon-isles');
@@ -419,8 +424,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const time = state.layoutEditing ? editWanderingTime ??= performance.now() : performance.now();
     const pose = wanderingIslePose(state.catalog.layout,
       reducedMotion.matches ? 0 : (wanderingPaused ?? time) - wanderingStarted);
-    const [x, y] = state.catalog.placement?.[wanderingIsle.id]?.offset || [0, 0];
-    return { ...pose, anchor: [pose.anchor[0] + x / worldChart[2], pose.anchor[1] + y / worldChart[3]] };
+    return { ...pose, anchor: placedWanderingAnchor(state.catalog, pose.anchor) };
   };
   let wanderingMarker;
   let wanderingTimer;
