@@ -20,7 +20,9 @@
 .sky-embrace-scrub { display:flex; align-items:center; justify-content:center; gap:14px; color:#c0cfda; font-size:12px; }
 .sky-embrace-scrub input { width:min(240px,40vw); accent-color:#adcfe4; }
 .sky-ysera-art { display:none; position:absolute; inset:0; align-items:center; justify-content:center; }
-.sky-ysera-art :is(svg,img) { display:block; width:100%; height:100%; object-fit:contain; }
+.sky-ysera-art :is(canvas,img) { display:block; width:100%; height:100%; object-fit:contain; }
+.sky-ysera-art canvas { mask-image:linear-gradient(transparent,#000 8%,#000 95%,transparent); }
+[data-event="ysera"] { background:radial-gradient(ellipse at 50% 37%,#14213b69,#080f1cbb 52%,#050a13e3); }
 [data-event="ysera"] :is(.sky-event-white,.sky-event-blue,.sky-embrace-scrub,.sky-event-lore) { display:none; }
 [data-event="ysera"] .sky-ysera-art { display:flex; }
 [data-event="red-moon"] :is(.sky-event-blue,.sky-embrace-scrub) { display:none; }
