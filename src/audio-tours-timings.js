@@ -3281,5 +3281,1419 @@ export const audioTourTimings = {
         1
       ]
     ]
+  },
+  "jaina-proudmoore/tiragarde-seafarer": {
+    "duration": 51.04,
+    "ranges": [
+      [
+        0,
+        0.1176
+      ],
+      [
+        0.127,
+        0.3033
+      ],
+      [
+        0.3119,
+        0.482
+      ],
+      [
+        0.4906,
+        0.768
+      ],
+      [
+        0.7774,
+        1
+      ]
+    ]
+  },
+  "jaina-proudmoore/dalaran-apprentice": {
+    "duration": 48.32,
+    "ranges": [
+      [
+        0,
+        0.2103
+      ],
+      [
+        0.2219,
+        0.3858
+      ],
+      [
+        0.3924,
+        0.5728
+      ],
+      [
+        0.5861,
+        0.7152
+      ],
+      [
+        0.7235,
+        1
+      ]
+    ]
+  },
+  "jaina-proudmoore/stratholme-parting": {
+    "duration": 43.84,
+    "ranges": [
+      [
+        0,
+        0.1734
+      ],
+      [
+        0.1934,
+        0.4307
+      ],
+      [
+        0.4471,
+        0.5255
+      ],
+      [
+        0.542,
+        0.7591
+      ],
+      [
+        0.7774,
+        1
+      ]
+    ]
+  },
+  "jaina-proudmoore/hyjal-exodus": {
+    "duration": 45.28,
+    "ranges": [
+      [
+        0,
+        0.2023
+      ],
+      [
+        0.2102,
+        0.4329
+      ],
+      [
+        0.4346,
+        0.6961
+      ],
+      [
+        0.712,
+        1
+      ]
+    ]
+  },
+  "jaina-proudmoore/theramore-mana-bomb": {
+    "duration": 45.76,
+    "ranges": [
+      [
+        0,
+        0.1434
+      ],
+      [
+        0.1556,
+        0.4135
+      ],
+      [
+        0.4231,
+        0.5315
+      ],
+      [
+        0.5385,
+        0.736
+      ],
+      [
+        0.75,
+        1
+      ]
+    ]
+  },
+  "jaina-proudmoore/boralus-lord-admiral": {
+    "duration": 43.2,
+    "ranges": [
+      [
+        0,
+        0.1981
+      ],
+      [
+        0.2009,
+        0.437
+      ],
+      [
+        0.4389,
+        0.6574
+      ],
+      [
+        0.6583,
+        1
+      ]
+    ]
+  },
+  "jaina-proudmoore/maw-reconciliation": {
+    "duration": 46.08,
+    "ranges": [
+      [
+        0,
+        0.1302
+      ],
+      [
+        0.1424,
+        0.3681
+      ],
+      [
+        0.3872,
+        0.5677
+      ],
+      [
+        0.5833,
+        0.8186
+      ],
+      [
+        0.8281,
+        1
+      ]
+    ]
+  },
+  "medivh-last-guardian/elwynn-aegwynn-heir": {
+    "duration": 53.92,
+    "ranges": [
+      [
+        0,
+        0.1128
+      ],
+      [
+        0.1306,
+        0.3412
+      ],
+      [
+        0.3546,
+        0.4866
+      ],
+      [
+        0.5,
+        0.747
+      ],
+      [
+        0.7552,
+        1
+      ]
+    ]
+  },
+  "medivh-last-guardian/karazhan-ivory-tower": {
+    "duration": 45.2,
+    "ranges": [
+      [
+        0,
+        0.2602
+      ],
+      [
+        0.2726,
+        0.4416
+      ],
+      [
+        0.4496,
+        0.6425
+      ],
+      [
+        0.6566,
+        0.8053
+      ],
+      [
+        0.8195,
+        1
+      ]
+    ]
+  },
+  "medivh-last-guardian/black-morass-dark-portal": {
+    "duration": 42.88,
+    "ranges": [
+      [
+        0,
+        0.2071
+      ],
+      [
+        0.222,
+        0.459
+      ],
+      [
+        0.4683,
+        0.6782
+      ],
+      [
+        0.6866,
+        0.7985
+      ],
+      [
+        0.806,
+        1
+      ]
+    ]
+  },
+  "medivh-last-guardian/stormwind-guardian-fall": {
+    "duration": 45.92,
+    "ranges": [
+      [
+        0,
+        0.2108
+      ],
+      [
+        0.2125,
+        0.3693
+      ],
+      [
+        0.3728,
+        0.5226
+      ],
+      [
+        0.5244,
+        0.7927
+      ],
+      [
+        0.7944,
+        1
+      ]
+    ]
+  },
+  "medivh-last-guardian/tirisfal-raven-prophet": {
+    "duration": 47.2,
+    "ranges": [
+      [
+        0,
+        0.0669
+      ],
+      [
+        0.0746,
+        0.3746
+      ],
+      [
+        0.3915,
+        0.5983
+      ],
+      [
+        0.6169,
+        0.8119
+      ],
+      [
+        0.8305,
+        1
+      ]
+    ]
+  },
+  "medivh-last-guardian/hyjal-mortal-legacy": {
+    "duration": 45.92,
+    "ranges": [
+      [
+        0,
+        0.284
+      ],
+      [
+        0.2909,
+        0.5166
+      ],
+      [
+        0.5279,
+        0.7613
+      ],
+      [
+        0.7735,
+        1
+      ]
+    ]
+  },
+  "queen-azshara/well-of-eternity-empress": {
+    "duration": 52.32,
+    "ranges": [
+      [
+        0,
+        0.107
+      ],
+      [
+        0.1239,
+        0.3012
+      ],
+      [
+        0.3073,
+        0.5
+      ],
+      [
+        0.5061,
+        0.7248
+      ],
+      [
+        0.7286,
+        1
+      ]
+    ]
+  },
+  "queen-azshara/suramar-highborne-pact": {
+    "duration": 48.96,
+    "ranges": [
+      [
+        0,
+        0.2516
+      ],
+      [
+        0.2663,
+        0.531
+      ],
+      [
+        0.5392,
+        0.8342
+      ],
+      [
+        0.8415,
+        1
+      ]
+    ]
+  },
+  "queen-azshara/maelstrom-sundering-bargain": {
+    "duration": 48.32,
+    "ranges": [
+      [
+        0,
+        0.2616
+      ],
+      [
+        0.2641,
+        0.4917
+      ],
+      [
+        0.4934,
+        0.7003
+      ],
+      [
+        0.7028,
+        0.803
+      ],
+      [
+        0.8055,
+        1
+      ]
+    ]
+  },
+  "queen-azshara/vashjir-naga-rise": {
+    "duration": 44.32,
+    "ranges": [
+      [
+        0,
+        0.2744
+      ],
+      [
+        0.2771,
+        0.4603
+      ],
+      [
+        0.463,
+        0.6625
+      ],
+      [
+        0.6679,
+        1
+      ]
+    ]
+  },
+  "queen-azshara/azsuna-tidestone-wrath": {
+    "duration": 44.4,
+    "ranges": [
+      [
+        0,
+        0.0775
+      ],
+      [
+        0.0847,
+        0.3856
+      ],
+      [
+        0.3874,
+        0.6757
+      ],
+      [
+        0.6775,
+        1
+      ]
+    ]
+  },
+  "queen-azshara/stormsong-eternal-palace": {
+    "duration": 48,
+    "ranges": [
+      [
+        0,
+        0.165
+      ],
+      [
+        0.1767,
+        0.3833
+      ],
+      [
+        0.395,
+        0.7217
+      ],
+      [
+        0.7233,
+        1
+      ]
+    ]
+  },
+  "deathwing-earth-warder/waking-shores-earth-warder": {
+    "duration": 49.44,
+    "ranges": [
+      [
+        0,
+        0.1238
+      ],
+      [
+        0.1343,
+        0.288
+      ],
+      [
+        0.2994,
+        0.5728
+      ],
+      [
+        0.5793,
+        0.8414
+      ],
+      [
+        0.843,
+        1
+      ]
+    ]
+  },
+  "deathwing-earth-warder/highmountain-deep-whispers": {
+    "duration": 48.24,
+    "ranges": [
+      [
+        0,
+        0.1874
+      ],
+      [
+        0.194,
+        0.306
+      ],
+      [
+        0.3151,
+        0.6609
+      ],
+      [
+        0.67,
+        0.7488
+      ],
+      [
+        0.7579,
+        1
+      ]
+    ]
+  },
+  "deathwing-earth-warder/dragonblight-demon-soul": {
+    "duration": 46.96,
+    "ranges": [
+      [
+        0,
+        0.2981
+      ],
+      [
+        0.3015,
+        0.3782
+      ],
+      [
+        0.3799,
+        0.5451
+      ],
+      [
+        0.5477,
+        0.7394
+      ],
+      [
+        0.7419,
+        1
+      ]
+    ]
+  },
+  "deathwing-earth-warder/twilight-highlands-grim-batol": {
+    "duration": 47.76,
+    "ranges": [
+      [
+        0,
+        0.1968
+      ],
+      [
+        0.2044,
+        0.5578
+      ],
+      [
+        0.5712,
+        0.8157
+      ],
+      [
+        0.8224,
+        1
+      ]
+    ]
+  },
+  "deathwing-earth-warder/deepholm-world-pillar": {
+    "duration": 45.6,
+    "ranges": [
+      [
+        0,
+        0.2518
+      ],
+      [
+        0.2614,
+        0.5561
+      ],
+      [
+        0.5579,
+        0.7544
+      ],
+      [
+        0.7579,
+        1
+      ]
+    ]
+  },
+  "deathwing-earth-warder/stormwind-cataclysm-fire": {
+    "duration": 44.96,
+    "ranges": [
+      [
+        0,
+        0.1281
+      ],
+      [
+        0.129,
+        0.3274
+      ],
+      [
+        0.3292,
+        0.6824
+      ],
+      [
+        0.6922,
+        1
+      ]
+    ]
+  },
+  "deathwing-earth-warder/maelstrom-dragon-soul-end": {
+    "duration": 48.96,
+    "ranges": [
+      [
+        0,
+        0.268
+      ],
+      [
+        0.2704,
+        0.518
+      ],
+      [
+        0.5196,
+        0.7729
+      ],
+      [
+        0.7859,
+        1
+      ]
+    ]
+  },
+  "kaelthas-sunstrider/silvermoon-golden-prince": {
+    "duration": 48.56,
+    "ranges": [
+      [
+        0,
+        0.1252
+      ],
+      [
+        0.1466,
+        0.4415
+      ],
+      [
+        0.4448,
+        0.7133
+      ],
+      [
+        0.7216,
+        1
+      ]
+    ]
+  },
+  "kaelthas-sunstrider/eversong-blood-elves": {
+    "duration": 47.04,
+    "ranges": [
+      [
+        0,
+        0.1344
+      ],
+      [
+        0.1369,
+        0.4694
+      ],
+      [
+        0.4711,
+        0.682
+      ],
+      [
+        0.6837,
+        1
+      ]
+    ]
+  },
+  "kaelthas-sunstrider/hillsbrad-garithos-betrayal": {
+    "duration": 50.16,
+    "ranges": [
+      [
+        0,
+        0.177
+      ],
+      [
+        0.1898,
+        0.4649
+      ],
+      [
+        0.4737,
+        0.6045
+      ],
+      [
+        0.6204,
+        0.8278
+      ],
+      [
+        0.8357,
+        1
+      ]
+    ]
+  },
+  "kaelthas-sunstrider/hellfire-illidan-pact": {
+    "duration": 48.08,
+    "ranges": [
+      [
+        0,
+        0.223
+      ],
+      [
+        0.2363,
+        0.4692
+      ],
+      [
+        0.4859,
+        0.7354
+      ],
+      [
+        0.7438,
+        1
+      ]
+    ]
+  },
+  "kaelthas-sunstrider/netherstorm-tempest-keep": {
+    "duration": 45.92,
+    "ranges": [
+      [
+        0,
+        0.3484
+      ],
+      [
+        0.351,
+        0.5662
+      ],
+      [
+        0.5679,
+        0.6855
+      ],
+      [
+        0.6934,
+        1
+      ]
+    ]
+  },
+  "kaelthas-sunstrider/queldanas-sunwell-fall": {
+    "duration": 46.8,
+    "ranges": [
+      [
+        0,
+        0.2769
+      ],
+      [
+        0.2838,
+        0.4872
+      ],
+      [
+        0.4991,
+        0.7333
+      ],
+      [
+        0.7487,
+        1
+      ]
+    ]
+  },
+  "kaelthas-sunstrider/revendreth-pride-penance": {
+    "duration": 46.4,
+    "ranges": [
+      [
+        0,
+        0.2603
+      ],
+      [
+        0.2672,
+        0.481
+      ],
+      [
+        0.4836,
+        0.8103
+      ],
+      [
+        0.8241,
+        1
+      ]
+    ]
+  },
+  "xalatath-harbinger/silithus-ancient-blade": {
+    "duration": 54.32,
+    "ranges": [
+      [
+        0,
+        0.1031
+      ],
+      [
+        0.1208,
+        0.3424
+      ],
+      [
+        0.3505,
+        0.5479
+      ],
+      [
+        0.5552,
+        0.7865
+      ],
+      [
+        0.8012,
+        1
+      ]
+    ]
+  },
+  "xalatath-harbinger/stormsong-crucible-bargain": {
+    "duration": 46.56,
+    "ranges": [
+      [
+        0,
+        0.2259
+      ],
+      [
+        0.2337,
+        0.506
+      ],
+      [
+        0.5137,
+        0.7019
+      ],
+      [
+        0.7113,
+        1
+      ]
+    ]
+  },
+  "xalatath-harbinger/isle-of-dorn-dark-heart": {
+    "duration": 49.2,
+    "ranges": [
+      [
+        0,
+        0.3301
+      ],
+      [
+        0.348,
+        0.5626
+      ],
+      [
+        0.5691,
+        0.6959
+      ],
+      [
+        0.7057,
+        1
+      ]
+    ]
+  },
+  "xalatath-harbinger/azj-kahet-nerubian-pact": {
+    "duration": 50.16,
+    "ranges": [
+      [
+        0,
+        0.24
+      ],
+      [
+        0.2488,
+        0.551
+      ],
+      [
+        0.5598,
+        0.7751
+      ],
+      [
+        0.7895,
+        1
+      ]
+    ]
+  },
+  "xalatath-harbinger/karesh-dimensius-echo": {
+    "duration": 46.88,
+    "ranges": [
+      [
+        0,
+        0.2509
+      ],
+      [
+        0.2645,
+        0.628
+      ],
+      [
+        0.6382,
+        0.8106
+      ],
+      [
+        0.8174,
+        1
+      ]
+    ]
+  },
+  "xalatath-harbinger/queldanas-midnight-sunwell": {
+    "duration": 46.08,
+    "ranges": [
+      [
+        0,
+        0.1259
+      ],
+      [
+        0.1319,
+        0.4306
+      ],
+      [
+        0.4462,
+        0.7049
+      ],
+      [
+        0.7118,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/sargeras-champion-of-order": {
+    "duration": 49.76,
+    "ranges": [
+      [
+        0,
+        0.1109
+      ],
+      [
+        0.1302,
+        0.291
+      ],
+      [
+        0.2974,
+        0.5177
+      ],
+      [
+        0.5305,
+        0.6527
+      ],
+      [
+        0.664,
+        0.8682
+      ],
+      [
+        0.881,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/mardum-prison-world": {
+    "duration": 50.32,
+    "ranges": [
+      [
+        0,
+        0.1749
+      ],
+      [
+        0.1876,
+        0.4491
+      ],
+      [
+        0.4579,
+        0.6089
+      ],
+      [
+        0.62,
+        0.6916
+      ],
+      [
+        0.7091,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/cleaved-world-void-terror": {
+    "duration": 46.16,
+    "ranges": [
+      [
+        0,
+        0.149
+      ],
+      [
+        0.1612,
+        0.3362
+      ],
+      [
+        0.3432,
+        0.5754
+      ],
+      [
+        0.5823,
+        0.7634
+      ],
+      [
+        0.7695,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/nathreza-dreadlord-truth": {
+    "duration": 48.16,
+    "ranges": [
+      [
+        0,
+        0.2143
+      ],
+      [
+        0.2276,
+        0.4452
+      ],
+      [
+        0.4651,
+        0.6993
+      ],
+      [
+        0.711,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/nihilam-doom-world": {
+    "duration": 48.24,
+    "ranges": [
+      [
+        0,
+        0.2819
+      ],
+      [
+        0.2836,
+        0.471
+      ],
+      [
+        0.4726,
+        0.5473
+      ],
+      [
+        0.5489,
+        0.8027
+      ],
+      [
+        0.8043,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/xoroth-legion-forge-worlds": {
+    "duration": 46.56,
+    "ranges": [
+      [
+        0,
+        0.2302
+      ],
+      [
+        0.232,
+        0.3625
+      ],
+      [
+        0.3643,
+        0.6658
+      ],
+      [
+        0.6735,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/aldrachi-defiant-world": {
+    "duration": 46.88,
+    "ranges": [
+      [
+        0,
+        0.1331
+      ],
+      [
+        0.1468,
+        0.3959
+      ],
+      [
+        0.4096,
+        0.6092
+      ],
+      [
+        0.616,
+        0.7184
+      ],
+      [
+        0.7321,
+        1
+      ]
+    ]
+  },
+  "sargeras-burning-crusade/pantheon-seat-imprisonment": {
+    "duration": 48.48,
+    "ranges": [
+      [
+        0,
+        0.1807
+      ],
+      [
+        0.1881,
+        0.453
+      ],
+      [
+        0.4604,
+        0.5718
+      ],
+      [
+        0.5809,
+        0.8449
+      ],
+      [
+        0.8531,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/amanthul-pantheon-dawn": {
+    "duration": 54.32,
+    "ranges": [
+      [
+        0,
+        0.1149
+      ],
+      [
+        0.1237,
+        0.2791
+      ],
+      [
+        0.2857,
+        0.4455
+      ],
+      [
+        0.4536,
+        0.743
+      ],
+      [
+        0.7496,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/elunaria-life-sanctuary": {
+    "duration": 49.84,
+    "ranges": [
+      [
+        0,
+        0.1918
+      ],
+      [
+        0.199,
+        0.4045
+      ],
+      [
+        0.4157,
+        0.5778
+      ],
+      [
+        0.5843,
+        0.7456
+      ],
+      [
+        0.7528,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/ulduar-forge-of-wills": {
+    "duration": 47.44,
+    "ranges": [
+      [
+        0,
+        0.1788
+      ],
+      [
+        0.1804,
+        0.4578
+      ],
+      [
+        0.4688,
+        0.7336
+      ],
+      [
+        0.7352,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/uldaman-earthen-vault": {
+    "duration": 48.56,
+    "ranges": [
+      [
+        0,
+        0.2076
+      ],
+      [
+        0.2158,
+        0.5956
+      ],
+      [
+        0.6046,
+        0.6812
+      ],
+      [
+        0.6903,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/uldum-forge-of-origination": {
+    "duration": 48.16,
+    "ranges": [
+      [
+        0,
+        0.2392
+      ],
+      [
+        0.2542,
+        0.4635
+      ],
+      [
+        0.4701,
+        0.711
+      ],
+      [
+        0.7243,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/uldir-forbidden-vault": {
+    "duration": 46.08,
+    "ranges": [
+      [
+        0,
+        0.0747
+      ],
+      [
+        0.0885,
+        0.4028
+      ],
+      [
+        0.4097,
+        0.6528
+      ],
+      [
+        0.6684,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/tyrhold-dragon-legacy": {
+    "duration": 49.12,
+    "ranges": [
+      [
+        0,
+        0.215
+      ],
+      [
+        0.2296,
+        0.4625
+      ],
+      [
+        0.4691,
+        0.6645
+      ],
+      [
+        0.6792,
+        1
+      ]
+    ]
+  },
+  "titan-pantheon-facilities/khaz-algar-coreway": {
+    "duration": 47.2,
+    "ranges": [
+      [
+        0,
+        0.2551
+      ],
+      [
+        0.2627,
+        0.5881
+      ],
+      [
+        0.6017,
+        0.7856
+      ],
+      [
+        0.7932,
+        1
+      ]
+    ]
+  },
+  "elemental-lords-planes/firelands-ragnaros": {
+    "duration": 50.56,
+    "ranges": [
+      [
+        0,
+        0.1226
+      ],
+      [
+        0.1329,
+        0.2975
+      ],
+      [
+        0.3014,
+        0.4525
+      ],
+      [
+        0.4557,
+        0.6535
+      ],
+      [
+        0.6566,
+        1
+      ]
+    ]
+  },
+  "elemental-lords-planes/deepholm-therazane": {
+    "duration": 46.48,
+    "ranges": [
+      [
+        0,
+        0.2487
+      ],
+      [
+        0.2565,
+        0.4423
+      ],
+      [
+        0.4492,
+        0.6799
+      ],
+      [
+        0.6885,
+        1
+      ]
+    ]
+  },
+  "elemental-lords-planes/skywall-alakir": {
+    "duration": 45.44,
+    "ranges": [
+      [
+        0,
+        0.1972
+      ],
+      [
+        0.2113,
+        0.4701
+      ],
+      [
+        0.4789,
+        0.654
+      ],
+      [
+        0.662,
+        1
+      ]
+    ]
+  },
+  "elemental-lords-planes/abyssal-maw-neptulon": {
+    "duration": 46.56,
+    "ranges": [
+      [
+        0,
+        0.2234
+      ],
+      [
+        0.2337,
+        0.5095
+      ],
+      [
+        0.5189,
+        0.6598
+      ],
+      [
+        0.6735,
+        1
+      ]
+    ]
+  },
+  "elemental-lords-planes/blackrock-fire-summoning": {
+    "duration": 44.56,
+    "ranges": [
+      [
+        0,
+        0.1661
+      ],
+      [
+        0.1759,
+        0.4201
+      ],
+      [
+        0.4273,
+        0.5503
+      ],
+      [
+        0.5566,
+        0.7702
+      ],
+      [
+        0.7846,
+        1
+      ]
+    ]
+  },
+  "elemental-lords-planes/waking-shores-incarnates": {
+    "duration": 47.84,
+    "ranges": [
+      [
+        0,
+        0.0819
+      ],
+      [
+        0.0953,
+        0.4565
+      ],
+      [
+        0.4716,
+        0.6355
+      ],
+      [
+        0.6421,
+        1
+      ]
+    ]
+  },
+  "elemental-lords-planes/murmur-cosmic-sound": {
+    "duration": 50.96,
+    "ranges": [
+      [
+        0,
+        0.1499
+      ],
+      [
+        0.157,
+        0.4576
+      ],
+      [
+        0.4662,
+        0.6554
+      ],
+      [
+        0.6656,
+        1
+      ]
+    ]
   }
 };

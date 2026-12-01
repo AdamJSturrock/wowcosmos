@@ -533,3 +533,14 @@ test('cinematic zone artwork uses standard CSS feathered edge masking without ve
   assert.match(css, /\.cinematic-art-veil\s*\{[\s\S]*mask-composite:\s*intersect;/);
   assert.doesNotMatch(css, /-webkit-mask-image/);
 });
+
+test('cinematic mode pre-stages native zone maps for glides, fade-cuts, cities, and all editions', () => {
+  const appJs = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const globeJs = readFileSync(new URL('../src/globe.js', import.meta.url), 'utf8');
+  assert.match(appJs, /globe\.cinematicDetail\(point,\s*scale,\s*shot,\s*\{\s*stage:\s*true\s*\}\)/);
+  assert.match(appJs, /if\s*\(ready\s*&&\s*shot\.kind\s*!==\s*'worlds'\s*&&\s*shot\.kind\s*!==\s*'world'\)/);
+  assert.doesNotMatch(globeJs, /atlas\.requestNative\s*=\s*!retail/);
+  assert.match(globeJs, /atlas\.stageNative\s*=/);
+  assert.match(globeJs, /atlas\.applyStagedNative\s*=/);
+  assert.match(globeJs, /state\.edition\s*===\s*'retail'\s*&&\s*nativeTileIds/);
+});

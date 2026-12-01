@@ -30,7 +30,7 @@ import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
 import { composeZoneMosaics, nearbyZones, paintCityOverlay, zoneMosaic } from './zone-mosaic.js';
-import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativeViewport } from './retail-native-detail.js';
+import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativePatchDensity, nativeViewport } from './retail-native-detail.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from './flat-map.js';
@@ -770,6 +770,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           const { flyRatio, arcZoom, drift } = cameraMotion;
           if (time < flyRatio) {
             const u = time / flyRatio;
+            cameraMotion.flyProgress = u;
             const ease = u * u * (3 - 2 * u);
             if (cameraMotion.flatPoint) {
               flatFocus = mixVector(cameraMotion.startPoint, cameraMotion.flatPoint, ease);
@@ -784,6 +785,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             const baseScale = start.scale * (target.scale / start.scale) ** ease;
             view.scale = arcZoom ? baseScale * arcZoom ** Math.sin(Math.PI * u) : baseScale;
           } else {
+            cameraMotion.flyProgress = 1;
             const v = (time - flyRatio) / Math.max(.001, 1 - flyRatio);
             if (cameraMotion.flatPoint) {
               flatFocus = mixVector(cameraMotion.flatPoint, drift.flatPoint, v);
@@ -862,7 +864,21 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     size = [width, height];
     center = handoffFrame?.center || cameraCenter(width, height);
     radius = cameraRadius(width, height) * view.scale;
-    if (view.scale >= nativeDetailReveal[0] && !state.layoutEditing && (!cameraMotion || cameraMotion.cinematic || cameraMotion.tourOrbit)) activeAtlas?.requestNative?.();
+    if (cameraMotion?.cinematic === 'glide' && !plane) {
+      const flyProgress = cameraMotion.flyProgress ?? 0;
+      if (flyProgress >= .5 || view.scale < nativeDetailReveal[0]) {
+        activeAtlas?.applyStagedNative?.();
+      }
+      if (!state.layoutEditing) {
+        if (flyProgress >= 1 && view.scale >= nativeDetailReveal[0]) {
+          activeAtlas?.requestNative?.();
+        } else if (flyProgress < 1 && cameraMotion.target?.scale >= nativeDetailReveal[0]) {
+          activeAtlas?.stageNative?.(cameraMotion.target);
+        }
+      }
+    } else if (view.scale >= nativeDetailReveal[0] && !state.layoutEditing && (!cameraMotion || cameraMotion.cinematic || cameraMotion.tourOrbit)) {
+      activeAtlas?.requestNative?.();
+    }
     const nativeActive = nativeTileIds && view.scale >= nativeDetailReveal[1];
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
     if (!plane && !brokenWorld && !surface) {
@@ -1341,19 +1357,89 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
     };
     atlas.render = renderAtlas;
-    const retail = base.catalog.id === 'retail';
     const cities = place?.chartInset ? [...chosen, place] : chosen;
-    atlas.requestNative = !retail && !cities.length ? undefined : () => {
+    const nativeSpecFor = targetView => {
+      const width = size[0] || element.clientWidth;
+      const height = size[1] || element.clientHeight;
+      if (!width || !height || !targetView || targetView.scale < nativeDetailReveal[0]) return null;
+      const targetCenter = targetView === view && size[0] ? center : cameraCenter(width, height);
+      const targetRadius = cameraRadius(width, height) * targetView.scale;
+      const viewport = nativeViewport(width, height, targetCenter, targetRadius, targetView);
+      if (!viewport) return null;
+      const coverage = nativeCoverage(viewport);
+      const requested = nativeDetailDensity(viewport, width, height, window.devicePixelRatio || 1);
+      const density = nativePatchDensity(coverage, requested);
+      return { viewport, coverage, density };
+    };
+    let staged;
+    let staging;
+    let stagedFailed;
+    atlas.applyStagedNative = () => {
+      if (request !== updateId || !staged) return false;
+      native = atlas.native = staged;
+      staged = undefined;
+      renderAtlas();
+      return true;
+    };
+    atlas.stageNative = targetView => {
+      if (request !== updateId) return;
+      if (staging) return staging;
+      const spec = nativeSpecFor(targetView);
+      if (!spec) return;
+      const { viewport, coverage, density } = spec;
+      if (native?.density >= density * .99 && coversNativeViewport(native.rect, viewport) ||
+          staged?.density >= density * .99 && coversNativeViewport(staged.rect, viewport) ||
+          stagedFailed?.density >= density * .99 && coversNativeViewport(stagedFailed.rect, viewport)) return;
+      const load = loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities,
+        includeZones: true, available: id => availableAtExpansion(state.expansion, id), density })
+        .then(detail => {
+          if (request !== updateId) return null;
+          if (!detail) {
+            stagedFailed = { rect: coverage, density };
+            return null;
+          }
+          const next = { ...detail, selection };
+          // Install right away if no native layer is active yet, if we're zoomed below
+          // native reveal (e.g. gliding from a continent overview), or if the glide already
+          // passed its midpoint before this load completed.
+          const pastMidpoint = cameraMotion?.cinematic === 'glide' && (cameraMotion.flyProgress ?? 0) >= .5;
+          if (!native || view.scale < nativeDetailReveal[0] || pastMidpoint) {
+            native = atlas.native = next;
+            staged = undefined;
+            renderAtlas();
+          } else {
+            staged = next;
+          }
+          return next;
+        })
+        .catch(() => {
+          stagedFailed = { rect: coverage, density };
+          return null;
+        })
+        .finally(() => {
+          if (staging === load) staging = undefined;
+          if (request === updateId) schedule();
+        });
+      staging = load;
+      return load;
+    };
+    atlas.requestNative = (targetView = view) => {
       if (request !== updateId) return;
       if (pending) return pending;
-      const viewport = nativeViewport(...size, center, radius, view);
-      if (!viewport) return;
-      const density = nativeDetailDensity(viewport, ...size, window.devicePixelRatio || 1);
-      if (native?.density >= density && coversNativeViewport(native.rect, viewport) ||
-          failed?.density >= density && coversNativeViewport(failed.rect, viewport)) return;
-      const coverage = nativeCoverage(viewport);
+      if (staging && targetView === view) return;
+      const spec = nativeSpecFor(targetView);
+      if (!spec) return;
+      const { viewport, coverage, density } = spec;
+      if (native?.density >= density * .99 && coversNativeViewport(native.rect, viewport) ||
+          failed?.density >= density * .99 && coversNativeViewport(failed.rect, viewport)) return;
+      if (staged?.density >= density * .99 && coversNativeViewport(staged.rect, viewport)) {
+        native = atlas.native = staged;
+        staged = undefined;
+        renderAtlas();
+        return;
+      }
       pending = loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities,
-        includeZones: retail, available: id => availableAtExpansion(state.expansion, id), density })
+        includeZones: true, available: id => availableAtExpansion(state.expansion, id), density })
         .then(detail => {
           if (request !== updateId) return;
           if (!detail) {
@@ -1404,7 +1490,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const dorn = isDornSurface(region, place);
     const display = displayMapRegion(region, place);
     drawnPlace = place?.id;
-    const wide = region && (isAzeroth(region) || region.id === 'draenor') && !place?.kind && view.scale < 3.55;
+    const targetScale = !focus && place && region
+      ? (state.cinematic ? Math.max(focusFor(region, place).scale, 4.35) : focusFor(region, place).scale)
+      : view.scale;
+    const wide = region && (isAzeroth(region) || region.id === 'draenor') && !place?.kind && targetScale < 3.55;
     drawnWide = wide;
     const install = (base, layers, stage, count = 0, tiles = [], native) => {
       if (request !== updateId) return;
@@ -1591,7 +1680,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const chartX = standalone ? x : worldXNear(x, frame[0] + frame[2] / 2);
       const targets = state.catalog.targets.get(area.id).filter(({ zone }) => !isDornSurface(area, zone) && !isSirenIsleSurface(area, zone));
       const detailVisible = view.scale >= (area.surface ? khazDetailReveal[1] : 2.6);
-      const hits = detailVisible && nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
+      const hits = detailVisible && state.edition === 'retail' && nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
         if (!nativeTileIds.has(target.zone.id)) return target;
         const rings = nativeCoastRings(target.zone.id, localZoneChart(area, target.zone));
         return rings ? { ...target, paths: rings, detailPaths: rings } : target;
@@ -1824,8 +1913,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     schedule();
   }
 
-  function cinematicDetail() {
-    if (view.scale >= nativeDetailReveal[0]) return activeAtlas?.requestNative?.();
+  function cinematicDetail(point, scale, shot, { stage = false } = {}) {
+    const frame = currentRegion();
+    if (frame?.projection === 'plane' || isArgus()) return;
+    if (point && shot) {
+      const band = cinematicScaleBand(shot, scale, frame);
+      if (band.target < nativeDetailReveal[0]) return;
+      const targetView = centeredView(...point, band.target);
+      return stage ? activeAtlas?.stageNative?.(targetView) : activeAtlas?.requestNative?.(targetView);
+    }
+    if (view.scale >= nativeDetailReveal[0]) return activeAtlas?.requestNative?.(view);
   }
 
   function cinematicDrift(shot, duration, paused) {

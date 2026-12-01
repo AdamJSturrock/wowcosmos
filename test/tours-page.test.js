@@ -48,6 +48,15 @@ test('every audio tour has a dedicated landing page with OG card, audio preview,
     assert.ok(html.includes(`"thumbnailUrl":"https://wowcosmos.com/social/tours/${tour.id}.png"`));
     assert.ok(html.includes(`rel="nofollow"`));
     assert.ok(html.includes(`data-tour-preview="${tour.stops[0].audio}"`));
+    assert.ok(html.includes('class="tours-hero-backdrop"'), `${tour.id} hero uses full-bleed background art`);
+    const heroMatch = html.match(/<header class="tours-hero[\s\S]*?<\/header>/);
+    assert.ok(heroMatch, `${tour.id} renders hero header`);
+    assert.ok(!heroMatch[0].includes(`/social/tours/${tour.id}.png`), `${tour.id} hero should not embed duplicate OG card`);
+    if (tour.category === 'character-saga') {
+      assert.ok(heroMatch[0].includes('class="tours-hero-character '), `${tour.id} character saga renders hero cutout`);
+    } else {
+      assert.ok(!heroMatch[0].includes('class="tours-hero-character '), `${tour.id} non-character tour omits hero cutout`);
+    }
     assert.doesNotMatch(html, /—/);
     const launch = tourAtlasLaunchHref(tour);
     assert.match(launch, new RegExp(`tour=${tour.id}&autoplay=1`));

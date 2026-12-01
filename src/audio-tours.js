@@ -191,6 +191,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   let activeCategory = 'all';
   let activeTour = null;
   let detailsExpanded = false;
+  let controlsExpanded = false;
   let stopIndex = 0;
   let segments = [];
   let autoAdvance = true;
@@ -248,6 +249,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   const volumeValueEl = panel.querySelector('.audio-tour-volume-value');
   const expandBtn = panel.querySelector('[data-audio-tour="toggle-details"]');
   const detailsEl = panel.querySelector('.audio-tour-details');
+  const controlsToggleBtn = panel.querySelector('[data-audio-tour="toggle-controls"]');
+  const advancedControlsEl = panel.querySelector('.audio-tour-advanced');
   const upNextEl = panel.querySelector('.audio-tour-upnext');
 
   function setTooltip(trigger, label, shortcut = '') {
@@ -763,13 +766,24 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       return;
     }
     panel.dataset.mode = detailsExpanded ? 'expanded' : 'minified';
-    if (playerView) playerView.dataset.expanded = String(detailsExpanded);
+    panel.dataset.controlsExpanded = String(controlsExpanded);
+    if (playerView) {
+      playerView.dataset.expanded = String(detailsExpanded);
+      playerView.dataset.controlsExpanded = String(controlsExpanded);
+    }
     if (detailsEl) detailsEl.hidden = !detailsExpanded;
+    if (advancedControlsEl) advancedControlsEl.hidden = !controlsExpanded;
     if (expandBtn) {
+      const scriptLabel = tr(detailsExpanded ? 'Hide script & chapters' : 'Show script & chapters', locale);
       expandBtn.setAttribute('aria-expanded', String(detailsExpanded));
-      setTooltip(expandBtn, tr(detailsExpanded ? 'Hide script & chapters' : 'Show script & chapters', locale), 'S');
-      const label = expandBtn.querySelector('span');
-      if (label) label.textContent = tr(detailsExpanded ? 'Hide' : 'Script', locale);
+      expandBtn.setAttribute('aria-label', scriptLabel);
+      setTooltip(expandBtn, scriptLabel, 'S');
+    }
+    if (controlsToggleBtn) {
+      const controlsLabel = tr(controlsExpanded ? 'Hide player controls' : 'Show player controls', locale);
+      controlsToggleBtn.setAttribute('aria-expanded', String(controlsExpanded));
+      controlsToggleBtn.setAttribute('aria-label', controlsLabel);
+      setTooltip(controlsToggleBtn, controlsLabel, 'C');
     }
   }
 
@@ -1123,11 +1137,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       if (canPlayTheme) {
         themeAudio.currentTime = 0;
         setThemeBaseVolume(0);
-        statusMessage = '♪ Musical overture…';
-      } else {
-        statusMessage = tr('Opening title…', getLocale());
       }
-      statusEl.textContent = statusMessage;
+      statusMessage = '';
+      statusEl.textContent = '';
       updatePlayState();
       stage?.hide();
       stage?.showTitleCard?.(activeTour, voiceForTour(activeTour), {
@@ -1184,6 +1196,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     else if (!activeTour) launchedFromDeepLink = false;
     activeTour = tour;
     detailsExpanded = false;
+    controlsExpanded = false;
     if (switchingTour) {
       stopTheme({ reset: true });
       stopIndex = 0;
@@ -1276,6 +1289,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       loadStop(0, { autoplay: true, withIntro: true, isTourSwitch: true });
     } else if (action === 'toggle-details') {
       detailsExpanded = !detailsExpanded;
+      updateDetailsState();
+    } else if (action === 'toggle-controls') {
+      controlsExpanded = !controlsExpanded;
       updateDetailsState();
     } else if (action === 'back') {
       audio.pause();
@@ -1617,6 +1633,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         if (expandBtn) {
           event.preventDefault();
           expandBtn.click?.();
+        }
+      } else if (event.key === 'c' || event.key === 'C') {
+        if (controlsToggleBtn) {
+          event.preventDefault();
+          controlsToggleBtn.click?.();
         }
       } else if (event.key === 'r' || event.key === 'R') {
         event.preventDefault();

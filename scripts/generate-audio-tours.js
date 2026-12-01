@@ -143,7 +143,9 @@ async function main() {
   const modelArg = [...args].find(arg => arg.startsWith('--model='));
   const tourArg = [...args].find(arg => arg.startsWith('--tour='));
   const concurrencyArg = [...args].find(arg => arg.startsWith('--concurrency='));
-  const onlyTourId = tourArg ? tourArg.slice('--tour='.length) : null;
+  const onlyTourIds = tourArg
+    ? new Set(tourArg.slice('--tour='.length).split(',').map(s => s.trim()).filter(Boolean))
+    : null;
   const concurrency = Math.max(1, Math.min(6, Number(concurrencyArg?.slice('--concurrency='.length)) || 1));
 
   await mkdir(outputDir, { recursive: true });
@@ -179,12 +181,12 @@ async function main() {
   let generatedChars = 0;
   let totalChars = 0;
 
-  const selectedTours = onlyTourId
-    ? audioTours.filter(t => t.id === onlyTourId)
+  const selectedTours = onlyTourIds
+    ? audioTours.filter(t => onlyTourIds.has(t.id))
     : audioTours;
 
-  if (onlyTourId && !selectedTours.length) {
-    throw new Error(`No tour found with id "${onlyTourId}".`);
+  if (onlyTourIds && !selectedTours.length) {
+    throw new Error(`No tour found matching "${[...onlyTourIds].join(', ')}".`);
   }
 
   const jobs = [];

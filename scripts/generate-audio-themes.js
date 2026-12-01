@@ -144,6 +144,54 @@ export const tourThemePrompts = {
     title: 'Siege of the Sunwell',
     style: 'Luminous yet shadowed high-elven fantasy orchestral score, radiant solo violin, shimmering golden harp, brooding cosmic void undertones, dramatic brass swells, instrumental only, no lyrics',
   },
+  "jaina-proudmoore": {
+    title: "Tides of Frost and Memory",
+    style: "Poignant maritime fantasy orchestral score, weeping solo sea-fiddle and cello, shimmering icy celesta chimes, rolling ocean strings, noble brass swells, melancholic yet resilient coastal atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "medivh-last-guardian": {
+    title: "Spire of the Raven Prophet",
+    style: "Mysterious gothic arcane fantasy orchestral score, haunting harpsichord arpeggios, brooding low cellos, echoing medieval brass horns, nocturnal flute motif, ominous dark-magic undertones resolving into solemn grandeur, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "queen-azshara": {
+    title: "Sovereign of the Sunken Crown",
+    style: "Opulent dark aquatic fantasy orchestral score, shimmering ancient elven harp, sweeping dramatic strings, haunting abyssal brass swells, crystalline underwater glass bells, regal yet sinister ocean-palace atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "deathwing-earth-warder": {
+    title: "Anvil of the Worldbreaker",
+    style: "Colossal apocalyptic fantasy orchestral score, thunderous seismic war drums, blazing low brass fanfares, surging volcanic strings, metallic anvil percussion, tragic fallen-titan horn motif, fiery cataclysmic atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "kaelthas-sunstrider": {
+    title: "Ashes of the Golden Spire",
+    style: "Tragic regal high-elven fantasy orchestral score, soaring solo violin, shimmering golden harp, dramatic minor-key brass swells, flickering arcane chimes, proud aristocratic grandeur turning bittersweet and sorrowful, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "xalatath-harbinger": {
+    title: "Whispers of the Dark Heart",
+    style: "Eerie cosmic void fantasy orchestral score, unsettling bowed glass harmonics, pulsing obsidian cello ostinato, whispering ethereal synth pads, distant ominous brass, enigmatic dark-star atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "sargeras-burning-crusade": {
+    title: "Ashes of the Great Dark",
+    style: "Apocalyptic cosmic dark fantasy orchestral score, thunderous low brass and war drums, brooding minor strings, distant ominous wordless choir, pulsing fel energy undertones, vast tragic sci-fantasy atmosphere, cinematic audiobook overture, instrumental only, no lyrics",
+  },
+  "titan-pantheon-facilities": {
+    title: "Forges of Celestial Order",
+    style: "Majestic mythic cosmic fantasy orchestral score, radiant golden French horns, shimmering celestial chimes and glass harp, sweeping noble strings, deep resonant bronze percussion, awe-inspiring ancient monument atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "elemental-lords-planes": {
+    title: "Tempest of the Four Planes",
+    style: "Primal elemental high-fantasy orchestral score, roaring volcanic timpani, swirling woodwind gusts, surging ocean cello swells, resonant earth brass fanfare, dramatic primordial power atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "cosmic-void": {
+    title: "Whispers Beyond the Starlight",
+    style: "Haunting eldritch cosmic fantasy orchestral score, shimmering ethereal astral synth pads, eerie bowed glass and crystalline bells, brooding low cellos, mysterious echoing deep space ambience, tension between light and shadow, instrumental only, no lyrics",
+  },
+  "old-gods-black-empire": {
+    title: "Spire of the Black Empire",
+    style: "Ominous Lovecraftian dark fantasy orchestral score, unsettling chromatic low strings, distant abyssal brass drones, hypnotic subterranean percussion, eerie wordless spectral choir pads, ancient eldritch dread atmosphere, instrumental only, no lyrics",
+  },
+  "war-of-the-three-hammers": {
+    title: "Anvil of the Three Clans",
+    style: "Heroic tragic Scottish Celtic fantasy orchestral score, soulful highland uilleann pipes, resonant mountain anvil percussion, noble French horns, sweeping dramatic strings, ancient dwarven chronicle atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
 };
 
 function loadSunoKey() {

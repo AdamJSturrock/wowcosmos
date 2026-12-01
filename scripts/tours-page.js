@@ -1,5 +1,5 @@
 import { audioTourCategories, audioTours, voiceForTour } from '../src/audio-tours-data.js';
-import { recommendedBooksForTour } from '../src/audio-tour-stage.js';
+import { presentationForTour, recommendedBooksForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { amazonListing, atlasRootPath, audibleListing, storeDigitalPath, tourPath, toursPath } from '../src/library-paths.js';
@@ -340,15 +340,22 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
   const firstStop = tour.stops[0];
   const launchHref = tourAtlasLaunchHref(tour, null, locale);
   const indexHref = localizePath(toursPath, locale);
-  const heroImg = tourSocialImagePath(tour);
+  const presentation = presentationForTour(tour.id);
+  const backdropArt = tourFallbackArt[tour.id]?.src || '';
+  const hasCutout = Boolean(presentation.cutout);
+  const cutoutLayout = presentation.cutoutLayout === 'wide' ? 'wide' : 'tall';
+  const heroStyle = `--tour-accent: ${presentation.accent}; --tour-glow: ${presentation.glow};`;
   const related = audioTours
     .filter(item => item.id !== tour.id && item.category === tour.category)
     .slice(0, 3);
 
   return `
-    <header class="tours-hero">
-      <div class="tours-hero-inner">
-        <div>
+    <header class="tours-hero tours-hero--detail${hasCutout ? ' tours-hero--has-character' : ''}" style="${escape(heroStyle)}">
+      ${backdropArt ? `<div class="tours-hero-backdrop" aria-hidden="true">
+        <img src="${escape(backdropArt)}" width="1280" height="720" alt="" fetchpriority="high" decoding="async">
+      </div>` : ''}
+      <div class="tours-hero-inner${hasCutout ? ' tours-hero-inner--character' : ' tours-hero-inner--art'}">
+        <div class="tours-hero-copy">
           <nav class="tours-breadcrumb" aria-label="${escape(tr('Breadcrumb', locale))}">
             <a href="${escape(localizePath('/', locale))}">WoWCosmos</a>
             <span aria-hidden="true">›</span>
@@ -394,9 +401,9 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
             </a>
           </p>` : ''}
         </div>
-        <div class="tours-hero-media">
-          <img src="${escape(heroImg)}" width="1200" height="630" alt="${escape(tr(tour.title, locale))}" fetchpriority="high" decoding="async">
-        </div>
+        ${hasCutout ? `<div class="tours-hero-character tours-hero-character--${escape(cutoutLayout)}">
+          <img src="${escape(presentation.cutout)}" alt="${escape(tr(presentation.cutoutAlt || tour.title, locale))}" fetchpriority="high" decoding="async">
+        </div>` : ''}
       </div>
     </header>
     <section class="tours-section" id="chapters">

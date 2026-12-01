@@ -5,12 +5,23 @@ import { localZoneChart } from './map-projection.js';
 import { isDornSurface, isSirenIsleSurface } from './retail-dorn-surface.js';
 
 export const nativeDetailReveal = [3.15, 4.1];
+export const nativeTextureLimit = 4096;
+
 export function nativeViewport(width, height, center, radius, view) {
+  if (!width || !height || !radius) return null;
   const origin = unprojectSphere(0, 0, view);
+  if (!origin) return null;
   const edges = [];
   for (const x of [0, center[0], width]) {
     for (const y of [0, center[1], height]) {
-      const coordinate = unprojectSphere((x - center[0]) / radius, (center[1] - y) / radius, view);
+      let sx = (x - center[0]) / radius;
+      let sy = (center[1] - y) / radius;
+      const dist = Math.hypot(sx, sy);
+      if (dist > .985) {
+        sx *= .985 / dist;
+        sy *= .985 / dist;
+      }
+      const coordinate = unprojectSphere(sx, sy, view);
       if (coordinate) edges.push([worldXNear(coordinate[0], origin[0]), coordinate[1]]);
     }
   }
@@ -19,6 +30,7 @@ export function nativeViewport(width, height, center, radius, view) {
   const top = Math.min(...edges.map(([, y]) => y));
   const right = Math.max(...edges.map(([x]) => x));
   const bottom = Math.max(...edges.map(([, y]) => y));
+  if (right <= left || bottom <= top) return null;
   return [left, top, right - left, bottom - top];
 }
 
@@ -31,6 +43,11 @@ export function nativeDetailDensity([, , viewWidth, viewHeight], width, height, 
   const density = Math.max(width / viewWidth, height / viewHeight) * Math.min(2, pixelRatio);
   // Half-octave steps preserve detail through a zoom without rebuilding on every wheel event.
   return Math.max(20, 2 ** (Math.ceil(Math.log2(density) * 2) / 2));
+}
+
+export function nativePatchDensity([, , width, height], requestedDensity) {
+  const span = Math.max(width, height);
+  return span > 0 ? Math.min(requestedDensity, nativeTextureLimit / span) : requestedDensity;
 }
 
 export function coversNativeViewport(coverage, viewport) {
@@ -49,11 +66,14 @@ function framesOverlap([x, y, width, height], [left, top, w, h]) {
 
 export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, cityFocus, includeZones = true, available, density = 20 }) {
   const { catalog } = atlas.base;
+  const edition = catalog?.id || 'retail';
+  const retail = edition === 'retail';
   const [left, , width] = rect;
   const centerX = left + width * .5;
   const frames = atlas.regions.filter(region => available(region.id)).flatMap(region => {
     const targets = catalog.targets.get(region.id);
-    const regionShore = region.id === 'pandaria' ? atlas.base.regions.get(region.id)?.image : undefined;
+    const regionShore = !retail || region.id === 'pandaria' ? atlas.base.regions.get(region.id)?.image : undefined;
+    const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
     const places = includeZones ? targets.map(({ zone }) => activeChart(zone)) : [];
     places.push(...cities.filter(place => place.region === region.id));
     return places.filter(place => place.image && place.kind !== 'portal' && !isDornSurface(region, place) && !isSirenIsleSurface(region, place)).flatMap(place => {
@@ -67,7 +87,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
       const parent = place.layout && catalog.zoneById.get(place.layout.zone);
       const cityOverlay = !focusedCity && place.kind === 'capital' && Boolean(parent);
       const parentFrame = cityOverlay ? localZoneChart(region, parent) : undefined;
-      return [{ region, place, frame, target, cityOverlay, parentFrame, regionShore, focusedCity }];
+      return [{ region, place, frame, target, cityOverlay, parentFrame, regionShore, tracedShore, focusedCity }];
     });
   });
   const surfaceFeatures = (includeZones ? [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])] : [])
@@ -83,7 +103,9 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   const loaded = tiles.filter(Boolean);
   if (!loaded.length && !surfaceFeatures.length) return null;
   // Draw in catalog order as the view pans. City inlays sit above zone charts.
-  loaded.sort((a, b) => Number(Boolean(a.place.kind === 'capital' || a.place.chartInset)) - Number(Boolean(b.place.kind === 'capital' || b.place.chartInset)));
-  const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, paintedOcean(), density);
-  return { image, rect, density, reveal: nativeDetailReveal, masked: true, ids: loaded.map(({ place }) => place.id) };
+  loaded.sort((a, b) => Number(Boolean(a.place.kind === 'capital' || a.place.chartInset)) - Number(Boolean(b.place.kind === 'capital' || b.place.chartInset))
+    || (edition === 'forever' ? (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0) : 0));
+  const actualDensity = nativePatchDensity(rect, density);
+  const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, paintedOcean(), actualDensity, edition);
+  return { image, rect, density: actualDensity, reveal: nativeDetailReveal, masked: true, ids: loaded.map(({ place }) => place.id) };
 }

@@ -1,3 +1,13 @@
+:root {
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
 .tours-hero {
   position: relative;
   overflow: hidden;
@@ -9,7 +19,65 @@
   border-bottom: 1px solid rgba(239, 201, 142, 0.2);
 }
 
+.tours-hero--detail {
+  isolation: isolate;
+  min-height: clamp(460px, 58vh, 620px);
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(239, 201, 142, 0.26);
+  border-bottom-color: color-mix(in oklab, var(--tour-accent, #efc98e) 32%, transparent);
+}
+
+.tours-hero--has-character {
+  padding-bottom: 0;
+  align-items: stretch;
+}
+
+.tours-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0b0812;
+}
+
+.tours-hero-backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 64% 30%;
+  filter: saturate(1.06) brightness(0.82);
+  transform: scale(1.02);
+}
+
+.tours-hero--detail:not(.tours-hero--has-character) .tours-hero-backdrop img {
+  object-position: 70% 34%;
+  filter: saturate(1.08) brightness(0.88);
+}
+
+.tours-hero-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 72% at 75% 54%, var(--tour-glow, rgba(239, 201, 142, 0.2)), transparent 72%),
+    linear-gradient(90deg var(--in-oklab), rgba(11, 8, 18, 0.94) 0%, rgba(11, 8, 18, 0.86) 38%, rgba(11, 8, 18, 0.5) 66%, rgba(11, 8, 18, 0.24) 100%),
+    linear-gradient(180deg var(--in-oklab), rgba(11, 8, 18, 0.58) 0%, transparent 24%, transparent 72%, rgba(11, 8, 18, 0.94) 100%);
+}
+
+.tours-hero--detail:not(.tours-hero--has-character) .tours-hero-backdrop::after {
+  background:
+    radial-gradient(ellipse 44% 68% at 78% 50%, var(--tour-glow, rgba(239, 201, 142, 0.16)), transparent 74%),
+    linear-gradient(90deg var(--in-oklab), rgba(11, 8, 18, 0.94) 0%, rgba(11, 8, 18, 0.85) 42%, rgba(11, 8, 18, 0.42) 70%, rgba(11, 8, 18, 0.14) 100%),
+    linear-gradient(180deg var(--in-oklab), rgba(11, 8, 18, 0.52) 0%, transparent 22%, transparent 74%, rgba(11, 8, 18, 0.92) 100%);
+}
+
 .tours-hero-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   display: grid;
@@ -22,6 +90,36 @@
   grid-template-columns: minmax(0, 1fr);
   text-align: center;
   max-width: 820px;
+}
+
+.tours-hero-inner--art {
+  grid-template-columns: minmax(0, 660px);
+  justify-content: start;
+}
+
+.tours-hero-inner--character {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  align-items: end;
+}
+
+.tours-hero-copy {
+  position: relative;
+  z-index: 2;
+}
+
+.tours-hero--has-character .tours-hero-copy {
+  align-self: center;
+  padding-bottom: clamp(2.25rem, 5vw, 3.5rem);
+}
+
+.tours-hero--detail h1,
+.tours-hero--detail .tours-lead {
+  text-shadow: 0 2px 18px rgba(8, 5, 14, 0.72);
+}
+
+.tours-hero--detail .tours-preview-bar {
+  background: rgba(14, 10, 24, 0.8);
+  backdrop-filter: blur(10px);
 }
 
 .tours-breadcrumb {
@@ -166,21 +264,47 @@
   border-color: rgba(189, 139, 231, 0.72);
 }
 
-.tours-hero-media {
+.tours-hero-character {
   position: relative;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(239, 201, 142, 0.35);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
-  background: #140f21;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  align-self: end;
+  pointer-events: none;
+  margin-top: -0.75rem;
 }
 
-.tours-hero-media img {
+.tours-hero-character::before {
+  content: '';
+  position: absolute;
+  inset: -12% -16% -4%;
+  background: radial-gradient(closest-side at 50% 54%, var(--tour-glow, rgba(239, 201, 142, 0.35)), transparent 78%);
+  opacity: 0.62;
+  z-index: -1;
+}
+
+.tours-hero-character img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
-  aspect-ratio: 1200 / 630;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 20px 24px 0;
+  box-sizing: border-box;
+  filter: drop-shadow(0 16px 20px rgba(6, 4, 12, 0.72));
+  -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+}
+
+.tours-hero-character--tall img {
+  max-height: clamp(360px, 54vh, 520px);
+}
+
+.tours-hero-character--wide img {
+  max-height: clamp(320px, 48vh, 470px);
+  width: min(114%, 560px);
+  max-width: none;
 }
 
 .tours-preview-bar {
@@ -562,8 +686,39 @@
 }
 
 @media (max-width: 860px) {
-  .tours-hero-inner {
+  .tours-hero--detail {
+    min-height: auto;
+  }
+  .tours-hero--has-character {
+    padding-bottom: 0;
+  }
+  .tours-hero--has-character .tours-hero-copy {
+    padding-bottom: 0.5rem;
+  }
+  .tours-hero-inner,
+  .tours-hero-inner--character,
+  .tours-hero-inner--art {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .tours-hero-backdrop img {
+    object-position: center 24%;
+  }
+  .tours-hero-backdrop::after,
+  .tours-hero--detail:not(.tours-hero--has-character) .tours-hero-backdrop::after {
+    background:
+      radial-gradient(ellipse 68% 45% at 50% 82%, var(--tour-glow, rgba(239, 201, 142, 0.22)), transparent 74%),
+      linear-gradient(180deg var(--in-oklab), rgba(11, 8, 18, 0.86) 0%, rgba(11, 8, 18, 0.78) 54%, rgba(11, 8, 18, 0.92) 100%);
+  }
+  .tours-hero-character {
+    margin-top: 0.5rem;
+  }
+  .tours-hero-character--tall img {
+    max-height: 360px;
+  }
+  .tours-hero-character--wide img {
+    width: min(100%, 440px);
+    max-width: 100%;
+    max-height: 320px;
   }
 }
 

@@ -2320,6 +2320,11 @@ const cinematic = createCinematicMode({
       const region = state.catalog.regionById.get(state.region);
       const place = currentPlace();
       const { point, scale } = region ? focusFor(region, place) : { point: null, scale: 1 };
+      if (ready && point && shot.kind !== 'worlds' && shot.kind !== 'world') {
+        const detail = globe.cinematicDetail(point, scale, shot, { stage: true });
+        if (detail) await waitForCinematicMap(detail, signal, 4500);
+        if (signal.aborted) return;
+      }
       syncTourEraLabel();
       tourChapter.textContent = uiFmt('tourChapter', (era, n, total) => `${era} · ${n} of ${total}`, label(state.expansion.name), index + 1, count);
       cinematicTitle.textContent = label(shot.name);
@@ -2345,9 +2350,9 @@ const cinematic = createCinematicMode({
     const loading = readPath(true, shot.path, true);
     const ready = await waitForCinematicMap(loading, signal);
     if (signal.aborted) return;
-    if (ready && shot.kind === 'zone' && tourTransition.style.opacity === '1') {
+    if (ready && shot.kind !== 'worlds' && shot.kind !== 'world') {
       const detail = globe.cinematicDetail();
-      if (detail) await waitForCinematicMap(detail, signal, 1000);
+      if (detail) await waitForCinematicMap(detail, signal, 5000);
       if (signal.aborted) return;
     }
     syncTourEraLabel();

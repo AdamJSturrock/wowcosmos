@@ -178,6 +178,86 @@ export const tourPresentation = {
     glow: 'rgba(192, 132, 252, 0.48)',
     epilogue: 'As elven banners reunite beneath the Sunwell against the encroaching Void, the dawn before The Last Titan begins.',
   },
+
+  // ── Expanded Sagas & Cosmic Chronicles ──
+  "jaina-proudmoore": {
+    cutout: "/src/audio-tours/cutouts/jaina-proudmoore.webp",
+    cutoutAlt: "Lord Admiral Jaina Proudmoore channeling arcane frost with her staff",
+    cutoutLayout: "tall",
+    accent: "#5ec8f8",
+    glow: "rgba(94, 200, 248, 0.54)",
+    epilogue: "Tempered by the ashes of Theramore and reconciled with the sea, Jaina Proudmoore sails on as Kul Tiras’s steadfast Lord Admiral.",
+  },
+  "medivh-last-guardian": {
+    cutout: "/src/audio-tours/cutouts/medivh-last-guardian.webp",
+    cutoutAlt: "Medivh, the Last Guardian, cloaked in raven feathers and holding Atiesh",
+    cutoutLayout: "tall",
+    accent: "#a78bfa",
+    glow: "rgba(167, 139, 250, 0.54)",
+    epilogue: "From the shadowed spires of Karazhan to the slopes of Mount Hyjal, the Last Guardian passed into legend so mortals could claim their own destiny.",
+  },
+  "queen-azshara": {
+    cutout: "/src/audio-tours/cutouts/queen-azshara.webp",
+    cutoutAlt: "Queen Azshara wielding tidal arcane lightning above the abyssal depths",
+    cutoutLayout: "wide",
+    accent: "#38e8d8",
+    glow: "rgba(56, 232, 216, 0.54)",
+    epilogue: "Neither the Sundering nor the Old God’s chains could humble the Light of Lights, whose ambition still drifts beyond the veil.",
+  },
+  "deathwing-earth-warder": {
+    cutout: "/src/audio-tours/cutouts/deathwing-earth-warder.webp",
+    cutoutAlt: "Deathwing the Destroyer roaring in molten elementium armor",
+    cutoutLayout: "wide",
+    accent: "#ff6b35",
+    glow: "rgba(255, 107, 53, 0.56)",
+    epilogue: "From noble Earth-Warder to fiery Worldbreaker, Neltharion’s fall shattered continents and closed the ancient Age of the Aspects.",
+  },
+  "kaelthas-sunstrider": {
+    cutout: "/src/audio-tours/cutouts/kaelthas-sunstrider.webp",
+    cutoutAlt: "Prince Kael’thas Sunstrider surrounded by verdant arcane spheres and phoenix flames",
+    cutoutLayout: "tall",
+    accent: "#f59e0b",
+    glow: "rgba(245, 158, 11, 0.54)",
+    epilogue: "In the twilight spires of Revendreth, the last prince of Silvermoon finally laid down his crown of pride to face the truth of his sins.",
+  },
+  "xalatath-harbinger": {
+    cutout: "/src/audio-tours/cutouts/xalatath-harbinger.webp",
+    cutoutAlt: "Xal’atath, Harbinger of the Void, cradling the shadowed Dark Heart",
+    cutoutLayout: "tall",
+    accent: "#c084fc",
+    glow: "rgba(192, 132, 252, 0.56)",
+    epilogue: "Unbound from obsidian steel and unbroken by the Siege of the Sunwell, the Harbinger of the Void still watches from the gathering dark.",
+  },
+  "sargeras-burning-crusade": {
+    accent: "#4ade80",
+    glow: "rgba(74, 222, 128, 0.52)",
+    epilogue: "A single crimson star still burns at the edge of Azeroth’s sky, marking the eternal watch over the Dark Titan whose fear nearly reduced creation to ash.",
+  },
+  "titan-pantheon-facilities": {
+    accent: "#f6d57a",
+    glow: "rgba(246, 213, 122, 0.52)",
+    epilogue: "From Ulduar’s frozen spires to the living stone of the Coreway, the Pantheon’s ancient engines still hum beneath a world awakening to its own destiny.",
+  },
+  "elemental-lords-planes": {
+    accent: "#fb923c",
+    glow: "rgba(251, 146, 60, 0.52)",
+    epilogue: "Though Titan prisons and mortal blades tempered their oldest wars, fire, earth, air, and water still pulse as the untamed heartbeat of Azeroth.",
+  },
+  "cosmic-void": {
+    accent: "#a855f7",
+    glow: "rgba(168, 85, 247, 0.56)",
+    epilogue: "Across shattered K’aresh, shifting Beledar, and the gathering tempest of Voidstorm, the Shadow’s thousand whispers now converge upon the Light of Azeroth.",
+  },
+  "old-gods-black-empire": {
+    accent: "#e879f9",
+    glow: "rgba(232, 121, 249, 0.54)",
+    epilogue: "Their obsidian spires fell and their prisons broke, yet the scars of the Black Empire remain etched forever into Azeroth’s stone, flesh, and memory.",
+  },
+  "war-of-the-three-hammers": {
+    accent: "#f59e0b",
+    glow: "rgba(245, 158, 11, 0.52)",
+    epilogue: "Forged through ash, exile, and centuries of stubborn pride, the three dwarven clans stand united once more beneath the glowing anvil of Ironforge.",
+  },
 };
 
 export function presentationForTour(tourId) {
@@ -226,6 +306,18 @@ export const tourFallbackArt = {
   'expansion-dragonflight': { src: '/src/audio-tours/titles/expansion-dragonflight.webp', title: 'Dragonflight', credit: 'WoWCosmos Original Art', kind: 'concept' },
   'expansion-the-war-within': { src: '/src/audio-tours/titles/expansion-the-war-within.webp', title: 'The War Within', credit: 'WoWCosmos Original Art', kind: 'concept' },
   'expansion-midnight': { src: '/src/audio-tours/titles/expansion-midnight.webp', title: 'Midnight · Quel’Thalas', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  "jaina-proudmoore": { src: "/src/audio-tours/titles/title-jaina-proudmoore.webp", title: "Jaina Proudmoore", credit: "WoWCosmos Original Art", kind: "concept" },
+  "medivh-last-guardian": { src: "/src/audio-tours/titles/title-medivh-karazhan.webp", title: "Medivh & Karazhan", credit: "WoWCosmos Original Art", kind: "concept" },
+  "queen-azshara": { src: "/src/audio-tours/titles/title-queen-azshara.webp", title: "Queen Azshara & Nazjatar", credit: "WoWCosmos Original Art", kind: "concept" },
+  "deathwing-earth-warder": { src: "/src/audio-tours/titles/title-deathwing-cataclysm.webp", title: "Deathwing the Destroyer", credit: "WoWCosmos Original Art", kind: "concept" },
+  "kaelthas-sunstrider": { src: "/src/audio-tours/titles/title-kaelthas-sunwell.webp", title: "Kael’thas & the Sunwell", credit: "WoWCosmos Original Art", kind: "concept" },
+  "xalatath-harbinger": { src: "/src/audio-tours/titles/title-xalatath-harbinger.webp", title: "Xal’atath, Harbinger of the Void", credit: "WoWCosmos Original Art", kind: "concept" },
+  "sargeras-burning-crusade": { src: "/src/audio-tours/titles/chronicle-sargeras-burning-crusade.webp", title: "Sargeras & the Burning Crusade", credit: "WoWCosmos Original Art", kind: "concept" },
+  "titan-pantheon-facilities": { src: "/src/audio-tours/titles/chronicle-titan-pantheon-facilities.webp", title: "The Titan Pantheon & Ulduar", credit: "WoWCosmos Original Art", kind: "concept" },
+  "elemental-lords-planes": { src: "/src/audio-tours/titles/chronicle-elemental-lords-planes.webp", title: "The Elemental Planes", credit: "WoWCosmos Original Art", kind: "concept" },
+  "cosmic-void": { src: "/src/audio-tours/titles/chronicle-cosmic-void.webp", title: "The Cosmic Void", credit: "WoWCosmos Original Art", kind: "concept" },
+  "old-gods-black-empire": { src: "/src/audio-tours/titles/chronicle-old-gods-black-empire.webp", title: "The Black Empire of the Old Gods", credit: "WoWCosmos Original Art", kind: "concept" },
+  "war-of-the-three-hammers": { src: "/src/audio-tours/titles/chronicle-war-of-the-three-hammers.webp", title: "The War of the Three Hammers", credit: "WoWCosmos Original Art", kind: "concept" },
 };
 
 const ARTHAS_PRE_FALL_STOPS = new Set([
@@ -481,6 +573,14 @@ const topicArtworkCues = [
   { pattern: /\b(Harandar|Haranir)\b/i, src: '/src/lore-harandar.webp', title: 'Harandar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(K’aresh|K'aresh|Ethereal)\b/i, src: '/src/lore-karesh.webp', title: 'K’aresh', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Tazavesh)\b/i, src: '/src/lore-tazavesh.webp', title: 'Tazavesh', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Nihilam|Doom World)\b/i, src: '/src/world-surface-nihilam.webp', title: 'Nihilam, the Doom World', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  { pattern: /\b(Xoroth)\b/i, src: '/src/world-surface-xoroth.webp', title: 'Xoroth', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  { pattern: /\b(Xerrath)\b/i, src: '/src/world-surface-xerrath.webp', title: 'Xerrath', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  { pattern: /\b(Elunaria)\b/i, src: '/src/world-surface-elunaria.webp', title: 'Elunaria, Eonar’s Sanctuary', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  { pattern: /\b(Netherlight Temple)\b/i, src: '/src/world-surface-netherlight-temple.webp', title: 'Netherlight Temple', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  { pattern: /\b(Aldrachi|Toranaar)\b/i, src: '/src/world-surface-unnamed-aldrachi-world.webp', title: 'The Aldrachi Homeworld', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  { pattern: /\b(Murmur)\b/i, src: '/src/world-surface-unnamed-murmur-world.webp', title: 'World Shattered by Murmur', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  { pattern: /\b(Seat of the Pantheon)\b/i, src: '/src/seat-of-the-pantheon-map.webp', title: 'Seat of the Pantheon', credit: 'WoWCosmos Atlas', kind: 'concept' },
 
   // ── Tier 4: Major Capitals & Continent / Expansion Fallbacks ────────
   { pattern: /\b(Deadwind Pass|ghostly ballrooms|mad opera)\b/i, src: '/src/audio-tours/art/karazhan.webp', title: 'Karazhan', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -628,6 +728,54 @@ export const tourRecommendedBooks = {
   'expansion-midnight': [
     { id: 'blood-ties', title: 'Blood Ties' },
     { id: 'the-voices-within', title: 'The Voices Within' },
+  ],
+  "jaina-proudmoore": [
+    { id: "jaina-proudmoore-tides-of-war", title: "Jaina Proudmoore: Tides of War" },
+    { id: "arthas-rise-of-the-lich-king", title: "Arthas: Rise of the Lich King" },
+  ],
+  "medivh-last-guardian": [
+    { id: "the-last-guardian", title: "The Last Guardian" },
+    { id: "chronicle-volume-2", title: "World of Warcraft: Chronicle Volume 2" },
+  ],
+  "queen-azshara": [
+    { id: "the-well-of-eternity", title: "The Well of Eternity" },
+    { id: "the-sundering", title: "The Sundering" },
+  ],
+  "deathwing-earth-warder": [
+    { id: "day-of-the-dragon", title: "Day of the Dragon" },
+    { id: "thrall-twilight-of-the-aspects", title: "Thrall: Twilight of the Aspects" },
+  ],
+  "kaelthas-sunstrider": [
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+    { id: "illidan", title: "Illidan" },
+  ],
+  "xalatath-harbinger": [
+    { id: "the-voices-within", title: "The Voices Within" },
+    { id: "crossroads-the-war-within-anthology", title: "Crossroads: The War Within Anthology" },
+  ],
+  "sargeras-burning-crusade": [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "illidan", title: "Illidan" },
+  ],
+  "titan-pantheon-facilities": [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "dawn-of-the-aspects", title: "Dawn of the Aspects" },
+  ],
+  "elemental-lords-planes": [
+    { id: "the-shattering", title: "The Shattering: Prelude to Cataclysm" },
+    { id: "war-of-the-scaleborn", title: "War of the Scaleborn" },
+  ],
+  "cosmic-void": [
+    { id: "blood-ties", title: "Blood Ties" },
+    { id: "the-voices-within", title: "The Voices Within" },
+  ],
+  "old-gods-black-empire": [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "chronicle-volume-4", title: "World of Warcraft: Chronicle Volume 4" },
+  ],
+  "war-of-the-three-hammers": [
+    { id: "exploring-azeroth-eastern-kingdoms", title: "Exploring Azeroth: The Eastern Kingdoms" },
+    { id: "the-shattering", title: "The Shattering: Prelude to Cataclysm" },
   ],
 };
 

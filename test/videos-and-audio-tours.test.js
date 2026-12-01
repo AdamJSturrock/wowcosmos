@@ -131,7 +131,7 @@ test('worker supports byte-range audio requests for generated audio tours', asyn
 test('character saga journey paths resolve accurate landmarks, curves, and animated SVG overlays', () => {
   const catalog = editions.retail;
   const sagas = audioTours.filter(t => t.category === 'character-saga');
-  assert.equal(sagas.length, 6);
+  assert.equal(sagas.length, 12);
 
   for (const tour of sagas) {
     for (const stop of tour.stops) {
@@ -573,10 +573,13 @@ test('all 30 audio tours have presentation metadata, character cutouts on disk, 
 
   // Every audio player control button must have an interestfor tooltip backed by a popover="hint" target
   const requiredTips = [
-    'tip-audio-back', 'tip-audio-details', 'tip-audio-close', 'tip-audio-replay',
+    'tip-audio-back', 'tip-audio-details', 'tip-audio-controls', 'tip-audio-close', 'tip-audio-replay',
     'tip-audio-prev', 'tip-audio-play', 'tip-audio-next', 'tip-audio-speed',
     'tip-audio-music', 'tip-audio-auto', 'tip-audio-auto-next', 'tip-audio-mute',
   ];
+  assert.match(html, /id="audio-tour-advanced" class="audio-tour-advanced" hidden/);
+  const audioJs = readFileSync(new URL('../src/audio-tours.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(audioJs, /Musical overture/);
   for (const id of requiredTips) {
     assert.ok(html.includes(`interestfor="${id}"`), `missing interestfor="${id}"`);
     assert.ok(html.includes(`id="${id}" class="audio-tour-tooltip" popover="hint"`), `missing popover="hint" for ${id}`);

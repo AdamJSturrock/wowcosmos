@@ -3,3 +3,5 @@ node_modules/
 test-results/
 .wrangler/
 dist/
+data/video-transcripts/
+data/video-exports/
