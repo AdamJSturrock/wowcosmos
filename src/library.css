@@ -521,3 +521,28 @@ button, input { font: inherit; }
   line-height: 1;
 }
 .book-language-notice p { margin: 0; }
+
+.book-region-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 650;
+}
+.book-region-picker select {
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  font: 650 13.5px var(--body);
+  cursor: pointer;
+}
+.book-region-picker select option {
+  background: var(--panel);
+  color: var(--paper);
+}
