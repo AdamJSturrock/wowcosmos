@@ -748,7 +748,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           view.yaw = normalizeYaw(anchor.yaw + Math.sin(angle) * yawSpan);
           view.pitch = Math.max(-1.35, Math.min(1.35, anchor.pitch + Math.sin(angle * 2) * pitchSpan));
         }
-        view.scale = Math.max(0.75, Math.min(18, anchor.scale * zoomWave));
+        const orbitMin = anchor.scale >= nativeDetailReveal[1] ? nativeDetailReveal[1] + 0.08 : 0.75;
+        view.scale = Math.max(orbitMin, Math.min(18, anchor.scale * zoomWave));
       } else {
         const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
         const time = Math.max(0, t);

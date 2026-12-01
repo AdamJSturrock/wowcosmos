@@ -860,8 +860,13 @@ const audioTours = createAudioTours({
       pendingJourneyFlight = null;
       const region = state.catalog.regionById.get(state.region);
       const place = currentPlace();
-      const { scale } = region ? focusFor(region, place) : { scale: 2.6 };
-      globe.travelJourney(flight.points, Math.max(scale, 2.4), flight.duration, beginAudioTourOrbit);
+      const { scale } = region ? focusFor(region, place) : { scale: 4.6 };
+      const crispScale = cinematicScaleBand({
+        kind: !region ? 'world' : place && place.id !== region.id ? (place.kind === 'capital' ? 'city' : 'zone') : 'region',
+        region,
+        place,
+      }, scale, region ? displayMapRegion(region, place) : undefined).target;
+      globe.travelJourney(flight.points, Math.max(crispScale, 4.6), flight.duration, beginAudioTourOrbit);
     } else if (atlasRoute() === prevRoute) {
       beginAudioTourOrbit();
     }
@@ -1694,13 +1699,6 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
   const inAudioTour = Boolean(state.audioTour?.tour && !state.cinematic);
   const keepDetail = Boolean(!state.cinematic && !inAudioTour && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset);
   if (!marker) {
-    if (pendingJourneyFlight) {
-      const flight = pendingJourneyFlight;
-      pendingJourneyFlight = null;
-      globe.travelJourney(flight.points, scale, flight.duration, beginAudioTourOrbit);
-      return ready;
-    }
-    if (cinematicCut === 'glide') return ready;
     const useCrispBand = Boolean((state.cinematic && cinematicCut) || inAudioTour);
     const focusScale = useCrispBand
       ? cinematicScaleBand({
@@ -1709,8 +1707,17 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
         place,
       }, scale, region ? displayMapRegion(region, place) : undefined).target
       : scale;
+    const tourZoneFloor = inAudioTour && region && region.projection !== 'plane' && place && place.id !== region.id ? 4.6 : 0;
+    const resolvedScale = Math.max(focusScale, tourZoneFloor);
+    if (pendingJourneyFlight) {
+      const flight = pendingJourneyFlight;
+      pendingJourneyFlight = null;
+      globe.travelJourney(flight.points, resolvedScale, flight.duration, beginAudioTourOrbit);
+      return ready;
+    }
+    if (cinematicCut === 'glide') return ready;
     const onArrival = inAudioTour ? beginAudioTourOrbit : undefined;
-    globe.focus(point, focusScale, fromWorlds, keepDetail, null, onArrival, cinematicCut);
+    globe.focus(point, resolvedScale, fromWorlds, keepDetail, null, onArrival, cinematicCut);
     return ready;
   }
   const handoff = worldHandoff;
