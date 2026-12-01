@@ -944,7 +944,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
       !reducedMotion.matches && !document.hidden, center, radius, view);
-    const canShowShip = Boolean(region && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.zone && !state.city &&
+    const canShowShip = Boolean(region && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.audioTour?.tour && !sightings?.suppressed && !state.zone && !state.city &&
       !element.inert && !element.hasAttribute('data-handoff'));
     const ship = canShowShip ? sightings.shipAt(state.region) : undefined;
     if (ship) {

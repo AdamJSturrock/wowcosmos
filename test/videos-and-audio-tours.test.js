@@ -176,7 +176,7 @@ test('character saga journey paths resolve accurate landmarks, curves, and anima
   assert.match(svgArrived, /journey-ring-outer/);
 
   const svgTraveling = characterJourneyOverlay(
-    { catalog, region: null, audioTour: { tour: arthas, stopIndex: 3, journeyProgress: 0.45 } },
+    { catalog, region: null, audioTour: { tour: arthas, stopIndex: 3, fromStopIndex: 2, journeyProgress: 0.45 } },
     project,
     1200,
     800,
@@ -184,6 +184,37 @@ test('character saga journey paths resolve accurate landmarks, curves, and anima
   assert.match(svgTraveling, /journey-traveler-head/);
   assert.match(svgTraveling, /is-drawing/);
   assert.doesNotMatch(svgTraveling, /journey-x-body/, 'destination X waits until the animated trail arrives');
+
+  // Moving backward (e.g. clicking Previous stop from stop 3 back to stop 2) keeps earlier legs solid
+  // and smoothly retracts leg 2->3 instead of re-drawing leg 1->2 in the wrong direction.
+  const svgRewinding = characterJourneyOverlay(
+    { catalog, region: null, audioTour: { tour: arthas, stopIndex: 2, fromStopIndex: 3, journeyProgress: 0.45 } },
+    project,
+    1200,
+    800,
+  );
+  assert.match(svgRewinding, /journey-traveler-head/);
+  assert.match(svgRewinding, /journey-leg is-traveled/);
+  assert.match(svgRewinding, /journey-leg is-active is-drawing/);
+
+  // Every Azeroth character saga leg has zero backward spline hooks (true centripetal Catmull-Rom).
+  for (const tour of sagas) {
+    for (let i = 0; i < tour.stops.length - 1; i++) {
+      const a = resolveStopWorldPoint(catalog, tour.id, tour.stops[i]);
+      const b = resolveStopWorldPoint(catalog, tour.id, tour.stops[i + 1]);
+      if (a?.world !== 'azeroth' || b?.world !== 'azeroth') continue;
+      const pts = buildLegPath(catalog, tour.id, tour.stops[i], tour.stops[i + 1], a.point, b.point);
+      for (let k = 1; k < pts.length - 1; k++) {
+        const ax = pts[k][0] - pts[k - 1][0], ay = pts[k][1] - pts[k - 1][1];
+        const bx = pts[k + 1][0] - pts[k][0], by = pts[k + 1][1] - pts[k][1];
+        const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        if (la > 0.1 && lb > 0.1) {
+          const cos = (ax * bx + ay * by) / (la * lb);
+          assert.ok(cos >= 0, `${tour.id} ${tour.stops[i].id}->${tour.stops[i + 1].id} must not hook backward (cos=${cos.toFixed(2)})`);
+        }
+      }
+    }
+  }
 });
 
 test('audio tour stage resolves talk-track cues and fallback artwork for all 18 tours', () => {
@@ -563,4 +594,15 @@ test('all 30 audio tours have presentation metadata, character cutouts on disk, 
       assert.ok(cutoutStat.size > 40_000, `${pres.cutout} should be a non-empty WebP cutout`);
     }
   }
+
+  // Spaceship sightings and collection toasts are completely suppressed during Audio Tours and Cinematic Mode
+  const css = readFileSync(new URL('../src/audio-tours.css', import.meta.url), 'utf8');
+  const sightingsSrc = readFileSync(new URL('../src/celestial-sightings.js', import.meta.url), 'utf8');
+  const globeSrc = readFileSync(new URL('../src/globe.js', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(css, /\.workspace:is\(\[data-audio-tour-immersive\],\s*\[data-cinematic\]\)[\s\S]*?\.celestial-sighting-layer/);
+  assert.match(css, /\.collection-toast\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(sightingsSrc, /setSuppressed\(/);
+  assert.match(globeSrc, /!state\.cinematic && !state\.audioTour\?\.tour/);
+  assert.match(appSrc, /celestialSightings\.setSuppressed\(Boolean\(state\.cinematic \|\| immersive\)\)/);
 });

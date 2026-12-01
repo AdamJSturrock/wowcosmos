@@ -913,11 +913,35 @@ const audioTours = createAudioTours({
       const prevLoc = resolveStopWorldPoint(retailCatalog, tour.id, meta.prevStop);
       const nextLoc = resolveStopWorldPoint(retailCatalog, tour.id, stop);
       if (prevLoc?.world === 'azeroth' && nextLoc?.world === 'azeroth') {
-        const points = buildLegPath(retailCatalog, tour.id, meta.prevStop, stop, prevLoc.point, nextLoc.point);
-        const dist = Math.hypot(nextLoc.point[0] - prevLoc.point[0], nextLoc.point[1] - prevLoc.point[1]);
+        const isAdjacent = Number.isInteger(meta.prevIndex) && Number.isInteger(meta.stopIndex)
+          && Math.abs(meta.stopIndex - meta.prevIndex) === 1;
+        // When jumping forward multiple stops, fly along the canonical leg arriving at this stop
+        // so the camera and red trail stay locked in the same direction.
+        let flightFromStop = meta.prevStop;
+        let flightFromPoint = prevLoc.point;
+        if (!isAdjacent && Number.isInteger(meta.stopIndex) && meta.stopIndex > (meta.prevIndex ?? -1)) {
+          for (let j = meta.stopIndex - 1; j >= 0; j--) {
+            const candidate = tour.stops[j];
+            const candLoc = resolveStopWorldPoint(retailCatalog, tour.id, candidate);
+            if (candLoc?.world === 'azeroth') {
+              flightFromStop = candidate;
+              flightFromPoint = candLoc.point;
+              if (state.audioTour) state.audioTour.fromStopIndex = j;
+              break;
+            }
+          }
+        }
+        const points = buildLegPath(retailCatalog, tour.id, flightFromStop, stop, flightFromPoint, nextLoc.point);
+        const dist = Math.hypot(nextLoc.point[0] - flightFromPoint[0], nextLoc.point[1] - flightFromPoint[1]);
         travelDuration = Math.round(Math.max(1700, Math.min(3400, 1400 + dist * 3.2)));
         pendingJourneyFlight = { points, duration: travelDuration };
       }
+    }
+    // If no on-globe flight will run (e.g. returning from Draenor/Outland/Shadowlands), snap journeyProgress to 1
+    // so the destination pin and traveled path are immediately visible instead of stuck at 0.
+    if (!pendingJourneyFlight && state.audioTour) {
+      state.audioTour.journeyProgress = 1;
+      state.audioTour.fromStopIndex = null;
     }
     const prevRoute = activeTourRoute;
     followPath(targetRoute, state.worlds, { tourNavigation: true });
@@ -978,6 +1002,9 @@ const audioTours = createAudioTours({
         if (!indexOverlay.matches && index.hidden) setIndex(true, false);
       }
     }
+    if (typeof celestialSightings !== 'undefined') {
+      celestialSightings.setSuppressed(Boolean(state.cinematic || immersive));
+    }
     if (typeof globe !== 'undefined') globe.refresh();
   },
   onPlayingChange(playing) {
@@ -1030,6 +1057,7 @@ const celestialSightings = createCelestialSightings({
     achievementsUI?.open(undefined, 'starships-keeper');
   },
 });
+celestialSightings.setSuppressed(Boolean(state.cinematic || state.audioTour?.tour));
 achievementsProgress.syncSightings(celestialSightings.found, { silent: true });
 achievementsUI = createAchievementsUI({
   progress: achievementsProgress,
@@ -1775,7 +1803,7 @@ function renderPage(reset = false, cinematicCut = false) {
     globeElement.dataset.handoff = 'preparing';
   }
   mapShell.dataset.worlds = state.worlds;
-  celestialSightings.showFleet(huntAvailable(state.edition, state.expansion) && !state.worlds && !state.region && !state.cinematic);
+  celestialSightings.showFleet(huntAvailable(state.edition, state.expansion) && !state.worlds && !state.region && !state.cinematic && !state.audioTour?.tour);
   renderLabels();
   document.querySelector('.map-tools').hidden = state.worlds;
   renderPlacementTools();
@@ -1790,7 +1818,7 @@ function renderPage(reset = false, cinematicCut = false) {
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
   const ready = updateMap(reset, fromWorlds, marker, cinematicCut);
-  if (reset && huntAvailable(state.edition, state.expansion) && state.region && !state.zone && !state.city && !state.cinematic) {
+  if (reset && huntAvailable(state.edition, state.expansion) && state.region && !state.zone && !state.city && !state.cinematic && !state.audioTour?.tour) {
     celestialSightings.arrive(state.region, globeElement);
   }
   return ready;
@@ -1966,7 +1994,7 @@ function activate(kind, id, trigger) {
   }
   if (kind === 'world' || kind === 'region' || kind === 'zone' || kind === 'city') {
     go(kind, id);
-    if (id === 'the-vindicaar' && huntAvailable(state.edition, state.expansion) && !state.cinematic && state.zone === id) {
+    if (id === 'the-vindicaar' && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.audioTour?.tour && state.zone === id) {
       celestialSightings.collect('vindicaar', trigger);
     }
     return;
@@ -2208,6 +2236,7 @@ const cinematic = createCinematicMode({
       directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
+    celestialSightings.setSuppressed(true);
     cinematicStage.clear();
     tourArtworkButton?.setAttribute('aria-pressed', String(cinematicStage.enabled));
     updateSoundtrack(true, { cinematic: true });
@@ -2251,6 +2280,7 @@ const cinematic = createCinematicMode({
     stopTourDrift();
     showTourEras(false);
     state.cinematic = false;
+    celestialSightings.setSuppressed(Boolean(state.audioTour?.tour));
     mapShell.inert = false;
     if (explore) {
       const view = globe.captureView();

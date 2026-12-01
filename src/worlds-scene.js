@@ -708,7 +708,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   function selectEverdrifter(trigger, updateUrl = true) {
     const onBack = inspectorHistory('world', everdrifter.id, updateUrl);
     const found = sightings.found;
-    const canRecord = everdrifterAvailable && !cinematic && !found.includes('uluu');
+    const canRecord = everdrifterAvailable && !cinematic && !sightings?.suppressed && !found.includes('uluu');
     const recordOnOpen = canRecord && (updateUrl || !found.length);
     const record = () => sightings.collect('uluu', detail.element.querySelector('.celestial-close'));
     const openChart = canRecord && !recordOnOpen ? {
@@ -997,7 +997,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   function updateDetailSighting() {
     const id = detail.id;
-    const canShow = Boolean(id && everdrifterAvailable && !cinematic && !detail.element.hidden && detail.element.hasAttribute('data-has-visual'));
+    const canShow = Boolean(id && everdrifterAvailable && !cinematic && !sightings?.suppressed && !detail.element.hidden && detail.element.hasAttribute('data-has-visual'));
     const width = detailSurface.clientWidth;
     const height = detailSurface.clientHeight;
     const ship = canShow ? sightings?.shipAt?.(id) : undefined;
@@ -1029,7 +1029,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       button.setAttribute('aria-pressed', String(name === id));
       button.toggleAttribute('data-comparison', related && name !== id && ['pale-lady', outlandBlueId].includes(name));
     }
-    if (id && !isEverdrifter && everdrifterAvailable && !cinematic) {
+    if (id && !isEverdrifter && everdrifterAvailable && !cinematic && !sightings?.suppressed) {
       sightings?.arrive?.(id, detail.element.querySelector('.celestial-close'));
     }
     updateDetailSighting();
@@ -1158,7 +1158,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const aspect = width / height;
     positions = projectWorldLayout(layout, projection, aspect);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
-    moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable, ([x, y, size]) => {
+    moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable && !cinematic && !sightings?.suppressed, ([x, y, size]) => {
       const [originX, originY] = layout.azeroth;
       const [spacingX, spacingY] = hasRealmLayout ? framing.spacing : [1, 1];
       const placement = [originX + (x - originX) * spacingX, originY + (y - originY) * spacingY, size];

@@ -215,8 +215,7 @@ export const characterLegWaypoints = {
     { zoneId: 'wetlands', uv: [0.42, 0.72] }, // Dun Algaz pass
   ],
   'bronzebeard-legacy/ironforge-diamond-king->silithus-speaker-of-azeroth': [
-    { zoneId: 'elwynn-forest', uv: [0.25, 0.35] }, // Deeprun Tram / Stormwind
-    { zoneId: 'stormwind-city', uv: [0.22, 0.30] }, // Stormwind Harbor
+    { zoneId: 'stormwind-city', uv: [0.22, 0.30] }, // Deeprun Tram to Stormwind Harbor
     [885, 610],
     [790, 645],
     [635, 650],
@@ -257,13 +256,12 @@ export const characterLegWaypoints = {
     [725, 435],
   ],
   'sylvanas-windrunner/broken-shore-warchief->teldrassil-burning': [
-    [610, 395],
-    [520, 330],
-    [405, 315],
-    [325, 385],
-    { zoneId: 'durotar', uv: [0.58, 0.28] }, // Durotar coast
-    { zoneId: 'ashenvale', uv: [0.65, 0.45] }, // War of the Thorns march
-    { zoneId: 'darkshore', uv: [0.38, 0.36] }, // Darkshore coast
+    [610, 380],
+    [520, 325],
+    [420, 295],
+    [335, 290],
+    { zoneId: 'ashenvale', uv: [0.55, 0.38] }, // War of the Thorns march
+    { zoneId: 'darkshore', uv: [0.40, 0.34] }, // Darkshore coast
   ],
   'sylvanas-windrunner/teldrassil-burning->icecrown-shattered-sky': [
     [220, 175],
@@ -299,18 +297,17 @@ export const characterLegWaypoints = {
 
   // ── Anduin Wrynn ──
   'anduin-wrynn/stormwind-boy-king->pandaria-divine-bell': [
-    { zoneId: 'stormwind-city', uv: [0.22, 0.30] }, // Stormwind Harbor
-    [885, 625],
-    [875, 725],
-    [855, 815], // Great Sea south to Pandaria
-    { zoneId: 'the-jade-forest', uv: [0.55, 0.82] }, // Jade Forest coast
+    [890, 630],
+    [868, 705],
+    [838, 775], // Great Sea south to Pandaria
+    { zoneId: 'the-jade-forest', uv: [0.52, 0.55] }, // Jade Forest approach
   ],
   'anduin-wrynn/pandaria-divine-bell->broken-shore-shalamayne': [
-    { zoneId: 'the-jade-forest', uv: [0.55, 0.82] },
-    [860, 740],
-    [875, 620],
-    [845, 505],
-    [755, 455],
+    { zoneId: 'the-jade-forest', uv: [0.55, 0.38] }, // Jade Forest north coast
+    [810, 710],
+    [818, 605],
+    [795, 505],
+    [742, 448],
   ],
   'anduin-wrynn/broken-shore-shalamayne->lordaeron-siege': [
     [755, 385],
@@ -359,38 +356,48 @@ function resolveWaypoint(catalog, wp) {
   return chartPoint(regionChart(region), ...(wp.uv || [0.5, 0.5]));
 }
 
+function lerpPt(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
 export function sampleSmoothRoute(controlPoints) {
   if (!Array.isArray(controlPoints) || controlPoints.length < 2) return controlPoints || [];
-  if (controlPoints.length === 2) return buildJourneyCurve(controlPoints[0], controlPoints[1]);
+  // Deduplicate near-identical consecutive control points so Catmull-Rom never creates a backward hook.
+  const pts = [controlPoints[0]];
+  for (let i = 1; i < controlPoints.length; i++) {
+    const prev = pts.at(-1);
+    const cur = controlPoints[i];
+    if (i === controlPoints.length - 1 || Math.hypot(cur[0] - prev[0], cur[1] - prev[1]) >= 2.5) {
+      pts.push(cur);
+    }
+  }
+  if (pts.length < 2) return controlPoints;
+  if (pts.length === 2) return buildJourneyCurve(pts[0], pts[1]);
 
-  // Centripetal Catmull-Rom spline: passes directly through every road pass & harbor
-  // without overshooting or cutting through mountains.
-  const pts = controlPoints;
+  // True centripetal Catmull-Rom spline (alpha = 0.5, Barry-Goldman): passes directly
+  // through every road pass & harbor with mathematically guaranteed zero cusps or backward loops.
   const out = [];
+  const knotDelta = (a, b) => Math.max(1e-3, Math.hypot(b[0] - a[0], b[1] - a[1]) ** 0.5);
   for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)];
     const p1 = pts[i];
     const p2 = pts[i + 1];
-    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    // Reflect virtual outer endpoints smoothly so boundary tangents point cleanly along the segment.
+    const p0 = i > 0 ? pts[i - 1] : [2 * p1[0] - p2[0], 2 * p1[1] - p2[1]];
+    const p3 = i + 2 < pts.length ? pts[i + 2] : [2 * p2[0] - p1[0], 2 * p2[1] - p1[1]];
+    const t0 = 0;
+    const t1 = t0 + knotDelta(p0, p1);
+    const t2 = t1 + knotDelta(p1, p2);
+    const t3 = t2 + knotDelta(p2, p3);
     const segDist = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
     const steps = Math.max(6, Math.min(24, Math.round(segDist / 10)));
     for (let s = 0; s < steps; s++) {
-      const t = s / steps;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      const x = 0.5 * (
-        (2 * p1[0]) +
-        (-p0[0] + p2[0]) * t +
-        (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
-        (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3
-      );
-      const y = 0.5 * (
-        (2 * p1[1]) +
-        (-p0[1] + p2[1]) * t +
-        (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
-        (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3
-      );
-      out.push([x, y]);
+      const t = t1 + ((t2 - t1) * s) / steps;
+      const a1 = lerpPt(p0, p1, (t - t0) / (t1 - t0));
+      const a2 = lerpPt(p1, p2, (t - t1) / (t2 - t1));
+      const a3 = lerpPt(p2, p3, (t - t2) / (t3 - t2));
+      const b1 = lerpPt(a1, a2, (t - t0) / (t2 - t0));
+      const b2 = lerpPt(a2, a3, (t - t1) / (t3 - t1));
+      out.push(lerpPt(b1, b2, (t - t1) / (t2 - t1)));
     }
   }
   out.push(pts.at(-1));
@@ -581,9 +588,48 @@ export function characterJourneyOverlay(state, project, width, height) {
     ? Math.max(0, Math.min(1, active.journeyProgress))
     : 1;
   const traveling = progress < 0.98;
+  const fromStopIndex = Number.isInteger(active.fromStopIndex) ? active.fromStopIndex : null;
+  const movingBackward = traveling && fromStopIndex !== null && fromStopIndex > active.stopIndex;
   let travelerHead = '';
 
   const legPaths = journey.legs.map(leg => {
+    if (movingBackward) {
+      // Moving backward (e.g. Previous chapter): keep legs up to target solid, and smoothly retract
+      // the leg leaving the previous stop back toward stopIndex so dots never draw in the wrong direction.
+      if (leg.from.index >= fromStopIndex) return '';
+      if (leg.from.index >= active.stopIndex && leg.to.index <= fromStopIndex) {
+        const isRetractingLeg = leg.from.index === active.stopIndex || (leg.from.index < fromStopIndex && leg.to.index >= fromStopIndex);
+        if (isRetractingLeg) {
+          const { points: drawn, tip } = sliceJourneyCurve(leg.points, 1 - progress);
+          const drawnD = drawn.length >= 2 ? visiblePath(subdividePath(drawn), project) : '';
+          const tipPt = tip ? showPoint(project, tip, width, height) : null;
+          if (tipPt) {
+            travelerHead = `<g class="journey-traveler-head" transform="translate(${tipPt.join(',')})" aria-hidden="true">` +
+              '<circle class="journey-head-halo" r="14"/>' +
+              '<circle class="journey-head-rim" r="7.5"/>' +
+              '<circle class="journey-head-core" r="4.6"/>' +
+              '</g>';
+          }
+          return drawnD.includes('L')
+            ? `<g class="journey-leg is-active is-drawing${leg.offworldJump ? ' is-offworld-jump' : ''}">` +
+              `<path class="journey-path-rim" d="${drawnD}"/>` +
+              `<path class="journey-path-dots" d="${drawnD}"/>` +
+              `<path class="journey-path-gleam" d="${drawnD}"/>` +
+              '</g>'
+            : '';
+        }
+        return '';
+      }
+      // Legs strictly before the target stay solidly traveled.
+      const d = visiblePath(subdividePath(leg.points), project);
+      if (!d.includes('L')) return '';
+      return `<g class="journey-leg is-traveled${leg.offworldJump ? ' is-offworld-jump' : ''}">` +
+        `<path class="journey-path-rim" d="${d}"/>` +
+        `<path class="journey-path-dots" d="${d}"/>` +
+        `<path class="journey-path-gleam" d="${d}"/>` +
+        '</g>';
+    }
+
     // Never reveal future legs ahead of the current chapter.
     if (leg.state === 'upcoming') return '';
 

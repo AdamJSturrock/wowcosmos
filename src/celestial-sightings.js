@@ -177,6 +177,7 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
   let soundEnabled = storedValue(storage, soundKey) !== 'off';
   let playing;
   let fleetVisible = false;
+  let suppressed = false;
   const displayedShips = new Map();
   const book = createCollectionBook({
     entries: sightings,
@@ -236,7 +237,7 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
       fleet.append(button);
       displayedShips.set(id, button);
     }
-    fleet.hidden = !fleetVisible || displayedShips.size === 0;
+    fleet.hidden = suppressed || !fleetVisible || displayedShips.size === 0;
   }
 
   function notify() {
@@ -257,6 +258,7 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
   });
 
   function shipAt(region) {
+    if (suppressed) return undefined;
     const anchor = sightingRegionAnchor(region);
     if (!anchorIds.has(anchor)) return undefined;
     const found = progress.found;
@@ -264,6 +266,7 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
   }
 
   function collect(id, trigger) {
+    if (suppressed) return false;
     const discovery = progress.collect(id);
     if (discovery) book.discovered(id, { ...discovery, trigger });
     notify();
@@ -272,8 +275,19 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
 
   return {
     get found() { return progress.found; },
+    get suppressed() { return suppressed; },
     getSoundEnabled: () => soundEnabled,
     openBook: (trigger, id) => book.open(trigger, id),
+    setSuppressed(next) {
+      const value = Boolean(next);
+      if (value === suppressed) return;
+      suppressed = value;
+      if (suppressed) {
+        playing?.pause();
+        book.dismiss?.();
+      }
+      notify();
+    },
     shipAt,
     showFleet(visible) {
       fleetVisible = visible;
@@ -282,6 +296,7 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
     subscribe(update) { subscribers.add(update); },
     collect,
     arrive(region, trigger) {
+      if (suppressed) return;
       // An arrival starts the hunt once. Later sightings are found by looking for
       // and selecting the ship while exploring the world.
       progress.refresh();

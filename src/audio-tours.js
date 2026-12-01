@@ -1081,7 +1081,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     pendingZoneDive = null;
     const shouldAnimate = animateJourney && prevStop && prevIndex !== stopIndex && activeTour.category === 'character-saga';
     const overviewRoute = !shouldAnimate ? autoOverviewRoute(stop, prevStop) : null;
-    onTourStateChange?.({ tour: activeTour, stopIndex, journeyProgress: shouldAnimate ? 0 : 1 });
+    onTourStateChange?.({
+      tour: activeTour,
+      stopIndex,
+      fromStopIndex: shouldAnimate ? prevIndex : null,
+      journeyProgress: shouldAnimate ? 0 : 1,
+    });
     const navStop = overviewRoute ? { ...stop, route: overviewRoute } : stop;
     if (overviewRoute) {
       pendingZoneDive = { stop, tour: activeTour, triggered: false };

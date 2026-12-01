@@ -588,6 +588,13 @@ export function createCollectionBook({
     restartButton.focus();
   });
 
+  function dismiss() {
+    clearTimeout(toastTimer);
+    toast.hidden = true;
+    delete toast.dataset.visible;
+    if (dialog.open) dialog.close();
+  }
+
   refresh();
-  return { open, discovered, refresh };
+  return { open, discovered, refresh, dismiss };
 }

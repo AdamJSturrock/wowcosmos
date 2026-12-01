@@ -2070,8 +2070,21 @@ html[data-audio-tour-launching="true"] .workspace :is(
   pointer-events: none;
 }
 
-.workspace:is([data-audio-tour-immersive], [data-cinematic]) .hover-label {
-  display: none;
+.workspace:is([data-audio-tour-immersive], [data-cinematic]) .hover-label,
+.workspace:is([data-audio-tour-immersive], [data-cinematic]) :is(
+  .celestial-sighting-layer,
+  .celestial-sighting-marker,
+  .celestial-sighting-flare,
+  #recovered-fleet,
+  .worlds-everdrifter,
+  .worlds-mardum-sighting
+) {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+body:has(.workspace:is([data-audio-tour-immersive], [data-cinematic])) .collection-toast {
+  display: none !important;
 }
 
 .workspace[data-audio-tour-immersive] :is(
