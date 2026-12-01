@@ -4,6 +4,7 @@ import { libraryPaths } from '../scripts/library-catalog.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { productionOrigin } from '../scripts/social-pages.js';
+import { tourPaths } from '../scripts/tours-page.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
 import { communityPath, merchandisePath, videosPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
@@ -17,7 +18,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
   );
 
-  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, communityPath, '/terms/', '/privacy/'];
+  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, communityPath, '/terms/', '/privacy/'];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);

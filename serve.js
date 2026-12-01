@@ -11,8 +11,9 @@ import { coverWidths, downloadableCover } from './scripts/library-cover-sources.
 import { renderCommunityPage } from './scripts/community-page.js';
 import { homeSocialImagePath, renderHomePage } from './scripts/home-page.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
+import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
-import { communityPath, libraryPath, merchandisePath, videosPath } from './src/library-paths.js';
+import { communityPath, libraryPath, merchandisePath, toursPath, videosPath } from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
@@ -154,6 +155,8 @@ async function handleRequest(request, response) {
   const discovery = siteDiscovery.get(path);
   const policyPath = basePath.endsWith('/') ? basePath : basePath + '/';
   const book = libraryBookForPath(basePath);
+  const tour = tourForPath(basePath);
+  const tourCard = tourCardForPath(path);
   const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
   const entry = socialPageForPath(basePath);
   const card = socialCardForPath(path);
@@ -187,6 +190,12 @@ async function handleRequest(request, response) {
         .end(variants[coverWidths.indexOf(Number(cover[2]))]);
     } else if (book || basePath === libraryPath || basePath === libraryPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, book || undefined, undefined, locale));
+    } else if (tour || basePath === toursPath || basePath === toursPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderToursPage(origin, tour || undefined, locale));
+    } else if (tourCard.found) {
+      const { renderTourCard } = await import('./scripts/render-social-card.js');
+      const buffer = await renderTourCard(tourCard.tour, root);
+      response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else if (path === libraryIndexPath) {
       response.writeHead(200, { 'Content-Type': contentTypes.js }).end(renderLibraryIndex());
     } else if (libraryCardForPath.has(path)) {

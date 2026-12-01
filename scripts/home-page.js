@@ -13,6 +13,7 @@ import {
   communityPath,
   libraryPath,
   merchandisePath,
+  toursPath,
   videosPath,
 } from '../src/library-paths.js';
 import { audioTours } from '../src/audio-tours-data.js';
@@ -362,8 +363,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Continuous Cinematic camera glides across all 12 Retail expansions and Forever.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
-                <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Launch the Atlas', locale))} <span aria-hidden="true">→</span></a>
-                <a class="btn-secondary" href="${escape(localizePath('/midnight/', locale))}">${escape(tr('Explore Azeroth Globe', locale))}</a>
+                <a class="btn-primary" href="${escape(localizePath(toursPath, locale))}">${escape(tr('Browse Audio Tours', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(locAtlas)}">${escape(tr('Launch the Atlas', locale))}</a>
               </div>
             </div>
           </article>

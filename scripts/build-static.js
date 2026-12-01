@@ -8,10 +8,12 @@ import { renderCoverVariants } from './library-cover-images.js';
 import { renderCommunityPage } from './community-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
+import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderVideosPage } from './videos-page.js';
-import { bookPath, communityPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
+import { bookPath, communityPath, libraryPath, merchandisePath, tourPath, toursPath, videosPath } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
-import { renderLandingCard, renderLibraryCard, renderSocialCard } from './render-social-card.js';
+import { renderLandingCard, renderLibraryCard, renderSocialCard, renderTourCard } from './render-social-card.js';
+import { audioTours } from '../src/audio-tours-data.js';
 import { siteDiscovery } from './site-discovery.js';
 import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
@@ -25,7 +27,7 @@ const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/community/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/community/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
@@ -100,6 +102,11 @@ for (const locale of LOCALES) {
     await mkdir(directory, { recursive: true });
     await writeFile(new URL('index.html', directory), renderLibraryPage(origin, book, optimizedCovers, locale));
   }));
+  await Promise.all([undefined, ...audioTours].map(async tour => {
+    const directory = new URL(localizePath(tour ? tourPath(tour.id) : toursPath, locale).slice(1), output);
+    await mkdir(directory, { recursive: true });
+    await writeFile(new URL('index.html', directory), renderToursPage(origin, tour, locale));
+  }));
 }
 
 const entries = canonicalSocialEntries();
@@ -117,6 +124,7 @@ const pending = [
   [homeSocialImagePath, null, (_, root) => renderLandingCard(root)],
   ...cards.map(([path, entry]) => [path, entry, renderSocialCard]),
   ...libraryCards.map(book => [libraryCardPath(book), book, renderLibraryCard]),
+  ...tourCards.map(tour => [tourSocialImagePath(tour), tour, renderTourCard]),
 ].values();
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (const [path, entry, render] of pending) {
@@ -124,5 +132,5 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     await writeFile(new URL(path.slice(1), output), buffer);
   }
 }));
-const totalPages = (entries.length + libraryCards.length + policyPages.size + 1) * LOCALES.length;
-console.log(`Built ${totalPages} HTML pages across ${LOCALES.length} locales (${entries.length} atlas, ${libraryCards.length} library, ${policyPages.size} policy, 1 merchandise per locale), ${cards.length + libraryCards.length} social preview images, and ${optimizedCovers.size} responsive book covers.`);
+const totalPages = (entries.length + libraryCards.length + tourCards.length + policyPages.size + 1) * LOCALES.length;
+console.log(`Built ${totalPages} HTML pages across ${LOCALES.length} locales (${entries.length} atlas, ${tourCards.length} tours, ${libraryCards.length} library, ${policyPages.size} policy, 1 merchandise per locale), ${cards.length + libraryCards.length + tourCards.length + 1} social preview images, and ${optimizedCovers.size} responsive book covers.`);

@@ -676,9 +676,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     playNarrationNow();
   }
 
-  function startTour(tourId, stopId = null) {
+  function startTour(tourId, stopId = null, { autoplay = true, fromDeepLink = false } = {}) {
     const tour = audioTours.find(item => item.id === tourId);
-    if (!tour) return;
+    if (!tour) return false;
     const switchingTour = activeTour?.id !== tour.id;
     activeTour = tour;
     detailsExpanded = false;
@@ -688,11 +688,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (stopId) {
       const found = tour.stops.findIndex(s => s.id === stopId);
       if (found >= 0) targetIndex = found;
-    } else if (Number.isInteger(resumeMap[tour.id]) && resumeMap[tour.id] < tour.stops.length) {
+    } else if (!fromDeepLink && Number.isInteger(resumeMap[tour.id]) && resumeMap[tour.id] < tour.stops.length) {
       const prog = tourProgress(tour);
       targetIndex = prog.complete ? 0 : resumeMap[tour.id];
     }
-    loadStop(targetIndex, { autoplay: true, withIntro: targetIndex === 0 && !stopId });
+    loadStop(targetIndex, { autoplay, withIntro: autoplay && targetIndex === 0 && !stopId });
+    return true;
   }
 
   function setOpen(next) {
@@ -700,6 +701,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     panel.hidden = !open;
     for (const btn of openButtons) btn.setAttribute('aria-expanded', String(open));
     if (!open) {
+      clearAutoplayUnlock();
       audio.pause();
       stopTheme();
       stage?.clear();
@@ -712,6 +714,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   }
 
   function stop() {
+    clearAutoplayUnlock();
     audio.pause();
     stopTheme({ reset: true });
     activeTour = null;

@@ -1,13 +1,14 @@
 import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
-import { communityPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
+import { communityPath, libraryPath, merchandisePath, toursPath, videosPath } from '../src/library-paths.js';
+import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 const escapeXml = value => value.replaceAll('&', '&amp;');
 
 function canonicalPaths() {
-  return ['/', ...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, communityPath, ...policyPages.keys()];
+  return ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, communityPath, ...policyPages.keys()];
 }
 
 function renderSitemapIndex(origin) {
@@ -88,6 +89,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 ## Sources and contributions
 
+- [Narrated Audio Tours](${new URL(toursPath, origin).href}): Browse 18 guided Character Sagas and World Chronicles and launch any tour directly into the autoplaying atlas.
 - [Warcraft Lore Library](${new URL(libraryPath, origin).href}): Browse physical books by title, author, or category and see where they connect to the atlas.
 - [Warcraft Lore Videos](${new URL(videosPath, origin).href}): Watch verified Warcraft lore videos, novel recaps, and official Blizzard animated shorts linked to Azeroth’s map and library.
 - [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to the Blizzard Gear Store and Amazon.

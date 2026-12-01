@@ -1,0 +1,316 @@
+import { audioTourCategories, audioTours, voiceForTour } from '../src/audio-tours-data.js';
+import { escape } from '../src/cartography.js';
+import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
+import { atlasRootPath, tourPath, toursPath } from '../src/library-paths.js';
+import { socialDestination, socialPath } from '../src/social-catalog.js';
+import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { productionOrigin, socialCardHeight, socialCardWidth } from './social-pages.js';
+
+export const toursById = new Map(audioTours.map(tour => [tour.id, tour]));
+export const tourPaths = [toursPath, ...audioTours.map(tour => tourPath(tour.id))];
+export const tourCards = [undefined, ...audioTours];
+
+const totalAudioChapters = audioTours.reduce((sum, tour) => sum + tour.stops.length, 0);
+
+export function tourSocialImagePath(tour) {
+  return `/social/tours/${tour ? tour.id : 'index'}.png`;
+}
+
+export function tourForPath(path) {
+  const match = /^\/tours\/([a-z0-9-]+)\/?$/.exec(path);
+  return match ? toursById.get(match[1]) : undefined;
+}
+
+const cardByPath = new Map(tourCards.map(tour => [tourSocialImagePath(tour), tour]));
+export function tourCardForPath(path) {
+  return cardByPath.has(path) ? { found: true, tour: cardByPath.get(path) } : { found: false, tour: undefined };
+}
+
+export function tourAtlasLaunchHref(tour, stop = null, locale = DEFAULT_LOCALE) {
+  const targetStop = stop || tour.stops[0];
+  const dest = targetStop?.route ? socialDestination(targetStop.route) : null;
+  const basePath = dest ? socialPath(dest) : atlasRootPath;
+  const localized = localizePath(basePath, locale);
+  const params = new URLSearchParams({ tour: tour.id, autoplay: '1' });
+  if (stop) params.set('stop', stop.id);
+  return `${localized}?${params.toString()}`;
+}
+
+function stopZoneHref(stop, locale = DEFAULT_LOCALE) {
+  const dest = stop?.route ? socialDestination(stop.route) : null;
+  return localizePath(dest ? socialPath(dest) : atlasRootPath, locale);
+}
+
+function categoryLabel(category, locale = DEFAULT_LOCALE) {
+  const entry = audioTourCategories.find(item => item.id === category);
+  return tr(entry ? entry.label : 'Audio Tour', locale);
+}
+
+function tourHead(origin, tour, locale = DEFAULT_LOCALE) {
+  const basePath = tour ? tourPath(tour.id) : toursPath;
+  const localized = localizePath(basePath, locale);
+  const canonical = new URL(localized, origin).href;
+  const image = new URL(tourSocialImagePath(tour), origin).href;
+  const voice = tour ? voiceForTour(tour) : null;
+
+  const title = tour
+    ? formatTemplate('tours.meta.tourTitle', '{title} · Audio Tour · WoWCosmos', { title: tr(tour.title, locale) }, locale)
+    : formatTemplate('tours.meta.indexTitle', 'Narrated Audio Tours · WoWCosmos', undefined, locale);
+
+  const description = tour
+    ? `${tr(tour.summary, locale)} ${formatTemplate('tours.meta.tourByline', 'Narrated by {narrator} ({duration}). Launch directly into the interactive WoWCosmos atlas.', { narrator: voice.shortName, duration: tour.durationLabel }, locale)}`
+    : formatTemplate(
+        'tours.meta.indexDescription',
+        'Explore {count} narrated World of Warcraft Audio Tours across {chapters} voiced chapters. Follow Character Sagas and World Chronicles directly on the interactive WoWCosmos atlas.',
+        { count: audioTours.length, chapters: totalAudioChapters },
+        locale,
+      );
+
+  const imageAlt = tour
+    ? formatTemplate('tours.meta.tourImageAlt', '{title} — Narrated Audio Tour on WoWCosmos', { title: tr(tour.title, locale) }, locale)
+    : formatTemplate('tours.meta.indexImageAlt', 'WoWCosmos Narrated Audio Tours across Azeroth and the Great Dark Beyond', undefined, locale);
+
+  const linkedData = tour
+    ? {
+        '@context': 'https://schema.org',
+        '@type': ['WebPage', 'ItemPage'],
+        name: title,
+        description,
+        url: canonical,
+        image,
+        inLanguage: locale,
+        mainEntity: {
+          '@type': 'AudioObject',
+          name: tr(tour.title, locale),
+          description: tr(tour.summary, locale),
+          contentUrl: new URL(tour.stops[0].audio, origin).href,
+          encodingFormat: 'audio/mpeg',
+          inLanguage: 'en',
+          creator: { '@type': 'Organization', name: 'WoWCosmos' },
+          contributor: { '@type': 'Person', name: voice.shortName },
+        },
+        hasPart: tour.stops.map((stop, index) => ({
+          '@type': 'CreativeWork',
+          position: index + 1,
+          name: tr(stop.title, locale),
+          about: { '@type': 'Place', name: tr(stop.placeName, locale) },
+          url: new URL(tourAtlasLaunchHref(tour, stop, locale), origin).href,
+        })),
+        isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: new URL(localizePath('/', locale), origin).href },
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: title,
+        description,
+        url: canonical,
+        image,
+        inLanguage: locale,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: audioTours.length,
+          itemListElement: audioTours.map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: tr(item.title, locale),
+            url: new URL(tourPath(item.id, locale), origin).href,
+          })),
+        },
+        isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: new URL(localizePath('/', locale), origin).href },
+      };
+
+  const meta = (attr, name, value) => `  <meta ${attr}="${name}" content="${escape(value)}">`;
+  return [
+    `<title>${escape(title)}</title>`,
+    meta('name', 'description', description),
+    `  <link rel="canonical" href="${escape(canonical)}">`,
+    ...alternateLinksHtml(basePath, origin),
+    meta('property', 'og:type', 'website'),
+    meta('property', 'og:site_name', 'WoWCosmos'),
+    ...ogLocaleMetaHtml(locale),
+    meta('property', 'og:title', title),
+    meta('property', 'og:description', description),
+    meta('property', 'og:url', canonical),
+    meta('property', 'og:image', image),
+    meta('property', 'og:image:type', 'image/png'),
+    meta('property', 'og:image:width', String(socialCardWidth)),
+    meta('property', 'og:image:height', String(socialCardHeight)),
+    meta('property', 'og:image:alt', imageAlt),
+    meta('name', 'twitter:card', 'summary_large_image'),
+    meta('name', 'twitter:title', title),
+    meta('name', 'twitter:description', description),
+    meta('name', 'twitter:image', image),
+    meta('name', 'twitter:image:alt', imageAlt),
+    `  <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
+  ].join('\n');
+}
+
+function tourCardTile(tour, locale = DEFAULT_LOCALE) {
+  const voice = voiceForTour(tour);
+  const href = tourPath(tour.id, locale);
+  const launchHref = tourAtlasLaunchHref(tour, null, locale);
+  const thumb = tourSocialImagePath(tour);
+  return `<li class="tour-card" data-tour-category="${escape(tour.category)}">
+    <a class="tour-card-thumb" href="${escape(href)}" aria-label="${escape(tr(tour.title, locale))}">
+      <img src="${escape(thumb)}" width="1200" height="630" alt="${escape(tr(tour.title, locale))}" loading="lazy" decoding="async">
+    </a>
+    <div class="tour-card-body">
+      <div class="tour-card-kicker">${escape(categoryLabel(tour.category, locale))}</div>
+      <h3 class="tour-card-title"><a href="${escape(href)}">${escape(tr(tour.title, locale))}</a></h3>
+      <p class="tour-card-meta">${escape(voice.shortName)} · ${escape(tour.durationLabel)} · ${escape(tour.regionLabel)}</p>
+      <p class="tour-card-summary">${escape(tr(tour.summary, locale))}</p>
+      <div class="tour-card-actions">
+        <a class="tour-card-launch" href="${escape(launchHref)}">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
+          ${escape(tr('Start in Atlas', locale))}
+        </a>
+        <a class="tour-card-details" href="${escape(href)}">${escape(tr('Tour Details', locale))}</a>
+      </div>
+    </div>
+  </li>`;
+}
+
+function renderToursIndex(locale = DEFAULT_LOCALE) {
+  return `
+    <header class="tours-hero">
+      <div class="tours-hero-inner tours-hero-inner--index">
+        <div>
+          <p class="tours-kicker">
+            <span class="tours-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            ${escape(tr('Guided Atlas Narration', locale))}
+          </p>
+          <h1>${escape(tr('Narrated Audio Tours of Azeroth', locale))}</h1>
+          <p class="tours-lead">${escape(tr('Sit back as the WoWCosmos atlas flies chapter by chapter through Warcraft’s greatest Character Sagas and World Chronicles—complete with voiced narration, original themes, and live synchronized transcripts.', locale))}</p>
+          <div class="tours-meta-row tours-meta-row--centered">
+            <span class="tours-meta-pill"><strong>${audioTours.length}</strong> ${escape(tr('Audio Tours', locale))}</span>
+            <span class="tours-meta-pill"><strong>${totalAudioChapters}</strong> ${escape(tr('Voiced Chapters', locale))}</span>
+            <span class="tours-meta-pill"><strong>3</strong> ${escape(tr('Storytellers', locale))}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <section class="tours-section" aria-label="${escape(tr('Audio Tour Catalogue', locale))}">
+      <div class="tours-filters" role="group" aria-label="${escape(tr('Filter audio tours', locale))}">
+        ${audioTourCategories.map((cat, index) => `
+          <button type="button" class="tours-filter-btn" data-tour-filter="${escape(cat.id)}" aria-pressed="${index === 0 ? 'true' : 'false'}">${escape(tr(cat.label, locale))}</button>
+        `).join('')}
+      </div>
+      <ul class="tours-grid">
+        ${audioTours.map(tour => tourCardTile(tour, locale)).join('')}
+      </ul>
+    </section>
+  `;
+}
+
+function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
+  const voice = voiceForTour(tour);
+  const firstStop = tour.stops[0];
+  const launchHref = tourAtlasLaunchHref(tour, null, locale);
+  const indexHref = localizePath(toursPath, locale);
+  const heroImg = tourSocialImagePath(tour);
+  const related = audioTours
+    .filter(item => item.id !== tour.id && item.category === tour.category)
+    .slice(0, 3);
+
+  return `
+    <header class="tours-hero">
+      <div class="tours-hero-inner">
+        <div>
+          <nav class="tours-breadcrumb" aria-label="${escape(tr('Breadcrumb', locale))}">
+            <a href="${escape(localizePath('/', locale))}">WoWCosmos</a>
+            <span aria-hidden="true">›</span>
+            <a href="${escape(indexHref)}">${escape(tr('Audio Tours', locale))}</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">${escape(tr(tour.title, locale))}</span>
+          </nav>
+          <p class="tours-kicker">
+            <span class="tours-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            ${escape(categoryLabel(tour.category, locale))}
+          </p>
+          <h1>${escape(tr(tour.title, locale))}</h1>
+          <p class="tours-lead">${escape(tr(tour.summary, locale))}</p>
+          <div class="tours-meta-row">
+            <span class="tours-meta-pill">${escape(tr('Narrator', locale))}: <strong>${escape(voice.shortName)}</strong> (${escape(voice.accent)})</span>
+            <span class="tours-meta-pill"><strong>${escape(tour.durationLabel)}</strong></span>
+            <span class="tours-meta-pill">${escape(tour.regionLabel)}</span>
+          </div>
+          <div class="tours-actions">
+            <a class="tours-cta-primary" href="${escape(launchHref)}">
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
+              ${escape(tr('Start Audio Tour in Atlas', locale))}
+            </a>
+            <a class="tours-cta-secondary" href="#chapters">${escape(tr('Browse Chapters', locale))} (${tour.stops.length})</a>
+          </div>
+          <div class="tours-preview-bar" data-tour-preview="${escape(firstStop.audio)}">
+            <button type="button" class="tours-preview-btn" data-preview-play aria-pressed="false" aria-label="${escape(tr('Play chapter preview', locale))}">
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
+            </button>
+            <div class="tours-preview-info">
+              <div class="tours-preview-label">
+                <strong>${escape(tr('Preview Chapter 1', locale))}: ${escape(tr(firstStop.title, locale))}</strong>
+                <span class="tours-preview-time" data-preview-time>0:00 / 0:00</span>
+              </div>
+              <input class="tours-preview-range" data-preview-range type="range" min="0" max="1000" value="0" aria-label="${escape(tr('Seek chapter preview', locale))}">
+            </div>
+          </div>
+        </div>
+        <div class="tours-hero-media">
+          <img src="${escape(heroImg)}" width="1200" height="630" alt="${escape(tr(tour.title, locale))}" fetchpriority="high" decoding="async">
+        </div>
+      </div>
+    </header>
+    <section class="tours-section" id="chapters">
+      <div class="tours-section-head">
+        <div>
+          <h2>${escape(tr('Chapter Itinerary', locale))}</h2>
+          <p class="tours-section-sub">${escape(tr('Launch the full tour from Chapter 1 or jump straight into any stop on the interactive atlas.', locale))}</p>
+        </div>
+      </div>
+      <ol class="tour-chapters">
+        ${tour.stops.map((stop, index) => `
+          <li class="tour-chapter">
+            <div class="tour-chapter-num" aria-hidden="true">${index + 1}</div>
+            <div>
+              ${stop.eraLabel ? `<p class="tour-chapter-era">${escape(tr(stop.eraLabel, locale))}</p>` : ''}
+              <h3 class="tour-chapter-title">${escape(tr(stop.title, locale))}</h3>
+              <p class="tour-chapter-place">${escape(tr(stop.placeName, locale))}</p>
+              <p class="tour-chapter-excerpt">${escape(tr(stop.narration, locale))}</p>
+            </div>
+            <div class="tour-chapter-links">
+              <a class="tour-chapter-play" href="${escape(tourAtlasLaunchHref(tour, stop, locale))}">
+                <svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
+                ${escape(tr('Play in Atlas', locale))}
+              </a>
+              <a class="tour-chapter-zone" href="${escape(stopZoneHref(stop, locale))}">${escape(tr('Explore Zone', locale))} →</a>
+            </div>
+          </li>
+        `).join('')}
+      </ol>
+    </section>
+    ${related.length ? `
+    <section class="tours-section">
+      <div class="tours-section-head">
+        <div>
+          <h2>${escape(tr('More Audio Tours', locale))}</h2>
+          <p class="tours-section-sub">${escape(tr('Continue your journey across Azeroth and the cosmos.', locale))}</p>
+        </div>
+        <a class="tours-cta-secondary" href="${escape(indexHref)}">${escape(tr('All Audio Tours', locale))} →</a>
+      </div>
+      <ul class="tours-grid">
+        ${related.map(item => tourCardTile(item, locale)).join('')}
+      </ul>
+    </section>` : ''}
+  `;
+}
+
+export function renderToursPage(origin = productionOrigin, tour = undefined, locale = DEFAULT_LOCALE) {
+  const basePath = tour ? tourPath(tour.id) : toursPath;
+  return renderCataloguePage({
+    page: 'Audio Tours',
+    basePath,
+    locale,
+    head: tourHead(origin, tour, locale),
+    assets: '<link rel="stylesheet" href="/src/tours.css">\n  <script type="module" src="/src/tours-preview.js"></script>',
+    body: tour ? renderTourDetail(tour, locale) : renderToursIndex(locale),
+  });
+}

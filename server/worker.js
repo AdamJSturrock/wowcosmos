@@ -1,6 +1,7 @@
 import { audioResponse } from './audio-response.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
 import { publishedMap } from './published-map.js';
+import { runScheduledXPost } from './x-poster.js';
 
 let legacyPaths;
 
@@ -32,5 +33,21 @@ export default {
 
     headers.set('Accept-Ranges', 'bytes');
     return new Response(asset.body, { headers });
+  },
+
+  async scheduled(controller, env, ctx) {
+    const work = runScheduledXPost({
+      cron: controller?.cron || '',
+      date: controller?.scheduledTime ? new Date(controller.scheduledTime) : new Date(),
+      env,
+    }).then(result => {
+      console.log(`[x-poster] ${result.status}: ${result.post.kind}/${result.post.id} -> ${result.post.url}`);
+      return result;
+    }).catch(error => {
+      console.error('[x-poster] failed:', error);
+      throw error;
+    });
+    if (ctx?.waitUntil) ctx.waitUntil(work);
+    else await work;
   },
 };

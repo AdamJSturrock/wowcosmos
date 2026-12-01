@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import opentype from 'opentype.js';
 import { libraryCoverLayer } from './library-card-cover.js';
+import { audioTours, voiceForTour } from '../src/audio-tours-data.js';
+import { socialDestination } from '../src/social-catalog.js';
 
 export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
@@ -488,4 +490,160 @@ export async function renderLandingCard(projectRoot) {
     ])
     .png(pngOptions)
     .toBuffer();
+}
+
+const TOUR_HERO_ART = {
+  'arthas-menethil': 'src/home-tour-arthas.webp',
+  'illidan-stormrage': 'src/home-tour-illidan.webp',
+  'sylvanas-windrunner': 'src/home-tour-sylvanas.webp',
+};
+
+function tourWaveformSvg(x, y, color) {
+  const heights = [10, 20, 14, 24, 12];
+  return `<g fill="${color}" opacity=".92">${heights.map((h, i) =>
+    `<rect x="${x + i * 7}" y="${y + (24 - h) / 2}" width="4" height="${h}" rx="2"/>`).join('')}</g>`;
+}
+
+export async function renderTourCard(tour, projectRoot) {
+  const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
+  const cache = cacheFor(root);
+
+  if (!tour) {
+    const totalChapters = audioTours.reduce((sum, item) => sum + item.stops.length, 0);
+    const cardW = 196;
+    const cardH = 382;
+    const cardTop = 124;
+    const cardXs = [546, 762, 978];
+    const cardMask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cardW}" height="${cardH}">
+      <rect width="${cardW}" height="${cardH}" rx="12" fill="#fff"/>
+    </svg>`);
+    const prepCard = file => sharp(join(root, file))
+      .resize(cardW, cardH, { fit: 'cover', position: 'center' })
+      .ensureAlpha()
+      .composite([{ input: cardMask, blend: 'dest-in' }])
+      .png()
+      .toBuffer();
+
+    const [backdrop, logo, font, arthasCard, illidanCard, sylvanasCard] = await Promise.all([
+      sharp(join(root, 'src/home-hero-cosmos.webp')).resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover' }).png().toBuffer(),
+      cache.logo,
+      cache.font,
+      prepCard('src/home-tour-arthas.webp'),
+      prepCard('src/home-tour-illidan.webp'),
+      prepCard('src/home-tour-sylvanas.webp'),
+    ]);
+
+    const kicker = layoutType(font, 'GUIDED AUDIO TOURS', { size: 20, width: 420, height: 24, tracking: 2.8 });
+    const heading = layoutType(font, 'HEAR AZEROTH’S SAGAS', { size: 54, width: 455, height: 150 });
+    const sub = layoutType(font, `${audioTours.length} Tours · ${totalChapters} Voiced Chapters`, { size: 21, width: 460, height: 28, tracking: 1.0 });
+    const overlay = svgCard(`
+      <defs>
+        <linearGradient id="tours-shade" x2="1" y2="0">
+          <stop offset="0" stop-color="#0b0814" stop-opacity=".94"/>
+          <stop offset=".48" stop-color="#100c1c" stop-opacity=".82"/>
+          <stop offset=".78" stop-color="#100c1c" stop-opacity=".32"/>
+          <stop offset="1" stop-color="#0b0814" stop-opacity=".48"/>
+        </linearGradient>
+      </defs>
+      <rect width="1200" height="630" fill="url(#tours-shade)"/>
+      <rect x="20" y="20" width="1160" height="590" rx="6" fill="none" stroke="#efc98e" stroke-opacity=".48"/>
+      <path d="M20 76V20H76M1124 20h56v56M20 554v56h56m1048 0h56v-56" fill="none" stroke="#efc98e" stroke-opacity=".85" stroke-width="2"/>
+      <path d="M62 214h380M62 508h380" stroke="#efc98e" stroke-opacity=".42"/>
+      ${tourWaveformSvg(64, 238, '#efc98e')}
+      ${typeLayer(kicker, 110, 241, '#efc98e', .4)}
+      ${typeLayer(heading, 62, 286, '#fff6e8', 1.1)}
+      ${typeLayer(sub, 64, 452, '#e2d6f8', .35)}
+      ${domainMark(font, 558)}
+    `);
+    const cardFrames = svgCard(`
+      <rect x="${cardXs[0]}" y="${cardTop}" width="${cardW}" height="${cardH}" rx="12" fill="none" stroke="#86beeb" stroke-opacity=".78" stroke-width="2"/>
+      <rect x="${cardXs[1]}" y="${cardTop - 16}" width="${cardW}" height="${cardH}" rx="12" fill="none" stroke="#93ccaa" stroke-opacity=".88" stroke-width="2.5"/>
+      <rect x="${cardXs[2]}" y="${cardTop}" width="${cardW}" height="${cardH}" rx="12" fill="none" stroke="#bd8be7" stroke-opacity=".78" stroke-width="2"/>
+    `);
+    return sharp(backdrop)
+      .composite([
+        { input: overlay },
+        { input: arthasCard, left: cardXs[0], top: cardTop },
+        { input: illidanCard, left: cardXs[1], top: cardTop - 16 },
+        { input: sylvanasCard, left: cardXs[2], top: cardTop },
+        { input: cardFrames },
+        { input: logo, left: 60, top: 58 },
+      ])
+      .png(pngOptions)
+      .toBuffer();
+  }
+
+  const theme = themeFor({ title: tour.title, kicker: tour.regionLabel || '' });
+  const voice = voiceForTour(tour);
+  const firstStop = tour.stops[0];
+  const dest = firstStop ? socialDestination(firstStop.route) : null;
+  const heroArtPath = TOUR_HERO_ART[tour.id];
+
+  const [logo, font, heroBackdrop, destArtwork, destBackdrop] = await Promise.all([
+    cache.logo,
+    cache.font,
+    heroArtPath
+      ? sharp(join(root, heroArtPath)).resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover', position: 'center' }).png().toBuffer().catch(() => null)
+      : null,
+    !heroArtPath && dest ? artworkFor(dest, root, cache.artwork) : null,
+    !heroArtPath && dest ? realmBackdrop(dest, root, cache) : null,
+  ]);
+
+  const categoryText = tour.category === 'character-saga' ? 'AUDIO TOUR · CHARACTER SAGA' : 'AUDIO TOUR · WORLD CHRONICLE';
+  const titleSize = tour.title.length < 24 ? 72 : tour.title.length < 38 ? 60 : 50;
+  const heading = layoutType(font, tour.title, { size: titleSize, width: 650, height: 196 });
+  const kicker = layoutType(font, categoryText, { size: 20, width: 540, height: 26, tracking: 2.5 });
+  const metaLine = layoutType(
+    font,
+    `Narrated by ${voice.shortName} · ${tour.durationLabel}`,
+    { size: 22, width: 630, height: 28, tracking: 0.7 },
+  );
+  const titleY = 426 - heading.height;
+  const kickerY = titleY - 42;
+
+  const playMedallion = `
+    <g transform="translate(972 315)">
+      <circle r="76" fill="#0d0917" fill-opacity=".56" stroke="${theme.line}" stroke-opacity=".75" stroke-width="2"/>
+      <circle r="62" fill="none" stroke="#efc98e" stroke-opacity=".52" stroke-dasharray="3 6"/>
+      <polygon points="-14,-24 28,0 -14,24" fill="#fff3d6" fill-opacity=".94"/>
+    </g>`;
+
+  const overlay = svgCard(`
+    <defs>
+      <linearGradient id="tour-scrim" x2="1" y2="0">
+        <stop offset="0" stop-color="#0d0916" stop-opacity=".95"/>
+        <stop offset=".48" stop-color="#100b19" stop-opacity=".86"/>
+        <stop offset=".72" stop-color="#100b19" stop-opacity=".42"/>
+        <stop offset="1" stop-color="#0d0916" stop-opacity=".28"/>
+      </linearGradient>
+      <linearGradient id="tour-shade" x2="0" y2="1">
+        <stop stop-color="${theme.shade}" stop-opacity=".38"/>
+        <stop offset=".5" stop-color="#0d0916" stop-opacity=".12"/>
+        <stop offset="1" stop-color="#090610" stop-opacity=".72"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="630" fill="url(#tour-shade)"/>
+    <rect width="1200" height="630" fill="url(#tour-scrim)"/>
+    <rect x="20" y="20" width="1160" height="590" rx="6" fill="none" stroke="${theme.line}" stroke-opacity=".44"/>
+    <path d="M20 79V20H81M1119 20H1180V79M20 551V610H81M1119 610H1180V551" fill="none" stroke="#efc98e" stroke-opacity=".84" stroke-width="2"/>
+    <path d="M72 524H388" stroke="${theme.line}" stroke-opacity=".52"/>
+    ${playMedallion}
+    ${tourWaveformSvg(72, kickerY - 2, '#efc98e')}
+    ${typeLayer(kicker, 118, kickerY + 1, '#efc98e', .4)}
+    ${typeLayer(heading, 72, titleY, '#faf3ff', 1.25)}
+    ${typeLayer(metaLine, 72, 456, theme.light, .35)}
+    ${domainMark(font, 562)}
+  `);
+
+  const base = heroBackdrop
+    ? sharp(heroBackdrop)
+    : sharp(cosmos(theme, `tour-${tour.id}`, Boolean(destArtwork)));
+
+  const layers = [];
+  if (!heroBackdrop && destBackdrop) layers.push({ input: destBackdrop });
+  if (!heroBackdrop && destArtwork) layers.push({ input: destArtwork.data, top: 0, left: destArtwork.left });
+  layers.push({ input: overlay, top: 0, left: 0 });
+  layers.push({ input: logo, left: 68, top: 50 });
+
+  return base.composite(layers).png(pngOptions).toBuffer();
 }
