@@ -1675,6 +1675,7 @@ function renderPage(reset = false, cinematicCut = false) {
 
 function beginAudioTourOrbit() {
   if (state.audioTour?.tour && !state.cinematic && typeof globe !== 'undefined') {
+    globe.cinematicDetail();
     globe.startTourOrbit(!audioTours.isPlaying);
   }
 }
@@ -1689,7 +1690,8 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
   const region = state.catalog.regionById.get(state.region);
   const place = currentPlace();
   const { point, scale } = region ? focusFor(region, place) : { point: null, scale: 1 };
-  const keepDetail = Boolean(!state.cinematic && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset);
+  const inAudioTour = Boolean(state.audioTour?.tour && !state.cinematic);
+  const keepDetail = Boolean(!state.cinematic && !inAudioTour && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset);
   if (!marker) {
     if (pendingJourneyFlight) {
       const flight = pendingJourneyFlight;
@@ -1698,14 +1700,15 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
       return ready;
     }
     if (cinematicCut === 'glide') return ready;
-    const focusScale = state.cinematic && cinematicCut
+    const useCrispBand = Boolean((state.cinematic && cinematicCut) || inAudioTour);
+    const focusScale = useCrispBand
       ? cinematicScaleBand({
         kind: !region ? 'world' : place && place.id !== region.id ? (place.kind === 'capital' ? 'city' : 'zone') : 'region',
         region,
         place,
       }, scale, region ? displayMapRegion(region, place) : undefined).target
       : scale;
-    const onArrival = state.audioTour?.tour && !state.cinematic ? beginAudioTourOrbit : undefined;
+    const onArrival = inAudioTour ? beginAudioTourOrbit : undefined;
     globe.focus(point, focusScale, fromWorlds, keepDetail, null, onArrival, cinematicCut);
     return ready;
   }

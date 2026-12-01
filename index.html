@@ -142,9 +142,23 @@
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
         <button class="globe-inset" type="button" data-action="region" data-id="zephras-isle"><span aria-hidden="true">✦</span> Zephras Isle · Skywall</button>
       </div>
+      <div id="atlas-cinematic-brand" class="atlas-cinematic-brand" aria-hidden="true">
+        <img src="/src/brand-masthead.webp" width="138" height="46" alt="" decoding="async">
+      </div>
       <div id="audio-tour-stage" class="audio-tour-stage" hidden>
+        <div id="audio-tour-title-card" class="audio-title-card" aria-hidden="true" hidden>
+          <div class="audio-title-card-bg">
+            <img class="audio-title-card-img" alt="" decoding="async">
+          </div>
+          <div class="audio-title-card-scrim"></div>
+          <div class="audio-title-card-inner">
+            <p class="audio-title-card-kicker"></p>
+            <h2 class="audio-title-card-heading"></h2>
+            <p class="audio-title-card-meta"></p>
+          </div>
+        </div>
         <figure class="audio-stage-frame">
-          <div class="audio-stage-viewport">
+          <div class="audio-stage-veil audio-stage-viewport">
             <img class="audio-stage-img" data-stage-slot="a" alt="" decoding="async">
             <img class="audio-stage-img" data-stage-slot="b" alt="" decoding="async">
           </div>
@@ -157,6 +171,21 @@
           </figcaption>
           <a class="audio-stage-link" target="_blank" rel="noopener" hidden></a>
         </figure>
+        <a id="audio-tour-book" class="audio-book-dock" target="_blank" rel="noopener" hidden>
+          <span class="audio-book-3d" aria-hidden="true">
+            <span class="audio-book-spine"></span>
+            <span class="audio-book-cover">
+              <img class="audio-book-cover-img" alt="" decoding="async">
+              <span class="audio-book-sheen"></span>
+            </span>
+            <span class="audio-book-pages"></span>
+          </span>
+          <span class="audio-book-meta">
+            <span class="audio-book-kicker">Companion Book</span>
+            <strong class="audio-book-title"></strong>
+            <span class="audio-book-cta">Read in Library ↗</span>
+          </span>
+        </a>
       </div>
       <div class="map-title">
         <div id="recovered-fleet" class="recovered-fleet" role="group" aria-label="Recovered fleet" hidden></div>
@@ -291,7 +320,8 @@
             <button type="button" class="audio-tour-icon-btn audio-tour-art-btn" data-audio-tour="toggle-art" aria-label="Toggle story artwork" title="Story artwork on" aria-pressed="true">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><circle cx="5.75" cy="6.25" r="1.15" fill="currentColor" stroke="none"/><path d="M2.5 11.25 6 8l2.5 2.25 2.25-2 2.75 3"/></svg>
             </button>
-            <label class="audio-tour-auto"><input type="checkbox" checked> Auto</label>
+            <label class="audio-tour-auto" title="Auto-advance to next chapter"><input type="checkbox" checked> Auto</label>
+            <label class="audio-tour-auto audio-tour-auto-next" title="Automatically launch the next recommended tour when this tour finishes"><input type="checkbox" data-audio-tour="auto-next-tour"> Next tour</label>
           </div>
           <div class="audio-tour-volume-row">
             <button type="button" class="audio-tour-mute-btn" data-audio-tour="toggle-mute" aria-label="Mute audio tour" title="Mute" aria-pressed="false">

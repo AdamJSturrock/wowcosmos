@@ -1,6 +1,6 @@
 import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-data.js';
 import { audioTourTimings } from './audio-tours-timings.js';
-import { recommendedBooksForTour, resolveStageCue } from './audio-tour-stage.js';
+import { recommendedBooksForTour, resolveCompanionBook, resolveStageCue } from './audio-tour-stage.js';
 import { escape } from './cartography.js';
 import { getLocale, localeFlagSvg, t, tr } from './i18n.js';
 
@@ -17,6 +17,29 @@ const RESUME_KEY = 'wowcosmos-audio-resume-v1';
 const MUSIC_KEY = 'wowcosmos-audio-music-v1';
 const ART_KEY = 'wowcosmos-audio-art-v1';
 const VOLUME_KEY = 'wowcosmos-audio-volume-v1';
+const AUTO_NEXT_TOUR_KEY = 'wowcosmos-audio-auto-next-tour-v1';
+const OVERVIEW_REGIONS = new Set([
+  'argus', 'outland', 'draenor', 'northrend', 'pandaria', 'broken-isles',
+  'kul-tiras', 'zandalar', 'shadowlands', 'dragon-isles', 'khaz-algar', 'quelthalas',
+]);
+
+function routeRegionId(route) {
+  if (typeof route !== 'string') return '';
+  const match = /^#(?:retail|classic|forever)\/(?:era\/[^/]+\/)?([^/]+)/.exec(route);
+  return match ? match[1] : '';
+}
+
+function autoOverviewRoute(stop, prevStop) {
+  if (stop?.overviewRoute) return stop.overviewRoute;
+  const route = stop?.route || '';
+  const match = /^(#(?:retail|classic|forever)\/([^/]+))\/.+/.exec(route);
+  if (!match) return null;
+  const [, parentRoute, regionId] = match;
+  if (!OVERVIEW_REGIONS.has(regionId)) return null;
+  const prevRegion = routeRegionId(prevStop?.route);
+  if (prevRegion === regionId) return null;
+  return parentRoute;
+}
 const SPEED_OPTIONS = [1, 1.25, 1.5];
 const THEME_INTRO_VOL = 0.5;
 const THEME_BED_VOL = 0.13;
@@ -141,6 +164,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   let musicPhase = 'idle'; // 'idle' | 'intro' | 'bed' | 'transition' | 'outro'
   let phaseTimer = 0;
   let fadeRaf = 0;
+  let autoNextTour = false;
+  try { autoNextTour = localStorage.getItem(AUTO_NEXT_TOUR_KEY) === 'on'; } catch { /* ignore */ }
+  let pendingZoneDive = null;
   const resumeMap = loadResumeMap();
 
   const pickerView = panel.querySelector('.audio-tours-picker');
@@ -287,11 +313,35 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   function syncStageVisual({ ratio = 0, sentence = '', force = false } = {}) {
     if (!stage) return;
     const stop = currentStop();
-    if (!open || !activeTour || !stop || !artEnabled || musicPhase === 'transition') {
+    if (!open || !activeTour || !stop) {
+      stage.hide();
+      stage.hideTitleCard?.();
+      stage.setBook?.(null);
+      return;
+    }
+    const book = resolveCompanionBook({ tour: activeTour, sentence, locale: getLocale() });
+    stage.setBook?.(book);
+    if (musicPhase === 'intro') {
       stage.hide();
       return;
     }
-    if (audio.paused && musicPhase !== 'intro' && musicPhase !== 'outro') {
+    // Keep the opening title sequence visible through the spoken title sentence on Chapter 1, then fade cleanly to reveal the map.
+    if (stopIndex === 0 && ratio > 0.085) {
+      stage.hideTitleCard?.();
+    } else if (stopIndex > 0) {
+      stage.hideTitleCard?.();
+    }
+    if (!artEnabled || musicPhase === 'transition') {
+      stage.hide();
+      return;
+    }
+    if (audio.paused && musicPhase !== 'outro') {
+      stage.setPaused?.(true);
+      return;
+    }
+    stage.setPaused?.(false);
+    // Keep the feathered concept art hidden while the full-screen Chapter 1 title sequence is up.
+    if (stopIndex === 0 && ratio < 0.085 && !force) {
       stage.hide();
       return;
     }
@@ -313,6 +363,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   const currentTimeEl = panel.querySelector('.audio-tour-current');
   const durationEl = panel.querySelector('.audio-tour-duration');
   const autoAdvanceInput = panel.querySelector('.audio-tour-auto input');
+  const autoNextTourInput = panel.querySelector('[data-audio-tour="auto-next-tour"]');
+  if (autoNextTourInput) autoNextTourInput.checked = autoNextTour;
   const statusEl = panel.querySelector('.audio-tour-status');
 
   if (voiceCredit) {
@@ -488,6 +540,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     updateBeacon();
     updateMusicButton();
     updateArtButton();
+    stage?.setPaused?.(!playing);
     onPlayingChange?.(playing);
   }
 
@@ -702,15 +755,22 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     saveResumeMap(resumeMap);
     const stop = currentStop();
     statusMessage = '';
+    pendingZoneDive = null;
     const shouldAnimate = animateJourney && prevStop && prevIndex !== stopIndex && activeTour.category === 'character-saga';
+    const overviewRoute = !shouldAnimate ? autoOverviewRoute(stop, prevStop) : null;
     onTourStateChange?.({ tour: activeTour, stopIndex, journeyProgress: shouldAnimate ? 0 : 1 });
-    const travelDuration = Number(navigateStop?.(stop, activeTour, { prevStop, prevIndex, stopIndex, animateJourney: shouldAnimate })) || 0;
+    const navStop = overviewRoute ? { ...stop, route: overviewRoute } : stop;
+    if (overviewRoute) {
+      pendingZoneDive = { stop, tour: activeTour, triggered: false };
+    }
+    const travelDuration = Number(navigateStop?.(navStop, activeTour, { prevStop, prevIndex, stopIndex, animateJourney: shouldAnimate })) || 0;
     audio.pause();
     audio.src = stop.audio;
     audio.currentTime = 0;
     audio.playbackRate = SPEED_OPTIONS[speedIndex];
     scrubber.value = '0';
     renderPlayer();
+    stage?.setBook?.(resolveCompanionBook({ tour: activeTour, sentence: stop.narration, locale: getLocale() }));
     if (!autoplay) return;
 
     const canPlayTheme = musicEnabled && activeTour.theme && ensureThemeLoaded(activeTour);
@@ -721,7 +781,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       statusMessage = '♪ Musical overture…';
       statusEl.textContent = statusMessage;
       updatePlayState();
-      syncStageVisual({ ratio: 0, sentence: '', force: true });
+      stage?.hide();
+      stage?.showTitleCard?.(activeTour, voiceForTour(activeTour));
       themeAudio.play().then(() => {
         fadeThemeVolume(THEME_INTRO_VOL, 1200);
         phaseTimer = setTimeout(() => {
@@ -731,6 +792,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         }, 4800);
       }).catch(() => {
         musicPhase = 'idle';
+        stage?.hideTitleCard?.();
         playNarrationNow();
       });
       return;
@@ -935,6 +997,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     autoAdvance = autoAdvanceInput.checked;
   });
 
+  autoNextTourInput?.addEventListener('change', () => {
+    autoNextTour = autoNextTourInput.checked;
+    try { localStorage.setItem(AUTO_NEXT_TOUR_KEY, autoNextTour ? 'on' : 'off'); } catch { /* ignore */ }
+  });
+
   volumeSlider?.addEventListener('input', () => {
     applyVolume(Number(volumeSlider.value) / 100);
   });
@@ -960,17 +1027,34 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     updateCaptionsAndScrubber();
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       const ratio = audio.currentTime / audio.duration;
+      if (pendingZoneDive && !pendingZoneDive.triggered && ratio >= 0.22) {
+        pendingZoneDive.triggered = true;
+        navigateStop?.(pendingZoneDive.stop, pendingZoneDive.tour, {
+          prevStop: null,
+          prevIndex: stopIndex,
+          stopIndex,
+          animateJourney: false,
+        });
+      }
       if (ratio >= 0.65 || audio.currentTime >= 25) markCurrentStopHeard();
     }
   });
   audio.addEventListener('ended', () => {
     markCurrentStopHeard();
+    const launchRecommendedNextTour = () => {
+      if (!autoNextTour || !activeTour) return false;
+      const picks = recommendNextTours(activeTour.id, audioTours, tourProgress);
+      const next = picks[0]?.tour;
+      if (!next) return false;
+      startTour(next.id, null, { autoplay: true });
+      return true;
+    };
     if (autoAdvance && activeTour && stopIndex < activeTour.stops.length - 1) {
       loadStop(stopIndex + 1, { autoplay: true, withTransition: true, animateJourney: true });
     } else if (musicEnabled && activeTour?.theme && !themeAudio.paused) {
       renderUpNext();
       musicPhase = 'outro';
-      statusMessage = '♪ Closing theme…';
+      statusMessage = autoNextTour ? '♪ Up next: launching next tour…' : '♪ Closing theme…';
       statusEl.textContent = statusMessage;
       updateCaptionsAndScrubber();
       updatePlayState();
@@ -978,18 +1062,20 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       phaseTimer = setTimeout(() => {
         phaseTimer = 0;
         if (musicPhase !== 'outro') return;
-        fadeThemeVolume(0, 2400, () => {
+        fadeThemeVolume(0, 1800, () => {
           stopTheme({ reset: true });
           statusMessage = '';
           statusEl.textContent = '';
-          updatePlayState();
+          if (!launchRecommendedNextTour()) updatePlayState();
         });
-      }, 4500);
+      }, 4200);
     } else {
       stopTheme();
-      if (activeTour && stopIndex >= activeTour.stops.length - 1) renderUpNext();
-      updateCaptionsAndScrubber();
-      updatePlayState();
+      if (!launchRecommendedNextTour()) {
+        if (activeTour && stopIndex >= activeTour.stops.length - 1) renderUpNext();
+        updateCaptionsAndScrubber();
+        updatePlayState();
+      }
     }
   });
   audio.addEventListener('error', () => {

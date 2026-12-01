@@ -357,11 +357,11 @@ button { cursor: pointer; }
 .map-style button:hover { color: var(--gold); }
 .map-tools { top: 58px; }
 [data-game-art="false"] .globe-inset { top: 100px; }
-.chart-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; pointer-events: auto; }
+.chart-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; pointer-events: auto; }
 .chart-links[hidden] { display: none; }
 .chart-links a, .chart-links span {
-  border: 1px solid var(--chrome-edge); border-radius: 6px; padding: 4px 8px;
-  background: var(--chrome-raised); color: var(--chrome-text); font-size: 12px;
+  margin: 0; border: 1px solid var(--chrome-edge); border-radius: 6px; padding: 4px 8px;
+  background: var(--chrome-raised); color: var(--chrome-text); font-size: 12px; line-height: 1.3;
 }
 :is(.globe-inset, .chart-links a):hover {
   border-color: var(--chrome-focus); background: var(--chrome-hover);

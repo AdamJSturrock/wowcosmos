@@ -727,28 +727,28 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       cameraMotion.started ??= now;
       if (cameraMotion.tourOrbit) {
         const elapsed = Math.max(0, (now - cameraMotion.started) / 1000);
-        const angle = (elapsed / 36) * Math.PI * 2;
+        const angle = (elapsed / 34) * Math.PI * 2;
         const { anchor, frame, anchorFlat, anchorPose } = cameraMotion;
         const proximity = Math.max(1, anchor.scale);
-        const breath = 1 + 0.032 * (1 - Math.cos(angle)) * 0.5;
+        const zoomWave = 1 + 0.075 * Math.sin(angle * 0.85);
         if (anchorFlat && frame) {
-          const dx = 12 / proximity;
-          const dy = 5 / proximity;
+          const dx = 14 / proximity;
+          const dy = 6 / proximity;
           flatFocus = constrainFlatFocus(frame, [
             anchorFlat[0] + Math.sin(angle) * dx,
             anchorFlat[1] + Math.sin(angle * 2) * dy,
           ]);
           if (anchorPose) {
-            flatPose.yaw = anchorPose[0] + Math.sin(angle) * (0.065 / proximity);
-            flatPose.pitch = anchorPose[1] + (Math.cos(angle) - 1) * (0.035 / proximity);
+            flatPose.yaw = anchorPose[0] + Math.sin(angle) * (0.075 / proximity);
+            flatPose.pitch = anchorPose[1] + (Math.cos(angle) - 1) * (0.04 / proximity);
           }
         } else {
-          const yawSpan = 0.14 / proximity;
-          const pitchSpan = 0.045 / proximity;
+          const yawSpan = 0.16 / proximity;
+          const pitchSpan = 0.052 / proximity;
           view.yaw = normalizeYaw(anchor.yaw + Math.sin(angle) * yawSpan);
           view.pitch = Math.max(-1.35, Math.min(1.35, anchor.pitch + Math.sin(angle * 2) * pitchSpan));
         }
-        view.scale = anchor.scale * breath;
+        view.scale = Math.max(minScale, Math.min(maxScale, anchor.scale * zoomWave));
       } else {
         const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
         const time = Math.max(0, t);
@@ -1320,7 +1320,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const alternatives = [...chosen, ...(place?.chartParent && place.kind !== 'capital' && place.image ? [place] : [])];
     let inlay;
     let focusedCityLayer;
-    const selection = [place?.chartInset ? place.id : null, state.capitals, state.expansion.id].join('/');
+    const selection = [place?.chartInset || place?.chartParent ? place.id : null, state.capitals, state.expansion.id].join('/');
     let native = atlas.native?.selection === selection ? atlas.native : undefined;
     let pending;
     let failed;
@@ -1835,7 +1835,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const activity = { start: { ...view }, started: performance.now(), duration, cinematic: 'drift' };
     const direction = shot.reverse ? -1 : 1;
     const proximity = Math.max(1, view.scale);
-    const desiredZoom = shot.reverse ? .965 : 1.045;
+    const desiredZoom = shot.reverse ? .935 : 1.085;
     const targetScale = Math.max(band.min, Math.min(band.max, view.scale * desiredZoom));
     activity.target = { ...view, scale: targetScale };
     if (frame?.projection === 'plane') {
@@ -1857,7 +1857,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const frame = currentRegion();
     const band = cinematicScaleBand(shot, scale, frame);
     const targetScale = band.target;
-    const driftScale = Math.max(band.min, Math.min(band.max, targetScale * (shot.reverse ? .97 : 1.035)));
+    const driftScale = Math.max(band.min, Math.min(band.max, targetScale * (shot.reverse ? .94 : 1.075)));
     const proximity = Math.max(1, targetScale);
     const activity = { start: { ...view }, started: performance.now(), duration, cinematic: 'glide' };
     if (frame?.projection === 'plane' && point) {
@@ -1934,6 +1934,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       anchorFlat: frame?.projection === 'plane' ? [...flatFocus] : null,
       anchorPose: frame?.projection === 'plane' ? [flatPose.yaw, flatPose.pitch] : null,
     };
+    if (view.scale >= nativeDetailReveal[0]) activeAtlas?.requestNative?.();
     if (!paused) schedule();
   }
 
@@ -2173,6 +2174,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   element.addEventListener('pointerdown', event => {
+    if (state.audioTour?.tour) return;
     if (event.target.closest('button') || (event.button !== 0 && event.pointerType !== 'touch')) return;
     placementClick = false;
     if (state.layoutEditing) {
@@ -2226,6 +2228,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   });
 
   element.addEventListener('pointermove', event => {
+    if (state.audioTour?.tour) {
+      element.classList.remove('over-land');
+      clearHoverLabel();
+      return;
+    }
     if (layoutDrag?.pointer === event.pointerId) {
       const point = placementPoint(event.clientX, event.clientY);
       if (!point) return;
@@ -2266,7 +2273,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   window.addEventListener('pointercancel', finish);
 
   element.addEventListener('click', event => {
-    if (state.layoutEditing || placementClick) return;
+    if (state.audioTour?.tour || state.layoutEditing || placementClick) return;
     const hit = event.target.closest('[data-action]') || (event.detail ? lastAction : null);
     lastAction = null;
     if (dragged && event.detail && !event.target.closest('button')) return;
@@ -2279,6 +2286,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   element.addEventListener('wheel', event => {
     event.preventDefault();
+    if (state.audioTour?.tour) return;
     clearHoverLabel();
     if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
       const factor = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
@@ -2290,6 +2298,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }, { passive: false });
 
   element.addEventListener('keydown', event => {
+    if (state.audioTour?.tour) return;
     const handle = event.target.closest('[data-layout-region]');
     const nudge = handle && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (nudge) {

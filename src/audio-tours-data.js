@@ -108,6 +108,7 @@ export const audioTours = [
       },
       {
         id: 'quelthalas-dead-scar',
+        expansion: 'burning-crusade',
         eraLabel: 'Chapter 7 · March of the Scourge',
         title: 'The Dead Scar of Quel’Thalas',
         placeName: 'Isle of Quel’Danas',
@@ -263,6 +264,7 @@ export const audioTours = [
     stops: [
       {
         id: 'eversong-ranger-general',
+        expansion: 'burning-crusade',
         eraLabel: 'Chapter 1 · Defense of Quel’Thalas',
         title: 'The Ranger-General’s Last Stand',
         placeName: 'Eversong Woods',
