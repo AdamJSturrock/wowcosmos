@@ -1,6 +1,7 @@
 const shotDuration = 8200;
+const defaultIdleDelay = 2800;
 
-export function createCinematicMode({ shell, controls, playShot, onStart, onStop, onPause }) {
+export function createCinematicMode({ shell, controls, playShot, onStart, onStop, onPause, idleDelay = defaultIdleDelay }) {
   const document = shell.ownerDocument;
   const window = document.defaultView;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,11 +11,32 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
   let index = 0;
   let task;
   let timer;
+  let idleTimer;
+  let lastPointer;
   let started;
   let remaining;
   let paused = false;
   let current;
   let returnFocus;
+
+  function setIdle(idle) {
+    shell.toggleAttribute('data-cinematic-idle', idle);
+  }
+
+  function clearIdle() {
+    window.clearTimeout(idleTimer);
+    idleTimer = undefined;
+    setIdle(false);
+  }
+
+  function wakeControls() {
+    if (!queue.length) return;
+    clearIdle();
+    idleTimer = window.setTimeout(() => {
+      idleTimer = undefined;
+      if (queue.length) setIdle(true);
+    }, idleDelay);
+  }
 
   function suspend() {
     if (started === undefined) return;
@@ -75,15 +97,19 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
     queue = shots;
     current = undefined;
     index = 0;
+    lastPointer = undefined;
     shell.dataset.cinematic = 'true';
     onStart?.();
     setPaused(motion.matches);
+    wakeControls();
     controls.querySelector('[data-tour="exit"]').focus({ preventScroll: true });
     showShot();
   }
 
   function stop(explore = false) {
     if (!queue.length) return;
+    clearIdle();
+    lastPointer = undefined;
     suspend();
     task?.abort();
     remaining = undefined;
@@ -102,14 +128,26 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
     if (action === 'previous') step(-1);
     if (action === 'next') step(1);
   });
+  document.addEventListener('pointermove', event => {
+    if (!queue.length) return;
+    if (lastPointer && event.clientX === lastPointer.x && event.clientY === lastPointer.y) return;
+    lastPointer = { x: event.clientX, y: event.clientY };
+    wakeControls();
+  });
+  document.addEventListener('pointerdown', () => wakeControls());
+  document.addEventListener('wheel', () => wakeControls(), { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (!queue.length) return;
     if (document.hidden) suspend();
-    else resume();
+    else {
+      resume();
+      wakeControls();
+    }
     onPause?.(paused || document.hidden);
   });
   document.addEventListener('keydown', event => {
     if (!queue.length || event.defaultPrevented) return;
+    wakeControls();
     if (event.key === 'Escape') {
       event.preventDefault();
       stop();

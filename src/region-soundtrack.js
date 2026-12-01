@@ -21,6 +21,7 @@ export function createRegionSoundtrack(root) {
 
   let inRegion = false;
   let pausedByUser = false;
+  root.dataset.playing = 'false';
 
   function setPanel(open) {
     panel.hidden = !open;
@@ -28,7 +29,9 @@ export function createRegionSoundtrack(root) {
   }
 
   function updateButton() {
-    playButton.textContent = tr(audio.paused || audio.ended ? 'Play' : 'Pause');
+    const playing = !audio.paused && !audio.ended;
+    playButton.textContent = tr(playing ? 'Pause' : 'Play');
+    root.dataset.playing = String(playing);
   }
 
   function tryPlayback() {
@@ -89,6 +92,7 @@ export function createRegionSoundtrack(root) {
       setPanel(false);
       audio.pause();
       if (audio.src) audio.currentTime = 0;
+      root.dataset.playing = 'false';
       status.textContent = '';
     }
   };

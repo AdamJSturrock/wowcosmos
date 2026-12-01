@@ -1,4 +1,5 @@
 import { escape } from './cartography.js';
+import { celestialEntry } from './celestial-catalog.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
@@ -74,7 +75,10 @@ export function locationLore(entry, locale = getLocale()) {
   const expansion = expansionById.get(entry.expansion) || foreverExpansion;
   const find = id => catalog.regionById.get(id) || catalog.zoneById.get(id);
   const place = kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id);
-  const inspector = kind === 'sighting' ? everdrifter : kind === 'distant-world' ? distantWorldCatalog.find(world => world.id === id) : undefined;
+  const inspector = kind === 'sighting' ? everdrifter
+    : kind === 'distant-world' ? distantWorldCatalog.find(world => world.id === id)
+    : kind === 'celestial' ? celestialEntry(id)
+    : undefined;
   const story = placeLore(id, place);
   const [historyTitle, history, citation] = placeHistory(id) || [];
   const parent = find(place?.zone || place?.parentZone || place?.region || place?.surfaceParent || place?.mapParent);
@@ -100,6 +104,12 @@ export function locationLore(entry, locale = getLocale()) {
     addRoute(atlasPath('world', undefined, edition, expansion));
   }
   if (inspector?.mapId) addPlace(find(inspector.mapId));
+  if (inspector?.related) {
+    inspector.related.forEach(relatedId => {
+      if (relatedId === 'azeroth') addRoute(atlasPath('world', undefined, edition, expansion));
+      else addPlace(find(relatedId));
+    });
+  }
   story.nearby.map(find).forEach(addPlace);
   const state = { catalog, expansion, edition };
   portalLinksFor(state, id).map(link => portalDestination(state, link)).forEach(addPlace);
@@ -122,7 +132,7 @@ export function locationLore(entry, locale = getLocale()) {
     ...media.references.map(({ label, url }) => [label, url]),
   ];
   const lead = inspector?.description || story.lead || (kind === 'moon' ? entry.description : '');
-  const context = parent?.name || inspector?.realm || (kind === 'moon' ? 'Azeroth' : place && (cosmos ? 'Great Dark Beyond' : 'Azeroth'));
+  const context = parent?.name || inspector?.realm || inspector?.context || (kind === 'moon' ? 'Azeroth' : place && (cosmos ? 'Great Dark Beyond' : 'Azeroth'));
   const rawLandmarks = place?.landmarks || place?.hubs || [];
   return {
     id,

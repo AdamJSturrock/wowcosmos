@@ -4,6 +4,7 @@ import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
 
 import { retailLandSpan } from './retail-continent-coasts.js';
+import { celestialCatalog } from './celestial-catalog.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { everdrifter } from './worlds-everdrifter.js';
 import { huntAvailable } from './celestial-sightings.js';
@@ -282,6 +283,15 @@ function destinationIndex() {
         title: world.name, description: world.description,
         kicker: world.kind + ' · ' + world.realm, context: world.realm,
         surface: world.id, expansion, placeId: world.id, placeKind: 'distant-world',
+      }));
+    }
+    for (const item of celestialCatalog) {
+      if (!item.allEditions && catalog.id !== 'retail') continue;
+      entries.push(makeEntry({
+        hash: `${worlds}/world/${item.id}`, segments: ['worlds', item.id], illustration: `illustration--world--${item.id}`,
+        title: item.name, description: item.description,
+        kicker: item.category, context: item.context,
+        art: item.art, artCrop: item.artCrop, expansion, placeId: item.id, placeKind: 'celestial',
       }));
     }
     if (huntAvailable(catalog.id, expansion)) {
