@@ -96,16 +96,101 @@ if (!supportsViewTimeline && matchMedia('(prefers-reduced-motion: no-preference)
   }
 }
 
-// ── Interactive Audio Tour Preview Switcher ────────────────────────────────
+// ── Interactive Audio Tour Preview Player & Art Switcher ───────────────────
+const tourHud = document.querySelector('[data-tour-hud]');
 const tourPills = [...document.querySelectorAll('[data-tour-preview]')];
 const tourTitle = document.querySelector('[data-tour-title]');
 const tourMeta = document.querySelector('[data-tour-meta]');
-if (tourPills.length && tourTitle && tourMeta) {
-  for (const pill of tourPills) {
-    pill.addEventListener('click', () => {
-      for (const other of tourPills) other.setAttribute('aria-pressed', other === pill ? 'true' : 'false');
-      tourTitle.textContent = pill.dataset.title || '';
-      tourMeta.textContent = pill.dataset.meta || '';
+const tourArt = document.querySelector('[data-tour-art]');
+const tourPlayBtn = document.querySelector('[data-tour-play]');
+const tourAudio = document.querySelector('[data-tour-audio]');
+const tourFill = document.querySelector('[data-tour-progress-fill]');
+const tourTrack = document.querySelector('[data-tour-progress-track]');
+const tourTime = document.querySelector('[data-tour-time]');
+
+function formatClock(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+if (tourHud && tourPills.length && tourTitle && tourMeta && tourPlayBtn && tourAudio) {
+  const playIcon = '<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>';
+  const pauseIcon = '<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>';
+
+  const syncPlayState = (playing) => {
+    tourHud.dataset.playing = playing ? 'true' : 'false';
+    tourPlayBtn.innerHTML = playing ? pauseIcon : playIcon;
+    tourPlayBtn.setAttribute('aria-label', playing ? 'Pause audio preview' : 'Play audio preview');
+  };
+
+  const selectTour = (pill, autoPlay = false) => {
+    for (const other of tourPills) other.setAttribute('aria-pressed', other === pill ? 'true' : 'false');
+    tourTitle.textContent = pill.dataset.title || '';
+    tourMeta.textContent = pill.dataset.meta || '';
+    if (tourArt && pill.dataset.art && tourArt.getAttribute('src') !== pill.dataset.art) {
+      tourArt.classList.add('is-swapping');
+      const nextSrc = pill.dataset.art;
+      const nextAlt = pill.dataset.artAlt || '';
+      const finishSwap = () => {
+        tourArt.classList.remove('is-swapping');
+      };
+      tourArt.addEventListener('load', finishSwap, { once: true });
+      tourArt.src = nextSrc;
+      tourArt.alt = nextAlt;
+      if (tourArt.complete) finishSwap();
+    }
+    const nextAudio = pill.dataset.audio || '';
+    const wasPlaying = !tourAudio.paused;
+    if (tourAudio.getAttribute('src') !== nextAudio) {
+      tourAudio.src = nextAudio;
+      if (tourFill) tourFill.style.width = '0%';
+      if (tourTime) tourTime.textContent = '0:00';
+    }
+    if (autoPlay || wasPlaying) {
+      tourAudio.play().catch(() => syncPlayState(false));
+    } else {
+      syncPlayState(false);
+    }
+  };
+
+  tourPlayBtn.addEventListener('click', () => {
+    if (tourAudio.paused) {
+      tourAudio.play().catch(() => syncPlayState(false));
+    } else {
+      tourAudio.pause();
+    }
+  });
+
+  tourAudio.addEventListener('play', () => syncPlayState(true));
+  tourAudio.addEventListener('pause', () => syncPlayState(false));
+  tourAudio.addEventListener('ended', () => {
+    syncPlayState(false);
+    if (tourFill) tourFill.style.width = '0%';
+  });
+  tourAudio.addEventListener('timeupdate', () => {
+    if (!tourAudio.duration) return;
+    const pct = Math.min(100, (tourAudio.currentTime / tourAudio.duration) * 100);
+    if (tourFill) tourFill.style.width = `${pct.toFixed(1)}%`;
+    if (tourTime) tourTime.textContent = `${formatClock(tourAudio.currentTime)} / ${formatClock(tourAudio.duration)}`;
+  });
+  tourAudio.addEventListener('loadedmetadata', () => {
+    if (tourTime && tourAudio.duration) {
+      tourTime.textContent = `0:00 / ${formatClock(tourAudio.duration)}`;
+    }
+  });
+
+  if (tourTrack) {
+    tourTrack.addEventListener('click', (event) => {
+      if (!tourAudio.duration) return;
+      const rect = tourTrack.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      tourAudio.currentTime = ratio * tourAudio.duration;
     });
+  }
+
+  for (const pill of tourPills) {
+    pill.addEventListener('click', () => selectTour(pill, false));
   }
 }

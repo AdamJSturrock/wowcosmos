@@ -25,6 +25,7 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /fetchpriority="high"/);
   assert.match(html, /data-motion-toggle/);
   assert.match(html, /spotlight-row--reverse/);
+  assert.doesNotMatch(html, /—/);
 });
 
 test('the homepage OG card renders a 1200x630 PNG distinct from /social/atlas.png', async () => {
