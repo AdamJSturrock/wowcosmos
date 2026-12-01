@@ -1,7 +1,7 @@
 import { polygon, zoneCells } from './geometry.js';
 import { centeredView, projectSphere, subdividePath, textureBounds, wrappedLayerLefts } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
-import { dornogalInset, khazSurfaceBounds } from './retail-dorn-surface.js';
+import { dornogalInset, khazSurfaceBounds, sirenIsleSurfaceBounds } from './retail-dorn-surface.js';
 import { maelstromRegion } from './retail-maelstrom.js';
 
 export const worldChart = [144, 92, 922, 650];
@@ -52,6 +52,9 @@ export function localZoneChart(region, zone) {
   if (region.surface && (zone.id === 'isle-of-dorn' || zone.zone === 'isle-of-dorn')) {
     const dorn = chartRect(worldChart, region.surface.bounds);
     return zone.id === 'isle-of-dorn' ? dorn : chartRect(dorn, dornogalInset);
+  }
+  if (region.surface && zone.id === 'siren-isle') {
+    return chartRect(worldChart, sirenIsleSurfaceBounds(region.surface));
   }
   if (zone.bounds) {
     const bounds = chartRect(frame, zone.artBounds || zone.bounds);

@@ -7,6 +7,7 @@ import { nativeDetailReveal } from '../src/retail-native-detail.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
 import { indexSeaLand, seaLabelFits } from '../src/sea-illustrations.js';
 import { khazDepthZones } from '../src/retail-dorn-surface.js';
+import { telAbim, wanderingIsleRoute } from '../src/azeroth-islands.js';
 import { centeredView, chartAxisRatio, initialView, projectSphere, textureBounds, unprojectSphere, worldXNear, wrappedLayerLefts } from '../src/sphere.js';
 
 test('Retail continent selections complete the shared world artwork transition', () => {
@@ -169,4 +170,35 @@ test('island placement keeps the atlas handle, chart selection and click geometr
   assert.deepEqual(retailCoordinateExport(moved).regions.find(region => region.id === 'tel-abim').offset, delta);
   assert.ok(!editableRetailPlaces.includes('uncharted-island'));
   assert.ok(editableRetailPlaces.includes('the-wandering-isle'));
+});
+
+test('Siren Isle sits in open sea clear of Khaz Algar depths, nearby landmasses, and the Wandering Isle circuit', () => {
+  const rectGap = (a, b) => {
+    const dx = Math.max(b[0] - (a[0] + a[2]), a[0] - (b[0] + b[2]), 0);
+    const dy = Math.max(b[1] - (a[1] + a[3]), a[1] - (b[1] + b[3]), 0);
+    return Math.hypot(dx, dy);
+  };
+  for (const layout of ['lore', 'cartographic']) {
+    const catalog = withRetailPlacement(editions.retail, retailPlacementDefaults(layout), layout);
+    const khaz = catalog.regionById.get('khaz-algar');
+    const siren = catalog.zoneById.get('siren-isle');
+    const frame = localZoneChart(khaz, siren);
+    const focus = focusFor(khaz, siren);
+    assert.ok(focus.scale > nativeDetailReveal[1], `${layout}: focus scale`);
+    assert.ok(Math.abs(focus.point[0] - (frame[0] + frame[2] / 2)) < 1e-6);
+    assert.ok(Math.abs(focus.point[1] - (frame[1] + frame[3] / 2)) < 1e-6);
+    for (const zone of catalog.zones.filter(z => z.region === 'khaz-algar' && z.id !== 'siren-isle')) {
+      assert.ok(rectGap(frame, localZoneChart(khaz, zone)) > 20, `${layout}: gap to ${zone.id}`);
+    }
+    const kalimdor = catalog.regionById.get('kalimdor');
+    for (const id of ['uldum', 'tanaris', 'silithus']) {
+      assert.ok(rectGap(frame, localZoneChart(kalimdor, catalog.zoneById.get(id))) > 20, `${layout}: gap to ${id}`);
+    }
+    assert.ok(rectGap(frame, regionChart(catalog.regionById.get('pandaria'))) > 100, `${layout}: gap to pandaria`);
+    const route = wanderingIsleRoute(layout).map(point => chartPoint(worldChart, ...point));
+    const minLoopGap = Math.min(...route.map(([x, y]) => rectGap(frame, [x, y, 0, 0])));
+    assert.ok(minLoopGap > 80, `${layout}: gap to Wandering Isle loop (${minLoopGap.toFixed(1)})`);
+    const telAbimPoint = chartPoint(worldChart, ...(layout === 'cartographic' ? telAbim.cartographicAnchor : telAbim.anchor));
+    assert.ok(rectGap(frame, [telAbimPoint[0], telAbimPoint[1], 0, 0]) > 80, `${layout}: gap to Tel'Abim`);
+  }
 });

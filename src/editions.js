@@ -26,7 +26,7 @@ import { midnightCharts } from './midnight-offworld.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { shadowlandsZones } from './shadowlands-atlas.js';
 import { emeraldDreamLandmarks } from './emerald-dream.js';
-import { dornSurfaceZoom, isDornSurface } from './retail-dorn-surface.js';
+import { dornSurfaceZoom, isDornSurface, isSirenIsleSurface, sirenIsleSurfaceBounds, sirenIsleZoom } from './retail-dorn-surface.js';
 import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 import { darkmoonIsland, registerAzerothIsland, wanderingIsle } from './azeroth-islands.js';
@@ -181,6 +181,10 @@ export function displayMapRegion(region, place) {
 export function focusFor(region, zone) {
   if (isDornSurface(region, zone)) {
     return { point: chartPoint(worldChart, ...region.surface.anchor), scale: dornSurfaceZoom };
+  }
+  if (isSirenIsleSurface(region, zone)) {
+    const [left, top, right, bottom] = sirenIsleSurfaceBounds(region.surface);
+    return { point: chartPoint(worldChart, (left + right) / 2, (top + bottom) / 2), scale: sirenIsleZoom };
   }
   if (!zone && region?.surface) return { point: chartPoint(regionChart(region), .435, .41), scale: 3.25 };
   if (region?.seaIsland && region.anchor) return { point: chartPoint(worldChart, ...(region.layoutAnchor || region.anchor)), scale: 6 };

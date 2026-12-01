@@ -18,6 +18,7 @@ const layerFade = (scale, detail, index) => detailFade(scale, layerRange(detail,
   (detail.fadeOut ? 1 - detailFade(scale, detail.fadeOut) : 1);
 const detailSlots = ['regional', 'local', 'upper'];
 const nativeSlot = detailSlots.length + 1;
+const citySlot = nativeSlot + 1;
 // Blend before the Mercator chart reaches its edge at sin(latitude) ≈ .917.
 const polarBlend = [.887, .911];
 const defaultSun = [-.48, .62, .76];
@@ -58,12 +59,15 @@ const fragmentSource = `
   uniform sampler2D localMap;
   uniform sampler2D upperMap;
   uniform sampler2D nativeMap;
+  uniform sampler2D cityMap;
   uniform sampler2D polarMap;
   uniform vec4 regionalRect;
   uniform vec4 localRect;
   uniform vec4 upperRect;
   uniform vec4 nativeRect;
   uniform float nativeMix;
+  uniform vec4 cityRect;
+  uniform float cityMix;
   uniform vec3 layers;
   uniform vec3 trimmed;
   uniform float cloudMode;
@@ -145,6 +149,15 @@ const fragmentSource = `
         art = art * (1.0 - detail.a * nativeMix) + detail.rgb * nativeMix;
       }
     }
+    if (cityMix > 0.0) {
+      float localX = uv.x + floor(cityRect.x + cityRect.z * 0.5 - uv.x + 0.5);
+      vec2 cityPoint = (vec2(localX, uv.y) - cityRect.xy) / cityRect.zw;
+      vec2 cityBorder = min(cityPoint, 1.0 - cityPoint);
+      if (min(cityBorder.x, cityBorder.y) >= 0.0) {
+        vec4 city = texture2D(cityMap, cityPoint);
+        art = art * (1.0 - city.a * cityMix) + city.rgb * cityMix;
+      }
+    }
     if (abs(north) > ${polarBlend[0]}) {
       // Sample ocean directly on the sphere outside the painted chart.
       vec2 pole = vec2(0.5, step(north, 0.0));
@@ -218,9 +231,9 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
-  const textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'polarMap'].map((name, index) => {
+  const textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'cityMap', 'polarMap'].map((name, index) => {
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + index);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -237,6 +250,7 @@ function gpuSurface(canvas) {
   const [left, top, width, height] = textureBounds;
   let detailLayers = [];
   let nativeReveal;
+  let hasCity = false;
   const lastImages = [];
   let swordPass;
   const cap = polarPigment();
@@ -245,12 +259,12 @@ function gpuSurface(canvas) {
     texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
       gl.uniform2fv(locations.fogBand, band);
       gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
-      const inputs = [base, ...detailSlots.map((_, index) => details[index]?.image), native?.image, cap];
+      const inputs = [base, ...detailSlots.map((_, index) => details[index]?.image), native?.image, undefined, cap];
       inputs.forEach((image, index) => {
         if (!image || image === lastImages[index]) return;
         gl.activeTexture(gl.TEXTURE0 + index);
         gl.bindTexture(gl.TEXTURE_2D, textures[index]);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, index === nativeSlot);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, index === nativeSlot || index === citySlot);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         lastImages[index] = image;
       });
@@ -266,7 +280,23 @@ function gpuSurface(canvas) {
       details.forEach(({ rect: [x, y, w, h] }, index) =>
         gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
     },
-    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false) {
+    city(layer) {
+      if (!layer) {
+        hasCity = false;
+        return;
+      }
+      hasCity = true;
+      const [x, y, w, h] = layer.rect;
+      gl.uniform4f(locations.cityRect, (x - left) / width, (y - top) / height, w / width, h / height);
+      if (layer.image && layer.image !== lastImages[citySlot]) {
+        gl.activeTexture(gl.TEXTURE0 + citySlot);
+        gl.bindTexture(gl.TEXTURE_2D, textures[citySlot]);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer.image);
+        lastImages[citySlot] = layer.image;
+      }
+    },
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -283,6 +313,7 @@ function gpuSurface(canvas) {
       gl.uniform3fv(locations.sunDirection, sun);
       gl.uniform3f(layerVisibility, ...detailSlots.map((_, index) => detailLayers[index] ? layerFade(view.scale, detailLayers[index], index) : 0));
       gl.uniform1f(locations.nativeMix, nativeReveal ? nativeOpacity(view.scale, nativeReveal, sharpDetail) : 0);
+      gl.uniform1f(locations.cityMix, hasCity ? Math.max(0, Math.min(1, cityMix)) : 0);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const faces = projectSilithusSword(sword, view, sun);
@@ -315,6 +346,8 @@ function softwareSurface(canvas) {
   let cloudWorld;
   let nativeTexture;
   let nativePixels;
+  let cityTexture;
+  let cityPixels;
   let band = defaultRetailFogBand;
   return {
     texture(base, details = [], world, whirlpool = whirlpoolTexture, fogBand = defaultRetailFogBand, native) {
@@ -330,8 +363,15 @@ function softwareSurface(canvas) {
         nativePixels = image?.getContext('2d').getImageData(0, 0, image.width, image.height).data;
       }
     },
+    city(layer) {
+      if (cityTexture !== layer) {
+        cityTexture = layer;
+        const image = layer?.image;
+        cityPixels = image?.getContext('2d').getImageData(0, 0, image.width, image.height).data;
+      }
+    },
     frameInterval: 80,
-    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword, sharpDetail = false) {
+    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword, sharpDetail = false, cityMix = 0) {
       const fades = detailLayers.map((detail, index) => Math.round(layerFade(view.scale, detail, index) * 8) / 8);
       if (baseImage && fades.join() !== blendKey) {
         blendKey = fades.join();
@@ -421,6 +461,20 @@ function softwareSurface(canvas) {
                 red += (nativePixels[localPixel] - red) * weight;
                 green += (nativePixels[localPixel + 1] - green) * weight;
                 blue += (nativePixels[localPixel + 2] - blue) * weight;
+              }
+            }
+            if (cityMix > 0 && cityTexture && cityPixels) {
+              const [cx, cy, cw, ch] = cityTexture.rect;
+              const localX = point[0] + span * Math.round((cx + cw / 2 - point[0]) / span);
+              const px = (localX - cx) / cw;
+              const py = (point[1] - cy) / ch;
+              if (px >= 0 && px < 1 && py >= 0 && py < 1) {
+                const { width: sourceWidth, height: sourceHeight } = cityTexture.image;
+                const localPixel = (Math.floor(py * sourceHeight) * sourceWidth + Math.floor(px * sourceWidth)) * 4;
+                const weight = Math.min(1, cityMix) * cityPixels[localPixel + 3] / 255;
+                red += (cityPixels[localPixel] - red) * weight;
+                green += (cityPixels[localPixel + 1] - green) * weight;
+                blue += (cityPixels[localPixel + 2] - blue) * weight;
               }
             }
             const polar = Math.abs(north);

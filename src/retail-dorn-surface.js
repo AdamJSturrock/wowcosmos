@@ -7,7 +7,9 @@ export const isleOfDornSurface = {
 };
 
 export const dornSurfaceZoom = 3.25;
+export const sirenIsleZoom = 5.6;
 export const isDornSurface = (region, place) => region?.id === 'khaz-algar' && place?.id === 'isle-of-dorn';
+export const isSirenIsleSurface = (region, place) => region?.id === 'khaz-algar' && place?.id === 'siren-isle';
 
 // Outline of the underground cross-section on the published Khaz Algar
 // plate, in 740 × 493 registration. The separate surface island and portal
@@ -54,6 +56,19 @@ export function khazSurfaceBounds(surface) {
   const x = (left + right) / 2 - .435 * width;
   const y = bottom + (bottom - top) * .085 - .238 * height;
   return [x, y, x + width, y + height];
+}
+
+// Siren Isle sits in open sea west-southwest of Khaz Algar, clear of the
+// underground cutaway, southern Kalimdor, and the Wandering Isle circuit.
+export function sirenIsleSurfaceBounds(surface) {
+  const [left, top, right, bottom] = surface.bounds;
+  const width = right - left;
+  const height = bottom - top;
+  const sw = width * .48;
+  const sh = height * .56;
+  const x = left - width * .72;
+  const y = bottom + height * .65;
+  return [x, y, x + sw, y + sh];
 }
 
 export function clipKhazDepth(image) {
@@ -147,5 +162,27 @@ export function isleOfDornOverview(overview, detail) {
   canvas.height = overview.height;
   const context = canvas.getContext('2d');
   context.drawImage(detail, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+// The detailed 10416 Siren Isle plate, clipped to the island and Flotsam Shoal
+// shoreline so the sea tint and parchment frame stay transparent on the globe.
+const sirenCrop = [177, 52, 672, 572];
+const sirenCoast = [
+  'M543 62 560 53 585 52 608 58 632 66 647 71 657 81 659 91 667 90 680 101 675 133 661 145 645 146 657 177 649 192 640 196 647 216 635 227 639 251 625 254 628 273 644 285 641 297 649 310 658 305 658 283 677 256 696 247 706 255 713 242 735 242 742 236 741 232 727 231 725 225 699 225 695 199 753 199 757 206 758 193 771 187 789 193 813 193 833 207 843 235 842 254 849 275 846 297 835 308 812 311 809 323 795 333 771 335 746 353 735 351 714 315 722 289 716 282 710 283 708 275 686 310 662 314 654 322 662 335 668 335 668 325 673 325 679 335 690 333 689 324 697 329 705 327 703 337 689 341 685 355 689 370 680 372 674 364 660 374 656 387 659 397 666 404 714 403 723 410 739 409 746 415 766 409 775 411 786 436 801 441 806 448 807 459 800 472 810 475 815 489 813 519 805 528 793 529 791 550 785 560 746 564 725 557 719 566 705 573 708 588 691 586 673 606 644 615 628 621 612 624 600 622 594 617 598 612 612 610 614 602 597 589 590 594 574 593 567 583 581 586 586 578 572 567 568 554 558 544 541 534 539 527 527 527 530 521 526 519 522 519 519 529 499 527 504 524 502 515 487 511 482 519 486 532 470 539 463 538 464 530 453 532 450 517 442 514 442 508 437 510 437 519 421 523 413 519 397 521 390 509 377 527 350 538 335 533 315 538 299 525 288 524 289 505 283 505 283 513 276 513 276 507 269 503 256 504 255 491 264 486 269 473 257 473 237 461 233 447 238 420 221 412 220 400 205 372 177 355 178 336 187 325 187 308 206 296 219 274 224 250 241 232 286 211 308 187 316 185 319 174 340 152 369 149 377 156 376 169 365 175 368 186 367 202 362 206 364 218 415 214 421 220 425 240 414 252 424 260 435 258 435 207 425 192 416 192 406 180 391 176 384 168 390 145 384 130 397 111 417 105 419 94 434 91 446 98 459 81 509 79 520 67Z',
+];
+
+export function clipSirenIsleDetail(image) {
+  const [left, top, width, height] = sirenCrop;
+  const scaleX = image.naturalWidth / 1024;
+  const scaleY = image.naturalHeight / 683;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scaleX);
+  canvas.height = Math.round(height * scaleY);
+  const context = canvas.getContext('2d');
+  context.scale(scaleX, scaleY);
+  context.translate(-left, -top);
+  context.clip(new Path2D(sirenCoast.join(' ')));
+  context.drawImage(image, 0, 0, 1024, 683);
   return canvas;
 }

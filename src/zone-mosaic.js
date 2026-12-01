@@ -163,6 +163,32 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   return { offshore, overflow };
 }
 
+export function paintCityOverlay(region, place, image) {
+  const frame = localZoneChart(region, place);
+  const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
+  const scale = Math.min(1, 1024 / Math.max(sourceWidth, sourceHeight));
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
+  warpZoneArt(ctx, width, height, 0, place.artWarp);
+  ctx.globalCompositeOperation = 'destination-in';
+  for (const [end, horizontal] of [[width, true], [height, false]]) {
+    const fade = ctx.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
+    const margin = 0.055;
+    fade.addColorStop(0, '#fff0');
+    fade.addColorStop(margin, '#fff');
+    fade.addColorStop(1 - margin, '#fff');
+    fade.addColorStop(1, '#fff0');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, width, height);
+  }
+  return { id: place.id, image: canvas, rect: frame };
+}
+
 export function zoneMosaic(region, targets, tiles, land, wide = false, edition) {
   const landFrame = regionChart(region);
   const focus = localZoneChart(region, tiles.at(-1).place);

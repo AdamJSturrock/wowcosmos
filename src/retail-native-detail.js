@@ -2,7 +2,7 @@ import { paintedOcean } from './ocean-texture.js';
 import { worldXNear, unprojectSphere } from './sphere.js';
 import { paintRetailNativeMosaic } from './zone-mosaic.js';
 import { localZoneChart } from './map-projection.js';
-import { isDornSurface } from './retail-dorn-surface.js';
+import { isDornSurface, isSirenIsleSurface } from './retail-dorn-surface.js';
 
 export const nativeDetailReveal = [3.15, 4.1];
 export function nativeViewport(width, height, center, radius, view) {
@@ -56,7 +56,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
     const regionShore = region.id === 'pandaria' ? atlas.base.regions.get(region.id)?.image : undefined;
     const places = includeZones ? targets.map(({ zone }) => activeChart(zone)) : [];
     places.push(...cities.filter(place => place.region === region.id));
-    return places.filter(place => place.image && place.kind !== 'portal' && !isDornSurface(region, place)).flatMap(place => {
+    return places.filter(place => place.image && place.kind !== 'portal' && !isDornSurface(region, place) && !isSirenIsleSurface(region, place)).flatMap(place => {
       const frame = localZoneChart(region, place);
       frame[0] = worldXNear(frame[0], centerX);
       const [x, y, w, h] = frame;
