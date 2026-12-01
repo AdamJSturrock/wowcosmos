@@ -63,3 +63,23 @@ if (previewRoot) {
   audio.addEventListener('loadedmetadata', syncTime);
   audio.addEventListener('timeupdate', syncTime);
 }
+
+const PENDING_TOUR_KEY = 'wowcosmos-pending-tour';
+
+document.addEventListener('click', event => {
+  const link = event.target?.closest?.('a[href*="tour="]');
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  try {
+    const url = new URL(link.href, location.href);
+    const tourId = url.searchParams.get('tour');
+    if (!tourId) return;
+    const stopId = url.searchParams.get('stop') || null;
+    const autoplay = url.searchParams.get('autoplay') !== '0';
+    sessionStorage.setItem(PENDING_TOUR_KEY, JSON.stringify({
+      tourId,
+      stopId,
+      autoplay,
+      at: Date.now(),
+    }));
+  } catch { /* ignore storage/URL errors */ }
+});

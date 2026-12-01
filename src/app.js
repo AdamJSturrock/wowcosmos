@@ -2234,24 +2234,61 @@ function readBrowserHistory() {
   if (cinematic.active) cinematic.stop();
   else readPath();
 }
+const PENDING_TOUR_KEY = 'wowcosmos-pending-tour';
+
+function readPendingDeepLinkTour() {
+  const params = new URLSearchParams(location.search);
+  const queryTourId = params.get('tour');
+  let stored = null;
+  try {
+    const raw = sessionStorage.getItem(PENDING_TOUR_KEY);
+    if (raw) {
+      sessionStorage.removeItem(PENDING_TOUR_KEY);
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.tourId === 'string' && Date.now() - Number(parsed.at || 0) < 30000) {
+        stored = parsed;
+      }
+    }
+  } catch { /* ignore storage errors */ }
+
+  if (queryTourId) {
+    return {
+      tourId: queryTourId,
+      stopId: params.get('stop') || null,
+      autoplay: params.get('autoplay') !== '0',
+      fromQuery: true,
+    };
+  }
+  if (stored) {
+    return {
+      tourId: stored.tourId,
+      stopId: typeof stored.stopId === 'string' ? stored.stopId : null,
+      autoplay: stored.autoplay !== false,
+      fromQuery: false,
+    };
+  }
+  return null;
+}
+
+const pendingDeepLinkTour = readPendingDeepLinkTour();
+
 setIndex(!indexOverlay.matches);
 window.addEventListener('popstate', readBrowserHistory);
 readPath();
 
-function launchDeepLinkTour() {
-  const params = new URLSearchParams(location.search);
-  const tourId = params.get('tour');
-  if (!tourId) return;
-  const stopId = params.get('stop') || null;
-  const autoplay = params.get('autoplay') !== '0';
-  params.delete('tour');
-  params.delete('stop');
-  params.delete('autoplay');
-  const nextSearch = params.toString() ? `?${params.toString()}` : '';
-  const cleaned = location.pathname + nextSearch + location.hash;
-  if (cleaned !== location.pathname + location.search + location.hash) {
-    history.replaceState(history.state, '', cleaned);
+function launchDeepLinkTour(launch) {
+  if (!launch?.tourId) return;
+  if (launch.fromQuery) {
+    const params = new URLSearchParams(location.search);
+    params.delete('tour');
+    params.delete('stop');
+    params.delete('autoplay');
+    const nextSearch = params.toString() ? `?${params.toString()}` : '';
+    const cleaned = location.pathname + nextSearch + location.hash;
+    if (cleaned !== location.pathname + location.search + location.hash) {
+      history.replaceState(history.state, '', cleaned);
+    }
   }
-  audioTours.startTour(tourId, stopId, { autoplay, fromDeepLink: true });
+  audioTours.startTour(launch.tourId, launch.stopId, { autoplay: launch.autoplay, fromDeepLink: true });
 }
-launchDeepLinkTour();
+launchDeepLinkTour(pendingDeepLinkTour);
