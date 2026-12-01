@@ -278,20 +278,27 @@
         <button id="cinematic-close" data-tour="exit" type="button" aria-label="Exit cinematic mode" title="Exit cinematic mode (Esc)">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
         </button>
-        <button id="cinematic-eras" type="button" aria-expanded="false" aria-controls="era-scroll">Change era</button>
+        <div class="tour-era-nav" role="group" aria-label="Expansion controls">
+          <button data-tour="prev-era" type="button" aria-label="Previous era" title="Previous era ([)">‹</button>
+          <button id="cinematic-eras" type="button" aria-expanded="false" aria-controls="era-scroll">Change era</button>
+          <button data-tour="next-era" type="button" aria-label="Next era" title="Next era (])">›</button>
+        </div>
         <div class="tour-dock">
           <div class="tour-caption" aria-live="polite" aria-atomic="true">
             <p id="cinematic-chapter"></p>
             <h2 id="cinematic-title"></h2>
             <p id="cinematic-caption"></p>
           </div>
-          <div class="tour-actions">
-            <button data-tour="previous" type="button" aria-label="Previous stop">‹</button>
-            <button data-tour="pause" type="button">Pause</button>
-            <button data-tour="next" type="button" aria-label="Next stop">›</button>
+          <div class="tour-actions" role="toolbar" aria-label="Cinematic playback">
+            <button data-tour="previous" type="button" aria-label="Previous stop" title="Previous stop (←)">‹</button>
+            <button data-tour="pause" type="button" title="Pause / Play (Space)">Pause</button>
+            <button data-tour="next" type="button" aria-label="Next stop" title="Next stop (→)">›</button>
+            <span class="tour-sep" role="separator" aria-orientation="vertical"></span>
+            <button data-tour="autoplay" type="button" aria-pressed="true" title="Auto-play across all expansions">All eras</button>
             <button data-tour="explore" type="button">Explore this stop</button>
           </div>
         </div>
+        <div class="tour-progress" aria-hidden="true"><span data-tour-progress></span></div>
       </div>
       <nav class="era-timeline" aria-label="Expansion timeline">
         <button id="cinematic-open" type="button" aria-label="Start cinematic mode" title="Start cinematic mode">

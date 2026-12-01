@@ -18,7 +18,7 @@ import {
 import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { createAudioTours } from './audio-tours.js';
-import { tourStops } from './cinematic-tour.js';
+import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
@@ -647,10 +647,16 @@ function translateStaticShell(locale) {
   setAttr('#cinematic-controls', 'aria-label', 'Cinematic tour');
   setAttr('#cinematic-close', 'aria-label', 'Exit cinematic mode');
   setAttr('#cinematic-close', 'title', 'Exit cinematic mode (Esc)');
+  setAttr('[data-tour="prev-era"]', 'aria-label', 'Previous era');
+  setAttr('[data-tour="prev-era"]', 'title', 'Previous era ([)');
   setText('#cinematic-eras', 'Change era');
+  setAttr('#cinematic-eras', 'aria-label', 'Change era');
+  setAttr('[data-tour="next-era"]', 'aria-label', 'Next era');
+  setAttr('[data-tour="next-era"]', 'title', 'Next era (])');
   setAttr('[data-tour="previous"]', 'aria-label', 'Previous stop');
   setText('[data-tour="pause"]', 'Pause');
   setAttr('[data-tour="next"]', 'aria-label', 'Next stop');
+  setText('[data-tour="autoplay"]', 'All eras');
   setText('[data-tour="explore"]', 'Explore this stop');
   setAttr('.era-timeline', 'aria-label', 'Expansion timeline');
   setAttr('#cinematic-open', 'aria-label', 'Start cinematic mode');
@@ -1556,7 +1562,15 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
   const { point, scale } = region ? focusFor(region, place) : { point: null, scale: 1 };
   const keepDetail = Boolean(!state.cinematic && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset);
   if (!marker) {
-    globe.focus(point, scale, fromWorlds, keepDetail, null, undefined, cinematicCut);
+    if (cinematicCut === 'glide') return ready;
+    const focusScale = state.cinematic && cinematicCut
+      ? cinematicScaleBand({
+        kind: !region ? 'world' : place && place.id !== region.id ? (place.kind === 'capital' ? 'city' : 'zone') : 'region',
+        region,
+        place,
+      }, scale, region ? displayMapRegion(region, place) : undefined).target
+      : scale;
+    globe.focus(point, focusScale, fromWorlds, keepDetail, null, undefined, cinematicCut);
     return ready;
   }
   const handoff = worldHandoff;
@@ -1854,17 +1868,25 @@ if (activeLocale !== 'en' && tourPauseButton) {
 }
 const cinematicTitle = document.querySelector('#cinematic-title');
 const tourCaption = document.querySelector('#cinematic-caption');
+const tourCaptionBox = document.querySelector('.tour-caption');
 const tourChapter = document.querySelector('#cinematic-chapter');
 const tourTransition = document.querySelector('.tour-fade');
 const fadeDuration = 500;
 const tourEras = document.querySelector('#cinematic-eras');
 let cinematicOrigin;
 let hasTourFrame;
+let lastTourShot;
 let tourFade;
+
+function syncTourEraLabel() {
+  if (!state.expansion) return;
+  tourEras.textContent = `${label(state.expansion.name)} · ${state.expansion.year}`;
+}
 
 function showTourEras(open) {
   workspace.toggleAttribute('data-tour-eras', open);
   tourEras.setAttribute('aria-expanded', open);
+  if (cinematic.active) cinematic.wakeControls();
 }
 tourEras.addEventListener('click', () => showTourEras(!workspace.hasAttribute('data-tour-eras')));
 
@@ -1896,20 +1918,31 @@ const cinematic = createCinematicMode({
     state.layoutEditing = false;
     mapShell.inert = true;
     hasTourFrame = false;
+    lastTourShot = undefined;
+    tourCaptionBox?.removeAttribute('data-swapping');
     cinematicTitle.textContent = '';
     tourChapter.textContent = '';
     tourCaption.textContent = '';
+    syncTourEraLabel();
   },
   onPause(paused) {
     globe.pauseCinematic(paused);
     worldsScene.pauseCinematic(paused);
   },
+  onEraStep(direction, { fromBoundary } = {}) {
+    const nextEra = adjacentExpansion(state.expansion, direction);
+    showTourEras(false);
+    cinematic.select(cinematicShots(nextEra), fromBoundary && direction < 0 ? -1 : 0);
+    return true;
+  },
   onStop(explore) {
     const origin = cinematicOrigin;
     cinematicOrigin = undefined;
+    lastTourShot = undefined;
     tourFade?.cancel();
     tourFade = undefined;
     tourTransition.style.opacity = '';
+    tourCaptionBox?.removeAttribute('data-swapping');
     stopTourDrift();
     showTourEras(false);
     state.cinematic = false;
@@ -1935,6 +1968,36 @@ const cinematic = createCinematicMode({
   async playShot(shot, { index, count, reducedMotion, signal, shown, paused }) {
     if (tourFade) await tourFade.finished.catch(() => {});
     if (signal.aborted) return;
+    const prevKey = cinematicSurfaceKey(lastTourShot, displayMapRegion);
+    const nextKey = cinematicSurfaceKey(shot, displayMapRegion);
+    const sameEdition = (expansionById.get(lastTourShot?.expansionId)?.edition || 'retail') ===
+      (expansionById.get(shot.expansionId)?.edition || 'retail');
+    const canGlide = Boolean(
+      hasTourFrame && !reducedMotion && lastTourShot && sameEdition &&
+      prevKey === nextKey && !nextKey.startsWith('standalone:') && nextKey !== 'worlds' &&
+      tourTransition.style.opacity !== '1',
+    );
+    if (canGlide) {
+      tourCaptionBox?.setAttribute('data-swapping', '');
+      const loading = readPath(true, shot.path, 'glide');
+      const ready = await waitForCinematicMap(loading, signal);
+      if (signal.aborted) return;
+      const region = state.catalog.regionById.get(state.region);
+      const place = currentPlace();
+      const { point, scale } = region ? focusFor(region, place) : { point: null, scale: 1 };
+      syncTourEraLabel();
+      tourChapter.textContent = uiFmt('tourChapter', (era, n, total) => `${era} · ${n} of ${total}`, label(state.expansion.name), index + 1, count);
+      cinematicTitle.textContent = label(shot.name);
+      tourCaption.textContent = label(shot.caption);
+      tourCaptionBox?.removeAttribute('data-swapping');
+      if (ready) {
+        globe.cinematicGlide(point, scale, shot, shot.duration + 160, paused());
+      }
+      lastTourShot = shot;
+      hasTourFrame = true;
+      if (!signal.aborted) shown();
+      return;
+    }
     if (!reducedMotion && hasTourFrame && tourTransition.style.opacity !== '1') {
       // Keep the outgoing renderer live until the scene is fully covered.
       await fadeTourFrame(1);
@@ -1950,6 +2013,7 @@ const cinematic = createCinematicMode({
       if (detail) await waitForCinematicMap(detail, signal, 1000);
       if (signal.aborted) return;
     }
+    syncTourEraLabel();
     tourChapter.textContent = uiFmt('tourChapter', (era, n, total) => `${era} · ${n} of ${total}`, label(state.expansion.name), index + 1, count);
     cinematicTitle.textContent = label(shot.name);
     tourCaption.textContent = label(shot.caption);
@@ -1958,6 +2022,7 @@ const cinematic = createCinematicMode({
       if (state.worlds) worldsScene.cinematicDrift(shot, duration, paused());
       else globe.cinematicDrift(shot, duration, paused());
     }
+    lastTourShot = shot;
     hasTourFrame = true;
     if (tourTransition.style.opacity === '1') await fadeTourFrame(0);
     if (!signal.aborted) shown();
