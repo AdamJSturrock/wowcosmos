@@ -52,7 +52,7 @@ export const audioTours = [
         placeId: 'tirisfal-glades',
         route: '#retail/eastern-kingdoms/tirisfal-glades',
         audio: '/src/audio-tours/arthas-menethil-tirisfal-golden-heir.mp3',
-        narration: 'Before the plague withered a single leaf, Tirisfal Glades was the emerald crown of humanity. Along its quiet lanes rode young Prince Arthas Menethil: headstrong, fiercely loyal, and desperate to prove himself worthy of King Terenas’s throne. Trained in the Light by Uther the Lightbringer and sharpened in steel by Muradin Bronzebeard, Arthas saw the world in clean lines of duty and justice. When his beloved steed Invincible died in a winter accident he could not prevent, a quiet dread took root in the prince: the fear that love without absolute power would always end in helplessness. That fear would one day cost him his soul.',
+        narration: 'Arthas Menethil: The Fall of a Prince, an audio tour by WoWCosmos. Before the plague withered a single leaf, Tirisfal Glades was the emerald crown of humanity. Along its quiet lanes rode young Prince Arthas Menethil: headstrong, fiercely loyal, and desperate to prove himself worthy of King Terenas’s throne. Trained in the Light by Uther the Lightbringer and sharpened in steel by Muradin Bronzebeard, Arthas saw the world in clean lines of duty and justice. When his beloved steed Invincible died in a winter accident he could not prevent, a quiet dread took root in the prince: the fear that love without absolute power would always end in helplessness. That fear would one day cost him his soul.',
       },
       {
         id: 'andorhal-cursed-grain',
@@ -170,7 +170,7 @@ export const audioTours = [
         placeId: 'ironforge',
         route: '#retail/eastern-kingdoms/dun-morogh/ironforge',
         audio: '/src/audio-tours/bronzebeard-legacy-ironforge-mountain-hearth.mp3',
-        narration: 'Welcome to the beating heart of Khaz Modan, where the snows of Dun Morogh give way to the roar of the Great Forge. Carved straight into the volcanic belly of the mountain, Ironforge has stood for centuries as the unbreakable anvil of the dwarven clans. Here, three brothers of House Bronzebeard grew up beside the glowing embers: Magni, the eldest, steady as granite and born to wear the crown; Muradin, fierce of axe and quick to laugh in the teeth of danger; and young Brann, who would rather dig through a buried titan vault than sit through a single royal banquet. Together, their choices would reshape dwarven history across the entire world.',
+        narration: 'The Bronzebeards & The Hammer of Khaz Modan, an audio tour by WoWCosmos. Welcome to the beating heart of Khaz Modan, where the snows of Dun Morogh give way to the roar of the Great Forge. Carved straight into the volcanic belly of the mountain, Ironforge has stood for centuries as the unbreakable anvil of the dwarven clans. Here, three brothers of House Bronzebeard grew up beside the glowing embers: Magni, the eldest, steady as granite and born to wear the crown; Muradin, fierce of axe and quick to laugh in the teeth of danger; and young Brann, who would rather dig through a buried titan vault than sit through a single royal banquet. Together, their choices would reshape dwarven history across the entire world.',
       },
       {
         id: 'war-of-three-hammers',
@@ -269,7 +269,7 @@ export const audioTours = [
         placeId: 'eversong-woods',
         route: '#retail/quelthalas/eversong-woods',
         audio: '/src/audio-tours/sylvanas-windrunner-eversong-ranger-general.mp3',
-        narration: 'Beneath the eternal autumn canopy of Eversong Woods, Sylvanas Windrunner once stood as Quel’Thalas’s fiercest shield. When Arthas’s Scourge marched north toward Silvermoon, she outmaneuvered the undead at every river and gate, buying her people precious hours with bow and guile. For her defiance, Arthas refused her a warrior’s death. Running her through with Frostmourne, he tore her soul from her body and bound her as a shrieking banshee, forcing the proudest defender of the high elves to watch her own homeland burn.',
+        narration: 'Sylvanas Windrunner: Ranger-General to the Maw, an audio tour by WoWCosmos. Beneath the eternal autumn canopy of Eversong Woods, Sylvanas Windrunner once stood as Quel’Thalas’s fiercest shield. When Arthas’s Scourge marched north toward Silvermoon, she outmaneuvered the undead at every river and gate, buying her people precious hours with bow and guile. For her defiance, Arthas refused her a warrior’s death. Running her through with Frostmourne, he tore her soul from her body and bound her as a shrieking banshee, forcing the proudest defender of the high elves to watch her own homeland burn.',
       },
       {
         id: 'undercity-forsaken-birth',
@@ -368,7 +368,7 @@ export const audioTours = [
         placeId: 'frostfire-ridge',
         route: '#retail/draenor/frostfire-ridge',
         audio: '/src/audio-tours/thrall-son-of-frostwolf-frostfire-frostwolf-blood.mp3',
-        narration: 'Before he was ever called Thrall, his story began in the volcanic snows of Draenor’s Frostfire Ridge. Here the noble Frostwolf clan, led by Durotan and Draka, refused to drink the demon blood of Mannoroth that corrupted the rest of the orcish Horde. Exiled for their defiance, Durotan and Draka were murdered by Gul’dan’s assassins shortly after crossing to Azeroth, leaving their newborn son Go’el crying in the forest beside his parents’ bodies, unaware of the proud heritage running in his veins.',
+        narration: 'Thrall: Son of Frostwolf, an audio tour by WoWCosmos. Before he was ever called Thrall, his story began in the volcanic snows of Draenor’s Frostfire Ridge. Here the noble Frostwolf clan, led by Durotan and Draka, refused to drink the demon blood of Mannoroth that corrupted the rest of the orcish Horde. Exiled for their defiance, Durotan and Draka were murdered by Gul’dan’s assassins shortly after crossing to Azeroth, leaving their newborn son Go’el crying in the forest beside his parents’ bodies, unaware of the proud heritage running in his veins.',
       },
       {
         id: 'hillsbrad-durnholde',
@@ -466,7 +466,7 @@ export const audioTours = [
         placeId: 'stormwind-city',
         route: '#retail/eastern-kingdoms/elwynn-forest/stormwind-city',
         audio: '/src/audio-tours/anduin-wrynn-stormwind-boy-king.mp3',
-        narration: 'In the sunlit halls of Stormwind Keep, young Anduin Wrynn grew up in the shadow of a fierce warrior father, King Varian. While Stormwind expected another blade-swinging champion, Anduin turned instead to diplomacy, compassion, and the healing Light under Prophet Velen. Even as a boy forced to hold the throne during his father’s abduction, he believed peace was worth risking his pride, a conviction that would be tested by every war to come.',
+        narration: 'Anduin Wrynn: The Lion’s Burden, an audio tour by WoWCosmos. In the sunlit halls of Stormwind Keep, young Anduin Wrynn grew up in the shadow of a fierce warrior father, King Varian. While Stormwind expected another blade-swinging champion, Anduin turned instead to diplomacy, compassion, and the healing Light under Prophet Velen. Even as a boy forced to hold the throne during his father’s abduction, he believed peace was worth risking his pride, a conviction that would be tested by every war to come.',
       },
       {
         id: 'pandaria-divine-bell',
@@ -555,7 +555,7 @@ export const audioTours = [
         placeId: 'the-maelstrom',
         route: '#retail/the-maelstrom',
         audio: '/src/audio-tours/illidan-stormrage-maelstrom-amber-eyes.mp3',
-        narration: 'Ten thousand years ago, beside the shimmering Well of Eternity that now churns as the Maelstrom, two night elf twins chose opposite destinies. While Malfurion embraced druidism, amber-eyed Illidan craved the raw arcane power needed to save his people, and win Tyrande’s heart. When the Burning Legion invaded, Illidan feigned loyalty to Sargeras himself, letting the dark titan burn out his eyes and replace them with fel sight so he could steal the Demon Soul and turn the Legion’s own magic against it.',
+        narration: 'Illidan Stormrage: The Betrayer, an audio tour by WoWCosmos. Ten thousand years ago, beside the shimmering Well of Eternity that now churns as the Maelstrom, two night elf twins chose opposite destinies. While Malfurion embraced druidism, amber-eyed Illidan craved the raw arcane power needed to save his people, and win Tyrande’s heart. When the Burning Legion invaded, Illidan feigned loyalty to Sargeras himself, letting the dark titan burn out his eyes and replace them with fel sight so he could steal the Demon Soul and turn the Legion’s own magic against it.',
       },
       {
         id: 'hyjal-second-well',
@@ -643,7 +643,7 @@ export const audioTours = [
         placeId: 'tirisfal-glades',
         route: '#retail/eastern-kingdoms/tirisfal-glades',
         audio: '/src/audio-tours/fall-of-lordaeron-tirisfal-crownlands.mp3',
-        narration: 'Welcome to Tirisfal Glades, once the proud green heart of Lordaeron. Before the Third War, its quiet roads and bell towers anchored humanity’s mightiest northern realm. Yet beneath these misty woods, whispered rumors of a strange blight in the border towns marked the first shadow of a catastrophe that would break an empire.',
+        narration: 'The Fall of Lordaeron & The Scourge, an audio tour by WoWCosmos. Welcome to Tirisfal Glades, once the proud green heart of Lordaeron. Before the Third War, its quiet roads and bell towers anchored humanity’s mightiest northern realm. Yet beneath these misty woods, whispered rumors of a strange blight in the border towns marked the first shadow of a catastrophe that would break an empire.',
       },
       {
         id: 'andorhal-plague',
@@ -706,7 +706,7 @@ export const audioTours = [
         placeId: 'the-maelstrom',
         route: '#retail/the-maelstrom',
         audio: '/src/audio-tours/ancient-kalimdor-maelstrom-scar.mp3',
-        narration: 'Ten millennia ago, no sea divided Azeroth; only one vast supercontinent ringed the glowing Well of Eternity. When Queen Azshara and her Highborne tried to summon the Burning Legion through its waters, the resulting implosion tore the planet apart. Today, the endless vortex of the Maelstrom marks the sunken grave of that ancient age.',
+        narration: 'Ancient Kalimdor & The Sundering, an audio tour by WoWCosmos. Ten millennia ago, no sea divided Azeroth; only one vast supercontinent ringed the glowing Well of Eternity. When Queen Azshara and her Highborne tried to summon the Burning Legion through its waters, the resulting implosion tore the planet apart. Today, the endless vortex of the Maelstrom marks the sunken grave of that ancient age.',
       },
       {
         id: 'kalimdor-surviving',
@@ -769,7 +769,7 @@ export const audioTours = [
         placeId: 'blasted-lands',
         route: '#retail/eastern-kingdoms/blasted-lands',
         audio: '/src/audio-tours/stormwind-first-war-dark-portal.mp3',
-        narration: 'Before war scorched its earth crimson, this basin was a quiet wetland known as the Black Morass. Here, the Dark Portal tore open between worlds, allowing the fel-driven orcish Horde to pour out of dying Draenor. With that first thunderous march, Azeroth’s age of isolated kingdoms ended forever.',
+        narration: 'Stormwind & The First War, an audio tour by WoWCosmos. Before war scorched its earth crimson, this basin was a quiet wetland known as the Black Morass. Here, the Dark Portal tore open between worlds, allowing the fel-driven orcish Horde to pour out of dying Draenor. With that first thunderous march, Azeroth’s age of isolated kingdoms ended forever.',
       },
       {
         id: 'karazhan-shadow',
@@ -823,7 +823,7 @@ export const audioTours = [
         placeId: 'hellfire-peninsula',
         route: '#retail/outland/hellfire-peninsula',
         audio: '/src/audio-tours/shattered-outland-hellfire-stair-of-destiny.mp3',
-        narration: 'Step through the Dark Portal and the sky itself announces that you have left Azeroth behind. Once the verdant jungle of Tanaan, Hellfire Peninsula was scorched into cracked red dust when Ner’zhul tore open too many dimensional rifts and blew Draenor apart. Beneath the swirling violet aurora of the Twisting Nether, the Path of Glory, paved with draenei bones, still leads toward Hellfire Citadel, where pit lord Magtheridon’s blood fueled Illidan’s fel orcs and where Alliance and Horde veterans first returned to hold the line.',
+        narration: 'Outland: The Shattered Remnant of Draenor, an audio tour by WoWCosmos. Step through the Dark Portal and the sky itself announces that you have left Azeroth behind. Once the verdant jungle of Tanaan, Hellfire Peninsula was scorched into cracked red dust when Ner’zhul tore open too many dimensional rifts and blew Draenor apart. Beneath the swirling violet aurora of the Twisting Nether, the Path of Glory, paved with draenei bones, still leads toward Hellfire Citadel, where pit lord Magtheridon’s blood fueled Illidan’s fel orcs and where Alliance and Horde veterans first returned to hold the line.',
       },
       {
         id: 'zangarmarsh-coilfang',
@@ -897,7 +897,7 @@ export const audioTours = [
         placeId: 'borean-tundra',
         route: '#retail/northrend/borean-tundra',
         audio: '/src/audio-tours/northrend-frozen-roof-borean-tundra-nexus.mp3',
-        narration: 'Across Northrend’s windswept western coast stretch the steaming geysers and icy flats of Borean Tundra. Here Alliance and Horde expeditions built their twin beachheads against the Scourge, only to find a second crisis raging offshore at Coldarra, where the mad blue Dragon Aspect Malygos redirected Azeroth’s ley lines to strip arcane magic from reckless mortals.',
+        narration: 'Northrend: The Frozen Roof of Azeroth, an audio tour by WoWCosmos. Across Northrend’s windswept western coast stretch the steaming geysers and icy flats of Borean Tundra. Here Alliance and Horde expeditions built their twin beachheads against the Scourge, only to find a second crisis raging offshore at Coldarra, where the mad blue Dragon Aspect Malygos redirected Azeroth’s ley lines to strip arcane magic from reckless mortals.',
       },
       {
         id: 'howling-fjord-vrykul',
@@ -971,7 +971,7 @@ export const audioTours = [
         placeId: 'the-jade-forest',
         route: '#retail/pandaria/the-jade-forest',
         audio: '/src/audio-tours/pandaria-mists-jade-forest-arrival.mp3',
-        narration: 'When the Cataclysm parted Emperor Shaohao’s ten-thousand-year veil of mist, Alliance and Horde warships crashed straight into the bamboo valleys of the Jade Forest. Their bitter clash awakened the Sha, manifestations of doubt, anger, and hatred left behind by the slain Old God Y’Shaarj, forcing outsiders to confront the cost of their own war.',
+        narration: 'Pandaria: Beyond the Parted Mists, an audio tour by WoWCosmos. When the Cataclysm parted Emperor Shaohao’s ten-thousand-year veil of mist, Alliance and Horde warships crashed straight into the bamboo valleys of the Jade Forest. Their bitter clash awakened the Sha, manifestations of doubt, anger, and hatred left behind by the slain Old God Y’Shaarj, forcing outsiders to confront the cost of their own war.',
       },
       {
         id: 'four-winds-hearth',
@@ -1045,7 +1045,7 @@ export const audioTours = [
         placeId: 'azsuna',
         route: '#retail/broken-isles/azsuna',
         audio: '/src/audio-tours/broken-isles-legion-azsuna-sunken-empire.mp3',
-        narration: 'Before the Sundering, Azsuna was a jewel of the ancient night elf empire. Today its crumbling marble academies are haunted by cursed Highborne spirits, trapped in undeath by Queen Azshara’s wrath after Prince Farondis dared defy her pact with the Burning Legion.',
+        narration: 'The Broken Isles & The Burning Legion, an audio tour by WoWCosmos. Before the Sundering, Azsuna was a jewel of the ancient night elf empire. Today its crumbling marble academies are haunted by cursed Highborne spirits, trapped in undeath by Queen Azshara’s wrath after Prince Farondis dared defy her pact with the Burning Legion.',
       },
       {
         id: 'valsharah-dreamway',
@@ -1119,7 +1119,7 @@ export const audioTours = [
         placeId: 'tiragarde-sound',
         route: '#retail/kul-tiras/tiragarde-sound',
         audio: '/src/audio-tours/great-sea-empires-tiragarde-boralus.mp3',
-        narration: 'Carved from salt spray and oak timber, Tiragarde Sound is the proud maritime heart of Kul Tiras. From the bustling canals of Boralus, Lord Admiral Katherine Proudmoore governed a nation of sea-captains estranged from the Alliance, until her daughter Jaina returned to face her past and reunite the Kul Tiran fleet.',
+        narration: 'Kul Tiras & Zandalar: Empires of the Great Sea, an audio tour by WoWCosmos. Carved from salt spray and oak timber, Tiragarde Sound is the proud maritime heart of Kul Tiras. From the bustling canals of Boralus, Lord Admiral Katherine Proudmoore governed a nation of sea-captains estranged from the Alliance, until her daughter Jaina returned to face her past and reunite the Kul Tiran fleet.',
       },
       {
         id: 'drustvar-heartsbane',
@@ -1193,7 +1193,7 @@ export const audioTours = [
         placeId: 'the-waking-shores',
         route: '#retail/dragon-isles/the-waking-shores',
         audio: '/src/audio-tours/dragon-isles-awakening-waking-shores-beacon.mp3',
-        narration: 'Hidden behind elemental mists since the Great Sundering, the Dragon Isles awoke when a stone watcher relit the beacon of Tyrhold. On the volcanic beaches of the Waking Shores, red and black dragons returned to their ancient Lifepools and Obsidian Citadel, only to face the newly freed Primal Incarnates who despised titan order.',
+        narration: 'The Dragon Isles: Return of the Aspects, an audio tour by WoWCosmos. Hidden behind elemental mists since the Great Sundering, the Dragon Isles awoke when a stone watcher relit the beacon of Tyrhold. On the volcanic beaches of the Waking Shores, red and black dragons returned to their ancient Lifepools and Obsidian Citadel, only to face the newly freed Primal Incarnates who despised titan order.',
       },
       {
         id: 'ohnahran-plains-centaur',
@@ -1257,7 +1257,7 @@ export const audioTours = [
         placeId: 'isle-of-dorn',
         route: '#retail/khaz-algar/isle-of-dorn',
         audio: '/src/audio-tours/khaz-algar-worldsoul-isle-of-dorn-dornogal.mp3',
-        narration: 'Far off Kalimdor’s western waves rises the storm-washed Isle of Dorn, crown of the hidden realm of Khaz Algar. Carved in warm sandstone and brass, Dornogal is home to the titan-forged Earthen, stone kin who guarded the giant shaft of the Coreway for eons while the rest of Azeroth never knew they existed.',
+        narration: 'Khaz Algar & The Worldsoul Beneath, an audio tour by WoWCosmos. Far off Kalimdor’s western waves rises the storm-washed Isle of Dorn, crown of the hidden realm of Khaz Algar. Carved in warm sandstone and brass, Dornogal is home to the titan-forged Earthen, stone kin who guarded the giant shaft of the Coreway for eons while the rest of Azeroth never knew they existed.',
       },
       {
         id: 'ringing-deeps-furnaces',
@@ -1321,7 +1321,7 @@ export const audioTours = [
         placeId: 'oribos',
         route: '#retail/shadowlands/oribos',
         audio: '/src/audio-tours/realms-of-death-and-elements-oribos-eternal-city.mp3',
-        narration: 'Beyond the shattered sky of Icecrown floats Oribos, the Eternal City at the crossroads of the Shadowlands. For countless ages, every mortal soul passed through its glowing rings to be judged by the Arbiter and sent to the afterlife they earned, until the Jailer broke the cycle and starved the realms of anima.',
+        narration: 'Shadowlands & The Elemental Planes, an audio tour by WoWCosmos. Beyond the shattered sky of Icecrown floats Oribos, the Eternal City at the crossroads of the Shadowlands. For countless ages, every mortal soul passed through its glowing rings to be judged by the Arbiter and sent to the afterlife they earned, until the Jailer broke the cycle and starved the realms of anima.',
       },
       {
         id: 'bastion-kyrian',
@@ -1394,7 +1394,7 @@ export const audioTours = [
         placeId: 'krokuun',
         route: '#retail/argus/krokuun',
         audio: '/src/audio-tours/great-dark-beyond-argus-krokuun.mp3',
-        narration: 'Once a dazzling utopia of eredar scholars, Argus was twisted into the Burning Legion’s fel-cracked seat of power when Kil’jaeden and Archimonde accepted Sargeras’s bargain. Landing in the smoking canyons of Krokuun aboard the draenei starship Vindicaar, Prophet Velen returned home after twenty-five thousand years in exile.',
+        narration: 'Argus, Draenor & The Great Dark Beyond, an audio tour by WoWCosmos. Once a dazzling utopia of eredar scholars, Argus was twisted into the Burning Legion’s fel-cracked seat of power when Kil’jaeden and Archimonde accepted Sargeras’s bargain. Landing in the smoking canyons of Krokuun aboard the draenei starship Vindicaar, Prophet Velen returned home after twenty-five thousand years in exile.',
       },
       {
         id: 'argus-eredath',
@@ -1468,7 +1468,7 @@ export const audioTours = [
         placeId: 'elwynn-forest',
         route: '#classic/eastern-kingdoms/elwynn-forest',
         audio: '/src/audio-tours/expansion-classic-stormwind-uneasy-peace.mp3',
-        narration: 'Four years after the mortal races defeated Archimonde at Mount Hyjal, Azeroth stood poised on an uneasy peace. Across the sea, Thrall’s New Horde raised the red walls of Orgrimmar while the Forsaken clung to ruined Lordaeron. In Stormwind, young Anduin Wrynn ruled in his missing father’s stead, unaware that his trusted adviser Lady Katrana Prestor was in truth the black dragon Onyxia. From the Defias Brotherhood in Westfall to covert wars in Alterac and Ashenvale, a new generation of adventurers answered the call to arms.',
+        narration: 'Classic: A World Reborn in Conflict, an audio tour by WoWCosmos. Four years after the mortal races defeated Archimonde at Mount Hyjal, Azeroth stood poised on an uneasy peace. Across the sea, Thrall’s New Horde raised the red walls of Orgrimmar while the Forsaken clung to ruined Lordaeron. In Stormwind, young Anduin Wrynn ruled in his missing father’s stead, unaware that his trusted adviser Lady Katrana Prestor was in truth the black dragon Onyxia. From the Defias Brotherhood in Westfall to covert wars in Alterac and Ashenvale, a new generation of adventurers answered the call to arms.',
       },
       {
         id: 'blackrock-mountain-flames',
@@ -1541,7 +1541,7 @@ export const audioTours = [
         placeId: 'hellfire-peninsula',
         route: '#retail/outland/hellfire-peninsula',
         audio: '/src/audio-tours/expansion-burning-crusade-hellfire-portal-march.mp3',
-        narration: 'Stepping through the reopened Dark Portal, heroes beheld the shattered remains of Draenor floating in the Twisting Nether. On the scorched plains of Hellfire Peninsula, Alliance and Horde, newly joined by the refugee Draenei and the magic-starved Blood Elves, forged strongholds at Honor Hold and Thrallmar. Above them loomed Hellfire Citadel, where Kargath Bladefist and his Fel Orcs drained the blood of the captive pit lord Magtheridon to fuel Illidan Stormrage’s growing army.',
+        narration: 'The Burning Crusade: Beyond the Dark Portal, an audio tour by WoWCosmos. Stepping through the reopened Dark Portal, heroes beheld the shattered remains of Draenor floating in the Twisting Nether. On the scorched plains of Hellfire Peninsula, Alliance and Horde, newly joined by the refugee Draenei and the magic-starved Blood Elves, forged strongholds at Honor Hold and Thrallmar. Above them loomed Hellfire Citadel, where Kargath Bladefist and his Fel Orcs drained the blood of the captive pit lord Magtheridon to fuel Illidan Stormrage’s growing army.',
       },
       {
         id: 'karazhan-ivory-tower',
@@ -1614,7 +1614,7 @@ export const audioTours = [
         placeId: 'howling-fjord',
         route: '#retail/northrend/howling-fjord',
         audio: '/src/audio-tours/expansion-wrath-northrend-landfall.mp3',
-        narration: 'After years of frozen slumber, Arthas Menethil opened his ice-blue eyes atop Icecrown and unleashed a fresh Scourge invasion across Stormwind and Orgrimmar. In the Plaguelands, his own Knights of the Ebon Blade broke free from his will at Light’s Hope Chapel, uniting under Highlord Darion Mograine. Soon after, Alliance and Horde armadas cut through the mist into Howling Fjord and Borean Tundra, pushing inland past giant vrykul clans and ancient nerubian tunnels toward the heart of Northrend.',
+        narration: 'Wrath of the Lich King: The Frozen Throne, an audio tour by WoWCosmos. After years of frozen slumber, Arthas Menethil opened his ice-blue eyes atop Icecrown and unleashed a fresh Scourge invasion across Stormwind and Orgrimmar. In the Plaguelands, his own Knights of the Ebon Blade broke free from his will at Light’s Hope Chapel, uniting under Highlord Darion Mograine. Soon after, Alliance and Horde armadas cut through the mist into Howling Fjord and Borean Tundra, pushing inland past giant vrykul clans and ancient nerubian tunnels toward the heart of Northrend.',
       },
       {
         id: 'wrathgate-betrayal',
@@ -1687,7 +1687,7 @@ export const audioTours = [
         placeId: 'deepholm',
         route: '#retail/deepholm',
         audio: '/src/audio-tours/expansion-cataclysm-deathwing-shatters-world.mp3',
-        narration: 'Driven mad by Old God whispers, the fallen Earth-Warder Neltharion, now Deathwing the Destroyer, shattered the World Pillar inside Deepholm and tore straight into Azeroth. Tidal waves drowned coastlines, the Barrens split in two, and molten scars burned across Stormwind’s towers. As the cursed Worgen of Gilneas joined the Alliance and the displaced Goblins of Kezan rallied to Garrosh Hellscream’s Horde, Thrall stepped down as Warchief to join the Earthen Ring in mending the collapsing elemental barrier.',
+        narration: 'Cataclysm: The Shattering of Azeroth, an audio tour by WoWCosmos. Driven mad by Old God whispers, the fallen Earth-Warder Neltharion, now Deathwing the Destroyer, shattered the World Pillar inside Deepholm and tore straight into Azeroth. Tidal waves drowned coastlines, the Barrens split in two, and molten scars burned across Stormwind’s towers. As the cursed Worgen of Gilneas joined the Alliance and the displaced Goblins of Kezan rallied to Garrosh Hellscream’s Horde, Thrall stepped down as Warchief to join the Earthen Ring in mending the collapsing elemental barrier.',
       },
       {
         id: 'vashjir-and-uldum-elements',
@@ -1760,7 +1760,7 @@ export const audioTours = [
         placeId: 'the-jade-forest',
         route: '#retail/pandaria/the-jade-forest',
         audio: '/src/audio-tours/expansion-mists-jade-forest-shipwreck.mp3',
-        narration: 'In the aftermath of Garrosh Hellscream’s mana-bomb destruction of Theramore, a naval battle between Alliance and Horde fleets crashed onto a legendary continent hidden for ten thousand years. Stepping ashore in the Jade Forest, outsiders brought their bitter hatred with them, awakening the Sha, physical manifestations of negative emotion left behind by a slain Old God. When battle shattered the towering statue of the Jade Serpent, the Sha of Doubt burst free, teaching both factions that war itself carried a monstrous price.',
+        narration: 'Mists of Pandaria: Shadows of the Empire, an audio tour by WoWCosmos. In the aftermath of Garrosh Hellscream’s mana-bomb destruction of Theramore, a naval battle between Alliance and Horde fleets crashed onto a legendary continent hidden for ten thousand years. Stepping ashore in the Jade Forest, outsiders brought their bitter hatred with them, awakening the Sha, physical manifestations of negative emotion left behind by a slain Old God. When battle shattered the towering statue of the Jade Serpent, the Sha of Doubt burst free, teaching both factions that war itself carried a monstrous price.',
       },
       {
         id: 'dread-wastes-mantid-mogu',
@@ -1833,7 +1833,7 @@ export const audioTours = [
         placeId: 'tanaan-jungle',
         route: '#retail/draenor/tanaan-jungle',
         audio: '/src/audio-tours/expansion-warlords-tanaan-iron-horde.mp3',
-        narration: 'Arriving in Draenor’s past, Garrosh Hellscream warned his father Grommash against Gul’dan’s demonic bargain. Together they slew the pit lord Mannoroth and forged the Iron Horde, uniting the legendary orc warlords with modern siege engines behind a blazing crimson Dark Portal. Archmage Khadgar led a desperate strike team through the gateway into Tanaan Jungle, freeing captive shadow-council prisoners to collapse the portal from within and stranding Azeroth’s vanguard on a wild, unbroken world.',
+        narration: 'Warlords of Draenor: The Iron Tide, an audio tour by WoWCosmos. Arriving in Draenor’s past, Garrosh Hellscream warned his father Grommash against Gul’dan’s demonic bargain. Together they slew the pit lord Mannoroth and forged the Iron Horde, uniting the legendary orc warlords with modern siege engines behind a blazing crimson Dark Portal. Archmage Khadgar led a desperate strike team through the gateway into Tanaan Jungle, freeing captive shadow-council prisoners to collapse the portal from within and stranding Azeroth’s vanguard on a wild, unbroken world.',
       },
       {
         id: 'frostfire-and-shadowmoon-allies',
@@ -1906,7 +1906,7 @@ export const audioTours = [
         placeId: 'broken-shore',
         route: '#retail/broken-isles/broken-shore',
         audio: '/src/audio-tours/expansion-legion-broken-shore-disaster.mp3',
-        narration: 'Guided by Kil’jaeden’s whispers, alternate Gul’dan reached the Tomb of Sargeras on the Broken Shore and tore open the largest Burning Legion portal Azeroth had ever seen. Alliance and Horde fleets rushed to close it, only to walk into a devastating trap. Warchief Vol’jin fell mortally wounded, naming Sylvanas Windrunner his successor, while King Varian Wrynn leaped from his gunship to buy his people time, sacrificing himself in emerald flame as Class Order Halls rallied around legendary Artifact weapons.',
+        narration: 'Legion: Return of the Burning Shadow, an audio tour by WoWCosmos. Guided by Kil’jaeden’s whispers, alternate Gul’dan reached the Tomb of Sargeras on the Broken Shore and tore open the largest Burning Legion portal Azeroth had ever seen. Alliance and Horde fleets rushed to close it, only to walk into a devastating trap. Warchief Vol’jin fell mortally wounded, naming Sylvanas Windrunner his successor, while King Varian Wrynn leaped from his gunship to buy his people time, sacrificing himself in emerald flame as Class Order Halls rallied around legendary Artifact weapons.',
       },
       {
         id: 'pillars-and-emerald-nightmare',
@@ -1979,7 +1979,7 @@ export const audioTours = [
         placeId: 'darkshore',
         route: '#retail/kalimdor/darkshore',
         audio: '/src/audio-tours/expansion-battle-for-azeroth-teldrassil-and-lordaeron.mp3',
-        narration: 'Fearing that golden Azerite would tip the balance of power forever, Warchief Sylvanas Windrunner marched the Horde through Ashenvale and Darkshore. On the coast, she gave an unthinkable order: catapults loosed fire into the boughs of Teldrassil, reducing the Night Elves’ World Tree home to ash. King Anduin Wrynn answered with a massive siege on the Ruins of Lordaeron, only for Sylvanas to drown her own capital in blight and slip away, plunging both factions into the Fourth War.',
+        narration: 'Battle for Azeroth: The Fourth War, an audio tour by WoWCosmos. Fearing that golden Azerite would tip the balance of power forever, Warchief Sylvanas Windrunner marched the Horde through Ashenvale and Darkshore. On the coast, she gave an unthinkable order: catapults loosed fire into the boughs of Teldrassil, reducing the Night Elves’ World Tree home to ash. King Anduin Wrynn answered with a massive siege on the Ruins of Lordaeron, only for Sylvanas to drown her own capital in blight and slip away, plunging both factions into the Fourth War.',
       },
       {
         id: 'kultiras-and-zandalar-fleets',
@@ -2052,7 +2052,7 @@ export const audioTours = [
         placeId: 'icecrown',
         route: '#retail/northrend/icecrown',
         audio: '/src/audio-tours/expansion-shadowlands-icecrown-veil-shattered.mp3',
-        narration: 'Climbing alone to the Frozen Throne atop Icecrown Citadel, Sylvanas Windrunner battled Bolvar Fordragon and stripped the Helm of Domination from his brow. Rather than wear it, she wrenched the crown in two, ripping open the sky between life and death. Winged Mawsworn poured through the rift to abduct Jaina, Thrall, Baine, and Anduin Wrynn, forcing Azeroth’s heroes to step beyond the veil into the infinite afterlives of the Shadowlands.',
+        narration: 'Shadowlands: Beyond the Shattered Veil, an audio tour by WoWCosmos. Climbing alone to the Frozen Throne atop Icecrown Citadel, Sylvanas Windrunner battled Bolvar Fordragon and stripped the Helm of Domination from his brow. Rather than wear it, she wrenched the crown in two, ripping open the sky between life and death. Winged Mawsworn poured through the rift to abduct Jaina, Thrall, Baine, and Anduin Wrynn, forcing Azeroth’s heroes to step beyond the veil into the infinite afterlives of the Shadowlands.',
       },
       {
         id: 'oribos-and-four-covenants',
@@ -2125,7 +2125,7 @@ export const audioTours = [
         placeId: 'the-waking-shores',
         route: '#retail/dragon-isles/the-waking-shores',
         audio: '/src/audio-tours/expansion-dragonflight-waking-shores-beacon.mp3',
-        narration: 'Ten thousand years after the Great Sundering hid the ancestral homeland of dragonkind beneath a shroud of mist, the stone watcher Koranos lit the Beacon of Tyrhold. Answering the call, Alexstrasza the Life-Binder led the five Dragonflights home, joined by the Dragonscale Expedition and the newly awakened Dracthyr Evokers. Yet waiting on the Waking Shores stood the Primalists and Raszageth the Storm-Eater, an ancient storm dragon who despised the Titans and swore to free her imprisoned siblings.',
+        narration: 'Dragonflight: Awakening of the Aspects, an audio tour by WoWCosmos. Ten thousand years after the Great Sundering hid the ancestral homeland of dragonkind beneath a shroud of mist, the stone watcher Koranos lit the Beacon of Tyrhold. Answering the call, Alexstrasza the Life-Binder led the five Dragonflights home, joined by the Dragonscale Expedition and the newly awakened Dracthyr Evokers. Yet waiting on the Waking Shores stood the Primalists and Raszageth the Storm-Eater, an ancient storm dragon who despised the Titans and swore to free her imprisoned siblings.',
       },
       {
         id: 'vault-of-the-incarnates',
@@ -2198,7 +2198,7 @@ export const audioTours = [
         placeId: 'isle-of-dorn',
         route: '#retail/khaz-algar/isle-of-dorn',
         audio: '/src/audio-tours/expansion-the-war-within-dalaran-falls-isle-of-dorn.mp3',
-        narration: 'Across Azeroth, heroes and leaders alike heard a haunting celestial melody, the Radiant Song, crying out from the planet’s sleeping worldsoul. Seeking its source, Archmage Khadgar teleported Dalaran to the remote Isle of Dorn. Yet Xal’atath, Harbinger of the Void, had already infiltrated the city in disguise. Unleashing nerubian legions and wielding the Dark Heart, she shattered Dalaran in the sky, sending its ruins crashing onto the rocky shores as survivors rallied with the stone-forged Earthen of Dornogal.',
+        narration: 'The War Within: The Radiant Song, an audio tour by WoWCosmos. Across Azeroth, heroes and leaders alike heard a haunting celestial melody, the Radiant Song, crying out from the planet’s sleeping worldsoul. Seeking its source, Archmage Khadgar teleported Dalaran to the remote Isle of Dorn. Yet Xal’atath, Harbinger of the Void, had already infiltrated the city in disguise. Unleashing nerubian legions and wielding the Dark Heart, she shattered Dalaran in the sky, sending its ruins crashing onto the rocky shores as survivors rallied with the stone-forged Earthen of Dornogal.',
       },
       {
         id: 'ringing-deeps-coreway',
@@ -2271,7 +2271,7 @@ export const audioTours = [
         placeId: 'eversong-woods',
         route: '#retail/quelthalas/eversong-woods',
         audio: '/src/audio-tours/expansion-midnight-eversong-void-invasion.mp3',
-        narration: 'Returning to the golden forests of Eversong Woods, players found the realm of Quel’Thalas healed from the old Dead Scar, only to face its darkest hour since the Third War. High above the canopy swirled the Voidstorm, summoned by Xal’atath to extinguish the radiant Sunwell and drown Azeroth’s worldsoul in eternal shadow. Across sunlit spires and ancient runestones, the armies of the Light and mortal defenders rushed north to hold the line against the Harbinger’s encroaching tide.',
+        narration: 'Midnight: Siege of the Sunwell, an audio tour by WoWCosmos. Returning to the golden forests of Eversong Woods, players found the realm of Quel’Thalas healed from the old Dead Scar, only to face its darkest hour since the Third War. High above the canopy swirled the Voidstorm, summoned by Xal’atath to extinguish the radiant Sunwell and drown Azeroth’s worldsoul in eternal shadow. Across sunlit spires and ancient runestones, the armies of the Light and mortal defenders rushed north to hold the line against the Harbinger’s encroaching tide.',
       },
       {
         id: 'silvermoon-elven-reunion',

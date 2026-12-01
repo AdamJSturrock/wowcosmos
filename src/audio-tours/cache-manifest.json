@@ -1,25 +1,29 @@
 {
   "fall-of-lordaeron-tirisfal-crownlands.mp3": {
-    "hash": "d25b52d467ed0a94f4fa46dedc0bb38355ea4953565976e8f3a7600459f12465",
+    "hash": "11582d1ddc3416e897ccf16d77ab96107a9c21da84f5b53a3f61800877ff75ed",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 332,
-    "bytes": 177884,
+    "chars": 400,
+    "bytes": 230965,
     "timings": {
-      "duration": 22.24,
+      "duration": 28.88,
       "ranges": [
         [
           0,
-          0.259
+          0.2078
         ],
         [
-          0.268,
-          0.5432
+          0.2244,
+          0.4211
         ],
         [
-          0.5719,
+          0.4238,
+          0.6593
+        ],
+        [
+          0.662,
           1
         ]
       ]
@@ -126,26 +130,30 @@
     }
   },
   "ancient-kalimdor-maelstrom-scar.mp3": {
-    "hash": "75fdabc63cad0be95a7326ffb878a90826e3e4d970b1a3a02e5e6bacc6acf9e7",
+    "hash": "5907100f104445dd0f0269da4a510cef47213cabaf376c5db5d15a26e7f1499d",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 340,
-    "bytes": 190632,
+    "chars": 406,
+    "bytes": 245594,
     "timings": {
-      "duration": 23.84,
+      "duration": 30.72,
       "ranges": [
         [
           0,
-          0.3624
+          0.1979
         ],
         [
-          0.3758,
-          0.745
+          0.2135,
+          0.5026
         ],
         [
-          0.755,
+          0.5065,
+          0.7969
+        ],
+        [
+          0.8047,
           1
         ]
       ]
@@ -240,26 +248,30 @@
     }
   },
   "stormwind-first-war-dark-portal.mp3": {
-    "hash": "adfce04460463e95c0e9011213ed07c8ec0c66d3e001daf28ced2168feec8634",
+    "hash": "911254afb97ad744375c19ddb83d9134e8e23349d5aaa6db4e6d536120b993ec",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 298,
-    "bytes": 177257,
+    "chars": 354,
+    "bytes": 223233,
     "timings": {
-      "duration": 22.16,
+      "duration": 27.92,
       "ranges": [
         [
           0,
-          0.3213
+          0.1748
         ],
         [
-          0.3502,
-          0.7076
+          0.2092,
+          0.4642
         ],
         [
-          0.7329,
+          0.4756,
+          0.7708
+        ],
+        [
+          0.7822,
           1
         ]
       ]
@@ -340,34 +352,38 @@
     }
   },
   "arthas-menethil-tirisfal-golden-heir.mp3": {
-    "hash": "954002bbf883e3483e1567fb61e14d321bc471c20c759b2bb4fc9ebd8cbe861a",
+    "hash": "29526c8188b29a4886c8e74c4a5048f8cde9df6607aa58297385be2bc9f0345f",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 655,
-    "bytes": 360323,
+    "chars": 730,
+    "bytes": 404418,
     "timings": {
-      "duration": 45.04,
+      "duration": 50.56,
       "ranges": [
         [
           0,
-          0.1456
+          0.1155
         ],
         [
-          0.1545,
-          0.3908
+          0.1345,
+          0.2595
         ],
         [
-          0.4014,
-          0.6323
+          0.2658,
+          0.4699
         ],
         [
-          0.643,
-          0.9254
+          0.4778,
+          0.6725
         ],
         [
-          0.9343,
+          0.6851,
+          0.9343
+        ],
+        [
+          0.9415,
           1
         ]
       ]
@@ -676,30 +692,34 @@
     }
   },
   "bronzebeard-legacy-ironforge-mountain-hearth.mp3": {
-    "hash": "8e49f9a390ca74a2a95ab5f5c3241b8ffba1b709505169cddea49f40acdab77d",
+    "hash": "eae12566747503c937244027ac9b584b225d3e2174a829628341e73f358b8f3b",
     "voiceId": "O4uxPTtvgxrA0QCLHI1J",
     "voiceName": "Arkadius - Old Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 658,
-    "bytes": 383311,
+    "chars": 735,
+    "bytes": 428660,
     "timings": {
-      "duration": 47.92,
+      "duration": 53.6,
       "ranges": [
         [
           0,
-          0.187
+          0.1269
         ],
         [
-          0.1937,
-          0.3923
+          0.1358,
+          0.2925
         ],
         [
-          0.399,
-          0.8715
+          0.3015,
+          0.4769
         ],
         [
-          0.8831,
+          0.4821,
+          0.8925
+        ],
+        [
+          0.897,
           1
         ]
       ]
@@ -924,30 +944,34 @@
     }
   },
   "sylvanas-windrunner-eversong-ranger-general.mp3": {
-    "hash": "3f690a3d45cea0d5ee75ab8fcd09e62588c4993b6956069aad3ad6485aca62a2",
+    "hash": "c4b01faf599b83a3f0a762c66a51b9cd7f82d82f773dfbdbbd4f4e0daf97a74e",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 532,
-    "bytes": 283419,
+    "chars": 614,
+    "bytes": 339843,
     "timings": {
-      "duration": 35.44,
+      "duration": 42.48,
       "ranges": [
         [
           0,
-          0.237
+          0.1601
         ],
         [
-          0.246,
-          0.5485
+          0.1714,
+          0.371
         ],
         [
-          0.5598,
-          0.667
+          0.3729,
+          0.6252
         ],
         [
-          0.6749,
+          0.6271,
+          0.725
+        ],
+        [
+          0.7288,
           1
         ]
       ]
@@ -1148,26 +1172,30 @@
     }
   },
   "thrall-son-of-frostwolf-frostfire-frostwolf-blood.mp3": {
-    "hash": "083f77bf37b67d8d8d7c733dc5bffc7f62375c0dbf10a9fae192aefe0d5f5c64",
+    "hash": "1d4ae2ce22ac2222924323248526218e084bd26e2559911b7436735f9c9d345e",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 522,
-    "bytes": 272552,
+    "chars": 578,
+    "bytes": 322498,
     "timings": {
-      "duration": 34.08,
+      "duration": 40.32,
       "ranges": [
         [
           0,
-          0.2066
+          0.125
         ],
         [
-          0.216,
-          0.4977
+          0.1488,
+          0.3214
         ],
         [
-          0.5164,
+          0.3294,
+          0.5734
+        ],
+        [
+          0.5913,
           1
         ]
       ]
@@ -1360,26 +1388,30 @@
     }
   },
   "shattered-outland-hellfire-stair-of-destiny.mp3": {
-    "hash": "e67d1ee0204f249523b563c2b31520087605dbe96f9a33d48c3ddf603a1c49ee",
+    "hash": "59b1e8cece4242278fdfe16b664a2dff79d4e3c9c66bf2a3c91ef44eebfeb523",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 543,
-    "bytes": 283419,
+    "chars": 618,
+    "bytes": 342351,
     "timings": {
-      "duration": 35.44,
+      "duration": 42.8,
       "ranges": [
         [
           0,
-          0.1716
+          0.1439
         ],
         [
-          0.1806,
-          0.4944
+          0.1551,
+          0.2963
         ],
         [
-          0.5034,
+          0.3047,
+          0.5701
+        ],
+        [
+          0.5776,
           1
         ]
       ]
@@ -1520,26 +1552,30 @@
     }
   },
   "anduin-wrynn-stormwind-boy-king.mp3": {
-    "hash": "955ee440123ec108fba96168382df34ffc2b0381148f0c0be72a0f938d413a4a",
+    "hash": "4cd33745baf6bc722ccbb19654726faa0969864e7c2ca09ebfc6e7bd7b68c085",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 454,
-    "bytes": 234727,
+    "chars": 520,
+    "bytes": 289270,
     "timings": {
-      "duration": 29.36,
+      "duration": 36.16,
       "ranges": [
         [
           0,
-          0.3025
+          0.1504
         ],
         [
-          0.3065,
-          0.6403
+          0.177,
+          0.4248
         ],
         [
-          0.6444,
+          0.4281,
+          0.6947
+        ],
+        [
+          0.7058,
           1
         ]
       ]
@@ -1698,26 +1734,30 @@
     }
   },
   "illidan-stormrage-maelstrom-amber-eyes.mp3": {
-    "hash": "140800910c7eb0996c79728cedb6e4bad37d879997bd2daedf3fdb378d84cdea",
+    "hash": "a38cc9c1e3e7561b260b969e7c242e198aaab5389527a48e434a8cddcb66b2de",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 527,
-    "bytes": 281538,
+    "chars": 594,
+    "bytes": 339843,
     "timings": {
-      "duration": 35.2,
+      "duration": 42.48,
       "ranges": [
         [
           0,
-          0.2795
+          0.1281
         ],
         [
-          0.2886,
-          0.5705
+          0.1507,
+          0.3842
         ],
         [
-          0.5886,
+          0.3917,
+          0.6328
+        ],
+        [
+          0.6516,
           1
         ]
       ]
@@ -1872,22 +1912,26 @@
     }
   },
   "northrend-frozen-roof-borean-tundra-nexus.mp3": {
-    "hash": "afa6e59d0d85bf6ce3728076d802041b01f081245b4bb0f259c66447af0fc425",
+    "hash": "17757bcbbc73d91e26a4caec4059b4142924d9ff73f17d14fe9d181260857599",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 371,
-    "bytes": 200872,
+    "chars": 442,
+    "bytes": 252072,
     "timings": {
-      "duration": 25.12,
+      "duration": 31.52,
       "ranges": [
         [
           0,
-          0.2834
+          0.1954
         ],
         [
-          0.3089,
+          0.2107,
+          0.4239
+        ],
+        [
+          0.4442,
           1
         ]
       ]
@@ -2004,22 +2048,26 @@
     }
   },
   "pandaria-mists-jade-forest-arrival.mp3": {
-    "hash": "31a22fb1e524e9b9fe0b39058f0837c63cc091b11a903b5df9a61faea4553392",
+    "hash": "1b7fb6057c1abed27a634597a88a2706f017d670feb83e367588bf41e6c9b73d",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 345,
-    "bytes": 190632,
+    "chars": 416,
+    "bytes": 244340,
     "timings": {
-      "duration": 23.84,
+      "duration": 30.56,
       "ranges": [
         [
           0,
-          0.4463
+          0.2042
         ],
         [
-          0.4513,
+          0.2382,
+          0.572
+        ],
+        [
+          0.5812,
           1
         ]
       ]
@@ -2136,22 +2184,26 @@
     }
   },
   "broken-isles-legion-azsuna-sunken-empire.mp3": {
-    "hash": "abad600af4cb1c444c27399d671a378838c6fd98086316cdd977330a6f288e9d",
+    "hash": "28d83b2d3cae4c18d97b78bf1ed0a628c2025109e130a7ef3891422d4c3e13f6",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 269,
-    "bytes": 148418,
+    "chars": 338,
+    "bytes": 199618,
     "timings": {
-      "duration": 18.56,
+      "duration": 24.96,
       "ranges": [
         [
           0,
-          0.2845
+          0.2372
         ],
         [
-          0.3017,
+          0.2564,
+          0.4647
+        ],
+        [
+          0.4776,
           1
         ]
       ]
@@ -2268,22 +2320,26 @@
     }
   },
   "great-sea-empires-tiragarde-boralus.mp3": {
-    "hash": "0f9f1609beeb0c3dafe45178cc142e8419c383937aa6813cbbe6bd1d7bb4486f",
+    "hash": "cc4b3aad0994c320c1705ead8fd353855449d165975022e380ea761367481bf2",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 327,
-    "bytes": 169525,
+    "chars": 413,
+    "bytes": 230965,
     "timings": {
-      "duration": 21.2,
+      "duration": 28.88,
       "ranges": [
         [
           0,
-          0.3302
+          0.2438
         ],
         [
-          0.3434,
+          0.2715,
+          0.5042
+        ],
+        [
+          0.5235,
           1
         ]
       ]
@@ -2400,22 +2456,26 @@
     }
   },
   "dragon-isles-awakening-waking-shores-beacon.mp3": {
-    "hash": "02336de2c9e11b6f8bdc880fd258165ec5982dc857c7312e1f05fd94c8ab37e2",
+    "hash": "c0fd6c1d27f91639594f67e765894e2e822b37ed549449e7dd2d97d0c333bc65",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 327,
-    "bytes": 177884,
+    "chars": 398,
+    "bytes": 230338,
     "timings": {
-      "duration": 22.24,
+      "duration": 28.8,
       "ranges": [
         [
           0,
-          0.3669
+          0.2194
         ],
         [
-          0.3921,
+          0.2361,
+          0.5167
+        ],
+        [
+          0.5389,
           1
         ]
       ]

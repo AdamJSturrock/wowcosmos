@@ -165,7 +165,7 @@ export function renderMerchandisePage(origin, locale = DEFAULT_LOCALE) {
         </fieldset>
       </section>
 
-      <p class="merch-notice" id="merch-notice">${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))} ${escape(formatTemplate('merch.notice', 'Check Blizzard Gear Store and {store} for current prices, regional shipping, and availability.', { store: 'Amazon' }, locale))}</p>
+      <p class="merch-notice" id="merch-notice">${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))} ${escape(formatTemplate('merch.notice', 'Check Blizzard Gear Store and {store} for current prices, regional shipping, and availability.', { store: 'Amazon' }, locale))}</p>
 
       <div id="merch-shelves">
         ${shelves.map(({ id, title: heading, items }) => `<section id="${id}" class="merch-section" data-merch-section="${escape(id)}" aria-labelledby="${id}-title">

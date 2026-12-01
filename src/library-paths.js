@@ -15,8 +15,72 @@ export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${library
 
 export const AWIN_PUBLISHER_ID = '3173066';
 export const AWIN_MERCHANTS = {
+  g2aUk: '15562',
   g2aDe: '12798',
+  g2aEs: '10814',
+  g2aPl: '15563',
 };
+
+export const G2A_STORES = {
+  uk: {
+    code: 'uk',
+    merchantId: AWIN_MERCHANTS.g2aUk,
+    localePath: 'en-gb',
+    label: 'G2A UK (United Kingdom)',
+    shortLabel: 'G2A UK',
+    ctaLabel: 'View on G2A UK',
+  },
+  de: {
+    code: 'de',
+    merchantId: AWIN_MERCHANTS.g2aDe,
+    localePath: 'de-de',
+    label: 'G2A Deutschland (DE)',
+    shortLabel: 'G2A DE',
+    ctaLabel: 'Auf G2A.de ansehen',
+  },
+  es: {
+    code: 'es',
+    merchantId: AWIN_MERCHANTS.g2aEs,
+    localePath: 'es-es',
+    label: 'G2A España (ES)',
+    shortLabel: 'G2A ES',
+    ctaLabel: 'Ver en G2A ES',
+  },
+  pl: {
+    code: 'pl',
+    merchantId: AWIN_MERCHANTS.g2aPl,
+    localePath: 'pl-pl',
+    label: 'G2A Polska (PL)',
+    shortLabel: 'G2A PL',
+    ctaLabel: 'Zobacz na G2A PL',
+  },
+};
+
+export function g2aStoreForLocale(locale = DEFAULT_LOCALE) {
+  if (locale === 'de') return 'de';
+  if (locale === 'es') return 'es';
+  if (locale === 'pl') return 'pl';
+  return 'uk';
+}
+
+export function g2aStoreForRegion(regionCode = 'uk') {
+  if (regionCode === 'de' || regionCode === 'es' || regionCode === 'pl') return regionCode;
+  return 'uk';
+}
+
+export function g2aCtaLabel(storeCode = 'uk', locale = DEFAULT_LOCALE) {
+  const store = G2A_STORES[storeCode] || G2A_STORES.uk;
+  if (locale === 'de') {
+    return store.code === 'de' ? 'Auf G2A.de ansehen' : `Auf ${store.shortLabel} ansehen`;
+  }
+  if (locale === 'es') {
+    return store.code === 'es' ? 'Ver en G2A ES' : `Ver en ${store.shortLabel}`;
+  }
+  if (locale === 'pl') {
+    return store.code === 'pl' ? 'Zobacz na G2A PL' : `Zobacz na ${store.shortLabel}`;
+  }
+  return `View on ${store.shortLabel}`;
+}
 
 export function awinDeepLink(merchantId, destinationUrl) {
   const url = new URL('https://www.awin1.com/cread.php');
@@ -26,10 +90,15 @@ export function awinDeepLink(merchantId, destinationUrl) {
   return url.href;
 }
 
-export function g2aDeAwinUrl(query) {
-  const dest = new URL('https://www.g2a.com/de-de/search');
+export function g2aAwinUrl(query, storeCode = 'uk') {
+  const store = G2A_STORES[storeCode] || G2A_STORES.uk;
+  const dest = new URL(`https://www.g2a.com/${store.localePath}/search`);
   dest.searchParams.set('query', query);
-  return awinDeepLink(AWIN_MERCHANTS.g2aDe, dest.href);
+  return awinDeepLink(store.merchantId, dest.href);
+}
+
+export function g2aDeAwinUrl(query) {
+  return g2aAwinUrl(query, 'de');
 }
 
 export const STORE_REGIONS = {
@@ -39,6 +108,7 @@ export const STORE_REGIONS = {
   fr: { code: 'fr', label: 'France (FR)', amazonHost: 'www.amazon.fr', amazonName: 'Amazon.fr', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
   de: { code: 'de', label: 'Germany (DE)', amazonHost: 'www.amazon.de', amazonName: 'Amazon.de', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
   es: { code: 'es', label: 'Spain (ES)', amazonHost: 'www.amazon.es', amazonName: 'Amazon.es', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
+  pl: { code: 'pl', label: 'Poland (PL)', amazonHost: 'www.amazon.pl', amazonName: 'Amazon.pl', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
   it: { code: 'it', label: 'Italy (IT)', amazonHost: 'www.amazon.it', amazonName: 'Amazon.it', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
 };
 

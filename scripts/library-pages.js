@@ -1,7 +1,7 @@
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localeMeta, localizePath, tr } from '../src/i18n.js';
-import { amazonListing, audibleListing, bookPath, libraryPath, regionForLocale, STORE_REGIONS } from '../src/library-paths.js';
+import { amazonListing, AUDIBLE_TRIAL_URL, audibleListing, bookPath, libraryPath, regionForLocale, STORE_REGIONS } from '../src/library-paths.js';
 import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
 import { libraryHead, libraryTitle } from './library-metadata.js';
 import { readerRating } from './library-ratings.js';
@@ -10,6 +10,7 @@ import { coverGeometry, coverPath, coverWidths, downloadableCover } from './libr
 const categoryLabel = category => libraryCategoryLabels[category] || category;
 const creditNames = book => book.authors.join(', ');
 const yearFor = book => book.edition.published?.slice(0, 4);
+const audioIconSvg = '<svg class="library-audio-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="7" rx="1.5"/><rect x="18" y="13" width="4" height="7" rx="1.5"/></svg>';
 
 function cover(book, optimizedCovers, placement = 'shelf', locale = DEFAULT_LOCALE) {
   const theme = libraryCategories.indexOf(book.category);
@@ -95,7 +96,11 @@ function libraryHome(optimizedCovers, locale = DEFAULT_LOCALE) {
       <div class="library-hero-copy">
         <h1>${escape(tr(libraryTitle, locale))}</h1>
         <p>${escape(tr('Find the novels, comics, and histories behind the places you explore in the atlas.', locale))}</p>
-        <a class="library-button" href="#bookshelves">${escape(tr('Browse the shelves', locale))} <span aria-hidden="true">↓</span></a>
+        <div class="library-hero-actions">
+          <a class="library-button" href="#bookshelves">${escape(tr('Browse the shelves', locale))} <span aria-hidden="true">↓</span></a>
+          <a class="library-button library-button--audible" data-library-audible-cta href="${escape(AUDIBLE_TRIAL_URL)}" target="_blank" rel="sponsored noopener">${audioIconSvg} ${escape(tr('Explore Audible', locale))} <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="library-hero-disclosure">${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))}</p>
       </div>
       <div class="library-featured" aria-label="${escape(tr('Featured books', locale))}">
         ${featured.map((book, index) => `<a href="${escape(localizePath(bookPath(book.id), locale))}" aria-label="${escape(tr(book.title, locale))}">${cover(book, optimizedCovers, index === 1 ? 'hero-primary' : 'hero', locale)}</a>`).join('')}
@@ -209,7 +214,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
   ].filter(([, value]) => value);
   const languageNotice = locale !== DEFAULT_LOCALE ? `<aside class="book-language-notice" role="note">
     <span class="book-language-notice-icon" aria-hidden="true">!</span>
-    <p>${escape(formatTemplate('library.book.languageNotice', 'Note: The edition details and ISBN listed on this page are for the English-language edition. Translated editions may also exist—please check the language on {store} before purchasing.', { store: amazonName }, locale))}</p>
+    <p>${escape(formatTemplate('library.book.languageNotice', 'Note: The edition details and ISBN listed on this page are for the English-language edition. Translated editions may also exist, so please check the language on {store} before purchasing.', { store: amazonName }, locale))}</p>
   </aside>` : '';
   return `
     <div class="library-content library-detail">
@@ -231,11 +236,11 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
           ${languageNotice}
           <div class="book-actions">
             ${listing ? `<a class="library-button" data-book-amazon-link data-isbn="${escape(edition.isbn13 || edition.isbn10 || '')}" data-title="${escape(book.title)}" href="${escape(listing.url)}" target="_blank" rel="sponsored noopener">${escape(listing.label)} <span aria-hidden="true">↗</span></a>` : ''}
-            ${audible ? `<a class="library-button library-button--audible" data-book-audible-link href="${escape(audible.url)}" target="_blank" rel="sponsored noopener">${escape(audible.label)} <span aria-hidden="true">↗</span></a>` : ''}
+            ${audible ? `<a class="library-button library-button--audible" data-book-audible-link href="${escape(audible.url)}" target="_blank" rel="sponsored noopener">${audioIconSvg} ${escape(audible.label)} <span aria-hidden="true">↗</span></a>` : ''}
             ${preview ? `<a href="${escape(preview.url)}" class="library-preview-open" data-preview-provider="${preview.provider}" target="_blank" rel="noopener noreferrer">${escape(tr('Read a preview', locale))}</a>` : ''}
             ${book.sourceUrl ? `<a href="${escape(book.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(tr('Edition source', locale))} <span aria-hidden="true">↗</span></a>` : ''}
           </div>
-          ${listing || audible ? `<p class="book-affiliate-note">${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))}</p>` : ''}
+          ${listing || audible ? `<p class="book-affiliate-note">${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))}</p>` : ''}
           <div class="book-share" hidden>
             <button type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m8.6 10.6 6.8-4.2m-6.8 7 6.8 4.2"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg> ${escape(tr('Share book', locale))}</button>
             <span role="status"></span>

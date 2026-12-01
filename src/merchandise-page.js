@@ -61,7 +61,7 @@ if (controls) {
     }
 
     if (notice) {
-      notice.textContent = `As an Amazon Associate I earn from qualifying purchases. Showing ${region.gearName} links for ${region.label}; Amazon links route automatically to your local store. Check each retailer for live pricing and availability.`;
+      notice.textContent = `As an Amazon Associate we earn from qualifying purchases. Showing ${region.gearName} links for ${region.label}; Amazon links route automatically to your local store. Check each retailer for live pricing and availability.`;
     }
   }
 

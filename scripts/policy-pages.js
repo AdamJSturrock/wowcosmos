@@ -12,7 +12,7 @@ import {
 import { atlasRootPath } from '../src/library-paths.js';
 import { formatTemplate } from './catalogue-page.js';
 
-const contact = '<a href="https://www.linkedin.com/in/adamsturrock/">message Adam Sturrock on LinkedIn</a>';
+const contact = '<a href="https://www.linkedin.com/in/adamsturrock/" target="_blank" rel="noopener noreferrer">message Adam Sturrock on LinkedIn</a>';
 
 const terms = {
   title: 'Terms and Conditions',
@@ -23,9 +23,9 @@ const terms = {
     <h2>Maps and references</h2>
     <p>Maps, placements, dates and lore summaries may be incomplete, approximate or out of date. The site and its features may change or become unavailable. You keep your rights under applicable law.</p>
     <h2>Artwork and source code</h2>
-    <p>World of Warcraft, Hearthstone, their marks and Blizzard’s game artwork belong to Blizzard Entertainment. Book covers, third-party artwork and other marks belong to their respective rights holders. The <a href="https://github.com/AdamJSturrock/wowcosmos/blob/main/LICENSE">repository licence</a> applies to the atlas source code. For other material, follow the rights holder’s terms.</p>
+    <p>World of Warcraft, Hearthstone, their marks and Blizzard’s game artwork belong to Blizzard Entertainment. Book covers, third-party artwork and other marks belong to their respective rights holders. The <a href="https://github.com/AdamJSturrock/wowcosmos/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">repository licence</a> applies to the atlas source code. For other material, follow the rights holder’s terms.</p>
     <h2>External websites and affiliate links</h2>
-    <p>WoWCosmos links to publishers, community references, retailers and other websites. Those services have their own terms and privacy policies. WoWCosmos participates in the Amazon Services LLC Associates Program, an affiliate advertising programme designed to provide a means for sites to earn advertising fees by linking to Amazon. As an Amazon Associate I earn from qualifying purchases.</p>
+    <p>WoWCosmos links to publishers, community references, retailers and other websites. Those services have their own terms and privacy policies. WoWCosmos participates in the Amazon Services LLC Associates Program, an affiliate advertising programme designed to provide a means for sites to earn advertising fees by linking to Amazon. As an Amazon Associate we earn from qualifying purchases.</p>
     <h2>Contact</h2>
     <p>For questions about these terms or to flag a rights issue, ${contact}.</p>`,
 };
@@ -37,7 +37,7 @@ const privacy = {
     <p>Adam Sturrock operates WoWCosmos. For privacy questions or requests about your data, ${contact}.</p>
     <h2 id="analytics">Analytics</h2>
     <p>The interactive atlas loads Google Analytics 4 to measure which atlas pages people use and improve the site. It runs by default in cookieless mode. Analytics storage, advertising storage, Google signals and ad personalisation are off.</p>
-    <p>Google receives page-view information such as the atlas page, title and referring site, along with browser and network information such as your IP address and browser type. WoWCosmos omits query strings from the page views it sends. Google Analytics applies the property’s data retention settings to stored event data. See <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.</p>
+    <p>Google receives page-view information such as the atlas page, title and referring site, along with browser and network information such as your IP address and browser type. WoWCosmos omits query strings from the page views it sends. Google Analytics applies the property’s data retention settings to stored event data. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses data from sites that use its services</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Turn off analytics in this browser</label>
       <p id="analytics-status" role="status">Your choice is stored in this browser and can be changed here at any time.</p>
@@ -45,11 +45,11 @@ const privacy = {
     <h2>What your browser saves</h2>
     <p>Your browser saves atlas preferences, collection progress and your analytics choice on this device. You can clear this data in your browser’s site settings, which also resets saved progress and preferences.</p>
     <h2>Hosting and external resources</h2>
-    <p>Cloudflare processes request information such as IP addresses and requested URLs to deliver and protect the site. Some pages load fonts, maps or covers from external providers, which receive the requests needed to deliver those files. When you follow an external link, the destination’s privacy policy applies. Providers may process requests outside your country. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a> and <a href="https://policies.google.com/privacy">Google’s privacy policy</a> for details.</p>
+    <p>Cloudflare processes request information such as IP addresses and requested URLs to deliver and protect the site. Some pages load fonts, maps or covers from external providers, which receive the requests needed to deliver those files. When you follow an external link, the destination’s privacy policy applies. Providers may process requests outside your country. See <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare’s privacy policy</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s privacy policy</a> for details.</p>
     <h2>Affiliate links</h2>
-    <p>As an Amazon Associate I earn from qualifying purchases. Library and merchandise pages contain affiliate links to Amazon. When you click an Amazon affiliate link, Amazon may route you to your local Amazon storefront and set cookies on Amazon’s domain to attribute qualifying purchases to WoWCosmos. WoWCosmos does not set affiliate cookies on its own domain and does not receive your personal details from Amazon. See <a href="https://www.amazon.com/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ">Amazon’s Privacy Notice</a> for details.</p>
+    <p>As an Amazon Associate we earn from qualifying purchases. Library and merchandise pages contain affiliate links to Amazon. When you click an Amazon affiliate link, Amazon may route you to your local Amazon storefront and set cookies on Amazon’s domain to attribute qualifying purchases to WoWCosmos. WoWCosmos does not set affiliate cookies on its own domain and does not receive your personal details from Amazon. See <a href="https://www.amazon.com/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ" target="_blank" rel="noopener noreferrer">Amazon’s Privacy Notice</a> for details.</p>
     <h2>Your information and choices</h2>
-    <p>WoWCosmos uses site data for its legitimate interests in operating, securing and improving the atlas. If you contact Adam, the information you share is used to respond and kept as long as needed to resolve the request. Depending on where you live, you can ask to access, correct, erase or restrict use of your personal data, or object to its use. In the UK, you can also <a href="https://ico.org.uk/make-a-complaint/">complain to the Information Commissioner’s Office</a>.</p>`,
+    <p>WoWCosmos uses site data for its legitimate interests in operating, securing and improving the atlas. If you contact Adam, the information you share is used to respond and kept as long as needed to resolve the request. Depending on where you live, you can ask to access, correct, erase or restrict use of your personal data, or object to its use. In the UK, you can also <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">complain to the Information Commissioner’s Office</a>.</p>`,
 };
 
 export const policyPages = new Map([['/terms/', terms], ['/privacy/', privacy]]);

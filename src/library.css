@@ -55,6 +55,9 @@ button, input { font: inherit; }
   text-wrap: balance;
 }
 .library-hero p { max-width: 39ch; margin: 18px 0 25px; color: #e2d2de; font-size: clamp(15px, 1.6vw, 19px); }
+.library-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.library-hero .library-hero-disclosure { margin: 12px 0 0; max-width: none; color: var(--quiet); font-size: 12px; }
+.library-audio-icon { flex: none; }
 .library-button {
   display: inline-flex;
   min-height: 46px;
@@ -229,7 +232,7 @@ button, input { font: inherit; }
 .cover-caption { margin: 0; color: var(--quiet); font-size: 13px; text-align: center; }
 .book-actions > a:not(.library-button) { color: var(--quiet); font-size: 13px; text-underline-offset: 3px; }
 .book-actions > a:hover { color: var(--gold); }
-.book-actions > .library-button:hover { color: #2b1823; }
+.book-actions > .library-button:not(.library-button--audible):hover { color: #2b1823; }
 .book-category { margin: 0 0 11px; color: var(--gold); font-size: 13px; font-weight: 750; }
 .book-copy h1 { max-width: 26ch; font-size: clamp(28px, 4.2vw, 58px); overflow-wrap: anywhere; }
 .book-description { max-width: 58ch; margin: 16px 0 21px; color: #e5d6e6; font-size: 17px; }
@@ -239,8 +242,19 @@ button, input { font: inherit; }
 .book-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 17px; }
 .book-continuity { color: var(--quiet); font-size: 13px; }
 .book-affiliate-note { margin: 8px 0 0; color: var(--quiet); font-size: 12px; }
-.library-button--audible { background: #261e30; color: #f6dfad; border: 1px solid #8a6d3b; }
-.library-button--audible:hover { background: #332840; border-color: var(--gold); }
+.library-button--audible {
+  background: rgba(38, 30, 48, 0.92);
+  color: #f6dfad;
+  border: 1px solid #a9864c;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.library-button--audible:hover,
+.book-actions > .library-button--audible:hover {
+  background: #3d2c4b;
+  color: #fff3d6;
+  border-color: #ffdb9f;
+  box-shadow: 0 0 0 1px rgba(255, 219, 159, 0.25);
+}
 .book-places { margin-top: clamp(29px, 5vw, 62px); }
 .book-places ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
 .book-places li { padding: 12px 14px; border: 1px solid #584257; border-radius: 5px; background: var(--panel); }

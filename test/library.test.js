@@ -57,6 +57,8 @@ test('shelf and detail pages render readable content and share URLs without Java
   const origin = 'https://atlas.example';
   const library = renderLibraryPage(origin);
   assert.match(library, /<link rel="canonical" href="https:\/\/atlas\.example\/library\/">/);
+  assert.match(library, /data-library-audible-cta/);
+  assert.match(library, /hz\/audible\/mlp\/membership\/premiumplus\?tag=wowcosmos-20/);
   assert.equal([...library.matchAll(/class="library-book"/g)].length, libraryBooks.length);
   const illidan = renderLibraryPage(origin, booksById.get('illidan'));
   assert.match(illidan, /<h1>.*Illidan.*<\/h1>/);
@@ -65,7 +67,7 @@ test('shelf and detail pages render readable content and share URLs without Java
   assert.match(illidan, /data-book-audible-link/);
   assert.match(illidan, /i=audible&amp;tag=wowcosmos-20/);
   assert.match(illidan, /rel="sponsored noopener"/);
-  assert.match(illidan, /As an Amazon Associate I earn from qualifying purchases\./);
+  assert.match(illidan, /As an Amazon Associate we earn from qualifying purchases\./);
   assert.doesNotMatch(illidan, /cover-credit|Cover source|Cover from Open Library/);
   assert.equal(audibleListing(booksById.get('chronicle-volume-1')), undefined);
   assert.equal(audibleListing(booksById.get('bonds-of-brotherhood')), undefined);
@@ -147,7 +149,7 @@ test('merchandise has sourced products and tagged Amazon Global Earning links wi
   }
   const page = renderMerchandisePage('https://atlas.example');
   assert.match(page, /rel="canonical" href="https:\/\/atlas\.example\/merchandise\/"/);
-  assert.match(page, /As an Amazon Associate I earn from qualifying purchases\./);
+  assert.match(page, /As an Amazon Associate we earn from qualifying purchases\./);
   assert.match(page, /rel="sponsored noopener"/);
   assert.doesNotMatch(page, /merch-price-badge/);
   assert.equal([...page.matchAll(/class="merch-card"/g)].length, merchandise.length);

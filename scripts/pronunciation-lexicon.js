@@ -3,6 +3,9 @@
 // Keys match either straight (') or typographic (’) apostrophes case-insensitively on word boundaries.
 
 export const pronunciationLexicon = [
+  // ── Brand & Atlas ───────────────────────────────────────────────────
+  ['WoWCosmos', 'Wow Cosmos'],
+
   // ── Worlds, Continents & Major Realms ───────────────────────────────
   ['Azeroth', 'Az-er-oth'],
   ['Kalimdor', 'Kal-im-dor'],

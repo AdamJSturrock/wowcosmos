@@ -138,10 +138,13 @@ async function main() {
   const args = new Set(process.argv.slice(2));
   const force = args.has('--force');
   const dryRun = args.has('--dry-run');
+  const firstOnly = args.has('--first-only');
   const pronunciationTest = args.has('--pronunciation-test');
   const modelArg = [...args].find(arg => arg.startsWith('--model='));
   const tourArg = [...args].find(arg => arg.startsWith('--tour='));
+  const concurrencyArg = [...args].find(arg => arg.startsWith('--concurrency='));
   const onlyTourId = tourArg ? tourArg.slice('--tour='.length) : null;
+  const concurrency = Math.max(1, Math.min(6, Number(concurrencyArg?.slice('--concurrency='.length)) || 1));
 
   await mkdir(outputDir, { recursive: true });
   const manifest = await readManifest();
@@ -184,11 +187,13 @@ async function main() {
     throw new Error(`No tour found with id "${onlyTourId}".`);
   }
 
+  const jobs = [];
   for (const tour of selectedTours) {
     const voice = voiceForTour(tour);
     const modelId = modelArg ? modelArg.slice('--model='.length) : voice.modelId;
+    const stops = firstOnly ? tour.stops.slice(0, 1) : tour.stops;
 
-    for (const stop of tour.stops) {
+    for (const stop of stops) {
       const fileName = stop.audio.split('/').at(-1);
       const targetUrl = new URL(fileName, outputDir);
       const spokenText = applyPronunciationLexicon(stop.narration);
@@ -216,30 +221,41 @@ async function main() {
         continue;
       }
 
-      apiKey ||= loadApiKey();
-      const { buffer, alignment } = await synthesizeWithTimestamps({
-        apiKey,
-        voiceId: voice.id,
-        modelId,
-        text: spokenText,
-      });
-      const timings = computeSentenceTimings(stop.narration, spokenText, alignment);
-      await writeFile(targetUrl, buffer);
-      manifest[fileName] = {
-        hash,
-        voiceId: voice.id,
-        voiceName: voice.name,
-        modelId,
-        format: OUTPUT_FORMAT,
-        chars,
-        bytes: buffer.length,
-        timings,
-      };
-      await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-      generatedCount++;
-      generatedChars += chars;
-      console.log(`[generated] ${fileName} (${chars} chars, ${buffer.length} bytes, ${timings?.duration ?? '?'}s · ${voice.shortName})`);
+      jobs.push({ tour, stop, voice, modelId, fileName, targetUrl, spokenText, hash, chars });
     }
+  }
+
+  if (!dryRun && jobs.length) {
+    apiKey ||= loadApiKey();
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < jobs.length) {
+        const job = jobs[cursor++];
+        const { buffer, alignment } = await synthesizeWithTimestamps({
+          apiKey,
+          voiceId: job.voice.id,
+          modelId: job.modelId,
+          text: job.spokenText,
+        });
+        const timings = computeSentenceTimings(job.stop.narration, job.spokenText, alignment);
+        await writeFile(job.targetUrl, buffer);
+        manifest[job.fileName] = {
+          hash: job.hash,
+          voiceId: job.voice.id,
+          voiceName: job.voice.name,
+          modelId: job.modelId,
+          format: OUTPUT_FORMAT,
+          chars: job.chars,
+          bytes: buffer.length,
+          timings,
+        };
+        await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+        generatedCount++;
+        generatedChars += job.chars;
+        console.log(`[generated] ${job.fileName} (${job.chars} chars, ${buffer.length} bytes, ${timings?.duration ?? '?'}s · ${job.voice.shortName})`);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, () => worker()));
   }
 
   if (!dryRun) {

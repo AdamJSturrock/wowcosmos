@@ -85,6 +85,7 @@ export const digitalProducts = [
     description: 'Prepaid 60-day game time card specifically for North America, Latin America, and Oceania Battle.net accounts.',
     descriptionDe: '60 Tage Prepaid-Spielzeit speziell für nordamerikanische und ozeanische Battle.net-Accounts.',
     g2aDeQuery: 'World of Warcraft 60 Days US',
+    amazonQuery: 'World of Warcraft 60 Day Game Time Card',
     officialUrl: 'https://us.shop.battle.net/en-us/product/world-of-warcraft-game-time',
   },
 
@@ -151,6 +152,7 @@ export const digitalProducts = [
     description: 'Add $20 USD to a US Battle.net Balance wallet for WoW subscriptions, mounts, Diablo IV cosmetics, or gifts.',
     descriptionDe: '20 USD Guthabenkarte für US-amerikanische Battle.net-Accounts.',
     g2aDeQuery: 'Blizzard Gift Card 20 USD',
+    amazonQuery: 'Blizzard Battle.net 20 Gift Card',
     officialUrl: 'https://us.shop.battle.net/en-us/product/balance',
   },
   {
@@ -166,6 +168,7 @@ export const digitalProducts = [
     description: 'Add $50 USD to your US Battle.net wallet for World of Warcraft expansions, game time, and Blizzard PC titles.',
     descriptionDe: '50 USD Guthabenkarte für US-amerikanische Battle.net-Accounts.',
     g2aDeQuery: 'Blizzard Gift Card 50 USD',
+    amazonQuery: 'Blizzard Battle.net 50 Gift Card',
     officialUrl: 'https://us.shop.battle.net/en-us/product/balance',
   },
 
@@ -185,6 +188,7 @@ export const digitalProducts = [
     description: 'Return to Quel’Thalas and the Sunwell as the Void descends upon Azeroth in the second chapter of the Worldsoul Saga.',
     descriptionDe: 'Kehre nach Quel’Thalas und zum Sonnenbrunnen zurück im zweiten Kapitel der Weltenseelen-Saga.',
     g2aDeQuery: 'World of Warcraft Midnight',
+    amazonQuery: 'World of Warcraft Midnight PC',
     officialUrl: 'https://shop.battle.net/family/world-of-warcraft',
   },
   {
@@ -200,6 +204,7 @@ export const digitalProducts = [
     description: 'Journey beneath Azeroth to Khaz Algar, Dornogal, the Ringing Deeps, Hallowfall, and Azj-Kahet in the Worldsoul Saga opener.',
     descriptionDe: 'Erkunde Khaz Algar, Dornogal, die Schallenden Tiefen, Heilsturz und Azj-Kahet im Auftakt der Weltenseelen-Saga.',
     g2aDeQuery: 'World of Warcraft The War Within',
+    amazonQuery: 'World of Warcraft The War Within PC',
     officialUrl: 'https://shop.battle.net/product/world-of-warcraft-the-war-within',
   },
   {
@@ -215,6 +220,7 @@ export const digitalProducts = [
     description: 'Unlock bonus 30 days of game time, enhanced character boosts, exclusive mounts, pets, and Trader’s Tender.',
     descriptionDe: 'Inklusive 30 Tagen Spielzeit, Charakteraufwertung, exklusiven Reittieren, Haustieren und Händlerdevisen.',
     g2aDeQuery: 'World of Warcraft Epic Edition',
+    amazonQuery: 'World of Warcraft Collector Edition',
     officialUrl: 'https://shop.battle.net/family/world-of-warcraft',
   },
 
@@ -234,6 +240,7 @@ export const digitalProducts = [
     description: 'Play both Reign of Chaos and The Frozen Throne: witness the Fall of Lordaeron, Arthas’s descent, and the founding of Durotar.',
     descriptionDe: 'Erlebe Reign of Chaos und The Frozen Throne: den Fall von Lordaeron, Arthas’ Schicksal und die Gründung von Durotar.',
     g2aDeQuery: 'Warcraft III Reforged',
+    amazonQuery: 'Warcraft III Reforged PC',
     officialUrl: 'https://shop.battle.net/product/warcraft-iii-reforged',
   },
   {
@@ -249,6 +256,7 @@ export const digitalProducts = [
     description: 'Includes Warcraft III: Reforged plus the Meat Wagon mount for World of Warcraft and exclusive hero skins.',
     descriptionDe: 'Enthält Warcraft III: Reforged sowie das Fleischwagen-Reittier für World of Warcraft und exklusive Heldenskins.',
     g2aDeQuery: 'Warcraft III Reforged Spoils of War',
+    amazonQuery: 'Warcraft III Reforged',
     officialUrl: 'https://shop.battle.net/product/warcraft-iii-reforged',
   },
   {
@@ -266,6 +274,7 @@ export const digitalProducts = [
     description: 'The complete Warcraft RTS saga: Warcraft I: Remastered, Warcraft II: Remastered, and Warcraft III: Reforged in one collection.',
     descriptionDe: 'Die komplette Warcraft-RTS-Saga in einem Paket: Warcraft I Remastered, Warcraft II Remastered und Warcraft III: Reforged.',
     g2aDeQuery: 'Warcraft Remastered Battle Chest',
+    amazonQuery: 'Warcraft Battle Chest PC',
     officialUrl: 'https://shop.battle.net/family/warcraft-iii',
   },
 
@@ -285,6 +294,7 @@ export const digitalProducts = [
     description: 'Return to Sanctuary in Blizzard’s dark open-world action RPG featuring five iconic classes, seasonal realms, and co-op dungeons.',
     descriptionDe: 'Kehre nach Sanktuario zurück in Blizzards düsterem Open-World-Action-RPG mit Koop-Dungeons und Saisons.',
     g2aDeQuery: 'Diablo IV Battle.net',
+    amazonQuery: 'Diablo IV PC',
     officialUrl: 'https://shop.battle.net/product/diablo-iv',
   },
   {
@@ -300,6 +310,7 @@ export const digitalProducts = [
     description: 'Venture into the jungles of Nahantu as the Spiritborn class in Diablo IV’s first major expansion.',
     descriptionDe: 'Erkunde den Dschungel von Nahantu mit der neuen Geistgeborenen-Klasse in der großen Diablo-IV-Erweiterung.',
     g2aDeQuery: 'Diablo IV Vessel of Hatred',
+    amazonQuery: 'Diablo IV Vessel of Hatred',
     officialUrl: 'https://shop.battle.net/product/diablo-iv',
   },
   {
@@ -315,6 +326,7 @@ export const digitalProducts = [
     description: 'Faithful 4K remaster of Diablo II and Lord of Destruction with cross-progression and toggleable classic graphics.',
     descriptionDe: 'Originalgetreues 4K-Remaster von Diablo II & Lord of Destruction inklusive umschaltbarer Klassik-Grafik.',
     g2aDeQuery: 'Diablo II Resurrected',
+    amazonQuery: 'Diablo II Resurrected',
     officialUrl: 'https://shop.battle.net/product/diablo_ii_resurrected',
   },
   {
@@ -330,6 +342,7 @@ export const digitalProducts = [
     description: 'Includes Diablo III, the Reaper of Souls expansion, and the Rise of the Necromancer pack.',
     descriptionDe: 'Enthält Diablo III, die Erweiterung Reaper of Souls sowie das Rückkehr des Totenbeschwörers-Paket.',
     g2aDeQuery: 'Diablo III Eternal Collection',
+    amazonQuery: 'Diablo III Eternal Collection',
     officialUrl: 'https://shop.battle.net/product/diablo-iii',
   },
   {
@@ -345,6 +358,7 @@ export const digitalProducts = [
     description: 'All four single-player campaigns: Wings of Liberty, Heart of the Swarm, Legacy of the Void, and Nova Covert Ops.',
     descriptionDe: 'Alle vier Kampagnen: Wings of Liberty, Heart of the Swarm, Legacy of the Void und Novas Geheimmissionen.',
     g2aDeQuery: 'StarCraft II Campaign Collection',
+    amazonQuery: 'StarCraft II PC',
     officialUrl: 'https://shop.battle.net/product/starcraft-ii-campaign-collection',
   },
   {
@@ -360,6 +374,7 @@ export const digitalProducts = [
     description: 'The iconic sci-fi RTS and Brood War expansion rebuilt in crisp 4K UHD with remastered audio and modern matchmaking.',
     descriptionDe: 'Der legendäre Sci-Fi-Strategieklassiker inklusive Brood War in gestochen scharfem 4K UHD.',
     g2aDeQuery: 'StarCraft Remastered',
+    amazonQuery: 'StarCraft Remastered PC',
     officialUrl: 'https://shop.battle.net/product/starcraft-remastered',
   },
 ].map(item => ({

@@ -9,6 +9,7 @@ import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
+import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderVideosPage } from './videos-page.js';
 import {
@@ -84,9 +85,6 @@ await Promise.all([
     const storeDigitalDir = new URL(localizePath(storeDigitalPath, locale).slice(1), output);
     await mkdir(storeDigitalDir, { recursive: true });
     await writeFile(new URL('index.html', storeDigitalDir), renderDigitalStorePage(origin, locale));
-    const storeDir = new URL(localizePath(storePath, locale).slice(1), output);
-    await mkdir(storeDir, { recursive: true });
-    await writeFile(new URL('index.html', storeDir), renderStoreHubPage(origin, locale));
     const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
@@ -114,6 +112,10 @@ for (const locale of LOCALES) {
   const homeDir = new URL(localizePath('/', locale).slice(1), output);
   if (locale !== 'en') await mkdir(homeDir, { recursive: true });
   await writeFile(new URL('index.html', homeDir), renderHomePage(origin, locale, optimizedCovers));
+  await writeFile(new URL('404.html', homeDir), renderNotFoundPage(origin, locale));
+  const storeDir = new URL(localizePath(storePath, locale).slice(1), output);
+  await mkdir(storeDir, { recursive: true });
+  await writeFile(new URL('index.html', storeDir), renderStoreHubPage(origin, locale, optimizedCovers));
   await Promise.all([undefined, ...libraryBooks].map(async book => {
     const directory = new URL(localizePath(book ? bookPath(book.id) : libraryPath, locale).slice(1), output);
     await mkdir(directory, { recursive: true });

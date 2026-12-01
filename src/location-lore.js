@@ -220,8 +220,12 @@ export function renderLocationLore(lore, locale = getLocale()) {
       `<li><strong>${escape(item.name)}</strong>${item.description ? `<p>${escape(item.description)}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${related.length ? `<nav aria-label="${escape(L('Related locations'))}"><h3>${escape(L('Explore nearby and connected places', 'Explore next'))}</h3><ul>${related.map(place =>
       `<li><a href="${escape(localizePath(socialPath(place), locale))}" data-atlas-route="${escape(place.hash)}">${escape(tr(place.title, locale))}</a></li>`).join('')}</ul></nav>` : ''}
-    ${references.length ? `<section><h3>${escape(tr('Sources', locale))}</h3><ul>${references.map(({ label, rawLabel, url }) =>
-      `<li><a href="${escape(bookCitationPath(rawLabel || label, url, locale) || url)}">${escape(label)}</a></li>`).join('')}</ul></section>` : ''}`;
+    ${references.length ? `<section><h3>${escape(tr('Sources', locale))}</h3><ul>${references.map(({ label, rawLabel, url }) => {
+      const bookHref = bookCitationPath(rawLabel || label, url, locale);
+      return bookHref
+        ? `<li><a href="${escape(bookHref)}">${escape(label)}</a></li>`
+        : `<li><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`;
+    }).join('')}</ul></section>` : ''}`;
 }
 
 export function createLocationLoreDialog(dialog) {

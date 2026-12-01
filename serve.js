@@ -12,6 +12,7 @@ import { renderCommunityPage } from './scripts/community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './scripts/digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './scripts/home-page.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
+import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import {
@@ -222,7 +223,7 @@ async function handleRequest(request, response) {
       const buffer = await renderSocialCard(card, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else {
-      response.writeHead(404).end('Not found');
+      response.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderNotFoundPage(origin, locale));
     }
   } catch (error) {
     if (error.code === 'ENOENT') response.writeHead(404).end('Not found');

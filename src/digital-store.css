@@ -79,7 +79,7 @@
 
 .digital-controls-top {
   display: grid;
-  grid-template-columns: minmax(220px, 1.4fr) minmax(200px, 0.8fr) auto;
+  grid-template-columns: minmax(220px, 1.35fr) minmax(190px, 0.8fr) minmax(180px, 0.75fr) auto;
   gap: 14px;
   align-items: end;
 }
@@ -352,6 +352,12 @@
   font-size: 13.5px;
 }
 
+.digital-secondary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
 .digital-secondary-button {
   display: inline-flex;
   align-items: center;
@@ -359,13 +365,26 @@
   gap: 6px;
   width: 100%;
   min-height: 38px;
-  padding: 7px 12px;
+  padding: 7px 10px;
   border: 1px solid #634d66;
   border-radius: 5px;
   background: #261b2f;
   color: var(--paper);
-  font: 650 13px/1.2 var(--body);
+  font: 650 12.5px/1.2 var(--body);
   text-decoration: none;
+  text-align: center;
+}
+
+.digital-amazon-button {
+  border-color: #7c6440;
+  background: #2b211a;
+  color: #f3d7a4;
+}
+
+.digital-amazon-button:hover {
+  border-color: var(--gold);
+  background: #3a2b1d;
+  color: var(--gold);
 }
 
 .digital-secondary-button:hover {
