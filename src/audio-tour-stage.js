@@ -417,11 +417,13 @@ export function createAudioTourStage(container) {
 
   let activeSlot = 0; // 0 = A, 1 = B
   let currentSrc = '';
+  let currentKind = '';
   let currentBookId = '';
   let lastSwitchAt = 0;
   let pendingToken = 0;
   let queuedCue = null;
   let queueTimer = 0;
+  let swapTimer = 0;
   let titleCardHideTimer = 0;
 
   function clearQueue() {
@@ -430,24 +432,33 @@ export function createAudioTourStage(container) {
       clearTimeout(queueTimer);
       queueTimer = 0;
     }
+    if (swapTimer) {
+      clearTimeout(swapTimer);
+      swapTimer = 0;
+    }
   }
 
-  function applyCue(cue) {
+  function commitCue(cue, hardSwap = false) {
     const nextSlot = activeSlot === 0 ? slotB : slotA;
     const prevSlot = activeSlot === 0 ? slotA : slotB;
     if (!nextSlot || !prevSlot) return;
 
+    const nextKind = cue.kind || 'concept';
+    if (hardSwap) {
+      prevSlot.classList.remove('is-visible');
+    }
     nextSlot.src = cue.src;
     nextSlot.alt = cue.title || '';
-    nextSlot.dataset.kind = cue.kind || 'concept';
-    container.dataset.kind = cue.kind || 'concept';
+    nextSlot.dataset.kind = nextKind;
+    container.dataset.kind = nextKind;
     // Restart smooth Ken Burns drift on the incoming slot cleanly.
     nextSlot.classList.remove('is-visible');
     void nextSlot.offsetWidth;
     nextSlot.classList.add('is-visible');
-    prevSlot.classList.remove('is-visible');
+    if (!hardSwap) prevSlot.classList.remove('is-visible');
     activeSlot = activeSlot === 0 ? 1 : 0;
     currentSrc = cue.src;
+    currentKind = nextKind;
     lastSwitchAt = performance.now();
 
     if (captionTitle) captionTitle.textContent = cue.title || '';
@@ -474,6 +485,23 @@ export function createAudioTourStage(container) {
     }
     container.hidden = false;
     requestAnimationFrame(() => container.classList.add('is-active'));
+  }
+
+  function applyCue(cue) {
+    const nextKind = cue.kind || 'concept';
+    const isVisible = !container.hidden && container.classList.contains('is-active');
+    const kindChanged = Boolean(currentSrc && isVisible && currentKind && currentKind !== nextKind);
+    if (kindChanged) {
+      // Fade the whole frame out first, swap aspect ratio + image + caption while invisible, then fade back in.
+      container.classList.remove('is-active');
+      if (swapTimer) clearTimeout(swapTimer);
+      swapTimer = setTimeout(() => {
+        swapTimer = 0;
+        commitCue(cue, true);
+      }, 520);
+      return;
+    }
+    commitCue(cue, false);
   }
 
   function preloadAndApply(cue) {
@@ -601,6 +629,7 @@ export function createAudioTourStage(container) {
     }
     pendingToken++;
     currentSrc = '';
+    currentKind = '';
     currentBookId = '';
     delete container.dataset.paused;
     container.classList.remove('is-active');
