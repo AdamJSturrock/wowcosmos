@@ -506,6 +506,35 @@ function crossSymbol() {
     '<path class="journey-x-gleam" d="M-10 -10L10 10M10 -10L-10 10"/>';
 }
 
+export function characterJourneyStandaloneOverlay(state, width, height) {
+  const active = state.audioTour;
+  if (!active?.tour || active.tour.category !== 'character-saga') return '';
+  const stop = active.tour.stops?.[active.stopIndex];
+  if (!stop) return '';
+  const override = characterStopLandmarks[`${active.tour.id}/${stop.id}`];
+  const [u, v] = override?.uv || [0.5, 0.5];
+  // Fit the standard 3:2 standalone zone artwork plate inside the viewport.
+  const plateRatio = 1.5;
+  const viewRatio = width / Math.max(1, height);
+  const plateW = viewRatio > plateRatio ? height * plateRatio : width;
+  const plateH = viewRatio > plateRatio ? height : width / plateRatio;
+  const left = (width - plateW) / 2;
+  const top = (height - plateH) / 2;
+  const x = (left + plateW * u).toFixed(1);
+  const y = (top + plateH * v).toFixed(1);
+  const chapter = active.stopIndex + 1;
+  const landmark = override?.landmark || stop.placeName;
+  const labelText = `Chapter ${chapter}: ${stop.title} (${landmark})`;
+  const badge = `<g class="journey-chapter-badge" transform="translate(0,23)">` +
+    `<rect x="-9.5" y="-7.5" width="19" height="15" rx="7.5"/>` +
+    `<text y="3.5" text-anchor="middle">${chapter}</text>` +
+    '</g>';
+  return `<g class="character-journey-layer" data-tour="${escape(active.tour.id)}">` +
+    `<g class="map-target journey-stop is-current" data-action="tour-stop" data-id="${active.stopIndex}" ` +
+    `transform="translate(${x},${y})" role="button" tabindex="0" aria-label="${escape(labelText)}">` +
+    `<title>${escape(labelText)}</title>${crossSymbol()}${badge}</g></g>`;
+}
+
 export function characterJourneyOverlay(state, project, width, height) {
   const active = state.audioTour;
   if (!active?.tour || active.tour.category !== 'character-saga') return '';

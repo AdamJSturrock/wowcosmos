@@ -8,7 +8,7 @@ import { constrainRetailMove, editableRetailPlaces, retailPlacementPlace } from 
 import { escape } from './cartography.js';
 import { cinematicScaleBand } from './cinematic-tour.js';
 import { drawPaintedOverlays } from './globe-overlays.js';
-import { sliceJourneyCurve } from './character-journey.js';
+import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
 import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
@@ -23,13 +23,13 @@ import { restoreMidnightNorthernCoast } from './midnight-surface.js';
 import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-coasts.js';
 import { overviewTitleRepair, retailDetailReveal, retailOverviewPaint, retailRegionOverview } from './retail-overview.js';
 import { clipDraenorArtwork, draenorOceanTint } from './draenor-layout.js';
-import { isleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail, clipKhazDepth, dornCutawayReveal, isDornSurface, khazDepthZones, khazDetailReveal } from './retail-dorn-surface.js';
+import { isleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail, clipKhazDepth, clipSirenIsleDetail, dornCutawayReveal, isDornSurface, isSirenIsleSurface, khazDepthZones, khazDetailReveal, sirenIsleSurfaceBounds } from './retail-dorn-surface.js';
 import { containsMaelstromRift, goblinSurfaceLayers, isMaelstromSurface, maelstromDetailLayers, maelstromHallLayer, maelstromZoom } from './retail-maelstrom.js';
 import { clipVashjirArtwork } from './vashjir-layout.js';
 import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
-import { composeZoneMosaics, nearbyZones, zoneMosaic } from './zone-mosaic.js';
+import { composeZoneMosaics, nearbyZones, paintCityOverlay, zoneMosaic } from './zone-mosaic.js';
 import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativeViewport } from './retail-native-detail.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
 import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
@@ -106,7 +106,6 @@ function seaLayout(regions, historical, islands) {
 const globeUi = {
   fr: {
     'Estimated location': 'Emplacement estimé',
-    'Enter the Coreway': 'Entrer dans la Voie centrale',
     'Enter Deepholm': 'Entrer au Tréfonds',
     'The Veiled Sea': 'La Mer Voilée',
     'The Great Sea': 'La Grande Mer',
@@ -118,7 +117,6 @@ const globeUi = {
   },
   es: {
     'Estimated location': 'Ubicación estimada',
-    'Enter the Coreway': 'Entrar en la Vía del Núcleo',
     'Enter Deepholm': 'Entrar en Infralar',
     'The Veiled Sea': 'El Mar Velado',
     'The Great Sea': 'El Mare Magnum',
@@ -130,7 +128,6 @@ const globeUi = {
   },
   de: {
     'Estimated location': 'Geschätzte Position',
-    'Enter the Coreway': 'Kernweg betreten',
     'Enter Deepholm': 'Tiefenheim betreten',
     'The Veiled Sea': 'Das Verhüllte Meer',
     'The Great Sea': 'Das Große Meer',
@@ -142,7 +139,6 @@ const globeUi = {
   },
   it: {
     'Estimated location': 'Posizione stimata',
-    'Enter the Coreway': 'Entra nella Via del Nucleo',
     'Enter Deepholm': 'Entra a Rocciafonda',
     'The Veiled Sea': 'Il Mare Velato',
     'The Great Sea': 'Il Grande Mare',
@@ -264,10 +260,6 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
   const { catalog } = state;
   const selected = catalog.regionById.get(state.region);
   const khaz = catalog.regionById.get('khaz-algar');
-  const coreway = khaz && scale >= dornCutawayReveal[1] && (!selected || isDornSurface(selected, catalog.zoneById.get(state.zone)))
-    ? project(...chartPoint(regionChart(khaz), .435, .31)) : [];
-  const entrance = coreway[2] > .18 && coreway[0] > 35 && coreway[0] < width - 35 && coreway[1] > 42 && coreway[1] < height - 45
-    ? marker('region', khaz.id, 'Enter the Coreway', coreway[0], coreway[1], '') : '';
   const route = selected?.id === wanderingIsle.id
     ? visiblePath(wanderingIsleRoute(catalog.layout).map(anchor => chartPoint(worldChart, ...placedWanderingAnchor(catalog, anchor))), project) : '';
   const routeInk = route ? `<path class="wandering-isle-route" d="${route}"/>` : '';
@@ -320,7 +312,13 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
   const island = dorn[2] > .21 && dorn[0] > 35 && dorn[0] < width - 35 && dorn[1] > 42 && dorn[1] < height - 45
     ? marker('zone', 'isle-of-dorn', selected === khaz ? khaz.surface.name : khaz.name, dorn[0], dorn[1] + 13, '',
       state.zone === 'isle-of-dorn', undefined, false, 'place') : '';
-  return routeInk + entrance + island + visibleRegions.map(region => {
+  const sirenZone = khaz && catalog.zoneById.get('siren-isle');
+  const sirenPos = sirenZone && (!selected || selected.id === khaz.id) && availableAtExpansion(state.expansion, khaz.id)
+    ? project(...chartPoint(localZoneChart(khaz, sirenZone), .5, .5)) : [];
+  const sirenMarker = sirenPos[2] > .21 && sirenPos[0] > 35 && sirenPos[0] < width - 35 && sirenPos[1] > 42 && sirenPos[1] < height - 45
+    ? marker('zone', 'siren-isle', sirenZone.name, sirenPos[0], sirenPos[1] + 13, '',
+      state.zone === 'siren-isle', undefined, false, 'place') : '';
+  return routeInk + island + sirenMarker + visibleRegions.map(region => {
     if (region.id === 'vashjir' && region !== selected && scale < 2.2) return regionMarker(region);
     if (region !== selected && region.reveal && scale < 2.2) return '';
     if (region.id === 'the-maelstrom' && region !== selected && scale < maelstromZoom) return regionMarker(region);
@@ -391,7 +389,7 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id);
     const name = rift ? region.name : region.id === 'draenor' ? label(zone.name).replace(/\s*\(Draenor\)$/i, '') : zone.name;
     return marker('zone', id, name, x, y, path, id === current, exact ? undefined : coast,
-      khazDepthZones.has(id) || ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
+      ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
       rift ? maelstromLabelOffset : 0);
   }).join('');
   const chartInsets = current ? catalog.zones.filter(zone => zone.chartInset && zone.chartParent === current)
@@ -453,11 +451,56 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   element.append(hoverLabel);
   const flatCanvases = new Map();
   const flatSurfaces = new Map();
+  let supportsDisplayTransition;
+
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+    const probe = document.createElement('div');
+    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = 'none';
+    supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+
+  function showPlanarCanvas(model) {
+    model.removeAttribute('data-closing');
+    if (model.hidden) model.hidden = false;
+  }
+
+  async function hidePlanarCanvas(model, instant = false) {
+    if (model.hidden && !model.hasAttribute('data-closing')) return;
+    if (instant || reducedMotion.matches) {
+      model.removeAttribute('data-closing');
+      model.hidden = true;
+      return;
+    }
+    if (canTransitionDisplay()) {
+      model.hidden = true;
+      return;
+    }
+    if (model.hasAttribute('data-closing')) return;
+    model.setAttribute('data-closing', '');
+    const animations = model.getAnimations?.() || [];
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map(a => a.finished)),
+        new Promise(resolve => setTimeout(resolve, 1000)),
+      ]);
+    }
+    if (model.hasAttribute('data-closing')) {
+      model.removeAttribute('data-closing');
+      model.hidden = true;
+    }
+  }
 
   function planarSurface(region) {
     if (flatSurfaces.has(region.id)) return flatSurfaces.get(region.id);
     const model = document.createElement('canvas');
-    model.className = 'globe-surface';
+    model.className = 'globe-surface globe-surface--planar';
     model.setAttribute('aria-hidden', 'true');
     model.hidden = true;
     element.insertBefore(model, overlay);
@@ -465,6 +508,80 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     flatCanvases.set(region.id, model);
     flatSurfaces.set(region.id, renderer);
     return renderer;
+  }
+  let cityFade = null;
+  let cityCutInstant = false;
+
+  function cityFadeStep(now) {
+    if (!cityFade) return 0;
+    if (cityFade.alpha === cityFade.targetAlpha) {
+      if (cityFade.targetAlpha === 0) {
+        cityFade = null;
+        surface?.city?.(null);
+        return 0;
+      }
+      return cityFade.alpha;
+    }
+    const t = cityFade.duration > 0 ? Math.min(1, Math.max(0, (now - cityFade.started) / cityFade.duration)) : 1;
+    const ease = t * t * (3 - 2 * t);
+    cityFade.alpha = cityFade.startAlpha + (cityFade.targetAlpha - cityFade.startAlpha) * ease;
+    if (t >= 1) {
+      cityFade.alpha = cityFade.targetAlpha;
+      if (cityFade.alpha === 0) {
+        cityFade = null;
+        surface?.city?.(null);
+        return 0;
+      }
+    }
+    return cityFade.alpha;
+  }
+
+  function fadeInCity(layer, instant = false) {
+    const duration = instant || reducedMotion.matches ? 0 : (state.cinematic ? 750 : 460);
+    if (cityFade && cityFade.id === layer.id) {
+      cityFade.layer = layer;
+      if (cityFade.targetAlpha !== 1) {
+        if (duration === 0) {
+          cityFade.alpha = 1;
+          cityFade.startAlpha = 1;
+          cityFade.targetAlpha = 1;
+        } else {
+          cityFade.startAlpha = cityFade.alpha;
+          cityFade.targetAlpha = 1;
+          cityFade.started = performance.now();
+          cityFade.duration = duration;
+        }
+      }
+    } else {
+      const initial = duration === 0 ? 1 : 0;
+      cityFade = {
+        id: layer.id,
+        layer,
+        alpha: initial,
+        startAlpha: initial,
+        targetAlpha: 1,
+        started: performance.now(),
+        duration,
+      };
+    }
+    surface?.city?.(layer);
+    schedule();
+  }
+
+  function fadeOutCity(instant = false) {
+    if (!cityFade) return;
+    if (instant || reducedMotion.matches) {
+      cityFade = null;
+      surface?.city?.(null);
+      schedule();
+      return;
+    }
+    if (cityFade.targetAlpha === 0) return;
+    cityFade.startAlpha = cityFade.alpha;
+    cityFade.targetAlpha = 0;
+    cityFade.started = performance.now();
+    cityFade.duration = state.cinematic ? 650 : 420;
+    schedule();
   }
   let flatSurface;
   const argusCanvas = document.createElement('canvas');
@@ -692,7 +809,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     element.dataset.projection = plane ? 'plane' : brokenWorld ? 'fragments' : 'globe';
     element.dataset.planeWorld = plane ? region.id : '';
     flatSurface = plane ? flatSurfaces.get(region.id) : undefined;
-    for (const [id, model] of flatCanvases) model.hidden = !plane || id !== region.id;
+    for (const [id, model] of flatCanvases) {
+      if (plane && id === region.id) showPlanarCanvas(model);
+      else hidePlanarCanvas(model, Boolean(state.cinematic));
+    }
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
     const nether = ['draenor', 'niskara', 'argus'].includes(world);
@@ -718,7 +838,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (view.scale >= nativeDetailReveal[0] && !state.layoutEditing && (!cameraMotion || cameraMotion.cinematic)) activeAtlas?.requestNative?.();
     const nativeActive = nativeTileIds && view.scale >= nativeDetailReveal[1];
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
-    if (!plane && !brokenWorld && !surface) surface = createSurface(canvas);
+    if (!plane && !brokenWorld && !surface) {
+      surface = createSurface(canvas);
+      if (cityFade?.layer) surface.city?.(cityFade.layer);
+    }
     const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor' || region?.id === emeraldDreamEcho.id ||
       hasRetailFog(region) && retailFogVisible(view.yaw, visibleBase?.fogBand)) && !reducedMotion.matches && !document.hidden;
     const vortex = state.edition === 'retail' ? retailVortex : whirlpoolWorld;
@@ -762,7 +885,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const seaLabels = azeroth && !state.layoutEditing && drawSeaIllustrations(project, width, height, view.scale, state.edition, base,
         [...center, radius], chartAt, intersectsLand, Math.max(11, Math.min(16, window.innerWidth * .0105)));
       if (!state.layoutEditing) editWanderingTime = undefined;
-      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.id === 'shadowlands' && state.zone ? '' : region?.standaloneChart ? state.city ? '' : state.zone ? '' : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? '' : clipDefinitions + (seaLabels || '') +
+      const standaloneJourney = characterJourneyStandaloneOverlay(state, width, height);
+      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.id === 'shadowlands' && state.zone ? standaloneJourney : region?.standaloneChart ? state.city ? standaloneJourney : state.zone ? standaloneJourney : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? standaloneJourney : clipDefinitions + (seaLabels || '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined),
@@ -804,6 +928,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         width, height, size: Math.min(width, height) * .13, visible: true,
       });
     } else sightingMarkers.update({ width, height, visible: canShowShip });
+    const cityMix = !plane && !brokenWorld ? cityFadeStep(now) : 0;
+    const cityFading = Boolean(!plane && !brokenWorld && cityFade && cityFade.alpha !== cityFade.targetAlpha);
     const chartMotion = flatSurface?.animated && !reducedMotion.matches && !document.hidden;
     const interval = plane ? (chartMotion && !cameraMotion ? 32 : 0) : surface?.frameInterval ?? 0;
     const redraw = brokenWorld ? lastFrame === -Infinity || cameraMoving : now - lastFrame >= interval;
@@ -819,11 +945,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const sword = onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         surface.draw(width, height, center, radius, textureView, phase,
-          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city));
+          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix);
       }
       lastFrame = now;
     }
-    if (cameraMotion && !cameraMotion.pausedAt || animated || clouds || formationMotion || chartMotion) schedule();
+    if (cameraMotion && !cameraMotion.pausedAt || animated || clouds || formationMotion || chartMotion || cityFading) schedule();
   }
 
   function schedule() {
@@ -831,7 +957,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     frameRequest = requestAnimationFrame(render);
   }
 
-  function refresh() {
+  function refresh(instantCity = false) {
     if (state.region === wanderingIsle.id) wanderingPaused ??= performance.now();
     else if (wanderingPaused !== undefined) {
       wanderingStarted += performance.now() - wanderingPaused;
@@ -846,6 +972,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const key = [state.edition, state.expansion.id, state.region, state.zone, state.city, state.capitals].join();
     if (textureKey === key) return textureReady;
     textureKey = key;
+    cityCutInstant = Boolean(instantCity);
     if (!isArgus()) argusChart.hidden = true;
     clearTimeout(viewportTimer);
     return textureReady = paintGameMap(++updateId);
@@ -944,7 +1071,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const image = baseAt(catalog).then(base => {
       const visible = id => availableAtExpansion(expansion, id);
       const land = [...base.regions].flatMap(([id, layer]) => id !== 'vashjir' && visible(id) ? [layer] : []);
-      const islands = base.islands.filter(island => visible(island.id === 'khaz-algar' ? 'khaz-algar' : 'the-maelstrom'));
+      const islands = base.islands.filter(island => visible(island.id === 'khaz-algar' || island.id === 'siren-isle' ? 'khaz-algar' : 'the-maelstrom'));
       return paintEmeraldDreamEcho([...land, ...islands]);
     }).catch(error => {
       if (dreamEchoes.get(catalog)?.image === image) dreamEchoes.delete(catalog);
@@ -971,11 +1098,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (historical) base = await loadPaintedGlobe(catalog.image, ids);
     else {
       const dornZone = catalog.zoneById.get('isle-of-dorn');
+      const sirenZone = catalog.zoneById.get('siren-isle');
       const khazAlgar = catalog.regionById.get('khaz-algar');
-      const [world, repairs, maelstrom, dornSource, rift, lostIsles, kezan, depths, hall] = await Promise.all([
+      const [world, repairs, maelstrom, dornSource, sirenSource, rift, lostIsles, kezan, depths, hall] = await Promise.all([
         imageAt(catalog.image), imageAt(overviewTitleRepair).catch(() => null),
         imageAt(catalog.regionById.get('the-maelstrom').image).catch(() => null),
         imageAt(dornZone.image).catch(() => null),
+        sirenZone ? imageAt(sirenZone.image).catch(() => null) : Promise.resolve(null),
         imageAt(catalog.zoneById.get('the-maelstrom-rift').image).catch(() => null),
         imageAt(catalog.zoneById.get('the-lost-isles').image).catch(() => null),
         imageAt(catalog.zoneById.get('kezan').image).catch(() => null),
@@ -992,6 +1121,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       };
       dorn.shoreline = shorelineOutline(dorn.image, dorn.rect);
       if (dornDetail) surfaceInlays.push({ ...dorn, image: dornDetail });
+      const sirenDetail = sirenSource && clipSirenIsleDetail(sirenSource);
+      const siren = sirenDetail && {
+        id: 'siren-isle',
+        image: sirenDetail,
+        rect: chartRect(worldChart, sirenIsleSurfaceBounds(khazAlgar.surface)),
+        masked: true,
+      };
+      if (siren) {
+        siren.shoreline = shorelineOutline(siren.image, siren.rect);
+        surfaceInlays.push(siren);
+      }
       ids.add(khazAlgar.id);
       base = composeRetailWorld(world, catalog.regions, ids);
       const details = [];
@@ -1015,7 +1155,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const registered = registerLayer(layer, rect);
         return { ...registered, shoreline: shorelineOutline(registered.image, rect) };
       }) : [];
-      islands = [dorn, ...goblinIslands];
+      islands = [dorn, ...(siren ? [siren] : []), ...goblinIslands];
       surfaceInlays.push(...maelstromDetailLayers(goblinIslands, rift, kezan, position));
       layers.push(...islands);
       if (depths) {
@@ -1108,7 +1248,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       atlas.pending.delete(region);
       atlas.loading++;
       const targets = base.catalog.targets.get(region.id);
-      const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal' && !isDornSurface(region, zone));
+      const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal' && !isDornSurface(region, zone) && !isSirenIsleSurface(region, zone));
       // A finished region can release its decoded sources. The stitched canvas
       // remains resident, and the browser still caches the individual images.
       const cacheKey = `${base.catalog.id}/${region.id}`;
@@ -1145,11 +1285,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   async function paintSurfaceAtlas(request, base, region, place, install) {
     const atlas = activeAtlas = surfaceAtlas(base);
     if (!atlas) return false;
+    const baseChanged = Boolean(visibleBase && visibleBase !== base);
+    const focusedCity = place?.kind === 'capital' && place.image ? place : null;
+    if (!focusedCity) fadeOutCity(cityCutInstant || baseChanged);
+    else if (baseChanged) fadeOutCity(true);
     const chosen = state.capitals && place?.kind !== 'capital' ?
       base.catalog.zones.filter(city => surfaceCapital(city) && city.zone === place?.id) : [];
-    const alternatives = [...chosen, ...((place?.chartParent || place?.kind === 'capital') && place.image ? [place] : [])];
+    const alternatives = [...chosen, ...(place?.chartParent && place.kind !== 'capital' && place.image ? [place] : [])];
     let inlay;
-    const selection = [place?.kind === 'capital' || place?.chartInset ? place.id : null, state.capitals, state.expansion.id].join('/');
+    let focusedCityLayer;
+    const selection = [place?.chartInset ? place.id : null, state.capitals, state.expansion.id].join('/');
     let native = atlas.native?.selection === selection ? atlas.native : undefined;
     let pending;
     let failed;
@@ -1162,15 +1307,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const hasDepthCharts = [...khazDepthZones].every(id => depthTiles.some(tile => tile.place.id === id));
       const layers = cutaway && hasDepthCharts
         ? [detail, { ...cutaway, fadeOut: khazDetailReveal }] : [cutaway, detail];
-      const hasPlace = place && (inlay || native?.ids.includes(place.id) || tiles.some(tile => tile.place.id === place.id) ||
-        isDornSurface(region, place) ||
+      const hasPlace = place && (inlay || focusedCityLayer || native?.ids.includes(place.id) || tiles.some(tile => tile.place.id === place.id) ||
+        isDornSurface(region, place) || isSirenIsleSurface(region, place) ||
         isMaelstromSurface(region, place) && base.surfaceInlays.some(layer => layer.id === place.id));
       install(base, layers.filter(Boolean), hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles, native);
       if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
     };
     atlas.render = renderAtlas;
     const retail = base.catalog.id === 'retail';
-    const cities = place?.chartInset || place?.kind === 'capital' ? [...chosen, place] : chosen;
+    const cities = place?.chartInset ? [...chosen, place] : chosen;
     atlas.requestNative = !retail && !cities.length ? undefined : () => {
       if (request !== updateId) return;
       if (pending) return pending;
@@ -1180,7 +1325,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (native?.density >= density && coversNativeViewport(native.rect, viewport) ||
           failed?.density >= density && coversNativeViewport(failed.rect, viewport)) return;
       const coverage = nativeCoverage(viewport);
-      pending = loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities, cityFocus: place?.kind === 'capital' ? place.id : undefined,
+      pending = loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities,
         includeZones: retail, available: id => availableAtExpansion(state.expansion, id), density })
         .then(detail => {
           if (request !== updateId) return;
@@ -1200,6 +1345,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     };
     renderAtlas();
     const inlayTiles = Promise.all(alternatives.map(loadTile));
+    const cityTile = focusedCity ? loadTile(focusedCity) : null;
     if (!state.layoutEditing && (region || view.scale >= 1.24)) primeSurfaceAtlas(atlas, region?.id);
     if (alternatives.length) {
       const onScreen = (await inlayTiles).filter(Boolean);
@@ -1209,6 +1355,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       } : tile);
       if (tiles.length) {
         inlay = zoneMosaic(region, base.catalog.targets.get(region.id), tiles, base.regions.get(region.id).image, false, base.catalog.id);
+        renderAtlas();
+      } else onArtFailure(label('The published zone artwork could not be loaded.'));
+    }
+    if (cityTile) {
+      const loaded = await cityTile;
+      if (request !== updateId) return true;
+      if (loaded) {
+        focusedCityLayer = paintCityOverlay(region, focusedCity, loaded.image);
+        fadeInCity(focusedCityLayer, cityCutInstant);
         renderAtlas();
       } else onArtFailure(label('The published zone artwork could not be loaded.'));
     }
@@ -1270,23 +1425,27 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         return;
       }
       if (region?.id === emeraldDreamEcho.id) {
+        fadeOutCity(true);
         const image = await dreamEchoAt(catalog, state.expansion);
         install({ image, regions: new Map(), catalog }, [], 'region');
         return;
       }
       if (region?.id === 'shadowlands') {
+        fadeOutCity(true);
         const image = await imageAt(place?.image || shadowlandsOverview);
         const rect = place ? localZoneChart(region, place) : regionChart(region);
         install({ regions: new Map(), catalog }, [{ image, rect }], place ? 'zone' : 'region', place ? 1 : 0);
         return;
       }
       if (display?.standaloneChart) {
+        fadeOutCity(true);
         const source = await imageAt(place?.image || region.image);
         const image = place || crustWorlds.has(display.id) ? source : clipRealmArtwork(source, region.id);
         install({ regions: new Map(), catalog }, [{ image, rect: regionChart(display) }], place ? 'zone' : 'region', place ? 1 : 0);
         return;
       }
       if (region?.id === 'argus') {
+        fadeOutCity(true);
         await paintArgus(request, region, place);
         return;
       }
@@ -1297,9 +1456,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         (place?.kind !== 'portal' || isMaelstromSurface(region, place)) &&
         await paintSurfaceAtlas(request, base, region, place, install)) return;
       if (!region) {
+        fadeOutCity(true);
         install(base, [], 'world');
         return;
       }
+      const globeCity = display?.projection !== 'plane' && place?.kind === 'capital' && !place.standaloneChart;
+      if (!globeCity) fadeOutCity(cityCutInstant || display?.projection === 'plane' || (visibleBase && visibleBase !== base));
+      else if (visibleBase && visibleBase !== base) fadeOutCity(true);
       const canonical = base.regions.get(region.id);
       const regional = place?.standaloneChart ? null : canonical || await regionLayer(catalog, region).catch(() => null);
       if (request !== updateId) return;
@@ -1338,9 +1501,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         install(base, [{ image: artwork, rect, masked: true, reveal: [2.1, 3.25] }], 'zone', 1);
         return;
       }
-      const tiles = [...neighbors.filter(Boolean).map(tile => tile.place.layout && tile.place.kind === 'capital'
+      const validNeighbors = neighbors.filter(Boolean).map(tile => tile.place.layout && tile.place.kind === 'capital'
         ? { ...tile, cityOverlay: true, parentFrame: localZoneChart(region, catalog.zoneById.get(tile.place.zone)) }
-        : tile), selected];
+        : tile);
+      const tiles = globeCity ? validNeighbors : [...validNeighbors, selected];
       const zoneTargets = targets.map(target => {
         const city = catalog.zones.find(zone => zone.layout?.zone === target.zone.id);
         if (!city) return target;
@@ -1349,8 +1513,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         return { ...target, paths: [...target.paths, ...outline] };
       });
       const shore = isAzeroth(region) || region.id === 'draenor' || region.projection === 'plane' ? regional?.image : null;
-      const detail = zoneMosaic(region, zoneTargets, tiles, shore, wide, catalog.id);
-      install(base, [...layers, detail], 'zone', tiles.length, tiles);
+      const detail = tiles.length ? zoneMosaic(region, zoneTargets, tiles, shore, wide, catalog.id) : null;
+      if (globeCity) fadeInCity(paintCityOverlay(region, place, selected.image), cityCutInstant);
+      install(base, [...layers, ...(detail ? [detail] : [])], 'zone', tiles.length + (globeCity ? 1 : 0), tiles);
     } catch {
       if (request !== updateId) return;
       textureKey = undefined;
@@ -1385,11 +1550,19 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     let closest = null;
     let distance = 75;
     for (const area of regions) {
-      if (area.surface && view.scale < dornCutawayReveal[0]) continue;
+      if (area.surface) {
+        const siren = state.catalog.zoneById.get('siren-isle');
+        if (siren) {
+          const [sx, sy, sw, sh] = localZoneChart(area, siren);
+          const cx = standalone ? coordinates[0] : worldXNear(coordinates[0], sx + sw / 2);
+          if (cx >= sx && cx <= sx + sw && coordinates[1] >= sy && coordinates[1] <= sy + sh) return siren;
+        }
+        if (view.scale < dornCutawayReveal[0]) continue;
+      }
       const frame = regionChart(area);
       const [x, y] = coordinates;
       const chartX = standalone ? x : worldXNear(x, frame[0] + frame[2] / 2);
-      const targets = state.catalog.targets.get(area.id).filter(({ zone }) => !isDornSurface(area, zone));
+      const targets = state.catalog.targets.get(area.id).filter(({ zone }) => !isDornSurface(area, zone) && !isSirenIsleSurface(area, zone));
       const detailVisible = view.scale >= (area.surface ? khazDetailReveal[1] : 2.6);
       const hits = detailVisible && nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
         if (!nativeTileIds.has(target.zone.id)) return target;
