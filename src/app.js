@@ -850,6 +850,7 @@ const audioTours = createAudioTours({
         pendingJourneyFlight = { points, duration: travelDuration };
       }
     }
+    const prevRoute = atlasRoute();
     followPath(targetRoute, state.worlds);
     // If both stops share the same zone route (e.g. Forgotten Shore -> Frostmourne Cavern in Dragonblight),
     // followPath won't trigger a hash change, so consume pendingJourneyFlight directly here.
@@ -859,7 +860,9 @@ const audioTours = createAudioTours({
       const region = state.catalog.regionById.get(state.region);
       const place = currentPlace();
       const { scale } = region ? focusFor(region, place) : { scale: 2.6 };
-      globe.travelJourney(flight.points, Math.max(scale, 2.4), flight.duration);
+      globe.travelJourney(flight.points, Math.max(scale, 2.4), flight.duration, beginAudioTourOrbit);
+    } else if (atlasRoute() === prevRoute) {
+      beginAudioTourOrbit();
     }
     return travelDuration;
   },
@@ -879,11 +882,19 @@ const audioTours = createAudioTours({
       }
     } else {
       delete workspace.dataset.audioTourImmersive;
+      if (typeof globe !== 'undefined') globe.stopTourOrbit();
     }
     if (typeof globe !== 'undefined') globe.refresh();
   },
   onPlayingChange(playing) {
     updateSoundtrack.setDucked?.(playing);
+    if (typeof globe !== 'undefined') {
+      if (playing) {
+        if (!globe.pauseTourOrbit(false)) beginAudioTourOrbit();
+      } else {
+        globe.pauseTourOrbit(true);
+      }
+    }
   },
   onStopHeard(tourId, stopId) {
     const unlocked = achievementsProgress.recordAudioStop(tourId, stopId);
@@ -1662,6 +1673,12 @@ function renderPage(reset = false, cinematicCut = false) {
   return ready;
 }
 
+function beginAudioTourOrbit() {
+  if (state.audioTour?.tour && !state.cinematic && typeof globe !== 'undefined') {
+    globe.startTourOrbit(!audioTours.isPlaying);
+  }
+}
+
 function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = false) {
   if (state.worlds) {
     refreshWorlds();
@@ -1677,7 +1694,7 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
     if (pendingJourneyFlight) {
       const flight = pendingJourneyFlight;
       pendingJourneyFlight = null;
-      globe.travelJourney(flight.points, scale, flight.duration);
+      globe.travelJourney(flight.points, scale, flight.duration, beginAudioTourOrbit);
       return ready;
     }
     if (cinematicCut === 'glide') return ready;
@@ -1688,11 +1705,15 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
         place,
       }, scale, region ? displayMapRegion(region, place) : undefined).target
       : scale;
-    globe.focus(point, focusScale, fromWorlds, keepDetail, null, undefined, cinematicCut);
+    const onArrival = state.audioTour?.tour && !state.cinematic ? beginAudioTourOrbit : undefined;
+    globe.focus(point, focusScale, fromWorlds, keepDetail, null, onArrival, cinematicCut);
     return ready;
   }
   const handoff = worldHandoff;
-  const complete = () => { if (worldHandoff === handoff) clearWorldHandoff(); };
+  const complete = () => {
+    if (worldHandoff === handoff) clearWorldHandoff();
+    beginAudioTourOrbit();
+  };
   Promise.resolve(ready).then(() => requestAnimationFrame(() => {
     if (worldHandoff !== handoff) return;
     const id = sphericalWorld();

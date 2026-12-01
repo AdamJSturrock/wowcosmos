@@ -725,78 +725,104 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const cameraMoving = cameraMotion && cameraMotion.pausedAt === undefined;
     if (cameraMoving) {
       cameraMotion.started ??= now;
-      const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
-      const time = Math.max(0, t);
-      const { start, target, distance, handoff } = cameraMotion;
-      if (cameraMotion.journey) {
-        const ease = time < 0.5 ? 2 * time * time : 1 - (-2 * time + 2) ** 2 / 2;
-        const { tip } = sliceJourneyCurve(cameraMotion.points, ease);
-        if (tip) {
-          const pose = centeredView(tip[0], tip[1], 1);
-          view.yaw = pose.yaw;
-          view.pitch = pose.pitch;
-        }
-        const baseScale = start.scale * (cameraMotion.targetScale / start.scale) ** ease;
-        const dip = Math.sin(Math.PI * ease);
-        view.scale = baseScale * (cameraMotion.arcFactor ** dip);
-        if (state.audioTour) state.audioTour.journeyProgress = ease;
-      } else if (cameraMotion.cinematic === 'glide') {
-        const { flyRatio, arcZoom, drift } = cameraMotion;
-        if (time < flyRatio) {
-          const u = time / flyRatio;
-          const ease = u * u * (3 - 2 * u);
-          if (cameraMotion.flatPoint) {
-            flatFocus = mixVector(cameraMotion.startPoint, cameraMotion.flatPoint, ease);
-            if (cameraMotion.flatTargetPose) {
-              const [yaw, pitch] = mixVector(cameraMotion.flatStartPose, cameraMotion.flatTargetPose, ease);
-              Object.assign(flatPose, { yaw, pitch });
-            }
-          } else {
-            view.yaw = normalizeYaw(start.yaw + distance * ease);
-            view.pitch = start.pitch + (target.pitch - start.pitch) * ease;
+      if (cameraMotion.tourOrbit) {
+        const elapsed = Math.max(0, (now - cameraMotion.started) / 1000);
+        const angle = (elapsed / 36) * Math.PI * 2;
+        const { anchor, frame, anchorFlat, anchorPose } = cameraMotion;
+        const proximity = Math.max(1, anchor.scale);
+        const breath = 1 + 0.032 * (1 - Math.cos(angle)) * 0.5;
+        if (anchorFlat && frame) {
+          const dx = 12 / proximity;
+          const dy = 5 / proximity;
+          flatFocus = constrainFlatFocus(frame, [
+            anchorFlat[0] + Math.sin(angle) * dx,
+            anchorFlat[1] + Math.sin(angle * 2) * dy,
+          ]);
+          if (anchorPose) {
+            flatPose.yaw = anchorPose[0] + Math.sin(angle) * (0.065 / proximity);
+            flatPose.pitch = anchorPose[1] + (Math.cos(angle) - 1) * (0.035 / proximity);
           }
-          const baseScale = start.scale * (target.scale / start.scale) ** ease;
-          view.scale = arcZoom ? baseScale * arcZoom ** Math.sin(Math.PI * u) : baseScale;
         } else {
-          const v = (time - flyRatio) / Math.max(.001, 1 - flyRatio);
-          if (cameraMotion.flatPoint) {
-            flatFocus = mixVector(cameraMotion.flatPoint, drift.flatPoint, v);
-            if (cameraMotion.flatTargetPose) {
-              const [yaw, pitch] = mixVector(cameraMotion.flatTargetPose, drift.flatTargetPose, v);
-              Object.assign(flatPose, { yaw, pitch });
-            }
-          } else {
-            view.yaw = normalizeYaw(target.yaw + drift.distance * v);
-            view.pitch = target.pitch + (drift.pitch - target.pitch) * v;
-          }
-          view.scale = target.scale * (drift.scale / target.scale) ** v;
+          const yawSpan = 0.14 / proximity;
+          const pitchSpan = 0.045 / proximity;
+          view.yaw = normalizeYaw(anchor.yaw + Math.sin(angle) * yawSpan);
+          view.pitch = Math.max(-1.35, Math.min(1.35, anchor.pitch + Math.sin(angle * 2) * pitchSpan));
         }
+        view.scale = anchor.scale * breath;
       } else {
-        const eased = cameraMotion.cinematic ? time : handoff ? time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
-        if (handoff) handoffFrame = {
-          center: mixVector(handoff.startCenter, handoff.targetCenter, eased),
-          light: mixVector(handoff.startLight, handoff.targetLight, eased),
-          chartProgress: handoff.opening ? eased : 1 - eased,
-        };
-        if (cameraMotion.flatPoint) {
-          flatFocus = mixVector(cameraMotion.startPoint, cameraMotion.flatPoint, eased);
-          if (cameraMotion.flatTargetPose) {
-            const [yaw, pitch] = mixVector(cameraMotion.flatStartPose, cameraMotion.flatTargetPose, eased);
-            Object.assign(flatPose, { yaw, pitch });
+        const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
+        const time = Math.max(0, t);
+        const { start, target, distance, handoff } = cameraMotion;
+        if (cameraMotion.journey) {
+          const ease = time < 0.5 ? 2 * time * time : 1 - (-2 * time + 2) ** 2 / 2;
+          const { tip } = sliceJourneyCurve(cameraMotion.points, ease);
+          if (tip) {
+            const pose = centeredView(tip[0], tip[1], 1);
+            view.yaw = pose.yaw;
+            view.pitch = pose.pitch;
+          }
+          const baseScale = start.scale * (cameraMotion.targetScale / start.scale) ** ease;
+          const dip = Math.sin(Math.PI * ease);
+          view.scale = baseScale * (cameraMotion.arcFactor ** dip);
+          if (state.audioTour) state.audioTour.journeyProgress = ease;
+        } else if (cameraMotion.cinematic === 'glide') {
+          const { flyRatio, arcZoom, drift } = cameraMotion;
+          if (time < flyRatio) {
+            const u = time / flyRatio;
+            const ease = u * u * (3 - 2 * u);
+            if (cameraMotion.flatPoint) {
+              flatFocus = mixVector(cameraMotion.startPoint, cameraMotion.flatPoint, ease);
+              if (cameraMotion.flatTargetPose) {
+                const [yaw, pitch] = mixVector(cameraMotion.flatStartPose, cameraMotion.flatTargetPose, ease);
+                Object.assign(flatPose, { yaw, pitch });
+              }
+            } else {
+              view.yaw = normalizeYaw(start.yaw + distance * ease);
+              view.pitch = start.pitch + (target.pitch - start.pitch) * ease;
+            }
+            const baseScale = start.scale * (target.scale / start.scale) ** ease;
+            view.scale = arcZoom ? baseScale * arcZoom ** Math.sin(Math.PI * u) : baseScale;
+          } else {
+            const v = (time - flyRatio) / Math.max(.001, 1 - flyRatio);
+            if (cameraMotion.flatPoint) {
+              flatFocus = mixVector(cameraMotion.flatPoint, drift.flatPoint, v);
+              if (cameraMotion.flatTargetPose) {
+                const [yaw, pitch] = mixVector(cameraMotion.flatTargetPose, drift.flatTargetPose, v);
+                Object.assign(flatPose, { yaw, pitch });
+              }
+            } else {
+              view.yaw = normalizeYaw(target.yaw + drift.distance * v);
+              view.pitch = target.pitch + (drift.pitch - target.pitch) * v;
+            }
+            view.scale = target.scale * (drift.scale / target.scale) ** v;
           }
         } else {
-          view.yaw = normalizeYaw(start.yaw + distance * eased);
-          view.pitch = start.pitch + (target.pitch - start.pitch) * eased;
+          const eased = cameraMotion.cinematic ? time : handoff ? time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
+          if (handoff) handoffFrame = {
+            center: mixVector(handoff.startCenter, handoff.targetCenter, eased),
+            light: mixVector(handoff.startLight, handoff.targetLight, eased),
+            chartProgress: handoff.opening ? eased : 1 - eased,
+          };
+          if (cameraMotion.flatPoint) {
+            flatFocus = mixVector(cameraMotion.startPoint, cameraMotion.flatPoint, eased);
+            if (cameraMotion.flatTargetPose) {
+              const [yaw, pitch] = mixVector(cameraMotion.flatStartPose, cameraMotion.flatTargetPose, eased);
+              Object.assign(flatPose, { yaw, pitch });
+            }
+          } else {
+            view.yaw = normalizeYaw(start.yaw + distance * eased);
+            view.pitch = start.pitch + (target.pitch - start.pitch) * eased;
+          }
+          const zoom = cameraMotion.cinematic ? start.scale * (target.scale / start.scale) ** eased :
+            start.scale + (target.scale - start.scale) ** 1 * eased;
+          view.scale = cameraMotion.cinematic ? zoom : start.scale + (target.scale - start.scale) * eased;
         }
-        const zoom = cameraMotion.cinematic ? start.scale * (target.scale / start.scale) ** eased :
-          start.scale + (target.scale - start.scale) ** 1 * eased;
-        view.scale = cameraMotion.cinematic ? zoom : start.scale + (target.scale - start.scale) * eased;
-      }
-      if (t >= 1) {
-        const complete = cameraMotion.complete;
-        if (cameraMotion.journey && state.audioTour) state.audioTour.journeyProgress = 1;
-        cameraMotion = null;
-        if (complete) queueMicrotask(complete);
+        if (t >= 1) {
+          const complete = cameraMotion.complete;
+          if (cameraMotion.journey && state.audioTour) state.audioTour.journeyProgress = 1;
+          cameraMotion = null;
+          if (complete) queueMicrotask(complete);
+        }
       }
     }
     const region = currentRegion();
@@ -835,7 +861,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     size = [width, height];
     center = handoffFrame?.center || cameraCenter(width, height);
     radius = cameraRadius(width, height) * view.scale;
-    if (view.scale >= nativeDetailReveal[0] && !state.layoutEditing && (!cameraMotion || cameraMotion.cinematic)) activeAtlas?.requestNative?.();
+    if (view.scale >= nativeDetailReveal[0] && !state.layoutEditing && (!cameraMotion || cameraMotion.cinematic || cameraMotion.tourOrbit)) activeAtlas?.requestNative?.();
     const nativeActive = nativeTileIds && view.scale >= nativeDetailReveal[1];
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
     if (!plane && !brokenWorld && !surface) {
@@ -1736,9 +1762,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         cameraMotion = null;
         flatFocus = point;
         view.scale = detailScale;
+        if (onArrival) queueMicrotask(onArrival);
       } else {
         cameraMotion = { start: { ...view }, target: { ...view, scale: detailScale }, started: performance.now(),
-          startPoint: flatFocus, flatPoint: point };
+          startPoint: flatFocus, flatPoint: point, complete: onArrival };
       }
       schedule();
       return;
@@ -1754,9 +1781,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (reducedMotion.matches || cinematicCut) {
       cameraMotion = null;
       Object.assign(view, target);
+      if (onArrival) queueMicrotask(onArrival);
     } else {
       const distance = normalizeYaw(target.yaw - view.yaw);
-      cameraMotion = { start: { ...view }, target, started: performance.now(), distance };
+      cameraMotion = { start: { ...view }, target, started: performance.now(), distance, complete: onArrival };
     }
     schedule();
   }
@@ -1891,6 +1919,39 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       cameraMotion.pausedAt = undefined;
       schedule();
     }
+  }
+
+  function startTourOrbit(paused = false) {
+    if (state.cinematic || reducedMotion.matches || element.hidden || cameraMotion?.handoff || cameraMotion?.journey) return;
+    const frame = currentRegion();
+    const now = performance.now();
+    cameraMotion = {
+      tourOrbit: true,
+      started: now,
+      pausedAt: paused ? now : undefined,
+      anchor: { ...view },
+      frame,
+      anchorFlat: frame?.projection === 'plane' ? [...flatFocus] : null,
+      anchorPose: frame?.projection === 'plane' ? [flatPose.yaw, flatPose.pitch] : null,
+    };
+    if (!paused) schedule();
+  }
+
+  function pauseTourOrbit(paused) {
+    if (!cameraMotion?.tourOrbit) return false;
+    const now = performance.now();
+    if (paused) {
+      cameraMotion.pausedAt ??= now;
+    } else if (cameraMotion.pausedAt !== undefined) {
+      cameraMotion.started += now - cameraMotion.pausedAt;
+      cameraMotion.pausedAt = undefined;
+      schedule();
+    }
+    return true;
+  }
+
+  function stopTourOrbit() {
+    if (cameraMotion?.tourOrbit) cameraMotion = null;
   }
 
   function captureView() {
@@ -2263,5 +2324,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   document.addEventListener('visibilitychange', redraw);
   reducedMotion.addEventListener('change', redraw);
   return { refresh, reset, zoom, focus, travelJourney, renderPreview, departWorld, finishHandoff, cinematicDetail,
-    cinematicDrift, cinematicGlide, stopCinematicDrift, pauseCinematic, captureView, restoreView };
+    cinematicDrift, cinematicGlide, stopCinematicDrift, pauseCinematic,
+    startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView };
 }
