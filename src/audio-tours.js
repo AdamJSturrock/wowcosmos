@@ -799,33 +799,18 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
 
     if (canPlayTheme && withTransition) {
-      const waitMs = Math.max(2200, travelDuration);
-      musicPhase = 'transition';
-      stage?.hide();
-      statusMessage = travelDuration > 0 ? '♪ Following journey…' : '♪ Next chapter…';
-      statusEl.textContent = statusMessage;
-      updatePlayState();
-      if (themeAudio.paused) themeAudio.play().catch(() => {});
-      fadeThemeVolume(THEME_TRANSITION_VOL, 650);
-      phaseTimer = setTimeout(() => {
-        phaseTimer = 0;
-        if (musicPhase !== 'transition') return;
-        playNarrationNow();
-      }, waitMs);
+      // Play narration immediately alongside the crimson journey trail & camera glide
+      // so the red movement dots animate live with the storytelling rather than pausing in silence.
+      if (themeAudio.paused) {
+        setThemeBaseVolume(0);
+        themeAudio.play().catch(() => {});
+      }
+      playNarrationNow();
       return;
     }
 
     if (travelDuration > 0) {
-      musicPhase = 'transition';
-      stage?.hide();
-      statusMessage = 'Following journey…';
-      statusEl.textContent = statusMessage;
-      updatePlayState();
-      phaseTimer = setTimeout(() => {
-        phaseTimer = 0;
-        if (musicPhase !== 'transition') return;
-        playNarrationNow();
-      }, Math.min(travelDuration, 2600));
+      playNarrationNow();
       return;
     }
 
