@@ -744,12 +744,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     upNextEl.hidden = false;
   }
 
-  function loadStop(index, { autoplay = true, withIntro = false, withTransition = false, animateJourney = false } = {}) {
+  function loadStop(index, { autoplay = true, withIntro = false, withTransition = false, animateJourney = false, isTourSwitch = false } = {}) {
     if (!activeTour) return;
     hideUpNext();
     cancelMusicTimers();
-    const prevStop = currentStop();
-    const prevIndex = stopIndex;
+    const prevStop = isTourSwitch ? null : currentStop();
+    const prevIndex = isTourSwitch ? -1 : stopIndex;
     stopIndex = Math.max(0, Math.min(activeTour.stops.length - 1, index));
     resumeMap[activeTour.id] = stopIndex;
     saveResumeMap(resumeMap);
@@ -823,7 +823,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const switchingTour = activeTour?.id !== tour.id;
     activeTour = tour;
     detailsExpanded = false;
-    if (switchingTour) stopTheme({ reset: true });
+    if (switchingTour) {
+      stopTheme({ reset: true });
+      stopIndex = 0;
+      pendingZoneDive = null;
+    }
     setOpen(true);
     let targetIndex = 0;
     if (stopId) {
@@ -833,7 +837,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       const prog = tourProgress(tour);
       targetIndex = prog.complete ? 0 : resumeMap[tour.id];
     }
-    loadStop(targetIndex, { autoplay, withIntro: autoplay && targetIndex === 0 && !stopId });
+    loadStop(targetIndex, { autoplay, withIntro: autoplay && targetIndex === 0 && !stopId, isTourSwitch: switchingTour });
     return true;
   }
 

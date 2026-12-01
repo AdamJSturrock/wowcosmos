@@ -828,6 +828,7 @@ const audioTours = createAudioTours({
     return placeMedia({ id: stop.placeId, place, catalog: retailCatalog, expansion: exp })?.frames?.[0] || null;
   },
   navigateStop(stop, tour, meta = {}) {
+    if (typeof globe !== 'undefined') globe.stopTourOrbit();
     const eraId = stop.expansion || tour?.expansion;
     let targetRoute = stop.route;
     if (eraId && eraId !== 'midnight' && targetRoute.startsWith('#retail/') && !targetRoute.startsWith('#retail/era/')) {
