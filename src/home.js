@@ -3,11 +3,68 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const MOTION_KEY = 'wowcosmos-home-motion-paused';
 
+if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+  import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+}
+
+// ── Responsive Mobile Popover Navigation ────────────────────────────────────
+const navMenu = document.getElementById('home-nav-menu');
+const navToggle = document.querySelector('.home-menu-toggle');
+if (navMenu && navToggle) {
+  const wideNav = matchMedia('(min-width: 860px)');
+  const syncNavMode = () => {
+    if (wideNav.matches) {
+      navMenu.removeAttribute('popover');
+      navToggle.setAttribute('aria-expanded', 'false');
+    } else {
+      navMenu.setAttribute('popover', 'auto');
+      navToggle.setAttribute('aria-expanded', navMenu.matches(':popover-open') ? 'true' : 'false');
+    }
+  };
+  syncNavMode();
+  wideNav.addEventListener('change', syncNavMode);
+  navMenu.addEventListener('toggle', (event) => {
+    navToggle.setAttribute('aria-expanded', event.newState === 'open' ? 'true' : 'false');
+  });
+}
+
+// ── Language Switcher Dismissal (click-outside & Escape) ────────────────────
+const langSwitcher = document.querySelector('[data-lang-switcher]');
+if (langSwitcher) {
+  document.addEventListener('click', (event) => {
+    if (langSwitcher.open && !langSwitcher.contains(event.target)) {
+      langSwitcher.open = false;
+    }
+  });
+  langSwitcher.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && langSwitcher.open) {
+      langSwitcher.open = false;
+      langSwitcher.querySelector('summary')?.focus();
+    }
+  });
+}
+
 function isMotionPaused() {
   return reducedMotion.matches || root.dataset.motionPaused === 'true';
 }
 
-// ── Ambient Motion Pause Control (WCAG 2.2.2) ──────────────────────────────
+// ── Ambient Motion Pause Control (WCAG 2.2.2) + World Card Video Loops ────
+const cardVideos = [...document.querySelectorAll('[data-card-video]')];
+const syncCardVideos = (paused) => {
+  for (const video of cardVideos) {
+    if (paused) {
+      video.pause();
+    } else {
+      video.play().catch(() => {});
+    }
+  }
+};
+for (const video of cardVideos) {
+  const reveal = () => video.classList.add('is-ready');
+  if (video.readyState >= 2) reveal();
+  else video.addEventListener('loadeddata', reveal, { once: true });
+}
+
 const motionToggle = document.querySelector('[data-motion-toggle]');
 if (motionToggle) {
   const labelEl = motionToggle.querySelector('[data-motion-label]');
@@ -18,6 +75,7 @@ if (motionToggle) {
     if (paused) root.dataset.motionPaused = 'true';
     else delete root.dataset.motionPaused;
     if (labelEl) labelEl.textContent = paused ? resumeText : pauseText;
+    syncCardVideos(paused);
     try { sessionStorage.setItem(MOTION_KEY, paused ? '1' : '0'); } catch {}
   };
 

@@ -203,17 +203,26 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <img src="/src/brand-masthead.webp" width="138" height="46" alt="">
       </a>
       <nav class="home-nav" aria-label="WoWCosmos">
-        <a class="home-nav-atlas-cta" href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
-        <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
-        <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
-        <a href="${escape(locMerch)}">${escape(tr('Merchandise', locale))}</a>
-        <a href="${escape(locCommunity)}">${escape(tr('Community', locale))}</a>
-        <button type="button" class="motion-toggle" data-motion-toggle
-          data-pause-label="${escape(tr('Pause motion', locale))}"
-          data-resume-label="${escape(tr('Resume motion', locale))}">
-          <span aria-hidden="true">✦</span>
-          <span data-motion-label>${escape(tr('Pause motion', locale))}</span>
+        <button
+          type="button"
+          class="home-menu-toggle"
+          popovertarget="home-nav-menu"
+          popovertargetaction="toggle"
+          aria-controls="home-nav-menu"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/>
+          </svg>
+          <span>${escape(tr('Menu', locale))}</span>
         </button>
+        <div id="home-nav-menu" class="home-nav-menu" popover="auto">
+          <a class="home-nav-atlas-cta" href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
+          <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
+          <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
+          <a href="${escape(locMerch)}">${escape(tr('Merchandise', locale))}</a>
+          <a href="${escape(locCommunity)}">${escape(tr('Community', locale))}</a>
+        </div>
         ${renderLanguageSwitcher({ basePath: '/', locale, variant: 'catalogue' })}
       </nav>
     </div>
@@ -238,6 +247,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             ${card.badge ? `<span class="world-card-badge">${escape(card.badge)}</span>` : ''}
             <div class="world-card-media">
               <img src="${card.art}" alt="" width="720" height="960"${card.lcp ? ' fetchpriority="high"' : ''} decoding="async">
+              <video class="world-card-video" data-card-video autoplay loop muted playsinline preload="metadata" poster="${card.art}" aria-hidden="true">
+                <source src="/src/home-card-${card.modifier}-loop.webm" type="video/webm">
+                <source src="/src/home-card-${card.modifier}-loop.mp4" type="video/mp4">
+              </video>
             </div>
             <div class="world-card-sheen" aria-hidden="true"></div>
             <div class="world-card-body">
@@ -537,7 +550,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <p>${escape(tr('Explore a hand-curated shelf of official World of Warcraft collector statues, foam weapons, apparel, board games, plushies, and SteelSeries gaming gear, with region-aware links for the Blizzard Gear Store (US & EU) and Amazon.', locale))}</p>
               <ul class="spotlight-highlights">
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${merchandise.length} curated collectibles across 7 categories with instant filtering.`, locale))}</span></li>
-                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Zero affiliate bias. WoWCosmos currently earns no commission from store links.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
                 <a class="btn-primary" href="${escape(locMerch)}">${escape(tr('Browse Merchandise', locale))} <span aria-hidden="true">→</span></a>
@@ -575,7 +588,17 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a>
         <a href="https://github.com/AdamJSturrock/wowcosmos" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
+      <div class="home-footer-controls">
+        <button type="button" class="motion-toggle" data-motion-toggle
+          aria-pressed="false"
+          data-pause-label="${escape(tr('Pause motion', locale))}"
+          data-resume-label="${escape(tr('Resume motion', locale))}">
+          <span aria-hidden="true">✦</span>
+          <span data-motion-label>${escape(tr('Pause motion', locale))}</span>
+        </button>
+      </div>
       <p>${escape(tr('WoWCosmos is an independent fan project. World of Warcraft, its expansion logos, and Blizzard game artwork belong to Blizzard Entertainment.', locale))}</p>
+      <p>${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))}</p>
     </div>
   </footer>
 </body>

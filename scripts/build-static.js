@@ -34,7 +34,7 @@ const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes
 const loreSources = await readdir(new URL('src/lore/', project), { withFileTypes: true }).catch(() => []);
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
-  ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|webp)$/.test(asset.name))
+  ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|mp4|webm|webp)$/.test(asset.name))
     .map(asset => `src/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
     .map(asset => `src/audio-tours/${asset.name}`),

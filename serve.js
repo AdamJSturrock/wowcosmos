@@ -24,6 +24,8 @@ const contentTypes = {
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
   mp3: 'audio/mpeg',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
   webp: 'image/webp',
   ico: 'image/x-icon',
   png: 'image/png',
@@ -34,7 +36,7 @@ const port = Number(process.env.PORT ?? 4173);
 const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
-const staticAssetPattern = /^(?:src\/(?:(?:audio-tours|community)\/)?[a-z0-9-]+\.(?:css|js|mp3|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
+const staticAssetPattern = /^(?:src\/(?:(?:audio-tours|community)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
 const indexTemplateUrl = new URL('index.html', root);
 let indexTemplateCache = { mtimeMs: -1, text: '' };
 
