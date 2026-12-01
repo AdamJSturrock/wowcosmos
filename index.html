@@ -226,32 +226,49 @@
           <div class="audio-tours-tabs" role="tablist" aria-label="Audio tour categories"></div>
           <ul class="audio-tours-list"></ul>
         </div>
-        <div class="audio-tours-player" hidden>
+        <div class="audio-tours-player" data-expanded="false" hidden>
           <div class="audio-tour-player-top">
-            <button type="button" class="audio-tour-back" data-audio-tour="back">← All tours</button>
+            <button type="button" class="audio-tour-back" data-audio-tour="back" title="All audio tours">← Tours</button>
             <span class="audio-tour-progress"></span>
-            <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Close Audio Tours">×</button>
+            <div class="audio-tour-top-actions">
+              <button type="button" class="audio-tour-expand" data-audio-tour="toggle-details" aria-expanded="false" aria-controls="audio-tour-details" title="Show script &amp; chapters">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>
+                <span>Script</span>
+              </button>
+              <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Close Audio Tours">×</button>
+            </div>
           </div>
-          <h2 class="audio-tour-title"></h2>
-          <p class="audio-tour-narrator"></p>
-          <div class="audio-tour-stops" role="group" aria-label="Tour stops"></div>
-          <div class="audio-tour-stop-heading">
-            <p class="audio-tour-stop-era"></p>
-            <p class="audio-tour-stop-place"></p>
+          <div class="audio-tour-compact-head">
+            <p class="audio-tour-title"></p>
             <h3 class="audio-tour-stop-title"></h3>
           </div>
-          <div class="audio-tour-captions" aria-live="polite"></div>
+          <div id="audio-tour-details" class="audio-tour-details" hidden>
+            <p class="audio-tour-narrator"></p>
+            <div class="audio-tour-stops" role="group" aria-label="Tour stops"></div>
+            <div class="audio-tour-stop-heading">
+              <p class="audio-tour-stop-era"></p>
+              <p class="audio-tour-stop-place"></p>
+            </div>
+            <div class="audio-tour-captions" aria-live="polite"></div>
+          </div>
           <div class="audio-tour-scrubber-row">
             <span class="audio-tour-current">0:00</span>
             <input class="audio-tour-scrubber" type="range" min="0" max="1000" value="0" aria-label="Seek narration">
             <span class="audio-tour-duration">0:00</span>
           </div>
           <div class="audio-tour-controls">
-            <button type="button" data-audio-tour="prev" aria-label="Previous stop">‹ Prev</button>
-            <button type="button" data-audio-tour="play" aria-pressed="false">Play</button>
-            <button type="button" data-audio-tour="next" aria-label="Next stop">Next ›</button>
+            <button type="button" class="audio-tour-icon-btn" data-audio-tour="prev" aria-label="Previous stop" title="Previous stop">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3 3.25h1.5v9.5H3v-9.5Zm2.5 4.75 7.5 4.75v-9.5L5.5 8Z"/></svg>
+            </button>
+            <button type="button" class="audio-tour-icon-btn audio-tour-play-btn" data-audio-tour="play" aria-label="Play" title="Play" aria-pressed="false">
+              <svg class="icon-play" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.25 2.75 13 8l-8.75 5.25V2.75Z"/></svg>
+              <svg class="icon-pause" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3.75 2.75h3v10.5h-3V2.75Zm5.5 0h3v10.5h-3V2.75Z"/></svg>
+            </button>
+            <button type="button" class="audio-tour-icon-btn" data-audio-tour="next" aria-label="Next stop" title="Next stop">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M11.5 3.25H13v9.5h-1.5v-9.5ZM10.5 8 3 3.25v9.5L10.5 8Z"/></svg>
+            </button>
             <button type="button" class="audio-tour-speed" data-audio-tour="speed" aria-label="Playback speed" title="Playback speed">1×</button>
-            <label class="audio-tour-auto"><input type="checkbox" checked> Auto-advance</label>
+            <label class="audio-tour-auto"><input type="checkbox" checked> Auto</label>
           </div>
           <p class="audio-tour-status" role="status"></p>
         </div>

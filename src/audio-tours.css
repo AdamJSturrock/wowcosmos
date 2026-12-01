@@ -291,12 +291,62 @@
   background: #ffe0aa;
 }
 
+#audio-tours-panel[data-mode="minified"] {
+  width: min(370px, calc(100% - 36px));
+  padding: 11px 13px 12px;
+  overflow: visible;
+}
+
 .audio-tour-player-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 6px;
+}
+
+.audio-tour-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.audio-tour-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 9px;
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 5px;
+  background: var(--chrome-raised);
+  color: var(--chrome-accent);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.audio-tour-expand:is(:hover, :focus-visible) {
+  border-color: var(--chrome-focus);
+  background: var(--chrome-hover);
+}
+
+.audio-tour-expand[aria-expanded="true"] {
+  border-color: #efc98e;
+  background: #362742;
+  color: #fff2db;
+}
+
+.audio-tour-compact-head {
   margin-bottom: 8px;
+}
+
+.audio-tour-details {
+  margin-bottom: 10px;
+}
+
+.audio-tour-details[hidden] {
+  display: none;
 }
 
 .audio-tour-back {
@@ -325,9 +375,14 @@
 }
 
 .audio-tour-title {
-  margin: 0 0 3px;
-  font: 600 17px/1.2 var(--title);
-  color: #fff2db;
+  margin: 0 0 2px;
+  color: #efc98e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .audio-tour-narrator {
@@ -495,11 +550,35 @@
 }
 
 .audio-tour-controls button[data-audio-tour="play"] {
-  min-width: 78px;
+  min-width: 44px;
   border-color: #efc98e99;
   background: #efc98e;
   color: #1f1423;
   font-weight: 750;
+}
+
+.audio-tour-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+}
+
+.audio-tour-play-btn {
+  width: 44px;
+}
+
+.audio-tour-play-btn .icon-pause {
+  display: none;
+}
+
+.audio-tour-play-btn[data-playing="true"] .icon-play {
+  display: none;
+}
+
+.audio-tour-play-btn[data-playing="true"] .icon-pause {
+  display: block;
 }
 
 .audio-tour-controls button[data-audio-tour="play"]:is(:hover, :focus-visible) {

@@ -57,6 +57,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   let open = false;
   let activeCategory = 'all';
   let activeTour = null;
+  let detailsExpanded = false;
   let stopIndex = 0;
   let segments = [];
   let autoAdvance = true;
@@ -82,6 +83,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   const playBtn = panel.querySelector('[data-audio-tour="play"]');
   const nextBtn = panel.querySelector('[data-audio-tour="next"]');
   const speedBtn = panel.querySelector('[data-audio-tour="speed"]');
+  const expandBtn = panel.querySelector('[data-audio-tour="toggle-details"]');
+  const detailsEl = panel.querySelector('.audio-tour-details');
   const scrubber = panel.querySelector('.audio-tour-scrubber');
   const currentTimeEl = panel.querySelector('.audio-tour-current');
   const durationEl = panel.querySelector('.audio-tour-duration');
@@ -181,10 +184,28 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     }
   }
 
+  function updateDetailsState() {
+    if (!activeTour) {
+      panel.dataset.mode = 'picker';
+      return;
+    }
+    panel.dataset.mode = detailsExpanded ? 'expanded' : 'minified';
+    if (playerView) playerView.dataset.expanded = String(detailsExpanded);
+    if (detailsEl) detailsEl.hidden = !detailsExpanded;
+    if (expandBtn) {
+      expandBtn.setAttribute('aria-expanded', String(detailsExpanded));
+      expandBtn.title = detailsExpanded ? 'Hide script & chapters' : 'Show script & chapters';
+      const label = expandBtn.querySelector('span');
+      if (label) label.textContent = detailsExpanded ? 'Hide' : 'Script';
+    }
+  }
+
   function updatePlayState() {
     const playing = !audio.paused && !audio.ended;
-    playBtn.textContent = playing ? 'Pause' : 'Play';
+    playBtn.dataset.playing = String(playing);
     playBtn.setAttribute('aria-pressed', String(playing));
+    playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    playBtn.title = playing ? 'Pause' : 'Play';
     for (const btn of openButtons) btn.setAttribute('aria-expanded', String(open));
     updateBeacon();
     onPlayingChange?.(playing);
@@ -216,6 +237,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     const stop = currentStop();
     pickerView.hidden = Boolean(activeTour);
     playerView.hidden = !activeTour;
+    updateDetailsState();
     if (!activeTour || !stop) {
       renderPicker();
       updateBeacon();
@@ -288,6 +310,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     const tour = audioTours.find(item => item.id === tourId);
     if (!tour) return;
     activeTour = tour;
+    detailsExpanded = false;
     setOpen(true);
     let targetIndex = 0;
     if (stopId) {
@@ -347,7 +370,10 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     }
     const action = event.target.closest('[data-audio-tour]')?.dataset.audioTour;
     if (action === 'close') setOpen(false);
-    else if (action === 'back') {
+    else if (action === 'toggle-details') {
+      detailsExpanded = !detailsExpanded;
+      updateDetailsState();
+    } else if (action === 'back') {
       audio.pause();
       activeTour = null;
       renderPlayer();
