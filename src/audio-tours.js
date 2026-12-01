@@ -325,7 +325,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       stage.setBook?.(null);
       return;
     }
-    const book = resolveCompanionBook({ tour: activeTour, sentence, locale: getLocale() });
+    const book = resolveCompanionBook({ tour: activeTour, stopIndex, sentence, locale: getLocale() });
     stage.setBook?.(book);
     if (musicPhase === 'intro') {
       stage.hide();
@@ -776,7 +776,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     audio.playbackRate = SPEED_OPTIONS[speedIndex];
     scrubber.value = '0';
     renderPlayer();
-    stage?.setBook?.(resolveCompanionBook({ tour: activeTour, sentence: stop.narration, locale: getLocale() }));
+    stage?.setBook?.(resolveCompanionBook({ tour: activeTour, stopIndex, sentence: stop.narration, locale: getLocale() }));
     if (!autoplay) return;
 
     const canPlayTheme = musicEnabled && activeTour.theme && ensureThemeLoaded(activeTour);
@@ -904,7 +904,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const action = event.target.closest('[data-audio-tour]')?.dataset.audioTour;
     if (action === 'close') setOpen(false);
     else if (action === 'replay' && activeTour) {
-      loadStop(0, { autoplay: true, withIntro: true });
+      stopTheme({ reset: true });
+      stage?.hide();
+      loadStop(0, { autoplay: true, withIntro: true, isTourSwitch: true });
     } else if (action === 'toggle-details') {
       detailsExpanded = !detailsExpanded;
       updateDetailsState();

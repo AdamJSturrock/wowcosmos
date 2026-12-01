@@ -1254,7 +1254,7 @@
   transition: opacity .35s ease, visibility .35s ease;
 }
 
-.workspace[data-audio-tour-immersive] :is(.index, .era-timeline) {
+.workspace[data-audio-tour-immersive] :is(.index, .era-timeline, .map-controls) {
   display: none;
 }
 
@@ -1431,13 +1431,6 @@
 
   .workspace[data-audio-tour-immersive] .audio-stage-credit {
     display: none;
-  }
-
-  .workspace[data-audio-tour-immersive] .map-controls {
-    bottom: auto;
-    top: 12px;
-    left: 12px;
-    right: auto;
   }
 }
 
