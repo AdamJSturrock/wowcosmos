@@ -47,12 +47,14 @@ test('lore video catalog covers all required creators, verified IDs, and valid l
   assert.ok(podcastCallout.title.includes('Morally Grey'));
 });
 
-test('videos page renders click-to-load facades, navigation next to Merchandise, and podcast callout', () => {
+test('videos page renders click-to-load facades, consistent site navigation, and podcast callout', () => {
   const html = renderVideosPage('https://atlas.example');
   assert.match(html, /<link rel="canonical" href="https:\/\/atlas\.example\/videos\/">/);
   assert.match(html, /href="\/videos\/" aria-current="page">Videos<\/a>/);
-  assert.match(html, /href="\/merchandise\/">Merchandise<\/a>/);
-  assert.match(html, /href="\/store\/digital\/">Digital<\/a>/);
+  assert.match(html, /href="\/store\/">Store<\/a>/);
+  const navBlock = html.match(/<ul id="site-nav-menu"[\s\S]*?<\/ul>/)?.[0] || '';
+  assert.doesNotMatch(navBlock, /\/merchandise\//);
+  assert.doesNotMatch(navBlock, /\/store\/digital\//);
   assert.equal([...html.matchAll(/class="video-card"/g)].length, loreVideos.length);
   assert.doesNotMatch(html, /<iframe\b/);
   assert.match(html, /i\.ytimg\.com\/vi\/2gzICQiAVmY\/hqdefault\.jpg/);

@@ -1,9 +1,7 @@
 import { escape } from '../src/cartography.js';
-import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, t, tr } from '../src/i18n.js';
-import {
-  atlasRootPath, communityPath, libraryPath, merchandisePath,
-  storeDigitalPath, storePath, toursPath, videosPath,
-} from '../src/library-paths.js';
+import { DEFAULT_LOCALE, localizePath, t, tr } from '../src/i18n.js';
+import { storePath } from '../src/library-paths.js';
+import { renderSiteHeader } from './site-nav.js';
 
 export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT_LOCALE) {
   const result = locale && locale !== DEFAULT_LOCALE ? t(key, vars, locale) : key;
@@ -15,33 +13,6 @@ export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT
 }
 
 export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOCALE, head, assets = '', body }) {
-  const navigation = [
-    ['Atlas', atlasRootPath],
-    ['Audio Tours', toursPath],
-    ['Videos', videosPath],
-    ['Community', communityPath],
-  ];
-  const storeSections = [
-    ['Library', libraryPath],
-    ['Merchandise', merchandisePath],
-    ['Digital', storeDigitalPath],
-  ];
-  const isStorePage = page === 'Store' || storeSections.some(([label]) => label === page);
-  const storeMenu = `<details class="store-nav-menu"${isStorePage ? ' data-active="true"' : ''}>
-        <summary>${escape(tr('Store', locale))} <span class="store-nav-caret" aria-hidden="true">▾</span></summary>
-        <div class="store-nav-dropdown">
-          <a href="${escape(localizePath(storePath, locale))}"${page === 'Store' ? ' aria-current="page"' : ''}>${escape(tr('All Store', locale))}</a>
-          ${storeSections.map(([label, href]) => `<a href="${escape(localizePath(href, locale))}"${page === label ? ' aria-current="page"' : ''}>${escape(tr(label, locale))}</a>`).join('')}
-        </div>
-      </details>`;
-  const storeSubnav = isStorePage
-    ? `<nav class="store-subnav" aria-label="${escape(tr('Store sections', locale))}">
-      <div class="store-subnav-inner">
-        <a class="store-subnav-label" href="${escape(localizePath(storePath, locale))}"${page === 'Store' ? ' aria-current="page"' : ''}>${escape(tr('Store', locale))}</a>
-        ${storeSections.map(([label, href]) => `<a href="${escape(localizePath(href, locale))}"${page === label ? ' aria-current="page"' : ''}>${escape(tr(label, locale))}</a>`).join('')}
-      </div>
-    </nav>`
-    : '';
   return `<!doctype html>
 <html lang="${escape(locale)}">
 <head>
@@ -59,16 +30,13 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/src/library.css">
+  <link rel="stylesheet" href="/src/site-nav.css">
   <script type="module" src="/src/analytics.js"></script>
+  <script type="module" src="/src/site-nav.js"></script>
   ${assets}
 </head>
 <body>
-  <header class="library-masthead">
-    <nav aria-label="WoWCosmos">
-      <a class="library-brand" href="${escape(localizePath('/', locale))}" aria-label="${escape(tr('WoWCosmos atlas', locale))}"><img src="/src/brand-masthead.webp" width="128" height="43" alt=""></a>
-      <div class="library-nav">${navigation.map(([label, href]) => `<a href="${escape(localizePath(href, locale))}"${page === label ? ' aria-current="page"' : ''}>${escape(tr(label, locale))}</a>`).join('')}${storeMenu}${renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' })}</div>
-    </nav>
-  </header>${storeSubnav}
+  ${renderSiteHeader({ page, basePath, locale })}
   <main>${body}</main>
   <footer class="library-footer">
     <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath('/', locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath(storePath, locale))}">${escape(tr('Store', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a> · <a href="${escape(`${localizePath('/privacy/', locale)}#analytics`)}">${escape(tr('Analytics & Privacy', locale))}</a></nav>

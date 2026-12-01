@@ -3,6 +3,16 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
+import { renderToursPage } from '../scripts/tours-page.js';
+import { renderLibraryPage } from '../scripts/library-pages.js';
+import { booksById } from '../scripts/library-catalog.js';
+import { renderVideosPage } from '../scripts/videos-page.js';
+import { renderCommunityPage } from '../scripts/community-page.js';
+import { renderDigitalStorePage, renderStoreHubPage } from '../scripts/digital-store-page.js';
+import { renderMerchandisePage } from '../scripts/merchandise-page.js';
+import { renderPolicyPage } from '../scripts/policy-pages.js';
+import { renderNotFoundPage } from '../scripts/not-found-page.js';
+import { audioTours } from '../src/audio-tours-data.js';
 import { renderLandingCard, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 
@@ -24,7 +34,6 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/videos\/"/);
   assert.match(html, /href="\/community\/"/);
   assert.match(html, /href="\/store\/"/);
-  assert.match(html, /href="\/store\/digital\/"/);
   assert.match(html, /href="\/merchandise\/"/);
   assert.match(html, /<meta name="keywords" content="/);
   assert.match(html, /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">/);
@@ -40,23 +49,28 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /fetchpriority="high"/);
   assert.match(html, /data-motion-toggle/);
   assert.match(html, /data-lang-switcher/);
-  assert.match(html, /popovertarget="home-nav-menu"/);
-  assert.match(html, /id="home-nav-menu"/);
+  assert.match(html, /popovertarget="site-nav-menu"/);
+  assert.match(html, /id="site-nav-menu"/);
+  const navBlock = html.match(/<ul id="site-nav-menu"[\s\S]*?<\/ul>/)?.[0] || '';
+  assert.ok(navBlock.length > 0);
+  assert.doesNotMatch(navBlock, /\/store\/digital\//);
+  assert.doesNotMatch(navBlock, /\/merchandise\//);
   assert.match(html, /spotlight-row--reverse/);
   assert.doesNotMatch(html, /—/);
 });
 
-test('homepage CSS styles the language switcher and responsive mobile popover nav', async () => {
-  const css = await readFile(new URL('../src/home.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(css, /@import\s+url\(/);
-  assert.match(css, /font-size-adjust:\s*from-font;/);
-  assert.match(css, /\.lang-switcher--catalogue\s+\.lang-switcher-toggle/);
-  assert.match(css, /\.lang-switcher--catalogue\[open\]\s*>\s*\.lang-switcher-menu/);
-  assert.match(css, /\.lang-flag\s*\{/);
-  assert.match(css, /\.home-menu-toggle\s*\{/);
-  assert.match(css, /\.home-nav-menu:is\(:popover-open,\s*\.\\:popover-open\)/);
-  assert.match(css, /\.home-expansion-logo\[data-expansion="the-war-within"\]/);
-  assert.match(css, /\.home-expansion-logo\[data-expansion="midnight"\]/);
+test('shared site nav CSS styles the language switcher and responsive mobile popover nav', async () => {
+  const homeCss = await readFile(new URL('../src/home.css', import.meta.url), 'utf8');
+  const navCss = await readFile(new URL('../src/site-nav.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(homeCss, /@import\s+url\(/);
+  assert.match(homeCss, /font-size-adjust:\s*from-font;/);
+  assert.match(navCss, /\.lang-switcher--catalogue\s+\.lang-switcher-toggle/);
+  assert.match(navCss, /\.lang-switcher--catalogue\[open\]\s*>\s*\.lang-switcher-menu/);
+  assert.match(navCss, /\.lang-flag\s*\{/);
+  assert.match(navCss, /\.site-menu-toggle\s*\{/);
+  assert.match(navCss, /\.site-nav-menu:is\(:popover-open,\s*\.\\:popover-open\)/);
+  assert.match(homeCss, /\.home-expansion-logo\[data-expansion="the-war-within"\]/);
+  assert.match(homeCss, /\.home-expansion-logo\[data-expansion="midnight"\]/);
 });
 
 test('the homepage OG card renders a 1200x630 PNG distinct from /social/atlas.png', async () => {
@@ -72,4 +86,44 @@ test('sitemaps include both the homepage (/) and interactive atlas (/atlas/)', (
   const enSitemap = siteDiscovery.get('/sitemap-en.xml').render(productionOrigin);
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/atlas/</loc>'));
+});
+
+test('every non-atlas website page shares the same site-masthead nav without Digital or Merchandise links', () => {
+  const pages = [
+    ['home', renderHomePage(productionOrigin, 'en'), null],
+    ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
+    ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
+    ['library index', renderLibraryPage(productionOrigin, undefined, undefined, 'en'), '/library/'],
+    ['book detail', renderLibraryPage(productionOrigin, booksById.get('illidan'), undefined, 'en'), null],
+    ['videos', renderVideosPage(productionOrigin, 'en'), '/videos/'],
+    ['store', renderStoreHubPage(productionOrigin, 'en'), '/store/'],
+    ['digital store', renderDigitalStorePage(productionOrigin, 'en'), null],
+    ['merchandise', renderMerchandisePage(productionOrigin, 'en'), null],
+    ['community', renderCommunityPage(productionOrigin, 'en'), '/community/'],
+    ['terms', renderPolicyPage('/terms/', productionOrigin, 'en'), null],
+    ['privacy', renderPolicyPage('/privacy/', productionOrigin, 'en'), null],
+    ['404', renderNotFoundPage(productionOrigin, 'en'), null],
+  ];
+
+  for (const [label, html, activeHref] of pages) {
+    assert.match(html, /<link rel="stylesheet" href="\/src\/site-nav\.css">/, `${label} loads site-nav.css`);
+    assert.match(html, /<script type="module" src="\/src\/site-nav\.js"><\/script>/, `${label} loads site-nav.js`);
+    assert.match(html, /<header class="site-masthead">/, `${label} renders shared site-masthead`);
+    assert.match(html, /popovertarget="site-nav-menu"/, `${label} includes mobile popover toggle`);
+    assert.doesNotMatch(html, /class="library-masthead"/, `${label} omits legacy library-masthead`);
+    assert.doesNotMatch(html, /class="policy-header"/, `${label} omits legacy policy-header`);
+    assert.doesNotMatch(html, /class="store-nav-menu"/, `${label} omits legacy store dropdown`);
+    assert.doesNotMatch(html, /class="store-subnav"/, `${label} omits legacy store subnav`);
+
+    const navMenu = html.match(/<ul id="site-nav-menu"[\s\S]*?<\/ul>/)?.[0] || '';
+    const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
+    assert.deepEqual(
+      hrefs,
+      ['/atlas/', '/tours/', '/library/', '/videos/', '/store/', '/community/'],
+      `${label} nav links match exactly and omit Digital & Merchandise`,
+    );
+    if (activeHref) {
+      assert.match(navMenu, new RegExp(`href="${activeHref.replaceAll('/', '\\/')}" aria-current="page"`), `${label} marks active page`);
+    }
+  }
 });

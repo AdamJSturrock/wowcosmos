@@ -72,10 +72,12 @@ test('digital store and store hub render unified Store navigation and localized 
   assert.match(deHtml, /Auf G2A\.de ansehen/);
   assert.match(deHtml, /value="de" selected/);
   assert.match(deHtml, /href="\/de\/library\/"/);
-  assert.match(deHtml, /href="\/de\/merchandise\/"/);
+  assert.match(deHtml, /href="\/de\/store\/"/);
   assert.doesNotMatch(deHtml, /href="\/de\/store\/library\/"/);
   assert.doesNotMatch(deHtml, /href="\/de\/store\/merchandise\/"/);
-  assert.match(deHtml, /href="\/de\/store\/digital\/" aria-current="page"/);
+  const deNav = deHtml.match(/<ul id="site-nav-menu"[\s\S]*?<\/ul>/)?.[0] || '';
+  assert.doesNotMatch(deNav, /\/store\/digital\//);
+  assert.doesNotMatch(deNav, /\/merchandise\//);
   assert.equal([...deHtml.matchAll(/data-digital-card/g)].length, digitalProducts.length);
   assert.doesNotMatch(deHtml, /—/);
 

@@ -4,7 +4,6 @@ import {
   DEFAULT_LOCALE,
   localizePath,
   ogLocaleMetaHtml,
-  renderLanguageSwitcher,
   tr,
 } from '../src/i18n.js';
 import {
@@ -30,6 +29,7 @@ import { booksById, libraryBooks } from './library-catalog.js';
 import { coverPath, downloadableCover } from './library-cover-sources.js';
 import { merchandise } from './merchandise-page.js';
 import { formatTemplate } from './catalogue-page.js';
+import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
 const productionOrigin = 'https://wowcosmos.com';
@@ -283,43 +283,13 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="stylesheet" href="/src/home.css">
+  <link rel="stylesheet" href="/src/site-nav.css">
   <script type="module" src="/src/analytics.js"></script>
+  <script type="module" src="/src/site-nav.js"></script>
   <script type="module" src="/src/home.js"></script>
 </head>
 <body>
-  <header class="home-masthead">
-    <div class="home-masthead-inner">
-      <a class="home-brand" href="${escape(localizePath('/', locale))}" aria-label="${escape(tr('WoWCosmos home', locale))}">
-        <img src="/src/brand-masthead.webp" width="138" height="46" alt="">
-      </a>
-      <nav class="home-nav" aria-label="WoWCosmos">
-        <button
-          type="button"
-          class="home-menu-toggle"
-          popovertarget="home-nav-menu"
-          popovertargetaction="toggle"
-          aria-controls="home-nav-menu"
-          aria-expanded="false"
-        >
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/>
-          </svg>
-          <span>${escape(tr('Menu', locale))}</span>
-        </button>
-        <div id="home-nav-menu" class="home-nav-menu" popover="auto">
-          <a class="home-nav-atlas-cta" href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
-          <a href="${escape(locTours)}">${escape(tr('Audio Tours', locale))}</a>
-          <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
-          <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
-          <a href="${escape(locStore)}">${escape(tr('Store', locale))}</a>
-          <a href="${escape(locDigital)}">${escape(tr('Digital', locale))}</a>
-          <a href="${escape(locMerch)}">${escape(tr('Merchandise', locale))}</a>
-          <a href="${escape(locCommunity)}">${escape(tr('Community', locale))}</a>
-        </div>
-        ${renderLanguageSwitcher({ basePath: '/', locale, variant: 'catalogue' })}
-      </nav>
-    </div>
-  </header>
+  ${renderSiteHeader({ page: 'Home', basePath: '/', locale })}
 
   <main>
     <!-- ── HERO: CHOOSE YOUR WORLD ──────────────────────────────────── -->
@@ -747,8 +717,6 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
         <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
         <a href="${escape(locStore)}">${escape(tr('Store', locale))}</a>
-        <a href="${escape(locDigital)}">${escape(tr('Digital Store', locale))}</a>
-        <a href="${escape(locMerch)}">${escape(tr('Merchandise', locale))}</a>
         <a href="${escape(locCommunity)}">${escape(tr('Community', locale))}</a>
         <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a>
         <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a>

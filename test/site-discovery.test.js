@@ -54,7 +54,8 @@ test('the two policy pages link back to the atlas and expose analytics controls 
   assert.match(privacy, /<h1>Privacy Policy<\/h1>/);
   assert.match(privacy, /rel="canonical" href="https:\/\/wowcosmos\.com\/privacy\/"/);
   assert.match(privacy, /id="analytics-opt-out"/);
-  assert.match(terms, /href="\/atlas\/">Back to the atlas/);
+  assert.match(terms, /class="site-masthead"/);
+  assert.match(terms, /href="\/atlas\/">Interactive Atlas/);
   assert.doesNotMatch(terms, /src="\/src\/analytics\.js"/);
 });
 
