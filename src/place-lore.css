@@ -120,8 +120,9 @@
   --lore-toggle-width: 88px;
   --library-toggle-width: 84px;
   --videos-toggle-width: 82px;
+  --community-toggle-width: 108px;
   --lang-toggle-width: 66px;
-  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--lang-toggle-width) + 26px);
+  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width) + var(--lang-toggle-width) + 32px);
 }
 :root:not(:lang(en)) .map-shell {
   --lore-toggle-width: 104px;
@@ -308,6 +309,7 @@
 @media (pointer: coarse) { .lore-art-size { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .lore-art-size { transition: none; } }
 
+.atlas-community.atlas-header-button,
 .atlas-videos.atlas-header-button,
 .atlas-library.atlas-header-button {
   position: absolute;
@@ -327,9 +329,14 @@
   right: calc(30px + var(--lore-toggle-width) + var(--library-toggle-width));
   width: var(--videos-toggle-width);
 }
-.map-shell[data-worlds="true"] :is(.atlas-library, .atlas-videos) { height: var(--worlds-control-height); }
+.atlas-community.atlas-header-button {
+  right: calc(36px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width));
+  width: var(--community-toggle-width);
+}
+.map-shell[data-worlds="true"] :is(.atlas-library, .atlas-videos, .atlas-community) { height: var(--worlds-control-height); }
 .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library { right: 18px; }
 .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-videos { right: calc(24px + var(--library-toggle-width)); }
+.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-community { right: calc(30px + var(--library-toggle-width) + var(--videos-toggle-width)); }
 
 .lore-videos-header {
   display: flex;
@@ -397,7 +404,7 @@
   position: absolute;
   z-index: 30;
   top: 17px;
-  right: calc(36px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width));
+  right: calc(42px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
   transition: right 160ms ease;
 }
 .lang-switcher-toggle {
@@ -479,7 +486,7 @@
 }
 .lang-switcher-menu a[aria-current="true"] .lang-code { color: var(--chrome-accent); }
 .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .lang-switcher--atlas {
-  right: calc(30px + var(--library-toggle-width) + var(--videos-toggle-width));
+  right: calc(36px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
 }
 @media (prefers-reduced-motion: reduce) {
   .lang-switcher--atlas { transition: none; }
@@ -495,12 +502,14 @@
 
 @media (max-width: 780px) {
   .map-shell,
-  :root:not(:lang(en)) .map-shell { --library-toggle-width: 44px; --videos-toggle-width: 44px; }
+  :root:not(:lang(en)) .map-shell { --library-toggle-width: 44px; --videos-toggle-width: 44px; --community-toggle-width: 44px; }
   .atlas-library.atlas-header-button { top: 10px; right: calc(16px + var(--lore-toggle-width)); padding-inline: 0; }
   .atlas-videos.atlas-header-button { top: 10px; right: calc(22px + var(--lore-toggle-width) + var(--library-toggle-width)); padding-inline: 0; }
-  :is(.atlas-library, .atlas-videos) span { display: none; }
+  .atlas-community.atlas-header-button { top: 10px; right: calc(28px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width)); padding-inline: 0; }
+  :is(.atlas-library, .atlas-videos, .atlas-community) span { display: none; }
   .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library { right: 10px; }
   .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-videos { right: calc(16px + var(--library-toggle-width)); }
+  .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-community { right: calc(22px + var(--library-toggle-width) + var(--videos-toggle-width)); }
 }
 
 @media (max-width: 370px) {

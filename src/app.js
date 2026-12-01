@@ -777,8 +777,7 @@ const audioTours = createAudioTours({
     followPath(stop.route, state.worlds);
   },
   onPlayingChange(playing) {
-    if (playing) updateSoundtrack(false);
-    else updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
+    updateSoundtrack.setDucked?.(playing);
   },
   onStopHeard(tourId, stopId) {
     const unlocked = achievementsProgress.recordAudioStop(tourId, stopId);
@@ -827,8 +826,8 @@ achievementsUI = createAchievementsUI({
   navigateRoute(route) {
     followPath(route, state.worlds);
   },
-  startAudioTour(tourId) {
-    audioTours.startTour(tourId);
+  startAudioTour(tourId, stopId) {
+    audioTours.startTour(tourId, stopId);
   },
   openCollectionBook() {
     celestialSightings.openBook();

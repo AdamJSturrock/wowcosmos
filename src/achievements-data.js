@@ -278,14 +278,14 @@ const orderHallCriteria = [
   regionCriterion('netherlight-temple', 'Netherlight Temple'),
 ];
 
-function tourAchievement(id, title, description, tourId, icon) {
+function tourAchievement(id, title, description, tourId, icon, points = 10) {
   const tour = audioTours.find(item => item.id === tourId);
   return {
     id,
     category: 'audio-tours',
     title,
     description,
-    points: 10,
+    points,
     icon,
     tourId,
     type: 'audio-stops',
@@ -705,6 +705,38 @@ export const achievements = [
     target: 1,
   },
   tourAchievement(
+    'audio-arthas-menethil',
+    'Prince of Darkness',
+    'Listen to all 10 chapters of the Arthas Menethil: The Fall of a Prince character saga.',
+    'arthas-menethil',
+    'frost',
+    15,
+  ),
+  tourAchievement(
+    'audio-bronzebeard-legacy',
+    'Sons of Ironforge',
+    'Listen to all 8 chapters of The Bronzebeards & The Hammer of Khaz Modan character saga.',
+    'bronzebeard-legacy',
+    'shield',
+    15,
+  ),
+  tourAchievement(
+    'audio-sylvanas-windrunner',
+    'Lament of the Highborne',
+    'Listen to all 8 chapters of the Sylvanas Windrunner: Ranger-General to the Maw character saga.',
+    'sylvanas-windrunner',
+    'veil',
+    15,
+  ),
+  tourAchievement(
+    'audio-thrall-son-of-frostwolf',
+    'World-Shaman’s Path',
+    'Listen to all 8 chapters of the Thrall: Son of Frostwolf character saga.',
+    'thrall-son-of-frostwolf',
+    'maelstrom',
+    15,
+  ),
+  tourAchievement(
     'audio-fall-of-lordaeron',
     'Witness to the Scourge',
     'Listen to all 5 stops of The Fall of Lordaeron & The Scourge audio tour.',
@@ -725,6 +757,30 @@ export const achievements = [
     'stormwind-first-war',
     'shield',
   ),
+  tourAchievement(
+    'audio-shattered-outland',
+    'Beyond the Dark Portal',
+    'Listen to all 6 chapters of Outland: The Shattered Remnant of Draenor audio tour.',
+    'shattered-outland',
+    'portal',
+  ),
+  {
+    id: 'audio-sagas-master',
+    category: 'audio-tours',
+    title: 'Chronicler of Legends',
+    description: 'Complete every narrated Character Saga across Azeroth and beyond.',
+    points: 20,
+    rewardTitle: 'Chronicler',
+    icon: 'crown',
+    meta: true,
+    type: 'meta-all',
+    criteria: [
+      { id: 'audio-arthas-menethil' },
+      { id: 'audio-bronzebeard-legacy' },
+      { id: 'audio-sylvanas-windrunner' },
+      { id: 'audio-thrall-son-of-frostwolf' },
+    ],
+  },
   {
     id: 'audio-master',
     category: 'audio-tours',
@@ -736,9 +792,14 @@ export const achievements = [
     meta: true,
     type: 'meta-all',
     criteria: [
+      { id: 'audio-arthas-menethil' },
+      { id: 'audio-bronzebeard-legacy' },
+      { id: 'audio-sylvanas-windrunner' },
+      { id: 'audio-thrall-son-of-frostwolf' },
       { id: 'audio-fall-of-lordaeron' },
       { id: 'audio-ancient-kalimdor' },
       { id: 'audio-stormwind-first-war' },
+      { id: 'audio-shattered-outland' },
     ],
   },
 

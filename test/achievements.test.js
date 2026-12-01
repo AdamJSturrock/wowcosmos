@@ -115,10 +115,17 @@ test('audio tour achievements unlock per stop, per tour, and meta-achievement', 
   for (const tour of audioTours) {
     for (const stop of tour.stops) progress.recordAudioStop(tour.id, stop.id);
   }
+  assert.equal(progress.evaluate('audio-arthas-menethil').complete, true);
+  assert.equal(progress.evaluate('audio-bronzebeard-legacy').complete, true);
+  assert.equal(progress.evaluate('audio-sylvanas-windrunner').complete, true);
+  assert.equal(progress.evaluate('audio-thrall-son-of-frostwolf').complete, true);
   assert.equal(progress.evaluate('audio-fall-of-lordaeron').complete, true);
   assert.equal(progress.evaluate('audio-ancient-kalimdor').complete, true);
   assert.equal(progress.evaluate('audio-stormwind-first-war').complete, true);
+  assert.equal(progress.evaluate('audio-shattered-outland').complete, true);
+  assert.equal(progress.evaluate('audio-sagas-master').complete, true);
   assert.equal(progress.evaluate('audio-master').complete, true);
+  assert.ok(progress.getSummary().titles.includes('Chronicler'));
   assert.ok(progress.getSummary().titles.includes('Lorewalker'));
 });
 

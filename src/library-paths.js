@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, localeMeta, localizePath, t } from './i18n.js';
 export const libraryPath = '/library/';
 export const videosPath = '/videos/';
 export const merchandisePath = '/merchandise/';
+export const communityPath = '/community/';
 export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${libraryPath}${id}/`, locale);
 
 function resolveTemplate(key, fallback, vars, locale) {

@@ -1,6 +1,6 @@
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml } from '../src/i18n.js';
-import { bookPath, libraryPath, videosPath } from '../src/library-paths.js';
+import { bookPath, communityPath, libraryPath, videosPath } from '../src/library-paths.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   youtubeThumbUrl, youtubeWatchUrl,
@@ -165,6 +165,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <section class="videos-creators-directory" aria-labelledby="creators-directory-title">
         <h2 id="creators-directory-title">Featured Warcraft lore creators</h2>
+        <p style="margin: -6px 0 16px; color: var(--quiet); font-size: 14px;">Looking for Twitch, X, YouTube profiles, WoW influencers, and top fan sites? <a href="${communityPath}?role=lore" style="color: var(--gold); text-underline-offset: 3px;">Explore the full Warcraft Community Hub →</a></p>
         <ul>
           ${videoCreators.map(creator => `<li>
             <h3><a href="${escape(creator.channelUrl)}" target="_blank" rel="noopener noreferrer">${escape(creator.name)} <span aria-hidden="true">↗</span></a></h3>

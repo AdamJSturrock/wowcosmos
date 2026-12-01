@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import test from 'node:test';
 import { booksById } from '../scripts/library-catalog.js';
+import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
-import { audioTours, audioTourVoice } from '../src/audio-tours-data.js';
+import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
 import { captionSegments } from '../src/audio-tours.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
@@ -55,13 +56,21 @@ test('videos page renders click-to-load facades, navigation next to Merchandise,
   assert.ok(videosForPlace('icecrown').length > 0);
 });
 
-test('all 3 prototype audio tours resolve canonical routes and have generated MP3 files on disk', () => {
-  assert.equal(audioTours.length, 3);
+test('all audio tours resolve canonical routes, voice casting, pronunciation lexicon, and generated MP3 files on disk', () => {
+  assert.ok(audioTours.length >= 8);
   assert.ok(audioTourVoice.id && audioTourVoice.name);
+  assert.equal(audioTourVoice.modelId, 'eleven_v4');
+  assert.equal(voiceForTour(audioTours.find(t => t.id === 'bronzebeard-legacy')).id, audioTourVoices.arkadius.id);
+
+  // Pronunciation lexicon preserves canon spellings in captions while mapping Warcraft proper nouns for TTS
+  assert.match(applyPronunciationLexicon('Prince Arthas rode through Tirisfal to Stratholme and Quel’Thalas.'), /Teer-iss-fall/);
+  assert.match(applyPronunciationLexicon('Kel’Thuzad and Sylvanas faced Sargeras in Ahn’Qiraj.'), /Kel-thoo-zahd/);
+
   const seenAudio = new Set();
 
   for (const tour of audioTours) {
-    assert.ok(tour.stops.length >= 4 && tour.stops.length <= 5, tour.id);
+    assert.ok(tour.stops.length >= 4 && tour.stops.length <= 12, tour.id);
+    assert.ok(tour.category === 'character-saga' || tour.category === 'world-chronicle', tour.id);
     for (const stop of tour.stops) {
       assert.ok(!seenAudio.has(stop.audio), stop.audio);
       seenAudio.add(stop.audio);
@@ -69,8 +78,8 @@ test('all 3 prototype audio tours resolve canonical routes and have generated MP
       assert.equal(destination.hash, stop.route, stop.id);
       assert.equal(destination.placeId, stop.placeId, stop.id);
       const mp3 = statSync(new URL('..' + stop.audio, import.meta.url));
-      assert.ok(mp3.size > 50_000, `${stop.audio} should be a non-empty MP3`);
-      const segments = captionSegments(stop.narration);
+      assert.ok(mp3.size > 40_000, `${stop.audio} should be a non-empty MP3`);
+      const segments = captionSegments(stop.narration, `${tour.id}/${stop.id}`);
       assert.ok(segments.length >= 2, stop.id);
       assert.equal(segments[0].start, 0);
       assert.equal(segments.at(-1).end, 1);

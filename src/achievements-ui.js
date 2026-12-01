@@ -292,6 +292,7 @@ export function createAchievementsUI({
                   ? `<button type="button" class="ach-criterion-link"
                       ${c.route ? `data-ach-route="${escape(c.route)}"` : ''}
                       ${c.tourId ? `data-ach-tour="${escape(c.tourId)}"` : ''}
+                      ${c.stopId ? `data-ach-stop="${escape(c.stopId)}"` : ''}
                       ${c.achievementId ? `data-ach-jump="${escape(c.achievementId)}"` : ''}>${escape(labelText)}</button>`
                   : `<span>${escape(labelText)}</span>`}
               </li>`;
@@ -501,8 +502,9 @@ export function createAchievementsUI({
       }
       if (criterionBtn.dataset.achTour) {
         const tourId = criterionBtn.dataset.achTour;
+        const stopId = criterionBtn.dataset.achStop || null;
         dialog.close();
-        startAudioTour?.(tourId);
+        startAudioTour?.(tourId, stopId);
         return;
       }
       if (criterionBtn.dataset.achRoute) {

@@ -8,9 +8,10 @@ import { booksById, libraryBookForPath, libraryIndexPath, renderLibraryIndex } f
 import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
 import { coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
+import { renderCommunityPage } from './scripts/community-page.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
-import { libraryPath, merchandisePath, videosPath } from './src/library-paths.js';
+import { communityPath, libraryPath, merchandisePath, videosPath } from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
@@ -81,6 +82,8 @@ createServer(async (request, response) => {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin, locale));
     } else if (basePath === videosPath || basePath === videosPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
+    } else if (basePath === communityPath || basePath === communityPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderCommunityPage(origin, locale));
     } else if (cover) {
       const edition = booksById.get(cover[1]);
       const variants = downloadableCover(edition) && await localCoverVariants(edition);
@@ -106,7 +109,7 @@ createServer(async (request, response) => {
       const { renderSocialCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderSocialCard(card, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
-    } else if (/^src\/(?:audio-tours\/)?[a-z0-9-]+\.(css|js|mp3|webp)$/.test(file) || /^src\/i18n\/[a-z-]+\.js$/.test(file) || /^src\/lore\/[a-z-]+\.js$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
+    } else if (/^src\/(?:(?:audio-tours|community)\/)?[a-z0-9-]+\.(css|js|mp3|webp)$/.test(file) || /^src\/i18n\/[a-z-]+\.js$/.test(file) || /^src\/lore\/[a-z-]+\.js$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
       const buffer = await readFile(new URL(file, root));
       if (extension === 'mp3') {
         const audio = audioResponse(buffer, request.headers.range, { 'Content-Type': contentTypes.mp3 });

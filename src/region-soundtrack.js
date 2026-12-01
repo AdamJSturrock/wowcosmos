@@ -82,7 +82,7 @@ export function createRegionSoundtrack(root) {
   window.addEventListener('pagehide', () => audio.pause());
   window.addEventListener('pageshow', tryAutoplay);
 
-  return hasSoundtrack => {
+  const update = hasSoundtrack => {
     if (hasSoundtrack === inRegion) return;
     inRegion = hasSoundtrack;
     root.hidden = !inRegion;
@@ -96,4 +96,8 @@ export function createRegionSoundtrack(root) {
       status.textContent = '';
     }
   };
+  update.setDucked = ducked => {
+    audio.volume = ducked ? 0.09 : 0.35;
+  };
+  return update;
 }

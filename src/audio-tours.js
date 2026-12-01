@@ -1,8 +1,20 @@
-import { audioTours, audioTourVoice } from './audio-tours-data.js';
+import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-data.js';
+import { audioTourTimings } from './audio-tours-timings.js';
 import { escape } from './cartography.js';
 
-export function captionSegments(text) {
+const RESUME_KEY = 'wowcosmos-audio-resume-v1';
+const SPEED_OPTIONS = [1, 1.25, 1.5];
+
+export function captionSegments(text, timingKey = null) {
   const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [text];
+  const exact = timingKey ? audioTourTimings[timingKey]?.ranges : null;
+  if (Array.isArray(exact) && exact.length === sentences.length) {
+    return sentences.map((sentence, idx) => ({
+      text: sentence,
+      start: exact[idx][0],
+      end: exact[idx][1],
+    }));
+  }
   const total = sentences.reduce((sum, s) => sum + s.length, 0) || 1;
   let cursor = 0;
   return sentences.map(sentence => {
@@ -21,24 +33,47 @@ function formatTime(seconds) {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
+function loadResumeMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RESUME_KEY));
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveResumeMap(map) {
+  try {
+    localStorage.setItem(RESUME_KEY, JSON.stringify(map));
+  } catch {
+    /* Keep session playable without storage. */
+  }
+}
+
 export function createAudioTours({ panel, openButtons = [], beacon, mapShell, navigateStop, onPlayingChange, onStopHeard, isStopHeard }) {
   const audio = new Audio();
   audio.preload = 'metadata';
 
   let open = false;
+  let activeCategory = 'all';
   let activeTour = null;
   let stopIndex = 0;
   let segments = [];
   let autoAdvance = true;
   let scrubbing = false;
+  let speedIndex = 0;
   let statusMessage = '';
+  const resumeMap = loadResumeMap();
 
   const pickerView = panel.querySelector('.audio-tours-picker');
   const playerView = panel.querySelector('.audio-tours-player');
+  const tabsEl = panel.querySelector('.audio-tours-tabs');
   const tourList = panel.querySelector('.audio-tours-list');
   const voiceCredit = panel.querySelector('.audio-tours-voice');
   const titleEl = panel.querySelector('.audio-tour-title');
+  const narratorEl = panel.querySelector('.audio-tour-narrator');
   const progressLabel = panel.querySelector('.audio-tour-progress');
+  const stopEraEl = panel.querySelector('.audio-tour-stop-era');
   const stopTitleEl = panel.querySelector('.audio-tour-stop-title');
   const stopPlaceEl = panel.querySelector('.audio-tour-stop-place');
   const stopsStrip = panel.querySelector('.audio-tour-stops');
@@ -46,28 +81,83 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   const prevBtn = panel.querySelector('[data-audio-tour="prev"]');
   const playBtn = panel.querySelector('[data-audio-tour="play"]');
   const nextBtn = panel.querySelector('[data-audio-tour="next"]');
+  const speedBtn = panel.querySelector('[data-audio-tour="speed"]');
   const scrubber = panel.querySelector('.audio-tour-scrubber');
   const currentTimeEl = panel.querySelector('.audio-tour-current');
   const durationEl = panel.querySelector('.audio-tour-duration');
   const autoAdvanceInput = panel.querySelector('.audio-tour-auto input');
   const statusEl = panel.querySelector('.audio-tour-status');
 
-  if (voiceCredit) voiceCredit.textContent = `Narrated by ${audioTourVoice.name.split(' - ')[0]}`;
+  if (voiceCredit) {
+    voiceCredit.textContent = `${audioTours.length} narrated tours · Character Sagas & World Chronicles`;
+  }
 
-  tourList.innerHTML = audioTours.map(tour => `
-    <li class="audio-tour-card">
-      <div class="audio-tour-card-head">
-        <span class="audio-tour-region">${escape(tour.regionLabel)}</span>
-        <span class="audio-tour-meta">${escape(tour.durationLabel)}</span>
-      </div>
-      <h3>${escape(tour.title)}</h3>
-      <p>${escape(tour.summary)}</p>
-      <button type="button" class="audio-tour-start" data-start-tour="${escape(tour.id)}">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4.5 2.75 13 8l-8.5 5.25Z"/></svg>
-        Start tour
-      </button>
-    </li>
-  `).join('');
+  function tourProgress(tour) {
+    const heard = tour.stops.reduce((sum, s) => sum + (isStopHeard?.(tour.id, s.id) ? 1 : 0), 0);
+    return { heard, total: tour.stops.length, complete: heard >= tour.stops.length };
+  }
+
+  function renderTabs() {
+    if (!tabsEl) return;
+    tabsEl.innerHTML = audioTourCategories.map(cat => {
+      const count = cat.id === 'all'
+        ? audioTours.length
+        : audioTours.filter(t => t.category === cat.id).length;
+      const selected = activeCategory === cat.id;
+      return `
+        <button type="button" role="tab" class="audio-tours-tab"
+          data-audio-category="${escape(cat.id)}"
+          aria-selected="${selected ? 'true' : 'false'}">
+          ${escape(cat.label)} <span>${count}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderPicker() {
+    renderTabs();
+    const visible = activeCategory === 'all'
+      ? audioTours
+      : audioTours.filter(t => t.category === activeCategory);
+
+    tourList.innerHTML = visible.map(tour => {
+      const voice = voiceForTour(tour);
+      const prog = tourProgress(tour);
+      const savedIdx = Number.isInteger(resumeMap[tour.id]) ? resumeMap[tour.id] : 0;
+      const isSaga = tour.category === 'character-saga';
+      const ctaLabel = prog.complete
+        ? 'Replay tour'
+        : savedIdx > 0 && savedIdx < tour.stops.length
+          ? `Resume ${isSaga ? 'ch.' : 'stop'} ${savedIdx + 1}`
+          : isSaga ? 'Start saga' : 'Start tour';
+
+      return `
+        <li class="audio-tour-card${prog.complete ? ' is-complete' : ''}">
+          <div class="audio-tour-card-head">
+            <span class="audio-tour-kind">${isSaga ? 'Character Saga' : 'World Chronicle'}</span>
+            <span class="audio-tour-meta">${escape(tour.durationLabel)}</span>
+          </div>
+          <h3>${escape(tour.title)}</h3>
+          <p class="audio-tour-card-region">${escape(tour.regionLabel)}</p>
+          <p>${escape(tour.summary)}</p>
+          <div class="audio-tour-card-foot">
+            <button type="button" class="audio-tour-start" data-start-tour="${escape(tour.id)}">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4.5 2.75 13 8l-8.5 5.25Z"/></svg>
+              ${escape(ctaLabel)}
+            </button>
+            <div class="audio-tour-card-badges">
+              <span class="audio-tour-narrator-pill">${escape(voice.shortName)}${voice.accent?.includes('Scottish') ? ' · Scottish' : ''}</span>
+              <span class="audio-tour-progress-pill${prog.complete ? ' is-complete' : ''}">
+                ${prog.complete ? '✓ Complete' : `${prog.heard} / ${prog.total} heard`}
+              </span>
+            </div>
+          </div>
+        </li>
+      `;
+    }).join('');
+  }
+
+  renderPicker();
 
   function currentStop() {
     return activeTour?.stops?.[stopIndex] || null;
@@ -127,16 +217,27 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     pickerView.hidden = Boolean(activeTour);
     playerView.hidden = !activeTour;
     if (!activeTour || !stop) {
+      renderPicker();
       updateBeacon();
       return;
     }
 
+    const voice = voiceForTour(activeTour);
+    const unitLabel = activeTour.category === 'character-saga' ? 'Chapter' : 'Stop';
     titleEl.textContent = activeTour.title;
-    progressLabel.textContent = `Stop ${stopIndex + 1} of ${activeTour.stops.length}`;
+    if (narratorEl) {
+      narratorEl.textContent = `Narrated by ${voice.shortName} · ${voice.accent}`;
+    }
+    progressLabel.textContent = `${unitLabel} ${stopIndex + 1} of ${activeTour.stops.length}`;
+    if (stopEraEl) {
+      stopEraEl.textContent = stop.eraLabel || '';
+      stopEraEl.hidden = !stop.eraLabel;
+    }
     stopPlaceEl.textContent = stop.placeName;
     stopTitleEl.textContent = stop.title;
     prevBtn.disabled = stopIndex <= 0;
     nextBtn.disabled = stopIndex >= activeTour.stops.length - 1;
+    if (speedBtn) speedBtn.textContent = `${SPEED_OPTIONS[speedIndex]}×`;
 
     stopsStrip.innerHTML = activeTour.stops.map((item, idx) => {
       const heard = Boolean(isStopHeard?.(activeTour.id, item.id));
@@ -149,7 +250,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     `;
     }).join('');
 
-    segments = captionSegments(stop.narration);
+    segments = captionSegments(stop.narration, `${activeTour.id}/${stop.id}`);
     captionsEl.innerHTML = segments.map((seg, idx) =>
       `<button type="button" class="audio-caption-segment" data-segment="${idx}">${escape(seg.text)}</button>`
     ).join(' ');
@@ -162,12 +263,15 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   function loadStop(index, { autoplay = true } = {}) {
     if (!activeTour) return;
     stopIndex = Math.max(0, Math.min(activeTour.stops.length - 1, index));
+    resumeMap[activeTour.id] = stopIndex;
+    saveResumeMap(resumeMap);
     const stop = currentStop();
     statusMessage = '';
     navigateStop?.(stop);
     audio.pause();
     audio.src = stop.audio;
     audio.currentTime = 0;
+    audio.playbackRate = SPEED_OPTIONS[speedIndex];
     scrubber.value = '0';
     renderPlayer();
     if (autoplay) {
@@ -180,12 +284,20 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     }
   }
 
-  function startTour(tourId) {
+  function startTour(tourId, stopId = null) {
     const tour = audioTours.find(item => item.id === tourId);
     if (!tour) return;
     activeTour = tour;
     setOpen(true);
-    loadStop(0, { autoplay: true });
+    let targetIndex = 0;
+    if (stopId) {
+      const found = tour.stops.findIndex(s => s.id === stopId);
+      if (found >= 0) targetIndex = found;
+    } else if (Number.isInteger(resumeMap[tour.id]) && resumeMap[tour.id] < tour.stops.length) {
+      const prog = tourProgress(tour);
+      targetIndex = prog.complete ? 0 : resumeMap[tour.id];
+    }
+    loadStop(targetIndex, { autoplay: true });
   }
 
   function setOpen(next) {
@@ -207,6 +319,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   }
 
   panel.addEventListener('click', event => {
+    const tabBtn = event.target.closest('[data-audio-category]');
+    if (tabBtn) {
+      activeCategory = tabBtn.dataset.audioCategory;
+      renderPicker();
+      return;
+    }
     const startBtn = event.target.closest('[data-start-tour]');
     if (startBtn) {
       startTour(startBtn.dataset.startTour);
@@ -238,9 +356,14 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       loadStop(stopIndex - 1, { autoplay: true });
     } else if (action === 'next' && activeTour && stopIndex < activeTour.stops.length - 1) {
       loadStop(stopIndex + 1, { autoplay: true });
+    } else if (action === 'speed') {
+      speedIndex = (speedIndex + 1) % SPEED_OPTIONS.length;
+      audio.playbackRate = SPEED_OPTIONS[speedIndex];
+      if (speedBtn) speedBtn.textContent = `${SPEED_OPTIONS[speedIndex]}×`;
     } else if (action === 'play') {
       if (audio.paused || audio.ended) {
         if (audio.ended) audio.currentTime = 0;
+        audio.playbackRate = SPEED_OPTIONS[speedIndex];
         statusMessage = '';
         statusEl.textContent = '';
         audio.play().catch(() => {
@@ -294,7 +417,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     updateCaptionsAndScrubber();
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       const ratio = audio.currentTime / audio.duration;
-      if (ratio >= 0.35 || audio.currentTime >= 5) markCurrentStopHeard();
+      if (ratio >= 0.65 || audio.currentTime >= 25) markCurrentStopHeard();
     }
   });
   audio.addEventListener('ended', () => {

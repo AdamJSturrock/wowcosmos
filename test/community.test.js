@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
+import test from 'node:test';
+import { renderCommunityPage } from '../scripts/community-page.js';
+import {
+  communityCreators, communitySites, creatorRoleById, interactiveMaps, siteCategoryById,
+} from '../src/community-data.js';
+
+test('community creators catalog is comprehensive, scored, ranked, and backed by local WebP avatars', () => {
+  assert.ok(communityCreators.length >= 30, `expected 30+ creators, got ${communityCreators.length}`);
+  assert.equal(new Set(communityCreators.map(c => c.id)).size, communityCreators.length);
+  assert.equal(new Set(communityCreators.map(c => c.popularityRank)).size, communityCreators.length);
+
+  for (const creator of communityCreators) {
+    assert.ok(creator.name && creator.handle && creator.bio && creator.knownFor, creator.id);
+    assert.ok(creatorRoleById.has(creator.primaryRole), `${creator.id} primaryRole`);
+    assert.ok(creator.roles.includes(creator.primaryRole), `${creator.id} includes primaryRole`);
+    for (const role of creator.roles) {
+      assert.ok(creatorRoleById.has(role), `${creator.id} unknown role ${role}`);
+    }
+    assert.ok(creator.wowcosmosScore >= 70 && creator.wowcosmosScore <= 100, `${creator.id} score`);
+    assert.ok(creator.popularityRank >= 1 && creator.popularityRank <= communityCreators.length, `${creator.id} rank`);
+    assert.match(creator.avatar, /^\/src\/community\/[a-z0-9-]+\.webp$/);
+    const stat = statSync(new URL('..' + creator.avatar, import.meta.url));
+    assert.ok(stat.size > 500, `${creator.avatar} should be a non-empty WebP avatar`);
+
+    for (const [key, url] of Object.entries(creator.links)) {
+      if (key === 'videos') assert.match(url, /^\/videos\/\?creator=[a-z0-9-]+$/);
+      else assert.match(url, /^https:\/\//, `${creator.id}.${key}`);
+    }
+  }
+
+  for (const loreId of ['nobbel87', 'platinum-wow', 'karazhan-library', 'hirumaredx', 'doronsmovies', 'flying-buttress']) {
+    const creator = communityCreators.find(c => c.id === loreId);
+    assert.ok(creator, `missing lore creator ${loreId}`);
+    assert.ok(creator.roles.includes('lore'), `${loreId} tagged lore`);
+    assert.ok(creator.links.videos, `${loreId} linked to /videos/`);
+  }
+});
+
+test('community fan sites and interactive maps are ranked and valid', () => {
+  assert.ok(communitySites.length >= 20, `expected 20+ sites, got ${communitySites.length}`);
+  assert.equal(new Set(communitySites.map(s => s.id)).size, communitySites.length);
+  assert.equal(new Set(communitySites.map(s => s.popularityRank)).size, communitySites.length);
+
+  for (const site of communitySites) {
+    assert.ok(siteCategoryById.has(site.category), `${site.id} category`);
+    assert.match(site.url, /^https:\/\//, site.id);
+    assert.ok(site.highlights.length >= 2, site.id);
+  }
+
+  assert.equal(communitySites.find(s => s.id === 'wowhead')?.popularityRank, 1);
+  assert.ok(communitySites.some(s => s.id === 'mmo-champion'));
+  assert.ok(communitySites.some(s => s.id === 'warcraft-wiki'));
+
+  assert.ok(interactiveMaps.length >= 6);
+  assert.equal(new Set(interactiveMaps.map(m => m.id)).size, interactiveMaps.length);
+  for (const map of interactiveMaps) {
+    if (!map.internal) assert.match(map.url, /^https:\/\//, map.id);
+  }
+});
+
+test('community page renders accessible tabs, all cards, and canonical metadata', () => {
+  const html = renderCommunityPage('https://atlas.example');
+  assert.match(html, /<link rel="canonical" href="https:\/\/atlas\.example\/community\/">/);
+  assert.match(html, /href="\/community\/" aria-current="page">Community<\/a>/);
+  assert.match(html, /role="tablist" focusgroup="tablist nomemory"/);
+  assert.match(html, /id="tab-creators"[^>]*aria-selected="true"/);
+  assert.match(html, /id="panel-sites"[^>]*hidden="until-found"/);
+  assert.match(html, /id="panel-maps"[^>]*hidden="until-found"/);
+  assert.equal([...html.matchAll(/data-creator-card/g)].length, communityCreators.length);
+  assert.equal([...html.matchAll(/data-site-card/g)].length, communitySites.length);
+  assert.equal([...html.matchAll(/class="map-card-item"/g)].length, interactiveMaps.length);
+  assert.match(html, /Bellular/);
+  assert.match(html, /Asmongold/);
+  assert.match(html, /Wowhead/);
+  assert.match(html, /MMO-Champion/);
+  assert.match(html, /Wago\.tools Minimap Explorer/);
+});

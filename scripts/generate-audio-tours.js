@@ -2,30 +2,40 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { audioTours, audioTourVoice } from '../src/audio-tours-data.js';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { audioTours, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
+import { applyPronunciationLexicon, pronunciationTestSample } from './pronunciation-lexicon.js';
 
 const projectRoot = new URL('../', import.meta.url);
 const outputDir = new URL('src/audio-tours/', projectRoot);
 const manifestPath = new URL('cache-manifest.json', outputDir);
-const defaultEnvFile = '/Users/admin/Documents/GitHub/songs-of-stone/.env.local';
+const timingsModulePath = new URL('src/audio-tours-timings.js', projectRoot);
+const OUTPUT_FORMAT = 'mp3_44100_64';
+
+const fallbackEnvFiles = [
+  resolve('.env.local'),
+  resolve('.env'),
+  join(homedir(), 'Documents/GitHub/songs-of-stone/.env.local'),
+  '/Users/admin/Documents/GitHub/songs-of-stone/.env.local',
+];
 
 function loadApiKey() {
   if (process.env.ELEVEN_LABS_API_KEY) return process.env.ELEVEN_LABS_API_KEY.trim();
-  const envFile = process.env.ELEVEN_LABS_ENV_FILE || defaultEnvFile;
-  if (!existsSync(envFile)) {
-    throw new Error('ELEVEN_LABS_API_KEY is not set and fallback env file was not found.');
+  const candidates = process.env.ELEVEN_LABS_ENV_FILE
+    ? [process.env.ELEVEN_LABS_ENV_FILE, ...fallbackEnvFiles]
+    : fallbackEnvFiles;
+  for (const envFile of candidates) {
+    if (!existsSync(envFile)) continue;
+    const content = readFileSync(envFile, 'utf8');
+    const match = content.match(/^ELEVEN_LABS_API_KEY\s*=\s*["']?([^\s"']+)["']?/m);
+    if (match) return match[1].trim();
   }
-  const content = readFileSync(envFile, 'utf8');
-  const match = content.match(/^ELEVEN_LABS_API_KEY\s*=\s*["']?([^\s"']+)["']?/m);
-  if (!match) {
-    throw new Error('ELEVEN_LABS_API_KEY was not found in env file.');
-  }
-  return match[1].trim();
+  throw new Error('ELEVEN_LABS_API_KEY is not set and no fallback .env.local file was found.');
 }
 
-function contentHash(voiceId, modelId, narration) {
-  return createHash('sha256').update(`${voiceId}\n${modelId}\n${narration}`).digest('hex');
+function contentHash(voiceId, modelId, format, spokenText) {
+  return createHash('sha256').update(`${voiceId}\n${modelId}\n${format}\n${spokenText}`).digest('hex');
 }
 
 async function readManifest() {
@@ -36,56 +46,154 @@ async function readManifest() {
   }
 }
 
-async function synthesizeStop({ apiKey, voiceId, modelId, text }) {
-  const endpoint = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`;
+function splitSentences(text) {
+  return text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [text];
+}
+
+function computeSentenceTimings(displayText, spokenText, alignment) {
+  const displaySentences = splitSentences(displayText);
+  const spokenSentences = splitSentences(spokenText);
+  const starts = alignment?.character_start_times_seconds;
+  const ends = alignment?.character_end_times_seconds;
+  if (!Array.isArray(starts) || !Array.isArray(ends) || !ends.length) return null;
+
+  const totalDuration = ends.at(-1);
+  if (!Number.isFinite(totalDuration) || totalDuration <= 0) return null;
+
+  if (displaySentences.length !== spokenSentences.length) return null;
+
+  const ranges = [];
+  let cursor = 0;
+  for (let i = 0; i < spokenSentences.length; i++) {
+    const sentence = spokenSentences[i];
+    const idx = spokenText.indexOf(sentence, cursor);
+    if (idx < 0) return null;
+    const endIdx = Math.min(ends.length - 1, idx + sentence.length - 1);
+    const startIdx = Math.min(starts.length - 1, idx);
+    const startSec = starts[startIdx] ?? 0;
+    const endSec = ends[endIdx] ?? totalDuration;
+    cursor = idx + sentence.length;
+    ranges.push([
+      i === 0 ? 0 : Number((startSec / totalDuration).toFixed(4)),
+      i === spokenSentences.length - 1 ? 1 : Number((endSec / totalDuration).toFixed(4)),
+    ]);
+  }
+  return { duration: Number(totalDuration.toFixed(2)), ranges };
+}
+
+async function synthesizeWithTimestamps({ apiKey, voiceId, modelId, text }) {
+  const endpoint = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=${OUTPUT_FORMAT}`;
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'xi-api-key': apiKey,
       'Content-Type': 'application/json',
-      Accept: 'audio/mpeg',
+      Accept: 'application/json',
     },
     body: JSON.stringify({
       text,
       model_id: modelId,
       voice_settings: {
-        stability: 0.55,
+        stability: 0.52,
         similarity_boost: 0.78,
-        style: 0.25,
+        style: 0.28,
         use_speaker_boost: true,
       },
     }),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
-    throw new Error(`ElevenLabs TTS failed (HTTP ${response.status}): ${detail.slice(0, 200)}`);
+    throw new Error(`ElevenLabs TTS failed (HTTP ${response.status}): ${detail.slice(0, 260)}`);
   }
-  return Buffer.from(await response.arrayBuffer());
+  const payload = await response.json();
+  if (!payload.audio_base64) {
+    throw new Error('ElevenLabs response did not include audio_base64.');
+  }
+  return {
+    buffer: Buffer.from(payload.audio_base64, 'base64'),
+    alignment: payload.alignment || payload.normalized_alignment || null,
+  };
+}
+
+async function writeTimingsModule(manifest) {
+  const timings = {};
+  for (const tour of audioTours) {
+    for (const stop of tour.stops) {
+      const fileName = stop.audio.split('/').at(-1);
+      const entry = manifest[fileName];
+      if (entry?.timings?.ranges?.length) {
+        timings[`${tour.id}/${stop.id}`] = entry.timings;
+      }
+    }
+  }
+  const source = [
+    '// Auto-generated by scripts/generate-audio-tours.js from ElevenLabs /with-timestamps alignment.',
+    `export const audioTourTimings = ${JSON.stringify(timings, null, 2)};`,
+    '',
+  ].join('\n');
+  await writeFile(timingsModulePath, source);
 }
 
 async function main() {
   const args = new Set(process.argv.slice(2));
   const force = args.has('--force');
   const dryRun = args.has('--dry-run');
+  const pronunciationTest = args.has('--pronunciation-test');
   const modelArg = [...args].find(arg => arg.startsWith('--model='));
-  const modelId = modelArg ? modelArg.slice('--model='.length) : audioTourVoice.modelId;
-  const voiceId = audioTourVoice.id;
+  const tourArg = [...args].find(arg => arg.startsWith('--tour='));
+  const onlyTourId = tourArg ? tourArg.slice('--tour='.length) : null;
 
   await mkdir(outputDir, { recursive: true });
   const manifest = await readManifest();
   let apiKey;
+
+  if (pronunciationTest) {
+    const sample = pronunciationTestSample();
+    const spoken = applyPronunciationLexicon(sample);
+    console.log('Original:\n', sample);
+    console.log('\nSpoken (with Warcraft Pronunciation Lexicon):\n', spoken);
+    console.log(`\nCharacters: ${spoken.length}`);
+    if (dryRun) return;
+    apiKey = loadApiKey();
+    for (const key of ['george', 'arkadius']) {
+      const voice = audioTourVoices[key];
+      const modelId = modelArg ? modelArg.slice('--model='.length) : voice.modelId;
+      const { buffer } = await synthesizeWithTimestamps({
+        apiKey,
+        voiceId: voice.id,
+        modelId,
+        text: spoken,
+      });
+      const outPath = new URL(`pronunciation-test-${key}.mp3`, outputDir);
+      await writeFile(outPath, buffer);
+      console.log(`[test-reel] wrote ${resolve(outPath.pathname)} (${buffer.length} bytes, ${spoken.length} chars)`);
+    }
+    return;
+  }
 
   let generatedCount = 0;
   let cachedCount = 0;
   let generatedChars = 0;
   let totalChars = 0;
 
-  for (const tour of audioTours) {
+  const selectedTours = onlyTourId
+    ? audioTours.filter(t => t.id === onlyTourId)
+    : audioTours;
+
+  if (onlyTourId && !selectedTours.length) {
+    throw new Error(`No tour found with id "${onlyTourId}".`);
+  }
+
+  for (const tour of selectedTours) {
+    const voice = voiceForTour(tour);
+    const modelId = modelArg ? modelArg.slice('--model='.length) : voice.modelId;
+
     for (const stop of tour.stops) {
       const fileName = stop.audio.split('/').at(-1);
       const targetUrl = new URL(fileName, outputDir);
-      const hash = contentHash(voiceId, modelId, stop.narration);
-      const chars = stop.narration.length;
+      const spokenText = applyPronunciationLexicon(stop.narration);
+      const hash = contentHash(voice.id, modelId, OUTPUT_FORMAT, spokenText);
+      const chars = spokenText.length;
       totalChars += chars;
 
       let existingSize = 0;
@@ -95,38 +203,50 @@ async function main() {
         existingSize = 0;
       }
 
-      if (!force && existingSize > 0 && manifest[fileName]?.hash === hash) {
+      if (!force && existingSize > 0 && manifest[fileName]?.hash === hash && manifest[fileName]?.timings) {
         cachedCount++;
         console.log(`[cached] ${fileName} (${existingSize} bytes)`);
         continue;
       }
 
       if (dryRun) {
-        console.log(`[dry-run] would generate ${fileName} (${chars} chars)`);
+        console.log(`[dry-run] ${fileName} (${chars} chars · ${voice.shortName} · ${modelId})`);
         generatedCount++;
         generatedChars += chars;
         continue;
       }
 
       apiKey ||= loadApiKey();
-      const buffer = await synthesizeStop({ apiKey, voiceId, modelId, text: stop.narration });
+      const { buffer, alignment } = await synthesizeWithTimestamps({
+        apiKey,
+        voiceId: voice.id,
+        modelId,
+        text: spokenText,
+      });
+      const timings = computeSentenceTimings(stop.narration, spokenText, alignment);
       await writeFile(targetUrl, buffer);
       manifest[fileName] = {
         hash,
-        voiceId,
-        voiceName: audioTourVoice.name,
+        voiceId: voice.id,
+        voiceName: voice.name,
         modelId,
+        format: OUTPUT_FORMAT,
         chars,
         bytes: buffer.length,
+        timings,
       };
       await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
       generatedCount++;
       generatedChars += chars;
-      console.log(`[generated] ${fileName} (${chars} chars, ${buffer.length} bytes)`);
+      console.log(`[generated] ${fileName} (${chars} chars, ${buffer.length} bytes, ${timings?.duration ?? '?'}s · ${voice.shortName})`);
     }
   }
 
-  console.log(`\nAudio tours complete: ${generatedCount} generated (${generatedChars} chars), ${cachedCount} cached, ${totalChars} total script chars across ${audioTours.length} tours.`);
+  if (!dryRun) {
+    await writeTimingsModule(manifest);
+  }
+
+  console.log(`\nAudio tours complete: ${generatedCount} generated (${generatedChars} chars), ${cachedCount} cached, ${totalChars} total spoken chars across ${selectedTours.length} tours.`);
   console.log(`Output directory: ${resolve(outputDir.pathname)}`);
 }
 

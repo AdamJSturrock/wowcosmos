@@ -20,7 +20,7 @@
 .workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-fade),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
   .map-title, .detail, .legend, .map-controls, .globe-inset, #region-soundtrack,
-  .atlas-library, .atlas-videos, .lang-switcher--atlas,
+  .atlas-library, .atlas-videos, .atlas-community, .lang-switcher--atlas,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
   .worlds-nether-label, .worlds-rift > span, .titan-label, .stellar-caption, .stellar-omens-title,
   .worlds-tools, .worlds-sky-events-launch, .celestial-detail, .celestial-focus,

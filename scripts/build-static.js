@@ -5,9 +5,10 @@ import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
 import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
 import { renderCoverVariants } from './library-cover-images.js';
+import { renderCommunityPage } from './community-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
 import { renderVideosPage } from './videos-page.js';
-import { bookPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
+import { bookPath, communityPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
@@ -23,9 +24,10 @@ const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/community/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
+const communityFiles = await readdir(new URL('src/community/', project), { withFileTypes: true }).catch(() => []);
 const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
 const loreSources = await readdir(new URL('src/lore/', project), { withFileTypes: true }).catch(() => []);
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
@@ -34,6 +36,8 @@ const files = [
     .map(asset => `src/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
     .map(asset => `src/audio-tours/${asset.name}`),
+  ...communityFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
+    .map(asset => `src/community/${asset.name}`),
   ...i18nSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
     .map(asset => `src/i18n/${asset.name}`),
   ...loreSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
@@ -63,6 +67,9 @@ await Promise.all([
     const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
+    const communityDir = new URL(localizePath(communityPath, locale).slice(1), output);
+    await mkdir(communityDir, { recursive: true });
+    await writeFile(new URL('index.html', communityDir), renderCommunityPage(origin, locale));
   }),
   writeFile(new URL('_headers', output), '/covers/*\n  Cache-Control: public, max-age=86400\n'),
 ]);

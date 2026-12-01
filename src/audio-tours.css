@@ -140,6 +140,46 @@
   font-size: 11px;
 }
 
+.audio-tours-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.audio-tours-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 999px;
+  background: #1b1628;
+  color: var(--chrome-muted);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.audio-tours-tab span {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #2c233f;
+  color: var(--chrome-text);
+  font-size: 10px;
+}
+
+.audio-tours-tab[aria-selected="true"] {
+  border-color: #efc98e;
+  background: #362742;
+  color: #fff2db;
+}
+
+.audio-tours-tab[aria-selected="true"] span {
+  background: #efc98e;
+  color: #1f1423;
+}
+
 .audio-tours-list {
   display: grid;
   gap: 10px;
@@ -155,6 +195,10 @@
   background: #1b1628;
 }
 
+.audio-tour-card.is-complete {
+  border-color: #efc98e66;
+}
+
 .audio-tour-card-head {
   display: flex;
   justify-content: space-between;
@@ -163,9 +207,13 @@
   font-size: 11px;
 }
 
+.audio-tour-kind,
 .audio-tour-region {
   color: #efc98e;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: 10px;
 }
 
 .audio-tour-meta {
@@ -173,9 +221,16 @@
 }
 
 .audio-tour-card h3 {
-  margin: 0 0 4px;
+  margin: 0 0 3px;
   font: 650 15px/1.25 var(--title);
   color: var(--chrome-text);
+}
+
+.audio-tour-card-region {
+  margin: 0 0 5px !important;
+  color: var(--chrome-accent) !important;
+  font-size: 11px !important;
+  font-weight: 600;
 }
 
 .audio-tour-card p {
@@ -183,6 +238,38 @@
   color: var(--chrome-muted);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.audio-tour-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.audio-tour-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.audio-tour-narrator-pill,
+.audio-tour-progress-pill {
+  padding: 3px 7px;
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 999px;
+  background: #130f1e;
+  color: var(--chrome-muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.audio-tour-progress-pill.is-complete {
+  border-color: #efc98e88;
+  background: #362742;
+  color: #efc98e;
 }
 
 .audio-tour-start {
@@ -238,9 +325,29 @@
 }
 
 .audio-tour-title {
-  margin: 0 0 10px;
+  margin: 0 0 3px;
   font: 600 17px/1.2 var(--title);
   color: #fff2db;
+}
+
+.audio-tour-narrator {
+  margin: 0 0 10px;
+  color: var(--chrome-muted);
+  font-size: 11px;
+}
+
+.audio-tour-stop-era {
+  margin: 0 0 2px;
+  color: #efc98e;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.audio-tour-speed {
+  min-width: 46px;
+  font-variant-numeric: tabular-nums;
 }
 
 .audio-tour-stops {
