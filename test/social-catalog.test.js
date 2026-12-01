@@ -76,7 +76,7 @@ test('the homepage uses the full Retail galaxy and every era has its own overvie
 
 test('the share catalog only exposes known atlas headings and safe local assets', async () => {
   const home = socialDestination('');
-  assert.equal(socialPath(home), '/');
+  assert.equal(socialPath(home), '/atlas/');
   for (const hash of ['#missing', '#retail/era/cataclysm/argus', '#worlds/moon/unknown', '#<script>']) {
     assert.equal(socialDestination(hash), home);
   }
@@ -188,7 +188,7 @@ test('panorama source art fills the framed opening without bars or cropping', as
 
 test('canonical URLs retain different editions and consolidate reused Retail map versions', () => {
   const page = hash => socialPath(socialDestination(hash));
-  assert.equal(page('#retail/worlds'), '/');
+  assert.equal(page('#retail/worlds'), '/atlas/');
   assert.equal(page('#retail/world'), '/midnight/');
   assert.equal(page('#classic/kalimdor'), '/classic/kalimdor/');
   assert.equal(page('#kalimdor'), '/forever/kalimdor/');

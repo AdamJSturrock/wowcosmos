@@ -1,0 +1,34 @@
+{
+  "bronzebeard-legacy.mp3": {
+    "hash": "92ea71934e90aabc1f15cbc677f46f6c34c3c48d3aab761d5c184faf7b86844a",
+    "model": "V5",
+    "title": "Hammers of the Mountain Hearth",
+    "style": "Warm heroic Scottish Celtic fantasy orchestral score, uilleann pipes, resonant French horns, noble brass fanfare, steady mountain anvil percussion, sweeping strings, tavern hearth warmth, cinematic audiobook theme, instrumental only, no lyrics",
+    "taskId": "9244c0c0ea5b010d19ab6cb74e00194e",
+    "bytes": 900998
+  },
+  "arthas-menethil.mp3": {
+    "hash": "4804926fbd96090f8d77d6f15494ebf8e1093bbea8e25c07d7c9d0b6b9592c76",
+    "model": "V5",
+    "title": "Crown of Frost and Sorrow",
+    "style": "Epic dark fantasy orchestral score, haunting solo cello, distant wordless northern choir, solemn brass horns, icy chime bells, tragic medieval gothic atmosphere, cinematic audiobook overture, instrumental only, no lyrics",
+    "taskId": "c6d62643edae0b182c43a12606288731",
+    "bytes": 900993
+  },
+  "pandaria-mists.mp3": {
+    "hash": "83c9698ee4610cca6853de5c89edf8d07c2dc0b882eb4e5088b8cf11fd698988",
+    "model": "V5",
+    "title": "Beyond the Parted Mists",
+    "style": "Serene East Asian fantasy orchestral score, expressive erhu fiddle, gentle bamboo flute, delicate guzheng harp, warm pentatonic strings, misty mountain temple ambience, instrumental only, no lyrics",
+    "taskId": "32f4096269eb5241ea0c00331de82fec",
+    "bytes": 900991
+  },
+  "shattered-outland.mp3": {
+    "hash": "9e58af1c2dce8b58d281b04b06f231cfab9b1b083f3eea1b10fe73b5a6b19450",
+    "model": "V5",
+    "title": "Drifting Shards of Draenor",
+    "style": "Otherworldly cosmic fantasy orchestral score, shimmering ethereal synth pads, melancholic solo duduk and strings, vast echoing desert space ambience, mysterious alien horizon, instrumental only, no lyrics",
+    "taskId": "b1358ee46f3817fcf300b238981b13e8",
+    "bytes": 900994
+  }
+}

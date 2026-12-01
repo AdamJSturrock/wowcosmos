@@ -581,6 +581,15 @@
   display: block;
 }
 
+.audio-tour-music-btn[aria-pressed="true"] {
+  border-color: #efc98e88;
+  color: #efc98e;
+}
+
+.audio-tour-music-btn[aria-pressed="false"] {
+  opacity: .55;
+}
+
 .audio-tour-controls button[data-audio-tour="play"]:is(:hover, :focus-visible) {
   background: #ffe0aa;
   color: #1f1423;

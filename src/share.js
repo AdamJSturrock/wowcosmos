@@ -50,7 +50,7 @@ export function sharePayload(entry, origin, locale = getLocale()) {
   const basePath = socialPath(entry);
   const path = localizePath(basePath, locale);
   const url = new URL(path, origin).href;
-  const isHome = basePath === '/';
+  const isHome = basePath === '/atlas/' || basePath === '/';
   const entryTitle = tr(entry.title, locale);
   const title = isHome ? 'WoWCosmos' : `${entryTitle} · WoWCosmos`;
   let caption;

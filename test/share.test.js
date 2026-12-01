@@ -26,7 +26,7 @@ test('a moon share retains the selected era and includes destination hashtags', 
 
 test('the home post points to the atlas root', () => {
   const payload = sharePayload(socialDestination(''), origin);
-  assert.equal(payload.url, origin + '/');
+  assert.equal(payload.url, origin + '/atlas/');
   assert.equal(payload.title, 'WoWCosmos');
   assert.match(payload.post, /^Explore the Warcraft cosmos in WoWCosmos\./);
 });

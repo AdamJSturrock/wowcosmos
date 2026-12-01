@@ -7,7 +7,7 @@ import { canonicalSocialEntries, socialDestination, socialPath } from '../src/so
 const escapeXml = value => value.replaceAll('&', '&amp;');
 
 function canonicalPaths() {
-  return [...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, communityPath, ...policyPages.keys()];
+  return ['/', ...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, communityPath, ...policyPages.keys()];
 }
 
 function renderSitemapIndex(origin) {
@@ -69,6 +69,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 ## Start exploring
 
+- [WoWCosmos home](${new URL('/', origin).href}): Choose your Warcraft world (Forever, Retail Midnight, or Classic) and explore audio tours, achievements, lore library, videos, community, and merchandise.
 - [WoWCosmos atlas](${page('')}): Open the Great Dark Beyond in the current Retail era.
 - [Azeroth in Retail](${page('#retail/world')}): Rotate the globe and explore continents, zones and cities.
 - [Azeroth in Classic](${page('#classic/world')}): View the world with the Classic map catalog.

@@ -17,7 +17,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
   );
 
-  const basePaths = [...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, communityPath, '/terms/', '/privacy/'];
+  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), ...libraryPaths, videosPath, merchandisePath, communityPath, '/terms/', '/privacy/'];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
@@ -44,7 +44,7 @@ test('the two policy pages link back to the atlas and expose analytics controls 
   assert.match(privacy, /<h1>Privacy Policy<\/h1>/);
   assert.match(privacy, /rel="canonical" href="https:\/\/wowcosmos\.com\/privacy\/"/);
   assert.match(privacy, /id="analytics-opt-out"/);
-  assert.match(terms, /href="\/">Back to the atlas/);
+  assert.match(terms, /href="\/atlas\/">Back to the atlas/);
   assert.doesNotMatch(terms, /src="\/src\/analytics\.js"/);
 });
 
@@ -55,7 +55,8 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
   const guide = siteDiscovery.get('/llms.txt').render(origin);
   assert.ok(robots.includes('Sitemap: https://atlas.example/sitemap.xml'));
   assert.match(guide, /^# WoWCosmos\n\n> /);
-  assert.ok(guide.includes('[WoWCosmos atlas](https://atlas.example/)'));
+  assert.ok(guide.includes('[WoWCosmos home](https://atlas.example/)'));
+  assert.ok(guide.includes('[WoWCosmos atlas](https://atlas.example/atlas/)'));
   assert.ok(guide.includes('[Sitemap](https://atlas.example/sitemap.xml)'));
 
   const allLocaleSitemaps = LOCALES.map(locale => siteDiscovery.get(`/sitemap-${locale}.xml`).render(origin)).join('\n');

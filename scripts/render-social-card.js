@@ -421,3 +421,71 @@ ${cover}
   return sharp(backdrop).composite([{ input: overlay }, { input: logo, left: 63, top: 44 }])
     .jpeg({ quality: 85, mozjpeg: true }).toBuffer();
 }
+
+export async function renderLandingCard(projectRoot) {
+  const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
+  const cache = cacheFor(root);
+  const cardW = 196;
+  const cardH = 382;
+  const cardTop = 124;
+  const cardXs = [546, 762, 978];
+  const cardMask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cardW}" height="${cardH}">
+    <rect width="${cardW}" height="${cardH}" rx="12" fill="#fff"/>
+  </svg>`);
+
+  const prepCard = file => sharp(join(root, file))
+    .resize(cardW, cardH, { fit: 'cover', position: 'top' })
+    .ensureAlpha()
+    .composite([{ input: cardMask, blend: 'dest-in' }])
+    .png()
+    .toBuffer();
+
+  const [backdrop, logo, font, foreverCard, midnightCard, classicCard] = await Promise.all([
+    sharp(join(root, 'src/home-hero-cosmos.webp')).resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover' }).png().toBuffer(),
+    cache.logo,
+    cache.font,
+    prepCard('src/home-card-forever.webp'),
+    prepCard('src/home-card-midnight.webp'),
+    prepCard('src/home-card-classic.webp'),
+  ]);
+
+  const kicker = layoutType(font, 'WARCRAFT OBSERVATORY', { size: 20, width: 460, height: 24, tracking: 2.8 });
+  const heading = layoutType(font, 'CHOOSE YOUR WORLD', { size: 58, width: 455, height: 150 });
+  const sub = layoutType(font, 'Forever · Midnight · Classic', { size: 22, width: 460, height: 28, tracking: 1.2 });
+  const overlay = svgCard(`
+    <defs>
+      <linearGradient id="landing-shade" x2="1" y2="0">
+        <stop offset="0" stop-color="#0b0814" stop-opacity=".92"/>
+        <stop offset=".46" stop-color="#100c1c" stop-opacity=".78"/>
+        <stop offset=".75" stop-color="#100c1c" stop-opacity=".28"/>
+        <stop offset="1" stop-color="#0b0814" stop-opacity=".46"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="630" fill="url(#landing-shade)"/>
+    <rect x="20" y="20" width="1160" height="590" rx="6" fill="none" stroke="#bd8be7" stroke-opacity=".45"/>
+    <path d="M20 76V20H76M1124 20h56v56M20 554v56h56m1048 0h56v-56" fill="none" stroke="#efc98e" stroke-opacity=".8" stroke-width="2"/>
+    <path d="M62 214h380M62 508h380" stroke="#bd8be7" stroke-opacity=".45"/>
+    ${typeLayer(kicker, 64, 240, '#efc98e', .4)}
+    ${typeLayer(heading, 62, 282, '#f9f2ff', 1.1)}
+    ${typeLayer(sub, 64, 446, '#ddd0ff', .35)}
+    ${domainMark(font, 558)}
+  `);
+
+  const cardFrames = svgCard(`
+    <rect x="${cardXs[0]}" y="${cardTop}" width="${cardW}" height="${cardH}" rx="12" fill="none" stroke="#f5b95b" stroke-opacity=".72" stroke-width="2"/>
+    <rect x="${cardXs[1]}" y="${cardTop - 16}" width="${cardW}" height="${cardH}" rx="12" fill="none" stroke="#c9a6ff" stroke-opacity=".88" stroke-width="2.5"/>
+    <rect x="${cardXs[2]}" y="${cardTop}" width="${cardW}" height="${cardH}" rx="12" fill="none" stroke="#4ce37d" stroke-opacity=".72" stroke-width="2"/>
+  `);
+
+  return sharp(backdrop)
+    .composite([
+      { input: overlay },
+      { input: foreverCard, left: cardXs[0], top: cardTop },
+      { input: midnightCard, left: cardXs[1], top: cardTop - 16 },
+      { input: classicCard, left: cardXs[2], top: cardTop },
+      { input: cardFrames },
+      { input: logo, left: 60, top: 58 },
+    ])
+    .png(pngOptions)
+    .toBuffer();
+}

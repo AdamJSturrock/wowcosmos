@@ -11,6 +11,7 @@ import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
+import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { everdrifter } from './worlds-everdrifter.js';
 
@@ -227,15 +228,24 @@ export function createLocationLoreDialog(dialog) {
   const title = dialog.querySelector('h2');
   const context = dialog.querySelector('.location-lore-context');
   const article = dialog.querySelector('.location-lore-article');
+  const music = dialog.querySelector('.lore-music');
   const videos = dialog.querySelector('.lore-videos');
   const books = dialog.querySelector('.lore-books');
   let entry;
   let lore;
 
-  if (videos) {
-    dialog.addEventListener('close', () => resetVideoFacades(videos));
+  if (videos || music) {
+    dialog.addEventListener('close', () => {
+      if (music) resetZoneMusic(music);
+      if (videos) resetVideoFacades(videos);
+    });
   }
   dialog.addEventListener('click', event => {
+    const musicToggle = event.target.closest('.lore-music-toggle');
+    if (musicToggle) {
+      toggleZoneMusic(musicToggle);
+      return;
+    }
     const playButton = event.target.closest('.yt-play-button');
     if (playButton) activateVideoFacade(playButton);
   });
@@ -255,6 +265,7 @@ export function createLocationLoreDialog(dialog) {
   }
 
   function open() {
+    if (music) renderPlaceMusic(music, lore.id);
     if (videos) renderPlaceVideos(videos, lore.id);
     renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
     dialog.showModal();

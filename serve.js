@@ -9,6 +9,7 @@ import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
 import { coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
 import { renderCommunityPage } from './scripts/community-page.js';
+import { homeSocialImagePath, renderHomePage } from './scripts/home-page.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import { communityPath, libraryPath, merchandisePath, videosPath } from './src/library-paths.js';
@@ -152,13 +153,19 @@ async function handleRequest(request, response) {
   const policyPath = basePath.endsWith('/') ? basePath : basePath + '/';
   const book = libraryBookForPath(basePath);
   const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
-  const entry = socialPageForPath(basePath === '/index.html' ? '/' : basePath);
+  const entry = socialPageForPath(basePath);
   const card = socialCardForPath(path);
   const origin = process.env.SITE_ORIGIN || localOrigin;
   try {
     if (discovery) {
       const body = discovery.render(origin);
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
+    } else if (basePath === '/' || basePath === '/index.html') {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderHomePage(origin, locale));
+    } else if (path === homeSocialImagePath) {
+      const { renderLandingCard } = await import('./scripts/render-social-card.js');
+      const buffer = await renderLandingCard(root);
+      response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else if (policyPages.has(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin, locale));
     } else if (basePath === merchandisePath || basePath === merchandisePath.slice(0, -1)) {

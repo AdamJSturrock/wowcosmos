@@ -1,6 +1,6 @@
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, t, tr } from '../src/i18n.js';
-import { communityPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
+import { atlasRootPath, communityPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
 
 export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT_LOCALE) {
   const result = locale && locale !== DEFAULT_LOCALE ? t(key, vars, locale) : key;
@@ -12,7 +12,7 @@ export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT
 }
 
 export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOCALE, head, assets = '', body }) {
-  const navigation = [['Atlas', '/'], ['Library', libraryPath], ['Videos', videosPath], ['Merchandise', merchandisePath], ['Community', communityPath]];
+  const navigation = [['Atlas', atlasRootPath], ['Library', libraryPath], ['Videos', videosPath], ['Merchandise', merchandisePath], ['Community', communityPath]];
   return `<!doctype html>
 <html lang="${escape(locale)}">
 <head>

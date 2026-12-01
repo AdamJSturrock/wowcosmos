@@ -76,7 +76,7 @@ function summary(text) {
 }
 
 function pathKey(hash) {
-  return hash ? hash.slice(1).replaceAll('/', '--') : 'home';
+  return hash ? hash.slice(1).replaceAll('/', '--') : 'atlas';
 }
 
 function makeEntry({ hash, segments, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
@@ -227,11 +227,11 @@ let byPath;
 
 function groupCanonicalRoutes(entries) {
   const groups = new Map();
-  const paths = new Map([['/', home]]);
-  home.path = '/';
+  const paths = new Map([['/atlas/', home]]);
+  home.path = '/atlas/';
   for (const entry of entries) {
     if (entry === home || entry.hash === '#retail/worlds') {
-      entry.path = '/';
+      entry.path = '/atlas/';
       continue;
     }
     const version = `${entry.edition}/${entry.cardKey}`;

@@ -160,7 +160,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
       })
       .replace(/<h3>(Landmarks|Explore nearby and connected places|Sources)<\/h3>/g, (_, heading) => `<h3>${escapeHtml(tr(heading, locale))}</h3>`);
   }
-  const ancestors = ['/'];
+  const ancestors = ['/atlas/'];
   const segments = basePath.split('/').filter(Boolean);
   for (let depth = 1; depth < segments.length; depth++) ancestors.push('/' + segments.slice(0, depth).join('/') + '/');
   const breadcrumbs = isHome ? '' : ancestors.map(path => {

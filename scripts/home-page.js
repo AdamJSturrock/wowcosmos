@@ -1,0 +1,544 @@
+import { escape } from '../src/cartography.js';
+import {
+  alternateLinksHtml,
+  DEFAULT_LOCALE,
+  localizePath,
+  ogLocaleMetaHtml,
+  renderLanguageSwitcher,
+  tr,
+} from '../src/i18n.js';
+import {
+  atlasRootPath,
+  bookPath,
+  communityPath,
+  libraryPath,
+  merchandisePath,
+  videosPath,
+} from '../src/library-paths.js';
+import { audioTours } from '../src/audio-tours-data.js';
+import { achievements, totalAchievementPoints } from '../src/achievements-data.js';
+import { sightings } from '../src/celestial-sightings-data.js';
+import { communityCreators, communitySites, interactiveMaps } from '../src/community-data.js';
+import { creatorById, loreVideos, youtubeThumbUrl } from '../src/lore-videos.js';
+import { booksById, libraryBooks } from './library-catalog.js';
+import { coverPath, downloadableCover } from './library-cover-sources.js';
+import { merchandise } from './merchandise-page.js';
+import { formatTemplate } from './catalogue-page.js';
+import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
+
+const productionOrigin = 'https://wowcosmos.com';
+const socialCardWidth = SOCIAL_CARD_WIDTH;
+const socialCardHeight = SOCIAL_CARD_HEIGHT;
+
+export const homeSocialImagePath = '/social/home.png';
+
+const totalAudioChapters = audioTours.reduce((sum, tour) => sum + tour.stops.length, 0);
+const featuredTourIds = ['arthas-menethil', 'illidan-stormrage', 'sylvanas-windrunner', 'thrall'];
+const featuredTours = featuredTourIds
+  .map(id => audioTours.find(tour => tour.id === id))
+  .filter(Boolean);
+const activeTours = featuredTours.length ? featuredTours : audioTours.slice(0, 4);
+
+const featuredBookIds = ['arthas-rise-of-the-lich-king', 'world-of-warcraft-chronicle-volume-1', 'beyond-the-dark-portal'];
+const featuredBooks = featuredBookIds
+  .map(id => booksById.get(id))
+  .filter(Boolean);
+if (featuredBooks.length < 3) {
+  for (const book of libraryBooks) {
+    if (featuredBooks.length >= 3) break;
+    if (!featuredBooks.includes(book) && book.cover?.url) featuredBooks.push(book);
+  }
+}
+
+const featuredVideos = loreVideos.slice(0, 4);
+const featuredCreators = communityCreators.slice(0, 8);
+const featuredMerch = merchandise.filter(item => item.image).slice(0, 4);
+
+function bookCoverSrc(book, optimizedCovers) {
+  if (optimizedCovers?.has(book.id) && downloadableCover(book)) {
+    return coverPath(book.id, 512);
+  }
+  return book.cover?.url || '';
+}
+
+export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCALE, optimizedCovers = undefined) {
+  const canonical = new URL(localizePath('/', locale), origin).href;
+  const ogImage = new URL(homeSocialImagePath, origin).href;
+  const title = formatTemplate(
+    'home.title',
+    'WoWCosmos · Interactive World of Warcraft Atlas, Lore Library & Community',
+    undefined,
+    locale,
+  );
+  const description = formatTemplate(
+    'home.description',
+    'Choose your Warcraft world—Forever, Retail Midnight, or Classic—and explore interactive globes, 18 narrated audio tours, 57 achievements, 96 lore books, curated videos, merchandise, and the Warcraft community.',
+    undefined,
+    locale,
+  );
+  const imageAlt = formatTemplate(
+    'home.imageAlt',
+    'WoWCosmos: Choose Your World across Forever, Retail Midnight, and Classic Warcraft atlases',
+    undefined,
+    locale,
+  );
+
+  const locAtlas = localizePath(atlasRootPath, locale);
+  const locForever = localizePath('/forever/', locale);
+  const locClassic = localizePath('/classic/', locale);
+  const locLibrary = localizePath(libraryPath, locale);
+  const locVideos = localizePath(videosPath, locale);
+  const locMerch = localizePath(merchandisePath, locale);
+  const locCommunity = localizePath(communityPath, locale);
+
+  const worldCards = [
+    {
+      modifier: 'forever',
+      href: locForever,
+      art: '/src/home-card-forever.webp',
+      logo: '/src/era-logo-forever.webp',
+      title: 'Forever',
+      edition: 'Classic+',
+      meta: tr('50 Zones · Timeless Azeroth & Zephras Isle', locale),
+      cta: tr('Open Atlas', locale),
+      lcp: false,
+    },
+    {
+      modifier: 'midnight',
+      href: locAtlas,
+      art: '/src/home-card-midnight.webp',
+      logo: '/src/era-logo-midnight.webp',
+      badge: tr('Full Cosmos · 12 Expansions', locale),
+      title: 'Midnight',
+      edition: 'Retail',
+      meta: tr('174 Zones · Great Dark Beyond & Realms', locale),
+      cta: tr('Open Atlas', locale),
+      lcp: true,
+    },
+    {
+      modifier: 'classic',
+      href: locClassic,
+      art: '/src/home-card-classic.webp',
+      logo: '/src/era-logo-burning-crusade.webp',
+      title: 'Classic & TBC',
+      edition: 'Classic',
+      meta: tr('46 Zones · Original Azeroth & Outland', locale),
+      cta: tr('Open Atlas', locale),
+      lcp: false,
+    },
+  ];
+
+  const firstTour = activeTours[0];
+  const linkedData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'WoWCosmos',
+    url: canonical,
+    description,
+    inLanguage: locale,
+    hasPart: [
+      { '@type': 'WebApplication', name: 'WoWCosmos Interactive Atlas', url: new URL(locAtlas, origin).href },
+      { '@type': 'CollectionPage', name: 'Warcraft Lore Library', url: new URL(locLibrary, origin).href },
+      { '@type': 'CollectionPage', name: 'Warcraft Lore Videos', url: new URL(locVideos, origin).href },
+      { '@type': 'CollectionPage', name: 'Warcraft Community Hub', url: new URL(locCommunity, origin).href },
+      { '@type': 'CollectionPage', name: 'World of Warcraft Merchandise', url: new URL(locMerch, origin).href },
+    ],
+  };
+
+  return `<!doctype html>
+<html lang="${escape(locale)}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10101a">
+  <title>${escape(title)}</title>
+  <meta name="description" content="${escape(description)}">
+  <link rel="canonical" href="${escape(canonical)}">
+${alternateLinksHtml('/', origin).join('\n')}
+  <link rel="describedby" href="/llms.txt">
+  <link rel="icon" href="/brand/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/brand/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="/brand/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WoWCosmos">
+${ogLocaleMetaHtml(locale).join('\n')}
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${escape(canonical)}">
+  <meta property="og:image" content="${escape(ogImage)}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="${socialCardWidth}">
+  <meta property="og:image:height" content="${socialCardHeight}">
+  <meta property="og:image:alt" content="${escape(imageAlt)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escape(title)}">
+  <meta name="twitter:description" content="${escape(description)}">
+  <meta name="twitter:image" content="${escape(ogImage)}">
+  <meta name="twitter:image:alt" content="${escape(imageAlt)}">
+  <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
+  <link rel="stylesheet" href="/src/home.css">
+  <script type="module" src="/src/home.js"></script>
+</head>
+<body>
+  <header class="home-masthead">
+    <div class="home-masthead-inner">
+      <a class="home-brand" href="${escape(localizePath('/', locale))}" aria-label="${escape(tr('WoWCosmos home', locale))}">
+        <img src="/src/brand-masthead.webp" width="138" height="46" alt="">
+      </a>
+      <nav class="home-nav" aria-label="WoWCosmos">
+        <a class="home-nav-atlas-cta" href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
+        <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
+        <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
+        <a href="${escape(locMerch)}">${escape(tr('Merchandise', locale))}</a>
+        <a href="${escape(locCommunity)}">${escape(tr('Community', locale))}</a>
+        <button type="button" class="motion-toggle" data-motion-toggle
+          data-pause-label="${escape(tr('Pause motion', locale))}"
+          data-resume-label="${escape(tr('Resume motion', locale))}">
+          <span aria-hidden="true">✦</span>
+          <span data-motion-label>${escape(tr('Pause motion', locale))}</span>
+        </button>
+        ${renderLanguageSwitcher({ basePath: '/', locale, variant: 'catalogue' })}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ── HERO: CHOOSE YOUR WORLD ──────────────────────────────────── -->
+    <section class="home-hero" aria-labelledby="hero-heading">
+      <div class="home-hero-backdrop" aria-hidden="true">
+        <img src="/src/home-hero-cosmos.webp" alt="" width="1920" height="1080" decoding="async">
+      </div>
+      <div class="home-hero-vfx" aria-hidden="true"></div>
+
+      <div class="home-hero-inner">
+        <p class="home-eyebrow">${escape(tr('Interactive Warcraft Observatory', locale))}</p>
+        <h1 id="hero-heading">${escape(tr('Choose Your', locale))} <span class="gold-word">${escape(tr('World', locale))}</span></h1>
+        <p class="home-hero-lead">${escape(tr('Step inside an independent atlas of Azeroth, Outland, Draenor, Argus, the Shadowlands, and the Great Dark Beyond—complete with narrated audio tours, cinematic journeys, hidden starships, and Warcraft’s deepest lore archives.', locale))}</p>
+
+        <div class="world-triptych">
+          ${worldCards.map(card => `
+          <a class="world-card world-card--${card.modifier}" href="${escape(card.href)}">
+            ${card.badge ? `<span class="world-card-badge">${escape(card.badge)}</span>` : ''}
+            <div class="world-card-media">
+              <img src="${card.art}" alt="" width="720" height="960"${card.lcp ? ' fetchpriority="high"' : ''} decoding="async">
+            </div>
+            <div class="world-card-sheen" aria-hidden="true"></div>
+            <div class="world-card-body">
+              <img class="world-card-logo" src="${card.logo}" alt="" width="240" height="96" decoding="async">
+              <h2 class="world-card-title">${escape(card.title)}</h2>
+              <p class="world-card-edition">${escape(card.edition)}</p>
+              <p class="world-card-meta">${escape(card.meta)}</p>
+              <span class="world-card-cta">${escape(card.cta)} <span class="arrow" aria-hidden="true">→</span></span>
+            </div>
+          </a>`).join('')}
+        </div>
+
+        <div class="cosmos-ribbon" aria-label="${escape(tr('WoWCosmos at a glance', locale))}">
+          <div class="cosmos-stat">
+            <strong>12 + 1</strong>
+            <span>${escape(tr('Expansions & Forever', locale))}</span>
+          </div>
+          <div class="cosmos-stat">
+            <strong>${audioTours.length}</strong>
+            <span>${escape(tr('Narrated Audio Tours', locale))}</span>
+          </div>
+          <div class="cosmos-stat">
+            <strong>${achievements.length}</strong>
+            <span>${escape(tr('Achievements', locale))} (${totalAchievementPoints} pts)</span>
+          </div>
+          <div class="cosmos-stat">
+            <strong>${libraryBooks.length}</strong>
+            <span>${escape(tr('Warcraft Lore Books', locale))}</span>
+          </div>
+          <div class="cosmos-stat">
+            <strong>${communityCreators.length + communitySites.length}</strong>
+            <span>${escape(tr('Creators & Fan Sites', locale))}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SIGNATURE ATLAS EXPERIENCES ──────────────────────────────── -->
+    <section class="home-section home-section--tinted" aria-labelledby="experiences-heading">
+      <div class="home-section-inner">
+        <header class="section-header reveal-item">
+          <p class="section-kicker">${escape(tr('Built Inside the Atlas', locale))}</p>
+          <h2 id="experiences-heading">${escape(tr('More Than a Map—A Living Observatory', locale))}</h2>
+          <p>${escape(tr('Glide across Azeroth in automated Cinematic Mode, listen to voiced character sagas as the camera follows the story, hunt hidden Draenei starships, and unlock achievements across every era.', locale))}</p>
+        </header>
+
+        <div class="spotlight-stack">
+          <!-- Feature 1: Cinematic Mode & Audio Tours (Visual Left, Copy Right) -->
+          <article class="spotlight-row reveal-item">
+            <div class="spotlight-visual">
+              <div class="visual-frame">
+                <div class="visual-frame-art">
+                  <img src="/src/home-feature-cinematic.webp" alt="${escape(tr('Orbital view of Azeroth framed by silver astrolabe rings', locale))}" width="1280" height="720" loading="lazy" decoding="async">
+                </div>
+                <div class="tour-hud">
+                  <div class="tour-hud-top">
+                    <span class="tour-hud-label">
+                      <span class="tour-waveform" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                      ${escape(tr('Audio Tour Preview', locale))}
+                    </span>
+                    <span style="font-size:12px;color:var(--muted)">${audioTours.length} tours · ${totalAudioChapters} chapters</span>
+                  </div>
+                  <p class="tour-hud-title" data-tour-title>${escape(firstTour.title)}</p>
+                  <p class="tour-hud-meta" data-tour-meta>${escape(`${firstTour.regionLabel} · ${firstTour.durationLabel}`)}</p>
+                  <div class="tour-pills" role="group" aria-label="${escape(tr('Preview featured audio tours', locale))}">
+                    ${activeTours.map((tour, index) => `
+                    <button type="button" class="tour-pill" data-tour-preview
+                      aria-pressed="${index === 0 ? 'true' : 'false'}"
+                      data-title="${escape(tour.title)}"
+                      data-meta="${escape(`${tour.regionLabel} · ${tour.durationLabel}`)}">
+                      ${escape(tour.character || tour.title)}
+                    </button>`).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag spotlight-tag--gold">${escape(tr('Cinematic Mode & Audio Tours', locale))}</p>
+              <h3>${escape(tr('Sit Back as Azeroth Tells Its Own Story', locale))}</h3>
+              <p>${escape(tr('Switch on Cinematic Mode to glide smoothly across globes, continents, and distant worlds with adaptive ambient soundtracks—or launch one of 18 narrated Audio Tours that fly the camera chapter by chapter through Warcraft’s greatest sagas.', locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${audioTours.length} curated Character Sagas & World Chronicles across ${totalAudioChapters} voiced chapters.`, locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Three distinct storytellers with synchronized live transcripts and era transitions.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Continuous Cinematic camera glides across all 12 Retail expansions and Forever.', locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Launch the Atlas', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(localizePath('/midnight/', locale))}">${escape(tr('Explore Azeroth Globe', locale))}</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Feature 2: Hidden Starships & Achievements (Copy Left, Visual Right) -->
+          <article class="spotlight-row spotlight-row--reverse reveal-item">
+            <div class="spotlight-visual">
+              <div class="visual-frame">
+                <div class="visual-frame-art">
+                  <img src="/src/home-feature-starships.webp" alt="${escape(tr('A crystalline Draenei dimensional starship gliding through a violet nebula', locale))}" width="1280" height="720" loading="lazy" decoding="async">
+                </div>
+                <div class="achievement-hud">
+                  <div class="achievement-toast-card">
+                    <div class="achievement-shield" aria-hidden="true">800</div>
+                    <div class="achievement-toast-copy">
+                      <small>${escape(tr('Achievement System', locale))}</small>
+                      <strong>${escape(tr('Explorer of the Great Dark Beyond', locale))}</strong>
+                      <span>${achievements.length} ${escape(tr('achievements across exploration, lore sets, audio tours & starships', locale))}</span>
+                    </div>
+                  </div>
+                  <div class="ship-pips">
+                    <span>${escape(tr(`Hidden Starships Minigame · ${sightings.length} Draenei Vessels`, locale))}</span>
+                    <span class="ship-pip-dots" aria-hidden="true">
+                      <i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i>
+                      <i class="lit"></i><i></i><i></i><i></i>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag">${escape(tr('Hidden Minigame & Achievements', locale))}</p>
+              <h3>${escape(tr('Hunt 8 Hidden Starships & Earn 57 Achievements', locale))}</h3>
+              <p>${escape(tr('Scattered secretly across the timelines of Outland, Argus, and Azeroth lie eight hidden Draenei starships. Follow cryptic lore clues to spot every vessel in the sky—and rack up 800 Achievement Points as you chart zones, read lore dossiers, and complete audio tours.', locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Dynamic ship hiding spots with indirect lore riddles and a persistent Collection Book.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${achievements.length} Warcraft-style achievements worth ${totalAchievementPoints} points—saved locally in your browser.`, locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Unlock regional explorer meta-achievements, lore reader sets, and secret sightings.', locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Start the Hunt', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(localizePath('/burning-crusade/outland/', locale))}">${escape(tr('Begin in Outland', locale))}</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── THE WARCRAFT UNIVERSE HUB: LIBRARY, VIDEOS, COMMUNITY, MERCH ─ -->
+    <section class="home-section" aria-labelledby="hub-heading">
+      <div class="home-section-inner">
+        <header class="section-header reveal-item">
+          <p class="section-kicker">${escape(tr('Explore Beyond the Map', locale))}</p>
+          <h2 id="hub-heading">${escape(tr('The Complete Warcraft Companion', locale))}</h2>
+          <p>${escape(tr('Every corner of WoWCosmos connects back to the atlas—from physical chronicles and curated lore videos to the community creators and collectibles that keep Azeroth alive.', locale))}</p>
+        </header>
+
+        <div class="spotlight-stack">
+          <!-- Hub 1: Warcraft Lore Library (Visual Left, Copy Right) -->
+          <article class="spotlight-row reveal-item">
+            <div class="spotlight-visual">
+              <div class="library-stage">
+                ${featuredBooks.map(book => `
+                <a class="library-stage-book" href="${escape(localizePath(bookPath(book.id), locale))}" aria-label="${escape(tr(book.title, locale))}">
+                  <img src="${escape(bookCoverSrc(book, optimizedCovers))}" alt="${escape(tr(book.title, locale))}" width="256" height="384" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                </a>`).join('')}
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag spotlight-tag--gold">${escape(tr('Warcraft Lore Library', locale))}</p>
+              <h3>${escape(tr(`${libraryBooks.length} Physical Books Mapped to Azeroth`, locale))}</h3>
+              <p>${escape(tr('Browse novels, World of Warcraft Chronicle volumes, art books, manga, and RPG sourcebooks by author, era, or category—and jump straight from any chapter to the exact zones and worlds where the story unfolds.', locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Direct atlas links connecting every book to its continents, cities, and realms.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Reading order guidance, publication editions, and ISBN references.', locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locLibrary)}">${escape(tr('Browse the Library', locale))} <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Hub 2: Warcraft Lore Videos (Copy Left, Visual Right) -->
+          <article class="spotlight-row spotlight-row--reverse reveal-item">
+            <div class="spotlight-visual">
+              <div class="videos-stage">
+                ${featuredVideos.map(video => {
+                  const creator = creatorById.get(video.creator);
+                  return `
+                <a class="video-tile" href="${escape(`${locVideos}#video-${video.id}`)}">
+                  <div class="video-tile-thumb">
+                    <img src="${escape(youtubeThumbUrl(video.id))}" alt="" width="480" height="270" loading="lazy" decoding="async">
+                    <div class="video-tile-play" aria-hidden="true"><span>▶</span></div>
+                  </div>
+                  <div class="video-tile-meta">
+                    <small>${escape(creator ? tr(creator.name, locale) : video.creator)}</small>
+                    <strong>${escape(video.title)}</strong>
+                  </div>
+                </a>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag">${escape(tr('Warcraft Lore Videos', locale))}</p>
+              <h3>${escape(tr(`${loreVideos.length} Curated Lore Videos & Animated Shorts`, locale))}</h3>
+              <p>${escape(tr('Watch hand-picked deep dives, novel recaps, and official Blizzard animated shorts from Nobbel87, PlatinumWoW, The Karazhan Library, Flying Buttress, Doronsmovies, and Hirumaredx—cross-linked to the books and maps they explore.', locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Filter by creator, topic, or story collection with fast privacy-friendly embeds.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Includes the Warcraft lore podcast spotlight and direct links to matching Library volumes.', locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locVideos)}">${escape(tr('Watch Lore Videos', locale))} <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Hub 3: Warcraft Community Hub (Visual Left, Copy Right) -->
+          <article class="spotlight-row reveal-item">
+            <div class="spotlight-visual">
+              <div class="community-stage">
+                <div class="creator-mosaic">
+                  ${featuredCreators.map(creator => `
+                  <div class="creator-chip">
+                    <img src="${escape(creator.avatar)}" alt="" width="54" height="54" loading="lazy" decoding="async">
+                    <span>${escape(creator.name)}</span>
+                  </div>`).join('')}
+                </div>
+                <div class="community-pillars">
+                  <div class="community-pillar">
+                    <strong>${communityCreators.length}</strong>
+                    <span>${escape(tr('Top Creators', locale))}</span>
+                  </div>
+                  <div class="community-pillar">
+                    <strong>${communitySites.length}</strong>
+                    <span>${escape(tr('Fan Websites', locale))}</span>
+                  </div>
+                  <div class="community-pillar">
+                    <strong>${interactiveMaps.length}</strong>
+                    <span>${escape(tr('Azeroth Maps', locale))}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag spotlight-tag--gold">${escape(tr('Warcraft Community Hub', locale))}</p>
+              <h3>${escape(tr('Creators, Fan Websites & Interactive Maps', locale))}</h3>
+              <p>${escape(tr('Discover the voices and projects that power the World of Warcraft fandom—from ranked lore historians, raiders, and streamers to essential wikis, guides, databases, and sister interactive map projects.', locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${communityCreators.length} ranked Warcraft influencers and loretellers across YouTube and Twitch.`, locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${communitySites.length} essential fan websites and ${interactiveMaps.length} interactive Azeroth cartography projects.`, locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locCommunity)}">${escape(tr('Explore Community Hub', locale))} <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Hub 4: Warcraft Merchandise (Copy Left, Visual Right) -->
+          <article class="spotlight-row spotlight-row--reverse reveal-item">
+            <div class="spotlight-visual">
+              <div class="merch-stage">
+                ${featuredMerch.map(item => `
+                <a class="merch-tile" href="${escape(`${locMerch}#${item.id}`)}">
+                  <div class="merch-tile-media">
+                    <img src="${escape(item.image)}" alt="" width="400" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                    ${item.priceUsd ? `<span class="merch-tile-price">\$${Math.round(item.priceUsd)}</span>` : ''}
+                  </div>
+                  <div class="merch-tile-meta">
+                    <small>${escape(item.brand)}</small>
+                    <strong>${escape(tr(item.title, locale))}</strong>
+                  </div>
+                </a>`).join('')}
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag">${escape(tr('Official Merchandise', locale))}</p>
+              <h3>${escape(tr('Statues, Replicas, Tabletop Games & Gear', locale))}</h3>
+              <p>${escape(tr('Explore a hand-curated shelf of official World of Warcraft collector statues, foam weapons, apparel, board games, plushies, and SteelSeries gaming gear—with region-aware links for the Blizzard Gear Store (US & EU) and Amazon.', locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${merchandise.length} curated collectibles across 7 categories with instant filtering.`, locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Zero affiliate bias—WoWCosmos currently earns no commission from store links.', locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locMerch)}">${escape(tr('Browse Merchandise', locale))} <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CLOSING CTA ──────────────────────────────────────────────── -->
+    <section class="home-closing" aria-labelledby="closing-heading">
+      <div class="home-closing-box reveal-item">
+        <p class="section-kicker">${escape(tr('Ready to Chart the Cosmos?', locale))}</p>
+        <h2 id="closing-heading">${escape(tr('Step Into the WoWCosmos Observatory', locale))}</h2>
+        <p>${escape(tr('Open the full Great Dark Beyond map in Retail Midnight, travel back to Classic Azeroth, or explore World of Warcraft: Forever—free, fast, and available in 5 languages.', locale))}</p>
+        <div class="home-closing-actions">
+          <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Open Interactive Atlas', locale))} <span aria-hidden="true">→</span></a>
+          <a class="btn-secondary" href="${escape(locForever)}">${escape(tr('Forever Atlas', locale))}</a>
+          <a class="btn-secondary" href="${escape(locClassic)}">${escape(tr('Classic Atlas', locale))}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="home-footer">
+    <div class="home-footer-inner">
+      <nav aria-label="${escape(tr('Site information', locale))}">
+        <a href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
+        <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
+        <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
+        <a href="${escape(locMerch)}">${escape(tr('Merchandise', locale))}</a>
+        <a href="${escape(locCommunity)}">${escape(tr('Community', locale))}</a>
+        <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a>
+        <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a>
+        <a href="https://github.com/AdamJSturrock/wowcosmos" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <p>${escape(tr('WoWCosmos is an independent fan project. World of Warcraft, its expansion logos, and Blizzard game artwork belong to Blizzard Entertainment.', locale))}</p>
+    </div>
+  </footer>
+</body>
+</html>\n`;
+}

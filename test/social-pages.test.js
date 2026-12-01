@@ -9,10 +9,10 @@ import worker from '../server/worker.js';
 
 const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('the home page includes a crawlable card, canonical URL and app icons', () => {
+test('the atlas root page includes a crawlable card, canonical URL and app icons', () => {
   const page = renderSocialPage(template);
-  assert.match(page, /<meta property="og:url" content="https:\/\/wowcosmos.com\/">/);
-  assert.match(page, /<meta property="og:image" content="https:\/\/wowcosmos.com\/social\/.+\.png">/);
+  assert.match(page, /<meta property="og:url" content="https:\/\/wowcosmos.com\/atlas\/">/);
+  assert.match(page, /<meta property="og:image" content="https:\/\/wowcosmos.com\/social\/atlas\.png">/);
   assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
   assert.match(page, /href="\/brand\/site\.webmanifest"/);
   assert.equal((page.match(/name="description"/g) || []).length, 1);
@@ -85,7 +85,7 @@ test('the Worker permanently redirects legacy share URLs and preserves query str
   assert.equal(response.status, 301);
   assert.equal(response.headers.get('Location'), '/classic/kalimdor/?ref=old');
   const home = await worker.fetch(new Request('https://wowcosmos.com/share/retail--worlds/'), { ASSETS: assets });
-  assert.equal(home.headers.get('Location'), '/');
+  assert.equal(home.headers.get('Location'), '/atlas/');
   const unknown = await worker.fetch(new Request('https://wowcosmos.com/share/no-such-zone/'), { ASSETS: assets });
   assert.equal(unknown.status, 404);
 });

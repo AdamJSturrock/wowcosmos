@@ -22,6 +22,7 @@ import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops }
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
+import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
 import { createLocationLoreDialog, locationPageTitle } from './location-lore.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
@@ -1300,7 +1301,7 @@ function renderContext() {
   const instructions = label(crust ? 'Drag to rotate the crust or pan when zoomed in.' :
     region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.');
   globeElement.setAttribute('aria-label', uiFmt('mapAria', (n, ins) => `Map of ${n}. ${ins} Use plus or minus to zoom.`, name, instructions));
-  document.title = locationPageTitle(stripLocalePrefix(location.pathname) === '/' ? socialDestination('') : entry);
+  document.title = locationPageTitle(stripLocalePrefix(location.pathname) === '/atlas/' ? socialDestination('') : entry);
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
   updateLanguageSwitchers(atlasRoute());
@@ -1339,6 +1340,7 @@ function setPlaceLore(open, moveFocus = true) {
   else {
     share.close();
     loreGallery.close();
+    resetZoneMusic(lorePanel.querySelector('.lore-music'));
     resetVideoFacades(loreFooter.querySelector('.lore-videos'));
   }
   if (moveFocus) focusPlaceLore();
@@ -1398,6 +1400,7 @@ function renderPlaceLore() {
       if (textNode && media.references[i]) textNode.textContent = label(media.references[i].label);
     });
   }
+  renderPlaceMusic(lorePanel.querySelector('.lore-music'), id);
   renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id);
   renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references, activeLocale);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
@@ -1414,6 +1417,11 @@ mobileLore.addEventListener('click', () => {
 });
 loreClose.addEventListener('click', () => setPlaceLore(false));
 lorePanel.addEventListener('click', event => {
+  const musicToggle = event.target.closest('.lore-music-toggle');
+  if (musicToggle) {
+    toggleZoneMusic(musicToggle);
+    return;
+  }
   const playButton = event.target.closest('.yt-play-button');
   if (playButton) {
     activateVideoFacade(playButton);
@@ -2096,7 +2104,6 @@ timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: tru
 new ResizeObserver(updateTimelineControls).observe(timelineScroll);
 earlierEras.addEventListener('click', () => moveTimeline(-1));
 laterEras.addEventListener('click', () => moveTimeline(1));
-for (const link of homeLinks) link.addEventListener('click', followAtlasLink);
 document.querySelector('#zoom-in').addEventListener('click', () => globe.zoom(1.22));
 document.querySelector('#zoom-out').addEventListener('click', () => globe.zoom(.82));
 document.querySelector('#reset').addEventListener('click', () => updateMap(true));

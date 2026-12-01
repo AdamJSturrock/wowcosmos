@@ -9,6 +9,7 @@ import {
   renderLanguageSwitcher,
   tr,
 } from '../src/i18n.js';
+import { atlasRootPath } from '../src/library-paths.js';
 import { formatTemplate } from './catalogue-page.js';
 
 const contact = '<a href="https://www.linkedin.com/in/adamsturrock/">message Adam Sturrock on LinkedIn</a>';
@@ -123,7 +124,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <nav aria-label="WoWCosmos">
       <a href="${escape(localizePath('/', locale))}" aria-label="${escape(tr('WoWCosmos atlas', locale))}"><img src="/src/brand-masthead.webp" alt="" width="128" height="43"></a>
       <div class="policy-nav-actions">
-        <a href="${escape(localizePath('/', locale))}">${escape(tr('Back to the atlas', locale))}</a>
+        <a href="${escape(localizePath(atlasRootPath, locale))}">${escape(tr('Back to the atlas', locale))}</a>
         ${renderLanguageSwitcher({ basePath: path, locale, variant: 'policy' })}
       </div>
     </nav>

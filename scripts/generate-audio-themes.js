@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+
+const projectRoot = new URL('../', import.meta.url);
+const themesDir = new URL('src/audio-tours/themes/', projectRoot);
+const manifestPath = new URL('cache-manifest.json', themesDir);
+const SUNO_BASE = 'https://api.sunoapi.org/api/v1';
+const SUNO_MODEL = 'V5';
+const TARGET_DURATION_SEC = 75;
+
+const fallbackEnvFiles = [
+  resolve('.env.local'),
+  resolve('.env'),
+  join(homedir(), 'Documents/GitHub/songs-of-stone/.env.local'),
+  '/Users/admin/Documents/GitHub/songs-of-stone/.env.local',
+];
+
+export const tourThemePrompts = {
+  'arthas-menethil': {
+    title: 'Crown of Frost and Sorrow',
+    style: 'Epic dark fantasy orchestral score, haunting solo cello, distant wordless northern choir, solemn brass horns, icy chime bells, tragic medieval gothic atmosphere, cinematic audiobook overture, instrumental only, no lyrics',
+  },
+  'bronzebeard-legacy': {
+    title: 'Hammers of the Mountain Hearth',
+    style: 'Warm heroic Scottish Celtic fantasy orchestral score, uilleann pipes, resonant French horns, noble brass fanfare, steady mountain anvil percussion, sweeping strings, tavern hearth warmth, cinematic audiobook theme, instrumental only, no lyrics',
+  },
+  'sylvanas-windrunner': {
+    title: 'Lament of the Silver Wind',
+    style: 'Mournful dark elven fantasy orchestral score, solo weeping violin, ethereal ghostly strings, soft wind harp, melancholic minor key, tragic cinematic atmosphere, instrumental only, no lyrics',
+  },
+  'thrall-son-of-frostwolf': {
+    title: 'Drums of the Frostwolf',
+    style: 'Noble primal fantasy orchestral score, deep resonant war drums, sweeping heroic brass horns, shamanic wooden flute, warm triumphant strings, cinematic adventure theme, instrumental only, no lyrics',
+  },
+  'anduin-wrynn': {
+    title: 'Light of the Lion',
+    style: 'Uplifting noble cathedral fantasy orchestral score, warm golden brass, soft angelic wordless choir pads, hopeful cello and harp, majestic royal atmosphere, cinematic audiobook theme, instrumental only, no lyrics',
+  },
+  'illidan-stormrage': {
+    title: 'Shadows of the Betrayer',
+    style: 'Brooding dark arcane fantasy orchestral score, tense low strings, pulsing cinematic percussion, tragic horn motif, mysterious fel energy undertones, dramatic atmosphere, instrumental only, no lyrics',
+  },
+  'shattered-outland': {
+    title: 'Drifting Shards of Draenor',
+    style: 'Otherworldly cosmic fantasy orchestral score, shimmering ethereal synth pads, melancholic solo duduk and strings, vast echoing desert space ambience, mysterious alien horizon, instrumental only, no lyrics',
+  },
+  'northrend-frozen-roof': {
+    title: 'Glaciers of the Frozen North',
+    style: 'Majestic Nordic fantasy orchestral score, icy strings, deep brass horns, solitary Scandinavian nyckelharpa, shimmering winter bells, vast snow-swept atmosphere, instrumental only, no lyrics',
+  },
+  'pandaria-mists': {
+    title: 'Beyond the Parted Mists',
+    style: 'Serene East Asian fantasy orchestral score, expressive erhu fiddle, gentle bamboo flute, delicate guzheng harp, warm pentatonic strings, misty mountain temple ambience, instrumental only, no lyrics',
+  },
+  'broken-isles-legion': {
+    title: 'Pillars of the Ancient Isles',
+    style: 'Ancient elven and heroic fantasy orchestral score, shimmering harp arpeggios, noble strings, dramatic brass swells, mysterious arcane resonance, cinematic adventure theme, instrumental only, no lyrics',
+  },
+  'great-sea-empires': {
+    title: 'Sails and Drums of the Great Sea',
+    style: 'Swashbuckling maritime fantasy orchestral score, brisk sea-fiddle and accordion, warm brass, rolling ocean swells, distant tribal jungle drums, adventurous coastal atmosphere, instrumental only, no lyrics',
+  },
+  'dragon-isles-awakening': {
+    title: 'Wings Over the Waking Shores',
+    style: 'Soaring majestic fantasy orchestral score, sweeping heroic strings, triumphant French horns, sparkling celestial chimes, sense of wonder and flight, cinematic adventure theme, instrumental only, no lyrics',
+  },
+  'khaz-algar-worldsoul': {
+    title: 'Songs Beneath the Stone',
+    style: 'Deep subterranean Celtic fantasy orchestral score, warm resonant brass, echoing crystal chimes, steady dwarven rhythm, mysterious glowing cavern strings, instrumental only, no lyrics',
+  },
+  'realms-of-death-and-elements': {
+    title: 'Beyond the Cosmic Veil',
+    style: 'Ethereal gothic fantasy orchestral score, haunting pipe organ undertones, shimmering glass harp, slow celestial strings, mysterious afterlife ambience, instrumental only, no lyrics',
+  },
+  'great-dark-beyond': {
+    title: 'Voyage Across the Great Dark',
+    style: 'Vast cosmic sci-fantasy orchestral score, shimmering astral pads, noble distant horns, crystalline chimes, awe-inspiring deep space strings, instrumental only, no lyrics',
+  },
+  'fall-of-lordaeron': {
+    title: 'Ashes of Lordaeron',
+    style: 'Solemn medieval dark fantasy orchestral score, mournful cello, distant cathedral bell, low brass and strings, tragic historical documentary tone, instrumental only, no lyrics',
+  },
+  'ancient-kalimdor': {
+    title: 'Echoes of the Well',
+    style: 'Mystical ancient forest fantasy orchestral score, gentle Celtic harp, nocturnal flute, shimmering moonlit strings, timeless mythic atmosphere, instrumental only, no lyrics',
+  },
+  'stormwind-first-war': {
+    title: 'Banners of the First War',
+    style: 'Classic heroic medieval fantasy orchestral score, noble brass fanfare, marching snare drums, sweeping strings, timeless kingdom anthem, instrumental only, no lyrics',
+  },
+};
+
+function loadSunoKey() {
+  if (process.env.SUNO_API_KEY) return process.env.SUNO_API_KEY.trim();
+  for (const envFile of fallbackEnvFiles) {
+    if (!existsSync(envFile)) continue;
+    const content = readFileSync(envFile, 'utf8');
+    const match = content.match(/^SUNO_API_KEY\s*=\s*["']?([^\s"']+)["']?/m);
+    if (match) return match[1].trim();
+  }
+  throw new Error('SUNO_API_KEY was not found in environment or fallback .env.local.');
+}
+
+function promptHash(spec) {
+  return createHash('sha256').update(`${SUNO_MODEL}\n${spec.title}\n${spec.style}\n${TARGET_DURATION_SEC}`).digest('hex');
+}
+
+async function readManifest() {
+  try {
+    return JSON.parse(await readFile(manifestPath, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+async function startSunoTask(apiKey, spec) {
+  const res = await fetch(`${SUNO_BASE}/generate`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      customMode: true,
+      instrumental: true,
+      model: SUNO_MODEL,
+      title: spec.title,
+      style: spec.style,
+      callBackUrl: 'https://wowcosmos.com/api/suno-noop',
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || json.code !== 200 || !json.data?.taskId) {
+    throw new Error(`Suno generate failed: HTTP ${res.status} ${JSON.stringify(json).slice(0, 240)}`);
+  }
+  return json.data.taskId;
+}
+
+async function pollSunoTask(apiKey, taskId) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    await new Promise(r => setTimeout(r, 5000));
+    const res = await fetch(`${SUNO_BASE}/generate/record-info?taskId=${encodeURIComponent(taskId)}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    const json = await res.json();
+    const status = json.data?.status;
+    const tracks = json.data?.response?.sunoData || [];
+    const readyTrack = tracks.find(t => t.audioUrl);
+    if ((status === 'SUCCESS' || status === 'FIRST_SUCCESS') && readyTrack) {
+      return readyTrack;
+    }
+    if (status && /FAIL|ERROR/i.test(status)) {
+      throw new Error(`Suno task ${taskId} failed (${status}): ${json.data?.errorMessage || ''}`);
+    }
+  }
+  throw new Error(`Timed out waiting for Suno task ${taskId}`);
+}
+
+async function downloadAndEncodeTheme(audioUrl, targetPath) {
+  const rawPath = targetPath + '.raw.mp3';
+  const res = await fetch(audioUrl);
+  if (!res.ok) throw new Error(`Failed downloading Suno audio: HTTP ${res.status}`);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  await writeFile(rawPath, buffer);
+  try {
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-i', rawPath,
+      '-t', String(TARGET_DURATION_SEC),
+      '-af', `afade=t=in:st=0:d=1.5,afade=t=out:st=${TARGET_DURATION_SEC - 3}:d=3`,
+      '-c:a', 'libmp3lame',
+      '-b:a', '96k',
+      '-ar', '44100',
+      targetPath,
+    ]);
+  } finally {
+    await unlink(rawPath).catch(() => {});
+  }
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const dryRun = args.includes('--dry-run');
+  const force = args.includes('--force');
+  const tourArg = args.find(a => a.startsWith('--tour='));
+  const tourIds = tourArg
+    ? tourArg.slice('--tour='.length).split(',').map(s => s.trim()).filter(Boolean)
+    : Object.keys(tourThemePrompts);
+
+  await mkdir(themesDir, { recursive: true });
+  const manifest = await readManifest();
+  let apiKey;
+
+  // Launch Suno tasks in small concurrent batches (up to 4 at once) since each takes ~45-60s.
+  const toGenerate = [];
+  for (const tourId of tourIds) {
+    const spec = tourThemePrompts[tourId];
+    if (!spec) throw new Error(`Unknown tour id "${tourId}"`);
+    const fileName = `${tourId}.mp3`;
+    const targetPath = resolve(new URL(fileName, themesDir).pathname);
+    const hash = promptHash(spec);
+    let existingSize = 0;
+    try { existingSize = (await stat(targetPath)).size; } catch { existingSize = 0; }
+    if (!force && existingSize > 50_000 && manifest[fileName]?.hash === hash) {
+      console.log(`[cached] ${fileName} (${existingSize} bytes)`);
+      continue;
+    }
+    if (dryRun) {
+      console.log(`[dry-run] would generate ${fileName} (${spec.title})`);
+      continue;
+    }
+    toGenerate.push({ tourId, spec, fileName, targetPath, hash });
+  }
+
+  if (dryRun || !toGenerate.length) return;
+
+  apiKey = loadSunoKey();
+  const BATCH_SIZE = 4;
+  for (let i = 0; i < toGenerate.length; i += BATCH_SIZE) {
+    const batch = toGenerate.slice(i, i + BATCH_SIZE);
+    const submitted = await Promise.all(batch.map(async item => {
+      const taskId = await startSunoTask(apiKey, item.spec);
+      console.log(`[submitted] ${item.fileName} -> taskId ${taskId}`);
+      return { ...item, taskId };
+    }));
+
+    await Promise.all(submitted.map(async item => {
+      const track = await pollSunoTask(apiKey, item.taskId);
+      await downloadAndEncodeTheme(track.audioUrl, item.targetPath);
+      const size = (await stat(item.targetPath)).size;
+      manifest[item.fileName] = {
+        hash: item.hash,
+        model: SUNO_MODEL,
+        title: item.spec.title,
+        style: item.spec.style,
+        taskId: item.taskId,
+        bytes: size,
+      };
+      await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+      console.log(`[generated] ${item.fileName} (${size} bytes · "${item.spec.title}")`);
+    }));
+  }
+}
+
+main().catch(err => {
+  console.error(err.message);
+  process.exit(1);
+});

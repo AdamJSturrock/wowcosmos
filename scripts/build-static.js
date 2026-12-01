@@ -6,11 +6,12 @@ import { renderLibraryPage } from './library-pages.js';
 import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
 import { renderCoverVariants } from './library-cover-images.js';
 import { renderCommunityPage } from './community-page.js';
+import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { bookPath, communityPath, libraryPath, merchandisePath, videosPath } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
-import { renderLibraryCard, renderSocialCard } from './render-social-card.js';
+import { renderLandingCard, renderLibraryCard, renderSocialCard } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
@@ -24,9 +25,10 @@ const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/community/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/community/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
+const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
 const communityFiles = await readdir(new URL('src/community/', project), { withFileTypes: true }).catch(() => []);
 const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
 const loreSources = await readdir(new URL('src/lore/', project), { withFileTypes: true }).catch(() => []);
@@ -36,6 +38,8 @@ const files = [
     .map(asset => `src/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
     .map(asset => `src/audio-tours/${asset.name}`),
+  ...audioThemeFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
+    .map(asset => `src/audio-tours/themes/${asset.name}`),
   ...communityFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
     .map(asset => `src/community/${asset.name}`),
   ...i18nSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
@@ -88,6 +92,9 @@ await Promise.all(Array.from({ length: 6 }, async () => {
   }
 }));
 for (const locale of LOCALES) {
+  const homeDir = new URL(localizePath('/', locale).slice(1), output);
+  if (locale !== 'en') await mkdir(homeDir, { recursive: true });
+  await writeFile(new URL('index.html', homeDir), renderHomePage(origin, locale, optimizedCovers));
   await Promise.all([undefined, ...libraryBooks].map(async book => {
     const directory = new URL(localizePath(book ? bookPath(book.id) : libraryPath, locale).slice(1), output);
     await mkdir(directory, { recursive: true });
@@ -107,6 +114,7 @@ for (const locale of LOCALES) {
 
 const cards = [...socialCards()];
 const pending = [
+  [homeSocialImagePath, null, (_, root) => renderLandingCard(root)],
   ...cards.map(([path, entry]) => [path, entry, renderSocialCard]),
   ...libraryCards.map(book => [libraryCardPath(book), book, renderLibraryCard]),
 ].values();
