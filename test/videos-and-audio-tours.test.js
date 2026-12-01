@@ -79,6 +79,9 @@ test('all audio tours resolve canonical routes, voice casting, pronunciation lex
   for (const tour of audioTours) {
     assert.ok(tour.stops.length >= 4 && tour.stops.length <= 12, tour.id);
     assert.ok(tour.category === 'character-saga' || tour.category === 'world-chronicle', tour.id);
+    assert.ok(tour.theme, `${tour.id} has a custom theme`);
+    const themeMp3 = statSync(new URL('..' + tour.theme, import.meta.url));
+    assert.ok(themeMp3.size > 50_000, `${tour.theme} should be a non-empty theme MP3`);
     for (const stop of tour.stops) {
       assert.ok(!seenAudio.has(stop.audio), stop.audio);
       seenAudio.add(stop.audio);

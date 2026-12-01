@@ -30,5 +30,117 @@
     "style": "Otherworldly cosmic fantasy orchestral score, shimmering ethereal synth pads, melancholic solo duduk and strings, vast echoing desert space ambience, mysterious alien horizon, instrumental only, no lyrics",
     "taskId": "b1358ee46f3817fcf300b238981b13e8",
     "bytes": 900994
+  },
+  "illidan-stormrage.mp3": {
+    "hash": "0ad5484a4a83b18d5c4f724e30ba1497bd8b9872dad98184fcf9fb5ebb8c45c8",
+    "model": "V5",
+    "title": "Shadows of the Betrayer",
+    "style": "Brooding dark arcane fantasy orchestral score, tense low strings, pulsing cinematic percussion, tragic horn motif, mysterious fel energy undertones, dramatic atmosphere, instrumental only, no lyrics",
+    "taskId": "aaf13f2237d7a0043c3cce8f2d127a72",
+    "bytes": 900991
+  },
+  "anduin-wrynn.mp3": {
+    "hash": "43106004673f4a95d57253fda2272db654d0baeee9f610f99582b093c439c17a",
+    "model": "V5",
+    "title": "Light of the Lion",
+    "style": "Uplifting noble cathedral fantasy orchestral score, warm golden brass, soft angelic wordless choir pads, hopeful cello and harp, majestic royal atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+    "taskId": "200e34fb42a319c5f73f89209abc2d0d",
+    "bytes": 900985
+  },
+  "thrall-son-of-frostwolf.mp3": {
+    "hash": "985c9fcfbc8e56bb5cb50ad5c60c71993a683c276aef68b042c865be8ea38d7d",
+    "model": "V5",
+    "title": "Drums of the Frostwolf",
+    "style": "Noble primal fantasy orchestral score, deep resonant war drums, sweeping heroic brass horns, shamanic wooden flute, warm triumphant strings, cinematic adventure theme, instrumental only, no lyrics",
+    "taskId": "0c7206e7cb72cd88c7e045a6c7bf708a",
+    "bytes": 900990
+  },
+  "sylvanas-windrunner.mp3": {
+    "hash": "d9adc08ac3837f42fbd2baeda101d69eb41aee78ddd6a655de479ab4b76cf43c",
+    "model": "V5",
+    "title": "Lament of the Silver Wind",
+    "style": "Mournful dark elven fantasy orchestral score, solo weeping violin, ethereal ghostly strings, soft wind harp, melancholic minor key, tragic cinematic atmosphere, instrumental only, no lyrics",
+    "taskId": "088889affb9a9aba458558a497ece3ec",
+    "bytes": 900993
+  },
+  "great-sea-empires.mp3": {
+    "hash": "df3ada451a2f16ac7500613b500daaef9759c5341f34c2cc2124afd1a0bf85de",
+    "model": "V5",
+    "title": "Sails and Drums of the Great Sea",
+    "style": "Swashbuckling maritime fantasy orchestral score, brisk sea-fiddle and accordion, warm brass, rolling ocean swells, distant tribal jungle drums, adventurous coastal atmosphere, instrumental only, no lyrics",
+    "taskId": "0acc91b15a1ab5d7c1664707c9ed4ae2",
+    "bytes": 901000
+  },
+  "dragon-isles-awakening.mp3": {
+    "hash": "4877404a5181d819d631c1ca01e6409599947e035eb56d6237ac8d411da311ac",
+    "model": "V5",
+    "title": "Wings Over the Waking Shores",
+    "style": "Soaring majestic fantasy orchestral score, sweeping heroic strings, triumphant French horns, sparkling celestial chimes, sense of wonder and flight, cinematic adventure theme, instrumental only, no lyrics",
+    "taskId": "ffbbb6fc980509908a4409576e76f68b",
+    "bytes": 900996
+  },
+  "northrend-frozen-roof.mp3": {
+    "hash": "cb010c43bda432242802638125758169a81559889f5017cd85d07d4689ae54f5",
+    "model": "V5",
+    "title": "Glaciers of the Frozen North",
+    "style": "Majestic Nordic fantasy orchestral score, icy strings, deep brass horns, solitary Scandinavian nyckelharpa, shimmering winter bells, vast snow-swept atmosphere, instrumental only, no lyrics",
+    "taskId": "0baa40e27fc7587d13c6bcd07639711d",
+    "bytes": 900996
+  },
+  "broken-isles-legion.mp3": {
+    "hash": "817d5d4800772cc7a26476919d562c4d2882bed9f59d237f8559e61f782ce064",
+    "model": "V5",
+    "title": "Pillars of the Ancient Isles",
+    "style": "Ancient elven and heroic fantasy orchestral score, shimmering harp arpeggios, noble strings, dramatic brass swells, mysterious arcane resonance, cinematic adventure theme, instrumental only, no lyrics",
+    "taskId": "c2f63056c6247d7f0624c51a0b15aaf0",
+    "bytes": 900996
+  },
+  "great-dark-beyond.mp3": {
+    "hash": "d1bba038fc1cab9fc2322f025990373db18b79e5975d146451f7b8ddee4691bc",
+    "model": "V5",
+    "title": "Voyage Across the Great Dark",
+    "style": "Vast cosmic sci-fantasy orchestral score, shimmering astral pads, noble distant horns, crystalline chimes, awe-inspiring deep space strings, instrumental only, no lyrics",
+    "taskId": "584a179f8f1e37f20176aa34818acb4a",
+    "bytes": 900996
+  },
+  "fall-of-lordaeron.mp3": {
+    "hash": "8318d109c51177f6b4ebaf9b0b56ed045295700cea138fc15be32811b1617cc6",
+    "model": "V5",
+    "title": "Ashes of Lordaeron",
+    "style": "Solemn medieval dark fantasy orchestral score, mournful cello, distant cathedral bell, low brass and strings, tragic historical documentary tone, instrumental only, no lyrics",
+    "taskId": "3e91826a25ab74954046af53bbb79a52",
+    "bytes": 900986
+  },
+  "khaz-algar-worldsoul.mp3": {
+    "hash": "d6768cd93ece1960c4afca991e7f352b55227e0fa500c37b5205e2ecab770a83",
+    "model": "V5",
+    "title": "Songs Beneath the Stone",
+    "style": "Deep subterranean Celtic fantasy orchestral score, warm resonant brass, echoing crystal chimes, steady dwarven rhythm, mysterious glowing cavern strings, instrumental only, no lyrics",
+    "taskId": "2d2a8378de1a23289e220f9c4f7be711",
+    "bytes": 900991
+  },
+  "realms-of-death-and-elements.mp3": {
+    "hash": "87d2650e4a2fc984fa80818d4fe3aa78969c8027bb5abee23f4e71175eda6960",
+    "model": "V5",
+    "title": "Beyond the Cosmic Veil",
+    "style": "Ethereal gothic fantasy orchestral score, haunting pipe organ undertones, shimmering glass harp, slow celestial strings, mysterious afterlife ambience, instrumental only, no lyrics",
+    "taskId": "a4f0dd5ecd5e6b15baff241905543517",
+    "bytes": 900990
+  },
+  "stormwind-first-war.mp3": {
+    "hash": "44bf60c9660f4bc8ee8d75179791afe31304f90c7a3bcc82a888ec4ca018b6b5",
+    "model": "V5",
+    "title": "Banners of the First War",
+    "style": "Classic heroic medieval fantasy orchestral score, noble brass fanfare, marching snare drums, sweeping strings, timeless kingdom anthem, instrumental only, no lyrics",
+    "taskId": "a842254990f247f5f83586f3bdd04a7d",
+    "bytes": 900992
+  },
+  "ancient-kalimdor.mp3": {
+    "hash": "9b58385c517c1f96078f5b8ef58123feafc3c30c1975d68ae724ab3b1202abce",
+    "model": "V5",
+    "title": "Echoes of the Well",
+    "style": "Mystical ancient forest fantasy orchestral score, gentle Celtic harp, nocturnal flute, shimmering moonlit strings, timeless mythic atmosphere, instrumental only, no lyrics",
+    "taskId": "dd68aa84c5fea7ef6aef7881842f8ccf",
+    "bytes": 900986
   }
 }
