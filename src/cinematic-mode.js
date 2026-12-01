@@ -1,3 +1,5 @@
+import { getLocale, tr } from './i18n.js';
+
 const shotDuration = 8200;
 const defaultIdleDelay = 2800;
 
@@ -83,7 +85,7 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
 
   function setPaused(next) {
     paused = next;
-    pauseButton.textContent = paused ? 'Play' : 'Pause';
+    pauseButton.textContent = tr(paused ? 'Play' : 'Pause', getLocale());
     if (paused) suspend();
     else resume();
     onPause?.(paused || document.hidden);

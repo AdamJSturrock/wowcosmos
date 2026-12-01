@@ -3,9 +3,9 @@ import {
   communityCreators, communitySites, creatorRoleById, creatorRoles,
   interactiveMaps, siteCategories, siteCategoryById,
 } from '../src/community-data.js';
-import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml } from '../src/i18n.js';
+import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { communityPath, videosPath } from '../src/library-paths.js';
-import { renderCataloguePage } from './catalogue-page.js';
+import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 
 const icons = {
   youtube: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.4-1.9.5-3.8.5-5.8s-.1-3.9-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>',
@@ -16,36 +16,60 @@ const icons = {
   external: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h7v7M13 3 6.5 9.5"/></svg>',
 };
 
-function socialLinksMarkup(creator) {
+function localizeInternalUrl(href, locale) {
+  if (!href || !href.startsWith('/')) return href;
+  const [pathPart, queryPart] = href.split('?');
+  const localized = localizePath(pathPart, locale);
+  return queryPart ? `${localized}?${queryPart}` : localized;
+}
+
+function socialLinksMarkup(creator, locale = DEFAULT_LOCALE) {
   const items = [];
   if (creator.links.youtube) {
-    items.push(`<a class="social-pill social-pill--youtube" href="${escape(creator.links.youtube)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(creator.name)} on YouTube">${icons.youtube}<span>YouTube</span></a>`);
+    const label = formatTemplate('community.onPlatform', '{name} on {platform}', { name: creator.name, platform: 'YouTube' }, locale);
+    items.push(`<a class="social-pill social-pill--youtube" href="${escape(creator.links.youtube)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)}">${icons.youtube}<span>YouTube</span></a>`);
   }
   if (creator.links.twitch) {
-    items.push(`<a class="social-pill social-pill--twitch" href="${escape(creator.links.twitch)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(creator.name)} on Twitch">${icons.twitch}<span>Twitch</span></a>`);
+    const label = formatTemplate('community.onPlatform', '{name} on {platform}', { name: creator.name, platform: 'Twitch' }, locale);
+    items.push(`<a class="social-pill social-pill--twitch" href="${escape(creator.links.twitch)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)}">${icons.twitch}<span>Twitch</span></a>`);
   }
   if (creator.links.x) {
-    items.push(`<a class="social-pill social-pill--x" href="${escape(creator.links.x)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(creator.name)} on X">${icons.x}<span>X</span></a>`);
+    const label = formatTemplate('community.onPlatform', '{name} on {platform}', { name: creator.name, platform: 'X' }, locale);
+    items.push(`<a class="social-pill social-pill--x" href="${escape(creator.links.x)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)}">${icons.x}<span>X</span></a>`);
   }
   if (creator.links.website) {
-    items.push(`<a class="social-pill social-pill--web" href="${escape(creator.links.website)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(creator.name)} website">${icons.globe}<span>Site</span></a>`);
+    const label = formatTemplate('community.creatorWebsite', '{name} website', { name: creator.name }, locale);
+    items.push(`<a class="social-pill social-pill--web" href="${escape(creator.links.website)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)}">${icons.globe}<span>${escape(tr('Site', locale))}</span></a>`);
   }
   if (creator.links.videos) {
-    items.push(`<a class="social-pill social-pill--cosmos" href="${escape(creator.links.videos)}" aria-label="Watch ${escape(creator.name)} videos on WoWCosmos">${icons.play}<span>Lore Videos</span></a>`);
+    const label = formatTemplate('community.watchVideosOn', 'Watch {name} videos on WoWCosmos', { name: creator.name }, locale);
+    items.push(`<a class="social-pill social-pill--cosmos" href="${escape(localizeInternalUrl(creator.links.videos, locale))}" aria-label="${escape(label)}">${icons.play}<span>${escape(tr('Lore Videos', locale))}</span></a>`);
   }
   return items.join('');
 }
 
-function creatorCard(creator, index) {
-  const roleLabels = creator.roles.map(id => creatorRoleById.get(id)?.label || id);
+function creatorCard(creator, index, locale = DEFAULT_LOCALE) {
+  const focus = tr(creator.focus, locale);
+  const bio = tr(creator.bio, locale);
+  const knownFor = tr(creator.knownFor, locale);
+  const reachLabel = tr(creator.reachLabel, locale);
+  const roleLabels = creator.roles.map(id => tr(creatorRoleById.get(id)?.label || id, locale));
+  const rawRoleLabels = creator.roles.map(id => creatorRoleById.get(id)?.label || id);
   const searchTokens = [
-    creator.name, creator.handle, creator.focus, creator.bio, creator.knownFor,
-    ...roleLabels, ...creator.roles,
+    creator.name, creator.handle, focus, creator.focus, bio, creator.bio, knownFor, creator.knownFor,
+    ...roleLabels, ...rawRoleLabels, ...creator.roles,
   ].join(' ').toLowerCase();
   const isEager = index < 4;
   const imgAttrs = isEager
     ? 'fetchpriority="high" decoding="async"'
     : 'loading="lazy" decoding="async"';
+  const avatarAlt = formatTemplate('community.avatarAlt', '{name} profile photo', { name: creator.name }, locale);
+  const reachFact = formatTemplate(
+    'community.reachPopularity',
+    '{reach} · Popularity #{rank}',
+    { reach: reachLabel, rank: creator.popularityRank },
+    locale,
+  );
 
   return `<li class="community-card-item"
     data-creator-card
@@ -58,51 +82,56 @@ function creatorCard(creator, index) {
     data-search="${escape(searchTokens)}">
     <article class="creator-card" data-primary-role="${escape(creator.primaryRole)}">
       <header class="creator-card-header">
-        <img class="creator-avatar" src="${escape(creator.avatar)}" alt="${escape(creator.name)} profile photo" width="200" height="200" ${imgAttrs}>
+        <img class="creator-avatar" src="${escape(creator.avatar)}" alt="${escape(avatarAlt)}" width="200" height="200" ${imgAttrs}>
         <div class="creator-identity">
           <div class="creator-rank-row">
             <span class="creator-rank" data-rank-badge>#${index + 1}</span>
-            <span class="creator-score" title="WoWCosmos Community Score (out of 100)">
-              <span class="creator-score-label">Score</span>
+            <span class="creator-score" title="${escape(tr('WoWCosmos Community Score (out of 100)', locale))}">
+              <span class="creator-score-label">${escape(tr('Score', locale))}</span>
               <strong>${creator.wowcosmosScore}</strong>
             </span>
           </div>
           <h3>${escape(creator.name)}</h3>
-          <p class="creator-meta">${escape(creator.handle)} · ${escape(creator.focus)}</p>
+          <p class="creator-meta">${escape(creator.handle)} · ${escape(focus)}</p>
         </div>
       </header>
       <div class="creator-card-body">
-        <ul class="role-badges" aria-label="Creator roles">
+        <ul class="role-badges" aria-label="${escape(tr('Creator roles', locale))}">
           ${creator.roles.map(roleId => {
             const role = creatorRoleById.get(roleId);
-            return `<li class="role-badge role-badge--${escape(roleId)}">${escape(role?.label || roleId)}</li>`;
+            return `<li class="role-badge role-badge--${escape(roleId)}">${escape(tr(role?.label || roleId, locale))}</li>`;
           }).join('')}
         </ul>
-        <p class="creator-bio">${escape(creator.bio)}</p>
+        <p class="creator-bio">${escape(bio)}</p>
         <dl class="creator-facts">
           <div>
-            <dt>Known for</dt>
-            <dd>${escape(creator.knownFor)}</dd>
+            <dt>${escape(tr('Known for', locale))}</dt>
+            <dd>${escape(knownFor)}</dd>
           </div>
           <div>
-            <dt>Reach</dt>
-            <dd>${escape(creator.reachLabel)} · Popularity #${creator.popularityRank}</dd>
+            <dt>${escape(tr('Reach', locale))}</dt>
+            <dd>${escape(reachFact)}</dd>
           </div>
         </dl>
       </div>
       <footer class="creator-card-footer">
-        ${socialLinksMarkup(creator)}
+        ${socialLinksMarkup(creator, locale)}
       </footer>
     </article>
   </li>`;
 }
 
-function siteCard(site) {
+function siteCard(site, locale = DEFAULT_LOCALE) {
   const category = siteCategoryById.get(site.category);
+  const categoryLabel = tr(category?.label || site.category, locale);
+  const trafficTier = tr(site.trafficTier, locale);
+  const tagline = tr(site.tagline, locale);
+  const highlights = site.highlights.map(item => tr(item, locale));
   const searchTokens = [
-    site.name, site.domain, site.tagline, site.trafficTier,
-    category?.label || site.category, ...site.highlights,
+    site.name, site.domain, tagline, site.tagline, trafficTier, site.trafficTier,
+    categoryLabel, category?.label || site.category, ...highlights, ...site.highlights,
   ].join(' ').toLowerCase();
+  const visitLabel = formatTemplate('community.visitDomain', 'Visit {domain}', { domain: site.domain }, locale);
 
   return `<li class="site-card-item"
     data-site-card
@@ -118,47 +147,55 @@ function siteCard(site) {
         <div class="site-identity">
           <div class="site-rank-row">
             <span class="site-rank" data-site-rank>#${site.popularityRank}</span>
-            <span class="site-tier">${escape(site.trafficTier)}</span>
-            <span class="site-score" title="WoWCosmos Utility Score">Score <strong>${site.wowcosmosScore}</strong></span>
+            <span class="site-tier">${escape(trafficTier)}</span>
+            <span class="site-score" title="${escape(tr('WoWCosmos Utility Score', locale))}">${escape(tr('Score', locale))} <strong>${site.wowcosmosScore}</strong></span>
           </div>
           <h3><a class="card-link" href="${escape(site.url)}" target="_blank" rel="noopener noreferrer">${escape(site.name)}</a></h3>
-          <p class="site-domain">${escape(site.domain)} · ${escape(category?.label || site.category)}</p>
+          <p class="site-domain">${escape(site.domain)} · ${escape(categoryLabel)}</p>
         </div>
       </header>
       <div class="site-card-body">
-        <p class="site-tagline">${escape(site.tagline)}</p>
+        <p class="site-tagline">${escape(tagline)}</p>
         <ul class="site-highlights">
-          ${site.highlights.map(item => `<li>${escape(item)}</li>`).join('')}
+          ${highlights.map(item => `<li>${escape(item)}</li>`).join('')}
         </ul>
       </div>
       <footer class="site-card-footer">
-        <span class="site-visit-label" aria-hidden="true">Visit ${escape(site.domain)} ${icons.external}</span>
+        <span class="site-visit-label" aria-hidden="true">${escape(visitLabel)} ${icons.external}</span>
       </footer>
     </article>
   </li>`;
 }
 
-function mapCard(item) {
+function mapCard(item, locale = DEFAULT_LOCALE) {
+  const href = item.internal ? localizeInternalUrl(item.url, locale) : item.url;
   const linkAttrs = item.internal
-    ? `href="${escape(item.url)}"`
-    : `href="${escape(item.url)}" target="_blank" rel="noopener noreferrer"`;
-  const ctaLabel = item.internal ? 'Open the WoWCosmos Atlas' : 'Explore map';
+    ? `href="${escape(href)}"`
+    : `href="${escape(href)}" target="_blank" rel="noopener noreferrer"`;
+  const ctaLabel = tr(item.internal ? 'Open the WoWCosmos Atlas' : 'Explore map', locale);
+  const highlights = (item.highlights || []).map(point => tr(point, locale));
 
   return `<li class="map-card-item">
     <article class="map-card${item.internal ? ' map-card--cosmos' : ''}" style="--map-accent: ${escape(item.accent)}">
       <header class="map-card-header">
-        <p class="map-card-creator">${escape(item.creator)}</p>
-        <h3><a class="card-link" ${linkAttrs}>${escape(item.name)}</a></h3>
-        <ul class="map-scope-list" aria-label="Map features">
-          ${item.scope.map(tag => `<li>${escape(tag)}</li>`).join('')}
+        <div class="map-card-meta-row">
+          <p class="map-card-creator">${escape(tr(item.creator, locale))}</p>
+          ${item.useCase ? `<span class="map-use-case">${escape(tr(item.useCase, locale))}</span>` : ''}
+        </div>
+        <h3><a class="card-link" ${linkAttrs}>${escape(tr(item.name, locale))}</a></h3>
+        <ul class="map-scope-list" aria-label="${escape(tr('Map features', locale))}">
+          ${item.scope.map(tag => `<li>${escape(tr(tag, locale))}</li>`).join('')}
         </ul>
       </header>
       <div class="map-card-body">
-        <p>${escape(item.description)}</p>
-        <p class="map-best-for"><strong>Best for:</strong> ${escape(item.bestFor)}</p>
+        <p>${escape(tr(item.description, locale))}</p>
+        ${highlights.length ? `<ul class="map-highlights" aria-label="${escape(tr('What it is good for', locale))}">
+          ${highlights.map(point => `<li>${escape(point)}</li>`).join('')}
+        </ul>` : ''}
+        <p class="map-best-for"><strong>${escape(tr('Best for:', locale))}</strong> ${escape(tr(item.bestFor, locale))}</p>
       </div>
       <footer class="map-card-footer">
-        <span class="map-visit-label" aria-hidden="true">${ctaLabel} ${item.internal ? '→' : icons.external}</span>
+        <span class="map-visit-label" aria-hidden="true">${escape(ctaLabel)} ${item.internal ? '→' : icons.external}</span>
       </footer>
     </article>
   </li>`;
@@ -167,14 +204,26 @@ function mapCard(item) {
 export function renderCommunityPage(origin, locale = DEFAULT_LOCALE) {
   const url = new URL(localizePath(communityPath, locale), origin).href;
   const image = new URL('/social/home.png', origin).href;
-  const title = 'Warcraft Community Hub · Creators, Fan Sites & Interactive Maps · WoWCosmos';
-  const description = `Explore ${communityCreators.length} top World of Warcraft influencers, lore creators, PvE/PvP streamers, ${communitySites.length} ranked community websites like Wowhead and MMO-Champion, and ${interactiveMaps.length} interactive Azeroth maps.`;
+  const localizedVideosPath = localizePath(videosPath, locale);
 
   const sortedCreators = [...communityCreators].sort(
     (a, b) => b.wowcosmosScore - a.wowcosmosScore || a.popularityRank - b.popularityRank,
   );
   const sortedSites = [...communitySites].sort((a, b) => a.popularityRank - b.popularityRank);
   const loreCreatorCount = communityCreators.filter(c => c.roles.includes('lore')).length;
+
+  const title = formatTemplate(
+    'community.title',
+    'Warcraft Community Hub · Creators, Fan Sites & Interactive Maps · WoWCosmos',
+    undefined,
+    locale,
+  );
+  const description = formatTemplate(
+    'community.description',
+    'Explore {creators} top World of Warcraft influencers, lore creators, PvE/PvP streamers, {sites} ranked community websites like Wowhead and MMO-Champion, and {maps} interactive Azeroth maps.',
+    { creators: sortedCreators.length, sites: sortedSites.length, maps: interactiveMaps.length },
+    locale,
+  );
 
   const data = {
     '@context': 'https://schema.org',
@@ -197,19 +246,73 @@ export function renderCommunityPage(origin, locale = DEFAULT_LOCALE) {
     },
   };
 
-  const head = `<title>${title}</title>
-  <meta name="description" content="${description}">
+  const head = `<title>${escape(title)}</title>
+  <meta name="description" content="${escape(description)}">
   <link rel="canonical" href="${escape(url)}">
 ${alternateLinksHtml(communityPath, origin).join('\n')}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WoWCosmos">
 ${ogLocaleMetaHtml(locale).join('\n')}
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${description}">
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${escape(url)}">
   <meta property="og:image" content="${escape(image)}">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
+
+  const heroLead = formatTemplate(
+    'community.heroLead',
+    'A curated guide to the World of Warcraft ecosystem—featuring {creators} major influencers, lore historians, news reporters, and raid/PvP leaders, {sites} essential fan-made websites ranked by popularity, and {maps} interactive Warcraft maps.',
+    { creators: sortedCreators.length, sites: sortedSites.length, maps: interactiveMaps.length },
+    locale,
+  );
+  const browseCreatorsLabel = formatTemplate('community.browseCreators', 'Browse {count} Creators', { count: sortedCreators.length }, locale);
+  const topSitesLabel = formatTemplate('community.topSites', 'Top {count} Fan Sites', { count: sortedSites.length }, locale);
+  const loreCreatorsNote = formatTemplate(
+    'community.loreCreatorsNote',
+    '{count} tagged Lore Creators · linked to {videosLink}',
+    { count: loreCreatorCount, videosLink: `<a href="${escape(localizedVideosPath)}">${escape(tr('Videos', locale))}</a>` },
+    locale,
+  );
+  const popOptionCreators = formatTemplate(
+    'community.sortPopularityCreators',
+    'Audience Popularity (#1–#{count})',
+    { count: sortedCreators.length },
+    locale,
+  );
+  const popOptionSites = formatTemplate(
+    'community.sortPopularitySites',
+    'Website Popularity (#1–#{count})',
+    { count: sortedSites.length },
+    locale,
+  );
+  const initialCreatorStatus = formatTemplate(
+    'community.creatorsStatus',
+    '{count} creators · sorted by {sort}',
+    { count: sortedCreators.length, sort: tr('WoWCosmos Score', locale) },
+    locale,
+  );
+  const initialSiteStatus = formatTemplate(
+    'community.sitesStatus',
+    '{count} community sites · sorted by {sort}',
+    { count: sortedSites.length, sort: tr('website popularity', locale) },
+    locale,
+  );
+  const methodologyP1 = formatTemplate(
+    'community.methodologyScore',
+    '{heading} is our editorial composite rating balancing Warcraft-specific community impact, lore and educational depth, consistency, and multi-year longevity—so dedicated lore historians like Nobbel87 and PlatinumWoW shine alongside massive variety streamers like Asmongold and Sodapoppin.',
+    { heading: `<strong>${escape(tr('WoWCosmos Score (0–100)', locale))}</strong>` },
+    locale,
+  );
+  const methodologyP2 = formatTemplate(
+    'community.methodologyPopularity',
+    '{heading} ranks creators by combined cross-platform reach (YouTube, Twitch, and X) and ranks fan sites by global World of Warcraft web traffic and player adoption. Want to watch verified lore videos right here? Visit the {videosLink} page.',
+    {
+      heading: `<strong>${escape(tr('Audience & Website Popularity', locale))}</strong>`,
+      videosLink: `<a href="${escape(localizedVideosPath)}">${escape(tr('Warcraft Lore Videos', locale))}</a>`,
+    },
+    locale,
+  );
 
   return renderCataloguePage({
     page: 'Community',
@@ -220,30 +323,30 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     body: `<header class="community-hero">
       <div class="community-hero-inner">
         <div class="community-hero-copy">
-          <p class="community-kicker">Azeroth Community Directory</p>
-          <h1>Warcraft creators, fan sites &amp; maps</h1>
-          <p class="community-hero-lead">A curated guide to the World of Warcraft ecosystem—featuring ${sortedCreators.length} major influencers, lore historians, news reporters, and raid/PvP leaders, ${sortedSites.length} essential fan-made websites ranked by popularity, and ${interactiveMaps.length} interactive Warcraft maps.</p>
+          <p class="community-kicker">${escape(tr('Azeroth Community Directory', locale))}</p>
+          <h1>${escape(tr('Warcraft creators, fan sites & maps', locale))}</h1>
+          <p class="community-hero-lead">${escape(heroLead)}</p>
           <div class="community-hero-actions">
-            <a class="library-button" href="#panel-creators" data-jump-tab="creators">Browse ${sortedCreators.length} Creators</a>
-            <a class="community-ghost-button" href="#panel-sites" data-jump-tab="sites">Top ${sortedSites.length} Fan Sites</a>
-            <a class="community-ghost-button" href="#panel-maps" data-jump-tab="maps">Interactive Maps</a>
+            <a class="library-button" href="#panel-creators" data-jump-tab="creators">${escape(browseCreatorsLabel)}</a>
+            <a class="community-ghost-button" href="#panel-sites" data-jump-tab="sites">${escape(topSitesLabel)}</a>
+            <a class="community-ghost-button" href="#panel-maps" data-jump-tab="maps">${escape(tr('Interactive Maps', locale))}</a>
           </div>
         </div>
-        <dl class="community-stats" aria-label="Directory summary">
+        <dl class="community-stats" aria-label="${escape(tr('Directory summary', locale))}">
           <div>
-            <dt>Creators &amp; Influencers</dt>
+            <dt>${escape(tr('Creators & Influencers', locale))}</dt>
             <dd>${sortedCreators.length}</dd>
-            <p>${loreCreatorCount} tagged Lore Creators · linked to <a href="${videosPath}">Videos</a></p>
+            <p>${loreCreatorsNote}</p>
           </div>
           <div>
-            <dt>Community &amp; Fan Sites</dt>
+            <dt>${escape(tr('Community & Fan Sites', locale))}</dt>
             <dd>${sortedSites.length}</dd>
-            <p>Ranked from Wowhead &amp; Warcraft Logs to Warcraft Wiki</p>
+            <p>${escape(tr('Ranked from Wowhead & Warcraft Logs to Warcraft Wiki', locale))}</p>
           </div>
           <div>
-            <dt>Interactive Maps</dt>
+            <dt>${escape(tr('Interactive Maps', locale))}</dt>
             <dd>${interactiveMaps.length}</dd>
-            <p>Minimap tile explorers, M+ route planners &amp; atlases</p>
+            <p>${escape(tr('Minimap tile explorers, M+ route planners & atlases', locale))}</p>
           </div>
         </dl>
       </div>
@@ -251,100 +354,100 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
     <div class="library-content community-content">
       <div class="community-tabs">
-        <div class="community-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Community directory sections">
+        <div class="community-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="${escape(tr('Community directory sections', locale))}">
           <button type="button" role="tab" id="tab-creators" data-tab-id="creators" aria-selected="true" focusgroupstart>
-            <span>Creators &amp; Influencers</span>
+            <span>${escape(tr('Creators & Influencers', locale))}</span>
             <span class="tab-count">${sortedCreators.length}</span>
           </button>
           <button type="button" role="tab" id="tab-sites" data-tab-id="sites" aria-selected="false">
-            <span>Community &amp; Fan Sites</span>
+            <span>${escape(tr('Community & Fan Sites', locale))}</span>
             <span class="tab-count">${sortedSites.length}</span>
           </button>
           <button type="button" role="tab" id="tab-maps" data-tab-id="maps" aria-selected="false">
-            <span>Interactive Maps</span>
+            <span>${escape(tr('Interactive Maps', locale))}</span>
             <span class="tab-count">${interactiveMaps.length}</span>
           </button>
         </div>
 
         <section id="panel-creators" role="tabpanel" aria-labelledby="tab-creators" data-tab-panel="creators">
           <div class="community-panel-inner">
-            <section class="community-controls" aria-label="Filter and sort Warcraft creators">
+            <section class="community-controls" aria-label="${escape(tr('Filter and sort Warcraft creators', locale))}">
               <div class="community-controls-top">
                 <div class="library-search">
-                  <label for="creator-search">Search creators, handles, specialties, or topics</label>
-                  <input id="creator-search" type="search" placeholder="e.g. Bellular, Nobbel87, Lore, Hardcore, Mythic+..." autocomplete="off">
+                  <label for="creator-search">${escape(tr('Search creators, handles, specialties, or topics', locale))}</label>
+                  <input id="creator-search" type="search" placeholder="${escape(tr('e.g. Bellular, Nobbel87, Lore, Hardcore, Mythic+...', locale))}" autocomplete="off">
                 </div>
                 <label class="community-select">
-                  <span>Sort by</span>
+                  <span>${escape(tr('Sort by', locale))}</span>
                   <select id="creator-sort">
-                    <option value="score">WoWCosmos Score (Highest)</option>
-                    <option value="popularity">Audience Popularity (#1–#${sortedCreators.length})</option>
-                    <option value="lore">Lore Creators First</option>
-                    <option value="name">Name (A–Z)</option>
+                    <option value="score">${escape(tr('WoWCosmos Score (Highest)', locale))}</option>
+                    <option value="popularity">${escape(popOptionCreators)}</option>
+                    <option value="lore">${escape(tr('Lore Creators First', locale))}</option>
+                    <option value="name">${escape(tr('Name (A–Z)', locale))}</option>
                   </select>
                 </label>
-                <p id="creator-status" class="library-count community-status" role="status">${sortedCreators.length} creators · sorted by WoWCosmos Score</p>
+                <p id="creator-status" class="library-count community-status" role="status">${escape(initialCreatorStatus)}</p>
               </div>
               <fieldset class="library-filters community-role-filters">
-                <legend>Filter by creator type</legend>
-                <button type="button" data-role-filter="all" aria-pressed="true">All (${sortedCreators.length})</button>
+                <legend>${escape(tr('Filter by creator type', locale))}</legend>
+                <button type="button" data-role-filter="all" aria-pressed="true">${escape(tr('All', locale))} (${sortedCreators.length})</button>
                 ${creatorRoles.map(role => {
                   const count = sortedCreators.filter(c => c.roles.includes(role.id)).length;
-                  return `<button type="button" data-role-filter="${escape(role.id)}" aria-pressed="false" class="filter-pill--${escape(role.id)}">${escape(role.label)} (${count})</button>`;
+                  return `<button type="button" data-role-filter="${escape(role.id)}" aria-pressed="false" class="filter-pill--${escape(role.id)}">${escape(tr(role.label, locale))} (${count})</button>`;
                 }).join('')}
               </fieldset>
             </section>
 
             <ul id="creators-grid" class="creators-grid">
-              ${sortedCreators.map((creator, index) => creatorCard(creator, index)).join('')}
+              ${sortedCreators.map((creator, index) => creatorCard(creator, index, locale)).join('')}
             </ul>
-            <p id="creators-empty" class="library-empty" hidden>No creators match that search and filter combination.</p>
+            <p id="creators-empty" class="library-empty" hidden>${escape(tr('No creators match that search and filter combination.', locale))}</p>
           </div>
         </section>
 
         <section id="panel-sites" role="tabpanel" aria-labelledby="tab-sites" data-tab-panel="sites" hidden="until-found">
           <div class="community-panel-inner">
-            <section class="community-controls" aria-label="Filter and sort community websites">
+            <section class="community-controls" aria-label="${escape(tr('Filter and sort community websites', locale))}">
               <div class="community-controls-top">
                 <div class="library-search">
-                  <label for="site-search">Search fan sites, databases, or tools</label>
-                  <input id="site-search" type="search" placeholder="e.g. Wowhead, MMO-Champion, logs, mounts, wiki..." autocomplete="off">
+                  <label for="site-search">${escape(tr('Search fan sites, databases, or tools', locale))}</label>
+                  <input id="site-search" type="search" placeholder="${escape(tr('e.g. Wowhead, MMO-Champion, logs, mounts, wiki...', locale))}" autocomplete="off">
                 </div>
                 <label class="community-select">
-                  <span>Sort by</span>
+                  <span>${escape(tr('Sort by', locale))}</span>
                   <select id="site-sort">
-                    <option value="popularity">Website Popularity (#1–#${sortedSites.length})</option>
-                    <option value="score">WoWCosmos Score (Highest)</option>
-                    <option value="name">Name (A–Z)</option>
+                    <option value="popularity">${escape(popOptionSites)}</option>
+                    <option value="score">${escape(tr('WoWCosmos Score (Highest)', locale))}</option>
+                    <option value="name">${escape(tr('Name (A–Z)', locale))}</option>
                   </select>
                 </label>
-                <p id="site-status" class="library-count community-status" role="status">${sortedSites.length} community sites · ranked by website popularity</p>
+                <p id="site-status" class="library-count community-status" role="status">${escape(initialSiteStatus)}</p>
               </div>
               <fieldset class="library-filters community-site-filters">
-                <legend>Category</legend>
-                <button type="button" data-site-filter="all" aria-pressed="true">All sites (${sortedSites.length})</button>
+                <legend>${escape(tr('Category', locale))}</legend>
+                <button type="button" data-site-filter="all" aria-pressed="true">${escape(tr('All sites', locale))} (${sortedSites.length})</button>
                 ${siteCategories.map(cat => {
                   const count = sortedSites.filter(s => s.category === cat.id).length;
-                  return `<button type="button" data-site-filter="${escape(cat.id)}" aria-pressed="false">${escape(cat.label)} (${count})</button>`;
+                  return `<button type="button" data-site-filter="${escape(cat.id)}" aria-pressed="false">${escape(tr(cat.label, locale))} (${count})</button>`;
                 }).join('')}
               </fieldset>
             </section>
 
             <ol id="sites-grid" class="sites-grid">
-              ${sortedSites.map(siteCard).join('')}
+              ${sortedSites.map(site => siteCard(site, locale)).join('')}
             </ol>
-            <p id="sites-empty" class="library-empty" hidden>No community sites match that search and category.</p>
+            <p id="sites-empty" class="library-empty" hidden>${escape(tr('No community sites match that search and category.', locale))}</p>
           </div>
         </section>
 
         <section id="panel-maps" role="tabpanel" aria-labelledby="tab-maps" data-tab-panel="maps" hidden="until-found">
           <div class="community-panel-inner">
             <div class="maps-intro">
-              <h2>Interactive Warcraft Maps &amp; Cartography</h2>
-              <p>Azeroth has inspired an incredible ecosystem of fan-built cartography—from raw datamined minimap explorers and Mythic+ route planners to quest-pin databases and lore archives. Here are the best interactive World of Warcraft maps alongside WoWCosmos.</p>
+              <h2>${escape(tr('Interactive Warcraft Maps & Cartography', locale))}</h2>
+              <p>${escape(tr('Azeroth has inspired an incredible ecosystem of fan-built cartography—from raw datamined minimap explorers and Mythic+ route planners to quest-pin databases and lore archives. Here are the best interactive World of Warcraft maps alongside WoWCosmos.', locale))}</p>
             </div>
             <ul class="maps-grid">
-              ${interactiveMaps.map(mapCard).join('')}
+              ${interactiveMaps.map(item => mapCard(item, locale)).join('')}
             </ul>
           </div>
         </section>
@@ -352,10 +455,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <aside class="community-methodology" aria-labelledby="methodology-title">
         <div>
-          <p class="community-kicker">How Rankings Work</p>
-          <h2 id="methodology-title">About the WoWCosmos Score &amp; Popularity Rankings</h2>
-          <p><strong>WoWCosmos Score (0–100)</strong> is our editorial composite rating balancing Warcraft-specific community impact, lore and educational depth, consistency, and multi-year longevity—so dedicated lore historians like Nobbel87 and PlatinumWoW shine alongside massive variety streamers like Asmongold and Sodapoppin.</p>
-          <p><strong>Audience &amp; Website Popularity</strong> ranks creators by combined cross-platform reach (YouTube, Twitch, and X) and ranks fan sites by global World of Warcraft web traffic and player adoption. Want to watch verified lore videos right here? Visit the <a href="${videosPath}">Warcraft Lore Videos</a> page.</p>
+          <p class="community-kicker">${escape(tr('How Rankings Work', locale))}</p>
+          <h2 id="methodology-title">${escape(tr('About the WoWCosmos Score & Popularity Rankings', locale))}</h2>
+          <p>${methodologyP1}</p>
+          <p>${methodologyP2}</p>
         </div>
       </aside>
     </div>`,

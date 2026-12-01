@@ -1,3 +1,20 @@
+import { isSupportedLocale, loadLocale, localeFromPath, setLocale, t, tr } from './i18n.js';
+
+const pathLocale = localeFromPath(location.pathname);
+const docLocale = document.documentElement.lang;
+const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(docLocale) ? docLocale : 'en');
+setLocale(locale);
+if (locale !== 'en') await loadLocale(locale, ['core', 'community']);
+
+function formatTpl(key, fallback, vars) {
+  const result = locale !== 'en' ? t(key, vars, locale) : key;
+  if (result !== key) return result;
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => (
+    Object.hasOwn(vars, name) && vars[name] != null ? String(vars[name]) : match
+  ));
+}
+
 const tablist = document.querySelector('.community-tablist');
 const tabs = [...document.querySelectorAll('.community-tablist [role="tab"]')];
 const panels = [...document.querySelectorAll('[data-tab-panel]')];
@@ -41,7 +58,7 @@ let activeRole = 'all';
 let activeSiteCategory = 'all';
 
 function selectTab(tabId, { focus = false, scrollIntoView = true, sync = true } = {}) {
-  const target = tabs.find(t => t.dataset.tabId === tabId) || tabs[0];
+  const target = tabs.find(tab => tab.dataset.tabId === tabId) || tabs[0];
   if (!target) return;
   activeTab = target.dataset.tabId;
 
@@ -172,8 +189,10 @@ function updateCreators({ animate = false } = {}) {
 
   if (creatorEmpty) creatorEmpty.hidden = matched.length > 0;
   if (creatorStatus) {
-    const unit = matched.length === 1 ? 'creator' : 'creators';
-    creatorStatus.textContent = `${matched.length} ${unit} · sorted by ${sortLabels[mode] || mode}`;
+    const sortText = tr(sortLabels[mode] || mode, locale);
+    creatorStatus.textContent = matched.length === 1
+      ? formatTpl('community.creatorsStatusOne', '1 creator · sorted by {sort}', { count: 1, sort: sortText })
+      : formatTpl('community.creatorsStatus', '{count} creators · sorted by {sort}', { count: matched.length, sort: sortText });
   }
   for (const btn of roleButtons) {
     btn.setAttribute('aria-pressed', String(btn.dataset.roleFilter === activeRole));
@@ -237,8 +256,10 @@ function updateSites({ animate = false } = {}) {
 
   if (siteEmpty) siteEmpty.hidden = matched.length > 0;
   if (siteStatus) {
-    const unit = matched.length === 1 ? 'community site' : 'community sites';
-    siteStatus.textContent = `${matched.length} ${unit} · sorted by ${siteSortLabels[mode] || mode}`;
+    const sortText = tr(siteSortLabels[mode] || mode, locale);
+    siteStatus.textContent = matched.length === 1
+      ? formatTpl('community.sitesStatusOne', '1 community site · sorted by {sort}', { count: 1, sort: sortText })
+      : formatTpl('community.sitesStatus', '{count} community sites · sorted by {sort}', { count: matched.length, sort: sortText });
   }
   for (const btn of siteButtons) {
     btn.setAttribute('aria-pressed', String(btn.dataset.siteFilter === activeSiteCategory));
@@ -286,7 +307,7 @@ function readUrl() {
   updateCreators({ animate: false });
   updateSites({ animate: false });
 
-  const initialTab = tabs.some(t => t.dataset.tabId === tabParam) ? tabParam : 'creators';
+  const initialTab = tabs.some(tab => tab.dataset.tabId === tabParam) ? tabParam : 'creators';
   selectTab(initialTab, { focus: false, scrollIntoView: false, sync: false });
 }
 

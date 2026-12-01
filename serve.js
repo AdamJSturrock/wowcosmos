@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { loadAllLocales, localeFromPath, stripLocalePrefix } from './src/i18n.js';
 import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
@@ -16,7 +16,7 @@ import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
-await loadAllLocales(['core', 'lore', 'catalogue']);
+await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio']);
 
 const root = new URL('./', import.meta.url);
 const contentTypes = {
@@ -31,6 +31,53 @@ const contentTypes = {
 };
 const port = Number(process.env.PORT ?? 4173);
 const coverVariants = new Map();
+const publishedMaps = new Map();
+const staticFiles = new Map();
+const staticAssetPattern = /^(?:src\/(?:(?:audio-tours|community)\/)?[a-z0-9-]+\.(?:css|js|mp3|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
+const indexTemplateUrl = new URL('index.html', root);
+let indexTemplateCache = { mtimeMs: -1, text: '' };
+
+async function readIndexTemplate() {
+  const info = await stat(indexTemplateUrl);
+  if (indexTemplateCache.mtimeMs !== info.mtimeMs) {
+    indexTemplateCache = { mtimeMs: info.mtimeMs, text: await readFile(indexTemplateUrl, 'utf8') };
+  }
+  return indexTemplateCache.text;
+}
+
+async function readStaticFile(file) {
+  const fileUrl = new URL(file, root);
+  const info = await stat(fileUrl);
+  const cached = staticFiles.get(file);
+  if (cached && cached.mtimeMs === info.mtimeMs && cached.size === info.size) return cached;
+  const entry = {
+    mtimeMs: info.mtimeMs,
+    size: info.size,
+    etag: `W/"${Math.trunc(info.mtimeMs).toString(36)}-${info.size.toString(36)}"`,
+    buffer: await readFile(fileUrl),
+  };
+  staticFiles.set(file, entry);
+  return entry;
+}
+
+function cachedPublishedMap(requestUrl) {
+  const key = requestUrl.searchParams.get('source') || requestUrl.href;
+  if (!publishedMaps.has(key)) {
+    publishedMaps.set(key, publishedMap(requestUrl).then(async result => {
+      const payload = {
+        status: result.status,
+        headers: Object.fromEntries(result.headers),
+        body: Buffer.from(await result.arrayBuffer()),
+      };
+      if (result.status !== 200) publishedMaps.delete(key);
+      return payload;
+    }).catch(error => {
+      publishedMaps.delete(key);
+      throw error;
+    }));
+  }
+  return publishedMaps.get(key);
+}
 
 function localCoverVariants(book) {
   if (!coverVariants.has(book.id)) {
@@ -45,10 +92,48 @@ function localCoverVariants(book) {
   return coverVariants.get(book.id);
 }
 
-createServer(async (request, response) => {
-  const localOrigin = `http://127.0.0.1:${request.socket.localPort}`;
+async function handleRequest(request, response) {
+  const localOrigin = request.headers.host
+    ? `http://${request.headers.host}`
+    : `http://127.0.0.1:${request.socket.localPort}`;
   const url = new URL(request.url, localOrigin);
   const path = url.pathname;
+  const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
+  if (staticAssetPattern.test(file)) {
+    const extension = file.split('.').at(-1);
+    try {
+      const asset = await readStaticFile(file);
+      if (extension === 'mp3') {
+        const audio = audioResponse(asset.buffer, request.headers.range, {
+          'Content-Type': contentTypes.mp3,
+          'Cache-Control': 'no-cache',
+          ETag: asset.etag,
+        });
+        response.writeHead(audio.status, Object.fromEntries(audio.headers)).end(Buffer.from(await audio.arrayBuffer()));
+        return;
+      }
+      const cacheControl = extension === 'js' || extension === 'css'
+        ? 'no-cache'
+        : 'public, max-age=3600';
+      if (request.headers['if-none-match'] === asset.etag) {
+        response.writeHead(304, { ETag: asset.etag, 'Cache-Control': cacheControl }).end();
+        return;
+      }
+      response.writeHead(200, {
+        'Content-Type': contentTypes[extension],
+        'Content-Length': asset.size,
+        'Cache-Control': cacheControl,
+        ETag: asset.etag,
+      }).end(asset.buffer);
+    } catch (error) {
+      if (error.code === 'ENOENT') response.writeHead(404).end('Not found');
+      else {
+        console.error(error);
+        response.writeHead(500).end('Could not load this atlas resource');
+      }
+    }
+    return;
+  }
   const legacyKey = legacyAtlasKey(path);
   if (legacyKey && Object.hasOwn(legacyAtlasPaths, legacyKey)) {
     const redirect = atlasRedirect(url, legacyAtlasPaths[legacyKey]);
@@ -56,8 +141,8 @@ createServer(async (request, response) => {
     return;
   }
   if (path === '/published-map') {
-    const result = await publishedMap(new URL(request.url, localOrigin));
-    response.writeHead(result.status, Object.fromEntries(result.headers)).end(Buffer.from(await result.arrayBuffer()));
+    const result = await cachedPublishedMap(url);
+    response.writeHead(result.status, result.headers).end(result.body);
     return;
   }
 
@@ -69,8 +154,6 @@ createServer(async (request, response) => {
   const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
   const entry = socialPageForPath(basePath === '/index.html' ? '/' : basePath);
   const card = socialCardForPath(path);
-  const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
-  const extension = file.split('.').at(-1);
   const origin = process.env.SITE_ORIGIN || localOrigin;
   try {
     if (discovery) {
@@ -102,21 +185,13 @@ createServer(async (request, response) => {
       const buffer = await renderLibraryCard(libraryCardForPath.get(path), root);
       response.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(buffer);
     } else if (entry) {
-      const template = await readFile(new URL('index.html', root), 'utf8');
+      const template = await readIndexTemplate();
       const page = renderSocialPage(template, entry, origin, locale);
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page);
     } else if (card) {
       const { renderSocialCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderSocialCard(card, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
-    } else if (/^src\/(?:(?:audio-tours|community)\/)?[a-z0-9-]+\.(css|js|mp3|webp)$/.test(file) || /^src\/i18n\/[a-z-]+\.js$/.test(file) || /^src\/lore\/[a-z-]+\.js$/.test(file) || /^brand\/[a-z0-9-]+\.(ico|png|svg|webmanifest)$/.test(file)) {
-      const buffer = await readFile(new URL(file, root));
-      if (extension === 'mp3') {
-        const audio = audioResponse(buffer, request.headers.range, { 'Content-Type': contentTypes.mp3 });
-        response.writeHead(audio.status, Object.fromEntries(audio.headers)).end(Buffer.from(await audio.arrayBuffer()));
-        return;
-      }
-      response.writeHead(200, { 'Content-Type': contentTypes[extension] }).end(buffer);
     } else {
       response.writeHead(404).end('Not found');
     }
@@ -127,6 +202,11 @@ createServer(async (request, response) => {
       response.writeHead(500).end('Could not load this atlas resource');
     }
   }
-}).listen(port, '127.0.0.1', () => {
-  console.log(`WoWCosmos running at http://127.0.0.1:${port}`);
+}
+
+createServer(handleRequest).listen(port, '127.0.0.1', () => {
+  console.log(`WoWCosmos running at http://localhost:${port} (http://127.0.0.1:${port})`);
 });
+const ipv6Server = createServer(handleRequest);
+ipv6Server.on('error', () => {});
+ipv6Server.listen(port, '::1');

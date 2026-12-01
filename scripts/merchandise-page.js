@@ -1,45 +1,81 @@
 import { readFileSync } from 'node:fs';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localeMeta, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
-import { amazonStoreLink, merchandisePath } from '../src/library-paths.js';
+import { amazonStoreLink, gearStoreLink, merchandisePath, regionForLocale, STORE_REGIONS } from '../src/library-paths.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 
 export const merchandise = JSON.parse(readFileSync(new URL('../src/library/merchandise.json', import.meta.url), 'utf8'));
+
 const categories = [
-  ['figures', 'Figures & collectibles'],
+  ['figures', 'Statues, replicas & figures'],
+  ['apparel', 'Apparel & hoodies'],
+  ['decor', 'Posters & home decor'],
+  ['plush', 'Plushies & pins'],
   ['tabletop', 'Board games & puzzles'],
-  ['gaming', 'Gaming gear'],
-  ['accessories', 'Drinkware & accessories'],
+  ['gaming', 'Gaming gear & keycaps'],
+  ['accessories', 'Drinkware, jewelry & accessories'],
 ];
 
+const brands = [
+  ['all', 'All brands'],
+  ['Blizzard Gear Store', 'Blizzard Gear Store'],
+  ['Funko', 'Funko'],
+  ['SteelSeries', 'SteelSeries'],
+  ['tabletop-partners', 'Board games & puzzles'],
+];
+
+function brandKey(brand) {
+  if (brand === 'Blizzard Gear Store' || brand === 'Funko' || brand === 'SteelSeries') return brand;
+  return 'tabletop-partners';
+}
+
 function merchCard(item, locale = DEFAULT_LOCALE) {
+  const defaultRegion = regionForLocale(locale);
   const listing = amazonStoreLink(item.amazonUrl, item.amazonQuery, locale);
+  const gear = gearStoreLink(item, defaultRegion);
   const title = tr(item.title, locale);
   const description = tr(item.description, locale);
   const imageLabel = formatTemplate('merch.fromBrand', '{title} from {brand}', { title, brand: item.brand }, locale);
-  return `<li id="${escape(item.id)}" class="merch-card">
-    <a class="merch-image" href="${escape(item.sourceUrl)}" aria-label="${escape(imageLabel)}"
+  const searchTokens = [title, item.title, item.brand, description, item.category].join(' ').toLowerCase();
+  const primaryHref = gear ? gear.url : item.sourceUrl;
+
+  return `<li id="${escape(item.id)}" class="merch-card"
+    data-merch-card
+    data-category="${escape(item.category)}"
+    data-brand="${escape(brandKey(item.brand))}"
+    data-search="${escape(searchTokens)}"
+    data-amazon-query="${escape(item.amazonQuery || item.title)}"
+    data-gear-handle="${escape(item.gearHandle || '')}"
+    data-gear-us="${item.usGearAvailable ? '1' : '0'}"
+    data-gear-eu="${item.euGearAvailable ? '1' : '0'}">
+    <a class="merch-image" href="${escape(primaryHref)}" aria-label="${escape(imageLabel)}"
+      data-merch-primary-link
       target="_blank" rel="noopener noreferrer">
-      ${item.image ? `<img src="${escape(item.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span>${escape(item.brand)}</span>`}
+      ${item.image ? `<img src="${escape(item.image)}" alt="" width="400" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span>${escape(item.brand)}</span>`}
+      ${item.priceUsd ? `<span class="merch-price-badge">\$${Math.round(item.priceUsd)}</span>` : ''}
     </a>
     <div class="merch-card-copy">
+      <p class="merch-brand">${escape(item.brand)}${item.euGearAvailable ? ' · <span class="merch-eu-tag">EU &amp; US</span>' : ''}</p>
       <h3>${escape(title)}</h3>
-      <p class="merch-brand">${escape(item.brand)}</p>
       <p>${escape(description)}</p>
-      <a class="library-button merch-retailer" href="${escape(listing.url)}" target="_blank"
-        rel="noopener noreferrer">${escape(listing.label)} <span aria-hidden="true">↗</span></a>
+      <div class="merch-actions">
+        ${gear ? `<a class="library-button merch-retailer merch-gear-btn" data-gear-link href="${escape(gear.url)}" target="_blank" rel="noopener noreferrer">${escape(gear.label)} <span aria-hidden="true">↗</span></a>` : ''}
+        <a class="${gear ? 'merch-secondary-button' : 'library-button'} merch-retailer" data-amazon-link href="${escape(listing.url)}" target="_blank"
+          rel="noopener noreferrer">${escape(listing.label)} <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
   </li>`;
 }
 
 export function renderMerchandisePage(origin, locale = DEFAULT_LOCALE) {
   const { amazonName } = localeMeta(locale);
+  const defaultRegion = regionForLocale(locale);
   const url = new URL(localizePath(merchandisePath, locale), origin).href;
   const image = new URL('/social/home.png', origin).href;
   const title = formatTemplate('merch.title', 'World of Warcraft Merchandise · WoWCosmos', undefined, locale);
   const description = formatTemplate(
     'merch.description',
-    'Explore World of Warcraft figures, board games, gaming gear, and faction accessories with links to {store}.',
+    'Explore official World of Warcraft statues, apparel, posters, plushies, board games, gaming gear, and collectibles from the Blizzard Gear Store and {store}.',
     { store: amazonName },
     locale,
   );
@@ -93,20 +129,50 @@ export function renderMerchandisePage(origin, locale = DEFAULT_LOCALE) {
     basePath: merchandisePath,
     locale,
     head,
-    assets: '<link rel="stylesheet" href="/src/merchandise.css">',
+    assets: '<link rel="stylesheet" href="/src/merchandise.css"><script type="module" src="/src/merchandise-page.js"></script>',
     body: `<header class="merch-hero">
       <div class="merch-hero-content">
+        <p class="merch-kicker">Official Blizzard Gear &amp; Partner Collectibles</p>
         <h1>${escape(tr('World of Warcraft merchandise', locale))}</h1>
-        <p>${escape(tr('Find figures, tabletop games, and gear from around Azeroth.', locale))}</p>
+        <p>${escape(tr('Find official statues, World of Warcraft: Forever apparel, art prints, plushies, tabletop games, and gaming gear from across Azeroth.', locale))}</p>
         <nav aria-label="${escape(tr('Merchandise categories', locale))}">${shelves.map(({ id, title: heading }) => `<a href="#${id}">${escape(heading)}</a>`).join('')}</nav>
       </div>
     </header>
     <div class="library-content merch-content">
-      <p class="merch-notice">${escape(formatTemplate('merch.notice', 'Check {store} for current prices and availability.', { store: amazonName }, locale))}</p>
-      ${shelves.map(({ id, title: heading, items }) => `<section id="${id}" class="merch-section" aria-labelledby="${id}-title">
-        <h2 id="${id}-title">${escape(heading)}</h2>
-        <ul>${items.map(item => merchCard(item, locale)).join('')}</ul>
-      </section>`).join('')}
+      <section class="merch-controls" aria-label="Filter merchandise and choose shopping region" data-default-region="${escape(defaultRegion)}">
+        <div class="merch-controls-top">
+          <div class="library-search">
+            <label for="merch-search">Search merchandise</label>
+            <input id="merch-search" type="search" placeholder="e.g. Arthas, Murloc, Forever, SteelSeries, Hoodie..." autocomplete="off">
+          </div>
+          <label class="merch-region-select">
+            <span>Shopping region (Amazon &amp; Blizzard Gear)</span>
+            <select id="merch-region">
+              ${Object.values(STORE_REGIONS).map(region => `<option value="${escape(region.code)}"${region.code === defaultRegion ? ' selected' : ''}>${escape(region.label)}</option>`).join('')}
+            </select>
+          </label>
+          <p id="merch-status" class="library-count merch-status" role="status">${listed.length} verified products</p>
+        </div>
+        <fieldset class="library-filters merch-category-filters">
+          <legend>Category</legend>
+          <button type="button" data-merch-category="all" aria-pressed="true">All (${listed.length})</button>
+          ${shelves.map(shelf => `<button type="button" data-merch-category="${escape(shelf.id)}" aria-pressed="false">${escape(shelf.title)} (${shelf.items.length})</button>`).join('')}
+        </fieldset>
+        <fieldset class="library-filters merch-brand-filters">
+          <legend>Store / Brand</legend>
+          ${brands.map(([id, label], idx) => `<button type="button" data-merch-brand="${escape(id)}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${escape(label)}</button>`).join('')}
+        </fieldset>
+      </section>
+
+      <p class="merch-notice" id="merch-notice">${escape(formatTemplate('merch.notice', 'Check Blizzard Gear Store and {store} for current prices, regional shipping, and availability.', { store: amazonName }, locale))}</p>
+
+      <div id="merch-shelves">
+        ${shelves.map(({ id, title: heading, items }) => `<section id="${id}" class="merch-section" data-merch-section="${escape(id)}" aria-labelledby="${id}-title">
+          <h2 id="${id}-title">${escape(heading)}</h2>
+          <ul>${items.map(item => merchCard(item, locale)).join('')}</ul>
+        </section>`).join('')}
+      </div>
+      <p id="merch-empty" class="library-empty" hidden>No merchandise matches that search and filter combination.</p>
     </div>`,
   });
 }

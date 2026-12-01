@@ -16,7 +16,7 @@ import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } fro
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { atlasRedirectManifest } from '../server/atlas-redirect.js';
 
-await loadAllLocales(['core', 'lore', 'catalogue']);
+await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio']);
 
 const project = new URL('../', import.meta.url);
 const output = new URL('dist/', project);

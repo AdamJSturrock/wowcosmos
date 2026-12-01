@@ -1,6 +1,16 @@
 import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-data.js';
 import { audioTourTimings } from './audio-tours-timings.js';
 import { escape } from './cartography.js';
+import { getLocale, t, tr } from './i18n.js';
+
+function formatTpl(key, fallback, vars, locale = getLocale()) {
+  const result = locale && locale !== 'en' ? t(key, vars, locale) : key;
+  if (result !== key) return result;
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => (
+    Object.hasOwn(vars, name) && vars[name] != null ? String(vars[name]) : match
+  ));
+}
 
 const RESUME_KEY = 'wowcosmos-audio-resume-v1';
 const SPEED_OPTIONS = [1, 1.25, 1.5];
@@ -92,7 +102,13 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   const statusEl = panel.querySelector('.audio-tour-status');
 
   if (voiceCredit) {
-    voiceCredit.textContent = `${audioTours.length} narrated tours · Character Sagas & World Chronicles`;
+    const locale = getLocale();
+    voiceCredit.textContent = formatTpl(
+      'audio.voiceCredit',
+      '{count} narrated tours · Character Sagas & World Chronicles',
+      { count: audioTours.length },
+      locale,
+    );
   }
 
   function tourProgress(tour) {
@@ -102,26 +118,28 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
 
   function renderTabs() {
     if (!tabsEl) return;
+    const locale = getLocale();
     tabsEl.innerHTML = audioTourCategories.map(cat => {
       const count = cat.id === 'all'
         ? audioTours.length
-        : audioTours.filter(t => t.category === cat.id).length;
+        : audioTours.filter(item => item.category === cat.id).length;
       const selected = activeCategory === cat.id;
       return `
         <button type="button" role="tab" class="audio-tours-tab"
           data-audio-category="${escape(cat.id)}"
           aria-selected="${selected ? 'true' : 'false'}">
-          ${escape(cat.label)} <span>${count}</span>
+          ${escape(tr(cat.label, locale))} <span>${count}</span>
         </button>
       `;
     }).join('');
   }
 
   function renderPicker() {
+    const locale = getLocale();
     renderTabs();
     const visible = activeCategory === 'all'
       ? audioTours
-      : audioTours.filter(t => t.category === activeCategory);
+      : audioTours.filter(item => item.category === activeCategory);
 
     tourList.innerHTML = visible.map(tour => {
       const voice = voiceForTour(tour);
@@ -129,29 +147,33 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       const savedIdx = Number.isInteger(resumeMap[tour.id]) ? resumeMap[tour.id] : 0;
       const isSaga = tour.category === 'character-saga';
       const ctaLabel = prog.complete
-        ? 'Replay tour'
+        ? tr('Replay tour', locale)
         : savedIdx > 0 && savedIdx < tour.stops.length
-          ? `Resume ${isSaga ? 'ch.' : 'stop'} ${savedIdx + 1}`
-          : isSaga ? 'Start saga' : 'Start tour';
+          ? formatTpl(isSaga ? 'audio.resumeChapter' : 'audio.resumeStop', `Resume ${isSaga ? 'ch.' : 'stop'} {n}`, { n: savedIdx + 1 }, locale)
+          : tr(isSaga ? 'Start saga' : 'Start tour', locale);
+      const progressText = prog.complete
+        ? tr('✓ Complete', locale)
+        : formatTpl('audio.heardProgress', '{heard} / {total} heard', { heard: prog.heard, total: prog.total }, locale);
+      const scottishSuffix = voice.accent?.includes('Scottish') ? ` · ${tr('Scottish', locale)}` : '';
 
       return `
         <li class="audio-tour-card${prog.complete ? ' is-complete' : ''}">
           <div class="audio-tour-card-head">
-            <span class="audio-tour-kind">${isSaga ? 'Character Saga' : 'World Chronicle'}</span>
-            <span class="audio-tour-meta">${escape(tour.durationLabel)}</span>
+            <span class="audio-tour-kind">${escape(tr(isSaga ? 'Character Saga' : 'World Chronicle', locale))}</span>
+            <span class="audio-tour-meta">${escape(tr(tour.durationLabel, locale))}</span>
           </div>
-          <h3>${escape(tour.title)}</h3>
-          <p class="audio-tour-card-region">${escape(tour.regionLabel)}</p>
-          <p>${escape(tour.summary)}</p>
+          <h3>${escape(tr(tour.title, locale))}</h3>
+          <p class="audio-tour-card-region">${escape(tr(tour.regionLabel, locale))}</p>
+          <p>${escape(tr(tour.summary, locale))}</p>
           <div class="audio-tour-card-foot">
             <button type="button" class="audio-tour-start" data-start-tour="${escape(tour.id)}">
               <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4.5 2.75 13 8l-8.5 5.25Z"/></svg>
               ${escape(ctaLabel)}
             </button>
             <div class="audio-tour-card-badges">
-              <span class="audio-tour-narrator-pill">${escape(voice.shortName)}${voice.accent?.includes('Scottish') ? ' · Scottish' : ''}</span>
+              <span class="audio-tour-narrator-pill">${escape(voice.shortName)}${escape(scottishSuffix)}</span>
               <span class="audio-tour-progress-pill${prog.complete ? ' is-complete' : ''}">
-                ${prog.complete ? '✓ Complete' : `${prog.heard} / ${prog.total} heard`}
+                ${escape(progressText)}
               </span>
             </div>
           </div>
@@ -169,12 +191,13 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   function updateBeacon() {
     const stop = currentStop();
     const visible = Boolean(open && stop);
+    const locale = getLocale();
     if (beacon) {
       beacon.hidden = !visible;
       if (visible) {
         beacon.querySelector('.audio-tour-beacon-step').textContent = `${stopIndex + 1} / ${activeTour.stops.length}`;
-        beacon.querySelector('.audio-tour-beacon-place').textContent = stop.placeName;
-        beacon.querySelector('.audio-tour-beacon-title').textContent = stop.title;
+        beacon.querySelector('.audio-tour-beacon-place').textContent = tr(stop.placeName, locale);
+        beacon.querySelector('.audio-tour-beacon-title').textContent = tr(stop.title, locale);
         beacon.dataset.playing = String(!audio.paused && !audio.ended);
       }
     }
@@ -185,6 +208,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   }
 
   function updateDetailsState() {
+    const locale = getLocale();
     if (!activeTour) {
       panel.dataset.mode = 'picker';
       return;
@@ -194,18 +218,19 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     if (detailsEl) detailsEl.hidden = !detailsExpanded;
     if (expandBtn) {
       expandBtn.setAttribute('aria-expanded', String(detailsExpanded));
-      expandBtn.title = detailsExpanded ? 'Hide script & chapters' : 'Show script & chapters';
+      expandBtn.title = tr(detailsExpanded ? 'Hide script & chapters' : 'Show script & chapters', locale);
       const label = expandBtn.querySelector('span');
-      if (label) label.textContent = detailsExpanded ? 'Hide' : 'Script';
+      if (label) label.textContent = tr(detailsExpanded ? 'Hide' : 'Script', locale);
     }
   }
 
   function updatePlayState() {
     const playing = !audio.paused && !audio.ended;
+    const playLabel = tr(playing ? 'Pause' : 'Play', getLocale());
     playBtn.dataset.playing = String(playing);
     playBtn.setAttribute('aria-pressed', String(playing));
-    playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-    playBtn.title = playing ? 'Pause' : 'Play';
+    playBtn.setAttribute('aria-label', playLabel);
+    playBtn.title = playLabel;
     for (const btn of openButtons) btn.setAttribute('aria-expanded', String(open));
     updateBeacon();
     onPlayingChange?.(playing);
@@ -244,19 +269,33 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       return;
     }
 
+    const locale = getLocale();
     const voice = voiceForTour(activeTour);
-    const unitLabel = activeTour.category === 'character-saga' ? 'Chapter' : 'Stop';
-    titleEl.textContent = activeTour.title;
+    const isSaga = activeTour.category === 'character-saga';
+    titleEl.textContent = tr(activeTour.title, locale);
     if (narratorEl) {
-      narratorEl.textContent = `Narrated by ${voice.shortName} · ${voice.accent}`;
+      const baseNarrator = formatTpl(
+        'audio.narratedBy',
+        'Narrated by {name} · {accent}',
+        { name: voice.shortName, accent: tr(voice.accent, locale) },
+        locale,
+      );
+      narratorEl.textContent = locale !== 'en'
+        ? `${baseNarrator} · ${tr('English audio', locale)}`
+        : baseNarrator;
     }
-    progressLabel.textContent = `${unitLabel} ${stopIndex + 1} of ${activeTour.stops.length}`;
+    progressLabel.textContent = formatTpl(
+      isSaga ? 'audio.chapterOf' : 'audio.stopOf',
+      `${isSaga ? 'Chapter' : 'Stop'} {current} of {total}`,
+      { current: stopIndex + 1, total: activeTour.stops.length },
+      locale,
+    );
     if (stopEraEl) {
-      stopEraEl.textContent = stop.eraLabel || '';
+      stopEraEl.textContent = stop.eraLabel ? tr(stop.eraLabel, locale) : '';
       stopEraEl.hidden = !stop.eraLabel;
     }
-    stopPlaceEl.textContent = stop.placeName;
-    stopTitleEl.textContent = stop.title;
+    stopPlaceEl.textContent = tr(stop.placeName, locale);
+    stopTitleEl.textContent = tr(stop.title, locale);
     prevBtn.disabled = stopIndex <= 0;
     nextBtn.disabled = stopIndex >= activeTour.stops.length - 1;
     if (speedBtn) speedBtn.textContent = `${SPEED_OPTIONS[speedIndex]}×`;
@@ -267,7 +306,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       <button type="button" class="audio-tour-step${heard ? ' is-heard' : ''}" data-stop-index="${idx}"
         aria-current="${idx === stopIndex ? 'step' : 'false'}">
         <span>${heard ? '✓' : idx + 1}</span>
-        <span>${escape(item.placeName)}</span>
+        <span>${escape(tr(item.placeName, locale))}</span>
       </button>
     `;
     }).join('');
@@ -299,7 +338,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     if (autoplay) {
       audio.play().catch(error => {
         if (error.name === 'AbortError') return;
-        statusMessage = 'Click Play to start narration.';
+        statusMessage = tr('Click Play to start narration.', getLocale());
         statusEl.textContent = statusMessage;
         updatePlayState();
       });

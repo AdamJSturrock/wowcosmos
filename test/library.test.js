@@ -131,6 +131,7 @@ test('merchandise has sourced products and only untagged Amazon UK links', () =>
   assert.equal(new Set(merchandise.map(item => item.id)).size, merchandise.length);
   for (const item of merchandise) {
     assert.equal(new URL(item.sourceUrl).protocol, 'https:');
+    assert.ok(item.image && new URL(item.image).protocol === 'https:', `${item.id} has an HTTPS product image`);
     const { url } = amazonStoreLink(item.amazonUrl, item.amazonQuery);
     const listing = new URL(url);
     assert.equal(listing.hostname, 'www.amazon.co.uk');

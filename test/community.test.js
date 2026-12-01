@@ -57,6 +57,8 @@ test('community fan sites and interactive maps are ranked and valid', () => {
   assert.equal(new Set(interactiveMaps.map(m => m.id)).size, interactiveMaps.length);
   for (const map of interactiveMaps) {
     if (!map.internal) assert.match(map.url, /^https:\/\//, map.id);
+    assert.ok(map.useCase && map.bestFor, `${map.id} should describe what it is good for`);
+    assert.ok(Array.isArray(map.highlights) && map.highlights.length >= 3, `${map.id} should include 3+ highlights`);
   }
 });
 
@@ -71,9 +73,14 @@ test('community page renders accessible tabs, all cards, and canonical metadata'
   assert.equal([...html.matchAll(/data-creator-card/g)].length, communityCreators.length);
   assert.equal([...html.matchAll(/data-site-card/g)].length, communitySites.length);
   assert.equal([...html.matchAll(/class="map-card-item"/g)].length, interactiveMaps.length);
+  assert.equal([...html.matchAll(/class="map-use-case"/g)].length, interactiveMaps.length);
+  assert.equal([...html.matchAll(/class="map-highlights"/g)].length, interactiveMaps.length);
   assert.match(html, /Bellular/);
   assert.match(html, /Asmongold/);
   assert.match(html, /Wowhead/);
   assert.match(html, /MMO-Champion/);
-  assert.match(html, /Wago\.tools Minimap Explorer/);
+  assert.match(html, /WOWMAP\.GG/);
+  assert.match(html, /World of MapCraft/);
+  assert.match(html, /Wago\.tools World Map Viewer/);
+  assert.doesNotMatch(html, /href="https:\/\/wago\.tools\/maps"/);
 });

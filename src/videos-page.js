@@ -1,5 +1,21 @@
+import { isSupportedLocale, loadLocale, localeFromPath, setLocale, t, tr } from './i18n.js';
 import { videoCollections, videoCreators } from './lore-videos.js';
 import { activateVideoFacade } from './videos-embed.js';
+
+const pathLocale = localeFromPath(location.pathname);
+const docLocale = document.documentElement.lang;
+const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(docLocale) ? docLocale : 'en');
+setLocale(locale);
+if (locale !== 'en') await loadLocale(locale, ['core', 'videos']);
+
+function formatTpl(key, fallback, vars) {
+  const result = locale !== 'en' ? t(key, vars, locale) : key;
+  if (result !== key) return result;
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => (
+    Object.hasOwn(vars, name) && vars[name] != null ? String(vars[name]) : match
+  ));
+}
 
 const main = document.querySelector('main');
 const controls = document.querySelector('.videos-controls');
@@ -82,9 +98,9 @@ if (controls) {
       head.className = 'videos-section-head';
       const h2 = document.createElement('h2');
       h2.id = `${key}-title`;
-      h2.textContent = meta?.title || meta?.name || key;
+      h2.textContent = tr(meta?.title || meta?.name || key, locale);
       const desc = document.createElement('p');
-      desc.textContent = meta?.description || meta?.tagline || '';
+      desc.textContent = tr(meta?.description || meta?.tagline || '', locale);
       head.append(h2, desc);
 
       const ul = document.createElement('ul');
@@ -95,7 +111,9 @@ if (controls) {
     }
 
     shelvesContainer.replaceChildren(fragment);
-    status.textContent = `${matches.length} ${matches.length === 1 ? 'video' : 'videos'}`;
+    status.textContent = matches.length === 1
+      ? formatTpl('videos.countOne', '1 video', { count: 1 })
+      : formatTpl('videos.count', '{count} videos', { count: matches.length });
     empty.hidden = matches.length > 0;
 
     for (const btn of creatorButtons) btn.setAttribute('aria-pressed', String(btn.dataset.creatorFilter === activeCreator));

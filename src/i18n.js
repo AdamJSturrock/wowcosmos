@@ -124,7 +124,7 @@ export async function loadLocale(locale, bundles = ['core', 'lore']) {
   await Promise.all(tasks);
 }
 
-export async function loadAllLocales(bundles = ['core', 'lore', 'catalogue']) {
+export async function loadAllLocales(bundles = ['core', 'lore', 'catalogue', 'videos', 'community', 'audio']) {
   await Promise.all(NON_DEFAULT_LOCALES.map(locale => loadLocale(locale, bundles)));
   setLocale(DEFAULT_LOCALE);
 }

@@ -796,12 +796,33 @@
   box-shadow: 0 14px 30px #08051078;
 }
 
+.map-card-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .map-card-creator {
-  margin: 0 0 4px;
+  margin: 0;
   color: var(--gold);
   font: 700 11.5px/1.2 var(--body);
   letter-spacing: .07em;
   text-transform: uppercase;
+}
+
+.map-use-case {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--map-accent, #efc98e) 58%, #5e4760);
+  background: color-mix(in srgb, var(--map-accent, #efc98e) 18%, #1a1224);
+  color: #f7ecf5;
+  font: 700 11px/1.25 var(--body);
+  letter-spacing: .02em;
 }
 
 .map-card-header h3 {
@@ -827,21 +848,43 @@
   font: 650 11.5px/1.2 var(--body);
 }
 
+.map-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
 .map-card-body p {
-  margin: 0 0 10px;
+  margin: 0;
   color: #e6d8e5;
   font-size: 14.5px;
   line-height: 1.55;
 }
 
+.map-highlights {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0 0 0 17px;
+  color: #d9cad9;
+  font-size: 13.2px;
+  line-height: 1.45;
+}
+
+.map-highlights li::marker {
+  color: var(--map-accent, var(--gold));
+}
+
 .map-best-for {
-  margin: 0 !important;
+  margin-top: auto !important;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #49384e;
-  background: #16101e;
-  color: var(--quiet) !important;
+  border: 1px solid color-mix(in srgb, var(--map-accent, #efc98e) 35%, #49384e);
+  border-left: 3px solid var(--map-accent, var(--gold));
+  background: color-mix(in srgb, var(--map-accent, #efc98e) 9%, #16101e);
+  color: #ece0eb !important;
   font-size: 13px !important;
+  line-height: 1.45 !important;
 }
 
 .map-best-for strong {

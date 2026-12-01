@@ -6,6 +6,35 @@ export const merchandisePath = '/merchandise/';
 export const communityPath = '/community/';
 export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${libraryPath}${id}/`, locale);
 
+export const STORE_REGIONS = {
+  uk: { code: 'uk', label: 'United Kingdom (UK)', amazonHost: 'www.amazon.co.uk', amazonName: 'Amazon UK', gearHost: 'gear.blizzard.com', gearName: 'Blizzard Gear Store' },
+  us: { code: 'us', label: 'United States (US)', amazonHost: 'www.amazon.com', amazonName: 'Amazon.com', gearHost: 'gear.blizzard.com', gearName: 'Blizzard Gear Store (US)' },
+  ca: { code: 'ca', label: 'Canada (CA)', amazonHost: 'www.amazon.ca', amazonName: 'Amazon.ca', gearHost: 'gear.blizzard.com', gearName: 'Blizzard Gear Store' },
+  fr: { code: 'fr', label: 'France (FR)', amazonHost: 'www.amazon.fr', amazonName: 'Amazon.fr', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
+  de: { code: 'de', label: 'Germany (DE)', amazonHost: 'www.amazon.de', amazonName: 'Amazon.de', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
+  es: { code: 'es', label: 'Spain (ES)', amazonHost: 'www.amazon.es', amazonName: 'Amazon.es', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
+  it: { code: 'it', label: 'Italy (IT)', amazonHost: 'www.amazon.it', amazonName: 'Amazon.it', gearHost: 'eu.gear.blizzard.com', gearName: 'Blizzard Gear EU' },
+};
+
+export function regionForLocale(locale = DEFAULT_LOCALE) {
+  if (locale === 'fr' || locale === 'de' || locale === 'es' || locale === 'it') return locale;
+  return 'uk';
+}
+
+export function gearStoreLink(item, regionCode = 'uk') {
+  if (!item?.gearHandle) return undefined;
+  const region = STORE_REGIONS[regionCode] || STORE_REGIONS.uk;
+  const wantsEu = region.gearHost === 'eu.gear.blizzard.com';
+  const useEu = wantsEu ? item.euGearAvailable !== false : !item.usGearAvailable && item.euGearAvailable;
+  const host = useEu ? 'eu.gear.blizzard.com' : 'gear.blizzard.com';
+  const label = useEu ? 'Blizzard Gear EU' : 'Blizzard Gear Store';
+  return {
+    url: `https://${host}/products/${item.gearHandle}`,
+    label,
+    host,
+  };
+}
+
 function resolveTemplate(key, fallback, vars, locale) {
   const result = locale && locale !== DEFAULT_LOCALE ? t(key, vars, locale) : key;
   if (result !== key) return result;
