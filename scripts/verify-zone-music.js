@@ -36,7 +36,7 @@ console.log(`\nVerified: ${passed}/${entries.length} passed, ${failures.length} 
 if (failures.length) {
   console.error('\nFailed entries:');
   for (const f of failures) {
-    console.error(`  FAIL ${f.zoneId} (${f.videoId}): HTTP ${f.status} — ${f.title}`);
+    console.error(`  FAIL ${f.zoneId} (${f.videoId}): HTTP ${f.status} - ${f.title}`);
   }
   process.exit(1);
 }

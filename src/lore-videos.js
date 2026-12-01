@@ -72,7 +72,7 @@ export const videoCollections = [
   {
     id: 'novel-recaps',
     title: 'Warcraft Novel & Chronicle Recaps',
-    description: 'Book summaries and Chronicle lore companions — cross-linked with editions in the WoWCosmos Library.',
+    description: 'Book summaries and Chronicle lore companions, cross-linked with editions in the WoWCosmos Library.',
   },
   {
     id: 'zones-and-realms',
@@ -89,7 +89,7 @@ export const videoCollections = [
 export const podcastCallout = {
   title: 'Morally Grey: A Podcast on the Lore of Warcraft',
   hosts: 'Hosted by Gin & Fear',
-  description: 'Prefer listening on the go? Morally Grey walks through Warcraft history chronologically in a funny, welcoming audio format—pairing a lore enthusiast with a newcomer hearing Azeroth’s twists for the first time.',
+  description: 'Prefer listening on the go? Morally Grey walks through Warcraft history chronologically in a funny, welcoming audio format, pairing a lore enthusiast with a newcomer hearing Azeroth’s twists for the first time.',
   links: [
     { label: 'View on Podchaser', url: 'https://www.podchaser.com/podcasts/morally-grey-a-podcast-on-the-776503' },
     { label: 'Find on Spotify', url: 'https://open.spotify.com/search/Morally%20Grey%20Warcraft/shows' },
@@ -194,7 +194,7 @@ export const loreVideos = [
     collection: 'blizzard-shorts',
     series: 'Harbingers',
     topics: ['official', 'burning-legion', 'villains'],
-    summary: 'An outcast orc discovers the Throne of the Elements—and embraces the Burning Legion’s fel bargain instead.',
+    summary: 'An outcast orc discovers the Throne of the Elements, and embraces the Burning Legion’s fel bargain instead.',
     places: ['draenor', 'outland', 'broken-isles'],
     books: ['rise-of-the-horde'],
   },
@@ -460,7 +460,7 @@ export const loreVideos = [
     creator: 'karazhan-library',
     collection: 'zones-and-realms',
     topics: ['zones', 'burning-legion'],
-    summary: 'How the Black Morass became the Blasted Lands—ground zero for the Dark Portal and the collision of Draenor and Azeroth.',
+    summary: 'How the Black Morass became the Blasted Lands, ground zero for the Dark Portal and the collision of Draenor and Azeroth.',
     places: ['blasted-lands', 'outland', 'draenor', 'black-morass', 'swamp-of-sorrows'],
     books: ['the-last-guardian', 'beyond-the-dark-portal'],
   },
@@ -600,7 +600,7 @@ export const loreVideos = [
     collection: 'characters-and-villains',
     series: 'Character Biography',
     topics: ['characters', 'burning-legion'],
-    summary: 'The complete biography of the Betrayer—from the Well of Eternity and Outland’s Black Temple to Argus.',
+    summary: 'The complete biography of the Betrayer, from the Well of Eternity and Outland’s Black Temple to Argus.',
     places: ['outland', 'broken-isles', 'mardum', 'argus', 'well-of-eternity'],
     books: ['illidan', 'war-of-the-ancients-archive'],
   },

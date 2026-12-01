@@ -602,12 +602,12 @@ export default {
     "World of Warcraft: Curse of the Worgen": "World of Warcraft: Curse of the Worgen",
     "World of Warcraft: Dark Riders": "World of Warcraft: Dark Riders",
     "World of Warcraft: Death Knight": "World of Warcraft: Death Knight",
-    "World of Warcraft: Exploring Azeroth — Islands & Isles": "World of Warcraft: Exploring Azeroth — Islands & Isles",
-    "World of Warcraft: Exploring Azeroth — Kalimdor": "World of Warcraft: Exploring Azeroth — Kalimdor",
-    "World of Warcraft: Exploring Azeroth — Northrend": "World of Warcraft: Exploring Azeroth — Northrend",
-    "World of Warcraft: Exploring Azeroth — Pandaria": "World of Warcraft: Exploring Azeroth — Pandaria",
-    "World of Warcraft: Exploring Azeroth — The Complete Collection": "World of Warcraft: Exploring Azeroth — The Complete Collection",
-    "World of Warcraft: Exploring Azeroth — The Eastern Kingdoms": "World of Warcraft: Exploring Azeroth — The Eastern Kingdoms",
+    "World of Warcraft: Exploring Azeroth - Islands & Isles": "World of Warcraft: Exploring Azeroth - Islands & Isles",
+    "World of Warcraft: Exploring Azeroth - Kalimdor": "World of Warcraft: Exploring Azeroth - Kalimdor",
+    "World of Warcraft: Exploring Azeroth - Northrend": "World of Warcraft: Exploring Azeroth - Northrend",
+    "World of Warcraft: Exploring Azeroth - Pandaria": "World of Warcraft: Exploring Azeroth - Pandaria",
+    "World of Warcraft: Exploring Azeroth - The Complete Collection": "World of Warcraft: Exploring Azeroth - The Complete Collection",
+    "World of Warcraft: Exploring Azeroth - The Eastern Kingdoms": "World of Warcraft: Exploring Azeroth - The Eastern Kingdoms",
     "World of Warcraft: Forever Ceramic Mug": "Mug en céramique World of Warcraft: Forever",
     "World of Warcraft: Grimoire of the Shadowlands and Beyond": "World of Warcraft: Grimoire of the Shadowlands and Beyond",
     "World of Warcraft: Mage": "World of Warcraft: Mage",
@@ -679,7 +679,7 @@ export default {
     "World of Warcraft: Forever Zephras Isle 11x17\" Poster": "Affiche Île de Zephras 28 × 43 cm World of Warcraft: Forever",
     "11×17-inch travel poster capturing the windswept cliffs of Zephras Isle.": "Affiche de voyage 28 × 43 cm immortalisant les falaises battues par les vents de l'île de Zephras.",
     "World of Warcraft Kobold Kid Candle Holder": "Bougeoir Enfant kobold World of Warcraft",
-    "Sculpted Kobold candle holder—because you no take candle.": "Bougeoir kobold sculpté — parce que toi pas prendre bougie.",
+    "Sculpted Kobold candle holder, because you no take candle.": "Bougeoir kobold sculpté, parce que toi pas prendre bougie.",
     "World of Warcraft Horde War Chest Box": "Coffret de rangement Coffre de guerre de la Horde World of Warcraft",
     "Ornate Horde War Chest keepsake box modeled after Azeroth’s faction supply chests.": "Boîte souvenirs ornée Coffre de guerre de la Horde inspirée des caisses de ravitaillement d'Azeroth.",
     "World of Warcraft Dalaran Hearthstone Ornament": "Décoration à suspendre Pierre de foyer de Dalaran World of Warcraft",
@@ -727,20 +727,20 @@ export default {
     <h2>Cartes et références</h2>
     <p>Les cartes, emplacements, dates et résumés du lore peuvent être incomplets, approximatifs ou obsolètes. Le site et ses fonctionnalités peuvent évoluer ou devenir indisponibles. Vous conservez vos droits conformément au droit applicable.</p>
     <h2>Illustrations et code source</h2>
-    <p>World of Warcraft, Hearthstone, leurs marques et les illustrations de jeu de Blizzard appartiennent à Blizzard Entertainment. Les couvertures de livres, illustrations tierces et autres marques appartiennent à leurs ayants droit respectifs. La <a href="https://github.com/AdamJSturrock/wowcosmos/blob/main/LICENSE">licence du dépôt</a> s’applique au code source de l’atlas. Pour tout autre contenu, veuillez respecter les conditions du titulaire des droits.</p>
+    <p>World of Warcraft, Hearthstone, leurs marques et les illustrations de jeu de Blizzard appartiennent à Blizzard Entertainment. Les couvertures de livres, illustrations tierces et autres marques appartiennent à leurs ayants droit respectifs. La <a href="" target="_blank" rel="noopener noreferrer">licence du dépôt</a> s’applique au code source de l’atlas. Pour tout autre contenu, veuillez respecter les conditions du titulaire des droits.</p>
     <h2>Sites web externes</h2>
     <p>WoWCosmos contient des liens vers des éditeurs, des ressources communautaires et d’autres sites web. Ces services disposent de leurs propres conditions d’utilisation et politiques de confidentialité.</p>
     <h2>Contact</h2>
-    <p>Pour toute question concernant ces conditions ou pour signaler un problème lié aux droits, <a href="https://www.linkedin.com/in/adamsturrock/">contactez Adam Sturrock sur LinkedIn</a>.</p>`,
+    <p>Pour toute question concernant ces conditions ou pour signaler un problème lié aux droits, <a href="" target="_blank" rel="noopener noreferrer">contactez Adam Sturrock sur LinkedIn</a>.</p>`,
     },
     privacy: {
       title: 'Politique de confidentialité',
       description: 'Comment WoWCosmos utilise le stockage du navigateur, l’hébergement et l’analyse d’audience sans cookies.',
       content: `
-    <p>Adam Sturrock exploite WoWCosmos. Pour toute question relative à la confidentialité ou toute demande concernant vos données, <a href="https://www.linkedin.com/in/adamsturrock/">contactez Adam Sturrock sur LinkedIn</a>.</p>
+    <p>Adam Sturrock exploite WoWCosmos. Pour toute question relative à la confidentialité ou toute demande concernant vos données, <a href="" target="_blank" rel="noopener noreferrer">contactez Adam Sturrock sur LinkedIn</a>.</p>
     <h2 id="analytics">Analyse d’audience</h2>
     <p>L’atlas interactif charge Google Analytics 4 afin de mesurer quelles pages de l’atlas sont consultées et d’améliorer le site. Il fonctionne par défaut en mode sans cookies. Le stockage analytique, le stockage publicitaire, les signaux Google et la personnalisation des annonces sont désactivés.</p>
-    <p>Google reçoit des informations sur les pages vues, telles que la page de l’atlas, son titre et le site référent, ainsi que des informations sur le navigateur et le réseau telles que votre adresse IP et le type de navigateur. WoWCosmos omet les paramètres de requête des pages vues transmises. Google Analytics applique les paramètres de conservation des données de la propriété aux événements enregistrés. Consultez <a href="https://policies.google.com/technologies/partner-sites">comment Google utilise les données des sites utilisant ses services</a>.</p>
+    <p>Google reçoit des informations sur les pages vues, telles que la page de l’atlas, son titre et le site référent, ainsi que des informations sur le navigateur et le réseau telles que votre adresse IP et le type de navigateur. WoWCosmos omet les paramètres de requête des pages vues transmises. Google Analytics applique les paramètres de conservation des données de la propriété aux événements enregistrés. Consultez <a href="" target="_blank" rel="noopener noreferrer">comment Google utilise les données des sites utilisant ses services</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Désactiver l’analyse d’audience dans ce navigateur</label>
       <p id="analytics-status" role="status">Votre choix est enregistré dans ce navigateur et peut être modifié ici à tout moment.</p>
@@ -748,9 +748,9 @@ export default {
     <h2>Ce que votre navigateur enregistre</h2>
     <p>Votre navigateur enregistre vos préférences de l’atlas, votre progression de collection et votre choix concernant l’analyse d’audience sur cet appareil. Les images de cartes personnalisées restent dans votre navigateur. Vous pouvez effacer ces données dans les paramètres de site de votre navigateur, ce qui réinitialisera également la progression et les préférences enregistrées.</p>
     <h2>Hébergement et ressources externes</h2>
-    <p>Cloudflare traite des informations de requête telles que les adresses IP et les URL demandées afin de diffuser et de protéger le site. Certaines pages chargent des polices, des cartes ou des couvertures depuis des fournisseurs externes, qui reçoivent les requêtes nécessaires à la livraison de ces fichiers. Lorsque vous suivez un lien externe, la politique de confidentialité du site de destination s’applique. Les prestataires peuvent traiter les requêtes en dehors de votre pays. Consultez la <a href="https://www.cloudflare.com/privacypolicy/">politique de confidentialité de Cloudflare</a> et les <a href="https://policies.google.com/privacy">règles de confidentialité de Google</a> pour en savoir plus.</p>
+    <p>Cloudflare traite des informations de requête telles que les adresses IP et les URL demandées afin de diffuser et de protéger le site. Certaines pages chargent des polices, des cartes ou des couvertures depuis des fournisseurs externes, qui reçoivent les requêtes nécessaires à la livraison de ces fichiers. Lorsque vous suivez un lien externe, la politique de confidentialité du site de destination s’applique. Les prestataires peuvent traiter les requêtes en dehors de votre pays. Consultez la <a href="" target="_blank" rel="noopener noreferrer">politique de confidentialité de Cloudflare</a> et les <a href="" target="_blank" rel="noopener noreferrer">règles de confidentialité de Google</a> pour en savoir plus.</p>
     <h2>Vos informations et vos choix</h2>
-    <p>WoWCosmos utilise les données du site sur la base de ses intérêts légitimes à exploiter, sécuriser et améliorer l’atlas. Si vous contactez Adam, les informations partagées sont utilisées pour vous répondre et conservées le temps nécessaire au traitement de la demande. Selon votre lieu de résidence, vous pouvez demander l’accès, la rectification, l’effacement ou la limitation du traitement de vos données personnelles, ou vous opposer à leur utilisation. Au Royaume-Uni, vous pouvez également <a href="https://ico.org.uk/make-a-complaint/">déposer une réclamation auprès de l’Information Commissioner’s Office</a>.</p>`,
+    <p>WoWCosmos utilise les données du site sur la base de ses intérêts légitimes à exploiter, sécuriser et améliorer l’atlas. Si vous contactez Adam, les informations partagées sont utilisées pour vous répondre et conservées le temps nécessaire au traitement de la demande. Selon votre lieu de résidence, vous pouvez demander l’accès, la rectification, l’effacement ou la limitation du traitement de vos données personnelles, ou vous opposer à leur utilisation. Au Royaume-Uni, vous pouvez également <a href="" target="_blank" rel="noopener noreferrer">déposer une réclamation auprès de l’Information Commissioner’s Office</a>.</p>`,
     },
   },
 };

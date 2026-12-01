@@ -119,7 +119,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
   const heroLead = formatTemplate(
     'videos.heroLead',
-    'Watch verified lore timelines, animated breakdowns, novel recaps, and official Blizzard shorts—linked directly to Azeroth’s map and the {libraryLink}.',
+    'Watch verified lore timelines, animated breakdowns, novel recaps, and official Blizzard shorts, linked directly to Azeroth’s map and the {libraryLink}.',
     { libraryLink: `<a href="${escape(localizedLibraryPath)}">${escape(tr('Warcraft Lore Library', locale))}</a>` },
     locale,
   );

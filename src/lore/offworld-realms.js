@@ -18,13 +18,13 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Illidan Stormrage seized the Black Temple from Magtheridon and forged an uneasy coalition of Kael’thas Sunstrider’s Blood Elves, Lady Vashj’s Coilfang naga, Akama’s Broken draenei, and Fel Orcs.',
-          'Against him stood the Sha’tar naaru under A’dal in Shattrath City—uniting the Aldor and defected Scryers—alongside Honor Hold, Thrallmar, Khadgar, Danath Trollbane, and the uncorrupted Mag’har of Garadar.',
+          'Against him stood the Sha’tar naaru under A’dal in Shattrath City, uniting the Aldor and defected Scryers, alongside Honor Hold, Thrallmar, Khadgar, Danath Trollbane, and the uncorrupted Mag’har of Garadar.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'When Highlord Kruul reopened the Dark Portal ahead of the Burning Crusade, Azeroth’s armies crossed into Outland to dismantle the Legion’s staging camps and overthrow Illidan’s lieutenants across Serpentshrine Cavern, Tempest Keep, and the Black Temple. Outland remained a slowly eroding frontier—later standing in stark contrast to the intact alternate Draenor visited during the Warlords campaign.',
+          'When Highlord Kruul reopened the Dark Portal ahead of the Burning Crusade, Azeroth’s armies crossed into Outland to dismantle the Legion’s staging camps and overthrow Illidan’s lieutenants across Serpentshrine Cavern, Tempest Keep, and the Black Temple. Outland remained a slowly eroding frontier, later standing in stark contrast to the intact alternate Draenor visited during the Warlords campaign.',
         ],
       },
     ],
@@ -35,7 +35,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Once a lush coastal forest known as Tanaan Jungle, this eastern expanse was seared into crimson wasteland when the Shadow Council flooded the Horde with demonic blood and warlock rituals withered the land. After Draenor’s shattering, Hellfire Peninsula became the threshold of Outland—a scarred bridgehead directly facing the Dark Portal.',
+          'Once a lush coastal forest known as Tanaan Jungle, this eastern expanse was seared into crimson wasteland when the Shadow Council flooded the Horde with demonic blood and warlock rituals withered the land. After Draenor’s shattering, Hellfire Peninsula became the threshold of Outland, a scarred bridgehead directly facing the Dark Portal.',
           'During the Second War’s final battles, Alliance forces carved Honor Hold from these mesas while the Horde’s shattered remnants clung to ruined strongholds. Years later, the pit lord Magtheridon claimed the central citadel until Illidan Stormrage arrived from Azeroth, sealed the pit lord beneath his own fortress, and turned its dungeons into fel-blood refineries.',
         ],
       },
@@ -43,7 +43,7 @@ export default {
         heading: 'Geography & Landmarks',
         paragraphs: [
           'Red dust plains, jagged mesas, and glowing fel fissures define the peninsula. At its eastern rim stands the Stair of Destiny before the Dark Portal, contested endlessly by demons pouring from Legion camps such as Forge Camp: Mageddon and Invasion Point: Annihilator.',
-          'Dominating the central basin rises Hellfire Citadel, housing the Shattered Halls, the Blood Furnace, Hellfire Ramparts, and Magtheridon’s Lair. Surrounding it lie the bone-strewn Path of Glory—paved with the remains of slaughtered draenei—alongside the Alliance bastion of Honor Hold, the Horde fortress of Thrallmar, and the Temple of Telhamat.',
+          'Dominating the central basin rises Hellfire Citadel, housing the Shattered Halls, the Blood Furnace, Hellfire Ramparts, and Magtheridon’s Lair. Surrounding it lie the bone-strewn Path of Glory, paved with the remains of slaughtered draenei, alongside the Alliance bastion of Honor Hold, the Horde fortress of Thrallmar, and the Temple of Telhamat.',
         ],
       },
       {
@@ -87,7 +87,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Once a dense forest named for the ancient arakkoa hero Terokk, this central highland served both the draenei—who built their capital at Shattrath and their sacred mausoleum at Auchindoun—and the winged civilization of Skettis. During the rise of the Old Horde, Ner’zhul’s Shadow Council tore through the forest, slaughtering draenei in Shattrath and later triggering a catastrophic explosion inside Auchindoun while attempting to summon the elemental entity Murmur.',
+          'Once a dense forest named for the ancient arakkoa hero Terokk, this central highland served both the draenei, who built their capital at Shattrath and their sacred mausoleum at Auchindoun, and the winged civilization of Skettis. During the rise of the Old Horde, Ner’zhul’s Shadow Council tore through the forest, slaughtering draenei in Shattrath and later triggering a catastrophic explosion inside Auchindoun while attempting to summon the elemental entity Murmur.',
           'That detonation hollowed out southern Terokkar into the ash-choked Bone Wastes, leaving shattered tombs exposed to necromancers, ethereals, and maddened ghosts.',
         ],
       },
@@ -140,7 +140,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'When Draenor ruptured, the borderlands between Frostfire Ridge and Gorgrond were crushed upward into razor-edged mountain ridges and crystal-choked canyons, forming Blade’s Edge Mountains. The cataclysm shattered ancient ogre holdings while trapping towering gronn beneath jagged peaks that defied conventional armies.',
-          'Seeking to claim the zone’s black dragon eggs and forge an unstoppable draconic brood, Sabellian—son of Deathwing, disguised as Baron Sablemane—waged covert war against Gruul the Dragonkiller, whose brutal offspring had impaled countless black drakes across the northern spires.',
+          'Seeking to claim the zone’s black dragon eggs and forge an unstoppable draconic brood, Sabellian (son of Deathwing, disguised as Baron Sablemane) waged covert war against Gruul the Dragonkiller, whose brutal offspring had impaled countless black drakes across the northern spires.',
         ],
       },
       {
@@ -153,7 +153,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Gruul the Dragonkiller and his seven sons—among them Durn, Gorgrom, and Skulloc—ruled the ogre clans of Bloodmaul and Bladespire with crushing force. Above them, the enlightened ogres of Ogri’la partnered with the Sha’tari Skyguard to push back the Burning Legion’s fel cannon assaults.',
+          'Gruul the Dragonkiller and his seven sons (among them Durn, Gorgrom, and Skulloc) ruled the ogre clans of Bloodmaul and Bladespire with crushing force. Above them, the enlightened ogres of Ogri’la partnered with the Sha’tari Skyguard to push back the Burning Legion’s fel cannon assaults.',
           'Rexxar also traveled to Blade’s Edge in search of surviving Mok’Nathal kin, aiding Leoroxx and the half-ogres of Mok’Nathal Village against both ogre raiders and encroaching gronn.',
         ],
       },
@@ -166,13 +166,13 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Once the verdant northern island continent of Farahlon, this region bore the worst of Draenor’s collapse into the Twisting Nether. Torn into dozens of floating shards suspended over pure arcane chaos, Netherstorm’s very atmosphere crackles with lightning and dimensional instability.',
-          'Seeing immense power in the fractured skies, Prince Kael’thas Sunstrider led his Sunfury blood elves to seize Tempest Keep—an immense crystal fortress piloted by the naaru—and constructed colossal manaforges across the floating islands to drain magic directly from the Nether.',
+          'Seeing immense power in the fractured skies, Prince Kael’thas Sunstrider led his Sunfury blood elves to seize Tempest Keep, an immense crystal fortress piloted by the naaru, and constructed colossal manaforges across the floating islands to drain magic directly from the Nether.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Violet skies pulse above shattered badlands ringed by five gigantic manaforges—Ara, B’naar, Coruu, Duro, and Ultris—connected by crumbling bridges and arcane pipelines. Floating off the eastern rim hovers Tempest Keep itself, divided into the Mechanar, the Botanica, the Arcatraz, and the Eye.',
+          'Violet skies pulse above shattered badlands ringed by five gigantic manaforges (Ara, B’naar, Coruu, Duro, and Ultris) connected by crumbling bridges and arcane pipelines. Floating off the eastern rim hovers Tempest Keep itself, divided into the Mechanar, the Botanica, the Arcatraz, and the Eye.',
           'To counteract the barren magic-drained wastes, Consortium ethereals erected glowing Eco-Domes such as Midrealm, Farfield, and Stormspire, preserving pockets of living grassland beneath shimmering energy canopies.',
         ],
       },
@@ -217,7 +217,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Built centuries ago as the gleaming jewel of draenei civilization in Terokkar Forest, Shattrath—meaning "Dwelling of Light"—fell into ruin during the Old Horde’s genocidal campaign, its streets soaked in blood and fel blight as Velen’s people fled into hiding.',
+          'Built centuries ago as the gleaming jewel of draenei civilization in Terokkar Forest, Shattrath (meaning "Dwelling of Light") fell into ruin during the Old Horde’s genocidal campaign, its streets soaked in blood and fel blight as Velen’s people fled into hiding.',
           'Long after Draenor shattered, the naaru A’dal answered Velen’s distant prayers and descended into Shattrath’s ruins with Xi’ri and O’ros, uniting with surviving draenei priests to raise a neutral sanctuary of Light amid Outland’s endless wars.',
         ],
       },
@@ -231,7 +231,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'High Priestess Ishanah leads the devoted draenei Aldor in faithful service to the Sha’tar, clashing bitterly with the Scryers—blood elves led by Voren’thal the Seer who defected from Kael’thas Sunstrider after witnessing the naaru’s radiance.',
+          'High Priestess Ishanah leads the devoted draenei Aldor in faithful service to the Sha’tar, clashing bitterly with the Scryers, blood elves led by Voren’thal the Seer who defected from Kael’thas Sunstrider after witnessing the naaru’s radiance.',
           'Archmage Khadgar also made Shattrath his base after returning from the Twisting Nether, counseling A’dal and guiding Alliance and Horde champions alike toward Tempest Keep, Karazhan, and the Black Temple.',
         ],
       },
@@ -244,7 +244,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'When the titan-forged Keepers Ra and Helya forged the Elemental Plane to imprison the Old Gods’ elemental servants, Deepholm was shaped as the vast subterranean realm of Earth. Within its crushing stone vaults, Therazane the Stonemother reigned over earth elementals, gyreworms, and stone troggs for millennia.',
-          'Before the Cataclysm, Deathwing healed inside Deepholm’s caverns beneath protective adamantium plates. His violent eruption back into Azeroth tore open the Maelstrom Rift and shattered the World Pillar—a colossal crystal spire sustaining the boundary between Azeroth and the Elemental Plane of Earth—nearly collapsing both realms into ruin.',
+          'Before the Cataclysm, Deathwing healed inside Deepholm’s caverns beneath protective adamantium plates. His violent eruption back into Azeroth tore open the Maelstrom Rift and shattered the World Pillar, a colossal crystal spire sustaining the boundary between Azeroth and the Elemental Plane of Earth, nearly collapsing both realms into ruin.',
         ],
       },
       {
@@ -257,7 +257,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Therazane the Stonemother distrusted all mortals—remembering the titan-forged imprisonment and grieving her daughter Princess Theradras—until champions of Azeroth recovered the World Pillar’s three missing fragments and proved their resolve against Twilight zealots.',
+          'Therazane the Stonemother distrusted all mortals, remembering the titan-forged imprisonment and grieving her daughter Princess Theradras, until champions of Azeroth recovered the World Pillar’s three missing fragments and proved their resolve against Twilight zealots.',
           'Farseer Nobundo and Thrall of the Earthen Ring anchored the defense at the Temple of Earth, opposing High Priestess Azil, Millhouse Manastorm, and the Twilight’s Hammer cultists inside the Stonecore.',
         ],
       },
@@ -316,7 +316,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Anchored by the burgeoning spiritual oasis at Malfurion’s Breach—where ancient roots miraculously cling to scorched volcanic rock—the Molten Front fans outward across jagged lava rivers toward the Forlorn Spire and the Furnace.',
+          'Anchored by the burgeoning spiritual oasis at Malfurion’s Breach, where ancient roots miraculously cling to scorched volcanic rock, the Molten Front fans outward across jagged lava rivers toward the Forlorn Spire and the Furnace.',
           'Scorching bridges and ash-choked plateaus separate Hyjal’s camps from flamewalker patrols and molten behemoths emerging from Fireplume Peak.',
         ],
       },
@@ -324,7 +324,7 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Malfurion Stormrage coordinated the breach alongside Hamuul Runetotem, Matoclaw, the Druids of the Talon under Skylord Omnuron, and the Shadow Wardens led by Captain Saynna Stormrunner.',
-          'At the Forlorn Spire, Leyara—grieving the loss of her daughter Istaria and twisted by Fandral Staghelm’s teachings—led the Druids of the Flame in bitter guerrilla strikes until her tragic defeat.',
+          'At the Forlorn Spire, Leyara, grieving the loss of her daughter Istaria and twisted by Fandral Staghelm’s teachings, led the Druids of the Flame in bitter guerrilla strikes until her tragic defeat.',
         ],
       },
     ],
@@ -343,7 +343,7 @@ export default {
         heading: 'Role Across the Eras',
         paragraphs: [
           'During the Cataclysm campaign inside the Firelands, the Anvil of Conflagration became a pivotal trial for wielders seeking to craft the legendary staff Dragonwrath, Tarecgosa’s Rest.',
-          'Mages, warlocks, and druids bound to Tarecgosa’s essence opened the rift to the anvil, slew its towering guardian Volcanus the Firelord, and claimed the Branch of Nordrassil—while across the adjacent Firelands islands, adventurers dismantled Lord Rhyolith and Baleroc on the march toward Sulfuron Span.',
+          'Mages, warlocks, and druids bound to Tarecgosa’s essence opened the rift to the anvil, slew its towering guardian Volcanus the Firelord, and claimed the Branch of Nordrassil, while across the adjacent Firelands islands, adventurers dismantled Lord Rhyolith and Baleroc on the march toward Sulfuron Span.',
         ],
       },
     ],
@@ -355,7 +355,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Rising from the center of a vast lake of boiling magma, Sulfuron Keep served as the obsidian seat and ultimate sanctuary of Ragnaros the Firelord. Built around pillars of living flame and towering brazen gates, the keep housed the Firelord’s inner throne chamber where no mortal army had ever set foot prior to the Cataclysm.',
-          'When Azeroth’s raiders shattered Baleroc’s blockade across Sulfuron Span, they breached the fortress itself to confront the Firelord in his native realm—the one place where his death would be permanent.',
+          'When Azeroth’s raiders shattered Baleroc’s blockade across Sulfuron Span, they breached the fortress itself to confront the Firelord in his native realm, the one place where his death would be permanent.',
         ],
       },
       {
@@ -367,8 +367,8 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Before reaching the Firelord, challengers confronted Majordomo Fandral Staghelm—the fallen Archdruid of Darnassus who shifted between fiery cat and scorpion forms in devotion to flame.',
-          'Inside the sanctum, Ragnaros emerged in full colossal fury—and on Heroic difficulty, stepped bodily from his magma pool on legs of flame—only to fall permanently when Malfurion Stormrage, Cenarius, and Hamuul Runetotem bound him in place for the final blow.',
+          'Before reaching the Firelord, challengers confronted Majordomo Fandral Staghelm, the fallen Archdruid of Darnassus who shifted between fiery cat and scorpion forms in devotion to flame.',
+          'Inside the sanctum, Ragnaros emerged in full colossal fury (and on Heroic difficulty, stepped bodily from his magma pool on legs of flame), only to fall permanently when Malfurion Stormrage, Cenarius, and Hamuul Runetotem bound him in place for the final blow.',
         ],
       },
     ],
@@ -416,7 +416,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'The Conclave of Wind—comprising Anshal of the West Wind, Nezir of the North Wind, and Rohash of the East Wind—must fall nearly simultaneously before challengers can cross to Al’Akir’s central platform.',
+          'The Conclave of Wind (comprising Anshal of the West Wind, Nezir of the North Wind, and Rohash of the East Wind) must fall nearly simultaneously before challengers can cross to Al’Akir’s central platform.',
           'Defeating the Windlord freed Skywall from Old God influence; years later, during the Legion crisis, the Earthen Ring resurrected Prince Thunderaan upon this very throne to lead the air elementals anew.',
         ],
       },
@@ -435,7 +435,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Towering pearlescent arches, bioluminescent coral, and rushing subterranean currents frame the grand corridors leading inward from the Abyssal Breach. Deep within the lower tier lies the Hall of Secrets and the central chamber of the Riptide—a swirling vertical water vortex lifting travelers up toward Neptulon’s upper sanctum.',
+          'Towering pearlescent arches, bioluminescent coral, and rushing subterranean currents frame the grand corridors leading inward from the Abyssal Breach. Deep within the lower tier lies the Hall of Secrets and the central chamber of the Riptide, a swirling vertical water vortex lifting travelers up toward Neptulon’s upper sanctum.',
         ],
       },
       {
@@ -453,7 +453,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Rising above the surging Riptide column at the top of the Throne of the Tides, the Throne of Neptulon is the inner sanctum of the Tidehunter—strongest of the four ancient Elemental Lords. As naga and Old God servitors overwhelmed his lower halls, Neptulon made his stand here inside his high water-domed chamber.',
+          'Rising above the surging Riptide column at the top of the Throne of the Tides, the Throne of Neptulon is the inner sanctum of the Tidehunter, strongest of the four ancient Elemental Lords. As naga and Old God servitors overwhelmed his lower halls, Neptulon made his stand here inside his high water-domed chamber.',
           'Originally during the Cataclysm, the gargantuan kraken Ozumat dragged Neptulon away into the depths before the Tidehunter later broke free off-screen; in updated conflicts revisiting the stronghold, defenders hold the chamber outright and drive Ozumat back into the abyss.',
         ],
       },
@@ -492,7 +492,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Diverted thirty-five years into an alternate pocket timeline by the renegade bronze dragon Kairozdormu and Garrosh Hellscream, Grommash Hellscream refused Gul’dan’s gift of demon blood and forged the Iron Horde—an industrial war machine armed with Blackrock steel and uniting the Frostwolf, Warsong, Shattered Hand, Bleeding Hollow, Shadowmoon, and Thunderlord warlords.',
+          'Diverted thirty-five years into an alternate pocket timeline by the renegade bronze dragon Kairozdormu and Garrosh Hellscream, Grommash Hellscream refused Gul’dan’s gift of demon blood and forged the Iron Horde, an industrial war machine armed with Blackrock steel and uniting the Frostwolf, Warsong, Shattered Hand, Bleeding Hollow, Shadowmoon, and Thunderlord warlords.',
           'Against them stood the exiled Frostwolves under Durotan, Prophet Velen and Yrel’s draenei, Khadgar’s expedition, and champions of both Azerothian factions.',
         ],
       },
@@ -511,7 +511,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Carved by howling blizzards and belching magma vents across northwestern Draenor, Frostfire Ridge hardened the orcish clans who survived its unforgiving winters. For generations the Frostwolf clan hunted its frozen wastes under chieftain Garad and his sons Fenris, Ga’nar, and Durotan—until Fenris broke away to lead the ruthless Thunderlord clan alongside Bladespire ogres.',
+          'Carved by howling blizzards and belching magma vents across northwestern Draenor, Frostfire Ridge hardened the orcish clans who survived its unforgiving winters. For generations the Frostwolf clan hunted its frozen wastes under chieftain Garad and his sons Fenris, Ga’nar, and Durotan, until Fenris broke away to lead the ruthless Thunderlord clan alongside Bladespire ogres.',
           'When Garrosh Hellscream rallied the Iron Horde, Durotan’s Frostwolves refused to kneel, sparking a bitter civil war across the ridge right as Horde forces from Azeroth carved their landing foothold out of the snow.',
         ],
       },
@@ -563,7 +563,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Lying at the crossroads of Draenor’s provinces, Talador was the jeweled heartland of exiled draenei society—home to soaring Shattrath City, the sacred mausoleum of Auchindoun, and thriving towns across golden-leafed forests. When the Iron Horde marched westward and Sargerei traitors opened gates to the Burning Legion, Talador became the decisive battleground for the continent’s center.',
+          'Lying at the crossroads of Draenor’s provinces, Talador was the jeweled heartland of exiled draenei society, home to soaring Shattrath City, the sacred mausoleum of Auchindoun, and thriving towns across golden-leafed forests. When the Iron Horde marched westward and Sargerei traitors opened gates to the Burning Legion, Talador became the decisive battleground for the continent’s center.',
           'From a lakeside spire at Zangarra, Archmage Khadgar directed Alliance and Horde campaigns to rescue Shattrath and halt demonic infiltration inside Auchindoun.',
         ],
       },
@@ -578,7 +578,7 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Exarch Maladaar and Lady Liadrin forged an enduring Sunsworn-Auchenai bond to defend Auchindoun from Soulbinder Nyami and the warlock Teron’gor, who sought to devour ancient draenei souls.',
-          'Off Shattrath’s harbor, Blackhand’s betrayal slew Orgrim Doomhammer after Orgrim questioned the senseless slaughter of civilians—only for Maraad to sacrifice himself shielding Yrel in the fiery blast that crippled Blackhand’s flagship.',
+          'Off Shattrath’s harbor, Blackhand’s betrayal slew Orgrim Doomhammer after Orgrim questioned the senseless slaughter of civilians, only for Maraad to sacrifice himself shielding Yrel in the fiery blast that crippled Blackhand’s flagship.',
         ],
       },
     ],
@@ -616,7 +616,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Before Gul’dan’s corruption turned it into Outland’s smoking ruin, Shadowmoon Valley shone under eternal starlight as a tranquil realm of silver forests and moonlit cliffs. Here the draenei raised their grand Temple of Karabor, while the Shadowmoon orc clan practiced peaceful stargazing and ancestral communion.',
-          'Facing extermination if he failed Grommash Hellscream’s demands, Chieftain Ner’zhul broke the Shadowmoon’s ancient taboos and tapped into the Dark Star—the void-corrupted naaru K’ara hovering overhead—igniting a desperate battle for the soul of the valley.',
+          'Facing extermination if he failed Grommash Hellscream’s demands, Chieftain Ner’zhul broke the Shadowmoon’s ancient taboos and tapped into the Dark Star, the void-corrupted naaru K’ara hovering overhead, igniting a desperate battle for the soul of the valley.',
         ],
       },
       {
@@ -641,13 +641,13 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Unbroken by Ner’zhul’s later rifts, alternate Nagrand stretches out as a sweeping grassland of crimson canyons, towering waterfalls, and crystal plains where the Warsong clan rode beside ancestral herds. Across the western sea stood Highmaul, the proud marble capital of the Gorian ogre empire that had once ruled much of Draenor before orcish clans united against them.',
-          'When Garrosh Hellscream returned to Draenor, he entrenched the Warsong at Grommashar and forged a fragile pact with Highmaul’s Imperator Mar’gok—making Nagrand the decisive battleground where the Iron Horde’s leadership fractured.',
+          'When Garrosh Hellscream returned to Draenor, he entrenched the Warsong at Grommashar and forged a fragile pact with Highmaul’s Imperator Mar’gok, making Nagrand the decisive battleground where the Iron Horde’s leadership fractured.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'In the west, the grand coliseum and terraced spires of Highmaul overlook coastal cliffs and ogre battlefields. Inland stand the Warsong fortress of Grommashar, Lok’rath, the bustling neutral Ring of Trials, the luminous mountain of Oshu’gun—the crashed *Genedar* radiating lingering naaru energy—and the elemental sanctuary at the Throne of the Elements.',
+          'In the west, the grand coliseum and terraced spires of Highmaul overlook coastal cliffs and ogre battlefields. Inland stand the Warsong fortress of Grommashar, Lok’rath, the bustling neutral Ring of Trials, the luminous mountain of Oshu’gun (the crashed *Genedar* radiating lingering naaru energy), and the elemental sanctuary at the Throne of the Elements.',
         ],
       },
       {
@@ -666,7 +666,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Tanaan Jungle once clothed eastern Draenor in humid rainforests, hidden shrines, and fierce Bleeding Hollow hunting grounds. When Garrosh’s Iron Horde raised their colossal red Dark Portal here, they cleared miles of ancient timber to forge a staging corridor capable of pouring armies straight into Azeroth’s Blasted Lands.',
-          'After Khadgar, Thrall, and Yrel destroyed the portal and fled by ship, Gul’dan returned from the shadows, overthrew Grommash Hellscream, and bathed Tanaan in emerald fel fire—prefiguring the exact devastation that would later create Hellfire Peninsula.',
+          'After Khadgar, Thrall, and Yrel destroyed the portal and fled by ship, Gul’dan returned from the shadows, overthrew Grommash Hellscream, and bathed Tanaan in emerald fel fire, prefiguring the exact devastation that would later create Hellfire Peninsula.',
         ],
       },
       {
@@ -679,7 +679,7 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Kilrogg Deadeye succumbed to Gul’dan’s dark vision and drank Mannoroth’s blood atop Zeth’Gol beneath a crimson Blood Moon, dragging the Bleeding Hollow and Iron Horde remnants into the Burning Legion’s fold.',
-          'Within Hellfire Citadel, champions freed Grommash, struck down Fel Lord Zakuun, Gorefiend, and Mannoroth’s resurrected corpse, and finally defeated Archimonde at the Black Gate—though not before Archimonde hurled Gul’dan through the Twisting Nether toward Azeroth’s Broken Shore.',
+          'Within Hellfire Citadel, champions freed Grommash, struck down Fel Lord Zakuun, Gorefiend, and Mannoroth’s resurrected corpse, and finally defeated Archimonde at the Black Gate, though not before Archimonde hurled Gul’dan through the Twisting Nether toward Azeroth’s Broken Shore.',
         ],
       },
     ],
@@ -702,7 +702,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'General Tremblade rallied Alliance forces out of Stormshield while High Warlord Volrath marshaled Horde warbands from Warspear. When momentum surged along the Road of Glory, each camp summoned colossal elemental champions—Fangraal for the Alliance and Kronus for the Horde—to smash rival fortifications.',
+          'General Tremblade rallied Alliance forces out of Stormshield while High Warlord Volrath marshaled Horde warbands from Warspear. When momentum surged along the Road of Glory, each camp summoned colossal elemental champions (Fangraal for the Alliance and Kronus for the Horde) to smash rival fortifications.',
         ],
       },
     ],
@@ -759,7 +759,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Twenty-five millennia ago, Argus shone as one of the Great Dark Beyond’s most wondrous civilizations—home to the brilliant, immortal eredar ruled by the Triumvirate of Archimonde, Kil’jaeden, and Velen. Unknown even to its inhabitants, a colossal world-soul slumbered inside the planet’s core. When the fallen titan Sargeras promised vast cosmic power in exchange for fealty, Archimonde and Kil’jaeden accepted, while Velen escaped with loyal followers aboard the naaru ship *Genedar* to become the draenei.',
+          'Twenty-five millennia ago, Argus shone as one of the Great Dark Beyond’s most wondrous civilizations, home to the brilliant, immortal eredar ruled by the Triumvirate of Archimonde, Kil’jaeden, and Velen. Unknown even to its inhabitants, a colossal world-soul slumbered inside the planet’s core. When the fallen titan Sargeras promised vast cosmic power in exchange for fealty, Archimonde and Kil’jaeden accepted, while Velen escaped with loyal followers aboard the naaru ship *Genedar* to become the draenei.',
           'Sargeras transformed Argus into the Burning Legion’s supreme forge-world, enslaving its tormented world-soul to tether demon spirits to the Twisting Nether and rebuild fallen armies endlessly.',
         ],
       },
@@ -781,7 +781,7 @@ export default {
         heading: 'Role Across the Eras',
         paragraphs: [
           'After Illidan Stormrage used the Sargerite Keystone over the Broken Shore to tear open a sky-spanning portal between Azeroth and Argus, Azeroth’s united champions mounted the Lightforged crusade aboard the *Vindicaar*.',
-          'By breaching Antorus and slaying Argus the Unmaker at the Seat of the Pantheon, heroes enabled the Titan Pantheon to imprison Sargeras—permanently ending the Burning Crusade, though not before Sargeras plunged his colossal sword into Silithus.',
+          'By breaching Antorus and slaying Argus the Unmaker at the Seat of the Pantheon, heroes enabled the Titan Pantheon to imprison Sargeras, permanently ending the Burning Crusade, though not before Sargeras plunged his colossal sword into Silithus.',
         ],
       },
     ],
@@ -792,20 +792,20 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Long before forming the Burning Legion, Sargeras championed order across the Great Dark Beyond by hunting relentless demons spawned from the Twisting Nether. Realizing that slain fiends merely regenerated inside the Nether unless bound permanently, he forged Mardum—the Plane of Banishment—as a vast prison dimension inside the Twisting Nether to confine captured nathrezim, ered’ruin, and countless chaotic horrors.',
+          'Long before forming the Burning Legion, Sargeras championed order across the Great Dark Beyond by hunting relentless demons spawned from the Twisting Nether. Realizing that slain fiends merely regenerated inside the Nether unless bound permanently, he forged Mardum, the Plane of Banishment, as a vast prison dimension inside the Twisting Nether to confine captured nathrezim, ered’ruin, and countless chaotic horrors.',
           'When despair over the Void Lords’ schemes finally broke Sargeras, he shattered Mardum in a cataclysmic fel explosion, releasing the imprisoned demon legions to form his Burning Legion while bathing his own titanic frame in transformative fel flame.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Known thereafter as the Shattered Abyss, Mardum consists of jagged floating rock plates drifting amid burning emerald storms inside the Twisting Nether. Landmarks include the Illidari Foothold, Soul Engine, Molten Shore, and Vault of the Fel Hammer—while overhead beyond the shattered crust hangs an unidentified emerald planet visible across the debris field.',
+          'Known thereafter as the Shattered Abyss, Mardum consists of jagged floating rock plates drifting amid burning emerald storms inside the Twisting Nether. Landmarks include the Illidari Foothold, Soul Engine, Molten Shore, and Vault of the Fel Hammer, while overhead beyond the shattered crust hangs an unidentified emerald planet visible across the debris field.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Just before the Black Temple’s fall, Illidan Stormrage dispatched the Illidari through a portal to Mardum under the Slayer, Kayn Sunfury, and Altruis the Sufferer to recover the Sargerite Keystone—the master relic capable of opening portals to any Legion world, including Argus.',
+          'Just before the Black Temple’s fall, Illidan Stormrage dispatched the Illidari through a portal to Mardum under the Slayer, Kayn Sunfury, and Altruis the Sufferer to recover the Sargerite Keystone, the master relic capable of opening portals to any Legion world, including Argus.',
           'Slaying Brood Queen Tyranna and Doom Commander Beliash, the demon hunters captured the Legion dreadnought *Fel Hammer* and anchored it in orbit above Mardum’s ruins, turning the shattered prison world into the Illidari’s Order Hall during the Third Invasion.',
         ],
       },
@@ -818,7 +818,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Floating among torn rock islands at the edge of the Twisting Nether, Telogrus Rift may once have been a mortal world destroyed by Sargeras or shattered by Void corruption. Centuries later, the traitorous blood elf Dar’Khan Drathir studied the rift’s Shadow anomalies, leaving ancient notes that eventually fell into the hands of Magister Umbric.',
-          'Exiled from Silvermoon City by Regent Lord Lor’themar Theron for dangerous Void research aimed at defending Quel’Thalas, Umbric and his followers tracked Drathir’s path to Telogrus Rift—only to walk straight into a trap set by the Void ethereal Nether-Prince Durzaan.',
+          'Exiled from Silvermoon City by Regent Lord Lor’themar Theron for dangerous Void research aimed at defending Quel’Thalas, Umbric and his followers tracked Drathir’s path to Telogrus Rift, only to walk straight into a trap set by the Void ethereal Nether-Prince Durzaan.',
         ],
       },
       {
@@ -830,7 +830,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Just as Durzaan’s dark ritual threatened to strip Umbric’s scholars of sanity forever, Alleria Windrunner—who had mastered the Void aboard Argus—arrived with an Alliance champion, slew Durzaan, and taught the survivors to retain their free will.',
+          'Just as Durzaan’s dark ritual threatened to strip Umbric’s scholars of sanity forever, Alleria Windrunner, who had mastered the Void aboard Argus, arrived with an Alliance champion, slew Durzaan, and taught the survivors to retain their free will.',
           'Adopting the Thalassian name ren’dorei ("Children of the Void"), Magister Umbric, Alleria, and Locus-Walker established Telogrus Rift as the sanctuary and training ground of the Void Elves.',
         ],
       },
@@ -901,7 +901,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Towering luminous mushrooms, bioluminescent spores, and dark marshland pools blanket Naigtal’s surface—strongly recalling Outland’s Zangarmarsh. Under Voidstorm occupation, the Hal’hadar raised humming mana-forges across the bogs while Nexus-Captain Leth’ir oversaw operations against Azeroth’s defenders.',
+          'Towering luminous mushrooms, bioluminescent spores, and dark marshland pools blanket Naigtal’s surface, strongly recalling Outland’s Zangarmarsh. Under Voidstorm occupation, the Hal’hadar raised humming mana-forges across the bogs while Nexus-Captain Leth’ir oversaw operations against Azeroth’s defenders.',
         ],
       },
     ],
@@ -930,7 +930,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Initially encountered via Legion Invasion Point portals from Argus, Val is a harsh frozen world across the Great Dark Beyond assaulted by demonic forces and their commander Occularus. Azeroth’s heroes raided its glacial ridges to break the Legion’s logistical network.',
-          'In the Midnight era, Val returned to prominence when the Greater Void Portal in the Voidstorm’s Howling Reach opened weekly routes to its glaciers—this time contested against Void-aligned Domanaar legions.',
+          'In the Midnight era, Val returned to prominence when the Greater Void Portal in the Voidstorm’s Howling Reach opened weekly routes to its glaciers, this time contested against Void-aligned Domanaar legions.',
         ],
       },
       {
@@ -947,7 +947,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Once part of Argus’s verdant lower continents, Krokuun shattered into fel-soaked canyons and petrified forests when Sargeras claimed the eredar homeworld. Left behind when Prophet Velen fled aboard the *Genedar*, countless surviving eredar degenerated under lingering fel radiation into the stooped, resilient Krokul—hunted by demons yet refusing to kneel for twenty-five millennia.',
+          'Once part of Argus’s verdant lower continents, Krokuun shattered into fel-soaked canyons and petrified forests when Sargeras claimed the eredar homeworld. Left behind when Prophet Velen fled aboard the *Genedar*, countless surviving eredar degenerated under lingering fel radiation into the stooped, resilient Krokul, hunted by demons yet refusing to kneel for twenty-five millennia.',
           'When Azeroth’s coalition arrived aboard the *Vindicaar*, Krokuun became the campaign’s first beachhead after Legion artillery shot down the Army of the Light’s flagship *Xenedar* amidst its canyons.',
         ],
       },
@@ -984,7 +984,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Velen walked through haunting memories of his former peers Archimonde and Kil’jaeden while battling echo-twisted shades of ancient eredar magi. Inside the Seat of the Triumvirate, Shadowguard ethereals under Viceroy Nezhar attempted to drain L’ura’s Void essence until Alleria Windrunner absorbed the darkened naaru’s heart under Locus-Walker’s tutelage—becoming a living conduit of Shadow and Light.',
+          'Velen walked through haunting memories of his former peers Archimonde and Kil’jaeden while battling echo-twisted shades of ancient eredar magi. Inside the Seat of the Triumvirate, Shadowguard ethereals under Viceroy Nezhar attempted to drain L’ura’s Void essence until Alleria Windrunner absorbed the darkened naaru’s heart under Locus-Walker’s tutelage, becoming a living conduit of Shadow and Light.',
         ],
       },
     ],
@@ -995,7 +995,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'The Antoran Wastes form the scorched industrial heartland of the Burning Legion on Argus—a scarred crater encircling the colossal gates of Antorus, the Burning Throne. Here demons forged infernal siege engines, harvested tormented souls inside iron crucibles, and lined the cliffs with orbital batteries to blast any Lightforged vessel daring to draw near.',
+          'The Antoran Wastes form the scorched industrial heartland of the Burning Legion on Argus, a scarred crater encircling the colossal gates of Antorus, the Burning Throne. Here demons forged infernal siege engines, harvested tormented souls inside iron crucibles, and lined the cliffs with orbital batteries to blast any Lightforged vessel daring to draw near.',
           'After securing Krokuun and Eredath, the Army of the Light descended into the wastes to dismantle Legion artillery and force open the front approach to Sargeras’s inner citadel.',
         ],
       },
@@ -1052,14 +1052,14 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'From the outer artillery yards of Light’s Breach and the Shattered Chasm, Antorus spirals inward through the Exhaustion Chambers, Kin’garoth’s infernal forge-decks, a dimensional portal leading to Eonar’s sanctuary on Elunaria, and the burning inner sanctum of the Coven of Shivarra—culminating in a celestial rift straight to the Seat of the Pantheon.',
+          'From the outer artillery yards of Light’s Breach and the Shattered Chasm, Antorus spirals inward through the Exhaustion Chambers, Kin’garoth’s infernal forge-decks, a dimensional portal leading to Eonar’s sanctuary on Elunaria, and the burning inner sanctum of the Coven of Shivarra, culminating in a celestial rift straight to the Seat of the Pantheon.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Defenders shattered the Garothi Worldbreaker, Felhounds of Sargeras, Portal Keeper Hasabel, Varimathras, and the fallen titan Aggramar’s corrupted avatar before facing the tragic awakened world-soul Argus the Unmaker at the Seat of the Pantheon.',
-          'Empowered by the freed Titan Pantheon, heroes destroyed Argus’s tormented form and pulled Sargeras away from Azeroth into eternal confinement—leaving Illidan Stormrage behind as the Dark Titan’s self-chosen jailer.',
+          'Empowered by the freed Titan Pantheon, heroes destroyed Argus’s tormented form and pulled Sargeras away from Azeroth into eternal confinement, leaving Illidan Stormrage behind as the Dark Titan’s self-chosen jailer.',
         ],
       },
     ],
@@ -1070,14 +1070,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Stretching behind the veil separating life from death, the Shadowlands serve as the boundless cosmic realm of the Death force—where mortal souls from every world in the Great Dark Beyond pass once their lives end. Long before recorded history, the enigmatic First Ones shaped Oribos and appointed the Eternal Ones to govern the core afterlives, ensuring souls’ experiences fed the anima sustaining the infinite tapestry.',
+          'Stretching behind the veil separating life from death, the Shadowlands serve as the boundless cosmic realm of the Death force, where mortal souls from every world in the Great Dark Beyond pass once their lives end. Long before recorded history, the enigmatic First Ones shaped Oribos and appointed the Eternal Ones to govern the core afterlives, ensuring souls’ experiences fed the anima sustaining the infinite tapestry.',
           'That ancient order fractured when Zovaal, once the original Arbiter turned Jailer of the Maw, conspired with Sire Denathrius and Sylvanas Windrunner. When Sylvanas shattered the Helm of Domination atop Icecrown Citadel, the sky above Azeroth tore open straight into the Shadowlands, revealing an anima drought threatening to starve every afterlife.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'At the center hangs the Eternal City of Oribos, linked through shimmering streams of the In-Between to four primary Covenant domains: the golden fields of Bastion, the necromantic citadels of Maldraxxus, the twilight groves of Ardenweald, and the gothic spires of Revendreth—alongside countless unnamed afterlives and the inescapable wasteland of the Maw below.',
+          'At the center hangs the Eternal City of Oribos, linked through shimmering streams of the In-Between to four primary Covenant domains: the golden fields of Bastion, the necromantic citadels of Maldraxxus, the twilight groves of Ardenweald, and the gothic spires of Revendreth, alongside countless unnamed afterlives and the inescapable wasteland of the Maw below.',
           'Beyond the known In-Between lie Korthia, the City of Secrets, and Zereth Mortis, the First Ones’ primordial workshop where afterlives themselves are crafted.',
         ],
       },
@@ -1091,7 +1091,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Though mortal spirits normally enter the Shadowlands only upon death—with rare exceptions such as Bwonsamdi’s troll bargains or Val’kyr bridges—the Fourth War’s aftermath thrust Azeroth’s living heroes directly into cosmic afterlife politics.',
+          'Though mortal spirits normally enter the Shadowlands only upon death (with rare exceptions such as Bwonsamdi’s troll bargains or Val’kyr bridges), the Fourth War’s aftermath thrust Azeroth’s living heroes directly into cosmic afterlife politics.',
           'Defeating Zovaal inside the Sepulcher of the First Ones and crowning the compassionate kyrian Pelagos as the new Arbiter healed the cycle of souls, closing the Icecrown sky-rift and restoring balance between mortal reality and Death.',
         ],
       },
@@ -1103,21 +1103,21 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Built by the First Ones before recorded memory, Oribos—the Eternal City—hangs at the center of the Shadowlands as the grand crossroads through which nearly every mortal soul must pass. For countless ages, newly departed spirits drifted down into the Arbiter’s Chamber, where the silent Arbiter instantly weighed every memory and deed to dispatch each soul toward a fitting afterlife.',
+          'Built by the First Ones before recorded memory, Oribos, the Eternal City, hangs at the center of the Shadowlands as the grand crossroads through which nearly every mortal soul must pass. For countless ages, newly departed spirits drifted down into the Arbiter’s Chamber, where the silent Arbiter instantly weighed every memory and deed to dispatch each soul toward a fitting afterlife.',
           'When an unknown crimson bolt struck the Arbiter dormant shortly before the Fourth War, Oribos fell into crisis: every incoming soul bypassed judgment entirely and plunged straight into the Maw, starving the Shadowlands of vital anima.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Concentric stone rings float serenely above the churning cosmic mist of the In-Between. The Ring of Fates houses the Hall of Holding, Idyllia, and Broker quarters, while above it rises the Ring of Transference—where flight gates dispatch travelers toward Bastion, Maldraxxus, Ardenweald, Revendreth, the Maw, Korthia, and Zereth Mortis—and at the apex sits the Arbiter’s Crucible.',
+          'Concentric stone rings float serenely above the churning cosmic mist of the In-Between. The Ring of Fates houses the Hall of Holding, Idyllia, and Broker quarters, while above it rises the Ring of Transference (where flight gates dispatch travelers toward Bastion, Maldraxxus, Ardenweald, Revendreth, the Maw, Korthia, and Zereth Mortis), and at the apex sits the Arbiter’s Crucible.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Masked Attendants such as Tal-Inara, Overseer Kah-Delen, and Caretaker Kah-Toll serve "The Purpose" with serene devotion, hosting enterprising broker cartels (Al, Ta, Au, and Ve) who trade cosmic curiosities across the Ring of Fates.',
-          'When Azeroth’s Maw Walkers arrived through the shattered Icecrown veil alongside Highlord Bolvar Fordragon, Oribos became the unified war council of the Covenants—enduring Zovaal’s breach into the Crucible before the kyrian Pelagos eventually took up the Arbiter’s mantle.',
+          'When Azeroth’s Maw Walkers arrived through the shattered Icecrown veil alongside Highlord Bolvar Fordragon, Oribos became the unified war council of the Covenants, enduring Zovaal’s breach into the Crucible before the kyrian Pelagos eventually took up the Arbiter’s mantle.',
         ],
       },
     ],
@@ -1129,26 +1129,26 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Radiant and austere, Bastion receives mortal souls defined in life by selfless service, honor, and devotion to duty. Under the eternal guidance of Archon Kyrestia the Firstborne, Aspirants train across sunlit temples to shed painful mortal attachments, believing only an unburdened soul can ferry the dead impartially across the veil between life and death.',
-          'Yet that doctrine faced its fiercest reckoning when Devos, Paragon of Loyalty, discovered Frostmourne’s Maw-forged wounds on Uther the Lightbringer’s soul—sparking the Forsworn civil war that aligned embittered kyrian with Maldraxxi invaders and the Jailer.',
+          'Yet that doctrine faced its fiercest reckoning when Devos, Paragon of Loyalty, discovered Frostmourne’s Maw-forged wounds on Uther the Lightbringer’s soul, sparking the Forsworn civil war that aligned embittered kyrian with Maldraxxi invaders and the Jailer.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Golden pastures, silver canals, and floating marble sanctuaries sweep across the Temple of Purity, Temple of Courage, Temple of Humility, Hero’s Rest, and the Necrotic Wake—culminating high in the clouds at Elysian Hold and the Spires of Ascension.',
+          'Golden pastures, silver canals, and floating marble sanctuaries sweep across the Temple of Purity, Temple of Courage, Temple of Humility, Hero’s Rest, and the Necrotic Wake, culminating high in the clouds at Elysian Hold and the Spires of Ascension.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Kyrestia the Firstborne, Polemarch Adrestes, Forgelite Prime Mikanikos, Kleia, and the mortal-born aspirant Pelagos led loyal kyrian and blue-feathered stewards in defending Bastion against both Forsworn rebels and Margrave Krexus’s coerced vanguard.',
-          'After Devos fell atop the Spires of Ascension and Uther confronted his shattered memories, the Archon reformed the kyrian path—allowing Ascended Bearers to retain their mortal memories—before Pelagos later ascended as the Shadowlands’ new Arbiter.',
+          'After Devos fell atop the Spires of Ascension and Uther confronted his shattered memories, the Archon reformed the kyrian path, allowing Ascended Bearers to retain their mortal memories, before Pelagos later ascended as the Shadowlands’ new Arbiter.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'For ages unseen, kyrian Bearers silently shepherded Azeroth’s fallen heroes—alongside Spirit Healers watching over mortal battlefields—sustaining the very bridge between living worlds and the Shadowlands.',
+          'For ages unseen, kyrian Bearers silently shepherded Azeroth’s fallen heroes, alongside Spirit Healers watching over mortal battlefields, sustaining the very bridge between living worlds and the Shadowlands.',
         ],
       },
     ],
@@ -1159,7 +1159,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'If Bastion shepherds souls, Maldraxxus forges the shields and blades defending the entire Shadowlands from cosmic invaders. Established by the tactical genius of the Primus—who long ago invented Domination runes to imprison Zovaal before sealing his own power—Maldraxxus welcomes relentless warriors, strategists, spies, and necromancers whose ambition never rusted in death.',
+          'If Bastion shepherds souls, Maldraxxus forges the shields and blades defending the entire Shadowlands from cosmic invaders. Established by the tactical genius of the Primus, who long ago invented Domination runes to imprison Zovaal before sealing his own power, Maldraxxus welcomes relentless warriors, strategists, spies, and necromancers whose ambition never rusted in death.',
           'When the Primus vanished without warning and anima dried up, Maldraxxus’s five military Houses fractured into brutal civil war: the Houses of Constructs and Rituals turned traitorous in league with the Jailer, destroying the House of Plagues and devastating the House of Eyes.',
         ],
       },
@@ -1179,7 +1179,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Centuries earlier, Nathrezim dreadlords stole Maldraxxi necromantic craft to help build the Scourge on Azeroth—making the Theater of Pain and Plaguefall eerie reflections of Lordaeron’s fall.',
+          'Centuries earlier, Nathrezim dreadlords stole Maldraxxi necromantic craft to help build the Scourge on Azeroth, making the Theater of Pain and Plaguefall eerie reflections of Lordaeron’s fall.',
         ],
       },
     ],
@@ -1190,8 +1190,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Wrapped in eternal indigo twilight, Ardenweald serves as the autumnal mirror to Azeroth’s verdant Emerald Dream—a sanctuary of rest and rebirth for nature spirits, loa, and Wild Gods. Tended by the Winter Queen, sister to Elune, fallen guardians of Life slumber inside luminous wildseeds nourished by anima until they are ready to return to the waking cosmos.',
-          'During the anima drought, the Winter Queen faced agonizing choices, forced to let entire groves wither so vital spirits might survive—while Drust invaders led by Gorak Zhar besieged Tirna Scithe and Mueh’zala’s schemes unfolded at De Other Side.',
+          'Wrapped in eternal indigo twilight, Ardenweald serves as the autumnal mirror to Azeroth’s verdant Emerald Dream, a sanctuary of rest and rebirth for nature spirits, loa, and Wild Gods. Tended by the Winter Queen, sister to Elune, fallen guardians of Life slumber inside luminous wildseeds nourished by anima until they are ready to return to the waking cosmos.',
+          'During the anima drought, the Winter Queen faced agonizing choices, forced to let entire groves wither so vital spirits might survive, while Drust invaders led by Gorak Zhar besieged Tirna Scithe and Mueh’zala’s schemes unfolded at De Other Side.',
         ],
       },
       {
@@ -1203,7 +1203,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'The Night Fae—sylvar, vorkai hunters, towering tirnenn, and mischievous spriggans—rally beside Lady Moonberry, Lord Herne, Droman Aliothe, and the death-loa Bwonsamdi.',
+          'The Night Fae (sylvar, vorkai hunters, towering tirnenn, and mischievous spriggans) rally beside Lady Moonberry, Lord Herne, Droman Aliothe, and the death-loa Bwonsamdi.',
           'Here, the Winter Queen bound part of her own essence to restore Ysera the Dreamer from her wildseed, while Tyrande Whisperwind wrestled with the destructive fury of the Night Warrior before healing beside her fallen kin.',
         ],
       },
@@ -1221,7 +1221,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'A gothic realm of towering spires, mist-choked cathedrals, and scarlet lightning, Revendreth is tasked with redeeming flawed yet salvageable mortal souls burdened by pride, greed, and cruelty. Under Sire Denathrius—creator of the venthyr and master of the dreadlord nathrezim—souls undergo centuries of penance to yield rich anima before earning entry to another afterlife or ascending as venthyr.',
+          'A gothic realm of towering spires, mist-choked cathedrals, and scarlet lightning, Revendreth is tasked with redeeming flawed yet salvageable mortal souls burdened by pride, greed, and cruelty. Under Sire Denathrius, creator of the venthyr and master of the dreadlord nathrezim, souls undergo centuries of penance to yield rich anima before earning entry to another afterlife or ascending as venthyr.',
           'Long ago, after the Light discovered Denathrius’s dreadlord infiltrations, Naaru forces struck western Revendreth and seared the Ember Ward in eternal sunlight. Centuries later, Denathrius conspired secretly with Zovaal to hoard anima beneath Castle Nathria and starve the Shadowlands until Prince Renathal’s rebellion exposed his treachery.',
         ],
       },
@@ -1234,14 +1234,14 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Prince Renathal, General Draven, the Accuser, Curator, and stoneborn gargoyles forged an alliance with mortal champions—and penitent souls like Kael’thas Sunstrider—to overthrow Lord Chamberlain and storm Castle Nathria.',
+          'Prince Renathal, General Draven, the Accuser, Curator, and stoneborn gargoyles forged an alliance with mortal champions, and penitent souls like Kael’thas Sunstrider, to overthrow Lord Chamberlain and storm Castle Nathria.',
           'Although Denathrius was defeated and sealed inside his sentient blade Remornia, cunning nathrezim agents later infiltrated Sinfall and spirited their master away into the cosmos.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Through Denathrius’s secret creation of the nathrezim, Revendreth quietly shaped cosmic history millennia before the veil broke—seeding dreadlord infiltrators into the Burning Legion, the Scourge, and other cosmic powers.',
+          'Through Denathrius’s secret creation of the nathrezim, Revendreth quietly shaped cosmic history millennia before the veil broke, seeding dreadlord infiltrators into the Burning Legion, the Scourge, and other cosmic powers.',
         ],
       },
     ],
@@ -1252,14 +1252,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'At the jagged bottom of the Shadowlands lies the Maw, a lightless prison built to contain the cosmos’s most irredeemable evils—alongside Zovaal himself after the Eternal Ones stripped his Arbiter role and chained him in Domination runes. For millennia, only the darkest monsters fell into its choking fog, under the Jailer’s relentless Eye.',
+          'At the jagged bottom of the Shadowlands lies the Maw, a lightless prison built to contain the cosmos’s most irredeemable evils, alongside Zovaal himself after the Eternal Ones stripped his Arbiter role and chained him in Domination runes. For millennia, only the darkest monsters fell into its choking fog, under the Jailer’s relentless Eye.',
           'When Denathrius and Zovaal broke the Arbiter, every soul from every world flooded straight into the Maw, empowering Zovaal’s Mawsworn armies and inflating his twisted realm until Azeroth’s Maw Walkers activated an ancient First Ones waystone and defied the prison’s ancient curse.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Stygia-crusted iron wastes, rivers of weeping souls, Perdition Hold, and Desmotaeron’s fortress ridges surround the endlessly shifting obsidian spire of Torghast, Tower of the Damned—including the Sanctum of Domination at its pinnacle and Ve’nari’s hidden Refuge tucked between shattered crags.',
+          'Stygia-crusted iron wastes, rivers of weeping souls, Perdition Hold, and Desmotaeron’s fortress ridges surround the endlessly shifting obsidian spire of Torghast, Tower of the Damned, including the Sanctum of Domination at its pinnacle and Ve’nari’s hidden Refuge tucked between shattered crags.',
         ],
       },
       {
@@ -1283,20 +1283,20 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Hidden deep within the cosmic mists of the In-Between for ages uncounted, Korthia—the City of Secrets—served as the sacred archive of Attendants safeguarding knowledge left behind by the First Ones. Among its deepest vaults lay the Primus’s hidden Covenant sigil, concealed far beyond Zovaal’s prison.',
+          'Hidden deep within the cosmic mists of the In-Between for ages uncounted, Korthia, the City of Secrets, served as the sacred archive of Attendants safeguarding knowledge left behind by the First Ones. Among its deepest vaults lay the Primus’s hidden Covenant sigil, concealed far beyond Zovaal’s prison.',
           'Desperate to claim that final key to Zereth Mortis, Zovaal launched colossal Maw chains into the In-Between during the Chains of Domination campaign, dragging Korthia’s shattered stone islands straight onto the rim of the Maw.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Floating ancient sanctuaries, broken causeways, and mossy stone vaults dot the fractured city around Keeper’s Respite, the Vault of Secrets, and the Windswept Aerie—linked directly to Oribos and the Maw’s Desmotaeron approaches.',
+          'Floating ancient sanctuaries, broken causeways, and mossy stone vaults dot the fractured city around Keeper’s Respite, the Vault of Secrets, and the Windswept Aerie, linked directly to Oribos and the Maw’s Desmotaeron approaches.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Tended by surviving Attendants such as Tal-Galan and Archivist Roh-Suir, Korthia became the forward fortress of Death’s Advance—uniting Highlord Bolvar Fordragon, Thrall, Jaina Proudmoore, and all four Covenants.',
+          'Tended by surviving Attendants such as Tal-Galan and Archivist Roh-Suir, Korthia became the forward fortress of Death’s Advance, uniting Highlord Bolvar Fordragon, Thrall, Jaina Proudmoore, and all four Covenants.',
           'Though champions defended Korthia’s relics from Mawsworn sieges, Zovaal’s Dominated pawn Anduin Wrynn still struck through Keeper’s Respite to claim the Primus’s sigil and open the path to Zereth Mortis.',
         ],
       },
@@ -1308,7 +1308,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Concealed beyond the charted realms of the Shadowlands lies Zereth Mortis, one of the foundational cosmic workshops sculpted by the First Ones to manufacture the machinery of Death. Here, geometric automa weave landscapes, test prototypes of the afterlives, and maintain the Sepulcher of the First Ones—the sacred vault containing the Forge of Afterlives and secret cosmic links to Azeroth’s slumbering world-soul.',
+          'Concealed beyond the charted realms of the Shadowlands lies Zereth Mortis, one of the foundational cosmic workshops sculpted by the First Ones to manufacture the machinery of Death. Here, geometric automa weave landscapes, test prototypes of the afterlives, and maintain the Sepulcher of the First Ones, the sacred vault containing the Forge of Afterlives and secret cosmic links to Azeroth’s slumbering world-soul.',
           'When Zovaal tore open a waystone with the Eternal Ones’ five sigils, Azeroth’s champions and the four Covenants pursued him across the threshold to stop him from seizing the Machine of Origination and unmaking all cosmic creation.',
         ],
       },
@@ -1328,7 +1328,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Firim’s research notebooks reveal that Zereth Mortis is only one of several cosmic "Zereths" forged for Light, Void, Order, Disorder, and Life—pointing to an underlying Progenitor geometry older than even the Titan Pantheon.',
+          'Firim’s research notebooks reveal that Zereth Mortis is only one of several cosmic "Zereths" forged for Light, Void, Order, Disorder, and Life, pointing to an underlying Progenitor geometry older than even the Titan Pantheon.',
         ],
       },
     ],
@@ -1346,20 +1346,20 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Endless primeval forests, emerald seas, and mirrored valleys span the Dream’s echo of primordial Kalimdor, anchored physically to Azeroth through Great Trees—Nordrassil, Teldrassil, Shaladrassil, and the portals of Duskwood, Feralas, Ashenvale, and the Hinterlands—as well as the Ancient Bough off the Ohn’ahran Plains.',
+          'Endless primeval forests, emerald seas, and mirrored valleys span the Dream’s echo of primordial Kalimdor, anchored physically to Azeroth through Great Trees (Nordrassil, Teldrassil, Shaladrassil, and the portals of Duskwood, Feralas, Ashenvale, and the Hinterlands), as well as the Ancient Bough off the Ohn’ahran Plains.',
           'At its deepest mythic heart lies the Rift of Aln, an abyssal fissure where nightmare energies once bled straight into waking reality.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Ysera, Merithra, Cenarius, Remulos, and Wild Gods wander the Dream beside the sleeping spirits of Cenarion druids. Long haunted by the Emerald Nightmare—planted when Yogg-Saron’s tendrils pierced Vordrassil’s roots and championed by Nightmare Lord Xavius and Il’gynoth—the Dream endured centuries of corruption until heroes purged the Nightmare during Legion.',
+          'Ysera, Merithra, Cenarius, Remulos, and Wild Gods wander the Dream beside the sleeping spirits of Cenarion druids. Long haunted by the Emerald Nightmare, planted when Yogg-Saron’s tendrils pierced Vordrassil’s roots and championed by Nightmare Lord Xavius and Il’gynoth, the Dream endured centuries of corruption until heroes purged the Nightmare during Legion.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'From shielding sleeping druids during the War of the Ancients to sheltering the nascent seed of Amirdrassil during the Dragonflight era, the Emerald Dream remains Azeroth’s living spiritual counterpart—preserving the possibility of renewal even when the physical world burns.',
+          'From shielding sleeping druids during the War of the Ancients to sheltering the nascent seed of Amirdrassil during the Dragonflight era, the Emerald Dream remains Azeroth’s living spiritual counterpart, preserving the possibility of renewal even when the physical world burns.',
         ],
       },
     ],
@@ -1383,7 +1383,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Aspect Merithra led the Dream Wardens alongside Tyrande Whisperwind, Shandris Feathermoon, Cenarius, Dryads, Keepers of the Grove, and the newly awakened somnowl loa Q’onzu—while Vyranoth joined Dragon Aspects Alexstrasza, Kalecgos, Nozdormu, and Wrathion to break Fyrakk’s siege.',
+          'Aspect Merithra led the Dream Wardens alongside Tyrande Whisperwind, Shandris Feathermoon, Cenarius, Dryads, Keepers of the Grove, and the newly awakened somnowl loa Q’onzu, while Vyranoth joined Dragon Aspects Alexstrasza, Kalecgos, Nozdormu, and Wrathion to break Fyrakk’s siege.',
           'Sustained by Emerald Bounty blooms and the Superbloom ritual, defenders routed the Firelands invaders so Amirdrassil could pass safely into waking Azeroth as a new home for the night elves.',
         ],
       },
@@ -1419,7 +1419,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Cracked obsidian earth, smoldering embers, and fiery elemental rifts set the Scorching Chasm starkly apart from surrounding green canopies—demonstrating directly across the northern Dream border the cindered ruin Fyrakk and Smolderon sought to bring upon Amirdrassil itself.',
+          'Cracked obsidian earth, smoldering embers, and fiery elemental rifts set the Scorching Chasm starkly apart from surrounding green canopies, demonstrating directly across the northern Dream border the cindered ruin Fyrakk and Smolderon sought to bring upon Amirdrassil itself.',
         ],
       },
     ],
@@ -1436,7 +1436,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Luminous emerald waterfalls, radiant crystal-lit boughs, and fortified encampments surround the monumental gateway into the Amirdrassil, the Dream’s Hope raid—linking outer groves directly to the battle for the tree’s inner chambers.',
+          'Luminous emerald waterfalls, radiant crystal-lit boughs, and fortified encampments surround the monumental gateway into the Amirdrassil, the Dream’s Hope raid, linking outer groves directly to the battle for the tree’s inner chambers.',
         ],
       },
       {
@@ -1453,7 +1453,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Long standing as the green dragonflight’s ancestral seat within the Emerald Dream, the Eye of Ysera served for millennia as the tranquil watchtower from which Ysera and her brood monitored Azeroth’s slumbering spirits and guarded against corruption. During the Dragonflight era, Ysera returned briefly from Ardenweald—at the cost of Malfurion Stormrage taking her place in repose—to guide her daughter Merithra as the green flight’s new Aspect.',
+          'Long standing as the green dragonflight’s ancestral seat within the Emerald Dream, the Eye of Ysera served for millennia as the tranquil watchtower from which Ysera and her brood monitored Azeroth’s slumbering spirits and guarded against corruption. During the Dragonflight era, Ysera returned briefly from Ardenweald, at the cost of Malfurion Stormrage taking her place in repose, to guide her daughter Merithra as the green flight’s new Aspect.',
         ],
       },
       {
@@ -1499,7 +1499,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Across these highlands, Shandris Feathermoon and Lilian Voss led Dream Wardens in tracking down lingering Druids of the Flame—confronting zealots including Solarys Thorngale and Thaeldus—to secure the vital central ridges linking eastern outposts to the Wellspring of Life.',
+          'Across these highlands, Shandris Feathermoon and Lilian Voss led Dream Wardens in tracking down lingering Druids of the Flame, confronting zealots including Solarys Thorngale and Thaeldus, to secure the vital central ridges linking eastern outposts to the Wellspring of Life.',
         ],
       },
     ],
@@ -1522,7 +1522,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Supported by all five Dragon Aspects—and blessed directly by Azeroth’s slumbering World-Soul—heroes struck down Keeper of the Flame Larodar, Tindral Sageswift, Firelord Smolderon, and Fyrakk the Blazing, enabling Amirdrassil to bloom safely into Azeroth’s waking seas beside Bel’ameth.',
+          'Supported by all five Dragon Aspects, and blessed directly by Azeroth’s slumbering World-Soul, heroes struck down Keeper of the Flame Larodar, Tindral Sageswift, Firelord Smolderon, and Fyrakk the Blazing, enabling Amirdrassil to bloom safely into Azeroth’s waking seas beside Bel’ameth.',
         ],
       },
     ],
@@ -1573,7 +1573,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Within Whorlwing Basin dwells the enigmatic somnowl loa Q’onzu—patron of change and curiosity—who tests Dream Wardens alongside flocks of playful moonkin hatchlings beneath shimmering emerald canopies.',
+          'Within Whorlwing Basin dwells the enigmatic somnowl loa Q’onzu, patron of change and curiosity, who tests Dream Wardens alongside flocks of playful moonkin hatchlings beneath shimmering emerald canopies.',
         ],
       },
     ],
@@ -1585,7 +1585,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Across the Great Dark Beyond once turned K’aresh, an arid yet vibrant world warmed by twin suns named Meter and Ti’meter and populated by the brilliant, arcane-gifted K’areshi. That civilization shattered when the massive Void Lord Dimensius the All-Devouring descended upon the planet, consuming its twin suns and tearing K’aresh open to cosmic void.',
-          'To survive the arcane radiation stripping away their mortal flesh, surviving K’areshi wrapped themselves in enchanted cloth bindings—evolving into the energy-born ethereals and later the cartel-driven brokers scattered across the cosmos.',
+          'To survive the arcane radiation stripping away their mortal flesh, surviving K’areshi wrapped themselves in enchanted cloth bindings, evolving into the energy-born ethereals and later the cartel-driven brokers scattered across the cosmos.',
         ],
       },
       {
@@ -1597,14 +1597,14 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'In The War Within’s Ghosts of K’aresh campaign, Alleria Windrunner and her mentor Locus-Walker returned alongside Azeroth’s heroes—wielding enchanted Reshii Wraps inside Manaforge Omega to stop Nexus-King Salhadaar and the Shadowguard from resurrecting Dimensius.',
+          'In The War Within’s Ghosts of K’aresh campaign, Alleria Windrunner and her mentor Locus-Walker returned alongside Azeroth’s heroes, wielding enchanted Reshii Wraps inside Manaforge Omega to stop Nexus-King Salhadaar and the Shadowguard from resurrecting Dimensius.',
           'Working from Tazavesh, Ve’nari and Hemet Nesingwary Senior also spearheaded Ecological Succession across the barren shards, repopulating Eco-Domes with living flora and fauna.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'High above K’aresh’s fractured horizon gleams an unexplained purple light whose origin remains shrouded in mystery—while ancient threads connecting Xal’atath’s schemes to K’aresh’s fall echo straight into the coming Voidstorm conflict.',
+          'High above K’aresh’s fractured horizon gleams an unexplained purple light whose origin remains shrouded in mystery, while ancient threads connecting Xal’atath’s schemes to K’aresh’s fall echo straight into the coming Voidstorm conflict.',
         ],
       },
     ],
@@ -1615,7 +1615,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Long before travelers first encountered its floating bazaar drifting inside the Shadowlands’ In-Between, Tazavesh had been forged as an ark-city carrying desperate K’areshi refugees away from Dimensius’s destruction. Over ages in the Shadowlands, its broker cartels traded relics from across every plane—until ambitious Cartel boss So’leah orchestrated a multi-realm heist for a First Ones artifact, only to fall within So’leah’s Gambit to adventurers aided by Al’dalil.',
+          'Long before travelers first encountered its floating bazaar drifting inside the Shadowlands’ In-Between, Tazavesh had been forged as an ark-city carrying desperate K’areshi refugees away from Dimensius’s destruction. Over ages in the Shadowlands, its broker cartels traded relics from across every plane, until ambitious Cartel boss So’leah orchestrated a multi-realm heist for a First Ones artifact, only to fall within So’leah’s Gambit to adventurers aided by Al’dalil.',
           'During the Ghosts of K’aresh campaign, Tazavesh physically returned and anchored itself directly onto a fractured shard southeast of Naakroa, linked by portal straight to Dornogal on Azeroth.',
         ],
       },
@@ -1628,7 +1628,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Broker cartels—Al, So, Ta, Ve, Au, and Zo—rub shoulders once more with ethereal visitors and Azerothian champions, while Ve’nari coordinates ecological dome restoration and Locus-Walker and Alleria stage strikes against Manaforge Omega from its gates.',
+          'Broker cartels (Al, So, Ta, Ve, Au, and Zo) rub shoulders once more with ethereal visitors and Azerothian champions, while Ve’nari coordinates ecological dome restoration and Locus-Walker and Alleria stage strikes against Manaforge Omega from its gates.',
         ],
       },
     ],
@@ -1639,7 +1639,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Hidden deep beneath Azeroth’s continents where the colossal roots of the World Trees twine together, Harandar is the ancestral homeland of the haranir—a bioluminescent subterranean people who evolved guarding the living cradle of their slumbering goddess, Azeroth herself.',
+          'Hidden deep beneath Azeroth’s continents where the colossal roots of the World Trees twine together, Harandar is the ancestral homeland of the haranir, a bioluminescent subterranean people who evolved guarding the living cradle of their slumbering goddess, Azeroth herself.',
           'Through secret rootways spanning the world, the haranir watched ages of mortal wars unfold unnoticed above ground until disturbances beneath Khaz Algar and the gathering Midnight assault brought haranir emissaries like Orweyna into Azeroth’s wider struggle.',
         ],
       },
@@ -1652,7 +1652,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Guided by a Council of Elders alongside Orweyna, haranir society balances deep spiritual reverence for the sleeping goddess with fierce martial vigilance. Guarding the Rift of Aln stand the Shul’ka—devoted haranir warriors who ritualistically silence their own spiritual connection to Azeroth’s song so they can slay leaking nightmare aberrations without succumbing to madness.',
+          'Guided by a Council of Elders alongside Orweyna, haranir society balances deep spiritual reverence for the sleeping goddess with fierce martial vigilance. Guarding the Rift of Aln stand the Shul’ka, devoted haranir warriors who ritualistically silence their own spiritual connection to Azeroth’s song so they can slay leaking nightmare aberrations without succumbing to madness.',
         ],
       },
       {
@@ -1669,20 +1669,20 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Drifting amid gleaming clouds inside Skywall—the Elemental Plane of Air—Zephras Isle serves in World of Warcraft: Forever as the ancestral homeland and starting sanctuary of the Skyborne. Blending soaring elven-inspired spires with living elemental wind currents, the island sheltered generations of Skyborne before their champions sailed skyward through Skywall’s rifts to aid Azeroth.',
+          'Drifting amid gleaming clouds inside Skywall, the Elemental Plane of Air, Zephras Isle serves in World of Warcraft: Forever as the ancestral homeland and starting sanctuary of the Skyborne. Blending soaring elven-inspired spires with living elemental wind currents, the island sheltered generations of Skyborne before their champions sailed skyward through Skywall’s rifts to aid Azeroth.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
           'From north to south, travelers follow sunlit cloud-cliff paths beginning in Thendal Village and Thendal Grove, descending through the central highland crossroads of Shen’dar Village before reaching the grand southern city hub and sky-harbor of Valanaar.',
-          'At Valanaar’s edge, two dedicated skycutter berths—the High Order Skydock to the east and Windshaper Skydock to the west—launch airships bound respectively for Dalaran in the Alterac Mountains and Skywatcher Plateau in Mulgore.',
+          'At Valanaar’s edge, two dedicated skycutter berths (the High Order Skydock to the east and Windshaper Skydock to the west) launch airships bound respectively for Dalaran in the Alterac Mountains and Skywatcher Plateau in Mulgore.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Early trials in Thendal pit Skyborne initiates against the menacing Al’Aketh cult, while Shen’dar exposes deep philosophical tension between the elemental Windshaper tradition and the arcane High Order—guiding young Skyborne toward either Horde or Alliance paths as they embark from Valanaar toward Azeroth.',
+          'Early trials in Thendal pit Skyborne initiates against the menacing Al’Aketh cult, while Shen’dar exposes deep philosophical tension between the elemental Windshaper tradition and the arcane High Order, guiding young Skyborne toward either Horde or Alliance paths as they embark from Valanaar toward Azeroth.',
         ],
       },
     ],

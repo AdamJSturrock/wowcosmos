@@ -4,22 +4,22 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'In Warcraft’s cosmology, physical reality—the Great Dark Beyond—emerged from the primordial clash of Light and Void. As their collision ruptured existence, matter spun outward into galaxies of stars and planets while the astral Twisting Nether coalesced along creation’s turbulent margins.',
+          'In Warcraft’s cosmology, physical reality, the Great Dark Beyond, emerged from the primordial clash of Light and Void. As their collision ruptured existence, matter spun outward into galaxies of stars and planets while the astral Twisting Nether coalesced along creation’s turbulent margins.',
           'Deep inside rare planets slumbered nascent Titan world-souls. First to awaken, Aman’Thul rallied the Pantheon to order young worlds until Sargeras uncovered Void-tainted planets, despaired of sparing reality from the Void Lords, and loosed the Burning Legion across the cosmos.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'The Great Dark Beyond spans material stars, moons, comets, and worlds such as Azeroth, Draenor, Argus, and K’aresh, intersected continually by the Six Cosmic Forces—Light, Shadow, Order, Disorder, Life, and Death—as well as overlapping realms from the Emerald Dream and Shadowlands to Outland’s Nether-drifting shards.',
-          'Across these gulfs stretch ancient transit networks—Titan waygates, Legion invasion portals, Broker crossings, and Void rifts—binding distant worlds like Elunaria, Fanlin’Deskor, Nathreza, and Telogrus Rift into one interconnected chart.',
+          'The Great Dark Beyond spans material stars, moons, comets, and worlds such as Azeroth, Draenor, Argus, and K’aresh, intersected continually by the Six Cosmic Forces (Light, Shadow, Order, Disorder, Life, and Death), as well as overlapping realms from the Emerald Dream and Shadowlands to Outland’s Nether-drifting shards.',
+          'Across these gulfs stretch ancient transit networks (Titan waygates, Legion invasion portals, Broker crossings, and Void rifts), binding distant worlds like Elunaria, Fanlin’Deskor, Nathreza, and Telogrus Rift into one interconnected chart.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Colossal powers contend across the stars: the Titan Pantheon and constellars uphold Arcane Order; the naaru and Army of the Light champion Holy Light; the Burning Legion spreads Fel Disorder; and Void Lords like Dimensius hurl Old Gods and devouring hosts into reality.',
-          'Amid those titanic clashes endure mortal and transcendent peoples—from Azeroth’s champions, exiled draenei, and scattered ethereals to Nethersent communities on Nashabor.',
+          'Amid those titanic clashes endure mortal and transcendent peoples, from Azeroth’s champions, exiled draenei, and scattered ethereals to Nethersent communities on Nashabor.',
         ],
       },
       {
@@ -44,7 +44,7 @@ export default {
         heading: 'Geography & Landmarks',
         paragraphs: [
           'Azeroth’s surface is anchored by the Eastern Kingdoms, Kalimdor, Northrend, Pandaria, the Broken Isles, Kul Tiras, Zandalar, and the Dragon Isles ringing the churning Maelstrom. Deep beneath lie subterranean realms including Deepholm, Azj-Kahet, the Ringing Deeps, and crystal-lit Hallowfall linked via Khaz Algar’s Coreway.',
-          'Overhead shine Azeroth’s sun and twin moons—the White Lady and Blue Child—above scars from Deathwing’s Cataclysm and the colossal blade Sargeras plunged into Silithus.',
+          'Overhead shine Azeroth’s sun and twin moons, the White Lady and Blue Child, above scars from Deathwing’s Cataclysm and the colossal blade Sargeras plunged into Silithus.',
         ],
       },
       {
@@ -75,7 +75,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Observed from Kalimdor and the Eastern Kingdoms, the White Lady appears as a vast, luminous silver disc traced by muted lunar mares and cratered plains. Though no mortal expedition has walked its surface in Warcraft’s playable eras, its reflection is ritually captured across Azeroth in sacred moonwells—from Moonglade and Darnassus to Val’sharah and Mount Hyjal.',
+          'Observed from Kalimdor and the Eastern Kingdoms, the White Lady appears as a vast, luminous silver disc traced by muted lunar mares and cratered plains. Though no mortal expedition has walked its surface in Warcraft’s playable eras, its reflection is ritually captured across Azeroth in sacred moonwells, from Moonglade and Darnassus to Val’sharah and Mount Hyjal.',
           'Celestial charts also record the Embrace, an exceedingly rare orbital alignment in which the smaller Blue Child passes directly before or beside the White Lady, bathing Azeroth in heightened lunar light.',
         ],
       },
@@ -83,7 +83,7 @@ export default {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
           'Far from a passive rock, the White Lady reacts visibly to Elune’s interventions in mortal history. During the Legion’s assault on Val’sharah, Elune’s silver beam ascended from the fallen Ysera toward the heavens, cleansing the Nightmare’s taint and raising the green Aspect’s spirit into a dragon-shaped constellation.',
-          'Later, after the burning of Teldrassil, Tyrande Whisperwind invoked the forbidden Night Warrior ritual along Darkshore, turning the White Lady’s face pitch-black with an eerie silver corona—echoing accounts from distant worlds like Fyzandi and proving that the power reflected in Azeroth’s primary moon reaches far beyond a single sky.',
+          'Later, after the burning of Teldrassil, Tyrande Whisperwind invoked the forbidden Night Warrior ritual along Darkshore, turning the White Lady’s face pitch-black with an eerie silver corona, echoing accounts from distant worlds like Fyzandi and proving that the power reflected in Azeroth’s primary moon reaches far beyond a single sky.',
         ],
       },
     ],
@@ -108,8 +108,8 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'For years between the Burning Crusade and Cataclysm eras, the Blue Child mysteriously vanished from Azeroth’s observable skies—an absence originally stemming from skybox revisions that Blizzard later folded into canon through tales of the Blue Child’s cosmic wandering before restoring the moon ahead of Mists of Pandaria.',
-          'Because Elune was revealed in Shadowlands to be the sister of Ardenweald’s Winter Queen—whose realm glows with deep sapphire twilight—the Blue Child’s wanderlust among distant stars continues to fuel scholarly speculation about how Azeroth’s twin moons mirror cosmic bonds between Life and Death.',
+          'For years between the Burning Crusade and Cataclysm eras, the Blue Child mysteriously vanished from Azeroth’s observable skies, an absence originally stemming from skybox revisions that Blizzard later folded into canon through tales of the Blue Child’s cosmic wandering before restoring the moon ahead of Mists of Pandaria.',
+          'Because Elune was revealed in Shadowlands to be the sister of Ardenweald’s Winter Queen, whose realm glows with deep sapphire twilight, the Blue Child’s wanderlust among distant stars continues to fuel scholarly speculation about how Azeroth’s twin moons mirror cosmic bonds between Life and Death.',
         ],
       },
     ],
@@ -121,13 +121,13 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Azeroth’s sun has warmed the planet since its primordial formation, shaping the seasons long before the Black Empire or the arrival of the Titans. Among the shu’halo (tauren), the star is revered as An’she, the right eye of the Earth Mother, severed into the heavens alongside Mu’sha so light and warmth might watch over the world.',
-          'While early tauren traditions centered heavily on Mu’sha and druidism, elder Aponi Brightmane and Tahu Sagewind rediscovered reverence for An’she prior to the Cataclysm, founding the Sunwalkers—tauren paladins and priests who draw Light magic directly through solar devotion rather than the human Church of the Holy Light.',
+          'While early tauren traditions centered heavily on Mu’sha and druidism, elder Aponi Brightmane and Tahu Sagewind rediscovered reverence for An’she prior to the Cataclysm, founding the Sunwalkers, tauren paladins and priests who draw Light magic directly through solar devotion rather than the human Church of the Holy Light.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'The sun holds equally deep meaning across Quel’Thalas, where high elves and blood elves call it Belore (“the Sun” in Thalassian). When Kael’thas Sunstrider renamed his surviving kin the sin’dorei and raised the Sunwell’s memory beside silver-and-gold solar motifs, the sun’s endurance became an emblem of elven survival—celebrated in Silvermoon’s greeting, “Remember the Sunwell” and “Anar’alah belore” (“By the light of the Sun”).',
+          'The sun holds equally deep meaning across Quel’Thalas, where high elves and blood elves call it Belore (“the Sun” in Thalassian). When Kael’thas Sunstrider renamed his surviving kin the sin’dorei and raised the Sunwell’s memory beside silver-and-gold solar motifs, the sun’s endurance became an emblem of elven survival, celebrated in Silvermoon’s greeting, “Remember the Sunwell” and “Anar’alah belore” (“By the light of the Sun”).',
           'Even beneath the earth, the sun enters folklore: in the tale “The Courageous Kobold and the Wickless Candle,” young Twig Whiskersnoot of the Whiskersnoot clan braves dark tunnels and breaks through to the surface, discovering that the mythical eternal flame without wick or wax is the sun itself.',
         ],
       },
@@ -135,7 +135,7 @@ export default {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
           'Unlike stars such as Draenor’s dull crimson sun or the twin suns Meter and Ti’meter once devoured by Dimensius over K’aresh, Azeroth’s sun remains a steady yellow-gold anchor for life across the Great Dark Beyond. Whether An’she’s radiant power represents a natural resonance with the cosmic force of Light or simply the cultural lens through which tauren Sunwalkers attune to Holy magic remains a recurring theological question.',
-          'Across expansions from Wrath of the Lich King through Midnight, Azeroth’s sun continues to serve as a living symbol opposing encroaching Shadow—especially as Quel’Thalas’s Sunwell becomes the focal point of Xal’atath’s Void assault.',
+          'Across expansions from Wrath of the Lich King through Midnight, Azeroth’s sun continues to serve as a living symbol opposing encroaching Shadow, especially as Quel’Thalas’s Sunwell becomes the focal point of Xal’atath’s Void assault.',
         ],
       },
     ],
@@ -167,7 +167,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Elunaria’s name—and its striking resemblance to Elune—has provoked endless curiosity among Azerothian scholars, especially given Eonar’s patronage of the Emerald Dream and Freya’s work with Life. Whether Elunaria was named in honor of the lunar goddess, shaped by Eonar herself as a mirror of primal Life, or linked to Elune’s mysterious cosmic stature remains unanswered in canon.',
+          'Elunaria’s name, and its striking resemblance to Elune, has provoked endless curiosity among Azerothian scholars, especially given Eonar’s patronage of the Emerald Dream and Freya’s work with Life. Whether Elunaria was named in honor of the lunar goddess, shaped by Eonar herself as a mirror of primal Life, or linked to Elune’s mysterious cosmic stature remains unanswered in canon.',
           'Once the defenders at Antorus freed the Pantheon’s captured spirits, Eonar departed Elunaria to rejoin her kin at the Seat of the Pantheon, leaving the quiet sanctuary world behind.',
         ],
       },
@@ -179,8 +179,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Nashabor—translated from Draenic as “Settlement of Blades”—is a distant refuge world in the Great Dark Beyond settled by a splinter community of exiled draenei known as the Nethersent. Separated from Velen’s main exodus aboard the Genedar, these wanderers survived relentless predators and isolation before crossing paths with defectors from the Burning Legion itself.',
-          'Rejecting the crushing cosmic absolutism of Fel, Light, and Void alike, the draenei of Nashabor forged an unlikely alliance with disillusioned Man’ari, Krokul, and sayaad. Together, as Nethersent leader Tul’amar Twice-Exiled recounts, they staged an elaborate ruse to convince the Burning Legion their world had been wiped out—buying generations of quiet autonomy until domanaar raiders from the Voidstorm abducted Nethersent captives for their arenas in Midnight.',
+          'Nashabor (translated from Draenic as “Settlement of Blades”) is a distant refuge world in the Great Dark Beyond settled by a splinter community of exiled draenei known as the Nethersent. Separated from Velen’s main exodus aboard the Genedar, these wanderers survived relentless predators and isolation before crossing paths with defectors from the Burning Legion itself.',
+          'Rejecting the crushing cosmic absolutism of Fel, Light, and Void alike, the draenei of Nashabor forged an unlikely alliance with disillusioned Man’ari, Krokul, and sayaad. Together, as Nethersent leader Tul’amar Twice-Exiled recounts, they staged an elaborate ruse to convince the Burning Legion their world had been wiped out, buying generations of quiet autonomy until domanaar raiders from the Voidstorm abducted Nethersent captives for their arenas in Midnight.',
         ],
       },
       {
@@ -193,8 +193,8 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'The Nethersent stand apart from both the devout draenei of Azuremyst and the Light-forged warriors of the Army of the Light. Alongside Tul’amar Twice-Exiled, former Legion demons who abandoned Sargeras’s crusade live peacefully beside draenei families—even sparing together in traditional eredar martial grappling such as jed’hin.',
-          'This shared culture deliberately sets aside cosmic patrons—viewing naaru such as T’era and the Light with deep wariness—prioritizing community survival and hard-won independence over divine crusades.',
+          'The Nethersent stand apart from both the devout draenei of Azuremyst and the Light-forged warriors of the Army of the Light. Alongside Tul’amar Twice-Exiled, former Legion demons who abandoned Sargeras’s crusade live peacefully beside draenei families, even sparing together in traditional eredar martial grappling such as jed’hin.',
+          'This shared culture deliberately sets aside cosmic patrons, viewing naaru such as T’era and the Light with deep wariness and prioritizing community survival and hard-won independence over divine crusades.',
         ],
       },
     ],
@@ -212,14 +212,14 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'The visited fragment of Xandros consists of a jagged, suspended shelf of dark rock adrift in the violet-green storms of the Twisting Nether. Ruined stone masonry, shattered arches, and hovering fel embers mark where a greater civilization—or Legion outpost—once stood before Mongrethod’s devastation.',
+          'The visited fragment of Xandros consists of a jagged, suspended shelf of dark rock adrift in the violet-green storms of the Twisting Nether. Ruined stone masonry, shattered arches, and hovering fel embers mark where a greater civilization, or Legion outpost, once stood before Mongrethod’s devastation.',
           'Its full planetary history, former mortal inhabitants, and the whereabouts of any other surviving shards remain unrecorded.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'To delay his pursuers on Xandros’s rim, Teron’gor and Gul’dan summoned Mongrethod himself—the very pit lord credited with destroying the world. Facing imminent annihilation, Exarch Maladaar called upon the righteous spirits of Auchindoun to bind Mongrethod in place while Lady Liadrin unleashed a blinding cascade of Light, incinerating the pit lord permanently within the Twisting Nether.',
+          'To delay his pursuers on Xandros’s rim, Teron’gor and Gul’dan summoned Mongrethod himself, the very pit lord credited with destroying the world. Facing imminent annihilation, Exarch Maladaar called upon the righteous spirits of Auchindoun to bind Mongrethod in place while Lady Liadrin unleashed a blinding cascade of Light, incinerating the pit lord permanently within the Twisting Nether.',
           'Though Mongrethod fell at last on the ruin of his own making, the skirmish bought Gul’dan and Teron’gor the moments they needed to slip away back toward Draenor.',
         ],
       },
@@ -232,7 +232,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Niskara is a bleak Burning Legion prison and interrogation world anchored deep within the Twisting Nether, where demons killed outside reality can reform and where high-value captives from countless campaigns are tortured for secrets. Long before the Legion’s third invasion of Azeroth, the High Elf ranger Alleria Windrunner fell into Legion hands after clashing with the Army of the Light over her study of Shadow, and was imprisoned inside Niskara’s dungeons.',
-          'As chronicled in A Thousand Years of War, Alleria’s cell neighbored the enigmatic ethereal Locus-Walker, whose wrappings had been burned away by Legion inquisitors. Guided by Locus-Walker’s whispered Void teachings, Alleria shattered her bindings, slew her inquisitor, and tore open a Void rift to escape—forging the mentorship that later carried Void mastery back to Azeroth.',
+          'As chronicled in A Thousand Years of War, Alleria’s cell neighbored the enigmatic ethereal Locus-Walker, whose wrappings had been burned away by Legion inquisitors. Guided by Locus-Walker’s whispered Void teachings, Alleria shattered her bindings, slew her inquisitor, and tore open a Void rift to escape, forging the mentorship that later carried Void mastery back to Azeroth.',
         ],
       },
       {
@@ -257,21 +257,21 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Dreadscar Rift began as a fortified Burning Legion portal world drifting in the Twisting Nether, commanded by the colossal pit lord Jagganoth as a muster ground and staging base for off-world invasions. Early in the Broken Isles campaign, the Council of the Black Harvest attempted a bold summoning ritual to seize Legion power—only to spring Jagganoth’s waiting trap, leaving most of the Council scattered or imprisoned.',
-          'Reclaiming an artifact of immense potency, the warlock champion returned with surviving allies like Calydus and Ritssyn Flamescowl, slew Jagganoth in his own stronghold, and set his beating fel heart atop the central altar—binding the pit lord’s surviving demonic legions to a new Netherlord and converting Dreadscar Rift into the Warlock Order Hall.',
+          'Dreadscar Rift began as a fortified Burning Legion portal world drifting in the Twisting Nether, commanded by the colossal pit lord Jagganoth as a muster ground and staging base for off-world invasions. Early in the Broken Isles campaign, the Council of the Black Harvest attempted a bold summoning ritual to seize Legion power, only to spring Jagganoth’s waiting trap, leaving most of the Council scattered or imprisoned.',
+          'Reclaiming an artifact of immense potency, the warlock champion returned with surviving allies like Calydus and Ritssyn Flamescowl, slew Jagganoth in his own stronghold, and set his beating fel heart atop the central altar, binding the pit lord’s surviving demonic legions to a new Netherlord and converting Dreadscar Rift into the Warlock Order Hall.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'The Rift forms a jagged floating spire and terraced crater bathed in sulfur smoke and emerald fel lakes beneath a swirling Nether canopy. Dominating the central heights rises the Altar of Dreadscar—where Jagganoth’s heart smolders above the Netherlord’s throne—flanked by demonic summoning circles, fel-forges, imp-tended archives, and a gateway tying directly back to Dalaran’s Underbelly.',
+          'The Rift forms a jagged floating spire and terraced crater bathed in sulfur smoke and emerald fel lakes beneath a swirling Nether canopy. Dominating the central heights rises the Altar of Dreadscar, where Jagganoth’s heart smolders above the Netherlord’s throne, flanked by demonic summoning circles, fel-forges, imp-tended archives, and a gateway tying directly back to Dalaran’s Underbelly.',
           'From a development perspective, the Rift’s floating basalt geometry grew out of terrain originally envisioned for Xerrath during Mists of Pandaria’s cut Green Fire quests, later reimagined and expanded for Legion.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Under the Netherlord’s rule, Dreadscar Rift became an uneasy sanctuary uniting mortal warlocks of the Black Harvest—including Jubeka Shadowbreaker, Zinnin Smythe, and Lulubelle Fizzlebang—with subjugated shivarra, felguard, observers, and Eredar Twins.',
+          'Under the Netherlord’s rule, Dreadscar Rift became an uneasy sanctuary uniting mortal warlocks of the Black Harvest (including Jubeka Shadowbreaker, Zinnin Smythe, and Lulubelle Fizzlebang) with subjugated shivarra, felguard, observers, and Eredar Twins.',
           'From this conquered Legion fortress, the Black Harvest dispatched demonic armies across the Broken Isles and Argus, proving that the Legion’s own Nether infrastructure could be turned cleanly against its makers.',
         ],
       },
@@ -283,8 +283,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Xoroth is a notorious volcanic world deep in the Twisting Nether, famed across Azeroth’s warlock circles as the breeding ground of dreadsteeds and wrathsteeds. Rather than submitting willingly when Sargeras’s emissaries arrived, Xoroth’s fierce inhabitants resisted until the Burning Legion annihilated neighboring Xerrath as a grim object lesson—forcing Xoroth into servitude as a demonic cavalry forge and vanguard bastion.',
-          'During the Classic era, mortal warlocks forged rituals—using Xorothian glyphs, J’eevee’s Jar, the Wheel of the Black March, and the Bell of Dethmoora inside Dire Maul’s ruins—to pierce the Nether and wrest Xorothian dreadsteeds from Lord Hel’nurath. Generations later, Xoroth’s fiery armies marched directly through Portal Keeper Hasabel’s gateways inside Antorus.',
+          'Xoroth is a notorious volcanic world deep in the Twisting Nether, famed across Azeroth’s warlock circles as the breeding ground of dreadsteeds and wrathsteeds. Rather than submitting willingly when Sargeras’s emissaries arrived, Xoroth’s fierce inhabitants resisted until the Burning Legion annihilated neighboring Xerrath as a grim object lesson, forcing Xoroth into servitude as a demonic cavalry forge and vanguard bastion.',
+          'During the Classic era, mortal warlocks forged rituals (using Xorothian glyphs, J’eevee’s Jar, the Wheel of the Black March, and the Bell of Dethmoora inside Dire Maul’s ruins) to pierce the Nether and wrest Xorothian dreadsteeds from Lord Hel’nurath. Generations later, Xoroth’s fiery armies marched directly through Portal Keeper Hasabel’s gateways inside Antorus.',
         ],
       },
       {
@@ -297,7 +297,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Native dreadsteeds and the more ferocious wrathsteeds—clad in jagged Legion plate—serve as prized mounts for warlocks and dreadlords alike; in Legion, Black Harvest champions raided across portals to tame the coveted Wrathsteed of Xoroth.',
+          'Native dreadsteeds and the more ferocious wrathsteeds, clad in jagged Legion plate, serve as prized mounts for warlocks and dreadlords alike; in Legion, Black Harvest champions raided across portals to tame the coveted Wrathsteed of Xoroth.',
           'Within Antorus, Vulcanar commanded Xoroth’s fiery vanguard through Hasabel’s portal, hurling unstable infernal flames across the Nexus until Azeroth’s champions extinguished him and collapsed his fiery bridge back to the scorched world.',
         ],
       },
@@ -340,7 +340,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'In Mists of Pandaria’s “Pursuing the Black Harvest” questline, the Sealed Tome of the Lost Legion—later known as the Codex of Xerrath—pointed warlocks toward the fel green-fire mastery forged amid Legion ruins, though the planned excursion to Xerrath itself was ultimately cut before release and its floating stone geometry later adapted into Legion’s Dreadscar Rift.',
+          'In Mists of Pandaria’s “Pursuing the Black Harvest” questline, the Sealed Tome of the Lost Legion, later known as the Codex of Xerrath, pointed warlocks toward the fel green-fire mastery forged amid Legion ruins, though the planned excursion to Xerrath itself was ultimately cut before release and its floating stone geometry later adapted into Legion’s Dreadscar Rift.',
           'Because no expedition has walked Xerrath’s surviving fragments in-game, its original peoples, terrain, and exact celestial placement remain among the Great Dark Beyond’s lost casualties.',
         ],
       },
@@ -352,20 +352,20 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Fyzandi was a serene, distant world in the Great Dark Beyond—home to the devoted companions Thiernax and Qadarin—before an Old God plunged down from the stars like a living meteor. Its catastrophic impact wiped out an entire kingdom overnight, gouging a corrupted wasteland straight through the planet’s heart.',
+          'Fyzandi was a serene, distant world in the Great Dark Beyond, home to the devoted companions Thiernax and Qadarin, before an Old God plunged down from the stars like a living meteor. Its catastrophic impact wiped out an entire kingdom overnight, gouging a corrupted wasteland straight through the planet’s heart.',
           'What followed became known to its survivors as the Endless War. For generations, Fyzandi’s peoples fought a grueling battle against Void abominations spawned from the crater until Thiernax, desperate to save his homeland, underwent the forbidden Night Warrior ritual of Elune. Armed with midnight wrath, Thiernax helped strike down the Old God, though the Void’s lingering taint persisted in the ruined earth while the ritual’s unbearable fury claimed his mortal life.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Qadarin fondly remembers Fyzandi as a vast, green realm of sweeping forests, towering mountain ranges, and quiet, windswept plains prior to the Old God’s strike. After the cataclysm, a stark scar dominated the landscape around the impact site—a blighted wasteland surrounding the dead kingdom’s ruins where Void whispers clung long after the Old God perished.',
+          'Qadarin fondly remembers Fyzandi as a vast, green realm of sweeping forests, towering mountain ranges, and quiet, windswept plains prior to the Old God’s strike. After the cataclysm, a stark scar dominated the landscape around the impact site: a blighted wasteland surrounding the dead kingdom’s ruins where Void whispers clung long after the Old God perished.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Thiernax and Qadarin—whose souls reunited in Ardenweald during the Shadowlands campaign—stand as the only named natives of Fyzandi in Warcraft’s records. Helping Tyrande Whisperwind wrestle with the Night Warrior’s curse, Thiernax and Qadarin shared how mortals on distant worlds also answered Elune’s silver call.',
+          'Thiernax and Qadarin, whose souls reunited in Ardenweald during the Shadowlands campaign, stand as the only named natives of Fyzandi in Warcraft’s records. Helping Tyrande Whisperwind wrestle with the Night Warrior’s curse, Thiernax and Qadarin shared how mortals on distant worlds also answered Elune’s silver call.',
           'Their survival in Ardenweald confirms that Elune’s covenant with Life and the Night Warrior spans multiple worlds across the Great Dark Beyond, though Fyzandi’s modern condition remains unrecorded.',
         ],
       },
@@ -377,7 +377,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Known thereafter among demons as the Doom World, Nihilam stands as the tragic site of the greatest clash in early cosmic history. After Sargeras shattered Mardum and unleashed the Burning Legion—slaying Aggramar’s watcher and fracturing Taeshalach in their initial skirmish—the full Titan Pantheon marched to confront their fallen brother near Nihilam, still hoping to turn him back with news of Azeroth’s astonishing world-soul.',
+          'Known thereafter among demons as the Doom World, Nihilam stands as the tragic site of the greatest clash in early cosmic history. After Sargeras shattered Mardum and unleashed the Burning Legion, slaying Aggramar’s watcher and fracturing Taeshalach in their initial skirmish, the full Titan Pantheon marched to confront their fallen brother near Nihilam, still hoping to turn him back with news of Azeroth’s astonishing world-soul.',
           'Rather than repenting, Sargeras struck down Aggramar in front of his horrified kin and summoned a cataclysmic storm of fel fire. The blast tore across Nihilam and obliterated the Pantheon’s colossal physical forms, though Norgannon wove a desperate arcane ward to preserve their spirits and fling them across the stars toward Azeroth’s keepers.',
         ],
       },
@@ -390,7 +390,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Following the Pantheon’s fall, Nihilam lingered in demonic lore as a grim monument to Sargeras’s victory—referenced during the War of the Ancients flashback “Ravencrest’s Legacy,” where legions poured toward Azeroth from Nihilam’s dark skies, and in warlock incantations such as Embers of Nihilam.',
+          'Following the Pantheon’s fall, Nihilam lingered in demonic lore as a grim monument to Sargeras’s victory, referenced during the War of the Ancients flashback “Ravencrest’s Legacy,” where legions poured toward Azeroth from Nihilam’s dark skies, and in warlock incantations such as Embers of Nihilam.',
           'Though the Pantheon’s spirits were eventually restored at Antorus and Sargeras bound at the Seat of the Pantheon, Nihilam itself remains unvisited in modern eras, drifting silently across the Great Dark Beyond as a scarred memorial to the day cosmic order broke.',
         ],
       },
@@ -402,7 +402,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Centralis was once a defiant mortal world in an uncharted corner of the cosmos whose fierce defenders withstood wave after wave of the Burning Legion far longer than most conquered planets. Growing impatient with the protracted siege, Kil’jaeden the Deceiver armed the dreadguard commander Gorelix with the vampiric axe Maw of the Damned—forged by the nathrezim lord Netrezaar—and dispatched him to break Centralis completely.',
+          'Centralis was once a defiant mortal world in an uncharted corner of the cosmos whose fierce defenders withstood wave after wave of the Burning Legion far longer than most conquered planets. Growing impatient with the protracted siege, Kil’jaeden the Deceiver armed the dreadguard commander Gorelix with the vampiric axe Maw of the Damned, forged by the nathrezim lord Netrezaar, and dispatched him to break Centralis completely.',
           'Cutting down champions and entire armies alike, Gorelix drank the life essence of Centralis’s defenders until not a single heartbeat endured on the planet, leaving it an empty corpse-world.',
         ],
       },
@@ -420,8 +420,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Before the Burning Legion descended upon Navane, its intelligent mortal peoples had spent generations locked in bitter territorial and cultural rivalries. Facing total annihilation from the stars, those wary neighbors set aside ancient grudges and forged a combined defensive coalition—an alliance resilient enough to force the Legion into covert subversion.',
-          'Rather than meeting that united front in open battle, the dreadlord Kathra’natir slipped behind their lines bearing the cursed runeblade Apocalypse. Seeding rumors, paranoia, and false accusations of betrayal, Kathra’natir let Apocalypse’s shadow magic inflame old hatreds until Navane’s defenders slaughtered one another in a single, catastrophic night of civil bloodshed—handing an empty victory to the waiting Legion.',
+          'Before the Burning Legion descended upon Navane, its intelligent mortal peoples had spent generations locked in bitter territorial and cultural rivalries. Facing total annihilation from the stars, those wary neighbors set aside ancient grudges and forged a combined defensive coalition, an alliance resilient enough to force the Legion into covert subversion.',
+          'Rather than meeting that united front in open battle, the dreadlord Kathra’natir slipped behind their lines bearing the cursed runeblade Apocalypse. Seeding rumors, paranoia, and false accusations of betrayal, Kathra’natir let Apocalypse’s shadow magic inflame old hatreds until Navane’s defenders slaughtered one another in a single, catastrophic night of civil bloodshed, handing an empty victory to the waiting Legion.',
         ],
       },
       {
@@ -438,14 +438,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Long ago in the Great Dark Beyond, the distant world of Karkora fell under the terrifying shadow of Dimensius the All-Devouring—the same Void Lord who shattered K’aresh and threatened to swallow whole star systems. As encroaching Void energies closed around Karkora’s mortal inhabitants, the benevolent naaru T’uure chose the ultimate sacrifice to spare them.',
+          'Long ago in the Great Dark Beyond, the distant world of Karkora fell under the terrifying shadow of Dimensius the All-Devouring, the same Void Lord who shattered K’aresh and threatened to swallow whole star systems. As encroaching Void energies closed around Karkora’s mortal inhabitants, the benevolent naaru T’uure chose the ultimate sacrifice to spare them.',
           'Releasing every ounce of its luminous essence in a blinding cosmic nova, T’uure shattered its own crystalline form to banish Dimensius from Karkora, saving the world’s peoples from utter consumption at the cost of its own wholeness.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Recorded in the Conclave’s sacred text Word of the Conclave at Netherlight Temple, T’uure’s intervention preserved Karkora’s mortal peoples—though their names, culture, and subsequent history remain outside Azeroth’s archives. Shards of T’uure’s shattered core were later recovered by Velen’s draenei and fashioned into the staff T’uure, Beacon of the Naaru, carrying Karkora’s miracle onward to Shar’gel and eventually Azeroth.',
+          'Recorded in the Conclave’s sacred text Word of the Conclave at Netherlight Temple, T’uure’s intervention preserved Karkora’s mortal peoples, though their names, culture, and subsequent history remain outside Azeroth’s archives. Shards of T’uure’s shattered core were later recovered by Velen’s draenei and fashioned into the staff T’uure, Beacon of the Naaru, carrying Karkora’s miracle onward to Shar’gel and eventually Azeroth.',
         ],
       },
     ],
@@ -457,7 +457,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'During the draenei’s twenty-five-thousand-year flight across the Great Dark Beyond aboard the dimensional vessel Genedar, Prophet Velen’s weary exiles descended upon the world of Shar’gel believing they had finally found a safe haven beyond the Burning Legion’s reach. Unknown to them, Kil’jaeden’s tireless hunters had anticipated their course and prepared a devastating ambush across the landing ground.',
-          'Caught exposed in unfamiliar terrain, the draenei faced extinction until the heroic priestess Askara raised a salvaged shard of the naaru T’uure—unleashing radiant cascades of Holy Light that blinded the demonic vanguard and held open an escape corridor.',
+          'Caught exposed in unfamiliar terrain, the draenei faced extinction until the heroic priestess Askara raised a salvaged shard of the naaru T’uure, unleashing radiant cascades of Holy Light that blinded the demonic vanguard and held open an escape corridor.',
         ],
       },
       {
@@ -474,8 +474,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'According to the Shadowlands chronicle Hands of Defiance: A Chronicle of Woe, the distant world of Kerxan was once dominated by four tyrannical giant rulers—Bahmethra, Hrestimorak, Salaranga, and Nilganihmaht. Rather than ruling in concert, the quartet waged relentless, ruinous campaigns against one another for supremacy, bleeding their subjects and shattering their world’s armies.',
-          'When the Burning Legion finally descended upon Kerxan, the exhausted giants found their defenses hollowed out by centuries of internal strife. The Legion swiftly overran the planet and executed its four rulers, whose cursed legacy—remembered later in items like the Scepter of Kerxan and the diabolist warlock art Cruelty of Kerxan—even echoed into the Maw through severed giant hands bearing their names.',
+          'According to the Shadowlands chronicle Hands of Defiance: A Chronicle of Woe, the distant world of Kerxan was once dominated by four tyrannical giant rulers: Bahmethra, Hrestimorak, Salaranga, and Nilganihmaht. Rather than ruling in concert, the quartet waged relentless, ruinous campaigns against one another for supremacy, bleeding their subjects and shattering their world’s armies.',
+          'When the Burning Legion finally descended upon Kerxan, the exhausted giants found their defenses hollowed out by centuries of internal strife. The Legion swiftly overran the planet and executed its four rulers, whose cursed legacy, remembered later in items like the Scepter of Kerxan and the diabolist warlock art Cruelty of Kerxan, even echoed into the Maw through severed giant hands bearing their names.',
         ],
       },
       {
@@ -510,7 +510,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Frachtorn is an ancient battlefield remembered in Titans Lorewalking (“The War Unending”), capturing a fateful turning point in the Pantheon’s early struggle against the Void. Long before Sargeras shattered Mardum and forged the Burning Legion, Sargeras and Aggramar fought side by side upon Frachtorn alongside a host of constellars—including Olviron the Sentinel—to repel a massive Void incursion tearing across the planet.',
+          'Frachtorn is an ancient battlefield remembered in Titans Lorewalking (“The War Unending”), capturing a fateful turning point in the Pantheon’s early struggle against the Void. Long before Sargeras shattered Mardum and forged the Burning Legion, Sargeras and Aggramar fought side by side upon Frachtorn alongside a host of constellars, including Olviron the Sentinel, to repel a massive Void incursion tearing across the planet.',
           'Amid the grueling, unceasing struggle against endless shadow horrors, Sargeras grew weary of a war without end and confided to Aggramar the fateful secret: he had already cleaved a Void-corrupted world-soul apart rather than allow it to awaken as a Dark Titan.',
         ],
       },
@@ -551,7 +551,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Channeling Winds of Kareth through the Riftworld Codex restores vitality to wounded champions—suggesting a world shaped by living, restorative currents, though nothing of its atmosphere is verified. Its star system, terrain, inhabitants, and whether it shares any connection with distant K’aresh remain completely unknown.',
+          'Channeling Winds of Kareth through the Riftworld Codex restores vitality to wounded champions, suggesting a world shaped by living, restorative currents, though nothing of its atmosphere is verified. Its star system, terrain, inhabitants, and whether it shares any connection with distant K’aresh remain completely unknown.',
         ],
       },
     ],
@@ -580,7 +580,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'While patrolling the far reaches of the Great Dark Beyond as the Pantheon’s champion, Sargeras uncovered a remote, unnamed planet whose nascent world-soul had been utterly infested by Old Gods dispatched by the Void Lords. Capturing and interrogating the dreadlords lurking atop its crust, Sargeras learned the Void’s grand scheme: to twist a sleeping titan into an unstoppable Dark Titan capable of consuming all reality.',
-          'Overwhelmed by dread and fury, Sargeras drew his colossal blade and cleaved the entire world cleanly in two, annihilating both the parasitic Old Gods and the slumbering world-soul within—an unprecedented slaughter that fractured his bond with the Pantheon forever.',
+          'Overwhelmed by dread and fury, Sargeras drew his colossal blade and cleaved the entire world cleanly in two, annihilating both the parasitic Old Gods and the slumbering world-soul within, an unprecedented slaughter that fractured his bond with the Pantheon forever.',
         ],
       },
       {
@@ -597,14 +597,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Far across the Great Dark Beyond stood the unnamed homeworld of the aldrachi—a fiercely proud, martial civilization whose warriors forged soul-drinking weapons and cut down hundreds of Burning Legion demons apiece when Sargeras’s armies invaded. Impressed by their ferocity, Sargeras personally offered the aldrachi a place of honor within his Legion.',
-          'Led by King Toranaar the Indomitable, the aldrachi refused subjugation. Choosing defiance, Toranaar engaged Sargeras in single combat and achieved the nearly impossible—inflicting a physical wound upon the Dark Titan himself before Sargeras slew him and ordered the entire world consumed in fel flame.',
+          'Far across the Great Dark Beyond stood the unnamed homeworld of the aldrachi, a fiercely proud, martial civilization whose warriors forged soul-drinking weapons and cut down hundreds of Burning Legion demons apiece when Sargeras’s armies invaded. Impressed by their ferocity, Sargeras personally offered the aldrachi a place of honor within his Legion.',
+          'Led by King Toranaar the Indomitable, the aldrachi refused subjugation. Choosing defiance, Toranaar engaged Sargeras in single combat and achieved the nearly impossible: inflicting a physical wound upon the Dark Titan himself before Sargeras slew him and ordered the entire world consumed in fel flame.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Though Sargeras burned their cities and left their planet a cinder, Toranaar’s legendary Aldrachi Warblades survived. Kil’jaeden preserved them for millennia as a trophy honoring the lone mortal champion who had drawn Sargeras’s blood, before Vengeance Demon Hunters of the Illidari reclaimed the warblades during Legion—keeping the memory of the unnamed aldrachi world alive even though its name and geography were lost to ash.',
+          'Though Sargeras burned their cities and left their planet a cinder, Toranaar’s legendary Aldrachi Warblades survived. Kil’jaeden preserved them for millennia as a trophy honoring the lone mortal champion who had drawn Sargeras’s blood, before Vengeance Demon Hunters of the Illidari reclaimed the warblades during Legion, keeping the memory of the unnamed aldrachi world alive even though its name and geography were lost to ash.',
         ],
       },
     ],
@@ -672,7 +672,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'In Aliothe’s bittersweet memories, her lost home featured sweeping verdant forests and sparkling seas teeming with natural life—before Legion bombardments burned the groves to ash and boiled the oceans away. Neither the planet’s true name nor whether any mortal life endured its scorching has ever been recorded.',
+          'In Aliothe’s bittersweet memories, her lost home featured sweeping verdant forests and sparkling seas teeming with natural life, before Legion bombardments burned the groves to ash and boiled the oceans away. Neither the planet’s true name nor whether any mortal life endured its scorching has ever been recorded.',
         ],
       },
     ],
@@ -689,7 +689,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Irik-tu’s account stunned Al’firim because its native ecosystem and existence operated without anima as the Shadowlands understood it—suggesting mortal realms whose fundamental rules diverged sharply from Azeroth’s. Later in Zereth Mortis, the hidden Shade of Irik-tu revealed it had subtly guided Firim’s thoughts, deepening the mystery surrounding both its vanished planet and its true nature.',
+          'Irik-tu’s account stunned Al’firim because its native ecosystem and existence operated without anima as the Shadowlands understood it, suggesting mortal realms whose fundamental rules diverged sharply from Azeroth’s. Later in Zereth Mortis, the hidden Shade of Irik-tu revealed it had subtly guided Firim’s thoughts, deepening the mystery surrounding both its vanished planet and its true nature.',
         ],
       },
     ],
@@ -701,7 +701,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'The Maldraxxi operative Khaliiq of the House of Eyes once lived upon a distant world in the Great Dark Beyond. Speaking with Azeroth’s champion in Shadowlands, she revealed that her people had originally migrated there from elsewhere before building a great city she swore to protect.',
-          'When catastrophe struck that city, Khaliiq called upon Elune and underwent the Night Warrior rite—sharing the same lethal lunar burden borne by Thiernax on Fyzandi and Tyrande Whisperwind on Azeroth.',
+          'When catastrophe struck that city, Khaliiq called upon Elune and underwent the Night Warrior rite, sharing the same lethal lunar burden borne by Thiernax on Fyzandi and Tyrande Whisperwind on Azeroth.',
         ],
       },
       {
@@ -718,7 +718,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'According to The Codex of Blood found inside the Shadow Labyrinth of Auchindoun, reckless spellcasters on an unnamed distant world once uncovered rituals to summon Murmur—a primordial essence of sound born at the dawn of the cosmos, whose mere whispers shatter matter and erase reality.',
+          'According to The Codex of Blood found inside the Shadow Labyrinth of Auchindoun, reckless spellcasters on an unnamed distant world once uncovered rituals to summon Murmur, a primordial essence of sound born at the dawn of the cosmos, whose mere whispers shatter matter and erase reality.',
           'Unable to bind the incomprehensible entity they had called forth, the summoners triggered an instantaneous cataclysm. As the Codex grimly records, Murmur alone survived the obliteration of their entire planet.',
         ],
       },
@@ -811,7 +811,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Subtlety rogues of the Uncrowned who pierced Akaari’s portal during Legion glimpsed only the grim iron battlements and subterranean cells of Shadowgore Citadel clinging to dark rock beneath Nether clouds. What civilization may once have inhabited the dead world—or how it perished—remains completely unrecorded.',
+          'Subtlety rogues of the Uncrowned who pierced Akaari’s portal during Legion glimpsed only the grim iron battlements and subterranean cells of Shadowgore Citadel clinging to dark rock beneath Nether clouds. What civilization may once have inhabited the dead world, or how it perished, remains completely unrecorded.',
         ],
       },
     ],
@@ -828,7 +828,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'The unexpected encounter offered one of the earliest direct glimpses of the Void’s willingness to ambush Burning Legion outposts across the cosmos—and underscored Alleria’s growing sensitivity to Shadow whispers. The prison world’s true name, coordinates, and original captives remain unrecorded.',
+          'The unexpected encounter offered one of the earliest direct glimpses of the Void’s willingness to ambush Burning Legion outposts across the cosmos, and underscored Alleria’s growing sensitivity to Shadow whispers. The prison world’s true name, coordinates, and original captives remain unrecorded.',
         ],
       },
     ],
@@ -840,7 +840,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Chronicle Volume I records that immediately after shattering Mardum and unleashing his newly formed Burning Legion, Sargeras descended upon this unnamed planet as the very first target of his Burning Crusade. Its flourishing mortal civilizations were extinguished swiftly beneath overwhelming demonic fire.',
-          'Before departing, Sargeras personally confronted and slew the guardian constellar appointed by the Pantheon to watch over the world—triggering Aggramar’s horrified intervention and shattering their brotherhood forever.',
+          'Before departing, Sargeras personally confronted and slew the guardian constellar appointed by the Pantheon to watch over the world, triggering Aggramar’s horrified intervention and shattering their brotherhood forever.',
         ],
       },
       {
@@ -880,7 +880,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'The battle takes place atop an exposed, jagged stone platform hovering amid swirling Nether clouds, battered by infernal meteors, Tormenting Eyes, and Nether Horrors—yet nourished periodically by Velen’s protective Holy Wards. Whether this floating bastion forms part of a larger broken planet or an artificial dreadlord redoubt remains uncharted.',
+          'The battle takes place atop an exposed, jagged stone platform hovering amid swirling Nether clouds, battered by infernal meteors, Tormenting Eyes, and Nether Horrors, yet nourished periodically by Velen’s protective Holy Wards. Whether this floating bastion forms part of a larger broken planet or an artificial dreadlord redoubt remains uncharted.',
         ],
       },
     ],
@@ -898,7 +898,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'The sanctuary sits inside a lush, cliff-rimmed amphitheater fed by shimmering streams, ancient roots, and floating blossom-lined ledges. Three distinct winding paths—upper, middle, and lower terraces—converge toward Eonar’s luminous spirit resting beneath an enormous flowering canopy, while arcane surge currents carry defenders swiftly between tiered cliffs.',
+          'The sanctuary sits inside a lush, cliff-rimmed amphitheater fed by shimmering streams, ancient roots, and floating blossom-lined ledges. Three distinct winding paths (upper, middle, and lower terraces) converge toward Eonar’s luminous spirit resting beneath an enormous flowering canopy, while arcane surge currents carry defenders swiftly between tiered cliffs.',
           'High overhead during the Antorus assault loomed the Paraxis, casting harsh fel-green searchlights down across the untouched emerald foliage, waterfall pools, and ancient blossoms.',
         ],
       },
@@ -923,14 +923,14 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'The Seat forms an immense circular platform of carved alabaster, obsidian inlays, and radiant Titan runes suspended inside an awe-inspiring starfield of swirling golden and azure nebulae. Seven colossal marble thrones ring the rim of the dais—matching Aman’Thul, Eonar, Norgannon, Khaz’goroth, Golganneth, Aggramar, and the empty seat once reserved for Sargeras.',
+          'The Seat forms an immense circular platform of carved alabaster, obsidian inlays, and radiant Titan runes suspended inside an awe-inspiring starfield of swirling golden and azure nebulae. Seven colossal marble thrones ring the rim of the dais, matching Aman’Thul, Eonar, Norgannon, Khaz’goroth, Golganneth, Aggramar, and the empty seat once reserved for Sargeras.',
           'High in the distance, cosmic streams weave around the dais like living constellations, emphasizing the Seat’s nature as a chamber standing astride the very fabric of reality.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Upon this dais unfolded the decisive battle of Legion: aided by the revitalized blessings of the Pantheon, Azeroth’s champions slew Argus the Unmaker, severing the Burning Legion’s soul-engine of demonic rebirth. With their last reserve of combined power—augmented by the lingering spark of Argus’s defeat—the Titans tore Sargeras’s colossal spirit away from Azeroth just after his sword pierced Silithus, binding him inside the Seat while Illidan Stormrage remained behind as his eternal jailer.',
+          'Upon this dais unfolded the decisive battle of Legion: aided by the revitalized blessings of the Pantheon, Azeroth’s champions slew Argus the Unmaker, severing the Burning Legion’s soul-engine of demonic rebirth. With their last reserve of combined power, augmented by the lingering spark of Argus’s defeat, the Titans tore Sargeras’s colossal spirit away from Azeroth just after his sword pierced Silithus, binding him inside the Seat while Illidan Stormrage remained behind as his eternal jailer.',
           'Since that day, the Seat of the Pantheon stands silent and watchful at the edge of the cosmos, holding both the fallen Dark Titan and his relentless hunter in endless vigil.',
         ],
       },
@@ -943,20 +943,20 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Constructed long ago by the draenei inside the turbulent borderlands of the Twisting Nether, Netherlight Temple originally functioned as an isolated containment sanctum and research vault dedicated to studying the darkened naaru Saa’ra. When Saa’ra succumbed to the Void state known as Sarakara, draenei scholars sealed the vessel safely away from mortal worlds.',
-          'During the Burning Legion’s third invasion, the Forsaken former archbishop Alonsus Faol gathered priests from across Azeroth’s divided faiths—uniting followers of the Holy Light and disciplined Void practitioners alike—to form the Conclave. Reaching the sanctuary through portals in Dalaran, priests purified Saa’ra back to luminous life and adopted Netherlight Temple as their Class Order Hall.',
+          'During the Burning Legion’s third invasion, the Forsaken former archbishop Alonsus Faol gathered priests from across Azeroth’s divided faiths, uniting followers of the Holy Light and disciplined Void practitioners alike, to form the Conclave. Reaching the sanctuary through portals in Dalaran, priests purified Saa’ra back to luminous life and adopted Netherlight Temple as their Class Order Hall.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
           'A gleaming draenei vessel-fortress hovering amid violet Nether mists, Netherlight Temple is built symmetrically around duality. At its heart stands the Hall of Balance, housing the Forge of Light and Shadow, strategic mission tables, and banners of the Conclave.',
-          'To one flank opens the golden, crystal-lit Sanctuary of the Light—where the restored naaru Saa’ra radiates warmth alongside Velen’s attendants—while the opposite wing descends into the shadowy Hall of Shadows, a hushed chamber where Void priests commune with darkness without overwhelming the temple’s equilibrium.',
+          'To one flank opens the golden, crystal-lit Sanctuary of the Light, where the restored naaru Saa’ra radiates warmth alongside Velen’s attendants, while the opposite wing descends into the shadowy Hall of Shadows, a hushed chamber where Void priests commune with darkness without overwhelming the temple’s equilibrium.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Led by High Priest champions alongside Alonsus Faol, High Priestess Ishanah, Moira Thaurissan, Delas Moonfang, Calia Menethil, and Natalie Seline, the Conclave forged an unprecedented truce between Light and Void. When Legion forces led by Balnazzar laid siege to the temple, the Conclave rallied alongside the Knights of the Silver Hand—proving that even amid the Twisting Nether, faith could endure through balance rather than dogma.',
+          'Led by High Priest champions alongside Alonsus Faol, High Priestess Ishanah, Moira Thaurissan, Delas Moonfang, Calia Menethil, and Natalie Seline, the Conclave forged an unprecedented truce between Light and Void. When Legion forces led by Balnazzar laid siege to the temple, the Conclave rallied alongside the Knights of the Silver Hand, proving that even amid the Twisting Nether, faith could endure through balance rather than dogma.',
         ],
       },
     ],
@@ -991,7 +991,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Visitors stepping through the Maldraxxi gateway emerge onto fragmented floating islands bathed in pale azure mist, strewn with crystals and prowled by spectral anima-gorged mana rays—visually echoing the fractured geography of Aurinor from Argus’s Invasion Points. Whether the Shattered Grove lies near Argus, drifts in an In-Between borderland, or occupies an unnamed world elsewhere remains unconfirmed in canon.',
+          'Visitors stepping through the Maldraxxi gateway emerge onto fragmented floating islands bathed in pale azure mist, strewn with crystals and prowled by spectral anima-gorged mana rays, visually echoing the fractured geography of Aurinor from Argus’s Invasion Points. Whether the Shattered Grove lies near Argus, drifts in an In-Between borderland, or occupies an unnamed world elsewhere remains unconfirmed in canon.',
         ],
       },
     ],
@@ -1008,7 +1008,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Defined by jagged ice formations, biting winds, and burrowing Chilled Crustbursters, travelers survive the cold by drawing warmth from flickering sources granted the Strength of Fire. Visually, the snowbound islands reuse the terrain layout of the Legion invasion world Val—yet Chill’s Reach’s true location in the cosmos and the wider relationship between Val and Broker trade routes remain unconfirmed.',
+          'Defined by jagged ice formations, biting winds, and burrowing Chilled Crustbursters, travelers survive the cold by drawing warmth from flickering sources granted the Strength of Fire. Visually, the snowbound islands reuse the terrain layout of the Legion invasion world Val, yet Chill’s Reach’s true location in the cosmos and the wider relationship between Val and Broker trade routes remain unconfirmed.',
         ],
       },
     ],
@@ -1060,14 +1060,14 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'On Azeroth, Aman’Thul entrusted Highkeeper Ra with safeguarding the southern titan-forged vaults—from Ahn’Qiraj to Uldum and the Vale of Eternal Blossoms—while empowering the bronze dragon Nozdormu with mastery over the timeways so the one true timeline might hold against chaos.',
+          'On Azeroth, Aman’Thul entrusted Highkeeper Ra with safeguarding the southern titan-forged vaults (from Ahn’Qiraj to Uldum and the Vale of Eternal Blossoms) while empowering the bronze dragon Nozdormu with mastery over the timeways so the one true timeline might hold against chaos.',
           'His gift shaped generations of bronze watchers and Keepers of Time at the Caverns of Time, binding Aman’Thul’s legacy directly to the defense of mortal history against the Infinite Dragonflight and Old God scheming.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Though Aman’Thul himself is a colossal Titan rather than a geographical map, WoWCosmos charts his presence as a symbolic world-soul impression ringed with concentric golden bands evoking measured time and celestial order. Having reclaimed his throne at the Seat of the Pantheon to bind Sargeras alongside his brothers and sisters, Aman’Thul’s distant designs—and the tension between rigid Order and mortal free will across recent Worldsoul Saga mysteries—remain an enduring cosmic question.',
+          'Though Aman’Thul himself is a colossal Titan rather than a geographical map, WoWCosmos charts his presence as a symbolic world-soul impression ringed with concentric golden bands evoking measured time and celestial order. Having reclaimed his throne at the Seat of the Pantheon to bind Sargeras alongside his brothers and sisters, Aman’Thul’s distant designs, and the tension between rigid Order and mortal free will across recent Worldsoul Saga mysteries, remain an enduring cosmic question.',
         ],
       },
     ],
@@ -1078,21 +1078,21 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Eonar the Lifebinder is the Pantheon’s patron of Life, nature, and healing—a gentle yet resolute Titan who seeded flora, fauna, and living vigor across countless ordered worlds in the Great Dark Beyond. When Sargeras struck down the Pantheon at Nihilam, Norgannon’s desperate spell saved Eonar’s spirit, which fled far beyond Azeroth to shelter inside the hidden Elarian Sanctuary on Elunaria.',
+          'Eonar the Lifebinder is the Pantheon’s patron of Life, nature, and healing, a gentle yet resolute Titan who seeded flora, fauna, and living vigor across countless ordered worlds in the Great Dark Beyond. When Sargeras struck down the Pantheon at Nihilam, Norgannon’s desperate spell saved Eonar’s spirit, which fled far beyond Azeroth to shelter inside the hidden Elarian Sanctuary on Elunaria.',
           'For millennia she evaded the Burning Legion until the Siege of Antorus, when the dread ship Paraxis tracked her sanctuary down; defended by Azeroth’s champions, Eonar unleashed her restored vitality to shatter the assault and return to the Seat of the Pantheon.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'To nurture Azeroth’s wilds after the Titans bound the Old Gods, Eonar empowered Keeper Freya—who shaped the Emerald Dream as a verdant blueprint of Azeroth and sheltered the Wild Gods in basins such as Sholazar, Un’Goro, and Hyjal. She also blessed two Dragon Aspects: Alexstrasza the Life-Binder, guardian of all living creatures, and Ysera the Dreamer, keeper of the Emerald Dream.',
+          'To nurture Azeroth’s wilds after the Titans bound the Old Gods, Eonar empowered Keeper Freya, who shaped the Emerald Dream as a verdant blueprint of Azeroth and sheltered the Wild Gods in basins such as Sholazar, Un’Goro, and Hyjal. She also blessed two Dragon Aspects: Alexstrasza the Life-Binder, guardian of all living creatures, and Ysera the Dreamer, keeper of the Emerald Dream.',
           'Echoes of her devotion linger in places as distant as Elunaria, Val’sharah, and Amirdrassil, where mortals and dragons alike guard the living balance she championed.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Represented in WoWCosmos by emerald tendrils winding across a living impression, Eonar stands at the crossroads where Arcane Order meets primal Life. Persistent lore questions link her reverence for nature to Elune—especially given the sanctuary world Elunaria’s name and Eonar’s close affinity with the Emerald Dream—leaving the deeper bond between Titan Life-shaping and the cosmic Realm of Life an open mystery.',
+          'Represented in WoWCosmos by emerald tendrils winding across a living impression, Eonar stands at the crossroads where Arcane Order meets primal Life. Persistent lore questions link her reverence for nature to Elune, especially given the sanctuary world Elunaria’s name and Eonar’s close affinity with the Emerald Dream, leaving the deeper bond between Titan Life-shaping and the cosmic Realm of Life an open mystery.',
         ],
       },
     ],
@@ -1110,14 +1110,14 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'On Azeroth, Norgannon infused Malygos the Spell-Weaver with stewardship over arcane magic and the leylines, anchoring the blue dragonflight’s sanctuaries at Coldarra and the Nexus. Beneath Ulduar, his keepers Loken and Mimiron tended vast titan-forged halls, while the Discs of Norgannon inside Uldaman—alongside the Tribunal of Ages in the Halls of Stone—recorded Azeroth’s ordering, the Curse of Flesh, and earthen ancestry.',
+          'On Azeroth, Norgannon infused Malygos the Spell-Weaver with stewardship over arcane magic and the leylines, anchoring the blue dragonflight’s sanctuaries at Coldarra and the Nexus. Beneath Ulduar, his keepers Loken and Mimiron tended vast titan-forged halls, while the Discs of Norgannon inside Uldaman, alongside the Tribunal of Ages in the Halls of Stone, recorded Azeroth’s ordering, the Curse of Flesh, and earthen ancestry.',
           'Even from afar during the Siege of Antorus, Norgannon’s lingering arcane prowess strengthened Azeroth’s champions defending Eonar on Elunaria before he resumed his throne at the Seat of the Pantheon.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'WoWCosmos renders Norgannon’s symbolic impression with crisp, intersecting violet lines resembling an arcane celestial schematic. As mortal mages of Dalaran and the blue dragonflight uncover ever older Titan archives from Thaldraszus to Khaz Algar, Norgannon’s curated records continue to raise pointed questions over what truths the Pantheon chose to preserve—or omit.',
+          'WoWCosmos renders Norgannon’s symbolic impression with crisp, intersecting violet lines resembling an arcane celestial schematic. As mortal mages of Dalaran and the blue dragonflight uncover ever older Titan archives from Thaldraszus to Khaz Algar, Norgannon’s curated records continue to raise pointed questions over what truths the Pantheon chose to preserve, or omit.',
         ],
       },
     ],
@@ -1128,7 +1128,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Khaz’goroth is the master smith, artisan, and shaper of worlds within the Pantheon—the Titan who sculpted towering mountain chains, carved ocean trenches, and forged titanic alloys across newly ordered planets throughout the Great Dark Beyond. After falling beside his siblings at Nihilam, his preserved essence lingered within Keeper Archaedas deep beneath Uldaman until Azeroth’s champions rescued the Pantheon’s spirits in Antorus and restored him to the Seat of the Pantheon.',
+          'Khaz’goroth is the master smith, artisan, and shaper of worlds within the Pantheon, the Titan who sculpted towering mountain chains, carved ocean trenches, and forged titanic alloys across newly ordered planets throughout the Great Dark Beyond. After falling beside his siblings at Nihilam, his preserved essence lingered within Keeper Archaedas deep beneath Uldaman until Azeroth’s champions rescued the Pantheon’s spirits in Antorus and restored him to the Seat of the Pantheon.',
         ],
       },
       {
@@ -1165,7 +1165,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'WoWCosmos symbolizes Golganneth’s essence with sweeping pale storm bands racing across a deep cerulean globe. Though his oceanic might stabilized nascent worlds across the Great Dark Beyond, his fierce temperament—and how Titanic sky-shaping reconciled with elemental lords of Air and Water—remains an intriguing contrast within the Pantheon’s measured Order.',
+          'WoWCosmos symbolizes Golganneth’s essence with sweeping pale storm bands racing across a deep cerulean globe. Though his oceanic might stabilized nascent worlds across the Great Dark Beyond, his fierce temperament, and how Titanic sky-shaping reconciled with elemental lords of Air and Water, remains an intriguing contrast within the Pantheon’s measured Order.',
         ],
       },
     ],
@@ -1176,14 +1176,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Originally Sargeras’s steadfast lieutenant hunting chaotic demons across the Twisting Nether, Aggramar rose to become the Pantheon’s Avenger when Sargeras abandoned his kin. Learning that Sargeras had slain the constellar guarding the Burning Legion’s first target world, Aggramar confronted his former mentor in a cataclysmic duel where both Titans’ blades shattered—leaving Aggramar’s greatsword, Taeshalach, permanently wreathed in roaring flame.',
+          'Originally Sargeras’s steadfast lieutenant hunting chaotic demons across the Twisting Nether, Aggramar rose to become the Pantheon’s Avenger when Sargeras abandoned his kin. Learning that Sargeras had slain the constellar guarding the Burning Legion’s first target world, Aggramar confronted his former mentor in a cataclysmic duel where both Titans’ blades shattered, leaving Aggramar’s greatsword, Taeshalach, permanently wreathed in roaring flame.',
           'Slain at Nihilam when Sargeras unleashed his fel tempest, Aggramar’s broken spirit was later tortured by the Dark Titan inside Antorus, bound into a fiery corrupted avatar guarding the approaches to the Seat of the Pantheon until Azeroth’s champions broke Sargeras’s hold and restored him.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'On Azeroth, Aggramar empowered Keeper Tyr—the noble hero whose silver hand inspired human paladins—and left the Aegis of Aggramar guarded inside Stormheim’s Halls of Valor. Beyond Azeroth, Aggramar shaped Draenor’s primal history: discovering the rampant Evergrowth sporemounds choking the planet, he raised the colossal stone giant Grond from living mountains to smash the sporemounds, spawning the lineages of colossals, magnaron, gronn, and ogron.',
+          'On Azeroth, Aggramar empowered Keeper Tyr, the noble hero whose silver hand inspired human paladins, and left the Aegis of Aggramar guarded inside Stormheim’s Halls of Valor. Beyond Azeroth, Aggramar shaped Draenor’s primal history: discovering the rampant Evergrowth sporemounds choking the planet, he raised the colossal stone giant Grond from living mountains to smash the sporemounds, spawning the lineages of colossals, magnaron, gronn, and ogron.',
           'In Titans Lorewalking on Frachtorn, Aggramar fought beside Sargeras and constellars like Olviron the Sentinel before their brotherhood fractured forever.',
         ],
       },
@@ -1202,27 +1202,27 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Once celebrated as the Defender of the Pantheon, Sargeras spent eons sweeping the Great Dark Beyond clean of chaotic demons and locking them inside the prison world of Mardum. That tireless vigil ended in horror when he uncovered a nameless world-soul consumed by Old Gods and learned from captive nathrezim of the Void Lords’ plan to spawn an unstoppable Dark Titan.',
-          'Convinced that a lifeless cosmos was preferable to a Void-enslaved one, Sargeras cleaved the corrupted planet apart, broke violently with the Pantheon, shattered Mardum to absorb its fel blast, and forged the Burning Legion—marshaling demons and corrupted eredar under Archimonde and Kil’jaeden to burn every living world across existence.',
+          'Convinced that a lifeless cosmos was preferable to a Void-enslaved one, Sargeras cleaved the corrupted planet apart, broke violently with the Pantheon, shattered Mardum to absorb its fel blast, and forged the Burning Legion, marshaling demons and corrupted eredar under Archimonde and Kil’jaeden to burn every living world across existence.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'For millennia Sargeras wielded devastation from afar: destroying the Pantheon physically near Nihilam, driving Queen Azshara and the Highborne toward the War of the Ancients, corrupting Guardian Medivh to open the Dark Portal, and turning Argus into a fel-infused demonic forge.',
-          'Yet mortal resistance—from Broxigar’s wound during the War of the Ancients and Toranaar’s defiance on the aldrachi homeworld to Illidan Stormrage, Velen, and Azeroth’s united champions—repeatedly thwarted his designs.',
+          'Yet mortal resistance (from Broxigar’s wound during the War of the Ancients and Toranaar’s defiance on the aldrachi homeworld to Illidan Stormrage, Velen, and Azeroth’s united champions) repeatedly thwarted his designs.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'At the climax of Legion, as the awakened Pantheon pulled his colossal form away from Azeroth toward their Seat, Sargeras drove his towering blade deep into Silithus—nearly killing the sleeping world-soul and igniting the Azerite crisis of Battle for Azeroth.',
+          'At the climax of Legion, as the awakened Pantheon pulled his colossal form away from Azeroth toward their Seat, Sargeras drove his towering blade deep into Silithus, nearly killing the sleeping world-soul and igniting the Azerite crisis of Battle for Azeroth.',
           'Since that moment, Sargeras sits imprisoned within the Seat of the Pantheon, watched eternally by Illidan Stormrage.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'WoWCosmos illustrates Sargeras through basalt plates split by searing ember fractures—an emblem of volcanic ruin and broken brotherhood. With Frachtorn’s Lorewalking memories revisiting his breaking point and Xal’atath’s Void forces rising across Midnight, the question of whether Sargeras’s dread of the Void foresaw trials still awaiting Azeroth hangs over the Worldsoul Saga.',
+          'WoWCosmos illustrates Sargeras through basalt plates split by searing ember fractures, an emblem of volcanic ruin and broken brotherhood. With Frachtorn’s Lorewalking memories revisiting his breaking point and Xal’atath’s Void forces rising across Midnight, the question of whether Sargeras’s dread of the Void foresaw trials still awaiting Azeroth hangs over the Worldsoul Saga.',
         ],
       },
     ],
@@ -1234,7 +1234,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Translated from Draenic as “Amber skies over wondrous rock,” Fanlin’Deskor was an ancient world in the Great Dark Beyond utterly devastated by the Burning Legion. Its sole historical record survives through Prophet Velen in Marc Hutcheson’s short story Velen: Prophet’s Lesson, when a young Prince Anduin Wrynn questioned why Velen’s gift of Sight had not intervened to prevent Azerothian disasters such as the Cataclysm.',
-          'Opening his mind to Anduin inside the Exodar, Velen let the prince witness Fanlin’Deskor’s final agony—illuminating the crushing burden of a seer who beholds countless distant worlds burning faster than any mortal power could possibly spare them.',
+          'Opening his mind to Anduin inside the Exodar, Velen let the prince witness Fanlin’Deskor’s final agony, illuminating the crushing burden of a seer who beholds countless distant worlds burning faster than any mortal power could possibly spare them.',
         ],
       },
       {
@@ -1258,8 +1258,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Shrouded deep inside the Twisting Nether, Nathreza stood for eons as the capital world of the nathrezim—the cunning dreadlords who served the Burning Legion as spies, tacticians, and master infiltrators while concealing their far older loyalty to Sire Denathrius and Zereth Mortis’s hidden designs. Within Nathreza’s vaults rested the Legion’s most closely guarded strategic charts and cosmic records.',
-          'During the events of William King’s novel Illidan, Illidan Stormrage led an elite Illidari strike force including the night elf Vandel across astral paths to breach Nathreza, seize the Seal of Argus from its central archive, and overload its retreating portal—shattering the dreadlord homeworld into drifting wreckage.',
+          'Shrouded deep inside the Twisting Nether, Nathreza stood for eons as the capital world of the nathrezim, the cunning dreadlords who served the Burning Legion as spies, tacticians, and master infiltrators while concealing their far older loyalty to Sire Denathrius and Zereth Mortis’s hidden designs. Within Nathreza’s vaults rested the Legion’s most closely guarded strategic charts and cosmic records.',
+          'During the events of William King’s novel Illidan, Illidan Stormrage led an elite Illidari strike force including the night elf Vandel across astral paths to breach Nathreza, seize the Seal of Argus from its central archive, and overload its retreating portal, shattering the dreadlord homeworld into drifting wreckage.',
         ],
       },
       {
@@ -1272,7 +1272,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Because Nathreza existed within the Twisting Nether, the dreadlords and demonic guards struck down by Illidan and Vandel perished permanently rather than regenerating. Stealing the Seal of Argus from Nathreza’s vaults gave Illidan the true cosmic coordinates of Argus—laying the essential groundwork for Azeroth’s eventual campaign against Antorus and the Seat of the Pantheon in Legion.',
+          'Because Nathreza existed within the Twisting Nether, the dreadlords and demonic guards struck down by Illidan and Vandel perished permanently rather than regenerating. Stealing the Seal of Argus from Nathreza’s vaults gave Illidan the true cosmic coordinates of Argus, laying the essential groundwork for Azeroth’s eventual campaign against Antorus and the Seat of the Pantheon in Legion.',
         ],
       },
     ],
@@ -1295,7 +1295,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Although Draenor’s Pale Lady shares an eerie titular echo with Azeroth’s White Lady, the two moons orbit entirely separate star systems. On Draenor, the Pale Lady shared the firmament with the corrupted Dark Star—later revealed to be the fallen naaru K’ara—and with the smaller unnamed dark moon drifting beside her across Shadowmoon’s night sky.',
+          'Although Draenor’s Pale Lady shares an eerie titular echo with Azeroth’s White Lady, the two moons orbit entirely separate star systems. On Draenor, the Pale Lady shared the firmament with the corrupted Dark Star, later revealed to be the fallen naaru K’ara, and with the smaller unnamed dark moon drifting beside her across Shadowmoon’s night sky.',
         ],
       },
     ],
@@ -1312,7 +1312,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Seen clearly beside the Pale Lady in Warlords of Draenor skyboxes, the unnamed moon offers proof that Draenor possessed a dual-moon system prior to Ner’zhul’s apocalyptic rifts. Whether this darker moon survived the shattering into Outland—or corresponds to one of the faint unidentified spheres glimpsed in Outland’s sky—remains unknown in official canon.',
+          'Seen clearly beside the Pale Lady in Warlords of Draenor skyboxes, the unnamed moon offers proof that Draenor possessed a dual-moon system prior to Ner’zhul’s apocalyptic rifts. Whether this darker moon survived the shattering into Outland, or corresponds to one of the faint unidentified spheres glimpsed in Outland’s sky, remains unknown in official canon.',
         ],
       },
     ],
@@ -1330,15 +1330,15 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Though the Nether holds few naturally stable planets, worlds saturated by fel magic or blasted by dimensional rifts—including Outland, Argus, Mardum, Niskara, Nathreza, Xandros, Dreadscar Rift, and Xoroth—drift within its stormy currents or straddle the boundary where physical reality blurs into chaos.',
+          'Though the Nether holds few naturally stable planets, worlds saturated by fel magic or blasted by dimensional rifts (including Outland, Argus, Mardum, Niskara, Nathreza, Xandros, Dreadscar Rift, and Xoroth) drift within its stormy currents or straddle the boundary where physical reality blurs into chaos.',
           'Endless maelstroms of emerald, violet, and crimson ether swirl between floating continents, shattered planetoids, and Legion portals linking conquered worlds across the Great Dark Beyond.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Demons are tethered metaphysically to the Twisting Nether: when slain in the physical Great Dark Beyond, their disembodied souls return to the Nether to reform anew—unless obliterated directly within the Nether itself or inside ground steeped deeply in its essence, as happened on Nathreza, Xandros, and Argus.',
-          'Because of that overlap, both Legion commanders and Azerothian champions—such as the Black Harvest in Dreadscar Rift and the Conclave in Netherlight Temple—ultimately claimed Nether strongholds of their own.',
+          'Demons are tethered metaphysically to the Twisting Nether: when slain in the physical Great Dark Beyond, their disembodied souls return to the Nether to reform anew, unless obliterated directly within the Nether itself or inside ground steeped deeply in its essence, as happened on Nathreza, Xandros, and Argus.',
+          'Because of that overlap, both Legion commanders and Azerothian champions, such as the Black Harvest in Dreadscar Rift and the Conclave in Netherlight Temple, ultimately claimed Nether strongholds of their own.',
         ],
       },
     ],
@@ -1406,7 +1406,7 @@ export default {
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'Linguistically, the prefix “An’” paired with “shuul” (meaning “death” in Shath’Yar, the Old God tongue) has prompted intense speculation linking An’shuul to Void-corrupted stars or a grim shadow counterpart to Azeroth’s solar deity An’she. Because Screams of a Forgotten Sky channels Void blasts straight from distant starfields, An’shuul appears to roam the outer borders where the Great Dark Beyond meets the Void—yet its natural orbit, physical composition, and true cosmic origin remain unknown.',
+          'Linguistically, the prefix “An’” paired with “shuul” (meaning “death” in Shath’Yar, the Old God tongue) has prompted intense speculation linking An’shuul to Void-corrupted stars or a grim shadow counterpart to Azeroth’s solar deity An’she. Because Screams of a Forgotten Sky channels Void blasts straight from distant starfields, An’shuul appears to roam the outer borders where the Great Dark Beyond meets the Void, yet its natural orbit, physical composition, and true cosmic origin remain unknown.',
         ],
       },
     ],
@@ -1451,13 +1451,13 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Once every 547 years, an unnamed comet sweeps directly across the constellation known as the Staff in Draenor’s night sky—completing a rare triple celestial alignment alongside a faint reddish point flaring inside the Tome and a full moon resting squarely within the Seer. Studying ancient star charts hidden in Medivh’s Karazhan library, the young mage Khadgar uncovered this exact centuries-long cosmic schedule.',
+          'Once every 547 years, an unnamed comet sweeps directly across the constellation known as the Staff in Draenor’s night sky, completing a rare triple celestial alignment alongside a faint reddish point flaring inside the Tome and a full moon resting squarely within the Seer. Studying ancient star charts hidden in Medivh’s Karazhan library, the young mage Khadgar uncovered this exact centuries-long cosmic schedule.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'As chronicled in Aaron Rosenberg’s Beyond the Dark Portal, those three astronomical patterns mirrored three potent Azerothian artifacts seized by the orcish shaman Ner’zhul: the Jeweled Scepter of Sargeras (the Staff), the Book of Medivh (the Tome), and the Eye of Dalaran (the Seer). Ner’zhul timed his cataclysmic ritual precisely to the unnamed comet’s crossing to wrench open dozens of portals across Draenor—and whether that comet survived the planet’s shattering or still sails on its loop remains unrecorded.',
+          'As chronicled in Aaron Rosenberg’s Beyond the Dark Portal, those three astronomical patterns mirrored three potent Azerothian artifacts seized by the orcish shaman Ner’zhul: the Jeweled Scepter of Sargeras (the Staff), the Book of Medivh (the Tome), and the Eye of Dalaran (the Seer). Ner’zhul timed his cataclysmic ritual precisely to the unnamed comet’s crossing to wrench open dozens of portals across Draenor, and whether that comet survived the planet’s shattering or still sails on its loop remains unrecorded.',
         ],
       },
     ],
@@ -1491,7 +1491,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Nowhere on Draenor was the sun more fiercely revered—or weaponized—than atop the Spires of Arak. Devoted to the radiant firebird deity Rukhmar, the high arakkoa and ancient Apexis empire erected soaring Skyreach spires and crystal arrays to focus sunlight into blinding beams of arcane-solar fire, scorching enemies and empowering constructs against outcast Curse of Sethe sufferers below. After Draenor shattered into Outland, the fate of its crimson star became obscured behind the Twisting Nether’s veil.',
+          'Nowhere on Draenor was the sun more fiercely revered, or weaponized, than atop the Spires of Arak. Devoted to the radiant firebird deity Rukhmar, the high arakkoa and ancient Apexis empire erected soaring Skyreach spires and crystal arrays to focus sunlight into blinding beams of arcane-solar fire, scorching enemies and empowering constructs against outcast Curse of Sethe sufferers below. After Draenor shattered into Outland, the fate of its crimson star became obscured behind the Twisting Nether’s veil.',
         ],
       },
     ],
@@ -1502,7 +1502,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'In the audio drama A Thousand Years of War (Part Two: “The Emerald Star”), a shared cosmic vision reveals the earliest genesis of Argus to Alleria Windrunner. Long before the eredar raised the shimmering spires of Mac’Aree or Sargeras turned the planet into the Burning Legion’s throneworld, the infant world-soul of Argus drifted through the cold void until it settled into gentle warmth beside an unnamed sun—gathering stone, seas, and planetary crust around itself as it slowly grew.',
+          'In the audio drama A Thousand Years of War (Part Two: “The Emerald Star”), a shared cosmic vision reveals the earliest genesis of Argus to Alleria Windrunner. Long before the eredar raised the shimmering spires of Mac’Aree or Sargeras turned the planet into the Burning Legion’s throneworld, the infant world-soul of Argus drifted through the cold void until it settled into gentle warmth beside an unnamed sun, gathering stone, seas, and planetary crust around itself as it slowly grew.',
         ],
       },
       {
@@ -1519,7 +1519,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Known exclusively from the Tarratus Keystone looted from Portal Keeper Hasabel in Antorus, this nameless star illuminates the Burning Legion prison world of Tarratus. The relic’s brief inscription singles out the breathtaking, fierce radiance of Tarratus’s sun—a stark contrast to the rebellious demons held captive beneath its light.',
+          'Known exclusively from the Tarratus Keystone looted from Portal Keeper Hasabel in Antorus, this nameless star illuminates the Burning Legion prison world of Tarratus. The relic’s brief inscription singles out the breathtaking, fierce radiance of Tarratus’s sun, a stark contrast to the rebellious demons held captive beneath its light.',
         ],
       },
       {
@@ -1536,13 +1536,13 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Within the Shadowmoon clan of Draenor, seers read the heavens as a living chronicle of omens governing fate, battle, and shifting dimensions. Standing outside Frostwall and Lunarfall Garrisons during Warlords of Draenor, the exiled Shadowmoon mystic Seer Kazal preserves four distinct stellar portents—the blazing star, the chill star, the Destroyer’s star, and the battle star—each signaling unstable fractures rippling across time and space.',
+          'Within the Shadowmoon clan of Draenor, seers read the heavens as a living chronicle of omens governing fate, battle, and shifting dimensions. Standing outside Frostwall and Lunarfall Garrisons during Warlords of Draenor, the exiled Shadowmoon mystic Seer Kazal preserves four distinct stellar portents (the blazing star, the chill star, the Destroyer’s star, and the battle star), each signaling unstable fractures rippling across time and space.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'According to Kazal’s prophecies, the malevolent blazing star sears and parches the land; the chill star drains warmth until even ancestral spirits retreat into shadow; the piercing Destroyer’s star strips bare the weaknesses of even the boldest heroes; and the fierce battle star sharpens the instincts of warlords and generals. Whenever any of these omens ascends, Kazal warns that new pathways open toward distant places and distant eras—framing Timewalking anomalies directly in Shadowmoon sky-lore, though the physical identity of all four stars remains unknown.',
+          'According to Kazal’s prophecies, the malevolent blazing star sears and parches the land; the chill star drains warmth until even ancestral spirits retreat into shadow; the piercing Destroyer’s star strips bare the weaknesses of even the boldest heroes; and the fierce battle star sharpens the instincts of warlords and generals. Whenever any of these omens ascends, Kazal warns that new pathways open toward distant places and distant eras, framing Timewalking anomalies directly in Shadowmoon sky-lore, though the physical identity of all four stars remains unknown.',
         ],
       },
     ],
@@ -1570,13 +1570,13 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Introduced in Hearthstone’s 2024 cosmic expansion The Great Dark Beyond, Uluu, the Everdrifter is an ancient, colossal celestial turtle who glides endlessly through the starfields of the Great Dark Beyond without any fixed planetary orbit. Unlike ordinary world-bound creatures, Uluu bears an entire living planetary ecosystem—complete with thriving emerald flora, carved stone ridges, and drifting cosmic mist—directly atop his immense shell.',
+          'Introduced in Hearthstone’s 2024 cosmic expansion The Great Dark Beyond, Uluu, the Everdrifter is an ancient, colossal celestial turtle who glides endlessly through the starfields of the Great Dark Beyond without any fixed planetary orbit. Unlike ordinary world-bound creatures, Uluu bears an entire living planetary ecosystem, complete with thriving emerald flora, carved stone ridges, and drifting cosmic mist, directly atop his immense shell.',
         ],
       },
       {
         heading: 'Cosmic Context & Mysteries',
         paragraphs: [
-          'In Hearthstone lore—whose card flavor text jokes that “Uluu is such a tryhard, he’s carrying an entire planet!”—the Everdrifter absorbs drifting druid Choose One magic across the stars, inspiring WoWCosmos’s special Hearthstone sighting wandering beyond charted stellar lanes. Visually echoing both Pandaria’s own sea-roaming giant turtle Shen-zin Su (the Wandering Isle) and Terry Pratchett’s cosmic world-turtle Great A’Tuin, Uluu has never appeared in mainline World of Warcraft, leaving his distant wanderings an enchanting celestial mystery.',
+          'In Hearthstone lore (whose card flavor text jokes that “Uluu is such a tryhard, he’s carrying an entire planet!”), the Everdrifter absorbs drifting druid Choose One magic across the stars, inspiring WoWCosmos’s special Hearthstone sighting wandering beyond charted stellar lanes. Visually echoing both Pandaria’s own sea-roaming giant turtle Shen-zin Su (the Wandering Isle) and Terry Pratchett’s cosmic world-turtle Great A’Tuin, Uluu has never appeared in mainline World of Warcraft, leaving his distant wanderings an enchanting celestial mystery.',
         ],
       },
     ],

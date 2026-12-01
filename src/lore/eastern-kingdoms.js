@@ -5,7 +5,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'The Eastern Kingdoms formed ten millennia ago when the Great Sundering fractured Ancient Kalimdor across the Great Sea. Long before mortal kingdoms arose, titan-forged vaults like Uldaman, Keeper Tyr’s fall in Tirisfal, and the rival troll empires of Gurubashi and Amani shaped the landmass.',
-          'Roughly seven millennia after the Sundering, Highborne exiles under Dath’Remar Sunstrider founded Quel’Thalas around the Sunwell. Around 2,800 years before the Dark Portal opened, King Thoradin unified northern humanity into the Empire of Arathor and allied with the elves to defeat the Amani in the Troll Wars. Arathor later splintered into the Seven Kingdoms—Stormwind, Lordaeron, Dalaran, Kul Tiras, Alterac, Gilneas, and Stromgarde—beside the dwarven halls of Khaz Modan.',
+          'Roughly seven millennia after the Sundering, Highborne exiles under Dath’Remar Sunstrider founded Quel’Thalas around the Sunwell. Around 2,800 years before the Dark Portal opened, King Thoradin unified northern humanity into the Empire of Arathor and allied with the elves to defeat the Amani in the Troll Wars. Arathor later splintered into the Seven Kingdoms (Stormwind, Lordaeron, Dalaran, Kul Tiras, Alterac, Gilneas, and Stromgarde) beside the dwarven halls of Khaz Modan.',
         ],
       },
       {
@@ -18,7 +18,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Humanity’s royal lines—Wrynn, Menethil, Greymane, Trollbane, and Lothar—shared the continent with Bronzebeard, Wildhammer, and Dark Iron dwarves, Gnomeregan’s exiles, high and blood elves, forest and jungle trolls, and the Forsaken. Iconic figures from Medivh and Anduin Lothar to Arthas Menethil, Sylvanas Windrunner, Magni Bronzebeard, Zul’jin, and Lor’themar Theron forged its destiny.',
+          'Humanity’s royal lines (Wrynn, Menethil, Greymane, Trollbane, and Lothar) shared the continent with Bronzebeard, Wildhammer, and Dark Iron dwarves, Gnomeregan’s exiles, high and blood elves, forest and jungle trolls, and the Forsaken. Iconic figures from Medivh and Anduin Lothar to Arthas Menethil, Sylvanas Windrunner, Magni Bronzebeard, Zul’jin, and Lor’themar Theron forged its destiny.',
         ],
       },
       {
@@ -72,14 +72,14 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Wind-swept plateaus and emerald grasslands stretch from Thoradin’s Wall in the west—the ancient fortification barring entry from Hillsbrad—to the Thandol Span in the south, the colossal stone bridge spanning the chasm into the Wetlands of Khaz Modan.',
+          'Wind-swept plateaus and emerald grasslands stretch from Thoradin’s Wall in the west, the ancient fortification barring entry from Hillsbrad, to the Thandol Span in the south, the colossal stone bridge spanning the chasm into the Wetlands of Khaz Modan.',
           'The massive ruined bastions of Stromgarde Keep anchor the southwestern bluffs, overlooking Refuge Pointe, Go’Shek Farm, Boulderfist Hall, and the Witherbark troll village. Across the eastern pastures rises the Horde stronghold of Hammerfall, built atop the former internment camp where Orgrim Doomhammer fell freeing his people, and Ar’gorok, erected later to contest the highlands.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Descendants of Arathor under General Danath Trollbane—veteran of the Sons of Lothar—defend Stromgarde alongside the League of Arathor, while the Syndicate, Boulderfist ogres, and Witherbark trolls raid the countryside. Hammerfall and Ar’gorok rally Mag’har and Horde forces in the east.',
+          'Descendants of Arathor under General Danath Trollbane, veteran of the Sons of Lothar, defend Stromgarde alongside the League of Arathor, while the Syndicate, Boulderfist ogres, and Witherbark trolls raid the countryside. Hammerfall and Ar’gorok rally Mag’har and Horde forces in the east.',
           'During the War Within’s Legacy of Arathor campaign, Faerin Lothar traveled from Hallowfall to reconnect with her ancestral homeland alongside Danath and Overlord Geya’rah, exposing a xenophobic conspiracy called the Red Dawn orchestrated from within Stromgarde by the imprisoned Marran Trollbane.',
         ],
       },
@@ -102,13 +102,13 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Rust-red mesas and scorched ravines stretch between Loch Modan and Searing Gorge. Uldaman’s dig dominates the northern cliffs above the blackened Scar of the Worldbreaker, flanked by the Horde stronghold of Kargath—rebuilt as New Kargath—the goblin outpost of Fuselight, and ancient Watcher ruins at Agmond’s End.',
+          'Rust-red mesas and scorched ravines stretch between Loch Modan and Searing Gorge. Uldaman’s dig dominates the northern cliffs above the blackened Scar of the Worldbreaker, flanked by the Horde stronghold of Kargath (rebuilt as New Kargath), the goblin outpost of Fuselight, and ancient Watcher ruins at Agmond’s End.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Explorers’ League scholars under Prospector Ironband and Brann Bronzebeard contest Uldaman against Dark Iron agents and mutated troggs, while Dragonmaw and Horde garrisons hold New Kargath. In the Cataclysm, the red dragon Rhea gave her life here to shield an uncorrupted black dragon egg—the very egg from which Wrathion hatched—and Dragonflight later saw heroes return to Uldaman: Legacy of Tyr to recover Keeper Tyr’s lost memories.',
+          'Explorers’ League scholars under Prospector Ironband and Brann Bronzebeard contest Uldaman against Dark Iron agents and mutated troggs, while Dragonmaw and Horde garrisons hold New Kargath. In the Cataclysm, the red dragon Rhea gave her life here to shield an uncorrupted black dragon egg, the very egg from which Wrathion hatched, and Dragonflight later saw heroes return to Uldaman: Legacy of Tyr to recover Keeper Tyr’s lost memories.',
         ],
       },
     ],
@@ -118,7 +118,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Before the First War, this southeastern basin was the southern reach of the lush Black Morass. When the Guardian Medivh—possessed by the spirit of Sargeras—joined with the warlock Gul’dan to open the Dark Portal, fel energies violently tore open a gateway to Draenor and unleashed the Orcish Horde upon the Kingdom of Stormwind.',
+          'Before the First War, this southeastern basin was the southern reach of the lush Black Morass. When the Guardian Medivh, possessed by the spirit of Sargeras, joined with the warlock Gul’dan to open the Dark Portal, fel energies violently tore open a gateway to Draenor and unleashed the Orcish Horde upon the Kingdom of Stormwind.',
           'At the close of the Second War, Archmage Khadgar destroyed the Dark Portal’s physical frame, only for the rift’s lingering fel storm to wither the surrounding swamp into an ash-choked wasteland of red dust known henceforth as the Blasted Lands. When Ner’zhul reopened the rift from Draenor, the Alliance Expedition marched through it, and the portal was sealed anew.',
         ],
       },
@@ -147,27 +147,27 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Long before mortal empires rose, Keeper Tyr sacrificed himself in these northern woods battling the C’Thraxxi monstrosity Zakajz, earning the land its name—“Tyr’s Fall.” Millennia later, exiled Highborne led by Dath’Remar Sunstrider landed along these shores before dark whispers beneath the Whispering Forest drove them northward to found Quel’Thalas.',
+          'Long before mortal empires rose, Keeper Tyr sacrificed himself in these northern woods battling the C’Thraxxi monstrosity Zakajz, earning the land its name: “Tyr’s Fall.” Millennia later, exiled Highborne led by Dath’Remar Sunstrider landed along these shores before dark whispers beneath the Whispering Forest drove them northward to found Quel’Thalas.',
           'Human settlers later built the mighty Kingdom of Lordaeron here, thriving under King Terenas Menethil II until Prince Arthas returned from Northrend corrupted by Frostmourne, murdered his father, and shattered the realm during the Third War. In the aftermath, Sylvanas Windrunner broke free from the Lich King’s grip and claimed the ruined homeland for the Forsaken.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Gnarled, mist-shrouded woods and dark lakes stretch from the northern sea to the ruined battlements of Capital City, beneath which the Undercity sprawls. Early Forsaken towns at Deathknell and Brill trace the road east toward the Bulwark and the Scarlet Monastery—a grand cathedral complex seized by fanatical crusaders. In World of Warcraft: Forever, the previously sealed northwestern coast reveals Bandarion Keep, a training stronghold overlooking the sea.',
+          'Gnarled, mist-shrouded woods and dark lakes stretch from the northern sea to the ruined battlements of Capital City, beneath which the Undercity sprawls. Early Forsaken towns at Deathknell and Brill trace the road east toward the Bulwark and the Scarlet Monastery, a grand cathedral complex seized by fanatical crusaders. In World of Warcraft: Forever, the previously sealed northwestern coast reveals Bandarion Keep, a training stronghold overlooking the sea.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Tirisfal became the heartland of the Forsaken, guided by Sylvanas Windrunner, Dark Ranger Nathanos Blightcaller, and later the Desolate Council including Lilian Voss, Velonara, and Calia Menethil. Yet they shared the glades uneasily with the Scarlet Crusade’s zealous leaders—High Inquisitor Whitemane, Renault Mograine, and Herod—and remnants of the Scourge.',
+          'Tirisfal became the heartland of the Forsaken, guided by Sylvanas Windrunner, Dark Ranger Nathanos Blightcaller, and later the Desolate Council including Lilian Voss, Velonara, and Calia Menethil. Yet they shared the glades uneasily with the Scarlet Crusade’s zealous leaders (High Inquisitor Whitemane, Renault Mograine, and Herod) and remnants of the Scourge.',
           'In Forever, figures such as Leonid Barthalomew the Revered and Hadric Harlson oversee Bandarion Keep, guiding Forsaken paladins who channel the Light despite their undeath.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'From the starting grounds of Classic’s newly risen undead to the Siege of Lordaeron during the Battle for Azeroth—when Sylvanas flooded the capital with Blight to deny it to the Alliance—Tirisfal endured generations of ruin. Following the Shadowlands, Calia Menethil and the Desolate Council worked with champions of both factions to cleanse the lingering Blight, restoring Tirisfal Glades as the reborn home of a self-governing Forsaken people.',
+          'From the starting grounds of Classic’s newly risen undead to the Siege of Lordaeron during the Battle for Azeroth, when Sylvanas flooded the capital with Blight to deny it to the Alliance, Tirisfal endured generations of ruin. Following the Shadowlands, Calia Menethil and the Desolate Council worked with champions of both factions to cleanse the lingering Blight, restoring Tirisfal Glades as the reborn home of a self-governing Forsaken people.',
         ],
       },
     ],
@@ -196,7 +196,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, Silverpine introduced Forsaken adventurers to the menace of Arugal’s curse and the silent mystery behind the closed Greymane Wall. The Cataclysm shattered that barrier and turned the forest into a fierce warfront, where Sylvanas deployed Val’kyr to raise fallen humans as new Forsaken—cementing Silverpine as the proving ground of the Forsaken’s darkest expansionist era before later peace accords thawed the Gilnean frontier.',
+          'In Classic, Silverpine introduced Forsaken adventurers to the menace of Arugal’s curse and the silent mystery behind the closed Greymane Wall. The Cataclysm shattered that barrier and turned the forest into a fierce warfront, where Sylvanas deployed Val’kyr to raise fallen humans as new Forsaken, cementing Silverpine as the proving ground of the Forsaken’s darkest expansionist era before later peace accords thawed the Gilnean frontier.',
         ],
       },
     ],
@@ -213,7 +213,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Rolling ash-gray fields—Felstone Field, Dalson’s Tears, the Writhing Haunt, and Gahrron’s Withering—surround the shattered ruins of Andorhal and its Scourge cauldrons. To the west, The Bulwark marks the defensive wall separating the plaguelands from Tirisfal, while Chillwind Camp anchors Alliance deployments in the south.',
+          'Rolling ash-gray fields (Felstone Field, Dalson’s Tears, the Writhing Haunt, and Gahrron’s Withering) surround the shattered ruins of Andorhal and its Scourge cauldrons. To the west, The Bulwark marks the defensive wall separating the plaguelands from Tirisfal, while Chillwind Camp anchors Alliance deployments in the south.',
           'South of Andorhal stands Uther’s Tomb at Sorrow Hill; across Darrowmere Lake lies the misted island of Caer Darrow and the dreaded subterranean academy of Scholomance; and to the north rises the fortified town of Hearthglen.',
         ],
       },
@@ -226,7 +226,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Classic adventurers fought through Scourge cauldrons and Scholomance’s halls to blunt Kel’Thuzad’s lingering hold on Lordaeron. By the Cataclysm, Cenarion and Argent efforts began turning dead fields green once more—transforming Western Plaguelands from a hopeless necropolis into a scarred but recovering frontier where Uther’s memory and Lordaeron’s renewal slowly took root.',
+          'Classic adventurers fought through Scourge cauldrons and Scholomance’s halls to blunt Kel’Thuzad’s lingering hold on Lordaeron. By the Cataclysm, Cenarion and Argent efforts began turning dead fields green once more, transforming Western Plaguelands from a hopeless necropolis into a scarred but recovering frontier where Uther’s memory and Lordaeron’s renewal slowly took root.',
         ],
       },
     ],
@@ -236,7 +236,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Eastern Plaguelands encompasses the fallen heart of Lordaeron’s eastern provinces, forever defined by the fall of Stratholme. When Prince Arthas Menethil discovered the city’s populace infected by plagued grain, he ordered its Culling—breaking forever with Uther the Lightbringer and Jaina Proudmoore before pursuing Mal’Ganis to Northrend.',
+          'Eastern Plaguelands encompasses the fallen heart of Lordaeron’s eastern provinces, forever defined by the fall of Stratholme. When Prince Arthas Menethil discovered the city’s populace infected by plagued grain, he ordered its Culling, breaking forever with Uther the Lightbringer and Jaina Proudmoore before pursuing Mal’Ganis to Northrend.',
           'In the wake of the Third War, the Scourge turned Stratholme into a burning necropolis and floated the dread citadel of Naxxramas over the plague-choked skies, while desperate human survivors entrenched themselves in Tyr’s Hand and Light’s Hope Chapel.',
         ],
       },
@@ -249,7 +249,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Within Stratholme’s gates, the dreadlord Balnazzar infiltrated the Scarlet Crusade in the guise of Grand Crusader Dathrohan while Baron Rivendare commanded the Scourge’s Slaughterhouse quarter. At Light’s Hope Chapel, the Argent Dawn—and later Highlord Tirion Fordring’s Argent Crusade—rallied alongside the ghost-haunted memories of Darrowshire’s Captain Davin and Joseph Redpath.',
+          'Within Stratholme’s gates, the dreadlord Balnazzar infiltrated the Scarlet Crusade in the guise of Grand Crusader Dathrohan while Baron Rivendare commanded the Scourge’s Slaughterhouse quarter. At Light’s Hope Chapel, the Argent Dawn, and later Highlord Tirion Fordring’s Argent Crusade, rallied alongside the ghost-haunted memories of Darrowshire’s Captain Davin and Joseph Redpath.',
           'At the dawn of the Wrath campaign, Highlord Darion Mograine led the Lich King’s death knights from Acherus against Light’s Hope, only for Tirion’s purified Ashbringer and the Light’s intervention to break the Lich King’s chains and birth the Knights of the Ebon Blade.',
         ],
       },
@@ -267,13 +267,13 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Bordered by Silverpine, Alterac, Arathi, and the Great Sea, Hillsbrad Foothills served as a lush maritime province of Lordaeron. During the Second War, its busy port of Southshore welcomed human refugees fleeing Stormwind’s ruin alongside Anduin Lothar, while inland Durnholde Keep later functioned as the command center of the Alliance’s orcish internment system under Aedelas Blackmoore.',
-          'It was within Durnholde’s damp cells that the young orc Thrall—raised as a gladiator—befriended Taretha Foxton, escaped captivity, and ultimately returned to shatter the camp and lead his people free.',
+          'It was within Durnholde’s damp cells that the young orc Thrall, raised as a gladiator, befriended Taretha Foxton, escaped captivity, and ultimately returned to shatter the camp and lead his people free.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Gentle green terraces sweep down from the snowy Alterac ridges—folded into the region after the Cataclysm—toward the rocky shores of Baradin Bay. Inland Tarren Mill sits astride the crossroads opposite Durnholde Keep, Azurelode Mine, and the dwarven stronghold of Dun Garok, while Southshore anchors the coast beside Purgation Isle and the mountain trail to Ravenholdt Manor.',
+          'Gentle green terraces sweep down from the snowy Alterac ridges, folded into the region after the Cataclysm, toward the rocky shores of Baradin Bay. Inland Tarren Mill sits astride the crossroads opposite Durnholde Keep, Azurelode Mine, and the dwarven stronghold of Dun Garok, while Southshore anchors the coast beside Purgation Isle and the mountain trail to Ravenholdt Manor.',
         ],
       },
       {
@@ -285,7 +285,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, the open road between Southshore and Tarren Mill became legendary as the crucible of world conflict between Alliance and Horde. By the Cataclysm, Forsaken Royal Apothecary Society forces under Warden Stillwater and Helcular unleashed lethal Blight upon Southshore, reducing the proud harbor to smoking green sludge and claiming Hillsbrad almost entirely under Forsaken dominion—leaving only Dun Garok, Purgation Isle, and Durnholde’s haunted legacy behind.',
+          'In Classic, the open road between Southshore and Tarren Mill became legendary as the crucible of world conflict between Alliance and Horde. By the Cataclysm, Forsaken Royal Apothecary Society forces under Warden Stillwater and Helcular unleashed lethal Blight upon Southshore, reducing the proud harbor to smoking green sludge and claiming Hillsbrad almost entirely under Forsaken dominion, leaving only Dun Garok, Purgation Isle, and Durnholde’s haunted legacy behind.',
         ],
       },
     ],
@@ -340,13 +340,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Bronzebeard mountaineers, explorers, and brewers dominate Kharanos and Coldridge alongside High Tinker Gelbin Mekkatorque’s resourceful gnomes. Beneath Ironforge’s banners, the dwarves hold the line against Frostmane ice trolls and Dark Iron infiltrators—though Dark Iron emissaries eventually settled openly in the region after Moira Thaurissan joined the Council of Three Hammers.',
+          'Bronzebeard mountaineers, explorers, and brewers dominate Kharanos and Coldridge alongside High Tinker Gelbin Mekkatorque’s resourceful gnomes. Beneath Ironforge’s banners, the dwarves hold the line against Frostmane ice trolls and Dark Iron infiltrators, though Dark Iron emissaries eventually settled openly in the region after Moira Thaurissan joined the Council of Three Hammers.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'As the classic proving ground of dwarven and gnomish heroes, Dun Morogh witnessed Operation: Gnomeregan—Mekkatorque’s costly campaign to reclaim the outer approaches of the gnomish capital—before the Cataclysm shook the mountains, triggered earthquakes across Coldridge, and opened New Tinkertown as a permanent gnomish homeland in the snow.',
+          'As the classic proving ground of dwarven and gnomish heroes, Dun Morogh witnessed Operation: Gnomeregan, Mekkatorque’s costly campaign to reclaim the outer approaches of the gnomish capital, before the Cataclysm shook the mountains, triggered earthquakes across Coldridge, and opened New Tinkertown as a permanent gnomish homeland in the snow.',
         ],
       },
     ],
@@ -362,7 +362,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Basalt cliffs and soot clouds frame the northern approach to Blackrock Mountain. At the gorge’s heart yawns The Cauldron—a vast open-pit slave mine linked to the Slag Pit, the Sea of Cinders, and Firewatch Ridge—while Thorium Point crowns the northwest ledge and Stonewrought Pass connects northward toward Loch Modan.',
+          'Basalt cliffs and soot clouds frame the northern approach to Blackrock Mountain. At the gorge’s heart yawns The Cauldron, a vast open-pit slave mine linked to the Slag Pit, the Sea of Cinders, and Firewatch Ridge, while Thorium Point crowns the northwest ledge and Stonewrought Pass connects northward toward Loch Modan.',
         ],
       },
       {
@@ -385,7 +385,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Charred soil, magma rivers, and jagged obsidian spires surround the towering southern flank of Blackrock Mountain. Major sites include the Alliance bastion of Morgan’s Vigil near the Redridge border, the Horde camp at Flame Crest, Dreadmaul Rock—held by ogres—and the Altar of Storms, where Gul’dan once infused ogre-magi with demonic power. Farther west, the Pillar of Ash and Blackrock Stronghold guard the perilous road toward the Spire.',
+          'Charred soil, magma rivers, and jagged obsidian spires surround the towering southern flank of Blackrock Mountain. Major sites include the Alliance bastion of Morgan’s Vigil near the Redridge border, the Horde camp at Flame Crest, Dreadmaul Rock (held by ogres), and the Altar of Storms, where Gul’dan once infused ogre-magi with demonic power. Farther west, the Pillar of Ash and Blackrock Stronghold guard the perilous road toward the Spire.',
         ],
       },
       {
@@ -397,7 +397,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Famous as the site of Anduin Lothar’s martyrdom—commemorated by a colossal stone statue facing Blackrock Mountain—the Burning Steppes hosted Azeroth’s earliest raids into Molten Core, Blackrock Spire, and Blackwing Lair. By the Cataclysm, John J. Keeshan and Colonel Troteman pressed Alliance offensives deeper into the scorched wasteland while Nefarian’s risen brood returned briefly to Blackwing Descent before finally being broken.',
+          'Famous as the site of Anduin Lothar’s martyrdom, commemorated by a colossal stone statue facing Blackrock Mountain, the Burning Steppes hosted Azeroth’s earliest raids into Molten Core, Blackrock Spire, and Blackwing Lair. By the Cataclysm, John J. Keeshan and Colonel Troteman pressed Alliance offensives deeper into the scorched wasteland while Nefarian’s risen brood returned briefly to Blackwing Descent before finally being broken.',
         ],
       },
     ],
@@ -407,7 +407,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Elwynn Forest forms the emerald heartland of the Kingdom of Stormwind, settled by Arathi pioneers who marched south centuries before the Dark Portal opened. When the Orcish Horde swept across Azeroth in the First War, Northshire Abbey—home to the revered Clerics of Northshire—and the surrounding hamlets burned beneath the Horde’s advance before Stormwind itself fell.',
+          'Elwynn Forest forms the emerald heartland of the Kingdom of Stormwind, settled by Arathi pioneers who marched south centuries before the Dark Portal opened. When the Orcish Horde swept across Azeroth in the First War, Northshire Abbey, home to the revered Clerics of Northshire, and the surrounding hamlets burned beneath the Horde’s advance before Stormwind itself fell.',
           'After the Second War saw the kingdom liberated and rebuilt, Elwynn’s rolling woods returned to prosperity as the breadbasket and training ground of Stormwind’s citizenry, even as bandits, kobolds, and Riverpaw gnolls crept closer whenever the kingdom’s legions marched abroad.',
         ],
       },
@@ -421,7 +421,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Human farmers, Stormwind Army marshals like Marshal Dughan, and clergy of the Holy Light keep order along the king’s roads. Yet local peace is constantly tested by the Redridge-encroaching Riverpaw gnolls—infamously led by the massive gnoll chieftain Hogger—as well as kobold miners and the red-masked Defias Brotherhood.',
+          'Human farmers, Stormwind Army marshals like Marshal Dughan, and clergy of the Holy Light keep order along the king’s roads. Yet local peace is constantly tested by the Redridge-encroaching Riverpaw gnolls, infamously led by the massive gnoll chieftain Hogger, as well as kobold miners and the red-masked Defias Brotherhood.',
         ],
       },
       {
@@ -449,7 +449,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Ghostly banqueters, castellan Moroes, and the spectral Dark Riders haunted the tower’s shadow for decades. Heroes climbed Karazhan in The Burning Crusade to stop Prince Malchezaar’s eredar intrusion, and returned during Legion—as Dalaran hovered overhead—to prevent Burning Legion invaders inside Return to Karazhan from opening a world-spanning portal through Medivh’s ley nexus.',
+          'Ghostly banqueters, castellan Moroes, and the spectral Dark Riders haunted the tower’s shadow for decades. Heroes climbed Karazhan in The Burning Crusade to stop Prince Malchezaar’s eredar intrusion, and returned during Legion, as Dalaran hovered overhead, to prevent Burning Legion invaders inside Return to Karazhan from opening a world-spanning portal through Medivh’s ley nexus.',
         ],
       },
     ],
@@ -460,7 +460,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Duskwood was once Brightwood, a sunlit forest province of Stormwind lying along the road between Elwynn and Deadwind Pass. When Medivh’s dark legacy at Karazhan spilled outward and the Scythe of Elune summoned feral worgen into the groves, the woods sank beneath an unnatural, perpetual twilight.',
-          'Cut off by Stormwind’s strained post-war garrisons, the surviving townsfolk formed their own militia—the Night Watch—to fend off rising undead from Raven Hill, necromancers, and beasts prowling the misty canopy.',
+          'Cut off by Stormwind’s strained post-war garrisons, the surviving townsfolk formed their own militia, the Night Watch, to fend off rising undead from Raven Hill, necromancers, and beasts prowling the misty canopy.',
         ],
       },
       {
@@ -472,7 +472,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Commander Althea Ebonlocke and Lord Ello Ebonlocke led Darkshire’s Night Watch alongside the worgen-afflicted townsfolk of later years, though veiled corruption repeatedly tested the town—most notably when the Veiled Hand cult subverted local leadership during the Legion crisis.',
+          'Commander Althea Ebonlocke and Lord Ello Ebonlocke led Darkshire’s Night Watch alongside the worgen-afflicted townsfolk of later years, though veiled corruption repeatedly tested the town, most notably when the Veiled Hand cult subverted local leadership during the Legion crisis.',
           'The region’s haunting folklore centers on the tragic undead paladin Morgan Ladimore (Mor’Ladim), the mad butcher Stitches unleashed by the hermit Abercrombie, the necromancer Morbent Fel, and the cursed ghost of Stalvan Mistmantle.',
         ],
       },
@@ -496,7 +496,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'The dwarven town of Thelsamar hugs the western shore of the loch, guarded by the King’s Road running between Dun Morogh’s North and South Gate Passes and the Wetlands. Eastward rise the Stonewrought Dam ruins, Ironband’s Excavation Site, the ogre-occupied Mo’grosh Stronghold, and Farstrider Lodge—a mountain refuge maintained by high-elven rangers.',
+          'The dwarven town of Thelsamar hugs the western shore of the loch, guarded by the King’s Road running between Dun Morogh’s North and South Gate Passes and the Wetlands. Eastward rise the Stonewrought Dam ruins, Ironband’s Excavation Site, the ogre-occupied Mo’grosh Stronghold, and Farstrider Lodge, a mountain refuge maintained by high-elven rangers.',
         ],
       },
       {
@@ -519,7 +519,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Crimson cliffs and pine-lined canyons overlook the clear waters of Lake Everstill, crossed by Lakeshire’s stone-and-timber bridge. Eastward rise the fortified ramparts of Stonewatch Keep—seized by Blackrock orcs—alongside the Three Corners watchpost, Render’s Valley, Lake Everstill’s northern mills, and Camp Everstill.',
+          'Crimson cliffs and pine-lined canyons overlook the clear waters of Lake Everstill, crossed by Lakeshire’s stone-and-timber bridge. Eastward rise the fortified ramparts of Stonewatch Keep, seized by Blackrock orcs, alongside the Three Corners watchpost, Render’s Valley, Lake Everstill’s northern mills, and Camp Everstill.',
         ],
       },
       {
@@ -555,7 +555,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, Stranglethorn Vale defined southern adventure—from hunting beasts with Nesingwary and braving contested roads to raiding Zul’Gurub to cast down Hakkar. Following the Cataclysm’s Sundering of the Vale, the undivided region fractured into Northern Stranglethorn and the Cape of Stranglethorn, reshaping its geography while keeping Booty Bay’s pirate ports and Gurubashi ruins central to the south.',
+          'In Classic, Stranglethorn Vale defined southern adventure, from hunting beasts with Nesingwary and braving contested roads to raiding Zul’Gurub to cast down Hakkar. Following the Cataclysm’s Sundering of the Vale, the undivided region fractured into Northern Stranglethorn and the Cape of Stranglethorn, reshaping its geography while keeping Booty Bay’s pirate ports and Gurubashi ruins central to the south.',
         ],
       },
     ],
@@ -566,7 +566,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Once a sprawling wetland stretching continuously into what became the Blasted Lands, the Swamp of Sorrows gained lasting infamy when exiled Atal’ai priests raised the Temple of Atal’Hakkar to summon Hakkar into Azeroth. Sensing the threat, the green dragon Aspect Ysera shattered and sank the temple beneath the mire, leaving her brood to guard the drowned ruins.',
-          'During the First War, the Orcish Horde marched through these marshes and raised the fortress of Stonard—one of the few Old Horde strongholds in the south to endure across later wars.',
+          'During the First War, the Orcish Horde marched through these marshes and raised the fortress of Stonard, one of the few Old Horde strongholds in the south to endure across later wars.',
         ],
       },
       {
@@ -588,28 +588,28 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Lying immediately west of Elwynn Forest across the Nazferiti River, Westfall once served as the golden breadbasket of Stormwind. Its fertile harvests burned during the First War, and though the Second War restored Stormwind’s sovereignty, the House of Nobles—manipulated in secret by Onyxia as Lady Katrana Prestor—refused to pay the Stonemasons Guild for rebuilding the shattered capital.',
+          'Lying immediately west of Elwynn Forest across the Nazferiti River, Westfall once served as the golden breadbasket of Stormwind. Its fertile harvests burned during the First War, and though the Second War restored Stormwind’s sovereignty, the House of Nobles, manipulated in secret by Onyxia as Lady Katrana Prestor, refused to pay the Stonemasons Guild for rebuilding the shattered capital.',
           'When riots drove Master Mason Edwin VanCleef from Stormwind, he rallied his embittered craftsmen into the Defias Brotherhood and seized Westfall’s abandoned mines, shipyards, and struggling farms.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Sun-baked rolling plains, wind-scoured cliffs, and creaking windmills frame the western coast. Sentinel Hill anchors the central crossroads, overlooking Furlbrow’s Pumpkin Farm, Jansen’s Stead, the coastal Westfall Lighthouse, and Moonbrook—a ghost town hiding the cavernous drydocks of the Deadmines.',
+          'Sun-baked rolling plains, wind-scoured cliffs, and creaking windmills frame the western coast. Sentinel Hill anchors the central crossroads, overlooking Furlbrow’s Pumpkin Farm, Jansen’s Stead, the coastal Westfall Lighthouse, and Moonbrook, a ghost town hiding the cavernous drydocks of the Deadmines.',
           'By the Cataclysm, choking dust storms and economic collapse left Sentinel Hill encircled by destitute refugees and shattered bedrock around the Raging Chasm.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Marshal Gryan Stoutmantle raised the People’s Militia at Sentinel Hill—later joined by SI:7 investigator Horatio Laine—to shield farmers and Captain Grayson’s lighthouse watch from Defias highwaymen, runaway Harvest Golems, and Riverpaw gnolls.',
+          'Marshal Gryan Stoutmantle raised the People’s Militia at Sentinel Hill, later joined by SI:7 investigator Horatio Laine, to shield farmers and Captain Grayson’s lighthouse watch from Defias highwaymen, runaway Harvest Golems, and Riverpaw gnolls.',
           'Beneath Moonbrook, Edwin VanCleef built an armored juggernaut warship to bombard Stormwind before his fall, a vendetta secretly revived years later by his daughter Vanessa VanCleef.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'From Classic’s detective trail into Stormwind’s noble corruption and the Deadmines assault to Cataclysm’s poverty crisis around Sentinel Hill and Moonbrook, Westfall laid bare the social cost of Stormwind’s endless wars—and remained an unforgettable emblem of the kingdom’s wounded heartland.',
+          'From Classic’s detective trail into Stormwind’s noble corruption and the Deadmines assault to Cataclysm’s poverty crisis around Sentinel Hill and Moonbrook, Westfall laid bare the social cost of Stormwind’s endless wars, remaining an unforgettable emblem of the kingdom’s wounded heartland.',
         ],
       },
     ],
@@ -619,7 +619,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'The Wetlands occupy the sodden coastal basin between Loch Modan and Arathi Highlands, serving as Khaz Modan’s primary northern sea lane and land approach. To the east rises the scarred pass toward Grim Batol—once a grand Wildhammer dwarven citadel before Dark Iron Queen Modgud’s curse ruined it during the War of the Three Hammers, and later the grim Second War prison where Nekros Skullcrusher and the Dragonmaw clan bound Dragonqueen Alexstrasza using the Demon Soul.',
+          'The Wetlands occupy the sodden coastal basin between Loch Modan and Arathi Highlands, serving as Khaz Modan’s primary northern sea lane and land approach. To the east rises the scarred pass toward Grim Batol, once a grand Wildhammer dwarven citadel before Dark Iron Queen Modgud’s curse ruined it during the War of the Three Hammers, and later the grim Second War prison where Nekros Skullcrusher and the Dragonmaw clan bound Dragonqueen Alexstrasza using the Demon Soul.',
         ],
       },
       {
@@ -647,14 +647,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Founded by noble descendants of Arathor who sailed south to settle the Kingdom of Azeroth, Stormwind grew into humanity’s proudest southern bastion. In the First War, Gul’dan’s Shadow Council and Warchief Blackhand’s Horde broke the city’s walls; King Llane Wrynn was assassinated by Garona Halforcen, and Champion Anduin Lothar led the survivors—including young Prince Varian Wrynn—across the sea to Lordaeron.',
+          'Founded by noble descendants of Arathor who sailed south to settle the Kingdom of Azeroth, Stormwind grew into humanity’s proudest southern bastion. In the First War, Gul’dan’s Shadow Council and Warchief Blackhand’s Horde broke the city’s walls; King Llane Wrynn was assassinated by Garona Halforcen, and Champion Anduin Lothar led the survivors, including young Prince Varian Wrynn, across the sea to Lordaeron.',
           'Liberated after the Second War, Stormwind was magnificently rebuilt by Edwin VanCleef’s Stonemasons Guild, though court manipulation by Onyxia sparked the guild’s rebellion and the rise of the Defias Brotherhood.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'White-walled towers, blue-tiled spires, and stone canals divide the capital into distinct districts: the bustling Trade District, the Cathedral of Light in Cathedral Square, the arcane Mage Quarter, shadowy Old Town, and the stone-built Dwarven District—linked beneath the earth to Ironforge via the Deeprun Tram.',
+          'White-walled towers, blue-tiled spires, and stone canals divide the capital into distinct districts: the bustling Trade District, the Cathedral of Light in Cathedral Square, the arcane Mage Quarter, shadowy Old Town, and the stone-built Dwarven District, linked beneath the earth to Ironforge via the Deeprun Tram.',
           'Royal Stormwind Keep commands the eastern heights, while Stormwind Harbor projects onto the Great Sea. Following Deathwing’s Cataclysmic assault and Varian Wrynn’s sacrifice on the Broken Shore, the scarred Park was transformed into the memorial sanctuary of Lion’s Rest.',
         ],
       },
@@ -679,20 +679,20 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Carved directly into the cavernous heart of Dun Morogh’s tallest peak by the awakened earthen, Ironforge has stood unconquered for millennia as the eternal bastion of Khaz Modan. During the War of the Three Hammers, the Bronzebeard clan secured the mountain while driving the Wildhammer and Dark Iron clans outward.',
-          'In the Second War, King Magni Bronzebeard famously sealed Ironforge’s great stone gates against Orgrim Doomhammer’s Horde—holding out unbroken until the Alliance relieved the siege. When Troggs later devastated Gnomeregan, Magni sheltered the surviving gnomes inside Ironforge’s halls.',
+          'In the Second War, King Magni Bronzebeard famously sealed Ironforge’s great stone gates against Orgrim Doomhammer’s Horde, holding out unbroken until the Alliance relieved the siege. When Troggs later devastated Gnomeregan, Magni sheltered the surviving gnomes inside Ironforge’s halls.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Circular stone tiers ring the colossal molten cauldron of the Great Forge, powering the city’s legendary smithies. Surrounding districts include the Commons, the Mystic Ward, the Military Ward, the Explorers’ League archive in the Hall of Explorers, and Tinker Town—where High Tinker Mekkatorque built the subterranean Deeprun Tram directly to Stormwind.',
+          'Circular stone tiers ring the colossal molten cauldron of the Great Forge, powering the city’s legendary smithies. Surrounding districts include the Commons, the Mystic Ward, the Military Ward, the Explorers’ League archive in the Hall of Explorers, and Tinker Town, where High Tinker Mekkatorque built the subterranean Deeprun Tram directly to Stormwind.',
           'Deep beneath the royal High Seat lie the crystal-studded vaults of Old Ironforge, sealed since the ancient dwarven civil wars.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Long ruled by King Magni Bronzebeard, Ironforge underwent a historic political transformation prior to the Cataclysm. When Magni performed a ritual in Old Ironforge to commune with Azeroth and turned to living diamond, his estranged daughter Moira Thaurissan seized the city with Dark Iron guards before Varian Wrynn helped broker the Council of Three Hammers—uniting Muradin Bronzebeard, Falstad Wildhammer, and Moira in shared governance.',
+          'Long ruled by King Magni Bronzebeard, Ironforge underwent a historic political transformation prior to the Cataclysm. When Magni performed a ritual in Old Ironforge to commune with Azeroth and turned to living diamond, his estranged daughter Moira Thaurissan seized the city with Dark Iron guards before Varian Wrynn helped broker the Council of Three Hammers, uniting Muradin Bronzebeard, Falstad Wildhammer, and Moira in shared governance.',
         ],
       },
       {
@@ -709,7 +709,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Beneath the stately palace of Lordaeron’s Capital City lay an ancient labyrinth of royal tombs, catacombs, and sewers. When Prince Arthas returned from Northrend and murdered King Terenas Menethil II in the throne room above, he ordered deeper subterranean chambers excavated to serve as the Scourge’s northern seat.',
-          'Yet the Lich King’s grip weakened during the Frozen Throne crisis. Sylvanas Windrunner broke free alongside thousands of free-willed undead, drove out the dreadlord Balnazzar and human remnants, and claimed the subterranean halls as the Undercity—capital of the Forsaken.',
+          'Yet the Lich King’s grip weakened during the Frozen Throne crisis. Sylvanas Windrunner broke free alongside thousands of free-willed undead, drove out the dreadlord Balnazzar and human remnants, and claimed the subterranean halls as the Undercity, capital of the Forsaken.',
         ],
       },
       {
@@ -727,7 +727,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'During the Battle for Azeroth, Sylvanas rigged Undercity with devastating Blight during the Siege of Lordaeron, rendering both the surface ruins and subterranean quarters uninhabitable for years. Following the Shadowlands, Calia Menethil, Lilian Voss, and the newly formed Desolate Council collaborated with champions of both factions to purify the toxic cloud—restoring the Undercity’s threshold as a self-ruled Forsaken home.',
+          'During the Battle for Azeroth, Sylvanas rigged Undercity with devastating Blight during the Siege of Lordaeron, rendering both the surface ruins and subterranean quarters uninhabitable for years. Following the Shadowlands, Calia Menethil, Lilian Voss, and the newly formed Desolate Council collaborated with champions of both factions to purify the toxic cloud, restoring the Undercity’s threshold as a self-ruled Forsaken home.',
         ],
       },
     ],
@@ -749,7 +749,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Following the Cataclysm, the Zandalari Prophet Zul dispatched emissaries to unite scattered troll tribes around Zul’Gurub—empowering Bloodlord Mandokir and Jin’do the Godbreaker to once more tap Hakkar’s primal power until Vol’jin’s Darkspear and Azeroth’s defenders intervened.',
+          'Following the Cataclysm, the Zandalari Prophet Zul dispatched emissaries to unite scattered troll tribes around Zul’Gurub, empowering Bloodlord Mandokir and Jin’do the Godbreaker to once more tap Hakkar’s primal power until Vol’jin’s Darkspear and Azeroth’s defenders intervened.',
           'Meanwhile, Alliance forces pushed south from Rebel Camp and Fort Livingston, Horde warriors fortified Grom’gol, and Baron Revilgaz’s agents watched the northern borderlands amidst ongoing Bloodscalp and Kurzen hostilities.',
         ],
       },
@@ -783,21 +783,21 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Rising from the rocky peninsula south of Silverpine Forest, the proud human kingdom of Gilneas severed ties with the Alliance after the Second War when King Genn Greymane raised the colossal Greymane Wall across its northern border. Isolation bred bitter civil strife, culminating in Lord Darius Crowley’s Northgate Rebellion—and worse when Archmage Arugal’s summoned worgen spread their feral curse across Gilnean towns.',
+          'Rising from the rocky peninsula south of Silverpine Forest, the proud human kingdom of Gilneas severed ties with the Alliance after the Second War when King Genn Greymane raised the colossal Greymane Wall across its northern border. Isolation bred bitter civil strife, culminating in Lord Darius Crowley’s Northgate Rebellion, and worse still when Archmage Arugal’s summoned worgen spread their feral curse across Gilnean towns.',
           'When the Cataclysm cracked the Greymane Wall and drowned half the southern coastline, Sylvanas Windrunner’s Forsaken invaded immediately, forcing the afflicted survivors to evacuate by night-elf ship from Keel Harbor toward Darnassus.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Rain-lashed cliffs, twilight pinewoods, and flooded lowlands frame the shattered Greymane Wall to the north and the gothic battlements of Gilneas City in the center. Stormglen Village, Duskhaven’s sunken ruins, Greymane Manor, Emberstone Mine, Keel Harbor, and the sacred druidic grove of Tal’doren—sheltering the Blackwald—trace the battered countryside beside Light’s Dawn Cathedral.',
+          'Rain-lashed cliffs, twilight pinewoods, and flooded lowlands frame the shattered Greymane Wall to the north and the gothic battlements of Gilneas City in the center. Stormglen Village, Duskhaven’s sunken ruins, Greymane Manor, Emberstone Mine, Keel Harbor, and the sacred druidic grove of Tal’doren, sheltering the Blackwald, trace the battered countryside beside Light’s Dawn Cathedral.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'After reclaiming their sanity beneath the Blackwald’s ancient tree through a ritual tied to the Scythe of Elune and Belysra Starbreeze, King Genn Greymane, Princess Tess Greymane, and Lord Darius Crowley led the Gilneas Liberation Front in grueling guerrilla resistance against Forsaken apothecaries and Deathstalkers.',
-          'For years the kingdom lingered as a Blight-choked no-man’s-land until the Scarlet Crusade seized the emptied ruins—prompting an urgent return home.',
+          'For years the kingdom lingered as a Blight-choked no-man’s-land until the Scarlet Crusade seized the emptied ruins, prompting an urgent return home.',
         ],
       },
       {
@@ -855,13 +855,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'The Twilight Highlands hosted the emotional reunion of the Wildhammer clans—reconciling Kurdran and Falstad Wildhammer’s sky-lords with local thanes—while Garrosh Hellscream forged a tense alliance with Warlord Zaela’s Dragonmaw clan. Meanwhile, Garona Halforcen infiltrated Twilight Citadel against Cho’gall and Sinestra, and Alexstrasza famously clashed in midair with Deathwing himself above Grim Batol.',
+          'The Twilight Highlands hosted the emotional reunion of the Wildhammer clans, reconciling Kurdran and Falstad Wildhammer’s sky-lords with local thanes, while Garrosh Hellscream forged a tense alliance with Warlord Zaela’s Dragonmaw clan. Meanwhile, Garona Halforcen infiltrated Twilight Citadel against Cho’gall and Sinestra, and Alexstrasza famously clashed in midair with Deathwing himself above Grim Batol.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Serving as the climactic eastern theater of Cataclysm’s war against Deathwing, the highlands witnessed the fall of Cho’gall and Sinestra inside the Bastion of Twilight and the purification of Grim Batol—which returned to prominence in The War Within when Xal’atath’s Void forces awakened shadow-twisted secrets deep inside the ancient dwarven vault.',
+          'Serving as the climactic eastern theater of Cataclysm’s war against Deathwing, the highlands witnessed the fall of Cho’gall and Sinestra inside the Bastion of Twilight and the purification of Grim Batol, which returned to prominence in The War Within when Xal’atath’s Void forces awakened shadow-twisted secrets deep inside the ancient dwarven vault.',
         ],
       },
     ],
@@ -871,13 +871,13 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Situated in Baradin Bay off the coast of Kul Tiras and Gilneas, the island of Tol Barad originally held a proud Stromgarde citadel that served as an Alliance staging bastion during the Second War until Old Horde forces burned it to ashes. Following the war, wizards of Kul Tiras and the Kirin Tor of Dalaran raised a secret subterranean arcane prison—Baradin Hold—to bind captured demons, warlocks, and monsters too dangerous to execute.',
+          'Situated in Baradin Bay off the coast of Kul Tiras and Gilneas, the island of Tol Barad originally held a proud Stromgarde citadel that served as an Alliance staging bastion during the Second War until Old Horde forces burned it to ashes. Following the war, wizards of Kul Tiras and the Kirin Tor of Dalaran raised a secret subterranean arcane prison, Baradin Hold, to bind captured demons, warlocks, and monsters too dangerous to execute.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Bleak moors, shattered stone bastions, and haunted barracks surround the central fortress of Baradin Hold. Three fortified watchpoints—Ironclad Garrison, Warden’s Vigil, and the Slagworks—ring the central keep across fog-bound causeways and crumbling bridgeheads connecting northward to Tol Barad Peninsula.',
+          'Bleak moors, shattered stone bastions, and haunted barracks surround the central fortress of Baradin Hold. Three fortified watchpoints (Ironclad Garrison, Warden’s Vigil, and the Slagworks) ring the central keep across fog-bound causeways and crumbling bridgeheads connecting northward to Tol Barad Peninsula.',
         ],
       },
       {
@@ -921,13 +921,13 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Crafted as a scenic island haven echoing classic Alliance realms, Founder’s Point weaves sunlit Elwynn and Westfall countryside—complete with winding streams, meadows, and vineyards like Mear’s Farm—into rugged Redridge-inspired coastal bluffs and misty Duskwood groves and cemeteries. Fifty homestead plots cluster around a central harbor town square linked directly by portal to Stormwind City.',
+          'Crafted as a scenic island haven echoing classic Alliance realms, Founder’s Point weaves sunlit Elwynn and Westfall countryside (complete with winding streams, meadows, and vineyards like Mear’s Farm) into rugged Redridge-inspired coastal bluffs and misty Duskwood groves and cemeteries. Fifty homestead plots cluster around a central harbor town square linked directly by portal to Stormwind City.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Local merchants, builders, and housing artisans animate the central hub while neighbors unite through cooperative Neighborhood Endeavors—shared civic projects that cultivate roads, markets, and public monuments infused with Stormwind, Ironforge, and Darnassian craftsmanship.',
+          'Local merchants, builders, and housing artisans animate the central hub while neighbors unite through cooperative Neighborhood Endeavors, shared civic projects that cultivate roads, markets, and public monuments infused with Stormwind, Ironforge, and Darnassian craftsmanship.',
         ],
       },
     ],
@@ -937,27 +937,27 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Ten thousand years ago, Vashj’ir stood as a marble jewel of the ancient kaldorei empire—the coastal homeland of Queen Azshara’s favored handmaiden, Lady Vashj. When the Well of Eternity imploded during the Great Sundering, the metropolis sank intact beneath the Great Sea, transforming its Highborne citizens into the serpentine naga.',
+          'Ten thousand years ago, Vashj’ir stood as a marble jewel of the ancient kaldorei empire, the coastal homeland of Queen Azshara’s favored handmaiden, Lady Vashj. When the Well of Eternity imploded during the Great Sundering, the metropolis sank intact beneath the Great Sea, transforming its Highborne citizens into the serpentine naga.',
           'Hidden beneath crushing ocean currents for millennia, the drowned realm violently re-entered Azeroth’s affairs during the Cataclysm when naga legions under Lady Naz’jar launched a coordinated invasion to seize the Abyssal Maw and topple Neptulon the Tidehunter.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Located off the western coast of Dun Morogh, Vashj’ir descends across three distinct oceanic tiers: from the sunlit emerald canopies of Kelp’thar Forest into the bioluminescent marble ruins of the Shimmering Expanse—anchored by Quel’Dormir Temple and Biel’aran Ridge—and down to the lightless chasms of the Abyssal Depths.',
-          'Colossal living leviathans—the ancient demigods Nespirah and L’ghorek—shelter communities across the middle and lower depths, while the churning Abyssal Breach opens directly into the Throne of the Tides.',
+          'Located off the western coast of Dun Morogh, Vashj’ir descends across three distinct oceanic tiers: from the sunlit emerald canopies of Kelp’thar Forest into the bioluminescent marble ruins of the Shimmering Expanse (anchored by Quel’Dormir Temple and Biel’aran Ridge), and down to the lightless chasms of the Abyssal Depths.',
+          'Colossal living leviathans, the ancient demigods Nespirah and L’ghorek, shelter communities across the middle and lower depths, while the churning Abyssal Breach opens directly into the Throne of the Tides.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Shipwrecked Alliance and Horde crews led by Captain Taylor and Legionnaire Nazgrim survived through the aid of Earthen Ring shamans—including Broken shaman Erunak Stonespeaker and Earthmender Duarn—alongside swift Abyssal Seahorse mounts. Opposing them stood Lady Naz’jar’s Sira’kess and Zin’jatar naga, Twilight’s Hammer cultists, undead kvaldir, and the colossal kraken Ozumat.',
+          'Shipwrecked Alliance and Horde crews led by Captain Taylor and Legionnaire Nazgrim survived through the aid of Earthen Ring shamans, including Broken shaman Erunak Stonespeaker and Earthmender Duarn, alongside swift Abyssal Seahorse mounts. Opposing them stood Lady Naz’jar’s Sira’kess and Zin’jatar naga, Twilight’s Hammer cultists, undead kvaldir, and the colossal kraken Ozumat.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Opening Cataclysm’s seaward campaign, Vashj’ir revealed enchanted visions of Highborne life before the Sundering and dragged Azeroth’s defenders into the Throne of the Tides, where Mindbender Ghur’sha enslaved Erunak and Ozumat abducted Neptulon—foreshadowing Queen Azshara’s later ambitions in Nazjatar.',
+          'Opening Cataclysm’s seaward campaign, Vashj’ir revealed enchanted visions of Highborne life before the Sundering and dragged Azeroth’s defenders into the Throne of the Tides, where Mindbender Ghur’sha enslaved Erunak and Ozumat abducted Neptulon, foreshadowing Queen Azshara’s later ambitions in Nazjatar.',
         ],
       },
     ],
@@ -1017,7 +1017,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Scalding hydrothermal vents, leviathan bones, and pitch-black chasms encircle L’ghorek’s colossal shell and the cult-ridden Undershell cavern beneath him. At the northern brink opens the swirling Abyssal Breach—gateway directly into the Throne of the Tides—flanked by the stranded strongholds of Darkbreak Cove and Tenebrous Cavern.',
+          'Scalding hydrothermal vents, leviathan bones, and pitch-black chasms encircle L’ghorek’s colossal shell and the cult-ridden Undershell cavern beneath him. At the northern brink opens the swirling Abyssal Breach, a gateway directly into the Throne of the Tides, flanked by the stranded strongholds of Darkbreak Cove and Tenebrous Cavern.',
         ],
       },
       {
@@ -1046,7 +1046,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Following the Third War, Prince Kael’thas Sunstrider renamed the survivors sin’dorei—blood elves—before succumbing to fel madness and Burning Legion treachery. With Kael’thas defeated and the Sunwell reborn as a fount of Light and Arcane through Prophet Velen and M’uru’s spark, Regent Lord Lor’themar Theron, Lady Liadrin’s Blood Knights, Grand Magister Rommath, and Halduron Brightwing guided the kingdom’s long recovery.',
+          'Following the Third War, Prince Kael’thas Sunstrider renamed the survivors sin’dorei, or blood elves, before succumbing to fel madness and Burning Legion treachery. With Kael’thas defeated and the Sunwell reborn as a fount of Light and Arcane through Prophet Velen and M’uru’s spark, Regent Lord Lor’themar Theron, Lady Liadrin’s Blood Knights, Grand Magister Rommath, and Halduron Brightwing guided the kingdom’s long recovery.',
         ],
       },
       {
@@ -1069,7 +1069,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Crimson and gilded canopies stretch from Sunstrider Isle, the Runestone sanctums, and the Elrendar River through Fairbreeze Village, Falconwing Square, and Farstrider Retreat down into the reclaimed southern glades around Tranquillien and Deatholme. Towering in the southwest rises Windrunner Spire—the proud ancestral manor of the Windrunner family—transformed in Midnight into a haunted dungeon echoing with the sisters’ fractured past.',
+          'Crimson and gilded canopies stretch from Sunstrider Isle, the Runestone sanctums, and the Elrendar River through Fairbreeze Village, Falconwing Square, and Farstrider Retreat down into the reclaimed southern glades around Tranquillien and Deatholme. Towering in the southwest rises Windrunner Spire, the proud ancestral manor of the Windrunner family, transformed in Midnight into a haunted dungeon echoing with the sisters’ fractured past.',
         ],
       },
       {
@@ -1081,7 +1081,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'From The Burning Crusade’s starting trails on Sunstrider Isle—where newly awakened sin’dorei struggled with arcane withdrawal beside Dar’Khan’s blighted Dead Scar and Sanctums of the Sun—to Midnight’s unified, healed forest holding the front line against Xal’atath’s Void invasion, Eversong Woods charts the complete saga of elven resilience.',
+          'From The Burning Crusade’s starting trails on Sunstrider Isle, where newly awakened sin’dorei struggled with arcane withdrawal beside Dar’Khan’s blighted Dead Scar and Sanctums of the Sun, to Midnight’s unified, healed forest holding the front line against Xal’atath’s Void invasion, Eversong Woods charts the complete saga of elven resilience.',
         ],
       },
     ],
@@ -1092,13 +1092,13 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Raised by Highborne exiles after their arrival in Quel’Thalas, Silvermoon City glittered for seven millennia as a marvel of floating spires, enchanted lanterns, and sunlit colonnades. During the Third War, Arthas Menethil’s Scourge tore through its wards and bisected the metropolis with the Dead Scar, leaving the western Ruins of Silvermoon deserted while Regent Lord Lor’themar Theron rebuilt the eastern districts during The Burning Crusade.',
-          'Years after the Sunwell’s purification—and Blood Knights moving beyond their captivity of the naaru M’uru—the sin’dorei cleared, cleansed, and paved over the Dead Scar, unveiling a fully unified and reborn Silvermoon City in World of Warcraft: Midnight.',
+          'Years after the Sunwell’s purification and the Blood Knights moving beyond their captivity of the naaru M’uru, the sin’dorei cleared, cleansed, and paved over the Dead Scar, unveiling a fully unified and reborn Silvermoon City in World of Warcraft: Midnight.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Crimson banners and gleaming white stone crown Sunfury Spire in the Court of the Sun, linked to the Walk of Elders, Farstriders’ Square, the Royal Exchange, the Bazaar, and the Sanctum of Light—spiritual citadel of the Blood Knights. Beneath those gilded avenues winds Murder Row, a gritty, crime-ridden underbelly where fel-smuggling syndicates exploit the desperate and form the backdrop of a Midnight dungeon.',
+          'Crimson banners and gleaming white stone crown Sunfury Spire in the Court of the Sun, linked to the Walk of Elders, Farstriders’ Square, the Royal Exchange, the Bazaar, and the Sanctum of Light, spiritual citadel of the Blood Knights. Beneath those gilded avenues winds Murder Row, a gritty, crime-ridden underbelly where fel-smuggling syndicates exploit the desperate and form the backdrop of a Midnight dungeon.',
         ],
       },
       {
@@ -1121,7 +1121,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Long before Highborne sails reached Tirisfal, the forest trolls of the Amani Empire dominated northern Eastern Kingdoms from their sacred fortress city of Zul’Aman. Though broken in the ancient Troll Wars by the alliance of Quel’Thalas and Arathor, the Amani never surrendered their ancestral claim to the woods.',
-          'Led by legendary warlord Zul’jin during the Second War—and again in The Burning Crusade, when Hex Lord Malacrass bound the avatars of four Amani loa until Horde and Alliance champions slew Zul’jin, followed later by Daakara’s Zandalari-backed uprising—the Amani sank into bitter fragmentation, estranged even from their own gods.',
+          'Led by legendary warlord Zul’jin during the Second War (and again in The Burning Crusade, when Hex Lord Malacrass bound the avatars of four Amani loa until Horde and Alliance champions slew Zul’jin, followed later by Daakara’s Zandalari-backed uprising), the Amani sank into bitter fragmentation, estranged even from their own gods.',
         ],
       },
       {
@@ -1139,7 +1139,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Across The Burning Crusade and Cataclysm, Zul’Aman stood solely as an isolated raid stronghold battered by outsiders seeking Zul’jin’s war-beasts and treasures. Midnight reimagines the Amani heartland as a living civilization forced to reckon with millennia of elven-troll hatred—choosing loa renewal and hard-won solidarity as Xal’atath’s Voidstorm threatens the entire north.',
+          'Across The Burning Crusade and Cataclysm, Zul’Aman stood solely as an isolated raid stronghold battered by outsiders seeking Zul’jin’s war-beasts and treasures. Midnight reimagines the Amani heartland as a living civilization forced to reckon with millennia of elven-troll hatred, choosing loa renewal and hard-won solidarity as Xal’atath’s Voidstorm threatens the entire north.',
         ],
       },
     ],
@@ -1149,13 +1149,13 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Crowning the northernmost edge of Quel’Thalas across a narrow strait from Silvermoon, the Isle of Quel’Danas was consecrated by Dath’Remar Sunstrider to house the Sunwell. For seven millennia its radiant waters fueled high-elven civilization until Arthas Menethil froze the sea in the Third War and plunged Kel’Thuzad’s ashes into the font—defiling its magic so grievously that Kael’thas Sunstrider shattered the pool to save his surviving people.',
+          'Crowning the northernmost edge of Quel’Thalas across a narrow strait from Silvermoon, the Isle of Quel’Danas was consecrated by Dath’Remar Sunstrider to house the Sunwell. For seven millennia its radiant waters fueled high-elven civilization until Arthas Menethil froze the sea in the Third War and plunged Kel’Thuzad’s ashes into the font, defiling its magic so grievously that Kael’thas Sunstrider shattered the pool to save his surviving people.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Marble colonnades and golden spires climb from Sun’s Reach Harbor and Greengill Coast past the Magisters’ Terrace—where Kael’thas made his desperate second stand—to the monumental Sunwell Plateau. At the island’s summit shines the restored Sunwell itself, transformed from pure arcane power into a luminous fusion of Holy Light and Arcane essence.',
+          'Marble colonnades and golden spires climb from Sun’s Reach Harbor and Greengill Coast past the Magisters’ Terrace, where Kael’thas made his desperate second stand, to the monumental Sunwell Plateau. At the island’s summit shines the restored Sunwell itself, transformed from pure arcane power into a luminous fusion of Holy Light and Arcane essence.',
         ],
       },
       {
@@ -1177,7 +1177,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Shrouded in dense fog off the eastern coast of Zul’Aman until Midnight’s Curse of Ula’tek campaign, the Coiled Isle preserves a dark secret from the dawn of troll history. When the C’Thraxxi warlord Kith’ix and the Aqir nearly exterminated the ancient troll tribes, desperate Amani mystics summoned Ula’tek—a terrifying, winged, multi-headed serpent entity—out of the Rift of Aln.',
+          'Shrouded in dense fog off the eastern coast of Zul’Aman until Midnight’s Curse of Ula’tek campaign, the Coiled Isle preserves a dark secret from the dawn of troll history. When the C’Thraxxi warlord Kith’ix and the Aqir nearly exterminated the ancient troll tribes, desperate Amani mystics summoned Ula’tek, a terrifying, winged, multi-headed serpent entity, out of the Rift of Aln.',
           'Though Ula’tek’s venom crushed the Aqir, the ruthless monstrosity slaughtered troll and foe alike until the Amani finally wounded her and sealed her inside a stone mountain fortress across the eastern sea.',
         ],
       },
@@ -1190,7 +1190,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'As the fog parted, the lingering shadow of Hex Lord Malacrass whispered into the ears of Chieftain Zul’jarra’s ambitious brother, Zul’jan, tempting him to unleash Ula’tek to restore Amani supremacy. Allying with stranded tortollans and Azeroth’s heroes, Zul’jarra fought desperately to save her brother—only to cradle him in his final moments after the Fang of Ula’tek consumed him, setting the stage for the confrontation inside the Vaults.',
+          'As the fog parted, the lingering shadow of Hex Lord Malacrass whispered into the ears of Chieftain Zul’jarra’s ambitious brother, Zul’jan, tempting him to unleash Ula’tek to restore Amani supremacy. Allying with stranded tortollans and Azeroth’s heroes, Zul’jarra fought desperately to save her brother, only to cradle him in his final moments after the Fang of Ula’tek consumed him, setting the stage for the confrontation inside the Vaults.',
         ],
       },
     ],
@@ -1206,7 +1206,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Entered from the western cliffs of the Coiled Isle through three grand thresholds—the Gate of the Western Fang, the Gate of the Serpent’s Eye, and the Gate of the Eastern Fang—the subterranean labyrinth winds along the Serpent’s Path around the Altar of Corrosion, leading deeper into the Altar of Fangs dungeon and the raid chasm of The Venomous Abyss.',
+          'Entered from the western cliffs of the Coiled Isle through three grand thresholds (the Gate of the Western Fang, the Gate of the Serpent’s Eye, and the Gate of the Eastern Fang), the subterranean labyrinth winds along the Serpent’s Path around the Altar of Corrosion, leading deeper into the Altar of Fangs dungeon and the raid chasm of The Venomous Abyss.',
         ],
       },
       {
@@ -1234,7 +1234,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Alliance rangers and knights operating out of Farholde Keep investigate missing travelers alongside Horde commanders marshaling forces at Rog’mar. Both factions confront an escalating menace centered inside Krol’dok Stronghold, where Overlord Mugg’s aggressive Krol’dok ogre clan—backed by Shadowhide gnolls and nocturnal Twilight’s Hammer cultists—stages raids across the fertile river valleys.',
+          'Alliance rangers and knights operating out of Farholde Keep investigate missing travelers alongside Horde commanders marshaling forces at Rog’mar. Both factions confront an escalating menace centered inside Krol’dok Stronghold, where Overlord Mugg’s aggressive Krol’dok ogre clan, backed by Shadowhide gnolls and nocturnal Twilight’s Hammer cultists, stages raids across the fertile river valleys.',
         ],
       },
     ],
@@ -1244,25 +1244,25 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Built by southern descendants of the Arathi bloodline, Stormwind City endured catastrophic ruin in the First War when the Orcish Horde breached its gates and slew King Llane Wrynn. After Anduin Lothar led the survivors north to rally the Alliance of Lordaeron and win the Second War, Stormwind was magnificently raised anew from its ashes—only for the unpaid Stonemasons Guild under Edwin VanCleef to fracture into the Defias Brotherhood.',
+          'Built by southern descendants of the Arathi bloodline, Stormwind City endured catastrophic ruin in the First War when the Orcish Horde breached its gates and slew King Llane Wrynn. After Anduin Lothar led the survivors north to rally the Alliance of Lordaeron and win the Second War, Stormwind was magnificently raised anew from its ashes, only for the unpaid Stonemasons Guild under Edwin VanCleef to fracture into the Defias Brotherhood.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Approached across the Valley of Heroes—lined with colossal statues honoring Turalyon, Alleria, Danath, Khadgar, and Kurdran—the capital divides into canal-ringed quarters: Cathedral Square, the arcane Mage Quarter, the bustling Trade District, shadowy Old Town, the Stormwind Stockade, and royal Stormwind Keep. In World of Warcraft: Forever, the Dwarven District opens onto the subterranean Deeprun Tram to Ironforge while a freshly restored Stormwind Harbor opens direct sea routes to Auberdine in Darkshore.',
+          'Approached across the Valley of Heroes, lined with colossal statues honoring Turalyon, Alleria, Danath, Khadgar, and Kurdran, the capital divides into canal-ringed quarters: Cathedral Square, the arcane Mage Quarter, the bustling Trade District, shadowy Old Town, the Stormwind Stockade, and royal Stormwind Keep. In World of Warcraft: Forever, the Dwarven District opens onto the subterranean Deeprun Tram to Ironforge while a freshly restored Stormwind Harbor opens direct sea routes to Auberdine in Darkshore.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'With King Varian Wrynn missing, Highlord Bolvar Fordragon rules as Regent from Stormwind Keep beside young Prince Anduin Wrynn and the calculating Lady Katrana Prestor—secretly the black dragon Onyxia corroding the kingdom from within. Archbishop Benedictus guides Cathedral Square’s faithful while SI:7 spymaster Mathias Shaw and Marshal Windsor strive to expose court treason.',
+          'With King Varian Wrynn missing, Highlord Bolvar Fordragon rules as Regent from Stormwind Keep beside young Prince Anduin Wrynn and the calculating Lady Katrana Prestor, secretly the black dragon Onyxia corroding the kingdom from within. Archbishop Benedictus guides Cathedral Square’s faithful while SI:7 spymaster Mathias Shaw and Marshal Windsor strive to expose court treason.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Anchored in Forever as the Alliance’s maritime and terrestrial capital in a world without flying mounts, Stormwind City binds Elwynn’s heartland via the Deeprun Tram to Ironforge and via Stormwind Harbor across the Great Sea to Kalimdor—standing as humanity’s defiant bulwark at the dawn of Azeroth’s Classic-era conflicts.',
+          'Anchored in Forever as the Alliance’s maritime and terrestrial capital in a world without flying mounts, Stormwind City binds Elwynn’s heartland via the Deeprun Tram to Ironforge and via Stormwind Harbor across the Great Sea to Kalimdor, standing as humanity’s defiant bulwark at the dawn of Azeroth’s Classic-era conflicts.',
         ],
       },
     ],

@@ -14,18 +14,20 @@ import { productionOrigin } from '../scripts/social-pages.js';
 
 const projectRoot = new URL('../', import.meta.url);
 
-test('tours index page renders all 18 audio tours with Open Graph metadata and deep links', () => {
+test('tours index page renders all audio tours with Open Graph metadata and deep links', () => {
   const html = renderToursPage(productionOrigin);
   assert.match(html, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/tours\/">/);
   assert.match(html, /property="og:image" content="https:\/\/wowcosmos\.com\/social\/tours\/index\.png"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /"@type":"CollectionPage"/);
+  assert.match(html, /data-tour-filter="expansion-story"/);
   assert.match(html, /data-tour-filter="character-saga"/);
   assert.match(html, /data-tour-filter="world-chronicle"/);
   for (const tour of audioTours) {
     assert.ok(html.includes(`href="/tours/${tour.id}/"`), `index should link to ${tour.id}`);
     assert.ok(html.includes(`tour=${tour.id}&amp;autoplay=1`), `index should include atlas launch link for ${tour.id}`);
   }
+  assert.doesNotMatch(html, /—/);
 });
 
 test('every audio tour has a dedicated landing page with OG card, audio preview, and chapter deep links', () => {
@@ -38,6 +40,7 @@ test('every audio tour has a dedicated landing page with OG card, audio preview,
     assert.ok(html.includes(`name="twitter:card" content="summary_large_image"`));
     assert.ok(html.includes(`"@type":"AudioObject"`));
     assert.ok(html.includes(`data-tour-preview="${tour.stops[0].audio}"`));
+    assert.doesNotMatch(html, /—/);
     const launch = tourAtlasLaunchHref(tour);
     assert.match(launch, new RegExp(`tour=${tour.id}&autoplay=1`));
     for (const stop of tour.stops) {

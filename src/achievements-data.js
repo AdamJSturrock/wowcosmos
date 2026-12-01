@@ -291,7 +291,7 @@ function tourAchievement(id, title, description, tourId, icon, points = 10) {
     type: 'audio-stops',
     criteria: (tour?.stops || []).map(stop => ({
       id: `${tourId}/${stop.id}`,
-      label: `${stop.placeName} — ${stop.title}`,
+      label: `${stop.placeName}: ${stop.title}`,
       tourId,
       stopId: stop.id,
       route: stop.route,

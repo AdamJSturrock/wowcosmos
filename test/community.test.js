@@ -95,4 +95,5 @@ test('community page renders accessible tabs, all cards, and canonical metadata'
   assert.match(html, /World of MapCraft/);
   assert.match(html, /Wago\.tools World Map Viewer/);
   assert.doesNotMatch(html, /href="https:\/\/wago\.tools\/maps"/);
+  assert.doesNotMatch(html, /—/);
 });

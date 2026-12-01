@@ -84,7 +84,7 @@ export const communityCreators = [
     popularityRank: 1,
     reachLabel: '3.5M+ YouTube · 3.5M+ Twitch',
     focus: 'Retail & Classic · Variety',
-    bio: 'The single largest personality to emerge from the World of Warcraft streaming scene—famous for transmog competitions, mount-offs, and outspoken MMO commentary.',
+    bio: 'The single largest personality to emerge from the World of Warcraft streaming scene, famous for transmog competitions, mount-offs, and outspoken MMO commentary.',
     knownFor: 'Transmog competitions, mount-offs & flagship MMO commentary',
     links: {
       youtube: 'https://www.youtube.com/@AsmonTV',
@@ -296,7 +296,7 @@ export const communityCreators = [
     popularityRank: 27,
     reachLabel: '140K+ YouTube',
     focus: 'Lore · Timelines & Zones',
-    bio: 'A modern favorite for cinematic, atmospheric Warcraft history documentaries—covering full timelines, forgotten kingdoms, and zone retrospectives.',
+    bio: 'A modern favorite for cinematic, atmospheric Warcraft history documentaries covering full timelines, forgotten kingdoms, and zone retrospectives.',
     knownFor: 'History of Warcraft in 1 Hour & atmospheric zone documentaries',
     links: {
       youtube: 'https://www.youtube.com/@TheKarazhanLibrary',
@@ -577,7 +577,7 @@ export const communityCreators = [
     popularityRank: 34,
     reachLabel: '75K+ YouTube',
     focus: 'Lore · Novel Recaps',
-    bio: 'Turns dense Warcraft novels—from the War of the Ancients trilogy to Arthas and Illidan—into lively, witty, chapter-by-chapter video recaps.',
+    bio: 'Turns dense Warcraft novels, from the War of the Ancients trilogy to Arthas and Illidan, into lively, witty, chapter-by-chapter video recaps.',
     knownFor: 'Warcraft novel recaps & War of the Ancients supercuts',
     links: {
       youtube: 'https://www.youtube.com/@FlyingButtress',
@@ -828,7 +828,7 @@ export const communitySites = [
     monogram: 'CF',
     icon: '/src/community/site-icon-curseforge-wow.webp',
     preview: '/src/community/site-preview-curseforge-wow.webp',
-    tagline: 'The primary repository for World of Warcraft addons—hosting Details!, DBM, BigWigs, WeakAuras, Bagnon, and thousands of community tools.',
+    tagline: 'The primary repository for World of Warcraft addons, hosting Details!, DBM, BigWigs, WeakAuras, Bagnon, and thousands of community tools.',
     highlights: ['Largest WoW addon catalog', 'Retail, Classic & Cata support', 'Desktop client & version feeds'],
   },
   {
@@ -844,7 +844,7 @@ export const communitySites = [
     monogram: 'r/',
     icon: '/src/community/site-icon-reddit-wow.webp',
     preview: '/src/community/site-preview-reddit-wow.webp',
-    tagline: 'The largest open community forum for World of Warcraft—home to fan art, lore debates, breaking reactions, cosplay, and developer AMAs.',
+    tagline: 'The largest open community forum for World of Warcraft: home to fan art, lore debates, breaking reactions, cosplay, and developer AMAs.',
     highlights: ['3M+ subscribers worldwide', 'Fan art, memes & lore threads', 'Live patch & expansion reactions'],
   },
   {
@@ -908,7 +908,7 @@ export const communitySites = [
     monogram: 'WW',
     icon: '/src/community/site-icon-warcraft-wiki.webp',
     preview: '/src/community/site-preview-warcraft-wiki.webp',
-    tagline: 'The independent, community-maintained successor to Wowpedia—the most comprehensive, citation-backed encyclopedia of Warcraft lore and game history.',
+    tagline: 'The independent, community-maintained successor to Wowpedia, and the most comprehensive, citation-backed encyclopedia of Warcraft lore and game history.',
     highlights: ['Citation-backed canon lore', 'Clean, independent wiki.gg home', 'Full quest, NPC & book transcripts'],
   },
   {
@@ -1004,7 +1004,7 @@ export const communitySites = [
     monogram: 'SA',
     icon: '/src/community/site-icon-simple-armory.webp',
     preview: '/src/community/site-preview-simple-armory.webp',
-    tagline: 'Beloved visual grid of your character’s mounts, pets, toys, achievements, and reputations—complete with an automated Mount Planner route.',
+    tagline: 'Beloved visual grid of your character’s mounts, pets, toys, achievements, and reputations, complete with an automated Mount Planner route.',
     highlights: ['Visual mount & pet grids', 'Step-by-step Mount Planner', 'Reputation & faction checklists'],
   },
   {
@@ -1036,7 +1036,7 @@ export const communitySites = [
     monogram: 'BW',
     icon: '/src/community/site-icon-blizzard-watch.webp',
     preview: '/src/community/site-preview-blizzard-watch.webp',
-    tagline: 'Independent fan journalism and the longtime home of Know Your Lore—offering deep lore essays, Blizzard news, and weekly podcasts.',
+    tagline: 'Independent fan journalism and the longtime home of Know Your Lore, offering deep lore essays, Blizzard news, and weekly podcasts.',
     highlights: ['Know Your Lore essays', 'Independent Blizzard journalism', 'Weekly lore & gaming podcasts'],
   },
   {
@@ -1181,7 +1181,7 @@ export const interactiveMaps = [
     accent: '#d9a441',
     icon: '/src/community/map-icon-wowmap-gg.webp',
     preview: '/src/community/map-preview-wowmap-gg.webp',
-    description: 'Polished, live browser map of Azeroth with searchable NPCs, quests, herbs, mining veins, fishing spots, and points of interest across Midnight, Forever, and Burning Crusade—no install required for the web map.',
+    description: 'Polished, live browser map of Azeroth with searchable NPCs, quests, herbs, mining veins, fishing spots, and points of interest across Midnight, Forever, and Burning Crusade, with no install required for the web map.',
     highlights: [
       'Instant search for herbs, ore veins, fishing pools, and NPCs',
       'Dedicated interactive maps for Midnight, Forever, and TBC',
@@ -1200,7 +1200,7 @@ export const interactiveMaps = [
     accent: '#5c9de0',
     icon: '/src/community/map-icon-mapgenie-wow.webp',
     preview: '/src/community/map-preview-mapgenie-wow.webp',
-    description: 'Clean, checklist-driven interactive maps across 20 continents and realms—from Kalimdor, Eastern Kingdoms, and Northrend to Dragon Isles, Khaz Algar, and Quel’Thalas—with toggles for rares, treasures, flight masters, and dungeons.',
+    description: 'Clean, checklist-driven interactive maps across 20 continents and realms, from Kalimdor, Eastern Kingdoms, and Northrend to Dragon Isles, Khaz Algar, and Quel’Thalas, with toggles for rares, treasures, flight masters, and dungeons.',
     highlights: [
       '20 continent & realm maps spanning Classic through Quel’Thalas',
       'Built-in completion checklist to tick off rares and treasures',
@@ -1261,7 +1261,7 @@ export const interactiveMaps = [
     highlights: [
       'Google Maps-style pan & zoom over stitched client minimap tiles',
       'Includes overhead terrain for battlegrounds, dungeons, and raids',
-      'Zero database clutter—pure top-down Azeroth geography',
+      'Zero database clutter, pure top-down Azeroth geography',
     ],
     bestFor: 'Smoothly zooming across raw stitched minimap terrain and overhead instance layouts directly in your browser.',
   },
@@ -1276,7 +1276,7 @@ export const interactiveMaps = [
     accent: '#e0633c',
     icon: '/src/community/map-icon-wago-tools-worldmap.webp',
     preview: '/src/community/map-preview-wago-tools-worldmap.webp',
-    description: 'Browse official Blizzard in-game UI World Map art extracted straight from WoW client builds—including Retail, PTR, Beta, and historical builds—with locale switching and explored overlay toggles.',
+    description: 'Browse official Blizzard in-game UI World Map art extracted straight from WoW client builds, including Retail, PTR, Beta, and historical builds, with locale switching and explored overlay toggles.',
     highlights: [
       'Switch between live, PTR, Beta, and historical client builds',
       'Toggle explored/unexplored overlays and client languages',
@@ -1314,7 +1314,7 @@ export const interactiveMaps = [
     accent: '#c99b49',
     icon: '/src/community/map-icon-warcraft-wiki-maps.webp',
     preview: '/src/community/map-preview-warcraft-wiki-maps.webp',
-    description: 'Comprehensive archival index of official Blizzard maps—from Warcraft: Orcs & Humans manual art and Chronicle plates to every expansion’s world map.',
+    description: 'Comprehensive archival index of official Blizzard maps, from Warcraft: Orcs & Humans manual art and Chronicle plates to every expansion’s world map.',
     highlights: [
       'High-res archive of Chronicle canon plates and RTS manual maps',
       'Historical expansion map comparisons and retcon documentation',

@@ -88,15 +88,15 @@ The charts use Blizzard game artwork. The edition catalogs link to their origina
 
 World of Warcraft and its expansion logos are trademarks of Blizzard Entertainment. Each timeline image retains the published artwork and its original proportions.
 
-- `classic.webp` — [source page](https://warcraft.wiki.gg/wiki/File:WoWlogo.png), [original image](https://warcraft.wiki.gg/images/WoWlogo.png)
-- `wrath.webp` — [source page](https://warcraft.wiki.gg/wiki/File:WrathLogo.png), [original image](https://warcraft.wiki.gg/images/WrathLogo.png)
-- `cataclysm.webp` — [source page](https://warcraft.wiki.gg/wiki/File:Cataclysmlogo.png), [original image](https://warcraft.wiki.gg/images/Cataclysmlogo.png)
-- `mists.webp` — [source page](https://warcraft.wiki.gg/wiki/File:MoPlogo.png), [original image](https://warcraft.wiki.gg/images/MoPlogo.png)
-- `warlords.webp` — [source page](https://warcraft.wiki.gg/wiki/File:WoDLogo.png), [original image](https://warcraft.wiki.gg/images/WoDLogo.png)
-- `legion.webp` — [source page](https://warcraft.wiki.gg/wiki/File:Legionlogo.png), [original image](https://warcraft.wiki.gg/images/Legionlogo.png)
-- `burning-crusade.webp` — [source page](https://warcraft.wiki.gg/wiki/File:TBCLogo.png), [original image](https://warcraft.wiki.gg/images/TBCLogo.png)
-- `battle-for-azeroth.webp` — [source page](https://warcraft.wiki.gg/wiki/File:Battle_for_Azeroth_logo.png), [original image](https://warcraft.wiki.gg/images/Battle_for_Azeroth_logo.png)
-- `forever.webp` — [source page](https://news.blizzard.com/en-gb/article/24301453/everything-announced-at-blizzcon-2026-opening-ceremony), [original image](https://bnetcmsus-a.akamaihd.net/cms/gallery/j3/J3RLTCKOODJ51789169243964.png)
+- `classic.webp`: [source page](https://warcraft.wiki.gg/wiki/File:WoWlogo.png), [original image](https://warcraft.wiki.gg/images/WoWlogo.png)
+- `wrath.webp`: [source page](https://warcraft.wiki.gg/wiki/File:WrathLogo.png), [original image](https://warcraft.wiki.gg/images/WrathLogo.png)
+- `cataclysm.webp`: [source page](https://warcraft.wiki.gg/wiki/File:Cataclysmlogo.png), [original image](https://warcraft.wiki.gg/images/Cataclysmlogo.png)
+- `mists.webp`: [source page](https://warcraft.wiki.gg/wiki/File:MoPlogo.png), [original image](https://warcraft.wiki.gg/images/MoPlogo.png)
+- `warlords.webp`: [source page](https://warcraft.wiki.gg/wiki/File:WoDLogo.png), [original image](https://warcraft.wiki.gg/images/WoDLogo.png)
+- `legion.webp`: [source page](https://warcraft.wiki.gg/wiki/File:Legionlogo.png), [original image](https://warcraft.wiki.gg/images/Legionlogo.png)
+- `burning-crusade.webp`: [source page](https://warcraft.wiki.gg/wiki/File:TBCLogo.png), [original image](https://warcraft.wiki.gg/images/TBCLogo.png)
+- `battle-for-azeroth.webp`: [source page](https://warcraft.wiki.gg/wiki/File:Battle_for_Azeroth_logo.png), [original image](https://warcraft.wiki.gg/images/Battle_for_Azeroth_logo.png)
+- `forever.webp`: [source page](https://news.blizzard.com/en-gb/article/24301453/everything-announced-at-blizzcon-2026-opening-ceremony), [original image](https://bnetcmsus-a.akamaihd.net/cms/gallery/j3/J3RLTCKOODJ51789169243964.png)
 
 - [Shadowlands](https://blizzard.gamespress.com/World-of-Warcraft-Shadowlands-Launch)
 - [Dragonflight](https://blizzard.gamespress.com/en/World-of-Warcraft-Dragonflight-Launch)

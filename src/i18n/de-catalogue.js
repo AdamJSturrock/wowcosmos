@@ -1,4 +1,4 @@
-const contact = '<a href="https://www.linkedin.com/in/adamsturrock/">Adam Sturrock auf LinkedIn schreiben</a>';
+const contact = '<a href="" target="_blank" rel="noopener noreferrer">Adam Sturrock auf LinkedIn schreiben</a>';
 
 export default {
   strings: {
@@ -604,12 +604,12 @@ export default {
     'World of Warcraft: Curse of the Worgen': 'World of Warcraft: Curse of the Worgen',
     'World of Warcraft: Dark Riders': 'World of Warcraft: Dark Riders',
     'World of Warcraft: Death Knight': 'World of Warcraft: Death Knight',
-    'World of Warcraft: Exploring Azeroth — Islands & Isles': 'World of Warcraft: Exploring Azeroth — Islands & Isles',
-    'World of Warcraft: Exploring Azeroth — Kalimdor': 'World of Warcraft: Exploring Azeroth — Kalimdor',
-    'World of Warcraft: Exploring Azeroth — Northrend': 'World of Warcraft: Exploring Azeroth — Northrend',
-    'World of Warcraft: Exploring Azeroth — Pandaria': 'World of Warcraft: Exploring Azeroth — Pandaria',
-    'World of Warcraft: Exploring Azeroth — The Complete Collection': 'World of Warcraft: Exploring Azeroth — The Complete Collection',
-    'World of Warcraft: Exploring Azeroth — The Eastern Kingdoms': 'World of Warcraft: Exploring Azeroth — The Eastern Kingdoms',
+    'World of Warcraft: Exploring Azeroth - Islands & Isles': 'World of Warcraft: Exploring Azeroth - Islands & Isles',
+    'World of Warcraft: Exploring Azeroth - Kalimdor': 'World of Warcraft: Exploring Azeroth - Kalimdor',
+    'World of Warcraft: Exploring Azeroth - Northrend': 'World of Warcraft: Exploring Azeroth - Northrend',
+    'World of Warcraft: Exploring Azeroth - Pandaria': 'World of Warcraft: Exploring Azeroth - Pandaria',
+    'World of Warcraft: Exploring Azeroth - The Complete Collection': 'World of Warcraft: Exploring Azeroth - The Complete Collection',
+    'World of Warcraft: Exploring Azeroth - The Eastern Kingdoms': 'World of Warcraft: Exploring Azeroth - The Eastern Kingdoms',
     'World of Warcraft: Forever Ceramic Mug': 'Keramiktasse World of Warcraft: Forever',
     'World of Warcraft: Grimoire of the Shadowlands and Beyond': 'World of Warcraft: Grimoire of the Shadowlands and Beyond',
     'World of Warcraft: Mage': 'World of Warcraft: Mage',
@@ -683,7 +683,7 @@ export default {
     'World of Warcraft: Forever Zephras Isle 11x17" Poster': 'World of Warcraft: Forever Zephrasinsel 11×17″ Poster',
     '11×17-inch travel poster capturing the windswept cliffs of Zephras Isle.': 'Reiseposter (28 × 43 cm) mit den windumtosten Klippen der Zephrasinsel.',
     'World of Warcraft Kobold Kid Candle Holder': 'World of Warcraft Koboldkind Kerzenhalter',
-    'Sculpted Kobold candle holder—because you no take candle.': 'Modellierter Kobold-Kerzenhalter – denn du nicht nehmen Kerze!',
+    'Sculpted Kobold candle holder, because you no take candle.': 'Modellierter Kobold-Kerzenhalter – denn du nicht nehmen Kerze!',
     'World of Warcraft Horde War Chest Box': 'World of Warcraft Kriegstruhe der Horde',
     'Ornate Horde War Chest keepsake box modeled after Azeroth’s faction supply chests.': 'Kunstvoll verzierte Horde-Kriegstruhe als Aufbewahrungsbox, gestaltet nach den Vorratskisten der Fraktionen Azeroths.',
     'World of Warcraft Dalaran Hearthstone Ornament': 'World of Warcraft Dalaranruhestein-Ornament',
@@ -731,7 +731,7 @@ export default {
     <h2>Karten und Quellenangaben</h2>
     <p>Karten, Platzierungen, Datumsangaben und Lore-Zusammenfassungen können unvollständig, näherungsweise oder veraltet sein. Die Website und ihre Funktionen können sich ändern oder nicht mehr verfügbar sein. Deine Rechte nach geltendem Recht bleiben unberührt.</p>
     <h2>Artworks und Quellcode</h2>
-    <p>World of Warcraft, Hearthstone, ihre Marken sowie die Spiel-Artworks von Blizzard sind Eigentum von Blizzard Entertainment. Buchcover, Artworks Dritter und sonstige Marken gehören ihren jeweiligen Rechteinhabern. Für den Quellcode des Atlas gilt die <a href="https://github.com/AdamJSturrock/wowcosmos/blob/main/LICENSE">Lizenz des Repositorys</a>. Für anderes Material gelten die Bedingungen des jeweiligen Rechteinhabers.</p>
+    <p>World of Warcraft, Hearthstone, ihre Marken sowie die Spiel-Artworks von Blizzard sind Eigentum von Blizzard Entertainment. Buchcover, Artworks Dritter und sonstige Marken gehören ihren jeweiligen Rechteinhabern. Für den Quellcode des Atlas gilt die <a href="" target="_blank" rel="noopener noreferrer">Lizenz des Repositorys</a>. Für anderes Material gelten die Bedingungen des jeweiligen Rechteinhabers.</p>
     <h2>Externe Websites</h2>
     <p>WoWCosmos verlinkt auf Verlage, Community-Referenzen und andere Websites. Diese Dienste unterliegen ihren eigenen Nutzungsbedingungen und Datenschutzrichtlinien.</p>
     <h2>Kontakt</h2>
@@ -744,7 +744,7 @@ export default {
     <p>Adam Sturrock betreibt WoWCosmos. Bei Fragen zum Datenschutz oder Anfragen zu deinen Daten kannst du ${contact}.</p>
     <h2 id="analytics">Analyse</h2>
     <p>Der interaktive Atlas lädt Google Analytics 4, um zu messen, welche Atlas-Seiten genutzt werden, und die Website zu verbessern. Die Analyse läuft standardmäßig im Cookie-freien Modus. Analyse-Speicherung, Werbe-Speicherung, Google-Signale und Anzeigenpersonalisierung sind deaktiviert.</p>
-    <p>Google erhält Seitenaufruf-Informationen wie die besuchte Atlas-Seite, den Seitentitel und die verweisende Website sowie Browser- und Netzwerkinformationen wie deine IP-Adresse und deinen Browsertyp. WoWCosmos lässt Query-Strings aus den gesendeten Seitenaufrufen weg. Google Analytics wendet die Aufbewahrungseinstellungen der Property auf gespeicherte Ereignisdaten an. Siehe <a href="https://policies.google.com/technologies/partner-sites">wie Google Daten von Websites verwendet, auf denen Google-Dienste genutzt werden</a>.</p>
+    <p>Google erhält Seitenaufruf-Informationen wie die besuchte Atlas-Seite, den Seitentitel und die verweisende Website sowie Browser- und Netzwerkinformationen wie deine IP-Adresse und deinen Browsertyp. WoWCosmos lässt Query-Strings aus den gesendeten Seitenaufrufen weg. Google Analytics wendet die Aufbewahrungseinstellungen der Property auf gespeicherte Ereignisdaten an. Siehe <a href="" target="_blank" rel="noopener noreferrer">wie Google Daten von Websites verwendet, auf denen Google-Dienste genutzt werden</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Analyse in diesem Browser deaktivieren</label>
       <p id="analytics-status" role="status">Deine Auswahl wird in diesem Browser gespeichert und kann hier jederzeit geändert werden.</p>
@@ -752,9 +752,9 @@ export default {
     <h2>Was dein Browser speichert</h2>
     <p>Dein Browser speichert Atlas-Einstellungen, Sammlungsfortschritte und deine Analyse-Auswahl auf diesem Gerät. Eigene Kartenbilder bleiben in deinem Browser. Du kannst diese Daten in den Website-Einstellungen deines Browsers löschen, wodurch auch gespeicherte Fortschritte und Einstellungen zurückgesetzt werden.</p>
     <h2>Hosting und externe Ressourcen</h2>
-    <p>Cloudflare verarbeitet Anfrageinformationen wie IP-Adressen und angeforderte URLs, um die Website auszuliefern und zu schützen. Einige Seiten laden Schriftarten, Karten oder Buchcover von externen Anbietern, die die zum Ausliefern dieser Dateien erforderlichen Anfragen erhalten. Wenn du einem externen Link folgst, gilt die Datenschutzerklärung des jeweiligen Ziels. Anbieter können Anfragen außerhalb deines Landes verarbeiten. Einzelheiten findest du in der <a href="https://www.cloudflare.com/privacypolicy/">Datenschutzerklärung von Cloudflare</a> und der <a href="https://policies.google.com/privacy">Datenschutzerklärung von Google</a>.</p>
+    <p>Cloudflare verarbeitet Anfrageinformationen wie IP-Adressen und angeforderte URLs, um die Website auszuliefern und zu schützen. Einige Seiten laden Schriftarten, Karten oder Buchcover von externen Anbietern, die die zum Ausliefern dieser Dateien erforderlichen Anfragen erhalten. Wenn du einem externen Link folgst, gilt die Datenschutzerklärung des jeweiligen Ziels. Anbieter können Anfragen außerhalb deines Landes verarbeiten. Einzelheiten findest du in der <a href="" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Cloudflare</a> und der <a href="" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Google</a>.</p>
     <h2>Deine Informationen und Rechte</h2>
-    <p>WoWCosmos nutzt Website-Daten auf Grundlage seines berechtigten Interesses am Betrieb, der Sicherheit und der Verbesserung des Atlas. Wenn du Adam kontaktierst, werden die von dir übermittelten Informationen zur Beantwortung verwendet und so lange aufbewahrt, wie es zur Bearbeitung der Anfrage erforderlich ist. Je nach deinem Wohnort kannst du Auskunft über deine personenbezogenen Daten sowie deren Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen oder der Nutzung widersprechen. Im Vereinigten Königreich kannst du dich außerdem <a href="https://ico.org.uk/make-a-complaint/">beim Information Commissioner’s Office beschweren</a>.</p>`,
+    <p>WoWCosmos nutzt Website-Daten auf Grundlage seines berechtigten Interesses am Betrieb, der Sicherheit und der Verbesserung des Atlas. Wenn du Adam kontaktierst, werden die von dir übermittelten Informationen zur Beantwortung verwendet und so lange aufbewahrt, wie es zur Bearbeitung der Anfrage erforderlich ist. Je nach deinem Wohnort kannst du Auskunft über deine personenbezogenen Daten sowie deren Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen oder der Nutzung widersprechen. Im Vereinigten Königreich kannst du dich außerdem <a href="" target="_blank" rel="noopener noreferrer">beim Information Commissioner’s Office beschweren</a>.</p>`,
     },
   },
 };

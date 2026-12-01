@@ -116,7 +116,7 @@ export function renderPlaceMusic(container, placeId) {
   link.href = youtubeWatchUrl(track.videoId);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  link.setAttribute('aria-label', `${track.title} — YouTube`);
+  link.setAttribute('aria-label', `${track.title} (YouTube)`);
   link.textContent = 'YouTube ↗';
 
   bar.append(toggle, info, link);

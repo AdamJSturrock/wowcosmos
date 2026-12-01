@@ -18,7 +18,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Ruled by Helya alongside her Helarjar Val’kyr and sea-cursed Kvaldir raiders—most notably the Mistcallers—Helheim binds legions of restless vrykul warriors and drowned mariners. During the Burning Legion’s third invasion, Sylvanas Windrunner struck a secret bargain with Helya here to obtain the Soulcage in hopes of enslaving Eyir.',
+          'Ruled by Helya alongside her Helarjar Val’kyr and sea-cursed Kvaldir raiders (most notably the Mistcallers), Helheim binds legions of restless vrykul warriors and drowned mariners. During the Burning Legion’s third invasion, Sylvanas Windrunner struck a secret bargain with Helya here to obtain the Soulcage in hopes of enslaving Eyir.',
           'Allied with Odyn’s Valarjar, Azeroth’s champions later stormed Helheim in the Trial of Valor, striking down Guarm and defeating Helya within her own abyssal domain, though later events in the Shadowlands revealed she had endured in service to the Jailer.',
         ],
       },
@@ -51,7 +51,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'During the third Legion invasion, Azeroth’s defenders earned Prince Farondis’s trust, restored Senegos’s ley-wells, and broke the Legion’s hold on Faronaar. Reclaiming the shattered shards of the Tidestone from Azshara’s naga proved essential to sealing the Tomb of Sargeras—while Farondis’s people finally gained recognition for saving the world they died defending.',
+          'During the third Legion invasion, Azeroth’s defenders earned Prince Farondis’s trust, restored Senegos’s ley-wells, and broke the Legion’s hold on Faronaar. Reclaiming the shattered shards of the Tidestone from Azshara’s naga proved essential to sealing the Tomb of Sargeras, while Farondis’s people finally gained recognition for saving the world they died defending.',
         ],
       },
     ],
@@ -76,7 +76,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Native vrykul clans—including the Shieldmaidens, Bonespeakers, and the storm drakes of the Thorignir led by Vethir—splintered when God-King Skovald allied the Tideskorn with the Burning Legion. Meanwhile, Odyn, Helya, and Val’kyr Queen Eyir watched as Alliance fleets under Genn Greymane and Forsaken forces led by Sylvanas Windrunner carried their bitter rivalry onto the fjords.',
+          'Native vrykul clans (including the Shieldmaidens, Bonespeakers, and the storm drakes of the Thorignir led by Vethir) splintered when God-King Skovald allied the Tideskorn with the Burning Legion. Meanwhile, Odyn, Helya, and Val’kyr Queen Eyir watched as Alliance fleets under Genn Greymane and Forsaken forces led by Sylvanas Windrunner carried their bitter rivalry onto the fjords.',
         ],
       },
       {
@@ -100,7 +100,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Luminous twilight groves and ancient stone shrines gather beneath the vast boughs of Shaladrassil and the Temple of Elune at Lorlathil. Along the forest borders rise Black Rook Hold—the towering ancestral citadel of Lord Kur’talos Ravencrest—alongside Moonclaw Vale, the fortified town of Bradensbrook, and the twisted hollows of Darkheart Thicket.',
+          'Luminous twilight groves and ancient stone shrines gather beneath the vast boughs of Shaladrassil and the Temple of Elune at Lorlathil. Along the forest borders rise Black Rook Hold, the towering ancestral citadel of Lord Kur’talos Ravencrest, alongside Moonclaw Vale, the fortified town of Bradensbrook, and the twisted hollows of Darkheart Thicket.',
           'Between mossy glades and crystal brooks, sacred druidic portals connect the forest sanctuary directly to Moonglade and the Emerald Dream.',
         ],
       },
@@ -113,7 +113,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In the Legion campaign, Nightmare Lord Xavius corrupted Shaladrassil, dragged Malfurion into Darkheart Thicket, and struck down Ysera herself with the Tears of Elune—forcing Tyrande and Azeroth’s champions to slay the fallen Aspect of Dreams beneath the Temple of Elune before breaching the Emerald Nightmare to cleanse the Rift of Aln and mourn Ysera as Elune raised her spirit into the night sky.',
+          'In the Legion campaign, Nightmare Lord Xavius corrupted Shaladrassil, dragged Malfurion into Darkheart Thicket, and struck down Ysera herself with the Tears of Elune, forcing Tyrande and Azeroth’s champions to slay the fallen Aspect of Dreams beneath the Temple of Elune before breaching the Emerald Nightmare to cleanse the Rift of Aln and mourn Ysera as Elune raised her spirit into the night sky.',
         ],
       },
     ],
@@ -138,7 +138,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Demonic hosts commanded by Gul’dan, Kil’jaeden, and Dreadlord Mephistroth fortified the island against the combined Alliance and Horde vanguard—and later the united Class Orders led by Archmage Khadgar, Maiev Shadowsong, Prophet Velen, and Illidan Stormrage.',
+          'Demonic hosts commanded by Gul’dan, Kil’jaeden, and Dreadlord Mephistroth fortified the island against the combined Alliance and Horde vanguard, and later the united Class Orders led by Archmage Khadgar, Maiev Shadowsong, Prophet Velen, and Illidan Stormrage.',
         ],
       },
       {
@@ -169,7 +169,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'The Highmountain, Rivermane, Skyhorn, and Bloodtotem tribes share the ridges under Chieftain Mayla Highmountain and Spiritwalker Ebonhorn—secretly the uncorrupted black dragon Ebyssian, purified long ago by Huln’s titan artifact—alongside Navarrogg’s Stonedark drogbar, who oppose Dargrul and the fel-sworn Feltotem.',
+          'The Highmountain, Rivermane, Skyhorn, and Bloodtotem tribes share the ridges under Chieftain Mayla Highmountain and Spiritwalker Ebonhorn (secretly the uncorrupted black dragon Ebyssian, purified long ago by Huln’s titan artifact), alongside Navarrogg’s Stonedark drogbar, who oppose Dargrul and the fel-sworn Feltotem.',
         ],
       },
       {
@@ -186,7 +186,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Founded over ten millennia ago as a gleaming jewel of the ancient kaldorei empire, Suramar escaped destruction during the Great Sundering when Grand Magistrix Elisande and her Highborne raised an impenetrable arcane barrier over the city. Sustaining themselves across ten thousand years on the Nightwell—a font of arcana forged from the Eye of Aman’thul—its isolated citizens evolved into the magic-dependent nightborne.',
+          'Founded over ten millennia ago as a gleaming jewel of the ancient kaldorei empire, Suramar escaped destruction during the Great Sundering when Grand Magistrix Elisande and her Highborne raised an impenetrable arcane barrier over the city. Sustaining themselves across ten thousand years on the Nightwell, a font of arcana forged from the Eye of Aman’thul, its isolated citizens evolved into the magic-dependent nightborne.',
           'When Gul’dan offered survival in exchange for opening the gates to the Burning Legion, Elisande foresaw doom in every other timeline and yielded, fracturing her own people into loyalists and starving outcasts.',
         ],
       },
@@ -230,7 +230,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Queen Azshara’s naga forces—led by Warlord Parjesh, Lady Hatecoil, and arcanists channeling Serpentrix and King Deepbeard—fortified the shoals during the Legion invasion to summon the colossal storm elemental Wrath of Azshara.',
+          'Queen Azshara’s naga forces (led by Warlord Parjesh, Lady Hatecoil, and arcanists channeling Serpentrix and King Deepbeard) fortified the shoals during the Legion invasion to summon the colossal storm elemental Wrath of Azshara.',
           'Pursuing the stolen Pillar across the straits, Azeroth’s defenders breached the island, shattered the tempest ritual, and secured the Tidestone of Golganneth for Dalaran.',
         ],
       },
@@ -249,14 +249,14 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Concentric cobbled squares, violet towers, and the central Violet Citadel anchor the airborne isle. Key districts include Krasus’ Landing, Runeweaver Square, the Antonidas Memorial, the Ledgerdemain Lounge, and the shadowy Underbelly—alongside magical portals connecting directly to Class Order sanctuaries such as the Hall of the Guardian and Dreadscar Rift.',
+          'Concentric cobbled squares, violet towers, and the central Violet Citadel anchor the airborne isle. Key districts include Krasus’ Landing, Runeweaver Square, the Antonidas Memorial, the Ledgerdemain Lounge, and the shadowy Underbelly, alongside magical portals connecting directly to Class Order sanctuaries such as the Hall of the Guardian and Dreadscar Rift.',
           'Inside the Chamber of the Guardian, the five Pillars of Creation were assembled while the rebuilt Violet Hold strained to contain demonic prisoners.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Archmage Khadgar guided the Kirin Tor alongside Modera, Kalecgos, Ansirem Runeweaver, and Aethas Sunreaver—whose readmission prompted Jaina Proudmoore’s departure—while leaders and champions of every Class Order coordinated the Broken Isles offensive from its chambers.',
+          'Archmage Khadgar guided the Kirin Tor alongside Modera, Kalecgos, Ansirem Runeweaver, and Aethas Sunreaver (whose readmission prompted Jaina Proudmoore’s departure), while leaders and champions of every Class Order coordinated the Broken Isles offensive from its chambers.',
         ],
       },
       {
@@ -286,7 +286,7 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Chieftain Mayla Highmountain, Spiritwalker Ebonhorn, Jale Rivermane, Lasan Skyhorn, and Torok Bloodtotem embody the delicate tribal compact housed within its timbered halls.',
-          'When Dargrul’s drogbar and the defecting Bloodtotem clan attacked during the Legion invasion, Thunder Totem stood as the rallying heart of Highmountain’s defense—and later hosted the diplomatic accord uniting the Highmountain tribes with the Horde.',
+          'When Dargrul’s drogbar and the defecting Bloodtotem clan attacked during the Legion invasion, Thunder Totem stood as the rallying heart of Highmountain’s defense, and later hosted the diplomatic accord uniting the Highmountain tribes with the Horde.',
         ],
       },
     ],
@@ -298,7 +298,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Founded millennia after the Troll Wars by seafaring colonists from the human empire of Arathor, Kul Tiras separated from Gilneas to thrive as an independent maritime power under House Proudmoore. During the Second War, Grand Admiral Daelin Proudmoore built the finest fleet in the Eastern Kingdoms, though his subsequent death at Theramore—and Jaina Proudmoore’s refusal to avenge him—drove Kul Tiras into bitter isolation from the Alliance.',
+          'Founded millennia after the Troll Wars by seafaring colonists from the human empire of Arathor, Kul Tiras separated from Gilneas to thrive as an independent maritime power under House Proudmoore. During the Second War, Grand Admiral Daelin Proudmoore built the finest fleet in the Eastern Kingdoms, though his subsequent death at Theramore, and Jaina Proudmoore’s refusal to avenge him, drove Kul Tiras into bitter isolation from the Alliance.',
           'For years the island nation relied solely on its Tidesages and great merchant houses while old alliances withered across the sea.',
         ],
       },
@@ -312,13 +312,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Governed by four noble houses—Proudmoore, Waycrest, Stormsong, and the disgraced House Ashvane—Kul Tiran society centers on shipwrights, monster-hunting inquisitors of the Order of Embers, and the sea-blessing Tidesages alongside Katherine Proudmoore, Jaina Proudmoore, Flynn Fairwind, and Taelia Fordragon.',
+          'Governed by four noble houses (Proudmoore, Waycrest, Stormsong, and the disgraced House Ashvane), Kul Tiran society centers on shipwrights, monster-hunting inquisitors of the Order of Embers, and the sea-blessing Tidesages alongside Katherine Proudmoore, Jaina Proudmoore, Flynn Fairwind, and Taelia Fordragon.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'At the dawn of the Fourth War, Alliance emissaries freed Jaina Proudmoore from exile in Thros, exposed Priscilla Ashvane’s treason, shattered Gorak Tul’s Drust coven, and recovered the missing Kul Tiran fleet from Nazjatar’s threshold—restoring Kul Tiras as a pillar of Alliance naval strength through N’Zoth’s defeat and subsequent expeditions.',
+          'At the dawn of the Fourth War, Alliance emissaries freed Jaina Proudmoore from exile in Thros, exposed Priscilla Ashvane’s treason, shattered Gorak Tul’s Drust coven, and recovered the missing Kul Tiran fleet from Nazjatar’s threshold, restoring Kul Tiras as a pillar of Alliance naval strength through N’Zoth’s defeat and subsequent expeditions.',
         ],
       },
     ],
@@ -336,14 +336,14 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Gilded step-pyramids tower over the lush jungles of Zuldazar, descending northward into the sunken marshes of Nazmir—home to the titan quarantine vault of Uldir—and westward beyond razor-backed cliffs into the blazing dunes of Vol’dun, an exile desert strewn with buried temple ruins.',
+          'Gilded step-pyramids tower over the lush jungles of Zuldazar, descending northward into the sunken marshes of Nazmir, home to the titan quarantine vault of Uldir, and westward beyond razor-backed cliffs into the blazing dunes of Vol’dun, an exile desert strewn with buried temple ruins.',
           'Ancient aqueducts, loa shrines, and fossilized dinosaur remains trace fifteen thousand years of unbroken empire.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Guided by the Zanchuli Council and the royal house of King Rastakhan and Princess Talanji, Zandalar’s fortunes entwine with loa such as Rezan, Pa’ku, Gonk, Kimbul, Sethraliss, and Bwonsamdi—while blood trolls corrupted by G’huun, the Faithless sethrak, and nomadic vulpera caravans inhabit the outer provinces.',
+          'Guided by the Zanchuli Council and the royal house of King Rastakhan and Princess Talanji, Zandalar’s fortunes entwine with loa such as Rezan, Pa’ku, Gonk, Kimbul, Sethraliss, and Bwonsamdi, while blood trolls corrupted by G’huun, the Faithless sethrak, and nomadic vulpera caravans inhabit the outer provinces.',
         ],
       },
       {
@@ -385,7 +385,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Before human colonists arrived from Arathor, Drustvar belonged to the Drust—a brutal clan of vrykul mystics who wielded dark death-and-nature magic. Driven toward extinction by Arom Waycrest’s pioneers two millennia ago, the fallen Drust leader Gorak Tul retreated into the Shadowlands realm of Thros, waiting centuries until Lady Meredith Waycrest embraced Heartsbane witchcraft during the Fourth War.',
+          'Before human colonists arrived from Arathor, Drustvar belonged to the Drust, a brutal clan of vrykul mystics who wielded dark death-and-nature magic. Driven toward extinction by Arom Waycrest’s pioneers two millennia ago, the fallen Drust leader Gorak Tul retreated into the Shadowlands realm of Thros, waiting centuries until Lady Meredith Waycrest embraced Heartsbane witchcraft during the Fourth War.',
           'Animated wicker constructs and twisted curses soon engulfed towns across the shire before anyone understood the ancient foe returning.',
         ],
       },
@@ -398,7 +398,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Lord Arthur and Lucille Waycrest lead local defenders alongside the revived Order of Embers—witch-hunters armed with Arom Waycrest’s silver-and-alchemical lore—and the reclusive Thornspeaker druid Ulfar against Gorak Tul, Meredith Waycrest, and the Heartsbane Coven.',
+          'Lord Arthur and Lucille Waycrest lead local defenders alongside the revived Order of Embers (witch-hunters armed with Arom Waycrest’s silver-and-alchemical lore) and the reclusive Thornspeaker druid Ulfar against Gorak Tul, Meredith Waycrest, and the Heartsbane Coven.',
           'After heroes cleared Waycrest Manor’s cursed halls and banished Gorak Tul inside Thros during Battle for Azeroth, surviving Drust forces later re-emerged invading Ardenweald in Shadowlands.',
         ],
       },
@@ -410,7 +410,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Blessed with rich river deltas and wind-swept headlands, Stormsong Valley grew into Kul Tiras’s granary and the spiritual seat of the Tidesages—mystics who bless every vessel leaving Kul Tiran shipyards. During the Fourth War, however, Lord Stormsong pledged his order to Queen Azshara and N’Zoth, turning the sea priests against their own kingdom and casting the Kul Tiran fleet adrift.',
+          'Blessed with rich river deltas and wind-swept headlands, Stormsong Valley grew into Kul Tiras’s granary and the spiritual seat of the Tidesages, mystics who bless every vessel leaving Kul Tiran shipyards. During the Fourth War, however, Lord Stormsong pledged his order to Queen Azshara and N’Zoth, turning the sea priests against their own kingdom and casting the Kul Tiran fleet adrift.',
           'Within weeks, whispers from the Abyssal Altar crept across quiet farms and seaside towns alike.',
         ],
       },
@@ -435,7 +435,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Built along a deep rocky fjord in Tiragarde Sound, Boralus rose from a coastal Arathorian anchorage into the proud maritime capital of Kul Tiras. Under House Proudmoore, its massive seawalls, drydocks, and Admiralty halls sustained the finest fleet on the Great Sea—though years of self-imposed exile following Daelin Proudmoore’s death strained its streets with poverty, piracy, and Ashvane corruption.',
+          'Built along a deep rocky fjord in Tiragarde Sound, Boralus rose from a coastal Arathorian anchorage into the proud maritime capital of Kul Tiras. Under House Proudmoore, its massive seawalls, drydocks, and Admiralty halls sustained the finest fleet on the Great Sea, though years of self-imposed exile following Daelin Proudmoore’s death strained its streets with poverty, piracy, and Ashvane corruption.',
           'When Alliance emissaries landed at the start of the Fourth War, the city stood on the brink of civil collapse as Lady Ashvane plotted open usurpation.',
         ],
       },
@@ -466,7 +466,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Centuries before the Fourth War, King Mechagon—last sovereign of the ancient gnomes—departed Gnomeregan in search of a mythic titan vault capable of reversing the Curse of Flesh. Settling on an uncharted rocky isle off Kul Tiras, he built the subterranean clockwork metropolis of Mechagon and exiled subjects who resisted total mechanization.',
+          'Centuries before the Fourth War, King Mechagon, last sovereign of the ancient gnomes, departed Gnomeregan in search of a mythic titan vault capable of reversing the Curse of Flesh. Settling on an uncharted rocky isle off Kul Tiras, he built the subterranean clockwork metropolis of Mechagon and exiled subjects who resisted total mechanization.',
           'Revering Keeper Mimiron’s legacy in distorted fashion, he built a towering pulse device capable of turning mortal flesh across Azeroth back into unfeeling metal.',
         ],
       },
@@ -491,14 +491,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Dominating the heart of the Zandalari Empire, Zuldazar is the oldest continuously settled troll province on Azeroth. For ten millennia, Zandalari monarchs ruled from its golden ziggurats in covenant with the primal loa—especially Rezan, loa of kings—while safeguarding ancient titan seals buried deep beneath the mountain.',
+          'Dominating the heart of the Zandalari Empire, Zuldazar is the oldest continuously settled troll province on Azeroth. For ten millennia, Zandalari monarchs ruled from its golden ziggurats in covenant with the primal loa (especially Rezan, loa of kings) while safeguarding ancient titan seals buried deep beneath the mountain.',
           'Beneath the towering gold terraces, however, Prophet Zul quietly undermined King Rastakhan’s throne in hopes of shattering the ancient barriers over Uldir.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Stepped stone terraces, misty jungle canopies, and colossal statues carve through the slopes around Dazar’alor, Atal’Dazar—the sacred tomb of ancient Zandalari monarchs—the Garden of the Loa, Warport Rastari, Xibala’s ancient titan ruins, and Tusk Isle.',
+          'Stepped stone terraces, misty jungle canopies, and colossal statues carve through the slopes around Dazar’alor, Atal’Dazar (the sacred tomb of ancient Zandalari monarchs), the Garden of the Loa, Warport Rastari, Xibala’s ancient titan ruins, and Tusk Isle.',
           'Wind-swept roosts sacred to Pa’ku and shadowy hunting shrines devoted to Gonk divide the surrounding jungle canopy.',
         ],
       },
@@ -506,7 +506,7 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'King Rastakhan, Princess Talanji, General Jakra’zet, Prophet Zul, and High Prelate Rata shape Zuldazar’s politics alongside the Zanchuli Council and the rival priesthoods of Pa’ku and Gonk.',
-          'During Battle for Azeroth, Horde champions helped Talanji expose Zul’s treason, stop Yazma from devouring Shadra’s power inside Atal’Dazar, and defeat the resurrected King Dazar—though Zul’s betrayal claimed Rezan’s life and bound Rastakhan to Bwonsamdi’s pact.',
+          'During Battle for Azeroth, Horde champions helped Talanji expose Zul’s treason, stop Yazma from devouring Shadra’s power inside Atal’Dazar, and defeat the resurrected King Dazar, though Zul’s betrayal claimed Rezan’s life and bound Rastakhan to Bwonsamdi’s pact.',
         ],
       },
     ],
@@ -517,7 +517,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Once a flourishing heartland of Zandalari temples and towns, Nazmir sank into a fetid wetland during the Great Sundering—and suffered a deeper curse when titan keepers built Uldir below its soil, accidentally spawning the artificial blood god G’huun. Over centuries, splintered troll tribes succumbed to G’huun’s whispers and degenerated into the cannibalistic blood trolls.',
+          'Once a flourishing heartland of Zandalari temples and towns, Nazmir sank into a fetid wetland during the Great Sundering, and suffered a deeper curse when titan keepers built Uldir below its soil, accidentally spawning the artificial blood god G’huun. Over centuries, splintered troll tribes succumbed to G’huun’s whispers and degenerated into the cannibalistic blood trolls.',
           'Slowly expanding through sunken ruins, their dark rituals threatened to dissolve the seals keeping Uldir’s horrors contained.',
         ],
       },
@@ -530,7 +530,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Princess Talanji and Horde Shadow Hunters under Rokhan forged pacts with Bwonsamdi, Krag’wa, and surviving loa—mourning the fallen turtle loa Torga and corrupted bat loa Hir’eek—to crush Grand Ma’da Ateena’s blood troll host and purge Taloc, Mother, Mythrax, and G’huun inside Uldir.',
+          'Princess Talanji and Horde Shadow Hunters under Rokhan forged pacts with Bwonsamdi, Krag’wa, and surviving loa (mourning the fallen turtle loa Torga and corrupted bat loa Hir’eek) to crush Grand Ma’da Ateena’s blood troll host and purge Taloc, Mother, Mythrax, and G’huun inside Uldir.',
           'Shortly afterward, Alliance armies staged a diversionary march across Nazmir’s northern marshes to draw Zandalari troops away from Dazar’alor.',
         ],
       },
@@ -542,7 +542,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Vol’dun was once a lush jungle shared by Zandalari trolls and the proud sethrak empire under the serpent loa Sethraliss. Millennia ago, Mythrax the Unraveler assaulted the province, forcing Sethraliss to sacrifice herself to seal the C’Thraxxi beneath Atul’Aman—a cataclysm that blasted the region into arid desert and turned Vol’dun into Zandalar’s penal exile.',
+          'Vol’dun was once a lush jungle shared by Zandalari trolls and the proud sethrak empire under the serpent loa Sethraliss. Millennia ago, Mythrax the Unraveler assaulted the province, forcing Sethraliss to sacrifice herself to seal the C’Thraxxi beneath Atul’Aman, a cataclysm that blasted the region into arid desert and turned Vol’dun into Zandalar’s penal exile.',
           'Banished prisoners abandoned near Redrock Harbor either perished in the wastes or forged uneasy survival alongside desert nomads.',
         ],
       },
@@ -574,7 +574,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Anchored by the Great Seal atop the summit pyramid, Dazar’alor descends across ornate stone ramparts—through the Hall of Chroniclers, the Grand Bazaar, the Terrace of the Chosen, and the Zocalo—down to the fortified Port of Zandalar, berth of the Golden Fleet.',
+          'Anchored by the Great Seal atop the summit pyramid, Dazar’alor descends across ornate stone ramparts (through the Hall of Chroniclers, the Grand Bazaar, the Terrace of the Chosen, and the Zocalo) down to the fortified Port of Zandalar, berth of the Golden Fleet.',
           'Gilded bridges, towering loa carvings, and raptor pens weave the metropolis seamlessly into the surrounding jungle canopy.',
         ],
       },
@@ -587,7 +587,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Serving as the Horde’s central base throughout the Fourth War, Dazar’alor endured one of the conflict’s fiercest turning points when Alliance forces under Jaina Proudmoore and Gelbin Mekkatorque stormed the harbor and fought up the pyramid in the Battle for Dazar’alor—overcoming champions like Grong and the Jadefire Masters before slaying King Rastakhan in his throne room and prompting Queen Talanji’s coronation over a scarred capital.',
+          'Serving as the Horde’s central base throughout the Fourth War, Dazar’alor endured one of the conflict’s fiercest turning points when Alliance forces under Jaina Proudmoore and Gelbin Mekkatorque stormed the harbor and fought up the pyramid in the Battle for Dazar’alor, overcoming champions like Grong and the Jadefire Masters before slaying King Rastakhan in his throne room and prompting Queen Talanji’s coronation over a scarred capital.',
         ],
       },
     ],
@@ -617,7 +617,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'The Dread Chain is a frigid northern archipelago whose long isolation ended during Battle for Azeroth when volatile Azerite fissures lured rival Alliance and Horde fleets ashore. Its frozen crags also sheltered displaced Ice Trolls of the Icetusk tribe—survivors of Northrend’s Drakkari diaspora who fled south after sacrificing their own loa failed to halt the Scourge in Zul’Drak—alongside mogu scouts searching for ancient stone relics.',
+          'The Dread Chain is a frigid northern archipelago whose long isolation ended during Battle for Azeroth when volatile Azerite fissures lured rival Alliance and Horde fleets ashore. Its frozen crags also sheltered displaced Ice Trolls of the Icetusk tribe (survivors of Northrend’s Drakkari diaspora who fled south after sacrificing their own loa failed to halt the Scourge in Zul’Drak), alongside mogu scouts searching for ancient stone relics.',
         ],
       },
       {
@@ -670,7 +670,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Situated off the western coast of Kul Tiras and Khaz Modan, Crestfall holds a tragic place in Second War history. As the Orcish Horde’s Black Tooth Grin clan retreated seaward alongside enslaved red dragons, Grand Admiral Daelin Proudmoore’s Third Fleet intercepted them near Crestfall alongside Kurdran Wildhammer’s gryphon riders—crushing the Horde armada at terrible cost, including the fiery death of Daelin’s own son, Derek Proudmoore.',
+          'Situated off the western coast of Kul Tiras and Khaz Modan, Crestfall holds a tragic place in Second War history. As the Orcish Horde’s Black Tooth Grin clan retreated seaward alongside enslaved red dragons, Grand Admiral Daelin Proudmoore’s Third Fleet intercepted them near Crestfall alongside Kurdran Wildhammer’s gryphon riders, crushing the Horde armada at terrible cost, including the fiery death of Daelin’s own son, Derek Proudmoore.',
         ],
       },
       {
@@ -813,8 +813,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Shaped by the titans as the ancestral cradle of the five dragonflights after the Aspects were uplifted from proto-drakes, the Dragon Isles flourished as dragonkind’s heartland until the Burning Legion invaded during the War of the Ancients. Departing to defend Azeroth, the Aspects left Watcher Koranos to veil the continent in protective mist for ten thousand years—until Azeroth’s stirring worldsoul rekindled the Beacon of Tyrhold and called dragonkind home.',
-          'Upon the continent’s reawakening, ancient Primalist insurgents—heirs to proto-drakes who opposed Titan Order magic—stirred alongside sleeping elemental threats.',
+          'Shaped by the titans as the ancestral cradle of the five dragonflights after the Aspects were uplifted from proto-drakes, the Dragon Isles flourished as dragonkind’s heartland until the Burning Legion invaded during the War of the Ancients. Departing to defend Azeroth, the Aspects left Watcher Koranos to veil the continent in protective mist for ten thousand years, until Azeroth’s stirring worldsoul rekindled the Beacon of Tyrhold and called dragonkind home.',
+          'Upon the continent’s reawakening, ancient Primalist insurgents, heirs to proto-drakes who opposed Titan Order magic, stirred alongside sleeping elemental threats.',
         ],
       },
       {
@@ -827,13 +827,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Aspects Alexstrasza, Kalecgos, Nozdormu, Merithra, and later Ebyssian united with the Dragonscale Expedition, Maruuk centaur, Iskaara tuskarr, and newly awakened dracthyr against the Primalists—led by the Incarnates Raszageth, Fyrakk, Iridikron, and Vyranoth, who ultimately abandoned her kin’s ruthlessness to join the Aspects—alongside ancient djaradin elders and Scalecommander Sarkareth’s Sundered Flame.',
+          'Aspects Alexstrasza, Kalecgos, Nozdormu, Merithra, and later Ebyssian united with the Dragonscale Expedition, Maruuk centaur, Iskaara tuskarr, and newly awakened dracthyr against the Primalists (led by the Incarnates Raszageth, Fyrakk, Iridikron, and Vyranoth, who ultimately abandoned her kin’s ruthlessness to join the Aspects), alongside ancient djaradin elders and Scalecommander Sarkareth’s Sundered Flame.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Throughout the Dragonflight campaign, heroes and dragons mended the ancient oathstones, overcame Raszageth inside the Vault of the Incarnates, confronted Sarkareth in Aberrus, and defended Amirdrassil from Fyrakk in the Emerald Dream—earning Azeroth’s blessing to restore the Aspects’ lost power and welcome Bel’ameth’s kaldorei home.',
+          'Throughout the Dragonflight campaign, heroes and dragons mended the ancient oathstones, overcame Raszageth inside the Vault of the Incarnates, confronted Sarkareth in Aberrus, and defended Amirdrassil from Fyrakk in the Emerald Dream, earning Azeroth’s blessing to restore the Aspects’ lost power and welcome Bel’ameth’s kaldorei home.',
         ],
       },
     ],
@@ -858,7 +858,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Decatriarch Wratheye commands the Brackenhide gnolls alongside corrupted ancients, opposed by the Iskaara tuskarr and Kalecgos’s allies. Though champions broke into the hollow to rescue captives and defeat Wratheye’s coven, the Decatriarch escaped—leaving her mastery of Decay an enduring menace monitored well beyond the Dragon Isles.',
+          'Decatriarch Wratheye commands the Brackenhide gnolls alongside corrupted ancients, opposed by the Iskaara tuskarr and Kalecgos’s allies. Though champions broke into the hollow to rescue captives and defeat Wratheye’s coven, the Decatriarch escaped, leaving her mastery of Decay an enduring menace monitored well beyond the Dragon Isles.',
         ],
       },
     ],
@@ -883,7 +883,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Alexstrasza, Majordomo Selistra, Wrathion, Sabellian, and Dragonscale Expedition pioneers led by Toddy Whiskers and Naleidea Rivergleam fought Qalashi djaradin at Neltharus and Primalist Infusers at the Life Pools—safeguarding unhatched black and red dragon eggs even as Raszageth shattered the Ruby Oathstone before flying inland.',
+          'Alexstrasza, Majordomo Selistra, Wrathion, Sabellian, and Dragonscale Expedition pioneers led by Toddy Whiskers and Naleidea Rivergleam fought Qalashi djaradin at Neltharus and Primalist Infusers at the Life Pools, safeguarding unhatched black and red dragon eggs even as Raszageth shattered the Ruby Oathstone before flying inland.',
         ],
       },
     ],
@@ -908,7 +908,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Khanam Matra Sarest and the Teerai, Ohn’ir, and Shikaar clans fought beside Merithra and Gerithus of the green dragonflight to defeat Koroleth and Balakar Khan’s Nokhud Offensive—honoring Ohn’ahra’s sacred winds, securing the portalways into the Emerald Dream, and helping Merithra embrace her mother Ysera’s mantle.',
+          'Khanam Matra Sarest and the Teerai, Ohn’ir, and Shikaar clans fought beside Merithra and Gerithus of the green dragonflight to defeat Koroleth and Balakar Khan’s Nokhud Offensive, honoring Ohn’ahra’s sacred winds, securing the portalways into the Emerald Dream, and helping Merithra embrace her mother Ysera’s mantle.',
         ],
       },
     ],
@@ -933,7 +933,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Kalecgos, Sindragosa’s preserved arcane simulacrum, Archmage Khadgar, Elder Poa’s Iskaara tuskarr, and the Winterpelt furbolgs confronted Primalist storms and Brackenhide Decay here—reuniting scattered blue dragons like Azuregos, Senegos, and Stellagosa while reclaiming the ley chambers of the Azure Vault and deciphering the Winterpelt tongue.',
+          'Kalecgos, Sindragosa’s preserved arcane simulacrum, Archmage Khadgar, Elder Poa’s Iskaara tuskarr, and the Winterpelt furbolgs confronted Primalist storms and Brackenhide Decay here, reuniting scattered blue dragons like Azuregos, Senegos, and Stellagosa while reclaiming the ley chambers of the Azure Vault and deciphering the Winterpelt tongue.',
         ],
       },
     ],
@@ -958,7 +958,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Nozdormu, Chromie, Watcher Koranos, and the bronze flight defended the timeways against Chrono-Lord Deios, Eternus, and the Infinite Dragonflight in Dawn of the Infinite, while heroes stormed the Vault of the Incarnates to defeat Raszageth—too late to prevent Fyrakk, Iridikron, and Vyranoth from breaking free—and later aided Keeper Tyr’s restoration.',
+          'Nozdormu, Chromie, Watcher Koranos, and the bronze flight defended the timeways against Chrono-Lord Deios, Eternus, and the Infinite Dragonflight in Dawn of the Infinite, while heroes stormed the Vault of the Incarnates to defeat Raszageth (too late to prevent Fyrakk, Iridikron, and Vyranoth from breaking free) and later aided Keeper Tyr’s restoration.',
         ],
       },
     ],
@@ -969,14 +969,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Isolated off the northeastern coast of the Dragon Isles, the Forbidden Reach served twenty millennia ago as Neltharion’s secret training ground for the dracthyr—winged dragon-kin forged from all five flights. When Raszageth’s assault shattered the Oathbinder controlling them, Neltharion sealed the dracthyr in stasis creches and erased the isle until Kurog Grimtotem’s Primalists broke Raszageth free from Froststone Vault, awakening the dracthyr.',
+          'Isolated off the northeastern coast of the Dragon Isles, the Forbidden Reach served twenty millennia ago as Neltharion’s secret training ground for the dracthyr, winged dragon-kin forged from all five flights. When Raszageth’s assault shattered the Oathbinder controlling them, Neltharion sealed the dracthyr in stasis creches and erased the isle until Kurog Grimtotem’s Primalists broke Raszageth free from Froststone Vault, awakening the dracthyr.',
           'Months later, a coalition of mortal explorers and returning dracthyr descended onto the island to uncover Neltharion’s buried truths.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Ruined training grounds—including the War, Support, and Siege Creches—alongside Froststone Vault, Caldera of the Menders, and the ancient Zskera Vaults dot the craggy coastline around Morqut Village and Talon’s Watch, where Neltharion’s forgotten artifacts lay sealed beneath stone.',
+          'Ruined training grounds (including the War, Support, and Siege Creches), alongside Froststone Vault, Caldera of the Menders, and the ancient Zskera Vaults dot the craggy coastline around Morqut Village and Talon’s Watch, where Neltharion’s forgotten artifacts lay sealed beneath stone.',
         ],
       },
       {
@@ -1000,20 +1000,20 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Dominated by the soaring Seat of the Aspects overlooking the Dragon Isles, the city fans out into five distinct flight enclaves—Ruby, Emerald, Obsidian, Azure, and Bronze—surrounding the bustling Artisan’s Market, the Roasted Ram tavern, and the Little Scales Daycare perched on sunlit ledges.',
+          'Dominated by the soaring Seat of the Aspects overlooking the Dragon Isles, the city fans out into five distinct flight enclaves (Ruby, Emerald, Obsidian, Azure, and Bronze) surrounding the bustling Artisan’s Market, the Roasted Ram tavern, and the Little Scales Daycare perched on sunlit ledges.',
           'Open-air flight perches, gardens linked to the Dream, and sunlit canals accommodate dragons and mortals side by side.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Aspects Alexstrasza, Kalecgos, Nozdormu, Merithra, and Ebyssian convened atop the Seat of the Aspects alongside Wrathion, Sabellian, and Vyranoth—who became Aspect of Storms after turning against Fyrakk—while the Valdrakken Accord, Dragonscale Expedition, and master artisans filled the promenades below.',
+          'Aspects Alexstrasza, Kalecgos, Nozdormu, Merithra, and Ebyssian convened atop the Seat of the Aspects alongside Wrathion, Sabellian, and Vyranoth (who became Aspect of Storms after turning against Fyrakk), while the Valdrakken Accord, Dragonscale Expedition, and master artisans filled the promenades below.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Valdrakken functioned as the diplomatic and cultural hub of the Dragonflight era, coordinating campaigns into the Vault of the Incarnates, Zaralek Cavern, and the Emerald Dream—culminating atop the Seat of the Aspects in Ebyssian’s ascension as Earth-Warder and Azeroth’s joyful restoration of Aspectral power after Amirdrassil’s triumph.',
+          'Valdrakken functioned as the diplomatic and cultural hub of the Dragonflight era, coordinating campaigns into the Vault of the Incarnates, Zaralek Cavern, and the Emerald Dream, culminating atop the Seat of the Aspects in Ebyssian’s ascension as Earth-Warder and Azeroth’s joyful restoration of Aspectral power after Amirdrassil’s triumph.',
         ],
       },
     ],
@@ -1037,7 +1037,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Keen-nosed subterranean mole-folk known as the niffen—led by Elder Honeypelt—share the cavern with snail-racing drogbar and hostile Zaqali djaradin elders. During the Embers of Neltharion campaign, Fyrakk absorbed volatile Shadowflame from Zaqali Caldera while Sabellian, Wrathion, and Ebyssian stormed Aberrus alongside Azeroth’s heroes to defeat Scalecommander Sarkareth, confront Neltharion’s darkest experiments, and heal their fractured dragonflight.',
+          'Keen-nosed subterranean mole-folk known as the niffen, led by Elder Honeypelt, share the cavern with snail-racing drogbar and hostile Zaqali djaradin elders. During the Embers of Neltharion campaign, Fyrakk absorbed volatile Shadowflame from Zaqali Caldera while Sabellian, Wrathion, and Ebyssian stormed Aberrus alongside Azeroth’s heroes to defeat Scalecommander Sarkareth, confront Neltharion’s darkest experiments, and heal their fractured dragonflight.',
         ],
       },
     ],
@@ -1049,7 +1049,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Positioned southwest of Pandaria, Khaz Algar was designated Sector AR-938 by the titans as a colossal vertical shaft descending toward Azeroth’s slumbering worldsoul. Ages ago, titan architects carved the Coreway and stationed earthen keepers across its strata—though the worldsoul’s Radiant Song stirred crystalline earthen known as the Thraegar to question titan directives and rebel against their creators.',
+          'Positioned southwest of Pandaria, Khaz Algar was designated Sector AR-938 by the titans as a colossal vertical shaft descending toward Azeroth’s slumbering worldsoul. Ages ago, titan architects carved the Coreway and stationed earthen keepers across its strata, though the worldsoul’s Radiant Song stirred crystalline earthen known as the Thraegar to question titan directives and rebel against their creators.',
           'Meanwhile, deep underground, a stranded Arathi expedition and an ancient nerubian kingdom carved out rival civilizations cut off from the surface world.',
         ],
       },
@@ -1063,7 +1063,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Divided earthen factions—the Oathsworn, Unbound, and Machine Speakers—coexist with Hallowfall’s Arathi under General Auralia Steelstrike and Faerin Lothar, the nerubians of Azj-Kahet, kobolds, kobyss, and cartel goblins alongside Azeroth’s champions led by Thrall, Jaina Proudmoore, Alleria Windrunner, Magni Bronzebeard, Moira Thaurissan, and Anduin Wrynn.',
+          'Divided earthen factions (the Oathsworn, Unbound, and Machine Speakers) coexist with Hallowfall’s Arathi under General Auralia Steelstrike and Faerin Lothar, the nerubians of Azj-Kahet, kobolds, kobyss, and cartel goblins alongside Azeroth’s champions led by Thrall, Jaina Proudmoore, Alleria Windrunner, Magni Bronzebeard, Moira Thaurissan, and Anduin Wrynn.',
         ],
       },
       {
@@ -1080,7 +1080,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Rising from the seas southwest of Pandaria as the sunlit surface cap of Khaz Algar, the Isle of Dorn was fashioned by the titans to shelter the upper mouth of the Coreway. Over centuries of isolation, its earthen divided between the Oathsworn—devoted to titan edicts in Dornogal—and the Unbound, who withdrew to rural quarries and meaderies to live free of the Titans’ directives.',
+          'Rising from the seas southwest of Pandaria as the sunlit surface cap of Khaz Algar, the Isle of Dorn was fashioned by the titans to shelter the upper mouth of the Coreway. Over centuries of isolation, its earthen divided between the Oathsworn, devoted to titan edicts in Dornogal, and the Unbound, who withdrew to rural quarries and meaderies to live free of the Titans’ directives.',
           'Only the sudden fall of Dalaran fractured that centuries-long stalemate and thrust the island into cosmic conflict.',
         ],
       },
@@ -1094,7 +1094,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Councilward Merrix leads the Oathsworn while Adelgonn speaks for the Unbound around Freywold Village and Stormward Baelgrim—who gave his life holding back nerubian sky-forces before Lufsela succeeded him—commanded the Stormriders alongside Magni Bronzebeard, Moira Thaurissan, and Dagran Thaurissan II.',
+          'Councilward Merrix leads the Oathsworn while Adelgonn speaks for the Unbound around Freywold Village and Stormward Baelgrim, who gave his life holding back nerubian sky-forces before Lufsela succeeded him, commanded the Stormriders alongside Magni Bronzebeard, Moira Thaurissan, and Dagran Thaurissan II.',
           'Meanwhile, the Earthen Theater Troupe and local mead-brewers preserved everyday cultural traditions despite rising subterranean threats.',
         ],
       },
@@ -1119,7 +1119,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Massive slate-and-bronze fortifications ring the abyssal opening of the Coreway, encompassing Foundation Hall, the Vault of Memory beneath the archives, the Forgegrounds, Keeper’s Terrace—site of the Stormriders’ Rookery—and Contemplation Terrace, with portal chambers connecting the city to Stormwind, Orgrimmar, and later Tazavesh on K’aresh.',
+          'Massive slate-and-bronze fortifications ring the abyssal opening of the Coreway, encompassing Foundation Hall, the Vault of Memory beneath the archives, the Forgegrounds, Keeper’s Terrace (site of the Stormriders’ Rookery), and Contemplation Terrace, with portal chambers connecting the city to Stormwind, Orgrimmar, and later Tazavesh on K’aresh.',
           'Monumental stairways and sculpted titan reliefs weave stone craftsmanship into every courtyard.',
         ],
       },
@@ -1175,7 +1175,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Expansive enough to mirror a surface sky, Hallowfall shelters an expedition of the Arathi Empire—descendants of humans and high elves from across the Storming Sea who were transported beneath the earth in a blinding flash of Light while answering visions of an Emperor’s call. Guided by Beledar, a gargantuan worldsoul crystal lodged in the cavern roof, the Arathi built farms and fortresses under golden daylight—until the Day of Darkness struck when Sargeras drove his sword into Silithus, plunging Beledar into terrifying cycles of Void shadow.',
+          'Expansive enough to mirror a surface sky, Hallowfall shelters an expedition of the Arathi Empire, descendants of humans and high elves from across the Storming Sea who were transported beneath the earth in a blinding flash of Light while answering visions of an Emperor’s call. Guided by Beledar, a gargantuan worldsoul crystal lodged in the cavern roof, the Arathi built farms and fortresses under golden daylight, until the Day of Darkness struck when Sargeras drove his sword into Silithus, plunging Beledar into terrifying cycles of Void shadow.',
         ],
       },
       {
@@ -1188,7 +1188,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'General Auralia Steelstrike, one-armed Lamplighter Faerin Lothar, Great Kyron, and Anduin Wrynn—who gradually reclaimed his faith in the Light beside Faerin—defend the frontier against kobyss raiders and Sureki nerubians, even as Prioress Murrpray succumbed to fanatical Light-necromancy within the Priory.',
+          'General Auralia Steelstrike, one-armed Lamplighter Faerin Lothar, Great Kyron, and Anduin Wrynn (who gradually reclaimed his faith in the Light beside Faerin) defend the frontier against kobyss raiders and Sureki nerubians, even as Prioress Murrpray succumbed to fanatical Light-necromancy within the Priory.',
           'Meanwhile, airship crews aboard the Dawnbreaker patrolled the cavern skies to intercept nerubian assaults before they reached Mereldar’s fields.',
         ],
       },
@@ -1206,7 +1206,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Deep at the floor of Khaz Algar’s abyssal trench, Azj-Kahet preserves an ancient nerubian kingdom descended from the Aqir, raised atop an even older sunken metropolis scarred by titan warfare and pooled Black Blood. For generations, Queen Neferess spurned dark pacts in favor of quiet survival—until her daughter Ansurek struck a bargain with Xal’atath, usurped her mother, and began reshaping loyalists into ascended Sureki soldiers.',
+          'Deep at the floor of Khaz Algar’s abyssal trench, Azj-Kahet preserves an ancient nerubian kingdom descended from the Aqir, raised atop an even older sunken metropolis scarred by titan warfare and pooled Black Blood. For generations, Queen Neferess spurned dark pacts in favor of quiet survival, until her daughter Ansurek struck a bargain with Xal’atath, usurped her mother, and began reshaping loyalists into ascended Sureki soldiers.',
           'Ansurek’s ruthless transformation split nerubian society between ascending zealots and hidden rebels fighting for their species’ soul.',
         ],
       },
@@ -1220,7 +1220,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Queen Ansurek and Xal’atath command the ascended Sureki against the clandestine Severed Threads—Widow Arak’nai (the Weaver), Executor Nizrek (the Vizier), and General Anub’azal (the General)—alongside goblin traders in Mmarl and the haranir scout Orweyna.',
+          'Queen Ansurek and Xal’atath command the ascended Sureki against the clandestine Severed Threads (Widow Arak’nai, the Weaver; Executor Nizrek, the Vizier; and General Anub’azal, the General), alongside goblin traders in Mmarl and the haranir scout Orweyna.',
           'Working across rival districts and hidden webs, the Severed Threads covertly sabotaged royal harvests and recruited surface champions to fracture Ansurek’s hold.',
         ],
       },
@@ -1277,14 +1277,14 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'The four major cartels—Bilgewater, Steamwheedle, Blackwater, and the Venture Company—navigate Gallywix’s grip under Monte Gazlowe, Renzik “The Shiv,” Marin Noggenfogger, Baron Revilgaz, and Grimla Fizzlecrank, pitted against Darkfuse Solutions mercenaries.',
+          'The four major cartels (Bilgewater, Steamwheedle, Blackwater, and the Venture Company) navigate Gallywix’s grip under Monte Gazlowe, Renzik “The Shiv,” Marin Noggenfogger, Baron Revilgaz, and Grimla Fizzlecrank, pitted against Darkfuse Solutions mercenaries.',
           'Even former foes among Darkfuse engineers later fractured once Gallywix’s Black Blood dealings endangered the entire city.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Opened to explorers in The War Within’s Undermine(d) campaign, the metropolis erupted into open rebellion as Gazlowe and Renzik—who gave his life during the uprising—rallied the feuding cartels to storm the Gallagio and overthrow Chrome King Gallywix in the Liberation of Undermine.',
+          'Opened to explorers in The War Within’s Undermine(d) campaign, the metropolis erupted into open rebellion as Gazlowe and Renzik (who gave his life during the uprising) rallied the feuding cartels to storm the Gallagio and overthrow Chrome King Gallywix in the Liberation of Undermine.',
         ],
       },
     ],
@@ -1295,7 +1295,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Far out at sea, the tempest-swept Siren Isle was settled ages ago by the Sturmvyn—an iron vrykul clan fleeing Northrend’s Winterskorn War, drawn south by the resonant song of Hymosul, a colossal crystal embedded on the isle much like Hallowfall’s Beledar. After the Sundering, invading naga clashed with the Sturmvyn; in defending the crystal alongside her storm crow Thrayir, vrykul leader Cyrce unleashed a permanent magical gale.',
+          'Far out at sea, the tempest-swept Siren Isle was settled ages ago by the Sturmvyn, an iron vrykul clan fleeing Northrend’s Winterskorn War, drawn south by the resonant song of Hymosul, a colossal crystal embedded on the isle much like Hallowfall’s Beledar. After the Sundering, invading naga clashed with the Sturmvyn; in defending the crystal alongside her storm crow Thrayir, vrykul leader Cyrce unleashed a permanent magical gale.',
           'Millennia later, during the Fourth War, Kul Tiran Azerite miners exploited its seams briefly before vanishing mysteriously in the night.',
         ],
       },
@@ -1320,7 +1320,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Known in distant antiquity as Predacea, this savage alien world was consumed by ceaseless warfare and brutal evolutionary predation long before the Void arrived. As the trapped spirit Akintunde reveals, he forged a catastrophic weapon meant to end all war—an act that scoured life from the planet and warped its survivors into ravenous monsters, leaving a broken world ripe for Xal’atath to claim as the Voidstorm.',
+          'Known in distant antiquity as Predacea, this savage alien world was consumed by ceaseless warfare and brutal evolutionary predation long before the Void arrived. As the trapped spirit Akintunde reveals, he forged a catastrophic weapon meant to end all war, an act that scoured life from the planet and warped its survivors into ravenous monsters, leaving a broken world ripe for Xal’atath to claim as the Voidstorm.',
           'Rather than creating the world’s violence, the Void nested atop millennia of bloodshed and turned Predacea into its cosmic citadel.',
         ],
       },
@@ -1334,7 +1334,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Xal’atath, her Devouring Host, and the tyrannical domanaar—alongside monstrous apex beasts such as Predaxas—hold the wasteland against The Singularity and Azeroth’s counter-offensive spearheaded by Alleria Windrunner and Void-wielding allies.',
+          'Xal’atath, her Devouring Host, and the tyrannical domanaar, alongside monstrous apex beasts such as Predaxas, hold the wasteland against The Singularity and Azeroth’s counter-offensive spearheaded by Alleria Windrunner and Void-wielding allies.',
           'Within the Voidspire itself, champions faced formidable commanders including Imperator Averzian and Fallen-King Salhadaar as the war for survival reached its climax.',
         ],
       },
@@ -1365,7 +1365,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Once commanded by the Burning Legion’s Occularus during the Argus Invasion Points, Val later fell under Domanaar Imperator Pertinax during Midnight’s escalating Void Assaults—allowing the atlas to contrast a single icy world across two distinct cosmic invasions and warring empires.',
+          'Once commanded by the Burning Legion’s Occularus during the Argus Invasion Points, Val later fell under Domanaar Imperator Pertinax during Midnight’s escalating Void Assaults, allowing the atlas to contrast a single icy world across two distinct cosmic invasions and warring empires.',
         ],
       },
     ],

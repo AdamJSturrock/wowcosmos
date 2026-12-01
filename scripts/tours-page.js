@@ -61,13 +61,13 @@ function tourHead(origin, tour, locale = DEFAULT_LOCALE) {
     ? `${tr(tour.summary, locale)} ${formatTemplate('tours.meta.tourByline', 'Narrated by {narrator} ({duration}). Launch directly into the interactive WoWCosmos atlas.', { narrator: voice.shortName, duration: tour.durationLabel }, locale)}`
     : formatTemplate(
         'tours.meta.indexDescription',
-        'Explore {count} narrated World of Warcraft Audio Tours across {chapters} voiced chapters. Follow Character Sagas and World Chronicles directly on the interactive WoWCosmos atlas.',
+        'Explore {count} narrated World of Warcraft Audio Tours across {chapters} voiced chapters. Relive every Expansion Story, Character Saga, and World Chronicle directly on the interactive WoWCosmos atlas.',
         { count: audioTours.length, chapters: totalAudioChapters },
         locale,
       );
 
   const imageAlt = tour
-    ? formatTemplate('tours.meta.tourImageAlt', '{title} — Narrated Audio Tour on WoWCosmos', { title: tr(tour.title, locale) }, locale)
+    ? formatTemplate('tours.meta.tourImageAlt', '{title}: Narrated Audio Tour on WoWCosmos', { title: tr(tour.title, locale) }, locale)
     : formatTemplate('tours.meta.indexImageAlt', 'WoWCosmos Narrated Audio Tours across Azeroth and the Great Dark Beyond', undefined, locale);
 
   const linkedData = tour
@@ -180,7 +180,7 @@ function renderToursIndex(locale = DEFAULT_LOCALE) {
             ${escape(tr('Guided Atlas Narration', locale))}
           </p>
           <h1>${escape(tr('Narrated Audio Tours of Azeroth', locale))}</h1>
-          <p class="tours-lead">${escape(tr('Sit back as the WoWCosmos atlas flies chapter by chapter through Warcraft’s greatest Character Sagas and World Chronicles—complete with voiced narration, original themes, and live synchronized transcripts.', locale))}</p>
+          <p class="tours-lead">${escape(tr('Sit back as the WoWCosmos atlas flies chapter by chapter through every World of Warcraft Expansion Story, Character Saga, and World Chronicle, complete with voiced narration, original themes, and live synchronized transcripts.', locale))}</p>
           <div class="tours-meta-row tours-meta-row--centered">
             <span class="tours-meta-pill"><strong>${audioTours.length}</strong> ${escape(tr('Audio Tours', locale))}</span>
             <span class="tours-meta-pill"><strong>${totalAudioChapters}</strong> ${escape(tr('Voiced Chapters', locale))}</span>

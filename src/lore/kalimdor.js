@@ -4,20 +4,20 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'In the kaldorei tongue, Kalimdor means “Land of Eternal Starlight.” Before the Great Sundering, the name encompassed Azeroth’s single primordial supercontinent, ordered by the Titan Keepers after the fall of the Black Empire. Around the Well of Eternity, nocturnal dark trolls evolved into the first night elves—until Queen Azshara’s Highborne courtiers summoned the Burning Legion, igniting the War of the Ancients. When the Well imploded around the Maelstrom, the surviving western landmass alone kept the ancient name Kalimdor.',
+          'In the kaldorei tongue, Kalimdor means “Land of Eternal Starlight.” Before the Great Sundering, the name encompassed Azeroth’s single primordial supercontinent, ordered by the Titan Keepers after the fall of the Black Empire. Around the Well of Eternity, nocturnal dark trolls evolved into the first night elves, until Queen Azshara’s Highborne courtiers summoned the Burning Legion, igniting the War of the Ancients. When the Well imploded around the Maelstrom, the surviving western landmass alone kept the ancient name Kalimdor.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Kalimdor spans sweeping extremes from north to south. Its alpine crown holds Winterspring, Moonglade, and Mount Hyjal—crowned by Nordrassil—above the evergreen forests of Ashenvale and Felwood and the offshore isles of Teldrassil and Azuremyst.',
+          'Kalimdor spans sweeping extremes from north to south. Its alpine crown holds Winterspring, Moonglade, and Mount Hyjal (crowned by Nordrassil) above the evergreen forests of Ashenvale and Felwood and the offshore isles of Teldrassil and Azuremyst.',
           'Southward, red canyons in Durotar and sheltered mesas in Mulgore border the sprawling central savannas of the Barrens. Further south lie Un’Goro Crater’s primordial jungle and the vast deserts of Tanaris, Uldum, and Silithus, housing the Caverns of Time, the Halls of Origination, and the sealed ruins of Ahn’Qiraj.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'For ten millennia, night elves under Tyrande Whisperwind and Malfurion Stormrage guarded the north beside Wild Gods and nomadic tauren tribes. The Third War brought Thrall’s liberated orcs and Darkspear trolls to ally with Cairne Bloodhoof, while Jaina Proudmoore founded Theramore. Later arrivals—Prophet Velen’s draenei aboard the Exodar and the Bilgewater goblins in Azshara—further reshaped the continent alongside the bronze and green dragonflights.',
+          'For ten millennia, night elves under Tyrande Whisperwind and Malfurion Stormrage guarded the north beside Wild Gods and nomadic tauren tribes. The Third War brought Thrall’s liberated orcs and Darkspear trolls to ally with Cairne Bloodhoof, while Jaina Proudmoore founded Theramore. Later arrivals, including Prophet Velen’s draenei aboard the Exodar and the Bilgewater goblins in Azshara, further reshaped the continent alongside the bronze and green dragonflights.',
         ],
       },
       {
@@ -72,7 +72,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Surrounded by steep natural mountain ramparts with only a single eastern pass—the fortified Great Gate—into the Barrens, Mulgore unfolds across lush wind-swept grasslands, clear lakes, and flat-topped mesas. Initiates awaken atop Red Cloud Mesa at Camp Narache before journeying north past Bloodhoof Village on Stonebull Lake toward the soaring bluffs of Thunder Bluff.',
+          'Surrounded by steep natural mountain ramparts with only a single eastern pass, the fortified Great Gate, into the Barrens, Mulgore unfolds across lush wind-swept grasslands, clear lakes, and flat-topped mesas. Initiates awaken atop Red Cloud Mesa at Camp Narache before journeying north past Bloodhoof Village on Stonebull Lake toward the soaring bluffs of Thunder Bluff.',
           'Sacred landmarks dot the hills, including the ancestral burial cliffs of Red Rocks, the spirit-haunted Brambleblade Ravine, and the Venture Company’s scarred mines in the northeast.',
         ],
       },
@@ -99,7 +99,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Before the Great Sundering fractured Azeroth, central Kalimdor held lush woodlands and deep river valleys; the cataclysmic shift in climate gradually dried the interior into an expansive golden savanna. For centuries, territorial quilboar and raiding centaur contested these plains against wandering tauren herds until Thrall’s Horde carved out fortified roadways linking Durotar, Mulgore, and Ashenvale.',
-          'In both the Classic and Forever eras, the Barrens stands undivided—a sweeping corridor where young Horde adventurers earned their spurs across boundless horizons.',
+          'In both the Classic and Forever eras, the Barrens stands undivided, a sweeping corridor where young Horde adventurers earned their spurs across boundless horizons.',
         ],
       },
       {
@@ -112,7 +112,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Horde scouts at the Crossroads—such as Sergra Darkthorn and Gazrog—coordinated caravan defense alongside tauren hunters at Camp Taurajo and neutral goblin profiteers under Gazlowe in Ratchet. Yet the plains seethed with rivals: Kolkar centaur raided oases, Razormane and Bristleback quilboar held sprawling briar citadels, and Alliance soldiers manned Northwatch Hold on the southeastern shore.',
+          'Horde scouts at the Crossroads, such as Sergra Darkthorn and Gazrog, coordinated caravan defense alongside tauren hunters at Camp Taurajo and neutral goblin profiteers under Gazlowe in Ratchet. Yet the plains seethed with rivals: Kolkar centaur raided oases, Razormane and Bristleback quilboar held sprawling briar citadels, and Alliance soldiers manned Northwatch Hold on the southeastern shore.',
           'Beneath the Lushwater Oasis, Archdruid Naralex’s attempt to restore the savanna backfired when the Emerald Nightmare twisted his Disciples of the Fang inside the Wailing Caverns.',
         ],
       },
@@ -120,7 +120,7 @@ export default {
         heading: 'Role Across the Eras',
         paragraphs: [
           'Iconic across Classic WoW as the beating heart of Horde leveling, chat camaraderie, and dungeon delving, the undivided Barrens connected three iconic low- and mid-level instances: Wailing Caverns, Razorfen Kraul, and Razorfen Downs. Its sprawling scale ended with the Cataclysm, when Deathwing’s upheaval tore open the molten Great Divide across the savanna’s middle.',
-          'Dividing the region into Northern Barrens and Southern Barrens permanently altered the continent’s map—leaving the old unified plateau preserved only on Classic and Forever charts.',
+          'Dividing the region into Northern Barrens and Southern Barrens permanently altered the continent’s map, leaving the old unified plateau preserved only on Classic and Forever charts.',
         ],
       },
     ],
@@ -131,8 +131,8 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'After the night elves sacrificed their immortality at Nordrassil to destroy Archimonde in the Third War, Archdruid Fandral Staghelm grew bitter over his people’s fading lifespan. Defying Malfurion Stormrage—who slumbered inside the Emerald Dream—Staghelm persuaded the Cenarion Circle to plant a new World Tree off Kalimdor’s northwestern coast, naming it Teldrassil, the “Crown of the Earth.”',
-          'Because Alexstrasza and Ysera initially withheld their blessings from Staghelm’s hubris, Teldrassil grew swiftly yet fell prey to Xavius’s Emerald Nightmare corruption. Only after Malfurion awakened prior to the Cataclysm did the night elves purge the Nightmare’s blight and finally earn the Aspects’ blessing—though immortality never returned.',
+          'After the night elves sacrificed their immortality at Nordrassil to destroy Archimonde in the Third War, Archdruid Fandral Staghelm grew bitter over his people’s fading lifespan. Defying Malfurion Stormrage, who slumbered inside the Emerald Dream, Staghelm persuaded the Cenarion Circle to plant a new World Tree off Kalimdor’s northwestern coast, naming it Teldrassil, the “Crown of the Earth.”',
+          'Because Alexstrasza and Ysera initially withheld their blessings from Staghelm’s hubris, Teldrassil grew swiftly yet fell prey to Xavius’s Emerald Nightmare corruption. Only after Malfurion awakened prior to the Cataclysm did the night elves purge the Nightmare’s blight and finally earn the Aspects’ blessing, though immortality never returned.',
         ],
       },
       {
@@ -145,7 +145,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Governed from Darnassus by High Priestess Tyrande Whisperwind and Archdruid Malfurion Stormrage, Teldrassil sheltered Sentinels, Sisterhood of Elune priestesses, and Cenarion druids—later joined by Gilnean worgen exiles beneath the Howling Oak. Before his fall into madness and alliance with Ragnaros, Fandral Staghelm manipulated local druids with the corrupted Bough of Corruption, driving Gnarlpine furbolgs and satyrs to unrest across the boughs.',
+          'Governed from Darnassus by High Priestess Tyrande Whisperwind and Archdruid Malfurion Stormrage, Teldrassil sheltered Sentinels, Sisterhood of Elune priestesses, and Cenarion druids, later joined by Gilnean worgen exiles beneath the Howling Oak. Before his fall into madness and alliance with Ragnaros, Fandral Staghelm manipulated local druids with the corrupted Bough of Corruption, driving Gnarlpine furbolgs and satyrs to unrest across the boughs.',
         ],
       },
       {
@@ -163,7 +163,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Before the Great Sundering submerged much of western Kalimdor beneath the Veiled Sea, Darkshore’s serene coastline belonged to the ancient kaldorei heartland. Deep beneath its southern woods lay the petrified corpse of Soggoth the Slitherer, an Old God servitor felled ages earlier by twenty titanic stone giants—a monument that became known as the Master’s Glaive.',
+          'Before the Great Sundering submerged much of western Kalimdor beneath the Veiled Sea, Darkshore’s serene coastline belonged to the ancient kaldorei heartland. Deep beneath its southern woods lay the petrified corpse of Soggoth the Slitherer, an Old God servitor felled ages earlier by twenty titanic stone giants, forming a monument that became known as the Master’s Glaive.',
           'After the Third War and the planting of Teldrassil offshore, night elf Sentinels fortified the mist-shrouded coast to link their new island home to the mainland roads of Ashenvale.',
         ],
       },
@@ -196,7 +196,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Beneath the towering slopes of Mount Hyjal, the primeval forest of Ashenvale stood as the enduring cradle of night elf civilization for ten thousand years following the Great Sundering. Turning away from Highborne arcane excesses, the kaldorei lived beside sentient Ancients and keepers in starlit harmony—until the Third War shattered their isolation.',
+          'Beneath the towering slopes of Mount Hyjal, the primeval forest of Ashenvale stood as the enduring cradle of night elf civilization for ten thousand years following the Great Sundering. Turning away from Highborne arcane excesses, the kaldorei lived beside sentient Ancients and keepers in starlit harmony, until the Third War shattered their isolation.',
           'When Warsong orc lumberjacks under Grommash Hellscream felled sacred trees for timber, Cenarius marched to defend the woods. Facing defeat, Hellscream drank the blood of Mannoroth at a demonic fountain, slaying the demigod before later redeeming his people by sacrificing himself to destroy Mannoroth at Demon Fall Canyon.',
         ],
       },
@@ -217,7 +217,7 @@ export default {
         heading: 'Role Across the Eras',
         paragraphs: [
           'In Classic, Ashenvale embodied the tense border struggle between Alliance and Horde, anchored by Warsong Gulch and Blackfathom Deeps. During Cataclysm, Warchief Garrosh Hellscream launched a fierce campaign across the forest to seize timber and push west toward Zoram’gar Outpost, burning Astranaar’s perimeter and igniting sweeping night elf counterstrikes.',
-          'Ashenvale burned once more at the start of Battle for Azeroth when Horde legions marched through its canopy to launch the War of the Thorns against Teldrassil, though subsequent treaties returned primary stewardship of the scarred woodland to the kaldorei—who revisited its glades during Dragonflight’s night elf heritage reckoning.',
+          'Ashenvale burned once more at the start of Battle for Azeroth when Horde legions marched through its canopy to launch the War of the Thorns against Teldrassil, though subsequent treaties returned primary stewardship of the scarred woodland to the kaldorei, who revisited its glades during Dragonflight’s night elf heritage reckoning.',
         ],
       },
     ],
@@ -228,7 +228,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Carved eons ago by mighty rivers before Kalimdor’s interior dried after the Sundering, Thousand Needles earned its name from the towering sandstone pillars that rose like jagged spires from its deep canyon floor. To the east, those canyon walls opened onto the bleached salt bed of the Shimmering Flats—a natural flatland that drew eccentric goblin and gnome racers to stage high-velocity trials.',
+          'Carved eons ago by mighty rivers before Kalimdor’s interior dried after the Sundering, Thousand Needles earned its name from the towering sandstone pillars that rose like jagged spires from its deep canyon floor. To the east, those canyon walls opened onto the bleached salt bed of the Shimmering Flats, a natural flatland that drew eccentric goblin and gnome racers to stage high-velocity trials.',
           'During the Cataclysm, seismic upheavals breached the southern cliffs, letting ocean waters surge through the gorge and forever transforming a desert canyon into a sprawling inland sea.',
         ],
       },
@@ -242,13 +242,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Tauren windriders at Freewind Post long defended the canyon heights against predatory harpies, Galak centaur clans, and Magatha Grimtotem’s ruthless traitors—who later aligned with Twilight’s Hammer zealots atop Darkcloud Pinnacle. On the eastern flats, rival goblin and gnome engineers led by Pozzik and Fizzle Brassbolts set aside cutthroat competition during the flood to co-captain their sprawling Speedbarge against Southsea pirates.',
+          'Tauren windriders at Freewind Post long defended the canyon heights against predatory harpies, Galak centaur clans, and Magatha Grimtotem’s ruthless traitors, who later aligned with Twilight’s Hammer zealots atop Darkcloud Pinnacle. On the eastern flats, rival goblin and gnome engineers led by Pozzik and Fizzle Brassbolts set aside cutthroat competition during the flood to co-captain their sprawling Speedbarge against Southsea pirates.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, Thousand Needles delivered an unforgettable descent down the Great Lift into narrow canyon skirmishes and the beloved Mirage Raceway quests. Cataclysm reinvented the entire zone beneath shimmering waves, turning former ground trails into underwater ruins, sunken raceways, and boat-traversed islands—preserving one of the expansion’s most dramatic environmental transformations on modern Azeroth charts.',
+          'In Classic, Thousand Needles delivered an unforgettable descent down the Great Lift into narrow canyon skirmishes and the beloved Mirage Raceway quests. Cataclysm reinvented the entire zone beneath shimmering waves, turning former ground trails into underwater ruins, sunken raceways, and boat-traversed islands, preserving one of the expansion’s most dramatic environmental transformations on modern Azeroth charts.',
         ],
       },
     ],
@@ -259,7 +259,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Rising as a rugged alpine spine between Ashenvale, Desolace, and the Barrens, the Stonetalon Mountains served as a perilous mountain crossing long before the Horde reached Kalimdor. During the Third War, Thrall and Cairne Bloodhoof fought their way up these ridges to consult the Oracle inside Stonetalon Peak—actually the Guardian Medivh in disguise—whose counsel united the orc Warchief and Jaina Proudmoore before the Battle of Mount Hyjal.',
+          'Rising as a rugged alpine spine between Ashenvale, Desolace, and the Barrens, the Stonetalon Mountains served as a perilous mountain crossing long before the Horde reached Kalimdor. During the Third War, Thrall and Cairne Bloodhoof fought their way up these ridges to consult the Oracle inside Stonetalon Peak, actually the Guardian Medivh in disguise, whose counsel united the orc Warchief and Jaina Proudmoore before the Battle of Mount Hyjal.',
           'That same invasion seared the southwestern trees into the smoldering Charred Vale, leaving elemental scars that lingered for years.',
         ],
       },
@@ -272,13 +272,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Sun Rock Retreat’s tauren shamans and hunters share the highlands uneasily with night elf druids tending Stonetalon Peak and Thal’darah Overlook, while Venture Company loggers and shredder crews ravage Windshear Crag. During the Cataclysm war, Horde Overlord Krom’gar escalated hostilities against General Twinbraid’s Alliance expedition—until Krom’gar’s decision to drop a devastating mana bomb on the innocent druidic school at Thal’darah Grove prompted Warchief Garrosh Hellscream to arrive in person and execute him for dishonor.',
+          'Sun Rock Retreat’s tauren shamans and hunters share the highlands uneasily with night elf druids tending Stonetalon Peak and Thal’darah Overlook, while Venture Company loggers and shredder crews ravage Windshear Crag. During the Cataclysm war, Horde Overlord Krom’gar escalated hostilities against General Twinbraid’s Alliance expedition, until Krom’gar’s decision to drop a devastating mana bomb on the innocent druidic school at Thal’darah Grove prompted Warchief Garrosh Hellscream to arrive in person and execute him for dishonor.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Classic explorers navigated Stonetalon as a winding frontier marked by harpy roosts, Venture Company pollution, and Third War scars in the Charred Vale. Cataclysm transformed the passes into a searing Alliance–Horde battlefront defined by aerial bombing campaigns and Garrosh’s rare display of harsh wartime restraint—leaving the mountains scarred both by reckless industry and bitter factional conflict.',
+          'Classic explorers navigated Stonetalon as a winding frontier marked by harpy roosts, Venture Company pollution, and Third War scars in the Charred Vale. Cataclysm transformed the passes into a searing Alliance–Horde battlefront defined by aerial bombing campaigns and Garrosh’s rare display of harsh wartime restraint, leaving the mountains scarred both by reckless industry and bitter factional conflict.',
         ],
       },
     ],
@@ -289,7 +289,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Ages before the First War, the western region now called Desolace was a fertile paradise known to the tauren as Mashan’she, the “Loom of the Earth.” That vitality perished roughly eleven centuries prior to the Dark Portal when Cenarius’s son Zaetar allied with the earth elemental Princess Theradras. Their union spawned the brutal centaur race, who slew their horrified father—causing a grief-stricken Theradras to drain the land’s life energy and transform the green plains into ash-gray wasteland.',
+          'Ages before the First War, the western region now called Desolace was a fertile paradise known to the tauren as Mashan’she, the “Loom of the Earth.” That vitality perished roughly eleven centuries prior to the Dark Portal when Cenarius’s son Zaetar allied with the earth elemental Princess Theradras. Their union spawned the brutal centaur race, who slew their horrified father, causing a grief-stricken Theradras to drain the land’s life energy and transform the green plains into ash-gray wasteland.',
           'For centuries afterward, warring centaur tribes turned the blighted plain into an endless battlefield while burying their progenitor inside the sacred caves of Maraudon.',
         ],
       },
@@ -303,7 +303,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Five rival centaur tribes—led chiefly by the Gelkis and Magram clans—contested every ridge alongside Burning Legion infiltrators at Mannoroc Coven and Naga emerging along the coast. Cenarion Circle druids, including Archdruid Hamuul Runetotem and Keeper Remulos’s emissaries, partnered with adventurers to purify Maraudon and confront Princess Theradras, while Rexxar once crossed these wastes while aiding the young Horde.',
+          'Five rival centaur tribes, led chiefly by the Gelkis and Magram clans, contested every ridge alongside Burning Legion infiltrators at Mannoroc Coven and Naga emerging along the coast. Cenarion Circle druids, including Archdruid Hamuul Runetotem and Keeper Remulos’s emissaries, partnered with adventurers to purify Maraudon and confront Princess Theradras, while Rexxar once crossed these wastes while aiding the young Horde.',
         ],
       },
       {
@@ -320,7 +320,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Deep in southwestern Kalimdor, the emerald rainforest of Feralas grew around the majestic ruins of Eldre’Thalas—known in modern times as Dire Maul. Built prior to the War of the Ancients by the Shen’dralar Highborne to safeguard Queen Azshara’s most coveted arcane libraries, the city survived the Great Sundering in isolation. To sustain their waning immortality without the Well of Eternity, Prince Tortheldrin bound the demon Immol’thar inside the halls—slowly warping his followers into paranoia and madness.',
+          'Deep in southwestern Kalimdor, the emerald rainforest of Feralas grew around the majestic ruins of Eldre’Thalas, known in modern times as Dire Maul. Built prior to the War of the Ancients by the Shen’dralar Highborne to safeguard Queen Azshara’s most coveted arcane libraries, the city survived the Great Sundering in isolation. To sustain their waning immortality without the Well of Eternity, Prince Tortheldrin bound the demon Immol’thar inside the halls, slowly warping his followers into paranoia and madness.',
           'Meanwhile, the surrounding old-growth jungle became a quiet refuge for Sentinels, tauren tribes, and elusive wild dragons.',
         ],
       },
@@ -351,7 +351,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Along Kalimdor’s central eastern shoreline, the mist-drenched fens of Dustwallow Marsh became a cornerstone of Alliance–Horde diplomacy after the Third War. Guided westward by Medivh’s warnings, Lady Jaina Proudmoore settled Lordaeron survivors upon Theramore Isle—establishing the primary human stronghold on Kalimdor and maintaining an uneasy truce with Thrall’s nearby Horde until years of escalating war tore it apart.',
+          'Along Kalimdor’s central eastern shoreline, the mist-drenched fens of Dustwallow Marsh became a cornerstone of Alliance–Horde diplomacy after the Third War. Guided westward by Medivh’s warnings, Lady Jaina Proudmoore settled Lordaeron survivors upon Theramore Isle, establishing the primary human stronghold on Kalimdor and maintaining an uneasy truce with Thrall’s nearby Horde until years of escalating war tore it apart.',
           'Unbeknownst to Theramore’s early defenders, the southern marsh also concealed Onyxia’s Lair, where the black dragon broodmother plotted Stormwind’s subversion from afar.',
         ],
       },
@@ -370,7 +370,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic and The Burning Crusade (which introduced Mudsprocket and deeper marsh lore), Dustwallow anchored Alliance travel across Kalimdor and housed the iconic Onyxia’s Lair raid. On the eve of Mists of Pandaria, Warchief Garrosh Hellscream besieged Theramore and obliterated the city with a mana bomb empowered by the Focusing Iris—killing Archmage Rhonin and countless defenders, scarring Jaina forever, and leaving a smoking crater preserved alongside Zidormi’s pre-destruction timeline.',
+          'In Classic and The Burning Crusade (which introduced Mudsprocket and deeper marsh lore), Dustwallow anchored Alliance travel across Kalimdor and housed the iconic Onyxia’s Lair raid. On the eve of Mists of Pandaria, Warchief Garrosh Hellscream besieged Theramore and obliterated the city with a mana bomb empowered by the Focusing Iris, killing Archmage Rhonin and countless defenders, scarring Jaina forever, and leaving a smoking crater preserved alongside Zidormi’s pre-destruction timeline.',
         ],
       },
     ],
@@ -400,7 +400,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, Tanaris bridged mid-level desert adventuring with the Zul’Farrak dungeon and the epic Scepter of the Shifting Sands questline. The Cataclysm flooded the eastern coast—turning landlocked Gadgetzan into a seaside port—shattered the massive gates to Uldum, and reshaped Zul’Farrak’s approaches, while the Caverns of Time expanded across Burning Crusade, Wrath, and Cataclysm into Azeroth’s foremost cross-era portal nexus.',
+          'In Classic, Tanaris bridged mid-level desert adventuring with the Zul’Farrak dungeon and the epic Scepter of the Shifting Sands questline. The Cataclysm flooded the eastern coast, turning landlocked Gadgetzan into a seaside port, shattered the massive gates to Uldum, and reshaped Zul’Farrak’s approaches, while the Caverns of Time expanded across Burning Crusade, Wrath, and Cataclysm into Azeroth’s foremost cross-era portal nexus.',
         ],
       },
     ],
@@ -412,7 +412,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Named for the Highborne queen whose vanity invited the Burning Legion to Azeroth, Azshara once formed the eastern coastal approaches to Zin-Azshari before the Great Sundering plunged the capital into the sea. What survived became a rugged crescent of autumn-hued cliffs littered with shattered marble temples, restless Highborne ghosts, and Spitelash naga reclaiming their drowned past.',
-          'In the aftermath of the Cataclysm, however, Trade Prince Jastor Gallywix’s Bilgewater Cartel claimed the Bay of Storms for the Horde—transforming a sleepy ruin into a roaring industrial powerhouse.',
+          'In the aftermath of the Cataclysm, however, Trade Prince Jastor Gallywix’s Bilgewater Cartel claimed the Bay of Storms for the Horde, transforming a sleepy ruin into a roaring industrial powerhouse.',
         ],
       },
       {
@@ -430,7 +430,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, Azshara stood as an atmospheric, sparsely populated late-game wilderness famed for Azuregos world-boss battles and Molten Core attunement quests with Duke Hydraxis. Cataclysm completely overhauled the zone into a vibrant 10–20 Horde proving ground centered on Bilgewater Harbor’s shipyard and explosive goblin experiments—leaving Azshara forever emblematic of how the Bilgewater Cartel reshaped Orgrimmar’s northern doorstep.',
+          'In Classic, Azshara stood as an atmospheric, sparsely populated late-game wilderness famed for Azuregos world-boss battles and Molten Core attunement quests with Duke Hydraxis. Cataclysm completely overhauled the zone into a vibrant 10–20 Horde proving ground centered on Bilgewater Harbor’s shipyard and explosive goblin experiments, leaving Azshara forever emblematic of how the Bilgewater Cartel reshaped Orgrimmar’s northern doorstep.',
         ],
       },
     ],
@@ -441,20 +441,20 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Prior to the Third War, Felwood formed the lush northern canopy of Ashenvale’s primeval forest, tended in stillness by kaldorei druids and furbolg clans. When the Burning Legion invaded, Dreadlord Tichondrius corrupted the woods with the fel-infused Skull of Gul’dan—poisoning rivers into sickly green slime and twisting wildlife into monsters until Illidan Stormrage absorbed the Skull’s power, slew Tichondrius, and departed into exile.',
+          'Prior to the Third War, Felwood formed the lush northern canopy of Ashenvale’s primeval forest, tended in stillness by kaldorei druids and furbolg clans. When the Burning Legion invaded, Dreadlord Tichondrius corrupted the woods with the fel-infused Skull of Gul’dan, poisoning rivers into sickly green slime and twisting wildlife into monsters until Illidan Stormrage absorbed the Skull’s power, slew Tichondrius, and departed into exile.',
           'Although the Legion fell at Mount Hyjal, the tainted roots of Felwood lingered as an open wound across northern Kalimdor.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Running north from Ashenvale toward the mountain tunnel of Timbermaw Hold—which connects to Winterspring and Moonglade—Felwood follows a shadowed valley scarred by demon fire. Key landmarks include the Shadow Council fortress of Jaedenar and its subterranean Shadow Hold, the healing pools of the Emerald Sanctuary and Whisperwind Grove, Talonbranch Glade, Bloodvenom Post, and the cratered ruins of Shatter Scar Vale.',
+          'Running north from Ashenvale toward the mountain tunnel of Timbermaw Hold, which connects to Winterspring and Moonglade, Felwood follows a shadowed valley scarred by demon fire. Key landmarks include the Shadow Council fortress of Jaedenar and its subterranean Shadow Hold, the healing pools of the Emerald Sanctuary and Whisperwind Grove, Talonbranch Glade, Bloodvenom Post, and the cratered ruins of Shatter Scar Vale.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Druids and ancients of the Cenarion Circle and Emerald Circle labor tirelessly at Whisperwind Grove and the Emerald Sanctuary to cleanse poisoned moonwells and corrupted songflowers, while Talonbranch Glade and Bloodvenom Post keep watch along the valley road. Opposing them stand Shadow Council warlocks within Jaedenar, Jadefire satyrs, Deadwood furbolgs, and—in Dragonflight—fanatical remnants confronted by Maiev Shadowsong and Arko’narin Starshade.',
+          'Druids and ancients of the Cenarion Circle and Emerald Circle labor tirelessly at Whisperwind Grove and the Emerald Sanctuary to cleanse poisoned moonwells and corrupted songflowers, while Talonbranch Glade and Bloodvenom Post keep watch along the valley road. Opposing them stand Shadow Council warlocks within Jaedenar, Jadefire satyrs, Deadwood furbolgs, and, in Dragonflight, fanatical remnants confronted by Maiev Shadowsong and Arko’narin Starshade.',
         ],
       },
       {
@@ -471,7 +471,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Tucked between the arid expanses of Tanaris and Silithus, Un’Goro Crater was engineered by the Titan Keepers as one of Azeroth’s great biological testbeds—a twin counterpart to Northrend’s Sholazar Basin. Shielded by towering cliffs, geothermal vents, and ancient crystal pylons, the sunken rainforest preserved primordial flora and towering dinosaurs entirely untouched by the desertification that claimed southern Kalimdor.',
+          'Tucked between the arid expanses of Tanaris and Silithus, Un’Goro Crater was engineered by the Titan Keepers as one of Azeroth’s great biological testbeds, a twin counterpart to Northrend’s Sholazar Basin. Shielded by towering cliffs, geothermal vents, and ancient crystal pylons, the sunken rainforest preserved primordial flora and towering dinosaurs entirely untouched by the desertification that claimed southern Kalimdor.',
         ],
       },
       {
@@ -483,7 +483,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Un’Goro’s true rulers are colossal devilsaurs, diemetradons, ravasaurs, and crystal-infused elementals wandering beneath the canopy. Mortal visitors center around Marshal’s Refuge—famed in Classic for Linken’s eccentric questline and in Cataclysm for the chivalric misadventures of Maximillian of Northshire—alongside titanic watcher constructs safeguarding the Waygate and Gorishi silithid scouts creeping out from Silithus.',
+          'Un’Goro’s true rulers are colossal devilsaurs, diemetradons, ravasaurs, and crystal-infused elementals wandering beneath the canopy. Mortal visitors center around Marshal’s Refuge (famed in Classic for Linken’s eccentric questline and in Cataclysm for the chivalric misadventures of Maximillian of Northshire), alongside titanic watcher constructs safeguarding the Waygate and Gorishi silithid scouts creeping out from Silithus.',
         ],
       },
       {
@@ -500,7 +500,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Sheltered within high northern peaks between Felwood and Winterspring, the tranquil valley of Moonglade has served since the aftermath of the Great Sundering as the sacred sanctuary of Azeroth’s druids. Here Keeper Remulos—son of the forest demigod Cenarius—and the earliest night elf disciples founded a neutral haven dedicated to communion with the Emerald Dream, strictly shielded from mortal faction warfare.',
+          'Sheltered within high northern peaks between Felwood and Winterspring, the tranquil valley of Moonglade has served since the aftermath of the Great Sundering as the sacred sanctuary of Azeroth’s druids. Here Keeper Remulos, son of the forest demigod Cenarius, and the earliest night elf disciples founded a neutral haven dedicated to communion with the Emerald Dream, strictly shielded from mortal faction warfare.',
         ],
       },
       {
@@ -529,14 +529,14 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'At Kalimdor’s far southwestern tip lies Silithus, the ancient bastion of C’Thun’s insectoid aqir empire. Shattered by titan-forged armies in Azeroth’s mythic past, surviving aqir burrowed beneath Ahn’Qiraj and resurfaced nearly a thousand years before the First War as the qiraji and silithid—triggering the devastating War of the Shifting Sands, which ended only when Archdruid Fandral Staghelm, night elves, and four dragonflights sealed the swarm behind the Scarab Wall.',
+          'At Kalimdor’s far southwestern tip lies Silithus, the ancient bastion of C’Thun’s insectoid aqir empire. Shattered by titan-forged armies in Azeroth’s mythic past, surviving aqir burrowed beneath Ahn’Qiraj and resurfaced nearly a thousand years before the First War as the qiraji and silithid, triggering the devastating War of the Shifting Sands, which ended only when Archdruid Fandral Staghelm, night elves, and four dragonflights sealed the swarm behind the Scarab Wall.',
           'A millennium later, those ancient sands became the site of Azeroth’s greatest modern wound when Sargeras plunged his titanic blade into the desert at Legion’s climax.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Bordered by Un’Goro Crater to the east and Feralas’s sheer cliffs to the north, Silithus sweeps from the fortified stone oasis of Cenarion Hold across chitinous silithid hives—Hive’Ashi, Hive’Regal, and Hive’Zora—and Twilight’s Hammer outposts toward the colossal Scarab Wall and Gates of Ahn’Qiraj in the south. On modern charts, the jagged Wound and towering black Sword of Sargeras dominate the desert’s heart, opening access to the Chamber of Heart below.',
+          'Bordered by Un’Goro Crater to the east and Feralas’s sheer cliffs to the north, Silithus sweeps from the fortified stone oasis of Cenarion Hold across chitinous silithid hives (Hive’Ashi, Hive’Regal, and Hive’Zora) and Twilight’s Hammer outposts toward the colossal Scarab Wall and Gates of Ahn’Qiraj in the south. On modern charts, the jagged Wound and towering black Sword of Sargeras dominate the desert’s heart, opening access to the Chamber of Heart below.',
         ],
       },
       {
@@ -548,7 +548,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, Silithus hosted Patch 1.9’s monumental server-wide war effort to ring the Scarab Gong and breach Ahn’Qiraj. Quiet through Cataclysm’s patrols, the desert shocked the world at the close of Legion when Sargeras’s blade struck the earth—launching Battle for Azeroth’s Azerite crisis and Heart of Azeroth campaign. Across Dragonflight and into The War Within’s Worldsoul Saga, Silithus’s glowing sword and the Radiant Song echoing from beneath the wound summoned Azeroth’s champions back to the desert where the planet’s fate hangs.',
+          'In Classic, Silithus hosted Patch 1.9’s monumental server-wide war effort to ring the Scarab Gong and breach Ahn’Qiraj. Quiet through Cataclysm’s patrols, the desert shocked the world at the close of Legion when Sargeras’s blade struck the earth, launching Battle for Azeroth’s Azerite crisis and Heart of Azeroth campaign. Across Dragonflight and into The War Within’s Worldsoul Saga, Silithus’s glowing sword and the Radiant Song echoing from beneath the wound summoned Azeroth’s champions back to the desert where the planet’s fate hangs.',
         ],
       },
     ],
@@ -588,7 +588,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Following the Third War’s triumph at Mount Hyjal, Warchief Thrall founded Orgrimmar within a winding canyon in northern Durotar, naming the fortress-city after his fallen mentor and predecessor, Warchief Orgrim Doomhammer. Raised from canyon stone, stout timber, and goblin-forged iron by orcish laborers and Steamwheedle architects, the city became the proud capital of the New Horde—a bastion built to ensure orcs, Darkspear trolls, tauren, and their allies would never again bow to captivity.',
+          'Following the Third War’s triumph at Mount Hyjal, Warchief Thrall founded Orgrimmar within a winding canyon in northern Durotar, naming the fortress-city after his fallen mentor and predecessor, Warchief Orgrim Doomhammer. Raised from canyon stone, stout timber, and goblin-forged iron by orcish laborers and Steamwheedle architects, the city became the proud capital of the New Horde, a bastion built to ensure orcs, Darkspear trolls, tauren, and their allies would never again bow to captivity.',
         ],
       },
       {
@@ -600,7 +600,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Orgrimmar’s throne inside Grommash Hold passed from founder Thrall to Garrosh Hellscream—who encased the city in dark iron—and later to Warchief Vol’jin, Sylvanas Windrunner, and finally the collective Horde Council including Thrall, Baine Bloodhoof, Rokhan, and Lor’themar Theron. Stalwart veterans like Varok Saurfang and Eitrigg anchored its honor even when Dark Shaman or Shadow Council cultists conspired within its lower tunnels.',
+          'Orgrimmar’s throne inside Grommash Hold passed from founder Thrall to Garrosh Hellscream, who encased the city in dark iron, and later to Warchief Vol’jin, Sylvanas Windrunner, and finally the collective Horde Council including Thrall, Baine Bloodhoof, Rokhan, and Lor’themar Theron. Stalwart veterans like Varok Saurfang and Eitrigg anchored its honor even when Dark Shaman or Shadow Council cultists conspired within its lower tunnels.',
         ],
       },
       {
@@ -635,7 +635,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Since Classic, Thunder Bluff has offered one of Azeroth’s most serene capitals—famed for its open-air workshops, zeppelin links to Orgrimmar, and Darkmoon Faire portal on the plains below. Following its turbulent reclamation in the Cataclysm prelude novel The Shattering, the city later welcomed Highmountain tauren delegates during Legion and Battle for Azeroth, remaining a steady voice of compassion and ancestral duty within the modern Horde Council.',
+          'Since Classic, Thunder Bluff has offered one of Azeroth’s most serene capitals, famed for its open-air workshops, zeppelin links to Orgrimmar, and Darkmoon Faire portal on the plains below. Following its turbulent reclamation in the Cataclysm prelude novel The Shattering, the city later welcomed Highmountain tauren delegates during Legion and Battle for Azeroth, remaining a steady voice of compassion and ancestral duty within the modern Horde Council.',
         ],
       },
     ],
@@ -675,7 +675,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Carved deep beneath the eastern sands of Tanaris, the Caverns of Time form the ancestral temporal sanctum of Nozdormu and the bronze dragonflight. Tasked by the Pantheon with safeguarding the one true timeline of Azeroth, the bronze dragons created this shimmering nexus to monitor fragile historical crossroads—and to repel the Infinite dragonflight, enigmatic future-corrupted dragons descended from Nozdormu’s own tragic destiny as Murozond.',
+          'Carved deep beneath the eastern sands of Tanaris, the Caverns of Time form the ancestral temporal sanctum of Nozdormu and the bronze dragonflight. Tasked by the Pantheon with safeguarding the one true timeline of Azeroth, the bronze dragons created this shimmering nexus to monitor fragile historical crossroads, and to repel the Infinite dragonflight, enigmatic future-corrupted dragons descended from Nozdormu’s own tragic destiny as Murozond.',
         ],
       },
       {
@@ -687,7 +687,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Overseen by the Aspect Nozdormu, his prime consort Soridormi, Anachronos, Andormu, and the spirited time-warden Chromie, the Keepers of Time regularly recruit mortal champions to preserve history when Infinite agents—such as Epoch Hunter, Aeonus, and Murozond himself—try to derail pivotal events. In quieter moments, the cavern floor also hosts Azeroth’s anniversary celebrations and bronze historical retrospectives.',
+          'Overseen by the Aspect Nozdormu, his prime consort Soridormi, Anachronos, Andormu, and the spirited time-warden Chromie, the Keepers of Time regularly recruit mortal champions to preserve history when Infinite agents, such as Epoch Hunter, Aeonus, and Murozond himself, try to derail pivotal events. In quieter moments, the cavern floor also hosts Azeroth’s anniversary celebrations and bronze historical retrospectives.',
         ],
       },
       {
@@ -716,7 +716,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Horde commanders at the Crossroads—among them Sergra Darkthorn, Thork, and Gazrog—oversee supply lines alongside tauren druids striving to heal the oases’ lingering Nightmare taint. Along the coast, Gazlowe preserves Ratchet’s profitable Steamwheedle neutrality against Southsea pirates, while Kolkar centaur, Burning Blade cultists on Dreadmist Peak, and Venture Company excavators at Sludge Fen contest the savanna.',
+          'Horde commanders at the Crossroads, among them Sergra Darkthorn, Thork, and Gazrog, oversee supply lines alongside tauren druids striving to heal the oases’ lingering Nightmare taint. Along the coast, Gazlowe preserves Ratchet’s profitable Steamwheedle neutrality against Southsea pirates, while Kolkar centaur, Burning Blade cultists on Dreadmist Peak, and Venture Company excavators at Sludge Fen contest the savanna.',
         ],
       },
       {
@@ -745,7 +745,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'General Hawthorne’s Alliance troops and twin dwarven defenders clash fiercely with Warlord Bloodhilt’s Horde veterans and tauren mourning Camp Taurajo—a nuanced tragedy in which Hawthorne ordered escape gaps left for civilians only for opportunistic scavengers to strike the fleeing survivors. Meanwhile, Bristleback quilboar swarms and shattered Bael’dun dwarves highlight the terrible cost of Garrosh’s total war.',
+          'General Hawthorne’s Alliance troops and twin dwarven defenders clash fiercely with Warlord Bloodhilt’s Horde veterans and tauren mourning Camp Taurajo, a nuanced tragedy in which Hawthorne ordered escape gaps left for civilians only for opportunistic scavengers to strike the fleeing survivors. Meanwhile, Bristleback quilboar swarms and shattered Bael’dun dwarves highlight the terrible cost of Garrosh’s total war.',
         ],
       },
       {
@@ -769,13 +769,13 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Rising steeply above Ashenvale, Felwood, and Winterspring, Hyjal encompasses alpine forests and volcanic scars centered on Nordrassil and its summit lake. Sacred shrines to Azeroth’s Wild Gods dot the slopes—the Shrine of Aviana, Shrine of Goldrinn, Sanctuary of Malorne, and Grove of Aessina—alongside the ancient Hyjal Barrow Dens and the fiery Sulfuron Spire opening toward the Firelands.',
+          'Rising steeply above Ashenvale, Felwood, and Winterspring, Hyjal encompasses alpine forests and volcanic scars centered on Nordrassil and its summit lake. Sacred shrines to Azeroth’s Wild Gods dot the slopes (the Shrine of Aviana, Shrine of Goldrinn, Sanctuary of Malorne, and Grove of Aessina), alongside the ancient Hyjal Barrow Dens and the fiery Sulfuron Spire opening toward the Firelands.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'During the Cataclysm crisis, the Guardians of Hyjal—led by Archdruid Malfurion Stormrage, Ysera, Cenarius, and Archdruid Hamuul Runetotem—rallied Druids of the Talon and mortal adventurers to resurrect slain Wild Gods like Aviana, Goldrinn, and Tortolla. Opposing them stood Deathwing’s Twilight’s Hammer cultists and Ragnaros’s elemental legions commanded by the fallen Archdruid Fandral Staghelm, now Majordomo Staghelm.',
+          'During the Cataclysm crisis, the Guardians of Hyjal (led by Archdruid Malfurion Stormrage, Ysera, Cenarius, and Archdruid Hamuul Runetotem) rallied Druids of the Talon and mortal adventurers to resurrect slain Wild Gods like Aviana, Goldrinn, and Tortolla. Opposing them stood Deathwing’s Twilight’s Hammer cultists and Ragnaros’s elemental legions commanded by the fallen Archdruid Fandral Staghelm, now Majordomo Staghelm.',
         ],
       },
       {
@@ -798,13 +798,13 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'On this historical pre-Wound chart, the central sands later obliterated by Sargeras’s sword remain intact—preserving ancient dunes, Twilight’s Hammer cultist camps, and the towering chitinous spires of Hive’Ashi, Hive’Regal, and Hive’Zora. Cenarion Hold anchors the northeastern desert road above Staghelm Point, while the monumental Scarab Wall stretches across the southern horizon before Ahn’Qiraj.',
+          'On this historical pre-Wound chart, the central sands later obliterated by Sargeras’s sword remain intact, preserving ancient dunes, Twilight’s Hammer cultist camps, and the towering chitinous spires of Hive’Ashi, Hive’Regal, and Hive’Zora. Cenarion Hold anchors the northeastern desert road above Staghelm Point, while the monumental Scarab Wall stretches across the southern horizon before Ahn’Qiraj.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Preserved on modern Retail charts through Zidormi’s temporal aid, Silithus before the Wound lets travelers explore the Classic and Cataclysm desert landscape as it stood during the Ahn’Qiraj war effort and Twilight cult investigations—preserving questlines, silithid hives, and desert landmarks swept away once Azerite and the burning sword forever altered Kalimdor’s southern silhouette.',
+          'Preserved on modern Retail charts through Zidormi’s temporal aid, Silithus before the Wound lets travelers explore the Classic and Cataclysm desert landscape as it stood during the Ahn’Qiraj war effort and Twilight cult investigations, preserving questlines, silithid hives, and desert landmarks swept away once Azerite and the burning sword forever altered Kalimdor’s southern silhouette.',
         ],
       },
     ],
@@ -815,7 +815,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Concealed behind towering stone cliffs and a titan cloaking field in far southern Kalimdor, Uldum was engineered by the Keepers as a vital facility housing the Forge of Origination—a planetary safeguard capable of wiping all corrupted life from Azeroth should Old God taint ever grow insurmountable. Over millennia, the stone-skinned tol’vir custodians fell to the Curse of Flesh and tended the river oasis in secret until Deathwing’s Cataclysm shattered the masking machine.',
+          'Concealed behind towering stone cliffs and a titan cloaking field in far southern Kalimdor, Uldum was engineered by the Keepers as a vital facility housing the Forge of Origination, a planetary safeguard capable of wiping all corrupted life from Azeroth should Old God taint ever grow insurmountable. Over millennia, the stone-skinned tol’vir custodians fell to the Curse of Flesh and tended the river oasis in secret until Deathwing’s Cataclysm shattered the masking machine.',
         ],
       },
       {
@@ -827,7 +827,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'King Phaoris and the Ramkahen tol’vir defend Uldum’s sacred vaults alongside Explorer’s League archaeologist Harrison Jones and Horde explorers. During the Cataclysm, the rival Neferset tol’vir struck a dark bargain with Al’Akir the Windlord—lord of Skywall—to reclaim their lost stone bodies; years later, during N’Zoth’s waking assaults, fanatical Amathet tol’vir sought to trigger the Forge of Origination and purge mortal life.',
+          'King Phaoris and the Ramkahen tol’vir defend Uldum’s sacred vaults alongside Explorer’s League archaeologist Harrison Jones and Horde explorers. During the Cataclysm, the rival Neferset tol’vir struck a dark bargain with Al’Akir the Windlord, lord of Skywall, to reclaim their lost stone bodies; years later, during N’Zoth’s waking assaults, fanatical Amathet tol’vir sought to trigger the Forge of Origination and purge mortal life.',
         ],
       },
       {
@@ -844,7 +844,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Just off Kalimdor’s rugged northwestern coast, west of Darkshore and south of Teldrassil, lies the mist-veiled island chain of Azuremyst Isle. Long inhabited quietly by Stillpine and Bristlelimb furbolgs, moonkin, and wildlife, the islands entered cosmic history when Prophet Velen’s draenei escaped Outland aboard the naaru vessel The Exodar—only for blood elf sabotage to cripple its engines, sending the ship crashing violently into Azuremyst’s western cliffs.',
+          'Just off Kalimdor’s rugged northwestern coast, west of Darkshore and south of Teldrassil, lies the mist-veiled island chain of Azuremyst Isle. Long inhabited quietly by Stillpine and Bristlelimb furbolgs, moonkin, and wildlife, the islands entered cosmic history when Prophet Velen’s draenei escaped Outland aboard the naaru vessel The Exodar, only for blood elf sabotage to cripple its engines, sending the ship crashing violently into Azuremyst’s western cliffs.',
         ],
       },
       {
@@ -856,7 +856,7 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Prophet Velen and his stranded draenei—Vindicators, Anchorites, and artificers—labored immediately to mend their wounded and purge volatile arcane crystals scattered across the woods. Supported by early Alliance emissaries like Admiral Odesyus, they quickly confronted mutated wildlife, Bloodcursed naga, crazed owlkin, and Sunhawk blood elves dispatched from Outland by Kael’thas Sunstrider.',
+          'Prophet Velen and his stranded draenei (Vindicators, Anchorites, and artificers) labored immediately to mend their wounded and purge volatile arcane crystals scattered across the woods. Supported by early Alliance emissaries like Admiral Odesyus, they quickly confronted mutated wildlife, Bloodcursed naga, crazed owlkin, and Sunhawk blood elves dispatched from Outland by Kael’thas Sunstrider.',
         ],
       },
       {
@@ -873,7 +873,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Known originally as Silvergale before the Exodar’s catastrophic arrival, the northern neighbor of Azuremyst Isle bore the brunt of the vessel’s mid-air disintegration. Massive shards of volatile, dimensional-drive crystal rained across Silvergale’s woods and shores—irradiating the soil, mutating native creatures, and staining flora and waterways crimson, forever earning the island the name Bloodmyst Isle.',
+          'Known originally as Silvergale before the Exodar’s catastrophic arrival, the northern neighbor of Azuremyst Isle bore the brunt of the vessel’s mid-air disintegration. Massive shards of volatile, dimensional-drive crystal rained across Silvergale’s woods and shores, irradiating the soil, mutating native creatures, and staining flora and waterways crimson, forever earning the island the name Bloodmyst Isle.',
         ],
       },
       {
@@ -902,7 +902,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Before resting permanently inside Azuremyst Isle’s western cliffs, The Exodar served as one of the dimensional satellite vessels of Tempest Keep—a radiant naaru fortress drifting in Outland’s Netherstorm. Desperate to flee Outland’s shattered wastes, Prophet Velen and his draenei seized the ship, only for Kael’thas Sunstrider’s blood elf infiltrators to sabotage its engines mid-flight, hurling The Exodar wildly across the Twisting Nether into Azeroth.',
+          'Before resting permanently inside Azuremyst Isle’s western cliffs, The Exodar served as one of the dimensional satellite vessels of Tempest Keep, a radiant naaru fortress drifting in Outland’s Netherstorm. Desperate to flee Outland’s shattered wastes, Prophet Velen and his draenei seized the ship, only for Kael’thas Sunstrider’s blood elf infiltrators to sabotage its engines mid-flight, hurling The Exodar wildly across the Twisting Nether into Azeroth.',
         ],
       },
       {
@@ -914,13 +914,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Prophet Velen guided his exiled people from the Vault of Lights alongside Vindicator Maraad, High Artificer Romuul, High Priestess Ishanah, and Farseer Nobundo—the Broken shaman who taught Velen’s followers to hear the elements after Light seemed silent on Draenor. During the Burning Legion’s third invasion, High General Rakeesh breached the city and slew O’ros before Velen and Azeroth’s defenders struck the demons down.',
+          'Prophet Velen guided his exiled people from the Vault of Lights alongside Vindicator Maraad, High Artificer Romuul, High Priestess Ishanah, and Farseer Nobundo, the Broken shaman who taught Velen’s followers to hear the elements after Light seemed silent on Draenor. During the Burning Legion’s third invasion, High General Rakeesh breached the city and slew O’ros before Velen and Azeroth’s defenders struck the demons down.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Serving as the Alliance’s Burning Crusade capital in Kalimdor, The Exodar functioned primarily as a tranquil refuge until Legion placed the Vault of Lights under direct siege—a tragedy that spurred High Artificer Romuul to forge the Vindicaar from salvaged vessel parts for the campaign to Argus. In Dragonflight’s draenei heritage storyline, Velen and Chieftain Hatuun reconciled draenei and Krokul inside these halls while envisioning a true new city outside the ship’s scarred hull.',
+          'Serving as the Alliance’s Burning Crusade capital in Kalimdor, The Exodar functioned primarily as a tranquil refuge until Legion placed the Vault of Lights under direct siege, a tragedy that spurred High Artificer Romuul to forge the Vindicaar from salvaged vessel parts for the campaign to Argus. In Dragonflight’s draenei heritage storyline, Velen and Chieftain Hatuun reconciled draenei and Krokul inside these halls while envisioning a true new city outside the ship’s scarred hull.',
         ],
       },
     ],
@@ -943,13 +943,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Ruled by Twin Emperors Vek’lor and Vek’nilash, Prophet Skeram, General Rajaxx, Ossirian the Unscarred, and the awakening Old God C’Thun, the qiraji enslaved ancient anubisath constructs and countless silithid broods. Their grip broke only when Varok Saurfang led the Might of Kalimdor alongside Alliance and Horde heroes—and surviving bronze, red, and green dragons including Caelestrasz—to shatter C’Thun’s physical manifestation.',
+          'Ruled by Twin Emperors Vek’lor and Vek’nilash, Prophet Skeram, General Rajaxx, Ossirian the Unscarred, and the awakening Old God C’Thun, the qiraji enslaved ancient anubisath constructs and countless silithid broods. Their grip broke only when Varok Saurfang led the Might of Kalimdor alongside Alliance and Horde heroes, as well as surviving bronze, red, and green dragons including Caelestrasz, to shatter C’Thun’s physical manifestation.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'In Classic, Ahn’Qiraj stood as Patch 1.9’s monumental climax—splitting into the 20-player Ruins and 40-player Temple raids unlocked by a server-wide gathering effort. Cataclysm transformed the surface ruins into a distinct flyable subzone on Kalimdor’s chart, and later Twilight investigations during Battle for Azeroth reminded explorers that faint echoes of C’Thun’s influence still lingered beneath the Fallen Kingdom’s sands.',
+          'In Classic, Ahn’Qiraj stood as Patch 1.9’s monumental climax, splitting into the 20-player Ruins and 40-player Temple raids unlocked by a server-wide gathering effort. Cataclysm transformed the surface ruins into a distinct flyable subzone on Kalimdor’s chart, and later Twilight investigations during Battle for Azeroth reminded explorers that faint echoes of C’Thun’s influence still lingered beneath the Fallen Kingdom’s sands.',
         ],
       },
     ],
@@ -960,19 +960,19 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Born from the tragedy of Teldrassil’s burning, Amirdrassil—the “Crown of Harmony”—began as a radiant seed gifted by the Winter Queen of Ardenweald to Tyrande Whisperwind, infused with Elune’s tears and the redeemed souls of fallen night elves. Planted inside the Emerald Dream during Dragonflight, the growing sapling became the target of Fyrakk the Blazing and the Druids of the Flame until heroes, Dream Wardens, and the newly empowered Dragon Aspects slew Fyrakk—allowing the great tree to bloom across the veil into Azeroth.',
+          'Born from the tragedy of Teldrassil’s burning, Amirdrassil, the “Crown of Harmony,” began as a radiant seed gifted by the Winter Queen of Ardenweald to Tyrande Whisperwind, infused with Elune’s tears and the redeemed souls of fallen night elves. Planted inside the Emerald Dream during Dragonflight, the growing sapling became the target of Fyrakk the Blazing and the Druids of the Flame until heroes, Dream Wardens, and the newly empowered Dragon Aspects slew Fyrakk, allowing the great tree to bloom across the veil into Azeroth.',
         ],
       },
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Rising out of the sea just west of the Ohn’ahran Plains in the Dragon Isles, Amirdrassil towers as an immense living island crowned by silver waterfalls, glowing boughs, and moonlit roots. Nestled beneath its protective trunk lies the serene kaldorei haven of Bel’ameth—“Arms of the Goddess”—featuring the Terrace of the Moon, Arlithrien Lodge, the Twilight Watchtower, moonwells, and portals linking to Stormwind, Valdrakken, and Kalimdor’s ancient forests.',
+          'Rising out of the sea just west of the Ohn’ahran Plains in the Dragon Isles, Amirdrassil towers as an immense living island crowned by silver waterfalls, glowing boughs, and moonlit roots. Nestled beneath its protective trunk lies the serene kaldorei haven of Bel’ameth (“Arms of the Goddess”), featuring the Terrace of the Moon, Arlithrien Lodge, the Twilight Watchtower, moonwells, and portals linking to Stormwind, Valdrakken, and Kalimdor’s ancient forests.',
         ],
       },
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Tyrande Whisperwind and Malfurion Stormrage—reunited after Malfurion’s temporary vigil in Ardenweald—guide the rebuilt kaldorei nation alongside General Shandris Feathermoon, whom Tyrande entrusted with sweeping civic leadership. Worgen allies, Shen’dralar Highborne mages, green dragons under Aspect Merithra, and cautious visitors from across Azeroth gather beneath the boughs, symbolizing newfound unity after years of exile.',
+          'Tyrande Whisperwind and Malfurion Stormrage, reunited after Malfurion’s temporary vigil in Ardenweald, guide the rebuilt kaldorei nation alongside General Shandris Feathermoon, whom Tyrande entrusted with sweeping civic leadership. Worgen allies, Shen’dralar Highborne mages, green dragons under Aspect Merithra, and cautious visitors from across Azeroth gather beneath the boughs, symbolizing newfound unity after years of exile.',
         ],
       },
       {
@@ -995,7 +995,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Nestled between Desolace, Feralas, Mulgore, and the Barrens, the valley opens from a northwestern pass at the Valley of Bones—marked by towering goliath skeletons—toward the disputed Magram Front and the high stone terrace of Evenshade’s Overlook. Surrounding wilds include Bristleback Retreat, the Forlorn Gardens, and Outcast Hideaway.',
+          'Nestled between Desolace, Feralas, Mulgore, and the Barrens, the valley opens from a northwestern pass at the Valley of Bones, marked by towering goliath skeletons, toward the disputed Magram Front and the high stone terrace of Evenshade’s Overlook. Surrounding wilds include Bristleback Retreat, the Forlorn Gardens, and Outcast Hideaway.',
         ],
       },
       {

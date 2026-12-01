@@ -272,7 +272,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
   const heroLead = formatTemplate(
     'community.heroLead',
-    'A curated guide to the World of Warcraft ecosystem—featuring {creators} major influencers, lore historians, news reporters, and raid/PvP leaders, {sites} essential fan-made websites ranked by popularity, and {maps} interactive Warcraft maps.',
+    'A curated guide to the World of Warcraft ecosystem, featuring {creators} major influencers, lore historians, news reporters, and raid/PvP leaders, {sites} essential fan-made websites ranked by popularity, and {maps} interactive Warcraft maps.',
     { creators: sortedCreators.length, sites: sortedSites.length, maps: interactiveMaps.length },
     locale,
   );
@@ -310,7 +310,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   );
   const methodologyP1 = formatTemplate(
     'community.methodologyScore',
-    '{heading} is our editorial composite rating balancing Warcraft-specific community impact, lore and educational depth, consistency, and multi-year longevity—so dedicated lore historians like Nobbel87 and PlatinumWoW shine alongside massive variety streamers like Asmongold and Sodapoppin.',
+    '{heading} is our editorial composite rating balancing Warcraft-specific community impact, lore and educational depth, consistency, and multi-year longevity, so dedicated lore historians like Nobbel87 and PlatinumWoW shine alongside massive variety streamers like Asmongold and Sodapoppin.',
     { heading: `<strong>${escape(tr('WoWCosmos Score (0–100)', locale))}</strong>` },
     locale,
   );
@@ -454,7 +454,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div class="community-panel-inner">
             <div class="maps-intro">
               <h2>${escape(tr('Interactive Warcraft Maps & Cartography', locale))}</h2>
-              <p>${escape(tr('Azeroth has inspired an incredible ecosystem of fan-built cartography—from raw datamined minimap explorers and Mythic+ route planners to quest-pin databases and lore archives. Here are the best interactive World of Warcraft maps alongside WoWCosmos.', locale))}</p>
+              <p>${escape(tr('Azeroth has inspired an incredible ecosystem of fan-built cartography, from raw datamined minimap explorers and Mythic+ route planners to quest-pin databases and lore archives. Here are the best interactive World of Warcraft maps alongside WoWCosmos.', locale))}</p>
             </div>
             <ul class="maps-grid">
               ${interactiveMaps.map(item => mapCard(item, locale)).join('')}
