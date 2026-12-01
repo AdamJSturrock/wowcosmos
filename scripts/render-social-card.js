@@ -589,7 +589,11 @@ export async function renderTourCard(tour, projectRoot) {
     !heroArtPath && dest ? realmBackdrop(dest, root, cache) : null,
   ]);
 
-  const categoryText = tour.category === 'character-saga' ? 'AUDIO TOUR · CHARACTER SAGA' : 'AUDIO TOUR · WORLD CHRONICLE';
+  const categoryText = tour.category === 'expansion-story'
+    ? 'AUDIO TOUR · EXPANSION STORY'
+    : tour.category === 'character-saga'
+      ? 'AUDIO TOUR · CHARACTER SAGA'
+      : 'AUDIO TOUR · WORLD CHRONICLE';
   const titleSize = tour.title.length < 24 ? 72 : tour.title.length < 38 ? 60 : 50;
   const heading = layoutType(font, tour.title, { size: titleSize, width: 650, height: 196 });
   const kicker = layoutType(font, categoryText, { size: 20, width: 540, height: 26, tracking: 2.5 });

@@ -1857,5 +1857,1309 @@ export const audioTourTimings = {
         1
       ]
     ]
+  },
+  "expansion-classic/stormwind-uneasy-peace": {
+    "duration": 37.52,
+    "ranges": [
+      [
+        0,
+        0.2047
+      ],
+      [
+        0.2217,
+        0.4264
+      ],
+      [
+        0.4435,
+        0.7495
+      ],
+      [
+        0.7591,
+        1
+      ]
+    ]
+  },
+  "expansion-classic/blackrock-mountain-flames": {
+    "duration": 37.12,
+    "ranges": [
+      [
+        0,
+        0.2532
+      ],
+      [
+        0.2629,
+        0.4914
+      ],
+      [
+        0.5,
+        0.7058
+      ],
+      [
+        0.7155,
+        1
+      ]
+    ]
+  },
+  "expansion-classic/zulgurub-blood-god": {
+    "duration": 36.4,
+    "ranges": [
+      [
+        0,
+        0.4044
+      ],
+      [
+        0.4176,
+        0.6747
+      ],
+      [
+        0.6835,
+        1
+      ]
+    ]
+  },
+  "expansion-classic/ahnqiraj-war-effort": {
+    "duration": 37.44,
+    "ranges": [
+      [
+        0,
+        0.2521
+      ],
+      [
+        0.2692,
+        0.5417
+      ],
+      [
+        0.5513,
+        0.7222
+      ],
+      [
+        0.7308,
+        1
+      ]
+    ]
+  },
+  "expansion-classic/naxxramas-dread-citadel": {
+    "duration": 37.2,
+    "ranges": [
+      [
+        0,
+        0.1699
+      ],
+      [
+        0.1785,
+        0.457
+      ],
+      [
+        0.4688,
+        0.7473
+      ],
+      [
+        0.757,
+        1
+      ]
+    ]
+  },
+  "expansion-classic/blasted-lands-portal-stirs": {
+    "duration": 32.64,
+    "ranges": [
+      [
+        0,
+        0.1924
+      ],
+      [
+        0.201,
+        0.5417
+      ],
+      [
+        0.5441,
+        0.7586
+      ],
+      [
+        0.7672,
+        1
+      ]
+    ]
+  },
+  "expansion-burning-crusade/hellfire-portal-march": {
+    "duration": 31.44,
+    "ranges": [
+      [
+        0,
+        0.229
+      ],
+      [
+        0.2494,
+        0.6209
+      ],
+      [
+        0.6412,
+        1
+      ]
+    ]
+  },
+  "expansion-burning-crusade/karazhan-ivory-tower": {
+    "duration": 33.28,
+    "ranges": [
+      [
+        0,
+        0.1875
+      ],
+      [
+        0.2043,
+        0.5192
+      ],
+      [
+        0.5337,
+        0.7981
+      ],
+      [
+        0.8077,
+        1
+      ]
+    ]
+  },
+  "expansion-burning-crusade/coilfang-and-tempest": {
+    "duration": 36.64,
+    "ranges": [
+      [
+        0,
+        0.1987
+      ],
+      [
+        0.2074,
+        0.5502
+      ],
+      [
+        0.5633,
+        0.7817
+      ],
+      [
+        0.7904,
+        1
+      ]
+    ]
+  },
+  "expansion-burning-crusade/black-temple-illidan": {
+    "duration": 32.8,
+    "ranges": [
+      [
+        0,
+        0.3268
+      ],
+      [
+        0.3488,
+        0.6244
+      ],
+      [
+        0.639,
+        1
+      ]
+    ]
+  },
+  "expansion-burning-crusade/netherstorm-kaelthas-betrayal": {
+    "duration": 34.56,
+    "ranges": [
+      [
+        0,
+        0.1181
+      ],
+      [
+        0.1343,
+        0.4653
+      ],
+      [
+        0.4884,
+        0.7037
+      ],
+      [
+        0.713,
+        1
+      ]
+    ]
+  },
+  "expansion-burning-crusade/sunwell-plateau-rebirth": {
+    "duration": 38.4,
+    "ranges": [
+      [
+        0,
+        0.2604
+      ],
+      [
+        0.2708,
+        0.5417
+      ],
+      [
+        0.5583,
+        0.776
+      ],
+      [
+        0.7854,
+        1
+      ]
+    ]
+  },
+  "expansion-wrath/northrend-landfall": {
+    "duration": 33.84,
+    "ranges": [
+      [
+        0,
+        0.3357
+      ],
+      [
+        0.3381,
+        0.617
+      ],
+      [
+        0.6194,
+        1
+      ]
+    ]
+  },
+  "expansion-wrath/wrathgate-betrayal": {
+    "duration": 35.04,
+    "ranges": [
+      [
+        0,
+        0.3219
+      ],
+      [
+        0.3265,
+        0.411
+      ],
+      [
+        0.4155,
+        0.6781
+      ],
+      [
+        0.6826,
+        1
+      ]
+    ]
+  },
+  "expansion-wrath/ulduar-yogg-saron": {
+    "duration": 38.4,
+    "ranges": [
+      [
+        0,
+        0.1875
+      ],
+      [
+        0.1958,
+        0.4917
+      ],
+      [
+        0.4938,
+        0.7604
+      ],
+      [
+        0.7656,
+        1
+      ]
+    ]
+  },
+  "expansion-wrath/argent-tournament-trial": {
+    "duration": 32.64,
+    "ranges": [
+      [
+        0,
+        0.3382
+      ],
+      [
+        0.3419,
+        0.6225
+      ],
+      [
+        0.625,
+        1
+      ]
+    ]
+  },
+  "expansion-wrath/icecrown-citadel-assault": {
+    "duration": 37.52,
+    "ranges": [
+      [
+        0,
+        0.1418
+      ],
+      [
+        0.1493,
+        0.4296
+      ],
+      [
+        0.4435,
+        0.6695
+      ],
+      [
+        0.6759,
+        1
+      ]
+    ]
+  },
+  "expansion-wrath/bolvar-jailer-of-the-damned": {
+    "duration": 35.6,
+    "ranges": [
+      [
+        0,
+        0.4067
+      ],
+      [
+        0.4292,
+        0.6472
+      ],
+      [
+        0.6674,
+        1
+      ]
+    ]
+  },
+  "expansion-cataclysm/deathwing-shatters-world": {
+    "duration": 33.36,
+    "ranges": [
+      [
+        0,
+        0.3453
+      ],
+      [
+        0.3645,
+        0.5887
+      ],
+      [
+        0.6019,
+        1
+      ]
+    ]
+  },
+  "expansion-cataclysm/vashjir-and-uldum-elements": {
+    "duration": 33.68,
+    "ranges": [
+      [
+        0,
+        0.2304
+      ],
+      [
+        0.232,
+        0.4846
+      ],
+      [
+        0.4881,
+        0.7981
+      ],
+      [
+        0.8052,
+        1
+      ]
+    ]
+  },
+  "expansion-cataclysm/firelands-ragnaros-end": {
+    "duration": 30.88,
+    "ranges": [
+      [
+        0,
+        0.3031
+      ],
+      [
+        0.3135,
+        0.658
+      ],
+      [
+        0.6658,
+        1
+      ]
+    ]
+  },
+  "expansion-cataclysm/caverns-of-time-dragon-soul": {
+    "duration": 32.88,
+    "ranges": [
+      [
+        0,
+        0.2019
+      ],
+      [
+        0.2141,
+        0.4355
+      ],
+      [
+        0.4428,
+        0.708
+      ],
+      [
+        0.7129,
+        1
+      ]
+    ]
+  },
+  "expansion-cataclysm/wyrmrest-temple-siege": {
+    "duration": 34.96,
+    "ranges": [
+      [
+        0,
+        0.2838
+      ],
+      [
+        0.3021,
+        0.5446
+      ],
+      [
+        0.5538,
+        1
+      ]
+    ]
+  },
+  "expansion-cataclysm/maelstrom-madness-of-deathwing": {
+    "duration": 30.64,
+    "ranges": [
+      [
+        0,
+        0.188
+      ],
+      [
+        0.1984,
+        0.5744
+      ],
+      [
+        0.5953,
+        1
+      ]
+    ]
+  },
+  "expansion-mists/jade-forest-shipwreck": {
+    "duration": 35.52,
+    "ranges": [
+      [
+        0,
+        0.3243
+      ],
+      [
+        0.3446,
+        0.6948
+      ],
+      [
+        0.705,
+        1
+      ]
+    ]
+  },
+  "expansion-mists/dread-wastes-mantid-mogu": {
+    "duration": 34.32,
+    "ranges": [
+      [
+        0,
+        0.2401
+      ],
+      [
+        0.2494,
+        0.6014
+      ],
+      [
+        0.6317,
+        1
+      ]
+    ]
+  },
+  "expansion-mists/krasarang-divine-bell": {
+    "duration": 34.4,
+    "ranges": [
+      [
+        0,
+        0.3326
+      ],
+      [
+        0.3419,
+        0.657
+      ],
+      [
+        0.6698,
+        1
+      ]
+    ]
+  },
+  "expansion-mists/isle-of-thunder-lei-shen": {
+    "duration": 33.2,
+    "ranges": [
+      [
+        0,
+        0.3554
+      ],
+      [
+        0.3663,
+        0.5663
+      ],
+      [
+        0.5807,
+        1
+      ]
+    ]
+  },
+  "expansion-mists/vale-heart-of-yshaarj": {
+    "duration": 33.44,
+    "ranges": [
+      [
+        0,
+        0.3876
+      ],
+      [
+        0.3995,
+        0.7356
+      ],
+      [
+        0.7488,
+        1
+      ]
+    ]
+  },
+  "expansion-mists/siege-of-orgrimmar": {
+    "duration": 36.88,
+    "ranges": [
+      [
+        0,
+        0.2495
+      ],
+      [
+        0.2581,
+        0.5141
+      ],
+      [
+        0.5163,
+        0.7202
+      ],
+      [
+        0.7223,
+        1
+      ]
+    ]
+  },
+  "expansion-warlords/tanaan-iron-horde": {
+    "duration": 33.92,
+    "ranges": [
+      [
+        0,
+        0.217
+      ],
+      [
+        0.2335,
+        0.5719
+      ],
+      [
+        0.5849,
+        1
+      ]
+    ]
+  },
+  "expansion-warlords/frostfire-and-shadowmoon-allies": {
+    "duration": 33.2,
+    "ranges": [
+      [
+        0,
+        0.2241
+      ],
+      [
+        0.2265,
+        0.4964
+      ],
+      [
+        0.4988,
+        1
+      ]
+    ]
+  },
+  "expansion-warlords/talador-shattrath-and-gorgrond": {
+    "duration": 30.48,
+    "ranges": [
+      [
+        0,
+        0.2257
+      ],
+      [
+        0.2362,
+        0.4764
+      ],
+      [
+        0.4882,
+        1
+      ]
+    ]
+  },
+  "expansion-warlords/nagrand-makgora-garrosh": {
+    "duration": 37.92,
+    "ranges": [
+      [
+        0,
+        0.1909
+      ],
+      [
+        0.2004,
+        0.3681
+      ],
+      [
+        0.3797,
+        0.519
+      ],
+      [
+        0.5211,
+        0.6624
+      ],
+      [
+        0.673,
+        1
+      ]
+    ]
+  },
+  "expansion-warlords/tanaan-guldan-coup": {
+    "duration": 29.04,
+    "ranges": [
+      [
+        0,
+        0.2948
+      ],
+      [
+        0.314,
+        0.6529
+      ],
+      [
+        0.6749,
+        1
+      ]
+    ]
+  },
+  "expansion-warlords/hellfire-citadel-archimonde": {
+    "duration": 33.84,
+    "ranges": [
+      [
+        0,
+        0.2766
+      ],
+      [
+        0.279,
+        0.4846
+      ],
+      [
+        0.487,
+        0.6572
+      ],
+      [
+        0.6631,
+        1
+      ]
+    ]
+  },
+  "expansion-legion/broken-shore-disaster": {
+    "duration": 34.48,
+    "ranges": [
+      [
+        0,
+        0.326
+      ],
+      [
+        0.3364,
+        0.5035
+      ],
+      [
+        0.5058,
+        1
+      ]
+    ]
+  },
+  "expansion-legion/pillars-and-emerald-nightmare": {
+    "duration": 33.44,
+    "ranges": [
+      [
+        0,
+        0.4067
+      ],
+      [
+        0.4282,
+        0.7033
+      ],
+      [
+        0.7129,
+        1
+      ]
+    ]
+  },
+  "expansion-legion/suramar-nighthold-rebellion": {
+    "duration": 35.36,
+    "ranges": [
+      [
+        0,
+        0.3213
+      ],
+      [
+        0.3462,
+        0.5995
+      ],
+      [
+        0.6199,
+        1
+      ]
+    ]
+  },
+  "expansion-legion/tomb-of-sargeras-rift": {
+    "duration": 32.16,
+    "ranges": [
+      [
+        0,
+        0.2811
+      ],
+      [
+        0.2873,
+        0.5995
+      ],
+      [
+        0.602,
+        1
+      ]
+    ]
+  },
+  "expansion-legion/argus-antorus-pantheon": {
+    "duration": 37.04,
+    "ranges": [
+      [
+        0,
+        0.379
+      ],
+      [
+        0.3909,
+        0.7084
+      ],
+      [
+        0.7279,
+        1
+      ]
+    ]
+  },
+  "expansion-legion/silithus-sargeras-sword": {
+    "duration": 33.6,
+    "ranges": [
+      [
+        0,
+        0.2202
+      ],
+      [
+        0.2286,
+        0.4476
+      ],
+      [
+        0.45,
+        0.6429
+      ],
+      [
+        0.6452,
+        1
+      ]
+    ]
+  },
+  "expansion-battle-for-azeroth/teldrassil-and-lordaeron": {
+    "duration": 31.68,
+    "ranges": [
+      [
+        0,
+        0.2879
+      ],
+      [
+        0.298,
+        0.6098
+      ],
+      [
+        0.6237,
+        1
+      ]
+    ]
+  },
+  "expansion-battle-for-azeroth/kultiras-and-zandalar-fleets": {
+    "duration": 32.24,
+    "ranges": [
+      [
+        0,
+        0.1663
+      ],
+      [
+        0.1886,
+        0.5546
+      ],
+      [
+        0.5682,
+        1
+      ]
+    ]
+  },
+  "expansion-battle-for-azeroth/dazaralor-golden-siege": {
+    "duration": 31.12,
+    "ranges": [
+      [
+        0,
+        0.2519
+      ],
+      [
+        0.2558,
+        0.5296
+      ],
+      [
+        0.5398,
+        1
+      ]
+    ]
+  },
+  "expansion-battle-for-azeroth/azshara-eternal-palace": {
+    "duration": 35.44,
+    "ranges": [
+      [
+        0,
+        0.3939
+      ],
+      [
+        0.4063,
+        0.6208
+      ],
+      [
+        0.6321,
+        1
+      ]
+    ]
+  },
+  "expansion-battle-for-azeroth/orgrimmar-gates-saurfang": {
+    "duration": 32.56,
+    "ranges": [
+      [
+        0,
+        0.3415
+      ],
+      [
+        0.3514,
+        0.5823
+      ],
+      [
+        0.5864,
+        1
+      ]
+    ]
+  },
+  "expansion-battle-for-azeroth/nyalotha-nzoth-end": {
+    "duration": 34.88,
+    "ranges": [
+      [
+        0,
+        0.4278
+      ],
+      [
+        0.4404,
+        0.7466
+      ],
+      [
+        0.7592,
+        1
+      ]
+    ]
+  },
+  "expansion-shadowlands/icecrown-veil-shattered": {
+    "duration": 29.04,
+    "ranges": [
+      [
+        0,
+        0.3499
+      ],
+      [
+        0.3609,
+        0.5868
+      ],
+      [
+        0.5895,
+        1
+      ]
+    ]
+  },
+  "expansion-shadowlands/oribos-and-four-covenants": {
+    "duration": 34.4,
+    "ranges": [
+      [
+        0,
+        0.2779
+      ],
+      [
+        0.2884,
+        0.686
+      ],
+      [
+        0.6977,
+        1
+      ]
+    ]
+  },
+  "expansion-shadowlands/castle-nathria-denathrius": {
+    "duration": 32.96,
+    "ranges": [
+      [
+        0,
+        0.2743
+      ],
+      [
+        0.2767,
+        0.5995
+      ],
+      [
+        0.6044,
+        1
+      ]
+    ]
+  },
+  "expansion-shadowlands/chains-of-domination-sanctum": {
+    "duration": 36,
+    "ranges": [
+      [
+        0,
+        0.2733
+      ],
+      [
+        0.2844,
+        0.4967
+      ],
+      [
+        0.5067,
+        0.6967
+      ],
+      [
+        0.7089,
+        1
+      ]
+    ]
+  },
+  "expansion-shadowlands/zereth-mortis-sepulcher": {
+    "duration": 35.6,
+    "ranges": [
+      [
+        0,
+        0.3045
+      ],
+      [
+        0.3146,
+        0.609
+      ],
+      [
+        0.627,
+        1
+      ]
+    ]
+  },
+  "expansion-shadowlands/new-arbiter-and-penance": {
+    "duration": 34.48,
+    "ranges": [
+      [
+        0,
+        0.3051
+      ],
+      [
+        0.3179,
+        0.5197
+      ],
+      [
+        0.5406,
+        1
+      ]
+    ]
+  },
+  "expansion-dragonflight/waking-shores-beacon": {
+    "duration": 34.24,
+    "ranges": [
+      [
+        0,
+        0.3189
+      ],
+      [
+        0.3294,
+        0.6472
+      ],
+      [
+        0.6565,
+        1
+      ]
+    ]
+  },
+  "expansion-dragonflight/vault-of-the-incarnates": {
+    "duration": 37.36,
+    "ranges": [
+      [
+        0,
+        0.47
+      ],
+      [
+        0.4797,
+        0.606
+      ],
+      [
+        0.6092,
+        1
+      ]
+    ]
+  },
+  "expansion-dragonflight/zaralek-cavern-aberrus": {
+    "duration": 35.6,
+    "ranges": [
+      [
+        0,
+        0.4404
+      ],
+      [
+        0.4449,
+        1
+      ]
+    ]
+  },
+  "expansion-dragonflight/vyranoth-turn-and-seed": {
+    "duration": 34.4,
+    "ranges": [
+      [
+        0,
+        0.4
+      ],
+      [
+        0.4058,
+        0.6814
+      ],
+      [
+        0.6837,
+        1
+      ]
+    ]
+  },
+  "expansion-dragonflight/emerald-dream-fyrakk-battle": {
+    "duration": 32.16,
+    "ranges": [
+      [
+        0,
+        0.3284
+      ],
+      [
+        0.3383,
+        0.694
+      ],
+      [
+        0.7114,
+        1
+      ]
+    ]
+  },
+  "expansion-dragonflight/amirdrassil-blooms-new-blessing": {
+    "duration": 34.24,
+    "ranges": [
+      [
+        0,
+        0.2196
+      ],
+      [
+        0.2383,
+        0.6776
+      ],
+      [
+        0.6986,
+        1
+      ]
+    ]
+  },
+  "expansion-the-war-within/dalaran-falls-isle-of-dorn": {
+    "duration": 38.16,
+    "ranges": [
+      [
+        0,
+        0.2851
+      ],
+      [
+        0.304,
+        0.4633
+      ],
+      [
+        0.4696,
+        0.63
+      ],
+      [
+        0.6373,
+        1
+      ]
+    ]
+  },
+  "expansion-the-war-within/ringing-deeps-coreway": {
+    "duration": 34.8,
+    "ranges": [
+      [
+        0,
+        0.4172
+      ],
+      [
+        0.4253,
+        0.6586
+      ],
+      [
+        0.6667,
+        1
+      ]
+    ]
+  },
+  "expansion-the-war-within/hallowfall-beledar-light": {
+    "duration": 37.52,
+    "ranges": [
+      [
+        0,
+        0.4264
+      ],
+      [
+        0.4286,
+        0.7271
+      ],
+      [
+        0.7292,
+        1
+      ]
+    ]
+  },
+  "expansion-the-war-within/azj-kahet-nerubar-palace": {
+    "duration": 36.24,
+    "ranges": [
+      [
+        0,
+        0.3996
+      ],
+      [
+        0.4062,
+        0.6225
+      ],
+      [
+        0.6336,
+        1
+      ]
+    ]
+  },
+  "expansion-the-war-within/undermine-gallywix-uprising": {
+    "duration": 35.6,
+    "ranges": [
+      [
+        0,
+        0.3933
+      ],
+      [
+        0.4112,
+        0.6854
+      ],
+      [
+        0.6944,
+        1
+      ]
+    ]
+  },
+  "expansion-the-war-within/karesh-ghosts-dimensius": {
+    "duration": 37.76,
+    "ranges": [
+      [
+        0,
+        0.3676
+      ],
+      [
+        0.375,
+        0.7331
+      ],
+      [
+        0.7458,
+        1
+      ]
+    ]
+  },
+  "expansion-midnight/eversong-void-invasion": {
+    "duration": 32,
+    "ranges": [
+      [
+        0,
+        0.3525
+      ],
+      [
+        0.3625,
+        0.6787
+      ],
+      [
+        0.69,
+        1
+      ]
+    ]
+  },
+  "expansion-midnight/silvermoon-elven-reunion": {
+    "duration": 34.32,
+    "ranges": [
+      [
+        0,
+        0.3252
+      ],
+      [
+        0.338,
+        0.6981
+      ],
+      [
+        0.7086,
+        1
+      ]
+    ]
+  },
+  "expansion-midnight/zulaman-amani-reckoning": {
+    "duration": 32.48,
+    "ranges": [
+      [
+        0,
+        0.3042
+      ],
+      [
+        0.3153,
+        0.633
+      ],
+      [
+        0.6429,
+        1
+      ]
+    ]
+  },
+  "expansion-midnight/harandar-world-tree-roots": {
+    "duration": 32.8,
+    "ranges": [
+      [
+        0,
+        0.3098
+      ],
+      [
+        0.3195,
+        0.6037
+      ],
+      [
+        0.6171,
+        1
+      ]
+    ]
+  },
+  "expansion-midnight/voidstorm-predacea-assault": {
+    "duration": 31.2,
+    "ranges": [
+      [
+        0,
+        0.191
+      ],
+      [
+        0.2026,
+        0.6372
+      ],
+      [
+        0.6538,
+        1
+      ]
+    ]
+  },
+  "expansion-midnight/sunwell-dawn-before-last-titan": {
+    "duration": 32.24,
+    "ranges": [
+      [
+        0,
+        0.2506
+      ],
+      [
+        0.2705,
+        0.5645
+      ],
+      [
+        0.5782,
+        1
+      ]
+    ]
   }
 };

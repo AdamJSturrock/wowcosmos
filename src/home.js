@@ -160,6 +160,7 @@ const tourPills = [...document.querySelectorAll('[data-tour-preview]')];
 const tourTitle = document.querySelector('[data-tour-title]');
 const tourMeta = document.querySelector('[data-tour-meta]');
 const tourArt = document.querySelector('[data-tour-art]');
+const tourLink = document.querySelector('[data-tour-link]');
 const tourPlayBtn = document.querySelector('[data-tour-play]');
 const tourAudio = document.querySelector('[data-tour-audio]');
 const tourFill = document.querySelector('[data-tour-progress-fill]');
@@ -187,6 +188,9 @@ if (tourHud && tourPills.length && tourTitle && tourMeta && tourPlayBtn && tourA
     for (const other of tourPills) other.setAttribute('aria-pressed', other === pill ? 'true' : 'false');
     tourTitle.textContent = pill.dataset.title || '';
     tourMeta.textContent = pill.dataset.meta || '';
+    if (tourLink && pill.dataset.href) {
+      tourLink.setAttribute('href', pill.dataset.href);
+    }
     if (tourArt && pill.dataset.art && tourArt.getAttribute('src') !== pill.dataset.art) {
       tourArt.classList.add('is-swapping');
       const nextSrc = pill.dataset.art;

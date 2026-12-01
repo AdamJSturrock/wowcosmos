@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { audioTours } from '../src/audio-tours-data.js';
 import worker from '../server/worker.js';
 import {
   buildOAuth1Header,
@@ -25,7 +26,7 @@ test('twice-daily cron expressions map morning to region spotlight and evening t
 test('all audio tour and region posts stay within X 280-char weighted limit with valid URLs and hashtags', () => {
   assert.equal(xWeightedLength('🗺️… https://wowcosmos.com/tours/'), 28);
   const tours = tourPool();
-  assert.equal(tours.length, 18);
+  assert.equal(tours.length, audioTours.length);
   for (const tour of tours) {
     for (let variant = 0; variant < 4; variant++) {
       const post = composeTourPost(tour, 'https://wowcosmos.com', variant);

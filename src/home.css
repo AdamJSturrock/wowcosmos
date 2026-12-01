@@ -1808,3 +1808,192 @@ img { max-width: 100%; }
     font-size: 11px;
   }
 }
+
+/* ── Flagship Audio Tours Showcase & 12-Expansion Story Grid ───────────── */
+.home-section--audio-showcase {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, #efc98e18, transparent 62%),
+    radial-gradient(ellipse 55% 45% at 85% 65%, #7042a01c, transparent 68%),
+    linear-gradient(180deg, #131120 0%, #0e0d18 100%);
+}
+
+.tour-hud-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tour-hud-link:hover {
+  color: #fff3d6;
+  text-decoration: underline;
+}
+
+.home-tour-categories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0 24px;
+}
+
+.home-tour-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #efc98e2c;
+  background: linear-gradient(180deg, #1c182c99, #13101ecc);
+  text-decoration: none;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.home-tour-cat:hover {
+  transform: translateY(-2px);
+  border-color: #efc98e78;
+  background: linear-gradient(180deg, #251f39cc, #181426ee);
+}
+.home-tour-cat strong {
+  color: var(--gold);
+  font: 700 22px/1.1 var(--heading);
+}
+.home-tour-cat span {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.home-expansion-strip {
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: clamp(32px, 4vw, 48px);
+  border-top: 1px solid #efc98e24;
+}
+
+.home-expansion-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.home-expansion-strip-kicker {
+  margin: 0 0 6px;
+  color: var(--gold);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.home-expansion-strip-head h3 {
+  margin: 0;
+  font: 700 clamp(22px, 2.6vw, 30px)/1.15 var(--heading);
+  color: var(--text);
+}
+
+.home-expansion-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-expansion-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 14px 15px;
+  border-radius: 12px;
+  border: 1px solid #79678f36;
+  background: linear-gradient(165deg, #1b172bd6 0%, #110f1de8 100%);
+  text-decoration: none;
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.home-expansion-card:hover {
+  transform: translateY(-3px);
+  border-color: #efc98e80;
+  box-shadow: 0 12px 28px #070510a6;
+}
+
+.home-expansion-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 50px;
+}
+
+.home-expansion-logo {
+  display: block;
+  max-width: 122px;
+  max-height: 48px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px #00000080);
+}
+
+.home-expansion-year {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #efc98e38;
+  background: #efc98e14;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.home-expansion-name {
+  margin-top: 4px;
+  color: var(--text);
+  font: 700 15px/1.25 var(--heading);
+}
+
+.home-expansion-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.home-expansion-cta {
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 1020px) {
+  .home-expansion-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .home-expansion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-tour-categories {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .home-tour-cat {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 460px) {
+  .home-expansion-grid {
+    grid-template-columns: 1fr;
+  }
+}

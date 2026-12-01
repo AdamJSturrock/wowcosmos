@@ -319,7 +319,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const locale = getLocale();
     voiceCredit.textContent = formatTpl(
       'audio.voiceCredit',
-      '{count} narrated tours · Character Sagas & World Chronicles',
+      '{count} narrated tours · Expansion Stories, Character Sagas & World Chronicles',
       { count: audioTours.length },
       locale,
     );
@@ -360,11 +360,15 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       const prog = tourProgress(tour);
       const savedIdx = Number.isInteger(resumeMap[tour.id]) ? resumeMap[tour.id] : 0;
       const isSaga = tour.category === 'character-saga';
+      const isExpansion = tour.category === 'expansion-story';
+      const usesChapters = isSaga || isExpansion;
+      const categoryBadge = isExpansion ? 'Expansion Story' : isSaga ? 'Character Saga' : 'World Chronicle';
+      const startVerb = isExpansion ? 'Start story' : isSaga ? 'Start saga' : 'Start tour';
       const ctaLabel = prog.complete
         ? tr('Replay tour', locale)
         : savedIdx > 0 && savedIdx < tour.stops.length
-          ? formatTpl(isSaga ? 'audio.resumeChapter' : 'audio.resumeStop', `Resume ${isSaga ? 'ch.' : 'stop'} {n}`, { n: savedIdx + 1 }, locale)
-          : tr(isSaga ? 'Start saga' : 'Start tour', locale);
+          ? formatTpl(usesChapters ? 'audio.resumeChapter' : 'audio.resumeStop', `Resume ${usesChapters ? 'ch.' : 'stop'} {n}`, { n: savedIdx + 1 }, locale)
+          : tr(startVerb, locale);
       const progressText = prog.complete
         ? tr('✓ Complete', locale)
         : formatTpl('audio.heardProgress', '{heard} / {total} heard', { heard: prog.heard, total: prog.total }, locale);
@@ -373,7 +377,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       return `
         <li class="audio-tour-card${prog.complete ? ' is-complete' : ''}">
           <div class="audio-tour-card-head">
-            <span class="audio-tour-kind">${escape(tr(isSaga ? 'Character Saga' : 'World Chronicle', locale))}</span>
+            <span class="audio-tour-kind">${escape(tr(categoryBadge, locale))}</span>
             <span class="audio-tour-meta">${escape(tr(tour.durationLabel, locale))}</span>
           </div>
           <h3>${escape(tr(tour.title, locale))}</h3>
@@ -526,7 +530,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
 
     const locale = getLocale();
     const voice = voiceForTour(activeTour);
-    const isSaga = activeTour.category === 'character-saga';
+    const usesChapters = activeTour.category === 'character-saga' || activeTour.category === 'expansion-story';
     titleEl.textContent = tr(activeTour.title, locale);
     if (narratorEl) {
       const baseNarrator = formatTpl(
@@ -540,8 +544,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         : baseNarrator;
     }
     progressLabel.textContent = formatTpl(
-      isSaga ? 'audio.chapterOf' : 'audio.stopOf',
-      `${isSaga ? 'Chapter' : 'Stop'} {current} of {total}`,
+      usesChapters ? 'audio.chapterOf' : 'audio.stopOf',
+      `${usesChapters ? 'Chapter' : 'Stop'} {current} of {total}`,
       { current: stopIndex + 1, total: activeTour.stops.length },
       locale,
     );
@@ -593,10 +597,10 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       if (event?.target?.closest?.('[data-audio-tour="close"], [data-audio-tour="back"], [data-audio-tour="play"]')) return;
       playNarrationNow();
     };
-    document.addEventListener('pointerdown', onGesture, { capture: true, once: true });
+    document.addEventListener('click', onGesture, { capture: true, once: true });
     document.addEventListener('keydown', onGesture, { capture: true, once: true });
     autoplayUnlockCleanup = () => {
-      document.removeEventListener('pointerdown', onGesture, { capture: true });
+      document.removeEventListener('click', onGesture, { capture: true });
       document.removeEventListener('keydown', onGesture, { capture: true });
     };
   }
@@ -644,10 +648,14 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       return;
     }
     const items = picks.map(({ kind, tour, prog }) => {
-      const isSaga = tour.category === 'character-saga';
+      const nextLabel = tour.category === 'expansion-story'
+        ? 'Next expansion'
+        : tour.category === 'character-saga'
+          ? 'Next saga'
+          : 'Next chronicle';
       const badge = kind === 'continue'
         ? formatTpl('audio.heardProgress', 'Continue · {heard}/{total}', { heard: prog.heard, total: prog.total }, locale)
-        : tr(isSaga ? 'Next saga' : 'Next chronicle', locale);
+        : tr(nextLabel, locale);
       return `
         <button type="button" class="audio-upnext-card" data-start-tour="${escape(tour.id)}">
           <span class="audio-upnext-kicker">${escape(badge)}</span>

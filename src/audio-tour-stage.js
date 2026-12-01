@@ -29,6 +29,18 @@ export const tourFallbackArt = {
   'khaz-algar-worldsoul': { src: '/covers/crossroads-the-war-within-anthology-512.webp', title: 'Khaz Algar & the Worldsoul', credit: 'The War Within', kind: 'character' },
   'realms-of-death-and-elements': { src: '/covers/grimoire-of-the-shadowlands-and-beyond-512.webp', title: 'Shadowlands & the Planes', credit: 'Grimoire of the Shadowlands', kind: 'character' },
   'great-dark-beyond': { src: '/src/home-hero-cosmos.webp', title: 'The Great Dark Beyond', credit: 'WoWCosmos Atlas', kind: 'concept' },
+  'expansion-classic': { src: '/covers/chronicle-volume-3-512.webp', title: 'World of Warcraft: Classic', credit: 'Warcraft Chronicle', kind: 'character' },
+  'expansion-burning-crusade': { src: '/covers/beyond-the-dark-portal-512.webp', title: 'The Burning Crusade', credit: 'Beyond the Dark Portal', kind: 'character' },
+  'expansion-wrath': { src: '/covers/arthas-rise-of-the-lich-king-512.webp', title: 'Wrath of the Lich King', credit: 'Rise of the Lich King', kind: 'character' },
+  'expansion-cataclysm': { src: '/covers/the-shattering-512.webp', title: 'Cataclysm', credit: 'The Shattering', kind: 'character' },
+  'expansion-mists': { src: '/covers/exploring-azeroth-pandaria-512.webp', title: 'Mists of Pandaria', credit: 'Exploring Azeroth', kind: 'character' },
+  'expansion-warlords': { src: '/covers/rise-of-the-horde-512.webp', title: 'Warlords of Draenor', credit: 'Warcraft Chronicle', kind: 'character' },
+  'expansion-legion': { src: '/covers/illidan-512.webp', title: 'Legion', credit: 'Warcraft Novel Art', kind: 'character' },
+  'expansion-battle-for-azeroth': { src: '/covers/before-the-storm-512.webp', title: 'Battle for Azeroth', credit: 'Before the Storm', kind: 'character' },
+  'expansion-shadowlands': { src: '/covers/grimoire-of-the-shadowlands-and-beyond-512.webp', title: 'Shadowlands', credit: 'Grimoire of the Shadowlands', kind: 'character' },
+  'expansion-dragonflight': { src: '/covers/the-dragonflight-codex-512.webp', title: 'Dragonflight', credit: 'The Dragonflight Codex', kind: 'character' },
+  'expansion-the-war-within': { src: '/covers/crossroads-the-war-within-anthology-512.webp', title: 'The War Within', credit: 'The War Within', kind: 'character' },
+  'expansion-midnight': { src: '/src/lore-silvermoon.webp', title: 'Midnight · Quel’Thalas', credit: 'Blizzard Entertainment', kind: 'concept' },
 };
 
 const topicArtworkCues = [
@@ -132,6 +144,54 @@ export const tourRecommendedBooks = {
   'great-dark-beyond': [
     { id: 'chronicle-volume-1', title: 'World of Warcraft: Chronicle Volume 1' },
     { id: 'chronicle-volume-4', title: 'World of Warcraft: Chronicle Volume 4' },
+  ],
+  'expansion-classic': [
+    { id: 'chronicle-volume-3', title: 'World of Warcraft: Chronicle Volume 3' },
+    { id: 'exploring-azeroth-eastern-kingdoms', title: 'Exploring Azeroth: Eastern Kingdoms' },
+  ],
+  'expansion-burning-crusade': [
+    { id: 'beyond-the-dark-portal', title: 'Beyond the Dark Portal' },
+    { id: 'illidan', title: 'Illidan' },
+  ],
+  'expansion-wrath': [
+    { id: 'arthas-rise-of-the-lich-king', title: 'Arthas: Rise of the Lich King' },
+    { id: 'exploring-azeroth-northrend', title: 'Exploring Azeroth: Northrend' },
+  ],
+  'expansion-cataclysm': [
+    { id: 'the-shattering', title: 'The Shattering: Prelude to Cataclysm' },
+    { id: 'thrall-twilight-of-the-aspects', title: 'Thrall: Twilight of the Aspects' },
+  ],
+  'expansion-mists': [
+    { id: 'jaina-proudmoore-tides-of-war', title: 'Jaina Proudmoore: Tides of War' },
+    { id: 'war-crimes', title: 'War Crimes' },
+  ],
+  'expansion-warlords': [
+    { id: 'rise-of-the-horde', title: 'Rise of the Horde' },
+    { id: 'chronicle-volume-2', title: 'World of Warcraft: Chronicle Volume 2' },
+  ],
+  'expansion-legion': [
+    { id: 'illidan', title: 'Illidan' },
+    { id: 'chronicle-volume-4', title: 'World of Warcraft: Chronicle Volume 4' },
+  ],
+  'expansion-battle-for-azeroth': [
+    { id: 'before-the-storm', title: 'Before the Storm' },
+    { id: 'exploring-azeroth-islands-and-isles', title: 'Exploring Azeroth: Islands and Isles' },
+  ],
+  'expansion-shadowlands': [
+    { id: 'shadows-rising', title: 'Shadows Rising' },
+    { id: 'grimoire-of-the-shadowlands-and-beyond', title: 'Grimoire of the Shadowlands' },
+  ],
+  'expansion-dragonflight': [
+    { id: 'the-dragonflight-codex', title: 'The Dragonflight Codex' },
+    { id: 'dawn-of-the-aspects', title: 'Dawn of the Aspects' },
+  ],
+  'expansion-the-war-within': [
+    { id: 'crossroads-the-war-within-anthology', title: 'Crossroads: The War Within' },
+    { id: 'the-voices-within', title: 'The Voices Within' },
+  ],
+  'expansion-midnight': [
+    { id: 'sylvanas', title: 'Sylvanas' },
+    { id: 'crossroads-the-war-within-anthology', title: 'Crossroads: The War Within' },
   ],
 };
 
@@ -243,7 +303,7 @@ export function createAudioTourStage(container) {
       container.dataset.clickable = 'true';
       if (linkEl) {
         linkEl.href = cue.href;
-        linkEl.setAttribute('aria-label', `${cue.title || 'Book'} — ${tr('View in Library', getLocale())}`);
+        linkEl.setAttribute('aria-label', `${cue.title || 'Book'}: ${tr('View in Library', getLocale())}`);
         linkEl.hidden = false;
       }
       if (captionCta) {

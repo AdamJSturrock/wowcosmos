@@ -96,6 +96,54 @@ export const tourThemePrompts = {
     title: 'Banners of the First War',
     style: 'Classic heroic medieval fantasy orchestral score, noble brass fanfare, marching snare drums, sweeping strings, timeless kingdom anthem, instrumental only, no lyrics',
   },
+  'expansion-classic': {
+    title: 'A World Reborn in Conflict',
+    style: 'Classic grand high-fantasy orchestral overture, heroic French horns, sweeping strings, warm tavern lute undertones, timeless adventure fanfare, nostalgic epic RPG score, instrumental only, no lyrics',
+  },
+  'expansion-burning-crusade': {
+    title: 'Beyond the Dark Portal',
+    style: 'Otherworldly dark cosmic fantasy orchestral score, haunting solo duduk, shimmering alien synth pads, dramatic brass swells, pulsing fel percussion, epic expansion overture, instrumental only, no lyrics',
+  },
+  'expansion-wrath': {
+    title: 'The Frozen Throne',
+    style: 'Majestic tragic Nordic gothic orchestral score, haunting solo cello, distant wordless northern choir, shimmering icy bells, solemn brass horns, snow-swept epic overture, instrumental only, no lyrics',
+  },
+  'expansion-cataclysm': {
+    title: 'The Shattering of Azeroth',
+    style: 'Thunderous apocalyptic fantasy orchestral score, booming taiko war drums, blazing brass fanfares, surging volcanic strings, elemental storm choir pads, dramatic cinematic overture, instrumental only, no lyrics',
+  },
+  'expansion-mists': {
+    title: 'Shadows of the Empire',
+    style: 'Sweeping East Asian fantasy orchestral score, expressive erhu fiddle, resonant bamboo flute, delicate guzheng harp, noble pentatonic strings, misty temple percussion, instrumental only, no lyrics',
+  },
+  'expansion-warlords': {
+    title: 'The Iron Tide',
+    style: 'Primal savage fantasy orchestral score, thunderous iron war drums, bold brass horn calls, rugged low cellos, tribal wooden flutes, relentless heroic march, instrumental only, no lyrics',
+  },
+  'expansion-legion': {
+    title: 'Return of the Burning Shadow',
+    style: 'Urgent dark heroic fantasy orchestral score, ominous brass ostinato, soaring tragic strings, shimmering arcane harp, dramatic war percussion, cosmic siege atmosphere, instrumental only, no lyrics',
+  },
+  'expansion-battle-for-azeroth': {
+    title: 'The Fourth War',
+    style: 'Maritime and tribal epic fantasy orchestral score, rousing sea-fiddle and brass fanfares, deep Zandalari war drums, rolling ocean strings, bold faction anthem, instrumental only, no lyrics',
+  },
+  'expansion-shadowlands': {
+    title: 'Beyond the Shattered Veil',
+    style: 'Ethereal gothic afterlife orchestral score, solemn pipe organ undertones, haunting glass harp, slow celestial strings, mysterious distant wordless choir, instrumental only, no lyrics',
+  },
+  'expansion-dragonflight': {
+    title: 'Awakening of the Aspects',
+    style: 'Soaring wondrous fantasy orchestral score, triumphant French horns, sweeping sunlit strings, sparkling harp and chimes, uplifting sense of flight and discovery, instrumental only, no lyrics',
+  },
+  'expansion-the-war-within': {
+    title: 'The Radiant Song',
+    style: 'Deep subterranean Celtic fantasy orchestral score, warm resonant Scottish brass, glowing crystal chimes, steady dwarven anvil pulse, mysterious cavernous strings, instrumental only, no lyrics',
+  },
+  'expansion-midnight': {
+    title: 'Siege of the Sunwell',
+    style: 'Luminous yet shadowed high-elven fantasy orchestral score, radiant solo violin, shimmering golden harp, brooding cosmic void undertones, dramatic brass swells, instrumental only, no lyrics',
+  },
 };
 
 function loadSunoKey() {

@@ -2882,5 +2882,1957 @@
         ]
       ]
     }
+  },
+  "expansion-classic-stormwind-uneasy-peace.mp3": {
+    "hash": "ecdaffa7b1d44dfe677f8b54275d19e3cc6909a466b35042c386555cf73b18c6",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 545,
+    "bytes": 300137,
+    "timings": {
+      "duration": 37.52,
+      "ranges": [
+        [
+          0,
+          0.2047
+        ],
+        [
+          0.2217,
+          0.4264
+        ],
+        [
+          0.4435,
+          0.7495
+        ],
+        [
+          0.7591,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-classic-blackrock-mountain-flames.mp3": {
+    "hash": "3438b2a277d4a71703f31ae62d90b8e32b474bcf6466b62b0f45d9ef0a3ab5d4",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 528,
+    "bytes": 296794,
+    "timings": {
+      "duration": 37.12,
+      "ranges": [
+        [
+          0,
+          0.2532
+        ],
+        [
+          0.2629,
+          0.4914
+        ],
+        [
+          0.5,
+          0.7058
+        ],
+        [
+          0.7155,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-classic-zulgurub-blood-god.mp3": {
+    "hash": "74ea1f60a51c2daeb2b0ab11db3fcebbbeaccb27bc21945e70dbc171daaf3c07",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 530,
+    "bytes": 291151,
+    "timings": {
+      "duration": 36.4,
+      "ranges": [
+        [
+          0,
+          0.4044
+        ],
+        [
+          0.4176,
+          0.6747
+        ],
+        [
+          0.6835,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-classic-ahnqiraj-war-effort.mp3": {
+    "hash": "6581de899d0ea3a784daf2fe32fe3adf88309cb2a8e88ee1f77187902757dab4",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 551,
+    "bytes": 299510,
+    "timings": {
+      "duration": 37.44,
+      "ranges": [
+        [
+          0,
+          0.2521
+        ],
+        [
+          0.2692,
+          0.5417
+        ],
+        [
+          0.5513,
+          0.7222
+        ],
+        [
+          0.7308,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-classic-naxxramas-dread-citadel.mp3": {
+    "hash": "8b48173a37847e0b5cecf2fb58be93c58b1f884c44ff743c7961f1119a8df003",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 563,
+    "bytes": 297420,
+    "timings": {
+      "duration": 37.2,
+      "ranges": [
+        [
+          0,
+          0.1699
+        ],
+        [
+          0.1785,
+          0.457
+        ],
+        [
+          0.4688,
+          0.7473
+        ],
+        [
+          0.757,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-classic-blasted-lands-portal-stirs.mp3": {
+    "hash": "ef3c1fe5a63566f11ac158c460b2fb4d86019562284d6f7b364c85ca4e2a7a63",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 490,
+    "bytes": 261058,
+    "timings": {
+      "duration": 32.64,
+      "ranges": [
+        [
+          0,
+          0.1924
+        ],
+        [
+          0.201,
+          0.5417
+        ],
+        [
+          0.5441,
+          0.7586
+        ],
+        [
+          0.7672,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-burning-crusade-hellfire-portal-march.mp3": {
+    "hash": "9058c58065dd9dc7837ce3821002a8dc76411d256224a5f4a2da34693fe2ec62",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 489,
+    "bytes": 251445,
+    "timings": {
+      "duration": 31.44,
+      "ranges": [
+        [
+          0,
+          0.229
+        ],
+        [
+          0.2494,
+          0.6209
+        ],
+        [
+          0.6412,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-burning-crusade-karazhan-ivory-tower.mp3": {
+    "hash": "88284be92fb2b4756724c210313b7f6f1b46adcd552135002f1912dd32a606a6",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 493,
+    "bytes": 266074,
+    "timings": {
+      "duration": 33.28,
+      "ranges": [
+        [
+          0,
+          0.1875
+        ],
+        [
+          0.2043,
+          0.5192
+        ],
+        [
+          0.5337,
+          0.7981
+        ],
+        [
+          0.8077,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-burning-crusade-coilfang-and-tempest.mp3": {
+    "hash": "74cead76dffcf0e8bb07741b11ccb5d5bf7348917b3987678e48094ec6ba3310",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 538,
+    "bytes": 293032,
+    "timings": {
+      "duration": 36.64,
+      "ranges": [
+        [
+          0,
+          0.1987
+        ],
+        [
+          0.2074,
+          0.5502
+        ],
+        [
+          0.5633,
+          0.7817
+        ],
+        [
+          0.7904,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-burning-crusade-black-temple-illidan.mp3": {
+    "hash": "cf92b8370cda777f89a7adf1ebad95b7005ed2b94cebc9e33256488c22582454",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 495,
+    "bytes": 262312,
+    "timings": {
+      "duration": 32.8,
+      "ranges": [
+        [
+          0,
+          0.3268
+        ],
+        [
+          0.3488,
+          0.6244
+        ],
+        [
+          0.639,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-burning-crusade-netherstorm-kaelthas-betrayal.mp3": {
+    "hash": "1450e81b7ad020a85b4d68188695eccc7b1653a1994246fe1763cc587a47134b",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 527,
+    "bytes": 276314,
+    "timings": {
+      "duration": 34.56,
+      "ranges": [
+        [
+          0,
+          0.1181
+        ],
+        [
+          0.1343,
+          0.4653
+        ],
+        [
+          0.4884,
+          0.7037
+        ],
+        [
+          0.713,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-burning-crusade-sunwell-plateau-rebirth.mp3": {
+    "hash": "207cee7a8c713891b466aa53c8acac53bd1c4fc63dd7d7f31353e4812e971ad1",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 577,
+    "bytes": 307034,
+    "timings": {
+      "duration": 38.4,
+      "ranges": [
+        [
+          0,
+          0.2604
+        ],
+        [
+          0.2708,
+          0.5417
+        ],
+        [
+          0.5583,
+          0.776
+        ],
+        [
+          0.7854,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-wrath-northrend-landfall.mp3": {
+    "hash": "5806a52afea935155acc9e4351e7aa7d1170524e59db17b1b19c31352fefff46",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 516,
+    "bytes": 270671,
+    "timings": {
+      "duration": 33.84,
+      "ranges": [
+        [
+          0,
+          0.3357
+        ],
+        [
+          0.3381,
+          0.617
+        ],
+        [
+          0.6194,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-wrath-wrathgate-betrayal.mp3": {
+    "hash": "32364c2c878c2f1c208425d4b7a0d137880e8730d8a7ec1b493f06e473599630",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 527,
+    "bytes": 280284,
+    "timings": {
+      "duration": 35.04,
+      "ranges": [
+        [
+          0,
+          0.3219
+        ],
+        [
+          0.3265,
+          0.411
+        ],
+        [
+          0.4155,
+          0.6781
+        ],
+        [
+          0.6826,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-wrath-ulduar-yogg-saron.mp3": {
+    "hash": "43a562f0b36ea0f5cd825e5803b48a50c99a5b6d3cd84a14c9b73450fce2bba7",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 564,
+    "bytes": 307034,
+    "timings": {
+      "duration": 38.4,
+      "ranges": [
+        [
+          0,
+          0.1875
+        ],
+        [
+          0.1958,
+          0.4917
+        ],
+        [
+          0.4938,
+          0.7604
+        ],
+        [
+          0.7656,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-wrath-argent-tournament-trial.mp3": {
+    "hash": "bc01eb99d0cc3128f6238349c344352f5871bfd162c2b2b62bb9eae7f432b23c",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 516,
+    "bytes": 261058,
+    "timings": {
+      "duration": 32.64,
+      "ranges": [
+        [
+          0,
+          0.3382
+        ],
+        [
+          0.3419,
+          0.6225
+        ],
+        [
+          0.625,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-wrath-icecrown-citadel-assault.mp3": {
+    "hash": "59e04beb65fd39e073b35fe59d2d47c1e32f4781f476b4d2f67cb44cf4822b5d",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 563,
+    "bytes": 300137,
+    "timings": {
+      "duration": 37.52,
+      "ranges": [
+        [
+          0,
+          0.1418
+        ],
+        [
+          0.1493,
+          0.4296
+        ],
+        [
+          0.4435,
+          0.6695
+        ],
+        [
+          0.6759,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-wrath-bolvar-jailer-of-the-damned.mp3": {
+    "hash": "15f964e56634af4d282e5bd1260e58c08c6cabc1ab266a15b20f42bfd10480f3",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 516,
+    "bytes": 284673,
+    "timings": {
+      "duration": 35.6,
+      "ranges": [
+        [
+          0,
+          0.4067
+        ],
+        [
+          0.4292,
+          0.6472
+        ],
+        [
+          0.6674,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-cataclysm-deathwing-shatters-world.mp3": {
+    "hash": "c54d0c3e0f00dfd5c29ba82ea7be7bb16deac21da79fa42bbbb9d4ff49d1825e",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 522,
+    "bytes": 266700,
+    "timings": {
+      "duration": 33.36,
+      "ranges": [
+        [
+          0,
+          0.3453
+        ],
+        [
+          0.3645,
+          0.5887
+        ],
+        [
+          0.6019,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-cataclysm-vashjir-and-uldum-elements.mp3": {
+    "hash": "507ab2f020fb63d19608019e585fcbd9dafdad62b190499a7a77fe8772ecb9c4",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 504,
+    "bytes": 269417,
+    "timings": {
+      "duration": 33.68,
+      "ranges": [
+        [
+          0,
+          0.2304
+        ],
+        [
+          0.232,
+          0.4846
+        ],
+        [
+          0.4881,
+          0.7981
+        ],
+        [
+          0.8052,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-cataclysm-firelands-ragnaros-end.mp3": {
+    "hash": "1f96ebd64806c23294de4206138a3c87b9c6202315cd710c0deb11f3f7b5d754",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 488,
+    "bytes": 247056,
+    "timings": {
+      "duration": 30.88,
+      "ranges": [
+        [
+          0,
+          0.3031
+        ],
+        [
+          0.3135,
+          0.658
+        ],
+        [
+          0.6658,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-cataclysm-caverns-of-time-dragon-soul.mp3": {
+    "hash": "93b26ddb74faeccdb359d2cb4e872c1f5c4345ad19031adc5dbe78faa3b2b1aa",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 508,
+    "bytes": 262939,
+    "timings": {
+      "duration": 32.88,
+      "ranges": [
+        [
+          0,
+          0.2019
+        ],
+        [
+          0.2141,
+          0.4355
+        ],
+        [
+          0.4428,
+          0.708
+        ],
+        [
+          0.7129,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-cataclysm-wyrmrest-temple-siege.mp3": {
+    "hash": "fe8b27deb20fe792474b63e822ba2e85b96442c895e85a4fb46a1b1c4e18f0dc",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 520,
+    "bytes": 279657,
+    "timings": {
+      "duration": 34.96,
+      "ranges": [
+        [
+          0,
+          0.2838
+        ],
+        [
+          0.3021,
+          0.5446
+        ],
+        [
+          0.5538,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-cataclysm-maelstrom-madness-of-deathwing.mp3": {
+    "hash": "32f74b0f2c9064f1037baaed0b671f31185d94b5882bc5e5d3ded5c356ab7042",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 495,
+    "bytes": 244967,
+    "timings": {
+      "duration": 30.64,
+      "ranges": [
+        [
+          0,
+          0.188
+        ],
+        [
+          0.1984,
+          0.5744
+        ],
+        [
+          0.5953,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-mists-jade-forest-shipwreck.mp3": {
+    "hash": "95209db15326474a7e9aaeec3aea58900863996d0a13789729ebe23ee637b44c",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 529,
+    "bytes": 284046,
+    "timings": {
+      "duration": 35.52,
+      "ranges": [
+        [
+          0,
+          0.3243
+        ],
+        [
+          0.3446,
+          0.6948
+        ],
+        [
+          0.705,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-mists-dread-wastes-mantid-mogu.mp3": {
+    "hash": "6c4786834ea0ceb48cba2f937921c1c38575307f6221e2a5c585c90ffe3c73ab",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 508,
+    "bytes": 274433,
+    "timings": {
+      "duration": 34.32,
+      "ranges": [
+        [
+          0,
+          0.2401
+        ],
+        [
+          0.2494,
+          0.6014
+        ],
+        [
+          0.6317,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-mists-krasarang-divine-bell.mp3": {
+    "hash": "31c3dbea276c22e7f9d1b5ab3606bba0639a9b006dd96c5166f891389fe9774f",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 530,
+    "bytes": 275060,
+    "timings": {
+      "duration": 34.4,
+      "ranges": [
+        [
+          0,
+          0.3326
+        ],
+        [
+          0.3419,
+          0.657
+        ],
+        [
+          0.6698,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-mists-isle-of-thunder-lei-shen.mp3": {
+    "hash": "51ae0a0dd22eb1a6249db69b776c104d029cfe2957c2e89bafb6d916467b7b26",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 505,
+    "bytes": 265447,
+    "timings": {
+      "duration": 33.2,
+      "ranges": [
+        [
+          0,
+          0.3554
+        ],
+        [
+          0.3663,
+          0.5663
+        ],
+        [
+          0.5807,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-mists-vale-heart-of-yshaarj.mp3": {
+    "hash": "43e1192e763d49002c694f698b6675c245782cbf720987bdb91a57a4811bd0b8",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 487,
+    "bytes": 268163,
+    "timings": {
+      "duration": 33.44,
+      "ranges": [
+        [
+          0,
+          0.3876
+        ],
+        [
+          0.3995,
+          0.7356
+        ],
+        [
+          0.7488,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-mists-siege-of-orgrimmar.mp3": {
+    "hash": "ba7aae8b6e8123d5a193d8af5949f5f7ed67f51a094485adede19a0f7b7a313b",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 546,
+    "bytes": 294913,
+    "timings": {
+      "duration": 36.88,
+      "ranges": [
+        [
+          0,
+          0.2495
+        ],
+        [
+          0.2581,
+          0.5141
+        ],
+        [
+          0.5163,
+          0.7202
+        ],
+        [
+          0.7223,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-warlords-tanaan-iron-horde.mp3": {
+    "hash": "0d2ac700587a684aa0e3107f5a0fc5adf0903cb0b8c34d0e1387a8166fe3743d",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 508,
+    "bytes": 271298,
+    "timings": {
+      "duration": 33.92,
+      "ranges": [
+        [
+          0,
+          0.217
+        ],
+        [
+          0.2335,
+          0.5719
+        ],
+        [
+          0.5849,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-warlords-frostfire-and-shadowmoon-allies.mp3": {
+    "hash": "bc1563e357f566ae18d827850cff482f9de6155e4d26b3419130584bfa482fac",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 504,
+    "bytes": 265447,
+    "timings": {
+      "duration": 33.2,
+      "ranges": [
+        [
+          0,
+          0.2241
+        ],
+        [
+          0.2265,
+          0.4964
+        ],
+        [
+          0.4988,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-warlords-talador-shattrath-and-gorgrond.mp3": {
+    "hash": "0117969c6c890546c3ec5e804c63a9580a3cc8542793f8370e3bbb0c2a615395",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 453,
+    "bytes": 243713,
+    "timings": {
+      "duration": 30.48,
+      "ranges": [
+        [
+          0,
+          0.2257
+        ],
+        [
+          0.2362,
+          0.4764
+        ],
+        [
+          0.4882,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-warlords-nagrand-makgora-garrosh.mp3": {
+    "hash": "1ff0ecca8a0bc22d6123d7eec832851382fc5139bda72e501bc7df042535f09b",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 547,
+    "bytes": 303272,
+    "timings": {
+      "duration": 37.92,
+      "ranges": [
+        [
+          0,
+          0.1909
+        ],
+        [
+          0.2004,
+          0.3681
+        ],
+        [
+          0.3797,
+          0.519
+        ],
+        [
+          0.5211,
+          0.6624
+        ],
+        [
+          0.673,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-warlords-tanaan-guldan-coup.mp3": {
+    "hash": "00d3b44c7ae5b04176cccded4093f50ce330fdb6afd3ae485c5ffe8cb1e0d670",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 439,
+    "bytes": 232219,
+    "timings": {
+      "duration": 29.04,
+      "ranges": [
+        [
+          0,
+          0.2948
+        ],
+        [
+          0.314,
+          0.6529
+        ],
+        [
+          0.6749,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-warlords-hellfire-citadel-archimonde.mp3": {
+    "hash": "df9d51fe474233c26422e87ef60a38ad2a41f21b49a9e4209a64f82f2872e5c0",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 510,
+    "bytes": 270671,
+    "timings": {
+      "duration": 33.84,
+      "ranges": [
+        [
+          0,
+          0.2766
+        ],
+        [
+          0.279,
+          0.4846
+        ],
+        [
+          0.487,
+          0.6572
+        ],
+        [
+          0.6631,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-legion-broken-shore-disaster.mp3": {
+    "hash": "4cf57bf5c1566e78b65fde2ccd51a284b7807f2ae58e750c1e1e92c3162304d8",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 525,
+    "bytes": 275687,
+    "timings": {
+      "duration": 34.48,
+      "ranges": [
+        [
+          0,
+          0.326
+        ],
+        [
+          0.3364,
+          0.5035
+        ],
+        [
+          0.5058,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-legion-pillars-and-emerald-nightmare.mp3": {
+    "hash": "fb3ad3ddeebd4dbce205ac187847137fb1c2f18da2ce708204da0d7d12767afe",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 494,
+    "bytes": 267536,
+    "timings": {
+      "duration": 33.44,
+      "ranges": [
+        [
+          0,
+          0.4067
+        ],
+        [
+          0.4282,
+          0.7033
+        ],
+        [
+          0.7129,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-legion-suramar-nighthold-rebellion.mp3": {
+    "hash": "eeae1434a3c15f9e96e6876760de7cdf48888957f48ca3a78208857063c2cd30",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 530,
+    "bytes": 282792,
+    "timings": {
+      "duration": 35.36,
+      "ranges": [
+        [
+          0,
+          0.3213
+        ],
+        [
+          0.3462,
+          0.5995
+        ],
+        [
+          0.6199,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-legion-tomb-of-sargeras-rift.mp3": {
+    "hash": "9010511ac0f764f2183ce0bdad8b097212d503eb806f2cbb889aaf55c885b69a",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 507,
+    "bytes": 257296,
+    "timings": {
+      "duration": 32.16,
+      "ranges": [
+        [
+          0,
+          0.2811
+        ],
+        [
+          0.2873,
+          0.5995
+        ],
+        [
+          0.602,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-legion-argus-antorus-pantheon.mp3": {
+    "hash": "43f73b36c8c37855a4bb9d882e755b612bdc78dcc9cd7e86b2de919371c74591",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 557,
+    "bytes": 296167,
+    "timings": {
+      "duration": 37.04,
+      "ranges": [
+        [
+          0,
+          0.379
+        ],
+        [
+          0.3909,
+          0.7084
+        ],
+        [
+          0.7279,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-legion-silithus-sargeras-sword.mp3": {
+    "hash": "42d3ad91b44f63feec3814c66d6e3676698db455ac83329690a03e933d15a5f5",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 509,
+    "bytes": 268790,
+    "timings": {
+      "duration": 33.6,
+      "ranges": [
+        [
+          0,
+          0.2202
+        ],
+        [
+          0.2286,
+          0.4476
+        ],
+        [
+          0.45,
+          0.6429
+        ],
+        [
+          0.6452,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-battle-for-azeroth-teldrassil-and-lordaeron.mp3": {
+    "hash": "0331c76bf581aedb65fd5eeb5873944fe8d4ba3cef0c3ebf6ebf41ed232d9a10",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 501,
+    "bytes": 253326,
+    "timings": {
+      "duration": 31.68,
+      "ranges": [
+        [
+          0,
+          0.2879
+        ],
+        [
+          0.298,
+          0.6098
+        ],
+        [
+          0.6237,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-battle-for-azeroth-kultiras-and-zandalar-fleets.mp3": {
+    "hash": "f2c2da4ef4bb42f63ede70a7c51f1ab4e7855309da670e13ee545cd59d827b4d",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 475,
+    "bytes": 257923,
+    "timings": {
+      "duration": 32.24,
+      "ranges": [
+        [
+          0,
+          0.1663
+        ],
+        [
+          0.1886,
+          0.5546
+        ],
+        [
+          0.5682,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-battle-for-azeroth-dazaralor-golden-siege.mp3": {
+    "hash": "d3f0772ddf3e53ebbf34e4c8d3ce9652298589c0422a053cb267ff1d3abab20e",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 492,
+    "bytes": 248937,
+    "timings": {
+      "duration": 31.12,
+      "ranges": [
+        [
+          0,
+          0.2519
+        ],
+        [
+          0.2558,
+          0.5296
+        ],
+        [
+          0.5398,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-battle-for-azeroth-azshara-eternal-palace.mp3": {
+    "hash": "6a68ce9636b52278abdf0ad8e64538c3f12b663206520db169c4d746bc925970",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 513,
+    "bytes": 283419,
+    "timings": {
+      "duration": 35.44,
+      "ranges": [
+        [
+          0,
+          0.3939
+        ],
+        [
+          0.4063,
+          0.6208
+        ],
+        [
+          0.6321,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-battle-for-azeroth-orgrimmar-gates-saurfang.mp3": {
+    "hash": "6ad53d31f1ce03dc0621943a0ca6384db299fed5558db4d6b9f1b16a0ed51f26",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 503,
+    "bytes": 260431,
+    "timings": {
+      "duration": 32.56,
+      "ranges": [
+        [
+          0,
+          0.3415
+        ],
+        [
+          0.3514,
+          0.5823
+        ],
+        [
+          0.5864,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-battle-for-azeroth-nyalotha-nzoth-end.mp3": {
+    "hash": "03041b85b51821856a658cccca16561484d3321aafadd2fc534de1e65a3e33b3",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 514,
+    "bytes": 279030,
+    "timings": {
+      "duration": 34.88,
+      "ranges": [
+        [
+          0,
+          0.4278
+        ],
+        [
+          0.4404,
+          0.7466
+        ],
+        [
+          0.7592,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-shadowlands-icecrown-veil-shattered.mp3": {
+    "hash": "6e1f43040c6b783bd9db7ecd104b9e250f39b2f742447f3fc2ac2343216cff8f",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 450,
+    "bytes": 232219,
+    "timings": {
+      "duration": 29.04,
+      "ranges": [
+        [
+          0,
+          0.3499
+        ],
+        [
+          0.3609,
+          0.5868
+        ],
+        [
+          0.5895,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-shadowlands-oribos-and-four-covenants.mp3": {
+    "hash": "a96c21eef2cd375031230253dce87e6a3846a443ce95defb30274b5449d72106",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 492,
+    "bytes": 275060,
+    "timings": {
+      "duration": 34.4,
+      "ranges": [
+        [
+          0,
+          0.2779
+        ],
+        [
+          0.2884,
+          0.686
+        ],
+        [
+          0.6977,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-shadowlands-castle-nathria-denathrius.mp3": {
+    "hash": "cd958c8c16546b980f96ea51bab179016fcd4f7bbfdbf4687a62809ade1e5edd",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 503,
+    "bytes": 263566,
+    "timings": {
+      "duration": 32.96,
+      "ranges": [
+        [
+          0,
+          0.2743
+        ],
+        [
+          0.2767,
+          0.5995
+        ],
+        [
+          0.6044,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-shadowlands-chains-of-domination-sanctum.mp3": {
+    "hash": "07f0e1317ecaaa907c5b636a5fad89ee961bc92906887469dcf5d8238546f927",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 531,
+    "bytes": 288643,
+    "timings": {
+      "duration": 36,
+      "ranges": [
+        [
+          0,
+          0.2733
+        ],
+        [
+          0.2844,
+          0.4967
+        ],
+        [
+          0.5067,
+          0.6967
+        ],
+        [
+          0.7089,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-shadowlands-zereth-mortis-sepulcher.mp3": {
+    "hash": "a9db0894bd4d3c9ca3ed94b197083a50eb40a4b42742372100a5ed42d6152e99",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 541,
+    "bytes": 284673,
+    "timings": {
+      "duration": 35.6,
+      "ranges": [
+        [
+          0,
+          0.3045
+        ],
+        [
+          0.3146,
+          0.609
+        ],
+        [
+          0.627,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-shadowlands-new-arbiter-and-penance.mp3": {
+    "hash": "447001e5765216932b7f3bc41699eaadc9e9ddaf3aa881b06554c0f940aac5c3",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 528,
+    "bytes": 275687,
+    "timings": {
+      "duration": 34.48,
+      "ranges": [
+        [
+          0,
+          0.3051
+        ],
+        [
+          0.3179,
+          0.5197
+        ],
+        [
+          0.5406,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-dragonflight-waking-shores-beacon.mp3": {
+    "hash": "c69082792a052701a9310cfb7b928e5d76e46c0b722efd4bb237ecfab1da88ef",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 505,
+    "bytes": 273806,
+    "timings": {
+      "duration": 34.24,
+      "ranges": [
+        [
+          0,
+          0.3189
+        ],
+        [
+          0.3294,
+          0.6472
+        ],
+        [
+          0.6565,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-dragonflight-vault-of-the-incarnates.mp3": {
+    "hash": "ba231a9a88507f70d76b6bc752b4138275411ad8abcd113f17b396e2421fa028",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 556,
+    "bytes": 298883,
+    "timings": {
+      "duration": 37.36,
+      "ranges": [
+        [
+          0,
+          0.47
+        ],
+        [
+          0.4797,
+          0.606
+        ],
+        [
+          0.6092,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-dragonflight-zaralek-cavern-aberrus.mp3": {
+    "hash": "025d243018bccf765fcc363db64d6b4f6a71a3cb3a3809423acaa14759342996",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 554,
+    "bytes": 284673,
+    "timings": {
+      "duration": 35.6,
+      "ranges": [
+        [
+          0,
+          0.4404
+        ],
+        [
+          0.4449,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-dragonflight-vyranoth-turn-and-seed.mp3": {
+    "hash": "ae1de3941cca63219b6ae3fd43244d826da9a4d7915703e8c9d5d3c81fa5eddf",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 523,
+    "bytes": 275060,
+    "timings": {
+      "duration": 34.4,
+      "ranges": [
+        [
+          0,
+          0.4
+        ],
+        [
+          0.4058,
+          0.6814
+        ],
+        [
+          0.6837,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-dragonflight-emerald-dream-fyrakk-battle.mp3": {
+    "hash": "3342edcfd29f95228c1ff14d66aa86e8e8c6fec0ace00be2bfc96178e45db273",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 492,
+    "bytes": 257296,
+    "timings": {
+      "duration": 32.16,
+      "ranges": [
+        [
+          0,
+          0.3284
+        ],
+        [
+          0.3383,
+          0.694
+        ],
+        [
+          0.7114,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-dragonflight-amirdrassil-blooms-new-blessing.mp3": {
+    "hash": "20baeb03d20af9a43255f394f638d51c06dd1de31ff57921adf84177272da0fa",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 487,
+    "bytes": 273806,
+    "timings": {
+      "duration": 34.24,
+      "ranges": [
+        [
+          0,
+          0.2196
+        ],
+        [
+          0.2383,
+          0.6776
+        ],
+        [
+          0.6986,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-the-war-within-dalaran-falls-isle-of-dorn.mp3": {
+    "hash": "7c9307c7da79f46a253ec6f259779e6888ee4633abf62c4eb4aabc7468f5b5bc",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 537,
+    "bytes": 305153,
+    "timings": {
+      "duration": 38.16,
+      "ranges": [
+        [
+          0,
+          0.2851
+        ],
+        [
+          0.304,
+          0.4633
+        ],
+        [
+          0.4696,
+          0.63
+        ],
+        [
+          0.6373,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-the-war-within-ringing-deeps-coreway.mp3": {
+    "hash": "d124bbfa24e88c65657992fa2fdeb5be3e3496c6d3bb1755860943645eac46ec",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 490,
+    "bytes": 278403,
+    "timings": {
+      "duration": 34.8,
+      "ranges": [
+        [
+          0,
+          0.4172
+        ],
+        [
+          0.4253,
+          0.6586
+        ],
+        [
+          0.6667,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-the-war-within-hallowfall-beledar-light.mp3": {
+    "hash": "cf77e07de0103015b8219f6a4fe4ee4aea1a9387d1bba7b4adbfdd9898955567",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 525,
+    "bytes": 300137,
+    "timings": {
+      "duration": 37.52,
+      "ranges": [
+        [
+          0,
+          0.4264
+        ],
+        [
+          0.4286,
+          0.7271
+        ],
+        [
+          0.7292,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-the-war-within-azj-kahet-nerubar-palace.mp3": {
+    "hash": "c586dc4c4869436f226239895573ce613af4c24ad82a01d5ad9d60f8c9ba85d0",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 535,
+    "bytes": 289897,
+    "timings": {
+      "duration": 36.24,
+      "ranges": [
+        [
+          0,
+          0.3996
+        ],
+        [
+          0.4062,
+          0.6225
+        ],
+        [
+          0.6336,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-the-war-within-undermine-gallywix-uprising.mp3": {
+    "hash": "8f5f43901ba52d5cd2f7e03c5292e42f063d36176114a3a522da027853ef97c0",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 525,
+    "bytes": 284673,
+    "timings": {
+      "duration": 35.6,
+      "ranges": [
+        [
+          0,
+          0.3933
+        ],
+        [
+          0.4112,
+          0.6854
+        ],
+        [
+          0.6944,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-the-war-within-karesh-ghosts-dimensius.mp3": {
+    "hash": "d8299aa7acd7dcfe52752d91db4ca0bb5c4a9681ecdb98025cad07742547a50e",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 549,
+    "bytes": 302018,
+    "timings": {
+      "duration": 37.76,
+      "ranges": [
+        [
+          0,
+          0.3676
+        ],
+        [
+          0.375,
+          0.7331
+        ],
+        [
+          0.7458,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-midnight-eversong-void-invasion.mp3": {
+    "hash": "a8b47684672c76672ec4f5029171555a079ad5c069abe938b5aeb42fdd3b63ff",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 491,
+    "bytes": 255834,
+    "timings": {
+      "duration": 32,
+      "ranges": [
+        [
+          0,
+          0.3525
+        ],
+        [
+          0.3625,
+          0.6787
+        ],
+        [
+          0.69,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-midnight-silvermoon-elven-reunion.mp3": {
+    "hash": "7b2497a0625e33dd89e90f70819ebb25b1c3e6b7d16bf7841aed6a6d6adc1093",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 492,
+    "bytes": 274433,
+    "timings": {
+      "duration": 34.32,
+      "ranges": [
+        [
+          0,
+          0.3252
+        ],
+        [
+          0.338,
+          0.6981
+        ],
+        [
+          0.7086,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-midnight-zulaman-amani-reckoning.mp3": {
+    "hash": "3678840336cac69ccbad37d1ab796587f1d25fcc595f362446b622af40c4d74e",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 491,
+    "bytes": 259804,
+    "timings": {
+      "duration": 32.48,
+      "ranges": [
+        [
+          0,
+          0.3042
+        ],
+        [
+          0.3153,
+          0.633
+        ],
+        [
+          0.6429,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-midnight-harandar-world-tree-roots.mp3": {
+    "hash": "ef66ee85a86bc4b7d90eca46ee43406e3654ca9050bfbd946c61dc63bc39d9b2",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 504,
+    "bytes": 262312,
+    "timings": {
+      "duration": 32.8,
+      "ranges": [
+        [
+          0,
+          0.3098
+        ],
+        [
+          0.3195,
+          0.6037
+        ],
+        [
+          0.6171,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-midnight-voidstorm-predacea-assault.mp3": {
+    "hash": "9aac2cbf764d086aeba961f4c1c34248e1e83cbec45278b5351979006c04ddeb",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 488,
+    "bytes": 249564,
+    "timings": {
+      "duration": 31.2,
+      "ranges": [
+        [
+          0,
+          0.191
+        ],
+        [
+          0.2026,
+          0.6372
+        ],
+        [
+          0.6538,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-midnight-sunwell-dawn-before-last-titan.mp3": {
+    "hash": "093f0a6f1711d6d223c65f4d1d902b3badb12472892abfa4f215bfd508118d76",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 474,
+    "bytes": 257923,
+    "timings": {
+      "duration": 32.24,
+      "ranges": [
+        [
+          0,
+          0.2506
+        ],
+        [
+          0.2705,
+          0.5645
+        ],
+        [
+          0.5782,
+          1
+        ]
+      ]
+    }
   }
 }

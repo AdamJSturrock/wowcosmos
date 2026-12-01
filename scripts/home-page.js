@@ -13,10 +13,12 @@ import {
   communityPath,
   libraryPath,
   merchandisePath,
+  tourPath,
   toursPath,
   videosPath,
 } from '../src/library-paths.js';
 import { audioTours } from '../src/audio-tours-data.js';
+import { expansionById } from '../src/expansion-timeline.js';
 import { achievements, totalAchievementPoints } from '../src/achievements-data.js';
 import { sightings } from '../src/celestial-sightings-data.js';
 import { communityCreators, communitySites, interactiveMaps } from '../src/community-data.js';
@@ -34,7 +36,17 @@ const socialCardHeight = SOCIAL_CARD_HEIGHT;
 export const homeSocialImagePath = '/social/home.png';
 
 const totalAudioChapters = audioTours.reduce((sum, tour) => sum + tour.stops.length, 0);
-const featuredTourIds = ['arthas-menethil', 'illidan-stormrage', 'sylvanas-windrunner', 'thrall'];
+const expansionTours = audioTours.filter(tour => tour.category === 'expansion-story');
+const sagaTourCount = audioTours.filter(tour => tour.category === 'character-saga').length;
+const chronicleTourCount = audioTours.filter(tour => tour.category === 'world-chronicle').length;
+
+const featuredTourIds = [
+  'arthas-menethil',
+  'expansion-wrath',
+  'illidan-stormrage',
+  'sylvanas-windrunner',
+  'expansion-midnight',
+];
 const featuredTours = featuredTourIds
   .map(id => audioTours.find(tour => tour.id === id))
   .filter(Boolean);
@@ -45,6 +57,11 @@ const featuredTourArt = {
     src: '/src/home-tour-arthas.webp',
     alt: 'Frozen obsidian spires of Northrend beneath a pale blue aurora',
   },
+  'expansion-wrath': {
+    src: '/src/home-tour-arthas.webp',
+    alt: 'Icecrown Citadel rising through the northern aurora of Northrend',
+    label: 'Wrath',
+  },
   'illidan-stormrage': {
     src: '/src/home-tour-illidan.webp',
     alt: 'Ancient dark-stone temple fortress in Outland illuminated by emerald fel skies',
@@ -52,6 +69,11 @@ const featuredTourArt = {
   'sylvanas-windrunner': {
     src: '/src/home-tour-sylvanas.webp',
     alt: 'Golden elven spires at twilight meeting spectral mist along the northern frontier',
+  },
+  'expansion-midnight': {
+    src: '/src/lore-silvermoon.webp',
+    alt: 'Silvermoon City and the golden spires of Quel’Thalas beneath a gathering Voidstorm',
+    label: 'Midnight',
   },
 };
 
@@ -219,6 +241,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </button>
         <div id="home-nav-menu" class="home-nav-menu" popover="auto">
           <a class="home-nav-atlas-cta" href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
+          <a href="${escape(localizePath(toursPath, locale))}">${escape(tr('Audio Tours', locale))}</a>
           <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
           <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
           <a href="${escape(locMerch)}">${escape(tr('Merchandise', locale))}</a>
@@ -289,86 +312,136 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </section>
 
+    <!-- ── NARRATED AUDIO TOURS SHOWCASE ────────────────────────────── -->
+    <section class="home-section home-section--audio-showcase" aria-labelledby="audio-tours-heading">
+      <div class="home-section-inner">
+        <header class="section-header reveal-item">
+          <p class="section-kicker">${escape(tr('Cinematic Mode & Audio Tours', locale))}</p>
+          <h2 id="audio-tours-heading">${escape(tr('Relive Every Expansion & Legendary Saga', locale))}</h2>
+          <p>${escape(tr(`Listen to ${audioTours.length} voiced Audio Tours across ${totalAudioChapters} chapters as the WoWCosmos atlas flies camera-first through every World of Warcraft expansion, iconic hero, and cosmic realm.`, locale))}</p>
+        </header>
+
+        <article class="spotlight-row reveal-item">
+          <div class="spotlight-visual">
+            <div class="visual-frame">
+              <div class="visual-frame-art">
+                <img class="tour-scene-img" data-tour-art
+                  src="${escape(featuredTourArt[firstTour.id]?.src || '/src/home-feature-cinematic.webp')}"
+                  alt="${escape(tr(featuredTourArt[firstTour.id]?.alt || 'Orbital view of Azeroth framed by silver astrolabe rings', locale))}"
+                  width="1280" height="720" loading="lazy" decoding="async">
+              </div>
+              <div class="tour-hud" data-tour-hud data-playing="false">
+                <div class="tour-hud-top">
+                  <span class="tour-hud-label">
+                    <span class="tour-waveform" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    ${escape(tr('Audio Tour Preview', locale))}
+                  </span>
+                  <a class="tour-hud-link" data-tour-link href="${escape(tourPath(firstTour.id, locale))}">${escape(tr('Open Full Tour', locale))} <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="tour-player-row">
+                  <button type="button" class="tour-play-btn" data-tour-play aria-label="${escape(tr('Play audio preview', locale))}">
+                    <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
+                  </button>
+                  <div class="tour-player-info">
+                    <p class="tour-hud-title" data-tour-title>${escape(tr(firstTour.title, locale))}</p>
+                    <p class="tour-hud-meta" data-tour-meta>${escape(`Ch. 1: ${firstTour.stops[0]?.title || ''} · ${firstTour.durationLabel}`)}</p>
+                    <div class="tour-progress-row">
+                      <div class="tour-progress-track" data-tour-progress-track>
+                        <div class="tour-progress-fill" data-tour-progress-fill></div>
+                      </div>
+                      <span class="tour-progress-time" data-tour-time>0:00</span>
+                    </div>
+                  </div>
+                </div>
+                <audio preload="none" data-tour-audio src="${escape(firstTour.stops[0]?.audio || '')}"></audio>
+                <div class="tour-pills" role="group" aria-label="${escape(tr('Preview featured audio tours', locale))}">
+                  ${activeTours.map((tour, index) => {
+                    const art = featuredTourArt[tour.id] || { src: '/src/home-feature-cinematic.webp', alt: '' };
+                    const stop0 = tour.stops[0];
+                    const pillLabel = art.label || tour.character || tour.title;
+                    return `
+                  <button type="button" class="tour-pill" data-tour-preview
+                    aria-pressed="${index === 0 ? 'true' : 'false'}"
+                    data-title="${escape(tr(tour.title, locale))}"
+                    data-meta="${escape(`Ch. 1: ${stop0?.title || ''} · ${tour.durationLabel}`)}"
+                    data-audio="${escape(stop0?.audio || '')}"
+                    data-art="${escape(art.src)}"
+                    data-art-alt="${escape(tr(art.alt, locale))}"
+                    data-href="${escape(tourPath(tour.id, locale))}">
+                    ${escape(pillLabel)}
+                  </button>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="spotlight-copy">
+            <p class="spotlight-tag spotlight-tag--gold">${escape(tr('Guided Atlas Narration', locale))}</p>
+            <h3>${escape(tr('Sit Back as Azeroth Tells Its Own Story', locale))}</h3>
+            <p>${escape(tr(`From Onyxia’s court intrigue in Classic to Xal’atath’s Voidstorm over Silvermoon in Midnight, every tour flies the interactive map chapter by chapter with original themes and live synchronized transcripts.`, locale))}</p>
+            <div class="home-tour-categories" aria-label="${escape(tr('Audio Tour Categories', locale))}">
+              <a class="home-tour-cat" href="${escape(localizePath(toursPath, locale))}">
+                <strong>${expansionTours.length}</strong>
+                <span>${escape(tr('Expansion Stories', locale))}</span>
+              </a>
+              <a class="home-tour-cat" href="${escape(localizePath(toursPath, locale))}">
+                <strong>${sagaTourCount}</strong>
+                <span>${escape(tr('Character Sagas', locale))}</span>
+              </a>
+              <a class="home-tour-cat" href="${escape(localizePath(toursPath, locale))}">
+                <strong>${chronicleTourCount}</strong>
+                <span>${escape(tr('World Chronicles', locale))}</span>
+              </a>
+            </div>
+            <div class="spotlight-actions">
+              <a class="btn-primary" href="${escape(localizePath(toursPath, locale))}">${escape(tr(`Explore All ${audioTours.length} Audio Tours`, locale))} <span aria-hidden="true">→</span></a>
+              <a class="btn-secondary" href="${escape(locAtlas)}">${escape(tr('Launch the Atlas', locale))}</a>
+            </div>
+          </div>
+        </article>
+
+        <div class="home-expansion-strip reveal-item">
+          <div class="home-expansion-strip-head">
+            <div>
+              <p class="home-expansion-strip-kicker">${escape(tr('Every Expansion in Chronological Order', locale))}</p>
+              <h3>${escape(tr('12 Expansion Story Audio Tours', locale))}</h3>
+            </div>
+            <a class="btn-secondary" href="${escape(localizePath(toursPath, locale))}">${escape(tr('View All Audio Tours', locale))} <span aria-hidden="true">→</span></a>
+          </div>
+          <ul class="home-expansion-grid">
+            ${expansionTours.map(tour => {
+              const exp = expansionById.get(tour.expansion);
+              const year = exp?.year || '';
+              const name = exp?.name || tour.title;
+              return `
+            <li>
+              <a class="home-expansion-card" href="${escape(tourPath(tour.id, locale))}">
+                <div class="home-expansion-card-top">
+                  <img class="home-expansion-logo" src="/src/era-logo-${escape(tour.expansion)}.webp" alt="" width="140" height="58" loading="lazy" decoding="async">
+                  ${year ? `<span class="home-expansion-year">${escape(String(year))}</span>` : ''}
+                </div>
+                <strong class="home-expansion-name">${escape(name)}</strong>
+                <span class="home-expansion-meta">${escape(tour.durationLabel)}</span>
+                <span class="home-expansion-cta">${escape(tr('Listen & Explore', locale))} <span aria-hidden="true">→</span></span>
+              </a>
+            </li>`;
+            }).join('')}
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <!-- ── SIGNATURE ATLAS EXPERIENCES ──────────────────────────────── -->
     <section class="home-section home-section--tinted" aria-labelledby="experiences-heading">
       <div class="home-section-inner">
         <header class="section-header reveal-item">
           <p class="section-kicker">${escape(tr('Built Inside the Atlas', locale))}</p>
           <h2 id="experiences-heading">${escape(tr('More Than a Map. A Living Observatory.', locale))}</h2>
-          <p>${escape(tr('Glide across Azeroth in automated Cinematic Mode, listen to voiced character sagas as the camera follows the story, hunt hidden Draenei starships, and unlock achievements across every era.', locale))}</p>
+          <p>${escape(tr('Glide across Azeroth in automated Cinematic Mode, hunt hidden Draenei starships across distant worlds, and unlock achievements across every era.', locale))}</p>
         </header>
 
         <div class="spotlight-stack">
-          <!-- Feature 1: Cinematic Mode & Audio Tours (Visual Left, Copy Right) -->
-          <article class="spotlight-row reveal-item">
-            <div class="spotlight-visual">
-              <div class="visual-frame">
-                <div class="visual-frame-art">
-                  <img class="tour-scene-img" data-tour-art
-                    src="${escape(featuredTourArt[firstTour.id]?.src || '/src/home-feature-cinematic.webp')}"
-                    alt="${escape(tr(featuredTourArt[firstTour.id]?.alt || 'Orbital view of Azeroth framed by silver astrolabe rings', locale))}"
-                    width="1280" height="720" loading="lazy" decoding="async">
-                </div>
-                <div class="tour-hud" data-tour-hud data-playing="false">
-                  <div class="tour-hud-top">
-                    <span class="tour-hud-label">
-                      <span class="tour-waveform" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                      ${escape(tr('Audio Tour Preview', locale))}
-                    </span>
-                    <span style="font-size:12px;color:var(--muted)">${audioTours.length} tours · ${totalAudioChapters} chapters</span>
-                  </div>
-                  <div class="tour-player-row">
-                    <button type="button" class="tour-play-btn" data-tour-play aria-label="${escape(tr('Play audio preview', locale))}">
-                      <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
-                    </button>
-                    <div class="tour-player-info">
-                      <p class="tour-hud-title" data-tour-title>${escape(firstTour.title)}</p>
-                      <p class="tour-hud-meta" data-tour-meta>${escape(`Ch. 1: ${firstTour.stops[0]?.title || ''} · ${firstTour.durationLabel}`)}</p>
-                      <div class="tour-progress-row">
-                        <div class="tour-progress-track" data-tour-progress-track>
-                          <div class="tour-progress-fill" data-tour-progress-fill></div>
-                        </div>
-                        <span class="tour-progress-time" data-tour-time>0:00</span>
-                      </div>
-                    </div>
-                  </div>
-                  <audio preload="none" data-tour-audio src="${escape(firstTour.stops[0]?.audio || '')}"></audio>
-                  <div class="tour-pills" role="group" aria-label="${escape(tr('Preview featured audio tours', locale))}">
-                    ${activeTours.map((tour, index) => {
-                      const art = featuredTourArt[tour.id] || { src: '/src/home-feature-cinematic.webp', alt: '' };
-                      const stop0 = tour.stops[0];
-                      return `
-                    <button type="button" class="tour-pill" data-tour-preview
-                      aria-pressed="${index === 0 ? 'true' : 'false'}"
-                      data-title="${escape(tour.title)}"
-                      data-meta="${escape(`Ch. 1: ${stop0?.title || ''} · ${tour.durationLabel}`)}"
-                      data-audio="${escape(stop0?.audio || '')}"
-                      data-art="${escape(art.src)}"
-                      data-art-alt="${escape(tr(art.alt, locale))}">
-                      ${escape(tour.character || tour.title)}
-                    </button>`;
-                    }).join('')}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="spotlight-copy">
-              <p class="spotlight-tag spotlight-tag--gold">${escape(tr('Cinematic Mode & Audio Tours', locale))}</p>
-              <h3>${escape(tr('Sit Back as Azeroth Tells Its Own Story', locale))}</h3>
-              <p>${escape(tr('Switch on Cinematic Mode to glide smoothly across globes, continents, and distant worlds with adaptive ambient soundtracks, or launch one of 18 narrated Audio Tours that fly the camera chapter by chapter through Warcraft’s greatest sagas.', locale))}</p>
-              <ul class="spotlight-highlights">
-                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${audioTours.length} curated Character Sagas & World Chronicles across ${totalAudioChapters} voiced chapters.`, locale))}</span></li>
-                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Three distinct storytellers with synchronized live transcripts and era transitions.', locale))}</span></li>
-                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Continuous Cinematic camera glides across all 12 Retail expansions and Forever.', locale))}</span></li>
-              </ul>
-              <div class="spotlight-actions">
-                <a class="btn-primary" href="${escape(localizePath(toursPath, locale))}">${escape(tr('Browse Audio Tours', locale))} <span aria-hidden="true">→</span></a>
-                <a class="btn-secondary" href="${escape(locAtlas)}">${escape(tr('Launch the Atlas', locale))}</a>
-              </div>
-            </div>
-          </article>
-
           <!-- Feature 2: Hidden Starships & Achievements (Copy Left, Visual Right) -->
           <article class="spotlight-row spotlight-row--reverse reveal-item">
             <div class="spotlight-visual">
@@ -551,7 +624,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <p>${escape(tr('Explore a hand-curated shelf of official World of Warcraft collector statues, foam weapons, apparel, board games, plushies, and SteelSeries gaming gear, with region-aware links for the Blizzard Gear Store (US & EU) and Amazon.', locale))}</p>
               <ul class="spotlight-highlights">
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr(`${merchandise.length} curated collectibles across 7 categories with instant filtering.`, locale))}</span></li>
-                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
                 <a class="btn-primary" href="${escape(locMerch)}">${escape(tr('Browse Merchandise', locale))} <span aria-hidden="true">→</span></a>
@@ -599,7 +672,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </button>
       </div>
       <p>${escape(tr('WoWCosmos is an independent fan project. World of Warcraft, its expansion logos, and Blizzard game artwork belong to Blizzard Entertainment.', locale))}</p>
-      <p>${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))}</p>
+      <p>${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))}</p>
     </div>
   </footer>
 </body>

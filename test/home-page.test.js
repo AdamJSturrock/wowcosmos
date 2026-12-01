@@ -18,10 +18,15 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/atlas\/"/);
   assert.match(html, /href="\/classic\/"/);
   assert.match(html, /href="\/library\/"/);
+  assert.match(html, /href="\/tours\/"/);
+  assert.match(html, /href="\/tours\/expansion-classic\/"/);
+  assert.match(html, /href="\/tours\/expansion-midnight\/"/);
   assert.match(html, /href="\/videos\/"/);
   assert.match(html, /href="\/community\/"/);
   assert.match(html, /href="\/merchandise\/"/);
   assert.match(html, /Cinematic Mode &amp; Audio Tours/);
+  assert.ok(html.indexOf('home-section--audio-showcase') > html.indexOf('world-triptych'));
+  assert.ok(html.indexOf('home-section--audio-showcase') < html.indexOf('experiences-heading'));
   assert.match(html, /Hunt 8 Hidden Starships &amp; Earn 57 Achievements/);
   assert.match(html, /fetchpriority="high"/);
   assert.match(html, /data-motion-toggle/);
