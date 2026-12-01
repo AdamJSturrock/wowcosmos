@@ -69,12 +69,13 @@ const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\
 });
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
 const audioArtFiles = await readdir(new URL('src/audio-tours/art/', project), { withFileTypes: true }).catch(() => []);
 const audioTitleFiles = await readdir(new URL('src/audio-tours/titles/', project), { withFileTypes: true }).catch(() => []);
+const audioCutoutFiles = await readdir(new URL('src/audio-tours/cutouts/', project), { withFileTypes: true }).catch(() => []);
 const communityFiles = await readdir(new URL('src/community/', project), { withFileTypes: true }).catch(() => []);
 const digitalFiles = await readdir(new URL('src/digital/', project), { withFileTypes: true }).catch(() => []);
 const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
@@ -91,6 +92,8 @@ const files = [
     .map(asset => `src/audio-tours/art/${asset.name}`),
   ...audioTitleFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
     .map(asset => `src/audio-tours/titles/${asset.name}`),
+  ...audioCutoutFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
+    .map(asset => `src/audio-tours/cutouts/${asset.name}`),
   ...communityFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
     .map(asset => `src/community/${asset.name}`),
   ...digitalFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))

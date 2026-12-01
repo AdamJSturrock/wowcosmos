@@ -6,7 +6,7 @@ import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
 import { captionSegments, createAudioTours, recommendNextTours } from '../src/audio-tours.js';
-import { bookLibraryUrlForArt, resolveStageCue, tourFallbackArt } from '../src/audio-tour-stage.js';
+import { bookLibraryUrlForArt, presentationForTour, resolveStageCue, tourFallbackArt, tourPresentation } from '../src/audio-tour-stage.js';
 import {
   buildJourneyCurve, buildLegPath, characterJourneyData, characterJourneyOverlay,
   resolveStopWorldPoint, sliceJourneyCurve,
@@ -529,5 +529,38 @@ test('audio tours CSS keeps minified panel vertically scrollable, pins mobile im
     globalThis.Audio = origAudio;
     globalThis.AudioContext = origAudioContext;
     globalThis.webkitAudioContext = origWebkitAudioContext;
+  }
+});
+
+test('all 30 audio tours have presentation metadata, character cutouts on disk, cinematic outro, and icon tooltips', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="audio-tour-title-card"/);
+  assert.match(html, /class="audio-title-card-cutout"/);
+  assert.match(html, /data-title-skip/);
+  assert.match(html, /id="audio-tour-outro-card"/);
+  assert.match(html, /class="audio-outro-card-cutout"/);
+
+  // Every audio player control button must have an interestfor tooltip backed by a popover="hint" target
+  const requiredTips = [
+    'tip-audio-back', 'tip-audio-details', 'tip-audio-close', 'tip-audio-replay',
+    'tip-audio-prev', 'tip-audio-play', 'tip-audio-next', 'tip-audio-speed',
+    'tip-audio-music', 'tip-audio-auto', 'tip-audio-auto-next', 'tip-audio-mute',
+  ];
+  for (const id of requiredTips) {
+    assert.ok(html.includes(`interestfor="${id}"`), `missing interestfor="${id}"`);
+    assert.ok(html.includes(`id="${id}" class="audio-tour-tooltip" popover="hint"`), `missing popover="hint" for ${id}`);
+  }
+
+  for (const tour of audioTours) {
+    const pres = tourPresentation[tour.id];
+    assert.ok(pres, `presentation entry exists for ${tour.id}`);
+    assert.ok(pres.accent && pres.epilogue, `${tour.id} has accent and epilogue`);
+    assert.doesNotMatch(pres.epilogue, /—/, `${tour.id} epilogue avoids em-dash`);
+    assert.equal(presentationForTour(tour.id), pres);
+    if (tour.category === 'character-saga') {
+      assert.ok(pres.cutout, `${tour.id} has dynamic character cutout`);
+      const cutoutStat = statSync(new URL('..' + pres.cutout, import.meta.url));
+      assert.ok(cutoutStat.size > 40_000, `${pres.cutout} should be a non-empty WebP cutout`);
+    }
   }
 });

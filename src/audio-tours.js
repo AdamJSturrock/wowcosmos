@@ -3,7 +3,7 @@ import { audioTourTimings } from './audio-tours-timings.js';
 import { recommendedBooksForTour, resolveCompanionBook, resolveStageCue } from './audio-tour-stage.js';
 import { escape } from './cartography.js';
 import { getLocale, localeFlagSvg, localizePath, t, tr } from './i18n.js';
-import { audibleListing, storeDigitalPath } from './library-paths.js';
+import { audibleListing, storeDigitalPath, tourPath, toursPath } from './library-paths.js';
 
 function formatTpl(key, fallback, vars, locale = getLocale()) {
   const result = locale && locale !== 'en' ? t(key, vars, locale) : key;
@@ -218,6 +218,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   let autoNextTour = false;
   try { autoNextTour = localStorage.getItem(AUTO_NEXT_TOUR_KEY) === 'on'; } catch { /* ignore */ }
   let pendingZoneDive = null;
+  let launchedFromDeepLink = false;
+  let autoNextCountdownTimer = 0;
   const resumeMap = loadResumeMap();
 
   const pickerView = panel.querySelector('.audio-tours-picker');
@@ -233,6 +235,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   const stopPlaceEl = panel.querySelector('.audio-tour-stop-place');
   const stopsStrip = panel.querySelector('.audio-tour-stops');
   const captionsEl = panel.querySelector('.audio-tour-captions');
+  const backBtn = panel.querySelector('[data-audio-tour="back"]');
   const prevBtn = panel.querySelector('[data-audio-tour="prev"]');
   const playBtn = panel.querySelector('[data-audio-tour="play"]');
   const nextBtn = panel.querySelector('[data-audio-tour="next"]');
@@ -246,6 +249,154 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   const expandBtn = panel.querySelector('[data-audio-tour="toggle-details"]');
   const detailsEl = panel.querySelector('.audio-tour-details');
   const upNextEl = panel.querySelector('.audio-tour-upnext');
+
+  function setTooltip(trigger, label, shortcut = '') {
+    if (!trigger) return;
+    const tipId = trigger.getAttribute?.('interestfor');
+    if (tipId && typeof document !== 'undefined' && document.getElementById) {
+      const tip = document.getElementById(tipId);
+      const body = tip?.querySelector?.('.audio-tour-tooltip-body') || tip;
+      if (body) {
+        body.innerHTML = shortcut
+          ? `${escape(label)} <kbd>${escape(shortcut)}</kbd>`
+          : escape(label);
+      }
+    }
+  }
+
+  function initPlayerTooltips() {
+    if (typeof document === 'undefined' || typeof panel.querySelectorAll !== 'function') return;
+    const triggers = [...panel.querySelectorAll('[interestfor]')];
+    if (!triggers.length) return;
+
+    const hasNativeInterest = typeof HTMLButtonElement !== 'undefined'
+      && 'interestForElement' in HTMLButtonElement.prototype;
+    const hasNativePopover = typeof HTMLElement !== 'undefined'
+      && Object.hasOwn(HTMLElement.prototype, 'popover');
+    const hasNativeHint = (() => {
+      if (!hasNativePopover || !document.createElement) return false;
+      const probe = document.createElement('div');
+      probe.popover = 'hint';
+      return probe.popover === 'hint';
+    })();
+    const hasAnchorPos = Boolean(globalThis.CSS?.supports?.('position-area: block-start'));
+
+    // Wire upfront ARIA semantics per modern-web-guidance (skip redundant description if identical to name).
+    for (const trigger of triggers) {
+      const tipId = trigger.getAttribute('interestfor');
+      const tip = tipId ? document.getElementById(tipId) : null;
+      if (!tip || tip.getAttribute('popover') !== 'hint') continue;
+      const tipText = (tip.textContent || '').replace(/\s+/g, ' ').trim();
+      const triggerName = (trigger.getAttribute('aria-label') || trigger.textContent || '').replace(/\s+/g, ' ').trim();
+      if (tipText && tipText !== triggerName) {
+        if (!tip.hasAttribute('role')) tip.setAttribute('role', 'tooltip');
+        if (!trigger.hasAttribute('aria-describedby') && !trigger.hasAttribute('aria-labelledby')) {
+          trigger.setAttribute('aria-describedby', tipId);
+        }
+      }
+      // When native popover="hint" is unavailable (e.g., Safari), avoid falling into stuck manual state on clicks.
+      if (hasNativePopover && !hasNativeHint && !hasNativeInterest) {
+        tip.setAttribute('popover', 'manual');
+      }
+    }
+
+    if (hasNativeInterest && hasAnchorPos) return;
+
+    // Lightweight, zero-dependency WCAG 1.4.13 fallback for Safari & Firefox (top-layer popover + hoverable + Esc-dismissible).
+    let activeTip = null;
+    let activeTrigger = null;
+    let showTimer = 0;
+    let hideTimer = 0;
+
+    function positionTip(trigger, tip) {
+      if (hasAnchorPos) return;
+      const rect = trigger.getBoundingClientRect();
+      tip.style.left = '0px';
+      tip.style.top = '0px';
+      const tipRect = tip.getBoundingClientRect();
+      const vw = globalThis.innerWidth || 1024;
+      const gap = 8;
+      let top = rect.top - tipRect.height - gap;
+      let flipped = false;
+      if (top < 8) {
+        top = rect.bottom + gap;
+        flipped = true;
+      }
+      const centeredLeft = rect.left + (rect.width - tipRect.width) / 2;
+      const clampedLeft = Math.max(8, Math.min(vw - tipRect.width - 8, centeredLeft));
+      tip.style.left = `${Math.round(clampedLeft)}px`;
+      tip.style.top = `${Math.round(top)}px`;
+      tip.dataset.flipped = String(flipped);
+    }
+
+    function closeActiveTip() {
+      if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+      if (!activeTip) return;
+      try {
+        if (hasNativePopover && activeTip.matches?.(':popover-open')) activeTip.hidePopover();
+      } catch { /* ignore */ }
+      activeTip.classList.remove('is-open');
+      activeTip = null;
+      activeTrigger = null;
+    }
+
+    function openTip(trigger, tip, delay = 140) {
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+      if (activeTip === tip) return;
+      if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
+      const effectiveDelay = activeTip ? 0 : delay;
+      const reveal = () => {
+        showTimer = 0;
+        if (activeTip && activeTip !== tip) closeActiveTip();
+        activeTip = tip;
+        activeTrigger = trigger;
+        try {
+          if (hasNativePopover && !tip.matches?.(':popover-open')) tip.showPopover();
+        } catch { /* ignore */ }
+        tip.classList.add('is-open');
+        positionTip(trigger, tip);
+      };
+      if (effectiveDelay <= 0) reveal();
+      else showTimer = setTimeout(reveal, effectiveDelay);
+    }
+
+    function scheduleClose() {
+      if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(closeActiveTip, 120);
+    }
+
+    for (const trigger of triggers) {
+      const tipId = trigger.getAttribute('interestfor');
+      const tip = tipId ? document.getElementById(tipId) : null;
+      if (!tip) continue;
+      trigger.addEventListener('pointerenter', e => {
+        if (e.pointerType === 'touch') return;
+        openTip(trigger, tip, 160);
+      });
+      trigger.addEventListener('pointerleave', scheduleClose);
+      trigger.addEventListener('focus', () => openTip(trigger, tip, 0));
+      trigger.addEventListener('blur', scheduleClose);
+      trigger.addEventListener('click', () => {
+        // Re-sync position/text after click toggle without stranding stale tooltips
+        if (activeTip === tip) requestAnimationFrame(() => positionTip(trigger, tip));
+      });
+      tip.addEventListener('pointerenter', () => {
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+      });
+      tip.addEventListener('pointerleave', scheduleClose);
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && activeTip) {
+        event.stopPropagation();
+        closeActiveTip();
+      }
+    }, true);
+  }
+
+  initPlayerTooltips();
 
   function setThemeBaseVolume(level) {
     themeBaseVolume = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
@@ -284,7 +435,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       muteBtn.dataset.muted = String(muted);
       muteBtn.setAttribute('aria-pressed', String(muted));
       muteBtn.setAttribute('aria-label', tr(muted ? 'Unmute audio tour' : 'Mute audio tour', locale));
-      muteBtn.title = tr(muted ? 'Unmute' : 'Mute', locale);
+      setTooltip(muteBtn, tr(muted ? 'Unmute audio' : 'Mute audio', locale));
     }
     if (persist) {
       try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch { /* ignore */ }
@@ -305,11 +456,19 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
   }
 
+  function clearAutoNextCountdown() {
+    if (autoNextCountdownTimer) {
+      clearTimeout(autoNextCountdownTimer);
+      autoNextCountdownTimer = 0;
+    }
+  }
+
   function cancelMusicTimers() {
     if (phaseTimer) {
       clearTimeout(phaseTimer);
       phaseTimer = 0;
     }
+    clearAutoNextCountdown();
     clearTitleCardGuard();
     clearStallGuard();
     if (fadeRaf && typeof cancelAnimationFrame === 'function') {
@@ -377,17 +536,24 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const hasTheme = Boolean(activeTour?.theme);
     musicBtn.hidden = !hasTheme;
     musicBtn.setAttribute('aria-pressed', String(musicEnabled));
-    musicBtn.title = musicEnabled ? 'Theme music on' : 'Theme music muted';
+    setTooltip(musicBtn, musicEnabled ? 'Theme music: On' : 'Theme music: Off', 'M');
   }
 
   function updateAutoButtons() {
     if (autoBtn) {
       autoBtn.setAttribute('aria-pressed', String(autoAdvance));
-      autoBtn.title = autoAdvance ? 'Auto-advance chapters: On' : 'Auto-advance chapters: Off';
+      setTooltip(autoBtn, autoAdvance ? 'Auto-advance chapters: On' : 'Auto-advance chapters: Off');
     }
     if (autoNextBtn) {
       autoNextBtn.setAttribute('aria-pressed', String(autoNextTour));
-      autoNextBtn.title = autoNextTour ? 'Auto-play next tour: On' : 'Auto-play next tour: Off';
+      setTooltip(autoNextBtn, autoNextTour ? 'Auto-play next tour: On' : 'Auto-play next tour: Off');
+    }
+    if (backBtn) {
+      const locale = getLocale();
+      setTooltip(backBtn, tr(launchedFromDeepLink ? 'Back to Audio Tours page' : 'Switch audio tour', locale));
+    }
+    if (speedBtn) {
+      setTooltip(speedBtn, `Narration speed: ${SPEED_OPTIONS[speedIndex]}× (click to cycle)`);
     }
   }
 
@@ -601,7 +767,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (detailsEl) detailsEl.hidden = !detailsExpanded;
     if (expandBtn) {
       expandBtn.setAttribute('aria-expanded', String(detailsExpanded));
-      expandBtn.title = tr(detailsExpanded ? 'Hide script & chapters' : 'Show script & chapters', locale);
+      setTooltip(expandBtn, tr(detailsExpanded ? 'Hide script & chapters' : 'Show script & chapters', locale), 'S');
       const label = expandBtn.querySelector('span');
       if (label) label.textContent = tr(detailsExpanded ? 'Hide' : 'Script', locale);
     }
@@ -617,7 +783,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     playBtn.dataset.playing = String(playing);
     playBtn.setAttribute('aria-pressed', String(playing));
     playBtn.setAttribute('aria-label', playLabel);
-    playBtn.title = playLabel;
+    setTooltip(playBtn, playLabel, 'Space');
     for (const btn of openButtons) btn.setAttribute('aria-expanded', String(open));
     updateBeacon();
     updateMusicButton();
@@ -903,6 +1069,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   function loadStop(index, { autoplay = true, withIntro = false, withTransition = false, animateJourney = false, isTourSwitch = false } = {}) {
     if (!activeTour) return;
     hideUpNext();
+    stage?.hideOutroCard?.();
     cancelMusicTimers();
     const prevStop = isTourSwitch ? null : currentStop();
     const prevIndex = isTourSwitch ? -1 : stopIndex;
@@ -938,34 +1105,50 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (!autoplay) return;
 
     const canPlayTheme = musicEnabled && activeTour.theme && ensureThemeLoaded(activeTour);
-    if (canPlayTheme && withIntro) {
-      if (volumeReadOnly) ensureThemeGain();
+    const skipIntroNow = () => {
+      if (musicPhase !== 'intro') return;
+      cancelMusicTimers();
+      stage?.hideTitleCard?.();
+      playNarrationNow();
+    };
+    if (withIntro) {
+      const introDurationMs = canPlayTheme ? 4800 : 2400;
+      if (canPlayTheme && volumeReadOnly) ensureThemeGain();
       musicPhase = 'intro';
-      themeAudio.currentTime = 0;
-      setThemeBaseVolume(0);
-      statusMessage = '♪ Musical overture…';
+      if (canPlayTheme) {
+        themeAudio.currentTime = 0;
+        setThemeBaseVolume(0);
+        statusMessage = '♪ Musical overture…';
+      } else {
+        statusMessage = tr('Opening title…', getLocale());
+      }
       statusEl.textContent = statusMessage;
       updatePlayState();
       stage?.hide();
-      stage?.showTitleCard?.(activeTour, voiceForTour(activeTour));
+      stage?.showTitleCard?.(activeTour, voiceForTour(activeTour), {
+        durationMs: introDurationMs,
+        onSkip: skipIntroNow,
+      });
       // Unlock narration audio synchronously during the user's tap gesture so strict browsers (Tesla, iOS Safari)
-      // allow narration to begin seamlessly after the 4.8s musical overture.
+      // allow narration to begin seamlessly after the opening title sequence.
       primeNarrationAudio();
-      // Start the overture countdown immediately (never block the title card on themeAudio.play() buffering).
+      // Start the title sequence countdown immediately (never block on themeAudio.play() buffering).
       phaseTimer = setTimeout(() => {
         phaseTimer = 0;
         if (musicPhase !== 'intro') return;
         playNarrationNow();
-      }, 4800);
-      themeAudio.play().then(() => {
-        if (musicPhase === 'intro') fadeThemeVolume(THEME_INTRO_VOL, 1200);
-      }).catch(() => {
-        if (musicPhase !== 'intro') return;
-        cancelMusicTimers();
-        musicPhase = 'idle';
-        stage?.hideTitleCard?.();
-        playNarrationNow();
-      });
+      }, introDurationMs);
+      if (canPlayTheme) {
+        themeAudio.play().then(() => {
+          if (musicPhase === 'intro') fadeThemeVolume(THEME_INTRO_VOL, 1200);
+        }).catch(() => {
+          if (musicPhase !== 'intro') return;
+          cancelMusicTimers();
+          musicPhase = 'idle';
+          stage?.hideTitleCard?.();
+          playNarrationNow();
+        });
+      }
       return;
     }
 
@@ -992,6 +1175,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const tour = audioTours.find(item => item.id === tourId);
     if (!tour) return false;
     const switchingTour = activeTour?.id !== tour.id;
+    if (fromDeepLink) launchedFromDeepLink = true;
+    else if (!activeTour) launchedFromDeepLink = false;
     activeTour = tour;
     detailsExpanded = false;
     if (switchingTour) {
@@ -1091,6 +1276,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       audio.pause();
       stopTheme({ reset: true });
       stage?.clear();
+      if (launchedFromDeepLink && typeof globalThis.location?.assign === 'function') {
+        const dest = localizePath(toursPath, getLocale());
+        globalThis.location.assign(dest);
+        return;
+      }
       activeTour = null;
       onTourStateChange?.(null);
       renderPlayer();
@@ -1103,6 +1293,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       speedIndex = (speedIndex + 1) % SPEED_OPTIONS.length;
       audio.playbackRate = SPEED_OPTIONS[speedIndex];
       if (speedBtn) speedBtn.textContent = `${SPEED_OPTIONS[speedIndex]}×`;
+      updateAutoButtons();
     } else if (action === 'toggle-music') {
       musicEnabled = !musicEnabled;
       try { localStorage.setItem(MUSIC_KEY, musicEnabled ? 'on' : 'off'); } catch { /* ignore */ }
@@ -1264,6 +1455,59 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       startTour(next.id, null, { autoplay: true });
       return true;
     };
+    const presentOutroCurtain = (autoNextMs = 0) => {
+      if (!activeTour) return;
+      const locale = getLocale();
+      const picks = recommendNextTours(activeTour.id, audioTours, tourProgress);
+      const books = recommendedBooksForTour(activeTour.id, locale);
+      const completedTour = activeTour;
+      stage?.hide();
+      stage?.showOutroCard?.(completedTour, voiceForTour(completedTour), {
+        nextPicks: picks,
+        books,
+        autoNextMs: picks.length && autoNextTour ? autoNextMs : 0,
+        allToursHref: localizePath(toursPath, locale),
+        onReplay: () => {
+          stopTheme({ reset: true });
+          stage?.hideOutroCard?.();
+          loadStop(0, { autoplay: true, withIntro: true, isTourSwitch: true });
+        },
+        onStartTour: nextTourId => {
+          clearAutoNextCountdown();
+          stage?.hideOutroCard?.();
+          startTour(nextTourId, null, { autoplay: true });
+        },
+        onCancelAutoNext: () => {
+          clearAutoNextCountdown();
+          statusMessage = '';
+          statusEl.textContent = '';
+        },
+        onExploreAtlas: () => {
+          clearAutoNextCountdown();
+          setOpen(false);
+        },
+        onShare: async btn => {
+          const origin = globalThis.location?.origin || 'https://wowcosmos.com';
+          const url = new URL(localizePath(tourPath(completedTour.id), locale), origin).href;
+          const labelSpan = btn?.querySelector?.('span') || btn;
+          const origLabel = labelSpan?.textContent || '';
+          try {
+            if (globalThis.navigator?.clipboard?.writeText) {
+              await globalThis.navigator.clipboard.writeText(url);
+            } else if (globalThis.navigator?.share) {
+              await globalThis.navigator.share({ title: completedTour.title, url });
+            }
+            if (labelSpan) {
+              labelSpan.textContent = tr('Link copied ✓', locale);
+              setTimeout(() => { if (labelSpan) labelSpan.textContent = origLabel; }, 2200);
+            }
+          } catch {
+            /* Ignore share cancellation. */
+          }
+        },
+      });
+    };
+
     if (autoAdvance && !isFinalStop) {
       loadStop(stopIndex + 1, { autoplay: true, withTransition: true, animateJourney: true });
     } else if (!isFinalStop) {
@@ -1271,7 +1515,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       updateCaptionsAndScrubber();
       updatePlayState();
     } else if (musicEnabled && activeTour?.theme && !themeAudio.paused) {
+      const outroDurationMs = 6400;
       renderUpNext();
+      presentOutroCurtain(autoNextTour ? outroDurationMs : 0);
       musicPhase = 'outro';
       statusMessage = autoNextTour ? '♪ Up next: launching next tour…' : '♪ Closing theme…';
       statusEl.textContent = statusMessage;
@@ -1285,16 +1531,32 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
           stopTheme({ reset: true });
           statusMessage = '';
           statusEl.textContent = '';
-          if (!launchRecommendedNextTour()) updatePlayState();
+          updatePlayState();
         });
-      }, 4200);
+      }, 4600);
+      if (autoNextTour) {
+        clearAutoNextCountdown();
+        autoNextCountdownTimer = setTimeout(() => {
+          autoNextCountdownTimer = 0;
+          launchRecommendedNextTour();
+        }, outroDurationMs);
+      }
     } else {
       stopTheme();
-      if (!launchRecommendedNextTour()) {
-        if (activeTour) renderUpNext();
-        updateCaptionsAndScrubber();
-        updatePlayState();
+      if (activeTour) {
+        renderUpNext();
+        const outroAutoMs = autoNextTour ? 5200 : 0;
+        presentOutroCurtain(outroAutoMs);
+        if (outroAutoMs > 0) {
+          clearAutoNextCountdown();
+          autoNextCountdownTimer = setTimeout(() => {
+            autoNextCountdownTimer = 0;
+            launchRecommendedNextTour();
+          }, outroAutoMs);
+        }
       }
+      updateCaptionsAndScrubber();
+      updatePlayState();
     }
   });
   audio.addEventListener('error', () => {
@@ -1322,6 +1584,44 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       setOpen(false);
     }
   });
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('keydown', event => {
+      if (!open || !activeTour || event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const tag = event.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+      } else if (event.key === ' ' && tag !== 'BUTTON' && tag !== 'A') {
+        event.preventDefault();
+        playBtn?.click?.();
+      } else if (event.key === 'ArrowLeft' && stopIndex > 0) {
+        event.preventDefault();
+        loadStop(stopIndex - 1, { autoplay: true, animateJourney: true });
+      } else if (event.key === 'ArrowRight' && stopIndex < activeTour.stops.length - 1) {
+        event.preventDefault();
+        loadStop(stopIndex + 1, { autoplay: true, animateJourney: true });
+      } else if (event.key === 'm' || event.key === 'M') {
+        if (musicBtn && !musicBtn.hidden) {
+          event.preventDefault();
+          musicBtn.click?.();
+        }
+      } else if (event.key === 's' || event.key === 'S') {
+        if (expandBtn) {
+          event.preventDefault();
+          expandBtn.click?.();
+        }
+      } else if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        stopTheme({ reset: true });
+        stage?.hide();
+        stage?.hideOutroCard?.();
+        loadStop(0, { autoplay: true, withIntro: true, isTourSwitch: true });
+      }
+    });
+  }
 
   return {
     open: () => { setOpen(true); renderPlayer(); },

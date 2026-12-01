@@ -494,8 +494,32 @@ export async function renderLandingCard(projectRoot) {
 
 const TOUR_HERO_ART = {
   'arthas-menethil': 'src/home-tour-arthas.webp',
-  'illidan-stormrage': 'src/home-tour-illidan.webp',
+  'bronzebeard-legacy': 'src/audio-tours/art/ironforge.webp',
   'sylvanas-windrunner': 'src/home-tour-sylvanas.webp',
+  'thrall-son-of-frostwolf': 'src/audio-tours/titles/expansion-warlords.webp',
+  'anduin-wrynn': 'src/audio-tours/art/stormwind-city.webp',
+  'illidan-stormrage': 'src/home-tour-illidan.webp',
+  'expansion-classic': 'src/audio-tours/titles/expansion-classic.webp',
+  'expansion-burning-crusade': 'src/audio-tours/titles/expansion-burning-crusade.webp',
+  'expansion-wrath': 'src/audio-tours/titles/expansion-wrath.webp',
+  'expansion-cataclysm': 'src/audio-tours/titles/expansion-cataclysm.webp',
+  'expansion-mists': 'src/audio-tours/titles/expansion-mists.webp',
+  'expansion-warlords': 'src/audio-tours/titles/expansion-warlords.webp',
+  'expansion-legion': 'src/audio-tours/titles/expansion-legion.webp',
+  'expansion-battle-for-azeroth': 'src/audio-tours/titles/expansion-battle-for-azeroth.webp',
+  'expansion-shadowlands': 'src/audio-tours/titles/expansion-shadowlands.webp',
+  'expansion-dragonflight': 'src/audio-tours/titles/expansion-dragonflight.webp',
+  'expansion-the-war-within': 'src/audio-tours/titles/expansion-the-war-within.webp',
+  'expansion-midnight': 'src/audio-tours/titles/expansion-midnight.webp',
+};
+
+const TOUR_HERO_CUTOUT = {
+  'arthas-menethil': { path: 'src/audio-tours/cutouts/arthas-menethil.webp', width: 420, height: 590, left: 750, top: 24 },
+  'bronzebeard-legacy': { path: 'src/audio-tours/cutouts/bronzebeard-legacy.webp', width: 495, height: 450, left: 685, top: 112 },
+  'sylvanas-windrunner': { path: 'src/audio-tours/cutouts/sylvanas-windrunner.webp', width: 420, height: 590, left: 744, top: 24 },
+  'thrall-son-of-frostwolf': { path: 'src/audio-tours/cutouts/thrall-son-of-frostwolf.webp', width: 430, height: 590, left: 742, top: 24 },
+  'anduin-wrynn': { path: 'src/audio-tours/cutouts/anduin-wrynn.webp', width: 470, height: 590, left: 712, top: 24 },
+  'illidan-stormrage': { path: 'src/audio-tours/cutouts/illidan-stormrage.webp', width: 530, height: 510, left: 656, top: 66 },
 };
 
 function tourWaveformSvg(x, y, color) {
@@ -578,12 +602,20 @@ export async function renderTourCard(tour, projectRoot) {
   const firstStop = tour.stops[0];
   const dest = firstStop ? socialDestination(firstStop.route) : null;
   const heroArtPath = TOUR_HERO_ART[tour.id];
+  const cutoutSpec = TOUR_HERO_CUTOUT[tour.id];
 
-  const [logo, font, heroBackdrop, destArtwork, destBackdrop] = await Promise.all([
+  const [logo, font, heroBackdrop, heroCutout, destArtwork, destBackdrop] = await Promise.all([
     cache.logo,
     cache.font,
     heroArtPath
       ? sharp(join(root, heroArtPath)).resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover', position: 'center' }).png().toBuffer().catch(() => null)
+      : null,
+    cutoutSpec
+      ? sharp(join(root, cutoutSpec.path))
+          .resize(cutoutSpec.width, cutoutSpec.height, { fit: 'inside', withoutEnlargement: true })
+          .png()
+          .toBuffer()
+          .catch(() => null)
       : null,
     !heroArtPath && dest ? artworkFor(dest, root, cache.artwork) : null,
     !heroArtPath && dest ? realmBackdrop(dest, root, cache) : null,
@@ -594,8 +626,8 @@ export async function renderTourCard(tour, projectRoot) {
     : tour.category === 'character-saga'
       ? 'AUDIO TOUR · CHARACTER SAGA'
       : 'AUDIO TOUR · WORLD CHRONICLE';
-  const titleSize = tour.title.length < 24 ? 72 : tour.title.length < 38 ? 60 : 50;
-  const heading = layoutType(font, tour.title, { size: titleSize, width: 650, height: 196 });
+  const titleSize = tour.title.length < 24 ? 72 : tour.title.length < 38 ? 58 : 48;
+  const heading = layoutType(font, tour.title, { size: titleSize, width: heroCutout ? 565 : 650, height: 210 });
   const kicker = layoutType(font, categoryText, { size: 20, width: 540, height: 26, tracking: 2.5 });
   const metaLine = layoutType(
     font,
@@ -605,7 +637,7 @@ export async function renderTourCard(tour, projectRoot) {
   const titleY = 426 - heading.height;
   const kickerY = titleY - 42;
 
-  const playMedallion = `
+  const playMedallion = heroCutout ? '' : `
     <g transform="translate(972 315)">
       <circle r="76" fill="#0d0917" fill-opacity=".56" stroke="${theme.line}" stroke-opacity=".75" stroke-width="2"/>
       <circle r="62" fill="none" stroke="#efc98e" stroke-opacity=".52" stroke-dasharray="3 6"/>
@@ -647,6 +679,12 @@ export async function renderTourCard(tour, projectRoot) {
   if (!heroBackdrop && destBackdrop) layers.push({ input: destBackdrop });
   if (!heroBackdrop && destArtwork) layers.push({ input: destArtwork.data, top: 0, left: destArtwork.left });
   layers.push({ input: overlay, top: 0, left: 0 });
+  if (heroCutout && cutoutSpec) {
+    const meta = await sharp(heroCutout).metadata();
+    const left = Math.round(cutoutSpec.left + (cutoutSpec.width - (meta.width || cutoutSpec.width)) / 2);
+    const top = Math.round(cutoutSpec.top + (cutoutSpec.height - (meta.height || cutoutSpec.height)) / 2);
+    layers.push({ input: heroCutout, left, top });
+  }
   layers.push({ input: logo, left: 68, top: 50 });
 
   return base.composite(layers).png(pngOptions).toBuffer();

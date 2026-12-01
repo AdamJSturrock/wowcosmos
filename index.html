@@ -158,10 +158,35 @@
             <img class="audio-title-card-img" alt="" decoding="async">
           </div>
           <div class="audio-title-card-scrim"></div>
-          <div class="audio-title-card-inner">
-            <p class="audio-title-card-kicker"></p>
-            <p class="audio-title-card-heading" role="heading" aria-level="2"></p>
-            <p class="audio-title-card-meta"></p>
+          <div class="audio-title-card-stage">
+            <div class="audio-title-card-inner">
+              <p class="audio-title-card-kicker"></p>
+              <p class="audio-title-card-heading" role="heading" aria-level="2"></p>
+              <span class="audio-title-card-rule" aria-hidden="true"></span>
+              <p class="audio-title-card-meta"></p>
+              <div class="audio-title-card-foot">
+                <span class="audio-title-card-badge" hidden></span>
+                <button type="button" class="audio-title-card-skip" data-title-skip hidden>Skip intro ›</button>
+              </div>
+              <div class="audio-title-card-bar" aria-hidden="true"><span class="audio-title-card-bar-fill"></span></div>
+            </div>
+            <div class="audio-title-card-hero" hidden>
+              <span class="audio-title-card-aura" aria-hidden="true"></span>
+              <img class="audio-title-card-cutout" alt="" decoding="async">
+            </div>
+          </div>
+        </div>
+        <div id="audio-tour-outro-card" class="audio-outro-card" aria-hidden="true" hidden>
+          <div class="audio-outro-card-bg">
+            <img class="audio-outro-card-img" alt="" decoding="async">
+          </div>
+          <div class="audio-outro-card-scrim"></div>
+          <div class="audio-outro-card-stage">
+            <div class="audio-outro-card-body"></div>
+            <div class="audio-outro-card-hero" hidden>
+              <span class="audio-outro-card-aura" aria-hidden="true"></span>
+              <img class="audio-outro-card-cutout" alt="" decoding="async">
+            </div>
           </div>
         </div>
         <figure class="audio-stage-frame">
@@ -275,21 +300,24 @@
               <h2 id="audio-tours-heading">Audio Tours</h2>
               <p class="audio-tours-voice"></p>
             </div>
-            <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Close Audio Tours">×</button>
+            <div class="audio-tours-header-actions">
+              <a class="audio-tours-hub-link" href="/tours/" title="Open full Audio Tours hub">Full catalog ↗</a>
+              <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Close Audio Tours">×</button>
+            </div>
           </div>
           <div class="audio-tours-tabs" role="tablist" aria-label="Audio tour categories"></div>
           <ul class="audio-tours-list"></ul>
         </div>
         <div class="audio-tours-player" data-expanded="false" hidden>
           <div class="audio-tour-player-top">
-            <button type="button" class="audio-tour-back" data-audio-tour="back" title="All audio tours">← Tours</button>
+            <button type="button" class="audio-tour-back" data-audio-tour="back" interestfor="tip-audio-back">← Tours</button>
             <span class="audio-tour-progress"></span>
             <div class="audio-tour-top-actions">
-              <button type="button" class="audio-tour-expand" data-audio-tour="toggle-details" aria-expanded="false" aria-controls="audio-tour-details" title="Show script &amp; chapters">
+              <button type="button" class="audio-tour-expand" data-audio-tour="toggle-details" aria-expanded="false" aria-controls="audio-tour-details" interestfor="tip-audio-details">
                 <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>
                 <span>Script</span>
               </button>
-              <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Close Audio Tours">×</button>
+              <button type="button" class="atlas-header-button" data-audio-tour="close" aria-label="Exit to Atlas" interestfor="tip-audio-close">×</button>
             </div>
           </div>
           <div class="audio-tour-compact-head">
@@ -310,33 +338,33 @@
             <input class="audio-tour-scrubber" type="range" min="0" max="1000" value="0" aria-label="Seek narration">
             <span class="audio-tour-duration">0:00</span>
           </div>
-          <div class="audio-tour-controls">
-            <button type="button" class="audio-tour-icon-btn" data-audio-tour="replay" aria-label="Restart tour from beginning" title="Restart tour from beginning">
+          <div class="audio-tour-controls" role="toolbar" aria-label="Audio tour controls">
+            <button type="button" class="audio-tour-icon-btn" data-audio-tour="replay" aria-label="Restart tour from beginning" interestfor="tip-audio-replay">
               <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6.5A5 5 0 1 1 4.5 11.4"/><path d="M3 3.2v3.6h3.6"/></svg>
             </button>
-            <button type="button" class="audio-tour-icon-btn" data-audio-tour="prev" aria-label="Previous stop" title="Previous stop">
+            <button type="button" class="audio-tour-icon-btn" data-audio-tour="prev" aria-label="Previous chapter" interestfor="tip-audio-prev">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3 3.25h1.5v9.5H3v-9.5Zm2.5 4.75 7.5 4.75v-9.5L5.5 8Z"/></svg>
             </button>
-            <button type="button" class="audio-tour-icon-btn audio-tour-play-btn" data-audio-tour="play" aria-label="Play" title="Play" aria-pressed="false">
+            <button type="button" class="audio-tour-icon-btn audio-tour-play-btn" data-audio-tour="play" aria-label="Play" aria-pressed="false" interestfor="tip-audio-play">
               <svg class="icon-play" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.25 2.75 13 8l-8.75 5.25V2.75Z"/></svg>
               <svg class="icon-pause" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3.75 2.75h3v10.5h-3V2.75Zm5.5 0h3v10.5h-3V2.75Z"/></svg>
             </button>
-            <button type="button" class="audio-tour-icon-btn" data-audio-tour="next" aria-label="Next stop" title="Next stop">
+            <button type="button" class="audio-tour-icon-btn" data-audio-tour="next" aria-label="Next chapter" interestfor="tip-audio-next">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M11.5 3.25H13v9.5h-1.5v-9.5ZM10.5 8 3 3.25v9.5L10.5 8Z"/></svg>
             </button>
-            <button type="button" class="audio-tour-speed" data-audio-tour="speed" aria-label="Playback speed" title="Playback speed">1×</button>
-            <button type="button" class="audio-tour-icon-btn audio-tour-music-btn" data-audio-tour="toggle-music" aria-label="Toggle theme music" title="Theme music on" aria-pressed="true">
+            <button type="button" class="audio-tour-speed" data-audio-tour="speed" aria-label="Playback speed" interestfor="tip-audio-speed">1×</button>
+            <button type="button" class="audio-tour-icon-btn audio-tour-music-btn" data-audio-tour="toggle-music" aria-label="Toggle theme music" aria-pressed="true" interestfor="tip-audio-music">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12V3.5l7-1.5V10.5M6 6.2l7-1.5"/><circle cx="4.25" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="11.25" cy="10.5" r="1.75" fill="currentColor" stroke="none"/></svg>
             </button>
-            <button type="button" class="audio-tour-icon-btn audio-tour-toggle-btn" data-audio-tour="toggle-auto" aria-label="Toggle auto-advance chapters" title="Auto-advance chapters: On" aria-pressed="true">
+            <button type="button" class="audio-tour-icon-btn audio-tour-toggle-btn" data-audio-tour="toggle-auto" aria-label="Toggle auto-advance chapters" aria-pressed="true" interestfor="tip-audio-auto">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5h8.2a2.5 2.5 0 0 1 0 5H7"/><path d="m8.8 3.2 2.3 2.3-2.3 2.3"/><path d="M4.5 10.5h.01"/></svg>
             </button>
-            <button type="button" class="audio-tour-icon-btn audio-tour-toggle-btn" data-audio-tour="toggle-auto-next" aria-label="Toggle auto-play next tour" title="Auto-play next tour: Off" aria-pressed="false">
+            <button type="button" class="audio-tour-icon-btn audio-tour-toggle-btn" data-audio-tour="toggle-auto-next" aria-label="Toggle auto-play next tour" aria-pressed="false" interestfor="tip-audio-auto-next">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h7M2.5 7.5h7M2.5 11h4.5"/><path d="m10.5 8.5 3.5 2.25-3.5 2.25V8.5Z" fill="currentColor" stroke="none"/></svg>
             </button>
           </div>
           <div class="audio-tour-volume-row">
-            <button type="button" class="audio-tour-mute-btn" data-audio-tour="toggle-mute" aria-label="Mute audio tour" title="Mute" aria-pressed="false">
+            <button type="button" class="audio-tour-mute-btn" data-audio-tour="toggle-mute" aria-label="Mute audio tour" aria-pressed="false" interestfor="tip-audio-mute">
               <svg class="icon-volume-on" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6v4h2.75L8.75 13V3L5.25 6H2.5Z" fill="currentColor" stroke="none"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/><path d="M12.75 3.75a6 6 0 0 1 0 8.5"/></svg>
               <svg class="icon-volume-muted" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6v4h2.75L8.75 13V3L5.25 6H2.5Z" fill="currentColor" stroke="none"/><path d="m11 6 3.5 4M14.5 6 11 10"/></svg>
             </button>
@@ -345,6 +373,18 @@
           </div>
           <p class="audio-tour-status" role="status"></p>
           <section class="audio-tour-upnext" aria-label="Up next audio tours" hidden></section>
+          <div id="tip-audio-back" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Back to Audio Tours</span></div>
+          <div id="tip-audio-details" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Show script &amp; chapters <kbd>S</kbd></span></div>
+          <div id="tip-audio-close" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Exit to Atlas <kbd>Esc</kbd></span></div>
+          <div id="tip-audio-replay" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Restart from beginning <kbd>R</kbd></span></div>
+          <div id="tip-audio-prev" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Previous chapter <kbd>←</kbd></span></div>
+          <div id="tip-audio-play" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Play / Pause <kbd>Space</kbd></span></div>
+          <div id="tip-audio-next" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Next chapter <kbd>→</kbd></span></div>
+          <div id="tip-audio-speed" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Narration speed: 1× (click to cycle)</span></div>
+          <div id="tip-audio-music" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Theme music: On <kbd>M</kbd></span></div>
+          <div id="tip-audio-auto" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Auto-advance chapters: On</span></div>
+          <div id="tip-audio-auto-next" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Auto-play next tour: Off</span></div>
+          <div id="tip-audio-mute" class="audio-tour-tooltip" popover="hint"><span class="audio-tour-tooltip-body">Mute audio</span></div>
         </div>
       </aside>
       <div id="cinematic-stage" class="cinematic-stage" aria-hidden="true" hidden>

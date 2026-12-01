@@ -457,7 +457,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/anduin-wrynn.mp3',
     regionLabel: 'Eastern Kingdoms · Pandaria · Kul Tiras · Shadowlands · Khaz Algar',
-    durationLabel: '~4 min · 7 chapters',
+    durationLabel: '~3.5 min · 7 chapters',
     summary: 'Follow Stormwind’s reluctant prince from the white keeps of his childhood and the lessons of Pandaria through his father’s fall, Domination in the Maw, and his fragile renewal in Hallowfall.',
     stops: [
       {
@@ -888,7 +888,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/northrend-frozen-roof.mp3',
     regionLabel: 'Northrend',
-    durationLabel: '~3 min · 6 chapters',
+    durationLabel: '~2.5 min · 6 chapters',
     summary: 'Sail across the northern ice, from the vrykul fjords and grizzly pines to Dragonblight’s bonefields, the titan vaults of Ulduar, and the dark spire of Icecrown.',
     stops: [
       {
@@ -962,7 +962,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/pandaria-mists.mp3',
     regionLabel: 'Pandaria',
-    durationLabel: '~3 min · 6 chapters',
+    durationLabel: '~2 min · 6 chapters',
     summary: 'Explore the hidden southern continent shrouded for ten thousand years by Emperor Shaohao, from the Jade Forest and Kun-Lai’s peaks to the Mantid wastes and the Vale of Eternal Blossoms.',
     stops: [
       {
@@ -1036,7 +1036,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/broken-isles-legion.mp3',
     regionLabel: 'Broken Isles',
-    durationLabel: '~3 min · 6 chapters',
+    durationLabel: '~2 min · 6 chapters',
     summary: 'Gather the Pillars of Creation across the Broken Isles, from Azsuna’s sunken courts and Val’sharah’s Emerald Dreamway to Highmountain, Stormheim, Suramar’s Nightwell, and the Broken Shore.',
     stops: [
       {
@@ -1110,7 +1110,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/great-sea-empires.mp3',
     regionLabel: 'Kul Tiras · Zandalar',
-    durationLabel: '~3 min · 6 chapters',
+    durationLabel: '~2.5 min · 6 chapters',
     summary: 'Cross the Great Sea between Azeroth’s two greatest naval powers, from Boralus, witch-haunted Drustvar, and Stormsong’s tidesages to the golden pyramids of Zuldazar, Nazmir, and Vol’dun.',
     stops: [
       {
@@ -1184,7 +1184,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/dragon-isles-awakening.mp3',
     regionLabel: 'Dragon Isles · Emerald Dream',
-    durationLabel: '~2.5 min · 5 chapters',
+    durationLabel: '~2 min · 5 chapters',
     summary: 'Follow the rekindled beacon of Tyrhold to the ancestral homeland of dragonkind, from the Waking Shores and Ohn’ahran Plains to the Azure Span, Valdrakken, and the blossoming of Amirdrassil.',
     stops: [
       {
@@ -1248,7 +1248,7 @@ export const audioTours = [
     voiceKey: 'arkadius',
     theme: '/src/audio-tours/themes/khaz-algar-worldsoul.mp3',
     regionLabel: 'Khaz Algar · Quel’Thalas',
-    durationLabel: '~3 min · 5 chapters',
+    durationLabel: '~2 min · 5 chapters',
     summary: 'Narrated in Scottish burr: descend from the sunlit cliffs of Dornogal down the Coreway into the Ringing Deeps, Hallowfall’s subterranean sea, and nerubian Azj-Kahet as the Worldsoul Saga unfolds.',
     stops: [
       {
@@ -1312,7 +1312,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/realms-of-death-and-elements.mp3',
     regionLabel: 'Shadowlands · Deepholm · Firelands',
-    durationLabel: '~3 min · 6 chapters',
+    durationLabel: '~2.5 min · 6 chapters',
     summary: 'Cross the cosmic veil into the afterlives of the Shadowlands, from Oribos, Bastion, and Maldraxxus to Ardenweald and Revendreth, and glimpse the primal Elemental Planes beneath Azeroth.',
     stops: [
       {
@@ -1385,7 +1385,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/great-dark-beyond.mp3',
     regionLabel: 'Argus · Draenor · K’aresh · Twisting Nether',
-    durationLabel: '~3 min · 6 chapters',
+    durationLabel: '~2.5 min · 6 chapters',
     summary: 'Venture beyond Azeroth’s skies across the Great Dark Beyond, from broken Argus and the Seat of the Pantheon to untamed Draenor, Void-shattered K’aresh, and Telogrus Rift.',
     stops: [
       {
@@ -1459,7 +1459,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/stormwind-first-war.mp3',
     regionLabel: 'Eastern Kingdoms · Kalimdor · 2004',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~4 min · 6 chapters',
     summary: 'Relive the original World of Warcraft saga, from Onyxia’s court intrigue in Stormwind and the fires of Blackrock Mountain to Hakkar, the Gates of Ahn’Qiraj, and the dread citadel of Naxxramas.',
     stops: [
       {
@@ -1532,7 +1532,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/shattered-outland.mp3',
     regionLabel: 'Outland · Quel’Thalas · 2007',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Cross into shattered Outland as Blood Elves and Draenei enter the war, confronting Karazhan, Lady Vashj, Kael’thas, Illidan atop the Black Temple, and Kil’jaeden at the Sunwell.',
     stops: [
       {
@@ -1605,7 +1605,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/northrend-frozen-roof.mp3',
     regionLabel: 'Northrend · Eastern Kingdoms · 2008',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Sail north to face Arthas Menethil, from the Scourge invasion and the tragedy at the Wrathgate to the Titan vaults of Ulduar, the storming of Icecrown Citadel, and Bolvar’s vigil.',
     stops: [
       {
@@ -1678,7 +1678,7 @@ export const audioTours = [
     voiceKey: 'adam',
     theme: '/src/audio-tours/themes/ancient-kalimdor.mp3',
     regionLabel: 'Maelstrom · Kalimdor · Eastern Kingdoms · 2010',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Witness Deathwing tear the world apart: rebuilding the World Pillar in Deepholm, confronting Ragnaros in the Firelands, recovering the Dragon Soul through time, and ending the Destroyer in the Maelstrom.',
     stops: [
       {
@@ -1751,7 +1751,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/pandaria-mists.mp3',
     regionLabel: 'Pandaria · Kalimdor · 2012',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Follow the parting of the mists, from the shipwreck in the Jade Forest and the awakening Sha to the Thunder King’s return, the scarring of the Vale, and the Siege of Orgrimmar.',
     stops: [
       {
@@ -1824,7 +1824,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/thrall-son-of-frostwolf.mp3',
     regionLabel: 'Alternate Draenor · 2014',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Step into an untamed alternate past: halting the Iron Horde at the Dark Portal, settling Thrall’s rivalry with Garrosh, breaking Blackrock Foundry, and facing Archimonde at Hellfire Citadel.',
     stops: [
       {
@@ -1897,7 +1897,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/broken-isles-legion.mp3',
     regionLabel: 'Broken Isles · Argus · 2016',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Relive the largest demonic invasion in Azeroth’s history, from the heartbreak of the Broken Shore and the liberation of Suramar to the assault on Argus and Sargeras’s final strike.',
     stops: [
       {
@@ -1970,7 +1970,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/great-sea-empires.mp3',
     regionLabel: 'Kalimdor · Kul Tiras · Zandalar · 2018',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Trace the Fourth War from the burning of Teldrassil and the naval alliances of Kul Tiras and Zandalar to Dazar’alor, Queen Azshara’s trap, Saurfang’s stand, and the fall of N’Zoth.',
     stops: [
       {
@@ -2043,7 +2043,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/realms-of-death-and-elements.mp3',
     regionLabel: 'Northrend · The Shadowlands · 2020',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Cross into the realms of Death after Sylvanas shatters the Helm of Domination: uniting the four Covenants, confronting Sire Denathrius, freeing Anduin, and stopping the Jailer in Zereth Mortis.',
     stops: [
       {
@@ -2116,7 +2116,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/dragon-isles-awakening.mp3',
     regionLabel: 'Dragon Isles · Emerald Dream · 2022',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Soar back to the awakened Dragon Isles: battling Raszageth and the Primal Incarnates, descending into Neltharion’s secret laboratory of Aberrus, and defending Amirdrassil in the Emerald Dream.',
     stops: [
       {
@@ -2189,7 +2189,7 @@ export const audioTours = [
     voiceKey: 'arkadius',
     theme: '/src/audio-tours/themes/khaz-algar-worldsoul.mp3',
     regionLabel: 'Khaz Algar · K’aresh · 2024',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~4 min · 6 chapters',
     summary: 'Open the Worldsoul Saga beneath the surface of Azeroth, from the shattering of Dalaran and the subterranean realms of Khaz Algar to Queen Ansurek, Undermine, and the shattered world of K’aresh.',
     stops: [
       {
@@ -2262,7 +2262,7 @@ export const audioTours = [
     voiceKey: 'george',
     theme: '/src/audio-tours/themes/sylvanas-windrunner.mp3',
     regionLabel: 'Quel’Thalas · Harandar · Voidstorm · 2026',
-    durationLabel: '~4.5 min · 6 chapters',
+    durationLabel: '~3.5 min · 6 chapters',
     summary: 'Enter the second chapter of the Worldsoul Saga: defending Silvermoon and the Sunwell against Xal’atath’s Voidstorm, uniting the elven tribes, exploring Harandar, and braving the Void itself.',
     stops: [
       {

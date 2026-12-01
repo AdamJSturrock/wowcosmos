@@ -1,7 +1,192 @@
 // Talk-track-synchronized concept art & character portrait stage for Audio Tours.
 // Renders in front of the map canvas and strictly behind all atlas UI controls.
+import { escape } from './cartography.js';
 import { getLocale, localizePath, tr } from './i18n.js';
-import { bookPath } from './library-paths.js';
+import { audibleListing, bookPath } from './library-paths.js';
+
+export const tourPresentation = {
+  // ── Character Sagas (AI-generated dynamic-pose transparent hero cutouts + bespoke accents & epilogues) ──
+  'arthas-menethil': {
+    cutout: '/src/audio-tours/cutouts/arthas-menethil.webp',
+    cutoutAlt: 'Arthas Menethil, the Lich King, wielding Frostmourne',
+    cutoutLayout: 'tall',
+    accent: '#7ad7ff',
+    glow: 'rgba(102, 204, 255, 0.55)',
+    epilogue: 'No king rules forever, yet the frost-carved road from Tirisfal to Icecrown forever reshaped the fate of Azeroth.',
+  },
+  'bronzebeard-legacy': {
+    cutout: '/src/audio-tours/cutouts/bronzebeard-legacy.webp',
+    cutoutAlt: 'Magni, Muradin, and Brann Bronzebeard',
+    cutoutLayout: 'wide',
+    accent: '#f5b855',
+    glow: 'rgba(245, 176, 65, 0.52)',
+    epilogue: 'From the Great Forge of Ironforge to the living stone of Khaz Algar, the hammer of House Bronzebeard still rings true.',
+  },
+  'sylvanas-windrunner': {
+    cutout: '/src/audio-tours/cutouts/sylvanas-windrunner.webp',
+    cutoutAlt: 'Sylvanas Windrunner drawing her dark ranger bow',
+    cutoutLayout: 'tall',
+    accent: '#c084fc',
+    glow: 'rgba(192, 132, 252, 0.52)',
+    epilogue: 'From Ranger-General of Eversong to lone pilgrim of the Maw, her reckoning walks one rescued soul at a time.',
+  },
+  'thrall-son-of-frostwolf': {
+    cutout: '/src/audio-tours/cutouts/thrall-son-of-frostwolf.webp',
+    cutoutAlt: 'Thrall wielding the lightning-charged Doomhammer',
+    cutoutLayout: 'tall',
+    accent: '#66c7ff',
+    glow: 'rgba(102, 199, 255, 0.52)',
+    epilogue: 'Born in Frostfire snows and tempered in chains, Go’el proved that true strength is measured by who you choose to protect.',
+  },
+  'anduin-wrynn': {
+    cutout: '/src/audio-tours/cutouts/anduin-wrynn.webp',
+    cutoutAlt: 'Anduin Wrynn holding the radiant greatsword Shalamayne',
+    cutoutLayout: 'tall',
+    accent: '#ffd873',
+    glow: 'rgba(255, 216, 115, 0.55)',
+    epilogue: 'Even after Domination shattered his faith, the golden Light answered once more beneath the shifting star of Hallowfall.',
+  },
+  'illidan-stormrage': {
+    cutout: '/src/audio-tours/cutouts/illidan-stormrage.webp',
+    cutoutAlt: 'Illidan Stormrage unfurling his demon wings with the Twin Blades of Azzinoth',
+    cutoutLayout: 'wide',
+    accent: '#4ade80',
+    glow: 'rgba(74, 222, 128, 0.54)',
+    epilogue: 'Ten thousand years of exile, sacrifice, and fel fire led to one final watch: eternal jailer of the Dark Titan.',
+  },
+
+  // ── World Chronicles ──
+  'fall-of-lordaeron': {
+    accent: '#7cc6a6',
+    glow: 'rgba(124, 198, 166, 0.45)',
+    epilogue: 'Where bells once rang across humanity’s proudest northern realm, the Plaguelands stand as an enduring monument to the Third War.',
+  },
+  'ancient-kalimdor': {
+    accent: '#68b8ff',
+    glow: 'rgba(104, 184, 255, 0.45)',
+    epilogue: 'Though the Great Sundering split one supercontinent across an endless ocean, the echoes of Ancient Kalimdor still pulse beneath the Maelstrom.',
+  },
+  'stormwind-first-war': {
+    accent: '#f0c36d',
+    glow: 'rgba(240, 195, 109, 0.45)',
+    epilogue: 'Rebuilt from ash and memory, Stormwind’s white keeps still stand sentinel over the realm where the First War began.',
+  },
+  'shattered-outland': {
+    accent: '#5ee87a',
+    glow: 'rgba(94, 232, 122, 0.45)',
+    epilogue: 'Adrift in the Twisting Nether, the broken shards of Draenor endure as a haunting testament to hubris and survival.',
+  },
+  'northrend-frozen-roof': {
+    accent: '#7ad7ff',
+    glow: 'rgba(122, 215, 255, 0.45)',
+    epilogue: 'Across dragon graveyards, titan citadels, and windswept glaciers, the frozen roof of Azeroth remembers every empire that claimed its snows.',
+  },
+  'pandaria-mists': {
+    accent: '#5eead4',
+    glow: 'rgba(94, 234, 212, 0.45)',
+    epilogue: 'When the mists parted, Pandaria taught a war-scarred world to ask not just how to fight, but what is worth fighting for.',
+  },
+  'broken-isles-legion': {
+    accent: '#65f06e',
+    glow: 'rgba(101, 240, 110, 0.45)',
+    epilogue: 'From Suramar’s starlit domes to the fel-scarred Broken Shore, the ancient isles became the anvil where the Burning Legion broke.',
+  },
+  'great-sea-empires': {
+    accent: '#f5b855',
+    glow: 'rgba(245, 184, 85, 0.45)',
+    epilogue: 'Tidesages of Kul Tiras and golden fleets of Zandalar proved that the true spine of Azeroth runs across its storm-tossed seas.',
+  },
+  'dragon-isles-awakening': {
+    accent: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.45)',
+    epilogue: 'Beneath the renewed boughs of Amirdrassil, the Dragonflights reclaimed their ancestral home and ushered in a new age of mortals and dragons.',
+  },
+  'khaz-algar-worldsoul': {
+    accent: '#f5c469',
+    glow: 'rgba(245, 196, 105, 0.45)',
+    epilogue: 'Deep beneath the Isle of Dorn, the Radiant Song still calls, drawing Azeroth’s champions toward the heart of the Worldsoul Saga.',
+  },
+  'realms-of-death-and-elements': {
+    accent: '#a5b4fc',
+    glow: 'rgba(165, 180, 252, 0.45)',
+    epilogue: 'From the elemental fury of the Firelands to the veiled skies of Oribos, Azeroth is only one shore in a vast cosmic design.',
+  },
+  'great-dark-beyond': {
+    accent: '#93c5fd',
+    glow: 'rgba(147, 197, 253, 0.45)',
+    epilogue: 'Beyond every portal and starship horizon, countless worlds still drift across the Great Dark Beyond waiting to be charted.',
+  },
+
+  // ── Expansion Stories ──
+  'expansion-classic': {
+    accent: '#efc98e',
+    glow: 'rgba(239, 201, 142, 0.48)',
+    epilogue: 'From Elwynn’s sunlit roads to the Scarab Gong and Naxxramas, Classic forged the living world where millions first called Azeroth home.',
+  },
+  'expansion-burning-crusade': {
+    accent: '#5ee87a',
+    glow: 'rgba(94, 232, 122, 0.48)',
+    epilogue: 'Stepping beyond the Dark Portal, Azeroth’s heroes carried the war to the stars and rekindled the Sunwell’s light.',
+  },
+  'expansion-wrath': {
+    accent: '#7ad7ff',
+    glow: 'rgba(122, 215, 255, 0.48)',
+    epilogue: 'At the pinnacle of Icecrown Citadel, Frostmourne shattered at last, leaving a lone sentinel upon the Frozen Throne.',
+  },
+  'expansion-cataclysm': {
+    accent: '#ff7b47',
+    glow: 'rgba(255, 123, 71, 0.48)',
+    epilogue: 'From Deathwing’s fiery wake rose a remade Azeroth, heralding the Age of Mortals as the Aspects laid down their ancient charge.',
+  },
+  'expansion-mists': {
+    accent: '#5eead4',
+    glow: 'rgba(94, 234, 212, 0.48)',
+    epilogue: 'Beyond the parted mists, Pandaria held a mirror to Alliance and Horde alike, culminating beneath the walls of Orgrimmar.',
+  },
+  'expansion-warlords': {
+    accent: '#ef6461',
+    glow: 'rgba(239, 100, 97, 0.48)',
+    epilogue: 'Across an untamed Draenor of iron and blood, heroes broke the Iron Horde only to watch Gul’dan escape toward Azeroth.',
+  },
+  'expansion-legion': {
+    accent: '#65f06e',
+    glow: 'rgba(101, 240, 110, 0.48)',
+    epilogue: 'United in their Order Halls, Azeroth’s champions ended the Burning Crusade on Argus, yet Sargeras’s fallen blade left a wound no one could ignore.',
+  },
+  'expansion-battle-for-azeroth': {
+    accent: '#f5b855',
+    glow: 'rgba(245, 184, 85, 0.48)',
+    epilogue: 'Through ash, storm-swept fleets, and the waking nightmare of Ny’alotha, the Fourth War ended the last Old God’s grip on Azeroth.',
+  },
+  'expansion-shadowlands': {
+    accent: '#a5b4fc',
+    glow: 'rgba(165, 180, 252, 0.48)',
+    epilogue: 'Beyond the shattered sky above Icecrown, mortals faced the Jailer in Zereth Mortis and restored balance to the afterlife.',
+  },
+  'expansion-dragonflight': {
+    accent: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.48)',
+    epilogue: 'With the Primal Incarnates answered and Amirdrassil blooming in the mortal realm, the Dragonflights soared home renewed.',
+  },
+  'expansion-the-war-within': {
+    accent: '#f5c469',
+    glow: 'rgba(245, 196, 105, 0.48)',
+    epilogue: 'From the shattered cliffs of Dornogal to the void-scarred echoes of K’aresh, the opening act of the Worldsoul Saga set the board for Midnight.',
+  },
+  'expansion-midnight': {
+    accent: '#c084fc',
+    glow: 'rgba(192, 132, 252, 0.48)',
+    epilogue: 'As elven banners reunite beneath the Sunwell against the encroaching Void, the dawn before The Last Titan begins.',
+  },
+};
+
+export function presentationForTour(tourId) {
+  return tourPresentation[tourId] || {
+    accent: '#efc98e',
+    glow: 'rgba(239, 201, 142, 0.45)',
+    epilogue: 'Every road on the atlas holds another chapter waiting to be heard.',
+  };
+}
 
 export function bookLibraryUrlForArt(src, locale = getLocale()) {
   if (typeof src !== 'string') return null;
@@ -298,6 +483,17 @@ const topicArtworkCues = [
   { pattern: /\b(Tazavesh)\b/i, src: '/src/lore-tazavesh.webp', title: 'Tazavesh', credit: 'Blizzard Entertainment', kind: 'concept' },
 
   // ── Tier 4: Major Capitals & Continent / Expansion Fallbacks ────────
+  { pattern: /\b(Deadwind Pass|ghostly ballrooms|mad opera)\b/i, src: '/src/audio-tours/art/karazhan.webp', title: 'Karazhan', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Yojamba|Zandalari)\b/i, src: '/src/audio-tours/art/dazaralor.webp', title: 'Zandalar', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Blasted Lands)\b/i, src: '/src/audio-tours/art/dark-portal.webp', title: 'The Dark Portal', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Tanaan|Hellfire Peninsula)\b/i, src: '/src/audio-tours/art/stair-of-destiny.webp', title: 'Hellfire Peninsula', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Dread Wastes|kypari|mantid)\b/i, src: '/src/audio-tours/titles/expansion-mists.webp', title: 'Dread Wastes, Pandaria', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  { pattern: /\b(Divine Bell|Sha of Hatred)\b/i, src: '/src/audio-tours/art/sha-of-doubt.webp', title: 'The Sha of Pandaria', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Waking Shores|Obsidian Citadel)\b/i, src: '/src/audio-tours/titles/expansion-dragonflight.webp', title: 'The Waking Shores', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  { pattern: /\b(Forgotten Shore|First Legion)\b/i, src: '/src/audio-tours/art/coldarra.webp', title: 'Expedition to Northrend', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(gilded plains|Four Covenants|afterlife)\b/i, src: '/src/shadowlands-oribos.webp', title: 'The Shadowlands', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Mardum|Sargerite|Fel Hammer)\b/i, src: '/src/home-tour-illidan.webp', title: 'Mardum & the Illidari', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  { pattern: /\b(Worldsoul Saga|encroaching Void)\b/i, src: '/src/lore-voidstorm.webp', title: 'The Worldsoul Saga', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Stormwind)\b/i, src: '/src/audio-tours/art/stormwind-city.webp', title: 'Stormwind City', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Orgrimmar)\b/i, src: '/src/audio-tours/art/orgrimmar.webp', title: 'Orgrimmar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Undercity|Forsaken(?!\s+blight\b))\b/i, src: '/src/audio-tours/art/undercity.webp', title: 'The Undercity', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -510,7 +706,10 @@ export function resolveCompanionBook({ tour, stopIndex = 0, sentence = '', local
 
 export function createAudioTourStage(container) {
   if (!container) {
-    return { show() {}, hide() {}, clear() {}, setPaused() {}, setBook() {}, showTitleCard() {}, hideTitleCard() {} };
+    return {
+      show() {}, hide() {}, clear() {}, setPaused() {}, setBook() {},
+      showTitleCard() {}, hideTitleCard() {}, showOutroCard() {}, hideOutroCard() {},
+    };
   }
 
   const slotA = container.querySelector('[data-stage-slot="a"]');
@@ -525,9 +724,19 @@ export function createAudioTourStage(container) {
   const bookCta = bookDock?.querySelector('.audio-book-cta');
   const titleCard = container.querySelector('#audio-tour-title-card');
   const titleCardImg = titleCard?.querySelector('.audio-title-card-img');
+  const titleCardCutoutWrap = titleCard?.querySelector('.audio-title-card-hero');
+  const titleCardCutout = titleCard?.querySelector('.audio-title-card-cutout');
   const titleCardKicker = titleCard?.querySelector('.audio-title-card-kicker');
   const titleCardHeading = titleCard?.querySelector('.audio-title-card-heading');
   const titleCardMeta = titleCard?.querySelector('.audio-title-card-meta');
+  const titleCardBadge = titleCard?.querySelector('.audio-title-card-badge');
+  const titleCardBar = titleCard?.querySelector('.audio-title-card-bar-fill');
+  const titleCardSkip = titleCard?.querySelector('[data-title-skip]');
+  const outroCard = container.querySelector('#audio-tour-outro-card');
+  const outroBgImg = outroCard?.querySelector('.audio-outro-card-img');
+  const outroCutoutWrap = outroCard?.querySelector('.audio-outro-card-hero');
+  const outroCutout = outroCard?.querySelector('.audio-outro-card-cutout');
+  const outroBody = outroCard?.querySelector('.audio-outro-card-body');
 
   let activeSlot = 0; // 0 = A, 1 = B
   let currentSrc = '';
@@ -542,6 +751,33 @@ export function createAudioTourStage(container) {
   let bookSwapTimer = 0;
   let bookToken = 0;
   let titleCardHideTimer = 0;
+  let outroCardHideTimer = 0;
+  let titleSkipHandler = null;
+  let outroHandlers = null;
+
+  titleCardSkip?.addEventListener('click', () => {
+    titleSkipHandler?.();
+  });
+
+  outroCard?.addEventListener('click', event => {
+    const startBtn = event.target.closest('[data-outro-start-tour]');
+    if (startBtn) {
+      outroHandlers?.onStartTour?.(startBtn.dataset.outroStartTour);
+      return;
+    }
+    const actionBtn = event.target.closest('[data-outro-action]');
+    const action = actionBtn?.dataset.outroAction;
+    if (!action) return;
+    if (action === 'replay') outroHandlers?.onReplay?.();
+    else if (action === 'explore') outroHandlers?.onExploreAtlas?.();
+    else if (action === 'cancel-auto') {
+      outroHandlers?.onCancelAutoNext?.();
+      const countdown = outroCard.querySelector('.audio-outro-countdown');
+      if (countdown) countdown.hidden = true;
+    } else if (action === 'share') {
+      outroHandlers?.onShare?.(actionBtn);
+    }
+  });
 
   function clearQueue() {
     queuedCue = null;
@@ -735,19 +971,41 @@ export function createAudioTourStage(container) {
     preloader.src = book.cover;
   }
 
-  function showTitleCard(tour, voice) {
+  function showTitleCard(tour, voice, { durationMs = 4800, onSkip = null } = {}) {
     if (!titleCard || !tour) return;
+    hideOutroCard();
     if (titleCardHideTimer) {
       clearTimeout(titleCardHideTimer);
       titleCardHideTimer = 0;
     }
+    titleSkipHandler = typeof onSkip === 'function' ? onSkip : null;
     const locale = getLocale();
     const fallback = tourFallbackArt[tour.id] || { src: '/src/home-hero-cosmos.webp' };
+    const pres = presentationForTour(tour.id);
     const categoryText = tour.category === 'expansion-story'
       ? tr('Expansion Story', locale)
       : tour.category === 'character-saga'
         ? tr('Character Saga', locale)
         : tr('World Chronicle', locale);
+
+    titleCard.style.setProperty('--tour-accent', pres.accent || '#efc98e');
+    titleCard.style.setProperty('--tour-glow', pres.glow || 'rgba(239, 201, 142, 0.45)');
+    titleCard.style.setProperty('--overture-duration', `${Math.max(1200, durationMs)}ms`);
+    titleCard.dataset.category = tour.category || 'world-chronicle';
+
+    if (pres.cutout && titleCardCutout && titleCardCutoutWrap) {
+      titleCard.dataset.hasCutout = 'true';
+      titleCard.dataset.cutoutLayout = pres.cutoutLayout || 'tall';
+      titleCardCutout.src = pres.cutout;
+      titleCardCutout.alt = pres.cutoutAlt || tr(tour.title, locale);
+      titleCardCutoutWrap.hidden = false;
+    } else {
+      delete titleCard.dataset.hasCutout;
+      delete titleCard.dataset.cutoutLayout;
+      if (titleCardCutout) titleCardCutout.removeAttribute('src');
+      if (titleCardCutoutWrap) titleCardCutoutWrap.hidden = true;
+    }
+
     if (titleCardImg) {
       titleCardImg.src = fallback.src;
       titleCardImg.alt = tr(tour.title, locale);
@@ -758,21 +1016,183 @@ export function createAudioTourStage(container) {
       const parts = [voice?.shortName ? `Narrated by ${voice.shortName}` : '', tour.regionLabel || ''].filter(Boolean);
       titleCardMeta.textContent = parts.join(' · ');
     }
+    if (titleCardBadge) {
+      titleCardBadge.textContent = tr(tour.durationLabel || '', locale);
+      titleCardBadge.hidden = !tour.durationLabel;
+    }
+    if (titleCardSkip) {
+      titleCardSkip.hidden = !titleSkipHandler;
+      titleCardSkip.textContent = `${tr('Skip intro', locale)} ›`;
+    }
+    if (titleCardBar) {
+      titleCardBar.classList.remove('is-running');
+      void titleCardBar.offsetWidth;
+      titleCardBar.classList.add('is-running');
+    }
     container.hidden = false;
     titleCard.hidden = false;
+    titleCard.removeAttribute('aria-hidden');
     titleCard.classList.remove('is-visible');
     void titleCard.offsetWidth;
     requestAnimationFrame(() => titleCard.classList.add('is-visible'));
   }
 
   function hideTitleCard() {
+    titleSkipHandler = null;
     if (!titleCard || titleCard.hidden) return;
     titleCard.classList.remove('is-visible');
+    titleCard.setAttribute('aria-hidden', 'true');
     if (titleCardHideTimer) clearTimeout(titleCardHideTimer);
     titleCardHideTimer = setTimeout(() => {
       titleCardHideTimer = 0;
       if (!titleCard.classList.contains('is-visible')) titleCard.hidden = true;
     }, 1150);
+  }
+
+  function showOutroCard(tour, voice, options = {}) {
+    if (!outroCard || !tour) return;
+    hideTitleCard();
+    if (outroCardHideTimer) {
+      clearTimeout(outroCardHideTimer);
+      outroCardHideTimer = 0;
+    }
+    outroHandlers = options;
+    const locale = getLocale();
+    const fallback = tourFallbackArt[tour.id] || { src: '/src/home-hero-cosmos.webp' };
+    const pres = presentationForTour(tour.id);
+    const categoryText = tour.category === 'expansion-story'
+      ? tr('Expansion Story', locale)
+      : tour.category === 'character-saga'
+        ? tr('Character Saga', locale)
+        : tr('World Chronicle', locale);
+    const nextPicks = Array.isArray(options.nextPicks) ? options.nextPicks : [];
+    const books = Array.isArray(options.books) ? options.books : [];
+    const autoNextMs = Number(options.autoNextMs) || 0;
+    const primaryNext = nextPicks[0] || null;
+    const secondaryNext = nextPicks[1] || null;
+    const allToursHref = options.allToursHref || localizePath('/tours/', locale);
+
+    outroCard.style.setProperty('--tour-accent', pres.accent || '#efc98e');
+    outroCard.style.setProperty('--tour-glow', pres.glow || 'rgba(239, 201, 142, 0.45)');
+    outroCard.style.setProperty('--outro-countdown', `${Math.max(1000, autoNextMs)}ms`);
+    outroCard.dataset.category = tour.category || 'world-chronicle';
+
+    if (outroBgImg) {
+      outroBgImg.src = fallback.src;
+      outroBgImg.alt = '';
+    }
+    if (pres.cutout && outroCutout && outroCutoutWrap) {
+      outroCard.dataset.hasCutout = 'true';
+      outroCard.dataset.cutoutLayout = pres.cutoutLayout || 'tall';
+      outroCutout.src = pres.cutout;
+      outroCutout.alt = pres.cutoutAlt || tr(tour.title, locale);
+      outroCutoutWrap.hidden = false;
+    } else {
+      delete outroCard.dataset.hasCutout;
+      delete outroCard.dataset.cutoutLayout;
+      if (outroCutout) outroCutout.removeAttribute('src');
+      if (outroCutoutWrap) outroCutoutWrap.hidden = true;
+    }
+
+    const nextCardHtml = primaryNext ? `
+      <div class="audio-outro-next">
+        <div class="audio-outro-next-head">
+          <span>${escape(tr(primaryNext.kind === 'continue' ? 'Continue Listening' : 'Up Next', locale))}</span>
+          ${autoNextMs > 0 ? `
+            <span class="audio-outro-countdown">
+              <span>${escape(tr('Auto-playing next…', locale))}</span>
+              <button type="button" class="audio-outro-cancel" data-outro-action="cancel-auto">${escape(tr('Cancel', locale))}</button>
+            </span>
+          ` : ''}
+        </div>
+        <button type="button" class="audio-outro-next-btn" data-outro-start-tour="${escape(primaryNext.tour.id)}">
+          <span class="audio-outro-next-play" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M4.5 2.75 13 8l-8.5 5.25Z"/></svg>
+          </span>
+          <span class="audio-outro-next-text">
+            <strong>${escape(tr(primaryNext.tour.title, locale))}</strong>
+            <span>${escape(tr(primaryNext.tour.durationLabel, locale))} · ${escape(tr(primaryNext.tour.regionLabel, locale))}</span>
+          </span>
+          ${autoNextMs > 0 ? '<span class="audio-outro-next-progress" aria-hidden="true"><i></i></span>' : ''}
+        </button>
+        ${secondaryNext ? `
+          <button type="button" class="audio-outro-alt-btn" data-outro-start-tour="${escape(secondaryNext.tour.id)}">
+            <span>${escape(tr('Or listen to', locale))}: <strong>${escape(tr(secondaryNext.tour.title, locale))}</strong></span>
+            <span aria-hidden="true">›</span>
+          </button>
+        ` : ''}
+      </div>
+    ` : '';
+
+    const booksHtml = books.length ? `
+      <div class="audio-outro-books">
+        <p class="audio-outro-books-label">${escape(tr('Continue the Lore · Companion Books', locale))}</p>
+        <div class="audio-outro-books-row">
+          ${books.map(book => {
+            const audible = audibleListing(book, locale);
+            return `
+              <div class="audio-outro-book">
+                <img src="${escape(book.cover)}" alt="${escape(book.title)}" loading="lazy" width="42" height="60">
+                <div class="audio-outro-book-meta">
+                  <strong>${escape(book.title)}</strong>
+                  <div class="audio-outro-book-links">
+                    <a href="${escape(book.href)}" target="_blank" rel="noopener">${escape(tr('Library', locale))} ↗</a>
+                    ${audible ? `<a class="is-audible" href="${escape(audible.url)}" target="_blank" rel="sponsored noopener noreferrer">Audible ↗</a>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    if (outroBody) {
+      const voicePart = voice?.shortName ? `Narrated by ${voice.shortName}` : '';
+      const metaParts = [tr(tour.durationLabel, locale), voicePart].filter(Boolean).join(' · ');
+      outroBody.innerHTML = `
+        <p class="audio-outro-kicker">
+          <span class="audio-outro-check" aria-hidden="true">✓</span>
+          ${escape(tr('Tour Complete', locale))} · ${escape(categoryText)}
+        </p>
+        <h2 class="audio-outro-heading">${escape(tr(tour.title, locale))}</h2>
+        <p class="audio-outro-epilogue">${escape(pres.epilogue)}</p>
+        <p class="audio-outro-meta">${escape(metaParts)}</p>
+        ${nextCardHtml}
+        ${booksHtml}
+        <div class="audio-outro-actions">
+          <button type="button" class="audio-outro-btn audio-outro-btn--primary" data-outro-action="replay">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6.5A5 5 0 1 1 4.5 11.4"/><path d="M3 3.2v3.6h3.6"/></svg>
+            ${escape(tr('Replay Tour', locale))}
+          </button>
+          <button type="button" class="audio-outro-btn" data-outro-action="share">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="3.5" r="1.75"/><circle cx="4" cy="8" r="1.75"/><circle cx="12" cy="12.5" r="1.75"/><path d="m5.6 7.1 4.8-2.7M5.6 8.9l4.8 2.7"/></svg>
+            <span>${escape(tr('Share Tour', locale))}</span>
+          </button>
+          <a class="audio-outro-btn" href="${escape(allToursHref)}">${escape(tr('All Audio Tours', locale))}</a>
+          <button type="button" class="audio-outro-btn" data-outro-action="explore">${escape(tr('Explore Atlas', locale))}</button>
+        </div>
+      `;
+    }
+
+    container.hidden = false;
+    outroCard.hidden = false;
+    outroCard.removeAttribute('aria-hidden');
+    outroCard.classList.remove('is-visible');
+    void outroCard.offsetWidth;
+    requestAnimationFrame(() => outroCard.classList.add('is-visible'));
+  }
+
+  function hideOutroCard() {
+    outroHandlers = null;
+    if (!outroCard || outroCard.hidden) return;
+    outroCard.classList.remove('is-visible');
+    outroCard.setAttribute('aria-hidden', 'true');
+    if (outroCardHideTimer) clearTimeout(outroCardHideTimer);
+    outroCardHideTimer = setTimeout(() => {
+      outroCardHideTimer = 0;
+      if (!outroCard.classList.contains('is-visible')) outroCard.hidden = true;
+    }, 650);
   }
 
   function hide() {
@@ -783,9 +1203,15 @@ export function createAudioTourStage(container) {
 
   function clear() {
     clearQueue();
+    titleSkipHandler = null;
+    outroHandlers = null;
     if (titleCardHideTimer) {
       clearTimeout(titleCardHideTimer);
       titleCardHideTimer = 0;
+    }
+    if (outroCardHideTimer) {
+      clearTimeout(outroCardHideTimer);
+      outroCardHideTimer = 0;
     }
     if (bookSwapTimer) {
       clearTimeout(bookSwapTimer);
@@ -806,6 +1232,10 @@ export function createAudioTourStage(container) {
       titleCard.classList.remove('is-visible');
       titleCard.hidden = true;
     }
+    if (outroCard) {
+      outroCard.classList.remove('is-visible');
+      outroCard.hidden = true;
+    }
     if (bookDock) {
       bookDock.classList.remove('is-visible');
       bookDock.hidden = true;
@@ -813,5 +1243,5 @@ export function createAudioTourStage(container) {
     container.hidden = true;
   }
 
-  return { show, hide, clear, setPaused, setBook, showTitleCard, hideTitleCard };
+  return { show, hide, clear, setPaused, setBook, showTitleCard, hideTitleCard, showOutroCard, hideOutroCard };
 }
