@@ -12,7 +12,23 @@ routes = [
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["!/src/*", "!/brand/*", "!/covers/*", "!/social/*", "/src/*.mp3"]
+run_worker_first = [
+  "/*",
+  "!/src/*.webp",
+  "!/src/*.css",
+  "!/src/*.js",
+  "!/src/*.mp4",
+  "!/src/*.webm",
+  "!/src/i18n/*",
+  "!/src/lore/*",
+  "!/src/community/*",
+  "!/src/digital/*",
+  "!/src/audio-tours/art/*",
+  "!/src/audio-tours/titles/*",
+  "!/brand/*",
+  "!/covers/*",
+  "!/social/*"
+]
 
 [triggers]
 # Twice daily (UTC): 09:00 Atlas Region Spotlight, 18:00 Audio Tour Spotlight
