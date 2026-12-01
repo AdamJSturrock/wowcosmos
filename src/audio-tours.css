@@ -93,13 +93,17 @@
 }
 
 #audio-tours-panel {
+  --scrollbar-thumb: var(--chrome-scroll);
+  --scrollbar-track: transparent;
   position: absolute;
   z-index: 6;
   left: 25px;
   bottom: calc(var(--map-title-clearance, 210px) + 14px);
   width: min(440px, calc(100% - 50px));
-  max-height: min(58vh, calc(100% - var(--map-title-clearance, 210px) - 86px));
-  overflow: auto;
+  max-height: min(58dvh, calc(100% - var(--map-title-clearance, 210px) - 86px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   contain: layout style;
   padding: 16px 18px 18px;
@@ -108,8 +112,27 @@
   background: linear-gradient(155deg, #211b31f5, #14101ef7 68%);
   color: var(--chrome-text);
   box-shadow: 0 22px 54px #06030ec9;
-  scrollbar-color: var(--chrome-scroll) var(--chrome-ink);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  #audio-tours-panel {
+    scrollbar-width: auto;
+  }
+
+  #audio-tours-panel::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  #audio-tours-panel::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  #audio-tours-panel::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
 .audio-tours-header {
@@ -309,9 +332,8 @@
 }
 
 #audio-tours-panel[data-mode="minified"] {
-  width: min(370px, calc(100% - 50px));
-  padding: 10px 13px 11px;
-  overflow: visible;
+  width: min(404px, calc(100% - 44px));
+  padding: 11px 14px 13px;
   border-color: #efc98e4d;
   box-shadow: 0 16px 40px #06030ed0, 0 0 0 1px #efc98e14;
 }
@@ -421,7 +443,8 @@
 }
 
 .audio-tour-speed {
-  min-width: 46px;
+  min-width: 44px;
+  padding: 5px 8px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -538,6 +561,8 @@
 
 .audio-tour-scrubber {
   width: 100%;
+  min-height: 28px;
+  touch-action: pan-x;
   accent-color: #efc98e;
   cursor: pointer;
 }
@@ -545,8 +570,9 @@
 .audio-tour-controls {
   display: flex;
   flex-wrap: wrap;
+  flex-wrap: balance;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .audio-tour-controls button {
@@ -791,8 +817,6 @@
 @media (max-width: 680px) {
   #audio-tours-open { min-width: 40px; padding-inline: 8px; }
   #audio-tours-open span { display: none; }
-  #audio-tours-panel { left: 10px; top: 54px; bottom: auto; width: calc(100% - 20px); max-height: 52vh; }
-  #audio-tours-panel[data-mode="minified"] { width: calc(100% - 20px); }
   #audio-tour-beacon { top: 58px; font-size: 11px; padding: 6px 11px; }
   .audio-tour-beacon-title { display: none; }
 }
@@ -1305,7 +1329,7 @@ html[data-audio-tour-launching="true"] .workspace :is(
 .workspace[data-audio-tour-immersive] #audio-tours-panel {
   bottom: 22px;
   left: 22px;
-  max-height: min(64vh, calc(100% - 44px));
+  max-height: min(72dvh, calc(100% - 44px));
 }
 
 html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-button,
@@ -1432,16 +1456,83 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   color: var(--chrome-muted);
 }
 
-/* ── Mobile Immersive Audio Tour Layout ── */
+/* ── Mobile Audio Tour Picker & Immersive Player Layout ── */
 @media (max-width: 780px) {
+  #audio-tours-panel {
+    top: 62px;
+    right: 10px;
+    bottom: auto;
+    left: 10px;
+    width: auto;
+    max-height: calc(100dvh - 76px - env(safe-area-inset-bottom, 0px));
+    padding: 14px 14px 16px;
+  }
+
+  #audio-tours-panel[data-mode="minified"] {
+    width: auto;
+  }
+
   .workspace[data-audio-tour-immersive] #audio-tours-panel {
+    top: auto;
     left: 10px;
     right: 10px;
-    bottom: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
     width: auto;
-    padding: 10px 12px 11px;
-    max-height: 52vh;
+    padding: 10px 12px 12px;
+    max-height: min(48dvh, calc(100% - 76px));
     border-radius: 12px;
+  }
+
+  .workspace[data-audio-tour-immersive] #audio-tours-panel:is([data-mode="expanded"], :has(.audio-tour-upnext:not([hidden]))) {
+    max-height: min(64dvh, calc(100% - 76px));
+  }
+
+  #audio-tours-panel .audio-tour-player-top {
+    gap: 6px;
+  }
+
+  #audio-tours-panel .audio-tour-progress {
+    min-width: 0;
+    font-size: 10px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #audio-tours-panel :is(.audio-tour-back, .audio-tour-expand) {
+    min-height: 36px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    flex: none;
+  }
+
+  #audio-tours-panel .atlas-header-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .workspace[data-audio-tour-immersive] .audio-tour-scrubber {
+    min-height: 34px;
+  }
+
+  .workspace[data-audio-tour-immersive] .audio-tour-controls {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .workspace[data-audio-tour-immersive] .audio-tour-controls button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 4px;
+  }
+
+  .workspace[data-audio-tour-immersive] .audio-tour-controls .audio-tour-play-btn {
+    flex: 1.35 1 0;
+    min-width: 44px;
   }
 
   .workspace[data-audio-tour-immersive] #audio-tours-panel[data-mode="minified"] .audio-tour-volume-row {
@@ -1460,6 +1551,15 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
     font-size: 14px;
   }
 
+  .workspace[data-audio-tour-immersive] .atlas-cinematic-brand {
+    top: 12px;
+    left: 12px;
+  }
+
+  .workspace[data-audio-tour-immersive] .atlas-cinematic-brand img {
+    width: 92px;
+  }
+
   html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-button,
   .workspace[data-audio-tour-immersive] .atlas-store.atlas-header-button {
     top: 12px;
@@ -1469,7 +1569,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   .workspace[data-audio-tour-immersive] .audio-tour-stage {
     align-items: flex-start;
     justify-content: flex-end;
-    padding: 54px 12px 12px;
+    padding: 14px 12px 12px;
   }
 
   .workspace[data-audio-tour-immersive] .audio-stage-frame,
@@ -1491,6 +1591,10 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   }
 }
 
+#audio-tours-panel[data-volume-readonly="true"] .audio-tour-volume-row {
+  display: none;
+}
+
 
 /* ── End-of-Tour Companion Book Recommendations ── */
 .audio-upnext-books-head {
@@ -1504,15 +1608,15 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
 
 .audio-upnext-books {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 7px;
 }
 
 .audio-upnext-book {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: 10px;
+  padding: 7px 9px;
   border: 1px solid var(--chrome-subtle-edge);
   border-radius: 8px;
   background: #1b142ad9;
@@ -1535,20 +1639,22 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   box-shadow: 0 3px 8px #05020ab5;
 }
 
-.audio-upnext-book span {
+.audio-upnext-book > span {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .audio-upnext-book strong {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.25;
   color: #fff3dd;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   overflow: hidden;
 }
 
@@ -1557,10 +1663,4 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   font-size: 10px;
   font-weight: 700;
   color: #ffd894;
-}
-
-@media (max-width: 480px) {
-  .audio-upnext-books {
-    grid-template-columns: 1fr;
-  }
 }

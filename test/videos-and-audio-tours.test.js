@@ -459,3 +459,75 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
     globalThis.localStorage = origLocalStorage;
   }
 });
+
+test('audio tours CSS keeps minified panel vertically scrollable, pins mobile immersive player to bottom, and handles read-only iOS volume', () => {
+  const css = readFileSync(new URL('../src/audio-tours.css', import.meta.url), 'utf8');
+  const minifiedBlock = css.match(/#audio-tours-panel\[data-mode="minified"\]\s*\{[^}]*\}/)?.[0] || '';
+  assert.ok(minifiedBlock.length > 0);
+  assert.doesNotMatch(minifiedBlock, /overflow\s*:\s*visible/, 'minified panel must scroll vertically rather than spilling content');
+  assert.match(css, /#audio-tours-panel\s*\{[^}]*overflow-y:\s*auto/);
+  assert.match(css, /\.workspace\[data-audio-tour-immersive\]\s+#audio-tours-panel\s*\{[^}]*top:\s*auto/);
+  assert.match(css, /\.audio-upnext-book\s*>\s*span\s*\{/, 'book meta stack must target direct child span so link row stays horizontal');
+
+  // Simulate iOS Safari where HTMLMediaElement.volume is read-only at 1.0 and AudioContext is absent
+  const origAudio = globalThis.Audio;
+  const origAudioContext = globalThis.AudioContext;
+  const origWebkitAudioContext = globalThis.webkitAudioContext;
+  const created = [];
+  class ReadOnlyVolumeAudio {
+    constructor() {
+      this._volume = 1;
+      this.muted = false;
+      this.paused = true;
+      this.ended = false;
+      this.currentTime = 0;
+      this.duration = 40;
+      this.playbackRate = 1;
+      this.src = '';
+      this._listeners = new Map();
+      created.push(this);
+    }
+    get volume() { return 1; }
+    set volume(_v) { /* iOS Safari ignores volume writes */ }
+    addEventListener(name, fn) { this._listeners.set(name, fn); }
+    removeAttribute(attr) { if (attr === 'src') this.src = ''; }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const makeEl = () => ({
+    hidden: false, disabled: false, value: '100', min: '0', max: '100', checked: true,
+    textContent: '', innerHTML: '', dataset: {},
+    style: { setProperty() {}, getPropertyValue() { return ''; } },
+    setAttribute() {}, getAttribute() { return null; },
+    addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+  });
+  const selectors = new Map([
+    ['.audio-tours-picker', makeEl()], ['.audio-tours-player', makeEl()], ['.audio-tours-tabs', makeEl()],
+    ['.audio-tours-list', makeEl()], ['.audio-tours-voice', makeEl()], ['.audio-tour-title', makeEl()],
+    ['.audio-tour-narrator', makeEl()], ['.audio-tour-progress', makeEl()], ['.audio-tour-stop-era', makeEl()],
+    ['.audio-tour-stop-title', makeEl()], ['.audio-tour-stop-place', makeEl()], ['.audio-tour-stops', makeEl()],
+    ['.audio-tour-captions', makeEl()], ['[data-audio-tour="prev"]', makeEl()], ['[data-audio-tour="play"]', makeEl()],
+    ['[data-audio-tour="next"]', makeEl()], ['[data-audio-tour="speed"]', makeEl()], ['[data-audio-tour="toggle-music"]', makeEl()],
+    ['[data-audio-tour="toggle-mute"]', makeEl()], ['.audio-tour-volume', makeEl()], ['.audio-tour-volume-value', makeEl()],
+    ['[data-audio-tour="toggle-details"]', makeEl()], ['.audio-tour-details', makeEl()], ['.audio-tour-scrubber', makeEl()],
+    ['.audio-tour-current', makeEl()], ['.audio-tour-duration', makeEl()], ['.audio-tour-status', makeEl()],
+  ]);
+  const panel = { ...makeEl(), querySelector: sel => selectors.get(sel) || null };
+
+  globalThis.Audio = ReadOnlyVolumeAudio;
+  globalThis.AudioContext = undefined;
+  globalThis.webkitAudioContext = undefined;
+  try {
+    const controller = createAudioTours({ panel });
+    assert.equal(panel.dataset.volumeReadonly, 'true');
+    const [, themeAudio] = created;
+    // Starting on chapter 2 (no overture) must pause un-duckable theme bed instead of drowning narration at 100%
+    controller.startTour('arthas-menethil', audioTours.find(t => t.id === 'arthas-menethil').stops[1].id, { autoplay: true });
+    assert.equal(themeAudio.paused, true);
+    controller.stop();
+  } finally {
+    globalThis.Audio = origAudio;
+    globalThis.AudioContext = origAudioContext;
+    globalThis.webkitAudioContext = origWebkitAudioContext;
+  }
+});

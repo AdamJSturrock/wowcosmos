@@ -140,6 +140,52 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   const themeAudio = new Audio();
   themeAudio.loop = true;
   themeAudio.preload = 'metadata';
+  // iOS/iPadOS Safari keeps HTMLMediaElement.volume read-only at 1.0.
+  const volumeReadOnly = (() => {
+    try {
+      const prev = themeAudio.volume;
+      themeAudio.volume = 0.5;
+      const stuck = themeAudio.volume === 1;
+      themeAudio.volume = prev;
+      return stuck;
+    } catch {
+      return false;
+    }
+  })();
+  if (volumeReadOnly && panel?.dataset) {
+    panel.dataset.volumeReadonly = 'true';
+  }
+  let themeAudioCtx = null;
+  let themeGainNode = null;
+  let themeGainFailed = false;
+
+  function ensureThemeGain() {
+    if (!volumeReadOnly || themeGainFailed) return null;
+    if (themeGainNode) {
+      if (themeAudioCtx?.state === 'suspended') themeAudioCtx.resume?.().catch(() => {});
+      return themeGainNode;
+    }
+    const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioCtx) {
+      themeGainFailed = true;
+      return null;
+    }
+    try {
+      if (globalThis.navigator?.audioSession && 'type' in globalThis.navigator.audioSession) {
+        globalThis.navigator.audioSession.type = 'playback';
+      }
+      themeAudioCtx = new AudioCtx();
+      const source = themeAudioCtx.createMediaElementSource(themeAudio);
+      themeGainNode = themeAudioCtx.createGain();
+      source.connect(themeGainNode);
+      themeGainNode.connect(themeAudioCtx.destination);
+      if (themeAudioCtx.state === 'suspended') themeAudioCtx.resume?.().catch(() => {});
+      return themeGainNode;
+    } catch {
+      themeGainFailed = true;
+      return null;
+    }
+  }
 
   let open = false;
   let activeCategory = 'all';
@@ -203,7 +249,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
 
   function setThemeBaseVolume(level) {
     themeBaseVolume = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
-    themeAudio.volume = Math.max(0, Math.min(1, themeBaseVolume * volume));
+    const effective = Math.max(0, Math.min(1, themeBaseVolume * volume));
+    if (volumeReadOnly && themeGainNode) {
+      themeGainNode.gain.value = effective;
+    }
+    themeAudio.volume = effective;
   }
 
   function applyVolume(next, { persist = true } = {}) {
@@ -212,7 +262,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (volume > 0) lastNonZeroVolume = volume;
     audio.volume = volume;
     audio.muted = volume === 0;
-    themeAudio.volume = Math.max(0, Math.min(1, themeBaseVolume * volume));
+    const effectiveTheme = Math.max(0, Math.min(1, themeBaseVolume * volume));
+    if (volumeReadOnly && themeGainNode) {
+      themeGainNode.gain.value = effectiveTheme;
+    }
+    themeAudio.volume = effectiveTheme;
     themeAudio.muted = volume === 0;
 
     const pct = Math.round(volume * 100);
@@ -744,12 +798,17 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     statusEl.textContent = '';
     audio.playbackRate = SPEED_OPTIONS[speedIndex];
     if (musicEnabled && activeTour?.theme && ensureThemeLoaded(activeTour)) {
-      musicPhase = 'bed';
-      if (themeAudio.paused) {
-        setThemeBaseVolume(0);
-        themeAudio.play().catch(() => {});
+      const canDuck = !volumeReadOnly || Boolean(ensureThemeGain());
+      if (canDuck) {
+        musicPhase = 'bed';
+        if (themeAudio.paused) {
+          setThemeBaseVolume(0);
+          themeAudio.play().catch(() => {});
+        }
+        fadeThemeVolume(THEME_BED_VOL, 1200);
+      } else {
+        stopTheme();
       }
-      fadeThemeVolume(THEME_BED_VOL, 1200);
     } else {
       stopTheme();
     }
@@ -880,6 +939,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
 
     const canPlayTheme = musicEnabled && activeTour.theme && ensureThemeLoaded(activeTour);
     if (canPlayTheme && withIntro) {
+      if (volumeReadOnly) ensureThemeGain();
       musicPhase = 'intro';
       themeAudio.currentTime = 0;
       setThemeBaseVolume(0);
@@ -1055,10 +1115,13 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
           stopTheme();
         }
       } else if (!audio.paused && !audio.ended && activeTour?.theme && ensureThemeLoaded(activeTour)) {
-        musicPhase = 'bed';
-        setThemeBaseVolume(0);
-        themeAudio.play().catch(() => {});
-        fadeThemeVolume(THEME_BED_VOL, 800);
+        const canDuck = !volumeReadOnly || Boolean(ensureThemeGain());
+        if (canDuck) {
+          musicPhase = 'bed';
+          setThemeBaseVolume(0);
+          themeAudio.play().catch(() => {});
+          fadeThemeVolume(THEME_BED_VOL, 800);
+        }
       }
       updateMusicButton();
     } else if (action === 'toggle-auto') {
