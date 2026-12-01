@@ -7,6 +7,7 @@ import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
 import { createUnknownNetherBodies, outlandBlueBody, outlandBlueId } from './nether-worlds.js';
 import { azerothSunEntry, isCelestialDestination, twistingNetherEntry } from './celestial-catalog.js';
 import { createCelestialDetail } from './celestial-detail.js';
+import { createSightingMarkers } from './celestial-sightings-markers.js';
 import { addWorldsComets, cometLayout } from './worlds-comets.js';
 import { drawMardumSighting, drawWorldsSky } from './worlds-sky.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
@@ -613,6 +614,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const netherAtmosphere = document.createElement('div');
   netherAtmosphere.className = 'worlds-nether-art';
   const detail = createCelestialDetail(element, markSelection, { focus: true });
+  const detailSurface = detail.element.querySelector('.celestial-surface');
+  const detailSightingMarkers = createSightingMarkers(detailSurface, {
+    onCollect: (id, trigger) => sightings.collect(id, trigger),
+    headerInset: false,
+  });
   const inspectorLore = detail.element.querySelector('.celestial-lore');
   const moonPath = /\/moon\/(white-lady|blue-child)$/;
   const distantPath = /\/world\/([a-z0-9-]+)$/;
@@ -989,6 +995,28 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     return available.has('outland') && available.has('draenor');
   }
 
+  function updateDetailSighting() {
+    const id = detail.id;
+    const canShow = Boolean(id && everdrifterAvailable && !cinematic && !detail.element.hidden && detail.element.hasAttribute('data-has-visual'));
+    const width = detailSurface.clientWidth;
+    const height = detailSurface.clientHeight;
+    const ship = canShow ? sightings?.shipAt?.(id) : undefined;
+    if (ship && width && height) {
+      detailSightingMarkers.update({
+        sighting: ship,
+        anchor: id,
+        position: [width * .84, height * .19],
+        width,
+        height,
+        size: Math.min(width, height) * .2,
+        visible: true,
+      });
+    } else {
+      detailSightingMarkers.update({ width, height, visible: canShow });
+    }
+  }
+  sightings?.subscribe?.(updateDetailSighting);
+
   function markSelection(id) {
     const isEverdrifter = id === everdrifter.id;
     detail.element.toggleAttribute('data-everdrifter', isEverdrifter);
@@ -1001,6 +1029,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       button.setAttribute('aria-pressed', String(name === id));
       button.toggleAttribute('data-comparison', related && name !== id && ['pale-lady', outlandBlueId].includes(name));
     }
+    if (id && !isEverdrifter && everdrifterAvailable && !cinematic) {
+      sightings?.arrive?.(id, detail.element.querySelector('.celestial-close'));
+    }
+    updateDetailSighting();
+    if (id) requestAnimationFrame(updateDetailSighting);
     if (positions) paintConnections();
     syncMotion();
   }
@@ -1232,6 +1265,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   }).catch(() => {}));
   const observer = new ResizeObserver(resize);
   observer.observe(element);
+  const detailSurfaceObserver = new ResizeObserver(updateDetailSighting);
+  detailSurfaceObserver.observe(detailSurface);
   const pointers = new Map();
   let cameraFrame;
   let suppressClick = false;
@@ -1437,6 +1472,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       refreshBrowser();
       resize();
       syncInspector(cinematic || element.hidden ? '' : atlasRoute());
+      updateDetailSighting();
     },
   };
 }

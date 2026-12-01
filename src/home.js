@@ -311,7 +311,7 @@ if (continuityBar) {
   if (!dismissed) {
     const resumeMap = readJson('wowcosmos-audio-resume-v1');
     const achData = readJson('wowcosmos-achievements-v1');
-    const sightingsData = readJson('wowcosmos-sightings-v2') || readJson('wowcosmos-sightings-v1');
+    const sightingsData = readJson('wowcosmos-sightings-v3');
 
     const resumeEntries = resumeMap && typeof resumeMap === 'object'
       ? Object.entries(resumeMap).filter(([, idx]) => Number.isInteger(idx) && idx >= 0)

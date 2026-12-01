@@ -238,18 +238,60 @@
 .collection-slot {
   position: relative;
   display: grid;
+  grid-template-rows: auto minmax(56px, 1fr) auto;
   justify-items: center;
-  align-content: space-between;
+  align-items: center;
+  gap: 4px;
   width: 100%;
   height: 100%;
-  min-height: 105px;
-  padding: 7px 5px 9px;
+  min-height: 112px;
+  padding: 7px 5px 8px;
   border: 1px solid #8b709c55;
   border-radius: 8px;
   background: radial-gradient(ellipse at 50% 48%, #302442, #1c1628 72%);
   color: var(--book-muted);
   text-align: center;
   cursor: pointer;
+}
+
+.collection-tier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid #9681b070;
+  border-radius: 999px;
+  background: #231932;
+  color: #e6d7f5;
+  font: 750 9px/1.15 var(--sans);
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.collection-tier[data-difficulty='easy'] {
+  border-color: #69c99d66;
+  background: #173129;
+  color: #a9f0cd;
+}
+
+.collection-tier[data-difficulty='medium'] {
+  border-color: #e6b86870;
+  background: #332615;
+  color: #fae0a5;
+}
+
+.collection-tier[data-difficulty='hard'] {
+  border-color: #e37d9878;
+  background: #361926;
+  color: #ffc1d0;
+}
+
+.collection-tier[data-difficulty='special'] {
+  border-color: #f0d08a80;
+  background: linear-gradient(135deg, #3c2a4e, #362916);
+  color: #ffecbd;
 }
 
 .collection-slot:not([data-found]):is(:hover, :focus-visible, [aria-pressed="true"]) {
@@ -309,8 +351,7 @@
   object-fit: contain;
 }
 
-.collection-slot .collection-art { height: 63px; }
-.collection-slot:not([data-found]) { align-content: center; }
+.collection-slot .collection-art { height: 60px; }
 .collection-slot:not([data-found]) .collection-art img {
   opacity: .66;
   filter: brightness(0) invert(.43) sepia(.25) saturate(1.35) hue-rotate(219deg) drop-shadow(0 0 3px #a88adf42);
@@ -344,6 +385,26 @@
 
 .collection-detail-art > svg { width: 74px; height: 74px; color: #a587bd; }
 .collection-detail-art .collection-art img { filter: drop-shadow(0 6px 7px #09060ec5); }
+
+.collection-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  margin-bottom: 6px;
+}
+
+.collection-detail-meta .collection-tier {
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+.collection-scope {
+  color: var(--book-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+}
 
 .collection-category,
 .collection-achievement p,

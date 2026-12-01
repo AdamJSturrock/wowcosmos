@@ -1,4 +1,5 @@
 import { getLocale, tr } from './i18n.js';
+import { sightingDifficulties } from './celestial-sightings-data.js';
 
 const collectionUi = {
   fr: {
@@ -7,8 +8,16 @@ const collectionUi = {
     'Can you find them all?': 'Pouvez-vous tous les trouver ?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Résolvez les indices et explorez les mondes qu’ils désignent. Les vaisseaux retrouvés se rassemblent près d’Azeroth.',
     Sightings: 'Observations',
-    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Les vaisseaux restent sur les mêmes mondes à travers les époques.',
-    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Sélectionnez une silhouette pour obtenir un indice. Explorez son monde ou observez le ciel pour découvrir l’observation.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Huit vaisseaux se cachent dans le cosmos (3 Faciles, 2 Moyens, 3 Difficiles), tandis qu’Uluu et le Vindicaar gardent leur emplacement fixe.',
+    'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Sélectionnez une silhouette pour obtenir un indice. Explorez son monde, sa lune, sa comète ou son royaume lointain pour découvrir l’observation.',
+    Easy: 'Facile',
+    Medium: 'Moyen',
+    Hard: 'Difficile',
+    'Special · Fixed': 'Spécial · Fixe',
+    'Major world': 'Monde majeur',
+    'Plane, rift, moon or Pantheon': 'Plan, faille, lune ou Panthéon',
+    'Distant world, comet or invasion point': 'Monde lointain, comète ou point d’invasion',
+    'Fixed location': 'Emplacement fixe',
     'Achievement unlocked': 'Haut fait débloqué',
     Achievements: 'Hauts faits',
     'Keeper of the Starways': 'Gardien des routes stellaires',
@@ -34,7 +43,7 @@ const collectionUi = {
     'Hunt restarted. No sightings recorded.': 'Chasse réinitialisée. Aucune observation enregistrée.',
     'Previous sightings restored.': 'Observations précédentes restaurées.',
     countLabel: (n, total) => `Collections, ${n} sur ${total} enregistrées`,
-    clueFor: n => `Afficher l’indice de l’observation ${n}`,
+    clueFor: (n, tier) => tier ? `Afficher l’indice de l’observation ${n} (${tier})` : `Afficher l’indice de l’observation ${n}`,
     openIn: name => `Ouvrir ${name} dans les Collections`,
     recorded: (name, n, total) => `${name} enregistré. ${n} sur ${total} observations trouvées.`,
   },
@@ -44,8 +53,16 @@ const collectionUi = {
     'Can you find them all?': '¿Puedes encontrarlos todos?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Resuelve las pistas y explora los mundos que señalan. Las naves recuperadas se reúnen junto a Azeroth.',
     Sightings: 'Avistamientos',
-    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Busca en The Burning Crusade o cualquier expansión posterior. Las naves permanecen en los mismos mundos a través de las épocas.',
-    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Selecciona cualquier silueta para obtener una pista. Explora su mundo u observa el cielo para descubrir el avistamiento.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Busca en The Burning Crusade o cualquier expansión posterior. Ocho naves se esconden por el cosmos (3 Fáciles, 2 Medias, 3 Difíciles), mientras que Uluu y el Vindicaar permanecen en sus lugares fijos.',
+    'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Selecciona cualquier silueta para obtener una pista. Explora su mundo, luna, cometa o reino lejano para descubrir el avistamiento.',
+    Easy: 'Fácil',
+    Medium: 'Medio',
+    Hard: 'Difícil',
+    'Special · Fixed': 'Especial · Fijo',
+    'Major world': 'Mundo principal',
+    'Plane, rift, moon or Pantheon': 'Plano, falla, luna o Panteón',
+    'Distant world, comet or invasion point': 'Mundo lejano, cometa o punto de invasión',
+    'Fixed location': 'Ubicación fija',
     'Achievement unlocked': 'Logro desbloqueado',
     Achievements: 'Logros',
     'Keeper of the Starways': 'Guardián de las rutas estelares',
@@ -71,7 +88,7 @@ const collectionUi = {
     'Hunt restarted. No sightings recorded.': 'Caza reiniciada. Ningún avistamiento registrado.',
     'Previous sightings restored.': 'Avistamientos anteriores restaurados.',
     countLabel: (n, total) => `Colecciones, ${n} de ${total} registrados`,
-    clueFor: n => `Mostrar pista del avistamiento ${n}`,
+    clueFor: (n, tier) => tier ? `Mostrar pista del avistamiento ${n} (${tier})` : `Mostrar pista del avistamiento ${n}`,
     openIn: name => `Abrir ${name} en Colecciones`,
     recorded: (name, n, total) => `${name} registrado. ${n} de ${total} avistamientos encontrados.`,
   },
@@ -81,8 +98,16 @@ const collectionUi = {
     'Can you find them all?': 'Kannst du alle finden?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Löse Hinweise und erkunde die Welten, auf die sie deuten. Gefundene Schiffe versammeln sich neben Azeroth.',
     Sightings: 'Sichtungen',
-    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Schiffe bleiben über alle Ären hinweg bei denselben Welten.',
-    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Wähle eine Silhouette für einen Hinweis. Erkunde ihre Welt oder beobachte den Himmel.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Acht Raumschiffe verstecken sich im Kosmos (3 Leicht, 2 Mittel, 3 Schwer), während Uluu und die Vindikaar an ihren festen Orten bleiben.',
+    'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Wähle eine Silhouette für einen Hinweis. Erkunde ihre Welt, ihren Mond, Kometen oder ein fernes Reich.',
+    Easy: 'Leicht',
+    Medium: 'Mittel',
+    Hard: 'Schwer',
+    'Special · Fixed': 'Spezial · Fest',
+    'Major world': 'Hauptwelt',
+    'Plane, rift, moon or Pantheon': 'Ebene, Riss, Mond oder Pantheon',
+    'Distant world, comet or invasion point': 'Ferne Welt, Komet oder Invasionspunkt',
+    'Fixed location': 'Fester Ort',
     'Achievement unlocked': 'Erfolg freigeschaltet',
     Achievements: 'Erfolge',
     'Keeper of the Starways': 'Hüter der Sternenpfade',
@@ -108,7 +133,7 @@ const collectionUi = {
     'Hunt restarted. No sightings recorded.': 'Jagd neu gestartet. Keine Sichtungen aufgezeichnet.',
     'Previous sightings restored.': 'Vorherige Sichtungen wiederhergestellt.',
     countLabel: (n, total) => `Sammlungen, ${n} von ${total} aufgezeichnet`,
-    clueFor: n => `Hinweis für Sichtung ${n} anzeigen`,
+    clueFor: (n, tier) => tier ? `Hinweis für Sichtung ${n} anzeigen (${tier})` : `Hinweis für Sichtung ${n} anzeigen`,
     openIn: name => `${name} in Sammlungen öffnen`,
     recorded: (name, n, total) => `${name} aufgezeichnet. ${n} von ${total} Sichtungen gefunden.`,
   },
@@ -117,9 +142,17 @@ const collectionUi = {
     'Close collections': 'Chiudi collezioni',
     'Can you find them all?': 'Riesci a trovarle tutte?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Risolvi gli indizi ed esplora i mondi indicati. Le navi recuperate si radunano accanto ad Azeroth.',
-    Sightings: 'Avvistamenti',
-    'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Le navi restano sugli stessi mondi attraverso le epoche.',
-    'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Seleziona una sagoma per un indizio. Esplora il suo mondo o osserva il cielo.',
+    Sightings: 'Avistamenti',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Otto astronavi si nascondono nel cosmo (3 Facili, 2 Medie, 3 Difficili), mentre Uluu e la Vindicaar restano nei loro luoghi fissi.',
+    'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Seleziona una sagoma per un indizio. Esplora il suo mondo, luna, cometa o reame lontano per scoprire l’avvistamento.',
+    Easy: 'Facile',
+    Medium: 'Medio',
+    Hard: 'Difficile',
+    'Special · Fixed': 'Speciale · Fisso',
+    'Major world': 'Mondo principale',
+    'Plane, rift, moon or Pantheon': 'Piano, fenditura, luna o Pantheon',
+    'Distant world, comet or invasion point': 'Mondo lontano, cometa o punto d’invasione',
+    'Fixed location': 'Posizione fissa',
     'Achievement unlocked': 'Impresa sbloccata',
     Achievements: 'Imprese',
     'Keeper of the Starways': 'Custode delle Vie Stellari',
@@ -145,7 +178,7 @@ const collectionUi = {
     'Hunt restarted. No sightings recorded.': 'Caccia riavviata. Nessun avvistamento registrato.',
     'Previous sightings restored.': 'Avvistamenti precedenti ripristinati.',
     countLabel: (n, total) => `Collezioni, ${n} su ${total} registrati`,
-    clueFor: n => `Mostra indizio per l’avvistamento ${n}`,
+    clueFor: (n, tier) => tier ? `Mostra indizio per l’avvistamento ${n} (${tier})` : `Mostra indizio per l’avvistamento ${n}`,
     openIn: name => `Apri ${name} nelle Collezioni`,
     recorded: (name, n, total) => `${name} registrato. ${n} su ${total} avvistamenti trovati.`,
   },
@@ -207,8 +240,8 @@ export function createCollectionBook({
       </div>
       <div id="collection-rules" class="collection-rules" hidden>
         <h3>${label('Hunt rules')}</h3>
-        <p>${label('Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.')}</p>
-        <p>${label('Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.')}</p>
+        <p>${label('Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.')}</p>
+        <p>${label('Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.')}</p>
       </div>
     </header>
     <div class="collection-achievement" hidden>
@@ -220,6 +253,10 @@ export function createCollectionBook({
       <section class="collection-detail" aria-labelledby="collection-detail-title">
         <div class="collection-detail-art"></div>
         <div class="collection-detail-copy" aria-live="polite">
+          <div class="collection-detail-meta" hidden>
+            <span class="collection-tier"></span>
+            <span class="collection-scope"></span>
+          </div>
           <p class="collection-category"></p>
           <h3 id="collection-detail-title"></h3>
           <p class="collection-description"></p>
@@ -252,6 +289,9 @@ export function createCollectionBook({
   const slots = dialog.querySelector('.collection-slots');
   const detail = dialog.querySelector('.collection-detail');
   const detailArt = dialog.querySelector('.collection-detail-art');
+  const detailMeta = dialog.querySelector('.collection-detail-meta');
+  const detailTier = dialog.querySelector('.collection-detail-meta .collection-tier');
+  const detailScope = dialog.querySelector('.collection-detail-meta .collection-scope');
   const detailTitle = dialog.querySelector('#collection-detail-title');
   const category = dialog.querySelector('.collection-category');
   const description = dialog.querySelector('.collection-description');
@@ -302,10 +342,14 @@ export function createCollectionBook({
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'collection-slot';
+    if (entry.difficulty) tile.dataset.difficulty = entry.difficulty;
     tile.style.setProperty('--sighting', entry.accent || 'var(--chrome-focus)');
+    const tierBadge = document.createElement('span');
+    tierBadge.className = 'collection-tier';
+    if (entry.difficulty) tierBadge.dataset.difficulty = entry.difficulty;
     const caption = document.createElement('span');
     caption.className = 'collection-slot-caption';
-    tile.append(artwork(entry, true), caption);
+    tile.append(tierBadge, artwork(entry, true), caption);
     tile.addEventListener('click', () => {
       select(entry.id);
       detail.scrollIntoView({ block: 'nearest' });
@@ -313,22 +357,31 @@ export function createCollectionBook({
 
     item.append(tile);
     slots.append(item);
-    tiles.set(entry.id, { tile, caption });
+    tiles.set(entry.id, { tile, tierBadge, caption });
   }
 
   function select(id, collected = new Set(getProgress())) {
     selected = id;
+    const locale = getLocale();
     const entry = byId.get(id);
     const known = collected.has(id) && entry;
+    const tier = entry?.difficulty ? sightingDifficulties[entry.difficulty] : null;
     detail.style.setProperty('--sighting', known?.accent || 'var(--chrome-focus)');
     detail.toggleAttribute('data-known', Boolean(known));
     detailArt.replaceChildren();
     if (known) detailArt.append(artwork(known));
     else detailArt.innerHTML = awardIcon;
+    detailMeta.hidden = !tier;
+    if (tier) {
+      detailTier.dataset.difficulty = entry.difficulty;
+      detailTier.textContent = label(tier.label, locale);
+      detailScope.hidden = Boolean(known);
+      detailScope.textContent = known ? '' : label(tier.scope, locale);
+    }
     category.hidden = !known?.category;
-    category.textContent = known?.category ? label(known.category) : '';
-    detailTitle.textContent = known?.name ? label(known.name) : label(entry ? 'Undiscovered sighting' : 'Clues');
-    description.textContent = known?.description ? label(known.description) : (entry ? label(getClue(id)) : label('Select a silhouette for a clue.'));
+    category.textContent = known?.category ? label(known.category, locale) : '';
+    detailTitle.textContent = known?.name ? label(known.name, locale) : label(entry ? 'Undiscovered sighting' : 'Clues', locale);
+    description.textContent = known?.description ? label(known.description, locale) : (entry ? label(getClue(id), locale) : label('Select a silhouette for a clue.', locale));
     for (const [tileId, { tile }] of tiles) tile.setAttribute('aria-pressed', String(tileId === id));
   }
 
@@ -358,13 +411,19 @@ export function createCollectionBook({
       launcher.toggleAttribute('data-complete', complete);
     }
     for (const [index, entry] of entries.entries()) {
-      const { tile, caption } = tiles.get(entry.id);
+      const { tile, tierBadge, caption } = tiles.get(entry.id);
       const known = collected.has(entry.id);
       const name = label(entry.name, locale);
+      const tier = entry.difficulty ? sightingDifficulties[entry.difficulty] : null;
+      const tierText = tier ? label(tier.label, locale) : '';
+      tierBadge.hidden = !tierText;
+      tierBadge.textContent = tierText;
       tile.toggleAttribute('data-found', known);
       caption.hidden = !known;
       caption.textContent = known ? name : '';
-      tile.setAttribute('aria-label', known ? name : (ui?.clueFor ? ui.clueFor(index + 1) : `Show clue for sighting ${index + 1}`));
+      tile.setAttribute('aria-label', known
+        ? (tierText ? `${name} · ${tierText}` : name)
+        : (ui?.clueFor ? ui.clueFor(index + 1, tierText) : (tierText ? `Show clue for sighting ${index + 1} (${tierText})` : `Show clue for sighting ${index + 1}`)));
     }
     const shown = selected ?? [...collected].at(-1);
     if (shown !== selected || !detailArt.hasChildNodes() || detail.hasAttribute('data-known') !== collected.has(shown)) {

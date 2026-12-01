@@ -4,14 +4,16 @@ const maxSpriteSize = 95;
 const viewportGutter = 7;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-function placeMarker([x, y], width, height, size) {
+function placeMarker([x, y], width, height, size, headerInset = true) {
   const reach = size / 2;
   if (!Number.isFinite(x) || !Number.isFinite(y) ||
     x < -reach || x > width + reach || y < -reach || y > height + reach) return null;
 
   const margin = reach + viewportGutter;
-  // Keep the whole target below the atlas header, including on touch screens.
-  const top = Math.max(margin, Math.min(height * .48, margin + (width < 580 ? 68 : 53)));
+  // Keep the whole target below the atlas header on map views, including on touch screens.
+  const top = headerInset
+    ? Math.max(margin, Math.min(height * .48, margin + (width < 580 ? 68 : 53)))
+    : margin;
   return [clamp(x, margin, width - margin), clamp(y, top, height - margin)];
 }
 
@@ -28,7 +30,7 @@ function showFlare(layer, position) {
   ], { duration: 780, easing: 'cubic-bezier(.14,.75,.35,1)' }).finished.then(() => flare.remove(), () => flare.remove());
 }
 
-export function createSightingMarkers(globeElement, { onCollect }) {
+export function createSightingMarkers(globeElement, { onCollect, headerInset = true }) {
   const layer = document.createElement('div');
   layer.className = 'celestial-sighting-layer';
   layer.hidden = true;
@@ -50,6 +52,7 @@ export function createSightingMarkers(globeElement, { onCollect }) {
     sprite.draggable = false;
     sprite.decoding = 'async';
     button.append(sprite);
+    button.addEventListener('pointerdown', event => event.stopPropagation());
     button.addEventListener('click', event => {
       event.stopPropagation();
       if (!currentSighting) return;
@@ -68,7 +71,7 @@ export function createSightingMarkers(globeElement, { onCollect }) {
       // Keep the layer visible when a ship is collected so its flare can finish.
       layer.hidden = !visible || width < targetSize * 2 || height < targetSize * 2;
       const spriteSize = clamp(size || 72, minSpriteSize, Math.min(maxSpriteSize, width * .3, height * .3));
-      const spot = !layer.hidden && sighting && position && placeMarker(position, width, height, spriteSize);
+      const spot = !layer.hidden && sighting && position && placeMarker(position, width, height, spriteSize, headerInset);
       if (!spot) {
         if (button) button.hidden = true;
         return;

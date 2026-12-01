@@ -1,16 +1,22 @@
 import { createCollectionBook } from './collection-book.js';
 import { expansionById } from './expansion-timeline.js';
 import { tr } from './i18n.js';
-import { sightings, sightingAnchors, sightingAnchorClues } from './celestial-sightings-data.js';
+import { sightings, sightingAnchors, sightingAnchorClues, sightingAnchorTiers } from './celestial-sightings-data.js';
 
-export const sightingsKey = 'wowcosmos-sightings-v2';
-// Older open atlas tabs can still write v1, so migrate it only when starting a v2 save.
-const legacySightingsKey = 'wowcosmos-sightings-v1';
+export const sightingsKey = 'wowcosmos-sightings-v3';
+// Tiered difficulty hunt resets all pre-v3 saves so every player gets 3 Easy, 2 Medium, and 3 Hard hiding places.
+const retiredSightingsKeys = ['wowcosmos-sightings-v1', 'wowcosmos-sightings-v2'];
 const soundKey = 'wowcosmos-sightings-sound';
 const byId = new Map(sightings.map(sighting => [sighting.id, sighting]));
 const ships = sightings.filter(sighting => !sighting.anchor);
 const clueOrder = ['uluu', ...ships.map(ship => ship.id), 'vindicaar'];
 const anchorIds = new Set(sightingAnchors);
+const tierAnchors = Object.fromEntries(
+  Object.entries(sightingAnchorTiers).map(([tier, entries]) => [tier, Object.keys(entries)]),
+);
+const tierAnchorSets = Object.fromEntries(
+  Object.entries(tierAnchors).map(([tier, ids]) => [tier, new Set(ids)]),
+);
 const firstHuntYear = expansionById.get('burning-crusade').year;
 
 export function huntAvailable(edition, expansion) {
@@ -30,6 +36,10 @@ function saveValue(storage, key, value) {
   try { storage?.setItem(key, value); } catch { /* Keep the current session playable. */ }
 }
 
+function removeValue(storage, key) {
+  try { storage?.removeItem?.(key); } catch { /* Ignore cleanup errors. */ }
+}
+
 function storedProgress(storage, key = sightingsKey) {
   try {
     const saved = JSON.parse(storedValue(storage, key));
@@ -39,7 +49,8 @@ function storedProgress(storage, key = sightingsKey) {
     const revision = Number.isSafeInteger(saved?.revision) && saved.revision >= 0 ? saved.revision : 0;
     const previous = known(saved?.previous);
     const locations = ships.map(({ id }) => saved?.placements?.[id]);
-    const placements = new Set(locations).size === ships.length && locations.every(anchor => anchorIds.has(anchor))
+    const validTier = (anchor, index) => tierAnchorSets[ships[index].difficulty]?.has(anchor);
+    const placements = new Set(locations).size === ships.length && locations.every(validTier)
       ? Object.fromEntries(ships.map(({ id }, index) => [id, locations[index]]))
       : undefined;
     return { found, placements, revision, previous };
@@ -48,18 +59,27 @@ function storedProgress(storage, key = sightingsKey) {
   }
 }
 
-function shuffleAnchors(random) {
-  const anchors = [...sightingAnchors];
-  for (let end = anchors.length - 1; end > 0; end--) {
+function shuffleList(items, random) {
+  const list = [...items];
+  for (let end = list.length - 1; end > 0; end--) {
     const swap = Math.floor(random() * (end + 1));
-    [anchors[end], anchors[swap]] = [anchors[swap], anchors[end]];
+    [list[end], list[swap]] = [list[swap], list[end]];
   }
-  return Object.fromEntries(ships.map(({ id }, index) => [id, anchors[index]]));
+  return list;
+}
+
+function shuffleAnchors(random) {
+  const pools = Object.fromEntries(
+    Object.entries(tierAnchors).map(([tier, ids]) => [tier, shuffleList(ids, random)]),
+  );
+  const cursors = { easy: 0, medium: 0, hard: 0 };
+  return Object.fromEntries(ships.map(({ id, difficulty }) => [id, pools[difficulty][cursors[difficulty]++]]));
 }
 
 export function createSightingsProgress({ storage, random = Math.random } = {}) {
+  for (const oldKey of retiredSightingsKeys) removeValue(storage, oldKey);
   const existing = storedProgress(storage);
-  const saved = existing || storedProgress(storage, legacySightingsKey) || { found: [], revision: 0, previous: [] };
+  const saved = existing || { found: [], revision: 0, previous: [] };
   let placements = saved.placements || shuffleAnchors(random);
   const found = new Set(saved.found);
   let { revision, previous } = saved;
@@ -130,8 +150,19 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
   };
 }
 
+const regionAnchorAliases = {
+  'emerald-dream-echo': 'emerald-dream',
+  'vortex-pinnacle': 'skywall',
+  'throne-of-the-four-winds': 'skywall',
+  'molten-front': 'firelands',
+  'anvil-of-conflagration': 'firelands',
+  'sulfuron-keep': 'firelands',
+  'throne-of-neptulon': 'throne-of-the-tides',
+  'elarian-sanctuary': 'elunaria',
+};
+
 export function sightingRegionAnchor(region) {
-  return region === 'emerald-dream-echo' ? 'emerald-dream' : region;
+  return regionAnchorAliases[region] || region;
 }
 
 export function createCelestialSightings({ fleet, openHunt, openAchievements }) {
