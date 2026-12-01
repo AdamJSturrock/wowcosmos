@@ -58,13 +58,13 @@ export const characterStopLandmarks = {
   'anduin-wrynn/hallowfall-light-rekindled': { zoneId: 'hallowfall', uv: [0.43, 0.54], landmark: 'Mereldar' },
 
   // Illidan Stormrage
-  'illidan-stormrage/well-of-eternity-sacrifice': { zoneId: 'the-maelstrom', landmark: 'Well of Eternity' },
-  'illidan-stormrage/hyjal-barrows-imprisonment': { zoneId: 'mount-hyjal', uv: [0.62, 0.24], landmark: 'Mount Hyjal' },
+  'illidan-stormrage/maelstrom-amber-eyes': { zoneId: 'the-maelstrom', landmark: 'Well of Eternity' },
+  'illidan-stormrage/hyjal-second-well': { zoneId: 'mount-hyjal', uv: [0.62, 0.24], landmark: 'Mount Hyjal' },
   'illidan-stormrage/felwood-skull-of-guldan': { zoneId: 'felwood', uv: [0.5, 0.58], landmark: 'Felwood' },
-  'illidan-stormrage/black-temple-outland': { zoneId: 'shadowmoon-valley', uv: [0.71, 0.46], landmark: 'Black Temple' },
-  'illidan-stormrage/azsuna-vault-of-wardens': { zoneId: 'azsuna', uv: [0.48, 0.74], landmark: 'Vault of the Wardens' },
-  'illidan-stormrage/mardum-fel-hammer': { zoneId: 'mardum', uv: [0.5, 0.5], landmark: 'Mardum' },
-  'illidan-stormrage/argus-seat-of-pantheon': { zoneId: 'antoran-wastes', uv: [0.55, 0.62], landmark: 'Antorus' },
+  'illidan-stormrage/shadowmoon-lord-of-outland': { zoneId: 'shadowmoon-valley', uv: [0.71, 0.46], landmark: 'Black Temple' },
+  'illidan-stormrage/azsuna-vault-awakening': { zoneId: 'azsuna', uv: [0.48, 0.74], landmark: 'Vault of the Wardens' },
+  'illidan-stormrage/mardum-sargerite-keystone': { zoneId: 'mardum', uv: [0.5, 0.5], landmark: 'Mardum' },
+  'illidan-stormrage/argus-eternal-jailer': { zoneId: 'antoran-wastes', uv: [0.55, 0.62], landmark: 'Antorus' },
 };
 
 export function resolveStopWorldPoint(catalog, tourId, stop) {

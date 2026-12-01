@@ -82,7 +82,7 @@ export const audioTours = [
         placeId: 'dragonblight',
         route: '#retail/northrend/dragonblight',
         audio: '/src/audio-tours/arthas-menethil-howling-fjord-landfall.mp3',
-        narration: 'Obsessed with vengeance, Arthas led Lordaeron’s First Legion across the icy waves to the towering cliffs of Howling Fjord. Here he reunited with his old dwarven mentor, Muradin Bronzebeard, who had come north searching for a legendary runeblade said to hold the power to shatter the Scourge. Soon after, a royal emissary arrived bearing King Terenas’s direct command: abandon the campaign and bring the soldiers home. Rather than yield, Arthas hired mercenaries in secret to burn his own fleet in the harbor—then blamed the mercenaries and had them cut down. Trapped on a hostile continent, his men had only one road left: deeper into the ice.',
+        narration: 'Obsessed with vengeance, Arthas led Lordaeron’s First Legion across the icy waves to the frozen coves of Dragonblight, making landfall on what history remembers as the Forgotten Shore. Here he reunited with his old dwarven mentor, Muradin Bronzebeard, who had come north searching for a legendary runeblade said to hold the power to shatter the Scourge. Soon after, a royal emissary arrived bearing King Terenas’s direct command: abandon the campaign and bring the soldiers home. Rather than yield, Arthas hired mercenaries in secret to burn his own fleet in the harbor—then blamed the mercenaries and had them cut down. Trapped on a hostile continent, his men had only one road left: deeper into the ice.',
       },
       {
         id: 'dragonblight-frostmourne',

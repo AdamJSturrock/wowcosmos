@@ -72,26 +72,26 @@ export const audioTourTimings = {
     ]
   },
   "arthas-menethil/howling-fjord-landfall": {
-    "duration": 44.88,
+    "duration": 48.88,
     "ranges": [
       [
         0,
-        0.1889
+        0.2439
       ],
       [
-        0.1961,
-        0.4349
+        0.2602,
+        0.4869
       ],
       [
-        0.4528,
-        0.6462
+        0.4975,
+        0.6809
       ],
       [
-        0.656,
-        0.8503
+        0.6874,
+        0.8756
       ],
       [
-        0.8663,
+        0.8773,
         1
       ]
     ]

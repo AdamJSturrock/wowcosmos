@@ -438,34 +438,34 @@
     }
   },
   "arthas-menethil-howling-fjord-landfall.mp3": {
-    "hash": "fe31efb0625ff6b9a49dac5f8b84d9b72450a56fdafb1996bcbc8ae881836c47",
+    "hash": "9c738f5621b27ef0e77fe5ff8d2ba94dc77cdaade33222c84dadc49cbce5d752",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 658,
-    "bytes": 358860,
+    "chars": 720,
+    "bytes": 391043,
     "timings": {
-      "duration": 44.88,
+      "duration": 48.88,
       "ranges": [
         [
           0,
-          0.1889
+          0.2439
         ],
         [
-          0.1961,
-          0.4349
+          0.2602,
+          0.4869
         ],
         [
-          0.4528,
-          0.6462
+          0.4975,
+          0.6809
         ],
         [
-          0.656,
-          0.8503
+          0.6874,
+          0.8756
         ],
         [
-          0.8663,
+          0.8773,
           1
         ]
       ]
