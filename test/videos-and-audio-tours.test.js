@@ -582,12 +582,21 @@ test('all 30 audio tours have presentation metadata, character cutouts on disk, 
     assert.ok(html.includes(`id="${id}" class="audio-tour-tooltip" popover="hint"`), `missing popover="hint" for ${id}`);
   }
 
+  const chronicleAndExpansionArt = new Set();
   for (const tour of audioTours) {
     const pres = tourPresentation[tour.id];
     assert.ok(pres, `presentation entry exists for ${tour.id}`);
     assert.ok(pres.accent && pres.epilogue, `${tour.id} has accent and epilogue`);
     assert.doesNotMatch(pres.epilogue, /—/, `${tour.id} epilogue avoids em-dash`);
     assert.equal(presentationForTour(tour.id), pres);
+    const titleArt = tourFallbackArt[tour.id]?.src;
+    assert.ok(titleArt, `title art exists for ${tour.id}`);
+    const titleStat = statSync(new URL('..' + titleArt, import.meta.url));
+    assert.ok(titleStat.size > 40_000, `${titleArt} should be a non-empty WebP title image`);
+    if (tour.category === 'world-chronicle' || tour.category === 'expansion-story') {
+      assert.ok(!chronicleAndExpansionArt.has(titleArt), `${tour.id} should have unique bespoke title art (duplicate: ${titleArt})`);
+      chronicleAndExpansionArt.add(titleArt);
+    }
     if (tour.category === 'character-saga') {
       assert.ok(pres.cutout, `${tour.id} has dynamic character cutout`);
       const cutoutStat = statSync(new URL('..' + pres.cutout, import.meta.url));
