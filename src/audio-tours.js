@@ -1,5 +1,6 @@
 import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-data.js';
 import { audioTourTimings } from './audio-tours-timings.js';
+import { resolveStageCue } from './audio-tour-stage.js';
 import { escape } from './cartography.js';
 import { getLocale, t, tr } from './i18n.js';
 
@@ -14,10 +15,23 @@ function formatTpl(key, fallback, vars, locale = getLocale()) {
 
 const RESUME_KEY = 'wowcosmos-audio-resume-v1';
 const MUSIC_KEY = 'wowcosmos-audio-music-v1';
+const ART_KEY = 'wowcosmos-audio-art-v1';
+const VOLUME_KEY = 'wowcosmos-audio-volume-v1';
 const SPEED_OPTIONS = [1, 1.25, 1.5];
 const THEME_INTRO_VOL = 0.5;
 const THEME_BED_VOL = 0.13;
 const THEME_TRANSITION_VOL = 0.34;
+
+function loadSavedVolume() {
+  try {
+    const raw = localStorage.getItem(VOLUME_KEY);
+    if (raw == null || raw === '') return 1;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 1;
+  } catch {
+    return 1;
+  }
+}
 
 export function captionSegments(text, timingKey = null) {
   const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [text];
@@ -64,7 +78,7 @@ function saveResumeMap(map) {
   }
 }
 
-export function createAudioTours({ panel, openButtons = [], beacon, mapShell, navigateStop, onPlayingChange, onStopHeard, isStopHeard }) {
+export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange, onViewJourneyMap }) {
   const audio = new Audio();
   audio.preload = 'metadata';
   const themeAudio = new Audio();
@@ -84,6 +98,14 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   let musicEnabled = (() => {
     try { return localStorage.getItem(MUSIC_KEY) !== 'off'; } catch { return true; }
   })();
+  let artEnabled = (() => {
+    try { return localStorage.getItem(ART_KEY) !== 'off'; } catch { return true; }
+  })();
+  let cachedStopArt = null;
+  let cachedStopArtKey = '';
+  let volume = loadSavedVolume();
+  let lastNonZeroVolume = volume > 0 ? volume : 1;
+  let themeBaseVolume = 0;
   let musicPhase = 'idle'; // 'idle' | 'intro' | 'bed' | 'transition' | 'outro'
   let phaseTimer = 0;
   let fadeRaf = 0;
@@ -107,8 +129,49 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   const nextBtn = panel.querySelector('[data-audio-tour="next"]');
   const speedBtn = panel.querySelector('[data-audio-tour="speed"]');
   const musicBtn = panel.querySelector('[data-audio-tour="toggle-music"]');
+  const artBtn = panel.querySelector('[data-audio-tour="toggle-art"]');
+  const muteBtn = panel.querySelector('[data-audio-tour="toggle-mute"]');
+  const volumeSlider = panel.querySelector('.audio-tour-volume');
+  const volumeValueEl = panel.querySelector('.audio-tour-volume-value');
+  const journeyMapBtn = panel.querySelector('[data-audio-tour="journey-map"]');
   const expandBtn = panel.querySelector('[data-audio-tour="toggle-details"]');
   const detailsEl = panel.querySelector('.audio-tour-details');
+
+  function setThemeBaseVolume(level) {
+    themeBaseVolume = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
+    themeAudio.volume = Math.max(0, Math.min(1, themeBaseVolume * volume));
+  }
+
+  function applyVolume(next, { persist = true } = {}) {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 1));
+    volume = clamped;
+    if (volume > 0) lastNonZeroVolume = volume;
+    audio.volume = volume;
+    audio.muted = volume === 0;
+    themeAudio.volume = Math.max(0, Math.min(1, themeBaseVolume * volume));
+    themeAudio.muted = volume === 0;
+
+    const pct = Math.round(volume * 100);
+    const muted = pct === 0;
+    const locale = getLocale();
+    if (volumeSlider) {
+      volumeSlider.value = String(pct);
+      volumeSlider.setAttribute('aria-valuetext', muted ? tr('Muted', locale) : `${pct}%`);
+      volumeSlider.style.setProperty('--attr-min', volumeSlider.min || '0');
+      volumeSlider.style.setProperty('--attr-max', volumeSlider.max || '100');
+      volumeSlider.style.setProperty('--control-value', String(pct));
+    }
+    if (volumeValueEl) volumeValueEl.textContent = `${pct}%`;
+    if (muteBtn) {
+      muteBtn.dataset.muted = String(muted);
+      muteBtn.setAttribute('aria-pressed', String(muted));
+      muteBtn.setAttribute('aria-label', tr(muted ? 'Unmute audio tour' : 'Mute audio tour', locale));
+      muteBtn.title = tr(muted ? 'Unmute' : 'Mute', locale);
+    }
+    if (persist) {
+      try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch { /* ignore */ }
+    }
+  }
 
   function cancelMusicTimers() {
     if (phaseTimer) {
@@ -126,10 +189,10 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       cancelAnimationFrame(fadeRaf);
       fadeRaf = 0;
     }
-    const startVol = Number.isFinite(themeAudio.volume) ? themeAudio.volume : 0;
+    const startVol = Number.isFinite(themeBaseVolume) ? themeBaseVolume : 0;
     const clampedTarget = Math.max(0, Math.min(1, target));
     if (durationMs <= 0 || Math.abs(clampedTarget - startVol) < 0.005) {
-      themeAudio.volume = clampedTarget;
+      setThemeBaseVolume(clampedTarget);
       onDone?.();
       return;
     }
@@ -137,7 +200,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     const step = now => {
       const t = Math.min(1, (now - startAt) / durationMs);
       const eased = t * (2 - t);
-      themeAudio.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * eased));
+      setThemeBaseVolume(startVol + (clampedTarget - startVol) * eased);
       if (t < 1) {
         fadeRaf = requestAnimationFrame(step);
       } else {
@@ -152,7 +215,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     cancelMusicTimers();
     musicPhase = 'idle';
     themeAudio.pause();
-    themeAudio.volume = 0;
+    setThemeBaseVolume(0);
     if (reset && themeAudio.src) {
       try { themeAudio.currentTime = 0; } catch { /* ignore */ }
     }
@@ -170,7 +233,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       themeAudio.pause();
       themeAudio.src = themeSrc;
       themeAudio.currentTime = 0;
-      themeAudio.volume = 0;
+      setThemeBaseVolume(0);
     }
     return true;
   }
@@ -181,6 +244,38 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     musicBtn.hidden = !hasTheme;
     musicBtn.setAttribute('aria-pressed', String(musicEnabled));
     musicBtn.title = musicEnabled ? 'Theme music on' : 'Theme music muted';
+  }
+
+  function updateArtButton() {
+    if (!artBtn) return;
+    artBtn.setAttribute('aria-pressed', String(artEnabled));
+    artBtn.title = artEnabled ? 'Story artwork on' : 'Story artwork hidden';
+  }
+
+  function syncStageVisual({ ratio = 0, sentence = '', force = false } = {}) {
+    if (!stage) return;
+    const stop = currentStop();
+    if (!open || !activeTour || !stop || !artEnabled || musicPhase === 'transition') {
+      stage.hide();
+      return;
+    }
+    if (audio.paused && musicPhase !== 'intro' && musicPhase !== 'outro') {
+      stage.hide();
+      return;
+    }
+    const artKey = `${activeTour.id}/${stop.id}`;
+    if (artKey !== cachedStopArtKey) {
+      cachedStopArtKey = artKey;
+      cachedStopArt = resolvePlaceArt?.(stop, activeTour) || null;
+    }
+    const cue = resolveStageCue({
+      tour: activeTour,
+      stop,
+      sentence,
+      ratio,
+      placeMediaFrame: cachedStopArt,
+    });
+    stage.show(cue, { force });
   }
   const scrubber = panel.querySelector('.audio-tour-scrubber');
   const currentTimeEl = panel.querySelector('.audio-tour-current');
@@ -270,14 +365,44 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   }
 
   renderPicker();
+  applyVolume(volume, { persist: false });
 
   function currentStop() {
     return activeTour?.stops?.[stopIndex] || null;
   }
 
+  function syncMapTitleClearance() {
+    if (!mapShell) return;
+    const mapTitle = mapShell.querySelector('.map-title');
+    if (!mapTitle) {
+      mapShell.style.removeProperty('--map-title-clearance');
+      return;
+    }
+    const shellRect = mapShell.getBoundingClientRect();
+    const titleRect = mapTitle.getBoundingClientRect();
+    if (shellRect.height > 0 && titleRect.height > 0) {
+      const clearance = Math.max(68, Math.ceil(shellRect.bottom - titleRect.top));
+      mapShell.style.setProperty('--map-title-clearance', `${clearance}px`);
+    } else {
+      mapShell.style.setProperty('--map-title-clearance', '68px');
+    }
+  }
+
+  if (mapShell && typeof ResizeObserver !== 'undefined') {
+    const mapTitle = mapShell.querySelector('.map-title');
+    if (mapTitle) {
+      const ro = new ResizeObserver(() => syncMapTitleClearance());
+      ro.observe(mapTitle);
+      ro.observe(mapShell);
+    }
+    syncMapTitleClearance();
+  }
+
   function updateBeacon() {
     const stop = currentStop();
-    const visible = Boolean(open && stop);
+    const active = Boolean(open && stop);
+    // Avoid duplicating the stop/place/title banner while the player panel is already visible.
+    const visible = false;
     const locale = getLocale();
     if (beacon) {
       beacon.hidden = !visible;
@@ -289,7 +414,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       }
     }
     if (mapShell) {
-      if (visible) mapShell.dataset.audioTour = audio.paused ? 'paused' : 'playing';
+      if (active) mapShell.dataset.audioTour = audio.paused ? 'paused' : 'playing';
       else delete mapShell.dataset.audioTour;
     }
   }
@@ -325,6 +450,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     for (const btn of openButtons) btn.setAttribute('aria-expanded', String(open));
     updateBeacon();
     updateMusicButton();
+    updateArtButton();
     onPlayingChange?.(playing);
   }
 
@@ -340,14 +466,19 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     durationEl.textContent = Number.isFinite(duration) ? formatTime(duration) : '0:00';
 
     const spans = captionsEl.querySelectorAll('[data-segment]');
+    let activeSentence = '';
     spans.forEach((span, idx) => {
       const seg = segments[idx];
       if (!seg) return;
       const isCurrent = ratio >= seg.start && (ratio < seg.end || (idx === segments.length - 1 && ratio <= 1));
       const isSpoken = ratio >= seg.end && !isCurrent;
+      if (isCurrent) activeSentence = seg.text;
       span.classList.toggle('is-active', isCurrent && (current > 0 || !audio.paused));
       span.classList.toggle('is-spoken', isSpoken);
     });
+    if (!audio.paused && !audio.ended) {
+      syncStageVisual({ ratio, sentence: activeSentence });
+    }
   }
 
   function renderPlayer() {
@@ -388,6 +519,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     }
     stopPlaceEl.textContent = tr(stop.placeName, locale);
     stopTitleEl.textContent = tr(stop.title, locale);
+    if (journeyMapBtn) journeyMapBtn.hidden = !isSaga;
     prevBtn.disabled = stopIndex <= 0;
     nextBtn.disabled = stopIndex >= activeTour.stops.length - 1;
     if (speedBtn) speedBtn.textContent = `${SPEED_OPTIONS[speedIndex]}×`;
@@ -409,6 +541,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     ).join(' ');
 
     statusEl.textContent = statusMessage;
+    applyVolume(volume, { persist: false });
     updateCaptionsAndScrubber();
     updatePlayState();
   }
@@ -420,31 +553,38 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     if (musicEnabled && activeTour?.theme && ensureThemeLoaded(activeTour)) {
       musicPhase = 'bed';
       if (themeAudio.paused) {
-        themeAudio.volume = 0;
+        setThemeBaseVolume(0);
         themeAudio.play().catch(() => {});
       }
       fadeThemeVolume(THEME_BED_VOL, 1200);
     } else {
       stopTheme();
     }
-    audio.play().catch(error => {
+    audio.play().then(() => {
+      syncStageVisual({ ratio: 0, sentence: segments[0]?.text || '', force: true });
+    }).catch(error => {
       if (error.name === 'AbortError') return;
       stopTheme();
+      stage?.hide();
       statusMessage = tr('Click Play to start narration.', getLocale());
       statusEl.textContent = statusMessage;
       updatePlayState();
     });
   }
 
-  function loadStop(index, { autoplay = true, withIntro = false, withTransition = false } = {}) {
+  function loadStop(index, { autoplay = true, withIntro = false, withTransition = false, animateJourney = false } = {}) {
     if (!activeTour) return;
     cancelMusicTimers();
+    const prevStop = currentStop();
+    const prevIndex = stopIndex;
     stopIndex = Math.max(0, Math.min(activeTour.stops.length - 1, index));
     resumeMap[activeTour.id] = stopIndex;
     saveResumeMap(resumeMap);
     const stop = currentStop();
     statusMessage = '';
-    navigateStop?.(stop, activeTour);
+    const shouldAnimate = animateJourney && prevStop && prevIndex !== stopIndex && activeTour.category === 'character-saga';
+    onTourStateChange?.({ tour: activeTour, stopIndex, journeyProgress: shouldAnimate ? 0 : 1 });
+    const travelDuration = Number(navigateStop?.(stop, activeTour, { prevStop, prevIndex, stopIndex, animateJourney: shouldAnimate })) || 0;
     audio.pause();
     audio.src = stop.audio;
     audio.currentTime = 0;
@@ -457,10 +597,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     if (canPlayTheme && withIntro) {
       musicPhase = 'intro';
       themeAudio.currentTime = 0;
-      themeAudio.volume = 0;
+      setThemeBaseVolume(0);
       statusMessage = '♪ Musical overture…';
       statusEl.textContent = statusMessage;
       updatePlayState();
+      syncStageVisual({ ratio: 0, sentence: '', force: true });
       themeAudio.play().then(() => {
         fadeThemeVolume(THEME_INTRO_VOL, 1200);
         phaseTimer = setTimeout(() => {
@@ -476,8 +617,10 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     }
 
     if (canPlayTheme && withTransition) {
+      const waitMs = Math.max(2200, travelDuration);
       musicPhase = 'transition';
-      statusMessage = '♪ Next chapter…';
+      stage?.hide();
+      statusMessage = travelDuration > 0 ? '♪ Following journey…' : '♪ Next chapter…';
       statusEl.textContent = statusMessage;
       updatePlayState();
       if (themeAudio.paused) themeAudio.play().catch(() => {});
@@ -486,7 +629,21 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
         phaseTimer = 0;
         if (musicPhase !== 'transition') return;
         playNarrationNow();
-      }, 2200);
+      }, waitMs);
+      return;
+    }
+
+    if (travelDuration > 0) {
+      musicPhase = 'transition';
+      stage?.hide();
+      statusMessage = 'Following journey…';
+      statusEl.textContent = statusMessage;
+      updatePlayState();
+      phaseTimer = setTimeout(() => {
+        phaseTimer = 0;
+        if (musicPhase !== 'transition') return;
+        playNarrationNow();
+      }, Math.min(travelDuration, 2600));
       return;
     }
 
@@ -519,7 +676,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     if (!open) {
       audio.pause();
       stopTheme();
+      stage?.clear();
+      onTourStateChange?.(null);
       onPlayingChange?.(false);
+    } else if (activeTour) {
+      onTourStateChange?.({ tour: activeTour, stopIndex, journeyProgress: 1 });
     }
     updateBeacon();
   }
@@ -529,6 +690,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     stopTheme({ reset: true });
     activeTour = null;
     stopIndex = 0;
+    onTourStateChange?.(null);
     setOpen(false);
   }
 
@@ -546,7 +708,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     }
     const stepBtn = event.target.closest('[data-stop-index]');
     if (stepBtn) {
-      loadStop(Number(stepBtn.dataset.stopIndex), { autoplay: true });
+      loadStop(Number(stepBtn.dataset.stopIndex), { autoplay: true, animateJourney: true });
       return;
     }
     const segBtn = event.target.closest('[data-segment]');
@@ -561,19 +723,23 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     }
     const action = event.target.closest('[data-audio-tour]')?.dataset.audioTour;
     if (action === 'close') setOpen(false);
-    else if (action === 'toggle-details') {
+    else if (action === 'journey-map') {
+      onViewJourneyMap?.(activeTour, stopIndex);
+    } else if (action === 'toggle-details') {
       detailsExpanded = !detailsExpanded;
       updateDetailsState();
     } else if (action === 'back') {
       audio.pause();
       stopTheme({ reset: true });
+      stage?.clear();
       activeTour = null;
+      onTourStateChange?.(null);
       renderPlayer();
       updatePlayState();
     } else if (action === 'prev' && stopIndex > 0) {
-      loadStop(stopIndex - 1, { autoplay: true });
+      loadStop(stopIndex - 1, { autoplay: true, animateJourney: true });
     } else if (action === 'next' && activeTour && stopIndex < activeTour.stops.length - 1) {
-      loadStop(stopIndex + 1, { autoplay: true });
+      loadStop(stopIndex + 1, { autoplay: true, animateJourney: true });
     } else if (action === 'speed') {
       speedIndex = (speedIndex + 1) % SPEED_OPTIONS.length;
       audio.playbackRate = SPEED_OPTIONS[speedIndex];
@@ -591,11 +757,23 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
         }
       } else if (!audio.paused && !audio.ended && activeTour?.theme && ensureThemeLoaded(activeTour)) {
         musicPhase = 'bed';
-        themeAudio.volume = 0;
+        setThemeBaseVolume(0);
         themeAudio.play().catch(() => {});
         fadeThemeVolume(THEME_BED_VOL, 800);
       }
       updateMusicButton();
+    } else if (action === 'toggle-art') {
+      artEnabled = !artEnabled;
+      try { localStorage.setItem(ART_KEY, artEnabled ? 'on' : 'off'); } catch { /* ignore */ }
+      updateArtButton();
+      if (!artEnabled) stage?.hide();
+      else syncStageVisual({
+        ratio: Number.isFinite(audio.duration) && audio.duration > 0 ? audio.currentTime / audio.duration : 0,
+        sentence: segments.find(s => audio.duration > 0 && audio.currentTime / audio.duration >= s.start && audio.currentTime / audio.duration <= s.end)?.text || '',
+        force: true,
+      });
+    } else if (action === 'toggle-mute') {
+      applyVolume(volume > 0 ? 0 : (lastNonZeroVolume > 0 ? lastNonZeroVolume : 1));
     } else if (action === 'play') {
       if (musicPhase === 'intro' || musicPhase === 'transition') {
         cancelMusicTimers();
@@ -609,6 +787,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
       } else {
         audio.pause();
         stopTheme();
+        stage?.hide();
       }
     }
   });
@@ -631,6 +810,10 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
 
   autoAdvanceInput?.addEventListener('change', () => {
     autoAdvance = autoAdvanceInput.checked;
+  });
+
+  volumeSlider?.addEventListener('input', () => {
+    applyVolume(Number(volumeSlider.value) / 100);
   });
 
   for (const eventName of ['play', 'pause']) {
@@ -660,7 +843,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   audio.addEventListener('ended', () => {
     markCurrentStopHeard();
     if (autoAdvance && activeTour && stopIndex < activeTour.stops.length - 1) {
-      loadStop(stopIndex + 1, { autoplay: true, withTransition: true });
+      loadStop(stopIndex + 1, { autoplay: true, withTransition: true, animateJourney: true });
     } else if (musicEnabled && activeTour?.theme && !themeAudio.paused) {
       musicPhase = 'outro';
       statusMessage = '♪ Closing theme…';
@@ -709,6 +892,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     close: () => setOpen(false),
     stop,
     startTour,
+    selectStop: index => {
+      if (!activeTour) return;
+      loadStop(index, { autoplay: true, animateJourney: true });
+    },
+    setVolume: next => applyVolume(Number(next)),
+    get volume() { return volume; },
     get isOpen() { return open; },
     get isPlaying() { return !audio.paused && !audio.ended; },
   };

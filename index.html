@@ -142,6 +142,18 @@
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
         <button class="globe-inset" type="button" data-action="region" data-id="zephras-isle"><span aria-hidden="true">✦</span> Zephras Isle · Skywall</button>
       </div>
+      <div id="audio-tour-stage" class="audio-tour-stage" aria-hidden="true" hidden>
+        <figure class="audio-stage-frame">
+          <div class="audio-stage-viewport">
+            <img class="audio-stage-img" data-stage-slot="a" alt="" decoding="async">
+            <img class="audio-stage-img" data-stage-slot="b" alt="" decoding="async">
+          </div>
+          <figcaption class="audio-stage-caption">
+            <span class="audio-stage-title"></span>
+            <span class="audio-stage-credit"></span>
+          </figcaption>
+        </figure>
+      </div>
       <div class="map-title">
         <div id="recovered-fleet" class="recovered-fleet" role="group" aria-label="Recovered fleet" hidden></div>
         <div aria-live="polite" aria-atomic="true">
@@ -232,6 +244,10 @@
             <button type="button" class="audio-tour-back" data-audio-tour="back" title="All audio tours">← Tours</button>
             <span class="audio-tour-progress"></span>
             <div class="audio-tour-top-actions">
+              <button type="button" class="audio-tour-journey-map" data-audio-tour="journey-map" title="View full character journey on the world map" hidden>
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.5" cy="11.5" r="2"/><path d="M5.5 11.5c2.2 0 2.5-7 5-7"/><path d="M10.5 2.5l3 3M13.5 2.5l-3 3"/></svg>
+                <span>Journey</span>
+              </button>
               <button type="button" class="audio-tour-expand" data-audio-tour="toggle-details" aria-expanded="false" aria-controls="audio-tour-details" title="Show script &amp; chapters">
                 <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>
                 <span>Script</span>
@@ -272,7 +288,18 @@
             <button type="button" class="audio-tour-icon-btn audio-tour-music-btn" data-audio-tour="toggle-music" aria-label="Toggle theme music" title="Theme music on" aria-pressed="true">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12V3.5l7-1.5V10.5M6 6.2l7-1.5"/><circle cx="4.25" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="11.25" cy="10.5" r="1.75" fill="currentColor" stroke="none"/></svg>
             </button>
+            <button type="button" class="audio-tour-icon-btn audio-tour-art-btn" data-audio-tour="toggle-art" aria-label="Toggle story artwork" title="Story artwork on" aria-pressed="true">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><circle cx="5.75" cy="6.25" r="1.15" fill="currentColor" stroke="none"/><path d="M2.5 11.25 6 8l2.5 2.25 2.25-2 2.75 3"/></svg>
+            </button>
             <label class="audio-tour-auto"><input type="checkbox" checked> Auto</label>
+          </div>
+          <div class="audio-tour-volume-row">
+            <button type="button" class="audio-tour-mute-btn" data-audio-tour="toggle-mute" aria-label="Mute audio tour" title="Mute" aria-pressed="false">
+              <svg class="icon-volume-on" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6v4h2.75L8.75 13V3L5.25 6H2.5Z" fill="currentColor" stroke="none"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/><path d="M12.75 3.75a6 6 0 0 1 0 8.5"/></svg>
+              <svg class="icon-volume-muted" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6v4h2.75L8.75 13V3L5.25 6H2.5Z" fill="currentColor" stroke="none"/><path d="m11 6 3.5 4M14.5 6 11 10"/></svg>
+            </button>
+            <input class="audio-tour-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Audio tour volume" aria-valuetext="100%">
+            <span class="audio-tour-volume-value" aria-hidden="true">100%</span>
           </div>
           <p class="audio-tour-status" role="status"></p>
         </div>

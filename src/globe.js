@@ -8,6 +8,7 @@ import { constrainRetailMove, editableRetailPlaces, retailPlacementPlace } from 
 import { escape } from './cartography.js';
 import { cinematicScaleBand } from './cinematic-tour.js';
 import { drawPaintedOverlays } from './globe-overlays.js';
+import { sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
 import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
@@ -610,7 +611,19 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const t = Math.min(1, (now - cameraMotion.started) / (cameraMotion.duration || 540));
       const time = Math.max(0, t);
       const { start, target, distance, handoff } = cameraMotion;
-      if (cameraMotion.cinematic === 'glide') {
+      if (cameraMotion.journey) {
+        const ease = time < 0.5 ? 2 * time * time : 1 - (-2 * time + 2) ** 2 / 2;
+        const { tip } = sliceJourneyCurve(cameraMotion.points, ease);
+        if (tip) {
+          const pose = centeredView(tip[0], tip[1], 1);
+          view.yaw = pose.yaw;
+          view.pitch = pose.pitch;
+        }
+        const baseScale = start.scale * (cameraMotion.targetScale / start.scale) ** ease;
+        const dip = Math.sin(Math.PI * ease);
+        view.scale = baseScale * (cameraMotion.arcFactor ** dip);
+        if (state.audioTour) state.audioTour.journeyProgress = ease;
+      } else if (cameraMotion.cinematic === 'glide') {
         const { flyRatio, arcZoom, drift } = cameraMotion;
         if (time < flyRatio) {
           const u = time / flyRatio;
@@ -664,6 +677,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       if (t >= 1) {
         const complete = cameraMotion.complete;
+        if (cameraMotion.journey && state.audioTour) state.audioTour.journeyProgress = 1;
         cameraMotion = null;
         if (complete) queueMicrotask(complete);
       }
@@ -715,7 +729,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const animated = !plane && (state.edition !== 'retail' || onAzeroth) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || [])].join();
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     if (!state.cinematic && key !== overlayKey) {
       overlayKey = key;
       const netherMap = world === 'outland' && flatTransform;
@@ -1574,6 +1588,40 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     schedule();
   }
 
+  function travelJourney(points, scale = 1, duration = 2400, onComplete) {
+    if (!Array.isArray(points) || points.length < 2 || reducedMotion.matches) {
+      if (state.audioTour) state.audioTour.journeyProgress = 1;
+      focus(points?.at(-1) || null, scale);
+      onComplete?.();
+      return;
+    }
+    const region = currentRegion();
+    if (region?.projection === 'plane' || isArgus()) {
+      if (state.audioTour) state.audioTour.journeyProgress = 1;
+      focus(points.at(-1), scale);
+      onComplete?.();
+      return;
+    }
+    const first = points[0];
+    const last = points.at(-1);
+    const dist = Math.hypot(last[0] - first[0], last[1] - first[1]);
+    const minEndpointScale = Math.min(view.scale, scale);
+    const desiredMidScale = dist > 280 ? 1.18 : dist > 150 ? 1.55 : 2.15;
+    const arcFactor = Math.min(1, desiredMidScale / Math.max(0.01, minEndpointScale));
+    if (state.audioTour) state.audioTour.journeyProgress = 0;
+    cameraMotion = {
+      journey: true,
+      points,
+      start: { ...view },
+      targetScale: scale,
+      arcFactor,
+      duration,
+      started: performance.now(),
+      complete: onComplete,
+    };
+    schedule();
+  }
+
   function cinematicDetail() {
     if (view.scale >= nativeDetailReveal[0]) return activeAtlas?.requestNative?.();
   }
@@ -2041,6 +2089,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   };
   document.addEventListener('visibilitychange', redraw);
   reducedMotion.addEventListener('change', redraw);
-  return { refresh, reset, zoom, focus, renderPreview, departWorld, finishHandoff, cinematicDetail,
+  return { refresh, reset, zoom, focus, travelJourney, renderPreview, departWorld, finishHandoff, cinematicDetail,
     cinematicDrift, cinematicGlide, stopCinematicDrift, pauseCinematic, captureView, restoreView };
 }

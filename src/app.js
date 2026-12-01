@@ -18,6 +18,8 @@ import {
 import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { createAudioTours } from './audio-tours.js';
+import { createAudioTourStage } from './audio-tour-stage.js';
+import { buildJourneyCurve, resolveStopWorldPoint } from './character-journey.js';
 import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
@@ -699,6 +701,9 @@ function translateStaticShell(locale) {
   setText('[data-audio-tour="next"]', 'Next ›');
   setAttr('.audio-tour-speed', 'aria-label', 'Playback speed');
   setAttr('.audio-tour-speed', 'title', 'Playback speed');
+  setAttr('.audio-tour-volume', 'aria-label', 'Audio tour volume');
+  setAttr('[data-audio-tour="toggle-mute"]', 'aria-label', 'Mute audio tour');
+  setAttr('[data-audio-tour="toggle-mute"]', 'title', 'Mute');
   setLeadingText('.audio-tour-auto', 'Auto-advance');
   setAttr('.era-step--previous', 'aria-label', 'Scroll to earlier eras');
   setAttr('.era-step--next', 'aria-label', 'Scroll to later eras');
@@ -799,6 +804,7 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
   factions: false, hubs: true, capitals: localStorage.getItem(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
 let currentDetail;
 let worldHandoff;
+let pendingJourneyFlight = null;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 const mobileAudioTours = atlasOverflow.querySelector('[data-open-audio-tours]');
 let achievementsStorage;
@@ -806,12 +812,19 @@ try { achievementsStorage = window.localStorage; } catch { /* Use session memory
 const achievementsProgress = createAchievementsProgress({ storage: achievementsStorage });
 let achievementsUI;
 
+const audioTourStage = createAudioTourStage(document.querySelector('#audio-tour-stage'));
 const audioTours = createAudioTours({
   panel: document.querySelector('#audio-tours-panel'),
   openButtons: [document.querySelector('#audio-tours-open')],
   beacon: document.querySelector('#audio-tour-beacon'),
   mapShell,
-  navigateStop(stop, tour) {
+  stage: audioTourStage,
+  resolvePlaceArt(stop) {
+    const place = retailCatalog.zoneById.get(stop.placeId) || retailCatalog.regionById.get(stop.placeId);
+    const exp = (stop.expansion && expansionById.get(stop.expansion)) || expansionAt('retail');
+    return placeMedia({ id: stop.placeId, place, catalog: retailCatalog, expansion: exp })?.frames?.[0] || null;
+  },
+  navigateStop(stop, tour, meta = {}) {
     const eraId = stop.expansion || tour?.expansion;
     let targetRoute = stop.route;
     if (eraId && eraId !== 'midnight' && targetRoute.startsWith('#retail/') && !targetRoute.startsWith('#retail/era/')) {
@@ -821,7 +834,29 @@ const audioTours = createAudioTours({
         targetRoute = `#retail/era/${eraId}/${targetRoute.slice('#retail/'.length)}`;
       }
     }
+    pendingJourneyFlight = null;
+    let travelDuration = 0;
+    const currentWorld = state.catalog.regionById.get(state.region)?.world || 'azeroth';
+    if (meta.animateJourney && meta.prevStop && tour?.category === 'character-saga' && !state.worlds && currentWorld === 'azeroth') {
+      const prevLoc = resolveStopWorldPoint(retailCatalog, tour.id, meta.prevStop);
+      const nextLoc = resolveStopWorldPoint(retailCatalog, tour.id, stop);
+      if (prevLoc?.world === 'azeroth' && nextLoc?.world === 'azeroth') {
+        const points = buildJourneyCurve(prevLoc.point, nextLoc.point);
+        const dist = Math.hypot(nextLoc.point[0] - prevLoc.point[0], nextLoc.point[1] - prevLoc.point[1]);
+        travelDuration = Math.round(Math.max(1700, Math.min(3400, 1400 + dist * 3.2)));
+        pendingJourneyFlight = { points, duration: travelDuration };
+      }
+    }
     followPath(targetRoute, state.worlds);
+    return travelDuration;
+  },
+  onTourStateChange(tourState) {
+    state.audioTour = tourState;
+    if (typeof globe !== 'undefined') globe.refresh();
+  },
+  onViewJourneyMap() {
+    if (state.worlds) followPath('#retail', true);
+    else go('world');
   },
   onPlayingChange(playing) {
     updateSoundtrack.setDucked?.(playing);
@@ -879,7 +914,7 @@ achievementsUI = createAchievementsUI({
   openCollectionBook() {
     celestialSightings.openBook();
   },
-  getSoundEnabled: () => celestialSightings.getSoundEnabled(),
+  getSoundEnabled: () => false,
 });
 celestialSightings.subscribe(() => {
   const unlocked = achievementsProgress.syncSightings(celestialSightings.found);
@@ -1615,6 +1650,12 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
   const { point, scale } = region ? focusFor(region, place) : { point: null, scale: 1 };
   const keepDetail = Boolean(!state.cinematic && state.zone && state.zone !== 'isle-of-dorn' && !state.city && !place?.chartInset);
   if (!marker) {
+    if (pendingJourneyFlight) {
+      const flight = pendingJourneyFlight;
+      pendingJourneyFlight = null;
+      globe.travelJourney(flight.points, scale, flight.duration);
+      return ready;
+    }
     if (cinematicCut === 'glide') return ready;
     const focusScale = state.cinematic && cinematicCut
       ? cinematicScaleBand({
@@ -1741,6 +1782,10 @@ function showArtFailure(message) {
 }
 
 function activate(kind, id, trigger) {
+  if (kind === 'tour-stop') {
+    audioTours.selectStop(Number(id));
+    return;
+  }
   if (kind === 'sea-landmark' && id === telAbim.id) {
     currentDetail = telAbim;
     renderDetail();

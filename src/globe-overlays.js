@@ -1,4 +1,5 @@
 import { escape } from './cartography.js';
+import { characterJourneyOverlay } from './character-journey.js';
 import { factions, routeKinds } from './geometry.js';
 import { chartPoint, localZoneChart, regionChart, targetPath } from './map-projection.js';
 import { paintedFlights } from './painted-flights.js';
@@ -150,11 +151,12 @@ function coiledVaultGates(state, project, width, height) {
 
 export function drawPaintedOverlays(state, project, width, height, scale, base, interaction, coastClips) {
   const world = state.catalog.regionById.get(state.region)?.world;
+  const journey = characterJourneyOverlay(state, project, width, height);
   if (world === 'skywall') return interaction + placeOverlay(state, project, width, height, scale) +
-    skydockOverlay(state, project, width, height);
-  if (world && world !== 'azeroth') return interaction;
+    skydockOverlay(state, project, width, height) + journey;
+  if (world && world !== 'azeroth') return interaction + journey;
   return factionOverlay(state, project, coastClips) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
     raidEntrance(state, project, width, height) +
-    coiledVaultGates(state, project, width, height) + skydockOverlay(state, project, width, height);
+    coiledVaultGates(state, project, width, height) + skydockOverlay(state, project, width, height) + journey;
 }

@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { booksById } from '../scripts/library-catalog.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
-import { captionSegments } from '../src/audio-tours.js';
+import { captionSegments, createAudioTours } from '../src/audio-tours.js';
+import { resolveStageCue, tourFallbackArt } from '../src/audio-tour-stage.js';
+import {
+  buildJourneyCurve, characterJourneyData, characterJourneyOverlay,
+  resolveStopWorldPoint, sliceJourneyCurve,
+} from '../src/character-journey.js';
+import { editions } from '../src/editions.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   videosForPlace, youtubeEmbedUrl, youtubeThumbUrl,
@@ -103,4 +109,231 @@ test('worker supports byte-range audio requests for generated audio tours', asyn
   assert.equal(response.status, 206);
   assert.equal(response.headers.get('Content-Range'), 'bytes 0-3/10');
   assert.equal((await response.arrayBuffer()).byteLength, 4);
+});
+
+test('character saga journey paths resolve accurate landmarks, curves, and animated SVG overlays', () => {
+  const catalog = editions.retail;
+  const sagas = audioTours.filter(t => t.category === 'character-saga');
+  assert.equal(sagas.length, 6);
+
+  for (const tour of sagas) {
+    for (const stop of tour.stops) {
+      const loc = resolveStopWorldPoint(catalog, tour.id, stop);
+      assert.ok(loc && Array.isArray(loc.point) && loc.point.length === 2, `${tour.id}/${stop.id}`);
+      assert.ok(Number.isFinite(loc.point[0]) && Number.isFinite(loc.point[1]), `${tour.id}/${stop.id}`);
+    }
+    const journey = characterJourneyData(catalog, tour, 2, 'azeroth');
+    assert.ok(journey.nodes.length >= 3, tour.id);
+    assert.equal(journey.legs.length, journey.nodes.length - 1, tour.id);
+  }
+
+  // Arthas's Northrend landfall pin lands on The Forgotten Shore in southeastern Dragonblight.
+  const arthas = sagas.find(t => t.id === 'arthas-menethil');
+  const landfall = resolveStopWorldPoint(catalog, arthas.id, arthas.stops[3]);
+  const frostmourne = resolveStopWorldPoint(catalog, arthas.id, arthas.stops[4]);
+  assert.equal(landfall.landmark, 'The Forgotten Shore');
+  assert.equal(landfall.regionId, 'northrend');
+  assert.ok(landfall.point[1] > frostmourne.point[1], 'The Forgotten Shore is south of Frostmourne Cavern');
+
+  const curve = buildJourneyCurve(landfall.point, frostmourne.point);
+  assert.ok(curve.length >= 12);
+  const mid = sliceJourneyCurve(curve, 0.5);
+  assert.ok(mid.points.length >= 2 && mid.tip);
+
+  const project = (x, y) => [x, y, 1];
+  const svgArrived = characterJourneyOverlay(
+    { catalog, region: null, audioTour: { tour: arthas, stopIndex: 3, journeyProgress: 1 } },
+    project,
+    1200,
+    800,
+  );
+  assert.match(svgArrived, /character-journey-layer/);
+  assert.match(svgArrived, /journey-path-dots/);
+  assert.match(svgArrived, /journey-x-body/);
+  assert.match(svgArrived, /journey-ring-outer/);
+
+  const svgTraveling = characterJourneyOverlay(
+    { catalog, region: null, audioTour: { tour: arthas, stopIndex: 3, journeyProgress: 0.45 } },
+    project,
+    1200,
+    800,
+  );
+  assert.match(svgTraveling, /journey-traveler-head/);
+  assert.match(svgTraveling, /is-drawing/);
+});
+
+test('audio tour stage resolves talk-track cues and fallback artwork for all 18 tours', () => {
+  for (const tour of audioTours) {
+    assert.ok(tourFallbackArt[tour.id]?.src, `fallback art exists for ${tour.id}`);
+    const cue = resolveStageCue({ tour, stop: tour.stops[0], sentence: tour.stops[0].narration, ratio: 0.4 });
+    assert.ok(cue?.src, tour.id);
+  }
+  const arthas = audioTours.find(t => t.id === 'arthas-menethil');
+  const opening = resolveStageCue({
+    tour: arthas,
+    stop: arthas.stops[2],
+    sentence: 'At the gates of Stratholme...',
+    ratio: 0.1,
+    placeMediaFrame: { image: '/src/lore-eastern-plaguelands.webp', name: 'Eastern Plaguelands' },
+  });
+  assert.equal(opening.src, '/src/lore-eastern-plaguelands.webp');
+
+  const frostmourneCue = resolveStageCue({
+    tour: arthas,
+    stop: arthas.stops[4],
+    sentence: 'He closed his gauntleted hand around Frostmourne and claimed the Lich King’s curse.',
+    ratio: 0.5,
+  });
+  assert.equal(frostmourneCue.src, '/src/home-tour-arthas.webp');
+  assert.equal(frostmourneCue.kind, 'character');
+});
+
+test('audio tour interface includes a volume slider with mute toggle, persistence, and scaled audio output', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /class="audio-tour-volume-row"/);
+  assert.match(html, /data-audio-tour="toggle-mute"/);
+  assert.match(html, /<input class="audio-tour-volume" type="range" min="0" max="100" step="1" value="100"/);
+  assert.match(html, /class="audio-tour-volume-value"/);
+
+  const createdAudios = [];
+  const origAudio = globalThis.Audio;
+  const origLocalStorage = globalThis.localStorage;
+  const storage = new Map([['wowcosmos-audio-volume-v1', '0.65']]);
+
+  class StubAudio {
+    constructor() {
+      this.volume = 1;
+      this.muted = false;
+      this.paused = true;
+      this.ended = false;
+      this.currentTime = 0;
+      this.duration = 60;
+      this.playbackRate = 1;
+      this.src = '';
+      this._listeners = new Map();
+      createdAudios.push(this);
+    }
+    addEventListener(name, fn) { this._listeners.set(name, fn); }
+    removeAttribute(attr) { if (attr === 'src') this.src = ''; }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+
+  function makeEl(extra = {}) {
+    const attrs = new Map();
+    const styles = new Map();
+    const listeners = new Map();
+    return {
+      hidden: false,
+      disabled: false,
+      value: '100',
+      min: '0',
+      max: '100',
+      checked: true,
+      textContent: '',
+      innerHTML: '',
+      dataset: {},
+      style: {
+        setProperty(k, v) { styles.set(k, v); },
+        getPropertyValue(k) { return styles.get(k) || ''; },
+      },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      addEventListener(name, fn) { listeners.set(name, fn); },
+      dispatch(name, event = {}) { listeners.get(name)?.(event); },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      ...extra,
+    };
+  }
+
+  const volumeSlider = makeEl();
+  const volumeValue = makeEl();
+  const muteBtn = makeEl({ dataset: { audioTour: 'toggle-mute' } });
+  const scrubber = makeEl({ value: '0', max: '1000' });
+  const selectors = new Map([
+    ['.audio-tours-picker', makeEl()],
+    ['.audio-tours-player', makeEl()],
+    ['.audio-tours-tabs', makeEl()],
+    ['.audio-tours-list', makeEl()],
+    ['.audio-tours-voice', makeEl()],
+    ['.audio-tour-title', makeEl()],
+    ['.audio-tour-narrator', makeEl()],
+    ['.audio-tour-progress', makeEl()],
+    ['.audio-tour-stop-era', makeEl()],
+    ['.audio-tour-stop-title', makeEl()],
+    ['.audio-tour-stop-place', makeEl()],
+    ['.audio-tour-stops', makeEl()],
+    ['.audio-tour-captions', makeEl()],
+    ['[data-audio-tour="prev"]', makeEl()],
+    ['[data-audio-tour="play"]', makeEl()],
+    ['[data-audio-tour="next"]', makeEl()],
+    ['[data-audio-tour="speed"]', makeEl()],
+    ['[data-audio-tour="toggle-music"]', makeEl()],
+    ['[data-audio-tour="toggle-mute"]', muteBtn],
+    ['.audio-tour-volume', volumeSlider],
+    ['.audio-tour-volume-value', volumeValue],
+    ['[data-audio-tour="journey-map"]', makeEl()],
+    ['[data-audio-tour="toggle-details"]', makeEl()],
+    ['.audio-tour-details', makeEl()],
+    ['.audio-tour-scrubber', scrubber],
+    ['.audio-tour-current', makeEl()],
+    ['.audio-tour-duration', makeEl()],
+    ['.audio-tour-auto input', makeEl()],
+    ['.audio-tour-status', makeEl()],
+  ]);
+  const panel = makeEl({
+    querySelector(sel) { return selectors.get(sel) || null; },
+  });
+
+  globalThis.Audio = StubAudio;
+  globalThis.localStorage = {
+    getItem(k) { return storage.has(k) ? storage.get(k) : null; },
+    setItem(k, v) { storage.set(k, String(v)); },
+  };
+
+  try {
+    const controller = createAudioTours({ panel });
+    const [narrationAudio, themeAudio] = createdAudios;
+
+    // Restores persisted volume on init
+    assert.equal(controller.volume, 0.65);
+    assert.equal(narrationAudio.volume, 0.65);
+    assert.equal(volumeSlider.value, '65');
+    assert.equal(volumeSlider.getAttribute('aria-valuetext'), '65%');
+    assert.equal(volumeSlider.style.getPropertyValue('--control-value'), '65');
+    assert.equal(volumeValue.textContent, '65%');
+    assert.equal(muteBtn.dataset.muted, 'false');
+
+    // Dragging the slider updates narration audio, CSS progress var, readout, and storage
+    volumeSlider.value = '40';
+    volumeSlider.dispatch('input');
+    assert.equal(controller.volume, 0.4);
+    assert.equal(narrationAudio.volume, 0.4);
+    assert.equal(narrationAudio.muted, false);
+    assert.equal(themeAudio.muted, false);
+    assert.equal(volumeSlider.style.getPropertyValue('--control-value'), '40');
+    assert.equal(volumeValue.textContent, '40%');
+    assert.equal(storage.get('wowcosmos-audio-volume-v1'), '0.4');
+
+    // Clicking mute silences both audio tracks; clicking again restores prior non-zero volume
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? muteBtn : null) } });
+    assert.equal(controller.volume, 0);
+    assert.equal(narrationAudio.volume, 0);
+    assert.equal(narrationAudio.muted, true);
+    assert.equal(themeAudio.muted, true);
+    assert.equal(muteBtn.dataset.muted, 'true');
+    assert.equal(volumeSlider.getAttribute('aria-valuetext'), 'Muted');
+    assert.equal(volumeValue.textContent, '0%');
+
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? muteBtn : null) } });
+    assert.equal(controller.volume, 0.4);
+    assert.equal(narrationAudio.volume, 0.4);
+    assert.equal(narrationAudio.muted, false);
+    assert.equal(muteBtn.dataset.muted, 'false');
+    assert.equal(volumeValue.textContent, '40%');
+  } finally {
+    globalThis.Audio = origAudio;
+    globalThis.localStorage = origLocalStorage;
+  }
 });

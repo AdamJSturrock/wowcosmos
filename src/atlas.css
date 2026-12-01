@@ -636,4 +636,157 @@ button { cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   .realm-sky::before, .realm-sky::after, .realm-sky i { animation: none; }
+  .journey-x-pulse, .journey-head-halo { animation: none; }
+}
+
+/* ── Character Saga Campaign Journey Paths (Warcraft III / WoW map style) ── */
+.character-journey-layer {
+  filter: drop-shadow(0 2px 3px #140402cc);
+}
+.journey-leg {
+  --journey-step: 15px;
+  --journey-dot: 8.6px;
+  --journey-rim: #3a0905;
+  --journey-crimson: #e1261a;
+  --journey-gleam: #ff9c7a;
+  pointer-events: none;
+}
+.journey-leg.is-upcoming {
+  opacity: .42;
+}
+.journey-leg.is-preview {
+  opacity: .24;
+}
+.journey-leg.is-offworld-jump {
+  --journey-step: 22px;
+  opacity: .34;
+}
+.journey-leg.is-active {
+  --journey-crimson: #f23222;
+  --journey-gleam: #ffc1a6;
+}
+.journey-path-rim,
+.journey-path-dots,
+.journey-path-gleam {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: .01px var(--journey-step);
+}
+.journey-path-rim {
+  stroke: var(--journey-rim);
+  stroke-width: calc(var(--journey-dot) + 3.6px);
+}
+.journey-path-dots {
+  stroke: var(--journey-crimson);
+  stroke-width: var(--journey-dot);
+}
+.journey-path-gleam {
+  stroke: var(--journey-gleam);
+  stroke-width: 2.5px;
+  opacity: .85;
+}
+
+.journey-stop {
+  cursor: pointer;
+}
+.journey-ring-rim {
+  fill: #3a0905;
+  stroke: #f6d7a088;
+  stroke-width: 1;
+}
+.journey-ring-outer {
+  fill: #e1261a;
+  stroke: #3a0905;
+  stroke-width: 1.5;
+}
+.journey-ring-recess {
+  fill: #4f0e08;
+  stroke: #ff8c6a;
+  stroke-width: 1;
+}
+.journey-ring-core {
+  fill: #f53b2a;
+  stroke: #3a0905;
+  stroke-width: .9;
+}
+.journey-stop.is-upcoming,
+.journey-stop.is-destination-pending {
+  opacity: .66;
+}
+.journey-stop:is(:hover, :focus-visible) .journey-ring-outer {
+  fill: #ff4733;
+}
+.journey-stop:is(:hover, :focus-visible) .journey-ring-core {
+  fill: #ffb094;
+}
+
+.journey-x-pulse {
+  fill: #f2322238;
+  stroke: #ff7e5f80;
+  stroke-width: 1.6;
+  animation: journey-x-beacon 1.9s ease-out infinite;
+}
+.journey-x-rim {
+  fill: none;
+  stroke: #2e0603;
+  stroke-width: 13.5;
+  stroke-linecap: round;
+}
+.journey-x-body {
+  fill: none;
+  stroke: #e82619;
+  stroke-width: 8.4;
+  stroke-linecap: round;
+}
+.journey-x-gleam {
+  fill: none;
+  stroke: #ff9c7a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: .8;
+}
+.journey-stop.is-current:is(:hover, :focus-visible) .journey-x-body {
+  stroke: #ff4230;
+}
+
+.journey-traveler-head {
+  pointer-events: none;
+}
+.journey-head-halo {
+  fill: #ff593848;
+  stroke: #ffad8e99;
+  stroke-width: 1.4;
+  animation: journey-x-beacon 1.1s ease-out infinite;
+}
+.journey-head-rim {
+  fill: #3a0905;
+}
+.journey-head-core {
+  fill: #ff4733;
+  stroke: #ffd0b8;
+  stroke-width: 1.2;
+}
+
+.journey-chapter-badge {
+  pointer-events: none;
+}
+.journey-chapter-badge rect {
+  fill: #1b0b09e8;
+  stroke: #e7b878cc;
+  stroke-width: 1.1;
+}
+.journey-chapter-badge text {
+  fill: #fff1d6;
+  font: 700 10px var(--title, Georgia, serif);
+  stroke: none;
+}
+.journey-stop.is-current .journey-chapter-badge rect {
+  fill: #6b1109f2;
+  stroke: #ffd48c;
+}
+
+@keyframes journey-x-beacon {
+  0% { transform: scale(.72); opacity: .9; }
+  75% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
 }
