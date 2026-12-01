@@ -847,7 +847,8 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
     canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
   inspectorLore => {
-    share.mount(inspectorLore || loreFooter);
+    const footerSlot = inspectorLore?.querySelector('.celestial-lore-footer') || inspectorLore || loreFooter;
+    share.mount(footerSlot);
     const syncInspectorMeta = () => {
       const route = atlasRoute();
       updateLanguageSwitchers(route);
@@ -855,10 +856,18 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
       if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(route), canonical.href).href;
     };
     if (inspectorLore) {
-      shareElement.querySelector('.lore-reading-actions').append(inspectorLoreButton);
+      const moreSlot = inspectorLore.querySelector('.celestial-lore-more');
+      if (moreSlot) {
+        moreSlot.replaceChildren(inspectorLoreButton);
+        moreSlot.hidden = false;
+      } else {
+        shareElement.querySelector('.lore-reading-actions').append(inspectorLoreButton);
+      }
       document.title = locationPageTitle(socialDestination(shareHash()));
       syncInspectorMeta();
     } else {
+      const moreSlot = inspectorLoreButton.closest('.celestial-lore-more');
+      if (moreSlot) moreSlot.hidden = true;
       inspectorLoreButton.remove();
       queueMicrotask(() => {
         if (state.worlds) document.title = locationPageTitle(socialDestination(atlasRoute()));

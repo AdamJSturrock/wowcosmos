@@ -52,6 +52,7 @@ test('each canonical destination ships with substantive lore and sources in its 
     const path = socialPath(entry);
     const lore = locationLore(entry);
     assert.ok(lore.lead || lore.history, path);
+    assert.ok(lore.sections?.length, path);
     assert.ok(lore.references.length, path);
     assert.ok(lore.related.every(related => socialPageForPath(socialPath(related))), path);
     const page = renderSocialPage(template, entry);
@@ -61,7 +62,15 @@ test('each canonical destination ships with substantive lore and sources in its 
   const page = renderSocialPage(template, socialPageForPath('/classic/eastern-kingdoms/elwynn-forest/'));
   assert.match(page, /<title>Elwynn Forest · Classic Map &amp; Lore · WoWCosmos<\/title>/);
   assert.match(page, /<a href="\/classic\/eastern-kingdoms\/">Eastern Kingdoms<\/a>/);
-  assert.match(page, /From Northshire to the capital/);
+  assert.match(page, /<section class="lore-dossier-section"><h3>Origins &amp; History<\/h3>/);
+
+  const nathreza = socialPageForPath('/midnight/worlds/nathreza/');
+  assert.ok(nathreza);
+  assert.ok(socialCardForPath(socialImagePath(nathreza)));
+  const nathrezaPage = renderSocialPage(template, nathreza);
+  assert.match(nathrezaPage, /<title>Nathreza · Midnight Map &amp; Lore · WoWCosmos<\/title>/);
+  assert.match(nathrezaPage, /Illidan shattered the dreadlords/);
+  assert.match(nathrezaPage, /The atlas depicts a surviving fragment\./);
 });
 
 test('the Worker permanently redirects legacy share URLs and preserves query strings', async () => {

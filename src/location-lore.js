@@ -5,10 +5,12 @@ import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { getLocale, localizePath, t, tr } from './i18n.js';
 import { bookCitationPath, renderPlaceBookLinks } from './library-links.js';
+import { deepPlaceLore } from './lore/index.js';
 import { loreReferences, placeMedia } from './lore-media.js';
 import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
+import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { everdrifter } from './worlds-everdrifter.js';
 
@@ -22,6 +24,11 @@ const uiLabels = {
     Landmarks: 'Lieux notables',
     'Related locations': 'Lieux associés',
     'Explore nearby and connected places': 'Explorer ensuite',
+    'Origins & History': 'Origines et histoire',
+    'Geography & Landmarks': 'Géographie et lieux notables',
+    'Peoples, Factions & Notable Figures': 'Peuples, factions et figures marquantes',
+    'Role Across the Eras': 'Rôle à travers les époques',
+    'Cosmic Context & Mysteries': 'Contexte cosmique et mystères',
   },
   es: {
     Capital: 'Capital',
@@ -32,6 +39,11 @@ const uiLabels = {
     Landmarks: 'Lugares notables',
     'Related locations': 'Ubicaciones relacionadas',
     'Explore nearby and connected places': 'Explorar a continuación',
+    'Origins & History': 'Orígenes e historia',
+    'Geography & Landmarks': 'Geografía y lugares notables',
+    'Peoples, Factions & Notable Figures': 'Pueblos, facciones y figuras notables',
+    'Role Across the Eras': 'Papel a través de las épocas',
+    'Cosmic Context & Mysteries': 'Contexto cósmico y misterios',
   },
   de: {
     Capital: 'Hauptstadt',
@@ -42,6 +54,11 @@ const uiLabels = {
     Landmarks: 'Bemerkenswerte Orte',
     'Related locations': 'Verwandte Orte',
     'Explore nearby and connected places': 'Als Nächstes erkunden',
+    'Origins & History': 'Ursprünge und Geschichte',
+    'Geography & Landmarks': 'Geografie und Wahrzeichen',
+    'Peoples, Factions & Notable Figures': 'Völker, Fraktionen und bekannte Persönlichkeiten',
+    'Role Across the Eras': 'Rolle im Wandel der Zeitalter',
+    'Cosmic Context & Mysteries': 'Kosmischer Kontext und Mysterien',
   },
   it: {
     Capital: 'Capitale',
@@ -52,6 +69,11 @@ const uiLabels = {
     Landmarks: 'Luoghi notevoli',
     'Related locations': 'Luoghi correlati',
     'Explore nearby and connected places': 'Esplora poi',
+    'Origins & History': 'Origini e storia',
+    'Geography & Landmarks': 'Geografia e luoghi notevoli',
+    'Peoples, Factions & Notable Figures': 'Popoli, fazioni e figure celebri',
+    'Role Across the Eras': 'Ruolo attraverso le ere',
+    'Cosmic Context & Mysteries': 'Contesto cosmico e misteri',
   },
 };
 
@@ -131,6 +153,13 @@ export function locationLore(entry, locale = getLocale()) {
     ...(inspector?.references || inspector?.sources || []),
     ...media.references.map(({ label, url }) => [label, url]),
   ];
+  const dossier = deepPlaceLore(id || 'worlds');
+  const sections = (dossier?.sections || [])
+    .map(section => ({
+      heading: L(section.heading),
+      paragraphs: (section.paragraphs || []).map(p => T(p)).filter(Boolean),
+    }))
+    .filter(section => section.heading && section.paragraphs.length);
   const lead = inspector?.description || story.lead || (kind === 'moon' ? entry.description : '');
   const context = parent?.name || inspector?.realm || inspector?.context || (kind === 'moon' ? 'Azeroth' : place && (cosmos ? 'Great Dark Beyond' : 'Azeroth'));
   const rawLandmarks = place?.landmarks || place?.hubs || [];
@@ -138,6 +167,7 @@ export function locationLore(entry, locale = getLocale()) {
     id,
     title: T(entry.title),
     lead: T(lead),
+    sections,
     note: T(inspector?.note || story.note),
     historyTitle: T(historyTitle),
     history: T(history),
@@ -175,11 +205,13 @@ export function locationPageTitle(entry, locale = getLocale()) {
 }
 
 export function renderLocationLore(lore, locale = getLocale()) {
-  const { lead, note, historyTitle, history, facts, landmarks, chartNote, related, references } = lore;
+  const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references } = lore;
   const L = (text, alt) => labelFor(text, locale, alt);
   return `
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
-    ${history ? `<section><h3>${escape(historyTitle)}</h3><p>${escape(history)}</p></section>` : ''}
+    ${sections.length
+      ? sections.map(section => `<section class="lore-dossier-section"><h3>${escape(section.heading)}</h3>${section.paragraphs.map(p => `<p>${escape(p)}</p>`).join('')}</section>`).join('')
+      : history ? `<section><h3>${escape(historyTitle)}</h3><p>${escape(history)}</p></section>` : ''}
     ${note ? `<p>${escape(note)}</p>` : ''}
     <dl class="location-lore-facts">${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     ${chartNote ? `<p>${escape(chartNote)}</p>` : ''}
@@ -195,9 +227,18 @@ export function createLocationLoreDialog(dialog) {
   const title = dialog.querySelector('h2');
   const context = dialog.querySelector('.location-lore-context');
   const article = dialog.querySelector('.location-lore-article');
+  const videos = dialog.querySelector('.lore-videos');
   const books = dialog.querySelector('.lore-books');
   let entry;
   let lore;
+
+  if (videos) {
+    dialog.addEventListener('close', () => resetVideoFacades(videos));
+  }
+  dialog.addEventListener('click', event => {
+    const playButton = event.target.closest('.yt-play-button');
+    if (playButton) activateVideoFacade(playButton);
+  });
 
   function update(next) {
     const locale = getLocale();
@@ -214,6 +255,7 @@ export function createLocationLoreDialog(dialog) {
   }
 
   function open() {
+    if (videos) renderPlaceVideos(videos, lore.id);
     renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
     dialog.showModal();
     dialog.scrollTop = 0;

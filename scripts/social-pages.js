@@ -49,6 +49,11 @@ function translateLore(lore, locale) {
     title: tr(lore.title, locale),
     context: lore.context ? tr(lore.context, locale) : lore.context,
     lead: lore.lead ? tr(lore.lead, locale) : lore.lead,
+    sections: (lore.sections || []).map(section => ({
+      ...section,
+      heading: tr(section.heading, locale),
+      paragraphs: (section.paragraphs || []).map(p => tr(p, locale)),
+    })),
     historyTitle: lore.historyTitle ? tr(lore.historyTitle, locale) : lore.historyTitle,
     history: lore.history ? tr(lore.history, locale) : lore.history,
     note: lore.note ? tr(lore.note, locale) : lore.note,
@@ -98,13 +103,23 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     : entry.artLayout === 'panorama'
       ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
       : formatTemplate('site.imageAlt.default', '{title} on the WoWCosmos atlas', { title: cardTitle }, locale);
+  const loreEntry = isHome ? socialDestination('#retail/worlds') : entry;
+  const lore = translateLore(locationLore(loreEntry, locale), locale);
+  const placeName = isHome ? lore.title : entryTitle;
   const linkedData = {
     '@context': 'https://schema.org',
-    '@type': 'WebPage',
+    '@type': isHome ? 'WebPage' : ['WebPage', 'Article'],
     name: pageTitle,
+    headline: isHome ? title : `${entryTitle} · ${expansionName}`,
     description,
     url: canonical,
+    image,
     inLanguage: locale,
+    about: {
+      '@type': 'Place',
+      name: placeName,
+      ...(lore.context && lore.context !== placeName ? { containedInPlace: { '@type': 'Place', name: lore.context } } : {}),
+    },
     isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: new URL(localizePath('/', locale), origin).href },
   };
   const meta = (attribute, name, value) => `  <meta ${attribute}="${name}" content="${escapeHtml(value)}">`;
@@ -135,8 +150,6 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   if (!isHome) socialHead.unshift(meta('name', 'atlas-route', entry.hash));
   if (localizedPath !== '/') socialHead.unshift('  <base href="/">');
 
-  const loreEntry = isHome ? socialDestination('#retail/worlds') : entry;
-  const lore = translateLore(locationLore(loreEntry, locale), locale);
   let loreHtml = renderLocationLore(lore, locale);
   if (locale !== DEFAULT_LOCALE) {
     loreHtml = loreHtml

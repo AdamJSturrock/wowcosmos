@@ -4,6 +4,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import { cachedSourceName, mapArtworkPlacement, panoramaHeight, panoramaWidth } from '../scripts/render-social-card.js';
 import { expansionById, expansions, foreverExpansion } from '../src/expansion-timeline.js';
+import { celestialCatalog } from '../src/celestial-catalog.js';
 import { atlasPath, canonicalSocialEntries, socialDestination, socialEntries, socialPath } from '../src/social-catalog.js';
 
 test('share locations preserve the active map, edition, and era', () => {
@@ -194,4 +195,25 @@ test('canonical URLs retain different editions and consolidate reused Retail map
   assert.equal(page('#retail/kalimdor'), '/midnight/kalimdor/');
   assert.equal(page('#retail/outland/blades-edge-mountains'), '/burning-crusade/outland/blades-edge-mountains/');
   assert.equal(page('#retail/era/wrath/outland/blades-edge-mountains'), '/burning-crusade/outland/blades-edge-mountains/');
+});
+
+test('Nathreza and all celestial lore objects have canonical pages, routes, and imagery', () => {
+  const nathreza = socialDestination('#retail/worlds/world/nathreza');
+  assert.equal(nathreza.title, 'Nathreza');
+  assert.equal(socialPath(nathreza), '/midnight/worlds/nathreza/');
+  assert.equal(nathreza.kicker, 'Twisting Nether');
+  assert.equal(nathreza.art, 'src/distant-surfaces.webp');
+  assert.deepEqual(nathreza.artCrop, [768, 0, 768, 384]);
+
+  const sunClassic = socialDestination('#classic/worlds/world/sun');
+  assert.equal(socialPath(sunClassic), '/classic/worlds/sun/');
+  const sunRetail = socialDestination('#retail/worlds/world/sun');
+  assert.equal(socialPath(sunRetail), '/midnight/worlds/sun/');
+
+  for (const item of celestialCatalog) {
+    const entry = socialDestination(`#retail/worlds/world/${item.id}`);
+    assert.equal(entry.placeId, item.id, item.id);
+    assert.equal(socialPath(entry), `/midnight/worlds/${item.id}/`, item.id);
+    assert.ok(entry.art, item.id);
+  }
 });

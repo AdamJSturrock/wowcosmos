@@ -5,6 +5,7 @@ import { addAzerothSkyEvents } from './azeroth-sky-events.js';
 import { addCosmicRelations } from './cosmic-relations.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
 import { createUnknownNetherBodies, outlandBlueBody, outlandBlueId } from './nether-worlds.js';
+import { azerothSunEntry, isCelestialDestination, twistingNetherEntry } from './celestial-catalog.js';
 import { createCelestialDetail } from './celestial-detail.js';
 import { addWorldsComets, cometLayout } from './worlds-comets.js';
 import { drawMardumSighting, drawWorldsSky } from './worlds-sky.js';
@@ -586,23 +587,12 @@ function addObservatory(element) {
 }
 
 const azerothSunLore = {
-  id: 'sun', name: 'Sun', category: 'Azeroth’s sky',
-  description: 'In Tauren creation lore, the Sun is An’she, the Earth Mother’s right eye. The high elves and blood elves call the Sun Belore. In a kobold tale, Twig Whiskersnoot discovers that the legendary Wickless Candle is the Sun.',
-  sources: [
-    ['Mists of Dawn', 'https://www.wowhead.com/classic/object=177207/mists-of-dawn'],
-    ['Lament of the Highborne', 'https://worldofwarcraft.blizzard.com/en-us/news/20099326'],
-    ['Twig’s tale', 'https://warcraft.wiki.gg/wiki/The_Courageous_Kobold_and_the_Wickless_Candle'],
-  ],
+  ...azerothSunEntry,
   render: canvas => drawBody(canvas, 'sun'),
 };
 
 const twistingNetherLore = {
-  id: 'twisting-nether', name: 'Twisting Nether', category: 'Cosmic realm',
-  description: 'The Twisting Nether is a magical realm that touches many worlds. Sargeras used it to imprison demons, and the Burning Legion used portals to reach worlds across the cosmos.',
-  sources: [
-    ['Warcraft Chronicle, Volume I · Cosmology plate', 'https://images.darkhorse.com/darkhorse/newsletter/2016blasts/WoWChronicleSample.pdf'],
-    ['Warcraft III manual · The Origin of the Burning Legion', 'https://warcraft.wiki.gg/wiki/Warcraft_III:_Reign_of_Chaos_Game_Manual#Origin_of_the_Burning_Legion'],
-  ],
+  ...twistingNetherEntry,
 };
 
 export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore, sightings, openSkyRecord) {
@@ -624,7 +614,35 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   netherAtmosphere.className = 'worlds-nether-art';
   const detail = createCelestialDetail(element, markSelection, { focus: true });
   const inspectorLore = detail.element.querySelector('.celestial-lore');
-  const netherWorlds = createUnknownNetherBodies(element, { detail, onCompare: () => titanAtlas.choose('pale-lady'), canCompare: canCompareMoons });
+  const moonPath = /\/moon\/(white-lady|blue-child)$/;
+  const distantPath = /\/world\/([a-z0-9-]+)$/;
+  function inspectorHistory(kind, id, updateUrl) {
+    const current = atlasRoute();
+    const preceding = (current || '#retail/worlds').replace(moonPath, '').replace(distantPath, '');
+    const destination = `${preceding}/${kind}/${id}`;
+    if (updateUrl && current !== destination) {
+      history.pushState({ atlasRoute: destination, atlasInspectorFrom: preceding }, '', atlasUrl(destination, location.search));
+    }
+    return () => {
+      if (atlasRoute() !== destination) return;
+      if (history.state?.atlasInspectorFrom === preceding || history.state?.atlasMoonFrom === preceding) history.back();
+      else history.replaceState({ atlasRoute: preceding }, '', atlasUrl(preceding, location.search));
+    };
+  }
+  function selectSun(trigger = sun, updateUrl = true) {
+    const onBack = inspectorHistory('world', azerothSunLore.id, updateUrl);
+    detail.show({ ...azerothSunLore, onBack }, trigger, trigger === sun ? sunArt : trigger);
+  }
+  function selectTwistingNether(trigger = netherName, updateUrl = true) {
+    const onBack = inspectorHistory('world', twistingNetherLore.id, updateUrl);
+    detail.show({ ...twistingNetherLore, onBack }, trigger);
+  }
+  const netherWorlds = createUnknownNetherBodies(element, {
+    detail,
+    onCompare: () => titanAtlas.choose('pale-lady'),
+    canCompare: canCompareMoons,
+    onHistory: inspectorHistory,
+  });
   netherAtmosphere.append(netherArt);
   worldObjects.append(netherWorlds.element);
   const netherName = document.createElement('button');
@@ -632,7 +650,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   netherName.className = 'worlds-nether-label';
   netherName.textContent = label(twistingNetherLore.name);
   netherName.hidden = true;
-  netherName.addEventListener('click', () => detail.show(twistingNetherLore, netherName));
+  netherName.addEventListener('click', () => selectTwistingNether(netherName));
   nether.append(netherAtmosphere);
   element.append(nether, netherName, worldObjects);
 
@@ -645,11 +663,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   sunLabel.textContent = label('Sun');
   sun.append(sunArt, sunLabel);
   worldObjects.append(sun);
-  sun.addEventListener('click', () => detail.show(azerothSunLore, sun));
+  sun.addEventListener('click', () => selectSun(sun));
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const directions = new Map();
-  const comets = addWorldsComets(worldObjects, detail, reducedMotion);
+  const comets = addWorldsComets(worldObjects, detail, reducedMotion, inspectorHistory);
   const drifter = addEverdrifter(worldObjects, selectEverdrifter);
   let cleavedWorldPainter;
   const inspector = createMoonInspector(detail.canvas, reducedMotion, {
@@ -669,22 +687,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       else drawMoon(canvas, surface, view, light);
     },
   });
-  const moonPath = /\/moon\/(white-lady|blue-child)$/;
-  const distantPath = /\/world\/([a-z0-9-]+)$/;
-  function inspectorHistory(kind, id, updateUrl) {
-    const current = atlasRoute();
-    const preceding = (current || '#retail/worlds').replace(moonPath, '').replace(distantPath, '');
-    const destination = `${preceding}/${kind}/${id}`;
-    if (updateUrl && current !== destination) {
-      history.pushState({ atlasRoute: destination, atlasInspectorFrom: preceding }, '', atlasUrl(destination, location.search));
-    }
-    return () => {
-      if (atlasRoute() !== destination) return;
-      if (history.state?.atlasInspectorFrom === preceding || history.state?.atlasMoonFrom === preceding) history.back();
-      else history.replaceState({ atlasRoute: preceding }, '', atlasUrl(preceding, location.search));
-    };
-  }
-
   function selectMoon(info, trigger, updateUrl = true) {
     const onBack = inspectorHistory('moon', info.id, updateUrl);
     detail.show({
@@ -722,11 +724,28 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (moonId) {
       const body = satellites.find(moon => moon.id === moonId);
       selectMoon(moons.find(moon => moon.id === moonId), browser.reveal(moonId, body.button), false);
+    } else if (distantId === 'sun') {
+      selectSun(browser.reveal('sun', sun), false);
+    } else if (distantId === 'twisting-nether' && edition === 'retail') {
+      selectTwistingNether(browser.reveal('twisting-nether', netherName), false);
     } else if (distantId === everdrifter.id && everdrifterAvailable) {
       selectEverdrifter(drifter.node, false);
     } else if (distantId && edition === 'retail' && distantWorldCatalog.some(world => world.id === distantId)) {
       selectDistant(distantId, browser.reveal(distantId, element), false);
-    } else if (detail.id === everdrifter.id || moons.some(moon => moon.id === detail.id) || distantWorldCatalog.some(world => world.id === detail.id)) {
+    } else if (distantId && edition === 'retail' && titans.some(body => body.id === distantId)) {
+      const body = titans.find(item => item.id === distantId);
+      titanAtlas.choose(distantId, browser.reveal(distantId, body.button), false);
+    } else if (distantId && edition === 'retail' && /^outland-body-([0-2])$/.test(distantId)) {
+      netherWorlds.select(Number(distantId.slice(-1)), false);
+    } else if (distantId && edition === 'retail' && comets.select(distantId, browser.reveal(distantId, element), false)) {
+      return;
+    } else if (distantId && edition === 'retail' && isCelestialDestination(distantId) && worldSkyRecord(distantId)) {
+      const trigger = worldObjects.querySelector(`[data-stellar="${distantId}"]`)
+        || (distantId === 'shadowmoon-star-lore' || distantId === 'shadowmoon-alignments'
+          ? worldObjects.querySelector('.stellar-omens-title') : null)
+        || element;
+      selectSky(distantId, trigger, false);
+    } else if (detail.id === everdrifter.id || moons.some(moon => moon.id === detail.id) || distantWorldCatalog.some(world => world.id === detail.id) || isCelestialDestination(detail.id)) {
       detail.close(false, true);
     }
   }
@@ -803,10 +822,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       },
     }, trigger);
   }
-  function selectSky(id, trigger) {
+  function selectSky(id, trigger, updateUrl = true) {
     const record = worldSkyRecord(id);
     if (!record) return;
-    detail.show({ ...record, id, render: canvas => paintStellarFocus(canvas, trigger) }, trigger);
+    const onBack = isCelestialDestination(id) ? inspectorHistory('world', id, updateUrl) : undefined;
+    detail.show({ ...record, id, onBack, render: canvas => paintStellarFocus(canvas, trigger) }, trigger);
   }
   const positionStars = addStellarLayout(worldObjects, { openRecord: selectSky, openWorld: selectDistant });
   const tools = document.createElement('div');
@@ -860,7 +880,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     worldObjects.append(button);
     return { id, name, button, image };
   });
-  const titanAtlas = addTitanAtlas(worldObjects, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons);
+  const titanAtlas = addTitanAtlas(worldObjects, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons, inspectorHistory);
   const { bodies: titans } = titanAtlas;
   const browser = addWorldsBrowser(element, syncMotion);
   if (getLocale() !== 'en') {
@@ -930,9 +950,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       ...destinations,
       ...(available.has('outland') ? [{
         id: twistingNetherLore.id, name: label(twistingNetherLore.name), group: 'nether',
-        subtitle: label(twistingNetherLore.category), select: trigger => detail.show(twistingNetherLore, trigger),
+        subtitle: label(twistingNetherLore.category), select: trigger => selectTwistingNether(trigger),
       }] : []),
-      { id: 'sun', name: label('Sun'), group: 'azeroth', subtitle: label('Star of Azeroth'), select: trigger => detail.show(azerothSunLore, trigger) },
+      { id: 'sun', name: label('Sun'), group: 'azeroth', subtitle: label('Star of Azeroth'), select: trigger => selectSun(trigger) },
       ...moons.map(info => ({
         id: info.id, name: label(info.name), group: 'azeroth', subtitle: label('Moon of Azeroth'), select: trigger => selectMoon(info, trigger),
       })),
@@ -972,7 +992,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   function markSelection(id) {
     const isEverdrifter = id === everdrifter.id;
     detail.element.toggleAttribute('data-everdrifter', isEverdrifter);
-    const shareable = isEverdrifter || moons.some(moon => moon.id === id) || distantWorldCatalog.some(world => world.id === id);
+    const shareable = isEverdrifter || moons.some(moon => moon.id === id) || distantWorldCatalog.some(world => world.id === id) || isCelestialDestination(id);
     onInspectorLore(shareable ? inspectorLore : null);
     const related = canCompareMoons() && ['pale-lady', outlandBlueId].includes(id);
     for (const { id: name, button } of [...titans, ...netherWorlds.buttons.map((button, index) => ({
@@ -1324,9 +1344,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       });
       return [
         result('sun', azerothSunLore.name, 'sky', 'Star of Azeroth',
-          trigger => detail.show(azerothSunLore, trigger, sunArt), { currentWorlds: true, aliases: 'An’she Belore' }),
+          trigger => selectSun(trigger), { currentWorlds: true, aliases: 'An’she Belore' }),
         result('twisting-nether', twistingNetherLore.name, 'worlds', twistingNetherLore.category,
-          trigger => detail.show(twistingNetherLore, trigger)),
+          trigger => selectTwistingNether(trigger)),
         ...titans.filter(({ id }) => !distantWorldCatalog.some(world => world.id === id))
           .map(({ id, name, trait, choose }) => result(id, name, trait === 'Draenor moon' ? 'sky' : 'worlds', trait, choose)),
         ...netherWorlds.names.map((name, index) => result('outland-body-' + index, name, 'sky', 'Outland sky sighting',

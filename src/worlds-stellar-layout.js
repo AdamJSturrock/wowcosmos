@@ -168,11 +168,11 @@ export function paintStellarFocus(canvas, trigger) {
   const omenGroup = trigger?.closest('.stellar-omens');
   const lit = omenGroup ? [...omenGroup.querySelectorAll('.stellar-omen')] : [trigger];
   for (const [index, item] of lit.entries()) {
-    const style = getComputedStyle(item);
+    const style = item instanceof Element ? getComputedStyle(item) : null;
     const x = lit.length === 1 ? size / 2 : size * (.16 + index * .17);
     const y = size * (lit.length === 1 ? .5 : .37 + .075 * ((index - 2) ** 2));
     const radius = size * (lit.length === 1 ? .20 : .046);
-    const color = (style.getPropertyValue('--omen-color') || style.getPropertyValue('--star-body')).trim();
+    const color = (style?.getPropertyValue('--omen-color') || style?.getPropertyValue('--star-body') || '').trim() || '#ffd995';
     const glow = context.createRadialGradient(x, y, 0, x, y, radius * 1.9);
     glow.addColorStop(0, '#fff5d6');
     glow.addColorStop(.48, color);

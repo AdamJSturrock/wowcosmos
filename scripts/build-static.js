@@ -23,10 +23,11 @@ const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/audio-tours/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'brand/', 'social/library/', 'covers/', 'videos/', 'merchandise/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
+const loreSources = await readdir(new URL('src/lore/', project), { withFileTypes: true }).catch(() => []);
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
   ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|webp)$/.test(asset.name))
@@ -35,6 +36,8 @@ const files = [
     .map(asset => `src/audio-tours/${asset.name}`),
   ...i18nSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
     .map(asset => `src/i18n/${asset.name}`),
+  ...loreSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
+    .map(asset => `src/lore/${asset.name}`),
   ...brand.filter(asset => asset.isFile()).map(asset => `brand/${asset.name}`),
 ];
 await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(file, output))));

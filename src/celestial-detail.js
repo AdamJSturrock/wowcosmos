@@ -1,6 +1,7 @@
 import { getLocale, localizePath, tr } from './i18n.js';
 import { createLibraryLink, renderPlaceBookLinks } from './library-links.js';
 import { createLoreGallery, loreReferences, renderLoreReferences } from './lore-media.js';
+import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
 
 const celestialUi = {
   fr: {
@@ -96,14 +97,27 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       <small class="celestial-controls" hidden>${label('Drag to rotate · Scroll or pinch to zoom')}</small>
     </div>
     <div class="celestial-lore">
-      <small class="celestial-category"></small>
-      <h2 tabindex="-1"></h2><div class="celestial-lore-media"></div><p class="celestial-description"></p>
-      <p class="celestial-note" hidden></p>
-      <div class="celestial-relationship" hidden><small>${label('Possible match · Unconfirmed')}</small><p></p><button type="button"></button></div>
-      <div class="celestial-actions"></div>
-      <div class="celestial-references lore-references" aria-label="${label('Learn more')}" hidden></div>
-      <section class="lore-books" hidden></section>
-      <div class="celestial-library lore-reading-actions"></div>
+      <div class="celestial-lore-heading">
+        <p class="celestial-category"></p>
+        <h2 tabindex="-1"></h2>
+      </div>
+      <div class="celestial-lore-media"></div>
+      <div class="celestial-lore-content">
+        <p class="celestial-description"></p>
+        <p class="celestial-note" hidden></p>
+        <div class="celestial-relationship" hidden><small>${label('Possible match · Unconfirmed')}</small><p></p><button type="button"></button></div>
+        <div class="celestial-actions"></div>
+      </div>
+      <div class="celestial-lore-more" hidden></div>
+      <div class="celestial-lore-footer">
+        <section class="lore-videos" hidden></section>
+        <section class="lore-books" hidden></section>
+        <section class="celestial-references-section" hidden>
+          <h3>${label('Learn more')}</h3>
+          <div class="celestial-references lore-references"></div>
+        </section>
+        <div class="celestial-library lore-reading-actions"></div>
+      </div>
     </div>`;
   owner.append(panel);
 
@@ -116,7 +130,9 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const relation = panel.querySelector('.celestial-relationship');
   const compare = relation.querySelector('button');
   const actions = panel.querySelector('.celestial-actions');
+  const referencesSection = panel.querySelector('.celestial-references-section');
   const references = panel.querySelector('.celestial-references');
+  const videos = panel.querySelector('.lore-videos');
   const books = panel.querySelector('.lore-books');
   panel.querySelector('.celestial-library').append(createLibraryLink());
   const credit = panel.querySelector('.celestial-art-credit');
@@ -138,6 +154,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     fade?.cancel();
     previous.stop?.();
     gallery?.close();
+    resetVideoFacades(videos);
     panel.hidden = true;
     panel.inert = false;
     if (focus) {
@@ -250,8 +267,9 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
         if (textNode && related[i]) textNode.textContent = label(related[i].label, locale);
       });
     }
+    renderPlaceVideos(videos, details.id);
     renderPlaceBookLinks(books, details.id, related, locale);
-    references.hidden = !related.length;
+    referencesSection.hidden = !related.length;
     actions.hidden = !actions.childElementCount;
     if (focus) {
       owner.classList.remove('is-celestial-returning');
@@ -284,6 +302,10 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
 
   panel.querySelector('.celestial-close').addEventListener('click', () => close(true));
   compare.addEventListener('click', () => selected.comparison?.select?.());
+  panel.addEventListener('click', event => {
+    const playButton = event.target.closest('.yt-play-button');
+    if (playButton) activateVideoFacade(playButton);
+  });
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) {
     panel.addEventListener(type, event => event.stopPropagation());
   }

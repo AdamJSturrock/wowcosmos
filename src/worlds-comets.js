@@ -85,7 +85,7 @@ function drawComet(canvas, comet, time, focus = false) {
   ink.restore();
 }
 
-export function addWorldsComets(element, detail, motion) {
+export function addWorldsComets(element, detail, motion, onHistory) {
   const markers = comets.map(comet => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -107,28 +107,38 @@ export function addWorldsComets(element, detail, motion) {
     element.append(button);
     drawComet(art, comet, null);
     let frame;
-    button.addEventListener('click', () => detail.show({
-      ...record, id: comet.id,
-      note: comet.id === 'draenor-comet'
-        ? 'The Staff’s shape is illustrative. The comet crosses it from Draenor’s point of view.'
-        : 'The atlas illustrates a track at the edge of the Void.',
-      render(canvas) {
-        const start = performance.now();
-        let lastPaint = -Infinity;
-        const paint = now => {
-          if (now - lastPaint >= 32) {
-            drawComet(canvas, comet, motion.matches ? null : now - start + comet.speed * .53, true);
-            lastPaint = now;
-          }
-          if (!motion.matches) frame = requestAnimationFrame(paint);
-        };
-        paint(start);
-      },
-      stop: () => cancelAnimationFrame(frame),
-    }, button));
-    return { comet, button, art };
+    const choose = (trigger = button, updateUrl = true) => {
+      const onBack = onHistory?.('world', comet.id, updateUrl);
+      detail.show({
+        ...record, id: comet.id, onBack,
+        note: comet.id === 'draenor-comet'
+          ? 'The Staff’s shape is illustrative. The comet crosses it from Draenor’s point of view.'
+          : 'The atlas illustrates a track at the edge of the Void.',
+        render(canvas) {
+          const start = performance.now();
+          let lastPaint = -Infinity;
+          const paint = now => {
+            if (now - lastPaint >= 32) {
+              drawComet(canvas, comet, motion.matches ? null : now - start + comet.speed * .53, true);
+              lastPaint = now;
+            }
+            if (!motion.matches) frame = requestAnimationFrame(paint);
+          };
+          paint(start);
+        },
+        stop: () => cancelAnimationFrame(frame),
+      }, trigger);
+    };
+    button.addEventListener('click', () => choose());
+    return { comet, button, art, choose };
   });
   return {
+    select(id, trigger, updateUrl = true) {
+      const marker = markers.find(({ comet }) => comet.id === id);
+      if (!marker) return false;
+      marker.choose(trigger || marker.button, updateUrl);
+      return true;
+    },
     position(positions, unit, available, retail, cinematic) {
       for (const { comet, button, art } of markers) {
         const [x, y, size, depth] = positions[comet.id];

@@ -1,4 +1,5 @@
-.celestial-lore > .atlas-share { margin-top: 10px; }
+.celestial-lore > .atlas-share,
+.celestial-lore-footer > .atlas-share { margin-top: 4px; }
 
 .atlas-share-toggle,
 .atlas-share-panel :is(a, button) {
@@ -89,7 +90,7 @@
 .lore-reading-actions .lore-library-link:hover { border-color: var(--chrome-focus); background: var(--chrome-hover); }
 .lore-library-link svg { color: var(--chrome-accent); }
 .celestial-library { margin-top: 10px; }
-.celestial-lore:has(> .atlas-share) > .celestial-library { display: none; }
+:is(.celestial-lore, .celestial-lore-footer):has(> .atlas-share) > .celestial-library { display: none; }
 @media (max-width: 780px) {
   .lore-reading-actions .lore-library-link { min-height: 44px; }
 }

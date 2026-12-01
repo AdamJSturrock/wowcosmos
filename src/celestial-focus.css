@@ -49,9 +49,40 @@
 }
 .celestial-focus:not([data-has-visual]) { grid-template-columns: 1fr; }
 .celestial-focus:not([data-has-visual]) .celestial-lore { width: min(470px, 100%); justify-self: center; }
-.celestial-focus .celestial-lore h2 { font: 1.8rem var(--title, Georgia, serif); margin-right: 0; }
+.celestial-focus .celestial-lore h2 { font: 600 1.72rem/1.16 var(--title, Georgia, serif); margin: 0; color: var(--chrome-text); }
 .celestial-focus .celestial-lore h2:focus { outline: none; }
-.celestial-focus .celestial-note { color: var(--chrome-muted); }
+.celestial-focus .celestial-category {
+  margin: 0 0 6px;
+  color: var(--chrome-accent);
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: .11em;
+}
+.celestial-focus .celestial-description { margin: 12px 0 0; color: var(--chrome-text); font-size: 15px; line-height: 1.46; }
+.celestial-focus .celestial-note { margin: 10px 0 0; color: var(--chrome-muted); font-size: 13px; line-height: 1.52; }
+.celestial-focus .celestial-lore-more:not([hidden]) { margin-top: 15px; }
+.celestial-focus .celestial-lore-more .location-lore-open {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--chrome-focus);
+  border-radius: 6px;
+  background: var(--chrome-hover);
+  color: var(--chrome-text);
+  font-weight: 650;
+  font-size: 12px;
+}
+.celestial-focus .celestial-lore-more .location-lore-open:hover { background: var(--chrome-selection); }
+.celestial-focus .celestial-lore-footer { display: grid; gap: 8px; margin-top: 14px; }
+.celestial-focus .celestial-lore-footer section { margin-top: 0; padding-top: 11px; border-top: 1px solid var(--chrome-subtle-edge); }
+.celestial-focus .celestial-lore-footer section h3 {
+  margin: 0 0 8px;
+  font: 700 10px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .11em;
+  color: var(--chrome-accent);
+}
+.celestial-focus .celestial-references { margin-top: 0; }
 @media (max-width: 740px) {
   .celestial-focus {
     grid-template: auto minmax(115px, 1fr) minmax(0, auto) / minmax(0, 1fr);
