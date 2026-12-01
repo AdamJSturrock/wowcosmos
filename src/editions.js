@@ -33,6 +33,7 @@ import { darkmoonIsland, registerAzerothIsland, wanderingIsle } from './azeroth-
 import { islandExpeditions } from './island-expeditions.js';
 import { kareshChart, tazaveshMarket } from './karesh.js';
 import { playableDistantWorlds } from './playable-distant-worlds.js';
+export { catalogForExpansion } from './era-maps.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
 const enlargeContinent = (bounds, [x, y]) =>

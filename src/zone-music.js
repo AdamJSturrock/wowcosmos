@@ -166,6 +166,7 @@ export const zoneMusic = {
   "undermine": {"videoId":"AFZbLBV4nyw","title":"Undermine - Music & Ambience | World of Warcraft The War Within","channel":"Meisio"},
   "siren-isle": {"videoId":"VTaqbq2S140","title":"Siren Isle - Music & Ambience | World of Warcraft The War Within","channel":"Meisio"},
   "eversong-woods": {"videoId":"uTLVWooy2kc","title":"Eversong Woods - Music & Ambience | World of Warcraft The Burning Crusade","channel":"Meisio"},
+  "ghostlands": {"videoId":"2PB9qqXUbZA","title":"Ghostlands - Music & Ambience | World of Warcraft The Burning Crusade","channel":"Meisio"},
   "silvermoon-city": {"videoId":"sKqmWCYaCdg","title":"Silvermoon City - Music & Ambience (1 hour, 4K, World of Warcraft The Burning Crusade)","channel":"Meisio"},
   "zulaman": {"videoId":"3VmF7pIuzMU","title":"Zul'Aman - Music & Ambience - World of Warcraft","channel":"Everness"},
   "isle-of-queldanas": {"videoId":"8nA2nmgAATc","title":"Isle of Quel'Danas & Sunwell - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},

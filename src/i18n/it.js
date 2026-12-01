@@ -508,6 +508,7 @@ export default {
     'Evenshade’s Overlook': 'Belvedere di Ombrasera',
     'Everlook': 'Lungavista',
     'Eversong Woods': 'Boschi di Cantoeterno',
+    Ghostlands: 'Terre Spettrali',
     'Expedition Report A37J · Part 3': 'Rapporto della Spedizione A37J · Parte 3',
     'Explore a ruined Dragonblight in a future where Deathwing prevailed.': 'Esplora una Dracombra in rovina in un futuro in cui Alamorte ha prevalso.',
     'Explore the mapped reaches around Amirdrassil in the Emerald Dream.': 'Esplora le terre mappate attorno ad Amirdrassil nel Sogno di Smeraldo.',

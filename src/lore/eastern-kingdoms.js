@@ -1086,6 +1086,35 @@ export default {
       },
     ],
   },
+  ghostlands: {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'Once the lush southern reach of Eversong Woods, the Ghostlands fell to perpetual twilight during the Third War when Prince Arthas Menethil breached Quel’Thalas with the aid of the traitor magister Dar’Khan Drathir. As the Scourge carved the Dead Scar northward toward Silvermoon and the Sunwell, necromantic blight choked the forest canopy, turned the Elrendar’s banks sickly pale, and left the fallen ziggurats of Deatholme brooding over the southern hills.',
+          'For years after The Burning Crusade, blood elf Farstriders and Forsaken allies stationed at Tranquillien fought to reclaim the ruined sanctums and hold back both Dar’Khan’s undead remnants and the Amani forest trolls of Zul’Aman. Only with the kingdom-wide renewal leading into World of Warcraft: Midnight were the blighted woods finally healed and reunited with Eversong Woods.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'Bisected from north to south by the Dead Scar, the Ghostlands stretch from the Elrendar River south to the Thalassian Pass bordering the Eastern Plaguelands. Key landmarks include the reclaimed garrison town of Tranquillien, the western ruin of Windrunner Spire and Windrunner Village, the fallen arcane Sanctums of the Moon and the Sun, the Scourge citadel of Deatholme in the southwest, and the towering moss-draped gates of Zul’Aman in the southeast.',
+        ],
+      },
+      {
+        heading: 'Peoples, Factions & Notable Figures',
+        paragraphs: [
+          'Dame Auriferous, Arcanist Vandril, and Ranger-Captain Helios led Tranquillien’s campaign alongside Forsaken emissaries sent by Sylvanas Windrunner, whose ancestral spire still overlooks the western coast. Their enemies included the lich-empowered traitor Dar’Khan Drathir within Deatholme and the fierce Amani warbands gathering beneath Zul’jin’s banner.',
+        ],
+      },
+      {
+        heading: 'Role Across the Eras',
+        paragraphs: [
+          'Introduced in The Burning Crusade as the proving ground that forged the blood elves’ alliance with the Horde, the Ghostlands remained unchanged on the Eastern Kingdoms chart from 2007 through The War Within before its territory was restored and folded back into Eversong Woods and the expanded Zul’Aman in Midnight.',
+        ],
+      },
+    ],
+  },
   'silvermoon-city': {
     sections: [
       {

@@ -92,7 +92,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const { image, place, regionShore, focusedCity } = data;
   const registration = localZoneChart(region, place);
   const [left, top, w, h] = nativeFrame || registration;
-  const retail = edition === 'retail';
+  const retail = edition === 'retail' && region.maskProfile !== 'tbc';
   const fullSource = retail && (Boolean(nativeFrame) || coastAtEveryZoom(place.id));
   const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
   const size = Math.min(1, nativeFrame ? 4096 / Math.max(sourceWidth, sourceHeight) : 1000 / sourceWidth);
@@ -225,7 +225,7 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
       || (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0) || priority(a.place) - priority(b.place));
   }
   const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
-  const sourceCoasts = edition === 'retail' ? layers.filter(({ place }) => coastAtEveryZoom(place.id)) : [];
+  const sourceCoasts = edition === 'retail' && region.maskProfile !== 'tbc' ? layers.filter(({ place }) => coastAtEveryZoom(place.id)) : [];
   const paintedTiles = layers.filter(data => !sourceCoasts.includes(data)).map(data => paintTile(paint, map, stencil, data, region,
     targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore, undefined, edition));
   // Feathered registration ovals from older maps can bring the sea hatching back.
@@ -311,7 +311,7 @@ export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean, requestedD
   const paint = canvas.getContext('2d');
   const worldWidth = textureBounds[2];
   const water = edition === 'retail'
-    ? tiles.flatMap(({ place, frame }) => nativeCoastRings(place.id, frame, 'water') || [])
+    ? tiles.flatMap(({ place, frame, region }) => region?.maskProfile === 'tbc' ? [] : nativeCoastRings(place.id, frame, 'water') || [])
     : [];
   if (water.length) paintWater(paint, water, rect, ocean);
   const map = document.createElement('canvas');

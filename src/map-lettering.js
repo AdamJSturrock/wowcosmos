@@ -11,7 +11,13 @@ const retailRepairs = {
   kalimdor: new URL('./retail-kalimdor-title-repair.webp', import.meta.url).href,
 };
 
-export function continentTitleRepair(edition, region) {
+const tbcRepairs = {
+  'eastern-kingdoms': new URL('./tbc-kingdoms-title-repair.webp', import.meta.url).href,
+  kalimdor: new URL('./tbc-kalimdor-title-repair.webp', import.meta.url).href,
+};
+
+export function continentTitleRepair(edition, region, profile) {
+  if (profile === 'tbc') return tbcRepairs[region];
   if (edition === 'retail') return retailRepairs[region];
   return edition === 'forever' || edition === 'classic' ? repairs[region] : undefined;
 }

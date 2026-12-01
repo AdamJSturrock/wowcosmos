@@ -72,7 +72,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   const centerX = left + width * .5;
   const frames = atlas.regions.filter(region => available(region.id)).flatMap(region => {
     const targets = catalog.targets.get(region.id);
-    const regionShore = !retail || region.id === 'pandaria' ? atlas.base.regions.get(region.id)?.image : undefined;
+    const regionShore = !retail || region.id === 'pandaria' || region.maskProfile === 'tbc' ? atlas.base.regions.get(region.id)?.image : undefined;
     const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
     const places = includeZones ? targets.map(({ zone }) => activeChart(zone)) : [];
     places.push(...cities.filter(place => place.region === region.id));

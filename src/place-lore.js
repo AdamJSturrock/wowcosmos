@@ -225,6 +225,8 @@ const entries = new Map([
       'In Midnight, the Void’s attack brings both factions to the city and into the woods around it.', ['eversong-woods', 'silvermoon-city', 'isle-of-queldanas', 'zulaman']],
     ['eversong-woods', 'The blood elves’ forests surround Silvermoon and bear the marks of earlier attacks on the kingdom.',
       'Midnight begins here as the Voidstorm threatens the Sunwell. The roads lead toward Silvermoon and the old Amani territory of Zul’Aman.', ['silvermoon-city', 'isle-of-queldanas', 'zulaman']],
+    ['ghostlands', 'The Ghostlands form the southern reaches of Quel’Thalas, withered by the Scourge’s march through the Dead Scar.',
+      'From Tranquillien to Deatholme and the gates of Zul’Aman, the blighted forest held the frontline between Eversong Woods and the Eastern Plaguelands until Midnight’s restoration.', ['eversong-woods', 'eastern-plaguelands', 'silvermoon-city']],
     ['silvermoon-city', 'The blood elves rebuilt Silvermoon after the Scourge’s march on the Sunwell.',
       'The city becomes a gathering place for both factions during the Void’s assault in Midnight, with a section reserved for the Horde.', ['eversong-woods', 'isle-of-queldanas']],
     ['zulaman', 'Old forests and mountains shelter the Amani kingdom of Zul’Aman.',

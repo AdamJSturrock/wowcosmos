@@ -74,6 +74,37 @@ const retailChartWindows = {
   },
 };
 
+const tbcChartWindows = {
+  kalimdor: {
+    latitudeBands: [
+      [.386, .056, .468, .135],
+      [.265, .135, .640, .315],
+      [.355, .315, .682, .855],
+      [.374, .855, .612, .920],
+      [.374, .920, .590, .954],
+    ],
+    islands: [
+      [.265, .135, .378, .325], // Azuremyst and Bloodmyst
+      [.384, .056, .470, .178], // Teldrassil
+      [.354, .685, .392, .825], // Feathermoon / Sardor Isle
+      [.575, .533, .625, .694], // Echo Isles & Dustwallow coast
+    ],
+  },
+  'eastern-kingdoms': {
+    latitudeBands: [
+      [.538, .024, .572, .082], // Isle of Quel'Danas
+      [.515, .095, .615, .275], // Eversong & Ghostlands
+      [.368, .275, .615, .899], // Main EK
+      [.408, .899, .520, .935],
+      [.420, .935, .472, .968],
+    ],
+    islands: [
+      [.538, .024, .572, .082], // Isle of Quel'Danas
+      [.420, .932, .472, .968], // Southern Stranglethorn islets
+    ],
+  },
+};
+
 function isInside(x, y, [left, top, right, bottom]) {
   return x >= left && x <= right && y >= top && y <= bottom;
 }
@@ -199,15 +230,18 @@ export function maskRegion(image, region, editionId, landRings = []) {
     return canvas;
   }
   context.drawImage(image, 0, 0);
-  const retail = editionId === 'retail';
+  const profile = typeof region === 'object' ? region.maskProfile : undefined;
+  const tbc = profile === 'tbc';
+  const retail = editionId === 'retail' && !tbc;
   const historical = editionId === 'forever' || editionId === 'classic';
-  const windows = retail ? retailChartWindows : historical ? chartWindows : null;
+  const windows = tbc ? tbcChartWindows : retail ? retailChartWindows : historical ? chartWindows : null;
   const window = windows?.[id];
   if (!window) return canvas;
 
   const imageData = context.getImageData(0, 0, width, height);
   const { data } = imageData;
-  const integral = pigmentIntegral(data, width, height, window.latitudeBands, retail ? 66 : 70, retail ? 30 : 35);
+  const integral = pigmentIntegral(data, width, height, window.latitudeBands,
+    tbc ? 82 : retail ? 66 : 70, tbc ? 46 : retail ? 30 : 35);
   const pigmentRadius = Math.max(1, Math.round(width * .003));
   const closeRadius = Math.max(1, Math.round(width * .006));
   const pigmentArea = (pigmentRadius * 2 + 1) ** 2;

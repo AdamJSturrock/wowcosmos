@@ -536,6 +536,7 @@ export default {
     "Evenshade’s Overlook": "Surplomb d'Ombre-du-Soir",
     "Everlook": "Long-Guet",
     "Eversong Woods": "Bois des Chants éternels",
+    Ghostlands: "Les Terres Fantômes",
     "Expedition Report A37J · Part 3": "Rapport d'expédition A37J · Partie 3",
     "Explore a ruined Dragonblight in a future where Deathwing prevailed.": "Explorez une Désolation des dragons dévastée dans un avenir où Aile de mort l'a emporté.",
     "Explore the mapped reaches around Amirdrassil in the Emerald Dream.": "Explorez les contrées cartographiées autour d'Amirdrassil dans le Rêve d'émeraude.",

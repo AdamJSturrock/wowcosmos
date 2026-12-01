@@ -483,6 +483,7 @@ export default {
     'Evenshade’s Overlook': 'Mirador de Sombrallana',
     'Everlook': 'Vista Eterna',
     'Eversong Woods': 'Bosque Canción Eterna',
+    Ghostlands: 'Tierras Fantasma',
     'Expedition Report A37J · Part 3': 'Informe de expedición A37J · Parte 3',
     'Explore a ruined Dragonblight in a future where Deathwing prevailed.': 'Explora un Cementerio de Dragones en ruinas en un futuro donde Alamuerte triunfó.',
     'Explore the mapped reaches around Amirdrassil in the Emerald Dream.': 'Explora los confines cartografiados alrededor de Amirdrassil en el Sueño Esmeralda.',

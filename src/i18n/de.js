@@ -482,6 +482,7 @@ export default {
     'Evenshade’s Overlook': 'Abendschattens Warte',
     'Everlook': 'Ewige Warte',
     'Eversong Woods': 'Immersangwald',
+    Ghostlands: 'Geisterlande',
     'Expedition Report A37J · Part 3': 'Expeditionsbericht A37J · Teil 3',
     'Explore a ruined Dragonblight in a future where Deathwing prevailed.': 'Erkunde eine zerstörte Drachenöde in einer Zukunft, in der Todesschwinge gesiegt hat.',
     'Explore the mapped reaches around Amirdrassil in the Emerald Dream.': 'Erkunde die kartierten Gefilde rund um Amirdrassil im Smaragdgrünen Traum.',

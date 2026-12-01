@@ -1,5 +1,6 @@
 import { moveTolBarad } from './retail-tol-barad-coasts.js';
 import { retailEasternKingdomsImage } from './midnight-surface.js';
+import { postCataclysmZoneArt } from './era-maps.js';
 
 import { isleOfDornSurface } from './retail-dorn-surface.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
@@ -40,6 +41,7 @@ export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, a
   const art = id === 'niskara' ? 'https://www.wowhead.com/quest=43394/crossing-legion-lines' : image;
   return { id, name, subtitle, anchor, bounds, image, art, world: offworld.has(id) ? id : 'azeroth',
     surface: id === 'khaz-algar' ? isleOfDornSurface : undefined,
+    ...(id === 'eastern-kingdoms' ? { midnightNorth: true } : {}),
     ...(['outland', 'mardum', 'niskara'].includes(id) ? { projection: 'plane' } : {}),
     ...(id === 'niskara' ? { description: 'The Burning Legion held prisoners on this world in the Twisting Nether.' } : {}) };
 });
@@ -261,7 +263,8 @@ export const retailZones = Object.entries(zoneGroups).flatMap(([region, rows]) =
     const [left, top, right, bottom] = bounds || [];
     const detailOutline = region === 'khaz-algar' && bounds
       ? nativeCoastRings(id, [left, top, right - left, bottom - top]) : undefined;
-    return { id, name, region, anchor, bounds, kind, faction, zone, art: mapHubAsset ? mapHubSource : map, image,
+    const midnightArt = postCataclysmZoneArt(id, 2026);
+    return { id, name, region, anchor, bounds, kind, faction, zone, art: midnightArt?.art || (mapHubAsset ? mapHubSource : map), image: midnightArt?.image || image,
       ...(detachedCityChart ? { detachedCityChart: true } : {}), ...(detailOutline && { detailOutline }), ...layout };
   })
 ).concat({

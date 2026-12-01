@@ -15,7 +15,7 @@ import {
   constrainRetailScale, editableRetailPlaces, placementScaleLimit, readRetailLayout, readRetailPlacement,
   retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, saveRetailLayout, saveRetailPlacement, withRetailPlacement,
 } from './retail-layout-editor.js';
-import { displayMapRegion, editions, focusFor } from './editions.js';
+import { catalogForExpansion, displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { createCinematicStage, resolveCinematicArtwork } from './cinematic-stage.js';
 import { createAudioTours } from './audio-tours.js';
@@ -886,12 +886,12 @@ const audioTours = createAudioTours({
     const route = stop?.route || '';
     const isClassic = route.startsWith('#classic/');
     const isForever = route.startsWith('#forever/');
-    const catalog = isClassic ? editions.classic : isForever ? editions.forever : retailCatalog;
-    const place = catalog.zoneById.get(stop.placeId) || catalog.regionById.get(stop.placeId)
-      || retailCatalog.zoneById.get(stop.placeId) || retailCatalog.regionById.get(stop.placeId);
     const expId = stop.expansion || tour?.expansion;
     const exp = isClassic ? expansionAt('classic') : isForever ? expansionAt('forever')
       : (expId && expansionById.get(expId)) || expansionAt('retail');
+    const catalog = isClassic ? editions.classic : isForever ? editions.forever : catalogForExpansion(retailCatalog, exp);
+    const place = catalog.zoneById.get(stop.placeId) || catalog.regionById.get(stop.placeId)
+      || retailCatalog.zoneById.get(stop.placeId) || retailCatalog.regionById.get(stop.placeId);
     return placeMedia({ id: stop.placeId, place, catalog, expansion: exp })?.frames?.[0] || null;
   },
   navigateStop(stop, tour, meta = {}) {
@@ -1095,9 +1095,10 @@ window.addEventListener('storage', event => {
 });
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
-  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
+  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas,
+    edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : editions[edition], yawOffset, light),
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
-    canvas, destination === emeraldDreamChart.id ? retailCatalog : editions.retail, yawOffset, light, destination, time),
+    canvas, destination === emeraldDreamChart.id ? catalogForExpansion(retailCatalog, state.expansion) : editions.retail, yawOffset, light, destination, time),
   inspectorLore => {
     const footerSlot = inspectorLore?.querySelector('.celestial-lore-footer') || inspectorLore || loreFooter;
     share.mount(footerSlot);
@@ -1238,7 +1239,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   state.edition = edition;
   state.expansion = expansion;
   if (state.edition !== 'retail' || expansion.regions || region === 'worlds') state.layoutEditing = false;
-  state.catalog = edition === 'retail' ? retailCatalog : editions[edition];
+  state.catalog = edition === 'retail' ? catalogForExpansion(retailCatalog, expansion) : editions[edition];
   state.worlds = region === 'worlds';
   if (state.worlds && worldSelectionLore) {
     worldSelectionLore = false;
@@ -1907,7 +1908,7 @@ function installRetailPlacement(draft) {
   placementDraft = draft;
   saveRetailPlacement(retailLayout, draft);
   retailCatalog = buildRetailCatalog();
-  state.catalog = retailCatalog;
+  state.catalog = state.edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : state.catalog;
   renderPlacementTools();
   globe.refresh();
 }
@@ -1934,7 +1935,7 @@ projectionSelect.addEventListener('change', () => {
   placementDefaults = retailPlacementDefaults(retailLayout);
   placementDraft = readRetailPlacement(retailLayout);
   retailCatalog = buildRetailCatalog();
-  state.catalog = retailCatalog;
+  state.catalog = state.edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : state.catalog;
   renderPlacementTools();
   updateMap(Boolean(state.region));
 });

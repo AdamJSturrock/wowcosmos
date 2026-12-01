@@ -1732,6 +1732,199 @@ const zoneEraVariants = {
   },
 };
 
+const phaseEraOverrides = {
+  kalimdor: {
+    wrath: {
+      metaDescription: 'Explore pre-Cataclysm Kalimdor across TBC and Wrath of the Lich King, uniting the undivided Barrens and dry Thousand Needles with Azuremyst and Bloodmyst.',
+      lead: 'Across The Burning Crusade and Wrath of the Lich King, Kalimdor retains its original pre-Cataclysm terrain while welcoming the draenei crash-landing sites of Azuremyst and Bloodmyst Isles.',
+      sections: [{
+        heading: 'In This Era',
+        paragraphs: [
+          'Before Deathwing’s Shattering, the Barrens remains a single vast savanna, Thousand Needles is a dry canyon floor, Auberdine still stands on Darkshore, and Mount Hyjal and Uldum remain sealed behind mountain ridges.',
+          'Off the northwestern coast, the Exodar’s crash on Azuremyst Isle and the corrupted forests of Bloodmyst Isle join Kalimdor’s chart while Caverns of Time in Tanaris opens timeways across Warcraft history.',
+        ],
+      }],
+    },
+  },
+  'eastern-kingdoms': {
+    wrath: {
+      metaDescription: 'Explore pre-Cataclysm Eastern Kingdoms in TBC and Wrath: intact Alterac Mountains, Stranglethorn Vale, Loch Modan, plus Eversong, Ghostlands, and Quel’Danas.',
+      lead: 'During The Burning Crusade and Wrath of the Lich King, the Eastern Kingdoms keep their pre-Cataclysm coastlines while expanding north to Eversong Woods, the Ghostlands, Silvermoon City, and the Isle of Quel’Danas.',
+      sections: [{
+        heading: 'In This Era',
+        paragraphs: [
+          'Before the Shattering, Alterac Mountains remains a separate zone, Stranglethorn Vale is undivided, Stonewrought Dam holds back Loch Modan, and Gilneas and the Twilight Highlands lie sealed beyond their walls.',
+          'At the northern tip of the continent, Quel’Thalas rejoins the map with Eversong Woods, the Scourge-blighted Ghostlands, Silvermoon City, and the Isle of Quel’Danas surrounding the Sunwell.',
+        ],
+      }],
+    },
+    'the-war-within': {
+      metaDescription: 'Explore Cataclysm through The War Within Eastern Kingdoms: Gilneas, Tol Barad, Twilight Highlands, and pre-Midnight Eversong, Ghostlands, and Quel’Danas.',
+      lead: 'From Cataclysm through The War Within, the Eastern Kingdoms bear the scars of Deathwing’s Shattering while northern Quel’Thalas retains its Burning Crusade layout of Eversong Woods, Ghostlands, and Quel’Danas.',
+      sections: [{
+        heading: 'In This Era',
+        paragraphs: [
+          'Following the Cataclysm, the Ruins of Gilneas, Tol Barad, Twilight Highlands, and Vashj’ir open along the continent’s coasts while Stranglethorn splits in two and Loch Modan drains.',
+          'North of the Eastern Plaguelands, Quel’Thalas still stands divided into Eversong Woods, the blighted Ghostlands, half-ruined Silvermoon City, and the original Isle of Quel’Danas until Midnight’s great renewal.',
+        ],
+      }],
+    },
+  },
+  'eastern-plaguelands': {
+    'burning-crusade': {
+      metaDescription: 'Explore Burning Crusade Eastern Plaguelands before Acherus arrived: Stratholme, Tyr’s Hand, Light’s Hope Chapel, and the road north into the Ghostlands.',
+      lead: 'In The Burning Crusade, the Eastern Plaguelands remain a Scourge-held wasteland before Acherus rises over the eastern cliffs, linking Lordaeron to the newly opened Ghostlands.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before the Lich King deploys Acherus: The Ebon Hold in Wrath of the Lich King, the Argent Dawn holds Light’s Hope Chapel against Stratholme while Thalassian Pass opens the northern road into Quel’Thalas.'] }],
+    },
+    wrath: {
+      metaDescription: 'Explore Wrath of the Lich King Eastern Plaguelands as Acherus: The Ebon Hold hovers above the eastern coast beside Light’s Hope Chapel and Stratholme.',
+      lead: 'In Wrath of the Lich King, the necropolis Acherus: The Ebon Hold looms above the eastern coast of the pre-Cataclysm Plaguelands as the Knights of the Ebon Blade break free from the Lich King.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Patch 3.0 adds Acherus and the Scarlet Enclave to the eastern bluffs of the Eastern Plaguelands, setting the stage for the Battle for Light’s Hope Chapel while the rest of the zone retains its pre-Cataclysm terrain.'] }],
+    },
+  },
+  'stormwind-city': {
+    'burning-crusade': {
+      metaDescription: 'Explore Burning Crusade Stormwind City before the harbor was built, with the Park intact, Cathedral Square, Mage Quarter, and Trade District.',
+      lead: 'During The Burning Crusade, Stormwind City still preserves its original pre-harbor skyline with the Park intact beside the Mage Quarter and Cathedral Square.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Stormwind retains its classic six-district walled layout before Stormwind Harbor is carved into the northern cliffs for the Northrend campaign.'] }],
+    },
+    wrath: {
+      metaDescription: 'Explore Wrath of the Lich King Stormwind City featuring the newly built Stormwind Harbor for Northrend fleets alongside the still-intact Park district.',
+      lead: 'In Wrath of the Lich King, Stormwind City expands westward with Stormwind Harbor to launch Alliance fleets toward Northrend while the Park still stands unharmed.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Built in patch 3.0.2, Stormwind Harbor transforms the city’s northwestern cliffs into a grand naval port—the only era in which both Stormwind Harbor and the original Park coexist on the map.'] }],
+    },
+    warlords: {
+      metaDescription: 'Explore Cataclysm through Warlords Stormwind City scarred by Deathwing’s attack, with a smoking crater where the Park once stood before Lion’s Rest.',
+      lead: 'From Cataclysm through Warlords of Draenor, Stormwind City bears Deathwing’s fiery scar across the shattered ruins of the Park beside Stormwind Harbor.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Deathwing’s assault tore the Park district into the sea, leaving a smoldering cliffside crater until Varian Wrynn’s memorial at Lion’s Rest is erected in Legion.'] }],
+    },
+    legion: {
+      metaDescription: 'Explore Legion Stormwind City as Lion’s Rest rises over the former Park crater to honor King Varian Wrynn beside Stormwind Harbor and Cathedral Square.',
+      lead: 'In Legion, Stormwind City rebuilds the shattered cliffside of the former Park into Lion’s Rest, a solemn marble monument honoring fallen High King Varian Wrynn.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Patch 7.0 replaces Cataclysm’s ruined crater with Lion’s Rest, while the northern farmstead beyond the Dwarven District has not yet been converted into the Stormwind Embassy.'] }],
+    },
+  },
+  orgrimmar: {
+    legion: {
+      metaDescription: 'Explore Cataclysm through Legion Orgrimmar rebuilt in dark iron by Garrosh Hellscream, from the Valley of Strength and Drag to Grommash Hold.',
+      lead: 'From Cataclysm through Legion, Orgrimmar stands fortified in black saronite-riveted iron by Garrosh Hellscream, before the Goblin Slums make way for the Orgrimmar Embassy.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Rebuilt after the Shattering with two fortified gates and iron spires, Orgrimmar serves as the fortress of Garrosh, Vol’jin, and Sylvanas prior to the Allied Races embassy expansion in Battle for Azeroth.'] }],
+    },
+  },
+  silithus: {
+    warlords: {
+      metaDescription: 'Explore Cataclysm through Warlords Silithus before Sargeras’s sword struck: intact Cenarion Hold, silithid hives, and the gates of Ahn’Qiraj.',
+      lead: 'From Cataclysm through Warlords of Draenor, Silithus remains an unbroken desert of Twilight’s Hammer camps and silithid hives before the Sword of Sargeras pierces the sands.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before patch 7.3.2 at the end of Legion, Silithus shows its unscarred dunes, Cenarion Hold, and the three silithid hives stretching south toward Ahn’Qiraj: The Fallen Kingdom.'] }],
+    },
+  },
+  'dustwallow-marsh': {
+    cataclysm: {
+      metaDescription: 'Explore Cataclysm Dustwallow Marsh while Theramore Isle still stands as Jaina Proudmoore’s Alliance fortress across the bay from Mudsprocket and Alcaz.',
+      lead: 'In Cataclysm, Dustwallow Marsh still features an intact Theramore Isle standing off the eastern shore before Garrosh Hellscream’s mana bomb obliterates the city.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Prior to patch 5.0.4 and the Mists of Pandaria prelude, Theramore’s white stone towers and bridges remain whole across Dustwallow’s eastern bay.'] }],
+    },
+  },
+  'blasted-lands': {
+    mists: {
+      metaDescription: 'Explore Cataclysm and Mists Blasted Lands: the flooded Tainted Forest, Surwich, intact Nethergarde Keep, and the green Dark Portal to Outland.',
+      lead: 'During Cataclysm and Mists of Pandaria, the Blasted Lands pair the green Dark Portal and intact Nethergarde Keep with the newly lush Tainted Forest and Surwich.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before the Iron Horde storms through a crimson Dark Portal in Warlords of Draenor, Nethergarde Keep still guards the northern ridge and the Tainted Forest blooms along the southwest shore.'] }],
+    },
+  },
+  'arathi-highlands': {
+    legion: {
+      metaDescription: 'Explore Cataclysm through Legion Arathi Highlands: ruined Stromgarde Keep, Refuge Pointe, Hammerfall, and Thoradin’s Wall before the BfA Warfront.',
+      lead: 'From Cataclysm through Legion, the Arathi Highlands retain their ruined Stromgarde Keep and classic outposts prior to the Battle for Azeroth Warfront overhaul.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before the Fourth War rebuilds Stromgarde and raises the Horde fortress of Ar’gorok, Syndicate brigands, ogres, and trolls hold the shattered districts of Stromgarde Keep.'] }],
+    },
+  },
+  darkshore: {
+    legion: {
+      metaDescription: 'Explore Cataclysm through Legion Darkshore: shattered Ruins of Auberdine, Lor’danel, and the Eye of the Vortex before the Battle for Darkshore Warfront.',
+      lead: 'From Cataclysm through Legion, Darkshore shows the tidal devastation of the Shattering around the Ruins of Auberdine and Lor’danel while Teldrassil still towers offshore.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Deathwing’s emergence tore Darkshore’s coast apart and spawned a raging whirlpool off Auberdine, years before the Burning of Teldrassil and Battle for Darkshore blighted the shore anew.'] }],
+    },
+  },
+  'tirisfal-glades': {
+    legion: {
+      metaDescription: 'Explore Cataclysm through Legion Tirisfal Glades: rebuilt Forsaken Brill, Deathknell, Scarlet Monastery, and intact Lordaeron Keep before the Battle for Lordaeron.',
+      lead: 'From Cataclysm through Legion, Tirisfal Glades shows rebuilt Forsaken architecture across Brill and Deathknell beneath an intact Capital City of Lordaeron.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Prior to the Fourth War’s Battle for Lordaeron in Battle for Azeroth, Brill stands fortified and Lordaeron Keep remains free of the plague cloud that later consumes the valley.'] }],
+    },
+  },
+  'vale-of-eternal-blossoms': {
+    mists: {
+      metaDescription: 'Explore the pristine golden Vale of Eternal Blossoms from Mists of Pandaria launch, with intact Whitepetal Lake, Golden Pagoda, and both faction shrines.',
+      lead: 'At the opening of Mists of Pandaria, the Vale of Eternal Blossoms shines in unspoiled golden splendor before Garrosh Hellscream awakens the Heart of Y’Shaarj.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Patch 5.0 reveals the intact golden pools, untouched Whitepetal Lake, Mistfall Village, and the Golden Pagoda prior to the catastrophic Sha corruption of patch 5.4.'] }],
+    },
+    legion: {
+      metaDescription: 'Explore the Sha-scarred Vale of Eternal Blossoms across Warlords and Legion, bearing the dark crater left by Garrosh Hellscream’s Heart of Y’Shaarj.',
+      lead: 'Following patch 5.4’s Siege of Orgrimmar through Warlords of Draenor and Legion, the Vale of Eternal Blossoms bears the blackened Sha scar carved across its eastern heart.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Garrosh Hellscream’s desecration of the Vale’s sacred pools drained the golden waters and fractured the eastern valley until the land slowly healed by Battle for Azeroth patch 8.3.'] }],
+    },
+    retail: {
+      metaDescription: 'Explore the restored Vale of Eternal Blossoms from Battle for Azeroth through Midnight, with healed golden pools, Mogu’shan Palace, and both faction shrines.',
+      lead: 'From Battle for Azeroth patch 8.3 through Midnight, the Vale of Eternal Blossoms blooms once more, its Sha-blighted crater cleansed and golden waters restored.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Decades of pandaren stewardship and the cleansing of Y’Shaarj’s lingering corruption returned golden blossoms and clear lakes to the eastern Vale, even as N’Zoth’s assaults briefly tested its defenses.'] }],
+    },
+  },
+  'isle-of-queldanas': {
+    'burning-crusade': {
+      metaDescription: 'Explore the Burning Crusade through War Within Isle of Quel’Danas: the Dead Scar, Sun’s Reach, Magisters’ Terrace, and Sunwell Plateau.',
+      lead: 'From patch 2.4 of The Burning Crusade through The War Within, the Isle of Quel’Danas preserves the Shattered Sun Offensive’s campaign along the Dead Scar to Sunwell Plateau.',
+      sections: [{ heading: 'In This Era', paragraphs: ['First charted in Fury of the Sunwell, the island’s original map depicts Kael’thas’s last stand at Magisters’ Terrace, Kil’jaeden’s summoning at Sunwell Plateau, and the Dead Scar splitting the southern shore before Midnight’s renewal.'] }],
+    },
+    midnight: {
+      metaDescription: 'Explore the revitalized Isle of Quel’Danas in WoW: Midnight, restored around the radiant Sunwell as the frontline against Xal’atath’s Voidstorm.',
+      lead: 'In World of Warcraft: Midnight, the Isle of Quel’Danas emerges fully revitalized and connected to rebuilt Quel’Thalas as the Voidstorm converges upon the Sunwell.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Midnight’s revamped chart expands and restores the sacred island north of Eversong Woods, clearing the old Dead Scar and staging the climactic defense of the Sunwell.'] }],
+    },
+  },
+  ghostlands: {
+    'burning-crusade': {
+      metaDescription: 'Explore the Ghostlands from TBC through The War Within: Tranquillien, Windrunner Spire, the Dead Scar, Deatholme, and the gates of Zul’Aman.',
+      lead: 'Across The Burning Crusade through The War Within, the Ghostlands remain the Scourge-withered southern reach of Quel’Thalas between Eversong Woods and the Eastern Plaguelands.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Introduced in The Burning Crusade, the Ghostlands chart Tranquillien’s struggle against Dar’Khan Drathir at Deatholme and the Amani trolls of Zul’Aman before Midnight heals and reunites the forest with Eversong Woods.'] }],
+    },
+  },
+};
+
+function phaseEraFor(placeId, expansion, edition) {
+  const table = phaseEraOverrides[placeId];
+  if (!table) return null;
+  if (table[expansion]) return table[expansion];
+  if (placeId === 'stormwind-city' && ['cataclysm', 'mists', 'warlords'].includes(expansion)) return table.warlords;
+  if (placeId === 'orgrimmar' && ['cataclysm', 'mists', 'warlords', 'legion'].includes(expansion)) return table.legion;
+  if (placeId === 'silithus' && ['cataclysm', 'mists', 'warlords'].includes(expansion)) return table.warlords;
+  if (placeId === 'blasted-lands' && ['cataclysm', 'mists'].includes(expansion)) return table.mists;
+  if (['arathi-highlands', 'darkshore', 'tirisfal-glades'].includes(placeId) && ['cataclysm', 'mists', 'warlords', 'legion'].includes(expansion)) return table.legion;
+  if (placeId === 'vale-of-eternal-blossoms' && ['warlords', 'legion'].includes(expansion)) return table.legion;
+  if (placeId === 'eastern-kingdoms' && ['cataclysm', 'mists', 'warlords', 'legion', 'battle-for-azeroth', 'shadowlands', 'dragonflight', 'the-war-within'].includes(expansion)) return table['the-war-within'];
+  if (placeId === 'eastern-kingdoms' && expansion === 'burning-crusade') return table.wrath;
+  if (placeId === 'kalimdor' && expansion === 'burning-crusade') return table.wrath;
+  if (placeId === 'isle-of-queldanas' && expansion !== 'midnight' && edition === 'retail') return table['burning-crusade'];
+  if (placeId === 'ghostlands' && edition === 'retail') return table['burning-crusade'];
+  return table[edition] || null;
+}
+
+function preCataclysmRetailVariant(classicVariant, expansion) {
+  if (!classicVariant) return null;
+  const eraLabel = expansion === 'burning-crusade' ? 'The Burning Crusade' : 'Wrath of the Lich King';
+  const adapt = text => {
+    if (!text) return text;
+    if (/^Explore Classic\b/.test(text)) return text.replace(/^Explore Classic\b/, `Explore pre-Cataclysm ${eraLabel}`);
+    if (/\bClassic\b/.test(text)) return text.replace(/\bClassic\b/, eraLabel);
+    return `${text.replace(/\.$/, '')} in ${eraLabel}.`;
+  };
+  return {
+    ...classicVariant,
+    metaDescription: adapt(classicVariant.metaDescription),
+    lead: adapt(classicVariant.lead),
+  };
+}
+
 export function eraLoreVariant(entry) {
   if (!entry) return null;
   const { placeId, edition, expansion, placeKind } = entry;
@@ -1746,8 +1939,13 @@ export function eraLoreVariant(entry) {
   if (Object.hasOwn(expeditionIslands, placeId)) {
     return expeditionIslands[placeId];
   }
+  const phased = phaseEraFor(placeId, expansion, edition);
+  if (phased) return phased;
   if (Object.hasOwn(zoneEraVariants, placeId)) {
     const table = zoneEraVariants[placeId];
+    if (edition === 'retail' && (expansion === 'burning-crusade' || expansion === 'wrath') && table.classic) {
+      return table[expansion] || preCataclysmRetailVariant(table.classic, expansion);
+    }
     return table[placeKind] || table[expansion] || table[edition] || null;
   }
   return null;

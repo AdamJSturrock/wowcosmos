@@ -382,7 +382,7 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
         role="button" tabindex="0" aria-label="${zaralekName}" transform="translate(${x},${y})">
         <title>${zaralekName}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
     }
-    const native = !depthOverview && nativeTiles?.has(zone.id) && nativeCoastRings(zone.id, localZoneChart(region, zone));
+    const native = !depthOverview && region.maskProfile !== 'tbc' && nativeTiles?.has(zone.id) && nativeCoastRings(zone.id, localZoneChart(region, zone));
     const exact = native || !depthOverview && detailed?.has(zone.id) && detailPaths;
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
@@ -1037,12 +1037,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const original = region.originalRegion;
       return regionLayer(catalog, original).then(layer => registerLayer(layer, regionChart(region)));
     }
-    const key = catalog.id + '/' + region.id;
+    const key = [catalog.id, region.id, region.image || '', region.maskProfile || '', region.midnightNorth ? 'mn' : ''].join('|');
     if (!regionalLayers.has(key)) {
       const earlier = region.id === 'broken-isles'
         ? imageAt(`/published-map?source=${encodeURIComponent(earlierBrokenIsles)}`).catch(() => null)
         : Promise.resolve(null);
-      const repair = continentTitleRepair(catalog.id, region.id);
+      const repair = continentTitleRepair(catalog.id, region.id, region.titleRepairProfile);
       const repairImage = repair ? imageAt(repair).catch(() => null) : Promise.resolve(null);
       const layer = Promise.all([imageAt(region.image), earlier, repairImage]).then(([image, oldPlate, titleRepair]) => {
         let artwork = image;
@@ -1072,7 +1072,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             applyContinentTitleRepair(plate, titleRepair);
           }
           artwork = maskRegion(plate, region, catalog.id, landRings);
-          if (catalog.id === 'retail' && region.id === 'eastern-kingdoms') restoreMidnightNorthernCoast(artwork, image);
+          if (catalog.id === 'retail' && region.id === 'eastern-kingdoms' && region.midnightNorth) restoreMidnightNorthernCoast(artwork, image);
           if (titleRepair && catalog.id !== 'retail') applyContinentTitleRepair(artwork, titleRepair);
         }
         const verifiedCoast = catalog.id !== 'retail' ||
@@ -1126,8 +1126,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   async function canonicalSurface(catalog) {
     const historical = catalog.id !== 'retail';
+    const expansion = catalog.expansion;
+    const regionAvailable = id => !expansion || availableAtExpansion(expansion, id);
     const verified = new Set(['kalimdor', 'eastern-kingdoms', 'dragon-isles', 'vashjir', ...retailSurfaceRegions]);
-    const candidates = catalog.regions.filter(region => verified.has(region.id));
+    const candidates = catalog.regions.filter(region => verified.has(region.id) && regionAvailable(region.id));
     const loaded = await Promise.all(candidates.map(region => regionLayer(catalog, region)
       .then(layer => [region.id, layer]).catch(() => null)));
     const regions = new Map(loaded.filter(Boolean));
@@ -1140,43 +1142,49 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     let layers = [...regions.values()];
     if (historical) base = await loadPaintedGlobe(catalog.image, ids);
     else {
-      const dornZone = catalog.zoneById.get('isle-of-dorn');
-      const sirenZone = catalog.zoneById.get('siren-isle');
-      const khazAlgar = catalog.regionById.get('khaz-algar');
+      const hasKhazAlgar = regionAvailable('khaz-algar');
+      const hasMaelstrom = regionAvailable('the-maelstrom');
+      const dornZone = hasKhazAlgar && catalog.zoneById.get('isle-of-dorn');
+      const sirenZone = hasKhazAlgar && catalog.zoneById.get('siren-isle');
+      const khazAlgar = hasKhazAlgar && catalog.regionById.get('khaz-algar');
       const [world, repairs, maelstrom, dornSource, sirenSource, rift, lostIsles, kezan, depths, hall] = await Promise.all([
         imageAt(catalog.image), imageAt(overviewTitleRepair).catch(() => null),
-        imageAt(catalog.regionById.get('the-maelstrom').image).catch(() => null),
-        imageAt(dornZone.image).catch(() => null),
+        hasMaelstrom ? imageAt(catalog.regionById.get('the-maelstrom').image).catch(() => null) : Promise.resolve(null),
+        dornZone ? imageAt(dornZone.image).catch(() => null) : Promise.resolve(null),
         sirenZone ? imageAt(sirenZone.image).catch(() => null) : Promise.resolve(null),
-        imageAt(catalog.zoneById.get('the-maelstrom-rift').image).catch(() => null),
-        imageAt(catalog.zoneById.get('the-lost-isles').image).catch(() => null),
-        imageAt(catalog.zoneById.get('kezan').image).catch(() => null),
-        imageAt(khazAlgar.image).catch(() => null),
-        imageAt(catalog.regionById.get('heart-of-azeroth')?.image).catch(() => null),
+        hasMaelstrom ? imageAt(catalog.zoneById.get('the-maelstrom-rift').image).catch(() => null) : Promise.resolve(null),
+        hasMaelstrom ? imageAt(catalog.zoneById.get('the-lost-isles').image).catch(() => null) : Promise.resolve(null),
+        hasMaelstrom ? imageAt(catalog.zoneById.get('kezan').image).catch(() => null) : Promise.resolve(null),
+        khazAlgar ? imageAt(khazAlgar.image).catch(() => null) : Promise.resolve(null),
+        regionAvailable('heart-of-azeroth') ? imageAt(catalog.regionById.get('heart-of-azeroth')?.image).catch(() => null) : Promise.resolve(null),
       ]);
       const paper = retailOverviewPaint(world, repairs);
-      const dornDetail = dornSource && clipIsleOfDornDetail(dornSource);
-      const dorn = {
-        id: khazAlgar.id,
-        image: isleOfDornOverview(clipIsleOfDorn(paper), dornDetail),
-        rect: chartRect(worldChart, khazAlgar.surface.bounds),
-        masked: true,
-      };
-      dorn.shoreline = shorelineOutline(dorn.image, dorn.rect);
-      if (dornDetail) surfaceInlays.push({ ...dorn, image: dornDetail });
-      const sirenDetail = sirenSource && clipSirenIsleDetail(sirenSource);
-      const siren = sirenDetail && {
-        id: 'siren-isle',
-        image: sirenDetail,
-        rect: chartRect(worldChart, sirenIsleSurfaceBounds(khazAlgar.surface)),
-        masked: true,
-      };
-      if (siren) {
-        siren.shoreline = shorelineOutline(siren.image, siren.rect);
-        surfaceInlays.push(siren);
+      let dorn;
+      let siren;
+      if (khazAlgar) {
+        const dornDetail = dornSource && clipIsleOfDornDetail(dornSource);
+        dorn = {
+          id: khazAlgar.id,
+          image: isleOfDornOverview(clipIsleOfDorn(paper), dornDetail),
+          rect: chartRect(worldChart, khazAlgar.surface.bounds),
+          masked: true,
+        };
+        dorn.shoreline = shorelineOutline(dorn.image, dorn.rect);
+        if (dornDetail) surfaceInlays.push({ ...dorn, image: dornDetail });
+        const sirenDetail = sirenSource && clipSirenIsleDetail(sirenSource);
+        siren = sirenDetail && {
+          id: 'siren-isle',
+          image: sirenDetail,
+          rect: chartRect(worldChart, sirenIsleSurfaceBounds(khazAlgar.surface)),
+          masked: true,
+        };
+        if (siren) {
+          siren.shoreline = shorelineOutline(siren.image, siren.rect);
+          surfaceInlays.push(siren);
+        }
+        ids.add(khazAlgar.id);
       }
-      ids.add(khazAlgar.id);
-      base = composeRetailWorld(world, catalog.regions, ids);
+      base = composeRetailWorld(world, catalog.regions.filter(region => regionAvailable(region.id)), ids);
       const details = [];
       layers = [...regions].flatMap(([id, layer]) => {
         if (catalog.regionById.get(id).reveal) {
@@ -1198,10 +1206,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const registered = registerLayer(layer, rect);
         return { ...registered, shoreline: shorelineOutline(registered.image, rect) };
       }) : [];
-      islands = [dorn, ...(siren ? [siren] : []), ...goblinIslands];
-      surfaceInlays.push(...maelstromDetailLayers(goblinIslands, rift, kezan, position));
+      islands = [...(dorn ? [dorn] : []), ...(siren ? [siren] : []), ...goblinIslands];
+      if (hasMaelstrom) surfaceInlays.push(...maelstromDetailLayers(goblinIslands, rift, kezan, position));
       layers.push(...islands);
-      if (depths) {
+      if (depths && khazAlgar) {
         const rect = regionChart(khazAlgar);
         const image = clipKhazDepth(depths);
         const cutaway = { image, rect, masked: true, cutaway: true, reveal: dornCutawayReveal };
@@ -1294,7 +1302,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal' && !isDornSurface(region, zone) && !isSirenIsleSurface(region, zone));
       // A finished region can release its decoded sources. The stitched canvas
       // remains resident, and the browser still caches the individual images.
-      const cacheKey = `${base.catalog.id}/${region.id}`;
+      const cacheKey = `${base.catalog.id}/${region.id}/${region.image || ''}/${zones.map(z => z.image).join('|')}`;
       const prior = reusableMosaics.get(cacheKey);
       const cached = prior?.tiles.length === zones.length ? prior : undefined;
       const tileLoad = cached ? Promise.resolve([]) : Promise.all(zones.map(loadTile));
@@ -1680,7 +1688,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const chartX = standalone ? x : worldXNear(x, frame[0] + frame[2] / 2);
       const targets = state.catalog.targets.get(area.id).filter(({ zone }) => !isDornSurface(area, zone) && !isSirenIsleSurface(area, zone));
       const detailVisible = view.scale >= (area.surface ? khazDetailReveal[1] : 2.6);
-      const hits = detailVisible && state.edition === 'retail' && nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
+      const hits = detailVisible && area.maskProfile !== 'tbc' && state.edition === 'retail' && nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
         if (!nativeTileIds.has(target.zone.id)) return target;
         const rings = nativeCoastRings(target.zone.id, localZoneChart(area, target.zone));
         return rings ? { ...target, paths: rings, detailPaths: rings } : target;

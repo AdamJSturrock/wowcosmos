@@ -1,4 +1,4 @@
-import { editions } from './editions.js';
+import { catalogForExpansion, editions } from './editions.js';
 import { getLocale, tr } from './i18n.js';
 import { atlasPath } from './social-catalog.js';
 import { availableAtExpansion, expansions, foreverExpansion } from './expansion-timeline.js';
@@ -127,7 +127,7 @@ export function createFinderIndex(sceneEntries = [], locale = getLocale()) {
   const entries = [...sceneEntries];
   for (const era of eras) {
     const edition = era.edition || 'retail';
-    const catalog = editions[edition];
+    const catalog = catalogForExpansion(editions[edition], era);
     const path = (kind, id) => atlasPath(kind, id, edition, era);
     const expansion = era.id;
     const eraLabel = eraNames(era);

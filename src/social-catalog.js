@@ -1,4 +1,4 @@
-import { editions } from './editions.js';
+import { catalogForExpansion, editions } from './editions.js';
 import { availableAtExpansion, expansions, foreverExpansion, regionReleaseExpansion } from './expansion-timeline.js';
 import { buildMetaDescription, eraLoreVariant } from './lore/era-variants.js';
 import { deepPlaceLore } from './lore/index.js';
@@ -40,7 +40,7 @@ const featuredArt = {
 };
 
 export function atlasPath(kind, id, edition, expansion) {
-  const catalog = editions[edition];
+  const catalog = catalogForExpansion(editions[edition], expansion);
   const prefix = expansion.regions ? `#retail/era/${expansion.id}/` : edition === 'forever' ? '#' : `#${edition}/`;
   if (kind === 'city' || kind === 'zone') {
     const place = catalog.zoneById.get(id);
@@ -145,8 +145,11 @@ const chartExpansions = {
   'azuremyst-isle': 'burning-crusade',
   'bloodmyst-isle': 'burning-crusade',
   'the-exodar': 'burning-crusade',
+  ghostlands: 'burning-crusade',
   'the-motherlode': 'battle-for-azeroth',
 };
+
+const tbcQuelThalasIds = new Set(['eversong-woods', 'silvermoon-city', 'isle-of-queldanas']);
 
 function regionSegments(catalog, region) {
   const ids = [region.id];
@@ -165,7 +168,8 @@ function placeEntry(catalog, expansion, kind, place) {
   const context = parent?.name || (region.world && region.world !== 'azeroth' ? 'Great Dark Beyond' : 'Azeroth');
   const canonicalChart = kind === 'zone' && catalog.regionById.get(place.id);
   const mapSubject = place.id === 'invasion-naigtal' ? 'naigtal' : place.id;
-  const mapExpansion = chartExpansions[mapSubject] ||
+  const mapExpansion = (region.id === 'eastern-kingdoms' && tbcQuelThalasIds.has(mapSubject) ? 'burning-crusade' : undefined) ||
+    chartExpansions[mapSubject] ||
     regionReleaseExpansion(place.id)?.id || regionReleaseExpansion(region.id)?.id;
   const featured = featuredArt[mapSubject];
   const viewArt = kind === 'region' && place.id === 'shadowlands' ? 'src/social-shadowlands-view.webp' : undefined;
@@ -274,7 +278,7 @@ function destinationIndex() {
   if (byHash) return byHash;
   const entries = [home];
   for (const expansion of [...expansions, foreverExpansion]) {
-    const catalog = editions[expansion.edition || 'retail'];
+    const catalog = catalogForExpansion(editions[expansion.edition || 'retail'], expansion);
     const world = atlasPath('world', undefined, catalog.id, expansion);
     const worlds = atlasPath('worlds', undefined, catalog.id, expansion);
     const era = expansion.id === 'midnight' ? 'Retail · Midnight' : expansion.name;
