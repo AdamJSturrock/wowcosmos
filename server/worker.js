@@ -8,6 +8,10 @@ let legacyPaths;
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === 'www.wowcosmos.com') {
+      url.hostname = 'wowcosmos.com';
+      return Response.redirect(url.toString(), 301);
+    }
     if (url.pathname === '/published-map') return publishedMap(url);
 
     const key = legacyAtlasKey(url.pathname);

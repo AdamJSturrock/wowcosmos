@@ -10,6 +10,7 @@ import {
   tourForPath,
   tourSocialImagePath,
 } from '../scripts/tours-page.js';
+import { loadAllLocales } from '../src/i18n.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 
 const projectRoot = new URL('../', import.meta.url);
@@ -50,6 +51,23 @@ test('every audio tour has a dedicated landing page with OG card, audio preview,
       assert.ok(chapterLaunch.includes(`autoplay=1`), `chapter launch includes autoplay`);
     }
   }
+});
+
+test('localized tours pages translate UI chrome and display the English audio flag badge', async () => {
+  await loadAllLocales(['core', 'catalogue', 'audio']);
+  const indexHtml = renderToursPage(productionOrigin, undefined, 'fr');
+  assert.match(indexHtml, /<html lang="fr">/);
+  assert.match(indexHtml, /Visites audio narrées d&#39;Azeroth|Visites audio narrées d'Azeroth/);
+  assert.match(indexHtml, /class="tour-lang-badge"[^>]*>.*class="lang-flag".*Audio en anglais/);
+  assert.match(indexHtml, /Lancer dans l&#39;atlas|Lancer dans l'atlas/);
+  assert.doesNotMatch(indexHtml, /—/);
+
+  const arthas = audioTours.find(t => t.id === 'arthas-menethil');
+  const detailHtml = renderToursPage(productionOrigin, arthas, 'fr');
+  assert.match(detailHtml, /class="tours-meta-pill tours-lang-pill">.*class="lang-flag".*Audio en anglais/);
+  assert.match(detailHtml, /Conteur britannique/);
+  assert.match(detailHtml, /Itinéraire des chapitres/);
+  assert.doesNotMatch(detailHtml, /—/);
 });
 
 test('audio tour Open Graph cards render valid 1200x630 PNGs for index, hero tour, and zone-art tour', async () => {

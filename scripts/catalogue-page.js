@@ -49,7 +49,12 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14101c">
   ${head.trimStart()}
+  <link rel="describedby" href="/llms.txt">
+  <link rel="icon" href="/brand/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/brand/icon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="/brand/site.webmanifest">
   <link rel="stylesheet" href="/src/library.css">
   ${assets}
 </head>

@@ -352,13 +352,49 @@
   padding: 1.15rem 1.25rem 1.25rem;
 }
 
+.tour-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
 .tour-card-kicker {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #efc98e;
-  margin-bottom: 0.35rem;
+}
+
+.tour-lang-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid rgba(189, 139, 231, 0.28);
+  background: rgba(18, 13, 30, 0.85);
+  color: rgba(236, 224, 248, 0.86);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tour-lang-badge .lang-flag,
+.tours-lang-pill .lang-flag {
+  display: block;
+  width: 15px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  flex: 0 0 auto;
+}
+
+.tours-lang-pill {
+  gap: 0.42rem;
 }
 
 .tour-card-title {

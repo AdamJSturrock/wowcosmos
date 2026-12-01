@@ -92,7 +92,20 @@ await Promise.all([
     await mkdir(communityDir, { recursive: true });
     await writeFile(new URL('index.html', communityDir), renderCommunityPage(origin, locale));
   }),
-  writeFile(new URL('_headers', output), '/covers/*\n  Cache-Control: public, max-age=86400\n'),
+  writeFile(new URL('_headers', output), [
+    '/covers/*',
+    '  Cache-Control: public, max-age=86400',
+    '',
+    '/brand/*',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/social/*',
+    '  Cache-Control: public, max-age=86400',
+    '',
+    '/src/audio-tours/*',
+    '  Cache-Control: public, max-age=604800',
+    '',
+  ].join('\n')),
 ]);
 const covers = libraryBooks.filter(downloadableCover).values();
 const optimizedCovers = new Set();

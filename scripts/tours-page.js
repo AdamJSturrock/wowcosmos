@@ -1,6 +1,6 @@
 import { audioTourCategories, audioTours, voiceForTour } from '../src/audio-tours-data.js';
 import { escape } from '../src/cartography.js';
-import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
+import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { atlasRootPath, tourPath, toursPath } from '../src/library-paths.js';
 import { socialDestination, socialPath } from '../src/social-catalog.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
@@ -58,7 +58,7 @@ function tourHead(origin, tour, locale = DEFAULT_LOCALE) {
     : formatTemplate('tours.meta.indexTitle', 'Narrated Audio Tours · WoWCosmos', undefined, locale);
 
   const description = tour
-    ? `${tr(tour.summary, locale)} ${formatTemplate('tours.meta.tourByline', 'Narrated by {narrator} ({duration}). Launch directly into the interactive WoWCosmos atlas.', { narrator: voice.shortName, duration: tour.durationLabel }, locale)}`
+    ? `${tr(tour.summary, locale)} ${formatTemplate('tours.meta.tourByline', 'Narrated by {narrator} ({duration}). Launch directly into the interactive WoWCosmos atlas.', { narrator: voice.shortName, duration: tr(tour.durationLabel, locale) }, locale)}`
     : formatTemplate(
         'tours.meta.indexDescription',
         'Explore {count} narrated World of Warcraft Audio Tours across {chapters} voiced chapters. Relive every Expansion Story, Character Saga, and World Chronicle directly on the interactive WoWCosmos atlas.',
@@ -155,9 +155,12 @@ function tourCardTile(tour, locale = DEFAULT_LOCALE) {
       <img src="${escape(thumb)}" width="1200" height="630" alt="${escape(tr(tour.title, locale))}" loading="lazy" decoding="async">
     </a>
     <div class="tour-card-body">
-      <div class="tour-card-kicker">${escape(categoryLabel(tour.category, locale))}</div>
+      <div class="tour-card-top">
+        <div class="tour-card-kicker">${escape(categoryLabel(tour.category, locale))}</div>
+        <span class="tour-lang-badge" title="${escape(tr('English audio', locale))}">${localeFlagSvg('en')}<span>${escape(tr('English audio', locale))}</span></span>
+      </div>
       <h3 class="tour-card-title"><a href="${escape(href)}">${escape(tr(tour.title, locale))}</a></h3>
-      <p class="tour-card-meta">${escape(voice.shortName)} · ${escape(tour.durationLabel)} · ${escape(tour.regionLabel)}</p>
+      <p class="tour-card-meta">${escape(voice.shortName)} · ${escape(tr(tour.durationLabel, locale))} · ${escape(tr(tour.regionLabel, locale))}</p>
       <p class="tour-card-summary">${escape(tr(tour.summary, locale))}</p>
       <div class="tour-card-actions">
         <a class="tour-card-launch" href="${escape(launchHref)}">
@@ -185,6 +188,7 @@ function renderToursIndex(locale = DEFAULT_LOCALE) {
             <span class="tours-meta-pill"><strong>${audioTours.length}</strong> ${escape(tr('Audio Tours', locale))}</span>
             <span class="tours-meta-pill"><strong>${totalAudioChapters}</strong> ${escape(tr('Voiced Chapters', locale))}</span>
             <span class="tours-meta-pill"><strong>3</strong> ${escape(tr('Storytellers', locale))}</span>
+            <span class="tours-meta-pill tours-lang-pill">${localeFlagSvg('en')}<span>${escape(tr('English audio', locale))}</span></span>
           </div>
         </div>
       </div>
@@ -230,9 +234,10 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
           <h1>${escape(tr(tour.title, locale))}</h1>
           <p class="tours-lead">${escape(tr(tour.summary, locale))}</p>
           <div class="tours-meta-row">
-            <span class="tours-meta-pill">${escape(tr('Narrator', locale))}: <strong>${escape(voice.shortName)}</strong> (${escape(voice.accent)})</span>
-            <span class="tours-meta-pill"><strong>${escape(tour.durationLabel)}</strong></span>
-            <span class="tours-meta-pill">${escape(tour.regionLabel)}</span>
+            <span class="tours-meta-pill">${escape(tr('Narrator', locale))}: <strong>${escape(voice.shortName)}</strong> (${escape(tr(voice.accent, locale))})</span>
+            <span class="tours-meta-pill"><strong>${escape(tr(tour.durationLabel, locale))}</strong></span>
+            <span class="tours-meta-pill">${escape(tr(tour.regionLabel, locale))}</span>
+            <span class="tours-meta-pill tours-lang-pill">${localeFlagSvg('en')}<span>${escape(tr('English audio', locale))}</span></span>
           </div>
           <div class="tours-actions">
             <a class="tours-cta-primary" href="${escape(launchHref)}">

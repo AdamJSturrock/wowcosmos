@@ -2,7 +2,7 @@ import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-dat
 import { audioTourTimings } from './audio-tours-timings.js';
 import { recommendedBooksForTour, resolveStageCue } from './audio-tour-stage.js';
 import { escape } from './cartography.js';
-import { getLocale, t, tr } from './i18n.js';
+import { getLocale, localeFlagSvg, t, tr } from './i18n.js';
 
 function formatTpl(key, fallback, vars, locale = getLocale()) {
   const result = locale && locale !== 'en' ? t(key, vars, locale) : key;
@@ -389,6 +389,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
               ${escape(ctaLabel)}
             </button>
             <div class="audio-tour-card-badges">
+              <span class="audio-tour-lang-pill" title="${escape(tr('English audio', locale))}">${localeFlagSvg('en')}<span>${escape(tr('English audio', locale))}</span></span>
               <span class="audio-tour-narrator-pill">${escape(voice.shortName)}${escape(scottishSuffix)}</span>
               <span class="audio-tour-progress-pill${prog.complete ? ' is-complete' : ''}">
                 ${escape(progressText)}
