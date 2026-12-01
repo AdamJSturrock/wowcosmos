@@ -2570,22 +2570,26 @@
     }
   },
   "khaz-algar-worldsoul-isle-of-dorn-dornogal.mp3": {
-    "hash": "ae6a9d15576b39384f144c1b4f6ecf2973c5cab45360075a4b9d2553085c1f40",
+    "hash": "dc36b5327044bc07fb51d7794aa0909db1520d483f09beb44ee323806c8b5530",
     "voiceId": "O4uxPTtvgxrA0QCLHI1J",
     "voiceName": "Arkadius - Old Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 313,
-    "bytes": 194394,
+    "chars": 380,
+    "bytes": 247683,
     "timings": {
-      "duration": 24.32,
+      "duration": 30.88,
       "ranges": [
         [
           0,
-          0.375
+          0.2202
         ],
         [
-          0.4013,
+          0.2383,
+          0.5233
+        ],
+        [
+          0.544,
           1
         ]
       ]
@@ -2680,22 +2684,26 @@
     }
   },
   "realms-of-death-and-elements-oribos-eternal-city.mp3": {
-    "hash": "513fba75f1a068639c3a2fc0bc7e4e520928c44e7062a3db61bbe934f8e1c971",
+    "hash": "ad8fa49434c0e9c12628493d3171aac02cea7a6b9ea6753f7770d60035162481",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 313,
-    "bytes": 168898,
+    "chars": 379,
+    "bytes": 216336,
     "timings": {
-      "duration": 21.12,
+      "duration": 27.04,
       "ranges": [
         [
           0,
-          0.3523
+          0.1953
         ],
         [
-          0.3674,
+          0.2219,
+          0.4985
+        ],
+        [
+          0.5089,
           1
         ]
       ]
@@ -2812,22 +2820,26 @@
     }
   },
   "great-dark-beyond-argus-krokuun.mp3": {
-    "hash": "9d5581828a9c14f43179f8cd0c9df2d0ded7bd627169bc304896070623a23831",
+    "hash": "38c2b2aadf8381311fb22338c467012ab31c296e343f40ca98b2a9895a15c0e8",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 343,
-    "bytes": 184780,
+    "chars": 415,
+    "bytes": 241205,
     "timings": {
-      "duration": 23.12,
+      "duration": 30.16,
       "ranges": [
         [
           0,
-          0.5502
+          0.2016
         ],
         [
-          0.5536,
+          0.2334,
+          0.6499
+        ],
+        [
+          0.6525,
           1
         ]
       ]
@@ -2944,30 +2956,34 @@
     }
   },
   "expansion-classic-stormwind-uneasy-peace.mp3": {
-    "hash": "ecdaffa7b1d44dfe677f8b54275d19e3cc6909a466b35042c386555cf73b18c6",
+    "hash": "70500d4d843568c7378fcbd1b4386f465ca2d62653b7807444215e361706d07d",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 545,
-    "bytes": 300137,
+    "chars": 612,
+    "bytes": 360323,
     "timings": {
-      "duration": 37.52,
+      "duration": 45.04,
       "ranges": [
         [
           0,
-          0.2047
+          0.1314
         ],
         [
-          0.2217,
-          0.4264
+          0.151,
+          0.3268
         ],
         [
-          0.4435,
-          0.7495
+          0.341,
+          0.5151
         ],
         [
-          0.7591,
+          0.5275,
+          0.786
+        ],
+        [
+          0.794,
           1
         ]
       ]
@@ -3120,26 +3136,30 @@
     }
   },
   "expansion-burning-crusade-hellfire-portal-march.mp3": {
-    "hash": "9058c58065dd9dc7837ce3821002a8dc76411d256224a5f4a2da34693fe2ec62",
+    "hash": "81218bfaf18a9c99ec2f19ca742312dbdbc7f3d5f2251ea794fded56df199dc7",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 489,
-    "bytes": 251445,
+    "chars": 565,
+    "bytes": 311631,
     "timings": {
-      "duration": 31.44,
+      "duration": 38.96,
       "ranges": [
         [
           0,
-          0.229
+          0.152
         ],
         [
-          0.2494,
-          0.6209
+          0.1766,
+          0.3614
         ],
         [
-          0.6412,
+          0.3778,
+          0.691
+        ],
+        [
+          0.7002,
           1
         ]
       ]
@@ -3292,26 +3312,30 @@
     }
   },
   "expansion-wrath-northrend-landfall.mp3": {
-    "hash": "5806a52afea935155acc9e4351e7aa7d1170524e59db17b1b19c31352fefff46",
+    "hash": "6f81d6ded3d50b82c9defec45524be24a732fffc90e0559d572854ec7b9bcee1",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 516,
-    "bytes": 270671,
+    "chars": 588,
+    "bytes": 326260,
     "timings": {
-      "duration": 33.84,
+      "duration": 40.8,
       "ranges": [
         [
           0,
-          0.3357
+          0.1392
         ],
         [
-          0.3381,
-          0.617
+          0.1627,
+          0.4431
         ],
         [
-          0.6194,
+          0.4451,
+          0.6686
+        ],
+        [
+          0.6706,
           1
         ]
       ]
@@ -3460,26 +3484,30 @@
     }
   },
   "expansion-cataclysm-deathwing-shatters-world.mp3": {
-    "hash": "c54d0c3e0f00dfd5c29ba82ea7be7bb16deac21da79fa42bbbb9d4ff49d1825e",
+    "hash": "c60f00500345ea2fe6003d6a2acced614ead1d613992b1bcdd1388495d8a1899",
     "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
     "voiceName": "Adam - Classic Scottish Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 522,
-    "bytes": 266700,
+    "chars": 593,
+    "bytes": 317274,
     "timings": {
-      "duration": 33.36,
+      "duration": 39.68,
       "ranges": [
         [
           0,
-          0.3453
+          0.1502
         ],
         [
-          0.3645,
-          0.5887
+          0.1613,
+          0.4476
         ],
         [
-          0.6019,
+          0.4637,
+          0.6542
+        ],
+        [
+          0.6633,
           1
         ]
       ]
@@ -3624,26 +3652,30 @@
     }
   },
   "expansion-mists-jade-forest-shipwreck.mp3": {
-    "hash": "95209db15326474a7e9aaeec3aea58900863996d0a13789729ebe23ee637b44c",
+    "hash": "7770ca31ad9445dc3aa8b679e7ab9bdd47a02a2eb8f5ed87c453541387e52e55",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 529,
-    "bytes": 284046,
+    "chars": 607,
+    "bytes": 335246,
     "timings": {
-      "duration": 35.52,
+      "duration": 41.92,
       "ranges": [
         [
           0,
-          0.3243
+          0.1622
         ],
         [
-          0.3446,
-          0.6948
+          0.1737,
+          0.4513
         ],
         [
-          0.705,
+          0.4599,
+          0.7481
+        ],
+        [
+          0.7557,
           1
         ]
       ]
@@ -3784,26 +3816,30 @@
     }
   },
   "expansion-warlords-tanaan-iron-horde.mp3": {
-    "hash": "0d2ac700587a684aa0e3107f5a0fc5adf0903cb0b8c34d0e1387a8166fe3743d",
+    "hash": "0d8ee86ad94b4f7969d49c225e30ea05ad3a94895b5a708d4a26ca3b1393aedd",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 508,
-    "bytes": 271298,
+    "chars": 575,
+    "bytes": 320617,
     "timings": {
-      "duration": 33.92,
+      "duration": 40.08,
       "ranges": [
         [
           0,
-          0.217
+          0.1557
         ],
         [
-          0.2335,
-          0.5719
+          0.1677,
+          0.3633
         ],
         [
-          0.5849,
+          0.3693,
+          0.6407
+        ],
+        [
+          0.6487,
           1
         ]
       ]
@@ -3952,26 +3988,30 @@
     }
   },
   "expansion-legion-broken-shore-disaster.mp3": {
-    "hash": "4cf57bf5c1566e78b65fde2ccd51a284b7807f2ae58e750c1e1e92c3162304d8",
+    "hash": "c346a986a7cf52a9fdaa8bb4d639b2a5b600fdba58c1fb3791c0333f926cd0b0",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 525,
-    "bytes": 275687,
+    "chars": 593,
+    "bytes": 332738,
     "timings": {
-      "duration": 34.48,
+      "duration": 41.6,
       "ranges": [
         [
           0,
-          0.326
+          0.1462
         ],
         [
-          0.3364,
-          0.5035
+          0.1577,
+          0.4365
         ],
         [
-          0.5058,
+          0.4442,
+          0.5692
+        ],
+        [
+          0.5865,
           1
         ]
       ]
@@ -4112,26 +4152,30 @@
     }
   },
   "expansion-battle-for-azeroth-teldrassil-and-lordaeron.mp3": {
-    "hash": "0331c76bf581aedb65fd5eeb5873944fe8d4ba3cef0c3ebf6ebf41ed232d9a10",
+    "hash": "7978bb24357e6b020a43d28a73986bc29a8ca61a1902efcc7d09498fd0af9b93",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 501,
-    "bytes": 253326,
+    "chars": 569,
+    "bytes": 309123,
     "timings": {
-      "duration": 31.68,
+      "duration": 38.56,
       "ranges": [
         [
           0,
-          0.2879
+          0.1432
         ],
         [
-          0.298,
-          0.6098
+          0.168,
+          0.4046
         ],
         [
-          0.6237,
+          0.4129,
+          0.6732
+        ],
+        [
+          0.6826,
           1
         ]
       ]
@@ -4268,26 +4312,30 @@
     }
   },
   "expansion-shadowlands-icecrown-veil-shattered.mp3": {
-    "hash": "6e1f43040c6b783bd9db7ecd104b9e250f39b2f742447f3fc2ac2343216cff8f",
+    "hash": "578069790ac1064ec3b109f5b47d850a9a75e825452b5c471ae401fe3ee6e25d",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 450,
-    "bytes": 232219,
+    "chars": 520,
+    "bytes": 292405,
     "timings": {
-      "duration": 29.04,
+      "duration": 36.56,
       "ranges": [
         [
           0,
-          0.3499
+          0.151
         ],
         [
-          0.3609,
-          0.5868
+          0.1751,
+          0.4508
         ],
         [
-          0.5895,
+          0.4705,
+          0.6324
+        ],
+        [
+          0.6565,
           1
         ]
       ]
@@ -4428,26 +4476,30 @@
     }
   },
   "expansion-dragonflight-waking-shores-beacon.mp3": {
-    "hash": "c69082792a052701a9310cfb7b928e5d76e46c0b722efd4bb237ecfab1da88ef",
+    "hash": "edb2d08ba16e4988b59daf3e6fd6266e695244b1fcb84b190d33e1101b99b845",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 505,
-    "bytes": 273806,
+    "chars": 575,
+    "bytes": 328976,
     "timings": {
-      "duration": 34.24,
+      "duration": 41.12,
       "ranges": [
         [
           0,
-          0.3189
+          0.142
         ],
         [
-          0.3294,
-          0.6472
+          0.1654,
+          0.4261
         ],
         [
-          0.6565,
+          0.4416,
+          0.6984
+        ],
+        [
+          0.714,
           1
         ]
       ]
@@ -4580,30 +4632,34 @@
     }
   },
   "expansion-the-war-within-dalaran-falls-isle-of-dorn.mp3": {
-    "hash": "7c9307c7da79f46a253ec6f259779e6888ee4633abf62c4eb4aabc7468f5b5bc",
+    "hash": "968cec263d446096013ce43b2f638b7ee9eaf5abe3c4e1b2cde71d6e2f10c421",
     "voiceId": "O4uxPTtvgxrA0QCLHI1J",
     "voiceName": "Arkadius - Old Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 537,
-    "bytes": 305153,
+    "chars": 601,
+    "bytes": 366593,
     "timings": {
-      "duration": 38.16,
+      "duration": 45.84,
       "ranges": [
         [
           0,
-          0.2851
+          0.1449
         ],
         [
-          0.304,
-          0.4633
+          0.1571,
+          0.3962
         ],
         [
-          0.4696,
-          0.63
+          0.4154,
+          0.5515
         ],
         [
-          0.6373,
+          0.5585,
+          0.6824
+        ],
+        [
+          0.6963,
           1
         ]
       ]
@@ -4740,26 +4796,30 @@
     }
   },
   "expansion-midnight-eversong-void-invasion.mp3": {
-    "hash": "a8b47684672c76672ec4f5029171555a079ad5c069abe938b5aeb42fdd3b63ff",
+    "hash": "47e487656a671f28583d132ecee7b1181a04fcb44e2e164a5dcafb1925b12775",
     "voiceId": "JBFqnCBsd6RMkjVDRZzb",
     "voiceName": "George - Warm, Captivating Storyteller",
     "modelId": "eleven_v4",
     "format": "mp3_44100_64",
-    "chars": 491,
-    "bytes": 255834,
+    "chars": 553,
+    "bytes": 305780,
     "timings": {
-      "duration": 32,
+      "duration": 38.24,
       "ranges": [
         [
           0,
-          0.3525
+          0.1444
         ],
         [
-          0.3625,
-          0.6787
+          0.1569,
+          0.4519
         ],
         [
-          0.69,
+          0.4603,
+          0.7238
+        ],
+        [
+          0.7406,
           1
         ]
       ]
