@@ -21,7 +21,7 @@ function formatTime(seconds) {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
-export function createAudioTours({ panel, openButtons = [], beacon, mapShell, navigateStop, onPlayingChange }) {
+export function createAudioTours({ panel, openButtons = [], beacon, mapShell, navigateStop, onPlayingChange, onStopHeard, isStopHeard }) {
   const audio = new Audio();
   audio.preload = 'metadata';
 
@@ -138,13 +138,16 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     prevBtn.disabled = stopIndex <= 0;
     nextBtn.disabled = stopIndex >= activeTour.stops.length - 1;
 
-    stopsStrip.innerHTML = activeTour.stops.map((item, idx) => `
-      <button type="button" class="audio-tour-step" data-stop-index="${idx}"
+    stopsStrip.innerHTML = activeTour.stops.map((item, idx) => {
+      const heard = Boolean(isStopHeard?.(activeTour.id, item.id));
+      return `
+      <button type="button" class="audio-tour-step${heard ? ' is-heard' : ''}" data-stop-index="${idx}"
         aria-current="${idx === stopIndex ? 'step' : 'false'}">
-        <span>${idx + 1}</span>
+        <span>${heard ? '✓' : idx + 1}</span>
         <span>${escape(item.placeName)}</span>
       </button>
-    `).join('');
+    `;
+    }).join('');
 
     segments = captionSegments(stop.narration);
     captionsEl.innerHTML = segments.map((seg, idx) =>
@@ -273,9 +276,29 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
   for (const eventName of ['play', 'pause']) {
     audio.addEventListener(eventName, updatePlayState);
   }
+  function markCurrentStopHeard() {
+    const stop = currentStop();
+    if (!activeTour || !stop || !onStopHeard) return;
+    if (isStopHeard?.(activeTour.id, stop.id)) return;
+    onStopHeard(activeTour.id, stop.id);
+    const stepBtn = stopsStrip.querySelector(`[data-stop-index="${stopIndex}"]`);
+    if (stepBtn) {
+      stepBtn.classList.add('is-heard');
+      const badge = stepBtn.querySelector('span');
+      if (badge) badge.textContent = '✓';
+    }
+  }
+
   audio.addEventListener('loadedmetadata', updateCaptionsAndScrubber);
-  audio.addEventListener('timeupdate', updateCaptionsAndScrubber);
+  audio.addEventListener('timeupdate', () => {
+    updateCaptionsAndScrubber();
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      const ratio = audio.currentTime / audio.duration;
+      if (ratio >= 0.35 || audio.currentTime >= 5) markCurrentStopHeard();
+    }
+  });
   audio.addEventListener('ended', () => {
+    markCurrentStopHeard();
     if (autoAdvance && activeTour && stopIndex < activeTour.stops.length - 1) {
       loadStop(stopIndex + 1, { autoplay: true });
     } else {

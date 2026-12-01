@@ -134,7 +134,7 @@ export function sightingRegionAnchor(region) {
   return region === 'emerald-dream-echo' ? 'emerald-dream' : region;
 }
 
-export function createCelestialSightings({ fleet, openHunt }) {
+export function createCelestialSightings({ fleet, openHunt, openAchievements }) {
   let storage;
   try { storage = window.localStorage; } catch { /* Use session memory. */ }
   const progress = createSightingsProgress({ storage });
@@ -150,6 +150,7 @@ export function createCelestialSightings({ fleet, openHunt }) {
   const book = createCollectionBook({
     entries: sightings,
     openHunt,
+    openAchievements,
     getProgress: () => progress.found,
     getSoundEnabled: () => soundEnabled,
     setSoundEnabled(enabled) {
@@ -240,6 +241,8 @@ export function createCelestialSightings({ fleet, openHunt }) {
 
   return {
     get found() { return progress.found; },
+    getSoundEnabled: () => soundEnabled,
+    openBook: (trigger, id) => book.open(trigger, id),
     shipAt,
     showFleet(visible) {
       fleetVisible = visible;

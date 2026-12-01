@@ -10,6 +10,7 @@ const collectionUi = {
     'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Les vaisseaux restent sur les mêmes mondes à travers les époques.',
     'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Sélectionnez une silhouette pour obtenir un indice. Explorez son monde ou observez le ciel pour découvrir l’observation.',
     'Achievement unlocked': 'Haut fait débloqué',
+    Achievements: 'Hauts faits',
     'Keeper of the Starways': 'Gardien des routes stellaires',
     'Collection sightings': 'Observations de collection',
     'Show next clue': 'Indice suivant',
@@ -46,6 +47,7 @@ const collectionUi = {
     'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Busca en The Burning Crusade o cualquier expansión posterior. Las naves permanecen en los mismos mundos a través de las épocas.',
     'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Selecciona cualquier silueta para obtener una pista. Explora su mundo u observa el cielo para descubrir el avistamiento.',
     'Achievement unlocked': 'Logro desbloqueado',
+    Achievements: 'Logros',
     'Keeper of the Starways': 'Guardián de las rutas estelares',
     'Collection sightings': 'Avistamientos de la colección',
     'Show next clue': 'Siguiente pista',
@@ -82,6 +84,7 @@ const collectionUi = {
     'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Schiffe bleiben über alle Ären hinweg bei denselben Welten.',
     'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Wähle eine Silhouette für einen Hinweis. Erkunde ihre Welt oder beobachte den Himmel.',
     'Achievement unlocked': 'Erfolg freigeschaltet',
+    Achievements: 'Erfolge',
     'Keeper of the Starways': 'Hüter der Sternenpfade',
     'Collection sightings': 'Sammlungssichtungen',
     'Show next clue': 'Nächster Hinweis',
@@ -118,6 +121,7 @@ const collectionUi = {
     'Hunt in The Burning Crusade or any later expansion. Ships stay with the same worlds across eras and become reachable when those worlds appear on the atlas.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Le navi restano sugli stessi mondi attraverso le epoche.',
     'Select any silhouette for a lore clue. Explore its world or watch the sky to discover the sighting.': 'Seleziona una sagoma per un indizio. Esplora il suo mondo o osserva il cielo.',
     'Achievement unlocked': 'Impresa sbloccata',
+    Achievements: 'Imprese',
     'Keeper of the Starways': 'Custode delle Vie Stellari',
     'Collection sightings': 'Avvistamenti della collezione',
     'Show next clue': 'Prossimo indizio',
@@ -175,7 +179,7 @@ function artwork(entry, defer = false) {
 }
 
 export function createCollectionBook({
-  entries, getProgress, playSound, getClue, nextSighting, openHunt, restart, undoRestart, canUndoRestart,
+  entries, getProgress, playSound, getClue, nextSighting, openHunt, openAchievements, restart, undoRestart, canUndoRestart,
   getSoundEnabled = () => true, setSoundEnabled = () => {},
 }) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -225,6 +229,7 @@ export function createCollectionBook({
     </div>
     <footer class="collection-footer">
       <button class="collection-button collection-next-clue" type="button">${label('Show next clue')}</button>
+      <button class="collection-button collection-achievements" type="button" ${openAchievements ? '' : 'hidden'}>${label('Achievements')}</button>
       <a class="collection-source" href="https://hearthstone.wiki.gg/wiki/Starship#Starships" target="_blank" rel="noopener noreferrer" hidden>${label('Read about Hearthstone’s starships')} ↗</a>
       <button class="collection-button collection-sound" type="button" aria-label="${label('Discovery sound')}" aria-pressed="true">
         <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="collection-sound-waves" d="M13 8a3 3 0 0 1 0 4m2-6a6 6 0 0 1 0 8"/><path class="collection-sound-slash" d="m13 8 4 4m0-4-4 4"/></svg>
@@ -469,6 +474,14 @@ export function createCollectionBook({
   }
   continueHunt.addEventListener('click', goToHunt);
   toastHunt.addEventListener('click', goToHunt);
+  dialog.querySelector('.collection-achievements')?.addEventListener('click', () => {
+    if (dialog.open) {
+      continuing = true;
+      opener = undefined;
+      dialog.close();
+    }
+    openAchievements?.();
+  });
   toast.querySelector('.collection-toast-dismiss').addEventListener('click', () => {
     hideToast();
     launchers.find(button => button.getClientRects().length)?.focus({ preventScroll: true });

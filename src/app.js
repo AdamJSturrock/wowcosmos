@@ -29,6 +29,9 @@ import { expansions, foreverExpansion, expansionById, expansionAt, availableAtEx
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
 import { createCelestialSightings, huntAvailable } from './celestial-sightings.js';
+import { achievementsKey, createAchievementsProgress } from './achievements.js';
+import { createAchievementsUI } from './achievements-ui.js';
+import { achLabel } from './achievements-i18n.js';
 import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
@@ -570,6 +573,7 @@ function translateStaticShell(locale) {
   setAttr('.index-open', 'title', 'Show sidebar');
   setAttr('#region-soundtrack > button', 'aria-label', 'Soundtrack');
   setAttr('#region-soundtrack > button', 'title', 'Soundtrack');
+  setText('#region-soundtrack .soundtrack-label', 'Soundtrack');
   setText('#soundtrack-title', 'World of Warcraft Main Theme');
   setText('[data-soundtrack-play]', 'Play');
   setLeadingText('#soundtrack-panel label', 'Loop');
@@ -755,6 +759,11 @@ let currentDetail;
 let worldHandoff;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 const mobileAudioTours = atlasOverflow.querySelector('[data-open-audio-tours]');
+let achievementsStorage;
+try { achievementsStorage = window.localStorage; } catch { /* Use session memory. */ }
+const achievementsProgress = createAchievementsProgress({ storage: achievementsStorage });
+let achievementsUI;
+
 const audioTours = createAudioTours({
   panel: document.querySelector('#audio-tours-panel'),
   openButtons: [document.querySelector('#audio-tours-open')],
@@ -766,6 +775,13 @@ const audioTours = createAudioTours({
   onPlayingChange(playing) {
     if (playing) updateSoundtrack(false);
     else updateSoundtrack(!state.cinematic && state.edition === 'forever' && state.region === 'eastern-kingdoms');
+  },
+  onStopHeard(tourId, stopId) {
+    const unlocked = achievementsProgress.recordAudioStop(tourId, stopId);
+    achievementsUI?.notifyUnlocked(unlocked);
+  },
+  isStopHeard(tourId, stopId) {
+    return achievementsProgress.hasHeardStop(tourId, stopId);
   },
 });
 mobileAudioTours.addEventListener('click', () => {
@@ -779,8 +795,14 @@ const locationLoreDialog = createLocationLoreDialog(locationLoreElement);
 const [mapLoreButton, drawerLoreButton] = document.querySelectorAll('[data-open-location-lore]');
 const inspectorLoreButton = mapLoreButton.cloneNode(true);
 function openLocationLore() {
-  locationLoreDialog.update(socialDestination(shareHash()));
+  const dest = socialDestination(shareHash());
+  locationLoreDialog.update(dest);
   locationLoreDialog.open();
+  if (dest?.placeId) {
+    const unlocked = achievementsProgress.recordLoreRead(dest.placeId);
+    achievementsUI?.notifyUnlocked(unlocked);
+    renderDirectory();
+  }
 }
 for (const button of [mapLoreButton, drawerLoreButton, inspectorLoreButton]) button.addEventListener('click', openLocationLore);
 
@@ -791,6 +813,35 @@ const celestialSightings = createCelestialSightings({
     worldsScene.showMap();
     worldsElement.focus({ preventScroll: true });
   },
+  openAchievements() {
+    achievementsUI?.open(undefined, 'starships-keeper');
+  },
+});
+achievementsProgress.syncSightings(celestialSightings.found, { silent: true });
+achievementsUI = createAchievementsUI({
+  progress: achievementsProgress,
+  navigateRoute(route) {
+    followPath(route, state.worlds);
+  },
+  startAudioTour(tourId) {
+    audioTours.startTour(tourId);
+  },
+  openCollectionBook() {
+    celestialSightings.openBook();
+  },
+  getSoundEnabled: () => celestialSightings.getSoundEnabled(),
+});
+celestialSightings.subscribe(() => {
+  const unlocked = achievementsProgress.syncSightings(celestialSightings.found);
+  achievementsUI.notifyUnlocked(unlocked);
+  achievementsUI.refresh();
+});
+window.addEventListener('storage', event => {
+  if (event.key === achievementsKey) {
+    achievementsProgress.refresh();
+    achievementsUI.refresh();
+    renderDirectory();
+  }
 });
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
 const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
@@ -1044,9 +1095,14 @@ function item(kind, entry, subtitle, glyph) {
   const active = state[kind] === entry.id;
   const control = kind === 'route' ? 'button' : 'a';
   const attributes = kind === 'route' ? 'type="button"' : routeLink(pathFor(kind, entry.id));
+  const visited = kind !== 'route' && achievementsProgress.hasVisited(entry.id);
+  const read = kind !== 'route' && achievementsProgress.hasReadLore(entry.id);
+  const marks = visited || read
+    ? `<span class="index-item-marks">${visited ? `<span class="index-mark index-mark--visited" title="${escape(achLabel('Visited', activeLocale))}" aria-label="${escape(achLabel('Visited', activeLocale))}">✓</span>` : ''}${read ? `<span class="index-mark index-mark--lore" title="${escape(achLabel('Lore read', activeLocale))}" aria-label="${escape(achLabel('Lore read', activeLocale))}">◈</span>` : ''}</span>`
+    : '';
   return `<${control} ${attributes} class="index-item" data-action="${kind}" data-id="${entry.id}" ${active ? 'aria-current="true"' : ''}>
     <span class="glyph" aria-hidden="true">${glyph}</span><span class="label"><strong>${escape(label(entry.name))}</strong>
-    <small>${escape(label(subtitle))}</small></span><span class="chevron" aria-hidden="true">›</span></${control}>`;
+    <small>${escape(label(subtitle))}</small></span>${marks}<span class="chevron" aria-hidden="true">›</span></${control}>`;
 }
 
 function renderDirectory() {
@@ -1098,7 +1154,12 @@ function renderDirectory() {
     [label(regionById.get(zone.region)?.name), zone.levels && uiFmt('levels', v => `Levels ${v}`, zone.levels)].filter(Boolean).join(' · '), '◆'));
   const portalList = results('Portals', visiblePortals, ([link, destination]) =>
     item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈'));
-  directory.innerHTML = contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
+  const regionAch = state.region ? achievementsProgress.regionAchievement(state.region) : null;
+  const exploreBar = regionAch ? `<button type="button" class="directory-explore-bar${regionAch.complete ? ' is-complete' : ''}" data-open-achievement="${escape(regionAch.id)}">
+    <span class="directory-explore-head"><span>${escape(achLabel(regionAch.title, activeLocale))}</span><span>${regionAch.current} / ${regionAch.target}</span></span>
+    <span class="ach-mini-bar"><span style="width:${Math.round((regionAch.current / (regionAch.target || 1)) * 100)}%"></span></span>
+  </button>` : '';
+  directory.innerHTML = exploreBar + contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
     (state.region ? portalList + zoneList + regionList : regionList + zoneList + portalList) +
     results('Legion Order Halls', orderHalls.filter(hall => !portalIds.has(hall.id)), region => item('region', region, region.subtitle, '◈')) +
     results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
@@ -1292,6 +1353,8 @@ function renderPlaceLore() {
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
   lastLorePlace = loreLocation;
+  const unlockedLore = achievementsProgress.recordLoreRead(id);
+  if (unlockedLore.length) achievementsUI.notifyUnlocked(unlockedLore);
 }
 
 loreToggle.addEventListener('click', () => setPlaceLore(lorePanel.hidden));
@@ -1440,7 +1503,15 @@ function renderPage(reset = false, cinematicCut = false) {
   const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
   locationLoreDialog.update(socialDestination(shareHash()));
-  if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
+  if (!state.cinematic) {
+    recordAtlasView(atlasUrl(shareHash()), document.title);
+    const unlocked = [
+      ...(state.region ? achievementsProgress.recordVisit(state.region) : []),
+      ...(state.zone ? achievementsProgress.recordVisit(state.zone) : []),
+      ...(state.city ? achievementsProgress.recordVisit(state.city) : []),
+    ];
+    if (unlocked.length) achievementsUI.notifyUnlocked(unlocked);
+  }
   renderPlaceLore();
   updateSoundtrack(!state.cinematic && !audioTours.isPlaying && state.edition === 'forever' && state.region === 'eastern-kingdoms');
   renderDirectory();
@@ -1708,7 +1779,14 @@ function clickAction(event) {
   activate(hit.dataset.action, hit.dataset.id, hit);
 }
 
-directory.addEventListener('click', clickAction);
+directory.addEventListener('click', event => {
+  const exploreBtn = event.target.closest('[data-open-achievement]');
+  if (exploreBtn) {
+    achievementsUI.open(exploreBtn, exploreBtn.dataset.openAchievement);
+    return;
+  }
+  clickAction(event);
+});
 document.querySelector('.chart-links').addEventListener('click', clickAction);
 detail.addEventListener('click', clickAction);
 for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
