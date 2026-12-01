@@ -583,3 +583,232 @@
     justify-content: flex-start;
   }
 }
+
+/* ── Index Search, Progress Badges & Empty State ───────────────────────── */
+.tours-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.tours-controls .tours-filters {
+  margin-bottom: 0;
+}
+
+.tours-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(440px, 100%);
+}
+
+.tours-search-icon {
+  position: absolute;
+  left: 0.9rem;
+  color: rgba(226, 214, 242, 0.65);
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+.tours-search-input {
+  width: 100%;
+  padding: 0.62rem 1rem 0.62rem 2.3rem;
+  border-radius: 999px;
+  border: 1px solid rgba(189, 139, 231, 0.34);
+  background: rgba(20, 15, 33, 0.88);
+  color: #fff5e6;
+  font: inherit;
+  font-size: 0.92rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tours-search-input::placeholder {
+  color: rgba(212, 198, 234, 0.58);
+}
+
+.tours-search-input:focus {
+  outline: none;
+  border-color: rgba(239, 201, 142, 0.72);
+  box-shadow: 0 0 0 3px rgba(239, 201, 142, 0.15);
+}
+
+.tours-empty {
+  margin: 2rem 0 0;
+  text-align: center;
+  color: rgba(226, 214, 242, 0.78);
+  font-size: 0.98rem;
+}
+
+.tour-card-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.tour-progress-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 201, 142, 0.5);
+  background: rgba(239, 201, 142, 0.14);
+  color: #fbe3b6;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tour-progress-badge.is-complete {
+  border-color: rgba(76, 227, 125, 0.52);
+  background: rgba(76, 227, 125, 0.14);
+  color: #a9f7c1;
+}
+
+/* ── Expansion Story Game-Time Companion Link ──────────────────────────── */
+.tours-gametime-row {
+  margin: 0.95rem 0 0;
+}
+
+.tours-gametime-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 201, 142, 0.36);
+  background: rgba(239, 201, 142, 0.08);
+  color: #f6d9a7;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.tours-gametime-link:hover {
+  border-color: rgba(239, 201, 142, 0.72);
+  background: rgba(239, 201, 142, 0.18);
+  color: #fff4dd;
+}
+
+/* ── Complete the Story: Companion Books & Audiobooks Shelf ────────────── */
+.tour-books-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.25rem;
+}
+
+.tour-book-card {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(189, 139, 231, 0.24);
+  background: linear-gradient(180deg, rgba(26, 20, 42, 0.9), rgba(16, 12, 26, 0.94));
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.tour-book-card:hover {
+  border-color: rgba(239, 201, 142, 0.55);
+  transform: translateY(-2px);
+}
+
+.tour-book-cover {
+  display: block;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(239, 201, 142, 0.28);
+  background: #120d1d;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+}
+
+.tour-book-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.tour-book-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tour-book-title {
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1rem;
+  line-height: 1.28;
+}
+
+.tour-book-title a {
+  color: #fff5e6;
+  text-decoration: none;
+}
+
+.tour-book-title a:hover {
+  color: #f6d9a7;
+}
+
+.tour-book-author {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(212, 198, 234, 0.78);
+}
+
+.tour-book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.tour-book-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.38rem 0.72rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.tour-book-cta--amazon {
+  background: linear-gradient(135deg, #f3cd89 0%, #c88f3b 100%);
+  color: #16101e;
+}
+
+.tour-book-cta--amazon:hover {
+  filter: brightness(1.07);
+}
+
+.tour-book-cta--audible {
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.14);
+  color: #ffd98a;
+}
+
+.tour-book-cta--audible:hover {
+  border-color: rgba(251, 191, 36, 0.85);
+  background: rgba(245, 158, 11, 0.24);
+  color: #fff3d6;
+}
+
+.tour-books-disclosure {
+  margin: 0.9rem 0 0;
+  font-size: 0.78rem;
+  color: rgba(212, 198, 234, 0.64);
+}

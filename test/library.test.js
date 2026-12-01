@@ -66,7 +66,7 @@ test('shelf and detail pages render readable content and share URLs without Java
   assert.match(illidan, /amazon\.com\/s\?.*tag=wowcosmos-20/);
   assert.match(illidan, /data-book-audible-link/);
   assert.match(illidan, /i=audible&amp;tag=wowcosmos-20/);
-  assert.match(illidan, /rel="sponsored noopener"/);
+  assert.match(illidan, /rel="sponsored noopener noreferrer"/);
   assert.match(illidan, /As an Amazon Associate we earn from qualifying purchases\./);
   assert.doesNotMatch(illidan, /cover-credit|Cover source|Cover from Open Library/);
   assert.equal(audibleListing(booksById.get('chronicle-volume-1')), undefined);
@@ -114,8 +114,12 @@ test('source ratings render on the detail page and leave unrated editions withou
   const rated = renderLibraryPage(origin, illidan);
   assert.match(rated, /class="book-rating-stars"/);
   assert.match(rated, /Open Library/);
-  assert.doesNotMatch(rated, /"aggregateRating"/);
-  assert.match(renderLibraryPage(origin, booksById.get('elegy-and-a-good-war')), /No reader ratings available/);
+  assert.match(rated, /"aggregateRating":\{"@type":"AggregateRating"/);
+  assert.match(rated, /<meta name="keywords" content="[^"]*Illidan/);
+  assert.match(rated, /href="\/library\/\?group=[^"]+" rel="nofollow"/);
+  const unrated = renderLibraryPage(origin, booksById.get('elegy-and-a-good-war'));
+  assert.match(unrated, /No reader ratings available/);
+  assert.doesNotMatch(unrated, /"aggregateRating"/);
 });
 
 test('cover sizes are reserved and only shelf images load lazily on the library landing page', () => {
@@ -149,8 +153,11 @@ test('merchandise has sourced products and tagged Amazon Global Earning links wi
   }
   const page = renderMerchandisePage('https://atlas.example');
   assert.match(page, /rel="canonical" href="https:\/\/atlas\.example\/merchandise\/"/);
+  assert.match(page, /<meta property="og:image" content="https:\/\/atlas\.example\/social\/merchandise\.png">/);
+  assert.match(page, /<meta name="keywords" content="/);
+  assert.match(page, /"@type":"BreadcrumbList"/);
   assert.match(page, /As an Amazon Associate we earn from qualifying purchases\./);
-  assert.match(page, /rel="sponsored noopener"/);
+  assert.match(page, /rel="sponsored noopener noreferrer"/);
   assert.doesNotMatch(page, /merch-price-badge/);
   assert.equal([...page.matchAll(/class="merch-card"/g)].length, merchandise.length);
 });

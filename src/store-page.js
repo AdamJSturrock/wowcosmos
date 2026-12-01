@@ -10,6 +10,7 @@ if (catalog) {
   const searchInput = catalog.querySelector('#store-search');
   const deptRadios = [...catalog.querySelectorAll('input[name="store-dept"]')];
   const deptTabs = [...catalog.querySelectorAll('[data-dept-tab]')];
+  const quickPickBtns = [...catalog.querySelectorAll('[data-quick-pick]')];
   const retailerChecks = [...catalog.querySelectorAll('input[name="store-retailer"]')];
   const subcatChecks = [...catalog.querySelectorAll('input[name="store-subcat"]')];
   const subcatGroups = [...catalog.querySelectorAll('[data-subcat-dept]')];
@@ -29,6 +30,7 @@ if (catalog) {
     department: node.dataset.department || '',
     subcat: node.dataset.subcat || '',
     retailers: (node.dataset.retailers || '').split(/\s+/).filter(Boolean),
+    collections: (node.dataset.collections || '').split(/\s+/).filter(Boolean),
     region: (node.dataset.region || '').toLowerCase(),
     title: node.dataset.title || '',
     published: node.dataset.published || '',
@@ -45,6 +47,7 @@ if (catalog) {
 
   const state = {
     dept: 'all',
+    collection: 'all',
     query: '',
     retailers: new Set(),
     subcats: new Set(),
@@ -117,6 +120,9 @@ if (catalog) {
     for (const tab of deptTabs) {
       tab.setAttribute('aria-pressed', String(tab.dataset.deptTab === state.dept));
     }
+    for (const btn of quickPickBtns) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.quickPick === state.collection));
+    }
     for (const check of retailerChecks) {
       check.checked = state.retailers.has(check.value);
     }
@@ -143,6 +149,10 @@ if (catalog) {
         digital: isDe ? 'Digital Keys' : 'Digital Keys',
       };
       chips.push({ type: 'dept', value: state.dept, label: labels[state.dept] || state.dept });
+    }
+    if (state.collection !== 'all') {
+      const activeBtn = quickPickBtns.find(b => b.dataset.quickPick === state.collection);
+      chips.push({ type: 'collection', value: state.collection, label: activeBtn?.textContent?.trim() || state.collection });
     }
     if (state.query.trim()) {
       chips.push({ type: 'query', value: state.query, label: `"${state.query.trim()}"` });
@@ -171,6 +181,7 @@ if (catalog) {
       btn.setAttribute('aria-label', `${isDe ? 'Filter entfernen:' : 'Remove filter:'} ${chip.label}`);
       btn.addEventListener('click', () => {
         if (chip.type === 'dept') state.dept = 'all';
+        else if (chip.type === 'collection') state.collection = 'all';
         else if (chip.type === 'query') state.query = '';
         else if (chip.type === 'retailer') state.retailers.delete(chip.value);
         else if (chip.type === 'subcat') state.subcats.delete(chip.value);
@@ -203,10 +214,11 @@ if (catalog) {
 
     for (const card of cards) {
       const okDept = state.dept === 'all' || card.department === state.dept;
+      const okCollection = state.collection === 'all' || card.collections.includes(state.collection);
       const okRetailer = state.retailers.size === 0 || card.retailers.some(r => state.retailers.has(r));
       const okSubcat = state.subcats.size === 0 || state.subcats.has(card.subcat);
       const okQuery = terms.every(term => card.search.includes(term));
-      const show = okDept && okRetailer && okSubcat && okQuery;
+      const show = okDept && okCollection && okRetailer && okSubcat && okQuery;
       card.node.hidden = !show;
       if (show) visible++;
     }
@@ -227,6 +239,7 @@ if (catalog) {
 
   function resetAll() {
     state.dept = 'all';
+    state.collection = 'all';
     state.query = '';
     state.retailers.clear();
     state.subcats.clear();
@@ -239,6 +252,10 @@ if (catalog) {
   const paramDept = params.get('dept');
   if (paramDept && ['library', 'merchandise', 'digital'].includes(paramDept)) {
     state.dept = paramDept;
+  }
+  const paramCollection = params.get('collection');
+  if (paramCollection && quickPickBtns.some(b => b.dataset.quickPick === paramCollection)) {
+    state.collection = paramCollection;
   }
   const paramQuery = params.get('q');
   if (paramQuery) {
@@ -279,6 +296,15 @@ if (catalog) {
           if (groupDept && groupDept !== state.dept) state.subcats.delete(s);
         }
       }
+      syncControlsFromState();
+      render();
+    });
+  }
+
+  for (const btn of quickPickBtns) {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.quickPick || 'all';
+      state.collection = state.collection === next && next !== 'all' ? 'all' : next;
       syncControlsFromState();
       render();
     });

@@ -1,19 +1,42 @@
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
-import { bookPath, communityPath, libraryPath, videosPath } from '../src/library-paths.js';
+import { AUDIBLE_TRIAL_URL, bookPath, communityPath, libraryPath, videosPath } from '../src/library-paths.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   youtubeThumbUrl, youtubeWatchUrl,
 } from '../src/lore-videos.js';
+import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { booksById } from './library-catalog.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 
 const playSvg = '<svg viewBox="0 0 68 48" width="60" height="42" aria-hidden="true"><path d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z" fill="#181224e0"/><path d="M45 24 27 14v20" fill="#efc98e"/></svg>';
+const audioIconSvg = '<svg class="library-audio-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="7" rx="1.5"/><rect x="18" y="13" width="4" height="7" rx="1.5"/></svg>';
 
-function bookLinksMarkup(bookIds = [], locale = DEFAULT_LOCALE) {
+const atlasPlaceById = new Map();
+for (const entry of canonicalSocialEntries()) {
+  if (!entry.placeId) continue;
+  const existing = atlasPlaceById.get(entry.placeId);
+  if (!existing || (existing.edition !== 'retail' && entry.edition === 'retail')) {
+    atlasPlaceById.set(entry.placeId, {
+      title: entry.title,
+      path: socialPath(entry),
+      edition: entry.edition,
+    });
+  }
+}
+
+function placeLinksMarkup(placeIds = [], locale = DEFAULT_LOCALE) {
+  const places = placeIds.map(id => atlasPlaceById.get(id)).filter(Boolean).slice(0, 3);
+  if (!places.length) return '';
+  return `<div class="video-books video-places"><span>${escape(tr('Explore on Atlas', locale))} →</span>${places.map(place =>
+    `<a href="${escape(localizePath(place.path, locale))}">${escape(tr(place.title, locale))}</a>`).join('')}</div>`;
+}
+
+function bookLinksMarkup(bookIds = [], locale = DEFAULT_LOCALE, hasPlaces = false) {
   const books = bookIds.map(id => booksById.get(id)).filter(Boolean);
   if (!books.length) return '';
-  return `<div class="video-books"><span>${escape(tr('Library', locale))}:</span>${books.map(book =>
+  const styleAttr = hasPlaces ? ' style="margin-top: 6px; padding-top: 6px;"' : '';
+  return `<div class="video-books"${styleAttr}><span>${escape(tr('Library', locale))}:</span>${books.map(book =>
     `<a href="${escape(localizePath(bookPath(book.id), locale))}">${escape(tr(book.title, locale))}</a>`).join('')}</div>`;
 }
 
@@ -56,18 +79,32 @@ function videoCard(video, locale = DEFAULT_LOCALE) {
       </div>
       <h3>${escape(video.title)}</h3>
       <p class="video-summary">${escape(summaryText)}</p>
-      ${bookLinksMarkup(video.books, locale)}
+      ${placeLinksMarkup(video.places, locale)}
+      ${bookLinksMarkup(video.books, locale, Boolean(video.places?.length))}
     </div>
   </li>`;
 }
 
 export function renderVideosPage(origin, locale = DEFAULT_LOCALE) {
   const url = new URL(localizePath(videosPath, locale), origin).href;
-  const image = new URL('/social/home.png', origin).href;
+  const homeUrl = new URL(localizePath('/', locale), origin).href;
+  const image = new URL('/social/videos.png', origin).href;
   const title = formatTemplate('videos.title', 'Warcraft Lore Videos · WoWCosmos', undefined, locale);
   const description = formatTemplate(
     'videos.description',
-    'Watch curated World of Warcraft lore videos and animated shorts from The Karazhan Library, PlatinumWoW, Nobbel87, Flying Buttress, Blizzard Entertainment, Hirumaredx, and Doronsmovies.',
+    'Watch curated World of Warcraft lore videos and animated shorts from Nobbel87, PlatinumWoW, The Karazhan Library, Doronsmovies, Hirumaredx & Blizzard.',
+    undefined,
+    locale,
+  );
+  const keywords = formatTemplate(
+    'videos.keywords',
+    'World of Warcraft lore videos, Warcraft animated shorts, Nobbel87, PlatinumWoW, Warcraft history, Azeroth lore, WoWCosmos',
+    undefined,
+    locale,
+  );
+  const imageAlt = formatTemplate(
+    'videos.imageAlt',
+    'Warcraft Lore Videos & Animated Shorts on WoWCosmos',
     undefined,
     locale,
   );
@@ -77,27 +114,63 @@ export function renderVideosPage(origin, locale = DEFAULT_LOCALE) {
   const localizedLibraryPath = localizePath(libraryPath, locale);
   const localizedCommunityPath = localizePath(communityPath, locale);
 
+  const breadcrumbId = `${url}#breadcrumbs`;
+  const listId = `${url}#videos`;
   const data = {
     '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: title,
-    url,
-    description,
-    inLanguage: locale,
-    mainEntity: {
-      '@type': 'ItemList',
-      numberOfItems: loreVideos.length,
-      itemListElement: loreVideos.map((video, index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        name: video.title,
-        url: url + '#video-' + video.id,
-      })),
-    },
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#webpage`,
+        name: title,
+        url,
+        description,
+        inLanguage: locale,
+        breadcrumb: { '@id': breadcrumbId },
+        mainEntity: { '@id': listId },
+        isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: homeUrl },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': breadcrumbId,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'WoWCosmos', item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: tr('Videos', locale), item: url },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        '@id': listId,
+        name: tr('Warcraft lore videos', locale),
+        numberOfItems: loreVideos.length,
+        itemListElement: loreVideos.map((video, index) => {
+          const creator = creatorById.get(video.creator);
+          const creatorName = creator ? tr(creator.name, locale) : video.creator;
+          return {
+            '@type': 'ListItem',
+            position: index + 1,
+            url: `${url}#video-${video.id}`,
+            item: {
+              '@type': 'VideoObject',
+              name: video.title,
+              description: tr(video.summary, locale),
+              thumbnailUrl: youtubeThumbUrl(video.id),
+              embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
+              contentUrl: youtubeWatchUrl(video.id),
+              author: {
+                '@type': creator?.id === 'blizzard-official' ? 'Organization' : 'Person',
+                name: creatorName,
+              },
+            },
+          };
+        }),
+      },
+    ],
   };
 
   const head = `<title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
+  <meta name="keywords" content="${escape(keywords)}">
   <link rel="canonical" href="${escape(url)}">
 ${alternateLinksHtml(videosPath, origin).join('\n')}
   <meta property="og:type" content="website">
@@ -107,7 +180,15 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${escape(url)}">
   <meta property="og:image" content="${escape(image)}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escape(imageAlt)}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escape(title)}">
+  <meta name="twitter:description" content="${escape(description)}">
+  <meta name="twitter:image" content="${escape(image)}">
+  <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
 
   const shelves = videoCollections.map(collection => ({
@@ -227,6 +308,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
         <div class="videos-podcast-actions">
           ${podcastCallout.links.map((link, index) => `<a class="${index === 0 ? 'library-button' : 'videos-secondary-button'}" href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">${escape(tr(link.label, locale))} <span aria-hidden="true">↗</span></a>`).join('')}
+          <a class="library-button library-button--audible" data-videos-audible-cta href="${escape(AUDIBLE_TRIAL_URL)}" target="_blank" rel="sponsored noopener noreferrer">${audioIconSvg} ${escape(tr('Explore Warcraft Audiobooks on Audible', locale))} <span aria-hidden="true">↗</span></a>
         </div>
       </aside>
     </div>`,

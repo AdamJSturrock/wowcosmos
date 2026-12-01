@@ -1,23 +1,80 @@
 const filterButtons = [...document.querySelectorAll('[data-tour-filter]')];
 const tourCards = [...document.querySelectorAll('[data-tour-category]')];
+const searchInput = document.querySelector('[data-tour-search]');
+const emptyNotice = document.querySelector('[data-tour-empty]');
 
-if (filterButtons.length && tourCards.length) {
+if (tourCards.length) {
+  let activeCategory = 'all';
+  const validCategories = new Set(filterButtons.map(btn => btn.dataset.tourFilter));
+
+  const applyFilters = () => {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    let visibleCount = 0;
+    for (const card of tourCards) {
+      const matchesCategory = activeCategory === 'all' || card.dataset.tourCategory === activeCategory;
+      const matchesQuery = !query || card.textContent.toLowerCase().includes(query);
+      const visible = matchesCategory && matchesQuery;
+      card.hidden = !visible;
+      if (visible) visibleCount++;
+    }
+    if (emptyNotice) emptyNotice.hidden = visibleCount > 0;
+  };
+
+  const setCategory = (category) => {
+    activeCategory = validCategories.has(category) ? category : 'all';
+    for (const btn of filterButtons) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.tourFilter === activeCategory));
+    }
+    applyFilters();
+  };
+
   for (const button of filterButtons) {
     button.addEventListener('click', () => {
-      const selected = button.dataset.tourFilter;
-      for (const btn of filterButtons) {
-        btn.setAttribute('aria-pressed', String(btn === button));
-      }
-      for (const card of tourCards) {
-        card.hidden = selected !== 'all' && card.dataset.tourCategory !== selected;
-      }
+      setCategory(button.dataset.tourFilter);
     });
   }
+
+  searchInput?.addEventListener('input', applyFilters);
+
+  const initialCategory = new URLSearchParams(location.search).get('category');
+  if (initialCategory && validCategories.has(initialCategory)) {
+    setCategory(initialCategory);
+  }
+
+  // Hydrate heard-chapter progress badges from localStorage
+  try {
+    const raw = localStorage.getItem('wowcosmos-achievements-v1');
+    const saved = raw ? JSON.parse(raw) : null;
+    const stops = Array.isArray(saved?.audioTourStops) ? saved.audioTourStops : [];
+    if (stops.length) {
+      const counts = new Map();
+      for (const entry of stops) {
+        if (typeof entry !== 'string') continue;
+        const slash = entry.indexOf('/');
+        if (slash <= 0) continue;
+        const tourId = entry.slice(0, slash);
+        counts.set(tourId, (counts.get(tourId) || 0) + 1);
+      }
+      for (const card of tourCards) {
+        const tourId = card.dataset.tourId;
+        const total = Number(card.dataset.tourStops || 0);
+        const heard = counts.get(tourId) || 0;
+        const badge = card.querySelector('[data-tour-progress]');
+        if (badge && heard > 0 && total > 0) {
+          const clamped = Math.min(heard, total);
+          badge.textContent = `${clamped}/${total} heard`;
+          badge.classList.toggle('is-complete', clamped >= total);
+          badge.hidden = false;
+        }
+      }
+    }
+  } catch { /* ignore storage errors */ }
 }
 
 const previewRoot = document.querySelector('[data-tour-preview]');
 if (previewRoot) {
   const src = previewRoot.dataset.tourPreview;
+  const tourId = previewRoot.dataset.tourId || '';
   const playBtn = previewRoot.querySelector('[data-preview-play]');
   const range = previewRoot.querySelector('[data-preview-range]');
   const timeEl = previewRoot.querySelector('[data-preview-time]');
@@ -46,8 +103,11 @@ if (previewRoot) {
   };
 
   playBtn?.addEventListener('click', () => {
-    if (audio.paused) audio.play().catch(() => {});
-    else audio.pause();
+    if (audio.paused) {
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
   });
 
   range?.addEventListener('input', () => {
@@ -57,7 +117,10 @@ if (previewRoot) {
     }
   });
 
-  audio.addEventListener('play', syncButton);
+  audio.addEventListener('play', () => {
+    syncButton();
+    window.wowcosmosTrack?.('audio_preview_play', { tour_id: tourId });
+  });
   audio.addEventListener('pause', syncButton);
   audio.addEventListener('ended', syncButton);
   audio.addEventListener('loadedmetadata', syncTime);

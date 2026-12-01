@@ -1,6 +1,6 @@
 import './about.js';
-import { recordAtlasView } from './analytics.js';
-import { atlasRoute, atlasUrl } from './atlas-url.js';
+import { recordAtlasView, recordAudioTourEvent } from './analytics.js';
+import { atlasRoute, atlasUrl, tourSearch } from './atlas-url.js';
 import { createFinder } from './finder.js';
 import { getLocale, isSupportedLocale, loadLocale, localeFromPath, localeMeta, localizePath, renderLanguageSwitcher, setLocale, stripLocalePrefix, t, tr } from './i18n.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
@@ -549,6 +549,8 @@ function translateStaticShell(locale) {
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.content = translateTemplate('site.description.home', desc.content);
   for (const link of document.querySelectorAll('.atlas-brand')) link.href = localizePath('/', locale);
+  for (const link of document.querySelectorAll('a[href="/tours/"]')) link.href = localizePath('/tours/', locale);
+  for (const link of document.querySelectorAll('a[href="/store/"]')) link.href = localizePath('/store/', locale);
   for (const link of document.querySelectorAll('a[href="/library/"]')) link.href = localizePath('/library/', locale);
   for (const link of document.querySelectorAll('a[href="/videos/"]')) link.href = localizePath('/videos/', locale);
   for (const link of document.querySelectorAll('a[href="/merchandise/"]')) link.href = localizePath('/merchandise/', locale);
@@ -568,6 +570,8 @@ function translateStaticShell(locale) {
   setText('[data-tab="places"]', 'Places');
   setText('[data-tab="travel"]', 'Travel');
   setLeadingText('.index-github', 'Fan-made atlas');
+  setText('.index-footer a[href$="/tours/"]', 'Tours');
+  setText('.index-footer a[href$="/store/"]', 'Store');
   setText('.index-footer a[href$="/terms/"]', 'T&Cs');
   setText('.index-footer a[href$="/privacy/"]', 'Privacy');
 
@@ -592,8 +596,11 @@ function translateStaticShell(locale) {
   setText('#atlas-overflow [data-open-directory]', 'Directory');
   setText('#atlas-overflow [data-toggle-lore]', 'Lore');
   setText('#atlas-overflow [data-open-audio-tours]', 'Audio Tours');
+  setText('#atlas-overflow a[href$="/tours/"]', 'Audio Tours');
   setText('#atlas-overflow a[href$="/library/"]', 'Library');
   setText('#atlas-overflow a[href$="/videos/"]', 'Videos');
+  setText('#atlas-overflow a[href$="/store/"]', 'Store');
+  setText('#atlas-overflow a[href$="/store/digital/"]', 'Digital');
   setText('#atlas-overflow a[href$="/merchandise/"]', 'Merchandise');
   setText('#atlas-overflow a[href$="/community/"]', 'Community');
   setLeadingText('#atlas-overflow .collection-launch', 'Collections');
@@ -634,6 +641,9 @@ function translateStaticShell(locale) {
   setAttr('.chart-links', 'aria-label', 'Related maps');
   setText('#map-credit', 'Map artwork © Blizzard Entertainment');
   setText('[data-open-location-lore]', 'Read more lore');
+  setAttr('.atlas-store', 'aria-label', 'Store');
+  setAttr('.atlas-store', 'title', 'WoWCosmos Store');
+  setText('.atlas-store span', 'Store');
   setAttr('.atlas-community', 'aria-label', 'Community');
   setAttr('.atlas-community', 'title', 'Warcraft Community Hub');
   setText('.atlas-community span', 'Community');
@@ -698,10 +708,11 @@ function translateStaticShell(locale) {
   setAttr('.audio-tour-stops', 'aria-label', 'Tour stops');
   setAttr('.audio-tour-scrubber', 'aria-label', 'Seek narration');
   setAttr('[data-audio-tour="prev"]', 'aria-label', 'Previous stop');
-  setText('[data-audio-tour="prev"]', '‹ Prev');
-  setText('[data-audio-tour="play"]', 'Play');
+  setAttr('[data-audio-tour="prev"]', 'title', 'Previous stop');
+  setAttr('[data-audio-tour="play"]', 'aria-label', 'Play');
+  setAttr('[data-audio-tour="play"]', 'title', 'Play');
   setAttr('[data-audio-tour="next"]', 'aria-label', 'Next stop');
-  setText('[data-audio-tour="next"]', 'Next ›');
+  setAttr('[data-audio-tour="next"]', 'title', 'Next stop');
   setAttr('.audio-tour-speed', 'aria-label', 'Playback speed');
   setAttr('.audio-tour-speed', 'title', 'Playback speed');
   setAttr('.audio-tour-volume', 'aria-label', 'Audio tour volume');
@@ -803,25 +814,74 @@ for (const id of editableRetailPlaces) {
   const region = retailPlacementPlace(retailCatalog, id);
   placementRegion.append(new Option(label(region.surface?.name || region.name), id));
 }
+const storageFallback = new Map();
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return storageFallback.get(key) ?? null;
+  }
+}
+function writeStorage(key, value) {
+  storageFallback.set(key, String(value));
+  try {
+    localStorage.setItem(key, value);
+  } catch { /* Keep session playable without storage. */ }
+}
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
-  factions: false, hubs: true, capitals: localStorage.getItem(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
+  factions: false, hubs: true, capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
 let currentDetail;
 let worldHandoff;
 let pendingJourneyFlight = null;
+let audioTourBasePathname = null;
+let activeTourRoute = null;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 const mobileAudioTours = atlasOverflow.querySelector('[data-open-audio-tours]');
 let achievementsStorage;
 try { achievementsStorage = window.localStorage; } catch { /* Use session memory. */ }
 const achievementsProgress = createAchievementsProgress({ storage: achievementsStorage });
 let achievementsUI;
+function notifyAchievements(unlocked) {
+  if (!unlocked?.length) return;
+  achievementsUI?.notifyUnlocked(unlocked);
+  for (const item of unlocked) {
+    window.wowcosmosTrack?.('achievement_unlocked', {
+      achievement_id: item.id,
+      category: item.category,
+      points: item.points,
+    });
+  }
+}
+
+function syncAudioTourUrl(tourId, stopId) {
+  if (!tourId) return;
+  audioTourBasePathname ||= location.pathname;
+  const nextSearch = tourSearch(location.search, tourId, stopId);
+  const nextUrl = `${audioTourBasePathname}${nextSearch}`;
+  if (nextUrl !== location.pathname + location.search + location.hash) {
+    history.replaceState({ ...history.state, audioTour: { tourId, stopId } }, '', nextUrl);
+  }
+}
+
+function clearAudioTourUrl() {
+  const cleanSearch = tourSearch(location.search, null, null);
+  const resolvedRoute = activeTourRoute || shareHash() || atlasRoute();
+  const nextUrl = atlasUrl(resolvedRoute, cleanSearch);
+  if (nextUrl !== location.pathname + location.search + location.hash) {
+    history.replaceState({ ...history.state, atlasRoute: resolvedRoute, audioTour: undefined }, '', nextUrl);
+  }
+  audioTourBasePathname = null;
+  activeTourRoute = null;
+}
 
 const audioTourStage = createAudioTourStage(document.querySelector('#audio-tour-stage'));
 const audioTours = createAudioTours({
   panel: document.querySelector('#audio-tours-panel'),
-  openButtons: [document.querySelector('#audio-tours-open')],
+  openButtons: [document.querySelector('#audio-tours-open'), mobileAudioTours].filter(Boolean),
   beacon: document.querySelector('#audio-tour-beacon'),
   mapShell,
   stage: audioTourStage,
+  onTourAnalytics: recordAudioTourEvent,
   resolvePlaceArt(stop) {
     const place = retailCatalog.zoneById.get(stop.placeId) || retailCatalog.regionById.get(stop.placeId);
     const exp = (stop.expansion && expansionById.get(stop.expansion)) || expansionAt('retail');
@@ -829,6 +889,7 @@ const audioTours = createAudioTours({
   },
   navigateStop(stop, tour, meta = {}) {
     if (typeof globe !== 'undefined') globe.stopTourOrbit();
+    if (tour?.id) syncAudioTourUrl(tour.id, stop.id);
     const eraId = stop.expansion || tour?.expansion;
     let targetRoute = stop.route;
     if (eraId && eraId !== 'midnight' && targetRoute.startsWith('#retail/') && !targetRoute.startsWith('#retail/era/')) {
@@ -851,10 +912,10 @@ const audioTours = createAudioTours({
         pendingJourneyFlight = { points, duration: travelDuration };
       }
     }
-    const prevRoute = atlasRoute();
-    followPath(targetRoute, state.worlds);
+    const prevRoute = activeTourRoute;
+    followPath(targetRoute, state.worlds, { tourNavigation: true });
     // If both stops share the same zone route (e.g. Forgotten Shore -> Frostmourne Cavern in Dragonblight),
-    // followPath won't trigger a hash change, so consume pendingJourneyFlight directly here.
+    // followPath won't trigger a route change, so consume pendingJourneyFlight directly here.
     if (pendingJourneyFlight) {
       const flight = pendingJourneyFlight;
       pendingJourneyFlight = null;
@@ -867,15 +928,17 @@ const audioTours = createAudioTours({
         place,
       }, scale, region ? displayMapRegion(region, place) : undefined).target;
       globe.travelJourney(flight.points, Math.max(crispScale, 4.6), flight.duration, beginAudioTourOrbit);
-    } else if (atlasRoute() === prevRoute) {
+    } else if (activeTourRoute === prevRoute) {
       beginAudioTourOrbit();
     }
     return travelDuration;
   },
   onTourStateChange(tourState) {
+    const wasImmersive = Boolean(state.audioTour?.tour);
     state.audioTour = tourState;
     const immersive = Boolean(tourState?.tour);
     if (immersive) {
+      audioTourBasePathname ||= location.pathname;
       workspace.dataset.audioTourImmersive = 'true';
       closeAtlasOverflow();
       if (!lorePanel.hidden) setPlaceLore(false);
@@ -888,7 +951,16 @@ const audioTours = createAudioTours({
       }
     } else {
       delete workspace.dataset.audioTourImmersive;
+      delete document.documentElement.dataset.audioTourLaunching;
       if (typeof globe !== 'undefined') globe.stopTourOrbit();
+      if (wasImmersive || audioTourBasePathname || new URLSearchParams(location.search).has('tour')) {
+        clearAudioTourUrl();
+        const canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
+        updateLanguageSwitchers(atlasRoute());
+        if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
+        if (!indexOverlay.matches && index.hidden) setIndex(true, false);
+      }
     }
     if (typeof globe !== 'undefined') globe.refresh();
   },
@@ -904,15 +976,14 @@ const audioTours = createAudioTours({
   },
   onStopHeard(tourId, stopId) {
     const unlocked = achievementsProgress.recordAudioStop(tourId, stopId);
-    achievementsUI?.notifyUnlocked(unlocked);
+    notifyAchievements(unlocked);
   },
   isStopHeard(tourId, stopId) {
     return achievementsProgress.hasHeardStop(tourId, stopId);
   },
 });
-mobileAudioTours.addEventListener('click', () => {
+mobileAudioTours?.addEventListener('click', () => {
   closeAtlasOverflow();
-  audioTours.open();
 });
 const shareElement = loreFooter.querySelector('.atlas-share');
 const share = createAtlasShare(shareElement, shareHash);
@@ -926,7 +997,7 @@ function openLocationLore() {
   locationLoreDialog.open();
   if (dest?.placeId) {
     const unlocked = achievementsProgress.recordLoreRead(dest.placeId);
-    achievementsUI?.notifyUnlocked(unlocked);
+    notifyAchievements(unlocked);
     renderDirectory();
   }
 }
@@ -957,9 +1028,18 @@ achievementsUI = createAchievementsUI({
   },
   getSoundEnabled: () => false,
 });
+let prevSightingsCount = celestialSightings.found.length;
 celestialSightings.subscribe(() => {
-  const unlocked = achievementsProgress.syncSightings(celestialSightings.found);
-  achievementsUI.notifyUnlocked(unlocked);
+  const found = celestialSightings.found;
+  if (found.length > prevSightingsCount) {
+    window.wowcosmosTrack?.('starship_found', {
+      starship_id: found.at(-1),
+      found_count: found.length,
+    });
+  }
+  prevSightingsCount = found.length;
+  const unlocked = achievementsProgress.syncSightings(found);
+  notifyAchievements(unlocked);
   achievementsUI.refresh();
 });
 window.addEventListener('storage', event => {
@@ -1025,13 +1105,13 @@ const surfaceLabels = { key: 'atlas-map-labels', defaultValue: 'on', toggle: doc
 const worldsLabels = { key: 'atlas-worlds-labels', defaultValue: 'off', toggle: worldsScene.labelToggle };
 function renderLabels() {
   const { key, defaultValue, toggle } = state.worlds ? worldsLabels : surfaceLabels;
-  const show = (localStorage.getItem(key) ?? defaultValue) === 'on';
+  const show = (readStorage(key) ?? defaultValue) === 'on';
   mapShell.dataset.labels = show ? 'on' : 'off';
   toggle.setAttribute('aria-pressed', show);
 }
 for (const { key, toggle } of [surfaceLabels, worldsLabels]) toggle.addEventListener('click', () => {
   const show = mapShell.dataset.labels === 'off';
-  localStorage.setItem(key, show ? 'on' : 'off');
+  writeStorage(key, show ? 'on' : 'off');
   renderLabels();
 });
 
@@ -1063,7 +1143,7 @@ function replaceAtlasPath(path) {
   history.replaceState({ ...history.state, atlasRoute: path }, '', atlasUrl(path, location.search));
 }
 
-function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false) {
+function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false, { tourNavigation = false } = {}) {
   const parts = (hash || '#retail/worlds').slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
@@ -1071,7 +1151,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   if (afterDeparture !== true) {
     if (worldHandoff?.hash === hash) return;
     if (worldHandoff) clearWorldHandoff();
-    if (region === 'worlds' && mapShell.dataset.worlds === 'false' &&
+    if (!tourNavigation && region === 'worlds' && mapShell.dataset.worlds === 'false' &&
       expansion === state.expansion && departForWorlds()) return;
   }
   if (state.expansion !== expansion) {
@@ -1081,33 +1161,35 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   if (edition === 'retail' && region === 'quelthalas' && Object.hasOwn(midnightLegacyPaths, zone)) {
     region = midnightLegacyPaths[zone];
     zone = capital = undefined;
-    replaceAtlasPath(pathFor('region', region, edition, expansion));
+    if (!tourNavigation) replaceAtlasPath(pathFor('region', region, edition, expansion));
   }
   if (edition === 'retail' && region === 'dragon-isles' && zone === 'the-emerald-dream') {
     region = earlierDreamChart.id;
     zone = capital = undefined;
-    replaceAtlasPath(pathFor('region', region, edition, expansion));
+    if (!tourNavigation) replaceAtlasPath(pathFor('region', region, edition, expansion));
   }
   if (edition === 'retail' && region === 'the-maelstrom' && zone === 'deepholm') {
     region = 'deepholm';
     zone = capital = undefined;
-    replaceAtlasPath(pathFor('region', region, edition, expansion));
+    if (!tourNavigation) replaceAtlasPath(pathFor('region', region, edition, expansion));
   }
   if (edition === 'retail' && region === 'khaz-algar' && ['karesh', 'tazavesh-the-veiled-market'].includes(zone)) {
     region = 'karesh';
     if (zone === region) zone = undefined;
     capital = undefined;
-    replaceAtlasPath(zone ? pathFor('zone', zone, edition, expansion) : pathFor('region', region, edition, expansion));
+    if (!tourNavigation) replaceAtlasPath(zone ? pathFor('zone', zone, edition, expansion) : pathFor('region', region, edition, expansion));
   }
   if (editions[edition].regionById.has(region) && !availableAtExpansion(expansion, region)) {
     region = 'world';
     zone = capital = undefined;
-    replaceAtlasPath(pathFor('world', undefined, edition, expansion));
+    if (!tourNavigation) replaceAtlasPath(pathFor('world', undefined, edition, expansion));
   }
-  const browserRoute = atlasRoute();
-  const canonicalUrl = atlasUrl(browserRoute, location.search);
-  if (canonicalUrl !== location.pathname + location.search + location.hash) {
-    replaceAtlasPath(browserRoute);
+  if (!tourNavigation) {
+    const browserRoute = atlasRoute();
+    const canonicalUrl = atlasUrl(browserRoute, location.search);
+    if (canonicalUrl !== location.pathname + location.search + location.hash) {
+      replaceAtlasPath(browserRoute);
+    }
   }
   state.edition = edition;
   state.expansion = expansion;
@@ -1132,8 +1214,17 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   return ready;
 }
 
-function followPath(path, immediate = false) {
+function followPath(path, immediate = false, { tourNavigation = false } = {}) {
   if (langSwitcherEl?.open) langSwitcherEl.open = false;
+  if (tourNavigation) {
+    if (activeTourRoute !== path) {
+      activeTourRoute = path;
+      directory.scrollTop = 0;
+      if (immediate && worldHandoff) clearWorldHandoff();
+      readPath(immediate, path, false, { tourNavigation: true });
+    }
+    return;
+  }
   const focusWasInIndex = index.contains(document.activeElement);
   if (atlasRoute() !== path) {
     history.pushState({ atlasRoute: path }, '', atlasUrl(path, location.search));
@@ -1165,7 +1256,8 @@ function selectWorld(id, trigger) {
 }
 
 function closeAtlasOverflow() {
-  atlasOverflow.hidePopover();
+  if (!atlasOverflow || !atlasOverflow.matches?.(':popover-open')) return;
+  atlasOverflow.hidePopover?.();
   atlasMore.focus({ preventScroll: true });
 }
 
@@ -1188,7 +1280,7 @@ function routeLink(route) {
 
 function timelineNode(expansion) {
   return `<a class="era-node${expansion === foreverExpansion ? ' era-node--forever' : ''}" data-era="${expansion.id}" ${routeLink(timelinePath(expansion))}>
-    <span class="era-node-art" aria-hidden="true"><img src="/src/era-logo-${expansion.id}.webp" alt="" draggable="false"></span>
+    <span class="era-node-art" aria-hidden="true"><img src="/src/era-logo-${expansion.id}.webp" alt="" width="120" height="50" loading="lazy" decoding="async" draggable="false"></span>
     <span class="era-node-name">${escape(label(expansion.name))}</span>
     <small class="era-node-year">${expansion.year}</small>
   </a>`;
@@ -1377,10 +1469,10 @@ function renderContext() {
   const instructions = label(crust ? 'Drag to rotate the crust or pan when zoomed in.' :
     region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.');
   globeElement.setAttribute('aria-label', uiFmt('mapAria', (n, ins) => `Map of ${n}. ${ins} Use plus or minus to zoom.`, name, instructions));
-  document.title = locationPageTitle(stripLocalePrefix(location.pathname) === '/atlas/' ? socialDestination('') : entry);
+  document.title = locationPageTitle(stripLocalePrefix(location.pathname) === '/atlas/' && !state.audioTour?.tour ? socialDestination('') : entry);
   const canonical = document.querySelector('link[rel="canonical"]');
-  if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
-  updateLanguageSwitchers(atlasRoute());
+  if (canonical && !state.cinematic && !state.audioTour?.tour) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
+  if (!state.audioTour?.tour) updateLanguageSwitchers(atlasRoute());
 }
 
 function renderLegend() {
@@ -1408,12 +1500,19 @@ function focusPlaceLore() {
 }
 
 function setPlaceLore(open, moveFocus = true) {
+  const wasHidden = lorePanel.hidden;
   if (moveFocus) worldSelectionLore = false;
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
   mobileLore.setAttribute('aria-expanded', open);
-  if (open) renderPlaceLore();
-  else {
+  if (open) {
+    if (wasHidden) {
+      window.wowcosmosTrack?.('lore_drawer_open', {
+        place_id: currentPlace()?.id || (state.worlds ? 'worlds' : 'azeroth'),
+      });
+    }
+    renderPlaceLore();
+  } else {
     share.close();
     loreGallery.close();
     resetZoneMusic(lorePanel.querySelector('.lore-music'));
@@ -1483,7 +1582,7 @@ function renderPlaceLore() {
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;
   lastLorePlace = loreLocation;
   const unlockedLore = achievementsProgress.recordLoreRead(id);
-  if (unlockedLore.length) achievementsUI.notifyUnlocked(unlockedLore);
+  notifyAchievements(unlockedLore);
 }
 
 loreToggle.addEventListener('click', () => setPlaceLore(lorePanel.hidden));
@@ -1638,13 +1737,15 @@ function renderPage(reset = false, cinematicCut = false) {
   renderContext();
   locationLoreDialog.update(socialDestination(shareHash()));
   if (!state.cinematic) {
-    recordAtlasView(atlasUrl(shareHash()), document.title);
+    if (!state.audioTour?.tour) {
+      recordAtlasView(atlasUrl(shareHash()), document.title);
+    }
     const unlocked = [
       ...(state.region ? achievementsProgress.recordVisit(state.region) : []),
       ...(state.zone ? achievementsProgress.recordVisit(state.zone) : []),
       ...(state.city ? achievementsProgress.recordVisit(state.city) : []),
     ];
-    if (unlocked.length) achievementsUI.notifyUnlocked(unlocked);
+    if (unlocked.length) notifyAchievements(unlocked);
   }
   renderPlaceLore();
   updateSoundtrack(state.cinematic || (!audioTours.isPlaying && state.edition === 'forever' && state.region === 'eastern-kingdoms'), { cinematic: state.cinematic });
@@ -1962,7 +2063,7 @@ for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
   control.addEventListener('click', () => {
     state[property] = !state[property];
     control.setAttribute('aria-pressed', state[property]);
-    if (key === 'capitals') localStorage.setItem(capitalsPreference, state.capitals ? 'on' : 'off');
+    if (key === 'capitals') writeStorage(capitalsPreference, state.capitals ? 'on' : 'off');
     if (key === 'routes' && !state.routes) state.route = null;
     renderPage();
   });
@@ -2085,6 +2186,7 @@ const cinematic = createCinematicMode({
   shell: workspace,
   controls: tourControls,
   onStart() {
+    window.wowcosmosTrack?.('cinematic_mode_start', { expansion: state.expansion?.id });
     audioTours.stop();
     cinematicOrigin = { hash: atlasRoute(), view: globe.captureView(), worldsView: worldsScene.captureView(),
       directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
@@ -2239,6 +2341,37 @@ document.querySelector('#breadcrumbs').addEventListener('click', followAtlasLink
 locationLoreElement.addEventListener('click', event => {
   if (event.target.closest('a[data-atlas-route]')) followAtlasLink(event);
 });
+const atlasLoreIndex = document.querySelector('#atlas-lore-index');
+if (atlasLoreIndex) {
+  const closeAtlasLoreIndex = () => {
+    atlasLoreIndex.setAttribute('hidden', 'until-found');
+  };
+  atlasLoreIndex.addEventListener('beforematch', () => {
+    atlasLoreIndex.dataset.findRevealed = 'true';
+  });
+  atlasLoreIndex.querySelector('.atlas-lore-index-close')?.addEventListener('click', () => {
+    delete atlasLoreIndex.dataset.findRevealed;
+    closeAtlasLoreIndex();
+  });
+  atlasLoreIndex.addEventListener('click', event => {
+    if (event.target === atlasLoreIndex) {
+      delete atlasLoreIndex.dataset.findRevealed;
+      closeAtlasLoreIndex();
+      return;
+    }
+    if (event.target.closest('a[data-atlas-route]')) {
+      delete atlasLoreIndex.dataset.findRevealed;
+      closeAtlasLoreIndex();
+      followAtlasLink(event);
+    }
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !atlasLoreIndex.hasAttribute('hidden')) {
+      delete atlasLoreIndex.dataset.findRevealed;
+      closeAtlasLoreIndex();
+    }
+  });
+}
 timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: true });
 new ResizeObserver(updateTimelineControls).observe(timelineScroll);
 earlierEras.addEventListener('click', () => moveTimeline(-1));
@@ -2263,8 +2396,21 @@ window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !document.querySelector('dialog[open]') && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
 function readBrowserHistory() {
-  if (cinematic.active) cinematic.stop();
-  else readPath();
+  if (cinematic.active) {
+    cinematic.stop();
+    return;
+  }
+  const params = new URLSearchParams(location.search);
+  const tourId = params.get('tour');
+  if (tourId) {
+    audioTours.startTour(tourId, params.get('stop') || null, {
+      autoplay: params.get('autoplay') !== '0',
+      fromDeepLink: true,
+    });
+    return;
+  }
+  if (state.audioTour?.tour) audioTours.stop();
+  readPath();
 }
 const PENDING_TOUR_KEY = 'wowcosmos-pending-tour';
 
@@ -2304,23 +2450,32 @@ function readPendingDeepLinkTour() {
 
 const pendingDeepLinkTour = readPendingDeepLinkTour();
 
-setIndex(!indexOverlay.matches);
-window.addEventListener('popstate', readBrowserHistory);
-readPath();
-
 function launchDeepLinkTour(launch) {
-  if (!launch?.tourId) return;
-  if (launch.fromQuery) {
-    const params = new URLSearchParams(location.search);
-    params.delete('tour');
-    params.delete('stop');
-    params.delete('autoplay');
-    const nextSearch = params.toString() ? `?${params.toString()}` : '';
-    const cleaned = location.pathname + nextSearch + location.hash;
-    if (cleaned !== location.pathname + location.search + location.hash) {
-      history.replaceState(history.state, '', cleaned);
-    }
-  }
-  audioTours.startTour(launch.tourId, launch.stopId, { autoplay: launch.autoplay, fromDeepLink: true });
+  if (!launch?.tourId) return false;
+  return audioTours.startTour(launch.tourId, launch.stopId, {
+    autoplay: launch.autoplay,
+    fromDeepLink: true,
+  });
 }
-launchDeepLinkTour(pendingDeepLinkTour);
+
+window.addEventListener('popstate', readBrowserHistory);
+if (pendingDeepLinkTour?.tourId) {
+  workspace.dataset.audioTourImmersive = 'true';
+  setIndex(false);
+  if (!launchDeepLinkTour(pendingDeepLinkTour)) {
+    delete workspace.dataset.audioTourImmersive;
+    setIndex(!indexOverlay.matches);
+    readPath();
+  }
+} else {
+  setIndex(!indexOverlay.matches);
+  readPath();
+}
+
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    delete document.documentElement.dataset.atlasBoot;
+    delete document.documentElement.dataset.audioTourLaunching;
+    delete document.documentElement.dataset.atlasMobile;
+  });
+});

@@ -1,11 +1,97 @@
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localeMeta, localizePath, tr } from '../src/i18n.js';
-import { amazonListing, AUDIBLE_TRIAL_URL, audibleListing, bookPath, libraryPath, regionForLocale, STORE_REGIONS } from '../src/library-paths.js';
+import {
+  amazonListing, amazonStoreLink, AUDIBLE_TRIAL_URL, audibleListing,
+  bookPath, libraryPath, merchandisePath, regionForLocale, STORE_REGIONS, tourPath,
+} from '../src/library-paths.js';
+import { audioTours } from '../src/audio-tours-data.js';
+import { tourFallbackArt, tourRecommendedBooks } from '../src/audio-tour-stage.js';
 import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
 import { libraryHead, libraryTitle } from './library-metadata.js';
 import { readerRating } from './library-ratings.js';
 import { coverGeometry, coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
+import { merchandise } from './merchandise-page.js';
+
+const audioToursById = new Map(audioTours.map(tour => [tour.id, tour]));
+
+const toursByBookId = new Map();
+for (const [tourId, books] of Object.entries(tourRecommendedBooks)) {
+  const tour = audioToursById.get(tourId);
+  if (!tour) continue;
+  for (const entry of books) {
+    const list = toursByBookId.get(entry.id) || [];
+    if (!list.some(item => item.id === tour.id)) list.push(tour);
+    toursByBookId.set(entry.id, list);
+  }
+}
+
+const curatedLorePaths = [
+  {
+    id: 'midnight-void',
+    title: 'Preparing for Midnight (Quel’Thalas & the Void)',
+    summary: 'Catch up on the Worldsoul Saga, Alleria Windrunner, and the Void threat descending on Silvermoon.',
+    tourId: 'expansion-midnight',
+    books: ['blood-ties', 'the-voices-within'],
+  },
+  {
+    id: 'arthas-lich-king',
+    title: 'The Fall of Arthas & the Lich King',
+    summary: 'Follow Prince Arthas from the streets of Lordaeron and Stratholme to Frostmourne and Icecrown Citadel.',
+    tourId: 'arthas-menethil',
+    books: ['arthas-rise-of-the-lich-king', 'chronicle-volume-3'],
+  },
+  {
+    id: 'complete-chronicle',
+    title: 'The Complete Chronicle Path',
+    summary: 'Read the definitive illustrated history of Azeroth from the ordering of the cosmos to the modern era.',
+    tourId: 'ancient-kalimdor',
+    books: ['chronicle-volume-1', 'chronicle-volume-2', 'chronicle-volume-3', 'chronicle-volume-4'],
+  },
+  {
+    id: 'illidan-legion',
+    title: 'Illidan & the Burning Legion',
+    summary: 'Trace the Betrayer from the War of the Ancients and the Well of Eternity to Outland and the Black Temple.',
+    tourId: 'illidan-stormrage',
+    books: ['illidan', 'the-well-of-eternity'],
+  },
+];
+
+const merchCrossSellThemes = [
+  { pattern: /\b(arthas|lich king|frostmourne|northrend|scourge|icecrown|death knight|darion|mograine|wrath|ashbringer)\b/i, merchPattern: /\b(arthas|lich king|frostmourne|darion|northrend|death knight|scourge|icecrown|wrath)\b/i },
+  { pattern: /\b(illidan|burning legion|demon hunter|warglaives|outland|sargeras|well of eternity|legion|gul['’]?dan|burning crusade)\b/i, merchPattern: /\b(illidan|warglaives|azzinoth|legion|demon hunter|burning)\b/i },
+  { pattern: /\b(sylvanas|forsaken|shadowlands|banshee|undercity|dark lady)\b/i, merchPattern: /\b(sylvanas|horde|forsaken|shadowlands)\b/i },
+  { pattern: /\b(thrall|doomhammer|frostwolf|orgrimmar|durotan|horde|clans)\b/i, merchPattern: /\b(thrall|doomhammer|horde|orgrimmar|orc)\b/i },
+  { pattern: /\b(dragonflight|dragon isles|alexstrasza|deathwing|aspects|scaleborn|wyrmrest|galakrond|neltharion)\b/i, merchPattern: /\b(dragon|dragonflight|alexstrasza|deathwing|aspects)\b/i },
+  { pattern: /\b(midnight|quel['’]?thalas|silvermoon|sunwell|blood ties|voices within|xal['’]?atath|war within|alleria|worldsoul)\b/i, merchPattern: /\b(midnight|quel['’]?thalas|xal['’]?atath|war within|alleria|blood elf|silvermoon|void)\b/i },
+  { pattern: /\b(classic|stormwind|azeroth|alliance|ragnaros|sulfuras|molten core|ironforge|elwynn|chronicle)\b/i, merchPattern: /\b(ragnaros|sulfuras|stormwind|alliance|azeroth|murloc|forever|legendary weapons|hearthstone)\b/i },
+];
+
+function matchingMerchForBook(book) {
+  const topic = bookTopics[book.id] || {};
+  const haystack = [
+    book.title,
+    book.series,
+    book.description,
+    ...(topic.characters || []),
+    ...(topic.factions || []),
+    ...(topic.eras || []),
+    ...(topic.collections || []),
+  ].filter(Boolean).join(' ');
+  const activeThemes = merchCrossSellThemes.filter(theme => theme.pattern.test(haystack));
+  if (!activeThemes.length) return [];
+  const scored = [];
+  for (const item of merchandise) {
+    const itemText = `${item.id} ${item.title} ${item.description || ''}`;
+    let score = 0;
+    for (const theme of activeThemes) {
+      if (theme.merchPattern.test(itemText)) score += 2;
+    }
+    if (score > 0) scored.push({ item, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 3).map(entry => entry.item);
+}
 
 const categoryLabel = category => libraryCategoryLabels[category] || category;
 const creditNames = book => book.authors.join(', ');
@@ -82,6 +168,62 @@ function bookTile(book, optimizedCovers, locale = DEFAULT_LOCALE) {
   </li>`;
 }
 
+function renderPathBookThumb(book, optimizedCovers, locale = DEFAULT_LOCALE) {
+  const media = coverGeometry(book.id);
+  const [, , faceWidth, faceHeight] = media?.crop || [0, 0, media?.width || 256, media?.height || 384];
+  const optimized = optimizedCovers ? optimizedCovers.has(book.id) : Boolean(downloadableCover(book));
+  const src = optimized ? coverPath(book.id, coverWidths[0]) : (book.cover?.panels?.[0]?.thumbnail || book.cover?.url);
+  if (!src) return '';
+  return `<img src="${escape(src)}" alt="" width="${faceWidth || 256}" height="${faceHeight || 384}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+}
+
+function renderCuratedLorePaths(optimizedCovers, locale = DEFAULT_LOCALE) {
+  return `<section class="library-paths" aria-labelledby="library-paths-title">
+      <div class="library-paths-head">
+        <p class="library-paths-kicker">${escape(tr('Where Should I Start?', locale))}</p>
+        <h2 id="library-paths-title">${escape(tr('Curated Warcraft Lore Reading & Listening Paths', locale))}</h2>
+        <p>${escape(tr('Begin with an interactive Audio Tour on the atlas, then follow the matching novels and Chronicle volumes.', locale))}</p>
+      </div>
+      <div class="library-paths-grid">
+        ${curatedLorePaths.map(path => {
+          const tour = audioToursById.get(path.tourId);
+          const tourHref = tourPath(path.tourId, locale);
+          const tourTitle = tour ? tr(tour.title, locale) : path.tourId;
+          const books = path.books.map(id => booksById.get(id)).filter(Boolean);
+          return `<article class="library-path-card" data-lore-path="${escape(path.id)}">
+            <div class="library-path-top">
+              <h3>${escape(tr(path.title, locale))}</h3>
+              <p>${escape(tr(path.summary, locale))}</p>
+              <a class="library-path-tour" href="${escape(tourHref)}">
+                ${audioIconSvg}
+                <span><strong>${escape(tr('Audio Tour', locale))}:</strong> ${escape(tourTitle)}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <ul class="library-path-books">
+              ${books.map(book => {
+                const bookHref = localizePath(bookPath(book.id), locale);
+                const bookTitle = tr(book.title, locale);
+                const listing = amazonListing(book, locale);
+                const audible = audibleListing(book, locale);
+                return `<li class="library-path-book">
+                  <a class="library-path-book-thumb" href="${escape(bookHref)}" aria-label="${escape(bookTitle)}">${renderPathBookThumb(book, optimizedCovers, locale)}</a>
+                  <div class="library-path-book-info">
+                    <a class="library-path-book-title" href="${escape(bookHref)}">${escape(bookTitle)}</a>
+                    <div class="library-path-book-links">
+                      ${listing ? `<a class="library-path-pill library-path-pill--amazon" href="${escape(listing.url)}" target="_blank" rel="sponsored noopener noreferrer">${escape(tr('Amazon', locale))} <span aria-hidden="true">↗</span></a>` : ''}
+                      ${audible ? `<a class="library-path-pill library-path-pill--audible" href="${escape(audible.url)}" target="_blank" rel="sponsored noopener noreferrer">${escape(tr('Audible', locale))} <span aria-hidden="true">↗</span></a>` : ''}
+                    </div>
+                  </div>
+                </li>`;
+              }).join('')}
+            </ul>
+          </article>`;
+        }).join('')}
+      </div>
+    </section>`;
+}
+
 function libraryHome(optimizedCovers, locale = DEFAULT_LOCALE) {
   const featured = ['chronicle-volume-1', 'blood-ties', 'exploring-azeroth-eastern-kingdoms']
     .map(id => booksById.get(id)).filter(Boolean);
@@ -98,7 +240,7 @@ function libraryHome(optimizedCovers, locale = DEFAULT_LOCALE) {
         <p>${escape(tr('Find the novels, comics, and histories behind the places you explore in the atlas.', locale))}</p>
         <div class="library-hero-actions">
           <a class="library-button" href="#bookshelves">${escape(tr('Browse the shelves', locale))} <span aria-hidden="true">↓</span></a>
-          <a class="library-button library-button--audible" data-library-audible-cta href="${escape(AUDIBLE_TRIAL_URL)}" target="_blank" rel="sponsored noopener">${audioIconSvg} ${escape(tr('Explore Audible', locale))} <span aria-hidden="true">↗</span></a>
+          <a class="library-button library-button--audible" data-library-audible-cta href="${escape(AUDIBLE_TRIAL_URL)}" target="_blank" rel="sponsored noopener noreferrer">${audioIconSvg} ${escape(tr('Explore Audible', locale))} <span aria-hidden="true">↗</span></a>
         </div>
         <p class="library-hero-disclosure">${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))}</p>
       </div>
@@ -106,6 +248,7 @@ function libraryHome(optimizedCovers, locale = DEFAULT_LOCALE) {
         ${featured.map((book, index) => `<a href="${escape(localizePath(bookPath(book.id), locale))}" aria-label="${escape(tr(book.title, locale))}">${cover(book, optimizedCovers, index === 1 ? 'hero-primary' : 'hero', locale)}</a>`).join('')}
       </div>
     </header>
+    ${renderCuratedLorePaths(optimizedCovers, locale)}
     <div class="library-content" id="bookshelves">
       <div class="library-controls" hidden>
         <div class="library-search">
@@ -153,7 +296,7 @@ function publisherPrice(price, locale = DEFAULT_LOCALE) {
 function browseShelf(group, shelf, locale = DEFAULT_LOCALE, translateLabel = true) {
   const label = translateLabel ? tr(shelf, locale) : shelf;
   const query = new URLSearchParams({ group, shelf: label });
-  return `<a href="${escape(localizePath(libraryPath, locale) + '?' + query + '#bookshelves')}">${escape(label)}</a>`;
+  return `<a href="${escape(localizePath(libraryPath, locale) + '?' + query + '#bookshelves')}" rel="nofollow">${escape(label)}</a>`;
 }
 
 function bookRating(book, locale = DEFAULT_LOCALE) {
@@ -178,6 +321,62 @@ function bookRating(book, locale = DEFAULT_LOCALE) {
       <a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(name)} <span>${score.toFixed(1)}/5 · ${countLabel(count)}</span></a>
     </li>`).join('')}</ul>
   </div>`;
+}
+
+function renderBookCrossSell(book, locale = DEFAULT_LOCALE) {
+  const tours = toursByBookId.get(book.id) || [];
+  const collectibles = matchingMerchForBook(book);
+  if (!tours.length && !collectibles.length) return '';
+  const merchBase = localizePath(merchandisePath, locale);
+  return `<section class="book-cross-sell" aria-labelledby="book-cross-sell-title">
+      <div class="book-cross-sell-head">
+        <p class="library-paths-kicker">${escape(tr('Continue the Story', locale))}</p>
+        <h2 id="book-cross-sell-title">${escape(tr('Listen & Collect', locale))}</h2>
+      </div>
+      <div class="book-cross-sell-grid">
+        ${tours.length ? `<div class="book-cross-sell-group">
+          <h3>${escape(tr('Companion Audio Tours', locale))}</h3>
+          <ul class="book-cross-sell-tours">
+            ${tours.map(tour => {
+              const art = tourFallbackArt[tour.id]?.src;
+              const href = tourPath(tour.id, locale);
+              return `<li>
+                <a class="book-tour-card" href="${escape(href)}">
+                  ${art ? `<img src="${escape(art)}" alt="" width="128" height="72" loading="lazy" decoding="async">` : ''}
+                  <div>
+                    <span class="book-tour-kicker">${audioIconSvg} ${escape(tr('Audio Tour', locale))}</span>
+                    <strong>${escape(tr(tour.title, locale))}</strong>
+                  </div>
+                  <span class="book-tour-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>`;
+            }).join('')}
+          </ul>
+        </div>` : ''}
+        ${collectibles.length ? `<div class="book-cross-sell-group">
+          <h3>${escape(tr('Related Warcraft Collectibles', locale))}</h3>
+          <ul class="book-cross-sell-merch">
+            ${collectibles.map(item => {
+              const listing = amazonStoreLink(item.amazonUrl, item.amazonQuery, locale);
+              const title = tr(item.title, locale);
+              return `<li class="book-merch-card">
+                <a class="book-merch-thumb" href="${escape(`${merchBase}#${item.id}`)}" aria-label="${escape(title)}">
+                  ${item.image ? `<img src="${escape(item.image)}" alt="" width="120" height="90" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span>${escape(item.brand)}</span>`}
+                </a>
+                <div class="book-merch-info">
+                  <span class="book-merch-brand">${escape(item.brand)}</span>
+                  <a class="book-merch-title" href="${escape(`${merchBase}#${item.id}`)}">${escape(title)}</a>
+                  <div class="book-merch-actions">
+                    ${listing ? `<a class="library-path-pill library-path-pill--amazon" href="${escape(listing.url)}" target="_blank" rel="sponsored noopener noreferrer">${escape(listing.label)} <span aria-hidden="true">↗</span></a>` : ''}
+                    <a class="library-path-pill" href="${escape(`${merchBase}#${item.id}`)}">${escape(tr('Merchandise', locale))} →</a>
+                  </div>
+                </div>
+              </li>`;
+            }).join('')}
+          </ul>
+        </div>` : ''}
+      </div>
+    </section>`;
 }
 
 function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
@@ -235,8 +434,8 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
           </dl>
           ${languageNotice}
           <div class="book-actions">
-            ${listing ? `<a class="library-button" data-book-amazon-link data-isbn="${escape(edition.isbn13 || edition.isbn10 || '')}" data-title="${escape(book.title)}" href="${escape(listing.url)}" target="_blank" rel="sponsored noopener">${escape(listing.label)} <span aria-hidden="true">↗</span></a>` : ''}
-            ${audible ? `<a class="library-button library-button--audible" data-book-audible-link href="${escape(audible.url)}" target="_blank" rel="sponsored noopener">${audioIconSvg} ${escape(audible.label)} <span aria-hidden="true">↗</span></a>` : ''}
+            ${listing ? `<a class="library-button" data-book-amazon-link data-isbn="${escape(edition.isbn13 || edition.isbn10 || '')}" data-title="${escape(book.title)}" href="${escape(listing.url)}" target="_blank" rel="sponsored noopener noreferrer">${escape(listing.label)} <span aria-hidden="true">↗</span></a>` : ''}
+            ${audible ? `<a class="library-button library-button--audible" data-book-audible-link href="${escape(audible.url)}" target="_blank" rel="sponsored noopener noreferrer">${audioIconSvg} ${escape(audible.label)} <span aria-hidden="true">↗</span></a>` : ''}
             ${preview ? `<a href="${escape(preview.url)}" class="library-preview-open" data-preview-provider="${preview.provider}" target="_blank" rel="noopener noreferrer">${escape(tr('Read a preview', locale))}</a>` : ''}
             ${book.sourceUrl ? `<a href="${escape(book.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(tr('Edition source', locale))} <span aria-hidden="true">↗</span></a>` : ''}
           </div>
@@ -262,6 +461,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
         <p class="library-preview-status" role="status"></p>
         <a class="library-preview-source" href="${escape(preview.url)}" target="_blank" rel="noopener noreferrer">${escape(tr(preview.provider === 'google' ? 'Open in Google Books' : 'Open publisher preview', locale))} <span aria-hidden="true">↗</span></a>
       </dialog>` : ''}
+      ${renderBookCrossSell(book, locale)}
       ${topics.length ? `<section class="book-topics" aria-labelledby="book-topics-title">
         <h2 id="book-topics-title">${escape(tr('Explore related books', locale))}</h2>
         <dl>${topics.map(([group, label, labels]) => `<div><dt>${escape(label)}</dt><dd>${labels.map(name => browseShelf(group, name, locale)).join('')}</dd></div>`).join('')}</dl>

@@ -8,14 +8,21 @@ import { canonicalSocialEntries, socialDestination, socialPath } from '../src/so
 
 const escapeXml = value => value.replaceAll('&', '&amp;');
 
+function buildDate() {
+  const value = process.env.BUILD_DATE;
+  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return new Date().toISOString().slice(0, 10);
+}
+
 function canonicalPaths() {
   return ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, ...policyPages.keys()];
 }
 
 function renderSitemapIndex(origin) {
+  const lastmod = buildDate();
   const sitemaps = LOCALES.map(locale => {
     const loc = escapeXml(new URL(`/sitemap-${locale}.xml`, origin).href);
-    return `  <sitemap><loc>${loc}</loc></sitemap>`;
+    return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -27,6 +34,7 @@ function renderSitemapIndex(origin) {
 }
 
 function renderLocaleSitemap(origin, locale) {
+  const lastmod = buildDate();
   const urls = canonicalPaths().map(path => {
     const loc = escapeXml(new URL(localizePath(path, locale), origin).href);
     const alternates = [
@@ -36,7 +44,7 @@ function renderLocaleSitemap(origin, locale) {
       }),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(new URL(localizePath(path, DEFAULT_LOCALE), origin).href)}"/>`,
     ];
-    return `  <url>\n    <loc>${loc}</loc>\n${alternates.join('\n')}\n  </url>`;
+    return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alternates.join('\n')}\n  </url>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -111,7 +119,7 @@ export const siteDiscovery = new Map([
   ]),
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
-    render: origin => `User-agent: *\nAllow: /\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,
+    render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,
   }],
   ['/llms.txt', { contentType: 'text/plain; charset=utf-8', render: renderLlmsTxt }],
 ]);

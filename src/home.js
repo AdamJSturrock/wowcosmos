@@ -50,13 +50,45 @@ function isMotionPaused() {
 
 // ── Ambient Motion Pause Control (WCAG 2.2.2) + World Card Video Loops ────
 const cardVideos = [...document.querySelectorAll('[data-card-video]')];
-const syncCardVideos = (paused) => {
+let videosActivated = false;
+
+const startCardVideos = () => {
+  if (isMotionPaused()) return;
+  videosActivated = true;
+  for (const video of cardVideos) {
+    if (video.preload === 'none') video.preload = 'metadata';
+    video.play().catch(() => {});
+  }
+};
+
+const scheduleCardVideos = () => {
+  if (videosActivated || isMotionPaused() || !cardVideos.length) return;
+  const runWhenIdle = () => {
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(() => startCardVideos(), { timeout: 1500 });
+    } else {
+      setTimeout(() => startCardVideos(), 250);
+    }
+  };
+  if (document.readyState === 'complete') {
+    runWhenIdle();
+  } else {
+    window.addEventListener('load', runWhenIdle, { once: true });
+  }
+};
+
+const syncCardVideos = (paused, immediate = false) => {
   for (const video of cardVideos) {
     if (paused) {
       video.pause();
-    } else {
+    } else if (immediate || videosActivated) {
+      videosActivated = true;
+      if (video.preload === 'none') video.preload = 'metadata';
       video.play().catch(() => {});
     }
+  }
+  if (!paused && !immediate && !videosActivated) {
+    scheduleCardVideos();
   }
 };
 for (const video of cardVideos) {
@@ -71,22 +103,25 @@ if (motionToggle) {
   const pauseText = motionToggle.dataset.pauseLabel || 'Pause motion';
   const resumeText = motionToggle.dataset.resumeLabel || 'Resume motion';
 
-  const applyPaused = (paused) => {
+  const applyPaused = (paused, immediate = false) => {
     if (paused) root.dataset.motionPaused = 'true';
     else delete root.dataset.motionPaused;
+    motionToggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
     if (labelEl) labelEl.textContent = paused ? resumeText : pauseText;
-    syncCardVideos(paused);
+    syncCardVideos(paused, immediate);
     try { sessionStorage.setItem(MOTION_KEY, paused ? '1' : '0'); } catch {}
   };
 
   let initialPaused = false;
   try { initialPaused = sessionStorage.getItem(MOTION_KEY) === '1'; } catch {}
   if (reducedMotion.matches) initialPaused = true;
-  applyPaused(initialPaused);
+  applyPaused(initialPaused, false);
 
   motionToggle.addEventListener('click', () => {
-    applyPaused(root.dataset.motionPaused !== 'true');
+    applyPaused(root.dataset.motionPaused !== 'true', true);
   });
+} else {
+  scheduleCardVideos();
 }
 
 // ── 3D Perspective Tilt & Specular Sheen for World Cards ───────────────────
@@ -254,5 +289,141 @@ if (tourHud && tourPills.length && tourTitle && tourMeta && tourPlayBtn && tourA
 
   for (const pill of tourPills) {
     pill.addEventListener('click', () => selectTour(pill, false));
+  }
+}
+
+// ── "Welcome Back, Explorer" Continuity Bar ────────────────────────────────
+const continuityBar = document.getElementById('home-continuity-bar');
+if (continuityBar) {
+  const DISMISS_KEY = 'wowcosmos-continuity-dismissed';
+  const readJson = (key) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(DISMISS_KEY) === '1'; } catch {}
+
+  if (!dismissed) {
+    const resumeMap = readJson('wowcosmos-audio-resume-v1');
+    const achData = readJson('wowcosmos-achievements-v1');
+    const sightingsData = readJson('wowcosmos-sightings-v2') || readJson('wowcosmos-sightings-v1');
+
+    const resumeEntries = resumeMap && typeof resumeMap === 'object'
+      ? Object.entries(resumeMap).filter(([, idx]) => Number.isInteger(idx) && idx >= 0)
+      : [];
+    const unlockedIds = achData?.unlocked && typeof achData.unlocked === 'object'
+      ? Object.keys(achData.unlocked)
+      : [];
+    const foundShips = Array.isArray(sightingsData?.found)
+      ? sightingsData.found.filter(id => typeof id === 'string')
+      : [];
+
+    if (resumeEntries.length || unlockedIds.length || foundShips.length) {
+      Promise.all([
+        resumeEntries.length ? import('./audio-tours-data.js').catch(() => null) : null,
+        unlockedIds.length ? import('./achievements-data.js').catch(() => null) : null,
+        foundShips.length ? import('./celestial-sightings-data.js').catch(() => null) : null,
+      ]).then(([toursMod, achMod, sightingsMod]) => {
+        const atlasHref = continuityBar.dataset.atlasHref || '/atlas/';
+        const welcomeLabel = continuityBar.dataset.welcome || 'Welcome Back, Explorer';
+        const continueLabel = continuityBar.dataset.continue || 'Continue';
+        const dismissLabel = continuityBar.dataset.dismiss || 'Dismiss';
+
+        let resumeTour = null;
+        let resumeStop = null;
+        let resumeChapter = 1;
+        if (toursMod?.audioTours && resumeEntries.length) {
+          const byId = new Map(toursMod.audioTours.map(t => [t.id, t]));
+          for (let i = resumeEntries.length - 1; i >= 0; i--) {
+            const [tourId, stopIdx] = resumeEntries[i];
+            const tour = byId.get(tourId);
+            if (tour && tour.stops?.length) {
+              const clamped = Math.min(stopIdx, tour.stops.length - 1);
+              resumeTour = tour;
+              resumeStop = tour.stops[clamped];
+              resumeChapter = clamped + 1;
+              break;
+            }
+          }
+        }
+
+        let earnedPoints = 0;
+        let totalPoints = 0;
+        if (achMod?.achievementById && unlockedIds.length) {
+          totalPoints = achMod.totalAchievementPoints || 0;
+          for (const id of unlockedIds) {
+            earnedPoints += achMod.achievementById.get(id)?.points || 0;
+          }
+        }
+
+        const totalShips = sightingsMod?.sightings?.length || 8;
+        if (!resumeTour && !earnedPoints && !foundShips.length) return;
+
+        const lead = document.createElement('div');
+        lead.className = 'home-continuity-lead';
+        const badge = document.createElement('span');
+        badge.className = 'home-continuity-kicker';
+        badge.textContent = `✦ ${welcomeLabel}`;
+        lead.append(badge);
+
+        const stats = document.createElement('div');
+        stats.className = 'home-continuity-stats';
+        if (earnedPoints > 0) {
+          const pill = document.createElement('span');
+          pill.className = 'home-continuity-stat';
+          pill.textContent = totalPoints
+            ? `🏆 ${earnedPoints} / ${totalPoints} pts`
+            : `🏆 ${earnedPoints} pts`;
+          stats.append(pill);
+        }
+        if (foundShips.length > 0) {
+          const pill = document.createElement('span');
+          pill.className = 'home-continuity-stat';
+          pill.textContent = `✦ ${foundShips.length} / ${totalShips} Starships`;
+          stats.append(pill);
+        }
+        if (stats.childElementCount) lead.append(stats);
+
+        const actions = document.createElement('div');
+        actions.className = 'home-continuity-actions';
+        if (resumeTour && resumeStop) {
+          const link = document.createElement('a');
+          link.className = 'home-continuity-cta';
+          const params = new URLSearchParams({
+            tour: resumeTour.id,
+            stop: resumeStop.id,
+            autoplay: '1',
+          });
+          link.href = `${atlasHref}?${params.toString()}`;
+          link.textContent = `${continueLabel} ${resumeTour.title} (Ch. ${resumeChapter}/${resumeTour.stops.length}) →`;
+          actions.append(link);
+        } else {
+          const link = document.createElement('a');
+          link.className = 'home-continuity-cta';
+          link.href = atlasHref;
+          link.textContent = `${continueLabel} →`;
+          actions.append(link);
+        }
+
+        const dismissBtn = document.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.className = 'home-continuity-dismiss';
+        dismissBtn.setAttribute('aria-label', dismissLabel);
+        dismissBtn.textContent = '✕';
+        dismissBtn.addEventListener('click', () => {
+          continuityBar.hidden = true;
+          try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch {}
+        });
+        actions.append(dismissBtn);
+
+        continuityBar.replaceChildren(lead, actions);
+        continuityBar.hidden = false;
+      });
+    }
   }
 }

@@ -2,7 +2,8 @@ import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-dat
 import { audioTourTimings } from './audio-tours-timings.js';
 import { recommendedBooksForTour, resolveCompanionBook, resolveStageCue } from './audio-tour-stage.js';
 import { escape } from './cartography.js';
-import { getLocale, localeFlagSvg, t, tr } from './i18n.js';
+import { getLocale, localeFlagSvg, localizePath, t, tr } from './i18n.js';
+import { audibleListing, storeDigitalPath } from './library-paths.js';
 
 function formatTpl(key, fallback, vars, locale = getLocale()) {
   const result = locale && locale !== 'en' ? t(key, vars, locale) : key;
@@ -133,7 +134,7 @@ export function recommendNextTours(currentTourId, tours = audioTours, progressFo
   return picks.slice(0, 2);
 }
 
-export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange }) {
+export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange, onTourAnalytics }) {
   const audio = new Audio();
   audio.preload = 'metadata';
   const themeAudio = new Audio();
@@ -257,20 +258,20 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
     clearTitleCardGuard();
     clearStallGuard();
-    if (fadeRaf) {
+    if (fadeRaf && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(fadeRaf);
       fadeRaf = 0;
     }
   }
 
   function fadeThemeVolume(target, durationMs, onDone) {
-    if (fadeRaf) {
+    if (fadeRaf && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(fadeRaf);
       fadeRaf = 0;
     }
     const startVol = Number.isFinite(themeBaseVolume) ? themeBaseVolume : 0;
     const clampedTarget = Math.max(0, Math.min(1, target));
-    if (durationMs <= 0 || Math.abs(clampedTarget - startVol) < 0.005) {
+    if (durationMs <= 0 || Math.abs(clampedTarget - startVol) < 0.005 || typeof requestAnimationFrame !== 'function') {
       setThemeBaseVolume(clampedTarget);
       onDone?.();
       return;
@@ -307,7 +308,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       themeAudio.removeAttribute('src');
       return false;
     }
-    const resolved = new URL(themeSrc, location.href).href;
+    const resolved = new URL(themeSrc, globalThis.location?.href || 'https://wowcosmos.com/').href;
     if (themeAudio.src !== resolved) {
       themeAudio.pause();
       themeAudio.src = themeSrc;
@@ -808,17 +809,25 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const bookItems = books.length ? `
       <div class="audio-upnext-books-head">${escape(tr('Read more in the Library', locale))}</div>
       <div class="audio-upnext-books">
-        ${books.map(book => `
-          <a class="audio-upnext-book" href="${escape(book.href)}" target="_blank" rel="noopener">
+        ${books.map(book => {
+          const audible = audibleListing(book, locale);
+          return `
+          <div class="audio-upnext-book">
             <img src="${escape(book.cover)}" alt="" loading="lazy" width="38" height="54">
             <span>
               <strong>${escape(book.title)}</strong>
-              <em>${escape(tr('View in Library', locale))} ↗</em>
+              <span class="audio-upnext-book-links">
+                <a class="audio-upnext-library" href="${escape(book.href)}" target="_blank" rel="noopener">${escape(tr('View in Library', locale))} ↗</a>
+                ${audible ? `<a class="audio-upnext-audible" href="${escape(audible.url)}" target="_blank" rel="sponsored noopener noreferrer">Audible ↗</a>` : ''}
+              </span>
             </span>
-          </a>
-        `).join('')}
+          </div>`;
+        }).join('')}
       </div>
     ` : '';
+    const digitalFooter = activeTour.category === 'expansion-story'
+      ? `<div class="audio-upnext-digital"><a href="${escape(localizePath(storeDigitalPath, locale))}">${escape(tr('Returning to Azeroth? Compare 60-Day Game Time →', locale))}</a></div>`
+      : '';
     upNextEl.innerHTML = `
       <div class="audio-upnext-head">
         <span>${escape(tr('Tour complete · Keep listening', locale))}</span>
@@ -826,6 +835,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       </div>
       <div class="audio-upnext-list">${items}</div>
       ${bookItems}
+      ${digitalFooter}
     `;
     upNextEl.hidden = false;
   }
@@ -850,6 +860,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       pendingZoneDive = { stop, tour: activeTour, triggered: false };
     }
     const travelDuration = Number(navigateStop?.(navStop, activeTour, { prevStop, prevIndex, stopIndex, animateJourney: shouldAnimate })) || 0;
+    onTourAnalytics?.('audio_tour_stop', {
+      tour_id: activeTour.id,
+      stop_id: stop.id,
+      stop_index: stopIndex + 1,
+      place_id: stop.placeId,
+    });
     audio.pause();
     audioLoadFailed = false;
     audio.preload = 'auto';
@@ -931,7 +947,19 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       const prog = tourProgress(tour);
       targetIndex = prog.complete ? 0 : resumeMap[tour.id];
     }
+    onTourAnalytics?.('audio_tour_start', {
+      tour_id: tour.id,
+      tour_title: tour.title,
+      tour_category: tour.category,
+      stop_id: tour.stops[targetIndex]?.id || '',
+      from_deep_link: Boolean(fromDeepLink),
+    });
     loadStop(targetIndex, { autoplay, withIntro: autoplay && targetIndex === 0 && !stopId, isTourSwitch: switchingTour });
+    globalThis.window?.wowcosmosTrack?.('audio_tour_start', {
+      tour_id: tour.id,
+      category: tour.category,
+      stop_id: tour.stops[targetIndex]?.id,
+    });
     return true;
   }
 
@@ -1065,6 +1093,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   });
 
   scrubber.addEventListener('pointerdown', () => { scrubbing = true; });
+  scrubber.addEventListener('pointerup', () => { scrubbing = false; });
+  scrubber.addEventListener('pointercancel', () => { scrubbing = false; });
   scrubber.addEventListener('input', () => {
     scrubbing = true;
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -1146,6 +1176,22 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   });
   audio.addEventListener('ended', () => {
     markCurrentStopHeard();
+    const isFinalStop = !activeTour || stopIndex >= activeTour.stops.length - 1;
+    if (activeTour) {
+      const stop = currentStop();
+      globalThis.window?.wowcosmosTrack?.('audio_tour_chapter_complete', {
+        tour_id: activeTour.id,
+        stop_id: stop?.id,
+        stop_index: stopIndex,
+      });
+      if (isFinalStop) {
+        globalThis.window?.wowcosmosTrack?.('audio_tour_complete', {
+          tour_id: activeTour.id,
+          category: activeTour.category,
+          stop_count: activeTour.stops.length,
+        });
+      }
+    }
     const launchRecommendedNextTour = () => {
       if (!autoNextTour || !activeTour) return false;
       const picks = recommendNextTours(activeTour.id, audioTours, tourProgress);
@@ -1154,8 +1200,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       startTour(next.id, null, { autoplay: true });
       return true;
     };
-    if (autoAdvance && activeTour && stopIndex < activeTour.stops.length - 1) {
+    if (autoAdvance && !isFinalStop) {
       loadStop(stopIndex + 1, { autoplay: true, withTransition: true, animateJourney: true });
+    } else if (!isFinalStop) {
+      stopTheme();
+      updateCaptionsAndScrubber();
+      updatePlayState();
     } else if (musicEnabled && activeTour?.theme && !themeAudio.paused) {
       renderUpNext();
       musicPhase = 'outro';
@@ -1177,7 +1227,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     } else {
       stopTheme();
       if (!launchRecommendedNextTour()) {
-        if (activeTour && stopIndex >= activeTour.stops.length - 1) renderUpNext();
+        if (activeTour) renderUpNext();
         updateCaptionsAndScrubber();
         updatePlayState();
       }

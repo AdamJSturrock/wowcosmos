@@ -104,8 +104,15 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
       current = shot;
       exploreButton.disabled = false;
     };
-    await playShot(shot, { index, count: queue.length, reducedMotion: motion.matches, signal, shown,
-      paused: () => paused || document.hidden });
+    try {
+      await playShot(shot, { index, count: queue.length, reducedMotion: motion.matches, signal, shown,
+        paused: () => paused || document.hidden });
+    } catch {
+      if (!signal.aborted) {
+        current = shot;
+        exploreButton.disabled = false;
+      }
+    }
     if (signal.aborted) return;
     remaining = shot.duration ?? shotDuration;
     syncProgress(remaining);
@@ -197,6 +204,8 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
   });
   document.addEventListener('keydown', event => {
     if (!queue.length || event.defaultPrevented) return;
+    if (event.target?.closest?.('input, textarea, select')) return;
+    if (document.querySelector?.('dialog[open]')) return;
     wakeControls();
     if (event.key === 'Escape') {
       event.preventDefault();

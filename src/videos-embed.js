@@ -28,6 +28,9 @@ export function activateVideoFacade(trigger) {
   iframe.allowFullscreen = true;
   frame.dataset.loaded = 'true';
   frame.replaceChildren(iframe);
+  if (typeof window !== 'undefined') {
+    window.wowcosmosTrack?.('video_play', { video_id: id, video_title: title });
+  }
   return true;
 }
 

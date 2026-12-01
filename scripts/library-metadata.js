@@ -2,7 +2,8 @@ import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { bookPath, libraryPath } from '../src/library-paths.js';
 import { formatTemplate } from './catalogue-page.js';
-import { libraryBooks, libraryCategories } from './library-catalog.js';
+import { bookTopics, libraryBooks, libraryCategories } from './library-catalog.js';
+import { readerRating } from './library-ratings.js';
 
 export const libraryTitle = 'Warcraft Lore Library';
 const libraryDescription = 'Explore physical Warcraft books, from novels and comics to Chronicle and world guides. Find reading previews and see where each story connects to the atlas.';
@@ -38,6 +39,7 @@ function structuredLibrary({ book, canonical, name, description, image, imageAlt
     mainEntity: { '@id': book ? bookId : collectionId },
   };
   const edition = book?.edition;
+  const rating = book ? readerRating(book.id) : undefined;
   const listedBooks = libraryCategories.flatMap(category => libraryBooks.filter(entry => entry.category === category));
   const entity = book ? {
     '@type': 'Book', '@id': bookId, url: canonical, name, description, inLanguage: 'en',
@@ -51,6 +53,13 @@ function structuredLibrary({ book, canonical, name, description, image, imageAlt
     bookFormat: bookFormats[edition.format] ? `https://schema.org/${bookFormats[edition.format]}` : undefined,
     genre: tr(book.category, locale),
     isPartOf: book.series ? { '@type': 'CreativeWorkSeries', name: tr(book.series, locale) } : undefined,
+    aggregateRating: rating?.score && rating?.count ? {
+      '@type': 'AggregateRating',
+      ratingValue: Number(rating.score.toFixed(1)),
+      bestRating: 5,
+      worstRating: 1,
+      ratingCount: rating.count,
+    } : undefined,
     image: book.cover?.panels ? book.cover.panels.map(panel => assetUrl(panel.url))
       : book.cover?.url ? assetUrl(book.cover.url) : undefined,
     citation: book.sourceUrl,
@@ -86,11 +95,36 @@ export function libraryHead(origin, book, locale = DEFAULT_LOCALE) {
   const imageAlt = book
     ? formatTemplate('library.book.imageAlt', '{title} in the WoWCosmos Warcraft Lore Library', { title: name }, locale)
     : tr('Warcraft Lore Library title beside brass instruments and leatherbound books in a moonlit archive', locale);
+  const bookKeywordList = book ? (() => {
+    const topic = bookTopics[book.id] || {};
+    const topicTerms = [
+      ...(topic.characters || []),
+      ...(topic.factions || []),
+      ...(topic.eras || []),
+      ...(topic.collections || []),
+    ].map(item => tr(item, locale));
+    return [...new Set([
+      name,
+      ...book.authors,
+      book.series ? tr(book.series, locale) : undefined,
+      tr(book.category, locale),
+      ...topicTerms.slice(0, 6),
+      tr('Warcraft Books', locale),
+      'World of Warcraft',
+      'WoWCosmos',
+    ].filter(Boolean))].join(', ');
+  })() : formatTemplate(
+    'library.keywords',
+    'World of Warcraft books, Warcraft novels, Warcraft Chronicle, Warcraft lore library, Warcraft comics, Azeroth reading order, WoWCosmos',
+    undefined,
+    locale,
+  );
   const linkedData = structuredLibrary({ book, canonical, name, description, image, imageAlt, origin, locale });
   const meta = (attribute, key, value) => value ? `  <meta ${attribute}="${key}" content="${escape(value)}">` : '';
   return [
     `  <title>${escape(title)}</title>`,
     meta('name', 'description', description),
+    meta('name', 'keywords', bookKeywordList),
     `  <link rel="canonical" href="${escape(canonical)}">`,
     ...alternateLinksHtml(basePath, origin),
     meta('property', 'og:type', book ? 'book' : 'website'),

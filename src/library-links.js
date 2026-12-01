@@ -1,6 +1,40 @@
 import { getLocale, loadLocale, localizePath, tr } from './i18n.js';
-import { bookPath, libraryPath } from './library-paths.js';
+import { atlasRootPath, audibleListing, bookPath, libraryPath } from './library-paths.js';
 import { illidanBookUrl } from './lore-sources.js';
+
+const PENDING_TOUR_KEY = 'wowcosmos-pending-tour';
+
+const NOVEL_BOOK_IDS = new Set([
+  'day-of-the-dragon',
+  'lord-of-the-clans',
+  'the-last-guardian',
+  'the-well-of-the-eternity',
+  'the-demon-soul',
+  'the-sundering',
+  'cycle-of-hatred',
+  'rise-of-the-horde',
+  'tides-of-darkness',
+  'beyond-the-dark-portal',
+  'night-of-the-dragon',
+  'arthas-rise-of-the-lich-king',
+  'stormrage',
+  'the-shattering',
+  'thrall-twilight-of-the-aspects',
+  'wolfheart',
+  'jaina-proudmoore-tides-of-war',
+  'voljin-shadows-of-the-horde',
+  'dawn-of-the-aspects',
+  'war-crimes',
+  'illidan',
+  'before-the-storm',
+  'shadows-rising',
+  'sylvanas',
+  'war-of-the-scaleborn',
+  'blood-ties',
+  'traveler',
+  'traveler-the-spiral-path',
+  'traveler-the-shining-blade',
+]);
 
 const citations = [
   ['illidan', (_label, url) => url === illidanBookUrl],
@@ -29,7 +63,92 @@ export function createLibraryLink(locale = getLocale()) {
 }
 
 let libraryIndex;
+let toursByPlacePromise;
 const visiblePlace = new WeakMap();
+
+function loadToursByPlace() {
+  toursByPlacePromise ||= import('./audio-tours-data.js')
+    .then(({ audioTours }) => {
+      const byPlace = new Map();
+      for (const tour of audioTours) {
+        const seenToursForPlace = new Set();
+        for (const stop of tour.stops || []) {
+          if (!stop.placeId) continue;
+          const key = `${stop.placeId}::${tour.id}`;
+          if (seenToursForPlace.has(key)) continue;
+          seenToursForPlace.add(key);
+          if (!byPlace.has(stop.placeId)) byPlace.set(stop.placeId, []);
+          byPlace.get(stop.placeId).push({ tour, stop });
+        }
+      }
+      return byPlace;
+    })
+    .catch(() => {
+      toursByPlacePromise = undefined;
+      return new Map();
+    });
+  return toursByPlacePromise;
+}
+
+export function createPlaceAudioTourSection(matches, locale = getLocale()) {
+  if (!matches?.length) return null;
+  const wrap = document.createElement('div');
+  wrap.className = 'lore-audio-tours';
+
+  const label = document.createElement('p');
+  label.className = 'lore-audio-tours-kicker';
+  label.textContent = `🎧 ${tr('Featured in Audio Tour', locale)}`;
+  wrap.append(label);
+
+  const list = document.createElement('div');
+  list.className = 'lore-audio-tour-pills';
+  for (const { tour, stop } of matches.slice(0, 3)) {
+    const link = document.createElement('a');
+    link.className = 'lore-audio-tour-pill';
+    const params = new URLSearchParams({
+      tour: tour.id,
+      stop: stop.id,
+      autoplay: '1',
+    });
+    link.href = `${localizePath(atlasRootPath, locale)}?${params.toString()}`;
+    link.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem(PENDING_TOUR_KEY, JSON.stringify({
+          tourId: tour.id,
+          stopId: stop.id,
+          autoplay: true,
+          at: Date.now(),
+        }));
+      } catch { /* ignore storage errors */ }
+    });
+    const icon = document.createElement('span');
+    icon.className = 'lore-audio-tour-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '▶';
+    const title = document.createElement('span');
+    title.className = 'lore-audio-tour-title';
+    title.textContent = tr(tour.title, locale);
+    link.append(icon, title);
+    list.append(link);
+  }
+  wrap.append(list);
+  return wrap;
+}
+
+export function renderPlaceAudioTourLinks(container, id, locale = getLocale()) {
+  if (!container) return;
+  loadToursByPlace().then(byPlace => {
+    const matches = byPlace.get(id) || [];
+    const section = createPlaceAudioTourSection(matches, locale);
+    if (section) {
+      container.replaceChildren(section);
+      container.hidden = false;
+    } else {
+      container.replaceChildren();
+      container.hidden = true;
+    }
+  });
+}
 
 export function renderPlaceBookLinks(container, id, references = [], locale = getLocale()) {
   if (visiblePlace.get(container) !== id) {
@@ -42,25 +161,85 @@ export function renderPlaceBookLinks(container, id, references = [], locale = ge
     return {};
   });
   const catalogReady = locale && locale !== 'en' ? loadLocale(locale, ['catalogue']) : Promise.resolve();
-  Promise.all([libraryIndex, catalogReady]).then(([index]) => {
+  Promise.all([libraryIndex, loadToursByPlace(), catalogReady]).then(([index, toursByPlace]) => {
     if (visiblePlace.get(container) !== id) return;
     const links = index[id] || [];
     const cited = new Set(references.map(({ label, rawLabel, url }) => bookCitationPath(rawLabel || label, url, locale)).filter(Boolean));
     const books = links.filter(book => !cited.has(localizePath(bookPath(book.id), locale)));
-    const heading = document.createElement('h3');
-    heading.textContent = tr('On the bookshelf', locale);
-    const list = document.createElement('ul');
-    for (const book of books) {
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      link.href = localizePath(bookPath(book.id), locale);
-      link.textContent = tr(book.title, locale);
-      const note = document.createElement('p');
-      note.textContent = tr(book.note, locale);
-      item.append(link, note);
-      list.append(item);
+    const tourMatches = toursByPlace.get(id) || [];
+
+    const nodes = [];
+    const audioTourSection = createPlaceAudioTourSection(tourMatches, locale);
+    if (audioTourSection) nodes.push(audioTourSection);
+
+    if (books.length) {
+      const heading = document.createElement('h3');
+      heading.textContent = tr('On the bookshelf', locale);
+      const list = document.createElement('ul');
+      list.className = 'lore-book-cards';
+      for (const book of books) {
+        const item = document.createElement('li');
+        item.className = 'lore-book-card';
+
+        const bookHref = localizePath(bookPath(book.id), locale);
+        const bookTitle = tr(book.title, locale);
+
+        const thumbLink = document.createElement('a');
+        thumbLink.className = 'lore-book-thumb';
+        thumbLink.href = bookHref;
+        thumbLink.setAttribute('aria-label', bookTitle);
+        const img = document.createElement('img');
+        img.src = `/covers/${book.id}-256.webp`;
+        img.alt = '';
+        img.width = 44;
+        img.height = 66;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.addEventListener('error', () => {
+          thumbLink.remove();
+          item.classList.add('lore-book-card--no-thumb');
+        });
+        thumbLink.append(img);
+
+        const body = document.createElement('div');
+        body.className = 'lore-book-body';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'lore-book-title-row';
+
+        const link = document.createElement('a');
+        link.className = 'lore-book-title';
+        link.href = bookHref;
+        link.textContent = bookTitle;
+        titleRow.append(link);
+
+        const audibleBook = book.category || book.edition
+          ? book
+          : { ...book, category: NOVEL_BOOK_IDS.has(book.id) ? 'Novel' : undefined };
+        const audible = audibleListing(audibleBook, locale);
+        if (audible) {
+          const badge = document.createElement('a');
+          badge.className = 'lore-book-audible-pill';
+          badge.href = audible.url;
+          badge.target = '_blank';
+          badge.rel = 'sponsored noopener noreferrer';
+          badge.title = audible.label;
+          badge.textContent = '🎧 Audible';
+          titleRow.append(badge);
+        }
+
+        const note = document.createElement('p');
+        note.className = 'lore-book-note';
+        note.textContent = tr(book.note, locale);
+
+        body.append(titleRow, note);
+        item.append(thumbLink, body);
+        list.append(item);
+      }
+      nodes.push(heading, list);
     }
-    container.replaceChildren(heading, list);
-    container.hidden = !books.length;
+
+    container.replaceChildren(...nodes);
+    container.hidden = !nodes.length;
   });
 }

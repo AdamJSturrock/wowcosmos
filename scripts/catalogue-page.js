@@ -1,8 +1,8 @@
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, t, tr } from '../src/i18n.js';
 import {
-  atlasRootPath, communityPath, storeDigitalPath, storeLibraryPath,
-  storeMerchandisePath, storePath, toursPath, videosPath,
+  atlasRootPath, communityPath, libraryPath, merchandisePath,
+  storeDigitalPath, storePath, toursPath, videosPath,
 } from '../src/library-paths.js';
 
 export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT_LOCALE) {
@@ -22,8 +22,8 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
     ['Community', communityPath],
   ];
   const storeSections = [
-    ['Library', storeLibraryPath],
-    ['Merchandise', storeMerchandisePath],
+    ['Library', libraryPath],
+    ['Merchandise', merchandisePath],
     ['Digital', storeDigitalPath],
   ];
   const isStorePage = page === 'Store' || storeSections.some(([label]) => label === page);
@@ -55,7 +55,11 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180">
   <link rel="manifest" href="/brand/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/src/library.css">
+  <script type="module" src="/src/analytics.js"></script>
   ${assets}
 </head>
 <body>
@@ -67,7 +71,7 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   </header>${storeSubnav}
   <main>${body}</main>
   <footer class="library-footer">
-    <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath('/', locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath(storePath, locale))}">${escape(tr('Store', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a></nav>
+    <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath('/', locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath(storePath, locale))}">${escape(tr('Store', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a> · <a href="${escape(`${localizePath('/privacy/', locale)}#analytics`)}">${escape(tr('Analytics & Privacy', locale))}</a></nav>
     <p>${escape(tr('Warcraft and its artwork belong to Blizzard Entertainment and their respective rights holders.', locale))}</p>
     <p>${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))} ${escape(tr('WoWCosmos also participates in the Awin affiliate network.', locale))}</p>
   </footer>

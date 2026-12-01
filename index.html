@@ -12,24 +12,28 @@
   <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180">
   <link rel="manifest" href="/brand/site.webmanifest">
-  <link rel="stylesheet" href="./src/atlas.css">
-  <link rel="stylesheet" href="./src/worlds-scene.css">
-  <link rel="stylesheet" href="./src/region-soundtrack.css">
-  <link rel="stylesheet" href="./src/timeline.css">
-  <link rel="stylesheet" href="./src/cinematic-mode.css">
-  <link rel="stylesheet" href="./src/audio-tours.css">
-  <link rel="stylesheet" href="./src/place-lore.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap">
+  <script>(function(){var d=document.documentElement;d.dataset.atlasBoot='loading';if(window.matchMedia('(max-width:780px)').matches)d.dataset.atlasMobile='true';var t=new URLSearchParams(location.search).has('tour');if(!t){try{var r=sessionStorage.getItem('wowcosmos-pending-tour');if(r){var p=JSON.parse(r);if(p&&typeof p.tourId==='string'&&Date.now()-Number(p.at||0)<30000)t=true;}}catch(e){}}if(t)d.dataset.audioTourLaunching='true';})();</script>
+  <link rel="stylesheet" href="/src/atlas.css">
+  <link rel="stylesheet" href="/src/worlds-scene.css">
+  <link rel="stylesheet" href="/src/region-soundtrack.css">
+  <link rel="stylesheet" href="/src/timeline.css">
+  <link rel="stylesheet" href="/src/cinematic-mode.css">
+  <link rel="stylesheet" href="/src/audio-tours.css">
+  <link rel="stylesheet" href="/src/place-lore.css">
   <noscript><style>
     #location-lore[data-route] { display: block; position: static; max-height: none; margin-block: 1rem; }
     #location-lore form, [data-open-location-lore] { display: none; }
   </style></noscript>
-  <link rel="stylesheet" href="./src/share.css">
-  <link rel="stylesheet" href="./src/about.css">
-  <link rel="stylesheet" href="./src/collection-book.css">
-  <link rel="stylesheet" href="./src/achievements.css">
-  <link rel="stylesheet" href="./src/celestial-sightings-markers.css">
-  <link rel="stylesheet" href="./src/interface.css">
-  <link rel="stylesheet" href="./src/finder.css">
+  <link rel="stylesheet" href="/src/share.css">
+  <link rel="stylesheet" href="/src/about.css">
+  <link rel="stylesheet" href="/src/collection-book.css">
+  <link rel="stylesheet" href="/src/achievements.css">
+  <link rel="stylesheet" href="/src/celestial-sightings-markers.css">
+  <link rel="stylesheet" href="/src/interface.css">
+  <link rel="stylesheet" href="/src/finder.css">
 </head>
 <body>
   <div class="workspace">
@@ -61,7 +65,7 @@
         <a class="index-github" href="https://github.com/AdamJSturrock/wowcosmos" target="_blank" rel="noopener noreferrer">Fan-made atlas
           <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         </a>
-        <span>·</span> <a href="/terms/">T&amp;Cs</a> <span>·</span> <a href="/privacy/">Privacy</a>
+        <span>·</span> <a href="/tours/">Tours</a> <span>·</span> <a href="/store/">Store</a> <span>·</span> <a href="/terms/">T&amp;Cs</a> <span>·</span> <a href="/privacy/">Privacy</a>
       </footer>
     </aside>
     <div class="map-panel">
@@ -95,8 +99,11 @@
           <button type="button" data-open-directory aria-controls="index" aria-expanded="false">Directory</button>
           <button type="button" data-toggle-lore aria-controls="place-lore" aria-expanded="false">Lore</button>
           <button type="button" data-open-audio-tours aria-controls="audio-tours-panel" aria-expanded="false">Audio Tours</button>
+          <a href="/tours/">Audio Tours</a>
           <a href="/library/">Library</a>
           <a href="/videos/">Videos</a>
+          <a href="/store/">Store</a>
+          <a href="/store/digital/">Digital</a>
           <a href="/merchandise/">Merchandise</a>
           <a href="/community/">Community</a>
           <button class="collection-launch" type="button" aria-haspopup="dialog" aria-controls="collection-book">Collections<span class="collection-count" aria-hidden="true" hidden></span></button>
@@ -153,7 +160,7 @@
           <div class="audio-title-card-scrim"></div>
           <div class="audio-title-card-inner">
             <p class="audio-title-card-kicker"></p>
-            <h2 class="audio-title-card-heading"></h2>
+            <p class="audio-title-card-heading" role="heading" aria-level="2"></p>
             <p class="audio-title-card-meta"></p>
           </div>
         </div>
@@ -203,6 +210,7 @@
         </div>
       </div>
       <!--LANGUAGE_SWITCHER-->
+      <a class="atlas-header-button atlas-store" href="/store/" aria-label="Store" title="WoWCosmos Store"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.25 5.5h9.5l-.85 8H4.1l-.85-8Z"/><path d="M5.75 5.5V4.25a2.25 2.25 0 0 1 4.5 0V5.5"/></svg><span>Store</span></a>
       <a class="atlas-header-button atlas-community" href="/community/" aria-label="Community" title="Warcraft Community Hub"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.25"/><path d="M1.75 13a4.25 4.25 0 0 1 8.5 0"/><circle cx="11.25" cy="6.25" r="1.75"/><path d="M11 10.25a3.25 3.25 0 0 1 3.25 2.75"/></svg><span>Community</span></a>
       <a class="atlas-header-button atlas-videos" href="/videos/" aria-label="Lore Videos" title="Warcraft Lore Videos"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.75"/><path d="m6.75 6 3.5 2-3.5 2Z" fill="currentColor" stroke="none"/></svg><span>Videos</span></a>
       <a class="atlas-header-button atlas-library" href="/library/" aria-label="Library" title="Warcraft Lore Library"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13.5h12M3 11V3h2.5v8M7 11V3h2.5v8m2 0 1.7-.4L11.5 3l-1.7.4"/></svg><span>Library</span></a>
@@ -216,7 +224,7 @@
           <button class="atlas-header-button place-lore-close" type="button" aria-label="Close lore">×</button>
           <div class="place-lore-heading">
             <p class="place-lore-context"></p>
-            <h2 id="place-lore-title"></h2>
+            <p id="place-lore-title" class="place-lore-title" role="heading" aria-level="2"></p>
           </div>
           <div class="place-lore-media"></div>
           <section class="lore-music" hidden></section>
@@ -286,7 +294,7 @@
           </div>
           <div class="audio-tour-compact-head">
             <p class="audio-tour-title"></p>
-            <h3 class="audio-tour-stop-title"></h3>
+            <p class="audio-tour-stop-title" role="heading" aria-level="3"></p>
           </div>
           <div id="audio-tour-details" class="audio-tour-details" hidden>
             <p class="audio-tour-narrator"></p>
@@ -374,6 +382,14 @@
           <p role="status"></p>
         </div>
       </div>
+      <section id="atlas-lore-index" class="atlas-lore-index" aria-label="Atlas lore and directory" hidden="until-found">
+        <div class="atlas-lore-index-inner">
+          <div class="atlas-lore-index-bar">
+            <button type="button" class="atlas-header-button atlas-lore-index-close" aria-label="Close lore view">×</button>
+          </div>
+          <!--ATLAS_SEO_CONTENT-->
+        </div>
+      </section>
     </main>
       <div id="cinematic-controls" aria-label="Cinematic tour">
         <button id="cinematic-close" data-tour="exit" type="button" aria-label="Exit cinematic mode" title="Exit cinematic mode (Esc)">
@@ -387,7 +403,7 @@
         <div class="tour-dock">
           <div class="tour-caption" aria-live="polite" aria-atomic="true">
             <p id="cinematic-chapter"></p>
-            <h2 id="cinematic-title"></h2>
+            <p id="cinematic-title" role="heading" aria-level="2"></p>
             <p id="cinematic-caption"></p>
           </div>
           <div class="tour-actions" role="toolbar" aria-label="Cinematic playback">
@@ -467,7 +483,7 @@
       <article class="finder-record" hidden>
         <button type="button">← Back to results</button>
         <div class="finder-record-category"></div>
-        <h3 tabindex="-1"></h3>
+        <h3 tabindex="-1">Atlas record</h3>
         <p></p>
         <div class="lore-references" role="group" aria-label="Sources"></div>
       </article>
@@ -488,6 +504,6 @@
     <section class="lore-videos" hidden></section>
     <section class="lore-books" hidden></section>
   </dialog>
-  <script type="module" src="./src/app.js"></script>
+  <script type="module" src="/src/app.js"></script>
 </body>
 </html>

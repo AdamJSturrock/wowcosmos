@@ -267,15 +267,13 @@ export function createAchievementsUI({
         <strong class="ach-toast-title">${escape(title)}</strong>
         ${item.rewardTitle ? `<span class="ach-toast-reward">★ ${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
       </button>
-      <div class="ach-toast-points" aria-hidden="true">${shieldBadgeMarkup(item.points, true)}</div>
-      <button type="button" class="ach-toast-dismiss" aria-label="${escape(L('Dismiss notification'))}">×</button>`;
+      <div class="ach-toast-points" aria-hidden="true">${shieldBadgeMarkup(item.points, true)}</div>`;
 
     let dismissing = false;
-    const dismiss = async ({ restoreFocus = false } = {}) => {
+    const dismiss = async () => {
       if (dismissing) return;
       dismissing = true;
       clearTimeout(activeToastTimer);
-      const hadFocus = toast.contains(document.activeElement);
 
       toast.setAttribute('data-closing', '');
       const animations = typeof toast.getAnimations === 'function' ? toast.getAnimations() : [];
@@ -291,10 +289,6 @@ export function createAchievementsUI({
       }
       toast.remove();
       if (activeToastEl === toast) activeToastEl = null;
-      if (restoreFocus && hadFocus) {
-        const fallbackFocus = launchers.find(el => el.isConnected && el.getClientRects().length);
-        fallbackFocus?.focus({ preventScroll: true });
-      }
       if (toastQueue.length) setTimeout(showNextToast, 260);
     };
 
@@ -305,7 +299,6 @@ export function createAchievementsUI({
       }, ms);
     };
 
-    toast.querySelector('.ach-toast-dismiss').addEventListener('click', () => dismiss({ restoreFocus: true }));
     toast.querySelector('.ach-toast-body').addEventListener('click', () => {
       dismiss();
       open(undefined, item.id);
@@ -360,7 +353,7 @@ export function createAchievementsUI({
     const desc = L(item.description);
     return `
       <article class="ach-card${item.complete ? ' is-earned' : ''}${item.meta ? ' is-meta' : ''}${expanded ? ' is-expanded' : ''}" data-ach-id="${escape(item.id)}">
-        <div class="ach-card-main" ${hasCriteria ? `role="button" tabindex="0" aria-expanded="${expanded}"` : ''}>
+        <div class="ach-card-main" ${hasCriteria ? `role="button" tabindex="0" aria-expanded="${expanded}" data-ach-toggle="${escape(item.id)}"` : ''}>
           <div class="ach-card-icon">
             <div class="ach-icon-frame${item.complete ? ' ach-icon-frame--earned' : ''}">${iconMarkup(item.icon, 52)}</div>
           </div>
@@ -555,7 +548,13 @@ export function createAchievementsUI({
       }
     }
     renderContent();
-    if (dialog.open) return;
+    if (dialog.open) {
+      if (achievementId) {
+        const card = dialog.querySelector(`[data-ach-id="${CSS.escape(achievementId)}"]`);
+        card?.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
     dialog.removeAttribute('data-closing');
     showResetConfirm(false);
     opener = trigger || document.activeElement;
@@ -637,6 +636,7 @@ export function createAchievementsUI({
       const id = cardMain.closest('.ach-card')?.dataset.achId;
       expandedId = expandedId === id ? null : id;
       renderContent();
+      if (id) panelsHost.querySelector(`[data-ach-toggle="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
     }
   });
 
@@ -648,6 +648,7 @@ export function createAchievementsUI({
     const id = cardMain.closest('.ach-card')?.dataset.achId;
     expandedId = expandedId === id ? null : id;
     renderContent();
+    if (id) panelsHost.querySelector(`[data-ach-toggle="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   });
 
   resetBtn.addEventListener('click', () => {
@@ -681,6 +682,9 @@ export function createAchievementsUI({
   refreshLaunchers();
   return {
     open,
+    close() {
+      if (dialog?.open) dialog.close();
+    },
     notifyUnlocked,
     refresh() {
       refreshLaunchers();

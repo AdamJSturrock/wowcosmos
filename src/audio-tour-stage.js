@@ -741,7 +741,12 @@ export function createAudioTourStage(container) {
       clearTimeout(titleCardHideTimer);
       titleCardHideTimer = 0;
     }
+    if (bookSwapTimer) {
+      clearTimeout(bookSwapTimer);
+      bookSwapTimer = 0;
+    }
     pendingToken++;
+    bookToken += 1;
     currentSrc = '';
     currentKind = '';
     currentBookId = '';
