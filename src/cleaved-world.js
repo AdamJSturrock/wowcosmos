@@ -171,6 +171,9 @@ const vert = `
 const frag = `
   precision highp float;
   uniform vec3 light;
+  uniform sampler2D crustTex;
+  uniform sampler2D coreTex;
+  uniform float hasTextures;
   varying vec3 vNormal, vLocal;
   varying float vInterior;
   float hash(vec3 p) {
@@ -188,15 +191,60 @@ const frag = `
   float rock(vec3 p) {
     return noise(p * 25.0) * .50 + noise(p * 66.0) * .31 + noise(p * 153.0) * .19;
   }
+  vec3 triplanar(sampler2D tex, vec3 p, vec3 dir, float freq) {
+    vec3 w = pow(abs(dir), vec3(4.0));
+    w /= max(w.x + w.y + w.z, 0.0001);
+    return texture2D(tex, p.yz * freq + 0.5).rgb * w.x
+         + texture2D(tex, p.xz * freq + 0.5).rgb * w.y
+         + texture2D(tex, p.xy * freq + 0.5).rgb * w.z;
+  }
+  float luma(vec3 c) {
+    return dot(c, vec3(0.299, 0.587, 0.114));
+  }
   void main() {
     vec3 p = vLocal;
+    vec3 dir = normalize(p + vec3(0.0001));
+    float grit = rock(p);
+    vec3 micro = vec3(rock(p + vec3(.012,0,0)), rock(p + vec3(0,.012,0)), rock(p + vec3(0,0,.012))) - grit;
+    vec3 n = normalize(vNormal + micro * .22);
+    float diffuse = max(dot(n, light), 0.0);
+    float rim = pow(1.0 - max(n.z, 0.0), 2.4);
+
+    if (hasTextures > 0.5) {
+      float freq = 0.62;
+      vec3 crustAlbedo = triplanar(crustTex, p, dir, freq);
+      float c0 = luma(crustAlbedo);
+      float cx = luma(triplanar(crustTex, p + vec3(0.015, 0.0, 0.0), dir, freq));
+      float cy = luma(triplanar(crustTex, p + vec3(0.0, 0.015, 0.0), dir, freq));
+      float cz = luma(triplanar(crustTex, p + vec3(0.0, 0.0, 0.015), dir, freq));
+      vec3 texBump = vec3(cx - c0, cy - c0, cz - c0);
+      vec3 nStone = normalize(n + texBump * 1.35);
+      float stoneDiff = max(dot(nStone, light), 0.0);
+
+      vec3 stone = crustAlbedo * (0.46 + stoneDiff * 1.18);
+      stone += vec3(0.14, 0.13, 0.17) * rim * (0.35 + stoneDiff * 0.55);
+
+      // Subtle purple Void glow leaking through deep cracks near the cleaved seam
+      float crack = 1.0 - smoothstep(0.09, 0.24, c0);
+      float nearSeam = 1.0 - smoothstep(0.03, 0.34, abs(p.x));
+      stone += vec3(0.44, 0.14, 0.68) * crack * nearSeam * 0.85;
+
+      // Void-corrupted planetary core mapped across the cleaved interior face
+      float sideSign = p.x < 0.0 ? -1.0 : 1.0;
+      vec2 coreUv = clamp(vec2(p.y * sideSign, p.z) * 0.44 + 0.5, 0.002, 0.998);
+      vec3 coreAlbedo = texture2D(coreTex, coreUv).rgb;
+      float coreGlow = smoothstep(0.30, 0.82, max(coreAlbedo.r, coreAlbedo.b) * 0.8 + coreAlbedo.r * 0.25);
+      vec3 coreLit = coreAlbedo * (0.44 + diffuse * 0.84);
+      vec3 core = mix(coreLit, coreAlbedo * 1.16 + vec3(0.08, 0.02, 0.14), coreGlow * 0.72);
+
+      vec3 color = mix(stone, core, smoothstep(0.06, 0.74, vInterior));
+      gl_FragColor = vec4(color, 1.0);
+      return;
+    }
+
     float wide = noise(p * 5.3 + 8.0);
     float ripple = noise(p * 12.5);
-    float grit = rock(p);
     float chips = noise(p * 240.0);
-    vec3 micro = vec3(rock(p + vec3(.012,0,0)), rock(p + vec3(0,.012,0)), rock(p + vec3(0,0,.012))) - grit;
-    vec3 n = normalize(vNormal + micro * .35);
-    float diffuse = max(dot(n, light), 0.0);
     float rough = smoothstep(.21, .76, wide * .37 + ripple * .18 + grit * .31 + chips * .14);
     vec3 stone = mix(vec3(.21,.203,.22), vec3(.62,.592,.565), rough);
     stone *= .42 + diffuse * .77;
@@ -227,7 +275,38 @@ function shader(gl, type, source) {
   return handle;
 }
 
-function createGpuPainter() {
+function loadTextureImage(url) {
+  if (typeof Image === 'undefined') return Promise.resolve(null);
+  return new Promise(resolve => {
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = url;
+  });
+}
+
+function loadCleavedTextures() {
+  return Promise.all([
+    loadTextureImage(new URL('./cleaved-world-crust.webp', import.meta.url).href),
+    loadTextureImage(new URL('./cleaved-world-core.webp', import.meta.url).href),
+  ]).then(([crust, core]) => (crust && core ? { crust, core } : null));
+}
+
+function uploadTexture(gl, unitIndex, image, wrap) {
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + unitIndex);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return texture;
+}
+
+function createGpuPainter(textures) {
   const buffer = document.createElement('canvas');
   const gl = buffer.getContext('webgl', { alpha: true, antialias: true });
   if (!gl) return;
@@ -253,8 +332,20 @@ function createGpuPainter() {
     gl.enableVertexAttribArray(attribute);
     gl.vertexAttribPointer(attribute, size, gl.FLOAT, false, stride * 4, offset * 4);
   }
-  const uniforms = Object.fromEntries(['yaw', 'pitch', 'scale', 'light'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const uniforms = Object.fromEntries(
+    ['yaw', 'pitch', 'scale', 'light', 'crustTex', 'coreTex', 'hasTextures']
+      .map(name => [name, gl.getUniformLocation(program, name)]),
+  );
   gl.uniform3fv(uniforms.light, light);
+  if (textures) {
+    uploadTexture(gl, 0, textures.crust, gl.REPEAT);
+    uploadTexture(gl, 1, textures.core, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(uniforms.crustTex, 0);
+    gl.uniform1i(uniforms.coreTex, 1);
+    gl.uniform1f(uniforms.hasTextures, 1);
+  } else {
+    gl.uniform1f(uniforms.hasTextures, 0);
+  }
 
   return (canvas, { yaw, pitch, zoom }) => {
     if (gl.isContextLost()) return false;
@@ -277,18 +368,51 @@ function createGpuPainter() {
 
 const viewScale = .742;
 
-function createSoftwarePainter() {
+function readTexturePixels(image, size = 256) {
+  const scratch = document.createElement('canvas');
+  scratch.width = scratch.height = size;
+  const ctx = scratch.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0, size, size);
+  return { data: ctx.getImageData(0, 0, size, size).data, size };
+}
+
+function samplePixel(tex, u, v, repeat) {
+  const uu = repeat ? ((u % 1) + 1) % 1 : clamp(u, 0, .9999);
+  const vv = repeat ? ((v % 1) + 1) % 1 : clamp(v, 0, .9999);
+  const idx = (Math.floor(vv * tex.size) * tex.size + Math.floor(uu * tex.size)) * 4;
+  return [tex.data[idx], tex.data[idx + 1], tex.data[idx + 2]];
+}
+
+function createSoftwarePainter(textures) {
   const { vertices, indices } = makeModel(84, 24);
   const projected = new Float32Array(vertices.length / stride * 6);
   const pigment = new Float32Array(vertices.length / stride * 3);
+  const crustPixels = textures ? readTexturePixels(textures.crust) : null;
+  const corePixels = textures ? readTexturePixels(textures.core) : null;
   for (let offset = 0, color = 0; offset < vertices.length; offset += stride, color += 3) {
     const p = [vertices[offset + 6], vertices[offset + 7], vertices[offset + 8]];
-    const stone = .27 + .31 * rockNoise(p, 11, 731) + .12 * rockNoise(p, 49, 474);
     const v = vertices[offset + 9];
-    const layers = .5 + .5 * Math.sin(Math.abs(p[0]) * 45 + Math.hypot(p[1], p[2]) * 12 - 12 * rockNoise(p, 7, 482));
-    const core = [.19 + .24 * layers, .075 + .116 * layers, .26 + .30 * layers];
-    for (let channel = 0; channel < 3; channel++) {
-      pigment[color + channel] = ((stone - channel * .008) * (1 - v) + core[channel] * v) * 255;
+    if (crustPixels && corePixels) {
+      const dir = unit(p);
+      const wx = Math.abs(dir[0]) ** 4, wy = Math.abs(dir[1]) ** 4, wz = Math.abs(dir[2]) ** 4;
+      const wSum = wx + wy + wz || 1;
+      const sx = samplePixel(crustPixels, p[1] * .62 + .5, p[2] * .62 + .5, true);
+      const sy = samplePixel(crustPixels, p[0] * .62 + .5, p[2] * .62 + .5, true);
+      const sz = samplePixel(crustPixels, p[0] * .62 + .5, p[1] * .62 + .5, true);
+      const sideSign = p[0] < 0 ? -1 : 1;
+      const coreSample = samplePixel(corePixels, p[1] * sideSign * .44 + .5, p[2] * .44 + .5, false);
+      const blend = smooth(.06, .74, v);
+      for (let channel = 0; channel < 3; channel++) {
+        const stone = (sx[channel] * wx + sy[channel] * wy + sz[channel] * wz) / wSum;
+        pigment[color + channel] = stone * (1 - blend) + coreSample[channel] * blend;
+      }
+    } else {
+      const stone = .27 + .31 * rockNoise(p, 11, 731) + .12 * rockNoise(p, 49, 474);
+      const layers = .5 + .5 * Math.sin(Math.abs(p[0]) * 45 + Math.hypot(p[1], p[2]) * 12 - 12 * rockNoise(p, 7, 482));
+      const core = [.19 + .24 * layers, .075 + .116 * layers, .26 + .30 * layers];
+      for (let channel = 0; channel < 3; channel++) {
+        pigment[color + channel] = ((stone - channel * .008) * (1 - v) + core[channel] * v) * 255;
+      }
     }
   }
   const buffer = document.createElement('canvas');
@@ -350,17 +474,18 @@ function createSoftwarePainter() {
   };
 }
 
-export function createCleavedWorldPainter() {
+export async function createCleavedWorldPainter() {
+  const textures = await loadCleavedTextures();
   let gpu;
   try {
-    gpu = createGpuPainter();
+    gpu = createGpuPainter(textures);
   } catch {
     // Keep the same geometry and controls when hardware acceleration is unavailable.
   }
   let software;
   return (canvas, view) => {
     if (gpu?.(canvas, view)) return;
-    software ??= createSoftwarePainter();
+    software ??= createSoftwarePainter(textures);
     software(canvas, view);
   };
 }
