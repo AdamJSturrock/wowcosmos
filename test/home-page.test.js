@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
@@ -24,8 +25,20 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /Hunt 8 Hidden Starships &amp; Earn 57 Achievements/);
   assert.match(html, /fetchpriority="high"/);
   assert.match(html, /data-motion-toggle/);
+  assert.match(html, /data-lang-switcher/);
+  assert.match(html, /popovertarget="home-nav-menu"/);
+  assert.match(html, /id="home-nav-menu"/);
   assert.match(html, /spotlight-row--reverse/);
   assert.doesNotMatch(html, /—/);
+});
+
+test('homepage CSS styles the language switcher and responsive mobile popover nav', async () => {
+  const css = await readFile(new URL('../src/home.css', import.meta.url), 'utf8');
+  assert.match(css, /\.lang-switcher--catalogue\s+\.lang-switcher-toggle/);
+  assert.match(css, /\.lang-switcher--catalogue\[open\]\s*>\s*\.lang-switcher-menu/);
+  assert.match(css, /\.lang-flag\s*\{/);
+  assert.match(css, /\.home-menu-toggle\s*\{/);
+  assert.match(css, /\.home-nav-menu:is\(:popover-open,\s*\.\\:popover-open\)/);
 });
 
 test('the homepage OG card renders a 1200x630 PNG distinct from /social/atlas.png', async () => {

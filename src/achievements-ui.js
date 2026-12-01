@@ -3,31 +3,40 @@ import { achFormat, achLabel } from './achievements-i18n.js';
 import { escape } from './cartography.js';
 import { getLocale, localeMeta } from './i18n.js';
 
-const icons = {
-  compass: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.6 13.6 8.5 15.5 10.4 10.4 15.5 8.5"/></svg>',
-  portal: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11a7 7 0 0 1 14 0v9"/><ellipse cx="12" cy="12" rx="3.5" ry="5.5"/><path d="M3 20h18"/></svg>',
-  frost: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/><circle cx="12" cy="12" r="2.5"/></svg>',
-  maelstrom: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 12c0-2 1.8-3.5 3.8-3.5 2.6 0 4.7 2.2 4.7 5 0 3.7-3.2 6.5-7.5 6.5-5 0-9-3.8-9-8.8C4 6 8.2 2.5 13.5 2.5c3 0 5.5 1 7.2 2.8"/></svg>',
-  leaf: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15Z"/><path d="M5 19c4-4 8-7 13-11"/></svg>',
-  star: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2.5 2.7 6.3 6.8.7-5.1 4.5 1.5 6.7L12 17.2 6.1 20.7l1.5-6.7-5.1-4.5 6.8-.7L12 2.5Z"/></svg>',
-  anchor: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.5V20M8 10h8M5 14a7 7 0 0 0 14 0"/></svg>',
-  sun: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
-  veil: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-4.2-3.4-9-9-9Z"/><path d="M12 7a5 5 0 0 0 0 10 3.5 3.5 0 0 1 0-10Z"/></svg>',
-  wing: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5c-6 0-11 3-14 8l-2 6 6-2c5-3 10-7 10-12Z"/><path d="M9 15c2.5-1.5 5-4 7-7"/></svg>',
-  crystal: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 18 8 15 21 9 21 6 8 12 2"/><path d="M12 2v19M6 8h12"/></svg>',
-  crown: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18Z"/><path d="M4 21h16"/></svg>',
-  cosmos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(24 12 12)"/></svg>',
-  hourglass: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3v4l5 5 5-5V3M7 21v-4l5-5 5 5v4"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>',
-  medal: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M8.5 3h7l-2 5.2h-3L8.5 3Z"/><path d="m12 11.5.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3.9-1.8Z"/></svg>',
-  book: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6a7.5 7.5 0 0 0-8-1.5v13A7.5 7.5 0 0 1 12 19a7.5 7.5 0 0 1 8-1.5v-13A7.5 7.5 0 0 0 12 6v13"/></svg>',
-  scroll: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a3 3 0 0 1 4-2.8V17a1 1 0 0 0 1 1h1"/><path d="M11 9h6M11 13h5"/></svg>',
-  headphones: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="3.5" height="6" rx="1.5"/><rect x="17.5" y="13" width="3.5" height="6" rx="1.5"/></svg>',
-  starship: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 16 12l4 4-8 2-8-2 4-4 4-9Z"/><path d="M12 18v3"/></svg>',
+const iconKeys = new Set([
+  'compass', 'portal', 'frost', 'maelstrom', 'leaf',
+  'star', 'anchor', 'sun', 'veil', 'wing',
+  'crystal', 'crown', 'cosmos', 'hourglass', 'shield',
+  'medal', 'book', 'scroll', 'headphones', 'starship',
+]);
+
+const crestUrl = new URL('./ach-crest.webp', import.meta.url).href;
+const shieldEarnedUrl = new URL('./ach-points-shield.webp', import.meta.url).href;
+const shieldLockedUrl = new URL('./ach-points-shield-locked.webp', import.meta.url).href;
+
+const categoryIcons = {
+  exploration: 'compass',
+  lore: 'book',
+  'audio-tours': 'headphones',
+  starships: 'starship',
 };
 
-function iconSvg(name) {
-  return icons[name] || icons.shield;
+function iconUrl(name) {
+  const key = iconKeys.has(name) ? name : 'shield';
+  return new URL(`./ach-icon-${key}.webp`, import.meta.url).href;
+}
+
+function iconMarkup(name, size = 48) {
+  return `<img class="ach-icon-img" src="${escape(iconUrl(name))}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">`;
+}
+
+function shieldBadgeMarkup(points, earned = true) {
+  const src = earned ? shieldEarnedUrl : shieldLockedUrl;
+  return `
+    <div class="ach-shield${earned ? ' is-earned' : ''}" aria-hidden="true">
+      <img class="ach-shield-bg" src="${escape(src)}" alt="" width="50" height="56" decoding="async">
+      <span class="ach-shield-value">${points}</span>
+    </div>`;
 }
 
 function formatEarnedDate(ts) {
@@ -40,12 +49,32 @@ function formatEarnedDate(ts) {
   }
 }
 
+let supportsDisplayTransition;
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+
+function supportsTopLayerExit() {
+  return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+}
+
 export function createAchievementsUI({
   progress,
   navigateRoute,
   startAudioTour,
   openCollectionBook,
-  getSoundEnabled = () => true,
+  getSoundEnabled = () => false,
 }) {
   const L = text => achLabel(text, getLocale());
   const launchers = [...document.querySelectorAll('.achievements-launch')];
@@ -72,8 +101,12 @@ export function createAchievementsUI({
   dialog.innerHTML = `
     <header class="ach-hero">
       <div class="ach-hero-top">
-        <div class="ach-crest" aria-hidden="true">${icons.shield}<span class="ach-crest-points">0</span></div>
+        <div class="ach-crest" aria-hidden="true">
+          <img class="ach-crest-img" src="${escape(crestUrl)}" alt="" width="74" height="74" decoding="async">
+          <span class="ach-crest-points">0</span>
+        </div>
         <div class="ach-hero-copy">
+          <p class="ach-hero-kicker">WoWCosmos Codex</p>
           <h2 id="achievements-title">${escape(L('Achievements'))}</h2>
           <p class="ach-hero-meta"></p>
         </div>
@@ -82,7 +115,10 @@ export function createAchievementsUI({
         </form>
       </div>
       <div class="ach-overall-bar">
-        <progress max="1" value="0"></progress>
+        <div class="ach-overall-track">
+          <progress max="1" value="0"></progress>
+          <span class="ach-overall-gloss" aria-hidden="true"></span>
+        </div>
         <span class="ach-overall-label"></span>
       </div>
       <div class="ach-tablist-wrap">
@@ -110,6 +146,37 @@ export function createAchievementsUI({
       </div>
     </footer>`;
 
+  async function closeDialogAnimated() {
+    if (!dialog.open || dialog.hasAttribute('data-closing')) return;
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute('data-closing', '');
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map(a => a.finished)),
+          new Promise(r => setTimeout(r, 600)),
+        ]);
+      }
+      if (!dialog.hasAttribute('data-closing')) return;
+      dialog.removeAttribute('data-closing');
+    }
+    dialog.close();
+  }
+
+  dialog.addEventListener('cancel', event => {
+    if (!supportsTopLayerExit()) {
+      event.preventDefault();
+      closeDialogAnimated();
+    }
+  });
+
+  dialog.querySelector('form[method="dialog"]')?.addEventListener('submit', event => {
+    if (!supportsTopLayerExit()) {
+      event.preventDefault();
+      closeDialogAnimated();
+    }
+  });
+
   // Light-dismiss fallback for browsers without closedby (Safari).
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     dialog.addEventListener('click', event => {
@@ -117,7 +184,7 @@ export function createAchievementsUI({
       const rect = dialog.getBoundingClientRect();
       const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height
         && rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
+      if (!inside) closeDialogAnimated();
     });
   }
 
@@ -186,33 +253,59 @@ export function createAchievementsUI({
     const title = L(item.title);
     const kicker = L('Achievement Earned');
     toast.innerHTML = `
-      <div class="ach-toast-icon">${iconSvg(item.icon)}</div>
+      <span class="ach-toast-sheen" aria-hidden="true"></span>
+      <span class="ach-toast-corner ach-toast-corner--tl" aria-hidden="true"></span>
+      <span class="ach-toast-corner ach-toast-corner--tr" aria-hidden="true"></span>
+      <span class="ach-toast-corner ach-toast-corner--bl" aria-hidden="true"></span>
+      <span class="ach-toast-corner ach-toast-corner--br" aria-hidden="true"></span>
+      <div class="ach-toast-icon">
+        <span class="ach-toast-burst" aria-hidden="true"></span>
+        <div class="ach-icon-frame ach-icon-frame--earned">${iconMarkup(item.icon, 52)}</div>
+      </div>
       <button type="button" class="ach-toast-body">
-        <span class="ach-toast-kicker">${escape(kicker)}</span>
+        <span class="ach-toast-kicker"><span class="ach-pip" aria-hidden="true">✦</span> ${escape(kicker)} <span class="ach-pip" aria-hidden="true">✦</span></span>
         <strong class="ach-toast-title">${escape(title)}</strong>
-        ${item.rewardTitle ? `<span class="ach-toast-reward">${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
+        ${item.rewardTitle ? `<span class="ach-toast-reward">★ ${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
       </button>
-      <div class="ach-toast-points" aria-hidden="true">${item.points}</div>
+      <div class="ach-toast-points" aria-hidden="true">${shieldBadgeMarkup(item.points, true)}</div>
       <button type="button" class="ach-toast-dismiss" aria-label="${escape(L('Dismiss notification'))}">×</button>`;
 
-    const dismiss = () => {
+    let dismissing = false;
+    const dismiss = async ({ restoreFocus = false } = {}) => {
+      if (dismissing) return;
+      dismissing = true;
       clearTimeout(activeToastTimer);
+      const hadFocus = toast.contains(document.activeElement);
+
+      toast.setAttribute('data-closing', '');
+      const animations = typeof toast.getAnimations === 'function' ? toast.getAnimations() : [];
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map(a => a.finished)),
+          new Promise(r => setTimeout(r, 480)),
+        ]);
+      }
+
       if (supportsPopover) {
         try { toast.hidePopover(); } catch { /* ignore */ }
       }
       toast.remove();
       if (activeToastEl === toast) activeToastEl = null;
-      if (toastQueue.length) setTimeout(showNextToast, 220);
+      if (restoreFocus && hadFocus) {
+        const fallbackFocus = launchers.find(el => el.isConnected && el.getClientRects().length);
+        fallbackFocus?.focus({ preventScroll: true });
+      }
+      if (toastQueue.length) setTimeout(showNextToast, 260);
     };
 
-    const scheduleDismiss = (ms = 5200) => {
+    const scheduleDismiss = (ms = 5600) => {
       clearTimeout(activeToastTimer);
       activeToastTimer = setTimeout(() => {
         if (!toast.matches(':hover, :focus-within')) dismiss();
       }, ms);
     };
 
-    toast.querySelector('.ach-toast-dismiss').addEventListener('click', dismiss);
+    toast.querySelector('.ach-toast-dismiss').addEventListener('click', () => dismiss({ restoreFocus: true }));
     toast.querySelector('.ach-toast-body').addEventListener('click', () => {
       dismiss();
       open(undefined, item.id);
@@ -226,8 +319,8 @@ export function createAchievementsUI({
       try { toast.showPopover(); } catch { /* ignore */ }
     }
     playCue(Boolean(item.meta));
-    announce(`${kicker}: ${title}. ${item.points} ${L('pts')}.`);
-    scheduleDismiss(5400);
+    announce(`${kicker}: ${title}. ${item.points} ${L('pts')}. Actions available.`);
+    scheduleDismiss(5800);
   }
 
   function notifyUnlocked(newlyUnlocked) {
@@ -243,12 +336,18 @@ export function createAchievementsUI({
     if (toastQueue.length && !anyModalOpen()) setTimeout(showNextToast, 320);
   }, true);
 
-  function renderTabs() {
+  function renderTabs(all) {
     tablist.innerHTML = achievementCategories.map(cat => {
       const selected = cat.id === activeTab;
+      let countBadge = '';
+      if (cat.id !== 'summary' && all) {
+        const items = all.filter(a => a.category === cat.id);
+        const done = items.filter(a => a.complete).length;
+        countBadge = `<span class="ach-tab-count${done === items.length && items.length > 0 ? ' is-complete' : ''}">${done}/${items.length}</span>`;
+      }
       return `<button type="button" role="tab" id="ach-tab-${cat.id}" data-ach-tab="${cat.id}"
         aria-selected="${selected}" tabindex="${selected ? '0' : '-1'}"${selected ? ' focusgroupstart' : ''}>
-        <span>${escape(L(cat.label))}</span>
+        <span>${escape(L(cat.label))}</span>${countBadge}
       </button>`;
     }).join('');
   }
@@ -262,23 +361,25 @@ export function createAchievementsUI({
     return `
       <article class="ach-card${item.complete ? ' is-earned' : ''}${item.meta ? ' is-meta' : ''}${expanded ? ' is-expanded' : ''}" data-ach-id="${escape(item.id)}">
         <div class="ach-card-main" ${hasCriteria ? `role="button" tabindex="0" aria-expanded="${expanded}"` : ''}>
-          <div class="ach-card-icon">${iconSvg(item.icon)}</div>
+          <div class="ach-card-icon">
+            <div class="ach-icon-frame${item.complete ? ' ach-icon-frame--earned' : ''}">${iconMarkup(item.icon, 52)}</div>
+          </div>
           <div class="ach-card-copy">
             <div class="ach-card-head">
               <h3>${escape(title)}</h3>
-              ${item.rewardTitle ? `<span class="ach-title-tag">${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
+              ${item.rewardTitle ? `<span class="ach-title-tag">★ ${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
             </div>
             <p class="ach-card-desc">${escape(desc)}</p>
             <div class="ach-card-progress-row">
               ${item.complete
-                ? `<span class="ach-earned-date">✓ ${escape(achFormat('earnedOn', d => `Earned ${d}`, formatEarnedDate(item.earnedAt)))}</span>`
+                ? `<span class="ach-earned-date"><span class="ach-earned-check" aria-hidden="true">✓</span> ${escape(achFormat('earnedOn', d => `Earned ${d}`, formatEarnedDate(item.earnedAt)))}</span>`
                 : `<div class="ach-mini-bar"><span style="width:${pct}%"></span></div>
                    <span class="ach-count">${escape(achFormat('progressLabel', (c, m) => `${c} / ${m}`, item.current, item.target))}</span>`}
               ${hasCriteria ? `<span class="ach-expand-hint" aria-hidden="true">${expanded ? '▴' : '▾'}</span>` : ''}
             </div>
           </div>
-          <div class="ach-shield" title="${item.points} ${escape(L('pts'))}">
-            <span>${item.points}</span>
+          <div class="ach-card-shield" title="${item.points} ${escape(L('pts'))}">
+            ${shieldBadgeMarkup(item.points, item.complete)}
           </div>
         </div>
         ${hasCriteria && expanded ? `
@@ -306,10 +407,22 @@ export function createAchievementsUI({
     return `
       <div class="ach-summary">
         <div class="ach-stats">
-          <div class="ach-stat"><strong>${summary.visitedCount}</strong><span>${escape(L('Places Visited'))}</span></div>
-          <div class="ach-stat"><strong>${summary.loreReadCount}</strong><span>${escape(L('Lore Read'))}</span></div>
-          <div class="ach-stat"><strong>${summary.audioStopsCount}</strong><span>${escape(L('Tour Stops Heard'))}</span></div>
-          <div class="ach-stat"><strong>${summary.sightingsCount} / 10</strong><span>${escape(L('Starships Found'))}</span></div>
+          <div class="ach-stat">
+            <div class="ach-stat-icon">${iconMarkup('compass', 36)}</div>
+            <div class="ach-stat-copy"><strong>${summary.visitedCount}</strong><span>${escape(L('Places Visited'))}</span></div>
+          </div>
+          <div class="ach-stat">
+            <div class="ach-stat-icon">${iconMarkup('book', 36)}</div>
+            <div class="ach-stat-copy"><strong>${summary.loreReadCount}</strong><span>${escape(L('Lore Read'))}</span></div>
+          </div>
+          <div class="ach-stat">
+            <div class="ach-stat-icon">${iconMarkup('headphones', 36)}</div>
+            <div class="ach-stat-copy"><strong>${summary.audioStopsCount}</strong><span>${escape(L('Tour Stops Heard'))}</span></div>
+          </div>
+          <div class="ach-stat">
+            <div class="ach-stat-icon">${iconMarkup('starship', 36)}</div>
+            <div class="ach-stat-copy"><strong>${summary.sightingsCount} / 10</strong><span>${escape(L('Starships Found'))}</span></div>
+          </div>
         </div>
         ${summary.titles.length ? `
           <section class="ach-section">
@@ -325,10 +438,14 @@ export function createAchievementsUI({
               const items = all.filter(a => a.category === cat.id);
               const done = items.filter(a => a.complete).length;
               const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-              return `<button type="button" class="ach-cat-tile" data-ach-open-cat="${cat.id}">
-                <div class="ach-cat-tile-head">
-                  <strong>${escape(L(cat.label))}</strong>
-                  <span>${done} / ${items.length}</span>
+              const catIcon = categoryIcons[cat.id] || 'shield';
+              return `<button type="button" class="ach-cat-tile${done === items.length && items.length > 0 ? ' is-complete' : ''}" data-ach-open-cat="${cat.id}">
+                <div class="ach-cat-tile-top">
+                  <div class="ach-cat-tile-icon">${iconMarkup(catIcon, 32)}</div>
+                  <div class="ach-cat-tile-head">
+                    <strong>${escape(L(cat.label))}</strong>
+                    <span>${done} / ${items.length}</span>
+                  </div>
                 </div>
                 <div class="ach-mini-bar"><span style="width:${pct}%"></span></div>
               </button>`;
@@ -354,7 +471,7 @@ export function createAchievementsUI({
     overallProgress.value = summary.earnedCount;
     overallLabel.textContent = `${Math.round((summary.earnedCount / (summary.totalCount || 1)) * 100)}%`;
 
-    renderTabs();
+    renderTabs(all);
 
     const isSummary = activeTab === 'summary';
     toolbar.hidden = isSummary;
@@ -439,6 +556,7 @@ export function createAchievementsUI({
     }
     renderContent();
     if (dialog.open) return;
+    dialog.removeAttribute('data-closing');
     showResetConfirm(false);
     opener = trigger || document.activeElement;
     dialog.showModal();

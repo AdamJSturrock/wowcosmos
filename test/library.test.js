@@ -5,12 +5,12 @@ import { renderLibraryPage } from '../scripts/library-pages.js';
 import { coverGeometry } from '../scripts/library-cover-sources.js';
 import { merchandise, renderMerchandisePage } from '../scripts/merchandise-page.js';
 import { readerRating } from '../scripts/library-ratings.js';
-import { amazonListing, amazonStoreLink, bookPath } from '../src/library-paths.js';
+import { amazonListing, amazonStoreLink, audibleListing, bookPath } from '../src/library-paths.js';
 import { bookCitationPath } from '../src/library-links.js';
 import { illidanBookUrl } from '../src/lore-sources.js';
 import { socialPageForPath } from '../scripts/social-pages.js';
 
-test('each shelf edition has a unique route and ISBN editions have untagged Amazon UK lookups', () => {
+test('each shelf edition has a unique route and ISBN editions have tagged Amazon Global Earning lookups', () => {
   assert.equal(booksById.size, libraryBooks.length);
   for (const book of libraryBooks) {
     assert.match(book.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -24,8 +24,8 @@ test('each shelf edition has a unique route and ISBN editions have untagged Amaz
     if (isbn) assert.ok(retailer, book.id);
     if (retailer) {
       const listing = new URL(retailer.url);
-      assert.equal(listing.hostname, 'www.amazon.co.uk', book.id);
-      assert.equal(listing.searchParams.has('tag'), false, book.id);
+      assert.equal(listing.hostname, 'www.amazon.com', book.id);
+      assert.equal(listing.searchParams.get('tag'), 'wowcosmos-20', book.id);
     }
     if (book.cover) {
       assert.equal(new URL(book.cover.url, 'https://atlas.example/').protocol, 'https:');
@@ -58,9 +58,14 @@ test('shelf and detail pages render readable content and share URLs without Java
   const illidan = renderLibraryPage(origin, booksById.get('illidan'));
   assert.match(illidan, /<h1>.*Illidan.*<\/h1>/);
   assert.match(illidan, /Places in this book/);
-  assert.match(illidan, /amazon\.co\.uk\//);
-  assert.doesNotMatch(illidan, /[?&]tag=/);
+  assert.match(illidan, /amazon\.com\/s\?.*tag=wowcosmos-20/);
+  assert.match(illidan, /data-book-audible-link/);
+  assert.match(illidan, /i=audible&amp;tag=wowcosmos-20/);
+  assert.match(illidan, /rel="sponsored noopener"/);
+  assert.match(illidan, /As an Amazon Associate I earn from qualifying purchases\./);
   assert.doesNotMatch(illidan, /cover-credit|Cover source|Cover from Open Library/);
+  assert.equal(audibleListing(booksById.get('chronicle-volume-1')), undefined);
+  assert.equal(audibleListing(booksById.get('bonds-of-brotherhood')), undefined);
   const collection = renderLibraryPage(origin, booksById.get('exploring-azeroth-complete-collection'));
   assert.match(collection, /<p class="cover-caption">Box set front · AI reconstruction<\/p>/);
 });
@@ -127,18 +132,20 @@ test('cover sizes are reserved and only shelf images load lazily on the library 
   assert.match(pair, /battle-for-azeroth-collectors-edition\.webp/);
 });
 
-test('merchandise has sourced products and only untagged Amazon UK links', () => {
+test('merchandise has sourced products and tagged Amazon Global Earning links without static prices', () => {
   assert.equal(new Set(merchandise.map(item => item.id)).size, merchandise.length);
   for (const item of merchandise) {
     assert.equal(new URL(item.sourceUrl).protocol, 'https:');
     assert.ok(item.image && new URL(item.image).protocol === 'https:', `${item.id} has an HTTPS product image`);
     const { url } = amazonStoreLink(item.amazonUrl, item.amazonQuery);
     const listing = new URL(url);
-    assert.equal(listing.hostname, 'www.amazon.co.uk');
-    assert.equal(listing.searchParams.has('tag'), false);
+    assert.equal(listing.hostname, 'www.amazon.com');
+    assert.equal(listing.searchParams.get('tag'), 'wowcosmos-20');
   }
   const page = renderMerchandisePage('https://atlas.example');
   assert.match(page, /rel="canonical" href="https:\/\/atlas\.example\/merchandise\/"/);
-  assert.match(page, /WoWCosmos currently earns no commission/);
+  assert.match(page, /As an Amazon Associate I earn from qualifying purchases\./);
+  assert.match(page, /rel="sponsored noopener"/);
+  assert.doesNotMatch(page, /merch-price-badge/);
   assert.equal([...page.matchAll(/class="merch-card"/g)].length, merchandise.length);
 });

@@ -35,7 +35,7 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   <footer class="library-footer">
     <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath('/', locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a></nav>
     <p>${escape(tr('Warcraft and its artwork belong to Blizzard Entertainment and their respective rights holders.', locale))}</p>
-    <p>${escape(tr('WoWCosmos currently earns no commission from Amazon links.', locale))}</p>
+    <p>${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))}</p>
   </footer>
 </body>
 </html>\n`;

@@ -47,12 +47,6 @@ if (controls) {
     const wantsEu = region.gearHost === 'eu.gear.blizzard.com';
 
     for (const card of cards) {
-      if (card.amazonLink && card.amazonQuery) {
-        const amazonUrl = new URL(`https://${region.amazonHost}/s`);
-        amazonUrl.searchParams.set('k', card.amazonQuery);
-        card.amazonLink.href = amazonUrl.href;
-        card.amazonLink.innerHTML = `Find on ${region.amazonName} <span aria-hidden="true">↗</span>`;
-      }
       if (card.gearHandle) {
         const useEu = wantsEu ? card.gearEu : (!card.gearUs && card.gearEu);
         const host = useEu ? 'eu.gear.blizzard.com' : 'gear.blizzard.com';
@@ -67,7 +61,7 @@ if (controls) {
     }
 
     if (notice) {
-      notice.textContent = `Showing links for ${region.label}: ${region.gearName} and ${region.amazonName}. Check each retailer for live pricing and regional shipping.`;
+      notice.textContent = `As an Amazon Associate I earn from qualifying purchases. Showing ${region.gearName} links for ${region.label}; Amazon links route automatically to your local store. Check each retailer for live pricing and availability.`;
     }
   }
 

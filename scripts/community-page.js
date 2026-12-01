@@ -132,6 +132,7 @@ function siteCard(site, locale = DEFAULT_LOCALE) {
     categoryLabel, category?.label || site.category, ...highlights, ...site.highlights,
   ].join(' ').toLowerCase();
   const visitLabel = formatTemplate('community.visitDomain', 'Visit {domain}', { domain: site.domain }, locale);
+  const previewAlt = formatTemplate('community.sitePreviewAlt', '{name} homepage preview', { name: site.name }, locale);
 
   return `<li class="site-card-item"
     data-site-card
@@ -142,8 +143,9 @@ function siteCard(site, locale = DEFAULT_LOCALE) {
     data-score="${site.wowcosmosScore}"
     data-search="${escape(searchTokens)}">
     <article class="site-card" style="--site-accent: ${escape(site.accent)}">
+      <img class="site-preview" src="${escape(site.preview)}" alt="${escape(previewAlt)}" width="720" height="405" loading="lazy" decoding="async">
       <header class="site-card-header">
-        <div class="site-monogram" aria-hidden="true">${escape(site.monogram)}</div>
+        <img class="site-favicon" src="${escape(site.icon)}" alt="" width="48" height="48" loading="lazy" decoding="async">
         <div class="site-identity">
           <div class="site-rank-row">
             <span class="site-rank" data-site-rank>#${site.popularityRank}</span>
@@ -174,15 +176,23 @@ function mapCard(item, locale = DEFAULT_LOCALE) {
     : `href="${escape(href)}" target="_blank" rel="noopener noreferrer"`;
   const ctaLabel = tr(item.internal ? 'Open the WoWCosmos Atlas' : 'Explore map', locale);
   const highlights = (item.highlights || []).map(point => tr(point, locale));
+  const mapName = tr(item.name, locale);
+  const previewAlt = formatTemplate('community.mapPreviewAlt', '{name} interactive map preview', { name: mapName }, locale);
 
   return `<li class="map-card-item">
     <article class="map-card${item.internal ? ' map-card--cosmos' : ''}" style="--map-accent: ${escape(item.accent)}">
+      <img class="map-preview" src="${escape(item.preview)}" alt="${escape(previewAlt)}" width="720" height="405" loading="lazy" decoding="async">
       <header class="map-card-header">
-        <div class="map-card-meta-row">
-          <p class="map-card-creator">${escape(tr(item.creator, locale))}</p>
-          ${item.useCase ? `<span class="map-use-case">${escape(tr(item.useCase, locale))}</span>` : ''}
+        <div class="map-card-brand-row">
+          <img class="map-favicon" src="${escape(item.icon)}" alt="" width="44" height="44" loading="lazy" decoding="async">
+          <div class="map-card-heading">
+            <div class="map-card-meta-row">
+              <p class="map-card-creator">${escape(tr(item.creator, locale))}</p>
+              ${item.useCase ? `<span class="map-use-case">${escape(tr(item.useCase, locale))}</span>` : ''}
+            </div>
+            <h3><a class="card-link" ${linkAttrs}>${escape(mapName)}</a></h3>
+          </div>
         </div>
-        <h3><a class="card-link" ${linkAttrs}>${escape(tr(item.name, locale))}</a></h3>
         <ul class="map-scope-list" aria-label="${escape(tr('Map features', locale))}">
           ${item.scope.map(tag => `<li>${escape(tr(tag, locale))}</li>`).join('')}
         </ul>

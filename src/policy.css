@@ -35,6 +35,7 @@ a { color: var(--accent); text-underline-offset: .18em; }
   cursor: pointer;
   user-select: none;
 }
+.lang-switcher--policy .lang-switcher-toggle::marker,
 .lang-switcher--policy .lang-switcher-toggle::-webkit-details-marker { display: none; }
 .lang-switcher--policy[open] .lang-switcher-toggle,
 .lang-switcher--policy .lang-switcher-toggle:hover {

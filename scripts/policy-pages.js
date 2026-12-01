@@ -24,8 +24,8 @@ const terms = {
     <p>Maps, placements, dates and lore summaries may be incomplete, approximate or out of date. The site and its features may change or become unavailable. You keep your rights under applicable law.</p>
     <h2>Artwork and source code</h2>
     <p>World of Warcraft, Hearthstone, their marks and Blizzard’s game artwork belong to Blizzard Entertainment. Book covers, third-party artwork and other marks belong to their respective rights holders. The <a href="https://github.com/AdamJSturrock/wowcosmos/blob/main/LICENSE">repository licence</a> applies to the atlas source code. For other material, follow the rights holder’s terms.</p>
-    <h2>External websites</h2>
-    <p>WoWCosmos links to publishers, community references and other websites. Those services have their own terms and privacy policies.</p>
+    <h2>External websites and affiliate links</h2>
+    <p>WoWCosmos links to publishers, community references, retailers and other websites. Those services have their own terms and privacy policies. WoWCosmos participates in the Amazon Services LLC Associates Program, an affiliate advertising programme designed to provide a means for sites to earn advertising fees by linking to Amazon. As an Amazon Associate I earn from qualifying purchases.</p>
     <h2>Contact</h2>
     <p>For questions about these terms or to flag a rights issue, ${contact}.</p>`,
 };
@@ -46,6 +46,8 @@ const privacy = {
     <p>Your browser saves atlas preferences, collection progress and your analytics choice on this device. You can clear this data in your browser’s site settings, which also resets saved progress and preferences.</p>
     <h2>Hosting and external resources</h2>
     <p>Cloudflare processes request information such as IP addresses and requested URLs to deliver and protect the site. Some pages load fonts, maps or covers from external providers, which receive the requests needed to deliver those files. When you follow an external link, the destination’s privacy policy applies. Providers may process requests outside your country. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a> and <a href="https://policies.google.com/privacy">Google’s privacy policy</a> for details.</p>
+    <h2>Affiliate links</h2>
+    <p>As an Amazon Associate I earn from qualifying purchases. Library and merchandise pages contain affiliate links to Amazon. When you click an Amazon affiliate link, Amazon may route you to your local Amazon storefront and set cookies on Amazon’s domain to attribute qualifying purchases to WoWCosmos. WoWCosmos does not set affiliate cookies on its own domain and does not receive your personal details from Amazon. See <a href="https://www.amazon.com/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ">Amazon’s Privacy Notice</a> for details.</p>
     <h2>Your information and choices</h2>
     <p>WoWCosmos uses site data for its legitimate interests in operating, securing and improving the atlas. If you contact Adam, the information you share is used to respond and kept as long as needed to resolve the request. Depending on where you live, you can ask to access, correct, erase or restrict use of your personal data, or object to its use. In the UK, you can also <a href="https://ico.org.uk/make-a-complaint/">complain to the Information Commissioner’s Office</a>.</p>`,
 };
@@ -69,7 +71,7 @@ export function renderPolicyPage(path, origin, locale = DEFAULT_LOCALE) {
     undefined,
     locale,
   );
-  const updatedIso = '2026-11-30';
+  const updatedIso = '2026-12-01';
   const formattedDate = new Intl.DateTimeFormat(localeMeta(locale).bcp47, {
     day: 'numeric',
     month: 'long',

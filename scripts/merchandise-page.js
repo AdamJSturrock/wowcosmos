@@ -20,12 +20,14 @@ const brands = [
   ['all', 'All brands'],
   ['Blizzard Gear Store', 'Blizzard Gear Store'],
   ['Funko', 'Funko'],
+  ['Youtooz', 'Youtooz'],
+  ['Insight Editions', 'Insight Editions'],
   ['SteelSeries', 'SteelSeries'],
   ['tabletop-partners', 'Board games & puzzles'],
 ];
 
 function brandKey(brand) {
-  if (brand === 'Blizzard Gear Store' || brand === 'Funko' || brand === 'SteelSeries') return brand;
+  if (brand === 'Blizzard Gear Store' || brand === 'Funko' || brand === 'Youtooz' || brand === 'Insight Editions' || brand === 'SteelSeries') return brand;
   return 'tabletop-partners';
 }
 
@@ -52,7 +54,6 @@ function merchCard(item, locale = DEFAULT_LOCALE) {
       data-merch-primary-link
       target="_blank" rel="noopener noreferrer">
       ${item.image ? `<img src="${escape(item.image)}" alt="" width="400" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span>${escape(item.brand)}</span>`}
-      ${item.priceUsd ? `<span class="merch-price-badge">\$${Math.round(item.priceUsd)}</span>` : ''}
     </a>
     <div class="merch-card-copy">
       <p class="merch-brand">${escape(item.brand)}${item.euGearAvailable ? ' · <span class="merch-eu-tag">EU &amp; US</span>' : ''}</p>
@@ -61,7 +62,7 @@ function merchCard(item, locale = DEFAULT_LOCALE) {
       <div class="merch-actions">
         ${gear ? `<a class="library-button merch-retailer merch-gear-btn" data-gear-link href="${escape(gear.url)}" target="_blank" rel="noopener noreferrer">${escape(gear.label)} <span aria-hidden="true">↗</span></a>` : ''}
         <a class="${gear ? 'merch-secondary-button' : 'library-button'} merch-retailer" data-amazon-link href="${escape(listing.url)}" target="_blank"
-          rel="noopener noreferrer">${escape(listing.label)} <span aria-hidden="true">↗</span></a>
+          rel="sponsored noopener">${escape(listing.label)} <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </li>`;
@@ -146,7 +147,7 @@ export function renderMerchandisePage(origin, locale = DEFAULT_LOCALE) {
             <input id="merch-search" type="search" placeholder="e.g. Arthas, Murloc, Forever, SteelSeries, Hoodie..." autocomplete="off">
           </div>
           <label class="merch-region-select">
-            <span>Shopping region (Amazon &amp; Blizzard Gear)</span>
+            <span>Blizzard Gear region (US / EU)</span>
             <select id="merch-region">
               ${Object.values(STORE_REGIONS).map(region => `<option value="${escape(region.code)}"${region.code === defaultRegion ? ' selected' : ''}>${escape(region.label)}</option>`).join('')}
             </select>
@@ -164,7 +165,7 @@ export function renderMerchandisePage(origin, locale = DEFAULT_LOCALE) {
         </fieldset>
       </section>
 
-      <p class="merch-notice" id="merch-notice">${escape(formatTemplate('merch.notice', 'Check Blizzard Gear Store and {store} for current prices, regional shipping, and availability.', { store: amazonName }, locale))}</p>
+      <p class="merch-notice" id="merch-notice">${escape(tr('As an Amazon Associate I earn from qualifying purchases.', locale))} ${escape(formatTemplate('merch.notice', 'Check Blizzard Gear Store and {store} for current prices, regional shipping, and availability.', { store: 'Amazon' }, locale))}</p>
 
       <div id="merch-shelves">
         ${shelves.map(({ id, title: heading, items }) => `<section id="${id}" class="merch-section" data-merch-section="${escape(id)}" aria-labelledby="${id}-title">

@@ -1,5 +1,4 @@
 import { isSupportedLocale, loadLocale, localeFromPath, tr } from './i18n.js';
-import { STORE_REGIONS } from './library-paths.js';
 
 const shareUi = {
   fr: 'Lien sélectionné. Utilisez la commande de copie de votre appareil.',
@@ -48,44 +47,5 @@ if (share) {
       const translated = tr(fallback, locale);
       status.textContent = translated !== fallback ? translated : (shareUi[locale] || fallback);
     }
-  });
-}
-
-const regionSelect = document.querySelector('#book-store-region');
-const amazonLink = document.querySelector('[data-book-amazon-link]');
-if (regionSelect && amazonLink) {
-  const STORAGE_KEY = 'wowcosmos-store-region';
-  const defaultRegion = regionSelect.dataset.defaultRegion || 'uk';
-  const query = amazonLink.dataset.isbn || amazonLink.dataset.title || '';
-
-  function detectRegion() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && STORE_REGIONS[saved]) return saved;
-    } catch { /* ignore */ }
-    if (defaultRegion === 'uk') {
-      const lang = (navigator.language || '').toLowerCase();
-      if (lang === 'en-us') return 'us';
-      if (lang === 'en-ca' || lang === 'fr-ca') return 'ca';
-    }
-    return defaultRegion;
-  }
-
-  function applyBookRegion(code) {
-    const region = STORE_REGIONS[code] || STORE_REGIONS.uk;
-    if (!query) return;
-    const url = new URL(`https://${region.amazonHost}/s`);
-    url.searchParams.set('k', query);
-    amazonLink.href = url.href;
-    amazonLink.innerHTML = `Find on ${region.amazonName} <span aria-hidden="true">↗</span>`;
-  }
-
-  const initial = detectRegion();
-  regionSelect.value = initial;
-  if (initial !== defaultRegion) applyBookRegion(initial);
-  regionSelect.addEventListener('change', () => {
-    const next = regionSelect.value;
-    try { localStorage.setItem(STORAGE_KEY, next); } catch { /* ignore */ }
-    applyBookRegion(next);
   });
 }

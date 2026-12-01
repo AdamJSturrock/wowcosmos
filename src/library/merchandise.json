@@ -674,5 +674,135 @@
     "sourceUrl": "https://steelseries.com/",
     "amazonQuery": "SteelSeries World of Warcraft Alliance Nova Booster Pack",
     "image": "https://media.steelseriescdn.com/thumbs/filer_public/b5/23/b52368cc-34f5-409f-a68c-1c9850d2108b/booster_pack_wow_alliance_d_product.png__540x540_crop-scale_optimize_subsampling-2.png"
+  },
+  {
+    "id": "official-tarot-deck",
+    "title": "World of Warcraft: The Official Tarot Deck and Guidebook",
+    "brand": "Insight Editions",
+    "category": "tabletop",
+    "description": "A 78-card illustrated Warcraft tarot deck with a 128-page companion guidebook in a collector’s box.",
+    "sourceUrl": "https://insighteditions.com/products/world-of-warcraft-the-official-tarot-deck-and-guidebook",
+    "amazonQuery": "World of Warcraft The Official Tarot Deck and Guidebook Insight Editions",
+    "image": "https://cdn.shopify.com/s/files/1/0421/4502/2103/files/87995-128466-cover.jpg?v=1728427072"
+  },
+  {
+    "id": "official-cookbook",
+    "title": "World of Warcraft: The Official Cookbook",
+    "brand": "Insight Editions",
+    "category": "decor",
+    "description": "Over 100 official recipes inspired by Azeroth’s taverns, feasts, and factions.",
+    "sourceUrl": "https://insighteditions.com/products/world-of-warcraft-the-official-cookbook",
+    "amazonQuery": "World of Warcraft The Official Cookbook Chelsea Monroe-Cassel",
+    "image": "https://cdn.shopify.com/s/files/1/0421/4502/2103/products/76193-50600-cover.jpg?v=1598681329"
+  },
+  {
+    "id": "new-flavors-of-azeroth",
+    "title": "World of Warcraft: New Flavors of Azeroth",
+    "brand": "Insight Editions",
+    "category": "decor",
+    "description": "The official follow-up cookbook featuring recipes from Pandaria, Kul Tiras, Zandalar, and beyond.",
+    "sourceUrl": "https://insighteditions.com/products/world-of-warcraft-new-flavors-of-azeroth-160",
+    "amazonQuery": "World of Warcraft New Flavors of Azeroth Official Cookbook",
+    "image": "https://cdn.shopify.com/s/files/1/0421/4502/2103/files/83179-115575-cover.jpg?v=1699061243"
+  },
+  {
+    "id": "alliance-hardcover-journal",
+    "title": "World of Warcraft Alliance Hardcover Ruled Journal",
+    "brand": "Insight Editions",
+    "category": "accessories",
+    "description": "An embossed Alliance crest hardcover journal with ruled pages for campaign notes and lore.",
+    "sourceUrl": "https://insighteditions.com/products/world-of-warcraft-174-alliance-hardcover-ruled-journal-large",
+    "amazonQuery": "World of Warcraft Alliance Hardcover Ruled Journal Insight Editions",
+    "image": "https://cdn.shopify.com/s/files/1/0421/4502/2103/products/74115-38924-cover.jpg?v=1598677537"
+  },
+  {
+    "id": "horde-wood-model",
+    "title": "Incredibuilds: World of Warcraft Horde 3D Wood Model",
+    "brand": "Insight Editions",
+    "category": "decor",
+    "description": "A buildable laser-cut 3D wood model of the Horde crest accompanied by a collectible poster.",
+    "sourceUrl": "https://insighteditions.com/products/incredibuilds-world-of-warcraft-horde-3d-wood-model-and-poster",
+    "amazonQuery": "Incredibuilds World of Warcraft Horde 3D Wood Model and Poster",
+    "image": "https://cdn.shopify.com/s/files/1/0421/4502/2103/products/76472-61971-cover.jpg?v=1598682187"
+  },
+  {
+    "id": "youtooz-classic-cover",
+    "title": "World of Warcraft: Classic Cover Collectible",
+    "brand": "Youtooz",
+    "category": "figures",
+    "description": "A stylized Youtooz vinyl diorama recreating the iconic original World of Warcraft box art.",
+    "sourceUrl": "https://youtooz.com/products/world-of-warcraft-classic-cover",
+    "amazonQuery": "Youtooz World of Warcraft Classic Cover Vinyl Figure",
+    "image": "https://cdn.shopify.com/s/files/1/0160/2840/1712/files/204m4i525g.png?v=1793392759"
+  },
+  {
+    "id": "youtooz-nozdormu",
+    "title": "Nozdormu Dragon Form Vinyl Figure",
+    "brand": "Youtooz",
+    "category": "figures",
+    "description": "The Bronze Dragon Aspect sculpted in full dragon form by Youtooz.",
+    "sourceUrl": "https://youtooz.com/products/nozdormu-dragon-form",
+    "amazonQuery": "Youtooz World of Warcraft Nozdormu Dragon Form Figure",
+    "image": "https://cdn.shopify.com/s/files/1/0160/2840/1712/files/5j5t291d76.png?v=1762201523"
+  },
+  {
+    "id": "youtooz-legion-alleria",
+    "title": "Legion Alleria Vinyl Figure",
+    "brand": "Youtooz",
+    "category": "figures",
+    "description": "Alleria Windrunner sculpted in her Legion ranger armour with her bow drawn.",
+    "sourceUrl": "https://youtooz.com/products/legion-alleria",
+    "amazonQuery": "Youtooz World of Warcraft Legion Alleria Vinyl Figure",
+    "image": "https://cdn.shopify.com/s/files/1/0160/2840/1712/files/412s2q7j6n.png?v=1762367184"
+  },
+  {
+    "id": "youtooz-proto-drake-plush",
+    "title": "Proto-Drake 9\" Plush",
+    "brand": "Youtooz",
+    "category": "plush",
+    "description": "A 9-inch soft plush of Northrend’s iconic Proto-Drake mount from Youtooz.",
+    "sourceUrl": "https://youtooz.com/products/proto-drake-plush-9-inch",
+    "amazonQuery": "Youtooz World of Warcraft Proto-Drake 9 inch Plush",
+    "image": "https://cdn.shopify.com/s/files/1/0160/2840/1712/files/3a5a457s6b.png?v=1762290206"
+  },
+  {
+    "id": "youtooz-deathwing-pin",
+    "title": "Deathwing Enamel Pin",
+    "brand": "Youtooz",
+    "category": "plush",
+    "description": "A collectible enamel pin depicting Deathwing the Destroyer breaking across Azeroth.",
+    "sourceUrl": "https://youtooz.com/products/deathwing-pin",
+    "amazonQuery": "Youtooz World of Warcraft Deathwing Enamel Pin",
+    "image": "https://cdn.shopify.com/s/files/1/0160/2840/1712/files/3d5j5s7f4e.png?v=1762290969"
+  },
+  {
+    "id": "dnd-wow-miniatures-set-1",
+    "title": "D&D x World of Warcraft Miniatures Set 1",
+    "brand": "Galleon Games",
+    "category": "tabletop",
+    "description": "Official tabletop miniatures for running World of Warcraft encounters in Dungeons & Dragons.",
+    "sourceUrl": "https://galleongames.co.uk/products/dungeons-dragons-x-world-of-warcraft-miniatures-set-1",
+    "amazonQuery": "Dungeons and Dragons World of Warcraft Miniatures Set 1",
+    "image": "https://cdn.shopify.com/s/files/1/0417/9964/7393/files/ww1.jpg?v=1795093339"
+  },
+  {
+    "id": "dnd-wow-icecrown-map-pack",
+    "title": "D&D x World of Warcraft: Icecrown Citadel Map Pack",
+    "brand": "Galleon Games",
+    "category": "tabletop",
+    "description": "Battle maps of Icecrown Citadel designed for Dungeons & Dragons tabletop campaigns.",
+    "sourceUrl": "https://galleongames.co.uk/products/dungeons-dragons-rpg-world-of-warcraft-icecrown-citadel-adventure-map-pack",
+    "amazonQuery": "Dungeons and Dragons World of Warcraft Icecrown Citadel Adventure Map Pack",
+    "image": "https://cdn.shopify.com/s/files/1/0417/9964/7393/files/ice.jpg?v=1795093766"
+  },
+  {
+    "id": "dnd-wow-dm-screen",
+    "title": "D&D x World of Warcraft Dungeon Master’s Screen",
+    "brand": "Galleon Games",
+    "category": "tabletop",
+    "description": "An illustrated Dungeon Master’s screen with Azeroth reference tables for tabletop sessions.",
+    "sourceUrl": "https://galleongames.co.uk/products/dungeons-dragons-rpg-world-of-warcraft-dungeon-masters-screen",
+    "amazonQuery": "Dungeons and Dragons World of Warcraft Dungeon Master Screen",
+    "image": "https://cdn.shopify.com/s/files/1/0417/9964/7393/files/screen_73e980ae-9ec9-4a04-816f-1d34e89eb3ea.jpg?v=1795093660"
   }
 ]

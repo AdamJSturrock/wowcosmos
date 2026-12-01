@@ -1,10 +1,12 @@
 import { DEFAULT_LOCALE, localeMeta, localizePath, t } from './i18n.js';
 
 export const atlasRootPath = '/atlas/';
+export const toursPath = '/tours/';
 export const libraryPath = '/library/';
 export const videosPath = '/videos/';
 export const merchandisePath = '/merchandise/';
 export const communityPath = '/community/';
+export const tourPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${toursPath}${id}/`, locale);
 export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${libraryPath}${id}/`, locale);
 
 export const STORE_REGIONS = {
@@ -44,29 +46,61 @@ function resolveTemplate(key, fallback, vars, locale) {
   ));
 }
 
+export const AMAZON_ASSOCIATE_TAG = 'wowcosmos-20';
+export const AMAZON_GLOBAL_HOST = 'www.amazon.com';
+export const AMAZON_STORE_NAME = 'Amazon';
+
 export function amazonStoreLink(amazonUrl, query, locale = DEFAULT_LOCALE) {
-  const { amazonHost, amazonName } = localeMeta(locale);
-  if (!locale || locale === DEFAULT_LOCALE) {
-    if (amazonUrl) return { url: amazonUrl, label: `View on ${amazonName}` };
-    if (!query) return undefined;
-    const url = new URL(`https://${amazonHost}/s`);
-    url.searchParams.set('k', query);
-    return { url: url.href, label: `Find on ${amazonName}` };
-  }
-  if (query) {
-    const url = new URL(`https://${amazonHost}/s`);
-    url.searchParams.set('k', query);
-    return { url: url.href, label: resolveTemplate('amazon.find', 'Find on {store}', { store: amazonName }, locale) };
-  }
   if (amazonUrl) {
     const url = new URL(amazonUrl);
-    if (url.hostname === 'www.amazon.co.uk') url.hostname = amazonHost;
-    return { url: url.href, label: resolveTemplate('amazon.view', 'View on {store}', { store: amazonName }, locale) };
+    url.hostname = AMAZON_GLOBAL_HOST;
+    url.searchParams.set('tag', AMAZON_ASSOCIATE_TAG);
+    const label = !locale || locale === DEFAULT_LOCALE
+      ? `View on ${AMAZON_STORE_NAME}`
+      : resolveTemplate('amazon.view', 'View on {store}', { store: AMAZON_STORE_NAME }, locale);
+    return { url: url.href, label };
   }
-  return undefined;
+  if (!query) return undefined;
+  const url = new URL(`https://${AMAZON_GLOBAL_HOST}/s`);
+  url.searchParams.set('k', query);
+  url.searchParams.set('tag', AMAZON_ASSOCIATE_TAG);
+  const label = !locale || locale === DEFAULT_LOCALE
+    ? `Find on ${AMAZON_STORE_NAME}`
+    : resolveTemplate('amazon.find', 'Find on {store}', { store: AMAZON_STORE_NAME }, locale);
+  return { url: url.href, label };
 }
 
 export function amazonListing(book, locale = DEFAULT_LOCALE) {
   const { amazonUrl, isbn13, isbn10 } = book.edition;
   return amazonStoreLink(amazonUrl, isbn13 || isbn10, locale);
+}
+
+const AUDIBLE_EXTRA_IDS = new Set([
+  'crossroads-the-war-within-anthology',
+  'folk-and-fairy-tales-of-azeroth',
+  'the-voices-within',
+  'warcraft-durotan',
+  'warcraft-the-official-movie-novelization',
+]);
+
+export function audibleListing(book, locale = DEFAULT_LOCALE) {
+  const { audibleUrl } = book.edition || {};
+  const eligible = Boolean(audibleUrl) || book.category === 'Novel' || AUDIBLE_EXTRA_IDS.has(book.id);
+  if (!eligible) return undefined;
+  const label = !locale || locale === DEFAULT_LOCALE
+    ? 'Listen on Audible'
+    : resolveTemplate('audible.listen', 'Listen on Audible', {}, locale);
+  if (audibleUrl) {
+    const url = new URL(audibleUrl);
+    url.hostname = AMAZON_GLOBAL_HOST;
+    url.searchParams.set('tag', AMAZON_ASSOCIATE_TAG);
+    return { url: url.href, label };
+  }
+  const hasWarcraft = /warcraft|azeroth/i.test(book.title);
+  const query = hasWarcraft ? book.title : `${book.title} World of Warcraft`;
+  const url = new URL(`https://${AMAZON_GLOBAL_HOST}/s`);
+  url.searchParams.set('k', query);
+  url.searchParams.set('i', 'audible');
+  url.searchParams.set('tag', AMAZON_ASSOCIATE_TAG);
+  return { url: url.href, label };
 }

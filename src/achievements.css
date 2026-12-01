@@ -95,78 +95,230 @@
   color: #a9d0ff;
 }
 
-/* ── Achievements Modal Dialog ───────────────────────────────────────────── */
+/* ── Shared Painted WoW Icon Socket & 3D Shield ──────────────────────────── */
+.ach-icon-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  padding: 2px;
+  border: 1.5px solid rgba(154, 142, 168, 0.42);
+  background: linear-gradient(155deg, #4b4459, #1f1b28 60%, #120f1a);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.72),
+    0 4px 12px rgba(0, 0, 0, 0.52);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ach-icon-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 248, 220, 0.24) 0%, rgba(255, 248, 220, 0.04) 36%, transparent 56%, rgba(0, 0, 0, 0.28) 100%);
+  pointer-events: none;
+}
+
+.ach-icon-frame--earned {
+  border-color: #ebc36b;
+  background: linear-gradient(155deg, #fae094 0%, #b07a24 45%, #51320c 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 249, 219, 0.55),
+    inset 0 -2px 5px rgba(32, 16, 4, 0.8),
+    0 4px 16px rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(235, 195, 107, 0.26);
+}
+
+.ach-icon-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 7px;
+  transition: filter 0.2s ease, transform 0.24s ease;
+}
+
+.ach-card:not(.is-earned) .ach-icon-img {
+  filter: saturate(0.42) brightness(0.72);
+}
+
+.ach-card:not(.is-earned):hover .ach-icon-img {
+  filter: saturate(0.85) brightness(0.95);
+}
+
+.ach-shield {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 56px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.72));
+}
+
+.ach-shield-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ach-shield.is-earned {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 12px rgba(235, 190, 88, 0.28));
+}
+
+.ach-shield-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 4px;
+  font: 800 14px/1 var(--sans);
+  color: #b8b0c6;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-shield.is-earned .ach-shield-value {
+  color: #fff6da;
+  text-shadow: 0 1px 3px rgba(24, 10, 0, 0.98), 0 0 8px rgba(255, 224, 140, 0.42);
+}
+
+/* ── Achievements Modal Dialog (AAA Warcraft Tome) ───────────────────────── */
 .achievements-dialog {
-  --ach-gold: #e7c270;
-  --ach-gold-soft: rgba(231, 194, 112, 0.25);
-  --ach-bg: #14121d;
-  --ach-surface: #1b1826;
-  --ach-surface-earned: #231e2c;
-  --ach-border: rgba(212, 182, 120, 0.26);
-  --ach-text: #f3ecdc;
+  --ach-gold: #edc772;
+  --ach-gold-bright: #ffe6a3;
+  --ach-gold-soft: rgba(237, 199, 114, 0.26);
+  --ach-bg: #12101a;
+  --ach-surface: #191624;
+  --ach-surface-earned: #221c2a;
+  --ach-border: rgba(218, 184, 114, 0.3);
+  --ach-text: #f5eedf;
   --ach-muted: #b7aec2;
-  --ach-green: #72d694;
+  --ach-green: #72dc97;
   box-sizing: border-box;
-  width: min(920px, calc(100% - 32px));
+  width: min(940px, calc(100% - 32px));
   max-width: none;
   max-height: calc(100dvh - 36px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0;
-  border: 1px solid rgba(224, 188, 114, 0.42);
+  border: 1.5px solid rgba(234, 195, 112, 0.56);
   border-radius: 16px;
-  background: radial-gradient(ellipse at 82% 8%, #2c2338, #16131f 48%, #12101a 100%);
-  box-shadow: 0 28px 96px rgba(4, 3, 10, 0.85), 0 0 42px rgba(216, 173, 88, 0.14), inset 0 0 0 1px rgba(255, 228, 166, 0.08);
+  background:
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(168, 120, 44, 0.16), transparent 64%),
+    radial-gradient(ellipse at 86% 6%, #2b2138, #151220 48%, #0f0d17 100%);
+  box-shadow:
+    0 32px 110px rgba(2, 1, 8, 0.92),
+    0 0 0 1px rgba(18, 12, 8, 0.95),
+    0 0 0 3px rgba(180, 140, 64, 0.24),
+    0 0 54px rgba(220, 174, 82, 0.16),
+    inset 0 1px 0 rgba(255, 236, 182, 0.28);
   color: var(--ach-text);
   scrollbar-color: var(--chrome-scroll) var(--ach-bg);
   scrollbar-width: thin;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.26s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .achievements-dialog {
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.achievements-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(16px) scale(0.96);
+    }
+  }
 }
 
 .achievements-dialog::backdrop {
-  background: rgba(7, 6, 14, 0.82);
-  backdrop-filter: blur(5px);
+  background: rgba(5, 4, 12, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.26s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.achievements-dialog[open]:where(:not([data-closing]))::backdrop {
+  background: rgba(5, 4, 12, 0.84);
+  backdrop-filter: blur(6px);
+
+  @starting-style {
+    background: rgba(5, 4, 12, 0);
+    backdrop-filter: blur(0px);
+  }
 }
 
 .ach-hero {
   position: sticky;
   top: 0;
-  z-index: 2;
-  padding: 22px 26px 0;
-  border-bottom: 1px solid var(--ach-border);
-  background: linear-gradient(180deg, #1d1828 0%, #171321 100%);
+  z-index: 3;
+  padding: 20px 26px 0;
+  border-bottom: 1px solid rgba(234, 195, 112, 0.34);
+  background:
+    radial-gradient(ellipse 65% 120% at 14% 18%, rgba(212, 160, 62, 0.16), transparent 62%),
+    linear-gradient(180deg, #211a2c 0%, #161221 100%);
+  box-shadow: 0 10px 28px rgba(4, 3, 10, 0.45);
 }
 
 .ach-hero-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .ach-crest {
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
-  border: 1px solid rgba(235, 198, 117, 0.55);
-  border-radius: 12px;
-  background: linear-gradient(155deg, #523b18, #281d12);
-  color: var(--ach-gold);
-  box-shadow: inset 0 0 14px rgba(255, 214, 128, 0.18);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 16px rgba(235, 190, 92, 0.25));
 }
 
-.ach-crest svg {
-  width: 32px;
-  height: 32px;
-  opacity: 0.35;
+.ach-crest-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .ach-crest-points {
   position: absolute;
-  font: 700 14px/1 var(--sans);
-  color: #fff5d6;
-  text-shadow: 0 1px 4px #000;
+  bottom: 11px;
+  min-width: 34px;
+  padding: 2px 7px;
+  border: 1px solid #f7dc8e;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4b3110 0%, #241506 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 238, 184, 0.45);
+  text-align: center;
+  font: 800 12px/1.15 var(--sans);
+  color: #fff7dc;
+  text-shadow: 0 1px 2px #000;
   font-variant-numeric: tabular-nums;
 }
 
@@ -175,77 +327,110 @@
   flex: 1;
 }
 
+.ach-hero-kicker {
+  margin: 0 0 2px;
+  font: 700 10px/1.2 var(--sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ach-gold);
+}
+
 .ach-hero-copy h2 {
   margin: 0;
-  font: 600 clamp(20px, 2.4vw, 28px)/1.15 var(--title);
-  color: #fbf3e1;
+  font: 600 clamp(22px, 2.5vw, 30px)/1.1 var(--title);
+  color: #fff4d8;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
 }
 
 .ach-hero-meta {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
-  color: var(--ach-muted);
+  color: #d2c8dc;
+  font-variant-numeric: tabular-nums;
 }
 
 .ach-close {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--ach-border);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(234, 195, 112, 0.4);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
   color: var(--ach-text);
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1;
   cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
 .ach-close:hover,
 .ach-close:focus-visible {
-  border-color: var(--ach-gold);
-  background: rgba(231, 194, 112, 0.14);
+  border-color: var(--ach-gold-bright);
+  background: rgba(237, 199, 114, 0.2);
+  color: #fff8e2;
 }
 
+/* Beveled Warcraft XP-style overall progress bar */
 .ach-overall-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 14px;
 }
 
-.ach-overall-bar progress {
+.ach-overall-track {
+  position: relative;
   flex: 1;
-  height: 8px;
-  border: 1px solid rgba(231, 194, 112, 0.3);
+  display: flex;
+  align-items: center;
+}
+
+.ach-overall-bar progress {
+  width: 100%;
+  height: 11px;
+  border: 1px solid rgba(234, 195, 112, 0.48);
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.07);
+  background: #0d0b14;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 232, 168, 0.15);
   overflow: hidden;
   appearance: none;
 }
 
 .ach-overall-bar progress::-webkit-progress-bar {
-  background: rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #0b0912, #181424);
 }
 
 .ach-overall-bar progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #b88a32, #f2cf78);
+  background: linear-gradient(90deg, #9c6a1f 0%, #e4b54c 55%, #ffe494 100%);
   border-radius: 99px;
+  box-shadow: inset 0 1px 1px rgba(255, 252, 230, 0.7), 0 0 12px rgba(242, 200, 102, 0.55);
 }
 
 .ach-overall-bar progress::-moz-progress-bar {
-  background: linear-gradient(90deg, #b88a32, #f2cf78);
+  background: linear-gradient(90deg, #9c6a1f 0%, #e4b54c 55%, #ffe494 100%);
   border-radius: 99px;
 }
 
+.ach-overall-gloss {
+  position: absolute;
+  inset: 2px 4px auto;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
+  pointer-events: none;
+}
+
 .ach-overall-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ach-gold);
+  min-width: 36px;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ach-gold-bright);
   font-variant-numeric: tabular-nums;
 }
 
-/* Single-row scrollable tablist */
+/* Single-row scrollable gilded tablist */
 .ach-tablist-wrap {
   margin-top: 14px;
   margin-inline: -26px;
@@ -266,35 +451,64 @@
 
 .ach-tablist [role="tab"] {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   flex: none;
   scroll-snap-align: start;
   padding: 10px 14px 12px;
   border: 0;
+  border-radius: 8px 8px 0 0;
   background: transparent;
   color: var(--ach-muted);
   font: 600 13px/1.2 var(--sans);
   cursor: pointer;
   white-space: nowrap;
+  transition: color 0.16s ease, background-color 0.16s ease;
 }
 
 .ach-tablist [role="tab"]:hover {
   color: var(--ach-text);
+  background: rgba(237, 199, 114, 0.06);
 }
 
 .ach-tablist [role="tab"][aria-selected="true"] {
-  color: var(--ach-gold);
+  color: var(--ach-gold-bright);
+  background: linear-gradient(180deg, rgba(237, 199, 114, 0.14), rgba(237, 199, 114, 0.03));
 }
 
 .ach-tablist [role="tab"][aria-selected="true"]::after {
   content: '';
   position: absolute;
   inset: auto 8px 0;
-  border-block-end: 3px solid var(--ach-gold);
-  border-radius: 2px 2px 0 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #b88227, #ffe597, #b88227);
+  box-shadow: 0 0 10px rgba(247, 212, 122, 0.65);
+}
+
+.ach-tab-count {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ach-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-tablist [role="tab"][aria-selected="true"] .ach-tab-count {
+  background: rgba(237, 199, 114, 0.22);
+  color: #fff2c9;
+}
+
+.ach-tab-count.is-complete {
+  background: rgba(114, 220, 151, 0.2);
+  color: #9bf2b9;
 }
 
 .ach-body {
-  padding: 20px 26px 24px;
+  padding: 22px 26px 26px;
 }
 
 .ach-toolbar {
@@ -316,16 +530,23 @@
   padding: 6px 12px;
   border: 1px solid var(--ach-border);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
   color: var(--ach-text);
   font: 600 12px/1.2 var(--sans);
   cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.ach-filters button:hover,
+.ach-button:hover {
+  border-color: rgba(237, 199, 114, 0.62);
 }
 
 .ach-filters button[aria-pressed="true"] {
   border-color: var(--ach-gold);
-  background: rgba(231, 194, 112, 0.16);
-  color: #fff4d2;
+  background: linear-gradient(180deg, rgba(237, 199, 114, 0.24), rgba(164, 114, 34, 0.18));
+  color: #fff5d4;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.32);
 }
 
 .ach-open-collection {
@@ -342,41 +563,71 @@
 /* ── Summary View ────────────────────────────────────────────────────────── */
 .ach-summary {
   display: grid;
-  gap: 20px;
+  gap: 22px;
 }
 
 .ach-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
 }
 
 .ach-stat {
-  padding: 14px 16px;
-  border: 1px solid var(--ach-border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid rgba(224, 190, 122, 0.28);
   border-radius: 12px;
-  background: var(--ach-surface);
+  background: linear-gradient(160deg, #221c30 0%, #171322 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 235, 184, 0.14), 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+.ach-stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  padding: 1.5px;
+  border: 1px solid rgba(235, 195, 110, 0.5);
+  background: linear-gradient(155deg, #b8842c, #4b310d);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ach-stat-copy {
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .ach-stat strong {
-  font: 700 22px/1.1 var(--title);
-  color: var(--ach-gold);
+  font: 700 21px/1.1 var(--title);
+  color: var(--ach-gold-bright);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
   font-variant-numeric: tabular-nums;
 }
 
 .ach-stat span {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ach-muted);
 }
 
 .ach-section h3 {
-  margin: 0 0 10px;
-  font: 600 13px/1.2 var(--sans);
-  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 11px;
+  font: 700 11.5px/1.2 var(--sans);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ach-muted);
+  color: #d7c39c;
+}
+
+.ach-section h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(231, 194, 112, 0.34), transparent);
 }
 
 .ach-titles-list {
@@ -386,80 +637,143 @@
 }
 
 .ach-title-pill {
-  padding: 5px 11px;
-  border: 1px solid rgba(231, 194, 112, 0.45);
+  padding: 5px 12px;
+  border: 1px solid rgba(242, 204, 118, 0.55);
   border-radius: 99px;
-  background: rgba(231, 194, 112, 0.12);
-  color: #ffe9b0;
+  background: linear-gradient(180deg, rgba(237, 199, 114, 0.2), rgba(140, 96, 28, 0.18));
+  box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.3);
+  color: #ffedb8;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .ach-cat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-  gap: 10px;
+  gap: 11px;
 }
 
 .ach-cat-tile {
   display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--ach-border);
-  border-radius: 11px;
-  background: var(--ach-surface);
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid rgba(218, 184, 114, 0.26);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #211b2e 0%, #161220 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.1), 0 6px 18px rgba(0, 0, 0, 0.28);
   color: var(--ach-text);
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
 
 .ach-cat-tile:hover,
 .ach-cat-tile:focus-visible {
   border-color: var(--ach-gold);
-  background: #231e2f;
+  background: linear-gradient(160deg, #2a223a 0%, #1b1627 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ach-cat-tile:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.ach-cat-tile.is-complete {
+  border-color: rgba(114, 220, 151, 0.45);
+}
+
+.ach-cat-tile-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ach-cat-tile-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  padding: 1px;
+  border: 1px solid rgba(235, 195, 110, 0.42);
+  background: #2b2116;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .ach-cat-tile-head {
   display: flex;
+  flex: 1;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
   font-size: 13px;
 }
 
 .ach-cat-tile-head span {
   color: var(--ach-gold);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Achievement Cards ───────────────────────────────────────────────────── */
+/* ── Achievement Cards (AAA Warcraft Plaques) ────────────────────────────── */
 .ach-list {
   display: grid;
-  gap: 10px;
+  gap: 11px;
 }
 
 .ach-card {
-  border: 1px solid rgba(190, 175, 205, 0.2);
-  border-radius: 12px;
-  background: var(--ach-surface);
+  position: relative;
+  border: 1px solid rgba(182, 168, 198, 0.22);
+  border-radius: 13px;
+  background: linear-gradient(160deg, #1d1928 0%, #14111d 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 20px rgba(0, 0, 0, 0.34);
   overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ach-card.is-earned {
-  border-color: rgba(231, 194, 112, 0.5);
-  background: linear-gradient(135deg, rgba(84, 62, 28, 0.26), var(--ach-surface-earned) 52%);
+  border-color: rgba(235, 194, 108, 0.56);
+  background:
+    radial-gradient(ellipse 60% 100% at 8% 0%, rgba(210, 152, 54, 0.22), transparent 62%),
+    linear-gradient(155deg, #2a2130 0%, #1c1724 54%, #16121e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 182, 0.26),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.42);
+}
+
+.ach-card.is-earned::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 34%, rgba(255, 240, 192, 0.09) 48%, rgba(255, 244, 210, 0.16) 51%, transparent 64%);
+  transform: translateX(-110%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ach-card.is-earned:hover::before {
+    transform: translateX(110%);
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 .ach-card.is-meta.is-earned {
-  border-color: rgba(247, 211, 120, 0.78);
-  box-shadow: 0 0 24px rgba(231, 194, 112, 0.14);
+  border-color: rgba(250, 214, 122, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 196, 0.4),
+    0 10px 30px rgba(0, 0, 0, 0.48),
+    0 0 26px rgba(235, 194, 108, 0.2);
 }
 
 .ach-card-main {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 14px;
-  padding: 13px 15px;
+  gap: 15px;
+  padding: 13px 16px;
 }
 
 .ach-card-main[role="button"] {
@@ -467,24 +781,12 @@
 }
 
 .ach-card-main[role="button"]:hover {
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 236, 186, 0.035);
 }
 
 .ach-card-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  border: 1px solid rgba(190, 175, 205, 0.24);
-  background: rgba(15, 13, 22, 0.7);
-  color: #9e93ad;
-}
-
-.ach-card.is-earned .ach-card-icon {
-  border-color: rgba(235, 198, 117, 0.65);
-  background: linear-gradient(145deg, #4b3618, #241910);
-  color: #f6d584;
 }
 
 .ach-card-copy {
@@ -500,29 +802,30 @@
 
 .ach-card-head h3 {
   margin: 0;
-  font: 600 15px/1.25 var(--title);
+  font: 600 15.5px/1.25 var(--title);
   color: #f4eee1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 
 .ach-card.is-earned .ach-card-head h3 {
-  color: #ffe8ad;
+  color: #ffe9ad;
 }
 
 .ach-title-tag {
-  padding: 2px 7px;
-  border: 1px solid rgba(231, 194, 112, 0.4);
+  padding: 2px 8px;
+  border: 1px solid rgba(240, 200, 114, 0.48);
   border-radius: 99px;
-  background: rgba(231, 194, 112, 0.12);
-  color: #f0cf80;
+  background: linear-gradient(180deg, rgba(237, 199, 114, 0.2), rgba(146, 98, 26, 0.16));
+  color: #f8da8c;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .ach-card-desc {
-  margin: 3px 0 8px;
+  margin: 4px 0 8px;
   font-size: 13px;
-  line-height: 1.4;
-  color: var(--ach-muted);
+  line-height: 1.42;
+  color: #c2b8ce;
 }
 
 .ach-card-progress-row {
@@ -534,9 +837,11 @@
 .ach-mini-bar {
   flex: 1;
   max-width: 240px;
-  height: 6px;
+  height: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.09);
+  background: #0d0b14;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75);
   overflow: hidden;
 }
 
@@ -544,7 +849,8 @@
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #4a9d68, var(--ach-green));
+  background: linear-gradient(90deg, #3c9b62, #76e39d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .ach-count {
@@ -554,9 +860,22 @@
 }
 
 .ach-earned-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--ach-green);
+}
+
+.ach-earned-check {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(114, 220, 151, 0.18);
+  font-size: 10px;
 }
 
 .ach-expand-hint {
@@ -565,34 +884,21 @@
   color: var(--ach-muted);
 }
 
-.ach-shield {
+.ach-card-shield {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 44px;
-  clip-path: polygon(50% 0%, 100% 18%, 92% 76%, 50% 100%, 8% 76%, 0% 18%);
-  background: linear-gradient(180deg, #3a3444, #221e2a);
-  color: #a99eb8;
-  font: 700 13px/1 var(--sans);
-  font-variant-numeric: tabular-nums;
-}
-
-.ach-card.is-earned .ach-shield {
-  background: linear-gradient(180deg, #d7a645, #845919);
-  color: #fff8e2;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 
 /* Criteria checklist */
 .ach-criteria {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 6px 14px;
+  gap: 7px 14px;
   list-style: none;
   margin: 0;
-  padding: 12px 16px 14px 72px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(10, 9, 16, 0.45);
+  padding: 13px 18px 15px 82px;
+  border-top: 1px solid rgba(235, 195, 110, 0.16);
+  background: linear-gradient(180deg, rgba(9, 8, 15, 0.62), rgba(14, 11, 22, 0.52));
   font-size: 12.5px;
 }
 
@@ -621,7 +927,7 @@
   text-align: left;
   cursor: pointer;
   text-decoration: underline;
-  text-decoration-color: rgba(231, 194, 112, 0.35);
+  text-decoration-color: rgba(231, 194, 112, 0.38);
   text-underline-offset: 2px;
 }
 
@@ -645,7 +951,7 @@
   gap: 10px;
   padding: 14px 26px 18px;
   border-top: 1px solid var(--ach-border);
-  background: rgba(12, 10, 18, 0.65);
+  background: rgba(11, 9, 17, 0.78);
 }
 
 .ach-reset-confirm {
@@ -672,10 +978,10 @@
   background: rgba(160, 42, 38, 0.45);
 }
 
-/* ── WoW Achievement Earned Toast (popover="manual") ────────────────────── */
+/* ── AAA WoW Achievement Earned Banner Toast (popover="manual") ─────────── */
 .ach-toast-region {
   position: fixed;
-  inset: auto 0 24px;
+  inset: auto 0 28px;
   z-index: 60;
   display: flex;
   justify-content: center;
@@ -686,52 +992,197 @@
 .ach-toast {
   pointer-events: auto;
   position: fixed;
-  inset: auto auto 24px 50%;
-  transform: translateX(-50%);
+  inset: auto auto 28px 50%;
   margin: 0;
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   align-items: center;
-  gap: 12px;
-  width: min(440px, calc(100vw - 32px));
-  padding: 11px 14px;
-  border: 1.5px solid #e6be6a;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #2d2214 0%, #1c1724 55%, #16121e 100%);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78), 0 0 28px rgba(230, 190, 106, 0.24);
+  gap: 14px;
+  width: min(472px, calc(100vw - 28px));
+  padding: 12px 14px 12px 13px;
+  border: 1.5px solid #ecc46c;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 65% 130% at 14% 50%, rgba(220, 162, 58, 0.28), transparent 64%),
+    radial-gradient(ellipse 50% 100% at 88% 50%, rgba(202, 142, 42, 0.2), transparent 60%),
+    linear-gradient(180deg, #332519 0%, #201822 44%, #15101b 100%);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.88),
+    0 0 0 2px rgba(18, 12, 8, 0.94),
+    0 0 0 3.5px rgba(188, 140, 56, 0.56),
+    0 0 40px rgba(235, 190, 92, 0.3),
+    inset 0 1px 0 rgba(255, 244, 200, 0.45),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.65);
   color: #fdf4df;
-  opacity: 1;
-  transition: opacity 0.26s ease, transform 0.26s ease;
+  overflow: hidden;
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.36s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   transition-behavior: allow-discrete;
 }
 
-.ach-toast--meta {
-  border-color: #f7d983;
-  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.82), 0 0 38px rgba(247, 217, 131, 0.35);
+@media (prefers-reduced-motion: no-preference) {
+  .ach-toast {
+    transform: translate(-50%, 22px) scale(0.93);
+  }
 }
 
-@starting-style {
-  .ach-toast {
+.ach-toast:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+  opacity: 1;
+  transform: translate(-50%, 0);
+
+  @starting-style {
     opacity: 0;
-    transform: translate(-50%, 14px);
+    transform: translate(-50%, 24px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate(-50%, 0) scale(1);
+    transition-duration: 0.48s;
+    transition-timing-function: cubic-bezier(0.22, 1.24, 0.36, 1);
+
+    @starting-style {
+      transform: translate(-50%, 28px) scale(0.88);
+    }
+  }
+}
+
+.ach-toast[data-closing] {
+  opacity: 0;
+  transition-duration: 0.28s;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate(-50%, 16px) scale(0.94);
+  }
+}
+
+.ach-toast--meta {
+  border-color: #ffe28c;
+  background:
+    radial-gradient(ellipse 70% 130% at 14% 50%, rgba(248, 194, 78, 0.36), transparent 64%),
+    radial-gradient(ellipse 60% 110% at 88% 50%, rgba(235, 174, 62, 0.28), transparent 62%),
+    linear-gradient(180deg, #3f2c16 0%, #241925 46%, #16101d 100%);
+  box-shadow:
+    0 26px 72px rgba(0, 0, 0, 0.9),
+    0 0 0 2px rgba(24, 15, 6, 0.96),
+    0 0 0 4px rgba(244, 198, 92, 0.72),
+    0 0 54px rgba(248, 206, 102, 0.44),
+    inset 0 1px 0 rgba(255, 249, 214, 0.65),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.7);
+}
+
+/* Ornate Warcraft corner brackets */
+.ach-toast-corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-color: #ffe396;
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.ach-toast-corner--tl { top: 4px; left: 4px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+.ach-toast-corner--tr { top: 4px; right: 4px; border-width: 2px 2px 0 0; border-radius: 0 4px 0 0; }
+.ach-toast-corner--bl { bottom: 4px; left: 4px; border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; }
+.ach-toast-corner--br { bottom: 4px; right: 4px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+/* Diagonal metallic sheen/gloss sweep across the toast */
+.ach-toast-sheen {
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(
+    108deg,
+    transparent 34%,
+    rgba(255, 240, 190, 0.08) 43%,
+    rgba(255, 250, 224, 0.52) 49.5%,
+    rgba(255, 224, 142, 0.16) 55%,
+    transparent 65%
+  );
+  transform: translateX(-115%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ach-toast:is(:popover-open, .\:popover-open):where(:not([data-closing])) .ach-toast-sheen {
+    animation: ach-sheen-sweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s 1 both;
+  }
+
+  .ach-toast--meta:is(:popover-open, .\:popover-open):where(:not([data-closing])) .ach-toast-sheen {
+    animation: ach-sheen-sweep 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.16s 1 both;
+  }
+}
+
+@keyframes ach-sheen-sweep {
+  0% {
+    transform: translateX(-105%);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(105%);
+    opacity: 0;
   }
 }
 
 .ach-toast-icon {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
-  border: 1px solid rgba(242, 207, 128, 0.65);
-  background: linear-gradient(145deg, #543d1a, #261b10);
-  color: #f7d887;
+  z-index: 1;
+}
+
+.ach-toast-icon .ach-icon-frame {
+  width: 54px;
+  height: 54px;
+}
+
+/* Golden radial arrival burst behind the icon */
+.ach-toast-burst {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 132, 0.85) 0%, rgba(235, 178, 66, 0.36) 44%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ach-toast:is(:popover-open, .\:popover-open):where(:not([data-closing])) .ach-toast-burst {
+    animation: ach-icon-burst 0.95s ease-out 0.08s 1 both;
+  }
+}
+
+@keyframes ach-icon-burst {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  26% {
+    transform: scale(1.1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
 }
 
 .ach-toast-body {
+  position: relative;
+  z-index: 1;
   display: grid;
-  gap: 2px;
-  padding: 0;
+  gap: 3px;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -741,50 +1192,67 @@
 }
 
 .ach-toast-kicker {
-  font: 700 10px/1.2 var(--sans);
-  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 800 10px/1.2 var(--sans);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #e9c571;
+  color: #f3cd72;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.ach-pip {
+  font-size: 9px;
+  color: #ffe8a3;
 }
 
 .ach-toast-title {
-  font: 600 15px/1.2 var(--title);
-  color: #fff6df;
+  font: 700 16.5px/1.18 var(--title);
+  color: #fff8e4;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92), 0 0 14px rgba(246, 206, 114, 0.28);
 }
 
 .ach-toast-reward {
   font-size: 11.5px;
-  color: #9be8b5;
+  font-weight: 600;
+  color: #9bf2b9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .ach-toast-points {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 38px;
-  clip-path: polygon(50% 0%, 100% 18%, 92% 76%, 50% 100%, 8% 76%, 0% 18%);
-  background: linear-gradient(180deg, #deb04f, #8b5e1a);
-  color: #fff8e4;
-  font: 700 12px/1 var(--sans);
+}
+
+.ach-toast-points .ach-shield {
+  width: 44px;
+  height: 50px;
 }
 
 .ach-toast-dismiss {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #cbbda2;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(235, 198, 117, 0.24);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #d6c7a8;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .ach-toast-dismiss:hover,
 .ach-toast-dismiss:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 224, 146, 0.65);
+  background: rgba(237, 199, 114, 0.18);
   color: #fff;
 }
 
@@ -801,6 +1269,10 @@
   .ach-hero {
     padding: 16px 16px 0;
   }
+  .ach-crest {
+    width: 58px;
+    height: 58px;
+  }
   .ach-tablist-wrap {
     margin-inline: -16px;
     padding-inline: 16px;
@@ -812,10 +1284,24 @@
   .ach-criteria {
     padding-left: 16px;
   }
+  .ach-toast {
+    gap: 10px;
+    padding: 10px 11px;
+  }
+  .ach-toast-icon .ach-icon-frame {
+    width: 46px;
+    height: 46px;
+  }
+  .ach-toast-points .ach-shield {
+    width: 38px;
+    height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .achievements-dialog,
+  .achievements-dialog::backdrop,
   .ach-toast {
-    transition: none;
+    transition-duration: 0.1s;
   }
 }

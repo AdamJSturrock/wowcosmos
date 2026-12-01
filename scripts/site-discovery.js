@@ -90,7 +90,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 - [Warcraft Lore Library](${new URL(libraryPath, origin).href}): Browse physical books by title, author, or category and see where they connect to the atlas.
 - [Warcraft Lore Videos](${new URL(videosPath, origin).href}): Watch verified Warcraft lore videos, novel recaps, and official Blizzard animated shorts linked to Azeroth’s map and library.
-- [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to Amazon UK.
+- [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to the Blizzard Gear Store and Amazon.
 - [Warcraft Community Hub](${new URL(communityPath, origin).href}): Browse top World of Warcraft influencers, lore creators, ranked fan-made websites, and interactive Azeroth maps.
 - [Sitemap](${sitemap}): Sitemap index linking to all five language sitemaps (\`/sitemap-en.xml\`, \`/sitemap-fr.xml\`, \`/sitemap-es.xml\`, \`/sitemap-de.xml\`, \`/sitemap-it.xml\`) covering atlas, library, videos, merchandise, and policy pages.
 - [Map and travel research](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/RESEARCH.md): Source references and notes on map coverage, travel data and the Worlds view.

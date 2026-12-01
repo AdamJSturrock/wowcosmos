@@ -47,6 +47,10 @@ test('community fan sites and interactive maps are ranked and valid', () => {
     assert.ok(siteCategoryById.has(site.category), `${site.id} category`);
     assert.match(site.url, /^https:\/\//, site.id);
     assert.ok(site.highlights.length >= 2, site.id);
+    assert.match(site.icon, /^\/src\/community\/site-icon-[a-z0-9-]+\.webp$/);
+    assert.match(site.preview, /^\/src\/community\/site-preview-[a-z0-9-]+\.webp$/);
+    assert.ok(statSync(new URL('..' + site.icon, import.meta.url)).size > 500, `${site.icon} non-empty`);
+    assert.ok(statSync(new URL('..' + site.preview, import.meta.url)).size > 2000, `${site.preview} non-empty`);
   }
 
   assert.equal(communitySites.find(s => s.id === 'wowhead')?.popularityRank, 1);
@@ -59,6 +63,10 @@ test('community fan sites and interactive maps are ranked and valid', () => {
     if (!map.internal) assert.match(map.url, /^https:\/\//, map.id);
     assert.ok(map.useCase && map.bestFor, `${map.id} should describe what it is good for`);
     assert.ok(Array.isArray(map.highlights) && map.highlights.length >= 3, `${map.id} should include 3+ highlights`);
+    assert.match(map.icon, /^\/src\/community\/map-icon-[a-z0-9-]+\.webp$/);
+    assert.match(map.preview, /^\/src\/community\/map-preview-[a-z0-9-]+\.webp$/);
+    assert.ok(statSync(new URL('..' + map.icon, import.meta.url)).size > 500, `${map.icon} non-empty`);
+    assert.ok(statSync(new URL('..' + map.preview, import.meta.url)).size > 2000, `${map.preview} non-empty`);
   }
 });
 
@@ -72,7 +80,11 @@ test('community page renders accessible tabs, all cards, and canonical metadata'
   assert.match(html, /id="panel-maps"[^>]*hidden="until-found"/);
   assert.equal([...html.matchAll(/data-creator-card/g)].length, communityCreators.length);
   assert.equal([...html.matchAll(/data-site-card/g)].length, communitySites.length);
+  assert.equal([...html.matchAll(/class="site-preview"/g)].length, communitySites.length);
+  assert.equal([...html.matchAll(/class="site-favicon"/g)].length, communitySites.length);
   assert.equal([...html.matchAll(/class="map-card-item"/g)].length, interactiveMaps.length);
+  assert.equal([...html.matchAll(/class="map-preview"/g)].length, interactiveMaps.length);
+  assert.equal([...html.matchAll(/class="map-favicon"/g)].length, interactiveMaps.length);
   assert.equal([...html.matchAll(/class="map-use-case"/g)].length, interactiveMaps.length);
   assert.equal([...html.matchAll(/class="map-highlights"/g)].length, interactiveMaps.length);
   assert.match(html, /Bellular/);

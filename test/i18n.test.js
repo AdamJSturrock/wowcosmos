@@ -91,12 +91,13 @@ test('atlas pages emit localized lang, canonical, hreflang alternates, og:locale
   assert.ok(deHtml.includes('Östliche Königreiche'));
 });
 
-test('library book pages use local Amazon storefronts and show edition language + warning notice on non-English pages', () => {
+test('library book pages use Amazon Global Earning links and show edition language + warning notice on non-English pages', () => {
   const book = booksById.get('chronicle-volume-1');
   assert.ok(book);
 
   const enListing = amazonListing(book, 'en');
-  assert.ok(enListing.url.includes('amazon.co.uk'));
+  assert.ok(enListing.url.includes('www.amazon.com'));
+  assert.ok(enListing.url.includes('tag=wowcosmos-20'));
   const enPage = renderLibraryPage(productionOrigin, book, undefined, 'en');
   assert.match(enPage, /<html lang="en">/);
   assert.ok(enPage.includes('Edition language'));
@@ -105,7 +106,8 @@ test('library book pages use local Amazon storefronts and show edition language 
   for (const locale of NON_DEFAULT_LOCALES) {
     const listing = amazonListing(book, locale);
     const meta = localeMeta(locale);
-    assert.ok(listing.url.includes(meta.amazonHost), `${locale} book links to ${meta.amazonHost}`);
+    assert.ok(listing.url.includes('www.amazon.com'), `${locale} book links to Amazon Global Earning host`);
+    assert.ok(listing.url.includes('tag=wowcosmos-20'), `${locale} book includes wowcosmos-20 tag`);
     const page = renderLibraryPage(productionOrigin, book, undefined, locale);
     assert.match(page, new RegExp(`<html lang="${locale}">`));
     assert.ok(page.includes(`rel="canonical" href="${new URL(bookPath(book.id, locale), productionOrigin).href}"`));
@@ -117,10 +119,10 @@ test('library book pages use local Amazon storefronts and show edition language 
 
 test('merchandise and policy pages localize URLs, Amazon links, hreflang tags, and language switcher', () => {
   for (const locale of LOCALES) {
-    const meta = localeMeta(locale);
     const merch = renderMerchandisePage(productionOrigin, locale);
     assert.match(merch, new RegExp(`<html lang="${locale}">`));
-    assert.ok(merch.includes(meta.amazonHost));
+    assert.ok(merch.includes('www.amazon.com'));
+    assert.ok(merch.includes('tag=wowcosmos-20'));
     assert.ok(merch.includes('hreflang="x-default"'));
     assert.ok(merch.includes('data-lang-switcher'));
 
@@ -133,7 +135,8 @@ test('merchandise and policy pages localize URLs, Amazon links, hreflang tags, a
   }
 
   const esMerchLink = amazonStoreLink(undefined, 'World of Warcraft Funko', 'es');
-  assert.ok(esMerchLink.url.startsWith('https://www.amazon.es/s?'));
+  assert.ok(esMerchLink.url.startsWith('https://www.amazon.com/s?'));
+  assert.ok(esMerchLink.url.includes('tag=wowcosmos-20'));
   assert.equal(DEFAULT_LOCALE, 'en');
 });
 

@@ -546,7 +546,32 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     updatePlayState();
   }
 
+  let autoplayUnlockCleanup = null;
+
+  function clearAutoplayUnlock() {
+    autoplayUnlockCleanup?.();
+    autoplayUnlockCleanup = null;
+  }
+
+  function armAutoplayUnlock() {
+    clearAutoplayUnlock();
+    if (typeof document === 'undefined' || !document.addEventListener) return;
+    const onGesture = event => {
+      clearAutoplayUnlock();
+      if (!open || !activeTour) return;
+      if (event?.target?.closest?.('[data-audio-tour="close"], [data-audio-tour="back"], [data-audio-tour="play"]')) return;
+      playNarrationNow();
+    };
+    document.addEventListener('pointerdown', onGesture, { capture: true, once: true });
+    document.addEventListener('keydown', onGesture, { capture: true, once: true });
+    autoplayUnlockCleanup = () => {
+      document.removeEventListener('pointerdown', onGesture, { capture: true });
+      document.removeEventListener('keydown', onGesture, { capture: true });
+    };
+  }
+
   function playNarrationNow() {
+    clearAutoplayUnlock();
     statusMessage = '';
     statusEl.textContent = '';
     audio.playbackRate = SPEED_OPTIONS[speedIndex];
@@ -568,6 +593,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       stage?.hide();
       statusMessage = tr('Click Play to start narration.', getLocale());
       statusEl.textContent = statusMessage;
+      if (error.name === 'NotAllowedError') armAutoplayUnlock();
       updatePlayState();
     });
   }
