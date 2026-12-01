@@ -1095,6 +1095,6 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     setVolume: next => applyVolume(Number(next)),
     get volume() { return volume; },
     get isOpen() { return open; },
-    get isPlaying() { return !audio.paused && !audio.ended; },
+    get isPlaying() { return isActivelyPlaying(); },
   };
 }
