@@ -14,11 +14,11 @@ import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js
 import { renderVideosPage } from './videos-page.js';
 import {
   bookPath, communityPath, libraryPath, merchandisePath,
-  storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
+  storeDigitalPath, storePath,
   tourPath, toursPath, videosPath,
 } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
-import { renderLandingCard, renderLibraryCard, renderSocialCard, renderTourCard } from './render-social-card.js';
+import { renderLandingCard, renderLibraryCard, renderSectionCard, renderSocialCard, renderTourCard, sectionSocialCards } from './render-social-card.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { siteDiscovery } from './site-discovery.js';
 import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
@@ -30,7 +30,43 @@ await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio
 const project = new URL('../', import.meta.url);
 const output = new URL('dist/', project);
 const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
-const template = await readFile(new URL('index.html', project), 'utf8');
+const rawTemplate = await readFile(new URL('index.html', project), 'utf8');
+
+async function inlineCssFile(fileUrl, seen = new Set()) {
+  const key = fileUrl.href;
+  if (seen.has(key)) return '';
+  seen.add(key);
+  const css = await readFile(fileUrl, 'utf8');
+  const lines = css.split('\n');
+  const out = [];
+  for (const line of lines) {
+    const match = /^\s*@import\s+['"](\.[^'"]+)['"]\s*;\s*$/.exec(line);
+    if (match) {
+      out.push(await inlineCssFile(new URL(match[1], fileUrl), seen));
+    } else {
+      out.push(line);
+    }
+  }
+  return out.join('\n');
+}
+
+const atlasCssLinks = [...rawTemplate.matchAll(/^[ \t]*<link rel="stylesheet" href="(\/src\/[a-z0-9-]+\.css)">\r?\n?/gm)];
+const bundledCssParts = [];
+const seenCss = new Set();
+for (const [, href] of atlasCssLinks) {
+  bundledCssParts.push(await inlineCssFile(new URL(href.slice(1), project), seenCss));
+}
+const atlasBundleCss = bundledCssParts.join('\n')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim() + '\n';
+
+let bundleLinkInserted = false;
+const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\/[a-z0-9-]+\.css">\r?\n?/gm, () => {
+  if (bundleLinkInserted) return '';
+  bundleLinkInserted = true;
+  return '  <link rel="stylesheet" href="/src/atlas-bundle.css">\n';
+});
 
 await rm(output, { recursive: true, force: true });
 await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
@@ -79,15 +115,13 @@ for (const locale of LOCALES) {
 }
 
 await Promise.all([
+  writeFile(new URL('src/atlas-bundle.css', output), atlasBundleCss),
   writeFile(new URL(libraryIndexPath.slice(1), output), renderLibraryIndex()),
   writeFile(new URL(atlasRedirectManifest.slice(1), output), JSON.stringify(legacyAtlasPaths)),
   ...LOCALES.map(async locale => {
     const merchDir = new URL(localizePath(merchandisePath, locale).slice(1), output);
     await mkdir(merchDir, { recursive: true });
     await writeFile(new URL('index.html', merchDir), renderMerchandisePage(origin, locale));
-    const storeMerchDir = new URL(localizePath(storeMerchandisePath, locale).slice(1), output);
-    await mkdir(storeMerchDir, { recursive: true });
-    await writeFile(new URL('index.html', storeMerchDir), renderMerchandisePage(origin, locale));
     const storeDigitalDir = new URL(localizePath(storeDigitalPath, locale).slice(1), output);
     await mkdir(storeDigitalDir, { recursive: true });
     await writeFile(new URL('index.html', storeDigitalDir), renderDigitalStorePage(origin, locale));
@@ -99,8 +133,12 @@ await Promise.all([
     await writeFile(new URL('index.html', communityDir), renderCommunityPage(origin, locale));
   }),
   writeFile(new URL('_headers', output), [
+    '/*',
+    '  X-Content-Type-Options: nosniff',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '',
     '/covers/*',
-    '  Cache-Control: public, max-age=86400',
+    '  Cache-Control: public, max-age=604800',
     '',
     '/brand/*',
     '  Cache-Control: public, max-age=604800',
@@ -108,11 +146,23 @@ await Promise.all([
     '/social/*',
     '  Cache-Control: public, max-age=86400',
     '',
-    '/src/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=86400',
-    '',
     '/src/audio-tours/*',
     '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/*.webp',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/*.mp4',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/*.webm',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/*.css',
+    '  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+    '',
+    '/src/*.js',
+    '  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
     '',
   ].join('\n')),
 ]);
@@ -143,11 +193,6 @@ for (const locale of LOCALES) {
     await mkdir(directory, { recursive: true });
     const html = renderLibraryPage(origin, book, optimizedCovers, locale);
     await writeFile(new URL('index.html', directory), html);
-    if (!book) {
-      const storeLibDir = new URL(localizePath(storeLibraryPath, locale).slice(1), output);
-      await mkdir(storeLibDir, { recursive: true });
-      await writeFile(new URL('index.html', storeLibDir), html);
-    }
   }));
   await Promise.all([undefined, ...audioTours].map(async tour => {
     const directory = new URL(localizePath(tour ? tourPath(tour.id) : toursPath, locale).slice(1), output);
@@ -169,6 +214,7 @@ for (const locale of LOCALES) {
 const cards = [...socialCards()];
 const pending = [
   [homeSocialImagePath, null, (_, root) => renderLandingCard(root)],
+  ...sectionSocialCards.map(section => [section.path, section, renderSectionCard]),
   ...cards.map(([path, entry]) => [path, entry, renderSocialCard]),
   ...libraryCards.map(book => [libraryCardPath(book), book, renderLibraryCard]),
   ...tourCards.map(tour => [tourSocialImagePath(tour), tour, renderTourCard]),

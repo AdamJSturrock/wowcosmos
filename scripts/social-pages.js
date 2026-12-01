@@ -8,16 +8,115 @@ import {
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
 import { canonicalSocialEntries, socialDestination, socialDestinationForPath, socialEntries, socialPath } from '../src/social-catalog.js';
-import { locationLore, locationPageTitle, renderLocationLore } from '../src/location-lore.js';
+import * as locationLoreApi from '../src/location-lore.js';
+
+const { locationLore, locationPageTitle, renderLocationLore } = locationLoreApi;
 
 export const productionOrigin = 'https://wowcosmos.com';
 export const socialCardWidth = 1200;
 export const socialCardHeight = 630;
+const siteDateModified = '2026-12-01';
 
 const cards = new Map();
+const canonicalByPath = new Map();
+const canonicalChildrenByPath = new Map();
+const eraWorldsEntries = [];
+
 for (const entry of canonicalSocialEntries()) {
   const path = socialImagePath(entry);
   if (!cards.has(path)) cards.set(path, entry);
+  canonicalByPath.set(socialPath(entry), entry);
+}
+
+for (const entry of canonicalSocialEntries()) {
+  const entryPath = socialPath(entry);
+  if (entryPath === '/atlas/') continue;
+  const segments = entryPath.split('/').filter(Boolean);
+  if (segments.length === 2 && segments[1] === 'worlds') eraWorldsEntries.push(entry);
+  let parentPath = '/atlas/';
+  for (let depth = segments.length - 1; depth >= 1; depth--) {
+    const candidate = `/${segments.slice(0, depth).join('/')}/`;
+    if (canonicalByPath.has(candidate)) {
+      parentPath = candidate;
+      break;
+    }
+  }
+  const bucket = canonicalChildrenByPath.get(parentPath);
+  if (bucket) bucket.push(entry);
+  else canonicalChildrenByPath.set(parentPath, [entry]);
+}
+
+function buildMetaKeywords(entry, lore, locale) {
+  if (typeof locationLoreApi.locationKeywords === 'function') {
+    const generated = locationLoreApi.locationKeywords(entry, locale);
+    if (Array.isArray(generated) && generated.length) return generated.join(', ');
+    if (typeof generated === 'string' && generated) return generated;
+  }
+  const entryTitle = tr(entry.title, locale);
+  const expansionName = tr(entry.expansionName, locale);
+  const landmarkNames = (lore.landmarks || []).slice(0, 4).map(item => item.name).filter(Boolean);
+  const parts = [
+    entryTitle,
+    expansionName,
+    lore.context,
+    ...landmarkNames,
+    'World of Warcraft',
+    'Warcraft lore',
+    'Warcraft map',
+    'WoWCosmos',
+  ];
+  const seen = new Set();
+  const unique = [];
+  for (const part of parts) {
+    const clean = String(part || '').trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(clean);
+  }
+  return unique.join(', ');
+}
+
+function renderChildDirectoryHtml(basePath, entry, isHome, locale) {
+  const directChildren = canonicalChildrenByPath.get(basePath) || [];
+  const seen = new Set();
+  const items = [];
+  const addItem = child => {
+    const childPath = socialPath(child);
+    if (seen.has(childPath) || childPath === basePath) return;
+    seen.add(childPath);
+    const segments = childPath.split('/').filter(Boolean);
+    const rawLabel = segments.length === 1
+      ? `${tr(child.expansionName, locale)} · ${tr(child.title, locale)}`
+      : segments.length === 2 && segments[1] === 'worlds'
+        ? `${tr(child.expansionName, locale)} · ${tr('Great Dark Beyond', locale)}`
+        : tr(child.title, locale);
+    const href = localizePath(childPath, locale);
+    items.push(`<li><a href="${escapeHtml(href)}" data-atlas-route="${escapeHtml(child.hash)}">${escapeHtml(rawLabel)}</a></li>`);
+  };
+
+  for (const child of directChildren) addItem(child);
+  if (isHome) {
+    for (const worldsEntry of eraWorldsEntries) addItem(worldsEntry);
+  }
+
+  const childrenNav = items.length
+    ? `<nav class="atlas-lore-index-children" aria-label="${escapeHtml(tr(isHome ? 'World of Warcraft eras and worlds' : 'Explore this era', locale))}"><h3>${escapeHtml(tr(isHome ? 'Expansions & Worlds' : `Explore ${tr(entry.title, locale)}`, locale))}</h3><ul>${items.join('')}</ul></nav>`
+    : '';
+
+  const siteHubs = [
+    ['/atlas/', 'Atlas'],
+    ['/tours/', 'Audio Tours'],
+    ['/library/', 'Library'],
+    ['/videos/', 'Videos'],
+    ['/store/', 'Store'],
+    ['/community/', 'Community'],
+  ];
+  const hubsNav = `<nav class="atlas-lore-index-hubs" aria-label="${escapeHtml(tr('Explore WoWCosmos', locale))}"><h3>${escapeHtml(tr('Explore WoWCosmos', locale))}</h3><ul>${siteHubs.map(([href, label]) =>
+    `<li><a href="${escapeHtml(localizePath(href, locale))}">${escapeHtml(tr(label, locale))}</a></li>`).join('')}</ul></nav>`;
+
+  return childrenNav + hubsNav;
 }
 
 export function socialImagePath(entry) {
@@ -75,10 +174,17 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   const entryTitle = tr(entry.title, locale);
   const cardTitle = tr(entry.cardTitle || entry.title, locale);
   const expansionName = tr(entry.expansionName, locale);
+  const loreEntry = isHome ? socialDestination('#retail/worlds') : entry;
+  const lore = translateLore(locationLore(loreEntry, locale), locale);
   const rawDescription = tr(entry.description, locale);
-  const description = isHome && locale !== DEFAULT_LOCALE && rawDescription === entry.description
+  const fallbackDescription = isHome && locale !== DEFAULT_LOCALE && rawDescription === entry.description
     ? formatTemplate('site.description.home', entry.description, undefined, locale)
     : rawDescription;
+  const customDescription = typeof locationLoreApi.locationMetaDescription === 'function'
+    ? locationLoreApi.locationMetaDescription(entry, locale)
+    : '';
+  const description = customDescription || fallbackDescription;
+  const keywords = buildMetaKeywords(entry, lore, locale);
   const title = isHome
     ? formatTemplate('site.title.home', 'WoWCosmos · A World of Warcraft atlas', undefined, locale)
     : (entry.expansionLogo || entry.mapSubject)
@@ -97,35 +203,95 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     }
   }
   const canonical = new URL(localizedPath, origin).href;
+  const siteHomeUrl = new URL(localizePath('/', locale), origin).href;
   const image = new URL(socialImagePath(entry), origin).href;
   const imageAlt = isHome
     ? formatTemplate('site.imageAlt.home', 'The WoWCosmos crest above the full Retail Great Dark Beyond galaxy map', undefined, locale)
     : entry.artLayout === 'panorama'
       ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
       : formatTemplate('site.imageAlt.default', '{title} on the WoWCosmos atlas', { title: cardTitle }, locale);
-  const loreEntry = isHome ? socialDestination('#retail/worlds') : entry;
-  const lore = translateLore(locationLore(loreEntry, locale), locale);
   const placeName = isHome ? lore.title : entryTitle;
+
+  const ancestors = ['/atlas/'];
+  const segments = basePath.split('/').filter(Boolean);
+  for (let depth = 1; depth < segments.length; depth++) ancestors.push('/' + segments.slice(0, depth).join('/') + '/');
+  const breadcrumbEntries = [];
+  const breadcrumbs = isHome ? '' : ancestors.map(path => {
+    const ancestor = socialDestinationForPath(path);
+    if (!ancestor) return '';
+    const label = tr(ancestor.hash ? ancestor.title : 'Worlds', locale);
+    const href = localizePath(path, locale);
+    breadcrumbEntries.push({ name: label, url: new URL(href, origin).href });
+    return `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a><span aria-hidden="true">›</span>`;
+  }).join('') + `<span aria-current="page">${escapeHtml(entryTitle)}</span>`;
+
+  const jsonLdBreadcrumbs = [
+    { name: 'WoWCosmos', url: siteHomeUrl },
+    ...(isHome
+      ? [{ name: tr('Atlas', locale), url: canonical }]
+      : [...breadcrumbEntries, { name: entryTitle, url: canonical }]),
+  ];
+
   const linkedData = {
     '@context': 'https://schema.org',
-    '@type': isHome ? 'WebPage' : ['WebPage', 'Article'],
-    name: pageTitle,
-    headline: isHome ? title : `${entryTitle} · ${expansionName}`,
-    description,
-    url: canonical,
-    image,
-    inLanguage: locale,
-    about: {
-      '@type': 'Place',
-      name: placeName,
-      ...(lore.context && lore.context !== placeName ? { containedInPlace: { '@type': 'Place', name: lore.context } } : {}),
-    },
-    isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: new URL(localizePath('/', locale), origin).href },
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${siteHomeUrl}#website`,
+        name: 'WoWCosmos',
+        url: siteHomeUrl,
+        inLanguage: locale,
+      },
+      {
+        '@type': isHome ? 'WebPage' : ['WebPage', 'Article'],
+        '@id': `${canonical}#webpage`,
+        name: pageTitle,
+        headline: isHome ? title : `${entryTitle} · ${expansionName}`,
+        description,
+        url: canonical,
+        image,
+        inLanguage: locale,
+        dateModified: siteDateModified,
+        author: {
+          '@type': 'Person',
+          name: 'Adam Sturrock',
+          url: 'https://www.linkedin.com/in/adamsturrock/',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'WoWCosmos',
+          url: origin,
+          logo: {
+            '@type': 'ImageObject',
+            url: new URL('/brand/icon-512.png', origin).href,
+          },
+        },
+        about: {
+          '@type': 'Place',
+          name: placeName,
+          ...(lore.context && lore.context !== placeName ? { containedInPlace: { '@type': 'Place', name: lore.context } } : {}),
+        },
+        breadcrumb: { '@id': `${canonical}#breadcrumbs` },
+        isPartOf: { '@id': `${siteHomeUrl}#website` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumbs`,
+        itemListElement: jsonLdBreadcrumbs.map((item, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: item.name,
+          item: item.url,
+        })),
+      },
+    ],
   };
+
   const meta = (attribute, name, value) => `  <meta ${attribute}="${name}" content="${escapeHtml(value)}">`;
   const socialHead = [
     `  <title>${escapeHtml(pageTitle)}</title>`,
     meta('name', 'description', description),
+    meta('name', 'keywords', keywords),
     `  <link rel="canonical" href="${escapeHtml(canonical)}">`,
     ...alternateLinksHtml(basePath, origin),
     meta('property', 'og:type', 'website'),
@@ -148,7 +314,6 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   ];
   socialHead.unshift(meta('name', 'atlas-locale', locale));
   if (!isHome) socialHead.unshift(meta('name', 'atlas-route', entry.hash));
-  if (localizedPath !== '/') socialHead.unshift('  <base href="/">');
 
   let loreHtml = renderLocationLore(lore, locale);
   if (locale !== DEFAULT_LOCALE) {
@@ -160,15 +325,9 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
       })
       .replace(/<h3>(Landmarks|Explore nearby and connected places|Sources)<\/h3>/g, (_, heading) => `<h3>${escapeHtml(tr(heading, locale))}</h3>`);
   }
-  const ancestors = ['/atlas/'];
-  const segments = basePath.split('/').filter(Boolean);
-  for (let depth = 1; depth < segments.length; depth++) ancestors.push('/' + segments.slice(0, depth).join('/') + '/');
-  const breadcrumbs = isHome ? '' : ancestors.map(path => {
-    const ancestor = socialDestinationForPath(path);
-    if (!ancestor) return '';
-    const label = tr(ancestor.hash ? ancestor.title : 'Worlds', locale);
-    return `<a href="${escapeHtml(localizePath(path, locale))}">${escapeHtml(label)}</a><span aria-hidden="true">›</span>`;
-  }).join('') + `<span aria-current="page">${escapeHtml(entryTitle)}</span>`;
+
+  const childDirectoryHtml = renderChildDirectoryHtml(basePath, entry, isHome, locale);
+  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${childDirectoryHtml}</article>`;
 
   const desktopSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'atlas' });
   const mobileSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'overflow' });
@@ -179,7 +338,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   if (locale !== DEFAULT_LOCALE) {
     html = html
       .replace(/(<a\b[^>]*\bclass="[^"]*\batlas-brand\b[^"]*"[^>]*\bhref=")\//g, `$1${escapeHtml(localizePath('/', locale))}`)
-      .replace(/\bhref="\/(library|videos|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`);
+      .replace(/\bhref="\/(tours|store|library|videos|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`);
   }
   if (html.includes('<!--LANGUAGE_SWITCHER-->')) {
     html = html.replace('<!--LANGUAGE_SWITCHER-->', () => desktopSwitcher);
@@ -192,6 +351,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     html = html.replace(/(<div id="atlas-overflow"[^>]*>[\s\S]*?)(<\/div>)/, (_, inner, close) => `${inner}  ${mobileSwitcher}\n        ${close}`);
   }
   return html
+    .replace('<!--ATLAS_SEO_CONTENT-->', () => atlasSeoContent)
     .replace('<h1 id="map-title"></h1>', () => `<h1 id="map-title">${escapeHtml(isHome ? tr('Great Dark Beyond', locale) : entryTitle)}</h1>`)
     .replace('<p id="map-description"></p>', () => `<p id="map-description">${escapeHtml(description)}</p>`)
     .replace('aria-label="Map location"></nav>', () => `aria-label="${escapeHtml(tr('Map location', locale))}">${breadcrumbs}</nav>`)

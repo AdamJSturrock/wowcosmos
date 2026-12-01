@@ -1,5 +1,7 @@
 import { editions } from './editions.js';
 import { availableAtExpansion, expansions, foreverExpansion, regionReleaseExpansion } from './expansion-timeline.js';
+import { buildMetaDescription, eraLoreVariant } from './lore/era-variants.js';
+import { deepPlaceLore } from './lore/index.js';
 import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
 
@@ -80,17 +82,28 @@ function pathKey(hash) {
 }
 
 function makeEntry({ hash, segments, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
-  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary }) {
+  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary, loreNote, loreHistory }) {
   const key = pathKey(hash);
-  return {
+  const edition = expansion.edition || 'retail';
+  const entry = {
     key, hash, segments, title, description: summary(description), kicker,
     hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface, cardTitle, backdrop,
     cardKey: illustration || key, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary,
     expansion: expansion.id,
-    edition: expansion.edition || 'retail',
+    edition,
     expansionName: expansion.name,
     expansionLogo: illustration ? undefined : expansionLogo(expansion.id),
   };
+  const variant = eraLoreVariant(entry);
+  if (variant?.lead) entry.loreSummary = variant.lead;
+  entry.description = summary(buildMetaDescription(entry, {
+    lead: variant?.lead || description,
+    note: variant?.note || loreNote,
+    history: loreHistory,
+    dossier: placeId ? deepPlaceLore(placeId) : undefined,
+    context,
+  }));
+  return entry;
 }
 
 const home = makeEntry({
@@ -166,17 +179,23 @@ function placeEntry(catalog, expansion, kind, place) {
   const mapFocus = mapFocusByPlace[place.id] ||
     (kind === 'region' && catalog.id === 'retail' && !art ? retailLandSpan(place.id) : undefined);
   const history = placeHistory(place.id)?.[1];
-  const loreSummary = placeLore(place.id, place).lead || (history && history.split('. ')[0] + '.');
+  const story = placeLore(place.id, place);
+  const loreSummary = story.lead || (history && history.split('. ')[0] + '.');
   const segments = regionSegments(catalog, region);
   if (kind === 'city' && place.zone && place.zone !== region.id) segments.push(place.zone);
   if (kind !== 'region') segments.push(place.id);
+  const title = place.id === 'the-motherlode' ? 'The Motherlode'
+    : place.id === 'amirdrassil-in-the-dream' ? 'Amirdrassil, the Dream’s Hope'
+    : place.name;
   return makeEntry({
     hash: atlasPath(kind, place.id, catalog.id, expansion),
     segments,
     placeId: place.id,
     placeKind: kind,
-    title: place.id === 'the-motherlode' ? 'The Motherlode' : place.name,
+    title,
     loreSummary,
+    loreNote: story.note,
+    loreHistory: history,
     description: loreSummary || `Explore ${place.name} on the WoWCosmos interactive atlas.`,
     kicker: timelineLanding && place.name !== expansion.name ? expansion.name : mapKicker,
     context,

@@ -57,14 +57,24 @@ test('digital store and store hub render unified Store navigation and localized 
   assert.match(enHtml, /value="de"/);
   assert.match(enHtml, /value="es"/);
   assert.match(enHtml, /value="pl"/);
+  assert.equal(
+    [...enHtml.matchAll(/data-digital-amazon-link/g)].length,
+    digitalProducts.filter(p => p.amazonQuery).length,
+  );
+  assert.match(enHtml, /https:\/\/www\.amazon\.com\/s\?k=[^"]+tag=wowcosmos-20/);
 
   const deHtml = renderDigitalStorePage('https://wowcosmos.com', 'de');
   assert.match(deHtml, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/de\/store\/digital\/">/);
+  assert.match(deHtml, /<meta property="og:image" content="https:\/\/wowcosmos\.com\/social\/digital-store\.png">/);
+  assert.match(deHtml, /<meta name="keywords" content="/);
+  assert.match(deHtml, /"@type":"BreadcrumbList"/);
   assert.match(deHtml, /awinmid=12798&amp;awinaffid=3173066/);
   assert.match(deHtml, /Auf G2A\.de ansehen/);
   assert.match(deHtml, /value="de" selected/);
-  assert.match(deHtml, /href="\/de\/store\/library\/"/);
-  assert.match(deHtml, /href="\/de\/store\/merchandise\/"/);
+  assert.match(deHtml, /href="\/de\/library\/"/);
+  assert.match(deHtml, /href="\/de\/merchandise\/"/);
+  assert.doesNotMatch(deHtml, /href="\/de\/store\/library\/"/);
+  assert.doesNotMatch(deHtml, /href="\/de\/store\/merchandise\/"/);
   assert.match(deHtml, /href="\/de\/store\/digital\/" aria-current="page"/);
   assert.equal([...deHtml.matchAll(/data-digital-card/g)].length, digitalProducts.length);
   assert.doesNotMatch(deHtml, /—/);
@@ -77,9 +87,18 @@ test('digital store and store hub render unified Store navigation and localized 
 
   const hubHtml = renderStoreHubPage('https://wowcosmos.com', 'en');
   assert.match(hubHtml, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/store\/">/);
+  assert.match(hubHtml, /<meta property="og:image" content="https:\/\/wowcosmos\.com\/social\/store\.png">/);
+  assert.match(hubHtml, /<meta name="keywords" content="/);
+  assert.match(hubHtml, /"@type":"BreadcrumbList"/);
   assert.match(hubHtml, /awinmid=15562&amp;awinaffid=3173066/);
-  assert.match(hubHtml, /href="\/store\/library\/"/);
-  assert.match(hubHtml, /href="\/store\/merchandise\/"/);
+  assert.equal(
+    [...hubHtml.matchAll(/data-digital-amazon-link/g)].length,
+    digitalProducts.filter(p => p.amazonQuery).length,
+  );
+  assert.match(hubHtml, /href="\/library\/"/);
+  assert.match(hubHtml, /href="\/merchandise\/"/);
+  assert.doesNotMatch(hubHtml, /href="\/store\/library\/"/);
+  assert.doesNotMatch(hubHtml, /href="\/store\/merchandise\/"/);
   assert.match(hubHtml, /href="\/store\/digital\/"/);
   assert.match(hubHtml, /data-store-amazon-cta/);
   assert.match(hubHtml, /data-store-audible-cta/);

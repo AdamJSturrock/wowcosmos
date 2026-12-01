@@ -80,6 +80,13 @@ function structuredLibrary({ book, canonical, name, description, image, imageAlt
   };
 }
 
+function trimMetaDesc(text, maxLen = 158) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen - 1);
+  return (cut.slice(0, cut.lastIndexOf(' ')) || cut).replace(/[,;:\s]+$/, '') + '…';
+}
+
 export function libraryHead(origin, book, locale = DEFAULT_LOCALE) {
   const basePath = book ? bookPath(book.id) : libraryPath;
   const canonical = new URL(localizePath(basePath, locale), origin).href;
@@ -88,9 +95,10 @@ export function libraryHead(origin, book, locale = DEFAULT_LOCALE) {
   const title = book
     ? formatTemplate('site.title.page', '{title} · WoWCosmos', { title: `${name}${context}` }, locale)
     : formatTemplate('library.title', `${libraryTitle} · WoWCosmos`, undefined, locale);
-  const description = book
+  const rawDescription = book
     ? (book.description ? tr(book.description, locale) : formatTemplate('library.book.description', 'Explore the physical edition of {title} in the Warcraft Lore Library.', { title: name }, locale))
     : (locale === DEFAULT_LOCALE ? libraryDescription : formatTemplate('library.description', libraryDescription, undefined, locale));
+  const description = trimMetaDesc(rawDescription);
   const image = new URL(libraryCardPath(book), origin).href;
   const imageAlt = book
     ? formatTemplate('library.book.imageAlt', '{title} in the WoWCosmos Warcraft Lore Library', { title: name }, locale)

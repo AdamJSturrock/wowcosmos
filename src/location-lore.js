@@ -5,6 +5,7 @@ import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { getLocale, localizePath, t, tr } from './i18n.js';
 import { bookCitationPath, renderPlaceBookLinks } from './library-links.js';
+import { buildLocationKeywords, buildMetaDescription, eraLoreVariant } from './lore/era-variants.js';
 import { deepPlaceLore } from './lore/index.js';
 import { loreReferences, placeMedia } from './lore-media.js';
 import { placeLore } from './place-lore.js';
@@ -26,6 +27,7 @@ const uiLabels = {
     'Related locations': 'Lieux associés',
     'Explore nearby and connected places': 'Explorer ensuite',
     'Origins & History': 'Origines et histoire',
+    'In This Era': 'À cette époque',
     'Geography & Landmarks': 'Géographie et lieux notables',
     'Peoples, Factions & Notable Figures': 'Peuples, factions et figures marquantes',
     'Role Across the Eras': 'Rôle à travers les époques',
@@ -41,6 +43,7 @@ const uiLabels = {
     'Related locations': 'Ubicaciones relacionadas',
     'Explore nearby and connected places': 'Explorar a continuación',
     'Origins & History': 'Orígenes e historia',
+    'In This Era': 'En esta época',
     'Geography & Landmarks': 'Geografía y lugares notables',
     'Peoples, Factions & Notable Figures': 'Pueblos, facciones y figuras notables',
     'Role Across the Eras': 'Papel a través de las épocas',
@@ -56,6 +59,7 @@ const uiLabels = {
     'Related locations': 'Verwandte Orte',
     'Explore nearby and connected places': 'Als Nächstes erkunden',
     'Origins & History': 'Ursprünge und Geschichte',
+    'In This Era': 'In dieser Ära',
     'Geography & Landmarks': 'Geografie und Wahrzeichen',
     'Peoples, Factions & Notable Figures': 'Völker, Fraktionen und bekannte Persönlichkeiten',
     'Role Across the Eras': 'Rolle im Wandel der Zeitalter',
@@ -71,6 +75,7 @@ const uiLabels = {
     'Related locations': 'Luoghi correlati',
     'Explore nearby and connected places': 'Esplora poi',
     'Origins & History': 'Origini e storia',
+    'In This Era': 'In questa era',
     'Geography & Landmarks': 'Geografia e luoghi notevoli',
     'Peoples, Factions & Notable Figures': 'Popoli, fazioni e figure celebri',
     'Role Across the Eras': 'Ruolo attraverso le ere',
@@ -155,13 +160,18 @@ export function locationLore(entry, locale = getLocale()) {
     ...media.references.map(({ label, url }) => [label, url]),
   ];
   const dossier = deepPlaceLore(id || 'worlds');
-  const sections = (dossier?.sections || [])
+  const variant = eraLoreVariant(entry);
+  const rawSections = [
+    ...(variant?.sections || []),
+    ...(dossier?.sections || []),
+  ];
+  const sections = rawSections
     .map(section => ({
       heading: L(section.heading),
       paragraphs: (section.paragraphs || []).map(p => T(p)).filter(Boolean),
     }))
     .filter(section => section.heading && section.paragraphs.length);
-  const lead = inspector?.description || story.lead || (kind === 'moon' ? entry.description : '');
+  const lead = variant?.lead || inspector?.description || story.lead || (kind === 'moon' ? entry.description : '');
   const context = parent?.name || inspector?.realm || inspector?.context || (kind === 'moon' ? 'Azeroth' : place && (cosmos ? 'Great Dark Beyond' : 'Azeroth'));
   const rawLandmarks = place?.landmarks || place?.hubs || [];
   return {
@@ -169,7 +179,7 @@ export function locationLore(entry, locale = getLocale()) {
     title: T(entry.title),
     lead: T(lead),
     sections,
-    note: T(inspector?.note || story.note),
+    note: T(variant?.note || inspector?.note || story.note),
     historyTitle: T(historyTitle),
     history: T(history),
     context: T(context),
@@ -191,18 +201,61 @@ export function locationLore(entry, locale = getLocale()) {
 }
 
 export function locationPageTitle(entry, locale = getLocale()) {
+  const displayTitle = entry?.placeId === 'amirdrassil-in-the-dream' && entry?.title === 'Amirdrassil'
+    ? 'Amirdrassil, the Dream’s Hope'
+    : entry?.title;
   if (!locale || locale === 'en') {
     return entry.placeId
-      ? `${entry.title} · ${entry.expansionName} Map & Lore · WoWCosmos`
+      ? `${displayTitle} · ${entry.expansionName} Map & Lore · WoWCosmos`
       : 'WoWCosmos · A World of Warcraft atlas';
   }
   if (!entry.placeId) {
     const homeTitle = t('site.title.home', undefined, locale);
     return homeTitle === 'site.title.home' ? 'WoWCosmos · A World of Warcraft atlas' : homeTitle;
   }
-  const vars = { title: tr(entry.title, locale), expansion: tr(entry.expansionName, locale) };
+  const vars = { title: tr(displayTitle, locale), expansion: tr(entry.expansionName, locale) };
   const pageTitle = t('site.title.pageEra', vars, locale);
   return pageTitle === 'site.title.pageEra' ? `${vars.title} · ${vars.expansion} · WoWCosmos` : pageTitle;
+}
+
+export function locationMetaDescription(entry, locale = getLocale()) {
+  if (!entry) return '';
+  if (!locale || locale === 'en') {
+    const { placeId: id, placeKind: kind, edition } = entry;
+    const catalog = edition ? editions[edition] : undefined;
+    const place = catalog && id ? (kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id)) : undefined;
+    const story = id ? placeLore(id, place) : {};
+    const history = id ? placeHistory(id)?.[1] : '';
+    const dossier = id ? deepPlaceLore(id) : undefined;
+    const parent = catalog && place
+      ? (catalog.regionById.get(place.zone || place.region) || catalog.zoneById.get(place.zone))
+      : undefined;
+    return buildMetaDescription(entry, {
+      lead: entry.loreSummary || story.lead || entry.description,
+      note: story.note,
+      history,
+      dossier,
+      context: parent?.name || '',
+    });
+  }
+  const translated = tr(entry.description || '', locale);
+  return translated || entry.description || '';
+}
+
+export function locationKeywords(entry, locale = getLocale()) {
+  if (!entry) return [];
+  const { placeId: id, placeKind: kind, edition } = entry;
+  const catalog = edition ? editions[edition] : undefined;
+  const place = catalog && id ? (kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id)) : undefined;
+  const parent = catalog && place
+    ? (catalog.regionById.get(place.zone || place.region) || catalog.zoneById.get(place.zone))
+    : undefined;
+  const keywords = buildLocationKeywords(entry, {
+    context: parent?.name || '',
+    landmarks: place?.landmarks || place?.hubs || [],
+  });
+  if (!locale || locale === 'en') return keywords;
+  return [...new Set(keywords.map(term => tr(term, locale)))];
 }
 
 export function renderLocationLore(lore, locale = getLocale()) {
@@ -269,7 +322,7 @@ export function createLocationLoreDialog(dialog) {
   }
 
   function open() {
-    if (music) renderPlaceMusic(music, lore.id);
+    if (music) renderPlaceMusic(music, lore.id, entry?.edition, entry?.expansion);
     if (videos) renderPlaceVideos(videos, lore.id);
     renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
     dialog.showModal();

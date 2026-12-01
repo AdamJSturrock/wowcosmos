@@ -18,13 +18,17 @@ import { atlasRoute, atlasUrl } from '../src/atlas-url.js';
 import { amazonListing, amazonStoreLink, bookPath } from '../src/library-paths.js';
 import { booksById } from '../scripts/library-catalog.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
+import { renderHomePage } from '../scripts/home-page.js';
+import { renderDigitalStorePage, renderStoreHubPage } from '../scripts/digital-store-page.js';
 import { merchandise, renderMerchandisePage } from '../scripts/merchandise-page.js';
+import { renderNotFoundPage } from '../scripts/not-found-page.js';
 import { renderCommunityPage } from '../scripts/community-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { productionOrigin, renderSocialPage } from '../scripts/social-pages.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { communityCreators, communitySites, interactiveMaps } from '../src/community-data.js';
+import { digitalCategories, digitalProducts } from '../src/digital-store-data.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { socialDestination } from '../src/social-catalog.js';
 
@@ -179,5 +183,105 @@ test('videos, community, merchandise items, audio tours, and atlas nav links are
       assert.notEqual(tr(tour.summary, locale), tour.summary, `${locale} translates audio tour summary for ${tour.id}`);
       assert.notEqual(tr(tour.title, locale), tour.title, `${locale} translates audio tour title for ${tour.id}`);
     }
+  }
+});
+
+test('home, store, digital store, merchandise UI, and 404 templates and strings are localized in fr/es/de/it', () => {
+  const requiredTemplates = [
+    'home.title',
+    'home.description',
+    'home.keywords',
+    'home.imageAlt',
+    'store.title',
+    'store.description',
+    'store.keywords',
+    'store.imageAlt',
+    'digital.title',
+    'digital.description',
+    'digital.keywords',
+    'digital.imageAlt',
+    'merch.keywords',
+    'merch.imageAlt',
+    'videos.keywords',
+    'videos.imageAlt',
+    'community.keywords',
+    'community.imageAlt',
+    'library.keywords',
+    'tours.keywords',
+    'policy.keywords',
+    'site.title.notFound',
+    'site.description.notFound',
+  ];
+
+  const keyHomepageStrings = [
+    'Interactive Warcraft Observatory',
+    'Choose Your',
+    'World',
+    'Open Atlas',
+    'Cinematic Mode & Audio Tours',
+    'Relive Every Expansion & Legendary Saga',
+    'Sit Back as Azeroth Tells Its Own Story',
+    'More Than a Map. A Living Observatory.',
+    'Hunt 8 Hidden Starships & Earn 57 Achievements',
+    'The Complete Warcraft Companion',
+    'Ready to Chart the Cosmos?',
+    'Step Into the WoWCosmos Observatory',
+    'Open Interactive Atlas',
+    'Pause motion',
+    'Resume motion',
+  ];
+
+  const enHomeHtml = renderHomePage(productionOrigin, 'en');
+  const enStoreHtml = renderStoreHubPage(productionOrigin, 'en');
+  const enDigitalHtml = renderDigitalStorePage(productionOrigin, 'en');
+
+  for (const locale of NON_DEFAULT_LOCALES) {
+    for (const key of requiredTemplates) {
+      assert.notEqual(t(key, undefined, locale), key, `${locale} defines template ${key}`);
+    }
+    for (const phrase of keyHomepageStrings) {
+      assert.notEqual(tr(phrase, locale), phrase, `${locale} translates homepage string "${phrase}"`);
+    }
+
+    const homeHtml = renderHomePage(productionOrigin, locale);
+    assert.match(homeHtml, new RegExp(`<html lang="${locale}">`));
+    assert.notEqual(homeHtml, enHomeHtml, `${locale} homepage differs from English`);
+    assert.ok(!homeHtml.includes('>Interactive Warcraft Observatory<'), `${locale} homepage translates eyebrow`);
+    assert.ok(!homeHtml.includes('Choose Your <span class="gold-word">World</span>'), `${locale} homepage translates H1`);
+    assert.ok(!homeHtml.includes('>Ready to Chart the Cosmos?<'), `${locale} homepage translates closing kicker`);
+    assert.doesNotMatch(homeHtml, /—/, `${locale} homepage avoids em-dash`);
+
+    const storeHtml = renderStoreHubPage(productionOrigin, locale);
+    assert.match(storeHtml, new RegExp(`<html lang="${locale}">`));
+    assert.notEqual(storeHtml, enStoreHtml, `${locale} store hub differs from English`);
+    assert.ok(!storeHtml.includes('>Shop by category<'), `${locale} store hub translates Shop by category`);
+    assert.ok(!storeHtml.includes('>Filter Store<'), `${locale} store hub translates Filter Store`);
+    assert.doesNotMatch(storeHtml, /—/, `${locale} store hub avoids em-dash`);
+
+    const digitalHtml = renderDigitalStorePage(productionOrigin, locale);
+    assert.match(digitalHtml, new RegExp(`<html lang="${locale}">`));
+    assert.notEqual(digitalHtml, enDigitalHtml, `${locale} digital store differs from English`);
+    assert.ok(!digitalHtml.includes('>Warcraft &amp; Battle.net digital store<'), `${locale} digital store translates H1`);
+    assert.doesNotMatch(digitalHtml, /—/, `${locale} digital store avoids em-dash`);
+
+    for (const cat of digitalCategories) {
+      assert.notEqual(tr(cat.label, locale), cat.label, `${locale} translates digital category label ${cat.id}`);
+      assert.notEqual(tr(cat.description, locale), cat.description, `${locale} translates digital category description ${cat.id}`);
+    }
+    for (const item of digitalProducts) {
+      assert.notEqual(tr(item.description, locale), item.description, `${locale} translates digital product description ${item.id}`);
+      if (item.badge) {
+        assert.notEqual(tr(item.badge, locale), item.badge, `${locale} translates digital product badge ${item.badge}`);
+      }
+    }
+
+    const merchHtml = renderMerchandisePage(productionOrigin, locale);
+    assert.ok(!merchHtml.includes('>Official Blizzard Gear &amp; Partner Collectibles<'), `${locale} merchandise translates kicker`);
+    assert.ok(!merchHtml.includes('>Search merchandise<'), `${locale} merchandise translates search label`);
+
+    const notFoundHtml = renderNotFoundPage(productionOrigin, locale);
+    assert.match(notFoundHtml, new RegExp(`<html lang="${locale}">`));
+    assert.ok(!notFoundHtml.includes('>Lost in the Twisting Nether<'), `${locale} 404 translates H1`);
+    assert.ok(!notFoundHtml.includes('>Emergency Escape Portals<'), `${locale} 404 translates portals heading`);
   }
 });

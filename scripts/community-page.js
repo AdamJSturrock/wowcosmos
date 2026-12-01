@@ -213,7 +213,8 @@ function mapCard(item, locale = DEFAULT_LOCALE) {
 
 export function renderCommunityPage(origin, locale = DEFAULT_LOCALE) {
   const url = new URL(localizePath(communityPath, locale), origin).href;
-  const image = new URL('/social/home.png', origin).href;
+  const homeUrl = new URL(localizePath('/', locale), origin).href;
+  const image = new URL('/social/community.png', origin).href;
   const localizedVideosPath = localizePath(videosPath, locale);
 
   const sortedCreators = [...communityCreators].sort(
@@ -224,40 +225,101 @@ export function renderCommunityPage(origin, locale = DEFAULT_LOCALE) {
 
   const title = formatTemplate(
     'community.title',
-    'Warcraft Community Hub · Creators, Fan Sites & Interactive Maps · WoWCosmos',
+    'Warcraft Community Hub · Creators, Sites & Maps · WoWCosmos',
     undefined,
     locale,
   );
   const description = formatTemplate(
     'community.description',
-    'Explore {creators} top World of Warcraft influencers, lore creators, PvE/PvP streamers, {sites} ranked community websites like Wowhead and MMO-Champion, and {maps} interactive Azeroth maps.',
+    'Explore {creators} top World of Warcraft creators, lore historians & streamers, {sites} ranked fan sites like Wowhead, and {maps} interactive Azeroth maps.',
     { creators: sortedCreators.length, sites: sortedSites.length, maps: interactiveMaps.length },
     locale,
   );
+  const keywords = formatTemplate(
+    'community.keywords',
+    'World of Warcraft community, WoW creators, Warcraft lore YouTubers, Wowhead, WoW fan sites, interactive Azeroth maps, WoWCosmos',
+    undefined,
+    locale,
+  );
+  const imageAlt = formatTemplate(
+    'community.imageAlt',
+    'Warcraft Community Hub · Creators, Fan Sites & Maps on WoWCosmos',
+    undefined,
+    locale,
+  );
 
+  const breadcrumbId = `${url}#breadcrumbs`;
+  const creatorsListId = `${url}#creators-list`;
+  const sitesListId = `${url}#sites-list`;
+  const mapsListId = `${url}#maps-list`;
   const data = {
     '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: title,
-    url,
-    description,
-    inLanguage: locale,
-    mainEntity: {
-      '@type': 'ItemList',
-      numberOfItems: sortedCreators.length + sortedSites.length + interactiveMaps.length,
-      itemListElement: [
-        ...sortedCreators.map((creator, index) => ({
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#webpage`,
+        name: title,
+        url,
+        description,
+        inLanguage: locale,
+        breadcrumb: { '@id': breadcrumbId },
+        hasPart: [
+          { '@id': creatorsListId },
+          { '@id': sitesListId },
+          { '@id': mapsListId },
+        ],
+        isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: homeUrl },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': breadcrumbId,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'WoWCosmos', item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: tr('Community', locale), item: url },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        '@id': creatorsListId,
+        name: tr('Creators & Influencers', locale),
+        numberOfItems: sortedCreators.length,
+        itemListElement: sortedCreators.map((creator, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           name: creator.name,
           url: creator.links.youtube || creator.links.twitch || url,
         })),
-      ],
-    },
+      },
+      {
+        '@type': 'ItemList',
+        '@id': sitesListId,
+        name: tr('Community & Fan Sites', locale),
+        numberOfItems: sortedSites.length,
+        itemListElement: sortedSites.map((site, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: site.name,
+          url: site.url,
+        })),
+      },
+      {
+        '@type': 'ItemList',
+        '@id': mapsListId,
+        name: tr('Interactive Maps', locale),
+        numberOfItems: interactiveMaps.length,
+        itemListElement: interactiveMaps.map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: tr(item.name, locale),
+          url: item.internal ? new URL(localizeInternalUrl(item.url, locale), origin).href : item.url,
+        })),
+      },
+    ],
   };
 
   const head = `<title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
+  <meta name="keywords" content="${escape(keywords)}">
   <link rel="canonical" href="${escape(url)}">
 ${alternateLinksHtml(communityPath, origin).join('\n')}
   <meta property="og:type" content="website">
@@ -267,7 +329,15 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${escape(url)}">
   <meta property="og:image" content="${escape(image)}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escape(imageAlt)}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escape(title)}">
+  <meta name="twitter:description" content="${escape(description)}">
+  <meta name="twitter:image" content="${escape(image)}">
+  <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
 
   const heroLead = formatTemplate(

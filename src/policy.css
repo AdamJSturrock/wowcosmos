@@ -9,7 +9,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--background); color: var(--text); font: 16px/1.6 system-ui, sans-serif; }
+body { margin: 0; background: var(--background); color: var(--text); font: 16px/1.6 "DM Sans", system-ui, sans-serif; font-size-adjust: from-font; }
 a { color: var(--accent); text-underline-offset: .18em; }
 :focus-visible { outline: 2px solid #c9a6ff; outline-offset: 4px; }
 
@@ -101,8 +101,8 @@ a { color: var(--accent); text-underline-offset: .18em; }
   .policy-nav-actions { gap: 10px; font-size: 14px; }
 }
 main { padding-block: clamp(30px, 6vw, 64px); }
-h1 { margin: 0; font: 600 clamp(30px, 6vw, 46px)/1.15 Georgia, serif; }
-h2 { margin: 32px 0 6px; font-size: 20px; line-height: 1.35; }
+h1 { margin: 0; font: 600 clamp(30px, 6vw, 46px)/1.15 Cinzel, Georgia, serif; font-size-adjust: from-font; }
+h2 { margin: 32px 0 6px; font-size: 20px; line-height: 1.35; font-size-adjust: from-font; }
 p { margin: 0 0 12px; color: var(--muted); }
 .policy-date { margin-block: 10px 22px; font-size: 14px; }
 .policy-preference { margin-block: 16px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); }

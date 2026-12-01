@@ -651,3 +651,126 @@ export async function renderTourCard(tour, projectRoot) {
 
   return base.composite(layers).png(pngOptions).toBuffer();
 }
+
+export const sectionSocialCards = [
+  {
+    path: '/social/videos.png',
+    kicker: 'CURATED ARCHIVE',
+    title: 'Warcraft Lore Videos',
+    subtitle: 'Timelines, Deep Dives & Official Animated Shorts',
+    backdrop: 'src/social-galaxy-wrath.webp',
+  },
+  {
+    path: '/social/community.png',
+    kicker: 'AZEROTH DIRECTORY',
+    title: 'Warcraft Community Hub',
+    subtitle: 'Top Creators, Ranked Fan Sites & Interactive Maps',
+    backdrop: 'src/social-galaxy-dragonflight.webp',
+  },
+  {
+    path: '/social/store.png',
+    kicker: 'COMPLETE CATALOG',
+    title: 'WoWCosmos Store',
+    subtitle: 'Warcraft Books, Blizzard Gear & Battle.net Keys',
+    backdrop: 'src/social-galaxy-midnight.webp',
+  },
+  {
+    path: '/social/digital-store.png',
+    kicker: 'DIGITAL KEYS',
+    title: 'Battle.net Digital Store',
+    subtitle: 'Game Time, Gift Cards & Warcraft PC Keys',
+    backdrop: 'src/social-galaxy-the-war-within.webp',
+  },
+  {
+    path: '/social/merchandise.png',
+    kicker: 'OFFICIAL COLLECTIBLES',
+    title: 'Warcraft Merchandise',
+    subtitle: 'Statues, Replicas, Board Games & Gaming Gear',
+    backdrop: 'src/social-galaxy-legion.webp',
+  },
+];
+
+const SECTION_THEMES = {
+  '/social/videos.png': themes.tide,
+  '/social/community.png': themes.gilded,
+  '/social/store.png': themes.astral,
+  '/social/digital-store.png': themes.ember,
+  '/social/merchandise.png': themes.verdant,
+};
+
+export async function renderSectionCard(section, projectRoot) {
+  const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
+  const cache = cacheFor(root);
+  const theme = SECTION_THEMES[section.path] || themeFor({ title: section.title || '', kicker: section.kicker || '' });
+
+  const [logo, font, backdrop] = await Promise.all([
+    cache.logo,
+    cache.font,
+    section.backdrop ? realmBackdrop(section, root, cache).catch(() => null) : null,
+  ]);
+
+  const title = section.title || 'WoWCosmos';
+  const kickerText = (section.kicker || 'WARCRAFT OBSERVATORY').toUpperCase();
+  const titleSize = title.length < 18 ? 76 : title.length < 24 ? 68 : 62;
+  const heading = layoutType(font, title, { size: titleSize, width: 740, height: 170 });
+  const kicker = layoutType(font, kickerText, { size: 22, width: 680, height: 28, tracking: 2.8 });
+  const subtitle = section.subtitle
+    ? layoutType(font, section.subtitle, { size: 25, width: 720, height: 70, tracking: 0.5 })
+    : null;
+
+  const gapKicker = 22;
+  const gapSubtitle = subtitle ? 24 : 0;
+  const blockHeight = kicker.height + gapKicker + heading.height + gapSubtitle + (subtitle ? subtitle.height : 0);
+  const kickerY = Math.round(Math.max(210, 360 - blockHeight / 2));
+  const titleY = kickerY + kicker.height + gapKicker;
+  const subtitleY = titleY + heading.height + gapSubtitle;
+
+  const overlay = svgCard(`
+    <defs>
+      <linearGradient id="section-scrim" x2="1" y2="0">
+        <stop offset="0" stop-color="#0b0814" stop-opacity=".92"/>
+        <stop offset=".48" stop-color="#100b19" stop-opacity=".82"/>
+        <stop offset=".76" stop-color="#100b19" stop-opacity=".36"/>
+        <stop offset="1" stop-color="#0b0814" stop-opacity=".28"/>
+      </linearGradient>
+      <linearGradient id="section-shade" x2="0" y2="1">
+        <stop stop-color="${theme.shade}" stop-opacity=".34"/>
+        <stop offset=".46" stop-color="#0d0916" stop-opacity=".08"/>
+        <stop offset="1" stop-color="#090610" stop-opacity=".70"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="630" fill="url(#section-shade)"/>
+    <rect width="1200" height="630" fill="url(#section-scrim)"/>
+    <g fill="none" stroke="${theme.line}" opacity=".26">
+      <circle cx="962" cy="315" r="218" stroke-dasharray="1 7"/>
+      <circle cx="962" cy="315" r="168" opacity=".62"/>
+      <path d="M962 84V104M962 526V546M731 315H751M1173 315H1190"/>
+    </g>
+    ${star(1086, 152, 14, theme.light, .82)}
+    ${star(820, 446, 10, theme.light, .68)}
+    <rect x="19.5" y="19.5" width="1161" height="591" rx="2" fill="none" stroke="${theme.line}" stroke-opacity=".40"/>
+    <rect x="29.5" y="29.5" width="1141" height="571" rx="1" fill="none" stroke="${theme.line}" stroke-opacity=".16"/>
+    <g fill="none" stroke="${theme.line}" stroke-width="2">
+      <path d="M20 79V20H81M1119 20H1180V79M20 551V610H81M1119 610H1180V551" opacity=".84"/>
+      <path d="M72 526H122M146 526H388" opacity=".58"/>
+    </g>
+    ${star(134, 526, 6, theme.light, .88)}
+    ${star(80, kickerY + Math.round(kicker.height / 2), 8, theme.line, .96)}
+    ${typeLayer(kicker, 102, kickerY, theme.light, .45)}
+    ${typeLayer(heading, 72, titleY, '#f9f2ff', 1.3)}
+    ${subtitle ? typeLayer(subtitle, 72, subtitleY, '#e6dcf5', .35) : ''}
+    ${domainMark(font, 566)}
+  `);
+
+  const base = backdrop
+    ? sharp(backdrop)
+    : sharp(cosmos(theme, section.path || title, false));
+
+  return base
+    .composite([
+      { input: overlay, top: 0, left: 0 },
+      { input: logo, left: 68, top: 52 },
+    ])
+    .png(pngOptions)
+    .toBuffer();
+}

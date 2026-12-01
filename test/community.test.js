@@ -73,6 +73,15 @@ test('community fan sites and interactive maps are ranked and valid', () => {
 test('community page renders accessible tabs, all cards, and canonical metadata', () => {
   const html = renderCommunityPage('https://atlas.example');
   assert.match(html, /<link rel="canonical" href="https:\/\/atlas\.example\/community\/">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/atlas\.example\/social\/community\.png">/);
+  assert.match(html, /<meta name="keywords" content="/);
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
+  assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'));
+  const lists = graph.filter(node => node['@type'] === 'ItemList');
+  assert.equal(lists.length, 3);
+  for (const list of lists) {
+    assert.equal(list.numberOfItems, list.itemListElement.length);
+  }
   assert.match(html, /href="\/community\/" aria-current="page">Community<\/a>/);
   assert.match(html, /role="tablist" focusgroup="tablist nomemory"/);
   assert.match(html, /id="tab-creators"[^>]*aria-selected="true"/);

@@ -101,6 +101,7 @@
   max-height: min(58vh, calc(100% - var(--map-title-clearance, 210px) - 86px));
   overflow: auto;
   overscroll-behavior: contain;
+  contain: layout style;
   padding: 16px 18px 18px;
   border: 1px solid var(--chrome-edge);
   border-radius: 11px;
@@ -394,6 +395,7 @@
 
 .audio-tour-title {
   margin: 0 0 2px;
+  min-height: 1.2em;
   color: #efc98e;
   font-size: 11px;
   font-weight: 700;
@@ -481,7 +483,9 @@
 
 .audio-tour-stop-title {
   margin: 2px 0 0;
+  min-height: 1.25em;
   font: 600 16px/1.25 var(--title);
+  font-size-adjust: from-font;
   color: var(--chrome-text);
 }
 
@@ -901,6 +905,7 @@
   margin: 0 0 14px;
   color: #fff6e6;
   font: 700 clamp(28px, 4.4vw, 54px)/1.12 var(--title, Georgia, serif);
+  font-size-adjust: from-font;
   letter-spacing: .02em;
   text-wrap: balance;
   text-shadow: 0 6px 28px #05020ae6, 0 2px 6px #05020a;
@@ -921,6 +926,7 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
+  contain: layout style;
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -931,9 +937,11 @@
   margin: 0;
   position: relative;
   width: clamp(270px, 31vw, 450px);
+  contain: layout style;
   opacity: 0;
   transform: translateY(10px) scale(.985);
   transition: opacity 520ms ease, transform 700ms cubic-bezier(.22, 1, .36, 1);
+  will-change: opacity, transform;
 }
 
 .audio-tour-stage.is-active .audio-stage-frame {
@@ -1000,6 +1008,7 @@
 .audio-stage-caption {
   position: relative;
   margin-top: -6px;
+  min-height: 34px;
   padding-inline: 18px;
   display: flex;
   flex-direction: column;
@@ -1030,8 +1039,10 @@
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  width: fit-content;
+  width: 264px;
   max-width: 276px;
+  min-height: 88px;
+  contain: layout style;
   padding: 10px 16px 10px 14px;
   border-radius: 12px;
   border: 1px solid #efc98e3b;
@@ -1199,12 +1210,15 @@
 
 
 /* ── Immersive Audio Tour Mode (Desktop + Mobile) ──
- * Fades out sidebar, top navigation/tools, camera controls, lore dock, map title, and bottom era bar
- * so the interactive map & crimson journey path expand to 100% viewport width and height. */
+ * Hides sidebar, top navigation/tools, camera controls, lore dock, map title, and bottom era bar
+ * from frame 0 when launching via ?tour= (html[data-audio-tour-launching="true"]) or during playback
+ * so the interactive map & crimson journey path expand to 100% viewport width and height with zero CLS. */
+html[data-audio-tour-launching="true"] .workspace,
 .workspace[data-audio-tour-immersive] {
   display: block;
 }
 
+html[data-audio-tour-launching="true"] .workspace .map-panel,
 .workspace[data-audio-tour-immersive] .map-panel {
   position: relative;
   display: block;
@@ -1212,9 +1226,39 @@
   overflow: hidden;
 }
 
+html[data-audio-tour-launching="true"] .workspace .map-shell,
 .workspace[data-audio-tour-immersive] .map-shell {
   position: absolute;
   inset: 0;
+}
+
+html[data-audio-tour-launching="true"] .workspace .atlas-cinematic-brand {
+  opacity: .9;
+  transform: translateY(0);
+}
+
+html[data-audio-tour-launching="true"] .workspace :is(
+  .index,
+  .map-navigation,
+  .map-tools,
+  .map-controls,
+  .map-title,
+  .detail,
+  .legend,
+  .globe-inset,
+  .place-lore-dock,
+  .atlas-library,
+  .atlas-videos,
+  .atlas-community,
+  .lang-switcher--atlas,
+  .era-timeline,
+  #region-soundtrack
+) {
+  display: none !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
 }
 
 .workspace[data-audio-tour-immersive] #globe-view {
@@ -1271,7 +1315,7 @@
 .audio-tour-stage[data-clickable="true"] .audio-stage-frame {
   pointer-events: auto;
   cursor: pointer;
-  transition: transform 950ms cubic-bezier(.22, 1, .36, 1), width 500ms ease, border-color .22s ease, box-shadow .22s ease;
+  transition: opacity 520ms ease, transform 700ms cubic-bezier(.22, 1, .36, 1), border-color .22s ease, box-shadow .22s ease;
 }
 
 .audio-tour-stage[data-clickable="true"] .audio-stage-frame:is(:hover, :focus-within) {

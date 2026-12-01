@@ -63,9 +63,9 @@ export function resetZoneMusic(container) {
   }
 }
 
-export function renderPlaceMusic(container, placeId) {
+export function renderPlaceMusic(container, placeId, edition = undefined, expansionId = undefined) {
   if (!container) return;
-  const track = musicForPlace(placeId);
+  const track = musicForPlace(placeId, edition, expansionId);
   if (!track) {
     delete container.dataset.placeId;
     container.replaceChildren();
@@ -74,7 +74,8 @@ export function renderPlaceMusic(container, placeId) {
   }
 
   const existing = container.querySelector('.lore-music-card');
-  if (existing && container.dataset.placeId === placeId && existing.dataset.videoId === track.videoId) {
+  const cacheKey = `${placeId}:${edition || ''}:${expansionId || ''}`;
+  if (existing && container.dataset.placeId === cacheKey && existing.dataset.videoId === track.videoId) {
     container.hidden = false;
     return;
   }
@@ -126,7 +127,7 @@ export function renderPlaceMusic(container, placeId) {
   frame.hidden = true;
 
   card.append(bar, frame);
-  container.dataset.placeId = placeId;
+  container.dataset.placeId = cacheKey;
   container.replaceChildren(card);
   container.hidden = false;
 }

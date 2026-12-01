@@ -3,14 +3,23 @@ import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-re
 import { publishedMap } from './published-map.js';
 import { runScheduledXPost } from './x-poster.js';
 
+const CANONICAL_HOST = 'wowcosmos.com';
+const STORE_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/store\/(library|merchandise)\/?$/;
+
 let legacyPaths;
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.hostname === 'www.wowcosmos.com') {
-      url.hostname = 'wowcosmos.com';
-      return Response.redirect(url.toString(), 301);
+    const storeAlias = STORE_ALIAS_RE.exec(url.pathname);
+    const canonicalPath = storeAlias ? `${storeAlias[1] || ''}/${storeAlias[2]}/` : url.pathname;
+    if (url.hostname === 'www.wowcosmos.com' || url.hostname.endsWith('.workers.dev')) {
+      const target = new URL(canonicalPath + url.search, `https://${CANONICAL_HOST}`);
+      return Response.redirect(target.toString(), 301);
+    }
+    if (storeAlias) {
+      const target = new URL(canonicalPath + url.search, url.origin);
+      return Response.redirect(target.toString(), 301);
     }
     if (url.pathname === '/published-map') return publishedMap(url);
 

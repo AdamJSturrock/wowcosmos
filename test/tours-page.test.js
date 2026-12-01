@@ -21,6 +21,9 @@ test('tours index page renders all audio tours with Open Graph metadata and deep
   assert.match(html, /property="og:image" content="https:\/\/wowcosmos\.com\/social\/tours\/index\.png"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /"@type":"CollectionPage"/);
+  assert.match(html, /"@type":"BreadcrumbList"/);
+  assert.match(html, /<meta name="keywords" content="/);
+  assert.match(html, /autoplay=1" rel="nofollow"/);
   assert.match(html, /data-tour-filter="expansion-story"/);
   assert.match(html, /data-tour-filter="character-saga"/);
   assert.match(html, /data-tour-filter="world-chronicle"/);
@@ -40,6 +43,10 @@ test('every audio tour has a dedicated landing page with OG card, audio preview,
     assert.ok(html.includes(`property="og:image" content="https://wowcosmos.com/social/tours/${tour.id}.png"`));
     assert.ok(html.includes(`name="twitter:card" content="summary_large_image"`));
     assert.ok(html.includes(`"@type":"AudioObject"`));
+    assert.ok(html.includes(`"@type":"BreadcrumbList"`));
+    assert.match(html, /"duration":"PT\d+M(?:\d+S)?"/);
+    assert.ok(html.includes(`"thumbnailUrl":"https://wowcosmos.com/social/tours/${tour.id}.png"`));
+    assert.ok(html.includes(`rel="nofollow"`));
     assert.ok(html.includes(`data-tour-preview="${tour.stops[0].audio}"`));
     assert.doesNotMatch(html, /—/);
     const launch = tourAtlasLaunchHref(tour);

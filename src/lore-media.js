@@ -41,6 +41,151 @@ const atlasIllustrations = {
   'netherlight-temple': ['world-surface-netherlight-temple', 'The Netherlight Temple'],
   shadowlands: ['shadowlands-mist', 'The In-Between of the Shadowlands'],
 };
+
+const wikiFrame = (thumbPath, fileName, title, author = 'Blizzard') => {
+  const image = `https://warcraft.wiki.gg/images/thumb/${thumbPath}`;
+  const fullImage = image.replace(/\/thumb\/([^/]+)\/[^/?]+/, '/$1');
+  return {
+    image,
+    fullImage,
+    name: title,
+    url: `${wiki}File:${fileName}`,
+    credit: `${author} · Warcraft Wiki`,
+  };
+};
+
+// Era-specific Blizzard artwork & screenshots so Classic/Forever pages never display
+// post-Cataclysm, BfA, or Midnight artwork (and vice versa).
+const eraSpecificFrames = {
+  kalimdor: {
+    classic: [
+      wikiFrame('Classic_Kalimdor_loading_screen.jpg/560px-Classic_Kalimdor_loading_screen.jpg?22cadb', 'Classic_Kalimdor_loading_screen.jpg', 'Classic Kalimdor'),
+    ],
+  },
+  'eastern-kingdoms': {
+    classic: [
+      wikiFrame('Classic_Eastern_Kingdoms_loading_screen.jpg/560px-Classic_Eastern_Kingdoms_loading_screen.jpg?b7f6ab', 'Classic_Eastern_Kingdoms_loading_screen.jpg', 'Classic Eastern Kingdoms'),
+    ],
+  },
+  'kalimdor/the-barrens': {
+    classic: [
+      wikiFrame('Classic_-_Barrens.jpg/560px-Classic_-_Barrens.jpg?a50318', 'Classic_-_Barrens.jpg', 'The Barrens (Classic)'),
+      wikiFrame('Crossroads.jpg/560px-Crossroads.jpg?853af5', 'Crossroads.jpg', 'The Crossroads in the Barrens'),
+    ],
+  },
+  'kalimdor/orgrimmar': {
+    classic: [
+      wikiFrame('Orgrimmar_concept.jpg/560px-Orgrimmar_concept.jpg?114d7f', 'Orgrimmar_concept.jpg', 'Orgrimmar — Thrall’s Classic Capital'),
+    ],
+  },
+  'eastern-kingdoms/stormwind-city': {
+    classic: [
+      wikiFrame('Stormwind_City_Classic.jpg/560px-Stormwind_City_Classic.jpg?2baf25', 'Stormwind_City_Classic.jpg', 'Stormwind City (Classic)'),
+      wikiFrame('Stormwind_Gate.jpg/560px-Stormwind_Gate.jpg?717f24', 'Stormwind_Gate.jpg', 'Valley of Heroes, Stormwind Gate'),
+    ],
+  },
+  'eastern-kingdoms/stormwind': {
+    classic: [
+      wikiFrame('Stormwind_City_Classic.jpg/560px-Stormwind_City_Classic.jpg?2baf25', 'Stormwind_City_Classic.jpg', 'Stormwind City'),
+      wikiFrame('Stormwind_Gate.jpg/560px-Stormwind_Gate.jpg?717f24', 'Stormwind_Gate.jpg', 'Valley of Heroes, Stormwind Gate'),
+    ],
+  },
+  'kalimdor/silithus': {
+    classic: [
+      wikiFrame('Silithus.jpg/560px-Silithus.jpg?9099ce', 'Silithus.jpg', 'Silithus before Sargeras’s Sword (Classic)'),
+    ],
+  },
+  'kalimdor/thousand-needles': {
+    classic: [
+      wikiFrame('Classic_-_Thousand_Needles.jpg/560px-Classic_-_Thousand_Needles.jpg?c3717a', 'Classic_-_Thousand_Needles.jpg', 'Thousand Needles Canyon (Classic)'),
+      wikiFrame('Shimmering_Flats.jpg/560px-Shimmering_Flats.jpg?3ff3db', 'Shimmering_Flats.jpg', 'The Shimmering Flats (Classic)'),
+    ],
+  },
+  'kalimdor/desolace': {
+    classic: [
+      wikiFrame('Kodo_Graveyard.jpg/560px-Kodo_Graveyard.jpg?4a77c9', 'Kodo_Graveyard.jpg', 'Kodo Graveyard in Classic Desolace'),
+    ],
+  },
+  'kalimdor/azshara': {
+    classic: [
+      wikiFrame('Azshara.jpg/560px-Azshara.jpg?201a87', 'Azshara.jpg', 'Classic Azshara Coast & Highborne Ruins'),
+    ],
+  },
+  'kalimdor/darkshore': {
+    classic: [
+      wikiFrame('Darkshore.jpg/560px-Darkshore.jpg?fa7d59', 'Darkshore.jpg', 'Classic Darkshore'),
+      wikiFrame('Auberdine.jpg/560px-Auberdine.jpg?31f5ad', 'Auberdine.jpg', 'Auberdine Harbor (Classic)'),
+    ],
+  },
+  'kalimdor/teldrassil': {
+    classic: [
+      wikiFrame('Teldrassil.jpg/560px-Teldrassil.jpg?b699fd', 'Teldrassil.jpg', 'Teldrassil (Classic)'),
+    ],
+    retail: [
+      wikiFrame('Teldrassil_burning.jpg/560px-Teldrassil_burning.jpg?b8192b', 'Teldrassil_burning.jpg', 'The Burning of Teldrassil'),
+    ],
+  },
+  'eastern-kingdoms/arathi-highlands': {
+    classic: [
+      wikiFrame('Arathi_Highlands.jpg/560px-Arathi_Highlands.jpg?4e1384', 'Arathi_Highlands.jpg', 'Classic Arathi Highlands'),
+    ],
+  },
+  'eastern-kingdoms/western-plaguelands': {
+    classic: [
+      wikiFrame('Sorrow_hill.jpg/560px-Sorrow_hill.jpg?98c0aa', 'Sorrow_hill.jpg', 'Sorrow Hill, Classic Western Plaguelands'),
+      wikiFrame('Andorhal.jpg/560px-Andorhal.jpg?b3d529', 'Andorhal.jpg', 'Ruins of Andorhal (Classic)'),
+    ],
+  },
+  'eastern-kingdoms/loch-modan': {
+    classic: [
+      wikiFrame('Loch_Modan.jpg/560px-Loch_Modan.jpg?905bf1', 'Loch_Modan.jpg', 'Classic Loch Modan'),
+      wikiFrame('Loch_Modan_Stonewrought_Dam.jpg/560px-Loch_Modan_Stonewrought_Dam.jpg?f3d75f', 'Loch_Modan_Stonewrought_Dam.jpg', 'Intact Stonewrought Dam (Classic)'),
+    ],
+    retail: [
+      wikiFrame('Stonewrought_Dam_%28Cataclysm%29.jpg/560px-Stonewrought_Dam_%28Cataclysm%29.jpg?535efe', 'Stonewrought_Dam_(Cataclysm).jpg', 'Shattered Stonewrought Dam (Cataclysm)'),
+    ],
+  },
+  'eastern-kingdoms/hillsbrad-foothills': {
+    classic: [
+      wikiFrame('Southshore.jpg/560px-Southshore.jpg?faadd5', 'Southshore.jpg', 'Southshore Harbor (Classic)'),
+    ],
+    retail: [
+      wikiFrame('Ruins_of_Southshore_%28Cataclysm%29.jpg/560px-Ruins_of_Southshore_%28Cataclysm%29.jpg?831765', 'Ruins_of_Southshore_(Cataclysm).jpg', 'Blighted Ruins of Southshore (Cataclysm)'),
+    ],
+  },
+  'eastern-kingdoms/badlands': {
+    retail: [
+      wikiFrame('Scar_of_the_Worldbreaker.jpg/560px-Scar_of_the_Worldbreaker.jpg?ee658e', 'Scar_of_the_Worldbreaker.jpg', 'Scar of the Worldbreaker, Badlands (Cataclysm)'),
+    ],
+  },
+  'eastern-kingdoms/blasted-lands': {
+    retail: [
+      wikiFrame('Dark_Portal_Active_Red.jpg/560px-Dark_Portal_Active_Red.jpg?c90cdb', 'Dark_Portal_Active_Red.jpg', 'The Red Dark Portal, Blasted Lands'),
+    ],
+  },
+  'quelthalas/eversong-woods': {
+    'burning-crusade': [
+      wikiFrame('Eversong_Woods_concept_art_1.jpg/560px-Eversong_Woods_concept_art_1.jpg?aabb2a', 'Eversong_Woods_concept_art_1.jpg', 'Eversong Woods (The Burning Crusade)'),
+    ],
+  },
+  'quelthalas/silvermoon-city': {
+    'burning-crusade': [
+      wikiFrame('Silvermoon_City_Concept_art.jpg/560px-Silvermoon_City_Concept_art.jpg?aa40c1', 'Silvermoon_City_Concept_art.jpg', 'Silvermoon City (The Burning Crusade)'),
+    ],
+  },
+};
+
+function selectEraFrames(key, catalog, expansion) {
+  const byEra = eraSpecificFrames[key];
+  if (!byEra) return null;
+  const edition = catalog?.id || 'retail';
+  const expId = expansion?.id;
+  if (expId && byEra[expId]) return byEra[expId];
+  if (edition === 'classic' || edition === 'forever') {
+    return byEra[edition] || byEra.classic || null;
+  }
+  return byEra.retail || null;
+}
 const verifiedReferences = {
   'eversong-woods': [wiki + 'Eversong_Woods', 'https://www.wowhead.com/zone=15968/eversong-woods'],
   'silvermoon-city': [wiki + 'Silvermoon_City'],
@@ -83,21 +228,25 @@ export function loreReferences(sources) {
 }
 
 export function placeMedia({ id, place, catalog, expansion, source, loreSources = [] }) {
-  const modernEversong = catalog.id === 'retail' && (!place?.region || place.region === 'quelthalas' || place.region === 'eversong-woods');
-  const modernSilvermoon = place?.zone === 'eversong-woods' && catalog.id === 'retail' && expansion.id === 'midnight';
+  const isMidnight = !expansion?.id || expansion.id === 'midnight';
+  const modernEversong = catalog.id === 'retail' && isMidnight && (!place?.region || place.region === 'quelthalas' || place.region === 'eversong-woods');
+  const modernSilvermoon = place?.zone === 'eversong-woods' && catalog.id === 'retail' && isMidnight;
   const useMidnight = id === 'eversong-woods' ? modernEversong
-    : id === 'silvermoon-city' ? modernSilvermoon : catalog.id === 'retail' && expansion.id === 'midnight';
-  const art = (useMidnight && midnightArt[id]) || (expansion.id !== 'shadowlands' && laterArt[id]);
+    : id === 'silvermoon-city' ? modernSilvermoon : catalog.id === 'retail' && expansion?.id === 'midnight';
+  const art = (useMidnight && midnightArt[id]) || (expansion?.id !== 'shadowlands' && laterArt[id]);
   const frames = [];
   const key = place?.region ? place.region + '/' + id : id;
   const wikiImage = wikiLoreMedia[key];
+  const eraFrames = selectEraFrames(key, catalog, expansion);
   const preview = blizzardPreviews[key];
   const illustration = atlasIllustrations[key];
   if (art) {
     const url = blizzardMedia + 'content_entry_media/' + art[1];
     frames.push({ image: asset(`lore-${art[0]}`), fullImage: url, name: place?.name || id, credit: blizzard, url });
   }
-  if (wikiImage?.[0]) {
+  if (eraFrames?.length) {
+    frames.push(...eraFrames);
+  } else if (wikiImage?.[0]) {
     const [thumbnail, file, , author, title, localImage] = wikiImage;
     const fullImage = thumbnail.replace(/\/thumb\/([^/]+)\/[^/?]+/, '/$1');
     frames.push({ image: localImage ? asset(localImage) : thumbnail, fullImage, name: title || place?.name || id, url: file, credit: `${author} · Warcraft Wiki` });

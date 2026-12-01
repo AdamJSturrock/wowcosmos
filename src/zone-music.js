@@ -62,6 +62,7 @@ export const zoneMusic = {
   "tol-barad": {"videoId":"IMHBjMElgdk","title":"Tol Barad - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
   "tol-barad-peninsula": {"videoId":"ATeuIJ-xNeo","title":"Cataclysm Zone Music: Tol Barad","channel":"World of Warcraft Archive"},
   "stormwind-city": {"videoId":"W78axzdHRj4","title":"Stormwind - Music & Ambience | World of Warcraft Classic","channel":"Meisio"},
+  "stormwind": {"videoId":"W78axzdHRj4","title":"Stormwind - Music & Ambience | World of Warcraft Classic","channel":"Meisio"},
   "ironforge": {"videoId":"QHV_FTIm6zY","title":"Vanilla Ironforge - Music & Ambience (2 hours, World of Warcraft Classic)","channel":"Meisio"},
   "undercity": {"videoId":"HbZbmKUCtOQ","title":"Vanilla Undercity - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
   "darkmoon-island": {"videoId":"ROeJrLGa_NM","title":"(Old Video) Darkmoon Island - Music of WoW: Hour of Twilight","channel":"Yodragon"},
@@ -171,7 +172,88 @@ export const zoneMusic = {
 
 };
 
-export function musicForPlace(placeId) {
+// Era-specific verified OST overrides for iconic zones whose music changed between
+// Classic/TBC and Cataclysm, Battle for Azeroth, Legion, or Midnight.
+export const eraZoneMusic = {
+  "orgrimmar": {
+    "retail": {"videoId":"-gjTJn4oAs8","title":"Orgrimmar - Cataclysm Music","channel":"Wowmusicable"},
+  },
+  "stormwind-city": {
+    "retail": {"videoId":"kZeQQa2TxeI","title":"Cataclysm SoundTrack - Stormwind","channel":"Alex Filiuță"},
+  },
+  "darkshore": {
+    "cataclysm": {"videoId":"HcZl5Q6bBsM","title":"Darkshore - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
+    "retail": {"videoId":"mC85RfCyja4","title":"Darkshore - Music & Ambience | World of Warcraft Battle for Azeroth / BfA","channel":"Meisio"},
+  },
+  "azshara": {
+    "retail": {"videoId":"oMoKfFBMnRw","title":"Azshara - Music of WoW: Cataclysm","channel":"Yodragon"},
+  },
+  "thousand-needles": {
+    "retail": {"videoId":"xYBi1RocXGY","title":"Thousand Needles - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
+  },
+  "silithus": {
+    "retail": {"videoId":"lyivyXbpts8","title":"Silithus Wound Music - Legion Patch 7.3.5","channel":"Wowmusicable"},
+  },
+  "westfall": {
+    "retail": {"videoId":"Z2XzwEDMKw8","title":"Music of Cataclysm - Westfall","channel":"DominikaSents"},
+  },
+  "tanaris": {
+    "retail": {"videoId":"K0qIttZLLq4","title":"Music of Cataclysm - Tanaris","channel":"DominikaSents"},
+  },
+  "duskwood": {
+    "retail": {"videoId":"0u9VP8BACAo","title":"Cataclysm Zone Music: Duskwood","channel":"World of Warcraft Archive"},
+  },
+  "hillsbrad-foothills": {
+    "retail": {"videoId":"lDGrR6hXFEM","title":"Hillsbrad Foothills - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
+  },
+  "arathi-highlands": {
+    "retail": {"videoId":"JPyi6_pKdpg","title":"Stromgarde Warfront Music | Arathi Highlands Warfronts Music (Complete) - Battle for Azeroth Music","channel":"Warcraft Music | Congelatore"},
+  },
+  "desolace": {
+    "retail": {"videoId":"w5yPmlD4Mjw","title":"Desolace - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
+  },
+  "durotar": {
+    "retail": {"videoId":"h70JyTj0PCI","title":"Cataclysm Music - Durotar","channel":"henslock8"},
+  },
+  "mulgore": {
+    "retail": {"videoId":"MJJ6Ey3oOHU","title":"Cataclysm SoundTrack - Mulgore","channel":"Alex Filiuță"},
+  },
+  "blasted-lands": {
+    "retail": {"videoId":"8s8aOzsFDA8","title":"The Tainted Forest - Blasted Lands - World of Warcraft: Cataclysm Music","channel":"Scorpob"},
+  },
+  "badlands": {
+    "retail": {"videoId":"sJza5Q1gdxY","title":"Cataclysm Zone Music: Badlands","channel":"World of Warcraft Archive"},
+  },
+  "wetlands": {
+    "retail": {"videoId":"36AhRhpQiXs","title":"Wetlands - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
+  },
+  "winterspring": {
+    "retail": {"videoId":"eO4E4PoaG8E","title":"Music of Cataclysm - Winterspring","channel":"DominikaSents"},
+  },
+  "eversong-woods": {
+    "midnight": {"videoId":"XbrDyKrNj6k","title":"Eversong Woods / Quel'Thalas - Music of WoW: Midnight","channel":"Yodragon"},
+  },
+  "silvermoon-city": {
+    "midnight": {"videoId":"lT5tv5D2VDI","title":"Silvermoon City - Music of WoW: Midnight","channel":"Yodragon"},
+  },
+};
+
+const preCataclysmExpansions = new Set(['classic', 'forever', 'burning-crusade', 'wrath']);
+
+export function musicForPlace(placeId, edition, expansionId) {
   if (!placeId) return null;
+  if ((edition || expansionId) && Object.hasOwn(eraZoneMusic, placeId)) {
+    const variants = eraZoneMusic[placeId];
+    if (expansionId && Object.hasOwn(variants, expansionId)) {
+      return variants[expansionId];
+    }
+    const isPreCataclysm = expansionId && preCataclysmExpansions.has(expansionId);
+    if (edition === 'retail' && !isPreCataclysm) {
+      if (Object.hasOwn(variants, 'retail')) return variants.retail;
+    }
+    if (edition && edition !== 'retail' && Object.hasOwn(variants, edition)) {
+      return variants[edition];
+    }
+  }
   return Object.hasOwn(zoneMusic, placeId) ? zoneMusic[placeId] : null;
 }

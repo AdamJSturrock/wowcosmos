@@ -65,6 +65,13 @@ function tourIsoDuration(tour) {
   return `PT${fallbackMins}M`;
 }
 
+function trimMetaDesc(text, maxLen = 158) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen - 1);
+  return (cut.slice(0, cut.lastIndexOf(' ')) || cut).replace(/[,;:\s]+$/, '') + '…';
+}
+
 function tourHead(origin, tour, locale = DEFAULT_LOCALE) {
   const basePath = tour ? tourPath(tour.id) : toursPath;
   const localized = localizePath(basePath, locale);
@@ -78,14 +85,14 @@ function tourHead(origin, tour, locale = DEFAULT_LOCALE) {
     ? formatTemplate('tours.meta.tourTitle', '{title} · Audio Tour · WoWCosmos', { title: tr(tour.title, locale) }, locale)
     : formatTemplate('tours.meta.indexTitle', 'Narrated Audio Tours · WoWCosmos', undefined, locale);
 
-  const description = tour
+  const description = trimMetaDesc(tour
     ? `${tr(tour.summary, locale)} ${formatTemplate('tours.meta.tourByline', 'Narrated by {narrator} ({duration}). Launch directly into the interactive WoWCosmos atlas.', { narrator: voice.shortName, duration: tr(tour.durationLabel, locale) }, locale)}`
     : formatTemplate(
         'tours.meta.indexDescription',
         'Explore {count} narrated World of Warcraft Audio Tours across {chapters} chapters. Relive every Expansion Story, Character Saga & Chronicle on the atlas.',
         { count: audioTours.length, chapters: totalAudioChapters },
         locale,
-      );
+      ));
 
   const keywords = tour
     ? formatTemplate(

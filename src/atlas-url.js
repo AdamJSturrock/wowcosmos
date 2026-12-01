@@ -12,3 +12,19 @@ export function atlasRoute(path = location.pathname, hash = location.hash, saved
   if (remembered && remembered.hash === saved && entry && socialPath(remembered) === socialPath(entry)) return saved;
   return entry?.hash || '';
 }
+
+export function tourSearch(search = '', tourId = null, stopId = null) {
+  const params = new URLSearchParams(search);
+  if (tourId) {
+    params.set('tour', tourId);
+    if (stopId) params.set('stop', stopId);
+    else params.delete('stop');
+    params.delete('autoplay');
+  } else {
+    params.delete('tour');
+    params.delete('stop');
+    params.delete('autoplay');
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}

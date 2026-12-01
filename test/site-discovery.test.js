@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import sharp from 'sharp';
 import { libraryPaths } from '../scripts/library-catalog.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
+import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
+import worker from '../server/worker.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
 import { communityPath, merchandisePath, storeDigitalPath, storePath, videosPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
+
+const projectRoot = new URL('../', import.meta.url);
 
 test('the sitemap index references every per-language sitemap with all canonical pages and hreflang alternates', () => {
   const index = siteDiscovery.get('/sitemap.xml').render(productionOrigin);
@@ -17,6 +22,8 @@ test('the sitemap index references every per-language sitemap with all canonical
     sitemapLocs,
     LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
   );
+  const indexLastmods = [...index.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
+  assert.equal(indexLastmods.length, LOCALES.length);
 
   const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, '/terms/', '/privacy/'];
   for (const locale of LOCALES) {
@@ -27,6 +34,8 @@ test('the sitemap index references every per-language sitemap with all canonical
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.every(url => !new URL(url).hash));
+    const lastmods = [...sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
+    assert.equal(lastmods.length, urls.length);
     assert.ok(sitemap.includes('hreflang="x-default"'));
     for (const alt of LOCALES) {
       assert.ok(sitemap.includes(`hreflang="${alt}"`));
@@ -54,6 +63,9 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
   const robots = siteDiscovery.get('/robots.txt').render(origin);
   const enSitemap = siteDiscovery.get('/sitemap-en.xml').render(origin);
   const guide = siteDiscovery.get('/llms.txt').render(origin);
+  assert.ok(robots.includes('User-agent: *'));
+  assert.ok(robots.includes('Allow: /'));
+  assert.ok(robots.includes('Disallow: /atlas-redirects.json'));
   assert.ok(robots.includes('Sitemap: https://atlas.example/sitemap.xml'));
   assert.match(guide, /^# WoWCosmos\n\n> /);
   assert.ok(guide.includes('[WoWCosmos home](https://atlas.example/)'));
@@ -66,4 +78,61 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
     .filter(url => url !== `${origin}/sitemap.xml`);
   assert.equal(new Set(destinations).size, destinations.length);
   assert.ok(destinations.every(url => enSitemap.includes(`<loc>${url}</loc>`) || allLocaleSitemaps.includes(`<loc>${url}</loc>`)));
+});
+
+test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths while preserving query strings', async () => {
+  const assets = {
+    fetch() {
+      return new Response('ok', { status: 200 });
+    },
+  };
+
+  const cases = [
+    ['https://www.wowcosmos.com/library/', 'https://wowcosmos.com/library/'],
+    ['https://www.wowcosmos.com/library/?q=arthas', 'https://wowcosmos.com/library/?q=arthas'],
+    ['https://wowcosmos.example.workers.dev/atlas/?utm=1', 'https://wowcosmos.com/atlas/?utm=1'],
+    ['https://wowcosmos.com/store/library/', 'https://wowcosmos.com/library/'],
+    ['https://wowcosmos.com/store/library?sort=year', 'https://wowcosmos.com/library/?sort=year'],
+    ['https://wowcosmos.com/fr/store/library/', 'https://wowcosmos.com/fr/library/'],
+    ['https://wowcosmos.com/fr/store/library?ref=nav', 'https://wowcosmos.com/fr/library/?ref=nav'],
+    ['https://wowcosmos.com/store/merchandise/', 'https://wowcosmos.com/merchandise/'],
+    ['https://wowcosmos.com/store/merchandise?cat=statues', 'https://wowcosmos.com/merchandise/?cat=statues'],
+    ['https://wowcosmos.com/de/store/merchandise/', 'https://wowcosmos.com/de/merchandise/'],
+    ['https://wowcosmos.com/de/store/merchandise?ref=top', 'https://wowcosmos.com/de/merchandise/?ref=top'],
+    ['https://wowcosmos.com/es/store/library/', 'https://wowcosmos.com/es/library/'],
+    ['https://wowcosmos.com/it/store/merchandise/', 'https://wowcosmos.com/it/merchandise/'],
+    ['https://www.wowcosmos.com/fr/store/library/?q=lore', 'https://wowcosmos.com/fr/library/?q=lore'],
+  ];
+
+  for (const [input, expectedLocation] of cases) {
+    const response = await worker.fetch(new Request(input), { ASSETS: assets });
+    assert.equal(response.status, 301, input);
+    assert.equal(response.headers.get('Location'), expectedLocation, input);
+  }
+
+  const canonicalStore = await worker.fetch(new Request('https://wowcosmos.com/store/'), { ASSETS: assets });
+  assert.equal(canonicalStore.status, 200);
+  const digitalStore = await worker.fetch(new Request('https://wowcosmos.com/store/digital/'), { ASSETS: assets });
+  assert.equal(digitalStore.status, 200);
+});
+
+test('section social cards render valid 1200x630 PNG images for all five hub sections', async () => {
+  assert.deepEqual(
+    sectionSocialCards.map(card => card.path),
+    [
+      '/social/videos.png',
+      '/social/community.png',
+      '/social/store.png',
+      '/social/digital-store.png',
+      '/social/merchandise.png',
+    ],
+  );
+  for (const section of sectionSocialCards) {
+    const buffer = await renderSectionCard(section, projectRoot);
+    assert.ok(Buffer.isBuffer(buffer) && buffer.length > 10_000, section.path);
+    const meta = await sharp(buffer).metadata();
+    assert.equal(meta.format, 'png', section.path);
+    assert.equal(meta.width, SOCIAL_CARD_WIDTH, section.path);
+    assert.equal(meta.height, SOCIAL_CARD_HEIGHT, section.path);
+  }
 });

@@ -23,7 +23,16 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/tours\/expansion-midnight\/"/);
   assert.match(html, /href="\/videos\/"/);
   assert.match(html, /href="\/community\/"/);
+  assert.match(html, /href="\/store\/"/);
+  assert.match(html, /href="\/store\/digital\/"/);
   assert.match(html, /href="\/merchandise\/"/);
+  assert.match(html, /<meta name="keywords" content="/);
+  assert.match(html, /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">/);
+  assert.match(html, /"@type":"Organization"/);
+  assert.match(html, /"@type":"SearchAction"/);
+  assert.match(html, /"@type":"WebPage"/);
+  assert.match(html, /data-card-video data-autoplay="true" loop muted playsinline preload="none"/);
+  assert.doesNotMatch(html, /data-card-video autoplay/);
   assert.match(html, /Cinematic Mode &amp; Audio Tours/);
   assert.ok(html.indexOf('home-section--audio-showcase') > html.indexOf('world-triptych'));
   assert.ok(html.indexOf('home-section--audio-showcase') < html.indexOf('experiences-heading'));
@@ -39,11 +48,15 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
 
 test('homepage CSS styles the language switcher and responsive mobile popover nav', async () => {
   const css = await readFile(new URL('../src/home.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /@import\s+url\(/);
+  assert.match(css, /font-size-adjust:\s*from-font;/);
   assert.match(css, /\.lang-switcher--catalogue\s+\.lang-switcher-toggle/);
   assert.match(css, /\.lang-switcher--catalogue\[open\]\s*>\s*\.lang-switcher-menu/);
   assert.match(css, /\.lang-flag\s*\{/);
   assert.match(css, /\.home-menu-toggle\s*\{/);
   assert.match(css, /\.home-nav-menu:is\(:popover-open,\s*\.\\:popover-open\)/);
+  assert.match(css, /\.home-expansion-logo\[data-expansion="the-war-within"\]/);
+  assert.match(css, /\.home-expansion-logo\[data-expansion="midnight"\]/);
 });
 
 test('the homepage OG card renders a 1200x630 PNG distinct from /social/atlas.png', async () => {

@@ -995,7 +995,7 @@
   inset: auto auto 28px 50%;
   margin: 0;
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 14px;
   width: min(472px, calc(100vw - 28px));
@@ -1230,30 +1230,6 @@
 .ach-toast-points .ach-shield {
   width: 44px;
   height: 50px;
-}
-
-.ach-toast-dismiss {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(235, 198, 117, 0.24);
-  border-radius: 7px;
-  background: rgba(0, 0, 0, 0.25);
-  color: #d6c7a8;
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.ach-toast-dismiss:hover,
-.ach-toast-dismiss:focus-visible {
-  border-color: rgba(255, 224, 146, 0.65);
-  background: rgba(237, 199, 114, 0.18);
-  color: #fff;
 }
 
 .ach-live {

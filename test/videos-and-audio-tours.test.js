@@ -51,7 +51,7 @@ test('videos page renders click-to-load facades, navigation next to Merchandise,
   const html = renderVideosPage('https://atlas.example');
   assert.match(html, /<link rel="canonical" href="https:\/\/atlas\.example\/videos\/">/);
   assert.match(html, /href="\/videos\/" aria-current="page">Videos<\/a>/);
-  assert.match(html, /href="\/store\/merchandise\/">Merchandise<\/a>/);
+  assert.match(html, /href="\/merchandise\/">Merchandise<\/a>/);
   assert.match(html, /href="\/store\/digital\/">Digital<\/a>/);
   assert.equal([...html.matchAll(/class="video-card"/g)].length, loreVideos.length);
   assert.doesNotMatch(html, /<iframe\b/);
@@ -340,7 +340,13 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
   };
 
   try {
-    const controller = createAudioTours({ panel });
+    const analyticsEvents = [];
+    const controller = createAudioTours({
+      panel,
+      onTourAnalytics(eventName, params) {
+        analyticsEvents.push({ eventName, params });
+      },
+    });
     const [narrationAudio, themeAudio] = createdAudios;
 
     // Restores persisted volume on init
@@ -379,6 +385,21 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
     assert.equal(narrationAudio.muted, false);
     assert.equal(muteBtn.dataset.muted, 'false');
     assert.equal(volumeValue.textContent, '40%');
+
+    // Starting a tour and stepping emits dedicated audio tour analytics events instead of fake page views
+    const started = controller.startTour('arthas-menethil', null, { autoplay: false, fromDeepLink: true });
+    assert.equal(started, true);
+    assert.equal(analyticsEvents.length, 2);
+    assert.equal(analyticsEvents[0].eventName, 'audio_tour_start');
+    assert.equal(analyticsEvents[0].params.tour_id, 'arthas-menethil');
+    assert.equal(analyticsEvents[0].params.from_deep_link, true);
+    assert.equal(analyticsEvents[1].eventName, 'audio_tour_stop');
+    assert.equal(analyticsEvents[1].params.stop_index, 1);
+
+    controller.selectStop(1);
+    assert.equal(analyticsEvents.at(-1).eventName, 'audio_tour_stop');
+    assert.equal(analyticsEvents.at(-1).params.stop_index, 2);
+    controller.stop();
   } finally {
     globalThis.Audio = origAudio;
     globalThis.localStorage = origLocalStorage;

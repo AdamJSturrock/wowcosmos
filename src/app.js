@@ -1575,7 +1575,7 @@ function renderPlaceLore() {
       if (textNode && media.references[i]) textNode.textContent = label(media.references[i].label);
     });
   }
-  renderPlaceMusic(lorePanel.querySelector('.lore-music'), id);
+  renderPlaceMusic(lorePanel.querySelector('.lore-music'), id, state.edition, expansion?.id);
   renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id);
   renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references, activeLocale);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
