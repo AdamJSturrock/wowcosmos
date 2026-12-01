@@ -2228,7 +2228,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   });
 
   element.addEventListener('pointermove', event => {
-    if (state.audioTour?.tour) {
+    if (state.cinematic || state.audioTour?.tour) {
       element.classList.remove('over-land');
       clearHoverLabel();
       return;

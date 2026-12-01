@@ -1217,6 +1217,15 @@
   touch-action: none;
 }
 
+.workspace:is([data-audio-tour-immersive], [data-cinematic]) .globe-overlay :is(.map-target, .capital-target, [data-action]),
+.workspace:is([data-audio-tour-immersive], [data-cinematic]) .hover-label {
+  pointer-events: none;
+}
+
+.workspace:is([data-audio-tour-immersive], [data-cinematic]) .hover-label {
+  display: none;
+}
+
 .workspace[data-audio-tour-immersive] :is(
   .index,
   .map-navigation,
