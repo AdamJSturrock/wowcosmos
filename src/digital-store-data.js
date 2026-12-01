@@ -24,7 +24,7 @@ export const digitalCategories = [
     id: 'warcraft-rts',
     label: 'Warcraft RTS & Remasters',
     labelDe: 'Warcraft RTS & Klassiker',
-    description: 'Experience the strategy campaigns that built Azeroth—from Warcraft I & II Remastered to Warcraft III: Reforged.',
+    description: 'Experience the strategy campaigns that built Azeroth, from Warcraft I & II Remastered to Warcraft III: Reforged.',
     descriptionDe: 'Erlebe die legendären Strategie-Kampagnen von Azeroth: von Warcraft I & II Remastered bis Warcraft III: Reforged.',
   },
   {
@@ -91,7 +91,7 @@ export const digitalProducts = [
   // Battle.net Gift Cards & Balance
   {
     id: 'battlenet-20-eur',
-    title: 'Battle.net Gift Card — €20 EUR (EU / DE)',
+    title: 'Battle.net Gift Card - €20 EUR (EU / DE)',
     titleDe: 'Battle.net Guthabenkarte 20 EUR (EU / DE)',
     category: 'gift-cards',
     platform: 'Battle.net',
@@ -108,7 +108,7 @@ export const digitalProducts = [
   },
   {
     id: 'battlenet-50-eur',
-    title: 'Battle.net Gift Card — €50 EUR (EU / DE)',
+    title: 'Battle.net Gift Card - €50 EUR (EU / DE)',
     titleDe: 'Battle.net Guthabenkarte 50 EUR (EU / DE)',
     category: 'gift-cards',
     platform: 'Battle.net',
@@ -118,14 +118,14 @@ export const digitalProducts = [
     accent: '#3e8fe0',
     badge: 'Great for Expansions',
     badgeDe: 'Ideal für Erweiterungen',
-    description: 'Add €50 to your EU Battle.net wallet—covers a full World of Warcraft expansion or multiple months of game time.',
+    description: 'Add €50 to your EU Battle.net wallet; covers a full World of Warcraft expansion or multiple months of game time.',
     descriptionDe: '50 EUR Battle.net-Guthaben für eine komplette World of Warcraft-Erweiterung oder mehrere Monate Spielzeit.',
     g2aDeQuery: 'Blizzard Gift Card 50 EUR',
     officialUrl: 'https://eu.shop.battle.net/product/balance',
   },
   {
     id: 'battlenet-100-eur',
-    title: 'Battle.net Gift Card — €100 EUR (EU / DE)',
+    title: 'Battle.net Gift Card - €100 EUR (EU / DE)',
     titleDe: 'Battle.net Guthabenkarte 100 EUR (EU / DE)',
     category: 'gift-cards',
     platform: 'Battle.net',
@@ -140,7 +140,7 @@ export const digitalProducts = [
   },
   {
     id: 'battlenet-20-usd',
-    title: 'Battle.net Gift Card — $20 USD (US)',
+    title: 'Battle.net Gift Card - $20 USD (US)',
     titleDe: 'Battle.net Guthabenkarte 20 USD (US)',
     category: 'gift-cards',
     platform: 'Battle.net',
@@ -155,7 +155,7 @@ export const digitalProducts = [
   },
   {
     id: 'battlenet-50-usd',
-    title: 'Battle.net Gift Card — $50 USD (US)',
+    title: 'Battle.net Gift Card - $50 USD (US)',
     titleDe: 'Battle.net Guthabenkarte 50 USD (US)',
     category: 'gift-cards',
     platform: 'Battle.net',
@@ -231,14 +231,14 @@ export const digitalProducts = [
     accent: '#d99a3c',
     badge: 'Essential Lore RTS',
     badgeDe: 'Lore-Pflichtspiel',
-    description: 'Play both Reign of Chaos and The Frozen Throne—witness the Fall of Lordaeron, Arthas’s descent, and the founding of Durotar.',
+    description: 'Play both Reign of Chaos and The Frozen Throne: witness the Fall of Lordaeron, Arthas’s descent, and the founding of Durotar.',
     descriptionDe: 'Erlebe Reign of Chaos und The Frozen Throne: den Fall von Lordaeron, Arthas’ Schicksal und die Gründung von Durotar.',
     g2aDeQuery: 'Warcraft III Reforged',
     officialUrl: 'https://shop.battle.net/product/warcraft-iii-reforged',
   },
   {
     id: 'warcraft-iii-spoils-of-war',
-    title: 'Warcraft III: Reforged — Spoils of War Edition',
+    title: 'Warcraft III: Reforged - Spoils of War Edition',
     titleDe: 'Warcraft III: Reforged – Spoils of War Edition',
     category: 'warcraft-rts',
     platform: 'Battle.net',
@@ -263,7 +263,7 @@ export const digitalProducts = [
     accent: '#b88645',
     badge: '30th Anniversary',
     badgeDe: '30-Jahre-Kollektion',
-    description: 'The complete Warcraft RTS saga—Warcraft I: Remastered, Warcraft II: Remastered, and Warcraft III: Reforged in one collection.',
+    description: 'The complete Warcraft RTS saga: Warcraft I: Remastered, Warcraft II: Remastered, and Warcraft III: Reforged in one collection.',
     descriptionDe: 'Die komplette Warcraft-RTS-Saga in einem Paket: Warcraft I Remastered, Warcraft II Remastered und Warcraft III: Reforged.',
     g2aDeQuery: 'Warcraft Remastered Battle Chest',
     officialUrl: 'https://shop.battle.net/family/warcraft-iii',
@@ -362,4 +362,7 @@ export const digitalProducts = [
     g2aDeQuery: 'StarCraft Remastered',
     officialUrl: 'https://shop.battle.net/product/starcraft-remastered',
   },
-];
+].map(item => ({
+  ...item,
+  image: `/src/digital/${item.id}.webp`,
+}));

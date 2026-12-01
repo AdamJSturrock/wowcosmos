@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { booksById, libraryBooks, libraryBookForPath, libraryCategories, placeBooks, placesForBook, renderLibraryIndex } from '../scripts/library-catalog.js';
+import { renderDigitalStorePage } from '../scripts/digital-store-page.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
 import { coverGeometry } from '../scripts/library-cover-sources.js';
 import { merchandise, renderMerchandisePage } from '../scripts/merchandise-page.js';
 import { readerRating } from '../scripts/library-ratings.js';
+import { digitalProducts } from '../src/digital-store-data.js';
 import { amazonListing, amazonStoreLink, audibleListing, bookPath } from '../src/library-paths.js';
 import { bookCitationPath } from '../src/library-links.js';
 import { illidanBookUrl } from '../src/lore-sources.js';
@@ -148,4 +151,21 @@ test('merchandise has sourced products and tagged Amazon Global Earning links wi
   assert.match(page, /rel="sponsored noopener"/);
   assert.doesNotMatch(page, /merch-price-badge/);
   assert.equal([...page.matchAll(/class="merch-card"/g)].length, merchandise.length);
+});
+
+test('digital store and shop banners have local WebP artwork and optimized card images', () => {
+  assert.ok(existsSync(new URL('../src/store-merchandise-banner.webp', import.meta.url)));
+  assert.ok(existsSync(new URL('../src/store-digital-banner.webp', import.meta.url)));
+  assert.equal(new Set(digitalProducts.map(item => item.id)).size, digitalProducts.length);
+  for (const item of digitalProducts) {
+    assert.match(item.image, /^\/src\/digital\/[a-z0-9-]+\.webp$/);
+    assert.ok(existsSync(new URL(`..${item.image}`, import.meta.url)), `${item.id} artwork exists`);
+  }
+  const page = renderDigitalStorePage('https://atlas.example');
+  const cardImages = [...page.matchAll(/<a class="digital-card-media"[^>]*>\s*(<img [^>]+>)/g)].map(([, img]) => img);
+  assert.equal(cardImages.length, digitalProducts.length);
+  assert.ok(cardImages.every(tag => /width="640" height="360"/.test(tag)));
+  assert.equal(cardImages.filter(tag => tag.includes('fetchpriority="high"')).length, 1);
+  assert.ok(cardImages[0].includes('loading="eager"') && cardImages[0].includes('fetchpriority="high"'));
+  assert.ok(cardImages.slice(3).every(tag => tag.includes('loading="lazy"') && !tag.includes('fetchpriority=')));
 });

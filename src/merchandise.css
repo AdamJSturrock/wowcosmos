@@ -4,9 +4,10 @@
   min-height: clamp(290px, 35vw, 440px);
   padding-block: 45px 36px;
   border-bottom: 1px solid #70505b;
-  background: linear-gradient(90deg, #1b1322 8%, #241729e8 38%, #110d19a3 69%, #110d1933),
-    linear-gradient(0deg, #1a1321d4, transparent 60%),
-    url("/src/social-galaxy-midnight.webp") right center / cover;
+  background:
+    linear-gradient(90deg, #16101e 4%, #1b1322e0 34%, #1b13227a 58%, #140e1c1f 100%),
+    linear-gradient(0deg, #191221e0, transparent 52%),
+    url("/src/store-merchandise-banner.webp") right center / cover no-repeat;
 }
 .merch-hero-content { width: min(100% - 2 * clamp(20px, 5vw, 72px), 1360px); margin-inline: auto; }
 .merch-kicker {

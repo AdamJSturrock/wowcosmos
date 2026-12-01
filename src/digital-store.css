@@ -1,10 +1,13 @@
 .digital-hero {
+  display: grid;
+  align-items: end;
+  min-height: clamp(290px, 35vw, 440px);
   padding-block: clamp(36px, 5vw, 68px) clamp(28px, 4vw, 48px);
   border-bottom: 1px solid #70505b;
   background:
-    radial-gradient(ellipse at 82% 28%, #4a85d942, transparent 52%),
-    radial-gradient(ellipse at 18% 85%, #efc98e22, transparent 48%),
-    linear-gradient(124deg, #161124 14%, #231936 56%, #14101c);
+    linear-gradient(90deg, #130f20 6%, #161124de 36%, #16112475 58%, #120e1e1c 100%),
+    linear-gradient(0deg, #161124dc, transparent 52%),
+    url("/src/store-digital-banner.webp") right center / cover no-repeat;
 }
 
 .digital-hero-inner {
@@ -188,19 +191,19 @@
 .digital-card-item {
   display: flex;
   content-visibility: auto;
-  contain-intrinsic-size: 260px;
+  contain-intrinsic-size: 420px;
 }
 
 .digital-card {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  padding: 18px;
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid #59445b;
   border-radius: 12px;
   background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--digital-accent, #efc98e) 22%, transparent), transparent 55%),
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--digital-accent, #efc98e) 18%, transparent), transparent 55%),
     linear-gradient(180deg, #24192e 0%, #191222 100%);
   transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
@@ -211,24 +214,81 @@
   box-shadow: 0 14px 28px #08051075;
 }
 
-.digital-card-header {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 13px;
-  align-items: center;
+.digital-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid #4d3954;
+  background: #140f1d;
+  text-decoration: none;
 }
 
-.digital-monogram {
-  display: grid;
+.digital-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 260ms ease;
+}
+
+.digital-card:hover .digital-card-media img {
+  transform: scale(1.035);
+}
+
+.digital-card-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #120c1c1a 0%, #120c1c00 45%, #161022cc 100%);
+  pointer-events: none;
+}
+
+.digital-media-monogram {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 1;
+  display: inline-grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--digital-accent, #efc98e) 65%, white 10%);
-  background: color-mix(in srgb, var(--digital-accent, #efc98e) 24%, #181122);
+  min-width: 44px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--digital-accent, #efc98e) 75%, white 12%);
+  background: #140e1ee0;
   color: var(--paper);
-  font: 700 17px/1 var(--heading);
-  letter-spacing: -.02em;
+  font: 700 13px/1 var(--heading);
+  letter-spacing: .02em;
+  box-shadow: 0 4px 12px #07040d88;
+}
+
+.digital-media-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid #b58d52;
+  background: #241818e6;
+  color: var(--gold);
+  font: 700 11px/1.2 var(--body);
+  letter-spacing: .02em;
+  box-shadow: 0 4px 12px #07040d88;
+}
+
+.digital-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 17px 17px;
+}
+
+.digital-card-header {
+  display: grid;
+  gap: 6px;
 }
 
 .digital-meta-row {
@@ -236,12 +296,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 4px;
 }
 
 .digital-platform,
 .digital-region-pill,
-.digital-badge {
+.digital-type-pill {
   padding: 2px 7px;
   border-radius: 999px;
   font: 700 11px/1.2 var(--body);
@@ -259,22 +318,16 @@
   color: #e6d7e6;
 }
 
-.digital-badge {
-  background: #3b2a1f;
-  border: 1px solid #b58d52;
-  color: var(--gold);
+.digital-type-pill {
+  background: #251b2c;
+  border: 1px solid #534057;
+  color: #cbbacc;
 }
 
-.digital-identity h3 {
+.digital-card-header h3 {
   margin: 0;
   color: var(--paper);
   font: 650 18px/1.25 var(--heading);
-}
-
-.digital-type {
-  margin: 3px 0 0;
-  color: var(--quiet);
-  font-size: 12.5px;
 }
 
 .digital-description {
@@ -288,6 +341,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
+  margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid #3f2f43;
 }

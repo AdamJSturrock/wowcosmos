@@ -32,11 +32,12 @@ const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const template = await readFile(new URL('index.html', project), 'utf8');
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/community/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
 const communityFiles = await readdir(new URL('src/community/', project), { withFileTypes: true }).catch(() => []);
+const digitalFiles = await readdir(new URL('src/digital/', project), { withFileTypes: true }).catch(() => []);
 const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
 const loreSources = await readdir(new URL('src/lore/', project), { withFileTypes: true }).catch(() => []);
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
@@ -49,6 +50,8 @@ const files = [
     .map(asset => `src/audio-tours/themes/${asset.name}`),
   ...communityFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
     .map(asset => `src/community/${asset.name}`),
+  ...digitalFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
+    .map(asset => `src/digital/${asset.name}`),
   ...i18nSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
     .map(asset => `src/i18n/${asset.name}`),
   ...loreSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))

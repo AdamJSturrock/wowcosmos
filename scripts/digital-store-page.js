@@ -7,7 +7,7 @@ import {
 } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
-function digitalCard(item, locale = DEFAULT_LOCALE) {
+function digitalCard(item, locale = DEFAULT_LOCALE, index = 0) {
   const isDe = locale === 'de';
   const title = isDe ? item.titleDe : item.title;
   const description = isDe ? item.descriptionDe : item.description;
@@ -26,29 +26,35 @@ function digitalCard(item, locale = DEFAULT_LOCALE) {
     ? `<a class="digital-secondary-button" href="${escape(item.officialUrl)}" target="_blank" rel="noopener noreferrer">Offizieller Battle.net Shop <span aria-hidden="true">↗</span></a>`
     : `<a class="digital-secondary-button" href="${escape(item.officialUrl)}" target="_blank" rel="noopener noreferrer">Official Battle.net Shop <span aria-hidden="true">↗</span></a>`;
 
+  const loadingAttr = index < 3 ? 'loading="eager"' : 'loading="lazy"';
+  const priorityAttr = index === 0 ? ' fetchpriority="high"' : '';
+
   return `<li id="${escape(item.id)}" class="digital-card-item"
     data-digital-card
     data-category="${escape(item.category)}"
     data-region="${escape(item.region.toLowerCase())}"
     data-search="${escape(searchTokens)}">
     <article class="digital-card" style="--digital-accent: ${escape(item.accent)}">
-      <header class="digital-card-header">
-        <div class="digital-monogram" aria-hidden="true">${escape(item.monogram)}</div>
-        <div class="digital-identity">
+      <a class="digital-card-media" data-g2a-link href="${escape(g2aUrl)}" target="_blank" rel="noopener noreferrer sponsored" aria-label="${escape(title)}">
+        <img src="${escape(item.image)}" alt="" width="640" height="360" ${loadingAttr}${priorityAttr} decoding="async">
+        <span class="digital-media-monogram" aria-hidden="true">${escape(item.monogram)}</span>
+        ${badge ? `<span class="digital-media-badge">${escape(badge)}</span>` : ''}
+      </a>
+      <div class="digital-card-body">
+        <header class="digital-card-header">
           <div class="digital-meta-row">
             <span class="digital-platform">${escape(item.platform)}</span>
             <span class="digital-region-pill">${escape(item.region)}</span>
-            ${badge ? `<span class="digital-badge">${escape(badge)}</span>` : ''}
+            <span class="digital-type-pill">${escape(item.type)}</span>
           </div>
           <h3>${escape(title)}</h3>
-          <p class="digital-type">${escape(item.type)}</p>
-        </div>
-      </header>
-      <p class="digital-description">${escape(description)}</p>
-      <footer class="digital-card-footer">
-        ${primaryBtn}
-        ${secondaryBtn}
-      </footer>
+        </header>
+        <p class="digital-description">${escape(description)}</p>
+        <footer class="digital-card-footer">
+          ${primaryBtn}
+          ${secondaryBtn}
+        </footer>
+      </div>
     </article>
   </li>`;
 }
@@ -105,6 +111,15 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
 
+  let cardIndex = 0;
+  const shelvesHtml = shelves.map(shelf => `<section id="${escape(shelf.id)}" class="digital-section" data-digital-section="${escape(shelf.id)}" aria-labelledby="${escape(shelf.id)}-title">
+          <div class="digital-section-head">
+            <h2 id="${escape(shelf.id)}-title">${escape(shelf.heading)}</h2>
+            <p>${escape(shelf.copy)}</p>
+          </div>
+          <ul class="digital-grid">${shelf.items.map(item => digitalCard(item, locale, cardIndex++)).join('')}</ul>
+        </section>`).join('');
+
   return renderCataloguePage({
     page: 'Digital',
     basePath: storeDigitalPath,
@@ -156,13 +171,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </aside>
 
       <div id="digital-shelves">
-        ${shelves.map(shelf => `<section id="${escape(shelf.id)}" class="digital-section" data-digital-section="${escape(shelf.id)}" aria-labelledby="${escape(shelf.id)}-title">
-          <div class="digital-section-head">
-            <h2 id="${escape(shelf.id)}-title">${escape(shelf.heading)}</h2>
-            <p>${escape(shelf.copy)}</p>
-          </div>
-          <ul class="digital-grid">${shelf.items.map(item => digitalCard(item, locale)).join('')}</ul>
-        </section>`).join('')}
+        ${shelvesHtml}
       </div>
       <p id="digital-empty" class="library-empty" hidden>${isDe ? 'Keine digitalen Produkte gefunden.' : 'No digital items match that search and filter.'}</p>
     </div>`,
