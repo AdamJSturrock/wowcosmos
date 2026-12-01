@@ -320,11 +320,12 @@
             <button type="button" class="audio-tour-icon-btn audio-tour-music-btn" data-audio-tour="toggle-music" aria-label="Toggle theme music" title="Theme music on" aria-pressed="true">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12V3.5l7-1.5V10.5M6 6.2l7-1.5"/><circle cx="4.25" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="11.25" cy="10.5" r="1.75" fill="currentColor" stroke="none"/></svg>
             </button>
-            <button type="button" class="audio-tour-icon-btn audio-tour-art-btn" data-audio-tour="toggle-art" aria-label="Toggle story artwork" title="Story artwork on" aria-pressed="true">
-              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><circle cx="5.75" cy="6.25" r="1.15" fill="currentColor" stroke="none"/><path d="M2.5 11.25 6 8l2.5 2.25 2.25-2 2.75 3"/></svg>
+            <button type="button" class="audio-tour-icon-btn audio-tour-toggle-btn" data-audio-tour="toggle-auto" aria-label="Toggle auto-advance chapters" title="Auto-advance chapters: On" aria-pressed="true">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5h8.2a2.5 2.5 0 0 1 0 5H7"/><path d="m8.8 3.2 2.3 2.3-2.3 2.3"/><path d="M4.5 10.5h.01"/></svg>
             </button>
-            <label class="audio-tour-auto" title="Auto-advance to next chapter"><input type="checkbox" checked> Auto</label>
-            <label class="audio-tour-auto audio-tour-auto-next" title="Automatically launch the next recommended tour when this tour finishes"><input type="checkbox" data-audio-tour="auto-next-tour"> Next tour</label>
+            <button type="button" class="audio-tour-icon-btn audio-tour-toggle-btn" data-audio-tour="toggle-auto-next" aria-label="Toggle auto-play next tour" title="Auto-play next tour: Off" aria-pressed="false">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h7M2.5 7.5h7M2.5 11h4.5"/><path d="m10.5 8.5 3.5 2.25-3.5 2.25V8.5Z" fill="currentColor" stroke="none"/></svg>
+            </button>
           </div>
           <div class="audio-tour-volume-row">
             <button type="button" class="audio-tour-mute-btn" data-audio-tour="toggle-mute" aria-label="Mute audio tour" title="Mute" aria-pressed="false">

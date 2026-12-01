@@ -187,7 +187,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   const nextBtn = panel.querySelector('[data-audio-tour="next"]');
   const speedBtn = panel.querySelector('[data-audio-tour="speed"]');
   const musicBtn = panel.querySelector('[data-audio-tour="toggle-music"]');
-  const artBtn = panel.querySelector('[data-audio-tour="toggle-art"]');
+  const autoBtn = panel.querySelector('[data-audio-tour="toggle-auto"]');
+  const autoNextBtn = panel.querySelector('[data-audio-tour="toggle-auto-next"]');
   const muteBtn = panel.querySelector('[data-audio-tour="toggle-mute"]');
   const volumeSlider = panel.querySelector('.audio-tour-volume');
   const volumeValueEl = panel.querySelector('.audio-tour-volume-value');
@@ -304,10 +305,15 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     musicBtn.title = musicEnabled ? 'Theme music on' : 'Theme music muted';
   }
 
-  function updateArtButton() {
-    if (!artBtn) return;
-    artBtn.setAttribute('aria-pressed', String(artEnabled));
-    artBtn.title = artEnabled ? 'Story artwork on' : 'Story artwork hidden';
+  function updateAutoButtons() {
+    if (autoBtn) {
+      autoBtn.setAttribute('aria-pressed', String(autoAdvance));
+      autoBtn.title = autoAdvance ? 'Auto-advance chapters: On' : 'Auto-advance chapters: Off';
+    }
+    if (autoNextBtn) {
+      autoNextBtn.setAttribute('aria-pressed', String(autoNextTour));
+      autoNextBtn.title = autoNextTour ? 'Auto-play next tour: On' : 'Auto-play next tour: Off';
+    }
   }
 
   function syncStageVisual({ ratio = 0, sentence = '', force = false } = {}) {
@@ -539,7 +545,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     for (const btn of openButtons) btn.setAttribute('aria-expanded', String(open));
     updateBeacon();
     updateMusicButton();
-    updateArtButton();
+    updateAutoButtons();
     stage?.setPaused?.(!playing);
     onPlayingChange?.(playing);
   }
@@ -936,16 +942,13 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         fadeThemeVolume(THEME_BED_VOL, 800);
       }
       updateMusicButton();
-    } else if (action === 'toggle-art') {
-      artEnabled = !artEnabled;
-      try { localStorage.setItem(ART_KEY, artEnabled ? 'on' : 'off'); } catch { /* ignore */ }
-      updateArtButton();
-      if (!artEnabled) stage?.hide();
-      else syncStageVisual({
-        ratio: Number.isFinite(audio.duration) && audio.duration > 0 ? audio.currentTime / audio.duration : 0,
-        sentence: segments.find(s => audio.duration > 0 && audio.currentTime / audio.duration >= s.start && audio.currentTime / audio.duration <= s.end)?.text || '',
-        force: true,
-      });
+    } else if (action === 'toggle-auto') {
+      autoAdvance = !autoAdvance;
+      updateAutoButtons();
+    } else if (action === 'toggle-auto-next') {
+      autoNextTour = !autoNextTour;
+      try { localStorage.setItem(AUTO_NEXT_TOUR_KEY, autoNextTour ? 'on' : 'off'); } catch { /* ignore */ }
+      updateAutoButtons();
     } else if (action === 'toggle-mute') {
       applyVolume(volume > 0 ? 0 : (lastNonZeroVolume > 0 ? lastNonZeroVolume : 1));
     } else if (action === 'play') {

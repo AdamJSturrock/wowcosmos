@@ -1156,8 +1156,13 @@
   font-weight: 700;
 }
 
-.audio-tour-art-btn[aria-pressed="false"] {
-  opacity: .48;
+.audio-tour-toggle-btn[aria-pressed="true"] {
+  border-color: #efc98eb5;
+  color: #efc98e;
+}
+
+.audio-tour-toggle-btn[aria-pressed="false"] {
+  opacity: .52;
 }
 
 .workspace[data-cinematic] .audio-tour-stage {
