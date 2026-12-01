@@ -107,11 +107,20 @@ export function resolveStopWorldPoint(catalog, tourId, stop) {
 export const characterLegWaypoints = {
   // ── Arthas Menethil ──
   'arthas-menethil/tirisfal-golden-heir->andorhal-cursed-grain': [
+    { zoneId: 'tirisfal-glades', uv: [0.73, 0.67] }, // King's Road east
     { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // The Bulwark
+    { zoneId: 'western-plaguelands', uv: [0.33, 0.59] }, // Road south of Felstone Field
   ],
   'arthas-menethil/andorhal-cursed-grain->stratholme-culling': [
-    { zoneId: 'western-plaguelands', uv: [0.66, 0.52] }, // Thondroril Crossing
-    { zoneId: 'eastern-plaguelands', uv: [0.42, 0.45] }, // Plaguelands road north
+    { zoneId: 'western-plaguelands', uv: [0.52, 0.59] }, // East road out of Andorhal
+    { zoneId: 'western-plaguelands', uv: [0.64, 0.58] }, // North of Gahrron's Withering
+    { zoneId: 'western-plaguelands', uv: [0.71, 0.57] }, // Thondroril River bridge
+    { zoneId: 'eastern-plaguelands', uv: [0.20, 0.65] }, // South of The Marris Stead
+    { zoneId: 'eastern-plaguelands', uv: [0.36, 0.67] }, // Crown Guard Tower road
+    { zoneId: 'eastern-plaguelands', uv: [0.50, 0.60] }, // Bridge west of Corin's Crossing
+    { zoneId: 'eastern-plaguelands', uv: [0.53, 0.45] }, // East of Light's Shield Tower
+    { zoneId: 'eastern-plaguelands', uv: [0.51, 0.30] }, // Road past Northpass Tower
+    { zoneId: 'eastern-plaguelands', uv: [0.40, 0.22] }, // Eastwall Gate road into Stratholme
   ],
   'arthas-menethil/stratholme-culling->howling-fjord-landfall': [
     { zoneId: 'tirisfal-glades', uv: [0.58, 0.25] }, // Lordaeron North Coast harbor
@@ -133,20 +142,28 @@ export const characterLegWaypoints = {
     { zoneId: 'tirisfal-glades', uv: [0.55, 0.26] }, // Tirisfal North Coast
   ],
   'arthas-menethil/undercity-patricide->quelthalas-dead-scar': [
-    { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // Bulwark
-    { zoneId: 'western-plaguelands', uv: [0.55, 0.55] },
-    { zoneId: 'eastern-plaguelands', uv: [0.42, 0.18] }, // Thalassian Pass
+    { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // The Bulwark
+    { zoneId: 'western-plaguelands', uv: [0.42, 0.67] }, // Andorhal
+    { zoneId: 'western-plaguelands', uv: [0.71, 0.57] }, // Thondroril River bridge
+    { zoneId: 'eastern-plaguelands', uv: [0.36, 0.67] }, // Crown Guard Tower
+    { zoneId: 'eastern-plaguelands', uv: [0.53, 0.45] }, // Light's Shield road
+    { zoneId: 'eastern-plaguelands', uv: [0.51, 0.28] }, // Northpass Tower
+    { zoneId: 'eastern-plaguelands', uv: [0.46, 0.14] }, // Thalassian Pass
     { zoneId: 'eversong-woods', uv: [0.48, 0.55] }, // Dead Scar through Eversong
     { zoneId: 'eversong-woods', uv: [0.52, 0.24] }, // Silvermoon north shore
   ],
   'arthas-menethil/quelthalas-dead-scar->dalaran-sandcastle': [
-    { zoneId: 'eversong-woods', uv: [0.44, 0.58] },
-    { zoneId: 'eastern-plaguelands', uv: [0.38, 0.24] }, // Thalassian Pass south
-    { zoneId: 'western-plaguelands', uv: [0.46, 0.65] }, // Andorhal road
-    { zoneId: 'hillsbrad-foothills', uv: [0.40, 0.22] }, // Alterac pass
+    { zoneId: 'eversong-woods', uv: [0.48, 0.58] },
+    { zoneId: 'eastern-plaguelands', uv: [0.46, 0.16] }, // Thalassian Pass south
+    { zoneId: 'eastern-plaguelands', uv: [0.53, 0.45] }, // Light's Shield road
+    { zoneId: 'eastern-plaguelands', uv: [0.36, 0.67] }, // Crown Guard Tower
+    { zoneId: 'western-plaguelands', uv: [0.71, 0.57] }, // Thondroril River bridge
+    { zoneId: 'western-plaguelands', uv: [0.42, 0.67] }, // Andorhal
+    { zoneId: 'western-plaguelands', uv: [0.43, 0.82] }, // Chillwind road south
+    { zoneId: 'hillsbrad-foothills', uv: [0.40, 0.24] }, // Alterac pass
   ],
   'arthas-menethil/dalaran-sandcastle->icecrown-ascension': [
-    { zoneId: 'silverpine-forest', uv: [0.46, 0.48] },
+    { zoneId: 'silverpine-forest', uv: [0.50, 0.46] },
     { zoneId: 'tirisfal-glades', uv: [0.48, 0.30] }, // Tirisfal coast
     [840, 300],
     [735, 230],
@@ -158,13 +175,18 @@ export const characterLegWaypoints = {
 
   // ── The Bronzebeards ──
   'bronzebeard-legacy/ironforge-mountain-hearth->war-of-three-hammers': [
-    { zoneId: 'loch-modan', uv: [0.35, 0.50] }, // East road through Loch Modan
-    { zoneId: 'searing-gorge', uv: [0.45, 0.68] }, // Searing Gorge pass
+    { zoneId: 'dun-morogh', uv: [0.76, 0.48] }, // South Gate Pass road
+    { zoneId: 'loch-modan', uv: [0.26, 0.56] }, // Loch Modan road
+    { zoneId: 'loch-modan', uv: [0.35, 0.72] }, // Badlands / Searing Gorge pass
+    { zoneId: 'searing-gorge', uv: [0.45, 0.68] }, // Blackrock Pass
   ],
   'bronzebeard-legacy/war-of-three-hammers->wildhammer-skies': [
-    { zoneId: 'loch-modan', uv: [0.40, 0.42] },
-    { zoneId: 'wetlands', uv: [0.52, 0.48] }, // Thandol Span
-    { zoneId: 'arathi-highlands', uv: [0.45, 0.45] }, // Arathi road north
+    { zoneId: 'loch-modan', uv: [0.36, 0.44] },
+    { zoneId: 'wetlands', uv: [0.50, 0.62] }, // Dun Algaz pass
+    { zoneId: 'wetlands', uv: [0.51, 0.14] }, // Thandol Span bridge
+    { zoneId: 'arathi-highlands', uv: [0.45, 0.66] }, // Arathi road north
+    { zoneId: 'arathi-highlands', uv: [0.44, 0.42] },
+    { zoneId: 'hillsbrad-foothills', uv: [0.78, 0.44] }, // Hinterlands pass
   ],
   'bronzebeard-legacy/wildhammer-skies->storm-peaks-muradin': [
     { zoneId: 'hillsbrad-foothills', uv: [0.50, 0.58] }, // Southshore harbor
@@ -207,12 +229,18 @@ export const characterLegWaypoints = {
 
   // ── Sylvanas Windrunner ──
   'sylvanas-windrunner/eversong-ranger-general->undercity-forsaken-birth': [
-    { zoneId: 'eastern-plaguelands', uv: [0.38, 0.22] }, // Thalassian Pass
-    { zoneId: 'western-plaguelands', uv: [0.48, 0.60] },
-    { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // Bulwark
+    { zoneId: 'eastern-plaguelands', uv: [0.46, 0.16] }, // Thalassian Pass
+    { zoneId: 'eastern-plaguelands', uv: [0.53, 0.45] }, // Light's Shield road
+    { zoneId: 'eastern-plaguelands', uv: [0.36, 0.67] }, // Crown Guard Tower
+    { zoneId: 'western-plaguelands', uv: [0.71, 0.57] }, // Thondroril River bridge
+    { zoneId: 'western-plaguelands', uv: [0.42, 0.67] }, // Andorhal
+    { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // The Bulwark
   ],
   'sylvanas-windrunner/undercity-forsaken-birth->gilneas-dark-lady': [
-    { zoneId: 'silverpine-forest', uv: [0.50, 0.45] }, // Silverpine road
+    { zoneId: 'tirisfal-glades', uv: [0.54, 0.78] }, // South gate road
+    { zoneId: 'silverpine-forest', uv: [0.54, 0.26] }, // North Silverpine road
+    { zoneId: 'silverpine-forest', uv: [0.52, 0.46] }, // Sepulcher road
+    { zoneId: 'silverpine-forest', uv: [0.46, 0.66] }, // South Silverpine road
     { zoneId: 'silverpine-forest', uv: [0.45, 0.84] }, // Greymane Wall
   ],
   'sylvanas-windrunner/gilneas-dark-lady->broken-shore-warchief': [
