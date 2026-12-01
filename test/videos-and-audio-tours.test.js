@@ -6,7 +6,7 @@ import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
 import { captionSegments, createAudioTours, recommendNextTours } from '../src/audio-tours.js';
-import { resolveStageCue, tourFallbackArt } from '../src/audio-tour-stage.js';
+import { bookLibraryUrlForArt, resolveStageCue, tourFallbackArt } from '../src/audio-tour-stage.js';
 import {
   buildJourneyCurve, buildLegPath, characterJourneyData, characterJourneyOverlay,
   resolveStopWorldPoint, sliceJourneyCurve,
@@ -202,6 +202,9 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
   });
   assert.equal(princeCue.src, '/covers/arthas-rise-of-the-lich-king-512.webp');
   assert.equal(princeCue.kind, 'character');
+  assert.equal(princeCue.href, '/library/arthas-rise-of-the-lich-king/');
+  assert.equal(bookLibraryUrlForArt('/covers/thrall-twilight-of-the-aspects-512.webp', 'fr'), '/fr/library/thrall-twilight-of-the-aspects/');
+  assert.equal(bookLibraryUrlForArt('/src/home-tour-arthas.webp'), null);
 
   // End-of-tour recommendations prioritize unfinished tours first, then next unheard tour.
   const recs = recommendNextTours('arthas-menethil', audioTours, tour => (

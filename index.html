@@ -142,7 +142,7 @@
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
         <button class="globe-inset" type="button" data-action="region" data-id="zephras-isle"><span aria-hidden="true">✦</span> Zephras Isle · Skywall</button>
       </div>
-      <div id="audio-tour-stage" class="audio-tour-stage" aria-hidden="true" hidden>
+      <div id="audio-tour-stage" class="audio-tour-stage" hidden>
         <figure class="audio-stage-frame">
           <div class="audio-stage-viewport">
             <img class="audio-stage-img" data-stage-slot="a" alt="" decoding="async">
@@ -150,8 +150,12 @@
           </div>
           <figcaption class="audio-stage-caption">
             <span class="audio-stage-title"></span>
-            <span class="audio-stage-credit"></span>
+            <span class="audio-stage-meta">
+              <span class="audio-stage-credit"></span>
+              <span class="audio-stage-cta" hidden>View in Library ↗</span>
+            </span>
           </figcaption>
+          <a class="audio-stage-link" target="_blank" rel="noopener" hidden></a>
         </figure>
       </div>
       <div class="map-title">

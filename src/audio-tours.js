@@ -1,6 +1,6 @@
 import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-data.js';
 import { audioTourTimings } from './audio-tours-timings.js';
-import { resolveStageCue } from './audio-tour-stage.js';
+import { recommendedBooksForTour, resolveStageCue } from './audio-tour-stage.js';
 import { escape } from './cartography.js';
 import { getLocale, t, tr } from './i18n.js';
 
@@ -656,12 +656,28 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         </button>
       `;
     }).join('');
+    const books = recommendedBooksForTour(activeTour.id, locale);
+    const bookItems = books.length ? `
+      <div class="audio-upnext-books-head">${escape(tr('Read more in the Library', locale))}</div>
+      <div class="audio-upnext-books">
+        ${books.map(book => `
+          <a class="audio-upnext-book" href="${escape(book.href)}" target="_blank" rel="noopener">
+            <img src="${escape(book.cover)}" alt="" loading="lazy" width="38" height="54">
+            <span>
+              <strong>${escape(book.title)}</strong>
+              <em>${escape(tr('View in Library', locale))} ↗</em>
+            </span>
+          </a>
+        `).join('')}
+      </div>
+    ` : '';
     upNextEl.innerHTML = `
       <div class="audio-upnext-head">
         <span>${escape(tr('Tour complete · Keep listening', locale))}</span>
         <button type="button" class="audio-upnext-replay" data-audio-tour="replay">${escape(tr('Replay', locale))}</button>
       </div>
       <div class="audio-upnext-list">${items}</div>
+      ${bookItems}
     `;
     upNextEl.hidden = false;
   }

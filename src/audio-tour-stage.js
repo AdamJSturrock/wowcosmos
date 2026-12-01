@@ -1,5 +1,14 @@
 // Talk-track-synchronized concept art & character portrait stage for Audio Tours.
 // Renders in front of the map canvas and strictly behind all atlas UI controls.
+import { getLocale, localizePath, tr } from './i18n.js';
+import { bookPath } from './library-paths.js';
+
+export function bookLibraryUrlForArt(src, locale = getLocale()) {
+  if (typeof src !== 'string') return null;
+  const match = src.match(/\/covers\/([a-z0-9-]+)-\d+\.webp(?:\?.*)?$/i);
+  if (!match) return null;
+  return localizePath(bookPath(match[1]), locale);
+}
 
 export const tourFallbackArt = {
   'arthas-menethil': { src: '/covers/arthas-rise-of-the-lich-king-512.webp', title: 'Arthas Menethil', credit: 'Warcraft Novel Art', kind: 'character' },
@@ -50,6 +59,98 @@ const topicArtworkCues = [
   { pattern: /\b(Northrend|Ulduar|Storm Peaks|Dragonblight|Howling Fjord|Icecrown)\b/i, src: '/covers/exploring-azeroth-northrend-512.webp', title: 'Northrend', credit: 'Exploring Azeroth', kind: 'character' },
 ];
 
+// Curated companion Warcraft books for every audio tour (shown in Beat 3 & End-of-Tour recommendations).
+export const tourRecommendedBooks = {
+  'arthas-menethil': [
+    { id: 'arthas-rise-of-the-lich-king', title: 'Arthas: Rise of the Lich King' },
+    { id: 'exploring-azeroth-northrend', title: 'Exploring Azeroth: Northrend' },
+  ],
+  'bronzebeard-legacy': [
+    { id: 'exploring-azeroth-eastern-kingdoms', title: 'Exploring Azeroth: Eastern Kingdoms' },
+    { id: 'the-shattering', title: 'The Shattering: Prelude to Cataclysm' },
+  ],
+  'sylvanas-windrunner': [
+    { id: 'sylvanas', title: 'Sylvanas' },
+    { id: 'before-the-storm', title: 'Before the Storm' },
+  ],
+  'thrall-son-of-frostwolf': [
+    { id: 'lord-of-the-clans', title: 'Lord of the Clans' },
+    { id: 'thrall-twilight-of-the-aspects', title: 'Thrall: Twilight of the Aspects' },
+  ],
+  'anduin-wrynn': [
+    { id: 'before-the-storm', title: 'Before the Storm' },
+    { id: 'shadows-rising', title: 'Shadows Rising' },
+  ],
+  'illidan-stormrage': [
+    { id: 'illidan', title: 'Illidan' },
+    { id: 'the-well-of-eternity', title: 'The Well of Eternity' },
+  ],
+  'fall-of-lordaeron': [
+    { id: 'arthas-rise-of-the-lich-king', title: 'Arthas: Rise of the Lich King' },
+    { id: 'ashbringer', title: 'Ashbringer' },
+  ],
+  'ancient-kalimdor': [
+    { id: 'the-well-of-eternity', title: 'The Well of Eternity' },
+    { id: 'the-sundering', title: 'The Sundering' },
+  ],
+  'stormwind-first-war': [
+    { id: 'the-last-guardian', title: 'The Last Guardian' },
+    { id: 'chronicle-volume-2', title: 'World of Warcraft: Chronicle Volume 2' },
+  ],
+  'shattered-outland': [
+    { id: 'beyond-the-dark-portal', title: 'Beyond the Dark Portal' },
+    { id: 'rise-of-the-horde', title: 'Rise of the Horde' },
+  ],
+  'northrend-frozen-roof': [
+    { id: 'exploring-azeroth-northrend', title: 'Exploring Azeroth: Northrend' },
+    { id: 'chronicle-volume-3', title: 'World of Warcraft: Chronicle Volume 3' },
+  ],
+  'pandaria-mists': [
+    { id: 'exploring-azeroth-pandaria', title: 'Exploring Azeroth: Pandaria' },
+    { id: 'war-crimes', title: 'War Crimes' },
+  ],
+  'broken-isles-legion': [
+    { id: 'illidan', title: 'Illidan' },
+    { id: 'chronicle-volume-4', title: 'World of Warcraft: Chronicle Volume 4' },
+  ],
+  'great-sea-empires': [
+    { id: 'exploring-azeroth-islands-and-isles', title: 'Exploring Azeroth: Islands and Isles' },
+    { id: 'jaina-proudmoore-tides-of-war', title: 'Jaina Proudmoore: Tides of War' },
+  ],
+  'dragon-isles-awakening': [
+    { id: 'the-dragonflight-codex', title: 'The Dragonflight Codex' },
+    { id: 'dawn-of-the-aspects', title: 'Dawn of the Aspects' },
+  ],
+  'khaz-algar-worldsoul': [
+    { id: 'crossroads-the-war-within-anthology', title: 'Crossroads: The War Within' },
+    { id: 'the-voices-within', title: 'The Voices Within' },
+  ],
+  'realms-of-death-and-elements': [
+    { id: 'grimoire-of-the-shadowlands-and-beyond', title: 'Grimoire of the Shadowlands' },
+    { id: 'sylvanas', title: 'Sylvanas' },
+  ],
+  'great-dark-beyond': [
+    { id: 'chronicle-volume-1', title: 'World of Warcraft: Chronicle Volume 1' },
+    { id: 'chronicle-volume-4', title: 'World of Warcraft: Chronicle Volume 4' },
+  ],
+};
+
+export function recommendedBooksForTour(tourId, locale = getLocale()) {
+  const list = tourRecommendedBooks[tourId] || [];
+  return list.map(book => ({
+    ...book,
+    cover: `/covers/${book.id}-256.webp`,
+    coverLarge: `/covers/${book.id}-512.webp`,
+    href: localizePath(bookPath(book.id), locale),
+  }));
+}
+
+function withBookLink(cue) {
+  if (!cue) return null;
+  const href = bookLibraryUrlForArt(cue.src);
+  return href ? { ...cue, href } : cue;
+}
+
 export function resolveStageCue({ tour, stop, sentence = '', ratio = 0, placeMediaFrame = null }) {
   if (!tour || !stop) return null;
   const zoneCue = placeMediaFrame?.image
@@ -68,20 +169,39 @@ export function resolveStageCue({ tour, stop, sentence = '', ratio = 0, placeMed
     kind: 'concept',
   };
 
-  // Establish the location with zone concept art on the opening beat when available.
-  if (ratio < 0.28 && zoneCue) return zoneCue;
+  const books = tourRecommendedBooks[tour.id] || [];
+  const secondaryBook = books[1] || books[0];
+  const secondaryBookCue = secondaryBook
+    ? {
+      src: `/covers/${secondaryBook.id}-512.webp`,
+      title: secondaryBook.title,
+      credit: 'Warcraft Lore Library',
+      kind: 'character',
+    }
+    : null;
+
+  // Beat 1 (0%–30%): Establish the location with zone concept art when available.
+  if (ratio < 0.3 && zoneCue) return withBookLink(zoneCue);
 
   // Match the currently spoken sentence to a character portrait or lore artwork cue.
-  if (sentence) {
-    const matched = topicArtworkCues.find(cue => cue.pattern.test(sentence));
+  const matched = sentence ? topicArtworkCues.find(cue => cue.pattern.test(sentence)) : null;
+
+  // Beat 2 (30%–68%): Highlight the character, relic, or event currently being narrated.
+  if (ratio < 0.68) {
     if (matched) {
-      // Alternate between zone art and topic art smoothly if the tour fallback is identical.
-      if (ratio >= 0.72 && zoneCue && zoneCue.src !== matched.src) return zoneCue;
-      return { src: matched.src, title: matched.title, credit: matched.credit, kind: matched.kind };
+      return withBookLink({ src: matched.src, title: matched.title, credit: matched.credit, kind: matched.kind });
     }
+    return withBookLink(fallback);
   }
 
-  return zoneCue || fallback;
+  // Beat 3 (68%–100%): Evolve to a fresh closing visual (companion book or returning scenic art).
+  if (matched && matched.src !== fallback.src && matched.src !== zoneCue?.src) {
+    return withBookLink({ src: matched.src, title: matched.title, credit: matched.credit, kind: matched.kind });
+  }
+  if (secondaryBookCue && secondaryBookCue.src !== fallback.src) {
+    return withBookLink(secondaryBookCue);
+  }
+  return withBookLink(zoneCue || fallback);
 }
 
 export function createAudioTourStage(container) {
@@ -93,6 +213,8 @@ export function createAudioTourStage(container) {
   const slotB = container.querySelector('[data-stage-slot="b"]');
   const captionTitle = container.querySelector('.audio-stage-title');
   const captionCredit = container.querySelector('.audio-stage-credit');
+  const captionCta = container.querySelector('.audio-stage-cta');
+  const linkEl = container.querySelector('.audio-stage-link');
 
   let activeSlot = 0; // 0 = A, 1 = B
   let currentSrc = '';
@@ -116,6 +238,26 @@ export function createAudioTourStage(container) {
 
     if (captionTitle) captionTitle.textContent = cue.title || '';
     if (captionCredit) captionCredit.textContent = cue.credit || '';
+    const hasLink = Boolean(cue.href);
+    if (hasLink) {
+      container.dataset.clickable = 'true';
+      if (linkEl) {
+        linkEl.href = cue.href;
+        linkEl.setAttribute('aria-label', `${cue.title || 'Book'} — ${tr('View in Library', getLocale())}`);
+        linkEl.hidden = false;
+      }
+      if (captionCta) {
+        captionCta.textContent = `${tr('View in Library', getLocale())} ↗`;
+        captionCta.hidden = false;
+      }
+    } else {
+      delete container.dataset.clickable;
+      if (linkEl) {
+        linkEl.removeAttribute('href');
+        linkEl.hidden = true;
+      }
+      if (captionCta) captionCta.hidden = true;
+    }
     container.hidden = false;
     requestAnimationFrame(() => container.classList.add('is-active'));
   }
