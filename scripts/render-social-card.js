@@ -523,6 +523,18 @@ const TOUR_HERO_ART = {
   'expansion-dragonflight': 'src/audio-tours/titles/expansion-dragonflight.webp',
   'expansion-the-war-within': 'src/audio-tours/titles/expansion-the-war-within.webp',
   'expansion-midnight': 'src/audio-tours/titles/expansion-midnight.webp',
+  'jaina-proudmoore': 'src/audio-tours/titles/title-jaina-proudmoore.webp',
+  'medivh-last-guardian': 'src/audio-tours/titles/title-medivh-karazhan.webp',
+  'queen-azshara': 'src/audio-tours/titles/title-queen-azshara.webp',
+  'deathwing-earth-warder': 'src/audio-tours/titles/title-deathwing-cataclysm.webp',
+  'kaelthas-sunstrider': 'src/audio-tours/titles/title-kaelthas-sunwell.webp',
+  'xalatath-harbinger': 'src/audio-tours/titles/title-xalatath-harbinger.webp',
+  'sargeras-burning-crusade': 'src/audio-tours/titles/chronicle-sargeras-burning-crusade.webp',
+  'titan-pantheon-facilities': 'src/audio-tours/titles/chronicle-titan-pantheon-facilities.webp',
+  'elemental-lords-planes': 'src/audio-tours/titles/chronicle-elemental-lords-planes.webp',
+  'cosmic-void': 'src/audio-tours/titles/chronicle-cosmic-void.webp',
+  'old-gods-black-empire': 'src/audio-tours/titles/chronicle-old-gods-black-empire.webp',
+  'war-of-the-three-hammers': 'src/audio-tours/titles/chronicle-war-of-the-three-hammers.webp',
 };
 
 const TOUR_HERO_CUTOUT = {
@@ -532,6 +544,12 @@ const TOUR_HERO_CUTOUT = {
   'thrall-son-of-frostwolf': { path: 'src/audio-tours/cutouts/thrall-son-of-frostwolf.webp', width: 430, height: 590, left: 742, top: 24 },
   'anduin-wrynn': { path: 'src/audio-tours/cutouts/anduin-wrynn.webp', width: 470, height: 590, left: 712, top: 24 },
   'illidan-stormrage': { path: 'src/audio-tours/cutouts/illidan-stormrage.webp', width: 530, height: 510, left: 656, top: 66 },
+  'jaina-proudmoore': { path: 'src/audio-tours/cutouts/jaina-proudmoore.webp', width: 410, height: 590, left: 752, top: 24 },
+  'medivh-last-guardian': { path: 'src/audio-tours/cutouts/medivh-last-guardian.webp', width: 410, height: 590, left: 752, top: 24 },
+  'queen-azshara': { path: 'src/audio-tours/cutouts/queen-azshara.webp', width: 520, height: 500, left: 664, top: 72 },
+  'deathwing-earth-warder': { path: 'src/audio-tours/cutouts/deathwing-earth-warder.webp', width: 530, height: 490, left: 658, top: 78 },
+  'kaelthas-sunstrider': { path: 'src/audio-tours/cutouts/kaelthas-sunstrider.webp', width: 410, height: 590, left: 752, top: 24 },
+  'xalatath-harbinger': { path: 'src/audio-tours/cutouts/xalatath-harbinger.webp', width: 460, height: 590, left: 720, top: 24 },
 };
 
 function tourWaveformSvg(x, y, color) {
