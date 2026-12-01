@@ -5,7 +5,7 @@ import { booksById } from '../scripts/library-catalog.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
-import { captionSegments, createAudioTours } from '../src/audio-tours.js';
+import { captionSegments, createAudioTours, recommendNextTours } from '../src/audio-tours.js';
 import { resolveStageCue, tourFallbackArt } from '../src/audio-tour-stage.js';
 import {
   buildJourneyCurve, buildLegPath, characterJourneyData, characterJourneyOverlay,
@@ -192,7 +192,28 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
     ratio: 0.5,
   });
   assert.equal(frostmourneCue.src, '/src/home-tour-arthas.webp');
-  assert.equal(frostmourneCue.kind, 'character');
+  assert.equal(frostmourneCue.kind, 'concept');
+
+  const princeCue = resolveStageCue({
+    tour: arthas,
+    stop: arthas.stops[0],
+    sentence: 'Along its quiet lanes rode young Prince Arthas Menethil.',
+    ratio: 0.5,
+  });
+  assert.equal(princeCue.src, '/covers/arthas-rise-of-the-lich-king-512.webp');
+  assert.equal(princeCue.kind, 'character');
+
+  // End-of-tour recommendations prioritize unfinished tours first, then next unheard tour.
+  const recs = recommendNextTours('arthas-menethil', audioTours, tour => (
+    tour.id === 'sylvanas-windrunner'
+      ? { heard: 3, total: tour.stops.length, complete: false }
+      : { heard: 0, total: tour.stops.length, complete: false }
+  ));
+  assert.equal(recs.length, 2);
+  assert.equal(recs[0].kind, 'continue');
+  assert.equal(recs[0].tour.id, 'sylvanas-windrunner');
+  assert.equal(recs[1].kind, 'next');
+  assert.notEqual(recs[1].tour.id, 'arthas-menethil');
 });
 
 test('audio tour interface includes a volume slider with mute toggle, persistence, and scaled audio output', () => {

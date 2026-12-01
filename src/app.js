@@ -852,11 +852,22 @@ const audioTours = createAudioTours({
   },
   onTourStateChange(tourState) {
     state.audioTour = tourState;
+    const immersive = Boolean(tourState?.tour);
+    if (immersive) {
+      workspace.dataset.audioTourImmersive = 'true';
+      closeAtlasOverflow();
+      if (!lorePanel.hidden) setPlaceLore(false);
+      locationLoreDialog?.close?.();
+      achievementsUI?.close?.();
+      if (currentDetail || state.route) {
+        currentDetail = undefined;
+        state.route = undefined;
+        renderDetail();
+      }
+    } else {
+      delete workspace.dataset.audioTourImmersive;
+    }
     if (typeof globe !== 'undefined') globe.refresh();
-  },
-  onViewJourneyMap() {
-    if (state.worlds) followPath('#retail', true);
-    else go('world');
   },
   onPlayingChange(playing) {
     updateSoundtrack.setDucked?.(playing);

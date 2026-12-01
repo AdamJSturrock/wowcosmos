@@ -2,7 +2,7 @@
 // Renders in front of the map canvas and strictly behind all atlas UI controls.
 
 export const tourFallbackArt = {
-  'arthas-menethil': { src: '/src/home-tour-arthas.webp', title: 'Arthas Menethil', credit: 'Warcraft Chronicle', kind: 'character' },
+  'arthas-menethil': { src: '/covers/arthas-rise-of-the-lich-king-512.webp', title: 'Arthas Menethil', credit: 'Warcraft Novel Art', kind: 'character' },
   'bronzebeard-legacy': { src: '/covers/exploring-azeroth-eastern-kingdoms-512.webp', title: 'Khaz Modan & the Bronzebeards', credit: 'Exploring Azeroth', kind: 'character' },
   'sylvanas-windrunner': { src: '/src/home-tour-sylvanas.webp', title: 'Sylvanas Windrunner', credit: 'Warcraft Chronicle', kind: 'character' },
   'thrall-son-of-frostwolf': { src: '/covers/thrall-twilight-of-the-aspects-512.webp', title: 'Thrall, Son of Frostwolf', credit: 'Warcraft Novel Art', kind: 'character' },
@@ -24,7 +24,8 @@ export const tourFallbackArt = {
 
 const topicArtworkCues = [
   { pattern: /\b(Sylvanas|Ranger-General|Banshee|Dark Lady)\b/i, src: '/src/home-tour-sylvanas.webp', title: 'Sylvanas Windrunner', credit: 'Character Portrait', kind: 'character' },
-  { pattern: /\b(Arthas|Lich King|Frostmourne|Frozen Throne|Helm of Domination)\b/i, src: '/src/home-tour-arthas.webp', title: 'Arthas Menethil', credit: 'Character Portrait', kind: 'character' },
+  { pattern: /\b(Lich King|Frostmourne|Frozen Throne|Helm of Domination|Icecrown)\b/i, src: '/src/home-tour-arthas.webp', title: 'The Frozen Throne', credit: 'Icecrown Citadel', kind: 'concept' },
+  { pattern: /\b(Arthas|Menethil|Terenas|Uther)\b/i, src: '/covers/arthas-rise-of-the-lich-king-512.webp', title: 'Prince Arthas Menethil', credit: 'Rise of the Lich King', kind: 'character' },
   { pattern: /\b(Illidan|Betrayer|Black Temple|Demon Hunter)\b/i, src: '/src/home-tour-illidan.webp', title: 'Illidan Stormrage', credit: 'Character Portrait', kind: 'character' },
   { pattern: /\b(Thrall|Frostwolf|World-Shaman|Doomhammer)\b/i, src: '/covers/thrall-twilight-of-the-aspects-512.webp', title: 'Thrall, Son of Frostwolf', credit: 'Character Art', kind: 'character' },
   { pattern: /\b(Durnholde|Blackmoore|gladiator)\b/i, src: '/covers/lord-of-the-clans-512.webp', title: 'Lord of the Clans', credit: 'Warcraft Art', kind: 'character' },

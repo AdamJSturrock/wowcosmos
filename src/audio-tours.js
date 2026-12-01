@@ -78,7 +78,39 @@ function saveResumeMap(map) {
   }
 }
 
-export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange, onViewJourneyMap }) {
+export function recommendNextTours(currentTourId, tours = audioTours, progressFor = () => ({ heard: 0, total: 1, complete: false })) {
+  const current = tours.find(item => item.id === currentTourId);
+  const others = tours.filter(item => item.id !== currentTourId);
+  const scored = others.map((tour, idx) => {
+    const prog = progressFor(tour);
+    const inProgress = prog.heard > 0 && !prog.complete;
+    const unheard = prog.heard === 0;
+    const sameCategory = current && tour.category === current.category;
+    return { tour, prog, inProgress, unheard, sameCategory, idx };
+  });
+
+  const picks = [];
+  // 1. Continue an unfinished tour first.
+  const continuePick = scored.find(s => s.inProgress && s.sameCategory) || scored.find(s => s.inProgress);
+  if (continuePick) {
+    picks.push({ kind: 'continue', tour: continuePick.tour, prog: continuePick.prog });
+  }
+  // 2. Next unheard tour (same category first, then any unheard).
+  const nextUnheard = scored.find(s => s.unheard && s.sameCategory && !picks.some(p => p.tour.id === s.tour.id))
+    || scored.find(s => s.unheard && !picks.some(p => p.tour.id === s.tour.id));
+  if (nextUnheard) {
+    picks.push({ kind: 'next', tour: nextUnheard.tour, prog: nextUnheard.prog });
+  }
+  // 3. Fill to 2 if there's another unheard or unfinished tour.
+  if (picks.length < 2) {
+    const extra = scored.find(s => !s.prog.complete && !picks.some(p => p.tour.id === s.tour.id))
+      || scored.find(s => !picks.some(p => p.tour.id === s.tour.id));
+    if (extra) picks.push({ kind: extra.inProgress ? 'continue' : 'next', tour: extra.tour, prog: extra.prog });
+  }
+  return picks.slice(0, 2);
+}
+
+export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange }) {
   const audio = new Audio();
   audio.preload = 'metadata';
   const themeAudio = new Audio();
@@ -133,9 +165,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   const muteBtn = panel.querySelector('[data-audio-tour="toggle-mute"]');
   const volumeSlider = panel.querySelector('.audio-tour-volume');
   const volumeValueEl = panel.querySelector('.audio-tour-volume-value');
-  const journeyMapBtn = panel.querySelector('[data-audio-tour="journey-map"]');
   const expandBtn = panel.querySelector('[data-audio-tour="toggle-details"]');
   const detailsEl = panel.querySelector('.audio-tour-details');
+  const upNextEl = panel.querySelector('.audio-tour-upnext');
 
   function setThemeBaseVolume(level) {
     themeBaseVolume = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
@@ -519,7 +551,6 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
     stopPlaceEl.textContent = tr(stop.placeName, locale);
     stopTitleEl.textContent = tr(stop.title, locale);
-    if (journeyMapBtn) journeyMapBtn.hidden = !isSaga;
     prevBtn.disabled = stopIndex <= 0;
     nextBtn.disabled = stopIndex >= activeTour.stops.length - 1;
     if (speedBtn) speedBtn.textContent = `${SPEED_OPTIONS[speedIndex]}×`;
@@ -598,8 +629,46 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     });
   }
 
+  function hideUpNext() {
+    if (!upNextEl) return;
+    upNextEl.hidden = true;
+    upNextEl.innerHTML = '';
+  }
+
+  function renderUpNext() {
+    if (!upNextEl || !activeTour) return;
+    const locale = getLocale();
+    const picks = recommendNextTours(activeTour.id, audioTours, tourProgress);
+    if (!picks.length) {
+      hideUpNext();
+      return;
+    }
+    const items = picks.map(({ kind, tour, prog }) => {
+      const isSaga = tour.category === 'character-saga';
+      const badge = kind === 'continue'
+        ? formatTpl('audio.heardProgress', 'Continue · {heard}/{total}', { heard: prog.heard, total: prog.total }, locale)
+        : tr(isSaga ? 'Next saga' : 'Next chronicle', locale);
+      return `
+        <button type="button" class="audio-upnext-card" data-start-tour="${escape(tour.id)}">
+          <span class="audio-upnext-kicker">${escape(badge)}</span>
+          <strong class="audio-upnext-title">${escape(tr(tour.title, locale))}</strong>
+          <span class="audio-upnext-meta">${escape(tr(tour.durationLabel, locale))}</span>
+        </button>
+      `;
+    }).join('');
+    upNextEl.innerHTML = `
+      <div class="audio-upnext-head">
+        <span>${escape(tr('Tour complete · Keep listening', locale))}</span>
+        <button type="button" class="audio-upnext-replay" data-audio-tour="replay">${escape(tr('Replay', locale))}</button>
+      </div>
+      <div class="audio-upnext-list">${items}</div>
+    `;
+    upNextEl.hidden = false;
+  }
+
   function loadStop(index, { autoplay = true, withIntro = false, withTransition = false, animateJourney = false } = {}) {
     if (!activeTour) return;
+    hideUpNext();
     cancelMusicTimers();
     const prevStop = currentStop();
     const prevIndex = stopIndex;
@@ -752,8 +821,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
     const action = event.target.closest('[data-audio-tour]')?.dataset.audioTour;
     if (action === 'close') setOpen(false);
-    else if (action === 'journey-map') {
-      onViewJourneyMap?.(activeTour, stopIndex);
+    else if (action === 'replay' && activeTour) {
+      loadStop(0, { autoplay: true, withIntro: true });
     } else if (action === 'toggle-details') {
       detailsExpanded = !detailsExpanded;
       updateDetailsState();
@@ -874,6 +943,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (autoAdvance && activeTour && stopIndex < activeTour.stops.length - 1) {
       loadStop(stopIndex + 1, { autoplay: true, withTransition: true, animateJourney: true });
     } else if (musicEnabled && activeTour?.theme && !themeAudio.paused) {
+      renderUpNext();
       musicPhase = 'outro';
       statusMessage = '♪ Closing theme…';
       statusEl.textContent = statusMessage;
@@ -892,6 +962,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       }, 4500);
     } else {
       stopTheme();
+      if (activeTour && stopIndex >= activeTour.stops.length - 1) renderUpNext();
       updateCaptionsAndScrubber();
       updatePlayState();
     }
