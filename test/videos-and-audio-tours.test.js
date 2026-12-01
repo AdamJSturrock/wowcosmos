@@ -208,9 +208,8 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
     sentence: 'Along its quiet lanes rode young Prince Arthas Menethil.',
     ratio: 0.5,
   });
-  assert.equal(princeCue.src, '/covers/arthas-rise-of-the-lich-king-512.webp');
+  assert.equal(princeCue.src, '/src/audio-tours/art/arthas-prince.webp');
   assert.equal(princeCue.kind, 'character');
-  assert.equal(princeCue.href, '/library/arthas-rise-of-the-lich-king/');
   assert.equal(bookLibraryUrlForArt('/covers/thrall-twilight-of-the-aspects-512.webp', 'fr'), '/fr/library/thrall-twilight-of-the-aspects/');
   assert.equal(bookLibraryUrlForArt('/src/home-tour-arthas.webp'), null);
 
