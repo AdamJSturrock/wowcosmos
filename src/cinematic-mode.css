@@ -17,7 +17,7 @@
 @media (hover: hover) {
   #cinematic-open:hover { color: var(--chrome-text); background: var(--chrome-hover); }
 }
-.workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-fade),
+.workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-fade, #cinematic-stage),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
   .map-title, .detail, .legend, .map-controls, .globe-inset, #region-soundtrack,
   .atlas-library, .atlas-videos, .atlas-community, .lang-switcher--atlas,
@@ -122,7 +122,17 @@
   margin-inline: 2px;
   border-inline-start: 1px solid var(--chrome-edge);
 }
-.tour-actions button[data-tour="autoplay"][aria-pressed="true"] {
+.tour-actions button:is([data-tour="music"], [data-tour="artwork"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tour-actions button:is([data-tour="music"], [data-tour="artwork"])[aria-pressed="false"] {
+  opacity: .58;
+}
+.tour-actions button[data-tour="autoplay"][aria-pressed="true"],
+.tour-actions button[data-tour="music"][aria-pressed="true"],
+.tour-actions button[data-tour="artwork"][aria-pressed="true"] {
   border-color: var(--chrome-accent);
   color: #fff0d1;
   background: color-mix(in srgb, var(--chrome-accent) 22%, var(--chrome-raised));
@@ -166,10 +176,140 @@
   .tour-sep { display: none; }
 }
 @media (forced-colors: active) {
-  .tour-actions button[data-tour="autoplay"][aria-pressed="true"] {
+  .tour-actions button[data-tour="autoplay"][aria-pressed="true"],
+  .tour-actions button[data-tour="music"][aria-pressed="true"],
+  .tour-actions button[data-tour="artwork"][aria-pressed="true"] {
     border-color: Highlight;
     outline: 1px solid Highlight;
   }
 }
 
 .workspace[data-tour-eras] .tour-dock { bottom: clamp(96px, 14vh, 132px); }
+
+/* ── Cinematic Zone Artwork Stage ──
+ * Floats above the map canvas and strictly behind .tour-fade and #cinematic-controls.
+ * Feathers all four edges and corners with CSS masking so concept art and screenshots
+ * dissolve organically into the atlas without any hard frame or border. */
+.cinematic-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: clamp(68px, 10vh, 108px) clamp(20px, 4.3vw, 68px) 160px;
+  opacity: 0;
+  transition: opacity 1150ms ease;
+}
+.cinematic-stage.is-active {
+  opacity: 1;
+}
+.cinematic-art-frame {
+  margin: 0;
+  position: relative;
+  width: clamp(280px, 34vw, 490px);
+  transform: translateY(12px) scale(.985);
+  transition: transform 1200ms cubic-bezier(.22, 1, .36, 1), width 500ms ease;
+}
+.cinematic-stage.is-active .cinematic-art-frame {
+  transform: translateY(0) scale(1);
+}
+.cinematic-stage[data-orientation="portrait"] .cinematic-art-frame {
+  width: clamp(220px, 24vw, 330px);
+}
+.cinematic-art-frame::before {
+  content: '';
+  position: absolute;
+  inset: -14% -12% -10%;
+  background: radial-gradient(ellipse 66% 62% at 50% 48%, rgb(6 11 19 / .58) 0%, rgb(6 11 19 / .24) 55%, transparent 82%);
+  pointer-events: none;
+}
+.cinematic-art-veil {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 18%, #000 80%, transparent 100%),
+    radial-gradient(ellipse 76% 74% at 50% 48%, #000 54%, rgb(0 0 0 / .7) 76%, transparent 100%);
+  mask-composite: intersect;
+}
+.cinematic-stage[data-orientation="portrait"] .cinematic-art-veil {
+  aspect-ratio: 4 / 5;
+}
+.cinematic-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 1150ms ease;
+  will-change: opacity, transform;
+}
+.cinematic-art-img.is-visible {
+  opacity: .94;
+  animation: cinematic-art-drift 12s ease-out forwards;
+}
+.cinematic-stage[data-paused="true"] .cinematic-art-img.is-visible {
+  animation-play-state: paused;
+}
+@keyframes cinematic-art-drift {
+  from { transform: scale(1.03) translate3d(0, 0, 0); }
+  to { transform: scale(1.11) translate3d(-1.2%, -.8%, 0); }
+}
+.cinematic-art-caption {
+  position: relative;
+  margin-top: -6px;
+  padding-inline: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  text-shadow: 0 2px 10px #060b13, 0 1px 4px #060b13;
+}
+.cinematic-art-title {
+  color: #f4ddb0;
+  font: 650 12.5px/1.25 var(--title, Georgia, serif);
+  letter-spacing: .025em;
+}
+.cinematic-art-credit {
+  color: #cfd4e6b8;
+  font-size: 10.5px;
+  letter-spacing: .03em;
+}
+@media (max-width: 680px) {
+  .cinematic-stage {
+    padding: 62px 12px 12px;
+  }
+  .cinematic-art-frame,
+  .cinematic-stage[data-orientation="portrait"] .cinematic-art-frame {
+    width: min(210px, 48vw);
+  }
+  .cinematic-art-caption {
+    padding-inline: 10px;
+  }
+  .cinematic-art-title {
+    font-size: 11px;
+  }
+  .cinematic-art-credit {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-stage,
+  .cinematic-art-frame,
+  .cinematic-art-img {
+    transition-duration: 200ms;
+    transform: none;
+  }
+  .cinematic-art-img.is-visible {
+    animation: none;
+    transform: none;
+  }
+}

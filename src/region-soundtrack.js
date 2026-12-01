@@ -20,8 +20,15 @@ export function createRegionSoundtrack(root) {
   audio.volume = .35;
 
   let inRegion = false;
+  let inCinematic = false;
   let pausedByUser = false;
+  const listeners = new Set();
   root.dataset.playing = 'false';
+
+  function notify() {
+    const active = inRegion && !pausedByUser;
+    for (const fn of listeners) fn(active);
+  }
 
   function setPanel(open) {
     panel.hidden = !open;
@@ -32,6 +39,7 @@ export function createRegionSoundtrack(root) {
     const playing = !audio.paused && !audio.ended;
     playButton.textContent = tr(playing ? 'Pause' : 'Play');
     root.dataset.playing = String(playing);
+    notify();
   }
 
   function tryPlayback() {
@@ -61,7 +69,7 @@ export function createRegionSoundtrack(root) {
       tryPlayback();
     }
   });
-  loop.addEventListener('change', () => { audio.loop = loop.checked; });
+  loop.addEventListener('change', () => { if (!inCinematic) audio.loop = loop.checked; });
   root.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || panel.hidden) return;
     event.stopPropagation();
@@ -82,8 +90,24 @@ export function createRegionSoundtrack(root) {
   window.addEventListener('pagehide', () => audio.pause());
   window.addEventListener('pageshow', tryAutoplay);
 
-  const update = hasSoundtrack => {
-    if (hasSoundtrack === inRegion) return;
+  const update = (hasSoundtrack, { cinematic = false } = {}) => {
+    const enteringCinematic = cinematic && !inCinematic;
+    const leavingCinematic = !cinematic && inCinematic;
+    inCinematic = cinematic;
+    if (enteringCinematic) {
+      audio.loop = true;
+      audio.volume = .35;
+      pausedByUser = false;
+    } else if (leavingCinematic) {
+      audio.loop = loop.checked;
+    }
+    if (hasSoundtrack === inRegion) {
+      if (enteringCinematic && inRegion) {
+        tryPlayback();
+        notify();
+      }
+      return;
+    }
     inRegion = hasSoundtrack;
     root.hidden = !inRegion;
     if (inRegion) {
@@ -95,6 +119,24 @@ export function createRegionSoundtrack(root) {
       root.dataset.playing = 'false';
       status.textContent = '';
     }
+    notify();
+  };
+  update.toggle = () => {
+    if (!inRegion) return false;
+    pausedByUser = !pausedByUser;
+    if (pausedByUser) {
+      audio.pause();
+    } else {
+      if (audio.error) audio.load();
+      tryPlayback();
+    }
+    notify();
+    return !pausedByUser;
+  };
+  update.onStateChange = fn => {
+    listeners.add(fn);
+    fn(inRegion && !pausedByUser);
+    return () => listeners.delete(fn);
   };
   update.setDucked = ducked => {
     audio.volume = ducked ? 0.09 : 0.35;

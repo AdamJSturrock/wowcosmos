@@ -3,7 +3,7 @@ import { getLocale, tr } from './i18n.js';
 const shotDuration = 8200;
 const defaultIdleDelay = 2800;
 
-export function createCinematicMode({ shell, controls, playShot, onStart, onStop, onPause, onEraStep, idleDelay = defaultIdleDelay }) {
+export function createCinematicMode({ shell, controls, playShot, onStart, onStop, onPause, onEraStep, onMusicToggle, onArtworkToggle, idleDelay = defaultIdleDelay }) {
   const document = shell.ownerDocument;
   const window = document.defaultView;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -175,6 +175,8 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
       autoAdvance = !autoAdvance;
       syncAutoplay();
     }
+    if (action === 'music') onMusicToggle?.();
+    if (action === 'artwork') onArtworkToggle?.();
   });
   document.addEventListener('pointermove', event => {
     if (!queue.length) return;
@@ -208,6 +210,12 @@ export function createCinematicMode({ shell, controls, playShot, onStart, onStop
     } else if ((event.key === '[' || event.key === ']') && !event.target?.closest?.('input, textarea')) {
       event.preventDefault();
       onEraStep?.(event.key === '[' ? -1 : 1, { fromBoundary: false });
+    } else if ((event.key === 'm' || event.key === 'M') && !event.target?.closest?.('input, textarea')) {
+      event.preventDefault();
+      onMusicToggle?.();
+    } else if ((event.key === 'a' || event.key === 'A') && !event.target?.closest?.('input, textarea')) {
+      event.preventDefault();
+      onArtworkToggle?.();
     } else if (['ArrowLeft', 'ArrowRight'].includes(event.key) && !event.target?.closest?.('.era-timeline')) {
       event.preventDefault();
       const dir = event.key === 'ArrowLeft' ? -1 : 1;

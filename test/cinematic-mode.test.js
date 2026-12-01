@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createCinematicMode } from '../src/cinematic-mode.js';
+import { createCinematicStage, resolveCinematicArtwork } from '../src/cinematic-stage.js';
 import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops } from '../src/cinematic-tour.js';
 import { displayMapRegion, editions, focusFor } from '../src/editions.js';
 import { expansions, foreverExpansion } from '../src/expansion-timeline.js';
@@ -262,4 +263,273 @@ test('cinematicSurfaceKey enables continuous multi-zone glides on shared surface
   const bastion = slStops.find(s => s.id === 'bastion');
   const ardenweald = slStops.find(s => s.id === 'ardenweald');
   assert.notEqual(cinematicSurfaceKey(bastion, displayMapRegion), cinematicSurfaceKey(ardenweald, displayMapRegion));
+});
+
+test('cinematic mode supports toggling main theme music via button click and M key', async () => {
+  const { shell, controls, dispatch } = createFakeDom();
+  let toggles = 0;
+  const cinematic = createCinematicMode({
+    shell,
+    controls,
+    idleDelay: 5000,
+    onMusicToggle() { toggles++; },
+    async playShot(_shot, { shown }) { shown(); },
+  });
+
+  cinematic.start([{ id: 'azeroth', duration: 60000 }]);
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  dispatch('controls', 'click', { target: { closest: () => ({ dataset: { tour: 'music' } }) } });
+  assert.equal(toggles, 1);
+
+  dispatch('document', 'keydown', { key: 'm', defaultPrevented: false, preventDefault() {}, target: { closest: () => null } });
+  assert.equal(toggles, 2);
+
+  dispatch('document', 'keydown', { key: 'M', defaultPrevented: false, preventDefault() {}, target: { closest: () => null } });
+  assert.equal(toggles, 3);
+
+  cinematic.stop();
+});
+
+test('cinematic mode loops main theme soundtrack and restores loop preference on exit', async () => {
+  const { createRegionSoundtrack } = await import('../src/region-soundtrack.js');
+  const prevAudio = globalThis.Audio;
+  const prevDocument = globalThis.document;
+  const prevWindow = globalThis.window;
+
+  const audioInstances = [];
+  globalThis.Audio = class FakeAudio {
+    constructor() {
+      this.loop = false;
+      this.volume = 1;
+      this.paused = true;
+      this.ended = false;
+      this.src = '';
+      this.currentTime = 0;
+      this.listeners = new Map();
+      audioInstances.push(this);
+    }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    }
+    emit(type) { for (const fn of this.listeners.get(type) || []) fn(); }
+    play() {
+      this.paused = false;
+      this.emit('play');
+      return Promise.resolve();
+    }
+    pause() {
+      this.paused = true;
+      this.emit('pause');
+    }
+  };
+  globalThis.document = { hidden: false, addEventListener() {} };
+  globalThis.window = { addEventListener() {} };
+
+  try {
+    const toggleBtn = { setAttribute() {}, addEventListener() {}, focus() {} };
+    const panel = { hidden: true };
+    const playButton = { textContent: 'Play', addEventListener() {} };
+    const loopInput = { checked: false, addEventListener() {} };
+    const status = { textContent: '' };
+    const root = {
+      hidden: true,
+      dataset: {},
+      contains: () => false,
+      addEventListener() {},
+      querySelector(sel) {
+        if (sel.includes('aria-controls')) return toggleBtn;
+        if (sel === '#soundtrack-panel') return panel;
+        if (sel.includes('data-soundtrack-play')) return playButton;
+        if (sel === 'input') return loopInput;
+        if (sel.includes('status')) return status;
+        return null;
+      },
+    };
+
+    const update = createRegionSoundtrack(root);
+    const states = [];
+    update.onStateChange(active => states.push(active));
+    const audio = audioInstances[0];
+    assert.equal(audio.loop, false);
+
+    // Entering cinematic mode starts the main theme on loop even if the panel loop checkbox is unchecked.
+    update(true, { cinematic: true });
+    assert.equal(audio.loop, true);
+    assert.equal(audio.paused, false);
+    assert.equal(states.at(-1), true);
+
+    // Toggling mutes and unmutes cleanly.
+    assert.equal(update.toggle(), false);
+    assert.equal(audio.paused, true);
+    assert.equal(states.at(-1), false);
+    assert.equal(update.toggle(), true);
+    assert.equal(audio.paused, false);
+    assert.equal(states.at(-1), true);
+
+    // Exiting cinematic mode pauses playback and restores the user's loop checkbox preference.
+    update(false, { cinematic: false });
+    assert.equal(audio.paused, true);
+    assert.equal(audio.loop, false);
+    assert.equal(states.at(-1), false);
+  } finally {
+    globalThis.Audio = prevAudio;
+    globalThis.document = prevDocument;
+    globalThis.window = prevWindow;
+  }
+});
+
+test('cinematic mode supports toggling zone artwork via button click and A key', async () => {
+  const { shell, controls, dispatch } = createFakeDom();
+  let toggles = 0;
+  const cinematic = createCinematicMode({
+    shell,
+    controls,
+    idleDelay: 5000,
+    onArtworkToggle() { toggles++; },
+    async playShot(_shot, { shown }) { shown(); },
+  });
+
+  cinematic.start([{ id: 'azeroth', duration: 60000 }]);
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  dispatch('controls', 'click', { target: { closest: () => ({ dataset: { tour: 'artwork' } }) } });
+  assert.equal(toggles, 1);
+
+  dispatch('document', 'keydown', { key: 'a', defaultPrevented: false, preventDefault() {}, target: { closest: () => null } });
+  assert.equal(toggles, 2);
+
+  dispatch('document', 'keydown', { key: 'A', defaultPrevented: false, preventDefault() {}, target: { closest: () => null } });
+  assert.equal(toggles, 3);
+
+  cinematic.stop();
+});
+
+test('resolveCinematicArtwork resolves zone media, curated stop art, and avoids consecutive duplicate fallbacks', () => {
+  const classic = expansions.find(e => e.id === 'classic');
+  const classicStops = tourStops(editions.classic, classic, (k, id) => `#classic/${k}/${id || ''}`, () => 'lore');
+  const elwynn = classicStops.find(s => s.id === 'elwynn-forest');
+  const elwynnArt = resolveCinematicArtwork({ shot: elwynn, catalog: editions.classic, expansion: classic });
+  assert.ok(elwynnArt.length >= 1, 'Elwynn Forest should resolve zone artwork');
+  assert.equal(elwynnArt[0].source, 'zone');
+
+  const worldsArt = resolveCinematicArtwork({ shot: { id: 'worlds', kind: 'worlds', name: 'Great Dark Beyond' } });
+  assert.equal(worldsArt.length, 1);
+  assert.equal(worldsArt[0].source, 'curated');
+
+  // Repeating the same curated fallback back-to-back returns empty so the stage fades out cleanly.
+  const repeated = resolveCinematicArtwork({
+    shot: { id: 'worlds', kind: 'worlds', name: 'Great Dark Beyond' },
+    previousSrc: worldsArt[0].src,
+  });
+  assert.equal(repeated.length, 0);
+});
+
+test('createCinematicStage crossfades A/B slots, falls back on error, pauses, and fades out before shot end', async () => {
+  function makeClassList() {
+    const set = new Set();
+    return {
+      add: name => set.add(name),
+      remove: name => set.delete(name),
+      contains: name => set.has(name),
+    };
+  }
+  const slotA = { src: '', alt: '', classList: makeClassList() };
+  const slotB = { src: '', alt: '', classList: makeClassList() };
+  const titleEl = { textContent: '' };
+  const creditEl = { textContent: '', hidden: false };
+  const container = {
+    hidden: true,
+    dataset: {},
+    classList: makeClassList(),
+    ownerDocument: {
+      defaultView: {
+        setTimeout,
+        clearTimeout,
+        performance: { now: () => performance.now() },
+        requestAnimationFrame: fn => fn(),
+      },
+    },
+    querySelector(sel) {
+      if (sel.includes('"a"')) return slotA;
+      if (sel.includes('"b"')) return slotB;
+      if (sel.includes('title')) return titleEl;
+      if (sel.includes('credit')) return creditEl;
+      return null;
+    },
+  };
+
+  class FakeImage {
+    set src(url) {
+      this._src = url;
+      queueMicrotask(() => {
+        if (url.includes('broken')) {
+          this.onerror?.();
+          return;
+        }
+        this.naturalWidth = url.includes('portrait') ? 400 : 1200;
+        this.naturalHeight = url.includes('portrait') ? 600 : 750;
+        this.onload?.();
+      });
+    }
+    get src() { return this._src; }
+  }
+
+  const states = [];
+  const stage = createCinematicStage(container, {
+    ImageCtor: FakeImage,
+    leadInMs: 10,
+    fadeOutMarginMs: 25,
+    onStateChange: enabled => states.push(enabled),
+  });
+
+  // First candidate fails; second succeeds as landscape and fades in.
+  stage.show([
+    { src: 'https://example.test/broken.jpg', title: 'Broken', credit: 'None' },
+    { src: 'https://example.test/elwynn.jpg', title: 'Elwynn Forest', credit: 'Blizzard' },
+  ], { duration: 1900, reducedMotion: false });
+
+  await new Promise(resolve => setTimeout(resolve, 35));
+  assert.equal(container.hidden, false);
+  assert.equal(container.classList.contains('is-active'), true);
+  assert.equal(container.dataset.orientation, 'landscape');
+  assert.equal(slotB.classList.contains('is-visible'), true);
+  assert.equal(slotB.src, 'https://example.test/elwynn.jpg');
+  assert.equal(titleEl.textContent, 'Elwynn Forest');
+  assert.equal(creditEl.textContent, 'Blizzard');
+
+  // Next shot swaps cleanly into slot A and detects portrait orientation.
+  stage.show([
+    { src: 'https://example.test/portrait-cover.webp', title: 'Northrend', credit: 'Exploring Azeroth' },
+  ], { duration: 1900, reducedMotion: true });
+
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(container.dataset.orientation, 'portrait');
+  assert.equal(slotA.classList.contains('is-visible'), true);
+  assert.equal(slotB.classList.contains('is-visible'), false);
+
+  // Pausing sets data-paused and toggling off fades out, then toggling back on restores.
+  stage.setPaused(true);
+  assert.equal(container.dataset.paused, 'true');
+  assert.equal(stage.toggle(), false);
+  assert.equal(container.classList.contains('is-active'), false);
+  assert.equal(states.at(-1), false);
+
+  assert.equal(stage.toggle(), true);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(container.classList.contains('is-active'), true);
+  assert.equal(states.at(-1), true);
+
+  stage.clear();
+  assert.equal(container.hidden, true);
+  assert.equal(container.classList.contains('is-active'), false);
+  assert.equal(stage.currentSrc, '');
+});
+
+test('cinematic zone artwork uses standard CSS feathered edge masking without vendor prefixes', () => {
+  const css = readFileSync(new URL('../src/cinematic-mode.css', import.meta.url), 'utf8');
+  assert.match(css, /\.cinematic-art-veil\s*\{[\s\S]*mask-image:/);
+  assert.match(css, /\.cinematic-art-veil\s*\{[\s\S]*mask-composite:\s*intersect;/);
+  assert.doesNotMatch(css, /-webkit-mask-image/);
 });

@@ -305,6 +305,18 @@
           <section class="audio-tour-upnext" aria-label="Up next audio tours" hidden></section>
         </div>
       </aside>
+      <div id="cinematic-stage" class="cinematic-stage" aria-hidden="true" hidden>
+        <figure class="cinematic-art-frame">
+          <div class="cinematic-art-veil">
+            <img class="cinematic-art-img" data-cinematic-slot="a" alt="" decoding="async" fetchpriority="low" referrerpolicy="no-referrer">
+            <img class="cinematic-art-img" data-cinematic-slot="b" alt="" decoding="async" fetchpriority="low" referrerpolicy="no-referrer">
+          </div>
+          <figcaption class="cinematic-art-caption">
+            <span class="cinematic-art-title"></span>
+            <span class="cinematic-art-credit"></span>
+          </figcaption>
+        </figure>
+      </div>
       <div class="tour-fade" aria-hidden="true"></div>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
       <div class="map-controls" aria-label="Map zoom">
@@ -351,6 +363,9 @@
             <span class="tour-sep" role="separator" aria-orientation="vertical"></span>
             <button data-tour="music" type="button" aria-pressed="true" aria-label="Main theme music" title="Toggle main theme music (M)">
               <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11.5V4l7-1.5V10M6 6l7-1.5"/><ellipse cx="4.25" cy="11.5" rx="1.75" ry="1.25"/><ellipse cx="11.25" cy="10" rx="1.75" ry="1.25"/></svg>
+            </button>
+            <button data-tour="artwork" type="button" aria-pressed="true" aria-label="Zone artwork" title="Toggle zone artwork (A)">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><circle cx="5.75" cy="6.25" r="1.1"/><path d="m14 10.5-3.2-3.2L6.5 11.5 4.8 9.8 2 12.6"/></svg>
             </button>
             <button data-tour="autoplay" type="button" aria-pressed="true" title="Auto-play across all expansions">All eras</button>
             <button data-tour="explore" type="button">Explore this stop</button>
