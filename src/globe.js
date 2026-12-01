@@ -1923,7 +1923,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function startTourOrbit(paused = false) {
-    if (state.cinematic || reducedMotion.matches || element.hidden || cameraMotion?.handoff || cameraMotion?.journey) return;
+    if (state.cinematic || reducedMotion.matches || element.hidden || (cameraMotion && !cameraMotion.tourOrbit)) return;
     const frame = currentRegion();
     const now = performance.now();
     cameraMotion = {

@@ -882,10 +882,17 @@ const audioTours = createAudioTours({
   mapShell,
   stage: audioTourStage,
   onTourAnalytics: recordAudioTourEvent,
-  resolvePlaceArt(stop) {
-    const place = retailCatalog.zoneById.get(stop.placeId) || retailCatalog.regionById.get(stop.placeId);
-    const exp = (stop.expansion && expansionById.get(stop.expansion)) || expansionAt('retail');
-    return placeMedia({ id: stop.placeId, place, catalog: retailCatalog, expansion: exp })?.frames?.[0] || null;
+  resolvePlaceArt(stop, tour) {
+    const route = stop?.route || '';
+    const isClassic = route.startsWith('#classic/');
+    const isForever = route.startsWith('#forever/');
+    const catalog = isClassic ? editions.classic : isForever ? editions.forever : retailCatalog;
+    const place = catalog.zoneById.get(stop.placeId) || catalog.regionById.get(stop.placeId)
+      || retailCatalog.zoneById.get(stop.placeId) || retailCatalog.regionById.get(stop.placeId);
+    const expId = stop.expansion || tour?.expansion;
+    const exp = isClassic ? expansionAt('classic') : isForever ? expansionAt('forever')
+      : (expId && expansionById.get(expId)) || expansionAt('retail');
+    return placeMedia({ id: stop.placeId, place, catalog, expansion: exp })?.frames?.[0] || null;
   },
   navigateStop(stop, tour, meta = {}) {
     if (typeof globe !== 'undefined') globe.stopTourOrbit();
@@ -937,9 +944,14 @@ const audioTours = createAudioTours({
     const wasImmersive = Boolean(state.audioTour?.tour);
     state.audioTour = tourState;
     const immersive = Boolean(tourState?.tour);
+    const storeLink = document.querySelector('.atlas-store');
     if (immersive) {
       audioTourBasePathname ||= location.pathname;
       workspace.dataset.audioTourImmersive = 'true';
+      if (storeLink) {
+        storeLink.setAttribute('target', '_blank');
+        storeLink.setAttribute('rel', 'noopener');
+      }
       closeAtlasOverflow();
       if (!lorePanel.hidden) setPlaceLore(false);
       locationLoreDialog?.close?.();
@@ -952,6 +964,10 @@ const audioTours = createAudioTours({
     } else {
       delete workspace.dataset.audioTourImmersive;
       delete document.documentElement.dataset.audioTourLaunching;
+      if (storeLink) {
+        storeLink.removeAttribute('target');
+        storeLink.removeAttribute('rel');
+      }
       if (typeof globe !== 'undefined') globe.stopTourOrbit();
       if (wasImmersive || audioTourBasePathname || new URLSearchParams(location.search).has('tour')) {
         clearAudioTourUrl();

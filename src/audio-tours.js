@@ -380,6 +380,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const cue = resolveStageCue({
       tour: activeTour,
       stop,
+      stopIndex,
       sentence,
       ratio,
       placeMediaFrame: cachedStopArt,

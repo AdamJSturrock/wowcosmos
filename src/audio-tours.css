@@ -949,7 +949,7 @@
   transform: translateY(0) scale(1);
 }
 
-.audio-tour-stage[data-kind="character"] .audio-stage-frame {
+.audio-tour-stage:is([data-orientation="portrait"], [data-kind="character"]:not([data-orientation="landscape"])) .audio-stage-frame {
   width: clamp(220px, 22vw, 310px);
 }
 
@@ -957,7 +957,7 @@
   content: '';
   position: absolute;
   inset: -14% -12% -10%;
-  background: radial-gradient(ellipse 66% 62% at 50% 48%, rgb(10 6 20 / .62) 0%, rgb(10 6 20 / .24) 55%, transparent 82%);
+  background: radial-gradient(ellipse 62% 58% at 50% 48%, rgb(10 6 20 / .58) 0%, rgb(10 6 20 / .2) 54%, transparent 80%);
   pointer-events: none;
 }
 
@@ -967,13 +967,13 @@
   aspect-ratio: 16 / 10;
   overflow: hidden;
   mask-image:
-    linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 18%, #000 80%, transparent 100%),
-    radial-gradient(ellipse 76% 74% at 50% 48%, #000 54%, rgb(0 0 0 / .7) 76%, transparent 100%);
+    linear-gradient(to right, transparent 0%, #000 20%, #000 80%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 20%, #000 78%, transparent 100%),
+    radial-gradient(ellipse 68% 66% at 50% 48%, #000 46%, rgb(0 0 0 / .52) 70%, transparent 96%);
   mask-composite: intersect;
 }
 
-.audio-tour-stage[data-kind="character"] .audio-stage-veil {
+.audio-tour-stage:is([data-orientation="portrait"], [data-kind="character"]:not([data-orientation="landscape"])) .audio-stage-veil {
   aspect-ratio: 4 / 5;
 }
 
@@ -1308,8 +1308,15 @@ html[data-audio-tour-launching="true"] .workspace :is(
   max-height: min(64vh, calc(100% - 44px));
 }
 
+html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-button,
+.workspace[data-audio-tour-immersive] .atlas-store.atlas-header-button {
+  top: 18px;
+  right: 24px;
+  z-index: 6;
+}
+
 .workspace[data-audio-tour-immersive] .audio-tour-stage {
-  padding: 28px 28px 148px;
+  padding: 66px 28px 148px;
 }
 
 .audio-tour-stage[data-clickable="true"] .audio-stage-frame {
@@ -1453,10 +1460,16 @@ html[data-audio-tour-launching="true"] .workspace :is(
     font-size: 14px;
   }
 
+  html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-button,
+  .workspace[data-audio-tour-immersive] .atlas-store.atlas-header-button {
+    top: 12px;
+    right: 12px;
+  }
+
   .workspace[data-audio-tour-immersive] .audio-tour-stage {
     align-items: flex-start;
     justify-content: flex-end;
-    padding: 12px 12px 12px;
+    padding: 54px 12px 12px;
   }
 
   .workspace[data-audio-tour-immersive] .audio-stage-frame,

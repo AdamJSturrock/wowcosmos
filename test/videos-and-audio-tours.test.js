@@ -214,11 +214,65 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
   const princeCue = resolveStageCue({
     tour: arthas,
     stop: arthas.stops[0],
+    stopIndex: 0,
     sentence: 'Along its quiet lanes rode young Prince Arthas Menethil.',
     ratio: 0.5,
   });
   assert.equal(princeCue.src, '/src/audio-tours/art/arthas-prince.webp');
   assert.equal(princeCue.kind, 'character');
+
+  // Pre-fall chapters must never show Lich King armor or Icecrown Citadel when chapter zone art exists.
+  const plaguelandsCue = resolveStageCue({
+    tour: arthas,
+    stop: arthas.stops[1],
+    stopIndex: 1,
+    sentence: 'The grain shipments hid a terrible plague across the farms.',
+    ratio: 0.5,
+    placeMediaFrame: { image: '/src/lore-eastern-plaguelands.webp', name: 'Western Plaguelands' },
+  });
+  assert.equal(plaguelandsCue.src, '/src/lore-eastern-plaguelands.webp');
+
+  const lichKingCue = resolveStageCue({
+    tour: arthas,
+    stop: arthas.stops[8],
+    stopIndex: 8,
+    sentence: 'Arthas climbed the frozen stairs to claim the crown.',
+    ratio: 0.5,
+  });
+  assert.equal(lichKingCue.src, '/src/audio-tours/art/arthas-lich-king.webp');
+
+  // Wrath nerubians must not show The War Within's Azj-Kahet, and Hallowfall's Faerin Lothar must not show Anduin Lothar.
+  const wrath = audioTours.find(t => t.id === 'expansion-wrath');
+  const wrathNerubian = resolveStageCue({
+    tour: wrath,
+    stop: wrath.stops[0],
+    stopIndex: 0,
+    sentence: 'Beneath the tundra stirred ancient nerubian tunnels.',
+    ratio: 0.5,
+    placeMediaFrame: { image: '/src/audio-tours/art/coldarra.webp', name: 'Howling Fjord' },
+  });
+  assert.notEqual(wrathNerubian.src, '/src/audio-tours/art/azj-kahet.webp');
+
+  const tww = audioTours.find(t => t.id === 'expansion-the-war-within');
+  const faerinCue = resolveStageCue({
+    tour: tww,
+    stop: tww.stops[2],
+    stopIndex: 2,
+    sentence: 'Faerin Lothar raised her shield beneath the shifting star.',
+    ratio: 0.5,
+  });
+  assert.equal(faerinCue.src, '/src/audio-tours/art/faerin-lothar.webp');
+
+  const illidan = audioTours.find(t => t.id === 'illidan-stormrage');
+  const ancientIllidan = resolveStageCue({
+    tour: illidan,
+    stop: illidan.stops[0],
+    stopIndex: 0,
+    sentence: 'Illidan watched the nobles from the shadows of Zin-Azshari.',
+    ratio: 0.5,
+    placeMediaFrame: { image: '/src/audio-tours/art/well-of-eternity.webp', name: 'The Maelstrom' },
+  });
+  assert.equal(ancientIllidan.src, '/src/audio-tours/art/well-of-eternity.webp');
   assert.equal(bookLibraryUrlForArt('/covers/thrall-twilight-of-the-aspects-512.webp', 'fr'), '/fr/library/thrall-twilight-of-the-aspects/');
   assert.equal(bookLibraryUrlForArt('/src/home-tour-arthas.webp'), null);
 
