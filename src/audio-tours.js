@@ -163,6 +163,10 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   let themeBaseVolume = 0;
   let musicPhase = 'idle'; // 'idle' | 'intro' | 'bed' | 'transition' | 'outro'
   let phaseTimer = 0;
+  let titleCardGuardTimer = 0;
+  let stallGuardTimer = 0;
+  let primingNarration = false;
+  let audioLoadFailed = false;
   let fadeRaf = 0;
   let autoNextTour = false;
   try { autoNextTour = localStorage.getItem(AUTO_NEXT_TOUR_KEY) === 'on'; } catch { /* ignore */ }
@@ -232,11 +236,27 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
   }
 
+  function clearTitleCardGuard() {
+    if (titleCardGuardTimer) {
+      clearTimeout(titleCardGuardTimer);
+      titleCardGuardTimer = 0;
+    }
+  }
+
+  function clearStallGuard() {
+    if (stallGuardTimer) {
+      clearTimeout(stallGuardTimer);
+      stallGuardTimer = 0;
+    }
+  }
+
   function cancelMusicTimers() {
     if (phaseTimer) {
       clearTimeout(phaseTimer);
       phaseTimer = 0;
     }
+    clearTitleCardGuard();
+    clearStallGuard();
     if (fadeRaf) {
       cancelAnimationFrame(fadeRaf);
       fadeRaf = 0;
@@ -655,18 +675,69 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       clearAutoplayUnlock();
       if (!open || !activeTour) return;
       if (event?.target?.closest?.('[data-audio-tour="close"], [data-audio-tour="back"], [data-audio-tour="play"]')) return;
+      if (audioLoadFailed) {
+        audioLoadFailed = false;
+        audio.load?.();
+      }
       playNarrationNow();
     };
     document.addEventListener('click', onGesture, { capture: true, once: true });
+    document.addEventListener('touchend', onGesture, { capture: true, once: true });
     document.addEventListener('keydown', onGesture, { capture: true, once: true });
     autoplayUnlockCleanup = () => {
       document.removeEventListener('click', onGesture, { capture: true });
+      document.removeEventListener('touchend', onGesture, { capture: true });
       document.removeEventListener('keydown', onGesture, { capture: true });
     };
   }
 
+  function primeNarrationAudio() {
+    if (!audio.src) return;
+    primingNarration = true;
+    const wasMuted = audio.muted;
+    audio.muted = true;
+    try {
+      const p = audio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (primingNarration && musicPhase === 'intro') {
+            audio.pause();
+            try { audio.currentTime = 0; } catch { /* ignore */ }
+          }
+          audio.muted = volume === 0 ? true : wasMuted;
+          primingNarration = false;
+        }).catch(() => {
+          audio.muted = volume === 0 ? true : wasMuted;
+          primingNarration = false;
+        });
+      } else {
+        audio.muted = volume === 0 ? true : wasMuted;
+        primingNarration = false;
+      }
+    } catch {
+      audio.muted = volume === 0 ? true : wasMuted;
+      primingNarration = false;
+    }
+  }
+
+  function armStallGuard() {
+    clearStallGuard();
+    stallGuardTimer = setTimeout(() => {
+      stallGuardTimer = 0;
+      if (!open || !activeTour || audio.paused || audio.currentTime > 0.25) return;
+      stage?.hideTitleCard?.();
+      statusMessage = tr('Audio is taking a while to load — tap Play to retry.', getLocale());
+      statusEl.textContent = statusMessage;
+      updatePlayState();
+    }, 12000);
+  }
+
   function playNarrationNow() {
     clearAutoplayUnlock();
+    clearTitleCardGuard();
+    primingNarration = false;
+    audioLoadFailed = false;
+    audio.muted = volume === 0;
     statusMessage = '';
     statusEl.textContent = '';
     audio.playbackRate = SPEED_OPTIONS[speedIndex];
@@ -680,15 +751,24 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     } else {
       stopTheme();
     }
+    // Safety net: never leave the full-screen title card stuck on screen if narration buffers slowly or duration is unavailable.
+    titleCardGuardTimer = setTimeout(() => {
+      titleCardGuardTimer = 0;
+      stage?.hideTitleCard?.();
+    }, 6500);
+    armStallGuard();
     audio.play().then(() => {
       syncStageVisual({ ratio: 0, sentence: segments[0]?.text || '', force: true });
     }).catch(error => {
-      if (error.name === 'AbortError') return;
+      if (error?.name === 'AbortError') return;
+      clearTitleCardGuard();
+      clearStallGuard();
       stopTheme();
+      stage?.hideTitleCard?.();
       stage?.hide();
       statusMessage = tr('Click Play to start narration.', getLocale());
       statusEl.textContent = statusMessage;
-      if (error.name === 'NotAllowedError') armAutoplayUnlock();
+      if (error?.name === 'NotAllowedError') armAutoplayUnlock();
       updatePlayState();
     });
   }
@@ -771,6 +851,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
     const travelDuration = Number(navigateStop?.(navStop, activeTour, { prevStop, prevIndex, stopIndex, animateJourney: shouldAnimate })) || 0;
     audio.pause();
+    audioLoadFailed = false;
+    audio.preload = 'auto';
     audio.src = stop.audio;
     audio.currentTime = 0;
     audio.playbackRate = SPEED_OPTIONS[speedIndex];
@@ -789,14 +871,20 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       updatePlayState();
       stage?.hide();
       stage?.showTitleCard?.(activeTour, voiceForTour(activeTour));
+      // Unlock narration audio synchronously during the user's tap gesture so strict browsers (Tesla, iOS Safari)
+      // allow narration to begin seamlessly after the 4.8s musical overture.
+      primeNarrationAudio();
+      // Start the overture countdown immediately (never block the title card on themeAudio.play() buffering).
+      phaseTimer = setTimeout(() => {
+        phaseTimer = 0;
+        if (musicPhase !== 'intro') return;
+        playNarrationNow();
+      }, 4800);
       themeAudio.play().then(() => {
-        fadeThemeVolume(THEME_INTRO_VOL, 1200);
-        phaseTimer = setTimeout(() => {
-          phaseTimer = 0;
-          if (musicPhase !== 'intro') return;
-          playNarrationNow();
-        }, 4800);
+        if (musicPhase === 'intro') fadeThemeVolume(THEME_INTRO_VOL, 1200);
       }).catch(() => {
+        if (musicPhase !== 'intro') return;
+        cancelMusicTimers();
         musicPhase = 'idle';
         stage?.hideTitleCard?.();
         playNarrationNow();
@@ -956,11 +1044,16 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     } else if (action === 'play') {
       if (musicPhase === 'intro' || musicPhase === 'transition') {
         cancelMusicTimers();
+        stage?.hideTitleCard?.();
         playNarrationNow();
       } else if (musicPhase === 'outro') {
         stopTheme();
         updatePlayState();
-      } else if (audio.paused || audio.ended) {
+      } else if (audio.paused || audio.ended || audioLoadFailed) {
+        if (audioLoadFailed) {
+          audioLoadFailed = false;
+          audio.load?.();
+        }
         if (audio.ended) audio.currentTime = 0;
         playNarrationNow();
       } else {
@@ -1001,8 +1094,26 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   });
 
   for (const eventName of ['play', 'pause']) {
-    audio.addEventListener(eventName, updatePlayState);
+    audio.addEventListener(eventName, () => {
+      if (!primingNarration) updatePlayState();
+    });
   }
+  audio.addEventListener('waiting', () => {
+    if (primingNarration || audio.paused) return;
+    statusMessage = tr('Loading audio…', getLocale());
+    statusEl.textContent = statusMessage;
+    armStallGuard();
+  });
+  audio.addEventListener('playing', () => {
+    if (primingNarration) return;
+    clearStallGuard();
+    audioLoadFailed = false;
+    if (statusMessage) {
+      statusMessage = '';
+      statusEl.textContent = '';
+    }
+    updatePlayState();
+  });
   function markCurrentStopHeard() {
     const stop = currentStop();
     if (!activeTour || !stop || !onStopHeard) return;
@@ -1073,7 +1184,13 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
   });
   audio.addEventListener('error', () => {
-    statusMessage = 'Unable to load audio for this stop.';
+    if (primingNarration) return;
+    audioLoadFailed = true;
+    cancelMusicTimers();
+    stopTheme();
+    stage?.hideTitleCard?.();
+    stage?.hide();
+    statusMessage = tr('Unable to load audio for this stop — tap Play to retry.', getLocale());
     statusEl.textContent = statusMessage;
     updatePlayState();
   });

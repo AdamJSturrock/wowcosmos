@@ -117,6 +117,15 @@ test('worker supports byte-range audio requests for generated audio tours', asyn
   assert.equal(response.status, 206);
   assert.equal(response.headers.get('Content-Range'), 'bytes 0-3/10');
   assert.equal((await response.arrayBuffer()).byteLength, 4);
+
+  const themeResponse = await worker.fetch(
+    new Request('https://wowcosmos.com/src/audio-tours/themes/arthas-menethil-theme.mp3', {
+      headers: { Range: 'bytes=0-3' },
+    }),
+    { ASSETS: assets },
+  );
+  assert.equal(themeResponse.status, 206);
+  assert.equal(themeResponse.headers.get('Content-Range'), 'bytes 0-3/10');
 });
 
 test('character saga journey paths resolve accurate landmarks, curves, and animated SVG overlays', () => {
