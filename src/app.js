@@ -17,6 +17,7 @@ import {
 } from './retail-layout-editor.js';
 import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
+import { createCinematicStage, resolveCinematicArtwork } from './cinematic-stage.js';
 import { createAudioTours } from './audio-tours.js';
 import { createAudioTourStage } from './audio-tour-stage.js';
 import { buildLegPath, resolveStopWorldPoint } from './character-journey.js';
@@ -677,6 +678,8 @@ function translateStaticShell(locale) {
   setAttr('[data-tour="pause"]', 'title', 'Pause / Play (Space)');
   setAttr('[data-tour="next"]', 'aria-label', 'Next stop');
   setAttr('[data-tour="next"]', 'title', 'Next stop (→)');
+  setAttr('[data-tour="artwork"]', 'aria-label', 'Zone artwork');
+  setAttr('[data-tour="artwork"]', 'title', 'Toggle zone artwork (A)');
   setText('[data-tour="autoplay"]', 'All eras');
   setAttr('[data-tour="autoplay"]', 'title', 'Auto-play across all expansions');
   setText('[data-tour="explore"]', 'Explore this stop');
@@ -848,6 +851,16 @@ const audioTours = createAudioTours({
       }
     }
     followPath(targetRoute, state.worlds);
+    // If both stops share the same zone route (e.g. Forgotten Shore -> Frostmourne Cavern in Dragonblight),
+    // followPath won't trigger a hash change, so consume pendingJourneyFlight directly here.
+    if (pendingJourneyFlight) {
+      const flight = pendingJourneyFlight;
+      pendingJourneyFlight = null;
+      const region = state.catalog.regionById.get(state.region);
+      const place = currentPlace();
+      const { scale } = region ? focusFor(region, place) : { scale: 2.6 };
+      globe.travelJourney(flight.points, Math.max(scale, 2.4), flight.duration);
+    }
     return travelDuration;
   },
   onTourStateChange(tourState) {
@@ -1968,9 +1981,27 @@ function waitForCinematicMap(loading, signal, timeoutMs = 13000) {
 const tourControls = document.querySelector('#cinematic-controls');
 const tourPauseButton = tourControls.querySelector('[data-tour="pause"]');
 const tourMusicButton = tourControls.querySelector('[data-tour="music"]');
+const tourArtworkButton = tourControls.querySelector('[data-tour="artwork"]');
 updateSoundtrack.onStateChange?.(active => {
   tourMusicButton?.setAttribute('aria-pressed', String(active));
 });
+const cinematicStage = createCinematicStage(document.querySelector('#cinematic-stage'), {
+  onStateChange(enabled) {
+    tourArtworkButton?.setAttribute('aria-pressed', String(enabled));
+  },
+});
+function showCinematicArtwork(shot, { reducedMotion, paused }) {
+  const candidates = resolveCinematicArtwork({
+    shot,
+    catalog: state.catalog,
+    expansion: state.expansion,
+    previousSrc: cinematicStage.currentSrc,
+  }).map(entry => ({
+    ...entry,
+    title: entry.title ? label(entry.title) : '',
+  }));
+  cinematicStage.show(candidates, { duration: shot.duration, reducedMotion, paused });
+}
 if (activeLocale !== 'en' && tourPauseButton) {
   new MutationObserver(() => {
     const raw = tourPauseButton.textContent;
@@ -2027,6 +2058,8 @@ const cinematic = createCinematicMode({
       directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
+    cinematicStage.clear();
+    tourArtworkButton?.setAttribute('aria-pressed', String(cinematicStage.enabled));
     updateSoundtrack(true, { cinematic: true });
     share.close();
     state.layoutEditing = false;
@@ -2042,6 +2075,7 @@ const cinematic = createCinematicMode({
   onPause(paused) {
     globe.pauseCinematic(paused);
     worldsScene.pauseCinematic(paused);
+    cinematicStage.setPaused(paused);
   },
   onEraStep(direction, { fromBoundary } = {}) {
     const nextEra = adjacentExpansion(state.expansion, direction);
@@ -2052,6 +2086,9 @@ const cinematic = createCinematicMode({
   onMusicToggle() {
     updateSoundtrack.toggle?.();
   },
+  onArtworkToggle() {
+    cinematicStage.toggle();
+  },
   onStop(explore) {
     const origin = cinematicOrigin;
     cinematicOrigin = undefined;
@@ -2060,6 +2097,7 @@ const cinematic = createCinematicMode({
     tourFade = undefined;
     tourTransition.style.opacity = '';
     tourCaptionBox?.removeAttribute('data-swapping');
+    cinematicStage.clear();
     stopTourDrift();
     showTourEras(false);
     state.cinematic = false;
@@ -2110,6 +2148,7 @@ const cinematic = createCinematicMode({
       if (ready) {
         globe.cinematicGlide(point, scale, shot, shot.duration + 160, paused());
       }
+      showCinematicArtwork(shot, { reducedMotion, paused: paused() });
       lastTourShot = shot;
       hasTourFrame = true;
       if (!signal.aborted) shown();
@@ -2117,6 +2156,7 @@ const cinematic = createCinematicMode({
     }
     if (!reducedMotion && hasTourFrame && tourTransition.style.opacity !== '1') {
       // Keep the outgoing renderer live until the scene is fully covered.
+      cinematicStage.fadeOut();
       await fadeTourFrame(1);
       if (signal.aborted) return;
     }
@@ -2142,7 +2182,10 @@ const cinematic = createCinematicMode({
     lastTourShot = shot;
     hasTourFrame = true;
     if (tourTransition.style.opacity === '1') await fadeTourFrame(0);
-    if (!signal.aborted) shown();
+    if (!signal.aborted) {
+      showCinematicArtwork(shot, { reducedMotion, paused: paused() });
+      shown();
+    }
   },
 });
 document.querySelector('#cinematic-open').addEventListener('click', () =>

@@ -124,21 +124,27 @@ export const characterLegWaypoints = {
   ],
   'arthas-menethil/stratholme-culling->howling-fjord-landfall': [
     { zoneId: 'tirisfal-glades', uv: [0.58, 0.25] }, // Lordaeron North Coast harbor
-    [905, 320],
-    [820, 305],
-    [755, 245],
-    [690, 175],
-    [618, 128], // North Sea approach to The Forgotten Shore
+    [900, 325],
+    [825, 310],
+    [750, 265],
+    [685, 225], // Open sea well south of Howling Fjord
+    [625, 200], // Clearing Howling Fjord's southern islands
+    [588, 145], // Turning north into The Forgotten Shore bay
   ],
   'arthas-menethil/howling-fjord-landfall->dragonblight-frostmourne': [
-    { zoneId: 'dragonblight', uv: [0.78, 0.52] }, // Eastern Dragonblight road north
+    { zoneId: 'dragonblight', uv: [0.80, 0.65] }, // North from Forgotten Shore to the road
+    { zoneId: 'dragonblight', uv: [0.84, 0.57] }, // Painted road east of Venomspite
+    { zoneId: 'dragonblight', uv: [0.83, 0.50] }, // Road past Wintergarde Keep
+    { zoneId: 'dragonblight', uv: [0.78, 0.40] }, // North of Wintergarde Keep
+    { zoneId: 'dragonblight', uv: [0.75, 0.31] }, // Path into Frostmourne Cavern
   ],
   'arthas-menethil/dragonblight-frostmourne->undercity-patricide': [
     { zoneId: 'dragonblight', uv: [0.64, 0.74] }, // Dragonblight south coast
-    [600, 155],
-    [695, 215],
-    [790, 295],
-    [895, 328],
+    [560, 145],
+    [605, 208], // Clearing Howling Fjord's southern coast
+    [690, 245],
+    [785, 298],
+    [895, 330],
     { zoneId: 'tirisfal-glades', uv: [0.55, 0.26] }, // Tirisfal North Coast
   ],
   'arthas-menethil/undercity-patricide->quelthalas-dead-scar': [
@@ -165,10 +171,11 @@ export const characterLegWaypoints = {
   'arthas-menethil/dalaran-sandcastle->icecrown-ascension': [
     { zoneId: 'silverpine-forest', uv: [0.50, 0.46] },
     { zoneId: 'tirisfal-glades', uv: [0.48, 0.30] }, // Tirisfal coast
-    [840, 300],
-    [735, 230],
-    [620, 165],
-    [530, 118], // North Sea to Dragonblight
+    [840, 305],
+    [745, 255],
+    [645, 218], // Open sea well south of Howling Fjord
+    [555, 170],
+    [530, 115], // Dragonblight bay approach
     { zoneId: 'dragonblight', uv: [0.44, 0.52] }, // Azjol-Nerub approach
     { zoneId: 'icecrown', uv: [0.66, 0.88] }, // Icecrown south gate
   ],
@@ -191,17 +198,17 @@ export const characterLegWaypoints = {
   'bronzebeard-legacy/wildhammer-skies->storm-peaks-muradin': [
     { zoneId: 'hillsbrad-foothills', uv: [0.50, 0.58] }, // Southshore harbor
     [900, 380],
-    [845, 310],
-    [765, 240],
-    [695, 175],
+    [845, 315],
+    [765, 260],
+    [685, 215], // Open sea south of Daggercap Bay
     { zoneId: 'howling-fjord', uv: [0.58, 0.78] }, // Valgarde Harbor
     { zoneId: 'howling-fjord', uv: [0.48, 0.35] }, // North road
     { zoneId: 'the-storm-peaks', uv: [0.48, 0.66] }, // Storm Peaks pass
   ],
   'bronzebeard-legacy/storm-peaks-muradin->ironforge-diamond-king': [
     { zoneId: 'howling-fjord', uv: [0.55, 0.78] }, // Valgarde Harbor
-    [715, 200],
-    [795, 290],
+    [690, 222], // Sailing out south of Daggercap Bay
+    [795, 295],
     [875, 385],
     [915, 480], // Baradin Bay
     { zoneId: 'wetlands', uv: [0.10, 0.58] }, // Menethil Harbor
