@@ -568,3 +568,96 @@ button, input { font: inherit; }
   background: var(--panel);
   color: var(--paper);
 }
+
+.store-nav-menu {
+  position: relative;
+}
+.store-nav-menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: var(--quiet);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.store-nav-menu summary::-webkit-details-marker { display: none; }
+.store-nav-menu summary:hover,
+.store-nav-menu[data-active="true"] summary,
+.store-nav-menu[open] summary {
+  color: var(--gold);
+}
+.store-nav-caret { font-size: 11px; }
+.store-nav-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  min-width: 175px;
+  padding: 6px;
+  border: 1px solid #6b526a;
+  border-radius: 8px;
+  background: #201629;
+  box-shadow: 0 14px 30px #07040dc4;
+}
+.store-nav-dropdown a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 5px;
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.store-nav-dropdown a:hover,
+.store-nav-dropdown a[aria-current="page"] {
+  background: #322240;
+  color: var(--gold);
+}
+
+.store-subnav {
+  border-bottom: 1px solid #4d3b52;
+  background: #171120;
+}
+.store-subnav-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  width: min(100% - 2 * clamp(20px, 5vw, 72px), 1360px);
+  min-height: 46px;
+  margin-inline: auto;
+}
+.store-subnav-label {
+  margin-right: 8px;
+  color: var(--gold);
+  font: 700 12px/1 var(--body);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.store-subnav-inner a:not(.store-subnav-label) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--quiet);
+  font: 650 13.5px/1 var(--body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.store-subnav-inner a:not(.store-subnav-label):hover {
+  color: var(--paper);
+  background: #251a2e;
+}
+.store-subnav-inner a:not(.store-subnav-label)[aria-current="page"] {
+  border-color: #9e7d50;
+  background: #2d2036;
+  color: var(--gold);
+}

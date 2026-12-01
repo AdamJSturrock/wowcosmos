@@ -9,11 +9,16 @@ import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
 import { coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
 import { renderCommunityPage } from './scripts/community-page.js';
+import { renderDigitalStorePage, renderStoreHubPage } from './scripts/digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './scripts/home-page.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
-import { communityPath, libraryPath, merchandisePath, toursPath, videosPath } from './src/library-paths.js';
+import {
+  communityPath, libraryPath, merchandisePath,
+  storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
+  toursPath, videosPath,
+} from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
@@ -173,8 +178,14 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else if (policyPages.has(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin, locale));
-    } else if (basePath === merchandisePath || basePath === merchandisePath.slice(0, -1)) {
+    } else if (basePath === merchandisePath || basePath === merchandisePath.slice(0, -1) || basePath === storeMerchandisePath || basePath === storeMerchandisePath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin, locale));
+    } else if (basePath === storeDigitalPath || basePath === storeDigitalPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderDigitalStorePage(origin, locale));
+    } else if (basePath === storePath || basePath === storePath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderStoreHubPage(origin, locale));
+    } else if (basePath === storeLibraryPath || basePath === storeLibraryPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, undefined, undefined, locale));
     } else if (basePath === videosPath || basePath === videosPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
     } else if (basePath === communityPath || basePath === communityPath.slice(0, -1)) {

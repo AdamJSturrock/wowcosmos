@@ -1,14 +1,14 @@
 import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
-import { communityPath, libraryPath, merchandisePath, toursPath, videosPath } from '../src/library-paths.js';
+import { communityPath, libraryPath, merchandisePath, storeDigitalPath, storePath, toursPath, videosPath } from '../src/library-paths.js';
 import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 const escapeXml = value => value.replaceAll('&', '&amp;');
 
 function canonicalPaths() {
-  return ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, communityPath, ...policyPages.keys()];
+  return ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, ...policyPages.keys()];
 }
 
 function renderSitemapIndex(origin) {

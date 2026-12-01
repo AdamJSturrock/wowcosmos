@@ -6,8 +6,31 @@ export const libraryPath = '/library/';
 export const videosPath = '/videos/';
 export const merchandisePath = '/merchandise/';
 export const communityPath = '/community/';
+export const storePath = '/store/';
+export const storeLibraryPath = '/store/library/';
+export const storeMerchandisePath = '/store/merchandise/';
+export const storeDigitalPath = '/store/digital/';
 export const tourPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${toursPath}${id}/`, locale);
 export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${libraryPath}${id}/`, locale);
+
+export const AWIN_PUBLISHER_ID = '3173066';
+export const AWIN_MERCHANTS = {
+  g2aDe: '12798',
+};
+
+export function awinDeepLink(merchantId, destinationUrl) {
+  const url = new URL('https://www.awin1.com/cread.php');
+  url.searchParams.set('awinmid', String(merchantId));
+  url.searchParams.set('awinaffid', AWIN_PUBLISHER_ID);
+  url.searchParams.set('ued', destinationUrl);
+  return url.href;
+}
+
+export function g2aDeAwinUrl(query) {
+  const dest = new URL('https://www.g2a.com/de-de/search');
+  dest.searchParams.set('query', query);
+  return awinDeepLink(AWIN_MERCHANTS.g2aDe, dest.href);
+}
 
 export const STORE_REGIONS = {
   uk: { code: 'uk', label: 'United Kingdom (UK)', amazonHost: 'www.amazon.co.uk', amazonName: 'Amazon UK', gearHost: 'gear.blizzard.com', gearName: 'Blizzard Gear Store' },
@@ -49,6 +72,7 @@ function resolveTemplate(key, fallback, vars, locale) {
 export const AMAZON_ASSOCIATE_TAG = 'wowcosmos-20';
 export const AMAZON_GLOBAL_HOST = 'www.amazon.com';
 export const AMAZON_STORE_NAME = 'Amazon';
+export const AUDIBLE_TRIAL_URL = `https://${AMAZON_GLOBAL_HOST}/hz/audible/mlp/membership/premiumplus?tag=${AMAZON_ASSOCIATE_TAG}`;
 
 export function amazonStoreLink(amazonUrl, query, locale = DEFAULT_LOCALE) {
   if (amazonUrl) {

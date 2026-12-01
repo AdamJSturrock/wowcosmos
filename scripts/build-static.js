@@ -6,11 +6,16 @@ import { renderLibraryPage } from './library-pages.js';
 import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
 import { renderCoverVariants } from './library-cover-images.js';
 import { renderCommunityPage } from './community-page.js';
+import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderVideosPage } from './videos-page.js';
-import { bookPath, communityPath, libraryPath, merchandisePath, tourPath, toursPath, videosPath } from '../src/library-paths.js';
+import {
+  bookPath, communityPath, libraryPath, merchandisePath,
+  storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
+  tourPath, toursPath, videosPath,
+} from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLandingCard, renderLibraryCard, renderSocialCard, renderTourCard } from './render-social-card.js';
 import { audioTours } from '../src/audio-tours-data.js';
@@ -70,6 +75,15 @@ await Promise.all([
     const merchDir = new URL(localizePath(merchandisePath, locale).slice(1), output);
     await mkdir(merchDir, { recursive: true });
     await writeFile(new URL('index.html', merchDir), renderMerchandisePage(origin, locale));
+    const storeMerchDir = new URL(localizePath(storeMerchandisePath, locale).slice(1), output);
+    await mkdir(storeMerchDir, { recursive: true });
+    await writeFile(new URL('index.html', storeMerchDir), renderMerchandisePage(origin, locale));
+    const storeDigitalDir = new URL(localizePath(storeDigitalPath, locale).slice(1), output);
+    await mkdir(storeDigitalDir, { recursive: true });
+    await writeFile(new URL('index.html', storeDigitalDir), renderDigitalStorePage(origin, locale));
+    const storeDir = new URL(localizePath(storePath, locale).slice(1), output);
+    await mkdir(storeDir, { recursive: true });
+    await writeFile(new URL('index.html', storeDir), renderStoreHubPage(origin, locale));
     const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
@@ -100,7 +114,13 @@ for (const locale of LOCALES) {
   await Promise.all([undefined, ...libraryBooks].map(async book => {
     const directory = new URL(localizePath(book ? bookPath(book.id) : libraryPath, locale).slice(1), output);
     await mkdir(directory, { recursive: true });
-    await writeFile(new URL('index.html', directory), renderLibraryPage(origin, book, optimizedCovers, locale));
+    const html = renderLibraryPage(origin, book, optimizedCovers, locale);
+    await writeFile(new URL('index.html', directory), html);
+    if (!book) {
+      const storeLibDir = new URL(localizePath(storeLibraryPath, locale).slice(1), output);
+      await mkdir(storeLibDir, { recursive: true });
+      await writeFile(new URL('index.html', storeLibDir), html);
+    }
   }));
   await Promise.all([undefined, ...audioTours].map(async tour => {
     const directory = new URL(localizePath(tour ? tourPath(tour.id) : toursPath, locale).slice(1), output);

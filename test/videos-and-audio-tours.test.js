@@ -50,7 +50,9 @@ test('lore video catalog covers all required creators, verified IDs, and valid l
 test('videos page renders click-to-load facades, navigation next to Merchandise, and podcast callout', () => {
   const html = renderVideosPage('https://atlas.example');
   assert.match(html, /<link rel="canonical" href="https:\/\/atlas\.example\/videos\/">/);
-  assert.match(html, /href="\/videos\/" aria-current="page">Videos<\/a><a href="\/merchandise\/">Merchandise<\/a>/);
+  assert.match(html, /href="\/videos\/" aria-current="page">Videos<\/a>/);
+  assert.match(html, /href="\/store\/merchandise\/">Merchandise<\/a>/);
+  assert.match(html, /href="\/store\/digital\/">Digital<\/a>/);
   assert.equal([...html.matchAll(/class="video-card"/g)].length, loreVideos.length);
   assert.doesNotMatch(html, /<iframe\b/);
   assert.match(html, /i\.ytimg\.com\/vi\/2gzICQiAVmY\/hqdefault\.jpg/);
