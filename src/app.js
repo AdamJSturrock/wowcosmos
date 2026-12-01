@@ -773,8 +773,17 @@ const audioTours = createAudioTours({
   openButtons: [document.querySelector('#audio-tours-open')],
   beacon: document.querySelector('#audio-tour-beacon'),
   mapShell,
-  navigateStop(stop) {
-    followPath(stop.route, state.worlds);
+  navigateStop(stop, tour) {
+    const eraId = stop.expansion || tour?.expansion;
+    let targetRoute = stop.route;
+    if (eraId && eraId !== 'midnight' && targetRoute.startsWith('#retail/') && !targetRoute.startsWith('#retail/era/')) {
+      const exp = expansionById.get(eraId);
+      const region = targetRoute.slice('#retail/'.length).split('/')[0];
+      if (exp && availableAtExpansion(exp, region)) {
+        targetRoute = `#retail/era/${eraId}/${targetRoute.slice('#retail/'.length)}`;
+      }
+    }
+    followPath(targetRoute, state.worlds);
   },
   onPlayingChange(playing) {
     updateSoundtrack.setDucked?.(playing);

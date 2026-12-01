@@ -714,6 +714,232 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "anduin-wrynn/stormwind-boy-king": {
+    "duration": 29.36,
+    "ranges": [
+      [
+        0,
+        0.3025
+      ],
+      [
+        0.3065,
+        0.6403
+      ],
+      [
+        0.6444,
+        1
+      ]
+    ]
+  },
+  "anduin-wrynn/pandaria-divine-bell": {
+    "duration": 29.68,
+    "ranges": [
+      [
+        0,
+        0.4178
+      ],
+      [
+        0.4313,
+        0.7089
+      ],
+      [
+        0.7197,
+        1
+      ]
+    ]
+  },
+  "anduin-wrynn/broken-shore-shalamayne": {
+    "duration": 30.56,
+    "ranges": [
+      [
+        0,
+        0.1309
+      ],
+      [
+        0.1518,
+        0.4162
+      ],
+      [
+        0.4503,
+        0.7068
+      ],
+      [
+        0.7094,
+        1
+      ]
+    ]
+  },
+  "anduin-wrynn/lordaeron-siege": {
+    "duration": 32.32,
+    "ranges": [
+      [
+        0,
+        0.3713
+      ],
+      [
+        0.3812,
+        0.7426
+      ],
+      [
+        0.7525,
+        1
+      ]
+    ]
+  },
+  "anduin-wrynn/kul-tiras-fleet": {
+    "duration": 27.92,
+    "ranges": [
+      [
+        0,
+        0.4269
+      ],
+      [
+        0.4384,
+        1
+      ]
+    ]
+  },
+  "anduin-wrynn/maw-domination": {
+    "duration": 31.52,
+    "ranges": [
+      [
+        0,
+        0.2589
+      ],
+      [
+        0.2614,
+        0.6041
+      ],
+      [
+        0.6066,
+        1
+      ]
+    ]
+  },
+  "anduin-wrynn/hallowfall-light-rekindled": {
+    "duration": 32.72,
+    "ranges": [
+      [
+        0,
+        0.3484
+      ],
+      [
+        0.3594,
+        1
+      ]
+    ]
+  },
+  "illidan-stormrage/maelstrom-amber-eyes": {
+    "duration": 35.2,
+    "ranges": [
+      [
+        0,
+        0.2795
+      ],
+      [
+        0.2886,
+        0.5705
+      ],
+      [
+        0.5886,
+        1
+      ]
+    ]
+  },
+  "illidan-stormrage/hyjal-second-well": {
+    "duration": 31.36,
+    "ranges": [
+      [
+        0,
+        0.4847
+      ],
+      [
+        0.4949,
+        0.5867
+      ],
+      [
+        0.6071,
+        1
+      ]
+    ]
+  },
+  "illidan-stormrage/felwood-skull-of-guldan": {
+    "duration": 31.92,
+    "ranges": [
+      [
+        0,
+        0.3195
+      ],
+      [
+        0.3308,
+        0.5063
+      ],
+      [
+        0.5263,
+        1
+      ]
+    ]
+  },
+  "illidan-stormrage/shadowmoon-lord-of-outland": {
+    "duration": 32.16,
+    "ranges": [
+      [
+        0,
+        0.4179
+      ],
+      [
+        0.4378,
+        0.7687
+      ],
+      [
+        0.7886,
+        1
+      ]
+    ]
+  },
+  "illidan-stormrage/azsuna-vault-awakening": {
+    "duration": 33.44,
+    "ranges": [
+      [
+        0,
+        0.2859
+      ],
+      [
+        0.2967,
+        0.7093
+      ],
+      [
+        0.7249,
+        1
+      ]
+    ]
+  },
+  "illidan-stormrage/mardum-sargerite-keystone": {
+    "duration": 30.88,
+    "ranges": [
+      [
+        0,
+        0.5181
+      ],
+      [
+        0.5337,
+        1
+      ]
+    ]
+  },
+  "illidan-stormrage/argus-eternal-jailer": {
+    "duration": 30.8,
+    "ranges": [
+      [
+        0,
+        0.5312
+      ],
+      [
+        0.5455,
+        1
+      ]
+    ]
+  },
   "fall-of-lordaeron/tirisfal-crownlands": {
     "duration": 22.24,
     "ranges": [
@@ -1018,18 +1244,616 @@ export const audioTourTimings = {
     ]
   },
   "shattered-outland/netherstorm-tempest-keep": {
-    "duration": 34.8,
+    "duration": 34.72,
     "ranges": [
       [
         0,
-        0.2184
+        0.2189
       ],
       [
-        0.2437,
-        0.6644
+        0.2465,
+        0.6636
       ],
       [
-        0.6713,
+        0.6728,
+        1
+      ]
+    ]
+  },
+  "northrend-frozen-roof/borean-tundra-nexus": {
+    "duration": 25.12,
+    "ranges": [
+      [
+        0,
+        0.2834
+      ],
+      [
+        0.3089,
+        1
+      ]
+    ]
+  },
+  "northrend-frozen-roof/howling-fjord-vrykul": {
+    "duration": 19.2,
+    "ranges": [
+      [
+        0,
+        0.2917
+      ],
+      [
+        0.2958,
+        1
+      ]
+    ]
+  },
+  "northrend-frozen-roof/grizzly-hills-vordrassil": {
+    "duration": 20.32,
+    "ranges": [
+      [
+        0,
+        0.2795
+      ],
+      [
+        0.2953,
+        1
+      ]
+    ]
+  },
+  "northrend-frozen-roof/dragonblight-wyrmrest": {
+    "duration": 23.12,
+    "ranges": [
+      [
+        0,
+        0.4394
+      ],
+      [
+        0.4533,
+        1
+      ]
+    ]
+  },
+  "northrend-frozen-roof/storm-peaks-ulduar": {
+    "duration": 21.76,
+    "ranges": [
+      [
+        0,
+        0.3824
+      ],
+      [
+        0.3879,
+        1
+      ]
+    ]
+  },
+  "northrend-frozen-roof/icecrown-citadel-crown": {
+    "duration": 19.68,
+    "ranges": [
+      [
+        0,
+        0.435
+      ],
+      [
+        0.4512,
+        1
+      ]
+    ]
+  },
+  "pandaria-mists/jade-forest-arrival": {
+    "duration": 23.84,
+    "ranges": [
+      [
+        0,
+        0.4463
+      ],
+      [
+        0.4513,
+        1
+      ]
+    ]
+  },
+  "pandaria-mists/four-winds-hearth": {
+    "duration": 20.88,
+    "ranges": [
+      [
+        0,
+        0.5134
+      ],
+      [
+        0.5441,
+        1
+      ]
+    ]
+  },
+  "pandaria-mists/kun-lai-thunder": {
+    "duration": 23.6,
+    "ranges": [
+      [
+        0,
+        0.3373
+      ],
+      [
+        0.3593,
+        1
+      ]
+    ]
+  },
+  "pandaria-mists/townlong-wall": {
+    "duration": 16,
+    "ranges": [
+      [
+        0,
+        0.355
+      ],
+      [
+        0.395,
+        1
+      ]
+    ]
+  },
+  "pandaria-mists/dread-wastes-mantid": {
+    "duration": 21.28,
+    "ranges": [
+      [
+        0,
+        0.3383
+      ],
+      [
+        0.3684,
+        1
+      ]
+    ]
+  },
+  "pandaria-mists/vale-eternal-blossoms": {
+    "duration": 21.92,
+    "ranges": [
+      [
+        0,
+        0.354
+      ],
+      [
+        0.3869,
+        1
+      ]
+    ]
+  },
+  "broken-isles-legion/azsuna-sunken-empire": {
+    "duration": 18.56,
+    "ranges": [
+      [
+        0,
+        0.2845
+      ],
+      [
+        0.3017,
+        1
+      ]
+    ]
+  },
+  "broken-isles-legion/valsharah-dreamway": {
+    "duration": 22.96,
+    "ranges": [
+      [
+        0,
+        0.3693
+      ],
+      [
+        0.3972,
+        1
+      ]
+    ]
+  },
+  "broken-isles-legion/highmountain-hammer": {
+    "duration": 19.76,
+    "ranges": [
+      [
+        0,
+        0.4818
+      ],
+      [
+        0.5142,
+        1
+      ]
+    ]
+  },
+  "broken-isles-legion/stormheim-valarjar": {
+    "duration": 20.96,
+    "ranges": [
+      [
+        0,
+        0.4924
+      ],
+      [
+        0.5076,
+        1
+      ]
+    ]
+  },
+  "broken-isles-legion/suramar-nightwell": {
+    "duration": 21.2,
+    "ranges": [
+      [
+        0,
+        0.3396
+      ],
+      [
+        0.366,
+        1
+      ]
+    ]
+  },
+  "broken-isles-legion/broken-shore-tomb": {
+    "duration": 20.32,
+    "ranges": [
+      [
+        0,
+        0.4252
+      ],
+      [
+        0.4291,
+        1
+      ]
+    ]
+  },
+  "great-sea-empires/tiragarde-boralus": {
+    "duration": 21.2,
+    "ranges": [
+      [
+        0,
+        0.3302
+      ],
+      [
+        0.3434,
+        1
+      ]
+    ]
+  },
+  "great-sea-empires/drustvar-heartsbane": {
+    "duration": 22.08,
+    "ranges": [
+      [
+        0,
+        0.2138
+      ],
+      [
+        0.2428,
+        1
+      ]
+    ]
+  },
+  "great-sea-empires/stormsong-tidesages": {
+    "duration": 20.16,
+    "ranges": [
+      [
+        0,
+        0.5198
+      ],
+      [
+        0.5357,
+        1
+      ]
+    ]
+  },
+  "great-sea-empires/zuldazar-golden-city": {
+    "duration": 22.96,
+    "ranges": [
+      [
+        0,
+        0.2544
+      ],
+      [
+        0.2613,
+        1
+      ]
+    ]
+  },
+  "great-sea-empires/nazmir-blood-swamp": {
+    "duration": 22.32,
+    "ranges": [
+      [
+        0,
+        0.3297
+      ],
+      [
+        0.3584,
+        1
+      ]
+    ]
+  },
+  "great-sea-empires/voldun-sands": {
+    "duration": 22.32,
+    "ranges": [
+      [
+        0,
+        0.4086
+      ],
+      [
+        0.4229,
+        1
+      ]
+    ]
+  },
+  "dragon-isles-awakening/waking-shores-beacon": {
+    "duration": 22.24,
+    "ranges": [
+      [
+        0,
+        0.3669
+      ],
+      [
+        0.3921,
+        1
+      ]
+    ]
+  },
+  "dragon-isles-awakening/ohnahran-plains-centaur": {
+    "duration": 19.84,
+    "ranges": [
+      [
+        0,
+        0.5444
+      ],
+      [
+        0.5766,
+        1
+      ]
+    ]
+  },
+  "dragon-isles-awakening/azure-span-archives": {
+    "duration": 19.04,
+    "ranges": [
+      [
+        0,
+        0.4916
+      ],
+      [
+        0.5252,
+        1
+      ]
+    ]
+  },
+  "dragon-isles-awakening/thaldraszus-valdrakken": {
+    "duration": 21.52,
+    "ranges": [
+      [
+        0,
+        0.4164
+      ],
+      [
+        0.4424,
+        1
+      ]
+    ]
+  },
+  "dragon-isles-awakening/emerald-dream-amirdrassil": {
+    "duration": 22,
+    "ranges": [
+      [
+        0,
+        0.5418
+      ],
+      [
+        0.5455,
+        1
+      ]
+    ]
+  },
+  "khaz-algar-worldsoul/isle-of-dorn-dornogal": {
+    "duration": 24.32,
+    "ranges": [
+      [
+        0,
+        0.375
+      ],
+      [
+        0.4013,
+        1
+      ]
+    ]
+  },
+  "khaz-algar-worldsoul/ringing-deeps-furnaces": {
+    "duration": 20.64,
+    "ranges": [
+      [
+        0,
+        0.3488
+      ],
+      [
+        0.3643,
+        1
+      ]
+    ]
+  },
+  "khaz-algar-worldsoul/hallowfall-beledar": {
+    "duration": 23.36,
+    "ranges": [
+      [
+        0,
+        0.5103
+      ],
+      [
+        0.524,
+        1
+      ]
+    ]
+  },
+  "khaz-algar-worldsoul/azj-kahet-nerubians": {
+    "duration": 24.32,
+    "ranges": [
+      [
+        0,
+        0.375
+      ],
+      [
+        0.3882,
+        1
+      ]
+    ]
+  },
+  "khaz-algar-worldsoul/quelthalas-midnight-horizon": {
+    "duration": 22.64,
+    "ranges": [
+      [
+        0,
+        0.242
+      ],
+      [
+        0.2544,
+        1
+      ]
+    ]
+  },
+  "realms-of-death-and-elements/oribos-eternal-city": {
+    "duration": 21.12,
+    "ranges": [
+      [
+        0,
+        0.3523
+      ],
+      [
+        0.3674,
+        1
+      ]
+    ]
+  },
+  "realms-of-death-and-elements/bastion-kyrian": {
+    "duration": 21.84,
+    "ranges": [
+      [
+        0,
+        0.5641
+      ],
+      [
+        0.5934,
+        1
+      ]
+    ]
+  },
+  "realms-of-death-and-elements/maldraxxus-necrolords": {
+    "duration": 22.88,
+    "ranges": [
+      [
+        0,
+        0.6836
+      ],
+      [
+        0.6993,
+        1
+      ]
+    ]
+  },
+  "realms-of-death-and-elements/ardenweald-winter": {
+    "duration": 21.28,
+    "ranges": [
+      [
+        0,
+        0.3665
+      ],
+      [
+        0.3835,
+        1
+      ]
+    ]
+  },
+  "realms-of-death-and-elements/revendreth-atonement": {
+    "duration": 22.16,
+    "ranges": [
+      [
+        0,
+        0.5704
+      ],
+      [
+        0.6101,
+        1
+      ]
+    ]
+  },
+  "realms-of-death-and-elements/deepholm-elemental-planes": {
+    "duration": 20.24,
+    "ranges": [
+      [
+        0,
+        0.502
+      ],
+      [
+        0.5296,
+        1
+      ]
+    ]
+  },
+  "great-dark-beyond/argus-krokuun": {
+    "duration": 23.12,
+    "ranges": [
+      [
+        0,
+        0.5502
+      ],
+      [
+        0.5536,
+        1
+      ]
+    ]
+  },
+  "great-dark-beyond/argus-eredath": {
+    "duration": 23.68,
+    "ranges": [
+      [
+        0,
+        0.3243
+      ],
+      [
+        0.3547,
+        1
+      ]
+    ]
+  },
+  "great-dark-beyond/seat-of-the-pantheon": {
+    "duration": 21.28,
+    "ranges": [
+      [
+        0,
+        0.4361
+      ],
+      [
+        0.4511,
+        1
+      ]
+    ]
+  },
+  "great-dark-beyond/draenor-shadowmoon": {
+    "duration": 22.24,
+    "ranges": [
+      [
+        0,
+        0.3147
+      ],
+      [
+        0.3309,
+        1
+      ]
+    ]
+  },
+  "great-dark-beyond/karesh-void-remnant": {
+    "duration": 23.44,
+    "ranges": [
+      [
+        0,
+        0.3311
+      ],
+      [
+        0.3447,
+        1
+      ]
+    ]
+  },
+  "great-dark-beyond/telogrus-rift-void": {
+    "duration": 24.24,
+    "ranges": [
+      [
+        0,
+        0.3977
+      ],
+      [
+        0.4125,
         1
       ]
     ]

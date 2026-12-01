@@ -267,7 +267,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, na
     saveResumeMap(resumeMap);
     const stop = currentStop();
     statusMessage = '';
-    navigateStop?.(stop);
+    navigateStop?.(stop, activeTour);
     audio.pause();
     audio.src = stop.audio;
     audio.currentTime = 0;
