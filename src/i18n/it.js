@@ -63,7 +63,6 @@ export default {
     'Lore': 'Lore',
     'Close lore': 'Chiudi lore',
     'Read more lore': 'Leggi altra lore',
-    'Custom map': 'Mappa personalizzata',
     'Published map': 'Mappa pubblicata',
     'Labels': 'Etichette',
     'Cosmic forces': 'Forze cosmiche',

@@ -79,7 +79,6 @@ export default {
     'Lore': 'Trasfondo',
     'Close lore': 'Cerrar trasfondo',
     'Read more lore': 'Leer más trasfondo',
-    'Custom map': 'Mapa personalizado',
     'Published map': 'Mapa publicado',
     'Labels': 'Etiquetas',
     'Cosmic forces': 'Fuerzas cósmicas',

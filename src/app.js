@@ -15,7 +15,6 @@ import {
   constrainRetailScale, editableRetailPlaces, placementScaleLimit, readRetailLayout, readRetailPlacement,
   retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, saveRetailLayout, saveRetailPlacement, withRetailPlacement,
 } from './retail-layout-editor.js';
-import { initArtwork } from './artwork.js';
 import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { createAudioTours } from './audio-tours.js';
@@ -624,7 +623,6 @@ function translateStaticShell(locale) {
   setAttr('.chart-links', 'aria-label', 'Related maps');
   setText('#map-credit', 'Map artwork © Blizzard Entertainment');
   setText('[data-open-location-lore]', 'Read more lore');
-  setText('#artwork-button', 'Custom map');
   setAttr('.atlas-library', 'aria-label', 'Library');
   setAttr('.atlas-library', 'title', 'Warcraft Lore Library');
   setText('.atlas-library span', 'Library');
@@ -844,7 +842,6 @@ window.addEventListener('storage', event => {
   }
 });
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
-const artwork = initArtwork({ button: document.querySelector('#artwork-button'), getLocation: artworkLocation });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light) => globe.renderPreview(canvas, edition === 'retail' ? retailCatalog : editions[edition], yawOffset, light),
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
@@ -919,11 +916,6 @@ function shareHash() {
   if (state.zone) return pathFor('zone', state.zone);
   if (state.region) return pathFor('region', state.region);
   return activeRoute ? pathFor('world') : '';
-}
-
-function artworkLocation() {
-  const current = currentPlace() || state.catalog;
-  return { id: `${state.edition}/${current.id}`, name: state.region ? current.name : 'Azeroth', url: current.art, image: current.image };
 }
 
 function pathFor(kind, id, edition = state.edition, expansion = expansionAt(edition, state.expansion.id)) {
@@ -1242,10 +1234,8 @@ function renderContext() {
   }
   chartLinks.hidden = !chartLinks.childElementCount;
   renderTimeline();
-  artwork.refresh();
-  const { image } = artworkLocation();
-  document.querySelector('#artwork-button').hidden = state.worlds || Boolean(region?.generatedChart);
-  document.querySelector('#map-credit').hidden = state.worlds || !image;
+  const currentImage = (currentPlace() || state.catalog).image;
+  document.querySelector('#map-credit').hidden = state.worlds || !currentImage;
   const crust = ['outland', 'mardum', 'niskara'].includes(region?.id);
   const instructions = label(crust ? 'Drag to rotate the crust or pan when zoomed in.' :
     region?.projection === 'plane' && zone?.id !== 'isle-of-dorn' ? 'Drag to pan.' : 'Drag to rotate.');

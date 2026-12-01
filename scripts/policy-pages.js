@@ -42,7 +42,7 @@ const privacy = {
       <p id="analytics-status" role="status">Your choice is stored in this browser and can be changed here at any time.</p>
     </div>
     <h2>What your browser saves</h2>
-    <p>Your browser saves atlas preferences, collection progress and your analytics choice on this device. Custom map images stay in your browser. You can clear this data in your browser’s site settings, which also resets saved progress and preferences.</p>
+    <p>Your browser saves atlas preferences, collection progress and your analytics choice on this device. You can clear this data in your browser’s site settings, which also resets saved progress and preferences.</p>
     <h2>Hosting and external resources</h2>
     <p>Cloudflare processes request information such as IP addresses and requested URLs to deliver and protect the site. Some pages load fonts, maps or covers from external providers, which receive the requests needed to deliver those files. When you follow an external link, the destination’s privacy policy applies. Providers may process requests outside your country. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a> and <a href="https://policies.google.com/privacy">Google’s privacy policy</a> for details.</p>
     <h2>Your information and choices</h2>

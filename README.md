@@ -23,7 +23,7 @@ The atlas combines in-game cartography with locations named or depicted across W
 - **Find a destination.** Open **Finder**, or press **/**, to search across maps, worlds, sky records, and travel routes.
 - **Share a destination.** Open **Lore & places** and choose **Share** near the source links.
 - **Browse the books.** Open the [Warcraft Lore Library](https://wowcosmos.com/library/) from the atlas toolbar or next to Share in a Lore panel. Follow book references from the map to the matching book page and explore related places from there.
-- **Read the lore.** Open **Lore & places** for credited artwork and further reading. [See the Eversong Woods lore panel](docs/screenshots/eversong-lore.webp). **Custom map** opens a local image in your browser.
+- **Read the lore.** Open **Lore & places** for credited artwork and further reading. [See the Eversong Woods lore panel](docs/screenshots/eversong-lore.webp).
 
 <details>
 <summary>Mobile Browse view</summary>

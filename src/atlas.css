@@ -300,16 +300,6 @@ button { cursor: pointer; }
   font: 600 11px var(--title);
 }
 .globe-inset span { color: var(--chrome-accent); margin-right: 3px; }
-#artwork-button {
-  pointer-events: auto;
-  margin-top: 11px;
-  padding: 5px 9px;
-  border: 1px solid var(--chrome-edge);
-  border-radius: 6px;
-  background: var(--chrome-raised);
-  color: var(--chrome-text);
-  font-size: 11px;
-}
 #map-reference { color: var(--chrome-accent); }
 
 @media (max-width: 780px) {
@@ -349,7 +339,7 @@ button { cursor: pointer; }
   border: 1px solid var(--chrome-edge); border-radius: 6px; padding: 4px 8px;
   background: var(--chrome-raised); color: var(--chrome-text); font-size: 12px;
 }
-:is(#artwork-button, .globe-inset, .chart-links a):hover {
+:is(.globe-inset, .chart-links a):hover {
   border-color: var(--chrome-focus); background: var(--chrome-hover);
 }
 .chart-links span { border-color: var(--chrome-focus); background: var(--chrome-hover); }
