@@ -18,12 +18,17 @@ import { atlasRoute, atlasUrl } from '../src/atlas-url.js';
 import { amazonListing, amazonStoreLink, bookPath } from '../src/library-paths.js';
 import { booksById } from '../scripts/library-catalog.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
-import { renderMerchandisePage } from '../scripts/merchandise-page.js';
+import { merchandise, renderMerchandisePage } from '../scripts/merchandise-page.js';
+import { renderCommunityPage } from '../scripts/community-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { productionOrigin, renderSocialPage } from '../scripts/social-pages.js';
+import { renderVideosPage } from '../scripts/videos-page.js';
+import { audioTours } from '../src/audio-tours-data.js';
+import { communityCreators, communitySites, interactiveMaps } from '../src/community-data.js';
+import { loreVideos } from '../src/lore-videos.js';
 import { socialDestination } from '../src/social-catalog.js';
 
-await loadAllLocales(['core', 'lore', 'catalogue']);
+await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio']);
 const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('locale path helpers default to English unprefixed and prefix fr/es/de/it cleanly', () => {
@@ -130,4 +135,46 @@ test('merchandise and policy pages localize URLs, Amazon links, hreflang tags, a
   const esMerchLink = amazonStoreLink(undefined, 'World of Warcraft Funko', 'es');
   assert.ok(esMerchLink.url.startsWith('https://www.amazon.es/s?'));
   assert.equal(DEFAULT_LOCALE, 'en');
+});
+
+test('videos, community, merchandise items, audio tours, and atlas nav links are localized in fr/es/de/it', () => {
+  const entry = socialDestination('#classic/eastern-kingdoms');
+  for (const locale of NON_DEFAULT_LOCALES) {
+    const atlasHtml = renderSocialPage(template, entry, productionOrigin, locale);
+    assert.ok(atlasHtml.includes(`href="/${locale}/videos/"`), `${locale} atlas localizes /videos/ link`);
+    assert.ok(atlasHtml.includes(`href="/${locale}/merchandise/"`), `${locale} atlas localizes /merchandise/ link`);
+    assert.ok(atlasHtml.includes(`href="/${locale}/community/"`), `${locale} atlas localizes /community/ link`);
+
+    const videosHtml = renderVideosPage(productionOrigin, locale);
+    assert.match(videosHtml, new RegExp(`<html lang="${locale}">`));
+    assert.ok(videosHtml.includes(`href="/${locale}/library/"`), `${locale} videos page localizes /library/ link`);
+    assert.ok(videosHtml.includes(`href="/${locale}/community/?role=lore"`), `${locale} videos page localizes /community/ link`);
+    assert.ok(!videosHtml.includes('>Curated Lore Video Library<'), `${locale} videos page translates hero kicker`);
+    for (const video of loreVideos) {
+      assert.notEqual(tr(video.summary, locale), video.summary, `${locale} translates video summary for ${video.id}`);
+    }
+
+    const communityHtml = renderCommunityPage(productionOrigin, locale);
+    assert.match(communityHtml, new RegExp(`<html lang="${locale}">`));
+    assert.ok(communityHtml.includes(`href="/${locale}/videos/"`), `${locale} community page localizes /videos/ link`);
+    assert.ok(!communityHtml.includes('>Azeroth Community Directory<'), `${locale} community page translates hero kicker`);
+    for (const creator of communityCreators) {
+      assert.notEqual(tr(creator.bio, locale), creator.bio, `${locale} translates creator bio for ${creator.id}`);
+    }
+    for (const site of communitySites) {
+      assert.notEqual(tr(site.tagline, locale), site.tagline, `${locale} translates site tagline for ${site.id}`);
+    }
+    for (const map of interactiveMaps) {
+      assert.notEqual(tr(map.description, locale), map.description, `${locale} translates map description for ${map.id}`);
+    }
+
+    for (const item of merchandise) {
+      assert.notEqual(tr(item.description, locale), item.description, `${locale} translates merchandise description for ${item.id}`);
+    }
+
+    for (const tour of audioTours) {
+      assert.notEqual(tr(tour.summary, locale), tour.summary, `${locale} translates audio tour summary for ${tour.id}`);
+      assert.notEqual(tr(tour.title, locale), tour.title, `${locale} translates audio tour title for ${tour.id}`);
+    }
+  }
 });
