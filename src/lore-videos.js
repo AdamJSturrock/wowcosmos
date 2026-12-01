@@ -654,7 +654,7 @@ export function youtubeWatchUrl(id) {
 }
 
 export function youtubeEmbedUrl(id) {
-  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  return `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`;
 }
 
 export function youtubeThumbUrl(id) {

@@ -27,7 +27,7 @@ test('lore video catalog covers all required creators, verified IDs, and valid l
     assert.ok(collectionIds.has(video.collection), video.id);
     assert.ok(video.topics.length > 0 && video.topics.every(t => topicIds.has(t)), video.id);
     assert.ok(video.title && video.summary, video.id);
-    assert.match(youtubeEmbedUrl(video.id), /^https:\/\/www\.youtube-nocookie\.com\/embed\//);
+    assert.match(youtubeEmbedUrl(video.id), /^https:\/\/www\.youtube\.com\/embed\//);
     assert.match(youtubeThumbUrl(video.id), /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/hqdefault\.jpg$/);
     for (const bookId of (video.books || [])) {
       assert.ok(booksById.has(bookId), `${video.id} references unknown library book ${bookId}`);
