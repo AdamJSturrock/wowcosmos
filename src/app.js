@@ -19,7 +19,7 @@ import { displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
 import { createAudioTours } from './audio-tours.js';
 import { createAudioTourStage } from './audio-tour-stage.js';
-import { buildJourneyCurve, resolveStopWorldPoint } from './character-journey.js';
+import { buildLegPath, resolveStopWorldPoint } from './character-journey.js';
 import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
@@ -841,7 +841,7 @@ const audioTours = createAudioTours({
       const prevLoc = resolveStopWorldPoint(retailCatalog, tour.id, meta.prevStop);
       const nextLoc = resolveStopWorldPoint(retailCatalog, tour.id, stop);
       if (prevLoc?.world === 'azeroth' && nextLoc?.world === 'azeroth') {
-        const points = buildJourneyCurve(prevLoc.point, nextLoc.point);
+        const points = buildLegPath(retailCatalog, tour.id, meta.prevStop, stop, prevLoc.point, nextLoc.point);
         const dist = Math.hypot(nextLoc.point[0] - prevLoc.point[0], nextLoc.point[1] - prevLoc.point[1]);
         travelDuration = Math.round(Math.max(1700, Math.min(3400, 1400 + dist * 3.2)));
         pendingJourneyFlight = { points, duration: travelDuration };
@@ -1606,7 +1606,7 @@ function renderPage(reset = false, cinematicCut = false) {
     if (unlocked.length) achievementsUI.notifyUnlocked(unlocked);
   }
   renderPlaceLore();
-  updateSoundtrack(!state.cinematic && !audioTours.isPlaying && state.edition === 'forever' && state.region === 'eastern-kingdoms');
+  updateSoundtrack(state.cinematic || (!audioTours.isPlaying && state.edition === 'forever' && state.region === 'eastern-kingdoms'), { cinematic: state.cinematic });
   renderDirectory();
   renderDetail();
   renderLegend();
@@ -1643,7 +1643,7 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
     refreshWorlds();
     return worldsScene.ready();
   }
-  const ready = globe.refresh();
+  const ready = globe.refresh(cinematicCut === true);
   if (!reset) return;
   const region = state.catalog.regionById.get(state.region);
   const place = currentPlace();
@@ -1956,6 +1956,10 @@ function waitForCinematicMap(loading, signal, timeoutMs = 13000) {
 
 const tourControls = document.querySelector('#cinematic-controls');
 const tourPauseButton = tourControls.querySelector('[data-tour="pause"]');
+const tourMusicButton = tourControls.querySelector('[data-tour="music"]');
+updateSoundtrack.onStateChange?.(active => {
+  tourMusicButton?.setAttribute('aria-pressed', String(active));
+});
 if (activeLocale !== 'en' && tourPauseButton) {
   new MutationObserver(() => {
     const raw = tourPauseButton.textContent;
@@ -2012,6 +2016,7 @@ const cinematic = createCinematicMode({
       directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
+    updateSoundtrack(true, { cinematic: true });
     share.close();
     state.layoutEditing = false;
     mapShell.inert = true;
@@ -2032,6 +2037,9 @@ const cinematic = createCinematicMode({
     showTourEras(false);
     cinematic.select(cinematicShots(nextEra), fromBoundary && direction < 0 ? -1 : 0);
     return true;
+  },
+  onMusicToggle() {
+    updateSoundtrack.toggle?.();
   },
   onStop(explore) {
     const origin = cinematicOrigin;
@@ -2175,3 +2183,21 @@ function readBrowserHistory() {
 setIndex(!indexOverlay.matches);
 window.addEventListener('popstate', readBrowserHistory);
 readPath();
+
+function launchDeepLinkTour() {
+  const params = new URLSearchParams(location.search);
+  const tourId = params.get('tour');
+  if (!tourId) return;
+  const stopId = params.get('stop') || null;
+  const autoplay = params.get('autoplay') !== '0';
+  params.delete('tour');
+  params.delete('stop');
+  params.delete('autoplay');
+  const nextSearch = params.toString() ? `?${params.toString()}` : '';
+  const cleaned = location.pathname + nextSearch + location.hash;
+  if (cleaned !== location.pathname + location.search + location.hash) {
+    history.replaceState(history.state, '', cleaned);
+  }
+  audioTours.startTour(tourId, stopId, { autoplay, fromDeepLink: true });
+}
+launchDeepLinkTour();

@@ -100,6 +100,278 @@ export function resolveStopWorldPoint(catalog, tourId, stop) {
   return { world, regionId: region.id, point: chartPoint(frame, ...(override?.uv || [0.5, 0.5])), landmark };
 }
 
+// Authored canonical road passes, coastal harbors, and open-water sea corridors
+// for each Character Saga leg on Azeroth so tracks follow real geography rather
+// than cutting through mountains or overland across continents.
+// Entries are either `{ zoneId, uv }` (zone-anchored road/harbor) or `[x, y]` (open sea).
+export const characterLegWaypoints = {
+  // ── Arthas Menethil ──
+  'arthas-menethil/tirisfal-golden-heir->andorhal-cursed-grain': [
+    { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // The Bulwark
+  ],
+  'arthas-menethil/andorhal-cursed-grain->stratholme-culling': [
+    { zoneId: 'western-plaguelands', uv: [0.66, 0.52] }, // Thondroril Crossing
+    { zoneId: 'eastern-plaguelands', uv: [0.42, 0.45] }, // Plaguelands road north
+  ],
+  'arthas-menethil/stratholme-culling->howling-fjord-landfall': [
+    { zoneId: 'tirisfal-glades', uv: [0.58, 0.25] }, // Lordaeron North Coast harbor
+    [905, 320],
+    [820, 305],
+    [755, 245],
+    [690, 175],
+    [618, 128], // North Sea approach to The Forgotten Shore
+  ],
+  'arthas-menethil/howling-fjord-landfall->dragonblight-frostmourne': [
+    { zoneId: 'dragonblight', uv: [0.78, 0.52] }, // Eastern Dragonblight road north
+  ],
+  'arthas-menethil/dragonblight-frostmourne->undercity-patricide': [
+    { zoneId: 'dragonblight', uv: [0.64, 0.74] }, // Dragonblight south coast
+    [600, 155],
+    [695, 215],
+    [790, 295],
+    [895, 328],
+    { zoneId: 'tirisfal-glades', uv: [0.55, 0.26] }, // Tirisfal North Coast
+  ],
+  'arthas-menethil/undercity-patricide->quelthalas-dead-scar': [
+    { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // Bulwark
+    { zoneId: 'western-plaguelands', uv: [0.55, 0.55] },
+    { zoneId: 'eastern-plaguelands', uv: [0.42, 0.18] }, // Thalassian Pass
+    { zoneId: 'eversong-woods', uv: [0.48, 0.55] }, // Dead Scar through Eversong
+    { zoneId: 'eversong-woods', uv: [0.52, 0.24] }, // Silvermoon north shore
+  ],
+  'arthas-menethil/quelthalas-dead-scar->dalaran-sandcastle': [
+    { zoneId: 'eversong-woods', uv: [0.44, 0.58] },
+    { zoneId: 'eastern-plaguelands', uv: [0.38, 0.24] }, // Thalassian Pass south
+    { zoneId: 'western-plaguelands', uv: [0.46, 0.65] }, // Andorhal road
+    { zoneId: 'hillsbrad-foothills', uv: [0.40, 0.22] }, // Alterac pass
+  ],
+  'arthas-menethil/dalaran-sandcastle->icecrown-ascension': [
+    { zoneId: 'silverpine-forest', uv: [0.46, 0.48] },
+    { zoneId: 'tirisfal-glades', uv: [0.48, 0.30] }, // Tirisfal coast
+    [840, 300],
+    [735, 230],
+    [620, 165],
+    [530, 118], // North Sea to Dragonblight
+    { zoneId: 'dragonblight', uv: [0.44, 0.52] }, // Azjol-Nerub approach
+    { zoneId: 'icecrown', uv: [0.66, 0.88] }, // Icecrown south gate
+  ],
+
+  // ── The Bronzebeards ──
+  'bronzebeard-legacy/ironforge-mountain-hearth->war-of-three-hammers': [
+    { zoneId: 'loch-modan', uv: [0.35, 0.50] }, // East road through Loch Modan
+    { zoneId: 'searing-gorge', uv: [0.45, 0.68] }, // Searing Gorge pass
+  ],
+  'bronzebeard-legacy/war-of-three-hammers->wildhammer-skies': [
+    { zoneId: 'loch-modan', uv: [0.40, 0.42] },
+    { zoneId: 'wetlands', uv: [0.52, 0.48] }, // Thandol Span
+    { zoneId: 'arathi-highlands', uv: [0.45, 0.45] }, // Arathi road north
+  ],
+  'bronzebeard-legacy/wildhammer-skies->storm-peaks-muradin': [
+    { zoneId: 'hillsbrad-foothills', uv: [0.50, 0.58] }, // Southshore harbor
+    [900, 380],
+    [845, 310],
+    [765, 240],
+    [695, 175],
+    { zoneId: 'howling-fjord', uv: [0.58, 0.78] }, // Valgarde Harbor
+    { zoneId: 'howling-fjord', uv: [0.48, 0.35] }, // North road
+    { zoneId: 'the-storm-peaks', uv: [0.48, 0.66] }, // Storm Peaks pass
+  ],
+  'bronzebeard-legacy/storm-peaks-muradin->ironforge-diamond-king': [
+    { zoneId: 'howling-fjord', uv: [0.55, 0.78] }, // Valgarde Harbor
+    [715, 200],
+    [795, 290],
+    [875, 385],
+    [915, 480], // Baradin Bay
+    { zoneId: 'wetlands', uv: [0.10, 0.58] }, // Menethil Harbor
+    { zoneId: 'wetlands', uv: [0.42, 0.72] }, // Dun Algaz pass
+  ],
+  'bronzebeard-legacy/ironforge-diamond-king->silithus-speaker-of-azeroth': [
+    { zoneId: 'elwynn-forest', uv: [0.25, 0.35] }, // Deeprun Tram / Stormwind
+    { zoneId: 'stormwind-city', uv: [0.22, 0.30] }, // Stormwind Harbor
+    [885, 610],
+    [790, 645],
+    [635, 650],
+    [475, 635],
+    [345, 635], // Great Sea south lane
+    { zoneId: 'tanaris', uv: [0.66, 0.24] }, // Steamwheedle Port
+    { zoneId: 'tanaris', uv: [0.32, 0.42] }, // Un'Goro pass west
+  ],
+  'bronzebeard-legacy/silithus-speaker-of-azeroth->isle-of-dorn-expedition': [
+    [210, 695],
+    [255, 748],
+    [300, 775], // Veiled Sea south to Isle of Dorn
+  ],
+  'bronzebeard-legacy/isle-of-dorn-expedition->ringing-deeps-awakening': [
+    [358, 835], // The Coreway shaft
+  ],
+
+  // ── Sylvanas Windrunner ──
+  'sylvanas-windrunner/eversong-ranger-general->undercity-forsaken-birth': [
+    { zoneId: 'eastern-plaguelands', uv: [0.38, 0.22] }, // Thalassian Pass
+    { zoneId: 'western-plaguelands', uv: [0.48, 0.60] },
+    { zoneId: 'tirisfal-glades', uv: [0.85, 0.69] }, // Bulwark
+  ],
+  'sylvanas-windrunner/undercity-forsaken-birth->gilneas-dark-lady': [
+    { zoneId: 'silverpine-forest', uv: [0.50, 0.45] }, // Silverpine road
+    { zoneId: 'silverpine-forest', uv: [0.45, 0.84] }, // Greymane Wall
+  ],
+  'sylvanas-windrunner/gilneas-dark-lady->broken-shore-warchief': [
+    { zoneId: 'ruins-of-gilneas', uv: [0.30, 0.65] }, // Gilneas coast
+    [875, 455],
+    [775, 455],
+    [725, 435],
+  ],
+  'sylvanas-windrunner/broken-shore-warchief->teldrassil-burning': [
+    [610, 395],
+    [520, 330],
+    [405, 315],
+    [325, 385],
+    { zoneId: 'durotar', uv: [0.58, 0.28] }, // Durotar coast
+    { zoneId: 'ashenvale', uv: [0.65, 0.45] }, // War of the Thorns march
+    { zoneId: 'darkshore', uv: [0.38, 0.36] }, // Darkshore coast
+  ],
+  'sylvanas-windrunner/teldrassil-burning->icecrown-shattered-sky': [
+    [220, 175],
+    [315, 130],
+    [415, 115],
+    { zoneId: 'borean-tundra', uv: [0.58, 0.75] }, // Borean landing
+    { zoneId: 'icecrown', uv: [0.35, 0.75] },
+  ],
+
+  // ── Thrall: Son of Frostwolf ──
+  'thrall-son-of-frostwolf/hillsbrad-durnholde->orgrimmar-new-horde': [
+    { zoneId: 'hillsbrad-foothills', uv: [0.50, 0.58] }, // Southshore harbor (stolen ships)
+    [900, 465],
+    [865, 580],
+    [750, 630],
+    [600, 615],
+    [455, 560],
+    [355, 475], // Great Sea voyage to Kalimdor
+    { zoneId: 'durotar', uv: [0.58, 0.28] }, // Durotar coast
+  ],
+  'thrall-son-of-frostwolf/orgrimmar-new-horde->hyjal-mortal-alliance': [
+    { zoneId: 'ashenvale', uv: [0.65, 0.45] }, // Ashenvale road north
+  ],
+  'thrall-son-of-frostwolf/hyjal-mortal-alliance->maelstrom-world-shaman': [
+    { zoneId: 'durotar', uv: [0.58, 0.28] }, // Orgrimmar harbor
+    [385, 415],
+    [445, 410],
+  ],
+  'thrall-son-of-frostwolf/maelstrom-world-shaman->khaz-algar-radiant-song': [
+    [465, 560],
+    [415, 695],
+  ],
+
+  // ── Anduin Wrynn ──
+  'anduin-wrynn/stormwind-boy-king->pandaria-divine-bell': [
+    { zoneId: 'stormwind-city', uv: [0.22, 0.30] }, // Stormwind Harbor
+    [885, 625],
+    [875, 725],
+    [855, 815], // Great Sea south to Pandaria
+    { zoneId: 'the-jade-forest', uv: [0.55, 0.82] }, // Jade Forest coast
+  ],
+  'anduin-wrynn/pandaria-divine-bell->broken-shore-shalamayne': [
+    { zoneId: 'the-jade-forest', uv: [0.55, 0.82] },
+    [860, 740],
+    [875, 620],
+    [845, 505],
+    [755, 455],
+  ],
+  'anduin-wrynn/broken-shore-shalamayne->lordaeron-siege': [
+    [755, 385],
+    [865, 360],
+    [915, 350],
+    { zoneId: 'tirisfal-glades', uv: [0.58, 0.25] }, // Tirisfal North Coast
+  ],
+  'anduin-wrynn/lordaeron-siege->kul-tiras-fleet': [
+    { zoneId: 'tirisfal-glades', uv: [0.52, 0.30] },
+    [900, 355],
+    [875, 378],
+  ],
+  'anduin-wrynn/kul-tiras-fleet->hallowfall-light-rekindled': [
+    [830, 520],
+    [640, 680],
+    [450, 790],
+  ],
+
+  // ── Illidan Stormrage ──
+  'illidan-stormrage/maelstrom-amber-eyes->hyjal-second-well': [
+    [435, 370],
+    [365, 340],
+    [315, 315],
+  ],
+  'illidan-stormrage/hyjal-second-well->felwood-skull-of-guldan': [
+    [255, 305],
+  ],
+  'illidan-stormrage/felwood-skull-of-guldan->azsuna-vault-awakening': [
+    [345, 345],
+    [480, 365],
+    [565, 395],
+  ],
+};
+
+function resolveWaypoint(catalog, wp) {
+  if (Array.isArray(wp)) return wp;
+  const zone = catalog.zoneById.get(wp.zoneId);
+  const region = zone ? catalog.regionById.get(zone.region) : catalog.regionById.get(wp.zoneId);
+  if (!region) return null;
+  if (zone?.bounds && zone.kind !== 'capital') {
+    return chartPoint(localZoneChart(region, zone), ...(wp.uv || [0.5, 0.5]));
+  }
+  if (zone?.anchor) {
+    return chartPoint(regionChart(region), ...zone.anchor);
+  }
+  return chartPoint(regionChart(region), ...(wp.uv || [0.5, 0.5]));
+}
+
+export function sampleSmoothRoute(controlPoints) {
+  if (!Array.isArray(controlPoints) || controlPoints.length < 2) return controlPoints || [];
+  if (controlPoints.length === 2) return buildJourneyCurve(controlPoints[0], controlPoints[1]);
+
+  // Centripetal Catmull-Rom spline: passes directly through every road pass & harbor
+  // without overshooting or cutting through mountains.
+  const pts = controlPoints;
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const segDist = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const steps = Math.max(6, Math.min(24, Math.round(segDist / 10)));
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const x = 0.5 * (
+        (2 * p1[0]) +
+        (-p0[0] + p2[0]) * t +
+        (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+        (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3
+      );
+      const y = 0.5 * (
+        (2 * p1[1]) +
+        (-p0[1] + p2[1]) * t +
+        (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+        (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3
+      );
+      out.push([x, y]);
+    }
+  }
+  out.push(pts.at(-1));
+  return out;
+}
+
+export function buildLegPath(catalog, tourId, fromStop, toStop, fromPoint, toPoint) {
+  const key = `${tourId}/${fromStop.id}->${toStop.id}`;
+  const reverseKey = `${tourId}/${toStop.id}->${fromStop.id}`;
+  const raw = characterLegWaypoints[key] || (characterLegWaypoints[reverseKey] ? [...characterLegWaypoints[reverseKey]].reverse() : null);
+  if (!raw?.length) return buildJourneyCurve(fromPoint, toPoint);
+  const mids = raw.map(wp => resolveWaypoint(catalog, wp)).filter(Boolean);
+  if (!mids.length) return buildJourneyCurve(fromPoint, toPoint);
+  return sampleSmoothRoute([fromPoint, ...mids, toPoint]);
+}
+
 export function buildJourneyCurve(fromPoint, toPoint) {
   const [x1, y1] = fromPoint;
   const [x2, y2] = toPoint;
@@ -195,7 +467,7 @@ export function characterJourneyData(catalog, tour, stopIndex = 0, currentWorld 
       to,
       state,
       offworldJump: to.index > from.index + 1,
-      points: buildJourneyCurve(from.point, to.point),
+      points: buildLegPath(catalog, tour.id, from.stop, to.stop, from.point, to.point),
     });
   }
 
@@ -248,8 +520,10 @@ export function characterJourneyOverlay(state, project, width, height) {
   let travelerHead = '';
 
   const legPaths = journey.legs.map(leg => {
+    // Never reveal future legs ahead of the current chapter.
+    if (leg.state === 'upcoming') return '';
+
     if (leg.state === 'active' && traveling) {
-      const fullD = visiblePath(subdividePath(leg.points), project);
       const { points: drawn, tip } = sliceJourneyCurve(leg.points, progress);
       const drawnD = drawn.length >= 2 ? visiblePath(subdividePath(drawn), project) : '';
       const tipPt = tip ? showPoint(project, tip, width, height) : null;
@@ -260,20 +534,13 @@ export function characterJourneyOverlay(state, project, width, height) {
           '<circle class="journey-head-core" r="4.6"/>' +
           '</g>';
       }
-      const preview = fullD.includes('L')
-        ? `<g class="journey-leg is-upcoming is-preview${leg.offworldJump ? ' is-offworld-jump' : ''}">` +
-          `<path class="journey-path-rim" d="${fullD}"/>` +
-          `<path class="journey-path-dots" d="${fullD}"/>` +
-          '</g>'
-        : '';
-      const activeDrawn = drawnD.includes('L')
+      return drawnD.includes('L')
         ? `<g class="journey-leg is-active is-drawing${leg.offworldJump ? ' is-offworld-jump' : ''}">` +
           `<path class="journey-path-rim" d="${drawnD}"/>` +
           `<path class="journey-path-dots" d="${drawnD}"/>` +
           `<path class="journey-path-gleam" d="${drawnD}"/>` +
           '</g>'
         : '';
-      return preview + activeDrawn;
     }
 
     const d = visiblePath(subdividePath(leg.points), project);
@@ -290,29 +557,27 @@ export function characterJourneyOverlay(state, project, width, height) {
       '</g>';
   }).join('');
 
-  // Render non-current markers first so the chunky crimson X always sits on top.
+  // Only show past stops (faded) and the current stop (solid X); hide future stops completely.
+  const visibleNodes = journey.nodes.filter(n => n.kind !== 'upcoming');
   const ordered = [
-    ...journey.nodes.filter(n => n.kind !== 'current'),
-    ...journey.nodes.filter(n => n.kind === 'current'),
+    ...visibleNodes.filter(n => n.kind !== 'current'),
+    ...visibleNodes.filter(n => n.kind === 'current'),
   ];
 
   const markers = ordered.map(node => {
+    // Wait until the animated crimson trail arrives before stamping the X.
+    if (node.kind === 'current' && progress < 0.94) return '';
     const pt = showPoint(project, node.point, width, height);
     if (!pt) return '';
     const chapter = node.index + 1;
     const labelText = `Chapter ${chapter}: ${node.stop.title} (${node.landmark})`;
-    const isPendingDestination = node.kind === 'current' && progress < 0.94;
-    const symbol = isPendingDestination
-      ? ringSymbol('upcoming')
-      : node.kind === 'current'
-        ? crossSymbol()
-        : ringSymbol(node.kind);
-    const badgeY = node.kind === 'current' && !isPendingDestination ? 23 : node.kind === 'origin' ? 21 : 18;
+    const symbol = node.kind === 'current' ? crossSymbol() : ringSymbol(node.kind);
+    const badgeY = node.kind === 'current' ? 23 : node.kind === 'origin' ? 21 : 18;
     const badge = `<g class="journey-chapter-badge" transform="translate(0,${badgeY})">` +
       `<rect x="-9.5" y="-7.5" width="19" height="15" rx="7.5"/>` +
       `<text y="3.5" text-anchor="middle">${chapter}</text>` +
       '</g>';
-    return `<g class="map-target journey-stop is-${isPendingDestination ? 'destination-pending' : node.kind}" data-action="tour-stop" data-id="${node.index}" ` +
+    return `<g class="map-target journey-stop is-${node.kind}" data-action="tour-stop" data-id="${node.index}" ` +
       `transform="translate(${pt.join(',')})" role="button" tabindex="0" aria-label="${escape(labelText)}">` +
       `<title>${escape(labelText)}</title>${symbol}${badge}</g>`;
   }).join('');

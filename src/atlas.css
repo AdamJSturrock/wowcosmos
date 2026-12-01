@@ -208,6 +208,30 @@ button { cursor: pointer; }
 }
 
 .globe-surface, .globe-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+.workspace:not([data-cinematic]) .globe-surface--planar {
+  opacity: 1;
+  transition:
+    display,
+    opacity ease-out;
+  transition-duration: .38s;
+  transition-behavior: allow-discrete;
+}
+@starting-style {
+  .workspace:not([data-cinematic]) .globe-surface--planar {
+    opacity: 0;
+  }
+}
+.workspace:not([data-cinematic]) .globe-surface--planar:where([hidden], [data-closing]) {
+  opacity: 0;
+}
+.workspace:not([data-cinematic]) .globe-surface--planar[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace:not([data-cinematic]) .globe-surface--planar {
+    transition-duration: .08s;
+  }
+}
 .argus-standalone-chart {
   position: absolute;
   inset: 0;
@@ -651,17 +675,15 @@ button { cursor: pointer; }
   --journey-gleam: #ff9c7a;
   pointer-events: none;
 }
-.journey-leg.is-upcoming {
-  opacity: .42;
-}
-.journey-leg.is-preview {
-  opacity: .24;
+.journey-leg.is-traveled {
+  opacity: .32;
 }
 .journey-leg.is-offworld-jump {
   --journey-step: 22px;
-  opacity: .34;
+  opacity: .26;
 }
 .journey-leg.is-active {
+  opacity: 1;
   --journey-crimson: #f23222;
   --journey-gleam: #ffc1a6;
 }
@@ -709,9 +731,14 @@ button { cursor: pointer; }
   stroke: #3a0905;
   stroke-width: .9;
 }
-.journey-stop.is-upcoming,
-.journey-stop.is-destination-pending {
-  opacity: .66;
+.journey-stop.is-origin,
+.journey-stop.is-visited {
+  opacity: .4;
+  transition: opacity .2s ease;
+}
+.journey-stop.is-origin:is(:hover, :focus-visible),
+.journey-stop.is-visited:is(:hover, :focus-visible) {
+  opacity: .88;
 }
 .journey-stop:is(:hover, :focus-visible) .journey-ring-outer {
   fill: #ff4733;

@@ -8,7 +8,7 @@ import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../sr
 import { captionSegments, createAudioTours } from '../src/audio-tours.js';
 import { resolveStageCue, tourFallbackArt } from '../src/audio-tour-stage.js';
 import {
-  buildJourneyCurve, characterJourneyData, characterJourneyOverlay,
+  buildJourneyCurve, buildLegPath, characterJourneyData, characterJourneyOverlay,
   resolveStopWorldPoint, sliceJourneyCurve,
 } from '../src/character-journey.js';
 import { editions } from '../src/editions.js';
@@ -129,11 +129,15 @@ test('character saga journey paths resolve accurate landmarks, curves, and anima
 
   // Arthas's Northrend landfall pin lands on The Forgotten Shore in southeastern Dragonblight.
   const arthas = sagas.find(t => t.id === 'arthas-menethil');
+  const stratholme = resolveStopWorldPoint(catalog, arthas.id, arthas.stops[2]);
   const landfall = resolveStopWorldPoint(catalog, arthas.id, arthas.stops[3]);
   const frostmourne = resolveStopWorldPoint(catalog, arthas.id, arthas.stops[4]);
   assert.equal(landfall.landmark, 'The Forgotten Shore');
   assert.equal(landfall.regionId, 'northrend');
   assert.ok(landfall.point[1] > frostmourne.point[1], 'The Forgotten Shore is south of Frostmourne Cavern');
+
+  const seaVoyage = buildLegPath(catalog, arthas.id, arthas.stops[2], arthas.stops[3], stratholme.point, landfall.point);
+  assert.ok(seaVoyage.length >= 40, 'authored harbor & North Sea voyage should sample a smooth multi-waypoint spline');
 
   const curve = buildJourneyCurve(landfall.point, frostmourne.point);
   assert.ok(curve.length >= 12);
@@ -148,7 +152,9 @@ test('character saga journey paths resolve accurate landmarks, curves, and anima
     800,
   );
   assert.match(svgArrived, /character-journey-layer/);
-  assert.match(svgArrived, /journey-path-dots/);
+  assert.match(svgArrived, /journey-leg is-traveled/);
+  assert.match(svgArrived, /journey-leg is-active/);
+  assert.doesNotMatch(svgArrived, /is-upcoming/, 'future legs and stops must not be visible');
   assert.match(svgArrived, /journey-x-body/);
   assert.match(svgArrived, /journey-ring-outer/);
 
@@ -160,6 +166,7 @@ test('character saga journey paths resolve accurate landmarks, curves, and anima
   );
   assert.match(svgTraveling, /journey-traveler-head/);
   assert.match(svgTraveling, /is-drawing/);
+  assert.doesNotMatch(svgTraveling, /journey-x-body/, 'destination X waits until the animated trail arrives');
 });
 
 test('audio tour stage resolves talk-track cues and fallback artwork for all 18 tours', () => {
