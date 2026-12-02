@@ -25,7 +25,7 @@ import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } fro
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { atlasRedirectManifest } from '../server/atlas-redirect.js';
 
-await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio']);
+await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio', 'instances']);
 
 const project = new URL('../', import.meta.url);
 const output = new URL('dist/', project);
@@ -69,7 +69,7 @@ const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\
 });
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
@@ -80,6 +80,7 @@ const communityFiles = await readdir(new URL('src/community/', project), { withF
 const digitalFiles = await readdir(new URL('src/digital/', project), { withFileTypes: true }).catch(() => []);
 const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
 const loreSources = await readdir(new URL('src/lore/', project), { withFileTypes: true }).catch(() => []);
+const instanceFiles = await readdir(new URL('src/instances/', project), { withFileTypes: true }).catch(() => []);
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
   ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|mp4|webm|webp)$/.test(asset.name))
@@ -102,6 +103,8 @@ const files = [
     .map(asset => `src/i18n/${asset.name}`),
   ...loreSources.filter(asset => asset.isFile() && /^[a-z-]+\.js$/.test(asset.name))
     .map(asset => `src/lore/${asset.name}`),
+  ...instanceFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
+    .map(asset => `src/instances/${asset.name}`),
   ...brand.filter(asset => asset.isFile()).map(asset => `brand/${asset.name}`),
 ];
 await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(file, output))));
@@ -150,6 +153,9 @@ await Promise.all([
     '  Cache-Control: public, max-age=86400',
     '',
     '/src/audio-tours/*',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/instances/*',
     '  Cache-Control: public, max-age=604800',
     '',
     '/src/*.webp',
