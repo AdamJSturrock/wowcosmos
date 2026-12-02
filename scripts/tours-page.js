@@ -1,4 +1,4 @@
-import { audioTourCategories, audioTours, voiceForTour } from '../src/audio-tours-data.js';
+import { audioTourCategories, audioTours, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
 import { presentationForTour, recommendedBooksForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
@@ -256,11 +256,11 @@ function renderToursIndex(locale = DEFAULT_LOCALE) {
             ${escape(tr('Guided Atlas Narration', locale))}
           </p>
           <h1>${escape(tr('Narrated Audio Tours of Azeroth', locale))}</h1>
-          <p class="tours-lead">${escape(tr('Sit back as the WoWCosmos atlas flies chapter by chapter through every World of Warcraft Expansion Story, Character Saga, and World Chronicle, complete with voiced narration, original themes, and live synchronized transcripts.', locale))}</p>
+          <p class="tours-lead">${escape(tr('Sit back as the WoWCosmos atlas flies chapter by chapter through every World of Warcraft Expansion Story, Character Saga, World Chronicle, and Raid Lore Tour, complete with voiced narration, original themes, and live synchronized transcripts.', locale))}</p>
           <div class="tours-meta-row tours-meta-row--centered">
             <span class="tours-meta-pill"><strong>${audioTours.length}</strong> ${escape(tr('Audio Tours', locale))}</span>
             <span class="tours-meta-pill"><strong>${totalAudioChapters}</strong> ${escape(tr('Voiced Chapters', locale))}</span>
-            <span class="tours-meta-pill"><strong>3</strong> ${escape(tr('Storytellers', locale))}</span>
+            <span class="tours-meta-pill"><strong>${Object.keys(audioTourVoices).length}</strong> ${escape(tr('Storytellers', locale))}</span>
             <span class="tours-meta-pill tours-lang-pill">${localeFlagSvg('en')}<span>${escape(tr('English audio', locale))}</span></span>
           </div>
         </div>
@@ -428,7 +428,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
                 <svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
                 ${escape(tr('Play in Atlas', locale))}
               </a>
-              <a class="tour-chapter-zone" href="${escape(stopZoneHref(stop, locale))}">${escape(tr('Explore Zone', locale))} →</a>
+              <a class="tour-chapter-zone" href="${escape(stopZoneHref(stop, locale))}">${escape(tr(tour.category === 'raid-chronicle' && index > 0 ? 'Explore Raid Map' : 'Explore Zone', locale))} →</a>
             </div>
           </li>
         `).join('')}
