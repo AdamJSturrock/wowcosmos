@@ -6,6 +6,7 @@ import {
   bossesForFloor,
   dungeonInstances,
   hubVisibleMembers,
+  instanceById,
   instanceCatalog,
   instanceFloorFor,
   instanceHubs,
