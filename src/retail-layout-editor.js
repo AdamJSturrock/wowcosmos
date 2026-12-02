@@ -1,6 +1,7 @@
 import { chartPoint, chartRect, localZoneChart, regionChart, worldChart, zoneTargets } from './map-projection.js';
 import { textureBounds } from './sphere.js';
 import { darkmoonIsland, telAbim, wanderingIsle } from './azeroth-islands.js';
+import { nazjatarRegion } from './nazjatar-layout.js';
 import { islandExpeditions } from './island-expeditions.js';
 import { maelstromRegion } from './retail-maelstrom.js';
 
@@ -9,7 +10,7 @@ export const editableRetailRegions = [
   'zandalar', 'dragon-isles', 'khaz-algar',
 ];
 export const editableGoblinIslands = ['kezan', 'the-lost-isles'];
-const anchoredIslands = [darkmoonIsland, wanderingIsle, ...islandExpeditions].filter(island => island.anchor);
+const anchoredIslands = [darkmoonIsland, wanderingIsle, nazjatarRegion, ...islandExpeditions].filter(island => island.anchor);
 const movableIslands = [...anchoredIslands.map(({ id }) => id), telAbim.id];
 export const editableRetailPlaces = [...editableRetailRegions, ...editableGoblinIslands, ...movableIslands];
 export const placementScaleLimit = [.45, 1.75];

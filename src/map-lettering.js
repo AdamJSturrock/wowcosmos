@@ -18,7 +18,8 @@ const tbcRepairs = {
 
 export function continentTitleRepair(edition, region, profile) {
   if (profile === 'tbc') return tbcRepairs[region];
-  if (edition === 'retail') return retailRepairs[region];
+  // Post-Cataclysm retail Kalimdor & Eastern Kingdoms use textless AdventureMap artwork.
+  if (edition === 'retail') return undefined;
   return edition === 'forever' || edition === 'classic' ? repairs[region] : undefined;
 }
 

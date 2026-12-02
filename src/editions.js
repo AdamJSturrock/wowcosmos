@@ -30,6 +30,7 @@ import { dornSurfaceZoom, isDornSurface, isSirenIsleSurface, sirenIsleSurfaceBou
 import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 import { darkmoonIsland, registerAzerothIsland, wanderingIsle } from './azeroth-islands.js';
+import { nazjatarRegion } from './nazjatar-layout.js';
 import { islandExpeditions } from './island-expeditions.js';
 import { kareshChart, tazaveshMarket } from './karesh.js';
 import { playableDistantWorlds } from './playable-distant-worlds.js';
@@ -157,7 +158,7 @@ export const editions = {
     ...region, bounds: originalContinentFrames[region.id],
   })), classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, ...playableDistantWorlds, ...[darkmoonIsland, wanderingIsle, ...islandExpeditions].map(registerAzerothIsland), maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts, cavernsOfTimeHub, ...cavernsOfTimeBranches, ...legionHallCharts],
+  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, ...playableDistantWorlds, ...[darkmoonIsland, wanderingIsle, nazjatarRegion, ...islandExpeditions].map(registerAzerothIsland), maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts, cavernsOfTimeHub, ...cavernsOfTimeBranches, ...legionHallCharts],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },

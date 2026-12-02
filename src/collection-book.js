@@ -1,5 +1,12 @@
 import { getLocale, tr } from './i18n.js';
-import { sightingDifficulties } from './celestial-sightings-data.js';
+import { fallenVessels, sightingDifficulties } from './celestial-sightings-data.js';
+
+export function isFallenVesselsUnlocked(foundIds, entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return false;
+  const knownIds = new Set(entries.map(entry => entry.id));
+  const collected = new Set((foundIds || []).filter(id => knownIds.has(id)));
+  return collected.size === entries.length;
+}
 
 const collectionUi = {
   fr: {
@@ -8,7 +15,7 @@ const collectionUi = {
     'Can you find them all?': 'Pouvez-vous tous les trouver ?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Résolvez les indices et explorez les mondes qu’ils désignent. Les vaisseaux retrouvés se rassemblent près d’Azeroth.',
     Sightings: 'Observations',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Huit vaisseaux se cachent dans le cosmos (3 Faciles, 2 Moyens, 3 Difficiles), tandis qu’Uluu et le Vindicaar gardent leur emplacement fixe.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels—Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep—hold their canonical posts.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Huit vaisseaux se cachent dans le cosmos (3 Faciles, 2 Moyens, 3 Difficiles), tandis que huit vaisseaux fixes — Uluu, le Vindicaar, Aurobos, le Marteau gangrené et les quatre ailes du donjon de la Tempête — gardent leur emplacement canonique.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Sélectionnez une silhouette pour obtenir un indice. Explorez son monde, sa lune, sa comète ou son royaume lointain pour découvrir l’observation.',
     Easy: 'Facile',
     Medium: 'Moyen',
@@ -42,6 +49,30 @@ const collectionUi = {
     'Keeper of the Starways. All sightings recorded.': 'Gardien des routes stellaires. Toutes les observations sont enregistrées.',
     'Hunt restarted. No sightings recorded.': 'Chasse réinitialisée. Aucune observation enregistrée.',
     'Previous sightings restored.': 'Observations précédentes restaurées.',
+    'Purpose': 'Fonction',
+    'Key figures & bosses': 'Figures clés et boss',
+    'Explore': 'Explorer',
+    'Warcraft Wiki': 'Warcraft Wiki',
+    'Wowhead': 'Wowhead',
+    'Fallen Vessels of the Light': 'Vaisseaux déchus de la Lumière',
+    'Crashed Dimensional Ships · Codex Reward': 'Vaisseaux dimensionnels écrasés · Récompense du codex',
+    'Archive locked': 'Archive verrouillée',
+    'Discover all sightings in the hunt to unlock the archived records of the three fallen Draenei vessels: The Genedar, The Xenedar, and The Exodar.': 'Découvrez toutes les observations de la chasse pour débloquer les archives des trois vaisseaux draeneï écrasés : le Genedar, le Xenedar et l’Exodar.',
+    'The Genedar (Oshu’gun)': 'Le Genedar (Oshu’gun)',
+    'Planetary Evacuation Vessel': 'Vaisseau d’évacuation planétaire',
+    'Nagrand · Outland': 'Nagrand · Outreterre',
+    'Visit Nagrand': 'Visiter Nagrand',
+    'Carried Prophet Velen and the fleeing draenei from Argus across the cosmos before crashing in Nagrand, where the darkened naaru K’ure drew ancestral orc spirits to the “Mountain of Spirits.”': 'Transporta le prophète Velen et les Draeneï en fuite depuis Argus à travers le cosmos avant de s’écraser en Nagrand, où le naaru assombri K’ure attira les esprits ancestraux orcs vers la « Montagne des Esprits ».',
+    'The Xenedar': 'Le Xenedar',
+    'Army of the Light Flagship': 'Vaisseau amiral de l’Armée de la Lumière',
+    'Krokuun · Argus': 'Krokuun · Argus',
+    'Visit Krokuun': 'Visiter Krokuun',
+    'Flagship of High Exarch Turalyon, Alleria Windrunner, and the Army of the Light, brought down over Krokuun by Burning Legion artillery during the final assault on Argus.': 'Vaisseau amiral du grand exarque Turalyon, d’Alleria Coursevent et de l’Armée de la Lumière, abattu au-dessus de Krokuun par l’artillerie de la Légion ardente lors de l’assaut final sur Argus.',
+    'The Exodar': 'L’Exodar',
+    'Tempest Keep Wing (Living Quarters)': 'Aile du donjon de la Tempête (quartiers d’habitation)',
+    'Azuremyst Isle · Kalimdor': 'Île de Brume-Azur · Kalimdor',
+    'Visit Azuremyst Isle': 'Visiter l’île de Brume-Azur',
+    'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Aile satellite détachée du donjon de la Tempête dont s’emparèrent le prophète Velen et les Draeneï pour échapper aux elfes de sang de Kael’thas, avant de s’écraser sur l’île de Brume-Azur avec ses quartiers cristallins du Commerce, de la Lumière, du Chamanisme et son musée démoniaque.',
     countLabel: (n, total) => `Collections, ${n} sur ${total} enregistrées`,
     clueFor: (n, tier) => tier ? `Afficher l’indice de l’observation ${n} (${tier})` : `Afficher l’indice de l’observation ${n}`,
     openIn: name => `Ouvrir ${name} dans les Collections`,
@@ -53,7 +84,7 @@ const collectionUi = {
     'Can you find them all?': '¿Puedes encontrarlos todos?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Resuelve las pistas y explora los mundos que señalan. Las naves recuperadas se reúnen junto a Azeroth.',
     Sightings: 'Avistamientos',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Busca en The Burning Crusade o cualquier expansión posterior. Ocho naves se esconden por el cosmos (3 Fáciles, 2 Medias, 3 Difíciles), mientras que Uluu y el Vindicaar permanecen en sus lugares fijos.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels—Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep—hold their canonical posts.': 'Busca en The Burning Crusade o cualquier expansión posterior. Ocho naves se esconden por el cosmos (3 Fáciles, 2 Medias, 3 Difíciles), mientras que ocho naves fijas —Uluu, el Vindicaar, Aurobos, el Martillo Vil y las cuatro alas del Castillo de la Tempestad— permanecen en sus puestos canónicos.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Selecciona cualquier silueta para obtener una pista. Explora su mundo, luna, cometa o reino lejano para descubrir el avistamiento.',
     Easy: 'Fácil',
     Medium: 'Medio',
@@ -87,6 +118,30 @@ const collectionUi = {
     'Keeper of the Starways. All sightings recorded.': 'Guardián de las rutas estelares. Todos los avistamientos registrados.',
     'Hunt restarted. No sightings recorded.': 'Caza reiniciada. Ningún avistamiento registrado.',
     'Previous sightings restored.': 'Avistamientos anteriores restaurados.',
+    'Purpose': 'Función',
+    'Key figures & bosses': 'Figuras clave y jefes',
+    'Explore': 'Explorar',
+    'Warcraft Wiki': 'Warcraft Wiki',
+    'Wowhead': 'Wowhead',
+    'Fallen Vessels of the Light': 'Naves caídas de la Luz',
+    'Crashed Dimensional Ships · Codex Reward': 'Naves dimensionales estrelladas · Recompensa del códice',
+    'Archive locked': 'Archivo bloqueado',
+    'Discover all sightings in the hunt to unlock the archived records of the three fallen Draenei vessels: The Genedar, The Xenedar, and The Exodar.': 'Descubre todos los avistamientos de la caza para desbloquear los registros archivados de las tres naves draenei caídas: El Genedar, El Xenedar y El Exodar.',
+    'The Genedar (Oshu’gun)': 'El Genedar (Oshu’gun)',
+    'Planetary Evacuation Vessel': 'Nave de evacuación planetaria',
+    'Nagrand · Outland': 'Nagrand · Terrallende',
+    'Visit Nagrand': 'Visitar Nagrand',
+    'Carried Prophet Velen and the fleeing draenei from Argus across the cosmos before crashing in Nagrand, where the darkened naaru K’ure drew ancestral orc spirits to the “Mountain of Spirits.”': 'Transportó al profeta Velen y a los draenei que huían de Argus por el cosmos antes de estrellarse en Nagrand, donde el naaru oscurecido K’ure atrajo a los espíritus ancestrales orcos hacia la «Montaña de los Espíritus».',
+    'The Xenedar': 'El Xenedar',
+    'Army of the Light Flagship': 'Nave insignia del Ejército de la Luz',
+    'Krokuun · Argus': 'Krokuun · Argus',
+    'Visit Krokuun': 'Visitar Krokuun',
+    'Flagship of High Exarch Turalyon, Alleria Windrunner, and the Army of the Light, brought down over Krokuun by Burning Legion artillery during the final assault on Argus.': 'Nave insignia del alto exarca Turalyon, Alleria Brisaveloz y el Ejército de la Luz, derribada sobre Krokuun por la artillería de la Legión Ardiente durante el asalto final a Argus.',
+    'The Exodar': 'El Exodar',
+    'Tempest Keep Wing (Living Quarters)': 'Ala del Castillo de la Tempestad (dependencias)',
+    'Azuremyst Isle · Kalimdor': 'Isla Bruma Azur · Kalimdor',
+    'Visit Azuremyst Isle': 'Visitar Isla Bruma Azur',
+    'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Ala satélite desprendida del Castillo de la Tempestad que tomaron el profeta Velen y los draenei para escapar de los elfos de sangre de Kael’thas, estrellándose en la Isla Bruma Azur con sus distritos cristalinos de Comercio, la Luz, el Chamanismo y un museo de demonios.',
     countLabel: (n, total) => `Colecciones, ${n} de ${total} registrados`,
     clueFor: (n, tier) => tier ? `Mostrar pista del avistamiento ${n} (${tier})` : `Mostrar pista del avistamiento ${n}`,
     openIn: name => `Abrir ${name} en Colecciones`,
@@ -98,7 +153,7 @@ const collectionUi = {
     'Can you find them all?': 'Kannst du alle finden?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Löse Hinweise und erkunde die Welten, auf die sie deuten. Gefundene Schiffe versammeln sich neben Azeroth.',
     Sightings: 'Sichtungen',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Acht Raumschiffe verstecken sich im Kosmos (3 Leicht, 2 Mittel, 3 Schwer), während Uluu und die Vindikaar an ihren festen Orten bleiben.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels—Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep—hold their canonical posts.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Acht Raumschiffe verstecken sich im Kosmos (3 Leicht, 2 Mittel, 3 Schwer), während acht feste Schiffe – Uluu, die Vindikaar, die Aurobos, die Teufelshammer und die vier Flügel der Festung der Stürme – an ihren kanonischen Orten verweilen.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Wähle eine Silhouette für einen Hinweis. Erkunde ihre Welt, ihren Mond, Kometen oder ein fernes Reich.',
     Easy: 'Leicht',
     Medium: 'Mittel',
@@ -132,6 +187,30 @@ const collectionUi = {
     'Keeper of the Starways. All sightings recorded.': 'Hüter der Sternenpfade. Alle Sichtungen aufgezeichnet.',
     'Hunt restarted. No sightings recorded.': 'Jagd neu gestartet. Keine Sichtungen aufgezeichnet.',
     'Previous sightings restored.': 'Vorherige Sichtungen wiederhergestellt.',
+    'Purpose': 'Aufgabe',
+    'Key figures & bosses': 'Schlüsselfiguren & Bosse',
+    'Explore': 'Erkunden',
+    'Warcraft Wiki': 'Warcraft Wiki',
+    'Wowhead': 'Wowhead',
+    'Fallen Vessels of the Light': 'Gefallene Schiffe des Lichts',
+    'Crashed Dimensional Ships · Codex Reward': 'Abgestürzte Dimensionsschiffe · Kodex-Belohnung',
+    'Archive locked': 'Archiv gesperrt',
+    'Discover all sightings in the hunt to unlock the archived records of the three fallen Draenei vessels: The Genedar, The Xenedar, and The Exodar.': 'Entdecke alle Sichtungen der Jagd, um die archivierten Aufzeichnungen der drei abgestürzten Draenei-Schiffe freizuschalten: Die Genedar, die Xenedar und die Exodar.',
+    'The Genedar (Oshu’gun)': 'Die Genedar (Oshu’gun)',
+    'Planetary Evacuation Vessel': 'Planetares Evakuierungsschiff',
+    'Nagrand · Outland': 'Nagrand · Scherbenwelt',
+    'Visit Nagrand': 'Nagrand besuchen',
+    'Carried Prophet Velen and the fleeing draenei from Argus across the cosmos before crashing in Nagrand, where the darkened naaru K’ure drew ancestral orc spirits to the “Mountain of Spirits.”': 'Trug den Propheten Velen und die fliehenden Draenei von Argus durch den Kosmos, bevor es in Nagrand abstürzte, wo der verdunkelte Naaru K’ure die Ahnengeister der Orcs zum „Berg der Geister“ zog.',
+    'The Xenedar': 'Die Xenedar',
+    'Army of the Light Flagship': 'Flaggschiff der Armee des Lichts',
+    'Krokuun · Argus': 'Krokuun · Argus',
+    'Visit Krokuun': 'Krokuun besuchen',
+    'Flagship of High Exarch Turalyon, Alleria Windrunner, and the Army of the Light, brought down over Krokuun by Burning Legion artillery during the final assault on Argus.': 'Flaggschiff von Hochexarch Turalyon, Alleria Windläufer und der Armee des Lichts, das beim finalen Angriff auf Argus über Krokuun vom Geschützfeuer der Brennenden Legion abgeschossen wurde.',
+    'The Exodar': 'Die Exodar',
+    'Tempest Keep Wing (Living Quarters)': 'Flügel der Festung der Stürme (Wohnquartiere)',
+    'Azuremyst Isle · Kalimdor': 'Azurmythosinsel · Kalimdor',
+    'Visit Azuremyst Isle': 'Azurmythosinsel besuchen',
+    'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Abgetrennter Satellitenflügel der Festung der Stürme, den Prophet Velen und die Draenei kaperten, um Kael’thas’ Blutelfen zu entkommen, und der auf der Azurmythosinsel mit seinen Kristallvierteln für Handel, Licht, Schamanismus und einem Dämonenmuseum abstürzte.',
     countLabel: (n, total) => `Sammlungen, ${n} von ${total} aufgezeichnet`,
     clueFor: (n, tier) => tier ? `Hinweis für Sichtung ${n} anzeigen (${tier})` : `Hinweis für Sichtung ${n} anzeigen`,
     openIn: name => `${name} in Sammlungen öffnen`,
@@ -143,7 +222,7 @@ const collectionUi = {
     'Can you find them all?': 'Riesci a trovarle tutte?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Risolvi gli indizi ed esplora i mondi indicati. Le navi recuperate si radunano accanto ad Azeroth.',
     Sightings: 'Avistamenti',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Otto astronavi si nascondono nel cosmo (3 Facili, 2 Medie, 3 Difficili), mentre Uluu e la Vindicaar restano nei loro luoghi fissi.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels—Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep—hold their canonical posts.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Otto astronavi si nascondono nel cosmo (3 Facili, 2 Medie, 3 Difficili), mentre otto vascelli fissi — Uluu, la Vindicaar, Aurobos, la Vilmartello e le quattro ali di Forte Tempesta — presidiano i loro luoghi canonici.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Seleziona una sagoma per un indizio. Esplora il suo mondo, luna, cometa o reame lontano per scoprire l’avvistamento.',
     Easy: 'Facile',
     Medium: 'Medio',
@@ -177,6 +256,30 @@ const collectionUi = {
     'Keeper of the Starways. All sightings recorded.': 'Custode delle Vie Stellari. Tutti gli avvistamenti registrati.',
     'Hunt restarted. No sightings recorded.': 'Caccia riavviata. Nessun avvistamento registrato.',
     'Previous sightings restored.': 'Avvistamenti precedenti ripristinati.',
+    'Purpose': 'Scopo',
+    'Key figures & bosses': 'Figure chiave e boss',
+    'Explore': 'Esplora',
+    'Warcraft Wiki': 'Warcraft Wiki',
+    'Wowhead': 'Wowhead',
+    'Fallen Vessels of the Light': 'Vascelli caduti della Luce',
+    'Crashed Dimensional Ships · Codex Reward': 'Navi dimensionali precipitate · Ricompensa del codice',
+    'Archive locked': 'Archivio bloccato',
+    'Discover all sightings in the hunt to unlock the archived records of the three fallen Draenei vessels: The Genedar, The Xenedar, and The Exodar.': 'Scopri tutti gli avvistamenti della caccia per sbloccare gli archivi dei tre vascelli draenei caduti: La Genedar, La Xenedar e L’Exodar.',
+    'The Genedar (Oshu’gun)': 'La Genedar (Oshu’gun)',
+    'Planetary Evacuation Vessel': 'Vascello di evacuazione planetaria',
+    'Nagrand · Outland': 'Nagrand · Terre Esterne',
+    'Visit Nagrand': 'Visita Nagrand',
+    'Carried Prophet Velen and the fleeing draenei from Argus across the cosmos before crashing in Nagrand, where the darkened naaru K’ure drew ancestral orc spirits to the “Mountain of Spirits.”': 'Trasportò il Profeta Velen e i Draenei in fuga da Argus attraverso il cosmo prima di precipitare a Nagrand, dove il naaru oscurato K’ure attirò gli spiriti ancestrali degli Orchi verso la «Montagna degli Spiriti».',
+    'The Xenedar': 'La Xenedar',
+    'Army of the Light Flagship': 'Ammiraglia dell’Armata della Luce',
+    'Krokuun · Argus': 'Krokuun · Argus',
+    'Visit Krokuun': 'Visita Krokuun',
+    'Flagship of High Exarch Turalyon, Alleria Windrunner, and the Army of the Light, brought down over Krokuun by Burning Legion artillery during the final assault on Argus.': 'Ammiraglia dell’Alto Esarca Turalyon, di Alleria Ventolesto e dell’Armata della Luce, abbattuta sopra Krokuun dall’artiglieria della Legione Infuocata durante l’assalto finale ad Argus.',
+    'The Exodar': 'L’Exodar',
+    'Tempest Keep Wing (Living Quarters)': 'Ala di Forte Tempesta (alloggi)',
+    'Azuremyst Isle · Kalimdor': 'Isola Brumazzurra · Kalimdor',
+    'Visit Azuremyst Isle': 'Visita Isola Brumazzurra',
+    'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Ala satellite staccata da Forte Tempesta e conquistata dal Profeta Velen e dai Draenei per sfuggire agli Elfi del Sangue di Kael’thas, precipitata sull’Isola Brumazzurra con i suoi quartieri cristallini del Commercio, della Luce, dello Sciamanesimo e un museo di demoni.',
     countLabel: (n, total) => `Collezioni, ${n} su ${total} registrati`,
     clueFor: (n, tier) => tier ? `Mostra indizio per l’avvistamento ${n} (${tier})` : `Mostra indizio per l’avvistamento ${n}`,
     openIn: name => `Apri ${name} nelle Collezioni`,
@@ -195,6 +298,10 @@ const bookIcon = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="t
 
 const awardIcon = `<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="32" stroke-width="1" stroke-dasharray="2 6"/><ellipse cx="50" cy="50" rx="48" ry="16" transform="rotate(-30 50 50)" stroke-width="1.3"/><ellipse cx="50" cy="50" rx="48" ry="16" transform="rotate(30 50 50)" stroke-width="1.3"/><path d="M50 23l6 21 21 6-21 6-6 21-6-21-21-6 21-6 6-21Z" stroke-width="2"/><path d="M50 40v20m-10-10h20" stroke-width="1.2"/></svg>`;
 
+const lockIcon = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.2" fill="currentColor"/></svg>`;
+
+const vesselIcon = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 16 9l5 3-5 3-4 7-4-7-5-3 5-3 4-7Z"/><circle cx="12" cy="12" r="2.2"/></svg>`;
+
 function artwork(entry, defer = false) {
   const art = document.createElement('span');
   art.className = 'collection-art';
@@ -212,7 +319,7 @@ function artwork(entry, defer = false) {
 }
 
 export function createCollectionBook({
-  entries, getProgress, playSound, getClue, nextSighting, openHunt, openAchievements, restart, undoRestart, canUndoRestart,
+  entries, getProgress, playSound, getClue, nextSighting, openHunt, openAchievements, navigateRoute, restart, undoRestart, canUndoRestart,
   getSoundEnabled = () => true, setSoundEnabled = () => {},
 }) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -240,7 +347,7 @@ export function createCollectionBook({
       </div>
       <div id="collection-rules" class="collection-rules" hidden>
         <h3>${label('Hunt rules')}</h3>
-        <p>${label('Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while Uluu and The Vindicaar stay in their fixed places.')}</p>
+        <p>${label('Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels—Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep—hold their canonical posts.')}</p>
         <p>${label('Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.')}</p>
       </div>
     </header>
@@ -260,10 +367,25 @@ export function createCollectionBook({
           <p class="collection-category"></p>
           <h3 id="collection-detail-title"></h3>
           <p class="collection-description"></p>
+          <div class="collection-landmark" hidden></div>
         </div>
       </section>
       <ul class="collection-slots" aria-label="${label('Collection sightings')}"></ul>
     </div>
+    <section class="collection-fallen" aria-labelledby="collection-fallen-title">
+      <header class="collection-fallen-head">
+        <p class="collection-fallen-kicker">${label('Crashed Dimensional Ships · Codex Reward')}</p>
+        <h3 id="collection-fallen-title">${label('Fallen Vessels of the Light')}</h3>
+      </header>
+      <div class="collection-fallen-locked">
+        <span class="collection-fallen-lock">${lockIcon}</span>
+        <div>
+          <p class="collection-fallen-locked-title">${label('Archive locked')}</p>
+          <p class="collection-fallen-locked-copy">${label('Discover all sightings in the hunt to unlock the archived records of the three fallen Draenei vessels: The Genedar, The Xenedar, and The Exodar.')}</p>
+        </div>
+      </div>
+      <div class="collection-fallen-grid" hidden></div>
+    </section>
     <footer class="collection-footer">
       <button class="collection-button collection-next-clue" type="button">${label('Show next clue')}</button>
       <button class="collection-button collection-achievements" type="button" ${openAchievements ? '' : 'hidden'}>${label('Achievements')}</button>
@@ -295,6 +417,9 @@ export function createCollectionBook({
   const detailTitle = dialog.querySelector('#collection-detail-title');
   const category = dialog.querySelector('.collection-category');
   const description = dialog.querySelector('.collection-description');
+  const landmarkBox = dialog.querySelector('.collection-landmark');
+  const fallenLocked = dialog.querySelector('.collection-fallen-locked');
+  const fallenGrid = dialog.querySelector('.collection-fallen-grid');
   const nextClue = dialog.querySelector('.collection-next-clue');
   const rules = dialog.querySelector('#collection-rules');
   const rulesToggle = dialog.querySelector('.collection-rules-toggle');
@@ -360,6 +485,61 @@ export function createCollectionBook({
     tiles.set(entry.id, { tile, tierBadge, caption });
   }
 
+  function jumpToRoute(route) {
+    if (!route || !navigateRoute) return;
+    hideToast();
+    if (dialog.open) {
+      continuing = true;
+      opener = undefined;
+      dialog.close();
+    }
+    navigateRoute(route);
+  }
+
+  function renderFallenVessels(locale) {
+    fallenGrid.replaceChildren();
+    for (const vessel of fallenVessels) {
+      const card = document.createElement('article');
+      card.className = 'collection-fallen-card';
+      card.dataset.vessel = vessel.id;
+      card.style.setProperty('--vessel-accent', vessel.accent);
+
+      const header = document.createElement('div');
+      header.className = 'collection-fallen-card-head';
+      const icon = document.createElement('span');
+      icon.className = 'collection-fallen-icon';
+      icon.innerHTML = vesselIcon;
+      const heading = document.createElement('div');
+      const role = document.createElement('p');
+      role.className = 'collection-fallen-role';
+      role.textContent = label(vessel.role, locale);
+      const title = document.createElement('h4');
+      title.textContent = label(vessel.name, locale);
+      const loc = document.createElement('p');
+      loc.className = 'collection-fallen-location';
+      loc.textContent = label(vessel.location, locale);
+      heading.append(role, title, loc);
+      header.append(icon, heading);
+
+      const summary = document.createElement('p');
+      summary.className = 'collection-fallen-summary';
+      summary.textContent = label(vessel.summary, locale);
+
+      card.append(header, summary);
+
+      if (navigateRoute && vessel.route) {
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.className = 'collection-button collection-fallen-jump';
+        jump.textContent = `${label(vessel.jumpLabel, locale)} →`;
+        jump.addEventListener('click', () => jumpToRoute(vessel.route));
+        card.append(jump);
+      }
+
+      fallenGrid.append(card);
+    }
+  }
+
   function select(id, collected = new Set(getProgress())) {
     selected = id;
     const locale = getLocale();
@@ -382,6 +562,60 @@ export function createCollectionBook({
     category.textContent = known?.category ? label(known.category, locale) : '';
     detailTitle.textContent = known?.name ? label(known.name, locale) : label(entry ? 'Undiscovered sighting' : 'Clues', locale);
     description.textContent = known?.description ? label(known.description, locale) : (entry ? label(getClue(id), locale) : label('Select a silhouette for a clue.', locale));
+
+    landmarkBox.replaceChildren();
+    const landmark = known?.landmark;
+    landmarkBox.hidden = !landmark;
+    if (landmark) {
+      const specs = document.createElement('dl');
+      specs.className = 'collection-landmark-specs';
+      if (landmark.purpose) {
+        const dt = document.createElement('dt');
+        dt.textContent = label('Purpose', locale);
+        const dd = document.createElement('dd');
+        dd.textContent = label(landmark.purpose, locale);
+        specs.append(dt, dd);
+      }
+      if (landmark.bosses?.length) {
+        const dt = document.createElement('dt');
+        dt.textContent = label('Key figures & bosses', locale);
+        const dd = document.createElement('dd');
+        dd.textContent = landmark.bosses.map(name => label(name, locale)).join(' · ');
+        specs.append(dt, dd);
+      }
+      landmarkBox.append(specs);
+
+      const actions = document.createElement('div');
+      actions.className = 'collection-landmark-actions';
+      if (navigateRoute && landmark.zoneRoute) {
+        const explore = document.createElement('button');
+        explore.type = 'button';
+        explore.className = 'collection-button collection-landmark-jump';
+        explore.textContent = `${label('Explore', locale)} ${label(landmark.zoneLabel, locale)} →`;
+        explore.addEventListener('click', () => jumpToRoute(landmark.zoneRoute));
+        actions.append(explore);
+      }
+      if (landmark.wikiUrl) {
+        const wiki = document.createElement('a');
+        wiki.className = 'collection-landmark-link';
+        wiki.href = landmark.wikiUrl;
+        wiki.target = '_blank';
+        wiki.rel = 'noopener noreferrer';
+        wiki.textContent = `${label('Warcraft Wiki', locale)} ↗`;
+        actions.append(wiki);
+      }
+      if (landmark.wowheadUrl) {
+        const wowhead = document.createElement('a');
+        wowhead.className = 'collection-landmark-link';
+        wowhead.href = landmark.wowheadUrl;
+        wowhead.target = '_blank';
+        wowhead.rel = 'noopener noreferrer';
+        wowhead.textContent = `${label('Wowhead', locale)} ↗`;
+        actions.append(wowhead);
+      }
+      if (actions.childElementCount) landmarkBox.append(actions);
+    }
+
     for (const [tileId, { tile }] of tiles) tile.setAttribute('aria-pressed', String(tileId === id));
   }
 
@@ -434,6 +668,9 @@ export function createCollectionBook({
     soundButton.title = label(soundEnabled ? 'Sound on' : 'Sound off', locale);
     sourceLink.hidden = !complete;
     achievement.hidden = !complete;
+    fallenLocked.hidden = complete;
+    fallenGrid.hidden = !complete;
+    if (complete && !fallenGrid.hasChildNodes()) renderFallenVessels(locale);
   }
 
   function hideToast() {

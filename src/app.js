@@ -1056,6 +1056,9 @@ const celestialSightings = createCelestialSightings({
   openAchievements() {
     achievementsUI?.open(undefined, 'starships-keeper');
   },
+  navigateRoute(route) {
+    followPath(route, state.worlds);
+  },
 });
 celestialSightings.setSuppressed(Boolean(state.cinematic || state.audioTour?.tour));
 achievementsProgress.syncSightings(celestialSightings.found, { silent: true });

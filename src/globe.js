@@ -19,10 +19,10 @@ import { huntAvailable, sightingRegionAnchor } from './celestial-sightings.js';
 import { createSightingMarkers } from './celestial-sightings-markers.js';
 import { createLegionInvasionPicker } from './legion-invasions.js';
 import { maskRegion } from './region-mask.js';
-import { restoreMidnightNorthernCoast } from './midnight-surface.js';
 import { clipRetailContinent, retailSurfaceRegions } from './retail-continent-coasts.js';
 import { overviewTitleRepair, retailDetailReveal, retailOverviewPaint, retailRegionOverview } from './retail-overview.js';
 import { clipDraenorArtwork, draenorOceanTint } from './draenor-layout.js';
+import { clipNazjatarArtwork } from './nazjatar-layout.js';
 import { isleOfDornOverview, clipIsleOfDorn, clipIsleOfDornDetail, clipKhazDepth, clipSirenIsleDetail, dornCutawayReveal, isDornSurface, isSirenIsleSurface, khazDepthZones, khazDetailReveal, sirenIsleSurfaceBounds } from './retail-dorn-surface.js';
 import { containsMaelstromRift, goblinSurfaceLayers, isMaelstromSurface, maelstromDetailLayers, maelstromHallLayer, maelstromZoom } from './retail-maelstrom.js';
 import { clipVashjirArtwork } from './vashjir-layout.js';
@@ -32,7 +32,7 @@ import { paintedOcean } from './ocean-texture.js';
 import { composeZoneMosaics, nearbyZones, paintCityOverlay, zoneMosaic } from './zone-mosaic.js';
 import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativePatchDensity, nativeViewport } from './retail-native-detail.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
-import { earlierBrokenIsles, removeArgusFromPlate, softenOffworldChart } from './offworld-chart.js';
+import { softenOffworldChart } from './offworld-chart.js';
 import { constrainFlatFocus, createFlatMap, flatMapDensity, flatMapExtent, projectFlat, unprojectFlat } from './flat-map.js';
 import { clipMapFragments } from './worlds-fragments.js';
 import { prepareMidnightChart } from './midnight-offworld.js';
@@ -239,10 +239,23 @@ function seaIslandMarker(island, project, width, height, scale, layout, edit) {
     const outline = island.coast
       ? `<path d="${island.coast}" clip-rule="evenodd" transform="scale(${1 / artWidth} ${1 / artHeight})"/>`
       : [island.shore, ...(island.islets || [])].map(ring => `<polygon points="${ring.map(point => point.join(',')).join(' ')}"/>`).join('');
-    art = `<g aria-hidden="true" data-island-art transform="${position.art}">
-      <defs><clipPath id="shore-${island.id}">${outline}</clipPath></defs>
-      <image href="${island.image}" x="0" y="0" width="1" height="1" clip-path="url(#shore-${island.id})" preserveAspectRatio="none"/>
-    </g>`;
+    if (island.id === 'nazjatar') {
+      art = `<g aria-hidden="true" data-island-art transform="${position.art}">
+        <defs>
+          <filter id="blur-${island.id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.022"/></filter>
+          <mask id="shore-${island.id}" maskContentUnits="objectBoundingBox">
+            <g fill="#fff" stroke="#fff" stroke-width="0.032" stroke-linejoin="round" opacity="0.82" filter="url(#blur-${island.id})">${outline}</g>
+            <g fill="#fff">${outline}</g>
+          </mask>
+        </defs>
+        <image href="${island.image}" x="0" y="0" width="1" height="1" mask="url(#shore-${island.id})" preserveAspectRatio="none"/>
+      </g>`;
+    } else {
+      art = `<g aria-hidden="true" data-island-art transform="${position.art}">
+        <defs><clipPath id="shore-${island.id}">${outline}</clipPath></defs>
+        <image href="${island.image}" x="0" y="0" width="1" height="1" clip-path="url(#shore-${island.id})" preserveAspectRatio="none"/>
+      </g>`;
+    }
   }
   const handle = edit
     ? `class="layout-handle sea-island-marker" data-layout-region="${island.id}"${edit.dragging ? ' data-dragging' : ''}`
@@ -595,7 +608,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   argusChart.hidden = true;
   element.insertBefore(argusChart, overlay);
   const argusFormation = createArgusFormation(element, schedule);
-  const sightingMarkers = createSightingMarkers(element, { onCollect: (id, trigger) => sightings.collect(id, trigger) });
+  const sightingMarkers = createSightingMarkers(element, {
+    onCollect: (id, trigger) => sightings.collect(id, trigger),
+    onInspect: (sighting, trigger) => sightings.openBook(trigger, sighting.id),
+  });
   sightings.subscribe(schedule);
   const invasionPicker = createLegionInvasionPicker(element);
   const netherWorlds = createUnknownNetherBodies(element);
@@ -962,15 +978,49 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       !reducedMotion.matches && !document.hidden, center, radius, view);
     const canShowShip = Boolean(region && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.audioTour?.tour && !sightings?.suppressed && !state.zone && !state.city &&
       !element.inert && !element.hasAttribute('data-handoff'));
-    const ship = canShowShip ? sightings.shipAt(state.region) : undefined;
-    if (ship) {
-      const limb = [center[0] + radius * .59, center[1] - radius * .79];
-      const [x, y, depth] = plane && flatSurface ? project(...chartPoint(flatMapExtent(region), .72, -.04)) : [];
-      sightingMarkers.update({
-        sighting: ship, anchor: sightingRegionAnchor(state.region), position: depth > 0 ? [x, y] : limb,
-        width, height, size: Math.min(width, height) * .13, visible: true,
-      });
-    } else sightingMarkers.update({ width, height, visible: canShowShip });
+    const markers = [];
+    if (canShowShip) {
+      const anchor = sightingRegionAnchor(state.region);
+      const fixedShips = sightings.fixedAt?.(state.region) || [];
+      for (const { sighting, collected } of fixedShips) {
+        const formation = sighting.formation;
+        if (!formation) continue;
+        let position;
+        if (plane && flatSurface) {
+          const [fx, fy, depth] = project(...chartPoint(regionChart(region), ...formation.uv));
+          if (depth > 0) position = [fx, fy];
+        }
+        if (!position) continue;
+        const vesselSize = Math.min(width, height) * .092 * (formation.scale || 1) * Math.pow(Math.max(.6, view.scale), .45);
+        markers.push({
+          sighting,
+          anchor,
+          position,
+          size: vesselSize,
+          collected,
+          persistent: true,
+          clampToViewport: false,
+          delay: formation.delay || 0,
+        });
+      }
+      const ship = sightings.shipAt(state.region);
+      if (ship) {
+        const limb = [center[0] + radius * .59, center[1] - radius * .79];
+        const randomUv = state.region === 'outland' ? [.15, .17] : [.72, -.04];
+        const [x, y, depth] = plane && flatSurface ? project(...chartPoint(flatMapExtent(region), ...randomUv)) : [];
+        markers.push({
+          sighting: ship,
+          anchor,
+          position: depth > 0 ? [x, y] : limb,
+          size: Math.min(width, height) * .13,
+          collected: false,
+          persistent: false,
+          clampToViewport: true,
+          delay: 0,
+        });
+      }
+    }
+    sightingMarkers.update({ markers, width, height, visible: canShowShip });
     const cityMix = !plane && !brokenWorld ? cityFadeStep(now) : 0;
     const cityFading = Boolean(!plane && !brokenWorld && cityFade && cityFade.alpha !== cityFade.targetAlpha);
     const chartMotion = flatSurface?.animated && !reducedMotion.matches && !document.hidden;
@@ -1039,19 +1089,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     const key = [catalog.id, region.id, region.image || '', region.maskProfile || '', region.midnightNorth ? 'mn' : ''].join('|');
     if (!regionalLayers.has(key)) {
-      const earlier = region.id === 'broken-isles'
-        ? imageAt(`/published-map?source=${encodeURIComponent(earlierBrokenIsles)}`).catch(() => null)
-        : Promise.resolve(null);
       const repair = continentTitleRepair(catalog.id, region.id, region.titleRepairProfile);
       const repairImage = repair ? imageAt(repair).catch(() => null) : Promise.resolve(null);
-      const layer = Promise.all([imageAt(region.image), earlier, repairImage]).then(([image, oldPlate, titleRepair]) => {
+      const layer = Promise.all([imageAt(region.image), repairImage]).then(([image, titleRepair]) => {
         let artwork = image;
-        if (region.id === 'broken-isles') {
-          artwork = clipRetailContinent(removeArgusFromPlate(image, oldPlate), region.id);
-        }
-        else if (region.id === 'dragon-isles') artwork = clipDragonIslesSurface(image);
+        if (region.id === 'dragon-isles') artwork = clipDragonIslesSurface(image);
         else if (region.id === 'draenor') artwork = clipDraenorArtwork(image);
         else if (region.id === 'vashjir') artwork = clipVashjirArtwork(image);
+        else if (region.id === 'nazjatar') artwork = clipNazjatarArtwork(image);
         else if (catalog.id === 'retail' && retailSurfaceRegions.includes(region.id)) artwork = clipRetailContinent(image, region.id);
         else if (region.chartSize) artwork = prepareMidnightChart(image, region.id);
         else if (region.id === 'telogrus-rift') artwork = clipRealmArtwork(image, region.id);
@@ -1064,7 +1109,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
               [(x - activeFrame[0]) / activeFrame[2], (y - activeFrame[1]) / activeFrame[3]])));
           let plate = image;
           if (titleRepair && catalog.id === 'retail') {
-            // Retail's pigment mask needs the land and water beneath the title.
+            // TBC/Wrath pigment masks need the land and water beneath the title.
             plate = document.createElement('canvas');
             plate.width = image.naturalWidth;
             plate.height = image.naturalHeight;
@@ -1072,7 +1117,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             applyContinentTitleRepair(plate, titleRepair);
           }
           artwork = maskRegion(plate, region, catalog.id, landRings);
-          if (catalog.id === 'retail' && region.id === 'eastern-kingdoms' && region.midnightNorth) restoreMidnightNorthernCoast(artwork, image);
           if (titleRepair && catalog.id !== 'retail') applyContinentTitleRepair(artwork, titleRepair);
         }
         const verifiedCoast = catalog.id !== 'retail' ||

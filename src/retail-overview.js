@@ -5,16 +5,8 @@ export const retailDetailReveal = [1.10, 1.30];
 // counterpart on the 1500 × 1000 world chart. The world cartographer
 // simplified some land shapes. Keep the province shoreline as the mask
 // at both scales and transfer only the original world chart's land paint.
+// Northrend and Pandaria now use clean textless AdventureMap plates directly.
 const registrations = {
-  northrend: {
-    province: [78, 4, 896, 642], world: [594, 42, 890, 265],
-    landmarks: [
-      [474, 25, 736, 47], [121, 387, 609, 172], [204, 489, 629, 202],
-      [351, 196, 701, 102], [598, 58, 779, 60], [815, 211, 852, 103],
-      [547, 453, 770, 187], [793, 460, 860, 205], [886, 552, 882, 222],
-      [818, 619, 854, 251],
-    ],
-  },
   'dragon-isles': {
     province: [138, 24, 772, 594], world: [1038, 104, 1240, 304],
     landmarks: [
@@ -22,15 +14,6 @@ const registrations = {
       [403, 236, 1118, 174], [197, 329, 1049, 221], [180, 436, 1054, 241],
       [423, 385, 1114, 239], [734, 348, 1229, 222], [682, 495, 1207, 268],
       [527, 554, 1151, 287],
-    ],
-  },
-  pandaria: {
-    province: [165, 18, 973, 643], world: [596, 699, 873, 914],
-    landmarks: [
-      [213, 74, 617, 714], [505, 40, 720, 708], [216, 181, 622, 758],
-      [192, 263, 613, 781], [242, 266, 638, 784], [467, 166, 712, 758],
-      [643, 238, 768, 779], [755, 347, 801, 802],
-      [282, 548, 642, 874], [533, 633, 728, 904], [927, 477, 858, 856],
     ],
   },
 };

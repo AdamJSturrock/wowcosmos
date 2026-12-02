@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clueForSighting, createSightingsProgress, huntAvailable, sightingRegionAnchor, sightingsKey } from '../src/celestial-sightings.js';
 import {
+  fallenVessels,
+  fixedSightingsForAnchor,
   sightings,
   sightingAnchorClues,
   sightingAnchorDifficulty,
@@ -9,6 +11,10 @@ import {
   sightingAnchorTiers,
   sightingDifficulties,
 } from '../src/celestial-sightings-data.js';
+import { createSightingMarkers } from '../src/celestial-sightings-markers.js';
+import { isFallenVesselsUnlocked } from '../src/collection-book.js';
+import { mapFragments } from '../src/worlds-fragments.js';
+import { socialDestination } from '../src/social-catalog.js';
 import { azerothSunEntry, cometSkyEntries, titanDistantEntries, titanEntries } from '../src/celestial-catalog.js';
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { distantWorldPlacements } from '../src/distant-world-placements.js';
@@ -66,13 +72,13 @@ const visibleRetailBodies = new Set([
   'blue-child',
 ]);
 
-test('eight ships get tiered unique eligible anchors (3 easy, 2 medium, 3 hard) and Uluu/Vindicaar stay fixed special', () => {
+test('eight ships get tiered unique eligible anchors (3 easy, 2 medium, 3 hard) and eight fixed special sightings stay anchored', () => {
   const counts = { easy: 0, medium: 0, hard: 0, special: 0 };
   for (const sighting of sightings) {
     assert.ok(sightingDifficulties[sighting.difficulty], sighting.id);
     counts[sighting.difficulty]++;
   }
-  assert.deepEqual(counts, { easy: 3, medium: 2, hard: 3, special: 2 });
+  assert.deepEqual(counts, { easy: 3, medium: 2, hard: 3, special: 8 });
 
   const uluu = sightings.find(entry => entry.id === 'uluu');
   const vindicaar = sightings.find(entry => entry.id === 'vindicaar');
@@ -98,8 +104,9 @@ test('eight ships get tiered unique eligible anchors (3 easy, 2 medium, 3 hard) 
 
   for (const anchor of sightingAnchors) {
     assert.ok(visibleRetailBodies.has(anchor), `anchor visible in Great Dark Beyond: ${anchor}`);
-    assert.ok(!['azeroth', 'argus'].includes(anchor), anchor);
+    assert.ok(!['azeroth', 'argus', 'netherlight-temple'].includes(anchor), anchor);
   }
+  assert.equal(sightingAnchorTiers.medium['netherlight-temple'], undefined);
   assert.equal(sightingRegionAnchor('emerald-dream-echo'), 'emerald-dream');
   assert.equal(sightingRegionAnchor('vortex-pinnacle'), 'skywall');
   assert.equal(sightingRegionAnchor('throne-of-the-four-winds'), 'skywall');
@@ -107,6 +114,8 @@ test('eight ships get tiered unique eligible anchors (3 easy, 2 medium, 3 hard) 
   assert.equal(sightingRegionAnchor('outland'), 'outland');
   assert.equal(first.placements.uluu, undefined);
   assert.equal(first.placements.vindicaar, undefined);
+  assert.equal(first.placements['tempest-eye'], undefined);
+  assert.equal(first.placements.aurobos, undefined);
 });
 
 test('the next ship’s lore question follows its saved hiding place across all tiers', () => {
@@ -142,9 +151,9 @@ test('first and final discoveries fire once and other tabs see the saved collect
   assert.deepEqual(second.collect('vindicaar'), { first: false, complete: false });
   first.refresh();
   assert.deepEqual(first.found, ['uluu', 'vindicaar']);
-  const ships = sightings.filter(sighting => !sighting.anchor);
-  for (const [index, { id }] of ships.entries()) {
-    assert.deepEqual(first.collect(id), { first: false, complete: index === ships.length - 1 });
+  const remaining = sightings.filter(({ id }) => id !== 'uluu' && id !== 'vindicaar');
+  for (const [index, { id }] of remaining.entries()) {
+    assert.deepEqual(first.collect(id), { first: false, complete: index === remaining.length - 1 });
     assert.equal(first.collect(id), null);
   }
   const reload = createSightingsProgress({ storage });
@@ -227,4 +236,214 @@ test('v3 tiered hunt wipes legacy v1 and v2 progress cleanly instead of migratin
   assert.equal(storage.getItem('wowcosmos-sightings-v1'), null);
   assert.equal(storage.getItem('wowcosmos-sightings-v2'), null);
   assert.equal(Object.keys(hunt.placements).length, 8);
+});
+
+test('Outland rock slab fragments exclude Tempest Keep while keeping Netherstorm landmass intact', () => {
+  const outland = mapFragments.outland;
+  assert.ok(outland.paths.length >= 30);
+  // Netherstorm main floating landmass stays intact at index 1
+  assert.match(outland.paths[1], /^M510\.7 89L/);
+
+  for (const [index, path] of outland.paths.entries()) {
+    const nums = [...path.matchAll(/-?\d+(?:\.\d+)?/g)].map(m => Number(m[0]));
+    const xs = nums.filter((_, i) => i % 2 === 0);
+    const ys = nums.filter((_, i) => i % 2 === 1);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const inTempestKeepBox = minX >= 688 && maxX <= 725 && minY >= 145 && maxY <= 195;
+    assert.equal(inTempestKeepBox, false, `Outland path ${index} overlaps removed Tempest Keep region`);
+  }
+});
+
+test('Tempest Keep four vessels, Aurobos, and The Fel Hammer are fixed special sightings with valid formations, lore, and backward-compatible saves', () => {
+  const expected = [
+    ['tempest-eye', 'outland', 'burning-crusade', 'sighting-tempest-eye.webp'],
+    ['arcatraz', 'outland', 'burning-crusade', 'sighting-arcatraz.webp'],
+    ['mechanar', 'outland', 'burning-crusade', 'sighting-mechanar.webp'],
+    ['botanica', 'outland', 'burning-crusade', 'sighting-botanica.webp'],
+    ['aurobos', 'netherlight-temple', 'legion', 'sighting-aurobos.webp'],
+    ['fel-hammer', 'mardum', 'legion', 'sighting-fel-hammer.webp'],
+  ];
+
+  for (const [id, anchor, era, sprite] of expected) {
+    const entry = sightings.find(item => item.id === id);
+    assert.ok(entry, `missing sighting ${id}`);
+    assert.equal(entry.difficulty, 'special', id);
+    assert.equal(entry.anchor, anchor, id);
+    assert.equal(entry.era, era, id);
+    assert.equal(entry.persistent, true, id);
+    assert.ok(entry.art.endsWith(sprite), `${id} art ends with ${sprite}`);
+    assert.ok(entry.formation?.uv?.length === 2, id);
+    assert.ok(entry.landmark?.purpose && entry.landmark?.bosses?.length >= 3, id);
+    assert.ok(entry.landmark?.wikiUrl?.startsWith('https://'), id);
+    assert.ok(entry.landmark?.wowheadUrl?.startsWith('https://'), id);
+    assert.equal(socialDestination(entry.landmark.zoneRoute).hash, entry.landmark.zoneRoute, id);
+    for (const locale of NON_DEFAULT_LOCALES) {
+      assert.notEqual(tr(entry.clue, locale), entry.clue, `${locale} translates clue for ${id}`);
+      assert.notEqual(tr(entry.description, locale), entry.description, `${locale} translates description for ${id}`);
+    }
+  }
+
+  // Verify all 4 Tempest Keep vessels have distinct non-overlapping orbital positions east of Netherstorm
+  const tkShips = fixedSightingsForAnchor('outland');
+  assert.deepEqual(tkShips.map(s => s.id), ['tempest-eye', 'arcatraz', 'mechanar', 'botanica']);
+  for (let i = 0; i < tkShips.length; i++) {
+    for (let j = i + 1; j < tkShips.length; j++) {
+      const [u1, v1] = tkShips[i].formation.uv;
+      const [u2, v2] = tkShips[j].formation.uv;
+      const dist = Math.hypot((u1 - u2) * 1024, (v1 - v2) * 683);
+      assert.ok(dist >= 50, `${tkShips[i].id} and ${tkShips[j].id} too close (${dist.toFixed(1)}px)`);
+    }
+  }
+
+  const aurobosList = fixedSightingsForAnchor('netherlight-temple');
+  assert.deepEqual(aurobosList.map(s => s.id), ['aurobos']);
+
+  const felHammerList = fixedSightingsForAnchor('mardum');
+  assert.deepEqual(felHammerList.map(s => s.id), ['fel-hammer']);
+  assert.equal(Object.hasOwn(sightingAnchorTiers.medium, 'mardum'), false);
+
+  // Existing v3 save with a legacy medium ship placed on netherlight-temple preserves `found` and re-rolls placements cleanly
+  const storage = browserStorage();
+  const legacyPlacements = buildValidPlacements();
+  legacyPlacements['legions-bane'] = 'netherlight-temple';
+  storage.setItem(sightingsKey, JSON.stringify({
+    placements: legacyPlacements,
+    found: ['uluu', 'vindicaar', 'exiles-hope'],
+    revision: 2,
+    previous: [],
+  }));
+  const migrated = createSightingsProgress({ storage });
+  assert.deepEqual(migrated.found, ['uluu', 'vindicaar', 'exiles-hope']);
+  assert.notEqual(migrated.placements['legions-bane'], 'netherlight-temple');
+  assert.equal(sightingAnchorDifficulty[migrated.placements['legions-bane']], 'medium');
+});
+
+test('Fallen Vessels of the Light codex defines Genedar, Xenedar, and Exodar and unlocks only when all sightings are found', () => {
+  assert.deepEqual(fallenVessels.map(v => v.id), ['genedar', 'xenedar', 'exodar']);
+  for (const vessel of fallenVessels) {
+    assert.ok(vessel.name && vessel.role && vessel.location && vessel.summary && vessel.jumpLabel, vessel.id);
+    const dest = socialDestination(vessel.route);
+    assert.equal(dest.hash, vessel.route, `route resolves for ${vessel.id}`);
+  }
+  assert.equal(isFallenVesselsUnlocked([], sightings), false);
+  assert.equal(isFallenVesselsUnlocked(sightings.slice(0, 10).map(s => s.id), sightings), false);
+  assert.equal(isFallenVesselsUnlocked(sightings.slice(0, sightings.length - 1).map(s => s.id), sightings), false);
+  assert.equal(isFallenVesselsUnlocked(sightings.map(s => s.id), sightings), true);
+});
+
+test('createSightingMarkers renders multiple Outland vessels simultaneously and handles persistent vs transient clicks', () => {
+  const prevDocument = globalThis.document;
+  const createMockElement = tag => {
+    const attrs = new Map();
+    const props = new Map();
+    const listeners = new Map();
+    const children = [];
+    return {
+      tagName: tag.toUpperCase(),
+      className: '',
+      hidden: false,
+      title: '',
+      alt: '',
+      src: '',
+      textContent: '',
+      dataset: {},
+      children,
+      style: {
+        setProperty: (k, v) => props.set(k, v),
+        getPropertyValue: k => props.get(k) || '',
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: k => attrs.get(k) ?? null,
+      toggleAttribute: (k, force) => {
+        const next = force === undefined ? !attrs.has(k) : Boolean(force);
+        if (next) attrs.set(k, '');
+        else attrs.delete(k);
+        return next;
+      },
+      hasAttribute: k => attrs.has(k),
+      append: (...nodes) => children.push(...nodes),
+      remove: () => {},
+      addEventListener: (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      dispatch(type) {
+        const event = { stopPropagation() {} };
+        for (const fn of listeners.get(type) || []) fn(event);
+      },
+      focus() {},
+    };
+  };
+
+  globalThis.document = { createElement: createMockElement, activeElement: null };
+  try {
+    const root = createMockElement('div');
+    const collected = new Set();
+    const inspected = [];
+    const markersApi = createSightingMarkers(root, {
+      onCollect: id => {
+        if (collected.has(id)) return false;
+        collected.add(id);
+        return true;
+      },
+      onInspect: sighting => inspected.push(sighting.id),
+    });
+
+    const tkShips = fixedSightingsForAnchor('outland');
+    const randomEasy = sightings.find(s => s.id === 'exiles-hope');
+    markersApi.update({
+      visible: true,
+      width: 1280,
+      height: 800,
+      markers: [
+        ...tkShips.map((sighting, i) => ({
+          sighting,
+          anchor: 'outland',
+          position: [720 + i * 30, 140 + i * 25],
+          size: 64,
+          collected: false,
+          persistent: true,
+          clampToViewport: false,
+          delay: sighting.formation.delay,
+        })),
+        {
+          sighting: randomEasy,
+          anchor: 'outland',
+          position: [260, 180],
+          size: 72,
+          collected: false,
+          persistent: false,
+          clampToViewport: true,
+        },
+      ],
+    });
+
+    const rendered = markersApi.layer.children.filter(node => node.className === 'celestial-sighting-marker');
+    assert.equal(rendered.length, 5);
+    assert.ok(rendered.every(btn => btn.hidden === false));
+
+    // Clicking an uncollected persistent Tempest Keep vessel collects it AND keeps it visible
+    const eyeBtn = rendered.find(btn => btn.dataset.sighting === 'tempest-eye');
+    assert.equal(eyeBtn.hasAttribute('data-uncollected'), true);
+    eyeBtn.dispatch('click');
+    assert.equal(collected.has('tempest-eye'), true);
+    assert.equal(eyeBtn.hidden, false);
+    assert.equal(eyeBtn.hasAttribute('data-collected'), true);
+    assert.equal(eyeBtn.hasAttribute('data-uncollected'), false);
+
+    // Clicking it again opens its Vessel & Instance info card via onInspect
+    eyeBtn.dispatch('click');
+    assert.deepEqual(inspected, ['tempest-eye']);
+
+    // Clicking the non-persistent random Easy ship collects and hides it
+    const easyBtn = rendered.find(btn => btn.dataset.sighting === 'exiles-hope');
+    easyBtn.dispatch('click');
+    assert.equal(collected.has('exiles-hope'), true);
+    assert.equal(easyBtn.hidden, true);
+  } finally {
+    globalThis.document = prevDocument;
+  }
 });

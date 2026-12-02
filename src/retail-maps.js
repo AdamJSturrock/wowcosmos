@@ -14,21 +14,36 @@ const mapHub = 'https://gearhunter.net';
 const mapHubSource = mapHub + '/api/maphub-explorer.php';
 const zoneArt = mapHub + '/assets/maps/zones/';
 const wowheadMap = id => `https://wow.zamimg.com/images/wow/maps/enus/original/${id}.jpg`;
+const adventureMap = file => new URL(`./${file}`, import.meta.url).href;
+const wikiAdventureArt = file => `https://warcraft.wiki.gg/wiki/File:${file}`;
+
+const adventureMapSources = {
+  kalimdor: wikiAdventureArt('AdventureMap-KalimdorDetail.jpg'),
+  'eastern-kingdoms': wikiAdventureArt('AdventureMap-EasternKingdomsDetail.jpg'),
+  northrend: wikiAdventureArt('AdventureMap-NorthrendDetail.jpg'),
+  pandaria: wikiAdventureArt('AdventureMap-PandariaDetail.jpg'),
+  'broken-isles': wikiAdventureArt('AdventureMap-BrokenIslesDetail.jpg'),
+  'kul-tiras': wikiAdventureArt('AdventureMap-KulTirasDetail.jpg'),
+  zandalar: wikiAdventureArt('AdventureMap-ZandalarDetail.jpg'),
+  outland: wikiAdventureArt('AdventureMap-OutlandDetail.jpg'),
+  draenor: wikiAdventureArt('AdventureMap-DraenorDetail.jpg'),
+  argus: wikiAdventureArt('AdventureMap-ArgusDetail.jpg'),
+};
 
 const regions = [
-  ["kalimdor", "Kalimdor", "Western Azeroth", [.181, .56], [.050, .302, .292, .813], -6],
+  ["kalimdor", "Kalimdor", "Western Azeroth", [.181, .56], [.050, .302, .292, .813], adventureMap('adventure-kalimdor.webp')],
   ["eastern-kingdoms", "Eastern Kingdoms", "Eastern Azeroth", [.881, .57], [.797, .302, .960, .788], retailEasternKingdomsImage],
-  ["northrend", "Northrend", "The frozen north", [.499, .15], [.374, .030, .616, .285], -5],
-  ["pandaria", "Pandaria", "The southern continent", [.481, .819], [.381, .676, .585, .944], -7],
-  ["broken-isles", "Broken Isles", "East of the Maelstrom", [.587, .415], [.518, .297, .654, .527], -9],
-  ["kul-tiras", "Kul Tiras", "The Great Sea", [.715, .484], [.646, .387, .773, .576], -11],
-  ["zandalar", "Zandalar", "The South Seas", [.543, .628], [.488, .539, .594, .717], -10],
+  ["northrend", "Northrend", "The frozen north", [.499, .15], [.374, .030, .616, .285], adventureMap('adventure-northrend.webp')],
+  ["pandaria", "Pandaria", "The southern continent", [.481, .819], [.381, .676, .585, .944], adventureMap('adventure-pandaria.webp')],
+  ["broken-isles", "Broken Isles", "East of the Maelstrom", [.587, .415], [.518, .297, .654, .527], adventureMap('adventure-broken-isles.webp')],
+  ["kul-tiras", "Kul Tiras", "The Great Sea", [.715, .484], [.646, .387, .773, .576], adventureMap('adventure-kul-tiras.webp')],
+  ["zandalar", "Zandalar", "The South Seas", [.543, .628], [.488, .539, .594, .717], adventureMap('adventure-zandalar.webp')],
   ["dragon-isles", "Dragon Isles", "Northeastern Azeroth", [.765, .226], [.670, .080, .837, .328], -13],
   ["khaz-algar", "Khaz Algar", "Southwest of Pandaria", [.301, .847], [.181, .760, .374, .930], -14],
   ["quelthalas", "Quel'Thalas", "Northern Eastern Kingdoms · Midnight", [.909, .343], [.862, .303, .943, .467], -15],
-  ["outland", "Outland", "The shattered remains of Draenor", [.50, .50], [.08, .10, .92, .90], -2],
-  ["draenor", "Draenor", "An alternate timeline", [.50, .50], [.08, .10, .92, .90], -8],
-  ["argus", "Argus", "Homeworld of the eredar", [.50, .50], [.08, .10, .92, .90], "https://wow.zamimg.com/uploads/blog/images/25011-9-1-5-ptr.jpg"],
+  ["outland", "Outland", "The shattered remains of Draenor", [.50, .50], [.08, .10, .92, .90], adventureMap('adventure-outland.webp')],
+  ["draenor", "Draenor", "An alternate timeline", [.50, .50], [.08, .10, .92, .90], adventureMap('adventure-draenor.webp')],
+  ["argus", "Argus", "Homeworld of the eredar", [.50, .50], [.08, .10, .92, .90], adventureMap('adventure-argus.webp')],
   ["mardum", "Mardum", "The Shattered Abyss · Twisting Nether", [.50, .50], [.08, .08, .94, .96], 7705],
   ["niskara", "Niskara", "Legion prison world · Twisting Nether", [.50, .50], [.08, .08, .86, .98],
     new URL('./niskara-map.webp', import.meta.url).href],
@@ -38,7 +53,7 @@ const offworld = new Set(['outland', 'draenor', 'argus', 'mardum', 'niskara']);
 
 export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, asset]) => {
   const image = typeof asset === 'number' ? wowheadMap(asset) : asset;
-  const art = id === 'niskara' ? 'https://www.wowhead.com/quest=43394/crossing-legion-lines' : image;
+  const art = adventureMapSources[id] || (id === 'niskara' ? 'https://www.wowhead.com/quest=43394/crossing-legion-lines' : image);
   return { id, name, subtitle, anchor, bounds, image, art, world: offworld.has(id) ? id : 'azeroth',
     surface: id === 'khaz-algar' ? isleOfDornSurface : undefined,
     ...(id === 'eastern-kingdoms' ? { midnightNorth: true } : {}),

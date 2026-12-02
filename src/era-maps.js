@@ -45,7 +45,8 @@ export const phasedZoneArt = {
   },
 };
 
-export const preMidnightEasternKingdomsImage = wowhead('', -3);
+export const preMidnightEasternKingdomsImage = new URL('./adventure-eastern-kingdoms.webp', import.meta.url).href;
+const preMidnightEasternKingdomsArt = wikiSource('AdventureMap-EasternKingdomsDetail.jpg');
 export const tbcKalimdorImage = wowhead('tbc', -6);
 export const tbcEasternKingdomsImage = wowhead('tbc', -3);
 
@@ -331,7 +332,7 @@ export function catalogForExpansion(baseCatalog, expansion) {
         ...region,
         originalRegion: undefined,
         image: preMidnightEasternKingdomsImage,
-        art: preMidnightEasternKingdomsImage,
+        art: preMidnightEasternKingdomsArt,
         maskProfile: 'pre-midnight',
         titleRepairProfile: 'retail',
         midnightNorth: false,

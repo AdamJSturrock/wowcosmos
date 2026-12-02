@@ -13,7 +13,7 @@ export const expansions = [
   { id: 'mists', name: 'Mists of Pandaria', year: 2012, regions: ['pandaria'] },
   { id: 'warlords', name: 'Warlords of Draenor', year: 2014, regions: ['draenor'] },
   { id: 'legion', name: 'Legion', year: 2016, regions: ['broken-isles', 'argus', 'mardum'] },
-  { id: 'battle-for-azeroth', name: 'Battle for Azeroth', year: 2018, regions: ['zandalar', 'kul-tiras'] },
+  { id: 'battle-for-azeroth', name: 'Battle for Azeroth', year: 2018, regions: ['zandalar', 'kul-tiras', 'nazjatar'] },
   { id: 'shadowlands', name: 'Shadowlands', year: 2020, regions: ['shadowlands'] },
   { id: 'dragonflight', name: 'Dragonflight', year: 2022, regions: ['dragon-isles', 'emerald-dream'] },
   { id: 'the-war-within', name: 'The War Within', year: 2024, regions: ['khaz-algar', 'karesh'] },

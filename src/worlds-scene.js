@@ -617,6 +617,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const detailSurface = detail.element.querySelector('.celestial-surface');
   const detailSightingMarkers = createSightingMarkers(detailSurface, {
     onCollect: (id, trigger) => sightings.collect(id, trigger),
+    onInspect: (sighting, trigger) => sightings.openBook(trigger, sighting.id),
     headerInset: false,
   });
   const inspectorLore = detail.element.querySelector('.celestial-lore');
@@ -1000,20 +1001,36 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const canShow = Boolean(id && everdrifterAvailable && !cinematic && !sightings?.suppressed && !detail.element.hidden && detail.element.hasAttribute('data-has-visual'));
     const width = detailSurface.clientWidth;
     const height = detailSurface.clientHeight;
-    const ship = canShow ? sightings?.shipAt?.(id) : undefined;
-    if (ship && width && height) {
-      detailSightingMarkers.update({
-        sighting: ship,
-        anchor: id,
-        position: [width * .84, height * .19],
-        width,
-        height,
-        size: Math.min(width, height) * .2,
-        visible: true,
+    const markers = [];
+    if (canShow && width && height) {
+      const fixedShips = sightings?.fixedAt?.(id) || [];
+      fixedShips.forEach(({ sighting, collected }, index) => {
+        markers.push({
+          sighting,
+          anchor: id,
+          position: [width * (.82 - index * .14), height * (.2 + (index % 2) * .14)],
+          size: Math.min(width, height) * .2,
+          collected,
+          persistent: true,
+          clampToViewport: true,
+          delay: sighting.formation?.delay || 0,
+        });
       });
-    } else {
-      detailSightingMarkers.update({ width, height, visible: canShow });
+      const ship = sightings?.shipAt?.(id);
+      if (ship) {
+        markers.push({
+          sighting: ship,
+          anchor: id,
+          position: [width * (fixedShips.length ? .18 : .84), height * .19],
+          size: Math.min(width, height) * .2,
+          collected: false,
+          persistent: false,
+          clampToViewport: true,
+          delay: 0,
+        });
+      }
     }
+    detailSightingMarkers.update({ markers, width, height, visible: canShow });
   }
   sightings?.subscribe?.(updateDetailSighting);
 

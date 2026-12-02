@@ -6,8 +6,8 @@ import { argusCrustMesh, argusCrustRadius, argusCrustShader, argusRadiusAt, argu
 const layout = mapFragments.argus;
 const [chartX, chartY, chartWidth, chartHeight] = regionChart({ world: 'argus' });
 const { width, height } = layout;
-const origin = [627, 541];
-const artRadius = 756;
+const origin = [512, 395];
+const artRadius = 600;
 const lightDirection = [-.48, .62, .76];
 const argusModel = { ...layout, origin, radius: artRadius };
 export const crustWorlds = new Set(['outland', 'mardum', 'niskara', 'dreadscar-rift']);
@@ -88,7 +88,7 @@ export function rotateCrustPoint(point, view) {
 }
 
 function shelfFade(u, v) {
-  return 1 - clamp((Math.hypot((u - .407) * 2.43, (v - .502) * 2.02) - .923) / .087, 0, 1);
+  return clamp((u - .027) / .078, 0, 1) * clamp((.973 - u) / .078, 0, 1) * clamp((.960 - v) / .108, 0, 1);
 }
 
 function panelGeometry(path) {
@@ -226,7 +226,7 @@ const pixelShader = `
       }
       vec3 surface = normalize(modelPoint);
       vec2 mapUV = (vec2(surface.x, -surface.y) * ${artRadius}.0 + vec2(${origin[0]}.0, ${origin[1]}.0)) / vec2(${width}.0, ${height}.0);
-      float fault = abs(mapUV.x - (.467 + .017 * sin(mapUV.y * 22.0) + .008 * sin(mapUV.y * 82.0)));
+      float fault = abs(mapUV.x - (.515 + .017 * sin(mapUV.y * 22.0) + .008 * sin(mapUV.y * 82.0)));
       float scar = (1.0 - smoothstep(.002, .021, fault)) * smoothstep(.13, .26, mapUV.y) *
         (1.0 - smoothstep(.65, .91, mapUV.y)) * smoothstep(.10, .42, surface.z);
       if (face < 3.5) stone = mix(stone, stone * .64 + vec3(.195, .238, .018), scar * .38);
@@ -320,7 +320,7 @@ function fragmentAt(pixels, u, v, model) {
   const { width, height, slab } = model;
   const i = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
   const index = Math.round(pixels[i] / maskStep(model)) - 1;
-  return pixels[i + 3] < 128 || !slab && (index === 0 || index === 4) && shelfFade(u, v) < .30 ? -1 : index;
+  return pixels[i + 3] < 128 || !slab && (index === 0 || index === 1) && shelfFade(u, v) < .30 ? -1 : index;
 }
 
 function makeTextures(gl, program) {

@@ -4,7 +4,7 @@
 const chartSize = [1024, 683];
 const mainlandFrame = [.4659, -.00383, .83679, .36708];
 
-export const retailEasternKingdomsImage = new URL('./retail-eastern-kingdoms.webp', import.meta.url).href;
+export const retailEasternKingdomsImage = new URL('./adventure-eastern-kingdoms-midnight.webp', import.meta.url).href;
 
 const artwork = id => `https://wow.zamimg.com/images/wow/maps/enus/original/${id}.jpg`;
 

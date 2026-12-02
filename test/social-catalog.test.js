@@ -158,8 +158,9 @@ test('maps and world inspections use the destination artwork', () => {
   const island = socialDestination('#retail/eastern-kingdoms/darkmoon-island');
   assert.equal(island.art, 'src/darkmoon-island.webp');
   assert.equal(island.art, socialDestination('#retail/darkmoon-island').art);
-  assert.match(socialDestination('#retail/outland').sourceArt, /-2\.jpg$/);
-  assert.match(socialDestination('#retail/northrend').sourceArt, /-5\.jpg$/);
+  assert.equal(socialDestination('#retail/outland').art, 'src/adventure-outland.webp');
+  assert.equal(socialDestination('#retail/northrend').art, 'src/adventure-northrend.webp');
+  assert.match(socialDestination('#retail/dragon-isles').sourceArt, /-13\.jpg$/);
   const naigtal = socialDestination('#retail/naigtal');
   assert.equal(naigtal.art, 'src/invasion-naigtal.webp');
   assert.equal(naigtal.cardKey, socialDestination('#retail/era/legion/invasion-naigtal').cardKey);

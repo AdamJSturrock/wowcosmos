@@ -4,18 +4,18 @@
 // All positions are normalized to their own source image.
 export const argusLayouts = {
   'eredath-macaree': {
-    bounds: [.459, .095, .772, .529],
-    anchor: [.624, .263],
-    detailAnchor: [.411, .335],
+    bounds: [.298, .048, .754, .619],
+    anchor: [.492, .252],
+    detailAnchor: [.435, .375],
   },
   krokuun: {
-    bounds: [.423, .543, .815, .990],
-    anchor: [.602, .641],
+    bounds: [.534, .392, .973, .960],
+    anchor: [.742, .675],
     detailAnchor: [.374, .495],
   },
   'antoran-wastes': {
-    bounds: [.020, .160, .461, .905],
-    anchor: [.292, .472],
-    detailAnchor: [.306, .450],
+    bounds: [.027, .373, .488, .960],
+    anchor: [.232, .648],
+    detailAnchor: [.325, .465],
   },
 };

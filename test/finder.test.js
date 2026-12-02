@@ -29,9 +29,13 @@ test('Finder retains the active era and links to other eras or detail panels whe
 });
 
 test('Finder cannot surface the hidden sighting or ship entries', () => {
-  for (const query of [...sightings.map(({ name }) => name), 'Uluu', 'Everdrifter', 'Draenei ship', 'Vindicaar']) {
+  const hiddenSightingNames = sightings
+    .filter(({ id }) => id !== 'fel-hammer')
+    .map(({ name }) => name);
+  for (const query of [...hiddenSightingNames, 'Uluu', 'Everdrifter', 'Draenei ship', 'Vindicaar']) {
     assert.deepEqual(find(query), [], query);
   }
+  assert.ok(find('The Fel Hammer').some(entry => entry.path.endsWith('/the-fel-hammer')));
   assert.ok(find('Exodar').some(entry => entry.path.endsWith('/the-exodar')));
   assert.ok(find('ship', 'travel').some(entry => entry.action === 'route'));
 });

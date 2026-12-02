@@ -168,3 +168,50 @@ test('Social catalog gives distinct canonical routes to TBC vs Midnight Quel’T
   assert.equal(socialPath(ghostlands), '/burning-crusade/eastern-kingdoms/ghostlands/');
   assert.equal(ghostlands.expansionLogo, 'src/era-logo-burning-crusade.webp');
 });
+
+test('AdventureMap continent plates cover all 10 continents while leaving pre-Cataclysm maps untouched', () => {
+  const expected = {
+    kalimdor: 'adventure-kalimdor.webp',
+    'eastern-kingdoms': 'adventure-eastern-kingdoms-midnight.webp',
+    northrend: 'adventure-northrend.webp',
+    pandaria: 'adventure-pandaria.webp',
+    'broken-isles': 'adventure-broken-isles.webp',
+    'kul-tiras': 'adventure-kul-tiras.webp',
+    zandalar: 'adventure-zandalar.webp',
+    outland: 'adventure-outland.webp',
+    draenor: 'adventure-draenor.webp',
+    argus: 'adventure-argus.webp',
+  };
+  const midnight = catalog('midnight');
+  for (const [id, file] of Object.entries(expected)) {
+    const region = midnight.regionById.get(id);
+    assert.ok(region.image.endsWith(file), `${id} should use ${file}`);
+    assert.match(region.art, /^https:\/\//, `${id} keeps published art URL`);
+  }
+  assert.equal(continentTitleRepair('retail', 'kalimdor'), undefined);
+  assert.equal(continentTitleRepair('retail', 'eastern-kingdoms'), undefined);
+  assert.ok(catalog('cataclysm').regionById.get('eastern-kingdoms').image.endsWith('adventure-eastern-kingdoms.webp'));
+  assert.ok(catalog('the-war-within').regionById.get('eastern-kingdoms').image.endsWith('adventure-eastern-kingdoms.webp'));
+});
+
+test('Nazjatar unlocks in Battle for Azeroth and sits east of the Maelstrom and west of Kul Tiras and the Broken Isles', () => {
+  assert.equal(era('legion').regions.includes('nazjatar'), false);
+  assert.ok(era('battle-for-azeroth').regions.includes('nazjatar'));
+  const nazjatar = editions.retail.regionById.get('nazjatar');
+  assert.ok(nazjatar, 'nazjatar should be registered on retail');
+  assert.ok(nazjatar.image.endsWith('adventure-nazjatar.webp'));
+  assert.equal(nazjatar.art, 'https://www.wowhead.com/zone=10052/nazjatar');
+  assert.ok(nazjatar.shore.length > 50);
+
+  for (const layout of ['lore', 'cartographic']) {
+    const placed = withRetailPlacement(editions.retail, retailPlacementDefaults(layout), layout);
+    const region = placed.regionById.get('nazjatar');
+    const anchor = layout === 'cartographic' ? region.cartographicAnchor : region.anchor;
+    const maelstrom = placed.regionById.get('the-maelstrom').anchor;
+    const brokenIsles = placed.regionById.get('broken-isles').anchor;
+    const kulTiras = placed.regionById.get('kul-tiras').anchor;
+    assert.ok(anchor[0] > maelstrom[0], `${layout}: Nazjatar east of Maelstrom`);
+    assert.ok(anchor[0] < brokenIsles[0], `${layout}: Nazjatar west of Broken Isles`);
+    assert.ok(anchor[0] < kulTiras[0], `${layout}: Nazjatar west of Kul Tiras`);
+  }
+});

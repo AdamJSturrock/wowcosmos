@@ -181,7 +181,7 @@ function placeEntry(catalog, expansion, kind, place) {
   const mapKicker = mapSubject === 'naigtal' ? 'Fungal world' :
     kind === 'region' || canonicalChart ? (canonicalChart || place).subtitle || context : context;
   const mapFocus = mapFocusByPlace[place.id] ||
-    (kind === 'region' && catalog.id === 'retail' && !art ? retailLandSpan(place.id) : undefined);
+    (kind === 'region' && catalog.id === 'retail' && (!art || art.startsWith('src/adventure-')) ? retailLandSpan(place.id) : undefined);
   const history = placeHistory(place.id)?.[1];
   const story = placeLore(place.id, place);
   const loreSummary = story.lead || (history && history.split('. ')[0] + '.');

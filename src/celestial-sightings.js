@@ -1,7 +1,13 @@
 import { createCollectionBook } from './collection-book.js';
 import { expansionById } from './expansion-timeline.js';
 import { tr } from './i18n.js';
-import { sightings, sightingAnchors, sightingAnchorClues, sightingAnchorTiers } from './celestial-sightings-data.js';
+import {
+  fixedSightingsForAnchor,
+  sightings,
+  sightingAnchors,
+  sightingAnchorClues,
+  sightingAnchorTiers,
+} from './celestial-sightings-data.js';
 
 export const sightingsKey = 'wowcosmos-sightings-v3';
 // Tiered difficulty hunt resets all pre-v3 saves so every player gets 3 Easy, 2 Medium, and 3 Hard hiding places.
@@ -9,7 +15,8 @@ const retiredSightingsKeys = ['wowcosmos-sightings-v1', 'wowcosmos-sightings-v2'
 const soundKey = 'wowcosmos-sightings-sound';
 const byId = new Map(sightings.map(sighting => [sighting.id, sighting]));
 const ships = sightings.filter(sighting => !sighting.anchor);
-const clueOrder = ['uluu', ...ships.map(ship => ship.id), 'vindicaar'];
+const fixedSpecials = sightings.filter(sighting => sighting.anchor && sighting.id !== 'uluu').map(sighting => sighting.id);
+const clueOrder = ['uluu', ...ships.map(ship => ship.id), ...fixedSpecials];
 const anchorIds = new Set(sightingAnchors);
 const tierAnchors = Object.fromEntries(
   Object.entries(sightingAnchorTiers).map(([tier, entries]) => [tier, Object.keys(entries)]),
@@ -165,7 +172,7 @@ export function sightingRegionAnchor(region) {
   return regionAnchorAliases[region] || region;
 }
 
-export function createCelestialSightings({ fleet, openHunt, openAchievements }) {
+export function createCelestialSightings({ fleet, openHunt, openAchievements, navigateRoute }) {
   let storage;
   try { storage = window.localStorage; } catch { /* Use session memory. */ }
   const progress = createSightingsProgress({ storage });
@@ -183,6 +190,7 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
     entries: sightings,
     openHunt,
     openAchievements,
+    navigateRoute,
     getProgress: () => progress.found,
     getSoundEnabled: () => soundEnabled,
     setSoundEnabled(enabled) {
@@ -265,6 +273,16 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
     return ships.find(({ id }) => progress.placements[id] === anchor && !found.includes(id));
   }
 
+  function fixedAt(region) {
+    if (suppressed) return [];
+    const anchor = sightingRegionAnchor(region);
+    const found = new Set(progress.found);
+    return fixedSightingsForAnchor(anchor).map(sighting => ({
+      sighting,
+      collected: found.has(sighting.id),
+    }));
+  }
+
   function collect(id, trigger) {
     if (suppressed) return false;
     const discovery = progress.collect(id);
@@ -289,6 +307,7 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements }) 
       notify();
     },
     shipAt,
+    fixedAt,
     showFleet(visible) {
       fleetVisible = visible;
       updateFleet();

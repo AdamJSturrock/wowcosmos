@@ -52,8 +52,69 @@
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 1px 2px #080813) drop-shadow(0 0 4px color-mix(in srgb, var(--sighting-accent), transparent 45%));
-  animation: celestial-sighting-float 6.4s ease-in-out infinite;
+  animation: celestial-sighting-float 6.4s ease-in-out var(--sighting-delay, 0s) infinite;
   pointer-events: none;
+}
+
+.celestial-sighting-marker[data-persistent] {
+  height: max(46px, var(--sighting-size));
+}
+
+.celestial-sighting-marker[data-persistent]::before {
+  inset: 10%;
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--sighting-accent), transparent 62%), transparent 68%);
+  transform: none;
+  opacity: .56;
+  transition: opacity .28s ease;
+}
+
+.celestial-sighting-marker[data-uncollected]::after {
+  position: absolute;
+  z-index: -1;
+  inset: -4%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sighting-accent), transparent 38%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--sighting-accent), transparent 45%);
+  animation: celestial-sighting-pulse 3.2s ease-in-out var(--sighting-delay, 0s) infinite;
+  content: '';
+  pointer-events: none;
+}
+
+.celestial-sighting-marker[data-collected]::before {
+  opacity: .34;
+}
+
+.celestial-sighting-marker[data-collected] img {
+  filter: drop-shadow(0 2px 3px #080813) drop-shadow(0 0 5px color-mix(in srgb, var(--sighting-accent), transparent 58%));
+  animation-duration: 7.4s;
+}
+
+.celestial-sighting-label {
+  position: absolute;
+  top: calc(100% - 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(2px);
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--sighting-accent) 55%, #46355c);
+  border-radius: 999px;
+  background: #130e20e0;
+  color: #f7eeff;
+  font: 650 10.5px/1.25 var(--sans);
+  letter-spacing: .02em;
+  white-space: nowrap;
+  opacity: 0;
+  box-shadow: 0 3px 10px #06040ec0;
+  transition: opacity .2s ease, transform .2s ease;
+  pointer-events: none;
+}
+
+.celestial-sighting-marker[data-collected]:is(:hover, :focus-visible) .celestial-sighting-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.celestial-sighting-marker:is(:hover, :focus-visible) {
+  z-index: 2;
 }
 
 .celestial-sighting-marker:is(:hover, :focus-visible) img {
@@ -67,12 +128,18 @@
 }
 
 @keyframes celestial-sighting-float {
-  0%, 100% { transform: translateY(2px) rotate(-3deg); }
-  50% { transform: translateY(-4px) rotate(2deg); }
+  0%, 100% { transform: translateY(2px) rotate(-2.4deg); }
+  50% { transform: translateY(-4px) rotate(1.8deg); }
+}
+
+@keyframes celestial-sighting-pulse {
+  0%, 100% { transform: scale(.86); opacity: .28; }
+  50% { transform: scale(1.12); opacity: .78; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .celestial-sighting-marker img { animation: none; }
+  .celestial-sighting-marker img,
+  .celestial-sighting-marker[data-uncollected]::after { animation: none; }
 }
 
 .celestial-sighting-flare {
@@ -97,10 +164,10 @@
 
 .recovered-fleet {
   display: grid;
-  grid-template-columns: repeat(3, 54px);
-  gap: 2px 5px;
+  grid-template-columns: repeat(4, 50px);
+  gap: 2px 4px;
   width: max-content;
-  margin-block-end: 16px;
+  margin-block-end: 14px;
 }
 
 .recovered-ship {
@@ -127,7 +194,7 @@
 }
 
 @media (max-width: 1180px) {
-  .recovered-fleet { grid-template-columns: repeat(2, 46px); }
+  .recovered-fleet { grid-template-columns: repeat(3, 44px); }
 }
 
 @media (max-width: 780px) {

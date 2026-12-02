@@ -807,6 +807,37 @@ export default {
     ],
   },
 
+  'nazjatar': {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'For ten thousand years after the Great Sundering drowned the kaldorei capital of Zin-Azshari beneath the Great Sea, Queen Azshara and her Highborne—transformed into naga by N’Zoth’s desperate pact—built the hidden abyssal empire of Nazjatar across the shattered seafloor. Resting east of the Maelstrom between Kul Tiras and the Broken Isles, the sunken kingdom remained unreachable to surface navies until the height of the Fourth War.',
+          'Wielding the stolen Tidestone of Golganneth, Azshara lured pursuing Alliance and Horde fleets directly over her domain and parted the ocean into towering walls of water, dashing both armadas onto the exposed seabed in a trap engineered to bring the Heart of Azeroth straight to N’Zoth’s prison.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'Encircled by cascading turquoise ocean walls, the sunken basin reveals colossal coral forests, bioluminescent kelp chasms, and drowned marble avenues from ancient Kalimdor. The Alliance rallied among the coastal caves of Mezzamere while the Horde fortified the cavern refuge of Newhome, both looking across Spears of Azshara, Kal’methir, and the Drowned Market toward the shattered spires of Zin-Azshari.',
+          'To the north, the colossal Gate of the Queen opens into the Eternal Palace, where Azshara’s throne chamber overlooks the Titan-forged Last Prison binding the Old God N’Zoth.',
+        ],
+      },
+      {
+        heading: 'Peoples, Factions & Notable Figures',
+        paragraphs: [
+          'Stranded commanders including Lady Jaina Proudmoore, Genn Greymane, Lor’themar Theron, and First Arcanist Thalyssra forged an uneasy truce alongside local resistance factions—the Ankoan Waveblade warriors and the Unshackled (gilgoblins, makrura, and sea giants freed from naga enslavement)—to survive Azshara’s relentless tide of naga, deep-sea leviathans, and faceless servants.',
+        ],
+      },
+      {
+        heading: 'Role Across the Eras',
+        paragraphs: [
+          'During Battle for Azeroth’s Rise of Azshara campaign, Azeroth’s champions marched through the Eternal Palace, defeated Lady Ashvane and Za’qul, and toppled Queen Azshara atop the Last Prison—only to realize her defeat had channeled the Heart of Azeroth’s power into the final titan lock, shattering N’Zoth’s chains and unleashing the Black Empire’s assaults upon Uldum and the Vale of Eternal Blossoms.',
+        ],
+      },
+    ],
+  },
+
   // === DRAGONFLIGHT ===
   'dragon-isles': {
     sections: [

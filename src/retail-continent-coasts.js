@@ -89,12 +89,34 @@ export const retailSurfaceRegions = [...Object.keys(coasts), 'quelthalas'];
 
 export function clipRetailContinent(image, region) {
   if (region === 'quelthalas') return clipQuelThalas(image);
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  const sx = width / 1024;
+  const sy = height / 683;
+  const path = new Path2D(coasts[region].join(' '));
+
+  const mask = document.createElement('canvas');
+  mask.width = width;
+  mask.height = height;
+  const maskContext = mask.getContext('2d');
+  maskContext.scale(sx, sy);
+  maskContext.fillStyle = '#fff';
+  maskContext.strokeStyle = '#fff';
+  maskContext.lineJoin = 'round';
+  maskContext.lineWidth = 3.5;
+  maskContext.filter = `blur(${(2.5 * sx).toFixed(1)}px)`;
+  maskContext.fill(path);
+  maskContext.stroke(path);
+  maskContext.filter = 'none';
+  maskContext.fill(path);
+
   const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth || image.width;
-  canvas.height = image.naturalHeight || image.height;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext('2d');
-  context.scale(canvas.width / 1024, canvas.height / 683);
-  context.clip(new Path2D(coasts[region].join(' ')));
-  context.drawImage(image, 0, 0, 1024, 683);
+  context.drawImage(mask, 0, 0);
+  context.globalCompositeOperation = 'source-in';
+  context.drawImage(image, 0, 0, width, height);
+  context.globalCompositeOperation = 'source-over';
   return canvas;
 }

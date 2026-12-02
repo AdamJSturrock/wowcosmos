@@ -41,21 +41,6 @@ export function clipDraenorArtwork(image) {
   context.fill(outlines);
   context.restore();
 
-  // The chart only shows the north-facing shore of this southern land.
-  // Let it pass into haze before it reaches the chart's trimmed page edges.
-  context.save();
-  context.scale(width / 1024, height / 683);
-  context.translate(175, 617);
-  context.scale(255, 62);
-  const fade = context.createRadialGradient(0, 0, .22, 0, 0, .84);
-  fade.addColorStop(0, '#0008');
-  fade.addColorStop(1, '#0000');
-  context.fillStyle = fade;
-  const translatedHint = new Path2D();
-  translatedHint.addPath(new Path2D(southernHint), new DOMMatrix([1 / 255, 0, 0, 1 / 62, -175 / 255, -617 / 62]));
-  context.fill(translatedHint);
-  context.restore();
-
   context.globalCompositeOperation = 'source-in';
   context.drawImage(image, 0, 0, width, height);
   return result;

@@ -46,11 +46,37 @@ const overview = [
 ];
 
 export function relocateTolBaradOverview(context, image, width, height) {
+  const sx = width / 1024;
+  const sy = height / 683;
   context.save();
-  context.scale(width / 1024, height / 683);
-  context.clearRect(354, 351, 36, 30);
-  context.translate(tolBaradOffset[0] * 1024, tolBaradOffset[1] * 683);
-  context.clip(new Path2D(overview.join(' ')));
-  context.drawImage(image, 0, 0, 1024, 683);
+  context.scale(sx, sy);
+  context.clearRect(346, 340, 42, 48);
   context.restore();
+
+  const patch = document.createElement('canvas');
+  patch.width = width;
+  patch.height = height;
+  const pctx = patch.getContext('2d');
+  const outline = new Path2D(overview.join(' '));
+  pctx.save();
+  pctx.scale(sx, sy);
+  pctx.translate(tolBaradOffset[0] * 1024, tolBaradOffset[1] * 683);
+  pctx.fillStyle = '#fff';
+  pctx.strokeStyle = '#fff';
+  pctx.lineJoin = 'round';
+  pctx.lineWidth = 2.4;
+  pctx.filter = `blur(${(1.6 * sx).toFixed(1)}px)`;
+  pctx.fill(outline);
+  pctx.stroke(outline);
+  pctx.filter = 'none';
+  pctx.fill(outline);
+  pctx.restore();
+  pctx.globalCompositeOperation = 'source-in';
+  pctx.save();
+  pctx.scale(sx, sy);
+  pctx.translate(tolBaradOffset[0] * 1024, tolBaradOffset[1] * 683);
+  pctx.drawImage(image, 0, 0, 1024, 683);
+  pctx.restore();
+
+  context.drawImage(patch, 0, 0);
 }

@@ -1,5 +1,6 @@
 import { achievementById, achievementCategories } from './achievements-data.js';
 import { achFormat, achLabel } from './achievements-i18n.js';
+import { sightings } from './celestial-sightings-data.js';
 import { escape } from './cartography.js';
 import { getLocale, localeMeta } from './i18n.js';
 
@@ -414,7 +415,7 @@ export function createAchievementsUI({
           </div>
           <div class="ach-stat">
             <div class="ach-stat-icon">${iconMarkup('starship', 36)}</div>
-            <div class="ach-stat-copy"><strong>${summary.sightingsCount} / 10</strong><span>${escape(L('Starships Found'))}</span></div>
+            <div class="ach-stat-copy"><strong>${summary.sightingsCount} / ${sightings.length}</strong><span>${escape(L('Starships Found'))}</span></div>
           </div>
         </div>
         ${summary.titles.length ? `
