@@ -281,6 +281,7 @@ test('index.html and instances.css wire up the filter, floor switcher, and hub p
 
 test("all Raid Lore Audio Tour interior chapters map to valid split raid floors and bosses", async () => {
   const { raidAudioTours } = await import("../src/audio-tours-raid-data.js");
+  const { instanceById } = await import("../src/instances-data.js");
   const norm = s => (s || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   let interiorStops = 0;
   for (const tour of raidAudioTours) {

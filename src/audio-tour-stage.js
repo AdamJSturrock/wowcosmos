@@ -3,6 +3,7 @@
 import { escape } from './cartography.js';
 import { getLocale, localizePath, tr } from './i18n.js';
 import { audibleListing, bookPath } from './library-paths.js';
+import { raidBossArtByTour } from './audio-tours-boss-cues.js';
 
 export const tourPresentation = {
   // ── Character Sagas (AI-generated dynamic-pose transparent hero cutouts + bespoke accents & epilogues) ──
@@ -1083,6 +1084,100 @@ function withBookLink(cue) {
   return href ? { ...cue, href } : cue;
 }
 
+
+const BOSS_STOP_WORDS = new Set([
+  "the", "of", "and", "in", "to", "for", "with", "from", "lord", "lady", "king", "queen",
+  "prince", "princess", "high", "grand", "great", "elder", "general", "commander", "captain",
+  "master", "warden", "guardian", "keeper", "prophet", "baron", "sir", "sire", "emperor",
+  "emperors", "brother", "sister", "sisters", "mother", "father", "council", "twin", "twins",
+  "court", "iron", "blood", "shadow", "dark", "flame", "fire", "frost", "void", "light",
+  "stone", "world", "soul", "souls", "fallen", "first", "last", "ancient", "eternal", "royal",
+  "storm", "thunder", "sun", "moon", "star", "sea", "sky", "earth", "wind", "ice", "war",
+  "death", "life", "dream", "night", "dawn", "dusk", "black", "white", "red", "blue", "green",
+  "gold", "golden", "silver", "bronze", "crimson", "emerald", "arcane", "fel", "holy", "sacred",
+  "opera", "hall", "event", "battle", "gunship", "defense", "system", "assault", "siege",
+  "vanguard", "conclave", "assembly", "host", "legion", "order", "hand", "eye", "heart",
+  "head", "crown", "throne", "spire", "gate", "bridge", "forge", "vault", "sanctum", "temple",
+  "palace", "citadel", "keep", "tower", "depths", "halls", "chamber", "core", "lair", "tomb",
+  "avatar", "shade", "spirit", "ghost", "echo", "vision", "memory", "voice", "whisper",
+  "priest", "priestess", "mage", "magistrix", "warlord", "chieftain", "overlord", "archmage",
+  "professor", "doctor", "operator", "architect", "artificer", "observer", "reclaimer",
+  "harbinger", "herald", "champion", "destroyer", "devourer", "corruptor", "unmaker",
+  "deceiver", "betrayer", "defiler", "blazing", "unbound", "despoiled", "captive", "monarch",
+  "child", "son", "daughter", "broodlord", "majordomo", "overseer", "inquisitor", "inquisition",
+  "spellblade", "botanist", "augur", "maiden", "vigilance", "virtue", "curator", "horror",
+  "predator", "breach", "madness", "spine", "carapace", "reliquary", "chess", "icecrown", "karazhan", "ulduar", "naxxramas", "blackrock", "hellfire", "sunwell", "orgrimmar", "nighthold", "sargeras", "antorus", "nathria", "amirdrassil", "queldanas", "voidstorm", "sepulcher", "nyalotha", "firelands", "azeroth", "northrend", "pandaria", "outland", "draenor", "argus", "dragon", "dragonflight", "scourge", "horde", "alliance", "titan", "titans", "keeper", "keepers", "shaman", "rogue", "mage", "priest", "knight", "paladin", "warrior", "druid", "hunter", "warlock", "monk",
+]);
+
+function normBossKey(s) {
+  return (s || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\const EXCLUDED_SPLASH_RE =");
+}
+
+const compiledRaidBossCues = new Map();
+function bossCuesForRaidTour(tourId) {
+  if (compiledRaidBossCues.has(tourId)) return compiledRaidBossCues.get(tourId);
+  const raw = raidBossArtByTour[tourId] || [];
+  const list = raw.map(entry => {
+    const full = normBossKey(entry.name);
+    const aliases = new Set([full]);
+    // Add primary comma/colon prefix (e.g. "Sikran, Captain of the Sureki" -> "sikran")
+    const prefix = normBossKey(entry.name.split(/[,:]/)[0]);
+    if (prefix.length >= 4) aliases.add(prefix);
+    // Add distinctive single-word boss names (>= 5 chars, not in stop words)
+    for (const token of full.split(" ")) {
+      if (token.length >= 5 && !BOSS_STOP_WORDS.has(token)) aliases.add(token);
+    }
+    const alts = [...aliases].filter(Boolean).sort((a, b) => b.length - a.length);
+    const pattern = alts.length ? new RegExp("\\b(?:" + alts.map(escapeRegExp).join("|") + ")\\b", "i") : null;
+    return { ...entry, full, pattern };
+  });
+  compiledRaidBossCues.set(tourId, list);
+  return list;
+}
+
+function resolveRaidBossCue(tour, stop, sentence, ratio) {
+  if (tour?.category !== "raid-chronicle") return null;
+  const cues = bossCuesForRaidTour(tour.id);
+  if (!cues.length) return null;
+  const normSent = normBossKey(sentence);
+  // 1. Special Karazhan Chess Event painterly cue
+  if (tour.id === "raid-karazhan" && /\bchess\b/i.test(normSent)) {
+    return {
+      src: "/src/audio-tours/art/raid-karazhan-chess.webp",
+      title: "The Chess Event in Gamesman’s Hall · Karazhan",
+      credit: "World of Warcraft / WoWCosmos",
+      kind: "landscape",
+    };
+  }
+  // 2. Direct sentence match against this raid's bosses (preferring bosses in this chapter's bossFocus first!)
+  const focusKeys = (stop.bossFocus || []).map(normBossKey);
+  const isFocused = cue => focusKeys.some(fk => fk && (cue.full === fk || cue.full.includes(fk) || fk.includes(cue.full)));
+  const prioritized = [...cues.filter(isFocused), ...cues.filter(c => !isFocused(c))];
+  if (normSent) {
+    for (const cue of prioritized) {
+      if (cue.pattern && cue.pattern.test(normSent)) {
+        return { src: cue.src, title: cue.title, credit: cue.credit, kind: cue.kind };
+      }
+    }
+  }
+  // 3. On interior raid stops (stop.floor set), step smoothly through this chapter's bossFocus portraits so visuals always match the narrated bosses!
+  if (stop.floor && focusKeys.length && ratio >= 0.12) {
+    const focusCues = focusKeys
+      .map(fk => cues.find(c => c.full === fk || c.full.includes(fk) || fk.includes(c.full)))
+      .filter(Boolean);
+    if (focusCues.length) {
+      const idx = Math.min(focusCues.length - 1, Math.floor(Math.max(0, ratio) * focusCues.length));
+      const cue = focusCues[idx];
+      return { src: cue.src, title: cue.title, credit: cue.credit, kind: cue.kind };
+    }
+  }
+  return null;
+}
+
 const EXCLUDED_SPLASH_RE = /(?:load[-_ ]?screen|loading[-_ ]?screen|loadscreen)/i;
 
 export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = '', ratio = 0, placeMediaFrame = null }) {
@@ -1106,6 +1201,10 @@ export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = 
     credit: 'WoWCosmos Atlas',
     kind: 'concept',
   };
+
+  // For Raid Lore Tours, match this raid's exact bosses first (sentence-synced boss portraits + chapter bossFocus progression).
+  const raidBossCue = resolveRaidBossCue(tour, stop, sentence, ratio);
+  if (raidBossCue) return withBookLink(raidBossCue);
 
   // Beat 1 (0%–22%): Establish the location with zone concept art when available.
   if (ratio < 0.22 && zoneCue) return withBookLink(zoneCue);
