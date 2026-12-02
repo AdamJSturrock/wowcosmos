@@ -1515,7 +1515,7 @@ function renderContext() {
     city ? factions[city.faction]?.label ? uiFmt('factionCap', f => `${f} capital`, label(factions[city.faction].label)) : label('Capital') :
       zone ? label(region?.name) : label(chartContext) || (region?.element ? label(region.subtitle) :
         region?.world === 'emerald-dream' ? label('Realm of Life') : (region?.netherWorld || ['mardum', 'niskara'].includes(region?.id)) ? label('Twisting Nether') :
-        region ? region.instanceKind ? (label(region.instanceKind === 'raid' ? 'Raid' : 'Dungeon') + (region.subtitle ? ` · ${label(region.subtitle)}` : '')) : offworld ? label('Great Dark Beyond') : region.mapParent ? label('Beneath Azeroth') : label('Azeroth') : label(catalog.summary));
+        region ? region.instanceKind ? label(region.subtitle || (region.instanceKind === 'raid' ? 'Raid' : 'Dungeon')) : offworld ? label('Great Dark Beyond') : region.mapParent ? label('Beneath Azeroth') : label('Azeroth') : label(catalog.summary));
   document.querySelector('#map-title').textContent = name;
   let subtitle = label('Drag to rotate. Select a region to explore.');
   if (region) subtitle = state.catalog.targets.get(region.id).length ? label('Select a zone on the map to zoom in.') : label('Drag to rotate. Scroll to zoom.');
