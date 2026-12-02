@@ -78,6 +78,10 @@ test('all audio tours resolve canonical routes, voice casting, pronunciation lex
   assert.ok(audioTourVoice.id && audioTourVoice.name);
   assert.equal(audioTourVoice.modelId, 'eleven_v4');
   assert.equal(voiceForTour(audioTours.find(t => t.id === 'bronzebeard-legacy')).id, audioTourVoices.arkadius.id);
+  assert.equal(voiceForTour(audioTours.find(t => t.id === 'raid-karazhan')).id, audioTourVoices.beatrice.id);
+  assert.equal(voiceForTour(audioTours.find(t => t.id === 'raid-ulduar')).id, audioTourVoices.elariel.id);
+  assert.equal(audioTourVoices.beatrice.modelId, 'eleven_v4');
+  assert.equal(audioTourVoices.elariel.modelId, 'eleven_v4');
 
   // Pronunciation lexicon preserves canon spellings in captions while mapping Warcraft proper nouns for TTS
   assert.match(applyPronunciationLexicon('Prince Arthas rode through Tirisfal to Stratholme and Quel’Thalas.'), /Teer-iss-fall/);
@@ -88,7 +92,7 @@ test('all audio tours resolve canonical routes, voice casting, pronunciation lex
   for (const tour of audioTours) {
     assert.ok(tour.stops.length >= 4 && tour.stops.length <= 12, tour.id);
     assert.ok(
-      tour.category === 'character-saga' || tour.category === 'world-chronicle' || tour.category === 'expansion-story',
+      tour.category === 'character-saga' || tour.category === 'world-chronicle' || tour.category === 'expansion-story' || tour.category === 'raid-chronicle',
       tour.id,
     );
     assert.ok(tour.theme, `${tour.id} has a custom theme`);
@@ -606,7 +610,7 @@ test('all 30 audio tours have presentation metadata, character cutouts on disk, 
     assert.ok(titleArt, `title art exists for ${tour.id}`);
     const titleStat = statSync(new URL('..' + titleArt, import.meta.url));
     assert.ok(titleStat.size > 40_000, `${titleArt} should be a non-empty WebP title image`);
-    if (tour.category === 'world-chronicle' || tour.category === 'expansion-story') {
+    if (tour.category === 'world-chronicle' || tour.category === 'expansion-story' || tour.category === 'raid-chronicle') {
       assert.ok(!chronicleAndExpansionArt.has(titleArt), `${tour.id} should have unique bespoke title art (duplicate: ${titleArt})`);
       chronicleAndExpansionArt.add(titleArt);
     }
@@ -708,8 +712,8 @@ test('all 266 stops and all sentence-synced routeCues resolve cleanly in atlas a
       }
     }
   }
-  assert.equal(audioTours.length, 42);
-  assert.equal(totalStops, 266);
+  assert.equal(audioTours.length, 68);
+  assert.equal(totalStops, 422);
   assert.ok(totalCues >= 100, `expected comprehensive routeCues across tours, got ${totalCues}`);
 
   // Key upgraded routes: Nazjatar and Silvermoon City
@@ -867,19 +871,21 @@ test('createAudioTours fires sentence-synced routeCues during timeupdate and rev
   }
 });
 
-test('recommendNextTours traverses all 42 tours in canonical forward order with zero repeats or 2-tour loops', () => {
+test('recommendNextTours traverses all 68 tours in canonical forward order with zero repeats or 2-tour loops', () => {
   const playlist = orderedAudioTours(audioTours);
-  assert.equal(playlist.length, 42);
-  assert.equal(new Set(playlist.map(t => t.id)).size, 42);
+  assert.equal(playlist.length, 68);
+  assert.equal(new Set(playlist.map(t => t.id)).size, 68);
 
-  // Category progression: all expansion-story (Classic -> Midnight), then character-saga, then world-chronicle
+  // Category progression: all expansion-story (Classic -> Midnight), then character-saga, then world-chronicle, then raid-chronicle
   const firstSagaIdx = playlist.findIndex(t => t.category === 'character-saga');
   const firstChronicleIdx = playlist.findIndex(t => t.category === 'world-chronicle');
+  const firstRaidIdx = playlist.findIndex(t => t.category === 'raid-chronicle');
   assert.equal(playlist[0].id, 'expansion-classic');
   assert.equal(playlist[firstSagaIdx - 1].id, 'expansion-midnight');
   assert.ok(playlist.slice(0, firstSagaIdx).every(t => t.category === 'expansion-story'));
   assert.ok(playlist.slice(firstSagaIdx, firstChronicleIdx).every(t => t.category === 'character-saga'));
-  assert.ok(playlist.slice(firstChronicleIdx).every(t => t.category === 'world-chronicle'));
+  assert.ok(playlist.slice(firstChronicleIdx, firstRaidIdx).every(t => t.category === 'world-chronicle'));
+  assert.ok(playlist.slice(firstRaidIdx).every(t => t.category === 'raid-chronicle'));
 
   const startIds = ['arthas-menethil', 'expansion-classic', 'sargeras-burning-crusade'];
   const progressModes = [
@@ -906,8 +912,8 @@ test('recommendNextTours traverses all 42 tours in canonical forward order with 
         current = recs[0].tour.id;
         visited.push(current);
       }
-      assert.equal(visited.length, 42, `${startId}/${modeName} visits 42 tours`);
-      assert.equal(new Set(visited).size, 42, `${startId}/${modeName} visits all 42 unique tours without looping`);
+      assert.equal(visited.length, 68, `${startId}/${modeName} visits 68 tours`);
+      assert.equal(new Set(visited).size, 68, `${startId}/${modeName} visits all 68 unique tours without looping`);
 
       // Wrapping back after 42nd returns to startId
       const wrapRecs = recommendNextTours(current, audioTours, progressFor);
@@ -924,7 +930,7 @@ test('recommendNextTours traverses all 42 tours in canonical forward order with 
         sessionPlayed.add(sessionCur);
         sessionVisited.push(sessionCur);
       }
-      assert.equal(new Set(sessionVisited).size, 42, `${startId}/${modeName} session visits all 42 unique tours`);
+      assert.equal(new Set(sessionVisited).size, 68, `${startId}/${modeName} session visits all 68 unique tours`);
     }
   }
 });

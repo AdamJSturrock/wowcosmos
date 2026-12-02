@@ -535,6 +535,32 @@ const TOUR_HERO_ART = {
   'cosmic-void': 'src/audio-tours/titles/chronicle-cosmic-void.webp',
   'old-gods-black-empire': 'src/audio-tours/titles/chronicle-old-gods-black-empire.webp',
   'war-of-the-three-hammers': 'src/audio-tours/titles/chronicle-war-of-the-three-hammers.webp',
+  'raid-molten-core': 'src/audio-tours/titles/raid-molten-core.webp',
+  'raid-blackwing-lair': 'src/audio-tours/titles/raid-blackwing-lair.webp',
+  'raid-temple-of-ahnqiraj': 'src/audio-tours/titles/raid-temple-of-ahnqiraj.webp',
+  'raid-karazhan': 'src/audio-tours/titles/raid-karazhan.webp',
+  'raid-black-temple': 'src/audio-tours/titles/raid-black-temple.webp',
+  'raid-sunwell-plateau': 'src/audio-tours/titles/raid-sunwell-plateau.webp',
+  'raid-naxxramas': 'src/audio-tours/titles/raid-naxxramas.webp',
+  'raid-ulduar': 'src/audio-tours/titles/raid-ulduar.webp',
+  'raid-icecrown-citadel': 'src/audio-tours/titles/raid-icecrown-citadel.webp',
+  'raid-firelands': 'src/audio-tours/titles/raid-firelands.webp',
+  'raid-dragon-soul': 'src/audio-tours/titles/raid-dragon-soul.webp',
+  'raid-throne-of-thunder': 'src/audio-tours/titles/raid-throne-of-thunder.webp',
+  'raid-siege-of-orgrimmar': 'src/audio-tours/titles/raid-siege-of-orgrimmar.webp',
+  'raid-blackrock-foundry': 'src/audio-tours/titles/raid-blackrock-foundry.webp',
+  'raid-hellfire-citadel': 'src/audio-tours/titles/raid-hellfire-citadel.webp',
+  'raid-the-nighthold': 'src/audio-tours/titles/raid-the-nighthold.webp',
+  'raid-tomb-of-sargeras': 'src/audio-tours/titles/raid-tomb-of-sargeras.webp',
+  'raid-antorus': 'src/audio-tours/titles/raid-antorus.webp',
+  'raid-the-eternal-palace': 'src/audio-tours/titles/raid-the-eternal-palace.webp',
+  'raid-nyalotha': 'src/audio-tours/titles/raid-nyalotha.webp',
+  'raid-castle-nathria': 'src/audio-tours/titles/raid-castle-nathria.webp',
+  'raid-sepulcher': 'src/audio-tours/titles/raid-sepulcher.webp',
+  'raid-amirdrassil': 'src/audio-tours/titles/raid-amirdrassil.webp',
+  'raid-nerub-ar-palace': 'src/audio-tours/titles/raid-nerub-ar-palace.webp',
+  'raid-the-voidspire': 'src/audio-tours/titles/raid-the-voidspire.webp',
+  'raid-march-on-queldanas': 'src/audio-tours/titles/raid-march-on-queldanas.webp',
 };
 
 const TOUR_HERO_CUTOUT = {
@@ -655,7 +681,9 @@ export async function renderTourCard(tour, projectRoot) {
     ? 'AUDIO TOUR · EXPANSION STORY'
     : tour.category === 'character-saga'
       ? 'AUDIO TOUR · CHARACTER SAGA'
-      : 'AUDIO TOUR · WORLD CHRONICLE';
+      : tour.category === 'raid-chronicle'
+        ? 'AUDIO TOUR · RAID LORE TOUR'
+        : 'AUDIO TOUR · WORLD CHRONICLE';
   const titleSize = tour.title.length < 24 ? 72 : tour.title.length < 38 ? 58 : 48;
   const heading = layoutType(font, tour.title, { size: titleSize, width: heroCutout ? 565 : 650, height: 210 });
   const kicker = layoutType(font, categoryText, { size: 20, width: 540, height: 26, tracking: 2.5 });

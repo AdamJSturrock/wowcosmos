@@ -27,6 +27,7 @@ test('tours index page renders all audio tours with Open Graph metadata and deep
   assert.match(html, /data-tour-filter="expansion-story"/);
   assert.match(html, /data-tour-filter="character-saga"/);
   assert.match(html, /data-tour-filter="world-chronicle"/);
+  assert.match(html, /data-tour-filter="raid-chronicle"/);
   for (const tour of audioTours) {
     assert.ok(html.includes(`href="/tours/${tour.id}/"`), `index should link to ${tour.id}`);
     assert.ok(html.includes(`tour=${tour.id}&amp;autoplay=1`), `index should include atlas launch link for ${tour.id}`);
@@ -89,7 +90,8 @@ test('localized tours pages translate UI chrome and display the English audio fl
 test('audio tour Open Graph cards render valid 1200x630 PNGs for index, hero tour, and zone-art tour', async () => {
   const arthas = audioTours.find(t => t.id === 'arthas-menethil');
   const northrend = audioTours.find(t => t.id === 'northrend-frozen-roof');
-  for (const target of [null, arthas, northrend]) {
+  const firelands = audioTours.find(t => t.id === 'raid-firelands');
+  for (const target of [null, arthas, northrend, firelands]) {
     const buffer = await renderTourCard(target, projectRoot);
     const meta = await sharp(buffer).metadata();
     assert.equal(meta.format, 'png');
