@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { zoneMusic, eraZoneMusic, musicForPlace } from '../src/zone-music.js';
+import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
 
 test('zoneMusic and eraZoneMusic entries have valid YouTube IDs, titles, and channels', () => {
   const entries = Object.entries(zoneMusic);
@@ -82,4 +83,38 @@ test('index.html includes lore-music containers in both lore drawer and dialog',
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const matches = html.match(/<section class="lore-music" hidden><\/section>/g) || [];
   assert.equal(matches.length, 2, 'Expected .lore-music container in both #place-lore and #location-lore');
+});
+
+test('every dungeon and raid in instanceCatalog resolves a valid music track via musicForPlace', () => {
+  assert.equal(instanceCatalog.length, 213);
+  let directRaids = 0;
+  let directDungeons = 0;
+
+  for (const inst of instanceCatalog) {
+    const track = musicForPlace(inst.id);
+    assert.ok(track, `Missing music track for ${inst.kind} ${inst.id} (region=${inst.parentRegion}, zone=${inst.parentZone})`);
+    assert.match(track.videoId, /^[a-zA-Z0-9_-]{11}$/, `Invalid videoId for ${inst.id}: ${track.videoId}`);
+    assert.ok(track.title.trim().length > 0, `Empty title for ${inst.id}`);
+    assert.ok(track.channel.trim().length > 0, `Empty channel for ${inst.id}`);
+
+    if (Object.hasOwn(zoneMusic, inst.id)) {
+      if (inst.kind === 'raid') directRaids++;
+      else directDungeons++;
+    }
+  }
+
+  assert.ok(directRaids >= 60, `Expected at least 60 dedicated raid soundtracks, got ${directRaids}`);
+  assert.ok(directDungeons >= 50, `Expected at least 50 dedicated dungeon soundtracks, got ${directDungeons}`);
+  assert.equal(raidInstances.every(r => Boolean(musicForPlace(r.id))), true);
+  assert.equal(dungeonInstances.every(d => Boolean(musicForPlace(d.id))), true);
+
+  // Classic vs revamped instances have era-distinct soundtracks
+  assert.notEqual(musicForPlace('naxxramas-classic').videoId, musicForPlace('naxxramas').videoId);
+  assert.notEqual(musicForPlace('zulgurub-classic').videoId, musicForPlace('zulgurub').videoId);
+  assert.notEqual(musicForPlace('zulaman-tbc').videoId, musicForPlace('zulaman-dungeon').videoId);
+
+  // Fallback check: an instance without a direct override inherits its parentZone/parentRegion track
+  const fallbackInstance = dungeonInstances.find(d => !Object.hasOwn(zoneMusic, d.id));
+  assert.ok(fallbackInstance, 'Expected at least one dungeon using parentZone/parentRegion fallback');
+  assert.ok(musicForPlace(fallbackInstance.id)?.videoId, `Fallback failed for ${fallbackInstance.id}`);
 });

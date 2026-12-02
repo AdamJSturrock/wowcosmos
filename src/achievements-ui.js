@@ -9,6 +9,7 @@ const iconKeys = new Set([
   'star', 'anchor', 'sun', 'veil', 'wing',
   'crystal', 'crown', 'cosmos', 'hourglass', 'shield',
   'medal', 'book', 'scroll', 'headphones', 'starship',
+  'dungeon', 'raid',
 ]);
 
 const crestUrl = new URL('./ach-crest.webp', import.meta.url).href;
@@ -17,6 +18,7 @@ const shieldLockedUrl = new URL('./ach-points-shield-locked.webp', import.meta.u
 
 const categoryIcons = {
   exploration: 'compass',
+  instances: 'dungeon',
   lore: 'book',
   'audio-tours': 'headphones',
   starships: 'starship',
@@ -379,7 +381,7 @@ export function createAchievementsUI({
         ${hasCriteria && expanded ? `
           <ul class="ach-criteria">
             ${item.criteriaStatus.map(c => {
-              const labelText = L(c.label);
+              const labelText = (c.names && c.names[getLocale()]) || L(c.label);
               const interactive = c.tourId || c.route || c.achievementId;
               return `<li class="${c.done ? 'is-done' : ''}">
                 <span class="ach-check" aria-hidden="true">${c.done ? '✓' : '○'}</span>
