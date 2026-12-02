@@ -846,7 +846,8 @@ const savedInstancesFilter = readStorage(instancesFilterPreference);
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
   factions: false, hubs: true, capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places',
   instancesFilter: ['all', 'raids', 'dungeons', 'off'].includes(savedInstancesFilter) ? savedInstancesFilter : 'all',
-  instanceFloor: 1 };
+  instanceFloor: 1,
+  tourBossFocus: null };
 let currentDetail;
 let worldHandoff;
 let pendingJourneyFlight = null;
@@ -962,6 +963,18 @@ const audioTours = createAudioTours({
     }
     const prevRoute = activeTourRoute;
     followPath(targetRoute, state.worlds, { tourNavigation: true });
+    state.tourBossFocus = Array.isArray(stop.bossFocus) && stop.bossFocus.length ? stop.bossFocus : null;
+    if (Number.isInteger(stop.floor) && stop.floor > 0) {
+      const instChart = activeInstanceChart(state);
+      const resolvedFloor = instChart ? instanceFloorFor(instChart, stop.floor).floor : stop.floor;
+      if (state.instanceFloor !== resolvedFloor) {
+        state.instanceFloor = resolvedFloor;
+        renderInstanceFloorBar();
+      }
+      globe.sync(state);
+    } else if (state.tourBossFocus) {
+      globe.sync(state);
+    }
     // If both stops share the same zone route (e.g. Forgotten Shore -> Frostmourne Cavern in Dragonblight),
     // followPath won't trigger a route change, so consume pendingJourneyFlight directly here.
     if (pendingJourneyFlight) {
@@ -1009,7 +1022,11 @@ const audioTours = createAudioTours({
         storeLink.removeAttribute('target');
         storeLink.removeAttribute('rel');
       }
-      if (typeof globe !== 'undefined') globe.stopTourOrbit();
+      state.tourBossFocus = null;
+      if (typeof globe !== 'undefined') {
+        globe.stopTourOrbit();
+        globe.sync(state);
+      }
       if (wasImmersive || audioTourBasePathname || activeTourRoute || new URLSearchParams(location.search).has('tour')) {
         clearAudioTourUrl();
         const canonical = document.querySelector('link[rel="canonical"]');

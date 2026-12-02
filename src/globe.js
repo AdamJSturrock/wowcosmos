@@ -443,7 +443,13 @@ function bossOverlay(state, chart, project, width, height, customBox) {
     }
     if (depth < .12 || x < -10 || x > width + 10 || y < -10 || y > height + 10) return '';
     const bossName = escape(boss.names?.[getLocale()] || boss.name);
-    return `<g class="map-target boss-pin" data-action="instance-boss" data-id="${escape(String(boss.id))}"
+    const normFocus = s => (s || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const focused = Array.isArray(state.tourBossFocus) && state.tourBossFocus.some(f => {
+      const nf = normFocus(f);
+      const nb = normFocus(boss.name);
+      return nf && nb && (nb === nf || nb.includes(nf) || nf.includes(nb));
+    });
+    return `<g class="map-target boss-pin${focused ? ' boss-pin--tour-focus' : ''}" data-action="instance-boss" data-id="${escape(String(boss.id))}"
       data-boss-name="${bossName}" role="button" tabindex="0" aria-label="${bossName}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <title>${bossName}</title>
       <circle class="boss-pin-halo" r="16"/>
