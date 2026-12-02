@@ -9,7 +9,7 @@ const STORE_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/store\/(library|merchandise)\/?$/
 let legacyPaths;
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const storeAlias = STORE_ALIAS_RE.exec(url.pathname);
     const canonicalPath = storeAlias ? `${storeAlias[1] || ''}/${storeAlias[2]}/` : url.pathname;
@@ -32,20 +32,34 @@ export default {
       if (legacyPaths && Object.hasOwn(legacyPaths, key)) return atlasRedirect(url, legacyPaths[key]);
     }
 
+    const isAudio = /^\/src\/(?:audio-tours\/(?:themes\/)?)?[a-z0-9-]+\.mp3$/.test(url.pathname);
+    const edgeCache = isAudio && request.method === 'GET' && typeof caches !== 'undefined' ? caches.default : null;
+    const range = request.headers.get('Range');
+    const cacheKey = edgeCache ? new Request(url.origin + url.pathname + (range ? `?range=${encodeURIComponent(range)}` : ''), { method: 'GET' }) : null;
+    if (edgeCache && cacheKey) {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) return cached;
+    }
+
     const asset = await env.ASSETS.fetch(request);
-    if (!/^\/src\/(?:audio-tours\/(?:themes\/)?)?[a-z0-9-]+\.mp3$/.test(url.pathname) || asset.status !== 200) return asset;
+    if (!isAudio || asset.status !== 200) return asset;
 
     const headers = new Headers(asset.headers);
-    const range = request.headers.get('Range');
+    headers.set('Cache-Control', 'public, max-age=604800');
     const validator = request.headers.get('If-Range');
+    let response;
     if (request.method === 'GET' && range &&
         (!validator || validator === headers.get('ETag') || validator === headers.get('Last-Modified'))) {
       headers.delete('Content-Encoding');
-      return audioResponse(new Uint8Array(await asset.arrayBuffer()), range, headers);
+      response = audioResponse(new Uint8Array(await asset.arrayBuffer()), range, headers);
+    } else {
+      headers.set('Accept-Ranges', 'bytes');
+      response = new Response(asset.body, { headers });
     }
-
-    headers.set('Accept-Ranges', 'bytes');
-    return new Response(asset.body, { headers });
+    if (edgeCache && cacheKey && (response.status === 200 || response.status === 206)) {
+      ctx?.waitUntil?.(edgeCache.put(cacheKey, response.clone()));
+    }
+    return response;
   },
 
   async scheduled(controller, env, ctx) {

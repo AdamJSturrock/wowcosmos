@@ -4695,5 +4695,3285 @@ export const audioTourTimings = {
         1
       ]
     ]
+  },
+  "raid-molten-core/blackrock-summoning-scar": {
+    "duration": 55.04,
+    "ranges": [
+      [
+        0,
+        0.1199
+      ],
+      [
+        0.1294,
+        0.3874
+      ],
+      [
+        0.3924,
+        0.5923
+      ],
+      [
+        0.5974,
+        0.8183
+      ],
+      [
+        0.8299,
+        1
+      ]
+    ]
+  },
+  "raid-molten-core/flamewaker-vanguard-hounds": {
+    "duration": 52.96,
+    "ranges": [
+      [
+        0,
+        0.213
+      ],
+      [
+        0.2236,
+        0.432
+      ],
+      [
+        0.4381,
+        0.7296
+      ],
+      [
+        0.7417,
+        1
+      ]
+    ]
+  },
+  "raid-molten-core/elemental-lieutenants-garr-geddon": {
+    "duration": 51.04,
+    "ranges": [
+      [
+        0,
+        0.1897
+      ],
+      [
+        0.2006,
+        0.4483
+      ],
+      [
+        0.4577,
+        0.6748
+      ],
+      [
+        0.6803,
+        0.7759
+      ],
+      [
+        0.7853,
+        1
+      ]
+    ]
+  },
+  "raid-molten-core/sulfuron-keep-golemagg-vault": {
+    "duration": 49.44,
+    "ranges": [
+      [
+        0,
+        0.3236
+      ],
+      [
+        0.3301,
+        0.4684
+      ],
+      [
+        0.4741,
+        0.6958
+      ],
+      [
+        0.7071,
+        1
+      ]
+    ]
+  },
+  "raid-molten-core/majordomo-executus-trials": {
+    "duration": 51.68,
+    "ranges": [
+      [
+        0,
+        0.219
+      ],
+      [
+        0.2276,
+        0.4257
+      ],
+      [
+        0.4381,
+        0.7012
+      ],
+      [
+        0.7074,
+        0.8034
+      ],
+      [
+        0.8158,
+        1
+      ]
+    ]
+  },
+  "raid-molten-core/ragnaros-too-soon": {
+    "duration": 51.28,
+    "ranges": [
+      [
+        0,
+        0.2012
+      ],
+      [
+        0.2122,
+        0.4797
+      ],
+      [
+        0.4852,
+        0.6849
+      ],
+      [
+        0.6942,
+        0.8019
+      ],
+      [
+        0.8097,
+        1
+      ]
+    ]
+  },
+  "raid-blackwing-lair/blackrock-spire-shadow": {
+    "duration": 56.08,
+    "ranges": [
+      [
+        0,
+        0.1184
+      ],
+      [
+        0.1369,
+        0.3081
+      ],
+      [
+        0.3252,
+        0.5221
+      ],
+      [
+        0.5307,
+        0.8916
+      ],
+      [
+        0.9087,
+        1
+      ]
+    ]
+  },
+  "raid-blackwing-lair/razorgore-shattered-hatchery": {
+    "duration": 47.44,
+    "ranges": [
+      [
+        0,
+        0.2395
+      ],
+      [
+        0.2496,
+        0.4469
+      ],
+      [
+        0.4654,
+        0.7462
+      ],
+      [
+        0.7538,
+        1
+      ]
+    ]
+  },
+  "raid-blackwing-lair/vaelastrasz-corrupt-tragedy": {
+    "duration": 45.12,
+    "ranges": [
+      [
+        0,
+        0.1578
+      ],
+      [
+        0.1684,
+        0.5071
+      ],
+      [
+        0.5177,
+        0.664
+      ],
+      [
+        0.6738,
+        1
+      ]
+    ]
+  },
+  "raid-blackwing-lair/broodlord-drakes-gauntlet": {
+    "duration": 49.44,
+    "ranges": [
+      [
+        0,
+        0.2727
+      ],
+      [
+        0.2816,
+        0.4919
+      ],
+      [
+        0.5113,
+        0.6578
+      ],
+      [
+        0.6667,
+        0.8916
+      ],
+      [
+        0.9045,
+        1
+      ]
+    ]
+  },
+  "raid-blackwing-lair/chromaggus-chromatic-monstrosity": {
+    "duration": 47.12,
+    "ranges": [
+      [
+        0,
+        0.1952
+      ],
+      [
+        0.2105,
+        0.5144
+      ],
+      [
+        0.5212,
+        0.8285
+      ],
+      [
+        0.8438,
+        1
+      ]
+    ]
+  },
+  "raid-blackwing-lair/nefarian-throne-reckoning": {
+    "duration": 51.84,
+    "ranges": [
+      [
+        0,
+        0.1752
+      ],
+      [
+        0.1821,
+        0.4429
+      ],
+      [
+        0.4522,
+        0.7546
+      ],
+      [
+        0.7716,
+        1
+      ]
+    ]
+  },
+  "raid-temple-of-ahnqiraj/silithus-scarab-gong": {
+    "duration": 47.92,
+    "ranges": [
+      [
+        0,
+        0.1594
+      ],
+      [
+        0.1686,
+        0.4416
+      ],
+      [
+        0.4457,
+        0.6636
+      ],
+      [
+        0.6678,
+        0.7788
+      ],
+      [
+        0.7846,
+        1
+      ]
+    ]
+  },
+  "raid-temple-of-ahnqiraj/skeram-outer-courtyard": {
+    "duration": 45.6,
+    "ranges": [
+      [
+        0,
+        0.2842
+      ],
+      [
+        0.2912,
+        0.5193
+      ],
+      [
+        0.5263,
+        0.6798
+      ],
+      [
+        0.686,
+        1
+      ]
+    ]
+  },
+  "raid-temple-of-ahnqiraj/sartura-fankriss-hive-depths": {
+    "duration": 47.76,
+    "ranges": [
+      [
+        0,
+        0.1633
+      ],
+      [
+        0.1692,
+        0.4188
+      ],
+      [
+        0.4255,
+        0.6533
+      ],
+      [
+        0.66,
+        1
+      ]
+    ]
+  },
+  "raid-temple-of-ahnqiraj/huhuran-ouro-buried-terrors": {
+    "duration": 43.84,
+    "ranges": [
+      [
+        0,
+        0.2117
+      ],
+      [
+        0.2208,
+        0.49
+      ],
+      [
+        0.5,
+        0.7208
+      ],
+      [
+        0.7245,
+        1
+      ]
+    ]
+  },
+  "raid-temple-of-ahnqiraj/twin-emperors-veklor-veknilash": {
+    "duration": 45.44,
+    "ranges": [
+      [
+        0,
+        0.2157
+      ],
+      [
+        0.2218,
+        0.4771
+      ],
+      [
+        0.4877,
+        0.7342
+      ],
+      [
+        0.743,
+        1
+      ]
+    ]
+  },
+  "raid-temple-of-ahnqiraj/cthun-vault-of-madness": {
+    "duration": 49.76,
+    "ranges": [
+      [
+        0,
+        0.1391
+      ],
+      [
+        0.1447,
+        0.2878
+      ],
+      [
+        0.2926,
+        0.5683
+      ],
+      [
+        0.574,
+        0.8167
+      ],
+      [
+        0.8232,
+        1
+      ]
+    ]
+  },
+  "raid-karazhan/deadwind-pass-leyline-spire": {
+    "duration": 53.6,
+    "ranges": [
+      [
+        0,
+        0.109
+      ],
+      [
+        0.1254,
+        0.3507
+      ],
+      [
+        0.3687,
+        0.6
+      ],
+      [
+        0.609,
+        0.7627
+      ],
+      [
+        0.7806,
+        1
+      ]
+    ]
+  },
+  "raid-karazhan/attumen-moroes-banquet-ghosts": {
+    "duration": 50,
+    "ranges": [
+      [
+        0,
+        0.3104
+      ],
+      [
+        0.32,
+        0.4368
+      ],
+      [
+        0.4432,
+        0.6816
+      ],
+      [
+        0.704,
+        1
+      ]
+    ]
+  },
+  "raid-karazhan/opera-hall-curators-menagerie": {
+    "duration": 49.28,
+    "ranges": [
+      [
+        0,
+        0.2443
+      ],
+      [
+        0.2516,
+        0.586
+      ],
+      [
+        0.5958,
+        0.7062
+      ],
+      [
+        0.7208,
+        1
+      ]
+    ]
+  },
+  "raid-karazhan/shade-of-aran-illhoof-library": {
+    "duration": 45.92,
+    "ranges": [
+      [
+        0,
+        0.2909
+      ],
+      [
+        0.3118,
+        0.6359
+      ],
+      [
+        0.6463,
+        1
+      ]
+    ]
+  },
+  "raid-karazhan/netherspite-gamesmans-hall": {
+    "duration": 46.4,
+    "ranges": [
+      [
+        0,
+        0.169
+      ],
+      [
+        0.1845,
+        0.55
+      ],
+      [
+        0.5655,
+        0.7776
+      ],
+      [
+        0.7948,
+        1
+      ]
+    ]
+  },
+  "raid-karazhan/malchezaar-netherspace-pinnacle": {
+    "duration": 46.88,
+    "ranges": [
+      [
+        0,
+        0.2372
+      ],
+      [
+        0.2509,
+        0.4915
+      ],
+      [
+        0.4983,
+        0.7978
+      ],
+      [
+        0.8038,
+        1
+      ]
+    ]
+  },
+  "raid-black-temple/shadowmoon-fallen-karabor": {
+    "duration": 52.96,
+    "ranges": [
+      [
+        0,
+        0.1148
+      ],
+      [
+        0.1239,
+        0.3414
+      ],
+      [
+        0.3565,
+        0.5257
+      ],
+      [
+        0.5272,
+        0.7991
+      ],
+      [
+        0.8006,
+        1
+      ]
+    ]
+  },
+  "raid-black-temple/najentus-supremus-outer-breach": {
+    "duration": 46.16,
+    "ranges": [
+      [
+        0,
+        0.1768
+      ],
+      [
+        0.1811,
+        0.3778
+      ],
+      [
+        0.3795,
+        0.6568
+      ],
+      [
+        0.6603,
+        1
+      ]
+    ]
+  },
+  "raid-black-temple/akama-teron-gorefiend-vigil": {
+    "duration": 46.08,
+    "ranges": [
+      [
+        0,
+        0.1424
+      ],
+      [
+        0.1563,
+        0.5191
+      ],
+      [
+        0.5382,
+        0.7361
+      ],
+      [
+        0.7378,
+        1
+      ]
+    ]
+  },
+  "raid-black-temple/bloodboil-reliquary-of-souls": {
+    "duration": 46.64,
+    "ranges": [
+      [
+        0,
+        0.1269
+      ],
+      [
+        0.1338,
+        0.3705
+      ],
+      [
+        0.3842,
+        0.5163
+      ],
+      [
+        0.5266,
+        0.7581
+      ],
+      [
+        0.7616,
+        1
+      ]
+    ]
+  },
+  "raid-black-temple/mother-shahraz-illidari-council": {
+    "duration": 47.36,
+    "ranges": [
+      [
+        0,
+        0.2889
+      ],
+      [
+        0.2973,
+        0.5473
+      ],
+      [
+        0.5541,
+        0.75
+      ],
+      [
+        0.7517,
+        1
+      ]
+    ]
+  },
+  "raid-black-temple/illidan-summit-reckoning": {
+    "duration": 49.12,
+    "ranges": [
+      [
+        0,
+        0.2288
+      ],
+      [
+        0.2378,
+        0.4821
+      ],
+      [
+        0.4902,
+        0.6661
+      ],
+      [
+        0.6726,
+        0.7362
+      ],
+      [
+        0.7508,
+        1
+      ]
+    ]
+  },
+  "raid-sunwell-plateau/queldanas-shattered-sun": {
+    "duration": 50.48,
+    "ranges": [
+      [
+        0,
+        0.13
+      ],
+      [
+        0.1395,
+        0.3716
+      ],
+      [
+        0.3772,
+        0.6252
+      ],
+      [
+        0.6307,
+        0.8074
+      ],
+      [
+        0.8114,
+        1
+      ]
+    ]
+  },
+  "raid-sunwell-plateau/kalecgos-sathrovarr-corruption": {
+    "duration": 45.36,
+    "ranges": [
+      [
+        0,
+        0.1508
+      ],
+      [
+        0.157,
+        0.4127
+      ],
+      [
+        0.4198,
+        0.7372
+      ],
+      [
+        0.7425,
+        1
+      ]
+    ]
+  },
+  "raid-sunwell-plateau/brutallus-madrigosa-felmyst": {
+    "duration": 48.64,
+    "ranges": [
+      [
+        0,
+        0.2039
+      ],
+      [
+        0.2105,
+        0.4688
+      ],
+      [
+        0.4753,
+        0.685
+      ],
+      [
+        0.6908,
+        1
+      ]
+    ]
+  },
+  "raid-sunwell-plateau/eredar-twins-sacrolash-alythess": {
+    "duration": 44.48,
+    "ranges": [
+      [
+        0,
+        0.2995
+      ],
+      [
+        0.3058,
+        0.491
+      ],
+      [
+        0.4928,
+        0.7212
+      ],
+      [
+        0.7266,
+        1
+      ]
+    ]
+  },
+  "raid-sunwell-plateau/muru-entropius-darkened-naaru": {
+    "duration": 48.4,
+    "ranges": [
+      [
+        0,
+        0.3405
+      ],
+      [
+        0.3471,
+        0.5686
+      ],
+      [
+        0.5736,
+        0.8281
+      ],
+      [
+        0.8331,
+        1
+      ]
+    ]
+  },
+  "raid-sunwell-plateau/kiljaeden-sunwell-rebirth": {
+    "duration": 53.92,
+    "ranges": [
+      [
+        0,
+        0.2196
+      ],
+      [
+        0.227,
+        0.3872
+      ],
+      [
+        0.3947,
+        0.6202
+      ],
+      [
+        0.6246,
+        0.819
+      ],
+      [
+        0.8234,
+        1
+      ]
+    ]
+  },
+  "raid-naxxramas/dragonblight-dread-citadel": {
+    "duration": 51.2,
+    "ranges": [
+      [
+        0,
+        0.1289
+      ],
+      [
+        0.1391,
+        0.4234
+      ],
+      [
+        0.4422,
+        0.5422
+      ],
+      [
+        0.5594,
+        0.7641
+      ],
+      [
+        0.7813,
+        1
+      ]
+    ]
+  },
+  "raid-naxxramas/arachnid-quarter-anubrekhan-maexxna": {
+    "duration": 47.6,
+    "ranges": [
+      [
+        0,
+        0.1832
+      ],
+      [
+        0.205,
+        0.4689
+      ],
+      [
+        0.4756,
+        0.7361
+      ],
+      [
+        0.7378,
+        1
+      ]
+    ]
+  },
+  "raid-naxxramas/plague-quarter-noth-heigan-loatheb": {
+    "duration": 48.96,
+    "ranges": [
+      [
+        0,
+        0.1977
+      ],
+      [
+        0.1993,
+        0.4395
+      ],
+      [
+        0.4542,
+        0.7108
+      ],
+      [
+        0.7222,
+        1
+      ]
+    ]
+  },
+  "raid-naxxramas/military-quarter-four-horsemen": {
+    "duration": 49.6,
+    "ranges": [
+      [
+        0,
+        0.1581
+      ],
+      [
+        0.1645,
+        0.4153
+      ],
+      [
+        0.4226,
+        0.6645
+      ],
+      [
+        0.6758,
+        1
+      ]
+    ]
+  },
+  "raid-naxxramas/construct-quarter-patchwerk-thaddius": {
+    "duration": 51.84,
+    "ranges": [
+      [
+        0,
+        0.1759
+      ],
+      [
+        0.1944,
+        0.4352
+      ],
+      [
+        0.4537,
+        0.679
+      ],
+      [
+        0.696,
+        1
+      ]
+    ]
+  },
+  "raid-naxxramas/sapphiron-kelthuzad-frostwyrm-lair": {
+    "duration": 48.96,
+    "ranges": [
+      [
+        0,
+        0.1438
+      ],
+      [
+        0.1569,
+        0.5319
+      ],
+      [
+        0.5392,
+        0.7761
+      ],
+      [
+        0.7827,
+        1
+      ]
+    ]
+  },
+  "raid-ulduar/storm-peaks-titan-citadel": {
+    "duration": 51.92,
+    "ranges": [
+      [
+        0,
+        0.1479
+      ],
+      [
+        0.1572,
+        0.3428
+      ],
+      [
+        0.3482,
+        0.5331
+      ],
+      [
+        0.5455,
+        0.7149
+      ],
+      [
+        0.7211,
+        1
+      ]
+    ]
+  },
+  "raid-ulduar/siege-courtyard-leviathan-deconstructor": {
+    "duration": 49.36,
+    "ranges": [
+      [
+        0,
+        0.2577
+      ],
+      [
+        0.2642,
+        0.6053
+      ],
+      [
+        0.6126,
+        1
+      ]
+    ]
+  },
+  "raid-ulduar/antechamber-iron-council-kologarn": {
+    "duration": 50.16,
+    "ranges": [
+      [
+        0,
+        0.1627
+      ],
+      [
+        0.1738,
+        0.4665
+      ],
+      [
+        0.4753,
+        0.7305
+      ],
+      [
+        0.7337,
+        1
+      ]
+    ]
+  },
+  "raid-ulduar/four-keepers-hodir-thorim-freya-mimiron": {
+    "duration": 47.44,
+    "ranges": [
+      [
+        0,
+        0.199
+      ],
+      [
+        0.1998,
+        0.3491
+      ],
+      [
+        0.3508,
+        0.5666
+      ],
+      [
+        0.5683,
+        0.7302
+      ],
+      [
+        0.7327,
+        1
+      ]
+    ]
+  },
+  "raid-ulduar/vezax-yogg-saron-prison": {
+    "duration": 46.88,
+    "ranges": [
+      [
+        0,
+        0.3157
+      ],
+      [
+        0.32,
+        0.3976
+      ],
+      [
+        0.401,
+        0.5939
+      ],
+      [
+        0.5973,
+        0.8464
+      ],
+      [
+        0.8515,
+        1
+      ]
+    ]
+  },
+  "raid-ulduar/algalon-observer-celestial-planetarium": {
+    "duration": 52.16,
+    "ranges": [
+      [
+        0,
+        0.102
+      ],
+      [
+        0.1074,
+        0.3129
+      ],
+      [
+        0.319,
+        0.5422
+      ],
+      [
+        0.5475,
+        0.7454
+      ],
+      [
+        0.7515,
+        1
+      ]
+    ]
+  },
+  "raid-icecrown-citadel/icecrown-ashen-verdict": {
+    "duration": 47.52,
+    "ranges": [
+      [
+        0,
+        0.1406
+      ],
+      [
+        0.1515,
+        0.4024
+      ],
+      [
+        0.4125,
+        0.6987
+      ],
+      [
+        0.7189,
+        1
+      ]
+    ]
+  },
+  "raid-icecrown-citadel/lower-spire-marrowgar-saurfang": {
+    "duration": 45.36,
+    "ranges": [
+      [
+        0,
+        0.2293
+      ],
+      [
+        0.2363,
+        0.418
+      ],
+      [
+        0.4339,
+        0.6843
+      ],
+      [
+        0.6984,
+        0.8792
+      ],
+      [
+        0.8854,
+        1
+      ]
+    ]
+  },
+  "raid-icecrown-citadel/plagueworks-festergut-rotface-putricide": {
+    "duration": 42.08,
+    "ranges": [
+      [
+        0,
+        0.1388
+      ],
+      [
+        0.1435,
+        0.346
+      ],
+      [
+        0.3489,
+        0.6426
+      ],
+      [
+        0.6454,
+        1
+      ]
+    ]
+  },
+  "raid-icecrown-citadel/crimson-hall-blood-princes-lanathel": {
+    "duration": 46.96,
+    "ranges": [
+      [
+        0,
+        0.1831
+      ],
+      [
+        0.1925,
+        0.5136
+      ],
+      [
+        0.523,
+        0.7147
+      ],
+      [
+        0.7223,
+        1
+      ]
+    ]
+  },
+  "raid-icecrown-citadel/frostwing-halls-valithria-sindragosa": {
+    "duration": 46,
+    "ranges": [
+      [
+        0,
+        0.14
+      ],
+      [
+        0.1478,
+        0.4652
+      ],
+      [
+        0.4748,
+        0.7896
+      ],
+      [
+        0.7913,
+        1
+      ]
+    ]
+  },
+  "raid-icecrown-citadel/frozen-throne-lich-king-fall": {
+    "duration": 55.36,
+    "ranges": [
+      [
+        0,
+        0.1488
+      ],
+      [
+        0.1546,
+        0.3772
+      ],
+      [
+        0.3829,
+        0.6185
+      ],
+      [
+        0.6301,
+        0.7601
+      ],
+      [
+        0.7717,
+        1
+      ]
+    ]
+  },
+  "raid-firelands/mount-hyjal-elemental-breach": {
+    "duration": 50.88,
+    "ranges": [
+      [
+        0,
+        0.1392
+      ],
+      [
+        0.1494,
+        0.316
+      ],
+      [
+        0.3302,
+        0.5967
+      ],
+      [
+        0.6053,
+        0.8381
+      ],
+      [
+        0.8522,
+        1
+      ]
+    ]
+  },
+  "raid-firelands/shannox-bethtilac-molten-fields": {
+    "duration": 49.76,
+    "ranges": [
+      [
+        0,
+        0.2998
+      ],
+      [
+        0.3055,
+        0.496
+      ],
+      [
+        0.5048,
+        0.6238
+      ],
+      [
+        0.6334,
+        0.7846
+      ],
+      [
+        0.7958,
+        1
+      ]
+    ]
+  },
+  "raid-firelands/rhyolith-alysrazor-ancient-furies": {
+    "duration": 52.48,
+    "ranges": [
+      [
+        0,
+        0.1951
+      ],
+      [
+        0.2043,
+        0.4848
+      ],
+      [
+        0.4954,
+        0.5899
+      ],
+      [
+        0.5976,
+        0.8034
+      ],
+      [
+        0.8079,
+        1
+      ]
+    ]
+  },
+  "raid-firelands/baleroc-gatekeeper-bridge": {
+    "duration": 49.52,
+    "ranges": [
+      [
+        0,
+        0.2229
+      ],
+      [
+        0.2342,
+        0.4588
+      ],
+      [
+        0.4669,
+        0.853
+      ],
+      [
+        0.8611,
+        1
+      ]
+    ]
+  },
+  "raid-firelands/majordomo-staghelm-druids-of-flame": {
+    "duration": 45.92,
+    "ranges": [
+      [
+        0,
+        0.216
+      ],
+      [
+        0.2352,
+        0.649
+      ],
+      [
+        0.6585,
+        1
+      ]
+    ]
+  },
+  "raid-firelands/ragnaros-sulfuron-keep-true-death": {
+    "duration": 49.84,
+    "ranges": [
+      [
+        0,
+        0.2408
+      ],
+      [
+        0.2536,
+        0.4358
+      ],
+      [
+        0.4414,
+        0.6806
+      ],
+      [
+        0.687,
+        1
+      ]
+    ]
+  },
+  "raid-dragon-soul/caverns-of-time-hour-of-twilight": {
+    "duration": 44.64,
+    "ranges": [
+      [
+        0,
+        0.1272
+      ],
+      [
+        0.147,
+        0.3746
+      ],
+      [
+        0.3781,
+        0.4928
+      ],
+      [
+        0.4946,
+        0.7939
+      ],
+      [
+        0.7957,
+        1
+      ]
+    ]
+  },
+  "raid-dragon-soul/morchok-zonozz-yorsahj-siege": {
+    "duration": 44.24,
+    "ranges": [
+      [
+        0,
+        0.3571
+      ],
+      [
+        0.3671,
+        0.5262
+      ],
+      [
+        0.5389,
+        0.8083
+      ],
+      [
+        0.8092,
+        1
+      ]
+    ]
+  },
+  "raid-dragon-soul/hagara-eye-of-eternity-iris": {
+    "duration": 41.12,
+    "ranges": [
+      [
+        0,
+        0.2296
+      ],
+      [
+        0.2325,
+        0.5681
+      ],
+      [
+        0.57,
+        0.8638
+      ],
+      [
+        0.8658,
+        1
+      ]
+    ]
+  },
+  "raid-dragon-soul/ultraxion-twilight-aspect-skies": {
+    "duration": 48.24,
+    "ranges": [
+      [
+        0,
+        0.1874
+      ],
+      [
+        0.2056,
+        0.4809
+      ],
+      [
+        0.4925,
+        0.7695
+      ],
+      [
+        0.7728,
+        1
+      ]
+    ]
+  },
+  "raid-dragon-soul/blackhorn-skyfire-spine-of-deathwing": {
+    "duration": 44.08,
+    "ranges": [
+      [
+        0,
+        0.1797
+      ],
+      [
+        0.1942,
+        0.4909
+      ],
+      [
+        0.5009,
+        0.6661
+      ],
+      [
+        0.6733,
+        1
+      ]
+    ]
+  },
+  "raid-dragon-soul/madness-of-deathwing-maelstrom": {
+    "duration": 45.12,
+    "ranges": [
+      [
+        0,
+        0.3493
+      ],
+      [
+        0.3528,
+        0.5213
+      ],
+      [
+        0.523,
+        0.7199
+      ],
+      [
+        0.7225,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-thunder/isle-of-thunder-resurrection": {
+    "duration": 50.4,
+    "ranges": [
+      [
+        0,
+        0.1286
+      ],
+      [
+        0.146,
+        0.4468
+      ],
+      [
+        0.4524,
+        0.5111
+      ],
+      [
+        0.5175,
+        0.773
+      ],
+      [
+        0.7841,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-thunder/zandalari-vanguard-jinrokh-horridon-council": {
+    "duration": 48.72,
+    "ranges": [
+      [
+        0,
+        0.1445
+      ],
+      [
+        0.1461,
+        0.3957
+      ],
+      [
+        0.4007,
+        0.6913
+      ],
+      [
+        0.6979,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-thunder/forgotten-depths-tortos-megaera-jikun": {
+    "duration": 48.16,
+    "ranges": [
+      [
+        0,
+        0.265
+      ],
+      [
+        0.2741,
+        0.505
+      ],
+      [
+        0.5166,
+        0.7973
+      ],
+      [
+        0.799,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-thunder/halls-of-flesh-shaping-durumu-animus": {
+    "duration": 50.88,
+    "ranges": [
+      [
+        0,
+        0.1415
+      ],
+      [
+        0.1478,
+        0.4811
+      ],
+      [
+        0.4874,
+        0.6997
+      ],
+      [
+        0.7107,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-thunder/pinnacle-of-storms-iron-qon-twin-empyreans": {
+    "duration": 49.92,
+    "ranges": [
+      [
+        0,
+        0.1338
+      ],
+      [
+        0.1394,
+        0.5248
+      ],
+      [
+        0.5321,
+        0.8221
+      ],
+      [
+        0.8237,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-thunder/lei-shen-raden-stolen-thunder": {
+    "duration": 48.72,
+    "ranges": [
+      [
+        0,
+        0.22
+      ],
+      [
+        0.225,
+        0.4795
+      ],
+      [
+        0.4926,
+        0.6913
+      ],
+      [
+        0.6979,
+        1
+      ]
+    ]
+  },
+  "raid-siege-of-orgrimmar/vale-scarred-heart-of-yshaarj": {
+    "duration": 49.36,
+    "ranges": [
+      [
+        0,
+        0.1313
+      ],
+      [
+        0.1459,
+        0.4716
+      ],
+      [
+        0.4846,
+        0.6548
+      ],
+      [
+        0.6629,
+        0.8314
+      ],
+      [
+        0.8428,
+        1
+      ]
+    ]
+  },
+  "raid-siege-of-orgrimmar/vale-sorrows-immerseus-sha-of-pride": {
+    "duration": 46.8,
+    "ranges": [
+      [
+        0,
+        0.3009
+      ],
+      [
+        0.3162,
+        0.5598
+      ],
+      [
+        0.5692,
+        0.7726
+      ],
+      [
+        0.7863,
+        1
+      ]
+    ]
+  },
+  "raid-siege-of-orgrimmar/gates-of-retribution-galakras-nazgrim": {
+    "duration": 47.92,
+    "ranges": [
+      [
+        0,
+        0.3356
+      ],
+      [
+        0.3439,
+        0.5684
+      ],
+      [
+        0.5776,
+        0.7179
+      ],
+      [
+        0.7295,
+        1
+      ]
+    ]
+  },
+  "raid-siege-of-orgrimmar/underhold-malkorok-spoils-thok": {
+    "duration": 48.24,
+    "ranges": [
+      [
+        0,
+        0.2007
+      ],
+      [
+        0.2139,
+        0.4677
+      ],
+      [
+        0.4776,
+        0.7496
+      ],
+      [
+        0.7512,
+        1
+      ]
+    ]
+  },
+  "raid-siege-of-orgrimmar/blackfuse-paragons-of-the-klaxxi": {
+    "duration": 46,
+    "ranges": [
+      [
+        0,
+        0.3017
+      ],
+      [
+        0.3113,
+        0.5017
+      ],
+      [
+        0.5113,
+        0.6226
+      ],
+      [
+        0.6365,
+        1
+      ]
+    ]
+  },
+  "raid-siege-of-orgrimmar/garrosh-hellscream-inner-sanctum": {
+    "duration": 46.24,
+    "ranges": [
+      [
+        0,
+        0.1644
+      ],
+      [
+        0.1799,
+        0.545
+      ],
+      [
+        0.5606,
+        0.7785
+      ],
+      [
+        0.7924,
+        1
+      ]
+    ]
+  },
+  "raid-blackrock-foundry/gorgrond-iron-war-machine": {
+    "duration": 52.48,
+    "ranges": [
+      [
+        0,
+        0.1364
+      ],
+      [
+        0.1463,
+        0.3796
+      ],
+      [
+        0.3933,
+        0.6989
+      ],
+      [
+        0.7058,
+        0.8216
+      ],
+      [
+        0.8308,
+        1
+      ]
+    ]
+  },
+  "raid-blackrock-foundry/slagworks-gruul-oregorger-blast-furnace": {
+    "duration": 50,
+    "ranges": [
+      [
+        0,
+        0.1808
+      ],
+      [
+        0.1872,
+        0.4256
+      ],
+      [
+        0.432,
+        0.6824
+      ],
+      [
+        0.6896,
+        1
+      ]
+    ]
+  },
+  "raid-blackrock-foundry/black-forge-stamping-presses-kagraz-kromog": {
+    "duration": 47.04,
+    "ranges": [
+      [
+        0,
+        0.3597
+      ],
+      [
+        0.3656,
+        0.5978
+      ],
+      [
+        0.6037,
+        1
+      ]
+    ]
+  },
+  "raid-blackrock-foundry/iron-assembly-darmac-operator-thogar": {
+    "duration": 44.88,
+    "ranges": [
+      [
+        0,
+        0.4955
+      ],
+      [
+        0.5062,
+        0.6613
+      ],
+      [
+        0.6702,
+        1
+      ]
+    ]
+  },
+  "raid-blackrock-foundry/dread-grotto-iron-maidens": {
+    "duration": 44.96,
+    "ranges": [
+      [
+        0,
+        0.2429
+      ],
+      [
+        0.2491,
+        0.6753
+      ],
+      [
+        0.6815,
+        1
+      ]
+    ]
+  },
+  "raid-blackrock-foundry/crucible-warlord-blackhand-fall": {
+    "duration": 48.08,
+    "ranges": [
+      [
+        0,
+        0.3095
+      ],
+      [
+        0.3161,
+        0.5333
+      ],
+      [
+        0.5391,
+        0.792
+      ],
+      [
+        0.802,
+        1
+      ]
+    ]
+  },
+  "raid-hellfire-citadel/tanaan-fel-citadel-usurpation": {
+    "duration": 50.8,
+    "ranges": [
+      [
+        0,
+        0.1315
+      ],
+      [
+        0.1417,
+        0.3614
+      ],
+      [
+        0.3685,
+        0.6315
+      ],
+      [
+        0.6394,
+        0.8181
+      ],
+      [
+        0.8252,
+        1
+      ]
+    ]
+  },
+  "raid-hellfire-citadel/iron-bulwark-assault-reaver-kormrok": {
+    "duration": 44.24,
+    "ranges": [
+      [
+        0,
+        0.2948
+      ],
+      [
+        0.3056,
+        0.6148
+      ],
+      [
+        0.6239,
+        1
+      ]
+    ]
+  },
+  "raid-hellfire-citadel/court-of-blood-council-kilrogg-gorefiend": {
+    "duration": 47.68,
+    "ranges": [
+      [
+        0,
+        0.3213
+      ],
+      [
+        0.3289,
+        0.578
+      ],
+      [
+        0.5856,
+        0.7508
+      ],
+      [
+        0.7601,
+        1
+      ]
+    ]
+  },
+  "raid-hellfire-citadel/sargerei-halls-iskar-socrethar-velhari": {
+    "duration": 43.92,
+    "ranges": [
+      [
+        0,
+        0.1712
+      ],
+      [
+        0.1785,
+        0.4572
+      ],
+      [
+        0.4645,
+        0.7031
+      ],
+      [
+        0.7049,
+        1
+      ]
+    ]
+  },
+  "raid-hellfire-citadel/felborne-breach-zakuun-xhulhorac-mannoroth": {
+    "duration": 46.56,
+    "ranges": [
+      [
+        0,
+        0.2251
+      ],
+      [
+        0.2388,
+        0.4948
+      ],
+      [
+        0.5103,
+        0.7474
+      ],
+      [
+        0.7543,
+        1
+      ]
+    ]
+  },
+  "raid-hellfire-citadel/black-gate-archimonde-defiler": {
+    "duration": 45.68,
+    "ranges": [
+      [
+        0,
+        0.2942
+      ],
+      [
+        0.31,
+        0.5911
+      ],
+      [
+        0.5989,
+        1
+      ]
+    ]
+  },
+  "raid-the-nighthold/suramar-ten-thousand-years": {
+    "duration": 52.4,
+    "ranges": [
+      [
+        0,
+        0.1298
+      ],
+      [
+        0.1389,
+        0.3664
+      ],
+      [
+        0.3679,
+        0.529
+      ],
+      [
+        0.5344,
+        0.7908
+      ],
+      [
+        0.7969,
+        1
+      ]
+    ]
+  },
+  "raid-the-nighthold/arcing-depths-skorpyron-anomaly-trilliax": {
+    "duration": 47.84,
+    "ranges": [
+      [
+        0,
+        0.3972
+      ],
+      [
+        0.4064,
+        0.6923
+      ],
+      [
+        0.7057,
+        1
+      ]
+    ]
+  },
+  "raid-the-nighthold/palace-gardens-aluriel-krosus-telarn": {
+    "duration": 46.96,
+    "ranges": [
+      [
+        0,
+        0.362
+      ],
+      [
+        0.3714,
+        0.7121
+      ],
+      [
+        0.724,
+        1
+      ]
+    ]
+  },
+  "raid-the-nighthold/tichondrius-star-augur-etraeus": {
+    "duration": 50.8,
+    "ranges": [
+      [
+        0,
+        0.2921
+      ],
+      [
+        0.2976,
+        0.4614
+      ],
+      [
+        0.4756,
+        0.5976
+      ],
+      [
+        0.6016,
+        1
+      ]
+    ]
+  },
+  "raid-the-nighthold/elisande-threads-of-time": {
+    "duration": 48.64,
+    "ranges": [
+      [
+        0,
+        0.2303
+      ],
+      [
+        0.2401,
+        0.4038
+      ],
+      [
+        0.4079,
+        0.6768
+      ],
+      [
+        0.6826,
+        0.7566
+      ],
+      [
+        0.7664,
+        1
+      ]
+    ]
+  },
+  "raid-the-nighthold/guldan-font-of-night-illidan-rebirth": {
+    "duration": 47.2,
+    "ranges": [
+      [
+        0,
+        0.1703
+      ],
+      [
+        0.1746,
+        0.3932
+      ],
+      [
+        0.3983,
+        0.6508
+      ],
+      [
+        0.661,
+        1
+      ]
+    ]
+  },
+  "raid-tomb-of-sargeras/broken-shore-temple-of-elune": {
+    "duration": 51.12,
+    "ranges": [
+      [
+        0,
+        0.1362
+      ],
+      [
+        0.1549,
+        0.3795
+      ],
+      [
+        0.3881,
+        0.6479
+      ],
+      [
+        0.6573,
+        0.8153
+      ],
+      [
+        0.8326,
+        1
+      ]
+    ]
+  },
+  "raid-tomb-of-sargeras/outer-nave-goroth-inquisition-harjatan": {
+    "duration": 45.2,
+    "ranges": [
+      [
+        0,
+        0.4142
+      ],
+      [
+        0.4248,
+        0.6991
+      ],
+      [
+        0.7186,
+        1
+      ]
+    ]
+  },
+  "raid-tomb-of-sargeras/abyssal-throne-sasszine-sisters-of-the-moon": {
+    "duration": 46.88,
+    "ranges": [
+      [
+        0,
+        0.4198
+      ],
+      [
+        0.4403,
+        0.6706
+      ],
+      [
+        0.6758,
+        1
+      ]
+    ]
+  },
+  "raid-tomb-of-sargeras/desolate-host-maiden-of-vigilance": {
+    "duration": 48.24,
+    "ranges": [
+      [
+        0,
+        0.1625
+      ],
+      [
+        0.1758,
+        0.4818
+      ],
+      [
+        0.4925,
+        0.699
+      ],
+      [
+        0.7065,
+        1
+      ]
+    ]
+  },
+  "raid-tomb-of-sargeras/chamber-of-the-avatar-sargeras-husk": {
+    "duration": 44.88,
+    "ranges": [
+      [
+        0,
+        0.2959
+      ],
+      [
+        0.3102,
+        0.5169
+      ],
+      [
+        0.5241,
+        0.7986
+      ],
+      [
+        0.8128,
+        1
+      ]
+    ]
+  },
+  "raid-tomb-of-sargeras/twisting-nether-kiljaeden-argus-horizon": {
+    "duration": 49.92,
+    "ranges": [
+      [
+        0,
+        0.2612
+      ],
+      [
+        0.2676,
+        0.5513
+      ],
+      [
+        0.5577,
+        0.7163
+      ],
+      [
+        0.7228,
+        1
+      ]
+    ]
+  },
+  "raid-antorus/antoran-wastes-legion-heart": {
+    "duration": 51.76,
+    "ranges": [
+      [
+        0,
+        0.1437
+      ],
+      [
+        0.153,
+        0.4026
+      ],
+      [
+        0.4111,
+        0.5085
+      ],
+      [
+        0.5147,
+        0.7295
+      ],
+      [
+        0.7357,
+        1
+      ]
+    ]
+  },
+  "raid-antorus/breach-worldbreaker-felhounds-high-command": {
+    "duration": 47.44,
+    "ranges": [
+      [
+        0,
+        0.3103
+      ],
+      [
+        0.3145,
+        0.6459
+      ],
+      [
+        0.6476,
+        1
+      ]
+    ]
+  },
+  "raid-antorus/hasabel-elunaria-eonar-lifebinder": {
+    "duration": 45.76,
+    "ranges": [
+      [
+        0,
+        0.3584
+      ],
+      [
+        0.3619,
+        0.6014
+      ],
+      [
+        0.6031,
+        0.764
+      ],
+      [
+        0.7657,
+        1
+      ]
+    ]
+  },
+  "raid-antorus/exhaust-imonar-kingaroth-forge": {
+    "duration": 41.76,
+    "ranges": [
+      [
+        0,
+        0.409
+      ],
+      [
+        0.4195,
+        0.659
+      ],
+      [
+        0.6743,
+        1
+      ]
+    ]
+  },
+  "raid-antorus/burning-throne-varimathras-shivarra-aggramar": {
+    "duration": 44.32,
+    "ranges": [
+      [
+        0,
+        0.2942
+      ],
+      [
+        0.3087,
+        0.6345
+      ],
+      [
+        0.6444,
+        1
+      ]
+    ]
+  },
+  "raid-antorus/seat-of-the-pantheon-argus-unmaker": {
+    "duration": 53.12,
+    "ranges": [
+      [
+        0,
+        0.375
+      ],
+      [
+        0.3765,
+        0.6069
+      ],
+      [
+        0.6092,
+        0.7485
+      ],
+      [
+        0.75,
+        1
+      ]
+    ]
+  },
+  "raid-the-eternal-palace/nazjatar-parted-seas": {
+    "duration": 50.32,
+    "ranges": [
+      [
+        0,
+        0.1463
+      ],
+      [
+        0.1558,
+        0.5111
+      ],
+      [
+        0.5167,
+        0.7711
+      ],
+      [
+        0.7734,
+        1
+      ]
+    ]
+  },
+  "raid-the-eternal-palace/dais-of-eternity-sivara-behemoth": {
+    "duration": 45.52,
+    "ranges": [
+      [
+        0,
+        0.2452
+      ],
+      [
+        0.2513,
+        0.5518
+      ],
+      [
+        0.5589,
+        0.7135
+      ],
+      [
+        0.7153,
+        1
+      ]
+    ]
+  },
+  "raid-the-eternal-palace/halls-of-the-chosen-radiance-ashvane": {
+    "duration": 46.24,
+    "ranges": [
+      [
+        0,
+        0.3858
+      ],
+      [
+        0.41,
+        0.5606
+      ],
+      [
+        0.5623,
+        1
+      ]
+    ]
+  },
+  "raid-the-eternal-palace/hatchery-orgozoa-queens-court": {
+    "duration": 46.08,
+    "ranges": [
+      [
+        0,
+        0.1597
+      ],
+      [
+        0.1684,
+        0.4219
+      ],
+      [
+        0.434,
+        0.7092
+      ],
+      [
+        0.7153,
+        1
+      ]
+    ]
+  },
+  "raid-the-eternal-palace/precipice-zaqul-harbinger-of-nyalotha": {
+    "duration": 47.6,
+    "ranges": [
+      [
+        0,
+        0.1622
+      ],
+      [
+        0.1681,
+        0.3983
+      ],
+      [
+        0.405,
+        0.6975
+      ],
+      [
+        0.7042,
+        1
+      ]
+    ]
+  },
+  "raid-the-eternal-palace/queen-azshara-nzoth-chains-broken": {
+    "duration": 49.52,
+    "ranges": [
+      [
+        0,
+        0.2052
+      ],
+      [
+        0.2116,
+        0.5097
+      ],
+      [
+        0.5153,
+        0.6244
+      ],
+      [
+        0.63,
+        0.7819
+      ],
+      [
+        0.7868,
+        1
+      ]
+    ]
+  },
+  "raid-nyalotha/uldum-black-empire-invasion": {
+    "duration": 52.48,
+    "ranges": [
+      [
+        0,
+        0.1494
+      ],
+      [
+        0.1677,
+        0.4329
+      ],
+      [
+        0.4482,
+        0.7454
+      ],
+      [
+        0.7622,
+        1
+      ]
+    ]
+  },
+  "raid-nyalotha/vision-of-destiny-wrathion-maut-skitra": {
+    "duration": 50.8,
+    "ranges": [
+      [
+        0,
+        0.1693
+      ],
+      [
+        0.178,
+        0.474
+      ],
+      [
+        0.4835,
+        0.7559
+      ],
+      [
+        0.7654,
+        1
+      ]
+    ]
+  },
+  "raid-nyalotha/halls-of-devotion-xanesh-hivemind-vexiona": {
+    "duration": 46.8,
+    "ranges": [
+      [
+        0,
+        0.4581
+      ],
+      [
+        0.4752,
+        0.6462
+      ],
+      [
+        0.653,
+        1
+      ]
+    ]
+  },
+  "raid-nyalotha/flesh-spire-shadhar-drestagath-ilgynoth": {
+    "duration": 50.8,
+    "ranges": [
+      [
+        0,
+        0.1449
+      ],
+      [
+        0.1575,
+        0.3772
+      ],
+      [
+        0.3843,
+        0.6504
+      ],
+      [
+        0.652,
+        1
+      ]
+    ]
+  },
+  "raid-nyalotha/raden-despoiled-carapace-of-nzoth": {
+    "duration": 44.48,
+    "ranges": [
+      [
+        0,
+        0.3534
+      ],
+      [
+        0.3633,
+        0.5612
+      ],
+      [
+        0.5773,
+        0.6871
+      ],
+      [
+        0.7032,
+        1
+      ]
+    ]
+  },
+  "raid-nyalotha/nzoth-corruptor-reorigination-beam": {
+    "duration": 48.8,
+    "ranges": [
+      [
+        0,
+        0.282
+      ],
+      [
+        0.2902,
+        0.5311
+      ],
+      [
+        0.5377,
+        0.6918
+      ],
+      [
+        0.7049,
+        1
+      ]
+    ]
+  },
+  "raid-castle-nathria/revendreth-anima-drought-treason": {
+    "duration": 53.44,
+    "ranges": [
+      [
+        0,
+        0.1272
+      ],
+      [
+        0.1437,
+        0.4072
+      ],
+      [
+        0.4222,
+        0.7051
+      ],
+      [
+        0.7216,
+        1
+      ]
+    ]
+  },
+  "raid-castle-nathria/grand-walk-shriekwing-altimor-destroyer": {
+    "duration": 46.24,
+    "ranges": [
+      [
+        0,
+        0.3789
+      ],
+      [
+        0.3979,
+        0.6592
+      ],
+      [
+        0.6782,
+        1
+      ]
+    ]
+  },
+  "raid-castle-nathria/prides-prison-kaelthas-xymox-inerva": {
+    "duration": 48.72,
+    "ranges": [
+      [
+        0,
+        0.2759
+      ],
+      [
+        0.289,
+        0.5287
+      ],
+      [
+        0.5419,
+        0.7611
+      ],
+      [
+        0.7668,
+        1
+      ]
+    ]
+  },
+  "raid-castle-nathria/feast-of-arrogance-council-of-blood": {
+    "duration": 46.64,
+    "ranges": [
+      [
+        0,
+        0.1578
+      ],
+      [
+        0.1715,
+        0.4545
+      ],
+      [
+        0.4683,
+        0.6158
+      ],
+      [
+        0.6312,
+        1
+      ]
+    ]
+  },
+  "raid-castle-nathria/sludgefist-stone-legion-generals": {
+    "duration": 44,
+    "ranges": [
+      [
+        0,
+        0.4818
+      ],
+      [
+        0.4855,
+        0.82
+      ],
+      [
+        0.8218,
+        1
+      ]
+    ]
+  },
+  "raid-castle-nathria/nightcloak-sanctum-sire-denathrius": {
+    "duration": 49.52,
+    "ranges": [
+      [
+        0,
+        0.2746
+      ],
+      [
+        0.2876,
+        0.538
+      ],
+      [
+        0.5477,
+        0.7431
+      ],
+      [
+        0.7544,
+        1
+      ]
+    ]
+  },
+  "raid-sepulcher/zereth-mortis-workshop-of-creation": {
+    "duration": 51.28,
+    "ranges": [
+      [
+        0,
+        0.1482
+      ],
+      [
+        0.1576,
+        0.4579
+      ],
+      [
+        0.4633,
+        0.7395
+      ],
+      [
+        0.7441,
+        0.8612
+      ],
+      [
+        0.8674,
+        1
+      ]
+    ]
+  },
+  "raid-sepulcher/immortal-hearth-guardian-skolex-dausegne": {
+    "duration": 46.16,
+    "ranges": [
+      [
+        0,
+        0.3059
+      ],
+      [
+        0.3137,
+        0.688
+      ],
+      [
+        0.695,
+        1
+      ]
+    ]
+  },
+  "raid-sepulcher/genesis-cradle-prototype-pantheon-lihuvim": {
+    "duration": 47.44,
+    "ranges": [
+      [
+        0,
+        0.1872
+      ],
+      [
+        0.1939,
+        0.602
+      ],
+      [
+        0.6155,
+        1
+      ]
+    ]
+  },
+  "raid-sepulcher/endless-foundry-halondrus-reclaimer": {
+    "duration": 44.72,
+    "ranges": [
+      [
+        0,
+        0.2191
+      ],
+      [
+        0.2254,
+        0.5295
+      ],
+      [
+        0.5367,
+        1
+      ]
+    ]
+  },
+  "raid-sepulcher/dominations-grasp-anduin-lords-rygelon": {
+    "duration": 46.88,
+    "ranges": [
+      [
+        0,
+        0.2782
+      ],
+      [
+        0.2884,
+        0.6485
+      ],
+      [
+        0.6587,
+        1
+      ]
+    ]
+  },
+  "raid-sepulcher/grand-design-zovaal-the-jailer": {
+    "duration": 44.88,
+    "ranges": [
+      [
+        0,
+        0.3244
+      ],
+      [
+        0.3333,
+        0.7086
+      ],
+      [
+        0.7148,
+        1
+      ]
+    ]
+  },
+  "raid-amirdrassil/emerald-dream-newborn-world-tree": {
+    "duration": 52.96,
+    "ranges": [
+      [
+        0,
+        0.1533
+      ],
+      [
+        0.1631,
+        0.5257
+      ],
+      [
+        0.5347,
+        0.7523
+      ],
+      [
+        0.7568,
+        1
+      ]
+    ]
+  },
+  "raid-amirdrassil/wellspring-atrium-gnarlroot-igira-volcoross": {
+    "duration": 46.72,
+    "ranges": [
+      [
+        0,
+        0.3724
+      ],
+      [
+        0.3818,
+        0.7106
+      ],
+      [
+        0.714,
+        1
+      ]
+    ]
+  },
+  "raid-amirdrassil/verdant-terrace-council-larodar-nymue": {
+    "duration": 48.16,
+    "ranges": [
+      [
+        0,
+        0.088
+      ],
+      [
+        0.0889,
+        0.3463
+      ],
+      [
+        0.3522,
+        0.6794
+      ],
+      [
+        0.6927,
+        1
+      ]
+    ]
+  },
+  "raid-amirdrassil/throne-of-the-firelord-smolderon": {
+    "duration": 46.88,
+    "ranges": [
+      [
+        0,
+        0.401
+      ],
+      [
+        0.4027,
+        0.6391
+      ],
+      [
+        0.6451,
+        1
+      ]
+    ]
+  },
+  "raid-amirdrassil/skyward-boughs-tindral-sageswift": {
+    "duration": 40.72,
+    "ranges": [
+      [
+        0,
+        0.3595
+      ],
+      [
+        0.3674,
+        0.5992
+      ],
+      [
+        0.6051,
+        1
+      ]
+    ]
+  },
+  "raid-amirdrassil/amirdrassil-heart-fyrakk-blazing-renewal": {
+    "duration": 50.4,
+    "ranges": [
+      [
+        0,
+        0.2659
+      ],
+      [
+        0.2714,
+        0.5746
+      ],
+      [
+        0.5857,
+        1
+      ]
+    ]
+  },
+  "raid-nerub-ar-palace/azj-kahet-usurped-throne": {
+    "duration": 51.76,
+    "ranges": [
+      [
+        0,
+        0.136
+      ],
+      [
+        0.1453,
+        0.3555
+      ],
+      [
+        0.3663,
+        0.6136
+      ],
+      [
+        0.6198,
+        0.8423
+      ],
+      [
+        0.8439,
+        1
+      ]
+    ]
+  },
+  "raid-nerub-ar-palace/grand-rampart-ulgrax-bloodbound-horror": {
+    "duration": 46.8,
+    "ranges": [
+      [
+        0,
+        0.265
+      ],
+      [
+        0.2838,
+        0.5316
+      ],
+      [
+        0.5521,
+        0.735
+      ],
+      [
+        0.7453,
+        1
+      ]
+    ]
+  },
+  "raid-nerub-ar-palace/terrace-of-majesty-sikran-rashanan": {
+    "duration": 46.16,
+    "ranges": [
+      [
+        0,
+        0.2756
+      ],
+      [
+        0.2946,
+        0.5217
+      ],
+      [
+        0.5425,
+        0.7695
+      ],
+      [
+        0.7868,
+        1
+      ]
+    ]
+  },
+  "raid-nerub-ar-palace/narthex-ovinax-nexus-princess-kyveza": {
+    "duration": 49.2,
+    "ranges": [
+      [
+        0,
+        0.413
+      ],
+      [
+        0.4325,
+        0.6276
+      ],
+      [
+        0.639,
+        1
+      ]
+    ]
+  },
+  "raid-nerub-ar-palace/silken-court-anubarash-takazj": {
+    "duration": 43.28,
+    "ranges": [
+      [
+        0,
+        0.4436
+      ],
+      [
+        0.464,
+        0.586
+      ],
+      [
+        0.6007,
+        1
+      ]
+    ]
+  },
+  "raid-nerub-ar-palace/crown-of-shadows-queen-ansurek": {
+    "duration": 47.28,
+    "ranges": [
+      [
+        0,
+        0.2369
+      ],
+      [
+        0.2437,
+        0.511
+      ],
+      [
+        0.5228,
+        0.7124
+      ],
+      [
+        0.7191,
+        1
+      ]
+    ]
+  },
+  "raid-the-voidspire/voidstorm-citadel-of-shadow": {
+    "duration": 51.68,
+    "ranges": [
+      [
+        0,
+        0.1331
+      ],
+      [
+        0.1424,
+        0.4598
+      ],
+      [
+        0.4644,
+        0.695
+      ],
+      [
+        0.6997,
+        1
+      ]
+    ]
+  },
+  "raid-the-voidspire/imperator-averzian-breach-commander": {
+    "duration": 39.84,
+    "ranges": [
+      [
+        0,
+        0.2269
+      ],
+      [
+        0.239,
+        0.6034
+      ],
+      [
+        0.6104,
+        1
+      ]
+    ]
+  },
+  "raid-the-voidspire/vorasius-predator-of-the-voidstorm": {
+    "duration": 40.24,
+    "ranges": [
+      [
+        0,
+        0.2048
+      ],
+      [
+        0.2187,
+        0.5805
+      ],
+      [
+        0.5865,
+        1
+      ]
+    ]
+  },
+  "raid-the-voidspire/fallen-king-salhadaar-captive-monarch": {
+    "duration": 45.2,
+    "ranges": [
+      [
+        0,
+        0.1929
+      ],
+      [
+        0.2142,
+        0.4673
+      ],
+      [
+        0.4708,
+        0.6708
+      ],
+      [
+        0.6761,
+        1
+      ]
+    ]
+  },
+  "raid-the-voidspire/vaelgor-ezzorak-lightblinded-vanguard": {
+    "duration": 44.72,
+    "ranges": [
+      [
+        0,
+        0.1109
+      ],
+      [
+        0.1216,
+        0.5403
+      ],
+      [
+        0.5617,
+        0.6807
+      ],
+      [
+        0.6816,
+        1
+      ]
+    ]
+  },
+  "raid-the-voidspire/crown-of-the-cosmos-xalatath-reckoning": {
+    "duration": 43.04,
+    "ranges": [
+      [
+        0,
+        0.2519
+      ],
+      [
+        0.2584,
+        0.6273
+      ],
+      [
+        0.6338,
+        1
+      ]
+    ]
+  },
+  "raid-march-on-queldanas/queldanas-midnight-horizon": {
+    "duration": 49.04,
+    "ranges": [
+      [
+        0,
+        0.1338
+      ],
+      [
+        0.1501,
+        0.4005
+      ],
+      [
+        0.4062,
+        0.6574
+      ],
+      [
+        0.6623,
+        1
+      ]
+    ]
+  },
+  "raid-march-on-queldanas/golden-causeway-shadow-siege": {
+    "duration": 40.88,
+    "ranges": [
+      [
+        0,
+        0.3523
+      ],
+      [
+        0.3601,
+        0.5744
+      ],
+      [
+        0.5812,
+        1
+      ]
+    ]
+  },
+  "raid-march-on-queldanas/beloren-child-of-alar-phoenix": {
+    "duration": 48.32,
+    "ranges": [
+      [
+        0,
+        0.1722
+      ],
+      [
+        0.1854,
+        0.4156
+      ],
+      [
+        0.4205,
+        0.6672
+      ],
+      [
+        0.6772,
+        1
+      ]
+    ]
+  },
+  "raid-march-on-queldanas/sunwell-threshold-allerias-burden": {
+    "duration": 44.72,
+    "ranges": [
+      [
+        0,
+        0.2728
+      ],
+      [
+        0.2826,
+        0.5617
+      ],
+      [
+        0.5653,
+        0.6995
+      ],
+      [
+        0.7013,
+        1
+      ]
+    ]
+  },
+  "raid-march-on-queldanas/midnight-falls-lura-unbound": {
+    "duration": 45.76,
+    "ranges": [
+      [
+        0,
+        0.4545
+      ],
+      [
+        0.4563,
+        0.6259
+      ],
+      [
+        0.6276,
+        1
+      ]
+    ]
+  },
+  "raid-march-on-queldanas/queldanas-dawn-before-last-titan": {
+    "duration": 42.64,
+    "ranges": [
+      [
+        0,
+        0.2899
+      ],
+      [
+        0.2964,
+        0.5075
+      ],
+      [
+        0.5141,
+        0.6773
+      ],
+      [
+        0.6829,
+        1
+      ]
+    ]
   }
 };
