@@ -60,14 +60,16 @@ export function khazSurfaceBounds(surface) {
 
 // Siren Isle sits in open sea west-southwest of Khaz Algar, clear of the
 // underground cutaway, southern Kalimdor, and the Wandering Isle circuit.
+// Dimensions compensate for equirectangular/spherical foreshortening at this
+// southern latitude so the 672 × 572 island renders at its true 1.175:1 aspect.
 export function sirenIsleSurfaceBounds(surface) {
   const [left, top, right, bottom] = surface.bounds;
   const width = right - left;
   const height = bottom - top;
-  const sw = width * .48;
-  const sh = height * .56;
-  const x = left - width * .72;
-  const y = bottom + height * .65;
+  const sw = width * .38;
+  const sh = height * .786;
+  const x = left - width * .67;
+  const y = bottom + height * .537;
   return [x, y, x + sw, y + sh];
 }
 

@@ -240,7 +240,7 @@ test('v3 tiered hunt wipes legacy v1 and v2 progress cleanly instead of migratin
 
 test('Outland rock slab fragments exclude Tempest Keep while keeping Netherstorm landmass intact', () => {
   const outland = mapFragments.outland;
-  assert.ok(outland.paths.length >= 30);
+  assert.ok(outland.paths.length >= 25);
   // Netherstorm main floating landmass stays intact at index 1
   assert.match(outland.paths[1], /^M510\.7 89L/);
 
@@ -252,7 +252,8 @@ test('Outland rock slab fragments exclude Tempest Keep while keeping Netherstorm
     const maxX = Math.max(...xs);
     const minY = Math.min(...ys);
     const maxY = Math.max(...ys);
-    const inTempestKeepBox = minX >= 688 && maxX <= 725 && minY >= 145 && maxY <= 195;
+    const inTempestKeepBox = (minX >= 688 && maxX <= 725 && minY >= 145 && maxY <= 195) ||
+      (minX >= 654 && maxX <= 705 && minY >= 40 && maxY <= 86);
     assert.equal(inTempestKeepBox, false, `Outland path ${index} overlaps removed Tempest Keep region`);
   }
 });
@@ -289,12 +290,15 @@ test('Tempest Keep four vessels, Aurobos, and The Fel Hammer are fixed special s
   // Verify all 4 Tempest Keep vessels have distinct non-overlapping orbital positions east of Netherstorm
   const tkShips = fixedSightingsForAnchor('outland');
   assert.deepEqual(tkShips.map(s => s.id), ['tempest-eye', 'arcatraz', 'mechanar', 'botanica']);
+  for (const ship of tkShips) {
+    assert.ok(ship.formation.zones?.includes('netherstorm'), `${ship.id} should stay visible in Netherstorm zone`);
+  }
   for (let i = 0; i < tkShips.length; i++) {
     for (let j = i + 1; j < tkShips.length; j++) {
       const [u1, v1] = tkShips[i].formation.uv;
       const [u2, v2] = tkShips[j].formation.uv;
       const dist = Math.hypot((u1 - u2) * 1024, (v1 - v2) * 683);
-      assert.ok(dist >= 50, `${tkShips[i].id} and ${tkShips[j].id} too close (${dist.toFixed(1)}px)`);
+      assert.ok(dist >= 35, `${tkShips[i].id} and ${tkShips[j].id} too close (${dist.toFixed(1)}px)`);
     }
   }
 

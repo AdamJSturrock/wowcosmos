@@ -187,6 +187,11 @@ test('Siren Isle sits in open sea clear of Khaz Algar depths, nearby landmasses,
     assert.ok(focus.scale > nativeDetailReveal[1], `${layout}: focus scale`);
     assert.ok(Math.abs(focus.point[0] - (frame[0] + frame[2] / 2)) < 1e-6);
     assert.ok(Math.abs(focus.point[1] - (frame[1] + frame[3] / 2)) < 1e-6);
+    const sirenView = centeredView(focus.point[0], focus.point[1], focus.scale);
+    const sirenScreenW = Math.abs(projectSphere(frame[0] + frame[2], focus.point[1], sirenView)[0] - projectSphere(frame[0], focus.point[1], sirenView)[0]);
+    const sirenScreenH = Math.abs(projectSphere(focus.point[0], frame[1] + frame[3], sirenView)[1] - projectSphere(focus.point[0], frame[1], sirenView)[1]);
+    const sirenAspect = sirenScreenW / sirenScreenH;
+    assert.ok(Math.abs(sirenAspect - 672 / 572) < 0.06, `${layout}: Siren Isle projected aspect ${sirenAspect.toFixed(3)} matches 672/572`);
     for (const zone of catalog.zones.filter(z => z.region === 'khaz-algar' && z.id !== 'siren-isle')) {
       assert.ok(rectGap(frame, localZoneChart(khaz, zone)) > 20, `${layout}: gap to ${zone.id}`);
     }

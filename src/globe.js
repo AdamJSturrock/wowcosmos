@@ -976,7 +976,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
       !reducedMotion.matches && !document.hidden, center, radius, view);
-    const canShowShip = Boolean(region && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.audioTour?.tour && !sightings?.suppressed && !state.zone && !state.city &&
+    const canShowShip = Boolean(region && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.audioTour?.tour && !sightings?.suppressed && !state.city &&
       !element.inert && !element.hasAttribute('data-handoff'));
     const markers = [];
     if (canShowShip) {
@@ -985,6 +985,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       for (const { sighting, collected } of fixedShips) {
         const formation = sighting.formation;
         if (!formation) continue;
+        if (state.zone && !formation.zones?.includes(state.zone)) continue;
         let position;
         if (plane && flatSurface) {
           const [fx, fy, depth] = project(...chartPoint(regionChart(region), ...formation.uv));
@@ -1003,7 +1004,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           delay: formation.delay || 0,
         });
       }
-      const ship = sightings.shipAt(state.region);
+      const ship = !state.zone ? sightings.shipAt(state.region) : undefined;
       if (ship) {
         const limb = [center[0] + radius * .59, center[1] - radius * .79];
         const randomUv = state.region === 'outland' ? [.15, .17] : [.72, -.04];

@@ -77,7 +77,7 @@ export const sightings = [
     art: art('./sighting-tempest-eye.webp'), accent: '#f6a8ff', anchor: 'outland',
     era: 'burning-crusade',
     persistent: true,
-    formation: { region: 'outland', uv: [742 / 1024, 168 / 683], scale: 1.08, delay: 0 },
+    formation: { region: 'outland', zones: ['netherstorm'], uv: [704 / 1024, 148 / 683], scale: 1.08, delay: 0 },
     clue: 'East of Netherstorm’s shattered eco-domes hovers the crystalline heart of Tempest Keep, where Prince Kael’thas harvested the Twisting Nether’s arcane fury.',
     description: 'The grand central fortress and mana-harvesting heart of the naaru dimensional citadel Tempest Keep. Seized by Prince Kael’thas Sunstrider and his Sunfury blood elves, The Eye draws raw arcane power from Netherstorm’s fractured skies.',
     landmark: {
@@ -96,7 +96,7 @@ export const sightings = [
     art: art('./sighting-arcatraz.webp'), accent: '#ff7a8a', anchor: 'outland',
     era: 'burning-crusade',
     persistent: true,
-    formation: { region: 'outland', uv: [716 / 1024, 110 / 683], scale: 0.82, delay: -1.6 },
+    formation: { region: 'outland', zones: ['netherstorm'], uv: [702 / 1024, 92 / 683], scale: 0.82, delay: -1.6 },
     clue: 'North-west of Tempest Keep’s central spire drifts a crimson prison vessel built by the naaru to hold the cosmos’s most dangerous captives.',
     description: 'The crimson prison wing of Tempest Keep, constructed by the naaru to contain aberrant creatures and cosmic threats from across the Great Dark Beyond—until Warden Mellichar’s madness and Harbinger Skyriss threatened to loose them all.',
     landmark: {
@@ -115,7 +115,7 @@ export const sightings = [
     art: art('./sighting-mechanar.webp'), accent: '#78c6ff', anchor: 'outland',
     era: 'burning-crusade',
     persistent: true,
-    formation: { region: 'outland', uv: [712 / 1024, 224 / 683], scale: 0.82, delay: -3.2 },
+    formation: { region: 'outland', zones: ['netherstorm'], uv: [692 / 1024, 196 / 683], scale: 0.82, delay: -3.2 },
     clue: 'South-west of Tempest Keep’s central spire hums a sapphire engineering vessel channeling raw power from Netherstorm’s manaforges.',
     description: 'The sapphire engineering factory and power-routing wing of Tempest Keep. Under Pathaleon the Calculator, Sunfury technicians repurposed the naaru’s crystalline conduits to funnel Netherstorm’s harvested mana into Kael’thas’s war machine.',
     landmark: {
@@ -134,7 +134,7 @@ export const sightings = [
     art: art('./sighting-botanica.webp'), accent: '#c592ff', anchor: 'outland',
     era: 'burning-crusade',
     persistent: true,
-    formation: { region: 'outland', uv: [798 / 1024, 160 / 683], scale: 0.82, delay: -4.8 },
+    formation: { region: 'outland', zones: ['netherstorm'], uv: [742 / 1024, 142 / 683], scale: 0.82, delay: -4.8 },
     clue: 'East of Tempest Keep’s central spire glows an amethyst atrium where blood elf botanists twisted alien flora with arcane energy.',
     description: 'The amethyst ecological atrium of Tempest Keep, where the naaru studied alien botanical specimens gathered across the cosmos. High Botanist Freywinn and Warp Splinter turned its lush chambers into an arcane bio-research laboratory.',
     landmark: {
