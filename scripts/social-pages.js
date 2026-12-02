@@ -270,6 +270,15 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
           '@type': 'Place',
           name: placeName,
           ...(lore.context && lore.context !== placeName ? { containedInPlace: { '@type': 'Place', name: lore.context } } : {}),
+          ...(lore.instanceMeta ? {
+            additionalProperty: [
+              { '@type': 'PropertyValue', name: 'Type', value: lore.instanceMeta.kindLabel },
+              { '@type': 'PropertyValue', name: 'Expansion', value: lore.instanceMeta.expansionName },
+              { '@type': 'PropertyValue', name: 'Floors', value: lore.instanceMeta.floorCount },
+              { '@type': 'PropertyValue', name: 'Bosses', value: lore.instanceMeta.bossCount },
+              ...(lore.instanceMeta.entrance?.name ? [{ '@type': 'PropertyValue', name: 'Entrance', value: lore.instanceMeta.entrance.name }] : []),
+            ],
+          } : {}),
         },
         breadcrumb: { '@id': `${canonical}#breadcrumbs` },
         isPartOf: { '@id': `${siteHomeUrl}#website` },
@@ -323,7 +332,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
         const dest = socialDestination(route);
         return `${open}${escapeHtml(dest ? tr(dest.title, locale) : text)}${close}`;
       })
-      .replace(/<h3>(Landmarks|Explore nearby and connected places|Sources)<\/h3>/g, (_, heading) => `<h3>${escapeHtml(tr(heading, locale))}</h3>`);
+      .replace(/<h3>(Landmarks|Explore nearby and connected places|Sources|Bosses &amp; Encounters)<\/h3>/g, (_, heading) => `<h3>${escapeHtml(tr(heading.replace('&amp;', '&'), locale))}</h3>`);
   }
 
   const childDirectoryHtml = renderChildDirectoryHtml(basePath, entry, isHome, locale);
