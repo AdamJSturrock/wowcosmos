@@ -1114,7 +1114,7 @@ function normBossKey(s) {
 }
 
 function escapeRegExp(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\const EXCLUDED_SPLASH_RE =");
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 const compiledRaidBossCues = new Map();
