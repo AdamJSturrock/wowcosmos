@@ -11,6 +11,7 @@ const artRadius = 600;
 const lightDirection = [-.48, .62, .76];
 const argusModel = { ...layout, origin, radius: artRadius };
 export const crustWorlds = new Set(['outland', 'mardum', 'niskara', 'dreadscar-rift']);
+const outlandElevations = [-.014, .012, -.006, .018, -.016, .008, -.010];
 const slabWorlds = Object.fromEntries([...crustWorlds].map(id => {
   const layout = mapFragments[id];
   const [x, y, w, h] = layout.crop;
@@ -18,7 +19,9 @@ const slabWorlds = Object.fromEntries([...crustWorlds].map(id => {
     ...layout, slab: true, fel: id !== 'outland', outland: id === 'outland', niskara: id === 'niskara',
     origin: [x + w / 2, y + h / 2], radius: Math.max(w, h) / 2,
     frame: regionChart({ id, projection: 'plane', chartSize: [layout.width, layout.height] }),
-    elevations: layout.paths.map((_, i) => [0, -.025][i] ?? .012 + .02 * (i % 3)),
+    elevations: layout.paths.map((_, i) => id === 'outland'
+      ? (i === 0 ? 0 : outlandElevations[(i - 1) % outlandElevations.length])
+      : [0, -.025][i] ?? .012 + .02 * (i % 3)),
   }];
 }));
 export const outlandPose = { yaw: -.16, pitch: -.30 };
@@ -48,15 +51,19 @@ const maskStep = model => model.outland ? 5 : 10;
 const maskCode = (index, model) => (index + 1) * maskStep(model);
 const slabDepth = (index, model, relativeSize) => {
   if (model.niskara) return index === 0 ? .18 : clamp(relativeSize * .52, .012, .05);
-  if (index === 0) return model.outland ? .31 : .39;
-  if (index === 1) return model.outland ? .19 : .27;
-  return model.outland ? clamp(relativeSize * .50, .01, .072) : .09;
+  if (model.outland) return index === 0 ? .28 : clamp(relativeSize * .52, .035, .16);
+  if (index === 0) return .39;
+  if (index === 1) return .27;
+  return .09;
 };
 const outlandWallBands = [0, .27, .61, 1];
-const outlandInset = layer => layer * (.085 + .17 * layer);
+// Keep the main concave Outland continent's taper modest so bay cliff walls stay
+// tucked under the landmass, while floating islands taper more sharply beneath.
+const outlandInset = (layer, continent = false) =>
+  continent ? layer * (.03 + .05 * layer) : layer * (.085 + .17 * layer);
 
-function outlandRockPoint([x, y, z], [centerX, centerY], depth, layer) {
-  const inset = outlandInset(layer);
+function outlandRockPoint([x, y, z], [centerX, centerY], depth, layer, continent = false) {
+  const inset = outlandInset(layer, continent);
   return [x + (centerX - x) * inset, y + (centerY - y) * inset, z - layer * depth];
 }
 
@@ -134,7 +141,7 @@ function fragmentMesh(model) {
       const normal = [0, 0, 1];
       let position;
       if (model.outland) {
-        position = outlandRockPoint(pointOnSlab(model, u, v, lift), midpoint, depth, layer);
+        position = outlandRockPoint(pointOnSlab(model, u, v, lift), midpoint, depth, layer, index === 0);
       } else {
         position = pointOnSlab(model, u, v).map((value, axis) =>
           axis < 2 ? value + layer * (midpoint[axis] - value) * .18 : value * (1 - depth * layer));
@@ -304,21 +311,25 @@ function programFor(gl) {
 
 function makeMask(model) {
   const { width, height, paths } = model;
+  const scale = model.outland ? 2 : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
   const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (scale !== 1) context.scale(scale, scale);
   paths.forEach((source, id) => {
     context.fillStyle = 'rgb(' + maskCode(id, model) + ', 0, 0)';
     context.fill(new Path2D(source));
   });
-  return { canvas, pixels: context.getImageData(0, 0, width, height).data };
+  return { canvas, scale, pixels: context.getImageData(0, 0, canvas.width, canvas.height).data };
 }
 
-function fragmentAt(pixels, u, v, model) {
+function fragmentAt(pixels, u, v, model, scale = 1) {
   if (u < 0 || u >= 1 || v < 0 || v >= 1) return -1;
   const { width, height, slab } = model;
-  const i = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
+  const w = width * scale;
+  const h = height * scale;
+  const i = (Math.floor(v * h) * w + Math.floor(u * w)) * 4;
   const index = Math.round(pixels[i] / maskStep(model)) - 1;
   return pixels[i + 3] < 128 || !slab && (index === 0 || index === 1) && shelfFade(u, v) < .30 ? -1 : index;
 }
@@ -560,7 +571,7 @@ function outlandSoftwareRenderer(canvas, model) {
     const boxCenter = bounds.map(([min, max]) => (min + max) / 2);
     const [wide, high] = bounds.map(([min, max]) => max - min);
     const depth = slabDepth(index, model, Math.sqrt(wide * high));
-    return { path, top, boxCenter, elevation: elevations[index], depth };
+    return { path, top, boxCenter, elevation: elevations[index], depth, continent: index === 0 };
   });
   let art;
   let detailImage;
@@ -580,13 +591,13 @@ function outlandSoftwareRenderer(canvas, model) {
       const basisY = [0, cp];
       const basisZ = [-sy, cyAngle * sp];
       const commands = [];
-      for (const { path, top, boxCenter, elevation, depth } of fragments) {
+      for (const { path, top, boxCenter, elevation, depth, continent } of fragments) {
         const bands = outlandWallBands.map(layer =>
-          top.map(point => rotate(outlandRockPoint(point, boxCenter, depth, layer), rotation)));
+          top.map(point => rotate(outlandRockPoint(point, boxCenter, depth, layer, continent), rotation)));
         const face = paintedSide ? bands[0] : bands.at(-1);
         commands.push({ z: face.reduce((sum, point) => sum + point[2], 0) / face.length,
           draw() {
-            const factor = paintedSide ? 1 : 1 - outlandInset(1);
+            const factor = paintedSide ? 1 : 1 - outlandInset(1, continent);
             const z = paintedSide ? elevation : elevation - depth;
             const shift = boxCenter.map(value => value * (1 - factor));
             const x = shift[0] - origin[0] * factor / radius;
@@ -654,7 +665,7 @@ export function createPlanarCrust(canvas, id) {
   const toChart = (u, v) => [left + u * chartWidth, top + v * chartHeight];
   const scale = density => density * radius * chartWidth / width;
   const mask = makeMask(model);
-  const paintedFragment = (u, v) => fragmentAt(mask.pixels, u, v, model);
+  const paintedFragment = (u, v) => fragmentAt(mask.pixels, u, v, model, mask.scale);
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
   const flatFallback = !gl && !model.outland;
   const renderer = gl ? gpuRenderer(canvas, gl, mask.canvas, model) :

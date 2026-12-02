@@ -59,12 +59,12 @@ const wikiFrame = (thumbPath, fileName, title, author = 'Blizzard') => {
 const eraSpecificFrames = {
   kalimdor: {
     classic: [
-      wikiFrame('Classic_Kalimdor_loading_screen.jpg/560px-Classic_Kalimdor_loading_screen.jpg?22cadb', 'Classic_Kalimdor_loading_screen.jpg', 'Classic Kalimdor'),
+      wikiFrame('Classic_-_Barrens.jpg/560px-Classic_-_Barrens.jpg?a50318', 'Classic_-_Barrens.jpg', 'Classic Kalimdor'),
     ],
   },
   'eastern-kingdoms': {
     classic: [
-      wikiFrame('Classic_Eastern_Kingdoms_loading_screen.jpg/560px-Classic_Eastern_Kingdoms_loading_screen.jpg?b7f6ab', 'Classic_Eastern_Kingdoms_loading_screen.jpg', 'Classic Eastern Kingdoms'),
+      wikiFrame('Stormwind_City_Classic.jpg/560px-Stormwind_City_Classic.jpg?2baf25', 'Stormwind_City_Classic.jpg', 'Classic Eastern Kingdoms'),
     ],
   },
   'kalimdor/the-barrens': {

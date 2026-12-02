@@ -192,7 +192,7 @@ function marker(kind, id, rawLabel, x, y, path, active = false, coast, showLabel
     : text;
   const mapText = inscription ? `<text class="atlas-map-label ${inscription === 'major' ? 'atlas-continent-label' : 'atlas-place-label'}" x="${labelX}" y="${(y + 5 + labelOffset).toFixed(1)}">${labelText}</text>` :
     `<g class="globe-label" transform="translate(${x.toFixed(1)},${(y + (showLabel ? 17 : 0)).toFixed(1)})">
-      <rect x="${-width / 2}" y="-11" width="${width}" height="22" rx="11"/>
+      <rect x="${-width / 2}" y="-11" width="${width}" height="22" rx="6"/>
       <text y="3.6">${text}</text>
     </g>`;
   return `<g class="map-target globe-${kind}${active ? ' active-zone' : ''}${showLabel ? ' labeled-zone' : ''}" data-action="${kind}" data-id="${escape(id)}" role="button" tabindex="0" aria-label="${text}">
@@ -225,11 +225,11 @@ function islandProjection(island, anchor, project, width, height, layout, headin
   return { visible, art: `matrix(${matrix})`, pin: `translate(${x.toFixed(1)} ${y.toFixed(1)})` };
 }
 
-function seaIslandMarker(island, project, width, height, scale, layout, edit) {
+function seaIslandMarker(island, project, width, height, scale, layout, edit, keepHidden = false) {
   const anchor = edit?.anchor || (layout === 'cartographic' ? island.cartographicAnchor || island.anchor : island.anchor);
   if (!anchor) return '';
   const position = islandProjection(island, anchor, project, width, height, layout, edit?.heading);
-  if (!position.visible && (edit || island.id !== wanderingIsle.id)) return '';
+  if (!position.visible && !keepHidden && (edit || island.id !== wanderingIsle.id)) return '';
   const translated = label(island.name);
   const name = escape(translated);
   const isNote = island.id === telAbim.id;
@@ -280,12 +280,12 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
     const isles = catalog.regionById.get('dragon-isles');
     const [x, y, depth] = project(...chartPoint(regionChart(isles), ...ancientBough.realmAnchor));
     if (depth < .13 || x < 35 || x > width - 35 || y < 42 || y > height - 45) return '';
-    return marker('region', ancientBough.destination, 'Ancient Bough', x, y, '', false, undefined, true);
+    return marker('region', ancientBough.destination, 'Ancient Bough', x, y, '', false, undefined, false, 'place');
   }
   if (selected?.standaloneChart && (!selected.seaIsland || !selected.anchor)) {
     if (selected.id === 'deepholm') {
       const [x, y] = project(...chartPoint(regionChart(selected), .495, .55));
-      return marker('zone', 'the-maelstrom-rift', 'Return to the Maelstrom', x, y, '', false, undefined, true);
+      return marker('zone', 'the-maelstrom-rift', 'Return to the Maelstrom', x, y, '', false, undefined, false, 'place');
     }
     return state.zone ? '' : regionOverlay(state, selected, project, width, height) +
       portalOverlay(state, selected, project, width, height);
@@ -346,7 +346,7 @@ function riftPortalOverlay(state, region, project, width, height) {
   const rift = state.catalog.zoneById.get(state.zone);
   const [x, y, depth] = project(...chartPoint(regionChart(region), ...rift.anchor));
   if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
-  return marker('region', 'deepholm', 'Enter Deepholm', x, y, '');
+  return marker('region', 'deepholm', 'Enter Deepholm', x, y, '', false, undefined, false, 'place');
 }
 
 function portalOverlay(state, region, project, width, height) {
@@ -360,9 +360,6 @@ function portalOverlay(state, region, project, width, height) {
     const frame = place ? localZoneChart(region, place) : regionChart(region);
     const [x, y, depth] = detailAnchor ? project(...detailAnchor, true) : project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
-    if (destination?.id === 'heart-of-azeroth' && region.id === 'the-maelstrom') {
-      return marker('region', destination.id, 'Heart of Azeroth', x, y, '');
-    }
     const text = escape(label(name));
     return `<g class="map-target cave-entrance midnight-portal" data-action="${destination?.kind || 'portal'}"
       data-id="${destination?.id || id}" role="button" tabindex="0" aria-label="${text}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
@@ -399,7 +396,8 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const exact = native || !depthOverview && detailed?.has(zone.id) && detailPaths;
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
-    const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id);
+    const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id) ||
+      ['shadowlands', 'karesh', 'argus'].includes(region.id);
     const name = rift ? region.name : region.id === 'draenor' ? label(zone.name).replace(/\s*\(Draenor\)$/i, '') : zone.name;
     return marker('zone', id, name, x, y, path, id === current, exact ? undefined : coast,
       ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
@@ -409,7 +407,7 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     .map(zone => {
       const [x, y, depth] = project(...chartPoint(frame, ...zone.anchor));
       return depth > .13 && x > 0 && x < width && y > 0 && y < height
-        ? marker('zone', zone.id, zone.name, x, y, '', false, undefined, true) : '';
+        ? marker('zone', zone.id, zone.name, x, y, '', false, undefined, false, 'place') : '';
     }).join('') : '';
   return targets + chartInsets + plazas.map(zone => {
     const layout = zone.layout;
@@ -783,7 +781,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           view.scale = baseScale * (cameraMotion.arcFactor ** dip);
           if (state.audioTour) state.audioTour.journeyProgress = ease;
         } else if (cameraMotion.cinematic === 'glide') {
-          const { flyRatio, arcZoom, drift } = cameraMotion;
+          const { flyRatio, arcZoom, drift, trackWandering } = cameraMotion;
+          const liveTarget = trackWandering
+            ? centeredView(...chartPoint(worldChart, ...turtlePose().anchor), target.scale)
+            : target;
           if (time < flyRatio) {
             const u = time / flyRatio;
             cameraMotion.flyProgress = u;
@@ -795,8 +796,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
                 Object.assign(flatPose, { yaw, pitch });
               }
             } else {
-              view.yaw = normalizeYaw(start.yaw + distance * ease);
-              view.pitch = start.pitch + (target.pitch - start.pitch) * ease;
+              const flyDist = trackWandering ? normalizeYaw(liveTarget.yaw - start.yaw) : distance;
+              view.yaw = normalizeYaw(start.yaw + flyDist * ease);
+              view.pitch = start.pitch + (liveTarget.pitch - start.pitch) * ease;
             }
             const baseScale = start.scale * (target.scale / start.scale) ** ease;
             view.scale = arcZoom ? baseScale * arcZoom ** Math.sin(Math.PI * u) : baseScale;
@@ -809,6 +811,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
                 const [yaw, pitch] = mixVector(cameraMotion.flatTargetPose, drift.flatTargetPose, v);
                 Object.assign(flatPose, { yaw, pitch });
               }
+            } else if (trackWandering) {
+              view.yaw = liveTarget.yaw;
+              view.pitch = liveTarget.pitch;
             } else {
               view.yaw = normalizeYaw(target.yaw + drift.distance * v);
               view.pitch = target.pitch + (drift.pitch - target.pitch) * v;
@@ -828,6 +833,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
               const [yaw, pitch] = mixVector(cameraMotion.flatStartPose, cameraMotion.flatTargetPose, eased);
               Object.assign(flatPose, { yaw, pitch });
             }
+          } else if (cameraMotion.trackWandering) {
+            const liveTarget = centeredView(...chartPoint(worldChart, ...turtlePose().anchor), target.scale);
+            view.yaw = liveTarget.yaw;
+            view.pitch = liveTarget.pitch;
           } else {
             view.yaw = normalizeYaw(start.yaw + distance * eased);
             view.pitch = start.pitch + (target.pitch - start.pitch) * eased;
@@ -912,7 +921,35 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
     const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
-    if (!state.cinematic && key !== overlayKey) {
+    if (state.cinematic) {
+      const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld
+        ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))
+        : [];
+      const cinematicKey = `cinematic:${state.edition}:${state.expansion.id}:${state.catalog.layout}:${cinematicIslands.map(i => i.id).join(',')}`;
+      overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      if (overlayKey !== cinematicKey) {
+        overlayKey = cinematicKey;
+        overlay.innerHTML = cinematicIslands
+          .map(item => seaIslandMarker(item, project, width, height, Math.max(view.scale, 1.5), state.catalog.layout, undefined, true))
+          .join('');
+        wanderingMarker = overlay.querySelector('[data-id="the-wandering-isle"]');
+        clearTimeout(wanderingTimer);
+      }
+      for (const item of cinematicIslands) {
+        const node = overlay.querySelector(`[data-id="${item.id}"]`);
+        if (!node) continue;
+        const isTurtle = item.id === wanderingIsle.id;
+        const pose = isTurtle ? turtlePose() : null;
+        const anchor = isTurtle ? pose.anchor : state.catalog.layout === 'cartographic' ? item.cartographicAnchor || item.anchor : item.anchor;
+        const pos = islandProjection(item, anchor, project, width, height, state.catalog.layout, pose?.heading);
+        if (pos.visible && view.scale > 1.16) {
+          node.removeAttribute('display');
+          node.querySelector('[data-island-art]')?.setAttribute('transform', pos.art);
+        } else {
+          node.setAttribute('display', 'none');
+        }
+      }
+    } else if (key !== overlayKey) {
       overlayKey = key;
       const netherMap = world === 'outland' && flatTransform;
       netherWorlds.update(netherMap ? width : 0, netherMap ? height : 0, flatPose, point =>
@@ -973,7 +1010,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         .find(node => node.dataset.layoutRegion === focusedHandle)?.focus({ preventScroll: true });
       lastFrame = -Infinity;
     }
-    if (!wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
+    if (!state.cinematic && !wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
       !reducedMotion.matches && !document.hidden, center, radius, view);
     const canShowShip = Boolean(region && huntAvailable(state.edition, state.expansion) && !state.cinematic && !state.audioTour?.tour && !sightings?.suppressed && !state.city &&
@@ -1052,7 +1089,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function refresh(instantCity = false) {
-    if (state.region === wanderingIsle.id) wanderingPaused ??= performance.now();
+    if (state.region === wanderingIsle.id && !state.cinematic) wanderingPaused ??= performance.now();
     else if (wanderingPaused !== undefined) {
       wanderingStarted += performance.now() - wanderingPaused;
       wanderingPaused = undefined;
@@ -1884,7 +1921,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   function focus(point, scale = 1, fromWorlds = false, keepDetailScale = false, pose, onArrival, cinematicCut = false) {
     const region = currentRegion();
     if (region?.seaIsland && region.anchor) {
-      if (region.id === wanderingIsle.id) wanderingPaused ??= performance.now();
+      if (region.id === wanderingIsle.id && !state.cinematic) wanderingPaused ??= performance.now();
       const anchor = region.id === wanderingIsle.id ? turtlePose().anchor : state.catalog.layout === 'cartographic'
         ? region.cartographicAnchor || region.anchor : region.anchor;
       point = chartPoint(worldChart, ...anchor);
@@ -1983,7 +2020,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const frame = currentRegion();
     const band = cinematicScaleBand(shot, view.scale, frame);
     if (view.scale < band.min || view.scale > band.max) view.scale = band.target;
-    const activity = { start: { ...view }, started: performance.now(), duration, cinematic: 'drift' };
+    const activity = {
+      start: { ...view }, started: performance.now(), duration, cinematic: 'drift',
+      trackWandering: frame?.id === wanderingIsle.id,
+    };
     const direction = shot.reverse ? -1 : 1;
     const proximity = Math.max(1, view.scale);
     const desiredZoom = shot.reverse ? .935 : 1.085;
@@ -2006,11 +2046,20 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   function cinematicGlide(point, scale, shot, duration, paused) {
     if (!state.cinematic || reducedMotion.matches || element.hidden || cameraMotion?.handoff) return;
     const frame = currentRegion();
+    const trackingWandering = frame?.id === wanderingIsle.id;
+    if (frame?.seaIsland && frame.anchor) {
+      const anchor = trackingWandering ? turtlePose().anchor : state.catalog.layout === 'cartographic'
+        ? frame.cartographicAnchor || frame.anchor : frame.anchor;
+      point = chartPoint(worldChart, ...anchor);
+    }
     const band = cinematicScaleBand(shot, scale, frame);
     const targetScale = band.target;
     const driftScale = Math.max(band.min, Math.min(band.max, targetScale * (shot.reverse ? .94 : 1.075)));
     const proximity = Math.max(1, targetScale);
-    const activity = { start: { ...view }, started: performance.now(), duration, cinematic: 'glide' };
+    const activity = {
+      start: { ...view }, started: performance.now(), duration, cinematic: 'glide',
+      trackWandering: trackingWandering,
+    };
     if (frame?.projection === 'plane' && point) {
       const targetPoint = constrainFlatFocus(frame, point);
       const dx = targetPoint[0] - flatFocus[0];

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
+import { createAudioTourStage, resolveStageCue } from '../src/audio-tour-stage.js';
 import { editions } from '../src/editions.js';
 import { expansionAt, expansionById, expansions } from '../src/expansion-timeline.js';
 import { locationKeywords, locationLore, locationMetaDescription, locationPageTitle } from '../src/location-lore.js';
@@ -98,7 +99,7 @@ test('Classic and Retail transformed zones display era-appropriate concept art',
     assert.notEqual(classicMedia.frames[0].image, retailMedia.frames[0].image, `${id} should have distinct Classic vs Retail artwork`);
   }
 
-  // Continents use Classic vs Legion/Retail loading screens
+  // Continents use era-specific artwork between Classic and Retail
   for (const regionId of ['kalimdor', 'eastern-kingdoms']) {
     const classicArt = placeMedia({ id: regionId, place: classic.regionById.get(regionId), catalog: classic, expansion: classicExp }).frames[0];
     const retailArt = placeMedia({ id: regionId, place: retail.regionById.get(regionId), catalog: retail, expansion: retailExp }).frames[0];
@@ -155,4 +156,168 @@ test('all canonical EN atlas pages have unique titles, unique 110–155 char des
   assert.equal(classicSilithus.sections[0].heading, 'In This Era');
   assert.equal(retailSilithus.sections[0].heading, 'In This Era');
   assert.notEqual(classicSilithus.sections[0].paragraphs[0], retailSilithus.sections[0].paragraphs[0]);
+});
+
+test('audio tour stage and wiki media contain zero WoW loading screens and lock stage framing cleanly', async () => {
+  const loadingScreenPattern = /loadscreen|loading[_ -]?screen/i;
+  const purgedLoadingScreenAssets = [
+    'antorus.webp',
+    'auchindoun.webp',
+    'black-temple.webp',
+    'castle-nathria.webp',
+    'dragon-soul.webp',
+    'eredath.webp',
+    'naxxramas.webp',
+    'nazjatar.webp',
+    'sunwell-plateau.webp',
+    'trial-of-the-crusader.webp',
+    'vault-of-the-incarnates.webp',
+  ];
+
+  const [stageJs, wikiMediaJs, audioToursCss] = await Promise.all([
+    readFile(new URL('../src/audio-tour-stage.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/lore-wiki-media.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/audio-tours.css', import.meta.url), 'utf8'),
+  ]);
+
+  // Exclude the defensive regex declaration line itself when scanning stageJs for loading screen URLs/filenames.
+  const stageSourcesOnly = stageJs.replace(/const EXCLUDED_SPLASH_RE\s*=\s*[^;\n]+;/, '');
+  assert.doesNotMatch(stageSourcesOnly, loadingScreenPattern, 'src/audio-tour-stage.js must contain zero loading screen URLs/filenames');
+  assert.doesNotMatch(wikiMediaJs, loadingScreenPattern, 'src/lore-wiki-media.js must contain zero loading screen URLs/filenames');
+
+  for (const filename of purgedLoadingScreenAssets) {
+    assert.ok(
+      !stageJs.includes(`/src/audio-tours/art/${filename}`),
+      `src/audio-tour-stage.js must not reference loading-screen asset ${filename}`,
+    );
+  }
+
+  // resolveStageCue defensively rejects loading-screen placeMediaFrame images and falls back cleanly.
+  const cue = resolveStageCue({
+    tour: { id: 'expansion-classic', title: 'World of Warcraft: Classic', stops: [{ id: 'kalimdor-stop', placeName: 'Kalimdor' }] },
+    stop: { id: 'kalimdor-stop', placeName: 'Kalimdor' },
+    stopIndex: 0,
+    sentence: 'Across ancient plains.',
+    ratio: 0.1,
+    placeMediaFrame: { image: 'https://warcraft.wiki.gg/images/thumb/Classic_Kalimdor_loading_screen.jpg/560px-Classic_Kalimdor_loading_screen.jpg', name: 'Classic Kalimdor' },
+  });
+  assert.ok(cue?.src);
+  assert.doesNotMatch(cue.src, loadingScreenPattern);
+
+  // Audio stage viewport stays locked to one constant aspect ratio (no portrait container resize jump),
+  // while portrait slots render via per-slot object-fit: contain over a blurred ambient backdrop.
+  assert.doesNotMatch(audioToursCss, /\[data-orientation="portrait"\][^}]*aspect-ratio:/s);
+  assert.match(audioToursCss, /\.audio-stage-img\[data-orientation="portrait"\]\s*\{[^}]*object-fit:\s*contain/);
+  assert.match(audioToursCss, /\.audio-stage-backdrop\s*\{[^}]*filter:\s*blur\(/);
+
+  // Both launching and immersive audio tour chrome-hiding blocks suppress Great Dark Beyond celestial-focus chrome.
+  const launchingBlock = audioToursCss.match(/html\[data-audio-tour-launching="true"\]\s+\.workspace\s+:is\(([\s\S]*?)\)\s*\{/)?.[1] || '';
+  const immersiveBlock = audioToursCss.match(/\.workspace\[data-audio-tour-immersive\]\s+:is\(([\s\S]*?)\)\s*\{/)?.[1] || '';
+  for (const selector of ['.celestial-lore-dock', '.celestial-lore', '.celestial-title', '.celestial-close']) {
+    assert.ok(launchingBlock.includes(selector), `launching block must hide ${selector}`);
+    assert.ok(immersiveBlock.includes(selector), `immersive block must hide ${selector}`);
+  }
+});
+
+test('createAudioTourStage crossfades landscape and portrait slots independently without mutating outgoing slot framing', async () => {
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: name => set.add(name),
+      remove: name => set.delete(name),
+      contains: name => set.has(name),
+    };
+  };
+  const makeNode = (extra = {}) => ({
+    hidden: false,
+    src: '',
+    alt: '',
+    textContent: '',
+    className: '',
+    dataset: {},
+    classList: makeClassList(),
+    offsetWidth: 0,
+    setAttribute() {},
+    removeAttribute(attr) { if (attr === 'src') this.src = ''; },
+    addEventListener() {},
+    ...extra,
+  });
+
+  const children = [];
+  const slotA = makeNode({ dataset: { stageSlot: 'a' } });
+  const slotB = makeNode({ dataset: { stageSlot: 'b' } });
+  children.push(slotA, slotB);
+  const viewport = {
+    querySelector(sel) {
+      const m = sel.match(/data-stage-backdrop="(a|b)"/);
+      return m ? children.find(el => el.dataset.stageBackdrop === m[1]) || null : null;
+    },
+    insertBefore(node, ref) {
+      const idx = children.indexOf(ref);
+      children.splice(idx >= 0 ? idx : children.length, 0, node);
+    },
+  };
+  const container = makeNode({
+    hidden: true,
+    ownerDocument: { createElement: () => makeNode() },
+    querySelector(sel) {
+      if (sel === '.audio-stage-veil') return viewport;
+      if (sel === '[data-stage-slot="a"]') return slotA;
+      if (sel === '[data-stage-slot="b"]') return slotB;
+      return null;
+    },
+  });
+
+  const origImage = globalThis.Image;
+  const origRaf = globalThis.requestAnimationFrame;
+  const loadedImages = [];
+  globalThis.requestAnimationFrame = fn => fn();
+  globalThis.Image = class FakeImage {
+    constructor() {
+      this.naturalWidth = 1280;
+      this.naturalHeight = 720;
+      this._src = '';
+      loadedImages.push(this);
+    }
+    set src(val) {
+      this._src = val;
+      if (val.includes('portrait')) {
+        this.naturalWidth = 570;
+        this.naturalHeight = 760;
+      } else {
+        this.naturalWidth = 1280;
+        this.naturalHeight = 720;
+      }
+      queueMicrotask(() => this.onload?.());
+    }
+    get src() { return this._src; }
+    decode() { return Promise.resolve(); }
+  };
+
+  try {
+    const stage = createAudioTourStage(container);
+    const backdropA = viewport.querySelector('[data-stage-backdrop="a"]');
+    const backdropB = viewport.querySelector('[data-stage-backdrop="b"]');
+    assert.ok(backdropA && backdropB, 'paired ambient backdrops created inside viewport');
+
+    // First cue: landscape -> lands on slot B (since activeSlot starts at 0).
+    stage.show({ src: '/src/test-landscape.webp', title: 'Landscape', kind: 'concept' }, { force: true });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(slotB.dataset.orientation, 'landscape');
+    assert.equal(slotB.classList.contains('is-visible'), true);
+    assert.equal(backdropB.classList.contains('is-visible'), false);
+
+    // Second cue: portrait -> crossfades onto slot A while slot B preserves landscape framing while fading out.
+    stage.show({ src: '/src/test-portrait.webp', title: 'Portrait', kind: 'character' }, { force: true });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(slotA.dataset.orientation, 'portrait');
+    assert.equal(slotA.classList.contains('is-visible'), true);
+    assert.equal(backdropA.classList.contains('is-visible'), true);
+    assert.equal(slotB.dataset.orientation, 'landscape', 'outgoing slot must retain its original orientation while fading out');
+    assert.equal(slotB.classList.contains('is-visible'), false);
+    assert.equal(backdropB.classList.contains('is-visible'), false);
+  } finally {
+    globalThis.Image = origImage;
+    globalThis.requestAnimationFrame = origRaf;
+  }
 });

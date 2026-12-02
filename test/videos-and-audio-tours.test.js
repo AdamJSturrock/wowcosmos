@@ -5,18 +5,25 @@ import { booksById } from '../scripts/library-catalog.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
-import { captionSegments, createAudioTours, recommendNextTours } from '../src/audio-tours.js';
+import {
+  captionSegments, createAudioTours, cueTriggerRatio, orderedAudioTours,
+  recommendNextTours, resolveStopRouteCue,
+} from '../src/audio-tours.js';
 import { bookLibraryUrlForArt, presentationForTour, resolveStageCue, tourFallbackArt, tourPresentation } from '../src/audio-tour-stage.js';
+import { isCelestialDestination } from '../src/celestial-catalog.js';
 import {
   buildJourneyCurve, buildLegPath, characterJourneyData, characterJourneyOverlay,
   resolveStopWorldPoint, sliceJourneyCurve,
 } from '../src/character-journey.js';
-import { editions } from '../src/editions.js';
+import { distantWorldCatalog } from '../src/distant-world-catalog.js';
+import { catalogForExpansion, editions } from '../src/editions.js';
+import { availableAtExpansion, expansionAt, expansionById } from '../src/expansion-timeline.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   videosForPlace, youtubeEmbedUrl, youtubeThumbUrl,
 } from '../src/lore-videos.js';
 import { socialDestination } from '../src/social-catalog.js';
+import { everdrifter } from '../src/worlds-everdrifter.js';
 import worker from '../server/worker.js';
 
 test('lore video catalog covers all required creators, verified IDs, and valid library links', () => {
@@ -309,16 +316,17 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
   assert.equal(bookLibraryUrlForArt('/covers/thrall-twilight-of-the-aspects-512.webp', 'fr'), '/fr/library/thrall-twilight-of-the-aspects/');
   assert.equal(bookLibraryUrlForArt('/src/home-tour-arthas.webp'), null);
 
-  // End-of-tour recommendations prioritize unfinished tours first, then next unheard tour.
+  // End-of-tour recommendations advance in canonical forward order (preserving 'continue' badge when next tour is in-progress).
   const recs = recommendNextTours('arthas-menethil', audioTours, tour => (
-    tour.id === 'sylvanas-windrunner'
+    tour.id === 'bronzebeard-legacy'
       ? { heard: 3, total: tour.stops.length, complete: false }
       : { heard: 0, total: tour.stops.length, complete: false }
   ));
   assert.equal(recs.length, 2);
   assert.equal(recs[0].kind, 'continue');
-  assert.equal(recs[0].tour.id, 'sylvanas-windrunner');
+  assert.equal(recs[0].tour.id, 'bronzebeard-legacy');
   assert.equal(recs[1].kind, 'next');
+  assert.equal(recs[1].tour.id, 'sylvanas-windrunner');
   assert.notEqual(recs[1].tour.id, 'arthas-menethil');
 });
 
@@ -619,4 +627,304 @@ test('all 30 audio tours have presentation metadata, character cutouts on disk, 
   assert.match(sightingsSrc, /setSuppressed\(/);
   assert.match(globeSrc, /!state\.cinematic && !state\.audioTour\?\.tour/);
   assert.match(appSrc, /celestialSightings\.setSuppressed\(Boolean\(state\.cinematic \|\| immersive\)\)/);
+});
+
+test('all 266 stops and all sentence-synced routeCues resolve cleanly in atlas and Great Dark Beyond worlds', () => {
+  const distantIds = new Set(distantWorldCatalog.map(w => w.id));
+  const moonIds = new Set(['white-lady', 'blue-child']);
+
+  function assertValidAtlasRoute(route, label) {
+    const dest = socialDestination(route);
+    assert.equal(dest.hash, route, `${label}: socialDestination mismatch for ${route}`);
+    const parts = route.slice(1).split('/');
+    const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
+    const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
+    const [region, zone, capital] = parts;
+    if (region === 'worlds') {
+      if (zone === 'world') {
+        const ok = capital === everdrifter.id || distantIds.has(capital) || isCelestialDestination(capital);
+        assert.ok(ok, `${label}: unknown worlds inspector id "${capital}" in ${route}`);
+      } else if (zone === 'moon') {
+        assert.ok(moonIds.has(capital), `${label}: unknown moon id "${capital}" in ${route}`);
+      } else {
+        assert.equal(zone, undefined, `${label}: unexpected worlds subroute ${route}`);
+      }
+      return;
+    }
+    if (region === 'world') return;
+    assert.ok(editions[edition].regionById.has(region), `${label}: unknown region "${region}" in ${route}`);
+    assert.ok(availableAtExpansion(expansion, region), `${label}: region "${region}" unavailable at era "${expansion.id}" in ${route}`);
+    const catalog = edition === 'retail' ? catalogForExpansion(editions.retail, expansion) : editions[edition];
+    if (zone) {
+      const z = catalog.zoneById.get(zone);
+      assert.ok(z && z.region === region, `${label}: invalid zone "${zone}" in "${region}" (${route})`);
+      if (capital) {
+        const c = catalog.zoneById.get(capital);
+        assert.ok(c && c.kind === 'capital' && c.zone === zone, `${label}: invalid capital "${capital}" in "${zone}" (${route})`);
+      }
+    }
+  }
+
+  function simulateNavigateRoute(route, stop, tour) {
+    const eraId = stop.expansion || tour?.expansion;
+    let targetRoute = route;
+    if (eraId && eraId !== 'midnight' && targetRoute.startsWith('#retail/') && !targetRoute.startsWith('#retail/era/')) {
+      const exp = expansionById.get(eraId);
+      const region = targetRoute.slice('#retail/'.length).split('/')[0];
+      if (exp && availableAtExpansion(exp, region)) {
+        targetRoute = `#retail/era/${eraId}/${targetRoute.slice('#retail/'.length)}`;
+      }
+    }
+    return targetRoute;
+  }
+
+  let totalStops = 0;
+  let totalCues = 0;
+  for (const tour of audioTours) {
+    for (const stop of tour.stops) {
+      totalStops++;
+      assertValidAtlasRoute(stop.route, `${tour.id}/${stop.id}`);
+      assertValidAtlasRoute(simulateNavigateRoute(stop.route, stop, tour), `${tour.id}/${stop.id}[era]`);
+      const segs = captionSegments(stop.narration, `${tour.id}/${stop.id}`);
+      if (stop.routeCues) {
+        assert.ok(Array.isArray(stop.routeCues) && stop.routeCues.length > 0, `${tour.id}/${stop.id} routeCues non-empty`);
+        let prevTrigger = -1;
+        for (const [ci, cue] of stop.routeCues.entries()) {
+          totalCues++;
+          const label = `${tour.id}/${stop.id}#cue${ci}`;
+          assert.ok(Number.isInteger(cue.sentence) && cue.sentence >= 0 && cue.sentence < segs.length, `${label}: sentence out of range`);
+          if (cue.match) {
+            assert.ok(
+              segs[cue.sentence].text.toLowerCase().includes(cue.match.toLowerCase()),
+              `${label}: match "${cue.match}" not found in sentence ${cue.sentence}`,
+            );
+          }
+          const trigger = cueTriggerRatio(cue, segs);
+          assert.ok(trigger != null && trigger > prevTrigger, `${label}: trigger ${trigger} must strictly increase over ${prevTrigger}`);
+          prevTrigger = trigger;
+          assertValidAtlasRoute(cue.route, label);
+          assertValidAtlasRoute(simulateNavigateRoute(cue.route, stop, tour), `${label}[era]`);
+        }
+      }
+    }
+  }
+  assert.equal(audioTours.length, 42);
+  assert.equal(totalStops, 266);
+  assert.ok(totalCues >= 100, `expected comprehensive routeCues across tours, got ${totalCues}`);
+
+  // Key upgraded routes: Nazjatar and Silvermoon City
+  const bfa = audioTours.find(t => t.id === 'expansion-battle-for-azeroth');
+  const bfaAzshara = bfa.stops.find(s => s.id === 'azshara-eternal-palace');
+  assert.equal(bfaAzshara.route, '#retail/era/battle-for-azeroth/nazjatar');
+  assert.equal(bfaAzshara.placeId, 'nazjatar');
+
+  const azsharaSaga = audioTours.find(t => t.id === 'queen-azshara');
+  const azsharaFinal = azsharaSaga.stops.find(s => s.id === 'stormsong-eternal-palace');
+  assert.ok(azsharaFinal.routeCues.some(c => c.route === '#retail/era/battle-for-azeroth/nazjatar'));
+
+  const midnight = audioTours.find(t => t.id === 'expansion-midnight');
+  const silvermoonStop = midnight.stops.find(s => s.id === 'silvermoon-elven-reunion');
+  assert.equal(silvermoonStop.route, '#retail/quelthalas/eversong-woods/silvermoon-city');
+  assert.equal(silvermoonStop.placeId, 'silvermoon-city');
+
+  // Verify worlds-scene.js and app.js wire activeTourRoute into worldsScene.refresh and closeInspector cleanly
+  const worldsSrc = readFileSync(new URL('../src/worlds-scene.js', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(worldsSrc, /closeInspector\(\)\s*\{\s*detail\.close\(false,\s*false\);/);
+  assert.match(worldsSrc, /syncInspector\(cinematic \|\| element\.hidden \? '' : \(route \?\? atlasRoute\(\)\)\)/);
+  assert.match(appSrc, /route:\s*activeTourRoute \|\| atlasRoute\(\)/);
+  assert.match(appSrc, /if \(!state\.worlds && !marker\) worldsScene\.closeInspector\?\.\(\);/);
+  assert.match(appSrc, /fromWorlds && !state\.cinematic && !cinematicCut && !state\.audioTour\?\.tour/);
+  assert.match(appSrc, /const activeRoute = activeTourRoute \|\| atlasRoute\(\);/);
+});
+
+test('createAudioTours fires sentence-synced routeCues during timeupdate and reverts cleanly on scrub-back', () => {
+  const createdAudios = [];
+  const origAudio = globalThis.Audio;
+  const origLocalStorage = globalThis.localStorage;
+  const storage = new Map();
+
+  class StubAudio {
+    constructor() {
+      this.volume = 1;
+      this.muted = false;
+      this.paused = true;
+      this.ended = false;
+      this.currentTime = 0;
+      this.duration = 100;
+      this.playbackRate = 1;
+      this.src = '';
+      this._listeners = new Map();
+      createdAudios.push(this);
+    }
+    addEventListener(name, fn) { this._listeners.set(name, fn); }
+    dispatch(name) { this._listeners.get(name)?.(); }
+    removeAttribute(attr) { if (attr === 'src') this.src = ''; }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+
+  function makeEl(extra = {}) {
+    const attrs = new Map();
+    const styles = new Map();
+    const listeners = new Map();
+    return {
+      hidden: false, disabled: false, value: '0', min: '0', max: '1000', checked: true,
+      textContent: '', innerHTML: '', dataset: {},
+      style: { setProperty(k, v) { styles.set(k, v); }, getPropertyValue(k) { return styles.get(k) || ''; } },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      addEventListener(name, fn) { listeners.set(name, fn); },
+      dispatch(name, event = {}) { listeners.get(name)?.(event); },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      ...extra,
+    };
+  }
+
+  const stopPlaceEl = makeEl();
+  const scrubber = makeEl({ value: '0', max: '1000' });
+  const selectors = new Map([
+    ['.audio-tours-picker', makeEl()], ['.audio-tours-player', makeEl()], ['.audio-tours-tabs', makeEl()],
+    ['.audio-tours-list', makeEl()], ['.audio-tours-voice', makeEl()], ['.audio-tour-title', makeEl()],
+    ['.audio-tour-narrator', makeEl()], ['.audio-tour-progress', makeEl()], ['.audio-tour-stop-era', makeEl()],
+    ['.audio-tour-stop-title', makeEl()], ['.audio-tour-stop-place', stopPlaceEl], ['.audio-tour-stops', makeEl()],
+    ['.audio-tour-captions', makeEl()], ['[data-audio-tour="prev"]', makeEl()], ['[data-audio-tour="play"]', makeEl()],
+    ['[data-audio-tour="next"]', makeEl()], ['[data-audio-tour="speed"]', makeEl()], ['[data-audio-tour="toggle-music"]', makeEl()],
+    ['[data-audio-tour="toggle-mute"]', makeEl()], ['.audio-tour-volume', makeEl()], ['.audio-tour-volume-value', makeEl()],
+    ['[data-audio-tour="toggle-details"]', makeEl()], ['.audio-tour-details', makeEl()], ['.audio-tour-scrubber', scrubber],
+    ['.audio-tour-current', makeEl()], ['.audio-tour-duration', makeEl()], ['.audio-tour-status', makeEl()],
+  ]);
+  const panel = makeEl({ querySelector: sel => selectors.get(sel) || null });
+
+  globalThis.Audio = StubAudio;
+  globalThis.localStorage = {
+    getItem: k => (storage.has(k) ? storage.get(k) : null),
+    setItem: (k, v) => storage.set(k, String(v)),
+  };
+
+  try {
+    const navigated = [];
+    const controller = createAudioTours({
+      panel,
+      navigateStop(stop, _tour, meta) {
+        navigated.push({ route: stop.route, placeName: stop.placeName, routeCue: Boolean(meta?.routeCue) });
+      },
+    });
+    const [narrationAudio] = createdAudios;
+
+    // 1. Start Sargeras stop 6 (Xoroth -> Xerrath -> Niskara -> Tarratus -> Argus)
+    const sargerasTour = audioTours.find(t => t.id === 'sargeras-burning-crusade');
+    const xorothStop = sargerasTour.stops.find(s => s.id === 'xoroth-legion-forge-worlds');
+    const xorothSegs = captionSegments(xorothStop.narration, `${sargerasTour.id}/${xorothStop.id}`);
+    controller.startTour('sargeras-burning-crusade', 'xoroth-legion-forge-worlds', { autoplay: false });
+
+    assert.equal(navigated.length, 1);
+    assert.equal(navigated[0].route, '#retail/worlds/world/xoroth');
+    assert.equal(stopPlaceEl.textContent, 'Xoroth');
+
+    narrationAudio.paused = false;
+    for (const cue of xorothStop.routeCues) {
+      const trigger = cueTriggerRatio(cue, xorothSegs);
+      narrationAudio.currentTime = Math.min(99.9, (trigger + 0.005) * narrationAudio.duration);
+      narrationAudio.dispatch('timeupdate');
+      assert.equal(navigated.at(-1).route, cue.route);
+      assert.equal(navigated.at(-1).routeCue, true);
+      assert.equal(stopPlaceEl.textContent, cue.placeName);
+      assert.equal(narrationAudio.paused, false, 'mid-stop routeCue must keep audio playing smoothly');
+    }
+    assert.deepEqual(
+      navigated.map(n => n.route),
+      [
+        '#retail/worlds/world/xoroth',
+        '#retail/worlds/world/xerrath',
+        '#retail/era/legion/niskara',
+        '#retail/worlds/world/tarratus',
+        '#retail/era/legion/argus',
+      ],
+    );
+
+    // 2. Scrubbing back to before the first cue reverts cleanly to Xoroth
+    scrubber.value = '50';
+    scrubber.dispatch('change');
+    assert.equal(navigated.at(-1).route, '#retail/worlds/world/xoroth');
+    assert.equal(stopPlaceEl.textContent, 'Xoroth');
+
+    // 3. Stop with sentence 0 cue starts immediately on its opening cue route (Azeroth -> Antoran Wastes -> Seat -> Silithus -> Seat)
+    navigated.length = 0;
+    const seatStop = sargerasTour.stops.find(s => s.id === 'pantheon-seat-imprisonment');
+    const seatSegs = captionSegments(seatStop.narration, `${sargerasTour.id}/${seatStop.id}`);
+    controller.selectStop(sargerasTour.stops.indexOf(seatStop));
+    assert.equal(navigated[0].route, '#retail/era/legion/world');
+    assert.equal(stopPlaceEl.textContent, 'Azeroth');
+
+    const silithusCue = seatStop.routeCues.find(c => c.route.endsWith('/silithus'));
+    assert.equal(resolveStopRouteCue(seatStop, seatSegs, cueTriggerRatio(silithusCue, seatSegs) + 0.002).route, '#retail/era/legion/kalimdor/silithus');
+    controller.stop();
+  } finally {
+    globalThis.Audio = origAudio;
+    globalThis.localStorage = origLocalStorage;
+  }
+});
+
+test('recommendNextTours traverses all 42 tours in canonical forward order with zero repeats or 2-tour loops', () => {
+  const playlist = orderedAudioTours(audioTours);
+  assert.equal(playlist.length, 42);
+  assert.equal(new Set(playlist.map(t => t.id)).size, 42);
+
+  // Category progression: all expansion-story (Classic -> Midnight), then character-saga, then world-chronicle
+  const firstSagaIdx = playlist.findIndex(t => t.category === 'character-saga');
+  const firstChronicleIdx = playlist.findIndex(t => t.category === 'world-chronicle');
+  assert.equal(playlist[0].id, 'expansion-classic');
+  assert.equal(playlist[firstSagaIdx - 1].id, 'expansion-midnight');
+  assert.ok(playlist.slice(0, firstSagaIdx).every(t => t.category === 'expansion-story'));
+  assert.ok(playlist.slice(firstSagaIdx, firstChronicleIdx).every(t => t.category === 'character-saga'));
+  assert.ok(playlist.slice(firstChronicleIdx).every(t => t.category === 'world-chronicle'));
+
+  const startIds = ['arthas-menethil', 'expansion-classic', 'sargeras-burning-crusade'];
+  const progressModes = [
+    ['all-unheard', tour => ({ heard: 0, total: tour.stops.length, complete: false })],
+    ['several-in-progress', tour => (
+      ['arthas-menethil', 'bronzebeard-legacy', 'sylvanas-windrunner', 'expansion-wrath', 'cosmic-void'].includes(tour.id)
+        ? { heard: 2, total: tour.stops.length, complete: false }
+        : { heard: 0, total: tour.stops.length, complete: false }
+    )],
+    ['all-complete', tour => ({ heard: tour.stops.length, total: tour.stops.length, complete: true })],
+  ];
+
+  for (const startId of startIds) {
+    for (const [modeName, progressFor] of progressModes) {
+      // Without session playedTourIds (pure forward rotation)
+      const visited = [startId];
+      let current = startId;
+      for (let step = 0; step < playlist.length - 1; step++) {
+        const recs = recommendNextTours(current, audioTours, progressFor);
+        assert.equal(recs.length, 2, `${startId}/${modeName} step ${step}`);
+        assert.notEqual(recs[0].tour.id, current);
+        assert.notEqual(recs[1].tour.id, current);
+        assert.notEqual(recs[1].tour.id, recs[0].tour.id);
+        current = recs[0].tour.id;
+        visited.push(current);
+      }
+      assert.equal(visited.length, 42, `${startId}/${modeName} visits 42 tours`);
+      assert.equal(new Set(visited).size, 42, `${startId}/${modeName} visits all 42 unique tours without looping`);
+
+      // Wrapping back after 42nd returns to startId
+      const wrapRecs = recommendNextTours(current, audioTours, progressFor);
+      assert.equal(wrapRecs[0].tour.id, startId, `${startId}/${modeName} wraps cleanly to start`);
+
+      // With session playedTourIds tracking (including partial completion mix)
+      const sessionPlayed = new Set([startId]);
+      const sessionVisited = [startId];
+      let sessionCur = startId;
+      for (let step = 0; step < playlist.length - 1; step++) {
+        const recs = recommendNextTours(sessionCur, audioTours, progressFor, sessionPlayed);
+        sessionCur = recs[0].tour.id;
+        assert.ok(!sessionPlayed.has(sessionCur), `${startId}/${modeName} session must not repeat ${sessionCur}`);
+        sessionPlayed.add(sessionCur);
+        sessionVisited.push(sessionCur);
+      }
+      assert.equal(new Set(sessionVisited).size, 42, `${startId}/${modeName} session visits all 42 unique tours`);
+    }
+  }
 });

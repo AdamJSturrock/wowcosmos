@@ -394,11 +394,11 @@ html[data-atlas-mobile="true"] .index:not(.open) {
   color: var(--gold);
   font: inherit;
 }
-.globe-label rect { fill: #152a2eee; stroke: #9a8e68; }
-.globe-overlay .globe-label text { font-size: 11px; text-anchor: middle; fill: #fff0d1; }
+.globe-label rect { fill: var(--chrome-panel, #171120eb); stroke: var(--chrome-edge, #79678f); }
+.globe-overlay .globe-label text { font-size: 11px; text-anchor: middle; fill: var(--chrome-text, #f4eafa); }
 .globe-region:hover .globe-label rect, .globe-region:focus-visible .globe-label rect {
-  fill: #383b2d;
-  stroke: var(--gold);
+  fill: var(--chrome-hover, #2f2341);
+  stroke: var(--chrome-focus, #b89ee6);
 }
 .globe-overlay .zone-hit {
   fill: transparent;
@@ -531,6 +531,11 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 .globe-overlay .atlas-continent-label { font-size: clamp(13px, 1.5vw, 22px); }
 .globe-overlay :is([data-id="the-maelstrom"], [data-id="the-maelstrom-rift"]) > .atlas-place-label {
   pointer-events: visiblePainted;
+}
+:is([data-region="shadowlands"], [data-region="karesh"], [data-region="argus"], [data-region="deepholm"], [data-region="emerald-dream-echo"]) .globe-overlay .atlas-place-label {
+  fill: #f6e4bc;
+  stroke: #120b1be6;
+  stroke-width: 2.6px;
 }
 .globe-overlay .map-target:is(:hover, :focus-visible) .atlas-map-label { fill: #fff3d2; stroke: #372816; }
 .globe-overlay .region-label-pin, .globe-overlay .region-pin-hit { visibility: hidden; }

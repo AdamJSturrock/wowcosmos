@@ -9,6 +9,9 @@ const celestialUi = {
     'Back to Worlds': 'Retour aux mondes',
     '← Back to Worlds': '← Retour aux mondes',
     'Close details': 'Fermer les détails',
+    'Lore': 'Lore',
+    'Close lore': 'Fermer le lore',
+    'Read more lore': 'Lire la suite du lore',
     'Drag to rotate · Scroll or pinch to zoom': 'Glisser pour faire pivoter · Molette ou pincer pour zoomer',
     'Possible match · Unconfirmed': 'Correspondance possible · Non confirmée',
     'WoWCosmos · Illustrative surface': 'WoWCosmos · Surface illustrative',
@@ -26,6 +29,9 @@ const celestialUi = {
     'Back to Worlds': 'Volver a los mundos',
     '← Back to Worlds': '← Volver a los mundos',
     'Close details': 'Cerrar detalles',
+    'Lore': 'Trasfondo',
+    'Close lore': 'Cerrar trasfondo',
+    'Read more lore': 'Leer más trasfondo',
     'Drag to rotate · Scroll or pinch to zoom': 'Arrastra para rotar · Rueda o pellizca para zoom',
     'Possible match · Unconfirmed': 'Posible coincidencia · Sin confirmar',
     'WoWCosmos · Illustrative surface': 'WoWCosmos · Superficie ilustrativa',
@@ -43,6 +49,9 @@ const celestialUi = {
     'Back to Worlds': 'Zurück zu den Welten',
     '← Back to Worlds': '← Zurück zu den Welten',
     'Close details': 'Details schließen',
+    'Lore': 'Lore',
+    'Close lore': 'Lore schließen',
+    'Read more lore': 'Mehr Lore lesen',
     'Drag to rotate · Scroll or pinch to zoom': 'Ziehen zum Drehen · Scrollen oder Aufziehen zum Zoomen',
     'Possible match · Unconfirmed': 'Mögliche Übereinstimmung · Unbestätigt',
     'WoWCosmos · Illustrative surface': 'WoWCosmos · Illustrative Oberfläche',
@@ -60,6 +69,9 @@ const celestialUi = {
     'Back to Worlds': 'Torna ai mondi',
     '← Back to Worlds': '← Torna ai mondi',
     'Close details': 'Chiudi dettagli',
+    'Lore': 'Lore',
+    'Close lore': 'Chiudi lore',
+    'Read more lore': 'Leggi altra lore',
     'Drag to rotate · Scroll or pinch to zoom': 'Trascina per ruotare · Scorri o pizzica per ingrandire',
     'Possible match · Unconfirmed': 'Possibile corrispondenza · Non confermata',
     'WoWCosmos · Illustrative surface': 'WoWCosmos · Superficie illustrativa',
@@ -81,25 +93,18 @@ function label(text, locale = getLocale()) {
   return celestialUi[locale]?.[text] || text;
 }
 
+let lorePanelSequence = 0;
+
 export function createCelestialDetail(owner, onChange = () => {}, { focus = false } = {}) {
   const panel = document.createElement('section');
   panel.className = focus ? 'celestial-focus' : 'celestial-detail';
   panel.hidden = true;
   panel.setAttribute('aria-label', label('Celestial object details'));
-  panel.innerHTML = `<button type="button" class="celestial-close" aria-label="${label(focus ? 'Back to Worlds' : 'Close details')}">${focus ? label('← Back to Worlds') : '×'}</button>
-    <div class="celestial-visual" hidden>
-      <div class="celestial-surface">
-        <canvas width="540" height="540" tabindex="0"></canvas>
-        <canvas class="celestial-orbits" aria-hidden="true"></canvas>
-        <img class="celestial-portrait" alt="" hidden>
-      </div>
-      <small class="celestial-art-credit" hidden></small>
-      <small class="celestial-controls" hidden>${label('Drag to rotate · Scroll or pinch to zoom')}</small>
-    </div>
-    <div class="celestial-lore">
-      <div class="celestial-lore-heading">
+  const loreId = `celestial-lore-${++lorePanelSequence}`;
+  const loreTitleId = `${loreId}-title`;
+  const loreMarkup = `<div class="celestial-lore-heading">
         <p class="celestial-category"></p>
-        <h2 tabindex="-1"></h2>
+        <h2${focus ? ` id="${loreTitleId}"` : ''} tabindex="-1"></h2>
       </div>
       <div class="celestial-lore-media"></div>
       <div class="celestial-lore-content">
@@ -117,11 +122,51 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
           <div class="celestial-references lore-references"></div>
         </section>
         <div class="celestial-library lore-reading-actions"></div>
-      </div>
+      </div>`;
+  const loreSection = focus
+    ? `<div class="celestial-title">
+      <p class="celestial-title-kicker"></p>
+      <p class="celestial-title-name" role="heading" aria-level="2" tabindex="-1"></p>
+      <p class="celestial-title-summary"></p>
+      <div class="celestial-title-actions" hidden></div>
+    </div>
+    <div class="celestial-lore-dock">
+      <button type="button" class="atlas-header-button celestial-lore-toggle" aria-controls="${loreId}" aria-expanded="false">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4a5.5 5.5 0 0 0-6-1v9a5.5 5.5 0 0 1 6 1 5.5 5.5 0 0 1 6-1V3a5.5 5.5 0 0 0-6 1v9"/></svg>
+        <span>${label('Lore')}</span>
+        <svg class="place-lore-indicator" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/><path d="M8 3v10"/></svg>
+      </button>
+      <aside id="${loreId}" class="celestial-lore" aria-labelledby="${loreTitleId}" hidden>
+        <button type="button" class="atlas-header-button celestial-lore-close" aria-label="${label('Close lore')}">×</button>
+        ${loreMarkup}
+      </aside>
+    </div>`
+    : `<div class="celestial-lore">
+      ${loreMarkup}
     </div>`;
+  panel.innerHTML = `<button type="button" class="celestial-close" aria-label="${label(focus ? 'Back to Worlds' : 'Close details')}">${focus ? label('← Back to Worlds') : '×'}</button>
+    <div class="celestial-visual" hidden>
+      <div class="celestial-surface">
+        <canvas width="540" height="540" tabindex="0"></canvas>
+        <canvas class="celestial-orbits" aria-hidden="true"></canvas>
+        <img class="celestial-portrait" alt="" hidden>
+      </div>
+      <small class="celestial-art-credit" hidden></small>
+      <small class="celestial-controls" hidden>${label('Drag to rotate · Scroll or pinch to zoom')}</small>
+    </div>
+    ${loreSection}`;
   owner.append(panel);
 
-  const heading = panel.querySelector('h2');
+  const closeButton = panel.querySelector('.celestial-close');
+  const lore = panel.querySelector('.celestial-lore');
+  const loreToggle = panel.querySelector('.celestial-lore-toggle');
+  const loreClose = panel.querySelector('.celestial-lore-close');
+  const loreMore = panel.querySelector('.celestial-lore-more');
+  const titleKicker = panel.querySelector('.celestial-title-kicker');
+  const titleName = panel.querySelector('.celestial-title-name');
+  const titleSummary = panel.querySelector('.celestial-title-summary');
+  const titleActions = panel.querySelector('.celestial-title-actions');
+  const heading = lore.querySelector('h2');
   const visual = panel.querySelector('.celestial-visual');
   const surface = panel.querySelector('.celestial-surface');
   const [canvas, orbitCanvas, portrait] = surface.children;
@@ -144,7 +189,18 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   let anchor;
   let animation;
   let fade;
+  let titleChartButton;
   const flight = { duration: 430, easing: 'cubic-bezier(.2,.72,.2,1)' };
+
+  function setLoreOpen(open, restoreToggleFocus = false) {
+    if (!focus) return;
+    lore.hidden = !open;
+    loreToggle.setAttribute('aria-expanded', String(open));
+    if (!open) {
+      resetVideoFacades(videos);
+      if (restoreToggleFocus) loreToggle.focus({ preventScroll: true });
+    }
+  }
 
   function finishClose(restoreFocus) {
     if (!selected) return;
@@ -155,6 +211,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     previous.stop?.();
     gallery?.close();
     resetVideoFacades(videos);
+    if (focus) setLoreOpen(false);
     panel.hidden = true;
     panel.inert = false;
     if (focus) {
@@ -217,6 +274,8 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     canvas.hidden = !details.render;
     const locale = getLocale();
     const name = label(details.name, locale);
+    const categoryText = label(details.category, locale);
+    const descriptionText = label(details.description, locale);
     portrait.hidden = !details.portrait;
     if (details.portrait) {
       portrait.src = details.portrait;
@@ -228,9 +287,20 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     const globeLabel = locale !== 'en' && celestialUi[locale]?.globe ? celestialUi[locale].globe(name) : `Interactive globe of ${name}`;
     canvas.setAttribute('aria-label', details.rotatable ? globeLabel : name);
     canvas.tabIndex = details.rotatable ? 0 : -1;
-    panel.querySelector('.celestial-category').textContent = label(details.category, locale);
+    panel.querySelector('.celestial-category').textContent = categoryText;
     heading.textContent = name;
-    panel.querySelector('.celestial-description').textContent = label(details.description, locale);
+    panel.querySelector('.celestial-description').textContent = descriptionText;
+    if (focus) {
+      closeButton.textContent = label('← Back to Worlds', locale);
+      closeButton.setAttribute('aria-label', label('Back to Worlds', locale));
+      titleKicker.textContent = categoryText;
+      titleName.textContent = name;
+      titleSummary.textContent = descriptionText;
+      loreToggle.querySelector('span').textContent = label('Lore', locale);
+      loreClose.setAttribute('aria-label', label('Close lore', locale));
+      lore.scrollTop = 0;
+      setLoreOpen(!hasVisual);
+    }
     credit.textContent = details.illustratedSurface ? label('WoWCosmos · Illustrative surface', locale) : '';
     credit.hidden = !credit.textContent;
     note.textContent = label(details.note || '', locale);
@@ -249,11 +319,15 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       compare.hidden = !details.comparison.select;
     }
     actions.replaceChildren();
+    titleChartButton = undefined;
     if (details.openChart) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label(details.openChart.label, locale);
-      button.addEventListener('click', details.openChart.select);
+      button.addEventListener('click', () => {
+        details.openChart.select();
+        if (!actions.querySelector('button')) titleChartButton?.remove();
+      });
       actions.append(button);
     }
     const related = loreReferences(details.sources || (details.source ? [details.source] : []));
@@ -297,10 +371,52 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }
     if (focus && !motion.matches) fade = panel.animate([{ opacity: 0 }, { opacity: 1 }], flight);
     onChange(details.id);
-    heading.focus({ preventScroll: true });
+    if (focus) {
+      titleActions.replaceChildren();
+      const dialogTrigger = loreMore.querySelector('.location-lore-open');
+      const hasDialogLore = Boolean(dialogTrigger && !loreMore.hidden && !dialogTrigger.hidden);
+      const moreButton = document.createElement('button');
+      moreButton.type = 'button';
+      moreButton.className = 'location-lore-open';
+      moreButton.textContent = label('Read more lore', locale);
+      if (hasDialogLore) {
+        moreButton.setAttribute('aria-haspopup', 'dialog');
+        moreButton.setAttribute('aria-controls', 'location-lore');
+      }
+      moreButton.addEventListener('click', () => {
+        const activeTrigger = loreMore.querySelector('.location-lore-open');
+        if (activeTrigger && !loreMore.hidden && !activeTrigger.hidden) {
+          activeTrigger.click();
+        } else {
+          setLoreOpen(true);
+          heading.focus({ preventScroll: true });
+        }
+      });
+      titleActions.append(moreButton);
+      if (details.openChart) {
+        const chartButton = document.createElement('button');
+        chartButton.type = 'button';
+        chartButton.className = 'celestial-title-chart';
+        chartButton.textContent = label(details.openChart.label, locale);
+        chartButton.addEventListener('click', () => {
+          details.openChart.select();
+          if (!actions.querySelector('button')) chartButton.remove();
+        });
+        titleChartButton = chartButton;
+        titleActions.append(chartButton);
+      }
+      titleActions.hidden = !titleActions.childElementCount;
+      (hasVisual ? titleName : heading).focus({ preventScroll: true });
+    } else {
+      heading.focus({ preventScroll: true });
+    }
   }
 
-  panel.querySelector('.celestial-close').addEventListener('click', () => close(true));
+  closeButton.addEventListener('click', () => close(true));
+  if (focus) {
+    loreToggle.addEventListener('click', () => setLoreOpen(lore.hidden));
+    loreClose.addEventListener('click', () => setLoreOpen(false, true));
+  }
   compare.addEventListener('click', () => selected.comparison?.select?.());
   panel.addEventListener('click', event => {
     const playButton = event.target.closest('.yt-play-button');
@@ -312,7 +428,11 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   owner.addEventListener('keydown', event => {
     if (selected && event.key === 'Escape' && !event.defaultPrevented && !event.target.closest('dialog')) {
       event.preventDefault();
-      close(true);
+      if (focus && panel.hasAttribute('data-has-visual') && !lore.hidden) {
+        setLoreOpen(false, true);
+      } else {
+        close(true);
+      }
     }
   });
 

@@ -24,7 +24,20 @@
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
   .worlds-nether-label, .worlds-rift > span, .titan-label, .stellar-caption, .stellar-omens-title,
   .worlds-tools, .worlds-sky-events-launch, .celestial-detail, .celestial-focus,
-  .legion-invasions, .argus-formation-label, .globe-overlay) {
+  .legion-invasions, .argus-formation-label) {
+  display: none;
+}
+.workspace[data-cinematic] .globe-overlay { pointer-events: none; }
+.workspace[data-cinematic] .globe-overlay :is(
+  .map-target:not(.sea-island-marker),
+  .sea-island-marker [data-island-pin],
+  .sea-atlas-label,
+  .sea-regional-name,
+  .wandering-isle-route,
+  .painted-faction,
+  .painted-route-stroke,
+  .journey-layer
+) {
   display: none;
 }
 .workspace[data-cinematic] { display: block; }

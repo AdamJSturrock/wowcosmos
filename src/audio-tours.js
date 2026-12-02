@@ -102,36 +102,134 @@ function saveResumeMap(map) {
   }
 }
 
-export function recommendNextTours(currentTourId, tours = audioTours, progressFor = () => ({ heard: 0, total: 1, complete: false })) {
-  const current = tours.find(item => item.id === currentTourId);
-  const others = tours.filter(item => item.id !== currentTourId);
-  const scored = others.map((tour, idx) => {
-    const prog = progressFor(tour);
+const CATEGORY_PLAYLIST_ORDER = {
+  'expansion-story': 0,
+  'character-saga': 1,
+  'world-chronicle': 2,
+};
+
+const WORLD_CHRONICLE_ORDER = [
+  'titan-pantheon-facilities',
+  'elemental-lords-planes',
+  'old-gods-black-empire',
+  'cosmic-void',
+  'sargeras-burning-crusade',
+  'great-dark-beyond',
+  'ancient-kalimdor',
+  'war-of-the-three-hammers',
+  'stormwind-first-war',
+  'fall-of-lordaeron',
+  'shattered-outland',
+  'northrend-frozen-roof',
+  'pandaria-mists',
+  'broken-isles-legion',
+  'great-sea-empires',
+  'realms-of-death-and-elements',
+  'dragon-isles-awakening',
+  'khaz-algar-worldsoul',
+];
+
+export function cueTriggerRatio(cue, segs) {
+  const seg = segs?.[cue?.sentence];
+  if (!seg) return null;
+  let trigger = seg.start;
+  if (typeof cue.offset === 'number' && Number.isFinite(cue.offset)) {
+    trigger = seg.start + (seg.end - seg.start) * Math.max(0, Math.min(1, cue.offset));
+  } else if (typeof cue.match === 'string' && cue.match) {
+    const pos = seg.text.toLowerCase().indexOf(cue.match.toLowerCase());
+    if (pos > 0 && seg.text.length > 0) {
+      trigger = seg.start + (seg.end - seg.start) * (pos / seg.text.length);
+    }
+  }
+  return trigger;
+}
+
+export function resolveStopRouteCue(stop, segs, ratio) {
+  const cues = stop?.routeCues;
+  if (!Array.isArray(cues) || !cues.length || !Array.isArray(segs) || !segs.length) {
+    return { route: stop?.route || '', placeName: stop?.placeName || '', cueIndex: -1 };
+  }
+  let matchedIndex = -1;
+  for (let i = 0; i < cues.length; i++) {
+    const trigger = cueTriggerRatio(cues[i], segs);
+    if (trigger == null) continue;
+    if (ratio >= trigger) {
+      matchedIndex = i;
+    }
+  }
+  if (matchedIndex >= 0) {
+    const cue = cues[matchedIndex];
+    return {
+      route: cue.route,
+      placeName: cue.placeName || stop.placeName || '',
+      cueIndex: matchedIndex,
+    };
+  }
+  return { route: stop.route, placeName: stop.placeName || '', cueIndex: -1 };
+}
+
+export function orderedAudioTours(tours = audioTours) {
+  const chronicleRank = new Map(WORLD_CHRONICLE_ORDER.map((id, idx) => [id, idx]));
+  return tours
+    .map((tour, idx) => ({ tour, idx }))
+    .sort((a, b) => {
+      const catA = CATEGORY_PLAYLIST_ORDER[a.tour.category] ?? 3;
+      const catB = CATEGORY_PLAYLIST_ORDER[b.tour.category] ?? 3;
+      if (catA !== catB) return catA - catB;
+      if (a.tour.category === 'world-chronicle') {
+        const rankA = chronicleRank.has(a.tour.id) ? chronicleRank.get(a.tour.id) : 1000 + a.idx;
+        const rankB = chronicleRank.has(b.tour.id) ? chronicleRank.get(b.tour.id) : 1000 + b.idx;
+        if (rankA !== rankB) return rankA - rankB;
+      }
+      return a.idx - b.idx;
+    })
+    .map(item => item.tour);
+}
+
+export function recommendNextTours(
+  currentTourId,
+  tours = audioTours,
+  progressFor = () => ({ heard: 0, total: 1, complete: false }),
+  playedTourIds = new Set(),
+) {
+  const playlist = orderedAudioTours(tours);
+  const currentIdx = playlist.findIndex(item => item.id === currentTourId);
+  const forwardQueue = currentIdx >= 0
+    ? [...playlist.slice(currentIdx + 1), ...playlist.slice(0, currentIdx)]
+    : playlist.filter(item => item.id !== currentTourId);
+
+  if (!forwardQueue.length) return [];
+
+  const played = playedTourIds instanceof Set ? playedTourIds : new Set(playedTourIds || []);
+  const entries = forwardQueue.map((tour, queueIdx) => {
+    const prog = progressFor(tour) || { heard: 0, total: tour.stops?.length || 1, complete: false };
     const inProgress = prog.heard > 0 && !prog.complete;
-    const unheard = prog.heard === 0;
-    const sameCategory = current && tour.category === current.category;
-    return { tour, prog, inProgress, unheard, sameCategory, idx };
+    const isPlayed = played.has(tour.id);
+    return { tour, prog, inProgress, isPlayed, queueIdx };
   });
 
-  const picks = [];
-  // 1. Continue an unfinished tour first.
-  const continuePick = scored.find(s => s.inProgress && s.sameCategory) || scored.find(s => s.inProgress);
-  if (continuePick) {
-    picks.push({ kind: 'continue', tour: continuePick.tour, prog: continuePick.prog });
-  }
-  // 2. Next unheard tour (same category first, then any unheard).
-  const nextUnheard = scored.find(s => s.unheard && s.sameCategory && !picks.some(p => p.tour.id === s.tour.id))
-    || scored.find(s => s.unheard && !picks.some(p => p.tour.id === s.tour.id));
-  if (nextUnheard) {
-    picks.push({ kind: 'next', tour: nextUnheard.tour, prog: nextUnheard.prog });
-  }
-  // 3. Fill to 2 if there's another unheard or unfinished tour.
-  if (picks.length < 2) {
-    const extra = scored.find(s => !s.prog.complete && !picks.some(p => p.tour.id === s.tour.id))
-      || scored.find(s => !picks.some(p => p.tour.id === s.tour.id));
-    if (extra) picks.push({ kind: extra.inProgress ? 'continue' : 'next', tour: extra.tour, prog: extra.prog });
-  }
-  return picks.slice(0, 2);
+  const toPick = entry => ({
+    kind: entry.inProgress ? 'continue' : 'next',
+    tour: entry.tour,
+    prog: entry.prog,
+  });
+
+  const first = entries.find(e => !e.isPlayed && !e.prog.complete)
+    || entries.find(e => !e.isPlayed)
+    || entries[0];
+
+  const picks = [toPick(first)];
+
+  const afterFirst = [
+    ...entries.slice(first.queueIdx + 1),
+    ...entries.slice(0, first.queueIdx),
+  ];
+  const second = afterFirst.find(e => !e.isPlayed && !e.prog.complete)
+    || afterFirst.find(e => !e.isPlayed)
+    || afterFirst[0];
+
+  if (second) picks.push(toPick(second));
+  return picks;
 }
 
 export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange, onTourAnalytics }) {
@@ -219,8 +317,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   let autoNextTour = false;
   try { autoNextTour = localStorage.getItem(AUTO_NEXT_TOUR_KEY) === 'on'; } catch { /* ignore */ }
   let pendingZoneDive = null;
+  let activeStopRoute = '';
+  let activeRouteCueIndex = -1;
   let launchedFromDeepLink = false;
   let autoNextCountdownTimer = 0;
+  const playedTourIds = new Set();
   const resumeMap = loadResumeMap();
 
   const pickerView = panel.querySelector('.audio-tours-picker');
@@ -828,6 +929,22 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       span.classList.toggle('is-active', isCurrent && (current > 0 || !audio.paused));
       span.classList.toggle('is-spoken', isSpoken);
     });
+    const stop = currentStop();
+    if (stop?.routeCues?.length && activeTour) {
+      const resolved = resolveStopRouteCue(stop, segments, ratio);
+      if (resolved.route && resolved.route !== activeStopRoute) {
+        activeStopRoute = resolved.route;
+        activeRouteCueIndex = resolved.cueIndex;
+        if (stopPlaceEl && resolved.placeName) {
+          stopPlaceEl.textContent = tr(resolved.placeName, getLocale());
+        }
+        navigateStop?.(
+          { ...stop, route: resolved.route, placeName: resolved.placeName || stop.placeName },
+          activeTour,
+          { prevStop: null, prevIndex: stopIndex, stopIndex, animateJourney: false, routeCue: true },
+        );
+      }
+    }
     if (!audio.paused && !audio.ended) {
       syncStageVisual({ ratio, sentence: activeSentence });
     }
@@ -869,7 +986,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       stopEraEl.textContent = stop.eraLabel ? tr(stop.eraLabel, locale) : '';
       stopEraEl.hidden = !stop.eraLabel;
     }
-    stopPlaceEl.textContent = tr(stop.placeName, locale);
+    const activeCuePlace = activeRouteCueIndex >= 0 ? stop.routeCues?.[activeRouteCueIndex]?.placeName : null;
+    stopPlaceEl.textContent = tr(activeCuePlace || stop.placeName, locale);
     stopTitleEl.textContent = tr(stop.title, locale);
     prevBtn.disabled = stopIndex <= 0;
     nextBtn.disabled = stopIndex >= activeTour.stops.length - 1;
@@ -1023,7 +1141,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   function renderUpNext() {
     if (!upNextEl || !activeTour) return;
     const locale = getLocale();
-    const picks = recommendNextTours(activeTour.id, audioTours, tourProgress);
+    const picks = recommendNextTours(activeTour.id, audioTours, tourProgress, playedTourIds);
     if (!picks.length) {
       hideUpNext();
       return;
@@ -1093,15 +1211,23 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const stop = currentStop();
     statusMessage = '';
     pendingZoneDive = null;
+    segments = captionSegments(stop.narration, `${activeTour.id}/${stop.id}`);
+    const hasRouteCues = Boolean(stop.routeCues?.length);
+    const initialCue = hasRouteCues ? resolveStopRouteCue(stop, segments, 0) : null;
     const shouldAnimate = animateJourney && prevStop && prevIndex !== stopIndex && activeTour.category === 'character-saga';
-    const overviewRoute = !shouldAnimate ? autoOverviewRoute(stop, prevStop) : null;
+    const overviewRoute = !shouldAnimate && !hasRouteCues ? autoOverviewRoute(stop, prevStop) : null;
     onTourStateChange?.({
       tour: activeTour,
       stopIndex,
       fromStopIndex: shouldAnimate ? prevIndex : null,
       journeyProgress: shouldAnimate ? 0 : 1,
     });
-    const navStop = overviewRoute ? { ...stop, route: overviewRoute } : stop;
+    const initialRoute = overviewRoute || initialCue?.route || stop.route;
+    activeStopRoute = initialRoute;
+    activeRouteCueIndex = initialCue ? initialCue.cueIndex : -1;
+    const navStop = initialRoute !== stop.route
+      ? { ...stop, route: initialRoute, placeName: initialCue?.placeName || stop.placeName }
+      : stop;
     if (overviewRoute) {
       pendingZoneDive = { stop, tour: activeTour, triggered: false };
     }
@@ -1250,6 +1376,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     stopTheme({ reset: true });
     activeTour = null;
     stopIndex = 0;
+    activeStopRoute = '';
+    activeRouteCueIndex = -1;
     onTourStateChange?.(null);
     setOpen(false);
   }
@@ -1303,6 +1431,8 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         return;
       }
       activeTour = null;
+      activeStopRoute = '';
+      activeRouteCueIndex = -1;
       onTourStateChange?.(null);
       renderPlayer();
       updatePlayState();
@@ -1440,6 +1570,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       const ratio = audio.currentTime / audio.duration;
       if (pendingZoneDive && !pendingZoneDive.triggered && ratio >= 0.22) {
         pendingZoneDive.triggered = true;
+        activeStopRoute = pendingZoneDive.stop.route;
         navigateStop?.(pendingZoneDive.stop, pendingZoneDive.tour, {
           prevStop: null,
           prevIndex: stopIndex,
@@ -1461,6 +1592,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         stop_index: stopIndex,
       });
       if (isFinalStop) {
+        playedTourIds.add(activeTour.id);
+        if (playedTourIds.size >= audioTours.length) {
+          playedTourIds.clear();
+          playedTourIds.add(activeTour.id);
+        }
         globalThis.window?.wowcosmosTrack?.('audio_tour_complete', {
           tour_id: activeTour.id,
           category: activeTour.category,
@@ -1470,7 +1606,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
     const launchRecommendedNextTour = () => {
       if (!autoNextTour || !activeTour) return false;
-      const picks = recommendNextTours(activeTour.id, audioTours, tourProgress);
+      const picks = recommendNextTours(activeTour.id, audioTours, tourProgress, playedTourIds);
       const next = picks[0]?.tour;
       if (!next) return false;
       startTour(next.id, null, { autoplay: true });
@@ -1479,7 +1615,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const presentOutroCurtain = (autoNextMs = 0) => {
       if (!activeTour) return;
       const locale = getLocale();
-      const picks = recommendNextTours(activeTour.id, audioTours, tourProgress);
+      const picks = recommendNextTours(activeTour.id, audioTours, tourProgress, playedTourIds);
       const books = recommendedBooksForTour(activeTour.id, locale);
       const completedTour = activeTour;
       stage?.hide();

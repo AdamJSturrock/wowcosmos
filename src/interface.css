@@ -69,7 +69,7 @@ body { background: var(--chrome-ink); }
 }
 
 :is(.map-tools button, .worlds-tools > button)[aria-pressed="true"],
-:is(#place-lore-toggle, .worlds-tools-more)[aria-expanded="true"] {
+:is(#place-lore-toggle, .celestial-lore-toggle, .worlds-tools-more)[aria-expanded="true"] {
   border-color: var(--chrome-focus);
   background: var(--chrome-hover);
   color: #f6eeff;
@@ -141,13 +141,13 @@ body { background: var(--chrome-ink); }
   font-weight: 650;
 }
 .map-shell[data-worlds="true"] .atlas-store { height: var(--worlds-control-height); }
-.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-store {
+.map-shell:has(.has-sky-events) > .atlas-store {
   right: calc(36px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
 }
 .lang-switcher--atlas {
   right: calc(48px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width) + var(--store-toggle-width));
 }
-.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .lang-switcher--atlas {
+.map-shell:has(.has-sky-events) > .lang-switcher--atlas {
   right: calc(42px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width) + var(--store-toggle-width));
 }
 .workspace[data-cinematic] .atlas-store { display: none; }
@@ -191,7 +191,7 @@ body { background: var(--chrome-ink); }
   color: #fff3dd;
 }
 
-#atlas-more, .map-search-label, .place-lore-close.atlas-header-button { display: none; }
+#atlas-more, .map-search-label, :is(.place-lore-close, .celestial-lore-close).atlas-header-button { display: none; }
 
 @media (max-width: 780px) {
   .map-shell { --lore-toggle-space: 0px; --store-toggle-width: 44px; }
@@ -206,7 +206,7 @@ body { background: var(--chrome-ink); }
   .map-shell[data-worlds="true"] .map-navigation .breadcrumbs,
   .map-navigation .map-brand > :is(.about-open, .collection-launch, .index-open, .achievements-launch),
   #place-lore-toggle,
-  .workspace:not([data-cinematic]) .map-shell:not(:has(.has-celestial-focus, .has-sky-events)) > :is(.atlas-library, .atlas-videos, .atlas-community, .atlas-store),
+  .workspace:not([data-cinematic]) .map-shell:not(:has(.has-sky-events)) > :is(.atlas-library, .atlas-videos, .atlas-community, .atlas-store),
   .lang-switcher--atlas {
     display: none;
   }
@@ -216,7 +216,7 @@ body { background: var(--chrome-ink); }
     padding-inline: 0;
   }
   .atlas-store span { display: none; }
-  .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-store {
+  .map-shell:has(.has-sky-events) > .atlas-store {
     right: calc(28px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
   }
 
@@ -301,7 +301,7 @@ body { background: var(--chrome-ink); }
   }
 
   .place-lore-dock { top: 62px; max-height: min(calc(100% - 72px), 480px); }
-  .place-lore-close.atlas-header-button {
+  :is(.place-lore-close, .celestial-lore-close).atlas-header-button {
     display: inline-flex;
     float: right;
     margin-inline-start: 10px;

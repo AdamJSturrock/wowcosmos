@@ -21,12 +21,12 @@
     #080c15;
 }
 
-.worlds-scene:not([hidden]):not([data-scene-ready]):not([data-browsing]) {
+.worlds-scene:not([hidden]):not([data-scene-ready]):not([data-browsing]):not(.has-celestial-focus) {
   opacity: 0;
   visibility: hidden;
 }
 
-.worlds-scene:not([hidden])[data-scene-ready]:not([data-browsing]) {
+.worlds-scene:not([hidden])[data-scene-ready]:not([data-browsing]):not(.has-celestial-focus) {
   animation: worlds-enter 480ms ease-out both;
 }
 
@@ -742,7 +742,7 @@
 }
 :is(.celestial-detail, .celestial-focus) p { margin: .3rem 0 .65rem; font-size: .87rem; line-height: 1.46; }
 :is(.celestial-detail, .celestial-focus) small { color: var(--chrome-muted); font-size: .72rem; }
-.celestial-close, :is(.celestial-detail, .celestial-focus) button:not(.celestial-close) {
+.celestial-close, :is(.celestial-detail, .celestial-focus) button:not(.celestial-close, .atlas-header-button, .location-lore-open, .celestial-title-chart, .yt-play-button) {
   color: var(--chrome-text);
   border: 1px solid var(--chrome-edge);
   border-radius: 6px;
@@ -751,7 +751,7 @@
   font: inherit;
 }
 .celestial-close { position: absolute; top: 12px; right: 12px; width: 29px; height: 29px; }
-:is(.celestial-detail, .celestial-focus) button:not(.celestial-close) { padding: 6px 8px; font-size: .78rem; }
+:is(.celestial-detail, .celestial-focus) button:not(.celestial-close, .atlas-header-button, .location-lore-open, .celestial-title-chart, .yt-play-button) { padding: 6px 8px; font-size: .78rem; }
 :is(.celestial-close, .celestial-actions button, .celestial-controls button):hover {
   border-color: var(--chrome-focus); background: var(--chrome-hover);
 }

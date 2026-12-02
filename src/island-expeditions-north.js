@@ -6,7 +6,7 @@ const northernCharts = [
   ['dread-chain', 'The Dread Chain', [.187, .099], 9576, [1009, 673]],
   ['jorundall', 'Jorundall', [.675, .322], 9616, [1024, 683]],
   ['havenswood', 'Havenswood', [.709, .372], 9548, [1024, 683]],
-  ['crestfall', 'Crestfall', [.691, .453], 10222, [1024, 683], [.707, .449]],
+  ['crestfall', 'Crestfall', [.658, .462], 10222, [1024, 683], [.692, .455]],
   ['whispering-reef', 'Whispering Reef', [.176, .453], 9591, [1009, 673]],
   ['uncharted-island', 'Uncharted Island', null, 9778, [1009, 673]],
 ];

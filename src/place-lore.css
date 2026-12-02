@@ -334,9 +334,9 @@
   width: var(--community-toggle-width);
 }
 .map-shell[data-worlds="true"] :is(.atlas-library, .atlas-videos, .atlas-community) { height: var(--worlds-control-height); }
-.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library { right: 18px; }
-.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-videos { right: calc(24px + var(--library-toggle-width)); }
-.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-community { right: calc(30px + var(--library-toggle-width) + var(--videos-toggle-width)); }
+.map-shell:has(.has-sky-events) > .atlas-library { right: 18px; }
+.map-shell:has(.has-sky-events) > .atlas-videos { right: calc(24px + var(--library-toggle-width)); }
+.map-shell:has(.has-sky-events) > .atlas-community { right: calc(30px + var(--library-toggle-width) + var(--videos-toggle-width)); }
 
 .lore-videos-header {
   display: flex;
@@ -584,7 +584,7 @@
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.24);
 }
 .lang-switcher-menu a[aria-current="true"] .lang-code { color: var(--chrome-accent); }
-.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .lang-switcher--atlas {
+.map-shell:has(.has-sky-events) > .lang-switcher--atlas {
   right: calc(36px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
 }
 @media (prefers-reduced-motion: reduce) {
@@ -734,9 +734,9 @@
   .atlas-videos.atlas-header-button { top: 10px; right: calc(22px + var(--lore-toggle-width) + var(--library-toggle-width)); padding-inline: 0; }
   .atlas-community.atlas-header-button { top: 10px; right: calc(28px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width)); padding-inline: 0; }
   :is(.atlas-library, .atlas-videos, .atlas-community) span { display: none; }
-  .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-library { right: 10px; }
-  .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-videos { right: calc(16px + var(--library-toggle-width)); }
-  .map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > .atlas-community { right: calc(22px + var(--library-toggle-width) + var(--videos-toggle-width)); }
+  .map-shell:has(.has-sky-events) > .atlas-library { right: 10px; }
+  .map-shell:has(.has-sky-events) > .atlas-videos { right: calc(16px + var(--library-toggle-width)); }
+  .map-shell:has(.has-sky-events) > .atlas-community { right: calc(22px + var(--library-toggle-width) + var(--videos-toggle-width)); }
 }
 
 @media (max-width: 370px) {

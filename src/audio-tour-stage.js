@@ -365,18 +365,18 @@ const topicArtworkCues = [
   { pattern: /\b(Four Horsemen)\b/i, src: '/src/audio-tours/art/four-horsemen.webp', title: 'The Four Horsemen', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Light’s Hope Chapel|Light's Hope Chapel|Light’s Hope)\b/i, src: '/src/audio-tours/art/lights-hope-chapel.webp', title: 'Light’s Hope Chapel', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Kel’Thuzad|Kel'Thuzad)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Kel’Thuzad', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Naxxramas)\b/i, src: '/src/audio-tours/art/naxxramas.webp', title: 'Naxxramas, the Dread Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Naxxramas)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Naxxramas, the Dread Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Putress|Apothecary)\b/i, src: '/src/audio-tours/art/putress.webp', title: 'Grand Apothecary Putress', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Wrathgate|Angrathar)\b/i, src: '/src/audio-tours/art/wrathgate.webp', title: 'Angrathar the Wrathgate', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Anub’arak|Anub'arak)\b/i, src: '/src/audio-tours/art/anubarak.webp', title: 'Anub’arak', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Trial of the Crusader|Argent Tournament)\b/i, src: '/src/audio-tours/art/trial-of-the-crusader.webp', title: 'Trial of the Crusader', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Trial of the Crusader|Argent Tournament)\b/i, src: '/src/audio-tours/art/tirion-fordring.webp', title: 'Trial of the Crusader', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Sindragosa)\b/i, src: '/src/audio-tours/art/sindragosa.webp', title: 'Sindragosa', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Bolvar|Fordragon)\b/i, src: '/src/audio-tours/art/bolvar-fordragon.webp', title: 'Bolvar Fordragon', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Tirion|Fordring|Ashbringer)\b/i, src: '/src/audio-tours/art/tirion-fordring.webp', title: 'Highlord Tirion Fordring', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Yogg-Saron|Fiend of a Thousand Faces)\b/i, src: '/src/audio-tours/art/yogg-saron.webp', title: 'Yogg-Saron', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Algalon)\b/i, src: '/src/audio-tours/art/algalon.webp', title: 'Algalon the Observer', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ulduar)\b/i, src: '/src/audio-tours/art/ulduar.webp', title: 'Ulduar', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Dragon Soul)\b/i, src: '/src/audio-tours/art/dragon-soul.webp', title: 'The Dragon Soul', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Dragon Soul)\b/i, src: '/src/audio-tours/art/wyrmrest-temple.webp', title: 'The Dragon Soul', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ultraxion)\b/i, src: '/src/audio-tours/art/ultraxion.webp', title: 'Ultraxion', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Neptulon)\b/i, src: '/src/audio-tours/art/neptulon.webp', title: 'Neptulon the Tidehunter', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Deathwing|Neltharion|Destroyer)\b/i, src: '/src/audio-tours/art/deathwing.webp', title: 'Deathwing the Destroyer', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -407,12 +407,12 @@ const topicArtworkCues = [
   { pattern: /\b(Queen Azshara|Azshara|Eternal Palace)\b/i, src: '/src/audio-tours/art/queen-azshara.webp', title: 'Queen Azshara', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(N’Zoth|N'Zoth|Black Empire)\b/i, src: '/src/audio-tours/art/nzoth.webp', title: 'N’Zoth the Corruptor', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Denathrius|Remornia)\b/i, src: '/src/audio-tours/art/sire-denathrius.webp', title: 'Sire Denathrius', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Castle Nathria)\b/i, src: '/src/audio-tours/art/castle-nathria.webp', title: 'Castle Nathria', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Castle Nathria)\b/i, src: '/src/audio-tours/art/sire-denathrius.webp', title: 'Castle Nathria', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Pelagos)\b/i, src: '/src/audio-tours/art/pelagos.webp', title: 'Pelagos, the New Arbiter', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(The Primus|Primus)\b/i, src: '/src/audio-tours/art/the-primus.webp', title: 'The Primus', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Zovaal|Banished Jailer|(?<!eternal )Jailer(?! of the Damned)|Sanctum of Domination|Sepulcher)\b/, src: '/src/audio-tours/art/zovaal.webp', title: 'Zovaal, the Jailer', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Raszageth|Storm-Eater)\b/i, src: '/src/audio-tours/art/raszageth.webp', title: 'Raszageth the Storm-Eater', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Vault of the Incarnates)\b/i, src: '/src/audio-tours/art/vault-of-the-incarnates.webp', title: 'Vault of the Incarnates', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Vault of the Incarnates)\b/i, src: '/src/audio-tours/art/raszageth.webp', title: 'Vault of the Incarnates', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Sarkareth|Aberrus)\b/i, src: '/src/audio-tours/art/sarkareth.webp', title: 'Scalecommander Sarkareth', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Merithra)\b/i, src: '/src/audio-tours/art/merithra.webp', title: 'Merithra of the Dream', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\bFyrakk\b/i, src: '/src/audio-tours/art/fyrakk.webp', title: 'Fyrakk the Blazing', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -519,26 +519,26 @@ const topicArtworkCues = [
   { pattern: /\b(Azure Span|Blue Dragonflight|tuskarr)\b/i, src: '/src/audio-tours/art/azure-span.webp', title: 'The Azure Span', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Blackrock Mountain|Blackrock Foundry)\b/i, src: '/src/audio-tours/art/blackrock-mountain.webp', title: 'Blackrock Mountain', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Karazhan|(?<!Spellbook of )Medivh)\b/i, src: '/src/audio-tours/art/karazhan.webp', title: 'Karazhan', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Black Temple|Karabor)\b/i, src: '/src/audio-tours/art/black-temple.webp', title: 'The Black Temple', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Sunwell Plateau)\b/i, src: '/src/audio-tours/art/sunwell-plateau.webp', title: 'Sunwell Plateau', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Black Temple|Karabor)\b/i, src: '/src/home-tour-illidan.webp', title: 'The Black Temple', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  { pattern: /\b(Sunwell Plateau)\b/i, src: '/src/audio-tours/titles/title-kaelthas-sunwell.webp', title: 'Sunwell Plateau', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Zul’Aman|Zul'Aman|Amani)\b/i, src: '/src/lore-zulaman.webp', title: 'Zul’Aman', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Sunwell|Silvermoon)\b/i, src: '/src/lore-silvermoon.webp', title: 'Silvermoon & the Sunwell', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Icecrown Citadel|Icecrown)\b/i, src: '/src/audio-tours/art/icecrown-citadel.webp', title: 'Icecrown Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Antorus|Burning Throne|Pantheon)\b/i, src: '/src/audio-tours/art/antorus.webp', title: 'Antorus, the Burning Throne', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Antorus|Burning Throne|Pantheon)\b/i, src: '/src/audio-tours/titles/chronicle-sargeras-burning-crusade.webp', title: 'Antorus, the Burning Throne', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Dazar’alor|Dazar'alor|Zuldazar)\b/i, src: '/src/audio-tours/art/dazaralor.webp', title: 'Dazar’alor', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Boralus|Tiragarde|Kul Tiras)\b/i, src: '/src/audio-tours/art/boralus.webp', title: 'Boralus, Kul Tiras', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Drustvar|Heartsbane|Drust)\b/i, src: '/src/audio-tours/art/drustvar.webp', title: 'Drustvar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Stormsong|Tidesages?)\b/i, src: '/src/audio-tours/art/stormsong-valley.webp', title: 'Stormsong Valley', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Nazmir)\b/i, src: '/src/audio-tours/art/nazmir.webp', title: 'Nazmir', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Vol’dun|Vol'dun|Vulpera|Sethrak)\b/i, src: '/src/audio-tours/art/voldun.webp', title: 'Vol’dun', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Nazjatar)\b/i, src: '/src/audio-tours/art/nazjatar.webp', title: 'Nazjatar', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Nazjatar)\b/i, src: '/src/audio-tours/titles/title-queen-azshara.webp', title: 'Nazjatar', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Ny’alotha|Ny'alotha|Waking City)\b/i, src: '/src/audio-tours/art/nyalotha.webp', title: 'Ny’alotha, the Waking City', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Dalaran)\b/i, src: '/src/audio-tours/art/dalaran.webp', title: 'Dalaran', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Suramar|Nightwell)\b/i, src: '/src/audio-tours/art/suramar.webp', title: 'Suramar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Azsuna|Farondis)\b/i, src: '/src/audio-tours/art/azsuna.webp', title: 'Azsuna', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Zangarmarsh)\b/i, src: '/src/audio-tours/art/zangarmarsh.webp', title: 'Zangarmarsh', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Shattrath|Aldor|Scryers)\b/i, src: '/src/audio-tours/art/shattrath-city.webp', title: 'Shattrath City', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Auchindoun|Terokkar)\b/i, src: '/src/audio-tours/art/auchindoun.webp', title: 'Auchindoun', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Auchindoun|Terokkar)\b/i, src: '/src/audio-tours/titles/chronicle-shattered-outland.webp', title: 'Auchindoun & Terokkar', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Oshu’gun|Oshu'gun)\b/i, src: '/src/audio-tours/art/oshugun.webp', title: 'Oshu’gun', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Nagrand)\b/i, src: '/src/audio-tours/art/nagrand.webp', title: 'Nagrand', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Vrykul)\b/i, src: '/src/audio-tours/art/vrykul.webp', title: 'The Vrykul', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -549,7 +549,7 @@ const topicArtworkCues = [
   { pattern: /\b(Ashenvale|Moonwell|Sentinels)\b/i, src: '/src/audio-tours/art/ashenvale.webp', title: 'Ashenvale', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Elwynn|Northshire|Goldshire)\b/i, src: '/src/audio-tours/art/elwynn-forest.webp', title: 'Elwynn Forest', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Tirisfal)\b/i, src: '/src/audio-tours/art/tirisfal-glades.webp', title: 'Tirisfal Glades', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Eredath|Mac’Aree|Mac'Aree)\b/i, src: '/src/audio-tours/art/eredath.webp', title: 'Eredath, Argus', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Eredath|Mac’Aree|Mac'Aree)\b/i, src: '/src/argus-skybox.webp', title: 'Eredath, Argus', credit: 'WoWCosmos Atlas', kind: 'concept' },
   { pattern: /\b(Telogrus)\b/i, src: '/src/audio-tours/art/telogrus-rift.webp', title: 'Telogrus Rift', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Firelands|Sulfuron Keep)\b/i, src: '/src/elemental-firelands.webp', title: 'The Firelands', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Vashj’ir|Vashj'ir|Throne of the Tides)\b/i, src: '/src/elemental-throne-of-the-tides.webp', title: 'Throne of the Tides', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -795,13 +795,15 @@ function withBookLink(cue) {
   return href ? { ...cue, href } : cue;
 }
 
+const EXCLUDED_SPLASH_RE = /(?:load[-_ ]?screen|loading[-_ ]?screen|loadscreen)/i;
+
 export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = '', ratio = 0, placeMediaFrame = null }) {
   if (!tour || !stop) return null;
   const resolvedStopIndex = Number.isInteger(stopIndex)
     ? stopIndex
     : (tour.stops ? tour.stops.findIndex(item => item === stop || item.id === stop.id) : -1);
   const ctx = { tour, stop, stopIndex: resolvedStopIndex };
-  const zoneCue = placeMediaFrame?.image
+  const zoneCue = placeMediaFrame?.image && !EXCLUDED_SPLASH_RE.test(placeMediaFrame.image)
     ? {
       src: placeMediaFrame.image,
       title: placeMediaFrame.name || stop.placeName,
@@ -860,8 +862,25 @@ export function createAudioTourStage(container) {
     };
   }
 
+  const viewport = container.querySelector('.audio-stage-veil');
   const slotA = container.querySelector('[data-stage-slot="a"]');
   const slotB = container.querySelector('[data-stage-slot="b"]');
+  const createBackdrop = key => {
+    const existing = viewport?.querySelector(`[data-stage-backdrop="${key}"]`);
+    if (existing) return existing;
+    const doc = container.ownerDocument;
+    if (!viewport || !doc?.createElement || !viewport.insertBefore || !slotA) return null;
+    const img = doc.createElement('img');
+    img.className = 'audio-stage-backdrop';
+    img.dataset.stageBackdrop = key;
+    img.alt = '';
+    img.decoding = 'async';
+    img.setAttribute('aria-hidden', 'true');
+    viewport.insertBefore(img, slotA);
+    return img;
+  };
+  const backdropA = createBackdrop('a');
+  const backdropB = createBackdrop('b');
   const captionTitle = container.querySelector('.audio-stage-title');
   const captionCredit = container.querySelector('.audio-stage-credit');
   const captionCta = container.querySelector('.audio-stage-cta');
@@ -895,7 +914,6 @@ export function createAudioTourStage(container) {
   let pendingToken = 0;
   let queuedCue = null;
   let queueTimer = 0;
-  let swapTimer = 0;
   let bookSwapTimer = 0;
   let bookToken = 0;
   let titleCardHideTimer = 0;
@@ -933,33 +951,54 @@ export function createAudioTourStage(container) {
       clearTimeout(queueTimer);
       queueTimer = 0;
     }
-    if (swapTimer) {
-      clearTimeout(swapTimer);
-      swapTimer = 0;
-    }
   }
 
-  function commitCue(cue, orientation, hardSwap = false) {
+  function commitCue(cue, orientation) {
     const nextSlot = activeSlot === 0 ? slotB : slotA;
     const prevSlot = activeSlot === 0 ? slotA : slotB;
+    const nextBackdrop = activeSlot === 0 ? backdropB : backdropA;
+    const prevBackdrop = activeSlot === 0 ? backdropA : backdropB;
     if (!nextSlot || !prevSlot) return;
 
     const nextKind = cue.kind || 'concept';
     const nextOrientation = orientation || (nextKind === 'character' ? 'portrait' : 'landscape');
-    if (hardSwap) {
+    const wasHidden = container.hidden || !container.classList.contains('is-active');
+
+    // Per-slot orientation keeps the viewport locked at a stable aspect ratio so outgoing and
+    // incoming images never resize, jump, or alter each other's framing during crossfades.
+    if (wasHidden) {
       prevSlot.classList.remove('is-visible');
-      prevSlot.removeAttribute('src');
+      prevBackdrop?.classList.remove('is-visible');
     }
+
+    nextSlot.dataset.kind = nextKind;
+    nextSlot.dataset.orientation = nextOrientation;
     nextSlot.src = cue.src;
     nextSlot.alt = cue.title || '';
-    nextSlot.dataset.kind = nextKind;
+
+    if (nextBackdrop) {
+      nextBackdrop.classList.remove('is-visible');
+      if (nextOrientation === 'portrait') {
+        nextBackdrop.src = cue.src;
+        void nextBackdrop.offsetWidth;
+        nextBackdrop.classList.add('is-visible');
+      } else {
+        nextBackdrop.removeAttribute('src');
+      }
+    }
+
     container.dataset.kind = nextKind;
     container.dataset.orientation = nextOrientation;
-    // Restart smooth Ken Burns drift on the incoming slot cleanly.
+
+    // Restart smooth Ken Burns drift on the incoming slot cleanly while fading out the previous slot.
     nextSlot.classList.remove('is-visible');
     void nextSlot.offsetWidth;
     nextSlot.classList.add('is-visible');
-    if (!hardSwap) prevSlot.classList.remove('is-visible');
+    if (!wasHidden) {
+      prevSlot.classList.remove('is-visible');
+      prevBackdrop?.classList.remove('is-visible');
+    }
+
     activeSlot = activeSlot === 0 ? 1 : 0;
     currentSrc = cue.src;
     currentKind = nextKind;
@@ -992,24 +1031,6 @@ export function createAudioTourStage(container) {
     requestAnimationFrame(() => requestAnimationFrame(() => container.classList.add('is-active')));
   }
 
-  function applyCue(cue, orientation) {
-    const nextKind = cue.kind || 'concept';
-    const nextOrientation = orientation || (nextKind === 'character' ? 'portrait' : 'landscape');
-    const isVisible = !container.hidden && container.classList.contains('is-active');
-    const shapeChanged = Boolean(currentSrc && isVisible && currentOrientation && currentOrientation !== nextOrientation);
-    if (shapeChanged) {
-      // Fade the whole frame completely out first, swap aspect ratio + image + caption while invisible, then fade cleanly back in.
-      container.classList.remove('is-active');
-      if (swapTimer) clearTimeout(swapTimer);
-      swapTimer = setTimeout(() => {
-        swapTimer = 0;
-        commitCue(cue, nextOrientation, true);
-      }, 560);
-      return;
-    }
-    commitCue(cue, nextOrientation, false);
-  }
-
   function preloadAndApply(cue) {
     const token = ++pendingToken;
     const preloader = new Image();
@@ -1019,9 +1040,17 @@ export function createAudioTourStage(container) {
       const w = preloader.naturalWidth || 0;
       const h = preloader.naturalHeight || 0;
       const orientation = w && h
-        ? (w / h < 0.92 ? 'portrait' : 'landscape')
+        ? (w / h < 1.15 ? 'portrait' : 'landscape')
         : (cue.kind === 'character' ? 'portrait' : 'landscape');
-      applyCue(cue, orientation);
+      const finish = () => {
+        if (token !== pendingToken) return;
+        commitCue(cue, orientation);
+      };
+      if (typeof preloader.decode === 'function') {
+        preloader.decode().then(finish, finish);
+      } else {
+        finish();
+      }
     };
     preloader.onerror = () => {
       /* Keep previous artwork if an image fails to load. */
@@ -1376,6 +1405,10 @@ export function createAudioTourStage(container) {
     container.classList.remove('is-active');
     slotA?.classList.remove('is-visible');
     slotB?.classList.remove('is-visible');
+    backdropA?.classList.remove('is-visible');
+    backdropB?.classList.remove('is-visible');
+    delete slotA?.dataset.orientation;
+    delete slotB?.dataset.orientation;
     if (titleCard) {
       titleCard.classList.remove('is-visible');
       titleCard.hidden = true;

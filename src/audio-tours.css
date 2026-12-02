@@ -1758,10 +1758,6 @@
   transform: translateY(0) scale(1);
 }
 
-.audio-tour-stage:is([data-orientation="portrait"], [data-kind="character"]:not([data-orientation="landscape"])) .audio-stage-frame {
-  width: clamp(220px, 22vw, 310px);
-}
-
 .audio-stage-frame::before {
   content: '';
   position: absolute;
@@ -1782,8 +1778,22 @@
   mask-composite: intersect;
 }
 
-.audio-tour-stage:is([data-orientation="portrait"], [data-kind="character"]:not([data-orientation="landscape"])) .audio-stage-veil {
-  aspect-ratio: 4 / 5;
+.audio-stage-backdrop {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  object-position: center 24%;
+  filter: blur(18px) saturate(1.15) brightness(.44);
+  opacity: 0;
+  transition: opacity 1200ms ease;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.audio-stage-backdrop.is-visible {
+  opacity: .9;
 }
 
 .audio-stage-img {
@@ -1799,9 +1809,20 @@
   will-change: opacity, transform;
 }
 
+.audio-stage-img[data-orientation="portrait"] {
+  object-fit: contain;
+  object-position: center center;
+  transform: scale(1);
+  filter: drop-shadow(0 8px 24px rgb(4 2 10 / .72));
+}
+
 .audio-stage-img.is-visible {
   opacity: .94;
   animation: audio-stage-drift 13s ease-out forwards;
+}
+
+.audio-stage-img[data-orientation="portrait"].is-visible {
+  animation: audio-stage-drift-portrait 13s ease-out forwards;
 }
 
 .audio-tour-stage[data-paused="true"] .audio-stage-img.is-visible,
@@ -1812,6 +1833,11 @@
 @keyframes audio-stage-drift {
   from { transform: scale(1.03) translate3d(0, 0, 0); }
   to { transform: scale(1.11) translate3d(-1.2%, -.8%, 0); }
+}
+
+@keyframes audio-stage-drift-portrait {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.055) translate3d(0, -1%, 0); }
 }
 
 .audio-stage-caption {
@@ -1993,8 +2019,7 @@
   .audio-tour-stage {
     padding: 58px 14px 14px;
   }
-  .audio-stage-frame,
-  .audio-tour-stage[data-kind="character"] .audio-stage-frame {
+  .audio-stage-frame {
     width: min(210px, 44vw);
   }
   .audio-book-dock {
@@ -2005,6 +2030,7 @@
 @media (prefers-reduced-motion: reduce) {
   .audio-tour-stage,
   .audio-stage-frame,
+  .audio-stage-backdrop,
   .audio-stage-img,
   .audio-title-card,
   .audio-title-card-img,
@@ -2062,6 +2088,12 @@ html[data-audio-tour-launching="true"] .workspace :is(
   .legend,
   .globe-inset,
   .place-lore-dock,
+  .celestial-lore-dock,
+  .celestial-lore,
+  .celestial-title,
+  .celestial-close,
+  .celestial-controls,
+  .celestial-art-credit,
   .atlas-library,
   .atlas-videos,
   .atlas-community,
@@ -2113,6 +2145,12 @@ body:has(.workspace:is([data-audio-tour-immersive], [data-cinematic])) .collecti
   .legend,
   .globe-inset,
   .place-lore-dock,
+  .celestial-lore-dock,
+  .celestial-lore,
+  .celestial-title,
+  .celestial-close,
+  .celestial-controls,
+  .celestial-art-credit,
   .atlas-library,
   .atlas-videos,
   .atlas-community,
@@ -2381,8 +2419,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
     padding: 0;
   }
 
-  .workspace[data-audio-tour-immersive] .audio-stage-frame,
-  .workspace[data-audio-tour-immersive] .audio-tour-stage:is([data-orientation="portrait"], [data-kind="character"], [data-kind="character"]:not([data-orientation="landscape"])) .audio-stage-frame {
+  .workspace[data-audio-tour-immersive] .audio-stage-frame {
     width: 100%;
     max-width: 100%;
     border-radius: 0;
@@ -2393,8 +2430,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
     background: linear-gradient(180deg, rgb(10 6 20 / .62) 0%, transparent 32%, transparent 64%, rgb(10 6 20 / .45) 100%);
   }
 
-  .workspace[data-audio-tour-immersive] .audio-stage-veil,
-  .workspace[data-audio-tour-immersive] .audio-tour-stage:is([data-orientation="portrait"], [data-kind="character"], [data-kind="character"]:not([data-orientation="landscape"])) .audio-stage-veil {
+  .workspace[data-audio-tour-immersive] .audio-stage-veil {
     width: 100%;
     aspect-ratio: 16 / 9;
     max-height: 36dvh;

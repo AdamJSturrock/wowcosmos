@@ -993,13 +993,15 @@ const audioTours = createAudioTours({
         storeLink.removeAttribute('rel');
       }
       if (typeof globe !== 'undefined') globe.stopTourOrbit();
-      if (wasImmersive || audioTourBasePathname || new URLSearchParams(location.search).has('tour')) {
+      if (wasImmersive || audioTourBasePathname || activeTourRoute || new URLSearchParams(location.search).has('tour')) {
         clearAudioTourUrl();
         const canonical = document.querySelector('link[rel="canonical"]');
         if (canonical && !state.cinematic) canonical.href = new URL(atlasUrl(atlasRoute()), canonical.href).href;
         updateLanguageSwitchers(atlasRoute());
         if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
         if (!indexOverlay.matches && index.hidden) setIndex(true, false);
+      } else {
+        activeTourRoute = null;
       }
     }
     if (typeof celestialSightings !== 'undefined') {
@@ -1106,6 +1108,7 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
     const footerSlot = inspectorLore?.querySelector('.celestial-lore-footer') || inspectorLore || loreFooter;
     share.mount(footerSlot);
     const syncInspectorMeta = () => {
+      if (state.audioTour?.tour) return;
       const route = atlasRoute();
       updateLanguageSwitchers(route);
       const canonical = document.querySelector('link[rel="canonical"]');
@@ -1126,7 +1129,7 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
       if (moreSlot) moreSlot.hidden = true;
       inspectorLoreButton.remove();
       queueMicrotask(() => {
-        if (state.worlds) document.title = locationPageTitle(socialDestination(atlasRoute()));
+        if (state.worlds) document.title = locationPageTitle(socialDestination(activeTourRoute || atlasRoute()));
         syncInspectorMeta();
       });
     }
@@ -1168,7 +1171,7 @@ function currentPlace() {
 }
 
 function shareHash() {
-  const activeRoute = atlasRoute();
+  const activeRoute = activeTourRoute || atlasRoute();
   if (state.worlds) {
     const worlds = pathFor('worlds');
     if (activeRoute.startsWith(worlds + '/moon/') || activeRoute.startsWith(worlds + '/world/')) {
@@ -1270,9 +1273,12 @@ function followPath(path, immediate = false, { tourNavigation = false } = {}) {
       directory.scrollTop = 0;
       if (immediate && worldHandoff) clearWorldHandoff();
       readPath(immediate, path, false, { tourNavigation: true });
+    } else if (state.worlds) {
+      refreshWorlds();
     }
     return;
   }
+  activeTourRoute = null;
   const focusWasInIndex = index.contains(document.activeElement);
   if (atlasRoute() !== path) {
     history.pushState({ atlasRoute: path }, '', atlasUrl(path, location.search));
@@ -1746,6 +1752,7 @@ function refreshWorlds() {
   worldsScene.refresh({
     edition: state.edition, availableWorlds, loreDestinations, cinematic: state.cinematic,
     showEverdrifter: huntAvailable(state.edition, state.expansion),
+    route: activeTourRoute || atlasRoute(),
   });
 }
 
@@ -1781,7 +1788,7 @@ function renderPage(reset = false, cinematicCut = false) {
   share.refresh();
   const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
   const skywall = state.catalog.regionById.get(state.region)?.world === 'skywall';
-  const marker = fromWorlds && !state.cinematic && !cinematicCut && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
+  const marker = fromWorlds && !state.cinematic && !cinematicCut && !state.audioTour?.tour && !matchMedia('(prefers-reduced-motion: reduce)').matches ? worldMarker() : null;
   renderContext();
   locationLoreDialog.update(socialDestination(shareHash()));
   if (!state.cinematic) {
@@ -1801,6 +1808,7 @@ function renderPage(reset = false, cinematicCut = false) {
   renderDetail();
   renderLegend();
   worldsElement.hidden = !state.worlds && !marker;
+  if (!state.worlds && !marker) worldsScene.closeInspector?.();
   globeElement.hidden = state.worlds;
   if (marker) {
     prepareWorldHandoff(atlasRoute());

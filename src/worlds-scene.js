@@ -728,23 +728,27 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const distantId = hash.match(distantPath)?.[1];
     const id = moonId || distantId;
     if (id === detail.id) return;
+    const alreadyOpen = Boolean(detail.id);
+    const triggerFor = node => (alreadyOpen || !node || node === element ? null : node);
     if (moonId) {
       const body = satellites.find(moon => moon.id === moonId);
-      selectMoon(moons.find(moon => moon.id === moonId), browser.reveal(moonId, body.button), false);
+      selectMoon(moons.find(moon => moon.id === moonId), triggerFor(browser.reveal(moonId, body.button)), false);
     } else if (distantId === 'sun') {
-      selectSun(browser.reveal('sun', sun), false);
+      selectSun(triggerFor(browser.reveal('sun', sun)), false);
     } else if (distantId === 'twisting-nether' && edition === 'retail') {
-      selectTwistingNether(browser.reveal('twisting-nether', netherName), false);
+      selectTwistingNether(triggerFor(browser.reveal('twisting-nether', netherName)), false);
     } else if (distantId === everdrifter.id && everdrifterAvailable) {
-      selectEverdrifter(drifter.node, false);
+      selectEverdrifter(triggerFor(drifter.node), false);
     } else if (distantId && edition === 'retail' && distantWorldCatalog.some(world => world.id === distantId)) {
-      selectDistant(distantId, browser.reveal(distantId, element), false);
+      const distantBtn = worldObjects.querySelector(`[data-stellar="${distantId}"]`);
+      const revealed = browser.reveal(distantId, distantBtn && !distantBtn.hidden ? distantBtn : element);
+      selectDistant(distantId, triggerFor(revealed), false);
     } else if (distantId && edition === 'retail' && titans.some(body => body.id === distantId)) {
       const body = titans.find(item => item.id === distantId);
-      titanAtlas.choose(distantId, browser.reveal(distantId, body.button), false);
+      titanAtlas.choose(distantId, triggerFor(browser.reveal(distantId, body.button)), false);
     } else if (distantId && edition === 'retail' && /^outland-body-([0-2])$/.test(distantId)) {
       netherWorlds.select(Number(distantId.slice(-1)), false);
-    } else if (distantId && edition === 'retail' && comets.select(distantId, browser.reveal(distantId, element), false)) {
+    } else if (distantId && edition === 'retail' && comets.select(distantId, triggerFor(browser.reveal(distantId, element)), false)) {
       return;
     } else if (distantId && edition === 'retail' && isCelestialDestination(distantId) && worldSkyRecord(distantId)) {
       const trigger = worldObjects.querySelector(`[data-stellar="${distantId}"]`)
@@ -753,7 +757,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         || element;
       selectSky(distantId, trigger, false);
     } else if (detail.id === everdrifter.id || moons.some(moon => moon.id === detail.id) || distantWorldCatalog.some(world => world.id === detail.id) || isCelestialDestination(detail.id)) {
-      detail.close(false, true);
+      detail.close(false, !element.hidden && Boolean(hash));
     }
   }
   const satellites = moons.map(info => {
@@ -1458,7 +1462,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       for (const body of bodies) body.button.toggleAttribute('data-handoff', spherical && body.id === id);
       element.inert = Boolean(direction);
     },
-    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic: nextCinematic = false, showEverdrifter = false } = {}) {
+    closeInspector() {
+      detail.close(false, false);
+    },
+    refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic: nextCinematic = false, showEverdrifter = false, route } = {}) {
       const previousEdition = edition;
       const previousWorlds = [...available].join('/');
       edition = nextEdition;
@@ -1488,7 +1495,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air');
       refreshBrowser();
       resize();
-      syncInspector(cinematic || element.hidden ? '' : atlasRoute());
+      syncInspector(cinematic || element.hidden ? '' : (route ?? atlasRoute()));
       updateDetailSighting();
     },
   };

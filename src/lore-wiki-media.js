@@ -1,10 +1,10 @@
 // Matched Warcraft Wiki location articles and credited lead images when available.
 export const wikiLoreMedia = {
   "acherus": [
-    "https://warcraft.wiki.gg/images/thumb/Acherus_The_Ebon_Hold_loading_screen.jpg/560px-Acherus_The_Ebon_Hold_loading_screen.jpg?f06ca2",
-    "https://warcraft.wiki.gg/wiki/File:Acherus_The_Ebon_Hold_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Acherus:_The_Ebon_Hold",
-    "Blizzard"
+    null
   ],
   "anvil-of-conflagration": [
     "https://warcraft.wiki.gg/images/thumb/Anvil_of_Conflagration.jpg/560px-Anvil_of_Conflagration.jpg?9af34c",
@@ -67,8 +67,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "broken-isles": [
-    "https://warcraft.wiki.gg/images/thumb/Legion_Broken_Isles_loading_screen.jpg/560px-Legion_Broken_Isles_loading_screen.jpg?9bc88c",
-    "https://warcraft.wiki.gg/wiki/File:Legion_Broken_Isles_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Dalaran_Concept_Art_Peter_Lee_2.jpg/560px-Dalaran_Concept_Art_Peter_Lee_2.jpg?63689d",
+    "https://warcraft.wiki.gg/wiki/File:Dalaran_Concept_Art_Peter_Lee_2.jpg",
     "https://warcraft.wiki.gg/wiki/Broken_Isles",
     "Blizzard"
   ],
@@ -223,8 +223,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "dragon-isles": [
-    "https://warcraft.wiki.gg/images/thumb/Dragon_Isles_loading_screen.jpg/560px-Dragon_Isles_loading_screen.jpg?c04bbd",
-    "https://warcraft.wiki.gg/wiki/File:Dragon_Isles_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Dragonflight_site_-_Thaldraszus.jpg/560px-Dragonflight_site_-_Thaldraszus.jpg?f899cc",
+    "https://warcraft.wiki.gg/wiki/File:Dragonflight_site_-_Thaldraszus.jpg",
     "https://warcraft.wiki.gg/wiki/Dragon_Isles",
     "Blizzard"
   ],
@@ -277,10 +277,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "dragon-soul": [
-    "https://warcraft.wiki.gg/images/thumb/Dragon_Soul_loading_screen.jpg/560px-Dragon_Soul_loading_screen.jpg?cdfd00",
-    "https://warcraft.wiki.gg/wiki/File:Dragon_Soul_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Dragon_Soul",
-    "Blizzard"
+    null
   ],
   "dread-chain": [
     "https://warcraft.wiki.gg/images/thumb/Dread_Chain_2.jpg/560px-Dread_Chain_2.jpg?246b37",
@@ -295,8 +295,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "eastern-kingdoms": [
-    "https://warcraft.wiki.gg/images/thumb/Legion_Eastern_Kingdoms_loading_screen.jpg/560px-Legion_Eastern_Kingdoms_loading_screen.jpg?3337d1",
-    "https://warcraft.wiki.gg/wiki/File:Legion_Eastern_Kingdoms_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Exploring_Azeroth_-_Stormwind.jpg/560px-Exploring_Azeroth_-_Stormwind.jpg?ba8fef",
+    "https://warcraft.wiki.gg/wiki/File:Exploring_Azeroth_-_Stormwind.jpg",
     "https://warcraft.wiki.gg/wiki/Eastern_Kingdoms",
     "Blizzard"
   ],
@@ -479,16 +479,16 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "eastern-kingdoms/tol-barad": [
-    "https://warcraft.wiki.gg/images/thumb/Tol_Barad_loading_screen.jpg/560px-Tol_Barad_loading_screen.jpg?94e398",
-    "https://warcraft.wiki.gg/wiki/File:Tol_Barad_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Tol_Barad",
-    "Blizzard"
+    null
   ],
   "eastern-kingdoms/tol-barad-peninsula": [
-    "https://warcraft.wiki.gg/images/thumb/Tol_Barad_loading_screen.jpg/560px-Tol_Barad_loading_screen.jpg?94e398",
-    "https://warcraft.wiki.gg/wiki/File:Tol_Barad_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Tol_Barad_Peninsula",
-    "Blizzard"
+    null
   ],
   "eastern-kingdoms/twilight-highlands": [
     "https://warcraft.wiki.gg/images/thumb/Twilight_Highlands.jpg/560px-Twilight_Highlands.jpg?824d69",
@@ -593,10 +593,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "end-time": [
-    "https://warcraft.wiki.gg/images/thumb/End_Time_loading_screen.jpg/560px-End_Time_loading_screen.jpg?5ee939",
-    "https://warcraft.wiki.gg/wiki/File:End_Time_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/End_Time",
-    "Blizzard"
+    null
   ],
   "firelands": [
     "https://warcraft.wiki.gg/images/thumb/Firelands_in-game.jpg/400px-Firelands_in-game.jpg?6b53a7",
@@ -611,10 +611,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "hall-of-the-guardian": [
-    "https://warcraft.wiki.gg/images/thumb/Hall_of_the_Guardian_loading_screen.jpg/560px-Hall_of_the_Guardian_loading_screen.jpg?30fc9c",
-    "https://warcraft.wiki.gg/wiki/File:Hall_of_the_Guardian_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Hall_of_the_Guardian",
-    "Blizzard"
+    null
   ],
   "harandar": [
     "https://warcraft.wiki.gg/images/thumb/Harandar_preview.jpg/560px-Harandar_preview.jpg?4133cb",
@@ -689,8 +689,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "kalimdor": [
-    "https://warcraft.wiki.gg/images/thumb/Legion_Kalimdor_loading_screen.jpg/560px-Legion_Kalimdor_loading_screen.jpg?c7eeb3",
-    "https://warcraft.wiki.gg/wiki/File:Legion_Kalimdor_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Mount_Hyjal_Art.jpg/560px-Mount_Hyjal_Art.jpg?50fe52",
+    "https://warcraft.wiki.gg/wiki/File:Mount_Hyjal_Art.jpg",
     "https://warcraft.wiki.gg/wiki/Kalimdor",
     "Blizzard"
   ],
@@ -887,8 +887,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "khaz-algar": [
-    "https://warcraft.wiki.gg/images/thumb/Khaz_Algar_loading_screen.jpg/560px-Khaz_Algar_loading_screen.jpg?d3eab5",
-    "https://warcraft.wiki.gg/wiki/File:Khaz_Algar_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/The_War_Within_Concept_Isle_of_Dorn.jpg/560px-The_War_Within_Concept_Isle_of_Dorn.jpg?df3866",
+    "https://warcraft.wiki.gg/wiki/File:The_War_Within_Concept_Isle_of_Dorn.jpg",
     "https://warcraft.wiki.gg/wiki/Khaz_Algar",
     "Blizzard"
   ],
@@ -935,14 +935,14 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "khaz-algar/undermine": [
-    "https://warcraft.wiki.gg/images/thumb/Undermine_loading_screen_crop.png/560px-Undermine_loading_screen_crop.png?9f43c5",
-    "https://warcraft.wiki.gg/wiki/File:Undermine_loading_screen_crop.png",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Undermine",
-    "Blizzard"
+    null
   ],
   "kul-tiras": [
-    "https://warcraft.wiki.gg/images/thumb/Kul_Tiras_loading_screen.jpg/560px-Kul_Tiras_loading_screen.jpg?42d8a1",
-    "https://warcraft.wiki.gg/wiki/File:Kul_Tiras_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Stormsong_Valley_Artstation.jpg/560px-Stormsong_Valley_Artstation.jpg?db9eb6",
+    "https://warcraft.wiki.gg/wiki/File:Stormsong_Valley_Artstation.jpg",
     "https://warcraft.wiki.gg/wiki/Kul_Tiras",
     "Blizzard"
   ],
@@ -959,10 +959,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "kul-tiras/mechagon-island": [
-    "https://warcraft.wiki.gg/images/thumb/Mechagon_loading_screen.jpg/560px-Mechagon_loading_screen.jpg?66752a",
-    "https://warcraft.wiki.gg/wiki/File:Mechagon_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Mechagon_Island",
-    "Blizzard"
+    null
   ],
   "kul-tiras/stormsong-valley": [
     "https://warcraft.wiki.gg/images/thumb/Stormsong_Valley_Artstation.jpg/560px-Stormsong_Valley_Artstation.jpg?db9eb6",
@@ -977,10 +977,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "mardum": [
-    "https://warcraft.wiki.gg/images/thumb/Mardum_loading_screen.jpg/560px-Mardum_loading_screen.jpg?70ab3a",
-    "https://warcraft.wiki.gg/wiki/File:Mardum_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Mardum",
-    "Blizzard"
+    null
   ],
   "molten-cay": [
     "https://warcraft.wiki.gg/images/thumb/Molten_Cay_1.jpg/560px-Molten_Cay_1.jpg?811775",
@@ -1007,8 +1007,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "northrend": [
-    "https://warcraft.wiki.gg/images/thumb/Cataclysm_Northrend_loading_screen.jpg/560px-Cataclysm_Northrend_loading_screen.jpg?fd5fa3",
-    "https://warcraft.wiki.gg/wiki/File:Cataclysm_Northrend_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Northrend_icy_mountains_art.jpg/560px-Northrend_icy_mountains_art.jpg?a96d81",
+    "https://warcraft.wiki.gg/wiki/File:Northrend_icy_mountains_art.jpg",
     "https://warcraft.wiki.gg/wiki/Northrend",
     "Blizzard"
   ],
@@ -1145,8 +1145,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "pandaria": [
-    "https://warcraft.wiki.gg/images/thumb/Mists_of_Pandaria_Pandaria_loading_screen.jpg/560px-Mists_of_Pandaria_Pandaria_loading_screen.jpg?1850a5",
-    "https://warcraft.wiki.gg/wiki/File:Mists_of_Pandaria_Pandaria_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Jade_Forest_landscape.jpg/560px-Jade_Forest_landscape.jpg?67bebf",
+    "https://warcraft.wiki.gg/wiki/File:Jade_Forest_landscape.jpg",
     "https://warcraft.wiki.gg/wiki/Pandaria",
     "Blizzard"
   ],
@@ -1163,10 +1163,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "pandaria/isle-of-thunder": [
-    "https://warcraft.wiki.gg/images/thumb/Mists_of_Pandaria_Isle_of_Thunder_loading_screen.jpg/560px-Mists_of_Pandaria_Isle_of_Thunder_loading_screen.jpg?e5f82c",
-    "https://warcraft.wiki.gg/wiki/File:Mists_of_Pandaria_Isle_of_Thunder_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Isle_of_Thunder",
-    "Blizzard"
+    null
   ],
   "pandaria/krasarang-wilds": [
     "https://warcraft.wiki.gg/images/thumb/Krasarang_Wilds.jpg/560px-Krasarang_Wilds.jpg?e50d75",
@@ -1277,10 +1277,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "sanctum-of-light": [
-    "https://warcraft.wiki.gg/images/thumb/Sanctum_of_Light_loading_screen.jpg/560px-Sanctum_of_Light_loading_screen.jpg?b561c5",
-    "https://warcraft.wiki.gg/wiki/File:Sanctum_of_Light_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Sanctum_of_Light",
-    "Blizzard"
+    null
   ],
   "seat-of-the-pantheon": [
     "https://warcraft.wiki.gg/images/thumb/Seat_of_the_Pantheon.jpg/560px-Seat_of_the_Pantheon.jpg?b44734",
@@ -1349,10 +1349,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "skyhold": [
-    "https://warcraft.wiki.gg/images/thumb/Halls_of_Valor_loading_screen.jpg/560px-Halls_of_Valor_loading_screen.jpg?642e04",
-    "https://warcraft.wiki.gg/wiki/File:Halls_of_Valor_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Skyhold",
-    "Blizzard"
+    null
   ],
   "snowblossom-village": [
     "https://warcraft.wiki.gg/images/thumb/Snowblossom_Village_1.jpg/560px-Snowblossom_Village_1.jpg?3a7295",
@@ -1373,28 +1373,28 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "temple-of-five-dawns": [
-    "https://warcraft.wiki.gg/images/thumb/Temple_of_Five_Dawns_loading_screen.jpg/560px-Temple_of_Five_Dawns_loading_screen.jpg?9514ac",
-    "https://warcraft.wiki.gg/wiki/File:Temple_of_Five_Dawns_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Temple_of_Five_Dawns",
-    "Blizzard"
+    null
   ],
   "the-dreamgrove": [
-    "https://warcraft.wiki.gg/images/thumb/The_Dreamgrove_loading_screen.jpg/560px-The_Dreamgrove_loading_screen.jpg?173835",
-    "https://warcraft.wiki.gg/wiki/File:The_Dreamgrove_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/The_Dreamgrove",
-    "Blizzard"
+    null
   ],
   "the-fel-hammer": [
-    "https://warcraft.wiki.gg/images/thumb/Fel_Hammer_loading_screen.jpg/560px-Fel_Hammer_loading_screen.jpg?9d6142",
-    "https://warcraft.wiki.gg/wiki/File:Fel_Hammer_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/The_Fel_Hammer",
-    "Blizzard"
+    null
   ],
   "the-maelstrom": [
-    "https://warcraft.wiki.gg/images/thumb/Cataclysm_Maelstrom_loading_screen.jpg/560px-Cataclysm_Maelstrom_loading_screen.jpg?4133bf",
-    "https://warcraft.wiki.gg/wiki/File:Cataclysm_Maelstrom_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/The_Maelstrom",
-    "Blizzard"
+    null
   ],
   "the-maelstrom/kezan": [
     "https://warcraft.wiki.gg/images/Kezan3.jpg?9e48d1",
@@ -1409,16 +1409,16 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "the-maelstrom/the-motherlode": [
-    "https://warcraft.wiki.gg/images/thumb/Motherlode_loading_screen.jpg/560px-Motherlode_loading_screen.jpg?90a1c5",
-    "https://warcraft.wiki.gg/wiki/File:Motherlode_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/The_MOTHERLODE!!",
-    "Blizzard"
+    null
   ],
   "the-wandering-isle": [
-    "https://warcraft.wiki.gg/images/thumb/Mists_of_Pandaria_Wandering_Isle_loading_screen.jpg/560px-Mists_of_Pandaria_Wandering_Isle_loading_screen.jpg?c42636",
-    "https://warcraft.wiki.gg/wiki/File:Mists_of_Pandaria_Wandering_Isle_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/The_Wandering_Isle",
-    "Blizzard"
+    null
   ],
   "throne-of-neptulon": [
     "https://warcraft.wiki.gg/images/thumb/Neptulon%27s_Rise.jpg/560px-Neptulon%27s_Rise.jpg?4370d1",
@@ -1439,10 +1439,10 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "trueshot-lodge": [
-    "https://warcraft.wiki.gg/images/thumb/Trueshot_Lodge_loading_screen.jpg/560px-Trueshot_Lodge_loading_screen.jpg?bf6653",
-    "https://warcraft.wiki.gg/wiki/File:Trueshot_Lodge_loading_screen.jpg",
+    null,
+    null,
     "https://warcraft.wiki.gg/wiki/Trueshot_Lodge",
-    "Blizzard"
+    null
   ],
   "uncharted-island": [
     "https://warcraft.wiki.gg/images/thumb/Uncharted_Island.jpg/560px-Uncharted_Island.jpg?b1e8e3",
@@ -1511,8 +1511,8 @@ export const wikiLoreMedia = {
     "Blizzard"
   ],
   "zandalar": [
-    "https://warcraft.wiki.gg/images/thumb/Zandalar_loading_screen.jpg/560px-Zandalar_loading_screen.jpg?7f77ff",
-    "https://warcraft.wiki.gg/wiki/File:Zandalar_loading_screen.jpg",
+    "https://warcraft.wiki.gg/images/thumb/Zuldazar.jpg/560px-Zuldazar.jpg?babb1b",
+    "https://warcraft.wiki.gg/wiki/File:Zuldazar.jpg",
     "https://warcraft.wiki.gg/wiki/Zandalar",
     "Blizzard"
   ],

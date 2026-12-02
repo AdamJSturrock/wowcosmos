@@ -238,23 +238,42 @@ test('v3 tiered hunt wipes legacy v1 and v2 progress cleanly instead of migratin
   assert.equal(Object.keys(hunt.placements).length, 8);
 });
 
-test('Outland rock slab fragments exclude Tempest Keep while keeping Netherstorm landmass intact', () => {
+test('Outland rock slab fragments exclude Tempest Keep while keeping Netherstorm floating islands intact', () => {
   const outland = mapFragments.outland;
-  assert.ok(outland.paths.length >= 25);
-  // Netherstorm main floating landmass stays intact at index 1
-  assert.match(outland.paths[1], /^M510\.7 89L/);
+  assert.ok(outland.paths.length >= 9 && outland.paths.length <= 50);
 
-  for (const [index, path] of outland.paths.entries()) {
+  const boxes = outland.paths.map(path => {
     const nums = [...path.matchAll(/-?\d+(?:\.\d+)?/g)].map(m => Number(m[0]));
     const xs = nums.filter((_, i) => i % 2 === 0);
     const ys = nums.filter((_, i) => i % 2 === 1);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
+    return {
+      minX: Math.min(...xs),
+      maxX: Math.max(...xs),
+      minY: Math.min(...ys),
+      maxY: Math.max(...ys),
+    };
+  });
+
+  // Main continent covers Blade's Edge through Shadowmoon Valley
+  assert.ok(boxes[0].minX < 200 && boxes[0].maxX > 790 && boxes[0].minY < 100 && boxes[0].maxY > 600);
+
+  // Netherstorm renders as distinct floating islands (not one merged blob)
+  const netherstormIslands = boxes.slice(1).filter(b => b.minX >= 490 && b.maxX <= 688 && b.minY >= 35 && b.maxY <= 235);
+  assert.ok(netherstormIslands.length >= 7, `expected at least 7 distinct Netherstorm islands, got ${netherstormIslands.length}`);
+
+  // Netherwing Ledge remains a distinct floating island south-east of Shadowmoon Valley
+  assert.ok(boxes.slice(1).some(b => b.minX >= 700 && b.maxX <= 780 && b.minY >= 615 && b.maxY <= 670));
+
+  for (const [index, path] of outland.paths.entries()) {
+    const nums = [...path.matchAll(/-?\d+(?:\.\d+)?/g)].map(m => Number(m[0]));
+    const { minX, maxX, minY, maxY } = boxes[index];
     const inTempestKeepBox = (minX >= 688 && maxX <= 725 && minY >= 145 && maxY <= 195) ||
       (minX >= 654 && maxX <= 705 && minY >= 40 && maxY <= 86);
     assert.equal(inTempestKeepBox, false, `Outland path ${index} overlaps removed Tempest Keep region`);
+    for (let i = 0; i < nums.length; i += 2) {
+      const [x, y] = [nums[i], nums[i + 1]];
+      assert.equal(x > 685 && y < 240, false, `Outland path ${index} vertex (${x}, ${y}) intrudes into Tempest Keep open space`);
+    }
   }
 });
 
