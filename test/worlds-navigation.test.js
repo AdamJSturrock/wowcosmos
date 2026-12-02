@@ -262,3 +262,63 @@ test('the Caverns of Time opens from Tanaris with timeways appropriate to the se
   assert.equal(entrance(cataclysm, 'end-time')[0].id, hub.id);
   assert.equal(cataclysm.catalog.regionById.get('end-time').encounterEra, 'Possible future');
 });
+
+test('Dragonblight alternate timelines unlock by expansion and chain-link cleanly with Caverns of Time and Thaldraszus', () => {
+  const ids = (era, area) => entrance(retailState(era), area).map(place => place.id);
+  const allAlternates = ['hour-of-twilight', 'dragon-soul', 'end-time', 'deaths-of-chromie', 'azmourne', 'azmerloth'];
+
+  // Era gating in the Caverns of Time hub
+  assert.ok(!ids('cataclysm', 'caverns-of-time').includes('deaths-of-chromie'));
+  assert.ok(!ids('cataclysm', 'caverns-of-time').includes('azmourne'));
+  assert.ok(!ids('cataclysm', 'caverns-of-time').includes('azmerloth'));
+  assert.ok(ids('legion', 'caverns-of-time').includes('deaths-of-chromie'));
+  assert.ok(!ids('legion', 'caverns-of-time').includes('azmourne'));
+  assert.ok(!ids('legion', 'caverns-of-time').includes('azmerloth'));
+  for (const era of ['dragonflight', 'midnight']) {
+    const hubIds = ids(era, 'caverns-of-time');
+    for (const id of ['deaths-of-chromie', 'azmourne', 'azmerloth']) {
+      assert.ok(hubIds.includes(id), `${era} Caverns of Time includes ${id}`);
+    }
+  }
+
+  // Dragonblight prime timeline chain links expand across eras
+  assert.deepEqual(ids('wrath', 'dragonblight'), []);
+  assert.deepEqual(ids('cataclysm', 'dragonblight'), ['hour-of-twilight', 'dragon-soul', 'end-time']);
+  assert.deepEqual(ids('legion', 'dragonblight'), ['hour-of-twilight', 'dragon-soul', 'end-time', 'deaths-of-chromie']);
+  assert.deepEqual(ids('dragonflight', 'dragonblight'), allAlternates);
+  assert.deepEqual(ids('midnight', 'dragonblight'), allAlternates);
+
+  // Every alternate Dragonblight timeline returns to Caverns of Time first and links across the timeline chain
+  for (const branchId of allAlternates) {
+    const branchIds = ids('dragonflight', branchId);
+    assert.equal(branchIds[0], 'caverns-of-time', `${branchId} keeps Caverns of Time first`);
+    assert.ok(branchIds.includes('dragonblight'), `${branchId} links back to prime Dragonblight`);
+    assert.ok(!branchIds.includes(branchId), `${branchId} does not self-link`);
+    for (const other of allAlternates.filter(id => id !== branchId)) {
+      assert.ok(branchIds.includes(other), `${branchId} links to ${other}`);
+    }
+    const rawLinks = portalLinksFor(retailState('dragonflight'), branchId);
+    assert.ok(rawLinks.every(link => !link.anchor), `${branchId} chain links render in title bar`);
+  }
+
+  // Dragonflight Conflux branches link bidirectionally with Thaldraszus
+  for (const branchId of ['azmerloth', 'azmourne']) {
+    assert.ok(ids('dragonflight', branchId).includes('thaldraszus'), `${branchId} links to Thaldraszus`);
+  }
+  for (const era of ['dragonflight', 'midnight']) {
+    assert.deepEqual(ids(era, 'thaldraszus'), ['azmerloth', 'azmourne', 'caverns-of-time']);
+  }
+
+  // New charts ship with native 1002x668 WebP artwork and wiki sources
+  for (const [id, eraLabel] of [
+    ['deaths-of-chromie', 'Legion · Wyrmrest time loop'],
+    ['azmourne', 'Dragonflight · Scourge timeline'],
+    ['azmerloth', 'Dragonflight · Mrrglblight'],
+  ]) {
+    const region = editions.retail.regionById.get(id);
+    assert.equal(region.encounterEra, eraLabel);
+    assert.deepEqual(region.chartSize, [1002, 668]);
+    assert.ok(region.image.endsWith(`timeway-${id}.webp`));
+    assert.match(region.source, /^https:\/\/warcraft\.wiki\.gg\/wiki\//);
+  }
+});

@@ -63,7 +63,7 @@ const entries = new Map([
   ]),
   ...guide('Dragonblight and Grizzly Hills', 23840668, [
     ['dragonblight', 'The dragons come to Dragonblight to die, leaving great bones in the snow near Wyrmrest Temple.',
-      'The road through the region also reaches the Wrathgate, where the campaign against the Lich King takes a disastrous turn.', ['grizzly-hills', 'icecrown', 'hour-of-twilight']],
+      'The road through the region also reaches the Wrathgate, while alternate timeways branch from Wyrmrest Temple into the Hour of Twilight, Dragon Soul, End Time, The Deaths of Chromie, Azmourne, and Azmerloth.', ['grizzly-hills', 'icecrown', 'hour-of-twilight', 'dragon-soul', 'end-time', 'deaths-of-chromie', 'azmourne', 'azmerloth']],
     ['grizzly-hills', 'Grizzly Hills is bear country, with forest paths, furbolg settlements and the ruined world tree Vordrassil.',
       'Its slopes form the passage between Howling Fjord, Dragonblight and the troll country to the north.', ['howling-fjord', 'dragonblight', 'zuldrak']],
   ]),
@@ -188,10 +188,28 @@ const entries = new Map([
     ['the-azure-span', 'The snowy forests of the Azure Span hold tuskarr settlements and old sites of the blue dragonflight.',
       'There are very different journeys here, from the tuskarr fishing grounds to the source of the gnolls’ Decay at Brackenhide Hollow.', ['ohnahran-plains', 'brackenhide-hollow', 'thaldraszus']],
     ['thaldraszus', 'Thaldraszus is the seat of Valdrakken and the home of the bronze dragonflight on the isles.',
-      'The spires rise around places where the bronze dragons study and protect the timeways.', ['valdrakken', 'caverns-of-time', 'the-azure-span']],
+      'The spires rise around the Temporal Conflux and Tyrhold Reservoir, where Time Rifts open onto alternate timelines such as Azmerloth and Azmourne.', ['valdrakken', 'caverns-of-time', 'azmerloth', 'azmourne', 'the-azure-span']],
     ['valdrakken', 'Valdrakken brings the dragonflights together in the mountains of Thaldraszus.',
       'It is the main gathering place for visitors to the isles and a route into the campaigns of the dragon Aspects.', ['thaldraszus', 'the-waking-shores']],
   ]),
+  ['deaths-of-chromie', {
+    lead: 'A repeating Legion time loop across Dragonblight where heroes defend Chromie from assassination plots at Wyrmrest Temple and the Dragonshrines.',
+    note: 'Compare this suspended time loop with prime Dragonblight and the Cataclysm and Dragonflight timeways anchored around Wyrmrest Temple.',
+    nearby: ['caverns-of-time', 'dragonblight', 'hour-of-twilight', 'dragon-soul', 'end-time', 'azmourne', 'azmerloth'],
+    source: { name: 'Warcraft Wiki · The Deaths of Chromie', url: 'https://warcraft.wiki.gg/wiki/The_Deaths_of_Chromie' },
+  }],
+  ['azmourne', {
+    lead: 'An alternate timeline where the Lich King triumphed, turning Dragonblight and Wyrmrest Temple into a Scourge-conquered wasteland.',
+    note: 'Reached through the Time Rifts at Tyrhold Reservoir in Thaldraszus, Azmourne shows a Northrend where Icecrown’s undead legions broke Azeroth’s defenders.',
+    nearby: ['caverns-of-time', 'dragonblight', 'thaldraszus', 'end-time', 'deaths-of-chromie', 'azmerloth', 'icecrown'],
+    source: { name: 'Warcraft Wiki · Azmourne', url: 'https://warcraft.wiki.gg/wiki/Azmourne' },
+  }],
+  ['azmerloth', {
+    lead: 'Mrrglblight is the Dragonblight of Azmerloth, an alternate Azeroth where every hero, dragon, villain, and elemental is a murloc.',
+    note: 'First visited during the Temporal Conflux campaign in Thaldraszus and revisited in Dragonflight’s Time Rifts, where Varian Wryngrrlgulgll, Thrallgrulgulgul, and Alulgultasza de Urgl-Blalul defend Ergbrgls Flrgmrbbl.',
+    nearby: ['caverns-of-time', 'dragonblight', 'thaldraszus', 'dragon-soul', 'azmourne', 'end-time'],
+    source: { name: 'Warcraft Wiki · Azmerloth', url: 'https://warcraft.wiki.gg/wiki/Azmerloth' },
+  }],
   ...guide('Guardians of the Dream', 24020034, [
     ['emerald-dream', 'The Emerald Dream shelters Amirdrassil as it grows toward crossing into Azeroth.',
       'The Dream Wardens defend the young world tree when Fyrakk and the Druids of the Flame try to use it to spread their fire.', ['amirdrassil-in-the-dream', 'ancient-bough', 'amirdrassil']],

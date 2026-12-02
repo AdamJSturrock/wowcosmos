@@ -52,6 +52,7 @@ for (const id of ['telogrus-rift', 'niskara', ...[...legionInvasionCharts, ...pl
 }
 
 releaseYears.set('xandros', expansionById.get('warlords').year);
+if (!releaseYears.has('azmerloth')) releaseYears.set('azmerloth', expansionById.get('dragonflight').year);
 
 export function regionReleaseExpansion(regionId) {
   const year = releaseYears.get(regionId);
@@ -68,7 +69,7 @@ export function worldsForExpansion(catalog, expansion) {
   const elementalWorlds = ['firelands', 'throne-of-the-tides', 'vortex-pinnacle']
     .filter(id => catalog.regionById.has(id) && available(id))
     .map(id => id === 'vortex-pinnacle' ? 'skywall' : id);
-  const realmEntrances = [cavernsOfTimeHub.id, ...stormheimRealms]
+  const realmEntrances = [cavernsOfTimeHub.id, 'azmerloth', ...stormheimRealms]
     .filter(id => catalog.regionById.has(id) && available(id));
   return [...catalog.worlds.filter(available), ...elementalWorlds, ...realmEntrances];
 }

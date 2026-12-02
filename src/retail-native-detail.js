@@ -3,6 +3,7 @@ import { worldXNear, unprojectSphere } from './sphere.js';
 import { paintRetailNativeMosaic } from './zone-mosaic.js';
 import { localZoneChart } from './map-projection.js';
 import { isDornSurface, isSirenIsleSurface } from './retail-dorn-surface.js';
+import { isZaralekSurface } from './dragon-isles-layout.js';
 
 export const nativeDetailReveal = [3.15, 4.1];
 export const nativeTextureLimit = 4096;
@@ -76,7 +77,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
     const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
     const places = includeZones ? targets.map(({ zone }) => activeChart(zone)) : [];
     places.push(...cities.filter(place => place.region === region.id));
-    return places.filter(place => place.image && place.kind !== 'portal' && !isDornSurface(region, place) && !isSirenIsleSurface(region, place)).flatMap(place => {
+    return places.filter(place => place.image && place.kind !== 'portal' && !isDornSurface(region, place) && !isSirenIsleSurface(region, place) && !isZaralekSurface(region, place)).flatMap(place => {
       const frame = localZoneChart(region, place);
       frame[0] = worldXNear(frame[0], centerX);
       const [x, y, w, h] = frame;
@@ -93,7 +94,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   const surfaceFeatures = (includeZones ? [...(atlas.base.islands || []), ...(atlas.base.surfaceInlays || [])] : [])
     .filter(layer => {
       const [x, y, w, h] = layer.rect;
-      return !layer.cutaway && framesOverlap([worldXNear(x, centerX), y, w, h], rect);
+      return (!layer.cutaway || layer.nativeSurface) && framesOverlap([worldXNear(x, centerX), y, w, h], rect);
     });
   if (!frames.length && !surfaceFeatures.length) return null;
   const tiles = await Promise.all(frames.map(async frame => {
@@ -107,5 +108,6 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
     || (edition === 'forever' ? (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0) : 0));
   const actualDensity = nativePatchDensity(rect, density);
   const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, paintedOcean(), actualDensity, edition);
-  return { image, rect, density: actualDensity, reveal: nativeDetailReveal, masked: true, ids: loaded.map(({ place }) => place.id) };
+  const ids = [...loaded.map(({ place }) => place.id), ...surfaceFeatures.filter(layer => layer.nativeSurface && layer.id).map(layer => layer.id)];
+  return { image, rect, density: actualDensity, reveal: nativeDetailReveal, masked: true, ids };
 }

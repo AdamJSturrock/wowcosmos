@@ -72,19 +72,52 @@ const branches = [
     encounterEra: 'Possible future', expansion: 'cataclysm', source: cataclysm,
     description: 'Explore a ruined Dragonblight in a future where Deathwing prevailed.',
   },
+  {
+    id: 'deaths-of-chromie', name: 'The Deaths of Chromie', hubAnchor: [648, 224], chartSize: [1002, 668],
+    encounterEra: 'Legion · Wyrmrest time loop', expansion: 'legion',
+    source: 'https://warcraft.wiki.gg/wiki/The_Deaths_of_Chromie',
+    description: 'Defend Chromie across Wyrmrest Temple and the Dragonshrines in a repeating time loop.',
+  },
+  {
+    id: 'azmourne', name: 'Azmourne', hubAnchor: [535, 212], chartSize: [1002, 668],
+    encounterEra: 'Dragonflight · Scourge timeline', expansion: 'dragonflight',
+    source: 'https://warcraft.wiki.gg/wiki/Azmourne',
+    description: 'Enter an alternate Dragonblight where the Lich King prevailed and the Scourge conquered Azeroth.',
+  },
+  {
+    id: 'azmerloth', name: 'Azmerloth', hubAnchor: [486, 178], chartSize: [1002, 668],
+    encounterEra: 'Dragonflight · Mrrglblight', expansion: 'dragonflight',
+    source: 'https://warcraft.wiki.gg/wiki/Azmerloth',
+    description: 'Step into Mrrglblight, an alternate Azeroth where every hero, dragon, and villain is a murloc.',
+  },
 ];
 
-export const cavernsOfTimeBranches = branches.map(({ area, hubAnchor, ...branch }) => ({
+export const cavernsOfTimeBranches = branches.map(({ area, hubAnchor, chartSize, ...branch }) => ({
   ...branch,
   subtitle: branch.encounterEra,
   world: 'azeroth',
   mapParent: cavernsOfTimeHub.id,
   projection: 'plane',
   standaloneChart: true,
-  chartSize: [1009, 673],
+  chartSize: chartSize || [1009, 673],
   image: new URL(`./timeway-${branch.id}.webp`, import.meta.url).href,
-  art: `https://wow.zamimg.com/images/wow/maps/enus/original/${area}.jpg`,
+  art: area ? `https://wow.zamimg.com/images/wow/maps/enus/original/${area}.jpg` : branch.source,
 }));
+
+const dragonblightTimelineChain = [
+  { destination: 'dragonblight', name: 'Dragonblight (Prime Timeline)' },
+  { destination: 'hour-of-twilight', name: 'Hour of Twilight' },
+  { destination: 'dragon-soul', name: 'Dragon Soul' },
+  { destination: 'end-time', name: 'End Time' },
+  { destination: 'deaths-of-chromie', name: 'The Deaths of Chromie' },
+  { destination: 'azmourne', name: 'Azmourne' },
+  { destination: 'azmerloth', name: 'Azmerloth (Mrrglblight)' },
+];
+
+export const dragonblightTimelineLinks = dragonblightTimelineChain.slice(1);
+
+const dragonblightAlternateIds = new Set(dragonblightTimelineLinks.map(({ destination }) => destination));
+const dragonflightConfluxBranches = new Set(['azmourne', 'azmerloth']);
 
 export const cavernsOfTimePortalLinks = {
   kalimdor: [cavernsOfTimeEntrance],
@@ -97,8 +130,13 @@ export const cavernsOfTimePortalLinks = {
     })),
     { destination: 'tanaris', name: 'Return to Tanaris' },
   ],
-  ...Object.fromEntries(branches.map(({ id }) => [id, [{
-    destination: cavernsOfTimeHub.id,
-    name: 'Return to the Caverns of Time',
-  }]])),
+  ...Object.fromEntries(branches.map(({ id }) => [id, [
+    { destination: cavernsOfTimeHub.id, name: 'Return to the Caverns of Time' },
+    ...(dragonblightAlternateIds.has(id)
+      ? dragonblightTimelineChain.filter(entry => entry.destination !== id)
+      : []),
+    ...(dragonflightConfluxBranches.has(id)
+      ? [{ destination: 'thaldraszus', name: 'Temporal Conflux · Thaldraszus' }]
+      : []),
+  ]])),
 };

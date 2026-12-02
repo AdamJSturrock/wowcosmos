@@ -50,10 +50,56 @@ export const zaralekCavern = {
   name: 'Zaralek Cavern',
   region: 'dragon-isles',
   kind: 'cavern',
-  image: 'https://wow.zamimg.com/images/wow/maps/enus/original/14022.jpg',
+  image: new URL('./zaralek-cavern.webp', import.meta.url).href,
   art: 'https://www.wowhead.com/zone=14022/zaralek-cavern',
   anchor: [.5172, .4995],
 };
+
+export const isZaralekSurface = (region, place) =>
+  region?.id === 'dragon-isles' && place?.id === zaralekCavern.id;
+
+// Zoom-in reveal band matching Khaz Algar's underground cutaway so the Azeroth
+// globe overview stays clean while zooming toward the Dragon Isles reveals the cavern.
+export const zaralekCutawayReveal = [1.85, 2.65];
+
+// Tight bounding crop [left, top, width, height] and exact volcanic-cliff
+// silhouette of Zaralek Cavern in the 1024 × 682 plate (excluding parchment,
+// decorative silver corners, and the bottom-right Dragon Isles inset).
+const zaralekCrop = [221, 6, 552, 630];
+const zaralekOutline =
+  '523,6 450,7 449,16 437,22 435,28 438,36 428,47 430,72 423,79 424,90 408,96 401,92 396,96 400,106 394,110 387,131 401,152 410,157 402,170 402,188 425,194 413,206 417,222 406,225 393,244 377,242 366,255 347,247 332,249 317,242 312,244 308,261 304,264 293,256 285,258 278,254 267,254 256,276 257,283 252,286 252,293 242,295 240,303 229,308 221,317 223,322 229,324 239,315 249,328 264,333 256,349 260,364 270,373 262,383 265,390 262,406 264,411 306,404 315,411 340,404 349,397 360,396 368,389 374,396 376,414 368,422 366,433 377,444 354,469 344,473 347,483 354,490 352,510 338,521 328,522 322,517 317,521 319,527 332,532 335,555 347,565 334,585 341,598 350,601 349,620 355,631 368,635 385,625 382,609 386,594 380,586 389,574 397,570 408,571 416,567 438,578 445,584 447,592 470,593 484,584 479,576 477,557 486,557 500,551 514,535 534,535 519,551 516,567 531,567 541,576 555,578 562,566 570,561 571,549 560,529 549,526 552,522 570,526 581,519 593,527 610,515 624,521 631,516 642,521 653,513 664,525 685,526 685,517 656,503 657,491 669,468 663,463 645,462 645,442 651,432 632,420 626,409 631,405 661,402 667,395 674,396 680,385 694,371 703,367 715,370 732,360 744,369 753,363 759,372 763,373 768,369 763,354 772,338 767,322 754,315 756,302 760,298 758,293 751,291 744,295 729,295 716,301 707,296 696,299 684,308 676,305 663,312 652,300 641,294 647,282 648,271 655,265 653,260 631,252 629,241 623,237 609,242 597,236 589,240 578,230 580,219 569,209 577,195 570,163 572,151 569,146 552,144 549,140 573,112 584,113 600,108 604,101 598,97 586,102 578,100 562,108 550,105 557,88 553,81 556,64 553,60 538,55 540,36 544,29';
+const zaralekPoints = zaralekOutline.split(' ').map(pair => pair.split(',').map(Number));
+const zaralekPath = `M${zaralekPoints[0][0]} ${zaralekPoints[0][1]}L${zaralekPoints.slice(1).map(([x, y]) => `${x} ${y}`).join(' ')}Z`;
+
+// Placement in Dragon Isles regionChart UV space: sits in the open ocean pocket
+// southeast of the Dragon Isles and west of Eversong Woods, clear of nearby coasts
+// in both Lore and Cartographic layouts. Since Dragon Isles' frame already compensates
+// for spherical foreshortening at 1.5:1, du = dv * (552/630) / 1.5 preserves the
+// cavern's true 552 × 630 proportions on the globe.
+export const zaralekSurfaceBounds = [.67, .72, .67 + .44 * (zaralekCrop[2] / zaralekCrop[3]) / 1.5, .72 + .44];
+
+export const zaralekNativeCoasts = {
+  [zaralekCavern.id]: {
+    size: zaralekCrop.slice(2),
+    rings: [zaralekPoints.map(([x, y]) => `${x - zaralekCrop[0]},${y - zaralekCrop[1]}`).join(' ')],
+    exactAtAllZooms: true,
+  },
+};
+
+export function clipZaralekCavern(image) {
+  const [left, top, width, height] = zaralekCrop;
+  const scaleX = (image.naturalWidth || image.width) / 1024;
+  const scaleY = (image.naturalHeight || image.height) / 682;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scaleX);
+  canvas.height = Math.round(height * scaleY);
+  const context = canvas.getContext('2d');
+  context.scale(scaleX, scaleY);
+  context.translate(-left, -top);
+  context.clip(new Path2D(zaralekPath));
+  context.drawImage(image, 0, 0, 1024, 682);
+  return canvas;
+}
 
 // Main entrance from Ohn'ahran Plains, 87.89%, 29.12%, registered through
 // the official surface zone bounds. The symbol path is centered at (0, 0).

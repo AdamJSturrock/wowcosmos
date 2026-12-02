@@ -326,3 +326,94 @@ body { background: var(--chrome-ink); }
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.murloc-mode-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px 6px 12px;
+  border: 1px solid rgba(94, 232, 204, 0.55);
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(10, 36, 40, 0.92), rgba(11, 22, 32, 0.94));
+  color: #e4fff9;
+  box-shadow: 0 8px 26px rgba(2, 16, 20, 0.62), 0 0 18px rgba(72, 232, 198, 0.22);
+  backdrop-filter: blur(10px);
+  transform: translateX(-50%);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.murloc-mode-banner[hidden] {
+  display: none;
+}
+
+.murloc-banner-badge {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.murloc-banner-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.murloc-banner-text strong {
+  color: #8af7e2;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.murloc-banner-text small {
+  color: #a9dad2;
+  font-size: 11px;
+}
+
+.murloc-mode-banner button {
+  padding: 5px 10px;
+  border: 1px solid rgba(118, 240, 214, 0.48);
+  border-radius: 999px;
+  background: rgba(25, 86, 84, 0.52);
+  color: #ecfffb;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.murloc-mode-banner button:is(:hover, :focus-visible) {
+  border-color: #9bf6e4;
+  background: rgba(38, 128, 122, 0.72);
+}
+
+.murloc-mode-banner .murloc-banner-exit {
+  border-color: rgba(180, 215, 220, 0.32);
+  background: rgba(18, 30, 42, 0.66);
+  color: #cde8e5;
+}
+
+.murloc-mode-banner .murloc-banner-exit:is(:hover, :focus-visible) {
+  border-color: rgba(210, 240, 245, 0.62);
+  background: rgba(34, 52, 68, 0.84);
+  color: #ffffff;
+}
+
+@media (max-width: 720px) {
+  .murloc-mode-banner {
+    bottom: 10px;
+    padding: 5px 7px 5px 10px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .murloc-banner-text small {
+    display: none;
+  }
+  .murloc-mode-banner button {
+    padding: 4px 8px;
+  }
+}

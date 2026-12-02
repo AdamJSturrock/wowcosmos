@@ -4,14 +4,14 @@ const depths = {
   azeroth: 0, sun: -.53, draenor: -.37, 'emerald-dream': .22, shadowlands: .26,
   outland: -.36, argus: -.54, mardum: -.57, deepholm: .31, firelands: .12, 'throne-of-the-tides': .13,
   skywall: .20, skyhold: -.14, 'turalyons-hammer': -.14, helheim: .26, sargeras: -.40,
-  'white-lady': .20, 'blue-child': .16, uluu: -.54,
+  'white-lady': .20, 'blue-child': .16, uluu: -.54, azmerloth: -.38,
 };
 const distance = 1.75;
 const voidWorlds = ['karesh', 'predacea', 'telogrus-rift'];
 const skyGroups = [
   { ids: voidWorlds, depth: -.61 },
 ];
-const connectedWorlds = { 'telogrus-rift': 'karesh' };
+const connectedWorlds = { 'telogrus-rift': 'karesh', azmerloth: 'caverns-of-time' };
 
 // Projected artwork shares a stacking context below the map controls.
 export function worldDepthIndex(depth) {
@@ -117,13 +117,36 @@ export function drawWorldConnections(context, width, height, layout, available, 
   if (available.has('dreadscar-rift') && available.has('argus') && layout['dreadscar-rift'] && layout.xerrath) {
     dottedLink(['dreadscar-rift', 'xerrath'], '#e1bc83b8', Math.min(width * .085, height * .14));
   }
+  if (available.has('azmerloth') && available.has('caverns-of-time') && layout.azmerloth && layout['caverns-of-time']) {
+    const from = point('caverns-of-time');
+    const to = point('azmerloth');
+    const bend = -Math.min(width * .038, height * .055, 28);
+    const shimmer = 0.5 + 0.5 * Math.sin(time / 900);
+    const gradient = context.createLinearGradient(from[0], from[1], to[0], to[1]);
+    gradient.addColorStop(0, `rgba(236, 198, 124, ${(0.76 + 0.16 * shimmer).toFixed(2)})`);
+    gradient.addColorStop(0.52, `rgba(116, 238, 210, ${(0.82 + 0.14 * (1 - shimmer)).toFixed(2)})`);
+    gradient.addColorStop(1, `rgba(76, 232, 198, ${(0.84 + 0.14 * shimmer).toFixed(2)})`);
+    context.save();
+    context.beginPath();
+    context.moveTo(...from);
+    context.quadraticCurveTo((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + bend, ...to);
+    context.setLineDash([2.5, 6]);
+    context.lineDashOffset = -(time / 120) % 8.5;
+    context.lineCap = 'round';
+    context.lineWidth = 2.1;
+    context.shadowColor = '#5ce8cc';
+    context.shadowBlur = 8;
+    context.strokeStyle = gradient;
+    context.stroke();
+    context.restore();
+  }
   for (const { id, invasion } of sharedTerrainLinks) {
     if (available.has('shadowlands') && available.has(invasion) && layout[id] && layout[invasion]) {
       dottedLink([invasion, id], '#a6d4eddd', Math.min(width * .018, height * .023, 14));
     }
   }
   for (const id of available) {
-    if (['azeroth', 'karesh', 'predacea'].includes(id) || !layout[id]) continue;
+    if (['azeroth', 'karesh', 'predacea', 'azmerloth'].includes(id) || !layout[id]) continue;
     const invasion = id.startsWith('invasion-');
     const hasVoidstormPortal = available.has('predacea') && ['invasion-naigtal', 'invasion-val'].includes(id);
     if (invasion && !showRiftRoutes && !hasVoidstormPortal) continue;

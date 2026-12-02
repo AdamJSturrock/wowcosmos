@@ -1,5 +1,5 @@
 import { availableAtExpansion } from './expansion-timeline.js';
-import { cavernsOfTimePortalLinks } from './caverns-of-time.js';
+import { cavernsOfTimePortalLinks, dragonblightTimelineLinks } from './caverns-of-time.js';
 import { orderHallPortalLinks } from './legion-order-halls.js';
 import { midnightPortalLinks } from './midnight-offworld.js';
 
@@ -72,4 +72,10 @@ export const worldPortalLinks = {
   'dragon-isles': [ancientBough],
   'the-azure-span': [{ name: 'Brackenhide Hollow', destination: 'brackenhide-hollow', zone: 'the-azure-span', anchor: [.116, .488] }],
   'ohnahran-plains': [ancientBough],
+  dragonblight: dragonblightTimelineLinks,
+  thaldraszus: [
+    { name: 'Temporal Conflux · Azmerloth', destination: 'azmerloth' },
+    { name: 'Time Rift · Azmourne', destination: 'azmourne' },
+    { name: 'Caverns of Time', destination: 'caverns-of-time' },
+  ],
 };

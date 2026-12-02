@@ -3,6 +3,7 @@ import { pandariaNativeCoasts } from './retail-pandaria-coasts.js';
 import { tolBaradNativeCoasts } from './retail-tol-barad-coasts.js';
 import { gilneasNativeCoasts } from './retail-gilneas-layout.js';
 import { khazDepthCoasts } from './retail-dorn-surface.js';
+import { zaralekNativeCoasts } from './dragon-isles-layout.js';
 
 // Source shapes for the Barrens' coastal charts. Rivers joining the land
 // tiles stay in the artwork. Open ocean and ornamental parchment stay out.
@@ -12,6 +13,7 @@ export const retailNativeCoasts = {
   ...tolBaradNativeCoasts,
   ...gilneasNativeCoasts,
   ...khazDepthCoasts,
+  ...zaralekNativeCoasts,
   'northern-barrens': {
     size: [1022, 668],
     rings: [
