@@ -11,6 +11,7 @@ import { achievementsTranslations } from '../src/achievements-i18n.js';
 import { achievementsKey, createAchievementsProgress } from '../src/achievements.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { sightings } from '../src/celestial-sightings-data.js';
+import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
 import { NON_DEFAULT_LOCALES } from '../src/i18n.js';
 
 function memoryStorage() {
@@ -173,4 +174,78 @@ test('progress persists language-independently, handles storage failure, and sup
   const sessionOnly = createAchievementsProgress({ storage: brokenStorage });
   sessionOnly.recordVisit('durotar');
   assert.equal(sessionOnly.hasVisited('durotar'), true);
+});
+
+test('Dungeons & Raids achievements cover all 213 instances, separate revamped eras, and unlock metas', () => {
+  assert.ok(achievementCategories.some(c => c.id === 'instances' && c.label === 'Dungeons & Raids'));
+
+  const dungeonMeta = achievementById.get('instances-dungeon-master');
+  const raidMeta = achievementById.get('instances-raid-master');
+  assert.equal(dungeonMeta.criteria.length, 12);
+  assert.equal(raidMeta.criteria.length, 12);
+
+  const coveredDungeons = new Set();
+  for (const c of dungeonMeta.criteria) {
+    const def = achievementById.get(c.id);
+    assert.ok(def && def.criteria.length > 0, `empty criteria for ${c.id}`);
+    for (const item of def.criteria) coveredDungeons.add(item.id);
+  }
+  assert.equal(coveredDungeons.size, dungeonInstances.length);
+
+  const coveredRaids = new Set();
+  for (const c of raidMeta.criteria) {
+    const def = achievementById.get(c.id);
+    assert.ok(def && def.criteria.length > 0, `empty criteria for ${c.id}`);
+    for (const item of def.criteria) coveredRaids.add(item.id);
+  }
+  assert.equal(coveredRaids.size, raidInstances.length);
+  assert.equal(coveredDungeons.size + coveredRaids.size, instanceCatalog.length);
+
+  // Era Historian tracks Classic/TBC and revamped variants separately (no cross-era aliasing)
+  const storage = memoryStorage();
+  const progress = createAchievementsProgress({ storage, now: () => 7000 });
+  for (const id of ['naxxramas', 'zulgurub', 'zulaman-dungeon', 'onyxias-lair']) {
+    progress.recordVisit(id);
+  }
+  assert.equal(progress.evaluate('instances-era-historian').current, 4);
+  assert.equal(progress.evaluate('instances-era-historian').complete, false);
+  for (const id of ['naxxramas-classic', 'zulgurub-classic', 'zulaman-tbc', 'onyxias-lair-classic']) {
+    progress.recordVisit(id);
+  }
+  assert.equal(progress.evaluate('instances-era-historian').complete, true);
+
+  // Elemental Plane Raider
+  for (const id of ['firelands', 'sulfuron-keep', 'vortex-pinnacle', 'throne-of-the-four-winds', 'throne-of-the-tides', 'the-stonecore']) {
+    progress.recordVisit(id);
+  }
+  assert.equal(progress.evaluate('instances-elemental-planes').complete, true);
+
+  // Visiting all dungeons and raids unlocks both grand meta achievements + reward titles
+  for (const inst of dungeonInstances) progress.recordVisit(inst.id);
+  assert.equal(progress.evaluate('instances-dungeon-master').complete, true);
+  assert.ok(progress.getSummary().titles.includes('Delver of the Deep'));
+
+  for (const inst of raidInstances) progress.recordVisit(inst.id);
+  assert.equal(progress.evaluate('instances-raid-master').complete, true);
+  assert.ok(progress.getSummary().titles.includes('the Raid Chronicler'));
+});
+
+test('Raid Lore Listener unlocks after 25 narrated audio tour stops', () => {
+  const storage = memoryStorage();
+  const progress = createAchievementsProgress({ storage, now: () => 8000 });
+  let count = 0;
+  for (const tour of audioTours) {
+    for (const stop of tour.stops) {
+      progress.recordAudioStop(tour.id, stop.id);
+      count++;
+      if (count === 24) {
+        assert.equal(progress.evaluate('audio-raid-tours-explorer').complete, false);
+      }
+      if (count === 25) {
+        assert.equal(progress.evaluate('audio-raid-tours-explorer').complete, true);
+        break;
+      }
+    }
+    if (count >= 25) break;
+  }
 });

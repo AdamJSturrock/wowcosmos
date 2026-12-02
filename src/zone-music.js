@@ -1,3 +1,5 @@
+import { instanceById } from './instances-data.js';
+
 // Verified World of Warcraft in-game zone music YouTube embeds.
 // Re-verify anytime with: node scripts/verify-zone-music.js
 export const zoneMusic = {
@@ -171,6 +173,165 @@ export const zoneMusic = {
   "zulaman": {"videoId":"3VmF7pIuzMU","title":"Zul'Aman - Music & Ambience - World of Warcraft","channel":"Everness"},
   "isle-of-queldanas": {"videoId":"8nA2nmgAATc","title":"Isle of Quel'Danas & Sunwell - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
 
+  // ── Dungeons, Raids & Realm Soundtracks ──────────────────────────────
+  "caverns-of-time": {"videoId":"OMRI8tY_uuk","title":"Caverns of Time - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "nazjatar": {"videoId":"DfshvcEA3_k","title":"Nazjatar and Zin-Azshari - Music & Ambience (1 hour, 4K, World of Warcraft Battle for Azeroth)","channel":"Meisio"},
+  "karesh": {"videoId":"eH9qQh4CWDk","title":"K'aresh - Music & Ambience | World of Warcraft The War Within / TWW","channel":"Meisio"},
+  "harandar": {"videoId":"T8cY6gxSyGE","title":"Harandar - Music of WoW: Midnight","channel":"Yodragon"},
+  "predacea": {"videoId":"py11QtWMJnw","title":"Voidstorm - Music of WoW: Midnight","channel":"Yodragon"},
+  "quelthalas": {"videoId":"XbrDyKrNj6k","title":"Eversong Woods / Quel'Thalas - Music of WoW: Midnight","channel":"Yodragon"},
+  "emerald-dream": {"videoId":"wPisw2D6KiY","title":"Emerald Dream - Music & Ambience | World of Warcraft","channel":"Meisio"},
+  "molten-core": {"videoId":"zBZ5g4n9BrU","title":"Molten Core - Music & Ambience | World of Warcraft Classic","channel":"Meisio"},
+  "blackwing-lair": {"videoId":"ZxO2JbMzVhM","title":"Vanilla Blackwing Lair - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "ruins-of-ahnqiraj": {"videoId":"kaZMF6pov04","title":"Ahn'Qiraj - Music & Ambience | World of Warcraft Classic","channel":"Meisio"},
+  "temple-of-ahnqiraj": {"videoId":"kaZMF6pov04","title":"Ahn'Qiraj - Music & Ambience | World of Warcraft Classic","channel":"Meisio"},
+  "blackrock-depths-raid": {"videoId":"zegIxRvV7Ew","title":"Blackrock Depths - Music & Ambience | World of Warcraft Classic","channel":"Meisio"},
+  "naxxramas-classic": {"videoId":"EM6A9VMh0S0","title":"WoW Classic Naxxramas - Music & Ambience (1 hour, 4K, World of Warcraft Vanilla)","channel":"Meisio"},
+  "zulgurub-classic": {"videoId":"QOeUVjmfwFw","title":"Vanilla Zul'Gurub - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "onyxias-lair-classic": {"videoId":"n6Jis3QZGj4","title":"Onyxia's Lair Music - WoW Classic","channel":"Muiscal"},
+  "karazhan": {"videoId":"DCPCNvcicOY","title":"Karazhan - Music & Ambience | World of Warcraft The Burning Crusade","channel":"Meisio"},
+  "gruuls-lair": {"videoId":"Tda_rdAezJg","title":"Gruul's Lair - World of Warcraft: The Burning Crusade (OST)","channel":"ViviVGM"},
+  "magtheridons-lair": {"videoId":"EKsE18AgSas","title":"Hellfire Citadel - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
+  "serpentshrine-cavern": {"videoId":"s6Lav4UgBcc","title":"Coilfang Reservoir - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
+  "the-eye": {"videoId":"FTJvs9IafKI","title":"Tempest Keep - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
+  "battle-for-mount-hyjal": {"videoId":"rJIE8a_ranI","title":"Hyjal Summit - Burning Crusade Music","channel":"Wowmusicable"},
+  "black-temple": {"videoId":"KfozYc01v7E","title":"The Black Temple - Music & Ambience | World of Warcraft The Burning Crusade","channel":"Meisio"},
+  "sunwell-plateau": {"videoId":"2KFmEYDX9oc","title":"Sunwell Plateau - Burning Crusade Music","channel":"Wowmusicable"},
+  "zulaman-tbc": {"videoId":"xT8N7aQ1vUM","title":"Zul'Aman - Burning Crusade Music","channel":"Wowmusicable"},
+  "vault-of-archavon": {"videoId":"AtKJF93dd-w","title":"Wintergrasp - Music & Ambience | World of Warcraft Wrath of the Lich King","channel":"Meisio"},
+  "naxxramas": {"videoId":"w2WE1Raeg4Y","title":"Naxxramas - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "the-obsidian-sanctum": {"videoId":"1CbookASXkU","title":"Obsidian Sanctum - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "the-eye-of-eternity": {"videoId":"tBUPA-g65jY","title":"Nexus - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "ulduar": {"videoId":"CvIDffM07JY","title":"Ulduar - Music & Ambience | World of Warcraft Wrath of the Lich King","channel":"Meisio"},
+  "trial-of-the-crusader": {"videoId":"gSka4sTooO4","title":"Trial Of The Crusader & Champion - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "onyxias-lair": {"videoId":"n6Jis3QZGj4","title":"Onyxia's Lair Music - WoW Classic","channel":"Muiscal"},
+  "icecrown-citadel": {"videoId":"UXR_GL0rhfo","title":"Icecrown Citadel - Music & Ambience | World of Warcraft Wrath of the Lich King Classic","channel":"Meisio"},
+  "the-ruby-sanctum": {"videoId":"xn8D7OGu2CQ","title":"Ruby Sanctum - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "baradin-hold": {"videoId":"IMHBjMElgdk","title":"Tol Barad - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
+  "blackwing-descent": {"videoId":"NFTfAiKPT-s","title":"Blackwing Descent Music - WoW Cataclysm","channel":"Muiscal"},
+  "the-bastion-of-twilight": {"videoId":"oVvcqjSPAHw","title":"The Bastion of Twilight Music - WoW Cataclysm","channel":"Muiscal"},
+  "throne-of-the-four-winds": {"videoId":"Ph45OfLPQME","title":"Skywall - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "dragon-soul": {"videoId":"VtbdKtyulYc","title":"Dragon Soul - Music & Ambience | World of Warcraft Cataclysm","channel":"Meisio"},
+  "mogushan-vaults": {"videoId":"9SxpzsF-GDc","title":"Mogu'shan Vaults & Palace Music - Mists Of Pandaria","channel":"Wowmusicable"},
+  "heart-of-fear": {"videoId":"O8ArF7Rb_ls","title":"Heart Of Fear Music - Mists Of Pandaria","channel":"Wowmusicable"},
+  "terrace-of-endless-spring": {"videoId":"bkid-WFFNL4","title":"Terrace Of Endless Spring Music - Mists Of Pandaria","channel":"Wowmusicable"},
+  "throne-of-thunder": {"videoId":"9V2aZj8TVwg","title":"Throne of Thunder - Music & Ambience | World of Warcraft Mists of Pandaria / MoP","channel":"Meisio"},
+  "siege-of-orgrimmar": {"videoId":"vPJUIX3Ad1M","title":"Siege Of Orgrimmar Music (Part 1/4) - World Of Warcraft Raid","channel":"Wowmusicable"},
+  "highmaul": {"videoId":"w87IyGMQMHE","title":"Ogre & Highmaul Music - Warlords Of Draenor","channel":"Wowmusicable"},
+  "blackrock-foundry": {"videoId":"RrDxnkD7WvQ","title":"Blackrock Foundry Music - Warlords Of Draenor","channel":"Wowmusicable"},
+  "hellfire-citadel": {"videoId":"Cht0Lvi2klQ","title":"Hellfire Citadel Music - Warlords Of Draenor","channel":"Wowmusicable"},
+  "the-emerald-nightmare": {"videoId":"ztz09A6IKuI","title":"Emerald Nightmare Raid Music - World of Warcraft Legion","channel":"Wowmusicable"},
+  "trial-of-valor": {"videoId":"YXURw9L9n2A","title":"Halls of Valor Music - World of Warcraft Legion","channel":"Wowmusicable"},
+  "the-nighthold": {"videoId":"FlpviHmqHxk","title":"Warcraft Music - Legion (Azsuna) - Nighthold Raid Music near Astromancer's Rise","channel":"Marsh Meileo"},
+  "tomb-of-sargeras": {"videoId":"pCEbc9oS6Mw","title":"Tomb of Sargeras Music - Legion Patch 7.2","channel":"Wowmusicable"},
+  "uldir": {"videoId":"X-tu-ucAQGo","title":"Uldir Music - Warcraft Battle for Azeroth Music","channel":"Warcraft Music | Congelatore"},
+  "battle-of-dazaralor": {"videoId":"3lODbTDlv2M","title":"Jaina Raid Music (Intro) | Battle of Dazar'alor | Tides of Vengeance Music Patch 8.1","channel":"Warcraft Music | Congelatore"},
+  "crucible-of-storms": {"videoId":"WoXDgRdjsV8","title":"Crucible of Storms Raid Music - Battle for Azeroth","channel":"Wowmusicable"},
+  "the-eternal-palace": {"videoId":"vohYs_thO1Q","title":"Azshara's Eternal Palace Raid Music - Battle for Azeroth","channel":"Wowmusicable"},
+  "nyalotha-the-waking-city": {"videoId":"WxX88vwswJg","title":"Ny'alotha the Waking City Raid Music - Battle for Azeroth","channel":"Wowmusicable"},
+  "castle-nathria": {"videoId":"Fa4tbuLrnxA","title":"Castle Nathria Music- World of Warcraft Shadowlands","channel":"Wowmusicable"},
+  "sanctum-of-domination": {"videoId":"4DfV9E2_kGc","title":"Sanctum of Domination Music [Complete] - World of Warcraft Shadowlands","channel":"Wowmusicable"},
+  "sepulcher-of-the-first-ones": {"videoId":"uROVgampL-o","title":"Sepulcher of the First Ones Music - World of Warcraft Shadowlands","channel":"Wowmusicable"},
+  "vault-of-the-incarnates": {"videoId":"fvERyY3NVtA","title":"Primalists - Music of WoW: Dragonflight","channel":"Yodragon"},
+  "aberrus-the-shadowed-crucible": {"videoId":"PNEbJTwUT2E","title":"Aberrus, the Shadowed Crucible - Music of WoW Dragonflight: Embers of Neltharion","channel":"Yodragon"},
+  "amirdrassil-the-dreams-hope": {"videoId":"WQCsCKxvjpE","title":"Amirdrassil Music - World of Warcraft Dragonflight","channel":"Wowmusicable"},
+  "nerub-ar-palace": {"videoId":"2NnstZdj9AM","title":"Nerub-ar Palace - Music of WoW: The War Within","channel":"Yodragon"},
+  "liberation-of-undermine": {"videoId":"e6YYI29EqvQ","title":"Liberation of Undermine - Music of WoW The War Within: Undermine(d)","channel":"Yodragon"},
+  "manaforge-omega": {"videoId":"Q7o44304zFk","title":"Manaforge Omega - Music of WoW The War Within 11.2: Ghosts of K'aresh","channel":"Yodragon"},
+  "the-dreamrift": {"videoId":"WWF5Wh046gU","title":"World of Warcraft Midnight Dreamrift Raid Combat Music","channel":"Legend Music"},
+  "the-voidspire": {"videoId":"81CgUHwavcQ","title":"The Voidspire - Music of WoW: Midnight","channel":"Yodragon"},
+  "march-on-queldanas": {"videoId":"NZYlewlN984","title":"March on Quel'Danas - Music of WoW: Midnight","channel":"Yodragon"},
+  "sporefall": {"videoId":"3MNPcyZoLn4","title":"World Soul Cradle - Harandar | Music of WoW Midnight","channel":"Athelarius"},
+  "deadmines": {"videoId":"c1Kn2XLlEOE","title":"Vanilla Deadmines - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "deadmines-dungeon": {"videoId":"c1Kn2XLlEOE","title":"Vanilla Deadmines - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "scarlet-monastery": {"videoId":"5_HO3i_RXCI","title":"Vanilla Scarlet Monastery Part 1 - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "scarlet-monastery-dungeon": {"videoId":"5_HO3i_RXCI","title":"Vanilla Scarlet Monastery Part 1 - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "scarlet-halls": {"videoId":"5_HO3i_RXCI","title":"Vanilla Scarlet Monastery Part 1 - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "scarlet-halls-dungeon": {"videoId":"5_HO3i_RXCI","title":"Vanilla Scarlet Monastery Part 1 - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "stratholme-main-gate": {"videoId":"ASn2bfv68eo","title":"Vanilla Stratholme - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "stratholme-service-entrance": {"videoId":"ASn2bfv68eo","title":"Vanilla Stratholme - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "scholomance": {"videoId":"W7r45TzG948","title":"Vanilla Scholomance - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "scholomance-dungeon": {"videoId":"W7r45TzG948","title":"Vanilla Scholomance - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "shadowfang-keep": {"videoId":"6lnwYWppkbo","title":"World Of Warcraft music  (ShadowFang)","channel":"MasterGame343"},
+  "shadowfang-keep-dungeon": {"videoId":"6lnwYWppkbo","title":"World Of Warcraft music  (ShadowFang)","channel":"MasterGame343"},
+  "blackrock-depths": {"videoId":"zegIxRvV7Ew","title":"Blackrock Depths - Music & Ambience | World of Warcraft Classic","channel":"Meisio"},
+  "blackfathom-deeps": {"videoId":"RhYuUV4wSC8","title":"Vanilla Blackfathom Deeps - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "dire-maul-capital-gardens": {"videoId":"WIDLJomqIM4","title":"Dire Maul Music - World of Warcraft","channel":"Muiscal"},
+  "dire-maul-gordok-commons": {"videoId":"WIDLJomqIM4","title":"Dire Maul Music - World of Warcraft","channel":"Muiscal"},
+  "dire-maul-warpwood-quarter": {"videoId":"WIDLJomqIM4","title":"Dire Maul Music - World of Warcraft","channel":"Muiscal"},
+  "gnomeregan": {"videoId":"z6AAolBpPNE","title":"Vanilla Gnomeregan - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "maraudon": {"videoId":"-Z1WH5lYGFc","title":"Vanilla Maraudon Part 1 - Music & Ambience (1 hour, 4K, World of Warcraft Classic)","channel":"Meisio"},
+  "uldaman": {"videoId":"NGcK_lv9B18","title":"Uldaman 1 (Redux) - Dungeon Music","channel":"WowSoundtrackProject"},
+  "wailing-caverns": {"videoId":"z7otij0rVes","title":"Wailing Caverns | 4K Music & Ambience | World of Warcraft","channel":"Gateway Realms"},
+  "zulfarrak": {"videoId":"ydrfcDTLS0Y","title":"Tanaris and Zul'Farrak - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "the-temple-of-atalhakkar": {"videoId":"D8nth1h6z88","title":"Sunken Temple Music - WoW Classic","channel":"Muiscal"},
+  "magisters-terrace": {"videoId":"BBaNoOsKaEM","title":"Sunwell Plateau and Magister's Terrace - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "magisters-terrace-dungeon": {"videoId":"BBaNoOsKaEM","title":"Sunwell Plateau and Magister's Terrace - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "auchenai-crypts": {"videoId":"dDHsrwGogto","title":"Auchindoun - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
+  "mana-tombs": {"videoId":"dDHsrwGogto","title":"Auchindoun - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
+  "sethekk-halls": {"videoId":"dDHsrwGogto","title":"Auchindoun - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
+  "shadow-labyrinth": {"videoId":"dDHsrwGogto","title":"Auchindoun - Music & Ambience | World of Warcraft The Burning Crusade / TBC","channel":"Meisio"},
+  "old-hillsbrad-foothills": {"videoId":"KkfK7eBVolA","title":"Old Hillsbrad Foothills - Burning Crusade Music","channel":"Wowmusicable"},
+  "black-morass": {"videoId":"kCYLsARB6QI","title":"The Black Morass - Burning Crusade Music","channel":"Wowmusicable"},
+  "utgarde-keep": {"videoId":"mqvKFEFm0Aw","title":"Utgarde Keep & Pinnacle - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "utgarde-pinnacle": {"videoId":"mqvKFEFm0Aw","title":"Utgarde Keep & Pinnacle - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "culling-of-stratholme": {"videoId":"9LTwOCp37uU","title":"Culling of Stratholme - Music & Ambience | World of Warcraft Wrath of the Lich King","channel":"Meisio"},
+  "the-nexus": {"videoId":"tBUPA-g65jY","title":"Nexus - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "the-oculus": {"videoId":"tBUPA-g65jY","title":"Nexus - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "halls-of-reflection": {"videoId":"qLq1ISUOcZM","title":"Halls Of Reflection - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "the-forge-of-souls": {"videoId":"vJOr_oEooWg","title":"Forge Of Souls - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "pit-of-saron": {"videoId":"tvGia_S3xaQ","title":"Pit of Saron - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "azjol-nerub": {"videoId":"DjAiJL20B7g","title":"Azjol-Nerub & The Old Kingdom - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "ahnkahet-the-old-kingdom": {"videoId":"DjAiJL20B7g","title":"Azjol-Nerub & The Old Kingdom - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "halls-of-lightning": {"videoId":"bPxuOhnj3uE","title":"Halls Of Lightning - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "halls-of-stone": {"videoId":"bPxuOhnj3uE","title":"Halls Of Lightning - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "trial-of-the-champion": {"videoId":"gSka4sTooO4","title":"Trial Of The Crusader & Champion - Wrath Of The Lich King Music","channel":"Wowmusicable"},
+  "zulgurub": {"videoId":"bE89s90uzbk","title":"Zul'Gurub - Cataclysm Music","channel":"Wowmusicable"},
+  "zulaman-dungeon": {"videoId":"3VmF7pIuzMU","title":"Zul'Aman - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "vortex-pinnacle": {"videoId":"X37cdarr0ig","title":"Vortex Pinnacle part 1 - Cataclysm Music","channel":"Wowmusicable"},
+  "throne-of-the-tides": {"videoId":"GiZv_SDvIfw","title":"(Old Video) Throne of the Tides - Music of WoW: Cataclysm","channel":"Yodragon"},
+  "the-stonecore": {"videoId":"kwLQH7NDCfw","title":"Deepholm and the Stonecore - Music & Ambience - World of Warcraft","channel":"Everness"},
+  "end-time": {"videoId":"wTwCEQdnXfg","title":"End Time - Cataclysm Music","channel":"Wowmusicable"},
+  "well-of-eternity": {"videoId":"SX7z3JMahZE","title":"Well Of Eternity - Cataclysm Music","channel":"Wowmusicable"},
+  "grim-batol": {"videoId":"Eo0MxZ3PYE8","title":"Grim Batol - Cataclysm Music","channel":"Wowmusicable"},
+  "halls-of-origination": {"videoId":"JWGq9cDjIhg","title":"Halls Of Origination & Lost City Of Tol'vir - Cataclysm Music","channel":"Wowmusicable"},
+  "lost-city-of-the-tolvir": {"videoId":"JWGq9cDjIhg","title":"Halls Of Origination & Lost City Of Tol'vir - Cataclysm Music","channel":"Wowmusicable"},
+  "temple-of-the-jade-serpent": {"videoId":"NcojSdu_NKs","title":"Temple Of The Jade Serpent Music - Mists Of Pandaria","channel":"Wowmusicable"},
+  "stormstout-brewery": {"videoId":"ATiuXOIqf8I","title":"Stormstout Brewery Music - Mists Of Pandaria","channel":"Wowmusicable"},
+  "shado-pan-monastery": {"videoId":"lhe8b2hK9Hc","title":"Shado-Pan Monastery Music - Mists Of Pandaria","channel":"Wowmusicable"},
+  "mogushan-palace": {"videoId":"9SxpzsF-GDc","title":"Mogu'shan Vaults & Palace Music - Mists Of Pandaria","channel":"Wowmusicable"},
+  "auchindoun": {"videoId":"ds0N4TZRSNE","title":"Auchindoun Music - Warlords Of Draenor","channel":"Wowmusicable"},
+  "grimrail-depot": {"videoId":"gBeijVSguXk","title":"Grimrail Depot Music - World of Warcraft WARLORDS","channel":"Muiscal"},
+  "skyreach": {"videoId":"G7megCMoLms","title":"Interactive World of Warcraft: Warlords of Draenor Music: Spires of Arak/Arakkoa/Skyreach","channel":"Yodragon"},
+  "shadowmoon-burial-grounds": {"videoId":"_uW4f4e9L6M","title":"World of Warcraft: Shadowmoon Burial Grounds Music | Warlords of Draenor Soundtrack","channel":"Muiscal"},
+  "halls-of-valor": {"videoId":"YXURw9L9n2A","title":"Halls of Valor Music - World of Warcraft Legion","channel":"Wowmusicable"},
+  "maw-of-souls": {"videoId":"0yLIP_vBqsU","title":"Maw of Souls Music (Last Stand) - Warcraft Legion Music","channel":"Warcraft Music | Congelatore"},
+  "court-of-stars": {"videoId":"nvt7boJzY3c","title":"Suramar City - Night Ambience (1 hour, 4K, World of Warcraft Legion)","channel":"Meisio"},
+  "return-to-karazhan": {"videoId":"2Gx6xwJqZNk","title":"Karazhan Music Patch 7.1 - World of Warcraft Legion","channel":"Wowmusicable"},
+  "black-rook-hold": {"videoId":"gifmFwwlSMY","title":"Laila Demon (Black Rook Hold) - World of Warcraft Legion Music","channel":"Wowmusicable"},
+  "seat-of-the-triumvirate": {"videoId":"VA1f1UrXeTo","title":"The Seat of the Triumvirate Music - Legion Patch 7.3","channel":"Wowmusicable"},
+  "freehold": {"videoId":"nOf_rDG9QxI","title":"Battle for Azeroth Freehold - Music & Ambience (1 hour, 4K, World of Warcraft BfA)","channel":"Meisio"},
+  "waycrest-manor": {"videoId":"EC5Ibq-GCsQ","title":"Waycrest Manor Music - Battle for Azeroth Music","channel":"Wowmusicable"},
+  "ataldazar": {"videoId":"eMfmmkdGPsI","title":"Atal'Dazar - World of Warcraft: Battle for Azeroth (OST)","channel":"ViviVGM"},
+  "shrine-of-the-storm": {"videoId":"DpMJk5NUgTU","title":"Shrine of the Storm Music - Battle for Azeroth Music","channel":"Wowmusicable"},
+  "operation-mechagon": {"videoId":"8jtrhIHM4sc","title":"Operation: Mechagon Music - Battle for Azeroth","channel":"Wowmusicable"},
+  "tazavesh-the-veiled-market": {"videoId":"IQw7zLtO9K0","title":"Tazavesh Music - World of Warcraft Shadowlands","channel":"Wowmusicable"},
+  "de-other-side": {"videoId":"6PFPpe8mIz8","title":"De Other Side - Music of WoW: Shadowlands","channel":"Yodragon"},
+  "dawn-of-the-infinite": {"videoId":"70QKlDJtft4","title":"Dawn of the Infinite / Time Rifts - Music of WoW Dragonflight: Fractures in Time","channel":"Yodragon"},
+  "priory-of-the-sacred-flame": {"videoId":"JL1dSvVsO3k","title":"Priory of the Sacred Flame - Music of WoW: The War Within","channel":"Yodragon"},
+  "cinderbrew-meadery": {"videoId":"KUOuHwruQPc","title":"Cinderbrew Meadery - Music of WoW: The War Within","channel":"Yodragon"},
+  "city-of-threads": {"videoId":"s5_RY4UffL4","title":"City of Threads Music - WoW The War Within","channel":"Muiscal"},
+  "the-dawnbreaker": {"videoId":"t6Y-w75aJuc","title":"Arathi Memorial Music | Hallowfall Music | World of Warcraft War Within Music","channel":"Warcraft Music | Congelatore"},
+  "operation-floodgate": {"videoId":"R3WqxLBKeV0","title":"The Smooth Goblin Jazz of Undermine(d) | World of Warcraft","channel":"World of Warcraft"},
+  "eco-dome-aldani": {"videoId":"IwGFRg3zhlg","title":"Dimensius' Theme (Favorite Parts) - Music of WoW The War Within 11.2: Ghosts of K'aresh","channel":"Yodragon"},
+  "windrunner-spire": {"videoId":"GwA35ToB0hA","title":"Windrunner Spire - Music of WoW: Midnight","channel":"Yodragon"},
+  "murder-row": {"videoId":"jyOwz1tH2qI","title":"Murder Row - Music of WoW: Midnight","channel":"Yodragon"},
+  "den-of-nalorakk": {"videoId":"jTupF_5LUvY","title":"Den of Nalorakk - Music of WoW: Midnight","channel":"Yodragon"},
+  "maisara-caverns": {"videoId":"ttw7ottevn8","title":"Troll Combat - World of Warcraft Midnight OST","channel":"Wowhead"},
+  "the-blinding-vale": {"videoId":"Oljjb_TmONk","title":"The Blinding Vale - Music of WoW: Midnight","channel":"Yodragon"},
+  "nexus-point-xenas": {"videoId":"1E67y3-o7sI","title":"Nexus Point Xenas Music – WoW Midnight","channel":"Muiscal"},
+  "voidscar-arena": {"videoId":"py11QtWMJnw","title":"Voidstorm - Music of WoW: Midnight","channel":"Yodragon"},
+
 };
 
 // Era-specific verified OST overrides for iconic zones whose music changed between
@@ -241,7 +402,7 @@ export const eraZoneMusic = {
 
 const preCataclysmExpansions = new Set(['classic', 'forever', 'burning-crusade', 'wrath']);
 
-export function musicForPlace(placeId, edition, expansionId) {
+function directMusicForPlace(placeId, edition, expansionId) {
   if (!placeId) return null;
   if ((edition || expansionId) && Object.hasOwn(eraZoneMusic, placeId)) {
     const variants = eraZoneMusic[placeId];
@@ -257,4 +418,24 @@ export function musicForPlace(placeId, edition, expansionId) {
     }
   }
   return Object.hasOwn(zoneMusic, placeId) ? zoneMusic[placeId] : null;
+}
+
+export function musicForPlace(placeId, edition, expansionId) {
+  if (!placeId) return null;
+  const direct = directMusicForPlace(placeId, edition, expansionId);
+  if (direct) return direct;
+  const inst = instanceById.get(placeId);
+  if (inst) {
+    const fallbackEdition = edition || (inst.expansion === 'classic' ? 'classic' : 'retail');
+    const fallbackExpansion = expansionId || inst.expansion;
+    if (inst.parentZone) {
+      const zoneTrack = directMusicForPlace(inst.parentZone, fallbackEdition, fallbackExpansion);
+      if (zoneTrack) return zoneTrack;
+    }
+    if (inst.parentRegion) {
+      const regionTrack = directMusicForPlace(inst.parentRegion, fallbackEdition, fallbackExpansion);
+      if (regionTrack) return regionTrack;
+    }
+  }
+  return null;
 }

@@ -104,11 +104,14 @@ export function registerLocaleData(locale, data) {
 
 const loadedBundles = new Set();
 
-export async function loadLocale(locale, bundles = ['core', 'lore']) {
+export async function loadLocale(locale, bundles = ['core', 'lore', 'instances']) {
   setLocale(locale);
   if (locale === DEFAULT_LOCALE) return;
+  const requested = bundles.includes('lore') && !bundles.includes('instances')
+    ? ['instances', ...bundles]
+    : bundles;
   const tasks = [];
-  for (const bundle of bundles) {
+  for (const bundle of requested) {
     const key = `${locale}:${bundle}`;
     if (loadedBundles.has(key)) continue;
     loadedBundles.add(key);
@@ -124,7 +127,7 @@ export async function loadLocale(locale, bundles = ['core', 'lore']) {
   await Promise.all(tasks);
 }
 
-export async function loadAllLocales(bundles = ['core', 'lore', 'catalogue', 'videos', 'community', 'audio']) {
+export async function loadAllLocales(bundles = ['core', 'lore', 'catalogue', 'videos', 'community', 'audio', 'instances']) {
   await Promise.all(NON_DEFAULT_LOCALES.map(locale => loadLocale(locale, bundles)));
   setLocale(DEFAULT_LOCALE);
 }

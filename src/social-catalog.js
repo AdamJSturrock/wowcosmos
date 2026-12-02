@@ -10,6 +10,7 @@ import { celestialCatalog } from './celestial-catalog.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { everdrifter } from './worlds-everdrifter.js';
 import { huntAvailable } from './celestial-sightings.js';
+import { instanceById } from './instances-data.js';
 
 const distantWorlds = new Set(distantWorldCatalog.map(world => world.id));
 const eraSlugs = {
@@ -65,9 +66,18 @@ function hashtagsFor(title, context) {
 function localArtwork(place) {
   const image = place?.image;
   if (typeof image !== 'string') return null;
+  if (/^src\/(?:instances\/)?[a-z0-9-]+\.webp$/.test(image)) return image;
+  const subMatch = /\/src\/((?:instances\/)?[a-z0-9-]+\.webp)$/.exec(image);
+  if (subMatch && image === new URL(subMatch[1], import.meta.url).href) return `src/${subMatch[1]}`;
   const filename = image.split('/').at(-1);
-  return /^[a-z-]+\.webp$/.test(filename) && image === new URL(filename, import.meta.url).href
+  return /^[a-z0-9-]+\.webp$/.test(filename) && image === new URL(filename, import.meta.url).href
     ? `src/${filename}` : null;
+}
+
+function isCanonicalInstanceChart(region) {
+  if (!region?.standaloneChart) return false;
+  const inst = instanceById.get(region.id);
+  return Boolean((inst && !inst.isExistingAtlasChart) || region.isInstance || region.instanceChart);
 }
 
 function summary(text) {
@@ -266,7 +276,7 @@ function groupCanonicalRoutes(entries) {
     const canonical = group.find(entry => entry.expansion === entry.mapExpansion) ||
       group.find(entry => entry.hash === `#retail/${entry.mapSubject}`) || group.at(-1);
     const prefix = eraSlugs[canonical.expansion] || canonical.expansion;
-    const path = '/' + [prefix, ...canonical.segments].join('/') + '/';
+    const path = canonical.canonicalPath || ('/' + [prefix, ...canonical.segments].join('/') + '/');
     if (paths.has(path)) throw new Error(`Conflicting atlas versions at ${path}`);
     paths.set(path, canonical);
     for (const entry of group) entry.path = path;
@@ -325,13 +335,38 @@ function destinationIndex() {
       }));
     }
     for (const region of catalog.regions) {
+      if (isCanonicalInstanceChart(region)) continue;
       if (availableAtExpansion(expansion, region.id)) entries.push(placeEntry(catalog, expansion, 'region', region));
     }
     for (const place of catalog.zones) {
+      const parentRegion = catalog.regionById.get(place.region);
+      if (isCanonicalInstanceChart(parentRegion)) continue;
       if (place.id !== place.region && availableAtExpansion(expansion, place.region)) {
         entries.push(placeEntry(catalog, expansion, place.kind === 'capital' ? 'city' : 'zone', place));
       }
     }
+  }
+  // Emit a single canonical static route (/atlas/retail/<instanceId>/) per standalone
+  // dungeon/raid chart from Retail without multiplying per-era duplicates.
+  const retailLatest = expansions.at(-1);
+  const retailCatalog = catalogForExpansion(editions.retail, retailLatest);
+  for (const region of retailCatalog.regions) {
+    if (!isCanonicalInstanceChart(region)) continue;
+    const inst = instanceById.get(region.id);
+    const releaseExp = expansions.find(exp => exp.id === (inst?.expansion || region.expansion)) || retailLatest;
+    const entry = placeEntry(retailCatalog, retailLatest, 'region', region);
+    entry.canonicalPath = `/atlas/retail/${region.id}/`;
+    entry.instanceId = region.id;
+    entry.instanceKind = inst?.kind || region.instanceKind;
+    entry.expansion = releaseExp.id;
+    entry.expansionName = releaseExp.name;
+    entry.expansionLogo = expansionLogo(releaseExp.id);
+    entry.cardKey = `retail--${region.id}`;
+    if (!entry.loreSummary && inst?.summary) {
+      entry.loreSummary = inst.summary;
+      entry.description = summary(inst.summary);
+    }
+    entries.push(entry);
   }
   shareUnchangedMaps(entries);
   byPath = groupCanonicalRoutes(entries);
