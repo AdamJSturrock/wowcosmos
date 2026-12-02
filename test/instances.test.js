@@ -276,3 +276,28 @@ test('index.html and instances.css wire up the filter, floor switcher, and hub p
   assert.match(css, /\.instance-pin--hub/);
   assert.match(css, /\.boss-pin/);
 });
+
+test("all Raid Lore Audio Tour interior chapters map to valid split raid floors and bosses", async () => {
+  const { raidAudioTours } = await import("../src/audio-tours-raid-data.js");
+  const norm = s => (s || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  let interiorStops = 0;
+  for (const tour of raidAudioTours) {
+    for (const stop of tour.stops) {
+      if (!stop.floor) continue;
+      interiorStops++;
+      const inst = instanceById.get(stop.placeId);
+      assert.ok(inst, `Missing instance ${stop.placeId} for ${tour.id}/${stop.id}`);
+      assert.ok(stop.floor >= 1 && stop.floor <= inst.floors.length,
+        `Floor ${stop.floor} out of range (1..${inst.floors.length}) for ${tour.id}/${stop.id}`);
+      if (stop.bossFocus?.length) {
+        const matched = stop.bossFocus
+          .map(name => inst.bosses.find(b => norm(b.name) === norm(name) || norm(b.name).includes(norm(name))))
+          .filter(Boolean);
+        assert.ok(matched.length > 0, `No boss match for ${tour.id}/${stop.id}`);
+        assert.ok(matched.some(b => b.floor === stop.floor),
+          `Stop floor ${stop.floor} does not match boss floors for ${tour.id}/${stop.id}`);
+      }
+    }
+  }
+  assert.equal(interiorStops, 130);
+});

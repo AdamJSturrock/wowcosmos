@@ -444,3 +444,28 @@
     transform: translateX(-50%);
   }
 }
+
+/* Active Raid Audio Tour featured boss pin spotlight */
+.boss-pin--tour-focus .boss-pin-halo {
+  r: 22;
+  fill: rgba(251, 191, 36, 0.34);
+  stroke: rgba(253, 224, 71, 0.92);
+  stroke-width: 2;
+  animation: bossTourPulse 2s ease-in-out infinite;
+}
+.boss-pin--tour-focus .boss-pin-disc {
+  fill: #422006;
+  stroke: #fde047;
+  stroke-width: 2.2;
+}
+.boss-pin--tour-focus .boss-pin-skull {
+  fill: #fef08a;
+}
+.boss-pin--tour-focus .boss-pin-label {
+  fill: #fef08a;
+  font-weight: 700;
+}
+@keyframes bossTourPulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.45; }
+}
