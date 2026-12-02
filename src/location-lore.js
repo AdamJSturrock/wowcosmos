@@ -4,6 +4,7 @@ import { distantWorldCatalog } from './distant-world-catalog.js';
 import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { getLocale, localizePath, t, tr } from './i18n.js';
+import { instanceById, instanceHubById } from './instances-data.js';
 import { bookCitationPath, renderPlaceBookLinks } from './library-links.js';
 import { buildLocationKeywords, buildMetaDescription, eraLoreVariant } from './lore/era-variants.js';
 import { deepPlaceLore } from './lore/index.js';
@@ -27,11 +28,26 @@ const uiLabels = {
     'Related locations': 'Lieux associés',
     'Explore nearby and connected places': 'Explorer ensuite',
     'Origins & History': 'Origines et histoire',
+    'Origins & Setting': 'Origines et cadre',
+    'Campaign & Story Context': 'Campagne et contexte narratif',
+    'Campaign & Key Encounters': 'Campagne et combats clés',
+    'Bosses & Key Encounters': 'Boss et affrontements clés',
+    'Bosses & Encounters': 'Boss et rencontres',
+    'Aftermath & Legacy': 'Conséquences et héritage',
+    'Era Changes & Legacy': 'Évolutions et héritage',
     'In This Era': 'À cette époque',
     'Geography & Landmarks': 'Géographie et lieux notables',
     'Peoples, Factions & Notable Figures': 'Peuples, factions et figures marquantes',
     'Role Across the Eras': 'Rôle à travers les époques',
     'Cosmic Context & Mysteries': 'Contexte cosmique et mystères',
+    'Instance overview': 'Aperçu de l’instance',
+    Dungeon: 'Donjon',
+    Raid: 'Raid',
+    Floor: 'Étage',
+    Floors: 'Étages',
+    Bosses: 'Boss',
+    Entrance: 'Entrée',
+    Expansion: 'Extension',
   },
   es: {
     Capital: 'Capital',
@@ -43,11 +59,26 @@ const uiLabels = {
     'Related locations': 'Ubicaciones relacionadas',
     'Explore nearby and connected places': 'Explorar a continuación',
     'Origins & History': 'Orígenes e historia',
+    'Origins & Setting': 'Orígenes y escenario',
+    'Campaign & Story Context': 'Campaña y contexto',
+    'Campaign & Key Encounters': 'Campaña y encuentros clave',
+    'Bosses & Key Encounters': 'Jefes y encuentros clave',
+    'Bosses & Encounters': 'Jefes y encuentros',
+    'Aftermath & Legacy': 'Consecuencias y legado',
+    'Era Changes & Legacy': 'Cambios de era y legado',
     'In This Era': 'En esta época',
     'Geography & Landmarks': 'Geografía y lugares notables',
     'Peoples, Factions & Notable Figures': 'Pueblos, facciones y figuras notables',
     'Role Across the Eras': 'Papel a través de las épocas',
     'Cosmic Context & Mysteries': 'Contexto cósmico y misterios',
+    'Instance overview': 'Resumen de la estancia',
+    Dungeon: 'Mazmorra',
+    Raid: 'Banda',
+    Floor: 'Nivel',
+    Floors: 'Niveles',
+    Bosses: 'Jefes',
+    Entrance: 'Entrada',
+    Expansion: 'Expansión',
   },
   de: {
     Capital: 'Hauptstadt',
@@ -59,11 +90,26 @@ const uiLabels = {
     'Related locations': 'Verwandte Orte',
     'Explore nearby and connected places': 'Als Nächstes erkunden',
     'Origins & History': 'Ursprünge und Geschichte',
+    'Origins & Setting': 'Ursprünge und Schauplatz',
+    'Campaign & Story Context': 'Kampagne und Handlung',
+    'Campaign & Key Encounters': 'Kampagne und Schlüsselkämpfe',
+    'Bosses & Key Encounters': 'Bosse und Schlüsselbegegnungen',
+    'Bosses & Encounters': 'Bosse und Begegnungen',
+    'Aftermath & Legacy': 'Nachwirkungen und Vermächtnis',
+    'Era Changes & Legacy': 'Epochenwandel und Vermächtnis',
     'In This Era': 'In dieser Ära',
     'Geography & Landmarks': 'Geografie und Wahrzeichen',
     'Peoples, Factions & Notable Figures': 'Völker, Fraktionen und bekannte Persönlichkeiten',
     'Role Across the Eras': 'Rolle im Wandel der Zeitalter',
     'Cosmic Context & Mysteries': 'Kosmischer Kontext und Mysterien',
+    'Instance overview': 'Instanzübersicht',
+    Dungeon: 'Dungeon',
+    Raid: 'Schlachtzug',
+    Floor: 'Ebene',
+    Floors: 'Ebenen',
+    Bosses: 'Bosse',
+    Entrance: 'Eingang',
+    Expansion: 'Erweiterung',
   },
   it: {
     Capital: 'Capitale',
@@ -75,11 +121,26 @@ const uiLabels = {
     'Related locations': 'Luoghi correlati',
     'Explore nearby and connected places': 'Esplora poi',
     'Origins & History': 'Origini e storia',
+    'Origins & Setting': 'Origini e ambientazione',
+    'Campaign & Story Context': 'Campagna e contesto narrativo',
+    'Campaign & Key Encounters': 'Campagna e scontri chiave',
+    'Bosses & Key Encounters': 'Boss e scontri chiave',
+    'Bosses & Encounters': 'Boss e scontri',
+    'Aftermath & Legacy': 'Conseguenze ed eredità',
+    'Era Changes & Legacy': 'Evoluzione ed eredità',
     'In This Era': 'In questa era',
     'Geography & Landmarks': 'Geografia e luoghi notevoli',
     'Peoples, Factions & Notable Figures': 'Popoli, fazioni e figure celebri',
     'Role Across the Eras': 'Ruolo attraverso le ere',
     'Cosmic Context & Mysteries': 'Contesto cosmico e misteri',
+    'Instance overview': 'Panoramica dell’istanza',
+    Dungeon: 'Spedizione',
+    Raid: 'Incursione',
+    Floor: 'Piano',
+    Floors: 'Piani',
+    Bosses: 'Boss',
+    Entrance: 'Ingresso',
+    Expansion: 'Espansione',
   },
 };
 
@@ -95,33 +156,63 @@ function labelFor(text, locale, secondary) {
   return uiLabels[locale]?.[text] || text;
 }
 
+function fallbackBossSummary(boss, instance, dossier, floorName) {
+  const sections = dossier?.sections || [];
+  const targetSection = sections.find(s => /Bosses|Campaign/i.test(s.heading)) || sections[0];
+  const rawName = String(boss.name || '').replace(/['’]/g, "'");
+  const coreName = rawName.split(',')[0].replace(/^The\s+/i, '').trim();
+  if (targetSection && coreName.length >= 4) {
+    const needle = coreName.toLowerCase();
+    for (const para of targetSection.paragraphs || []) {
+      const sentences = para.split(/(?<=[.!?])\s+/);
+      const hit = sentences.find(sentence => sentence.replace(/['’]/g, "'").toLowerCase().includes(needle));
+      if (hit) return hit;
+    }
+  }
+  const where = floorName && floorName.toLowerCase() !== String(instance.name || '').toLowerCase()
+    ? `${floorName} inside ${instance.name}`
+    : instance.name;
+  return `${boss.name} confronts challengers within ${where}.`;
+}
+
 export function locationLore(entry, locale = getLocale()) {
   const T = value => (value ? tr(value, locale) : value);
   const L = (value, alt) => labelFor(value, locale, alt);
   const { placeId: id, placeKind: kind, edition } = entry;
   const catalog = editions[edition];
   const expansion = expansionById.get(entry.expansion) || foreverExpansion;
-  const find = id => catalog.regionById.get(id) || catalog.zoneById.get(id);
+  const find = targetId => catalog.regionById.get(targetId) || catalog.zoneById.get(targetId);
   const place = kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id);
+  const instance = id ? instanceById.get(id) : undefined;
+  const hub = instance?.hubId ? instanceHubById.get(instance.hubId) : undefined;
   const inspector = kind === 'sighting' ? everdrifter
     : kind === 'distant-world' ? distantWorldCatalog.find(world => world.id === id)
     : kind === 'celestial' ? celestialEntry(id)
     : undefined;
   const story = placeLore(id, place);
   const [historyTitle, history, citation] = placeHistory(id) || [];
-  const parent = find(place?.zone || place?.parentZone || place?.region || place?.surfaceParent || place?.mapParent);
+  const parent = find(place?.zone || place?.parentZone || place?.region || place?.surfaceParent || place?.mapParent || hub?.parentZone || instance?.parentZone || instance?.parentRegion);
   const cosmos = kind === 'moon' || inspector || (place?.world && place.world !== 'azeroth');
-  const placeType = kind === 'city' ? L('Capital') : kind === 'moon' ? T('Moon of Azeroth') : T(inspector?.kind || inspector?.category);
+  const placeType = kind === 'city' ? L('Capital')
+    : kind === 'moon' ? T('Moon of Azeroth')
+    : instance ? L(instance.kind === 'raid' ? 'Raid' : 'Dungeon')
+    : T(inspector?.kind || inspector?.category);
   const relatedEntries = new Map();
   const addRoute = route => {
     const related = socialDestination(route);
     if (route === related.hash && socialPath(entry) !== socialPath(related)) relatedEntries.set(socialPath(related), related);
   };
-  const addPlace = item => {
-    if (!item || item.id === id) return;
+  const routeForPlace = item => {
+    if (!item || item.id === id) return null;
     const type = item.id === 'azeroth' ? 'world' : !item.region ? 'region' : item.kind === 'capital' ? 'city' : 'zone';
     const route = atlasPath(type, item.id, edition, expansion);
-    if (type === 'world' || route !== atlasPath('world', undefined, edition, expansion)) addRoute(route);
+    if (type !== 'world' && route === atlasPath('world', undefined, edition, expansion)) return null;
+    const dest = socialDestination(route);
+    return route === dest.hash ? dest : null;
+  };
+  const addPlace = item => {
+    const dest = routeForPlace(item);
+    if (dest && socialPath(entry) !== socialPath(dest)) relatedEntries.set(socialPath(dest), dest);
   };
 
   if (parent) addPlace(parent);
@@ -174,6 +265,47 @@ export function locationLore(entry, locale = getLocale()) {
   const lead = variant?.lead || inspector?.description || story.lead || (kind === 'moon' ? entry.description : '');
   const context = parent?.name || inspector?.realm || inspector?.context || (kind === 'moon' ? 'Azeroth' : place && (cosmos ? 'Great Dark Beyond' : 'Azeroth'));
   const rawLandmarks = place?.landmarks || place?.hubs || [];
+
+  let instanceMeta = null;
+  let bosses = [];
+  if (instance) {
+    const instExpansion = expansionById.get(instance.expansion);
+    const floorNames = new Map((instance.floors || []).map(f => [f.floor, f.name]));
+    const entrancePlace = find(hub?.parentZone) || find(instance.parentZone) || find(instance.parentRegion);
+    const entranceDest = routeForPlace(entrancePlace);
+    const entranceName = entrancePlace?.name || hub?.name || parent?.name || '';
+    instanceMeta = {
+      id: instance.id,
+      kind: instance.kind,
+      kindLabel: L(instance.kind === 'raid' ? 'Raid' : 'Dungeon'),
+      expansion: instance.expansion,
+      expansionName: T(instExpansion?.name || entry.expansionName),
+      floorCount: (instance.floors || []).length || 1,
+      bossCount: (instance.bosses || []).length,
+      entrance: entranceName ? {
+        name: T(entranceName),
+        href: entranceDest ? localizePath(socialPath(entranceDest), locale) : null,
+        hash: entranceDest ? entranceDest.hash : null,
+      } : null,
+    };
+    bosses = (instance.bosses || []).map(boss => {
+      const floorNumber = boss.floor || 1;
+      const rawFloorName = floorNames.get(floorNumber) || '';
+      const floorBadge = rawFloorName && rawFloorName.toLowerCase() !== String(instance.name || '').toLowerCase()
+        ? `${L('Floor')} ${floorNumber} · ${T(rawFloorName)}`
+        : `${L('Floor')} ${floorNumber}`;
+      const localizedName = (locale && locale !== 'en' && boss.names?.[locale]) || T(boss.name);
+      const rawSummary = (boss.summary || '').trim() || fallbackBossSummary(boss, instance, dossier, rawFloorName);
+      return {
+        id: boss.id,
+        name: localizedName,
+        floor: floorNumber,
+        floorBadge,
+        summary: T(rawSummary),
+      };
+    });
+  }
+
   return {
     id,
     title: T(entry.title),
@@ -183,6 +315,8 @@ export function locationLore(entry, locale = getLocale()) {
     historyTitle: T(historyTitle),
     history: T(history),
     context: T(context),
+    instanceMeta,
+    bosses,
     facts: [
       (placeType || (kind !== 'region' && place?.subtitle)) && [L('Location'), placeType || T(place.subtitle)],
       (inspector?.encounter || place?.encounterEra) && [L('Story era'), T(inspector?.encounter || place.encounterEra)],
@@ -258,14 +392,41 @@ export function locationKeywords(entry, locale = getLocale()) {
   return [...new Set(keywords.map(term => tr(term, locale)))];
 }
 
+export function renderInstanceMetaStrip(instanceMeta, locale = getLocale()) {
+  if (!instanceMeta) return '';
+  const L = (text, alt) => labelFor(text, locale, alt);
+  const entranceHtml = instanceMeta.entrance
+    ? instanceMeta.entrance.href
+      ? `<a href="${escape(instanceMeta.entrance.href)}" data-atlas-route="${escape(instanceMeta.entrance.hash)}">${escape(instanceMeta.entrance.name)}</a>`
+      : escape(instanceMeta.entrance.name)
+    : '';
+  return `<section class="instance-meta-strip" aria-label="${escape(L('Instance overview'))}" data-instance-kind="${escape(instanceMeta.kind)}">
+      <span class="instance-meta-badge instance-meta-badge--${escape(instanceMeta.kind)}">${escape(instanceMeta.kindLabel)}</span>
+      ${instanceMeta.expansionName ? `<span class="instance-meta-item"><strong>${escape(L('Expansion'))}</strong> ${escape(instanceMeta.expansionName)}</span>` : ''}
+      <span class="instance-meta-item"><strong>${escape(L('Floors'))}</strong> ${escape(String(instanceMeta.floorCount))}</span>
+      <span class="instance-meta-item"><strong>${escape(L('Bosses'))}</strong> ${escape(String(instanceMeta.bossCount))}</span>
+      ${entranceHtml ? `<span class="instance-meta-item"><strong>${escape(L('Entrance'))}</strong> ${entranceHtml}</span>` : ''}
+    </section>`;
+}
+
+export function renderBossRoster(bosses, locale = getLocale()) {
+  if (!Array.isArray(bosses) || !bosses.length) return '';
+  const L = (text, alt) => labelFor(text, locale, alt);
+  const heading = L('Bosses & Encounters');
+  return `<section class="lore-boss-roster" aria-label="${escape(heading)}"><h3>${escape(heading)}</h3><ol class="lore-boss-list">${bosses.map(boss =>
+    `<li class="lore-boss-card" data-boss-id="${escape(String(boss.id))}" data-boss-floor="${escape(String(boss.floor))}" tabindex="-1"><div class="lore-boss-card-head"><span class="lore-boss-floor-badge">${escape(boss.floorBadge)}</span><strong class="lore-boss-name">${escape(boss.name)}</strong></div>${boss.summary ? `<p class="lore-boss-summary">${escape(boss.summary)}</p>` : ''}</li>`).join('')}</ol></section>`;
+}
+
 export function renderLocationLore(lore, locale = getLocale()) {
-  const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references } = lore;
+  const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references, instanceMeta, bosses = [] } = lore;
   const L = (text, alt) => labelFor(text, locale, alt);
   return `
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
+    ${renderInstanceMetaStrip(instanceMeta, locale)}
     ${sections.length
       ? sections.map(section => `<section class="lore-dossier-section"><h3>${escape(section.heading)}</h3>${section.paragraphs.map(p => `<p>${escape(p)}</p>`).join('')}</section>`).join('')
       : history ? `<section><h3>${escape(historyTitle)}</h3><p>${escape(history)}</p></section>` : ''}
+    ${renderBossRoster(bosses, locale)}
     ${note ? `<p>${escape(note)}</p>` : ''}
     <dl class="location-lore-facts">${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     ${chartNote ? `<p>${escape(chartNote)}</p>` : ''}
@@ -291,12 +452,19 @@ export function createLocationLoreDialog(dialog) {
   let entry;
   let lore;
 
-  if (videos || music) {
-    dialog.addEventListener('close', () => {
-      if (music) resetZoneMusic(music);
-      if (videos) resetVideoFacades(videos);
+  function clearBossFocus() {
+    const focused = article?.querySelectorAll?.('.lore-boss-card.is-focused, .lore-boss-card[data-boss-focused]');
+    focused?.forEach(node => {
+      node.classList?.remove('is-focused');
+      if (node.dataset) delete node.dataset.bossFocused;
     });
   }
+
+  dialog.addEventListener('close', () => {
+    clearBossFocus();
+    if (music) resetZoneMusic(music);
+    if (videos) resetVideoFacades(videos);
+  });
   dialog.addEventListener('click', event => {
     const musicToggle = event.target.closest('.lore-music-toggle');
     if (musicToggle) {
@@ -321,13 +489,27 @@ export function createLocationLoreDialog(dialog) {
     article.innerHTML = renderLocationLore(lore, locale);
   }
 
-  function open() {
+  function open({ preserveScroll = false } = {}) {
     if (music) renderPlaceMusic(music, lore.id, entry?.edition, entry?.expansion);
     if (videos) renderPlaceVideos(videos, lore.id);
-    renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
-    dialog.showModal();
-    dialog.scrollTop = 0;
+    if (books) renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
+    if (!dialog.open) dialog.showModal();
+    if (!preserveScroll) dialog.scrollTop = 0;
   }
 
-  return { update, open };
+  function focusBoss(bossId, { openDialog = true } = {}) {
+    if (bossId == null || !article) return null;
+    if (openDialog && !dialog.open) open({ preserveScroll: true });
+    clearBossFocus();
+    const safeId = String(bossId).replace(/["\\]/g, '\\$&');
+    const card = article.querySelector(`[data-boss-id="${safeId}"]`);
+    if (!card) return null;
+    card.classList?.add('is-focused');
+    if (card.dataset) card.dataset.bossFocused = 'true';
+    card.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    card.focus?.({ preventScroll: true });
+    return card;
+  }
+
+  return { update, open, focusBoss };
 }

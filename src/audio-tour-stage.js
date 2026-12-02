@@ -258,6 +258,138 @@ export const tourPresentation = {
     glow: "rgba(245, 158, 11, 0.52)",
     epilogue: "Forged through ash, exile, and centuries of stubborn pride, the three dwarven clans stand united once more beneath the glowing anvil of Ironforge.",
   },
+
+  // ── Raid Lore Tours ──
+  'raid-molten-core': {
+    accent: '#ff6b2c',
+    glow: 'rgba(255, 107, 44, 0.52)',
+    epilogue: "Though Ragnaros was hurled back into the Elemental Plane, the molten heart of Blackrock Mountain still smolders beneath the dwarven halls.",
+  },
+  'raid-blackwing-lair': {
+    accent: '#ef4444',
+    glow: 'rgba(239, 68, 68, 0.50)',
+    epilogue: "With Nefarian’s head raised high over Stormwind and Orgrimmar, the black flight’s cruel laboratory fell silent at the spire’s crown.",
+  },
+  'raid-temple-of-ahnqiraj': {
+    accent: '#d4a259',
+    glow: 'rgba(212, 162, 89, 0.50)',
+    epilogue: "Beneath the silent sandstone obelisks of Silithus, the shattered eye of C’Thun proved that older terrors still dream beneath Azeroth’s crust.",
+  },
+  'raid-karazhan': {
+    accent: '#a78bfa',
+    glow: 'rgba(167, 139, 250, 0.52)',
+    epilogue: "From ghostly ballrooms to the fractured stars of Netherspace, Medivh’s ivory tower still hums atop Deadwind Pass’s tangled ley lines.",
+  },
+  'raid-black-temple': {
+    accent: '#4ade80',
+    glow: 'rgba(74, 222, 128, 0.52)',
+    epilogue: "With Illidan fallen atop Karabor’s summit, Outland breathed free at last, though the Betrayer’s warning about the Legion would prove prophetic.",
+  },
+  'raid-sunwell-plateau': {
+    accent: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.54)',
+    epilogue: "Reborn through Anveena’s sacrifice and M’uru’s radiant heart, the Sunwell shone once more as a beacon of Light and arcane grace for Quel’Thalas.",
+  },
+  'raid-naxxramas': {
+    accent: '#34d399',
+    glow: 'rgba(52, 211, 153, 0.50)',
+    epilogue: "Silencing Kel’Thuzad’s floating necropolis above Dragonblight broke the Scourge’s northern vanguard and cleared the road to Icecrown.",
+  },
+  'raid-ulduar': {
+    accent: '#60a5fa',
+    glow: 'rgba(96, 165, 250, 0.52)',
+    epilogue: "By freeing the Keepers, silencing Yogg-Saron, and moving Algalon to mercy, mortals proved Azeroth worthy of its own unscripted fate.",
+  },
+  'raid-icecrown-citadel': {
+    accent: '#7ad7ff',
+    glow: 'rgba(122, 215, 255, 0.54)',
+    epilogue: "When Frostmourne shattered atop the Frozen Throne, Arthas passed into quiet shadow while Bolvar bore the crown so the dead would stay bound.",
+  },
+  'raid-firelands': {
+    accent: '#ff7b3a',
+    glow: 'rgba(255, 123, 58, 0.54)',
+    epilogue: "Slain at last inside Sulfuron Keep upon his own native plane, the ancient Firelord’s reign ended while Mount Hyjal’s boughs healed green again.",
+  },
+  'raid-dragon-soul': {
+    accent: '#f97316',
+    glow: 'rgba(249, 115, 22, 0.54)',
+    epilogue: "As Deathwing dissolved into golden motes above the Maelstrom, the Dragon Aspects laid down their ancient charge to dawn the Age of Mortals.",
+  },
+  'raid-throne-of-thunder': {
+    accent: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.52)',
+    epilogue: "With the Thunder King cast down and Highkeeper Ra-den freed from despair, the storm clouds parted above Pandaria’s ancient sea.",
+  },
+  'raid-siege-of-orgrimmar': {
+    accent: '#dc2626',
+    glow: 'rgba(220, 38, 38, 0.52)',
+    epilogue: "Inside the shattered Underhold, Garrosh’s True Horde crumbled as Alliance and Horde chose an uneasy peace over endless ruin.",
+  },
+  'raid-blackrock-foundry': {
+    accent: '#f59e0b',
+    glow: 'rgba(245, 158, 11, 0.52)',
+    epilogue: "When Warlord Blackhand fell inside his roaring Crucible, the smoking iron engine of the Iron Horde broke apart across Gorgrond.",
+  },
+  'raid-hellfire-citadel': {
+    accent: '#4ade80',
+    glow: 'rgba(74, 222, 128, 0.54)',
+    epilogue: "Archimonde fell before the Black Gate of Tanaan, yet his final act hurled Gul’dan across worlds straight toward Azeroth’s shores.",
+  },
+  'raid-the-nighthold': {
+    accent: '#c084fc',
+    glow: 'rgba(192, 132, 252, 0.54)',
+    epilogue: "With Elisande humbled and Gul’dan reduced to ash by a reborn Illidan, Suramar stepped out from ten thousand years of twilight into dawn.",
+  },
+  'raid-tomb-of-sargeras': {
+    accent: '#22c55e',
+    glow: 'rgba(34, 197, 94, 0.52)',
+    epilogue: "Kil’jaeden perished above the clouds of Argus, yet Illidan tore the sky wide open to bring the final war straight to the Legion’s homeworld.",
+  },
+  'raid-antorus': {
+    accent: '#86efac',
+    glow: 'rgba(134, 239, 172, 0.52)',
+    epilogue: "At the Seat of the Pantheon, the Burning Crusade ended forever, leaving Illidan as Sargeras’s eternal jailer and a giant blade buried in Silithus.",
+  },
+  'raid-the-eternal-palace': {
+    accent: '#2dd4bf',
+    glow: 'rgba(45, 212, 191, 0.54)',
+    epilogue: "Queen Azshara fell atop Nazjatar’s sunken seal, yet her triumphant gambit snapped the final chains binding N’Zoth beneath the waves.",
+  },
+  'raid-nyalotha': {
+    accent: '#e879f9',
+    glow: 'rgba(232, 121, 249, 0.54)',
+    epilogue: "Pierced by the radiant beam of the Forge of Origination, N’Zoth and his Waking City dissolved into light, ending the Black Empire’s dream.",
+  },
+  'raid-castle-nathria': {
+    accent: '#f43f5e',
+    glow: 'rgba(244, 63, 94, 0.54)',
+    epilogue: "Sealed within his own sentient runeblade Remornia, Sire Denathrius yielded Revendreth’s gothic spires while his dreadlords plotted in the dark.",
+  },
+  'raid-sepulcher': {
+    accent: '#fde047',
+    glow: 'rgba(253, 224, 71, 0.50)',
+    epilogue: "Freed from Kingsmourne’s chains, Anduin stood beside Azeroth’s heroes as Zovaal crumbled with a chilling warning about a divided cosmos.",
+  },
+  'raid-amirdrassil': {
+    accent: '#34d399',
+    glow: 'rgba(52, 211, 153, 0.54)',
+    epilogue: "With Fyrakk defeated and Azeroth’s blessing bestowed upon the Aspects, Amirdrassil bloomed into the waking world as a sanctuary of renewal.",
+  },
+  'raid-nerub-ar-palace': {
+    accent: '#a855f7',
+    glow: 'rgba(168, 85, 247, 0.54)',
+    epilogue: "Abandoned by Xal’atath at the Crown of Shadows, Queen Ansurek fell as the Severed Threads reclaimed Azj-Kahet’s woven future.",
+  },
+  'raid-the-voidspire': {
+    accent: '#c084fc',
+    glow: 'rgba(192, 132, 252, 0.56)',
+    epilogue: "High atop the Crown of the Cosmos, heroes shattered the Voidspire’s dark focus, only to race home as Xal’atath’s shadow swept toward Quel’Danas.",
+  },
+  'raid-march-on-queldanas': {
+    accent: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.56)',
+    epilogue: "With L’ura’s eclipse broken and the reunited elven nations standing guard over a radiant Sunwell, Azeroth turned north toward the Last Titan.",
+  },
 };
 
 export function presentationForTour(tourId) {
@@ -318,6 +450,32 @@ export const tourFallbackArt = {
   "cosmic-void": { src: "/src/audio-tours/titles/chronicle-cosmic-void.webp", title: "The Cosmic Void", credit: "WoWCosmos Original Art", kind: "concept" },
   "old-gods-black-empire": { src: "/src/audio-tours/titles/chronicle-old-gods-black-empire.webp", title: "The Black Empire of the Old Gods", credit: "WoWCosmos Original Art", kind: "concept" },
   "war-of-the-three-hammers": { src: "/src/audio-tours/titles/chronicle-war-of-the-three-hammers.webp", title: "The War of the Three Hammers", credit: "WoWCosmos Original Art", kind: "concept" },
+  'raid-molten-core': { src: '/src/audio-tours/titles/raid-molten-core.webp', title: "Molten Core", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-blackwing-lair': { src: '/src/audio-tours/titles/raid-blackwing-lair.webp', title: "Blackwing Lair", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-temple-of-ahnqiraj': { src: '/src/audio-tours/titles/raid-temple-of-ahnqiraj.webp', title: "Temple of Ahn’Qiraj", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-karazhan': { src: '/src/audio-tours/titles/raid-karazhan.webp', title: "Karazhan", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-black-temple': { src: '/src/audio-tours/titles/raid-black-temple.webp', title: "Black Temple", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-sunwell-plateau': { src: '/src/audio-tours/titles/raid-sunwell-plateau.webp', title: "Sunwell Plateau", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-naxxramas': { src: '/src/audio-tours/titles/raid-naxxramas.webp', title: "Naxxramas", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-ulduar': { src: '/src/audio-tours/titles/raid-ulduar.webp', title: "Ulduar", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-icecrown-citadel': { src: '/src/audio-tours/titles/raid-icecrown-citadel.webp', title: "Icecrown Citadel", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-firelands': { src: '/src/audio-tours/titles/raid-firelands.webp', title: "Firelands", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-dragon-soul': { src: '/src/audio-tours/titles/raid-dragon-soul.webp', title: "Dragon Soul", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-throne-of-thunder': { src: '/src/audio-tours/titles/raid-throne-of-thunder.webp', title: "Throne of Thunder", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-siege-of-orgrimmar': { src: '/src/audio-tours/titles/raid-siege-of-orgrimmar.webp', title: "Siege of Orgrimmar", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-blackrock-foundry': { src: '/src/audio-tours/titles/raid-blackrock-foundry.webp', title: "Blackrock Foundry", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-hellfire-citadel': { src: '/src/audio-tours/titles/raid-hellfire-citadel.webp', title: "Hellfire Citadel", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-the-nighthold': { src: '/src/audio-tours/titles/raid-the-nighthold.webp', title: "The Nighthold", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-tomb-of-sargeras': { src: '/src/audio-tours/titles/raid-tomb-of-sargeras.webp', title: "Tomb of Sargeras", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-antorus': { src: '/src/audio-tours/titles/raid-antorus.webp', title: "Antorus, the Burning Throne", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-the-eternal-palace': { src: '/src/audio-tours/titles/raid-the-eternal-palace.webp', title: "The Eternal Palace", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-nyalotha': { src: '/src/audio-tours/titles/raid-nyalotha.webp', title: "Ny’alotha, the Waking City", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-castle-nathria': { src: '/src/audio-tours/titles/raid-castle-nathria.webp', title: "Castle Nathria", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-sepulcher': { src: '/src/audio-tours/titles/raid-sepulcher.webp', title: "Sepulcher of the First Ones", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-amirdrassil': { src: '/src/audio-tours/titles/raid-amirdrassil.webp', title: "Amirdrassil, the Dream’s Hope", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-nerub-ar-palace': { src: '/src/audio-tours/titles/raid-nerub-ar-palace.webp', title: "Nerub-ar Palace", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-the-voidspire': { src: '/src/audio-tours/titles/raid-the-voidspire.webp', title: "The Voidspire", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-march-on-queldanas': { src: '/src/audio-tours/titles/raid-march-on-queldanas.webp', title: "March on Quel’Danas", credit: 'WoWCosmos Original Art', kind: 'concept' },
 };
 
 const ARTHAS_PRE_FALL_STOPS = new Set([
@@ -350,6 +508,32 @@ const PRE_SHADOWLANDS_BFA_STOPS = new Set(['teldrassil-burning', 'teldrassil-and
 
 const topicArtworkCues = [
   // ── Tier 1: Specific Raid Bosses, Villains, Artifacts & Iconic Moments ─
+  { pattern: /\b(Majordomo Executus|Lucifron|Magmadar|Baron Geddon|Golemagg|Sulfuron Harbinger)\b/i, src: '/src/audio-tours/art/ragnaros.webp', title: 'Ragnaros & the Molten Core', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Vaelastrasz|Razorgore|Chromaggus|Lord Victor Nefarius)\b/i, src: '/src/audio-tours/art/nefarian.webp', title: 'Blackwing Lair', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Twin Emperors|Vek’lor|Vek’nilash|Prophet Skeram|Princess Huhuran|Ouro)\b/i, src: '/src/audio-tours/art/cthun.webp', title: 'Temple of Ahn’Qiraj', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Attumen|Moroes|Opera Hall|Shade of Aran|Netherspite|Gamesman’s Hall)\b/i, src: '/src/audio-tours/art/karazhan.webp', title: 'Karazhan', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Naj’entus|Supremus|Shade of Akama|Teron Gorefiend|Reliquary of Souls|Mother Shahraz|Illidari Council)\b/i, src: '/src/home-tour-illidan.webp', title: 'The Black Temple', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  { pattern: /\b(Brutallus|Felmyst|Eredar Twins|Sacrolash|Alythess|M’uru|Entropius|Anveena)\b/i, src: '/src/audio-tours/art/kiljaeden.webp', title: 'Sunwell Plateau', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Anub’Rekhan|Faerlina|Maexxna|Heigan|Loatheb|Patchwerk|Thaddius|Sapphiron)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Naxxramas', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Flame Leviathan|XT-002|Kologarn|Hodir|Thorim|Freya|Mimiron|General Vezax)\b/i, src: '/src/audio-tours/art/ulduar.webp', title: 'Keepers of Ulduar', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Lord Marrowgar|Lady Deathwhisper|Deathbringer Saurfang|Professor Putricide|Festergut|Rotface|Blood-Queen Lana’thel|Lana’thel|Valithria)\b/i, src: '/src/audio-tours/art/icecrown-citadel.webp', title: 'Icecrown Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Beth’tilac|Lord Rhyolith|Alysrazor|Shannox|Baleroc|Majordomo Staghelm|Fandral Staghelm|Sulfuron Keep)\b/i, src: '/src/audio-tours/art/ragnaros.webp', title: 'The Firelands', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Morchok|Warlord Zon’ozz|Yor’sahj|Hagara|Warmaster Blackhorn|Spine of Deathwing|Madness of Deathwing)\b/i, src: '/src/audio-tours/art/deathwing.webp', title: 'Dragon Soul', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Jin’rokh|Horridon|Tortos|Megaera|Ji-Kun|Durumu|Primordius|Dark Animus|Iron Qon|Twin Empyreans|Ra-den)\b/i, src: '/src/audio-tours/art/lei-shen.webp', title: 'Throne of Thunder', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Immerseus|Norushen|Sha of Pride|Galakras|General Nazgrim|Malkorok|Siegecrafter|Paragons of the Klaxxi)\b/i, src: '/src/audio-tours/art/garrosh-hellscream.webp', title: 'Siege of Orgrimmar', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Oregorger|Hans’gar|Franzok|Beastlord Darmac|Operator Thogar|Iron Maidens|Blast Furnace|Kromog)\b/i, src: '/src/audio-tours/art/blackhand.webp', title: 'Blackrock Foundry', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Kormrok|Shadow-Lord Iskar|Socrethar|Fel Lord Zakuun|Xhul’horac|Tyrant Velhari|Hellfire Citadel)\b/i, src: '/src/audio-tours/art/archimonde.webp', title: 'Hellfire Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Skorpyron|Chronomatic Anomaly|Trilliax|Spellblade Aluriel|Krosus|High Botanist Tel’arn|Star Augur Etraeus)\b/i, src: '/src/audio-tours/art/elisande.webp', title: 'The Nighthold', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Goroth|Demonic Inquisition|Harjatan|Mistress Sassz’ine|Sisters of the Moon|Desolate Host|Maiden of Vigilance|Fallen Avatar)\b/i, src: '/src/audio-tours/art/tomb-of-sargeras.webp', title: 'Tomb of Sargeras', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Garothi Worldbreaker|Felhounds of Sargeras|Portal Keeper Hasabel|Imonar|Kin’garoth|Coven of Shivarra|Varimathras|Aggramar)\b/i, src: '/src/audio-tours/art/argus-the-unmaker.webp', title: 'Antorus, the Burning Throne', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Commander Sivara|Blackwater Behemoth|Radiance of Azshara|Lady Ashvane|Priscilla Ashvane|Orgozoa|Queen’s Court|Za’qul)\b/i, src: '/src/audio-tours/art/queen-azshara.webp', title: 'The Eternal Palace', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Maut|Prophet Skitra|Dark Inquisitor Xanesh|Shad’har|Drest’agath|Il’gynoth|Vexiona|Carapace of N’Zoth)\b/i, src: '/src/audio-tours/art/nzoth.webp', title: 'Ny’alotha, the Waking City', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Shriekwing|Huntsman Altimor|Hungering Destroyer|Artificer Xy’mox|Lady Inerva|Council of Blood|Sludgefist|Stone Legion Generals|Remornia)\b/i, src: '/src/audio-tours/art/sire-denathrius.webp', title: 'Castle Nathria', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Vigilant Guardian|Skolex|Dausegne|Prototype Pantheon|Lihuvim|Halondrus|Lords of Dread|Rygelon|Sepulcher)\b/i, src: '/src/audio-tours/art/zovaal.webp', title: 'Sepulcher of the First Ones', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Gnarlroot|Igira|Volcoross|Council of Dreams|Larodar|Nymue|Smolderon|Tindral Sageswift|Fyr’alath)\b/i, src: '/src/audio-tours/art/fyrakk.webp', title: 'Amirdrassil, the Dream’s Hope', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Ulgrax|Bloodbound Horror|Sikran|Rasha’nan|Broodtwister Ovi’nax|Ky’veza|Silken Court|Anub’arash|Takazj)\b/i, src: '/src/audio-tours/art/queen-ansurek.webp', title: 'Nerub-ar Palace', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Imperator Averzian|Vorasius|Salhadaar|Vaelgor|Ezzorak|Lightblinded Vanguard|Crown of the Cosmos|Voidspire)\b/i, src: '/src/audio-tours/art/xalatath.webp', title: 'The Voidspire', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Belo’ren|Midnight Falls|L’ura|March on Quel’Danas)\b/i, src: '/src/audio-tours/art/alleria-windrunner.webp', title: 'March on Quel’Danas', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Edwin VanCleef|VanCleef|Defias)\b/i, src: '/src/audio-tours/art/edwin-vancleef.webp', title: 'Edwin VanCleef', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Onyxia|Katrana Prestor)\b/i, src: '/src/audio-tours/art/onyxia.webp', title: 'Onyxia the Broodmother', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ragnaros|Firelord|Molten Core)\b/i, src: '/src/audio-tours/art/ragnaros.webp', title: 'Ragnaros the Firelord', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -777,6 +961,110 @@ export const tourRecommendedBooks = {
     { id: "exploring-azeroth-eastern-kingdoms", title: "Exploring Azeroth: The Eastern Kingdoms" },
     { id: "the-shattering", title: "The Shattering: Prelude to Cataclysm" },
   ],
+  'raid-molten-core': [
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+    { id: "exploring-azeroth-eastern-kingdoms", title: "Exploring Azeroth: The Eastern Kingdoms" },
+  ],
+  'raid-blackwing-lair': [
+    { id: "day-of-the-dragon", title: "Day of the Dragon" },
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+  ],
+  'raid-temple-of-ahnqiraj': [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+  ],
+  'raid-karazhan': [
+    { id: "the-last-guardian", title: "The Last Guardian" },
+    { id: "chronicle-volume-2", title: "World of Warcraft: Chronicle Volume 2" },
+  ],
+  'raid-black-temple': [
+    { id: "illidan", title: "Illidan" },
+    { id: "beyond-the-dark-portal", title: "Beyond the Dark Portal" },
+  ],
+  'raid-sunwell-plateau': [
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+    { id: "illidan", title: "Illidan" },
+  ],
+  'raid-naxxramas': [
+    { id: "arthas-rise-of-the-lich-king", title: "Arthas: Rise of the Lich King" },
+    { id: "ashbringer", title: "Ashbringer" },
+  ],
+  'raid-ulduar': [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "exploring-azeroth-northrend", title: "Exploring Azeroth: Northrend" },
+  ],
+  'raid-icecrown-citadel': [
+    { id: "arthas-rise-of-the-lich-king", title: "Arthas: Rise of the Lich King" },
+    { id: "exploring-azeroth-northrend", title: "Exploring Azeroth: Northrend" },
+  ],
+  'raid-firelands': [
+    { id: "the-shattering", title: "The Shattering: Prelude to Cataclysm" },
+    { id: "stormrage", title: "Stormrage" },
+  ],
+  'raid-dragon-soul': [
+    { id: "thrall-twilight-of-the-aspects", title: "Thrall: Twilight of the Aspects" },
+    { id: "dawn-of-the-aspects", title: "Dawn of the Aspects" },
+  ],
+  'raid-throne-of-thunder': [
+    { id: "exploring-azeroth-pandaria", title: "Exploring Azeroth: Pandaria" },
+    { id: "chronicle-volume-4", title: "World of Warcraft: Chronicle Volume 4" },
+  ],
+  'raid-siege-of-orgrimmar': [
+    { id: "war-crimes", title: "War Crimes" },
+    { id: "jaina-proudmoore-tides-of-war", title: "Jaina Proudmoore: Tides of War" },
+  ],
+  'raid-blackrock-foundry': [
+    { id: "rise-of-the-horde", title: "Rise of the Horde" },
+    { id: "chronicle-volume-4", title: "World of Warcraft: Chronicle Volume 4" },
+  ],
+  'raid-hellfire-citadel': [
+    { id: "rise-of-the-horde", title: "Rise of the Horde" },
+    { id: "illidan", title: "Illidan" },
+  ],
+  'raid-the-nighthold': [
+    { id: "the-well-of-eternity", title: "The Well of Eternity" },
+    { id: "chronicle-volume-4", title: "World of Warcraft: Chronicle Volume 4" },
+  ],
+  'raid-tomb-of-sargeras': [
+    { id: "the-last-guardian", title: "The Last Guardian" },
+    { id: "illidan", title: "Illidan" },
+  ],
+  'raid-antorus': [
+    { id: "illidan", title: "Illidan" },
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+  ],
+  'raid-the-eternal-palace': [
+    { id: "the-well-of-eternity", title: "The Well of Eternity" },
+    { id: "the-sundering", title: "The Sundering" },
+  ],
+  'raid-nyalotha': [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "shadows-rising", title: "Shadows Rising" },
+  ],
+  'raid-castle-nathria': [
+    { id: "grimoire-of-the-shadowlands-and-beyond", title: "Grimoire of the Shadowlands" },
+    { id: "sylvanas", title: "Sylvanas" },
+  ],
+  'raid-sepulcher': [
+    { id: "sylvanas", title: "Sylvanas" },
+    { id: "grimoire-of-the-shadowlands-and-beyond", title: "Grimoire of the Shadowlands" },
+  ],
+  'raid-amirdrassil': [
+    { id: "war-of-the-scaleborn", title: "War of the Scaleborn" },
+    { id: "the-dragonflight-codex", title: "The Dragonflight Codex" },
+  ],
+  'raid-nerub-ar-palace': [
+    { id: "crossroads-the-war-within-anthology", title: "Crossroads: The War Within" },
+    { id: "the-voices-within", title: "The Voices Within" },
+  ],
+  'raid-the-voidspire': [
+    { id: "blood-ties", title: "Blood Ties" },
+    { id: "the-voices-within", title: "The Voices Within" },
+  ],
+  'raid-march-on-queldanas': [
+    { id: "blood-ties", title: "Blood Ties" },
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+  ],
 };
 
 export function recommendedBooksForTour(tourId, locale = getLocale()) {
@@ -1163,7 +1451,9 @@ export function createAudioTourStage(container) {
       ? tr('Expansion Story', locale)
       : tour.category === 'character-saga'
         ? tr('Character Saga', locale)
-        : tr('World Chronicle', locale);
+        : tour.category === 'raid-chronicle'
+          ? tr('Raid Lore Tour', locale)
+          : tr('World Chronicle', locale);
 
     titleCard.style.setProperty('--tour-accent', pres.accent || '#efc98e');
     titleCard.style.setProperty('--tour-glow', pres.glow || 'rgba(239, 201, 142, 0.45)');
@@ -1241,7 +1531,9 @@ export function createAudioTourStage(container) {
       ? tr('Expansion Story', locale)
       : tour.category === 'character-saga'
         ? tr('Character Saga', locale)
-        : tr('World Chronicle', locale);
+        : tour.category === 'raid-chronicle'
+          ? tr('Raid Lore Tour', locale)
+          : tr('World Chronicle', locale);
     const nextPicks = Array.isArray(options.nextPicks) ? options.nextPicks : [];
     const books = Array.isArray(options.books) ? options.books : [];
     const autoNextMs = Number(options.autoNextMs) || 0;

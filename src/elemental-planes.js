@@ -45,6 +45,7 @@ export const brackenhideHollow = {
   description: 'Decay spreads from the gnoll settlement into the Azure Span.',
   world: 'azeroth',
   mapParent: 'dragon-isles',
+  mapParentZone: 'the-azure-span',
   projection: 'plane',
   standaloneChart: true,
   reveal: true,
@@ -52,4 +53,113 @@ export const brackenhideHollow = {
   image: new URL('./brackenhide-hollow.webp', import.meta.url).href,
   art: 'https://wow.zamimg.com/images/wow/maps/enus/original/13991.jpg',
   source: 'https://worldofwarcraft.blizzard.com/en-us/news/23816413',
+};
+
+const firelandsEntrance = {
+  id: 'firelands-entrance',
+  name: 'Firelands · Sulfuron Spire',
+  destination: 'firelands',
+  zone: 'mount-hyjal',
+  anchor: [0.473, 0.780],
+  instanceKind: 'raid',
+};
+
+const moltenFrontEntrance = {
+  id: 'molten-front-entrance',
+  name: 'Molten Front · Sanctuary of Malorne',
+  destination: 'molten-front',
+  zone: 'mount-hyjal',
+  anchor: [0.275, 0.560],
+};
+
+const vortexPinnacleEntrance = {
+  id: 'vortex-pinnacle-entrance',
+  name: 'The Vortex Pinnacle',
+  destination: 'vortex-pinnacle',
+  zone: 'uldum',
+  anchor: [0.767, 0.844],
+  instanceKind: 'dungeon',
+};
+
+const throneFourWindsEntrance = {
+  id: 'throne-of-the-four-winds-entrance',
+  name: 'Throne of the Four Winds',
+  destination: 'throne-of-the-four-winds',
+  zone: 'uldum',
+  anchor: [0.384, 0.806],
+  instanceKind: 'raid',
+};
+
+const abyssalBreach = {
+  id: 'abyssal-breach-entrance',
+  name: 'Abyssal Breach · Throne of the Tides',
+  destination: 'throne-of-the-tides',
+  zone: 'abyssal-depths',
+  anchor: [0.70, 0.29],
+  instanceKind: 'dungeon',
+};
+
+const stonecoreEntrance = {
+  id: 'stonecore-entrance',
+  name: 'The Stonecore',
+  destination: 'the-stonecore',
+  anchor: [0.474, 0.521],
+  instanceKind: 'dungeon',
+  showInTitle: true,
+};
+
+export const elementalPlanePortalLinks = {
+  kalimdor: [
+    firelandsEntrance,
+    moltenFrontEntrance,
+    vortexPinnacleEntrance,
+    throneFourWindsEntrance,
+  ],
+  'mount-hyjal': [firelandsEntrance, moltenFrontEntrance],
+  firelands: [
+    { name: 'Return to Mount Hyjal', destination: 'mount-hyjal' },
+  ],
+  'firelands-raid': [
+    { name: 'The Anvil of Conflagration', destination: 'anvil-of-conflagration', zone: 'firelands-raid', anchor: [0.276, 0.235], showInTitle: true },
+    { name: 'Sulfuron Keep', destination: 'sulfuron-keep', zone: 'firelands-raid', anchor: [0.49, 0.14], showInTitle: true },
+    { name: 'Molten Front', destination: 'molten-front' },
+    { name: 'Return to Mount Hyjal', destination: 'mount-hyjal' },
+  ],
+  'anvil-of-conflagration': [
+    { name: 'Firelands Raid', destination: 'firelands-raid' },
+    { name: 'Sulfuron Keep', destination: 'sulfuron-keep' },
+    { name: 'Return to Mount Hyjal', destination: 'mount-hyjal' },
+  ],
+  'sulfuron-keep': [
+    { name: 'Firelands Raid', destination: 'firelands-raid' },
+    { name: 'The Anvil of Conflagration', destination: 'anvil-of-conflagration' },
+    { name: 'Return to Mount Hyjal', destination: 'mount-hyjal' },
+  ],
+  'molten-front': [
+    { name: 'Firelands Raid', destination: 'firelands-raid' },
+    { name: 'Return to Mount Hyjal', destination: 'mount-hyjal' },
+  ],
+  uldum: [vortexPinnacleEntrance, throneFourWindsEntrance],
+  'vortex-pinnacle': [
+    { name: 'Throne of the Four Winds', destination: 'throne-of-the-four-winds' },
+    { name: 'Return to Uldum', destination: 'uldum' },
+  ],
+  'throne-of-the-four-winds': [
+    { name: 'The Vortex Pinnacle', destination: 'vortex-pinnacle' },
+    { name: 'Return to Uldum', destination: 'uldum' },
+  ],
+  vashjir: [abyssalBreach],
+  'abyssal-depths': [abyssalBreach],
+  'throne-of-the-tides': [
+    { name: 'Throne of Neptulon', destination: 'throne-of-neptulon' },
+    { name: 'Return to Vashj’ir', destination: 'abyssal-depths' },
+  ],
+  'throne-of-neptulon': [
+    { name: 'Abyssal Halls', destination: 'throne-of-the-tides' },
+    { name: 'Return to Vashj’ir', destination: 'abyssal-depths' },
+  ],
+  deepholm: [stonecoreEntrance],
+  'the-stonecore': [
+    { name: 'Return to Deepholm', destination: 'deepholm' },
+  ],
 };

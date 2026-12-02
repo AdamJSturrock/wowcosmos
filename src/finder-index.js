@@ -7,6 +7,7 @@ import { skyRecords } from './worlds-sky-catalog.js';
 import { routes, stops } from './travel.js';
 import { routeKinds } from './geometry.js';
 import { portalDestination, portalLinksFor, worldPortalLinks } from './world-portals.js';
+import { instanceHubById, instanceHubs } from './instances.js';
 import { orderHallPortalLinks } from './legion-order-halls.js';
 import { telAbim } from './azeroth-islands.js';
 import { sightings } from './celestial-sightings-data.js';
@@ -16,10 +17,14 @@ const portalAreas = new Set([...Object.keys(worldPortalLinks), ...Object.keys(or
 const realmAliases = { 'throne-of-the-tides': 'Abyssal Maw', 'vortex-pinnacle': 'Skywall', 'zephras-isle': 'Skywall' };
 const distantWorldIds = new Set(distantWorldCatalog.map(world => world.id));
 // The ship on Argus also has a navigable zone with a different ID.
-const unlisted = new Set([...sightings.map(({ id }) => id), 'the-vindicaar']);
+const unlisted = new Set([...sightings.map(({ id }) => id), 'the-vindicaar', 'the-arcatraz', 'the-mechanar', 'the-botanica', 'the-eye']);
 
 const finderUi = {
   fr: {
+    'Dungeons & Raids': 'Donjons et raids',
+    Dungeon: 'Donjon',
+    Raid: 'Raid',
+    'Instance hub': 'Complexe d’instances',
     'World map': 'Carte du monde',
     'Cosmic map': 'Carte cosmique',
     'Atlas era': 'Époque de l’atlas',
@@ -40,6 +45,10 @@ const finderUi = {
     'Azeroth sky event': 'Événement céleste d’Azeroth',
   },
   es: {
+    'Dungeons & Raids': 'Mazmorras y bandas',
+    Dungeon: 'Mazmorra',
+    Raid: 'Banda',
+    'Instance hub': 'Complejo de instancias',
     'World map': 'Mapa del mundo',
     'Cosmic map': 'Mapa cósmico',
     'Atlas era': 'Época del atlas',
@@ -60,6 +69,10 @@ const finderUi = {
     'Azeroth sky event': 'Evento del cielo de Azeroth',
   },
   de: {
+    'Dungeons & Raids': 'Dungeons & Schlachtzüge',
+    Dungeon: 'Dungeon',
+    Raid: 'Schlachtzug',
+    'Instance hub': 'Instanzkomplex',
     'World map': 'Weltkarte',
     'Cosmic map': 'Kosmische Karte',
     'Atlas era': 'Atlas-Ära',
@@ -80,6 +93,10 @@ const finderUi = {
     'Azeroth sky event': 'Himmelsereignis von Azeroth',
   },
   it: {
+    'Dungeons & Raids': 'Spedizioni e incursioni',
+    Dungeon: 'Spedizione',
+    Raid: 'Incursione',
+    'Instance hub': 'Complesso di istanze',
     'World map': 'Mappa del mondo',
     'Cosmic map': 'Mappa cosmica',
     'Atlas era': 'Epoca dell’atlante',
@@ -109,7 +126,7 @@ function label(text, locale) {
 }
 
 export const finderCategories = [
-  ['all', 'All'], ['places', 'Places'], ['worlds', 'Worlds'], ['sky', 'Sky'], ['travel', 'Travel'],
+  ['all', 'All'], ['places', 'Places'], ['instances', 'Dungeons & Raids'], ['worlds', 'Worlds'], ['sky', 'Sky'], ['travel', 'Travel'],
 ];
 
 function normalize(text) {
@@ -141,22 +158,80 @@ export function createFinderIndex(sceneEntries = [], locale = getLocale()) {
     }
     const worlds = new Set(catalog.worlds);
     for (const region of catalog.regions) {
-      const { id, name, subtitle, world } = region;
+      const { id, name, subtitle, world, instanceKind, instanceBosses, instanceHubId, instanceNames } = region;
       if (unlisted.has(id) || !availableAtExpansion(era, id)) continue;
+      if (instanceKind) {
+        const kindWord = instanceKind === 'raid' ? 'Raid' : 'Dungeon';
+        const hub = instanceHubId ? instanceHubById.get(instanceHubId) : null;
+        const parentPlace = catalog.zoneById.get(region.mapParentZone) || catalog.regionById.get(region.mapParent);
+        const bossNamesEn = (instanceBosses || []).map(boss => boss.name).filter(Boolean);
+        const bossNamesLoc = locale && locale !== 'en'
+          ? (instanceBosses || []).map(boss => boss.names?.[locale]).filter(Boolean)
+          : [];
+        const rawAliases = [
+          kindWord,
+          realmAliases[id],
+          hub && !unlisted.has(hub.id) ? hub.name : null,
+          parentPlace?.name,
+          ...bossNamesEn,
+        ].filter(Boolean);
+        const localizedAliases = [
+          T(kindWord),
+          instanceNames?.[locale],
+          ...bossNamesLoc,
+        ].filter(Boolean);
+        const instSub = [kindWord, parentPlace?.name].filter(Boolean).join(' · ');
+        entries.push({
+          key: 'instance/' + id,
+          name: instanceNames?.[locale] || name,
+          category: 'instances',
+          subtitle: instSub,
+          localizedSubtitle: [T(kindWord), parentPlace?.name ? T(parentPlace.name) : ''].filter(Boolean).join(' · '),
+          aliases: rawAliases.join(' '),
+          rawAliases,
+          localizedAliases,
+          bossNames: [...bossNamesEn, ...bossNamesLoc],
+          path: path('region', id),
+          expansion,
+        });
+        continue;
+      }
       const category = worlds.has(id) || distantWorldIds.has(id) ||
         (['elemental-plane', 'skywall'].includes(world) && !region.surfaceParent) ? 'worlds' : 'places';
       entries.push({ key: 'region/' + id, name, category, subtitle, aliases: realmAliases[id], path: path('region', id), expansion });
     }
     for (const place of catalog.zones) {
-      const { id, name, region, zone, chartLabel } = place;
+      const { id, name, region, zone, chartLabel, instanceKind, instanceBosses, instanceNames } = place;
       if ([id, region, zone].some(part => unlisted.has(part)) || !availableAtExpansion(era, region)) continue;
       const kind = place.kind === 'capital' ? 'city' : 'zone';
       const placePath = path(kind, id);
       const subtitle = catalog.regionById.get(region)?.name;
       if (id === region) continue;
-      entries.push({
-        key: 'place/' + id, name, aliases: chartLabel, category: 'places', subtitle, path: placePath, expansion,
-      });
+      if (instanceKind) {
+        const kindWord = instanceKind === 'raid' ? 'Raid' : 'Dungeon';
+        const bossNamesEn = (instanceBosses || []).map(boss => boss.name).filter(Boolean);
+        const bossNamesLoc = locale && locale !== 'en'
+          ? (instanceBosses || []).map(boss => boss.names?.[locale]).filter(Boolean)
+          : [];
+        const rawAliases = [kindWord, chartLabel, subtitle, ...bossNamesEn].filter(Boolean);
+        entries.push({
+          key: 'instance/' + id,
+          name: instanceNames?.[locale] || name,
+          category: 'instances',
+          subtitle: [kindWord, subtitle].filter(Boolean).join(' · '),
+          localizedSubtitle: [T(kindWord), subtitle ? T(subtitle) : ''].filter(Boolean).join(' · '),
+          aliases: rawAliases.join(' '),
+          rawAliases,
+          localizedAliases: [T(kindWord), instanceNames?.[locale], ...bossNamesLoc].filter(Boolean),
+          bossNames: [...bossNamesEn, ...bossNamesLoc],
+          path: placePath,
+          expansion,
+        });
+      } else {
+        entries.push({
+          key: 'place/' + id, name, aliases: chartLabel, category: 'places', subtitle, path: placePath, expansion,
+        });
+      }
       const action = kind === 'city' ? 'landmark' : 'hub';
       for (const [index, marker] of (kind === 'city' ? place.landmarks || [] : place.hubs || []).entries()) {
         entries.push({
@@ -165,12 +240,36 @@ export function createFinderIndex(sceneEntries = [], locale = getLocale()) {
         });
       }
     }
+    for (const hub of instanceHubs) {
+      if (hub.id === 'hub-tempest-keep') continue;
+      const availableMembers = hub.members.filter(memberId =>
+        !unlisted.has(memberId) &&
+        (catalog.regionById.has(memberId) || catalog.zoneById.has(memberId)) &&
+        availableAtExpansion(era, memberId));
+      if (!availableMembers.length) continue;
+      const parentPlace = catalog.zoneById.get(hub.parentZone) || catalog.regionById.get(hub.parentRegion);
+      if (!parentPlace) continue;
+      const parentKind = catalog.regionById.has(parentPlace.id) ? 'region' : parentPlace.kind === 'capital' ? 'city' : 'zone';
+      entries.push({
+        key: 'instance-hub/' + hub.id,
+        name: hub.name,
+        category: 'instances',
+        subtitle: ['Instance hub', parentPlace.name].filter(Boolean).join(' · '),
+        localizedSubtitle: [T('Instance hub'), T(parentPlace.name)].filter(Boolean).join(' · '),
+        aliases: 'Instance hub ' + parentPlace.name,
+        path: path(parentKind, parentPlace.id),
+        expansion,
+        action: 'instance-hub',
+        id: hub.id,
+      });
+    }
     if (edition === 'retail') {
       const state = { edition, catalog, expansion: era };
       for (const area of portalAreas) {
         const from = catalog.regionById.get(area) || catalog.zoneById.get(area);
         if (!from || unlisted.has(area) || !availableAtExpansion(era, from.region || area)) continue;
         for (const link of portalLinksFor(state, area)) {
+          if (link.instanceKind || link.instanceHub) continue;
           const destination = portalDestination(state, link);
           if (!destination || unlisted.has(destination.id)) continue;
           entries.push({
@@ -231,12 +330,16 @@ export function createFinderIndex(sceneEntries = [], locale = getLocale()) {
       ...localizedAliases, entry.aliases, ...(entry.rawAliases || []),
       era && eraNames(era, locale), era && eraNames(era, 'en'),
     ].filter(Boolean).join(' ');
+    const normalizedBosses = entry.bossNames?.length
+      ? entry.bossNames.map(normalize).filter(Boolean)
+      : undefined;
     return {
       ...entry,
       name: localizedName,
       subtitle: localizedSubtitle,
       title,
       rawTitle: rawTitle !== title ? rawTitle : undefined,
+      normalizedBosses,
       eraLabel: era && T(era.name),
       text: normalize(terms),
     };
@@ -254,9 +357,22 @@ function matchScore(field, phrase, words) {
 export function findAtlasEntries(index, query, category, expansion) {
   const phrase = normalize(query);
   const words = phrase ? phrase.split(' ') : [];
-  const score = entry => entry.rawTitle
-    ? Math.min(matchScore(entry.title, phrase, words), matchScore(entry.rawTitle, phrase, words))
-    : matchScore(entry.title, phrase, words);
+  const bossScore = entry => {
+    if (!entry.normalizedBosses?.length || !phrase) return 3;
+    let best = 3;
+    for (const boss of entry.normalizedBosses) {
+      if (boss === phrase || boss === 'the ' + phrase) return 1.5;
+      if (boss.includes(phrase)) best = Math.min(best, 1.8);
+      else if (words.every(word => boss.includes(word))) best = Math.min(best, 2.2);
+    }
+    return best;
+  };
+  const score = entry => {
+    const titleScore = entry.rawTitle
+      ? Math.min(matchScore(entry.title, phrase, words), matchScore(entry.rawTitle, phrase, words))
+      : matchScore(entry.title, phrase, words);
+    return Math.min(titleScore, bossScore(entry));
+  };
   const eraOrder = entry => entry.expansion === expansion ? -2 : entry.expansion === 'midnight' ? -1 :
     entry.expansion ? eras.length - eras.findIndex(era => era.id === entry.expansion) : 0;
   const sorted = index.filter(entry =>

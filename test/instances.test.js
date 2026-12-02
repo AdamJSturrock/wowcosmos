@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import {
+  activeInstanceChart,
+  bossesForFloor,
+  dungeonInstances,
+  hubVisibleMembers,
+  instanceCatalog,
+  instanceFloorFor,
+  instanceHubs,
+  raidInstances,
+} from '../src/instances.js';
+import { catalogForExpansion, editions } from '../src/editions.js';
+import { availableAtExpansion, expansionById, foreverExpansion } from '../src/expansion-timeline.js';
+import { portalDestination, portalLinksFor } from '../src/world-portals.js';
+import { createFinderIndex, findAtlasEntries, finderCategories } from '../src/finder-index.js';
+
+const retailState = eraId => {
+  const expansion = expansionById.get(eraId);
+  return {
+    edition: 'retail',
+    expansion,
+    catalog: catalogForExpansion(editions.retail, expansion),
+  };
+};
+
+const classicState = () => ({
+  edition: 'classic',
+  expansion: expansionById.get('classic'),
+  catalog: editions.classic,
+});
+
+const foreverState = () => ({
+  edition: 'forever',
+  expansion: foreverExpansion,
+  catalog: editions.forever,
+});
+
+const linkedIds = (state, area) => portalLinksFor(state, area)
+  .map(link => portalDestination(state, link)?.id)
+  .filter(Boolean);
+
+test('all 213 instances resolve in the Retail catalog with zero duplicate region or zone IDs', () => {
+  assert.equal(instanceCatalog.length, 213);
+  assert.equal(dungeonInstances.length, 147);
+  assert.equal(raidInstances.length, 66);
+
+  const { retail } = editions;
+  assert.equal(retail.regionById.size, retail.regions.length, 'duplicate region IDs detected in retail');
+  assert.equal(retail.zoneById.size, retail.zones.length, 'duplicate zone IDs detected in retail');
+
+  for (const inst of instanceCatalog) {
+    const chart = retail.regionById.get(inst.id) || retail.zoneById.get(inst.id);
+    assert.ok(chart, `Missing instance in retail catalog: ${inst.id}`);
+    assert.equal(chart.instanceKind, inst.kind, inst.id);
+    assert.ok(Array.isArray(chart.instanceFloors) && chart.instanceFloors.length >= 1, inst.id);
+    assert.ok(Array.isArray(chart.instanceBosses), inst.id);
+    assert.ok(chart.image, `Missing image for ${inst.id}`);
+    if (!inst.isExistingAtlasChart) {
+      assert.equal(chart.standaloneChart, true, inst.id);
+      assert.equal(chart.projection, 'plane', inst.id);
+      assert.deepEqual(chart.chartSize, [1002, 668], inst.id);
+      assert.ok(chart.mapParent, `Missing mapParent for ${inst.id}`);
+    }
+  }
+
+  // Enriched existing atlas charts keep their native chart definitions without duplicating IDs
+  for (const existingId of [
+    'firelands', 'vortex-pinnacle', 'throne-of-the-four-winds', 'throne-of-the-tides',
+    'brackenhide-hollow', 'old-hillsbrad-foothills', 'black-morass', 'battle-for-mount-hyjal',
+    'culling-of-stratholme', 'end-time', 'hour-of-twilight', 'well-of-eternity', 'dragon-soul',
+  ]) {
+    assert.equal(retail.regions.filter(r => r.id === existingId).length, 1, existingId);
+    assert.ok(retail.regionById.get(existingId).instanceKind, existingId);
+  }
+  for (const existingZoneId of ['antorus', 'tazavesh-the-veiled-market']) {
+    assert.equal(retail.regionById.has(existingZoneId), false, existingZoneId);
+    assert.equal(retail.zones.filter(z => z.id === existingZoneId).length, 1, existingZoneId);
+    assert.ok(retail.zoneById.get(existingZoneId).instanceKind, existingZoneId);
+  }
+});
+
+test('era gating respects releaseYears and maxExpansion for legacy vs revamped raids and dungeons', () => {
+  const classic = expansionById.get('classic');
+  const tbc = expansionById.get('burning-crusade');
+  const wrath = expansionById.get('wrath');
+  const cata = expansionById.get('cataclysm');
+  const midnight = expansionById.get('midnight');
+
+  // Naxxramas Classic (Classic–TBC) vs Naxxramas (Wrath+)
+  assert.equal(availableAtExpansion(classic, 'naxxramas-classic'), true);
+  assert.equal(availableAtExpansion(tbc, 'naxxramas-classic'), true);
+  assert.equal(availableAtExpansion(wrath, 'naxxramas-classic'), false);
+  assert.equal(availableAtExpansion(midnight, 'naxxramas-classic'), false);
+  assert.equal(availableAtExpansion(classic, 'naxxramas'), false);
+  assert.equal(availableAtExpansion(tbc, 'naxxramas'), false);
+  assert.equal(availableAtExpansion(wrath, 'naxxramas'), true);
+  assert.equal(availableAtExpansion(midnight, 'naxxramas'), true);
+
+  // Zul'Gurub Classic (Classic–Wrath) vs Cataclysm Zul'Gurub (Cataclysm+)
+  assert.equal(availableAtExpansion(classic, 'zulgurub-classic'), true);
+  assert.equal(availableAtExpansion(wrath, 'zulgurub-classic'), true);
+  assert.equal(availableAtExpansion(cata, 'zulgurub-classic'), false);
+  assert.equal(availableAtExpansion(wrath, 'zulgurub'), false);
+  assert.equal(availableAtExpansion(cata, 'zulgurub'), true);
+
+  // Zul'Aman TBC (TBC–Wrath) vs Cataclysm Zul'Aman (Cataclysm+)
+  assert.equal(availableAtExpansion(classic, 'zulaman-tbc'), false);
+  assert.equal(availableAtExpansion(tbc, 'zulaman-tbc'), true);
+  assert.equal(availableAtExpansion(wrath, 'zulaman-tbc'), true);
+  assert.equal(availableAtExpansion(cata, 'zulaman-tbc'), false);
+  assert.equal(availableAtExpansion(wrath, 'zulaman-dungeon'), false);
+  assert.equal(availableAtExpansion(cata, 'zulaman-dungeon'), true);
+
+  // Onyxia's Lair Classic (Classic–TBC) vs Wrath Onyxia's Lair (Wrath+)
+  assert.equal(availableAtExpansion(classic, 'onyxias-lair-classic'), true);
+  assert.equal(availableAtExpansion(tbc, 'onyxias-lair-classic'), true);
+  assert.equal(availableAtExpansion(wrath, 'onyxias-lair-classic'), false);
+  assert.equal(availableAtExpansion(tbc, 'onyxias-lair'), false);
+  assert.equal(availableAtExpansion(wrath, 'onyxias-lair'), true);
+});
+
+test('Classic, Forever, and pre-Cataclysm Retail eras use Classic dungeon artwork', () => {
+  assert.equal(editions.classic.regionById.size, editions.classic.regions.length);
+  assert.equal(editions.forever.regionById.size, editions.forever.regions.length);
+
+  const revamped = [
+    'deadmines', 'shadowfang-keep', 'blackfathom-deeps', 'scarlet-monastery',
+    'scarlet-halls', 'scholomance', 'the-temple-of-atalhakkar', 'uldaman',
+  ];
+  const tbcCatalog = catalogForExpansion(editions.retail, expansionById.get('burning-crusade'));
+  const wrathCatalog = catalogForExpansion(editions.retail, expansionById.get('wrath'));
+  const midnightCatalog = catalogForExpansion(editions.retail, expansionById.get('midnight'));
+
+  for (const id of revamped) {
+    const classicChart = editions.classic.regionById.get(id);
+    const foreverChart = editions.forever.regionById.get(id);
+    const tbcChart = tbcCatalog.regionById.get(id);
+    const wrathChart = wrathCatalog.regionById.get(id);
+    const modernChart = midnightCatalog.regionById.get(id);
+
+    assert.ok(classicChart, `Missing ${id} in editions.classic`);
+    assert.ok(foreverChart, `Missing ${id} in editions.forever`);
+    assert.ok(classicChart.classicImage, `Missing classicImage for ${id}`);
+    assert.equal(classicChart.image, classicChart.classicImage, id);
+    assert.equal(foreverChart.image, foreverChart.classicImage, id);
+    assert.equal(tbcChart.image, tbcChart.classicImage, `${id} in TBC`);
+    assert.equal(wrathChart.image, wrathChart.classicImage, `${id} in Wrath`);
+    assert.notEqual(modernChart.image, modernChart.classicImage, `${id} in Midnight should use modern art`);
+  }
+
+  // Classic & Forever portalLinksFor expose Classic dungeons/raids and hubs
+  assert.ok(linkedIds(classicState(), 'westfall').includes('deadmines'));
+  assert.ok(linkedIds(foreverState(), 'stormwind').includes('the-stockade'));
+  assert.ok(portalLinksFor(classicState(), 'burning-steppes').some(l => l.hubId === 'hub-blackrock-mountain'));
+});
+
+test('all Elemental Planes cross-links are bidirectional and accurately anchored', () => {
+  const cata = retailState('cataclysm');
+
+  // Firelands
+  const hyjalLinks = portalLinksFor(cata, 'mount-hyjal');
+  const firelandsPin = hyjalLinks.find(l => l.destination === 'firelands');
+  const moltenPin = hyjalLinks.find(l => l.destination === 'molten-front');
+  assert.deepEqual(firelandsPin?.anchor, [0.473, 0.780]);
+  assert.deepEqual(moltenPin?.anchor, [0.275, 0.560]);
+  assert.ok(linkedIds(cata, 'kalimdor').includes('firelands'));
+  assert.ok(linkedIds(cata, 'kalimdor').includes('molten-front'));
+
+  assert.ok(linkedIds(cata, 'firelands').includes('mount-hyjal'));
+  const insideFirelandsRaid = portalLinksFor(cata, 'firelands-raid');
+  assert.deepEqual(insideFirelandsRaid.find(l => l.destination === 'anvil-of-conflagration')?.anchor, [0.276, 0.235]);
+  assert.deepEqual(insideFirelandsRaid.find(l => l.destination === 'sulfuron-keep')?.anchor, [0.49, 0.14]);
+  assert.ok(linkedIds(cata, 'firelands-raid').includes('molten-front'));
+  assert.ok(linkedIds(cata, 'firelands-raid').includes('mount-hyjal'));
+  for (const sub of ['anvil-of-conflagration', 'sulfuron-keep', 'molten-front']) {
+    const dests = linkedIds(cata, sub);
+    assert.ok(dests.includes('firelands-raid'), `${sub} -> firelands-raid`);
+    assert.ok(dests.includes('mount-hyjal'), `${sub} -> mount-hyjal`);
+  }
+
+  // Skywall
+  const uldumLinks = portalLinksFor(cata, 'uldum');
+  assert.deepEqual(uldumLinks.find(l => l.destination === 'vortex-pinnacle')?.anchor, [0.767, 0.844]);
+  assert.deepEqual(uldumLinks.find(l => l.destination === 'throne-of-the-four-winds')?.anchor, [0.384, 0.806]);
+  assert.ok(linkedIds(cata, 'kalimdor').includes('vortex-pinnacle'));
+  assert.ok(linkedIds(cata, 'kalimdor').includes('throne-of-the-four-winds'));
+  assert.ok(linkedIds(cata, 'vortex-pinnacle').includes('throne-of-the-four-winds'));
+  assert.ok(linkedIds(cata, 'vortex-pinnacle').includes('uldum'));
+  assert.ok(linkedIds(cata, 'throne-of-the-four-winds').includes('vortex-pinnacle'));
+  assert.ok(linkedIds(cata, 'throne-of-the-four-winds').includes('uldum'));
+
+  // Abyssal Maw
+  assert.ok(linkedIds(cata, 'vashjir').includes('throne-of-the-tides'));
+  assert.ok(linkedIds(cata, 'abyssal-depths').includes('throne-of-the-tides'));
+  assert.ok(linkedIds(cata, 'throne-of-the-tides').includes('throne-of-neptulon'));
+  assert.ok(linkedIds(cata, 'throne-of-the-tides').includes('abyssal-depths'));
+  assert.ok(linkedIds(cata, 'throne-of-neptulon').includes('throne-of-the-tides'));
+  assert.ok(linkedIds(cata, 'throne-of-neptulon').includes('abyssal-depths'));
+
+  // Deepholm
+  const deepholmLinks = portalLinksFor(cata, 'deepholm');
+  assert.deepEqual(deepholmLinks.find(l => l.destination === 'the-stonecore')?.anchor, [0.474, 0.521]);
+  assert.ok(linkedIds(cata, 'the-stonecore').includes('deepholm'));
+});
+
+test('multi-instance hubs filter cleanly by expansion era and instance kind', () => {
+  assert.ok(instanceHubs.length >= 17);
+
+  const classicBrm = hubVisibleMembers(classicState(), 'hub-blackrock-mountain', 'all', availableAtExpansion);
+  assert.ok(classicBrm.some(m => m.id === 'molten-core'));
+  assert.ok(!classicBrm.some(m => m.id === 'blackwing-descent'));
+
+  const cataBrmRaids = hubVisibleMembers(retailState('cataclysm'), 'hub-blackrock-mountain', 'raids', availableAtExpansion);
+  assert.ok(cataBrmRaids.every(m => m.instanceKind === 'raid'));
+  assert.ok(cataBrmRaids.some(m => m.id === 'blackwing-descent'));
+  assert.ok(!cataBrmRaids.some(m => m.id === 'blackrock-caverns'));
+
+  // Dire Maul hub resolves all 3 wings cleanly
+  const direMaul = hubVisibleMembers(classicState(), 'hub-dire-maul', 'all', availableAtExpansion);
+  assert.equal(direMaul.length, 3);
+});
+
+test('multi-floor instances resolve distinct floor artwork and per-floor boss pins', () => {
+  const midnight = retailState('midnight');
+  const icc = midnight.catalog.regionById.get('icecrown-citadel');
+  assert.ok(icc.instanceFloors.length > 1, 'Icecrown Citadel should have multiple floors');
+  assert.ok(icc.instanceBosses.length >= 10);
+  const f1 = instanceFloorFor(icc, 1);
+  const f2 = instanceFloorFor(icc, 2);
+  assert.notEqual(f1.image, f2.image);
+  assert.ok(bossesForFloor(icc, 1).length > 0);
+
+  // Firelands local packaged webp floors resolve to absolute file/asset URLs (not bare ./ paths)
+  const firelands = midnight.catalog.regionById.get('firelands');
+  assert.equal(firelands.instanceFloors.length, 3);
+  for (const floor of firelands.instanceFloors) {
+    assert.ok(!floor.image.startsWith('./'), `Unresolved relative floor image: ${floor.image}`);
+  }
+
+  // Zone-backed multi-floor instances (Antorus, Tazavesh)
+  const antorus = midnight.catalog.zoneById.get('antorus');
+  assert.equal(antorus.instanceFloors.length, 11);
+  assert.equal(activeInstanceChart({ ...midnight, region: 'argus', zone: 'antorus' })?.id, 'antorus');
+
+  const tazavesh = midnight.catalog.zoneById.get('tazavesh-the-veiled-market');
+  assert.equal(tazavesh.instanceFloors.length, 7);
+  assert.equal(activeInstanceChart({ ...midnight, region: 'karesh', zone: 'tazavesh-the-veiled-market' })?.id, 'tazavesh-the-veiled-market');
+});
+
+test('Finder indexes Dungeons & Raids category, hubs, and boss names accurately', () => {
+  assert.ok(finderCategories.some(([id, name]) => id === 'instances' && name === 'Dungeons & Raids'));
+  const index = createFinderIndex();
+
+  const findInst = (query, era = 'midnight') => findAtlasEntries(index, query, 'instances', era);
+
+  assert.equal(findInst('Lich King')[0]?.name, 'Icecrown Citadel');
+  assert.ok(findInst('Ragnaros').slice(0, 2).some(e => e.path.endsWith('/molten-core')));
+  assert.ok(findInst('Ragnaros').slice(0, 2).some(e => e.path.endsWith('/firelands')));
+  assert.equal(findInst('Illidan')[0]?.name, 'Black Temple');
+  assert.equal(findInst('Karazhan')[0]?.name, 'Karazhan');
+  assert.equal(findInst('Deadmines')[0]?.name, 'Deadmines');
+  assert.equal(findInst('Argus the Unmaker')[0]?.name, 'Antorus, the Burning Throne');
+  assert.ok(findInst('Blackrock Mountain').some(e => e.action === 'instance-hub' && e.id === 'hub-blackrock-mountain'));
+});
+
+test('index.html and instances.css wire up the filter, floor switcher, and hub popover UI', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/instances.css', import.meta.url), 'utf8');
+  assert.match(html, /href="\/src\/instances\.css"/);
+  assert.match(html, /id="instances-filter"/);
+  assert.match(html, /id="instance-floor-bar"/);
+  assert.match(html, /id="instance-hub-popover"/);
+  assert.match(css, /\.instance-pin--dungeon/);
+  assert.match(css, /\.instance-pin--raid/);
+  assert.match(css, /\.instance-pin--hub/);
+  assert.match(css, /\.boss-pin/);
+});

@@ -10,7 +10,8 @@ import { availableAtExpansion, expansionById } from '../src/expansion-timeline.j
 test('Firelands opens from Cataclysm as a multi-zone elemental plane with four packaged zone plates', () => {
   const { retail, forever } = editions;
   const region = retail.regionById.get('firelands');
-  assert.equal(region, firelandsRegion);
+  assert.equal(region.id, firelandsRegion.id);
+  assert.equal(region.image, firelandsRegion.image);
   assert.equal(region.projection, 'plane');
   assert.equal(region.world, 'elemental-plane');
   assert.equal(region.element, 'Fire');
@@ -33,7 +34,9 @@ test('Firelands opens from Cataclysm as a multi-zone elemental plane with four p
 
   for (const zone of firelandsZones) {
     assert.equal(zone.region, 'firelands');
-    assert.equal(retail.zoneById.get(zone.id), zone);
+    const registered = retail.zoneById.get(zone.id);
+    assert.equal(registered?.id, zone.id);
+    assert.equal(registered?.image, zone.image);
     assert.equal(retail.regionById.has(zone.id), false);
     assert.equal(forever.zoneById.has(zone.id), false);
     assert.ok(cosmicMapIds.includes(zone.id));

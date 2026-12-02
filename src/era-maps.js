@@ -301,7 +301,7 @@ export function catalogForExpansion(baseCatalog, expansion) {
     return midnightCatalog;
   }
 
-  const preCataclysm = expansion.id === 'burning-crusade' || expansion.id === 'wrath';
+  const preCataclysm = expansion.id === 'classic' || expansion.id === 'burning-crusade' || expansion.id === 'wrath';
   const isWrath = expansion.id === 'wrath';
   const year = expansion.year;
 
@@ -338,7 +338,25 @@ export function catalogForExpansion(baseCatalog, expansion) {
         midnightNorth: false,
       };
     }
-    return region;
+    let next = region;
+    if (next.mapParent === 'quelthalas') {
+      next = {
+        ...next,
+        mapParent: 'eastern-kingdoms',
+        mapParentZone: next.mapParentZone === 'zulaman' ? 'ghostlands' : next.mapParentZone,
+      };
+    }
+    if (preCataclysm && next.classicImage) {
+      next = {
+        ...next,
+        image: next.classicImage,
+        art: next.classicImage,
+        instanceFloors: next.instanceFloors?.map((floor, index) =>
+          index === 0 ? { ...floor, image: next.classicImage } : floor,
+        ),
+      };
+    }
+    return next;
   });
 
   let zones;

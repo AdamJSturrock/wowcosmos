@@ -1,9 +1,11 @@
 import { audioTours } from './audio-tours-data.js';
 import { sightings } from './celestial-sightings-data.js';
+import { instanceById, instanceCatalog } from './instances-data.js';
 
 export const achievementCategories = [
   { id: 'summary', label: 'Summary' },
   { id: 'exploration', label: 'Exploration' },
+  { id: 'instances', label: 'Dungeons & Raids' },
   { id: 'lore', label: 'Lore' },
   { id: 'audio-tours', label: 'Audio Tours' },
   { id: 'starships', label: 'Starships' },
@@ -276,6 +278,66 @@ const orderHallCriteria = [
   regionCriterion('skyhold', 'Skyhold'),
   regionCriterion('dreadscar-rift', 'Dreadscar Rift'),
   regionCriterion('netherlight-temple', 'Netherlight Temple'),
+];
+
+function instanceRoute(inst) {
+  if (inst.maxExpansion) {
+    return inst.expansion === 'classic'
+      ? `#classic/${inst.id}`
+      : `#retail/era/${inst.expansion}/${inst.id}`;
+  }
+  return `#retail/${inst.id}`;
+}
+
+function instanceCriterion(inst) {
+  return {
+    id: inst.id,
+    label: inst.name,
+    names: inst.names,
+    route: instanceRoute(inst),
+  };
+}
+
+function instanceCriterionById(id) {
+  const inst = instanceById.get(id);
+  if (!inst) return regionCriterion(id, id);
+  return instanceCriterion(inst);
+}
+
+function expansionInstanceCriteria(expansion, kind) {
+  return instanceCatalog
+    .filter(inst => inst.expansion === expansion && inst.kind === kind)
+    .map(instanceCriterion);
+}
+
+const expansionDungeonIds = [
+  'dungeons-classic',
+  'dungeons-burning-crusade',
+  'dungeons-wrath',
+  'dungeons-cataclysm',
+  'dungeons-mists',
+  'dungeons-warlords',
+  'dungeons-legion',
+  'dungeons-battle-for-azeroth',
+  'dungeons-shadowlands',
+  'dungeons-dragonflight',
+  'dungeons-the-war-within',
+  'dungeons-midnight',
+];
+
+const expansionRaidIds = [
+  'raids-classic',
+  'raids-burning-crusade',
+  'raids-wrath',
+  'raids-cataclysm',
+  'raids-mists',
+  'raids-warlords',
+  'raids-legion',
+  'raids-battle-for-azeroth',
+  'raids-shadowlands',
+  'raids-dragonflight',
+  'raids-the-war-within',
+  'raids-midnight',
 ];
 
 function tourAchievement(id, title, description, tourId, icon, points = 10) {
@@ -583,6 +645,308 @@ export const achievements = [
     criteria: regionalExplorationIds.map(id => ({ id })),
   },
 
+  // ── Dungeons & Raids ─────────────────────────────────────────────────
+  {
+    id: 'dungeons-classic',
+    category: 'instances',
+    title: 'Classic Dungeon Delver',
+    description: 'Visit every Classic dungeon across the Eastern Kingdoms and Kalimdor.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('classic', 'dungeon'),
+  },
+  {
+    id: 'dungeons-burning-crusade',
+    category: 'instances',
+    title: 'Outland Dungeon Delver',
+    description: 'Visit every dungeon of The Burning Crusade across Outland, Quel’Thalas, and the Caverns of Time.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('burning-crusade', 'dungeon'),
+  },
+  {
+    id: 'dungeons-wrath',
+    category: 'instances',
+    title: 'Northrend Dungeon Delver',
+    description: 'Visit every dungeon of Wrath of the Lich King across Northrend and the Caverns of Time.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('wrath', 'dungeon'),
+  },
+  {
+    id: 'dungeons-cataclysm',
+    category: 'instances',
+    title: 'Cataclysm Dungeon Delver',
+    description: 'Visit every dungeon awakened by the Cataclysm across Azeroth and the Elemental Planes.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('cataclysm', 'dungeon'),
+  },
+  {
+    id: 'dungeons-mists',
+    category: 'instances',
+    title: 'Pandaria Dungeon Delver',
+    description: 'Visit every dungeon of Mists of Pandaria across Pandaria and the Eastern Kingdoms.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('mists', 'dungeon'),
+  },
+  {
+    id: 'dungeons-warlords',
+    category: 'instances',
+    title: 'Draenor Dungeon Delver',
+    description: 'Visit every dungeon of Warlords of Draenor across Draenor and Blackrock Spire.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('warlords', 'dungeon'),
+  },
+  {
+    id: 'dungeons-legion',
+    category: 'instances',
+    title: 'Legion Dungeon Delver',
+    description: 'Visit every dungeon of Legion across the Broken Isles, Argus, and Karazhan.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('legion', 'dungeon'),
+  },
+  {
+    id: 'dungeons-battle-for-azeroth',
+    category: 'instances',
+    title: 'Great Sea Dungeon Delver',
+    description: 'Visit every dungeon of Battle for Azeroth across Kul Tiras and Zandalar.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('battle-for-azeroth', 'dungeon'),
+  },
+  {
+    id: 'dungeons-shadowlands',
+    category: 'instances',
+    title: 'Shadowlands Dungeon Delver',
+    description: 'Visit every dungeon of the Shadowlands and the Veiled Market.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('shadowlands', 'dungeon'),
+  },
+  {
+    id: 'dungeons-dragonflight',
+    category: 'instances',
+    title: 'Dragonflight Dungeon Delver',
+    description: 'Visit every dungeon of Dragonflight across the Dragon Isles and Uldaman.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('dragonflight', 'dungeon'),
+  },
+  {
+    id: 'dungeons-the-war-within',
+    category: 'instances',
+    title: 'Khaz Algar Dungeon Delver',
+    description: 'Visit every dungeon of The War Within across Khaz Algar and K’aresh.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('the-war-within', 'dungeon'),
+  },
+  {
+    id: 'dungeons-midnight',
+    category: 'instances',
+    title: 'Midnight Dungeon Delver',
+    description: 'Visit every dungeon of Midnight across Quel’Thalas, Harandar, and Predacea.',
+    points: 15,
+    icon: 'dungeon',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('midnight', 'dungeon'),
+  },
+  {
+    id: 'raids-classic',
+    category: 'instances',
+    title: 'Classic Raid Explorer',
+    description: 'Visit every Classic raid from Molten Core to Naxxramas.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('classic', 'raid'),
+  },
+  {
+    id: 'raids-burning-crusade',
+    category: 'instances',
+    title: 'Outland Raid Explorer',
+    description: 'Visit every raid of The Burning Crusade from Karazhan to Sunwell Plateau.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('burning-crusade', 'raid'),
+  },
+  {
+    id: 'raids-wrath',
+    category: 'instances',
+    title: 'Northrend Raid Explorer',
+    description: 'Visit every raid of Wrath of the Lich King from Naxxramas to Icecrown Citadel.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('wrath', 'raid'),
+  },
+  {
+    id: 'raids-cataclysm',
+    category: 'instances',
+    title: 'Cataclysm Raid Explorer',
+    description: 'Visit every raid of Cataclysm from Blackwing Descent to Dragon Soul.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('cataclysm', 'raid'),
+  },
+  {
+    id: 'raids-mists',
+    category: 'instances',
+    title: 'Pandaria Raid Explorer',
+    description: 'Visit every raid of Mists of Pandaria from Mogu’shan Vaults to Siege of Orgrimmar.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('mists', 'raid'),
+  },
+  {
+    id: 'raids-warlords',
+    category: 'instances',
+    title: 'Draenor Raid Explorer',
+    description: 'Visit every raid of Warlords of Draenor from Highmaul to Hellfire Citadel.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('warlords', 'raid'),
+  },
+  {
+    id: 'raids-legion',
+    category: 'instances',
+    title: 'Legion Raid Explorer',
+    description: 'Visit every raid of Legion from the Emerald Nightmare to Antorus, the Burning Throne.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('legion', 'raid'),
+  },
+  {
+    id: 'raids-battle-for-azeroth',
+    category: 'instances',
+    title: 'Great Sea Raid Explorer',
+    description: 'Visit every raid of Battle for Azeroth from Uldir to Ny’alotha, the Waking City.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('battle-for-azeroth', 'raid'),
+  },
+  {
+    id: 'raids-shadowlands',
+    category: 'instances',
+    title: 'Shadowlands Raid Explorer',
+    description: 'Visit every raid of the Shadowlands from Castle Nathria to the Sepulcher of the First Ones.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('shadowlands', 'raid'),
+  },
+  {
+    id: 'raids-dragonflight',
+    category: 'instances',
+    title: 'Dragonflight Raid Explorer',
+    description: 'Visit every raid of Dragonflight from Vault of the Incarnates to Amirdrassil.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('dragonflight', 'raid'),
+  },
+  {
+    id: 'raids-the-war-within',
+    category: 'instances',
+    title: 'Khaz Algar Raid Explorer',
+    description: 'Visit every raid of The War Within from Nerub-ar Palace to Manaforge Omega.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('the-war-within', 'raid'),
+  },
+  {
+    id: 'raids-midnight',
+    category: 'instances',
+    title: 'Midnight Raid Explorer',
+    description: 'Visit every raid of Midnight across Quel’Thalas, Harandar, and Predacea.',
+    points: 20,
+    icon: 'raid',
+    type: 'visit-all',
+    criteria: expansionInstanceCriteria('midnight', 'raid'),
+  },
+  {
+    id: 'instances-era-historian',
+    category: 'instances',
+    title: 'Era Historian: Echoes of Revamped Raids',
+    description: 'Visit both the original and revamped eras of Naxxramas, Zul’Gurub, Zul’Aman, and Onyxia’s Lair.',
+    points: 25,
+    icon: 'hourglass',
+    type: 'visit-all',
+    criteria: [
+      instanceCriterionById('naxxramas-classic'),
+      instanceCriterionById('naxxramas'),
+      instanceCriterionById('zulgurub-classic'),
+      instanceCriterionById('zulgurub'),
+      instanceCriterionById('zulaman-tbc'),
+      instanceCriterionById('zulaman-dungeon'),
+      instanceCriterionById('onyxias-lair-classic'),
+      instanceCriterionById('onyxias-lair'),
+    ],
+  },
+  {
+    id: 'instances-elemental-planes',
+    category: 'instances',
+    title: 'Elemental Plane Raider',
+    description: 'Venture into the strongholds of the four Elemental Planes: Firelands, Skywall, Abyssal Maw, and Deepholm.',
+    points: 20,
+    icon: 'maelstrom',
+    type: 'visit-all',
+    criteria: [
+      instanceCriterionById('firelands'),
+      regionCriterion('sulfuron-keep', 'Sulfuron Keep'),
+      instanceCriterionById('vortex-pinnacle'),
+      instanceCriterionById('throne-of-the-four-winds'),
+      instanceCriterionById('throne-of-the-tides'),
+      instanceCriterionById('the-stonecore'),
+    ],
+  },
+  {
+    id: 'instances-dungeon-master',
+    category: 'instances',
+    title: 'Grand Dungeon Delver',
+    description: 'Earn every expansion Dungeon Delver achievement from Classic through Midnight.',
+    points: 50,
+    rewardTitle: 'Delver of the Deep',
+    icon: 'dungeon',
+    meta: true,
+    type: 'meta-all',
+    criteria: expansionDungeonIds.map(id => ({ id })),
+  },
+  {
+    id: 'instances-raid-master',
+    category: 'instances',
+    title: 'World Raid Master',
+    description: 'Earn every expansion Raid Explorer achievement from Classic through Midnight.',
+    points: 50,
+    rewardTitle: 'the Raid Chronicler',
+    icon: 'raid',
+    meta: true,
+    type: 'meta-all',
+    criteria: expansionRaidIds.map(id => ({ id })),
+  },
+
   // ── Lore ─────────────────────────────────────────────────────────────
   {
     id: 'lore-first-page',
@@ -836,6 +1200,16 @@ export const achievements = [
     'great-dark-beyond',
     'cosmos',
   ),
+  {
+    id: 'audio-raid-tours-explorer',
+    category: 'audio-tours',
+    title: 'Raid Lore Listener',
+    description: 'Listen to 25 narrated Audio Tour stops across Azeroth’s raid chronicles and legends.',
+    points: 15,
+    icon: 'raid',
+    type: 'audio-count',
+    target: 25,
+  },
   {
     id: 'audio-sagas-master',
     category: 'audio-tours',

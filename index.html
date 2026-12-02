@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="/src/celestial-sightings-markers.css">
   <link rel="stylesheet" href="/src/interface.css">
   <link rel="stylesheet" href="/src/finder.css">
+  <link rel="stylesheet" href="/src/instances.css">
 </head>
 <body>
   <div class="workspace">
@@ -117,6 +118,13 @@
         <button id="cosmic-forces-toggle" type="button" aria-haspopup="dialog">Cosmic forces</button>
         <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
+        <div id="instances-filter" class="instances-filter" role="group" aria-label="Dungeons and raids">
+          <span class="instances-filter-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 2.2A5.8 5.8 0 1 1 3 10.8A4.1 4.1 0 1 0 11.1 4.8"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+          <button type="button" data-instances-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-instances-filter="raids" aria-pressed="false">Raids</button>
+          <button type="button" data-instances-filter="dungeons" aria-pressed="false">Dungeons</button>
+          <button type="button" data-instances-filter="off" aria-pressed="false">Off</button>
+        </div>
         <button id="capitals-toggle" type="button" aria-label="Overlay surface capital maps" aria-pressed="false">City maps</button>
         <button id="routes-toggle" type="button" aria-pressed="false"><span class="route-icon" aria-hidden="true">⤜</span> Routes</button>
         <select id="retail-projection" aria-label="Retail globe layout" hidden>
@@ -406,6 +414,14 @@
       </div>
       <div class="tour-fade" aria-hidden="true"></div>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
+      <nav id="instance-floor-bar" class="instance-floor-bar" aria-label="Instance floors" hidden></nav>
+      <div id="instance-hub-popover" class="instance-hub-popover" role="dialog" aria-labelledby="instance-hub-title" hidden>
+        <div class="instance-hub-header">
+          <h3 id="instance-hub-title">Instance Hub</h3>
+          <button type="button" class="instance-hub-close" aria-label="Close hub menu">×</button>
+        </div>
+        <ul class="instance-hub-list" aria-label="Instances in this hub"></ul>
+      </div>
       <div class="map-controls" aria-label="Map zoom">
         <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
         <button id="zoom-out" type="button" aria-label="Zoom out">−</button>

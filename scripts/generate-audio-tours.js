@@ -83,36 +83,42 @@ function computeSentenceTimings(displayText, spokenText, alignment) {
 
 async function synthesizeWithTimestamps({ apiKey, voiceId, modelId, text }) {
   const endpoint = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=${OUTPUT_FORMAT}`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'xi-api-key': apiKey,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      text,
-      model_id: modelId,
-      voice_settings: {
-        stability: 0.52,
-        similarity_boost: 0.78,
-        style: 0.28,
-        use_speaker_boost: true,
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'xi-api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
       },
-    }),
-  });
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error(`ElevenLabs TTS failed (HTTP ${response.status}): ${detail.slice(0, 260)}`);
+      body: JSON.stringify({
+        text,
+        model_id: modelId,
+        voice_settings: {
+          stability: 0.52,
+          similarity_boost: 0.78,
+          style: 0.28,
+          use_speaker_boost: true,
+        },
+      }),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      if ((response.status === 429 || response.status >= 500) && attempt < 4) {
+        await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+        continue;
+      }
+      throw new Error(`ElevenLabs TTS failed (HTTP ${response.status}): ${detail.slice(0, 260)}`);
+    }
+    const payload = await response.json();
+    if (!payload.audio_base64) {
+      throw new Error('ElevenLabs response did not include audio_base64.');
+    }
+    return {
+      buffer: Buffer.from(payload.audio_base64, 'base64'),
+      alignment: payload.alignment || payload.normalized_alignment || null,
+    };
   }
-  const payload = await response.json();
-  if (!payload.audio_base64) {
-    throw new Error('ElevenLabs response did not include audio_base64.');
-  }
-  return {
-    buffer: Buffer.from(payload.audio_base64, 'base64'),
-    alignment: payload.alignment || payload.normalized_alignment || null,
-  };
 }
 
 async function writeTimingsModule(manifest) {
@@ -230,6 +236,7 @@ async function main() {
   if (!dryRun && jobs.length) {
     apiKey ||= loadApiKey();
     let cursor = 0;
+    let manifestWriteChain = Promise.resolve();
     const worker = async () => {
       while (cursor < jobs.length) {
         const job = jobs[cursor++];
@@ -251,7 +258,8 @@ async function main() {
           bytes: buffer.length,
           timings,
         };
-        await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+        manifestWriteChain = manifestWriteChain.then(() => writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n'));
+        await manifestWriteChain;
         generatedCount++;
         generatedChars += job.chars;
         console.log(`[generated] ${job.fileName} (${job.chars} chars, ${buffer.length} bytes, ${timings?.duration ?? '?'}s · ${job.voice.shortName})`);

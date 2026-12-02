@@ -281,12 +281,15 @@ test('Dragonblight alternate timelines unlock by expansion and chain-link cleanl
     }
   }
 
-  // Dragonblight prime timeline chain links expand across eras
-  assert.deepEqual(ids('wrath', 'dragonblight'), []);
-  assert.deepEqual(ids('cataclysm', 'dragonblight'), ['hour-of-twilight', 'dragon-soul', 'end-time']);
-  assert.deepEqual(ids('legion', 'dragonblight'), ['hour-of-twilight', 'dragon-soul', 'end-time', 'deaths-of-chromie']);
-  assert.deepEqual(ids('dragonflight', 'dragonblight'), allAlternates);
-  assert.deepEqual(ids('midnight', 'dragonblight'), allAlternates);
+  // Dragonblight prime timeline chain links expand across eras (excluding dungeon/raid instance portals)
+  const timelineIds = (era, area) => portalLinksFor(retailState(era), area)
+    .filter(link => !link.instanceKind && !link.instanceHub)
+    .map(link => portalDestination(retailState(era), link)?.id).filter(Boolean);
+  assert.deepEqual(timelineIds('wrath', 'dragonblight'), []);
+  assert.deepEqual(timelineIds('cataclysm', 'dragonblight'), ['hour-of-twilight', 'dragon-soul', 'end-time']);
+  assert.deepEqual(timelineIds('legion', 'dragonblight'), ['hour-of-twilight', 'dragon-soul', 'end-time', 'deaths-of-chromie']);
+  assert.deepEqual(timelineIds('dragonflight', 'dragonblight'), allAlternates);
+  assert.deepEqual(timelineIds('midnight', 'dragonblight'), allAlternates);
 
   // Every alternate Dragonblight timeline returns to Caverns of Time first and links across the timeline chain
   for (const branchId of allAlternates) {
@@ -306,7 +309,7 @@ test('Dragonblight alternate timelines unlock by expansion and chain-link cleanl
     assert.ok(ids('dragonflight', branchId).includes('thaldraszus'), `${branchId} links to Thaldraszus`);
   }
   for (const era of ['dragonflight', 'midnight']) {
-    assert.deepEqual(ids(era, 'thaldraszus'), ['azmerloth', 'azmourne', 'caverns-of-time']);
+    assert.deepEqual(timelineIds(era, 'thaldraszus'), ['azmerloth', 'azmourne', 'caverns-of-time']);
   }
 
   // New charts ship with native 1002x668 WebP artwork and wiki sources

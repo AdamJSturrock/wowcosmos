@@ -10,6 +10,7 @@ import { celestialCatalog } from './celestial-catalog.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { everdrifter } from './worlds-everdrifter.js';
 import { huntAvailable } from './celestial-sightings.js';
+import { instanceById } from './instances-data.js';
 
 const distantWorlds = new Set(distantWorldCatalog.map(world => world.id));
 const eraSlugs = {
@@ -65,9 +66,18 @@ function hashtagsFor(title, context) {
 function localArtwork(place) {
   const image = place?.image;
   if (typeof image !== 'string') return null;
+  if (/^src\/(?:instances\/)?[a-z0-9-]+\.webp$/.test(image)) return image;
+  const subMatch = /\/src\/((?:instances\/)?[a-z0-9-]+\.webp)$/.exec(image);
+  if (subMatch && image === new URL(subMatch[1], import.meta.url).href) return `src/${subMatch[1]}`;
   const filename = image.split('/').at(-1);
-  return /^[a-z-]+\.webp$/.test(filename) && image === new URL(filename, import.meta.url).href
+  return /^[a-z0-9-]+\.webp$/.test(filename) && image === new URL(filename, import.meta.url).href
     ? `src/${filename}` : null;
+}
+
+function isCanonicalInstanceChart(region) {
+  if (!region?.standaloneChart) return false;
+  const inst = instanceById.get(region.id);
+  return Boolean((inst && !inst.isExistingAtlasChart) || region.isInstance || region.instanceChart);
 }
 
 function summary(text) {
@@ -269,7 +279,7 @@ function groupCanonicalRoutes(entries) {
     const canonical = group.find(entry => entry.expansion === entry.mapExpansion) ||
       group.find(entry => entry.hash === `#retail/${entry.mapSubject}`) || group.at(-1);
     const prefix = eraSlugs[canonical.expansion] || canonical.expansion;
-    const path = '/' + [prefix, ...canonical.segments].join('/') + '/';
+    const path = canonical.canonicalPath || ('/' + [prefix, ...canonical.segments].join('/') + '/');
     if (paths.has(path)) throw new Error(`Conflicting atlas versions at ${path}`);
     paths.set(path, canonical);
     for (const entry of group) entry.path = path;
@@ -328,17 +338,68 @@ function destinationIndex() {
       }));
     }
     for (const region of catalog.regions) {
+      if (isCanonicalInstanceChart(region)) continue;
       if (availableAtExpansion(expansion, region.id)) entries.push(placeEntry(catalog, expansion, 'region', region));
     }
     for (const place of catalog.zones) {
+      const parentRegion = catalog.regionById.get(place.region);
+      if (isCanonicalInstanceChart(parentRegion)) continue;
       if (place.id !== place.region && availableAtExpansion(expansion, place.region)) {
         entries.push(placeEntry(catalog, expansion, place.kind === 'capital' ? 'city' : 'zone', place));
+      }
+    }
+  }
+  // Emit a single canonical static route (/atlas/retail/<instanceId>/) per standalone
+  // dungeon/raid chart from Retail without multiplying per-era duplicates.
+  const retailLatest = expansions.at(-1);
+  const retailCatalog = catalogForExpansion(editions.retail, retailLatest);
+  const instanceEraHashes = [];
+  for (const region of retailCatalog.regions) {
+    if (!isCanonicalInstanceChart(region)) continue;
+    const inst = instanceById.get(region.id);
+    const releaseExp = expansions.find(exp => exp.id === (inst?.expansion || region.expansion)) || retailLatest;
+    const entryExp = availableAtExpansion(retailLatest, region.id) ? retailLatest : releaseExp;
+    const entryCatalog = entryExp === retailLatest ? retailCatalog : catalogForExpansion(editions.retail, entryExp);
+    const entryRegion = entryCatalog.regionById.get(region.id) || region;
+    const entry = placeEntry(entryCatalog, entryExp, "region", entryRegion);
+    entry.hash = `#retail/${region.id}`;
+    entry.segments = [region.id];
+    entry.key = `retail--${region.id}`;
+    entry.edition = "retail";
+    entry.canonicalPath = `/atlas/retail/${region.id}/`;
+    entry.instanceId = region.id;
+    entry.instanceKind = inst?.kind || region.instanceKind;
+    if (region.id === "blackrock-depths-raid") entry.title = "Blackrock Depths (Raid)";
+    else if (region.id === "eye-of-azshara-dungeon") entry.title = "Eye of Azshara (Dungeon)";
+    else if (region.id === "city-of-threads") entry.title = "City of Threads (Dungeon)";
+    entry.expansion = releaseExp.id;
+    entry.expansionName = releaseExp.name;
+    entry.expansionLogo = expansionLogo(releaseExp.id);
+    entry.cardKey = `retail--${region.id}`;
+    const deepLead = deepPlaceLore(region.id)?.sections?.[0]?.paragraphs?.[0];
+    if (deepLead) {
+      entry.loreSummary = deepLead;
+      entry.description = summary(buildMetaDescription(entry, {
+        lead: deepLead,
+        note: placeLore(region.id)?.note || inst?.summary || "",
+      }));
+    } else if (!entry.loreSummary && inst?.summary) {
+      entry.loreSummary = inst.summary;
+      entry.description = summary(inst.summary);
+    }
+    entries.push(entry);
+    for (const exp of expansions) {
+      if (exp.regions && availableAtExpansion(exp, region.id)) {
+        instanceEraHashes.push([`#retail/era/${exp.id}/${region.id}`, entry]);
       }
     }
   }
   shareUnchangedMaps(entries);
   byPath = groupCanonicalRoutes(entries);
   byHash = new Map(entries.map(entry => [entry.hash, entry]));
+  for (const [eraHash, entry] of instanceEraHashes) {
+    if (!byHash.has(eraHash)) byHash.set(eraHash, { ...entry, hash: eraHash });
+  }
   return byHash;
 }
 

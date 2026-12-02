@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -192,6 +193,110 @@ export const tourThemePrompts = {
     title: "Anvil of the Three Clans",
     style: "Heroic tragic Scottish Celtic fantasy orchestral score, soulful highland uilleann pipes, resonant mountain anvil percussion, noble French horns, sweeping dramatic strings, ancient dwarven chronicle atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
   },
+  "raid-molten-core": {
+    title: "Heart of the Firelord",
+    style: "Volcanic primordial dark fantasy orchestral score, deep thunderous lava timpani, roaring low brass swells, glowing anvil percussion, brooding subterranean strings, ancient elemental fire atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-blackwing-lair": {
+    title: "Throne of Shadowflame",
+    style: "Gothic draconic dark fantasy orchestral score, dramatic snarling horns, ominous harpsichord and dark strings, volcanic fortress percussion, sinister royal laboratory intrigue, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-temple-of-ahnqiraj": {
+    title: "Sands of the Sunken Eye",
+    style: "Ancient desert eldritch fantasy orchestral score, haunting Middle Eastern duduk and bowed strings, hypnotic subterranean percussion, eerie chromatic drones, cyclopean buried temple dread, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-karazhan": {
+    title: "Midnight in the Ivory Spire",
+    style: "Haunting gothic baroque dark fantasy orchestral score, eerie pipe organ and harpsichord arpeggios, ghostly waltzing strings, mysterious celesta bells, candlelit wizard tower intrigue, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-black-temple": {
+    title: "Sanctum of the Betrayer",
+    style: "Tragic brooding dark arcane fantasy orchestral score, pulsing fel percussion, weeping solo cello, somber horn fanfare, vast ruined alien temple ambience, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-sunwell-plateau": {
+    title: "Dawn Over the Shattered Well",
+    style: "Radiant tragic high-elven fantasy orchestral score, soaring gilded strings, shimmering harp and silver chimes, urgent crimson brass tension, sacred elven sanctuary under demonic siege, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-naxxramas": {
+    title: "Citadel of the Cold Plague",
+    style: "Macabre gothic necromantic fantasy orchestral score, menacing low cellos and contrabass, rattling skeletal percussion, eerie cathedral organ, floating frost-plague necropolis dread, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-ulduar": {
+    title: "Observatory of the Fallen Watchers",
+    style: "Awe-inspiring mythic titan fantasy orchestral score, majestic golden French horns, shimmering celestial chimes, sweeping snowy mountain strings, subtle creeping eldritch undertone, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-icecrown-citadel": {
+    title: "Ascent to the Frozen Spire",
+    style: "Monumental tragic gothic fantasy orchestral score, solemn northern brass, haunting wordless choir pads, sweeping frozen strings, tolling cathedral bells, icy citadel majesty, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-firelands": {
+    title: "Crown of Eternal Flame",
+    style: "Blazing elemental high-fantasy orchestral score, surging volcanic brass fanfare, roaring war drums, relentless fiery string ostinato, incandescent magma plane intensity, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-dragon-soul": {
+    title: "Hour of the Cataclysm",
+    style: "Apocalyptic heroic fantasy orchestral score, soaring dragonflight brass themes, thundering storm timpani, sweeping desperate strings, shimmering golden aspect motif, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-throne-of-thunder": {
+    title: "Tempest of the Thunder King",
+    style: "Imperial storm-wracked Eastern fantasy orchestral score, thunderous taiko and bronze gong strikes, dramatic erhu and sweeping strings, crackling brass storm swells, ancient stone emperor majesty, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-siege-of-orgrimmar": {
+    title: "Iron and Shadow Under Siege",
+    style: "Relentless wartime fantasy orchestral score, hammering iron war drums, defiant brass marches, surging battle strings, ominous dark void undertone beneath fortress walls, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-blackrock-foundry": {
+    title: "Crucible of the Iron Horde",
+    style: "Industrial brutal fantasy orchestral score, rhythmic iron anvil strikes, thunderous war horns, grinding low brass ostinato, roaring furnace percussion, relentless orcish forge power, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-hellfire-citadel": {
+    title: "Bastion of the Burning Fel",
+    style: "Apocalyptic demonic dark fantasy orchestral score, aggressive low brass and war drums, corrupted fel drone undertones, tense minor strings, desperate siege atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-the-nighthold": {
+    title: "Clockwork of the Nightwell",
+    style: "Opulent astral elven fantasy orchestral score, intricate harp and celesta time-ticking motifs, lush nocturnal strings, regal French horns, shimmering starlit palace elegance, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-tomb-of-sargeras": {
+    title: "Cathedral of the Sunken Moon",
+    style: "Stormy tragic dark fantasy orchestral score, crashing coastal timpani, mournful elven woodwinds, towering dark brass, ominous demonic storm chords, sunken temple awe, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-antorus": {
+    title: "Forge of the Burning Throne",
+    style: "Colossal cosmic sci-fantasy orchestral score, earth-shattering brass fanfares, relentless star-forge percussion, sweeping heroic strings, vast planetary titan climax, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-the-eternal-palace": {
+    title: "Court of the Abyssal Tide",
+    style: "Hypnotic underwater dark fantasy orchestral score, shimmering watery harp arpeggios, echoing whale-like low brass, regal sinister strings, bioluminescent deep-ocean palace majesty, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-nyalotha": {
+    title: "Waking Dream of the Black Empire",
+    style: "Surreal Lovecraftian cosmic horror fantasy orchestral score, unsettling microtonal strings, abyssal brass drones, hypnotic alien percussion, eerie spectral pads, waking nightmare atmosphere, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-castle-nathria": {
+    title: "Waltz of the Crimson Spire",
+    style: "Aristocratic gothic vampire dark fantasy orchestral score, sweeping baroque cello and pipe organ waltz, dramatic harpsichord flourishes, shadowy brass, decadent blood-lit fortress intrigue, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-sepulcher": {
+    title: "Harmonics of the First Ones",
+    style: "Transcendent celestial sci-fantasy orchestral score, radiant crystalline glass harp, serene shimmering choral pads, geometric chime pulses, majestic golden brass swells, cosmic creation sanctuary, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-amirdrassil": {
+    title: "Embers Beneath the Dreaming Bough",
+    style: "Lush mythic nature-and-fire fantasy orchestral score, soaring emerald flute and warm harp, noble sweeping strings, fierce volcanic brass conflict, world-tree rebirth triumph, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-nerub-ar-palace": {
+    title: "Silk of the Deep Court",
+    style: "Sinister subterranean dark fantasy orchestral score, taut pizzicato string webs, eerie bowed glass harmonics, regal dark cello melody, subterranean crystal cavern tension, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-the-voidspire": {
+    title: "Pinnacle of the Starless Rift",
+    style: "Vast eerie cosmic void fantasy orchestral score, shimmering obsidian synth pads, echoing crystalline bells, brooding low brass and cello pulse, vertiginous deep-space rift awe, cinematic audiobook theme, instrumental only, no lyrics",
+  },
+  "raid-march-on-queldanas": {
+    title: "Stand at the Sunwell Horizon",
+    style: "Heroic bittersweet elven cosmic fantasy orchestral score, blazing golden brass and sweeping strings clashing with haunting void chimes, resolute battle percussion, radiant dawn defiance, cinematic audiobook theme, instrumental only, no lyrics",
+  },
 };
 
 function loadSunoKey() {
@@ -346,7 +451,9 @@ async function main() {
   }
 }
 
-main().catch(err => {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(err => {
   console.error(err.message);
-  process.exit(1);
-});
+    process.exit(1);
+  });
+}

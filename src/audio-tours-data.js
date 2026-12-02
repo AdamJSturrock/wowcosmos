@@ -1,3 +1,5 @@
+import { raidAudioTours } from './audio-tours-raid-data.js';
+
 export const audioTourVoices = {
   george: {
     id: 'JBFqnCBsd6RMkjVDRZzb',
@@ -20,6 +22,20 @@ export const audioTourVoices = {
     accent: 'Scottish Storyteller',
     modelId: 'eleven_v4',
   },
+  beatrice: {
+    id: 'kkPJzQOWz2Oz9cUaEaQd',
+    name: 'Beatrice - Mature, Gentle & Engaging',
+    shortName: 'Beatrice',
+    accent: 'British Sage Storyteller',
+    modelId: 'eleven_v4',
+  },
+  elariel: {
+    id: 'ksryVoNAGZT8GxWCTiVm',
+    name: 'Elariel - Ethereal Oracle',
+    shortName: 'Elariel',
+    accent: 'British Ethereal Storyteller',
+    modelId: 'eleven_v4',
+  },
 };
 
 export const audioTourVoice = audioTourVoices.george;
@@ -29,6 +45,7 @@ export const audioTourCategories = [
   { id: 'expansion-story', label: 'Expansion Stories' },
   { id: 'character-saga', label: 'Character Sagas' },
   { id: 'world-chronicle', label: 'World Chronicles' },
+  { id: 'raid-chronicle', label: 'Raid Lore Tours' },
 ];
 
 export const audioTours = [
@@ -3593,6 +3610,8 @@ export const audioTours = [
       },
     ],
   },
+  // ── Raid Lore Tours ──────────────────────────────────────────────────
+  ...raidAudioTours,
 ];
 
 export const audioTourById = new Map(audioTours.map(tour => [tour.id, tour]));
