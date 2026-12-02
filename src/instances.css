@@ -1,0 +1,442 @@
+/* Dungeons & Raids entrance pins, hub popover, filter bar, multi-floor switcher, and boss skull markers */
+
+/* --- World & Zone Instance Swirl Pins --- */
+.instance-pin {
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.instance-pin .instance-pin-halo {
+  fill: transparent;
+  stroke: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.instance-pin:is(:hover, :focus-visible) .instance-pin-halo {
+  opacity: 1;
+}
+
+.instance-pin .instance-pin-rim {
+  stroke-width: 1.9;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
+}
+
+.instance-pin .instance-swirl-outer,
+.instance-pin .instance-swirl-inner {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+/* Classic Blue Dungeon Swirl */
+.instance-pin--dungeon .instance-pin-halo {
+  fill: rgba(56, 189, 248, 0.28);
+}
+
+.instance-pin--dungeon .instance-pin-rim {
+  fill: #0b2438;
+  stroke: #56ccf2;
+}
+
+.instance-pin--dungeon .instance-swirl-outer {
+  stroke: #7dd3fc;
+}
+
+.instance-pin--dungeon .instance-swirl-inner {
+  stroke: #38bdf8;
+}
+
+.instance-pin--dungeon .instance-swirl-core {
+  fill: #e0f2fe;
+}
+
+.instance-pin--dungeon:is(:hover, :focus-visible) .instance-pin-rim {
+  stroke: #bae6fd;
+  fill: #0f3554;
+}
+
+/* Classic Green Raid Swirl */
+.instance-pin--raid .instance-pin-halo {
+  fill: rgba(74, 222, 128, 0.28);
+}
+
+.instance-pin--raid .instance-pin-rim {
+  fill: #0b2919;
+  stroke: #4ade80;
+}
+
+.instance-pin--raid .instance-swirl-outer {
+  stroke: #86efac;
+}
+
+.instance-pin--raid .instance-swirl-inner {
+  stroke: #22c55e;
+}
+
+.instance-pin--raid .instance-swirl-core {
+  fill: #dcfce7;
+}
+
+.instance-pin--raid:is(:hover, :focus-visible) .instance-pin-rim {
+  stroke: #bbf7d0;
+  fill: #103d24;
+}
+
+/* Gold Multi-Instance Hub Pin */
+.instance-pin--hub .instance-pin-halo {
+  fill: rgba(245, 193, 74, 0.30);
+}
+
+.instance-pin--hub .instance-pin-rim {
+  fill: #2c1e0a;
+  stroke: #f5c14a;
+}
+
+.instance-pin--hub .instance-pin-core {
+  fill: #1b1307;
+  stroke: #d99b26;
+  stroke-width: 1.1;
+}
+
+.instance-pin--hub .instance-hub-emblem {
+  fill: rgba(245, 193, 74, 0.24);
+  stroke: #f5c14a;
+  stroke-width: 1.1;
+}
+
+.instance-pin--hub .instance-hub-count {
+  fill: #fff4d1;
+  font: 700 9.5px var(--sans);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.instance-pin--hub:is(:hover, :focus-visible) .instance-pin-rim {
+  stroke: #fde68a;
+  fill: #3d2a0d;
+}
+
+/* --- Interactive Boss Skull Pins Inside Instance Charts --- */
+.boss-pin {
+  cursor: pointer;
+}
+
+.boss-pin .boss-pin-halo {
+  fill: rgba(239, 68, 68, 0.26);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.boss-pin:is(:hover, :focus-visible) .boss-pin-halo {
+  opacity: 1;
+}
+
+.boss-pin .boss-pin-disc {
+  fill: #1d1215;
+  stroke: #e7bd75;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.8));
+}
+
+.boss-pin .boss-pin-skull {
+  fill: #f6ead4;
+}
+
+.boss-pin:is(:hover, :focus-visible) .boss-pin-disc {
+  fill: #3a171c;
+  stroke: #fde68a;
+}
+
+.boss-pin:is(:hover, :focus-visible) .boss-pin-skull {
+  fill: #ffffff;
+}
+
+.boss-pin .boss-pin-label {
+  fill: #f7eedc;
+  font: 600 10.5px var(--sans);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(11, 13, 16, 0.92);
+  stroke-width: 3.4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+[data-labels="off"] .boss-pin:not(:hover):not(:focus-visible) .boss-pin-label {
+  opacity: 0;
+}
+
+/* --- Compact Instances Filter Control (.map-tools) --- */
+.instances-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--chrome-edge, var(--border));
+  border-radius: 7px;
+  background: linear-gradient(var(--chrome-raised, #1f292c), var(--chrome-panel, var(--panel)));
+  box-shadow: inset 0 1px rgba(246, 233, 255, 0.06), 0 2px 5px rgba(8, 5, 14, 0.4);
+}
+
+.instances-filter-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: #56ccf2;
+  flex: none;
+}
+
+.instances-filter button {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--chrome-muted, var(--muted));
+}
+
+.instances-filter button:hover {
+  color: var(--chrome-accent, var(--gold));
+  background: rgba(255, 255, 255, 0.06);
+  border-color: transparent;
+}
+
+.instances-filter button[aria-pressed="true"] {
+  border-color: var(--chrome-focus, var(--gold));
+  background: var(--chrome-hover, #283438);
+  color: #f6eeff;
+}
+
+.instances-filter button[data-instances-filter="raids"][aria-pressed="true"] {
+  border-color: #4ade80;
+  color: #bbf7d0;
+}
+
+.instances-filter button[data-instances-filter="dungeons"][aria-pressed="true"] {
+  border-color: #38bdf8;
+  color: #bae6fd;
+}
+
+/* --- Multi-Floor Switcher Bar --- */
+.instance-floor-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(calc(100% - 36px), 780px);
+  padding: 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--chrome-edge, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--chrome-surface, #141a1d) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52), inset 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.instance-floor-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid rgba(231, 189, 117, 0.22);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chrome-text, var(--text));
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.instance-floor-btn:hover {
+  background: var(--chrome-hover, #263136);
+  border-color: var(--gold);
+  color: #fff6e0;
+}
+
+.instance-floor-btn[aria-pressed="true"] {
+  background: linear-gradient(180deg, rgba(231, 189, 117, 0.24), rgba(182, 134, 62, 0.16));
+  border-color: var(--gold);
+  color: #fff7e2;
+  box-shadow: 0 0 12px rgba(231, 189, 117, 0.22);
+}
+
+.instance-floor-index {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(231, 189, 117, 0.16);
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.instance-floor-btn[aria-pressed="true"] .instance-floor-index {
+  background: var(--gold);
+  color: #1a1409;
+}
+
+/* --- Floating Multi-Instance Hub Popover --- */
+.instance-hub-popover {
+  position: absolute;
+  z-index: 6;
+  width: min(320px, calc(100% - 28px));
+  max-height: min(380px, calc(100% - 96px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(245, 193, 74, 0.48);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--chrome-surface, #141a1d) 96%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--chrome-text, var(--text));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), inset 0 1px rgba(255, 240, 200, 0.1);
+  overflow: hidden;
+}
+
+.instance-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px 10px 14px;
+  border-bottom: 1px solid rgba(245, 193, 74, 0.2);
+  background: linear-gradient(180deg, rgba(245, 193, 74, 0.12), transparent);
+}
+
+.instance-hub-header h3 {
+  margin: 0;
+  font: 600 15px/1.2 var(--title);
+  color: var(--gold);
+}
+
+.instance-hub-close {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--chrome-edge, var(--border));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chrome-muted, var(--muted));
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.instance-hub-close:hover {
+  color: #ffffff;
+  border-color: var(--gold);
+}
+
+.instance-hub-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.instance-hub-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.instance-hub-item:hover,
+.instance-hub-item:focus-visible {
+  background: var(--chrome-hover, #253034);
+  border-color: rgba(231, 189, 117, 0.42);
+}
+
+.instance-hub-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.instance-hub-item-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.instance-hub-item-meta {
+  font-size: 11px;
+  color: var(--chrome-muted, var(--muted));
+}
+
+.instance-badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.instance-badge--dungeon {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  color: #7dd3fc;
+}
+
+.instance-badge--raid {
+  background: rgba(74, 222, 128, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.48);
+  color: #86efac;
+}
+
+/* Highlight animation when a boss pin focuses a boss card inside the Lore modal */
+.is-boss-highlighted {
+  outline: 2px solid var(--gold);
+  box-shadow: 0 0 18px rgba(231, 189, 117, 0.35);
+}
+
+@media (max-width: 680px) {
+  .instances-filter button {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+
+  .instance-floor-bar {
+    bottom: 12px;
+    max-width: calc(100% - 20px);
+    padding: 5px 6px;
+  }
+
+  .instance-hub-popover {
+    left: 50% !important;
+    top: auto !important;
+    bottom: 16px !important;
+    transform: translateX(-50%);
+  }
+}

@@ -4,6 +4,7 @@ import { legionInvasionCharts } from './legion-invasions.js';
 import { cavernsOfTimeBranches, cavernsOfTimeHub } from './caverns-of-time.js';
 import { legionHallCharts, stormheimRealms } from './legion-order-halls.js';
 import { playableDistantWorlds } from './playable-distant-worlds.js';
+import { instanceCatalog } from './instances-data.js';
 
 export const expansions = [
   { id: 'classic', name: 'Classic', year: 2004, edition: 'classic' },
@@ -35,6 +36,7 @@ export function expansionAt(edition, id) {
 }
 
 const releaseYears = new Map(expansions.flatMap(era => (era.regions || []).map(id => [id, era.year])));
+const maxYears = new Map();
 for (const chart of [cavernsOfTimeHub, ...cavernsOfTimeBranches]) {
   releaseYears.set(chart.id, expansionById.get(chart.expansion).year);
 }
@@ -50,6 +52,16 @@ for (const id of ['azeroth', 'kalimdor', 'eastern-kingdoms']) releaseYears.set(i
 for (const id of ['telogrus-rift', 'niskara', ...[...legionInvasionCharts, ...playableDistantWorlds, ...legionHallCharts].map(chart => chart.id)]) {
   releaseYears.set(id, expansionById.get('legion').year);
 }
+for (const inst of instanceCatalog) {
+  const releaseEra = expansionById.get(inst.expansion);
+  if (releaseEra && !releaseYears.has(inst.id)) {
+    releaseYears.set(inst.id, releaseEra.year);
+  }
+  if (inst.maxExpansion) {
+    const maxEra = expansionById.get(inst.maxExpansion);
+    if (maxEra) maxYears.set(inst.id, maxEra.year);
+  }
+}
 
 releaseYears.set('xandros', expansionById.get('warlords').year);
 
@@ -59,6 +71,12 @@ export function regionReleaseExpansion(regionId) {
 }
 
 export function availableAtExpansion(expansion, regionId) {
+  const maxYear = maxYears.get(regionId);
+  if (maxYear !== undefined && expansion.id !== 'forever' && expansion.year > maxYear) return false;
+  if (expansion.id === 'classic') {
+    const releaseYear = releaseYears.get(regionId);
+    return releaseYear === undefined || releaseYear <= expansion.year;
+  }
   return !expansion.regions || (releaseYears.get(regionId) ?? expansions.at(-1).year) <= expansion.year;
 }
 

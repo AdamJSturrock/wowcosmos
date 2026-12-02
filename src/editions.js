@@ -34,6 +34,7 @@ import { nazjatarRegion } from './nazjatar-layout.js';
 import { islandExpeditions } from './island-expeditions.js';
 import { kareshChart, tazaveshMarket } from './karesh.js';
 import { playableDistantWorlds } from './playable-distant-worlds.js';
+import { classicInstanceCharts, enrichInstanceRegion, enrichInstanceZone, foreverInstanceCharts, retailInstanceCharts } from './instances.js';
 export { catalogForExpansion } from './era-maps.js';
 
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
@@ -152,18 +153,21 @@ const retailSurfaceRegions = retailRegions.map(scaleRetailRegion);
 const retailEasternKingdoms = retailSurfaceRegions.find(region => region.id === 'eastern-kingdoms');
 
 export const editions = {
-  forever: createEdition('forever', 'Forever', foreverRegions, [...foreverZones, ...foreverCapitals],
+  forever: createEdition('forever', 'Forever', [...foreverRegions, ...foreverInstanceCharts], [...foreverZones, ...foreverCapitals],
     worldGameArt, 'https://wowforeveratlas.com/world', 'World of Warcraft: Forever'),
-  classic: createEdition('classic', 'Classic Era', classicRegions.map(region => ({
+  classic: createEdition('classic', 'Classic Era', [...classicRegions.map(region => ({
     ...region, bounds: originalContinentFrames[region.id],
-  })), classicZones,
+  })), ...classicInstanceCharts], classicZones,
     classicWorldImage, classicWorldSource, 'World of Warcraft Classic Era'),
-  retail: createEdition('retail', 'Retail', [...retailSurfaceRegions, ...playableDistantWorlds, ...[darkmoonIsland, wanderingIsle, nazjatarRegion, ...islandExpeditions].map(registerAzerothIsland), maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts, cavernsOfTimeHub, ...cavernsOfTimeBranches, ...legionHallCharts],
+  retail: createEdition('retail', 'Retail', [
+    ...[...retailSurfaceRegions, ...playableDistantWorlds, ...[darkmoonIsland, wanderingIsle, nazjatarRegion, ...islandExpeditions].map(registerAzerothIsland), maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts, cavernsOfTimeHub, ...cavernsOfTimeBranches, ...legionHallCharts].map(enrichInstanceRegion),
+    ...retailInstanceCharts,
+  ],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },
     ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, coiledVaults, tazaveshMarket,
-      { ...aqOutdoor, zone: undefined }],
+      { ...aqOutdoor, zone: undefined }].map(enrichInstanceZone),
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };
 

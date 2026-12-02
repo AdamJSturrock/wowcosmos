@@ -37,6 +37,7 @@ import { constrainFlatFocus, createFlatMap, flatMapDensity, flatMapExtent, proje
 import { clipMapFragments } from './worlds-fragments.js';
 import { prepareMidnightChart } from './midnight-offworld.js';
 import { ancientBough, portalDestination, portalLinksFor } from './world-portals.js';
+import { activeInstanceChart, bossesForFloor, hubVisibleMembers, instanceFloorFor } from './instances.js';
 import { emeraldDreamEcho, paintEmeraldDreamEcho } from './emerald-dream.js';
 import { drawSeaIllustrations, indexSeaLand, placeSeaDecorations } from './sea-illustrations.js';
 import { telAbim, wanderingIsle, wanderingIslePose, wanderingIsleRoute } from './azeroth-islands.js';
@@ -285,10 +286,12 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
   if (selected?.standaloneChart && (!selected.seaIsland || !selected.anchor)) {
     if (selected.id === 'deepholm') {
       const [x, y] = project(...chartPoint(regionChart(selected), .495, .55));
-      return marker('zone', 'the-maelstrom-rift', 'Return to the Maelstrom', x, y, '', false, undefined, false, 'place');
+      return marker('zone', 'the-maelstrom-rift', 'Return to the Maelstrom', x, y, '', false, undefined, false, 'place') +
+        portalOverlay(state, selected, project, width, height);
     }
     return state.zone ? '' : regionOverlay(state, selected, project, width, height) +
-      portalOverlay(state, selected, project, width, height);
+      portalOverlay(state, selected, project, width, height) +
+      bossOverlay(state, selected, project, width, height);
   }
   const regionMarker = region => {
     if (region.seaIsland) return seaIslandMarker(region, project, width, height, scale, catalog.layout);
@@ -349,22 +352,99 @@ function riftPortalOverlay(state, region, project, width, height) {
   return marker('region', 'deepholm', 'Enter Deepholm', x, y, '', false, undefined, false, 'place');
 }
 
+const swirlPaths = `
+  <path class="instance-swirl-outer" d="M0 -6.6A6.6 6.6 0 1 1 -5.8 3.1A4.8 4.8 0 1 0 3.6 -3.9A3.1 3.1 0 1 1 -2.2 2.1"/>
+  <path class="instance-swirl-inner" d="M0 6.6A6.6 6.6 0 1 1 5.8 -3.1A4.8 4.8 0 1 0 -3.6 3.9A3.1 3.1 0 1 1 2.2 -2.1"/>
+  <circle class="instance-swirl-core" r="2.1"/>
+`;
+
+function instanceFilterAllows(filter, kind) {
+  if (!filter || filter === 'all') return true;
+  if (filter === 'off') return false;
+  if (filter === 'raids') return kind === 'raid';
+  if (filter === 'dungeons') return kind === 'dungeon';
+  return true;
+}
+
 function portalOverlay(state, region, project, width, height) {
-  if (!region || state.edition !== 'retail') return '';
-  const links = portalLinksFor(state, state.city || state.zone || region.id);
+  if (!region) return '';
+  const area = state.city || state.zone || region.id;
+  const links = portalLinksFor(state, area);
+  const filter = state.instancesFilter || 'all';
   return links.filter(link => link.anchor || link.detailAnchor).map(link => {
-    const { id, name, zone, anchor, detailAnchor } = link;
-      const destination = portalDestination(state, link);
-      if (link.destination && !destination) return '';
+    const { id, name, zone, anchor, detailAnchor, instanceKind, instanceHub, hubId } = link;
+    if (instanceHub) {
+      if (filter === 'off') return '';
+      const members = hubVisibleMembers(state, hubId, filter, availableAtExpansion);
+      if (!members.length) return '';
+      const place = zone && state.catalog.zoneById.get(zone);
+      const frame = place ? localZoneChart(region, place) : regionChart(region);
+      const [x, y, depth] = detailAnchor ? project(...detailAnchor, true) : project(...chartPoint(frame, ...anchor));
+      if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
+      const text = escape(label(name));
+      return `<g class="map-target instance-pin instance-pin--hub" data-action="instance-hub"
+        data-id="${escape(hubId)}" role="button" tabindex="0" aria-label="${text} (${members.length})" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+        <title>${text} (${members.length})</title>
+        <circle class="instance-pin-halo" r="16"/>
+        <circle class="instance-pin-rim" r="12.5"/>
+        <circle class="instance-pin-core" r="9.5"/>
+        <path class="instance-hub-emblem" d="M0 -6.4 5.4 0 0 6.4 -5.4 0Z"/>
+        <text class="instance-hub-count" y="3.3">${members.length}</text>
+      </g>`;
+    }
+    const destination = portalDestination(state, link);
+    if (link.destination && !destination) return '';
+    const resolvedKind = instanceKind || destination?.instanceKind;
+    if (resolvedKind && !instanceFilterAllows(filter, resolvedKind)) return '';
     const place = zone && state.catalog.zoneById.get(zone);
     const frame = place ? localZoneChart(region, place) : regionChart(region);
     const [x, y, depth] = detailAnchor ? project(...detailAnchor, true) : project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
     const text = escape(label(name));
+    if (resolvedKind === 'dungeon' || resolvedKind === 'raid') {
+      const isRaid = resolvedKind === 'raid';
+      const r = isRaid ? 11.5 : 10;
+      return `<g class="map-target instance-pin instance-pin--${resolvedKind}" data-action="${destination?.kind || 'region'}"
+        data-id="${escape(destination?.id || id)}" role="button" tabindex="0" aria-label="${text}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+        <title>${text}</title>
+        <circle class="instance-pin-halo" r="${r + 4}"/>
+        <circle class="instance-pin-rim" r="${r}"/>
+        <g class="instance-swirl" transform="scale(${isRaid ? '1.12' : '0.96'})">${swirlPaths}</g>
+      </g>`;
+    }
     return `<g class="map-target cave-entrance midnight-portal" data-action="${destination?.kind || 'portal'}"
       data-id="${destination?.id || id}" role="button" tabindex="0" aria-label="${text}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <title>${text}</title><circle r="10"/><path d="M0 -6 5 0 0 6 -5 0ZM0 -3 -2.5 0 0 3 2.5 0Z" fill-rule="evenodd"/>
       ${region.id === 'predacea' && destination ? `<text class="void-portal-label" y="29">${text}</text>` : ''}
+    </g>`;
+  }).join('');
+}
+
+function bossOverlay(state, chart, project, width, height, customBox) {
+  if (!chart?.instanceBosses?.length) return '';
+  const bosses = bossesForFloor(chart, state.instanceFloor);
+  if (!bosses.length) return '';
+  const frame = customBox ? null : regionChart(chart);
+  return bosses.map(boss => {
+    if (!Array.isArray(boss.pos) || boss.pos.length < 2) return '';
+    let x;
+    let y;
+    let depth = 1;
+    if (customBox) {
+      x = customBox[0] + boss.pos[0] * customBox[2];
+      y = customBox[1] + boss.pos[1] * customBox[3];
+    } else {
+      [x, y, depth] = project(...chartPoint(frame, boss.pos[0], boss.pos[1]));
+    }
+    if (depth < .12 || x < -10 || x > width + 10 || y < -10 || y > height + 10) return '';
+    const bossName = escape(boss.names?.[getLocale()] || boss.name);
+    return `<g class="map-target boss-pin" data-action="instance-boss" data-id="${escape(String(boss.id))}"
+      data-boss-name="${bossName}" role="button" tabindex="0" aria-label="${bossName}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+      <title>${bossName}</title>
+      <circle class="boss-pin-halo" r="16"/>
+      <circle class="boss-pin-disc" r="10.5"/>
+      <path class="boss-pin-skull" d="M0 -6.2c-3.2 0-5.4 2.1-5.4 4.8 0 1.7.9 3 2.1 3.7v1.8c0 .5.4.9.9.9h4.8c.5 0 .9-.4.9-.9V2.3c1.2-.7 2.1-2 2.1-3.7 0-2.7-2.2-4.8-5.4-4.8Zm-2.1 5.1a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4.2 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5ZM-1.2 2.4h2.4v1.4h-2.4V2.4Z"/>
+      <text class="boss-pin-label" y="22">${bossName}</text>
     </g>`;
   }).join('');
 }
@@ -920,7 +1000,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const animated = !plane && (state.edition !== 'retail' || onAzeroth) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     if (state.cinematic) {
       const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld
         ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))
@@ -982,11 +1062,28 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         [...center, radius], chartAt, intersectsLand, Math.max(11, Math.min(16, window.innerWidth * .0105)));
       if (!state.layoutEditing) editWanderingTime = undefined;
       const standaloneJourney = characterJourneyStandaloneOverlay(state, width, height);
-      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.id === 'shadowlands' && state.zone ? standaloneJourney : region?.standaloneChart ? state.city ? standaloneJourney : state.zone ? standaloneJourney : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? standaloneJourney : clipDefinitions + (seaLabels || '') +
-        drawPaintedOverlays(state, project, width, height, view.scale, base,
-          artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
-            nativeActive ? nativeTileIds : undefined),
-          coastClips);
+      const activeInst = activeInstanceChart(state);
+      const argusBox = (() => {
+        if (!brokenWorld || argusChart.hidden) return null;
+        const nw = argusChart.naturalWidth || 1002;
+        const nh = argusChart.naturalHeight || 668;
+        const scaleFit = Math.min(width / nw, height / nh);
+        const bw = nw * scaleFit;
+        const bh = nh * scaleFit;
+        return [(width - bw) / 2, (height - bh) / 2, bw, bh];
+      })();
+      const zoneBossPins = activeInst && (state.zone || state.city)
+        ? bossOverlay(state, activeInst, project, width, height, argusBox || (region?.projection === 'plane' ? null : undefined))
+        : '';
+      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height)
+        : region?.id === 'shadowlands' && state.zone ? standaloneJourney + portalOverlay(state, region, project, width, height)
+        : region?.standaloneChart ? (state.city ? standaloneJourney : state.zone ? standaloneJourney + zoneBossPins : artOverlay(state, project, width, height, view.scale))
+        : standaloneZone() || (brokenWorld && !argusChart.hidden) ? standaloneJourney + zoneBossPins
+        : clipDefinitions + (seaLabels || '') +
+          drawPaintedOverlays(state, project, width, height, view.scale, base,
+            artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
+              nativeActive ? nativeTileIds : undefined) + zoneBossPins,
+            coastClips);
       if (getLocale() !== 'en') {
         const seaTitles = { 'THE GREAT SEA': 'The Great Sea', 'THE FORBIDDING SEA': 'The Forbidding Sea', 'THE VEILED SEA': 'The Veiled Sea' };
         for (const node of overlay.querySelectorAll('.sea-atlas-label textPath, .sea-regional-name, .sea-atlas-label')) {
@@ -1100,7 +1197,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       placementCatalog = state.catalog;
       textureKey = overlayKey = undefined;
     }
-    const key = [state.edition, state.expansion.id, state.region, state.zone, state.city, state.capitals].join();
+    const key = [state.edition, state.expansion.id, state.region, state.zone, state.city, state.capitals, state.instanceFloor].join();
     if (textureKey === key) return textureReady;
     textureKey = key;
     cityCutInstant = Boolean(instantCity);
@@ -1340,12 +1437,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     };
     if (!place || element.dataset.artPlace === region.id || !element.dataset.artPlace) install();
     if (!place) return;
-    const selected = await imageAt(place.image);
+    const activeFloor = place.instanceFloors?.length ? instanceFloorFor(place, state.instanceFloor) : null;
+    const selected = await imageAt(activeFloor?.image || place.image);
     if (request === updateId) install(selected, place);
   }
 
   function loadTile(zone) {
-    return imageAt(zone.image).then(image => ({ image, place: zone }), () => null);
+    const activeFloor = zone.id === (state.city || state.zone) && zone.instanceFloors?.length
+      ? instanceFloorFor(zone, state.instanceFloor)
+      : null;
+    return imageAt(activeFloor?.image || zone.image).then(image => ({ image, place: zone }), () => null);
   }
 
   function surfaceAtlas(base) {
@@ -1645,7 +1746,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       if (display?.standaloneChart) {
         fadeOutCity(true);
-        const source = await imageAt(place?.image || region.image);
+        const chartTarget = place || region;
+        const activeFloor = chartTarget?.instanceFloors?.length ? instanceFloorFor(chartTarget, state.instanceFloor) : null;
+        const source = await imageAt(activeFloor?.image || place?.image || region.image);
         const image = place || crustWorlds.has(display.id) ? source : clipRealmArtwork(source, region.id);
         install({ regions: new Map(), catalog }, [{ image, rect: regionChart(display) }], place ? 'zone' : 'region', place ? 1 : 0);
         return;

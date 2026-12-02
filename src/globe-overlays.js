@@ -124,7 +124,7 @@ function placeOverlay(state, project, width, height, scale) {
 }
 
 function raidEntrance(state, project, width, height) {
-  if (state.edition === 'retail') return '';
+  if (state.edition === 'retail' || state.instancesFilter !== 'off') return '';
   const entrance = [aqScarabWall, zulGurub].find(raid => raid.zone === state.zone);
   if (!entrance) return '';
   const zone = state.catalog.zoneById.get(state.zone);

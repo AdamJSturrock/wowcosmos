@@ -41,6 +41,7 @@ import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
 import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
+import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
 const pathLocale = localeFromPath(location.pathname);
@@ -828,8 +829,17 @@ function writeStorage(key, value) {
     localStorage.setItem(key, value);
   } catch { /* Keep session playable without storage. */ }
 }
+const instancesFilterPreference = 'atlas-instances-filter';
+const instancesFilterEl = document.querySelector('#instances-filter');
+const instanceFloorBar = document.querySelector('#instance-floor-bar');
+const instanceHubPopover = document.querySelector('#instance-hub-popover');
+const instanceHubTitle = instanceHubPopover?.querySelector('#instance-hub-title');
+const instanceHubList = instanceHubPopover?.querySelector('.instance-hub-list');
+const savedInstancesFilter = readStorage(instancesFilterPreference);
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
-  factions: false, hubs: true, capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places' };
+  factions: false, hubs: true, capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places',
+  instancesFilter: ['all', 'raids', 'dungeons', 'off'].includes(savedInstancesFilter) ? savedInstancesFilter : 'all',
+  instanceFloor: 1 };
 let currentDetail;
 let worldHandoff;
 let pendingJourneyFlight = null;
@@ -1251,12 +1261,18 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
     worldSelectionLore = false;
     setPlaceLore(false, false);
   }
+  const prevLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
   state.region = state.catalog.regionById.has(region) ? region : null;
   const detail = state.catalog.zoneById.get(zone);
   const city = state.catalog.zoneById.get(capital);
   state.zone = zone !== region && detail?.region === state.region && detail.kind !== 'capital' ? zone : null;
   state.city = city?.kind === 'capital' && city.zone === state.zone ? capital :
     detail?.kind === 'capital' && detail.region === state.region ? zone : null;
+  const nextLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
+  if (prevLocationKey !== nextLocationKey) {
+    state.instanceFloor = 1;
+    closeInstanceHub();
+  }
   state.route = null;
   currentDetail = null;
   setMapStatus();
@@ -1407,14 +1423,36 @@ function renderDirectory() {
   const seaIslands = regions.filter(region => region.seaIsland && !state.worlds && (!state.region || regionById.get(state.region)?.seaIsland));
   const otherRegions = regions.filter(region => !region.seaIsland);
   const regionalCharts = otherRegions.filter(region => !region.orderHallClass);
-  const continents = regionalCharts.filter(region => state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
-      !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth'));
+  const continents = regionalCharts.filter(region => !region.instanceKind && (state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
+      !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth')));
   const linkedRegions = continents.filter(region => region.id !== state.region);
   const results = (heading, items, render) => items.length ? `<h2>${escape(label(heading))}</h2>${items.map(render).join('')}` : '';
-  const portals = !state.worlds && state.edition === 'retail'
-    ? portalLinksFor(state, state.city || state.zone || state.region) : [];
-  const visiblePortals = portals.map(link => [link, portalDestination(state, link)]).filter(([, destination]) => destination);
-  const portalIds = new Set(visiblePortals.map(([, destination]) => destination.id));
+  const portals = !state.worlds ? portalLinksFor(state, state.city || state.zone || state.region) : [];
+  const visiblePortals = [];
+  const instanceEntries = [];
+  const seenInstanceDir = new Set();
+  for (const link of portals) {
+    if (link.instanceHub) {
+      for (const member of hubVisibleMembers(state, link.hubId, 'all', availableAtExpansion)) {
+        if (seenInstanceDir.has(member.id)) continue;
+        seenInstanceDir.add(member.id);
+        const kind = state.catalog.regionById.has(member.id) ? 'region' : 'zone';
+        instanceEntries.push({ kind, place: member });
+      }
+      continue;
+    }
+    const destination = portalDestination(state, link);
+    if (!destination) continue;
+    if (link.instanceKind || destination.instanceKind) {
+      if (!seenInstanceDir.has(destination.id)) {
+        seenInstanceDir.add(destination.id);
+        instanceEntries.push({ kind: destination.kind, place: { ...destination, name: link.name } });
+      }
+      continue;
+    }
+    visiblePortals.push([link, destination]);
+  }
+  const portalIds = new Set([...visiblePortals.map(([, destination]) => destination.id), ...seenInstanceDir]);
   const featured = !state.region && (introduced || []).map(id => regionById.get(id)).filter(Boolean);
   const expeditions = seaIslands.filter(island => island.expedition);
   const otherIslands = seaIslands.filter(island => !island.expedition);
@@ -1427,8 +1465,10 @@ function renderDirectory() {
     region => item('region', region, region.subtitle, '◇'));
   const zoneList = results('Zones', matches, zone => item('zone', zone,
     [label(regionById.get(zone.region)?.name), zone.levels && uiFmt('levels', v => `Levels ${v}`, zone.levels)].filter(Boolean).join(' · '), '◆'));
+  const instanceList = results('Dungeons & Raids', instanceEntries, ({ kind, place }) =>
+    item(kind, place, place.subtitle || (place.instanceKind === 'raid' ? 'Raid' : 'Dungeon'), place.instanceKind === 'raid' ? '◉' : '◎'));
   const portalList = results('Portals', visiblePortals, ([link, destination]) =>
-    item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈'));
+    item(destination.kind, { ...destination, name: link.name }, destination.subtitle || destination.name, '◈')) + instanceList;
   const regionAch = state.region ? achievementsProgress.regionAchievement(state.region) : null;
   const exploreBar = regionAch ? `<button type="button" class="directory-explore-bar${regionAch.complete ? ' is-complete' : ''}" data-open-achievement="${escape(regionAch.id)}">
     <span class="directory-explore-head"><span>${escape(achLabel(regionAch.title, activeLocale))}</span><span>${regionAch.current} / ${regionAch.target}</span></span>
@@ -1818,6 +1858,8 @@ function renderPage(reset = false, cinematicCut = false) {
   celestialSightings.showFleet(huntAvailable(state.edition, state.expansion) && !state.worlds && !state.region && !state.cinematic && !state.audioTour?.tour);
   renderLabels();
   document.querySelector('.map-tools').hidden = state.worlds;
+  renderInstancesFilter();
+  renderInstanceFloorBar();
   renderPlacementTools();
   capitalToggle.hidden = !state.zone;
   capitalToggle.setAttribute('aria-pressed', state.capitals);
@@ -1994,7 +2036,194 @@ function showArtFailure(message) {
   setMapStatus(message);
 }
 
+function renderInstancesFilter() {
+  if (!instancesFilterEl) return;
+  const inInstance = Boolean(activeInstanceChart(state));
+  instancesFilterEl.hidden = state.worlds || inInstance;
+  for (const btn of instancesFilterEl.querySelectorAll('[data-instances-filter]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.instancesFilter === state.instancesFilter));
+  }
+}
+
+function renderInstanceFloorBar() {
+  if (!instanceFloorBar) return;
+  const chart = !state.worlds && !state.cinematic && !state.audioTour?.tour ? activeInstanceChart(state) : null;
+  const floors = chart?.instanceFloors;
+  if (!floors || floors.length <= 1) {
+    instanceFloorBar.hidden = true;
+    instanceFloorBar.replaceChildren();
+    return;
+  }
+  const active = instanceFloorFor(chart, state.instanceFloor);
+  state.instanceFloor = active.floor;
+  instanceFloorBar.replaceChildren(...floors.map((floor, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'instance-floor-btn';
+    btn.dataset.floor = String(floor.floor);
+    btn.setAttribute('aria-pressed', String(floor.floor === active.floor));
+    const badge = document.createElement('span');
+    badge.className = 'instance-floor-index';
+    badge.textContent = String(index + 1);
+    const nameEl = document.createElement('span');
+    nameEl.textContent = label(floor.name || `Floor ${index + 1}`);
+    btn.append(badge, nameEl);
+    return btn;
+  }));
+  instanceFloorBar.hidden = false;
+  const activeBtn = instanceFloorBar.querySelector('[aria-pressed="true"]');
+  activeBtn?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+
+function closeInstanceHub() {
+  if (!instanceHubPopover || instanceHubPopover.hidden) return;
+  instanceHubPopover.hidden = true;
+  delete instanceHubPopover.dataset.hubId;
+}
+
+function openInstanceHub(hubId, trigger) {
+  if (!instanceHubPopover || !instanceHubTitle || !instanceHubList) return;
+  const hub = instanceHubById.get(hubId);
+  const members = hubVisibleMembers(state, hubId, state.instancesFilter, availableAtExpansion);
+  if (!hub || !members.length) {
+    closeInstanceHub();
+    return;
+  }
+  if (!instanceHubPopover.hidden && instanceHubPopover.dataset.hubId === hubId) {
+    closeInstanceHub();
+    return;
+  }
+  instanceHubPopover.dataset.hubId = hubId;
+  instanceHubTitle.textContent = label(hub.name);
+  instanceHubList.replaceChildren(...members.map(member => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'instance-hub-item';
+    const destKind = state.catalog.regionById.has(member.id) ? 'region' : 'zone';
+    btn.dataset.action = destKind;
+    btn.dataset.id = member.id;
+    const main = document.createElement('span');
+    main.className = 'instance-hub-item-main';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'instance-hub-item-name';
+    nameEl.textContent = label(member.name);
+    const metaEl = document.createElement('span');
+    metaEl.className = 'instance-hub-item-meta';
+    const bossCount = member.instanceBosses?.length || 0;
+    const floorCount = member.instanceFloors?.length || 1;
+    const parts = [];
+    if (bossCount) parts.push(`${bossCount} ${bossCount === 1 ? 'boss' : 'bosses'}`);
+    if (floorCount > 1) parts.push(`${floorCount} floors`);
+    metaEl.textContent = parts.join(' · ');
+    main.append(nameEl, metaEl);
+    const badge = document.createElement('span');
+    badge.className = `instance-badge instance-badge--${member.instanceKind === 'raid' ? 'raid' : 'dungeon'}`;
+    badge.textContent = member.instanceKind === 'raid' ? label('Raid') : label('Dungeon');
+    btn.append(main, badge);
+    li.append(btn);
+    return li;
+  }));
+  instanceHubPopover.hidden = false;
+  const shellRect = mapShell.getBoundingClientRect();
+  const triggerRect = trigger?.getBoundingClientRect?.();
+  if (triggerRect && triggerRect.width > 0) {
+    const popW = instanceHubPopover.offsetWidth || 300;
+    const popH = instanceHubPopover.offsetHeight || 240;
+    let left = triggerRect.left - shellRect.left + triggerRect.width / 2 - popW / 2;
+    let top = triggerRect.top - shellRect.top - popH - 14;
+    if (top < 64) top = triggerRect.bottom - shellRect.top + 14;
+    left = Math.max(14, Math.min(shellRect.width - popW - 14, left));
+    top = Math.max(64, Math.min(shellRect.height - popH - 18, top));
+    instanceHubPopover.style.left = `${Math.round(left)}px`;
+    instanceHubPopover.style.top = `${Math.round(top)}px`;
+  } else {
+    instanceHubPopover.style.left = '50%';
+    instanceHubPopover.style.top = '96px';
+  }
+  instanceHubList.querySelector('button')?.focus({ preventScroll: true });
+}
+
+function focusBossInLore(bossId) {
+  const chart = activeInstanceChart(state);
+  const boss = chart?.instanceBosses?.find(item => String(item.id) === String(bossId));
+  locationLoreElement.dataset.focusBossId = String(bossId);
+  openLocationLore();
+  const detail = {
+    instanceId: chart?.id || state.zone || state.region,
+    bossId: boss?.id ?? bossId,
+    bossName: boss?.name || '',
+    boss: boss || null,
+  };
+  const event = new CustomEvent('wowcosmos:focus-boss', { bubbles: true, detail });
+  locationLoreElement.dispatchEvent(event);
+  requestAnimationFrame(() => {
+    for (const prev of locationLoreElement.querySelectorAll('.is-boss-highlighted')) {
+      prev.classList.remove('is-boss-highlighted');
+    }
+    const card = locationLoreElement.querySelector(`[data-boss-id="${CSS.escape(String(bossId))}"]`);
+    if (card) {
+      card.classList.add('is-boss-highlighted');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (card.tabIndex >= 0) card.focus({ preventScroll: true });
+    }
+  });
+}
+
+instancesFilterEl?.addEventListener('click', event => {
+  const btn = event.target.closest('[data-instances-filter]');
+  if (!btn) return;
+  const next = btn.dataset.instancesFilter;
+  if (!next || next === state.instancesFilter) return;
+  state.instancesFilter = next;
+  writeStorage(instancesFilterPreference, next);
+  closeInstanceHub();
+  renderInstancesFilter();
+  globe.refresh();
+});
+
+instanceFloorBar?.addEventListener('click', event => {
+  const btn = event.target.closest('[data-floor]');
+  if (!btn) return;
+  const nextFloor = Number(btn.dataset.floor);
+  if (!Number.isFinite(nextFloor) || nextFloor === state.instanceFloor) return;
+  state.instanceFloor = nextFloor;
+  renderInstanceFloorBar();
+  globe.refresh();
+});
+
+instanceHubPopover?.addEventListener('click', event => {
+  if (event.target.closest('.instance-hub-close')) {
+    closeInstanceHub();
+    return;
+  }
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return;
+  closeInstanceHub();
+  activate(btn.dataset.action, btn.dataset.id, btn);
+});
+
+document.addEventListener('pointerdown', event => {
+  if (!instanceHubPopover || instanceHubPopover.hidden) return;
+  if (event.target.closest('#instance-hub-popover, [data-action="instance-hub"]')) return;
+  closeInstanceHub();
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && instanceHubPopover && !instanceHubPopover.hidden) {
+    closeInstanceHub();
+  }
+});
+
 function activate(kind, id, trigger) {
+  if (kind === 'instance-hub') {
+    openInstanceHub(id, trigger);
+    return;
+  }
+  if (kind === 'instance-boss') {
+    focusBossInLore(id);
+    return;
+  }
   if (kind === 'tour-stop') {
     audioTours.selectStop(Number(id));
     return;

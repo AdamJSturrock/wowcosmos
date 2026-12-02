@@ -1,7 +1,9 @@
 import { availableAtExpansion } from './expansion-timeline.js';
 import { cavernsOfTimePortalLinks } from './caverns-of-time.js';
+import { elementalPlanePortalLinks } from './elemental-planes.js';
 import { orderHallPortalLinks } from './legion-order-halls.js';
 import { midnightPortalLinks } from './midnight-offworld.js';
+import { instanceById, instancePortalLinks } from './instances.js';
 
 export const ancientBough = {
   id: 'ancient-bough-entrance',
@@ -17,12 +19,53 @@ export function darkPortalDestination(edition, expansion) {
   return expansion.year < 2014 ? 'outland' : 'draenor';
 }
 
+function mergePortalMaps(...maps) {
+  const merged = {};
+  for (const map of maps) {
+    for (const [area, list] of Object.entries(map)) {
+      if (!merged[area]) merged[area] = [];
+      for (const raw of list) {
+        const inst = raw.destination && !raw.instanceKind && area !== 'kalimdor' && area !== 'eastern-kingdoms'
+          ? instanceById.get(raw.destination)
+          : null;
+        const entry = inst && area === 'caverns-of-time'
+          ? { ...raw, instanceKind: inst.kind }
+          : raw;
+        const key = entry.instanceHub
+          ? `hub:${entry.hubId}`
+          : entry.destination
+            ? `dest:${entry.destination}`
+            : `id:${entry.id || entry.name}`;
+        if (merged[area].some(existing => (
+          existing.instanceHub
+            ? `hub:${existing.hubId}`
+            : existing.destination
+              ? `dest:${existing.destination}`
+              : `id:${existing.id || existing.name}`
+        ) === key)) continue;
+        merged[area].push(entry);
+      }
+    }
+  }
+  return merged;
+}
+
 export function portalLinksFor(state, area) {
-  if (state.edition !== 'retail') return [];
+  if (!area) return [];
+  if (state.edition !== 'retail') {
+    return (instancePortalLinks[area] || []).filter(link => {
+      if (link.instanceHub) {
+        return link.members.some(id =>
+          (state.catalog.regionById.has(id) || state.catalog.zoneById.has(id)) &&
+          availableAtExpansion(state.expansion, id));
+      }
+      return Boolean(portalDestination(state, link));
+    });
+  }
   const links = [...(worldPortalLinks[area] || []), ...(orderHallPortalLinks[area] || [])];
   if (area !== 'blasted-lands' && area !== 'eastern-kingdoms') return links;
-  return [...links, { id: 'dark-portal', name: 'The Dark Portal', zone: 'blasted-lands', anchor: [.549, .50],
-    destination: darkPortalDestination(state.edition, state.expansion) }];
+  return [{ id: 'dark-portal', name: 'The Dark Portal', zone: 'blasted-lands', anchor: [.549, .50],
+    destination: darkPortalDestination(state.edition, state.expansion) }, ...links];
 }
 
 export function portalDestination(state, link) {
@@ -34,21 +77,7 @@ export function portalDestination(state, link) {
   return { ...destination, kind: region ? 'region' : zone.kind === 'capital' ? 'city' : 'zone' };
 }
 
-const abyssalBreach = {
-  name: 'Abyssal Breach · Throne of the Tides', destination: 'throne-of-the-tides',
-  zone: 'abyssal-depths', anchor: [.70, .29],
-};
-
-export const worldPortalLinks = {
-  ...midnightPortalLinks,
-  ...cavernsOfTimePortalLinks,
-  vashjir: [abyssalBreach],
-  'abyssal-depths': [abyssalBreach],
-  'throne-of-the-tides': [
-    { name: 'Throne of Neptulon', destination: 'throne-of-neptulon' },
-    { name: 'Return to Vashj’ir', destination: 'abyssal-depths' },
-  ],
-  'throne-of-neptulon': [{ name: 'Abyssal Halls', destination: 'throne-of-the-tides' }],
+const coreWorldPortalLinks = {
   'elwynn-forest': [{ name: 'Darkmoon Faire portal', destination: 'darkmoon-island', zone: 'elwynn-forest', anchor: [.419,.695] }],
   mulgore: [{ name: 'Darkmoon Faire portal', destination: 'darkmoon-island', zone: 'mulgore', anchor: [.365,.393] }],
   'darkmoon-island': [
@@ -62,7 +91,7 @@ export const worldPortalLinks = {
   'invasion-naigtal': [{ name: 'Naigtal · Midnight', destination: 'naigtal' }],
   val: [{ name: 'Val · Legion Invasion Point', destination: 'invasion-val' }],
   naigtal: [{ name: 'Naigtal · Legion Invasion Point', destination: 'invasion-naigtal' }],
-  'antoran-wastes': [{ name: 'Enter Antorus, the Burning Throne', destination: 'antorus', zone: 'antoran-wastes', detailAnchor: [.547, .628] }],
+  'antoran-wastes': [{ name: 'Enter Antorus, the Burning Throne', destination: 'antorus', zone: 'antoran-wastes', detailAnchor: [.547, .628], instanceKind: 'raid' }],
   antorus: [{ name: 'Return to the Antoran Wastes', destination: 'antoran-wastes' },
     { name: 'Portal to Elunaria', destination: 'elunaria' }, { name: 'Seat of the Pantheon', destination: 'seat-of-the-pantheon' }],
   'seat-of-the-pantheon': [{ name: 'Return to Antorus', destination: 'antorus' }],
@@ -70,6 +99,15 @@ export const worldPortalLinks = {
   'elarian-sanctuary': [{ name: 'Return to Elunaria', destination: 'elunaria' }],
   'the-maelstrom-rift': [{ name: 'Enter Deepholm', destination: 'deepholm' }],
   'dragon-isles': [ancientBough],
-  'the-azure-span': [{ name: 'Brackenhide Hollow', destination: 'brackenhide-hollow', zone: 'the-azure-span', anchor: [.116, .488] }],
+  'the-azure-span': [{ name: 'Brackenhide Hollow', destination: 'brackenhide-hollow', zone: 'the-azure-span', anchor: [.116, .488], instanceKind: 'dungeon' }],
+  'brackenhide-hollow': [{ name: 'Return to the Azure Span', destination: 'the-azure-span' }],
   'ohnahran-plains': [ancientBough],
 };
+
+export const worldPortalLinks = mergePortalMaps(
+  midnightPortalLinks,
+  cavernsOfTimePortalLinks,
+  coreWorldPortalLinks,
+  elementalPlanePortalLinks,
+  instancePortalLinks,
+);
