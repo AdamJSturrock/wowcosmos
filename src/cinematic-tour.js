@@ -42,7 +42,7 @@ const tours = {
     'the-maelstrom', 'kezan', 'the-lost-isles', 'the-maelstrom-rift',
     'vashjir', 'kelpthar-forest', 'shimmering-expanse', 'abyssal-depths', 'throne-of-the-tides',
     'deepholm',
-    'mount-hyjal', 'firelands', 'molten-front', 'sulfuron-keep',
+    'mount-hyjal', 'firelands', 'molten-front', 'firelands-raid', 'sulfuron-keep',
     'uldum', 'vortex-pinnacle', 'throne-of-the-four-winds',
     'twilight-highlands', 'darkmoon-island',
     'well-of-eternity', 'end-time', 'dragon-soul',
@@ -115,7 +115,7 @@ export function cinematicSurfaceKey(shot, displayMapRegion) {
   if (place?.standaloneChart || place?.detachedCityChart || display.standaloneChart) {
     return `standalone:${shot.id}`;
   }
-  if (region.id === 'shadowlands' && place && place.id !== region.id) {
+  if ((region.id === 'shadowlands' || region.id === 'firelands') && place && place.id !== region.id) {
     return `standalone:${shot.id}`;
   }
   if (region.id === 'karesh' && place && place.id !== region.id) {

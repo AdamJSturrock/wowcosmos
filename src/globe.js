@@ -4,6 +4,7 @@ import { silithusSwordSite } from './silithus-sword.js';
 import { clipRealmArtwork } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
 import { shadowlandsOverview } from './shadowlands-atlas.js';
+import { firelandsOverview } from './firelands-atlas.js';
 import { availableAtExpansion } from './expansion-timeline.js';
 import { constrainRetailMove, editableRetailPlaces, retailPlacementPlace } from './retail-layout-editor.js';
 import { escape } from './cartography.js';
@@ -413,10 +414,10 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const path = exact || registered ? targetPath(exact || paths, project) : '';
     const id = zone.id === activeParent ? current : zone.id;
     const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id) ||
-      ['shadowlands', 'karesh', 'argus'].includes(region.id);
+      ['shadowlands', 'firelands', 'karesh', 'argus'].includes(region.id);
     const name = rift ? region.name : region.id === 'draenor' ? label(zone.name).replace(/\s*\(Draenor\)$/i, '') : zone.name;
     return marker('zone', id, name, x, y, path, id === current, exact ? undefined : coast,
-      ['the-maelstrom', 'shadowlands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
+      ['the-maelstrom', 'shadowlands', 'firelands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
       rift ? maelstromLabelOffset : 0);
   }).join('');
   const chartInsets = current ? catalog.zones.filter(zone => zone.chartInset && zone.chartParent === current)
@@ -998,7 +999,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         [...center, radius], chartAt, intersectsLand, Math.max(11, Math.min(16, window.innerWidth * .0105)));
       if (!state.layoutEditing) editWanderingTime = undefined;
       const standaloneJourney = characterJourneyStandaloneOverlay(state, width, height);
-      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : region?.id === 'shadowlands' && state.zone ? standaloneJourney : region?.standaloneChart ? state.city ? standaloneJourney : state.zone ? standaloneJourney : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? standaloneJourney : clipDefinitions + (seaLabels || '') +
+      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height) : (region?.id === 'shadowlands' || region?.id === 'firelands') && state.zone ? standaloneJourney : region?.standaloneChart ? state.city ? standaloneJourney : state.zone ? standaloneJourney : artOverlay(state, project, width, height, view.scale) : standaloneZone() || (brokenWorld && !argusChart.hidden) ? standaloneJourney : clipDefinitions + (seaLabels || '') +
         drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined),
@@ -1686,9 +1687,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         install({ image, regions: new Map(), catalog }, [], 'region');
         return;
       }
-      if (region?.id === 'shadowlands') {
+      if (region?.id === 'shadowlands' || region?.id === 'firelands') {
         fadeOutCity(true);
-        const image = await imageAt(place?.image || shadowlandsOverview);
+        const image = await imageAt(place?.image || (region.id === 'firelands' ? firelandsOverview : shadowlandsOverview));
         const rect = place ? localZoneChart(region, place) : regionChart(region);
         install({ regions: new Map(), catalog }, [{ image, rect }], place ? 'zone' : 'region', place ? 1 : 0);
         return;
@@ -1785,7 +1786,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (!state.layoutEditing && view.scale >= 1.24) primeSurfaceAtlas(activeAtlas, state.region);
       return;
     }
-    if (state.region === 'shadowlands') return;
+    if (state.region === 'shadowlands' || state.region === 'firelands') return;
     if (view.scale < 2.1 || state.city || state.worlds || currentRegion()?.standaloneChart || standaloneZone()) return;
     const region = state.catalog.regionById.get(state.region);
     if (region && !isAzeroth(region) && region.id !== 'draenor' && region.projection !== 'plane') return;
@@ -2256,7 +2257,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function landAt(clientX, clientY) {
-    if (state.zone === 'isle-of-dorn' || state.region === emeraldDreamEcho.id || standaloneZone() || state.region === 'shadowlands' && state.zone) return null;
+    if (state.zone === 'isle-of-dorn' || state.region === emeraldDreamEcho.id || standaloneZone() || (state.region === 'shadowlands' || state.region === 'firelands') && state.zone) return null;
     if (!size[0] || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
     const rect = element.getBoundingClientRect();
     const region = currentRegion();
@@ -2315,7 +2316,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       onSelect('zone', 'isle-of-dorn');
       return;
     }
-    if (region?.id === 'shadowlands') {
+    if (region?.id === 'shadowlands' || region?.id === 'firelands') {
       if (place && factor < 1 && next < 1.8) {
         onAscend();
         return;

@@ -1809,7 +1809,7 @@ export const audioTours = [
         routeCues: [
           { sentence: 0, route: '#retail/era/cataclysm/kalimdor/mount-hyjal', placeName: 'Mount Hyjal' },
           { sentence: 1, route: '#retail/era/cataclysm/firelands', placeName: 'Firelands' },
-          { sentence: 2, route: '#retail/era/cataclysm/sulfuron-keep', placeName: 'Sulfuron Keep' },
+          { sentence: 2, route: '#retail/era/cataclysm/firelands/sulfuron-keep', placeName: 'Sulfuron Keep' },
         ],
         audio: '/src/audio-tours/expansion-cataclysm-firelands-ragnaros-end.mp3',
         narration: 'On the sacred slopes of Mount Hyjal, the Twilight’s Hammer cult and Ragnaros’s flame legions marched to burn the World Tree Nordrassil to ash. Pushing the invaders back through the molten portal, Malfurion Stormrage, Cenarius, and Hamuul Runetotem led a daring counterattack straight into the Firelands. Inside Sulfuron Keep, heroes confronted Ragnaros on his own elemental plane, destroying the Firelord permanently so his flames could never threaten Hyjal again.',
@@ -3271,7 +3271,7 @@ export const audioTours = [
         placeId: "firelands",
         route: "#retail/era/cataclysm/firelands",
         routeCues: [
-          { sentence: 4, match: "Sulfuron Keep", route: '#retail/era/cataclysm/sulfuron-keep', placeName: 'Sulfuron Keep' },
+          { sentence: 4, match: "Sulfuron Keep", route: '#retail/era/cataclysm/firelands/sulfuron-keep', placeName: 'Sulfuron Keep' },
         ],
         audio: "/src/audio-tours/elemental-lords-planes-firelands-ragnaros.mp3",
         narration: "The Elemental Lords & Primordial Planes, an audio tour by WoWCosmos. When Azeroth was young, its colossal worldsoul drank deeply of Spirit, the fifth element that calms primal nature. Starved of that soothing balance, fire, earth, air, and water grew savage and locked in ceaseless war. Most ferocious of all was Ragnaros the Firelord, who reveled in ash, lava, and ruin until the Old Gods enslaved the elemental hosts. After the Titan-forged broke the Black Empire, Keepers Ra and Helya forged the Elemental Plane to trap their fury, banishing Ragnaros to the molten Firelands, where Sulfuron Keep stood until mortal heroes finally extinguished the Firelord during the Cataclysm.",

@@ -77,7 +77,11 @@ const entries = new Map([
     ['vashjir', 'Vashj’ir is a drowned kingdom off the Eastern Kingdoms, in waters contested by the naga.',
       'Follow the underwater route from the Kelp’thar Forest into the Abyssal Depths to find the breach leading to the Throne of the Tides.', ['kelpthar-forest', 'abyssal-depths', 'throne-of-the-tides']],
     ['mount-hyjal', 'Mount Hyjal rises around Nordrassil, the world tree defended at the end of the Third War.',
-      'The mountain returns to the center of the story in Cataclysm when Ragnaros’s forces threaten it. The Caverns of Time let you revisit the earlier battle.', ['firelands', 'battle-for-mount-hyjal']],
+      'The mountain returns to the center of the story in Cataclysm when Ragnaros’s forces threaten it. The Caverns of Time let you revisit the earlier battle.', ['firelands', 'molten-front', 'battle-for-mount-hyjal']],
+    ['firelands', 'The Firelands are the Elemental Plane of Fire, where Ragnaros and his flame legions dwell beyond the gates of Mount Hyjal.',
+      'Explore all four charted areas of the plane: the Molten Front foothold, the Firelands raid stronghold, the Anvil of Conflagration, and Sulfuron Keep.', ['molten-front', 'firelands-raid', 'anvil-of-conflagration', 'sulfuron-keep', 'mount-hyjal']],
+    ['firelands-raid', 'Beyond Flamebreach lies the outer battleground of Ragnaros’s Firelands stronghold.',
+      'Raiders cross the Path of Corruption to face Shannox, Beth’tilac, Lord Rhyolith, Alysrazor, and Baleroc before crossing Sulfuron Span to Sulfuron Keep.', ['firelands', 'sulfuron-keep', 'anvil-of-conflagration', 'molten-front', 'mount-hyjal']],
   ]),
   ...guide('Mists of Pandaria zone previews', 7305448, [
     ['pandaria', 'Pandaria remained behind a veil of mist until the Alliance and Horde reached its shores.',

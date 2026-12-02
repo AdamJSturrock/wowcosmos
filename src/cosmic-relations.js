@@ -1,5 +1,6 @@
 import { bookPath } from './library-paths.js';
 import { elementalPlaneCharts } from './elemental-planes.js';
+import { firelandsZones } from './firelands-atlas.js';
 // Relationships from the cosmology plate in Warcraft Chronicle, Volume I.
 const forces = [
   ['Light', 'Holy', 'Naaru', '#f1d186',
@@ -19,7 +20,7 @@ const forces = [
 const chartsFor = element => elementalPlaneCharts.filter(chart => chart.element === element).map(chart => chart.id);
 
 const elements = [
-  ['Fire', 'The Firelands are the domain of elemental fire. Mount Hyjal is the site of the crisis that led to its gates.', [...chartsFor('Fire'), 'mount-hyjal']],
+  ['Fire', 'The Firelands are the domain of elemental fire. Mount Hyjal is the site of the crisis that led to its gates.', ['firelands', 'molten-front', 'firelands-raid', 'anvil-of-conflagration', 'sulfuron-keep', 'mount-hyjal']],
   ['Air', 'Skywall is the domain of elemental air. Zephras Isle lies here in Forever.', [...chartsFor('Air'), 'skywall']],
   ['Earth', 'Deepholm is the domain of elemental earth. The Maelstrom Rift leads into it.', ['deepholm']],
   ['Water', 'The Abyssal Maw is the domain of elemental water. Vashj’ir lies beneath Azeroth’s sea and is linked to it.', [...chartsFor('Water'), 'vashjir']],
@@ -38,6 +39,7 @@ const elementMedallions = {
 
 const routes = {
   ...Object.fromEntries(elementalPlaneCharts.map(chart => [chart.id, chart.name])),
+  ...Object.fromEntries(firelandsZones.map(zone => [zone.id, zone.id === 'firelands-raid' ? 'Firelands Raid' : zone.name])),
   azeroth: 'Azeroth',
   outland: 'Outland',
   draenor: 'Alternate Draenor',

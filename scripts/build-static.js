@@ -162,10 +162,10 @@ await Promise.all([
     '  Cache-Control: public, max-age=604800',
     '',
     '/src/*.css',
-    '  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+    '  Cache-Control: public, max-age=0, must-revalidate',
     '',
     '/src/*.js',
-    '  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+    '  Cache-Control: public, max-age=0, must-revalidate',
     '',
   ].join('\n')),
 ]);

@@ -162,6 +162,7 @@ const regionAnchorAliases = {
   'vortex-pinnacle': 'skywall',
   'throne-of-the-four-winds': 'skywall',
   'molten-front': 'firelands',
+  'firelands-raid': 'firelands',
   'anvil-of-conflagration': 'firelands',
   'sulfuron-keep': 'firelands',
   'throne-of-neptulon': 'throne-of-the-tides',

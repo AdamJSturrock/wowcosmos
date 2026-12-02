@@ -48,7 +48,45 @@ export const worldPortalLinks = {
     { name: 'Throne of Neptulon', destination: 'throne-of-neptulon' },
     { name: 'Return to Vashj’ir', destination: 'abyssal-depths' },
   ],
-  'throne-of-neptulon': [{ name: 'Abyssal Halls', destination: 'throne-of-the-tides' }],
+  'throne-of-neptulon': [
+    { name: 'Abyssal Halls', destination: 'throne-of-the-tides' },
+    { name: 'Return to Vashj’ir', destination: 'abyssal-depths' },
+  ],
+  'mount-hyjal': [
+    { name: 'Firelands', destination: 'firelands' },
+    { name: 'Molten Front', destination: 'molten-front' },
+  ],
+  firelands: [{ name: 'Return to Mount Hyjal', destination: 'mount-hyjal' }],
+  'molten-front': [
+    { name: 'Return to Mount Hyjal', destination: 'mount-hyjal' },
+    { name: 'Firelands Raid', destination: 'firelands-raid' },
+  ],
+  'firelands-raid': [
+    { name: 'Sulfuron Keep', destination: 'sulfuron-keep' },
+    { name: 'The Anvil of Conflagration', destination: 'anvil-of-conflagration' },
+    { name: 'Molten Front', destination: 'molten-front' },
+    { name: 'Return to Mount Hyjal', destination: 'mount-hyjal' },
+  ],
+  'anvil-of-conflagration': [
+    { name: 'Firelands Raid', destination: 'firelands-raid' },
+    { name: 'Sulfuron Keep', destination: 'sulfuron-keep' },
+  ],
+  'sulfuron-keep': [
+    { name: 'Firelands Raid', destination: 'firelands-raid' },
+    { name: 'The Anvil of Conflagration', destination: 'anvil-of-conflagration' },
+  ],
+  uldum: [
+    { name: 'The Vortex Pinnacle', destination: 'vortex-pinnacle' },
+    { name: 'Throne of the Four Winds', destination: 'throne-of-the-four-winds' },
+  ],
+  'vortex-pinnacle': [
+    { name: 'Throne of the Four Winds', destination: 'throne-of-the-four-winds' },
+    { name: 'Return to Uldum', destination: 'uldum' },
+  ],
+  'throne-of-the-four-winds': [
+    { name: 'The Vortex Pinnacle', destination: 'vortex-pinnacle' },
+    { name: 'Return to Uldum', destination: 'uldum' },
+  ],
   'elwynn-forest': [{ name: 'Darkmoon Faire portal', destination: 'darkmoon-island', zone: 'elwynn-forest', anchor: [.419,.695] }],
   mulgore: [{ name: 'Darkmoon Faire portal', destination: 'darkmoon-island', zone: 'mulgore', anchor: [.365,.393] }],
   'darkmoon-island': [
@@ -69,6 +107,7 @@ export const worldPortalLinks = {
   elunaria: [{ name: 'Elarian Sanctuary', destination: 'elarian-sanctuary' }, { name: 'Return to Antorus', destination: 'antorus' }],
   'elarian-sanctuary': [{ name: 'Return to Elunaria', destination: 'elunaria' }],
   'the-maelstrom-rift': [{ name: 'Enter Deepholm', destination: 'deepholm' }],
+  deepholm: [{ name: 'Return to the Maelstrom', destination: 'the-maelstrom-rift' }],
   'dragon-isles': [ancientBough],
   'the-azure-span': [{ name: 'Brackenhide Hollow', destination: 'brackenhide-hollow', zone: 'the-azure-span', anchor: [.116, .488] }],
   'ohnahran-plains': [ancientBough],

@@ -127,8 +127,14 @@ export function socialPageForPath(path) {
   return socialDestinationForPath(path);
 }
 
-export const legacyAtlasPaths = Object.fromEntries(socialEntries()
-  .filter(entry => entry.hash).map(entry => [entry.key, socialPath(entry)]));
+export const legacyAtlasPaths = {
+  ...Object.fromEntries(socialEntries()
+    .filter(entry => entry.hash).map(entry => [entry.key, socialPath(entry)])),
+  ...Object.fromEntries(['molten-front', 'anvil-of-conflagration', 'sulfuron-keep'].flatMap(id => [
+    [`retail--${id}`, `/cataclysm/firelands/${id}/`],
+    [`retail--era--cataclysm--${id}`, `/cataclysm/firelands/${id}/`],
+  ])),
+};
 
 export function socialCardForPath(path) {
   return cards.get(path);

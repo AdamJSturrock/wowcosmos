@@ -283,8 +283,8 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'A boundless ocean of liquid magma surrounds islands of blackened basalt, towering spires of living flame, and obsidian strongholds. Outside Ragnaros’s fortress lies the Molten Front, where Hyjal’s defenders hold a fragile perimeter across the breach.',
-          'Deeper inside the Firelands raid domain span the Path of Corruption, Beth’tilac’s burning web canopy, Shatterstone, the Anvil of Conflagration accessed from the Circle of Thorns, and the molten bridge of Sulfuron Span leading straight to Sulfuron Keep.',
+          'A boundless ocean of liquid magma surrounds islands of blackened basalt, towering spires of living flame, and obsidian strongholds. Across the Firelands overview lie four charted arenas: the Molten Front breach, the outer Firelands raid stronghold, the secluded Anvil of Conflagration, and Ragnaros’s citadel of Sulfuron Keep.',
+          'From Malfurion’s Breach outside the fortress walls to the Path of Corruption, Beth’tilac’s burning web canopy, Shatterstone, the Circle of Thorns, and the molten bridge of Sulfuron Span, every island rises above rivers of primal fire.',
         ],
       },
       {
@@ -299,6 +299,32 @@ export default {
         paragraphs: [
           'With Ragnaros destroyed within the Firelands, a succession war smoldered among fire elementals until the Earthen Ring Farseer helped ascend Smolderon to the vacant title of Firelord during the Legion invasion.',
           'Long afterward, in Dragonflight, Fyrakk and the Druids of the Flame tapped the Firelands’ lingering fury in their assault on Amirdrassil inside the Emerald Dream, ending in Smolderon’s own defeat.',
+        ],
+      },
+    ],
+  },
+
+  'firelands-raid': {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'Beyond the siege lines of the Molten Front lies the main outer domain of the Firelands raid stronghold, where Ragnaros’s elemental warlords and the Druids of the Flame arrayed their defenses before Sulfuron Span.',
+          'Entering through Flamebreach from Mount Hyjal during the Rage of the Firelands campaign, Azeroth’s raiding forces fought across blackened basalt plains and magma channels to break the Firelord’s perimeter and force the gates of Sulfuron Keep.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'From Flamebreach, the Path of Corruption winds through scorching patrols toward Beth’tilac’s burning web canopy at the Cinderweb Perch, Lord Rhyolith’s magma-ringed plateau, and the Flameplume Ridge aerie where Alysrazor soared overhead.',
+          'To the east and north lie the Circle of Thorns, gateway to the Anvil of Conflagration, and the wide obsidian causeway of Sulfuron Span leading directly to Baleroc’s gate and Majordomo Staghelm’s defenses inside Sulfuron Keep.',
+        ],
+      },
+      {
+        heading: 'Peoples, Factions & Notable Figures',
+        paragraphs: [
+          'Shannox and his flame hounds Riplimb and Rageface stalked the outer plains while the cinderweb matriarch Beth’tilac, the ancient molten giant Lord Rhyolith, and the reborn firehawk Alysrazor guarded the approaches.',
+          'At the threshold of Sulfuron Span stood Baleroc the Gatekeeper, whose defeat opened the final march against Majordomo Fandral Staghelm and Ragnaros himself.',
         ],
       },
     ],

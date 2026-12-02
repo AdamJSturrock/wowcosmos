@@ -604,6 +604,12 @@ export const wikiLoreMedia = {
     "https://warcraft.wiki.gg/wiki/Firelands",
     "Blizzard"
   ],
+  "firelands-raid": [
+    "https://warcraft.wiki.gg/images/thumb/Firelands_in-game.jpg/400px-Firelands_in-game.jpg?6b53a7",
+    "https://warcraft.wiki.gg/wiki/File:Firelands_in-game.jpg",
+    "https://warcraft.wiki.gg/wiki/Firelands_(instance)",
+    "Blizzard"
+  ],
   "hall-of-shadows": [
     "https://warcraft.wiki.gg/images/thumb/Chamber_of_Shadows.jpg/560px-Chamber_of_Shadows.jpg?a2882e",
     "https://warcraft.wiki.gg/wiki/File:Chamber_of_Shadows.jpg",

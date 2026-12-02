@@ -25,6 +25,7 @@ import { flatMapExtent } from './flat-map.js';
 import { midnightCharts } from './midnight-offworld.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
 import { shadowlandsZones } from './shadowlands-atlas.js';
+import { firelandsZones } from './firelands-atlas.js';
 import { emeraldDreamLandmarks } from './emerald-dream.js';
 import { dornSurfaceZoom, isDornSurface, isSirenIsleSurface, sirenIsleSurfaceBounds, sirenIsleZoom } from './retail-dorn-surface.js';
 import { isZaralekSurface, zaralekCavern } from './dragon-isles-layout.js';
@@ -164,7 +165,7 @@ export const editions = {
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}),
         ...(zone.id === zaralekCavern.id ? { image: zaralekCavern.image } : {}) },
-    ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, coiledVaults, tazaveshMarket,
+    ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, ...firelandsZones, coiledVaults, tazaveshMarket,
       { ...aqOutdoor, zone: undefined }],
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
 };

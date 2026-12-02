@@ -172,7 +172,9 @@ function placeEntry(catalog, expansion, kind, place) {
     chartExpansions[mapSubject] ||
     regionReleaseExpansion(place.id)?.id || regionReleaseExpansion(region.id)?.id;
   const featured = featuredArt[mapSubject];
-  const viewArt = kind === 'region' && place.id === 'shadowlands' ? 'src/social-shadowlands-view.webp' : undefined;
+  const viewArt = kind === 'region' && place.id === 'shadowlands' ? 'src/social-shadowlands-view.webp'
+    : kind === 'region' && place.id === 'firelands' ? 'src/firelands-realms.webp'
+    : undefined;
   const art = viewArt || featured || localArtwork(canonicalChart) || localArtwork(place);
   const image = canonicalChart?.image || place.image;
   const backdrop = realmBackdrop(region);
@@ -190,6 +192,7 @@ function placeEntry(catalog, expansion, kind, place) {
   if (kind !== 'region') segments.push(place.id);
   const title = place.id === 'the-motherlode' ? 'The Motherlode'
     : place.id === 'amirdrassil-in-the-dream' ? 'Amirdrassil, the Dream’s Hope'
+    : place.id === 'firelands-raid' ? 'Firelands Raid'
     : place.name;
   return makeEntry({
     hash: atlasPath(kind, place.id, catalog.id, expansion),

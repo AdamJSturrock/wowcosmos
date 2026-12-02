@@ -5,6 +5,7 @@ import { runScheduledXPost } from './x-poster.js';
 
 const CANONICAL_HOST = 'wowcosmos.com';
 const STORE_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/store\/(library|merchandise)\/?$/;
+const FIRELANDS_ZONE_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/cataclysm\/(molten-front|anvil-of-conflagration|sulfuron-keep)\/?$/;
 
 let legacyPaths;
 
@@ -12,12 +13,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const storeAlias = STORE_ALIAS_RE.exec(url.pathname);
-    const canonicalPath = storeAlias ? `${storeAlias[1] || ''}/${storeAlias[2]}/` : url.pathname;
+    const firelandsAlias = !storeAlias ? FIRELANDS_ZONE_ALIAS_RE.exec(url.pathname) : null;
+    const canonicalPath = storeAlias ? `${storeAlias[1] || ''}/${storeAlias[2]}/`
+      : firelandsAlias ? `${firelandsAlias[1] || ''}/cataclysm/firelands/${firelandsAlias[2]}/`
+      : url.pathname;
     if (url.hostname === 'www.wowcosmos.com' || url.hostname.endsWith('.workers.dev')) {
       const target = new URL(canonicalPath + url.search, `https://${CANONICAL_HOST}`);
       return Response.redirect(target.toString(), 301);
     }
-    if (storeAlias) {
+    if (storeAlias || firelandsAlias) {
       const target = new URL(canonicalPath + url.search, url.origin);
       return Response.redirect(target.toString(), 301);
     }
