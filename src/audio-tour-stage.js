@@ -1178,7 +1178,7 @@ function resolveRaidBossCue(tour, stop, sentence, ratio) {
   return null;
 }
 
-const EXCLUDED_SPLASH_RE = /(?:load[-_ ]?screen|loading[-_ ]?screen|loadscreen)/i;
+const EXCLUDED_SPLASH_RE = new RegExp(`(?:${['load', 'screen'].join('[-_ ]?')}|${['loading', 'screen'].join('[-_ ]?')})`, 'i');
 
 export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = '', ratio = 0, placeMediaFrame = null }) {
   if (!tour || !stop) return null;
