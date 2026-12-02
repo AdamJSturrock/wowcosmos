@@ -1925,6 +1925,398 @@ function preCataclysmRetailVariant(classicVariant, expansion) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// 5. Relocated & revamped dungeon/raid era variants
+// ---------------------------------------------------------------------------
+const PRE_CATA = new Set(['classic', 'burning-crusade', 'wrath']);
+const PRE_MISTS = new Set(['classic', 'burning-crusade', 'wrath', 'cataclysm']);
+const PRE_WOD = new Set(['classic', 'burning-crusade', 'wrath', 'cataclysm', 'mists']);
+
+const instanceEraVariants = {
+  'naxxramas-classic': {
+    metaDescription: 'Explore Classic Naxxramas hovering over the Eastern Plaguelands: the original 40-player Scourge necropolis of Kel’Thuzad, Sapphiron, and the Four Horsemen.',
+    lead: 'In World of Warcraft Classic, Naxxramas hovers darkly above Plaguewood in the Eastern Plaguelands as Kel’Thuzad’s original 40-player floating necropolis.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Before the Lich King recalled the ziggurat north to Dragonblight in Wrath of the Lich King, Naxxramas served as Classic’s ultimate 40-champion raid—attuned through the Argent Dawn at Light’s Hope Chapel and renowned for the original Four Horsemen led by Highlord Alexandros Mograine, the Corrupted Ashbringer, and Atiesh, Greatstaff of the Guardian.',
+      ],
+    }],
+    keywords: ['Classic Naxxramas', 'Eastern Plaguelands', 'Kel’Thuzad', '40-man raid', 'Corrupted Ashbringer'],
+  },
+  naxxramas: {
+    metaDescription: 'Explore Naxxramas above Dragonblight in Wrath of the Lich King: Kel’Thuzad’s relocated 10/25-player necropolis with Baron Rivendare leading the Four Horsemen.',
+    lead: 'Relocated from the Eastern Plaguelands to hover above Wintergarde Keep in Dragonblight, Wrath-era Naxxramas opens the Northrend raid campaign against the reborn Kel’Thuzad.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Rebuilt for 10- and 25-player raid teams without the original Argent Dawn attunement, Wrath’s Naxxramas reflects the passage of time: Baron Rivendare replaces the redeemed Alexandros Mograine among the Four Horsemen, while the necropolis anchors the Lich King’s offensive over Dragonblight.',
+      ],
+    }],
+    keywords: ['Wrath Naxxramas', 'Dragonblight', 'Kel’Thuzad', 'Baron Rivendare', 'Northrend raid'],
+  },
+  'zulgurub-classic': {
+    metaDescription: 'Explore Classic Zul’Gurub in Stranglethorn Vale: the original 20-player Gurubashi raid against five corrupted loa high priests and Hakkar the Soulflayer.',
+    lead: 'In World of Warcraft Classic, Zul’Gurub stands as a 20-player jungle raid where Atal’ai zealots summon Hakkar the Soulflayer atop the ruined Gurubashi capital.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Backed by Zandalari observers on Yojamba Isle, Classic raiders faced High Priestess Jeklik, Venoxis, Mar’li, Thekal, and Arlokk alongside Bloodlord Mandokir and Jin’do the Hexxer before confronting Hakkar himself—years before Cataclysm converted the temple into a 5-player Heroic dungeon.',
+      ],
+    }],
+    keywords: ['Classic Zul’Gurub', 'Hakkar the Soulflayer', '20-man raid', 'Stranglethorn Vale', 'Yojamba Isle'],
+  },
+  zulgurub: {
+    metaDescription: 'Explore revamped Cataclysm Zul’Gurub: the 5-player Heroic dungeon where Jin’do the Godbreaker chains Hakkar’s spirit during the Rise of the Zandalari.',
+    lead: 'Revamped in Cataclysm’s Rise of the Zandalari, Zul’Gurub reopens as a 5-player Heroic dungeon where Jin’do the Godbreaker attempts to steal Hakkar’s power in the Spirit Realm.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Replacing Classic’s retired 20-player raid, the Cataclysm incarnation introduces High Priestess Kilnara, Zanzil, the Cache of Madness, a reborn High Priest Venoxis and Bloodlord Mandokir, and a climactic Spirit Realm showdown atop the Altar of Blood.',
+      ],
+    }],
+    keywords: ['Cataclysm Zul’Gurub', 'Jin’do the Godbreaker', 'Rise of the Zandalari', 'Heroic dungeon'],
+  },
+  'zulaman-tbc': {
+    metaDescription: 'Explore Burning Crusade Zul’Aman in the Ghostlands: the original 10-player Amani raid featuring Zul’jin, Hex Lord Malacrass, and the timed Amani War Bear run.',
+    lead: 'In The Burning Crusade, Zul’Aman opens as a 10-player Amani fortress raid driven by Warlord Zul’jin’s vengeance against Silvermoon and the Horde.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Challenging ten champions to rescue four captives before execution to earn the prized Amani War Bear, the Burning Crusade raid culminates against Hex Lord Malacrass and Warlord Zul’jin shifting through all four stolen Amani loa forms.',
+      ],
+    }],
+    keywords: ['TBC Zul’Aman', 'Zul’jin', 'Amani War Bear', '10-man raid', 'Ghostlands'],
+  },
+  'zulaman-dungeon': {
+    metaDescription: 'Explore Cataclysm Zul’Aman: the revamped 5-player Heroic dungeon where Warlord Daakara rallies the Amani under Zandalari banners for the Amani Battle Bear.',
+    lead: 'Reopened in Cataclysm as a 5-player Heroic dungeon, Zul’Aman sees Warlord Daakara and Hex Lord Malacrass rally the Amani beneath Prophet Zul’s Zandalari coalition.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Guided by Vol’jin and Halduron Brightwing years after Zul’jin’s fall, five-player parties again race a timed execution gauntlet across Akil’zon, Nalorakk, Jan’alai, and Halazzi (rewarding the Amani Battle Bear) before facing Malacrass and Warlord Daakara.',
+      ],
+    }],
+    keywords: ['Cataclysm Zul’Aman', 'Daakara', 'Amani Battle Bear', 'Rise of the Zandalari'],
+  },
+  'onyxias-lair-classic': {
+    metaDescription: 'Explore Classic Onyxia’s Lair in Dustwallow Marsh: the original 40-player black dragon raid unlocked via the Drakefire Amulet and Lady Prestor’s unmasking.',
+    lead: 'In World of Warcraft Classic, Onyxia’s Lair in Dustwallow Marsh’s Wyrmbog serves as a 40-player dragon-slaying pinnacle reached only with the Drakefire Amulet.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Culminating Marshal Windsor’s exposure of Lady Katrana Prestor in Stormwind Keep and Rexxar’s Horde questline, Classic’s Onyxia yielded the coveted Onyxia Scale Cloak needed to survive Nefarian’s shadow-flame inside Blackwing Lair.',
+      ],
+    }],
+    keywords: ['Classic Onyxia', 'Drakefire Amulet', '40-man raid', 'Dustwallow Marsh', 'Lady Katrana Prestor'],
+  },
+  'onyxias-lair': {
+    metaDescription: 'Explore Onyxia’s Lair in Wrath of the Lich King: the 5th Anniversary 10/25-player revival of the Broodmother’s Wyrmbog cavern with the Onyxian Drake.',
+    lead: 'Retuned during Wrath of the Lich King for Warcraft’s fifth anniversary, Onyxia’s Lair welcomes 10- and 25-player raid teams back into the Wyrmbog without attunement.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Preserving Onyxia’s iconic three-phase battle—including Deep Breath aerial lanes and whelp rookeries—the Wrath-era revival scaled her fury to level 80 and introduced the celebrated Onyxian Drake mount before Nefarian reanimated her corpse in Blackwing Descent.',
+      ],
+    }],
+    keywords: ['Wrath Onyxia', 'Onyxian Drake', '10/25-man raid', 'Wyrmbog'],
+  },
+  karazhan: {
+    metaDescription: 'Explore Burning Crusade Karazhan in Deadwind Pass: Medivh’s original 10-player haunted spire from Attumen and the Opera Hall to Prince Malchezaar.',
+    lead: 'In The Burning Crusade, Karazhan opens as a 10-player Gothic raid ascending Medivh’s ley-warped tower from the haunted stables to Prince Malchezaar’s Netherspace.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Unlocked with the Violet Eye’s Master’s Key, the original raid guided ten heroes through Moroes’s banquet, the Opera Hall, Shade of Aran, Netherspite, the First War Chess Event, Nightbane, and Malchezaar—a decade before Legion’s Return to Karazhan mega-dungeon.',
+      ],
+    }],
+    keywords: ['TBC Karazhan', 'Medivh', 'Prince Malchezaar', 'Master’s Key', 'Deadwind Pass'],
+  },
+  'return-to-karazhan': {
+    metaDescription: 'Explore Return to Karazhan in WoW: Legion: the 14-floor mega-dungeon through Medivh’s inverted ley-line tower to stop Viz’aduum the Watcher.',
+    lead: 'Reimagined in Legion as a 14-floor five-player mega-dungeon, Return to Karazhan pairs fresh Lower halls with an inverted Upper spire soaring into the Twisting Nether.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'As the Burning Legion raids Medivh’s ley nexus, Archmage Khadgar sends champions through three brand-new Opera productions, a gravity-warped library, the Shade of Medivh, the Mana Devourer, and airborne Legion warships commanded by Viz’aduum the Watcher.',
+      ],
+    }],
+    keywords: ['Return to Karazhan', 'Legion mega-dungeon', 'Shade of Medivh', 'Viz’aduum'],
+  },
+  uldaman: {
+    metaDescription: 'Explore Classic Uldaman beneath the Badlands: the ancient titan-forged vault of Archaedas, Ironaya, and the Discs of Norgannon revealing dwarven origins.',
+    lead: 'In Classic Azeroth, Uldaman is the Badlands’ buried titan vault where Archaedas guards the Discs of Norgannon and the true origin of dwarves and troggs.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Contested by Dark Iron diggers, troggs, and Explorers’ League archaeologists, Classic Uldaman unveiled the Curse of Flesh long before Dragonflight unsealed Keeper Tyr’s hidden wing in Uldaman: Legacy of Tyr.',
+      ],
+    }],
+    keywords: ['Classic Uldaman', 'Archaedas', 'Discs of Norgannon', 'Badlands'],
+  },
+  'uldaman-legacy-of-tyr': {
+    metaDescription: 'Explore Uldaman: Legacy of Tyr in Dragonflight: the newly unsealed Badlands titan annex guarded by Sentinel Talondras, Emberon, and Chrono-Lord Deios.',
+    lead: 'Unsealed in Dragonflight beneath the Badlands, Uldaman: Legacy of Tyr opens Keeper Tyr’s secret memory-disc vault against the encroaching Infinite Dragonflight.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Reuniting players with Classic’s Lost Dwarves while racing Chrono-Lord Deios for Tyr’s memory disc, this Dragonflight dungeon directly connects Classic Khaz Modan lore to the restoration of the Dragon Aspects.',
+      ],
+    }],
+    keywords: ['Uldaman: Legacy of Tyr', 'Keeper Tyr', 'Chrono-Lord Deios', 'Dragonflight dungeon'],
+  },
+  'deadmines-dungeon': {
+    metaDescription: 'Explore Cataclysm Deadmines in Westfall: the revamped Heroic dungeon led by Vanessa VanCleef, Glubtok, Foe Reaper 5000, and Admiral Ripsnarl.',
+    lead: 'Revamped in Cataclysm, the Deadmines beneath Westfall harbor Vanessa VanCleef’s reborn Defias Brotherhood aboard an upgraded Ironclad Cove juggernaut.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Five years after Edwin VanCleef’s fall in Classic, his daughter Vanessa replaces the original crew with Glubtok, Helix Gearbreaker, Foe Reaper 5000, Admiral Ripsnarl, “Captain” Cookie, and her own Heroic nightmare gauntlet.',
+      ],
+    }],
+    keywords: ['Cataclysm Deadmines', 'Vanessa VanCleef', 'Defias Brotherhood', 'Westfall'],
+  },
+  'shadowfang-keep-dungeon': {
+    metaDescription: 'Explore Cataclysm Shadowfang Keep in Silverpine Forest: Lord Vincent Godfrey’s undead Gilnean coup replacing Archmage Arugal’s Classic worgen fortress.',
+    lead: 'Revamped in Cataclysm, Shadowfang Keep becomes the cliffside stronghold of traitor Lord Vincent Godfrey and his renegade undead Gilnean nobles.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Following Godfrey’s betrayal and assassination of Sylvanas Windrunner in Silverpine Forest, this Heroic overhaul replaces Archmage Arugal’s Classic worgen pack with Baron Ashbury, Lord Walden, and Godfrey alongside spectral holdovers Silverlaine and Springvale.',
+      ],
+    }],
+    keywords: ['Cataclysm Shadowfang Keep', 'Lord Godfrey', 'Silverpine Forest', 'Gilneas'],
+  },
+  'scarlet-halls-dungeon': {
+    metaDescription: 'Explore Scarlet Halls in Mists of Pandaria: the revamped Tirisfal dungeon merging Classic’s Library and Armory under Armsmaster Harlan and Flameweaver Koegler.',
+    lead: 'Revamped in Mists of Pandaria, Scarlet Halls merges the Classic Monastery’s Library and Armory wings into a frantic scorched-earth defense.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Replacing Houndmaster Loksey, Herod, and Arcanist Doan from Classic, Mists-era champions face Houndmaster Braun, Armsmaster Harlan, and Flameweaver Koegler torching the Crusade’s archives as the order collapses.',
+      ],
+    }],
+    keywords: ['Scarlet Halls', 'Mists of Pandaria revamp', 'Scarlet Crusade', 'Tirisfal Glades'],
+  },
+  'scarlet-monastery-dungeon': {
+    metaDescription: 'Explore Scarlet Monastery in Mists of Pandaria: the revamped Tirisfal cathedral combining Graveyard and Cathedral against Thalnos, Korloff, and Whitemane.',
+    lead: 'Revamped in Mists of Pandaria, Scarlet Monastery unites Classic’s Graveyard and Cathedral wings for High Inquisitor Whitemane’s final stand.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Guided by Lilian Voss to wield the Blades of the Anointed, heroes confront Thalnos the Soulrender, Brother Korloff, Commander Durand, and Sally Whitemane in a tighter, lore-driven finale to Tirisfal’s Scarlet Crusade.',
+      ],
+    }],
+    keywords: ['Scarlet Monastery', 'High Inquisitor Whitemane', 'Lilian Voss', 'Tirisfal Glades'],
+  },
+  'scholomance-dungeon': {
+    metaDescription: 'Explore revamped Scholomance in Mists of Pandaria: Darkmaster Gandling’s streamlined Caer Darrow necromancy academy featuring Jandice Barov and Lilian Voss.',
+    lead: 'Streamlined in Mists of Pandaria beneath Caer Darrow, Scholomance charts Darkmaster Gandling’s rebuilt academy of necromancy and Lilian Voss’s ordeal.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Condensing Classic’s sprawling Barov crypts into five sharp encounters—Instructor Chillheart, Jandice Barov, Rattlegore, a mind-controlled Lilian Voss, and Darkmaster Gandling—the revamp brings Scholomance into the post-Lich King era.',
+      ],
+    }],
+    keywords: ['Mists Scholomance', 'Darkmaster Gandling', 'Lilian Voss', 'Caer Darrow'],
+  },
+  'the-violet-hold': {
+    metaDescription: 'Explore Wrath of the Lich King’s Violet Hold in Dalaran: defending the Kirin Tor’s arcane prison from Malygos’s blue dragonflight and Cyanigosa.',
+    lead: 'In Wrath of the Lich King, Dalaran’s Violet Hold comes under siege by Malygos’s blue dragonflight seeking to unleash its prisoners during the Nexus War.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Years before the Burning Legion’s second prison break in Legion’s Assault on Violet Hold, champions defended Warden Alturas across eighteen portal waves culminating in the blue dragon commander Cyanigosa.',
+      ],
+    }],
+    keywords: ['Wrath Violet Hold', 'Cyanigosa', 'Dalaran', 'Nexus War'],
+  },
+  'assault-on-violet-hold': {
+    metaDescription: 'Explore Assault on Violet Hold in WoW: Legion: defending relocated Dalaran’s prison from Fel Lord Betrug, Sael’orn, and a brand-new roster of inmates.',
+    lead: 'Above the Broken Isles in Legion, the Burning Legion triggers a second catastrophic jailbreak inside Dalaran’s Violet Hold.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Reimagining Wrath’s prison defense for the Legion era, Lieutenant Sinclari rallies heroes against fresh inmates including Blood-Princess Thal’ena, Millificent Manastorm, and final commanders Fel Lord Betrug or Sael’orn.',
+      ],
+    }],
+    keywords: ['Assault on Violet Hold', 'Legion Dalaran', 'Fel Lord Betrug', 'Sael’orn'],
+  },
+  'magisters-terrace': {
+    metaDescription: 'Explore Burning Crusade Magisters’ Terrace on the Isle of Quel’Danas: Kael’thas Sunstrider’s fel-scarred return ahead of Sunwell Plateau.',
+    lead: 'In The Burning Crusade, Magisters’ Terrace on Quel’Danas serves as Prince Kael’thas Sunstrider’s final desperate staging fortress before Sunwell Plateau.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Long before Midnight expanded the Terrace to six floors around the Cynosure of Twilight, the Shattered Sun Offensive stormed these two-tier halls to defeat Selin Fireheart, Vexallus, Priestess Delrissa, and Kael’thas himself.',
+      ],
+    }],
+    keywords: ['TBC Magisters’ Terrace', 'Kael’thas Sunstrider', 'Isle of Quel’Danas', 'Shattered Sun'],
+  },
+  'magisters-terrace-dungeon': {
+    metaDescription: 'Explore revamped Magisters’ Terrace in WoW: Midnight: six gleaming floors on Quel’Danas guarding the Cynosure of Twilight against Degentrius and the Void.',
+    lead: 'Expanded across six floors in World of Warcraft: Midnight, Magisters’ Terrace guards the Cynosure of Twilight—the key into Xal’atath’s Voidstorm.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Reimagined generations after Kael’thas’s fall in The Burning Crusade, the Terrace pits champions against Arcanotron Custos, Seranel Sunlash, Gemellus, and the Void entity Degentrius following Magister Umbric’s return.',
+      ],
+    }],
+    keywords: ['Midnight Magisters’ Terrace', 'Cynosure of Twilight', 'Degentrius', 'Isle of Quel’Danas'],
+  },
+  'blackrock-depths-raid': {
+    metaDescription: 'Explore the Blackrock Depths Anniversary Raid beneath Blackrock Mountain: eight iconic Shadowforge City bosses scaled for full raid warbands.',
+    lead: 'Reimagined as a full raid wing for Warcraft’s 20th Anniversary, Blackrock Depths scales Shadowforge City’s eight grandest encounters for raiding warbands.',
+    sections: [{
+      heading: 'In This Era',
+      paragraphs: [
+        'Honoring Classic’s sprawling 5-player Dark Iron metropolis, the anniversary raid distills the march from Lord Roccor, Bael’Gar, and Lord Incendius through The Seven and General Angerforge to Emperor Dagran Thaurissan.',
+      ],
+    }],
+    keywords: ['Blackrock Depths Raid', 'Shadowforge City', 'Dagran Thaurissan', '20th Anniversary'],
+  },
+};
+
+const dualEraInstances = {
+  deadmines: {
+    cutoff: PRE_CATA,
+    classic: {
+      metaDescription: 'Explore Classic Deadmines beneath Westfall’s Moonbrook: Edwin VanCleef’s original Defias Brotherhood stronghold and Ironclad Cove juggernaut.',
+      lead: 'In Classic Azeroth, the Deadmines shelter Edwin VanCleef and his original Defias Brotherhood constructing a juggernaut to bombard Stormwind Harbor.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Classic parties fought past Rhahk’Zor, Sneed, Gilnid, Mr. Smite, Captain Greenskin, and Cookie to confront Edwin VanCleef—five years before Cataclysm handed the caverns to his daughter Vanessa.'] }],
+      keywords: ['Classic Deadmines', 'Edwin VanCleef', 'Mr. Smite', 'Westfall'],
+    },
+    revamped: instanceEraVariants['deadmines-dungeon'],
+  },
+  'shadowfang-keep': {
+    cutoff: PRE_CATA,
+    classic: {
+      metaDescription: 'Explore Classic Shadowfang Keep in Silverpine Forest: Archmage Arugal’s worgen-cursed cliffside castle before Cataclysm’s Lord Godfrey overhaul.',
+      lead: 'In Classic Azeroth, Shadowfang Keep looms over Pyrewood Village as the howling fortress of the mad Archmage Arugal and his summoned worgen.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Cataclysm’s Gilnean coup brought Lord Godfrey to the keep, Classic heroes fought Rethilgore, Razorclaw the Butcher, Baron Silverlaine, Commander Springvale, Wolf Master Nandos, and Arugal himself.'] }],
+      keywords: ['Classic Shadowfang Keep', 'Archmage Arugal', 'Worgen', 'Silverpine Forest'],
+    },
+    revamped: instanceEraVariants['shadowfang-keep-dungeon'],
+  },
+  'scarlet-halls': {
+    cutoff: PRE_MISTS,
+    classic: {
+      metaDescription: 'Explore Classic Scarlet Monastery Library & Armory in Tirisfal Glades: Houndmaster Loksey, Arcanist Doan, and Herod before Mists’ Scarlet Halls revamp.',
+      lead: 'In Classic Azeroth, these cloisters form the separate Library and Armory wings of the Scarlet Monastery, guarded by Houndmaster Loksey, Arcanist Doan, and Herod.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Mists of Pandaria merged both wings into Scarlet Halls under Armsmaster Harlan and Flameweaver Koegler, Classic adventurers prized Herod’s Ravager and Doan’s key to the Cathedral.'] }],
+      keywords: ['Classic Scarlet Monastery', 'Herod', 'Arcanist Doan', 'Tirisfal Glades'],
+    },
+    revamped: instanceEraVariants['scarlet-halls-dungeon'],
+  },
+  'scarlet-monastery': {
+    cutoff: PRE_MISTS,
+    classic: {
+      metaDescription: 'Explore Classic Scarlet Monastery Graveyard & Cathedral in Tirisfal Glades: Bloodmage Thalnos, Scarlet Commander Mograine, and High Inquisitor Whitemane.',
+      lead: 'In Classic Azeroth, the Graveyard and Cathedral wings stand separately inside the Scarlet Monastery, culminating in Renault Mograine and High Inquisitor Whitemane.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Mists of Pandaria combined both wings with Lilian Voss’s storyline, Classic heroes unlocked the Cathedral with the Scarlet Key to witness Whitemane’s iconic resurrection of Commander Mograine.'] }],
+      keywords: ['Classic Scarlet Cathedral', 'Renault Mograine', 'Whitemane', 'Tirisfal Glades'],
+    },
+    revamped: instanceEraVariants['scarlet-monastery-dungeon'],
+  },
+  scholomance: {
+    cutoff: PRE_MISTS,
+    classic: {
+      metaDescription: 'Explore Classic Scholomance beneath Caer Darrow: the sprawling Cult of the Damned necromancy labyrinth of Ras Frostwhisper and Darkmaster Gandling.',
+      lead: 'In Classic Azeroth, Scholomance unfolds as a vast multi-wing Cult of the Damned necromancy stronghold locked behind the Skeleton Key beneath Caer Darrow.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Mists of Pandaria streamlined the academy around Lilian Voss, Classic parties braved Kirtonos the Herald, Jandice Barov, Rattlegore, Ras Frostwhisper, and six wing masters to reach Darkmaster Gandling.'] }],
+      keywords: ['Classic Scholomance', 'Ras Frostwhisper', 'Darkmaster Gandling', 'Caer Darrow'],
+    },
+    revamped: instanceEraVariants['scholomance-dungeon'],
+  },
+  'blackfathom-deeps': {
+    cutoff: PRE_WOD,
+    classic: {
+      metaDescription: 'Explore Classic Blackfathom Deeps on Ashenvale’s Zoram Strand: the drowned Elune temple of Lady Sarevess, Twilight Lord Kelris, and Aku’mai.',
+      lead: 'In Classic Azeroth, Blackfathom Deeps shelters naga under Lady Sarevess and Twilight’s Hammer zealots under Twilight Lord Kelris tending the hydra Aku’mai.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Warlords of Draenor overhauled its bosses with Domina and Twilight Lord Bathiel, Classic parties lit four braziers beside Kelris to unseal Aku’mai’s flooded sanctum.'] }],
+      keywords: ['Classic Blackfathom Deeps', 'Twilight Lord Kelris', 'Aku’mai', 'Ashenvale'],
+    },
+    revamped: {
+      metaDescription: 'Explore revamped Blackfathom Deeps in Ashenvale: the Warlords-era overhaul featuring Domina, Subjugator Kor’ul, Twilight Lord Bathiel, and Aku’mai.',
+      lead: 'Overhauled in Warlords of Draenor, Blackfathom Deeps pits champions against fresh naga and Twilight’s Hammer wardens guarding Aku’mai beneath Ashenvale’s coast.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Replacing Classic bosses such as Lady Sarevess and Kelris, the modern layout introduces Domina, Subjugator Kor’ul, Thruk, Executioner Gore, and Twilight Lord Bathiel ahead of Aku’mai.'] }],
+      keywords: ['Revamped Blackfathom Deeps', 'Twilight Lord Bathiel', 'Aku’mai', 'Ashenvale'],
+    },
+  },
+  'the-temple-of-atalhakkar': {
+    cutoff: PRE_CATA,
+    classic: {
+      metaDescription: 'Explore Classic Sunken Temple in Swamp of Sorrows: the sprawling multi-level Atal’ai labyrinth of six troll prophets, Avatar of Hakkar, and Shade of Eranikus.',
+      lead: 'In Classic Azeroth, the Sunken Temple stretches across multiple flooded tiers guarded by six Atal’ai mini-bosses, Jammal’an the Prophet, and the Shade of Eranikus.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Cataclysm sealed off the upper balconies and lower statue puzzle to condense the dungeon onto one central chamber, Classic adventurers navigated all three drowned levels to break the barrier shielding Eranikus.'] }],
+      keywords: ['Classic Sunken Temple', 'Atal’Hakkar', 'Shade of Eranikus', 'Swamp of Sorrows'],
+    },
+    revamped: {
+      metaDescription: 'Explore streamlined Sunken Temple in Cataclysm and Retail: a single-tier Swamp of Sorrows assault against Avatar of Hakkar, Jammal’an, and Shade of Eranikus.',
+      lead: 'Streamlined in Cataclysm, the Temple of Atal’Hakkar focuses directly on its central drowned sanctuary, pitting heroes against Hakkar’s Avatar, Jammal’an, and Eranikus.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Closing off Classic’s maze-like upper and lower rings, the Cataclysm revision keeps the spotlight squarely on the Atal’ai blood rituals and Nightmare-twisted green dragons.'] }],
+      keywords: ['Cataclysm Sunken Temple', 'Jammal’an the Prophet', 'Avatar of Hakkar'],
+    },
+  },
+  'upper-blackrock-spire': {
+    cutoff: PRE_WOD,
+    classic: {
+      metaDescription: 'Explore Classic Upper Blackrock Spire: the original 10-player Dark Horde fortress of Rend Blackhand, The Beast, and General Drakkisath inside Blackrock Mountain.',
+      lead: 'In Classic Azeroth, Upper Blackrock Spire is Rend Blackhand’s 10-player Dark Horde citadel guarding the Seal of Ascension and Blackwing Lair’s Orb of Command.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Warlords of Draenor brought Warlord Zaela’s Ironmarch into the spire, Classic groups battled Pyroguard Emberseer, the infamous Rookery whelps, Gyth, The Beast, and General Drakkisath.'] }],
+      keywords: ['Classic UBRS', 'Rend Blackhand', 'General Drakkisath', 'Blackrock Mountain'],
+    },
+    revamped: {
+      metaDescription: 'Explore revamped Upper Blackrock Spire in Warlords of Draenor: Warlord Zaela’s Ironmarch vanguard plotting to detonate Blackrock Mountain with an Iron Star.',
+      lead: 'Revamped in Warlords of Draenor, Upper Blackrock Spire becomes the Ironmarch’s explosive beachhead inside Blackrock Mountain under Dragonmaw Warlord Zaela.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Replacing Classic’s Dark Horde garrison, the five-player overhaul pits heroes against Orebender Gor’ashan, Kyrak, Commander Tharbek, Ragewing the Untamed, and Warlord Zaela.'] }],
+      keywords: ['WoD UBRS', 'Warlord Zaela', 'Ironmarch', 'Blackrock Mountain'],
+    },
+  },
+  'ragefire-chasm': {
+    cutoff: PRE_MISTS,
+    classic: {
+      metaDescription: 'Explore Classic Ragefire Chasm beneath Orgrimmar: purging the Shadow Council’s Searing Blade cult, Taragaman the Hungerer, and Bazzalan.',
+      lead: 'In Classic Azeroth, Ragefire Chasm shelters the Shadow Council’s Searing Blade cult plotting beneath Orgrimmar’s Cleft of Shadow.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Garrosh Hellscream’s Dark Shaman seized the caverns in Mists of Pandaria, young Horde heroes cleared Oggleflint, Taragaman the Hungerer, Jergosh the Invoker, and Bazzalan.'] }],
+      keywords: ['Classic Ragefire Chasm', 'Searing Blade', 'Taragaman', 'Orgrimmar'],
+    },
+    revamped: {
+      metaDescription: 'Explore revamped Ragefire Chasm in Mists of Pandaria: Dark Shaman Koranthal binding Adarogg, Slagmaw, and Lava Guard Gordoth beneath Orgrimmar.',
+      lead: 'Overhauled in Mists of Pandaria, Ragefire Chasm reveals Kor’kron Dark Shaman torturing fire elementals directly beneath Garrosh’s Orgrimmar.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Replacing Classic’s Shadow Council cultists, the revamp introduces Adarogg, Dark Shaman Koranthal, Slagmaw, and Lava Guard Gordoth—foreshadowing the Siege of Orgrimmar.'] }],
+      keywords: ['Mists Ragefire Chasm', 'Dark Shaman Koranthal', 'Orgrimmar'],
+    },
+  },
+  'the-stockade': {
+    cutoff: PRE_CATA,
+    classic: {
+      metaDescription: 'Explore Classic Stormwind Stockade: quelling the original Defias Brotherhood prison riot led by Bazil Thredd, Dextren Ward, and Targorr the Dread.',
+      lead: 'In Classic Azeroth, the Stormwind Stockade erupts in a bloody Defias Brotherhood prison riot led by Bazil Thredd and Dextren Ward.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Before Cataclysm cracked the prison masonry to loose elementals and Hogger, Classic adventurers aided Warden Thelwater against Defias inmates across all three cellblocks.'] }],
+      keywords: ['Classic Stockade', 'Bazil Thredd', 'Defias Brotherhood', 'Stormwind'],
+    },
+    revamped: {
+      metaDescription: 'Explore revamped Stormwind Stockade in Cataclysm: Hogger’s infamous jailbreak alongside Lord Overheat’s elementals and Randolph Moloch.',
+      lead: 'Revamped after Deathwing’s Cataclysm cracked the prison walls, the Stockade hosts Hogger’s wild jailbreak alongside Lord Overheat and Randolph Moloch.',
+      sections: [{ heading: 'In This Era', paragraphs: ['Replacing Classic’s Defias rioters, the modern Stockade divides its three wings between Elwynn’s legendary gnoll warlord Hogger, fiery elementals, and Randolph Moloch’s inmates.'] }],
+      keywords: ['Cataclysm Stockade', 'Hogger', 'Randolph Moloch', 'Stormwind'],
+    },
+  },
+};
+
+function instanceEraFor(placeId, expansion, edition) {
+  if (Object.hasOwn(dualEraInstances, placeId)) {
+    const entry = dualEraInstances[placeId];
+    const isClassicEra = edition === 'classic' || (expansion && entry.cutoff.has(expansion));
+    return isClassicEra ? entry.classic : entry.revamped;
+  }
+  if (Object.hasOwn(instanceEraVariants, placeId)) {
+    return instanceEraVariants[placeId];
+  }
+  return null;
+}
+
 export function eraLoreVariant(entry) {
   if (!entry) return null;
   const { placeId, edition, expansion, placeKind } = entry;
@@ -1941,6 +2333,8 @@ export function eraLoreVariant(entry) {
   }
   const phased = phaseEraFor(placeId, expansion, edition);
   if (phased) return phased;
+  const instEra = instanceEraFor(placeId, expansion, edition);
+  if (instEra) return instEra;
   if (Object.hasOwn(zoneEraVariants, placeId)) {
     const table = zoneEraVariants[placeId];
     if (edition === 'retail' && (expansion === 'burning-crusade' || expansion === 'wrath') && table.classic) {

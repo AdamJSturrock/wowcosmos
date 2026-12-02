@@ -1,3 +1,5 @@
+import { instanceById, instanceHubById } from './instances-data.js';
+import { deepPlaceLore } from './lore/index.js';
 import { mardumSkyImage } from './worlds-sky-catalog.js';
 
 const blizzard = id => `https://worldofwarcraft.blizzard.com/en-us/news/${id}`;
@@ -238,9 +240,79 @@ const entries = new Map([
   ]),
 ]);
 
+const instanceSiblingGroups = [
+  ['dire-maul-capital-gardens', 'dire-maul-gordok-commons', 'dire-maul-warpwood-quarter'],
+  ['stratholme-main-gate', 'stratholme-service-entrance'],
+  ['scarlet-halls', 'scarlet-monastery', 'scarlet-halls-dungeon', 'scarlet-monastery-dungeon'],
+  ['scholomance', 'scholomance-dungeon'],
+  ['deadmines', 'deadmines-dungeon'],
+  ['shadowfang-keep', 'shadowfang-keep-dungeon'],
+  ['naxxramas-classic', 'naxxramas'],
+  ['zulgurub-classic', 'zulgurub'],
+  ['zulaman-tbc', 'zulaman-dungeon'],
+  ['onyxias-lair-classic', 'onyxias-lair'],
+  ['magisters-terrace', 'magisters-terrace-dungeon'],
+  ['the-violet-hold', 'assault-on-violet-hold'],
+  ['old-hillsbrad-foothills', 'black-morass', 'battle-for-mount-hyjal', 'culling-of-stratholme', 'end-time', 'well-of-eternity', 'hour-of-twilight', 'dragon-soul'],
+];
+
+const instanceSiblingsById = new Map();
+for (const group of instanceSiblingGroups) {
+  for (const member of group) {
+    const existing = instanceSiblingsById.get(member) || [];
+    for (const peer of group) {
+      if (peer !== member && !existing.includes(peer)) existing.push(peer);
+    }
+    instanceSiblingsById.set(member, existing);
+  }
+}
+
+function firstSentence(text) {
+  const clean = String(text || '').replace(/s+/g, ' ').trim();
+  if (!clean) return '';
+  const match = clean.match(/^.+?[.!?](?=s|$)/);
+  return match ? match[0] : clean;
+}
+
+const instanceLoreCache = new Map();
+
+function buildInstancePlaceLore(inst, place) {
+  if (!place && instanceLoreCache.has(inst.id)) return instanceLoreCache.get(inst.id);
+  const dossier = deepPlaceLore(inst.id);
+  const openingPara = dossier?.sections?.[0]?.paragraphs?.[0] || '';
+  const campaignPara = dossier?.sections?.[1]?.paragraphs?.[0] || dossier?.sections?.[0]?.paragraphs?.[1] || '';
+  const lead = (place?.description || place?.summary || inst.summary || openingPara || '').trim();
+  const note = firstSentence(
+    inst.summary && openingPara && !openingPara.startsWith(inst.summary.slice(0, 24))
+      ? campaignPara || openingPara
+      : campaignPara,
+  ) || firstSentence(dossier?.sections?.at(-1)?.paragraphs?.[0]);
+
+  const hub = inst.hubId ? instanceHubById.get(inst.hubId) : undefined;
+  const rawNearby = [
+    ...(place?.nearby || []),
+    hub?.parentZone,
+    inst.parentZone,
+    ...(hub?.altZones || []),
+    ...(hub?.members || []),
+    ...(instanceSiblingsById.get(inst.id) || []),
+    inst.parentRegion,
+  ];
+  const nearby = [...new Set(rawNearby.filter(candidate => candidate && candidate !== inst.id && candidate !== 'hub'))];
+  const wikiSlug = encodeURIComponent(inst.name.replace(/ /g, '_'));
+  const source = place?.source
+    ? { name: 'Place reference', url: place.source }
+    : { name: `Warcraft Wiki · ${inst.name}`, url: `https://warcraft.wiki.gg/wiki/${wikiSlug}` };
+  const result = { lead, note, nearby, source };
+  if (!place) instanceLoreCache.set(inst.id, result);
+  return result;
+}
+
 export function placeLore(id, place) {
   const story = entries.get(id);
   if (story) return story;
+  const inst = id ? instanceById.get(id) : undefined;
+  if (inst) return buildInstancePlaceLore(inst, place);
   if (!place) return { nearby: [] };
   return { lead: place.description || place.summary, nearby: place.nearby || [],
     source: place.source && { name: 'Place reference', url: place.source } };
