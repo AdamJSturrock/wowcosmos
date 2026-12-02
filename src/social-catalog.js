@@ -350,11 +350,19 @@ function destinationIndex() {
   // dungeon/raid chart from Retail without multiplying per-era duplicates.
   const retailLatest = expansions.at(-1);
   const retailCatalog = catalogForExpansion(editions.retail, retailLatest);
+  const instanceEraHashes = [];
   for (const region of retailCatalog.regions) {
     if (!isCanonicalInstanceChart(region)) continue;
     const inst = instanceById.get(region.id);
     const releaseExp = expansions.find(exp => exp.id === (inst?.expansion || region.expansion)) || retailLatest;
-    const entry = placeEntry(retailCatalog, retailLatest, 'region', region);
+    const entryExp = availableAtExpansion(retailLatest, region.id) ? retailLatest : releaseExp;
+    const entryCatalog = entryExp === retailLatest ? retailCatalog : catalogForExpansion(editions.retail, entryExp);
+    const entryRegion = entryCatalog.regionById.get(region.id) || region;
+    const entry = placeEntry(entryCatalog, entryExp, "region", entryRegion);
+    entry.hash = `#retail/${region.id}`;
+    entry.segments = [region.id];
+    entry.key = `retail--${region.id}`;
+    entry.edition = "retail";
     entry.canonicalPath = `/atlas/retail/${region.id}/`;
     entry.instanceId = region.id;
     entry.instanceKind = inst?.kind || region.instanceKind;
@@ -367,10 +375,18 @@ function destinationIndex() {
       entry.description = summary(inst.summary);
     }
     entries.push(entry);
+    for (const exp of expansions) {
+      if (exp.regions && availableAtExpansion(exp, region.id)) {
+        instanceEraHashes.push([`#retail/era/${exp.id}/${region.id}`, entry]);
+      }
+    }
   }
   shareUnchangedMaps(entries);
   byPath = groupCanonicalRoutes(entries);
   byHash = new Map(entries.map(entry => [entry.hash, entry]));
+  for (const [eraHash, entry] of instanceEraHashes) {
+    if (!byHash.has(eraHash)) byHash.set(eraHash, { ...entry, hash: eraHash });
+  }
   return byHash;
 }
 
