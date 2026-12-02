@@ -309,7 +309,7 @@ test('Dragonblight alternate timelines unlock by expansion and chain-link cleanl
     assert.ok(ids('dragonflight', branchId).includes('thaldraszus'), `${branchId} links to Thaldraszus`);
   }
   for (const era of ['dragonflight', 'midnight']) {
-    assert.deepEqual(ids(era, 'thaldraszus'), ['azmerloth', 'azmourne', 'caverns-of-time']);
+    assert.deepEqual(timelineIds(era, 'thaldraszus'), ['azmerloth', 'azmourne', 'caverns-of-time']);
   }
 
   // New charts ship with native 1002x668 WebP artwork and wiki sources
