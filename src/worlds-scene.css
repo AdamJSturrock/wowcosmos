@@ -200,6 +200,31 @@
   font: 600 clamp(9px, 1vw, 13px)/1.2 var(--sans, sans-serif);
 }
 
+.worlds-body[data-world='azmerloth'] .worlds-object {
+  filter: hue-rotate(-28deg) saturate(1.38) brightness(1.06) drop-shadow(0 0 10px rgba(72, 232, 198, .55));
+}
+
+.worlds-body[data-world='azmerloth']:not(:disabled):hover .worlds-object,
+.worlds-body[data-world='azmerloth']:focus-visible .worlds-object {
+  transform: scale(1.08);
+  filter: hue-rotate(-28deg) saturate(1.5) brightness(1.18) drop-shadow(0 0 14px rgba(108, 242, 214, .78));
+}
+
+.worlds-body[data-world='azmerloth'] .worlds-name {
+  margin-top: -6%;
+  color: #9bf6e4;
+  font-size: clamp(10px, 1.25cqw, 17px);
+  text-shadow: 0 2px 7px #04070b, 0 0 10px rgba(72, 232, 198, .4);
+}
+
+.worlds-body[data-world='azmerloth']:hover .worlds-name {
+  color: #d9fff6;
+}
+
+.worlds-body[data-world='azmerloth'] .worlds-story {
+  color: #9ad8cf;
+}
+
 .worlds-story {
   position: relative;
   display: block;
@@ -644,11 +669,15 @@
   mask-image: radial-gradient(ellipse 50% 48%, #000 44%, #000c 68%, transparent 99%);
 }
 /* Match the 0.4-canvas-radius textured sphere while its art downloads. */
-.worlds-body:is([data-world='azeroth'], [data-world='emerald-dream'], [data-world='draenor']):not([data-preview-ready]) .worlds-object {
+.worlds-body:is([data-world='azeroth'], [data-world='azmerloth'], [data-world='emerald-dream'], [data-world='draenor']):not([data-preview-ready]) .worlds-object {
   --preview-lit: #4d8896;
   --preview-midtone: #294756;
   background: radial-gradient(circle at 34% 30%, var(--preview-lit), var(--preview-midtone) 35%, #08141e 65%);
   mask-image: radial-gradient(circle closest-side, #000 79%, #000c 80%, transparent 81%);
+}
+.worlds-body[data-world='azmerloth']:not([data-preview-ready]) .worlds-object {
+  --preview-lit: #4cd4bc;
+  --preview-midtone: #1d6b66;
 }
 .worlds-body[data-world='emerald-dream']:not([data-preview-ready]) .worlds-object {
   --preview-lit: #529679;

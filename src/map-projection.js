@@ -2,6 +2,7 @@ import { polygon, zoneCells } from './geometry.js';
 import { centeredView, projectSphere, subdividePath, textureBounds, wrappedLayerLefts } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
 import { dornogalInset, khazSurfaceBounds, sirenIsleSurfaceBounds } from './retail-dorn-surface.js';
+import { isZaralekSurface, zaralekSurfaceBounds } from './dragon-isles-layout.js';
 import { maelstromRegion } from './retail-maelstrom.js';
 
 export const worldChart = [144, 92, 922, 650];
@@ -55,6 +56,9 @@ export function localZoneChart(region, zone) {
   }
   if (region.surface && zone.id === 'siren-isle') {
     return chartRect(worldChart, sirenIsleSurfaceBounds(region.surface));
+  }
+  if (isZaralekSurface(region, zone)) {
+    return chartRect(frame, zaralekSurfaceBounds);
   }
   if (zone.bounds) {
     const bounds = chartRect(frame, zone.artBounds || zone.bounds);

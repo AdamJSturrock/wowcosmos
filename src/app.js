@@ -39,6 +39,7 @@ import { aqRaidMaps, aqScarabWall, zulGurub } from './aq-layout.js';
 import { createRegionSoundtrack } from './region-soundtrack.js';
 import { greaterVoidPortal, midnightLegacyPaths } from './midnight-offworld.js';
 import { cavernsOfTimeHub } from './caverns-of-time.js';
+import { isMurlocMode, murlocize, setMurlocMode, subscribeMurlocMode } from './murloc-mode.js';
 import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById } from './instances.js';
@@ -466,11 +467,17 @@ const appUi = {
   },
 };
 
-function label(text, locale = getLocale()) {
+function textLabel(text, locale = getLocale()) {
   if (!text || !locale || locale === 'en') return text;
   const translated = tr(text, locale);
   if (translated !== text) return translated;
   return appUi[locale]?.[text] || text;
+}
+
+function label(text, locale = getLocale()) {
+  if (!text) return text;
+  const resolved = textLabel(text, locale);
+  return isMurlocMode() ? murlocize(resolved) : resolved;
 }
 
 function uiFmt(key, fallback, ...args) {
@@ -1262,7 +1269,11 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
     setPlaceLore(false, false);
   }
   const prevLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
+  const previousRegion = state.region;
   state.region = state.catalog.regionById.has(region) ? region : null;
+  if (state.region === 'azmerloth' && previousRegion !== 'azmerloth' && !state.cinematic && !state.audioTour?.tour) {
+    setMurlocMode(true);
+  }
   const detail = state.catalog.zoneById.get(zone);
   const city = state.catalog.zoneById.get(capital);
   state.zone = zone !== region && detail?.region === state.region && detail.kind !== 'capital' ? zone : null;
@@ -1426,7 +1437,7 @@ function renderDirectory() {
   const continents = regionalCharts.filter(region => !region.instanceKind && (state.region ? region.mapParent === state.region || region.surfaceParent === state.region :
       !introduced?.includes(region.id) && !region.mapParent && (state.worlds ? region.world !== 'azeroth' : !region.world || region.world === 'azeroth')));
   const linkedRegions = continents.filter(region => region.id !== state.region);
-  const results = (heading, items, render) => items.length ? `<h2>${escape(label(heading))}</h2>${items.map(render).join('')}` : '';
+  const results = (heading, items, render) => items.length ? `<h2>${escape(textLabel(heading))}</h2>${items.map(render).join('')}` : '';
   const portals = !state.worlds ? portalLinksFor(state, state.city || state.zone || state.region) : [];
   const visiblePortals = [];
   const instanceEntries = [];
@@ -1517,18 +1528,18 @@ function renderContext() {
         region?.world === 'emerald-dream' ? label('Realm of Life') : (region?.netherWorld || ['mardum', 'niskara'].includes(region?.id)) ? label('Twisting Nether') :
         region ? region.instanceKind ? label(region.subtitle || (region.instanceKind === 'raid' ? 'Raid' : 'Dungeon')) : offworld ? label('Great Dark Beyond') : region.mapParent ? label('Beneath Azeroth') : label('Azeroth') : label(catalog.summary));
   document.querySelector('#map-title').textContent = name;
-  let subtitle = label('Drag to rotate. Select a region to explore.');
-  if (region) subtitle = state.catalog.targets.get(region.id).length ? label('Select a zone on the map to zoom in.') : label('Drag to rotate. Scroll to zoom.');
+  let subtitle = textLabel('Drag to rotate. Select a region to explore.');
+  if (region) subtitle = state.catalog.targets.get(region.id).length ? textLabel('Select a zone on the map to zoom in.') : textLabel('Drag to rotate. Scroll to zoom.');
   if (region?.id === 'mardum') subtitle = label('The Shattered Abyss');
-  if (region?.description) subtitle = label(region.description);
+  if (region?.description) subtitle = textLabel(region.description);
   if (zone) subtitle = [factions[zone.faction]?.label && label(factions[zone.faction].label), zone.levels ? uiFmt('levels', v => `Levels ${v}`, zone.levels) : ''].filter(Boolean).join(' · ');
-  if (city) subtitle = label(city.summary) || label('Select the continent in the breadcrumb to zoom back out.');
-  if (skywall) subtitle = label('Skyborne starting zone · Levels 1–12');
+  if (city) subtitle = textLabel(city.summary) || textLabel('Select the continent in the breadcrumb to zoom back out.');
+  if (skywall) subtitle = textLabel('Skyborne starting zone · Levels 1–12');
   if (state.worlds) subtitle = matchMedia('(pointer: coarse)').matches
-    ? label('Drag to orbit · Pinch to zoom')
-    : label('Drag to orbit · Shift-drag to pan · Scroll to zoom');
+    ? textLabel('Drag to orbit · Pinch to zoom')
+    : textLabel('Drag to orbit · Shift-drag to pan · Scroll to zoom');
   const entry = socialDestination(shareHash());
-  document.querySelector('#map-description').textContent = entry.loreSummary ? label(entry.description) : subtitle;
+  document.querySelector('#map-description').textContent = entry.loreSummary ? textLabel(entry.description) : subtitle;
   const coverage = document.querySelector('#era-coverage');
   const historical = state.expansion.regions;
   coverage.hidden = !historical;
@@ -1632,7 +1643,7 @@ function renderPlaceLore() {
   let exploration;
   if (state.worlds) {
     const { worlds, featured } = worldsExploreNext(catalog, expansion);
-    exploration = explore(label('Explore next'), worlds, label('Worlds and realms')) +
+    exploration = explore(textLabel('Explore next'), worlds, textLabel('Worlds and realms')) +
       explore(uiFmt('featuredIn', name => `Featured in ${name}`, label(expansion.name)), featured);
   } else {
     const related = nearby.map(id => catalog.regionById.get(id) || catalog.zoneById.get(id)).filter(available);
@@ -1640,16 +1651,16 @@ function renderPlaceLore() {
     const closeBy = place && catalog.targets.get(place.id)?.slice(0, 5).map(({ zone }) => zone) || [];
     const maps = [...new Map([...related, ...portals, ...closeBy.filter(available), ...(!related.length && available(region) ? [region] : [])]
       .map(next => [next.id, next])).values()].slice(0, 8);
-    exploration = explore(label('Explore next'), maps, label('Related places'));
+    exploration = explore(textLabel('Explore next'), maps, textLabel('Related places'));
   }
   const landmarks = (place?.landmarks || place?.hubs || []).slice(0, 8);
   lorePanel.querySelector('.place-lore-context').textContent = label(region?.name || place?.subtitle || expansion.name);
   lorePanel.querySelector('#place-lore-title').textContent = label(place?.name || (state.worlds ? 'Great Dark Beyond' : 'Azeroth'));
   lorePanel.querySelector('.place-lore-content').innerHTML = `
-    ${lead ? `<p class="place-lore-lead">${escape(label(lead))}</p>` : ''}
-    ${note ? `<p>${escape(label(note))}</p>` : ''}
-    ${landmarks.length ? `<section><h3>${escape(label('On this map'))}</h3><ul>${landmarks.map(item =>
-      `<li><strong>${escape(label(item.name))}</strong>${item.description ? `<p>${escape(label(item.description))}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
+    ${lead ? `<p class="place-lore-lead">${escape(textLabel(lead))}</p>` : ''}
+    ${note ? `<p>${escape(textLabel(note))}</p>` : ''}
+    ${landmarks.length ? `<section><h3>${escape(textLabel('On this map'))}</h3><ul>${landmarks.map(item =>
+      `<li><strong>${escape(label(item.name))}</strong>${item.description ? `<p>${escape(textLabel(item.description))}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${exploration}`;
   const media = placeMedia({ id, place, catalog, expansion, source, loreSources: references });
   const localizedMedia = activeLocale === 'en' ? media : {
@@ -1824,6 +1835,52 @@ function departForWorlds() {
   return true;
 }
 
+const murlocBanner = document.createElement('aside');
+murlocBanner.className = 'murloc-mode-banner';
+murlocBanner.setAttribute('aria-label', 'Azmerloth Murloc timeline mode');
+murlocBanner.hidden = true;
+murlocBanner.innerHTML = `<span class="murloc-banner-badge" aria-hidden="true">🐟</span>
+  <span class="murloc-banner-text"><strong>Azmerloth</strong> <small>Mrrgl Mode</small></span>
+  <button type="button" class="murloc-banner-explore" data-murloc-action="explore">Explore Azmerloth</button>
+  <button type="button" class="murloc-banner-exit" data-murloc-action="exit">Return to Azeroth</button>`;
+mapShell.append(murlocBanner);
+
+function renderMurlocBanner() {
+  const active = isMurlocMode();
+  document.documentElement.toggleAttribute('data-murloc-mode', active);
+  const visible = active && !state.cinematic && !state.audioTour?.tour;
+  murlocBanner.hidden = !visible;
+  if (!visible) return;
+  const exploreBtn = murlocBanner.querySelector('[data-murloc-action="explore"]');
+  if (state.region === 'azmerloth') {
+    exploreBtn.textContent = textLabel('Explore Azmerloth');
+    exploreBtn.dataset.target = 'world';
+  } else {
+    exploreBtn.textContent = 'Mrrglblight';
+    exploreBtn.dataset.target = 'azmerloth';
+  }
+}
+
+murlocBanner.addEventListener('click', event => {
+  const button = event.target.closest('button[data-murloc-action]');
+  if (!button) return;
+  if (button.dataset.murlocAction === 'exit') {
+    setMurlocMode(false);
+    return;
+  }
+  if (button.dataset.target === 'world') go('world');
+  else if (state.catalog.regionById.has('azmerloth')) go('region', 'azmerloth');
+});
+
+subscribeMurlocMode(() => {
+  renderMurlocBanner();
+  renderContext();
+  renderDirectory();
+  renderDetail();
+  renderLegend();
+  if (!lorePanel.hidden) renderPlaceLore();
+});
+
 function renderPage(reset = false, cinematicCut = false) {
   share.refresh();
   const fromWorlds = mapShell.dataset.worlds === 'true' && !state.worlds;
@@ -1857,6 +1914,7 @@ function renderPage(reset = false, cinematicCut = false) {
   mapShell.dataset.worlds = state.worlds;
   celestialSightings.showFleet(huntAvailable(state.edition, state.expansion) && !state.worlds && !state.region && !state.cinematic && !state.audioTour?.tour);
   renderLabels();
+  renderMurlocBanner();
   document.querySelector('.map-tools').hidden = state.worlds;
   renderInstancesFilter();
   renderInstanceFloorBar();

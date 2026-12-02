@@ -1,4 +1,5 @@
 import { getLocale, tr } from './i18n.js';
+import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { silithusSwordSite } from './silithus-sword.js';
 import { clipRealmArtwork } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
@@ -43,7 +44,7 @@ import { drawSeaIllustrations, indexSeaLand, placeSeaDecorations } from './sea-i
 import { telAbim, wanderingIsle, wanderingIslePose, wanderingIsleRoute } from './azeroth-islands.js';
 import { createUnknownNetherBodies } from './nether-worlds.js';
 import { drawWorldsSky } from './worlds-sky.js';
-import { clipDragonIslesSurface, zaralekEntrance } from './dragon-isles-layout.js';
+import { clipDragonIslesSurface, clipZaralekCavern, isZaralekSurface, zaralekCavern, zaralekCutawayReveal, zaralekEntrance } from './dragon-isles-layout.js';
 import { displayMapRegion, focusFor, regionAnchor } from './editions.js';
 import { chartPoint, chartRect, worldChart, composeChart, composeRetailWorld, localZoneChart, regionChart, retailVortex, retailVortexTexture, targetPath, zoneAt } from './map-projection.js';
 
@@ -152,10 +153,13 @@ const globeUi = {
 };
 
 function label(text, locale = getLocale()) {
-  if (!text || !locale || locale === 'en') return text;
-  const translated = tr(text, locale);
-  if (translated !== text) return translated;
-  return globeUi[locale]?.[text] || text;
+  if (!text) return text;
+  let resolved = text;
+  if (locale && locale !== 'en') {
+    const translated = tr(text, locale);
+    resolved = translated !== text ? translated : (globeUi[locale]?.[text] || text);
+  }
+  return isMurlocMode() ? murlocize(resolved) : resolved;
 }
 
 function moveLabel(name, locale = getLocale()) {
@@ -187,9 +191,7 @@ function marker(kind, id, rawLabel, x, y, path, active = false, coast, showLabel
   const width = Math.max(44, translated.length * (kind === 'region' ? 6.2 : 5.5) + 17);
   const labelX = x.toFixed(1);
   const labelText = id === 'eastern-kingdoms' && inscription
-    ? (!locale || locale === 'en'
-      ? `<tspan x="${labelX}" dy="-.55em">Eastern</tspan><tspan x="${labelX}" dy="1.12em">Kingdoms</tspan>`
-      : splitInscription(translated, labelX))
+    ? splitInscription(translated, labelX)
     : text;
   const mapText = inscription ? `<text class="atlas-map-label ${inscription === 'major' ? 'atlas-continent-label' : 'atlas-place-label'}" x="${labelX}" y="${(y + 5 + labelOffset).toFixed(1)}">${labelText}</text>` :
     `<g class="globe-label" transform="translate(${x.toFixed(1)},${(y + (showLabel ? 17 : 0)).toFixed(1)})">
@@ -464,14 +466,28 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const rift = zone.id === 'the-maelstrom-rift';
     if (rift && current === zone.id) return '';
     if (region.surface && (zone.id === 'isle-of-dorn' || scale < dornCutawayReveal[0])) return '';
+    if (zone.id === zaralekEntrance.id) {
+      let markup = '';
+      const [ex, ey, eDepth] = project(...chartPoint(frame, ...anchor));
+      if (eDepth >= .12 && ex >= 0 && ex <= width && ey >= 0 && ey <= height) {
+        const zaralekName = escape(label(zaralekEntrance.name));
+        markup += `<g class="map-target cave-entrance" data-action="zone" data-id="${zone.id}"
+          role="button" tabindex="0" aria-label="${zaralekName}" transform="translate(${ex},${ey})">
+          <title>${zaralekName}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
+      }
+      if (scale >= zaralekCutawayReveal[0]) {
+        const zFrame = localZoneChart(region, zone);
+        const [zx, zy, zDepth] = project(...chartPoint(zFrame, .5, .5));
+        if (zDepth >= .12 && zx >= 0 && zx <= width && zy >= 0 && zy <= height) {
+          const zRings = nativeCoastRings(zone.id, zFrame);
+          const zPath = zRings ? targetPath(zRings, project) : '';
+          markup += marker('zone', zone.id, zone.name, zx, zy, zPath, zone.id === current, undefined, false, 'place');
+        }
+      }
+      return markup;
+    }
     const [x, y, depth] = project(...chartPoint(frame, ...anchor));
     if (depth < .12 || x < 0 || x > width || y < 0 || y > height) return '';
-    if (zone.id === zaralekEntrance.id) {
-      const zaralekName = escape(label(zaralekEntrance.name));
-      return `<g class="map-target cave-entrance" data-action="zone" data-id="${zone.id}"
-        role="button" tabindex="0" aria-label="${zaralekName}" transform="translate(${x},${y})">
-        <title>${zaralekName}</title><circle r="11"/><path d="${zaralekEntrance.iconPath}"/></g>`;
-    }
     const native = !depthOverview && region.maskProfile !== 'tbc' && nativeTiles?.has(zone.id) && nativeCoastRings(zone.id, localZoneChart(region, zone));
     const exact = native || !depthOverview && detailed?.has(zone.id) && detailPaths;
     const path = exact || registered ? targetPath(exact || paths, project) : '';
@@ -1084,7 +1100,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
               nativeActive ? nativeTileIds : undefined) + zoneBossPins,
             coastClips);
-      if (getLocale() !== 'en') {
+      if (getLocale() !== 'en' || isMurlocMode()) {
         const seaTitles = { 'THE GREAT SEA': 'The Great Sea', 'THE FORBIDDING SEA': 'The Forbidding Sea', 'THE VEILED SEA': 'The Veiled Sea' };
         for (const node of overlay.querySelectorAll('.sea-atlas-label textPath, .sea-regional-name, .sea-atlas-label')) {
           if (node.classList.contains('sea-atlas-label') && node.querySelector('textPath')) continue;
@@ -1316,17 +1332,21 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     let base;
     let worldDetail;
     let maelstromHall;
+    let cutaway = null;
     let islands = [];
     const surfaceInlays = [];
     let layers = [...regions.values()];
     if (historical) base = await loadPaintedGlobe(catalog.image, ids);
     else {
       const hasKhazAlgar = regionAvailable('khaz-algar');
+      const hasDragonIsles = regionAvailable('dragon-isles');
       const hasMaelstrom = regionAvailable('the-maelstrom');
       const dornZone = hasKhazAlgar && catalog.zoneById.get('isle-of-dorn');
       const sirenZone = hasKhazAlgar && catalog.zoneById.get('siren-isle');
       const khazAlgar = hasKhazAlgar && catalog.regionById.get('khaz-algar');
-      const [world, repairs, maelstrom, dornSource, sirenSource, rift, lostIsles, kezan, depths, hall] = await Promise.all([
+      const dragonIsles = hasDragonIsles && catalog.regionById.get('dragon-isles');
+      const zaralekZone = hasDragonIsles && catalog.zoneById.get(zaralekCavern.id);
+      const [world, repairs, maelstrom, dornSource, sirenSource, rift, lostIsles, kezan, depths, hall, zaralekSource] = await Promise.all([
         imageAt(catalog.image), imageAt(overviewTitleRepair).catch(() => null),
         hasMaelstrom ? imageAt(catalog.regionById.get('the-maelstrom').image).catch(() => null) : Promise.resolve(null),
         dornZone ? imageAt(dornZone.image).catch(() => null) : Promise.resolve(null),
@@ -1336,6 +1356,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         hasMaelstrom ? imageAt(catalog.zoneById.get('kezan').image).catch(() => null) : Promise.resolve(null),
         khazAlgar ? imageAt(khazAlgar.image).catch(() => null) : Promise.resolve(null),
         regionAvailable('heart-of-azeroth') ? imageAt(catalog.regionById.get('heart-of-azeroth')?.image).catch(() => null) : Promise.resolve(null),
+        zaralekZone ? imageAt(zaralekZone.image).catch(() => null) : Promise.resolve(null),
       ]);
       const paper = retailOverviewPaint(world, repairs);
       let dorn;
@@ -1388,12 +1409,40 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       islands = [...(dorn ? [dorn] : []), ...(siren ? [siren] : []), ...goblinIslands];
       if (hasMaelstrom) surfaceInlays.push(...maelstromDetailLayers(goblinIslands, rift, kezan, position));
       layers.push(...islands);
+      const cutaways = [];
       if (depths && khazAlgar) {
         const rect = regionChart(khazAlgar);
         const image = clipKhazDepth(depths);
-        const cutaway = { image, rect, masked: true, cutaway: true, reveal: dornCutawayReveal };
-        regions.set(khazAlgar.id, cutaway);
-        surfaceInlays.unshift(cutaway);
+        const khazCutaway = { image, rect, masked: true, cutaway: true, reveal: dornCutawayReveal };
+        regions.set(khazAlgar.id, khazCutaway);
+        surfaceInlays.unshift(khazCutaway);
+        cutaways.push(khazCutaway);
+      }
+      if (zaralekSource && dragonIsles && zaralekZone) {
+        const image = clipZaralekCavern(zaralekSource);
+        const rect = localZoneChart(dragonIsles, zaralekZone);
+        const zaralekLayer = {
+          id: zaralekZone.id,
+          image,
+          rect,
+          masked: true,
+          cutaway: true,
+          nativeSurface: true,
+          reveal: zaralekCutawayReveal,
+        };
+        surfaceInlays.push(zaralekLayer);
+        cutaways.push(zaralekLayer);
+      }
+      if (cutaways.length === 1) cutaway = cutaways[0];
+      else if (cutaways.length > 1) {
+        const [worldLeft, , worldWidth] = textureBounds;
+        const west = Math.min(...cutaways.map(layer => layer.rect[0]));
+        const top = Math.min(...cutaways.map(layer => layer.rect[1]));
+        const east = Math.max(...cutaways.map(layer => layer.rect[0] + layer.rect[2]));
+        const bottom = Math.max(...cutaways.map(layer => layer.rect[1] + layer.rect[3]));
+        const wraps = west < worldLeft || east > worldLeft + worldWidth;
+        const rect = [wraps ? worldLeft : west, top, wraps ? worldWidth : east - west, bottom - top];
+        cutaway = { ...composeZoneMosaics(cutaways, rect, true), cutaway: true, reveal: dornCutawayReveal };
       }
     }
     const image = layers.length ? composeChart(base, layers) : base;
@@ -1406,7 +1455,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       return longitude > x - 22 && longitude < x + w + 22 && islandY > y - 17 && islandY < y + h + 17;
     });
     const decorationPlacements = placeSeaDecorations(catalog.id, seaLand);
-    return { image, regions, catalog, worldDetail, islands, surfaceInlays, maelstromHall, seaLand, decorationPlacements, ...seaLayout(regions, historical, islands) };
+    return { image, regions, catalog, worldDetail, cutaway, islands, surfaceInlays, maelstromHall, seaLand, decorationPlacements, ...seaLayout(regions, historical, islands) };
   }
 
   function globeDetails(base, layers) {
@@ -1467,7 +1516,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       base, regions, rect: [left, top, right - left, bottom - top],
       pending: new Set(regions), mosaics: new Map(), loading: 0, batch: [],
     };
-    if (base.surfaceInlays.length) atlas.detail = composeZoneMosaics(base.surfaceInlays.filter(layer => !layer.cutaway), atlas.rect, true);
+    const detailInlays = base.surfaceInlays.filter(layer => !layer.cutaway || layer.nativeSurface);
+    if (detailInlays.length) atlas.detail = composeZoneMosaics(detailInlays, atlas.rect, true);
     surfaceAtlases.set(base, atlas);
     return atlas;
   }
@@ -1482,7 +1532,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       atlas.pending.delete(region);
       atlas.loading++;
       const targets = base.catalog.targets.get(region.id);
-      const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal' && !isDornSurface(region, zone) && !isSirenIsleSurface(region, zone));
+      const zones = targets.map(target => target.zone).filter(zone => zone.image && zone.kind !== 'portal' && !isDornSurface(region, zone) && !isSirenIsleSurface(region, zone) && !isZaralekSurface(region, zone));
       // A finished region can release its decoded sources. The stitched canvas
       // remains resident, and the browser still caches the individual images.
       const cacheKey = `${base.catalog.id}/${region.id}/${region.image || ''}/${zones.map(z => z.image).join('|')}`;
@@ -1507,7 +1557,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           atlas.batch.length = 0;
           // Catalog order is invariant as the camera moves or requests finish.
           const mosaics = atlas.regions.map(area => atlas.mosaics.get(area.id)).filter(Boolean);
-          atlas.detail = composeZoneMosaics([...mosaics.map(mosaic => mosaic.layer), ...base.surfaceInlays.filter(layer => !layer.cutaway)], atlas.rect, true);
+          atlas.detail = composeZoneMosaics([...mosaics.map(mosaic => mosaic.layer), ...base.surfaceInlays.filter(layer => !layer.cutaway || layer.nativeSurface)], atlas.rect, true);
           atlas.tiles = mosaics.flatMap(mosaic => mosaic.tiles);
           atlas.render?.();
         }
@@ -1535,14 +1585,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const hall = region?.id === 'the-maelstrom' && availableAtExpansion(state.expansion, 'heart-of-azeroth') ? base.maelstromHall : null;
     const renderAtlas = () => {
       const detail = inlay || hall ? composeZoneMosaics([atlas.detail, inlay, hall].filter(Boolean), atlas.rect, true) : atlas.detail;
-      const cutaway = base.surfaceInlays.find(layer => layer.cutaway);
+      const cutaway = base.cutaway || base.surfaceInlays.find(layer => layer.cutaway);
       const tiles = atlas.tiles || [];
       const depthTiles = atlas.mosaics.get('khaz-algar')?.tiles || [];
       const hasDepthCharts = [...khazDepthZones].every(id => depthTiles.some(tile => tile.place.id === id));
       const layers = cutaway && hasDepthCharts
         ? [detail, { ...cutaway, fadeOut: khazDetailReveal }] : [cutaway, detail];
       const hasPlace = place && (inlay || focusedCityLayer || native?.ids.includes(place.id) || tiles.some(tile => tile.place.id === place.id) ||
-        isDornSurface(region, place) || isSirenIsleSurface(region, place) ||
+        isDornSurface(region, place) || isSirenIsleSurface(region, place) || isZaralekSurface(region, place) ||
         isMaelstromSurface(region, place) && base.surfaceInlays.some(layer => layer.id === place.id));
       install(base, layers.filter(Boolean), hasPlace ? 'zone' : region ? 'region' : 'world', tiles.length, tiles, native);
       if (request === updateId) element.dataset.stitchedRegions = [...atlas.mosaics.keys()].sort().join(' ');
@@ -1762,7 +1812,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         regions: new Map(), catalog } : await baseAt(catalog, region);
       if (request !== updateId) return;
       if ((!region || region.id === 'the-maelstrom' || base.regions.has(region.id)) && !place?.standaloneChart &&
-        (place?.kind !== 'portal' || isMaelstromSurface(region, place)) &&
+        (place?.kind !== 'portal' || isMaelstromSurface(region, place) || isZaralekSurface(region, place)) &&
         await paintSurfaceAtlas(request, base, region, place, install)) return;
       if (!region) {
         fadeOutCity(true);
@@ -1868,10 +1918,19 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         }
         if (view.scale < dornCutawayReveal[0]) continue;
       }
+      if (area.id === 'dragon-isles' && view.scale >= zaralekCutawayReveal[0]) {
+        const zaralek = state.catalog.zoneById.get(zaralekCavern.id);
+        if (zaralek) {
+          const zFrame = localZoneChart(area, zaralek);
+          const zRings = nativeCoastRings(zaralek.id, zFrame);
+          const cx = standalone ? coordinates[0] : worldXNear(coordinates[0], zFrame[0] + zFrame[2] / 2);
+          if (zRings && zoneAt([{ zone: zaralek, paths: zRings }], cx, coordinates[1])) return zaralek;
+        }
+      }
       const frame = regionChart(area);
       const [x, y] = coordinates;
       const chartX = standalone ? x : worldXNear(x, frame[0] + frame[2] / 2);
-      const targets = state.catalog.targets.get(area.id).filter(({ zone }) => !isDornSurface(area, zone) && !isSirenIsleSurface(area, zone));
+      const targets = state.catalog.targets.get(area.id).filter(({ zone }) => !isDornSurface(area, zone) && !isSirenIsleSurface(area, zone) && !isZaralekSurface(area, zone));
       const detailVisible = view.scale >= (area.surface ? khazDetailReveal[1] : 2.6);
       const hits = detailVisible && area.maskProfile !== 'tbc' && state.edition === 'retail' && nativeTileIds && view.scale >= nativeDetailReveal[1] ? targets.map(target => {
         if (!nativeTileIds.has(target.zone.id)) return target;
@@ -2635,6 +2694,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   };
   document.addEventListener('visibilitychange', redraw);
   reducedMotion.addEventListener('change', redraw);
+  subscribeMurlocMode(() => {
+    overlayKey = null;
+    redraw();
+  });
   return { refresh, reset, zoom, focus, travelJourney, renderPreview, departWorld, finishHandoff, cinematicDetail,
     cinematicDrift, cinematicGlide, stopCinematicDrift, pauseCinematic,
     startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView };

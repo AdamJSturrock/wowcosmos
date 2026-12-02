@@ -1,4 +1,5 @@
 import { getLocale, localizePath, tr } from './i18n.js';
+import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { createLibraryLink, renderPlaceBookLinks } from './library-links.js';
 import { createLoreGallery, loreReferences, renderLoreReferences } from './lore-media.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
@@ -87,10 +88,13 @@ const celestialUi = {
 };
 
 function label(text, locale = getLocale()) {
-  if (!text || !locale || locale === 'en') return text;
-  const translated = tr(text, locale);
-  if (translated !== text) return translated;
-  return celestialUi[locale]?.[text] || text;
+  if (!text) return text;
+  let result = text;
+  if (locale && locale !== 'en') {
+    const translated = tr(text, locale);
+    result = translated !== text ? translated : (celestialUi[locale]?.[text] || text);
+  }
+  return isMurlocMode() ? murlocize(result) : result;
 }
 
 let lorePanelSequence = 0;
@@ -284,9 +288,14 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     orbitCanvas.hidden = !details.orbits;
     controls.hidden = !details.rotatable;
     surface.toggleAttribute('data-system', Boolean(details.orbits));
-    const globeLabel = locale !== 'en' && celestialUi[locale]?.globe ? celestialUi[locale].globe(name) : `Interactive globe of ${name}`;
+    const baseGlobeLabel = locale !== 'en' && celestialUi[locale]?.globe ? celestialUi[locale].globe(name) : `Interactive globe of ${name}`;
+    const globeLabel = isMurlocMode() ? murlocize(baseGlobeLabel) : baseGlobeLabel;
     canvas.setAttribute('aria-label', details.rotatable ? globeLabel : name);
     canvas.tabIndex = details.rotatable ? 0 : -1;
+    panel.setAttribute('aria-label', label('Celestial object details', locale));
+    controls.textContent = label('Drag to rotate · Scroll or pinch to zoom', locale);
+    relation.querySelector('small').textContent = label('Possible match · Unconfirmed', locale);
+    referencesSection.querySelector('h3').textContent = label('Learn more', locale);
     panel.querySelector('.celestial-category').textContent = categoryText;
     heading.textContent = name;
     panel.querySelector('.celestial-description').textContent = descriptionText;
@@ -300,13 +309,15 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       loreClose.setAttribute('aria-label', label('Close lore', locale));
       lore.scrollTop = 0;
       setLoreOpen(!hasVisual);
+    } else {
+      closeButton.setAttribute('aria-label', label('Close details', locale));
     }
     credit.textContent = details.illustratedSurface ? label('WoWCosmos · Illustrative surface', locale) : '';
     credit.hidden = !credit.textContent;
     note.textContent = label(details.note || '', locale);
     note.hidden = !note.textContent;
     if (details.frames?.length) gallery ??= createLoreGallery(panel.querySelector('.celestial-lore-media'));
-    const frames = !locale || locale === 'en' ? (details.frames || []) : (details.frames || []).map(frame => ({
+    const frames = (!locale || locale === 'en') && !isMurlocMode() ? (details.frames || []) : (details.frames || []).map(frame => ({
       ...frame,
       name: label(frame.name, locale),
       credit: label(frame.credit, locale),
@@ -332,11 +343,11 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }
     const related = loreReferences(details.sources || (details.source ? [details.source] : []));
     renderLoreReferences(references, related);
-    if (locale !== 'en') {
+    if (locale !== 'en' || isMurlocMode()) {
       const links = [...references.querySelectorAll('a')];
       links.forEach((link, i) => {
         const href = link.getAttribute('href') || '';
-        if (href.startsWith('/library/')) link.setAttribute('href', localizePath(href, locale));
+        if (locale !== 'en' && href.startsWith('/library/')) link.setAttribute('href', localizePath(href, locale));
         const textNode = [...link.childNodes].find(node => node.nodeType === 3);
         if (textNode && related[i]) textNode.textContent = label(related[i].label, locale);
       });
@@ -436,5 +447,49 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     }
   });
 
-  return { show, close, canvas, element: panel, get id() { return selected?.id; } };
+  function refreshLabels() {
+    const locale = getLocale();
+    panel.setAttribute('aria-label', label('Celestial object details', locale));
+    controls.textContent = label('Drag to rotate · Scroll or pinch to zoom', locale);
+    relation.querySelector('small').textContent = label('Possible match · Unconfirmed', locale);
+    referencesSection.querySelector('h3').textContent = label('Learn more', locale);
+    if (focus) {
+      closeButton.textContent = label('← Back to Worlds', locale);
+      closeButton.setAttribute('aria-label', label('Back to Worlds', locale));
+      loreToggle.querySelector('span').textContent = label('Lore', locale);
+      loreClose.setAttribute('aria-label', label('Close lore', locale));
+    } else {
+      closeButton.setAttribute('aria-label', label('Close details', locale));
+    }
+    if (!selected || panel.hidden) return;
+    const name = label(selected.name, locale);
+    const categoryText = label(selected.category, locale);
+    const descriptionText = label(selected.description, locale);
+    const baseGlobeLabel = locale !== 'en' && celestialUi[locale]?.globe ? celestialUi[locale].globe(name) : `Interactive globe of ${name}`;
+    const globeLabel = isMurlocMode() ? murlocize(baseGlobeLabel) : baseGlobeLabel;
+    canvas.setAttribute('aria-label', selected.rotatable ? globeLabel : name);
+    if (selected.portrait) portrait.alt = name;
+    panel.querySelector('.celestial-category').textContent = categoryText;
+    heading.textContent = name;
+    panel.querySelector('.celestial-description').textContent = descriptionText;
+    if (focus) {
+      titleKicker.textContent = categoryText;
+      titleName.textContent = name;
+      titleSummary.textContent = descriptionText;
+      const moreBtn = titleActions.querySelector('.location-lore-open');
+      if (moreBtn) moreBtn.textContent = label('Read more lore', locale);
+      if (titleChartButton && selected.openChart) titleChartButton.textContent = label(selected.openChart.label, locale);
+    }
+    credit.textContent = selected.illustratedSurface ? label('WoWCosmos · Illustrative surface', locale) : '';
+    note.textContent = label(selected.note || '', locale);
+    if (selected.comparison) {
+      relation.querySelector('p').textContent = label(selected.comparison.copy, locale);
+      compare.textContent = label(selected.comparison.label, locale);
+    }
+    const actionBtn = actions.querySelector('button');
+    if (actionBtn && selected.openChart) actionBtn.textContent = label(selected.openChart.label, locale);
+  }
+  subscribeMurlocMode(refreshLabels);
+
+  return { show, close, refreshLabels, canvas, element: panel, get id() { return selected?.id; } };
 }

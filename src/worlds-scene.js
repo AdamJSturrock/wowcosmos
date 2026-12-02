@@ -1,4 +1,5 @@
 import { getLocale, tr } from './i18n.js';
+import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { addWorldsBrowser } from './worlds-browser.js';
 import { atlasRoute, atlasUrl } from './atlas-url.js';
 import { addAzerothSkyEvents } from './azeroth-sky-events.js';
@@ -320,10 +321,13 @@ const worldsUi = {
 };
 
 function label(text, locale = getLocale()) {
-  if (!text || !locale || locale === 'en') return text;
-  const translated = tr(text, locale);
-  if (translated !== text) return translated;
-  return worldsUi[locale]?.[text] || text;
+  if (!text) return text;
+  let result = text;
+  if (locale && locale !== 'en') {
+    const translated = tr(text, locale);
+    result = translated !== text ? translated : (worldsUi[locale]?.[text] || text);
+  }
+  return isMurlocMode() ? murlocize(result) : result;
 }
 
 const choices = [
@@ -336,6 +340,7 @@ const choices = [
   { id: 'netherlight-temple', name: 'Netherlight Temple', story: 'Priest Order Hall' },
   { id: 'mardum', name: 'Mardum', story: 'The Shattered Abyss' },
   { id: 'caverns-of-time', name: 'Caverns of Time', story: 'Timeways · Tanaris' },
+  { id: 'azmerloth', name: 'Azmerloth', story: 'Murloc timeline', seed: 91 },
   { id: 'emerald-dream', name: 'Emerald Dream', story: 'Realm of Life' },
   { id: 'shadowlands', name: 'Shadowlands', story: 'Realms of Death' },
   { id: 'skyhold', name: 'Skyhold', story: 'Above Stormheim' },
@@ -352,7 +357,7 @@ const choices = [
 const browseGroups = {
   azeroth: 'azeroth', outland: 'nether', draenor: 'worlds', argus: 'nether',
   niskara: 'nether', 'dreadscar-rift': 'nether', 'netherlight-temple': 'worlds', mardum: 'nether',
-  'caverns-of-time': 'azeroth', 'emerald-dream': 'life', shadowlands: 'death',
+  'caverns-of-time': 'azeroth', azmerloth: 'azeroth', 'emerald-dream': 'life', shadowlands: 'death',
   skyhold: 'azeroth', helheim: 'death', firelands: 'elements', 'throne-of-the-tides': 'elements',
   skywall: 'elements', deepholm: 'elements', karesh: 'void', predacea: 'void', 'telogrus-rift': 'void',
   elunaria: 'life', nathreza: 'nether', 'pale-lady': 'worlds', 'draenor-small-moon': 'worlds',
@@ -375,7 +380,7 @@ const desktop = {
   'throne-of-the-tides': [.268,.479,.105], firelands: [.591,.355,.108],
   skywall: [.713,.532,.127], deepholm: [.263,.634,.103],
   karesh: [.615,.739,.112], predacea: [.616,.906,.105],
-  'caverns-of-time': [.709,.114,.075], 'telogrus-rift': [.745,.844,.091],
+  'caverns-of-time': [.709,.114,.075], azmerloth: [.626,.188,.052], 'telogrus-rift': [.745,.844,.091],
   'twisting-nether': [.764,.083,0],
 };
 const compact = {
@@ -388,7 +393,7 @@ const compact = {
   'throne-of-the-tides': [.194,.468,.109], firelands: [.617,.418,.133],
   skywall: [.777,.513,.132], deepholm: [.247,.628,.125],
   karesh: [.604,.714,.113], predacea: [.557,.805,.105],
-  'caverns-of-time': [.731,.279,.073], 'telogrus-rift': [.813,.855,.082],
+  'caverns-of-time': [.731,.279,.073], azmerloth: [.650,.232,.054], 'telogrus-rift': [.813,.855,.082],
   'twisting-nether': [.770,.171,0],
 };
 const historical = {
@@ -403,9 +408,10 @@ const standardFraming = { zoom: .76, minZoom: .55, spacing: [1.24, 1.23] };
 const bodyGlows = {
   sun: ['#ffd18abb', '#e55b1f45', '#d7500000'],
   azeroth: ['#9adafac6', '#54a5c42b', '#4195b200'],
+  azmerloth: ['#6cf2d6cc', '#27a89638', '#157a7200'],
 };
 const bodyAtmospheres = {
-  sun: [255, 148, 54], azeroth: [96, 171, 201],
+  sun: [255, 148, 54], azeroth: [96, 171, 201], azmerloth: [72, 224, 198],
 };
 const textureSize = 248;
 
@@ -421,6 +427,7 @@ const ease = value => value * value * (3 - 2 * value);
 
 const chartSway = {
   azeroth: { arc: .23, period: 74000 },
+  azmerloth: { arc: .26, period: 58000 },
   draenor: { arc: .17, period: 66000 },
 };
 
@@ -462,8 +469,8 @@ function colors(id, x, y, z, seed, yaw) {
   const land = range((relief - 0.46) * 25, 0, 1);
   const cloud = range((noise(u * 9 + 1.5 * relief, v * 9.8, seed + 3) - 0.62) * 1.95, 0, 0.65);
   const detail = noise(u * 19, v * 21, seed + 7) * 20;
-  const water = [19, 73, 109];
-  const high = [108, 125, 69];
+  const water = id === 'azmerloth' ? [12, 108, 102] : [19, 73, 109];
+  const high = id === 'azmerloth' ? [92, 178, 134] : [108, 125, 69];
   return water.map((channel, index) => mix(mix(channel + detail, high[index] + detail, land), 223, cloud));
 }
 
@@ -775,7 +782,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     moon.append(disc, discLabel);
     moon.addEventListener('click', () => selectMoon(info, moon));
     worldObjects.append(moon);
-    return { id, button: moon, globe: disc };
+    return { id, name, button: moon, globe: disc, discLabel };
   });
 
   const bodies = choices.map(({ id, name, story, seed }) => {
@@ -799,7 +806,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (story) button.append(subtitle);
     button.addEventListener('click', () => onSelect(id));
     worldObjects.append(button);
-    return { id, button, globe, seed, sighting, paintInterval: hasElementalPreviewEffect(id) ? 32 : 95 };
+    return { id, name, story, button, globe, nameLabel, subtitle, seed, sighting, paintInterval: hasElementalPreviewEffect(id) ? 32 : 95 };
   });
 
   const observatory = addObservatory(element);
@@ -889,11 +896,22 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     attachInvasionSurface(button, id);
     button.addEventListener('click', () => onSelect(id));
     worldObjects.append(button);
-    return { id, name, button, image };
+    return { id, name, terrain, button, riftLabel, image };
   });
   const titanAtlas = addTitanAtlas(worldObjects, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons, inspectorHistory);
   const { bodies: titans } = titanAtlas;
   const browser = addWorldsBrowser(element, syncMotion);
+  const dynamicWorldLabels = [
+    ...worldObjects.querySelectorAll('.stellar-anchor, .stellar-caption, .stellar-omens-title, .stellar-omen, .nether-body-hotspot'),
+  ].map(node => ({
+    node,
+    ariaLabel: node.getAttribute('aria-label'),
+    title: node.getAttribute('title'),
+    text: [...node.childNodes].filter(child => child.nodeType === 3 && child.textContent.trim()).map(child => ({
+      child,
+      raw: child.textContent,
+    })),
+  }));
   if (getLocale() !== 'en') {
     relations.launcher.textContent = label('Cosmic forces');
     skyEvents.launcher.textContent = label('Azeroth’s sky');
@@ -993,8 +1011,65 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         { name: label('Azeroth’s sky'), select: () => skyEvents.open() },
       ] : []),
     ];
-    browser.refresh({ key: [edition, ...available].join('/'), entries, tools }, cinematic);
+    browser.refresh({ key: [edition, isMurlocMode() ? 'murloc' : 'normal', ...available].join('/'), entries, tools }, cinematic);
   }
+
+  function refreshLabels() {
+    element.setAttribute('aria-label', label('Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset.'));
+    netherName.textContent = label(twistingNetherLore.name);
+    sun.title = label('Sun lore');
+    sunLabel.textContent = label('Sun');
+    tools.setAttribute('aria-label', label('Worlds overlays'));
+    moreTools.textContent = label('Map tools');
+    labelToggle.textContent = label('Labels');
+    resetView.textContent = label('Reset view');
+    observatory.textContent = label('Ulduar Observatory');
+    relations.launcher.textContent = label('Cosmic forces');
+    skyEvents.launcher.textContent = label('Azeroth’s sky');
+    const browserTitle = element.querySelector('#worlds-browser-title');
+    if (browserTitle) browserTitle.textContent = label('Great Dark Beyond');
+    for (const moon of satellites) {
+      const localized = label(moon.name);
+      const caption = `${localized} · ${label('Moon of Azeroth')}`;
+      moon.button.title = caption;
+      moon.button.setAttribute('aria-label', caption);
+      moon.discLabel.textContent = localized;
+    }
+    for (const body of bodies) {
+      const localizedName = label(body.name);
+      body.button.setAttribute('aria-label', localizedName);
+      body.nameLabel.textContent = localizedName;
+      if (body.story) {
+        const rawStory = body.id === 'skywall'
+          ? (edition === 'forever' ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air')
+          : body.story;
+        body.subtitle.textContent = label(rawStory);
+      }
+    }
+    for (const rift of rifts) {
+      const localized = label(rift.name);
+      rift.button.setAttribute('aria-label', `${localized} · ${label('Legion Invasion Point')}`);
+      rift.button.title = `${localized} · ${label(rift.terrain)}`;
+      rift.riftLabel.textContent = localized;
+    }
+    for (const titan of titans) {
+      const localized = label(titan.name);
+      const caption = `${localized} · ${label(titan.trait)}`;
+      titan.button.setAttribute('aria-label', caption);
+      titan.button.title = caption;
+      const titanLabel = titan.button.querySelector('.titan-label');
+      if (titanLabel) titanLabel.textContent = localized;
+    }
+    for (const entry of dynamicWorldLabels) {
+      if (entry.ariaLabel) entry.node.setAttribute('aria-label', label(entry.ariaLabel));
+      if (entry.title) entry.node.setAttribute('title', label(entry.title));
+      for (const { child, raw } of entry.text) {
+        child.textContent = label(raw);
+      }
+    }
+    refreshBrowser();
+  }
+  subscribeMurlocMode(refreshLabels);
 
   function canCompareMoons() {
     return available.has('outland') && available.has('draenor');
@@ -1071,12 +1146,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const light = directions.get(id);
     const yaw = previewYaw(id, time) + camera.yaw * .54;
     if (hasCosmicPreview(id)) return drawCosmicPreview(globe, id === 'skywall' && edition === 'retail' ? 'skywall-retail' : id, time);
-    const preview = id === 'azeroth' ? renderAzeroth?.(globe, edition, yaw, light) : renderDestination?.(globe, id, yaw, light, time);
+    const preview = (id === 'azeroth' || id === 'azmerloth')
+      ? renderAzeroth?.(globe, edition, yaw, light)
+      : renderDestination?.(globe, id, yaw, light, time);
     if (preview) {
       body.view = preview.view;
       return preview.ready;
     }
-    if (id === 'azeroth') drawBody(globe, id, seed, yaw, light);
+    if (id === 'azeroth' || id === 'azmerloth') drawBody(globe, id, seed, yaw, light);
     else return drawMapFragments(globe, id);
   }
 
@@ -1230,7 +1307,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       element.removeAttribute('data-scene-ready');
       const previews = bodies.filter(body => available.has(body.id)).map(body => Promise.resolve(paint(body, clock)).then(ready => {
         if (ready !== false || preparedScene !== sceneKey) return;
-        if (body.id === 'azeroth') drawBody(body.globe, body.id, body.seed);
+        if (body.id === 'azeroth' || body.id === 'azmerloth') drawBody(body.globe, body.id, body.seed);
         else return drawMapFragments(body.globe, body.id);
       }));
       const invasionArt = rifts.filter(rift => available.has(rift.id)).map(rift => {
@@ -1396,7 +1473,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     openCosmology: relations.open,
     finderEntries() {
       const result = (key, name, category, subtitle, select, options) => ({
-        key: 'scene/' + key, name, category, subtitle, path: '#retail/worlds', select, ...options,
+        key: 'scene/' + key, name: label(name), category, subtitle: label(subtitle), path: '#retail/worlds', select, ...options,
       });
       return [
         result('sun', azerothSunLore.name, 'sky', 'Star of Azeroth',
@@ -1465,6 +1542,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     closeInspector() {
       detail.close(false, false);
     },
+    refreshLabels,
     refresh({ edition: nextEdition = 'retail', availableWorlds, loreDestinations = [], cinematic: nextCinematic = false, showEverdrifter = false, route } = {}) {
       const previousEdition = edition;
       const previousWorlds = [...available].join('/');

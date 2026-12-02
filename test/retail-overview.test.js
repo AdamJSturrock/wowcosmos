@@ -6,7 +6,9 @@ import { editableRetailPlaces, editableRetailRegions, placementFrame, retailCoor
 import { nativeDetailReveal } from '../src/retail-native-detail.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
 import { indexSeaLand, seaLabelFits } from '../src/sea-illustrations.js';
-import { khazDepthZones } from '../src/retail-dorn-surface.js';
+import { dornCutawayReveal, khazDepthZones } from '../src/retail-dorn-surface.js';
+import { dragonIslesSurface, zaralekCavern, zaralekCutawayReveal } from '../src/dragon-isles-layout.js';
+import { nativeCoastRings } from '../src/retail-native-coasts.js';
 import { telAbim, wanderingIsleRoute } from '../src/azeroth-islands.js';
 import { centeredView, chartAxisRatio, initialView, projectSphere, textureBounds, unprojectSphere, worldXNear, wrappedLayerLefts } from '../src/sphere.js';
 
@@ -205,5 +207,56 @@ test('Siren Isle sits in open sea clear of Khaz Algar depths, nearby landmasses,
     assert.ok(minLoopGap > 80, `${layout}: gap to Wandering Isle loop (${minLoopGap.toFixed(1)})`);
     const telAbimPoint = chartPoint(worldChart, ...(layout === 'cartographic' ? telAbim.cartographicAnchor : telAbim.anchor));
     assert.ok(rectGap(frame, [telAbimPoint[0], telAbimPoint[1], 0, 0]) > 80, `${layout}: gap to Tel'Abim`);
+  }
+});
+
+test('Zaralek Cavern cutaway sits SE of Dragon Isles and W of Eversong Woods with true aspect and zoom reveal', () => {
+  const minPolyDist = (ptsA, ptsB) => {
+    let best = Infinity;
+    for (const [ax, ay] of ptsA) for (const [bx, by] of ptsB) {
+      const d = Math.hypot(ax - bx, ay - by);
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  assert.match(zaralekCavern.image, /zaralek-cavern\.webp$/);
+  assert.deepEqual(zaralekCutawayReveal, dornCutawayReveal);
+  assert.ok(initialView.scale < zaralekCutawayReveal[0], 'hidden at Azeroth overview');
+  for (const layout of ['lore', 'cartographic']) {
+    const catalog = withRetailPlacement(editions.retail, retailPlacementDefaults(layout), layout);
+    const di = catalog.regionById.get('dragon-isles');
+    const zaralek = catalog.zoneById.get('zaralek-cavern');
+    assert.match(zaralek.image, /zaralek-cavern\.webp$/);
+    assert.ok(focusFor(di).scale > zaralekCutawayReveal[0], `${layout}: Dragon Isles focus starts cutaway reveal`);
+    const frame = localZoneChart(di, zaralek);
+    const focus = focusFor(di, zaralek);
+    assert.ok(focus.scale > nativeDetailReveal[1], `${layout}: Zaralek focus exceeds native detail threshold`);
+    assert.ok(Math.abs(focus.point[0] - (frame[0] + frame[2] / 2)) < 1e-6);
+    assert.ok(Math.abs(focus.point[1] - (frame[1] + frame[3] / 2)) < 1e-6);
+    const zView = centeredView(focus.point[0], focus.point[1], focus.scale);
+    const screenW = Math.abs(projectSphere(frame[0] + frame[2], focus.point[1], zView)[0] - projectSphere(frame[0], focus.point[1], zView)[0]);
+    const screenH = Math.abs(projectSphere(focus.point[0], frame[1] + frame[3], zView)[1] - projectSphere(focus.point[0], frame[1], zView)[1]);
+    const aspect = screenW / screenH;
+    assert.ok(Math.abs(aspect - 552 / 630) < 0.04, `${layout}: Zaralek projected aspect ${aspect.toFixed(3)} matches 552/630`);
+    const rings = nativeCoastRings('zaralek-cavern', frame);
+    assert.equal(rings?.length, 1, `${layout}: exact clipped silhouette ring`);
+    assert.equal(zoneAt([{ zone: zaralek, paths: rings }], ...focus.point)?.id, 'zaralek-cavern', `${layout}: center hits silhouette`);
+    assert.equal(zoneAt([{ zone: zaralek, paths: rings }], frame[0] + 1, frame[1] + 1), undefined, `${layout}: parchment NW corner excluded`);
+    assert.equal(zoneAt([{ zone: zaralek, paths: rings }], frame[0] + frame[2] - 1, frame[1] + frame[3] - 1), undefined, `${layout}: inset SE corner excluded`);
+    const zPts = rings.flat();
+    const diRect = regionChart(di);
+    const diPts = dragonIslesSurface.flat().map(([u, v]) => chartPoint(diRect, u, v));
+    const ewPts = catalog.targets.get('quelthalas').find(t => t.zone.id === 'eversong-woods').paths.flat();
+    const qdPts = catalog.targets.get('quelthalas').find(t => t.zone.id === 'isle-of-queldanas').paths.flat();
+    const tgPts = catalog.targets.get('eastern-kingdoms').find(t => t.zone.id === 'tirisfal-glades').paths.flat();
+    const ktRect = regionChart(catalog.regionById.get('kul-tiras'));
+    const ktPts = [[ktRect[0], ktRect[1]], [ktRect[0] + ktRect[2], ktRect[1]], [ktRect[0] + ktRect[2], ktRect[1] + ktRect[3]], [ktRect[0], ktRect[1] + ktRect[3]]];
+    assert.ok(focus.point[0] > chartPoint(diRect, .5, .5)[0] && focus.point[1] > chartPoint(diRect, .5, .5)[1], `${layout}: SE of Dragon Isles`);
+    assert.ok(focus.point[0] < Math.min(...ewPts.map(([x]) => x)), `${layout}: W of Eversong Woods`);
+    assert.ok(minPolyDist(zPts, diPts) > 8, `${layout}: clear of Dragon Isles`);
+    assert.ok(minPolyDist(zPts, ewPts) > 8, `${layout}: clear of Eversong Woods`);
+    assert.ok(minPolyDist(zPts, qdPts) > 40, `${layout}: clear of Isle of Quel'Danas`);
+    assert.ok(minPolyDist(zPts, tgPts) > 12, `${layout}: clear of Tirisfal Glades`);
+    assert.ok(minPolyDist(zPts, ktPts) > 40, `${layout}: clear of Kul Tiras`);
   }
 });

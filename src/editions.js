@@ -27,6 +27,7 @@ import { cosmicRealmCharts } from './cosmic-realms.js';
 import { shadowlandsZones } from './shadowlands-atlas.js';
 import { emeraldDreamLandmarks } from './emerald-dream.js';
 import { dornSurfaceZoom, isDornSurface, isSirenIsleSurface, sirenIsleSurfaceBounds, sirenIsleZoom } from './retail-dorn-surface.js';
+import { isZaralekSurface, zaralekCavern } from './dragon-isles-layout.js';
 import { coiledVaults, midnightSurfaceLayouts, registerQuelThalas, silvermoonLayout } from './midnight-surface.js';
 import { gilneasCityLayout, gilneasZoneLayout } from './retail-gilneas-layout.js';
 import { darkmoonIsland, registerAzerothIsland, wanderingIsle } from './azeroth-islands.js';
@@ -165,7 +166,8 @@ export const editions = {
   ],
     [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
-        ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}) },
+        ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}),
+        ...(zone.id === zaralekCavern.id ? { image: zaralekCavern.image } : {}) },
     ]), ...maelstromGlobeZones(worldChart), ...vashjirZones, ...emeraldDreamLandmarks, ...shadowlandsZones, coiledVaults, tazaveshMarket,
       { ...aqOutdoor, zone: undefined }].map(enrichInstanceZone),
     retailWorldImage, retailWorldSource, 'World of Warcraft: Midnight'),
@@ -191,6 +193,12 @@ export function focusFor(region, zone) {
   if (isSirenIsleSurface(region, zone)) {
     const [left, top, right, bottom] = sirenIsleSurfaceBounds(region.surface);
     return { point: chartPoint(worldChart, (left + right) / 2, (top + bottom) / 2), scale: sirenIsleZoom };
+  }
+  if (isZaralekSurface(region, zone)) {
+    const frame = localZoneChart(region, zone);
+    const point = chartPoint(frame, .5, .5);
+    const scale = Math.max(4.5, Math.min(10.5, 620 / Math.max(frame[2], frame[3])));
+    return { point, scale };
   }
   if (!zone && region?.surface) return { point: chartPoint(regionChart(region), .435, .41), scale: 3.25 };
   if (region?.seaIsland && region.anchor) return { point: chartPoint(worldChart, ...(region.layoutAnchor || region.anchor)), scale: 6 };

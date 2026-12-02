@@ -292,6 +292,32 @@ export default {
     ],
   },
 
+  'deaths-of-chromie': {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'Introduced during the Legion campaign in Patch 7.2.5, The Deaths of Chromie unfolds after the beloved bronze dragon Chronormu experiences chilling visions of her own imminent assassination atop Wyrmrest Temple. Unable to pinpoint a single culprit in the tangled timeways, Chromie enlists Azeroth’s champion to enter a repeating fifteen-minute temporal loop across Dragonblight, resetting the clock each time she falls until every conspirator is exposed.',
+          'Each iteration lets Chromie refine her chronomantic talents and trace the coordinated assault across eight separate attacks—four striking the Dragonshrines directly and four more radiating from distant battlegrounds across Azeroth’s past.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'Centered on the soaring spire of Wyrmrest Temple, the time-locked Dragonblight spans the Emerald, Ruby, Obsidian, and Azure Dragonshrines, where temporal rifts tear open above snowbound shrines and dragonbone fields. Beyond the four shrines, instability portals link Wyrmrest directly to echoing flashpoints at Stratholme, Andorhal, Mount Hyjal, and the Well of Eternity.',
+          'Golden sands of time drift across the familiar Northrend horizon, marking a suspended pocket of Dragonblight caught between past catastrophes and an averted death.',
+        ],
+      },
+      {
+        heading: 'Peoples, Factions & Notable Figures',
+        paragraphs: [
+          'Chromie fights directly alongside the champion while fellow bronze dragons, including Zidormi and Nozdormu’s wardens, observe from Wyrmrest’s summit. The mysterious web of assailants draws in Void-tainted horrors, Burning Legion dreadlords, Scourge remnants, and rogue magnataur and dragonkin manipulated across time.',
+          'Working together across repeated loops, the pair uncover hidden clues from fallen lieutenants, dismantle all eight ambushes before the sands run out, and keep Chromie alive to safeguard the timeways in future crises.',
+        ],
+      },
+    ],
+  },
+
   // === BATTLE FOR AZEROTH: CONTINENTS, ZONES & CITIES ===
   'kul-tiras': {
     sections: [
@@ -990,6 +1016,64 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Nozdormu, Chromie, Watcher Koranos, and the bronze flight defended the timeways against Chrono-Lord Deios, Eternus, and the Infinite Dragonflight in Dawn of the Infinite, while heroes stormed the Vault of the Incarnates to defeat Raszageth (too late to prevent Fyrakk, Iridikron, and Vyranoth from breaking free) and later aided Keeper Tyr’s restoration.',
+          'At Tyrhold Reservoir and the Temporal Conflux, unstable Time Rifts repeatedly tore open onto divergent Dragonblight timelines—including the murloc universe of Azmerloth and the Scourge-conquered wasteland of Azmourne—requiring Soridormi and the bronze flight to stabilize the boundaries between realities.',
+        ],
+      },
+    ],
+  },
+
+  'azmourne': {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'Azmourne is a grim alternate timeline revealed during Dragonflight’s Time Rifts at Tyrhold Reservoir and the wider Dawn of the Infinite crisis. In this divergent reality, the Lich King prevailed during the Northrend campaign, broke the champions who stormed Icecrown Citadel, and raised Azeroth’s greatest defenders to drown the entire planet under the Scourge’s endless winter.',
+          'When Infinite dragonflight interference fractured the timeways around Thaldraszus, rifts tore open directly into Azmourne’s frozen Dragonblight, allowing undead legions to march into Tyrhold Reservoir in a bid to spread the Lich King’s victory into the prime timeline.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'Familiar Northrend landmarks—Wyrmrest Temple, Naxxramas, Galakrond’s Rest, Agmar’s Hammer, Wintergarde Keep, and the northern approaches toward Icecrown—stand frozen beneath a pale necromantic pall. With living strongholds eradicated, frost wyrms wheel above shattered dragonshrines and blighted snowfields stretching from Azjol-Nerub to the Forgotten Shore.',
+          'Compared alongside prime Dragonblight, End Time, and Azmerloth, Azmourne illustrates how starkly a single turning point at Icecrown reshapes the heart of Northrend.',
+        ],
+      },
+      {
+        heading: 'Peoples, Factions & Notable Figures',
+        paragraphs: [
+          'Dominated by the victorious Lich King, death knights, frost wyrms, nerubian crypt lords, and legions of risen Scourge soldiers, Azmourne’s vanguard invades Tyrhold Reservoir whenever a Scourge Time Rift opens. Answering Soridormi’s call, Azeroth’s champions push back through the portal into Azmourne’s Dragonblight to strike down the Lich King’s champion before the timeline can overwrite their own.',
+        ],
+      },
+    ],
+  },
+
+  'azmerloth': {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'Azmerloth is an alternate universe of Azeroth where every hero, dragon, villain, and even elemental is a murloc. Adventurers first stumbled into its frozen Dragonblight counterpart—known locally as Mrrglblight—during the Temporal Conflux storyline in Thaldraszus, when Chromie and Eternus’s clash hurled champions across broken timeways straight into the middle of Azmerloth’s own Dragon Soul raid.',
+          'The timeline returned prominently during Dragonflight’s Time Rifts event at Tyrhold Reservoir, where rifts into Mrrglblight pitted champions against the murloc warlock Gill’dan at the base of Ergbrgls Flrgmrbbl, Azmerloth’s version of Wyrmrest Temple.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'Mrrglblight mirrors Northrend’s Dragonblight down to its snow-drifted plains, shrines, and coastal roads, reimagined under unmistakable murloc nomenclature. At its center rises Ergbrgls Flrgmrbbl (Wyrmrest Temple), surrounded by Glrlurglokr (Galakrond’s Rest), Dorgglls Splrky (Agmar’s Hammer), Mrgbrrgl Mglgee (Wintergarde Keep), Mrshy Blggrb (Azjol-Nerub), and the floating necropolis of Glmrggrlms (Naxxramas).',
+          'To the northwest, the icy frontiers of Brrrrrgl (Icecrown) and Mrgbrrrs (Wintergrasp) frame a battlefield filled with murloc gunships, buzzing gyrocopters, and the daring Finning Furies squadron.',
+        ],
+      },
+      {
+        heading: 'Peoples, Factions & Notable Figures',
+        paragraphs: [
+          'Azmerloth fields its own equivalents of the Alliance and Horde, led respectively by Varian Wryngrrlgulgll and Thrallgrulgulgul as they unite against the cataclysmic Deathwingurlugull. Even Azmerloth’s primordial elementals are murlocs, evidenced by the storied Thunderfin, Humid Blade of the Tideseeker.',
+          'Subsequent Time Rifts carried High Tide-King Finduin Wryngrrlgulgll into prime Azeroth, where he sought the bronze dragon Ironormu’s help to repair his damaged blade Seashellamayne before returning home with the aid of Temporal Investigator Tempo. Other rifts at Tyrhold Reservoir brought through Alulgultasza de Urgl-Blalul, Gillidan, Krrrn Trr, Cenrrrn Cirrgl, and secretive agents of MR-7.',
+        ],
+      },
+      {
+        heading: 'Role Across the Eras',
+        paragraphs: [
+          'Though born from chaotic temporal fractures during Dragonflight, Azmerloth forged unexpectedly warm diplomatic ties with the prime timeline. During the Time Rift incursions, Alulgultasza de Urgl-Blalul presented the Azmerlothian Hourglass to Alexstrasza as a gesture of peace between timelines—an exchange remembered fondly as both Dragon Queens paused to compliment each other’s horns.',
         ],
       },
     ],
