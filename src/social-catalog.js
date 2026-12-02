@@ -366,11 +366,21 @@ function destinationIndex() {
     entry.canonicalPath = `/atlas/retail/${region.id}/`;
     entry.instanceId = region.id;
     entry.instanceKind = inst?.kind || region.instanceKind;
+    if (region.id === "blackrock-depths-raid") entry.title = "Blackrock Depths (Raid)";
+    else if (region.id === "eye-of-azshara-dungeon") entry.title = "Eye of Azshara (Dungeon)";
+    else if (region.id === "city-of-threads") entry.title = "City of Threads (Dungeon)";
     entry.expansion = releaseExp.id;
     entry.expansionName = releaseExp.name;
     entry.expansionLogo = expansionLogo(releaseExp.id);
     entry.cardKey = `retail--${region.id}`;
-    if (!entry.loreSummary && inst?.summary) {
+    const deepLead = deepPlaceLore(region.id)?.sections?.[0]?.paragraphs?.[0];
+    if (deepLead) {
+      entry.loreSummary = deepLead;
+      entry.description = summary(buildMetaDescription(entry, {
+        lead: deepLead,
+        note: placeLore(region.id)?.note || inst?.summary || "",
+      }));
+    } else if (!entry.loreSummary && inst?.summary) {
       entry.loreSummary = inst.summary;
       entry.description = summary(inst.summary);
     }

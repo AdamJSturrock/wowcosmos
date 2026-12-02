@@ -2157,6 +2157,7 @@ function focusBossInLore(bossId) {
   };
   const event = new CustomEvent('wowcosmos:focus-boss', { bubbles: true, detail });
   locationLoreElement.dispatchEvent(event);
+  locationLoreDialog.focusBoss?.(detail.bossId, { openDialog: false });
   requestAnimationFrame(() => {
     for (const prev of locationLoreElement.querySelectorAll('.is-boss-highlighted')) {
       prev.classList.remove('is-boss-highlighted');
