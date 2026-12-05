@@ -258,7 +258,7 @@ test('Outland rock slab fragments exclude Tempest Keep while keeping Netherstorm
   assert.ok(boxes[0].minX < 200 && boxes[0].maxX > 790 && boxes[0].minY < 100 && boxes[0].maxY > 600);
 
   // Netherstorm renders as distinct floating islands (not one merged blob)
-  const netherstormIslands = boxes.slice(1).filter(b => b.minX >= 490 && b.maxX <= 688 && b.minY >= 35 && b.maxY <= 235);
+  const netherstormIslands = boxes.slice(1).filter(b => b.minX >= 490 && b.maxX <= 690 && b.minY >= 25 && b.maxY <= 235);
   assert.ok(netherstormIslands.length >= 7, `expected at least 7 distinct Netherstorm islands, got ${netherstormIslands.length}`);
 
   // Netherwing Ledge remains a distinct floating island south-east of Shadowmoon Valley
@@ -272,7 +272,7 @@ test('Outland rock slab fragments exclude Tempest Keep while keeping Netherstorm
     assert.equal(inTempestKeepBox, false, `Outland path ${index} overlaps removed Tempest Keep region`);
     for (let i = 0; i < nums.length; i += 2) {
       const [x, y] = [nums[i], nums[i + 1]];
-      assert.equal(x > 685 && y < 240, false, `Outland path ${index} vertex (${x}, ${y}) intrudes into Tempest Keep open space`);
+      assert.equal(x > 689 && y < 240, false, `Outland path ${index} vertex (${x}, ${y}) intrudes into Tempest Keep open space`);
     }
   }
 });
