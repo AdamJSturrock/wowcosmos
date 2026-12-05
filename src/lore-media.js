@@ -41,6 +41,9 @@ const atlasIllustrations = {
   'netherlight-temple': ['world-surface-netherlight-temple', 'The Netherlight Temple'],
   shadowlands: ['shadowlands-mist', 'The In-Between of the Shadowlands'],
 };
+const localConceptArt = {
+  'outland/hellfire-peninsula': ['lore-hellfire-peninsula', 'Hellfire Peninsula & the Dark Portal', 'Peter Lee / Blizzard Entertainment'],
+};
 
 const wikiFrame = (thumbPath, fileName, title, author = 'Blizzard') => {
   const image = `https://warcraft.wiki.gg/images/thumb/${thumbPath}`;
@@ -238,6 +241,7 @@ export function placeMedia({ id, place, catalog, expansion, source, loreSources 
   const key = place?.region ? place.region + '/' + id : id;
   const wikiImage = wikiLoreMedia[key];
   const eraFrames = selectEraFrames(key, catalog, expansion);
+  const localArt = localConceptArt[key];
   const preview = blizzardPreviews[key];
   const illustration = atlasIllustrations[key];
   if (art) {
@@ -246,6 +250,10 @@ export function placeMedia({ id, place, catalog, expansion, source, loreSources 
   }
   if (eraFrames?.length) {
     frames.push(...eraFrames);
+  } else if (localArt) {
+    const [file, name, credit] = localArt;
+    const image = asset(file);
+    frames.push({ image, fullImage: image, name, credit, url: wikiImage?.[2] });
   } else if (wikiImage?.[0]) {
     const [thumbnail, file, , author, title, localImage] = wikiImage;
     const fullImage = thumbnail.replace(/\/thumb\/([^/]+)\/[^/?]+/, '/$1');

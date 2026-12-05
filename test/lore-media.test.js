@@ -62,6 +62,18 @@ test('the Hinterlands and Eastern Plaguelands use credited in-game scenery', () 
   }
 });
 
+test('Hellfire Peninsula uses local Peter Lee concept art on disk with full-res expansion', async () => {
+  const catalog = editions.retail;
+  const place = catalog.zoneById.get('hellfire-peninsula');
+  const media = placeMedia({ id: place.id, place, catalog, expansion: expansionAt('retail') });
+  const [frame] = media.frames;
+  assert.ok(frame.image.endsWith('/lore-hellfire-peninsula.webp'));
+  assert.equal(frame.fullImage, frame.image);
+  assert.equal(frame.credit, 'Peter Lee / Blizzard Entertainment');
+  assert.ok(media.references.some(ref => ref.provider === 'Warcraft Wiki'));
+  await access(new URL(frame.image));
+});
+
 test('Midnight Eversong uses real featured art and keeps image URLs out of Learn more', () => {
   const catalog = editions.retail;
   const place = catalog.zoneById.get('eversong-woods');
