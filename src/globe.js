@@ -1743,7 +1743,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const targetScale = !focus && place && region
       ? (state.cinematic ? Math.max(focusFor(region, place).scale, 4.35) : focusFor(region, place).scale)
       : view.scale;
-    const wide = region && (isAzeroth(region) || region.id === 'draenor') && !place?.kind && targetScale < 3.55;
+    const wide = region && (region.id === 'outland' || ((isAzeroth(region) || region.id === 'draenor') && !place?.kind && targetScale < 3.55));
     drawnWide = wide;
     const install = (base, layers, stage, count = 0, tiles = [], native) => {
       if (request !== updateId) return;

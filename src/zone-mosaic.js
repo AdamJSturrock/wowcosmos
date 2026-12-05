@@ -1,6 +1,6 @@
 import { textureBounds, worldXNear, wrappedLayerLefts } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
-import { coastAtEveryZoom, nativeCoastRings } from './retail-native-coasts.js';
+import { coastAtEveryZoom, nativeCoastOptions, nativeCoastRings } from './retail-native-coasts.js';
 import { chartPoint, localZoneChart, regionChart } from './map-projection.js';
 
 const intersects = (a, b, margin) =>
@@ -121,6 +121,8 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
   const known = coverage?.map(ring => ring.map(point => chartPoint(coverageFrame, ...point))) || target?.paths;
   const nativeRings = fullSource && nativeCoastRings(place.id, frame);
+  const nativeOptions = nativeRings ? nativeCoastOptions(place.id) : undefined;
+  const nativeSharpCoast = nativeRings && nativeCoastRings(place.id, frame, 'coast');
   const shift = left - registration[0];
   const shape = nativeRings || [...(nativeFrame && target?.detailPaths && !coverage ? target.detailPaths : known || []),
     ...offshore, ...overflow].map(ring => ring.map(([x, y]) => [x + shift, y]));
@@ -140,9 +142,18 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
     mask.fillRect(inset, inset, map.width - inset * 2, map.height - inset * 2);
   }
   tile.globalCompositeOperation = 'destination-in';
-  tile.filter = focusedCity ? 'none' : `blur(${nativeRings ? 1.8 : target?.registered || coverage ? 9 : 12}px)`;
+  const feather = nativeRings ? (nativeOptions?.feather ?? 1.8) : target?.registered || coverage ? 9 : 12;
+  tile.filter = focusedCity ? 'none' : `blur(${feather}px)`;
   tile.drawImage(stencil, 0, 0);
   tile.filter = 'none';
+  if (nativeSharpCoast?.length) {
+    mask.clearRect(0, 0, map.width, map.height);
+    trace(mask, nativeSharpCoast, frame, map.width, map.height);
+    mask.fill();
+    tile.filter = `blur(${nativeOptions?.coastFeather ?? 1.2}px)`;
+    tile.drawImage(stencil, 0, 0);
+    tile.filter = 'none';
+  }
   if (regionShore && !nativeRings) {
     const [shoreX, shoreY, shoreWidth, shoreHeight] = regionFrame;
     const offset = worldXNear(shoreX, frame[0]) - frame[0];
@@ -162,15 +173,17 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
         shoreWidth / frame[2] * map.width, shoreHeight / frame[3] * map.height);
     }
   }
-  for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
-    const fade = tile.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
-    const margin = fullSource ? .045 : place.kind === 'capital' ? .065 : .035;
-    fade.addColorStop(0, '#fff0');
-    fade.addColorStop(margin, '#fff');
-    fade.addColorStop(1 - margin, '#fff');
-    fade.addColorStop(1, '#fff0');
-    tile.fillStyle = fade;
-    tile.fillRect(0, 0, map.width, map.height);
+  if (!nativeOptions?.noEdgeFade) {
+    for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
+      const fade = tile.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
+      const margin = fullSource ? .045 : place.kind === 'capital' ? .065 : .035;
+      fade.addColorStop(0, '#fff0');
+      fade.addColorStop(margin, '#fff');
+      fade.addColorStop(1 - margin, '#fff');
+      fade.addColorStop(1, '#fff0');
+      tile.fillStyle = fade;
+      tile.fillRect(0, 0, map.width, map.height);
+    }
   }
   const [x, y] = rect;
   paint.drawImage(map, (frame[0] - x) * density, (frame[1] - y) * density, frame[2] * density, frame[3] * density);
@@ -209,7 +222,7 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
   const padding = Math.max(focus[2], focus[3]) * 1.55;
   const rect = wide ? landFrame : [focus[0] - padding, focus[1] - padding, focus[2] + padding * 2, focus[3] + padding * 2];
   const [x, y, width, height] = rect;
-  const density = (!wide || edition === 'forever' ? 4096 : 2700) / Math.max(width, height);
+  const density = (!wide || edition === 'forever' || region.id === 'outland' ? 4096 : 2700) / Math.max(width, height);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * density);
   canvas.height = Math.round(height * density);
@@ -225,7 +238,10 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition) 
       || (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0) || priority(a.place) - priority(b.place));
   }
   const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
-  const sourceCoasts = edition === 'retail' && region.maskProfile !== 'tbc' ? layers.filter(({ place }) => coastAtEveryZoom(place.id)) : [];
+  const sourceCoasts = edition === 'retail' && region.maskProfile !== 'tbc'
+    ? layers.filter(({ place }) => coastAtEveryZoom(place.id))
+      .sort((a, b) => (nativeCoastOptions(a.place.id)?.paintPriority ?? 0) - (nativeCoastOptions(b.place.id)?.paintPriority ?? 0))
+    : [];
   const paintedTiles = layers.filter(data => !sourceCoasts.includes(data)).map(data => paintTile(paint, map, stencil, data, region,
     targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore, undefined, edition));
   // Feathered registration ovals from older maps can bring the sea hatching back.

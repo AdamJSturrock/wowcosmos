@@ -4,6 +4,7 @@ import { tolBaradNativeCoasts } from './retail-tol-barad-coasts.js';
 import { gilneasNativeCoasts } from './retail-gilneas-layout.js';
 import { khazDepthCoasts } from './retail-dorn-surface.js';
 import { zaralekNativeCoasts } from './dragon-isles-layout.js';
+import { outlandNativeCoasts } from './retail-outland-coasts.js';
 
 // Source shapes for the Barrens' coastal charts. Rivers joining the land
 // tiles stay in the artwork. Open ocean and ornamental parchment stay out.
@@ -14,6 +15,7 @@ export const retailNativeCoasts = {
   ...gilneasNativeCoasts,
   ...khazDepthCoasts,
   ...zaralekNativeCoasts,
+  ...outlandNativeCoasts,
   'northern-barrens': {
     size: [1022, 668],
     rings: [
@@ -93,4 +95,8 @@ export function nativeCoastRings(id, [left, top, width, height], type = 'rings')
 
 export function coastAtEveryZoom(id) {
   return Boolean(retailNativeCoasts[id]?.exactAtAllZooms);
+}
+
+export function nativeCoastOptions(id) {
+  return retailNativeCoasts[id];
 }
