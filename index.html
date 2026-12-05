@@ -550,7 +550,7 @@
       </article>
     </div>
   </dialog>
-  <dialog id="location-lore" class="location-lore-dialog" aria-labelledby="location-lore-title">
+  <dialog id="location-lore" class="location-lore-dialog" closedby="any" aria-labelledby="location-lore-title">
     <header>
       <div>
         <p class="location-lore-context"></p>
@@ -564,6 +564,31 @@
     <article class="location-lore-article"></article>
     <section class="lore-videos" hidden></section>
     <section class="lore-books" hidden></section>
+  </dialog>
+  <dialog id="boss-render-lightbox" class="boss-render-lightbox" closedby="any" aria-labelledby="boss-lightbox-title">
+    <div class="boss-lightbox-shell">
+      <header class="boss-lightbox-header">
+        <div class="boss-lightbox-titles">
+          <p class="boss-lightbox-kicker"></p>
+          <h2 id="boss-lightbox-title">Boss render</h2>
+        </div>
+        <form method="dialog">
+          <button class="atlas-header-button boss-lightbox-close" type="submit" aria-label="Close boss render" autofocus>×</button>
+        </form>
+      </header>
+      <div class="boss-lightbox-stage">
+        <button type="button" class="boss-lightbox-nav boss-lightbox-nav--prev" data-lightbox-action="prev" aria-label="Previous boss">‹</button>
+        <figure class="boss-lightbox-figure">
+          <img class="boss-lightbox-img" src="" alt="" decoding="async" referrerpolicy="no-referrer">
+          <figcaption class="boss-lightbox-caption"></figcaption>
+        </figure>
+        <button type="button" class="boss-lightbox-nav boss-lightbox-nav--next" data-lightbox-action="next" aria-label="Next boss">›</button>
+      </div>
+      <div class="boss-lightbox-footer">
+        <div class="boss-lightbox-models" role="group" aria-label="Models" hidden></div>
+        <p class="boss-lightbox-credit">Blizzard Entertainment · World of Warcraft</p>
+      </div>
+    </div>
   </dialog>
   <script type="module" src="/src/app.js"></script>
 </body>

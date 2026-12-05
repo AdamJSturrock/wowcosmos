@@ -449,9 +449,12 @@ function bossOverlay(state, chart, project, width, height, customBox) {
       const nb = normFocus(boss.name);
       return nf && nb && (nb === nf || nb.includes(nf) || nf.includes(nb));
     });
-    return `<g class="map-target boss-pin${focused ? ' boss-pin--tour-focus' : ''}" data-action="instance-boss" data-id="${escape(String(boss.id))}"
+    const located = state.locatedBossId != null && String(state.locatedBossId) === String(boss.id);
+    const kindClass = chart.instanceKind === 'raid' ? ' boss-pin--raid' : ' boss-pin--dungeon';
+    return `<g class="map-target boss-pin${kindClass}${focused ? ' boss-pin--tour-focus' : ''}${located ? ' boss-pin--located' : ''}" data-action="instance-boss" data-id="${escape(String(boss.id))}"
       data-boss-name="${bossName}" role="button" tabindex="0" aria-label="${bossName}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <title>${bossName}</title>
+      ${located ? '<circle class="boss-pin-beacon" r="14"/>' : ''}
       <circle class="boss-pin-halo" r="16"/>
       <circle class="boss-pin-disc" r="10.5"/>
       <path class="boss-pin-skull" d="M0 -6.2c-3.2 0-5.4 2.1-5.4 4.8 0 1.7.9 3 2.1 3.7v1.8c0 .5.4.9.9.9h4.8c.5 0 .9-.4.9-.9V2.3c1.2-.7 2.1-2 2.1-3.7 0-2.7-2.2-4.8-5.4-4.8Zm-2.1 5.1a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4.2 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5ZM-1.2 2.4h2.4v1.4h-2.4V2.4Z"/>
@@ -1025,7 +1028,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const animated = !plane && (state.edition !== 'retail' || onAzeroth) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, state.locatedBossId, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     if (state.cinematic) {
       const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld
         ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { bossModelsFor, bossPrimaryRender } from '../src/boss-renders.js';
+import { locationLore, renderLocationLore } from '../src/location-lore.js';
+import { socialDestination } from '../src/social-catalog.js';
 import {
   activeInstanceChart,
   bossesForFloor,
@@ -303,4 +306,62 @@ test("all Raid Lore Audio Tour interior chapters map to valid split raid floors 
     }
   }
   assert.equal(interiorStops, 130);
+});
+
+test('all 1,145 raid and dungeon bosses resolve verified official Blizzard 2D boss renders', () => {
+  let totalBosses = 0;
+  let multiCreatureCount = 0;
+
+  for (const inst of instanceCatalog) {
+    for (const boss of inst.bosses || []) {
+      totalBosses++;
+      const models = bossModelsFor(boss);
+      assert.ok(models.length >= 1, `Missing boss render for ${inst.id} / ${boss.id} (${boss.name})`);
+      if (models.length > 1) multiCreatureCount++;
+      const primary = bossPrimaryRender(boss);
+      assert.ok(primary && primary.url, `Missing primary render URL for ${inst.id} / ${boss.name}`);
+      for (const m of models) {
+        if (m.isLocal) {
+          assert.ok(m.url.startsWith('/src/'), `Unexpected local art path: ${m.url}`);
+          const onDisk = new URL(`..${m.url}`, import.meta.url);
+          assert.ok(existsSync(onDisk), `Missing local boss portrait on disk: ${m.url}`);
+        } else {
+          assert.match(m.url, /^https:\/\/render\.worldofwarcraft\.com\/us\/npcs\/zoom\/creature-display-\d+\.jpg$/);
+          assert.ok(Number.isInteger(m.displayId) && m.displayId > 0);
+        }
+      }
+    }
+  }
+
+  assert.equal(totalBosses, 1145);
+  assert.ok(multiCreatureCount >= 300, `Expected >=300 multi-creature encounters, got ${multiCreatureCount}`);
+});
+
+test('raid and dungeon lore modal renders AAA Boss Encounter Spotlight, floor filters, renders, and lightbox wiring', () => {
+  const iccLore = locationLore(socialDestination('#retail/icecrown-citadel'), 'en');
+  assert.equal(iccLore.instanceMeta?.kind, 'raid');
+  assert.ok(iccLore.instanceMeta?.floorsWithBosses?.length >= 4);
+  assert.ok(iccLore.bosses.length >= 12);
+  assert.ok(iccLore.bosses.every(b => b.models?.length >= 1 && b.wowheadUrl));
+
+  const html = renderLocationLore(iccLore, 'en');
+  assert.match(html, /class="instance-meta-strip"/);
+  assert.match(html, /class="lore-boss-floor-filters"/);
+  assert.match(html, /class="lore-boss-spotlight"/);
+  assert.match(html, /class="boss-stage-image"/);
+  assert.match(html, /https:\/\/render\.worldofwarcraft\.com\/us\/npcs\/zoom\/creature-display-\d+\.jpg/);
+  assert.match(html, /data-boss-action="locate"/);
+  assert.match(html, /class="boss-stage-wowhead"/);
+  assert.match(html, /class="lore-boss-card-btn"/);
+
+  // French locale translates boss encounter UI chrome
+  const frHtml = renderLocationLore(locationLore(socialDestination('#retail/blackrock-depths'), 'fr'), 'fr');
+  assert.match(frHtml, /Focus sur le boss/);
+  assert.match(frHtml, /Voir sur la carte/);
+  assert.match(frHtml, /Tous les étages/);
+
+  // index.html wires native light-dismiss dialog & boss render lightbox
+  const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /id="location-lore" class="location-lore-dialog" closedby="any"/);
+  assert.match(indexHtml, /id="boss-render-lightbox" class="boss-render-lightbox" closedby="any"/);
 });

@@ -1070,17 +1070,17 @@ const locationLoreElement = document.querySelector('#location-lore');
 const locationLoreDialog = createLocationLoreDialog(locationLoreElement);
 const [mapLoreButton, drawerLoreButton] = document.querySelectorAll('[data-open-location-lore]');
 const inspectorLoreButton = mapLoreButton.cloneNode(true);
-function openLocationLore() {
+function openLocationLore({ preserveScroll = false } = {}) {
   const dest = socialDestination(shareHash());
   locationLoreDialog.update(dest);
-  locationLoreDialog.open();
+  locationLoreDialog.open({ preserveScroll });
   if (dest?.placeId) {
     const unlocked = achievementsProgress.recordLoreRead(dest.placeId);
     notifyAchievements(unlocked);
     renderDirectory();
   }
 }
-for (const button of [mapLoreButton, drawerLoreButton, inspectorLoreButton]) button.addEventListener('click', openLocationLore);
+for (const button of [mapLoreButton, drawerLoreButton, inspectorLoreButton]) button.addEventListener('click', () => openLocationLore());
 
 const celestialSightings = createCelestialSightings({
   fleet: document.querySelector('#recovered-fleet'),
@@ -2219,11 +2219,13 @@ function openInstanceHub(hubId, trigger) {
   instanceHubList.querySelector('button')?.focus({ preventScroll: true });
 }
 
+let locatedBossTimer = null;
+
 function focusBossInLore(bossId) {
   const chart = activeInstanceChart(state);
   const boss = chart?.instanceBosses?.find(item => String(item.id) === String(bossId));
   locationLoreElement.dataset.focusBossId = String(bossId);
-  openLocationLore();
+  openLocationLore({ preserveScroll: true });
   const detail = {
     instanceId: chart?.id || state.zone || state.region,
     bossId: boss?.id ?? bossId,
@@ -2232,19 +2234,29 @@ function focusBossInLore(bossId) {
   };
   const event = new CustomEvent('wowcosmos:focus-boss', { bubbles: true, detail });
   locationLoreElement.dispatchEvent(event);
-  locationLoreDialog.focusBoss?.(detail.bossId, { openDialog: false });
   requestAnimationFrame(() => {
-    for (const prev of locationLoreElement.querySelectorAll('.is-boss-highlighted')) {
-      prev.classList.remove('is-boss-highlighted');
-    }
-    const card = locationLoreElement.querySelector(`[data-boss-id="${CSS.escape(String(bossId))}"]`);
-    if (card) {
-      card.classList.add('is-boss-highlighted');
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (card.tabIndex >= 0) card.focus({ preventScroll: true });
-    }
+    locationLoreDialog.focusBoss?.(detail.bossId, { openDialog: false, fromMap: true });
   });
 }
+
+locationLoreElement.addEventListener('wowcosmos:locate-boss', event => {
+  const { bossId, floor } = event.detail || {};
+  if (bossId == null) return;
+  const targetFloor = Number(floor);
+  if (Number.isFinite(targetFloor) && targetFloor !== state.instanceFloor) {
+    state.instanceFloor = targetFloor;
+    renderInstanceFloorBar();
+  }
+  state.locatedBossId = String(bossId);
+  clearTimeout(locatedBossTimer);
+  locatedBossTimer = setTimeout(() => {
+    if (state.locatedBossId === String(bossId)) {
+      state.locatedBossId = null;
+      globe.refresh();
+    }
+  }, 4500);
+  globe.refresh();
+});
 
 instancesFilterEl?.addEventListener('click', event => {
   const btn = event.target.closest('[data-instances-filter]');

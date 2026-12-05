@@ -15,29 +15,98 @@
 .place-lore > .location-lore-open { margin-top: 15px; }
 
 .location-lore-dialog {
+  --scrollbar-thumb: #a78bd0;
+  --scrollbar-track: #141020;
   width: min(760px, calc(100% - 32px));
-  max-height: min(86dvh, 880px);
+  max-height: min(88dvh, 920px);
   padding: 0;
   border: 1px solid var(--chrome-edge);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--chrome-panel);
   color: var(--chrome-text);
-  box-shadow: 0 28px 88px #090611dc;
-  overscroll-behavior: contain;
+  box-shadow: 0 32px 96px rgba(6, 4, 14, 0.88), inset 0 1px rgba(255, 240, 210, 0.08);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
 }
-.location-lore-dialog::backdrop { background: var(--chrome-backdrop); }
+.location-lore-dialog[data-has-bosses="true"] {
+  width: min(940px, calc(100% - 32px));
+}
+.location-lore-dialog:modal {
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .location-lore-dialog {
+    transform: scale(0.96) translateY(8px);
+  }
+}
+.location-lore-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1) translateY(0);
+    @starting-style {
+      transform: scale(0.96) translateY(8px);
+    }
+  }
+}
+.location-lore-dialog::backdrop {
+  background: transparent;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+.location-lore-dialog[open]:where(:not([data-closing]))::backdrop {
+  background: var(--chrome-backdrop);
+  backdrop-filter: blur(5px);
+  @starting-style {
+    background: transparent;
+    backdrop-filter: blur(0px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .location-lore-dialog,
+  .location-lore-dialog::backdrop {
+    transition-duration: 100ms;
+  }
+}
+@supports not (scrollbar-color: auto) {
+  .location-lore-dialog {
+    scrollbar-width: auto;
+  }
+  .location-lore-dialog::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .location-lore-dialog::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  .location-lore-dialog::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
 .location-lore-dialog > header {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px clamp(20px, 5vw, 38px);
+  padding: 20px clamp(20px, 4.5vw, 38px);
   border-bottom: 1px solid var(--chrome-subtle-edge);
-  background: var(--chrome-surface);
+  background: color-mix(in srgb, var(--chrome-panel) 94%, #0d0a16);
+  backdrop-filter: blur(12px);
 }
 .location-lore-dialog > header button { font-size: 21px; }
 .location-lore-dialog h2 { margin: 0; font: 600 clamp(24px, 4.5vw, 34px)/1.18 var(--title); font-size-adjust: from-font; letter-spacing: .02em; }

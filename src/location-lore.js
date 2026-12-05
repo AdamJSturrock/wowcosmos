@@ -1,3 +1,4 @@
+import { bossModelsFor, wowheadBossUrl } from './boss-renders.js';
 import { escape } from './cartography.js';
 import { celestialEntry } from './celestial-catalog.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
@@ -48,6 +49,17 @@ const uiLabels = {
     Bosses: 'Boss',
     Entrance: 'Entrée',
     Expansion: 'Extension',
+    Encounter: 'Rencontre',
+    'Encounter Spotlight': 'Focus sur le boss',
+    'All floors': 'Tous les étages',
+    'Locate on map': 'Voir sur la carte',
+    'View 3D on Wowhead': 'Voir en 3D sur Wowhead',
+    'Previous boss': 'Boss précédent',
+    'Next boss': 'Boss suivant',
+    'Inspect boss render': 'Agrandir le modèle du boss',
+    'Close boss render': 'Fermer l’aperçu',
+    Models: 'Modèles',
+    'Filter bosses by floor': 'Filtrer les boss par étage',
   },
   es: {
     Capital: 'Capital',
@@ -79,6 +91,17 @@ const uiLabels = {
     Bosses: 'Jefes',
     Entrance: 'Entrada',
     Expansion: 'Expansión',
+    Encounter: 'Encuentro',
+    'Encounter Spotlight': 'Jefe destacado',
+    'All floors': 'Todos los niveles',
+    'Locate on map': 'Ver en el mapa',
+    'View 3D on Wowhead': 'Ver en 3D en Wowhead',
+    'Previous boss': 'Jefe anterior',
+    'Next boss': 'Siguiente jefe',
+    'Inspect boss render': 'Ampliar modelo del jefe',
+    'Close boss render': 'Cerrar vista',
+    Models: 'Modelos',
+    'Filter bosses by floor': 'Filtrar jefes por nivel',
   },
   de: {
     Capital: 'Hauptstadt',
@@ -110,6 +133,17 @@ const uiLabels = {
     Bosses: 'Bosse',
     Entrance: 'Eingang',
     Expansion: 'Erweiterung',
+    Encounter: 'Begegnung',
+    'Encounter Spotlight': 'Boss-Fokus',
+    'All floors': 'Alle Ebenen',
+    'Locate on map': 'Auf Karte zeigen',
+    'View 3D on Wowhead': '3D auf Wowhead ansehen',
+    'Previous boss': 'Vorheriger Boss',
+    'Next boss': 'Nächster Boss',
+    'Inspect boss render': 'Bossmodell vergrößern',
+    'Close boss render': 'Vorschau schließen',
+    Models: 'Modelle',
+    'Filter bosses by floor': 'Bosse nach Ebene filtern',
   },
   it: {
     Capital: 'Capitale',
@@ -141,6 +175,17 @@ const uiLabels = {
     Bosses: 'Boss',
     Entrance: 'Ingresso',
     Expansion: 'Espansione',
+    Encounter: 'Scontro',
+    'Encounter Spotlight': 'Dettaglio boss',
+    'All floors': 'Tutti i piani',
+    'Locate on map': 'Mostra sulla mappa',
+    'View 3D on Wowhead': 'Vedi in 3D su Wowhead',
+    'Previous boss': 'Boss precedente',
+    'Next boss': 'Boss successivo',
+    'Inspect boss render': 'Ingrandisci modello del boss',
+    'Close boss render': 'Chiudi anteprima',
+    Models: 'Modelli',
+    'Filter bosses by floor': 'Filtra i boss per piano',
   },
 };
 
@@ -158,15 +203,30 @@ function labelFor(text, locale, secondary) {
 
 function fallbackBossSummary(boss, instance, dossier, floorName) {
   const sections = dossier?.sections || [];
-  const targetSection = sections.find(s => /Bosses|Campaign/i.test(s.heading)) || sections[0];
+  const orderedSections = [
+    ...sections.filter(s => /Bosses|Encounters/i.test(s.heading)),
+    ...sections.filter(s => !/Bosses|Encounters/i.test(s.heading)),
+  ];
   const rawName = String(boss.name || '').replace(/['’]/g, "'");
   const coreName = rawName.split(',')[0].replace(/^The\s+/i, '').trim();
-  if (targetSection && coreName.length >= 4) {
+  if (orderedSections.length && coreName.length >= 4) {
     const needle = coreName.toLowerCase();
-    for (const para of targetSection.paragraphs || []) {
-      const sentences = para.split(/(?<=[.!?])\s+/);
-      const hit = sentences.find(sentence => sentence.replace(/['’]/g, "'").toLowerCase().includes(needle));
-      if (hit) return hit;
+    const peerNeedles = (instance.bosses || [])
+      .filter(peer => peer.id !== boss.id)
+      .map(peer => String(peer.name || '').replace(/['’]/g, "'").split(',')[0].replace(/^The\s+/i, '').trim().toLowerCase())
+      .filter(n => n.length >= 5 && n !== needle);
+    for (const section of orderedSections) {
+      for (const para of section.paragraphs || []) {
+        const sentences = para.split(/(?<=[.!?])\s+/);
+        const hit = sentences.find(sentence => {
+          const norm = sentence.replace(/['’]/g, "'").toLowerCase();
+          if (!norm.includes(needle)) return false;
+          // Skip mega-sentences that merely enumerate 3+ other bosses in a list
+          const peerHits = peerNeedles.filter(p => norm.includes(p)).length;
+          return peerHits < 3;
+        });
+        if (hit) return hit;
+      }
     }
   }
   const where = floorName && floorName.toLowerCase() !== String(instance.name || '').toLowerCase()
@@ -274,6 +334,25 @@ export function locationLore(entry, locale = getLocale()) {
     const entrancePlace = find(hub?.parentZone) || find(instance.parentZone) || find(instance.parentRegion);
     const entranceDest = routeForPlace(entrancePlace);
     const entranceName = entrancePlace?.name || hub?.name || parent?.name || '';
+    const rawBosses = instance.bosses || [];
+    const floorCounts = new Map();
+    for (const boss of rawBosses) {
+      const f = boss.floor || 1;
+      floorCounts.set(f, (floorCounts.get(f) || 0) + 1);
+    }
+    const floorsWithBosses = [...floorCounts.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([floor, count]) => {
+        const rawName = floorNames.get(floor) || '';
+        const distinctName = rawName && rawName.toLowerCase() !== String(instance.name || '').toLowerCase()
+          ? T(rawName)
+          : '';
+        return {
+          floor,
+          name: distinctName || `${L('Floor')} ${floor}`,
+          count,
+        };
+      });
     instanceMeta = {
       id: instance.id,
       kind: instance.kind,
@@ -281,14 +360,15 @@ export function locationLore(entry, locale = getLocale()) {
       expansion: instance.expansion,
       expansionName: T(instExpansion?.name || entry.expansionName),
       floorCount: (instance.floors || []).length || 1,
-      bossCount: (instance.bosses || []).length,
+      bossCount: rawBosses.length,
+      floorsWithBosses,
       entrance: entranceName ? {
         name: T(entranceName),
         href: entranceDest ? localizePath(socialPath(entranceDest), locale) : null,
         hash: entranceDest ? entranceDest.hash : null,
       } : null,
     };
-    bosses = (instance.bosses || []).map(boss => {
+    bosses = rawBosses.map((boss, index) => {
       const floorNumber = boss.floor || 1;
       const rawFloorName = floorNames.get(floorNumber) || '';
       const floorBadge = rawFloorName && rawFloorName.toLowerCase() !== String(instance.name || '').toLowerCase()
@@ -296,12 +376,19 @@ export function locationLore(entry, locale = getLocale()) {
         : `${L('Floor')} ${floorNumber}`;
       const localizedName = (locale && locale !== 'en' && boss.names?.[locale]) || T(boss.name);
       const rawSummary = (boss.summary || '').trim() || fallbackBossSummary(boss, instance, dossier, rawFloorName);
+      const models = bossModelsFor(boss);
       return {
         id: boss.id,
+        order: index + 1,
         name: localizedName,
+        englishName: boss.name,
         floor: floorNumber,
+        floorName: rawFloorName ? T(rawFloorName) : '',
         floorBadge,
+        hasPosition: Array.isArray(boss.pos) && boss.pos.length >= 2,
         summary: T(rawSummary),
+        models,
+        wowheadUrl: wowheadBossUrl(boss, instance),
       };
     });
   }
@@ -405,16 +492,105 @@ export function renderInstanceMetaStrip(instanceMeta, locale = getLocale()) {
       ${instanceMeta.expansionName ? `<span class="instance-meta-item"><strong>${escape(L('Expansion'))}</strong> ${escape(instanceMeta.expansionName)}</span>` : ''}
       <span class="instance-meta-item"><strong>${escape(L('Floors'))}</strong> ${escape(String(instanceMeta.floorCount))}</span>
       <span class="instance-meta-item"><strong>${escape(L('Bosses'))}</strong> ${escape(String(instanceMeta.bossCount))}</span>
-      ${entranceHtml ? `<span class="instance-meta-item"><strong>${escape(L('Entrance'))}</strong> ${entranceHtml}</span>` : ''}
+      ${entranceHtml ? `<span class="instance-meta-item instance-meta-item--entrance"><strong>${escape(L('Entrance'))}</strong> ${entranceHtml}</span>` : ''}
     </section>`;
 }
 
-export function renderBossRoster(bosses, locale = getLocale()) {
+function renderBossSpotlightMarkup(boss, totalCount, locale) {
+  if (!boss) return '';
+  const L = (text, alt) => labelFor(text, locale, alt);
+  const models = boss.models || [];
+  const primary = models[0] || null;
+  const orderLabel = `${String(boss.order || 1).padStart(2, '0')} / ${String(totalCount).padStart(2, '0')}`;
+  const modelButtons = models.length > 1
+    ? models.map((m, idx) =>
+      `<button type="button" class="boss-model-chip" data-boss-action="select-model" data-model-index="${idx}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${escape(m.name || boss.name)}</button>`).join('')
+    : '';
+  const showModelSubname = primary?.name && primary.name.toLowerCase() !== String(boss.name || '').toLowerCase();
+
+  return `<div class="lore-boss-spotlight" data-spotlight-boss-id="${escape(String(boss.id))}" data-model-index="0">
+    <div class="boss-stage-visual">
+      <div class="boss-stage-aura" aria-hidden="true"></div>
+      <span class="boss-stage-counter" aria-live="polite">${escape(orderLabel)}</span>
+      ${primary ? `<button type="button" class="boss-stage-expand" data-boss-action="expand" aria-label="${escape(L('Inspect boss render'))}" title="${escape(L('Inspect boss render'))}">
+        <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5h4v4M6.5 15.5h-4v-4M15.5 2.5 10.5 7.5M2.5 15.5l5-5"/></svg>
+      </button>` : ''}
+      <button type="button" class="boss-stage-canvas" data-boss-action="expand" aria-label="${escape(`${boss.name} — ${L('Inspect boss render')}`)}">
+        ${primary ? `<img class="boss-stage-image${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="${escape(boss.name)}" width="512" height="512" decoding="async" referrerpolicy="no-referrer">` : '<span class="boss-stage-sigil" aria-hidden="true">☠</span>'}
+      </button>
+      <div class="boss-stage-models" role="group" aria-label="${escape(L('Models'))}"${models.length <= 1 ? ' hidden' : ''}>${modelButtons}</div>
+    </div>
+    <div class="boss-stage-body">
+      <div class="boss-stage-eyebrow">
+        <span class="boss-stage-kicker">${escape(L('Encounter Spotlight'))}</span>
+        <span class="boss-stage-floor-pill">${escape(boss.floorBadge)}</span>
+      </div>
+      <h4 class="boss-stage-name" tabindex="-1">${escape(boss.name)}</h4>
+      <p class="boss-stage-model-caption"${showModelSubname ? '' : ' hidden'}>${showModelSubname ? escape(primary.name) : ''}</p>
+      <p class="boss-stage-summary">${escape(boss.summary || '')}</p>
+      <div class="boss-stage-actions">
+        ${totalCount > 1 ? `<div class="boss-stage-nav" role="group" aria-label="${escape(L('Bosses & Encounters'))}">
+          <button type="button" class="boss-stage-nav-btn" data-boss-action="prev" aria-label="${escape(L('Previous boss'))}" title="${escape(L('Previous boss'))}">‹</button>
+          <button type="button" class="boss-stage-nav-btn" data-boss-action="next" aria-label="${escape(L('Next boss'))}" title="${escape(L('Next boss'))}">›</button>
+        </div>` : ''}
+        <button type="button" class="boss-stage-locate" data-boss-action="locate"${boss.hasPosition ? '' : ' hidden'}>
+          <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><circle cx="9" cy="9" r="1.5" fill="currentColor" stroke="none"/><path d="M9 1.5v2.2M9 14.3v2.2M1.5 9h2.2M14.3 9h2.2"/></svg>
+          <span>${escape(L('Locate on map'))}</span>
+        </button>
+        <a class="boss-stage-wowhead" href="${escape(boss.wowheadUrl || '#')}" target="_blank" rel="noopener noreferrer"${boss.wowheadUrl ? '' : ' hidden'}>
+          <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
+          <span>${escape(L('View 3D on Wowhead'))}</span>
+          <span class="boss-stage-ext" aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </div>`;
+}
+
+export function renderBossRoster(bosses, instanceMetaOrLocale, maybeLocale) {
   if (!Array.isArray(bosses) || !bosses.length) return '';
+  const hasMeta = instanceMetaOrLocale && typeof instanceMetaOrLocale === 'object';
+  const instanceMeta = hasMeta ? instanceMetaOrLocale : null;
+  const locale = hasMeta ? (maybeLocale || getLocale()) : (instanceMetaOrLocale || getLocale());
   const L = (text, alt) => labelFor(text, locale, alt);
   const heading = L('Bosses & Encounters');
-  return `<section class="lore-boss-roster" aria-label="${escape(heading)}"><h3>${escape(heading)}</h3><ol class="lore-boss-list">${bosses.map(boss =>
-    `<li class="lore-boss-card" data-boss-id="${escape(String(boss.id))}" data-boss-floor="${escape(String(boss.floor))}" tabindex="-1"><div class="lore-boss-card-head"><span class="lore-boss-floor-badge">${escape(boss.floorBadge)}</span><strong class="lore-boss-name">${escape(boss.name)}</strong></div>${boss.summary ? `<p class="lore-boss-summary">${escape(boss.summary)}</p>` : ''}</li>`).join('')}</ol></section>`;
+  const kind = instanceMeta?.kind || 'dungeon';
+  const floors = instanceMeta?.floorsWithBosses || [];
+  const floorFiltersHtml = floors.length > 1
+    ? `<div class="lore-boss-floor-filters" role="group" aria-label="${escape(L('Filter bosses by floor'))}">
+        <button type="button" class="boss-floor-chip" data-boss-floor-filter="all" aria-pressed="true">${escape(L('All floors'))} <span class="boss-floor-chip-count">${bosses.length}</span></button>
+        ${floors.map(f => `<button type="button" class="boss-floor-chip" data-boss-floor-filter="${escape(String(f.floor))}" aria-pressed="false"><span class="boss-floor-chip-num">${escape(String(f.floor))}</span>${escape(f.name)} <span class="boss-floor-chip-count">${f.count}</span></button>`).join('')}
+      </div>`
+    : '';
+  const spotlightHtml = renderBossSpotlightMarkup(bosses[0], bosses.length, locale);
+
+  return `<section class="lore-boss-roster" data-instance-kind="${escape(kind)}" aria-label="${escape(heading)}">
+    <div class="lore-boss-roster-head">
+      <h3>${escape(heading)}</h3>
+      <span class="lore-boss-count">${bosses.length}</span>
+    </div>
+    ${floorFiltersHtml}
+    ${spotlightHtml}
+    <ol class="lore-boss-list">${bosses.map((boss, idx) => {
+      const primary = boss.models?.[0] || null;
+      const modelCount = boss.models?.length || 0;
+      const active = idx === 0;
+      return `<li class="lore-boss-card${active ? ' is-focused' : ''}" data-boss-id="${escape(String(boss.id))}" data-boss-index="${idx}" data-boss-floor="${escape(String(boss.floor))}"${active ? ' data-boss-focused="true"' : ''} tabindex="-1">
+        <button type="button" class="lore-boss-card-btn" data-boss-select="${escape(String(boss.id))}" aria-pressed="${active ? 'true' : 'false'}">
+          <span class="lore-boss-thumb">
+            ${primary ? `<img class="lore-boss-thumb-img${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="" width="144" height="144" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="lore-boss-thumb-fallback" aria-hidden="true">☠</span>'}
+            <span class="lore-boss-order">${boss.order || idx + 1}</span>
+            ${modelCount > 1 ? `<span class="lore-boss-model-badge" title="${escape(`${modelCount} ${L('Models')}`)}">×${modelCount}</span>` : ''}
+          </span>
+          <span class="lore-boss-card-body">
+            <span class="lore-boss-floor-badge">${escape(boss.floorBadge)}</span>
+            <strong class="lore-boss-name">${escape(boss.name)}</strong>
+            ${boss.summary ? `<span class="lore-boss-summary">${escape(boss.summary)}</span>` : ''}
+          </span>
+        </button>
+      </li>`;
+    }).join('')}</ol>
+  </section>`;
 }
 
 export function renderLocationLore(lore, locale = getLocale()) {
@@ -423,10 +599,10 @@ export function renderLocationLore(lore, locale = getLocale()) {
   return `
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
     ${renderInstanceMetaStrip(instanceMeta, locale)}
+    ${renderBossRoster(bosses, instanceMeta, locale)}
     ${sections.length
       ? sections.map(section => `<section class="lore-dossier-section"><h3>${escape(section.heading)}</h3>${section.paragraphs.map(p => `<p>${escape(p)}</p>`).join('')}</section>`).join('')
       : history ? `<section><h3>${escape(historyTitle)}</h3><p>${escape(history)}</p></section>` : ''}
-    ${renderBossRoster(bosses, locale)}
     ${note ? `<p>${escape(note)}</p>` : ''}
     <dl class="location-lore-facts">${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     ${chartNote ? `<p>${escape(chartNote)}</p>` : ''}
@@ -442,6 +618,74 @@ export function renderLocationLore(lore, locale = getLocale()) {
     }).join('')}</ul></section>` : ''}`;
 }
 
+let cachedDisplayTransitionSupport;
+function canTransitionDisplay() {
+  if (cachedDisplayTransitionSupport !== undefined) return cachedDisplayTransitionSupport;
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  cachedDisplayTransitionSupport = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return cachedDisplayTransitionSupport;
+}
+
+function supportsTopLayerExit() {
+  return typeof window !== 'undefined' && Boolean(window.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
+}
+
+async function closeTopLayerDialog(el) {
+  if (!el?.open) return;
+  if (!supportsTopLayerExit()) {
+    if (el.hasAttribute('data-closing')) return;
+    el.setAttribute('data-closing', '');
+    const animations = el.getAnimations?.({ subtree: true }) || [];
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map(a => a.finished)),
+        new Promise(resolve => setTimeout(resolve, 600)),
+      ]);
+    }
+    if (!el.hasAttribute('data-closing')) return;
+    el.removeAttribute('data-closing');
+  }
+  if (el.open) el.close();
+}
+
+function installDialogEnhancements(el) {
+  if (!el || el.dataset?.dialogEnhanced) return;
+  if (el.dataset) el.dataset.dialogEnhanced = 'true';
+  if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype) && el.getAttribute?.('closedby') === 'any') {
+    const outside = (e) => {
+      const r = el.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    el.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
+    el.addEventListener('pointerup', e => {
+      if (pressedOutside && outside(e)) closeTopLayerDialog(el);
+      pressedOutside = false;
+    });
+  }
+  el.addEventListener('cancel', event => {
+    if (!supportsTopLayerExit()) {
+      event.preventDefault();
+      closeTopLayerDialog(el);
+    }
+  });
+  el.addEventListener('click', event => {
+    const closeBtn = event.target?.closest?.('form[method="dialog"] button[type="submit"]');
+    if (closeBtn && !supportsTopLayerExit()) {
+      event.preventDefault();
+      closeTopLayerDialog(el);
+    }
+  });
+}
+
 export function createLocationLoreDialog(dialog) {
   const title = dialog.querySelector('h2');
   const context = dialog.querySelector('.location-lore-context');
@@ -449,22 +693,250 @@ export function createLocationLoreDialog(dialog) {
   const music = dialog.querySelector('.lore-music');
   const videos = dialog.querySelector('.lore-videos');
   const books = dialog.querySelector('.lore-books');
+  const lightbox = typeof document !== 'undefined' ? document.querySelector('#boss-render-lightbox') : null;
   let entry;
   let lore;
+  let activeBossId = null;
+  let activeModelIndex = 0;
+  let activeFloorFilter = 'all';
+
+  installDialogEnhancements(dialog);
+  if (lightbox) installDialogEnhancements(lightbox);
+
+  function visibleBosses() {
+    const all = lore?.bosses || [];
+    if (activeFloorFilter === 'all') return all;
+    return all.filter(b => String(b.floor) === String(activeFloorFilter));
+  }
+
+  function findBoss(bossId) {
+    return (lore?.bosses || []).find(b => String(b.id) === String(bossId)) || null;
+  }
 
   function clearBossFocus() {
-    const focused = article?.querySelectorAll?.('.lore-boss-card.is-focused, .lore-boss-card[data-boss-focused]');
+    const focused = article?.querySelectorAll?.('.lore-boss-card.is-focused, .lore-boss-card[data-boss-focused], .lore-boss-card.is-boss-highlighted');
     focused?.forEach(node => {
-      node.classList?.remove('is-focused');
+      node.classList?.remove('is-focused', 'is-boss-highlighted');
       if (node.dataset) delete node.dataset.bossFocused;
+      node.querySelector?.('.lore-boss-card-btn')?.setAttribute('aria-pressed', 'false');
+    });
+  }
+
+  function syncSpotlight(boss, modelIndex = 0) {
+    const spotlight = article?.querySelector?.('.lore-boss-spotlight');
+    if (!spotlight || !boss) return;
+    const models = boss.models || [];
+    const safeIdx = models.length ? Math.max(0, Math.min(modelIndex, models.length - 1)) : 0;
+    const model = models[safeIdx] || null;
+    activeBossId = boss.id;
+    activeModelIndex = safeIdx;
+    spotlight.dataset.spotlightBossId = String(boss.id);
+    spotlight.dataset.modelIndex = String(safeIdx);
+
+    const list = visibleBosses();
+    const posInList = Math.max(0, list.findIndex(b => String(b.id) === String(boss.id)));
+    const counter = spotlight.querySelector('.boss-stage-counter');
+    if (counter) {
+      counter.textContent = `${String(posInList + 1).padStart(2, '0')} / ${String(list.length || 1).padStart(2, '0')}`;
+    }
+
+    const floorPill = spotlight.querySelector('.boss-stage-floor-pill');
+    if (floorPill) floorPill.textContent = boss.floorBadge || '';
+    const nameEl = spotlight.querySelector('.boss-stage-name');
+    if (nameEl) nameEl.textContent = boss.name || '';
+    const captionEl = spotlight.querySelector('.boss-stage-model-caption');
+    if (captionEl) {
+      const showSub = model?.name && model.name.toLowerCase() !== String(boss.name || '').toLowerCase();
+      captionEl.textContent = showSub ? model.name : '';
+      captionEl.hidden = !showSub;
+    }
+    const summaryEl = spotlight.querySelector('.boss-stage-summary');
+    if (summaryEl) summaryEl.textContent = boss.summary || '';
+
+    const img = spotlight.querySelector('.boss-stage-image');
+    if (img && model) {
+      if (img.getAttribute('src') !== model.url) {
+        img.classList.add('is-swapping');
+        const finishSwap = () => img.classList.remove('is-swapping');
+        img.addEventListener('load', finishSwap, { once: true });
+        img.addEventListener('error', finishSwap, { once: true });
+        img.src = model.url;
+        setTimeout(finishSwap, 260);
+      }
+      img.alt = model.name || boss.name || '';
+      img.classList.toggle('is-local-art', Boolean(model.isLocal));
+    }
+
+    const canvasBtn = spotlight.querySelector('.boss-stage-canvas');
+    if (canvasBtn) {
+      const L = text => labelFor(text, getLocale());
+      canvasBtn.setAttribute('aria-label', `${boss.name} — ${L('Inspect boss render')}`);
+    }
+
+    const modelsWrap = spotlight.querySelector('.boss-stage-models');
+    if (modelsWrap) {
+      if (models.length > 1) {
+        modelsWrap.hidden = false;
+        modelsWrap.innerHTML = models.map((m, i) =>
+          `<button type="button" class="boss-model-chip" data-boss-action="select-model" data-model-index="${i}" aria-pressed="${i === safeIdx ? 'true' : 'false'}">${escape(m.name || boss.name)}</button>`).join('');
+      } else {
+        modelsWrap.hidden = true;
+        modelsWrap.innerHTML = '';
+      }
+    }
+
+    const locateBtn = spotlight.querySelector('.boss-stage-locate');
+    if (locateBtn) locateBtn.hidden = !boss.hasPosition;
+    const wowheadLink = spotlight.querySelector('.boss-stage-wowhead');
+    if (wowheadLink) {
+      wowheadLink.hidden = !boss.wowheadUrl;
+      if (boss.wowheadUrl) wowheadLink.href = boss.wowheadUrl;
+    }
+
+    const navWrap = spotlight.querySelector('.boss-stage-nav');
+    if (navWrap) navWrap.hidden = list.length <= 1;
+  }
+
+  function syncLightbox() {
+    if (!lightbox) return;
+    const boss = findBoss(activeBossId) || visibleBosses()[0];
+    if (!boss) return;
+    const models = boss.models || [];
+    const model = models[activeModelIndex] || models[0];
+    if (!model) return;
+    const list = visibleBosses();
+    const pos = Math.max(0, list.findIndex(b => String(b.id) === String(boss.id)));
+    const locale = getLocale();
+    const L = text => labelFor(text, locale);
+
+    const kicker = lightbox.querySelector('.boss-lightbox-kicker');
+    if (kicker) kicker.textContent = `${lore?.title || ''} · ${boss.floorBadge} · ${String(pos + 1).padStart(2, '0')} / ${String(list.length || 1).padStart(2, '0')}`;
+    const lbTitle = lightbox.querySelector('#boss-lightbox-title');
+    if (lbTitle) lbTitle.textContent = boss.name || '';
+    const img = lightbox.querySelector('.boss-lightbox-img');
+    if (img) {
+      img.src = model.url;
+      img.alt = model.name || boss.name || '';
+      img.classList.toggle('is-local-art', Boolean(model.isLocal));
+    }
+    const caption = lightbox.querySelector('.boss-lightbox-caption');
+    if (caption) {
+      const showSub = model.name && model.name.toLowerCase() !== String(boss.name || '').toLowerCase();
+      caption.textContent = showSub ? model.name : boss.summary || '';
+    }
+    const modelsWrap = lightbox.querySelector('.boss-lightbox-models');
+    if (modelsWrap) {
+      if (models.length > 1) {
+        modelsWrap.hidden = false;
+        modelsWrap.innerHTML = models.map((m, i) =>
+          `<button type="button" class="boss-model-chip" data-lightbox-model="${i}" aria-pressed="${i === activeModelIndex ? 'true' : 'false'}">${escape(m.name || boss.name)}</button>`).join('');
+      } else {
+        modelsWrap.hidden = true;
+        modelsWrap.innerHTML = '';
+      }
+    }
+    const prevBtn = lightbox.querySelector('[data-lightbox-action="prev"]');
+    const nextBtn = lightbox.querySelector('[data-lightbox-action="next"]');
+    if (prevBtn) { prevBtn.hidden = list.length <= 1; prevBtn.setAttribute('aria-label', L('Previous boss')); }
+    if (nextBtn) { nextBtn.hidden = list.length <= 1; nextBtn.setAttribute('aria-label', L('Next boss')); }
+    const closeBtn = lightbox.querySelector('.boss-lightbox-close');
+    if (closeBtn) closeBtn.setAttribute('aria-label', L('Close boss render'));
+  }
+
+  function applyFloorFilter(floorValue) {
+    activeFloorFilter = String(floorValue || 'all');
+    const filterButtons = article?.querySelectorAll?.('[data-boss-floor-filter]');
+    filterButtons?.forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.bossFloorFilter === activeFloorFilter ? 'true' : 'false');
+    });
+    const cards = article?.querySelectorAll?.('.lore-boss-card');
+    cards?.forEach(card => {
+      const matches = activeFloorFilter === 'all' || card.dataset.bossFloor === activeFloorFilter;
+      card.hidden = !matches;
+    });
+    const list = visibleBosses();
+    if (list.length && !list.some(b => String(b.id) === String(activeBossId))) {
+      selectBoss(list[0].id, { scrollToSpotlight: false, highlightCard: false });
+    } else {
+      const current = findBoss(activeBossId) || list[0];
+      if (current) syncSpotlight(current, activeModelIndex);
+    }
+  }
+
+  function selectBoss(bossId, { scrollToSpotlight = false, scrollCard = false, highlightCard = true, focusSpotlight = false } = {}) {
+    const boss = findBoss(bossId);
+    if (!boss || !article) return null;
+    if (activeFloorFilter !== 'all' && String(boss.floor) !== String(activeFloorFilter)) {
+      applyFloorFilter('all');
+    }
+    clearBossFocus();
+    syncSpotlight(boss, 0);
+    const safeId = String(boss.id).replace(/["\\]/g, '\\$&');
+    const card = article.querySelector(`.lore-boss-card[data-boss-id="${safeId}"]`);
+    if (card) {
+      card.classList?.add('is-focused');
+      if (highlightCard) card.classList?.add('is-boss-highlighted');
+      if (card.dataset) card.dataset.bossFocused = 'true';
+      card.querySelector?.('.lore-boss-card-btn')?.setAttribute('aria-pressed', 'true');
+    }
+    if (scrollToSpotlight) {
+      const spotlight = article.querySelector('.lore-boss-spotlight');
+      spotlight?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    } else if (scrollCard && card) {
+      card.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    }
+    if (focusSpotlight) {
+      const stageHeading = article.querySelector('.boss-stage-name');
+      stageHeading?.focus?.({ preventScroll: true });
+    }
+    if (lightbox?.open) syncLightbox();
+    return card;
+  }
+
+  function stepBoss(delta) {
+    const list = visibleBosses();
+    if (list.length <= 1) return;
+    const currentIdx = Math.max(0, list.findIndex(b => String(b.id) === String(activeBossId)));
+    const nextIdx = (currentIdx + delta + list.length) % list.length;
+    selectBoss(list[nextIdx].id, { scrollToSpotlight: false, highlightCard: false });
+  }
+
+  function openLightbox() {
+    if (!lightbox) return;
+    syncLightbox();
+    if (!lightbox.open) lightbox.showModal();
+  }
+
+  if (lightbox) {
+    lightbox.addEventListener('click', event => {
+      const navBtn = event.target.closest('[data-lightbox-action]');
+      if (navBtn) {
+        stepBoss(navBtn.dataset.lightboxAction === 'prev' ? -1 : 1);
+        return;
+      }
+      const modelBtn = event.target.closest('[data-lightbox-model]');
+      if (modelBtn) {
+        const idx = Number(modelBtn.dataset.lightboxModel);
+        const boss = findBoss(activeBossId);
+        if (boss && Number.isFinite(idx)) {
+          syncSpotlight(boss, idx);
+          syncLightbox();
+        }
+      }
+    });
+    lightbox.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); stepBoss(-1); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); stepBoss(1); }
     });
   }
 
   dialog.addEventListener('close', () => {
+    if (lightbox?.open) lightbox.close();
     clearBossFocus();
     if (music) resetZoneMusic(music);
     if (videos) resetVideoFacades(videos);
   });
+
   dialog.addEventListener('click', event => {
     const musicToggle = event.target.closest('.lore-music-toggle');
     if (musicToggle) {
@@ -472,7 +944,54 @@ export function createLocationLoreDialog(dialog) {
       return;
     }
     const playButton = event.target.closest('.yt-play-button');
-    if (playButton) activateVideoFacade(playButton);
+    if (playButton) {
+      activateVideoFacade(playButton);
+      return;
+    }
+    const floorBtn = event.target.closest('[data-boss-floor-filter]');
+    if (floorBtn) {
+      applyFloorFilter(floorBtn.dataset.bossFloorFilter);
+      return;
+    }
+    const cardBtn = event.target.closest('[data-boss-select]');
+    if (cardBtn) {
+      selectBoss(cardBtn.dataset.bossSelect, { scrollToSpotlight: true, highlightCard: false });
+      return;
+    }
+    const actionBtn = event.target.closest('[data-boss-action]');
+    if (actionBtn) {
+      const action = actionBtn.dataset.bossAction;
+      if (action === 'prev') stepBoss(-1);
+      else if (action === 'next') stepBoss(1);
+      else if (action === 'expand') openLightbox();
+      else if (action === 'select-model') {
+        const idx = Number(actionBtn.dataset.modelIndex);
+        const boss = findBoss(activeBossId);
+        if (boss && Number.isFinite(idx)) syncSpotlight(boss, idx);
+      } else if (action === 'locate') {
+        const boss = findBoss(activeBossId);
+        if (boss && typeof CustomEvent !== 'undefined') {
+          dialog.dispatchEvent(new CustomEvent('wowcosmos:locate-boss', {
+            bubbles: true,
+            detail: {
+              instanceId: lore?.instanceMeta?.id || lore?.id,
+              bossId: boss.id,
+              bossName: boss.name,
+              floor: boss.floor,
+            },
+          }));
+          closeTopLayerDialog(dialog);
+        }
+      }
+    }
+  });
+
+  dialog.addEventListener('keydown', event => {
+    if (!lore?.bosses?.length) return;
+    if (event.target?.closest?.('.lore-boss-spotlight')) {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); stepBoss(-1); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); stepBoss(1); }
+    }
   });
 
   function update(next) {
@@ -481,6 +1000,14 @@ export function createLocationLoreDialog(dialog) {
     if (dialog.open) dialog.close();
     entry = next;
     lore = locationLore(entry, locale);
+    activeFloorFilter = 'all';
+    activeBossId = lore.bosses?.[0]?.id ?? null;
+    activeModelIndex = 0;
+    if (dialog.dataset) {
+      dialog.dataset.hasBosses = lore.bosses?.length ? 'true' : 'false';
+      if (lore.instanceMeta?.kind) dialog.dataset.instanceKind = lore.instanceMeta.kind;
+      else delete dialog.dataset.instanceKind;
+    }
     if (dialog.dataset.route === entry.hash && (locale === 'en' && !dialog.dataset.locale || dialog.dataset.locale === locale)) return;
     dialog.dataset.route = entry.hash;
     dialog.dataset.locale = locale;
@@ -497,19 +1024,27 @@ export function createLocationLoreDialog(dialog) {
     if (!preserveScroll) dialog.scrollTop = 0;
   }
 
-  function focusBoss(bossId, { openDialog = true } = {}) {
+  function close() {
+    closeTopLayerDialog(dialog);
+  }
+
+  function focusBoss(bossId, { openDialog = true, fromMap = false } = {}) {
     if (bossId == null || !article) return null;
     if (openDialog && !dialog.open) open({ preserveScroll: true });
-    clearBossFocus();
-    const safeId = String(bossId).replace(/["\\]/g, '\\$&');
-    const card = article.querySelector(`[data-boss-id="${safeId}"]`);
-    if (!card) return null;
-    card.classList?.add('is-focused');
-    if (card.dataset) card.dataset.bossFocused = 'true';
-    card.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-    card.focus?.({ preventScroll: true });
+    const card = selectBoss(bossId, {
+      scrollToSpotlight: false,
+      scrollCard: !fromMap,
+      highlightCard: true,
+      focusSpotlight: fromMap,
+    });
+    if (fromMap) {
+      const spotlight = article.querySelector('.lore-boss-spotlight');
+      spotlight?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    } else if (card) {
+      card.focus?.({ preventScroll: true });
+    }
     return card;
   }
 
-  return { update, open, focusBoss };
+  return { update, open, close, focusBoss };
 }
