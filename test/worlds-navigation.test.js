@@ -3,7 +3,7 @@ import test from 'node:test';
 import { editions } from '../src/editions.js';
 import { availableAtExpansion, expansionById, worldsForExpansion, worldsExploreNext } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
-import { projectWorldLayout, worldDepthIndex } from '../src/worlds-camera.js';
+import { projectWorldLayout, worldDepthFor, worldDepthIndex } from '../src/worlds-camera.js';
 import { everdrifterPose } from '../src/worlds-everdrifter.js';
 import { distantWorldPlacements, sharedTerrainLinks } from '../src/distant-world-placements.js';
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
@@ -119,6 +119,32 @@ test('the Worlds camera preserves home alignment and projects depth through an o
   assert.ok(turned.karesh[0] > turned.azeroth[0]);
   const panned = projectWorldLayout(layout, { ...home, panX: .1, panY: -.1 }, 1.5);
   assert.deepEqual(panned.azeroth.slice(0, 2), [.6, .4]);
+});
+
+test('Exploded 3D Cosmos mode distributes distant worlds across foreground and background shells', () => {
+  const sampleIds = distantWorldPlacements.slice(0, 24).map(p => p.id);
+  const flatDepths = new Set(sampleIds.map(id => worldDepthFor(id, 0)));
+  const explodedDepths = sampleIds.map(id => worldDepthFor(id, 1));
+  assert.equal(flatDepths.size, 1);
+  assert.ok(explodedDepths.some(z => z > .35), 'expected foreground worlds in exploded 3D mode');
+  assert.ok(explodedDepths.some(z => z < -.55), 'expected deep background worlds in exploded 3D mode');
+  const layout = {
+    azeroth: [.5, .5, .24],
+    ...Object.fromEntries(distantWorldPlacements.slice(0, 24).map(p => [p.id, p.desktop])),
+  };
+  // Home alignment is still preserved at yaw = 0, pitch = 0
+  const atHome = projectWorldLayout(layout, { ...home, explode: 1 }, 1.6);
+  for (const [id, coords] of Object.entries(layout)) {
+    assert.ok(coords.every((n, i) => Math.abs(n - atHome[id][i]) < 1e-11), id);
+  }
+  // At 90° side orbit (yaw = Math.PI / 2), worlds spread across wide horizontal 3D volume instead of collapsing to a flat plane
+  const sideFlat = projectWorldLayout(layout, { ...home, yaw: Math.PI / 2, explode: 0 }, 1.6);
+  const side3d = projectWorldLayout(layout, { ...home, yaw: Math.PI / 2, explode: 1 }, 1.6);
+  const spread = proj => {
+    const xs = sampleIds.map(id => proj[id][0]);
+    return Math.max(...xs) - Math.min(...xs);
+  };
+  assert.ok(spread(side3d) > spread(sideFlat) + .45, `expected wide 3D volume spread, got 3D=${spread(side3d).toFixed(3)} vs flat=${spread(sideFlat).toFixed(3)}`);
 });
 
 test('Uluu can pass behind and in front of Azeroth during a Worlds orbit', () => {

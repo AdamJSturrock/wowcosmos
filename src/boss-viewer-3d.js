@@ -1917,7 +1917,9 @@ function createTransparentBloomRenderer(THREE, renderer) {
         // Un-premultiply surface pixels for accurate ACES tone mapping, while preserving
         // pure additive particles & bloom halos over transparent canvas (sc.a == 0).
         vec3 baseRgb = a > 0.004 ? (sc.rgb / a) : vec3(0.0);
-        vec3 addRgb = a > 0.004 ? bl : (sc.rgb + bl);
+        // Suppress tiny 1-3/255 DXT/WebP black-corner noise on additive flare quads over empty canvas
+        vec3 rawAdd = a > 0.004 ? bl : (sc.rgb + bl);
+        vec3 addRgb = max(rawAdd - vec3(0.014), vec3(0.0));
         vec3 mappedBase = linearToSrgb(acesFilm((baseRgb + bl) * uExposure)) * a;
         vec3 mappedAdd = linearToSrgb(acesFilm(addRgb * uExposure)) * (1.0 - a);
         vec3 outRgb = clamp(mappedBase + mappedAdd, 0.0, 1.0);

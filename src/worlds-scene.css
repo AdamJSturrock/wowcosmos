@@ -574,11 +574,12 @@
 }
 .worlds-tools > button { height: var(--worlds-control-height); pointer-events: auto; }
 .worlds-tools [data-unavailable] { display: none; }
-.worlds-tools :is(.labels-toggle, .worlds-camera-reset) {
+.worlds-tools :is(.labels-toggle, .worlds-depth-toggle, .worlds-camera-reset) {
   padding: 8px 11px;
   font: 600 11px/1.2 var(--sans,sans-serif);
 }
-.labels-toggle[aria-pressed="false"] { opacity: .68; }
+.labels-toggle[aria-pressed="false"],
+.worlds-depth-toggle[aria-pressed="false"] { opacity: .68; }
 @media (min-width: 781px) {
   @container (max-width: 720px) {
     .worlds-tools { max-width: calc(100% - var(--lore-toggle-space) - 60px); flex-wrap: wrap; justify-content: flex-end; }

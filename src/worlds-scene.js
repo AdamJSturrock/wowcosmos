@@ -97,6 +97,9 @@ const worldsUi = {
     'Read about “The Embrace”': 'Lire sur « L’Étreinte »',
     'The Embrace': 'L’Étreinte',
     'The red moon': 'La lune rouge',
+    '3D Cosmos': 'Cosmos 3D',
+    'Flat view': 'Vue plane',
+    'Switch between exploded 3D cosmos and flat star chart': 'Basculer entre le cosmos 3D éclaté et la carte plane',
   },
   es: {
     'The worldsoul': 'El alma del mundo',
@@ -170,6 +173,9 @@ const worldsUi = {
     'Read about “The Embrace”': 'Leer sobre «El Abrazo»',
     'The Embrace': 'El Abrazo',
     'The red moon': 'La luna roja',
+    '3D Cosmos': 'Cosmos 3D',
+    'Flat view': 'Vista plana',
+    'Switch between exploded 3D cosmos and flat star chart': 'Cambiar entre el cosmos 3D expandido y el mapa plano',
   },
   de: {
     'The worldsoul': 'Die Weltenseele',
@@ -243,6 +249,9 @@ const worldsUi = {
     'Read about “The Embrace”': 'Über „Die Umarmung“ lesen',
     'The Embrace': 'Die Umarmung',
     'The red moon': 'Der rote Mond',
+    '3D Cosmos': '3D-Kosmos',
+    'Flat view': 'Flache Ansicht',
+    'Switch between exploded 3D cosmos and flat star chart': 'Zwischen räumlichem 3D-Kosmos und flacher Sternenkarte wechseln',
   },
   it: {
     'The worldsoul': 'L’Anima del Mondo',
@@ -316,6 +325,9 @@ const worldsUi = {
     'Read about “The Embrace”': 'Leggi su «L’Abbraccio»',
     'The Embrace': 'L’Abbraccio',
     'The red moon': 'La luna rossa',
+    '3D Cosmos': 'Cosmo 3D',
+    'Flat view': 'Vista piana',
+    'Switch between exploded 3D cosmos and flat star chart': 'Passa dal cosmo 3D espanso alla mappa stellare piana',
   },
 };
 
@@ -810,11 +822,21 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   labelToggle.className = 'labels-toggle';
   labelToggle.id = 'worlds-labels-toggle';
   labelToggle.textContent = label('Labels');
-  tools.append(moreTools, labelToggle);
+  const depthToggle = document.createElement('button');
+  depthToggle.type = 'button';
+  depthToggle.className = 'worlds-depth-toggle';
+  depthToggle.id = 'worlds-depth-toggle';
+  depthToggle.setAttribute('aria-pressed', 'true');
+  depthToggle.title = label('Switch between exploded 3D cosmos and flat star chart');
+  depthToggle.textContent = label('3D Cosmos');
+  tools.append(moreTools, depthToggle, labelToggle);
   element.append(tools);
   // Store zoom relative to the current layout so resets and resizes use the same framing.
   const cameraHome = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
   const camera = { ...cameraHome };
+  let explodedMode = true;
+  let explodeAmount = 1;
+  let explodeMotion;
   let framing = desktopFraming;
   const resetView = document.createElement('button');
   resetView.type = 'button';
@@ -827,6 +849,32 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     element.focus({ preventScroll: true });
   });
   tools.prepend(resetView);
+  const syncDepthToggle = () => {
+    depthToggle.setAttribute('aria-pressed', String(explodedMode));
+    depthToggle.textContent = label(explodedMode ? '3D Cosmos' : 'Flat view');
+    depthToggle.title = label('Switch between exploded 3D cosmos and flat star chart');
+    element.dataset.worldsDepth = explodedMode ? 'exploded' : 'flat';
+  };
+  syncDepthToggle();
+  depthToggle.addEventListener('click', () => {
+    explodedMode = !explodedMode;
+    syncDepthToggle();
+    const target = explodedMode ? 1 : 0;
+    if (reducedMotion.matches) {
+      explodeMotion = undefined;
+      explodeAmount = target;
+      resize();
+      return;
+    }
+    explodeMotion = {
+      from: explodeAmount,
+      to: target,
+      started: performance.now(),
+      duration: 620,
+    };
+    syncMotion();
+    if (!frame) resize();
+  });
   const rifts = legionInvasionCharts.map(({ id, name, terrain, image }) => {
     const localized = label(name);
     const button = document.createElement('button');
@@ -951,6 +999,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     tools.setAttribute('aria-label', label('Worlds overlays'));
     moreTools.textContent = label('Map tools');
     labelToggle.textContent = label('Labels');
+    syncDepthToggle();
     resetView.textContent = label('Reset view');
     const browserTitle = element.querySelector('#worlds-browser-title');
     if (browserTitle) browserTitle.textContent = label('Great Dark Beyond');
@@ -1103,6 +1152,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       bodies.forEach(({ id }, index) => nextDraw.set(id, time + index * 32));
     } else clock += Math.min(45, time - lastTime);
     lastTime = time;
+    let needsLayout = false;
+    if (explodeMotion) {
+      const p = Math.min(1, (time - explodeMotion.started) / explodeMotion.duration);
+      const eased = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+      explodeAmount = explodeMotion.from + (explodeMotion.to - explodeMotion.from) * eased;
+      if (p === 1) explodeMotion = undefined;
+      needsLayout = true;
+    }
     if (cinematicMotion && !cinematicMotion.paused && time - cinematicMotion.lastUpdate > 32) {
       const t = Math.min(1, (time - cinematicMotion.started) / cinematicMotion.duration);
       camera.yaw = cinematicMotion.yaw + cinematicMotion.arc * t;
@@ -1110,8 +1167,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       camera.zoom = cinematicMotion.zoom * cinematicMotion.zoomRatio ** t;
       cinematicMotion.lastUpdate = time;
       if (t === 1) cinematicMotion = undefined;
-      resize({ updateMotion: false });
+      needsLayout = true;
     }
+    if (needsLayout) resize({ updateMotion: false });
     if (positions && time - lastStrands > 55) {
       paintConnections();
       comets.paint(clock);
@@ -1177,7 +1235,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         layout[id] = [centerX + (x - centerX) * spacingX, centerY + (y - centerY) * spacingY, size];
       }
     }
-    const projection = { ...camera, zoom: camera.zoom * framing.zoom };
+    const projection = { ...camera, zoom: camera.zoom * framing.zoom, explode: explodeAmount };
     const aspect = width / height;
     positions = projectWorldLayout(layout, projection, aspect);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
@@ -1302,7 +1360,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   const inputBlocked = () => browser.active || !element.hasAttribute('data-scene-ready') || element.inert ||
     element.matches('.has-celestial-focus') || element.querySelector('dialog[open]');
   element.addEventListener('pointerdown', event => {
-    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset,.worlds-view-picker,.worlds-tools-more')) return;
+    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset,.worlds-depth-toggle,.worlds-view-picker,.worlds-tools-more')) return;
     if (!pointers.size) suppressClick = false;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   });

@@ -6,10 +6,62 @@ const depths = {
   skywall: .20, skyhold: -.14, 'turalyons-hammer': -.14, helheim: .26, sargeras: -.40,
   'white-lady': .20, 'blue-child': .16, uluu: -.54, azmerloth: -.38,
 };
-const distance = 1.75;
+
+// Volumetric 3D depths for the Exploded Great Dark Beyond view: spreads realms,
+// moons, cosmic powers, and distant worlds across foreground and deep-space shells
+// so rotating the camera reveals a full 360° galaxy instead of a flat plane.
+const explodedDepths = {
+  azeroth: 0,
+  'white-lady': .32,
+  'blue-child': -.26,
+  sun: -.64,
+  'emerald-dream': .48,
+  firelands: .42,
+  'throne-of-the-tides': -.36,
+  deepholm: .62,
+  skywall: -.42,
+  shadowlands: .58,
+  helheim: -.48,
+  skyhold: -.24,
+  'turalyons-hammer': .34,
+  draenor: .44,
+  outland: -.62,
+  argus: -.82,
+  mardum: .66,
+  niskara: -.68,
+  'dreadscar-rift': .52,
+  'netherlight-temple': -.34,
+  'caverns-of-time': .28,
+  'twisting-nether': -.56,
+  sargeras: -.74,
+  uluu: -.54,
+  azmerloth: -.46,
+};
+
+function hashDepth(id) {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const unit = (hash >>> 0) / 0xffffffff;
+  // Distribute across foreground (+0.72) and deep background (-0.92) shells,
+  // avoiding a flat plane around Azeroth (z = 0).
+  const raw = -0.92 + unit * 1.64;
+  return Math.abs(raw) < 0.14 ? (raw < 0 ? -0.18 : 0.18) : raw;
+}
+
+export function worldDepthFor(id, explode = 0) {
+  const flatZ = depths[id] ?? -.54;
+  if (!explode) return flatZ;
+  const volumetricZ = explodedDepths[id] ?? hashDepth(id);
+  return flatZ + (volumetricZ - flatZ) * explode;
+}
+
+const baseDistance = 1.75;
 const voidWorlds = ['karesh', 'predacea', 'telogrus-rift'];
 const skyGroups = [
-  { ids: voidWorlds, depth: -.61 },
+  { ids: voidWorlds, depth: -.61, explodedDepth: -.78 },
 ];
 const connectedWorlds = { 'telogrus-rift': 'karesh', azmerloth: 'caverns-of-time' };
 
@@ -18,10 +70,12 @@ export function worldDepthIndex(depth) {
   return Math.round(depth * 10000);
 }
 
-export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, aspect) {
+export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY, explode = 0 }, aspect) {
   const [originX, originY] = layout.azeroth;
   const sy = Math.sin(yaw), cy = Math.cos(yaw);
   const sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const distance = baseDistance + 0.45 * explode;
+  const minPlane = explode ? .42 : .30;
   const project = ([left, top, diameter], z) => {
     const home = distance / (distance - z);
     const x = (left - originX) * aspect / home;
@@ -30,19 +84,20 @@ export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY }, asp
     const turnZ = z * cy - x * sy;
     const turnY = y * cp - turnZ * sp;
     const depth = turnZ * cp + y * sp;
-    const perspective = distance / Math.max(.30, distance - depth) * zoom;
+    const perspective = distance / Math.max(minPlane, distance - depth) * zoom;
     return [originX + turnX * perspective / aspect + panX, originY + turnY * perspective + panY,
       diameter * perspective / home, depth];
   };
   const projected = Object.fromEntries(Object.entries(layout).map(([id, placement]) =>
-    [id, project(placement, depths[id] ?? -.54)]));
+    [id, project(placement, worldDepthFor(id, explode))]));
   // Keep each local chart facing the viewer as its center orbits through the wider atlas.
   for (const group of skyGroups) {
     const members = group.ids.filter(id => layout[id]);
     if (members.length < 2) continue;
     const centerX = members.reduce((sum, id) => sum + layout[id][0], 0) / members.length;
     const centerY = members.reduce((sum, id) => sum + layout[id][1], 0) / members.length;
-    const [x, y, size, depth] = project([centerX, centerY, 1], group.depth);
+    const groupDepth = group.depth + ((group.explodedDepth ?? group.depth) - group.depth) * explode;
+    const [x, y, size, depth] = project([centerX, centerY, 1], groupDepth);
     const scale = Math.max(.72 * zoom, Math.min(1.3 * zoom, size));
     for (const id of members) {
       const [left, top, diameter] = layout[id];

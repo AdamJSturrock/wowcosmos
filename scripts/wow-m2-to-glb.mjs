@@ -2675,16 +2675,16 @@ export async function convertBossM2ToGlb(opts) {
         }
       } else if (emGltfTexIdx >= 0) {
         // Dedicated M2 multi-texture glow pass (e.g. boneguardglow.blp on shaderId=7)
-        matObj.extras = { m2Emissive: true };
+        matObj.extras = { m2Emissive: 'glowMap' };
         matObj.emissiveFactor = [1, 1, 1];
         matObj.emissiveTexture = { index: emGltfTexIdx, texCoord: info.emissiveUvSlot };
       } else if (matFlags & 0x01) {
         // Unlit non-additive glow (eyes, magical surfaces)
-        matObj.extras = { m2Emissive: true };
+        matObj.extras = { m2Emissive: 'unlit' };
         matObj.emissiveFactor = [
-          Number((tintRgb[0] * 0.72).toFixed(3)),
-          Number((tintRgb[1] * 0.72).toFixed(3)),
-          Number((tintRgb[2] * 0.72).toFixed(3)),
+          Number((tintRgb[0] * 0.65).toFixed(3)),
+          Number((tintRgb[1] * 0.65).toFixed(3)),
+          Number((tintRgb[2] * 0.65).toFixed(3)),
         ];
         if (gltfTexIdx >= 0) {
           matObj.emissiveTexture = { index: gltfTexIdx, texCoord: info.uvSlot };
