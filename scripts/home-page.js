@@ -2,6 +2,7 @@ import { escape } from '../src/cartography.js';
 import {
   alternateLinksHtml,
   DEFAULT_LOCALE,
+  LOCALES,
   localizePath,
   ogLocaleMetaHtml,
   tr,
@@ -20,11 +21,15 @@ import {
   videosPath,
 } from '../src/library-paths.js';
 import { audioTours } from '../src/audio-tours-data.js';
-import { expansionById } from '../src/expansion-timeline.js';
+import { expansionById, expansions } from '../src/expansion-timeline.js';
 import { achievements, totalAchievementPoints } from '../src/achievements-data.js';
-import { sightings } from '../src/celestial-sightings-data.js';
+import { fallenVessels, sightings } from '../src/celestial-sightings-data.js';
 import { communityCreators, communitySites, interactiveMaps } from '../src/community-data.js';
 import { creatorById, loreVideos, youtubeThumbUrl } from '../src/lore-videos.js';
+import { editions } from '../src/editions.js';
+import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
+import { boss3DManifest } from '../src/boss-3d-manifest.js';
+import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { booksById, libraryBooks } from './library-catalog.js';
 import { coverPath, downloadableCover } from './library-cover-sources.js';
 import { merchandise } from './merchandise-page.js';
@@ -42,6 +47,22 @@ const totalAudioChapters = audioTours.reduce((sum, tour) => sum + tour.stops.len
 const expansionTours = audioTours.filter(tour => tour.category === 'expansion-story');
 const sagaTourCount = audioTours.filter(tour => tour.category === 'character-saga').length;
 const chronicleTourCount = audioTours.filter(tour => tour.category === 'world-chronicle').length;
+const raidTourCount = audioTours.filter(tour => tour.category === 'raid-chronicle').length;
+const foreverZoneCount = editions.forever.zones.length;
+const retailZoneCount = editions.retail.zones.length;
+const classicZoneCount = editions.classic.zones.length;
+const expansionCount = expansions.length;
+const merchCategoryCount = new Set(merchandise.map(item => item.category)).size;
+const localeCount = LOCALES.length;
+const instanceCount = instanceCatalog.length;
+const raidCount = raidInstances.length;
+const dungeonCount = dungeonInstances.length;
+const boss3DCount = Object.keys(boss3DManifest).length;
+const total3DModelCount = new Set([
+  ...Object.values(boss3DManifest).map(entry => entry.file),
+  ...Object.values(showcase3DManifest).map(entry => entry.file),
+]).size;
+const shipPipLitCount = Math.min(sightings.length, Math.ceil(sightings.length * 0.56));
 
 const featuredTourIds = [
   'arthas-menethil',
@@ -149,7 +170,12 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
       logo: '/src/era-logo-forever.webp',
       title: 'Forever',
       edition: 'Classic+',
-      meta: tr('50 Zones · Timeless Azeroth & Zephras Isle', locale),
+      meta: formatTemplate(
+        'home.cardForeverMeta',
+        '{zones} Zones · Timeless Azeroth & Zephras Isle',
+        { zones: foreverZoneCount },
+        locale,
+      ),
       cta: tr('Open Atlas', locale),
       lcp: false,
     },
@@ -158,10 +184,20 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
       href: locAtlas,
       art: '/src/home-card-midnight.webp',
       logo: '/src/era-logo-midnight.webp',
-      badge: tr('Full Cosmos · 12 Expansions', locale),
+      badge: formatTemplate(
+        'home.cardMidnightBadge',
+        'Full Cosmos · {expansions} Expansions',
+        { expansions: expansionCount },
+        locale,
+      ),
       title: 'Midnight',
       edition: 'Retail',
-      meta: tr('174 Zones · Great Dark Beyond & Realms', locale),
+      meta: formatTemplate(
+        'home.cardMidnightMeta',
+        '{zones} Zones · {instances} Raids & Dungeons',
+        { zones: retailZoneCount, instances: instanceCount },
+        locale,
+      ),
       cta: tr('Open Atlas', locale),
       lcp: true,
     },
@@ -172,7 +208,12 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
       logo: '/src/era-logo-burning-crusade.webp',
       title: 'Classic & TBC',
       edition: 'Classic',
-      meta: tr('46 Zones · Original Azeroth & Outland', locale),
+      meta: formatTemplate(
+        'home.cardClassicMeta',
+        '{zones} Zones · Original Azeroth & Outland',
+        { zones: classicZoneCount },
+        locale,
+      ),
       cta: tr('Open Atlas', locale),
       lcp: false,
     },
@@ -341,8 +382,12 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
         <div class="cosmos-ribbon" aria-label="${escape(tr('WoWCosmos at a glance', locale))}">
           <div class="cosmos-stat">
-            <strong>12 + 1</strong>
+            <strong>${expansionCount} + 1</strong>
             <span>${escape(tr('Expansions & Forever', locale))}</span>
+          </div>
+          <div class="cosmos-stat">
+            <strong>${instanceCount}</strong>
+            <span>${escape(tr('Dungeons & Raids', locale))}</span>
           </div>
           <div class="cosmos-stat">
             <strong>${audioTours.length}</strong>
@@ -370,7 +415,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <header class="section-header reveal-item">
           <p class="section-kicker">${escape(tr('Cinematic Mode & Audio Tours', locale))}</p>
           <h2 id="audio-tours-heading">${escape(tr('Relive Every Expansion & Legendary Saga', locale))}</h2>
-          <p>${escape(formatTemplate('home.audioToursLead', 'Listen to {tours} voiced Audio Tours across {chapters} chapters as the WoWCosmos atlas flies camera-first through every World of Warcraft expansion, iconic hero, and cosmic realm.', { tours: audioTours.length, chapters: totalAudioChapters }, locale))}</p>
+          <p>${escape(formatTemplate('home.audioToursLead', 'Listen to {tours} voiced Audio Tours across {chapters} chapters as the WoWCosmos atlas flies camera-first through every World of Warcraft expansion, iconic hero, legendary raid, and cosmic realm.', { tours: audioTours.length, chapters: totalAudioChapters }, locale))}</p>
         </header>
 
         <article class="spotlight-row reveal-item">
@@ -445,6 +490,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <strong>${chronicleTourCount}</strong>
                 <span>${escape(tr('World Chronicles', locale))}</span>
               </a>
+              <a class="home-tour-cat" href="${escape(`${locTours}?category=raid-chronicle`)}">
+                <strong>${raidTourCount}</strong>
+                <span>${escape(tr('Raid Lore Tours', locale))}</span>
+              </a>
             </div>
             <div class="spotlight-actions">
               <a class="btn-primary" href="${escape(locTours)}">${escape(formatTemplate('home.exploreAllTours', 'Explore All {count} Audio Tours', { count: audioTours.length }, locale))} <span aria-hidden="true">→</span></a>
@@ -464,7 +513,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div class="home-expansion-strip-head">
             <div>
               <p class="home-expansion-strip-kicker">${escape(tr('Every Expansion in Chronological Order', locale))}</p>
-              <h3>${escape(tr('12 Expansion Story Audio Tours', locale))}</h3>
+              <h3>${escape(formatTemplate('home.expansionStripHeading', '{count} Expansion Story Audio Tours', { count: expansionTours.length }, locale))}</h3>
             </div>
             <a class="btn-secondary" href="${escape(localizePath(toursPath, locale))}">${escape(tr('View All Audio Tours', locale))} <span aria-hidden="true">→</span></a>
           </div>
@@ -497,10 +546,46 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <header class="section-header reveal-item">
           <p class="section-kicker">${escape(tr('Built Inside the Atlas', locale))}</p>
           <h2 id="experiences-heading">${escape(tr('More Than a Map. A Living Observatory.', locale))}</h2>
-          <p>${escape(tr('Glide across Azeroth in automated Cinematic Mode, hunt hidden Draenei starships across distant worlds, and unlock achievements across every era.', locale))}</p>
+          <p>${escape(tr('Explore multi-floor raids and dungeons with an interactive 3D boss viewer, hunt hidden starships across distant worlds, and unlock achievements across every era.', locale))}</p>
         </header>
 
         <div class="spotlight-stack">
+          <!-- Feature 1: Dungeons, Raids & 3D Boss Viewer (Visual Left, Copy Right) -->
+          <article class="spotlight-row reveal-item">
+            <div class="spotlight-visual">
+              <div class="visual-frame">
+                <div class="visual-frame-art">
+                  <img src="/src/audio-tours/art/raid-icecrown-frozen-throne.webp" alt="${escape(tr('Icecrown Citadel rising above the frozen wastes of Northrend', locale))}" width="1200" height="675" loading="lazy" decoding="async">
+                </div>
+                <div class="achievement-hud">
+                  <div class="achievement-toast-card">
+                    <div class="achievement-shield" aria-hidden="true">${instanceCount}</div>
+                    <div class="achievement-toast-copy">
+                      <small>${escape(tr('Dungeons, Raids & 3D Bosses', locale))}</small>
+                      <strong>${escape(formatTemplate('home.instancesBadge', '{raids} Raids · {dungeons} Dungeons', { raids: raidCount, dungeons: dungeonCount }, locale))}</strong>
+                      <span>${escape(formatTemplate('home.modelsBadge', '{models} interactive 3D boss, hero & starship models in-browser', { models: total3DModelCount }, locale))}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag spotlight-tag--gold">${escape(tr('Dungeons, Raids & 3D Viewer', locale))}</p>
+              <h3>${escape(formatTemplate('home.instancesHeading', '{instances} Dungeons & Raids With {models} 3D Models', { instances: instanceCount, models: total3DModelCount }, locale))}</h3>
+              <p>${escape(formatTemplate('home.instancesLead', 'Step inside multi-floor maps for {raids} raids and {dungeons} dungeons from Classic to Midnight. Inspect {bosses} animated 3D boss models and iconic heroes right inside the atlas, complete with boss dossiers, portraits, and narrated Raid Lore Tours.', { raids: raidCount, dungeons: dungeonCount, bosses: boss3DCount }, locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Multi-floor interior raid and dungeon charts linked directly from Azeroth, Outland, and cosmic realms.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Interactive 3D boss viewer with skeletal animations, lighting presets, particle emitters, and PNG snapshots.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(formatTemplate('home.raidToursHighlight', '{count} boss-by-boss Raid Lore Audio Tours with official boss portraits and synced transcripts.', { count: raidTourCount }, locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Explore Raids in the Atlas', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(`${locTours}?category=raid-chronicle`)}">${escape(tr('Raid Lore Tours', locale))}</a>
+              </div>
+            </div>
+          </article>
+
           <!-- Feature 2: Hidden Starships & Achievements (Copy Left, Visual Right) -->
           <article class="spotlight-row spotlight-row--reverse reveal-item">
             <div class="spotlight-visual">
@@ -510,18 +595,17 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 </div>
                 <div class="achievement-hud">
                   <div class="achievement-toast-card">
-                    <div class="achievement-shield" aria-hidden="true">800</div>
+                    <div class="achievement-shield" aria-hidden="true">${totalAchievementPoints}</div>
                     <div class="achievement-toast-copy">
                       <small>${escape(tr('Achievement System', locale))}</small>
                       <strong>${escape(tr('Explorer of the Great Dark Beyond', locale))}</strong>
-                      <span>${achievements.length} ${escape(tr('achievements across exploration, lore sets, audio tours & starships', locale))}</span>
+                      <span>${achievements.length} ${escape(tr('achievements across exploration, raids, lore sets, audio tours & starships', locale))}</span>
                     </div>
                   </div>
                   <div class="ship-pips">
-                    <span>${escape(formatTemplate('home.starshipsCount', 'Hidden Starships Minigame · {count} Draenei Vessels', { count: sightings.length }, locale))}</span>
+                    <span>${escape(formatTemplate('home.starshipsCount', 'Hidden Starships Minigame · {count} Celestial Sightings', { count: sightings.length }, locale))}</span>
                     <span class="ship-pip-dots" aria-hidden="true">
-                      <i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i>
-                      <i class="lit"></i><i></i><i></i><i></i>
+                      ${sightings.map((_, index) => `<i${index < shipPipLitCount ? ' class="lit"' : ''}></i>`).join('')}
                     </span>
                   </div>
                 </div>
@@ -530,12 +614,12 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
             <div class="spotlight-copy">
               <p class="spotlight-tag">${escape(tr('Hidden Minigame & Achievements', locale))}</p>
-              <h3>${escape(tr('Hunt 8 Hidden Starships & Earn 57 Achievements', locale))}</h3>
-              <p>${escape(tr('Scattered secretly across the timelines of Outland, Argus, and Azeroth lie eight hidden Draenei starships. Follow cryptic lore clues to spot every vessel in the sky, and rack up 800 Achievement Points as you chart zones, read lore dossiers, and complete audio tours.', locale))}</p>
+              <h3>${escape(formatTemplate('home.starshipsHeading', 'Hunt {ships} Celestial Sightings & Earn {achievements} Achievements', { ships: sightings.length, achievements: achievements.length }, locale))}</h3>
+              <p>${escape(formatTemplate('home.starshipsLead', 'Scattered secretly across Outland, Argus, Azeroth, and the Great Dark Beyond lie {ships} starships and celestial sightings, from Draenei vessels and Tempest Keep to The Fel Hammer and Uluu, plus {fallen} fallen vessel monuments. Follow cryptic lore clues to spot every vessel in the sky and rack up {points} Achievement Points as you chart zones, raids, lore dossiers, and audio tours.', { ships: sightings.length, fallen: fallenVessels.length, points: totalAchievementPoints }, locale))}</p>
               <ul class="spotlight-highlights">
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Dynamic ship hiding spots with indirect lore riddles and a persistent Collection Book.', locale))}</span></li>
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(formatTemplate('home.achievementsPoints', '{count} Warcraft-style achievements worth {points} points, saved locally in your browser.', { count: achievements.length, points: totalAchievementPoints }, locale))}</span></li>
-                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Unlock regional explorer meta-achievements, lore reader sets, and secret sightings.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Unlock regional explorer meta-achievements, raid milestones, lore reader sets, and secret sightings.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
                 <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Start the Hunt', locale))} <span aria-hidden="true">→</span></a>
@@ -682,7 +766,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <h3>${escape(tr('Statues, Replicas, Tabletop Games & Gear', locale))}</h3>
               <p>${escape(tr('Explore a hand-curated shelf of official World of Warcraft collector statues, foam weapons, apparel, board games, plushies, and SteelSeries gaming gear, with region-aware links for the Blizzard Gear Store (US & EU) and Amazon.', locale))}</p>
               <ul class="spotlight-highlights">
-                <li><span class="bullet" aria-hidden="true"></span><span>${escape(formatTemplate('home.merchCount', '{count} curated collectibles across 7 categories with instant filtering.', { count: merchandise.length }, locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(formatTemplate('home.merchCount', '{count} curated collectibles across {categories} categories with instant filtering.', { count: merchandise.length, categories: merchCategoryCount }, locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
                 <a class="btn-primary" href="${escape(locMerch)}">${escape(tr('Browse Merchandise', locale))} <span aria-hidden="true">→</span></a>
@@ -699,7 +783,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <div class="home-closing-box reveal-item">
         <p class="section-kicker">${escape(tr('Ready to Chart the Cosmos?', locale))}</p>
         <h2 id="closing-heading">${escape(tr('Step Into the WoWCosmos Observatory', locale))}</h2>
-        <p>${escape(tr('Open the full Great Dark Beyond map in Retail Midnight, travel back to Classic Azeroth, or explore World of Warcraft: Forever. Free, fast, and available in 5 languages.', locale))}</p>
+        <p>${escape(formatTemplate('home.closingLead', 'Open the full Great Dark Beyond map in Retail Midnight, travel back to Classic Azeroth, or explore World of Warcraft: Forever. Free, fast, and available in {languages} languages.', { languages: localeCount }, locale))}</p>
         <div class="home-closing-actions">
           <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Open Interactive Atlas', locale))} <span aria-hidden="true">→</span></a>
           <a class="btn-secondary" href="${escape(locForever)}">${escape(tr('Forever Atlas', locale))}</a>

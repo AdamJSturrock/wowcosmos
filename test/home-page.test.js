@@ -13,6 +13,10 @@ import { renderMerchandisePage } from '../scripts/merchandise-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderNotFoundPage } from '../scripts/not-found-page.js';
 import { audioTours } from '../src/audio-tours-data.js';
+import { achievements, totalAchievementPoints } from '../src/achievements-data.js';
+import { sightings } from '../src/celestial-sightings-data.js';
+import { editions } from '../src/editions.js';
+import { instanceCatalog } from '../src/instances-data.js';
 import { renderLandingCard, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 
@@ -45,7 +49,24 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /Cinematic Mode &amp; Audio Tours/);
   assert.ok(html.indexOf('home-section--audio-showcase') > html.indexOf('world-triptych'));
   assert.ok(html.indexOf('home-section--audio-showcase') < html.indexOf('experiences-heading'));
-  assert.match(html, /Hunt 8 Hidden Starships &amp; Earn 57 Achievements/);
+  assert.ok(
+    html.includes(`Hunt ${sightings.length} Celestial Sightings &amp; Earn ${achievements.length} Achievements`),
+    'renders dynamic sighting and achievement counts in heading',
+  );
+  assert.ok(
+    html.includes(`<div class="achievement-shield" aria-hidden="true">${totalAchievementPoints}</div>`),
+    'renders dynamic total achievement points in shield',
+  );
+  assert.ok(
+    html.includes(`${editions.retail.zones.length} Zones · ${instanceCatalog.length} Raids &amp; Dungeons`),
+    'renders dynamic Retail Midnight zone and instance counts',
+  );
+  assert.match(html, /\?category=raid-chronicle/);
+  assert.ok(
+    (html.match(/<span class="ship-pip-dots" aria-hidden="true">[\s\S]*?<\/span>/)?.[0].match(/<i\b/g) || []).length === sightings.length,
+    'renders one ship pip dot per celestial sighting',
+  );
+  assert.doesNotMatch(html, /Hunt 8 Hidden Starships|Earn 57 Achievements|800 Achievement Points|174 Zones/);
   assert.match(html, /fetchpriority="high"/);
   assert.match(html, /data-motion-toggle/);
   assert.match(html, /data-lang-switcher/);

@@ -320,7 +320,7 @@ if (continuityBar) {
           }
         }
 
-        const totalShips = sightingsMod?.sightings?.length || 8;
+        const totalShips = sightingsMod?.sightings?.length || 16;
         if (!resumeTour && !earnedPoints && !foundShips.length) return;
 
         const lead = document.createElement('div');

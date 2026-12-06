@@ -465,7 +465,7 @@ img { max-width: 100%; }
 /* ── Telemetry / Stats Ribbon ──────────────────────────────────────────── */
 .cosmos-ribbon {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   max-width: 1180px;
   margin: clamp(26px, 3.6vw, 40px) auto 0;
@@ -997,11 +997,15 @@ img { max-width: 100%; }
 
 .ship-pip-dots {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  justify-content: flex-end;
+  gap: 5px;
+  max-inline-size: 132px;
 }
 .ship-pip-dots i {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   border: 1px solid var(--focus);
   background: #2b1f40;
@@ -1388,7 +1392,6 @@ img { max-width: 100%; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .cosmos-stat { border-right: none; }
-  .cosmos-stat:last-child { grid-column: 1 / -1; }
 
   .spotlight-row,
   .spotlight-row--reverse {
@@ -1505,7 +1508,7 @@ img { max-width: 100%; }
 
 .home-tour-categories {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin: 20px 0 24px;
 }
@@ -1664,7 +1667,7 @@ img { max-width: 100%; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .home-tour-categories {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .home-tour-cat {
