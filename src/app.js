@@ -3184,6 +3184,18 @@ const launchEventController = createLaunchEventController({
   },
   onFocusCamera({ focus }) {
     if (!focus || typeof globe === 'undefined') return;
+    // Phases set in another world (Outland, Draenor, Argus, the Shadowlands…) must switch to that
+    // world's own map first; the Azeroth globe cannot show them.
+    const ev = launchEventController.getState().event;
+    if (ev && switchEventWorld(ev, focus)) {
+      clearTimeout(eventWorldFocusTimer);
+      eventWorldFocusTimer = setTimeout(() => {
+        if (!launchEventController.isActive()) return;
+        const pt = resolveEventLocation(state.catalog, focus);
+        if (pt) globe.focusChartPoint(pt, focus.scale || 1.75);
+      }, 1100);
+      return;
+    }
     const pt = resolveEventLocation(state.catalog, focus);
     if (pt) globe.focusChartPoint(pt, focus.scale || 1.75);
   },
@@ -3210,6 +3222,29 @@ const launchEventController = createLaunchEventController({
   },
 });
 
+let eventWorldFocusTimer = 0;
+
+/** Atlas path of the map a launch-event camera focus belongs on: Azeroth's world map or an off-world region. */
+function eventViewPath(ev, focus) {
+  const edition = ev.expansionId === 'classic' ? 'classic' : 'retail';
+  const expansion = expansionById.get(ev.expansionId) || state.expansion;
+  const catalog = editions[edition];
+  const zone = focus?.zone && catalog.zoneById.get(focus.zone);
+  const region = catalog.regionById.get(zone ? zone.region : focus?.region);
+  const offWorld = region?.world && region.world !== 'azeroth';
+  return offWorld
+    ? pathFor('region', region.id, edition, expansion)
+    : pathFor('world', undefined, edition, expansion);
+}
+
+/** Navigate to the right map for this focus when it differs from the current one. Returns true if it moved. */
+function switchEventWorld(ev, focus) {
+  const target = eventViewPath(ev, focus);
+  if (atlasRoute() === target) return false;
+  followPath(target);
+  return true;
+}
+
 function openLaunchEvent(eventId) {
   const ev = anyLaunchEventById(eventId);
   if (!ev) return;
@@ -3220,9 +3255,7 @@ function openLaunchEvent(eventId) {
   closeMonumentFocus({ restore: false, instant: true });
   if (audioTours.isOpen) audioTours.close?.();
   if (cinematic.active) cinematic.exit?.();
-  const targetExp = expansionById.get(ev.expansionId) || state.expansion;
-  const targetEdition = ev.expansionId === 'classic' ? 'classic' : 'retail';
-  followPath(pathFor('world', undefined, targetEdition, targetExp));
+  followPath(eventViewPath(ev, ev.phases?.[0]?.cameraFocus));
   launchEventController.open(eventId);
 }
 function cinematicShots(expansion, first) {
@@ -3691,7 +3724,7 @@ pegmanController = createPegmanController({
     ensureStreetViewCatalog().then(() => {
       const openNow = () => streetViewViewer.open(node);
       if (dive && Array.isArray(node.worldUv)) {
-        globe.diveToWorldUv(node.worldUv[0], node.worldUv[1], openNow);
+        globe.diveToWorldUv(node.worldUv[0], node.worldUv[1], openNow, node);
       } else {
         openNow();
       }
