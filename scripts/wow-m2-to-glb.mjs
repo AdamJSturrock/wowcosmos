@@ -3655,6 +3655,7 @@ export async function convertWmoToGlb(opts) {
     bossName = 'WMO Monument',
     wmoFileDataId,
     groupFileDataIds = null,
+    wmoLod = 0,
     fetchCASC,
     maxTextureSize = 1024,
     webpQuality = 84,
@@ -3664,6 +3665,7 @@ export async function convertWmoToGlb(opts) {
   if (!rootBuf) throw new Error(`Failed to fetch WMO root FileDataID ${wmoFileDataId}`);
 
   const rootChunks = readIffChunks(rootBuf);
+  const mohd = rootChunks.find((c) => c.id === 'MOHD');
   const momt = rootChunks.find((c) => c.id === 'MOMT');
   const gfid = rootChunks.find((c) => c.id === 'GFID');
   if (!momt) throw new Error(`WMO ${wmoFileDataId} missing MOMT chunk`);
@@ -3680,13 +3682,18 @@ export async function convertWmoToGlb(opts) {
     wmoMaterials.push({ flags, shader, blendMode, tex1 });
   }
 
-  // Group FileDataIDs from GFID chunk (or explicit override)
+  // Group FileDataIDs from GFID chunk (sliced to a single LOD using MOHD.nGroups so LOD1/LOD2
+  // meshes are never stacked on top of LOD0), or explicit override.
   let groupFids = [];
   if (Array.isArray(groupFileDataIds) && groupFileDataIds.length > 0) {
     groupFids = groupFileDataIds;
   } else if (gfid) {
-    const nGrp = Math.floor(gfid.size / 4);
-    for (let i = 0; i < nGrp; i++) {
+    const totalGfid = Math.floor(gfid.size / 4);
+    const mohdGroups = mohd && mohd.size >= 8 ? rootBuf.readUInt32LE(mohd.start + 4) : 0;
+    const stride = mohdGroups > 0 && mohdGroups <= totalGfid ? mohdGroups : totalGfid;
+    const lodStart = Math.max(0, wmoLod) * stride;
+    const lodEnd = Math.min(totalGfid, lodStart + stride);
+    for (let i = lodStart; i < lodEnd; i++) {
       const fid = rootBuf.readUInt32LE(gfid.start + i * 4);
       if (fid > 0) groupFids.push(fid);
     }

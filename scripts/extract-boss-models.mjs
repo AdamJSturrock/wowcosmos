@@ -686,7 +686,7 @@ export const SHOWCASE_SPECS = [
   { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 125059, heightOverride: 280, textureVariations: [125065, 125061, 0, 0], lighting: 'gold', backdrop: 'dark-portal' },
   { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', m2FileDataId: 1694137, textureVariations: [], lighting: 'void', backdrop: 'tempest-keep' },
   { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, heightOverride: 160, textureVariations: [], skipSubmeshes: [0], lighting: 'fel', backdrop: 'twisting-nether' },
-  { slug: 'dalaran', aliases: ['dalaran-floating-city'], name: 'Dalaran (Violet Spire)', category: 'monument', m2FileDataId: 793026, textureVariations: [], lighting: 'void', backdrop: 'dalaran' },
+  { slug: 'dalaran', aliases: ['dalaran-floating-city'], name: 'Dalaran (Violet Spire)', category: 'monument', wmoFileDataId: 1543594, lighting: 'void', backdrop: 'dalaran' }, // world/wmo/brokenisles/kirintor/7kt_kirintor_tower01_complete.wmo
   { slug: 'dark-portal', aliases: ['the-dark-portal'], name: 'The Dark Portal', category: 'monument', m2FileDataId: 7476464, heightOverride: 65, textureVariations: [], lighting: 'fel', backdrop: 'dark-portal' },
 
   // -------------------------------------------------------------------------
@@ -1937,16 +1937,30 @@ function verifyGlbMeshQuality(buf) {
 }
 
 async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
-  console.log(`\n[showcase] Extracting ${SHOWCASE_SPECS.length} showcase heroes, weapons, mounts, world bosses, starships & monuments...`);
+  const slugFilter = opts.showcaseSlugs && opts.showcaseSlugs.size > 0 ? opts.showcaseSlugs : null;
+  console.log(
+    slugFilter
+      ? `\n[showcase] Extracting ${slugFilter.size} targeted showcase slug(s): ${[...slugFilter].join(', ')}...`
+      : `\n[showcase] Extracting ${SHOWCASE_SPECS.length} showcase heroes, weapons, mounts, world bosses, starships & monuments...`,
+  );
   const showcaseEntries = {};
   const aliasMap = {};
   const toUpload = [];
   const failures = [];
   const qualityWarnings = [];
 
-  // Load DB2 tables if any showcase entry resolves full humanoid/equipment metadata via CDI
+  if (slugFilter) {
+    const existingMod = await import(new URL('../src/showcase-3d-manifest.js', import.meta.url));
+    Object.assign(showcaseEntries, structuredClone(existingMod.showcase3DManifest || {}));
+  }
+
+  const activeSpecs = slugFilter
+    ? SHOWCASE_SPECS.filter((s) => slugFilter.has(s.slug.toLowerCase()))
+    : SHOWCASE_SPECS;
+
+  // Load DB2 tables if any active showcase entry resolves full humanoid/equipment metadata via CDI
   let db2Idx = null;
-  if (SHOWCASE_SPECS.some((s) => s.useDb2Cdi)) {
+  if (activeSpecs.some((s) => s.useDb2Cdi || (!s.wmoFileDataId && !s.bossIdAlias && !s.showcaseSlugAlias))) {
     console.log(`[showcase] Loading DB2 tables from ${DB2_DIR} for humanoid showcase heroes...`);
     const db2 = await loadDB2Tables();
     db2Idx = buildDb2Indexes(db2);
@@ -1962,7 +1976,7 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
   const directSpecs = [];
   const slugAliasSpecs = [];
 
-  for (const spec of SHOWCASE_SPECS) {
+  for (const spec of activeSpecs) {
     if (spec.bossIdAlias) {
       const bossEntry = manifestEntries[String(spec.bossIdAlias)];
       if (bossEntry) {
@@ -2217,6 +2231,7 @@ function parseArgs(argv) {
   const opts = {
     mode: 'flagships', // 'flagships' | 'raids' | 'dungeons' | 'all' | 'showcase' | 'custom'
     bossIds: null,
+    showcaseSlugs: null,
     outDir: '/tmp/wow-boss-glbs',
     bucket: 'wowcosmos-models',
     baseUrl: 'https://models.wowcosmos.com',
@@ -2238,6 +2253,9 @@ function parseArgs(argv) {
     } else if (a === '--bosses' && argv[i + 1]) {
       opts.mode = 'custom';
       opts.bossIds = argv[++i].split(',').map((s) => Number(s.trim())).filter(Number.isFinite);
+    } else if (a === '--slugs' && argv[i + 1]) {
+      opts.mode = 'showcase';
+      opts.showcaseSlugs = new Set(argv[++i].split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
     } else if (a === '--out' && argv[i + 1]) {
       opts.outDir = argv[++i];
     } else if (a === '--bucket' && argv[i + 1]) {
