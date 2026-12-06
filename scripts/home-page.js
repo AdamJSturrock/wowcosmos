@@ -17,6 +17,7 @@ import {
   libraryPath,
   merchandisePath,
   modelsPath,
+  playPath,
   storeDigitalPath,
   storePath,
   tourPath,
@@ -160,6 +161,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const locAddon = localizePath(addonPath, locale);
   const locTours = localizePath(toursPath, locale);
   const locModels = localizePath(modelsPath, locale);
+  const locPlay = localizePath(playPath, locale);
   const locLibrary = localizePath(libraryPath, locale);
   const locVideos = localizePath(videosPath, locale);
   const locStore = localizePath(storePath, locale);
@@ -330,6 +332,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image" content="${escape(ogImage)}">
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
+  <script>if(location.search&&new URLSearchParams(location.search).has('sv')){location.replace(${JSON.stringify(locAtlas)}+location.search+'#retail/world');}</script>
   <link rel="stylesheet" href="/src/home.css">
   <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/site-nav.css">
@@ -559,8 +562,44 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </header>
 
         <div class="spotlight-stack">
-          <!-- Feature 1: Dungeons, Raids & 3D Boss Viewer (Visual Left, Copy Right) -->
+          <!-- Feature 1: WoWGuesser & 360° Azeroth Street View (Visual Left, Copy Right) -->
           <article class="spotlight-row reveal-item">
+            <div class="spotlight-visual">
+              <div class="visual-frame">
+                <div class="visual-frame-art">
+                  <img src="/src/home-feature-wowguesser.webp" alt="${escape(tr('Stormwind City gates framed through a celestial brass astrolabe with glowing Warcraft cartography pins', locale))}" width="1280" height="720" loading="lazy" decoding="async">
+                </div>
+                <div class="achievement-hud">
+                  <div class="achievement-toast-card">
+                    <div class="achievement-shield" aria-hidden="true">360°</div>
+                    <div class="achievement-toast-copy">
+                      <small>${escape(tr('WoWGuesser & Street View', locale))}</small>
+                      <strong>${escape(tr('Daily Azeroth Challenge · 5 Rounds', locale))}</strong>
+                      <span>${escape(tr('Normal, Heroic & Mythic modes · 0.01-pt yard precision · Lore Rivals', locale))}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="spotlight-copy">
+              <p class="spotlight-tag">${escape(tr('360° Geography Game & Street View', locale))}</p>
+              <h3>${escape(tr('Play WoWGuesser & Drop Into 360° Azeroth Street View', locale))}</h3>
+              <p>${escape(tr('Step inside full 360° Warcraft panoramas built from real Blizzard terrain across Eastern Kingdoms, Kalimdor, Northrend, Outland, Pandaria, and beyond. Pinpoint exact locations on interactive zoomable continent charts, duel Brann, Chromie, Khadgar, and Harrison Jones, or drag the Wayfarer Pegman anywhere on the Interactive Atlas to explore at ground level.', locale))}</p>
+              <ul class="spotlight-highlights">
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Daily global 5-round challenges, Endless Continent Streaks, and instant shareable friend-challenge links.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Zoomable continent maps with Normal labels, Heroic terrain-only, and Mythic bare-outline difficulty tiers.', locale))}</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Drag-and-drop Street View Pegman and 3D elevation relief directly inside the Interactive Atlas.', locale))}</span></li>
+              </ul>
+              <div class="spotlight-actions">
+                <a class="btn-primary" href="${escape(locPlay)}">${escape(tr('Play WoWGuesser', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(`${locAtlas}?sv=ek-stormwind-gates#retail/world`)}">${escape(tr('Try 360° Street View', locale))}</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Feature 2: Dungeons, Raids & 3D Boss Viewer (Copy Left, Visual Right) -->
+          <article class="spotlight-row spotlight-row--reverse reveal-item">
             <div class="spotlight-visual">
               <div class="visual-frame">
                 <div class="visual-frame-art">
@@ -596,8 +635,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             </div>
           </article>
 
-          <!-- Feature 2: Hidden Starships & Achievements (Copy Left, Visual Right) -->
-          <article class="spotlight-row spotlight-row--reverse reveal-item">
+          <!-- Feature 3: Hidden Starships & Achievements (Visual Left, Copy Right) -->
+          <article class="spotlight-row reveal-item">
             <div class="spotlight-visual">
               <div class="visual-frame">
                 <div class="visual-frame-art">
@@ -807,6 +846,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <div class="home-footer-inner">
       <nav aria-label="${escape(tr('Site information', locale))}">
         <a href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
+        <a href="${escape(locPlay)}">${escape(tr('WoWGuesser', locale))}</a>
         <a href="${escape(locTours)}">${escape(tr('Audio Tours', locale))}</a>
         <a href="${escape(locModels)}">${escape(tr('3D Models', locale))}</a>
         <a href="${escape(locAddon)}">${escape(tr('WoW Addon', locale))}</a>

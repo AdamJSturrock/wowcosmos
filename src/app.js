@@ -52,7 +52,7 @@ import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, resolve
 import { activeInstanceChart, hubVisibleMembers, instanceById, instanceFloorFor, instanceHubById } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
-import { STREETVIEW_REGIONS, loadStreetViewCatalog } from './streetview-data.js';
+import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog } from './streetview-data.js';
 import { createStreetViewCoverageLayer } from './streetview-coverage.js';
 import { createPegmanController, createWayfarerPegmanSvg } from './streetview-pegman.js';
 import { createStreetViewViewer } from './streetview-viewer.js';
@@ -3546,7 +3546,11 @@ laterEras.addEventListener('click', () => moveTimeline(1));
 const earthControlsHost = document.querySelector('#earth-controls-host');
 const earthControlsStatus = document.querySelector('#earth-controls-status');
 const streetViewDialog = document.querySelector('#streetview-dialog');
-let streetViewCatalog = { nodes: [], roads: [], nodeById: new Map() };
+let streetViewCatalog = {
+  nodes: FALLBACK_STREETVIEW_CATALOG,
+  roads: deriveStreetViewRoads(FALLBACK_STREETVIEW_CATALOG),
+  nodeById: new Map(FALLBACK_STREETVIEW_CATALOG.map(n => [n.id, n])),
+};
 let streetViewCatalogPromise = null;
 function ensureStreetViewCatalog() {
   if (!streetViewCatalogPromise) {
@@ -3690,10 +3694,17 @@ if (typeof requestIdleCallback === 'function') {
 {
   const initialSvId = new URLSearchParams(location.search).get('sv');
   if (initialSvId) {
-    ensureStreetViewCatalog().then(cat => {
-      const node = cat.nodeById?.get(initialSvId) || cat.nodes.find(n => n.id === initialSvId || n.cascPanoId === initialSvId);
-      if (node) streetViewViewer.open(node);
-    });
+    const findSvNode = cat => cat.nodeById?.get(initialSvId) || cat.nodes.find(n => n.id === initialSvId || n.cascPanoId === initialSvId);
+    const immediateNode = findSvNode(streetViewCatalog);
+    if (immediateNode) {
+      streetViewViewer.open(immediateNode);
+      ensureStreetViewCatalog();
+    } else {
+      ensureStreetViewCatalog().then(cat => {
+        const node = findSvNode(cat);
+        if (node) streetViewViewer.open(node);
+      });
+    }
   }
 }
 

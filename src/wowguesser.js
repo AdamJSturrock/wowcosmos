@@ -1,4 +1,4 @@
-import { loadStreetViewCatalog, buildProceduralPanoramaCanvas } from './streetview-data.js';
+import { FALLBACK_STREETVIEW_CATALOG, loadStreetViewCatalog, buildProceduralPanoramaCanvas } from './streetview-data.js';
 import { createStandalonePanoStage } from './streetview-viewer.js';
 import { retailRegions, retailWorldImage, retailZones } from './retail-maps.js';
 import {
@@ -320,6 +320,7 @@ function normalizeNode(raw, index) {
     lore: raw.loreSnippet || raw.lore || raw.description || raw.snippet || raw.summary || raw.caption
       || `An iconic vantage across ${matchedZone?.name || continent.name}.`,
     panorama: raw.panorama || raw.panoUrl || raw.equirectUrl || raw.assets?.full || raw.assets?.mid || raw.imageUrl || raw.image || raw.src || '',
+    hasLivePano: Boolean(raw.hasLivePano),
     kind: raw.kind || raw.category || matchedZone?.kind || 'vista',
     isCapital: Boolean(
       raw.isCapital
@@ -526,12 +527,44 @@ function buildMythicCanvas(regionId, img) {
 
 // ── Interactive Map Canvas Engine (Guess, Reveal, Summary) ─────────────────
 
+function findZoneAtMapPos(regionId, mapPos) {
+  if (!mapPos) return null;
+  const zones = zonesByRegion.get(regionId) || [];
+  let best = null;
+  let bestArea = Infinity;
+  for (const z of zones) {
+    if (!z.bounds || z.bounds.length !== 4) continue;
+    const [l, t, r, b] = z.bounds;
+    if (mapPos[0] >= l && mapPos[0] <= r && mapPos[1] >= t && mapPos[1] <= b) {
+      const area = (r - l) * (b - t);
+      if (area < bestArea) {
+        bestArea = area;
+        best = z;
+      }
+    }
+  }
+  if (best) return best;
+  // Nearest zone anchor fallback within modest radius
+  let nearest = null;
+  let nearestDist = 0.085;
+  for (const z of zones) {
+    if (!z.anchor) continue;
+    const d = Math.hypot(mapPos[0] - z.anchor[0], mapPos[1] - z.anchor[1]);
+    if (d < nearestDist) {
+      nearestDist = d;
+      nearest = z;
+    }
+  }
+  return nearest;
+}
+
 class InteractiveMapCanvas {
-  constructor(canvas, { interactive = true, onPinPlaced = null } = {}) {
+  constructor(canvas, { interactive = true, onPinPlaced = null, onHoverZone = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.interactive = interactive;
     this.onPinPlaced = onPinPlaced;
+    this.onHoverZone = onHoverZone;
 
     this.regionId = 'eastern-kingdoms';
     this.isWorldOverview = false;
@@ -565,6 +598,9 @@ class InteractiveMapCanvas {
     if (typeof ResizeObserver !== 'undefined') {
       this._ro = new ResizeObserver(() => this.resize());
       this._ro.observe(this.canvas);
+      if (this.canvas.parentElement) {
+        this._ro.observe(this.canvas.parentElement);
+      }
     }
 
     if (!this.interactive) return;
@@ -574,7 +610,7 @@ class InteractiveMapCanvas {
       const rect = this.canvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
-      const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+      const factor = e.deltaY < 0 ? 1.22 : 1 / 1.22;
       this.zoomAt(px, py, factor);
     }, { passive: false });
 
@@ -593,7 +629,15 @@ class InteractiveMapCanvas {
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
-      if (!this.pointers.has(e.pointerId)) return;
+      if (!this.pointers.has(e.pointerId)) {
+        if (this.onHoverZone && !this.isWorldOverview && this.difficulty.showLabels) {
+          const rect = this.canvas.getBoundingClientRect();
+          const uv = this.screenToMap(e.clientX - rect.left, e.clientY - rect.top);
+          const hovered = uv ? findZoneAtMapPos(this.regionId, uv) : null;
+          this.onHoverZone(hovered);
+        }
+        return;
+      }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if (this.pointers.size === 2) {
@@ -602,7 +646,7 @@ class InteractiveMapCanvas {
         const rect = this.canvas.getBoundingClientRect();
         const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
         const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
-        const targetZoom = clamp(this.pinchStartZoom * (dist / this.pinchStartDist), 1, 5.5);
+        const targetZoom = clamp(this.pinchStartZoom * (dist / this.pinchStartDist), 1, 7.5);
         this.zoomAt(midX, midY, targetZoom / this.zoom);
         return;
       }
@@ -618,6 +662,10 @@ class InteractiveMapCanvas {
           this.render();
         }
       }
+    });
+
+    this.canvas.addEventListener('pointerleave', () => {
+      this.onHoverZone?.(null);
     });
 
     const endPointer = (e) => {
@@ -729,7 +777,7 @@ class InteractiveMapCanvas {
 
   zoomAt(px, py, factor) {
     const prevZoom = this.zoom;
-    const nextZoom = clamp(prevZoom * factor, 1, 5.5);
+    const nextZoom = clamp(prevZoom * factor, 1, 7.5);
     if (Math.abs(nextZoom - prevZoom) < 0.001) return;
     const uv = this.screenToMap(px, py);
     this.zoom = nextZoom;
@@ -828,21 +876,55 @@ class InteractiveMapCanvas {
       ctx.fillRect(ox, oy, drawW, drawH);
     }
 
-    // 2. Normal mode zone labels (only on guessing map when showLabels is true)
+    // 2. Normal mode zone labels with screen-space collision culling (zero overlap)
     if (!this.isWorldOverview && this.difficulty.showLabels && !this.truthPin && this.summaryArcs.length === 0) {
       const zones = zonesByRegion.get(this.regionId) || [];
-      const fontSize = clamp(Math.round(9.5 + this.zoom * 1.1), 9, 13);
+      const fontSize = clamp(Math.round(9.5 + Math.min(this.zoom, 3.5) * 0.9), 9.5, 13);
       ctx.font = `600 ${fontSize}px "DM Sans", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      for (const z of zones) {
+
+      // Prioritize capitals (when zoomed >= 1.2x) and larger regions first
+      const sorted = [...zones].sort((a, b) => {
+        const aCap = a.kind === 'capital' ? 1 : 0;
+        const bCap = b.kind === 'capital' ? 1 : 0;
+        if (this.zoom >= 1.25 && aCap !== bCap) return bCap - aCap;
+        const areaA = a.bounds ? (a.bounds[2] - a.bounds[0]) * (a.bounds[3] - a.bounds[1]) : 0;
+        const areaB = b.bounds ? (b.bounds[2] - b.bounds[0]) * (b.bounds[3] - b.bounds[1]) : 0;
+        return areaB - areaA;
+      });
+
+      const placedBoxes = [];
+      const padX = this.zoom < 1.3 ? 10 : 6;
+      const padY = this.zoom < 1.3 ? 6 : 4;
+      const labelH = fontSize + 4;
+
+      for (const z of sorted) {
         if (!z.anchor) continue;
-        // Hide capitals unless zoomed in to avoid clutter
-        if (z.kind === 'capital' && this.zoom < 1.35) continue;
+        if (z.kind === 'capital' && this.zoom < 1.25) continue;
         const [sx, sy] = this.mapToScreen(z.anchor[0], z.anchor[1]);
-        if (sx < -40 || sx > w + 40 || sy < -20 || sy > h + 20) continue;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(12, 10, 22, 0.88)';
+        if (sx < 14 || sx > w - 14 || sy < 12 || sy > h - 12) continue;
+
+        const textW = ctx.measureText(z.name).width;
+        const box = [
+          sx - textW / 2 - padX,
+          sy - labelH / 2 - padY,
+          sx + textW / 2 + padX,
+          sy + labelH / 2 + padY,
+        ];
+        let collides = false;
+        for (const p of placedBoxes) {
+          if (box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]) {
+            collides = true;
+            break;
+          }
+        }
+        if (collides) continue;
+        placedBoxes.push(box);
+
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(10, 8, 18, 0.92)';
         ctx.strokeText(z.name, sx, sy);
         ctx.fillStyle = z.kind === 'capital' ? '#ffe5b8' : '#eee8f7';
         ctx.fillText(z.name, sx, sy);
@@ -1270,6 +1352,7 @@ function initWoWGuesser() {
     mapPinToggle: qs('[data-map-pin-toggle]'),
     guessMapCanvas: qs('[data-guess-map-canvas]'),
     mapDifficultyHint: qs('[data-map-difficulty-hint]'),
+    mapHoverZone: qs('[data-map-hover-zone]'),
     guessStatus: qs('[data-guess-status]'),
     submitBtn: qs('[data-submit-guess]'),
     submitLabel: qs('[data-submit-label]'),
@@ -1317,9 +1400,12 @@ function initWoWGuesser() {
   };
 
   // State
+  const initialCatalog = (Array.isArray(FALLBACK_STREETVIEW_CATALOG) && FALLBACK_STREETVIEW_CATALOG.length > 0
+    ? FALLBACK_STREETVIEW_CATALOG
+    : FALLBACK_NODES).map(normalizeNode);
   const state = {
     view: 'lobby',
-    catalog: FALLBACK_NODES.map(normalizeNode),
+    catalog: initialCatalog,
     catalogLoaded: false,
     mode: 'classic', // 'classic' | 'daily' | 'streak'
     opponents: 'rivals', // 'rivals' | 'solo'
@@ -1371,6 +1457,15 @@ function initWoWGuesser() {
       state.currentPin = { region: regionId, mapPos };
       sound.pin();
       updateGuessActionState();
+    },
+    onHoverZone: (zone) => {
+      if (!els.mapHoverZone) return;
+      if (zone && (DIFFICULTIES[state.difficulty]?.showLabels ?? true)) {
+        els.mapHoverZone.textContent = zone.name;
+        els.mapHoverZone.hidden = false;
+      } else {
+        els.mapHoverZone.hidden = true;
+      }
     },
   });
 
@@ -1656,7 +1751,8 @@ function initWoWGuesser() {
 
     try {
       if (typeof stage.loadNode === 'function') {
-        await stage.loadNode(node, { initialYawDeg: node.initialYaw });
+        const initPitch = Number.isFinite(Number(node.pitch)) ? Number(node.pitch) : -6;
+        await stage.loadNode(node, { initialYawDeg: node.initialYaw, initialPitchDeg: initPitch });
       } else if (typeof stage.setNode === 'function') {
         await stage.setNode(node, { allowZoom: diff.allowZoom });
       } else if (typeof stage.loadPanorama === 'function') {
@@ -1723,17 +1819,26 @@ function initWoWGuesser() {
 
   function updateGuessActionState() {
     const hasPin = Boolean(state.currentPin);
+    const showLabels = DIFFICULTIES[state.difficulty]?.showLabels ?? true;
+    const pinnedZone = hasPin && showLabels
+      ? findZoneAtMapPos(state.currentPin.region, state.currentPin.mapPos)
+      : null;
     if (els.submitBtn) els.submitBtn.disabled = !hasPin;
     if (els.mobilePinBadge) els.mobilePinBadge.hidden = !hasPin;
     if (els.mobileMapLabel) {
       els.mobileMapLabel.textContent = hasPin
-        ? `Pin on ${getContinentConfig(state.currentPin.region).shortName} · Edit / Submit`
+        ? `Pin: ${pinnedZone ? pinnedZone.name : getContinentConfig(state.currentPin.region).shortName} · Edit / Submit`
         : 'Open Map to Guess';
     }
     if (els.guessStatus) {
-      els.guessStatus.textContent = hasPin
-        ? `Pin placed on ${getContinentConfig(state.currentPin.region).name}`
-        : 'Click anywhere on the map to drop your pin';
+      if (hasPin) {
+        const regionLabel = getContinentConfig(state.currentPin.region).shortName;
+        els.guessStatus.textContent = pinnedZone
+          ? `Pin: ${pinnedZone.name} · ${regionLabel}`
+          : `Pin placed on ${getContinentConfig(state.currentPin.region).name}`;
+      } else {
+        els.guessStatus.textContent = 'Click anywhere on the map to drop your pin';
+      }
     }
   }
 
@@ -1797,7 +1902,34 @@ function initWoWGuesser() {
 
   // ── Match Lifecycle ──────────────────────────────────────────────────────
 
-  function startMatch({ challengeOverride = null } = {}) {
+  function getPlayableCatalogForPool(poolId) {
+    const liveNodes = state.catalog.filter(n => n.hasLivePano);
+    if (!liveNodes.length) return state.catalog;
+    const poolDef = REGION_POOLS[poolId] || REGION_POOLS.all;
+    if (Array.isArray(poolDef.regions) && poolDef.regions.length > 0) {
+      const regionSet = new Set(poolDef.regions);
+      const liveInPool = liveNodes.filter(n => regionSet.has(n.region));
+      if (liveInPool.length >= 1) return liveInPool;
+      return state.catalog;
+    }
+    if (poolDef.onlyCapitalsOrLandmarks) {
+      const liveCap = liveNodes.filter(n => n.isCapital || n.kind === 'capital' || n.kind === 'landmark');
+      if (liveCap.length >= 3) return liveCap;
+    }
+    return liveNodes;
+  }
+
+  let catalogReadyPromise = Promise.resolve();
+
+  async function startMatch({ challengeOverride = null } = {}) {
+    // Only wait briefly if live R2 manifest hasn't settled yet; local catalog already has all 24 live CASC URLs
+    if (!state.catalogLoaded) {
+      await Promise.race([
+        catalogReadyPromise.catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 350)),
+      ]);
+    }
+
     if (challengeOverride) {
       state.mode = 'classic';
       state.difficulty = challengeOverride.difficulty;
@@ -1814,8 +1946,11 @@ function initWoWGuesser() {
       state.dailyNum = null;
     }
 
-    const roundCount = state.mode === 'streak' ? Math.max(15, state.catalog.length) : 5;
-    state.matchNodes = selectMatchNodes(state.catalog, {
+    const playableCatalog = getPlayableCatalogForPool(state.pool);
+    const roundCount = state.mode === 'streak'
+      ? Math.max(15, playableCatalog.length)
+      : Math.min(5, Math.max(1, playableCatalog.length));
+    state.matchNodes = selectMatchNodes(playableCatalog, {
       seed: state.matchSeed,
       count: roundCount,
       pool: state.pool,
@@ -1832,7 +1967,8 @@ function initWoWGuesser() {
   async function startRound(index) {
     // For Endless Streak, generate extra nodes if player survives past initial pool
     if (state.mode === 'streak' && index >= state.matchNodes.length) {
-      const extra = selectMatchNodes(state.catalog, {
+      const playableCatalog = getPlayableCatalogForPool(state.pool);
+      const extra = selectMatchNodes(playableCatalog, {
         seed: hashSeed(`${state.matchSeed}:ext:${index}`),
         count: 10,
         pool: state.pool,
@@ -2022,9 +2158,11 @@ function initWoWGuesser() {
     if (els.revealLore) els.revealLore.textContent = node.lore;
 
     if (els.revealSvLink) {
-      const svUrl = new URL('/', origin);
+      const localeMatch = window.location.pathname.match(/^\/(fr|es|de|it)(?:\/|$)/i);
+      const atlasBase = localeMatch ? `/${localeMatch[1].toLowerCase()}/atlas/` : '/atlas/';
+      const svUrl = new URL(atlasBase, origin);
       svUrl.searchParams.set('sv', node.id);
-      els.revealSvLink.href = `${svUrl.pathname}${svUrl.search}`;
+      els.revealSvLink.href = `${svUrl.pathname}${svUrl.search}#retail/world`;
     }
 
     if (els.nextRoundLabel) {
@@ -2500,6 +2638,12 @@ function initWoWGuesser() {
       setTimeout(() => guessMap.resize(), 230);
     });
 
+    els.mapPanel?.addEventListener('transitionend', (e) => {
+      if (e.target === els.mapPanel && (e.propertyName === 'inline-size' || e.propertyName === 'block-size' || e.propertyName === 'width' || e.propertyName === 'height' || e.propertyName === 'transform')) {
+        guessMap.resize();
+      }
+    });
+
     // Mobile bottom sheet controls
     els.mobileMapOpen?.addEventListener('click', () => setMobileSheetOpen(true));
     els.mobileMapClose?.addEventListener('click', () => setMobileSheetOpen(false));
@@ -2619,8 +2763,12 @@ function initWoWGuesser() {
     }
 
     if (els.catalogPill) {
-      const regionsCount = new Set(state.catalog.map(n => n.region)).size;
-      els.catalogPill.textContent = `${state.catalog.length} Panoramas · ${regionsCount} Continents`;
+      const liveNodes = state.catalog.filter(n => n.hasLivePano);
+      const sourceList = liveNodes.length > 0 ? liveNodes : state.catalog;
+      const regionsCount = new Set(sourceList.map(n => n.region)).size;
+      els.catalogPill.textContent = liveNodes.length > 0
+        ? `${liveNodes.length} Live 360° Panoramas · ${regionsCount} Continents`
+        : `${state.catalog.length} Panoramas · ${regionsCount} Continents`;
     }
   }
 
@@ -2632,7 +2780,7 @@ function initWoWGuesser() {
   checkIncomingChallenge();
   setupGyroCapability();
   bindEvents();
-  bootCatalog();
+  catalogReadyPromise = bootCatalog();
 }
 
 if (typeof document !== 'undefined') {

@@ -849,6 +849,12 @@
   cursor: grab;
 }
 
+.play-pano-host > canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
 .play-pano-host:active {
   cursor: grabbing;
 }
@@ -1127,23 +1133,24 @@
   inset-inline-end: calc(16px + env(safe-area-inset-right));
   z-index: 20;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  inline-size: 360px;
-  block-size: 255px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inline-size: 404px;
+  block-size: 296px;
   border: 1px solid var(--wg-edge);
-  border-radius: 12px;
-  background: rgb(24 21 36 / 0.94);
-  box-shadow: 0 22px 54px -10px rgb(2 2 10 / 0.88), inset 0 1px rgb(255 255 255 / 0.12);
+  border-radius: 14px;
+  background: rgb(22 19 34 / 0.96);
+  box-shadow: 0 22px 54px -10px rgb(2 2 10 / 0.9), inset 0 1px rgb(255 255 255 / 0.14);
   overflow: hidden;
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
   transition: inline-size 220ms cubic-bezier(0.22, 1, 0.36, 1), block-size 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease;
 }
 
 .play-map-panel:hover,
 .play-map-panel:focus-within,
 .play-map-panel[data-pinned="true"] {
-  inline-size: min(640px, calc(100vw - 32px));
-  block-size: min(460px, calc(100dvh - 130px));
+  inline-size: min(680px, calc(100vw - 32px));
+  block-size: min(510px, calc(100dvh - 118px));
   border-color: var(--wg-focus);
 }
 
@@ -1152,29 +1159,34 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 7px 9px;
   border-block-end: 1px solid var(--wg-edge-soft);
-  background: rgb(16 14 28 / 0.88);
+  background: rgb(15 13 26 / 0.92);
 }
 
 .play-continent-pills {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 5px;
+  min-inline-size: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: var(--wg-edge) transparent;
   padding-block-end: 2px;
-  min-inline-size: 0;
 }
 
 .play-continent-pill {
   flex: none;
   min-block-size: 28px;
-  padding: 4px 9px;
+  padding: 4px 10px;
   border: 1px solid var(--wg-edge-soft);
   border-radius: 999px;
-  background: rgb(35 32 51 / 0.72);
+  background: rgb(35 32 51 / 0.78);
   color: var(--wg-muted);
   font: 600 11.5px/1 var(--wg-font-body);
   white-space: nowrap;
@@ -1191,6 +1203,7 @@
   border-color: var(--wg-focus);
   background: var(--wg-violet);
   color: var(--wg-violet-text);
+  box-shadow: 0 0 12px rgb(201 166 255 / 0.25);
 }
 
 .play-map-tools {
@@ -1204,11 +1217,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 28px;
-  min-block-size: 28px;
+  min-inline-size: 30px;
+  min-block-size: 30px;
   padding: 0 6px;
   border: 1px solid var(--wg-edge-soft);
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--wg-raised);
   color: var(--wg-text);
   font: 700 13px/1 var(--wg-font-body);
@@ -1229,8 +1242,11 @@
 
 .play-map-viewport {
   position: relative;
+  min-inline-size: 0;
   min-block-size: 0;
-  background: #0d0b17;
+  inline-size: 100%;
+  block-size: 100%;
+  background: #0c0a15;
   overflow: hidden;
 }
 
@@ -1246,10 +1262,10 @@
   position: absolute;
   inset-block-start: 8px;
   inset-inline-start: 8px;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border: 1px solid rgb(239 201 142 / 0.5);
   border-radius: 999px;
-  background: rgb(16 14 28 / 0.85);
+  background: rgb(16 14 28 / 0.88);
   color: var(--wg-gold-bright);
   font-size: 10.5px;
   font-weight: 700;
@@ -1258,17 +1274,78 @@
   pointer-events: none;
 }
 
+.play-map-hover-chip {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  max-inline-size: calc(100% - 120px);
+  padding: 4px 10px;
+  border: 1px solid var(--wg-edge-soft);
+  border-radius: 999px;
+  background: rgb(14 12 24 / 0.88);
+  color: var(--wg-text);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.play-map-zoom-stack {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.play-map-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 34px;
+  block-size: 34px;
+  padding: 0;
+  border: 1px solid rgb(201 166 255 / 0.34);
+  border-radius: 8px;
+  background: rgb(18 15 30 / 0.9);
+  color: var(--wg-text);
+  font: 700 17px/1 var(--wg-font-body);
+  box-shadow: 0 6px 16px rgb(2 2 10 / 0.65);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.play-map-zoom-btn:hover {
+  border-color: var(--wg-focus);
+  background: rgb(42 36 66 / 0.96);
+  color: #ffffff;
+}
+
+.play-map-zoom-btn:active {
+  transform: scale(0.95);
+}
+
 .play-map-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding: 8px 10px;
   border-block-start: 1px solid var(--wg-edge-soft);
-  background: rgb(16 14 28 / 0.92);
+  background: rgb(15 13 26 / 0.94);
 }
 
 .play-guess-status {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   color: var(--wg-muted);
   font-size: 12px;
   white-space: nowrap;
@@ -1997,10 +2074,18 @@
 @media (max-width: 780px) {
   .play-hud {
     inset-inline: 10px 10px;
+    align-items: center;
     gap: 6px;
   }
 
+  .play-hud-group {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
   .play-hud-meta,
+  .play-hud-badge,
+  .play-hud-label,
   .play-pano-hint,
   .play-kbd,
   .play-map-pin-btn {
@@ -2008,7 +2093,7 @@
   }
 
   .play-compass {
-    inset-block-start: calc(62px + env(safe-area-inset-top));
+    inset-block-start: calc(64px + env(safe-area-inset-top));
   }
 
   .play-compass-window {
@@ -2019,7 +2104,7 @@
   .play-hud-pill {
     min-block-size: 38px;
     padding: 4px 10px;
-    gap: 6px;
+    gap: 5px;
   }
 
   .play-hud-pill strong {
@@ -2027,8 +2112,8 @@
   }
 
   .play-icon-btn {
-    min-inline-size: 44px;
-    min-block-size: 44px;
+    min-inline-size: 40px;
+    min-block-size: 40px;
   }
 
   /* Mobile Floating Map Pill */
@@ -2074,18 +2159,19 @@
     display: block;
   }
 
-  /* 82%-height Mobile Bottom Sheet */
+  /* 84%-height Mobile Bottom Sheet */
   .play-map-panel {
     position: fixed;
     inset: auto 0 0 0;
     z-index: 26;
     inline-size: 100% !important;
-    block-size: 82dvh !important;
-    max-block-size: 82dvh;
+    block-size: 84dvh !important;
+    max-block-size: 84dvh;
     border-radius: 18px 18px 0 0;
     border-inline: 0;
     border-block-end: 0;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     transform: translateY(105%);
     pointer-events: none;
     transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2094,7 +2180,7 @@
   .play-map-panel:hover,
   .play-map-panel:focus-within {
     inline-size: 100% !important;
-    block-size: 82dvh !important;
+    block-size: 84dvh !important;
   }
 
   .play-map-panel[data-mobile-open="true"] {
@@ -2105,6 +2191,7 @@
   .play-map-mobile-head {
     display: grid;
     gap: 4px;
+    min-inline-size: 0;
     padding: 8px 14px 6px;
     background: rgb(16 14 28 / 0.96);
     border-block-end: 1px solid var(--wg-edge-soft);
@@ -2131,9 +2218,9 @@
   }
 
   .play-continent-pill {
-    min-block-size: 36px;
-    padding: 6px 12px;
-    font-size: 12.5px;
+    min-block-size: 38px;
+    padding: 6px 13px;
+    font-size: 13px;
   }
 
   .play-mini-btn {
@@ -2141,13 +2228,33 @@
     min-block-size: 38px;
   }
 
+  .play-map-zoom-stack {
+    inset-block-end: 12px;
+    inset-inline-end: 12px;
+    gap: 8px;
+  }
+
+  .play-map-zoom-btn {
+    inline-size: 44px;
+    block-size: 44px;
+    font-size: 20px;
+    border-radius: 10px;
+  }
+
   .play-map-footer {
     flex-direction: column;
     align-items: stretch;
-    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    gap: 8px;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .play-guess-status {
+    text-align: center;
+    font-size: 12.5px;
   }
 
   .play-submit-btn {
+    inline-size: 100%;
     min-block-size: 48px;
     font-size: 15px;
   }

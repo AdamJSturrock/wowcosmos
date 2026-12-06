@@ -549,6 +549,20 @@ const TERRAIN_FS = `
   uniform float uNormalStrength;
   uniform float uTiltFactor;
   uniform vec3 uSkyColor;
+  uniform sampler2D uRegionalMap;
+  uniform sampler2D uLocalMap;
+  uniform sampler2D uUpperMap;
+  uniform sampler2D uNativeMap;
+  uniform sampler2D uCityMap;
+  uniform vec4 uRegionalRect;
+  uniform vec4 uLocalRect;
+  uniform vec4 uUpperRect;
+  uniform vec4 uNativeRect;
+  uniform vec4 uCityRect;
+  uniform vec3 uLayers;
+  uniform vec3 uTrimmed;
+  uniform float uNativeMix;
+  uniform float uCityMix;
 
   varying vec2 vAtlasUv;
   varying vec2 vDemUv;
@@ -557,6 +571,27 @@ const TERRAIN_FS = `
   varying vec3 vNormalView;
   varying float vViewDepth;
   varying float vHorizon;
+
+  // Zone / region artwork inlays, mirroring the flat globe shader so zone maps show in 3D.
+  vec3 inlayArt(vec3 base, sampler2D map, vec4 rect, vec2 uv, float blend, float mask) {
+    if (blend <= 0.0) return base;
+    vec2 point = (uv - rect.xy) / max(rect.zw, vec2(0.0001));
+    vec2 border = min(point, 1.0 - point);
+    if (min(border.x, border.y) < 0.0) return base;
+    vec4 artwork = texture2D(map, point);
+    float edge = mix(smoothstep(0.01, 0.15, min(border.x, border.y)), 1.0, mask);
+    return mix(base, artwork.rgb, blend * edge * artwork.a);
+  }
+
+  vec3 wrappedInlay(vec3 base, sampler2D map, vec4 rect, vec2 uv, float mixAmount) {
+    if (mixAmount <= 0.0) return base;
+    float localX = uv.x + floor(rect.x + rect.z * 0.5 - uv.x + 0.5);
+    vec2 point = (vec2(localX, uv.y) - rect.xy) / max(rect.zw, vec2(0.0001));
+    vec2 border = min(point, 1.0 - point);
+    if (min(border.x, border.y) < 0.0) return base;
+    vec4 detail = texture2D(map, point);
+    return base * (1.0 - detail.a * mixAmount) + detail.rgb * mixAmount;
+  }
 
   float readHeight(vec2 uv) {
     vec2 rg = texture2D(uDemMap, clamp(uv, 0.0, 1.0)).rg;
@@ -568,6 +603,11 @@ const TERRAIN_FS = `
 
     vec4 baseSample = texture2D(uColorMap, vAtlasUv);
     vec3 art = baseSample.rgb;
+    art = inlayArt(art, uRegionalMap, uRegionalRect, vAtlasUv, uLayers.x, uTrimmed.x);
+    art = inlayArt(art, uLocalMap, uLocalRect, vAtlasUv, uLayers.y, uTrimmed.y);
+    art = inlayArt(art, uUpperMap, uUpperRect, vAtlasUv, uLayers.z, uTrimmed.z);
+    art = wrappedInlay(art, uNativeMap, uNativeRect, vAtlasUv, uNativeMix);
+    art = wrappedInlay(art, uCityMap, uCityRect, vAtlasUv, uCityMix);
 
     float h = vDemMask > 0.001 ? readHeight(vDemUv) * vDemMask : vHeight;
 
@@ -732,6 +772,9 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     'uYaw', 'uPitch', 'uBearingTrig', 'uTiltTrig',
     'uPerspK', 'uElevationScale', 'uDemTexel',
     'uSunDirection', 'uNormalStrength', 'uTiltFactor', 'uSkyColor',
+    'uRegionalMap', 'uLocalMap', 'uUpperMap', 'uNativeMap', 'uCityMap',
+    'uRegionalRect', 'uLocalRect', 'uUpperRect', 'uNativeRect', 'uCityRect',
+    'uLayers', 'uTrimmed', 'uNativeMix', 'uCityMix',
   ].map(name => [name, gl.getUniformLocation(program, name)]));
 
   const { vertices, indices } = buildGridGeometry(cols, rows);
@@ -916,6 +959,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       skyColor = [0.27, 0.45, 0.62],
       clearColor = false,
       pixelRatio,
+      overlays = null,
     } = options;
 
     if (colorImage) {
@@ -1022,6 +1066,25 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform1f(u.uNormalStrength, normalStrength);
     gl.uniform1f(u.uTiltFactor, safeTilt / MAX_TILT_RAD);
     gl.uniform3fv(u.uSkyColor, skyColor);
+
+    // Overlay samplers reuse the caller's texture units 1-5 (regional, local, upper, native, city),
+    // which sphere-surface.js has already populated; no rebinding is needed here.
+    const ov = overlays || {};
+    const rects = ov.rects || [];
+    gl.uniform1i(u.uRegionalMap, 1);
+    gl.uniform1i(u.uLocalMap, 2);
+    gl.uniform1i(u.uUpperMap, 3);
+    gl.uniform1i(u.uNativeMap, 4);
+    gl.uniform1i(u.uCityMap, 5);
+    gl.uniform4f(u.uRegionalRect, ...(rects[0] || [0, 0, 1, 1]));
+    gl.uniform4f(u.uLocalRect, ...(rects[1] || [0, 0, 1, 1]));
+    gl.uniform4f(u.uUpperRect, ...(rects[2] || [0, 0, 1, 1]));
+    gl.uniform4f(u.uNativeRect, ...(ov.nativeRect || [0, 0, 1, 1]));
+    gl.uniform4f(u.uCityRect, ...(ov.cityRect || [0, 0, 1, 1]));
+    gl.uniform3f(u.uLayers, ...(ov.layers || [0, 0, 0]));
+    gl.uniform3f(u.uTrimmed, ...(ov.trimmed || [0, 0, 0]));
+    gl.uniform1f(u.uNativeMix, ov.nativeMix || 0);
+    gl.uniform1f(u.uCityMix, ov.cityMix || 0);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.enableVertexAttribArray(aGrid);

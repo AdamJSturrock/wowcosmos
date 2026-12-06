@@ -319,6 +319,9 @@ export function createStandalonePanoStage(container, {
       scene.add(sphereMesh);
 
       if (container) {
+        renderer.domElement.style.display = 'block';
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
         container.appendChild(renderer.domElement);
         fadeOverlay = document.createElement('div');
         fadeOverlay.className = 'sv-stage-crossfade';
@@ -400,7 +403,7 @@ export function createStandalonePanoStage(container, {
 
   /**
    * Load a Street View node onto the 360° sphere with progressive R2 WebP upgrades
-   * (mid → full) and instant procedural Warcraft vista fallback (zero black screens!).
+   * (mid → full) and automatic procedural Warcraft vista fallback on offline/unbaked nodes.
    */
   async function loadNode(node, { initialYawDeg, initialPitchDeg = 0 } = {}) {
     if (!node || disposed) return;
@@ -414,19 +417,60 @@ export function createStandalonePanoStage(container, {
     velYaw = 0;
     velPitch = 0;
 
+    const midUrl = node.assets?.mid || node.panorama;
+    const fullUrl = node.assets?.full || node.panorama;
+
+    const applyProceduralFallback = () => {
+      if (disposed || seq !== loadSeq) return;
+      const fallbackCanvas = buildProceduralPanoramaCanvas(node, 2048, 1024);
+      if (disposed || seq !== loadSeq) return;
+      const procTexture = new THREE.CanvasTexture(fallbackCanvas);
+      swapTexture(procTexture);
+      applyCameraLook();
+      renderer?.render(scene, camera);
+    };
+
+    // For live Blizzard CASC-backed panoramas, load the real R2 WebP first (skip flashing procedural trees)
+    if (node.hasLivePano && midUrl) {
+      onLoadStateChange?.({ status: 'loading', node });
+      try {
+        const midTex = await loadImageTexture(midUrl);
+        if (disposed || seq !== loadSeq) {
+          midTex.dispose?.();
+          return;
+        }
+        swapTexture(midTex);
+        applyCameraLook();
+        renderer?.render(scene, camera);
+        onLoadStateChange?.({ status: 'mid', node });
+
+        if (fullUrl && fullUrl !== midUrl) {
+          // Upgrade to 2048px full-resolution WebP in background so loadNode resolves as soon as mid is crisp
+          loadImageTexture(fullUrl).then(fullTex => {
+            if (disposed || seq !== loadSeq) {
+              fullTex.dispose?.();
+              return;
+            }
+            swapTexture(fullTex);
+            applyCameraLook();
+            renderer?.render(scene, camera);
+            onLoadStateChange?.({ status: 'full', node });
+          }).catch(() => {});
+        }
+        return;
+      } catch {
+        applyProceduralFallback();
+        if (!disposed && seq === loadSeq) {
+          onLoadStateChange?.({ status: 'fallback', node });
+        }
+        return;
+      }
+    }
+
+    // Unbaked/offline node: paint biome-accurate procedural vista immediately, then attempt R2 upgrade
     onLoadStateChange?.({ status: 'procedural', node });
+    applyProceduralFallback();
 
-    // Step 1: Immediate biome-accurate procedural vista (guaranteed 0ms non-black screen)
-    const fallbackCanvas = buildProceduralPanoramaCanvas(node, 2048, 1024);
-    if (disposed || seq !== loadSeq) return;
-    const procTexture = new THREE.CanvasTexture(fallbackCanvas);
-    swapTexture(procTexture);
-    applyCameraLook();
-    renderer?.render(scene, camera);
-
-    // Step 2: Progressive R2 mid WebP → full WebP upgrade (silent fallback if not uploaded yet)
-    const midUrl = node.assets?.mid;
-    const fullUrl = node.assets?.full;
     if (midUrl) {
       try {
         const midTex = await loadImageTexture(midUrl);
@@ -435,6 +479,8 @@ export function createStandalonePanoStage(container, {
           return;
         }
         swapTexture(midTex);
+        applyCameraLook();
+        renderer?.render(scene, camera);
         onLoadStateChange?.({ status: 'mid', node });
 
         if (fullUrl && fullUrl !== midUrl) {
@@ -444,6 +490,8 @@ export function createStandalonePanoStage(container, {
             return;
           }
           swapTexture(fullTex);
+          applyCameraLook();
+          renderer?.render(scene, camera);
           onLoadStateChange?.({ status: 'full', node });
         }
       } catch {
@@ -921,6 +969,10 @@ export function createStreetViewViewer({
     dialogEl.querySelector('[data-sv-action="share"]')?.addEventListener('click', () => {
       if (!currentNode || typeof window === 'undefined') return;
       const url = new URL(window.location.href);
+      if (url.pathname === '/' || /^\/(fr|es|de|it)\/?$/.test(url.pathname)) {
+        const prefix = url.pathname.replace(/\/$/, '');
+        url.pathname = `${prefix}/atlas/`;
+      }
       url.searchParams.set('sv', currentNode.id);
       copyToClipboard(url.toString(), `Copied Street View link for ${currentNode.name}`);
     });

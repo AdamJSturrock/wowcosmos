@@ -236,6 +236,7 @@ function createMockGl() {
     uniform1i: () => {},
     uniform1f: () => {},
     uniform2f: () => {},
+    uniform3f: () => {},
     uniform3fv: () => {},
     uniform4f: () => {},
     viewport: (x, y, w, h) => { viewport = new Int32Array([x, y, w, h]); },

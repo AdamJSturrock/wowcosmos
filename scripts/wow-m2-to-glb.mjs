@@ -2449,6 +2449,7 @@ export async function convertBossM2ToGlb(opts) {
     humanoidInfo = null,
     skipSubmeshes = null,
     uprightWeapon = false,
+    rotateYDeg = 0,
     fetchCASC,
     maxTextureSize = 1024,
     webpQuality = 85,
@@ -3032,6 +3033,33 @@ export async function convertBossM2ToGlb(opts) {
     }
   }
 
+  // Optional baked Y-axis reorientation so non-standard M2s (e.g. airships, helmets) face +Z
+  let rotYVec = null;
+  if (typeof rotateYDeg === 'number' && Number.isFinite(rotateYDeg) && Math.abs(rotateYDeg % 360) > 0.01) {
+    const rad = (rotateYDeg * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    rotYVec = (x, y, z) => [x * c + z * s, y, -x * s + z * c];
+    minX = Infinity; minY = Infinity; minZ = Infinity;
+    maxX = -Infinity; maxY = -Infinity; maxZ = -Infinity;
+    for (let i = 0; i < posList.length; i += 3) {
+      const [rx, ry, rz] = rotYVec(posList[i], posList[i + 1], posList[i + 2]);
+      posList[i] = rx; posList[i + 1] = ry; posList[i + 2] = rz;
+      if (rx < minX) minX = rx; if (rx > maxX) maxX = rx;
+      if (ry < minY) minY = ry; if (ry > maxY) maxY = ry;
+      if (rz < minZ) minZ = rz; if (rz > maxZ) maxZ = rz;
+
+      const [nx, ny, nz] = rotYVec(normList[i], normList[i + 1], normList[i + 2]);
+      normList[i] = nx; normList[i + 1] = ny; normList[i + 2] = nz;
+    }
+    for (const bone of m2.bones) {
+      bone.pivot = rotYVec(bone.pivot[0], bone.pivot[1], bone.pivot[2]);
+    }
+    for (const em of m2.particleEmitters || []) {
+      em.pos = rotYVec(em.pos[0], em.pos[1], em.pos[2]);
+    }
+  }
+
   // Grounding & centering offset baked directly into vertices & bone pivots
   // so BossRoot and MeshNode stay at identity (zero SkinnedMesh double-transform!).
   const centerX = (minX + maxX) / 2;
@@ -3287,9 +3315,12 @@ export async function convertBossM2ToGlb(opts) {
             const input = getTimeAcc(clean.times);
             const flat = new Float32Array(clean.values.length * 3);
             for (let k = 0; k < clean.values.length; k++) {
-              flat[k * 3 + 0] = restPos[0] + clean.values[k][0];
-              flat[k * 3 + 1] = restPos[1] + clean.values[k][1];
-              flat[k * 3 + 2] = restPos[2] + clean.values[k][2];
+              const tv = rotYVec
+                ? rotYVec(clean.values[k][0], clean.values[k][1], clean.values[k][2])
+                : clean.values[k];
+              flat[k * 3 + 0] = restPos[0] + tv[0];
+              flat[k * 3 + 1] = restPos[1] + tv[1];
+              flat[k * 3 + 2] = restPos[2] + tv[2];
             }
             const output = glb.addAccessor(flat, 5126, 'VEC3');
             const sIdx = samplers.length;
@@ -3306,9 +3337,12 @@ export async function convertBossM2ToGlb(opts) {
             const input = getTimeAcc(clean.times);
             const flat = new Float32Array(clean.values.length * 4);
             for (let k = 0; k < clean.values.length; k++) {
-              flat[k * 4 + 0] = clean.values[k][0];
-              flat[k * 4 + 1] = clean.values[k][1];
-              flat[k * 4 + 2] = clean.values[k][2];
+              const qv = rotYVec
+                ? rotYVec(clean.values[k][0], clean.values[k][1], clean.values[k][2])
+                : clean.values[k];
+              flat[k * 4 + 0] = qv[0];
+              flat[k * 4 + 1] = qv[1];
+              flat[k * 4 + 2] = qv[2];
               flat[k * 4 + 3] = clean.values[k][3];
             }
             const output = glb.addAccessor(flat, 5126, 'VEC4');
@@ -3693,6 +3727,7 @@ export async function convertWmoToGlb(opts) {
     wmoFileDataId,
     groupFileDataIds = null,
     wmoLod = 0,
+    rotateYDeg = 0,
     fetchCASC,
     maxTextureSize = 1024,
     webpQuality = 84,
@@ -3764,13 +3799,23 @@ export async function convertWmoToGlb(opts) {
 
     const vCount = Math.floor(movt.size / 12);
     const baseVert = rawPos.length / 3;
+    const hasRotY = typeof rotateYDeg === 'number' && Number.isFinite(rotateYDeg) && Math.abs(rotateYDeg % 360) > 0.01;
+    const rotRad = hasRotY ? (rotateYDeg * Math.PI) / 180 : 0;
+    const rotCos = hasRotY ? Math.cos(rotRad) : 1;
+    const rotSin = hasRotY ? Math.sin(rotRad) : 0;
     for (let i = 0; i < vCount; i++) {
       const vo = movt.start + i * 12;
-      const [gx, gy, gz] = wowVecToGltf(
+      let [gx, gy, gz] = wowVecToGltf(
         gBuf.readFloatLE(vo),
         gBuf.readFloatLE(vo + 4),
         gBuf.readFloatLE(vo + 8),
       );
+      if (hasRotY) {
+        const rx = gx * rotCos + gz * rotSin;
+        const rz = -gx * rotSin + gz * rotCos;
+        gx = rx;
+        gz = rz;
+      }
       rawPos.push(gx, gy, gz);
       if (gx < minX) minX = gx; if (gx > maxX) maxX = gx;
       if (gy < minY) minY = gy; if (gy > maxY) maxY = gy;
@@ -3778,11 +3823,17 @@ export async function convertWmoToGlb(opts) {
 
       if (monr && i * 12 + 12 <= monr.size) {
         const no = monr.start + i * 12;
-        const [nx, ny, nz] = wowVecToGltf(
+        let [nx, ny, nz] = wowVecToGltf(
           gBuf.readFloatLE(no),
           gBuf.readFloatLE(no + 4),
           gBuf.readFloatLE(no + 8),
         );
+        if (hasRotY) {
+          const rnx = nx * rotCos + nz * rotSin;
+          const rnz = -nx * rotSin + nz * rotCos;
+          nx = rnx;
+          nz = rnz;
+        }
         const nl = Math.hypot(nx, ny, nz) || 1;
         rawNorm.push(nx / nl, ny / nl, nz / nl);
       } else {

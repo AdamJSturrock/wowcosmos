@@ -459,6 +459,10 @@ function gpuSurface(canvas, options = {}) {
   let savedTextureArgs = null;
   let savedBaseImage = null;
   let savedCityLayer = null;
+  let nativeRectNorm = null;
+  let cityRectNorm = null;
+  let detailRectsNorm = [];
+  let detailTrimmed = [0, 0, 0];
   let terrain3d = null;
   let contextLost = false;
   let lostAt = 0;
@@ -559,7 +563,10 @@ function gpuSurface(canvas, options = {}) {
       const [x, y, w, h] = native.rect;
       gl.uniform4f(locations.nativeRect, (x - left) / width, (y - top) / height, w / width, h / height);
     }
-    gl.uniform3f(locations.trimmed, ...detailSlots.map((_, index) => Number(Boolean(details[index]?.masked))));
+    detailTrimmed = detailSlots.map((_, index) => Number(Boolean(details[index]?.masked)));
+    nativeRectNorm = native ? [(native.rect[0] - left) / width, (native.rect[1] - top) / height, native.rect[2] / width, native.rect[3] / height] : null;
+    detailRectsNorm = details.map(d => d?.rect ? [(d.rect[0] - left) / width, (d.rect[1] - top) / height, d.rect[2] / width, d.rect[3] / height] : [0, 0, 1, 1]);
+    gl.uniform3f(locations.trimmed, ...detailTrimmed);
     gl.uniform1f(locations.cloudMode, world === 'emerald-dream' ? 4 : world === 'draenor' ? 1 :
       world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
     details.forEach(({ rect: [x, y, w, h] }, index) =>
@@ -573,6 +580,7 @@ function gpuSurface(canvas, options = {}) {
     }
     hasCity = true;
     const [x, y, w, h] = layer.rect;
+    cityRectNorm = [(x - left) / width, (y - top) / height, w / width, h / height];
     gl.uniform4f(locations.cityRect, (x - left) / width, (y - top) / height, w / width, h / height);
     if (layer.image && layer.image !== lastImages[citySlot]) {
       gl.activeTexture(gl.TEXTURE0 + citySlot);
@@ -676,6 +684,15 @@ function gpuSurface(canvas, options = {}) {
           regionId: earth3d.regionId || null,
           colorTexture: atlasTex || textures[0],
           colorImage: savedBaseImage || null,
+          overlays: {
+            layers: detailSlots.map((_, index) => detailLayers[index] ? layerFade(view.scale, detailLayers[index], index) : 0),
+            rects: detailRectsNorm,
+            trimmed: detailTrimmed,
+            nativeRect: nativeRectNorm,
+            nativeMix: nativeReveal ? nativeOpacity(view.scale, nativeReveal, sharpDetail) : 0,
+            cityRect: cityRectNorm,
+            cityMix: hasCity ? Math.max(0, Math.min(1, cityMix)) : 0,
+          },
           sun,
           clearColor: true,
           pixelRatio: ratio,

@@ -485,13 +485,6 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <div class="play-map-toolbar">
           <div class="play-continent-pills" data-continent-pills role="tablist" aria-label="${escape(tr('Select continent', locale))}"></div>
           <div class="play-map-tools">
-            <button type="button" class="play-mini-btn" data-map-zoom-in aria-label="${escape(tr('Zoom in map', locale))}" title="${escape(tr('Zoom in', locale))}">+</button>
-            <button type="button" class="play-mini-btn" data-map-zoom-out aria-label="${escape(tr('Zoom out map', locale))}" title="${escape(tr('Zoom out', locale))}">-</button>
-            <button type="button" class="play-mini-btn" data-map-zoom-reset aria-label="${escape(tr('Reset map view', locale))}" title="${escape(tr('Reset map', locale))}">
-              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-                <path d="M3.5 8a4.5 4.5 0 1 0 1.2-3.1L3.2 6.4M3.2 3.5v2.9h2.9"/>
-              </svg>
-            </button>
             <button
               type="button"
               class="play-mini-btn play-map-pin-btn"
@@ -510,6 +503,16 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <div class="play-map-viewport" data-guess-map-viewport>
           <canvas class="play-map-canvas" data-guess-map-canvas aria-label="${escape(tr('Interactive Warcraft continent map. Click or tap to place your guess pin.', locale))}"></canvas>
           <span class="play-map-mode-chip" data-map-difficulty-hint hidden></span>
+          <span class="play-map-hover-chip" data-map-hover-zone hidden></span>
+          <div class="play-map-zoom-stack" role="group" aria-label="${escape(tr('Map zoom controls', locale))}">
+            <button type="button" class="play-map-zoom-btn" data-map-zoom-in aria-label="${escape(tr('Zoom in map', locale))}" title="${escape(tr('Zoom in', locale))}">+</button>
+            <button type="button" class="play-map-zoom-btn" data-map-zoom-out aria-label="${escape(tr('Zoom out map', locale))}" title="${escape(tr('Zoom out', locale))}">−</button>
+            <button type="button" class="play-map-zoom-btn" data-map-zoom-reset aria-label="${escape(tr('Reset map view', locale))}" title="${escape(tr('Reset map view', locale))}">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <path d="M3.5 8a4.5 4.5 0 1 0 1.2-3.1L3.2 6.4M3.2 3.5v2.9h2.9"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="play-map-footer">

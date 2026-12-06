@@ -832,7 +832,7 @@ export const SHOWCASE_SPECS = [
   { slug: 'scythe-of-the-unmaker', aliases: [], name: 'Scythe of the Unmaker', category: 'weapon', m2FileDataId: 1689887, textureVariations: [1692613, 0, 0, 0], uprightWeapon: true, lighting: 'frost', backdrop: 'argus' },
   { slug: 'remornia', aliases: [], name: 'Remornia, Living Blade of Denathrius', category: 'weapon', m2FileDataId: 3307325, textureVariations: [], uprightWeapon: true, lighting: 'ember', backdrop: 'castle-nathria' },
   { slug: 'gavel-of-the-first-arbiter', aliases: [], name: 'Gavel of the First Arbiter', category: 'weapon', m2FileDataId: 3950333, textureVariations: [], uprightWeapon: true, lighting: 'frost', backdrop: 'sepulcher' },
-  { slug: 'helm-of-domination', aliases: ['lich-king-helm'], name: 'The Helm of Domination', category: 'weapon', m2FileDataId: 3615455, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'helm-of-domination', aliases: ['lich-king-helm'], name: 'The Helm of Domination', category: 'weapon', m2FileDataId: 3615455, textureVariations: [], rotateYDeg: 90, lighting: 'frost', backdrop: 'icecrown' },
   { slug: 'dark-heart', aliases: ['the-dark-heart'], name: 'The Dark Heart', category: 'weapon', m2FileDataId: 5160932, textureVariations: [], lighting: 'void', backdrop: 'voidstorm' },
 
   // Iconic Monuments, Airships & War Machines
@@ -841,9 +841,9 @@ export const SHOWCASE_SPECS = [
   { slug: 'icecrown-citadel', aliases: ['icc'], name: 'Icecrown Citadel', category: 'monument', wmoFileDataId: 219719, lighting: 'frost', backdrop: 'icecrown' },
   { slug: 'karazhan-tower', aliases: ['karazhan'], name: 'Karazhan Tower', category: 'monument', wmoFileDataId: 1496588, lighting: 'void', backdrop: 'karazhan' },
   { slug: 'the-sunwell', aliases: ['sunwell'], name: 'The Sunwell', category: 'monument', wmoFileDataId: 112184, lighting: 'gold', backdrop: 'sunwell' },
-  { slug: 'the-skybreaker', aliases: ['skybreaker', 'alliance-gunship'], name: 'The Skybreaker (Alliance Gunship)', category: 'starship', wmoFileDataId: 114904, lighting: 'gold', backdrop: 'icecrown' },
-  { slug: 'orgrims-hammer', aliases: ['horde-gunship'], name: "Orgrim's Hammer (Horde Gunship)", category: 'starship', wmoFileDataId: 115250, lighting: 'ember', backdrop: 'icecrown' },
-  { slug: 'horde-zeppelin', aliases: ['zeppelin'], name: 'Horde War Zeppelin', category: 'starship', m2FileDataId: 200038, textureVariations: [], lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'the-skybreaker', aliases: ['skybreaker', 'alliance-gunship'], name: 'The Skybreaker (Alliance Gunship)', category: 'starship', wmoFileDataId: 114904, rotateYDeg: 180, lighting: 'gold', backdrop: 'icecrown' },
+  { slug: 'orgrims-hammer', aliases: ['horde-gunship'], name: "Orgrim's Hammer (Horde Gunship)", category: 'starship', wmoFileDataId: 115250, rotateYDeg: 180, lighting: 'ember', backdrop: 'icecrown' },
+  { slug: 'horde-zeppelin', aliases: ['zeppelin'], name: 'Horde War Zeppelin', category: 'starship', m2FileDataId: 429321, textureVariations: [], rotateYDeg: 180, lighting: 'ember', backdrop: 'orgrimmar' },
   { slug: 'fel-reaver', aliases: ['outland-fel-reaver'], name: 'Fel Reaver (Hellfire Colossus)', category: 'world-boss', m2FileDataId: 1268727, cdiId: 66489, textureVariations: [1268897, 1268898, 0, 0], lighting: 'fel', backdrop: 'dark-portal' },
   { slug: 'dark-iron-steam-tank', aliases: ['steam-tank'], name: 'Dark Iron Steam Tank', category: 'starship', m2FileDataId: 944005, cdiId: 53285, textureVariations: [944000, 944001, 0, 0], lighting: 'ember', backdrop: 'molten-core' },
 ];
@@ -2102,6 +2102,7 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
             bossName: spec.name,
             wmoFileDataId: spec.wmoFileDataId,
             groupFileDataIds: spec.groupFileDataIds || null,
+            rotateYDeg: spec.rotateYDeg || 0,
             fetchCASC,
             maxTextureSize: opts.maxTextureSize,
             webpQuality: opts.webpQuality,
@@ -2168,6 +2169,7 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
             humanoidInfo,
             skipSubmeshes: spec.skipSubmeshes || null,
             uprightWeapon: Boolean(spec.uprightWeapon),
+            rotateYDeg: spec.rotateYDeg || 0,
             fetchCASC,
             maxTextureSize: opts.maxTextureSize,
             webpQuality: opts.webpQuality,

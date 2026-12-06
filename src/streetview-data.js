@@ -78,10 +78,43 @@ export function wowBearingBetween(posA, posB) {
   return ((deg % 360) + 360) % 360;
 }
 
-function makeAssets(id, base = STREETVIEW_CDN_BASE) {
+// Maps live CASC baker panorama IDs (models.wowcosmos.com/streetview/manifest.json)
+// onto matching curated atlas viewpoints so real Blizzard CASC renders bind seamlessly.
+const CASC_PANO_ALIASES = {
+  'stormwind-gates': 'ek-stormwind-gates',
+  'goldshire-inn': 'ek-goldshire-crossroads',
+  'elwynn-crystal-lake': 'ek-elwynn-crystal-lake',
+  'ironforge-gates': 'ek-ironforge-gates',
+  'blackrock-mountain': 'ek-blackrock-mountain-pass',
+  'dark-portal-blasted-lands': 'ek-dark-portal-blasted-lands',
+  'stranglethorn-booty-bay': 'ek-booty-bay-harbor',
+  'tirisfal-undercity': 'ek-undercity-courtyard',
+  'orgrimmar-gates': 'kal-orgrimmar-gate',
+  'durotar-valley-of-trials': 'kal-razor-hill-crossroads',
+  'barrens-crossroads': 'kal-the-crossroads-barrens',
+  'thunder-bluff-mesas': 'kal-thunder-bluff-high-rise',
+  'mount-hyjal-nordrassil': 'kal-mount-hyjal-nordrassil',
+  'ungoro-crater-rim': 'kal-ungoro-crater-rim',
+  'icecrown-glacier': 'nor-icecrown-citadel-gates',
+  'crystalsong-dalaran': 'nor-dalaran-krasus',
+  'howling-fjord-cliffs': 'nor-valgarde-harbor',
+  'nagrand-rolling-hills': 'out-nagrand-oshugun',
+  'shattrath-terokkar': 'out-shattrath-terrace',
+  'eversong-silvermoon': 'qt-eversong-sunwell-overlook',
+  'jade-forest-overlook': 'pan-dawns-blossom',
+  'suramar-overlook': 'bi-suramar-promenade',
+  'valdrakken-overlook': 'di-valdrakken-aspects',
+  'dornogal-isle-of-dorn': 'ka-dornogal-foundation',
+};
+
+const CANONICAL_TO_CASC_PANO_ID = new Map(
+  Object.entries(CASC_PANO_ALIASES).map(([cascId, canonicalId]) => [canonicalId, cascId])
+);
+
+function makeAssets(id, base = STREETVIEW_CDN_BASE, isCasc = false) {
   const cleanBase = String(base || STREETVIEW_CDN_BASE).replace(/\/$/, '');
   return {
-    thumb: `${cleanBase}/thumbs/${id}.webp`,
+    thumb: isCasc ? `${cleanBase}/panos/${id}-thumb.webp` : `${cleanBase}/thumbs/${id}.webp`,
     mid: `${cleanBase}/panos/${id}-mid.webp`,
     full: `${cleanBase}/panos/${id}-full.webp`,
   };
@@ -89,9 +122,13 @@ function makeAssets(id, base = STREETVIEW_CDN_BASE) {
 
 function createNode(spec) {
   const worldUv = spec.worldUv || continentToWorldUv(spec.regionId, spec.continentUv[0], spec.continentUv[1]);
+  const cascPanoId = CANONICAL_TO_CASC_PANO_ID.get(spec.id) || null;
+  const hasLivePano = Boolean(cascPanoId);
   return {
     id: spec.id,
-    provider: spec.provider || 'wowcosmos-curated',
+    cascPanoId,
+    hasLivePano,
+    provider: spec.provider || (hasLivePano ? 'wowcosmos-casc' : 'wowcosmos-curated'),
     name: spec.name,
     subzone: spec.subzone,
     zoneId: spec.zoneId,
@@ -100,6 +137,7 @@ function createNode(spec) {
     mapId: spec.mapId,
     worldPos: spec.worldPos,
     zoneUv: spec.zoneUv,
+    continentUv: spec.continentUv,
     worldUv,
     northYawDeg: spec.northYawDeg ?? 0,
     defaultYawDeg: spec.defaultYawDeg ?? 0,
@@ -107,7 +145,7 @@ function createNode(spec) {
     loreSnippet: spec.loreSnippet,
     palette: spec.palette,
     tags: spec.tags,
-    assets: spec.assets || makeAssets(spec.id),
+    assets: spec.assets || (cascPanoId ? makeAssets(cascPanoId, STREETVIEW_CDN_BASE, true) : makeAssets(spec.id)),
     links: [],
   };
 }
@@ -190,6 +228,24 @@ const RAW_NODES = [
     loreSnippet: 'Lantern light spills from Lion’s Pride Inn onto the dirt crossroads shaded by golden Elwynn oaks.',
     palette: ['#3d70a6', '#c9dfbe', '#4f6838', '#f0b857'],
     tags: ['alliance', 'forest', 'town', 'iconic', 'classic'],
+  },
+  {
+    id: 'ek-elwynn-crystal-lake',
+    name: 'Crystal Lake Shore',
+    subzone: 'Crystal Lake',
+    zoneId: 'elwynn-forest',
+    regionId: 'eastern-kingdoms',
+    eraMask: ERA_ALL,
+    mapId: 0,
+    worldPos: [-9560, -120, 72],
+    zoneUv: [0.54, 0.69],
+    continentUv: [0.464, 0.789],
+    northYawDeg: 0,
+    defaultYawDeg: 45,
+    difficultyWeight: 186,
+    loreSnippet: 'Still azure waters of Crystal Lake framed by timbered hills just east of Goldshire.',
+    palette: ['#3c72a8', '#bcd8cc', '#466a3c', '#e6c26d'],
+    tags: ['alliance', 'forest', 'lake', 'iconic', 'classic'],
   },
   {
     id: 'ek-northshire-abbey',
@@ -608,6 +664,24 @@ const RAW_NODES = [
     loreSnippet: 'The titan-forged blade of Sargeras plunges miles into the shattered scarlet sands of Silithus.',
     palette: ['#2e1726', '#b8563a', '#8c5b3e', '#ff5938'],
     tags: ['contested', 'desert', 'volcanic', 'iconic'],
+  },
+  {
+    id: 'kal-ungoro-crater-rim',
+    name: "Un'Goro Crater Floor",
+    subzone: "Un'Goro Crater",
+    zoneId: 'ungoro-crater',
+    regionId: 'kalimdor',
+    eraMask: ERA_ALL,
+    mapId: 1,
+    worldPos: [-7180, -1120, -251],
+    zoneUv: [0.48, 0.56],
+    continentUv: [0.495, 0.788],
+    northYawDeg: 0,
+    defaultYawDeg: 180,
+    difficultyWeight: 184,
+    loreSnippet: 'Primordial sunken jungle caldera encircled by sheer volcanic cliffs and steaming tar pits.',
+    palette: ['#2c6c5a', '#95c98e', '#3d5e37', '#e3b35c'],
+    tags: ['contested', 'jungle', 'volcanic', 'iconic', 'classic'],
   },
 
   // =========================================================================
@@ -1338,6 +1412,7 @@ const ROAD_CHAINS = [
   ['ek-silvermoon-bazaar', 'ek-sunfury-spire'],
   ['ek-sunfury-spire', 'qt-eversong-sunwell-overlook'],
   // 5. Southern Eastern Kingdoms Road
+  ['ek-goldshire-crossroads', 'ek-elwynn-crystal-lake'],
   ['ek-blackrock-mountain-pass', 'ek-karazhan-deadwind-pass'],
   ['ek-karazhan-deadwind-pass', 'ek-dark-portal-blasted-lands'],
   // 6. Orgrimmar City & Durotar Chain
@@ -1427,33 +1502,6 @@ export function deriveStreetViewRoads(nodes = []) {
   return roads;
 }
 
-// Maps live CASC baker panorama IDs (models.wowcosmos.com/streetview/manifest.json)
-// onto matching curated atlas viewpoints so real Blizzard CASC renders bind seamlessly.
-const CASC_PANO_ALIASES = {
-  'stormwind-gates': 'ek-stormwind-gates',
-  'goldshire-inn': 'ek-goldshire-crossroads',
-  'ironforge-gates': 'ek-ironforge-gates',
-  'blackrock-mountain': 'ek-blackrock-mountain-pass',
-  'dark-portal-blasted-lands': 'ek-dark-portal-blasted-lands',
-  'stranglethorn-booty-bay': 'ek-booty-bay-harbor',
-  'tirisfal-undercity': 'ek-undercity-courtyard',
-  'orgrimmar-gates': 'kal-orgrimmar-gate',
-  'durotar-valley-of-trials': 'kal-razor-hill-crossroads',
-  'barrens-crossroads': 'kal-the-crossroads-barrens',
-  'thunder-bluff-mesas': 'kal-thunder-bluff-high-rise',
-  'mount-hyjal-nordrassil': 'kal-mount-hyjal-nordrassil',
-  'icecrown-glacier': 'nor-icecrown-citadel-gates',
-  'crystalsong-dalaran': 'nor-dalaran-krasus',
-  'howling-fjord-cliffs': 'nor-valgarde-harbor',
-  'nagrand-rolling-hills': 'out-nagrand-oshugun',
-  'shattrath-terokkar': 'out-shattrath-terrace',
-  'eversong-silvermoon': 'qt-eversong-sunwell-overlook',
-  'jade-forest-overlook': 'pan-dawns-blossom',
-  'suramar-overlook': 'bi-suramar-promenade',
-  'valdrakken-overlook': 'di-valdrakken-aspects',
-  'dornogal-isle-of-dorn': 'ka-dornogal-foundation',
-};
-
 function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
   if (!raw || !raw.id) return null;
   const canonicalId = CASC_PANO_ALIASES[raw.id] || String(raw.id);
@@ -1462,9 +1510,10 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
   const rawFull = raw.assets?.full || raw.full;
   const rawMid = raw.assets?.mid || raw.mid;
   const rawThumb = raw.assets?.thumb || raw.thumb;
-  const assets = (rawMid || rawFull)
+  const hasRemoteAssets = Boolean(rawMid || rawFull);
+  const assets = hasRemoteAssets
     ? {
-        thumb: rawThumb || makeAssets(raw.id, cdnBase).thumb,
+        thumb: rawThumb || makeAssets(raw.id, cdnBase, true).thumb,
         mid: rawMid || rawFull,
         full: rawFull || rawMid,
       }
@@ -1489,6 +1538,7 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
     ...raw,
     id: canonicalId,
     cascPanoId: raw.id,
+    hasLivePano: Boolean(hasRemoteAssets || fallback?.hasLivePano),
     provider: raw.provider || fallback?.provider || 'wowcosmos-casc',
     name: raw.name || fallback?.name || canonicalId,
     subzone: raw.subzone || fallback?.subzone || raw.zone || '',
@@ -1498,6 +1548,7 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
     mapId: Number.isFinite(raw.mapId) ? raw.mapId : (fallback?.mapId ?? 0),
     worldPos,
     zoneUv: Array.isArray(raw.zoneUv) && raw.zoneUv.length >= 2 ? raw.zoneUv : (fallback?.zoneUv || [0.5, 0.5]),
+    continentUv: Array.isArray(raw.continentUv) && raw.continentUv.length >= 2 ? raw.continentUv : fallback?.continentUv,
     worldUv: Array.isArray(raw.worldUv) && raw.worldUv.length >= 2 ? raw.worldUv : (fallback?.worldUv || [0.5, 0.5]),
     northYawDeg: Number.isFinite(raw.northYawDeg) ? raw.northYawDeg : (fallback?.northYawDeg ?? 0),
     defaultYawDeg: Number.isFinite(raw.defaultYawDeg) ? raw.defaultYawDeg : (Number.isFinite(raw.heading) ? raw.heading : (fallback?.defaultYawDeg ?? 0)),
