@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { azerothSkyEvents } from '../src/azeroth-sky-events.js';
 import { cosmicMapIds } from '../src/cosmic-relations.js';
@@ -57,4 +57,25 @@ test('Ulduar Observatory panel renders all displays, unidentified bodies, Storm 
   assert.match(renderUlduarObservatoryMarkup('es'), /Atalaya Terrestre/);
   assert.match(renderUlduarObservatoryMarkup('de'), /Irdischer Wachturm/);
   assert.match(renderUlduarObservatoryMarkup('it'), /Torre di Guardia Terrestre/);
+});
+
+test('all lore pages, instance chronicles, lore media/videos, and localized lore dictionaries avoid em-dashes', async () => {
+  const loreDir = new URL('../src/lore/', import.meta.url);
+  const loreFiles = (await readdir(loreDir)).filter(name => name.endsWith('.js')).map(name => `src/lore/${name}`);
+  const targets = [
+    ...loreFiles,
+    'src/place-lore-history.js',
+    'src/lore-media.js',
+    'src/lore-videos.js',
+    'src/celestial-sightings-data.js',
+    'src/collection-book.js',
+    'src/i18n/de-lore.js',
+    'src/i18n/es-lore.js',
+    'src/i18n/fr-lore.js',
+    'src/i18n/it-lore.js',
+  ];
+  for (const rel of targets) {
+    const content = await readFile(new URL(`../${rel}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(content, /—/, `${rel} avoids em-dash`);
+  }
 });

@@ -16,21 +16,21 @@ export default {
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
-          'Four years after the Third War, Ragnaros’s grip on the mountain’s lower depths locked him in a bitter subterranean war against Nefarian and the black dragonflight perched high in Blackrock Spire. Agents of the Hydraxian Waterlords—loyal to Neptulon the Tidehunter and led by Duke Hydraxis in Azshara—enlisted Alliance and Horde champions to breach the cavern and quench the runes binding Ragnaros’s lieutenants.',
+          'Four years after the Third War, Ragnaros’s grip on the mountain’s lower depths locked him in a bitter subterranean war against Nefarian and the black dragonflight perched high in Blackrock Spire. Agents of the Hydraxian Waterlords, loyal to Neptulon the Tidehunter and led by Duke Hydraxis in Azshara, enlisted Alliance and Horde champions to breach the cavern and quench the runes binding Ragnaros’s lieutenants.',
           'Descending through the hidden window of Blackrock Depths or leaping straight into the lava rift by Lothos Riftwaker, forty-strong warbands braved suffocating heat and endless patrols of core hounds to strike at the Firelord before he could consume the surrounding Eastern Kingdoms in flame.',
         ],
       },
       {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
-          'Ragnaros’s flamewaker captains—Lucifron, Gehennas, Shazzrah, and Sulfuron Harbinger—command disciplined cadres of fire-priests and flameguard across the upper caverns, while monstrous beasts and elemental lieutenants guard the lava spans: the primordial core hound Magmadar, the stone-skinned elemental Garr and his Firesworn, the volatile Baron Geddon, and Golemagg the Incinerator.',
+          'Ragnaros’s flamewaker captains (Lucifron, Gehennas, Shazzrah, and Sulfuron Harbinger) command disciplined cadres of fire-priests and flameguard across the upper caverns, while monstrous beasts and elemental lieutenants guard the lava spans: the primordial core hound Magmadar, the stone-skinned elemental Garr and his Firesworn, the volatile Baron Geddon, and Golemagg the Incinerator.',
           'Only after every Ward of the Core is doused does Majordomo Executus confront invaders at his subterranean dais, fleeing when beaten to Ragnaros’s central magma pool. There, Executus awakens his master too soon, and Ragnaros erupts from the lava wielding Sulfuras to smash the interloping mortals beneath waves of Sons of Flame.',
         ],
       },
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Banishing Ragnaros’s physical avatar did not destroy the Firelord—elemental lords can truly perish only within their native planes—but it broke his immediate stranglehold over Blackrock Mountain and freed the Dark Iron clan from direct elemental subjugation. Years later, Ragnaros returned in full fury during the Cataclysm to assault Nordrassil from the Firelands, while legends of Thunderfury and Sulfuras remained enduring symbols of Azeroth’s earliest forty-champion raids.',
+          'Banishing Ragnaros’s physical avatar did not destroy the Firelord, as elemental lords can truly perish only within their native planes, but it broke his immediate stranglehold over Blackrock Mountain and freed the Dark Iron clan from direct elemental subjugation. Years later, Ragnaros returned in full fury during the Cataclysm to assault Nordrassil from the Firelands, while legends of Thunderfury and Sulfuras remained enduring symbols of Azeroth’s earliest forty-champion raids.',
         ],
       },
     ],
@@ -40,7 +40,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Crowning the highest volcanic crags of Blackrock Spire, Blackwing Lair was carved from dwarven stonework originally raised by the Dark Iron clan and seized during the Second War by the Old Horde. After the Alliance drove the orcs from the mountain, Deathwing’s eldest son Nefarian—known in Stormwind’s court by his human guise, Lord Victor Nefarius—claimed the summit as his personal citadel and laboratory.',
+          'Crowning the highest volcanic crags of Blackrock Spire, Blackwing Lair was carved from dwarven stonework originally raised by the Dark Iron clan and seized during the Second War by the Old Horde. After the Alliance drove the orcs from the mountain, Deathwing’s eldest son Nefarian, known in Stormwind’s court by his human guise of Lord Victor Nefarius, claimed the summit as his personal citadel and laboratory.',
           'From the soaring Hall of Blackhand to the shadowed Alchemy Lab and Dragonspire Hall, Nefarian subjugated Warchief Rend Blackhand’s Dark Horde and bent the fortress toward a singular obsession: perfecting an artificial dragonflight capable of dominating every other flight on Azeroth.',
         ],
       },
@@ -54,7 +54,7 @@ export default {
       {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
-          'Assaulting the pinnacle begins with a desperate bid to seize Razorgore the Untamed’s mind-control orb and smash Nefarian’s clutch of black dragon eggs, followed immediately by the tragic mercy-killing of Vaelastrasz the Corrupt—a noble red dragon whose essence Nefarian twisted into a living bomb. Beyond the deadly Suppression Room guarded by Broodlord Lashlayer wait the black drakes Firemaw, Ebonroc, and Flamegor, each testing raiders’ mastery of shadow-flame cloaks forged from Onyxia’s scales.',
+          'Assaulting the pinnacle begins with a desperate bid to seize Razorgore the Untamed’s mind-control orb and smash Nefarian’s clutch of black dragon eggs, followed immediately by the tragic mercy-killing of Vaelastrasz the Corrupt, a noble red dragon whose essence Nefarian twisted into a living bomb. Beyond the deadly Suppression Room guarded by Broodlord Lashlayer wait the black drakes Firemaw, Ebonroc, and Flamegor, each testing raiders’ mastery of shadow-flame cloaks forged from Onyxia’s scales.',
           'In the grand laboratories stands Chromaggus, Nefarian’s multi-headed chromatic masterpiece combining every dragonflight’s breath, guarding the terrace where Lord Victor Nefarius sheds his mortal disguise to face champions in draconic majesty as Nefarian himself.',
         ],
       },
@@ -117,7 +117,7 @@ export default {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
           'The Prophet Skeram welcomes trespassers with mind-bending illusions at the grand foyer before the temple branches into the hives of the Silithid Royalty (Lord Kri, Princess Yauj, and Vem), the whirling Battleguard Sartura, the spawning pits of Fankriss the Unyielding, the frost-vulnerable ooze Viscidus, and the stinging Princess Huhuran.',
-          'Beyond the hive galleries stand the Twin Emperors Vek’lor and Vek’nilash—masters of arcane and steel sharing a single lifeforce—and the colossal sandworm Ouro guarding the final descent into the Vault of C’Thun, where the Eye of C’Thun beams annihilation across the room before revealing its tentacled subterranean form.',
+          'Beyond the hive galleries stand the Twin Emperors Vek’lor and Vek’nilash, masters of arcane and steel sharing a single lifeforce, and the colossal sandworm Ouro guarding the final descent into the Vault of C’Thun, where the Eye of C’Thun beams annihilation across the room before revealing its tentacled subterranean form.',
         ],
       },
       {
@@ -133,7 +133,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Hewn from the living basalt beneath Blackrock Mountain after the War of the Three Hammers, Shadowforge City—known to surface travelers as Blackrock Depths—serves as the subterranean capital of the Dark Iron dwarves. Centered upon the monumental Dark Iron Highway, the Grim Guzzler tavern, and the volcanic Foundry, the city hums with smelting furnaces, fire elementals, and ironbound golem workshops fueled by Ragnaros’s nearby rift.',
+          'Hewn from the living basalt beneath Blackrock Mountain after the War of the Three Hammers, Shadowforge City (known to surface travelers as Blackrock Depths) serves as the subterranean capital of the Dark Iron dwarves. Centered upon the monumental Dark Iron Highway, the Grim Guzzler tavern, and the volcanic Foundry, the city hums with smelting furnaces, fire elementals, and ironbound golem workshops fueled by Ragnaros’s nearby rift.',
           'Reimagined as a sprawling raid wing for Azeroth’s twentieth anniversary celebration, this assault revisits the city’s grandest civic chambers and royal halls at full raid scale while preserving its iconic labyrinthine architecture.',
         ],
       },
@@ -148,7 +148,7 @@ export default {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
           'The raid progression sweeps through eight signature encounters across Shadowforge’s core: the living magma elemental Lord Roccor, the volcanic mountain giant Bael’Gar guarding the Dark Iron Highway, the flame-wreathed Lord Incendius at the Black Anvil, and Golem Lord Argelmach commanding the Manufactory’s constructs.',
-          'After surviving the spectral trial of The Seven—ghostly Dark Iron thanes who once summoned Ragnaros—raiders battle General Angerforge’s disciplined legion and Ambassador Flamelash, envoy of the Firelord, before storming the Imperial Seat to confront Emperor Dagran Thaurissan and Moira Bronzebeard.',
+          'After surviving the spectral trial of The Seven, ghostly Dark Iron thanes who once summoned Ragnaros, raiders battle General Angerforge’s disciplined legion and Ambassador Flamelash, envoy of the Firelord, before storming the Imperial Seat to confront Emperor Dagran Thaurissan and Moira Bronzebeard.',
         ],
       },
       {
@@ -165,7 +165,7 @@ export default {
         heading: 'Origins & Setting',
         paragraphs: [
           'Floating grimly above the blighted spires of Stratholme in the Eastern Plaguelands, the original Naxxramas was an ancient nerubian ziggurat torn from Northrend’s frozen earth and raised aloft by the Lich King’s necromantic will. Named for a fallen nerubian crypt lord, this dread citadel became the floating seat of Archlich Kel’Thuzad and the supreme nerve center of the Scourge’s war across Lordaeron.',
-          'Divided into four horrific quarters—the Arachnid, Plague, Military, and Construct wings—surrounding the Frostwyrm Lair at its upper apex, Naxxramas rained necrotic terror over the Plaguelands during the final chapter of the Classic era.',
+          'Divided into four horrific quarters (the Arachnid, Plague, Military, and Construct wings) surrounding the Frostwyrm Lair at its upper apex, Naxxramas rained necrotic terror over the Plaguelands during the final chapter of the Classic era.',
         ],
       },
       {
@@ -178,14 +178,14 @@ export default {
       {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
-          'Each wing housed nightmares of the Scourge: Anub’Rekhan, Grand Widow Faerlina, and the giant spider Maexxna in the Arachnid Quarter; Noth the Plaguebringer, Heigan the Unclean’s lethal safety dance, and the fungal horror Loatheb in the Plague Quarter; Patchwerk, Grobbulus, Gluth, and the soul-stitched colossus Thaddius in the Construct Quarter; and Instructor Razuvious, Gothik the Harvester, and the original Four Horsemen—Highlord Mograine, Thane Korth’azz, Lady Blaumeux, and Sir Zeliek—in the Military Quarter.',
+          'Each wing housed nightmares of the Scourge: Anub’Rekhan, Grand Widow Faerlina, and the giant spider Maexxna in the Arachnid Quarter; Noth the Plaguebringer, Heigan the Unclean’s lethal safety dance, and the fungal horror Loatheb in the Plague Quarter; Patchwerk, Grobbulus, Gluth, and the soul-stitched colossus Thaddius in the Construct Quarter; and Instructor Razuvious, Gothik the Harvester, and the original Four Horsemen (Highlord Mograine, Thane Korth’azz, Lady Blaumeux, and Sir Zeliek) in the Military Quarter.',
           'Clearing all four quarters unsealed the upper necropolis, where the skeletal frost wyrm Sapphiron guarded the throne room of Archlich Kel’Thuzad himself.',
         ],
       },
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Though elite raiders struck down Kel’Thuzad above the Eastern Plaguelands, Father Inigo Montoy betrayed the Argent Dawn and delivered the archlich’s phylactery back to the Lich King. Years later, Arthas recalled the entire necropolis north to hover above Wintergarde Keep in Dragonblight, where Naxxramas opened the Wrath of the Lich King raid campaign—leaving its Classic incarnation revered as the pinnacle of original forty-player raiding.',
+          'Though elite raiders struck down Kel’Thuzad above the Eastern Plaguelands, Father Inigo Montoy betrayed the Argent Dawn and delivered the archlich’s phylactery back to the Lich King. Years later, Arthas recalled the entire necropolis north to hover above Wintergarde Keep in Dragonblight, where Naxxramas opened the Wrath of the Lich King raid campaign, leaving its Classic incarnation revered as the pinnacle of original forty-player raiding.',
         ],
       },
     ],
@@ -195,7 +195,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Hidden behind ivy-choked ziggurats in the dense eastern canopy of Stranglethorn Vale, Zul’Gurub stood for millennia as the gleaming capital of the Gurubashi Empire—the mightiest jungle troll realm in southern Azeroth. Long before the Dark Portal opened, desperate Gurubashi priests summoned the vengeful blood god Hakkar the Soulflayer to regain their fading dominance, sparking a brutal civil war that shattered the empire and drove Hakkar’s zealots, the Atal’ai, into exile.',
+          'Hidden behind ivy-choked ziggurats in the dense eastern canopy of Stranglethorn Vale, Zul’Gurub stood for millennia as the gleaming capital of the Gurubashi Empire, the mightiest jungle troll realm in southern Azeroth. Long before the Dark Portal opened, desperate Gurubashi priests summoned the vengeful blood god Hakkar the Soulflayer to regain their fading dominance, sparking a brutal civil war that shattered the empire and drove Hakkar’s zealots, the Atal’ai, into exile.',
           'By the Classic era, the Atal’ai had returned to the ruined capital, discovering they could manifest Hakkar’s physical form only within Zul’Gurub itself and turning the jungle temples into an altar of blood sacrifice.',
         ],
       },
@@ -227,7 +227,7 @@ export default {
         heading: 'Origins & Setting',
         paragraphs: [
           'Carved into the jagged Wyrmbog crags of southern Dustwallow Marsh, Onyxia’s Lair is a scorched volcanic cavern shrouded in swamp mist and littered with the charred bones of foolish dragonslayers. As the eldest daughter of Deathwing and sister of Nefarian, Onyxia chose this isolated marshland brood-den to hatch fresh clutches of black dragonkin far from the watchful eyes of Theramore and Orgrimmar.',
-          'While her brother pursued grotesque genetic experiments atop Blackrock Mountain, Onyxia preferred subtle political venom—operating from the heart of Stormwind Keep under the aristocratic guise of Lady Katrana Prestor.',
+          'While her brother pursued grotesque genetic experiments atop Blackrock Mountain, Onyxia preferred subtle political venom, operating from the heart of Stormwind Keep under the aristocratic guise of Lady Katrana Prestor.',
         ],
       },
       {
@@ -240,7 +240,7 @@ export default {
       {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
-          'Guarded by towering Onyxian Warders, the cavernous central chamber houses a single unforgettable adversary: Onyxia herself. The battle unfolds across three escalating phases—ground combat dodging tail sweeps and flame breath, a terrifying aerial stage where Onyxia rains Deep Breath fire across the cavern while whelps swarm from side rookeries, and a chaotic final landing marked by volcanic eruptions and earth-shaking roars.',
+          'Guarded by towering Onyxian Warders, the cavernous central chamber houses a single unforgettable adversary: Onyxia herself. The battle unfolds across three escalating phases: ground combat dodging tail sweeps and flame breath, a terrifying aerial stage where Onyxia rains Deep Breath fire across the cavern while whelps swarm from side rookeries, and a chaotic final landing marked by volcanic eruptions and earth-shaking roars.',
         ],
       },
       {
@@ -261,13 +261,13 @@ export default {
         heading: 'Origins & Setting',
         paragraphs: [
           'Rising like a crooked obsidian needle from the dead ley-line nexus of Deadwind Pass, Karazhan was built atop a magical crater to serve as the private residence and arcane observatory of Medivh, the last Guardian of Tirisfal. Beneath its crooked battlements lie grand ballrooms, stables, a gilded Opera Hall, vast libraries, and astronomical spires where the boundaries of time, space, and reality wear dangerously thin.',
-          'When Medivh’s body was secretly possessed by the dark titan Sargeras, the tower became the cradle of the First War—from here Medivh communed with Gul’dan to open the Dark Portal. After Khadgar, Anduin Lothar, and Garona slew the Guardian, Medivh’s dying curse twisted Karazhan’s ley energies, trapping spectral guests, arcane constructs, and visions of past and future within its halls.',
+          'When Medivh’s body was secretly possessed by the dark titan Sargeras, the tower became the cradle of the First War; from here Medivh communed with Gul’dan to open the Dark Portal. After Khadgar, Anduin Lothar, and Garona slew the Guardian, Medivh’s dying curse twisted Karazhan’s ley energies, trapping spectral guests, arcane constructs, and visions of past and future within its halls.',
         ],
       },
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
-          'As the Dark Portal reopened during The Burning Crusade, the Violet Eye—an order of Kirin Tor investigators stationed outside the tower’s gates—discovered that eredar agents of the Burning Legion had slipped through Karazhan’s fractured dimensional rifts. Chief among them was Prince Malchezaar, who seized the upper observatory to harvest the tower’s nexus of realities.',
+          'As the Dark Portal reopened during The Burning Crusade, the Violet Eye, an order of Kirin Tor investigators stationed outside the tower’s gates, discovered that eredar agents of the Burning Legion had slipped through Karazhan’s fractured dimensional rifts. Chief among them was Prince Malchezaar, who seized the upper observatory to harvest the tower’s nexus of realities.',
           'Ten-champion adventuring bands forged the Master’s Key across Azeroth and Outland to unlock Karazhan’s iron doors, climbing from haunted cellars to the shattered spire known as Netherspace.',
         ],
       },
@@ -275,7 +275,7 @@ export default {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
           'Karazhan’s sprawling vertical ascent weaves Gothic grandeur with surreal arcane menace: Attumen the Huntsman and his fiery steed Midnight in the stables, the undead steward Moroes hosting dinner in the banquet hall, the Maiden of Virtue, the theatrical Opera Hall (staging Romulo and Julianne, the Big Bad Wolf, or the Wizard of Oz), and the malfunctioning arcane guardian known as the Curator.',
-          'High above the library linger the bitter Shade of Aran—the tormented echo of Medivh’s father, Nielas Aran—the satyr summoner Terestian Illhoof, the nether dragon Netherspite, a living Chess Event reenacting the First War, the optional skeletal dragon Nightbane on the terrace, and Prince Malchezaar commanding infernals atop the fractured roof.',
+          'High above the library linger the bitter Shade of Aran (the tormented echo of Medivh’s father, Nielas Aran), the satyr summoner Terestian Illhoof, the nether dragon Netherspite, a living Chess Event reenacting the First War, the optional skeletal dragon Nightbane on the terrace, and Prince Malchezaar commanding infernals atop the fractured roof.',
         ],
       },
       {
@@ -291,7 +291,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Burrowed beneath the razor-spined stone spires of northern Blade’s Edge Mountains, Gruul’s Lair is the cavernous stronghold of the Gronn overlord revered by Draenor’s ogres as a living deity. Long before the planet shattered into Outland, Gruul earned his terrifying epithet—the Dragonkiller—by impaling Deathwing’s black drakes upon the jagged peaks of Blade’s Edge when the Aspect fled to Draenor during the Second War.',
+          'Burrowed beneath the razor-spined stone spires of northern Blade’s Edge Mountains, Gruul’s Lair is the cavernous stronghold of the Gronn overlord revered by Draenor’s ogres as a living deity. Long before the planet shattered into Outland, Gruul earned his terrifying epithet, the Dragonkiller, by impaling Deathwing’s black drakes upon the jagged peaks of Blade’s Edge when the Aspect fled to Draenor during the Second War.',
           'His seven monstrous sons terrorized every corner of Outland while Blade’s Edge ogres built an entire warrior caste around guarding the cavern approaches to their towering patriarch.',
         ],
       },
@@ -305,7 +305,7 @@ export default {
       {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
-          'Only two titanic encounters fill Gruul’s cavern, yet both demanded fierce coordination. High King Maulgar—backed by his four specialized ogre councilors Blindeye the Seer, Kiggler the Crazed, Krosh Firehand, and Olm the Summoner—bars the inner gate in a chaotic multi-target brawl requiring mage spell-stealing and nimble crowd control.',
+          'Only two titanic encounters fill Gruul’s cavern, yet both demanded fierce coordination. Backed by his four specialized ogre councilors (Blindeye the Seer, Kiggler the Crazed, Krosh Firehand, and Olm the Summoner), High King Maulgar bars the inner gate in a chaotic multi-target brawl requiring mage spell-stealing and nimble crowd control.',
           'Beyond Maulgar’s hall towers Gruul the Dragonkiller himself, growing steadily larger and stronger with every passing minute while hurling raiders apart with Ground Slam and threatening to shatter petrified heroes to dust.',
         ],
       },
@@ -323,7 +323,7 @@ export default {
         heading: 'Origins & Setting',
         paragraphs: [
           'Sealed deep inside the foundations of Hellfire Citadel in Hellfire Peninsula, Magtheridon’s Lair is a subterranean prison chamber lined with fel-etched runes and Manticron Cubes. Following Draenor’s cataclysmic sundering into Outland, the pit lord Magtheridon seized the Black Temple and ruled the broken world’s scattered Burning Legion remnants with brutal tyranny.',
-          'When Illidan Stormrage arrived from Azeroth alongside Lady Vashj, Kael’thas Sunstrider, and Akama, he overthrew Magtheridon—not by killing the pit lord, but by dragging him in chains beneath Hellfire Citadel so his potent demon blood could be endlessly harvested to forge an army of enraged Fel Orcs.',
+          'When Illidan Stormrage arrived from Azeroth alongside Lady Vashj, Kael’thas Sunstrider, and Akama, he overthrew Magtheridon without killing the pit lord. Instead, he dragged him in chains beneath Hellfire Citadel so his potent demon blood could be endlessly harvested to forge an army of enraged Fel Orcs.',
         ],
       },
       {
@@ -352,14 +352,14 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Submerged beneath the central lake of Zangarmarsh, Serpentshrine Cavern forms the monumental heart of Coilfang Reservoir—a colossal subterranean hydro-engineering complex built by Lady Vashj’s Coilfang naga. Massive iron steam-pumps, aqueducts, and cavern-spanning walkways encircle an abyssal underground sea where Vashj stockpiled the drained waters of Zangarmarsh.',
-          'Unlike the surrounding dungeons—the Slave Pens, Underbog, and Steamvault—Serpentshrine Cavern houses Vashj’s inner sanctum and the deepest machinery designed to establish an absolute monopoly over Outland’s most precious surviving resource: fresh water.',
+          'Submerged beneath the central lake of Zangarmarsh, Serpentshrine Cavern forms the monumental heart of Coilfang Reservoir, a colossal subterranean hydro-engineering complex built by Lady Vashj’s Coilfang naga. Massive iron steam-pumps, aqueducts, and cavern-spanning walkways encircle an abyssal underground sea where Vashj stockpiled the drained waters of Zangarmarsh.',
+          'Unlike the surrounding dungeons (the Slave Pens, Underbog, and Steamvault), Serpentshrine Cavern houses Vashj’s inner sanctum and the deepest machinery designed to establish an absolute monopoly over Outland’s most precious surviving resource: fresh water.',
         ],
       },
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
-          'The Cenarion Expedition arrived in Zangarmarsh to find mushroom groves withering and marsh lakes plummeting into exposed mudflats as Coilfang pumps siphoned the entire ecosystem dry. By controlling Outland’s water, Lady Vashj—once Queen Azshara’s favored handmaiden and now Illidan Stormrage’s fiercest lieutenant—aimed to bring every surviving people on the shattered world to their knees.',
+          'The Cenarion Expedition arrived in Zangarmarsh to find mushroom groves withering and marsh lakes plummeting into exposed mudflats as Coilfang pumps siphoned the entire ecosystem dry. By controlling Outland’s water, Lady Vashj, once Queen Azshara’s favored handmaiden and now Illidan Stormrage’s fiercest lieutenant, aimed to bring every surviving people on the shattered world to their knees.',
           'Heroes descended the central reservoir drainpipe and fought across floating metal gantries to break the Coilfang naga and recover the Vial of Eternity entrusted to Vashj by Illidan.',
         ],
       },
@@ -383,15 +383,15 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Hovering like a crystalline jewel above the fractured violet voids of Netherstorm, The Eye is the central flagship of Tempest Keep—an interdimensional naaru vessel forged to travel the Great Dark Beyond. Originally piloted to Outland by the naaru A’dal and the Sha’tar to aid the surviving draenei, the fortress was seized in a daring strike by Prince Kael’thas Sunstrider’s Sunfury blood elves while its wings—the Mechanar, Botanica, and Arcatraz—drifted nearby.',
-          'Within The Eye’s vaulted pink-gold halls, Kael’thas harnessed the captured naaru M’uru (soon shipped to Silvermoon) and tapped Netherstorm’s sprawling Manaforges to feed his people’s arcane hunger—while secretly pivoting toward a darker pact with Kil’jaeden and the Burning Legion.',
+          'Hovering like a crystalline jewel above the fractured violet voids of Netherstorm, The Eye is the central flagship of Tempest Keep, an interdimensional naaru vessel forged to travel the Great Dark Beyond. Originally piloted to Outland by the naaru A’dal and the Sha’tar to aid the surviving draenei, the fortress was seized in a daring strike by Prince Kael’thas Sunstrider’s Sunfury blood elves while its wings (the Mechanar, Botanica, and Arcatraz) drifted nearby.',
+          'Within The Eye’s vaulted pink-gold halls, Kael’thas harnessed the captured naaru M’uru (soon shipped to Silvermoon) and tapped Netherstorm’s sprawling Manaforges to feed his people’s arcane hunger, even as he secretly pivoted toward a darker pact with Kil’jaeden and the Burning Legion.',
         ],
       },
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
           'Outland’s fractured ecology groaned as Sunfury Manaforges tore the remaining arcane essence from Netherstorm’s floating islands, funneling raw power straight into Tempest Keep. The Sha’tar in Shattrath City, along with Scryers who defected from Kael’thas’s increasingly erratic rule, dispatched twenty-five-champion expeditions to board the central citadel and confront the prince before he could unleash its full power.',
-          'Raiders also sought Kael’thas’s Vial of Eternity—drawn from Illidan’s stolen waters of the Well of Eternity—needed to unlock the Caverns of Time’s passage to Mount Hyjal.',
+          'Raiders also sought Kael’thas’s Vial of Eternity, drawn from Illidan’s stolen waters of the Well of Eternity, which was needed to unlock the Caverns of Time’s passage to Mount Hyjal.',
         ],
       },
       {
@@ -421,7 +421,7 @@ export default {
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
-          'At the dawn of that desperate hour, the mysterious Prophet Medivh convinced bitter rivals—Lady Jaina Proudmoore’s human expedition, Warchief Thrall’s New Horde, and Tyrande Whisperwind and Malfurion Stormrage’s night elves—to form a fragile mortal coalition along three tiered hillside strongholds: the Alliance Base, the Horde Encampment, and the Night Elf Village beneath Nordrassil’s boughs.',
+          'At the dawn of that desperate hour, the mysterious Prophet Medivh convinced bitter rivals (Lady Jaina Proudmoore’s human expedition, Warchief Thrall’s New Horde, and Tyrande Whisperwind and Malfurion Stormrage’s night elves) to form a fragile mortal coalition along three tiered hillside strongholds: the Alliance Base, the Horde Encampment, and the Night Elf Village beneath Nordrassil’s boughs.',
           'During The Burning Crusade, the Scale of the Sands enlisted heroes holding the Vials of Eternity from Lady Vashj and Kael’thas to enter this timeway and ensure history unfolded intact against the relentless tide of undead and demons.',
         ],
       },
@@ -429,7 +429,7 @@ export default {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
           'Raiders fight shoulder to shoulder with Jaina Proudmoore’s footmen to repel waves of ghouls, necromancers, and frost wyrms led by the lich Rage Winterchill and the dreadlord Anetheron, before falling back to Thrall’s timber fortifications where the doom guard Kaz’rogal and the pit lord Azgalor rain infernals and fel fire across the pass.',
-          'At the summit before Nordrassil’s roots stands Archimonde himself, towering over the World Tree and hurling champions skyward with Air Burst while Tyrande’s Tears of the Goddess save falling heroes—buying Malfurion the crucial moments needed to blow the Horn of Cenarius and summon ancestral wisps to detonate the Defiler.',
+          'At the summit before Nordrassil’s roots stands Archimonde himself, towering over the World Tree and hurling champions skyward with Air Burst while Tyrande’s Tears of the Goddess save falling heroes. Their stand buys Malfurion the crucial moments needed to blow the Horn of Cenarius and summon ancestral wisps to detonate the Defiler.',
         ],
       },
       {
@@ -445,14 +445,14 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Once the gleaming Temple of Karabor—holiest cathedral of the draenei on primordial Draenor—the Black Temple rises above eastern Shadowmoon Valley as a monument to centuries of tragedy and conquest. During the rise of the Old Horde, Gul’dan’s Shadow Council led corrupted orcs to slaughter the temple’s draenei defenders, paving the Path of Glory with their bones and saturating Karabor’s halls in fel corruption.',
-          'After Ner’zhul’s portals tore Draenor apart, the pit lord Magtheridon claimed the dark citadel until Illidan Stormrage, Akama, Lady Vashj, and Kael’thas wrested it away—transforming Karabor into the fortified capital of the Illidari, complete with the Shrine of Lost Souls and the decadent Den of Mortal Delights.',
+          'Once the gleaming Temple of Karabor, holiest cathedral of the draenei on primordial Draenor, the Black Temple rises above eastern Shadowmoon Valley as a monument to centuries of tragedy and conquest. During the rise of the Old Horde, Gul’dan’s Shadow Council led corrupted orcs to slaughter the temple’s draenei defenders, paving the Path of Glory with their bones and saturating Karabor’s halls in fel corruption.',
+          'After Ner’zhul’s portals tore Draenor apart, the pit lord Magtheridon claimed the dark citadel until Illidan Stormrage, Akama, Lady Vashj, and Kael’thas wrested it away. They transformed Karabor into the fortified capital of the Illidari, complete with the Shrine of Lost Souls and the decadent Den of Mortal Delights.',
         ],
       },
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
-          'With Magtheridon dead, Vashj fallen in Zangarmarsh, and Kael’thas routed from Tempest Keep, Illidan withdrew behind the Black Temple’s towering walls, consumed by his obsession to strike directly at Argus and haunted by Kil’jaeden’s looming wrath. Unbeknownst to Illidan, his Broken draenei lieutenant Akama—whose soul Illidan had bound in the Shade of Akama—secretly forged an alliance with the Sha’tar, Ashtongue Deathsworn, and Warden Maiev Shadowsong.',
+          'With Magtheridon dead, Vashj fallen in Zangarmarsh, and Kael’thas routed from Tempest Keep, Illidan withdrew behind the Black Temple’s towering walls, consumed by his obsession to strike directly at Argus and haunted by Kil’jaeden’s looming wrath. Unbeknownst to Illidan, his Broken draenei lieutenant Akama, whose soul Illidan had bound in the Shade of Akama, secretly forged an alliance with the Sha’tar, Ashtongue Deathsworn, and Warden Maiev Shadowsong.',
           'Guided through the subterranean Karabor Sewers by Akama, twenty-five-champion armies breached the temple’s courtyard and ascended its sacred tiers toward the summit where the Betrayer waited.',
         ],
       },
@@ -460,13 +460,13 @@ export default {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
           'The assault opens along the flooded aqueducts and courtyard against High Warlord Naj’entus and the colossal abyssal Supremus before delving into the Sanctuary of Shadows to free Akama’s soul from the Shade of Akama, confront the first death knight Teron Gorefiend, survive the fel-crazed Gurtogg Bloodboil, and endure the three-faced agony of the Reliquary of Souls.',
-          'Ascending through the Den of Mortal Delights past the shivarra Mother Shahraz and the four-member Illidari Council (Gathios the Shatterer, High Nethermancer Zerevor, Lady Malande, and Veras Darkshadow), champions finally step onto the open Temple Summit to face Illidan Stormrage—joined mid-battle by a freed Maiev Shadowsong.',
+          'Ascending through the Den of Mortal Delights past the shivarra Mother Shahraz and the four-member Illidari Council (Gathios the Shatterer, High Nethermancer Zerevor, Lady Malande, and Veras Darkshadow), champions finally step onto the open Temple Summit to face Illidan Stormrage, joined mid-battle by a freed Maiev Shadowsong.',
         ],
       },
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'With Illidan struck down—whispering to Maiev that the hunter is nothing without the hunt—Akama vowed to cleanse Karabor and return the Light to his people’s sacred temple. Yet Maiev locked Illidan’s body and his Illidari demon hunters inside the Vault of the Wardens, setting the stage for Gul’dan’s heist and Illidan’s fateful resurrection during the Legion expansion.',
+          'With Illidan struck down after whispering to Maiev that the hunter is nothing without the hunt, Akama vowed to cleanse Karabor and return the Light to his people’s sacred temple. Yet Maiev locked Illidan’s body and his Illidari demon hunters inside the Vault of the Wardens, setting the stage for Gul’dan’s heist and Illidan’s fateful resurrection during the Legion expansion.',
         ],
       },
     ],
@@ -477,13 +477,13 @@ export default {
         heading: 'Origins & Setting',
         paragraphs: [
           'Crowning the northern cliffs of the Isle of Quel’Danas off the coast of Eversong Woods, Sunwell Plateau houses the radiant arcane fount forged nearly seven millennia ago by Dath’Remar Sunstrider from a single vial of the original Well of Eternity. For ages the Sunwell sustained the high elven kingdom of Quel’Thalas until Prince Arthas Menethil marched the Scourge across the island during the Third War, slaying Anasterian Sunstrider and defiling the pool to resurrect Archlich Kel’Thuzad.',
-          'Forced to shatter the corrupted well to save his people from fatal magical sickness, Prince Kael’thas left the plateau scarred and silent—until his desperate return at the climax of The Burning Crusade to twist the Sunwell’s residual energies into a colossal summoning portal for Kil’jaeden the Deceiver.',
+          'Forced to shatter the corrupted well to save his people from fatal magical sickness, Prince Kael’thas left the plateau scarred and silent. It remained so until his desperate return at the climax of The Burning Crusade, when he sought to twist the Sunwell’s residual energies into a colossal summoning portal for Kil’jaeden the Deceiver.',
         ],
       },
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
-          'After fleeing Tempest Keep and surviving his defeat in Magisters’ Terrace, Kael’thas captured Anveena Teague—the mortal avatar housing the Sunwell’s surviving essence—and bound the fallen naaru M’uru within the Sunwell’s halls. United beneath the Shattered Sun Offensive, the Aldor and Scryers of Shattrath joined Silvermoon’s defenders and blue dragon Kalecgos to storm the island beachhead and breach the plateau before Kil’jaeden could fully emerge onto Azeroth.',
+          'After fleeing Tempest Keep and surviving his defeat in Magisters’ Terrace, Kael’thas captured Anveena Teague, the mortal avatar housing the Sunwell’s surviving essence, and bound the fallen naaru M’uru within the Sunwell’s halls. United beneath the Shattered Sun Offensive, the Aldor and Scryers of Shattrath joined Silvermoon’s defenders and blue dragon Kalecgos to storm the island beachhead and breach the plateau before Kil’jaeden could fully emerge onto Azeroth.',
           'Every gate within the plateau opened week by week as servers rallied behind the Shattered Sun war effort, culminating in one of Warcraft’s most demanding endgame gauntlets.',
         ],
       },
@@ -491,7 +491,7 @@ export default {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
           'Raiders first cross into a shadowed spectral plane to purge the dreadlord Sathrovarr the Corruptor from the mind of blue dragon Kalecgos, then battle the brutal pit lord Brutallus and the skeletal fel-corrupted dragon Felmyst (formerly the blue dragon Madrigosa) across the Dead Scar.',
-          'Inside the sanctum await Lady Sacrolash and Grand Warlock Alythess—the deadly Eredar Twins—followed by the heartbreaking confrontation against the darkened naaru M’uru and its void-god transformation Entropius, leading directly to the Sunwell’s rim where Kil’jaeden emerges waist-deep from the golden waters as Kalecgos and Anveena sacrifice everything to force the Deceiver back into the Twisting Nether.',
+          'Inside the sanctum await Lady Sacrolash and Grand Warlock Alythess, the deadly Eredar Twins, followed by the heartbreaking confrontation against the darkened naaru M’uru and its void-god transformation Entropius. From there, the battle reaches the Sunwell’s rim, where Kil’jaeden emerges waist-deep from the golden waters as Kalecgos and Anveena sacrifice everything to force the Deceiver back into the Twisting Nether.',
         ],
       },
       {
@@ -508,27 +508,27 @@ export default {
         heading: 'Origins & Setting',
         paragraphs: [
           'Deep behind mossy megalithic gates in the southeastern Ghostlands lies Zul’Aman, the ancient forest capital of the Amani troll empire. Long before humanity raised Stormwind or Lordaeron, the Amani ruled vast northern woodlands until Highborne exiles founded Quel’Thalas atop sacred troll ground and allied with King Thoradin’s Empire of Arathor to break the Amani in the Troll Wars.',
-          'During the Second War, the fierce Amani warlord Zul’jin allied with Orgrim Doomhammer’s Horde in a bid to reclaim his ancestral forests, only to be captured by elves, losing an eye and severing his own arm to escape—retreating behind Zul’Aman’s walls to nurse an unquenchable hatred.',
+          'During the Second War, the fierce Amani warlord Zul’jin allied with Orgrim Doomhammer’s Horde in a bid to reclaim his ancestral forests, only to be captured by elves. After losing an eye and severing his own arm to escape, he retreated behind Zul’Aman’s walls to nurse an unquenchable hatred.',
         ],
       },
       {
         heading: 'Campaign & Story Context',
         paragraphs: [
-          'When the blood elves of Quel’Thalas joined the New Horde during The Burning Crusade, Zul’jin viewed Thrall’s alliance with his blood enemies as the ultimate betrayal. Enlisting the ruthless witch doctor Hex Lord Malacrass, Zul’jin forcibly bound the spirits of four ancient Amani loa—Nalorakk the Bear, Akil’zon the Eagle, Jan’alai the Dragonhawk, and Halazzi the Lynx—into his fiercest champions.',
-          'As Amani warbands prepared to descend upon Eversong Woods and Tranquillien, treasure-hunter Budd Nedreck and scouts from both factions sent ten-champion raiding parties over the crumbling walls—racing against a ticking execution clock to rescue captive prisoners before Malacrass’s sacrifices were complete.',
+          'When the blood elves of Quel’Thalas joined the New Horde during The Burning Crusade, Zul’jin viewed Thrall’s alliance with his blood enemies as the ultimate betrayal. Enlisting the ruthless witch doctor Hex Lord Malacrass, Zul’jin forcibly bound the spirits of four ancient Amani loa (Nalorakk the Bear, Akil’zon the Eagle, Jan’alai the Dragonhawk, and Halazzi the Lynx) into his fiercest champions.',
+          'As Amani warbands prepared to descend upon Eversong Woods and Tranquillien, treasure-hunter Budd Nedreck and scouts from both factions sent ten-champion raiding parties over the crumbling walls, racing against a ticking execution clock to rescue captive prisoners before Malacrass’s sacrifices were complete.',
         ],
       },
       {
         heading: 'Bosses & Key Encounters',
         paragraphs: [
           'Four loa-infused avatars guard the outer temples: Akil’zon atop his storm-lashed eagle aerie, Nalorakk along the bear-prowled gauntlet, Jan’alai beside his dragonhawk hatcheries, and Halazzi splitting between troll and lynx spirit in the eastern shrine. Rescuing captives at all four temples within the strict time limit rewarded raiders with the iconic Amani War Bear.',
-          'Beyond the inner temple gates waits Hex Lord Malacrass, stealing class powers from champions alongside a rotating retinue of guards, before the final ascent to the throne of Warlord Zul’jin himself—who shifts sequentially through all four stolen loa forms in a furious last stand.',
+          'Beyond the inner temple gates waits Hex Lord Malacrass, stealing class powers from champions alongside a rotating retinue of guards, before the final ascent to the throne of Warlord Zul’jin himself, who shifts sequentially through all four stolen loa forms in a furious last stand.',
         ],
       },
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Zul’jin’s death left the Amani fractured and embittered—and wounded the loa whose essences Malacrass had violently torn away. During the Cataclysm, Zandalari emissaries rallied Warlord Daakara to seize Zul’Aman once more (reopening the temple as a five-player heroic dungeon), while generations later in Midnight, Zul’jarra sought to heal the ancient rift with Nalorakk and face the dark legacy left behind by Malacrass’s spirit.',
+          'Zul’jin’s death left the Amani fractured and embittered, and it wounded the loa whose essences Malacrass had violently torn away. During the Cataclysm, Zandalari emissaries rallied Warlord Daakara to seize Zul’Aman once more (reopening the temple as a five-player heroic dungeon), while generations later in Midnight, Zul’jarra sought to heal the ancient rift with Nalorakk and face the dark legacy left behind by Malacrass’s spirit.',
         ],
       },
     ],
@@ -542,7 +542,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Drowned along the western Zoram Strand of Ashenvale during the Great Sundering, Blackfathom Deeps began ten millennia ago as a marble temple raised to honor the night elven moon goddess Elune. Submerged beneath rising tides, its vaulted pools—the Pool of Ask’Ar, Moonshrine Sanctum, and Forgotten Pool—became a flooded ruin inhabited by deep-sea beasts and naga scouts.',
+          'Drowned along the western Zoram Strand of Ashenvale during the Great Sundering, Blackfathom Deeps began ten millennia ago as a marble temple raised to honor the night elven moon goddess Elune. Submerged beneath rising tides, its vaulted pools (the Pool of Ask’Ar, Moonshrine Sanctum, and Forgotten Pool) became a flooded ruin inhabited by deep-sea beasts and naga scouts.',
           'Drawn by whispering nightmares from beneath the ocean floor, the Twilight’s Hammer cult colonized the subterranean chambers to nurture Aku’mai, a ravenous three-headed hydra cherished as a favored pet of the Old Gods.',
         ],
       },
@@ -577,7 +577,7 @@ export default {
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Emperor Thaurissan’s fall paved the way for Queen-Regent Moira Thaurissan to unite her son’s claim with Ironforge’s Council of Three Hammers during the Cataclysm, transforming Shadowforge from an enemy stronghold into the proud Dark Iron allied capital—while its legendary twenty-boss dungeon layout remained a touchstone of Classic exploration.',
+          'Emperor Thaurissan’s fall paved the way for Queen-Regent Moira Thaurissan to unite her son’s claim with Ironforge’s Council of Three Hammers during the Cataclysm, transforming Shadowforge from an enemy stronghold into the proud Dark Iron allied capital, while its legendary twenty-boss dungeon layout remained a touchstone of Classic exploration.',
         ],
       },
     ],
@@ -587,7 +587,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Excavated beneath the quiet farming village of Moonbrook in Westfall, the Deadmines once supplied nearly a third of the Kingdom of Stormwind’s gold reserves until the First War shattered the region. Abandoned during the Orcish Horde’s march and later haunted by restless miners, its labyrinthine shafts and vast subterranean drydock—Ironclad Cove—became the secret headquarters of the Defias Brotherhood.',
+          'Excavated beneath the quiet farming village of Moonbrook in Westfall, the Deadmines once supplied nearly a third of the Kingdom of Stormwind’s gold reserves until the First War shattered the region. Abandoned during the Orcish Horde’s march and later haunted by restless miners, its labyrinthine shafts and vast subterranean drydock, Ironclad Cove, became the secret headquarters of the Defias Brotherhood.',
         ],
       },
       {
@@ -599,7 +599,7 @@ export default {
       {
         heading: 'Era Changes & Legacy',
         paragraphs: [
-          'Five years later during the Cataclysm, Edwin’s daughter Vanessa VanCleef secretly rebuilt the Brotherhood and seized the caverns anew, ushering in a revamped dungeon roster featuring Glubtok, Helix Gearbreaker, Foe Reaper 5000, Admiral Ripsnarl, “Captain” Cookie, and Vanessa herself on Heroic mode—cementing the Deadmines as Westfall’s most storied stronghold across both eras.',
+          'Five years later during the Cataclysm, Edwin’s daughter Vanessa VanCleef secretly rebuilt the Brotherhood and seized the caverns anew, ushering in a revamped dungeon roster featuring Glubtok, Helix Gearbreaker, Foe Reaper 5000, Admiral Ripsnarl, “Captain” Cookie, and Vanessa herself on Heroic mode. Together, both eras cemented the Deadmines as Westfall’s most storied stronghold.',
         ],
       },
     ],
@@ -609,7 +609,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Perched in the mossy heart of Feralas, the Capital Gardens form the western precinct of Eldre’Thalas—the ancient Highborne city built twelve millennia ago to safeguard Queen Azshara’s most treasured arcane tomes. Surviving the Great Sundering intact, the Shen’dralar Highborne led by Prince Tortheldrin sustained their immortality for thousands of years by binding the demon Immol’thar inside a crystalline prison and siphoning its power.',
+          'Perched in the mossy heart of Feralas, the Capital Gardens form the western precinct of Eldre’Thalas, the ancient Highborne city built twelve millennia ago to safeguard Queen Azshara’s most treasured arcane tomes. Surviving the Great Sundering intact, the Shen’dralar Highborne led by Prince Tortheldrin sustained their immortality for thousands of years by binding the demon Immol’thar inside a crystalline prison and siphoning its power.',
         ],
       },
       {
@@ -659,7 +659,7 @@ export default {
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Pursuing the mischievous imp Pusillin through the terraced corridors leads champions into conflict with the blood elf warlock Lethtendris, the water elemental Hydrospawn, the satyr sacrificer Zevrim Thornhoof, and the twisted shapeshifter Alzzin the Wildshaper—clearing the secret passage to the shattered crystal of the Shrine of Eldretharr.',
+          'Pursuing the mischievous imp Pusillin through the terraced corridors leads champions into conflict with the blood elf warlock Lethtendris, the water elemental Hydrospawn, the satyr sacrificer Zevrim Thornhoof, and the twisted shapeshifter Alzzin the Wildshaper, clearing the secret passage to the shattered crystal of the Shrine of Eldretharr.',
         ],
       },
       {
@@ -675,19 +675,19 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Carved beneath the snowy ridges of western Dun Morogh, Gnomeregan stood for centuries as the dazzling subterranean metropolis of the gnomes—a clockwork marvel of steam turbines, magnetic transit tubes, and arcane-mechanical laboratories. During the Third War, while the Alliance fought the Scourge abroad, an ancient subterranean race of troggs burst into the city’s lower tunnels.',
+          'Carved beneath the snowy ridges of western Dun Morogh, Gnomeregan stood for centuries as the dazzling subterranean metropolis of the gnomes, a clockwork marvel of steam turbines, magnetic transit tubes, and arcane-mechanical laboratories. During the Third War, while the Alliance fought the Scourge abroad, an ancient subterranean race of troggs burst into the city’s lower tunnels.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Acting on the treacherous counsel of his advisor Sicco Thermaplugg, High Tinker Gelbin Mekkatorque flooded the city with toxic radiation to halt the troggs—inadvertently killing or irradiating eighty percent of his own people into crazed Leper Gnomes while Thermaplugg seized the vacant throne. Heroes descend past Grubbis, Viscous Fallout, Electrocutioner 6000, and Crowd Pummeler 9-60 to confront Mekgineer Thermaplugg atop his mechanized walker.',
+          'Acting on the treacherous counsel of his advisor Sicco Thermaplugg, High Tinker Gelbin Mekkatorque flooded the city with toxic radiation to halt the troggs, inadvertently killing or irradiating eighty percent of his own people into crazed Leper Gnomes while Thermaplugg seized the vacant throne. Heroes descend past Grubbis, Viscous Fallout, Electrocutioner 6000, and Crowd Pummeler 9-60 to confront Mekgineer Thermaplugg atop his mechanized walker.',
         ],
       },
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Although Mekkatorque’s Operation: Gnomeregan during the Cataclysm reclaimed the surface entrance at New Tinkertown, radiation kept the inner vaults contested for years—until Gnomeregan’s spirit of ingenuity later reunited with Mechagon to crown Gelbin Mekkatorque King of all gnomes.',
+          'Although Mekkatorque’s Operation: Gnomeregan during the Cataclysm reclaimed the surface entrance at New Tinkertown, radiation kept the inner vaults contested for years, until Gnomeregan’s spirit of ingenuity later reunited with Mechagon to crown Gelbin Mekkatorque King of all gnomes.',
         ],
       },
     ],
@@ -703,7 +703,7 @@ export default {
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Sent to gather the three gems required to forge the Seal of Ascension for Upper Blackrock Spire, adventurers carved through Highlord Omokk’s Spirestone ogres, Shadow Hunter Vosh’gajin’s Smolderthorn trolls, War Master Voone, Mother Smolderweb, Quartermaster Zigris, Halycon, and finally Overlord Wyrmthalak—a black dragonspawn warlord coordinating the Dark Horde’s grip on the lower halls.',
+          'Sent to gather the three gems required to forge the Seal of Ascension for Upper Blackrock Spire, adventurers carved through Highlord Omokk’s Spirestone ogres, Shadow Hunter Vosh’gajin’s Smolderthorn trolls, War Master Voone, Mother Smolderweb, Quartermaster Zigris, Halycon, and finally Overlord Wyrmthalak, a black dragonspawn warlord coordinating the Dark Horde’s grip on the lower halls.',
         ],
       },
       {
@@ -719,7 +719,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Hidden beneath the crystalline Valley of Spears in western Desolace, Maraudon is the sacred subterranean burial ground of the centaur—created over a millennium ago when Zaetar, eldest son of Keeper Cenarius, fell in love with the earth elemental Princess Theradras. Their forbidden union birthed the first centaur tribes, who slew their own father in horror and left Theradras weeping beside Zaetar’s spirit-haunted tomb.',
+          'Hidden beneath the crystalline Valley of Spears in western Desolace, Maraudon is the sacred subterranean burial ground of the centaur, created over a millennium ago when Zaetar, eldest son of Keeper Cenarius, fell in love with the earth elemental Princess Theradras. Their forbidden union birthed the first centaur tribes, who slew their own father in horror and left Theradras weeping beside Zaetar’s spirit-haunted tomb.',
         ],
       },
       {
@@ -741,13 +741,13 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Opening inside the Cleft of Shadow directly beneath Orgrimmar’s crimson canyons, Ragefire Chasm is a network of volcanic lava fissures where Warchief Thrall permitted shadow-practicing warlocks to operate under watch—until traitors used the hidden depths to conspire against the Horde itself.',
+          'Opening inside the Cleft of Shadow directly beneath Orgrimmar’s crimson canyons, Ragefire Chasm is a network of volcanic lava fissures where Warchief Thrall permitted shadow-practicing warlocks to operate under watch, until traitors used the hidden depths to conspire against the Horde itself.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'In the Classic era, the Shadow Council’s Searing Blade cult—led by Taragaman the Hungerer, Jergosh the Invoker, and Bazzalan—schemed beneath the city with the trogg Oggleflint until young Horde heroes purged them. Following Garrosh Hellscream’s rise in Mists of Pandaria, Dark Shaman Koranthal seized the caverns to bind flame hounds and magma elementals—Adarogg, Slagmaw, and Lava Guard Gordoth—using forced elemental servitude.',
+          'In the Classic era, the Shadow Council’s Searing Blade cult, led by Taragaman the Hungerer, Jergosh the Invoker, and Bazzalan, schemed beneath the city with the trogg Oggleflint until young Horde heroes purged them. Following Garrosh Hellscream’s rise in Mists of Pandaria, Dark Shaman Koranthal seized the caverns to bind flame hounds and magma elementals (Adarogg, Slagmaw, and Lava Guard Gordoth) using forced elemental servitude.',
         ],
       },
       {
@@ -775,7 +775,7 @@ export default {
       {
         heading: 'Era Changes & Legacy',
         paragraphs: [
-          'Across both its Classic and Warlords of Draenor incarnations, Razorfen Downs stands as proof of how far the Lich King’s Scourge reached into southern Kalimdor—and how fiercely Horde and Alliance champions fought to stop necromancy from taking root in the Barrens.',
+          'Across both its Classic and Warlords of Draenor incarnations, Razorfen Downs stands as proof of how far the Lich King’s Scourge reached into southern Kalimdor, as well as how fiercely Horde and Alliance champions fought to stop necromancy from taking root in the Barrens.',
         ],
       },
     ],
@@ -807,13 +807,13 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Carved from the northeastern cloisters of the historic Scarlet Monastery in Tirisfal Glades, Scarlet Halls comprises the Crusade’s former Armory and Library wings—once serene chambers of the Church of the Holy Light that were repurposed after the Third War into barracks, war-hound kennels, and zealot archives.',
+          'Carved from the northeastern cloisters of the historic Scarlet Monastery in Tirisfal Glades, Scarlet Halls comprises the Crusade’s former Armory and Library wings. Once serene chambers of the Church of the Holy Light, they were repurposed after the Third War into barracks, war-hound kennels, and zealot archives.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Originally experienced in Classic as separate Library and Armory wings guarded by Houndmaster Loksey, Arcanist Doan, and Herod the Scarlet Champion, the halls were unified during Mists of Pandaria as the Crusade collapsed under Lillian Voss and Forsaken pressure. Champions now fight past Houndmaster Braun’s starving war-hounds, Armsmaster Harlan’s whirling blades, and Flameweaver Koegler—who sets the Crusade’s priceless historical books ablaze rather than surrender them.',
+          'Originally experienced in Classic as separate Library and Armory wings guarded by Houndmaster Loksey, Arcanist Doan, and Herod the Scarlet Champion, the halls were unified during Mists of Pandaria as the Crusade collapsed under Lillian Voss and Forsaken pressure. Champions now fight past Houndmaster Braun’s starving war-hounds, Armsmaster Harlan’s whirling blades, and Flameweaver Koegler, who sets the Crusade’s priceless historical books ablaze rather than surrender them.',
         ],
       },
       {
@@ -829,19 +829,19 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Perched atop a wooded ridge in northeastern Tirisfal Glades, the Scarlet Monastery served for generations as a proud bastion of Lordaeron’s priesthood before the Scourge devastated the kingdom. Seized by surviving zealots of the Scarlet Crusade—secretly manipulated from within by the dreadlord Balnazzar—its red-tiled cloisters, graveyard, and grand cathedral became the crucible of an obsessive holy war against all undead and outsiders.',
+          'Perched atop a wooded ridge in northeastern Tirisfal Glades, the Scarlet Monastery served for generations as a proud bastion of Lordaeron’s priesthood before the Scourge devastated the kingdom. Seized by surviving zealots of the Scarlet Crusade, secretly manipulated from within by the dreadlord Balnazzar, its red-tiled cloisters, graveyard, and grand cathedral became the crucible of an obsessive holy war against all undead and outsiders.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'In Classic, heroes braved the Graveyard and Cathedral separately to face Bloodmage Thalnos, Scarlet Commander Mograine, and High Inquisitor Whitemane. Revamped in Mists of Pandaria into a unified dungeon combining both wings, champions confront the undead Thalnos the Soulrender, the flame-fisted monk Brother Korloff, and Commander Durand alongside High Inquisitor Whitemane—whose legendary resurrection cries can only be ended permanently using the Blades of the Anointed.',
+          'In Classic, heroes braved the Graveyard and Cathedral separately to face Bloodmage Thalnos, Scarlet Commander Mograine, and High Inquisitor Whitemane. Revamped in Mists of Pandaria into a unified dungeon combining both wings, champions confront the undead Thalnos the Soulrender, the flame-fisted monk Brother Korloff, and Commander Durand alongside High Inquisitor Whitemane, whose legendary resurrection cries can only be ended permanently using the Blades of the Anointed.',
         ],
       },
       {
         heading: 'Era Changes & Legacy',
         paragraphs: [
-          'Whitemane’s final fall broke the Crusade’s northern command—though years later during Legion, the Knights of the Ebon Blade raised Sally Whitemane herself as one of the new Four Horsemen of Acherus.',
+          'Whitemane’s final fall broke the Crusade’s northern command, though years later during Legion, the Knights of the Ebon Blade raised Sally Whitemane herself as one of the new Four Horsemen of Acherus.',
         ],
       },
     ],
@@ -879,7 +879,7 @@ export default {
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'In Classic, heroes fought past Rethilgore, Razorclaw the Butcher, Baron Silverlaine, Commander Springvale, Wolf Master Nandos, and Archmage Arugal atop his spire. During the Cataclysm—after Gilneas’s Wall fell and the Forsaken turned traitor Lord Vincent Godfrey into an undead agent who promptly betrayed Sylvanas Windrunner—Godfrey seized the ruined keep alongside undead Gilnean nobles Baron Ashbury, Lord Walden, and ghostly holdovers Silverlaine and Springvale.',
+          'In Classic, heroes fought past Rethilgore, Razorclaw the Butcher, Baron Silverlaine, Commander Springvale, Wolf Master Nandos, and Archmage Arugal atop his spire. During the Cataclysm, after Gilneas’s Wall fell and the Forsaken turned traitor Lord Vincent Godfrey into an undead agent who promptly betrayed Sylvanas Windrunner, Godfrey seized the ruined keep alongside undead Gilnean nobles Baron Ashbury, Lord Walden, and ghostly holdovers Silverlaine and Springvale.',
         ],
       },
       {
@@ -895,7 +895,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Once the gleaming northern jewel of Lordaeron and founding home of the Knights of the Silver Hand, Stratholme burned forever after Prince Arthas Menethil purged its infected citizenry during the Third War. Its western district—entered through the Main Gate into Market Row and the Scarlet Bastion—was reclaimed by fanatical regiments of the Scarlet Crusade determined to hold the smoldering streets against the Scourge.',
+          'Once the gleaming northern jewel of Lordaeron and founding home of the Knights of the Silver Hand, Stratholme burned forever after Prince Arthas Menethil purged its infected citizenry during the Third War. Its western district, entered through the Main Gate into Market Row and the Scarlet Bastion, was reclaimed by fanatical regiments of the Scarlet Crusade determined to hold the smoldering streets against the Scourge.',
         ],
       },
       {
@@ -917,7 +917,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Breaching Stratholme’s eastern Service Entrance leads straight into the Scourge-held half of the ruined metropolis—a necromantic stronghold of ziggurats, plague-slick alleys, and the grim Slaughter House crowning the road to Slaughter Square. Here Kel’Thuzad’s dread lieutenants held absolute sway over the undead armies occupying northern Lordaeron.',
+          'Breaching Stratholme’s eastern Service Entrance leads straight into the Scourge-held half of the ruined metropolis, a necromantic stronghold of ziggurats, plague-slick alleys, and the grim Slaughter House crowning the road to Slaughter Square. Here Kel’Thuzad’s dread lieutenants held absolute sway over the undead armies occupying northern Lordaeron.',
         ],
       },
       {
@@ -961,7 +961,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Half-drowned beneath the murky Pool of Tears in the Swamp of Sorrows, the Temple of Atal’Hakkar—widely called the Sunken Temple—was raised by exiled Atal’ai priests who fled Zul’Gurub after the Gurubashi civil war. Determined to summon the blood god Hakkar the Soulflayer back into Azeroth, the zealots provoked the wrath of Aspect Ysera, who shattered the temple and plunged it beneath the swamp while assigning green dragons under Eranikus to keep eternal watch.',
+          'Half-drowned beneath the murky Pool of Tears in the Swamp of Sorrows, the Temple of Atal’Hakkar, widely called the Sunken Temple, was raised by exiled Atal’ai priests who fled Zul’Gurub after the Gurubashi civil war. Determined to summon the blood god Hakkar the Soulflayer back into Azeroth, the zealots provoked the wrath of Aspect Ysera, who shattered the temple and plunged it beneath the swamp while assigning green dragons under Eranikus to keep eternal watch.',
         ],
       },
       {
@@ -983,13 +983,13 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Buried beneath the red cliffs of the Badlands, Uldaman is an ancient titan-forged vault constructed by Keepers Archaedas and Ironaya to shelter the earliest earthen afflicted by the Old Gods’ Curse of Flesh—and to house the priceless Discs of Norgannon recording Azeroth’s primordial history. Sealed for millennia, its outer caverns were eventually unearthed by Dark Iron diggers, savage troggs, and eager Explorers’ League archaeologists from Ironforge.',
+          'Buried beneath the red cliffs of the Badlands, Uldaman is an ancient titan-forged vault constructed by Keepers Archaedas and Ironaya to shelter the earliest earthen afflicted by the Old Gods’ Curse of Flesh and to house the priceless Discs of Norgannon recording Azeroth’s primordial history. Sealed for millennia, its outer caverns were eventually unearthed by Dark Iron diggers, savage troggs, and eager Explorers’ League archaeologists from Ironforge.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Venturing past Revelosh, Ironaya, the Obsidian Sentinel, Ancient Stone Keeper, Galgann Firehammer, and the trogg chieftain Grimlok (plus the Lost Dwarves for Horde teams), champions breached the inner sanctum to defeat the towering titan keeper Archaedas and consult the Lore Keeper of Norgannon—discovering for the first time that dwarves and troggs alike descended from titan-forged earthen.',
+          'Venturing past Revelosh, Ironaya, the Obsidian Sentinel, Ancient Stone Keeper, Galgann Firehammer, and the trogg chieftain Grimlok (plus the Lost Dwarves for Horde teams), champions breached the inner sanctum to defeat the towering titan keeper Archaedas and consult the Lore Keeper of Norgannon. There they discovered for the first time that dwarves and troggs alike descended from titan-forged earthen.',
         ],
       },
       {
@@ -1005,13 +1005,13 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Carved beneath a verdant oasis in the sun-baked Northern Barrens, the Wailing Caverns earned their eerie name from the mournful steam vents howling through their winding tunnels. Seeking to heal the Barrens’ arid wastes, the night elf druid Naralex tapped into the Emerald Dream from within these subterranean springs—only to connect accidentally to the creeping corruption of the Emerald Nightmare.',
+          'Carved beneath a verdant oasis in the sun-baked Northern Barrens, the Wailing Caverns earned their eerie name from the mournful steam vents howling through their winding tunnels. Seeking to heal the Barrens’ arid wastes, the night elf druid Naralex tapped into the Emerald Dream from within these subterranean springs, only to connect accidentally to the creeping corruption of the Emerald Nightmare.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Trapped in restless slumber, Naralex’s nightmares twisted his own disciples into the fanatical Druids of the Fang—Lady Anacondra, Lord Cobrahn, Lord Pythas, and Lord Serpentis—who warped the caverns’ fauna alongside Kresh, Skum, and Verdan the Everliving. Once all four Fang Lords fall, Naralex’s disciple Muyoh escorts champions to awaken the archdruid, culminating in a battle against Mutanus the Devourer, the manifested murloc-shaped horror of Naralex’s nightmare.',
+          'Trapped in restless slumber, Naralex’s nightmares twisted his own disciples into the fanatical Druids of the Fang (Lady Anacondra, Lord Cobrahn, Lord Pythas, and Lord Serpentis), who warped the caverns’ fauna alongside Kresh, Skum, and Verdan the Everliving. Once all four Fang Lords fall, Naralex’s disciple Muyoh escorts champions to awaken the archdruid, culminating in a battle against Mutanus the Devourer, the manifested murloc-shaped horror of Naralex’s nightmare.',
         ],
       },
       {
@@ -1027,7 +1027,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Rising from the parched northwest basin of Tanaris, Zul’Farrak is the sun-scorched walled city of the Sandfury trolls—a desert offshoot of the Gurubashi who survived the Great Sundering’s creation of the Tanaris wastes. Behind its towering sandstone step-pyramid and sacred pools, the Sandfury venerated the monstrous three-headed hydra Gahz’rilla and preserved relics of ancient troll craft.',
+          'Rising from the parched northwest basin of Tanaris, Zul’Farrak is the sun-scorched walled city of the Sandfury trolls, a desert offshoot of the Gurubashi who survived the Great Sundering’s creation of the Tanaris wastes. Behind its towering sandstone step-pyramid and sacred pools, the Sandfury venerated the monstrous three-headed hydra Gahz’rilla and preserved relics of ancient troll craft.',
         ],
       },
       {
@@ -1065,7 +1065,7 @@ export default {
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Maladaar’s defeat allowed the surviving Sha’tar and uncorrupted soulpriests to begin calming Auchindoun’s restless dead—standing in poignant contrast to the noble, uncorrupted Exarch Maladaar later encountered in the alternate Draenor timeline.',
+          'Maladaar’s defeat allowed the surviving Sha’tar and uncorrupted soulpriests to begin calming Auchindoun’s restless dead. His tragic fall stands in poignant contrast to the noble, uncorrupted Exarch Maladaar later encountered in the alternate Draenor timeline.',
         ],
       },
     ],
@@ -1075,7 +1075,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Crowding the jagged outer battlements of Hellfire Citadel in central Hellfire Peninsula, Hellfire Ramparts served as the first fortification constructed by the Old Horde prior to the First War—and later the heavily manned outer wall of Illidan Stormrage’s Fel Horde. From these iron-spiked towers, red-skinned fel orcs under Warchief Kargath Bladefist launched relentless assaults against Honor Hold and Thrallmar.',
+          'Crowding the jagged outer battlements of Hellfire Citadel in central Hellfire Peninsula, Hellfire Ramparts served as the first fortification constructed by the Old Horde prior to the First War, and later as the heavily manned outer wall of Illidan Stormrage’s Fel Horde. From these iron-spiked towers, red-skinned fel orcs under Warchief Kargath Bladefist launched relentless assaults against Honor Hold and Thrallmar.',
         ],
       },
       {
@@ -1103,7 +1103,7 @@ export default {
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Backed by the Shattered Sun Offensive, heroes stormed the gilded gardens and library halls to defeat the mana-starved Selin Fireheart, the volatile arcane elemental Vexallus, and the lethal PvP-style retinue of Priestess Delrissa before confronting Kael’thas Sunstrider himself—uttering his infamous vow that Tempest Keep was merely a setback.',
+          'Backed by the Shattered Sun Offensive, heroes stormed the gilded gardens and library halls to defeat the mana-starved Selin Fireheart, the volatile arcane elemental Vexallus, and the lethal PvP-style retinue of Priestess Delrissa before confronting Kael’thas Sunstrider himself, who uttered his infamous vow that Tempest Keep was merely a setback.',
         ],
       },
       {
@@ -1119,7 +1119,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Occupying the northern wing of shattered Auchindoun in Terokkar Forest, the Mana-Tombs were originally built to house the crystalline tombs of revered draenei arcanists. Following Auchindoun’s cataclysmic blast, the tombs’ residual arcane energy drew Ethereum ethereals—ruthless Void-touched survivors of K’aresh—seeking to plunder every drop of power from the ruins.',
+          'Occupying the northern wing of shattered Auchindoun in Terokkar Forest, the Mana-Tombs were originally built to house the crystalline tombs of revered draenei arcanists. Following Auchindoun’s cataclysmic blast, the tombs’ residual arcane energy drew Ethereum ethereals, ruthless Void-touched survivors of K’aresh, seeking to plunder every drop of power from the ruins.',
         ],
       },
       {
@@ -1141,13 +1141,13 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Preserved inside the Caverns of Time in Tanaris, Old Hillsbrad Foothills transports champions back to the years between the Second and Third Wars, when surviving orcs were held in Alliance internment camps across Lordaeron. At Durnholde Keep, the cruel human officer Aedelas Blackmoore raised an orphaned Frostwolf infant named Thrall as a gladiator slave—never imagining his prisoner would one day lead the New Horde to freedom.',
+          'Preserved inside the Caverns of Time in Tanaris, Old Hillsbrad Foothills transports champions back to the years between the Second and Third Wars, when surviving orcs were held in Alliance internment camps across Lordaeron. At Durnholde Keep, the cruel human officer Aedelas Blackmoore raised an orphaned Frostwolf infant named Thrall as a gladiator slave, never imagining his prisoner would one day lead the New Horde to freedom.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'When agents of the Infinite Dragonflight infiltrated this timeline to assassinate young Thrall before his escape, the bronze dragonflight dispatched disguised heroes to ignite diversionary fires inside Durnholde’s barracks, strike down Lieutenant Drake and Captain Skarloc, and escort Thrall through pre-Scourge Tarren Mill to reunite with Taretha Foxton—culminating in a climactic clash against the Infinite drake Epoch Hunter.',
+          'When agents of the Infinite Dragonflight infiltrated this timeline to assassinate young Thrall before his escape, the bronze dragonflight dispatched disguised heroes to ignite diversionary fires inside Durnholde’s barracks, strike down Lieutenant Drake and Captain Skarloc, and escort Thrall through pre-Scourge Tarren Mill to reunite with Taretha Foxton. The escape culminates in a climactic clash against the Infinite drake Epoch Hunter.',
         ],
       },
       {
@@ -1163,13 +1163,13 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Claimed inside the eastern wing of Auchindoun in Terokkar Forest, Sethekk Halls became the shadowed rookery of the Sethekk—a fanatical sect of flightless arakkoa who abandoned the sky goddess Rukhmar to worship dark shadow magic and the ancient raven god Anzu.',
+          'Claimed inside the eastern wing of Auchindoun in Terokkar Forest, Sethekk Halls became the shadowed rookery of the Sethekk, a fanatical sect of flightless arakkoa who abandoned the sky goddess Rukhmar to worship dark shadow magic and the ancient raven god Anzu.',
         ],
       },
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Guided by visions of power radiating from the depths of Auchindoun, the crazed Talon King Ikiss convinced his followers he was the reborn deity Terokk himself. Heroes fight past Darkweaver Syth’s elemental summons—and, for druids seeking Swift Flight Form or adventurers hunting the Raven Lord’s reins, summon and battle the raven god Anzu in his shadowed aviary—before dethroning Talon King Ikiss in the Hall of the Raven.',
+          'Guided by visions of power radiating from the depths of Auchindoun, the crazed Talon King Ikiss convinced his followers he was the reborn deity Terokk himself. Heroes fight past Darkweaver Syth’s elemental summons before dethroning Talon King Ikiss in the Hall of the Raven; along the way, druids seeking Swift Flight Form or adventurers hunting the Raven Lord’s reins can also summon and battle the raven god Anzu in his shadowed aviary.',
         ],
       },
       {
@@ -1191,7 +1191,7 @@ export default {
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Seeking the ultimate weapon to crush Shattrath City, Grandmaster Vorpil and the Shadow Council tore open a rift and accidentally dragged Murmur—a primordial elemental essence of pure sound capable of disintegrating entire worlds—halfway into Outland. Champions cut past Ambassador Hellmaw, the mind-twisting Blackheart the Inciter, and Grandmaster Vorpil to shatter Murmur before the sound-lord could fully manifest.',
+          'Seeking the ultimate weapon to crush Shattrath City, Grandmaster Vorpil and the Shadow Council tore open a rift and accidentally dragged Murmur, a primordial elemental essence of pure sound capable of disintegrating entire worlds, halfway into Outland. Champions cut past Ambassador Hellmaw, the mind-twisting Blackheart the Inciter, and Grandmaster Vorpil to shatter Murmur before the sound-lord could fully manifest.',
         ],
       },
       {
@@ -1207,7 +1207,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Drifting as the uppermost satellite ship of Tempest Keep in Netherstorm, the Arcatraz was forged by the naaru as an interdimensional penitentiary designed to lock away the most dangerous demons, void entities, and cosmic horrors captured across the Great Dark Beyond. When Prince Kael’thas Sunstrider’s Sunfury seized Tempest Keep, the ship’s security wards faltered—allowing sinister inmates to overrun the cellblocks.',
+          'Drifting as the uppermost satellite ship of Tempest Keep in Netherstorm, the Arcatraz was forged by the naaru as an interdimensional penitentiary designed to lock away the most dangerous demons, void entities, and cosmic horrors captured across the Great Dark Beyond. When Prince Kael’thas Sunstrider’s Sunfury seized Tempest Keep, the ship’s security wards faltered, allowing sinister inmates to overrun the cellblocks.',
         ],
       },
       {
@@ -1229,7 +1229,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Archived within the Caverns of Time in Tanaris, the Black Morass returns adventurers to the misty, marsh-choked southern swamps of Azeroth (before fel magic withered them into the Blasted Lands) at the exact historic moment the First War began. Amid the reeds stands Guardian Medivh—secretly possessed by Sargeras—channeling the arcane bridge needed to link Azeroth with Gul’dan’s portal on Draenor.',
+          'Archived within the Caverns of Time in Tanaris, the Black Morass returns adventurers to the misty, marsh-choked southern swamps of Azeroth (before fel magic withered them into the Blasted Lands) at the exact historic moment the First War began. Amid the reeds stands Guardian Medivh, secretly possessed by Sargeras, channeling the arcane bridge needed to link Azeroth with Gul’dan’s portal on Draenor.',
         ],
       },
       {
@@ -1241,7 +1241,7 @@ export default {
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Though defending Medivh forced heroes to enable a war that cost countless lives, preserving the Dark Portal’s opening prevented catastrophic temporal collapse—and earned champions the Master’s Key needed to enter Karazhan.',
+          'Though defending Medivh forced heroes to enable a war that cost countless lives, preserving the Dark Portal’s opening prevented catastrophic temporal collapse and earned champions the Master’s Key needed to enter Karazhan.',
         ],
       },
     ],
@@ -1273,7 +1273,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Floating beside Tempest Keep above Netherstorm’s shattered islands, the Botanica was built by the naaru as an ecological conservatory cataloging rare flora from worlds across the cosmos. After Kael’thas Sunstrider’s Sunfury captured the vessel, blood elf arcanists began conducting reckless botanical mutations—infusing living plants with raw Nether energy to weaponize nature itself.',
+          'Floating beside Tempest Keep above Netherstorm’s shattered islands, the Botanica was built by the naaru as an ecological conservatory cataloging rare flora from worlds across the cosmos. After Kael’thas Sunstrider’s Sunfury captured the vessel, blood elf arcanists began conducting reckless botanical mutations, infusing living plants with raw Nether energy to weaponize nature itself.',
         ],
       },
       {
@@ -1301,7 +1301,7 @@ export default {
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Ascending the gleaming metallic decks past Gatewatchers Gyro-Kill and Iron-Hand, adventurers dismantle Mechano-Lord Capacitus, extinguish the fiery spells of Nethermancer Sepethrea, and ride the arcane elevator to defeat Pathaleon the Calculator—Kael’thas’s chief logistics commander overseeing the Manaforge grid.',
+          'Ascending the gleaming metallic decks past Gatewatchers Gyro-Kill and Iron-Hand, adventurers dismantle Mechano-Lord Capacitus, extinguish the fiery spells of Nethermancer Sepethrea, and ride the arcane elevator to defeat Pathaleon the Calculator, Kael’thas’s chief logistics commander overseeing the Manaforge grid.',
         ],
       },
       {
@@ -1317,7 +1317,7 @@ export default {
       {
         heading: 'Origins & Setting',
         paragraphs: [
-          'Crowning the formidable iron keep of Hellfire Citadel in Hellfire Peninsula, the Shattered Halls served as the military headquarters and barracks of the Fel Horde. Commanded by Warchief Kargath Bladefist—the legendary former gladiator who severed his own hand to break his ogre chains on Draenor—the halls echoed with marching legions of shattered-hand assassins and fel-infused berserkers.',
+          'Crowning the formidable iron keep of Hellfire Citadel in Hellfire Peninsula, the Shattered Halls served as the military headquarters and barracks of the Fel Horde. Commanded by Warchief Kargath Bladefist, the legendary former gladiator who severed his own hand to break his ogre chains on Draenor, the halls echoed with marching legions of shattered-hand assassins and fel-infused berserkers.',
         ],
       },
       {
@@ -1351,7 +1351,7 @@ export default {
       {
         heading: 'Aftermath & Legacy',
         paragraphs: [
-          'Breaking the Slave Pens freed scores of captive Broken—including Naturalist Bite—and provided the Cenarion Expedition with crucial intelligence on Lady Vashj’s deeper hydro-engineering network in the Steamvault and Serpentshrine Cavern.',
+          'Breaking the Slave Pens freed scores of captive Broken, including Naturalist Bite, and provided the Cenarion Expedition with crucial intelligence on Lady Vashj’s deeper hydro-engineering network in the Steamvault and Serpentshrine Cavern.',
         ],
       },
     ],
@@ -1367,7 +1367,7 @@ export default {
       {
         heading: 'Campaign & Key Encounters',
         paragraphs: [
-          'Navigating steaming catwalks and flooded machinery halls, five-player teams neutralize Hydromancer Thespia’s elemental wardens and dismantle the crazed leper-gnome inventor Mekgineer Steamrigger to unlock the main chamber—where Warlord Kalithresh draws raw power from pressurized Distiller vats in a fierce defense of the reservoir’s controls.',
+          'Navigating steaming catwalks and flooded machinery halls, five-player teams neutralize Hydromancer Thespia’s elemental wardens and dismantle the crazed leper-gnome inventor Mekgineer Steamrigger to unlock the main chamber, where Warlord Kalithresh draws raw power from pressurized Distiller vats in a fierce defense of the reservoir’s controls.',
         ],
       },
       {

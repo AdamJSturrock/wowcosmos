@@ -298,7 +298,7 @@ export default {
         heading: 'Origins & History',
         paragraphs: [
           'Introduced during the Legion campaign in Patch 7.2.5, The Deaths of Chromie unfolds after the beloved bronze dragon Chronormu experiences chilling visions of her own imminent assassination atop Wyrmrest Temple. Unable to pinpoint a single culprit in the tangled timeways, Chromie enlists Azeroth’s champion to enter a repeating fifteen-minute temporal loop across Dragonblight, resetting the clock each time she falls until every conspirator is exposed.',
-          'Each iteration lets Chromie refine her chronomantic talents and trace the coordinated assault across eight separate attacks—four striking the Dragonshrines directly and four more radiating from distant battlegrounds across Azeroth’s past.',
+          'Each iteration lets Chromie refine her chronomantic talents and trace the coordinated assault across eight separate attacks: four strike the Dragonshrines directly, and four more radiate from distant battlegrounds across Azeroth’s past.',
         ],
       },
       {
@@ -838,7 +838,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'For ten thousand years after the Great Sundering drowned the kaldorei capital of Zin-Azshari beneath the Great Sea, Queen Azshara and her Highborne—transformed into naga by N’Zoth’s desperate pact—built the hidden abyssal empire of Nazjatar across the shattered seafloor. Resting east of the Maelstrom between Kul Tiras and the Broken Isles, the sunken kingdom remained unreachable to surface navies until the height of the Fourth War.',
+          'For ten thousand years after the Great Sundering drowned the kaldorei capital of Zin-Azshari beneath the Great Sea, Queen Azshara and her Highborne, transformed into naga by N’Zoth’s desperate pact, built the hidden abyssal empire of Nazjatar across the shattered seafloor. Resting east of the Maelstrom between Kul Tiras and the Broken Isles, the sunken kingdom remained unreachable to surface navies until the height of the Fourth War.',
           'Wielding the stolen Tidestone of Golganneth, Azshara lured pursuing Alliance and Horde fleets directly over her domain and parted the ocean into towering walls of water, dashing both armadas onto the exposed seabed in a trap engineered to bring the Heart of Azeroth straight to N’Zoth’s prison.',
         ],
       },
@@ -852,13 +852,13 @@ export default {
       {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
-          'Stranded commanders including Lady Jaina Proudmoore, Genn Greymane, Lor’themar Theron, and First Arcanist Thalyssra forged an uneasy truce alongside local resistance factions—the Ankoan Waveblade warriors and the Unshackled (gilgoblins, makrura, and sea giants freed from naga enslavement)—to survive Azshara’s relentless tide of naga, deep-sea leviathans, and faceless servants.',
+          'Stranded commanders including Lady Jaina Proudmoore, Genn Greymane, Lor’themar Theron, and First Arcanist Thalyssra forged an uneasy truce alongside local resistance factions to survive Azshara’s relentless tide of naga, deep-sea leviathans, and faceless servants. Joining their defense were the Ankoan Waveblade warriors and the Unshackled, an alliance of gilgoblins, makrura, and sea giants freed from naga enslavement.',
         ],
       },
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'During Battle for Azeroth’s Rise of Azshara campaign, Azeroth’s champions marched through the Eternal Palace, defeated Lady Ashvane and Za’qul, and toppled Queen Azshara atop the Last Prison—only to realize her defeat had channeled the Heart of Azeroth’s power into the final titan lock, shattering N’Zoth’s chains and unleashing the Black Empire’s assaults upon Uldum and the Vale of Eternal Blossoms.',
+          'During Battle for Azeroth’s Rise of Azshara campaign, Azeroth’s champions marched through the Eternal Palace, defeated Lady Ashvane and Za’qul, and toppled Queen Azshara atop the Last Prison. Too late, they realized her defeat had channeled the Heart of Azeroth’s power into the final titan lock, shattering N’Zoth’s chains and unleashing the Black Empire’s assaults upon Uldum and the Vale of Eternal Blossoms.',
         ],
       },
     ],
@@ -1016,7 +1016,7 @@ export default {
         heading: 'Peoples, Factions & Notable Figures',
         paragraphs: [
           'Nozdormu, Chromie, Watcher Koranos, and the bronze flight defended the timeways against Chrono-Lord Deios, Eternus, and the Infinite Dragonflight in Dawn of the Infinite, while heroes stormed the Vault of the Incarnates to defeat Raszageth (too late to prevent Fyrakk, Iridikron, and Vyranoth from breaking free) and later aided Keeper Tyr’s restoration.',
-          'At Tyrhold Reservoir and the Temporal Conflux, unstable Time Rifts repeatedly tore open onto divergent Dragonblight timelines—including the murloc universe of Azmerloth and the Scourge-conquered wasteland of Azmourne—requiring Soridormi and the bronze flight to stabilize the boundaries between realities.',
+          'At Tyrhold Reservoir and the Temporal Conflux, unstable Time Rifts repeatedly tore open onto divergent Dragonblight timelines, including the murloc universe of Azmerloth and the Scourge-conquered wasteland of Azmourne, requiring Soridormi and the bronze flight to stabilize the boundaries between realities.',
         ],
       },
     ],
@@ -1034,7 +1034,7 @@ export default {
       {
         heading: 'Geography & Landmarks',
         paragraphs: [
-          'Familiar Northrend landmarks—Wyrmrest Temple, Naxxramas, Galakrond’s Rest, Agmar’s Hammer, Wintergarde Keep, and the northern approaches toward Icecrown—stand frozen beneath a pale necromantic pall. With living strongholds eradicated, frost wyrms wheel above shattered dragonshrines and blighted snowfields stretching from Azjol-Nerub to the Forgotten Shore.',
+          'Familiar Northrend landmarks, including Wyrmrest Temple, Naxxramas, Galakrond’s Rest, Agmar’s Hammer, Wintergarde Keep, and the northern approaches toward Icecrown, stand frozen beneath a pale necromantic pall. With living strongholds eradicated, frost wyrms wheel above shattered dragonshrines and blighted snowfields stretching from Azjol-Nerub to the Forgotten Shore.',
           'Compared alongside prime Dragonblight, End Time, and Azmerloth, Azmourne illustrates how starkly a single turning point at Icecrown reshapes the heart of Northrend.',
         ],
       },
@@ -1052,7 +1052,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Azmerloth is an alternate universe of Azeroth where every hero, dragon, villain, and even elemental is a murloc. Adventurers first stumbled into its frozen Dragonblight counterpart—known locally as Mrrglblight—during the Temporal Conflux storyline in Thaldraszus, when Chromie and Eternus’s clash hurled champions across broken timeways straight into the middle of Azmerloth’s own Dragon Soul raid.',
+          'Azmerloth is an alternate universe of Azeroth where every hero, dragon, villain, and even elemental is a murloc. Adventurers first stumbled into its frozen Dragonblight counterpart, known locally as Mrrglblight, during the Temporal Conflux storyline in Thaldraszus, when Chromie and Eternus’s clash hurled champions across broken timeways straight into the middle of Azmerloth’s own Dragon Soul raid.',
           'The timeline returned prominently during Dragonflight’s Time Rifts event at Tyrhold Reservoir, where rifts into Mrrglblight pitted champions against the murloc warlock Gill’dan at the base of Ergbrgls Flrgmrbbl, Azmerloth’s version of Wyrmrest Temple.',
         ],
       },
@@ -1073,7 +1073,7 @@ export default {
       {
         heading: 'Role Across the Eras',
         paragraphs: [
-          'Though born from chaotic temporal fractures during Dragonflight, Azmerloth forged unexpectedly warm diplomatic ties with the prime timeline. During the Time Rift incursions, Alulgultasza de Urgl-Blalul presented the Azmerlothian Hourglass to Alexstrasza as a gesture of peace between timelines—an exchange remembered fondly as both Dragon Queens paused to compliment each other’s horns.',
+          'Though born from chaotic temporal fractures during Dragonflight, Azmerloth forged unexpectedly warm diplomatic ties with the prime timeline. During the Time Rift incursions, Alulgultasza de Urgl-Blalul presented the Azmerlothian Hourglass to Alexstrasza as a gesture of peace between timelines, an exchange remembered fondly as both Dragon Queens paused to compliment each other’s horns.',
         ],
       },
     ],

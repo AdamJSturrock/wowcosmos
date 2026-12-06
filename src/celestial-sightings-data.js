@@ -98,7 +98,7 @@ export const sightings = [
     persistent: true,
     formation: { region: 'outland', zones: ['netherstorm'], uv: [702 / 1024, 92 / 683], scale: 0.82, delay: -1.6 },
     clue: 'North-west of Tempest Keep’s central spire drifts a crimson prison vessel built by the naaru to hold the cosmos’s most dangerous captives.',
-    description: 'The crimson prison wing of Tempest Keep, constructed by the naaru to contain aberrant creatures and cosmic threats from across the Great Dark Beyond—until Warden Mellichar’s madness and Harbinger Skyriss threatened to loose them all.',
+    description: 'The crimson prison wing of Tempest Keep, constructed by the naaru to contain aberrant creatures and cosmic threats from across the Great Dark Beyond until Warden Mellichar’s madness and Harbinger Skyriss threatened to loose them all.',
     landmark: {
       instanceType: '5-Player Dungeon · The Burning Crusade',
       purpose: 'Maximum-Security Dimensional Prison',

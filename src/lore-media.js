@@ -79,7 +79,7 @@ const eraSpecificFrames = {
   },
   'kalimdor/orgrimmar': {
     classic: [
-      wikiFrame('Orgrimmar_concept.jpg/560px-Orgrimmar_concept.jpg?114d7f', 'Orgrimmar_concept.jpg', 'Orgrimmar — Thrall’s Classic Capital'),
+      wikiFrame('Orgrimmar_concept.jpg/560px-Orgrimmar_concept.jpg?114d7f', 'Orgrimmar_concept.jpg', 'Orgrimmar: Thrall’s Classic Capital'),
     ],
   },
   'eastern-kingdoms/stormwind-city': {

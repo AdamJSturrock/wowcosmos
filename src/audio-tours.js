@@ -1147,7 +1147,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       stallGuardTimer = 0;
       if (!open || !activeTour || audio.paused || audio.currentTime > 0.25) return;
       stage?.hideTitleCard?.();
-      statusMessage = tr('Audio is taking a while to load — tap Play to retry.', getLocale());
+      statusMessage = tr('Audio is taking a while to load. Tap Play to retry.', getLocale());
       statusEl.textContent = statusMessage;
       updatePlayState();
     }, 12000);
@@ -1815,7 +1815,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     stopTheme();
     stage?.hideTitleCard?.();
     stage?.hide();
-    statusMessage = tr('Unable to load audio for this stop — tap Play to retry.', getLocale());
+    statusMessage = tr('Unable to load audio for this stop. Tap Play to retry.', getLocale());
     statusEl.textContent = statusMessage;
     updatePlayState();
   });

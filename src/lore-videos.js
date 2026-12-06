@@ -729,7 +729,7 @@ export const loreVideos = [
   },
   {
     id: "afpRzcAAZVM",
-    title: "The Burdens of Shaohao—Part 1: Doubt",
+    title: "The Burdens of Shaohao, Part 1: Doubt",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
     series: "The Burdens of Shaohao",
@@ -740,7 +740,7 @@ export const loreVideos = [
   },
   {
     id: "gMEHZPZTAVc",
-    title: "The Burdens of Shaohao—Part 2: Despair",
+    title: "The Burdens of Shaohao, Part 2: Despair",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
     series: "The Burdens of Shaohao",
@@ -751,7 +751,7 @@ export const loreVideos = [
   },
   {
     id: "lom_plwy9iA",
-    title: "The Burdens of Shaohao—Part 3: Fear",
+    title: "The Burdens of Shaohao, Part 3: Fear",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
     series: "The Burdens of Shaohao",
@@ -762,7 +762,7 @@ export const loreVideos = [
   },
   {
     id: "BSWYMQEQhEo",
-    title: "The Burdens of Shaohao—Part 4: Anger",
+    title: "The Burdens of Shaohao, Part 4: Anger",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
     series: "The Burdens of Shaohao",
@@ -773,7 +773,7 @@ export const loreVideos = [
   },
   {
     id: "EREaWhXj4_Q",
-    title: "The Burdens of Shaohao—Part 5: The Sundering",
+    title: "The Burdens of Shaohao, Part 5: The Sundering",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
     series: "The Burdens of Shaohao",

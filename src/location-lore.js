@@ -627,7 +627,7 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
       ${primary ? `<button type="button" class="boss-stage-expand" data-boss-action="expand" aria-label="${escape(L('Inspect boss render'))}" title="${escape(L('Inspect boss render'))}">
         <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5h4v4M6.5 15.5h-4v-4M15.5 2.5 10.5 7.5M2.5 15.5l5-5"/></svg>
       </button>` : ''}
-      <button type="button" class="boss-stage-canvas" data-boss-action="expand" aria-label="${escape(`${boss.name} — ${L('Inspect boss render')}`)}">
+      <button type="button" class="boss-stage-canvas" data-boss-action="expand" aria-label="${escape(`${boss.name}: ${L('Inspect boss render')}`)}">
         ${primary ? `<img class="boss-stage-image${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="${escape(boss.name)}" width="512" height="512" decoding="async" referrerpolicy="no-referrer">` : '<span class="boss-stage-sigil" aria-hidden="true">☠</span>'}
       </button>
       <div class="boss-stage-3d-wrap" hidden>
@@ -1230,7 +1230,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     const canvasBtn = spotlight.querySelector('.boss-stage-canvas');
     if (canvasBtn) {
       const L = text => labelFor(text, getLocale());
-      canvasBtn.setAttribute('aria-label', `${boss.name} — ${L('Inspect boss render')}`);
+      canvasBtn.setAttribute('aria-label', `${boss.name}: ${L('Inspect boss render')}`);
     }
 
     const modelsWrap = spotlight.querySelector('.boss-stage-models');

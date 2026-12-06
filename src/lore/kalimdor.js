@@ -163,7 +163,7 @@ export default {
       {
         heading: 'Origins & History',
         paragraphs: [
-          'Preserved through Zidormi’s bronze-flight magic, this chart restores the towering World Tree Teldrassil as it stood from the years after the Third War through the close of Legion—long before the War of the Thorns turned its emerald boughs to ash.',
+          'Preserved through Zidormi’s bronze-flight magic, this chart restores the towering World Tree Teldrassil as it stood from the years after the Third War through the close of Legion, long before the War of the Thorns turned its emerald boughs to ash.',
         ],
       },
       {
