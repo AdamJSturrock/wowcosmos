@@ -420,10 +420,11 @@ const fragmentSource = `
       }
     }
 
-    // ── AAA Procedural Expansion Launch Event Invasion / Scorch / Corruption VFX ──
+    // ── AAA Teldrassil-Grade Procedural Expansion Launch Event Invasion & Smoke VFX ──
     if (launchVfxGlobal.y > 0.5) {
       float lvTime = launchVfxGlobal.x;
       float lvCount = launchVfxGlobal.y;
+      vec3 lvFireAcc = vec3(0.0);
       for (int i = 0; i < 8; i++) {
         if (float(i) >= lvCount) break;
         vec4 p = launchVfxPos[i];
@@ -433,8 +434,8 @@ const fragmentSource = `
         float dx = fract(uv.x - p.x + 0.5) - 0.5;
         float dy = uv.y - p.y;
         vec2 lp = vec2(dx / p.z, dy / p.w);
-        // Fast AABB reject covering ground scorch + downwind volumetric smoke plume
-        if (lp.x < -3.8 || lp.x > 1.75 || abs(lp.y) > 2.25) continue;
+        // Fast AABB reject covering ground scorch + long downwind volumetric smoke plume
+        if (lp.x < -6.2 || lp.x > 1.75 || abs(lp.y) > 2.8) continue;
 
         float spread = m.x;
         float inten = m.y;
@@ -442,194 +443,237 @@ const fragmentSource = `
         float seed = m.w * 23.7 + float(i) * 4.13;
         float r = length(lp);
 
-        // Select bespoke AAA palette per cosmic/elemental invasion style (0..7)
-        vec3 charCol = vec3(0.045, 0.095, 0.052);   // 0: FEL (charred fel-obsidian)
-        vec3 deepCol = vec3(0.06, 0.44, 0.12);
-        vec3 midCol  = vec3(0.26, 0.96, 0.34);
-        vec3 hotCol  = vec3(0.86, 1.00, 0.62);
-        vec3 smokeDark = vec3(0.055, 0.095, 0.065);
-        vec3 smokeLit  = vec3(0.24, 0.42, 0.27);
-        float smokeStrength = 0.74;
+        // Bespoke AAA palette per invasion style (matching Teldrassil's grounded atmospheric realism)
+        vec3 charCol   = vec3(0.048, 0.088, 0.052);  // 0: FEL (charred fel-ash)
+        vec3 deepCol   = vec3(0.05, 0.42, 0.11);
+        vec3 midCol    = vec3(0.24, 0.92, 0.30);
+        vec3 hotCol    = vec3(0.84, 1.00, 0.62);
+        vec3 sootCol   = vec3(0.065, 0.092, 0.070);
+        vec3 midSmoke  = vec3(0.20, 0.27, 0.21);
+        vec3 farHaze   = vec3(0.32, 0.41, 0.36);
+        float smokeWeight = 0.86;
 
         if (style > 0.5 && style < 1.5) {
           // 1: PLAGUE / SCOURGE / BLIGHT
-          charCol = vec3(0.085, 0.125, 0.095);
-          deepCol = vec3(0.07, 0.38, 0.28);
-          midCol  = vec3(0.32, 0.90, 0.58);
-          hotCol  = vec3(0.76, 1.00, 0.84);
-          smokeDark = vec3(0.075, 0.145, 0.115);
-          smokeLit  = vec3(0.34, 0.54, 0.44);
-          smokeStrength = 0.84;
+          charCol   = vec3(0.082, 0.115, 0.092);
+          deepCol   = vec3(0.06, 0.34, 0.24);
+          midCol    = vec3(0.28, 0.82, 0.52);
+          hotCol    = vec3(0.74, 0.98, 0.82);
+          sootCol   = vec3(0.09, 0.14, 0.115);
+          midSmoke  = vec3(0.25, 0.40, 0.33);
+          farHaze   = vec3(0.36, 0.49, 0.45);
+          smokeWeight = 0.90;
         } else if (style > 1.5 && style < 2.5) {
-          // 2: MAGMA / CATACLYSM / SHATTERING / TELDRASSIL INFERNO
-          charCol = vec3(0.068, 0.054, 0.048);
-          deepCol = vec3(0.68, 0.09, 0.01);
-          midCol  = vec3(1.00, 0.38, 0.04);
-          hotCol  = vec3(1.00, 0.84, 0.34);
-          smokeDark = vec3(0.09, 0.078, 0.072);
-          smokeLit  = vec3(0.56, 0.52, 0.48);
-          smokeStrength = 0.86;
+          // 2: MAGMA / CATACLYSM / SHATTERING / TELDRASSIL (exact Teldrassil pyrocumulus palette)
+          charCol   = vec3(0.072, 0.060, 0.055);
+          deepCol   = vec3(0.68, 0.08, 0.01);
+          midCol    = vec3(0.98, 0.36, 0.03);
+          hotCol    = vec3(1.00, 0.80, 0.30);
+          sootCol   = vec3(0.085, 0.075, 0.072);
+          midSmoke  = vec3(0.26, 0.25, 0.25);
+          farHaze   = vec3(0.42, 0.46, 0.50);
+          smokeWeight = 0.94;
         } else if (style > 2.5 && style < 3.5) {
           // 3: ARCANE MANA BOMB (Theramore detonation)
-          charCol = vec3(0.11, 0.07, 0.19);
-          deepCol = vec3(0.38, 0.12, 0.78);
-          midCol  = vec3(0.76, 0.40, 1.00);
-          hotCol  = vec3(0.98, 0.90, 1.00);
-          smokeDark = vec3(0.16, 0.09, 0.26);
-          smokeLit  = vec3(0.64, 0.46, 0.88);
-          smokeStrength = 0.58;
+          charCol   = vec3(0.10, 0.065, 0.17);
+          deepCol   = vec3(0.34, 0.10, 0.72);
+          midCol    = vec3(0.74, 0.38, 1.00);
+          hotCol    = vec3(0.98, 0.90, 1.00);
+          sootCol   = vec3(0.14, 0.09, 0.24);
+          midSmoke  = vec3(0.38, 0.28, 0.56);
+          farHaze   = vec3(0.52, 0.46, 0.68);
+          smokeWeight = 0.68;
         } else if (style > 3.5 && style < 4.5) {
           // 4: VOIDSTORM / TWILIGHT CORRUPTION
-          charCol = vec3(0.042, 0.022, 0.088);
-          deepCol = vec3(0.24, 0.05, 0.56);
-          midCol  = vec3(0.62, 0.22, 1.00);
-          hotCol  = vec3(0.92, 0.72, 1.00);
-          smokeDark = vec3(0.055, 0.025, 0.12);
-          smokeLit  = vec3(0.32, 0.18, 0.54);
-          smokeStrength = 0.82;
+          charCol   = vec3(0.044, 0.024, 0.084);
+          deepCol   = vec3(0.22, 0.05, 0.52);
+          midCol    = vec3(0.58, 0.22, 0.98);
+          hotCol    = vec3(0.90, 0.72, 1.00);
+          sootCol   = vec3(0.055, 0.028, 0.11);
+          midSmoke  = vec3(0.19, 0.11, 0.34);
+          farHaze   = vec3(0.32, 0.24, 0.48);
+          smokeWeight = 0.88;
         } else if (style > 4.5 && style < 5.5) {
           // 5: PRIMAL ELEMENTAL STORMS
-          charCol = vec3(0.085, 0.11, 0.145);
-          deepCol = vec3(0.12, 0.42, 0.66);
-          midCol  = vec3(0.46, 0.84, 1.00);
-          hotCol  = vec3(1.00, 0.90, 0.56);
-          smokeDark = vec3(0.10, 0.14, 0.19);
-          smokeLit  = vec3(0.56, 0.64, 0.70);
-          smokeStrength = 0.76;
+          charCol   = vec3(0.09, 0.115, 0.145);
+          deepCol   = vec3(0.10, 0.38, 0.62);
+          midCol    = vec3(0.42, 0.82, 1.00);
+          hotCol    = vec3(1.00, 0.90, 0.58);
+          sootCol   = vec3(0.12, 0.15, 0.20);
+          midSmoke  = vec3(0.38, 0.44, 0.50);
+          farHaze   = vec3(0.54, 0.60, 0.66);
+          smokeWeight = 0.84;
         } else if (style > 5.5 && style < 6.5) {
           // 6: RADIANT ECHOES / AZERITE / SCARAB SANDS
-          charCol = vec3(0.16, 0.12, 0.06);
-          deepCol = vec3(0.62, 0.34, 0.05);
-          midCol  = vec3(0.98, 0.72, 0.20);
-          hotCol  = vec3(1.00, 0.96, 0.72);
-          smokeDark = vec3(0.22, 0.17, 0.10);
-          smokeLit  = vec3(0.76, 0.64, 0.40);
-          smokeStrength = 0.42;
+          charCol   = vec3(0.14, 0.11, 0.06);
+          deepCol   = vec3(0.58, 0.32, 0.05);
+          midCol    = vec3(0.96, 0.70, 0.20);
+          hotCol    = vec3(1.00, 0.96, 0.74);
+          sootCol   = vec3(0.20, 0.16, 0.10);
+          midSmoke  = vec3(0.54, 0.46, 0.32);
+          farHaze   = vec3(0.68, 0.62, 0.48);
+          smokeWeight = 0.46;
         } else if (style > 6.5) {
           // 7: FROST / SHATTERED VEIL (Shadowlands Icecrown)
-          charCol = vec3(0.06, 0.105, 0.165);
-          deepCol = vec3(0.10, 0.36, 0.72);
-          midCol  = vec3(0.42, 0.84, 1.00);
-          hotCol  = vec3(0.88, 0.98, 1.00);
-          smokeDark = vec3(0.08, 0.14, 0.22);
-          smokeLit  = vec3(0.48, 0.68, 0.84);
-          smokeStrength = 0.66;
+          charCol   = vec3(0.065, 0.108, 0.162);
+          deepCol   = vec3(0.09, 0.34, 0.68);
+          midCol    = vec3(0.38, 0.82, 1.00);
+          hotCol    = vec3(0.88, 0.98, 1.00);
+          sootCol   = vec3(0.10, 0.15, 0.22);
+          midSmoke  = vec3(0.32, 0.46, 0.58);
+          farHaze   = vec3(0.50, 0.62, 0.72);
+          smokeWeight = 0.72;
         }
 
-        // 1. Domain-warped organic spreading scorch / corruption crust mapped to zone footprint
-        float frontR = 0.22 + 0.96 * spread;
-        if (r < frontR * 1.48) {
+        // 1. Organic scorched / corrupted ground crust + razor-sharp ember/fel/magma cracks (NO neon blobs!)
+        float frontR = 0.28 + 0.82 * spread;
+        if (r < frontR * 1.42) {
           vec2 sampleLp = lp;
-          // Primal storms & Voidstorms spin dynamically around their eye
           if ((style > 4.5 && style < 5.5) || (style > 3.5 && style < 4.5)) {
-            float spinAng = lvTime * (style > 4.5 ? 0.58 : -0.36) + (1.4 - min(r, 1.4)) * 1.25;
+            float spinAng = lvTime * (style > 4.5 ? 0.52 : -0.32) + (1.2 - min(r, 1.2)) * 1.15;
             float cs = cos(spinAng);
             float sn = sin(spinAng);
             sampleLp = vec2(lp.x * cs - lp.y * sn, lp.x * sn + lp.y * cs);
           }
 
-          vec3 nPos = vec3(sampleLp * 3.4 + vec2(lvTime * 0.22, -lvTime * 0.14), lvTime * 0.34 + seed);
-          float n1 = grain(nPos);
-          float n2 = grain(nPos * 2.16 + vec3(3.7, -2.1, 1.3));
-          float n3 = grain(nPos * 4.52 - vec3(1.8, 3.2, 2.1));
-          float ridge1 = 1.0 - abs(n1 * 2.0 - 1.0);
-          float ridge2 = 1.0 - abs(n2 * 2.0 - 1.0);
-          float flameField = n1 * 0.30 + ridge1 * 0.34 + ridge2 * 0.24 + n3 * 0.12;
+          float barkN = grain(vec3(sampleLp * 3.4, 1.7 + seed)) * 0.56 + grain(vec3(sampleLp * 7.8, 4.3 + seed)) * 0.44;
+          float warpedR = r + (barkN - 0.5) * 0.48;
+          float zoneMask = 1.0 - smoothstep(frontR * 0.58, frontR * 1.12, warpedR);
 
-          // Ragged, organic tendril-warped front boundary spreading out from the epicentre
-          float warpedR = r + (n1 - 0.5) * 0.50 + (n2 - 0.5) * 0.24;
-          float zoneMask = 1.0 - smoothstep(frontR * 0.68, frontR * 1.14, warpedR);
-
-          // Scorch / corrupt the real terrain beneath (preserving subtle relief + readability up close)
-          float charStrength = zoneMask * mix(0.84, 0.40, nativeMix) * inten;
+          // Rich dark volcanic/fel/necrotic scorch preserving underlying terrain luminance
+          float charStrength = zoneMask * mix(0.76, 0.32, nativeMix) * inten;
           if (charStrength > 0.002) {
             float luma = dot(art, vec3(0.299, 0.587, 0.114));
-            vec3 scorched = charCol * (0.42 + 0.92 * luma);
+            vec3 scorched = charCol * (0.44 + 0.88 * luma);
             art = mix(art, scorched, charStrength);
           }
 
-          // Blazing advancing combustion / corruption perimeter + intense epicentre hotspot
-          float rimWidth = (style > 2.5 && style < 3.5) ? 0.28 : 0.40;
-          float activeRim = smoothstep(rimWidth, 0.0, abs(warpedR - frontR * 0.88)) * smoothstep(0.05, 0.28, spread);
-          float coreSpot = smoothstep(0.66, 0.04, r);
-          float hotspot = clamp(max(coreSpot * 0.92, activeRim * 0.96), 0.0, 1.0);
+          // High-frequency ridged flame fissures & localized fire pockets (like satellite wildfire / Teldrassil)
+          vec3 fPos = vec3(sampleLp * 5.2 + vec2(lvTime * 0.32, lvTime * 0.09), lvTime * 0.50 + seed);
+          float f1 = grain(fPos);
+          float f2 = grain(fPos * 2.18 + vec3(3.1, -1.7, 0.9));
+          float f3 = grain(fPos * 4.65 - vec3(1.4, 2.8, 1.6));
+          float ridge1 = 1.0 - abs(f1 * 2.0 - 1.0);
+          float ridge2 = 1.0 - abs(f2 * 2.0 - 1.0);
+          // Sharp glowing veins & flickering tongues instead of solid broad glow
+          float sharpVeins = pow(ridge1, 3.0) * 0.56 + pow(ridge2, 3.4) * 0.44;
+          float flameField = f1 * 0.28 + ridge1 * 0.30 + ridge2 * 0.24 + f3 * 0.18;
 
-          // Expanding shockwave pulse rings for Arcane Mana Bomb & Radiant Echoes
+          // Distinct irregular burning pockets inside the scorched footprint (3 offset hotspots like Teldrassil)
+          float sA = smoothstep(0.60, 0.04, length(lp - vec2(-0.24, 0.12) * frontR));
+          float sB = smoothstep(0.56, 0.04, length(lp - vec2(0.18, -0.16) * frontR));
+          float sC = smoothstep(0.46, 0.04, length(lp - vec2(-0.04, 0.26) * frontR));
+          // Thin jagged creeping firefront right along the outer scorched edge
+          float creepEdge = smoothstep(0.18, 0.0, abs(warpedR - frontR * 0.84)) * smoothstep(0.42, 0.82, ridge1) * smoothstep(0.08, 0.32, spread);
+          float spots = clamp(max(max(sA * 0.86, sB * 0.76), max(sC * 0.64, creepEdge * 0.74)), 0.0, 1.0);
+
           float pulseRing = 0.0;
           if ((style > 2.5 && style < 3.5) || (style > 5.5 && style < 6.5)) {
-            float waveR = fract(lvTime * 0.42 + seed * 0.13) * frontR * 1.12;
-            pulseRing = smoothstep(0.14, 0.0, abs(r - waveR)) * (1.0 - waveR / (frontR * 1.25));
+            float waveR = fract(lvTime * 0.38 + seed * 0.13) * frontR * 1.10;
+            pulseRing = smoothstep(0.09, 0.0, abs(r - waveR)) * (1.0 - waveR / (frontR * 1.20));
           }
 
-          float fireMask = zoneMask * (0.24 + 0.82 * hotspot);
-          float emberBed = smoothstep(0.26, 0.70, flameField + fireMask * 0.34 - 0.16) * fireMask * inten;
-          float activeFlame = smoothstep(0.46, 0.82, flameField + hotspot * 0.30 - 0.08) * fireMask * inten;
-          float hotPeak = (smoothstep(0.68, 0.92, flameField + hotspot * 0.26) * fireMask + pulseRing * 0.85) * inten;
+          float fireMask = zoneMask * (0.14 + 0.82 * spots);
+          float emberBed = smoothstep(0.36, 0.76, flameField + sharpVeins * 0.38 + fireMask * 0.24 - 0.24) * fireMask * inten;
+          float activeFlame = smoothstep(0.56, 0.88, flameField + sharpVeins * 0.30 + spots * 0.22 - 0.12) * fireMask * inten;
+          float hotPeak = (smoothstep(0.74, 0.95, flameField + spots * 0.20) * fireMask + pulseRing * 0.72) * inten;
 
-          float zoomFire = mix(0.92, 0.34, nativeMix);
-          vec3 emitCol = deepCol * emberBed * 0.82
-                       + midCol  * activeFlame * 0.94
-                       + hotCol  * hotPeak * 0.68;
-          fireEmit += emitCol * zoomFire;
+          float zoomFire = mix(0.72, 0.22, nativeMix);
+          vec3 siteEmit = deepCol * emberBed * 0.64
+                        + midCol  * activeFlame * 0.72
+                        + hotCol  * hotPeak * 0.48;
+          lvFireAcc += siteEmit * zoomFire;
         }
 
-        // 2. Billowing wind-swept smoke / toxic miasma / void-storm plume with glowing underbelly
+        // 2. Teldrassil-Grade Volumetric Sunlit Downwind Smoke / Miasma Plume + Cast Shadow
         float along = -lp.x;
-        float plumeLen = 1.65 + 1.95 * spread;
-        float tPlume = clamp((along + 0.42) / plumeLen, 0.0, 1.0);
-        float driftY = -0.18 * min(along, 1.4) + sin(along * 0.95 - lvTime * 0.28 + seed) * 0.14 * smoothstep(0.1, 1.6, along);
-        float pCross = lp.y - driftY;
-        float halfW = (0.44 + 0.95 * pow(tPlume, 0.82)) * (0.62 + 0.42 * spread);
+        float plumeLen = 2.8 + 2.8 * spread;
+        float tPlume = clamp((along + 0.45) / plumeLen, 0.0, 1.0);
+        float windDrift = -0.22 * min(along, 1.8) - 0.04 * max(0.0, along - 1.8) + 0.12 * smoothstep(2.4, 5.4, along);
+        float meander = sin(along * 0.78 - lvTime * 0.22 + seed) * 0.16 * smoothstep(0.12, 2.0, along)
+                      + cos(along * 1.45 - lvTime * 0.34 + seed) * 0.06 * smoothstep(0.4, 2.6, along);
+        float spineY = windDrift + meander;
+        float pCross = lp.y - spineY;
+        float halfW = (0.42 + 1.32 * pow(tPlume, 0.82)) * (0.58 + 0.42 * spread);
 
-        if (along > -0.62 && along < plumeLen && abs(pCross) < halfW * 1.45 && smokeStrength > 0.1) {
-          vec2 adv = vec2(along - lvTime * 0.32, pCross * 1.05);
-          vec3 wA = vec3(adv * 0.95, lvTime * 0.08 + seed);
-          vec2 eddy = vec2(grain(wA) - 0.5, grain(wA + vec3(4.1, 1.7, 2.3)) - 0.5) * (0.42 + 0.48 * tPlume);
-          vec3 sPos = vec3((adv + eddy) * vec2(1.05, 1.42), lvTime * 0.10 + tPlume * 0.32 + seed);
+        // Soft cast shadow on map surface shifted down-right away from upper-left sun
+        float shAlong = -(lp.x - 0.18);
+        float shT = clamp((shAlong + 0.45) / plumeLen, 0.0, 1.0);
+        float shDrift = -0.22 * min(shAlong, 1.8) - 0.04 * max(0.0, shAlong - 1.8);
+        float shHalfW = (0.42 + 1.32 * pow(shT, 0.82)) * (0.58 + 0.42 * spread);
+        float shCross = (lp.y - 0.20) - shDrift;
+        float shEnv = smoothstep(-0.55, 0.35, shAlong) * (1.0 - smoothstep(0.30, 0.96, shT))
+                    * (1.0 - smoothstep(0.18, 1.05, abs(shCross) / max(shHalfW, 0.08)));
+        if (shEnv > 0.002 && smokeWeight > 0.2) {
+          float shN = grain(vec3((shAlong - lvTime * 0.32) * 0.95, shCross * 1.15, lvTime * 0.08 + seed));
+          float shAlpha = smoothstep(0.24, 0.72, shN * 0.70 + shEnv * 0.46) * shEnv * mix(0.28, 0.08, nativeMix) * inten * smokeWeight;
+          art *= (1.0 - shAlpha);
+        }
+
+        // Double domain-warped 4-octave atmospheric smoke advected smoothly downwind
+        if (along > -0.68 && along < plumeLen && abs(pCross) < halfW * 1.55 && smokeWeight > 0.15) {
+          float tailStretch = mix(1.15, 0.66, smoothstep(0.22, 0.92, tPlume));
+          vec2 adv = vec2(along - lvTime * 0.32, pCross * 1.04);
+          vec3 wA = vec3(adv * vec2(0.80, 0.94), lvTime * 0.065 + seed);
+          vec2 eddyA = vec2(grain(wA) - 0.5, grain(wA + vec3(5.2, 1.3, 2.7)) - 0.5) * (0.46 + 0.62 * tPlume);
+          vec3 wB = vec3((adv + eddyA * 0.62) * 1.82, lvTime * 0.11 + 3.4 + seed);
+          vec2 eddyB = vec2(grain(wB) - 0.5, grain(wB + vec3(2.9, -4.1, 1.8)) - 0.5) * (0.22 + 0.26 * tPlume);
+          vec3 sPos = vec3((adv + eddyA + eddyB) * vec2(tailStretch, 1.40), lvTime * 0.095 + tPlume * 0.34 + seed);
           float s1 = grain(sPos);
-          float s2 = grain(sPos * 2.18 + vec3(3.3, -1.9, 1.2));
-          float s3 = grain(sPos * 4.45 - vec3(1.5, 2.8, 1.7));
-          float billow = s1 * 0.50 + s2 * 0.32 + s3 * 0.18;
+          float s2 = grain(sPos * 2.14 + vec3(4.3, -2.1, 1.4));
+          float s3 = grain(sPos * 4.38 - vec3(1.9, 3.7, 2.2));
+          float s4 = grain(sPos * 8.75 + vec3(2.5, 1.1, -3.3));
+          float billow = s1 * 0.45 + s2 * 0.29 + s3 * 0.17 + s4 * 0.09;
 
-          float sLit = grain(sPos + vec3(0.18, -0.20, 0.04)) * 0.65 + grain(sPos * 2.18 + vec3(3.45, -2.05, 1.2)) * 0.35;
-          float relief = clamp((billow - sLit) * 2.6 + 0.52, 0.0, 1.0);
+          // Sunlit cumulus relief from upper-left light
+          float sLit = grain(sPos + vec3(0.20, -0.22, 0.05)) * 0.60
+                     + grain((sPos + vec3(0.13, -0.15, 0.0)) * 2.14 + vec3(4.3, -2.1, 1.4)) * 0.40;
+          float relief = clamp((billow - sLit) * 2.85 + 0.50, 0.0, 1.0);
 
-          float edgeWarp = (s1 - 0.5) * 0.54 * halfW + (s2 - 0.5) * 0.22 * halfW;
-          float cEnv = 1.0 - smoothstep(0.18, 1.08, abs(pCross + edgeWarp * 0.46) / max(halfW, 0.08));
-          float uEnv = smoothstep(-0.56, 0.24, along);
+          float edgeWarp = (s1 - 0.5) * 0.58 * halfW + (s2 - 0.5) * 0.24 * halfW;
+          float cEnv = 1.0 - smoothstep(0.18, 1.10, abs(pCross + edgeWarp * 0.46) / max(halfW, 0.08));
+          float uEnv = smoothstep(-0.62, 0.24, along);
           float dEnv = 1.0 - smoothstep(0.28, 1.0, tPlume);
           float env = uEnv * dEnv * cEnv;
-          float smokeAlpha = smoothstep(0.26, 0.72, billow * 0.92 + env * 0.42 - 0.10) * env;
-          smokeAlpha = clamp(smokeAlpha * smokeStrength * mix(0.82, 0.32, nativeMix) * inten, 0.0, 0.80);
+          float smokeAlpha = smoothstep(0.24, 0.72, billow * 0.94 + env * 0.44 - 0.10) * env;
+          smokeAlpha = clamp(smokeAlpha * smokeWeight * mix(0.84, 0.34, nativeMix) * inten, 0.0, 0.84);
 
           if (smokeAlpha > 0.003) {
-            vec3 sCol = mix(smokeDark, smokeLit, relief * (0.45 + 0.55 * tPlume));
-            fireEmit *= (1.0 - smokeAlpha * 0.34 * smoothstep(-0.15, 0.55, along));
+            vec3 cDark = mix(sootCol, sootCol * 2.6 + vec3(0.08), relief);
+            vec3 cMid  = mix(midSmoke * 0.55, midSmoke * 1.45, relief);
+            vec3 cFar  = mix(farHaze * 0.65, farHaze * 1.25, relief);
+            vec3 sCol = mix(cDark, cMid, smoothstep(0.04, 0.36, tPlume));
+            sCol = mix(sCol, cFar, smoothstep(0.44, 0.92, tPlume));
+
+            // Dense rising smoke naturally veils underlying fire for true 3D depth
+            lvFireAcc *= (1.0 - smokeAlpha * 0.44 * smoothstep(-0.18, 0.58, along));
             art = mix(art, sCol, smokeAlpha);
 
-            // Flickering color-matched subsurface glow lighting the belly of the plume from below
-            float under = (1.0 - smoothstep(0.0, 0.36, tPlume)) * (1.0 - smoothstep(0.0, 1.02, abs(pCross) / max(halfW, 0.1)));
-            float flicker = 0.74 + 0.26 * grain(vec3(lp * 2.6 + vec2(lvTime * 0.48, 0.0), lvTime * 0.62 + seed));
-            fireEmit += midCol * smokeAlpha * under * flicker * (1.0 - relief * 0.5) * 0.78 * mix(1.0, 0.38, nativeMix);
+            // Subtle flickering subsurface scattering lighting ONLY the belly of the base smoke column
+            float under = (1.0 - smoothstep(0.0, 0.24, tPlume)) * (1.0 - smoothstep(0.0, 1.0, abs(pCross) / max(halfW, 0.1)));
+            float flicker = 0.76 + 0.24 * grain(vec3(lp * 2.8 + vec2(lvTime * 0.45, 0.0), lvTime * 0.62 + seed));
+            lvFireAcc += midCol * smokeAlpha * under * flicker * (1.0 - relief * 0.55) * 0.58 * mix(1.0, 0.32, nativeMix);
           }
         }
 
-        // 3. Razor-sharp wind-borne embers / fel sparks / necrotic spores / arcane motes
-        if (along > -0.45 && along < plumeLen * 0.88 && abs(pCross) < halfW * 0.92) {
-          vec2 eUv = vec2(along - lvTime * 0.64, pCross + sin(along * 2.6 - lvTime * 0.85 + seed) * 0.09) * 14.0;
+        // 3. Razor-sharp wind-borne pinpoint ember / fel sparks drifting out of the blaze
+        if (along > -0.40 && along < plumeLen * 0.68 && abs(pCross) < halfW * 0.76) {
+          vec2 eUv = vec2(along - lvTime * 0.66, pCross + sin(along * 2.4 - lvTime * 0.88 + seed) * 0.09) * 16.0;
           vec2 eCell = floor(eUv);
           vec2 eLoc = fract(eUv);
-          float hA = hashCell(vec3(eCell, 2.3 + float(i)));
-          float hB = hashCell(vec3(eCell, 8.7 + float(i)));
-          float hL = hashCell(vec3(eCell, 14.9 + float(i)));
-          float sparkDot = smoothstep(0.13, 0.018, length(eLoc - vec2(0.18 + 0.64 * hA, 0.18 + 0.64 * hB)));
-          float twinkle = 0.45 + 0.55 * sin(lvTime * (3.0 + 4.2 * hL) + hA * 6.2831);
-          float sparkActive = step(0.74, hL) * sparkDot * twinkle;
-          float sparkEnv = smoothstep(-0.45, 0.16, along) * (1.0 - smoothstep(0.0, plumeLen * 0.88, max(0.0, along)))
-                         * (1.0 - smoothstep(0.18, 0.88, abs(pCross) / max(halfW, 0.1)));
-          fireEmit += mix(midCol, hotCol, 0.58) * sparkActive * sparkEnv * inten * mix(1.0, 0.72, nativeMix);
+          float hA = hashCell(vec3(eCell, 1.7 + float(i)));
+          float hB = hashCell(vec3(eCell, 7.3 + float(i)));
+          float hL = hashCell(vec3(eCell, 13.1 + float(i)));
+          float sparkDot = smoothstep(0.11, 0.015, length(eLoc - vec2(0.18 + 0.64 * hA, 0.18 + 0.64 * hB)));
+          float twinkle = 0.5 + 0.5 * sin(lvTime * (3.2 + 4.4 * hL) + hA * 6.2831);
+          float sparkActive = step(0.78, hL) * sparkDot * twinkle;
+          float sparkEnv = smoothstep(-0.40, 0.16, along) * (1.0 - smoothstep(0.0, plumeLen * 0.68, max(0.0, along)))
+                         * (1.0 - smoothstep(0.18, 0.76, abs(pCross) / max(halfW, 0.1)));
+          lvFireAcc += mix(midCol, hotCol, 0.55) * sparkActive * sparkEnv * inten * mix(0.88, 0.65, nativeMix);
         }
       }
+      // Soft filmic rolloff prevents overlapping nearby zones from blowing out into clipped neon soup
+      fireEmit += lvFireAcc / (vec3(1.0) + lvFireAcc * 0.68);
     }
 
     vec3 lit = art * (0.49 + 0.62 * light) + fireEmit;

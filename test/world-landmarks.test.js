@@ -312,5 +312,9 @@ test('world-landmark-gl.js cache-busts monument GLB URLs by showcase sizeBytes w
     resolveMonumentGlbUrl('dalaran', showcase3DManifest),
     `${SHOWCASE_GLB_BASE}/dalaran.glb?v=${showcase3DManifest.dalaran.sizeBytes}`,
   );
+  assert.equal(
+    resolveMonumentGlbUrl('deathwing-cataclysm', showcase3DManifest),
+    `https://models.wowcosmos.com/bosses/318.glb?v=${showcase3DManifest['deathwing-cataclysm'].sizeBytes}`,
+  );
   assert.equal(resolveMonumentGlbUrl('unknown-monument', showcase3DManifest), `${SHOWCASE_GLB_BASE}/unknown-monument.glb`);
 });

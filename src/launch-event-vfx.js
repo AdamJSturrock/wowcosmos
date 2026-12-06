@@ -136,13 +136,14 @@ export function resolveZoneVfxFootprint(catalog, zoneDesc, resolvedChartPoint) {
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) {
       [cx, cy] = chartPoint(frame, uv[0], uv[1]);
     }
-    // Map radii directly to the real explorable zone chart width/height (clamped for visual elegance).
-    rx = clamp((frame[2] * 0.56) / spanW, 0.0085, 0.036);
-    ry = clamp((frame[3] * 0.58) / spanH, 0.0115, 0.048);
+    // Map radii cleanly to each explorable zone's core (proportional to Teldrassil's 0.33/0.43 ratio)
+    // so adjacent zones never bleed together into an oversized muddy blob.
+    rx = clamp((frame[2] * 0.36) / spanW, 0.0065, 0.022);
+    ry = clamp((frame[3] * 0.42) / spanH, 0.0085, 0.029);
   } else if (region && catalog?.regionById) {
     const rect = regionChart(region);
-    rx = clamp((rect[2] * 0.13) / spanW, 0.010, 0.028);
-    ry = clamp((rect[3] * 0.13) / spanH, 0.014, 0.036);
+    rx = clamp((rect[2] * 0.085) / spanW, 0.0075, 0.019);
+    ry = clamp((rect[3] * 0.095) / spanH, 0.0095, 0.024);
   }
 
   if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
@@ -226,8 +227,8 @@ export function computeLaunchEventVfxSites(catalog, event, progress, nowMs = 0) 
     const [left, top, spanW, spanH] = textureBounds;
     const trail = mon.trailPoints;
     if (isDeathwing) {
-      // Sample 3 hot burning wake nodes along Deathwing's recent path so the world visibly scorches behind his wings.
-      const ratios = [0.96, 0.72, 0.45];
+      // Sample 2 crisp burning wake pockets directly behind Deathwing's wings so his trail smokes & smolders naturally.
+      const ratios = [0.95, 0.68];
       for (let r = 0; r < ratios.length; r++) {
         const idx = Math.min(trail.length - 1, Math.max(0, Math.floor((trail.length - 1) * ratios[r])));
         const pt = trail[idx];
@@ -235,10 +236,10 @@ export function computeLaunchEventVfxSites(catalog, event, progress, nowMs = 0) 
         candidates.push({
           u: (pt[0] - left) / spanW,
           v: (pt[1] - top) / spanH,
-          rx: 0.0155 + (1 - ratios[r]) * 0.008,
-          ry: 0.0205 + (1 - ratios[r]) * 0.010,
-          spread: 0.55 + (1 - ratios[r]) * 0.45,
-          intensity: 0.96 - r * 0.14,
+          rx: 0.0095 + r * 0.003,
+          ry: 0.0125 + r * 0.004,
+          spread: 0.48 + r * 0.34,
+          intensity: 0.92 - r * 0.18,
           style: VFX_STYLES.MAGMA,
           seed: 0.17 + r * 0.29,
           zoneId: null,

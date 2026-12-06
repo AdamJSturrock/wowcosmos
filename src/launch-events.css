@@ -542,38 +542,40 @@
 .le-trail-glow {
   fill: none;
   stroke: var(--le-color, #e7bd75);
-  stroke-width: 6.5;
+  stroke-width: 3.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.24;
+  opacity: 0.14;
 }
 
 .le-route-stroke,
 .le-trail-core {
   fill: none;
   stroke: var(--le-color, #e7bd75);
-  stroke-width: 2.4;
+  stroke-width: 1.45;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 8 6;
-  opacity: 0.94;
+  stroke-dasharray: 6 6;
+  opacity: 0.62;
 }
 
 .le-route--fire .le-route-stroke,
 .le-route--fel .le-route-stroke,
 .le-route--void .le-route-stroke {
-  stroke-width: 2.8;
-  stroke-dasharray: 10 5;
+  stroke-width: 1.55;
+  stroke-dasharray: 7 6;
+  opacity: 0.56;
 }
 
 .le-route--supply .le-route-stroke,
 .le-route--fleet .le-route-stroke {
-  stroke-dasharray: 5 5;
+  stroke-dasharray: 4 5;
 }
 
 .le-trail-core {
-  stroke-width: 2.6;
-  stroke-dasharray: 7 5;
+  stroke-width: 1.8;
+  stroke-dasharray: 6 5;
+  opacity: 0.72;
 }
 
 .le-tip-halo {
@@ -633,15 +635,26 @@
   opacity: 0.22;
 }
 
+.le-tag {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.le-hotspot.is-primary .le-tag,
+.le-hotspot:is(:hover, :focus-visible) .le-tag {
+  opacity: 1;
+}
+
 .le-tag rect {
-  fill: #11181ae6;
-  stroke: color-mix(in srgb, var(--le-color, #e7bd75) 68%, #6d5b3e);
-  stroke-width: 1;
+  fill: #101618cc;
+  stroke: color-mix(in srgb, var(--le-color, #e7bd75) 56%, #594b34);
+  stroke-width: 0.85;
 }
 
 .le-tag text {
-  font: 700 10px/1 var(--sans, system-ui, sans-serif);
-  fill: #f6eed9;
+  font: 600 9.5px/1 var(--sans, system-ui, sans-serif);
+  fill: #f5ebd5;
   stroke: none;
   letter-spacing: 0.02em;
 }
@@ -713,32 +726,31 @@
 
 .le-zone-fill {
   fill: var(--le-color, #42f27a);
-  fill-opacity: 0.14;
+  fill-opacity: 0.055;
   stroke: none;
 }
 
 .le-zone-border {
   fill: none;
   stroke: var(--le-color, #42f27a);
-  stroke-width: 1.75;
-  stroke-opacity: 0.72;
+  stroke-width: 0.9;
+  stroke-opacity: 0.34;
   stroke-linejoin: round;
-  stroke-dasharray: 6 4;
-  filter: drop-shadow(0 0 4px var(--le-color, #42f27a));
+  stroke-dasharray: 4 4;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .le-zone-border {
-    animation: le-zone-border-flow 3.2s linear infinite;
+    animation: le-zone-border-flow 3.8s linear infinite;
   }
   .le-zone-fill {
-    animation: le-zone-fill-breathe 3.6s ease-in-out infinite;
+    animation: le-zone-fill-breathe 4.0s ease-in-out infinite;
   }
 }
 
 @keyframes le-zone-border-flow {
   from {
-    stroke-dashoffset: 20;
+    stroke-dashoffset: 16;
   }
   to {
     stroke-dashoffset: 0;
@@ -747,10 +759,10 @@
 
 @keyframes le-zone-fill-breathe {
   0%, 100% {
-    fill-opacity: 0.10;
+    fill-opacity: 0.04;
   }
   50% {
-    fill-opacity: 0.20;
+    fill-opacity: 0.085;
   }
 }
 

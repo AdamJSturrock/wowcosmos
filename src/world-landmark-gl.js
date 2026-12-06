@@ -279,7 +279,11 @@ function loadMonumentManifest() {
 }
 
 export function resolveMonumentGlbUrl(slug, manifest = null) {
-  const base = `${SHOWCASE_GLB_BASE}/${slug}.glb`;
+  const file = manifest?.[slug]?.file;
+  const origin = SHOWCASE_GLB_BASE.replace(/\/showcase\/?$/, '');
+  const base = file
+    ? `${origin}/${String(file).replace(/^\/+/, '')}`
+    : `${SHOWCASE_GLB_BASE}/${slug}.glb`;
   const ver = manifest?.[slug]?.sizeBytes;
   return Number.isFinite(ver) && ver > 0 ? `${base}?v=${ver}` : base;
 }

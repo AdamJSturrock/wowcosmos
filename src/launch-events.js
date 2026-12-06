@@ -694,7 +694,7 @@ export function launchEventOverlay(state, project, width, height, nowMs = 0, coa
       `${tipMarkup}</g>`;
   }).join('');
 
-  // 3. Pulsing thematic hotspot nodes (far-side culled at depth > 0.14)
+  // 3. Refined thematic hotspot nodes (far-side culled at depth > 0.14; non-primary tags reveal cleanly on hover/focus)
   const hotspotMarkup = evaluated.zones.map(zone => {
     const proj = projectVisible(project, zone.point, width, height);
     if (!proj) return '';
@@ -702,9 +702,9 @@ export function launchEventOverlay(state, project, width, height, nowMs = 0, coa
     const kind = escape(zone.kind || 'rally');
     const color = escape(zone.color || event.accent);
     const label = zone.label || event.title;
-    const showTag = Boolean(zone.primary || evaluated.zones.length <= 6);
+    const pinnedTag = Boolean(zone.primary);
     const aria = escape(`${label} — ${event.title}`);
-    return `<g class="map-target le-hotspot le-hotspot--${kind}${zone.primary ? ' is-primary' : ''}" ` +
+    return `<g class="map-target le-hotspot le-hotspot--${kind}${pinnedTag ? ' is-primary' : ''}" ` +
       `data-action="launch-hotspot" data-event="${escape(event.id)}" data-hotspot-idx="${zone.hotspotIndex}" ` +
       `data-region="${escape(zone.region || '')}" data-zone="${escape(zone.zone || '')}" ` +
       `data-showcase="${escape(zone.showcaseId || '')}" ` +
@@ -712,11 +712,11 @@ export function launchEventOverlay(state, project, width, height, nowMs = 0, coa
       `transform="translate(${sx.toFixed(1)},${sy.toFixed(1)})" ` +
       `style="--le-color:${color};opacity:${zone.intensity.toFixed(3)}">` +
       `<title>${aria}</title>` +
-      '<circle class="le-pulse-ring" r="15"/>' +
-      '<circle class="le-pulse-ring le-pulse-ring--delay" r="15"/>' +
-      '<circle class="le-hotspot-plate" r="10.5"/>' +
-      `<g class="le-glyph">${hotspotGlyphSvg(zone.kind)}</g>` +
-      `${showTag ? formatTagSvg(label, sx, sy, width) : ''}` +
+      '<circle class="le-pulse-ring" r="11"/>' +
+      '<circle class="le-pulse-ring le-pulse-ring--delay" r="11"/>' +
+      '<circle class="le-hotspot-plate" r="6.8"/>' +
+      `<g class="le-glyph" transform="scale(0.68)">${hotspotGlyphSvg(zone.kind)}</g>` +
+      `${formatTagSvg(label, sx, sy, width)}` +
       '</g>';
   }).join('');
 
