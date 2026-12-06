@@ -188,3 +188,24 @@ test('M2 glow combiner detection, PHYS gravity chain parsing, and viewer VFX/blo
   assert.match(viewerJs, /boneInverseByIndex/);
   assert.match(viewerJs, /m2Emissive === 'glowMap'/);
 });
+
+test('comic outline shader extrudes in view space using normalized thickness so bone-scaled weapon attachments do not turn black', () => {
+  const viewerJs = readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  assert.match(viewerJs, /normalMatrix \* objectNormal/);
+  assert.match(viewerJs, /mvPosition\.xyz \+= viewNormal \* \(uThickness \* skinScale\)/);
+  assert.match(viewerJs, /const outlineThickness = targetSpan \* 0\.0055;/);
+  assert.match(viewerJs, /const outlineThickness = baseSpan \* 0\.0055;/);
+  assert.doesNotMatch(viewerJs, /const outlineThickness = Math\.max\(0\.008, maxDim \* 0\.0055\);/);
+});
+
+test('3D overlay stage stays full-bleed absolute so the plinth and canvas are never clipped above the topbar', () => {
+  const uiJs = readFileSync(new URL('../src/boss-viewer-3d-ui.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/boss-viewer-3d.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(
+    uiJs,
+    /stageHost\.style\.position\s*=/,
+    'must not overwrite .boss-3d-overlay-stage position: absolute with inline position: relative',
+  );
+  assert.match(css, /\.boss-3d-overlay-stage\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/s);
+  assert.match(css, /\.boss-3d-overlay-shell\s*\{[^}]*z-index:\s*1;/s);
+});

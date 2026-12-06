@@ -211,7 +211,7 @@ export function decodeBLP2(buf) {
   return { width, height, rgba };
 }
 
-async function encodeBlpToWebp(blpBuf, maxDim = 1024, quality = 86, { premultiplyAlphaForEmissive = false } = {}) {
+async function encodeBlpToWebp(blpBuf, maxDim = 1024, quality = 86, { premultiplyAlphaForEmissive = false, stripAlpha = false } = {}) {
   const { width, height, rgba } = decodeBLP2(blpBuf);
   let transparentPixels = 0;
   let litPixels = 0;
@@ -221,32 +221,48 @@ async function encodeBlpToWebp(blpBuf, maxDim = 1024, quality = 86, { premultipl
     if (a < 245) transparentPixels++;
     if (rgba[i] > 10 || rgba[i + 1] > 10 || rgba[i + 2] > 10) litPixels++;
   }
-  const hasTransparency = totalPixels > 0 && (transparentPixels / totalPixels) > 0.005;
+  const hasTransparency = !stripAlpha && totalPixels > 0 && (transparentPixels / totalPixels) > 0.005;
   const hasGlowPixels = totalPixels > 0 && (litPixels / totalPixels) > 0.0004;
 
-  let outRgba = rgba;
-  if (premultiplyAlphaForEmissive && hasTransparency) {
-    outRgba = new Uint8Array(rgba.length);
-    let premulLit = 0;
-    for (let i = 0; i < rgba.length; i += 4) {
-      const a = rgba[i + 3] / 255;
-      const r = Math.round(rgba[i] * a);
-      const g = Math.round(rgba[i + 1] * a);
-      const b = Math.round(rgba[i + 2] * a);
-      outRgba[i] = r;
-      outRgba[i + 1] = g;
-      outRgba[i + 2] = b;
-      outRgba[i + 3] = 255;
-      if (r > 10 || g > 10 || b > 10) premulLit++;
+  let pipeline;
+  if (stripAlpha) {
+    // Opaque WoW BLPs often store gloss/spec/env masks in alpha.
+    // Dropping alpha BEFORE resize & WebP prevents sharp premultiplication darkening
+    // and libwebp transparent-pixel RGB zeroing (black 16x16 macroblocks).
+    const rgb = new Uint8Array(totalPixels * 3);
+    for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+      rgb[j] = rgba[i];
+      rgb[j + 1] = rgba[i + 1];
+      rgb[j + 2] = rgba[i + 2];
     }
-    if (totalPixels === 0 || (premulLit / totalPixels) <= 0.0004) {
-      return { buffer: null, width: 0, height: 0, hasTransparency: false, hasGlowPixels: false };
+    pipeline = sharp(Buffer.from(rgb.buffer, rgb.byteOffset, rgb.byteLength), {
+      raw: { width, height, channels: 3 },
+    });
+  } else {
+    let outRgba = rgba;
+    if (premultiplyAlphaForEmissive && hasTransparency) {
+      outRgba = new Uint8Array(rgba.length);
+      let premulLit = 0;
+      for (let i = 0; i < rgba.length; i += 4) {
+        const a = rgba[i + 3] / 255;
+        const r = Math.round(rgba[i] * a);
+        const g = Math.round(rgba[i + 1] * a);
+        const b = Math.round(rgba[i + 2] * a);
+        outRgba[i] = r;
+        outRgba[i + 1] = g;
+        outRgba[i + 2] = b;
+        outRgba[i + 3] = 255;
+        if (r > 10 || g > 10 || b > 10) premulLit++;
+      }
+      if (totalPixels === 0 || (premulLit / totalPixels) <= 0.0004) {
+        return { buffer: null, width: 0, height: 0, hasTransparency: false, hasGlowPixels: false };
+      }
     }
-  }
 
-  let pipeline = sharp(Buffer.from(outRgba.buffer, outRgba.byteOffset, outRgba.byteLength), {
-    raw: { width, height, channels: 4 },
-  });
+    pipeline = sharp(Buffer.from(outRgba.buffer, outRgba.byteOffset, outRgba.byteLength), {
+      raw: { width, height, channels: 4 },
+    });
+  }
   if (width > maxDim || height > maxDim) {
     pipeline = pipeline.resize({
       width: maxDim,
@@ -263,6 +279,72 @@ async function encodeBlpToWebp(blpBuf, maxDim = 1024, quality = 86, { premultipl
     hasTransparency,
     hasGlowPixels,
   };
+}
+
+/**
+ * Determine whether a multi-texture M2 batch uses a 2nd texture as a multiplicative color/alpha mask
+ * (e.g. Alysrazor's flame wings shaderId 0x4014 Combiners_Mod_Mod2x, Beledar's glowing runes 0x4011
+ * Combiners_Mod_Mod, EdgeFade dual-UV VFX 0x8015 / 0x8021).
+ * Returns `{ slot, scale, multiplyAlpha, uvSlot }` or `null`.
+ */
+export function getMaskTextureInfo(batch, m2) {
+  const tc = batch?.textureCount || 0;
+  if (tc < 2) return null;
+  const sid = batch.shaderId || 0;
+  let scale = 1.0;
+  let multiplyAlpha = true;
+  let defaultUvSlot = 1;
+
+  if (sid & 0x8000) {
+    // Modern shader table IDs that modulate T1 * T2 on dual UVs (NOT T1_Env reflections)
+    if (sid === 32789) {
+      // 0x8015: Diffuse_EdgeFade_T1_T2 / Mod_Mod2x
+      scale = 2.0;
+      multiplyAlpha = true;
+      defaultUvSlot = 1;
+    } else if (sid === 32801) {
+      // 0x8021: Diffuse_T1_T2 / Mod_Mod
+      scale = 1.0;
+      multiplyAlpha = true;
+      defaultUvSlot = 1;
+    } else {
+      return null;
+    }
+  } else {
+    // Bit-encoded M2 shader_id: low 3 bits = T2 combiner op; 0x4000 = dual-UV T1_T2
+    const t2Op = sid & 0x07;
+    if (t2Op === 1) {
+      // Combiners_*_Mod (0x4011, 0x4001)
+      scale = 1.0;
+      multiplyAlpha = true;
+    } else if (t2Op === 4) {
+      // Combiners_*_Mod2x (0x4014, 0x4004)
+      scale = 2.0;
+      multiplyAlpha = true;
+    } else if (t2Op === 6) {
+      // Combiners_*_Mod2xNA (0x4016, 0x4006)
+      scale = 2.0;
+      multiplyAlpha = false;
+    } else {
+      return null;
+    }
+    const hasExplicitCoord = m2?.textureCoordCombos?.length > (batch.textureCoordComboIndex + 1);
+    if (!(sid & 0x4000) && !hasExplicitCoord) {
+      return null;
+    }
+    defaultUvSlot = (sid & 0x4000) ? 1 : 0;
+  }
+
+  let uvSlot = defaultUvSlot;
+  if (
+    m2?.textureCoordCombos?.length > 0 &&
+    batch.textureCoordComboIndex + 1 < m2.textureCoordCombos.length
+  ) {
+    const raw = m2.textureCoordCombos[batch.textureCoordComboIndex + 1];
+    if (raw < 0) return null; // env-mapped slot
+    uvSlot = raw === 1 ? 1 : 0;
+  }
+  return { slot: 1, scale, multiplyAlpha, uvSlot };
 }
 
 /**
@@ -2043,7 +2125,7 @@ async function buildAttachmentMesh(glb, {
       if (b.materialLayer === 0) attBaseSubmeshes.add(b.skinSectionIndex);
     }
 
-    const usedFids = new Set();
+    const usedTexKeys = new Map();
     const usedEmissiveFids = new Map();
     const attBatchInfo = [];
     for (const b of attVisibleBatches) {
@@ -2068,19 +2150,43 @@ async function buildAttachmentMesh(glb, {
           usedEmissiveFids.set(`${emissiveFid}:${emissivePremul ? 1 : 0}`, { fid: emissiveFid, premul: emissivePremul });
         }
       }
-      attBatchInfo.push({ batch: b, sub, texDef, fid, emissiveFid, emissivePremul, matDef });
-      if (fid > 0) usedFids.add(fid);
+      let maskFid = 0;
+      let maskScale = 1.0;
+      let maskAlpha = true;
+      let maskUvSlot = 1;
+      let maskTexDef = texDef;
+      if (emissiveFid === 0) {
+        const mInfo = getMaskTextureInfo(b, attM2);
+        if (mInfo && b.textureComboIndex + mInfo.slot < attM2.textureCombos.length) {
+          const mTexIdx = attM2.textureCombos[b.textureComboIndex + mInfo.slot];
+          const resolvedMask = resolveAttTexFid(mTexIdx);
+          if (resolvedMask > 0) {
+            maskFid = resolvedMask;
+            maskScale = mInfo.scale;
+            maskAlpha = mInfo.multiplyAlpha;
+            maskUvSlot = mInfo.uvSlot;
+            maskTexDef = attM2.textures[mTexIdx] || texDef;
+          }
+        }
+      }
+      const isOpaque = matDef.blendingMode === 0;
+      attBatchInfo.push({ batch: b, sub, texDef, fid, emissiveFid, emissivePremul, maskFid, maskScale, maskAlpha, maskUvSlot, maskTexDef, matDef });
+      if (fid > 0) usedTexKeys.set(`${fid}:${isOpaque ? 1 : 0}`, { fid, stripAlpha: isOpaque });
+      if (maskFid > 0) {
+        const maskOpaque = isOpaque || !maskAlpha;
+        usedTexKeys.set(`${maskFid}:${maskOpaque ? 1 : 0}`, { fid: maskFid, stripAlpha: maskOpaque });
+      }
     }
     if (!attBatchInfo.length) return { meshIdx: -1, emitters: [] };
 
     const fidToWebp = new Map();
     const emKeyToWebp = new Map();
     await Promise.all([
-      ...[...usedFids].map(async (fid) => {
+      ...[...usedTexKeys.entries()].map(async ([key, { fid, stripAlpha }]) => {
         const blp = await fetchCASC(fid);
         if (!blp) return;
         try {
-          fidToWebp.set(fid, await encodeBlpToWebp(blp, Math.min(maxTextureSize, 512), webpQuality));
+          fidToWebp.set(key, await encodeBlpToWebp(blp, Math.min(maxTextureSize, 512), webpQuality, { stripAlpha }));
         } catch { /* skip bad blp */ }
       }),
       ...[...usedEmissiveFids.entries()].map(async ([key, { fid, premul }]) => {
@@ -2099,6 +2205,7 @@ async function buildAttachmentMesh(glb, {
     const pos = [];
     const norm = [];
     const uv0 = [];
+    const uv1 = [];
     const intern = (mIdx) => {
       const ex = vMap.get(mIdx);
       if (ex !== undefined) return ex;
@@ -2111,26 +2218,43 @@ async function buildAttachmentMesh(glb, {
       const nl = Math.hypot(gnx, gny, gnz) || 1;
       norm.push(gnx / nl, gny / nl, gnz / nl);
       uv0.push(attM2.buf.readFloatLE(vo + 32), attM2.buf.readFloatLE(vo + 36));
+      uv1.push(attM2.buf.readFloatLE(vo + 40), attM2.buf.readFloatLE(vo + 44));
       return ni;
     };
 
     const primsByMat = new Map();
     for (const info of attBatchInfo) {
       const blend = info.matDef.blendingMode;
+      const isOpaque = blend === 0;
       const matFlags = info.matDef.flags;
       const wrapS = (info.texDef.flags & 0x01) ? 10497 : 33071;
       const wrapT = (info.texDef.flags & 0x02) ? 10497 : 33071;
       const emKey = info.emissiveFid > 0 ? `${info.emissiveFid}:${info.emissivePremul ? 1 : 0}` : '';
-      const matKey = `att:${info.fid}:${emKey}:${blend}:${matFlags}:${wrapS}:${wrapT}`;
+      const baseTexMapKey = `${info.fid}:${isOpaque ? 1 : 0}`;
+      const maskOpaque = isOpaque || !info.maskAlpha;
+      const maskTexMapKey = info.maskFid > 0 ? `${info.maskFid}:${maskOpaque ? 1 : 0}` : '';
+      const maskKey = info.maskFid > 0 ? `${maskTexMapKey}:${info.maskUvSlot}:${info.maskScale}:${info.maskAlpha ? 1 : 0}` : '';
+      const matKey = `att:${baseTexMapKey}:${emKey}:${maskKey}:${blend}:${matFlags}:${wrapS}:${wrapT}`;
       let matIdx = matCache.get(matKey);
       if (matIdx === undefined) {
         let gltfTexIdx = -1;
-        if (fidToWebp.has(info.fid)) {
-          const tKey = `${info.fid}:${wrapS}:${wrapT}`;
+        if (fidToWebp.has(baseTexMapKey)) {
+          const tKey = `${baseTexMapKey}:${wrapS}:${wrapT}`;
           gltfTexIdx = texCache.get(tKey);
           if (gltfTexIdx === undefined) {
-            gltfTexIdx = glb.addWebpTexture(fidToWebp.get(info.fid).buffer, wrapS, wrapT);
+            gltfTexIdx = glb.addWebpTexture(fidToWebp.get(baseTexMapKey).buffer, wrapS, wrapT);
             texCache.set(tKey, gltfTexIdx);
+          }
+        }
+        let maskGltfTexIdx = -1;
+        if (maskTexMapKey && fidToWebp.has(maskTexMapKey)) {
+          const mWrapS = (info.maskTexDef?.flags & 0x01) ? 10497 : 33071;
+          const mWrapT = (info.maskTexDef?.flags & 0x02) ? 10497 : 33071;
+          const mTexKey = `${maskTexMapKey}:${mWrapS}:${mWrapT}`;
+          maskGltfTexIdx = texCache.get(mTexKey);
+          if (maskGltfTexIdx === undefined) {
+            maskGltfTexIdx = glb.addWebpTexture(fidToWebp.get(maskTexMapKey).buffer, mWrapS, mWrapT);
+            texCache.set(mTexKey, maskGltfTexIdx);
           }
         }
         let emGltfTexIdx = -1;
@@ -2143,8 +2267,13 @@ async function buildAttachmentMesh(glb, {
           }
         }
         const isAdd = blend === 3 || blend === 4 || blend === 7;
-        const texInfo = fidToWebp.get(info.fid);
-        const alphaMode = isAdd ? 'BLEND' : blend === 0 ? 'OPAQUE' : blend === 1 ? 'MASK' : (texInfo && !texInfo.hasTransparency ? 'OPAQUE' : 'BLEND');
+        const texInfo = fidToWebp.get(baseTexMapKey);
+        const maskTexInfo = maskTexMapKey ? fidToWebp.get(maskTexMapKey) : null;
+        const hasAnyTransparency = Boolean(
+          (texInfo && texInfo.hasTransparency) ||
+          (maskTexInfo && info.maskAlpha && maskTexInfo.hasTransparency)
+        );
+        const alphaMode = isAdd ? 'BLEND' : blend === 0 ? 'OPAQUE' : blend === 1 ? 'MASK' : (hasAnyTransparency ? 'BLEND' : 'OPAQUE');
         const pbr = {
           baseColorFactor: [1, 1, 1, 1],
           metallicFactor: isAdd ? 0.0 : 0.22,
@@ -2171,6 +2300,17 @@ async function buildAttachmentMesh(glb, {
           matObj.emissiveFactor = [0.65, 0.65, 0.65];
           if (gltfTexIdx >= 0) matObj.emissiveTexture = { index: gltfTexIdx, texCoord: 0 };
         }
+        if (maskGltfTexIdx >= 0) {
+          matObj.extras = {
+            ...(matObj.extras || {}),
+            m2Tex2: {
+              index: maskGltfTexIdx,
+              texCoord: info.maskUvSlot,
+              scale: info.maskScale,
+              alpha: info.maskAlpha,
+            },
+          };
+        }
         matIdx = glb.materials.length;
         glb.materials.push(matObj);
         matCache.set(matKey, matIdx);
@@ -2194,6 +2334,8 @@ async function buildAttachmentMesh(glb, {
     const posAcc = glb.addAccessor(new Float32Array(pos), 5126, 'VEC3', { target: 34962, computeMinMax: true });
     const normAcc = glb.addAccessor(new Float32Array(norm), 5126, 'VEC3', { target: 34962 });
     const uv0Acc = glb.addAccessor(new Float32Array(uv0), 5126, 'VEC2', { target: 34962 });
+    const hasAttUv1 = attBatchInfo.some((b) => b.maskFid > 0 && b.maskUvSlot === 1);
+    const uv1Acc = hasAttUv1 ? glb.addAccessor(new Float32Array(uv1), 5126, 'VEC2', { target: 34962 }) : -1;
     const prims = [];
     for (const [matIdx, indices] of primsByMat) {
       if (indices.length < 3) continue;
@@ -2204,8 +2346,10 @@ async function buildAttachmentMesh(glb, {
         'SCALAR',
         { target: 34963 },
       );
+      const attributes = { POSITION: posAcc, NORMAL: normAcc, TEXCOORD_0: uv0Acc };
+      if (hasAttUv1) attributes.TEXCOORD_1 = uv1Acc;
       prims.push({
-        attributes: { POSITION: posAcc, NORMAL: normAcc, TEXCOORD_0: uv0Acc },
+        attributes,
         indices: idxAcc,
         material: matIdx,
         mode: 4,
@@ -2445,6 +2589,27 @@ export async function convertBossM2ToGlb(opts) {
       }
     }
 
+    // Detect 2nd-slot multiplicative color/alpha mask texture (e.g. Alysrazor wings 0x4014, Beledar runes 0x4011)
+    let maskFid = 0;
+    let maskScale = 1.0;
+    let maskAlpha = true;
+    let maskUvSlot = 1;
+    let maskTexDef = texDef;
+    if (emissiveFid === 0) {
+      const mInfo = getMaskTextureInfo(b, m2);
+      if (mInfo && b.textureComboIndex + mInfo.slot < m2.textureCombos.length) {
+        const maskTexIdx = m2.textureCombos[b.textureComboIndex + mInfo.slot];
+        const resolvedMask = resolveTextureFid(maskTexIdx);
+        if (resolvedMask > 0) {
+          maskFid = resolvedMask;
+          maskScale = mInfo.scale;
+          maskAlpha = mInfo.multiplyAlpha;
+          maskUvSlot = mInfo.uvSlot;
+          maskTexDef = m2.textures[maskTexIdx] || texDef;
+        }
+      }
+    }
+
     rawBatchInfo.push({
       batch: b,
       texIdx,
@@ -2454,6 +2619,11 @@ export async function convertBossM2ToGlb(opts) {
       emissivePremul,
       emissiveUvSlot,
       emissiveTexDef,
+      maskFid,
+      maskScale,
+      maskAlpha,
+      maskUvSlot,
+      maskTexDef,
       matDef,
       uvSlot: uvSlot === 1 ? 1 : 0,
     });
@@ -2464,8 +2634,15 @@ export async function convertBossM2ToGlb(opts) {
   const texturedBatches = rawBatchInfo.filter((info) => info.fid > 0);
   const batchInfo = texturedBatches.length > 0 ? texturedBatches : rawBatchInfo;
   for (const info of batchInfo) {
+    const isOpaque = info.matDef.blendingMode === 0;
     if (info.fid > 0) {
-      usedTexKeys.set(info.fid, { fid: info.fid, flags: info.texDef.flags });
+      const tKey = `${info.fid}:${isOpaque ? 1 : 0}`;
+      usedTexKeys.set(tKey, { fid: info.fid, stripAlpha: isOpaque, flags: info.texDef.flags });
+    }
+    if (info.maskFid > 0) {
+      const maskOpaque = isOpaque || !info.maskAlpha;
+      const mKey = `${info.maskFid}:${maskOpaque ? 1 : 0}`;
+      usedTexKeys.set(mKey, { fid: info.maskFid, stripAlpha: maskOpaque, flags: info.maskTexDef.flags });
     }
     if (info.emissiveFid > 0) {
       const key = `${info.emissiveFid}:${info.emissivePremul ? 1 : 0}`;
@@ -2474,19 +2651,20 @@ export async function convertBossM2ToGlb(opts) {
   }
 
   // Choose texture cap based on unique texture count so GLBs stay lean (<1.5MB target)
-  const effectiveMaxTex = usedTexKeys.size >= 4 ? Math.min(maxTextureSize, 512) : maxTextureSize;
+  const uniqueFidCount = new Set([...usedTexKeys.values()].map((v) => v.fid)).size;
+  const effectiveMaxTex = uniqueFidCount >= 4 ? Math.min(maxTextureSize, 512) : maxTextureSize;
 
-  // Fetch & decode BLPs -> WebP in parallel (base diffuse + dedicated emissive glow maps)
+  // Fetch & decode BLPs -> WebP in parallel (base diffuse, 2nd-slot masks, dedicated emissive glow maps)
   const glb = new GlbBuilder();
   const fidToWebp = new Map();
   const emKeyToWebp = new Map();
   await Promise.all([
-    ...[...usedTexKeys.keys()].map(async (fid) => {
+    ...[...usedTexKeys.entries()].map(async ([key, { fid, stripAlpha }]) => {
       const blpBuf = await fetchCASC(fid);
       if (!blpBuf) return;
       try {
-        const encoded = await encodeBlpToWebp(blpBuf, effectiveMaxTex, webpQuality);
-        fidToWebp.set(fid, encoded);
+        const encoded = await encodeBlpToWebp(blpBuf, effectiveMaxTex, webpQuality, { stripAlpha });
+        fidToWebp.set(key, encoded);
       } catch {
         // Skip malformed/unsupported BLP gracefully
       }
@@ -2608,23 +2786,39 @@ export async function convertBossM2ToGlb(opts) {
   for (const info of batchInfo) {
     const sub = skin.submeshes[info.batch.skinSectionIndex];
     const blend = info.matDef.blendingMode;
+    const isOpaque = blend === 0;
     const matFlags = info.matDef.flags;
     const wrapS = (info.texDef.flags & 0x01) ? 10497 : 33071;
     const wrapT = (info.texDef.flags & 0x02) ? 10497 : 33071;
     const fxRgb = blend >= 2 ? sampleBatchRgb(info.batch.colorIndex) : null;
     const fxKey = fxRgb ? `${fxRgb[0]},${fxRgb[1]},${fxRgb[2]}` : '';
     const emKey = info.emissiveFid > 0 ? `${info.emissiveFid}:${info.emissivePremul ? 1 : 0}` : '';
-    const matKey = `${info.fid}:${emKey}:${blend}:${matFlags}:${wrapS}:${wrapT}:${info.uvSlot}:${info.emissiveUvSlot}:${fxKey}`;
+    const baseTexMapKey = `${info.fid}:${isOpaque ? 1 : 0}`;
+    const maskOpaque = isOpaque || !info.maskAlpha;
+    const maskTexMapKey = info.maskFid > 0 ? `${info.maskFid}:${maskOpaque ? 1 : 0}` : '';
+    const maskKey = info.maskFid > 0 ? `${maskTexMapKey}:${info.maskUvSlot}:${info.maskScale}:${info.maskAlpha ? 1 : 0}` : '';
+    const matKey = `${baseTexMapKey}:${emKey}:${maskKey}:${blend}:${matFlags}:${wrapS}:${wrapT}:${info.uvSlot}:${info.emissiveUvSlot}:${fxKey}`;
 
     let matIdx = matCache.get(matKey);
     if (matIdx === undefined) {
       let gltfTexIdx = -1;
-      if (fidToWebp.has(info.fid)) {
-        const texKey = `${info.fid}:${wrapS}:${wrapT}`;
+      if (fidToWebp.has(baseTexMapKey)) {
+        const texKey = `${baseTexMapKey}:${wrapS}:${wrapT}`;
         gltfTexIdx = texCache.get(texKey);
         if (gltfTexIdx === undefined) {
-          gltfTexIdx = glb.addWebpTexture(fidToWebp.get(info.fid).buffer, wrapS, wrapT);
+          gltfTexIdx = glb.addWebpTexture(fidToWebp.get(baseTexMapKey).buffer, wrapS, wrapT);
           texCache.set(texKey, gltfTexIdx);
+        }
+      }
+      let maskGltfTexIdx = -1;
+      if (maskTexMapKey && fidToWebp.has(maskTexMapKey)) {
+        const mWrapS = (info.maskTexDef?.flags & 0x01) ? 10497 : 33071;
+        const mWrapT = (info.maskTexDef?.flags & 0x02) ? 10497 : 33071;
+        const mTexKey = `${maskTexMapKey}:${mWrapS}:${mWrapT}`;
+        maskGltfTexIdx = texCache.get(mTexKey);
+        if (maskGltfTexIdx === undefined) {
+          maskGltfTexIdx = glb.addWebpTexture(fidToWebp.get(maskTexMapKey).buffer, mWrapS, mWrapT);
+          texCache.set(mTexKey, maskGltfTexIdx);
         }
       }
       let emGltfTexIdx = -1;
@@ -2640,14 +2834,19 @@ export async function convertBossM2ToGlb(opts) {
       }
 
       const isAdditive = blend === 3 || blend === 4 || blend === 7;
-      const texInfo = fidToWebp.get(info.fid);
+      const texInfo = fidToWebp.get(baseTexMapKey);
+      const maskTexInfo = maskTexMapKey ? fidToWebp.get(maskTexMapKey) : null;
+      const hasAnyTransparency = Boolean(
+        (texInfo && texInfo.hasTransparency) ||
+        (maskTexInfo && info.maskAlpha && maskTexInfo.hasTransparency)
+      );
       const alphaMode = isAdditive
         ? 'BLEND'
         : blend === 0
           ? 'OPAQUE'
           : blend === 1
             ? 'MASK'
-            : (texInfo && !texInfo.hasTransparency ? 'OPAQUE' : 'BLEND');
+            : (hasAnyTransparency ? 'BLEND' : 'OPAQUE');
       const tintRgb = fxRgb || [1, 1, 1];
       const pbr = {
         baseColorFactor: [tintRgb[0], tintRgb[1], tintRgb[2], 1],
@@ -2689,6 +2888,17 @@ export async function convertBossM2ToGlb(opts) {
         if (gltfTexIdx >= 0) {
           matObj.emissiveTexture = { index: gltfTexIdx, texCoord: info.uvSlot };
         }
+      }
+      if (maskGltfTexIdx >= 0) {
+        matObj.extras = {
+          ...(matObj.extras || {}),
+          m2Tex2: {
+            index: maskGltfTexIdx,
+            texCoord: info.maskUvSlot,
+            scale: info.maskScale,
+            alpha: info.maskAlpha,
+          },
+        };
       }
 
       matIdx = glb.materials.length;
@@ -2797,7 +3007,7 @@ export async function convertBossM2ToGlb(opts) {
   const posAcc = glb.addAccessor(new Float32Array(posList), 5126, 'VEC3', { target: 34962, computeMinMax: true });
   const normAcc = glb.addAccessor(new Float32Array(normList), 5126, 'VEC3', { target: 34962 });
   const uv0Acc = glb.addAccessor(new Float32Array(uv0List), 5126, 'VEC2', { target: 34962 });
-  const hasUv1 = batchInfo.some((b) => b.uvSlot === 1 || b.emissiveUvSlot === 1);
+  const hasUv1 = batchInfo.some((b) => b.uvSlot === 1 || b.emissiveUvSlot === 1 || (b.maskFid > 0 && b.maskUvSlot === 1));
   const uv1Acc = hasUv1 ? glb.addAccessor(new Float32Array(uv1List), 5126, 'VEC2', { target: 34962 }) : -1;
 
   let jointsAcc = -1;
@@ -3537,14 +3747,23 @@ export async function convertWmoToGlb(opts) {
   const height = Math.max(0.1, maxY - minY);
   const radius = Math.max(0.1, Math.hypot((maxX - minX) / 2, height / 2, (maxZ - minZ) / 2));
 
-  // Fetch & encode BLP textures in parallel
+  // Fetch & encode BLP textures in parallel (keyed by fid + opaque flag to avoid alpha-mask corruption)
+  const wmoTexKeys = new Map();
+  for (const [matId, indices] of primsByMat) {
+    if (indices.length < 3) continue;
+    const matDef = wmoMaterials[matId];
+    if (matDef?.tex1 > 0) {
+      const isOpaque = matDef.blendMode === 0;
+      wmoTexKeys.set(`${matDef.tex1}:${isOpaque ? 1 : 0}`, { fid: matDef.tex1, stripAlpha: isOpaque });
+    }
+  }
   const effectiveMaxTex = usedTexFids.size >= 5 ? Math.min(maxTextureSize, 512) : maxTextureSize;
   const fidToWebp = new Map();
-  await Promise.all([...usedTexFids].map(async (fid) => {
+  await Promise.all([...wmoTexKeys.entries()].map(async ([key, { fid, stripAlpha }]) => {
     const blpBuf = await fetchCASC(fid);
     if (!blpBuf) return;
     try {
-      fidToWebp.set(fid, await encodeBlpToWebp(blpBuf, effectiveMaxTex, webpQuality));
+      fidToWebp.set(key, await encodeBlpToWebp(blpBuf, effectiveMaxTex, webpQuality, { stripAlpha }));
     } catch { /* skip bad blp */ }
   }));
 
@@ -3559,17 +3778,18 @@ export async function convertWmoToGlb(opts) {
   for (const [matId, indices] of primsByMat) {
     if (indices.length < 3) continue;
     const matDef = wmoMaterials[matId];
+    const blend = matDef.blendMode;
+    const tKey = `${matDef.tex1}:${blend === 0 ? 1 : 0}`;
     let gltfTexIdx = -1;
-    if (fidToWebp.has(matDef.tex1)) {
-      gltfTexIdx = texCache.get(matDef.tex1);
+    if (fidToWebp.has(tKey)) {
+      gltfTexIdx = texCache.get(tKey);
       if (gltfTexIdx === undefined) {
-        gltfTexIdx = glb.addWebpTexture(fidToWebp.get(matDef.tex1).buffer, 10497, 10497);
-        texCache.set(matDef.tex1, gltfTexIdx);
+        gltfTexIdx = glb.addWebpTexture(fidToWebp.get(tKey).buffer, 10497, 10497);
+        texCache.set(tKey, gltfTexIdx);
       }
     }
 
-    const blend = matDef.blendMode;
-    const texInfo = fidToWebp.get(matDef.tex1);
+    const texInfo = fidToWebp.get(tKey);
     const alphaMode = blend === 0 ? 'OPAQUE' : blend === 1 ? 'MASK' : (texInfo?.hasTransparency ? 'BLEND' : 'OPAQUE');
     const pbr = {
       baseColorFactor: [1, 1, 1, 1],

@@ -196,6 +196,17 @@ function classifyCategory(src, kind, style) {
   return 'scenes';
 }
 
+function titleMatchesFilename(src, title) {
+  const stem = basename(src)
+    .replace(/\.webp$/i, '')
+    .replace(/^(?:raid|lore|shadowlands|boss)-/i, '')
+    .replace(/-portrait$/i, '');
+  const normalizedTitle = String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const tokens = stem.split(/[-_]+/).filter(tok => tok.length >= 4);
+  if (!tokens.length || !normalizedTitle) return false;
+  return tokens.some(tok => normalizedTitle.includes(tok));
+}
+
 function slugifyId(src) {
   return String(src || '')
     .replace(/^\/src\//, '')
@@ -236,6 +247,7 @@ export function getArtworkGalleryCatalog() {
 
     if (existing) {
       if (priority > existing.priority) {
+        if (existing.title && existing.title !== title) existing.tags.add(existing.title);
         existing.title = title || existing.title;
         existing.credit = meta.credit;
         existing.sourceType = sourceType;
@@ -244,6 +256,8 @@ export function getArtworkGalleryCatalog() {
         existing.style = style;
         existing.category = category;
         existing.priority = priority;
+      } else if (title && title !== existing.title) {
+        existing.tags.add(title);
       }
       for (const tag of tags) existing.tags.add(tag);
       return;
@@ -270,13 +284,20 @@ export function getArtworkGalleryCatalog() {
   for (const cue of topicArtworkCues) {
     const file = basename(cue.src);
     const isFeaturedNew = CGI_CINEMATIC_FILES.has(file) || MASTER_PAINTING_FILES.has(file);
+    const cuePriority = isFeaturedNew
+      ? 100
+      : cue.kind === 'character'
+        ? 66
+        : titleMatchesFilename(cue.src, cue.title)
+          ? 64
+          : 60;
     upsert({
       src: cue.src,
       title: cue.title,
       credit: cue.credit,
       kind: cue.kind || 'concept',
       sourceUrl: cue.sourceUrl || '',
-      priority: isFeaturedNew ? 100 : 60,
+      priority: cuePriority,
       tags: [
         isFeaturedNew ? 'featured' : '',
         CGI_CINEMATIC_FILES.has(file) ? 'cgi cinematic trailer' : '',

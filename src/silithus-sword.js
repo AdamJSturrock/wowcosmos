@@ -4,7 +4,22 @@ import { projectSphere } from './sphere.js';
 
 export const SWORD_SHOWCASE_ID = 'sword-of-sargeras';
 
-const swordHeight = .242; // In globe radii. Exaggerated so Gorribal reads dramatically from orbit.
+// Shared placement parameters for Gorribal on Silithus's Wound (used by both the real
+// Blizzard CASC 3D GLB renderer and the 2D hit-target / software fallback).
+export const SWORD_PLACEMENT = {
+  baseHeight: 0.24,
+  zoomDamp: 0.30,
+  sink: 0.085,
+  tiltNorth: 0.66,
+  tiltEast: 0.18,
+  yaw: 0.34,
+  cullZ: -0.72,
+  shadowRadius: 0.048,
+  shadowOpacity: 0.36,
+  baseGlow: [0.58, 0.18, 0.03],
+};
+
+const swordHeight = SWORD_PLACEMENT.baseHeight; // In globe radii. Exaggerated so Gorribal reads dramatically from orbit.
 
 // Authentic Gorribal palette: volcanic obsidian-iron, crimson-tempered bevels,
 // burnished titan-gold trim, and blazing molten Azerite/fel magma veins.
@@ -242,40 +257,6 @@ for (const side of [-1, 1]) {
   }
 }
 
-// 6. Silithus impact crater collar & pulsing molten Wound fissures hugging y ≈ 0
-const craterSegs = 12;
-for (let i = 0; i < craterSegs; i++) {
-  const a0 = (i / craterSegs) * Math.PI * 2;
-  const a1 = ((i + 1) / craterSegs) * Math.PI * 2;
-  const mid = (a0 + a1) * .5;
-  const rIn = .102;
-  const rMid = .148 + (i % 2 === 0 ? .018 : -.006);
-  const rOut = .212 + (i % 3 === 0 ? .020 : 0);
-  const peakY = .028 + (i % 2 === 0 ? .010 : 0);
-
-  const pIn0 = [Math.cos(a0) * rIn, .012, Math.sin(a0) * rIn];
-  const pIn1 = [Math.cos(a1) * rIn, .012, Math.sin(a1) * rIn];
-  const pMid0 = [Math.cos(a0) * rMid, peakY, Math.sin(a0) * rMid];
-  const pMid1 = [Math.cos(a1) * rMid, peakY * .85, Math.sin(a1) * rMid];
-  const pOut0 = [Math.cos(a0) * rOut, -.004, Math.sin(a0) * rOut];
-  const pOut1 = [Math.cos(a1) * rOut, -.004, Math.sin(a1) * rOut];
-
-  // Glowing inner magma ring hugging the blade entry wound
-  const glowCol = i % 2 === 0 ? emberGlow : deepCrimson;
-  face(pIn0, pMid0, pIn1, glowCol, true);
-  face(pIn1, pMid0, pMid1, i % 3 === 0 ? moltenCore : emberGlow, true);
-  // Scorched upturned obsidian crater outer slope
-  face(pMid0, pOut0, pMid1, craterAsh, false);
-  face(pMid1, pOut0, pOut1, obsidian, false);
-  // Radial glowing magma crack every other segment
-  if (i % 2 === 0) {
-    const f0 = [Math.cos(mid - .06) * rIn, .015, Math.sin(mid - .06) * rIn];
-    const f1 = [Math.cos(mid + .06) * rIn, .015, Math.sin(mid + .06) * rIn];
-    const fTip = [Math.cos(mid) * (rOut * .95), .010, Math.sin(mid) * (rOut * .95)];
-    face(f0, fTip, f1, moltenCore, true);
-  }
-}
-
 const uniquePoints = [];
 const uniquePointIndex = new Map();
 const compiledTriangles = triangles.map(({ points, normal, color, glow }) => {
@@ -340,18 +321,23 @@ export function projectSwordAnchor(site, view, [cx, cy], radius, width, height) 
   const frame = swordFrame(site, view);
   if (!frame) return null;
   const { radial: [rx, ry, rz], right: [r0, r1, r2], up: [u0, u1, u2], forward: [f0, f1, f2] } = frame;
+  const h = SWORD_PLACEMENT.baseHeight / Math.pow(Math.max(1, view?.scale || 1), SWORD_PLACEMENT.zoomDamp);
+  const sink = SWORD_PLACEMENT.sink * h;
+  const ox = rx - u0 * sink;
+  const oy = ry - u1 * sink;
+  const oz = rz - u2 * sink;
   const toScreen = ([a, b, d]) => {
-    const px = rx + swordHeight * (a * r0 + b * u0 + d * f0);
-    const py = ry + swordHeight * (a * r1 + b * u1 + d * f1);
-    const pz = rz + swordHeight * (a * r2 + b * u2 + d * f2);
+    const px = ox + h * (a * r0 + b * u0 + d * f0);
+    const py = oy + h * (a * r1 + b * u1 + d * f1);
+    const pz = oz + h * (a * r2 + b * u2 + d * f2);
     return [cx + px * radius, cy - py * radius, pz];
   };
-  const base = toScreen([0, .02, 0]);
-  const mid = toScreen([0, .44, 0]);
+  const base = toScreen([0, .05, 0]);
+  const mid = toScreen([0, .48, 0]);
   const hilt = toScreen([0, .58, 0]);
-  const pommel = toScreen([0, 1.03, 0]);
-  const leftWing = toScreen([-.32, .68, 0]);
-  const rightWing = toScreen([.32, .68, 0]);
+  const pommel = toScreen([0, .98, 0]);
+  const leftWing = toScreen([-.36, .60, 0]);
+  const rightWing = toScreen([.36, .60, 0]);
   const visible = base[2] > -.15 || pommel[2] > 0;
   if (!visible) return null;
   const onScreen = [base, hilt, pommel].some(([sx, sy]) =>

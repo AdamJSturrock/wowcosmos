@@ -332,6 +332,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   let currentStopArtCue = null;
   let currentStopArtKey = '';
   let lastStageRatio = -1;
+  let lastStageEvalKey = '';
   let volume = loadSavedVolume();
   let lastNonZeroVolume = volume > 0 ? volume : 1;
   let themeBaseVolume = 0;
@@ -699,6 +700,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (!stage) return;
     const stop = currentStop();
     if (!open || !activeTour || !stop) {
+      lastStageEvalKey = '';
       stage.hide();
       stage.hideTitleCard?.();
       stage.setBook?.(null);
@@ -707,6 +709,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const book = resolveCompanionBook({ tour: activeTour, stopIndex, sentence, locale: getLocale() });
     stage.setBook?.(book);
     if (musicPhase === 'intro') {
+      lastStageEvalKey = '';
       stage.hide();
       return;
     }
@@ -717,6 +720,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       stage.hideTitleCard?.();
     }
     if (!artEnabled || musicPhase === 'transition') {
+      lastStageEvalKey = '';
       stage.hide();
       return;
     }
@@ -727,6 +731,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     stage.setPaused?.(audio.paused && musicPhase !== 'outro');
     // Keep the feathered concept art hidden while the full-screen Chapter 1 title sequence is up.
     if (stopIndex === 0 && ratio < 0.085 && !force) {
+      lastStageEvalKey = '';
       stage.hide();
       return;
     }
@@ -737,6 +742,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       currentStopArtCue = null;
       currentStopArtKey = '';
       lastStageRatio = -1;
+      lastStageEvalKey = '';
     }
     if (artKey !== cachedStopArtKey) {
       cachedStopArtKey = artKey;
@@ -746,8 +752,14 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (artKey !== currentStopArtKey || force || scrubbedBack) {
       currentStopArtKey = artKey;
       currentStopArtCue = null;
+      lastStageEvalKey = '';
     }
     lastStageRatio = ratio;
+    const isRaidChronicle = activeTour.category === 'raid-chronicle';
+    const evalKey = isRaidChronicle ? '' : `${artKey}|${ratio < 0.22 ? 0 : 1}|${sentence}`;
+    if (!force && evalKey && evalKey === lastStageEvalKey && currentStopArtCue) {
+      return;
+    }
     const resolvedBossCue = bossCue !== undefined
       ? bossCue
       : (stop.bossCues?.length ? resolveStopBossCue(stop, segments, ratio) : undefined);
@@ -765,6 +777,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (cue?.src) {
       currentStopArtCue = cue;
       shownTourArtSrcs.add(cue.src);
+      lastStageEvalKey = evalKey;
     }
     stage.show(cue, { force });
   }

@@ -831,9 +831,9 @@ html[data-atlas-mobile="true"] .index:not(.open) {
   100% { transform: scale(1.45); opacity: 0; }
 }
 
-/* ── Era-Phased Iconic World Map Landmarks & Monuments ── */
+/* ── Era-Phased 3D World Map Monuments (Transparent Click Hit Targets) ── */
 .world-landmarks-layer {
-  filter: drop-shadow(0 2px 5px #07040de0);
+  pointer-events: none;
 }
 .world-landmark {
   cursor: pointer;
@@ -841,148 +841,29 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 }
 .world-landmark-hit {
   fill: transparent;
+  stroke: none;
   pointer-events: all;
 }
-.world-landmark-aura {
-  fill: var(--wl-accent, #d9b166);
-  fill-opacity: .16;
-  stroke: var(--wl-accent, #d9b166);
-  stroke-opacity: .38;
-  stroke-width: 1;
-  transition: fill-opacity 180ms ease, stroke-opacity 180ms ease;
-}
-.world-landmark-plate {
-  fill: #130e1cd6;
-}
-.world-landmark-rim {
-  fill: none;
-  stroke: #d9b166cc;
-  stroke-width: 1.35;
-  transition: stroke 180ms ease, stroke-width 180ms ease;
-}
-.world-landmark-body {
-  transition: filter 180ms ease;
-}
-.world-landmark:is(:hover, :focus-visible) .world-landmark-aura {
-  fill-opacity: .34;
-  stroke-opacity: .88;
-}
-.world-landmark:is(:hover, :focus-visible) .world-landmark-rim {
-  stroke: #ffe6a8;
-  stroke-width: 1.85;
-}
-.world-landmark:is(:hover, :focus-visible) .world-landmark-body {
-  filter: drop-shadow(0 0 7px var(--wl-accent, #ffd86b));
-}
-.world-landmark .wl-shadow {
-  fill: #08040d99;
-}
-.world-landmark--floating .world-landmark-float {
-  animation: world-landmark-bob 3.6s ease-in-out infinite;
-}
-.world-landmark--naxxramas .world-landmark-float { animation-delay: -.9s; }
-.world-landmark--acherus .world-landmark-float { animation-delay: -1.8s; }
-.world-landmark--beledar .world-landmark-float { animation-delay: -2.6s; }
-
-/* Integrated interactive hit zone & pulsing Silithus crater halo for 3D Gorribal */
 .world-landmark--sword-3d .wl-sword-hit {
   fill: none;
   stroke: transparent;
   stroke-linecap: round;
   pointer-events: stroke;
 }
-.wl-sword-crater-pulse {
-  fill: #ff5a1f36;
-  stroke: #ff9c4299;
-  stroke-width: 1.4;
-  pointer-events: none;
-  animation: sword-crater-pulse 2.8s ease-out infinite;
+.world-landmark:focus-visible .world-landmark-hit {
+  stroke: var(--wl-accent, #ffe6a8);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-opacity: .75;
 }
-.wl-sword-crater-ring {
-  fill: #ff7a2926;
-  stroke: #ffc46bcc;
-  stroke-width: 1.25;
-  pointer-events: none;
-}
-.wl-sword-beacon-halo {
-  fill: #ff8c3824;
-  stroke: #ffd27a88;
-  stroke-width: 1.1;
-  pointer-events: none;
-  opacity: .72;
-  transition: opacity 180ms ease, fill-opacity 180ms ease;
-}
-.wl-sword-beacon-core {
-  fill: #ffd875;
-  stroke: #7a2010;
-  stroke-width: 1;
-  pointer-events: none;
-  opacity: .82;
-  transition: opacity 180ms ease;
-}
-.world-landmark--sword-3d:is(:hover, :focus-visible) .wl-sword-beacon-halo {
-  fill: #ffae4254;
-  stroke: #ffe8a8;
-  opacity: 1;
-}
-.world-landmark--sword-3d:is(:hover, :focus-visible) .wl-sword-beacon-core {
-  fill: #fff4c8;
-  opacity: 1;
-}
-.world-landmark--sword-3d:is(:hover, :focus-visible) .wl-sword-crater-ring {
-  stroke: #ffe5a2;
-  stroke-width: 1.8;
-}
-
-/* Landmark hover & keyboard focus tooltip pill */
-.world-landmark-tip {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms ease;
-}
-.world-landmark:is(:hover, :focus-visible) .world-landmark-tip {
-  opacity: 1;
-}
-.world-landmark-tip rect {
-  fill: #120c1cf2;
-  stroke: var(--wl-accent, #d9b166);
-  stroke-width: 1.15;
-}
-.globe-overlay .world-landmark-tip-title {
-  fill: #ffe8b0;
-  font: 700 11.5px var(--title, Georgia, serif);
-  text-anchor: middle;
-  stroke: none;
-}
-.globe-overlay .world-landmark-tip-sub {
-  fill: #d8d2e6;
-  font: 600 9.8px var(--sans, sans-serif);
-  text-anchor: middle;
-  stroke: none;
-}
-[data-labels="off"] .world-landmark:is(:hover, :focus-visible) .world-landmark-tip text {
-  visibility: visible;
-}
-
-@keyframes world-landmark-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2.4px); }
-}
-@keyframes sword-crater-pulse {
-  0% { transform: scale(.78); opacity: .88; }
-  75% { transform: scale(1.48); opacity: 0; }
-  100% { transform: scale(1.48); opacity: 0; }
+.world-landmark--sword-3d:focus-visible .wl-sword-hit {
+  stroke: var(--wl-accent, #ff9c42);
+  stroke-opacity: .24;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .world-landmark--floating .world-landmark-float,
-  .wl-sword-crater-pulse { animation: none; }
-  .world-landmark-aura,
-  .world-landmark-rim,
-  .world-landmark-body,
-  .world-landmark-tip,
-  .wl-sword-beacon-halo,
-  .wl-sword-beacon-core { transition: none; }
+  .world-landmark--3d,
+  .world-landmark--floating .world-landmark-float { animation: none; transition: none; }
 }
 
 /* Hide world landmarks cleanly during Audio Tours and Cinematic Mode */

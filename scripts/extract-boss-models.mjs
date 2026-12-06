@@ -755,7 +755,7 @@ export const SHOWCASE_SPECS = [
   { slug: 'naxxramas', aliases: ['naxxramas-necropolis'], name: 'Naxxramas (Floating Necropolis)', category: 'monument', m2FileDataId: 201077, textureVariations: [], lighting: 'fel', backdrop: 'naxxramas' },
   { slug: 'acherus', aliases: ['ebon-hold', 'acherus-the-ebon-hold'], name: 'Acherus: The Ebon Hold', category: 'monument', m2FileDataId: 1240638, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
   { slug: 'frozen-throne', aliases: ['the-frozen-throne'], name: 'The Frozen Throne', category: 'monument', m2FileDataId: 335587, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
-  { slug: 'beledar', aliases: ['beledar-crystal'], name: 'Beledar (Hallowfall Star Crystal)', category: 'monument', m2FileDataId: 5345009, textureVariations: [], lighting: 'gold', backdrop: 'hallowfall' },
+  { slug: 'beledar', aliases: ['beledar-crystal'], name: 'Beledar (Hallowfall Star Crystal)', category: 'monument', m2FileDataId: 5151911, textureVariations: [], skipSubmeshes: [6], lighting: 'gold', backdrop: 'hallowfall' },
   { slug: 'nordrassil', aliases: ['world-tree', 'mount-hyjal-world-tree'], name: 'Nordrassil (The World Tree)', category: 'monument', m2FileDataId: 201992, textureVariations: [], lighting: 'fel', backdrop: 'emerald-dream' },
   { slug: 'darkmoon-portal', aliases: ['darkmoon-faire-portal'], name: 'Darkmoon Faire Portal', category: 'monument', m2FileDataId: 532853, textureVariations: [], lighting: 'void', backdrop: 'karazhan' },
 ];

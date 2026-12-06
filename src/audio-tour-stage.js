@@ -920,6 +920,12 @@ const PRE_SUNDERING_WELL_STOPS = new Set([
 ]);
 
 const PRE_SHADOWLANDS_BFA_STOPS = new Set(['teldrassil-burning', 'teldrassil-and-lordaeron']);
+const PRE_NORTHREND_STOPS = new Set([
+  'stratholme-culling',
+  'undercity-forsaken-birth',
+  'elwynn-aegwynn-heir',
+  'broken-shore-temple-of-elune',
+]);
 
 export const topicArtworkCues = [
   // ── Tier 0: Iconic Character Saga Keyframes (CGI Cinematics & Master Paintings) ─
@@ -1252,7 +1258,7 @@ export const topicArtworkCues = [
   { pattern: /\b(Jade Forest|Serpent’s Heart|Serpent's Heart|Parted Mists)\b/i, src: '/src/audio-tours/art/jade-forest.webp', title: 'The Jade Forest · Pandaria', credit: 'WoWCosmos Concept Art', kind: 'concept' },
   { pattern: /\b(Pandaria|Vale of Eternal Blossoms)\b/i, src: '/src/audio-tours/art/pandaria-vale.webp', title: 'Pandaria · Vale of Eternal Blossoms', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Khaz Algar|Hallowfall|Radiant Song|Earthen(?!\s+Ring\b))\b/i, src: '/src/audio-tours/art/dornogal.webp', title: 'Khaz Algar', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => ctx.stop?.id !== 'ironforge-diamond-king' },
-  { pattern: /\b(Northrend|Storm Peaks|Dragonblight|Howling Fjord)\b/i, src: '/src/audio-tours/art/wyrmrest-temple.webp', title: 'Northrend', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Northrend|Storm Peaks|Dragonblight|Howling Fjord)\b/i, src: '/src/audio-tours/art/wyrmrest-temple.webp', title: 'Northrend', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => !PRE_NORTHREND_STOPS.has(ctx.stop?.id) },
 ];
 
 // Curated companion Warcraft books for every audio tour (shown in bottom-right 3D Companion Book & End-of-Tour recommendations).
@@ -1853,8 +1859,6 @@ function resolveRaidBossCue(tour, stop, sentence, ratio, bossCue = undefined) {
   return null;
 }
 
-const STAGE_3D_PREF_KEY = 'wowcosmos-audio-stage-3d';
-
 function stageLightingForExpansion(expansion) {
   if (expansion === 'wrath' || expansion === 'shadowlands') return 'frost';
   if (expansion === 'burning-crusade' || expansion === 'legion') return 'fel';
@@ -2278,12 +2282,10 @@ export const CUTOUT_REVEALS = [
   'shadow-bloom',
 ];
 
-// Diagonal-alternating desktop corners framing the center map while keeping clear of the player & book dock.
+// Alternating right/left desktop slots framing the center map without vertical overlap.
 export const STAGE_CORNERS = [
-  'top-right',
-  'bottom-left',
-  'top-left',
-  'bottom-right',
+  'right',
+  'left',
 ];
 
 export function resolveStageCue({
@@ -2475,22 +2477,6 @@ function isBossCutoutCue(cue) {
   return Boolean(cue && (cue.kind === 'boss-cutout' || (typeof cue.src === 'string' && BOSS_CUTOUT_RE.test(cue.src))));
 }
 
-function loadStage3DPreference() {
-  try {
-    return globalThis.sessionStorage?.getItem(STAGE_3D_PREF_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-function saveStage3DPreference(enabled) {
-  try {
-    globalThis.sessionStorage?.setItem(STAGE_3D_PREF_KEY, enabled ? 'on' : 'off');
-  } catch {
-    /* Keep preference in memory without storage. */
-  }
-}
-
 function cueIdentity(cue) {
   if (!cue?.src) return '';
   const m = cue.model3d;
@@ -2498,7 +2484,7 @@ function cueIdentity(cue) {
   return `${cue.src}|${tag}`;
 }
 
-export function createAudioTourStage(container, { onInspect3D } = {}) {
+export function createAudioTourStage(container, { onInspect3D, load3DUI: customLoad3DUI } = {}) {
   if (!container) {
     return {
       show() {}, hide() {}, clear() {}, setPaused() {}, setPanelExpanded() {}, setBook() {},
@@ -2522,9 +2508,6 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     launchedAt: 0,
   })).filter(slot => slot.el && slot.img);
   const host3D = container.querySelector('.audio-stage-3d-host');
-  const actions3D = container.querySelector('.audio-stage-3d-actions');
-  const toggle3DBtn = container.querySelector('[data-stage-3d="toggle"]');
-  const inspect3DBtn = container.querySelector('[data-stage-3d="inspect"]');
   const captionTitle = container.querySelector('.audio-stage-title');
   const captionCredit = container.querySelector('.audio-stage-credit');
   const captionCreditLink = container.querySelector('.audio-stage-credit-link');
@@ -2556,6 +2539,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
   let currentCueKey = '';
   let currentKind = '';
   let currentOrientation = '';
+  let currentLive3D = false;
   let currentCorner = STAGE_CORNERS[0];
   let cornerIndex = -1;
   let revealIndex = -1;
@@ -2575,7 +2559,6 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
   let outroHandlers = null;
 
   // Lazy Live 3D controller state (0 KB until a 3D-capable boss/hero cue plays)
-  let live3DEnabled = loadStage3DPreference();
   let pausedState = false;
   let live3DToken = 0;
   let current3DModel = null;
@@ -2585,30 +2568,19 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
 
   function load3DUI() {
     if (!ui3DModulePromise) {
-      ui3DModulePromise = import('./boss-viewer-3d-ui.js').catch(() => null);
+      ui3DModulePromise = typeof customLoad3DUI === 'function'
+        ? Promise.resolve().then(() => customLoad3DUI()).catch(() => null)
+        : import('./boss-viewer-3d-ui.js').catch(() => null);
     }
     return ui3DModulePromise;
   }
 
-  function sync3DButtons(available) {
-    if (actions3D) actions3D.hidden = !available;
-    if (toggle3DBtn) {
-      toggle3DBtn.hidden = !available;
-      toggle3DBtn.setAttribute('aria-pressed', String(live3DEnabled));
-    }
-    if (inspect3DBtn) {
-      inspect3DBtn.hidden = !available;
-    }
-  }
-
-  function deactivateLive3D({ keepModel = false } = {}) {
+  function deactivateLive3D() {
+    currentLive3D = false;
     delete container.dataset.live3d;
     if (host3D) host3D.hidden = true;
     ambient3D?.hide?.();
-    if (!keepModel) {
-      current3DModel = null;
-      sync3DButtons(false);
-    }
+    current3DModel = null;
   }
 
   async function ensureAmbient3D() {
@@ -2631,10 +2603,27 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     return ambient3DInitPromise;
   }
 
+  async function resolveCue3DEntry(descriptor) {
+    if (!descriptor || !host3D) return null;
+    const ui = await load3DUI();
+    if (!ui) return null;
+    let entry = null;
+    try {
+      if (descriptor.type === 'boss') {
+        entry = await ui.getBoss3DEntry?.(descriptor.bossId, descriptor.modelIndex || 0);
+      } else if (descriptor.type === 'showcase') {
+        entry = await ui.getShowcase3DEntry?.(descriptor.showcaseSlug);
+      }
+    } catch {
+      entry = null;
+    }
+    return entry ? { ...descriptor, entry } : null;
+  }
+
   async function mountLive3D(modelInfo, token) {
-    if (!host3D || !modelInfo) return;
+    if (!host3D || !modelInfo) return false;
     const ctrl = await ensureAmbient3D();
-    if (token !== live3DToken || !ctrl || !live3DEnabled) return;
+    if (token !== live3DToken || !ctrl) return false;
     host3D.hidden = false;
     const descriptor = modelInfo.type === 'boss'
       ? { bossId: modelInfo.bossId, modelIndex: modelInfo.modelIndex || 0 }
@@ -2648,59 +2637,24 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
         turntable: false,
         splash: false,
       });
-      if (token !== live3DToken) return;
-      if (mounted && live3DEnabled) {
-        container.dataset.live3d = 'true';
+      if (token !== live3DToken) return false;
+      if (mounted) {
         if (pausedState) ctrl.setPaused?.(true);
-      } else {
-        deactivateLive3D({ keepModel: true });
+        return true;
       }
+      if (!currentLive3D) {
+        host3D.hidden = true;
+        ctrl.hide?.();
+      }
+      return false;
     } catch {
-      if (token === live3DToken) deactivateLive3D({ keepModel: true });
+      if (!currentLive3D && host3D) {
+        host3D.hidden = true;
+        ctrl.hide?.();
+      }
+      return false;
     }
   }
-
-  async function syncCue3D(descriptor) {
-    const token = ++live3DToken;
-    deactivateLive3D({ keepModel: false });
-    if (!descriptor || !host3D) return;
-    const ui = await load3DUI();
-    if (token !== live3DToken || !ui) return;
-    let entry = null;
-    try {
-      if (descriptor.type === 'boss') {
-        entry = await ui.getBoss3DEntry?.(descriptor.bossId, descriptor.modelIndex || 0);
-      } else if (descriptor.type === 'showcase') {
-        entry = await ui.getShowcase3DEntry?.(descriptor.showcaseSlug);
-      }
-    } catch {
-      entry = null;
-    }
-    if (token !== live3DToken || !entry) return;
-    current3DModel = { ...descriptor, entry };
-    sync3DButtons(true);
-    if (!live3DEnabled) return;
-    await mountLive3D(current3DModel, token);
-  }
-
-  toggle3DBtn?.addEventListener('click', event => {
-    event.stopPropagation();
-    live3DEnabled = !live3DEnabled;
-    saveStage3DPreference(live3DEnabled);
-    sync3DButtons(Boolean(current3DModel));
-    if (!live3DEnabled) {
-      live3DToken++;
-      deactivateLive3D({ keepModel: true });
-    } else if (current3DModel) {
-      const token = ++live3DToken;
-      mountLive3D(current3DModel, token);
-    }
-  });
-
-  inspect3DBtn?.addEventListener('click', event => {
-    event.stopPropagation();
-    if (current3DModel) onInspect3D?.(current3DModel);
-  });
 
   titleCardSkip?.addEventListener('click', () => {
     titleSkipHandler?.();
@@ -2792,7 +2746,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     for (let step = 0; step < STAGE_CORNERS.length; step++) {
       cornerIndex = (cornerIndex + 1) % STAGE_CORNERS.length;
       const candidate = STAGE_CORNERS[cornerIndex];
-      if (panelExpanded && candidate === 'bottom-left') continue;
+      if (panelExpanded && candidate === 'left') continue;
       return candidate;
     }
     return STAGE_CORNERS[0];
@@ -2803,15 +2757,15 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     if (reducedMotion) return;
 
-    // Never leave an echo colliding with the new active corner or duplicating the incoming artwork.
+    // Never leave an echo colliding with the new active side or duplicating the incoming artwork.
     if (incomingCorner) clearEcho({ corner: incomingCorner });
     if (incomingSrc) clearEcho({ src: incomingSrc });
-    if (panelExpanded) clearEcho({ corner: 'bottom-left' });
+    if (panelExpanded) clearEcho({ corner: 'left' });
 
-    // Softly age any already-lingering echo so the newest handoff reads as the primary companion.
+    // With strictly left & right slots, keep at most one lingering echo on the opposite side.
     for (const existing of echoSlots) {
       if (!existing.el.hidden && existing.corner !== corner) {
-        existing.el.classList.add('is-aged');
+        clearEchoSlot(existing);
       }
     }
 
@@ -2848,48 +2802,68 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     }, 9200);
   }
 
-  function frameModeFor(isCutout, orientation) {
+  function frameModeFor(isCutout, orientation, isLive3D = false) {
+    if (isLive3D) return 'live3d';
     return isCutout ? 'cutout' : (orientation === 'portrait' ? 'portrait' : 'landscape');
   }
 
-  function finishCommit(cue, nextKind, nextOrientation, isCutout, hardSwap, nextCorner, revealEffect) {
+  function finishCommit(cue, nextKind, nextOrientation, isCutout, hardSwap, nextCorner, revealEffect, { live3D = false, model3dInfo = null } = {}) {
     const nextSlot = activeSlot === 0 ? slotB : slotA;
     const prevSlot = activeSlot === 0 ? slotA : slotB;
     if (!nextSlot || !prevSlot) return;
 
     delete container.dataset.swapping;
 
-    if (hardSwap) {
-      if (prevSlot.style) prevSlot.style.transition = 'none';
+    if (live3D && host3D && model3dInfo) {
+      // Commit directly in 3D mode without ever flashing the 2D concept art first.
       prevSlot.classList.remove('is-visible');
-      void prevSlot.offsetWidth;
-      if (prevSlot.style) prevSlot.style.transition = '';
+      nextSlot.classList.remove('is-visible');
+      container.dataset.kind = nextKind;
+      container.dataset.orientation = nextOrientation;
+      container.dataset.corner = nextCorner;
+      container.dataset.reveal = revealEffect;
+      if (isCutout) container.dataset.cutout = 'true';
+      else delete container.dataset.cutout;
+      container.dataset.live3d = 'true';
+      host3D.hidden = false;
+      current3DModel = model3dInfo;
+      currentLive3D = true;
+    } else {
+      // Commit strictly in 2D artwork mode — never hijack it with a delayed 3D swap.
+      deactivateLive3D();
+
+      if (hardSwap) {
+        if (prevSlot.style) prevSlot.style.transition = 'none';
+        prevSlot.classList.remove('is-visible');
+        void prevSlot.offsetWidth;
+        if (prevSlot.style) prevSlot.style.transition = '';
+      }
+
+      nextSlot.dataset.kind = nextKind;
+      nextSlot.dataset.orientation = nextOrientation;
+      nextSlot.dataset.reveal = revealEffect;
+      if (isCutout) nextSlot.dataset.cutout = 'true';
+      else delete nextSlot.dataset.cutout;
+      nextSlot.src = cue.src;
+      nextSlot.alt = cue.title || '';
+
+      container.dataset.kind = nextKind;
+      container.dataset.orientation = nextOrientation;
+      container.dataset.corner = nextCorner;
+      container.dataset.reveal = revealEffect;
+      if (isCutout) container.dataset.cutout = 'true';
+      else delete container.dataset.cutout;
+
+      // Restart smooth painterly reveal & Ken Burns drift on the incoming slot cleanly while fading out the previous slot.
+      nextSlot.classList.remove('is-visible');
+      void nextSlot.offsetWidth;
+      nextSlot.classList.add('is-visible');
+      if (!hardSwap) {
+        prevSlot.classList.remove('is-visible');
+      }
+      activeSlot = activeSlot === 0 ? 1 : 0;
     }
 
-    nextSlot.dataset.kind = nextKind;
-    nextSlot.dataset.orientation = nextOrientation;
-    nextSlot.dataset.reveal = revealEffect;
-    if (isCutout) nextSlot.dataset.cutout = 'true';
-    else delete nextSlot.dataset.cutout;
-    nextSlot.src = cue.src;
-    nextSlot.alt = cue.title || '';
-
-    container.dataset.kind = nextKind;
-    container.dataset.orientation = nextOrientation;
-    container.dataset.corner = nextCorner;
-    container.dataset.reveal = revealEffect;
-    if (isCutout) container.dataset.cutout = 'true';
-    else delete container.dataset.cutout;
-
-    // Restart smooth painterly reveal & Ken Burns drift on the incoming slot cleanly while fading out the previous slot.
-    nextSlot.classList.remove('is-visible');
-    void nextSlot.offsetWidth;
-    nextSlot.classList.add('is-visible');
-    if (!hardSwap) {
-      prevSlot.classList.remove('is-visible');
-    }
-
-    activeSlot = activeSlot === 0 ? 1 : 0;
     currentSrc = cue.src;
     currentTitle = cue.title || '';
     currentCueKey = cueIdentity(cue);
@@ -2973,36 +2947,46 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     }
     container.hidden = false;
     void container.offsetWidth;
-    requestAnimationFrame(() => requestAnimationFrame(() => container.classList.add('is-active')));
-    syncCue3D(cue.model3d);
+    if (live3D) ambient3D?.resize?.();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      container.classList.add('is-active');
+      if (live3D) ambient3D?.resize?.();
+    }));
   }
 
-  function commitCue(cue, orientation, token) {
+  function commitCue(cue, orientation, token, { live3D = false, model3dInfo = null } = {}) {
     clearSwapTimer();
     const isCutout = isBossCutoutCue(cue);
     const nextKind = isCutout ? 'boss-cutout' : (cue.kind || 'concept');
-    const nextOrientation = isCutout ? 'portrait' : (orientation || (nextKind === 'character' ? 'portrait' : 'landscape'));
+    const nextOrientation = live3D || isCutout
+      ? 'portrait'
+      : (orientation || (nextKind === 'character' ? 'portrait' : 'landscape'));
     const wasHidden = container.hidden || !container.classList.contains('is-active');
-    const prevMode = currentSrc ? frameModeFor(currentKind === 'boss-cutout', currentOrientation) : '';
-    const nextMode = frameModeFor(isCutout, nextOrientation);
+    const wasLive3D = currentLive3D;
+    const prevMode = currentSrc ? frameModeFor(currentKind === 'boss-cutout', currentOrientation, wasLive3D) : '';
+    const nextMode = frameModeFor(isCutout, nextOrientation, live3D);
     const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     const nextCorner = pickNextCorner();
     const revealEffect = nextRevealEffect(isCutout);
     const cornerChanged = Boolean(!wasHidden && currentSrc && echoSlots.length && isDesktopStage() && nextCorner !== currentCorner);
 
-    // On desktop when moving between alternating corners, hand off the previous artwork to an
-    // overlapping echo corner so up to 3 corners (1 active + 2 lingering echoes) frame the Atlas
-    // while mobile stays strictly 1-at-a-time.
+    // On desktop when moving between alternating corners, hand off the previous 2D artwork to an
+    // overlapping echo corner (never spawn a 2D echo for an outgoing live 3D model whose 2D art wasn't shown).
     if (cornerChanged && prevMode === nextMode && !reducedMotion) {
-      launchEcho(currentSrc, currentTitle, currentCorner, currentOrientation, currentKind === 'boss-cutout', nextCorner, cue.src);
-      finishCommit(cue, nextKind, nextOrientation, isCutout, true, nextCorner, revealEffect);
+      if (!wasLive3D) {
+        launchEcho(currentSrc, currentTitle, currentCorner, currentOrientation, currentKind === 'boss-cutout', nextCorner, cue.src);
+      } else {
+        clearEcho({ corner: nextCorner });
+        clearEcho({ src: cue.src });
+      }
+      finishCommit(cue, nextKind, nextOrientation, isCutout, true, nextCorner, revealEffect, { live3D, model3dInfo });
       return;
     }
 
-    // Whenever the frame geometry/aspect-ratio/mask changes (e.g. landscape <-> portrait <-> boss-cutout),
-    // fade out the outgoing artwork completely first, swap the aspect ratio while invisible, then reveal in.
+    // Whenever the frame geometry/aspect-ratio/mask changes (e.g. landscape <-> portrait <-> boss-cutout <-> live3d),
+    // fade out the outgoing stage cleanly first, swap geometry while invisible, then reveal in.
     if (!wasHidden && prevMode && prevMode !== nextMode && !reducedMotion) {
-      if (cornerChanged) {
+      if (cornerChanged && !wasLive3D) {
         launchEcho(currentSrc, currentTitle, currentCorner, currentOrientation, currentKind === 'boss-cutout', nextCorner, cue.src);
       } else {
         clearEcho({ corner: nextCorner });
@@ -3013,18 +2997,17 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
       swapTimer = setTimeout(() => {
         swapTimer = 0;
         if (token !== pendingToken) return;
-        finishCommit(cue, nextKind, nextOrientation, isCutout, true, nextCorner, revealEffect);
+        finishCommit(cue, nextKind, nextOrientation, isCutout, true, nextCorner, revealEffect, { live3D, model3dInfo });
       }, 380);
       return;
     }
 
     clearEcho({ corner: nextCorner });
     clearEcho({ src: cue.src });
-    finishCommit(cue, nextKind, nextOrientation, isCutout, wasHidden, nextCorner, revealEffect);
+    finishCommit(cue, nextKind, nextOrientation, isCutout, wasHidden, nextCorner, revealEffect, { live3D, model3dInfo });
   }
 
-  function preloadAndApply(cue) {
-    const token = ++pendingToken;
+  function preload2DAndCommit(cue, token, { model3dInfo = null } = {}) {
     const preloader = new Image();
     preloader.decoding = 'async';
     preloader.onload = () => {
@@ -3036,7 +3019,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
         : (cue.kind === 'character' ? 'portrait' : 'landscape');
       const finish = () => {
         if (token !== pendingToken) return;
-        commitCue(cue, orientation, token);
+        commitCue(cue, orientation, token, { live3D: false, model3dInfo });
       };
       if (typeof preloader.decode === 'function') {
         preloader.decode().then(finish, finish);
@@ -3048,6 +3031,37 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
       /* Keep previous artwork if an image fails to load. */
     };
     preloader.src = cue.src;
+  }
+
+  function preloadAndApply(cue) {
+    const token = ++pendingToken;
+    const myLive3DToken = ++live3DToken;
+
+    // Pick ONE presentation up front: if a 3D model is available for this cue,
+    // finish resolving and mounting the 3D model BEFORE committing — never flash
+    // 2D concept art and swap to 3D a second later.
+    if (cue.model3d && host3D) {
+      resolveCue3DEntry(cue.model3d).then(async modelInfo => {
+        if (token !== pendingToken) return;
+        if (modelInfo) {
+          const mounted = await mountLive3D(modelInfo, myLive3DToken);
+          if (token !== pendingToken) return;
+          if (mounted) {
+            commitCue(cue, 'portrait', token, { live3D: true, model3dInfo: modelInfo });
+            return;
+          }
+        }
+        // Fallback: 3D unavailable or failed to mount -> commit 2D concept art only.
+        preload2DAndCommit(cue, token, { model3dInfo: null });
+      }).catch(() => {
+        if (token !== pendingToken) return;
+        preload2DAndCommit(cue, token, { model3dInfo: null });
+      });
+      return;
+    }
+
+    // 2D artwork path (no 3D model for this cue).
+    preload2DAndCommit(cue, token, { model3dInfo: null });
   }
 
   function show(cue, { force = false } = {}) {
@@ -3090,11 +3104,12 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     panelExpanded = Boolean(expanded);
     if (panelExpanded) {
       container.dataset.panelExpanded = 'true';
-      if (currentCorner === 'bottom-left') {
-        currentCorner = 'top-left';
-        container.dataset.corner = 'top-left';
+      if (currentCorner === 'left') {
+        clearEcho({ corner: 'right' });
+        currentCorner = 'right';
+        container.dataset.corner = 'right';
       }
-      clearEcho({ corner: 'bottom-left' });
+      clearEcho({ corner: 'left' });
     } else {
       delete container.dataset.panelExpanded;
     }
@@ -3391,7 +3406,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     clearEcho();
     pendingToken++;
     live3DToken++;
-    deactivateLive3D({ keepModel: false });
+    deactivateLive3D();
     container.classList.remove('is-active');
   }
 
@@ -3427,7 +3442,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     cutoutRevealIndex = -1;
     currentBookId = '';
     pausedState = false;
-    deactivateLive3D({ keepModel: false });
+    deactivateLive3D();
     if (ambient3D) {
       ambient3D.dispose?.();
       ambient3D = null;

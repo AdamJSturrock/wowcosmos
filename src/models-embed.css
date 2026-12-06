@@ -54,6 +54,12 @@ body.embed-body[data-bg='transparent'] {
   background: radial-gradient(circle at 50% 42%, #241c3d 0%, #100d1b 55%, #090710 100%);
 }
 
+.embed-stage[data-bg='studio'][data-lighting='neutral'] {
+  background: radial-gradient(circle at 50% 42%, #23252c 0%, #14161b 56%, #0b0c10 100%);
+}
+.embed-stage[data-lighting='neutral'] .embed-glow {
+  opacity: 0;
+}
 .embed-stage[data-bg='studio'][data-lighting='gold'] {
   background: radial-gradient(circle at 50% 42%, #32241a 0%, #14101c 56%, #090710 100%);
 }
@@ -487,6 +493,16 @@ body.embed-body[data-bg='transparent'] {
 .embed-swatch[aria-pressed='true'] {
   border-color: #ffffff;
   box-shadow: 0 0 0 1.5px #0f0c1b, 0 0 8px var(--swatch, #efc98e);
+}
+
+.embed-swatch[data-embed-lighting='neutral'] {
+  background:
+    linear-gradient(-45deg, transparent 42%, #ef4444 45%, #ef4444 55%, transparent 58%),
+    radial-gradient(circle at 35% 32%, #f8fafc 0%, #cbd5e1 62%, #64748b 100%);
+}
+
+.embed-swatch[data-embed-lighting='neutral'][aria-pressed='true'] {
+  box-shadow: 0 0 0 1.5px #0f0c1b, 0 0 8px #ffffffaa;
 }
 
 .embed-sep {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { renderGalleryPage } from '../scripts/gallery-page.js';
@@ -22,6 +22,9 @@ test('artwork gallery catalog covers official, WoWCosmos concept, and atlas art 
   for (const item of catalog) {
     const fileUrl = new URL(item.src.replace(/^\//, ''), projectRoot);
     assert.ok(existsSync(fileUrl), `gallery artwork exists on disk: ${item.src}`);
+    const header = readFileSync(fileUrl).subarray(0, 12);
+    assert.equal(header.subarray(0, 4).toString('ascii'), 'RIFF', `gallery artwork has RIFF header: ${item.src}`);
+    assert.equal(header.subarray(8, 12).toString('ascii'), 'WEBP', `gallery artwork is valid WebP: ${item.src}`);
     if (item.sourceType === 'official') {
       assert.ok(item.sourceUrl && /^https:\/\//.test(item.sourceUrl), `official art must link to external source: ${item.src}`);
       assert.match(item.credit, /Blizzard Entertainment/i, `official art credits Blizzard: ${item.src}`);
@@ -31,6 +34,11 @@ test('artwork gallery catalog covers official, WoWCosmos concept, and atlas art 
       assert.match(item.credit, /^WoWCosmos (?:Concept|Original) Art$/i, `WoWCosmos art carries honest credit: ${item.src}`);
     }
   }
+
+  // Canonical character artworks keep their character title rather than an incidental raid-fallback title
+  const deathwing = catalog.find(item => item.src === '/src/audio-tours/art/deathwing.webp');
+  assert.equal(deathwing?.title, 'Deathwing the Destroyer');
+  assert.ok(deathwing?.tags.includes('Dragon Soul'), 'retains alternate raid title as searchable tag');
 });
 
 test('gallery page renders search, source/category filters, native modal lightbox, and Modern Web Guidance CSS/JS compliance', async () => {
@@ -40,6 +48,11 @@ test('gallery page renders search, source/category filters, native modal lightbo
     readFile(new URL('../src/gallery-page.js', import.meta.url), 'utf8'),
   ]);
 
+  // Clean <head> markup with no array-interpolation commas prematurely closing <head>
+  const headHtml = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
+  assert.doesNotMatch(headHtml, />\s*,\s*</, 'gallery <head> must not contain stray array-join commas');
+  assert.match(headHtml, /<link rel="stylesheet" href="\/src\/gallery\.css">/, 'gallery.css stays inside <head>');
+
   // Filters & search controls
   assert.match(html, /data-gallery-search/);
   for (const source of ['all', 'wowcosmos', 'official', 'atlas', 'community']) {
@@ -48,6 +61,16 @@ test('gallery page renders search, source/category filters, native modal lightbo
   for (const category of ['all', 'characters', 'scenes', 'cgi', 'painting', 'bosses', 'title-cards']) {
     assert.match(html, new RegExp(`data-gallery-category="${category}"`), `renders category filter ${category}`);
   }
+
+  // Image dimensions, LCP priority on first eager card only, and resilient filter/retry handling
+  const firstImgMatch = html.match(/<img class="gallery-card-img"[^>]+>/);
+  assert.ok(firstImgMatch, 'renders card images');
+  assert.match(firstImgMatch[0], /width="640" height="400"/);
+  assert.match(firstImgMatch[0], /loading="eager"/);
+  assert.match(firstImgMatch[0], /fetchpriority="high"/);
+  assert.doesNotMatch(html, /loading="lazy"[^>]*fetchpriority="high"/, 'never combines fetchpriority="high" with loading="lazy"');
+  assert.match(galleryJs, /classList\.toggle\('gallery-card-deferred', visible >= 12\)/);
+  assert.match(galleryJs, /retryCardImage/);
 
   // Native <dialog> lightbox compliance (no role="dialog", no aria-modal, closedby="any", <h1> title)
   assert.match(html, /<dialog id="gallery-lightbox"[^>]*closedby="any"[^>]*aria-labelledby="gallery-lightbox-title">/);
@@ -179,36 +202,36 @@ test('desktop audio tour stage supports 2 lingering corner echoes with captions 
   try {
     const stage = createAudioTourStage(container);
 
-    // 1st cue -> top-right, no echoes yet
+    // 1st cue -> right, no echoes yet
     stage.show({ src: '/src/one.webp', title: 'Zone Backdrop', kind: 'concept' }, { force: true });
     await new Promise(r => setTimeout(r, 15));
-    assert.equal(container.dataset.corner, STAGE_CORNERS[0]);
+    assert.equal(container.dataset.corner, 'right');
     assert.equal(echo0.hidden, true);
     assert.equal(echo1.hidden, true);
 
-    // 2nd cue -> bottom-left; echo0 lingers in top-right with caption
+    // 2nd cue -> left; echo lingers on the opposite (right) side with caption
     stage.show({ src: '/src/two.webp', title: 'Hero Portrait', kind: 'concept' }, { force: true });
     await new Promise(r => setTimeout(r, 15));
-    assert.equal(container.dataset.corner, STAGE_CORNERS[1]);
+    assert.equal(container.dataset.corner, 'left');
     assert.equal(echo0.hidden, false);
-    assert.equal(echo0.dataset.corner, STAGE_CORNERS[0]);
+    assert.equal(echo0.dataset.corner, 'right');
     assert.equal(echo0.caption.textContent, 'Zone Backdrop');
     assert.equal(echo1.hidden, true);
 
-    // 3rd cue -> top-left; BOTH echo0 (top-right, aged) and echo1 (bottom-left, fresh) linger simultaneously!
+    // 3rd cue -> back to right; previous right echo is cleared and ONLY one echo lingers on left (zero vertical overlap!)
     stage.show({ src: '/src/three.webp', title: 'Climax Keyframe', kind: 'concept' }, { force: true });
     await new Promise(r => setTimeout(r, 15));
-    assert.equal(container.dataset.corner, STAGE_CORNERS[2]);
-    assert.equal(echo0.hidden, false);
-    assert.equal(echo0.classList.contains('is-aged'), true);
-    assert.equal(echo1.hidden, false);
-    assert.equal(echo1.dataset.corner, STAGE_CORNERS[1]);
-    assert.equal(echo1.caption.textContent, 'Hero Portrait');
+    assert.equal(container.dataset.corner, 'right');
+    const visibleEchoes = [echo0, echo1].filter(e => !e.hidden);
+    assert.equal(visibleEchoes.length, 1);
+    assert.equal(visibleEchoes[0].dataset.corner, 'left');
+    assert.equal(visibleEchoes[0].caption.textContent, 'Hero Portrait');
 
-    // Expanding bottom-left player clears ONLY the colliding bottom-left echo while keeping top-right intact!
+    // Expanding left player clears the left echo while keeping the active right slot intact!
     stage.setPanelExpanded(true);
+    assert.equal(echo0.hidden, true);
     assert.equal(echo1.hidden, true);
-    assert.equal(echo0.hidden, false);
+    assert.equal(container.dataset.corner, 'right');
 
     // Mobile mode -> never spawns any echoes (strictly 1 concept at a time)
     stage.clear();
@@ -219,6 +242,170 @@ test('desktop audio tour stage supports 2 lingering corner echoes with captions 
     await new Promise(r => setTimeout(r, 15));
     assert.equal(echo0.hidden, true);
     assert.equal(echo1.hidden, true);
+
+    stage.clear();
+  } finally {
+    globalThis.Image = origImage;
+    globalThis.requestAnimationFrame = origRaf;
+    globalThis.matchMedia = origMatchMedia;
+  }
+});
+
+test('audio tour stage commits each cue once as either 3D model or 2D concept art without flashing 2D before 3D', async () => {
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      contains: c => set.has(c),
+    };
+  };
+  const makeEcho = () => {
+    const img = { src: '' };
+    const caption = { textContent: '', hidden: true };
+    return {
+      hidden: true,
+      dataset: {},
+      classList: makeClassList(),
+      offsetWidth: 100,
+      img,
+      caption,
+      querySelector(sel) {
+        if (sel === '.audio-stage-echo-img') return img;
+        if (sel === '.audio-stage-echo-caption') return caption;
+        return null;
+      },
+    };
+  };
+  const makeSlot = () => ({ dataset: {}, classList: makeClassList(), style: {}, offsetWidth: 100, src: '', alt: '' });
+
+  const echo0 = makeEcho();
+  const slotA = makeSlot();
+  const slotB = makeSlot();
+  const host3D = { hidden: true, dataset: {} };
+  const captionTitle = { textContent: '' };
+  const container = {
+    hidden: true,
+    dataset: {},
+    classList: makeClassList(),
+    offsetWidth: 100,
+    querySelector(sel) {
+      if (sel === '[data-stage-slot="a"]') return slotA;
+      if (sel === '[data-stage-slot="b"]') return slotB;
+      if (sel === '.audio-stage-3d-host') return host3D;
+      if (sel === '.audio-stage-title') return captionTitle;
+      if (sel === '.audio-stage-echo') return echo0;
+      return null;
+    },
+    querySelectorAll(sel) {
+      return sel === '.audio-stage-echo' ? [echo0] : [];
+    },
+  };
+
+  let mountDelayMs = 30;
+  let shouldMountFail = false;
+  let resizeCount = 0;
+  const shownDescriptors = [];
+
+  const mockLoad3DUI = async () => ({
+    async getShowcase3DEntry(slug) {
+      if (slug === 'missing-model') return null;
+      return { id: slug, url: `https://example.invalid/${slug}.glb` };
+    },
+    async getBoss3DEntry(bossId) {
+      return { id: bossId, url: `https://example.invalid/boss-${bossId}.glb` };
+    },
+    createAmbient3DController() {
+      return {
+        async show(descriptor) {
+          shownDescriptors.push(descriptor);
+          await new Promise(r => setTimeout(r, mountDelayMs));
+          return !shouldMountFail;
+        },
+        hide() { host3D.hidden = true; },
+        resize() { resizeCount += 1; },
+        setPaused() {},
+        dispose() {},
+      };
+    },
+  });
+
+  const origImage = globalThis.Image;
+  const origRaf = globalThis.requestAnimationFrame;
+  const origMatchMedia = globalThis.matchMedia;
+  const loaded2DSrcs = [];
+  globalThis.requestAnimationFrame = fn => { fn(); return 1; };
+  globalThis.matchMedia = query => ({ matches: query.includes('prefers-reduced-motion') });
+  globalThis.Image = class MockImage {
+    constructor() { this.naturalWidth = 1280; this.naturalHeight = 720; }
+    set src(val) {
+      this._src = val;
+      loaded2DSrcs.push(val);
+      queueMicrotask(() => this.onload?.());
+    }
+    get src() { return this._src; }
+    decode() { return Promise.resolve(); }
+  };
+
+  try {
+    const stage = createAudioTourStage(container, { load3DUI: mockLoad3DUI });
+
+    // 1. First cue is 3D-capable: must stay hidden while 3D loads, NEVER flash 2D concept art, then reveal directly in 3D.
+    stage.show({
+      src: '/src/audio-tours/art/arthas-lich-king.webp',
+      title: 'Arthas, the Lich King',
+      kind: 'character',
+      model3d: { type: 'showcase', showcaseSlug: 'arthas-lich-king', lighting: 'frost' },
+    }, { force: true });
+
+    // Mid-load (10ms < 30ms): 2D concept art must NOT have been shown!
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(slotA.classList.contains('is-visible'), false, '2D slotA never flashes while 3D loads');
+    assert.equal(slotB.classList.contains('is-visible'), false, '2D slotB never flashes while 3D loads');
+    assert.equal(loaded2DSrcs.length, 0, '2D image is not even committed when 3D succeeds');
+
+    // After 3D finishes mounting: directly in live3d mode, 2D slots still hidden, resize called.
+    await new Promise(r => setTimeout(r, 45));
+    assert.equal(container.dataset.live3d, 'true');
+    assert.equal(host3D.hidden, false);
+    assert.equal(captionTitle.textContent, 'Arthas, the Lich King');
+    assert.equal(slotA.classList.contains('is-visible'), false);
+    assert.equal(slotB.classList.contains('is-visible'), false);
+    assert.ok(resizeCount > 0, 'ambient 3D stage resizes once revealed');
+
+    // 2. Second cue is also 3D-capable (3D -> 3D): stays cleanly in 3D without flashing 2D concept art or spawning a 2D echo.
+    stage.show({
+      src: '/src/audio-tours/art/sylvanas-banshee-queen.webp',
+      title: 'Sylvanas Windrunner',
+      kind: 'character',
+      model3d: { type: 'showcase', showcaseSlug: 'sylvanas-banshee-queen', lighting: 'void' },
+    }, { force: true });
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(container.dataset.live3d, 'true', 'stays in 3D while next 3D model loads');
+    assert.equal(slotA.classList.contains('is-visible'), false);
+    assert.equal(slotB.classList.contains('is-visible'), false);
+
+    await new Promise(r => setTimeout(r, 45));
+    assert.equal(container.dataset.live3d, 'true');
+    assert.equal(captionTitle.textContent, 'Sylvanas Windrunner');
+    assert.equal(echo0.hidden, true, 'does not spawn a 2D echo for an outgoing 3D-only cue');
+    assert.equal(loaded2DSrcs.length, 0);
+
+    // 3. Third cue has 3D descriptor whose mount fails: falls back cleanly to 2D concept art only.
+    shouldMountFail = true;
+    mountDelayMs = 15;
+    stage.show({
+      src: '/src/audio-tours/art/jaina-proudmoore.webp',
+      title: 'Jaina Proudmoore',
+      kind: 'character',
+      model3d: { type: 'showcase', showcaseSlug: 'jaina-lord-admiral', lighting: 'frost' },
+    }, { force: true });
+    await new Promise(r => setTimeout(r, 45));
+    assert.equal(container.dataset.live3d, undefined, 'live3d is off when 3D mount fails');
+    assert.equal(host3D.hidden, true);
+    assert.equal(captionTitle.textContent, 'Jaina Proudmoore');
+    assert.ok(slotA.classList.contains('is-visible') || slotB.classList.contains('is-visible'), 'falls back cleanly to 2D artwork');
+    assert.deepEqual(loaded2DSrcs, ['/src/audio-tours/art/jaina-proudmoore.webp']);
 
     stage.clear();
   } finally {

@@ -73,14 +73,14 @@ export function buildEmbedQueryParams(opts = {}) {
   const variant = Math.max(0, Number.parseInt(String(opts.variant || 0), 10) || 0);
   if (variant > 0) params.set('variant', String(variant));
 
-  const bg = String(opts.bg || 'auto').trim().toLowerCase();
+  const bg = String(opts.bg || 'obsidian').trim().toLowerCase();
   if (bg === 'custom' && opts.bgHex) {
     const cleanHex = String(opts.bgHex).replace(/^#/, '').toLowerCase();
     if (/^[0-9a-f]{6}$/.test(cleanHex)) params.set('bg', cleanHex);
-  } else if (bg && bg !== 'auto') {
+  } else if (bg && bg !== 'obsidian') {
     params.set('bg', bg);
-  } else if (opts.explicitAutoBg) {
-    params.set('bg', 'auto');
+  } else if (opts.explicitObsidianBg) {
+    params.set('bg', 'obsidian');
   }
 
   if (opts.style && opts.style !== 'classic') params.set('style', opts.style);
@@ -217,7 +217,7 @@ function initEmbedDocs(root) {
     label: 'Lich King',
     variant: 0,
     size: 'standard',
-    bg: 'auto',
+    bg: 'obsidian',
     bgHex: '#1a1628',
     style: 'classic',
     lighting: 'frost',
@@ -271,7 +271,7 @@ function initEmbedDocs(root) {
     if (variantInput) variantInput.value = String(state.variant || 0);
     if (bgSelect) {
       const hasOption = [...bgSelect.options].some(o => o.value === state.bg);
-      bgSelect.value = hasOption ? state.bg : 'auto';
+      bgSelect.value = hasOption ? state.bg : 'obsidian';
     }
     if (animSelect) {
       const hasAnim = [...animSelect.options].some(o => o.value === state.anim);
@@ -377,7 +377,7 @@ function initEmbedDocs(root) {
   }
 
   function selectBg(nextBg) {
-    state.bg = nextBg || 'auto';
+    state.bg = nextBg || 'obsidian';
     if (state.bg === 'transparent') {
       state.pedestal = false;
     }
@@ -386,10 +386,10 @@ function initEmbedDocs(root) {
   }
 
   for (const btn of bgBtns) {
-    btn.addEventListener('click', () => selectBg(btn.dataset.pgBg || 'auto'));
+    btn.addEventListener('click', () => selectBg(btn.dataset.pgBg || 'obsidian'));
   }
 
-  bgSelect?.addEventListener('change', () => selectBg(bgSelect.value || 'auto'));
+  bgSelect?.addEventListener('change', () => selectBg(bgSelect.value || 'obsidian'));
 
   hexInput?.addEventListener('input', () => {
     state.bgHex = hexInput.value || '#1a1628';
@@ -570,7 +570,7 @@ function initEmbedDocs(root) {
         state.model = cfg.model || 'arthas-menethil';
         state.label = cfg.label || state.model;
         state.variant = Number(cfg.variant) || 0;
-        state.bg = cfg.bg || 'auto';
+        state.bg = cfg.bg || 'obsidian';
         state.style = cfg.style || 'classic';
         state.lighting = cfg.lighting || 'gold';
         state.camera = cfg.camera || 'full';

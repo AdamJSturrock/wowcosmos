@@ -46,6 +46,7 @@ const CHAMBER_GROUPS = chamberBackdropsMod?.CHAMBER_BACKDROP_GROUPS || DEFAULT_C
 const CHAMBER_LIST = chamberBackdropsMod?.CHAMBER_BACKDROPS || DEFAULT_CHAMBERS;
 
 const QUICK_BG_PILLS = [
+  { id: 'obsidian', label: 'Obsidian' },
   { id: 'auto', label: 'Auto (Location)' },
   { id: 'icecrown', label: 'Icecrown' },
   { id: 'black-temple', label: 'Black Temple' },
@@ -54,7 +55,6 @@ const QUICK_BG_PILLS = [
   { id: 'karazhan', label: 'Karazhan' },
   { id: 'nyalotha', label: "Ny'alotha" },
   { id: 'hallowfall', label: 'Hallowfall' },
-  { id: 'obsidian', label: 'Obsidian' },
   { id: 'slate', label: 'Slate' },
   { id: 'parchment', label: 'Parchment' },
   { id: 'transparent', label: 'Transparent' },
@@ -94,6 +94,7 @@ const CAMERA_SHOT_OPTIONS = [
 ];
 
 const LIGHTING_OPTIONS = [
+  { key: 'neutral', label: 'Off (Neutral)', color: '#e2e8f0' },
   { key: 'gold', label: 'Azeroth Gold', color: '#efc98e' },
   { key: 'celestial', label: 'Celestial Starlight', color: '#93c5fd' },
   { key: 'frost', label: 'Icecrown Frost', color: '#7dd3fc' },
@@ -330,9 +331,9 @@ export const URL_PARAM_DOCS = [
   },
   {
     name: 'bg',
-    values: 'auto | icecrown | black-temple | firelands | ulduar | karazhan | nyalotha | hallowfall | obsidian | slate | parchment | transparent | studio | #RRGGBB',
-    defaultValue: 'auto',
-    description: 'Stage backdrop. auto matches the authentic Warcraft chamber for each model. Also accepts 30+ Blizzard chamber IDs, studio modes (obsidian, slate, parchment), transparent alpha, or any 6-digit hex color.',
+    values: 'obsidian | auto | icecrown | black-temple | firelands | ulduar | karazhan | nyalotha | hallowfall | slate | parchment | transparent | studio | #RRGGBB',
+    defaultValue: 'obsidian',
+    description: 'Stage backdrop. Defaults to obsidian (clean black studio). Also accepts auto (location-matched Warcraft chamber), 30+ Blizzard chamber IDs, slate, parchment, transparent alpha, or any 6-digit hex color.',
   },
   {
     name: 'style',
@@ -342,9 +343,9 @@ export const URL_PARAM_DOCS = [
   },
   {
     name: 'lighting',
-    values: 'gold | celestial | frost | fel | ember | void',
+    values: 'neutral | gold | celestial | frost | fel | ember | void',
     defaultValue: 'gold',
-    description: 'Three-point studio lighting rig, rim accent, particle aura tint, and plinth glow harmonizer.',
+    description: 'Three-point studio lighting rig, rim accent, particle aura tint, and plinth bounce uplight (use neutral or off for true un-tinted textures).',
   },
   {
     name: 'camera',
@@ -440,7 +441,7 @@ const POSTMESSAGE_ACTIONS = [
   { action: 'setCameraView', value: '{ yaw, pitch, zoom, panX, panY }', description: 'Sets exact custom camera orbit (degrees), tilt (degrees), zoom multiplier (0.2 to 3.0), and normalized pan offset.' },
   { action: 'getCamera', value: 'none', description: 'Replies immediately with a wowcosmos-3d:camera event containing the live { yaw, pitch, zoom, panX, panY } camera state (also emitted automatically after user orbit/pan/zoom).' },
   { action: 'setStyle / setStyleMode', value: '"classic" | "comic" | "wireframe"', description: 'Switches the live shader and ink outline render mode.' },
-  { action: 'setLighting', value: '"gold" | "celestial" | "frost" | "fel" | "ember" | "void"', description: 'Changes the three-point studio lighting rig and aura tint.' },
+  { action: 'setLighting', value: '"neutral" | "gold" | "celestial" | "frost" | "fel" | "ember" | "void"', description: 'Changes the three-point studio lighting rig and aura tint (use "neutral" or "off" to turn colour lighting off).' },
   { action: 'setTurntable', value: 'boolean', description: 'Turns smooth 360-degree camera auto-orbit on or off.' },
   { action: 'setPedestal / setPedestalVisible', value: 'boolean', description: 'Shows or hides the Carved Titan Sanctuary Plinth.' },
   { action: 'setParticles / setParticlesEnabled', value: 'boolean', description: 'Enables or disables M2 particle emitters and embers.' },
@@ -527,7 +528,7 @@ function renderBackdropOptgroups() {
     groupsHtml.push(
       `<optgroup label="${escape(String(grp.label || '').replace(/\s*—\s*/g, ': '))}">${list.map(b => {
         const cleanLabel = String(b.label || b.shortLabel || b.id).replace(/\s*—\s*/g, ': ');
-        return `<option value="${escape(b.id)}">${escape(cleanLabel)}</option>`;
+        return `<option value="${escape(b.id)}"${b.id === 'obsidian' ? ' selected' : ''}>${escape(cleanLabel)}</option>`;
       }).join('')}</optgroup>`,
     );
   }
@@ -763,7 +764,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <label class="pg-field">
               <span class="pg-label">Chamber Backdrop (<code>bg</code>)</span>
               <select class="pg-select" data-pg-bg-select>
-                <option value="auto" selected>Auto (Location Match)</option>
+                <option value="auto">Auto (Location Match)</option>
                 ${renderBackdropOptgroups()}
               </select>
             </label>

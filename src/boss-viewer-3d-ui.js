@@ -6,11 +6,32 @@
 import { getLocale, tr } from './i18n.js';
 
 let viewerModulePromise = null;
+let splashThemesPromise = null;
+let splashFontsLoaded = false;
+
 function loadViewerModule() {
   if (!viewerModulePromise) {
     viewerModulePromise = import('./boss-viewer-3d.js');
   }
   return viewerModulePromise;
+}
+
+function loadSplashThemesModule() {
+  if (!splashThemesPromise) {
+    splashThemesPromise = import('./splash-themes.js');
+  }
+  return splashThemesPromise;
+}
+
+function ensureSplashFonts() {
+  if (splashFontsLoaded || typeof document === 'undefined') return;
+  splashFontsLoaded = true;
+  if (document.querySelector('link[data-splash-fonts]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.dataset.splashFonts = 'true';
+  link.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Metal+Mania&family=Permanent+Marker&display=swap';
+  document.head?.appendChild(link);
 }
 
 function escapeHtml(value) {
@@ -48,6 +69,7 @@ export async function getShowcase3DEntry(slug, modelIndex = 0) {
 const SPEEDS = [0.25, 0.5, 1, 1.5];
 
 const LIGHT_LABEL_KEYS = {
+  neutral: 'Colour Lighting Off (Neutral)',
   gold: 'Azeroth Gold',
   celestial: 'Celestial Starlight',
   frost: 'Icecrown Frost',
@@ -67,6 +89,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   const titleEl = overlayDialog.querySelector('.boss-3d-title');
   const splashTag = overlayDialog.querySelector('.boss-splash-tag');
   const splashName = overlayDialog.querySelector('.boss-splash-name');
+  const splashTagline = overlayDialog.querySelector('.boss-splash-tagline');
   const splashSub = overlayDialog.querySelector('.boss-splash-sub');
   const clipSelect = overlayDialog.querySelector('.boss-3d-select');
   const pauseBtn = overlayDialog.querySelector('[data-3d-action="toggle-pause"]');
@@ -114,6 +137,9 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
 
   let stage = null;
   let viewerMod = null;
+  let splashMod = null;
+  let splashIdle = null;
+  let activeSplashPresentation = null;
   let backdropLayer = null;
   let chamberApi = null;
   let activeModelEntry = null;
@@ -126,8 +152,9 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   let isSplashing = false;
   let splashSticky = false;
   let currentSpeed = 1;
-  let backdropMode = 'auto';
+  let backdropMode = 'obsidian';
   let currentStyle = 'classic';
+  let currentLighting = 'gold';
   let currentPlinthMode = 'themed';
   let currentPlinthSimpleFinish = 'lighting';
   let currentPlinthTheme = 'auto';
@@ -141,11 +168,11 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
 
   function backdropButtonLabel() {
     if (backdropMode === 'transparent') return L('Backdrop: Off');
-    if (backdropMode === 'studio') return L('Backdrop: Studio');
+    if (backdropMode === 'studio' || backdropMode === 'obsidian') return L('Chamber: Obsidian');
     if (activeChamberBackdrop?.shortLabel) {
       return `${L('Chamber')}: ${activeChamberBackdrop.shortLabel}`;
     }
-    return L('Chamber: Auto');
+    return L('Chamber: Obsidian');
   }
 
   function localizeOverlayChrome() {
@@ -186,6 +213,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
 
   function syncControls(state) {
     if (!state) return;
+    const wasSplashing = isSplashing;
     isPaused = Boolean(state.paused);
     isSplashing = Boolean(state.splashing);
     currentSpeed = state.timeScale || 1;
@@ -199,6 +227,11 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       overlayDialog.dataset.splashing = 'true';
     } else {
       delete overlayDialog.dataset.splashing;
+    }
+    if (wasSplashing !== isSplashing) {
+      splashIdle?.setSplashActive(isSplashing, {
+        immediateHideMs: splashSticky ? 1450 : 140,
+      });
     }
 
     if (pauseBtn) {
@@ -231,8 +264,9 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     for (const btn of styleBtns) {
       btn.setAttribute('aria-pressed', btn.getAttribute('data-3d-style') === currentStyle ? 'true' : 'false');
     }
+    currentLighting = state.lighting || currentLighting;
     for (const btn of lightBtns) {
-      btn.setAttribute('aria-pressed', btn.dataset.light === state.lighting ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', btn.dataset.light === currentLighting ? 'true' : 'false');
     }
     if (state.plinthEffectiveMode) {
       currentPlinthMode = state.plinthEffectiveMode;
@@ -290,8 +324,8 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   }
 
   function applyBackdrop(mode) {
-    const clean = String(mode || 'auto').trim().toLowerCase();
-    backdropMode = clean || 'auto';
+    const clean = String(mode || 'obsidian').trim().toLowerCase();
+    backdropMode = clean || 'obsidian';
     const isTransparent = backdropMode === 'transparent';
     overlayDialog.dataset.backdrop = isTransparent ? 'transparent' : 'studio';
     if (stageHost) stageHost.dataset.backdrop = isTransparent ? 'transparent' : 'studio';
@@ -365,8 +399,20 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   async function mountCurrentBoss({ triggerSplash = false, splashAutoExit = true, modelIndex } = {}) {
     const item = bossList[activeIndex];
     if (!item) return;
-    const mod = await loadViewerModule();
+    const [mod, sMod] = await Promise.all([loadViewerModule(), loadSplashThemesModule()]);
     viewerMod = mod;
+    splashMod = sMod;
+    ensureSplashFonts();
+    if (!splashIdle && sMod?.createSplashIdleController) {
+      splashIdle = sMod.createSplashIdleController(overlayDialog, {
+        idleMs: 1750,
+        isSplashing: () => isSplashing,
+        isHoveringControls: () => Boolean(
+          overlayDialog.querySelector('.boss-3d-top-actions:hover, .boss-3d-dock:hover, .boss-3d-models-bar:hover'),
+        ),
+        enableParallax: true,
+      });
+    }
     const targetModelIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : activeModelIndex;
 
     let modelEntry = null;
@@ -397,14 +443,50 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       kickerEl.textContent = formatJoined(currentMeta?.title, item.boss?.floorBadge);
     }
     if (titleEl) titleEl.textContent = displayName;
-    if (splashTag) {
-      splashTag.textContent = formatJoined(currentMeta?.kindLabel || L('3D Stage'), item.boss?.floorBadge);
-    }
-    if (splashName) splashName.textContent = displayName;
-    if (splashSub) {
-      splashSub.textContent = subModels.length > 1 && item.boss?.name && displayName !== item.boss.name
-        ? formatJoined(item.boss.name, currentMeta?.title)
-        : (currentMeta?.subtitle || currentMeta?.title || '');
+    if (splashMod) {
+      const pres = splashMod.resolveSplashPresentation(
+        {
+          name: displayName,
+          slug: item.showcaseSlug || modelEntry.slug,
+          bossId: item.boss?.id ?? modelEntry.id,
+          category: item.isShowcase ? (modelEntry.category || 'hero') : 'raid-boss',
+          instanceId: modelEntry.instanceId,
+          instanceName: currentMeta?.title || '',
+          expansion: currentMeta?.expansion || modelEntry.expansion,
+          expansionName: currentMeta?.subtitle || '',
+          lighting: item.lighting || modelEntry.lighting,
+        },
+        modelEntry,
+        {
+          displayNameOverride: displayName,
+          categoryLabelText: formatJoined(currentMeta?.kindLabel || L('3D Stage'), item.boss?.floorBadge),
+          heightLabel: modelEntry.height > 0 ? `${Number(modelEntry.height).toFixed(1)}m tall` : '',
+        },
+      );
+      activeSplashPresentation = pres;
+      splashMod.applySplashPresentationToElement(overlayDialog, pres);
+      if (splashTag) splashTag.textContent = pres.kicker;
+      if (splashName) {
+        splashName.textContent = pres.title;
+        splashName.dataset.text = pres.title.toUpperCase();
+      }
+      if (splashTagline) splashTagline.textContent = pres.tagline;
+      if (splashSub) {
+        splashSub.textContent = pres.stamp
+          || (subModels.length > 1 && item.boss?.name && displayName !== item.boss.name
+            ? formatJoined(item.boss.name, currentMeta?.title)
+            : (currentMeta?.subtitle || currentMeta?.title || ''));
+      }
+    } else {
+      if (splashTag) {
+        splashTag.textContent = formatJoined(currentMeta?.kindLabel || L('3D Stage'), item.boss?.floorBadge);
+      }
+      if (splashName) splashName.textContent = displayName;
+      if (splashSub) {
+        splashSub.textContent = subModels.length > 1 && item.boss?.name && displayName !== item.boss.name
+          ? formatJoined(item.boss.name, currentMeta?.title)
+          : (currentMeta?.subtitle || currentMeta?.title || '');
+      }
     }
     if (prevBtn) prevBtn.hidden = bossList.length <= 1;
     if (nextBtn) nextBtn.hidden = bossList.length <= 1;
@@ -417,10 +499,6 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }
     if (!backdropLayer && overlayDialog) {
       backdropLayer = mod.createChamberBackdropLayer(overlayDialog, { className: 'boss-3d-chamber-backdrop' });
-      if (stageHost && !stageHost.style.zIndex) {
-        stageHost.style.position = stageHost.style.position || 'relative';
-        stageHost.style.zIndex = '1';
-      }
     }
     const defaultLight = (item.lighting && mod.LIGHTING_PRESETS[item.lighting])
       ? item.lighting
@@ -565,7 +643,10 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
         const nextIdx = (SPEEDS.indexOf(currentSpeed) + 1) % SPEEDS.length;
         stage?.setSpeed(SPEEDS[nextIdx]);
       } else if (act === 'backdrop') {
-        applyBackdrop(backdropMode === 'transparent' ? 'auto' : 'transparent');
+        const nextBackdrop = backdropMode === 'obsidian'
+          ? 'auto'
+          : (backdropMode === 'auto' ? 'transparent' : 'obsidian');
+        applyBackdrop(nextBackdrop);
       } else if (act === 'turntable') {
         const pressed = turntableBtn?.getAttribute('aria-pressed') === 'true';
         stage?.setTurntable(!pressed);
@@ -597,6 +678,19 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       } else if (act === 'snapshot') {
         const item = bossList[activeIndex];
         const slug = (titleEl?.textContent || item?.boss?.name || 'boss').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        if (isSplashing && splashMod?.renderSplashPosterDataURL && activeSplashPresentation && stage?.getCanvas) {
+          stage.captureDataURL?.('image/png');
+          const url = splashMod.renderSplashPosterDataURL(stage.getCanvas(), activeSplashPresentation, { width: 1920, height: 1080 });
+          if (url) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `wowcosmos-${slug}-splash.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            return;
+          }
+        }
         stage?.snapshotPNG(`wowcosmos-${slug}.png`);
       } else if (act === 'prev' && bossList.length > 1) {
         activeIndex = (activeIndex - 1 + bossList.length) % bossList.length;
@@ -630,7 +724,18 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
 
     const lightEl = event.target.closest('[data-light]');
     if (lightEl) {
-      stage?.applyLighting(lightEl.dataset.light);
+      const preset = lightEl.dataset.light;
+      if (preset === 'neutral') {
+        if (currentLighting === 'neutral') {
+          stage?.toggleColorLighting?.();
+        } else {
+          stage?.applyLighting('neutral');
+        }
+      } else if (currentLighting === preset) {
+        stage?.applyLighting('neutral');
+      } else {
+        stage?.applyLighting(preset);
+      }
     }
   });
 
@@ -817,6 +922,7 @@ export function createAmbient3DController(hostContainer, {
       const loaded = await stage.loadModel(modelEntry, {
         triggerSplash: Boolean(splash),
         lighting: resolvedLighting,
+        keepPreviousWhileLoading: true,
       });
       if (!loaded || disposed || token !== requestToken) return false;
 
@@ -842,6 +948,10 @@ export function createAmbient3DController(hostContainer, {
 
   function setPaused(flag) {
     stage?.setPaused(Boolean(flag));
+  }
+
+  function resize() {
+    stage?.resize?.();
   }
 
   function inspect() {
@@ -870,6 +980,7 @@ export function createAmbient3DController(hostContainer, {
   return {
     show,
     setPaused,
+    resize,
     hide,
     dispose,
     inspect,

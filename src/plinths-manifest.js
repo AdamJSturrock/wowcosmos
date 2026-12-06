@@ -199,7 +199,7 @@ export const THEMED_PLINTHS = [
     accent: '#38bdf8',
     uplight: '#38bdf8',
     scaleBias: 1.1,
-    cal: { cx: 0, cz: 0, standTopY: 0.6746, radius: 2.1765, height: 0.7397 },
+    cal: { cx: 0, cz: 0, standTopY: 0.6227, radius: 2.1765, height: 0.7397 },
   }),
   glbPlinth({
     id: 'titan-stone-dais',
@@ -209,7 +209,7 @@ export const THEMED_PLINTHS = [
     uplight: '#e2b568',
     scaleBias: 1.06,
     ySquash: 0.72,
-    cal: { cx: 0, cz: 0, standTopY: 6.8003, radius: 9.2537, height: 6.8003 },
+    cal: { cx: 0, cz: 0, standTopY: 6.7816, radius: 9.2537, height: 6.8003 },
   }),
 
   // ── Fel, Shadow & Void ────────────────────────────────────────────────────
@@ -221,7 +221,7 @@ export const THEMED_PLINTHS = [
     uplight: '#34d399',
     scaleBias: 1.28,
     uplightIntensity: 1.35,
-    cal: { cx: 0, cz: 0, standTopY: 1.7139, radius: 5.2253, height: 1.8115 },
+    cal: { cx: 0, cz: 0, standTopY: 1.5109, radius: 5.2253, height: 1.8115 },
   }),
   glbPlinth({
     id: 'dreadscar-warlock',
@@ -231,7 +231,7 @@ export const THEMED_PLINTHS = [
     uplight: '#4ade80',
     scaleBias: 1.18,
     uplightIntensity: 1.25,
-    cal: { cx: 0, cz: 0, standTopY: 1.1842, radius: 8.7262, height: 1.2109 },
+    cal: { cx: 0, cz: 0, standTopY: 1.06, radius: 8.7262, height: 1.2109 },
   }),
   glbPlinth({
     id: 'karesh-void',
@@ -241,7 +241,7 @@ export const THEMED_PLINTHS = [
     uplight: '#c084fc',
     scaleBias: 1.14,
     uplightIntensity: 1.35,
-    cal: { cx: 0, cz: 0, standTopY: 0.7902, radius: 3.6727, height: 0.8985 },
+    cal: { cx: 0, cz: 0, standTopY: 0.76, radius: 3.6727, height: 0.8985 },
   }),
   glbPlinth({
     id: 'nyalotha-black-empire',
@@ -251,7 +251,7 @@ export const THEMED_PLINTHS = [
     uplight: '#9333ea',
     scaleBias: 1.12,
     ySquash: 0.62,
-    cal: { cx: 0, cz: 0, standTopY: 13.0314, radius: 16.3719, height: 13.0314 },
+    cal: { cx: 0, cz: 0, standTopY: 11.15, radius: 16.3719, height: 13.0314 },
   }),
   glbPlinth({
     id: 'ethereal-arcane',
@@ -281,7 +281,7 @@ export const THEMED_PLINTHS = [
     scaleBias: 1.18,
     ySquash: 0.72,
     uplightIntensity: 1.35,
-    cal: { cx: 0, cz: 0, standTopY: 1.1618, radius: 1.6742, height: 1.1866 },
+    cal: { cx: 0, cz: 0, standTopY: 1.1185, radius: 1.6742, height: 1.1866 },
   }),
   glbPlinth({
     id: 'maw-domination',
@@ -291,7 +291,7 @@ export const THEMED_PLINTHS = [
     uplight: '#60a5fa',
     scaleBias: 1.2,
     uplightIntensity: 1.2,
-    cal: { cx: 0, cz: 0, standTopY: 1.3423, radius: 21.9818, height: 1.6968 },
+    cal: { cx: 0, cz: 0, standTopY: 1.1851, radius: 21.9818, height: 1.6968 },
   }),
   glbPlinth({
     id: 'blood-sanctuary',
@@ -302,7 +302,7 @@ export const THEMED_PLINTHS = [
     scaleBias: 1.18,
     ySquash: 0.72,
     uplightIntensity: 1.3,
-    cal: { cx: 0, cz: 0, standTopY: 1.1618, radius: 1.6742, height: 1.1866 },
+    cal: { cx: 0, cz: 0, standTopY: 1.1185, radius: 1.6742, height: 1.1866 },
   }),
   glbPlinth({
     id: 'plague-unholy',
@@ -313,7 +313,7 @@ export const THEMED_PLINTHS = [
     scaleBias: 1.18,
     ySquash: 0.72,
     uplightIntensity: 1.3,
-    cal: { cx: 0, cz: 0, standTopY: 1.1618, radius: 1.6742, height: 1.1866 },
+    cal: { cx: 0, cz: 0, standTopY: 1.1185, radius: 1.6742, height: 1.1866 },
   }),
   glbPlinth({
     id: 'revendreth-venthyr',
@@ -323,7 +323,7 @@ export const THEMED_PLINTHS = [
     uplight: '#f43f5e',
     scaleBias: 1.18,
     ySquash: 0.75,
-    cal: { cx: 0, cz: 0, standTopY: 2.05, radius: 5.5232, height: 3.5428 },
+    cal: { cx: 0, cz: 0, standTopY: 1.6572, radius: 5.5232, height: 3.5428 },
   }),
   glbPlinth({
     id: 'bastion-kyrian',
@@ -332,7 +332,7 @@ export const THEMED_PLINTHS = [
     accent: '#bae6fd',
     uplight: '#e0f2fe',
     scaleBias: 1.1,
-    cal: { cx: 0, cz: 0, standTopY: 0.4766, radius: 3.9798, height: 0.4766 },
+    cal: { cx: 0, cz: 0, standTopY: 0.4332, radius: 3.9798, height: 0.4766 },
   }),
   glbPlinth({
     id: 'maldraxxus-necro',
@@ -341,7 +341,7 @@ export const THEMED_PLINTHS = [
     accent: '#4ade80',
     uplight: '#86efac',
     scaleBias: 1.12,
-    cal: { cx: 0, cz: 0, standTopY: 1.8808, radius: 5.3785, height: 1.8808 },
+    cal: { cx: 0, cz: 0, standTopY: 1.655, radius: 5.3785, height: 1.8808 },
   }),
 
   // ── Flame & Dragon ────────────────────────────────────────────────────────
@@ -384,7 +384,7 @@ export const THEMED_PLINTHS = [
     uplight: '#93c5fd',
     scaleBias: 1.28,
     uplightIntensity: 1.25,
-    cal: { cx: 0, cz: 0, standTopY: 0.4323, radius: 3.59, height: 3.2455 },
+    cal: { cx: 0, cz: 0, standTopY: 0.413, radius: 3.59, height: 3.2455 },
   }),
   glbPlinth({
     id: 'nighthold-celestial',
@@ -394,7 +394,7 @@ export const THEMED_PLINTHS = [
     uplight: '#a5f3fc',
     scaleBias: 1.26,
     uplightIntensity: 1.2,
-    cal: { cx: 0, cz: 0, standTopY: 0.4451, radius: 3.5581, height: 2.8939 },
+    cal: { cx: 0, cz: 0, standTopY: 0.4292, radius: 3.5581, height: 2.8939 },
   }),
   glbPlinth({
     id: 'arathi-sacred-flame',
@@ -403,7 +403,7 @@ export const THEMED_PLINTHS = [
     accent: '#f59e0b',
     uplight: '#fcd34d',
     scaleBias: 1.08,
-    cal: { cx: 0, cz: 0, standTopY: 1.1935, radius: 4.1259, height: 1.3173 },
+    cal: { cx: 0, cz: 0, standTopY: 1.1, radius: 4.1259, height: 1.3173 },
   }),
   glbPlinth({
     id: 'draenei-exodar',
@@ -412,7 +412,7 @@ export const THEMED_PLINTHS = [
     accent: '#a78bfa',
     uplight: '#c4b5fd',
     scaleBias: 1.1,
-    cal: { cx: 0, cz: 0, standTopY: 0.8464, radius: 33.9108, height: 2.2573 },
+    cal: { cx: 0, cz: 0, standTopY: 0.8455, radius: 33.9108, height: 2.2573 },
   }),
   glbPlinth({
     id: 'ardenweald-dream',
@@ -421,7 +421,7 @@ export const THEMED_PLINTHS = [
     accent: '#2dd4bf',
     uplight: '#5eead4',
     scaleBias: 1.14,
-    cal: { cx: 0, cz: 0, standTopY: 2.1822, radius: 6.4947, height: 2.5327 },
+    cal: { cx: 0, cz: 0, standTopY: 1.9992, radius: 6.4947, height: 2.5327 },
   }),
 
   // ── Empires, Sea & Factions ───────────────────────────────────────────────
@@ -433,7 +433,7 @@ export const THEMED_PLINTHS = [
     uplight: '#38bdf8',
     scaleBias: 1.16,
     ySquash: 0.72,
-    cal: { cx: 0, cz: 0, standTopY: 0.2981, radius: 0.4679, height: 0.2981 },
+    cal: { cx: 0, cz: 0, standTopY: 0.2205, radius: 0.4679, height: 0.2981 },
   }),
   glbPlinth({
     id: 'zandalari-sun',
@@ -442,7 +442,7 @@ export const THEMED_PLINTHS = [
     accent: '#eab308',
     uplight: '#facc15',
     scaleBias: 1.1,
-    cal: { cx: 0, cz: 0, standTopY: 1.1501, radius: 12.2533, height: 1.2725 },
+    cal: { cx: 0, cz: 0, standTopY: 1.0301, radius: 12.2533, height: 1.2725 },
   }),
   glbPlinth({
     id: 'pandaria-mogu',
@@ -462,7 +462,7 @@ export const THEMED_PLINTHS = [
     scaleBias: 1.22,
     ySquash: 0.6,
     uplightIntensity: 1.25,
-    cal: { cx: 0, cz: 0, standTopY: 5.2207, radius: 17.2744, height: 24.2526 },
+    cal: { cx: 0, cz: 0, standTopY: 3.3271, radius: 17.2744, height: 24.2526 },
   }),
   glbPlinth({
     id: 'alliance-bastion',
@@ -471,7 +471,7 @@ export const THEMED_PLINTHS = [
     accent: '#3b82f6',
     uplight: '#60a5fa',
     scaleBias: 1.12,
-    cal: { cx: 0, cz: 0, standTopY: 0.4784, radius: 2.2048, height: 0.4784 },
+    cal: { cx: 0, cz: 0, standTopY: 0.393, radius: 2.2048, height: 0.4784 },
   }),
   glbPlinth({
     id: 'horde-citadel',
@@ -480,7 +480,7 @@ export const THEMED_PLINTHS = [
     accent: '#ef4444',
     uplight: '#f87171',
     scaleBias: 1.22,
-    cal: { cx: 0, cz: 0, standTopY: 0.3493, radius: 2.5941, height: 1.2492 },
+    cal: { cx: 0, cz: 0, standTopY: 0.32, radius: 2.5941, height: 1.2492 },
   }),
 ];
 

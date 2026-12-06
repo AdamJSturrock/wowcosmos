@@ -23,6 +23,12 @@ import {
   getThemedPlinth,
   resolveDefaultPlinth,
 } from './plinths-manifest.js';
+import {
+  applySplashPresentationToElement,
+  createSplashIdleController,
+  renderSplashPosterDataURL,
+  resolveSplashPresentation,
+} from './splash-themes.js';
 
 const SHOWCASE_ROUTES = {
   'arthas-menethil': '#retail/northrend/icecrown',
@@ -289,7 +295,7 @@ const CHARACTER_TOUR_RULES = [
   { pattern: /^(magni|muradin|brann|boss-606|boss-1627)/, tourId: 'bronzebeard-legacy' },
 ];
 
-const VALID_LIGHTINGS = new Set(['gold', 'celestial', 'frost', 'fel', 'ember', 'void']);
+const VALID_LIGHTINGS = new Set(['neutral', 'off', 'gold', 'celestial', 'frost', 'fel', 'ember', 'void']);
 const VALID_CAMERAS = new Set(CAMERA_PRESETS);
 const PLAY_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>';
@@ -447,7 +453,14 @@ async function initModelsStudio(root) {
   const splashToggleBtn = root.querySelector('[data-splash-toggle]');
   const splashTagEl = root.querySelector('[data-splash-tag]');
   const splashNameEl = root.querySelector('[data-splash-name]');
+  const splashTaglineEl = root.querySelector('[data-splash-tagline]');
   const splashSubEl = root.querySelector('[data-splash-sub]');
+  const splashLockupEl = root.querySelector('.models-splash-lockup');
+  const splashPrevBtn = root.querySelector('[data-splash-prev]');
+  const splashNextBtn = root.querySelector('[data-splash-next]');
+  const splashReplayBtn = root.querySelector('[data-splash-replay]');
+  const splashPosterBtn = root.querySelector('[data-splash-poster]');
+  const splashExitBtn = root.querySelector('[data-splash-exit]');
   const cameraResetBtn = root.querySelector('[data-camera-reset]');
   const snapshotBtn = root.querySelector('[data-snapshot-btn]');
   const fullscreenBtn = root.querySelector('[data-fullscreen-toggle]');
@@ -497,7 +510,7 @@ async function initModelsStudio(root) {
     activeVariantIndex: 0,
     compareItem: null,
     compareResolved: null,
-    backdropMode: 'auto', // 'auto' | 'transparent' | chamber/studio backdrop id
+    backdropMode: 'obsidian', // 'obsidian' | 'auto' | 'transparent' | chamber/studio backdrop id
     activeBackdrop: null,
     chamberApi: null,
     plinthMode: 'themed', // 'none' | 'simple' | 'themed'
@@ -805,7 +818,7 @@ async function initModelsStudio(root) {
   }
 
   function setStudioBackdrop(mode, { updateUrlParam = true } = {}) {
-    state.backdropMode = String(mode || 'auto').trim().toLowerCase() || 'auto';
+    state.backdropMode = String(mode || 'obsidian').trim().toLowerCase() || 'obsidian';
     applyChamberBackdropForActive({ updateUrlParam });
   }
 
@@ -1209,12 +1222,18 @@ async function initModelsStudio(root) {
       playBtn.setAttribute('aria-label', state.paused ? (d.labelPlay || 'Play animation') : (d.labelPause || 'Pause animation'));
     }
 
+    const wasSplashing = state.splashing;
     state.splashing = Boolean(stageState.splashing);
     if (stageEl) {
       if (state.splashing) stageEl.dataset.splashing = 'true';
       else delete stageEl.dataset.splashing;
     }
     splashToggleBtn?.setAttribute('aria-pressed', state.splashing ? 'true' : 'false');
+    if (wasSplashing !== state.splashing) {
+      splashIdle?.setSplashActive(state.splashing, {
+        immediateHideMs: state.splashSticky ? 1450 : 140,
+      });
+    }
 
     state.duration = stageState.duration || 0;
     if (scrubber && !state.scrubbing && state.duration > 0) {
@@ -1301,7 +1320,7 @@ async function initModelsStudio(root) {
       url.searchParams.delete('boss');
       if (variantIndex > 0) url.searchParams.set('variant', String(variantIndex));
       else url.searchParams.delete('variant');
-      if (state.backdropMode && state.backdropMode !== 'auto') url.searchParams.set('bg', state.backdropMode);
+      if (state.backdropMode && state.backdropMode !== 'obsidian') url.searchParams.set('bg', state.backdropMode);
       else url.searchParams.delete('bg');
       const plinthParam = serializePlinthParam();
       if (plinthParam) url.searchParams.set('plinth', plinthParam);
@@ -1467,20 +1486,68 @@ async function initModelsStudio(root) {
     const displayName = (subModels.length > 1 && activeSub?.name)
       ? activeSub.name
       : item.name;
+    const heightLabel = resolved?.height > 0 ? `${formatHeightMeters(resolved.height)} tall` : '';
+    const pres = resolveSplashPresentation(item, resolved, {
+      displayNameOverride: displayName,
+      categoryLabelText: categoryLabel(item.category),
+      heightLabel,
+    });
+    state.activeSplashPresentation = pres;
+    applySplashPresentationToElement(stageEl, pres);
+
     if (splashTagEl) {
-      splashTagEl.textContent = [categoryLabel(item.category), item.expansionName].filter(Boolean).join(' · ');
+      splashTagEl.textContent = pres.kicker;
     }
     if (splashNameEl) {
-      splashNameEl.textContent = displayName;
+      splashNameEl.textContent = pres.title;
+      splashNameEl.dataset.text = pres.title.toUpperCase();
+    }
+    if (splashTaglineEl) {
+      splashTaglineEl.textContent = pres.tagline;
     }
     if (splashSubEl) {
-      const subParts = [];
-      if (subModels.length > 1 && displayName !== item.name) subParts.push(item.name);
-      if (item.instanceName) subParts.push(item.instanceName);
-      if (resolved?.height > 0) subParts.push(`${formatHeightMeters(resolved.height)} tall`);
-      splashSubEl.textContent = subParts.join(' · ') || item.expansionName || categoryLabel(item.category);
+      splashSubEl.textContent = pres.stamp || item.expansionName || categoryLabel(item.category);
     }
   }
+
+  function triggerSplashLockupAnimation() {
+    if (!splashLockupEl) return;
+    splashLockupEl.style.animation = 'none';
+    // Force reflow so keyframe slam replays crisply
+    void splashLockupEl.offsetWidth;
+    splashLockupEl.style.animation = '';
+  }
+
+  function downloadSplashPoster() {
+    const canvas = state.stage?.getCanvas?.();
+    const pres = state.activeSplashPresentation;
+    if (!canvas || !pres) {
+      const slug = state.activeItem?.param || 'wowcosmos-3d';
+      state.stage?.snapshotPNG(`wowcosmos-${slug}.png`);
+      return;
+    }
+    // Render a fresh frame before compositing poster
+    state.stage?.captureDataURL?.('image/png');
+    const dataUrl = renderSplashPosterDataURL(canvas, pres, { width: 1920, height: 1080 });
+    if (!dataUrl) return;
+    const slug = state.activeItem?.param || 'wowcosmos-3d';
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `wowcosmos-${slug}-splash.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  const splashIdle = createSplashIdleController(stageEl, {
+    idleMs: 1750,
+    isSplashing: () => state.splashing,
+    isHoveringControls: () => Boolean(
+      stageEl?.querySelector('.models-stage-tools:hover, .models-splash-quickbar:hover, .models-dock:hover'),
+    ),
+    isPopoverOpen: () => Boolean(root.querySelector('.models-popover:popover-open')),
+    enableParallax: true,
+  });
 
   // ── Model Selection ──────────────────────────────────────────────────────
   async function selectItem(item, variantIndex = 0, {
@@ -1827,7 +1894,7 @@ async function initModelsStudio(root) {
       if (state.activeItem) shareUrl.searchParams.set('model', state.activeItem.param);
       if (state.styleMode && state.styleMode !== 'classic') shareUrl.searchParams.set('style', state.styleMode);
       if (state.lighting && state.lighting !== 'gold') shareUrl.searchParams.set('lighting', state.lighting);
-      if (state.backdropMode && state.backdropMode !== 'auto') shareUrl.searchParams.set('bg', state.backdropMode);
+      if (state.backdropMode && state.backdropMode !== 'obsidian') shareUrl.searchParams.set('bg', state.backdropMode);
       const liveView = state.stage?.getCameraView?.();
       if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
         shareUrl.searchParams.set('camera', state.cameraPreset);
@@ -1853,7 +1920,7 @@ async function initModelsStudio(root) {
     name: 'Arthas Menethil (The Lich King)',
     variant: 0,
     size: 'standard',
-    bg: 'auto',
+    bg: 'obsidian',
     bgHex: '#1a1628',
     camera: 'full',
     useCustomCamera: false,
@@ -2002,7 +2069,7 @@ async function initModelsStudio(root) {
       embedLatestCamera = liveStudioCam;
       syncEmbedCameraSliders(liveStudioCam);
     }
-    embedState.bg = state.transparent ? 'transparent' : (state.backdropMode || 'auto');
+    embedState.bg = state.transparent ? 'transparent' : (state.backdropMode || 'obsidian');
     embedState.turntable = state.turntable;
     embedState.pedestal = !state.transparent;
     embedState.plinth = state.transparent ? 'none' : (serializePlinthParam() || 'auto');
@@ -2030,7 +2097,7 @@ async function initModelsStudio(root) {
     syncEmbedButtons(embedBgBtns, 'embedBg', embedState.bg);
     if (embedBgSelect) {
       const hasVal = [...embedBgSelect.options].some(o => o.value === embedState.bg);
-      embedBgSelect.value = hasVal ? embedState.bg : 'auto';
+      embedBgSelect.value = hasVal ? embedState.bg : 'obsidian';
     }
     syncEmbedButtons(embedCameraBtns, 'embedOptCamera', embedState.camera);
     syncEmbedButtons(embedStyleBtns, 'embedOptStyle', embedState.style);
@@ -2078,7 +2145,7 @@ async function initModelsStudio(root) {
     }
 
     const applyEmbedBg = (bgId) => {
-      embedState.bg = bgId || 'auto';
+      embedState.bg = bgId || 'obsidian';
       syncEmbedButtons(embedBgBtns, 'embedBg', embedState.bg);
       if (embedBgSelect) {
         const hasVal = [...embedBgSelect.options].some(o => o.value === embedState.bg);
@@ -2324,8 +2391,7 @@ async function initModelsStudio(root) {
     wireModalCopy(embedCopyUrlBtn, () => buildEmbedUrl(embedState, prodEmbedBase));
   }
 
-  // Wire studio viewport toolbar
-  splashToggleBtn?.addEventListener('click', () => {
+  function toggleSplashMode() {
     if (!state.stage) return;
     if (state.splashing) {
       state.splashSticky = false;
@@ -2333,11 +2399,37 @@ async function initModelsStudio(root) {
     } else {
       if (state.compareItem) exitCompareMode();
       state.splashSticky = true;
+      updateSplashBanner(state.activeItem, state.activeResolved);
+      triggerSplashLockupAnimation();
       state.stage.enterSplash?.({ autoExit: false, animateEnter: true });
     }
+  }
+
+  function replaySplashSlam() {
+    if (!state.stage) return;
+    if (state.compareItem) exitCompareMode();
+    state.splashSticky = true;
+    updateSplashBanner(state.activeItem, state.activeResolved);
+    triggerSplashLockupAnimation();
+    state.stage.replaySplash?.();
+    splashIdle?.setSplashActive(true, { immediateHideMs: 1200 });
+  }
+
+  // Wire studio viewport toolbar
+  splashToggleBtn?.addEventListener('click', toggleSplashMode);
+  splashPrevBtn?.addEventListener('click', () => stepItem(-1));
+  splashNextBtn?.addEventListener('click', () => stepItem(1));
+  splashReplayBtn?.addEventListener('click', replaySplashSlam);
+  splashPosterBtn?.addEventListener('click', downloadSplashPoster);
+  splashExitBtn?.addEventListener('click', () => {
+    if (state.splashing) toggleSplashMode();
   });
   cameraResetBtn?.addEventListener('click', () => state.stage?.resetCamera({ animate: true }));
   snapshotBtn?.addEventListener('click', () => {
+    if (state.splashing) {
+      downloadSplashPoster();
+      return;
+    }
     const slug = state.activeItem?.param || 'wowcosmos-3d';
     state.stage?.snapshotPNG(`wowcosmos-${slug}.png`);
   });
@@ -2401,14 +2493,25 @@ async function initModelsStudio(root) {
 
   for (const btn of lightingButtons) {
     btn.addEventListener('click', () => {
-      state.stage?.applyLighting(btn.dataset.lightingPreset);
+      const preset = btn.dataset.lightingPreset;
+      if (preset === 'neutral') {
+        if (state.lighting === 'neutral') {
+          state.stage?.toggleColorLighting?.();
+        } else {
+          state.stage?.applyLighting('neutral');
+        }
+      } else if (state.lighting === preset) {
+        state.stage?.applyLighting('neutral');
+      } else {
+        state.stage?.applyLighting(preset);
+      }
     });
   }
 
   turntableBtn?.addEventListener('click', () => state.stage?.setTurntable(!state.turntable));
   particlesBtn?.addEventListener('click', () => state.stage?.setParticlesEnabled(!state.particles));
   transparentBtn?.addEventListener('click', () => {
-    setStudioBackdrop(state.transparent ? 'auto' : 'transparent');
+    setStudioBackdrop(state.transparent ? 'obsidian' : 'transparent');
   });
 
   // Double-click canvas to reset camera
@@ -2428,15 +2531,21 @@ async function initModelsStudio(root) {
     if (isTyping || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === ' ') {
       event.preventDefault();
-      state.stage?.setPaused(!state.paused);
+      if (state.splashing) replaySplashSlam();
+      else state.stage?.setPaused(!state.paused);
+    } else if (event.key === 'b' || event.key === 'B') {
+      toggleSplashMode();
     } else if (event.key === 'f' || event.key === 'F') {
       toggleFullscreen();
     } else if (event.key === 'r' || event.key === 'R') {
-      state.stage?.resetCamera({ animate: true });
+      if (state.splashing) replaySplashSlam();
+      else state.stage?.resetCamera({ animate: true });
     } else if (event.key === 'ArrowRight' || event.key === ']') {
       stepItem(1);
     } else if (event.key === 'ArrowLeft' || event.key === '[') {
       stepItem(-1);
+    } else if (event.key === 'Escape' && state.splashing) {
+      toggleSplashMode();
     } else if (event.key === 'Escape' && mobileQuery.matches && isCatalogOpen()) {
       setDrawerOpen(false);
     }
@@ -2473,7 +2582,7 @@ async function initModelsStudio(root) {
     initialItem = state.catalog.find(item => item.slug === 'arthas-menethil') || state.catalog[0];
   }
 
-  const initialBg = (params.get('bg') || 'auto').trim().toLowerCase();
+  const initialBg = (params.get('bg') || 'obsidian').trim().toLowerCase();
   if (initialBg) {
     state.backdropMode = initialBg;
   }

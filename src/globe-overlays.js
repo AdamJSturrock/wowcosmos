@@ -153,7 +153,7 @@ function coiledVaultGates(state, project, width, height) {
 export function drawPaintedOverlays(state, project, width, height, scale, base, interaction, coastClips, options = {}) {
   const world = state.catalog.regionById.get(state.region)?.world;
   const journey = characterJourneyOverlay(state, project, width, height);
-  const landmarks = worldLandmarksOverlay(state, project, width, height, scale, options.swordHit);
+  const landmarks = worldLandmarksOverlay(state, project, width, height, scale, options.swordHit, options.landmarkHits);
   if (world === 'skywall') return interaction + placeOverlay(state, project, width, height, scale) +
     skydockOverlay(state, project, width, height) + journey;
   if (world && world !== 'azeroth') return interaction + landmarks + journey;

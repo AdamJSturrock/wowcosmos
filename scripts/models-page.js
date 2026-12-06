@@ -96,6 +96,7 @@ const initialShowcasePreview = [
 ].map(slug => [slug, showcase3DManifest[slug]]).filter(([, entry]) => Boolean(entry));
 
 const lightingSwatches = [
+  { key: 'neutral', shortLabel: 'Off', label: 'Colour Lighting Off (Neutral)', color: '#e2e8f0' },
   { key: 'gold', label: 'Azeroth Gold', color: '#efc98e' },
   { key: 'celestial', label: 'Celestial Starlight', color: '#93c5fd' },
   { key: 'frost', label: 'Icecrown Frost', color: '#7dd3fc' },
@@ -119,7 +120,7 @@ function renderEmbedBackdropOptgroups() {
     out.push(
       `<optgroup label="${escape(String(grp.label || '').replace(/\s*—\s*/g, ': '))}">${list.map(b => {
         const cleanLabel = String(b.label || b.shortLabel || b.id).replace(/\s*—\s*/g, ': ');
-        return `<option value="${escape(b.id)}">${escape(cleanLabel)}</option>`;
+        return `<option value="${escape(b.id)}"${b.id === 'obsidian' ? ' selected' : ''}>${escape(cleanLabel)}</option>`;
       }).join('')}</optgroup>`,
     );
   }
@@ -207,7 +208,7 @@ ${alternateLinksHtml(modelsPath, origin).join('\n')}
   <link rel="manifest" href="/brand/site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Cinzel:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=Metal+Mania&family=Permanent+Marker&display=swap">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WoWCosmos">
 ${ogLocaleMetaHtml(locale).join('\n')}
@@ -363,11 +364,23 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       data-models-stage
       data-lighting="frost"
       data-transparent="false"
-      data-backdrop-mode="auto"
+      data-backdrop-mode="obsidian"
       aria-label="${escape(tr('Interactive 3D Stage', locale))}"
     >
       <div class="models-stage-glow" aria-hidden="true"></div>
+      <div class="models-splash-backdrop" data-models-splash-bg aria-hidden="true">
+        <div class="models-splash-bg-wash"></div>
+        <div class="models-splash-bg-rays"></div>
+        <div class="models-splash-bg-splatter"></div>
+        <div class="models-splash-bg-motif"></div>
+        <div class="models-splash-bg-halftone"></div>
+        <div class="models-splash-bg-grunge"></div>
+      </div>
       <div class="models-canvas-host" data-models-canvas></div>
+      <div class="models-splash-frame" aria-hidden="true">
+        <div class="models-splash-bar models-splash-bar--top"></div>
+        <div class="models-splash-bar models-splash-bar--bottom"></div>
+      </div>
 
       <!-- Loading & Error Overlays -->
       <div class="models-overlay models-loading" data-models-loading role="status" aria-live="polite">
@@ -488,11 +501,24 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <!-- Borderlands-Style Kinetic Splash Banner -->
       <div class="models-splash-banner" data-models-splash aria-hidden="true">
-        <div class="models-splash-plate">
-          <p class="models-splash-tag" data-splash-tag>${escape(tr('Hero', locale))}</p>
-          <p class="models-splash-name" data-splash-name>Arthas Menethil (The Lich King)</p>
+        <div class="models-splash-lockup">
+          <div class="models-splash-kicker-row">
+            <span class="models-splash-tag" data-splash-tag>${escape(tr('Hero', locale))}</span>
+          </div>
+          <div class="models-splash-flourish" aria-hidden="true"></div>
+          <p class="models-splash-name" data-splash-name data-text="ARTHAS MENETHIL">Arthas Menethil</p>
+          <p class="models-splash-tagline" data-splash-tagline>FROSTMOURNE HUNGERS.</p>
           <p class="models-splash-sub" data-splash-sub>Wrath of the Lich King</p>
         </div>
+      </div>
+
+      <!-- Auto-Hiding Borderlands Splash Quick Controls (Nav, Replay Slam, Poster PNG, Exit) -->
+      <div class="models-splash-quickbar" data-splash-quickbar role="toolbar" aria-label="${escape(tr('Splash controls', locale))}">
+        <button type="button" class="models-splash-qbtn" data-splash-prev aria-label="${escape(tr('Previous character splash', locale))}" title="${escape(tr('Previous (Left Arrow)', locale))}">‹</button>
+        <button type="button" class="models-splash-qbtn models-splash-qbtn--label" data-splash-replay title="${escape(tr('Replay splash entrance (Space)', locale))}">↻ <span>${escape(tr('Replay', locale))}</span></button>
+        <button type="button" class="models-splash-qbtn models-splash-qbtn--label" data-splash-poster title="${escape(tr('Download 1920x1080 Borderlands Splash Poster PNG', locale))}">🖼 <span>${escape(tr('Poster PNG', locale))}</span></button>
+        <button type="button" class="models-splash-qbtn" data-splash-next aria-label="${escape(tr('Next character splash', locale))}" title="${escape(tr('Next (Right Arrow)', locale))}">›</button>
+        <button type="button" class="models-splash-qbtn models-splash-qbtn--exit" data-splash-exit aria-label="${escape(tr('Exit splash mode', locale))}" title="${escape(tr('Exit splash (Esc)', locale))}">✕</button>
       </div>
 
       <!-- Side-by-Side Compare Model Picker Popover -->
@@ -526,7 +552,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           </div>
           <button type="button" class="models-icon-btn" data-chamber-popover-close aria-label="${escape(tr('Close chamber picker', locale))}">✕</button>
         </div>
-        <button type="button" class="models-chamber-auto-btn" data-chamber-pick="auto" aria-pressed="true">
+        <button type="button" class="models-chamber-auto-btn" data-chamber-pick="auto" aria-pressed="false">
           <span class="models-chamber-swatch-mini" data-chamber-auto-preview></span>
           <span class="models-chamber-auto-copy">
             <strong>✨ ${escape(tr('Auto (Location Match)', locale))}</strong>
@@ -593,7 +619,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             title="${escape(tr('Choose Warcraft chamber backdrop', locale))}"
           >
             <span aria-hidden="true">🏛</span>
-            <span data-chamber-trigger-label>${escape(tr('Chamber: Auto', locale))}</span>
+            <span data-chamber-trigger-label>${escape(tr('Chamber: Obsidian', locale))}</span>
           </button>
 
           <button
@@ -716,13 +742,13 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <label class="embed-ctrl-group">
               <span class="embed-ctrl-label">${escape(tr('Chamber Backdrop', locale))}</span>
               <select class="models-select" data-embed-bg-select>
-                <option value="auto" selected>${escape(tr('Auto (Location Match)', locale))}</option>
+                <option value="auto">${escape(tr('Auto (Location Match)', locale))}</option>
                 ${renderEmbedBackdropOptgroups()}
               </select>
             </label>
             <div class="embed-ctrl-pills">
-              <button type="button" class="models-dock-pill" data-embed-bg="auto" aria-pressed="true">${escape(tr('Auto Chamber', locale))}</button>
-              <button type="button" class="models-dock-pill" data-embed-bg="obsidian" aria-pressed="false">${escape(tr('Obsidian', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-bg="obsidian" aria-pressed="true">${escape(tr('Obsidian', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-bg="auto" aria-pressed="false">${escape(tr('Auto Chamber', locale))}</button>
               <button type="button" class="models-dock-pill" data-embed-bg="slate" aria-pressed="false">${escape(tr('Slate', locale))}</button>
               <button type="button" class="models-dock-pill" data-embed-bg="parchment" aria-pressed="false">${escape(tr('Parchment', locale))}</button>
               <button type="button" class="models-dock-pill" data-embed-bg="transparent" aria-pressed="false">${escape(tr('Transparent', locale))}</button>
@@ -795,8 +821,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 data-embed-opt-lighting="${escape(swatch.key)}"
                 aria-pressed="${swatch.key === 'gold' ? 'true' : 'false'}"
               >
-                <span class="embed-light-dot" style="--swatch:${swatch.color}" aria-hidden="true"></span>
-                <span>${escape(swatch.key.charAt(0).toUpperCase() + swatch.key.slice(1))}</span>
+                <span class="embed-light-dot${swatch.key === 'neutral' ? ' embed-light-dot--neutral' : ''}" style="--swatch:${swatch.color}" aria-hidden="true"></span>
+                <span>${escape(swatch.shortLabel ? tr(swatch.shortLabel, locale) : swatch.key.charAt(0).toUpperCase() + swatch.key.slice(1))}</span>
               </button>`).join('')}
             </div>
           </fieldset>

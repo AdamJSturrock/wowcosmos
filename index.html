@@ -207,12 +207,6 @@
           </div>
           <figcaption class="audio-stage-echo-caption" hidden></figcaption>
         </figure>
-        <figure class="audio-stage-echo" data-echo-slot="1" aria-hidden="true" hidden>
-          <div class="audio-stage-echo-veil">
-            <img class="audio-stage-echo-img" alt="" decoding="async">
-          </div>
-          <figcaption class="audio-stage-echo-caption" hidden></figcaption>
-        </figure>
         <figure class="audio-stage-frame">
           <div class="audio-stage-veil audio-stage-viewport">
             <img class="audio-stage-img" data-stage-slot="a" alt="" decoding="async">
@@ -227,10 +221,6 @@
               <span class="audio-stage-cta" hidden>View in Library ↗</span>
             </span>
           </figcaption>
-          <div class="audio-stage-3d-actions" hidden>
-            <button type="button" class="audio-stage-3d-btn" data-stage-3d="toggle" aria-pressed="true" hidden>⬡ 3D</button>
-            <button type="button" class="audio-stage-3d-btn" data-stage-3d="inspect" hidden>⬡ Inspect 3D</button>
-          </div>
           <a class="audio-stage-link" target="_blank" rel="noopener" hidden></a>
         </figure>
         <a id="audio-tour-book" class="audio-book-dock" target="_blank" rel="noopener" hidden>
@@ -646,7 +636,18 @@
   </dialog>
   <dialog id="boss-3d-overlay" class="boss-3d-overlay" closedby="any" data-backdrop="transparent" aria-labelledby="boss-3d-overlay-title">
     <div class="boss-3d-overlay-shell">
+      <div class="boss-splash-backdrop" aria-hidden="true">
+        <div class="boss-splash-bg-wash"></div>
+        <div class="boss-splash-bg-rays"></div>
+        <div class="boss-splash-bg-splatter"></div>
+        <div class="boss-splash-bg-motif"></div>
+        <div class="boss-splash-bg-halftone"></div>
+      </div>
       <div class="boss-3d-overlay-stage" data-backdrop="transparent"></div>
+      <div class="boss-splash-frame" aria-hidden="true">
+        <div class="boss-splash-bar boss-splash-bar--top"></div>
+        <div class="boss-splash-bar boss-splash-bar--bottom"></div>
+      </div>
       <div class="boss-3d-loading" hidden>
         <span class="boss-3d-spinner" aria-hidden="true"></span>
         <span>Loading 3D Model…</span>
@@ -659,7 +660,7 @@
         <div class="boss-3d-top-actions">
           <button type="button" class="boss-3d-icon-btn" data-3d-action="prev" aria-label="Previous 3D boss" hidden>‹</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="next" aria-label="Next 3D boss" hidden>›</button>
-          <button type="button" class="boss-3d-icon-btn" data-3d-action="backdrop" aria-pressed="true" title="Toggle transparent floating overlay vs studio backdrop">Backdrop: Off</button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="backdrop" aria-pressed="true" title="Cycle Obsidian, Auto Chamber, or transparent backdrop">Chamber: Obsidian</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="splash" aria-pressed="false" title="Toggle Borderlands boss splash">⚡ Splash</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="snapshot" title="Download transparent PNG snapshot">📷 PNG</button>
           <button type="button" class="boss-3d-icon-btn boss-3d-close" data-3d-action="close" aria-label="Close 3D boss viewer" autofocus>×</button>
@@ -668,7 +669,9 @@
       <div class="boss-splash-banner" aria-hidden="true">
         <div class="boss-splash-plate">
           <p class="boss-splash-tag"></p>
-          <p class="boss-splash-name"></p>
+          <div class="boss-splash-flourish" aria-hidden="true"></div>
+          <p class="boss-splash-name" data-text=""></p>
+          <p class="boss-splash-tagline"></p>
           <p class="boss-splash-sub"></p>
         </div>
       </div>
@@ -693,6 +696,7 @@
               <button type="button" class="boss-3d-btn" data-3d-style="wireframe" aria-pressed="false">Wireframe</button>
             </div>
             <div class="boss-3d-swatches" role="group" aria-label="Lighting preset">
+              <button type="button" class="boss-3d-swatch" data-light="neutral" aria-label="Colour lighting off (Neutral)" title="Colour lighting off (Neutral)" aria-pressed="false"></button>
               <button type="button" class="boss-3d-swatch" data-light="gold" aria-label="Azeroth Gold lighting" aria-pressed="true"></button>
               <button type="button" class="boss-3d-swatch" data-light="frost" aria-label="Icecrown Frost lighting" aria-pressed="false"></button>
               <button type="button" class="boss-3d-swatch" data-light="fel" aria-label="Fel Emerald lighting" aria-pressed="false"></button>

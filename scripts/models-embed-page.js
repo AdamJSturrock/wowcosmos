@@ -10,6 +10,7 @@ import { modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 const productionOrigin = 'https://wowcosmos.com';
 
 const lightingSwatches = [
+  { key: 'neutral', label: 'Colour Lighting Off (Neutral)', color: '#e2e8f0' },
   { key: 'gold', label: 'Azeroth Gold', color: '#efc98e' },
   { key: 'frost', label: 'Icecrown Frost', color: '#7dd3fc' },
   { key: 'fel', label: 'Fel Emerald', color: '#4ade80' },
@@ -53,7 +54,7 @@ ${alternateLinksHtml(modelsEmbedPath, origin).join('\n')}
     data-locale="${escape(locale)}"
     data-models-origin="${escape(productionOrigin)}"
     data-models-path="${escape(localizePath(modelsPath, locale))}"
-    data-bg="studio"
+    data-bg="obsidian"
     data-lighting="gold"
     data-controls="1"
     data-title="1"

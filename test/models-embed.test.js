@@ -71,8 +71,8 @@ test('parseEmbedParams, normalizeHexColor, and buildWatchUrl support bg=auto, Wa
   const defaults = parseEmbedParams('');
   assert.equal(defaults.model, 'arthas-menethil');
   assert.equal(defaults.variant, 0);
-  assert.equal(defaults.bg, 'auto');
-  assert.equal(defaults.bgMode, 'auto');
+  assert.equal(defaults.bg, 'obsidian');
+  assert.equal(defaults.bgMode, 'obsidian');
   assert.equal(defaults.transparent, false);
   assert.equal(defaults.style, 'classic');
   assert.equal(defaults.lighting, 'gold');

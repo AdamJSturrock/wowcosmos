@@ -2,6 +2,7 @@ import { escape } from './cartography.js';
 import { activeInstanceChart } from './instances.js';
 import { chartPoint, localZoneChart, regionChart, worldChart } from './map-projection.js';
 import { dornCutawayReveal } from './retail-dorn-surface.js';
+import { SWORD_PLACEMENT } from './silithus-sword.js';
 
 const ERA_ALIASES = {
   classic: 'classic',
@@ -80,6 +81,21 @@ export const WORLD_LANDMARKS = [
     lighting: 'void',
     floating: true,
     accent: '#b88aff',
+    mesh3d: {
+      baseHeight: 0.062,
+      zoomDamp: 0.30,
+      hover: 0.028,
+      bobAmp: 0.0028,
+      bobSpeed: 0.0012,
+      bobPhase: 3.1,
+      tiltNorth: 0.62,
+      tiltEast: 0.0,
+      yaw: 0.25,
+      spinSpeed: 0.00018,
+      aspectX: 0.62,
+      shadowRadius: 0.034,
+      shadowOpacity: 0.38,
+    },
     phases: [
       {
         eras: WRATH_TO_WOD,
@@ -110,6 +126,18 @@ export const WORLD_LANDMARKS = [
     lighting: 'fel',
     floating: false,
     accent: '#42f27a',
+    mesh3d: {
+      baseHeight: 0.062,
+      slabHeight: 0.11,
+      zoomDamp: 0.30,
+      sink: 0.04,
+      tiltNorth: 0.72,
+      tiltEast: 0.0,
+      yaw: 0.18,
+      aspectX: 1.05,
+      shadowRadius: 0.036,
+      shadowOpacity: 0.40,
+    },
     phases: [
       {
         eras: ['warlords'],
@@ -117,11 +145,11 @@ export const WORLD_LANDMARKS = [
         region: 'eastern-kingdoms',
         zone: 'blasted-lands',
         zoneUv: [0.549, 0.50],
-        detailZoneUv: [0.60, 0.43],
         eraNote: 'Blasted Lands · Iron Horde Red Portal',
         variant: 'iron-horde',
         lighting: 'ember',
         accent: '#ff6432',
+        emissiveTint: [1.0, 0.28, 0.08, 0.94],
       },
       {
         eras: ALL_ERAS.filter(era => era !== 'warlords'),
@@ -129,7 +157,6 @@ export const WORLD_LANDMARKS = [
         region: 'eastern-kingdoms',
         zone: 'blasted-lands',
         zoneUv: [0.549, 0.50],
-        detailZoneUv: [0.60, 0.43],
         eraNote: 'Blasted Lands · Eastern Kingdoms',
         variant: 'fel',
       },
@@ -138,7 +165,7 @@ export const WORLD_LANDMARKS = [
         world: 'outland',
         region: 'outland',
         zone: 'hellfire-peninsula',
-        zoneUv: [0.892, 0.503],
+        zoneUv: [0.888, 0.495],
         eraNote: 'Hellfire Peninsula · Stair of Destiny',
         variant: 'fel',
       },
@@ -151,6 +178,20 @@ export const WORLD_LANDMARKS = [
     lighting: 'fel',
     floating: true,
     accent: '#6cf08c',
+    mesh3d: {
+      baseHeight: 0.068,
+      zoomDamp: 0.30,
+      hover: 0.028,
+      bobAmp: 0.0028,
+      bobSpeed: 0.0014,
+      bobPhase: 0.4,
+      tiltNorth: 0.66,
+      tiltEast: -0.05,
+      yaw: -0.50,
+      aspectX: 1.08,
+      shadowRadius: 0.040,
+      shadowOpacity: 0.44,
+    },
     phases: [
       {
         eras: ['classic', 'forever', 'burning-crusade'],
@@ -179,6 +220,20 @@ export const WORLD_LANDMARKS = [
     lighting: 'frost',
     floating: true,
     accent: '#68d8ff',
+    mesh3d: {
+      baseHeight: 0.058,
+      zoomDamp: 0.30,
+      hover: 0.026,
+      bobAmp: 0.0026,
+      bobSpeed: 0.0015,
+      bobPhase: 1.9,
+      tiltNorth: 0.66,
+      tiltEast: 0.04,
+      yaw: -0.40,
+      aspectX: 0.72,
+      shadowRadius: 0.032,
+      shadowOpacity: 0.40,
+    },
     phases: [
       {
         eras: WRATH_TO_WOD,
@@ -207,6 +262,17 @@ export const WORLD_LANDMARKS = [
     lighting: 'frost',
     floating: false,
     accent: '#82e2ff',
+    mesh3d: {
+      baseHeight: 0.062,
+      zoomDamp: 0.30,
+      sink: 0.03,
+      tiltNorth: 0.70,
+      tiltEast: 0.0,
+      yaw: 0.34,
+      aspectX: 0.58,
+      shadowRadius: 0.030,
+      shadowOpacity: 0.38,
+    },
     phases: [
       {
         eras: WRATH_ONWARD,
@@ -226,6 +292,21 @@ export const WORLD_LANDMARKS = [
     lighting: 'gold',
     floating: true,
     accent: '#ffd86b',
+    mesh3d: {
+      baseHeight: 0.064,
+      zoomDamp: 0.30,
+      hover: 0.028,
+      bobAmp: 0.0030,
+      bobSpeed: 0.0013,
+      bobPhase: 4.5,
+      tiltNorth: 0.62,
+      tiltEast: 0.0,
+      yaw: 0.0,
+      spinSpeed: 0.00028,
+      aspectX: 0.55,
+      shadowRadius: 0.030,
+      shadowOpacity: 0.36,
+    },
     phases: [
       {
         eras: TWW_ONWARD,
@@ -247,6 +328,10 @@ export const WORLD_LANDMARKS = [
     floating: false,
     integrated3D: true,
     accent: '#ff7034',
+    mesh3d: {
+      ...SWORD_PLACEMENT,
+      aspectX: 0.77,
+    },
     phases: [
       {
         eras: LEGION_ONWARD,
@@ -267,6 +352,17 @@ export const WORLD_LANDMARKS = [
     lighting: 'gold',
     floating: false,
     accent: '#98e878',
+    mesh3d: {
+      baseHeight: 0.074,
+      zoomDamp: 0.30,
+      sink: 0.04,
+      tiltNorth: 0.68,
+      tiltEast: 0.0,
+      yaw: 0.18,
+      aspectX: 0.82,
+      shadowRadius: 0.044,
+      shadowOpacity: 0.42,
+    },
     phases: [
       {
         eras: ALL_ERAS,
@@ -313,11 +409,48 @@ export function getActiveLandmarks(expansionOrId, { world = null, zone = null, e
         surfaceWorldAnchor: phase.surfaceWorldAnchor,
         eraNote: phase.eraNote,
         variant: phase.variant || 'default',
+        emissiveTint: phase.emissiveTint || null,
+        mesh3d: landmark.mesh3d || null,
         era,
       });
     }
   }
   return resolved;
+}
+
+/**
+ * Resolve active 3D monument placements (with chart coordinates) to render directly in WebGL
+ * above the 2D map artwork for the current world/expansion/zone.
+ */
+export function active3DLandmarksForState(state, { world = 'azeroth', scale = 1 } = {}) {
+  if (!state?.catalog) return [];
+  if (state.layoutEditing || state.city || activeInstanceChart(state)) return [];
+  const active = getActiveLandmarks(state.expansion, {
+    world,
+    zone: state.zone,
+    edition: state.edition,
+  });
+  const placements = [];
+  for (const entry of active) {
+    if (state.zone && entry.zone !== state.zone && entry.region !== state.region) continue;
+    const site = landmarkChartPoint(state.catalog, entry, {
+      scale,
+      activeRegion: state.region,
+      activeZone: state.zone,
+    });
+    if (!site) continue;
+    placements.push({
+      id: entry.id,
+      showcaseId: entry.showcaseId,
+      name: entry.name,
+      floating: entry.floating,
+      variant: entry.variant,
+      emissiveTint: entry.emissiveTint,
+      placement: entry.mesh3d || {},
+      site,
+    });
+  }
+  return placements;
 }
 
 /**
@@ -492,44 +625,29 @@ function tooltipSvg(name, subtitle, x, y, width, height) {
 }
 
 /**
- * Render an interactive clickable overlay hugging the upgraded 3D Sword of Sargeras
- * directly on the Azeroth globe without covering the 3D blade itself.
+ * Render an invisible, immersion-preserving clickable hit region hugging the 3D Sword of Sargeras
+ * directly on the Azeroth globe (no icon badges, no target circles, no intrusive tooltip boxes).
  */
-function integratedSwordOverlay(entry, swordHit, width, height) {
-  const { base, hilt, pommel } = swordHit;
+function integratedSwordOverlay(entry, swordHit) {
+  const { base, pommel } = swordHit;
   const bx = base[0], by = base[1];
-  const hx = hilt[0], hy = hilt[1];
   const px = pommel[0], py = pommel[1];
-  const dx = px - bx, dy = py - by;
-  const len = Math.max(24, Math.hypot(dx, dy));
-  const hitWidth = Math.max(22, Math.min(44, len * .38));
-  const tooltipX = hx, tooltipY = Math.min(hy, py);
-  const tipSub = `${entry.eraNote} · Click to inspect in 3D`;
-  const aria = escape(`${entry.name} · Click to inspect in 3D`);
-  return `<g class="map-target world-landmark world-landmark--sword-3d" data-action="world-landmark" data-id="${entry.id}"
+  const len = Math.max(24, Math.hypot(px - bx, py - by));
+  const hitWidth = Math.max(26, Math.min(54, len * .42));
+  const aria = escape(`${entry.name} — ${entry.eraNote} · Click to inspect in 3D`);
+  return `<g class="map-target world-landmark world-landmark--3d world-landmark--sword-3d" data-action="world-landmark" data-id="${entry.id}"
       data-showcase="${entry.showcaseId}" role="button" tabindex="0" aria-label="${aria}" style="--wl-accent:${entry.accent}">
     <title>${aria}</title>
-    <g class="wl-sword-crater" transform="translate(${bx.toFixed(1)},${by.toFixed(1)})">
-      <circle class="wl-sword-crater-pulse" r="${Math.max(8, Math.min(20, len * .16)).toFixed(1)}"/>
-      <circle class="wl-sword-crater-ring" r="${Math.max(5.5, Math.min(13, len * .10)).toFixed(1)}"/>
-    </g>
     <line class="wl-sword-hit" x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}"
       stroke-width="${hitWidth.toFixed(1)}"/>
-    <g class="wl-sword-hilt-beacon" transform="translate(${hx.toFixed(1)},${hy.toFixed(1)})">
-      <circle class="wl-sword-beacon-halo" r="10.5"/>
-      <circle class="wl-sword-beacon-core" r="3.4"/>
-    </g>
-    <g transform="translate(${tooltipX.toFixed(1)},${tooltipY.toFixed(1)})">
-      ${tooltipSvg(entry.name, tipSub, tooltipX, tooltipY, width, height)}
-    </g>
   </g>`;
 }
 
 /**
- * Render all era-accurate World Map Landmarks & Monuments as crisp, clickable SVG medallions
- * for the active globe / continent / zone view.
+ * Render transparent, immersion-preserving clickable hit targets tightly hugging each
+ * live 3D monument floating or standing above the 2D artwork map.
  */
-export function worldLandmarksOverlay(state, project, width, height, scale = 1, swordHit = null) {
+export function worldLandmarksOverlay(state, project, width, height, scale = 1, swordHit = null, landmarkHits = null) {
   if (!state || !state.catalog || !project) return '';
   if (state.cinematic || state.audioTour?.tour || state.layoutEditing || state.city) return '';
   if (activeInstanceChart(state)) return '';
@@ -546,16 +664,31 @@ export function worldLandmarksOverlay(state, project, width, height, scale = 1, 
   });
   if (!active.length) return '';
 
-  const pinScale = Math.max(0.84, Math.min(1.12, 0.86 + Math.min(scale, 3.5) * 0.075));
   const items = [];
 
   for (const entry of active) {
     // When zoomed into a specific zone, skip landmarks from unrelated regions so maps stay clean.
     if (state.zone && entry.zone !== state.zone && entry.region !== state.region) continue;
 
-    // Integrate The Sword of Sargeras directly over the upgraded 3D blade when rendered on the globe.
-    if (entry.integrated3D && swordHit?.visible) {
-      items.push(integratedSwordOverlay(entry, swordHit, width, height));
+    // Integrate The Sword of Sargeras directly over the 3D blade when rendered on the globe.
+    const hit3d = landmarkHits?.get?.(entry.id) || (entry.integrated3D ? swordHit : null);
+    if (entry.integrated3D && hit3d?.visible) {
+      items.push(integratedSwordOverlay(entry, hit3d));
+      continue;
+    }
+
+    const aria = escape(`${entry.name} — ${entry.eraNote} · Click to inspect in 3D`);
+
+    if (hit3d?.visible) {
+      const rx = Math.max(16, Math.min(72, hit3d.rx * 1.05));
+      const ry = Math.max(16, Math.min(72, hit3d.ry * 1.05));
+      items.push(`<g class="map-target world-landmark world-landmark--3d world-landmark--${entry.id}" data-action="world-landmark"
+          data-id="${entry.id}" data-showcase="${entry.showcaseId}" data-variant="${escape(entry.variant)}"
+          role="button" tabindex="0" aria-label="${aria}" transform="translate(${hit3d.cx.toFixed(1)},${hit3d.cy.toFixed(1)})"
+          style="--wl-accent:${entry.accent}">
+        <title>${aria}</title>
+        <ellipse class="world-landmark-hit" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}"/>
+      </g>`);
       continue;
     }
 
@@ -570,25 +703,12 @@ export function worldLandmarksOverlay(state, project, width, height, scale = 1, 
     if (!Number.isFinite(x) || !Number.isFinite(y) || depth < 0.16) continue;
     if (x < -28 || x > width + 28 || y < -28 || y > height + 28) continue;
 
-    const tipSub = `${entry.eraNote} · Inspect in 3D`;
-    const aria = escape(`${entry.name} — ${tipSub}`);
-    const emblem = landmarkEmblemSvg(entry.id, entry.variant);
-    const floatClass = entry.floating ? ' world-landmark--floating' : '';
-    const inner = entry.floating ? `<g class="world-landmark-float">${emblem}</g>` : emblem;
-
-    items.push(`<g class="map-target world-landmark world-landmark--${entry.id}${floatClass}" data-action="world-landmark"
+    items.push(`<g class="map-target world-landmark world-landmark--3d world-landmark--${entry.id}" data-action="world-landmark"
         data-id="${entry.id}" data-showcase="${entry.showcaseId}" data-variant="${escape(entry.variant)}"
         role="button" tabindex="0" aria-label="${aria}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"
         style="--wl-accent:${entry.accent}">
       <title>${aria}</title>
-      <g class="world-landmark-body" transform="scale(${pinScale.toFixed(3)})">
-        <circle class="world-landmark-hit" r="18"/>
-        <circle class="world-landmark-aura" r="15.5"/>
-        <circle class="world-landmark-plate" r="13.5"/>
-        <circle class="world-landmark-rim" r="13.5"/>
-        ${inner}
-      </g>
-      ${tooltipSvg(entry.name, tipSub, x, y, width, height)}
+      <circle class="world-landmark-hit" r="22"/>
     </g>`);
   }
 

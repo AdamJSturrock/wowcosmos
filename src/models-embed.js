@@ -11,7 +11,7 @@ import { instanceById } from './instances-data.js';
 import { SIMPLE_FINISH_BY_ID, THEMED_PLINTH_BY_ID } from './plinths-manifest.js';
 
 const VALID_STYLES = new Set(['classic', 'comic', 'wireframe']);
-const VALID_LIGHTINGS = new Set(['gold', 'celestial', 'frost', 'fel', 'ember', 'void']);
+const VALID_LIGHTINGS = new Set(['neutral', 'gold', 'celestial', 'frost', 'fel', 'ember', 'void']);
 const VALID_CONTROLS = new Set(['1', '0', 'minimal']);
 export const VALID_CAMERA_PRESETS = ['full', 'hero', 'portrait', 'closeup', 'distant', 'low', 'side', 'back'];
 const VALID_CAMERAS = new Set(VALID_CAMERA_PRESETS);
@@ -64,8 +64,11 @@ function parseBoolParam(raw, fallback) {
 }
 
 export function parseBackdropParam(rawValue) {
-  const rawBg = String(rawValue || 'auto').trim().toLowerCase();
-  if (!rawBg || rawBg === 'auto') {
+  const rawBg = String(rawValue || 'obsidian').trim().toLowerCase();
+  if (!rawBg || rawBg === 'obsidian') {
+    return { bg: 'obsidian', bgMode: 'obsidian', bgChamberId: 'obsidian', bgHex: null, transparent: false };
+  }
+  if (rawBg === 'auto') {
     return { bg: 'auto', bgMode: 'auto', bgChamberId: null, bgHex: null, transparent: false };
   }
   if (SPECIAL_BG_MODES.has(rawBg)) {
@@ -86,7 +89,7 @@ export function parseBackdropParam(rawValue) {
   if (CHAMBER_ID_RE.test(rawBg)) {
     return { bg: rawBg, bgMode: 'chamber', bgChamberId: rawBg, bgHex: null, transparent: false };
   }
-  return { bg: 'auto', bgMode: 'auto', bgChamberId: null, bgHex: null, transparent: false };
+  return { bg: 'obsidian', bgMode: 'obsidian', bgChamberId: 'obsidian', bgHex: null, transparent: false };
 }
 
 function parseOptionalClampedFloat(raw, min, max, decimals = 2) {
@@ -145,13 +148,14 @@ export function parseEmbedParams(search = '') {
   const model = rawModel || 'arthas-menethil';
   const variant = Math.max(0, Number.parseInt(params.get('variant') || '0', 10) || 0);
 
-  const bgInfo = parseBackdropParam(params.get('bg') || 'auto');
+  const bgInfo = parseBackdropParam(params.get('bg') || 'obsidian');
 
   const rawStyle = (params.get('style') || 'classic').trim().toLowerCase();
   const style = VALID_STYLES.has(rawStyle) ? rawStyle : 'classic';
 
   const rawLighting = (params.get('lighting') || 'gold').trim().toLowerCase();
-  const lighting = VALID_LIGHTINGS.has(rawLighting) ? rawLighting : 'gold';
+  const normLighting = rawLighting === 'off' || rawLighting === 'none' ? 'neutral' : rawLighting;
+  const lighting = VALID_LIGHTINGS.has(normLighting) ? normLighting : 'gold';
 
   const rawCamera = (params.get('camera') || 'full').trim().toLowerCase();
   const camera = VALID_CAMERAS.has(rawCamera) ? rawCamera : 'full';
@@ -236,7 +240,7 @@ export function buildWatchUrl({
   const url = new URL(modelsPath, origin);
   url.searchParams.set('model', model || 'arthas-menethil');
   if (variant > 0) url.searchParams.set('variant', String(variant));
-  if (bg && bg !== 'auto' && bg !== 'studio') {
+  if (bg && bg !== 'obsidian' && bg !== 'studio') {
     url.searchParams.set('bg', bg);
   }
   if (style && VALID_STYLES.has(style) && style !== 'classic') {
@@ -748,7 +752,20 @@ async function initEmbedPlayer(root) {
     btn.addEventListener('click', () => state.stage?.applyStyleMode(btn.dataset.embedStyle, { animate: true }));
   }
   for (const btn of lightingButtons) {
-    btn.addEventListener('click', () => state.stage?.applyLighting(btn.dataset.embedLighting));
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.embedLighting;
+      if (preset === 'neutral') {
+        if (state.lighting === 'neutral') {
+          state.stage?.toggleColorLighting?.();
+        } else {
+          state.stage?.applyLighting('neutral');
+        }
+      } else if (state.lighting === preset) {
+        state.stage?.applyLighting('neutral');
+      } else {
+        state.stage?.applyLighting(preset);
+      }
+    });
   }
   for (const btn of spinBtns) {
     btn.addEventListener('click', () => state.stage?.setTurntable(!state.turntable));
@@ -833,7 +850,8 @@ async function initEmbedPlayer(root) {
         break;
       }
       case 'setLighting': {
-        const nextLight = String(value || '').toLowerCase();
+        const rawLight = String(value || '').trim().toLowerCase();
+        const nextLight = rawLight === 'off' || rawLight === 'none' ? 'neutral' : rawLight;
         if (VALID_LIGHTINGS.has(nextLight)) {
           state.stage?.applyLighting(nextLight);
         }

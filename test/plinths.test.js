@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -11,6 +12,7 @@ import {
   getThemedPlinth,
   resolveDefaultPlinth,
 } from '../src/plinths-manifest.js';
+import { LIGHTING_PRESETS } from '../src/boss-viewer-3d.js';
 import { instanceCatalog } from '../src/instances-data.js';
 import { parseEmbedParams, parsePlinthParam } from '../src/models-embed.js';
 import { buildEmbedQueryParams } from '../src/models-embed-docs.js';
@@ -112,4 +114,24 @@ test('rendered /models/ and /models/embed/ HTML expose None, Simple, and Themed 
 
   const embedHtml = renderModelsEmbedPage('https://wowcosmos.com', 'en');
   assert.match(embedHtml, /data-embed-plinth/);
+});
+
+test('colour lighting can be turned off (neutral) across studio, overlay, and embed, and themed GLB plinths omit floorHalo ring', () => {
+  assert.ok(LIGHTING_PRESETS.neutral && LIGHTING_PRESETS.neutral.neutral === true);
+  assert.equal(parseEmbedParams('?model=arthas-lich-king&lighting=neutral').lighting, 'neutral');
+  assert.equal(parseEmbedParams('?model=arthas-lich-king&lighting=off').lighting, 'neutral');
+
+  const studioHtml = renderModelsPage('https://wowcosmos.com', 'en');
+  assert.match(studioHtml, /data-lighting-preset="neutral"/);
+  assert.match(studioHtml, /data-embed-opt-lighting="neutral"/);
+
+  const embedHtml = renderModelsEmbedPage('https://wowcosmos.com', 'en');
+  assert.match(embedHtml, /data-embed-lighting="neutral"/);
+
+  const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /data-light="neutral"/);
+
+  const plinthRendererSrc = readFileSync(new URL('../src/plinth-renderer.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(plinthRendererSrc, /floorHalo/);
+  assert.match(plinthRendererSrc, /function setUplightEnabled\(/);
 });

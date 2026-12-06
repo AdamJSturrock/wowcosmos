@@ -5,6 +5,11 @@
 
 import { createPlinthController } from './plinth-renderer.js';
 import {
+  SPLASH_THEMES,
+  resolveSplashFraming,
+  resolveSplashThemeId,
+} from './splash-themes.js';
+import {
   PLINTH_GROUPS,
   PLINTH_MODES,
   SIMPLE_FINISH_BY_ID,
@@ -618,6 +623,7 @@ export async function resolveShowcase3DModel(slug, modelIndex = 0) {
       ...entry,
       ...sub,
       slug: key,
+      canonicalSlug: resolvedSlug,
       name: sub.name || entry.name,
       models,
       activeModelIndex: requestedIndex,
@@ -630,6 +636,7 @@ export async function resolveShowcase3DModel(slug, modelIndex = 0) {
   return {
     ...entry,
     slug: key,
+    canonicalSlug: resolvedSlug,
     models,
     activeModelIndex: 0,
     url: primaryUrl,
@@ -637,6 +644,22 @@ export async function resolveShowcase3DModel(slug, modelIndex = 0) {
 }
 
 export const LIGHTING_PRESETS = {
+  neutral: {
+    label: 'Neutral (Off)',
+    neutral: true,
+    ambient: 0x52545c,
+    ambientIntensity: 1.15,
+    hemiSky: 0xffffff,
+    hemiGround: 0x383a42,
+    hemiIntensity: 1.0,
+    keyColor: 0xffffff,
+    keyIntensity: 2.25,
+    fillColor: 0xf4f6fa,
+    fillIntensity: 0.95,
+    rimColor: 0xffffff,
+    rimIntensity: 0.45,
+    pedestalColor: 0xcbd5e1,
+  },
   gold: {
     label: 'Azeroth Gold',
     ambient: 0x40424c,
@@ -2015,7 +2038,7 @@ function createTransparentBloomRenderer(THREE, renderer) {
   return { setSize, render, setEnabled, dispose };
 }
 
-function createOutlineMaterial(THREE, thickness = 0.018, { map = null, alphaTest = 0 } = {}) {
+function createOutlineMaterial(THREE, thickness = 0.012, { map = null, alphaTest = 0 } = {}) {
   const useAlphaMask = Boolean(map && alphaTest > 0);
   const uniforms = {
     uThickness: { value: thickness },
@@ -2040,8 +2063,14 @@ function createOutlineMaterial(THREE, thickness = 0.018, { map = null, alphaTest
         #include <skinnormal_vertex>
         #include <begin_vertex>
         #include <skinning_vertex>
-        vec3 outlinePos = transformed + normalize(objectNormal) * uThickness;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(outlinePos, 1.0);
+        // Extrude in view space so attached/bone-scaled sub-meshes (e.g. weapons) keep consistent ink width.
+        float skinScale = clamp(length(objectNormal), 0.0, 1.0);
+        vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+        vec3 transformedNormal = normalMatrix * objectNormal;
+        float nLen = length(transformedNormal);
+        vec3 viewNormal = nLen > 1e-5 ? transformedNormal / nLen : vec3(0.0);
+        mvPosition.xyz += viewNormal * (uThickness * skinScale);
+        gl_Position = projectionMatrix * mvPosition;
       }
     `,
     fragmentShader: useAlphaMask
@@ -2081,10 +2110,19 @@ function isOutlineSkippedMaterial(mat, node, normalBlending) {
   return false;
 }
 
-function computeSkinnedBounds(root, THREE) {
+function sortedPercentile(sorted, p) {
+  if (!sorted.length) return 0;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * p)));
+  return sorted[idx];
+}
+
+function computeModelPlacement(root, THREE) {
   root.updateMatrixWorld(true);
   const fullBox = new THREE.Box3();
   const solidBox = new THREE.Box3();
+  const opaqueBox = new THREE.Box3();
+  const solidPts = [];
+  const skinnedPts = [];
   const v = new THREE.Vector3();
 
   root.traverse(node => {
@@ -2100,6 +2138,7 @@ function computeSkinnedBounds(root, THREE) {
       || node.userData?.m2Blend === 'add'
       || (m.transparent && m.depthWrite === false),
     );
+    const hasOpaque = mats.some(m => m && !m.transparent && !(m.alphaTest > 0));
 
     if (node.isSkinnedMesh && node.skeleton) {
       node.skeleton.update();
@@ -2116,13 +2155,295 @@ function computeSkinnedBounds(root, THREE) {
       v.applyMatrix4(node.matrixWorld);
       if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) continue;
       fullBox.expandByPoint(v);
-      if (!isFxOnly) solidBox.expandByPoint(v);
+      if (!isFxOnly) {
+        solidBox.expandByPoint(v);
+        if (hasOpaque) opaqueBox.expandByPoint(v);
+        const pt = [v.x, v.y, v.z];
+        solidPts.push(pt);
+        if (node.isSkinnedMesh) skinnedPts.push(pt);
+      }
     }
   });
 
-  if (!solidBox.isEmpty()) return solidBox;
-  if (!fullBox.isEmpty()) return fullBox;
-  return new THREE.Box3().setFromObject(root);
+  const box = !solidBox.isEmpty()
+    ? solidBox
+    : (!fullBox.isEmpty() ? fullBox : new THREE.Box3().setFromObject(root));
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  const height = Math.max(size.y, 0.001);
+
+  // Prefer opaque lowest Y when an alpha-cutout cloak/fringe hangs slightly below solid boots (<= 5% height)
+  let groundY = Number.isFinite(box.min.y) ? box.min.y : 0;
+  if (!opaqueBox.isEmpty() && Number.isFinite(opaqueBox.min.y)) {
+    const oDiff = opaqueBox.min.y - groundY;
+    if (oDiff > 0 && oDiff <= height * 0.05) {
+      groundY = opaqueBox.min.y;
+    }
+  }
+
+  // Compute horizontal stance center so outstretched weapons (Frostmourne, staves) or sweeping wings
+  // never shove a character's boots off the center of the turntable.
+  let stanceX = center.x;
+  let stanceZ = center.z;
+  const stancePool = skinnedPts.length >= 40 ? skinnedPts : null;
+  if (stancePool) {
+    let sMinY = Infinity;
+    let sMaxY = -Infinity;
+    const sXs = [];
+    const sZs = [];
+    for (let i = 0; i < stancePool.length; i++) {
+      const p = stancePool[i];
+      if (p[1] < sMinY) sMinY = p[1];
+      if (p[1] > sMaxY) sMaxY = p[1];
+      sXs.push(p[0]);
+      sZs.push(p[2]);
+    }
+    const sH = Math.max(sMaxY - sMinY, 0.001);
+    const footCut1 = Math.max(groundY, sMinY) + sH * 0.14;
+    let footPts = stancePool.filter(p => p[1] <= footCut1);
+    if (footPts.length < 16) {
+      footPts = stancePool.filter(p => p[1] <= Math.max(groundY, sMinY) + sH * 0.28);
+    }
+    sXs.sort((a, b) => a - b);
+    sZs.sort((a, b) => a - b);
+    const bodyMedX = sortedPercentile(sXs, 0.5);
+    const bodyMedZ = sortedPercentile(sZs, 0.5);
+
+    if (footPts.length >= 8) {
+      const fXs = footPts.map(p => p[0]).sort((a, b) => a - b);
+      const fZs = footPts.map(p => p[2]).sort((a, b) => a - b);
+      const footX = (sortedPercentile(fXs, 0.1) + sortedPercentile(fXs, 0.9)) * 0.5;
+      const footZ = (sortedPercentile(fZs, 0.1) + sortedPercentile(fZs, 0.9)) * 0.5;
+      const maxSpan = Math.max(size.x, size.y, size.z, 0.001);
+      const footToBody = Math.hypot(footX - bodyMedX, footZ - bodyMedZ) / maxSpan;
+      // If lowest vertices are far from body mass (e.g. flying mount's trailing tail feathers), center on body median
+      if (footToBody <= 0.24) {
+        stanceX = footX;
+        stanceZ = footZ;
+      } else {
+        stanceX = bodyMedX;
+        stanceZ = bodyMedZ;
+      }
+    } else {
+      stanceX = bodyMedX;
+      stanceZ = bodyMedZ;
+    }
+  }
+
+  return { box, groundY, stanceX, stanceZ };
+}
+
+function computeSkinnedBounds(root, THREE) {
+  return computeModelPlacement(root, THREE).box;
+}
+
+/**
+ * Measures tight camera-plane bounds of a frozen posed model for a specific
+ * (yawRad, pitchRad, focus) Borderlands splash composition.
+ * Evaluates actual skinned mesh vertices in world space so raised arms, wings,
+ * staves, and leaning bodies never clip off-screen.
+ */
+function measurePosedSplashBounds(root, THREE, yawRad, pitchRad, focus = 'full-action') {
+  root.updateMatrixWorld(true);
+  const fullPlacement = computeModelPlacement(root, THREE);
+  const fullBox = fullPlacement.box;
+  const fullSize = new THREE.Vector3();
+  fullBox.getSize(fullSize);
+  const totalH = Math.max(fullSize.y, 0.001);
+
+  let sliceMinY = fullBox.min.y;
+  if (focus === 'portrait') {
+    sliceMinY = fullBox.min.y + totalH * 0.42;
+  } else if (focus === 'hero-upper') {
+    sliceMinY = fullBox.min.y + totalH * 0.24;
+  } else if (focus === 'colossal') {
+    sliceMinY = fullBox.min.y + totalH * 0.06;
+  }
+
+  // Camera basis vectors for the candidate orbit (yaw, pitch)
+  const cosP = Math.cos(pitchRad);
+  const sinP = Math.sin(pitchRad);
+  const sinY = Math.sin(yawRad);
+  const cosY = Math.cos(yawRad);
+  // Vector from target toward camera
+  const toCam = new THREE.Vector3(sinY * cosP, sinP, cosY * cosP).normalize();
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const camRight = new THREE.Vector3().crossVectors(worldUp, toCam);
+  if (camRight.lengthSq() < 1e-6) camRight.set(1, 0, 0);
+  else camRight.normalize();
+  const camUp = new THREE.Vector3().crossVectors(toCam, camRight).normalize();
+
+  let minR = Infinity;
+  let maxR = -Infinity;
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minD = Infinity;
+  let maxD = -Infinity;
+  let countPts = 0;
+
+  const v = new THREE.Vector3();
+  const accumulate = (pt) => {
+    const r = pt.dot(camRight);
+    const u = pt.dot(camUp);
+    const d = pt.dot(toCam);
+    if (r < minR) minR = r;
+    if (r > maxR) maxR = r;
+    if (u < minU) minU = u;
+    if (u > maxU) maxU = u;
+    if (d < minD) minD = d;
+    if (d > maxD) maxD = d;
+    countPts++;
+  };
+
+  root.traverse(node => {
+    if (!node.isMesh || !node.visible || node.userData?._isOutline) return;
+    const geom = node.geometry;
+    const pos = geom?.attributes?.position;
+    if (!pos || pos.count === 0) return;
+
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    const isFxOnly = mats.length > 0 && mats.every(m =>
+      !m
+      || m.userData?.m2Blend === 'add'
+      || node.userData?.m2Blend === 'add'
+      || (m.transparent && m.depthWrite === false),
+    );
+    if (isFxOnly) return;
+
+    if (node.isSkinnedMesh && node.skeleton) {
+      node.skeleton.update();
+    }
+    const useSkinned = Boolean(node.isSkinnedMesh && typeof node.getVertexPosition === 'function');
+    const idx = geom.index;
+    const count = idx && idx.count > 0 ? idx.count : pos.count;
+    const stride = Math.max(1, Math.floor(count / 1800));
+
+    for (let i = 0; i < count; i += stride) {
+      const vi = idx && idx.count > 0 ? idx.getX(i) : i;
+      if (useSkinned) node.getVertexPosition(vi, v);
+      else v.fromBufferAttribute(pos, vi);
+      v.applyMatrix4(node.matrixWorld);
+      if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) continue;
+      if (v.y < sliceMinY) continue;
+      accumulate(v);
+    }
+  });
+
+  // Fallback to full AABB corners if slice had too few vertices
+  if (countPts < 12) {
+    const xs = [fullBox.min.x, fullBox.max.x];
+    const ys = [Math.max(fullBox.min.y, sliceMinY), fullBox.max.y];
+    const zs = [fullBox.min.z, fullBox.max.z];
+    for (const x of xs) {
+      for (const y of ys) {
+        for (const z of zs) {
+          accumulate(v.set(x, y, z));
+        }
+      }
+    }
+  }
+
+  return {
+    fullBox,
+    fullSize,
+    camRight,
+    camUp,
+    toCam,
+    minR,
+    maxR,
+    minU,
+    maxU,
+    minD,
+    maxD,
+    spanR: Math.max(0.15, maxR - minR),
+    spanU: Math.max(0.15, maxU - minU),
+    spanD: Math.max(0.1, maxD - minD),
+  };
+}
+
+/**
+ * Projects all solid skinned mesh vertices through the live camera to report
+ * exact normalized screen bounds ([0..1] in X and Y, where 0=left/top, 1=right/bottom)
+ * and head/edge clipping metrics for automated visual auditing.
+ */
+function projectModelScreenBounds(root, camera, THREE) {
+  if (!root || !camera) return null;
+  root.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let clippedTop = 0;
+  let clippedBottom = 0;
+  let clippedLeft = 0;
+  let clippedRight = 0;
+  let total = 0;
+  let upperMinY = Infinity;
+
+  const fullBox = computeModelPlacement(root, THREE).box;
+  const upperCutY = fullBox.min.y + (fullBox.max.y - fullBox.min.y) * 0.72;
+
+  root.traverse(node => {
+    if (!node.isMesh || !node.visible || node.userData?._isOutline) return;
+    const geom = node.geometry;
+    const pos = geom?.attributes?.position;
+    if (!pos || pos.count === 0) return;
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    const isFxOnly = mats.length > 0 && mats.every(m =>
+      !m || m.userData?.m2Blend === 'add' || node.userData?.m2Blend === 'add'
+      || (m.transparent && m.depthWrite === false),
+    );
+    if (isFxOnly) return;
+
+    if (node.isSkinnedMesh && node.skeleton) node.skeleton.update();
+    const useSkinned = Boolean(node.isSkinnedMesh && typeof node.getVertexPosition === 'function');
+    const idx = geom.index;
+    const count = idx && idx.count > 0 ? idx.count : pos.count;
+    const stride = Math.max(1, Math.floor(count / 1200));
+
+    for (let i = 0; i < count; i += stride) {
+      const vi = idx && idx.count > 0 ? idx.getX(i) : i;
+      if (useSkinned) node.getVertexPosition(vi, v);
+      else v.fromBufferAttribute(pos, vi);
+      v.applyMatrix4(node.matrixWorld);
+      const isUpper = v.y >= upperCutY;
+      v.project(camera);
+      if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || v.z > 1) continue;
+      const sx = (v.x + 1) * 0.5;
+      const sy = (1 - v.y) * 0.5;
+      if (sx < minX) minX = sx;
+      if (sx > maxX) maxX = sx;
+      if (sy < minY) minY = sy;
+      if (sy > maxY) maxY = sy;
+      if (isUpper && sy < upperMinY) upperMinY = sy;
+      if (sy < 0.04) clippedTop++;
+      if (sy > 0.98) clippedBottom++;
+      if (sx < 0.02) clippedLeft++;
+      if (sx > 0.98) clippedRight++;
+      total++;
+    }
+  });
+
+  if (!total) return null;
+  return {
+    minX: Number(minX.toFixed(3)),
+    maxX: Number(maxX.toFixed(3)),
+    minY: Number(minY.toFixed(3)),
+    maxY: Number(maxY.toFixed(3)),
+    upperMinY: Number((Number.isFinite(upperMinY) ? upperMinY : minY).toFixed(3)),
+    widthFrac: Number((Math.min(1, maxX) - Math.max(0, minX)).toFixed(3)),
+    heightFrac: Number((Math.min(1, maxY) - Math.max(0, minY)).toFixed(3)),
+    centerX: Number(((minX + maxX) * 0.5).toFixed(3)),
+    clippedTopFrac: Number((clippedTop / total).toFixed(4)),
+    clippedLeftFrac: Number((clippedLeft / total).toFixed(4)),
+    clippedRightFrac: Number((clippedRight / total).toFixed(4)),
+    clippedBottomFrac: Number((clippedBottom / total).toFixed(4)),
+    totalSampled: total,
+  };
 }
 
 // Procedural 3D frustum/bevel cylinder side-wall using exported BufferGeometry (zero extra bundle weight).
@@ -2693,28 +3014,131 @@ function createSanctuaryPedestal(THREE, initialColor = 0xefc98e) {
   return { group, setAccentColor, update, dispose };
 }
 
-function applyRimShader(mat, THREE, rimHex) {
+async function resolveM2Tex2Materials(gltf, model, THREE) {
+  if (!gltf?.parser || !model) return;
+  const texIndices = new Set();
+  const matsWithTex2 = [];
+  model.traverse(node => {
+    if (!node.isMesh) return;
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const mat of mats) {
+      const m2Tex2 = mat?.userData?.m2Tex2;
+      if (m2Tex2 && Number.isInteger(m2Tex2.index) && m2Tex2.index >= 0) {
+        texIndices.add(m2Tex2.index);
+        matsWithTex2.push(mat);
+      }
+    }
+  });
+  if (!texIndices.size) return;
+  const texByIdx = new Map();
+  await Promise.all([...texIndices].map(async idx => {
+    try {
+      const tex = await gltf.parser.getDependency('texture', idx);
+      if (tex) {
+        if ('colorSpace' in tex && THREE.SRGBColorSpace) {
+          tex.colorSpace = THREE.SRGBColorSpace;
+        }
+        tex.needsUpdate = true;
+        texByIdx.set(idx, tex);
+      }
+    } catch {
+      // Non-fatal: fall back to base texture if secondary texture fails to decode
+    }
+  }));
+  for (const mat of matsWithTex2) {
+    const tex = texByIdx.get(mat.userData.m2Tex2.index);
+    if (tex) {
+      mat.userData._m2Tex2Map = tex;
+    }
+  }
+}
+
+function applyRimShader(mat, THREE, rimHex, { includeRim = true } = {}) {
   if (!mat || mat.userData._wowRimInjected || !(mat instanceof THREE.MeshStandardMaterial)) return;
+  const m2Tex2Info = mat.userData?.m2Tex2;
+  const m2Tex2Map = mat.userData?._m2Tex2Map || null;
+  const hasTex2 = Boolean(m2Tex2Info && m2Tex2Map);
+  if (!includeRim && !hasTex2) return;
+
   mat.userData._wowRimInjected = true;
   const uniforms = {
     uRimStrength: { value: 0.0 },
     uRimColor: { value: new THREE.Color(rimHex || 0xf5c14a) },
     uCelStrength: { value: 0.0 },
   };
-  mat.userData._wowRimUniforms = uniforms;
+  if (includeRim) {
+    mat.userData._wowRimUniforms = uniforms;
+  }
+  const tex2Coord = hasTex2 && m2Tex2Info.texCoord === 1 ? 1 : 0;
+  const tex2Scale = hasTex2 ? (Number(m2Tex2Info.scale) || 1.0) : 1.0;
+  const tex2Alpha = hasTex2 && m2Tex2Info.alpha === false ? 0.0 : 1.0;
+  const cacheTag = `wow_${includeRim ? 'rim' : 'norim'}_${hasTex2 ? `t2uv${tex2Coord}` : 'not2'}`;
+  mat.customProgramCacheKey = () => cacheTag;
+
   mat.onBeforeCompile = shader => {
-    shader.uniforms.uRimStrength = uniforms.uRimStrength;
-    shader.uniforms.uRimColor = uniforms.uRimColor;
-    shader.uniforms.uCelStrength = uniforms.uCelStrength;
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform float uRimStrength;
-        uniform vec3 uRimColor;
-        uniform float uCelStrength;`,
-      )
-      .replace(
+    if (includeRim) {
+      shader.uniforms.uRimStrength = uniforms.uRimStrength;
+      shader.uniforms.uRimColor = uniforms.uRimColor;
+      shader.uniforms.uCelStrength = uniforms.uCelStrength;
+    }
+    if (hasTex2) {
+      shader.uniforms.uM2Tex2 = { value: m2Tex2Map };
+      shader.uniforms.uM2Tex2Scale = { value: tex2Scale };
+      shader.uniforms.uM2Tex2Alpha = { value: tex2Alpha };
+      const uv1Decl = tex2Coord === 1
+        ? '#ifndef USE_UV1\n  attribute vec2 uv1;\n#endif\n'
+        : '';
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>\n${uv1Decl}varying vec2 vM2Uv2;`,
+        )
+        .replace(
+          '#include <uv_vertex>',
+          `#include <uv_vertex>\nvM2Uv2 = ${tex2Coord === 1 ? 'uv1' : 'uv'};`,
+        );
+    }
+
+    let frag = shader.fragmentShader;
+    const commonDecls = [];
+    if (includeRim) {
+      commonDecls.push(
+        'uniform float uRimStrength;',
+        'uniform vec3 uRimColor;',
+        'uniform float uCelStrength;',
+      );
+    }
+    if (hasTex2) {
+      commonDecls.push(
+        'uniform sampler2D uM2Tex2;',
+        'uniform float uM2Tex2Scale;',
+        'uniform float uM2Tex2Alpha;',
+        'varying vec2 vM2Uv2;',
+      );
+    }
+    frag = frag.replace('#include <common>', `#include <common>\n${commonDecls.join('\n')}`);
+
+    if (hasTex2) {
+      frag = frag
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          vec4 m2T2Sample = texture2D(uM2Tex2, vM2Uv2);
+          vec3 m2T2Rgb = min(m2T2Sample.rgb * uM2Tex2Scale, vec3(1.5));
+          diffuseColor.rgb *= m2T2Rgb;
+          if (uM2Tex2Alpha > 0.5) {
+            diffuseColor.a *= clamp(m2T2Sample.a * uM2Tex2Scale, 0.0, 1.0);
+          }`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          totalEmissiveRadiance *= m2T2Rgb;`,
+        );
+    }
+
+    if (includeRim) {
+      frag = frag.replace(
         '#include <dithering_fragment>',
         `if (uCelStrength > 0.01) {
           float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -2730,6 +3154,8 @@ function applyRimShader(mat, THREE, rimHex) {
         }
         #include <dithering_fragment>`,
       );
+    }
+    shader.fragmentShader = frag;
   };
   mat.needsUpdate = true;
 }
@@ -2797,8 +3223,15 @@ export async function createBoss3DStage(container, options = {}) {
   controls.autoRotate = Boolean(options.turntable) && !reducedMotion;
   controls.autoRotateSpeed = 1.35;
 
+  function normalizeLightingKey(key) {
+    const clean = String(key || '').trim().toLowerCase();
+    if (clean === 'off' || clean === 'none' || clean === 'neutral') return 'neutral';
+    return LIGHTING_PRESETS[clean] ? clean : null;
+  }
+
   // Neutral studio lighting rig (defaults to Azeroth Gold neutral white key)
-  const initialPreset = LIGHTING_PRESETS[options.lighting] || LIGHTING_PRESETS.gold;
+  const initialLightingKey = normalizeLightingKey(options.lighting) || 'gold';
+  const initialPreset = LIGHTING_PRESETS[initialLightingKey] || LIGHTING_PRESETS.gold;
   const ambient = new THREE.AmbientLight(initialPreset.ambient, initialPreset.ambientIntensity);
   const hemi = new THREE.HemisphereLight(initialPreset.hemiSky, initialPreset.hemiGround, initialPreset.hemiIntensity);
   const keyLight = new THREE.DirectionalLight(initialPreset.keyColor, initialPreset.keyIntensity);
@@ -2841,6 +3274,9 @@ export async function createBoss3DStage(container, options = {}) {
     initialAccentColor: initialPreset.pedestalColor,
     enableUplight: true,
   });
+  if (initialLightingKey === 'neutral') {
+    pedestal.setUplightEnabled(false);
+  }
   const pedestalGroup = pedestal.group;
   let pedestalEnabled = options.pedestal !== false;
   pedestalGroup.visible = pedestalEnabled && plinthMode !== 'none' && (!options.transparent || plinthAllowedInTransparent);
@@ -2860,9 +3296,11 @@ export async function createBoss3DStage(container, options = {}) {
   let paused = false;
   let timeScale = 1;
   let styleMode = options.styleMode || 'classic'; // 'classic' | 'comic' | 'wireframe'
-  let lightingKey = options.lighting || 'gold';
+  let lightingKey = initialLightingKey;
+  let lastColoredLighting = initialLightingKey !== 'neutral' ? initialLightingKey : 'gold';
   let activeBackdropTheme = null;
-  let userExplicitLighting = false;
+  let userExplicitLighting = initialLightingKey === 'neutral';
+  let userExplicitNeutral = initialLightingKey === 'neutral';
   let transparentMode = Boolean(options.transparent);
   let particlesEnabled = options.particles !== false;
   let particleSystem = null;
@@ -2885,11 +3323,21 @@ export async function createBoss3DStage(container, options = {}) {
   let compareBaseMaterials = [];
 
   function renderFrame() {
+    let appliedRoll = 0;
+    if (Math.abs(currentSplashRoll) > 0.0004) {
+      appliedRoll = currentSplashRoll;
+      camera.rotateZ(appliedRoll);
+      camera.updateMatrixWorld(true);
+    }
     if (bloomRenderer) {
       bloomRenderer.setEnabled(styleMode !== 'wireframe');
       bloomRenderer.render(scene, camera);
     } else {
       renderer.render(scene, camera);
+    }
+    if (appliedRoll !== 0) {
+      camera.rotateZ(-appliedRoll);
+      camera.updateMatrixWorld(true);
     }
   }
   let compareLoadToken = 0;
@@ -2925,6 +3373,11 @@ export async function createBoss3DStage(container, options = {}) {
   let splashReturnTurntable = controls.autoRotate;
   let splashEndCallback = null;
   let splashInteractCleanup = null;
+  let splashRollTarget = 0;
+  let currentSplashRoll = 0;
+  let splashUserMoved = false;
+  let splashPoseOverride = null;
+  let activeSplashFraming = null;
   let styleTween = null;
   let currentComicFactor = styleMode === 'comic' ? 1 : 0;
   let currentRimStrength = styleMode === 'comic' ? 0.42 : (styleMode === 'wireframe' ? 0.0 : 0.12);
@@ -2948,6 +3401,7 @@ export async function createBoss3DStage(container, options = {}) {
       timeScale,
       styleMode,
       lighting: lightingKey,
+      colorLighting: lightingKey !== 'neutral',
       transparent: transparentMode,
       turntable: controls.autoRotate,
       particlesEnabled,
@@ -2978,7 +3432,8 @@ export async function createBoss3DStage(container, options = {}) {
 
   function computeCombinedLightTargets({ snap = false } = {}) {
     const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
-    const theme = activeBackdropTheme && !activeBackdropTheme.isTransparent ? activeBackdropTheme : null;
+    const isNeutral = lightingKey === 'neutral' || Boolean(preset.neutral);
+    const theme = !isNeutral && activeBackdropTheme && !activeBackdropTheme.isTransparent ? activeBackdropTheme : null;
 
     const targetAmbient = new THREE.Color(preset.ambient);
     const targetHemiSky = new THREE.Color(preset.hemiSky);
@@ -3022,6 +3477,10 @@ export async function createBoss3DStage(container, options = {}) {
     fillLight.intensity = preset.fillIntensity;
     rimLight.intensity = preset.rimIntensity;
 
+    // Disable colored plinth bounce uplight when colour lighting is turned off
+    pedestal.setUplightEnabled(!isNeutral);
+    comparePedestal?.setUplightEnabled(false);
+
     lightTargets.ambient.copy(targetAmbient);
     lightTargets.hemiSky.copy(targetHemiSky);
     lightTargets.key.copy(targetKey);
@@ -3041,15 +3500,18 @@ export async function createBoss3DStage(container, options = {}) {
       lightTargets.lerping = true;
     }
 
+    const effectiveRimStrength = isNeutral ? (styleMode === 'comic' ? currentRimStrength * 0.45 : 0) : currentRimStrength;
     const rimHex = targetRim.getHex();
     for (const mat of rimMaterials) {
       if (mat.userData._wowRimUniforms) {
         mat.userData._wowRimUniforms.uRimColor.value.copy(targetRim);
+        mat.userData._wowRimUniforms.uRimStrength.value = effectiveRimStrength;
       }
     }
     for (const mat of compareRimMaterials) {
       if (mat.userData._wowRimUniforms) {
         mat.userData._wowRimUniforms.uRimColor.value.copy(targetRim);
+        mat.userData._wowRimUniforms.uRimStrength.value = effectiveRimStrength;
       }
     }
     particleSystem?.setAuraColor(rimHex, preset.fillColor);
@@ -3057,12 +3519,29 @@ export async function createBoss3DStage(container, options = {}) {
   }
 
   function applyLighting(key, { fromModelLoad = false } = {}) {
-    lightingKey = LIGHTING_PRESETS[key] ? key : 'gold';
+    const resolved = normalizeLightingKey(key) || 'gold';
+    lightingKey = resolved;
+    if (resolved !== 'neutral') {
+      lastColoredLighting = resolved;
+    }
     if (!fromModelLoad) {
       userExplicitLighting = true;
+      userExplicitNeutral = resolved === 'neutral';
     }
     computeCombinedLightTargets({ snap: fromModelLoad });
     emitState();
+  }
+
+  function setColorLighting(enabled) {
+    if (enabled) {
+      applyLighting(lastColoredLighting || 'gold');
+    } else {
+      applyLighting('neutral');
+    }
+  }
+
+  function toggleColorLighting() {
+    setColorLighting(lightingKey === 'neutral');
   }
 
   function setBackdropTheme(backdrop, { snap = false } = {}) {
@@ -3078,7 +3557,7 @@ export async function createBoss3DStage(container, options = {}) {
       outline.visible = showOutline;
       const mat = outline.material;
       if (mat?.uniforms?.uThickness) {
-        const base = mat.userData?._baseThickness ?? 0.018;
+        const base = mat.userData?._baseThickness ?? 0.012;
         mat.uniforms.uThickness.value = base * currentComicFactor;
       }
     }
@@ -3086,21 +3565,23 @@ export async function createBoss3DStage(container, options = {}) {
       outline.visible = showOutline;
       const mat = outline.material;
       if (mat?.uniforms?.uThickness) {
-        const base = mat.userData?._baseThickness ?? 0.018;
+        const base = mat.userData?._baseThickness ?? 0.012;
         mat.uniforms.uThickness.value = base * currentComicFactor;
       }
     }
+    const isNeutralLight = lightingKey === 'neutral';
+    const effectiveRimStrength = isNeutralLight ? (styleMode === 'comic' ? currentRimStrength * 0.45 : 0) : currentRimStrength;
     for (const mat of rimMaterials) {
       const u = mat.userData._wowRimUniforms;
       if (u) {
-        u.uRimStrength.value = currentRimStrength;
+        u.uRimStrength.value = effectiveRimStrength;
         u.uCelStrength.value = currentComicFactor;
       }
     }
     for (const mat of compareRimMaterials) {
       const u = mat.userData._wowRimUniforms;
       if (u) {
-        u.uRimStrength.value = currentRimStrength;
+        u.uRimStrength.value = effectiveRimStrength;
         u.uCelStrength.value = currentComicFactor;
       }
     }
@@ -3150,7 +3631,7 @@ export async function createBoss3DStage(container, options = {}) {
 
   function syncPedestalVisibility() {
     const effMode = getEffectivePlinthMode();
-    const show = pedestalEnabled && effMode !== 'none' && (!transparentMode || plinthAllowedInTransparent);
+    const show = pedestalEnabled && effMode !== 'none' && !splashActive && (!transparentMode || plinthAllowedInTransparent);
     pedestalGroup.visible = show;
     if (comparePedestal) {
       comparePedestal.group.visible = show && Boolean(compareGroup);
@@ -3346,9 +3827,9 @@ export async function createBoss3DStage(container, options = {}) {
   function regroundActivePose() {
     if (!rootGroup) return;
     rootGroup.position.y = 0;
-    const box = computeSkinnedBounds(rootGroup, THREE);
-    if (Number.isFinite(box.min.y) && Math.abs(box.min.y) > 0.14) {
-      rootGroup.position.y = -box.min.y;
+    const { groundY } = computeModelPlacement(rootGroup, THREE);
+    if (Number.isFinite(groundY) && Math.abs(groundY) > 0.025) {
+      rootGroup.position.y = -groundY;
       rootGroup.updateMatrixWorld(true);
     }
   }
@@ -3452,6 +3933,10 @@ export async function createBoss3DStage(container, options = {}) {
 
   function cancelCameraTween() {
     cameraTween = null;
+    if (splashActive) {
+      splashUserMoved = true;
+      splashRollTarget = 0;
+    }
   }
 
   canvas.addEventListener('pointerdown', cancelCameraTween, { passive: true });
@@ -3682,11 +4167,132 @@ export async function createBoss3DStage(container, options = {}) {
     }
   }
 
+  function computeSplashCameraShot(framing) {
+    const yawRad = framing.yawRad;
+    const pitchRad = framing.pitchRad;
+    const focus = framing.focus || 'full-action';
+    const zoom = clamp(Number(framing.zoom) || 1.0, 0.65, 1.55);
+    const yBias = clamp(Number(framing.yBias) || 0, -0.35, 0.35);
+    const aspect = Math.max(0.45, camera.aspect || 1.6);
+    const isPortrait = aspect < 1.12;
+    const fovDeg = focus === 'portrait' ? 30 : (focus === 'hero-upper' ? 33 : 35);
+    const tanHalfV = Math.tan((fovDeg * Math.PI) / 360);
+    const tanHalfH = tanHalfV * aspect;
+
+    const m = measurePosedSplashBounds(rootGroup, THREE, yawRad, pitchRad, focus);
+    const midR = (m.minR + m.maxR) * 0.5;
+    const midU = (m.minU + m.maxU) * 0.5;
+    const midD = (m.minD + m.maxD) * 0.5;
+    const frontHalfD = Math.max(0.05, m.maxD - midD);
+
+    // Safe viewport fill targets (accounting for top/bottom jagged Borderlands ink bars)
+    const isUpperCrop = focus === 'hero-upper' || focus === 'portrait';
+    const safeHFrac = isPortrait ? 0.80 : (focus === 'wide-profile' ? 0.56 : 0.49);
+    const safeVFrac = isPortrait ? 0.54 : (isUpperCrop ? 0.80 : 0.74);
+
+    const halfR = m.spanR * 0.5;
+    const halfU = m.spanU * 0.5;
+    const distH = (halfR / (safeHFrac * tanHalfH)) + frontHalfD * 0.65;
+    const distV = (halfU / (safeVFrac * tanHalfV)) + frontHalfD * 0.65;
+    const baseDist = Math.max(0.75, Math.max(distH, distV));
+    const dist = Math.max(0.62, baseDist / zoom);
+
+    // Compute lateral screen-space offset so character stands heroically on its side
+    // while leaving huge unobstructed negative space for the Borderlands 3D title card!
+    let targetShiftR = 0;
+    let targetShiftU = 0;
+    const effDist = Math.max(0.4, dist - frontHalfD * 0.45);
+    const visHalfH = effDist * tanHalfH;
+    const visHalfV = effDist * tanHalfV;
+
+    if (!isPortrait) {
+      const desiredNdcX = aspect >= 1.45 ? 0.34 : 0.27;
+      const subjHalfNdcX = halfR / Math.max(0.05, visHalfH);
+      const maxSafeOffset = Math.max(0.08, 0.91 - subjHalfNdcX);
+      const clampedNdcX = Math.min(desiredNdcX, maxSafeOffset);
+      // Shifting target LEFT (-camRight) moves subject RIGHT (+ndcX) on screen
+      const sideSign = framing.side === 'right' ? -1 : 1;
+      targetShiftR = sideSign * clampedNdcX * visHalfH;
+
+      // Vertical headroom & upper-crop positioning
+      const baseVerticalNdc = isUpperCrop ? -0.04 : 0.0;
+      targetShiftU = (-baseVerticalNdc - yBias * 0.45) * visHalfV;
+
+      // Guarantee top of head/horns/raised weapon NEVER clips behind the top jagged ink bar (NDC y <= 0.82)
+      const topLimitNdc = 0.80;
+      const topOffsetU = m.maxU - (midU + targetShiftU);
+      const topNdc = topOffsetU / Math.max(0.05, visHalfV);
+      if (topNdc > topLimitNdc) {
+        targetShiftU += (topNdc - topLimitNdc) * visHalfV;
+      }
+      // For full-action / wide-profile / colossal, also keep bottom above the bottom ink bar
+      if (!isUpperCrop) {
+        const botLimitNdc = -0.82;
+        const botOffsetU = m.minU - (midU + targetShiftU);
+        const botNdc = botOffsetU / Math.max(0.05, visHalfV);
+        if (botNdc < botLimitNdc) {
+          const slackTop = (topLimitNdc - (m.maxU - (midU + targetShiftU)) / Math.max(0.05, visHalfV)) * visHalfV;
+          const needed = (botLimitNdc - botNdc) * visHalfV;
+          targetShiftU -= Math.min(Math.max(0, slackTop), needed);
+        }
+      }
+    } else {
+      // Mobile / portrait composition: character centered in upper ~62%, title below
+      targetShiftR = 0;
+      targetShiftU = -0.17 * visHalfV - yBias * 0.25 * visHalfV;
+      const topLimitNdc = 0.82;
+      const topNdc = (m.maxU - (midU + targetShiftU)) / Math.max(0.05, visHalfV);
+      if (topNdc > topLimitNdc) {
+        targetShiftU += (topNdc - topLimitNdc) * visHalfV;
+      }
+    }
+
+    // Reconstruct world-space target & camera position from camera basis coordinates
+    const target = new THREE.Vector3()
+      .addScaledVector(m.camRight, midR + targetShiftR)
+      .addScaledVector(m.camUp, midU + targetShiftU)
+      .addScaledVector(m.toCam, midD);
+
+    const pos = target.clone().addScaledVector(m.toCam, dist);
+    return { pos, target, fov: fovDeg, dist, bounds: m };
+  }
+
+  function applySplashRimTint(enable) {
+    if (!rimMaterials.length) return;
+    if (enable && currentEntry) {
+      const themeId = resolveSplashThemeId(currentEntry, currentEntry);
+      const theme = SPLASH_THEMES[themeId];
+      if (theme?.rimHex != null) {
+        tmpColor.setHex(theme.rimHex);
+        for (const mat of rimMaterials) {
+          const u = mat.userData?._rimUniforms;
+          if (u?.uRimColor) u.uRimColor.value.copy(tmpColor);
+        }
+        return;
+      }
+    }
+    const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
+    tmpColor.setHex(preset.rimColor);
+    for (const mat of rimMaterials) {
+      const u = mat.userData?._rimUniforms;
+      if (u?.uRimColor) u.uRimColor.value.copy(tmpColor);
+    }
+  }
+
   function exitSplash({ animate = true, animateCamera = true } = {}) {
     clearSplashPending();
     if (disposed || !splashActive) return;
     splashActive = false;
     splashAutoIntro = false;
+    splashUserMoved = false;
+    splashRollTarget = 0;
+    activeSplashFraming = null;
+    if (!animate || reducedMotion) {
+      currentSplashRoll = 0;
+    }
+
+    syncPedestalVisibility();
+    applySplashRimTint(false);
 
     const targetStyle = ['classic', 'comic', 'wireframe'].includes(splashReturnStyle)
       ? splashReturnStyle
@@ -3715,9 +4321,10 @@ export async function createBoss3DStage(container, options = {}) {
 
   function enterSplash({
     autoExit = false,
-    holdMs = 1650,
+    holdMs = 1850,
     returnStyle,
     animateEnter = true,
+    framingOverride = null,
     onSplashStart,
     onSplashEnd,
   } = {}) {
@@ -3736,30 +4343,70 @@ export async function createBoss3DStage(container, options = {}) {
 
     splashActive = true;
     splashAutoIntro = Boolean(autoExit);
+    splashUserMoved = false;
     if (typeof onSplashEnd === 'function') {
       splashEndCallback = onSplashEnd;
     }
 
-    applyStyleMode('comic', { animate: animateEnter, duration: 0.44, fromSplash: true });
+    syncPedestalVisibility();
+    applyStyleMode('comic', { animate: animateEnter, duration: 0.36, fromSplash: true });
+    applySplashRimTint(true);
     controls.autoRotate = false;
 
-    // Dramatic low-angle Borderlands hero shot honoring curated cameraYaw, cameraPitch, and zoomScale
-    const heroYaw = defaultYaw + 0.14;
-    const heroPitch = clamp(defaultPitch - 0.11, -0.35, 0.65);
-    const heroDist = defaultDist * 1.04;
-    const heroPos = computeCameraPosition(heroYaw, heroPitch, heroDist, new THREE.Vector3());
-    heroPos.y = Math.max(0.45, heroPos.y);
-    animateCameraTo(heroPos, defaultTarget, 34, { animate: animateEnter, duration: 0.52 });
+    const baseFraming = resolveSplashFraming(currentEntry || {});
+    const ov = framingOverride || splashPoseOverride || null;
+    const framing = ov ? {
+      ...baseFraming,
+      ...ov,
+      yawRad: typeof ov.yaw === 'number' ? (ov.yaw * Math.PI) / 180 : baseFraming.yawRad,
+      pitchRad: typeof ov.pitch === 'number' ? (ov.pitch * Math.PI) / 180 : baseFraming.pitchRad,
+      rollRad: typeof ov.roll === 'number' ? (ov.roll * Math.PI) / 180 : baseFraming.rollRad,
+    } : baseFraming;
+    activeSplashFraming = framing;
 
-    const splashClip = currentEntry?.splashClip
-      ? pickPreferredClip(clips, [currentEntry.splashClip.toLowerCase(), 'roar', 'attack', 'cast', 'stand'])
-      : pickPreferredClip(clips, ['roar', 'battleroar', 'attack', 'cast', 'ready', 'stand']);
+    // Step 1: Freeze the exact curated splash pose FIRST so skinned bounds match the posed silhouette!
+    const preferredClipNames = [
+      framing.clip ? String(framing.clip).toLowerCase() : null,
+      currentEntry?.splashClip ? String(currentEntry.splashClip).toLowerCase() : null,
+      'roar', 'battleroar', 'attack', 'cast', 'ready', 'stand',
+    ].filter(Boolean);
+    const splashClip = pickPreferredClip(clips, preferredClipNames);
     if (splashClip) {
-      const targetTime = typeof currentEntry?.splashTime === 'number'
-        ? currentEntry.splashTime
-        : Math.min(splashClip.duration * 0.44, 0.55);
+      const rawTime = typeof framing.time === 'number' && Number.isFinite(framing.time)
+        ? framing.time
+        : Math.min(splashClip.duration * 0.42, 0.52);
+      const targetTime = clamp(rawTime, 0, Math.max(0, splashClip.duration * 0.96));
       playClip(splashClip.name, { fade: 0, freezeAt: targetTime });
     }
+    if (mixer) mixer.update(0);
+    rootGroup.updateMatrixWorld(true);
+
+    // Step 2: Compute frustum-exact Borderlands framing from the ACTUAL frozen posed vertices!
+    const shot = computeSplashCameraShot(framing);
+    splashRollTarget = reducedMotion ? 0 : clamp(framing.rollRad || 0, -0.08, 0.08);
+    if (!animateEnter || reducedMotion) {
+      currentSplashRoll = splashRollTarget;
+    }
+
+    // Cinematic Borderlands punch-in when animated: start slightly wider, slam into hero crop!
+    if (animateEnter && !reducedMotion) {
+      const punchStart = shot.target.clone().addScaledVector(
+        shot.pos.clone().sub(shot.target),
+        1.14,
+      );
+      camera.position.copy(punchStart);
+      controls.target.copy(shot.target);
+      camera.fov = shot.fov + 4;
+      camera.updateProjectionMatrix();
+      controls.update();
+      animateCameraTo(shot.pos, shot.target, shot.fov, { animate: true, duration: 0.44 });
+    } else {
+      animateCameraTo(shot.pos, shot.target, shot.fov, { animate: false, duration: 0 });
+    }
+
+    billboardController?.update(camera);
+    particleSystem?.update(0, camera, activeClipName);
+    renderFrame();
 
     onSplashStart?.();
     emitState();
@@ -3774,8 +4421,40 @@ export async function createBoss3DStage(container, options = {}) {
       splashTimer = setTimeout(() => {
         if (!splashAutoIntro) return;
         exitSplash({ animate: true, animateCamera: true });
-      }, reducedMotion ? 900 : holdMs);
+      }, reducedMotion ? 950 : holdMs);
     }
+  }
+
+  function replaySplash(opts = {}) {
+    if (!rootGroup || disposed) return;
+    enterSplash({
+      autoExit: false,
+      animateEnter: true,
+      ...opts,
+    });
+  }
+
+  function setSplashPoseOverride(override = null, { reframe = true } = {}) {
+    splashPoseOverride = override && typeof override === 'object' ? { ...override } : null;
+    if (splashActive && reframe && rootGroup) {
+      enterSplash({ autoExit: false, animateEnter: false });
+    }
+  }
+
+  function getSplashBoundsReport() {
+    if (!rootGroup) return null;
+    let appliedRoll = 0;
+    if (Math.abs(currentSplashRoll) > 0.0004) {
+      appliedRoll = currentSplashRoll;
+      camera.rotateZ(appliedRoll);
+      camera.updateMatrixWorld(true);
+    }
+    const report = projectModelScreenBounds(rootGroup, camera, THREE);
+    if (appliedRoll !== 0) {
+      camera.rotateZ(-appliedRoll);
+      camera.updateMatrixWorld(true);
+    }
+    return report;
   }
 
   function setSplash(flag, opts = {}) {
@@ -3827,6 +4506,7 @@ export async function createBoss3DStage(container, options = {}) {
         for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
           if (m[key]?.dispose) m[key].dispose();
         }
+        if (m.userData?._m2Tex2Map?.dispose) m.userData._m2Tex2Map.dispose();
         m.dispose?.();
       }
     });
@@ -3896,6 +4576,11 @@ export async function createBoss3DStage(container, options = {}) {
   function clearCurrentModel() {
     clearSplashPending();
     styleTween = null;
+    splashRollTarget = 0;
+    currentSplashRoll = 0;
+    splashUserMoved = false;
+    splashPoseOverride = null;
+    activeSplashFraming = null;
     if (splashActive) {
       splashActive = false;
       splashAutoIntro = false;
@@ -3933,24 +4618,39 @@ export async function createBoss3DStage(container, options = {}) {
     splashAutoExit = true,
     splashReturnStyle: requestedReturnStyle,
     lighting,
+    keepPreviousWhileLoading = false,
     onSplashStart,
     onSplashEnd,
   } = {}) {
     const token = ++loadToken;
-    clearCurrentModel();
-    currentEntry = entry;
+    if (!keepPreviousWhileLoading || !entry?.url) {
+      clearCurrentModel();
+      currentEntry = entry;
+    }
     if (!entry?.url) throw new Error('Missing 3D model URL');
 
     const gltf = await new Promise((resolve, reject) => {
       loader.load(cacheBustedModelUrl(entry), resolve, undefined, reject);
     });
     if (disposed || token !== loadToken) return null;
+    if (keepPreviousWhileLoading) {
+      clearCurrentModel();
+      currentEntry = entry;
+    }
 
-    // Honor curated lighting from explicit option or manifest entry
-    if (lighting && LIGHTING_PRESETS[lighting]) {
-      lightingKey = lighting;
-    } else if (entry.lighting && LIGHTING_PRESETS[entry.lighting]) {
-      lightingKey = entry.lighting;
+    // Honor curated lighting from explicit option or manifest entry (preserving user's colour-lighting-off choice)
+    const explicitLight = normalizeLightingKey(lighting);
+    const entryLight = normalizeLightingKey(entry.lighting);
+    if (entryLight && entryLight !== 'neutral') {
+      lastColoredLighting = entryLight;
+    }
+    if (explicitLight) {
+      lightingKey = explicitLight;
+      if (explicitLight !== 'neutral') lastColoredLighting = explicitLight;
+    } else if (userExplicitNeutral) {
+      lightingKey = 'neutral';
+    } else if (entryLight) {
+      lightingKey = entryLight;
     }
 
     const model = gltf.scene;
@@ -3973,30 +4673,36 @@ export async function createBoss3DStage(container, options = {}) {
       }
     }
 
-    // Normalize true animated bounding box to a clean ~2.15-unit hero height resting squarely on y = 0
-    const rawBox = computeSkinnedBounds(model, THREE);
+    // Normalize true animated bounding box to a clean ~2.15-unit hero height, centered by stance footprint & resting squarely on y = 0
+    const rawPlacement = computeModelPlacement(model, THREE);
+    const rawBox = rawPlacement.box;
     const rawSize = new THREE.Vector3();
-    const rawCenter = new THREE.Vector3();
     rawBox.getSize(rawSize);
-    rawBox.getCenter(rawCenter);
     const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
     const targetSpan = 2.15;
     const normScale = targetSpan / maxDim;
 
     model.scale.setScalar(normScale);
     model.position.set(
-      -rawCenter.x * normScale,
-      -rawBox.min.y * normScale,
-      -rawCenter.z * normScale,
+      -rawPlacement.stanceX * normScale,
+      -rawPlacement.groundY * normScale,
+      -rawPlacement.stanceZ * normScale,
     );
     wrapper.updateMatrixWorld(true);
 
-    let normBox = computeSkinnedBounds(wrapper, THREE);
-    if (Number.isFinite(normBox.min.y) && Math.abs(normBox.min.y) > 0.001) {
-      model.position.y -= normBox.min.y;
+    let normPlacement = computeModelPlacement(wrapper, THREE);
+    if (
+      (Number.isFinite(normPlacement.groundY) && Math.abs(normPlacement.groundY) > 0.001)
+      || (Number.isFinite(normPlacement.stanceX) && Math.abs(normPlacement.stanceX) > 0.005)
+      || (Number.isFinite(normPlacement.stanceZ) && Math.abs(normPlacement.stanceZ) > 0.005)
+    ) {
+      if (Number.isFinite(normPlacement.groundY)) model.position.y -= normPlacement.groundY;
+      if (Number.isFinite(normPlacement.stanceX)) model.position.x -= normPlacement.stanceX;
+      if (Number.isFinite(normPlacement.stanceZ)) model.position.z -= normPlacement.stanceZ;
       wrapper.updateMatrixWorld(true);
-      normBox = computeSkinnedBounds(wrapper, THREE);
+      normPlacement = computeModelPlacement(wrapper, THREE);
     }
+    const normBox = normPlacement.box;
     const normSize = new THREE.Vector3();
     const normCenter = new THREE.Vector3();
     normBox.getSize(normSize);
@@ -4004,11 +4710,14 @@ export async function createBoss3DStage(container, options = {}) {
 
     const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
     const normalBlending = THREE.NormalBlending ?? 1;
-    const outlineThickness = Math.max(0.008, maxDim * 0.0055);
+    // View-space outline thickness in normalized world units (invariant to raw model scale & scaled bone attachments)
+    const outlineThickness = targetSpan * 0.0055;
     const opaqueOutlineMat = createOutlineMaterial(THREE, outlineThickness);
     const alphaOutlineMats = new Map();
     const toAttachOutlines = [];
     let hasAdditiveMaterials = false;
+
+    await resolveM2Tex2Materials(gltf, model, THREE);
 
     model.traverse(node => {
       if (!node.isMesh) return;
@@ -4035,6 +4744,7 @@ export async function createBoss3DStage(container, options = {}) {
           mat.blendDst = THREE.OneFactor;
           mat.blendSrcAlpha = THREE.ZeroFactor;
           mat.blendDstAlpha = THREE.OneFactor;
+          applyRimShader(mat, THREE, preset.rimColor, { includeRim: false });
           mat.needsUpdate = true;
         } else {
           if (mat.userData?.m2Emissive === 'glowMap' && 'emissiveIntensity' in mat) {
@@ -4048,7 +4758,7 @@ export async function createBoss3DStage(container, options = {}) {
           if (isOutlineSkippedMaterial(mat, node, normalBlending)) {
             skipOutline = true;
           } else if (mat.alphaTest > 0) {
-            if (mat.map && node.geometry?.attributes?.uv) {
+            if (mat.map && node.geometry?.attributes?.uv && !mat.userData?.m2Tex2) {
               alphaMaskMat = mat;
             } else {
               skipOutline = true;
@@ -4150,8 +4860,8 @@ export async function createBoss3DStage(container, options = {}) {
       scene.add(particleSystem.points);
     }
 
-    // Frame camera generously based on actual animated normalized bounds + optional curated framing overrides
-    frameCameraForBounds(normSize, normCenter, entry, { animate: false });
+    // Frame camera generously around the centered turntable axis + optional curated framing overrides
+    frameCameraForBounds(normSize, new THREE.Vector3(0, normCenter.y, 0), entry, { animate: false });
 
     // Scale studio plinth to boss footprint & resolve canonical lore-matched Blizzard plinth
     const footRadius = Math.max(0.92, Math.min(1.78, Math.max(normSize.x, normSize.z) * 0.66));
@@ -4163,7 +4873,7 @@ export async function createBoss3DStage(container, options = {}) {
     resolvedAutoPlinth = resolveDefaultPlinth(entry);
     applyActivePlinthConfig();
 
-    userExplicitLighting = false;
+    userExplicitLighting = userExplicitNeutral;
     applyLighting(lightingKey, { fromModelLoad: true });
     applyStyleMode(styleMode, { animate: false });
 
@@ -4245,29 +4955,35 @@ export async function createBoss3DStage(container, options = {}) {
       }
     }
 
-    const rawBox = computeSkinnedBounds(model, THREE);
+    const rawPlacement = computeModelPlacement(model, THREE);
+    const rawBox = rawPlacement.box;
     const rawSize = new THREE.Vector3();
-    const rawCenter = new THREE.Vector3();
     rawBox.getSize(rawSize);
-    rawBox.getCenter(rawCenter);
     const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
     const baseSpan = 2.15;
     const normScale = baseSpan / maxDim;
 
     model.scale.setScalar(normScale);
     model.position.set(
-      -rawCenter.x * normScale,
-      -rawBox.min.y * normScale,
-      -rawCenter.z * normScale,
+      -rawPlacement.stanceX * normScale,
+      -rawPlacement.groundY * normScale,
+      -rawPlacement.stanceZ * normScale,
     );
     wrapper.updateMatrixWorld(true);
 
-    let normBox = computeSkinnedBounds(wrapper, THREE);
-    if (Number.isFinite(normBox.min.y) && Math.abs(normBox.min.y) > 0.001) {
-      model.position.y -= normBox.min.y;
+    let normPlacement = computeModelPlacement(wrapper, THREE);
+    if (
+      (Number.isFinite(normPlacement.groundY) && Math.abs(normPlacement.groundY) > 0.001)
+      || (Number.isFinite(normPlacement.stanceX) && Math.abs(normPlacement.stanceX) > 0.005)
+      || (Number.isFinite(normPlacement.stanceZ) && Math.abs(normPlacement.stanceZ) > 0.005)
+    ) {
+      if (Number.isFinite(normPlacement.groundY)) model.position.y -= normPlacement.groundY;
+      if (Number.isFinite(normPlacement.stanceX)) model.position.x -= normPlacement.stanceX;
+      if (Number.isFinite(normPlacement.stanceZ)) model.position.z -= normPlacement.stanceZ;
       wrapper.updateMatrixWorld(true);
-      normBox = computeSkinnedBounds(wrapper, THREE);
+      normPlacement = computeModelPlacement(wrapper, THREE);
     }
+    const normBox = normPlacement.box;
     const normSize = new THREE.Vector3();
     const normCenter = new THREE.Vector3();
     normBox.getSize(normSize);
@@ -4275,11 +4991,14 @@ export async function createBoss3DStage(container, options = {}) {
 
     const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
     const normalBlending = THREE.NormalBlending ?? 1;
-    const outlineThickness = Math.max(0.008, maxDim * 0.0055);
+    // View-space outline thickness in normalized world units (invariant to raw model scale & scaled bone attachments)
+    const outlineThickness = baseSpan * 0.0055;
     const opaqueOutlineMat = createOutlineMaterial(THREE, outlineThickness);
     const alphaOutlineMats = new Map();
     const toAttachOutlines = [];
     let hasAdditiveMaterials = false;
+
+    await resolveM2Tex2Materials(gltf, model, THREE);
 
     model.traverse(node => {
       if (!node.isMesh) return;
@@ -4306,6 +5025,7 @@ export async function createBoss3DStage(container, options = {}) {
           mat.blendDst = THREE.OneFactor;
           mat.blendSrcAlpha = THREE.ZeroFactor;
           mat.blendDstAlpha = THREE.OneFactor;
+          applyRimShader(mat, THREE, lightTargets.rim.getHex(), { includeRim: false });
           mat.needsUpdate = true;
         } else {
           if (mat.userData?.m2Emissive === 'glowMap' && 'emissiveIntensity' in mat) {
@@ -4319,7 +5039,7 @@ export async function createBoss3DStage(container, options = {}) {
           if (isOutlineSkippedMaterial(mat, node, normalBlending)) {
             skipOutline = true;
           } else if (mat.alphaTest > 0) {
-            if (mat.map && node.geometry?.attributes?.uv) {
+            if (mat.map && node.geometry?.attributes?.uv && !mat.userData?.m2Tex2) {
               alphaMaskMat = mat;
             } else {
               skipOutline = true;
@@ -4503,6 +5223,10 @@ export async function createBoss3DStage(container, options = {}) {
     bloomRenderer?.setSize(w, h, pr);
     particleSystem?.setPixelRatio(pr);
     compareParticleSystem?.setPixelRatio(pr);
+    if (splashActive && !splashUserMoved && rootGroup && activeSplashFraming) {
+      const shot = computeSplashCameraShot(activeSplashFraming);
+      animateCameraTo(shot.pos, shot.target, shot.fov, { animate: false, duration: 0 });
+    }
   }
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
@@ -4556,6 +5280,14 @@ export async function createBoss3DStage(container, options = {}) {
         styleTween.startRim + (styleTween.endRim - styleTween.startRim) * ease,
       );
       if (rawT >= 1) styleTween = null;
+    }
+
+    // Smooth eased splash Dutch-angle roll interpolation
+    if (Math.abs(currentSplashRoll - splashRollTarget) > 0.0003) {
+      currentSplashRoll += (splashRollTarget - currentSplashRoll) * Math.min(1, dt * 8.5);
+      if (Math.abs(currentSplashRoll - splashRollTarget) <= 0.0003) {
+        currentSplashRoll = splashRollTarget;
+      }
     }
 
     // Smooth eased camera preset transition
@@ -4687,6 +5419,8 @@ export async function createBoss3DStage(container, options = {}) {
     setSpeed,
     applyStyleMode,
     applyLighting,
+    setColorLighting,
+    toggleColorLighting,
     setBackdropTheme,
     setTransparent,
     setPedestalVisible,
@@ -4706,6 +5440,9 @@ export async function createBoss3DStage(container, options = {}) {
     enterSplash,
     exitSplash,
     setSplash,
+    replaySplash,
+    setSplashPoseOverride,
+    getSplashBoundsReport,
     isSplashing: () => splashActive,
     playBorderlandsSplash,
     captureDataURL,

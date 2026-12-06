@@ -1,6 +1,8 @@
 import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { projectSwordAnchor, silithusSwordSite } from './silithus-sword.js';
+import { active3DLandmarksForState } from './world-landmarks.js';
+import { monumentFrameOnSphere, projectMonumentHit } from './world-landmark-gl.js';
 import { historicalTeldrassilId, teldrassilFireSite } from './retail-teldrassil.js';
 import { clipRealmArtwork } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
@@ -763,6 +765,18 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     schedule();
   }
   let flatSurface;
+  let hoveredLandmarkId = null;
+  const onMonumentReady = () => {
+    lastFrame = -Infinity;
+    schedule();
+  };
+  const setHoveredLandmark = id => {
+    const next = id || null;
+    if (hoveredLandmarkId === next) return;
+    hoveredLandmarkId = next;
+    lastFrame = -Infinity;
+    schedule();
+  };
   const argusCanvas = document.createElement('canvas');
   argusCanvas.className = 'globe-surface argus-crust';
   argusCanvas.setAttribute('aria-hidden', 'true');
@@ -1213,10 +1227,32 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const swordSite = onAzeroth && !plane && !brokenWorld && !state.layoutEditing
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         const swordHit = swordSite ? projectSwordAnchor(swordSite, view, center, radius, width, height) : null;
+        let landmarkHits = null;
+        if (onAzeroth && !plane && !brokenWorld && !state.layoutEditing) {
+          const activeMonuments = active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale });
+          if (activeMonuments.length) {
+            landmarkHits = new Map();
+            const animTime = !reducedMotion.matches && !document.hidden ? now : 0;
+            for (const item of activeMonuments) {
+              const frame = monumentFrameOnSphere(item.site, view, item.placement, animTime);
+              if (!frame) continue;
+              const hit = projectMonumentHit(frame, center, radius, width, height, item.placement?.aspectX ?? 0.72);
+              if (hit) landmarkHits.set(item.id, hit);
+            }
+          }
+        } else if (plane && region?.world === 'outland' && flatSurface?.monumentHits && !state.layoutEditing) {
+          const outlandMonuments = active3DLandmarksForState(state, { world: 'outland', scale: view.scale });
+          if (outlandMonuments.length) {
+            landmarkHits = flatSurface.monumentHits(
+              outlandMonuments, width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale },
+              !reducedMotion.matches && !document.hidden ? now : 0,
+            );
+          }
+        }
         const painted = drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined) + zoneBossPins,
-          coastClips, { swordHit });
+          coastClips, { swordHit, landmarkHits });
         overlay.innerHTML = coastClips.definitions() + (seaLabels || '') + painted;
       }
       if (getLocale() !== 'en' || isMurlocMode()) {
@@ -1294,12 +1330,32 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const cityMix = !plane && !brokenWorld ? cityFadeStep(now) : 0;
     const cityFading = Boolean(!plane && !brokenWorld && cityFade && cityFade.alpha !== cityFade.targetAlpha);
     const chartMotion = flatSurface?.animated && !reducedMotion.matches && !document.hidden;
-    const interval = plane ? (chartMotion && !cameraMotion ? 32 : 0) : surface?.frameInterval ?? 0;
+    const monumentAnimTime = !reducedMotion.matches && !document.hidden ? now : 0;
+    const monumentOptions = {
+      nowMs: now,
+      animTimeMs: monumentAnimTime,
+      hoveredId: hoveredLandmarkId,
+      onReady: onMonumentReady,
+    };
+    const activeWorldMonuments = plane && region?.world === 'outland' && !state.layoutEditing && element.dataset.texture === 'game'
+      ? active3DLandmarksForState(state, { world: 'outland', scale: view.scale })
+      : !plane && !brokenWorld && onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
+        ? active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale })
+        : null;
+    const hasFloatingMonuments = Boolean(
+      activeWorldMonuments?.some(m => m.floating || m.placement?.spinSpeed) && !reducedMotion.matches && !document.hidden,
+    );
+    let monumentFading = false;
+    const idleFloatOnly = hasFloatingMonuments && !cameraMotion && !animated && !fireAnimated && !clouds && !cityFading && !monumentFading;
+    const interval = plane
+      ? ((chartMotion || hasFloatingMonuments) && !cameraMotion ? 32 : 0)
+      : idleFloatOnly ? 33 : surface?.frameInterval ?? 0;
     const redraw = brokenWorld ? lastFrame === -Infinity || cameraMoving : now - lastFrame >= interval;
     if (redraw) {
       if (plane) {
         const effectTime = flatSurface?.animated ? chartMotion ? now : 0 : undefined;
-        flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale }, effectTime);
+        const res = flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale }, effectTime, activeWorldMonuments, monumentOptions);
+        if (res?.animatingFade) monumentFading = true;
       } else if (brokenWorld) argus?.draw(width, height, center, radius, view);
       else {
         const chartProgress = handoffFrame?.chartProgress ?? 1;
@@ -1308,12 +1364,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const sword = onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         const fireTime = fireAnimated ? (now % 3600000) / 1000 : 0;
-        surface.draw(width, height, center, radius, textureView, phase,
-          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime);
+        const res = surface.draw(width, height, center, radius, textureView, phase,
+          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime,
+          activeWorldMonuments, monumentOptions);
+        if (res?.animatingFade) monumentFading = true;
       }
       lastFrame = now;
     }
-    if (cameraMotion && !cameraMotion.pausedAt || animated || fireAnimated || clouds || formationMotion || chartMotion || cityFading) schedule();
+    if (cameraMotion && !cameraMotion.pausedAt || animated || fireAnimated || clouds || formationMotion || chartMotion || cityFading || hasFloatingMonuments || monumentFading) schedule();
   }
 
   function schedule() {
@@ -2132,7 +2190,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const size = 248;
       const sword = destination === 'azeroth' ? silithusSwordSite(catalog, state.expansion) : undefined;
       const fire = destination === 'azeroth' ? teldrassilFireSite(catalog, state.expansion) : undefined;
-      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword, false, 0, fire, fire ? (time % 3600000) / 1000 : 0);
+      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword, false, 0, fire, fire ? (time % 3600000) / 1000 : 0, null, {
+        nowMs: performance.now(),
+        onReady: () => { if (preview.textured) show(); },
+      });
     };
     if (preview.catalog === catalog && preview.expansion === expansion) {
       if (preview.textured) show();
@@ -2716,12 +2777,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     hoverLabel.setAttribute('data-visible', '');
   }
 
-  const clearHoverLabel = () => showHoverLabel();
+  const clearHoverLabel = () => {
+    showHoverLabel();
+    setHoveredLandmark(null);
+  };
   element.addEventListener('pointerleave', clearHoverLabel);
   element.addEventListener('pointerdown', clearHoverLabel);
   element.addEventListener('focusout', clearHoverLabel);
   element.addEventListener('focusin', event => {
     const target = event.target.closest('[data-action], .argus-formation-body, .nether-body-hotspot');
+    if (target?.dataset?.action === 'world-landmark') setHoveredLandmark(target.dataset.id);
     if (!target?.matches(':focus-visible')) return;
     const { left, top, width } = target.getBoundingClientRect();
     showHoverLabel(target.getAttribute('aria-label'), left + width / 2, top);
@@ -2747,6 +2812,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!before) {
       if (event.pointerType !== 'touch') {
         const target = event.target.closest('[data-action], .argus-formation-body, .nether-body-hotspot');
+        setHoveredLandmark(target?.dataset?.action === 'world-landmark' ? target.dataset.id : null);
         const action = target ? null : landAt(x, y);
         element.classList.toggle('over-land', Boolean(target || action));
         const place = action && (action[0] === 'region' ? state.catalog.regionById : state.catalog.zoneById).get(action[1]);

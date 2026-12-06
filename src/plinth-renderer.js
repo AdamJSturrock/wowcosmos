@@ -99,9 +99,9 @@ function createContactShadowTexture(THREE) {
   return createRadialTexture(THREE, 256, (ctx, size) => {
     const half = size * 0.5;
     const g = ctx.createRadialGradient(half, half, 4, half, half, half);
-    g.addColorStop(0.0, 'rgba(3, 4, 9, 0.72)');
-    g.addColorStop(0.32, 'rgba(4, 5, 11, 0.46)');
-    g.addColorStop(0.66, 'rgba(4, 5, 11, 0.16)');
+    g.addColorStop(0.0, 'rgba(3, 4, 9, 0.58)');
+    g.addColorStop(0.32, 'rgba(4, 5, 11, 0.34)');
+    g.addColorStop(0.64, 'rgba(4, 5, 11, 0.10)');
     g.addColorStop(1.0, 'rgba(4, 5, 11, 0.0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
@@ -787,28 +787,6 @@ function cloneAndNormalizeBlizzardPlinth(THREE, gltf, spec) {
     }
   }
 
-  // Subtle ambient rim halo hovering softly near the base so sculpted stone floats cleanly in dark chambers
-  const glowColor = new THREE.Color(spec.accent || '#efc98e');
-  const floorHaloGeom = new THREE.RingGeometry(targetRadius * 0.78, targetRadius * 1.04, 64);
-  const floorHaloMat = new THREE.MeshBasicMaterial({
-    color: glowColor,
-    transparent: true,
-    opacity: 0.14,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.CustomBlending,
-    blendEquation: THREE.AddEquation,
-    blendSrc: THREE.SrcAlphaFactor,
-    blendDst: THREE.OneFactor,
-    blendSrcAlpha: THREE.ZeroFactor,
-    blendDstAlpha: THREE.OneFactor,
-  });
-  const floorHalo = new THREE.Mesh(floorHaloGeom, floorHaloMat);
-  floorHalo.rotation.x = -Math.PI / 2;
-  const bottomY = Math.min(-0.04, -(cal.standTopY || 0.2) * vertScale + 0.01);
-  floorHalo.position.y = bottomY;
-  wrapper.add(floorHalo);
-
   return {
     group: wrapper,
     update(dt) {
@@ -816,8 +794,6 @@ function cloneAndNormalizeBlizzardPlinth(THREE, gltf, spec) {
     },
     dispose() {
       if (mixer) mixer.stopAllAction();
-      floorHaloGeom.dispose();
-      floorHaloMat.dispose();
       for (const m of clonedMaterials) m.dispose();
     },
   };
@@ -842,22 +818,23 @@ export function createPlinthController(THREE, {
   let simpleFinish = SIMPLE_FINISH_BY_ID.has(initialSimpleFinish) ? initialSimpleFinish : 'lighting';
   let themedId = THEMED_PLINTH_BY_ID.has(initialThemedId) ? initialThemedId : 'titan-sanctuary';
   let accentHex = initialAccentColor;
+  let uplightEnabled = Boolean(enableUplight);
   let loadSeq = 0;
   let disposed = false;
 
-  // Shared grounding contact shadow disc right under the character's feet (y = 0.0025)
+  // Shared grounding contact shadow disc right under the character's feet (y = 0.0015)
   const contactTex = createContactShadowTexture(THREE);
-  const contactGeom = new THREE.CircleGeometry(0.92, 48);
+  const contactGeom = new THREE.CircleGeometry(0.72, 48);
   const contactMat = new THREE.MeshBasicMaterial({
     map: contactTex || null,
     color: 0x05060c,
     transparent: true,
-    opacity: contactTex ? 0.86 : 0.0,
+    opacity: contactTex ? 0.82 : 0.0,
     depthWrite: false,
   });
   const contactShadow = new THREE.Mesh(contactGeom, contactMat);
   contactShadow.rotation.x = -Math.PI / 2;
-  contactShadow.position.y = 0.003;
+  contactShadow.position.y = 0.0015;
   contactShadow.renderOrder = 2;
   root.add(contactShadow);
 
@@ -903,7 +880,7 @@ export function createPlinthController(THREE, {
       if (activeThemed) activeThemed.group.visible = false;
       if (uplight) {
         uplight.color.setHex(resolvedHex);
-        uplight.intensity = 0.65;
+        uplight.intensity = uplightEnabled ? 0.65 : 0;
       }
       return;
     }
@@ -917,7 +894,9 @@ export function createPlinthController(THREE, {
     }
     if (activeThemed) activeThemed.group.visible = hasLoadedThemed;
     if (uplight) {
-      if (spec.id === 'obsidian-mirror') {
+      if (!uplightEnabled) {
+        uplight.intensity = 0;
+      } else if (spec.id === 'obsidian-mirror') {
         uplight.color.setHex(accentHex);
         uplight.intensity = 0.72;
       } else {
@@ -1008,6 +987,11 @@ export function createPlinthController(THREE, {
     syncVisibilityAndUplight();
   }
 
+  function setUplightEnabled(flag) {
+    uplightEnabled = Boolean(flag);
+    syncVisibilityAndUplight();
+  }
+
   function setContactRadius(r) {
     const s = Math.max(0.55, Math.min(1.45, Number(r) || 1));
     contactShadow.scale.set(s, s, 1);
@@ -1020,7 +1004,7 @@ export function createPlinthController(THREE, {
   }
 
   function getState() {
-    return { mode, simpleFinish, themedId };
+    return { mode, simpleFinish, themedId, uplightEnabled };
   }
 
   function dispose() {
@@ -1040,6 +1024,7 @@ export function createPlinthController(THREE, {
     group: root,
     setConfig,
     setAccentColor,
+    setUplightEnabled,
     setContactRadius,
     update,
     getState,

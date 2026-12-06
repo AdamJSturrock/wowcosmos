@@ -2,6 +2,7 @@ import { regionChart } from './map-projection.js';
 import { clipMapFragments, mapFragments } from './worlds-fragments.js';
 import { createFlatMap, projectFlat, unprojectFlat } from './flat-map.js';
 import { argusCrustMesh, argusCrustRadius, argusCrustShader, argusRadiusAt, argusSkybox } from './argus-crust.js';
+import { createMonumentPass, monumentFrameOnSlab, projectMonumentHit } from './world-landmark-gl.js';
 
 const layout = mapFragments.argus;
 const [chartX, chartY, chartWidth, chartHeight] = regionChart({ world: 'argus' });
@@ -402,14 +403,18 @@ const pixelShader = `
   }
 `;
 
+function compileGlShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+  return shader;
+}
+
 function programFor(gl) {
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, vertexShader], [gl.FRAGMENT_SHADER, pixelShader]]) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-    gl.attachShader(program, shader);
+    gl.attachShader(program, compileGlShader(gl, type, source));
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
@@ -512,6 +517,7 @@ function gpuRenderer(canvas, gl, mask, model) {
     gl.depthFunc(gl.LESS);
     gl.depthMask(true);
   };
+  let monumentPass;
   return {
     artwork,
     detail,
@@ -519,7 +525,7 @@ function gpuRenderer(canvas, gl, mask, model) {
       applySkin(image);
       gl.uniform1f(uniforms.hasSkin, 1);
     },
-    draw(w, h, [cx, cy], radius, view, light, tile) {
+    draw(w, h, [cx, cy], radius, view, light, tile, drawMonuments = null, monumentOptions = null) {
       const ratio = Math.min(1.6, window.devicePixelRatio || 1);
       const px = Math.max(1, Math.round(w * ratio));
       const py = Math.max(1, Math.round(h * ratio));
@@ -557,6 +563,31 @@ function gpuRenderer(canvas, gl, mask, model) {
         gl.uniform2f(uniforms.slabPass, 0, 1);
         gl.drawArrays(gl.TRIANGLES, 0, vertices.length / vertexWidth);
       }
+      if (drawMonuments && drawMonuments.length) {
+        monumentPass ??= createMonumentPass(gl, compileGlShader, { sphereClip: false, zScale: 0.55, premultiplied: true });
+        const nowMs = monumentOptions?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0);
+        const res = monumentPass(
+          drawMonuments,
+          [cx * ratio, cy * ratio],
+          radius * ratio,
+          px,
+          py,
+          light,
+          nowMs,
+          monumentOptions?.hoveredId || null,
+          monumentOptions?.onReady || null,
+        );
+        gl.useProgram(program);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.depthFunc(gl.LESS);
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        for (const [location] of attribs) gl.enableVertexAttribArray(location);
+        bindMesh(buffer);
+        return res;
+      }
+      return null;
     },
   };
 }
@@ -880,9 +911,47 @@ export function createPlanarCrust(canvas, id) {
       tile = { id: -1, rect: [...modelPoint(x, y), w / chartWidth, h / chartHeight], reveal: detail.reveal };
       renderer.detail(detail.image);
     },
-    draw(w, h, center, focus, density, view, light = lightDirection) {
-      if (flatFallback) renderer.draw(w, h, center, focus, density, view.scale);
-      else if (original) renderer.draw(w, h, cameraCenter(center, focus, density, rotationFor(view)), scale(density), view, light, tile);
+    draw(w, h, center, focus, density, view, light = lightDirection, monuments = null, monumentOptions = null) {
+      if (flatFallback) {
+        renderer.draw(w, h, center, focus, density, view.scale);
+        return null;
+      }
+      if (!original) return null;
+      const rotation = rotationFor(view);
+      const cam = cameraCenter(center, focus, density, rotation);
+      const k = scale(density);
+      let drawMonuments = null;
+      if (gl && monuments && monuments.length) {
+        const animTime = monumentOptions?.animTimeMs ?? 0;
+        drawMonuments = [];
+        for (let i = 0; i < monuments.length; i++) {
+          const item = monuments[i];
+          const uv = modelPoint(item.site[0], item.site[1]);
+          const top = elevations[paintedFragment(...uv, view)] || 0;
+          const pt = pointOnSlab(model, ...uv, top);
+          const frame = monumentFrameOnSlab(pt, rotation, view.scale, item.placement, animTime);
+          if (frame) drawMonuments.push({ ...item, frame });
+        }
+      }
+      return renderer.draw(w, h, cam, k, view, light, tile, drawMonuments, monumentOptions);
+    },
+    monumentHits(monuments, w, h, center, focus, density, view, animTimeMs = 0) {
+      if (flatFallback || !gl || !monuments?.length) return null;
+      const rotation = rotationFor(view);
+      const cam = cameraCenter(center, focus, density, rotation);
+      const k = scale(density);
+      const hits = new Map();
+      for (let i = 0; i < monuments.length; i++) {
+        const item = monuments[i];
+        const uv = modelPoint(item.site[0], item.site[1]);
+        const top = elevations[paintedFragment(...uv, view)] || 0;
+        const pt = pointOnSlab(model, ...uv, top);
+        const frame = monumentFrameOnSlab(pt, rotation, view.scale, item.placement, animTimeMs);
+        if (!frame) continue;
+        const hit = projectMonumentHit(frame, cam, k, w, h, item.placement?.aspectX ?? 0.8);
+        if (hit) hits.set(item.id, hit);
+      }
+      return hits;
     },
     project(worldX, worldY, focus, center, density, view) {
       if (flatFallback) return projectFlat(worldX, worldY, focus, center, density);

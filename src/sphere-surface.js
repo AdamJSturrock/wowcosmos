@@ -2,7 +2,8 @@ import { composeChart } from './map-projection.js';
 import { whirlpoolTexture } from './game-maps.js';
 import { paintedOcean } from './ocean-texture.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
-import { createSwordPass, paintSwordPixels, projectSilithusSword, swordVisible } from './silithus-sword.js';
+import { paintSwordPixels, projectSilithusSword, SWORD_PLACEMENT, SWORD_SHOWCASE_ID } from './silithus-sword.js';
+import { createMonumentPass, monumentFrameOnSphere } from './world-landmark-gl.js';
 
 const vertexSource = `
   attribute vec2 position;
@@ -407,8 +408,7 @@ function gpuSurface(canvas) {
   let nativeReveal;
   let hasCity = false;
   const lastImages = [];
-  let swordPass;
-  let lastSwordKey = '';
+  let monumentPass;
   const cap = polarPigment();
 
   return {
@@ -452,7 +452,7 @@ function gpuSurface(canvas) {
         lastImages[citySlot] = layer.image;
       }
     },
-    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0) {
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -474,22 +474,47 @@ function gpuSurface(canvas) {
       gl.uniform2f(locations.teldrassilGlow, fire ? fire.intensity : 0, fireTime);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (sword && swordVisible(sword, view, center, radius, width, height)) {
-        const swordKey = `${sword[0]},${sword[1]},${view.yaw},${view.pitch},${sun[0]},${sun[1]},${sun[2]}`;
-        let faces = null;
-        if (swordKey !== lastSwordKey || !swordPass) {
-          faces = projectSilithusSword(sword, view, sun);
-          lastSwordKey = faces.length ? swordKey : '';
+
+      const monumentList = monuments && monuments.length
+        ? monuments
+        : sword
+          ? [{ id: SWORD_SHOWCASE_ID, showcaseId: SWORD_SHOWCASE_ID, site: sword, placement: SWORD_PLACEMENT }]
+          : null;
+      if (monumentList && monumentList.length) {
+        const nowMs = monumentOptions?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0);
+        const animTime = monumentOptions?.animTimeMs ?? 0;
+        const drawItems = [];
+        for (let i = 0; i < monumentList.length; i++) {
+          const item = monumentList[i];
+          const frame = monumentFrameOnSphere(item.site, view, item.placement, animTime);
+          if (!frame) continue;
+          const sx = center[0] + frame.radial[0] * radius;
+          const sy = center[1] - frame.radial[1] * radius;
+          const pad = radius * Math.max(0.18, frame.height * 1.6);
+          if (sx + pad < 0 || sx - pad > width || sy + pad < 0 || sy - pad > height) continue;
+          drawItems.push({ ...item, frame });
         }
-        if (faces === null || faces.length) {
-          swordPass ??= createSwordPass(gl, compile);
-          swordPass(faces, [center[0] * ratio, center[1] * ratio], radius * ratio, pixelWidth, pixelHeight);
+        if (drawItems.length) {
+          monumentPass ??= createMonumentPass(gl, compile, { sphereClip: true, zScale: 0.55, premultiplied: false });
+          const res = monumentPass(
+            drawItems,
+            [center[0] * ratio, center[1] * ratio],
+            radius * ratio,
+            pixelWidth,
+            pixelHeight,
+            sun,
+            nowMs,
+            monumentOptions?.hoveredId || null,
+            monumentOptions?.onReady || null,
+          );
           gl.useProgram(program);
           gl.bindBuffer(gl.ARRAY_BUFFER, quad);
           gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
           gl.enableVertexAttribArray(attribute);
+          return res;
         }
       }
+      return null;
     },
   };
 }

@@ -43,6 +43,7 @@ function renderArtworkCard(item, index, locale) {
   // Apply content-visibility: auto strictly below the initial fold (cards 13+)
   const cardClass = index >= 12 ? 'gallery-card gallery-card-deferred' : 'gallery-card';
   const imgLoading = index < 8 ? 'eager' : 'lazy';
+  const fetchPriorityAttr = index === 0 ? ' fetchpriority="high"' : '';
   const tourPillsHtml = localizedTours.slice(0, 2).map(tour => (
     `<a class="gallery-tour-pill" href="${escape(tour.href)}">${escape(tour.title)} →</a>`
   )).join('');
@@ -65,7 +66,7 @@ function renderArtworkCard(item, index, locale) {
     data-tours="${escape(JSON.stringify(localizedTours))}"
     data-search="${escape(searchTokens)}">
     <button type="button" class="gallery-card-trigger" data-gallery-open aria-label="${escape(`Inspect ${item.title}`)}">
-      <img class="gallery-card-img" src="${escape(item.src)}" alt="${escape(item.title)}" loading="${imgLoading}" decoding="async">
+      <img class="gallery-card-img" src="${escape(item.src)}" alt="${escape(item.title)}" width="640" height="400" loading="${imgLoading}"${fetchPriorityAttr} decoding="async">
       <span class="gallery-card-badges">
         <span class="gallery-badge" data-source="${escape(item.sourceType)}">${escape(sourceLabel)}</span>
         ${styleLabel ? `<span class="gallery-badge gallery-style-pill">${escape(styleLabel)}</span>` : ''}
@@ -158,10 +159,10 @@ export function renderGalleryPage(origin, locale = DEFAULT_LOCALE) {
   <meta name="description" content="${escape(description)}">
   <meta name="keywords" content="${escape(keywords)}">
   <link rel="canonical" href="${escape(url)}">
-  ${alternateLinksHtml(galleryPath, origin)}
+${alternateLinksHtml(galleryPath, origin).join('\n')}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WoWCosmos">
-  ${ogLocaleMetaHtml(locale)}
+${ogLocaleMetaHtml(locale).join('\n')}
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${escape(url)}">

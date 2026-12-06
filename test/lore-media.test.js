@@ -514,41 +514,43 @@ test('createAudioTourStage alternates desktop corners, hands off lingering echo,
   try {
     const stage = createAudioTourStage(container);
 
-    // 1st cue -> top-right, first painterly reveal
+    // 1st cue -> right, first painterly reveal
     stage.show({ src: '/src/test-1.webp', title: 'One', kind: 'concept' }, { force: true });
     await new Promise(resolve => setTimeout(resolve, 10));
-    assert.equal(container.dataset.corner, STAGE_CORNERS[0]);
+    assert.deepEqual(STAGE_CORNERS, ['right', 'left']);
+    assert.equal(container.dataset.corner, 'right');
     assert.equal(container.dataset.reveal, STAGE_REVEALS[0]);
     assert.equal(echoEl.hidden, true);
 
-    // Immediate non-forced cue is held/queued (5500ms dwell) rather than cutting away instantly.
+    // Immediate non-forced cue is held/queued rather than cutting away instantly.
     stage.show({ src: '/src/test-queued.webp', title: 'Queued', kind: 'concept' });
     await new Promise(resolve => setTimeout(resolve, 25));
-    assert.equal(container.dataset.corner, STAGE_CORNERS[0], 'concept art should dwell instead of immediately replacing');
+    assert.equal(container.dataset.corner, 'right', 'concept art should dwell instead of immediately replacing');
 
-    // 2nd forced cue -> moves to bottom-left and hands outgoing image to desktop echo in top-right.
+    // 2nd forced cue -> moves to left and hands outgoing image to desktop echo on right.
     stage.show({ src: '/src/test-2.webp', title: 'Two', kind: 'concept' }, { force: true });
     await new Promise(resolve => setTimeout(resolve, 10));
-    assert.equal(container.dataset.corner, STAGE_CORNERS[1]);
+    assert.equal(container.dataset.corner, 'left');
     assert.equal(container.dataset.reveal, STAGE_REVEALS[1]);
     assert.equal(echoEl.hidden, false);
-    assert.equal(echoEl.dataset.corner, STAGE_CORNERS[0]);
+    assert.equal(echoEl.dataset.corner, 'right');
     assert.equal(echoImg.src, '/src/test-1.webp');
     assert.equal(echoEl.classList.contains('is-lingering'), true);
 
-    // Expanding the bottom-left player immediately vacates bottom-left to top-left.
+    // Expanding the left player immediately vacates left to right and clears any colliding echo.
     stage.setPanelExpanded(true);
-    assert.equal(container.dataset.corner, 'top-left');
+    assert.equal(container.dataset.corner, 'right');
+    assert.equal(echoEl.hidden, true);
 
-    // Subsequent cues cycle through corners while skipping bottom-left while panel is expanded.
+    // Subsequent cues stay strictly on right while the left panel is expanded.
     const seenWhileExpanded = new Set();
-    for (let i = 3; i <= 7; i++) {
+    for (let i = 3; i <= 5; i++) {
       stage.show({ src: `/src/test-${i}.webp`, title: `Cue ${i}`, kind: 'concept' }, { force: true });
       await new Promise(resolve => setTimeout(resolve, 10));
       seenWhileExpanded.add(container.dataset.corner);
-      assert.notEqual(container.dataset.corner, 'bottom-left', 'expanded panel must keep bottom-left clear');
+      assert.notEqual(container.dataset.corner, 'left', 'expanded panel must keep left clear');
     }
-    assert.ok(seenWhileExpanded.has('top-right') && seenWhileExpanded.has('top-left') && seenWhileExpanded.has('bottom-right'));
+    assert.deepEqual([...seenWhileExpanded], ['right']);
 
     // Cutout cue uses CUTOUT_REVEALS.
     stage.setPanelExpanded(false);
@@ -588,4 +590,31 @@ test('audio tours HTML and CSS wire painterly reveals, desktop echo, mobile sing
   assert.match(audioToursCss, /@media\s*\(max-width:\s*960px\)\s*\{[\s\S]*\.audio-stage-echo\s*\{[^}]*display:\s*none/s);
   assert.match(audioToursCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*\.audio-stage-echo\s*\{[^}]*display:\s*none/s);
   assert.match(audioToursCss, /@media\s*\(max-width:\s*780px\)\s*\{[\s\S]*\[data-orientation="portrait"\][^{]*\.audio-stage-veil\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5/s);
+  assert.doesNotMatch(indexHtml, /audio-stage-3d-actions|data-stage-3d="/, 'audio tour stage must not render 2D/3D toggle or Inspect 3D buttons');
+  assert.doesNotMatch(audioToursCss, /\.audio-stage-3d-(?:actions|btn)\b/, 'audio tour CSS must not keep removed 3D action button styles');
+});
+
+test('Arthas Chapter 3 (The Culling of Stratholme) never shows Northrend artwork early even when prior characters are already seen', async () => {
+  const { audioTours } = await import('../src/audio-tours-data.js');
+  const arthasTour = audioTours.find(t => t.id === 'arthas-menethil');
+  const cullingStop = arthasTour.stops[2];
+  assert.equal(cullingStop.id, 'stratholme-culling');
+
+  const seenSrcs = new Set([
+    '/src/audio-tours/art/malganis.webp',
+    '/src/audio-tours/art/arthas-prince.webp',
+    '/src/audio-tours/art/stratholme.webp',
+  ]);
+  const finalSentence = 'Left alone with his wrath, Arthas marched through burning streets, slaying innocents and undead alike until Mal’Ganis taunted him from the smoke, daring him to follow across the northern sea to the frozen waste of Northrend.';
+  const cue = resolveStageCue({
+    tour: arthasTour,
+    stop: cullingStop,
+    stopIndex: 2,
+    sentence: finalSentence,
+    ratio: 0.85,
+    seenSrcs,
+    currentCue: { src: '/src/audio-tours/art/stratholme.webp', title: 'Stratholme', tier: 'topic' },
+  });
+  assert.notEqual(cue?.title, 'Northrend');
+  assert.notEqual(cue?.src, '/src/audio-tours/art/wyrmrest-temple.webp');
 });

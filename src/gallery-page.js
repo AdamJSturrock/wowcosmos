@@ -22,6 +22,42 @@ let activeCategory = 'all';
 let activeQuery = '';
 let activeCardIndex = -1;
 
+const MAX_IMG_RETRIES = 2;
+
+function retryCardImage(card, img, immediate = false) {
+  if (!card || !img) return;
+  const baseSrc = card.dataset.src || img.getAttribute('src') || '';
+  if (!baseSrc) return;
+  const attempt = Number(img.dataset.retryCount || 0) + 1;
+  if (attempt > MAX_IMG_RETRIES) {
+    card.dataset.imgError = 'true';
+    return;
+  }
+  img.dataset.retryCount = String(attempt);
+  delete card.dataset.imgError;
+  const delay = immediate ? 0 : attempt === 1 ? 350 : 1200;
+  window.setTimeout(() => {
+    if (img.complete && img.naturalWidth > 0) return;
+    const sep = baseSrc.includes('?') ? '&' : '?';
+    img.src = attempt === 1 ? baseSrc : `${baseSrc}${sep}retry=${attempt}`;
+  }, delay);
+}
+
+for (const card of cards) {
+  const img = card.querySelector('.gallery-card-img');
+  if (!img) continue;
+  img.addEventListener('load', () => {
+    delete card.dataset.imgError;
+    delete img.dataset.retryCount;
+  });
+  img.addEventListener('error', () => {
+    retryCardImage(card, img);
+  });
+  if (img.complete && img.naturalWidth === 0) {
+    retryCardImage(card, img, true);
+  }
+}
+
 function visibleCards() {
   return cards.filter(card => !card.hidden);
 }
@@ -39,7 +75,20 @@ function applyFilters() {
     const searchMatch = !q || (card.dataset.search || '').includes(q);
     const show = srcMatch && catMatch && searchMatch;
     card.hidden = !show;
-    if (show) visible += 1;
+    if (show) {
+      // Keep above-the-fold cards free of content-visibility: auto after filtering
+      card.classList.toggle('gallery-card-deferred', visible >= 12);
+      const img = card.querySelector('.gallery-card-img');
+      if (img) {
+        if (visible < 8 && img.loading === 'lazy') {
+          img.loading = 'eager';
+        }
+        if (img.complete && img.naturalWidth === 0 && Number(img.dataset.retryCount || 0) < MAX_IMG_RETRIES) {
+          retryCardImage(card, img, true);
+        }
+      }
+      visible += 1;
+    }
   }
 
   if (countEl) {

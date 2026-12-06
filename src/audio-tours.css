@@ -1728,9 +1728,9 @@
   }
 }
 
-/* ── Audio Tour Concept Art & Character Portrait Stage (Alternating Corners + Painterly Reveals) ──
- * Desktop alternates across all 4 safe corners with an overlapping ghost echo of the outgoing
- * painting; mobile stays anchored in a single clean top-center slot with aspect-true framing. */
+/* ── Audio Tour Concept Art & Character Portrait Stage (Left/Right Slots + Painterly Reveals) ──
+ * Desktop alternates cleanly between left and right slots with at most one lingering echo on the
+ * opposite side (no top/bottom vertical overlap); mobile stays anchored in a single centered slot. */
 .audio-tour-stage {
   position: absolute;
   inset: 0;
@@ -1743,7 +1743,7 @@
   margin: 0;
   position: absolute;
   z-index: 3;
-  top: clamp(58px, 7.2dvh, 84px);
+  top: clamp(64px, 8dvh, 92px);
   right: clamp(22px, 3.2dvw, 44px);
   bottom: auto;
   left: auto;
@@ -1755,36 +1755,22 @@
   will-change: opacity, transform;
 }
 
-/* Desktop 4-corner alternation (top-right -> bottom-left -> top-left -> bottom-right) */
-.audio-tour-stage[data-corner="top-right"] .audio-stage-frame {
-  top: clamp(58px, 7.2dvh, 84px);
+/* Desktop 2-slot alternation (right <-> left) — avoids vertical overlap on either edge */
+.audio-tour-stage[data-corner="right"] .audio-stage-frame {
+  top: clamp(64px, 8dvh, 92px);
   right: clamp(22px, 3.2dvw, 44px);
   bottom: auto;
   left: auto;
 }
 
-.audio-tour-stage[data-corner="top-left"] .audio-stage-frame {
-  top: clamp(58px, 7.2dvh, 84px);
+.audio-tour-stage[data-corner="left"] .audio-stage-frame {
+  top: clamp(64px, 8dvh, 92px);
   left: clamp(22px, 3.2dvw, 44px);
   bottom: auto;
   right: auto;
 }
 
-.audio-tour-stage[data-corner="bottom-right"] .audio-stage-frame {
-  top: auto;
-  right: clamp(22px, 3.2dvw, 44px);
-  bottom: clamp(128px, 15.5dvh, 162px);
-  left: auto;
-}
-
-.audio-tour-stage[data-corner="bottom-left"] .audio-stage-frame {
-  top: auto;
-  left: clamp(22px, 3.2dvw, 44px);
-  bottom: clamp(232px, 27dvh, 278px);
-  right: auto;
-}
-
-.audio-tour-stage:is([data-corner="top-left"], [data-corner="bottom-left"]):not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-caption {
+.audio-tour-stage[data-corner="left"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-caption {
   align-items: flex-start;
   text-align: left;
 }
@@ -1802,12 +1788,12 @@
   width: min(clamp(210px, 21.5dvw, 310px), 37dvh);
 }
 
-/* ── Overlapping Desktop Multi-Corner Echo Layer (up to 2 lingering corners frame the Atlas) ── */
+/* ── Opposite-Side Desktop Echo Layer (at most 1 lingering echo on the opposite edge) ── */
 .audio-stage-echo {
   margin: 0;
   position: absolute;
   z-index: 1;
-  top: clamp(58px, 7.2dvh, 84px);
+  top: clamp(64px, 8dvh, 92px);
   right: clamp(22px, 3.2dvw, 44px);
   width: min(clamp(235px, 23.5dvw, 370px), 56dvh);
   pointer-events: none;
@@ -1818,31 +1804,17 @@
   will-change: opacity, transform;
 }
 
-.audio-stage-echo[data-corner="top-right"] {
-  top: clamp(58px, 7.2dvh, 84px);
+.audio-stage-echo[data-corner="right"] {
+  top: clamp(64px, 8dvh, 92px);
   right: clamp(22px, 3.2dvw, 44px);
   bottom: auto;
   left: auto;
 }
 
-.audio-stage-echo[data-corner="top-left"] {
-  top: clamp(58px, 7.2dvh, 84px);
+.audio-stage-echo[data-corner="left"] {
+  top: clamp(64px, 8dvh, 92px);
   left: clamp(22px, 3.2dvw, 44px);
   bottom: auto;
-  right: auto;
-}
-
-.audio-stage-echo[data-corner="bottom-right"] {
-  top: auto;
-  right: clamp(22px, 3.2dvw, 44px);
-  bottom: clamp(128px, 15.5dvh, 162px);
-  left: auto;
-}
-
-.audio-stage-echo[data-corner="bottom-left"] {
-  top: auto;
-  left: clamp(22px, 3.2dvw, 44px);
-  bottom: clamp(232px, 27dvh, 278px);
   right: auto;
 }
 
@@ -1892,7 +1864,7 @@
   text-overflow: ellipsis;
 }
 
-.audio-stage-echo:is([data-corner="top-left"], [data-corner="bottom-left"]) .audio-stage-echo-caption {
+.audio-stage-echo[data-corner="left"] .audio-stage-echo-caption {
   margin-left: 0;
   margin-right: auto;
 }
@@ -2483,7 +2455,7 @@
     width: min(clamp(200px, 48dvw, 260px), 34dvh);
   }
   .audio-stage-caption,
-  .audio-tour-stage:is([data-corner="top-left"], [data-corner="bottom-left"]):not([data-cutout="true"]) .audio-stage-caption {
+  .audio-tour-stage[data-corner="left"]:not([data-cutout="true"]) .audio-stage-caption {
     align-items: center;
     text-align: center;
   }
@@ -2955,7 +2927,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   }
 
   .workspace[data-audio-tour-immersive] .audio-stage-caption,
-  .workspace[data-audio-tour-immersive] .audio-tour-stage:is([data-corner="top-left"], [data-corner="bottom-left"]):not([data-cutout="true"]) .audio-stage-caption {
+  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-corner="left"]:not([data-cutout="true"]) .audio-stage-caption {
     margin-top: -28px;
     padding: 8px 14px 4px;
     align-items: center;
@@ -3425,65 +3397,6 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   background: rgb(11 7 21 / .76);
   box-shadow: 0 10px 26px rgb(4 2 10 / .74);
   backdrop-filter: blur(8px);
-}
-
-.audio-stage-3d-actions {
-  position: relative;
-  z-index: 4;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  pointer-events: none;
-}
-
-.audio-stage-3d-actions[hidden] {
-  display: none;
-}
-
-.audio-stage-3d-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 28px;
-  padding: 3px 10px;
-  border: 1px solid rgb(239 201 142 / .36);
-  border-radius: 999px;
-  background: rgb(15 10 26 / .84);
-  color: #f6e4c1;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .03em;
-  white-space: nowrap;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px rgb(4 2 10 / .68);
-  pointer-events: auto;
-  cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, opacity 160ms ease;
-}
-
-.audio-stage-3d-btn[hidden] {
-  display: none;
-}
-
-.audio-stage-3d-btn:is(:hover, :focus-visible) {
-  border-color: #ffd996;
-  background: rgb(42 29 64 / .94);
-  color: #fff6e6;
-}
-
-.audio-stage-3d-btn[data-stage-3d="toggle"][aria-pressed="true"] {
-  border-color: #efc98ecc;
-  background: linear-gradient(135deg, rgb(64 44 88 / .92), rgb(38 25 56 / .92));
-  color: #fff0d1;
-}
-
-.audio-stage-3d-btn[data-stage-3d="toggle"][aria-pressed="false"] {
-  opacity: .68;
-  border-color: rgb(255 255 255 / .22);
-  color: #cbbcd9;
 }
 
 @media (max-width: 960px) {
