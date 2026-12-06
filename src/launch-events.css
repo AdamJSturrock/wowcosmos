@@ -125,6 +125,10 @@
   gap: 8px;
 }
 
+.launch-event-bar[hidden] {
+  display: none;
+}
+
 .workspace[data-cinematic] .launch-event-bar {
   display: none;
 }

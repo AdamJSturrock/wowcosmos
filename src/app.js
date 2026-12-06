@@ -3202,7 +3202,7 @@ function openLaunchEvent(eventId) {
     return;
   }
   closeMonumentFocus({ restore: false, instant: true });
-  if (audioTours.isOpen?.()) audioTours.close?.();
+  if (audioTours.isOpen) audioTours.close?.();
   if (cinematic.active) cinematic.exit?.();
   const targetExp = expansionById.get(ev.expansionId) || state.expansion;
   const targetEdition = ev.expansionId === 'classic' ? 'classic' : 'retail';
