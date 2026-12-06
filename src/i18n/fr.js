@@ -1393,7 +1393,6 @@ export default {
     "Multi-floor interior raid and dungeon charts linked directly from Azeroth, Outland, and cosmic realms.": "Cartes intérieures multi-étages de raids et donjons reliées directement depuis Azeroth, l'Outreterre et les royaumes cosmiques.",
     "Interactive 3D boss viewer with skeletal animations, lighting presets, particle emitters, and PNG snapshots.": "Visionneuse 3D interactive de boss avec animations squelettiques, éclairages préréglés, particules et captures PNG.",
     "Explore Raids in the Atlas": "Explorer les raids dans l'atlas",
-    "Dungeons & Raids": "Donjons et raids",
     "achievements across exploration, raids, lore sets, audio tours & starships": "hauts faits en exploration, raids, ensembles de lore, visites audio et vaisseaux",
     "Unlock regional explorer meta-achievements, raid milestones, lore reader sets, and secret sightings.": "Débloquez des méta-hauts faits d'exploration régionale, des étapes de raids, des séries de lecture du lore et des observations secrètes.",
     "A crystalline Draenei dimensional starship gliding through a violet nebula": "Un vaisseau dimensionnel draeneï cristallin glissant à travers une nébuleuse violette",

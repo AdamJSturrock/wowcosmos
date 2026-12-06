@@ -1346,7 +1346,6 @@ export default {
     "Multi-floor interior raid and dungeon charts linked directly from Azeroth, Outland, and cosmic realms.": "Mehrstöckige Innenkarten von Schlachtzügen und Dungeons, direkt verknüpft mit Azeroth, der Scherbenwelt und kosmischen Reichen.",
     "Interactive 3D boss viewer with skeletal animations, lighting presets, particle emitters, and PNG snapshots.": "Interaktiver 3D-Boss-Viewer mit Skelettanimationen, Lichtvoreinstellungen, Partikelemittern und PNG-Schnappschüssen.",
     "Explore Raids in the Atlas": "Schlachtzüge im Atlas erkunden",
-    "Dungeons & Raids": "Dungeons & Schlachtzüge",
     "achievements across exploration, raids, lore sets, audio tours & starships": "Erfolge in den Bereichen Erkundung, Schlachtzüge, Lore-Sammlungen, Audiotouren & Raumschiffe",
     "Unlock regional explorer meta-achievements, raid milestones, lore reader sets, and secret sightings.": "Schalte regionale Entdecker-Metaerfolge, Schlachtzug-Meilensteine, Lore-Lesersets und geheime Sichtungen frei.",
     "A crystalline Draenei dimensional starship gliding through a violet nebula": "Ein kristallines Draenei-Dimensionsschiff gleitet durch einen violetten Nebel",

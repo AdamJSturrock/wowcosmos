@@ -1343,7 +1343,6 @@ export default {
     "Multi-floor interior raid and dungeon charts linked directly from Azeroth, Outland, and cosmic realms.": "Mapas interiores multinivel de bandas y mazmorras enlazados directamente desde Azeroth, Terrallende y los reinos cósmicos.",
     "Interactive 3D boss viewer with skeletal animations, lighting presets, particle emitters, and PNG snapshots.": "Visor 3D interactivo de jefes con animaciones esqueléticas, iluminación preajustada, partículas y capturas PNG.",
     "Explore Raids in the Atlas": "Explorar bandas en el atlas",
-    "Dungeons & Raids": "Mazmorras y bandas",
     "achievements across exploration, raids, lore sets, audio tours & starships": "logros entre exploración, bandas, colecciones de lore, audioguías y naves estelares",
     "Unlock regional explorer meta-achievements, raid milestones, lore reader sets, and secret sightings.": "Desbloquea metalogros de explorador regional, hitos de bandas, colecciones de lectura de lore y avistamientos secretos.",
     "A crystalline Draenei dimensional starship gliding through a violet nebula": "Una nave dimensional draenei cristalina deslizándose por una nebulosa violeta",
