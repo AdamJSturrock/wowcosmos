@@ -3622,6 +3622,12 @@ const earthControls = earthControlsHost ? createEarthControls({
     const active = globe.toggle3D();
     earthControls.update({ ...globe.getEarthPose(), is3D: active });
   },
+  onToggleBasemap: mode => {
+    const wantMinimap = mode === 'minimap';
+    if (wantMinimap && (globe.getEarthPose().tilt || 0) <= 0.08) globe.toggle3D();
+    globe.setBasemap(mode);
+    earthControls.update({ ...globe.getEarthPose(), is3D: (globe.getEarthPose().tilt || 0) > 0.08 });
+  },
   onResetNorth: resetTilt => {
     globe.resetNorth(Boolean(resetTilt));
   },

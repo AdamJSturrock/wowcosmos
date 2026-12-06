@@ -1617,7 +1617,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const fireTime = fireAnimated ? (now % 3600000) / 1000 : 0;
         const orbitalClouds = orbitalCloudWeight > 0 ? [orbitalCloudWeight, clouds ? (now % 3600000) / 1000 : 0] : null;
         const earth3d = (Math.abs(view.tilt || 0) > 0.001 || Math.abs(view.bearing || 0) > 0.001)
-          ? { tilt: view.tilt || 0, bearing: view.bearing || 0, regionId: region?.id || null, onDemReady: redraw }
+          ? { tilt: view.tilt || 0, bearing: view.bearing || 0, regionId: region?.id || null, regionRect: region ? (() => { const c = regionChart(region); return [(c[0] - textureBounds[0]) / textureBounds[2], (c[1] - textureBounds[1]) / textureBounds[3], c[2] / textureBounds[2], c[3] / textureBounds[3]]; })() : null, basemap, onDemReady: () => { lastFrame = -Infinity; schedule(); } }
           : null;
         const res = surface.draw(width, height, center, radius, textureView, phase,
           clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime,
@@ -3505,6 +3505,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       schedule();
       return true;
     }
+  // Google-Earth-style basemap switch: painted artwork vs in-game minimap squares (3D terrain path).
+  let basemap = 'artwork';
+  function setBasemap(mode) {
+    basemap = mode === 'minimap' ? 'minimap' : 'artwork';
+    lastFrame = -Infinity;
+    schedule();
+    return basemap;
+  }
+  function getBasemap() { return basemap; }
+
     cameraMotion = {
       start: { ...view },
       target: { ...view, bearing: 0, tilt: nextTilt },
@@ -3581,6 +3591,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       bearing: view.bearing || 0,
     };
     if (reducedMotion.matches) {
+      basemap,
       cameraMotion = null;
       Object.assign(view, target);
       schedule();
@@ -3608,6 +3619,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     cinematicDrift, cinematicGlide, stopCinematicDrift, pauseCinematic,
     startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView,
     focusMonument, clearMonumentFocus, focusChartPoint,
-    setTilt, toggle3D, setBearing, orbitBy, resetNorth, getEarthPose,
+    setTilt, toggle3D, setBasemap, getBasemap, setBearing, orbitBy, resetNorth, getEarthPose,
     projectWorldPoint, projectWorldUv, diveToWorldUv, subscribeFrame };
 }

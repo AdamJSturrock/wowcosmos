@@ -682,6 +682,8 @@ function gpuSurface(canvas, options = {}) {
           tilt: earth3d.tilt || 0,
           bearing: earth3d.bearing || 0,
           regionId: earth3d.regionId || null,
+          regionRect: earth3d.regionRect || null,
+          basemap: earth3d.basemap || 'artwork',
           colorTexture: atlasTex || textures[0],
           colorImage: savedBaseImage || null,
           overlays: {

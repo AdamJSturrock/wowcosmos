@@ -16,6 +16,7 @@ const DEFAULT_ELEVATION_SCALE = 0.025;
 const DEFAULT_SUN = [-0.48, 0.62, 0.76];
 const COLOR_TEX_UNIT = 0;
 const DEM_TEX_UNIT = 7;
+const MINIMAP_TEX_UNIT = 6;
 
 const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 const smoothstep = (edge0, edge1, x) => {
@@ -554,6 +555,8 @@ const TERRAIN_FS = `
   uniform sampler2D uUpperMap;
   uniform sampler2D uNativeMap;
   uniform sampler2D uCityMap;
+  uniform sampler2D uMinimapMap;
+  uniform float uMinimapMix;
   uniform vec4 uRegionalRect;
   uniform vec4 uLocalRect;
   uniform vec4 uUpperRect;
@@ -608,6 +611,11 @@ const TERRAIN_FS = `
     art = inlayArt(art, uUpperMap, uUpperRect, vAtlasUv, uLayers.z, uTrimmed.z);
     art = wrappedInlay(art, uNativeMap, uNativeRect, vAtlasUv, uNativeMix);
     art = wrappedInlay(art, uCityMap, uCityRect, vAtlasUv, uCityMix);
+    if (uMinimapMix > 0.0 && vDemMask > 0.001) {
+      // In-game minimap squares share the DEM rect, so they register exactly with the relief.
+      vec4 mini = texture2D(uMinimapMap, clamp(vDemUv, 0.0, 1.0));
+      art = mix(art, mini.rgb, mini.a * uMinimapMix * smoothstep(0.0, 0.5, vDemMask));
+    }
 
     float h = vDemMask > 0.001 ? readHeight(vDemUv) * vDemMask : vHeight;
 
@@ -774,7 +782,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     'uSunDirection', 'uNormalStrength', 'uTiltFactor', 'uSkyColor',
     'uRegionalMap', 'uLocalMap', 'uUpperMap', 'uNativeMap', 'uCityMap',
     'uRegionalRect', 'uLocalRect', 'uUpperRect', 'uNativeRect', 'uCityRect',
-    'uLayers', 'uTrimmed', 'uNativeMix', 'uCityMix',
+    'uLayers', 'uTrimmed', 'uNativeMix', 'uCityMix', 'uMinimapMap', 'uMinimapMix',
   ].map(name => [name, gl.getUniformLocation(program, name)]));
 
   const { vertices, indices } = buildGridGeometry(cols, rows);
@@ -802,6 +810,8 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
   let uploadedColorImage = null;
   const demCache = new Map(); // key -> { tex, grid, width, height, rect, source }
   const inflightDem = new Map();
+  const minimapCache = new Map(); // regionId -> { tex, width, height } | 'pending' | 'failed'
+  const manifestMeta = new Map();
   let manifestPromise = null;
   let manifestData = null;
   let disposed = false;
@@ -889,6 +899,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
         if (disposed) return null;
         const meta = manifest?.regions?.[regionId] || manifest?.[regionId] || null;
         if (manifest && !meta) return null;
+        if (meta) manifestMeta.set(regionId, meta);
         const file = meta?.url || meta?.file || `${encodeURIComponent(regionId)}.webp`;
         const url = /^https?:\/\//i.test(file) ? file : `${ELEVATION_CDN_BASE}/${file}`;
         const rect = Array.isArray(meta?.rect) && meta.rect.length === 4 ? meta.rect : [0, 0, 1, 1];
@@ -900,6 +911,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
           img.onload = () => {
             if (!disposed) {
               storeDemEntry(regionId, img, rect, 'casc');
+              if (Array.isArray(meta?.rect) && demCache.get(regionId)) demCache.get(regionId).hasOwnRect = true;
               onDemReady?.(regionId);
             }
             resolve(demCache.get(regionId) || null);
@@ -939,6 +951,46 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     return bilinearSample(entry.grid, entry.width, entry.height, du, dv);
   }
 
+  function ensureMinimap(regionId) {
+    if (!regionId || disposed) return null;
+    const cached = minimapCache.get(regionId);
+    if (cached && typeof cached === 'object') return cached;
+    if (cached) return null;
+    const meta = manifestMeta.get(regionId);
+    const mini = meta?.minimap;
+    if (!mini || typeof Image === 'undefined') return null;
+    const maxSize = gl.getParameter?.(gl.MAX_TEXTURE_SIZE) ?? 4096;
+    if (Math.max(mini.width, mini.height) > maxSize) {
+      minimapCache.set(regionId, 'failed');
+      return null;
+    }
+    minimapCache.set(regionId, 'pending');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => {
+      if (disposed || gl.isContextLost?.()) return;
+      const tex = gl.createTexture();
+      const prevActive = gl.getParameter?.(gl.ACTIVE_TEXTURE) ?? gl.TEXTURE0;
+      gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+      const prevBound = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.bindTexture(gl.TEXTURE_2D, prevBound);
+      gl.activeTexture(prevActive);
+      minimapCache.set(regionId, { tex, width: img.naturalWidth, height: img.naturalHeight });
+      onDemReady?.(regionId);
+    };
+    img.onerror = () => minimapCache.set(regionId, 'failed');
+    img.src = /^https?:\/\//i.test(mini.url || '') ? mini.url : `${ELEVATION_CDN_BASE}/${String(mini.file || '').replace(/^elevation\//, '')}`;
+    return null;
+  }
+
   function draw(options = {}) {
     if (disposed || gl.isContextLost?.()) return false;
     const {
@@ -951,6 +1003,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       bearing = 0,
       elevationScale,
       regionId = null,
+      regionRect = null,
       colorTexture = null,
       colorImage = null,
       demTexture = null,
@@ -960,6 +1013,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       clearColor = false,
       pixelRatio,
       overlays = null,
+      basemap = 'artwork',
     } = options;
 
     if (colorImage) {
@@ -996,6 +1050,8 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     const prevColorTex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
     gl.activeTexture(gl.TEXTURE0 + DEM_TEX_UNIT);
     const prevDemTex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
+    gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+    const prevMiniTex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
 
     gl.viewport(0, 0, pixelWidth, pixelHeight);
     if (clearColor) {
@@ -1032,7 +1088,8 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.bindTexture(gl.TEXTURE_2D, chosenDemTex);
     gl.uniform1i(u.uDemMap, DEM_TEX_UNIT);
 
-    const rect = demRect || activeDem?.rect || [0, 0, 1, 1];
+    // Real CASC elevation covers the continent only; place it on the atlas where the art chart sits.
+    const rect = demRect || (activeDem?.source === 'casc' && regionRect && !activeDem.hasOwnRect ? regionRect : activeDem?.rect) || [0, 0, 1, 1];
     const demW = activeDem?.width || 256;
     const demH = activeDem?.height || 128;
     const elevScale = elevationScale !== undefined
@@ -1086,6 +1143,19 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform1f(u.uNativeMix, ov.nativeMix || 0);
     gl.uniform1f(u.uCityMix, ov.cityMix || 0);
 
+    // Minimap basemap shares the DEM rect; only used once the CASC DEM + minimap are both loaded.
+    let minimapMix = 0;
+    if (basemap === 'minimap' && regionId && activeDem?.source === 'casc') {
+      const mini = ensureMinimap(regionId);
+      if (mini?.tex) {
+        gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, mini.tex);
+        minimapMix = 1;
+      }
+    }
+    gl.uniform1i(u.uMinimapMap, MINIMAP_TEX_UNIT);
+    gl.uniform1f(u.uMinimapMix, minimapMix);
+
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.enableVertexAttribArray(aGrid);
     gl.vertexAttribPointer(aGrid, 2, gl.FLOAT, false, 0, 0);
@@ -1094,6 +1164,8 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
     // Restore GL state cleanly.
     gl.disableVertexAttribArray(aGrid);
+    gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, prevMiniTex);
     gl.activeTexture(gl.TEXTURE0 + DEM_TEX_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, prevDemTex);
     gl.activeTexture(gl.TEXTURE0 + COLOR_TEX_UNIT);
@@ -1131,6 +1203,10 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     } catch {
       /* ignore cleanup errors on lost context */
     }
+    for (const entry of minimapCache.values()) {
+      if (entry?.tex) { try { gl.deleteTexture?.(entry.tex); } catch { /* ignore */ } }
+    }
+    minimapCache.clear();
     demCache.clear();
     inflightDem.clear();
     uploadedColorImage = null;
@@ -1144,6 +1220,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     loadManifest,
     requestDem,
     sampleElevation,
+    hasMinimap: regionId => Boolean(regionId && manifestMeta.get(regionId)?.minimap),
     hasDem: regionId => Boolean(regionId && demCache.has(regionId)),
     gridSize: { cols, rows },
     dispose,

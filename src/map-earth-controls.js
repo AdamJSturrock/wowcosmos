@@ -170,6 +170,7 @@ export function createEarthControls({
   onPegmanPointerDown,
   onRecenter,
   onToggle3D,
+  onToggleBasemap,
   onResetNorth,
   onOrbitBearing,
   onZoomIn,
@@ -191,6 +192,7 @@ export function createEarthControls({
   const state = {
     pegmanActive: false,
     is3D: false,
+    basemap: 'artwork',
     bearingRad: 0,
     bearingDeg: 0,
     tiltRad: 0,
@@ -259,6 +261,26 @@ export function createEarthControls({
   toggle3DBtn.appendChild(badge3D);
   toolbar.appendChild(toggle3DBtn);
 
+  // 3b. Basemap switch (painted artwork vs in-game minimap), like Google Earth satellite/map.
+  let basemapBtn = null;
+  if (typeof onToggleBasemap === 'function') {
+    basemapBtn = createEl(doc, 'button', {
+      type: 'button',
+      className: 'earth-btn earth-btn--circle earth-btn--basemap',
+      'data-earth-control': 'toggle-basemap',
+      'aria-label': 'Minimap basemap',
+      'aria-pressed': 'false',
+      'data-basemap': 'artwork',
+      title: 'Switch between painted artwork and in-game minimap',
+    });
+    basemapBtn.appendChild(createEl(doc, 'span', {
+      className: 'earth-3d-label',
+      'aria-hidden': 'true',
+      textContent: 'MAP',
+    }));
+    toolbar.appendChild(basemapBtn);
+  }
+
   // 4. Live-rotating North Compass action circle (NO aria-pressed).
   const compassBtn = createEl(doc, 'button', {
     type: 'button',
@@ -314,6 +336,7 @@ export function createEarthControls({
     pegman: pegmanBtn,
     recenter: recenterBtn,
     toggle3D: toggle3DBtn,
+    ...(basemapBtn ? { basemap: basemapBtn } : {}),
     compass: compassBtn,
     zoomIn: zoomInBtn,
     zoomOut: zoomOutBtn,
@@ -389,6 +412,22 @@ export function createEarthControls({
     onToggle3D?.(next);
     announcer.announce(next ? '3D terrain view enabled' : '2D view enabled');
   });
+
+  const applyBasemap = mode => {
+    state.basemap = mode === 'minimap' ? 'minimap' : 'artwork';
+    if (!basemapBtn) return;
+    basemapBtn.setAttribute('aria-pressed', String(state.basemap === 'minimap'));
+    basemapBtn.setAttribute('data-basemap', state.basemap);
+  };
+  if (basemapBtn) {
+    listen(basemapBtn, 'click', () => {
+      if (isAriaDisabled(basemapBtn)) return;
+      const next = state.basemap === 'minimap' ? 'artwork' : 'minimap';
+      applyBasemap(next);
+      onToggleBasemap?.(next);
+      announcer.announce(next === 'minimap' ? 'Minimap basemap enabled' : 'Artwork basemap enabled');
+    });
+  }
 
   // Compass: horizontal pointer drag orbits bearing; click resets North; dblclick resets North + tilt.
   let compassPointerId = null;
@@ -592,7 +631,9 @@ export function createEarthControls({
     }
     if (typeof next.supports3D === 'boolean') {
       setAriaDisabled(toggle3DBtn, !next.supports3D);
+      if (basemapBtn) setAriaDisabled(basemapBtn, !next.supports3D);
     }
+    if (typeof next.basemap === 'string') applyBasemap(next.basemap);
 
     if (typeof next.bearingDeg === 'number' && Number.isFinite(next.bearingDeg)) {
       applyCompassAngle(next.bearingDeg);
