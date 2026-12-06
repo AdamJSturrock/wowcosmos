@@ -15,6 +15,8 @@ export const CASC_REGION_ART_SUBRECTS = {
   outland: [0.1334, -0.0039, 0.8245, 1.0079],
   pandaria: [0.0141, -0.0761, 1.0312, 1.2375],
   'broken-isles': [0.1009, -0.0588, 0.7644, 1.1466],
+  'kul-tiras': [0.0448, -0.2890, 0.9766, 1.5260],
+  zandalar: [0.0143, -1.3756, 1.8729, 2.6337],
   'dragon-isles': [0.0002, -0.1314, 0.9002, 1.1933],
   'khaz-algar': [0.4753, -0.0885, 0.5033, 0.6679],
   quelthalas: [0.2478, -0.1348, 0.4492, 0.8811],
@@ -48,6 +50,7 @@ const DEFAULT_SUN = [-0.48, 0.62, 0.76];
 const COLOR_TEX_UNIT = 0;
 const DEM_TEX_UNIT = 7;
 const MINIMAP_TEX_UNIT = 6;
+const WORLD_MINIMAP_TEX_UNIT = 8; // all-continent composite; used only when the GPU exposes >= 9 texture units
 
 const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 const smoothstep = (edge0, edge1, x) => {
@@ -59,7 +62,7 @@ const smoothstep = (edge0, edge1, x) => {
  * Inverse perspective camera distance in inverse CSS-pixel units.
  * Equals 0 at tilt === 0 so perspective degrades smoothly to exact orthographic projection.
  */
-function perspectiveInvDistance(height, tilt) {
+export function perspectiveInvDistance(height, tilt) {
   const absTilt = Math.abs(tilt);
   if (absTilt === 0) return 0;
   return Math.sin(absTilt) / (PERSPECTIVE_FOCAL_FACTOR * Math.max(height || 1, 1));
@@ -488,6 +491,7 @@ const TERRAIN_VS_BASE = `
   uniform float uElevationScale;
 
   varying vec2 vAtlasUv;
+  varying float vNorth;
   varying vec2 vDemUv;
   varying float vDemMask;
   varying vec2 vMinimapUv;
@@ -528,6 +532,7 @@ const TERRAIN_VS_BASE = `
       chartY
     );
     vAtlasUv = atlasUv;
+    vNorth = north;
 
     // Map atlas UV into active DEM rect (handles longitude seam wrap cleanly).
     float localU = atlasUv.x + floor(uDemRect.x + uDemRect.z * 0.5 - atlasUv.x + 0.5);
@@ -597,7 +602,10 @@ const TERRAIN_FS = `
   uniform sampler2D uNativeMap;
   uniform sampler2D uCityMap;
   uniform sampler2D uMinimapMap;
+  uniform sampler2D uWorldMinimapMap;
   uniform float uMinimapMix;
+  uniform float uRegionMix;
+  uniform float uWorldMix;
   uniform vec4 uRegionalRect;
   uniform vec4 uLocalRect;
   uniform vec4 uUpperRect;
@@ -609,6 +617,7 @@ const TERRAIN_FS = `
   uniform float uCityMix;
 
   varying vec2 vAtlasUv;
+  varying float vNorth;
   varying vec2 vDemUv;
   varying float vDemMask;
   varying vec2 vMinimapUv;
@@ -649,24 +658,57 @@ const TERRAIN_FS = `
 
     vec4 baseSample = texture2D(uColorMap, vAtlasUv);
     vec3 art = baseSample.rgb;
-    // Mercator chart ends short of the poles; beyond it the clamped edge row smears into radial streaks.
-    // Fade into the averaged edge row instead so the polar caps read as a smooth tone.
-    float polarOver = max(0.015 - vAtlasUv.y, vAtlasUv.y - 0.985);
-    if (polarOver > 0.0) {
-      float edgeY = vAtlasUv.y < 0.5 ? 0.004 : 0.996;
-      vec3 polar = vec3(0.0);
-      for (int i = 0; i < 8; i++) polar += texture2D(uColorMap, vec2((float(i) + 0.5) / 8.0, edgeY)).rgb;
-      art = mix(art, polar / 8.0, smoothstep(0.0, 0.06, polarOver));
+    // Mirror sphere-surface.js: past the painted Mercator chart (~66.5 deg) blend to the atlas pole tone.
+    float polarAbs = abs(vNorth);
+    if (polarAbs > 0.887) {
+      vec3 cap = texture2D(uColorMap, vec2(0.5, step(vNorth, 0.0))).rgb;
+      art = mix(art, cap, smoothstep(0.887, 0.911, polarAbs));
     }
     art = inlayArt(art, uRegionalMap, uRegionalRect, vAtlasUv, uLayers.x, uTrimmed.x);
     art = inlayArt(art, uLocalMap, uLocalRect, vAtlasUv, uLayers.y, uTrimmed.y);
     art = inlayArt(art, uUpperMap, uUpperRect, vAtlasUv, uLayers.z, uTrimmed.z);
     art = wrappedInlay(art, uNativeMap, uNativeRect, vAtlasUv, uNativeMix);
     art = wrappedInlay(art, uCityMap, uCityRect, vAtlasUv, uCityMix);
-    if (uMinimapMix > 0.0 && vMinimapMask > 0.001) {
-      // Ocean-feathered CASC minimap squares align 1:1 to UiMapAssignment continent & zone charts.
-      vec4 mini = texture2D(uMinimapMap, clamp(vMinimapUv, 0.0, 1.0));
-      float miniWeight = smoothstep(0.02, 0.96, mini.a) * uMinimapMix * vMinimapMask;
+    if (uMinimapMix > 0.0) {
+      // Satellite basemap: the all-continent composite is the base layer; the full-resolution minimap of
+      // the focused continent is laid over it so every continent/zone switches together.
+      vec4 mini = vec4(0.0);
+      float uvY = clamp(vAtlasUv.y, 0.0, 1.0);
+      if (uWorldMix > 0.0) mini = texture2D(uWorldMinimapMap, vec2(vAtlasUv.x, uvY));
+      float regionWeight = 0.0;
+      if (uRegionMix > 0.0 && vMinimapMask > 0.001) {
+        // Ocean-feathered CASC minimap squares align 1:1 to UiMapAssignment continent & zone charts.
+        vec4 regional = texture2D(uMinimapMap, clamp(vMinimapUv, 0.0, 1.0));
+        regionWeight = smoothstep(0.02, 0.96, regional.a) * vMinimapMask;
+        mini = vec4(mix(mini.rgb, regional.rgb, regionWeight), max(mini.a, regionWeight));
+      }
+      float miniWeight = smoothstep(0.02, 0.96, mini.a) * uMinimapMix;
+
+      // Replace the stylized painted parchment world/continent base with a clean deep Azeroth ocean
+      // + coastal turquoise shallows hugging every real CASC shoreline (zero parchment ghosting).
+      if ((uWorldMix > 0.0 || uRegionMix > 0.0) && miniWeight < 0.999) {
+        float near = 0.0;
+        float far = 0.0;
+        if (uWorldMix > 0.0) {
+          for (int i = 0; i < 8; i++) {
+            float a = float(i) * 0.7853982;
+            vec2 dir = vec2(cos(a), sin(a));
+            near += texture2D(uWorldMinimapMap, vec2(vAtlasUv.x + dir.x * 0.007, clamp(uvY + dir.y * 0.014, 0.0, 1.0))).a;
+            far += texture2D(uWorldMinimapMap, vec2(vAtlasUv.x + dir.x * 0.026, clamp(uvY + dir.y * 0.052, 0.0, 1.0))).a;
+          }
+        }
+        float shore = clamp(near * 0.08 + far * 0.045 + mini.a * 0.35, 0.0, 1.0);
+        vec3 deepWater = vec3(0.042, 0.132, 0.210);
+        vec3 midWater = vec3(0.078, 0.255, 0.335);
+        vec3 lightWater = vec3(0.145, 0.415, 0.468);
+        vec3 water = mix(deepWater, midWater, smoothstep(0.0, 0.55, shore));
+        water = mix(water, lightWater, smoothstep(0.58, 1.0, shore));
+        float wave1 = sin(vAtlasUv.x * 88.0 + vAtlasUv.y * 39.0) * cos(vAtlasUv.x * 54.0 - vAtlasUv.y * 67.0);
+        float wave2 = sin(vAtlasUv.x * 196.0 - vAtlasUv.y * 152.0) * 0.5;
+        float swell = 1.0 + (wave1 * 0.075 + wave2 * 0.035);
+        water *= swell;
+        art = mix(art, water, uMinimapMix * (1.0 - miniWeight));
+      }
       art = mix(art, mini.rgb, miniWeight);
     }
 
@@ -843,6 +885,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     'uRegionalMap', 'uLocalMap', 'uUpperMap', 'uNativeMap', 'uCityMap',
     'uRegionalRect', 'uLocalRect', 'uUpperRect', 'uNativeRect', 'uCityRect',
     'uLayers', 'uTrimmed', 'uNativeMix', 'uCityMix', 'uMinimapMap', 'uMinimapMix',
+    'uWorldMinimapMap', 'uRegionMix', 'uWorldMix',
   ].map(name => [name, gl.getUniformLocation(program, name)]));
 
   const { vertices, indices } = buildGridGeometry(cols, rows);
@@ -872,6 +915,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
   const inflightDem = new Map();
   const minimapCache = new Map(); // regionId -> { tex, img, width, height } | 'pending' | 'failed'
   const manifestMeta = new Map();
+  const hasWorldMinimapUnit = (gl.getParameter?.(gl.MAX_TEXTURE_IMAGE_UNITS) ?? 8) > WORLD_MINIMAP_TEX_UNIT;
   let worldMinimapTex = null;
   let worldMinimapSig = '';
   let manifestPromise = null;
@@ -1087,8 +1131,9 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     const sig = ready.map(r => `${r.regionId}:${r.rect.map(n => n.toFixed(4)).join(',')}`).join('|');
     if (worldMinimapTex && sig === worldMinimapSig) return worldMinimapTex;
 
-    const cw = 2048;
-    const ch = 1024;
+    const maxTex = gl.getParameter?.(gl.MAX_TEXTURE_SIZE) ?? 2048;
+    const cw = maxTex >= 4096 ? 4096 : 2048;
+    const ch = cw / 2;
     const canvas = document.createElement('canvas');
     canvas.width = cw;
     canvas.height = ch;
@@ -1098,11 +1143,18 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     for (const item of ready) {
       const cal = calibrateCascRegionRect(item.regionId, item.rect);
       if (!cal) continue;
-      const x = cal[0] * cw;
-      const y = cal[1] * ch;
-      const w = cal[2] * cw;
-      const h = cal[3] * ch;
-      ctx.drawImage(item.img, x, y, w, h);
+      // Clip to the continent's atlas rect so distant WDT instance/dev tiles never spill onto neighbors.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(
+        Math.max(0, (item.rect[0] - 0.008) * cw),
+        Math.max(0, (item.rect[1] - 0.008) * ch),
+        (item.rect[2] + 0.016) * cw,
+        (item.rect[3] + 0.016) * ch,
+      );
+      ctx.clip();
+      ctx.drawImage(item.img, cal[0] * cw, cal[1] * ch, cal[2] * cw, cal[3] * ch);
+      ctx.restore();
     }
     if (!worldMinimapTex) worldMinimapTex = gl.createTexture();
     const prevActive = gl.getParameter?.(gl.ACTIVE_TEXTURE) ?? gl.TEXTURE0;
@@ -1183,6 +1235,11 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     const prevDemTex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
     gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
     const prevMiniTex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
+    let prevWorldMiniTex = null;
+    if (hasWorldMinimapUnit) {
+      gl.activeTexture(gl.TEXTURE0 + WORLD_MINIMAP_TEX_UNIT);
+      prevWorldMiniTex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
+    }
 
     gl.viewport(0, 0, pixelWidth, pixelHeight);
     if (clearColor) {
@@ -1278,28 +1335,52 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     // Minimap basemap works independently of 3D tilt/DEM — both on individual continents/zones
     // (full-res per-continent WebP) and on Azeroth World view (composite across all continents).
     let minimapMix = 0;
+    let regionMix = 0;
+    let worldMix = 0;
     let miniRect = calibratedRegionRect || rect;
     if (basemap === 'minimap') {
-      if (regionId) {
+      const worldTex = (Array.isArray(worldMinimapRegions) && worldMinimapRegions.length)
+        ? ensureWorldMinimap(worldMinimapRegions)
+        : null;
+      if (hasWorldMinimapUnit) {
+        // Composite of every continent is always the base layer, whichever continent has focus.
+        if (worldTex) {
+          gl.activeTexture(gl.TEXTURE0 + WORLD_MINIMAP_TEX_UNIT);
+          gl.bindTexture(gl.TEXTURE_2D, worldTex);
+          worldMix = 1;
+          minimapMix = 1;
+        }
+        if (regionId) {
+          const mini = ensureMinimap(regionId);
+          if (mini?.tex) {
+            gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+            gl.bindTexture(gl.TEXTURE_2D, mini.tex);
+            regionMix = 1;
+            minimapMix = 1;
+          }
+        }
+      } else if (regionId) {
         const mini = ensureMinimap(regionId);
         if (mini?.tex) {
           gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
           gl.bindTexture(gl.TEXTURE_2D, mini.tex);
+          regionMix = 1;
           minimapMix = 1;
         }
-      } else if (Array.isArray(worldMinimapRegions) && worldMinimapRegions.length) {
-        const worldTex = ensureWorldMinimap(worldMinimapRegions);
-        if (worldTex) {
-          gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
-          gl.bindTexture(gl.TEXTURE_2D, worldTex);
-          miniRect = [0, 0, 1, 1];
-          minimapMix = 1;
-        }
+      } else if (worldTex) {
+        gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, worldTex);
+        miniRect = [0, 0, 1, 1];
+        regionMix = 1;
+        minimapMix = 1;
       }
     }
     gl.uniform4f(u.uMinimapRect, miniRect[0], miniRect[1], miniRect[2], miniRect[3]);
     gl.uniform1i(u.uMinimapMap, MINIMAP_TEX_UNIT);
     gl.uniform1f(u.uMinimapMix, minimapMix);
+    gl.uniform1f(u.uRegionMix, regionMix);
+    gl.uniform1f(u.uWorldMix, worldMix);
+    gl.uniform1i(u.uWorldMinimapMap, hasWorldMinimapUnit ? WORLD_MINIMAP_TEX_UNIT : MINIMAP_TEX_UNIT);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.enableVertexAttribArray(aGrid);
@@ -1309,6 +1390,10 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
     // Restore GL state cleanly.
     gl.disableVertexAttribArray(aGrid);
+    if (hasWorldMinimapUnit) {
+      gl.activeTexture(gl.TEXTURE0 + WORLD_MINIMAP_TEX_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, prevWorldMiniTex);
+    }
     gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, prevMiniTex);
     gl.activeTexture(gl.TEXTURE0 + DEM_TEX_UNIT);

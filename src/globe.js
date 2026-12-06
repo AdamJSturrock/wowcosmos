@@ -1671,8 +1671,30 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         const fireTime = fireAnimated ? (now % 3600000) / 1000 : 0;
         const orbitalClouds = orbitalCloudWeight > 0 ? [orbitalCloudWeight, clouds ? (now % 3600000) / 1000 : 0] : null;
-        const earth3d = (Math.abs(view.tilt || 0) > 0.001 || Math.abs(view.bearing || 0) > 0.001)
-          ? { tilt: view.tilt || 0, bearing: view.bearing || 0, regionId: region?.id || null, regionRect: region ? (() => { const c = regionChart(region); return [(c[0] - textureBounds[0]) / textureBounds[2], (c[1] - textureBounds[1]) / textureBounds[3], c[2] / textureBounds[2], c[3] / textureBounds[3]]; })() : null, basemap, onDemReady: () => { lastFrame = -Infinity; schedule(); } }
+        const toAtlasRect = r => {
+          const c = regionChart(r);
+          return [
+            (c[0] - textureBounds[0]) / textureBounds[2],
+            (c[1] - textureBounds[1]) / textureBounds[3],
+            c[2] / textureBounds[2],
+            c[3] / textureBounds[3],
+          ];
+        };
+        const worldMinimapRegions = (basemap === 'minimap' && state.catalog?.regions)
+          ? state.catalog.regions
+              .filter(r => (!r.world || r.world === 'azeroth') && r.projection !== 'plane')
+              .map(r => ({ regionId: r.id, rect: toAtlasRect(r) }))
+          : null;
+        const earth3d = (Math.abs(view.tilt || 0) > 0.001 || Math.abs(view.bearing || 0) > 0.001 || basemap === 'minimap')
+          ? {
+              tilt: view.tilt || 0,
+              bearing: view.bearing || 0,
+              regionId: region?.id || null,
+              regionRect: region ? toAtlasRect(region) : null,
+              worldMinimapRegions,
+              basemap,
+              onDemReady: () => { lastFrame = -Infinity; schedule(); },
+            }
           : null;
         const res = surface.draw(width, height, center, radius, textureView, phase,
           clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime,
@@ -1693,6 +1715,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         center,
         radius,
         regionId: region?.id || null,
+        basemap,
       };
       for (const cb of frameListeners) cb(pose);
     }
@@ -3604,19 +3627,31 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return project(wx, wy);
   }
 
-  function projectWorldUv(u, v, node = null) {
-    const region = currentRegion();
-    if (region?.projection === 'plane' && node?.zoneUv) {
-      const zone = state.catalog.zoneById.get(node.zoneId);
-      const frame = zone ? localZoneChart(region, zone) : regionChart(region);
-      return project(...chartPoint(frame, ...node.zoneUv));
+  function resolveStreetViewChartPoint(u, v, node = null) {
+    if (node) {
+      const targetRegion = (node.regionId && state.catalog?.regionById?.get(node.regionId)) || currentRegion();
+      if (targetRegion) {
+        if (node.zoneId && Array.isArray(node.zoneUv) && node.zoneUv.length >= 2) {
+          const targetZone = state.catalog?.zoneById?.get(node.zoneId);
+          if (targetZone && targetZone.region === targetRegion.id && targetZone.bounds) {
+            return chartPoint(localZoneChart(targetRegion, targetZone), node.zoneUv[0], node.zoneUv[1]);
+          }
+        }
+        if (Array.isArray(node.continentUv) && node.continentUv.length >= 2) {
+          return chartPoint(regionChart(targetRegion), node.continentUv[0], node.continentUv[1]);
+        }
+      }
     }
-    const [wx, wy] = chartPoint(worldChart, u, v);
+    return chartPoint(worldChart, u, v);
+  }
+
+  function projectWorldUv(u, v, node = null) {
+    const [wx, wy] = resolveStreetViewChartPoint(u, v, node);
     return project(wx, wy);
   }
 
-  function diveToWorldUv(u, v, onArrive) {
-    const [wx, wy] = chartPoint(worldChart, u, v);
+  function diveToWorldUv(u, v, onArrive, node = null) {
+    const [wx, wy] = resolveStreetViewChartPoint(u, v, node);
     if (flatTransform || isArgus() || reducedMotion.matches) {
       onArrive?.();
       return;
