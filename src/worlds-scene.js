@@ -1122,7 +1122,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const yaw = previewYaw(id, time) + camera.yaw * .54;
     if (hasCosmicPreview(id)) return drawCosmicPreview(globe, id === 'skywall' && edition === 'retail' ? 'skywall-retail' : id, time);
     const preview = (id === 'azeroth' || id === 'azmerloth')
-      ? renderAzeroth?.(globe, edition, yaw, light)
+      ? renderAzeroth?.(globe, edition, yaw, light, time)
       : renderDestination?.(globe, id, yaw, light, time);
     if (preview) {
       body.view = preview.view;

@@ -16,7 +16,7 @@ import { drawPaintedOverlays } from './globe-overlays.js';
 import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
-import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
+import { azerothOrbitalCloudMix, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
 import { argusFocus, createArgusSurface, createPlanarCrust, crustWorlds, drawCrustPreview, outlandPose } from './argus-surface.js';
@@ -1146,13 +1146,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       surface = createSurface(canvas);
       if (cityFade?.layer) surface.city?.(cityFade.layer);
     }
+    const onAzeroth = (!region || isAzeroth(region) && !region.diagram) && !standaloneZone();
+    const orbitalCloudWeight = !plane && !brokenWorld && onAzeroth && !state.layoutEditing
+      ? azerothOrbitalCloudMix(handoffFrame ? Math.max(1, view.scale) : view.scale) : 0;
     const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor' || region?.id === emeraldDreamEcho.id ||
-      hasRetailFog(region) && retailFogVisible(view.yaw, visibleBase?.fogBand)) && !reducedMotion.matches && !document.hidden;
+      orbitalCloudWeight > 0 || hasRetailFog(region) && retailFogVisible(view.yaw, visibleBase?.fogBand)) &&
+      !reducedMotion.matches && !document.hidden;
     const vortex = state.edition === 'retail' ? retailVortex : whirlpoolWorld;
     const [vortexX, vortexY, vortexDepth] = project(...vortex);
     const vortexVisible = vortexDepth > -.12 && vortexX > -80 && vortexX < width + 80 &&
       vortexY > -80 && vortexY < height + 80;
-    const onAzeroth = (!region || isAzeroth(region) && !region.diagram) && !standaloneZone();
     const fire = !plane && !brokenWorld && onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
       ? teldrassilFireSite(state.catalog, state.expansion, state.zone, state.city) : undefined;
     const fireVisible = Boolean(fire && (() => {
@@ -1401,9 +1404,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const sword = onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         const fireTime = fireAnimated ? (now % 3600000) / 1000 : 0;
+        const orbitalClouds = orbitalCloudWeight > 0 ? [orbitalCloudWeight, clouds ? (now % 3600000) / 1000 : 0] : null;
         const res = surface.draw(width, height, center, radius, textureView, phase,
           clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime,
-          activeWorldMonuments, monumentOptions);
+          activeWorldMonuments, monumentOptions, orbitalClouds);
         if (res?.animatingFade) monumentFading = true;
       }
       lastFrame = now;
@@ -2222,15 +2226,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const yaws = { azeroth: initialView.yaw, draenor: 0, 'emerald-dream': initialView.yaw };
     preview.view = { ...initialView, yaw: yaws[destination] + yawOffset };
     preview.light = light;
-    preview.cloudTime = dream ? time % 42000 / 42000 : 0;
+    preview.cloudTime = (dream || destination === 'azeroth' || destination === 'draenor') ? time % 42000 / 42000 : 0;
     const show = () => {
       const size = 248;
       const sword = destination === 'azeroth' ? silithusSwordSite(catalog, state.expansion) : undefined;
       const fire = destination === 'azeroth' ? teldrassilFireSite(catalog, state.expansion) : undefined;
+      const orbitalClouds = destination === 'azeroth' ? [1, (time % 3600000) / 1000] : null;
       preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword, false, 0, fire, fire ? (time % 3600000) / 1000 : 0, null, {
         nowMs: performance.now(),
         onReady: () => { if (preview.textured) show(); },
-      });
+      }, orbitalClouds);
     };
     if (preview.catalog === catalog && preview.expansion === expansion) {
       if (preview.textured) show();

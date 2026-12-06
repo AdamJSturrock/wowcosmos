@@ -48,6 +48,14 @@ export function retailFogVisible(yaw, [center, radius] = defaultRetailFogBand) {
   return radius >= .25 || Math.cos(separation) > Math.cos(radius * tau + Math.PI / 2);
 }
 
+// Fade Azeroth's orbital planetary clouds cleanly out as the user zooms from
+// world overview into continent/zone cartography so detailed maps stay crisp.
+export const orbitalCloudFadeRange = [1.06, 1.44];
+
+export function azerothOrbitalCloudMix(scale = 1) {
+  return 1 - smoothStep(orbitalCloudFadeRange[0], orbitalCloudFadeRange[1], scale);
+}
+
 function smoothStep(start, end, value) {
   const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
   return t * t * (3 - 2 * t);
@@ -74,6 +82,7 @@ const fragmentSource = `
   uniform float cloudMode;
   uniform float cloudTime;
   uniform vec2 fogBand;
+  uniform vec2 orbitalClouds;
   uniform vec3 sunDirection;
   uniform vec2 center;
   uniform float radius;
@@ -130,11 +139,11 @@ const fragmentSource = `
     float foam = 0.0;
     if (phase >= 0.0) {
       vec2 offset = (uv - whirlpool.xy) / whirlpool.zw;
-      float distance = length(offset);
-      if (distance < 1.0) {
+      float vortexDist = length(offset);
+      if (vortexDist < 1.0) {
         float angle = atan(offset.y, offset.x);
-        float falloff = (1.0 - smoothstep(0.68, 1.0, distance)) * smoothstep(0.0, 0.18, distance);
-        float turn = angle * 3.0 + distance * 15.0 - phase;
+        float falloff = (1.0 - smoothstep(0.68, 1.0, vortexDist)) * smoothstep(0.0, 0.18, vortexDist);
+        float turn = angle * 3.0 + vortexDist * 15.0 - phase;
         uv += vec2(-offset.y, offset.x) * whirlpool.zw * (sin(turn) * 0.07 * falloff);
         foam = (pow(0.5 + 0.5 * sin(turn), 3.0) - 0.24) * 0.13 * falloff;
       }
@@ -175,6 +184,7 @@ const fragmentSource = `
     if (radius > 420.0) {
       art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
     }
+    float unexploredMask = 0.0;
     if (dream) {
       float turn = cloudTime * 6.2831853;
       vec3 drift = vec3(cos(turn), sin(turn), cos(turn + 1.5));
@@ -186,8 +196,8 @@ const fragmentSource = `
     } else if (cloudMode > 0.0) {
       float unexplored = 0.0;
       if (cloudMode > 2.5) {
-        float distance = abs(fract(uv.x - fogBand.x + 0.5) - 0.5);
-        unexplored = (1.0 - smoothstep(fogBand.y * 0.63, max(fogBand.y, 0.000001), distance)) *
+        float bandDist = abs(fract(uv.x - fogBand.x + 0.5) - 0.5);
+        unexplored = (1.0 - smoothstep(fogBand.y * 0.58, max(fogBand.y, 0.000001), bandDist)) *
           step(0.000001, fogBand.y) * (1.0 - smoothstep(0.83, 0.98, abs(point.y)));
       } else if (cloudMode > 1.5) {
         unexplored = max(smoothstep(0.78, 0.99, abs(point.y)), smoothstep(-0.18, 0.64, -point.z));
@@ -195,14 +205,65 @@ const fragmentSource = `
         unexplored = smoothstep(0.67, 1.06,
           length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
       }
+      unexploredMask = unexplored;
       if (unexplored > 0.001) {
         float angle = cloudTime * 6.2831853;
-        vec3 drift = vec3(cos(angle), sin(angle), cos(angle + 1.1)) * 0.42;
-        float folds = grain(point * 9.0 + drift) * 0.52
-                    + grain(point * 21.0 + drift * 1.8) * 0.29
-                    + grain(point * 47.0 + drift * 2.8) * 0.19;
-        float opacity = smoothstep(0.27, 0.73, folds) * unexplored;
-        art = mix(art, vec3(0.80, 0.81, 0.75), opacity * 0.64);
+        vec3 drift = vec3(cos(angle), sin(angle), cos(angle + 1.1)) * 0.46;
+        vec3 warp = vec3(
+          grain(point * 4.5 + drift * 0.7) - 0.5,
+          grain(point * 4.5 + drift * 0.7 + vec3(3.7, 1.9, 5.1)) - 0.5,
+          grain(point * 4.5 + drift * 0.7 + vec3(1.3, 6.2, 2.8)) - 0.5
+        ) * 0.55;
+        vec3 fogPos = point * 8.5 + warp + drift;
+        float f1 = grain(fogPos);
+        float f2 = grain(fogPos * 2.25 + drift * 1.4);
+        float f3 = grain(fogPos * 4.8 + drift * 2.4);
+        float folds = f1 * 0.52 + f2 * 0.30 + f3 * 0.18;
+        float fLit = grain(fogPos + vec3(-0.18, 0.20, 0.12)) * 0.62
+                   + grain(fogPos * 2.25 + drift * 1.4 + vec3(-0.12, 0.14, 0.08)) * 0.38;
+        float relief = clamp((folds - fLit) * 2.4 + 0.55, 0.0, 1.0);
+        float shroud = (0.34 + 0.66 * smoothstep(0.24, 0.74, folds)) * unexplored;
+        vec3 fogColor = mix(vec3(0.69, 0.74, 0.76), vec3(0.91, 0.91, 0.87), relief);
+        art = mix(art, fogColor, shroud * 0.78);
+      }
+    }
+    if (orbitalClouds.x > 0.001 && !dream && cloudMode > 1.5) {
+      float wind = -orbitalClouds.y * 0.022;
+      float cw = cos(wind);
+      float sw = sin(wind);
+      vec3 cp = vec3(point.x * cw - point.z * sw, point.y, point.x * sw + point.z * cw);
+      float latTwist = sin(cp.y * 5.2) * 0.32;
+      float ct = cos(latTwist);
+      float st = sin(latTwist);
+      vec3 bandPt = vec3(cp.x * ct - cp.z * st, cp.y * 1.38, cp.x * st + cp.z * ct);
+      vec3 cWarp = vec3(
+        grain(bandPt * 2.6 + vec3(1.7, 0.4, 2.9)) - 0.5,
+        grain(bandPt * 2.6 + vec3(4.3, 2.1, 0.8)) - 0.5,
+        grain(bandPt * 2.6 + vec3(0.9, 5.4, 3.6)) - 0.5
+      ) * 0.72;
+      vec3 cPos = bandPt * 4.4 + cWarp;
+      float c1 = grain(cPos);
+      float c2 = grain(cPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55);
+      float c3 = grain(cPos * 4.65 - vec3(1.5, 2.8, -0.9));
+      float cField = c1 * 0.53 + c2 * 0.31 + c3 * 0.16;
+      if (cField > 0.38) {
+        float vd = length((uv - whirlpool.xy) / max(whirlpool.zw * 1.15, vec2(0.001)));
+        float vortexClear = smoothstep(0.28, 0.95, vd);
+        float fogDamp = 1.0 - unexploredMask * 0.42;
+        float mask = vortexClear * fogDamp * orbitalClouds.x;
+        vec3 shPos = cPos + vec3(0.14, -0.15, -0.06);
+        float shField = grain(shPos) * 0.62
+                      + grain(shPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55) * 0.38;
+        float shWisp = smoothstep(0.51, 0.77, shField) * mask;
+        art *= (1.0 - shWisp * 0.15);
+        float wisp = smoothstep(0.50, 0.76, cField) * mask;
+        if (wisp > 0.002) {
+          float cLit = grain(cPos + vec3(-0.16, 0.18, 0.09)) * 0.62
+                     + grain(cPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55 + vec3(-0.11, 0.12, 0.06)) * 0.38;
+          float cRelief = clamp((cField - cLit) * 2.6 + 0.56, 0.0, 1.0);
+          vec3 cloudCol = mix(vec3(0.73, 0.80, 0.85), vec3(0.96, 0.97, 0.95), cRelief);
+          art = mix(art, cloudCol, wisp * 0.58);
+        }
       }
     }
 
@@ -265,7 +326,7 @@ const fragmentSource = `
         float meander = sin(along * 0.66 - ft * 0.20) * 0.19 * smoothstep(0.15, 2.6, along)
                       + cos(along * 1.32 - ft * 0.32) * 0.08 * smoothstep(0.45, 3.2, along);
         float spineY = windDrift + meander;
-        float cross = lp.y - spineY;
+        float plumeCross = lp.y - spineY;
         float halfW = 0.58 + 2.05 * pow(tPlume, 0.80);
 
         // Soft cast shadow on ocean/surface shifted slightly down-right away from upper-left sun
@@ -285,9 +346,9 @@ const fragmentSource = `
         }
 
         // Double domain-warped 4-octave atmospheric smoke advected smoothly westward
-        if (along > -0.80 && along < 8.4 && abs(cross) < halfW * 1.65) {
+        if (along > -0.80 && along < 8.4 && abs(plumeCross) < halfW * 1.65) {
           float tailStretch = mix(1.18, 0.64, smoothstep(0.25, 0.92, tPlume));
-          vec2 advect = vec2(along - ft * 0.34, cross * 1.04);
+          vec2 advect = vec2(along - ft * 0.34, plumeCross * 1.04);
           vec3 warpA = vec3(advect * vec2(0.78, 0.92), ft * 0.065);
           vec2 eddyA = vec2(grain(warpA) - 0.5, grain(warpA + vec3(5.2, 1.3, 2.7)) - 0.5) * (0.52 + 0.68 * tPlume);
           vec3 warpB = vec3((advect + eddyA * 0.65) * 1.85, ft * 0.11 + 3.4);
@@ -305,7 +366,7 @@ const fragmentSource = `
           float relief = clamp((billow - sLit) * 2.85 + 0.50, 0.0, 1.0);
 
           float edgeWarp = (s1 - 0.5) * 0.62 * halfW + (s2 - 0.5) * 0.24 * halfW;
-          float crossDist = abs(cross + edgeWarp * 0.48) / halfW;
+          float crossDist = abs(plumeCross + edgeWarp * 0.48) / halfW;
           float crossEnv = 1.0 - smoothstep(0.20, 1.12, crossDist);
           float upwindEnv = smoothstep(-0.74, 0.28, along);
           float downwindEnv = 1.0 - smoothstep(0.30, 1.0, tPlume);
@@ -328,7 +389,7 @@ const fragmentSource = `
             art = mix(art, smokeCol, smokeAlpha);
 
             // Flickering fiery-orange subsurface scattering illuminating the belly of the rising smoke column
-            float underGlow = (1.0 - smoothstep(0.0, 0.24, tPlume)) * (1.0 - smoothstep(0.0, 1.05, abs(cross) / max(halfW, 0.1)));
+            float underGlow = (1.0 - smoothstep(0.0, 0.24, tPlume)) * (1.0 - smoothstep(0.0, 1.05, abs(plumeCross) / max(halfW, 0.1)));
             float glowPulse = 0.76 + 0.24 * grain(vec3(lp * 2.8 + vec2(ft * 0.45, 0.0), ft * 0.65));
             float belly = 1.0 - relief * 0.55;
             fireEmit += vec3(0.96, 0.30, 0.04) * smokeAlpha * underGlow * glowPulse * belly * 0.72 * mix(1.0, 0.38, nativeMix);
@@ -336,8 +397,8 @@ const fragmentSource = `
         }
 
         // 4. Razor-sharp wind-borne pinpoint ember sparks drifting westward out of the blaze
-        if (along > -0.45 && along < 2.6 && abs(cross) < halfW * 0.78) {
-          vec2 eUv = vec2(along - ft * 0.68, cross + sin(along * 2.4 - ft * 0.9) * 0.10) * 16.0;
+        if (along > -0.45 && along < 2.6 && abs(plumeCross) < halfW * 0.78) {
+          vec2 eUv = vec2(along - ft * 0.68, plumeCross + sin(along * 2.4 - ft * 0.9) * 0.10) * 16.0;
           vec2 eCell = floor(eUv);
           vec2 eLocal = fract(eUv);
           float hA = hashCell(vec3(eCell, 1.7));
@@ -348,7 +409,7 @@ const fragmentSource = `
           float twinkle = 0.5 + 0.5 * sin(ft * (3.2 + 4.5 * hLife) + hA * 6.2831);
           float sparkActive = step(0.76, hLife) * sparkDot * twinkle;
           float sparkEnv = smoothstep(-0.45, 0.18, along) * (1.0 - smoothstep(0.0, 2.6, max(0.0, along)))
-                         * (1.0 - smoothstep(0.18, 0.78, abs(cross) / halfW));
+                         * (1.0 - smoothstep(0.18, 0.78, abs(plumeCross) / halfW));
           fireEmit += vec3(1.0, 0.64, 0.16) * sparkActive * sparkEnv * inten * mix(0.95, 0.75, nativeMix);
         }
       }
@@ -387,7 +448,7 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'orbitalClouds', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
   const textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'cityMap', 'polarMap'].map((name, index) => {
     const texture = gl.createTexture();
@@ -452,7 +513,7 @@ function gpuSurface(canvas) {
         lastImages[citySlot] = layer.image;
       }
     },
-    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null) {
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null, orbitalClouds = null) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -466,6 +527,7 @@ function gpuSurface(canvas) {
       gl.uniform1f(locations.yaw, view.yaw);
       gl.uniform1f(locations.phase, phase);
       gl.uniform1f(locations.cloudTime, time);
+      gl.uniform2f(locations.orbitalClouds, orbitalClouds ? orbitalClouds[0] : 0, orbitalClouds ? orbitalClouds[1] : 0);
       gl.uniform3fv(locations.sunDirection, sun);
       gl.uniform3f(layerVisibility, ...detailSlots.map((_, index) => detailLayers[index] ? layerFade(view.scale, detailLayers[index], index) : 0));
       gl.uniform1f(locations.nativeMix, nativeReveal ? nativeOpacity(view.scale, nativeReveal, sharpDetail) : 0);
@@ -561,7 +623,7 @@ function softwareSurface(canvas) {
       }
     },
     frameInterval: 80,
-    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0) {
+    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null, orbitalClouds = null) {
       const fades = detailLayers.map((detail, index) => Math.round(layerFade(view.scale, detail, index) * 8) / 8);
       if (baseImage && fades.join() !== blendKey) {
         blendKey = fades.join();
@@ -590,6 +652,8 @@ function softwareSurface(canvas) {
       const dream = cloudWorld === 'emerald-dream';
       const retailFog = cloudWorld === 'retail-unexplored';
       const fog = cloudWorld === 'unexplored' || retailFog && retailFogVisible(view.yaw, band);
+      const orbitalMix = !dream && (cloudWorld === 'unexplored' || retailFog) && orbitalClouds ? orbitalClouds[0] : 0;
+      const orbitalWind = orbitalClouds ? -orbitalClouds[1] * 0.022 : 0;
       const [fogCenter, fogRadius] = band;
       const driftX = Math.cos(time * tau);
       const driftY = Math.sin(time * tau);
@@ -683,6 +747,7 @@ function softwareSurface(canvas) {
               green += (pixels[atlasEdge + 1] + capPixels[pigment + 1] - capPixels[capEdge + 1] - green) * capMix;
               blue += (pixels[atlasEdge + 2] + capPixels[pigment + 2] - capPixels[capEdge + 2] - blue) * capMix;
             }
+            let fogCoverage = 0;
             if (dream) {
               const longitude = u * tau;
               const latitude = Math.asin(Math.max(-1, Math.min(1, north)));
@@ -699,17 +764,35 @@ function softwareSurface(canvas) {
               const offset = Math.abs(u - fogCenter);
               const latitude = Math.asin(Math.max(-1, Math.min(1, north)));
               const coverage = retailFog
-                ? (1 - smoothStep(fogRadius * .63, fogRadius, Math.min(offset, 1 - offset))) *
+                ? (1 - smoothStep(fogRadius * .58, fogRadius, Math.min(offset, 1 - offset))) *
                   (1 - smoothStep(.83, .98, polar))
                 : Math.max(smoothStep(.78, .99, polar), smoothStep(-.18, .64, -Math.cos(latitude) * Math.cos(longitude)));
+              fogCoverage = coverage;
               if (coverage > 0) {
                 const folds = .54 + .23 * Math.sin(longitude * 13 + latitude * 8 + driftX)
                   + .14 * Math.sin(longitude * 27 - latitude * 15 + driftY * 1.5)
                   + .09 * Math.sin(longitude * 44 + latitude * 19 + driftX + driftY);
-                const opacity = .64 * coverage * smoothStep(.25, .79, .54 + (folds - .54) * (1 - capMix));
-                red += (204 - red) * opacity;
-                green += (207 - green) * opacity;
-                blue += (191 - blue) * opacity;
+                const shroud = (.34 + .66 * smoothStep(.24, .76, .54 + (folds - .54) * (1 - capMix))) * coverage;
+                const opacity = .78 * shroud;
+                red += (220 - red) * opacity;
+                green += (223 - green) * opacity;
+                blue += (216 - blue) * opacity;
+              }
+            }
+            if (orbitalMix > .001) {
+              const lon = u * tau + orbitalWind;
+              const lat = Math.asin(Math.max(-1, Math.min(1, north)));
+              const twist = lon + Math.sin(north * 5.2) * .32;
+              const cField = .5 + .26 * Math.sin(twist * 4 + lat * 6 + Math.sin(twist * 2 - lat * 4) * 1.1)
+                + .15 * Math.cos(twist * 9 - lat * 12)
+                + .09 * Math.sin(twist * 17 + lat * 21);
+              const vd = Math.hypot((u - vortexX) / (radiusX * 1.15), (v - vortexY) / (radiusY * 1.15));
+              const wisp = smoothStep(.52, .78, cField) * smoothStep(.28, .95, vd) * (1 - fogCoverage * .42) * orbitalMix;
+              if (wisp > .002) {
+                const opacity = wisp * .54;
+                red += (238 - red) * opacity;
+                green += (242 - green) * opacity;
+                blue += (239 - blue) * opacity;
               }
             }
             if (fire) {

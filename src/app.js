@@ -1580,8 +1580,8 @@ window.addEventListener('storage', event => {
 });
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
-  (canvas, edition, yawOffset, light) => globe.renderPreview(canvas,
-    edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : editions[edition], yawOffset, light),
+  (canvas, edition, yawOffset, light, time) => globe.renderPreview(canvas,
+    edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : editions[edition], yawOffset, light, 'azeroth', time),
   (canvas, destination, yawOffset, light, time) => globe.renderPreview(
     canvas, destination === emeraldDreamChart.id ? catalogForExpansion(retailCatalog, state.expansion) : editions.retail, yawOffset, light, destination, time),
   inspectorLore => {

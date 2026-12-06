@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { editions, focusFor, regionAnchor } from '../src/editions.js';
+import { azerothOrbitalCloudMix, orbitalCloudFadeRange, retailFogBand, retailFogVisible } from '../src/sphere-surface.js';
 import { chartPoint, localZoneChart, regionChart, worldChart, zoneAt } from '../src/map-projection.js';
 import { editableRetailPlaces, editableRetailRegions, placementFrame, retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { nativeDetailReveal } from '../src/retail-native-detail.js';
@@ -259,4 +261,24 @@ test('Zaralek Cavern cutaway sits SE of Dragon Isles and W of Eversong Woods wit
     assert.ok(minPolyDist(zPts, tgPts) > 12, `${layout}: clear of Tirisfal Glades`);
     assert.ok(minPolyDist(zPts, ktPts) > 40, `${layout}: clear of Kul Tiras`);
   }
+});
+
+test('Azeroth orbital clouds fade cleanly on zoom and Veiled/Forbidding Sea fog shader stays WebGL1-safe', () => {
+  assert.equal(azerothOrbitalCloudMix(initialView.scale), 1);
+  assert.equal(azerothOrbitalCloudMix(orbitalCloudFadeRange[0]), 1);
+  const mid = (orbitalCloudFadeRange[0] + orbitalCloudFadeRange[1]) / 2;
+  assert.ok(azerothOrbitalCloudMix(mid) > 0.4 && azerothOrbitalCloudMix(mid) < 0.6);
+  assert.equal(azerothOrbitalCloudMix(orbitalCloudFadeRange[1]), 0);
+  assert.equal(azerothOrbitalCloudMix(2.5), 0);
+
+  const band = retailFogBand(1299, -280, 447);
+  assert.ok(band[1] > 0.05);
+  assert.equal(retailFogVisible(Math.PI, band), true);
+
+  const shaderSource = readFileSync(new URL('../src/sphere-surface.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(shaderSource, /\bfloat\s+(?:distance|cross)\s*=/, 'GLSL locals must not shadow built-in distance()/cross()');
+  assert.match(shaderSource, /uniform\s+vec2\s+orbitalClouds;/);
+
+  const worldsSource = readFileSync(new URL('../src/worlds-scene.js', import.meta.url), 'utf8');
+  assert.match(worldsSource, /renderAzeroth\?\.\(globe,\s*edition,\s*yaw,\s*light,\s*time\)/);
 });
