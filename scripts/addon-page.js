@@ -1,6 +1,4 @@
 import { escape } from '../src/cartography.js';
-import { audioTours } from '../src/audio-tours-data.js';
-import { deepLoreById } from '../src/lore/index.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { addonPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
@@ -10,11 +8,12 @@ export const ADDON_RELEASE_TAG = `addon-v${ADDON_RELEASE_VERSION}`;
 export const ADDON_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${ADDON_RELEASE_TAG}`;
 export const ADDON_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${ADDON_RELEASE_TAG}`;
 
-const TOTAL_TOURS = audioTours.length;
-const TOTAL_STOPS = audioTours.reduce((sum, t) => sum + (t.stops?.length || 0), 0);
-const RAID_TOURS = audioTours.filter(t => t.category === 'raid-chronicle').length;
+// These counts belong to the published ZIPs linked above. Update them when the downloads change.
+const TOTAL_TOURS = 106;
+const TOTAL_STOPS = 608;
+const RAID_TOURS = 64;
 const CHRONICLE_TOURS = TOTAL_TOURS - RAID_TOURS;
-const TOTAL_LORE_ENTRIES = Object.keys(deepLoreById).length;
+const TOTAL_LORE_ENTRIES = 540;
 
 const PACKS = [
   {
@@ -24,7 +23,7 @@ const PACKS = [
     icon: '/src/addon/icon-400x400.webp',
     iconAlt: 'WoWCosmos World of Warcraft core addon emblem',
     zipFile: `WoWCosmos-${ADDON_RELEASE_VERSION}.zip`,
-    summary: 'Ultra-lightweight core addon containing the in-game Atlas window, World Map Lore side drawer, 540 Lore Codex dossiers, exploration discovery tracker, and full audio tour chapter player.',
+    summary: `In-game atlas, World Map lore drawer, ${TOTAL_LORE_ENTRIES} lore dossiers, exploration progress and an audio tour player.`,
     bullets: [
       'Retail (Midnight 12.x & The War Within 11.x), Classic Era / Forever, TBC & Mists Classic',
       'Works standalone in full Transcript Mode with zero external libraries required',
@@ -52,7 +51,7 @@ const PACKS = [
     icon: '/src/addon/icon-raids-400x400.webp',
     iconAlt: 'WoWCosmos Raid Lore Tours optional audio pack icon',
     zipFile: `WoWCosmos_Audio_Raids-${ADDON_RELEASE_VERSION}.zip`,
-    summary: 'Complete boss-by-boss narrated audio tours for all 64 World of Warcraft raids — from Molten Core, Black Temple, and Ulduar through Nerub-ar Palace and Midnight.',
+    summary: `Boss-by-boss narration for ${RAID_TOURS} raids, from Molten Core, Black Temple and Ulduar through Nerub-ar Palace and Midnight.`,
     bullets: [
       'Auto-detects raid entry via GetInstanceInfo() with one-click Play prompt',
       'Synced chapter subtitles and completion tracking per raid boss arc',
@@ -78,7 +77,7 @@ const SHOWCASE_SHOTS = [
     src: '/src/addon/screenshot-03-raid-chronicles.webp',
     alt: 'WoWCosmos combat-safe raid entry toast notification for Icecrown Citadel audio tour',
     title: 'Location-Aware Zone & Raid Entry Prompts',
-    caption: 'Step into iconic zones or any of WoW’s 64 raids for an unobtrusive, combat-safe prompt to listen to that location’s narrated chronicle.',
+    caption: `Enter a covered zone or one of the ${RAID_TOURS} featured raids to see a prompt for its tour.`,
   },
   {
     src: '/src/addon/screenshot-04-cosmos-companion.webp',
@@ -91,7 +90,7 @@ const SHOWCASE_SHOTS = [
 const SLASH_COMMANDS = [
   { cmd: '/wc', action: 'Toggle the main WoWCosmos Atlas & Audio Tours window', notes: 'Aliases: /wowcosmos, /cosmos' },
   { cmd: '/wc tours', action: 'Jump directly to the Audio Tours library', notes: 'Filter by Expansions, Characters, Worlds, or Raids' },
-  { cmd: '/wc lore', action: 'Open the searchable Lore Codex', notes: '540+ zones, raids, realms & distant worlds' },
+  { cmd: '/wc lore', action: 'Open the searchable Lore Codex', notes: `${TOTAL_LORE_ENTRIES} zones, raids, realms & distant worlds` },
   { cmd: '/wc here', action: 'Inspect lore & tours for your current zone or raid', notes: 'Also shows exploration & chapter progress' },
   { cmd: '/wc play <name>', action: 'Start playing a matching audio tour immediately', notes: 'Omit <name> to play a tour for your current zone' },
   { cmd: '/wc stop | next | prev', action: 'Control active audio narration playback', notes: 'Also accessible via Right-Click on the minimap icon' },
@@ -103,7 +102,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
   const canonical = new URL(localizePath(addonPath, locale), origin).href;
   const socialImage = new URL('/src/addon/banner-1200x400.webp', origin).href;
   const title = tr('WoWCosmos World of Warcraft Addon — In-Game Audio Tours & Lore Atlas', locale);
-  const description = `Download the free WoWCosmos World of Warcraft addon for Retail (Midnight 12.x / TWW) and Classic: ${TOTAL_TOURS} narrated Audio Tours (${TOTAL_STOPS} chapters), World Map Lore Drawer, and searchable 540-place Lore Codex.`;
+  const description = `Download the free WoWCosmos addon for World of Warcraft Retail and Classic with ${TOTAL_TOURS} narrated tours, ${TOTAL_STOPS} chapters, a World Map lore drawer and ${TOTAL_LORE_ENTRIES} searchable lore dossiers.`;
 
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -193,7 +192,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
         <div class="addon-stat"><dt>Narrated Tours</dt><dd>${TOTAL_TOURS}</dd></div>
         <div class="addon-stat"><dt>Voice Chapters</dt><dd>${TOTAL_STOPS}</dd></div>
         <div class="addon-stat"><dt>Raid Tours</dt><dd>${RAID_TOURS}</dd></div>
-        <div class="addon-stat"><dt>Lore Dossiers</dt><dd>${TOTAL_LORE_ENTRIES}+</dd></div>
+        <div class="addon-stat"><dt>Lore Dossiers</dt><dd>${TOTAL_LORE_ENTRIES}</dd></div>
       </dl>
 
     </section>
