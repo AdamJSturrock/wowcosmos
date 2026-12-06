@@ -1,0 +1,7 @@
+package-as: WoWCosmos_Audio_Raids
+
+enable-nolib-creation: no
+
+ignore:
+  - .pkgmeta
+  - README.md

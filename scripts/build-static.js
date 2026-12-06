@@ -5,6 +5,7 @@ import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
 import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
 import { renderCoverVariants } from './library-cover-images.js';
+import { renderAddonPage } from './addon-page.js';
 import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
@@ -17,7 +18,7 @@ import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js
 import { renderGalleryPage } from './gallery-page.js';
 import { renderVideosPage } from './videos-page.js';
 import {
-  bookPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bookPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath,
@@ -74,8 +75,9 @@ const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\
 });
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/vendor/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/addon/', 'src/vendor/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
+const addonAssets = await readdir(new URL('src/addon/', project), { withFileTypes: true }).catch(() => []);
 const vendorSources = await readdir(new URL('src/vendor/', project), { withFileTypes: true }).catch(() => []);
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
@@ -91,6 +93,8 @@ const brand = await readdir(new URL('brand/', project), { withFileTypes: true })
 const files = [
   ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|mp4|webm|webp)$/.test(asset.name))
     .map(asset => `src/${asset.name}`),
+  ...addonAssets.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
+    .map(asset => `src/addon/${asset.name}`),
   ...vendorSources.filter(asset => asset.isFile() && /^[a-z0-9.-]+\.(js|wasm)$/.test(asset.name))
     .map(asset => `src/vendor/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
@@ -157,6 +161,9 @@ await Promise.all([
     const communityDir = new URL(localizePath(communityPath, locale).slice(1), output);
     await mkdir(communityDir, { recursive: true });
     await writeFile(new URL('index.html', communityDir), renderCommunityPage(origin, locale));
+    const addonDir = new URL(localizePath(addonPath, locale).slice(1), output);
+    await mkdir(addonDir, { recursive: true });
+    await writeFile(new URL('index.html', addonDir), renderAddonPage(origin, locale));
   }),
   writeFile(new URL('_headers', output), [
     '/*',

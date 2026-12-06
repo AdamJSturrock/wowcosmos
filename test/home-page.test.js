@@ -7,6 +7,7 @@ import { renderToursPage } from '../scripts/tours-page.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
 import { booksById } from '../scripts/library-catalog.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
+import { renderAddonPage } from '../scripts/addon-page.js';
 import { renderCommunityPage } from '../scripts/community-page.js';
 import { renderGalleryPage } from '../scripts/gallery-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from '../scripts/digital-store-page.js';
@@ -117,6 +118,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     ['home', renderHomePage(productionOrigin, 'en'), null],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
+    ['addon', renderAddonPage(productionOrigin, 'en'), '/addon/'],
     ['gallery', renderGalleryPage(productionOrigin, 'en'), '/gallery/'],
     ['models', renderModelsPage(productionOrigin, 'en'), '/models/'],
     ['library index', renderLibraryPage(productionOrigin, undefined, undefined, 'en'), '/library/'],
@@ -145,7 +147,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/gallery/', '/models/', '/library/', '/videos/', '/store/', '/community/'],
+      ['/atlas/', '/tours/', '/addon/', '/gallery/', '/models/', '/library/', '/videos/', '/store/', '/community/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

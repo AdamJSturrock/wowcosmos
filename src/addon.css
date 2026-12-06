@@ -1,0 +1,450 @@
+/* WoWCosmos WoW Addon Landing Page */
+.addon-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 3vw, 2rem) 4rem;
+  color: var(--ink, #f4efe6);
+}
+
+.addon-hero {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 82% 18%, rgba(212, 175, 55, 0.18), transparent 55%),
+    linear-gradient(155deg, rgba(16, 22, 39, 0.96), rgba(9, 12, 22, 0.98));
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
+}
+
+.addon-hero-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e6c25b;
+}
+
+.addon-hero h1 {
+  margin: 0.35rem 0 0.75rem;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(1.9rem, 3.8vw, 3rem);
+  line-height: 1.12;
+  color: #fff7e2;
+}
+
+.addon-hero-lead {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 1.06rem;
+  line-height: 1.62;
+  color: #d6e0f0;
+}
+
+.addon-hero-banner {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  display: block;
+}
+
+.addon-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.addon-stat {
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: rgba(14, 21, 37, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.addon-stat dt {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.addon-stat dd {
+  margin: 0.2rem 0 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.addon-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.addon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.72rem 1.25rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.addon-btn:hover {
+  transform: translateY(-1px);
+}
+
+.addon-btn--primary {
+  background: linear-gradient(135deg, #c79a2b, #9a6d14);
+  color: #0b0f19;
+  border-color: #f3d277;
+}
+
+.addon-btn--primary:hover {
+  background: linear-gradient(135deg, #d7ab38, #b07d1a);
+}
+
+.addon-btn--secondary {
+  background: rgba(24, 34, 58, 0.9);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.addon-btn--secondary:hover {
+  border-color: #d4af37;
+  color: #fef3c7;
+}
+
+.addon-section {
+  margin-top: 2.75rem;
+}
+
+.addon-section > h2 {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+  color: #fde68a;
+  margin: 0 0 0.5rem;
+}
+
+.addon-section-intro {
+  margin: 0 0 1.35rem;
+  max-width: 72ch;
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+/* Modular Download Cards (Modern Web Guidance: card + subgrid + container queries) */
+.addon-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.15rem;
+}
+
+.addon-pack-card {
+  container-type: inline-size;
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(16, 23, 41, 0.94), rgba(10, 14, 26, 0.98));
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.addon-pack-card[data-pack="core"] {
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+.addon-pack-card > img {
+  width: 84px;
+  height: 84px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+}
+
+.addon-pack-card > header h3 {
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.15rem;
+  color: #fff7e2;
+}
+
+.addon-pack-meta {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+
+.addon-pack-content {
+  color: #cbd5e1;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.addon-pack-content p {
+  margin: 0 0 0.65rem;
+}
+
+.addon-pack-content ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.addon-pack-card > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+  padding-top: 0.35rem;
+}
+
+@container (min-width: 520px) {
+  .addon-pack-card:has(> img) {
+    grid-template-columns: 96px 1fr;
+    grid-template-rows: auto auto auto;
+    grid-row: span 1;
+  }
+  .addon-pack-card:has(> img) > img {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 96px;
+    height: 96px;
+  }
+  .addon-pack-card:has(> img) > header,
+  .addon-pack-card:has(> img) > .addon-pack-content,
+  .addon-pack-card:has(> img) > footer {
+    grid-column: 2;
+  }
+}
+
+/* Showcase Gallery */
+.addon-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.15rem;
+}
+
+.addon-shot-card {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(12, 18, 33, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  display: grid;
+}
+
+.addon-shot-card > img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+.addon-shot-card > header {
+  padding: 0.95rem 1.1rem 0.25rem;
+}
+
+.addon-shot-card > header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #fde68a;
+}
+
+.addon-shot-card > p {
+  margin: 0;
+  padding: 0 1.1rem 1.05rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+/* Install steps */
+.addon-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.addon-steps li {
+  padding: 1.15rem;
+  border-radius: 14px;
+  background: rgba(14, 20, 36, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.addon-step-num {
+  display: inline-block;
+  margin-bottom: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e6c25b;
+}
+
+.addon-steps h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.02rem;
+  color: #fff7e2;
+}
+
+.addon-steps p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.addon-steps code,
+.addon-table code {
+  padding: 0.14rem 0.4rem;
+  border-radius: 5px;
+  background: rgba(30, 41, 59, 0.9);
+  color: #fde68a;
+  font-size: 0.86em;
+}
+
+/* Responsive Slash Commands Table (Modern Web Guidance: responsive-table) */
+.addon-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(520px, 75vh);
+  container-type: inline-size;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(11, 16, 29, 0.94);
+}
+
+.addon-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  --label-1: "Command";
+  --label-2: "Action";
+  --label-3: "Notes";
+}
+
+.addon-table caption {
+  padding: 0.95rem 1.1rem;
+  text-align: left;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(16, 23, 41, 0.96);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.addon-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: #131c31;
+}
+
+.addon-table th,
+.addon-table td {
+  padding: 0.78rem 1rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.92rem;
+  line-height: 1.48;
+  vertical-align: top;
+}
+
+.addon-table thead th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #94a3b8;
+}
+
+.addon-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: #0d1323;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.addon-table td {
+  color: #d6e0f0;
+}
+
+@container (width < 600px) {
+  .addon-table,
+  .addon-table thead,
+  .addon-table tbody,
+  .addon-table tr,
+  .addon-table th,
+  .addon-table td {
+    display: block;
+  }
+
+  .addon-table thead {
+    display: none;
+  }
+
+  .addon-table tr {
+    margin: 0.75rem;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+  }
+
+  .addon-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: #162038;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+
+  .addon-table td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+    font-weight: 700;
+    color: #94a3b8;
+  }
+
+  .addon-table td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+    font-weight: 700;
+    color: #94a3b8;
+  }
+}
+
+.addon-directories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.addon-note {
+  margin-top: 1rem;
+  padding: 0.95rem 1.15rem;
+  border-radius: 12px;
+  background: rgba(212, 175, 55, 0.1);
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  color: #fef3c7;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}

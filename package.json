@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "addon:assets": "node scripts/render-addon-listing-assets.mjs",
+    "addon:build": "node scripts/export-wow-addon.mjs --audio --package",
+    "addon:export": "node scripts/export-wow-addon.mjs",
     "build": "node scripts/build-static.js",
     "start": "node serve.js",
     "test": "node --test"

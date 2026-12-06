@@ -1,0 +1,12 @@
+## Interface: 120001, 120000, 110207, 110205, 110200, 110107, 110105, 110100, 16001, 11508, 11507, 20505, 50503
+## Title: |cFFD4AF37WoWCosmos|r — Audio Pack: Raid Lore Tours
+## Notes: Narrated MP3 audio files for all 64 WoWCosmos Raid Lore Tours spanning Classic through Midnight. Requires WoWCosmos.
+## Author: WoWCosmos (wowcosmos.com)
+## Version: 1.0.0
+## Dependencies: WoWCosmos
+## IconTexture: Interface\AddOns\WoWCosmos\Media\WoWCosmosIcon
+## X-Website: https://wowcosmos.com/addon/
+## X-Category: Lore, Audio & Video
+## X-License: MIT
+
+Pack.lua

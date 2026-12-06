@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { audioTours } from '../src/audio-tours-data.js';
+import { renderAddonPage, ADDON_RELEASE_VERSION } from '../scripts/addon-page.js';
+import { siteDiscovery } from '../scripts/site-discovery.js';
+import { addonPath } from '../src/library-paths.js';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const CORE_DIR = join(ROOT, 'addon', 'WoWCosmos');
+
+test('WoWCosmos .toc files exist and reference valid Lua source files', async () => {
+  const tocFiles = [
+    'WoWCosmos.toc',
+    'WoWCosmos_Mainline.toc',
+    'WoWCosmos_Classic.toc',
+    'WoWCosmos_TBC.toc',
+    'WoWCosmos_Mists.toc',
+  ];
+
+  for (const name of tocFiles) {
+    const content = await readFile(join(CORE_DIR, name), 'utf8');
+    assert.match(content, /^## Interface:\s+\d+/m, `${name} declares Interface version`);
+    assert.match(content, /^## Title:/m, `${name} declares Title`);
+    assert.match(content, /^## Version:\s+\d+\.\d+\.\d+/m, `${name} declares Version`);
+
+    const referencedFiles = content
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('#'));
+
+    assert.ok(referencedFiles.length >= 8, `${name} lists core & data Lua files`);
+    for (const rel of referencedFiles) {
+      const normalized = rel.replace(/\\/g, '/');
+      const info = await stat(join(CORE_DIR, normalized));
+      assert.ok(info.size > 0, `${name} -> ${normalized} exists and is non-empty`);
+    }
+  }
+
+  const mainToc = await readFile(join(CORE_DIR, 'WoWCosmos.toc'), 'utf8');
+  assert.match(mainToc, /120001/, 'supports Midnight 12.0.1 Retail interface');
+  assert.match(mainToc, /16001/, 'supports Classic Era / Forever interface');
+});
+
+test('Optional audio pack addons declare dependencies on WoWCosmos', async () => {
+  for (const pack of ['WoWCosmos_Audio_Chronicles', 'WoWCosmos_Audio_Raids']) {
+    const toc = await readFile(join(ROOT, 'addon', pack, `${pack}.toc`), 'utf8');
+    assert.match(toc, /^## Dependencies:\s*WoWCosmos/m, `${pack} depends on WoWCosmos`);
+    const lua = await readFile(join(ROOT, 'addon', pack, 'Pack.lua'), 'utf8');
+    assert.match(lua, /RegisterAudioPack/, `${pack}/Pack.lua registers with WoWCosmos`);
+  }
+});
+
+test('Exported Lua data files cover all audio tours, chapters, lore dossiers, and valid TGA icon', async () => {
+  const tourLua = await readFile(join(CORE_DIR, 'Data', 'TourData.lua'), 'utf8');
+  const loreLua = await readFile(join(CORE_DIR, 'Data', 'LoreData.lua'), 'utf8');
+  const mapLua = await readFile(join(CORE_DIR, 'Data', 'MapIndex.lua'), 'utf8');
+
+  const expectedStops = audioTours.reduce((sum, t) => sum + (t.stops?.length || 0), 0);
+  assert.match(tourLua, new RegExp(`Stats\\.tourCount=${audioTours.length}\\b`), 'TourData exports all audio tours');
+  assert.match(tourLua, new RegExp(`Stats\\.stopCount=${expectedStops}\\b`), 'TourData exports all chapter stops');
+
+  const loreEntries = (loreLua.match(/^Lore\[/gm) || []).length;
+  assert.ok(loreEntries >= 400, `LoreData exports rich lore catalog (${loreEntries} entries)`);
+
+  assert.match(mapLua, /MapIdToPlace\[84\]="stormwind-city"/, 'MapIndex maps Retail Stormwind uiMapID');
+  assert.match(mapLua, /MapIdToPlace\[1453\]="stormwind-city"/, 'MapIndex maps Classic Stormwind uiMapID');
+
+  // Verify valid 256x256 uncompressed 32-bit TGA icon
+  const tga = await readFile(join(CORE_DIR, 'Media', 'WoWCosmosIcon.tga'));
+  assert.equal(tga[2], 2, 'TGA image type is uncompressed true-color');
+  assert.equal(tga.readUInt16LE(12), 256, 'TGA width is 256');
+  assert.equal(tga.readUInt16LE(14), 256, 'TGA height is 256');
+  assert.equal(tga[16], 32, 'TGA depth is 32 bpp');
+  assert.equal(tga.length, 18 + 256 * 256 * 4, 'TGA byte length matches 256x256 RGBA');
+});
+
+test('CurseForge, Wago & WoWInterface listing assets and descriptions exist', async () => {
+  const expectedFiles = [
+    'addon/listing/icon-400x400.png',
+    'addon/listing/icon-chronicles-400x400.png',
+    'addon/listing/icon-raids-400x400.png',
+    'addon/listing/banner-1200x400.png',
+    'addon/listing/screenshot-01-audio-tours.png',
+    'addon/listing/screenshot-02-world-map-lore.png',
+    'addon/listing/screenshot-03-raid-chronicles.png',
+    'addon/listing/screenshot-04-cosmos-companion.png',
+    'addon/listing/CURSEFORGE_DESCRIPTION.md',
+    'addon/listing/WAGO_DESCRIPTION.md',
+    'addon/listing/WOWINTERFACE_DESCRIPTION.bbcode',
+    'addon/listing/PUBLISH_CHECKLIST.md',
+    'src/addon/banner-1200x400.webp',
+    'src/addon/screenshot-01-audio-tours.webp',
+  ];
+
+  for (const rel of expectedFiles) {
+    const info = await stat(join(ROOT, rel));
+    assert.ok(info.size > 200, `${rel} exists and is non-empty`);
+  }
+});
+
+test('/addon/ web page renders download packs, slash command table, and appears in sitemap & llms.txt', () => {
+  const origin = 'https://wowcosmos.com';
+  const html = renderAddonPage(origin, 'en');
+
+  assert.match(html, /WoWCosmos In-Game Atlas &amp; Audio Tours/);
+  assert.match(html, new RegExp(`WoWCosmos-${ADDON_RELEASE_VERSION}\\.zip`));
+  assert.match(html, new RegExp(`WoWCosmos_Audio_Chronicles-${ADDON_RELEASE_VERSION}\\.zip`));
+  assert.match(html, new RegExp(`WoWCosmos_Audio_Raids-${ADDON_RELEASE_VERSION}\\.zip`));
+  assert.match(html, /href="\/addon\/" aria-current="page">WoW Addon<\/a>/);
+  assert.match(html, /role="region" aria-labelledby="addon-commands-caption"/);
+  assert.match(html, /\/wc tours/);
+
+  const sitemapEn = siteDiscovery.get('/sitemap-en.xml').render(origin);
+  assert.ok(sitemapEn.includes(`<loc>${origin}${addonPath}</loc>`), 'sitemap-en.xml includes /addon/');
+
+  const llms = siteDiscovery.get('/llms.txt').render(origin);
+  assert.ok(llms.includes(`${origin}${addonPath}`), 'llms.txt includes /addon/');
+});

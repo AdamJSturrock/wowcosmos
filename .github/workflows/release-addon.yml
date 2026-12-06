@@ -1,0 +1,59 @@
+name: Build & Release WoW Addon
+
+on:
+  push:
+    tags:
+      - 'addon-v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. addon-v1.0.0)'
+        required: false
+        default: 'addon-v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Export Lua data, stage audio packs & build release zips
+        run: node scripts/export-wow-addon.mjs --audio --package
+
+      - name: Run addon verification tests
+        run: node --test test/addon.test.js
+
+      - name: Upload GitHub Release assets
+        if: startsWith(github.ref, 'refs/tags/addon-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            addon-dist/WoWCosmos-*.zip
+            addon-dist/WoWCosmos_Audio_Chronicles-*.zip
+            addon-dist/WoWCosmos_Audio_Raids-*.zip
+            addon-dist/manifest.json
+
+      - name: Publish Core Addon via BigWigs Packager (when API secrets are configured)
+        if: startsWith(github.ref, 'refs/tags/addon-v') && (secrets.CF_API_KEY != '' || secrets.WAGO_API_TOKEN != '' || secrets.WOWI_API_TOKEN != '')
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -m addon/WoWCosmos/.pkgmeta -t addon/WoWCosmos
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

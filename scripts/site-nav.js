@@ -1,6 +1,7 @@
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, tr } from '../src/i18n.js';
 import {
+  addonPath,
   atlasRootPath,
   communityPath,
   galleryPath,
@@ -14,6 +15,7 @@ import {
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
   { key: 'Audio Tours', label: 'Audio Tours', path: toursPath },
+  { key: 'WoW Addon', label: 'WoW Addon', path: addonPath },
   { key: 'Gallery', label: 'Gallery', path: galleryPath },
   { key: '3D Models', label: '3D Models', path: modelsPath },
   { key: 'Library', label: 'Library', path: libraryPath },

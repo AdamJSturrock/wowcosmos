@@ -1,0 +1,7 @@
+package-as: WoWCosmos
+
+enable-nolib-creation: no
+
+ignore:
+  - .pkgmeta
+  - README.md

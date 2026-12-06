@@ -1,12 +1,34 @@
 import { audioTours } from '../src/audio-tours-data.js';
+import { boss3DManifest } from '../src/boss-3d-manifest.js';
+import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
+import { canonicalModelEntries } from '../src/model-slugs.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
-import { communityPath, galleryPath, libraryPath, merchandisePath, modelsPath, storeDigitalPath, storePath, toursPath, videosPath } from '../src/library-paths.js';
+import {
+  addonPath,
+  communityPath,
+  galleryPath,
+  libraryPath,
+  merchandisePath,
+  modelsEmbedDocsPath,
+  modelsPath,
+  storeDigitalPath,
+  storePath,
+  toursPath,
+  videosPath,
+} from '../src/library-paths.js';
 import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 const escapeXml = value => value.replaceAll('&', '&amp;');
+
+const totalUnique3DModels = new Set([
+  ...Object.values(boss3DManifest).map(entry => entry.file),
+  ...Object.values(showcase3DManifest).map(entry => entry.file),
+]).size;
+
+export const modelDetailPaths = canonicalModelEntries.map(entry => `${modelsPath}${entry.slug}/`);
 
 function buildDate() {
   const value = process.env.BUILD_DATE;
@@ -15,27 +37,27 @@ function buildDate() {
 }
 
 function canonicalPaths() {
-  return ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, galleryPath, modelsPath, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, ...policyPages.keys()];
-}
-
-function renderSitemapIndex(origin) {
-  const lastmod = buildDate();
-  const sitemaps = LOCALES.map(locale => {
-    const loc = escapeXml(new URL(`/sitemap-${locale}.xml`, origin).href);
-    return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
-  });
   return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...sitemaps,
-    '</sitemapindex>',
-    '',
-  ].join('\n');
+    '/',
+    ...canonicalSocialEntries().map(socialPath),
+    addonPath,
+    ...tourPaths,
+    galleryPath,
+    modelsPath,
+    modelsEmbedDocsPath,
+    ...libraryPaths,
+    videosPath,
+    merchandisePath,
+    storePath,
+    storeDigitalPath,
+    communityPath,
+    ...policyPages.keys(),
+  ];
 }
 
-function renderLocaleSitemap(origin, locale) {
+function renderUrlset(origin, locale, paths) {
   const lastmod = buildDate();
-  const urls = canonicalPaths().map(path => {
+  const urls = paths.map(path => {
     const loc = escapeXml(new URL(localizePath(path, locale), origin).href);
     const alternates = [
       ...LOCALES.map(code => {
@@ -55,9 +77,40 @@ function renderLocaleSitemap(origin, locale) {
   ].join('\n');
 }
 
+function renderSitemapIndex(origin) {
+  const lastmod = buildDate();
+  const sitemaps = [
+    ...LOCALES.map(locale => {
+      const loc = escapeXml(new URL(`/sitemap-${locale}.xml`, origin).href);
+      return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
+    }),
+    ...LOCALES.map(locale => {
+      const loc = escapeXml(new URL(`/sitemap-models-${locale}.xml`, origin).href);
+      return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
+    }),
+  ];
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...sitemaps,
+    '</sitemapindex>',
+    '',
+  ].join('\n');
+}
+
+function renderLocaleSitemap(origin, locale) {
+  return renderUrlset(origin, locale, canonicalPaths());
+}
+
+function renderModelsLocaleSitemap(origin, locale) {
+  return renderUrlset(origin, locale, modelDetailPaths);
+}
+
 function renderLlmsTxt(origin) {
   const page = hash => new URL(socialPath(socialDestination(hash)), origin).href;
   const sitemap = new URL('/sitemap.xml', origin).href;
+  const formattedModels = totalUnique3DModels.toLocaleString('en-US');
+  const formattedPages = canonicalModelEntries.length.toLocaleString('en-US');
   return `# WoWCosmos
 
 > WoWCosmos is an interactive fan atlas of the World of Warcraft universe. Explore Azeroth as a globe, zoom into continents, zones and cities, or open Worlds to browse the Great Dark Beyond and other realms.
@@ -98,16 +151,18 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 ## Sources and contributions
 
+- [WoWCosmos World of Warcraft Addon](${new URL(addonPath, origin).href}): Download the free in-game companion addon (core + optional Chronicles and Raid Lore audio packs) for Retail (Midnight / The War Within) and Classic, with a World Map Lore Side Drawer and ${audioTours.length} narrated audio tours.
 - [Narrated Audio Tours](${new URL(toursPath, origin).href}): Browse ${audioTours.length} guided Expansion Stories, Character Sagas, World Chronicles, and Raid Lore Tours (narrated in English) and launch any tour directly into the autoplaying atlas.
 - [Warcraft Artwork Gallery](${new URL(galleryPath, origin).href}): Search and filter official Blizzard Entertainment artwork, WoWCosmos concept art, and credited community artwork featured across our Audio Tours with source attribution links.
-- [3D Model Viewer](${new URL(modelsPath, origin).href}): Explore 1,115 animated World of Warcraft 3D boss, hero, starship, and monument models in full screen with skeletal animations, lighting presets, particle effects, and PNG snapshots.
+- [3D Model Viewer](${new URL(modelsPath, origin).href}): Explore ${formattedModels} animated World of Warcraft 3D bosses, heroes, legendary weapons, mounts, world bosses, starships, and monuments in full screen with dedicated lore dossiers across ${formattedPages} individual model pages (\`/models/<slug>/\`), skeletal animations, Borderlands comic splashes, side-by-side scale compare, and 360-degree video export.
+- [3D Model Embed API & Developer Docs](${new URL(modelsEmbedDocsPath, origin).href}): Embed any of ${formattedModels}+ animated World of Warcraft 3D models on fan sites, guild portals, wikis, and blogs with a single iframe tag, live playground, and JavaScript postMessage API.
 - [Warcraft Lore Library](${new URL(libraryPath, origin).href}): Browse physical books by title, author, or category and see where they connect to the atlas.
 - [Warcraft Lore Videos](${new URL(videosPath, origin).href}): Watch verified Warcraft lore videos, novel recaps, and official Blizzard animated shorts linked to Azeroth’s map and library.
 - [WoWCosmos Store](${new URL(storePath, origin).href}): Browse the unified store hub for Warcraft books, physical collectibles, and digital game keys.
 - [Digital Store](${new URL(storeDigitalPath, origin).href}): Compare Battle.net gift cards, World of Warcraft game time, and expansion keys.
 - [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to the Blizzard Gear Store and Amazon.
 - [Warcraft Community Hub](${new URL(communityPath, origin).href}): Browse top World of Warcraft influencers, lore creators, ranked fan-made websites, and interactive Azeroth maps.
-- [Sitemap](${sitemap}): Sitemap index linking to all five language sitemaps (\`/sitemap-en.xml\`, \`/sitemap-fr.xml\`, \`/sitemap-es.xml\`, \`/sitemap-de.xml\`, \`/sitemap-it.xml\`) covering atlas, audio tours, library, videos, store, merchandise, community, and policy pages.
+- [Sitemap](${sitemap}): Sitemap index linking to all five core language sitemaps (\`/sitemap-en.xml\`.. \`/sitemap-it.xml\`) and five dedicated 3D Model sitemaps (\`/sitemap-models-en.xml\`.. \`/sitemap-models-it.xml\`) covering atlas, audio tours, 3D model dossiers, embed docs, library, videos, store, merchandise, community, and policy pages.
 - [Map and travel research](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/RESEARCH.md): Source references and notes on map coverage, travel data and the Worlds view.
 - [Contributing guide](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/CONTRIBUTING.md): Local setup, map review and contribution guidance.
 `;
@@ -119,9 +174,13 @@ export const siteDiscovery = new Map([
     `/sitemap-${locale}.xml`,
     { contentType: 'application/xml; charset=utf-8', render: origin => renderLocaleSitemap(origin, locale) },
   ]),
+  ...LOCALES.map(locale => [
+    `/sitemap-models-${locale}.xml`,
+    { contentType: 'application/xml; charset=utf-8', render: origin => renderModelsLocaleSitemap(origin, locale) },
+  ]),
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
-    render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,
+    render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,
   }],
   ['/llms.txt', { contentType: 'text/plain; charset=utf-8', render: renderLlmsTxt }],
 ]);

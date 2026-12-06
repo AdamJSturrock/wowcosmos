@@ -15,6 +15,7 @@ import { booksById, libraryBookForPath, libraryIndexPath, renderLibraryIndex } f
 import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
 import { coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
+import { renderAddonPage } from './scripts/addon-page.js';
 import { renderCommunityPage } from './scripts/community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './scripts/digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './scripts/home-page.js';
@@ -27,7 +28,7 @@ import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-p
 import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import {
-  communityPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath,
   storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
   toursPath, videosPath,
@@ -55,7 +56,7 @@ const port = Number(process.env.PORT ?? 4173);
 const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
-const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
+const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
 const indexTemplateUrl = new URL('index.html', root);
 let indexTemplateCache = { mtimeMs: -1, text: '' };
 
@@ -230,6 +231,8 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
     } else if (basePath === communityPath || basePath === communityPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderCommunityPage(origin, locale));
+    } else if (basePath === addonPath || basePath === addonPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderAddonPage(origin, locale));
     } else if (cover) {
       const edition = booksById.get(cover[1]);
       const variants = downloadableCover(edition) && await localCoverVariants(edition);

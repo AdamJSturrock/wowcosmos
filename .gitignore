@@ -8,3 +8,7 @@ data/video-exports/
 data/plinths/
 data/model-sheets/
 data/model-og/
+data/catalog-shards/
+addon-dist/
+addon/WoWCosmos_Audio_Chronicles/Sounds/
+addon/WoWCosmos_Audio_Raids/Sounds/

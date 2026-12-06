@@ -1,0 +1,21 @@
+## Interface: 16001, 11508, 11507
+## Title: |cFFD4AF37WoWCosmos|r — Interactive Atlas, Lore & Audio Tours
+## Notes: Guided lore audio tours, World Map lore drawer, and searchable Warcraft cosmos codex synced to your in-game location. Companion to wowcosmos.com.
+## Author: WoWCosmos (wowcosmos.com)
+## Version: 1.0.0
+## IconTexture: Interface\AddOns\WoWCosmos\Media\WoWCosmosIcon
+## SavedVariables: WoWCosmosDB
+## OptionalDeps: WoWCosmos_Audio_Chronicles, WoWCosmos_Audio_Raids
+## X-Website: https://wowcosmos.com/addon/
+## X-Category: Lore, Map & Minimap, Audio & Video
+## X-License: MIT
+
+Core.lua
+Data\MapIndex.lua
+Data\LoreData.lua
+Data\TourData.lua
+MapLookup.lua
+AudioPlayer.lua
+LocationTracker.lua
+WorldMapIntegration.lua
+UI.lua
