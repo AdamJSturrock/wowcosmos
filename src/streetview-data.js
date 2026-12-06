@@ -111,6 +111,12 @@ const CANONICAL_TO_CASC_PANO_ID = new Map(
   Object.entries(CASC_PANO_ALIASES).map(([cascId, canonicalId]) => [canonicalId, cascId])
 );
 
+// Curated heading overrides where a baked manifest heading faces nearby terrain/cliffs
+// instead of the open Warcraft landmark vista.
+const CASC_YAW_OVERRIDES = {
+  'suramar-overlook': 18,
+};
+
 function makeAssets(id, base = STREETVIEW_CDN_BASE, isCasc = false) {
   const cleanBase = String(base || STREETVIEW_CDN_BASE).replace(/\/$/, '');
   return {
@@ -140,7 +146,9 @@ function createNode(spec) {
     continentUv: spec.continentUv,
     worldUv,
     northYawDeg: spec.northYawDeg ?? 0,
-    defaultYawDeg: spec.defaultYawDeg ?? 0,
+    defaultYawDeg: Number.isFinite(CASC_YAW_OVERRIDES[cascPanoId])
+      ? CASC_YAW_OVERRIDES[cascPanoId]
+      : (spec.defaultYawDeg ?? 0),
     difficultyWeight: spec.difficultyWeight,
     loreSnippet: spec.loreSnippet,
     palette: spec.palette,
@@ -1551,7 +1559,11 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
     continentUv: Array.isArray(raw.continentUv) && raw.continentUv.length >= 2 ? raw.continentUv : fallback?.continentUv,
     worldUv: Array.isArray(raw.worldUv) && raw.worldUv.length >= 2 ? raw.worldUv : (fallback?.worldUv || [0.5, 0.5]),
     northYawDeg: Number.isFinite(raw.northYawDeg) ? raw.northYawDeg : (fallback?.northYawDeg ?? 0),
-    defaultYawDeg: Number.isFinite(raw.defaultYawDeg) ? raw.defaultYawDeg : (Number.isFinite(raw.heading) ? raw.heading : (fallback?.defaultYawDeg ?? 0)),
+    defaultYawDeg: Number.isFinite(CASC_YAW_OVERRIDES[raw.id])
+      ? CASC_YAW_OVERRIDES[raw.id]
+      : (Number.isFinite(raw.defaultYawDeg)
+        ? raw.defaultYawDeg
+        : (Number.isFinite(raw.heading) ? raw.heading : (fallback?.defaultYawDeg ?? 0))),
     difficultyWeight: Math.min(200, Math.max(100, Number(raw.difficultyWeight ?? fallback?.difficultyWeight ?? 150))),
     loreSnippet: raw.loreSnippet || raw.description || fallback?.loreSnippet || '',
     palette: Array.isArray(raw.palette) && raw.palette.length >= 4
