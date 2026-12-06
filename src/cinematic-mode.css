@@ -184,11 +184,6 @@
 @media (max-width: 680px) {
   #cinematic-open { min-inline-size: 40px; padding-inline: 8px; }
   #cinematic-open span { display: none; }
-  #cinematic-close { top: 12px; right: 12px; }
-  .tour-era-nav { top: 12px; left: 12px; }
-  .tour-dock { align-items: start; flex-direction: column; }
-  .tour-actions { flex-wrap: wrap; }
-  .tour-sep { display: none; }
 }
 @media (forced-colors: active) {
   .tour-actions button[data-tour="autoplay"][aria-pressed="true"],
@@ -304,7 +299,7 @@
 }
 @media (max-width: 680px) {
   .cinematic-stage {
-    padding: 62px 12px 12px;
+    padding: calc(62px + env(safe-area-inset-top, 0px)) 12px 12px;
   }
   .cinematic-art-frame,
   .cinematic-stage[data-orientation="portrait"] .cinematic-art-frame {
@@ -427,6 +422,39 @@
   color: #ffffff;
 }
 @media (max-width: 780px) {
+  #cinematic-close {
+    top: max(8px, env(safe-area-inset-top, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
+  .tour-era-nav {
+    top: max(8px, env(safe-area-inset-top, 0px));
+    left: max(8px, env(safe-area-inset-left, 0px));
+    max-width: calc(100% - max(8px, env(safe-area-inset-left, 0px)) - max(8px, env(safe-area-inset-right, 0px)) - 52px);
+  }
+
+  #cinematic-eras { min-width: 44px; padding-inline: 6px; white-space: normal; }
+  #cinematic-close, .tour-era-nav button, .tour-actions button { min-block-size: 44px; min-inline-size: 44px; }
+
+  .tour-dock {
+    inset: auto max(8px, env(safe-area-inset-right, 0px))
+      max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    align-items: start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .workspace[data-tour-eras] .tour-dock {
+    bottom: calc(clamp(96px, 14vh, 132px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .tour-caption { overflow-wrap: anywhere; }
+  #cinematic-title { margin: 2px 0; font-size: clamp(18px, 4vw, 28px); text-wrap: balance; }
+  #cinematic-caption { text-wrap: pretty; }
+  .tour-actions { max-width: 100%; flex-wrap: wrap; gap: 4px; }
+  .tour-actions button { max-width: 100%; padding-inline: 6px; white-space: normal; overflow-wrap: anywhere; }
+  .tour-sep { display: none; }
+
   .cinematic-3d-stage {
     right: 12px;
     bottom: 146px;

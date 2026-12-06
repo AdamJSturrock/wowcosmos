@@ -683,14 +683,34 @@
     display: none;
   }
 
-  .boss-3d-dock {
-    padding: 9px 10px;
+  .boss-3d-topbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px))
+      6px max(8px, env(safe-area-inset-left, 0px));
   }
 
-  .boss-3d-btn,
-  .boss-3d-select {
-    height: 36px;
+  .boss-3d-title-pill { flex: 1 1 120px; min-width: 0; padding: 6px 8px; overflow-wrap: anywhere; }
+  .boss-3d-top-actions { gap: 4px; flex-wrap: wrap; }
+  .boss-3d-icon-btn { height: 44px; min-width: 44px; padding-inline: 5px; }
+
+  .boss-3d-dock-wrap {
+    gap: 4px;
+    padding: 0 max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
   }
+
+  .boss-3d-dock {
+    gap: 4px;
+    padding: 5px 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .boss-3d-dock-row { flex-wrap: nowrap; width: max-content; min-width: 100%; gap: 4px 6px; }
+  .boss-3d-select { max-width: min(140px, 36vw); }
+  .boss-3d-btn, .boss-3d-select { height: 40px; }
 
   .boss-splash-banner {
     bottom: 144px;

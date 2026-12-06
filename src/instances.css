@@ -1523,9 +1523,34 @@
 
 /* --- Responsive Refinements for Boss Encounter Journal --- */
 @media (max-width: 780px) {
-  .location-lore-dialog[data-has-bosses="true"] {
-    width: min(940px, calc(100% - 16px));
+  .instance-floor-bar {
+    bottom: 64px;
+    max-width: calc(100% - 20px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
   }
+
+  .instance-floor-btn { min-height: 40px; }
+
+  .instance-hub-popover {
+    position: fixed;
+    /* Pin coordinates are supplied inline for the desktop popover. */
+    top: auto !important;
+    left: 50% !important;
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    transform: translateX(-50%);
+    width: min(360px, calc(100vw - 20px));
+    max-height: 62dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 16px;
+    z-index: 26;
+  }
+
+  .instance-hub-list { overflow: visible; }
+  .instance-hub-item { min-height: 44px; }
+  .instance-hub-close { flex: none; width: 44px; height: 44px; }
 
   .lore-boss-spotlight {
     grid-template-columns: minmax(0, 1fr);
@@ -1547,7 +1572,7 @@
 
   .boss-stage-nav-btn,
   .boss-stage-locate {
-    min-height: 40px;
+    min-height: 44px;
   }
 
   .location-lore-dialog .lore-boss-list,
@@ -1555,17 +1580,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  #boss-render-lightbox {
+    width: calc(100% - 12px);
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top, 0px)) - max(8px, env(safe-area-inset-bottom, 0px)));
+    margin-block: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+  }
+
+  .boss-lightbox-shell { grid-template-rows: auto auto auto; max-height: none; }
+  .boss-lightbox-header, .boss-lightbox-footer { padding: 10px 12px; }
+
   .boss-lightbox-stage {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: 12px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 6px;
+    padding: 8px 10px;
   }
 
-  .boss-lightbox-nav {
-    position: absolute;
-    top: 42%;
-    z-index: 2;
-  }
-
-  .boss-lightbox-nav--prev { left: 10px; }
-  .boss-lightbox-nav--next { right: 10px; }
+  .boss-lightbox-figure { grid-column: 1 / -1; grid-row: 1; gap: 6px; }
+  .boss-lightbox-nav--prev { grid-column: 1; grid-row: 2; }
+  .boss-lightbox-nav--next { grid-column: 3; grid-row: 2; }
+  .boss-lightbox-stage:has(.boss-lightbox-nav:not([hidden])) { grid-template-rows: auto 44px; }
+  .boss-lightbox-nav[hidden] { display: none; }
+  .boss-lightbox-nav, .boss-lightbox-close { width: 44px; height: 44px; }
 }

@@ -2379,12 +2379,12 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
 /* ── Mobile Audio Tour Picker & Immersive Player Layout ── */
 @media (max-width: 780px) {
   #audio-tours-panel {
-    top: 62px;
+    top: calc(62px + env(safe-area-inset-top, 0px));
     right: 10px;
     bottom: auto;
     left: 10px;
     width: auto;
-    max-height: calc(100dvh - 76px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     padding: 14px 14px 16px;
   }
 
@@ -2399,12 +2399,12 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
     bottom: max(10px, env(safe-area-inset-bottom, 0px));
     width: auto;
     padding: 10px 12px 12px;
-    max-height: min(48dvh, calc(100% - 76px));
+    max-height: min(48dvh, calc(100% - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     border-radius: 12px;
   }
 
   .workspace[data-audio-tour-immersive] #audio-tours-panel:is([data-mode="expanded"], [data-controls-expanded="true"], :has(.audio-tour-upnext:not([hidden]))) {
-    max-height: min(64dvh, calc(100% - 76px));
+    max-height: min(64dvh, calc(100% - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   }
 
   #audio-tours-panel .audio-tour-player-top {
@@ -2421,47 +2421,47 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   }
 
   #audio-tours-panel :is(.audio-tour-back) {
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 8px;
     white-space: nowrap;
     flex: none;
   }
 
   #audio-tours-panel :is(.audio-tour-expand, .audio-tour-settings-btn) {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     flex: none;
   }
 
   #audio-tours-panel .atlas-header-button {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 
   .workspace[data-audio-tour-immersive] .audio-tour-scrubber {
-    min-height: 34px;
+    min-height: 44px;
   }
 
-  .workspace[data-audio-tour-immersive] .audio-tour-controls {
-    flex-wrap: nowrap;
-    gap: 5px;
-  }
-
-  .workspace[data-audio-tour-immersive] .audio-tour-controls button {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    min-height: 40px;
-    height: 40px;
-    padding: 0 4px;
-  }
-
-  .workspace[data-audio-tour-immersive] .audio-tour-controls .audio-tour-play-btn {
-    flex: 1.35 1 0;
+  #audio-tours-panel :is(.audio-tours-tab, .audio-tour-mute-btn) {
     min-width: 44px;
+    min-height: 44px;
+  }
+
+  #audio-tours-panel .audio-tour-controls {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  #audio-tours-panel .audio-tour-controls button {
+    flex: 1 1 44px;
+    width: auto;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 4px;
   }
 
   .workspace[data-audio-tour-immersive] #audio-tours-panel[data-mode="minified"] .audio-tour-compact-head {
@@ -2535,7 +2535,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
 
   .workspace[data-audio-tour-immersive] .audio-tour-stage[data-cutout="true"] .audio-stage-frame {
     width: min(240px, 62dvw);
-    margin-top: 44px;
+    margin-top: calc(44px + env(safe-area-inset-top, 0px));
   }
 
   .workspace[data-audio-tour-immersive] .audio-tour-stage[data-cutout="true"] .audio-stage-frame::before {
@@ -3058,7 +3058,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
 @media (max-width: 780px) {
   .workspace[data-audio-tour-immersive] .audio-tour-stage[data-live3d="true"] .audio-stage-frame {
     width: min(240px, 62vw);
-    margin-top: 44px;
+    margin-top: calc(44px + env(safe-area-inset-top, 0px));
   }
 
   .workspace[data-audio-tour-immersive] .audio-tour-stage[data-live3d="true"] .audio-stage-veil {
