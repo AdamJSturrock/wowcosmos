@@ -150,15 +150,15 @@ export const PATCH_EVENTS = [
     ['Aberrus', 'Raiders brave Aberrus, the Shadowed Crucible, the last forge of Neltharion.', { region: 'dragon-isles', zone: 'zaralek-cavern', scale: 2.3 }, 'Aberrus'],
   ]),
   patchEvent('patch-10-2', '10.2', 'dragonflight', 2023, 'Guardians of the Dream', 'Return to the Emerald Dream', '#4aff9a', [
-    ['The Emerald Dream', 'The druids’ dream realm reopens under threat from Fyrakk and the Nightmare.', { region: 'emerald-dream', scale: 1.7 }, 'Emerald Dream'],
-    ['Amirdrassil', 'Raiders defend the new World Tree against Fyrakk in Amirdrassil.', { region: 'emerald-dream', scale: 2.0 }, 'Amirdrassil'],
+    ['The Dream Reopens', 'The druids’ dream realm reopens under threat from Fyrakk and the Nightmare.', { region: 'dragon-isles', zone: 'amirdrassil', scale: 1.8 }, 'Amirdrassil'],
+    ['Amirdrassil', 'Raiders defend the new World Tree against Fyrakk in Amirdrassil.', { region: 'dragon-isles', zone: 'amirdrassil', scale: 2.4 }, 'Amirdrassil, the Dream’s Hope'],
   ]),
   patchEvent('patch-11-1', '11.1', 'the-war-within', 2025, 'Undermined', 'Undermine', '#ffc84a', [
     ['Undermine', 'The goblin capital of Undermine, ruled by the cartels, opens to adventurers.', { region: 'khaz-algar', zone: 'undermine', scale: 1.9 }, 'Undermine'],
     ['Liberation of Undermine', 'Raiders take on the Cartels of Undermine in a high-octane raid.', { region: 'khaz-algar', zone: 'undermine', scale: 2.3 }, 'Liberation of Undermine'],
   ]),
   patchEvent('patch-11-2', '11.2', 'the-war-within', 2025, 'Ghosts of K’aresh', 'K’aresh', '#b87aff', [
-    ['K’aresh', 'The shattered homeworld of the ethereals opens as the Void’s threat grows.', { region: 'karesh', scale: 1.6 }, 'K’aresh'],
-    ['Manaforge Omega', 'Raiders storm Manaforge Omega to stop the Void-corrupted forces.', { region: 'karesh', scale: 2.0 }, 'Manaforge Omega'],
+    ['The Path to K’aresh', 'A portal from Dornogal leads to K’aresh, the shattered homeworld of the ethereals, as the Void’s threat grows.', { region: 'khaz-algar', zone: 'isle-of-dorn', scale: 1.8 }, 'Isle of Dorn'],
+    ['Manaforge Omega', 'Raiders storm Manaforge Omega to stop the Void-corrupted forces.', { region: 'khaz-algar', zone: 'isle-of-dorn', scale: 2.3 }, 'Manaforge Omega'],
   ]),
 ];

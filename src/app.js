@@ -48,7 +48,7 @@ import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
 import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
-import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, resolveEventLocation } from './launch-events.js';
+import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation } from './launch-events.js';
 import { activeInstanceChart, hubVisibleMembers, instanceById, instanceFloorFor, instanceHubById } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
@@ -2958,7 +2958,7 @@ function activate(kind, id, trigger) {
   }
   if (kind === 'launch-hotspot') {
     const eventId = trigger?.getAttribute?.('data-event') || state.launchEvent?.eventId;
-    const ev = eventId ? LAUNCH_EVENT_BY_ID.get(eventId) : null;
+    const ev = eventId ? anyLaunchEventById(eventId) : null;
     const idx = Number(trigger?.getAttribute?.('data-hotspot-idx'));
     const hotspot = Number.isFinite(idx) && ev?.zones?.[idx] ? ev.zones[idx] : null;
     const showcaseId = trigger?.getAttribute?.('data-showcase') || hotspot?.showcaseId;
@@ -3138,16 +3138,25 @@ function timelineEventNode(ev) {
 }
 
 const launchEventByExpansion = new Map(LAUNCH_EVENTS.map(ev => [ev.expansionId, ev]));
+const patchEventsByExpansion = new Map();
+for (const ev of PATCH_EVENTS) {
+  if (!patchEventsByExpansion.has(ev.expansionId)) patchEventsByExpansion.set(ev.expansionId, []);
+  patchEventsByExpansion.get(ev.expansionId).push(ev);
+}
+for (const list of patchEventsByExpansion.values()) list.sort((x, y) => Number.parseFloat(x.patch) - Number.parseFloat(y.patch));
 
 timeline.innerHTML = expansions.map((expansion, index) => {
   const stopHtml = `<li class="era-stop${index === 0 ? ' era-stop--classic' : ''}">${timelineNode(expansion)}${index === 0 ?
     `<div class="era-fork" aria-label="${escape(label('Classic branch'))}">${timelineNode(foreverExpansion)}</div>` : ''}</li>`;
+  const patchNodes = (patchEventsByExpansion.get(expansion.id) || []).map(timelineEventNode).join('');
   if (index === 0) {
     const aqEvent = launchEventByExpansion.get('classic');
-    return stopHtml + (aqEvent ? timelineEventNode(aqEvent) : '');
+    const classicPatches = [...(patchEventsByExpansion.get('classic') || []), ...(aqEvent ? [aqEvent] : [])]
+      .sort((x, y) => Number.parseFloat(x.patch) - Number.parseFloat(y.patch));
+    return stopHtml + classicPatches.map(timelineEventNode).join('');
   }
   const prePatch = launchEventByExpansion.get(expansion.id);
-  return (prePatch ? timelineEventNode(prePatch) : '') + stopHtml;
+  return (prePatch ? timelineEventNode(prePatch) : '') + stopHtml + patchNodes;
 }).join('');
 
 function syncTimelineLaunchEventNodes(activeEventId) {
@@ -3202,7 +3211,7 @@ const launchEventController = createLaunchEventController({
 });
 
 function openLaunchEvent(eventId) {
-  const ev = LAUNCH_EVENT_BY_ID.get(eventId);
+  const ev = anyLaunchEventById(eventId);
   if (!ev) return;
   if (launchEventController.isActive() && launchEventController.getState().eventId === eventId) {
     launchEventController.close();
@@ -3642,10 +3651,8 @@ const earthControls = earthControlsHost ? createEarthControls({
     earthControls.update({ ...globe.getEarthPose(), is3D: active });
   },
   onToggleBasemap: mode => {
-    const wantMinimap = mode === 'minimap';
-    if (wantMinimap && (globe.getEarthPose().tilt || 0) <= 0.08) globe.toggle3D();
-    globe.setBasemap(mode);
-    earthControls.update({ ...globe.getEarthPose(), is3D: (globe.getEarthPose().tilt || 0) > 0.08 });
+    const applied = globe.setBasemap(mode);
+    earthControls.update({ ...globe.getEarthPose(), basemap: applied });
   },
   onResetNorth: opts => {
     globe.resetNorth(Boolean(typeof opts === 'object' ? opts?.resetTilt : opts));
@@ -3700,8 +3707,9 @@ globe.subscribeFrame(pose => {
     tilt: pose.tilt,
     bearing: pose.bearing,
     scale: pose.scale,
-    can3D: pose.can3D,
+    supports3D: pose.can3D,
     is3D: (pose.tilt || 0) > 0.08,
+    basemap: pose.basemap,
   });
   if (pegmanController?.isActive?.()) {
     pegmanController.renderCoverage();

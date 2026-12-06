@@ -271,7 +271,7 @@ export function createEarthControls({
       'aria-label': 'Minimap basemap',
       'aria-pressed': 'false',
       'data-basemap': 'artwork',
-      title: 'Switch between painted artwork and in-game minimap',
+      title: 'Switch between painted artwork and in-game satellite minimap (works in 2D and 3D)',
     });
     basemapBtn.appendChild(createEl(doc, 'span', {
       className: 'earth-3d-label',

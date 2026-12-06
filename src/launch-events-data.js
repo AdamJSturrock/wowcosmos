@@ -6,6 +6,10 @@
  * via `resolveEventLocation()` in `src/launch-events.js`.
  */
 
+import { PATCH_EVENTS } from './patch-events-data.js';
+
+export { PATCH_EVENTS };
+
 export const LAUNCH_EVENTS = [
   // ── 1. Classic (1.9) ──────────────────────────────────────────────────────────
   {
@@ -1727,6 +1731,13 @@ export const LAUNCH_EVENTS = [
 ];
 
 export const LAUNCH_EVENT_BY_ID = new Map(LAUNCH_EVENTS.map(event => [event.id, event]));
+
+export const PATCH_EVENT_BY_ID = new Map(PATCH_EVENTS.map(event => [event.id, event]));
+
+/** Resolve either an expansion launch event or a named content-patch event by id. */
+export function anyLaunchEventById(id) {
+  return LAUNCH_EVENT_BY_ID.get(id) || PATCH_EVENT_BY_ID.get(id) || null;
+}
 
 const LAUNCH_EVENT_BY_EXPANSION = new Map(LAUNCH_EVENTS.map(event => [event.expansionId, event]));
 

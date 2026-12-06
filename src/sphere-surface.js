@@ -932,7 +932,13 @@ function gpuSurface(canvas, options = {}) {
         viewportWidth = pixelWidth;
         viewportHeight = pixelHeight;
       }
-      const use3DTerrain = Boolean(earth3d && (Math.abs(earth3d.tilt || 0) > 0.001 || Math.abs(earth3d.bearing || 0) > 0.001));
+      const use3DTerrain = Boolean(
+        earth3d && (
+          Math.abs(earth3d.tilt || 0) > 0.001
+          || Math.abs(earth3d.bearing || 0) > 0.001
+          || earth3d.basemap === 'minimap'
+        )
+      );
       if (use3DTerrain) {
         terrain3d ??= createTerrain3DRenderer(gl, { onDemReady: earth3d.onDemReady });
         const atlasTex = textureCache && savedBaseImage ? textureCache.get(savedBaseImage)?.tex : textures[0];
@@ -946,6 +952,7 @@ function gpuSurface(canvas, options = {}) {
           bearing: earth3d.bearing || 0,
           regionId: earth3d.regionId || null,
           regionRect: earth3d.regionRect || null,
+          worldMinimapRegions: earth3d.worldMinimapRegions || null,
           basemap: earth3d.basemap || 'artwork',
           colorTexture: atlasTex || textures[0],
           colorImage: savedBaseImage || null,

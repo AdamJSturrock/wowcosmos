@@ -1,11 +1,11 @@
 import { escape } from './cartography.js';
 import { sampleSmoothRoute, sliceJourneyCurve } from './character-journey.js';
 import { activeInstanceChart } from './instances.js';
-import { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, launchEventForExpansion } from './launch-events-data.js';
+import { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, launchEventForExpansion } from './launch-events-data.js';
 import { chartPoint, localZoneChart, regionChart, retailVortex, targetPath, worldChart } from './map-projection.js';
 import { subdividePath, visiblePath } from './sphere.js';
 
-export { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, launchEventForExpansion };
+export { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, launchEventForExpansion };
 
 const ZONE_ALIASES = {
   'northern-barrens': ['the-barrens', 'southern-barrens'],
@@ -482,7 +482,7 @@ function resolveStateLaunchEvent(state) {
   const le = state?.launchEvent;
   if (!le) return null;
   if (le.event) return le.event;
-  if (le.eventId) return LAUNCH_EVENT_BY_ID.get(le.eventId) || launchEventForExpansion(le.eventId);
+  if (le.eventId) return anyLaunchEventById(le.eventId) || launchEventForExpansion(le.eventId);
   return null;
 }
 
@@ -1047,7 +1047,7 @@ export function createLaunchEventController({
 
   function open(eventId, opts = {}) {
     const resolved = typeof eventId === 'string'
-      ? (LAUNCH_EVENT_BY_ID.get(eventId) || launchEventForExpansion(eventId))
+      ? (anyLaunchEventById(eventId) || launchEventForExpansion(eventId))
       : eventId;
     if (!resolved) return null;
 
