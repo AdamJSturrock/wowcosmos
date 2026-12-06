@@ -632,6 +632,7 @@ async function main() {
   }
 
   if (buildPackages) {
+    if (audioSummary?.missing) throw new Error(`Cannot package with ${audioSummary.missing} missing audio files.`);
     console.log('[wow-addon] Packaging release .zip bundles...');
     const coreZip = await zipAddonFolder('WoWCosmos', join(DIST_DIR, `WoWCosmos-${ADDON_VERSION}.zip`));
     const chronZip = await zipAddonFolder('WoWCosmos_Audio_Chronicles', join(DIST_DIR, `WoWCosmos_Audio_Chronicles-${ADDON_VERSION}.zip`));

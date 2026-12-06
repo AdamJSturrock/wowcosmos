@@ -5,11 +5,6 @@ on:
     tags:
       - 'addon-v*'
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Release tag (e.g. addon-v1.0.0)'
-        required: false
-        default: 'addon-v1.0.0'
 
 permissions:
   contents: write
@@ -36,6 +31,15 @@ jobs:
       - name: Run addon verification tests
         run: node --test test/addon.test.js
 
+      - name: Verify release tag matches the packaged version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(jq -er '.version' addon-dist/manifest.json)
+          if [[ "$GITHUB_REF_NAME" != "addon-v$version" ]]; then
+            echo "::error::The release tag must be addon-v$version."
+            exit 1
+          fi
+
       - name: Upload GitHub Release assets
         if: startsWith(github.ref, 'refs/tags/addon-v')
         uses: softprops/action-gh-release@v2
@@ -47,13 +51,38 @@ jobs:
             addon-dist/WoWCosmos_Audio_Raids-*.zip
             addon-dist/manifest.json
 
-      - name: Publish Core Addon via BigWigs Packager (when API secrets are configured)
-        if: startsWith(github.ref, 'refs/tags/addon-v') && (secrets.CF_API_KEY != '' || secrets.WAGO_API_TOKEN != '' || secrets.WOWI_API_TOKEN != '')
-        uses: BigWigsMods/packager@v2
-        with:
-          args: -m addon/WoWCosmos/.pkgmeta -t addon/WoWCosmos
+      - name: Check for directory publishing credentials
+        id: directory-publishing
+        if: startsWith(github.ref, 'refs/tags/addon-v')
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
           WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
-          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ -n "$CF_API_KEY$WAGO_API_TOKEN$WOWI_API_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the BigWigs Packager
+        if: steps.directory-publishing.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: BigWigsMods/packager
+          ref: v2
+          path: .github/packager
+          persist-credentials: false
+
+      - name: Publish configured addon projects
+        if: steps.directory-publishing.outputs.enabled == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
+        run: |
+          version=$(jq -er '.version' addon-dist/manifest.json)
+          for package in WoWCosmos WoWCosmos_Audio_Chronicles WoWCosmos_Audio_Raids; do
+            folder="$GITHUB_WORKSPACE/addon/$package"
+            # Give the packager the release tag and TOCs without packaging the surrounding website.
+            ln -s "$GITHUB_WORKSPACE/.git" "$folder/.git"
+            bash .github/packager/release.sh -t "$folder" -n "$package-$version:$version"
+          done

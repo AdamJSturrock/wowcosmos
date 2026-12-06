@@ -1,34 +1,33 @@
-# WoWCosmos Addon Publishing Checklist (CurseForge, Wago & WoWInterface)
+# WoWCosmos add-on publishing checklist
 
-Everything is built, packaged, tested, and published to GitHub Releases (`addon-v1.0.0`).
-Because CurseForge, Wago Addons, and WoWInterface require interactive OAuth/Google login & CAPTCHA verification to create your creator accounts, follow this quick checklist (~5 minutes total) using **`adam@sturrock.co`** and username **`wowcosmos`**:
+Download the v1.0.0 ZIPs from [GitHub Releases](https://github.com/AdamJSturrock/wowcosmos/releases/tag/addon-v1.0.0) or use the local copies in `addon-dist/`. Sign in to each creator portal with `adam@sturrock.co` and use `wowcosmos` as the creator name where available. Complete any account verification in the browser.
 
 ## Ready-to-Upload Files
 
 Built locally in `addon-dist/` AND live on GitHub Releases (`https://github.com/AdamJSturrock/wowcosmos/releases/tag/addon-v1.0.0`):
 - `WoWCosmos-1.0.0.zip` (~0.67 MB — Core Addon)
-- `WoWCosmos_Audio_Chronicles-1.0.0.zip` (~89 MB — Optional Chronicles Audio Pack)
-- `WoWCosmos_Audio_Raids-1.0.0.zip` (~149 MB — Optional Raid Lore Audio Pack)
+- `WoWCosmos_Audio_Chronicles-1.0.0.zip` (93 MB, optional Chronicles audio pack)
+- `WoWCosmos_Audio_Raids-1.0.0.zip` (156 MB, optional Raid Lore audio pack)
 
 Artwork in `addon/listing/`:
 - Core Icon: `addon/listing/icon-400x400.png`
 - Chronicles Pack Icon: `addon/listing/icon-chronicles-400x400.png`
 - Raids Pack Icon: `addon/listing/icon-raids-400x400.png`
 - Hero Banner: `addon/listing/banner-1200x400.png`
-- Screenshots: `screenshot-01-audio-tours.png`, `screenshot-02-world-map-lore.png`, `screenshot-03-raid-chronicles.png`, `screenshot-04-cosmos-companion.png`
+- Feature previews: `screenshot-01-audio-tours.png`, `screenshot-02-world-map-lore.png`, `screenshot-03-raid-chronicles.png`, `screenshot-04-cosmos-companion.png`. These are rendered illustrations. Use an in-game capture if a portal requires a screenshot captured from the client.
 
 ---
 
 ## 1. CurseForge (Recommended Primary Directory)
 
-1. Go to **https://authors.curseforge.com/** and click **Sign in with Google** using **`adam@sturrock.co`** (set display username to **`wowcosmos`**).
-2. Click **Start Project** → Game: **World of Warcraft** → Category: **Lore** (secondary: **Map & Minimap**, **Audio & Video**).
+1. Open the [CurseForge project creator](https://authors.curseforge.com/#/projects/create/choose-game) and sign in.
+2. Choose **World of Warcraft** and select the closest available categories for the core and audio packs.
 3. Create **3 projects** (same modular structure as *VoiceOver*):
    - **Project 1:** `WoWCosmos` (slug: `wowcosmos`)
      - Upload icon: `addon/listing/icon-400x400.png`
      - Paste description from: `addon/listing/CURSEFORGE_DESCRIPTION.md`
-     - Upload screenshots: all 4 `addon/listing/screenshot-0*.png` + `banner-1200x400.png`
-     - Upload file: `addon-dist/WoWCosmos-1.0.0.zip` (tag supported game versions: Retail 12.0.x / 11.x, Classic Era, TBC, Mists Classic)
+     - Add the banner and feature previews if the portal accepts illustrations.
+     - Upload `addon-dist/WoWCosmos-1.0.0.zip` as a release. Select the game versions declared in the TOCs and available in the portal.
    - **Project 2:** `WoWCosmos Audio Pack: Chronicles & Sagas` (slug: `wowcosmos-audio-chronicles`)
      - Upload icon: `addon/listing/icon-chronicles-400x400.png`
      - Required Dependency: link to `WoWCosmos`
@@ -37,17 +36,21 @@ Artwork in `addon/listing/`:
      - Upload icon: `addon/listing/icon-raids-400x400.png`
      - Required Dependency: link to `WoWCosmos`
      - Upload file: `addon-dist/WoWCosmos_Audio_Raids-1.0.0.zip`
-4. Under CurseForge API Tokens, create a token and save it as GitHub Repo Secret `CF_API_KEY` (and paste the 3 CurseForge Project IDs into the `.toc` `## X-Curse-Project-ID:` lines) so future `addon-v*` tags auto-publish via GitHub Actions!
+4. Record the project ID of each approved listing for release automation.
 
 ## 2. Wago Addons
 
-1. Go to **https://addons.wago.io/** → Sign in with Google (`adam@sturrock.co`), set username **`wowcosmos`**.
+1. Open [Wago Addons developer sign-in](https://addons.wago.io/auth/login).
 2. Create `WoWCosmos`, `WoWCosmos Audio Pack: Chronicles`, and `WoWCosmos Audio Pack: Raids`.
-3. Paste `addon/listing/WAGO_DESCRIPTION.md`, upload icons + screenshots, and upload the 3 `.zip` files.
-4. Optionally add `WAGO_API_TOKEN` to GitHub Secrets + `## X-Wago-ID:` to `.toc` for automated releases.
+3. Use `addon/listing/WAGO_DESCRIPTION.md` for the core and the companion-pack descriptions at the end of `CURSEFORGE_DESCRIPTION.md` for each pack. Upload the matching icon and ZIP to each project.
+4. Record the Wago project IDs from the developer dashboard.
 
 ## 3. WoWInterface
 
-1. Go to **https://www.wowinterface.com/** → Register with `adam@sturrock.co` / username **`wowcosmos`**.
-2. Submit the core addon (`WoWCosmos-1.0.0.zip`), paste `addon/listing/WOWINTERFACE_DESCRIPTION.bbcode`, and attach the 4 PNG screenshots.
-3. Optionally add `WOWI_API_TOKEN` to GitHub Secrets + `## X-WoWI-ID:` to `.toc`.
+1. Register or sign in at [WoWInterface](https://www.wowinterface.com/).
+2. Submit `WoWCosmos-1.0.0.zip` with `WOWINTERFACE_DESCRIPTION.bbcode`. The description can point users to the optional packs at [wowcosmos.com/addon](https://wowcosmos.com/addon/).
+3. Record the numeric listing ID from the published add-on URL.
+
+## Future releases
+
+Add each approved listing's ID to the corresponding base `.toc`, using `X-Curse-Project-ID` and `X-Wago-ID` for each project and `X-WoWI-ID` for the core. Store publisher credentials directly in [GitHub Actions secrets](https://github.com/AdamJSturrock/wowcosmos/settings/secrets/actions) as `CF_API_KEY`, `WAGO_API_TOKEN`, and `WOWI_API_TOKEN`. Keep the version in the TOCs, exporter, and download page aligned before tagging the next `addon-v*` release. The workflow publishes to each listing that has both a project ID and a token.

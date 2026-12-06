@@ -152,7 +152,8 @@ test('videos, community, merchandise items, audio tours, and atlas nav links are
   for (const locale of NON_DEFAULT_LOCALES) {
     const atlasHtml = renderSocialPage(template, entry, productionOrigin, locale);
     assert.ok(atlasHtml.includes(`href="/${locale}/videos/"`), `${locale} atlas localizes /videos/ link`);
-    assert.ok(atlasHtml.includes(`href="/${locale}/merchandise/"`), `${locale} atlas localizes /merchandise/ link`);
+    assert.ok(atlasHtml.includes(`href="/${locale}/addon/"`), `${locale} atlas localizes /addon/ link`);
+    assert.ok(atlasHtml.includes(`href="/${locale}/models/"`), `${locale} atlas localizes /models/ link`);
     assert.ok(atlasHtml.includes(`href="/${locale}/community/"`), `${locale} atlas localizes /community/ link`);
 
     const videosHtml = renderVideosPage(productionOrigin, locale);

@@ -9,6 +9,7 @@ import {
   tr,
 } from '../src/i18n.js';
 import {
+  addonPath,
   atlasRootPath,
   AUDIBLE_TRIAL_URL,
   bookPath,
@@ -156,6 +157,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const locAtlas = localizePath(atlasRootPath, locale);
   const locForever = localizePath('/forever/', locale);
   const locClassic = localizePath('/classic/', locale);
+  const locAddon = localizePath(addonPath, locale);
   const locTours = localizePath(toursPath, locale);
   const locModels = localizePath(modelsPath, locale);
   const locLibrary = localizePath(libraryPath, locale);
@@ -262,6 +264,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
         hasPart: [
           { '@type': 'WebApplication', name: tr('WoWCosmos Interactive Atlas', locale), url: new URL(locAtlas, origin).href },
           { '@type': 'WebApplication', name: tr('WoWCosmos 3D Model Viewer', locale), url: new URL(locModels, origin).href },
+          { '@type': 'SoftwareApplication', name: tr('WoW Addon', locale), url: new URL(locAddon, origin).href },
           { '@type': 'CollectionPage', name: tr('Narrated Audio Tours', locale), url: new URL(locTours, origin).href },
           { '@type': 'CollectionPage', name: tr('Warcraft Lore Library', locale), url: new URL(locLibrary, origin).href },
           { '@type': 'CollectionPage', name: tr('Warcraft Lore Videos', locale), url: new URL(locVideos, origin).href },
@@ -349,6 +352,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <p class="home-eyebrow">${escape(tr('Interactive Warcraft Observatory', locale))}</p>
         <h1 id="hero-heading">${escape(tr('Choose Your', locale))} <span class="gold-word">${escape(tr('World', locale))}</span></h1>
         <p class="home-hero-lead">${escape(tr('Step inside an independent atlas of Azeroth, Outland, Draenor, Argus, the Shadowlands, and the Great Dark Beyond, complete with narrated audio tours, cinematic journeys, hidden starships, and Warcraft’s deepest lore archives.', locale))}</p>
+        <p class="home-addon-link"><a href="${escape(locAddon)}">${escape(tr('Get the WoW Addon', locale))} <span aria-hidden="true">→</span></a></p>
 
         <div class="world-triptych">
           ${worldCards.map(card => `
@@ -805,6 +809,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <a href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
         <a href="${escape(locTours)}">${escape(tr('Audio Tours', locale))}</a>
         <a href="${escape(locModels)}">${escape(tr('3D Models', locale))}</a>
+        <a href="${escape(locAddon)}">${escape(tr('WoW Addon', locale))}</a>
         <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
         <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
         <a href="${escape(locStore)}">${escape(tr('Store', locale))}</a>

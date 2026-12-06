@@ -569,6 +569,9 @@ function translateStaticShell(locale) {
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.content = translateTemplate('site.description.home', desc.content);
   for (const link of document.querySelectorAll('.atlas-brand')) link.href = localizePath('/', locale);
+  for (const link of document.querySelectorAll('#atlas-overflow > a[href^="/"]')) {
+    link.href = localizePath(link.getAttribute('href'), locale);
+  }
   for (const link of document.querySelectorAll('a[href="/tours/"]')) link.href = localizePath('/tours/', locale);
   for (const link of document.querySelectorAll('a[href="/store/"]')) link.href = localizePath('/store/', locale);
   for (const link of document.querySelectorAll('a[href="/library/"]')) link.href = localizePath('/library/', locale);
@@ -611,18 +614,19 @@ function translateStaticShell(locale) {
   setAttr('.worlds-view-picker', 'aria-label', 'Worlds view');
   setText('.worlds-view-picker [data-view="browse"]', 'Browse');
   setText('.worlds-view-picker [data-view="map"]', 'Map');
-  setText('#atlas-more .atlas-more-label', 'More');
-  setAttr('#atlas-more', 'aria-label', 'More');
+  setText('#atlas-more .atlas-more-label, #atlas-more-desktop span', 'More');
+  setAttr('#atlas-more, #atlas-more-desktop', 'aria-label', 'More');
   setAttr('#atlas-overflow', 'aria-label', 'Atlas options');
   setText('#atlas-overflow [data-open-directory]', 'Directory');
   setText('#atlas-overflow [data-toggle-lore]', 'Lore');
-  setText('#atlas-overflow [data-open-audio-tours]', 'Audio Tours');
+  setText('#atlas-overflow [data-open-audio-tours]', 'Play an Atlas Tour');
   setText('#atlas-overflow a[href$="/tours/"]', 'Audio Tours');
+  setText('#atlas-overflow a[href$="/models/"]', '3D Models');
+  setText('#atlas-overflow a[href$="/addon/"]', 'WoW Addon');
   setText('#atlas-overflow a[href$="/library/"]', 'Library');
   setText('#atlas-overflow a[href$="/videos/"]', 'Videos');
+  setText('#atlas-overflow a[href$="/gallery/"]', 'Gallery');
   setText('#atlas-overflow a[href$="/store/"]', 'Store');
-  setText('#atlas-overflow a[href$="/store/digital/"]', 'Digital');
-  setText('#atlas-overflow a[href$="/merchandise/"]', 'Merchandise');
   setText('#atlas-overflow a[href$="/community/"]', 'Community');
   setLeadingText('#atlas-overflow .collection-launch', 'Collections');
   setText('#atlas-overflow .about-open', 'About WoWCosmos');
@@ -667,9 +671,6 @@ function translateStaticShell(locale) {
   setText('#map-credit', 'Map artwork © Blizzard Entertainment');
   setText('[data-open-location-lore]', 'Read more lore');
   setText('#map-tour-menu-title', 'Audio tours for this place');
-  setAttr('.atlas-store', 'aria-label', 'Store');
-  setAttr('.atlas-store', 'title', 'WoWCosmos Store');
-  setText('.atlas-store span', 'Store');
   setAttr('.atlas-tours', 'aria-label', 'Audio Tours');
   setAttr('.atlas-tours', 'title', 'Guided Audio Tours');
   setText('.atlas-tours span', 'Audio Tours');
@@ -829,6 +830,7 @@ const index = document.querySelector('#index');
 const indexOpen = document.querySelector('.index-open');
 const indexClose = document.querySelector('.index-close');
 const atlasMore = document.querySelector('#atlas-more');
+const atlasMoreDesktop = document.querySelector('#atlas-more-desktop');
 const atlasOverflow = document.querySelector('#atlas-overflow');
 const mobileDirectory = atlasOverflow.querySelector('[data-open-directory]');
 const homeLinks = document.querySelectorAll('.atlas-brand');
@@ -1135,14 +1137,9 @@ const audioTours = createAudioTours({
     const wasImmersive = Boolean(state.audioTour?.tour);
     state.audioTour = tourState;
     const immersive = Boolean(tourState?.tour);
-    const storeLink = document.querySelector('.atlas-store');
     if (immersive) {
       audioTourBasePathname ||= location.pathname;
       workspace.dataset.audioTourImmersive = 'true';
-      if (storeLink) {
-        storeLink.setAttribute('target', '_blank');
-        storeLink.setAttribute('rel', 'noopener');
-      }
       closeAtlasOverflow();
       closeMapTourMenu();
       closeInstanceHub();
@@ -1169,10 +1166,6 @@ const audioTours = createAudioTours({
     } else {
       delete workspace.dataset.audioTourImmersive;
       delete document.documentElement.dataset.audioTourLaunching;
-      if (storeLink) {
-        storeLink.removeAttribute('target');
-        storeLink.removeAttribute('rel');
-      }
       state.tourBossFocus = null;
       if (state.launchEvent?.tourDriven) state.launchEvent = null;
       if (typeof globe !== 'undefined') {
@@ -1848,7 +1841,7 @@ function selectWorld(id, trigger) {
 function closeAtlasOverflow() {
   if (!atlasOverflow || !atlasOverflow.matches?.(':popover-open')) return;
   atlasOverflow.hidePopover?.();
-  atlasMore.focus({ preventScroll: true });
+  (indexOverlay.matches ? atlasMore : atlasMoreDesktop).focus({ preventScroll: true });
 }
 
 function setIndex(open, moveFocus = false) {

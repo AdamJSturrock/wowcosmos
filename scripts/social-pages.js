@@ -353,7 +353,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   if (locale !== DEFAULT_LOCALE) {
     html = html
       .replace(/(<a\b[^>]*\bclass="[^"]*\batlas-brand\b[^"]*"[^>]*\bhref=")\//g, `$1${escapeHtml(localizePath('/', locale))}`)
-      .replace(/\bhref="\/(tours|store|library|videos|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`);
+      .replace(/\bhref="\/(tours|models|addon|store|library|videos|gallery|play|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`);
   }
   if (html.includes('<!--LANGUAGE_SWITCHER-->')) {
     html = html.replace('<!--LANGUAGE_SWITCHER-->', () => desktopSwitcher);

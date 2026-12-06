@@ -8,5 +8,7 @@
 ## X-Website: https://wowcosmos.com/addon/
 ## X-Category: Lore, Audio & Video
 ## X-License: MIT
+## X-Curse-Project-ID:
+## X-Wago-ID:
 
 Pack.lua

@@ -2626,8 +2626,8 @@ body:has(.workspace:is([data-audio-tour-immersive], [data-cinematic])) .collecti
   max-height: min(72dvh, calc(100% - 44px));
 }
 
-html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-button,
-.workspace[data-audio-tour-immersive] .atlas-store.atlas-header-button {
+html[data-audio-tour-launching="true"] .workspace .atlas-site-menu.atlas-header-button,
+.workspace[data-audio-tour-immersive] .atlas-site-menu.atlas-header-button {
   top: 18px;
   right: 24px;
   z-index: 6;
@@ -2863,8 +2863,8 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
     width: 92px;
   }
 
-  html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-button,
-  .workspace[data-audio-tour-immersive] .atlas-store.atlas-header-button {
+  html[data-audio-tour-launching="true"] .workspace .atlas-site-menu.atlas-header-button,
+  .workspace[data-audio-tour-immersive] .atlas-site-menu.atlas-header-button {
     top: max(12px, env(safe-area-inset-top, 0px));
     right: 12px;
   }

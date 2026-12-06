@@ -53,7 +53,7 @@
 
 .addon-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
   gap: 0.85rem;
   margin: 0;
 }
@@ -146,7 +146,7 @@
 /* Modular Download Cards (Modern Web Guidance: card + subgrid + container queries) */
 .addon-pack-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 1.15rem;
 }
 
@@ -236,7 +236,7 @@
 /* Showcase Gallery */
 .addon-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 1.15rem;
 }
 
@@ -321,6 +321,10 @@
   background: rgba(30, 41, 59, 0.9);
   color: #fde68a;
   font-size: 0.86em;
+}
+
+.addon-steps code {
+  overflow-wrap: anywhere;
 }
 
 /* Responsive Slash Commands Table (Modern Web Guidance: responsive-table) */

@@ -35,6 +35,7 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/forever\/"/);
   assert.match(html, /href="\/atlas\/"/);
   assert.match(html, /href="\/classic\/"/);
+  assert.match(html, /class="home-addon-link"><a href="\/addon\/">Get the WoW Addon/);
   assert.match(html, /href="\/library\/"/);
   assert.match(html, /href="\/tours\/"/);
   assert.match(html, /href="\/models\/"/);
@@ -149,7 +150,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/play/', '/tours/', '/addon/', '/gallery/', '/models/', '/library/', '/videos/', '/store/', '/community/'],
+      ['/atlas/', '/tours/', '/models/', '/addon/', '/library/', '/videos/', '/gallery/', '/play/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

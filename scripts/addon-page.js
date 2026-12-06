@@ -2,7 +2,7 @@ import { escape } from '../src/cartography.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { deepLoreById } from '../src/lore/index.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
-import { addonPath, atlasRootPath, toursPath } from '../src/library-paths.js';
+import { addonPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
 export const ADDON_RELEASE_VERSION = '1.0.0';
@@ -34,7 +34,7 @@ const PACKS = [
   {
     id: 'chronicles',
     title: 'Audio Pack: Chronicles & Sagas',
-    badge: `Optional · ~89 MB · ${CHRONICLE_TOURS} Tours`,
+    badge: `Optional · 93 MB · ${CHRONICLE_TOURS} Tours`,
     icon: '/src/addon/icon-chronicles-400x400.webp',
     iconAlt: 'WoWCosmos Chronicles and Sagas optional audio pack icon',
     zipFile: `WoWCosmos_Audio_Chronicles-${ADDON_RELEASE_VERSION}.zip`,
@@ -48,7 +48,7 @@ const PACKS = [
   {
     id: 'raids',
     title: 'Audio Pack: Raid Lore Tours',
-    badge: `Optional · ~149 MB · ${RAID_TOURS} Raids`,
+    badge: `Optional · 156 MB · ${RAID_TOURS} Raids`,
     icon: '/src/addon/icon-raids-400x400.webp',
     iconAlt: 'WoWCosmos Raid Lore Tours optional audio pack icon',
     zipFile: `WoWCosmos_Audio_Raids-${ADDON_RELEASE_VERSION}.zip`,
@@ -152,7 +152,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
         </ul>
       </div>
       <footer>
-        <a class="addon-btn ${pack.id === 'core' ? 'addon-btn--primary' : 'addon-btn--secondary'}" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/${pack.zipFile}`)}" download>Download ${escape(pack.zipFile)}</a>
+        <a class="addon-btn ${pack.id === 'core' ? 'addon-btn--primary' : 'addon-btn--secondary'}" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/${pack.zipFile}`)}" download>${pack.id === 'core' ? 'Download Core Addon' : 'Download Audio Pack'}</a>
       </footer>
     </article>
   `).join('');
@@ -177,46 +177,42 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
   <div class="addon-page">
     <section class="addon-hero">
       <div>
-        <p class="addon-hero-kicker">Official World of Warcraft Addon · v${escape(ADDON_RELEASE_VERSION)} · 100% Free &amp; Open Source</p>
+        <p class="addon-hero-kicker">Free World of Warcraft Addon · v${escape(ADDON_RELEASE_VERSION)}</p>
         <h1>WoWCosmos In-Game Atlas &amp; Audio Tours</h1>
         <p class="addon-hero-lead">Listen to all ${TOTAL_TOURS} narrated Warcraft lore &amp; raid audio tours, read deep zone dossiers directly beside Blizzard’s World Map, and track your discoveries across Retail (Midnight 12.x / The War Within), Classic Era / Forever, TBC, and Mists Classic.</p>
       </div>
 
-      <img class="addon-hero-banner" src="/src/addon/banner-1200x400.webp" alt="WoWCosmos World of Warcraft addon banner showcasing 608 voice chapters, 540 lore dossiers, and the World Map side drawer" width="1200" height="400" fetchpriority="high" decoding="async">
+      <div class="addon-hero-actions">
+        <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" download>Download Core Addon (0.7 MB)</a>
+        <a class="addon-btn addon-btn--secondary" href="#addon-downloads-heading">Get the Audio Packs</a>
+      </div>
+
+      <img class="addon-hero-banner" src="/src/addon/banner-1200x400.webp" alt="" width="1200" height="400" fetchpriority="high" decoding="async">
 
       <dl class="addon-stats">
         <div class="addon-stat"><dt>Narrated Tours</dt><dd>${TOTAL_TOURS}</dd></div>
         <div class="addon-stat"><dt>Voice Chapters</dt><dd>${TOTAL_STOPS}</dd></div>
-        <div class="addon-stat"><dt>Raid Tours</dt><dd>${RAID_TOURS} / 64</dd></div>
+        <div class="addon-stat"><dt>Raid Tours</dt><dd>${RAID_TOURS}</dd></div>
         <div class="addon-stat"><dt>Lore Dossiers</dt><dd>${TOTAL_LORE_ENTRIES}+</dd></div>
       </dl>
 
-      <div class="addon-hero-actions">
-        <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" download>Download Core Addon (0.7 MB)</a>
-        <a class="addon-btn addon-btn--secondary" href="${escape(ADDON_GITHUB_RELEASE_PAGE)}" target="_blank" rel="noopener noreferrer">All Release Files on GitHub</a>
-        <a class="addon-btn addon-btn--secondary" href="${escape(localizePath(toursPath, locale))}">Preview Audio Tours in Browser</a>
-        <a class="addon-btn addon-btn--secondary" href="${escape(localizePath(atlasRootPath, locale))}">Open 3D Web Atlas</a>
-      </div>
     </section>
 
     <section class="addon-section" aria-labelledby="addon-downloads-heading">
       <h2 id="addon-downloads-heading">Download Core Addon &amp; Optional Audio Packs</h2>
-      <p class="addon-section-intro">Inspired by modular voice addons like <em>VoiceOver</em>, WoWCosmos separates the tiny core UI from the voice packs. Install the core addon first, then add either or both optional audio packs for full in-game voice narration.</p>
+      <p class="addon-section-intro">Install the core addon for maps, lore and transcripts. Add either or both audio packs to hear the narration in game.</p>
       <div class="addon-pack-grid">
         ${packCardsHtml}
       </div>
       <div class="addon-directories">
-        <a class="addon-btn addon-btn--secondary" href="https://www.curseforge.com/wow/addons/search?search=WoWCosmos" target="_blank" rel="noopener noreferrer">CurseForge Directory</a>
-        <a class="addon-btn addon-btn--secondary" href="https://addons.wago.io/search?q=WoWCosmos" target="_blank" rel="noopener noreferrer">Wago Addons</a>
-        <a class="addon-btn addon-btn--secondary" href="https://www.wowinterface.com/" target="_blank" rel="noopener noreferrer">WoWInterface</a>
-        <a class="addon-btn addon-btn--secondary" href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon" target="_blank" rel="noopener noreferrer">Inspect Lua Source Code</a>
+        <a href="${escape(ADDON_GITHUB_RELEASE_PAGE)}">Release files on GitHub</a>
+        <a href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon">Source code</a>
       </div>
       <p class="addon-note"><strong>Important audio tip:</strong> WoW only indexes newly added <code>.mp3</code> sound files on a cold client start. After extracting an Audio Pack into <code>Interface/AddOns/</code>, fully quit and relaunch World of Warcraft (a simple <code>/reload</code> will not register brand-new audio files).</p>
     </section>
 
     <section class="addon-section" aria-labelledby="addon-screenshots-heading">
-      <h2 id="addon-screenshots-heading">In-Game Features &amp; Showcase</h2>
-      <p class="addon-section-intro">Built cleanly in native Lua with zero external library dependencies, full Retail &amp; Classic compatibility, and strict compliance with Blizzard’s UI AddOn Policy.</p>
+      <h2 id="addon-screenshots-heading">In-Game Feature Previews</h2>
       <div class="addon-gallery">
         ${shotsHtml}
       </div>

@@ -15,15 +15,15 @@ import {
 
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
-  { key: 'Play', label: 'WoWGuesser', path: playPath },
   { key: 'Audio Tours', label: 'Audio Tours', path: toursPath },
-  { key: 'WoW Addon', label: 'WoW Addon', path: addonPath },
-  { key: 'Gallery', label: 'Gallery', path: galleryPath },
   { key: '3D Models', label: '3D Models', path: modelsPath },
+  { key: 'WoW Addon', label: 'WoW Addon', path: addonPath },
   { key: 'Library', label: 'Library', path: libraryPath },
   { key: 'Videos', label: 'Videos', path: videosPath },
-  { key: 'Store', label: 'Store', path: storePath },
+  { key: 'Gallery', label: 'Gallery', path: galleryPath },
+  { key: 'Play', label: 'WoWGuesser', path: playPath },
   { key: 'Community', label: 'Community', path: communityPath },
+  { key: 'Store', label: 'Store', path: storePath },
 ];
 
 export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE } = {}) {

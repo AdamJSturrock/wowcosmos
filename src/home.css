@@ -199,11 +199,26 @@ img { max-width: 100%; }
 
 .home-hero-lead {
   max-width: 60ch;
-  margin: 14px auto clamp(28px, 4vw, 44px);
+  margin: 14px auto 2px;
   color: #d6cde3;
   font-size: clamp(15px, 1.45vw, 18px);
   line-height: 1.55;
   text-wrap: balance;
+}
+
+.home-addon-link {
+  margin: 0 0 clamp(14px, 2vw, 26px);
+}
+
+.home-addon-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 10px;
+  color: var(--gold-bright);
+  font-weight: 700;
+  text-underline-offset: 4px;
 }
 
 /* ── The 3 Iconic World Cards ──────────────────────────────────────────── */
@@ -1382,14 +1397,22 @@ img { max-width: 100%; }
 /* ── Responsive Breakpoints (320 / 390 / 768 / 1440) ───────────────────── */
 @media (max-width: 980px) {
   .world-triptych {
-    grid-template-columns: 1fr;
-    max-width: 440px;
+    gap: 12px;
   }
   .world-card {
-    min-height: 400px;
+    min-height: 350px;
+  }
+  .world-card-body {
+    padding-inline: 12px;
+  }
+  .world-card-badge {
+    max-width: calc(100% - 20px);
+    white-space: normal;
+    text-align: center;
+    font-size: 10px;
   }
   .cosmos-ribbon {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .cosmos-stat { border-right: none; }
 
@@ -1412,14 +1435,43 @@ img { max-width: 100%; }
   .home-eyebrow::after {
     width: 16px;
   }
-  .world-card {
-    min-height: 360px;
+  .world-triptych {
+    grid-template-columns: 1fr;
+    max-width: 440px;
   }
+  .world-card {
+    justify-content: center;
+    min-height: 0;
+  }
+  .world-card-media::after {
+    background: linear-gradient(90deg, #100a19f7 0%, #100a19e8 42%, #100a1926 100%);
+  }
+  .world-card-body {
+    align-items: flex-start;
+    padding: 16px 18px;
+    text-align: start;
+  }
+  .world-card-logo,
   .world-card-badge {
-    max-width: calc(100% - 24px);
-    white-space: normal;
-    text-align: center;
-    font-size: 10.5px;
+    display: none;
+  }
+  .world-card-edition {
+    font-size: 11px;
+  }
+  .world-card-meta {
+    margin-bottom: 8px;
+  }
+  .world-card-cta {
+    padding: 0;
+    border: 0;
+    background: none;
+    letter-spacing: 0.08em;
+  }
+  .world-card:is(:hover, :focus-visible) .world-card-cta {
+    background: none;
+  }
+  .cosmos-ribbon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tour-hud,
   .achievement-hud {

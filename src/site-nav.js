@@ -15,13 +15,14 @@ if (masthead && inner && navMenu && navToggle) {
   const syncNavMode = (forceMeasure = false) => {
     const currentWidth = masthead.getBoundingClientRect().width;
     const currentlyWide = masthead.classList.contains('is-wide');
-    if (!forceMeasure && !currentlyWide && currentWidth <= lastHeaderWidth) {
+    if (!forceMeasure && (currentWidth === lastHeaderWidth || (!currentlyWide && currentWidth < lastHeaderWidth))) {
       lastHeaderWidth = currentWidth;
       return;
     }
     lastHeaderWidth = currentWidth;
 
-    const wasOpen = !currentlyWide && navMenu.matches(':popover-open');
+    const wasOpen = !currentlyWide && navMenu.matches(':is(:popover-open, .\\:popover-open)');
+    const focusedLink = wasOpen && navMenu.contains(document.activeElement) ? document.activeElement : null;
     masthead.classList.add('is-measuring');
     navMenu.removeAttribute('popover');
     masthead.classList.add('is-wide');
@@ -36,8 +37,9 @@ if (masthead && inner && navMenu && navToggle) {
       if (wasOpen) {
         try { navMenu.showPopover(); } catch {}
       }
-      navToggle.setAttribute('aria-expanded', navMenu.matches(':popover-open') ? 'true' : 'false');
+      navToggle.setAttribute('aria-expanded', String(wasOpen));
     }
+    focusedLink?.focus({ preventScroll: true });
 
     requestAnimationFrame(() => {
       masthead.classList.remove('is-measuring');
@@ -52,7 +54,6 @@ if (masthead && inner && navMenu && navToggle) {
   if ('ResizeObserver' in window) {
     const observer = new ResizeObserver(() => syncNavMode(false));
     observer.observe(masthead);
-    observer.observe(navMenu);
   } else {
     window.addEventListener('resize', () => syncNavMode(true));
   }
