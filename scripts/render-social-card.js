@@ -766,6 +766,13 @@ export async function renderTourCard(tour, projectRoot) {
 
 export const sectionSocialCards = [
   {
+    path: '/social/models.png',
+    kicker: 'INTERACTIVE 3D STUDIO',
+    title: 'Warcraft 3D Model Viewer',
+    subtitle: '1,115 Animated Bosses, Heroes, Starships & Monuments',
+    backdrop: 'src/audio-tours/art/raid-icecrown-frozen-throne.webp',
+  },
+  {
     path: '/social/videos.png',
     kicker: 'CURATED ARCHIVE',
     title: 'Warcraft Lore Videos',
@@ -803,6 +810,7 @@ export const sectionSocialCards = [
 ];
 
 const SECTION_THEMES = {
+  '/social/models.png': themes.astral,
   '/social/videos.png': themes.tide,
   '/social/community.png': themes.gilded,
   '/social/store.png': themes.astral,

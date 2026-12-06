@@ -2,6 +2,7 @@ import { DEFAULT_LOCALE, localeMeta, localizePath, t } from './i18n.js';
 
 export const atlasRootPath = '/atlas/';
 export const toursPath = '/tours/';
+export const modelsPath = '/models/';
 export const libraryPath = '/library/';
 export const videosPath = '/videos/';
 export const merchandisePath = '/merchandise/';

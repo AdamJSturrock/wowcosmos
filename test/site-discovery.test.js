@@ -9,7 +9,7 @@ import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
-import { communityPath, merchandisePath, storeDigitalPath, storePath, videosPath } from '../src/library-paths.js';
+import { communityPath, merchandisePath, modelsPath, storeDigitalPath, storePath, videosPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
 const projectRoot = new URL('../', import.meta.url);
@@ -25,7 +25,7 @@ test('the sitemap index references every per-language sitemap with all canonical
   const indexLastmods = [...index.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
   assert.equal(indexLastmods.length, LOCALES.length);
 
-  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, '/terms/', '/privacy/'];
+  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, modelsPath, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, '/terms/', '/privacy/'];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
@@ -117,10 +117,11 @@ test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths
   assert.equal(digitalStore.status, 200);
 });
 
-test('section social cards render valid 1200x630 PNG images for all five hub sections', async () => {
+test('section social cards render valid 1200x630 PNG images for all six hub sections', async () => {
   assert.deepEqual(
     sectionSocialCards.map(card => card.path),
     [
+      '/social/models.png',
       '/social/videos.png',
       '/social/community.png',
       '/social/store.png',

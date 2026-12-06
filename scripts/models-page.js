@@ -1,0 +1,394 @@
+import { escape } from '../src/cartography.js';
+import {
+  alternateLinksHtml,
+  DEFAULT_LOCALE,
+  localizePath,
+  ogLocaleMetaHtml,
+  tr,
+} from '../src/i18n.js';
+import { atlasRootPath, modelsPath } from '../src/library-paths.js';
+import { expansions } from '../src/expansion-timeline.js';
+import { boss3DManifest } from '../src/boss-3d-manifest.js';
+import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
+import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
+import { formatTemplate } from './catalogue-page.js';
+import { renderSiteHeader } from './site-nav.js';
+import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
+
+const productionOrigin = 'https://wowcosmos.com';
+export const modelsSocialImagePath = '/social/models.png';
+
+const boss3DCount = Object.keys(boss3DManifest).length;
+const showcaseEntries = Object.entries(showcase3DManifest);
+const showcaseHeroCount = showcaseEntries.filter(([, entry]) => entry.category === 'hero').length;
+const showcaseStarshipCount = showcaseEntries.filter(([, entry]) => entry.category === 'starship').length;
+const showcaseMonumentCount = showcaseEntries.filter(([, entry]) => entry.category === 'monument').length;
+const totalUnique3DModels = new Set([
+  ...Object.values(boss3DManifest).map(entry => entry.file),
+  ...Object.values(showcase3DManifest).map(entry => entry.file),
+]).size;
+const raidBossCount = Object.values(boss3DManifest).filter(entry => {
+  const inst = instanceCatalog.find(i => i.id === entry.instanceId);
+  return inst?.kind === 'raid';
+}).length;
+const dungeonBossCount = boss3DCount - raidBossCount;
+
+const initialShowcasePreview = [
+  'arthas-menethil',
+  'illidan-stormrage',
+  'sylvanas-windrunner',
+  'xalatath',
+  'deathwing-earth-warder',
+  'alexstrasza-dragon',
+  'the-vindicaar',
+  'tempest-keep',
+  'the-fel-hammer',
+  'the-exodar',
+  'dark-portal',
+  'dalaran',
+].map(slug => [slug, showcase3DManifest[slug]]).filter(([, entry]) => Boolean(entry));
+
+const lightingSwatches = [
+  { key: 'gold', label: 'Azeroth Gold', color: '#efc98e' },
+  { key: 'frost', label: 'Icecrown Frost', color: '#7dd3fc' },
+  { key: 'fel', label: 'Fel Emerald', color: '#4ade80' },
+  { key: 'ember', label: 'Firelands Ember', color: '#fb923c' },
+  { key: 'void', label: 'Void Amethyst', color: '#c084fc' },
+];
+
+export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOCALE) {
+  const canonical = new URL(localizePath(modelsPath, locale), origin).href;
+  const ogImage = new URL(modelsSocialImagePath, origin).href;
+  const locAtlas = localizePath(atlasRootPath, locale);
+
+  const title = formatTemplate(
+    'models.title',
+    '3D Model Viewer · {count} WoW Bosses, Heroes & Starships · WoWCosmos',
+    { count: totalUnique3DModels },
+    locale,
+  );
+  const description = formatTemplate(
+    'models.description',
+    'Explore {count} animated World of Warcraft 3D models in full screen: {bosses} raid and dungeon bosses, iconic heroes, Draenei starships, and monuments with lighting presets, comic outlines, particle effects, and PNG export.',
+    { count: totalUnique3DModels, bosses: boss3DCount },
+    locale,
+  );
+  const keywords = formatTemplate(
+    'models.keywords',
+    'World of Warcraft 3D model viewer, WoW boss 3D models, Lich King 3D model, Illidan 3D model, Warcraft starships 3D, WoWCosmos',
+    undefined,
+    locale,
+  );
+  const imageAlt = formatTemplate(
+    'models.imageAlt',
+    'WoWCosmos Interactive 3D Model Viewer featuring World of Warcraft bosses, heroes, and starships',
+    undefined,
+    locale,
+  );
+
+  const linkedData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: tr('WoWCosmos 3D Model Viewer', locale),
+    url: canonical,
+    description,
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Web',
+    inLanguage: locale,
+    isAccessibleForFree: true,
+    image: ogImage,
+    publisher: {
+      '@type': 'Organization',
+      name: 'WoWCosmos',
+      url: origin,
+    },
+  };
+
+  const categoryTabs = [
+    { key: 'all', label: tr('All', locale), count: totalUnique3DModels },
+    { key: 'hero', label: tr('Heroes', locale), count: showcaseHeroCount },
+    { key: 'starship', label: tr('Starships', locale), count: showcaseStarshipCount },
+    { key: 'monument', label: tr('Monuments', locale), count: showcaseMonumentCount },
+    { key: 'raid', label: tr('Raid Bosses', locale), count: raidBossCount },
+    { key: 'dungeon', label: tr('Dungeon Bosses', locale), count: dungeonBossCount },
+  ];
+
+  return `<!doctype html>
+<html lang="${escape(locale)}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0b16">
+  <title>${escape(title)}</title>
+  <meta name="description" content="${escape(description)}">
+  <meta name="keywords" content="${escape(keywords)}">
+  <link rel="canonical" href="${escape(canonical)}">
+${alternateLinksHtml(modelsPath, origin).join('\n')}
+  <link rel="icon" href="/brand/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/brand/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="/brand/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WoWCosmos">
+${ogLocaleMetaHtml(locale).join('\n')}
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${escape(canonical)}">
+  <meta property="og:image" content="${escape(ogImage)}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="${SOCIAL_CARD_WIDTH}">
+  <meta property="og:image:height" content="${SOCIAL_CARD_HEIGHT}">
+  <meta property="og:image:alt" content="${escape(imageAlt)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escape(title)}">
+  <meta name="twitter:description" content="${escape(description)}">
+  <meta name="twitter:image" content="${escape(ogImage)}">
+  <meta name="twitter:image:alt" content="${escape(imageAlt)}">
+  <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
+  <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/models.css">
+  <script type="module" src="/src/analytics.js"></script>
+  <script type="module" src="/src/site-nav.js"></script>
+  <script type="module" src="/src/models-page.js"></script>
+</head>
+<body class="models-body">
+  ${renderSiteHeader({ page: '3D Models', basePath: modelsPath, locale })}
+
+  <main
+    class="models-shell"
+    data-models-shell
+    data-locale="${escape(locale)}"
+    data-atlas-href="${escape(locAtlas)}"
+    data-models-path="${escape(localizePath(modelsPath, locale))}"
+    data-label-copied="${escape(tr('Link Copied', locale))}"
+    data-label-copy="${escape(tr('Copy Link', locale))}"
+    data-label-loading="${escape(tr('Loading 3D model...', locale))}"
+    data-label-error="${escape(tr('Could not load this 3D model. Check your connection or try another model.', locale))}"
+    data-label-no-results="${escape(tr('No matching 3D models found.', locale))}"
+    data-label-load-more="${escape(tr('Show More Models', locale))}"
+    data-label-animations="${escape(tr('animations', locale))}"
+    data-label-emitters="${escape(tr('particle emitters', locale))}"
+    data-label-models="${escape(tr('models', locale))}"
+    data-label-static="${escape(tr('Static model', locale))}"
+    data-label-hero="${escape(tr('Hero', locale))}"
+    data-label-starship="${escape(tr('Starship', locale))}"
+    data-label-monument="${escape(tr('Monument', locale))}"
+    data-label-raid="${escape(tr('Raid Boss', locale))}"
+    data-label-dungeon="${escape(tr('Dungeon Boss', locale))}"
+    data-label-view-atlas="${escape(tr('View in Atlas', locale))}"
+    data-label-play="${escape(tr('Play animation', locale))}"
+    data-label-pause="${escape(tr('Pause animation', locale))}"
+    data-label-enter-fs="${escape(tr('Enter full screen', locale))}"
+    data-label-exit-fs="${escape(tr('Exit full screen', locale))}"
+  >
+    <div class="models-drawer-backdrop" data-models-backdrop hidden></div>
+
+    <!-- ── COLLAPSIBLE 3D CATALOG SIDEBAR ──────────────────────────── -->
+    <aside id="models-catalog" class="models-catalog" data-models-catalog aria-label="${escape(tr('3D Model Catalog', locale))}">
+      <div class="models-catalog-head">
+        <div class="models-catalog-title-group">
+          <span class="models-kicker">${escape(tr('Interactive 3D Studio', locale))}</span>
+          <div class="models-catalog-counts">
+            <strong data-catalog-count>${totalUnique3DModels}</strong>
+            <span>${escape(tr('3D Models', locale))}</span>
+          </div>
+        </div>
+        <div class="models-catalog-head-actions">
+          <button type="button" class="models-icon-btn" data-model-random aria-label="${escape(tr('Random 3D model', locale))}" title="${escape(tr('Random 3D model', locale))}">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 3h3v3M3 14l4-4 3 3 7-7M14 17h3v-3M3 6l4 4"/>
+            </svg>
+          </button>
+          <button type="button" class="models-icon-btn models-catalog-close" data-catalog-close aria-label="${escape(tr('Hide catalog', locale))}" title="${escape(tr('Hide catalog', locale))}">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M12.5 5 7.5 10l5 5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="models-filters">
+        <label class="models-search-wrap">
+          <span class="sr-only">${escape(tr('Search 3D models', locale))}</span>
+          <svg class="models-search-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="8.8" cy="8.8" r="5.8"/>
+            <path d="m13.2 13.2 3.8 3.8" stroke-linecap="round"/>
+          </svg>
+          <input
+            type="search"
+            class="models-search-input"
+            data-models-search
+            placeholder="${escape(formatTemplate('models.searchPlaceholder', 'Search {count} bosses, heroes, starships...', { count: totalUnique3DModels }, locale))}"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </label>
+
+        <div class="models-cat-pills" role="group" aria-label="${escape(tr('Filter by category', locale))}">
+          ${categoryTabs.map((tab, index) => `
+          <button
+            type="button"
+            class="models-cat-pill"
+            data-cat-filter="${escape(tab.key)}"
+            aria-pressed="${index === 0 ? 'true' : 'false'}"
+          >
+            <span>${escape(tab.label)}</span>
+            <small>${tab.count}</small>
+          </button>`).join('')}
+        </div>
+
+        <label class="models-select-wrap">
+          <span class="sr-only">${escape(tr('Filter by expansion', locale))}</span>
+          <select class="models-select" data-expansion-filter>
+            <option value="all">${escape(tr('All Expansions', locale))} (${expansions.length})</option>
+            ${expansions.map(exp => `<option value="${escape(exp.id)}">${escape(tr(exp.name, locale))}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+
+      <div class="models-list" data-models-list role="listbox" aria-label="${escape(tr('Available 3D models', locale))}">
+        ${initialShowcasePreview.map(([slug, entry], index) => `
+        <button
+          type="button"
+          class="models-list-item${index === 0 ? ' is-active' : ''}"
+          role="option"
+          aria-selected="${index === 0 ? 'true' : 'false'}"
+          data-model-key="showcase:${escape(slug)}"
+        >
+          <span class="models-list-name">${escape(entry.name)}</span>
+          <span class="models-list-meta">${escape(tr(entry.category === 'starship' ? 'Starship' : entry.category === 'monument' ? 'Monument' : 'Hero', locale))}</span>
+        </button>`).join('')}
+      </div>
+    </aside>
+
+    <!-- ── FULL-SCREEN INTERACTIVE 3D STUDIO STAGE ──────────────────── -->
+    <section
+      class="models-stage"
+      data-models-stage
+      data-lighting="frost"
+      data-transparent="false"
+      aria-label="${escape(tr('Interactive 3D Stage', locale))}"
+    >
+      <div class="models-stage-glow" aria-hidden="true"></div>
+      <div class="models-canvas-host" data-models-canvas></div>
+
+      <!-- Loading & Error Overlays -->
+      <div class="models-overlay models-loading" data-models-loading role="status" aria-live="polite">
+        <div class="models-spinner" aria-hidden="true"></div>
+        <span data-models-loading-text>${escape(tr('Loading 3D model...', locale))}</span>
+      </div>
+      <div class="models-overlay models-error" data-models-error hidden role="alert">
+        <p data-models-error-text>${escape(tr('Could not load this 3D model. Check your connection or try another model.', locale))}</p>
+        <button type="button" class="models-action-btn" data-models-retry>${escape(tr('Retry', locale))}</button>
+      </div>
+
+      <!-- Top-Left Floating Model Info HUD -->
+      <header class="models-hud-top">
+        <div class="models-hud-identity">
+          <div class="models-hud-badges">
+            <span class="models-badge models-badge--cat" data-model-badge>${escape(tr('Hero', locale))}</span>
+            <span class="models-badge models-badge--sub" data-model-exp>Wrath of the Lich King</span>
+          </div>
+          <h1 class="models-hud-title" data-model-title>Arthas Menethil (The Lich King)</h1>
+          <p class="models-hud-subtitle" data-model-subtitle>${escape(formatTemplate('models.defaultSubtitle', '{raids} Raids · {dungeons} Dungeons · {count} 3D Models', { raids: raidInstances.length, dungeons: dungeonInstances.length, count: totalUnique3DModels }, locale))}</p>
+          <div class="models-variants" data-model-variants hidden role="group" aria-label="${escape(tr('Model variants', locale))}"></div>
+          <div class="models-hud-actions">
+            <a class="models-chip-link" data-model-atlas-link href="${escape(locAtlas)}">${escape(tr('View in Atlas', locale))} <span aria-hidden="true">→</span></a>
+            <button type="button" class="models-chip-btn" data-model-copy>${escape(tr('Copy Link', locale))}</button>
+            <button type="button" class="models-chip-btn" data-model-random>${escape(tr('Random', locale))}</button>
+          </div>
+        </div>
+
+        <!-- Top-Right Stage Controls -->
+        <div class="models-stage-tools" role="toolbar" aria-label="${escape(tr('Viewport controls', locale))}">
+          <button
+            type="button"
+            class="models-tool-btn"
+            data-catalog-toggle
+            aria-controls="models-catalog"
+            aria-expanded="true"
+            title="${escape(tr('Toggle catalog', locale))}"
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 5h14M3 10h10M3 15h14"/>
+            </svg>
+            <span>${escape(tr('Catalog', locale))}</span>
+          </button>
+          <button type="button" class="models-tool-btn" data-camera-reset aria-label="${escape(tr('Reset camera', locale))}" title="${escape(tr('Reset camera (R)', locale))}">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 10a5.5 5.5 0 1 0 1.4-3.7L4 8.2M4 4.5v3.7h3.7"/>
+            </svg>
+            <span class="models-tool-label">${escape(tr('Reset', locale))}</span>
+          </button>
+          <button type="button" class="models-tool-btn" data-snapshot-btn aria-label="${escape(tr('Save PNG snapshot', locale))}" title="${escape(tr('Save PNG snapshot', locale))}">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 6.5h2.4l1.4-2h5.4l1.4 2h2.4a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 2 15V8a1.5 1.5 0 0 1 1.5-1.5Z"/>
+              <circle cx="10" cy="11.3" r="2.7"/>
+            </svg>
+            <span class="models-tool-label">PNG</span>
+          </button>
+          <button type="button" class="models-tool-btn models-tool-btn--accent" data-fullscreen-toggle aria-pressed="false" aria-label="${escape(tr('Enter full screen', locale))}" title="${escape(tr('Full screen (F)', locale))}">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/>
+            </svg>
+            <span class="models-tool-label" data-fullscreen-label>${escape(tr('Full Screen', locale))}</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Bottom Floating 3D Studio Controls Dock -->
+      <div class="models-dock" data-models-dock role="region" aria-label="${escape(tr('3D viewer controls', locale))}">
+        <div class="models-dock-row models-dock-row--anim" data-anim-row>
+          <button type="button" class="models-dock-play" data-anim-play aria-label="${escape(tr('Pause animation', locale))}">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>
+          </button>
+          <label class="models-anim-select-wrap">
+            <span class="sr-only">${escape(tr('Animation clip', locale))}</span>
+            <select class="models-anim-select" data-anim-select></select>
+          </label>
+          <div class="models-scrubber-wrap">
+            <input type="range" class="models-scrubber" data-anim-scrubber min="0" max="1" step="0.002" value="0" aria-label="${escape(tr('Scrub animation timeline', locale))}">
+            <span class="models-scrubber-time" data-anim-time>0.0s</span>
+          </div>
+          <button type="button" class="models-dock-pill" data-anim-speed title="${escape(tr('Animation speed', locale))}">1×</button>
+          <button type="button" class="models-dock-pill" data-anim-intro title="${escape(tr('Play dramatic entrance pose', locale))}">${escape(tr('Action Pose', locale))}</button>
+        </div>
+
+        <div class="models-dock-row models-dock-row--studio">
+          <div class="models-dock-group" role="group" aria-label="${escape(tr('Render style', locale))}">
+            <button type="button" class="models-dock-pill" data-style-mode="classic" aria-pressed="true">${escape(tr('Classic', locale))}</button>
+            <button type="button" class="models-dock-pill" data-style-mode="comic" aria-pressed="false">${escape(tr('Comic', locale))}</button>
+            <button type="button" class="models-dock-pill" data-style-mode="wireframe" aria-pressed="false">${escape(tr('Wireframe', locale))}</button>
+          </div>
+
+          <div class="models-dock-group models-lighting-group" role="group" aria-label="${escape(tr('Lighting preset', locale))}">
+            ${lightingSwatches.map(swatch => `
+            <button
+              type="button"
+              class="models-swatch"
+              data-lighting-preset="${escape(swatch.key)}"
+              aria-pressed="${swatch.key === 'frost' ? 'true' : 'false'}"
+              aria-label="${escape(tr(swatch.label, locale))}"
+              title="${escape(tr(swatch.label, locale))}"
+              style="--swatch:${swatch.color}"
+            ></button>`).join('')}
+          </div>
+
+          <div class="models-dock-group" role="group" aria-label="${escape(tr('Stage options', locale))}">
+            <button type="button" class="models-dock-pill" data-toggle-turntable aria-pressed="true">${escape(tr('Turntable', locale))}</button>
+            <button type="button" class="models-dock-pill" data-toggle-particles aria-pressed="true">${escape(tr('Particles', locale))}</button>
+            <button type="button" class="models-dock-pill" data-toggle-transparent aria-pressed="false">${escape(tr('Transparent', locale))}</button>
+          </div>
+        </div>
+
+        <p class="models-dock-hint">${escape(tr('Drag to orbit · Scroll to zoom · Right-drag to pan · Space play/pause · F full screen · ←/→ browse', locale))}</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>\n`;
+}

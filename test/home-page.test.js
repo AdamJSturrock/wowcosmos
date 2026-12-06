@@ -10,6 +10,7 @@ import { renderVideosPage } from '../scripts/videos-page.js';
 import { renderCommunityPage } from '../scripts/community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from '../scripts/digital-store-page.js';
 import { renderMerchandisePage } from '../scripts/merchandise-page.js';
+import { renderModelsPage } from '../scripts/models-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderNotFoundPage } from '../scripts/not-found-page.js';
 import { audioTours } from '../src/audio-tours-data.js';
@@ -33,6 +34,7 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/classic\/"/);
   assert.match(html, /href="\/library\/"/);
   assert.match(html, /href="\/tours\/"/);
+  assert.match(html, /href="\/models\/"/);
   assert.match(html, /href="\/tours\/expansion-classic\/"/);
   assert.match(html, /href="\/tours\/expansion-midnight\/"/);
   assert.match(html, /href="\/videos\/"/);
@@ -114,6 +116,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     ['home', renderHomePage(productionOrigin, 'en'), null],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
+    ['models', renderModelsPage(productionOrigin, 'en'), '/models/'],
     ['library index', renderLibraryPage(productionOrigin, undefined, undefined, 'en'), '/library/'],
     ['book detail', renderLibraryPage(productionOrigin, booksById.get('illidan'), undefined, 'en'), null],
     ['videos', renderVideosPage(productionOrigin, 'en'), '/videos/'],
@@ -140,7 +143,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/library/', '/videos/', '/store/', '/community/'],
+      ['/atlas/', '/tours/', '/models/', '/library/', '/videos/', '/store/', '/community/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

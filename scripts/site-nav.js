@@ -4,6 +4,7 @@ import {
   atlasRootPath,
   communityPath,
   libraryPath,
+  modelsPath,
   storePath,
   toursPath,
   videosPath,
@@ -12,6 +13,7 @@ import {
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
   { key: 'Audio Tours', label: 'Audio Tours', path: toursPath },
+  { key: '3D Models', label: '3D Models', path: modelsPath },
   { key: 'Library', label: 'Library', path: libraryPath },
   { key: 'Videos', label: 'Videos', path: videosPath },
   { key: 'Store', label: 'Store', path: storePath },

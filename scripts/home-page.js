@@ -14,6 +14,7 @@ import {
   communityPath,
   libraryPath,
   merchandisePath,
+  modelsPath,
   storeDigitalPath,
   storePath,
   tourPath,
@@ -155,6 +156,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const locForever = localizePath('/forever/', locale);
   const locClassic = localizePath('/classic/', locale);
   const locTours = localizePath(toursPath, locale);
+  const locModels = localizePath(modelsPath, locale);
   const locLibrary = localizePath(libraryPath, locale);
   const locVideos = localizePath(videosPath, locale);
   const locStore = localizePath(storePath, locale);
@@ -258,6 +260,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
         },
         hasPart: [
           { '@type': 'WebApplication', name: tr('WoWCosmos Interactive Atlas', locale), url: new URL(locAtlas, origin).href },
+          { '@type': 'WebApplication', name: tr('WoWCosmos 3D Model Viewer', locale), url: new URL(locModels, origin).href },
           { '@type': 'CollectionPage', name: tr('Narrated Audio Tours', locale), url: new URL(locTours, origin).href },
           { '@type': 'CollectionPage', name: tr('Warcraft Lore Library', locale), url: new URL(locLibrary, origin).href },
           { '@type': 'CollectionPage', name: tr('Warcraft Lore Videos', locale), url: new URL(locVideos, origin).href },
@@ -580,7 +583,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(formatTemplate('home.raidToursHighlight', '{count} boss-by-boss Raid Lore Audio Tours with official boss portraits and synced transcripts.', { count: raidTourCount }, locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
-                <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Explore Raids in the Atlas', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-primary" href="${escape(locModels)}">${escape(tr('Open 3D Model Viewer', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(locAtlas)}">${escape(tr('Explore Raids in the Atlas', locale))}</a>
                 <a class="btn-secondary" href="${escape(`${locTours}?category=raid-chronicle`)}">${escape(tr('Raid Lore Tours', locale))}</a>
               </div>
             </div>
@@ -798,6 +802,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <nav aria-label="${escape(tr('Site information', locale))}">
         <a href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
         <a href="${escape(locTours)}">${escape(tr('Audio Tours', locale))}</a>
+        <a href="${escape(locModels)}">${escape(tr('3D Models', locale))}</a>
         <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
         <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
         <a href="${escape(locStore)}">${escape(tr('Store', locale))}</a>

@@ -2,7 +2,7 @@ import { audioTours } from '../src/audio-tours-data.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
-import { communityPath, libraryPath, merchandisePath, storeDigitalPath, storePath, toursPath, videosPath } from '../src/library-paths.js';
+import { communityPath, libraryPath, merchandisePath, modelsPath, storeDigitalPath, storePath, toursPath, videosPath } from '../src/library-paths.js';
 import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
@@ -15,7 +15,7 @@ function buildDate() {
 }
 
 function canonicalPaths() {
-  return ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, ...policyPages.keys()];
+  return ['/', ...canonicalSocialEntries().map(socialPath), ...tourPaths, modelsPath, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, ...policyPages.keys()];
 }
 
 function renderSitemapIndex(origin) {
@@ -98,7 +98,8 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 ## Sources and contributions
 
-- [Narrated Audio Tours](${new URL(toursPath, origin).href}): Browse ${audioTours.length} guided Expansion Stories, Character Sagas, and World Chronicles (narrated in English) and launch any tour directly into the autoplaying atlas.
+- [Narrated Audio Tours](${new URL(toursPath, origin).href}): Browse ${audioTours.length} guided Expansion Stories, Character Sagas, World Chronicles, and Raid Lore Tours (narrated in English) and launch any tour directly into the autoplaying atlas.
+- [3D Model Viewer](${new URL(modelsPath, origin).href}): Explore 1,115 animated World of Warcraft 3D boss, hero, starship, and monument models in full screen with skeletal animations, lighting presets, particle effects, and PNG snapshots.
 - [Warcraft Lore Library](${new URL(libraryPath, origin).href}): Browse physical books by title, author, or category and see where they connect to the atlas.
 - [Warcraft Lore Videos](${new URL(videosPath, origin).href}): Watch verified Warcraft lore videos, novel recaps, and official Blizzard animated shorts linked to Azeroth’s map and library.
 - [WoWCosmos Store](${new URL(storePath, origin).href}): Browse the unified store hub for Warcraft books, physical collectibles, and digital game keys.

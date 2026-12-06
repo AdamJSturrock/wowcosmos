@@ -12,11 +12,12 @@ import { renderCommunityPage } from './scripts/community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './scripts/digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './scripts/home-page.js';
 import { renderMerchandisePage } from './scripts/merchandise-page.js';
+import { renderModelsPage } from './scripts/models-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import {
-  communityPath, libraryPath, merchandisePath,
+  communityPath, libraryPath, merchandisePath, modelsPath,
   storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
   toursPath, videosPath,
 } from './src/library-paths.js';
@@ -189,6 +190,8 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, undefined, undefined, locale));
     } else if (basePath === videosPath || basePath === videosPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
+    } else if (basePath === modelsPath || basePath === modelsPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderModelsPage(origin, locale));
     } else if (basePath === communityPath || basePath === communityPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderCommunityPage(origin, locale));
     } else if (cover) {
