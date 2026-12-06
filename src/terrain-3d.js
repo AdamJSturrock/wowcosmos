@@ -20,7 +20,61 @@ export const CASC_REGION_ART_SUBRECTS = {
   'dragon-isles': [0.0002, -0.1314, 0.9002, 1.1933],
   'khaz-algar': [0.4753, -0.0885, 0.5033, 0.6679],
   quelthalas: [0.2478, -0.1348, 0.4492, 0.8811],
+  draenor: [0.0225, -0.0708, 0.8679, 1.1610],
+  'emerald-dream': [-0.0412, -0.7904, 2.2826, 2.3542],
+  karesh: [-0.3988, -0.6742, 1.9347, 2.4176],
+  harandar: [-0.0908, -0.4503, 1.1972, 2.0074],
+  predacea: [0.0004, -0.1097, 0.8388, 1.2584],
 };
+
+let sharedManifestPromise = null;
+let sharedManifestData = null;
+const sharedMinimapImages = new Map();
+
+function loadSharedElevationManifest() {
+  if (sharedManifestData) return Promise.resolve(sharedManifestData);
+  if (sharedManifestPromise) return sharedManifestPromise;
+  if (typeof fetch !== 'function') return Promise.resolve(null);
+  sharedManifestPromise = fetch(DEM_MANIFEST_URL)
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => {
+      sharedManifestData = data || null;
+      return sharedManifestData;
+    })
+    .catch(() => null);
+  return sharedManifestPromise;
+}
+
+/**
+ * Loads and caches a region's ocean-feathered CASC minimap HTMLImageElement for
+ * planar/crust worlds (Outland, K'aresh, Harandar, Voidstorm/Predacea) as well as globe worlds.
+ */
+export function loadRegionMinimapImage(regionId, onReady) {
+  if (!regionId || typeof Image === 'undefined') return null;
+  const cached = sharedMinimapImages.get(regionId);
+  if (cached && typeof cached === 'object') return cached;
+  if (cached === 'pending' || cached === 'failed') return null;
+  sharedMinimapImages.set(regionId, 'pending');
+  loadSharedElevationManifest().then(data => {
+    const mini = data?.regions?.[regionId]?.minimap;
+    if (!mini) {
+      sharedMinimapImages.set(regionId, 'failed');
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => {
+      sharedMinimapImages.set(regionId, img);
+      onReady?.(regionId, img);
+    };
+    img.onerror = () => sharedMinimapImages.set(regionId, 'failed');
+    img.src = /^https?:\/\//i.test(mini.url || '')
+      ? mini.url
+      : `${ELEVATION_CDN_BASE}/${String(mini.file || '').replace(/^elevation\//, '')}`;
+  });
+  return null;
+}
 
 /**
  * Calibrates a continent's atlas chart rect [x, y, w, h] to the exact CASC ADT
@@ -1131,9 +1185,8 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     const sig = ready.map(r => `${r.regionId}:${r.rect.map(n => n.toFixed(4)).join(',')}`).join('|');
     if (worldMinimapTex && sig === worldMinimapSig) return worldMinimapTex;
 
-    const maxTex = gl.getParameter?.(gl.MAX_TEXTURE_SIZE) ?? 2048;
-    const cw = maxTex >= 4096 ? 4096 : 2048;
-    const ch = cw / 2;
+    const cw = 2048;
+    const ch = 1024;
     const canvas = document.createElement('canvas');
     canvas.width = cw;
     canvas.height = ch;

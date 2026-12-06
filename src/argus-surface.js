@@ -3,6 +3,7 @@ import { clipMapFragments, mapFragments } from './worlds-fragments.js';
 import { createFlatMap, projectFlat, unprojectFlat } from './flat-map.js';
 import { argusCrustMesh, argusCrustRadius, argusCrustShader, argusRadiusAt, argusSkybox } from './argus-crust.js';
 import { createMonumentPass, monumentFrameOnSlab, projectMonumentHit } from './world-landmark-gl.js';
+import { calibrateCascRegionRect } from './terrain-3d.js';
 
 const layout = mapFragments.argus;
 const [chartX, chartY, chartWidth, chartHeight] = regionChart({ world: 'argus' });
@@ -965,6 +966,27 @@ export function createPlanarCrust(canvas, id, options) {
   let original;
   let flatArtwork;
   let tile;
+  let activeBasemap = 'artwork';
+  let minimapSource = null;
+  let minimapCanvas = null;
+
+  function buildMinimapCanvas(img) {
+    if (!img || typeof document === 'undefined') return null;
+    const cw = Math.max(1024, width || 1024);
+    const ch = Math.max(683, height || 683);
+    const c = document.createElement('canvas');
+    c.width = cw;
+    c.height = ch;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    // Deep Twisting Nether void under the floating crust, then calibrated CASC minimap
+    ctx.fillStyle = '#090b14';
+    ctx.fillRect(0, 0, cw, ch);
+    const cal = calibrateCascRegionRect(id, [0, 0, cw, ch]);
+    ctx.drawImage(img, cal[0], cal[1], cal[2], cal[3]);
+    return c;
+  }
+
   const toUV = ([x, y, z], [dx, dy, dz], depth) => {
     const t = (depth - z) / dz;
     const [u, v] = [(x + dx * t) * radius, (y + dy * t) * radius];
@@ -987,7 +1009,7 @@ export function createPlanarCrust(canvas, id, options) {
       const [art, detail] = layers;
       if (art?.image && original !== art.image) {
         original = art.image;
-        renderer.artwork(original);
+        if (activeBasemap !== 'minimap' || !minimapCanvas) renderer.artwork(original);
       }
       tile = undefined;
       if (!detail) return;
@@ -995,12 +1017,26 @@ export function createPlanarCrust(canvas, id, options) {
       tile = { id: -1, rect: [...modelPoint(x, y), w / chartWidth, h / chartHeight], reveal: detail.reveal };
       renderer.detail(detail.image);
     },
-    draw(w, h, center, focus, density, view, light = lightDirection, monuments = null, monumentOptions = null) {
+    draw(w, h, center, focus, density, view, light = lightDirection, monuments = null, monumentOptions = null, minimapOverlay = null) {
       if (flatFallback) {
-        renderer.draw(w, h, center, focus, density, view.scale);
+        renderer.draw(w, h, center, focus, density, view.scale, undefined, minimapOverlay);
         return null;
       }
       if (!original) return null;
+      const wantMinimap = Boolean(minimapOverlay?.image);
+      if (wantMinimap) {
+        if (minimapSource !== minimapOverlay.image) {
+          minimapSource = minimapOverlay.image;
+          minimapCanvas = buildMinimapCanvas(minimapSource);
+        }
+        if (minimapCanvas && activeBasemap !== 'minimap') {
+          activeBasemap = 'minimap';
+          renderer.artwork(minimapCanvas);
+        }
+      } else if (activeBasemap !== 'artwork') {
+        activeBasemap = 'artwork';
+        renderer.artwork(original);
+      }
       const rotation = rotationFor(view);
       const cam = cameraCenter(center, focus, density, rotation);
       const k = scale(density);
@@ -1017,7 +1053,8 @@ export function createPlanarCrust(canvas, id, options) {
           if (frame) drawMonuments.push({ ...item, frame });
         }
       }
-      return renderer.draw(w, h, cam, k, view, light, tile, drawMonuments, monumentOptions);
+      // Hide painted zone detail plate while satellite minimap is active so minimap stays crisp on zoom
+      return renderer.draw(w, h, cam, k, view, light, activeBasemap === 'minimap' ? undefined : tile, drawMonuments, monumentOptions);
     },
     monumentHits(monuments, w, h, center, focus, density, view, animTimeMs = 0) {
       if (flatFallback || !gl || !monuments?.length) return null;

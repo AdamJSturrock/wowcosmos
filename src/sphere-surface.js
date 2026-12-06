@@ -325,7 +325,7 @@ const fragmentSource = `
 
         // 3. Volumetric westward-sweeping billowing smoke plume into The Veiled Sea
         //    Rises WNW clearing Bloodmyst/Azuremyst Isles, then rides westward trade winds away from Icecrown.
-        float along = lpw.x;
+        float along = -lp.x;
         float tPlume = clamp((along + 0.55) / 8.8, 0.0, 1.0);
         float windDrift = -0.25 * min(along, 2.3) - 0.05 * max(0.0, along - 2.3)
                           + 0.16 * smoothstep(3.4, 8.6, along);

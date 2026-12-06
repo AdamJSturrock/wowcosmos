@@ -19,7 +19,7 @@ import { drawPaintedOverlays } from './globe-overlays.js';
 import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
-import { DEFAULT_3D_TILT_RAD, MAX_TILT_RAD, computeElevationScale, projectTiltedPoint, unprojectTiltedPoint } from './terrain-3d.js';
+import { CASC_REGION_ART_SUBRECTS, DEFAULT_3D_TILT_RAD, MAX_TILT_RAD, calibrateCascRegionRect, computeElevationScale, loadRegionMinimapImage, projectTiltedPoint, unprojectTiltedPoint } from './terrain-3d.js';
 import { azerothOrbitalCloudMix, createSpherePreviewRenderer, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
@@ -621,8 +621,8 @@ function createPlanarSurface(canvas, region, options) {
       const point = unprojectFlat(x, y, focus, center, density);
       return !requireArtwork || map.contains(...point) ? point : null;
     },
-    draw(width, height, center, focus, density, { scale }, time) {
-      map.draw(width, height, center, focus, density, scale, time);
+    draw(width, height, center, focus, density, { scale }, time, _monuments, _monumentOptions, minimapOverlay = null) {
+      map.draw(width, height, center, focus, density, scale, time, minimapOverlay);
     },
   };
 }
@@ -1660,7 +1660,14 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (redraw) {
       if (plane) {
         const effectTime = flatSurface?.animated ? chartMotion ? now : 0 : undefined;
-        const res = flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale }, effectTime, activeWorldMonuments, monumentOptions);
+        let minimapOverlay = null;
+        if (basemap === 'minimap' && region?.id && CASC_REGION_ART_SUBRECTS[region.id]) {
+          const miniImg = loadRegionMinimapImage(region.id, () => { lastFrame = -Infinity; schedule(); });
+          if (miniImg) {
+            minimapOverlay = { image: miniImg, rect: calibrateCascRegionRect(region.id, regionChart(region)) };
+          }
+        }
+        const res = flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale }, effectTime, activeWorldMonuments, monumentOptions, minimapOverlay);
         if (res?.animatingFade) monumentFading = true;
       } else if (brokenWorld) argus?.draw(width, height, center, radius, view);
       else {
@@ -1680,9 +1687,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             c[3] / textureBounds[3],
           ];
         };
+        const activeGlobeWorld = region?.world || state.world || 'azeroth';
         const worldMinimapRegions = (basemap === 'minimap' && state.catalog?.regions)
           ? state.catalog.regions
-              .filter(r => (!r.world || r.world === 'azeroth') && r.projection !== 'plane')
+              .filter(r => (r.world || 'azeroth') === activeGlobeWorld && r.projection !== 'plane')
               .map(r => ({ regionId: r.id, rect: toAtlasRect(r) }))
           : null;
         const earth3d = (Math.abs(view.tilt || 0) > 0.001 || Math.abs(view.bearing || 0) > 0.001 || basemap === 'minimap')
@@ -1705,11 +1713,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     if (frameListeners.size) {
       const can3D = !plane && !brokenWorld && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour;
+      const canBasemap = !brokenWorld && (!plane || Boolean(region?.id && CASC_REGION_ART_SUBRECTS[region.id])) && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour;
       const pose = {
         tilt: view.tilt || 0,
         bearing: view.bearing || 0,
         scale: view.scale,
         can3D,
+        canBasemap,
         width,
         height,
         center,
@@ -3614,6 +3624,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       bearing: view.bearing || 0,
       scale: view.scale,
       can3D: !plane && !brokenWorld && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
+      canBasemap: !brokenWorld && (!plane || Boolean(region?.id && CASC_REGION_ART_SUBRECTS[region.id])) && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
       width: size[0] || element.clientWidth || 0,
       height: size[1] || element.clientHeight || 0,
       center: [...center],

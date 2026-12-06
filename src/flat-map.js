@@ -37,7 +37,7 @@ export function createFlatMap(canvas) {
       effect = backdrop;
     },
     get animated() { return Boolean(effect); },
-    draw(width, height, center, focus, density, scale, time) {
+    draw(width, height, center, focus, density, scale, time, minimapOverlay = null) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const bitmapWidth = Math.max(1, Math.round(width * ratio));
       const bitmapHeight = Math.max(1, Math.round(height * ratio));
@@ -51,6 +51,21 @@ export function createFlatMap(canvas) {
         const [x, y, w, h] = layers[0].rect;
         const [left, top] = projectFlat(x, y, focus, center, density);
         effect(context, left, top, w * density, h * density, time);
+      }
+      if (minimapOverlay?.image && Array.isArray(minimapOverlay.rect)) {
+        const [bx, by, bw, bh] = layers[0]?.rect || minimapOverlay.rect;
+        const [bLeft, bTop] = projectFlat(bx, by, focus, center, density);
+        const [mx, my, mw, mh] = minimapOverlay.rect;
+        const [mLeft, mTop] = projectFlat(mx, my, focus, center, density);
+        context.save();
+        context.beginPath();
+        context.rect(bLeft, bTop, bw * density, bh * density);
+        context.clip();
+        context.globalAlpha = 1;
+        context.drawImage(minimapOverlay.image, mLeft, mTop, mw * density, mh * density);
+        context.restore();
+        context.globalAlpha = 1;
+        return;
       }
       for (const { image, rect: [x, y, w, h], reveal } of layers) {
         const [left, top] = projectFlat(x, y, focus, center, density);

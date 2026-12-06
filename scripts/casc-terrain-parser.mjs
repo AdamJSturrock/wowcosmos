@@ -469,6 +469,9 @@ export function parseADTRoot(buf) {
       const nDoodadRefs = buf.readUInt32LE(p + 16);
       const areaId = buf.readUInt32LE(p + 56);
       const holesLowRes = buf.readUInt16LE(p + 60);
+      const hasHighResHoles = (flags & 0x10000) !== 0;
+      const holesHighResLo = hasHighResHoles ? buf.readUInt32LE(p + 20) : 0;
+      const holesHighResHi = hasHighResHoles ? buf.readUInt32LE(p + 24) : 0;
       const posX = buf.readFloatLE(p + 104);
       const posY = buf.readFloatLE(p + 108);
       const posZ = buf.readFloatLE(p + 112);
@@ -529,6 +532,9 @@ export function parseADTRoot(buf) {
         nDoodadRefs,
         areaId,
         holesLowRes,
+        hasHighResHoles,
+        holesHighResLo,
+        holesHighResHi,
         posX,
         posY,
         posZ,
@@ -551,6 +557,8 @@ export function parseADTRoot(buf) {
   const waterGrid129 = new Uint8Array(129 * 129);
   const waterHeightGrid129 = new Float32Array(129 * 129);
   waterHeightGrid129.fill(-99999);
+  const holesGrid128 = new Uint8Array(128 * 128);
+  let hasHoles = false;
 
   let minZ = Infinity;
   let maxZ = -Infinity;
@@ -572,6 +580,31 @@ export function parseADTRoot(buf) {
           heightGrid129[gy * 129 + gx] = h;
           if (h < minZ) minZ = h;
           if (h > maxZ) maxZ = h;
+        }
+      }
+
+      // Mark terrain holes (cave entrances, Ironforge gate, tunnels, basements)
+      if (ch.hasHighResHoles && (ch.holesHighResLo !== 0 || ch.holesHighResHi !== 0)) {
+        hasHoles = true;
+        for (let hy = 0; hy < 8; hy++) {
+          const word = hy < 4 ? ch.holesHighResLo : ch.holesHighResHi;
+          const rowByte = (word >>> ((hy & 3) * 8)) & 0xff;
+          if (rowByte === 0) continue;
+          for (let hx = 0; hx < 8; hx++) {
+            if ((rowByte >>> hx) & 1) {
+              holesGrid128[(cy * 8 + hy) * 128 + (cx * 8 + hx)] = 1;
+            }
+          }
+        }
+      } else if (!ch.hasHighResHoles && ch.holesLowRes !== 0) {
+        hasHoles = true;
+        for (let hy = 0; hy < 8; hy++) {
+          for (let hx = 0; hx < 8; hx++) {
+            const bit = ((hy >> 1) * 4) + (hx >> 1);
+            if ((ch.holesLowRes >>> bit) & 1) {
+              holesGrid128[(cy * 8 + hy) * 128 + (cx * 8 + hx)] = 1;
+            }
+          }
         }
       }
 
@@ -623,6 +656,8 @@ export function parseADTRoot(buf) {
     heightGrid129,
     waterGrid129,
     waterHeightGrid129,
+    holesGrid128,
+    hasHoles,
     validChunks,
     waterChunks,
     hasWater: waterChunks > 0,

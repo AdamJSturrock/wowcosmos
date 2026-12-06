@@ -3630,6 +3630,7 @@ const streetViewViewer = createStreetViewViewer({
     const activeRegion = state.catalog?.regionById?.get(state.region);
     const activeWorld = activeRegion?.world || 'azeroth';
     return streetViewCatalog.nodes.filter(n => {
+      if (!n.hasLivePano) return false;
       const nodeWorld = STREETVIEW_REGIONS[n.regionId]?.world || 'azeroth';
       return nodeWorld === activeWorld;
     });
@@ -3711,11 +3712,15 @@ pegmanController = createPegmanController({
     const activeRegion = state.catalog?.regionById?.get(state.region);
     const activeWorld = activeRegion?.world || 'azeroth';
     return streetViewCatalog.nodes.filter(n => {
+      if (!n.hasLivePano) return false;
       const nodeWorld = STREETVIEW_REGIONS[n.regionId]?.world || 'azeroth';
       return nodeWorld === activeWorld;
     });
   },
-  getRoads: () => streetViewCatalog.roads,
+  getRoads: () => {
+    const liveIds = new Set(streetViewCatalog.nodes.filter(n => n.hasLivePano).map(n => n.id));
+    return streetViewCatalog.roads.filter(r => liveIds.has(r.fromId) && liveIds.has(r.toId));
+  },
   getProjector: () => (u, v, node) => globe.projectWorldUv(u, v, node),
   getViewport: () => globe.getEarthPose(),
   getActiveEra: () => state.expansion?.id || 'midnight',
@@ -3741,6 +3746,7 @@ globe.subscribeFrame(pose => {
     bearing: pose.bearing,
     scale: pose.scale,
     supports3D: pose.can3D,
+    supportsBasemap: pose.canBasemap,
     is3D: (pose.tilt || 0) > 0.08,
     basemap: pose.basemap,
   });

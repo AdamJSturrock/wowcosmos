@@ -141,7 +141,9 @@ export function createStandalonePanoStage(container, {
   function applyCameraLook() {
     if (!camera) return;
     const northOffset = currentNode?.northYawDeg || 0;
-    const phi = ((yawDeg - northOffset) * Math.PI) / 180;
+    // With SphereGeometry.scale(-1, 1, 1), equirectangular u=0.5 (North) sits at (-1,0,0),
+    // u=0.75 (East) at (0,0,-1), u=0.0 (South) at (+1,0,0), u=0.25 (West) at (0,0,+1).
+    const phi = ((180 + yawDeg - northOffset) * Math.PI) / 180;
     const pitchRad = (pitchDeg * Math.PI) / 180;
     const cosP = Math.cos(pitchRad);
     const lx = Math.cos(phi) * cosP * 100;
@@ -570,7 +572,7 @@ export function createStandalonePanoStage(container, {
   function projectDirection(bearingDeg, elevPitchDeg = -14, distance = 120) {
     if (!camera || !THREE || !container) return { x: 0, y: 0, visible: false, depth: -1 };
     const northOffset = currentNode?.northYawDeg || 0;
-    const phi = ((bearingDeg - northOffset) * Math.PI) / 180;
+    const phi = ((180 + bearingDeg - northOffset) * Math.PI) / 180;
     const pitchRad = (elevPitchDeg * Math.PI) / 180;
     const cosP = Math.cos(pitchRad);
     const vec = new THREE.Vector3(

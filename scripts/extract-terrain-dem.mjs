@@ -128,6 +128,34 @@ export const CONTINENTS = [
     wdtFid: 828395,
     tileCrop: { minX: 40, maxX: 53, minY: 6, maxY: 22 },
   },
+  {
+    regionId: 'emerald-dream',
+    aliases: ['emerald-dream', '2548', 'emeralddream'],
+    name: 'Emerald Dream',
+    mapDir: '2548',
+    wdtFid: 4540375,
+  },
+  {
+    regionId: 'karesh',
+    aliases: ['karesh', '2738'],
+    name: "K'aresh",
+    mapDir: '2738',
+    wdtFid: 5665807,
+  },
+  {
+    regionId: 'harandar',
+    aliases: ['harandar', '2694'],
+    name: 'Harandar',
+    mapDir: '2694',
+    wdtFid: 5413167,
+  },
+  {
+    regionId: 'predacea',
+    aliases: ['predacea', 'voidstorm', '2771'],
+    name: 'Voidstorm (Predacea)',
+    mapDir: '2771',
+    wdtFid: 5803806,
+  },
 ];
 
 // ---------------------------------------------------------------------------

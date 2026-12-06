@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { initCASC, fetchCASC, getCASCStats } from './blizzard-casc-cdn.mjs';
 import { decodeBLP2 } from './wow-m2-to-glb.mjs';
@@ -39,6 +39,12 @@ import {
   sampleTileHeight,
   lookupPathsInListfile,
 } from './casc-terrain-parser.mjs';
+import {
+  loadWMOMesh,
+  loadStaticM2,
+  packSubmeshesBinary,
+  sampleWmoFloorsAtPoint,
+} from './casc-wmo-m2-parser.mjs';
 import { uploadToR2 } from './extract-terrain-dem.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -419,11 +425,11 @@ export const VIEWPOINTS = [
     regionId: 'eastern-kingdoms',
     mapDir: 'azeroth',
     wdtFid: 775971,
-    worldX: -8913,
-    worldY: 554,
-    eyeHeight: 16,
+    worldX: -9045,
+    worldY: 442,
+    eyeHeight: 6,
     heading: 325,
-    pitch: -2,
+    pitch: 2,
     atmosphere: 'elwynn',
     description: 'Approach to the Valley of Heroes bridge and the monumental white-stone ramparts of Stormwind City.',
   },
@@ -436,9 +442,9 @@ export const VIEWPOINTS = [
     wdtFid: 775971,
     worldX: -9464,
     worldY: 62,
-    eyeHeight: 14,
+    eyeHeight: 6,
     heading: 180,
-    pitch: -3,
+    pitch: 0,
     atmosphere: 'elwynn',
     description: 'Sunlit cobblestone road and rolling emerald hills of Goldshire in the heart of Elwynn Forest.',
   },
@@ -451,9 +457,9 @@ export const VIEWPOINTS = [
     wdtFid: 775971,
     worldX: -9560,
     worldY: -120,
-    eyeHeight: 14,
+    eyeHeight: 6,
     heading: 45,
-    pitch: -4,
+    pitch: -2,
     atmosphere: 'elwynn',
     description: 'Still azure waters of Crystal Lake framed by timbered hills east of Goldshire.',
   },
@@ -466,9 +472,9 @@ export const VIEWPOINTS = [
     wdtFid: 775971,
     worldX: -5045,
     worldY: -810,
-    eyeHeight: 18,
+    eyeHeight: 7,
     heading: 15,
-    pitch: -2,
+    pitch: 2,
     atmosphere: 'dunmorogh',
     description: 'Snow-blanketed alpine switchbacks ascending the jagged peaks of Khaz Modan toward Ironforge.',
   },
@@ -481,9 +487,9 @@ export const VIEWPOINTS = [
     wdtFid: 775971,
     worldX: -7540,
     worldY: -1095,
-    eyeHeight: 22,
+    eyeHeight: 10,
     heading: 270,
-    pitch: -4,
+    pitch: 0,
     atmosphere: 'volcanic',
     description: 'Ashen basalt crags and volcanic ridges surrounding the fortress peak of Blackrock Mountain.',
   },
@@ -494,28 +500,28 @@ export const VIEWPOINTS = [
     regionId: 'eastern-kingdoms',
     mapDir: 'azeroth',
     wdtFid: 775971,
-    worldX: -11835,
+    worldX: -11885,
     worldY: -3205,
-    eyeHeight: 18,
+    eyeHeight: 8,
     heading: 180,
-    pitch: 0,
+    pitch: 4,
     atmosphere: 'volcanic',
     description: 'Scorched crimson basin of the Blasted Lands looking down the Stair of Destiny toward the Dark Portal.',
   },
   {
     id: 'stranglethorn-booty-bay',
-    name: 'Stranglethorn Coast',
+    name: 'Booty Bay Harbor',
     zone: 'Cape of Stranglethorn',
     regionId: 'eastern-kingdoms',
     mapDir: 'azeroth',
     wdtFid: 775971,
-    worldX: -14280,
-    worldY: 365,
-    eyeHeight: 20,
-    heading: 240,
-    pitch: -5,
+    worldX: -14390,
+    worldY: 515,
+    fixedEyeZ: 26,
+    heading: 120,
+    pitch: -3,
     atmosphere: 'tropical',
-    description: 'Lush coastal jungle bluffs overlooking the turquoise waters of Booty Bay and the South Seas.',
+    description: 'Lush coastal jungle bluffs overlooking the wooden piers and turquoise waters of Booty Bay.',
   },
   {
     id: 'tirisfal-undercity',
@@ -526,9 +532,9 @@ export const VIEWPOINTS = [
     wdtFid: 775971,
     worldX: 1840,
     worldY: 238,
-    eyeHeight: 16,
+    eyeHeight: 7,
     heading: 180,
-    pitch: -2,
+    pitch: 0,
     atmosphere: 'tirisfal',
     description: 'Mist-shrouded hillsides of Tirisfal Glades before the fallen ramparts of Capital City.',
   },
@@ -543,9 +549,9 @@ export const VIEWPOINTS = [
     wdtFid: 782779,
     worldX: 1320,
     worldY: -4375,
-    eyeHeight: 18,
+    eyeHeight: 8,
     heading: 35,
-    pitch: -2,
+    pitch: 0,
     atmosphere: 'durotar',
     description: 'Towering red-rock canyon walls framing the spiked iron gates of the Horde capital, Orgrimmar.',
   },
@@ -558,9 +564,9 @@ export const VIEWPOINTS = [
     wdtFid: 782779,
     worldX: -610,
     worldY: -4255,
-    eyeHeight: 16,
+    eyeHeight: 7,
     heading: 300,
-    pitch: -3,
+    pitch: -1,
     atmosphere: 'durotar',
     description: 'Sun-baked ochre mesas and desert trails winding north from the Valley of Trials.',
   },
@@ -573,9 +579,9 @@ export const VIEWPOINTS = [
     wdtFid: 782779,
     worldX: -440,
     worldY: -2600,
-    eyeHeight: 16,
+    eyeHeight: 7,
     heading: 90,
-    pitch: -2,
+    pitch: 0,
     atmosphere: 'barrens',
     description: 'Sweeping golden savanna plains of the Barrens radiating from the central Horde crossroads.',
   },
@@ -588,9 +594,9 @@ export const VIEWPOINTS = [
     wdtFid: 782779,
     worldX: -1580,
     worldY: 165,
-    eyeHeight: 18,
+    eyeHeight: 8,
     heading: 25,
-    pitch: 2,
+    pitch: 3,
     atmosphere: 'elwynn',
     description: 'Verdant tauren grasslands rising toward the dramatic sky-high mesas of Thunder Bluff.',
   },
@@ -603,9 +609,9 @@ export const VIEWPOINTS = [
     wdtFid: 782779,
     worldX: 5535,
     worldY: -3635,
-    eyeHeight: 24,
+    eyeHeight: 12,
     heading: 45,
-    pitch: -4,
+    pitch: -2,
     atmosphere: 'hyjal',
     description: 'High alpine summit of Mount Hyjal over 1,560 yards above sea level beside the World Tree.',
   },
@@ -618,7 +624,7 @@ export const VIEWPOINTS = [
     wdtFid: 782779,
     worldX: -7180,
     worldY: -1120,
-    eyeHeight: 18,
+    eyeHeight: 8,
     heading: 180,
     pitch: 2,
     atmosphere: 'tropical',
@@ -633,11 +639,11 @@ export const VIEWPOINTS = [
     regionId: 'northrend',
     mapDir: 'northrend',
     wdtFid: 822688,
-    worldX: 6080,
-    worldY: 2120,
-    eyeHeight: 22,
-    heading: 15,
-    pitch: 0,
+    worldX: 6255,
+    worldY: 2106,
+    eyeHeight: 14,
+    heading: 180,
+    pitch: 4,
     atmosphere: 'icecrown',
     description: 'Shattered glacier chasms and obsidian ridges ascending toward the Frozen Throne.',
   },
@@ -650,9 +656,9 @@ export const VIEWPOINTS = [
     wdtFid: 822688,
     worldX: 5680,
     worldY: 640,
-    eyeHeight: 18,
+    eyeHeight: 8,
     heading: 320,
-    pitch: 4,
+    pitch: 8,
     atmosphere: 'crystalsong',
     description: 'Iridescent violet-cyan woodland beneath the floating spires of Dalaran.',
   },
@@ -665,9 +671,9 @@ export const VIEWPOINTS = [
     wdtFid: 822688,
     worldX: 740,
     worldY: -4860,
-    eyeHeight: 22,
+    eyeHeight: 12,
     heading: 300,
-    pitch: -3,
+    pitch: -2,
     atmosphere: 'fjord',
     description: 'Towering Nordic sea cliffs and mist-draped pine headlands overlooking Daggercap Bay.',
   },
@@ -682,9 +688,9 @@ export const VIEWPOINTS = [
     wdtFid: 828395,
     worldX: -2060,
     worldY: 7130,
-    eyeHeight: 18,
+    eyeHeight: 9,
     heading: 220,
-    pitch: -2,
+    pitch: 0,
     atmosphere: 'nagrand',
     description: 'Lush rolling emerald hills of Nagrand beneath the luminous skies of shattered Outland.',
   },
@@ -697,9 +703,9 @@ export const VIEWPOINTS = [
     wdtFid: 828395,
     worldX: -1835,
     worldY: 5430,
-    eyeHeight: 18,
+    eyeHeight: 8,
     heading: 90,
-    pitch: -2,
+    pitch: 2,
     atmosphere: 'terokkar',
     description: 'Ancient wooded basin surrounding the City of Light in Terokkar Forest.',
   },
@@ -712,9 +718,9 @@ export const VIEWPOINTS = [
     wdtFid: 828395,
     worldX: 9380,
     worldY: -7275,
-    eyeHeight: 16,
+    eyeHeight: 7,
     heading: 20,
-    pitch: -2,
+    pitch: 0,
     atmosphere: 'eversong',
     description: 'Eternal autumn golden woodlands leading toward the gilded spires of Silvermoon City.',
   },
@@ -729,9 +735,9 @@ export const VIEWPOINTS = [
     wdtFid: 805681,
     worldX: -600,
     worldY: -1520,
-    eyeHeight: 18,
+    eyeHeight: 10,
     heading: 60,
-    pitch: -2,
+    pitch: 0,
     atmosphere: 'pandaria',
     description: 'Emerald river valleys and mist-veiled karst hills in the eastern heart of Pandaria.',
   },
@@ -739,16 +745,16 @@ export const VIEWPOINTS = [
   // Broken Isles (1)
   {
     id: 'suramar-overlook',
-    name: 'Suramar Crescent Overlook',
+    name: 'Suramar Grand Promenade',
     zone: 'Suramar',
     regionId: 'broken-isles',
     mapDir: 'troll raid',
     wdtFid: 957721,
-    worldX: 1410,
+    worldX: 1310,
     worldY: 3630,
-    eyeHeight: 20,
-    heading: 270,
-    pitch: -3,
+    fixedEyeZ: 48,
+    heading: 0,
+    pitch: -2,
     atmosphere: 'suramar',
     description: 'Starlit terraced slopes and arcane twilight skies above the ancient elven city of Suramar.',
   },
@@ -756,18 +762,18 @@ export const VIEWPOINTS = [
   // Dragon Isles (1)
   {
     id: 'valdrakken-overlook',
-    name: 'Thaldraszus & Valdrakken Peaks',
+    name: 'Valdrakken Plaza',
     zone: 'Thaldraszus',
     regionId: 'dragon-isles',
     mapDir: '2444',
     wdtFid: 3694921,
-    worldX: -480,
-    worldY: -1200,
-    eyeHeight: 24,
-    heading: 45,
-    pitch: -4,
+    worldX: 95,
+    worldY: -890,
+    eyeHeight: 16,
+    heading: 135,
+    pitch: 2,
     atmosphere: 'dragonisles',
-    description: 'Soaring alpine peaks over 1,060 yards high overlooking the ancient Dragon Isles.',
+    description: 'Golden dragonflight plaza of Valdrakken beneath the soaring Seat of the Aspects in Thaldraszus.',
   },
 
   // Khaz Algar (1)
@@ -780,9 +786,9 @@ export const VIEWPOINTS = [
     wdtFid: 4540695,
     worldX: 2560,
     worldY: -2520,
-    eyeHeight: 18,
+    eyeHeight: 10,
     heading: 90,
-    pitch: -3,
+    pitch: 0,
     atmosphere: 'khazalgar',
     description: 'Wind-swept earthen highlands and terraced stone slopes surrounding Dornogal on Khaz Algar.',
   },
@@ -838,6 +844,52 @@ async function getDecodedBLP(fid) {
     blpCache.set(fid, null);
     return null;
   }
+}
+
+// Fast lossless-RGBA PNG cache for WMO & M2 BLP2 textures (avoids libwebp RGB zeroing on gloss-alpha)
+const blpPngCache = new Map();
+async function getBlpPngBuffer(fid) {
+  if (!fid || fid <= 0) return null;
+  if (blpPngCache.has(fid)) return blpPngCache.get(fid);
+  const img = await getDecodedBLP(fid);
+  if (!img) {
+    blpPngCache.set(fid, null);
+    return null;
+  }
+  try {
+    let pipe = sharp(Buffer.from(img.rgba.buffer, img.rgba.byteOffset, img.rgba.byteLength), {
+      raw: { width: img.width, height: img.height, channels: 4 },
+    });
+    if (img.width > 512 || img.height > 512) {
+      pipe = pipe.resize(512, 512, { fit: 'inside', withoutEnlargement: true });
+    }
+    const pngBuf = await pipe.png({ compressionLevel: 1 }).toBuffer();
+    if (blpPngCache.size > 800) {
+      const oldest = blpPngCache.keys().next().value;
+      blpPngCache.delete(oldest);
+    }
+    blpPngCache.set(fid, pngBuf);
+    return pngBuf;
+  } catch {
+    blpPngCache.set(fid, null);
+    return null;
+  }
+}
+
+// Shared WMO & M2 caches across viewpoints on the same continent
+const wmoRootCache = new Map();
+const wmoGroupCache = new Map();
+const staticM2Cache = new Map();
+const m2BinaryCache = new Map();
+
+function fetchCascSafe(fid) {
+  return withTimeout(fetchCASC(fid, { allowWagoFallback: false }), 12000);
+}
+
+function pointToAabbDist2D(px, py, bw) {
+  const dx = Math.max(bw.minX - px, 0, px - bw.maxX);
+  const dy = Math.max(bw.minY - py, 0, py - bw.maxY);
+  return Math.hypot(dx, dy);
 }
 
 /**
@@ -1053,8 +1105,8 @@ async function prepareViewpointScene(vp) {
 
   const tilesOut = [];
   const texturesMap = new Map(); // tileKey -> webp Buffer
-  const landmarks = [];
-  const props = [];
+  const rawWmosByUid = new Map();
+  const rawDoodadsByUid = new Map();
 
   let centerRoot = null;
 
@@ -1083,6 +1135,22 @@ async function prepareViewpointScene(vp) {
       if (texWebp) texturesMap.set(tileKey, texWebp);
 
       const hGrid = downsampleGrid129(parsed.heightGrid129, stride);
+      let holesArr = null;
+      if (parsed.hasHoles && parsed.holesGrid128) {
+        const cellRes = hGrid.res - 1;
+        holesArr = new Array(cellRes * cellRes);
+        for (let r = 0; r < cellRes; r++) {
+          for (let c = 0; c < cellRes; c++) {
+            let isHole = 0;
+            for (let sy = 0; sy < stride && !isHole; sy++) {
+              for (let sx = 0; sx < stride && !isHole; sx++) {
+                if (parsed.holesGrid128[(r * stride + sy) * 128 + (c * stride + sx)]) isHole = 1;
+              }
+            }
+            holesArr[r * cellRes + c] = isHole;
+          }
+        }
+      }
       const wMask = parsed.hasWater ? downsampleMask129(parsed.waterGrid129, 2) : null;
       const wHeight = parsed.hasWater ? downsampleGrid129(parsed.waterHeightGrid129, 2) : null;
       const corner = tileToWorld(job.tx, job.ty);
@@ -1097,6 +1165,7 @@ async function prepareViewpointScene(vp) {
         cornerWorldY: corner.worldY,
         res: hGrid.res,
         heights: Array.from(hGrid.data, (v) => Math.round(v * 100) / 100),
+        holes: holesArr,
         hasTexture: Boolean(texWebp),
         hasWater: parsed.hasWater,
         waterRes: wMask ? wMask.res : 0,
@@ -1104,51 +1173,26 @@ async function prepareViewpointScene(vp) {
         waterHeights: wHeight ? Array.from(wHeight.data, (v) => Math.round(v * 100) / 100) : null,
       });
 
-      // Extract real CASC MODF (WMO landmarks) & MDDF (trees/rocks) placements
+      // Extract real CASC MODF (WMO buildings/cities) & MDDF (M2 trees/statues/props)
       if (objBuf && objBuf.length >= 16) {
         try {
           const obj = parseADTObj0(objBuf);
           for (const w of obj.wmos) {
-            const bw = w.boundsWorld;
-            const cx = 0.5 * (bw.minX + bw.maxX);
-            const cy = 0.5 * (bw.minY + bw.maxY);
-            const dist = Math.hypot(cx - vp.worldX, cy - vp.worldY);
-            const sx = Math.max(8, Math.min(260, bw.maxX - bw.minX));
-            const sy = Math.max(8, Math.min(260, bw.maxY - bw.minY));
-            const sz = Math.max(10, Math.min(180, bw.maxZ - bw.minZ));
-            // Keep major architectural landmarks outside immediate camera radius so they never clip the lens
-            if (dist > Math.max(55, 0.55 * Math.max(sx, sy)) && dist < 820 && sx * sy > 250) {
-              landmarks.push({
-                worldX: cx,
-                worldY: cy,
-                minZ: bw.minZ,
-                maxZ: bw.maxZ,
-                sizeX: sx,
-                sizeY: sy,
-                sizeZ: sz,
-                rotY: w.rot[1] || 0,
-                dist,
-              });
+            if (!w.fileDataId) continue;
+            const uid = w.uniqueId || `${w.fileDataId}:${Math.round(w.worldX)}:${Math.round(w.worldY)}`;
+            if (rawWmosByUid.has(uid)) continue;
+            const distBox = pointToAabbDist2D(vp.worldX, vp.worldY, w.boundsWorld);
+            if (distBox <= 720) {
+              rawWmosByUid.set(uid, { ...w, uid, distBox });
             }
           }
           for (const d of obj.doodads) {
+            if (!d.fileDataId) continue;
+            const uid = d.uniqueId || `${d.fileDataId}:${Math.round(d.worldX)}:${Math.round(d.worldY)}:${Math.round(d.worldZ)}`;
+            if (rawDoodadsByUid.has(uid)) continue;
             const dist = Math.hypot(d.worldX - vp.worldX, d.worldY - vp.worldY);
-            if (dist > 36 && dist < 440 && d.scale >= 0.55 && d.scale <= 2.8) {
-              const dfx = (corner.worldY - d.worldY) / TILE_SIZE;
-              const dfy = (corner.worldX - d.worldX) / TILE_SIZE;
-              if (dfx >= 0 && dfx <= 1 && dfy >= 0 && dfy <= 1) {
-                const localTerrainZ = sampleTileHeight(parsed, dfx, dfy);
-                // Only keep ground-anchored props (exclude floating lanterns/banners/birds)
-                if (Math.abs(d.worldZ - localTerrainZ) <= 5.5) {
-                  props.push({
-                    worldX: d.worldX,
-                    worldY: d.worldY,
-                    worldZ: localTerrainZ,
-                    scale: d.scale,
-                    dist,
-                  });
-                }
-              }
+            if (dist >= 3.0 && dist <= 430 && d.scale >= 0.35 && d.scale <= 8.0) {
+              rawDoodadsByUid.set(uid, { ...d, uid, dist });
             }
           }
         } catch { /* ignore malformed obj0 */ }
@@ -1164,23 +1208,176 @@ async function prepareViewpointScene(vp) {
   const wIdx = Math.min(128, Math.round(center.fy * 128)) * 129 + Math.min(128, Math.round(center.fx * 128));
   const localWaterZ = centerRoot.waterGrid129[wIdx] > 0 ? centerRoot.waterHeightGrid129[wIdx] : -99999;
   const surfaceZ = Math.max(groundZ, localWaterZ > -10000 ? localWaterZ : groundZ);
-  const eyeZ = surfaceZ + (vp.eyeHeight ?? 16);
+  let eyeZ = vp.fixedEyeZ != null ? vp.fixedEyeZ : (surfaceZ + (vp.eyeHeight ?? 7));
 
-  // Deduplicate & cap landmarks (up to 16) and doodad trees/props (up to 180 well-spaced)
-  landmarks.sort((a, b) => a.dist - b.dist);
-  const filteredLandmarks = [];
-  for (const lm of landmarks) {
-    if (filteredLandmarks.some((o) => Math.hypot(o.worldX - lm.worldX, o.worldY - lm.worldY) < 42)) continue;
-    filteredLandmarks.push(lm);
-    if (filteredLandmarks.length >= 16) break;
+  // --- Load real 3D CASC WMOs (cities, gates, towers, inns, fortresses) ---
+  const sortedWmos = [...rawWmosByUid.values()]
+    .sort((a, b) => a.distBox - b.distBox)
+    .slice(0, 28);
+
+  const wmoBuffers = new Map(); // uidKey -> Buffer
+  const wmoPlacements = [];
+  const wmoDoodadRefs = [];
+  const wmoFloorHits = [];
+  let totalWmoTris = 0;
+
+  const WMO_CONCURRENCY = 4;
+  for (let i = 0; i < sortedWmos.length; i += WMO_CONCURRENCY) {
+    const slice = sortedWmos.slice(i, i + WMO_CONCURRENCY);
+    await Promise.all(
+      slice.map(async (w) => {
+        try {
+          const mesh = await loadWMOMesh(w.fileDataId, fetchCascSafe, {
+            placement: w,
+            vp,
+            eyeZ,
+            maxGroupDist: 660,
+            maxGroups: 72,
+            maxTriangles: 140000,
+            rootCache: wmoRootCache,
+            groupCache: wmoGroupCache,
+          });
+          if (!mesh || mesh.submeshes.length === 0) return;
+          const hits = sampleWmoFloorsAtPoint(mesh.submeshes, w, vp);
+          for (const hz of hits) wmoFloorHits.push(hz);
+          const key = String(w.uid);
+          wmoBuffers.set(key, packSubmeshesBinary(mesh.submeshes));
+          totalWmoTris += mesh.totalTriangles;
+          wmoPlacements.push({
+            key,
+            wmoFid: w.fileDataId,
+            worldX: w.worldX,
+            worldY: w.worldY,
+            worldZ: w.worldZ,
+            rot: w.rot,
+            scale: w.scale,
+            triCount: mesh.totalTriangles,
+            groupCount: mesh.groupCount,
+          });
+          // Keep WMO-internal doodads within ~240 yd of camera
+          if (mesh.doodads.length > 0 && w.distBox < 260) {
+            const rx = w.rot[0] * Math.PI / 180;
+            const ry = w.rot[1] * Math.PI / 180;
+            const rz = w.rot[2] * Math.PI / 180;
+            const cy = Math.cos(ry), sy = Math.sin(ry);
+            const cx = Math.cos(rx), sx = Math.sin(rx);
+            const cz = Math.cos(rz), sz = Math.sin(rz);
+            const s = w.scale || 1;
+            const wBaseX = vp.worldY - w.worldY;
+            const wBaseY = w.worldZ - eyeZ;
+            const wBaseZ = vp.worldX - w.worldX;
+            for (const d of mesh.doodads) {
+              let x = d.pos[0] * s;
+              let y = d.pos[1] * s;
+              let z = d.pos[2] * s;
+              if (rz !== 0) { const nx = x * cz - y * sz; const ny = x * sz + y * cz; x = nx; y = ny; }
+              if (rx !== 0) { const ny = y * cx - z * sx; const nz = y * sx + z * cx; y = ny; z = nz; }
+              if (ry !== 0) { const nx = x * cy + z * sy; const nz = -x * sy + z * cy; x = nx; z = nz; }
+              const dist = Math.hypot(wBaseX + x, wBaseY + y, wBaseZ + z);
+              if (dist >= 3.0 && dist <= 230) {
+                wmoDoodadRefs.push({
+                  parentKey: key,
+                  m2Fid: d.fileDataId,
+                  pos: d.pos,
+                  quat: d.quat,
+                  scale: d.scale,
+                  dist,
+                });
+              }
+            }
+          }
+        } catch { /* ignore unreadable WMO */ }
+      }),
+    );
   }
 
-  props.sort((a, b) => a.dist - b.dist);
-  const filteredProps = [];
-  for (const pr of props) {
-    if (filteredProps.some((o) => Math.hypot(o.worldX - pr.worldX, o.worldY - pr.worldY) < 16)) continue;
-    filteredProps.push(pr);
-    if (filteredProps.length >= 180) break;
+  // Snap camera cleanly onto any walkable WMO bridge/plaza deck directly beneath (worldX, worldY)
+  if (vp.fixedEyeZ == null && wmoFloorHits.length > 0) {
+    const maxClimb = vp.maxFloorClimb ?? 28;
+    const walkable = wmoFloorHits
+      .filter((z) => z >= surfaceZ - 4 && z <= surfaceZ + maxClimb)
+      .sort((a, b) => a - b);
+    if (walkable.length > 0) {
+      // Pick the lowest clear bridge/plaza deck above ground (avoids jumping onto overhead roofs/arches)
+      const deckZ = vp.floorSelect === 'highest' ? walkable[walkable.length - 1] : walkable[0];
+      eyeZ = deckZ + (vp.eyeHeight ?? 6);
+    }
+  }
+
+  // --- Load real 3D CASC M2 Doodads (trees, statues, bridges, banners, lanterns, rocks) ---
+  const sortedDoodads = [...rawDoodadsByUid.values()].sort((a, b) => a.dist - b.dist);
+  wmoDoodadRefs.sort((a, b) => a.dist - b.dist);
+
+  const uniqueM2Fids = [];
+  const seenM2 = new Set();
+  for (const d of sortedDoodads) {
+    if (!seenM2.has(d.fileDataId)) {
+      seenM2.add(d.fileDataId);
+      uniqueM2Fids.push(d.fileDataId);
+      if (uniqueM2Fids.length >= 220) break;
+    }
+  }
+  for (const d of wmoDoodadRefs) {
+    if (!seenM2.has(d.m2Fid)) {
+      seenM2.add(d.m2Fid);
+      uniqueM2Fids.push(d.m2Fid);
+      if (uniqueM2Fids.length >= 290) break;
+    }
+  }
+
+  const M2_CONCURRENCY = 10;
+  for (let i = 0; i < uniqueM2Fids.length; i += M2_CONCURRENCY) {
+    const slice = uniqueM2Fids.slice(i, i + M2_CONCURRENCY);
+    await Promise.all(
+      slice.map(async (fid) => {
+        const m2 = await loadStaticM2(fid, fetchCascSafe, {
+          cache: staticM2Cache,
+          minHeight: 1.15,
+          maxTriangles: 36000,
+        });
+        if (m2 && !m2BinaryCache.has(fid)) {
+          m2BinaryCache.set(fid, packSubmeshesBinary(m2.submeshes));
+        }
+      }),
+    );
+  }
+
+  // Filter & rank terrain MDDF instances (large trees/statues/landmarks visible farther; small props close)
+  const m2Placements = [];
+  for (const d of sortedDoodads) {
+    const meta = staticM2Cache.get(d.fileDataId);
+    if (!meta) continue;
+    const effSize = Math.max(meta.height, meta.span) * d.scale;
+    // Small rocks/bushes only within 160 yd; big trees/statues/towers up to 430 yd
+    const maxRange = effSize >= 14 ? 430 : effSize >= 6 ? 290 : 165;
+    if (d.dist > maxRange) continue;
+    m2Placements.push({
+      m2Fid: d.fileDataId,
+      worldX: d.worldX,
+      worldY: d.worldY,
+      worldZ: d.worldZ,
+      rot: d.rot,
+      scale: d.scale,
+    });
+    if (m2Placements.length >= 900) break;
+  }
+
+  // Filter WMO-internal MODD doodads
+  const wmoDoodadsOut = [];
+  for (const d of wmoDoodadRefs) {
+    const meta = staticM2Cache.get(d.m2Fid);
+    if (!meta) continue;
+    const effSize = Math.max(meta.height, meta.span) * d.scale;
+    const maxRange = effSize >= 8 ? 230 : 120;
+    if (d.dist > maxRange) continue;
+    wmoDoodadsOut.push({
+      parentKey: d.parentKey,
+      m2Fid: d.m2Fid,
+      pos: d.pos,
+      quat: d.quat,
+      scale: d.scale,
+    });
+    if (wmoDoodadsOut.length >= 360) break;
   }
 
   return {
@@ -1191,8 +1388,11 @@ async function prepareViewpointScene(vp) {
     atmosphere: ATMOSPHERES[vp.atmosphere] || ATMOSPHERES.elwynn,
     tiles: tilesOut,
     texturesMap,
-    landmarks: filteredLandmarks,
-    props: filteredProps,
+    wmoBuffers,
+    wmoPlacements,
+    m2Placements,
+    wmoDoodads: wmoDoodadsOut,
+    totalWmoTris,
     prepMs: Date.now() - t0,
   };
 }
@@ -1218,12 +1418,14 @@ import {
   BufferGeometry,
   Color,
   DoubleSide,
+  FrontSide,
   Group,
   LinearFilter,
   Mesh,
   OrthographicCamera,
   PerspectiveCamera,
   PlaneGeometry,
+  Quaternion,
   RGBAFormat,
   SRGBColorSpace,
   Scene,
@@ -1237,6 +1439,9 @@ import {
 
 const VIEWPOINT_IDS = ${JSON.stringify(viewpointIds)};
 const TILE_SIZE = ${TILE_SIZE};
+const DEG2RAD = Math.PI / 180;
+const REPEAT_WRAPPING = 1000;
+const CLAMP_WRAPPING = 1001;
 const FACE_RES = 768;
 const OUT_W = 2048;
 const OUT_H = 1024;
@@ -1507,52 +1712,127 @@ function createWaterMaterial(atmo) {
 }
 
 // ---------------------------------------------------------------------------
-// Stylized Warcraft Landmark & Foliage Material (Fog-Matched)
+// Authentic Warcraft WMO & M2 Textured Shader (Sun + Hemisphere + Alpha Cutout + Fog)
 // ---------------------------------------------------------------------------
-function createSilhouetteMaterial(hexColor, atmo) {
+function createWowModelMaterial(texture, atmo, opts = {}) {
   const sunDir = new Vector3(...atmo.sunDir).normalize();
+  const blendMode = opts.blendMode || 0;
+  const isCutout = blendMode === 1;
+  const isAlphaBlend = blendMode === 2;
+  const useVColor = Boolean(opts.hasColors);
+
   return new ShaderMaterial({
+    side: opts.twoSided || isCutout || isAlphaBlend ? DoubleSide : FrontSide,
+    transparent: isAlphaBlend,
+    depthWrite: !isAlphaBlend,
     uniforms: {
-      uColor: { value: new Color(hexColor) },
+      uMap: { value: texture },
+      uHasMap: { value: texture ? 1.0 : 0.0 },
       uSunDir: { value: sunDir },
       uSunColor: { value: new Color(atmo.sunColor) },
       uAmbSky: { value: new Color(atmo.ambientSky) },
       uAmbGround: { value: new Color(atmo.ambientGround) },
       uFogColor: { value: new Color(atmo.fogColor) },
       uFogDensity: { value: atmo.fogDensity ?? 0.00085 },
+      uAlphaTest: { value: isCutout ? 0.42 : 0.0 },
+      uAlphaBlend: { value: isAlphaBlend ? 1.0 : 0.0 },
+      uUnlit: { value: opts.unlit ? 1.0 : 0.0 },
+      uHasColor: { value: useVColor ? 1.0 : 0.0 },
     },
     vertexShader: \`
+      attribute vec3 aColor;
+      uniform float uHasColor;
+      varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vWorldPos;
+      varying vec3 vColor;
       void main() {
+        vUv = uv;
         vNormal = normalize(mat3(modelMatrix) * normal);
+        vColor = uHasColor > 0.5 ? aColor : vec3(1.0);
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     \`,
     fragmentShader: \`
-      uniform vec3 uColor;
+      uniform sampler2D uMap;
+      uniform float uHasMap;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uAmbSky;
       uniform vec3 uAmbGround;
       uniform vec3 uFogColor;
       uniform float uFogDensity;
+      uniform float uAlphaTest;
+      uniform float uAlphaBlend;
+      uniform float uUnlit;
+      varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vWorldPos;
+      varying vec3 vColor;
+
       void main() {
+        vec4 texel = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(0.62, 0.58, 0.52, 1.0);
+        if (uAlphaTest > 0.01 && texel.a < uAlphaTest) discard;
+        if (uAlphaBlend > 0.5 && texel.a < 0.04) discard;
+
+        vec3 albedo = pow(max(texel.rgb, vec3(0.0001)), vec3(2.2)) * vColor;
         vec3 N = normalize(vNormal);
-        float ndl = max(dot(N, normalize(uSunDir)), 0.0);
+        if (!gl_FrontFacing) N = -N;
+        vec3 L = normalize(uSunDir);
+        float ndl = max(dot(N, L), 0.0);
+        float wrap = clamp((dot(N, L) + 0.42) / 1.42, 0.0, 1.0);
         float hemi = 0.5 + 0.5 * N.y;
-        vec3 col = uColor * (mix(uAmbGround, uAmbSky, hemi) * 0.62 + uSunColor * (ndl * 0.72 + 0.25) + vec3(0.12));
+
+        vec3 amb = mix(uAmbGround, uAmbSky, hemi) * 0.78;
+        vec3 sun = uSunColor * (ndl * 0.92 + wrap * 0.44);
+        vec3 lit = albedo * (amb + sun + vec3(0.18));
+        vec3 col = mix(lit, albedo * 1.15, uUnlit);
+
         float dist = length(vWorldPos);
-        float fog = clamp(1.0 - exp(-pow(dist * uFogDensity, 1.55)), 0.0, 0.96);
+        float fog = clamp(1.0 - exp(-pow(dist * uFogDensity, 1.5)), 0.0, 0.95);
         col = mix(col, uFogColor, fog);
-        gl_FragColor = vec4(col, 1.0);
+
+        float outAlpha = uAlphaBlend > 0.5 ? texel.a : 1.0;
+        gl_FragColor = vec4(col, outAlpha);
       }
     \`,
   });
+}
+
+// Decode compact binary submesh bundle from /__wmo or /__m2
+function decodeBinarySubmeshes(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const headerLen = view.getUint32(0, true);
+  const headerBytes = new Uint8Array(arrayBuffer, 4, headerLen);
+  const header = JSON.parse(new TextDecoder().decode(headerBytes));
+  const dataBase = 4 + headerLen;
+  const out = [];
+
+  for (const sm of header.submeshes) {
+    const pos = new Float32Array(arrayBuffer, dataBase + sm.posOffset, sm.vertCount * 3);
+    const nrm = new Float32Array(arrayBuffer, dataBase + sm.nrmOffset, sm.vertCount * 3);
+    const uv = new Float32Array(arrayBuffer, dataBase + sm.uvOffset, sm.vertCount * 2);
+    const col = sm.hasColors
+      ? new Float32Array(arrayBuffer, dataBase + sm.colOffset, sm.vertCount * 3)
+      : null;
+    const idx = new Uint32Array(arrayBuffer, dataBase + sm.idxOffset, sm.indexCount);
+
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new BufferAttribute(nrm, 3));
+    geo.setAttribute('uv', new BufferAttribute(uv, 2));
+    if (col) {
+      geo.setAttribute('aColor', new BufferAttribute(col, 3));
+    } else {
+      // Provide dummy 3-float attribute so WebGL vertex attribute 3 is always bound cleanly
+      geo.setAttribute('aColor', new BufferAttribute(new Float32Array(sm.vertCount * 3).fill(1), 3));
+    }
+    geo.setIndex(new BufferAttribute(idx, 1));
+    out.push({ ...sm, geometry: geo });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -1588,8 +1868,11 @@ function buildTileMesh(tile, vp, eyeZ, texture, atmo) {
   }
 
   const indices = [];
-  for (let row = 0; row < n - 1; row++) {
-    for (let col = 0; col < n - 1; col++) {
+  const holes = tile.holes;
+  const cellRes = n - 1;
+  for (let row = 0; row < cellRes; row++) {
+    for (let col = 0; col < cellRes; col++) {
+      if (holes && holes[row * cellRes + col]) continue;
       const a = row * n + col;
       const b = a + 1;
       const c = a + n;
@@ -1816,10 +2099,36 @@ async function run() {
   const texLoader = new TextureLoader();
 
   for (const id of VIEWPOINT_IDS) {
+    const disposableGeos = [];
+    const disposableMats = [];
+    const blpTexCache = new Map();
+    const blpTexPromises = new Map();
+
+    function loadBlpTexture(fid, clampS, clampT) {
+      if (!fid || fid <= 0) return Promise.resolve(null);
+      const cacheKey = fid + ':' + (clampS ? 1 : 0) + ':' + (clampT ? 1 : 0);
+      if (blpTexPromises.has(cacheKey)) return blpTexPromises.get(cacheKey);
+      const p = texLoader.loadAsync('/__blp?fid=' + fid)
+        .then((tex) => {
+          tex.flipY = false;
+          tex.wrapS = clampS ? CLAMP_WRAPPING : REPEAT_WRAPPING;
+          tex.wrapT = clampT ? CLAMP_WRAPPING : REPEAT_WRAPPING;
+          tex.minFilter = LinearFilter;
+          tex.magFilter = LinearFilter;
+          tex.generateMipmaps = false;
+          tex.needsUpdate = true;
+          blpTexCache.set(cacheKey, tex);
+          return tex;
+        })
+        .catch(() => null);
+      blpTexPromises.set(cacheKey, p);
+      return p;
+    }
+
     try {
       const res = await fetch('/__scene?id=' + encodeURIComponent(id));
       const data = await res.json();
-      const { vp, eyeZ, atmosphere, tiles, landmarks, props } = data;
+      const { vp, eyeZ, atmosphere, tiles, wmoPlacements, m2Placements, wmoDoodads } = data;
 
       const scene = new Scene();
       scene.add(createSkyDome(atmosphere));
@@ -1839,11 +2148,114 @@ async function run() {
       );
       const texByKey = new Map(texPairs);
 
-      // Add real CASC terrain & MH2O water meshes (pure authentic Blizzard topography + BLP2 textures)
+      // 1. Add real CASC terrain & MH2O water meshes
       for (const t of tiles) {
-        scene.add(buildTileMesh(t, vp, eyeZ, texByKey.get(t.key) || null, atmosphere));
+        const tm = buildTileMesh(t, vp, eyeZ, texByKey.get(t.key) || null, atmosphere);
+        disposableGeos.push(tm.geometry);
+        disposableMats.push(tm.material);
+        scene.add(tm);
         const wMesh = buildWaterMesh(t, vp, eyeZ, atmosphere);
-        if (wMesh) scene.add(wMesh);
+        if (wMesh) {
+          disposableGeos.push(wMesh.geometry);
+          disposableMats.push(wMesh.material);
+          scene.add(wMesh);
+        }
+      }
+
+      // 2. Load & place real 3D CASC WMOs (cities, fortresses, gates, inns, towers)
+      const wmoGroupByKey = new Map();
+      let renderedWmos = 0;
+      const wmoList = Array.isArray(wmoPlacements) ? wmoPlacements : [];
+      for (let i = 0; i < wmoList.length; i += 4) {
+        const slice = wmoList.slice(i, i + 4);
+        await Promise.all(slice.map(async (w) => {
+          try {
+            const r = await fetch('/__wmo?id=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(w.key));
+            if (!r.ok) return;
+            const bin = await r.arrayBuffer();
+            const submeshes = decodeBinarySubmeshes(bin);
+            const grp = new Group();
+            grp.position.set(vp.worldY - w.worldY, w.worldZ - eyeZ, vp.worldX - w.worldX);
+            grp.rotation.order = 'YXZ';
+            grp.rotation.set(w.rot[0] * DEG2RAD, w.rot[1] * DEG2RAD, w.rot[2] * DEG2RAD);
+            grp.scale.setScalar(w.scale || 1);
+
+            await Promise.all(submeshes.map(async (sm) => {
+              const tex = await loadBlpTexture(sm.texFid, sm.clampS, sm.clampT);
+              const mat = createWowModelMaterial(tex, atmosphere, sm);
+              disposableGeos.push(sm.geometry);
+              disposableMats.push(mat);
+              grp.add(new Mesh(sm.geometry, mat));
+            }));
+
+            scene.add(grp);
+            wmoGroupByKey.set(w.key, grp);
+            renderedWmos++;
+          } catch { /* skip broken WMO */ }
+        }));
+      }
+
+      // 3. Load unique real 3D CASC M2 models (trees, statues, bridges, banners, lanterns, rocks)
+      const m2List = Array.isArray(m2Placements) ? m2Placements : [];
+      const wmoDoodadList = Array.isArray(wmoDoodads) ? wmoDoodads : [];
+      const uniqueM2Fids = [...new Set([
+        ...m2List.map((d) => d.m2Fid),
+        ...wmoDoodadList.map((d) => d.m2Fid),
+      ])];
+
+      const m2Templates = new Map(); // fid -> Array<{ geometry, material }>
+      for (let i = 0; i < uniqueM2Fids.length; i += 8) {
+        const slice = uniqueM2Fids.slice(i, i + 8);
+        await Promise.all(slice.map(async (fid) => {
+          try {
+            const r = await fetch('/__m2?fid=' + fid);
+            if (!r.ok) return;
+            const bin = await r.arrayBuffer();
+            const submeshes = decodeBinarySubmeshes(bin);
+            const built = await Promise.all(submeshes.map(async (sm) => {
+              const tex = await loadBlpTexture(sm.texFid, sm.clampS, sm.clampT);
+              const mat = createWowModelMaterial(tex, atmosphere, sm);
+              disposableGeos.push(sm.geometry);
+              disposableMats.push(mat);
+              return { geometry: sm.geometry, material: mat };
+            }));
+            if (built.length > 0) m2Templates.set(fid, built);
+          } catch { /* skip broken M2 */ }
+        }));
+      }
+
+      // Place terrain MDDF M2 instances (sharing geometry & material across instances)
+      let renderedM2s = 0;
+      for (const d of m2List) {
+        const tmpl = m2Templates.get(d.m2Fid);
+        if (!tmpl) continue;
+        const grp = new Group();
+        grp.position.set(vp.worldY - d.worldY, d.worldZ - eyeZ, vp.worldX - d.worldX);
+        grp.rotation.order = 'YXZ';
+        grp.rotation.set(d.rot[0] * DEG2RAD, d.rot[1] * DEG2RAD, d.rot[2] * DEG2RAD);
+        grp.scale.setScalar(d.scale || 1);
+        for (const part of tmpl) {
+          grp.add(new Mesh(part.geometry, part.material));
+        }
+        scene.add(grp);
+        renderedM2s++;
+      }
+
+      // Place WMO-internal MODD M2 instances inside their parent WMO Group
+      let renderedWmoDoodads = 0;
+      for (const d of wmoDoodadList) {
+        const parentGrp = wmoGroupByKey.get(d.parentKey);
+        const tmpl = m2Templates.get(d.m2Fid);
+        if (!parentGrp || !tmpl) continue;
+        const grp = new Group();
+        grp.position.set(d.pos[0], d.pos[1], d.pos[2]);
+        grp.quaternion.set(d.quat[0], d.quat[1], d.quat[2], d.quat[3]);
+        grp.scale.setScalar(d.scale || 1);
+        for (const part of tmpl) {
+          grp.add(new Mesh(part.geometry, part.material));
+        }
+        parentGrp.add(grp);
+        renderedWmoDoodads++;
       }
 
       // Render all 6 true 90° cubemap faces
@@ -1872,11 +2284,17 @@ async function run() {
         body: buf,
       });
 
-      // Dispose GPU textures between viewpoints
-      for (const tex of texByKey.values()) {
-        if (tex) tex.dispose();
-      }
-      await postLog('rendered ' + id + ' (' + tiles.length + ' CASC tiles)');
+      // Dispose GPU resources cleanly between viewpoints
+      for (const tex of texByKey.values()) { if (tex) tex.dispose(); }
+      for (const tex of blpTexCache.values()) { if (tex) tex.dispose(); }
+      for (const g of disposableGeos) { g.dispose(); }
+      for (const m of disposableMats) { m.dispose(); }
+
+      await postLog(
+        'rendered ' + id + ' (tiles=' + tiles.length + ', wmos=' + renderedWmos +
+        ', m2=' + renderedM2s + ', wmoDoodads=' + renderedWmoDoodads +
+        ', blpTex=' + blpTexCache.size + ')'
+      );
     } catch (err) {
       await fetch('/__error?id=' + encodeURIComponent(id), {
         method: 'POST',
@@ -1931,7 +2349,7 @@ function parseArgs(argv) {
 async function main() {
   const tStart = Date.now();
   const opts = parseArgs(process.argv.slice(2));
-  const panosDir = path.join(opts.outDir, 'panos');
+  const panosDir = path.join(opts.outDir, 'panos-v2');
   const regionsDir = path.join(opts.outDir, 'regions');
   fs.mkdirSync(panosDir, { recursive: true });
   fs.mkdirSync(regionsDir, { recursive: true });
@@ -1949,10 +2367,10 @@ async function main() {
   console.log(`[streetview] Initializing Blizzard CASC CDN for ${selected.length} 360° viewpoints...`);
   await initCASC();
 
-  // Stage 1: Prepare all CASC terrain scenes + baked BLP2 tile textures in parallel (bounded concurrency 4)
+  // Stage 1: Prepare all CASC terrain + WMO + M2 scenes in parallel (bounded concurrency 3)
   const scenesById = new Map();
   const prepQueue = [...selected];
-  const prepWorkers = Array.from({ length: 4 }, async () => {
+  const prepWorkers = Array.from({ length: 3 }, async () => {
     while (prepQueue.length > 0) {
       const vp = prepQueue.shift();
       try {
@@ -1960,8 +2378,9 @@ async function main() {
         scenesById.set(vp.id, sceneData);
         console.log(
           `[casc-prep] ${vp.id.padEnd(26)} tiles=${sceneData.tiles.length} ` +
-          `tex=${sceneData.texturesMap.size} wmos=${sceneData.landmarks.length} ` +
-          `props=${sceneData.props.length} Z=${sceneData.groundZ}y (${sceneData.prepMs}ms)`,
+          `wmos=${sceneData.wmoPlacements.length} (${(sceneData.totalWmoTris / 1000).toFixed(0)}k tris) ` +
+          `m2=${sceneData.m2Placements.length}+${sceneData.wmoDoodads.length} ` +
+          `Z=${sceneData.groundZ}y (${sceneData.prepMs}ms)`,
         );
       } catch (err) {
         console.error(`[casc-prep:err] ${vp.id}: ${err.message}`);
@@ -1977,13 +2396,13 @@ async function main() {
   }
 
   // Stage 2: Launch Headless Chrome + Three.js to render 6-face cubemaps -> 2048x1024 equirectangular
-  console.log(`[chrome] Baking ${readyIds.length} true 6-face 90° cubemap 360° panoramas via Three.js...`);
+  console.log(`[chrome] Baking ${readyIds.length} full 3D CASC (Terrain + WMOs + M2s) 360° panoramas via Three.js...`);
   const bakerHtml = buildBakerHTML(readyIds);
   const rawPanos = new Map();
   let resolveDone;
   const donePromise = new Promise((r) => { resolveDone = r; });
 
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url, 'http://127.0.0.1');
     const p = urlObj.pathname;
 
@@ -2000,7 +2419,7 @@ async function main() {
         res.end('Not found');
         return;
       }
-      const { texturesMap: _omit, ...payload } = data;
+      const { texturesMap: _omitTex, wmoBuffers: _omitWmo, ...payload } = data;
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(payload));
       return;
@@ -2015,6 +2434,43 @@ async function main() {
         return;
       }
       res.writeHead(200, { 'Content-Type': 'image/webp' });
+      res.end(buf);
+      return;
+    }
+    if (p === '/__wmo') {
+      const id = urlObj.searchParams.get('id');
+      const key = urlObj.searchParams.get('key');
+      const buf = scenesById.get(id)?.wmoBuffers.get(key);
+      if (!buf) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      res.end(buf);
+      return;
+    }
+    if (p === '/__m2') {
+      const fid = Number(urlObj.searchParams.get('fid'));
+      const buf = m2BinaryCache.get(fid);
+      if (!buf) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      res.end(buf);
+      return;
+    }
+    if (p === '/__blp') {
+      const fid = Number(urlObj.searchParams.get('fid'));
+      const buf = await getBlpPngBuffer(fid);
+      if (!buf) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=3600' });
       res.end(buf);
       return;
     }
@@ -2093,7 +2549,7 @@ async function main() {
     stderrTail = (stderrTail + d.toString()).slice(-1500);
   });
 
-  const timeoutMs = Math.max(60000, readyIds.length * 15000);
+  const timeoutMs = Math.max(120000, readyIds.length * 45000);
   const timer = setTimeout(() => {
     console.error('Timed out waiting for Headless Chrome panorama bake.\nChrome stderr:\n', stderrTail);
     chrome.kill('SIGKILL');
@@ -2123,7 +2579,7 @@ async function main() {
     const thumbPath = path.join(panosDir, `${id}-thumb.webp`);
 
     const [fullBuf, midBuf, thumbBuf] = await Promise.all([
-      sharp(pngBuf).resize(2048, 1024).webp({ quality: 85, effort: 4 }).toBuffer(),
+      sharp(pngBuf).resize(2048, 1024).webp({ quality: 86, effort: 4 }).toBuffer(),
       sharp(pngBuf).resize(1024, 512).webp({ quality: 82, effort: 4 }).toBuffer(),
       sharp(pngBuf).resize(256, 128).webp({ quality: 78, effort: 4 }).toBuffer(),
     ]);
@@ -2133,9 +2589,9 @@ async function main() {
     fs.writeFileSync(thumbPath, thumbBuf);
 
     uploadItems.push(
-      { key: `streetview/panos/${id}-full.webp`, file: fullPath },
-      { key: `streetview/panos/${id}-mid.webp`, file: midPath },
-      { key: `streetview/panos/${id}-thumb.webp`, file: thumbPath },
+      { key: `streetview/panos-v2/${id}-full.webp`, file: fullPath },
+      { key: `streetview/panos-v2/${id}-mid.webp`, file: midPath },
+      { key: `streetview/panos-v2/${id}-thumb.webp`, file: thumbPath },
     );
 
     const vp = sceneData.vp;
@@ -2155,11 +2611,12 @@ async function main() {
       atmosphere: vp.atmosphere,
       cascTile: sceneData.centerTile,
       cascTilesLoaded: sceneData.tiles.length,
-      wmoCount: sceneData.landmarks.length,
-      doodadCount: sceneData.props.length,
-      full: `${opts.baseUrl}/panos/${id}-full.webp`,
-      mid: `${opts.baseUrl}/panos/${id}-mid.webp`,
-      thumb: `${opts.baseUrl}/panos/${id}-thumb.webp`,
+      wmoCount: sceneData.wmoPlacements.length,
+      wmoTriangles: sceneData.totalWmoTris,
+      doodadCount: sceneData.m2Placements.length + sceneData.wmoDoodads.length,
+      full: `${opts.baseUrl}/panos-v2/${id}-full.webp`,
+      mid: `${opts.baseUrl}/panos-v2/${id}-mid.webp`,
+      thumb: `${opts.baseUrl}/panos-v2/${id}-thumb.webp`,
       sizeBytes: {
         full: fullBuf.byteLength,
         mid: midBuf.byteLength,
@@ -2272,7 +2729,9 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((err) => {
-  console.error('[fatal]', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error('[fatal]', err);
+    process.exit(1);
+  });
+}

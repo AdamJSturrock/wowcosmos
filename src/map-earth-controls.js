@@ -631,7 +631,12 @@ export function createEarthControls({
     }
     if (typeof next.supports3D === 'boolean') {
       setAriaDisabled(toggle3DBtn, !next.supports3D);
-      if (basemapBtn) setAriaDisabled(basemapBtn, !next.supports3D);
+      if (basemapBtn && typeof next.supportsBasemap !== 'boolean') {
+        setAriaDisabled(basemapBtn, !next.supports3D);
+      }
+    }
+    if (typeof next.supportsBasemap === 'boolean' && basemapBtn) {
+      setAriaDisabled(basemapBtn, !next.supportsBasemap);
     }
     if (typeof next.basemap === 'string') applyBasemap(next.basemap);
 
