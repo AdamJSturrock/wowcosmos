@@ -927,12 +927,7 @@ async function buildWorldBossesShard(db2, idx, ctx) {
         cdiId: t.cdis[0].cdiId,
         labelName: t.name,
         idx,
-        outDir: ctx.outDir,
-        cdiMetaCache: ctx.cdiMetaCache,
-        uploadedCache: ctx.uploadedCache,
-        opts: ctx.opts,
-        uploadLimiter: ctx.uploadLimiter,
-        pendingUploads: ctx.pendingUploads,
+        ctx,
         maxTextureSize: 1024,
       });
 
@@ -975,12 +970,7 @@ async function buildWorldBossesShard(db2, idx, ctx) {
               cdiId: t.cdis[i].cdiId,
               labelName: t.cdis[i].name,
               idx,
-              outDir: ctx.outDir,
-              cdiMetaCache: ctx.cdiMetaCache,
-              uploadedCache: ctx.uploadedCache,
-              opts: ctx.opts,
-              uploadLimiter: ctx.uploadLimiter,
-              pendingUploads: ctx.pendingUploads,
+              ctx,
               maxTextureSize: 1024,
             });
             models.push({
@@ -1110,12 +1100,7 @@ async function buildArtifactsShard(db2, idx, ctx) {
               cdiId: shapeCdi,
               labelName: `${t.name} — ${setName}`,
               idx,
-              outDir: ctx.outDir,
-              cdiMetaCache: ctx.cdiMetaCache,
-              uploadedCache: ctx.uploadedCache,
-              opts: ctx.opts,
-              uploadLimiter: ctx.uploadLimiter,
-              pendingUploads: ctx.pendingUploads,
+              ctx,
               maxTextureSize: 1024,
             });
             models.push({
@@ -1158,12 +1143,7 @@ async function buildArtifactsShard(db2, idx, ctx) {
               labelName: `${t.name} — ${setName}`,
               m2FileDataId: mFid,
               textureFid: texFid,
-              outDir: ctx.outDir,
-              weaponMetaCache: ctx.weaponMetaCache,
-              uploadedCache: ctx.uploadedCache,
-              opts: ctx.opts,
-              uploadLimiter: ctx.uploadLimiter,
-              pendingUploads: ctx.pendingUploads,
+              ctx,
             });
             break;
           } catch { /* try next tint in set */ }
@@ -1273,12 +1253,7 @@ async function buildMountsShard(db2, idx, ctx) {
         cdiId: t.cdiId,
         labelName: t.name,
         idx,
-        outDir: ctx.outDir,
-        cdiMetaCache: ctx.cdiMetaCache,
-        uploadedCache: ctx.uploadedCache,
-        opts: ctx.opts,
-        uploadLimiter: ctx.uploadLimiter,
-        pendingUploads: ctx.pendingUploads,
+        ctx,
         maxTextureSize: ctx.opts.maxTextureSize,
       });
       if (res.reused) reused++;
@@ -1371,12 +1346,7 @@ async function buildPetsShard(db2, idx, ctx) {
         cdiId: t.cdiId,
         labelName: t.name,
         idx,
-        outDir: ctx.outDir,
-        cdiMetaCache: ctx.cdiMetaCache,
-        uploadedCache: ctx.uploadedCache,
-        opts: ctx.opts,
-        uploadLimiter: ctx.uploadLimiter,
-        pendingUploads: ctx.pendingUploads,
+        ctx,
         maxTextureSize: ctx.opts.maxTextureSize,
       });
       if (res.reused) reused++;
@@ -1467,12 +1437,7 @@ async function buildRaresShard(db2, idx, ctx) {
         cdiId: t.cdiId,
         labelName: t.name,
         idx,
-        outDir: ctx.outDir,
-        cdiMetaCache: ctx.cdiMetaCache,
-        uploadedCache: ctx.uploadedCache,
-        opts: ctx.opts,
-        uploadLimiter: ctx.uploadLimiter,
-        pendingUploads: ctx.pendingUploads,
+        ctx,
         maxTextureSize: ctx.opts.maxTextureSize,
       });
       if (res.reused) reused++;
@@ -1666,6 +1631,8 @@ async function main() {
     limiter: new ConcurrencyLimiter(opts.concurrency),
     uploadLimiter: new ConcurrencyLimiter(opts.uploadConcurrency),
     pendingUploads: [],
+    queuedUploadKeys: new Set(),
+    uploadErrors: [],
   };
 
   const builders = {
@@ -1686,10 +1653,21 @@ async function main() {
 
     if (ctx.pendingUploads.length > 0) {
       console.log(`[r2] Flushing ${ctx.pendingUploads.length} queued GLB uploads for ${shardId}...`);
-      const results = await Promise.allSettled(ctx.pendingUploads.splice(0));
-      const rejected = results.filter((r) => r.status === 'rejected');
-      if (rejected.length) {
-        console.warn(`[r2] ${rejected.length} uploads failed in ${shardId}; sample: ${rejected[0].reason?.message}`);
+      await Promise.allSettled(ctx.pendingUploads.splice(0));
+      if (ctx.uploadErrors.length > 0) {
+        const retryList = ctx.uploadErrors.splice(0);
+        console.log(`[r2] Retrying ${retryList.length} rate-limited uploads sequentially...`);
+        for (const errItem of retryList) {
+          const localFp = path.join(ctx.outDir, errItem.key);
+          if (!fs.existsSync(localFp)) continue;
+          try {
+            await new Promise((r) => setTimeout(r, 800));
+            await uploadToR2(opts.bucket, errItem.key, localFp, 'model/gltf-binary', 'public, max-age=31536000, immutable', 8);
+            ctx.uploadedCache[errItem.key] = fs.statSync(localFp).size;
+          } catch (retryErr) {
+            console.warn(`[r2] Permanent upload failure ${errItem.key}: ${retryErr.message}`);
+          }
+        }
       }
     }
 

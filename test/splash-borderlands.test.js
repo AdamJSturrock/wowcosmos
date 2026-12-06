@@ -14,11 +14,16 @@ import {
   drawSplashBackdrop,
   fitSplashBannerToLane,
   formatHeightLabel,
+  inferSplashThemeFromPixels,
+  inferSplashThemeFromRgb,
   preloadSplashBrandLogo,
   renderSplashBackdropToCanvas,
   renderSplashPosterDataURLAsync,
   resolveSplashFraming,
   resolveSplashPresentation,
+  resolveSplashThemeId,
+  resolveSplashThemeMeta,
+  withSplashThemeOverride,
 } from '../src/splash-themes.js';
 import { renderModelsPage } from '../scripts/models-page.js';
 import { loadAllLocales } from '../src/i18n.js';
@@ -154,4 +159,93 @@ test('models page HTML, CSS, JS, and Atlas 3D overlay wire Borderlands splash st
   assert.match(viewerJs, /function computeSplashCameraShot/);
   assert.match(viewerJs, /getSplashBoundsReport/);
   assert.match(viewerJs, /replaySplash/);
+  assert.match(viewerJs, /setSplashRimTheme/);
+});
+
+test('all 16 splash themes, 1,095 bosses, 36 Legion artifacts, and 76 world bosses resolve lore-accurate colors with zero unmapped instances', () => {
+  assert.equal(Object.keys(SPLASH_THEMES).length, 16, 'expected 16 Borderlands splash themes');
+  for (const id of ['abyssal-tide', 'plague-blight', 'jade-mist', 'earthen-stone']) {
+    assert.ok(SPLASH_THEMES[id], `missing new theme "${id}"`);
+  }
+
+  // Zero bosses fall through to weak expansion/lighting fallback across all 206 instances
+  const fallbackBosses = [];
+  for (const [id, entry] of Object.entries(boss3DManifest)) {
+    const meta = resolveSplashThemeMeta({ bossId: Number(id), ...entry }, entry);
+    assert.ok(SPLASH_THEMES[meta.themeId], `boss ${id}: invalid resolved theme "${meta.themeId}"`);
+    if (meta.confidence === 'fallback') fallbackBosses.push(`${id}:${entry.name}(${entry.instanceId})`);
+  }
+  assert.equal(fallbackBosses.length, 0, `unexpected fallback bosses: ${fallbackBosses.slice(0, 10).join(', ')}`);
+
+  // 2-arg resolveSplashThemeId automatically honors curated themes (keeps 3D rim tint synced)
+  assert.equal(resolveSplashThemeId({ slug: 'dalaran', ...showcase3DManifest.dalaran }, showcase3DManifest.dalaran), 'arcane-kirin');
+  assert.equal(resolveSplashThemeId({ slug: 'bolvar-lich-king', ...showcase3DManifest['bolvar-lich-king'] }, showcase3DManifest['bolvar-lich-king']), 'dragonfire');
+  assert.equal(resolveSplashThemeId({ slug: 'neptulon', ...showcase3DManifest.neptulon }, showcase3DManifest.neptulon), 'abyssal-tide');
+  assert.equal(resolveSplashThemeId({ slug: 'naxxramas', ...showcase3DManifest.naxxramas }, showcase3DManifest.naxxramas), 'plague-blight');
+  assert.equal(resolveSplashThemeId({ slug: 'chen-stormstout', ...showcase3DManifest['chen-stormstout'] }, showcase3DManifest['chen-stormstout']), 'jade-mist');
+  assert.equal(resolveSplashThemeId({ slug: 'therazane', ...showcase3DManifest.therazane }, showcase3DManifest.therazane), 'earthen-stone');
+
+  // Former keyword false-positive traps now resolve accurately
+  const expectedBossThemes = {
+    '324': 'void-cosmic',      // Warlord Zon'ozz
+    '457': 'blood-revendreth', // Avatar of Hakkar
+    '470': 'earthen-stone',    // Ancient Stone Keeper
+    '575': 'abyssal-tide',     // Warlord Kalithresh
+    '1480': 'abyssal-tide',    // Warlord Parjesh
+    '1582': 'abyssal-tide',    // High Warlord Naj'entus
+    '1641': 'titan-storm',     // The Assembly of Iron
+    '1718': 'arcane-kirin',    // Patrol Captain Gerdo
+    '1985': 'fel-legion',      // Portal Keeper Hasabel
+    '2408': 'blood-revendreth',// Hakkar the Soulflayer
+    '2422': 'blood-revendreth',// Sun King's Salvation
+    '2571': 'holy-light',      // Captain Dailcry
+    '2599': 'void-cosmic',     // Sikran, Captain of the Sureki
+  };
+  for (const [id, expected] of Object.entries(expectedBossThemes)) {
+    const entry = boss3DManifest[id];
+    assert.equal(resolveSplashThemeId({ bossId: Number(id), ...entry }, entry), expected, `boss ${id} (${entry.name})`);
+  }
+
+  // All 36 Legion Artifacts resolve by class+spec instead of falling to lighting='gold' -> holy-light
+  const artifactsPath = new URL('../data/catalog-shards/artifacts.json', import.meta.url);
+  if (fs.existsSync(artifactsPath)) {
+    const artifacts = JSON.parse(fs.readFileSync(artifactsPath, 'utf8')).entries;
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-12', ...artifacts['artifact-12'] }, artifacts['artifact-12']), 'scourge-frost');
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-15', ...artifacts['artifact-15'] }, artifacts['artifact-15']), 'blood-revendreth');
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-16', ...artifacts['artifact-16'] }, artifacts['artifact-16']), 'plague-blight');
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-3', ...artifacts['artifact-3'] }, artifacts['artifact-3']), 'fel-legion');
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-42', ...artifacts['artifact-42'] }, artifacts['artifact-42']), 'abyssal-tide');
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-44', ...artifacts['artifact-44'] }, artifacts['artifact-44']), 'pirate-outlaw');
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-51', ...artifacts['artifact-51'] }, artifacts['artifact-51']), 'jade-mist');
+    assert.equal(resolveSplashThemeId({ slug: 'artifact-11', ...artifacts['artifact-11'] }, artifacts['artifact-11']), 'earthen-stone');
+    for (const [slug, entry] of Object.entries(artifacts)) {
+      const meta = resolveSplashThemeMeta({ slug, ...entry }, entry);
+      assert.equal(meta.confidence, 'exact', `artifact ${slug} (${entry.name}) should have exact theme`);
+    }
+  }
+
+  // All 76 World Bosses have exact lore themes
+  const wbPath = new URL('../data/catalog-shards/world-bosses.json', import.meta.url);
+  if (fs.existsSync(wbPath)) {
+    const wb = JSON.parse(fs.readFileSync(wbPath, 'utf8')).entries;
+    for (const [slug, entry] of Object.entries(wb)) {
+      const meta = resolveSplashThemeMeta({ slug, ...entry }, entry);
+      assert.equal(meta.confidence, 'exact', `world boss ${slug} (${entry.name}) should have exact theme`);
+    }
+  }
+
+  // Live 3D pixel-color inference maps RGB hues to the right Warcraft palettes
+  assert.equal(typeof inferSplashThemeFromPixels, 'function');
+  assert.equal(inferSplashThemeFromRgb(30, 210, 245), 'scourge-frost');
+  assert.equal(inferSplashThemeFromRgb(18, 125, 130), 'abyssal-tide');
+  assert.equal(inferSplashThemeFromRgb(65, 220, 45), 'fel-legion');
+  assert.equal(inferSplashThemeFromRgb(155, 55, 215), 'void-cosmic');
+  assert.equal(inferSplashThemeFromRgb(225, 55, 30), 'dragonfire');
+  assert.equal(inferSplashThemeFromRgb(110, 100, 95), 'earthen-stone');
+
+  const basePres = resolveSplashPresentation({ name: 'Nagidna', slug: 'rare-85555', category: 'rare', expansion: 'warlords' });
+  assert.equal(basePres.themeConfidence, 'fallback');
+  const refined = withSplashThemeOverride(basePres, 'abyssal-tide');
+  assert.equal(refined.themeId, 'abyssal-tide');
+  assert.equal(refined.themeConfidence, 'high');
 });

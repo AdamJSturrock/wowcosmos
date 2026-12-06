@@ -52,7 +52,7 @@ import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, resolve
 import { activeInstanceChart, hubVisibleMembers, instanceById, instanceFloorFor, instanceHubById } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
-import { loadStreetViewCatalog } from './streetview-data.js';
+import { STREETVIEW_REGIONS, loadStreetViewCatalog } from './streetview-data.js';
 import { createStreetViewCoverageLayer } from './streetview-coverage.js';
 import { createPegmanController, createWayfarerPegmanSvg } from './streetview-pegman.js';
 import { createStreetViewViewer } from './streetview-viewer.js';
@@ -3568,7 +3568,14 @@ function ensureStreetViewCatalog() {
 const streetViewCoverage = createStreetViewCoverageLayer({ container: globeElement });
 const streetViewViewer = createStreetViewViewer({
   dialog: streetViewDialog,
-  getNodes: () => streetViewCatalog.nodes,
+  getNodes: () => {
+    const activeRegion = state.catalog?.regionById?.get(state.region);
+    const activeWorld = activeRegion?.world || 'azeroth';
+    return streetViewCatalog.nodes.filter(n => {
+      const nodeWorld = STREETVIEW_REGIONS[n.regionId]?.world || 'azeroth';
+      return nodeWorld === activeWorld;
+    });
+  },
   onOpenLore: node => {
     if (!node) return;
     streetViewViewer.close();
@@ -3638,7 +3645,14 @@ pegmanController = createPegmanController({
   globeElement,
   coverageLayer: streetViewCoverage,
   buttonElement: earthControls?.buttons?.pegman || null,
-  getNodes: () => streetViewCatalog.nodes,
+  getNodes: () => {
+    const activeRegion = state.catalog?.regionById?.get(state.region);
+    const activeWorld = activeRegion?.world || 'azeroth';
+    return streetViewCatalog.nodes.filter(n => {
+      const nodeWorld = STREETVIEW_REGIONS[n.regionId]?.world || 'azeroth';
+      return nodeWorld === activeWorld;
+    });
+  },
   getRoads: () => streetViewCatalog.roads,
   getProjector: () => (u, v, node) => globe.projectWorldUv(u, v, node),
   getViewport: () => globe.getEarthPose(),

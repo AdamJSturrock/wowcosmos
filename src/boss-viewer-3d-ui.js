@@ -565,6 +565,9 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
           category: item.isShowcase ? (modelEntry.category || 'hero') : 'raid-boss',
           instanceId: modelEntry.instanceId,
           instanceName: currentMeta?.title || '',
+          subtitle: modelEntry.subtitle || '',
+          zone: modelEntry.zone || '',
+          backdrop: modelEntry.backdrop || '',
           expansion: currentMeta?.expansion || modelEntry.expansion,
           expansionName: currentMeta?.subtitle || '',
           lighting: item.lighting || modelEntry.lighting,
@@ -580,6 +583,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       );
       activeSplashPresentation = pres;
       splashMod.applySplashPresentationToElement(overlayDialog, pres);
+      stage?.setSplashRimTheme?.(pres.themeId);
       splashMod.preloadSplashBrandLogo?.();
       if (splashBgCanvas && splashMod.renderSplashBackdropToCanvas) {
         splashMod.renderSplashBackdropToCanvas(splashBgCanvas, pres);
@@ -806,6 +810,26 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
               setMobileControlsOpen(false);
               if (splashBgCanvas && activeSplashPresentation && splashMod?.renderSplashBackdropToCanvas) {
                 splashMod.renderSplashBackdropToCanvas(splashBgCanvas, activeSplashPresentation);
+              }
+              stage?.setSplashRimTheme?.(activeSplashPresentation?.themeId);
+              if (activeSplashPresentation?.themeConfidence === 'fallback' && splashMod?.inferSplashThemeFromPixels) {
+                const snapPres = activeSplashPresentation;
+                requestAnimationFrame(() => {
+                  if (!isSplashing || activeSplashPresentation !== snapPres) return;
+                  const webglCanvas = stage?.getCanvas?.();
+                  if (!webglCanvas) return;
+                  stage?.captureDataURL?.('image/png');
+                  const b = stage?.getSplashBoundsReport?.({ settled: true }) || null;
+                  const inferred = splashMod.inferSplashThemeFromPixels(webglCanvas, b);
+                  if (!inferred || inferred === snapPres.themeId) return;
+                  const refined = splashMod.withSplashThemeOverride(snapPres, inferred, 'pixel-sample');
+                  activeSplashPresentation = refined;
+                  splashMod.applySplashPresentationToElement(overlayDialog, refined);
+                  stage?.setSplashRimTheme?.(refined.themeId);
+                  if (splashBgCanvas) {
+                    splashMod.renderSplashBackdropToCanvas(splashBgCanvas, refined);
+                  }
+                });
               }
               if (splashBanner && activeSplashPresentation && splashMod?.fitSplashBannerToLane) {
                 const bounds = stage?.getSplashBoundsReport?.({ settled: true }) || null;

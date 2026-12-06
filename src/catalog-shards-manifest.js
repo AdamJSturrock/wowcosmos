@@ -34,6 +34,16 @@ export const catalogShardsManifest = {
     "variantCount": 1702,
     "generatedAt": "2026-12-06T21:58:40.184Z"
   },
+  "pets": {
+    "id": "pets",
+    "category": "pet",
+    "prefix": "pet-",
+    "label": "Battle Pets",
+    "file": "catalog/pets.json",
+    "count": 2982,
+    "variantCount": 2982,
+    "generatedAt": "2026-12-06T22:07:05.421Z"
+  },
   "rares": {
     "id": "rares",
     "category": "rare",
@@ -46,9 +56,9 @@ export const catalogShardsManifest = {
   }
 };
 
-export const CATALOG_SHARD_TOTAL_ENTRIES = 2135;
+export const CATALOG_SHARD_TOTAL_ENTRIES = 5117;
 
-export const CATALOG_SHARD_UNIQUE_GLBS = 2287;
+export const CATALOG_SHARD_UNIQUE_GLBS = 4900;
 
 /**
  * Infer which R2 catalog shard owns a given model slug/param (e.g. "mount-304" -> "mounts").

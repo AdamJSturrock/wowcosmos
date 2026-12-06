@@ -879,8 +879,11 @@ export function inferSplashThemeFromRgb(r, g, b) {
   if (h < 174) {
     return l < 0.44 ? 'jade-mist' : 'emerald-wild';
   }
-  if (h < 206) {
-    return l > 0.54 ? 'scourge-frost' : 'abyssal-tide';
+  if (h < 186) {
+    return l > 0.56 ? 'scourge-frost' : 'abyssal-tide';
+  }
+  if (h < 208) {
+    return l > 0.44 ? 'scourge-frost' : 'abyssal-tide';
   }
   if (h < 238) {
     return l > 0.50 ? 'titan-storm' : 'arcane-kirin';
