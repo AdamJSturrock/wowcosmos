@@ -32,10 +32,12 @@ import {
   createSplashIdleController,
   fitSplashBannerToLane,
   formatHeightLabel,
+  inferSplashThemeFromPixels,
   preloadSplashBrandLogo,
   renderSplashBackdropToCanvas,
   renderSplashPosterDataURLAsync,
   resolveSplashPresentation,
+  withSplashThemeOverride,
 } from './splash-themes.js';
 
 const SHOWCASE_ROUTES = {
@@ -817,6 +819,9 @@ async function initModelsStudio(root) {
       expansionName: exp?.name || '',
       instanceId: entry.instanceId || '',
       instanceName: entry.zone || entry.subtitle || '',
+      subtitle: entry.subtitle || '',
+      zone: entry.zone || '',
+      backdrop: entry.backdrop || '',
       height: Number(entry.height) || 0,
       atlasRoute: entry.atlasRoute || SHOWCASE_ROUTES[slug] || '',
       lighting: entry.lighting || defaultLightingForExpansion(expId, 'raid'),
@@ -933,6 +938,9 @@ async function initModelsStudio(root) {
         expansionName: exp?.name || '',
         instanceId: entry.instanceId || '',
         instanceName: entry.zone || entry.subtitle || '',
+        subtitle: entry.subtitle || '',
+        zone: entry.zone || '',
+        backdrop: entry.backdrop || '',
         height: Number(entry.height) || 0,
         atlasRoute: entry.atlasRoute || '',
         lighting: entry.lighting || defaultLightingForExpansion(expId, 'raid'),
@@ -2280,6 +2288,7 @@ async function initModelsStudio(root) {
     });
     state.activeSplashPresentation = pres;
     applySplashPresentationToElement(stageEl, pres);
+    state.stage?.setSplashRimTheme?.(pres.themeId);
     if (splashBgCanvasEl) {
       renderSplashBackdropToCanvas(splashBgCanvasEl, pres);
     }
@@ -2321,6 +2330,29 @@ async function initModelsStudio(root) {
   }
 
   let splashSlamTimer = 0;
+
+  function scheduleFallbackSplashColorRefinement() {
+    const pres = state.activeSplashPresentation;
+    if (!pres || pres.themeConfidence !== 'fallback') return;
+    const targetSeq = state.loadSeq;
+    requestAnimationFrame(() => {
+      if (targetSeq !== state.loadSeq || !state.splashing || state.activeSplashPresentation !== pres) return;
+      const canvas = state.stage?.getCanvas?.();
+      if (!canvas) return;
+      // Render a fresh frame before sampling so the live WebGL backbuffer has the posed 3D pixels
+      state.stage?.captureDataURL?.('image/png');
+      const bounds = state.stage?.getSplashBoundsReport?.({ settled: true }) || null;
+      const inferred = inferSplashThemeFromPixels(canvas, bounds);
+      if (!inferred || inferred === pres.themeId) return;
+      const refined = withSplashThemeOverride(pres, inferred, 'pixel-sample');
+      state.activeSplashPresentation = refined;
+      applySplashPresentationToElement(stageEl, refined);
+      state.stage?.setSplashRimTheme?.(refined.themeId);
+      if (splashBgCanvasEl) {
+        renderSplashBackdropToCanvas(splashBgCanvasEl, refined);
+      }
+    });
+  }
 
   function triggerSplashLockupAnimation() {
     preloadSplashBrandLogo();
@@ -2448,6 +2480,10 @@ async function initModelsStudio(root) {
 
       // Re-apply chamber theme lighting & plinth glow on top of newly loaded model
       applyChamberBackdropForActive({ updateUrlParam: false });
+      if (shouldSplash) {
+        stage.setSplashRimTheme?.(state.activeSplashPresentation?.themeId);
+        scheduleFallbackSplashColorRefinement();
+      }
 
       const metaParts = [];
       if (item.instanceName) metaParts.push(item.instanceName);
@@ -3275,6 +3311,8 @@ async function initModelsStudio(root) {
       updateSplashBanner(state.activeItem, state.activeResolved);
       triggerSplashLockupAnimation();
       state.stage.enterSplash?.({ autoExit: false, animateEnter: true });
+      state.stage.setSplashRimTheme?.(state.activeSplashPresentation?.themeId);
+      scheduleFallbackSplashColorRefinement();
     }
   }
 

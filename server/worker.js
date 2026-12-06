@@ -2,8 +2,9 @@ import { audioResponse } from './audio-response.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
 import {
   handleModelOgImageRequest,
+  MODEL_DOSSIER_MANIFEST,
   MODEL_OG_IMAGE_RE,
-  resolveModelsAliasRedirect,
+  resolveModelPageRoute,
   resolveModelsPageRequestMeta,
   rewriteModelsPageOgHtml,
 } from './model-og.js';
@@ -16,6 +17,20 @@ const FIRELANDS_ZONE_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/cataclysm\/(molten-front
 const MODELS_EMBED_RE = /^(\/(?:fr|es|de|it))?\/models\/embed(?:\/(?:index\.html)?)?$/;
 
 let legacyPaths;
+let modelsDossier;
+
+async function getModelsDossier(env, url) {
+  if (modelsDossier) return modelsDossier;
+  try {
+    const res = await env.ASSETS.fetch(new Request(new URL(MODEL_DOSSIER_MANIFEST, url)));
+    if (res && res.ok) {
+      modelsDossier = await res.json();
+    }
+  } catch {
+    // Graceful fallback without dossier JSON
+  }
+  return modelsDossier || null;
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -35,11 +50,38 @@ export default {
     }
     if (url.pathname === '/published-map') return publishedMap(url);
     if (MODEL_OG_IMAGE_RE.test(url.pathname)) {
-      return handleModelOgImageRequest(request, { ctx });
+      return handleModelOgImageRequest(request, { ctx, assets: env?.ASSETS });
     }
-    const modelAlias = resolveModelsAliasRedirect(url);
-    if (modelAlias) {
-      return Response.redirect(modelAlias.location, 301);
+
+    // Dedicated per-model pages (/models/<slug>/ & localized) + canonical 301 redirects
+    const modelRoute = resolveModelPageRoute(url);
+    if (modelRoute) {
+      if (modelRoute.action === 'redirect') {
+        return Response.redirect(modelRoute.location, 301);
+      }
+      const shellReq = new Request(new URL(modelRoute.basePath, url), { method: 'GET' });
+      const [shellAsset, dossierMap] = await Promise.all([
+        env.ASSETS.fetch(shellReq),
+        getModelsDossier(env, url),
+      ]);
+      if (shellAsset && shellAsset.status === 200 && (shellAsset.headers.get('Content-Type') || '').includes('text/html')) {
+        const dossier = dossierMap?.[modelRoute.meta.canonicalSlug] || null;
+        const rewritten = rewriteModelsPageOgHtml(await shellAsset.text(), modelRoute.meta, {
+          pathname: modelRoute.canonicalPath,
+          origin: `https://${CANONICAL_HOST}`,
+          locale: modelRoute.locale,
+          dossier,
+        });
+        const headers = new Headers(shellAsset.headers);
+        headers.delete('Content-Length');
+        headers.delete('Content-Encoding');
+        headers.set('Content-Type', 'text/html; charset=utf-8');
+        headers.set('Cache-Control', 'public, max-age=3600');
+        return new Response(request.method === 'HEAD' ? null : rewritten, {
+          status: 200,
+          headers,
+        });
+      }
     }
 
     const key = legacyAtlasKey(url.pathname);
@@ -73,15 +115,19 @@ export default {
     }
     const modelOgReq = resolveModelsPageRequestMeta(url);
     if (modelOgReq && asset.status === 200 && (asset.headers.get('Content-Type') || '').includes('text/html')) {
+      const dossierMap = await getModelsDossier(env, url);
+      const dossier = dossierMap?.[modelOgReq.meta.canonicalSlug] || null;
       const rewritten = rewriteModelsPageOgHtml(await asset.text(), modelOgReq.meta, {
         pathname: modelOgReq.pathname,
         origin: `https://${CANONICAL_HOST}`,
+        locale: modelOgReq.locale,
+        dossier,
       });
       const ogHeaders = new Headers(asset.headers);
       ogHeaders.delete('Content-Length');
       ogHeaders.delete('Content-Encoding');
       ogHeaders.set('Content-Type', 'text/html; charset=utf-8');
-      return new Response(rewritten, {
+      return new Response(request.method === 'HEAD' ? null : rewritten, {
         status: asset.status,
         statusText: asset.statusText,
         headers: ogHeaders,

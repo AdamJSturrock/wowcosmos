@@ -1,0 +1,364 @@
+/* WoWCosmos Google Earth Observatory Control Dock
+ * Bottom-right floating navigation cluster styled in obsidian, silver, and restrained violet.
+ * Follows modern-web-guidance toolbar, accessibility, form-factor-adaptation, and motion rules. */
+
+.earth-controls {
+  --earth-bg: #181524eb;
+  --earth-bg-raised: #232033f2;
+  --earth-bg-hover: var(--chrome-hover, #38274e);
+  --earth-edge: var(--chrome-edge, #79678f);
+  --earth-edge-soft: rgba(121, 103, 143, 0.48);
+  --earth-text: var(--chrome-text, #eee8f7);
+  --earth-muted: var(--chrome-muted, #bdb2c8);
+  --earth-accent: var(--chrome-accent, #ddd0ff);
+  --earth-active-bg: var(--chrome-selection, #7042a0);
+  --earth-active-text: #f6eeff;
+  --earth-focus: var(--chrome-focus, #c9a6ff);
+  --earth-shadow: 0 6px 18px rgba(6, 4, 14, 0.56), inset 0 1px rgba(246, 233, 255, 0.08);
+  --earth-size: 40px;
+
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.earth-controls[hidden] {
+  display: none;
+}
+
+/* Lift gracefully above the region soundtrack pill when it is visible. */
+.map-shell:has(> #region-soundtrack:not([hidden])) .earth-controls {
+  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 48px);
+}
+
+/* Base button styling: sized with min-inline-size / min-block-size so targets never shrink. */
+.earth-controls .earth-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--earth-size);
+  min-block-size: var(--earth-size);
+  padding: 0;
+  border: 1px solid var(--earth-edge);
+  background: var(--earth-bg);
+  color: var(--earth-text);
+  font: 700 13px/1 'DM Sans', system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.03em;
+  box-shadow: var(--earth-shadow);
+  backdrop-filter: blur(12px) saturate(1.15);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.earth-controls .earth-btn--circle {
+  border-radius: 999px;
+}
+
+/* 3D relief badge typography */
+.earth-controls .earth-3d-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+/* Compass dial: horizontal drag orbits bearing without blocking vertical page scroll. */
+.earth-controls .earth-btn--compass {
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.earth-controls .earth-btn--compass[data-orbiting="true"] {
+  cursor: grabbing;
+  border-color: var(--earth-focus);
+}
+
+/* Subtle violet active halo whenever |bearing| > 1 deg */
+.earth-controls .earth-btn--compass[data-rotated="true"] {
+  border-color: var(--earth-focus);
+  box-shadow:
+    0 0 0 1px rgba(201, 166, 255, 0.38),
+    0 0 14px rgba(112, 66, 160, 0.52),
+    var(--earth-shadow);
+}
+
+.earth-controls .earth-compass-needle {
+  transform-origin: 14px 14px;
+}
+
+/* Joined vertical Zoom capsule (role="group") */
+.earth-controls .earth-zoom-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border: 1px solid var(--earth-edge);
+  border-radius: 999px;
+  background: var(--earth-bg);
+  box-shadow: var(--earth-shadow);
+  backdrop-filter: blur(12px) saturate(1.15);
+  overflow: visible;
+}
+
+.earth-controls .earth-btn--zoom {
+  min-inline-size: var(--earth-size);
+  min-block-size: calc(var(--earth-size) - 2px);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.earth-controls .earth-btn--zoom-in {
+  border-radius: 999px 999px 0 0;
+}
+
+.earth-controls .earth-btn--zoom-out {
+  border-radius: 0 0 999px 999px;
+}
+
+.earth-controls .earth-zoom-divider {
+  display: block;
+  inline-size: 20px;
+  block-size: 0;
+  margin-inline: auto;
+  border-block-start: 1px solid var(--earth-edge-soft);
+  pointer-events: none;
+}
+
+/* Toggle state styled directly from ARIA [aria-pressed="true"] so visual & accessible states never diverge. */
+.earth-controls .earth-btn[aria-pressed="true"] {
+  border-color: var(--earth-focus);
+  background: var(--earth-active-bg);
+  color: var(--earth-active-text);
+  box-shadow:
+    0 0 0 1px rgba(201, 166, 255, 0.45),
+    0 0 16px rgba(112, 66, 160, 0.62),
+    inset 0 1px rgba(255, 255, 255, 0.22);
+}
+
+/* Disabled controls stay focusable via aria-disabled="true" for toolbar keyboard navigation. */
+.earth-controls .earth-btn[aria-disabled="true"] {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* Clear separated keyboard focus ring (WCAG 2.4.7 / 1.4.11) */
+.earth-controls .earth-btn:focus-visible {
+  outline: 2px solid var(--earth-focus);
+  outline-offset: 3px;
+  z-index: 2;
+}
+
+.earth-controls .earth-icon {
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+
+/* Hover feedback strictly scoped to hover-capable pointers. */
+@media (hover: hover) {
+  .earth-controls .earth-btn:not([aria-disabled="true"]):hover {
+    border-color: var(--earth-focus);
+    background: var(--earth-bg-hover);
+    color: var(--earth-accent);
+  }
+
+  .earth-controls .earth-btn[aria-pressed="true"]:not([aria-disabled="true"]):hover {
+    background: var(--chrome-selection-hover, #8153af);
+    color: var(--earth-active-text);
+  }
+
+  .earth-controls .earth-btn--zoom:not([aria-disabled="true"]):hover {
+    border-color: transparent;
+    background: rgba(112, 66, 160, 0.34);
+    color: var(--earth-accent);
+  }
+}
+
+/* Progressive enhancement hint tooltips positioned off the vertical stacking axis. */
+.earth-control-hint[popover="hint"] {
+  inset: auto;
+  position-area: inline-start;
+  position-try-fallbacks: flip-inline;
+  margin-inline-end: 10px;
+  padding: 5px 9px;
+  border: 1px solid var(--chrome-edge, #79678f);
+  border-radius: 7px;
+  background: #181524f5;
+  color: var(--chrome-text, #eee8f7);
+  box-shadow: 0 6px 18px rgba(6, 4, 14, 0.62);
+  font: 600 12px/1.3 'DM Sans', system-ui, -apple-system, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.earth-controls [interestfor] {
+  interest-delay: 0.25s 0.1s;
+}
+
+.earth-controls:has(> :interest-source, > .earth-zoom-group > :interest-source) [interestfor] {
+  interest-delay-start: 0s;
+}
+
+/* Touch / coarse pointer sizing >= 44 x 44 CSS px (WCAG 2.5.5 / 2.5.8). */
+@media (pointer: coarse) {
+  .earth-controls {
+    --earth-size: 44px;
+    gap: 9px;
+  }
+
+  .earth-controls .earth-btn--zoom {
+    min-block-size: 44px;
+  }
+}
+
+/* Motion & transitions strictly gated behind prefers-reduced-motion: no-preference. */
+@media (prefers-reduced-motion: no-preference) {
+  .earth-controls .earth-btn {
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease,
+      box-shadow 0.18s ease,
+      transform 0.12s ease;
+  }
+
+  .earth-controls .earth-btn:not([aria-disabled="true"]):active {
+    transform: scale(0.95);
+  }
+
+  .earth-controls .earth-btn--compass:not([data-orbiting="true"]) .earth-compass-needle {
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* High contrast / Forced Colors Mode support using system color keywords. */
+@media (forced-colors: active) {
+  .earth-controls .earth-btn,
+  .earth-controls .earth-zoom-group,
+  .earth-control-hint[popover="hint"] {
+    background: Canvas;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+
+  .earth-controls .earth-btn[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .earth-controls .earth-btn:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .earth-controls .earth-zoom-divider {
+    border-block-start-color: ButtonText;
+  }
+}
+
+/* Desktop Google Earth horizontal bottom-right pill cluster (matches reference dock). */
+@media (min-width: 781px) {
+  .earth-controls {
+    flex-direction: row;
+    right: max(18px, env(safe-area-inset-right, 0px));
+    bottom: max(54px, env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+
+  .map-shell:has(> #region-soundtrack:not([hidden])) .earth-controls {
+    bottom: calc(max(54px, env(safe-area-inset-bottom, 0px)) + 44px);
+  }
+
+  .earth-controls .earth-zoom-group {
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+
+  .earth-controls .earth-btn--zoom {
+    min-inline-size: calc(var(--earth-size) - 1px);
+    min-block-size: var(--earth-size);
+  }
+
+  .earth-controls .earth-btn--zoom-out {
+    border-radius: 999px 0 0 999px;
+  }
+
+  .earth-controls .earth-btn--zoom-in {
+    border-radius: 0 999px 999px 0;
+  }
+
+  .earth-controls .earth-zoom-divider {
+    inline-size: 0;
+    block-size: 20px;
+    margin-inline: 0;
+    margin-block: auto;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--earth-edge-soft);
+  }
+
+  .earth-control-hint[popover="hint"] {
+    position-area: block-start;
+    position-try-fallbacks: flip-block;
+    margin-inline-end: 0;
+    margin-block-end: 10px;
+  }
+}
+
+/* Recessed empty-dock state while Wayfarer Pegman is picked up onto the cursor. */
+.earth-controls .earth-btn--pegman.is-pegman-picked-up,
+.earth-controls .earth-btn--pegman[data-pegman-picked-up="true"] {
+  background: rgba(16, 16, 26, 0.88);
+  border-color: rgba(56, 189, 248, 0.82);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.65),
+    0 0 14px rgba(56, 189, 248, 0.35);
+}
+
+.earth-controls .earth-btn--pegman.is-pegman-picked-up .sv-pegman-svg--docked,
+.earth-controls .earth-btn--pegman[data-pegman-picked-up="true"] .sv-pegman-svg--docked {
+  display: none;
+}
+
+.earth-controls .earth-btn--pegman:not(.is-pegman-picked-up):not([data-pegman-picked-up="true"]) .sv-pegman-svg--empty {
+  display: none;
+}
+
+/* Harmonize with cinematic, audio tour immersive, and monument focus modes. */
+.workspace[data-cinematic] .earth-controls,
+.workspace[data-audio-tour-immersive] .earth-controls,
+.map-shell:has(.globe-view[data-monument-focus]) .earth-controls {
+  display: none;
+}
+
+/* Responsive mobile layout harmonizing with src/mobile-ux.css (<= 780px). */
+@media (max-width: 780px) {
+  .earth-controls {
+    --earth-size: 44px;
+    right: max(10px, env(safe-area-inset-right, 0px));
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    gap: 7px;
+  }
+
+  .map-shell:has(> #region-soundtrack:not([hidden])) .earth-controls {
+    bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Hide dock when mobile sheets, drawers, detail cards, lore, or clean view are active. */
+  .map-shell:is([data-mobile-sheet="expanded"], [data-mobile-layers="open"]) .earth-controls,
+  .map-shell:has(> #detail:not([hidden]), > #instance-hub-popover:not([hidden]), #place-lore:not([hidden])) .earth-controls,
+  .map-panel:has(.era-timeline[data-mobile-era="expanded"]) .earth-controls,
+  .workspace[data-mobile-clean="true"] .earth-controls {
+    display: none;
+  }
+}

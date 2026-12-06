@@ -2,6 +2,8 @@ import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { projectSwordAnchor, silithusSwordSite } from './silithus-sword.js';
 import { active3DLandmarksForState, landmarkChartPoint } from './world-landmarks.js';
+import { active3DBossesForState, WORLD_BOSS_ROAMER_BY_ID } from './world-bosses-map.js';
+import { launchEvent3DMonuments } from './launch-events.js';
 import { monumentFrameOnSphere, projectMonumentHit } from './world-landmark-gl.js';
 import { historicalTeldrassilId, teldrassilFireSite } from './retail-teldrassil.js';
 import { clipRealmArtwork } from './realm-artwork.js';
@@ -16,6 +18,7 @@ import { drawPaintedOverlays } from './globe-overlays.js';
 import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
+import { DEFAULT_3D_TILT_RAD, MAX_TILT_RAD, computeElevationScale, projectTiltedPoint, unprojectTiltedPoint } from './terrain-3d.js';
 import { azerothOrbitalCloudMix, createSpherePreviewRenderer, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
@@ -929,7 +932,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return { sky, variant, theme: variant.endsWith('-clouds') ? variant.slice(0, -7) : variant };
   });
   const pointers = new Map();
-  const view = { ...initialView };
+  const view = { ...initialView, tilt: 0, bearing: 0 };
+  const frameListeners = new Set();
+  let orbitDrag = null;
+  let suppressNextContextMenu = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let wanderingStarted = performance.now();
   let wanderingPaused;
@@ -1034,14 +1040,44 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const isArgus = () => state.region === 'argus';
   const standaloneZone = () => state.catalog.zoneById.get(state.zone)?.standaloneChart;
 
+  const has3DPose = () => !flatTransform && !isArgus() && (Math.abs(view.tilt || 0) > 0.001 || Math.abs(view.bearing || 0) > 0.001);
   const project = (x, y, detail = false) => {
     if (flatTransform) return flatSurface?.project(x, y, ...flatTransform) || [0, 0, -1];
+    if (has3DPose()) {
+      const regionId = currentRegion()?.id || null;
+      const u = (x - textureBounds[0]) / textureBounds[2];
+      const v = (y - textureBounds[1]) / textureBounds[3];
+      const elev = surface?.sampleElevation?.(regionId, u, v) || 0;
+      return projectTiltedPoint(x, y, elev, {
+        width: size[0],
+        height: size[1],
+        center,
+        radius,
+        view,
+        tilt: view.tilt || 0,
+        bearing: view.bearing || 0,
+        elevationScale: computeElevationScale(view.scale, view.tilt || 0),
+      });
+    }
     const [sx, sy, depth] = isArgus()
       ? (detail === true ? argus?.projectDetail(x, y, view) : argus?.project(x, y, view)) || [0, 0, -1]
       : projectSphere(x, y, view);
     return [center[0] + sx * radius, center[1] - sy * radius, depth];
   };
-  const unproject = (x, y) => isArgus() ? argus?.pick(x, y, view) : unprojectSphere(x, y, view);
+  const unproject = (x, y) => {
+    if (has3DPose()) {
+      return unprojectTiltedPoint(center[0] + x * radius, center[1] - y * radius, {
+        width: size[0],
+        height: size[1],
+        center,
+        radius,
+        view,
+        tilt: view.tilt || 0,
+        bearing: view.bearing || 0,
+      });
+    }
+    return isArgus() ? argus?.pick(x, y, view) : unprojectSphere(x, y, view);
+  };
 
   function render(now) {
     frameRequest = undefined;
@@ -1157,6 +1193,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           const zoom = cameraMotion.cinematic ? start.scale * (target.scale / start.scale) ** eased :
             start.scale + (target.scale - start.scale) ** 1 * eased;
           view.scale = cameraMotion.cinematic ? zoom : start.scale + (target.scale - start.scale) * eased;
+          if (target.tilt !== undefined) {
+            const startTilt = start.tilt ?? 0;
+            view.tilt = startTilt + (target.tilt - startTilt) * eased;
+          }
+          if (target.bearing !== undefined) {
+            const startBearing = start.bearing ?? 0;
+            const bearingDelta = cameraMotion.bearingDistance ?? normalizeYaw(target.bearing - startBearing);
+            view.bearing = normalizeYaw(startBearing + bearingDelta * eased);
+          }
         }
         if (t >= 1) {
           const complete = cameraMotion.complete;
@@ -1295,10 +1340,31 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const fireAnimated = fireVisible && !reducedMotion.matches && !document.hidden;
     const animated = !plane && (state.edition !== 'retail' || onAzeroth) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
-    const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
+    const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch, view.tilt || 0, view.bearing || 0];
     const tourFocusKey = Array.isArray(state.tourBossFocus) ? state.tourBossFocus.join('|') : '';
     const monumentFocusKey = monumentFocus ? `${monumentFocus.id}:${Math.round(monumentFocus.blend * 100)}` : '';
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const monumentAnimTime = !reducedMotion.matches && !document.hidden ? now : 0;
+    const monumentWorld = plane && region?.world === 'outland'
+      ? 'outland'
+      : !plane && !brokenWorld && (onAzeroth || world === 'draenor')
+        ? (onAzeroth ? 'azeroth' : 'draenor')
+        : null;
+    const activeBossesNow = monumentWorld && !state.layoutEditing
+      ? active3DBossesForState(state, {
+        world: monumentWorld,
+        scale: view.scale,
+        focusedId: monumentFocus?.id || null,
+        focusProgress: monumentFocus?.blend || 0,
+        animTimeMs: monumentAnimTime,
+      })
+      : [];
+    const hasMovingBosses = Boolean(activeBossesNow.some(b => b.placement?.isMoving) && monumentAnimTime > 0);
+    const bossTick = hasMovingBosses ? Math.floor(now / 120) : 0;
+    const hoveredBossKey = hoveredLandmarkId && WORLD_BOSS_ROAMER_BY_ID.has(hoveredLandmarkId) ? hoveredLandmarkId : '';
+    const launchEvKey = state.launchEvent?.event
+      ? `${state.launchEvent.event.id}:${Math.round((state.launchEvent.progress ?? 0) * 400)}`
+      : '';
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.worldBosses, bossTick, hoveredBossKey, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     if (state.cinematic) {
       const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld
         ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))
@@ -1398,31 +1464,40 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const mfId = monumentFocus?.id || null;
         const mfProg = monumentFocus?.blend || 0;
         let landmarkHits = null;
-        if (onAzeroth && !plane && !brokenWorld && !state.layoutEditing) {
-          const activeMonuments = active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale, focusedId: mfId, focusProgress: mfProg });
+        const mergeMonumentsForWorld = targetWorld => {
+          const baseMonuments = active3DLandmarksForState(state, { world: targetWorld, scale: view.scale, focusedId: mfId, focusProgress: mfProg });
+          const launchMonuments = targetWorld === 'azeroth'
+            ? launchEvent3DMonuments(state, state.catalog, view.scale, monumentAnimTime)
+            : [];
+          const launchIds = launchMonuments.length ? new Set(launchMonuments.map(m => m.id)) : null;
+          const filteredBase = launchIds ? baseMonuments.filter(m => !launchIds.has(m.id)) : baseMonuments;
+          const bossList = targetWorld === monumentWorld ? activeBossesNow : [];
+          return [...filteredBase, ...bossList, ...launchMonuments];
+        };
+        if ((onAzeroth || world === 'draenor') && !plane && !brokenWorld && !state.layoutEditing) {
+          const activeMonuments = mergeMonumentsForWorld(onAzeroth ? 'azeroth' : 'draenor');
           if (activeMonuments.length) {
             landmarkHits = new Map();
-            const animTime = !reducedMotion.matches && !document.hidden ? now : 0;
             for (const item of activeMonuments) {
-              const frame = monumentFrameOnSphere(item.site, view, item.placement, animTime);
+              const frame = monumentFrameOnSphere(item.site, view, item.placement, monumentAnimTime);
               if (!frame) continue;
               const hit = projectMonumentHit(frame, center, radius, width, height, item.placement?.aspectX ?? 0.72);
               if (hit) landmarkHits.set(item.id, hit);
             }
           }
         } else if (plane && region?.world === 'outland' && flatSurface?.monumentHits && !state.layoutEditing) {
-          const outlandMonuments = active3DLandmarksForState(state, { world: 'outland', scale: view.scale, focusedId: mfId, focusProgress: mfProg });
+          const outlandMonuments = mergeMonumentsForWorld('outland');
           if (outlandMonuments.length) {
             landmarkHits = flatSurface.monumentHits(
               outlandMonuments, width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale },
-              !reducedMotion.matches && !document.hidden ? now : 0,
+              monumentAnimTime,
             );
           }
         }
         const painted = drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined) + zoneBossPins,
-          coastClips, { swordHit, landmarkHits });
+          coastClips, { swordHit, landmarkHits, hoveredLandmarkId, animTimeMs: monumentAnimTime });
         overlay.innerHTML = coastClips.definitions() + (seaLabels || '') + painted;
       }
       if (getLocale() !== 'en' || isMurlocMode()) {
@@ -1500,20 +1575,26 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const cityMix = !plane && !brokenWorld ? cityFadeStep(now) : 0;
     const cityFading = Boolean(!plane && !brokenWorld && cityFade && cityFade.alpha !== cityFade.targetAlpha);
     const chartMotion = flatSurface?.animated && !reducedMotion.matches && !document.hidden;
-    const monumentAnimTime = !reducedMotion.matches && !document.hidden ? now : 0;
     const monumentOptions = {
       nowMs: now,
       animTimeMs: monumentAnimTime,
       hoveredId: hoveredLandmarkId,
       onReady: onMonumentReady,
     };
-    const activeWorldMonuments = plane && region?.world === 'outland' && !state.layoutEditing && element.dataset.texture === 'game'
-      ? active3DLandmarksForState(state, { world: 'outland', scale: view.scale, focusedId: monumentFocus?.id || null, focusProgress: monumentFocus?.blend || 0 })
-      : !plane && !brokenWorld && onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
-        ? active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale, focusedId: monumentFocus?.id || null, focusProgress: monumentFocus?.blend || 0 })
-        : null;
+    const activeWorldMonuments = monumentWorld && !state.layoutEditing && element.dataset.texture === 'game'
+      ? (() => {
+        const baseMonuments = active3DLandmarksForState(state, { world: monumentWorld, scale: view.scale, focusedId: monumentFocus?.id || null, focusProgress: monumentFocus?.blend || 0 });
+        const launchMonuments = monumentWorld === 'azeroth'
+          ? launchEvent3DMonuments(state, state.catalog, view.scale, monumentAnimTime)
+          : [];
+        const launchIds = launchMonuments.length ? new Set(launchMonuments.map(m => m.id)) : null;
+        const filteredBase = launchIds ? baseMonuments.filter(m => !launchIds.has(m.id)) : baseMonuments;
+        const combined = [...filteredBase, ...activeBossesNow, ...launchMonuments];
+        return combined.length ? combined : null;
+      })()
+      : null;
     const hasFloatingMonuments = Boolean(
-      activeWorldMonuments?.some(m => m.floating || m.placement?.spinSpeed) && !reducedMotion.matches && !document.hidden,
+      activeWorldMonuments?.some(m => m.floating || m.placement?.spinSpeed || m.placement?.isMoving) && !reducedMotion.matches && !document.hidden,
     );
     let monumentFading = false;
     const idleFloatOnly = hasFloatingMonuments && !cameraMotion && !animated && !fireAnimated && !clouds && !cityFading && !monumentFading;
@@ -1535,12 +1616,30 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         const fireTime = fireAnimated ? (now % 3600000) / 1000 : 0;
         const orbitalClouds = orbitalCloudWeight > 0 ? [orbitalCloudWeight, clouds ? (now % 3600000) / 1000 : 0] : null;
+        const earth3d = (Math.abs(view.tilt || 0) > 0.001 || Math.abs(view.bearing || 0) > 0.001)
+          ? { tilt: view.tilt || 0, bearing: view.bearing || 0, regionId: region?.id || null, onDemReady: redraw }
+          : null;
         const res = surface.draw(width, height, center, radius, textureView, phase,
           clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime,
-          activeWorldMonuments, monumentOptions, orbitalClouds);
+          activeWorldMonuments, monumentOptions, orbitalClouds, earth3d);
         if (res?.animatingFade) monumentFading = true;
       }
       lastFrame = now;
+    }
+    if (frameListeners.size) {
+      const can3D = !plane && !brokenWorld && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour;
+      const pose = {
+        tilt: view.tilt || 0,
+        bearing: view.bearing || 0,
+        scale: view.scale,
+        can3D,
+        width,
+        height,
+        center,
+        radius,
+        regionId: region?.id || null,
+      };
+      for (const cb of frameListeners) cb(pose);
     }
     if (cameraMotion && !cameraMotion.pausedAt || monumentBlendAnimating || animated || fireAnimated || clouds || formationMotion || chartMotion || cityFading || hasFloatingMonuments || monumentFading) schedule();
   }
@@ -2461,7 +2560,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       return;
     }
     if (region?.projection === 'plane') flatFocus = focusFor(region).point;
-    Object.assign(view, isArgus() ? argusFocus(null, initialView.scale) : initialView);
+    Object.assign(view, isArgus() ? argusFocus(null, initialView.scale) : initialView, { tilt: 0, bearing: 0 });
     schedule();
   }
 
@@ -2732,12 +2831,19 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
     const cam = entry.inspectCamera || {};
     const targetScale = isOutlandSlab ? (cam.slabScale ?? 3.5) : (cam.scale ?? 7.2);
-    const site = landmarkChartPoint(state.catalog, entry, {
-      scale: targetScale,
-      activeRegion: entry.region,
-      activeZone: entry.zone,
-    });
+    const site = (Array.isArray(entry.liveSite) && entry.liveSite.length === 2 ? entry.liveSite : null)
+      || landmarkChartPoint(state.catalog, entry, {
+        scale: targetScale,
+        activeRegion: entry.region,
+        activeZone: entry.zone,
+      });
     if (!site) return false;
+    if (entry.tremorOnClick && !reducedMotion.matches) {
+      element.classList.remove('is-fel-tremor');
+      void element.offsetWidth;
+      element.classList.add('is-fel-tremor');
+      setTimeout(() => element.classList.remove('is-fel-tremor'), 400);
+    }
 
     const saved = monumentFocus?.saved || captureView();
     const now = performance.now();
@@ -2909,8 +3015,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       return;
     }
     const sensitivity = 1.42 / Math.max(105, radius);
-    view.yaw = normalizeYaw(view.yaw - dx * sensitivity);
-    view.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, view.pitch + dy * sensitivity));
+    const bearing = view.bearing || 0;
+    const cb = Math.cos(bearing);
+    const sb = Math.sin(bearing);
+    const rdx = dx * cb + dy * sb;
+    const rdy = -dx * sb + dy * cb;
+    view.yaw = normalizeYaw(view.yaw - rdx * sensitivity);
+    view.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, view.pitch + rdy * sensitivity));
     viewportDetail();
     schedule();
   }
@@ -3086,6 +3197,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function finish(event) {
+    if (orbitDrag?.pointer === event.pointerId) {
+      if (orbitDrag.moved && orbitDrag.rightButton) suppressNextContextMenu = true;
+      orbitDrag = null;
+      element.classList.remove('dragging');
+      schedule();
+      return;
+    }
     if (layoutDrag?.pointer === event.pointerId) {
       const { id, delta } = layoutDrag;
       layoutDrag = undefined;
@@ -3105,9 +3223,32 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
   }
 
+  element.addEventListener('contextmenu', event => {
+    if (suppressNextContextMenu) {
+      suppressNextContextMenu = false;
+      event.preventDefault();
+    }
+  });
+
   element.addEventListener('pointerdown', event => {
     if (state.audioTour?.tour) return;
-    if (event.target.closest('button') || (event.button !== 0 && event.pointerType !== 'touch')) return;
+    if (event.target.closest('button')) return;
+    const rightOrModOrbit = !state.layoutEditing && event.pointerType !== 'touch' &&
+      (event.button === 2 || (event.button === 0 && (event.shiftKey || event.ctrlKey)));
+    if (rightOrModOrbit && !flatTransform && !isArgus()) {
+      cameraMotion = null;
+      orbitDrag = {
+        pointer: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+        rightButton: event.button === 2,
+      };
+      element.setPointerCapture(event.pointerId);
+      element.classList.add('dragging');
+      return;
+    }
+    if (event.button !== 0 && event.pointerType !== 'touch') return;
     placementClick = false;
     if (state.layoutEditing) {
       const origin = placementPoint(event.clientX, event.clientY);
@@ -3169,6 +3310,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       clearHoverLabel();
       return;
     }
+    if (orbitDrag?.pointer === event.pointerId) {
+      const dx = event.clientX - orbitDrag.x;
+      const dy = event.clientY - orbitDrag.y;
+      orbitDrag.x = event.clientX;
+      orbitDrag.y = event.clientY;
+      if (Math.hypot(dx, dy) > 1) orbitDrag.moved = true;
+      orbitBy(-dx * 0.0065, -dy * 0.0055);
+      return;
+    }
     if (layoutDrag?.pointer === event.pointerId) {
       const point = placementPoint(event.clientX, event.clientY);
       if (!point) return;
@@ -3195,9 +3345,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (pointers.size === 2) {
       const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
       const oldDistance = Math.max(1, Math.hypot(before[0] - other[0], before[1] - other[1]));
+      const newDistance = Math.max(1, Math.hypot(x - other[0], y - other[1]));
+      const oldAngle = Math.atan2(before[1] - other[1], before[0] - other[0]);
+      const newAngle = Math.atan2(y - other[1], x - other[0]);
+      const dAngle = normalizeYaw(newAngle - oldAngle);
       dragged = true;
       markInteracting(140);
-      zoom(Math.hypot(x - other[0], y - other[1]) / oldDistance, (x + other[0]) / 2, (y + other[1]) / 2);
+      if (!flatTransform && !isArgus() && Math.abs(dAngle) > 0.004 && Math.abs(dAngle) < 0.35) {
+        view.bearing = normalizeYaw((view.bearing || 0) - dAngle);
+      }
+      zoom(newDistance / oldDistance, (x + other[0]) / 2, (y + other[1]) / 2);
       return;
     }
     if (!dragged && Math.hypot(x - dragOrigin[0], y - dragOrigin[1]) < 5) return;
@@ -3252,7 +3409,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const hit = event.target.closest('g[data-action]');
     if (hit && ['Enter', ' '].includes(event.key)) {
       event.preventDefault();
-      onSelect(hit.dataset.action, hit.dataset.id);
+      onSelect(hit.dataset.action, hit.dataset.id, hit);
       return;
     }
     const offset = { ArrowLeft: [34, 0], ArrowRight: [-34, 0], ArrowUp: [0, 34], ArrowDown: [0, -34] }[event.key];
@@ -3277,8 +3434,180 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     overlayKey = null;
     redraw();
   });
+  function setTilt(targetTilt, animate = true) {
+    const clamped = Math.max(0, Math.min(MAX_TILT_RAD, Number(targetTilt) || 0));
+    if (flatTransform || isArgus()) return false;
+    if (!animate || reducedMotion.matches) {
+      cameraMotion = null;
+      view.tilt = clamped;
+      schedule();
+      return true;
+    }
+    cameraMotion = {
+      start: { ...view },
+      target: { ...view, tilt: clamped },
+      started: performance.now(),
+      duration: 480,
+      distance: 0,
+      bearingDistance: 0,
+    };
+    schedule();
+    return true;
+  }
+
+  function toggle3D() {
+    const active = (view.tilt || 0) > 0.08;
+    setTilt(active ? 0 : DEFAULT_3D_TILT_RAD, true);
+    return !active;
+  }
+
+  function setBearing(targetBearing, animate = true) {
+    const next = normalizeYaw(Number(targetBearing) || 0);
+    if (flatTransform || isArgus()) return false;
+    if (!animate || reducedMotion.matches) {
+      cameraMotion = null;
+      view.bearing = next;
+      schedule();
+      return true;
+    }
+    cameraMotion = {
+      start: { ...view },
+      target: { ...view, bearing: next },
+      started: performance.now(),
+      duration: 420,
+      distance: 0,
+      bearingDistance: normalizeYaw(next - (view.bearing || 0)),
+    };
+    schedule();
+    return true;
+  }
+
+  function orbitBy(dBearing = 0, dTilt = 0) {
+    if (flatTransform || isArgus()) return;
+    cameraMotion = null;
+    if (Number.isFinite(dBearing) && dBearing !== 0) {
+      view.bearing = normalizeYaw((view.bearing || 0) + dBearing);
+    }
+    if (Number.isFinite(dTilt) && dTilt !== 0) {
+      view.tilt = Math.max(0, Math.min(MAX_TILT_RAD, (view.tilt || 0) + dTilt));
+    }
+    markInteracting(120);
+    schedule();
+  }
+
+  function resetNorth(resetTilt = false) {
+    if (flatTransform || isArgus()) return false;
+    const nextTilt = resetTilt ? 0 : (view.tilt || 0);
+    if (reducedMotion.matches) {
+      cameraMotion = null;
+      view.bearing = 0;
+      view.tilt = nextTilt;
+      schedule();
+      return true;
+    }
+    cameraMotion = {
+      start: { ...view },
+      target: { ...view, bearing: 0, tilt: nextTilt },
+      started: performance.now(),
+      duration: 440,
+      distance: 0,
+      bearingDistance: normalizeYaw(-(view.bearing || 0)),
+    };
+    schedule();
+    return true;
+  }
+
+  function getEarthPose() {
+    const region = currentRegion();
+    const plane = region?.projection === 'plane';
+    const brokenWorld = isArgus();
+    return {
+      tilt: view.tilt || 0,
+      bearing: view.bearing || 0,
+      scale: view.scale,
+      can3D: !plane && !brokenWorld && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
+      width: size[0] || element.clientWidth || 0,
+      height: size[1] || element.clientHeight || 0,
+      center: [...center],
+      radius,
+      regionId: region?.id || null,
+    };
+  }
+
+  function projectWorldPoint(wx, wy) {
+    return project(wx, wy);
+  }
+
+  function projectWorldUv(u, v, node = null) {
+    const region = currentRegion();
+    if (region?.projection === 'plane' && node?.zoneUv) {
+      const zone = state.catalog.zoneById.get(node.zoneId);
+      const frame = zone ? localZoneChart(region, zone) : regionChart(region);
+      return project(...chartPoint(frame, ...node.zoneUv));
+    }
+    const [wx, wy] = chartPoint(worldChart, u, v);
+    return project(wx, wy);
+  }
+
+  function diveToWorldUv(u, v, onArrive) {
+    const [wx, wy] = chartPoint(worldChart, u, v);
+    if (flatTransform || isArgus() || reducedMotion.matches) {
+      onArrive?.();
+      return;
+    }
+    const targetScale = Math.max(view.scale * 1.85, 6.2);
+    const target = {
+      ...centeredView(wx, wy, Math.min(14, targetScale)),
+      tilt: Math.min(MAX_TILT_RAD, Math.max(view.tilt || 0, 0.72)),
+      bearing: view.bearing || 0,
+    };
+    cameraMotion = {
+      start: { ...view },
+      target,
+      started: performance.now(),
+      duration: 540,
+      distance: normalizeYaw(target.yaw - view.yaw),
+      bearingDistance: 0,
+      complete: onArrive,
+    };
+    schedule();
+  }
+
+  function focusChartPoint(point, targetScale = 1.65) {
+    if (!Array.isArray(point) || point.length < 2 || flatTransform || isArgus()) return false;
+    const target = {
+      ...centeredView(point[0], point[1], Math.max(1.05, Math.min(6, targetScale))),
+      tilt: view.tilt || 0,
+      bearing: view.bearing || 0,
+    };
+    if (reducedMotion.matches) {
+      cameraMotion = null;
+      Object.assign(view, target);
+      schedule();
+      return true;
+    }
+    cameraMotion = {
+      start: { ...view },
+      target,
+      started: performance.now(),
+      duration: 820,
+      distance: normalizeYaw(target.yaw - view.yaw),
+      bearingDistance: 0,
+    };
+    schedule();
+    return true;
+  }
+
+  function subscribeFrame(fn) {
+    if (typeof fn !== 'function') return () => {};
+    frameListeners.add(fn);
+    return () => frameListeners.delete(fn);
+  }
+
   return { refresh, reset, zoom, focus, travelJourney, renderPreview, departWorld, finishHandoff, cinematicDetail,
     cinematicDrift, cinematicGlide, stopCinematicDrift, pauseCinematic,
     startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView,
-    focusMonument, clearMonumentFocus };
+    focusMonument, clearMonumentFocus, focusChartPoint,
+    setTilt, toggle3D, setBearing, orbitBy, resetNorth, getEarthPose,
+    projectWorldPoint, projectWorldUv, diveToWorldUv, subscribeFrame };
 }

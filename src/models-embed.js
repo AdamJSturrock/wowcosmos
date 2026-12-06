@@ -168,7 +168,7 @@ export function parseEmbedParams(search = '') {
   const panY = parseOptionalClampedFloat(params.get('panY') ?? params.get('pany'), -1.5, 1.5, 2);
   const hasCustomCamera = yaw != null || pitch != null || zoom != null || panX != null || panY != null;
 
-  const anim = (params.get('anim') || 'Stand').trim() || 'Stand';
+  const anim = (params.get('anim') || 'Ready').trim() || 'Ready';
   const autoplay = parseBoolParam(params.get('autoplay'), true);
 
   const turntableRaw = params.has('turntable') ? params.get('turntable') : params.get('spin');
@@ -361,7 +361,10 @@ async function initEmbedPlayer(root) {
 
   const fullBar = root.querySelector('[data-embed-controls="full"]');
   const minBar = root.querySelector('[data-embed-controls="minimal"]');
-  const playBtns = [...root.querySelectorAll('[data-embed-play], [data-embed-min-play]')];
+  const mobileBar = root.querySelector('[data-embed-mobile-bar]');
+  const controlsToggleBtn = root.querySelector('[data-embed-controls-toggle]');
+  const controlsCloseBtn = root.querySelector('[data-embed-controls-close]');
+  const playBtns = [...root.querySelectorAll('[data-embed-play], [data-embed-min-play], [data-embed-mobile-play]')];
   const animWrap = root.querySelector('[data-embed-anim-wrap]');
   const animSelect = root.querySelector('[data-embed-anim]');
   const styleButtons = [...root.querySelectorAll('[data-embed-style]')];
@@ -488,13 +491,18 @@ async function initEmbedPlayer(root) {
   }
   if (titlePill) titlePill.hidden = !config.title;
   if (fullBar) fullBar.hidden = config.controls !== '1';
+  if (mobileBar) mobileBar.hidden = config.controls !== '1';
   if (minBar) minBar.hidden = config.controls !== 'minimal';
+  root.dataset.embedMobileControls = 'closed';
 
   function categoryLabel(cat) {
     if (cat === 'hero') return d.labelHero || 'Hero';
     if (cat === 'weapon') return d.labelWeapon || 'Weapon';
+    if (cat === 'artifact') return d.labelArtifact || 'Legion Artifact';
     if (cat === 'mount') return d.labelMount || 'Mount';
+    if (cat === 'pet') return d.labelPet || 'Battle Pet';
     if (cat === 'world-boss') return d.labelWorldBoss || 'World Boss';
+    if (cat === 'rare') return d.labelRare || 'Rare Mob';
     if (cat === 'starship') return d.labelStarship || 'Starship';
     if (cat === 'monument') return d.labelMonument || 'Monument';
     if (cat === 'raid') return d.labelRaid || 'Raid Boss';
@@ -719,7 +727,11 @@ async function initEmbedPlayer(root) {
             freezeAt: requestedAutoplay ? null : 0,
           });
         } else if (!requestedAutoplay) {
-          stage.setPaused(true);
+          if (typeof stage.scrubTo === 'function') {
+            stage.scrubTo(0);
+          } else {
+            stage.setPaused(true);
+          }
         }
       }
 
@@ -791,7 +803,43 @@ async function initEmbedPlayer(root) {
       state.stage?.resetCamera({ animate: true });
     });
   }
+  const mobileControlsMq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 600px)')
+    : null;
+
+  function isMobileControlsOpen() {
+    return root.dataset.embedMobileControls === 'open';
+  }
+
+  function setMobileControlsOpen(open, { restoreFocus = false } = {}) {
+    const next = Boolean(open) && config.controls === '1';
+    root.dataset.embedMobileControls = next ? 'open' : 'closed';
+    controlsToggleBtn?.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (next) {
+      controlsCloseBtn?.focus?.({ preventScroll: true });
+    } else if (restoreFocus) {
+      controlsToggleBtn?.focus?.({ preventScroll: true });
+    }
+  }
+
+  controlsToggleBtn?.addEventListener('click', () => {
+    setMobileControlsOpen(!isMobileControlsOpen());
+  });
+  controlsCloseBtn?.addEventListener('click', () => {
+    setMobileControlsOpen(false, { restoreFocus: true });
+  });
+  mobileControlsMq?.addEventListener?.('change', (e) => {
+    if (!e.matches && isMobileControlsOpen()) {
+      setMobileControlsOpen(false);
+    }
+  });
+
   retryBtn?.addEventListener('click', () => loadEmbedModel(state.model, { variant: state.variant }));
+  canvasHost?.addEventListener('pointerdown', () => {
+    if (isMobileControlsOpen()) {
+      setMobileControlsOpen(false, { restoreFocus: false });
+    }
+  });
   canvasHost?.addEventListener('dblclick', () => state.stage?.resetCamera({ animate: true }));
 
   async function toggleFullscreen() {
@@ -814,6 +862,11 @@ async function initEmbedPlayer(root) {
 
   // Keyboard shortcuts when embed iframe has focus
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isMobileControlsOpen()) {
+      event.preventDefault();
+      setMobileControlsOpen(false, { restoreFocus: true });
+      return;
+    }
     const tag = event.target?.tagName;
     if (tag === 'SELECT' || tag === 'INPUT' || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === ' ') {

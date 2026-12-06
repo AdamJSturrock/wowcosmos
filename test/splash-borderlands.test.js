@@ -12,6 +12,7 @@ import {
   SPLASH_FONTS,
   SPLASH_THEMES,
   drawSplashBackdrop,
+  fitSplashBannerToLane,
   formatHeightLabel,
   preloadSplashBrandLogo,
   renderSplashBackdropToCanvas,
@@ -27,9 +28,9 @@ await loadAllLocales(['core']);
 const VALID_FOCUS = new Set(['hero-upper', 'portrait', 'full-action', 'colossal', 'wide-profile']);
 const VALID_SIDE = new Set(['left', 'right']);
 
-test('all 138 showcase models have validated Borderlands splash curation with valid clips, themes, fonts, and zero em-dashes', () => {
+test('all 186 showcase models have validated Borderlands splash curation with valid clips, themes, fonts, and zero em-dashes', () => {
   const showcaseKeys = Object.keys(showcase3DManifest);
-  assert.ok(showcaseKeys.length >= 130, 'expected full showcase manifest');
+  assert.ok(showcaseKeys.length >= 186, 'expected full showcase manifest');
   for (const slug of showcaseKeys) {
     const entry = showcase3DManifest[slug];
     const curated = SHOWCASE_SPLASH_CURATED[slug];
@@ -132,15 +133,20 @@ test('models page HTML, CSS, JS, and Atlas 3D overlay wire Borderlands splash st
   assert.match(indexHtml, /boss-splash-flash/);
 
   assert.equal(typeof drawSplashBackdrop, 'function');
+  assert.equal(typeof fitSplashBannerToLane, 'function');
   assert.equal(typeof renderSplashBackdropToCanvas, 'function');
   assert.equal(typeof preloadSplashBrandLogo, 'function');
   assert.equal(typeof renderSplashPosterDataURLAsync, 'function');
 
   const modelsCss = fs.readFileSync(new URL('../src/models.css', import.meta.url), 'utf8');
+  assert.match(modelsCss, /container-type:\s*inline-size/);
+  assert.match(modelsCss, /--splash-lane-px/);
   assert.match(modelsCss, /\[data-splashing='true'\]\[data-splash-idle='true'\]/);
   assert.match(modelsCss, /cursor:\s*none/);
 
   const overlayCss = fs.readFileSync(new URL('../src/boss-viewer-3d.css', import.meta.url), 'utf8');
+  assert.match(overlayCss, /container-type:\s*inline-size/);
+  assert.match(overlayCss, /--splash-lane-px/);
   assert.match(overlayCss, /\[data-splashing="true"\]\[data-splash-idle="true"\]/);
 
   const viewerJs = fs.readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');

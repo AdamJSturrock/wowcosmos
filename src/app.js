@@ -46,9 +46,16 @@ import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { isMurlocMode, murlocize, setMurlocMode, subscribeMurlocMode } from './murloc-mode.js';
 import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
-import { resolveWorldLandmark } from './world-landmarks.js';
+import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
+import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
+import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, resolveEventLocation } from './launch-events.js';
 import { activeInstanceChart, hubVisibleMembers, instanceById, instanceFloorFor, instanceHubById } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
+import { createEarthControls } from './map-earth-controls.js';
+import { loadStreetViewCatalog } from './streetview-data.js';
+import { createStreetViewCoverageLayer } from './streetview-coverage.js';
+import { createPegmanController, createWayfarerPegmanSvg } from './streetview-pegman.js';
+import { createStreetViewViewer } from './streetview-viewer.js';
 
 const pathLocale = localeFromPath(location.pathname);
 const metaLocale = document.querySelector('meta[name="atlas-locale"]')?.content || document.documentElement.lang;
@@ -888,6 +895,8 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
   factions: false, hubs: true, capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places',
   instancesFilter: ['all', 'raids', 'dungeons', 'off'].includes(savedInstancesFilter) ? savedInstancesFilter : 'all',
   instanceFloor: 1,
+  worldBosses: true,
+  launchEvent: null,
   tourBossFocus: null };
 let currentDetail;
 let worldHandoff;
@@ -1145,6 +1154,18 @@ const audioTours = createAudioTours({
         state.route = undefined;
         renderDetail();
       }
+      if (typeof launchEventController !== 'undefined' && launchEventController.isActive()) {
+        launchEventController.close();
+      }
+      const activeStop = tourState?.tour?.stops?.[tourState.stopIndex];
+      if (activeStop?.launchEventId) {
+        const launchEv = LAUNCH_EVENT_BY_ID.get(activeStop.launchEventId);
+        state.launchEvent = launchEv
+          ? { event: launchEv, eventId: launchEv.id, progress: 0, tourDriven: true }
+          : null;
+      } else if (state.launchEvent?.tourDriven) {
+        state.launchEvent = null;
+      }
     } else {
       delete workspace.dataset.audioTourImmersive;
       delete document.documentElement.dataset.audioTourLaunching;
@@ -1153,6 +1174,7 @@ const audioTours = createAudioTours({
         storeLink.removeAttribute('rel');
       }
       state.tourBossFocus = null;
+      if (state.launchEvent?.tourDriven) state.launchEvent = null;
       if (typeof globe !== 'undefined') {
         globe.stopTourOrbit();
         globe.refresh();
@@ -1175,6 +1197,23 @@ const audioTours = createAudioTours({
     renderInstancesFilter();
     renderInstanceFloorBar();
     if (typeof globe !== 'undefined') globe.refresh();
+  },
+  onStopProgress({ stop, progress }) {
+    if (stop?.launchEventId) {
+      const launchEv = LAUNCH_EVENT_BY_ID.get(stop.launchEventId);
+      if (launchEv) {
+        state.launchEvent = {
+          event: launchEv,
+          eventId: launchEv.id,
+          progress: Math.max(0, Math.min(1, Number(progress) || 0)),
+          tourDriven: true,
+        };
+        if (typeof globe !== 'undefined') globe.refresh();
+      }
+    } else if (state.launchEvent?.tourDriven) {
+      state.launchEvent = null;
+      if (typeof globe !== 'undefined') globe.refresh();
+    }
   },
   onPlayingChange(playing) {
     updateSoundtrack.setDucked?.(playing);
@@ -2378,6 +2417,7 @@ function renderPage(reset = false, cinematicCut = false) {
   worldsElement.hidden = !state.worlds && !marker;
   if (!state.worlds && !marker) worldsScene.closeInspector?.();
   globeElement.hidden = state.worlds;
+  if (earthControlsHost) earthControlsHost.hidden = Boolean(state.worlds);
   if (marker) {
     prepareWorldHandoff(atlasRoute());
     globeElement.dataset.handoff = 'preparing';
@@ -2823,7 +2863,12 @@ function openMonumentFocus(landmark) {
   const card = ensureMonumentCard();
   if (!card) return;
   const lore = landmark.lore || {};
-  const category = lore.category ? label(lore.category) : label('World Monument');
+  const kickerBase = landmark.kind === 'world-boss'
+    ? label('World Boss')
+    : landmark.kind === 'roamer'
+      ? label('Zone Roamer')
+      : label('World Monument');
+  const category = lore.category ? label(lore.category) : kickerBase;
   const name = label(landmark.name);
   const subtitle = label(landmark.eraNote || '');
   const erasLabel = lore.erasLabel ? label(lore.erasLabel) : '';
@@ -2839,8 +2884,8 @@ function openMonumentFocus(landmark) {
   card.innerHTML = `
     <div class="monument-lore-header">
       <div class="monument-lore-kicker">
-        <span>${escape(label('World Monument'))}</span>
-        ${category ? `<span class="monument-lore-dot" aria-hidden="true">·</span><span>${escape(category)}</span>` : ''}
+        <span>${escape(kickerBase)}</span>
+        ${category && category !== kickerBase ? `<span class="monument-lore-dot" aria-hidden="true">·</span><span>${escape(category)}</span>` : ''}
       </div>
       <button type="button" class="monument-lore-close" data-monument-action="close" aria-label="${escape(label('Close monument view'))}">×</button>
     </div>
@@ -2895,8 +2940,61 @@ function activate(kind, id, trigger) {
   }
   if (kind === 'world-landmark') {
     const currentWorld = state.catalog.regionById.get(state.region)?.world || 'azeroth';
-    const landmark = resolveWorldLandmark(id, state.expansion, { world: currentWorld, zone: state.zone });
+    let landmark = resolveWorldLandmark(id, state.expansion, { world: currentWorld, zone: state.zone });
+    if (!landmark) {
+      const boss = resolveWorldBossRoamer(id, state.expansion, { world: currentWorld, zone: state.zone });
+      if (boss) {
+        let liveSite = null;
+        if (boss.patrol) {
+          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const pose = evaluatePatrolPosition(boss.patrol, reduced ? 0 : performance.now());
+          if (pose?.uv) {
+            liveSite = landmarkChartPoint(state.catalog, { ...boss, zoneUv: pose.uv }, {
+              activeRegion: boss.region,
+              activeZone: boss.zone,
+            });
+          }
+        }
+        landmark = liveSite ? { ...boss, liveSite } : boss;
+      }
+    }
     if (landmark) openMonumentFocus(landmark);
+    return;
+  }
+  if (kind === 'launch-hotspot') {
+    const eventId = trigger?.getAttribute?.('data-event') || state.launchEvent?.eventId;
+    const ev = eventId ? LAUNCH_EVENT_BY_ID.get(eventId) : null;
+    const idx = Number(trigger?.getAttribute?.('data-hotspot-idx'));
+    const hotspot = Number.isFinite(idx) && ev?.zones?.[idx] ? ev.zones[idx] : null;
+    const showcaseId = trigger?.getAttribute?.('data-showcase') || hotspot?.showcaseId;
+    if (showcaseId) {
+      launchEventController?.pause?.();
+      openInspect3DOverlay({
+        showcaseSlug: showcaseId,
+        title: label(hotspot?.label || ev?.title || showcaseId),
+        subtitle: label(ev ? `Patch ${ev.patch} · ${ev.title}` : ''),
+        kicker: label('Launch Event · 3D'),
+        lighting: 'fel',
+      });
+      return;
+    }
+    if (hotspot) {
+      currentDetail = {
+        name: hotspot.label,
+        description: hotspot.detail || ev?.summary || '',
+        references: [],
+      };
+      renderDetail();
+      const targetZone = trigger?.getAttribute?.('data-zone') || hotspot.zone;
+      const targetRegion = trigger?.getAttribute?.('data-region') || hotspot.region;
+      if (targetZone && state.catalog.zoneById.has(targetZone)) {
+        const pt = resolveEventLocation(state.catalog, hotspot);
+        if (pt) globe?.focusChartPoint?.(pt, 2.5);
+      } else if (targetRegion && state.catalog.regionById.has(targetRegion)) {
+        const pt = resolveEventLocation(state.catalog, hotspot);
+        if (pt) globe?.focusChartPoint?.(pt, 2.0);
+      }
+    }
     return;
   }
   if (kind === 'sea-landmark' && id === telAbim.id) {
@@ -3034,10 +3132,90 @@ for (const tab of document.querySelectorAll('[data-tab]')) {
   });
 }
 
-timeline.innerHTML = expansions.map((expansion, index) =>
-  `<li class="era-stop${index === 0 ? ' era-stop--classic' : ''}">${timelineNode(expansion)}${index === 0 ?
-    `<div class="era-fork" aria-label="${escape(label('Classic branch'))}">${timelineNode(foreverExpansion)}</div>` : ''}</li>`,
-).join('');
+function timelineEventNode(ev) {
+  const tip = `${ev.title} (Patch ${ev.patch} · ${ev.year}) — Click to relive launch event`;
+  return `<li class="era-event-stop"><button type="button" class="era-event-node" data-launch-event="${ev.id}" style="--ev-accent:${ev.accent || '#edc985'}" title="${escape(tip)}" aria-label="${escape(tip)}" aria-pressed="false"><span class="era-event-diamond" aria-hidden="true"></span><span class="era-event-badge">${escape(ev.patch)}</span></button></li>`;
+}
+
+const launchEventByExpansion = new Map(LAUNCH_EVENTS.map(ev => [ev.expansionId, ev]));
+
+timeline.innerHTML = expansions.map((expansion, index) => {
+  const stopHtml = `<li class="era-stop${index === 0 ? ' era-stop--classic' : ''}">${timelineNode(expansion)}${index === 0 ?
+    `<div class="era-fork" aria-label="${escape(label('Classic branch'))}">${timelineNode(foreverExpansion)}</div>` : ''}</li>`;
+  if (index === 0) {
+    const aqEvent = launchEventByExpansion.get('classic');
+    return stopHtml + (aqEvent ? timelineEventNode(aqEvent) : '');
+  }
+  const prePatch = launchEventByExpansion.get(expansion.id);
+  return (prePatch ? timelineEventNode(prePatch) : '') + stopHtml;
+}).join('');
+
+function syncTimelineLaunchEventNodes(activeEventId) {
+  for (const btn of timeline.querySelectorAll('[data-launch-event]')) {
+    const active = Boolean(activeEventId && btn.dataset.launchEvent === activeEventId);
+    btn.setAttribute('aria-pressed', String(active));
+    btn.toggleAttribute('data-active', active);
+  }
+}
+
+const launchEventController = createLaunchEventController({
+  container: mapShell,
+  onChange(evState) {
+    state.launchEvent = evState?.active
+      ? {
+        event: evState.event,
+        eventId: evState.eventId,
+        progress: evState.progress,
+        phaseIndex: evState.phaseIndex,
+        playing: evState.playing,
+      }
+      : null;
+    syncTimelineLaunchEventNodes(evState?.active ? evState.eventId : null);
+    if (typeof globe !== 'undefined') globe.refresh();
+  },
+  onFocusCamera({ focus }) {
+    if (!focus || typeof globe === 'undefined') return;
+    const pt = resolveEventLocation(state.catalog, focus);
+    if (pt) globe.focusChartPoint(pt, focus.scale || 1.75);
+  },
+  onOpen3D(showcaseSlug, ev) {
+    if (!showcaseSlug) return;
+    launchEventController.pause();
+    openInspect3DOverlay({
+      showcaseSlug,
+      title: label(ev?.title || showcaseSlug),
+      subtitle: label(ev ? `Patch ${ev.patch} · ${ev.subtitle}` : ''),
+      kicker: label('Launch Event · 3D'),
+      lighting: 'fel',
+    });
+  },
+  onNavigate({ region, zone }) {
+    launchEventController.pause();
+    if (zone && state.catalog.zoneById.has(zone)) go('zone', zone);
+    else if (region && state.catalog.regionById.has(region)) go('region', region);
+  },
+  onClose() {
+    state.launchEvent = null;
+    syncTimelineLaunchEventNodes(null);
+    if (typeof globe !== 'undefined') globe.refresh();
+  },
+});
+
+function openLaunchEvent(eventId) {
+  const ev = LAUNCH_EVENT_BY_ID.get(eventId);
+  if (!ev) return;
+  if (launchEventController.isActive() && launchEventController.getState().eventId === eventId) {
+    launchEventController.close();
+    return;
+  }
+  closeMonumentFocus({ restore: false, instant: true });
+  if (audioTours.isOpen?.()) audioTours.close?.();
+  if (cinematic.active) cinematic.exit?.();
+  const targetExp = expansionById.get(ev.expansionId) || state.expansion;
+  const targetEdition = ev.expansionId === 'classic' ? 'classic' : 'retail';
+  followPath(pathFor('world', undefined, targetEdition, targetExp));
+  launchEventController.open(eventId);
+}
 function cinematicShots(expansion, first) {
   const edition = expansion.edition || 'retail';
   return tourStops(editions[edition], expansion, (kind, id) => pathFor(kind, id, edition, expansion),
@@ -3323,7 +3501,16 @@ function followAtlasLink(event) {
   }
   else followPath(link.dataset.atlasRoute || '');
 }
-timeline.addEventListener('click', followAtlasLink);
+timeline.addEventListener('click', event => {
+  const eventBtn = event.target.closest('[data-launch-event]');
+  if (eventBtn) {
+    event.preventDefault();
+    openLaunchEvent(eventBtn.dataset.launchEvent);
+    return;
+  }
+  if (launchEventController.isActive()) launchEventController.close();
+  followAtlasLink(event);
+});
 document.querySelector('#breadcrumbs').addEventListener('click', followAtlasLink);
 locationLoreElement.addEventListener('click', event => {
   if (event.target.closest('a[data-atlas-route]')) followAtlasLink(event);
@@ -3363,9 +3550,158 @@ timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: tru
 new ResizeObserver(updateTimelineControls).observe(timelineScroll);
 earlierEras.addEventListener('click', () => moveTimeline(-1));
 laterEras.addEventListener('click', () => moveTimeline(1));
-document.querySelector('#zoom-in').addEventListener('click', () => globe.zoom(1.22));
-document.querySelector('#zoom-out').addEventListener('click', () => globe.zoom(.82));
-document.querySelector('#reset').addEventListener('click', () => updateMap(true));
+const earthControlsHost = document.querySelector('#earth-controls-host');
+const earthControlsStatus = document.querySelector('#earth-controls-status');
+const streetViewDialog = document.querySelector('#streetview-dialog');
+let streetViewCatalog = { nodes: [], roads: [], nodeById: new Map() };
+let streetViewCatalogPromise = null;
+function ensureStreetViewCatalog() {
+  if (!streetViewCatalogPromise) {
+    streetViewCatalogPromise = loadStreetViewCatalog().then(cat => {
+      streetViewCatalog = cat;
+      return cat;
+    });
+  }
+  return streetViewCatalogPromise;
+}
+
+const streetViewCoverage = createStreetViewCoverageLayer({ container: globeElement });
+const streetViewViewer = createStreetViewViewer({
+  dialog: streetViewDialog,
+  getNodes: () => streetViewCatalog.nodes,
+  onOpenLore: node => {
+    if (!node) return;
+    streetViewViewer.close();
+    if (node.zoneId && state.catalog.zoneById.has(node.zoneId)) {
+      activate('zone', node.zoneId);
+    } else if (node.regionId && state.catalog.regionById.has(node.regionId)) {
+      activate('region', node.regionId);
+    }
+    setTimeout(() => setPlaceLore(true), 140);
+  },
+  onNodeChange: node => {
+    if (!node) return;
+    try {
+      const nextUrl = new URL(location.href);
+      nextUrl.searchParams.set('sv', node.id);
+      history.replaceState(null, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+    } catch { /* ignore history errors */ }
+  },
+  onClose: () => {
+    try {
+      const nextUrl = new URL(location.href);
+      if (nextUrl.searchParams.has('sv')) {
+        nextUrl.searchParams.delete('sv');
+        history.replaceState(null, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+      }
+    } catch { /* ignore history errors */ }
+  },
+});
+
+let pegmanController = null;
+const earthControls = earthControlsHost ? createEarthControls({
+  container: earthControlsHost,
+  statusEl: earthControlsStatus,
+  onPlayGuesser: () => {
+    location.href = localizePath('/play/', activeLocale);
+  },
+  onPegmanPointerDown: event => {
+    ensureStreetViewCatalog().then(() => pegmanController?.renderCoverage?.());
+    pegmanController?.startDragFromButton(event);
+  },
+  onPegmanToggle: () => {
+    ensureStreetViewCatalog().then(() => pegmanController?.renderCoverage?.());
+    pegmanController?.toggleCoverageMode();
+  },
+  onRecenter: () => updateMap(true),
+  onToggle3D: () => {
+    const active = globe.toggle3D();
+    earthControls.update({ ...globe.getEarthPose(), is3D: active });
+  },
+  onResetNorth: resetTilt => {
+    globe.resetNorth(Boolean(resetTilt));
+  },
+  onOrbitBearing: deltaRad => {
+    globe.orbitBy(deltaRad, 0);
+  },
+  onZoomIn: () => globe.zoom(1.22),
+  onZoomOut: () => globe.zoom(.82),
+}) : null;
+
+if (earthControls?.buttons?.pegman) {
+  earthControls.buttons.pegman.innerHTML =
+    createWayfarerPegmanSvg({ dangling: false }) +
+    createWayfarerPegmanSvg({ emptyDock: true });
+}
+
+pegmanController = createPegmanController({
+  globeElement,
+  coverageLayer: streetViewCoverage,
+  buttonElement: earthControls?.buttons?.pegman || null,
+  getNodes: () => streetViewCatalog.nodes,
+  getRoads: () => streetViewCatalog.roads,
+  getProjector: () => (u, v, node) => globe.projectWorldUv(u, v, node),
+  getViewport: () => globe.getEarthPose(),
+  getActiveEra: () => state.expansion?.id || 'midnight',
+  onEnterStreetView: (node, { dive = false } = {}) => {
+    if (!node) return;
+    ensureStreetViewCatalog().then(() => {
+      const openNow = () => streetViewViewer.open(node);
+      if (dive && Array.isArray(node.worldUv)) {
+        globe.diveToWorldUv(node.worldUv[0], node.worldUv[1], openNow);
+      } else {
+        openNow();
+      }
+    });
+  },
+  onModeChange: ({ mode }) => {
+    earthControls?.update({ pegmanActive: mode !== 'idle' });
+  },
+});
+
+globe.subscribeFrame(pose => {
+  earthControls?.update({
+    tilt: pose.tilt,
+    bearing: pose.bearing,
+    scale: pose.scale,
+    can3D: pose.can3D,
+    is3D: (pose.tilt || 0) > 0.08,
+  });
+  if (pegmanController?.isActive?.()) {
+    pegmanController.renderCoverage();
+  }
+});
+
+// Preload Street View manifest lazily after first paint so Pegman pickup is instant.
+if (typeof requestIdleCallback === 'function') {
+  requestIdleCallback(() => ensureStreetViewCatalog(), { timeout: 2500 });
+} else {
+  setTimeout(() => ensureStreetViewCatalog(), 1200);
+}
+
+// Check for `?sv=<nodeId>` deep-link (e.g., from WoWGuesser or shared Street View link).
+{
+  const initialSvId = new URLSearchParams(location.search).get('sv');
+  if (initialSvId) {
+    ensureStreetViewCatalog().then(cat => {
+      const node = cat.nodeById?.get(initialSvId) || cat.nodes.find(n => n.id === initialSvId || n.cascPanoId === initialSvId);
+      if (node) streetViewViewer.open(node);
+    });
+  }
+}
+
+window.addEventListener('keydown', event => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (document.querySelector('dialog[open]') || state.worlds || state.cinematic || state.audioTour?.tour) return;
+  if (event.key === 'n' || event.key === 'N') {
+    globe.resetNorth(false);
+  } else if (event.key === '3') {
+    globe.toggle3D();
+  } else if (event.key === 'v' || event.key === 'V') {
+    ensureStreetViewCatalog().then(() => pegmanController?.toggleCoverageMode());
+  }
+});
 indexOpen.addEventListener('click', () => setIndex(true, true));
 indexClose.addEventListener('click', () => setIndex(false, true));
 mobileDirectory.addEventListener('click', () => {

@@ -9,6 +9,8 @@ import { aqScarabWall, zulGurub } from './aq-layout.js';
 import { coiledVaultEntrances, coiledVaults } from './midnight-surface.js';
 import { theramoreMap } from './kalimdor-art-layout.js';
 import { subdividePath, visiblePath } from './sphere.js';
+import { launchEventOverlay } from './launch-events.js';
+import { worldBossOverlay } from './world-bosses-map.js';
 import { worldLandmarksOverlay } from './world-landmarks.js';
 
 const travelByBase = new WeakMap();
@@ -154,12 +156,17 @@ export function drawPaintedOverlays(state, project, width, height, scale, base, 
   const world = state.catalog.regionById.get(state.region)?.world;
   const journey = characterJourneyOverlay(state, project, width, height);
   const landmarks = worldLandmarksOverlay(state, project, width, height, scale, options.swordHit, options.landmarkHits);
+  const bosses = worldBossOverlay(state, project, width, height, scale, options.landmarkHits, {
+    hoveredId: options.hoveredLandmarkId || null,
+    animTimeMs: options.animTimeMs ?? 0,
+  });
+  const launchEv = launchEventOverlay(state, project, width, height, options.animTimeMs ?? 0);
   if (world === 'skywall') return interaction + placeOverlay(state, project, width, height, scale) +
     skydockOverlay(state, project, width, height) + journey;
-  if (world && world !== 'azeroth') return interaction + landmarks + journey;
+  if (world && world !== 'azeroth') return interaction + landmarks + bosses + journey;
   return factionOverlay(state, project, coastClips) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
     raidEntrance(state, project, width, height) +
     coiledVaultGates(state, project, width, height) + skydockOverlay(state, project, width, height) +
-    landmarks + journey;
+    landmarks + bosses + launchEv + journey;
 }

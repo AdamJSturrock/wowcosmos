@@ -619,8 +619,8 @@ export function createCinematic3DStage(container, { onStateChange, onInspect3D }
     try {
       const mounted = await ctrl.show(descriptor, {
         lighting: candidate.lighting,
-        entranceClip: 'Stand',
-        idleClip: 'Stand',
+        entranceClip: 'Ready',
+        idleClip: 'Ready',
         styleMode: 'classic',
         turntable: true,
         splash: false,

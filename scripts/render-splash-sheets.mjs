@@ -342,7 +342,11 @@ async function run() {
           heightLabel: formatHeightLabel(resolved.height, item.category),
         });
         stage.captureDataURL('image/png');
-        const posterUrl = await renderSplashPosterDataURLAsync(stage.getCanvas(), pres, { width: OUT_W, height: OUT_H });
+        const posterUrl = await renderSplashPosterDataURLAsync(stage.getCanvas(), pres, {
+          width: OUT_W,
+          height: OUT_H,
+          subjectBounds: rep,
+        });
         await postJson('/__result?w=' + WORKER_ID, {
           id: job.id,
           name: resolved.name,

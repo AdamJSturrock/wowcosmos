@@ -13,13 +13,15 @@ import { renderMerchandisePage } from './merchandise-page.js';
 import { renderModelsEmbedDocsPage } from './models-embed-docs-page.js';
 import { renderModelsEmbedPage } from './models-embed-page.js';
 import { renderModelsPage } from './models-page.js';
+import { buildModelDossierData } from './build-model-dossier-data.mjs';
+import { renderPlayPage } from './play-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderGalleryPage } from './gallery-page.js';
 import { renderVideosPage } from './videos-page.js';
 import {
   addonPath, bookPath, communityPath, galleryPath, libraryPath, merchandisePath,
-  modelsEmbedDocsPath, modelsEmbedPath, modelsPath,
+  modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath,
 } from '../src/library-paths.js';
@@ -120,6 +122,8 @@ const files = [
   ...brand.filter(asset => asset.isFile()).map(asset => `brand/${asset.name}`),
 ];
 await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(file, output))));
+buildModelDossierData();
+await copyFile(new URL('src/models-dossier.json', project), new URL('models-dossier.json', output));
 await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', output));
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
@@ -164,6 +168,9 @@ await Promise.all([
     const addonDir = new URL(localizePath(addonPath, locale).slice(1), output);
     await mkdir(addonDir, { recursive: true });
     await writeFile(new URL('index.html', addonDir), renderAddonPage(origin, locale));
+    const playDir = new URL(localizePath(playPath, locale).slice(1), output);
+    await mkdir(playDir, { recursive: true });
+    await writeFile(new URL('index.html', playDir), renderPlayPage(origin, locale));
   }),
   writeFile(new URL('_headers', output), [
     '/*',
@@ -184,6 +191,9 @@ await Promise.all([
     '',
     '/social/*',
     '  Cache-Control: public, max-age=86400',
+    '',
+    '/models-dossier.json',
+    '  Cache-Control: public, max-age=3600',
     '',
     '/src/audio-tours/*.mp3',
     '  Cache-Control: public, max-age=604800',

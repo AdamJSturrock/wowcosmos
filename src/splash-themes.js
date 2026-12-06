@@ -94,13 +94,13 @@ export const SPLASH_THEMES = {
     taglineBg: '#06111e',
     taglineInk: '#ffe66d',
     ink: '#040812',
-    bg1: '#0a1f36',
-    bg2: '#1b5582',
-    bg3: '#07101f',
-    wall1: '#2b78a8',
-    wall2: '#0f2d47',
-    splatter1: '#00dcff',
-    splatter2: '#60a5fa',
+    bg1: '#091b30',
+    bg2: '#184b75',
+    bg3: '#060e1c',
+    wall1: '#23638f',
+    wall2: '#0c2640',
+    splatter1: '#00c8f0',
+    splatter2: '#6366f1',
     rimHex: 0x67e8f9,
     flourish: 'shard',
   },
@@ -115,13 +115,13 @@ export const SPLASH_THEMES = {
     taglineBg: '#081409',
     taglineInk: '#ffee4a',
     ink: '#050c06',
-    bg1: '#0f2410',
-    bg2: '#26631c',
-    bg3: '#081309',
-    wall1: '#2f7a22',
-    wall2: '#112c12',
-    splatter1: '#3cff14',
-    splatter2: '#d9f99d',
+    bg1: '#0c1f0e',
+    bg2: '#1f5219',
+    bg3: '#071108',
+    wall1: '#235e1b',
+    wall2: '#0d220e',
+    splatter1: '#35d916',
+    splatter2: '#c026d3',
     rimHex: 0x5cff3b,
     flourish: 'jagged',
   },
@@ -160,9 +160,9 @@ export const SPLASH_THEMES = {
     bg1: '#2b1e0a',
     bg2: '#6e4d18',
     bg3: '#140e07',
-    wall1: '#a67628',
-    wall2: '#3b290e',
-    splatter1: '#fbbf24',
+    wall1: '#9c6e22',
+    wall2: '#36240c',
+    splatter1: '#f59e0b',
     splatter2: '#fef08a',
     rimHex: 0xffdc64,
     flourish: 'crown',
@@ -171,21 +171,21 @@ export const SPLASH_THEMES = {
     id: 'dragonfire',
     defaultFont: 'anton',
     motif: 'claw-slash',
-    primary: '#ff3b30',
-    primaryHi: '#ffdb6e',
+    primary: '#ff4b33',
+    primaryHi: '#ffe078',
     secondary: '#fbbf24',
     accent: '#f97316',
     taglineBg: '#1a0707',
     taglineInk: '#ffe052',
     ink: '#100405',
-    bg1: '#2e0b0a',
-    bg2: '#7a1f16',
-    bg3: '#150607',
-    wall1: '#a82c1d',
-    wall2: '#42100d',
-    splatter1: '#ff3b2f',
-    splatter2: '#fbbf24',
-    rimHex: 0xff5e3a,
+    bg1: '#290a09',
+    bg2: '#6b1a13',
+    bg3: '#140506',
+    wall1: '#8c2319',
+    wall2: '#360c0a',
+    splatter1: '#ff7a14',
+    splatter2: '#ffd43b',
+    rimHex: 0xff7038,
     flourish: 'slash',
   },
   'arcane-kirin': {
@@ -223,10 +223,10 @@ export const SPLASH_THEMES = {
     bg1: '#0a2b1f',
     bg2: '#18664c',
     bg3: '#05140f',
-    wall1: '#238262',
-    wall2: '#0c3629',
+    wall1: '#1f7558',
+    wall2: '#0b3024',
     splatter1: '#10b981',
-    splatter2: '#5eead4',
+    splatter2: '#facc15',
     rimHex: 0x4ade80,
     flourish: 'crescent',
   },
@@ -244,8 +244,8 @@ export const SPLASH_THEMES = {
     bg1: '#2b0913',
     bg2: '#73162c',
     bg3: '#14050a',
-    wall1: '#99203a',
-    wall2: '#3d0b19',
+    wall1: '#941e38',
+    wall2: '#380a17',
     splatter1: '#f43f5e',
     splatter2: '#fbbf24',
     rimHex: 0xff4772,
@@ -265,10 +265,10 @@ export const SPLASH_THEMES = {
     bg1: '#38220c',
     bg2: '#8a5019',
     bg3: '#1a1006',
-    wall1: '#c47129',
-    wall2: '#522e10',
+    wall1: '#ba6b25',
+    wall2: '#4d2a0f',
     splatter1: '#f59e0b',
-    splatter2: '#ef4444',
+    splatter2: '#22d3ee',
     rimHex: 0xffc43d,
     flourish: 'crest',
   },
@@ -307,52 +307,356 @@ export const SPLASH_THEMES = {
     bg1: '#0d2240',
     bg2: '#235a99',
     bg3: '#071021',
-    wall1: '#3282c4',
-    wall2: '#12325c',
+    wall1: '#2c72b0',
+    wall2: '#102b52',
     splatter1: '#38bdf8',
     splatter2: '#facc15',
     rimHex: 0x38d0ff,
     flourish: 'bolt',
   },
+  'abyssal-tide': {
+    id: 'abyssal-tide',
+    defaultFont: 'anton',
+    motif: 'tidal-waves',
+    primary: '#3ef2d6',
+    primaryHi: '#e6fffb',
+    secondary: '#ff8f4c',
+    accent: '#38bdf8',
+    taglineBg: '#05151f',
+    taglineInk: '#ffd670',
+    ink: '#040d14',
+    bg1: '#071e2b',
+    bg2: '#124a63',
+    bg3: '#05121c',
+    wall1: '#155c78',
+    wall2: '#092436',
+    splatter1: '#14b8a6',
+    splatter2: '#ff7849',
+    rimHex: 0x3ef2d6,
+    flourish: 'shard',
+  },
+  'plague-blight': {
+    id: 'plague-blight',
+    defaultFont: 'metal',
+    motif: 'plague-ooze',
+    primary: '#b8ff2c',
+    primaryHi: '#f4ffb8',
+    secondary: '#e6d835',
+    accent: '#a855f7',
+    taglineBg: '#0f1608',
+    taglineInk: '#f4f970',
+    ink: '#080c05',
+    bg1: '#182411',
+    bg2: '#395224',
+    bg3: '#0d1409',
+    wall1: '#3f5928',
+    wall2: '#1a2614',
+    splatter1: '#84cc16',
+    splatter2: '#a855f7',
+    rimHex: 0xa3e635,
+    flourish: 'jagged',
+  },
+  'jade-mist': {
+    id: 'jade-mist',
+    defaultFont: 'cinzel',
+    motif: 'mist-scroll',
+    primary: '#4ff2c8',
+    primaryHi: '#e8fff7',
+    secondary: '#ff6b35',
+    accent: '#fbbf24',
+    taglineBg: '#081b19',
+    taglineInk: '#ffd86b',
+    ink: '#041010',
+    bg1: '#0b2b27',
+    bg2: '#185e54',
+    bg3: '#071a18',
+    wall1: '#1b6e61',
+    wall2: '#0c3330',
+    splatter1: '#2dd4bf',
+    splatter2: '#fb923c',
+    rimHex: 0x34d399,
+    flourish: 'crescent',
+  },
+  'earthen-stone': {
+    id: 'earthen-stone',
+    defaultFont: 'anton',
+    motif: 'stone-fracture',
+    primary: '#ffaa33',
+    primaryHi: '#fff0c2',
+    secondary: '#c084fc',
+    accent: '#fb923c',
+    taglineBg: '#161210',
+    taglineInk: '#ffe27a',
+    ink: '#0b0908',
+    bg1: '#241e1c',
+    bg2: '#52443b',
+    bg3: '#141110',
+    wall1: '#5c4d42',
+    wall2: '#241e1c',
+    splatter1: '#f59e0b',
+    splatter2: '#a855f7',
+    rimHex: 0xfbbf24,
+    flourish: 'crest',
+  },
 };
 
+// Complete 206-instance mapping covering every Raid & Dungeon in boss3DManifest.
+// Ordered from specific to broad so e.g. zulfarrak -> bronze-sand before generic zul -> blood-revendreth.
 const INSTANCE_THEME_MAP = [
-  [/blackrock|hellfire|iron-docks|grimrail|orgrimmar|siege-of-orgrimmar|bloodmaul|foundry/, 'iron-horde'],
-  [/icecrown|naxxramas|utgarde|azjol|ahnkahet|pit-of-saron|forge-of-souls|halls-of-reflection|torghast|sanctum-of-domination|necrotic-wake|plaguefall|stratholme|scholomance/, 'scourge-frost'],
-  [/black-temple|tomb-of-sargeras|antorus|sunwell|nighthold|hellfire-citadel|hyjal|cathedral-of-eternal|vault-of-the-wardens|magisters-terrace|arcway|serpentshrine/, 'fel-legion'],
-  [/nyalotha|voidspire|voidscar|dreamrift|manaforge|ahnqiraj|bastion-of-twilight|crucible-of-storms|eternal-palace|nerubar|aberrus|uldir|shrine-of-the-storm/, 'void-cosmic'],
-  [/scarlet|hallowfall|priory|seat-of-the-triumvirate|magister|dawnbreaker|spires-of-ascension|sepulcher|blinding-vale|march-on-queldanas/, 'holy-light'],
-  [/molten-core|firelands|blackwing|onyxia|obsidian-sanctum|ruby-sanctum|dragon-soul|amirdrassil|neltharus|neltharion|vault-of-the-incarnates|ruby-life-pools/, 'dragonfire'],
-  [/karazhan|nexus|oculus|eye-of-eternity|violet-hold|court-of-stars|algethar|azure-vault|tazavesh|nexus-point|dalaran/, 'arcane-kirin'],
-  [/emerald-nightmare|darkheart|waycrest|mists-of-tirna|de-other-side|everbloom|wailing-caverns|maraudon|sporefall|razorfen/, 'emerald-wild'],
-  [/castle-nathria|sanguine-depths|halls-of-atonement|shadowfang|blood-furnace|underrot|ataldazar|dazaralor|zul|altar-of-fangs|den-of-nalorakk|maisara|venomous/, 'blood-revendreth'],
-  [/halls-of-origination|lost-city-of-the-tolvir|vortex-pinnacle|caverns-of-time|end-time|well-of-eternity|dawn-of-the-infinite|uldaman|zulfarrak|stonecore|temple-of-sethraliss/, 'bronze-sand'],
+  [/zulfarrak/, 'bronze-sand'],
+  [/magisters-terrace-dungeon/, 'arcane-kirin'],
+  [/seat-of-the-triumvirate|shadowmoon-burial-grounds|hour-of-twilight|baradin-hold|auchenai-crypts|shadow-labyrinth|the-arcatraz|the-dawnbreaker|eco-dome-aldani|ara-kara|city-of-threads|murder-row|windrunner-spire|the-unbinding-of-kithix/, 'void-cosmic'],
+  [/throne-of-the-tides|eye-of-azshara|blackfathom-deeps|serpentshrine|the-slave-pens|the-steamvault|maw-of-souls|siege-of-boralus|the-tidebound-grotto|the-eternal-palace/, 'abyssal-tide'],
+  [/plaguefall|theater-of-pain|the-necrotic-wake|brackenhide-hollow|the-underrot|sporefall|the-venomous-abyss|the-underbog/, 'plague-blight'],
+  [/temple-of-the-jade-serpent|shado-pan-monastery|stormstout-brewery|gate-of-the-setting-sun|siege-of-niuzao-temple|terrace-of-endless-spring|heart-of-fear/, 'jade-mist'],
+  [/the-stonecore|the-stonevault|highmaul|gruuls-lair|halls-of-stone|uldaman|dire-maul-gordok/, 'earthen-stone'],
+  [/blackrock|hellfire-ramparts|the-shattered-halls|iron-docks|grimrail|orgrimmar|siege-of-orgrimmar|bloodmaul|foundry/, 'iron-horde'],
+  [/icecrown|naxxramas|utgarde|azjol|ahnkahet|pit-of-saron|forge-of-souls|halls-of-reflection|torghast|sanctum-of-domination|stratholme|scholomance|draktharon|gundrak|trial-of-the-champion|trial-of-the-crusader|vault-of-archavon|black-rook-hold/, 'scourge-frost'],
+  [/black-temple|tomb-of-sargeras|antorus|sunwell|hellfire-citadel|hyjal|cathedral-of-eternal|vault-of-the-wardens|magisters-terrace|magtheridons-lair|the-mechanar/, 'fel-legion'],
+  [/nyalotha|voidspire|voidscar|dreamrift|manaforge|ahnqiraj|bastion-of-twilight|crucible-of-storms|nerub-?ar|aberrus|uldir|shrine-of-the-storm|sethekk-halls/, 'void-cosmic'],
+  [/scarlet|hallowfall|priory|spires-of-ascension|sepulcher|blinding-vale|march-on-queldanas|auchindoun/, 'holy-light'],
+  [/molten-core|firelands|blackwing|onyxia|obsidian-sanctum|ruby-sanctum|dragon-soul|amirdrassil|neltharus|neltharion|vault-of-the-incarnates|ruby-life-pools|ragefire-chasm|grim-batol|darkflame-cleft/, 'dragonfire'],
+  [/karazhan|the-nighthold|the-arcway|nexus|oculus|eye-of-eternity|violet-hold|court-of-stars|algethar|azure-vault|tazavesh|nexus-point|dalaran|mana-tombs|the-eye\b|dire-maul-capital|halls-of-infusion/, 'arcane-kirin'],
+  [/emerald-nightmare|darkheart|waycrest|mists-of-tirna|everbloom|wailing-caverns|maraudon|razorfen|the-botanica|dire-maul-warpwood/, 'emerald-wild'],
+  [/castle-nathria|sanguine-depths|halls-of-atonement|shadowfang|blood-furnace|ataldazar|dazaralor|zul|altar-of-fangs|den-of-nalorakk|maisara|de-other-side|the-temple-of-atalhakkar/, 'blood-revendreth'],
+  [/halls-of-origination|lost-city-of-the-tolvir|caverns-of-time|end-time|well-of-eternity|dawn-of-the-infinite|black-morass|old-hillsbrad|temple-of-sethraliss|kings-rest|skyreach/, 'bronze-sand'],
   [/deadmines|freehold|motherlode|undermine|liberation-of-undermine|mechagon|tol-dagor|cinderbrew|operation-floodgate|stockade|gnomeregan/, 'pirate-outlaw'],
-  [/ulduar|throne-of-thunder|throne-of-the-four-winds|halls-of-lightning|halls-of-stone|halls-of-valor|mogushan|nokhud|rookery|tempest-keep|stormstout/, 'titan-storm'],
+  [/ulduar|throne-of-thunder|throne-of-the-four-winds|vortex-pinnacle|halls-of-lightning|halls-of-valor|trial-of-valor|mogushan|nokhud|rookery|tempest-keep/, 'titan-storm'],
 ];
 
+// Explicit 100%-lore-exact theme map for all 76 World Boss catalog-shard entries.
+const WORLD_BOSS_THEME_MAP = {
+  'wb-691': 'void-cosmic',       // Sha of Anger
+  'wb-814': 'titan-storm',       // Nalak, The Storm Lord
+  'wb-826': 'dragonfire',        // Oondasta
+  'wb-1262': 'dragonfire',       // Rukhmar
+  'wb-858': 'jade-mist',         // Yu'lon, The Jade Serpent
+  'wb-1452': 'fel-legion',       // Supreme Lord Kazzak
+  'wb-861': 'dragonfire',        // Ordos, Fire-God of the Yaungol
+  'wb-1291': 'earthen-stone',    // Drov the Ruiner
+  'wb-725': 'jade-mist',         // Salyis's Warband (Galleon)
+  'wb-1763': 'blood-revendreth', // Shar'thos (Nightmare)
+  'wb-860': 'jade-mist',         // Xuen, The White Tiger
+  'wb-1749': 'titan-storm',      // Nithogg (Storm Dragon)
+  'wb-2015': 'fel-legion',       // Pit Lord Vilemus
+  'wb-859': 'jade-mist',         // Niuzao, The Black Ox
+  'wb-1770': 'arcane-kirin',     // Humongris
+  'wb-1769': 'abyssal-tide',     // Levantus
+  'wb-857': 'jade-mist',         // Chi-Ji, The Red Crane
+  'wb-1796': 'arcane-kirin',     // Withered J'im
+  'wb-1795': 'abyssal-tide',     // Flotsam
+  'wb-1883': 'fel-legion',       // Brutallus
+  'wb-1774': 'arcane-kirin',     // Calamir
+  'wb-1783': 'arcane-kirin',     // Na'zak the Fiend
+  'wb-1956': 'fel-legion',       // Apocron
+  'wb-1884': 'fel-legion',       // Malificus
+  'wb-2012': 'fel-legion',       // Inquisitor Meto
+  'wb-2013': 'fel-legion',       // Occularus
+  'wb-2014': 'fel-legion',       // Sotanathor
+  'wb-2011': 'fel-legion',       // Mistress Alluradel
+  'wb-1756': 'abyssal-tide',     // The Soultakers
+  'wb-1885': 'abyssal-tide',     // Si'vash
+  'wb-2198': 'void-cosmic',      // Warbringer Yenajz
+  'wb-2139': 'blood-revendreth', // T'zane
+  'wb-2141': 'bronze-sand',      // Ji'arak
+  'wb-2210': 'bronze-sand',      // Dunegorger Kraulok
+  'wb-1211': 'emerald-wild',     // Tarlna the Ageless
+  'wb-2010': 'fel-legion',       // Matron Folnuna
+  'wb-1790': 'fel-legion',       // Ana-Mouz
+  'wb-2345': 'plague-blight',    // Ivus the Decayed
+  'wb-2362': 'void-cosmic',      // Ulmath, the Soulbinder
+  'wb-2199': 'abyssal-tide',     // Azurethos, The Winged Typhoon
+  'wb-2329': 'emerald-wild',     // Ivus the Forest Lord
+  'wb-2197': 'scourge-frost',    // Hailstone Construct
+  'wb-2381': 'bronze-sand',      // Vuk'laz the Earthbreaker
+  'wb-2432': 'emerald-wild',     // Oranomonos the Everbranching
+  'wb-2430': 'holy-light',       // Valinor, the Light of Eons
+  'wb-2433': 'blood-revendreth', // Nurgash Muckformed
+  'wb-2468': 'bronze-sand',      // Antros
+  'wb-2213': 'iron-horde',       // Doom's Howl
+  'wb-2212': 'holy-light',       // The Lion's Roar
+  'wb-2506': 'earthen-stone',    // Basrikron, The Shale Wing
+  'wb-2517': 'dragonfire',       // Bazual, The Dreaded Flame
+  'wb-1789': 'scourge-frost',    // Drugon the Frostblood
+  'wb-2518': 'scourge-frost',    // Liskanoth, The Futurebane
+  'wb-2625': 'earthen-stone',    // Orta, the Broken Mountain
+  'wb-2378': 'void-cosmic',      // Grand Empress Shek'zara
+  'wb-2431': 'plague-blight',    // Mortanis
+  'wb-2531': 'dragonfire',       // The Zaqali Elders
+  'wb-2636': 'abyssal-tide',     // Shurrai, Atrocity of the Undersea
+  'wb-2635': 'void-cosmic',      // Aggregation of Horrors
+  'wb-2515': 'titan-storm',      // Strunraan, The Sky's Misery
+  'wb-2363': 'abyssal-tide',     // Wekemara
+  'wb-2773': 'void-cosmic',      // Zekvir
+  'wb-2456': 'scourge-frost',    // Mor'geth, Tormentor of the Damned
+  'wb-2782': 'emerald-wild',     // Cragpine
+  'wb-2828': 'void-cosmic',      // Predaxas
+  'wb-classic-emeriss': 'plague-blight', // Emeriss (Dragon of Nightmare)
+  'wb-classic-lethon': 'emerald-wild',   // Lethon (Dragon of Nightmare)
+  'wb-classic-taerar': 'emerald-wild',   // Taerar (Dragon of Nightmare)
+  'wb-2683': 'pirate-outlaw',    // The Gobfather
+  'wb-2562': 'emerald-wild',     // Aurostor, The Hibernator
+  'wb-2829': 'emerald-wild',     // Thorm'belan
+  'wb-tbc-kruul': 'fel-legion',  // Highlord Kruul
+  'wb-2827': 'void-cosmic',      // Lu'ashal
+  'wb-2762': 'void-cosmic',      // Reshanor, The Untethered
+  'wb-tww-underpin': 'pirate-outlaw', // The Underpin (Demolition Dome)
+  'wb-2637': 'earthen-stone',    // Kordac, the Dormant Protector
+};
+
+// Explicit class+spec mapping for all 36 Legion Artifacts (reads `subtitle` or slug).
+const ARTIFACT_SPEC_THEME_RULES = [
+  [/frost death knight|frost mage/i, 'scourge-frost'],
+  [/blood death knight/i, 'blood-revendreth'],
+  [/unholy death knight|assassination rogue/i, 'plague-blight'],
+  [/demon hunter|demonology warlock|destruction warlock/i, 'fel-legion'],
+  [/shadow priest|subtlety rogue|affliction warlock/i, 'void-cosmic'],
+  [/restoration shaman/i, 'abyssal-tide'],
+  [/elemental shaman|fury warrior|beast mastery hunter/i, 'titan-storm'],
+  [/enhancement shaman|arms warrior/i, 'iron-horde'],
+  [/protection warrior/i, 'earthen-stone'],
+  [/fire mage/i, 'dragonfire'],
+  [/arcane mage/i, 'arcane-kirin'],
+  [/outlaw rogue/i, 'pirate-outlaw'],
+  [/monk artifact/i, 'jade-mist'],
+  [/druid artifact|survival hunter|marksmanship hunter/i, 'emerald-wild'],
+  [/paladin artifact|holy priest|discipline priest/i, 'holy-light'],
+];
+
+// Targeted boss-ID overrides for mixed-theme raids & dungeons where an individual
+// encounter's element/faction differs from its host instance (or avoids title traps).
+const BOSS_THEME_OVERRIDES = {
+  '324': 'void-cosmic',      // Warlord Zon'ozz (Dragon Soul)
+  '325': 'void-cosmic',      // Yor'sahj the Unsleeping (Dragon Soul)
+  '317': 'scourge-frost',    // Hagara the Stormbinder (Dragon Soul)
+  '415': 'earthen-stone',    // Captain Kromcrush (Dire Maul)
+  '457': 'blood-revendreth', // Avatar of Hakkar (Sunken Temple)
+  '470': 'earthen-stone',    // Ancient Stone Keeper (Uldaman)
+  '539': 'holy-light',       // Captain Skarloc (Old Hillsbrad)
+  '575': 'abyssal-tide',     // Warlord Kalithresh (The Steamvault)
+  '817': 'titan-storm',      // Iron Qon (Throne of Thunder)
+  '899': 'earthen-stone',    // Warlord Ramtusk (Razorfen Kraul)
+  '1425': 'fel-legion',      // Iron Reaver (Hellfire Citadel)
+  '1480': 'abyssal-tide',    // Warlord Parjesh (Eye of Azshara)
+  '1582': 'abyssal-tide',    // High Warlord Naj'entus (Black Temple)
+  '1603': 'plague-blight',   // Noth the Plaguebringer (Naxxramas)
+  '1604': 'plague-blight',   // Heigan the Unclean (Naxxramas)
+  '1605': 'plague-blight',   // Loatheb (Naxxramas)
+  '1606': 'plague-blight',   // Patchwerk (Naxxramas)
+  '1607': 'plague-blight',   // Grobbulus (Naxxramas)
+  '1608': 'plague-blight',   // Gluth (Naxxramas)
+  '1629': 'plague-blight',   // Festergut (Icecrown Citadel)
+  '1630': 'plague-blight',   // Rotface (Icecrown Citadel)
+  '1631': 'plague-blight',   // Professor Putricide (Icecrown Citadel)
+  '1632': 'blood-revendreth',// Blood Prince Council (Icecrown Citadel)
+  '1634': 'emerald-wild',    // Valithria Dreamwalker (Icecrown Citadel)
+  '1641': 'titan-storm',     // The Assembly of Iron (Ulduar)
+  '1644': 'emerald-wild',    // Freya (Ulduar)
+  '1645': 'scourge-frost',   // Hodir (Ulduar)
+  '1646': 'titan-storm',     // Thorim (Ulduar)
+  '1647': 'titan-storm',     // Mimiron (Ulduar)
+  '1648': 'void-cosmic',     // General Vezax (Ulduar)
+  '1718': 'arcane-kirin',    // Patrol Captain Gerdo (Court of Stars)
+  '1725': 'fel-legion',      // Krosus (The Nighthold)
+  '1729': 'fel-legion',      // Tichondrius (The Nighthold)
+  '1731': 'emerald-wild',    // High Botanist Tel'arn (The Nighthold)
+  '1984': 'dragonfire',      // Aggramar (Antorus)
+  '1985': 'fel-legion',      // Portal Keeper Hasabel (Antorus)
+  '1986': 'emerald-wild',    // Eonar the Life-Binder (Antorus)
+  '1987': 'fel-legion',      // Felhounds of Sargeras (Antorus)
+  '2408': 'blood-revendreth',// Hakkar the Soulflayer (De Other Side)
+  '2422': 'blood-revendreth',// Sun King's Salvation (Castle Nathria)
+  '2482': 'scourge-frost',   // Sennarth, the Cold Breath (Vault of the Incarnates)
+  '2491': 'scourge-frost',   // Kurog Grimtotem / Dathea (Vault of the Incarnates)
+  '2501': 'dragonfire',      // Warlord Sargha (Neltharus)
+  '2526': 'holy-light',      // Tyr, the Infinite Keeper (Dawn of the Infinite)
+  '2571': 'holy-light',      // Captain Dailcry (Priory of the Sacred Flame)
+  '2599': 'void-cosmic',     // Sikran, Captain of the Sureki (Nerub-ar Palace)
+  '2600': 'void-cosmic',     // Broodtwister Ovi'nax (Nerub-ar Palace)
+};
+
+// High-precision lore/elemental keyword rules (run BEFORE instance map; zero false-positive titles!).
 const KEYWORD_THEME_RULES = [
-  [/\b(lich king|arthas|kel'thuzad|sindragosa|saurfang|putricide|marrowgar|bolvar|darion|anub'arak|jailer|zovaal|death knight|frostmourne|kingsmourne|invincible|acherus|frozen throne|scourge|blight|plague|frost|winter)\b/i, 'scourge-frost'],
-  [/\b(illidan|gul'dan|archimonde|kil'jaeden|mannoroth|magtheridon|kazzak|sargeras|fel|doomwalker|warglaive|dark portal|demon|dreadlord|nathrezim|infernal|pit lord|eradar|eredar|satyr|tichondrius|varimathras|mal'ganis|hakkar)\b/i, 'fel-legion'],
-  [/\b(xal'atath|dimensius|n'zoth|yogg-saron|c'thun|g'huun|ansurek|void|shadow|old god|sha of|azshara|alleria|cho'gall|sinestra|faceless|qiraji|silithid|mantid|nerubian|sarkareth|twilight|abyss|chimaerus|salhadaar|averzian|kith'ix)\b/i, 'void-cosmic'],
-  [/\b(blackhand|garrosh|grommash|kargath|gruul|kormrok|iron|foundry|warlord|warchief|horde|rexxar|baine|gorehowl|doomhammer|orgrimmar)\b/i, 'iron-horde'],
-  [/\b(ragnaros|deathwing|onyxia|nefarian|alexstrasza|fyrakk|wrathion|sulfuras|felo'melorn|fyr'alath|magma|flame|inferno|ember|pyro|lava|ash|molten|smolder|cinder|phoenix|al'ar)\b/i, 'dragonfire'],
-  [/\b(anduin|uther|tirion|turalyon|velen|faerin|varian|genn|ashbringer|shalamayne|naaru|a'dal|vindicaar|xenedar|beledar|light|archon|kyrestia|paladin|crusader|scarlet|val'kyr|lothraxion)\b/i, 'holy-light'],
-  [/\b(jaina|khadgar|kalecgos|medivh|algalon|malygos|dalaran|atiesh|arcane|mage|archmage|spell|chrono|ley|mana|nexus|star|astral|celestial|tempest keep|exodar|genedar)\b/i, 'arcane-kirin'],
-  [/\b(malfurion|tyrande|ysera|cenarius|nordrassil|scythe of elune|emerald|dream|druid|keeper|ancient|grove|wild|thorn|briar|nature|rotmire|spore|moon|elune|ysondre)\b/i, 'emerald-wild'],
-  [/\b(denathrius|sylvanas|kael'thas|lor'themar|vol'jin|zul'jin|blood|sanguine|vampire|venthyr|crimson|revendreth|banshee|amani|gurubashi|zandalari|loa|hakkar|nalorakk|malacrass|mandokir)\b/i, 'blood-revendreth'],
-  [/\b(nozdormu|chromie|murozond|bronze|sand|desert|pyramid|pharaoh|sun|solar|rajh|anraphet|brann|magni|muradin|time-lost|infinite|hourglass)\b/i, 'bronze-sand'],
-  [/\b(gallywix|cookie|vancleef|ripsnarl|pirate|captain|admiral|goblin|g\.m\.o\.d|mimiron|foe reaper|mecha|tinker|boom|cannon|blast|chopper|shredder|freehold|hogger|murloc|helix|chrome king|undermine)\b/i, 'pirate-outlaw'],
-  [/\b(lei shen|raszageth|al'akir|thorim|hodir|freya|odyn|thunderfury|storm|lightning|thunder|tempest|wind|zephyr|titan|keeper|construct|sentinel|golem|watchman|nalak|azuregos)\b/i, 'titan-storm'],
+  [/\b(neptulon|lady vashj|ozumat|blackwater behemoth|sharas'dal|tidehunter|hydromancer|deepsea|undersea|abyssal maw)\b/i, 'abyssal-tide'],
+  [/\b(putricide|festergut|rotface|loatheb|heigan|grobbulus|patchwerk|margrave|stradama|primus|draka|maldraxxus|plaguefall|rotmire|blightbone|plaguebringer|apocalypse|plague|blight)\b/i, 'plague-blight'],
+  [/\b(chen stormstout|shaohao|yu'lon|xuen|niuzao|chi-ji|jade serpent|shado-pan|sheilun|fu zan)\b/i, 'jade-mist'],
+  [/\b(therazane|ebyssian|stonemother|earth-warder|basrikron|ozruk|slabhide|corborus|skarmorak|orta|kordac|stonecore|stonevault)\b/i, 'earthen-stone'],
+  [/\b(lich king|arthas|kel'thuzad|sindragosa|deathbringer saurfang|marrowgar|darion|anub'arak|jailer|zovaal|death knight|frostmourne|kingsmourne|invincible|acherus|frozen throne|scourge|frostwyrm|glacial|frostblood)\b/i, 'scourge-frost'],
+  [/\b(illidan|gul'dan|archimonde|kil'jaeden|mannoroth|magtheridon|kazzak|sargeras|felhound|felguard|fel lord|fel reaver|doomwalker|warglaive|dark portal|dreadlord|nathrezim|pit lord|eredar|tichondrius|varimathras|mal'ganis|kruul|brutallus)\b/i, 'fel-legion'],
+  [/\b(xal'atath|dimensius|n'zoth|yogg-saron|c'thun|g'huun|ansurek|voidwalker|voidlord|old god|sha of|alleria|cho'gall|sinestra|faceless|qiraji|silithid|mantid|nerubian|sarkareth|chimaerus|salhadaar|averzian|kith'ix|zekvir|voidspeaker|voidstone|voidweaver)\b/i, 'void-cosmic'],
+  [/\b(blackhand|garrosh|grommash|kargath|varok saurfang|durotan|kormrok|iron juggernaut|iron maidens|warchief|rexxar|baine|gorehowl|doomhammer|orgrimmar)\b/i, 'iron-horde'],
+  [/\b(ragnaros|deathwing|onyxia|nefarian|alexstrasza|fyrakk|wrathion|bolvar|aggramar|sulfuras|felo'melorn|fyr'alath|taeshalach|magmadar|flamewaker|pyromancer|inferno|molten|smolderon|ordos|phoenix|al'ar)\b/i, 'dragonfire'],
+  [/\b(anduin|uther|tirion|turalyon|velen|faerin|arator|liadrin|varian|ashbringer|shalamayne|naaru|a'dal|vindicaar|xenedar|beledar|sunwell|archon|kyrestia|paladin|crusader|scarlet|val'kyr|lothraxion|lightwarden|lightblossom)\b/i, 'holy-light'],
+  [/\b(jaina|khadgar|kalecgos|medivh|algalon|malygos|dalaran|atiesh|dragonwrath|aluneth|ebonchill|archmage|spellblade|star augur|astromancer|chronomatic|chrono-lord|chrono lord|leyweaver|exodar|genedar|tempest keep)\b/i, 'arcane-kirin'],
+  [/\b(malfurion|tyrande|ysera|cenarius|eonar|nordrassil|scythe of elune|g'hanir|emerald dream|archdruid|world tree|elune|ysondre|aurostor|oranomonos|ivus the forest)\b/i, 'emerald-wild'],
+  [/\b(denathrius|sylvanas|kael'thas|lor'themar|vol'jin|zul'jin|hakkar|remornia|blood-queen|lana'thel|sanguine|vampire|venthyr|revendreth|banshee|amani|gurubashi|zandalari|nalorakk|malacrass|mandokir|bloodlord|xavius)\b/i, 'blood-revendreth'],
+  [/\b(nozdormu|chromie|murozond|bronze dragon|tol'vir|anraphet|rajh|brann|time-lost|hourglass|chronikar)\b/i, 'bronze-sand'],
+  [/\b(gallywix|cookie|vancleef|ripsnarl|greenskin|gazlowe|underpin|gobfather|g\.m\.o\.d|foe reaper|hogger|helix|chrome king|undermine|dreadblades)\b/i, 'pirate-outlaw'],
+  [/\b(lei shen|raszageth|al'akir|thorim|odyn|golganneth|aman'thul|thunderfury|fist of ra-den|titanstrike|storm-eater|thunder king|nalak|strunraan|nithogg)\b/i, 'titan-storm'],
 ];
 
+// Zone & chamber-backdrop rules (run AFTER instance map, BEFORE broad rare keywords).
+const ZONE_THEME_RULES = [
+  [/undermine|demolition dome|freehold|mechagon|kezan|bilgewater/, 'pirate-outlaw'],
+  [/emerald dream|val'sharah|ardenweald|ashenvale|teldrassil|moonglade|feralas|un'goro/, 'emerald-wild'],
+  [/pandaria|jade forest|kun-lai|valley of the four winds|krasarang|dread wastes|timeless isle/, 'jade-mist'],
+  [/nazjatar|vashj'ir|kul tiras|boralus|stormsong|azsuna|broken shore|abyssal/, 'abyssal-tide'],
+  [/maldraxxus|plaguelands|plaguefall|brackenhide|underrot/, 'plague-blight'],
+  [/deepholm|khaz algar|isle of dorn|ringing deeps|highmountain|gorgrond/, 'earthen-stone'],
+  [/hallowfall|bastion|stormwind|elwynn|silvermoon|quel'danas/, 'holy-light'],
+  [/voidstorm|ny'alotha|nerub|azj-kahet|k'aresh|silithus/, 'void-cosmic'],
+  [/argus|dark portal|hellfire|shadowmoon|blasted lands|tanaan|mardum/, 'fel-legion'],
+  [/revendreth|zuldazar|nazmir|zul'aman|zul'gurub|ghostlands/, 'blood-revendreth'],
+  [/uldum|vol'dun|tanaris|caverns of time|zereth mortis|nagrand/, 'bronze-sand'],
+  [/northrend|icecrown|dragonblight|maw|torghast|drustvar/, 'scourge-frost'],
+  [/dragon isles|waking shores|zaralek|firelands|blackrock|searing gorge|burning steppes/, 'dragonfire'],
+  [/dalaran|suramar|karazhan|netherstorm|coldarra|azure span/, 'arcane-kirin'],
+  [/stormheim|storm peaks|ulduar|thaldraszus|ohn'ahran/, 'titan-storm'],
+];
+
+// Broad creature/elemental descriptor rules for Rares, Mounts, Pets & unmapped models
+// (ONLY checked after curated, overrides, instance, and zone so dungeon bosses are never hijacked).
+const BROAD_DESCRIPTOR_THEME_RULES = [
+  [/\b(frost|ice|icy|frozen|cold|winter|snow|hail|blizzard|avalanche|glacier|chill|rime)\b|frost|coldtusk|iceclaw|snowpaw/i, 'scourge-frost'],
+  [/\b(tide|wave|sea|ocean|naga|water|aqua|reef|shark|crab|kelp|beacher|deep|fin|mrrgrl|hydro|brine|tidal|kraken|hydra|leviathan)\b|tide|water|fin\b|beacher/i, 'abyssal-tide'],
+  [/\b(plague|blight|rot|fester|ooze|slime|venom|toxic|spore|decay|fungal|bile|pox|pus|sludge|muck|bog|swamp|ichor)\b|fester|rot|plague|blight|ooze|slime|venom/i, 'plague-blight'],
+  [/\b(flame|fire|pyro|magma|lava|ember|cinder|scorch|inferno|blaze|ash|char|molten|burn|volcanic|phoenix)\b|flame|fire|ember|lava|pyro|scorch|blaze/i, 'dragonfire'],
+  [/\b(void|shadow|twilight|abyss|dark|darkest|nightmare|corrupt|horror|fear|phantom|wraith|shade|gloom|dusk|eclipse|soul)\b|shadow|void|dark|nightmare|soul/i, 'void-cosmic'],
+  [/\b(fel|demon|doom|infernal|dread|vile|imp|succubus|satyr|warlock|legion|chaos|hell|fiend)\b|fel|doom|demon|infernal|dread/i, 'fel-legion'],
+  [/\b(arcane|arcana|mana|ley|spell|ether|astral|star|chrono|mage|runic|rune|sorcer|oracle|mystic|syphon|crystal|prism)\b|arcan|mana|spell|astral|star/i, 'arcane-kirin'],
+  [/\b(storm|thunder|lightning|wind|gale|tempest|sky|cloud|zephyr|volt|spark|titan|construct|sentinel)\b|storm|thunder|lightning|wind/i, 'titan-storm'],
+  [/\b(blood|crimson|sanguine|vampire|gore|scarlet|fang|flesh|red|ruby|butcher)\b|blood|crimson|gore|fang/i, 'blood-revendreth'],
+  [/\b(stone|rock|earth|crag|shale|granite|boulder|mountain|brick|gronn|magnaron|golem|obsidian|quarry|ironfist|steeltusk)\b|stone|rock|crag|brick|earth/i, 'earthen-stone'],
+  [/\b(bramble|thorn|moss|pine|bloom|forest|grove|leaf|treant|stag|wolf|bear|owl|hawk|meowl|pridelord|beast|wild|briar|wood|root|claw|beak|feather|wing|talon)\b|bramble|thorn|bloom|leaf|grove|beak|claw/i, 'emerald-wild'],
+  [/\b(sand|dune|desert|oasis|scarab|sun|solar|bronze|gold|golden|pyramid|amber|brass)\b|sand|dune|sun|gold/i, 'bronze-sand'],
+  [/\b(iron|steel|forge|hammer|anvil|siege|warbringer|warmaster|warlord|ogre|orc|axe|blade|crusher|breaker|smasher)\b|iron|steel|war/i, 'iron-horde'],
+  [/\b(pirate|captain|admiral|goblin|mech|bot|tron|gear|bomb|cannon|blast|boom|murloc|tinker|shredder|gnoll|kobold|chopper|bandit)\b|goblin|mech|bot|captain/i, 'pirate-outlaw'],
+  [/\b(light|holy|radiant|seraph|angel|sanctified|paladin|priest|dawn|blessed|pure)\b|light|holy|dawn/i, 'holy-light'],
+];
+
+// Non-generic lighting fallback (excludes 'gold' because gold is the default neutral 3D studio light).
 const LIGHTING_THEME_FALLBACK = {
   frost: 'scourge-frost',
   fel: 'fel-legion',
   void: 'void-cosmic',
   ember: 'dragonfire',
-  gold: 'holy-light',
   celestial: 'arcane-kirin',
+};
+
+const EXPANSION_THEME_FALLBACK = {
+  wrath: 'scourge-frost',
+  shadowlands: 'scourge-frost',
+  'burning-crusade': 'fel-legion',
+  legion: 'fel-legion',
+  warlords: 'iron-horde',
+  cataclysm: 'earthen-stone',
+  dragonflight: 'dragonfire',
+  midnight: 'void-cosmic',
+  'the-war-within': 'earthen-stone',
+  mists: 'jade-mist',
+  'mists-of-pandaria': 'jade-mist',
+  'battle-for-azeroth': 'abyssal-tide',
+  classic: 'bronze-sand',
 };
 
 const CATEGORY_DEFAULT_TAGLINES = {
@@ -362,12 +666,26 @@ const CATEGORY_DEFAULT_TAGLINES = {
     'FORGED IN BATTLE',
     'ICON OF WARCRAFT',
   ],
+  raid: [
+    'PREPARE FOR A WIPE.',
+    'YOUR RAID ENDS HERE.',
+    'ENOUGH TALK. ROLL INITIATIVE.',
+    'BRING MORE HEALERS.',
+    'CHECK YOUR COOLDOWNS.',
+  ],
   'raid-boss': [
     'PREPARE FOR A WIPE.',
     'YOUR RAID ENDS HERE.',
     'ENOUGH TALK. ROLL INITIATIVE.',
     'BRING MORE HEALERS.',
     'CHECK YOUR COOLDOWNS.',
+  ],
+  dungeon: [
+    'DON\'T STAND IN THE FIRE.',
+    'THE BOSS FIGHT HAS LANDED.',
+    'LOOT PINATA WITH TEETH.',
+    'WATCH THE FLOOR.',
+    'TANK AND SPANK? THINK AGAIN.',
   ],
   'dungeon-boss': [
     'DON\'T STAND IN THE FIRE.',
@@ -386,10 +704,25 @@ const CATEGORY_DEFAULT_TAGLINES = {
     'DROP RATE: WISHFUL THINKING.',
     'FORGED FOR LEGENDS.',
   ],
+  artifact: [
+    'ARTIFACT OF THE BROKEN ISLES.',
+    'CLASS HALL LEGEND.',
+    'AP POWER OVERWHELMING.',
+  ],
   mount: [
     'RIDE LIKE A LEGEND.',
     '1% DROP. 100% FLEX.',
     'SADDLE UP, CHAMPION.',
+  ],
+  pet: [
+    'TINY TERROR. MAXIMUM CHARM.',
+    'BATTLE PET CHAMPION.',
+    'POCKET-SIZED LEGEND.',
+  ],
+  rare: [
+    'SILVER DRAGON SPOTTED.',
+    'CAMP TIMER: WORTH IT.',
+    'RARE SPAWN ALERT.',
   ],
   starship: [
     'ORBITAL SUPREMACY.',
@@ -413,34 +746,231 @@ function hashString(str) {
   return h >>> 0;
 }
 
-export function resolveSplashThemeId(item = {}, resolved = null, curated = null) {
-  if (curated?.theme && SPLASH_THEMES[curated.theme]) return curated.theme;
-  const name = String(resolved?.name || item?.name || '');
-  const instance = String(resolved?.instanceId || item?.instanceId || '').toLowerCase();
-  const slug = String(item?.slug || resolved?.slug || '').toLowerCase();
-  const haystack = `${name} ${slug}`;
-
-  for (const [re, themeId] of KEYWORD_THEME_RULES) {
-    if (re.test(haystack)) return themeId;
+export function resolveSplashThemeMeta(item = {}, resolved = null, curated = null, { displayNameOverride = '' } = {}) {
+  const merged = {
+    ...(item || {}),
+    ...(resolved || {}),
+    slug: item?.slug || resolved?.slug || undefined,
+    bossId: item?.bossId ?? resolved?.bossId ?? resolved?.id ?? undefined,
+  };
+  const resolvedCurated = curated || getCuratedSplash(merged);
+  if (resolvedCurated?.theme && SPLASH_THEMES[resolvedCurated.theme]) {
+    return { themeId: resolvedCurated.theme, source: 'curated', confidence: 'exact' };
   }
+
+  const slug = String(item?.slug || resolved?.slug || item?.param || '').toLowerCase();
+  const bossIdStr = merged.bossId != null ? String(merged.bossId) : '';
+  const name = String(displayNameOverride || resolved?.name || item?.name || '');
+  const subtitle = String(resolved?.subtitle || item?.subtitle || '');
+  const zone = String(resolved?.zone || item?.zone || item?.instanceName || '');
+  const backdrop = String(resolved?.backdrop || item?.backdrop || '');
+  const instance = String(resolved?.instanceId || item?.instanceId || '').toLowerCase();
+  const category = String(item?.category || resolved?.category || '').toLowerCase();
+
+  // 1. Explicit World Boss & Boss-ID Overrides (100% lore-exact)
+  if (slug && WORLD_BOSS_THEME_MAP[slug]) {
+    return { themeId: WORLD_BOSS_THEME_MAP[slug], source: 'override', confidence: 'exact' };
+  }
+  if (bossIdStr && BOSS_THEME_OVERRIDES[bossIdStr]) {
+    return { themeId: BOSS_THEME_OVERRIDES[bossIdStr], source: 'override', confidence: 'exact' };
+  }
+
+  // 2. Legion Artifact Class+Spec Rules
+  if (category === 'artifact' || slug.startsWith('artifact-') || /artifact/i.test(subtitle)) {
+    const artText = `${subtitle} ${name} ${slug}`;
+    for (const [re, themeId] of ARTIFACT_SPEC_THEME_RULES) {
+      if (re.test(artText)) {
+        return { themeId, source: 'override', confidence: 'exact' };
+      }
+    }
+  }
+
+  // 3. High-Precision Lore / Elemental Keyword Rules
+  const haystack = `${name} ${slug}`;
+  for (const [re, themeId] of KEYWORD_THEME_RULES) {
+    if (re.test(haystack)) {
+      return { themeId, source: 'keyword', confidence: 'high' };
+    }
+  }
+
+  // 4. Complete 206-Instance Raid & Dungeon Map
   if (instance) {
     for (const [re, themeId] of INSTANCE_THEME_MAP) {
-      if (re.test(instance)) return themeId;
+      if (re.test(instance)) {
+        return { themeId, source: 'instance', confidence: 'high' };
+      }
     }
+  }
+
+  // 5. Zone & Backdrop Map (World Bosses, Shards, Showcase locations)
+  const zoneHaystack = `${zone} ${backdrop}`.toLowerCase();
+  if (zoneHaystack.trim()) {
+    for (const [re, themeId] of ZONE_THEME_RULES) {
+      if (re.test(zoneHaystack)) {
+        return { themeId, source: 'zone', confidence: 'medium' };
+      }
+    }
+  }
+
+  // 6. Broad Creature / Elemental Descriptor Rules (Rares, Mounts, Pets without instance/zone)
+  const broadHaystack = `${name} ${subtitle}`;
+  for (const [re, themeId] of BROAD_DESCRIPTOR_THEME_RULES) {
+    if (re.test(broadHaystack)) {
+      return { themeId, source: 'rare-keyword', confidence: 'medium' };
+    }
+  }
+
+  // 7. Expansion & Non-Generic Lighting Fallback (eligible for live 3D pixel-color refinement!)
+  const exp = String(resolved?.expansion || item?.expansion || '').toLowerCase();
+  if (EXPANSION_THEME_FALLBACK[exp]) {
+    return { themeId: EXPANSION_THEME_FALLBACK[exp], source: 'expansion', confidence: 'fallback' };
   }
   const lightKey = String(resolved?.lighting || item?.lighting || '').toLowerCase();
   if (LIGHTING_THEME_FALLBACK[lightKey]) {
-    return LIGHTING_THEME_FALLBACK[lightKey];
+    return { themeId: LIGHTING_THEME_FALLBACK[lightKey], source: 'lighting', confidence: 'fallback' };
   }
-  const exp = String(resolved?.expansion || item?.expansion || '').toLowerCase();
-  if (exp === 'wrath' || exp === 'shadowlands') return 'scourge-frost';
-  if (exp === 'burning-crusade' || exp === 'legion') return 'fel-legion';
-  if (exp === 'warlords') return 'iron-horde';
-  if (exp === 'cataclysm' || exp === 'dragonflight') return 'dragonfire';
-  if (exp === 'midnight' || exp === 'the-war-within') return 'void-cosmic';
-  if (exp === 'mists') return 'emerald-wild';
-  if (exp === 'battle-for-azeroth') return 'pirate-outlaw';
-  return 'holy-light';
+  return { themeId: 'earthen-stone', source: 'default', confidence: 'fallback' };
+}
+
+export function resolveSplashThemeId(item = {}, resolved = null, curated = null, opts = {}) {
+  return resolveSplashThemeMeta(item, resolved, curated, opts).themeId;
+}
+
+/**
+ * Maps an RGB color (0..255) sampled from a 3D model to the closest harmonizing Borderlands splash theme.
+ */
+export function inferSplashThemeFromRgb(r, g, b) {
+  const rn = Math.max(0, Math.min(255, Number(r) || 0)) / 255;
+  const gn = Math.max(0, Math.min(255, Number(g) || 0)) / 255;
+  const bn = Math.max(0, Math.min(255, Number(b) || 0)) / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const d = max - min;
+  const l = (max + min) * 0.5;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+
+  // Low-saturation neutral stone / iron / bone / dark slate
+  if (s < 0.14 || d < 0.06) {
+    if (l > 0.72) return 'scourge-frost';
+    return 'earthen-stone';
+  }
+
+  let h = 0;
+  if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+  else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+  else h = ((rn - gn) / d + 4) * 60;
+
+  // Hue buckets aligned with Warcraft elemental/faction color language
+  if (h < 14 || h >= 332) {
+    return l < 0.36 ? 'blood-revendreth' : 'dragonfire';
+  }
+  if (h < 34) {
+    return l < 0.42 ? 'iron-horde' : 'dragonfire';
+  }
+  if (h < 56) {
+    return l > 0.58 ? 'holy-light' : 'bronze-sand';
+  }
+  if (h < 84) {
+    return 'plague-blight';
+  }
+  if (h < 138) {
+    return s > 0.58 && l > 0.42 ? 'fel-legion' : 'emerald-wild';
+  }
+  if (h < 174) {
+    return l < 0.44 ? 'jade-mist' : 'emerald-wild';
+  }
+  if (h < 206) {
+    return l > 0.54 ? 'scourge-frost' : 'abyssal-tide';
+  }
+  if (h < 238) {
+    return l > 0.50 ? 'titan-storm' : 'arcane-kirin';
+  }
+  if (h < 268) {
+    return 'arcane-kirin';
+  }
+  if (h < 332) {
+    return l < 0.38 && h > 305 ? 'blood-revendreth' : 'void-cosmic';
+  }
+  return 'earthen-stone';
+}
+
+/**
+ * Samples the live transparent WebGL 3D canvas (strictly non-transparent model pixels)
+ * to infer the best-matching Borderlands splash theme for obscure/fallback models.
+ * Returns a themeId from SPLASH_THEMES or null if sampling is unavailable.
+ */
+export function inferSplashThemeFromPixels(webglCanvas, bounds = null) {
+  if (!webglCanvas || typeof document === 'undefined') return null;
+  const srcW = webglCanvas.width || 0;
+  const srcH = webglCanvas.height || 0;
+  if (srcW < 8 || srcH < 8) return null;
+
+  try {
+    const sampleW = 64;
+    const sampleH = 64;
+    const off = document.createElement('canvas');
+    off.width = sampleW;
+    off.height = sampleH;
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    if (!octx) return null;
+
+    const minX = bounds && typeof bounds.minX === 'number' ? Math.max(0, Math.min(0.95, bounds.minX)) : 0;
+    const maxX = bounds && typeof bounds.maxX === 'number' ? Math.max(minX + 0.05, Math.min(1, bounds.maxX)) : 1;
+    const minY = bounds && typeof bounds.minY === 'number' ? Math.max(0, Math.min(0.95, bounds.minY)) : 0;
+    const maxY = bounds && typeof bounds.maxY === 'number' ? Math.max(minY + 0.05, Math.min(1, bounds.maxY)) : 1;
+
+    octx.clearRect(0, 0, sampleW, sampleH);
+    octx.drawImage(
+      webglCanvas,
+      Math.floor(minX * srcW),
+      Math.floor(minY * srcH),
+      Math.max(1, Math.ceil((maxX - minX) * srcW)),
+      Math.max(1, Math.ceil((maxY - minY) * srcH)),
+      0,
+      0,
+      sampleW,
+      sampleH,
+    );
+
+    const { data } = octx.getImageData(0, 0, sampleW, sampleH);
+    const votes = Object.create(null);
+    let totalWeight = 0;
+    let vividWeight = 0;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a < 180) continue;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      // Skip pure black ink outlines & blown-out white specular glints
+      if (max < 24 || min > 246) continue;
+      const sat = max > 0 ? (max - min) / max : 0;
+      const themeId = inferSplashThemeFromRgb(r, g, b);
+      // Strongly weight vivid chromatic armor/glow accents over neutral grey/brown base pixels
+      const weight = sat >= 0.22 ? (0.4 + sat * sat * 5.0) : 0.14;
+      votes[themeId] = (votes[themeId] || 0) + weight;
+      totalWeight += weight;
+      if (sat >= 0.22) vividWeight += weight;
+    }
+
+    if (totalWeight < 4) return null;
+    // If model has clear chromatic color accents, ignore neutral earthen-stone unless it dominates overwhelmingly
+    let bestTheme = null;
+    let bestScore = -1;
+    for (const [tid, score] of Object.entries(votes)) {
+      const adjusted = (tid === 'earthen-stone' && vividWeight > totalWeight * 0.35) ? score * 0.35 : score;
+      if (adjusted > bestScore) {
+        bestScore = adjusted;
+        bestTheme = tid;
+      }
+    }
+    return bestTheme && SPLASH_THEMES[bestTheme] ? bestTheme : null;
+  } catch {
+    return null;
+  }
 }
 
 export function resolveSplashFontId(item = {}, resolved = null, theme = null, curated = null) {
@@ -449,11 +979,12 @@ export function resolveSplashFontId(item = {}, resolved = null, theme = null, cu
   const name = String(resolved?.name || item?.name || '');
   if (cat === 'starship') return 'tech';
   if (cat === 'monument') return 'cinzel';
-  if (cat === 'weapon') {
-    if (/frostmourne|kingsmourne|xal'atath|corrupted/i.test(name)) return 'metal';
-    if (/gorehowl|doomhammer|sulfuras|warglaive/i.test(name)) return 'anton';
+  if (cat === 'weapon' || cat === 'artifact') {
+    if (/frostmourne|kingsmourne|xal'atath|corrupted|apocalypse|maw of the damned|ulthalesh/i.test(name)) return 'metal';
+    if (/gorehowl|doomhammer|sulfuras|warglaive|strom'kar|warswords/i.test(name)) return 'anton';
     return 'cinzel';
   }
+  if (cat === 'pet') return 'bangers';
   if (/\b(captain|admiral|pirate|gallywix|cookie|hogger|murloc|goblin|vancleef|helix|chrome king|boom)\b/i.test(name)) {
     return 'bangers';
   }
@@ -513,7 +1044,7 @@ export function inferAutoFraming(entry = {}) {
   // camera at -yaw (left of model) turns character to face RIGHT toward title.
   const yawSign = side === 'right' ? 1 : -1;
 
-  if (cat === 'weapon') {
+  if (cat === 'weapon' || cat === 'artifact') {
     return {
       focus: 'full-action',
       side,
@@ -686,7 +1217,8 @@ export function resolveSplashPresentation(item = {}, resolved = null, {
     category: item?.category || resolved?.category || '',
   };
   const curated = getCuratedSplash(mergedEntry);
-  const themeId = resolveSplashThemeId(item, resolved, curated);
+  const themeMeta = resolveSplashThemeMeta(item, resolved, curated, { displayNameOverride });
+  const themeId = themeMeta.themeId;
   const theme = SPLASH_THEMES[themeId] || SPLASH_THEMES['holy-light'];
   const fontId = resolveSplashFontId(item, resolved, theme, curated);
   const font = SPLASH_FONTS[fontId] || SPLASH_FONTS.anton;
@@ -740,6 +1272,8 @@ export function resolveSplashPresentation(item = {}, resolved = null, {
   return {
     themeId,
     theme,
+    themeSource: themeMeta.source,
+    themeConfidence: themeMeta.confidence,
     fontId,
     font,
     framing,
@@ -751,6 +1285,21 @@ export function resolveSplashPresentation(item = {}, resolved = null, {
     stamp,
     lenBucket,
     tiltDeg,
+  };
+}
+
+/**
+ * Returns a new splash presentation with its color theme swapped (e.g., after live 3D pixel sampling
+ * refines a fallback-classified rare mob or mount), keeping framing, typography, and copy intact.
+ */
+export function withSplashThemeOverride(pres, nextThemeId, source = 'pixel-sample') {
+  if (!pres || !nextThemeId || !SPLASH_THEMES[nextThemeId] || pres.themeId === nextThemeId) return pres;
+  return {
+    ...pres,
+    themeId: nextThemeId,
+    theme: SPLASH_THEMES[nextThemeId],
+    themeSource: source,
+    themeConfidence: 'high',
   };
 }
 
@@ -1092,6 +1641,75 @@ function drawThemeArchitecturalMotif(ctx, width, height, theme, subjCx, subjCy, 
       ctx.restore();
     }
     ctx.restore();
+  } else if (motif === 'tidal-waves') {
+    // Sweeping hand-inked abyssal ocean swells & crashing wave crests
+    ctx.save();
+    for (let i = 0; i < 8; i++) {
+      const yBase = height * (0.14 + i * 0.11);
+      ctx.strokeStyle = i % 2 === 0 ? `${theme.primaryHi}28` : `${theme.ink}42`;
+      ctx.lineWidth = Math.max(2, (5 + rng() * 14) * s);
+      ctx.beginPath();
+      ctx.moveTo(-40 * s, yBase);
+      ctx.bezierCurveTo(
+        width * 0.28, yBase - (55 + rng() * 60) * s,
+        width * 0.62, yBase + (45 + rng() * 65) * s,
+        width + 40 * s, yBase - (20 + rng() * 35) * s,
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (motif === 'plague-ooze') {
+    // Necrotic Maldraxxus cauldron rings & dripping venom cracks
+    ctx.save();
+    for (let i = 0; i < 12; i++) {
+      const bx = rng() * width;
+      const by = height * (0.12 + rng() * 0.76);
+      const br = (28 + rng() * 88) * s;
+      ctx.strokeStyle = i % 3 === 0 ? `${theme.accent}34` : `${theme.primaryHi}26`;
+      ctx.lineWidth = Math.max(1.5, (2.5 + rng() * 4.5) * s);
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (motif === 'mist-scroll') {
+    // Imperial Pandaria ink-wash cloud ribbons & sweeping calligraphic arcs
+    ctx.save();
+    for (let i = 0; i < 10; i++) {
+      const y0 = height * (0.12 + rng() * 0.76);
+      ctx.strokeStyle = i % 3 === 0 ? `${theme.secondary}2c` : `${theme.primaryHi}24`;
+      ctx.lineWidth = Math.max(2, (8 + rng() * 20) * s);
+      ctx.beginPath();
+      ctx.moveTo(-40 * s, y0);
+      ctx.bezierCurveTo(
+        width * 0.32, y0 + (rng() - 0.5) * 260 * s,
+        width * 0.68, y0 + (rng() - 0.5) * 260 * s,
+        width + 40 * s, y0 + (rng() - 0.5) * 140 * s,
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (motif === 'stone-fracture') {
+    // Shattered basalt fault lines & angular geode crystal facets
+    ctx.save();
+    for (let i = 0; i < 14; i++) {
+      let fx = rng() * width;
+      let fy = rng() * height;
+      const ang = (rng() - 0.5) * Math.PI;
+      ctx.strokeStyle = i % 3 === 0 ? `${theme.secondary}3c` : `${theme.ink}62`;
+      ctx.lineWidth = Math.max(1.5, (2.2 + rng() * 4.5) * s);
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      for (let seg = 0; seg < 4; seg++) {
+        const step = (70 + rng() * 130) * s;
+        const j = (rng() - 0.5) * 0.85;
+        fx += Math.cos(ang + j) * step;
+        fy += Math.sin(ang + j) * step;
+        ctx.lineTo(fx, fy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   } else if (motif === 'sunburst' || motif === 'gothic-crest') {
     // Stained-glass / cathedral angular shard beams
     ctx.save();
@@ -1352,13 +1970,24 @@ export function drawSplashBackdrop(ctx, width, height, pres) {
     ctx,
     subjCx,
     subjCy,
-    height * 0.36,
+    height * 0.35,
     theme.splatter1,
     theme.splatter2,
     theme.ink,
     s,
     rng,
   );
+
+  // 6b. Subtle comic figure-ground ink depth right behind the subject core so bright glowing
+  // models (green fel glaives, red dragons, icy armor) pop cleanly off the vibrant splatter!
+  ctx.save();
+  const sepGrad = ctx.createRadialGradient(subjCx, subjCy, 10 * s, subjCx, subjCy, height * 0.31);
+  sepGrad.addColorStop(0, `${theme.ink}42`);
+  sepGrad.addColorStop(0.55, `${theme.ink}1c`);
+  sepGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sepGrad;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
 
   // 7. Edge-weighted Ben-Day comic halftone (richer in corners/shadows, clean in focal center)
   ctx.save();
@@ -1522,7 +2151,7 @@ export function fitSplashBannerToLane(stageEl, bannerEl, {
     return;
   }
 
-  const marginPx = Math.max(18, Math.min(56, stageW * 0.032));
+  const marginPx = Math.max(24, Math.min(56, stageW * 0.036));
   const marginFrac = marginPx / stageW;
   let clearFrac = 0.41;
 
@@ -1535,15 +2164,17 @@ export function fitSplashBannerToLane(stageEl, bannerEl, {
   const lanePx = Math.max(180, Math.floor(stageW * clearFrac));
   bannerEl.style.setProperty('--splash-lane-px', `${lanePx}px`);
 
-  // Shrink unbreakable single words (e.g. RAZORSCALE, FROSTMOURNE) cleanly to fit inside lanePx
+  // Shrink unbreakable single words (e.g. RAZORSCALE, FROSTMOURNE) cleanly to fit inside lanePx without mid-word breaks
   if (nameEl && typeof window !== 'undefined' && window.getComputedStyle) {
     nameEl.style.fontSize = '';
-    const safeW = Math.max(120, lanePx - 16);
-    for (let pass = 0; pass < 2; pass++) {
+    nameEl.style.overflowWrap = 'normal';
+    nameEl.style.wordBreak = 'normal';
+    const safeW = Math.max(120, lanePx - 14);
+    for (let pass = 0; pass < 3; pass++) {
       const naturalW = nameEl.scrollWidth;
       if (naturalW <= safeW) break;
       const curPx = parseFloat(window.getComputedStyle(nameEl).fontSize) || 48;
-      const ratio = (safeW / naturalW) * 0.95;
+      const ratio = (safeW / naturalW) * 0.96;
       const nextPx = Math.max(22, Math.floor(curPx * ratio));
       if (nextPx >= curPx) break;
       nameEl.style.fontSize = `${nextPx}px`;
@@ -1804,33 +2435,57 @@ export function renderSplashPosterDataURL(webglCanvas, pres, {
     });
   }
 
-  // Punchy BIG Contrasting Borderlands Tagline (no corporate UI box — pure heavy-stroked 3D comic pop!)
-  let tagSize = 62 * s;
-  ctx.font = `italic 900 ${Math.round(tagSize)}px 'Barlow Condensed', 'DM Sans', sans-serif`;
-  while (ctx.measureText(tagline).width > maxTextW * 1.02 && tagSize > 24 * s) {
+  // Punchy BIG Contrasting Borderlands Tagline (wraps cleanly inside unobstructed maxTextW!)
+  let tagSize = 58 * s;
+  const tagWords = String(tagline || '').split(/\s+/).filter(Boolean);
+  const wrapTagLines = (sz) => {
+    ctx.font = `italic 900 ${Math.round(sz)}px 'Barlow Condensed', 'DM Sans', sans-serif`;
+    const tLines = [];
+    let cur = '';
+    for (const w of tagWords) {
+      const test = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(test).width > maxTextW && cur) {
+        tLines.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) tLines.push(cur);
+    const widest = tLines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+    return { lines: tLines, widest };
+  };
+  let tagWrapped = wrapTagLines(tagSize);
+  while ((tagWrapped.widest > maxTextW || tagWrapped.lines.length > 2) && tagSize > 26 * s) {
     tagSize *= 0.9;
-    ctx.font = `italic 900 ${Math.round(tagSize)}px 'Barlow Condensed', 'DM Sans', sans-serif`;
+    tagWrapped = wrapTagLines(tagSize);
   }
-  const tagY = startY + (lines.length - 1) * lineH + Math.round(72 * s);
+  const tagLineH = Math.round(tagSize * 1.06);
+  const tagStartY = startY + (lines.length - 1) * lineH + Math.round(tagSize * 1.16);
   const tagSteps = Math.max(3, Math.round(8 * s));
-  ctx.fillStyle = theme.ink;
-  for (let d = tagSteps; d >= 1; d--) {
-    ctx.fillText(tagline, d * extrudeDirX * 0.7, tagY + d);
-  }
-  ctx.strokeStyle = theme.ink;
-  ctx.lineWidth = Math.max(3, 11 * s);
-  ctx.lineJoin = 'round';
-  ctx.strokeText(tagline, 0, tagY);
-  ctx.fillStyle = theme.taglineInk;
-  ctx.fillText(tagline, 0, tagY);
+  ctx.font = `italic 900 ${Math.round(tagSize)}px 'Barlow Condensed', 'DM Sans', sans-serif`;
+  tagWrapped.lines.forEach((tLine, idx) => {
+    const ty = tagStartY + idx * tagLineH;
+    ctx.fillStyle = theme.ink;
+    for (let d = tagSteps; d >= 1; d--) {
+      ctx.fillText(tLine, d * extrudeDirX * 0.7, ty + d);
+    }
+    ctx.strokeStyle = theme.ink;
+    ctx.lineWidth = Math.max(3, 11 * s);
+    ctx.lineJoin = 'round';
+    ctx.strokeText(tLine, 0, ty);
+    ctx.fillStyle = theme.taglineInk;
+    ctx.fillText(tLine, 0, ty);
+  });
 
   if (stamp) {
+    const stampY = tagStartY + (tagWrapped.lines.length - 1) * tagLineH + Math.round(42 * s);
     ctx.font = `800 ${Math.round(24 * s)}px 'Barlow Condensed', 'DM Sans', sans-serif`;
     ctx.strokeStyle = theme.ink;
     ctx.lineWidth = Math.max(2, 6 * s);
-    ctx.strokeText(stamp.toUpperCase(), 0, tagY + Math.round(42 * s));
+    ctx.strokeText(stamp.toUpperCase(), 0, stampY);
     ctx.fillStyle = '#f5f0ff';
-    ctx.fillText(stamp.toUpperCase(), 0, tagY + Math.round(42 * s));
+    ctx.fillText(stamp.toUpperCase(), 0, stampY);
   }
   ctx.restore();
 

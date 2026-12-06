@@ -5,8 +5,9 @@ import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
 import {
   handleModelOgImageRequest,
+  MODEL_DOSSIER_MANIFEST,
   MODEL_OG_IMAGE_RE,
-  resolveModelsAliasRedirect,
+  resolveModelPageRoute,
   resolveModelsPageRequestMeta,
   rewriteModelsPageOgHtml,
 } from './server/model-og.js';
@@ -23,13 +24,14 @@ import { renderMerchandisePage } from './scripts/merchandise-page.js';
 import { renderModelsEmbedDocsPage } from './scripts/models-embed-docs-page.js';
 import { renderModelsEmbedPage } from './scripts/models-embed-page.js';
 import { renderModelsPage } from './scripts/models-page.js';
+import { renderPlayPage } from './scripts/play-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import {
   addonPath, communityPath, galleryPath, libraryPath, merchandisePath,
-  modelsEmbedDocsPath, modelsEmbedPath, modelsPath,
+  modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath,
   storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
   toursPath, videosPath,
 } from './src/library-paths.js';
@@ -168,15 +170,41 @@ async function handleRequest(request, response) {
     response.writeHead(result.status, result.headers).end(result.body);
     return;
   }
+  if (path === MODEL_DOSSIER_MANIFEST) {
+    try {
+      const json = await readFile(new URL('src/models-dossier.json', root), 'utf8');
+      response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }).end(json);
+    } catch {
+      response.writeHead(404).end('{}');
+    }
+    return;
+  }
   if (MODEL_OG_IMAGE_RE.test(path)) {
     const ogRes = await handleModelOgImageRequest(new Request(url.href, { method: request.method || 'GET' }));
     const body = request.method === 'HEAD' ? undefined : Buffer.from(await ogRes.arrayBuffer());
     response.writeHead(ogRes.status, Object.fromEntries(ogRes.headers)).end(body);
     return;
   }
-  const modelAlias = resolveModelsAliasRedirect(url);
-  if (modelAlias) {
-    response.writeHead(301, { Location: modelAlias.location }).end();
+  const modelRoute = resolveModelPageRoute(url);
+  if (modelRoute) {
+    if (modelRoute.action === 'redirect') {
+      response.writeHead(301, { Location: modelRoute.location }).end();
+      return;
+    }
+    const originForModel = process.env.SITE_ORIGIN || localOrigin;
+    const baseHtml = renderModelsPage(originForModel, modelRoute.locale);
+    let dossier = null;
+    try {
+      const allDossiers = JSON.parse(await readFile(new URL('src/models-dossier.json', root), 'utf8'));
+      dossier = allDossiers[modelRoute.meta.canonicalSlug] || null;
+    } catch {}
+    const rewritten = rewriteModelsPageOgHtml(baseHtml, modelRoute.meta, {
+      pathname: modelRoute.canonicalPath,
+      origin: originForModel,
+      locale: modelRoute.locale,
+      dossier,
+    });
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(rewritten);
     return;
   }
 
@@ -233,6 +261,8 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderCommunityPage(origin, locale));
     } else if (basePath === addonPath || basePath === addonPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderAddonPage(origin, locale));
+    } else if (basePath === playPath || basePath === playPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPlayPage(origin, locale));
     } else if (cover) {
       const edition = booksById.get(cover[1]);
       const variants = downloadableCover(edition) && await localCoverVariants(edition);

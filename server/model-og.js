@@ -2,6 +2,7 @@ import {
   OG_ALIASES,
   OG_BACKDROPS,
   OG_BOSSES,
+  OG_CANONICAL_OVERRIDES,
   OG_CATEGORIES,
   OG_EXPANSIONS,
   OG_INSTANCES,
@@ -11,11 +12,15 @@ import {
 
 export const CANONICAL_ORIGIN = 'https://wowcosmos.com';
 export const MODEL_OG_CDN_BASE = 'https://models.wowcosmos.com/og';
+export const MODEL_CDN_BASE = 'https://models.wowcosmos.com';
+export const MODEL_DOSSIER_MANIFEST = '/models-dossier.json';
 export const MODEL_OG_IMAGE_RE = /^\/og\/model\/([a-z0-9-]+)\.(jpg|jpeg|png|svg)$/i;
 export const MODELS_PAGE_RE = /^(\/(?:fr|es|de|it))?\/models(?:\/(?:index\.html)?)?$/;
-export const MODELS_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/models\/([a-z0-9-]+)\/?$/i;
+export const MODELS_SLUG_RE = /^(\/(?:fr|es|de|it))?\/models\/([a-z0-9-]+)(\/?)$/i;
+export const MODELS_ALIAS_RE = MODELS_SLUG_RE;
 
-const RESERVED_MODEL_SUBPATHS = new Set(['embed', 'embed-docs', 'index.html']);
+const RESERVED_MODEL_SUBPATHS = new Set(['embed', 'embed-docs', 'index', 'index.html']);
+const SUPPORTED_LOCALES = ['en', 'fr', 'es', 'de', 'it'];
 
 const CATEGORY_LABELS = {
   raid: 'Raid Boss',
@@ -27,6 +32,13 @@ const CATEGORY_LABELS = {
   starship: 'Warcraft Starship',
   monument: 'Warcraft Monument',
 };
+
+// Build reverse lookup: clean boss slug -> numeric bossId string
+const OG_SLUG_TO_BOSS = new Map();
+for (const [bossId, tuple] of Object.entries(OG_BOSSES)) {
+  const slug = tuple[5];
+  if (slug) OG_SLUG_TO_BOSS.set(slug, bossId);
+}
 
 export function categoryDisplayLabel(category) {
   return CATEGORY_LABELS[category] || '3D Model';
@@ -41,7 +53,28 @@ export function escapeHtmlAttr(value) {
     .replace(/>/g, '&gt;');
 }
 
-function buildMetaRecord({ id, kind, name, category, expansion, instance, backdropTuple, parentName = '' }) {
+function trimMetaText(text, maxLen = 158) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen - 1);
+  const idx = cut.lastIndexOf(' ');
+  return `${(idx > 60 ? cut.slice(0, idx) : cut).replace(/[,;:\s]+$/, '')}...`;
+}
+
+function buildMetaRecord({
+  id,
+  canonicalSlug,
+  param,
+  ogId,
+  parentOgId = '',
+  kind,
+  name,
+  category,
+  expansion,
+  instance,
+  backdropTuple,
+  parentName = '',
+}) {
   const [backdropId, accentHex, bgHex] = backdropTuple || ['azeroth-sanctuary', '#efc98e', '#13111c'];
   const categoryLabel = categoryDisplayLabel(category);
   const subtitleParts = [];
@@ -52,6 +85,10 @@ function buildMetaRecord({ id, kind, name, category, expansion, instance, backdr
 
   return {
     id,
+    canonicalSlug: canonicalSlug || id,
+    param: param || id,
+    ogId: ogId || id,
+    parentOgId: parentOgId || ogId || id,
     kind,
     name,
     subtitle: subtitleParts.join(' · '),
@@ -66,8 +103,8 @@ function buildMetaRecord({ id, kind, name, category, expansion, instance, backdr
 }
 
 /**
- * Resolve any model identifier (boss-1636, 1636, boss-154-1, arthas-lich-king,
- * lich-king, vindicaar, dalaran, etc.) into normalized OG metadata.
+ * Resolve any model identifier (boss-1636, 1636, the-lich-king, boss-154-1,
+ * arthas-lich-king, lich-king, vindicaar, dalaran, etc.) into normalized OG & SEO metadata.
  * Returns null if the identifier does not exist in the catalog.
  */
 export function resolveModelOgMeta(rawId, variant = 0) {
@@ -82,8 +119,14 @@ export function resolveModelOgMeta(rawId, variant = 0) {
   if (Object.hasOwn(OG_SHOWCASE, aliased)) {
     const tuple = OG_SHOWCASE[aliased];
     const [name, catIdx, expIdx, bdIdx, instIdx = 0] = tuple;
+    const canonicalSlug = (OG_CANONICAL_OVERRIDES && Object.hasOwn(OG_CANONICAL_OVERRIDES, aliased))
+      ? OG_CANONICAL_OVERRIDES[aliased]
+      : aliased;
     return buildMetaRecord({
       id: aliased,
+      canonicalSlug,
+      param: aliased,
+      ogId: aliased,
       kind: 'showcase',
       name,
       category: OG_CATEGORIES[catIdx] || 'hero',
@@ -93,7 +136,48 @@ export function resolveModelOgMeta(rawId, variant = 0) {
     });
   }
 
-  // 2. Check boss IDs: boss-1636, 1636, boss-154-1, 154-1, or boss-154 + variant=1
+  // 2. Check clean canonical boss slugs (e.g. 'the-lich-king', 'ragnaros-firelands', 'cthun')
+  if (OG_SLUG_TO_BOSS.has(cleaned)) {
+    const bossNum = OG_SLUG_TO_BOSS.get(cleaned);
+    const parentTuple = OG_BOSSES[bossNum];
+    if (parentTuple) {
+      const [name, catIdx, expIdx, instIdx, bdIdx, bossSlug] = parentTuple;
+      if (variantNum > 0) {
+        const subKey = `${bossNum}-${variantNum}`;
+        if (Object.hasOwn(OG_SUBMODELS, subKey)) {
+          const [subName] = OG_SUBMODELS[subKey];
+          return buildMetaRecord({
+            id: `boss-${subKey}`,
+            canonicalSlug: bossSlug || cleaned,
+            param: `boss-${subKey}`,
+            ogId: `boss-${bossNum}`,
+            parentOgId: `boss-${bossNum}`,
+            kind: 'boss',
+            name: subName,
+            parentName: name,
+            category: OG_CATEGORIES[catIdx] || 'raid',
+            expansion: OG_EXPANSIONS[expIdx] || '',
+            instance: OG_INSTANCES[instIdx] || '',
+            backdropTuple: OG_BACKDROPS[bdIdx],
+          });
+        }
+      }
+      return buildMetaRecord({
+        id: `boss-${bossNum}`,
+        canonicalSlug: bossSlug || cleaned,
+        param: `boss-${bossNum}`,
+        ogId: `boss-${bossNum}`,
+        kind: 'boss',
+        name,
+        category: OG_CATEGORIES[catIdx] || 'raid',
+        expansion: OG_EXPANSIONS[expIdx] || '',
+        instance: OG_INSTANCES[instIdx] || '',
+        backdropTuple: OG_BACKDROPS[bdIdx],
+      });
+    }
+  }
+
+  // 3. Check boss IDs: boss-1636, 1636, boss-154-1, 154-1, or boss-154 + variant=1
   const bossMatch = /^(?:boss-)?(\d+)(?:-(\d+))?$/.exec(cleaned);
   if (bossMatch) {
     const bossNum = bossMatch[1];
@@ -105,9 +189,13 @@ export function resolveModelOgMeta(rawId, variant = 0) {
         const [subName, parentId] = OG_SUBMODELS[subKey];
         const parentTuple = OG_BOSSES[parentId];
         if (parentTuple) {
-          const [parentName, catIdx, expIdx, instIdx, bdIdx] = parentTuple;
+          const [parentName, catIdx, expIdx, instIdx, bdIdx, bossSlug] = parentTuple;
           return buildMetaRecord({
             id: `boss-${subKey}`,
+            canonicalSlug: bossSlug || `boss-${parentId}`,
+            param: `boss-${subKey}`,
+            ogId: `boss-${parentId}`,
+            parentOgId: `boss-${parentId}`,
             kind: 'boss',
             name: subName,
             parentName,
@@ -121,9 +209,12 @@ export function resolveModelOgMeta(rawId, variant = 0) {
     }
 
     if (Object.hasOwn(OG_BOSSES, bossNum)) {
-      const [name, catIdx, expIdx, instIdx, bdIdx] = OG_BOSSES[bossNum];
+      const [name, catIdx, expIdx, instIdx, bdIdx, bossSlug] = OG_BOSSES[bossNum];
       return buildMetaRecord({
         id: `boss-${bossNum}`,
+        canonicalSlug: bossSlug || `boss-${bossNum}`,
+        param: `boss-${bossNum}`,
+        ogId: `boss-${bossNum}`,
         kind: 'boss',
         name,
         category: OG_CATEGORIES[catIdx] || 'raid',
@@ -137,30 +228,70 @@ export function resolveModelOgMeta(rawId, variant = 0) {
   return null;
 }
 
-/**
- * Check whether an incoming URL is a clean shareable model alias (`/models/<id>`)
- * that should redirect to `/models/?model=<canonicalId>`.
- */
-export function resolveModelsAliasRedirect(url) {
-  const match = MODELS_ALIAS_RE.exec(url.pathname);
-  if (!match) return null;
-  const localePrefix = match[1] || '';
-  const slug = match[2].toLowerCase();
-  if (RESERVED_MODEL_SUBPATHS.has(slug)) return null;
-
-  const meta = resolveModelOgMeta(slug, url.searchParams.get('variant'));
-  if (!meta) return null;
-
-  const target = new URL(`${localePrefix}/models/`, url.origin);
-  for (const [k, v] of url.searchParams.entries()) {
-    if (k !== 'model' && k !== 'boss') target.searchParams.append(k, v);
-  }
-  target.searchParams.set('model', meta.id);
-  return { meta, location: target.toString() };
+function localeFromPrefix(prefix) {
+  const clean = String(prefix || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+  return SUPPORTED_LOCALES.includes(clean) ? clean : 'en';
 }
 
 /**
- * Resolve model OG metadata for a `/models/?model=<id>` (or localized) request.
+ * Route incoming `/models/<slug>/` (or localized) requests:
+ * - Canonical slug with trailing slash -> `{ action: 'render', meta, locale, localePrefix, basePath, canonicalPath }`
+ * - Alias, boss-ID slug, or missing trailing slash -> `{ action: 'redirect', meta, location }` (301 to canonical `/models/<slug>/`)
+ * - Reserved subpath (`embed`, `embed-docs`) or unknown slug -> `null`
+ */
+export function resolveModelPageRoute(url) {
+  const match = MODELS_SLUG_RE.exec(url.pathname);
+  if (!match) return null;
+  const localePrefix = match[1] || '';
+  const rawSlug = match[2].toLowerCase();
+  const hasTrailingSlash = match[3] === '/';
+  if (RESERVED_MODEL_SUBPATHS.has(rawSlug)) return null;
+
+  const variantParam = url.searchParams.get('variant');
+  const meta = resolveModelOgMeta(rawSlug, variantParam);
+  if (!meta) return null;
+
+  const canonicalPath = `${localePrefix}/models/${meta.canonicalSlug}/`;
+  const locale = localeFromPrefix(localePrefix);
+
+  if (rawSlug !== meta.canonicalSlug || !hasTrailingSlash) {
+    const target = new URL(canonicalPath, url.origin);
+    for (const [k, v] of url.searchParams.entries()) {
+      if (k !== 'model' && k !== 'boss') target.searchParams.append(k, v);
+    }
+    return {
+      action: 'redirect',
+      meta,
+      locale,
+      localePrefix,
+      location: target.toString(),
+    };
+  }
+
+  return {
+    action: 'render',
+    meta,
+    locale,
+    localePrefix,
+    basePath: `${localePrefix}/models/`,
+    canonicalPath,
+  };
+}
+
+/**
+ * Legacy helper kept for backward compatibility: returns a redirect object when
+ * `/models/<slug>` is a non-canonical alias or missing trailing slash.
+ */
+export function resolveModelsAliasRedirect(url) {
+  const route = resolveModelPageRoute(url);
+  if (route && route.action === 'redirect') {
+    return { meta: route.meta, location: route.location };
+  }
+  return null;
+}
+
+/**
+ * Resolve model OG metadata for a legacy `/models/?model=<id>` (or localized) request.
  */
 export function resolveModelsPageRequestMeta(url) {
   const match = MODELS_PAGE_RE.exec(url.pathname);
@@ -172,7 +303,10 @@ export function resolveModelsPageRequestMeta(url) {
   if (!meta) return null;
   return {
     meta,
+    locale: localeFromPrefix(localePrefix),
+    localePrefix,
     pathname: `${localePrefix}/models/`,
+    canonicalPath: `${localePrefix}/models/${meta.canonicalSlug}/`,
   };
 }
 
@@ -183,33 +317,148 @@ function replaceMetaTag(html, regex, replacement) {
   return html.replace(/<\/head>/i, () => `  ${replacement}\n</head>`);
 }
 
+function formatHeightDisplay(meters) {
+  const m = Number(meters);
+  if (!Number.isFinite(m) || m <= 0) return '';
+  const feet = Math.round(m * 3.28084);
+  const mStr = m >= 100 ? Math.round(m).toLocaleString('en-US') : m.toFixed(1);
+  return `${mStr}m (${feet.toLocaleString('en-US')} ft)`;
+}
+
 /**
- * Rewrite `<title>`, `<link rel="canonical">`, Open Graph, and Twitter Card
- * meta tags on the `/models/` HTML document for a specific 3D model.
+ * Render the crawlable, styled SSR HTML for `<section id="model-dossier">`.
  */
-export function rewriteModelsPageOgHtml(html, meta, { pathname = '/models/', origin = CANONICAL_ORIGIN } = {}) {
+export function renderModelDossierHtml(meta, dossier, { localePrefix = '', origin = CANONICAL_ORIGIN } = {}) {
+  const modelsBase = `${localePrefix}/models/`;
+  const atlasHref = dossier?.atlas
+    ? `${localePrefix}/atlas/${dossier.atlas}`
+    : `${localePrefix}/atlas/`;
+  const tourHref = dossier?.tourId ? `${localePrefix}/tours/${encodeURIComponent(dossier.tourId)}/` : '';
+  const wikiUrl = dossier?.wiki
+    ? `https://warcraft.wiki.gg/wiki/${encodeURIComponent(dossier.wiki)}`
+    : `https://warcraft.wiki.gg/wiki/${encodeURIComponent(String(meta.name || '').replace(/\s+/g, '_'))}`;
+
+  const eyebrow = [meta.categoryLabel, dossier?.era || meta.expansion].filter(Boolean).join(' · ');
+  const loreText = dossier?.lore
+    || (meta.subtitle
+      ? `Inspect ${meta.name} (${meta.subtitle}) in full interactive 3D on WoWCosmos, complete with skeletal animations, Warcraft chamber backdrops, Borderlands comic splash mode, and true-scale comparisons.`
+      : `Inspect ${meta.name} in full interactive 3D on WoWCosmos with live skeletal animations, lighting presets, and true-scale comparisons.`);
+
+  const heightStr = formatHeightDisplay(dossier?.height);
+  const anims = Array.isArray(dossier?.anims) ? dossier.anims : [];
+  const emitters = Number(dossier?.emitters || 0);
+  const related = Array.isArray(dossier?.related) ? dossier.related : [];
+  const compareTarget = meta.canonicalSlug === 'anduin-high-king' ? 'deathwing-cataclysm' : 'anduin-high-king';
+  const compareLabel = compareTarget === 'anduin-high-king' ? 'Compare vs Human' : 'Compare vs Deathwing';
+
+  const factsRows = [
+    meta.categoryLabel ? `<div class="model-dossier-fact"><dt>Category</dt><dd>${escapeHtmlAttr(meta.categoryLabel)}</dd></div>` : '',
+    (dossier?.era || meta.expansion) ? `<div class="model-dossier-fact"><dt>Expansion Era</dt><dd>${escapeHtmlAttr(dossier?.era || meta.expansion)}</dd></div>` : '',
+    (dossier?.origin || meta.instance) ? `<div class="model-dossier-fact"><dt>Origin</dt><dd>${escapeHtmlAttr(dossier?.origin || meta.instance)}</dd></div>` : '',
+    dossier?.faction ? `<div class="model-dossier-fact"><dt>${meta.kind === 'boss' ? 'Instance' : 'Affiliation'}</dt><dd>${escapeHtmlAttr(dossier.faction)}</dd></div>` : '',
+    heightStr ? `<div class="model-dossier-fact"><dt>True Warcraft Scale</dt><dd><span>${escapeHtmlAttr(heightStr)}</span> <button type="button" class="model-dossier-inline-btn" data-dossier-compare="${escapeHtmlAttr(compareTarget)}">${escapeHtmlAttr(compareLabel)}</button></dd></div>` : '',
+    anims.length ? `<div class="model-dossier-fact"><dt>Animations (${anims.length})</dt><dd class="model-dossier-pills">${anims.map(a => `<span class="model-dossier-pill">${escapeHtmlAttr(a)}</span>`).join('')}</dd></div>` : `<div class="model-dossier-fact"><dt>Model Type</dt><dd>Static 3D Display</dd></div>`,
+    emitters > 0 ? `<div class="model-dossier-fact"><dt>Particle FX</dt><dd>${emitters} live M2 emitter${emitters === 1 ? '' : 's'}</dd></div>` : '',
+  ].filter(Boolean).join('\n          ');
+
+  const relatedHtml = related.length
+    ? `
+      <div class="model-dossier-related" data-dossier-related>
+        <h3 class="model-dossier-subhead">Related 3D Models</h3>
+        <div class="model-dossier-related-grid">
+          ${related.map(rel => `
+          <a class="model-dossier-rel-card" href="${escapeHtmlAttr(`${modelsBase}${rel.s}/`)}" data-dossier-rel-slug="${escapeHtmlAttr(rel.s)}">
+            <span class="model-dossier-rel-name">${escapeHtmlAttr(rel.n)}</span>
+            <span class="model-dossier-rel-cat">${escapeHtmlAttr(categoryDisplayLabel(rel.c))}</span>
+          </a>`).join('')}
+        </div>
+      </div>`
+    : '';
+
+  return `<section id="model-dossier" class="model-dossier" data-model-dossier data-dossier-slug="${escapeHtmlAttr(meta.canonicalSlug)}" aria-labelledby="dossier-heading">
+    <div class="model-dossier-inner">
+      <header class="model-dossier-head">
+        <span class="model-dossier-eyebrow" data-dossier-eyebrow>${escapeHtmlAttr(eyebrow)}</span>
+        <h2 id="dossier-heading" class="model-dossier-title" data-dossier-title>${escapeHtmlAttr(meta.name)}</h2>
+        ${dossier?.title ? `<p class="model-dossier-epithet" data-dossier-epithet>${escapeHtmlAttr(dossier.title)}</p>` : `<p class="model-dossier-epithet" data-dossier-epithet hidden></p>`}
+        ${dossier?.tagline ? `<blockquote class="model-dossier-tagline" data-dossier-tagline>&ldquo;${escapeHtmlAttr(dossier.tagline)}&rdquo;</blockquote>` : `<blockquote class="model-dossier-tagline" data-dossier-tagline hidden></blockquote>`}
+      </header>
+
+      <div class="model-dossier-grid">
+        <article class="model-dossier-story">
+          <h3 class="model-dossier-subhead">Warcraft Lore</h3>
+          <p class="model-dossier-lore" data-dossier-lore>${escapeHtmlAttr(loreText)}</p>
+          <div class="model-dossier-links" data-dossier-links>
+            <a class="model-dossier-link model-dossier-link--primary" href="${escapeHtmlAttr(atlasHref)}">Explore in Atlas &rarr;</a>
+            ${tourHref ? `<a class="model-dossier-link model-dossier-link--tour" href="${escapeHtmlAttr(tourHref)}">Listen to Audio Tour: ${escapeHtmlAttr(dossier.tourTitle || 'Story')}</a>` : ''}
+            <a class="model-dossier-link" href="${escapeHtmlAttr(wikiUrl)}" target="_blank" rel="noopener noreferrer">Warcraft Wiki &nearr;</a>
+            <button type="button" class="model-dossier-link" data-dossier-embed>Embed 3D Model</button>
+          </div>
+        </article>
+
+        <aside class="model-dossier-specs">
+          <h3 class="model-dossier-subhead">3D Model Dossier</h3>
+          <dl class="model-dossier-facts" data-dossier-facts>
+          ${factsRows}
+          </dl>
+        </aside>
+      </div>
+      ${relatedHtml}
+    </div>
+  </section>`;
+}
+
+/**
+ * Rewrite `<title>`, `<meta name="description">`, `<link rel="canonical">`,
+ * 5-locale `hreflang` alternates, Open Graph, Twitter Card, JSON-LD (`3DModel` + `BreadcrumbList`),
+ * stage `<h1>` / badges, and full SSR Lore Dossier on the `/models/` HTML document
+ * for a specific 3D model.
+ */
+export function rewriteModelsPageOgHtml(
+  html,
+  meta,
+  { pathname = '/models/', origin = CANONICAL_ORIGIN, locale = 'en', dossier = null } = {},
+) {
   if (!meta || typeof html !== 'string') return html;
 
   const cleanOrigin = String(origin || CANONICAL_ORIGIN).replace(/\/+$/, '');
-  const normPath = pathname.endsWith('/') ? pathname : `${pathname}/`;
-  const encodedId = encodeURIComponent(meta.id);
-  const pageUrl = `${cleanOrigin}${normPath}?model=${encodedId}`;
-  const ogImageUrl = `${cleanOrigin}/og/model/${encodedId}.jpg`;
+  const localePrefix = locale && locale !== 'en'
+    ? `/${locale}`
+    : (/^\/(fr|es|de|it)\//.test(pathname) ? pathname.slice(0, 3) : '');
+  const activeLocale = localeFromPrefix(localePrefix);
 
-  const titleText = `${meta.name} — 3D Model Viewer | WoWCosmos`;
-  const ogTitleText = `${meta.name} — Interactive 3D Model | WoWCosmos`;
-  const metaDesc = meta.subtitle
-    ? `Inspect ${meta.name} (${meta.subtitle}) in interactive 3D with animations, Warcraft chamber backdrops, and 360° turntable on WoWCosmos.`
-    : `Inspect ${meta.name} in interactive 3D with animations, Warcraft chamber backdrops, and 360° turntable on WoWCosmos.`;
-  const ogDesc = meta.subtitle
-    ? `Inspect ${meta.name} (${meta.subtitle}) in interactive 3D with live animations and Warcraft backdrops on WoWCosmos.`
-    : `Inspect ${meta.name} in interactive 3D with live animations and Warcraft backdrops on WoWCosmos.`;
-  const imageAlt = `${meta.name} 3D model preview on WoWCosmos`;
+  const canonicalPath = `${localePrefix}/models/${encodeURIComponent(meta.canonicalSlug)}/`;
+  const pageUrl = `${cleanOrigin}${canonicalPath}`;
+  const ogImageUrl = `${cleanOrigin}/og/model/${encodeURIComponent(meta.ogId)}.jpg`;
+
+  const titleText = `${meta.name} · Interactive 3D Model & Lore · WoWCosmos`;
+  const ogTitleText = `${meta.name} · Interactive 3D Model · WoWCosmos`;
+  const loreLead = dossier?.lore ? trimMetaText(dossier.lore, 156) : '';
+  const metaDesc = loreLead
+    || (meta.subtitle
+      ? `Inspect ${meta.name} (${meta.subtitle}) in interactive 3D with animations, Warcraft chamber backdrops, lore dossier, and 360-degree turntable on WoWCosmos.`
+      : `Inspect ${meta.name} in interactive 3D with animations, Warcraft chamber backdrops, lore dossier, and 360-degree turntable on WoWCosmos.`);
+  const ogDesc = loreLead
+    || (meta.subtitle
+      ? `Inspect ${meta.name} (${meta.subtitle}) in interactive 3D with live animations, lore dossier, and Borderlands splash art on WoWCosmos.`
+      : `Inspect ${meta.name} in interactive 3D with live animations, lore dossier, and Borderlands splash art on WoWCosmos.`);
+  const imageAlt = `${meta.name} Borderlands comic splash 3D model preview on WoWCosmos`;
 
   let out = html;
   out = replaceMetaTag(out, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(titleText)}</title>`);
   out = replaceMetaTag(out, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeHtmlAttr(metaDesc)}">`);
   out = replaceMetaTag(out, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeHtmlAttr(pageUrl)}">`);
+
+  // Rewrite all 5 locale hreflang alternates + x-default to point at this model's clean slug URL
+  const alternateTags = [
+    ...SUPPORTED_LOCALES.map(code => {
+      const pfx = code === 'en' ? '' : `/${code}`;
+      const href = `${cleanOrigin}${pfx}/models/${encodeURIComponent(meta.canonicalSlug)}/`;
+      return `  <link rel="alternate" hreflang="${code}" href="${escapeHtmlAttr(href)}">`;
+    }),
+    `  <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(`${cleanOrigin}/models/${encodeURIComponent(meta.canonicalSlug)}/`)}">`,
+  ].join('\n');
+  out = out.replace(/(?:^[ \t]*<link\s+rel="alternate"\s+hreflang="[^"]+"\s+href="[^"]+"\s*\/?>\r?\n?)+/gm, () => `${alternateTags}\n`);
 
   out = replaceMetaTag(out, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeHtmlAttr(ogTitleText)}">`);
   out = replaceMetaTag(out, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeHtmlAttr(ogDesc)}">`);
@@ -225,6 +474,82 @@ export function rewriteModelsPageOgHtml(html, meta, { pathname = '/models/', ori
   out = replaceMetaTag(out, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtmlAttr(ogDesc)}">`);
   out = replaceMetaTag(out, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}">`);
   out = replaceMetaTag(out, /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image:alt" content="${escapeHtmlAttr(imageAlt)}">`);
+
+  // Replace JSON-LD with model-specific 3DModel + BreadcrumbList @graph
+  const homeUrl = `${cleanOrigin}${localePrefix || ''}/`;
+  const modelsIndexUrl = `${cleanOrigin}${localePrefix}/models/`;
+  const modelSchema = {
+    '@type': '3DModel',
+    name: meta.name,
+    description: dossier?.lore || metaDesc,
+    url: pageUrl,
+    image: ogImageUrl,
+    inLanguage: activeLocale,
+    isAccessibleForFree: true,
+    encodingFormat: 'model/gltf-binary',
+    ...(dossier?.file ? { contentUrl: `${MODEL_CDN_BASE}/${dossier.file}` } : {}),
+    publisher: {
+      '@type': 'Organization',
+      name: 'WoWCosmos',
+      url: cleanOrigin,
+    },
+  };
+  const breadcrumbSchema = {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'WoWCosmos', item: homeUrl },
+      { '@type': 'ListItem', position: 2, name: '3D Model Viewer', item: modelsIndexUrl },
+      { '@type': 'ListItem', position: 3, name: meta.name, item: pageUrl },
+    ],
+  };
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [modelSchema, breadcrumbSchema],
+  }).replaceAll('<', '\\u003c');
+  out = replaceMetaTag(
+    out,
+    /<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i,
+    `<script type="application/ld+json">${jsonLd}</script>`,
+  );
+
+  // Inject initial model & slug attributes on main shell
+  out = out.replace(/data-initial-model="[^"]*"/, () => `data-initial-model="${escapeHtmlAttr(meta.param)}"`);
+  out = out.replace(/data-initial-slug="[^"]*"/, () => `data-initial-slug="${escapeHtmlAttr(meta.canonicalSlug)}"`);
+
+  // Rewrite SSR visible <h1>, mirror title, badges, and subtitle
+  out = out.replace(
+    /(<h1\b[^>]*data-model-title[^>]*>)[\s\S]*?(<\/h1>)/i,
+    (_, open, close) => `${open}${escapeHtmlAttr(meta.name)}${close}`,
+  );
+  out = out.replace(
+    /(<strong\b[^>]*data-model-title-mirror[^>]*>)[\s\S]*?(<\/strong>)/i,
+    (_, open, close) => `${open}${escapeHtmlAttr(meta.name)}${close}`,
+  );
+  out = out.replace(
+    /(<span\b[^>]*data-model-badge[^>]*>)[\s\S]*?(<\/span>)/i,
+    (_, open, close) => `${open}${escapeHtmlAttr(meta.categoryLabel)}${close}`,
+  );
+  if (meta.expansion) {
+    out = out.replace(
+      /(<span\b[^>]*data-model-exp[^>]*>)[\s\S]*?(<\/span>)/i,
+      (_, open, close) => `${open}${escapeHtmlAttr(meta.expansion)}${close}`,
+    );
+  }
+  if (meta.subtitle) {
+    out = out.replace(
+      /(<p\b[^>]*data-model-subtitle[^>]*>)[\s\S]*?(<\/p>)/i,
+      (_, open, close) => `${open}${escapeHtmlAttr(meta.subtitle)}${close}`,
+    );
+  }
+
+  // Inject full crawlable SSR Lore & Dossier HTML block
+  const dossierHtml = renderModelDossierHtml(meta, dossier, { localePrefix, origin: cleanOrigin });
+  if (/<!--MODEL_DOSSIER_START-->[\s\S]*?<!--MODEL_DOSSIER_END-->/.test(out)) {
+    out = out.replace(
+      /<!--MODEL_DOSSIER_START-->[\s\S]*?<!--MODEL_DOSSIER_END-->/,
+      () => `<!--MODEL_DOSSIER_START-->\n${dossierHtml}\n  <!--MODEL_DOSSIER_END-->`,
+    );
+  }
 
   return out;
 }
@@ -253,15 +578,14 @@ function wrapTitleLines(text, maxCharsPerLine, maxLines = 2) {
     if (remainder) lines.push(remainder);
   }
   if (lines.length === maxLines && lines[maxLines - 1].length > maxCharsPerLine + 4) {
-    lines[maxLines - 1] = `${lines[maxLines - 1].slice(0, maxCharsPerLine + 1).trim()}…`;
+    lines[maxLines - 1] = `${lines[maxLines - 1].slice(0, maxCharsPerLine + 1).trim()}...`;
   }
   return lines;
 }
 
 /**
  * Render a branded 1200x630 Warcraft-styled SVG fallback OG card for any model.
- * Used for `/og/model/:id.svg` and as a zero-404 fallback when an R2 3D JPEG
- * has not been rendered yet.
+ * Used for `/og/model/:id.svg` and fallback when no raster asset binding is available.
  */
 export function renderFallbackModelOgSvg(meta) {
   const name = meta?.name || 'WoWCosmos 3D Model';
@@ -316,14 +640,12 @@ export function renderFallbackModelOgSvg(meta) {
   <rect width="1200" height="630" fill="url(#bgGrad)"/>
   <rect width="1200" height="630" fill="url(#chamberGlow)"/>
 
-  <!-- Right-side stylized 3D Sanctuary Pedestal & Arcane Emblem -->
   <g transform="translate(915, 318)">
     <ellipse cx="0" cy="148" rx="190" ry="38" fill="url(#plinthGlow)"/>
     <ellipse cx="0" cy="142" rx="158" ry="28" fill="none" stroke="${accent}" stroke-opacity="0.45" stroke-width="1.5"/>
     <ellipse cx="0" cy="142" rx="120" ry="20" fill="none" stroke="#f3d89c" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="6 6"/>
     <circle cx="0" cy="-16" r="144" fill="none" stroke="${accent}" stroke-opacity="0.22" stroke-width="1.2"/>
     <circle cx="0" cy="-16" r="112" fill="none" stroke="#f3d89c" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="10 7"/>
-    <!-- 3D Wireframe Octahedron Crest -->
     <polygon points="0,-138 96,-16 0,104 -96,-16" fill="${accent}" fill-opacity="0.09" stroke="${accent}" stroke-opacity="0.72" stroke-width="2"/>
     <polygon points="0,-138 38,-16 0,104 -38,-16" fill="#fff7e2" fill-opacity="0.06" stroke="#f3d89c" stroke-opacity="0.65" stroke-width="1.5"/>
     <line x1="-96" y1="-16" x2="96" y2="-16" stroke="${accent}" stroke-opacity="0.45" stroke-width="1.4"/>
@@ -331,33 +653,20 @@ export function renderFallbackModelOgSvg(meta) {
     <circle cx="0" cy="-16" r="22" fill="${accent}" fill-opacity="0.25"/>
   </g>
 
-  <!-- Subtle atmospheric dust motes -->
-  <g fill="#f7e6bf" opacity="0.45">
-    <circle cx="720" cy="128" r="2.2"/><circle cx="812" cy="96" r="1.5"/>
-    <circle cx="1064" cy="148" r="2.0"/><circle cx="1110" cy="240" r="1.6"/>
-    <circle cx="758" cy="465" r="1.8"/><circle cx="1080" cy="485" r="2.2"/>
-  </g>
-
-  <!-- Ornate double Warcraft border frame -->
   <rect x="20" y="20" width="1160" height="590" rx="14" fill="none" stroke="url(#goldBorder)" stroke-width="1.6"/>
   <rect x="30" y="30" width="1140" height="570" rx="10" fill="none" stroke="#d4af64" stroke-opacity="0.18" stroke-width="1"/>
   <path d="M20 52 L20 20 L52 20 M1148 20 L1180 20 L1180 52 M20 578 L20 610 L52 610 M1148 610 L1180 610 L1180 578" fill="none" stroke="#f3d89c" stroke-opacity="0.75" stroke-width="2.4" stroke-linecap="round"/>
 
-  <!-- Brand Header -->
   <text x="76" y="92" font-family="Cinzel, Georgia, serif" font-size="20" font-weight="700" fill="#f3d89c" letter-spacing="4.2">✦ WOWCOSMOS</text>
   <line x1="76" y1="110" x2="290" y2="110" stroke="${accent}" stroke-opacity="0.45" stroke-width="1.2"/>
 
-  <!-- Category & Expansion Eyebrow Pill -->
   <rect x="76" y="152" width="${pillWidth}" height="38" rx="19" fill="${accent}" fill-opacity="0.15" stroke="${accent}" stroke-opacity="0.52" stroke-width="1.2"/>
   <text x="98" y="177" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="${accent}" letter-spacing="1.8">${escapeHtmlAttr(eyebrow)}</text>
 
-  <!-- Model Title -->
   ${titleSvg}
 
-  <!-- Subtitle -->
   <text x="76" y="${subtitleY}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" font-weight="500" fill="#d8deea" fill-opacity="0.9">${escapeHtmlAttr(subtitle)}</text>
 
-  <!-- Bottom Interactive CTA Pill -->
   <rect x="76" y="502" width="420" height="52" rx="26" fill="#0d111a" fill-opacity="0.88" stroke="#d4af64" stroke-opacity="0.65" stroke-width="1.5"/>
   <text x="104" y="534" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="700" fill="#f5deaa" letter-spacing="1.1">✦ INTERACTIVE 3D MODEL · WOWCOSMOS.COM</text>
 </svg>`;
@@ -365,7 +674,8 @@ export function renderFallbackModelOgSvg(meta) {
 
 /**
  * Handle `/og/model/:id.(jpg|png|svg)` requests with Cloudflare Edge Cache,
- * R2 pre-rendered real-3D WebGL JPEG proxy, and zero-404 Warcraft SVG fallback.
+ * R2 pre-rendered Borderlands 3D WebGL JPEG proxy, raster PNG fallback for social crawlers,
+ * and SVG fallback when requested explicitly or without an ASSETS binding.
  */
 export async function handleModelOgImageRequest(request, options = {}) {
   const url = new URL(request.url);
@@ -403,8 +713,9 @@ export async function handleModelOgImageRequest(request, options = {}) {
     ? options.edgeCache
     : (request.method === 'GET' && typeof caches !== 'undefined' ? caches.default : null);
 
+  const ogKey = meta.ogId || meta.id;
   const cacheKey = edgeCache
-    ? new Request(`${CANONICAL_ORIGIN}/og/model/${encodeURIComponent(meta.id)}.jpg`, { method: 'GET' })
+    ? new Request(`${CANONICAL_ORIGIN}/og/model/${encodeURIComponent(ogKey)}.jpg?v=borderlands1`, { method: 'GET' })
     : null;
 
   if (edgeCache && cacheKey && request.method === 'GET') {
@@ -414,7 +725,7 @@ export async function handleModelOgImageRequest(request, options = {}) {
 
   const cdnBase = (options.cdnBase || MODEL_OG_CDN_BASE).replace(/\/+$/, '');
   const fetchFn = options.fetchFn || fetch;
-  const r2Url = `${cdnBase}/${encodeURIComponent(meta.id)}.jpg`;
+  const r2Url = `${cdnBase}/${encodeURIComponent(ogKey)}.jpg`;
 
   try {
     const upstream = await fetchFn(r2Url, { method: isHead ? 'HEAD' : 'GET' });
@@ -442,7 +753,27 @@ export async function handleModelOgImageRequest(request, options = {}) {
       return response;
     }
   } catch {
-    // Fall through to instant branded SVG fallback
+    // Fall through to raster or SVG fallback
+  }
+
+  // Prefer raster /social/models.png fallback when ASSETS binding is available
+  // so social scrapers (X, Discord, Facebook, Slack) never fail on SVG-over-.jpg.
+  if (options.assets?.fetch) {
+    try {
+      const fallbackAsset = await options.assets.fetch(new Request(new URL('/social/models.png', url)));
+      if (fallbackAsset && fallbackAsset.ok) {
+        return new Response(isHead ? null : fallbackAsset.body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control': 'public, max-age=3600',
+            'X-WoWCosmos-OG-Source': 'raster-fallback',
+          },
+        });
+      }
+    } catch {
+      // Fall through to SVG fallback
+    }
   }
 
   const svg = renderFallbackModelOgSvg(meta);

@@ -7,6 +7,7 @@ import {
   galleryPath,
   libraryPath,
   modelsPath,
+  playPath,
   storePath,
   toursPath,
   videosPath,
@@ -14,6 +15,7 @@ import {
 
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
+  { key: 'Play', label: 'WoWGuesser', path: playPath },
   { key: 'Audio Tours', label: 'Audio Tours', path: toursPath },
   { key: 'WoW Addon', label: 'WoW Addon', path: addonPath },
   { key: 'Gallery', label: 'Gallery', path: galleryPath },

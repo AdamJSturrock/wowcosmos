@@ -4,12 +4,12 @@ import sharp from 'sharp';
 import { libraryPaths } from '../scripts/library-catalog.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
-import { siteDiscovery } from '../scripts/site-discovery.js';
+import { modelDetailPaths, siteDiscovery } from '../scripts/site-discovery.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
-import { addonPath, communityPath, galleryPath, merchandisePath, modelsPath, storeDigitalPath, storePath, videosPath } from '../src/library-paths.js';
+import { addonPath, communityPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath, playPath, storeDigitalPath, storePath, videosPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
 const projectRoot = new URL('../', import.meta.url);
@@ -20,12 +20,15 @@ test('the sitemap index references every per-language sitemap with all canonical
   const sitemapLocs = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
   assert.deepEqual(
     sitemapLocs,
-    LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
+    [
+      ...LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
+      ...LOCALES.map(locale => new URL(`/sitemap-models-${locale}.xml`, productionOrigin).href),
+    ],
   );
   const indexLastmods = [...index.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
-  assert.equal(indexLastmods.length, LOCALES.length);
+  assert.equal(indexLastmods.length, LOCALES.length * 2);
 
-  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), addonPath, ...tourPaths, galleryPath, modelsPath, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, '/terms/', '/privacy/'];
+  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), playPath, addonPath, ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, '/terms/', '/privacy/'];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
@@ -40,11 +43,21 @@ test('the sitemap index references every per-language sitemap with all canonical
     for (const alt of LOCALES) {
       assert.ok(sitemap.includes(`hreflang="${alt}"`));
     }
+
+    const modelsSitemap = siteDiscovery.get(`/sitemap-models-${locale}.xml`).render(productionOrigin);
+    const modelUrls = [...modelsSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+    assert.equal(modelUrls.length, modelDetailPaths.length);
+    assert.ok(modelUrls.length > 1200, 'model sitemap contains 1,200+ canonical model pages');
+    assert.equal(new Set(modelUrls).size, modelUrls.length, 'model sitemap URLs are unique');
+    assert.ok(modelsSitemap.includes(`<loc>${new URL(localizePath('/models/frostmourne/', locale), productionOrigin).href}</loc>`));
+    assert.ok(modelsSitemap.includes(`<loc>${new URL(localizePath('/models/the-lich-king/', locale), productionOrigin).href}</loc>`));
+    assert.ok(modelsSitemap.includes('hreflang="x-default"'));
   }
 
   const enSitemap = siteDiscovery.get('/sitemap-en.xml').render(productionOrigin);
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/classic/kalimdor/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/forever/kalimdor/</loc>'));
+  assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/models/embed-docs/</loc>'));
 });
 
 test('the two policy pages link back to the atlas and expose analytics controls on Privacy', () => {
@@ -117,11 +130,12 @@ test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths
   assert.equal(digitalStore.status, 200);
 });
 
-test('section social cards render valid 1200x630 PNG images for all six hub sections', async () => {
+test('section social cards render valid 1200x630 PNG images for all hub sections including 3D Embed Docs', async () => {
   assert.deepEqual(
     sectionSocialCards.map(card => card.path),
     [
       '/social/models.png',
+      '/social/models-embed-docs.png',
       '/social/videos.png',
       '/social/community.png',
       '/social/store.png',

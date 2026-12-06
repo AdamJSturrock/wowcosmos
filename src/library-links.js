@@ -1,3 +1,4 @@
+import { brandIcon } from './brand-icons.js';
 import { getLocale, loadLocale, localizePath, tr } from './i18n.js';
 import { atlasRootPath, audibleListing, bookPath, libraryPath } from './library-paths.js';
 import { illidanBookUrl } from './lore-sources.js';
@@ -97,7 +98,8 @@ export function createPlaceAudioTourSection(matches, locale = getLocale()) {
 
   const label = document.createElement('p');
   label.className = 'lore-audio-tours-kicker';
-  label.textContent = `🎧 ${tr('Featured in Audio Tour', locale)}`;
+  label.innerHTML = `${brandIcon('headphones', { size: 14 })} `;
+  label.append(tr('Featured in Audio Tour', locale));
   wrap.append(label);
 
   const list = document.createElement('div');
@@ -124,7 +126,7 @@ export function createPlaceAudioTourSection(matches, locale = getLocale()) {
     const icon = document.createElement('span');
     icon.className = 'lore-audio-tour-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '▶';
+    icon.innerHTML = brandIcon('play', { size: 12 });
     const title = document.createElement('span');
     title.className = 'lore-audio-tour-title';
     title.textContent = tr(tour.title, locale);
@@ -224,7 +226,7 @@ export function renderPlaceBookLinks(container, id, references = [], locale = ge
           badge.target = '_blank';
           badge.rel = 'sponsored noopener noreferrer';
           badge.title = audible.label;
-          badge.textContent = '🎧 Audible';
+          badge.innerHTML = `${brandIcon('headphones', { size: 13 })} Audible`;
           titleRow.append(badge);
         }
 

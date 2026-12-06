@@ -683,8 +683,8 @@ export const SHOWCASE_SPECS = [
   { slug: 'the-vindicaar', aliases: ['vindicaar'], name: 'The Vindicaar', category: 'starship', m2FileDataId: 1694141, textureVariations: [], lighting: 'gold', backdrop: 'argus' },
   { slug: 'the-xenedar', aliases: ['xenedar'], name: 'The Xenedar', category: 'starship', m2FileDataId: 1695541, textureVariations: [], lighting: 'gold', backdrop: 'argus' },
   { slug: 'the-exodar', aliases: ['exodar'], name: 'The Exodar', category: 'starship', m2FileDataId: 7288557, heightOverride: 210, textureVariations: [], lighting: 'void', backdrop: 'twisting-nether' },
-  { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 125059, heightOverride: 280, textureVariations: [125065, 125061, 0, 0], lighting: 'gold', backdrop: 'dark-portal' },
-  { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', m2FileDataId: 1694137, textureVariations: [], lighting: 'void', backdrop: 'tempest-keep' },
+  { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 1031552, heightOverride: 280, textureVariations: [], lighting: 'gold', backdrop: 'dark-portal' }, // world/expansion05/doodads/draenei/6dr_draenei_oshugun_hologram.m2
+  { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', wmoFileDataId: 112100, lighting: 'void', backdrop: 'tempest-keep' }, // world/wmo/dungeon/ol_tempestkeep/tk_exterior.wmo
   { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, heightOverride: 160, textureVariations: [], skipSubmeshes: [0], lighting: 'fel', backdrop: 'twisting-nether' },
   { slug: 'dalaran', aliases: ['dalaran-floating-city'], name: 'Dalaran (Violet Spire)', category: 'monument', wmoFileDataId: 1543594, lighting: 'void', backdrop: 'dalaran' }, // world/wmo/brokenisles/kirintor/7kt_kirintor_tower01_complete.wmo
   { slug: 'dark-portal', aliases: ['the-dark-portal'], name: 'The Dark Portal', category: 'monument', m2FileDataId: 7476464, heightOverride: 65, textureVariations: [], lighting: 'fel', backdrop: 'dark-portal' },
@@ -781,6 +781,71 @@ export const SHOWCASE_SPECS = [
   { slug: 'beledar', aliases: ['beledar-crystal'], name: 'Beledar (Hallowfall Star Crystal)', category: 'monument', m2FileDataId: 5151911, textureVariations: [], skipSubmeshes: [6], lighting: 'gold', backdrop: 'hallowfall' },
   { slug: 'nordrassil', aliases: ['world-tree', 'mount-hyjal-world-tree'], name: 'Nordrassil (The World Tree)', category: 'monument', m2FileDataId: 201992, textureVariations: [], lighting: 'fel', backdrop: 'emerald-dream' },
   { slug: 'darkmoon-portal', aliases: ['darkmoon-faire-portal'], name: 'Darkmoon Faire Portal', category: 'monument', m2FileDataId: 532853, textureVariations: [], lighting: 'void', backdrop: 'karazhan' },
+
+  // -------------------------------------------------------------------------
+  // Expanded Phase 5 Catalog: Missing Era Variants, Elemental Lords, Aspects,
+  // Midnight / TWW Cast, Iconic Lore Legends, Legendary Weapons, Relics & Landmarks
+  // -------------------------------------------------------------------------
+
+  // Missing Era Variants (completes CHARACTER_ERA_FAMILIES in models-page.js)
+  { slug: 'murozond', aliases: ['murozond-infinite'], name: 'Murozond (Lord of the Infinite)', category: 'hero', bossIdAlias: 289, lighting: 'void', backdrop: 'dragon-isles' },
+  { slug: 'uther-forsworn', aliases: [], name: 'Uther (Forsworn Kyrian)', category: 'hero', m2FileDataId: 3136469, cdiId: 94121, textureVariations: [3148990, 3136584, 3148991, 0], lighting: 'void', backdrop: 'maw' },
+  { slug: 'ysera-ardenweald', aliases: [], name: 'Ysera (Ardenweald Rebirth)', category: 'hero', m2FileDataId: 3483610, cdiId: 95442, textureVariations: [], lighting: 'frost', backdrop: 'emerald-dream' },
+  { slug: 'ysera-nightmare', aliases: [], name: 'Ysera (Dragon of Nightmare)', category: 'hero', m2FileDataId: 1273844, cdiId: 66764, textureVariations: [], lighting: 'ember', backdrop: 'emerald-dream' },
+  { slug: 'kalecgos-dragon', aliases: [], name: 'Kalecgos (Aspect Dragon Form)', category: 'hero', m2FileDataId: 4496906, cdiId: 105921, textureVariations: [4496931, 0, 0, 0], lighting: 'frost', backdrop: 'dragon-isles' },
+
+  // Elemental Lords & Eternal Ones
+  { slug: 'neptulon', aliases: ['neptulon-tidehunter'], name: 'Neptulon the Tidehunter', category: 'hero', m2FileDataId: 386003, cdiId: 32743, textureVariations: [], lighting: 'frost', backdrop: 'nazjatar' },
+  { slug: 'therazane', aliases: ['therazane-stonemother'], name: 'Therazane the Stonemother', category: 'hero', m2FileDataId: 465847, cdiId: 32913, textureVariations: [], lighting: 'gold', backdrop: 'dragon-isles' },
+  { slug: 'the-arbiter', aliases: ['arbiter'], name: 'The Arbiter', category: 'hero', m2FileDataId: 3038702, cdiId: 95843, textureVariations: [3038714, 0, 0, 0], lighting: 'gold', backdrop: 'sepulcher' },
+  { slug: 'pelagos-arbiter', aliases: ['pelagos'], name: 'Pelagos, the Arbiter', category: 'hero', m2FileDataId: 4248162, cdiId: 104788, textureVariations: [4248655, 0, 0, 0], lighting: 'gold', backdrop: 'sepulcher' },
+
+  // Dragon Aspects, Incarnates & Modern Saga Leads (Dragonflight / TWW / Midnight)
+  { slug: 'ebyssian', aliases: ['ebonhorn'], name: 'Ebyssian, Aspect of Earth', category: 'hero', m2FileDataId: 5175564, cdiId: 113386, textureVariations: [5209374, 5209356, 0, 0], lighting: 'ember', backdrop: 'dragon-isles' },
+  { slug: 'sabellian', aliases: [], name: 'Sabellian, Black Dragonflight', category: 'hero', m2FileDataId: 4569795, cdiId: 109174, textureVariations: [], lighting: 'ember', backdrop: 'dragon-isles' },
+  { slug: 'vyranoth', aliases: ['vyranoth-aspect'], name: 'Vyranoth, Aspect of Storms', category: 'hero', m2FileDataId: 4971445, cdiId: 112426, textureVariations: [4971448, 5014012, 0, 0], lighting: 'frost', backdrop: 'dragon-isles' },
+  { slug: 'lady-liadrin', aliases: ['liadrin'], name: 'Lady Liadrin', category: 'hero', m2FileDataId: 6225127, cdiId: 128012, textureVariations: [], lighting: 'gold', backdrop: 'silvermoon' },
+  { slug: 'arator', aliases: ['arator-the-redeemer'], name: 'Arator the Redeemer', category: 'hero', m2FileDataId: 6211938, cdiId: 124777, textureVariations: [], lighting: 'gold', backdrop: 'silvermoon' },
+  { slug: 'orweyna', aliases: [], name: 'Orweyna (Harronir)', category: 'hero', m2FileDataId: 5633401, cdiId: 117116, textureVariations: [], lighting: 'fel', backdrop: 'hallowfall' },
+  { slug: 'moira-thaurissan', aliases: ['moira'], name: 'Queen-Regent Moira Thaurissan', category: 'hero', m2FileDataId: 5492980, cdiId: 120588, textureVariations: [], lighting: 'ember', backdrop: 'molten-core' },
+  { slug: 'gazlowe', aliases: ['monte-gazlowe'], name: 'Trade Prince Monte Gazlowe', category: 'hero', m2FileDataId: 5764885, cdiId: 121049, textureVariations: [], lighting: 'gold', backdrop: 'undermine' },
+
+  // Iconic Horde, Alliance, Pandaria & Loa Legends
+  { slug: 'grommash-hellscream', aliases: ['grom', 'grommash'], name: 'Grommash Hellscream', category: 'hero', m2FileDataId: 940449, cdiId: 53153, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 1063015, textureFid: 1063026, label: 'Gorehowl' }], lighting: 'ember', backdrop: 'hellfire-citadel' },
+  { slug: 'varok-saurfang', aliases: ['saurfang', 'high-overlord-saurfang'], name: 'High Overlord Varok Saurfang', category: 'hero', m2FileDataId: 1738454, cdiId: 14732, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 1779319, textureFid: 1779947, label: 'SaurfangAxe' }], lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'durotan', aliases: [], name: 'Durotan, Chieftain of the Frostwolf Clan', category: 'hero', m2FileDataId: 968571, cdiId: 51837, textureVariations: [], lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'bwonsamdi', aliases: ['loa-of-death'], name: 'Bwonsamdi, Loa of Death', category: 'hero', m2FileDataId: 1725048, cdiId: 75961, textureVariations: [1725112, 1725117, 0, 0], lighting: 'void', backdrop: 'zuldazar' },
+  { slug: 'queen-talanji', aliases: ['talanji'], name: 'Queen Talanji', category: 'hero', m2FileDataId: 1692762, cdiId: 75898, textureVariations: [1693122, 0, 0, 0], lighting: 'gold', backdrop: 'zuldazar' },
+  { slug: 'chen-stormstout', aliases: ['chen'], name: 'Chen Stormstout', category: 'hero', m2FileDataId: 648647, cdiId: 39698, textureVariations: [], lighting: 'gold', backdrop: 'pandaria' },
+  { slug: 'emperor-shaohao', aliases: ['shaohao'], name: 'Emperor Shaohao', category: 'hero', m2FileDataId: 875156, cdiId: 42317, textureVariations: [], lighting: 'gold', backdrop: 'pandaria' },
+  { slug: 'baroness-draka', aliases: ['draka'], name: 'Baroness Draka', category: 'hero', m2FileDataId: 3570847, cdiId: 96443, textureVariations: [], lighting: 'fel', backdrop: 'maw' },
+
+  // Missing Orange Legendary Weapons & Cosmic Relics
+  { slug: 'shadowmourne', aliases: [], name: 'Shadowmourne', category: 'weapon', m2FileDataId: 324968, textureVariations: [], uprightWeapon: true, lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'valanyr', aliases: ['val-anyr'], name: "Val'anyr, Hammer of Ancient Kings", category: 'weapon', m2FileDataId: 253423, textureVariations: [253422, 0, 0, 0], uprightWeapon: true, lighting: 'gold', backdrop: 'ulduar' },
+  { slug: 'dragonwrath', aliases: ['tarecgosas-rest'], name: "Dragonwrath, Tarecgosa's Rest", category: 'weapon', m2FileDataId: 523710, textureVariations: [523709, 0, 0, 0], uprightWeapon: true, lighting: 'frost', backdrop: 'firelands' },
+  { slug: 'thoridal', aliases: ['thoridal-stars-fury'], name: "Thori'dal, the Stars' Fury", category: 'weapon', m2FileDataId: 145142, textureVariations: [145141, 0, 0, 0], uprightWeapon: true, lighting: 'gold', backdrop: 'sunwell' },
+  { slug: 'fangs-of-the-father', aliases: ['golad', 'tiriosh'], name: 'Fangs of the Father (Golad & Tiriosh)', category: 'weapon', m2FileDataId: 534564, textureVariations: [], uprightWeapon: true, lighting: 'ember', backdrop: 'dragon-soul' },
+  { slug: 'raeshalare', aliases: ['raeshalare-deaths-whisper'], name: "Rae'shalare, Death's Whisper", category: 'weapon', m2FileDataId: 3597252, textureVariations: [], uprightWeapon: true, lighting: 'void', backdrop: 'maw' },
+  { slug: 'naszuro', aliases: ['naszuro-unbound-legacy'], name: "Nasz'uro, the Unbound Legacy", category: 'weapon', m2FileDataId: 5047285, textureVariations: [5098437, 0, 0, 0], uprightWeapon: true, lighting: 'ember', backdrop: 'dragon-isles' },
+  { slug: 'taeshalach', aliases: [], name: 'Taeshalach, Blade of Aggramar', category: 'weapon', m2FileDataId: 1719445, textureVariations: [], uprightWeapon: true, lighting: 'ember', backdrop: 'argus' },
+  { slug: 'scythe-of-the-unmaker', aliases: [], name: 'Scythe of the Unmaker', category: 'weapon', m2FileDataId: 1689887, textureVariations: [1692613, 0, 0, 0], uprightWeapon: true, lighting: 'frost', backdrop: 'argus' },
+  { slug: 'remornia', aliases: [], name: 'Remornia, Living Blade of Denathrius', category: 'weapon', m2FileDataId: 3307325, textureVariations: [], uprightWeapon: true, lighting: 'ember', backdrop: 'castle-nathria' },
+  { slug: 'gavel-of-the-first-arbiter', aliases: [], name: 'Gavel of the First Arbiter', category: 'weapon', m2FileDataId: 3950333, textureVariations: [], uprightWeapon: true, lighting: 'frost', backdrop: 'sepulcher' },
+  { slug: 'helm-of-domination', aliases: ['lich-king-helm'], name: 'The Helm of Domination', category: 'weapon', m2FileDataId: 3615455, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'dark-heart', aliases: ['the-dark-heart'], name: 'The Dark Heart', category: 'weapon', m2FileDataId: 5160932, textureVariations: [], lighting: 'void', backdrop: 'voidstorm' },
+
+  // Iconic Monuments, Airships & War Machines
+  { slug: 'torghast', aliases: ['torghast-tower'], name: 'Torghast, Tower of the Damned', category: 'monument', m2FileDataId: 3243001, textureVariations: [], lighting: 'frost', backdrop: 'maw' },
+  { slug: 'oribos', aliases: ['oribos-eternal-city'], name: 'Oribos, the Eternal City', category: 'monument', m2FileDataId: 3208918, textureVariations: [], lighting: 'gold', backdrop: 'sepulcher' },
+  { slug: 'icecrown-citadel', aliases: ['icc'], name: 'Icecrown Citadel', category: 'monument', wmoFileDataId: 219719, lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'karazhan-tower', aliases: ['karazhan'], name: 'Karazhan Tower', category: 'monument', wmoFileDataId: 1496588, lighting: 'void', backdrop: 'karazhan' },
+  { slug: 'the-sunwell', aliases: ['sunwell'], name: 'The Sunwell', category: 'monument', wmoFileDataId: 112184, lighting: 'gold', backdrop: 'sunwell' },
+  { slug: 'the-skybreaker', aliases: ['skybreaker', 'alliance-gunship'], name: 'The Skybreaker (Alliance Gunship)', category: 'starship', wmoFileDataId: 114904, lighting: 'gold', backdrop: 'icecrown' },
+  { slug: 'orgrims-hammer', aliases: ['horde-gunship'], name: "Orgrim's Hammer (Horde Gunship)", category: 'starship', wmoFileDataId: 115250, lighting: 'ember', backdrop: 'icecrown' },
+  { slug: 'horde-zeppelin', aliases: ['zeppelin'], name: 'Horde War Zeppelin', category: 'starship', m2FileDataId: 200038, textureVariations: [], lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'fel-reaver', aliases: ['outland-fel-reaver'], name: 'Fel Reaver (Hellfire Colossus)', category: 'world-boss', m2FileDataId: 1268727, cdiId: 66489, textureVariations: [1268897, 1268898, 0, 0], lighting: 'fel', backdrop: 'dark-portal' },
+  { slug: 'dark-iron-steam-tank', aliases: ['steam-tank'], name: 'Dark Iron Steam Tank', category: 'starship', m2FileDataId: 944005, cdiId: 53285, textureVariations: [944000, 944001, 0, 0], lighting: 'ember', backdrop: 'molten-core' },
 ];
 
 // ---------------------------------------------------------------------------

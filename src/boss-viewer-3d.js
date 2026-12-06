@@ -4828,8 +4828,14 @@ export async function createBoss3DStage(container, options = {}) {
   }
 
   let savedSplashLightIntensities = null;
+  let activeSplashRimThemeId = null;
 
-  function applySplashRimTint(enable) {
+  function applySplashRimTint(enable, themeIdOverride = null) {
+    if (themeIdOverride && SPLASH_THEMES[themeIdOverride]) {
+      activeSplashRimThemeId = themeIdOverride;
+    } else if (!enable) {
+      activeSplashRimThemeId = null;
+    }
     if (enable) {
       if (!savedSplashLightIntensities) {
         savedSplashLightIntensities = {
@@ -4851,7 +4857,9 @@ export async function createBoss3DStage(container, options = {}) {
 
     if (!rimMaterials.length) return;
     if (enable && currentEntry) {
-      const themeId = resolveSplashThemeId(currentEntry, currentEntry);
+      const themeId = (activeSplashRimThemeId && SPLASH_THEMES[activeSplashRimThemeId])
+        ? activeSplashRimThemeId
+        : resolveSplashThemeId(currentEntry, currentEntry);
       const theme = SPLASH_THEMES[themeId];
       if (theme?.rimHex != null) {
         tmpColor.setHex(theme.rimHex);
@@ -4870,6 +4878,14 @@ export async function createBoss3DStage(container, options = {}) {
       const u = mat.userData?._wowRimUniforms;
       if (u?.uRimColor) u.uRimColor.value.copy(tmpColor);
       if (u?.uSplashFactor) u.uSplashFactor.value = 0.0;
+    }
+  }
+
+  function setSplashRimTheme(themeId) {
+    if (!themeId || !SPLASH_THEMES[themeId]) return;
+    activeSplashRimThemeId = themeId;
+    if (splashActive) {
+      applySplashRimTint(true, themeId);
     }
   }
 
@@ -6313,6 +6329,7 @@ export async function createBoss3DStage(container, options = {}) {
     setSplash,
     replaySplash,
     setSplashPoseOverride,
+    setSplashRimTheme,
     getSplashBoundsReport,
     isSplashing: () => splashActive,
     playBorderlandsSplash,

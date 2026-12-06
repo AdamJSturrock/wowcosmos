@@ -58,6 +58,7 @@ ${alternateLinksHtml(modelsEmbedPath, origin).join('\n')}
     data-lighting="gold"
     data-controls="1"
     data-title="1"
+    data-embed-mobile-controls="closed"
     data-label-loading="${escape(tr('Loading 3D model...', locale))}"
     data-label-error="${escape(tr('Could not load this 3D model.', locale))}"
     data-label-play="${escape(tr('Play animation', locale))}"
@@ -105,7 +106,40 @@ ${alternateLinksHtml(modelsEmbedPath, origin).join('\n')}
       </svg>
     </a>
 
-    <div class="embed-controls" data-embed-controls="full" role="toolbar" aria-label="${escape(tr('3D viewer controls', locale))}">
+    <div class="embed-mobile-bar" data-embed-mobile-bar role="toolbar" aria-label="${escape(tr('Quick 3D viewer controls', locale))}">
+      <button type="button" class="embed-ctrl-btn embed-ctrl-btn--play" data-embed-mobile-play aria-label="${escape(tr('Pause animation', locale))}" title="${escape(tr('Play / Pause (Space)', locale))}">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>
+      </button>
+      <button
+        type="button"
+        class="embed-pill embed-controls-toggle"
+        data-embed-controls-toggle
+        aria-expanded="false"
+        aria-controls="embed-controls-full"
+      >
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M3.5 6h13M3.5 10h13M3.5 14h13"/>
+          <circle cx="7" cy="6" r="1.4" fill="currentColor" stroke="none"/>
+          <circle cx="13" cy="10" r="1.4" fill="currentColor" stroke="none"/>
+          <circle cx="8.5" cy="14" r="1.4" fill="currentColor" stroke="none"/>
+        </svg>
+        <span>${escape(tr('Controls', locale))}</span>
+      </button>
+    </div>
+
+    <div class="embed-controls" id="embed-controls-full" data-embed-controls="full" role="toolbar" aria-label="${escape(tr('3D viewer controls', locale))}">
+      <div class="embed-controls-head">
+        <span class="embed-controls-title">${escape(tr('Controls', locale))}</span>
+        <button
+          type="button"
+          class="embed-ctrl-btn embed-controls-close"
+          data-embed-controls-close
+          aria-label="${escape(tr('Close controls', locale))}"
+          title="${escape(tr('Close controls (Esc)', locale))}"
+        >
+          <span aria-hidden="true">&#x2715;</span>
+        </button>
+      </div>
       <button type="button" class="embed-ctrl-btn embed-ctrl-btn--play" data-embed-play aria-label="${escape(tr('Pause animation', locale))}" title="${escape(tr('Play / Pause (Space)', locale))}">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>
       </button>

@@ -1,5 +1,6 @@
 import { mountAzerothSky } from './azeroth-sky-events.js';
 import { bossModelsFor, wowheadBossUrl } from './boss-renders.js';
+import { brandIcon } from './brand-icons.js';
 import { escape } from './cartography.js';
 import { celestialEntry } from './celestial-catalog.js';
 import { mountCosmicForces } from './cosmic-relations.js';
@@ -677,7 +678,7 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
         <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5h4v4M6.5 15.5h-4v-4M15.5 2.5 10.5 7.5M2.5 15.5l5-5"/></svg>
       </button>` : ''}
       <button type="button" class="boss-stage-canvas" data-boss-action="expand" aria-label="${escape(`${boss.name}: ${L('Inspect boss render')}`)}">
-        ${primary ? `<img class="boss-stage-image${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="${escape(boss.name)}" width="512" height="512" decoding="async" referrerpolicy="no-referrer">` : '<span class="boss-stage-sigil" aria-hidden="true">☠</span>'}
+        ${primary ? `<img class="boss-stage-image${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="${escape(boss.name)}" width="512" height="512" decoding="async" referrerpolicy="no-referrer">` : `<span class="boss-stage-sigil" aria-hidden="true">${brandIcon('skull', { size: 48 })}</span>`}
       </button>
       <div class="boss-stage-3d-wrap" hidden>
         <div class="boss-stage-3d-host"></div>
@@ -688,7 +689,7 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
       </div>
       <div class="boss-stage-3d-minibar" hidden>
         <select class="boss-3d-mini-select" data-inline-3d="clip" aria-label="Animation"></select>
-        <button type="button" class="boss-3d-mini-btn" data-inline-3d="pause" aria-pressed="false">⏸ ${escape(L('Freeze Pose'))}</button>
+        <button type="button" class="boss-3d-mini-btn" data-inline-3d="pause" aria-pressed="false">${brandIcon('pause', { size: 13 })} ${escape(L('Freeze Pose'))}</button>
         <button type="button" class="boss-3d-mini-btn" data-inline-3d="comic" aria-pressed="false">${escape(L('Comic Outline'))}</button>
         <button type="button" class="boss-3d-mini-btn" data-boss-action="launch-3d-overlay">⬡ ${escape(L('3D Stage'))}</button>
       </div>
@@ -751,7 +752,7 @@ export function renderBossRoster(bosses, instanceMetaOrLocale, maybeLocale) {
       return `<li class="lore-boss-card${active ? ' is-focused' : ''}" data-boss-id="${escape(String(boss.id))}" data-boss-index="${idx}" data-boss-floor="${escape(String(boss.floor))}"${active ? ' data-boss-focused="true"' : ''} tabindex="-1">
         <button type="button" class="lore-boss-card-btn" data-boss-select="${escape(String(boss.id))}" aria-pressed="${active ? 'true' : 'false'}">
           <span class="lore-boss-thumb">
-            ${primary ? `<img class="lore-boss-thumb-img${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="" width="144" height="144" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="lore-boss-thumb-fallback" aria-hidden="true">☠</span>'}
+            ${primary ? `<img class="lore-boss-thumb-img${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="" width="144" height="144" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="lore-boss-thumb-fallback" aria-hidden="true">${brandIcon('skull', { size: 28 })}</span>`}
             <span class="lore-boss-order">${boss.order || idx + 1}</span>
             ${modelCount > 1 ? `<span class="lore-boss-model-badge" title="${escape(`${modelCount} ${L('Models')}`)}">×${modelCount}</span>` : ''}
           </span>
@@ -782,7 +783,7 @@ export function renderTitanModelShowcase(titanModel, locale = getLocale()) {
       </div>
       <div class="boss-stage-3d-minibar lore-titan-minibar" hidden>
         <select class="boss-3d-mini-select" data-titan-3d="clip" aria-label="${escape(L('Animation'))}"></select>
-        <button type="button" class="boss-3d-mini-btn" data-titan-3d="pause" aria-pressed="false">⏸ ${escape(L('Freeze Pose'))}</button>
+        <button type="button" class="boss-3d-mini-btn" data-titan-3d="pause" aria-pressed="false">${brandIcon('pause', { size: 13 })} ${escape(L('Freeze Pose'))}</button>
         <button type="button" class="boss-3d-mini-btn" data-titan-3d="comic" aria-pressed="false">${escape(L('Comic Outline'))}</button>
       </div>
     </div>
@@ -1193,7 +1194,9 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
             inline3DComic = state.styleMode === 'comic';
             if (miniPause) {
               miniPause.setAttribute('aria-pressed', inline3DPaused ? 'true' : 'false');
-              miniPause.textContent = inline3DPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
+              miniPause.innerHTML = inline3DPaused
+                ? `${brandIcon('play', { size: 13 })} ${escape(L('Resume'))}`
+                : `${brandIcon('pause', { size: 13 })} ${escape(L('Freeze Pose'))}`;
             }
             if (miniComic) miniComic.setAttribute('aria-pressed', inline3DComic ? 'true' : 'false');
             if (miniSelect && Array.isArray(state.clips)) {
@@ -1547,7 +1550,9 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
           titan3DComic = state.styleMode === 'comic';
           if (pauseBtn) {
             pauseBtn.setAttribute('aria-pressed', titan3DPaused ? 'true' : 'false');
-            pauseBtn.textContent = titan3DPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
+            pauseBtn.innerHTML = titan3DPaused
+              ? `${brandIcon('play', { size: 13 })} ${escape(L('Resume'))}`
+              : `${brandIcon('pause', { size: 13 })} ${escape(L('Freeze Pose'))}`;
           }
           if (comicBtn) comicBtn.setAttribute('aria-pressed', titan3DComic ? 'true' : 'false');
           if (clipSelect && Array.isArray(state.clips)) {

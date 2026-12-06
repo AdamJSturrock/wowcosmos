@@ -875,7 +875,7 @@ const ANDUIN_YOUNG_KING_STOPS = new Set([
   'teldrassil-burning',
   'teldrassil-and-lordaeron',
 ]);
-const SYLVANAS_WARCHIEF_STOPS = new Set(['broken-shore-warchief', 'teldrassil-burning', 'teldrassil-and-lordaeron', 'lordaeron-siege']);
+const SYLVANAS_WARCHIEF_STOPS = new Set(['broken-shore-warchief', 'teldrassil-burning', 'teldrassil-and-lordaeron', 'lordaeron-siege', 'prologue-war-of-the-thorns']);
 const SYLVANAS_MAWSWORN_STOPS = new Set(['icecrown-shattered-sky', 'oribos-soul-restored', 'maw-penance']);
 const KAELTHAS_FEL_STOPS = new Set(['queldanas-sunwell-fall']);
 const MEDIVH_RAVEN_STOPS = new Set(['tirisfal-raven-prophet', 'hyjal-mortal-legacy']);
@@ -919,7 +919,7 @@ const PRE_SUNDERING_WELL_STOPS = new Set([
   'maelstrom-sundering-bargain',
 ]);
 
-const PRE_SHADOWLANDS_BFA_STOPS = new Set(['teldrassil-burning', 'teldrassil-and-lordaeron']);
+const PRE_SHADOWLANDS_BFA_STOPS = new Set(['teldrassil-burning', 'teldrassil-and-lordaeron', 'prologue-war-of-the-thorns']);
 const PRE_NORTHREND_STOPS = new Set([
   'stratholme-culling',
   'undercity-forsaken-birth',
@@ -1042,7 +1042,7 @@ export const topicArtworkCues = [
   { pattern: /\bFyrakk\b/i, src: '/src/audio-tours/art/fyrakk.webp', title: 'Fyrakk the Blazing', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Iridikron)\b/i, src: '/src/audio-tours/art/iridikron.webp', title: 'Iridikron the Stonescaled', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Vyranoth)\b/i, src: '/src/audio-tours/art/vyranoth.webp', title: 'Vyranoth the Frozenheart', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Primal Incarnates|Incarnates)\b/i, src: '/src/audio-tours/art/primal-incarnates.webp', title: 'The Primal Incarnates', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Primal Incarnates|Primalists?|Primal Storms?|Incarnates)\b/i, src: '/src/audio-tours/art/primal-incarnates.webp', title: 'The Primal Incarnates', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Gallywix|Gallagio)\b/i, src: '/src/audio-tours/art/gallywix.webp', title: 'Chrome King Gallywix', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Gazlowe)\b/i, src: '/src/audio-tours/art/gazlowe.webp', title: 'Monte Gazlowe', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Undermine)\b/i, src: '/src/audio-tours/art/undermine.webp', title: 'Undermine', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -1203,7 +1203,7 @@ export const topicArtworkCues = [
   { pattern: /\b(Vashj’ir|Vashj'ir|Throne of the Tides)\b/i, src: '/src/elemental-throne-of-the-tides.webp', title: 'Throne of the Tides', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Skywall|Al’Akir|Al'Akir|Vortex Pinnacle)\b/i, src: '/src/elemental-throne-of-the-four-winds.webp', title: 'Skywall & Throne of the Four Winds', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Deepholm|World Pillar)\b/i, src: '/src/deepholm-chart.webp', title: 'Deepholm', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Elemental Planes?)\b/i, src: '/src/audio-tours/art/elemental-plane.webp', title: 'The Elemental Planes', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Elemental Planes?|elemental rifts?|elemental princes?)\b/i, src: '/src/audio-tours/art/elemental-plane.webp', title: 'The Elemental Planes', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Oribos|Arbiter)\b/i, src: '/src/shadowlands-oribos.webp', title: 'Oribos, the Eternal City', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Bastion|Kyrian)\b/i, src: '/src/shadowlands-bastion.webp', title: 'Bastion', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Maldraxxus|Necrolords?)\b/i, src: '/src/shadowlands-maldraxxus.webp', title: 'Maldraxxus', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -2631,8 +2631,8 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
     try {
       const mounted = await ctrl.show(descriptor, {
         lighting: modelInfo.lighting,
-        entranceClip: 'Stand',
-        idleClip: 'Stand',
+        entranceClip: 'Ready',
+        idleClip: 'Ready',
         styleMode: 'classic',
         turntable: false,
         splash: false,

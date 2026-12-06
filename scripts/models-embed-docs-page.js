@@ -1,3 +1,4 @@
+import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import {
   alternateLinksHtml,
@@ -17,8 +18,8 @@ import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { formatTemplate } from './catalogue-page.js';
 import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
-import { modelsSocialImagePath } from './models-page.js';
 
+export const modelsEmbedDocsSocialImagePath = '/social/models-embed-docs.png';
 const productionOrigin = 'https://wowcosmos.com';
 
 const chamberBackdropsMod = await import('../src/chamber-backdrops.js').catch(() => null);
@@ -67,19 +68,19 @@ const totalUnique3DModels = new Set([
 ]).size;
 
 export const FEATURED_PLAYGROUND_MODELS = [
-  { param: 'arthas-menethil', label: 'Lich King', lighting: 'frost', anim: 'Stand' },
-  { param: 'arthas-death-knight', label: 'Death Knight Arthas', lighting: 'frost', anim: 'Stand' },
-  { param: 'boss-1636', label: 'Lich King (Raid Boss)', lighting: 'frost', anim: 'Stand' },
-  { param: 'sylvanas-banshee-queen', label: 'Sylvanas', lighting: 'void', anim: 'Stand' },
-  { param: 'illidan-stormrage', label: 'Illidan Stormrage', lighting: 'fel', anim: 'Stand' },
-  { param: 'boss-198', label: 'Ragnaros', lighting: 'ember', anim: 'Stand' },
-  { param: 'frostmourne', label: 'Frostmourne', lighting: 'frost', anim: 'Stand' },
-  { param: 'invincible', label: 'Invincible', lighting: 'frost', anim: 'Stand' },
-  { param: 'anduin-high-king', label: 'High King Anduin', lighting: 'gold', anim: 'Stand' },
-  { param: 'queen-azshara', label: 'Queen Azshara', lighting: 'void', anim: 'Stand' },
-  { param: 'the-vindicaar', label: 'The Vindicaar', lighting: 'celestial', anim: 'Stand' },
-  { param: 'the-exodar', label: 'The Exodar', lighting: 'void', anim: 'Stand' },
-  { param: 'dalaran', label: 'Dalaran', lighting: 'void', anim: 'Stand' },
+  { param: 'arthas-menethil', label: 'Lich King', lighting: 'frost', anim: 'Ready' },
+  { param: 'arthas-death-knight', label: 'Death Knight Arthas', lighting: 'frost', anim: 'Ready' },
+  { param: 'boss-1636', label: 'Lich King (Raid Boss)', lighting: 'frost', anim: 'Ready' },
+  { param: 'sylvanas-banshee-queen', label: 'Sylvanas', lighting: 'void', anim: 'Ready' },
+  { param: 'illidan-stormrage', label: 'Illidan Stormrage', lighting: 'fel', anim: 'Ready' },
+  { param: 'boss-198', label: 'Ragnaros', lighting: 'ember', anim: 'Ready' },
+  { param: 'frostmourne', label: 'Frostmourne', lighting: 'frost', anim: 'Ready' },
+  { param: 'invincible', label: 'Invincible', lighting: 'frost', anim: 'Ready' },
+  { param: 'anduin-high-king', label: 'High King Anduin', lighting: 'gold', anim: 'Ready' },
+  { param: 'queen-azshara', label: 'Queen Azshara', lighting: 'void', anim: 'Ready' },
+  { param: 'the-vindicaar', label: 'The Vindicaar', lighting: 'celestial', anim: 'Ready' },
+  { param: 'the-exodar', label: 'The Exodar', lighting: 'void', anim: 'Ready' },
+  { param: 'dalaran', label: 'Dalaran', lighting: 'void', anim: 'Ready' },
 ];
 
 const CAMERA_SHOT_OPTIONS = [
@@ -127,7 +128,7 @@ export const LIVE_EMBED_EXAMPLES = [
       camera: 'full',
       autoplay: true,
       speed: 1,
-      anim: 'Stand',
+      anim: 'Ready',
     },
   },
   {
@@ -153,7 +154,7 @@ export const LIVE_EMBED_EXAMPLES = [
       camera: 'full',
       autoplay: true,
       speed: 1,
-      anim: 'Stand',
+      anim: 'Ready',
     },
   },
   {
@@ -179,7 +180,7 @@ export const LIVE_EMBED_EXAMPLES = [
       camera: 'full',
       autoplay: true,
       speed: 0.75,
-      anim: 'Stand',
+      anim: 'Ready',
     },
   },
   {
@@ -206,7 +207,7 @@ export const LIVE_EMBED_EXAMPLES = [
       camera: 'hero',
       autoplay: true,
       speed: 1,
-      anim: 'Stand',
+      anim: 'Ready',
     },
   },
   {
@@ -258,7 +259,7 @@ export const LIVE_EMBED_EXAMPLES = [
       lighting: 'celestial',
       camera: 'hero',
       speed: 1,
-      anim: 'Stand',
+      anim: 'Ready',
     },
   },
   {
@@ -285,7 +286,7 @@ export const LIVE_EMBED_EXAMPLES = [
       camera: 'full',
       autoplay: true,
       speed: 1,
-      anim: 'Stand',
+      anim: 'Ready',
     },
   },
   {
@@ -311,7 +312,7 @@ export const LIVE_EMBED_EXAMPLES = [
       particles: true,
       autoplay: true,
       speed: 1,
-      anim: 'Stand',
+      anim: 'Ready',
     },
   },
 ];
@@ -385,9 +386,9 @@ export const URL_PARAM_DOCS = [
   },
   {
     name: 'anim',
-    values: 'Stand | Attack1H | SpellCastDirected | Walk | Run | Roar | Ready | Death',
-    defaultValue: 'Stand',
-    description: 'Initial skeletal animation clip to play (case-insensitive exact or partial match against the model clips).',
+    values: 'Ready | Stand | Attack1H | SpellCastDirected | Walk | Run | Roar | Death',
+    defaultValue: 'Ready',
+    description: 'Initial skeletal animation clip to play (case-insensitive exact or partial match against the model clips; falls back to Stand or Idle if Ready is unavailable).',
   },
   {
     name: 'autoplay',
@@ -537,7 +538,7 @@ function renderBackdropOptgroups() {
 
 export function renderModelsEmbedDocsPage(origin = productionOrigin, locale = DEFAULT_LOCALE) {
   const canonical = new URL(localizePath(modelsEmbedDocsPath, locale), origin).href;
-  const ogImage = new URL(modelsSocialImagePath, origin).href;
+  const ogImage = new URL(modelsEmbedDocsSocialImagePath, origin).href;
   const locModels = localizePath(modelsPath, locale);
   const locEmbed = localizePath(modelsEmbedPath, locale);
   const locAtlas = localizePath(atlasRootPath, locale);
@@ -615,6 +616,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/models-embed-docs.css">
   <script type="module" src="/src/analytics.js"></script>
   <script type="module" src="/src/site-nav.js"></script>
@@ -833,7 +835,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <button type="button" class="pg-pill" data-pg-camera="${escape(cam.key)}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${escape(cam.label)}</button>`).join('')}
             </div>
             <div class="pg-cam-actions">
-              <button type="button" class="pg-pill pg-pill--capture" data-pg-capture-camera>📍 Use Preview Angle</button>
+              <button type="button" class="pg-pill pg-pill--capture" data-pg-capture-camera>${brandIcon('pin', { size: 14 })} Use Preview Angle</button>
               <button type="button" class="pg-pill" data-pg-reset-camera>↺ Reset Camera</button>
             </div>
             <div class="pg-cam-sliders">
@@ -869,13 +871,13 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <label class="pg-field">
               <span class="pg-label">Animation (<code>anim</code>)</span>
               <select class="pg-select" data-pg-anim>
-                <option value="Stand" selected>Stand</option>
+                <option value="Ready" selected>Ready</option>
+                <option value="Stand">Stand</option>
                 <option value="Attack1H">Attack1H</option>
                 <option value="SpellCastDirected">SpellCastDirected</option>
                 <option value="Walk">Walk</option>
                 <option value="Run">Run</option>
                 <option value="Roar">Roar</option>
-                <option value="Ready">Ready</option>
                 <option value="Death">Death</option>
               </select>
             </label>
@@ -956,41 +958,41 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <div class="api-demo-group">
                 <span class="pg-label">Playback &amp; Render Style</span>
                 <div class="pg-pills">
-                  <button type="button" class="pg-pill" data-api-demo-action="togglePlay">⏸ Pause</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="toggleStyle">🎨 Classic → Comic</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="togglePedestal" aria-pressed="true">🪨 Toggle Plinth</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="togglePlay">${brandIcon('pause', { size: 14 })} Pause</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="toggleStyle">${brandIcon('palette', { size: 14 })} Classic → Comic</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="togglePedestal" aria-pressed="true">${brandIcon('rock', { size: 14 })} Toggle Plinth</button>
                 </div>
               </div>
 
               <div class="api-demo-group">
                 <span class="pg-label">Chamber Backdrop (<code>setBackdrop</code>)</span>
                 <div class="pg-pills">
-                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="icecrown">🏛 Icecrown</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="firelands">🔥 Firelands</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="black-temple">💚 Black Temple</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="nyalotha">🟣 Void</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="transparent">◻ Transparent</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="icecrown">${brandIcon('temple', { size: 14 })} Icecrown</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="firelands">${brandIcon('flame', { size: 14 })} Firelands</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="black-temple">${brandIcon('fel', { size: 14 })} Black Temple</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="nyalotha">${brandIcon('void', { size: 14 })} Void</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="transparent">${brandIcon('neutral', { size: 14 })} Transparent</button>
                 </div>
               </div>
 
               <div class="api-demo-group">
                 <span class="pg-label">Camera Shots (<code>setCamera</code> / <code>setCameraView</code>)</span>
                 <div class="pg-pills">
-                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="full">📷 Full</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="closeup">🔍 Face Close-Up</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="distant">🔭 Distant</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="low">⚡ Low Angle</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setCameraView">🎯 Custom Orbit/Zoom</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="full">${brandIcon('camera', { size: 14 })} Full</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="closeup">${brandIcon('search', { size: 14 })} Face Close-Up</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="distant">${brandIcon('telescope', { size: 14 })} Distant</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="low">${brandIcon('bolt', { size: 14 })} Low Angle</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCameraView">${brandIcon('bullseye', { size: 14 })} Custom Orbit/Zoom</button>
                 </div>
               </div>
 
               <div class="api-demo-group">
                 <span class="pg-label">Switch Model Live (<code>setModel</code>)</span>
                 <div class="pg-pills">
-                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-1636">⚔ Lich King</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-1590">⚔ Illidan</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-198">⚔ Ragnaros</button>
-                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="frostmourne">⚔ Frostmourne</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-1636">${brandIcon('sword', { size: 14 })} Lich King</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-1590">${brandIcon('sword', { size: 14 })} Illidan</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-198">${brandIcon('sword', { size: 14 })} Ragnaros</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="frostmourne">${brandIcon('sword', { size: 14 })} Frostmourne</button>
                 </div>
               </div>
 

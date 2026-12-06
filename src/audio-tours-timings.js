@@ -2056,6 +2056,27 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "expansion-burning-crusade/prologue-dark-portal-awakens": {
+    "duration": 37.44,
+    "ranges": [
+      [
+        0,
+        0.2799
+      ],
+      [
+        0.281,
+        0.5299
+      ],
+      [
+        0.5321,
+        0.7756
+      ],
+      [
+        0.7778,
+        1
+      ]
+    ]
+  },
   "expansion-burning-crusade/hellfire-portal-march": {
     "duration": 38.96,
     "ranges": [
@@ -2178,6 +2199,27 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "expansion-wrath/prologue-scourge-invasion": {
+    "duration": 39.52,
+    "ranges": [
+      [
+        0,
+        0.2126
+      ],
+      [
+        0.2206,
+        0.503
+      ],
+      [
+        0.5121,
+        0.7399
+      ],
+      [
+        0.749,
+        1
+      ]
+    ]
+  },
   "expansion-wrath/northrend-landfall": {
     "duration": 40.8,
     "ranges": [
@@ -2296,6 +2338,27 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "expansion-cataclysm/prologue-elemental-unrest": {
+    "duration": 37.04,
+    "ranges": [
+      [
+        0,
+        0.149
+      ],
+      [
+        0.1685,
+        0.4654
+      ],
+      [
+        0.4795,
+        0.7883
+      ],
+      [
+        0.7927,
+        1
+      ]
+    ]
+  },
   "expansion-cataclysm/deathwing-shatters-world": {
     "duration": 39.68,
     "ranges": [
@@ -2410,6 +2473,27 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "expansion-mists/prologue-fall-of-theramore": {
+    "duration": 38.32,
+    "ranges": [
+      [
+        0,
+        0.2432
+      ],
+      [
+        0.2547,
+        0.4969
+      ],
+      [
+        0.5177,
+        0.7745
+      ],
+      [
+        0.7975,
+        1
+      ]
+    ]
+  },
   "expansion-mists/jade-forest-shipwreck": {
     "duration": 41.92,
     "ranges": [
@@ -2516,6 +2600,27 @@ export const audioTourTimings = {
       ],
       [
         0.7223,
+        1
+      ]
+    ]
+  },
+  "expansion-warlords/prologue-iron-tide": {
+    "duration": 36,
+    "ranges": [
+      [
+        0,
+        0.1611
+      ],
+      [
+        0.1689,
+        0.4489
+      ],
+      [
+        0.4711,
+        0.7489
+      ],
+      [
+        0.7689,
         1
       ]
     ]
@@ -2638,6 +2743,27 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "expansion-legion/prologue-legion-invasions": {
+    "duration": 38,
+    "ranges": [
+      [
+        0,
+        0.2632
+      ],
+      [
+        0.2653,
+        0.5453
+      ],
+      [
+        0.5495,
+        0.7811
+      ],
+      [
+        0.7832,
+        1
+      ]
+    ]
+  },
   "expansion-legion/broken-shore-disaster": {
     "duration": 41.6,
     "ranges": [
@@ -2748,6 +2874,27 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "expansion-battle-for-azeroth/prologue-war-of-the-thorns": {
+    "duration": 38.56,
+    "ranges": [
+      [
+        0,
+        0.2614
+      ],
+      [
+        0.2697,
+        0.5104
+      ],
+      [
+        0.5124,
+        0.7635
+      ],
+      [
+        0.7718,
+        1
+      ]
+    ]
+  },
   "expansion-battle-for-azeroth/teldrassil-and-lordaeron": {
     "duration": 38.56,
     "ranges": [
@@ -2850,6 +2997,27 @@ export const audioTourTimings = {
       ],
       [
         0.7592,
+        1
+      ]
+    ]
+  },
+  "expansion-shadowlands/prologue-death-rising": {
+    "duration": 36.48,
+    "ranges": [
+      [
+        0,
+        0.2939
+      ],
+      [
+        0.3136,
+        0.5614
+      ],
+      [
+        0.5746,
+        0.8224
+      ],
+      [
+        0.8311,
         1
       ]
     ]
@@ -2964,6 +3132,27 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "expansion-dragonflight/prologue-primal-storms": {
+    "duration": 42.08,
+    "ranges": [
+      [
+        0,
+        0.1939
+      ],
+      [
+        0.2091,
+        0.5532
+      ],
+      [
+        0.5608,
+        0.8413
+      ],
+      [
+        0.8498,
+        1
+      ]
+    ]
+  },
   "expansion-dragonflight/waking-shores-beacon": {
     "duration": 41.12,
     "ranges": [
@@ -3062,6 +3251,27 @@ export const audioTourTimings = {
       ],
       [
         0.6986,
+        1
+      ]
+    ]
+  },
+  "expansion-the-war-within/prologue-radiant-echoes": {
+    "duration": 43.84,
+    "ranges": [
+      [
+        0,
+        0.1898
+      ],
+      [
+        0.1971,
+        0.552
+      ],
+      [
+        0.562,
+        0.8102
+      ],
+      [
+        0.823,
         1
       ]
     ]
@@ -3172,6 +3382,27 @@ export const audioTourTimings = {
       ],
       [
         0.7458,
+        1
+      ]
+    ]
+  },
+  "expansion-midnight/prologue-twilight-ascension": {
+    "duration": 38.16,
+    "ranges": [
+      [
+        0,
+        0.2264
+      ],
+      [
+        0.2432,
+        0.5618
+      ],
+      [
+        0.5702,
+        0.7442
+      ],
+      [
+        0.7526,
         1
       ]
     ]

@@ -4,6 +4,7 @@ import { paintedOcean } from './ocean-texture.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
 import { paintSwordPixels, projectSilithusSword, SWORD_PLACEMENT, SWORD_SHOWCASE_ID } from './silithus-sword.js';
 import { createMonumentPass, monumentFrameOnSphere } from './world-landmark-gl.js';
+import { createTerrain3DRenderer } from './terrain-3d.js';
 
 const vertexSource = `
   attribute vec2 position;
@@ -456,7 +457,9 @@ function gpuSurface(canvas, options = {}) {
   let lastImages = [];
   let monumentPass;
   let savedTextureArgs = null;
+  let savedBaseImage = null;
   let savedCityLayer = null;
+  let terrain3d = null;
   let contextLost = false;
   let lostAt = 0;
   let disposed = false;
@@ -532,6 +535,7 @@ function gpuSurface(canvas, options = {}) {
   }
 
   function applyTexture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
+    savedBaseImage = base;
     gl.uniform2fv(locations.fogBand, band);
     gl.uniform4fv(whirlpoolLocation, vortex);
     const inputs = [base, ...detailSlots.map((_, index) => details[index]?.image), native?.image, undefined, cap];
@@ -587,6 +591,8 @@ function gpuSurface(canvas, options = {}) {
     contextLost = true;
     lostAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
     monumentPass = null;
+    terrain3d?.dispose?.();
+    terrain3d = null;
     textureCache?.clear();
     lastImages = [];
     options.onContextLost?.();
@@ -632,13 +638,18 @@ function gpuSurface(canvas, options = {}) {
       canvas.removeEventListener?.('webglcontextrestored', onRestored, false);
       textureCache?.clear();
       monumentPass = null;
+      terrain3d?.dispose?.();
+      terrain3d = null;
       try {
         if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
       } catch {
         /* ignore */
       }
     },
-    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null, orbitalClouds = null) {
+    sampleElevation(regionId, u, v) {
+      return terrain3d?.sampleElevation?.(regionId, u, v) || 0;
+    },
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null, orbitalClouds = null, earth3d = null) {
       if (contextLost || gl.isContextLost()) return null;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
@@ -649,6 +660,31 @@ function gpuSurface(canvas, options = {}) {
         gl.viewport(0, 0, pixelWidth, pixelHeight);
         viewportWidth = pixelWidth;
         viewportHeight = pixelHeight;
+      }
+      const use3DTerrain = Boolean(earth3d && (Math.abs(earth3d.tilt || 0) > 0.001 || Math.abs(earth3d.bearing || 0) > 0.001));
+      if (use3DTerrain) {
+        terrain3d ??= createTerrain3DRenderer(gl, { onDemReady: earth3d.onDemReady });
+        const atlasTex = textureCache && savedBaseImage ? textureCache.get(savedBaseImage)?.tex : textures[0];
+        terrain3d.draw({
+          width,
+          height,
+          center,
+          radius,
+          view,
+          tilt: earth3d.tilt || 0,
+          bearing: earth3d.bearing || 0,
+          regionId: earth3d.regionId || null,
+          colorTexture: atlasTex || textures[0],
+          colorImage: savedBaseImage || null,
+          sun,
+          clearColor: true,
+          pixelRatio: ratio,
+        });
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+        gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(attribute);
+        return null;
       }
       gl.uniform2f(locations.center, center[0] * ratio, pixelHeight - center[1] * ratio);
       gl.uniform1f(locations.radius, radius * ratio);

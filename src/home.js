@@ -1,3 +1,5 @@
+import { brandIcon } from './brand-icons.js';
+
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -335,9 +337,10 @@ if (continuityBar) {
         if (earnedPoints > 0) {
           const pill = document.createElement('span');
           pill.className = 'home-continuity-stat';
-          pill.textContent = totalPoints
-            ? `🏆 ${earnedPoints} / ${totalPoints} pts`
-            : `🏆 ${earnedPoints} pts`;
+          pill.innerHTML = `${brandIcon('trophy', { size: 14 })} `;
+          pill.append(totalPoints
+            ? `${earnedPoints} / ${totalPoints} pts`
+            : `${earnedPoints} pts`);
           stats.append(pill);
         }
         if (foundShips.length > 0) {

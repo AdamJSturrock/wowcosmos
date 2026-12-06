@@ -3,6 +3,7 @@
 // Cinematic Mode, and Starship Sightings.
 // Keeps initial page load strictly 0 KB by dynamically importing ./boss-viewer-3d.js on demand.
 
+import { brandIcon } from './brand-icons.js';
 import { getLocale, tr } from './i18n.js';
 
 let viewerModulePromise = null;
@@ -80,13 +81,14 @@ const LIGHT_LABEL_KEYS = {
 
 export function createBoss3DOverlayController(overlayDialog, { installEnhancements, closeDialog } = {}) {
   if (!overlayDialog) return null;
-  installEnhancements?.(overlayDialog);
 
   const stageHost = overlayDialog.querySelector('.boss-3d-overlay-stage');
+  const dockEl = overlayDialog.querySelector('.boss-3d-dock');
   const loadingEl = overlayDialog.querySelector('.boss-3d-loading');
   const loadingTextEl = loadingEl?.querySelector('span:last-child') || null;
   const kickerEl = overlayDialog.querySelector('.boss-3d-kicker');
   const titleEl = overlayDialog.querySelector('.boss-3d-title');
+  const splashBanner = overlayDialog.querySelector('.boss-splash-banner');
   const splashTag = overlayDialog.querySelector('.boss-splash-tag');
   const splashName = overlayDialog.querySelector('.boss-splash-name');
   const splashTagline = overlayDialog.querySelector('.boss-splash-tagline');
@@ -99,15 +101,65 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   const speedBtn = overlayDialog.querySelector('[data-3d-action="speed"]');
   const backdropBtn = overlayDialog.querySelector('[data-3d-action="backdrop"]');
   const splashBtn = overlayDialog.querySelector('[data-3d-action="splash"]');
+  const splashBtnLabel = splashBtn?.querySelector('.boss-3d-btn-label') || null;
   const turntableBtn = overlayDialog.querySelector('[data-3d-action="turntable"]');
   const resetBtn = overlayDialog.querySelector('[data-3d-action="reset"]');
   const hintEl = overlayDialog.querySelector('.boss-3d-hint');
+  const mobileToggleControlsBtn = overlayDialog.querySelector('[data-3d-action="toggle-controls"]');
+  const mobileControlsLabelEl = mobileToggleControlsBtn?.querySelector('.boss-3d-mobile-controls-label') || null;
+  const mobileCloseControlsBtn = overlayDialog.querySelector('.boss-3d-dock-mobile-close');
+  const mobileDockTitleEl = overlayDialog.querySelector('.boss-3d-dock-mobile-title');
+  const mobilePauseBtn = overlayDialog.querySelector('[data-3d-action="toggle-pause-mobile"]');
+  const mobileTurntableBtn = overlayDialog.querySelector('[data-3d-action="turntable-mobile"]');
+  const mobileBackdropBtn = overlayDialog.querySelector('[data-3d-action="backdrop-mobile"]');
   const styleBtns = [...overlayDialog.querySelectorAll('[data-3d-style]')];
   const lightBtns = [...overlayDialog.querySelectorAll('[data-light]')];
   const plinthModeBtns = [...overlayDialog.querySelectorAll('[data-3d-plinth-mode]')];
   const plinthSelect = overlayDialog.querySelector('[data-3d-plinth-select]');
   const prevBtn = overlayDialog.querySelector('[data-3d-action="prev"]');
   const nextBtn = overlayDialog.querySelector('[data-3d-action="next"]');
+
+  let isSplashing = false;
+  let lastEscapeClosedControlsAt = 0;
+
+  function isMobileControlsOpen() {
+    return overlayDialog.dataset.mobileControls === 'open';
+  }
+
+  function setMobileControlsOpen(nextOpen, { restoreFocus = false, focusSheet = false } = {}) {
+    const openState = Boolean(nextOpen);
+    overlayDialog.dataset.mobileControls = openState ? 'open' : 'closed';
+    if (mobileToggleControlsBtn) {
+      mobileToggleControlsBtn.setAttribute('aria-expanded', openState ? 'true' : 'false');
+    }
+    if (openState) {
+      if (focusSheet) mobileCloseControlsBtn?.focus?.({ preventScroll: true });
+    } else if (!isSplashing) {
+      const focusInsideDock = typeof document !== 'undefined' && Boolean(dockEl?.contains(document.activeElement));
+      if (restoreFocus || focusInsideDock) {
+        mobileToggleControlsBtn?.focus?.({ preventScroll: true });
+      }
+    }
+  }
+
+  setMobileControlsOpen(false);
+
+  // Intercept Escape / back-gesture cancel BEFORE installEnhancements so the mobile Controls Sheet closes first
+  overlayDialog.addEventListener('cancel', event => {
+    if (isMobileControlsOpen()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setMobileControlsOpen(false, { restoreFocus: true });
+      return;
+    }
+    if (lastEscapeClosedControlsAt && (Date.now() - lastEscapeClosedControlsAt) < 120) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      lastEscapeClosedControlsAt = 0;
+    }
+  });
+
+  installEnhancements?.(overlayDialog);
 
   // Council / multi-model switcher bar: query if present in static HTML, or inject above .boss-3d-dock
   let modelsBar = overlayDialog.querySelector('.boss-3d-models-bar');
@@ -132,7 +184,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     fxBtn.setAttribute('data-3d-action', 'fx');
     fxBtn.setAttribute('aria-pressed', 'true');
     fxBtn.hidden = true;
-    fxBtn.textContent = '✨ FX';
+    fxBtn.innerHTML = `${brandIcon('sparkle', { size: 14 })} FX`;
     turntableBtn.parentElement.appendChild(fxBtn);
   }
 
@@ -150,7 +202,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   let activeModelIndex = 0;
   let currentMeta = null;
   let isPaused = false;
-  let isSplashing = false;
+  let isTurntable = false;
   let splashSticky = false;
   let currentSpeed = 1;
   let backdropMode = 'obsidian';
@@ -176,19 +228,63 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     return L('Chamber: Obsidian');
   }
 
+  function syncBackdropButtons() {
+    const isTransparent = backdropMode === 'transparent';
+    const label = backdropButtonLabel();
+    for (const btn of [backdropBtn, mobileBackdropBtn]) {
+      if (!btn) continue;
+      btn.setAttribute('aria-pressed', !isTransparent ? 'true' : 'false');
+      btn.textContent = label;
+    }
+  }
+
+  function syncMobilePauseButton() {
+    if (!mobilePauseBtn) return;
+    const label = isPaused ? L('Resume') : L('Freeze Pose');
+    const nextPausedKey = `${getLocale()}|${isPaused}`;
+    if (mobilePauseBtn.dataset.pausedState !== nextPausedKey) {
+      mobilePauseBtn.dataset.pausedState = nextPausedKey;
+      mobilePauseBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+      mobilePauseBtn.setAttribute('aria-label', label);
+      mobilePauseBtn.title = label;
+      const iconSpan = mobilePauseBtn.querySelector('span');
+      const pauseSvg = brandIcon(isPaused ? 'play' : 'pause', { size: 14 });
+      if (iconSpan) iconSpan.innerHTML = pauseSvg;
+      else mobilePauseBtn.innerHTML = pauseSvg;
+    }
+  }
+
+  function syncMobileTurntableButton(turntableOn) {
+    if (!mobileTurntableBtn) return;
+    const label = L('Spin');
+    mobileTurntableBtn.setAttribute('aria-pressed', turntableOn ? 'true' : 'false');
+    mobileTurntableBtn.setAttribute('aria-label', label);
+    mobileTurntableBtn.title = label;
+  }
+
   function localizeOverlayChrome() {
     if (loadingTextEl) loadingTextEl.textContent = L('Loading 3D Model…');
-    if (backdropBtn) {
-      backdropBtn.textContent = backdropButtonLabel();
+    syncBackdropButtons();
+    if (splashBtn) {
+      const splashLabel = L('Splash');
+      if (splashBtnLabel) splashBtnLabel.textContent = splashLabel;
+      else splashBtn.innerHTML = `${brandIcon('bolt', { size: 14 })} ${escapeHtml(splashLabel)}`;
+      splashBtn.setAttribute('aria-label', splashLabel);
     }
-    if (splashBtn) splashBtn.textContent = `⚡ ${L('Splash')}`;
     if (pauseBtn) {
-      pauseBtn.textContent = isPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
+      pauseBtn.innerHTML = isPaused
+        ? `${brandIcon('play', { size: 14 })} ${escapeHtml(L('Resume'))}`
+        : `${brandIcon('pause', { size: 14 })} ${escapeHtml(L('Freeze Pose'))}`;
     }
+    syncMobilePauseButton();
     if (turntableBtn) turntableBtn.textContent = `↻ ${L('Spin')}`;
+    syncMobileTurntableButton(isTurntable);
+    if (mobileControlsLabelEl) mobileControlsLabelEl.textContent = L('Controls');
+    if (mobileDockTitleEl) mobileDockTitleEl.textContent = L('3D Controls');
+    if (mobileCloseControlsBtn) mobileCloseControlsBtn.setAttribute('aria-label', L('Close 3D controls'));
     if (resetBtn) resetBtn.textContent = `⌖ ${L('Reset')}`;
     if (fxBtn) {
-      fxBtn.textContent = `✨ ${L('FX')}`;
+      fxBtn.innerHTML = `${brandIcon('sparkle', { size: 14 })} ${escapeHtml(L('FX'))}`;
       const pLabel = L('Particles');
       fxBtn.title = pLabel;
       fxBtn.setAttribute('aria-label', pLabel);
@@ -216,6 +312,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     if (!state) return;
     const wasSplashing = isSplashing;
     isPaused = Boolean(state.paused);
+    isTurntable = Boolean(state.turntable);
     isSplashing = Boolean(state.splashing);
     currentSpeed = state.timeScale || 1;
     currentStyle = state.styleMode || 'classic';
@@ -226,6 +323,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }
     if (isSplashing) {
       overlayDialog.dataset.splashing = 'true';
+      if (isMobileControlsOpen()) setMobileControlsOpen(false);
     } else {
       delete overlayDialog.dataset.splashing;
     }
@@ -234,34 +332,44 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
         immediateHideMs: splashSticky ? 1450 : 140,
       });
     }
+    if (isSplashing && activeSplashPresentation && splashBanner && splashMod?.fitSplashBannerToLane) {
+      const bounds = state.splashBounds || stage?.getSplashBoundsReport?.({ settled: true }) || null;
+      splashMod.fitSplashBannerToLane(overlayDialog, splashBanner, {
+        nameEl: splashName,
+        taglineEl: splashTagline,
+        pres: activeSplashPresentation,
+        bounds,
+      });
+    }
 
     if (pauseBtn) {
       const nextPausedKey = `${getLocale()}|${isPaused}`;
       if (pauseBtn.dataset.pausedState !== nextPausedKey) {
         pauseBtn.dataset.pausedState = nextPausedKey;
         pauseBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
-        pauseBtn.textContent = isPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
+        pauseBtn.innerHTML = isPaused
+          ? `${brandIcon('play', { size: 14 })} ${escapeHtml(L('Resume'))}`
+          : `${brandIcon('pause', { size: 14 })} ${escapeHtml(L('Freeze Pose'))}`;
       }
     }
+    syncMobilePauseButton();
     if (speedBtn) {
       speedBtn.textContent = `${currentSpeed}×`;
     }
     if (turntableBtn) {
-      turntableBtn.setAttribute('aria-pressed', state.turntable ? 'true' : 'false');
+      turntableBtn.setAttribute('aria-pressed', isTurntable ? 'true' : 'false');
     }
+    syncMobileTurntableButton(isTurntable);
     if (fxBtn) {
       const hasEmitters = (state.emitterCount || 0) > 0;
       fxBtn.hidden = !hasEmitters;
       fxBtn.setAttribute('aria-pressed', particlesEnabled ? 'true' : 'false');
-      fxBtn.textContent = `✨ ${L('FX')}`;
+      fxBtn.innerHTML = `${brandIcon('sparkle', { size: 14 })} ${escapeHtml(L('FX'))}`;
       const pLabel = L('Particles');
       fxBtn.title = pLabel;
       fxBtn.setAttribute('aria-label', pLabel);
     }
-    if (backdropBtn) {
-      backdropBtn.setAttribute('aria-pressed', backdropMode !== 'transparent' ? 'true' : 'false');
-      backdropBtn.textContent = backdropButtonLabel();
-    }
+    syncBackdropButtons();
     for (const btn of styleBtns) {
       btn.setAttribute('aria-pressed', btn.getAttribute('data-3d-style') === currentStyle ? 'true' : 'false');
     }
@@ -318,10 +426,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     activeChamberBackdrop = resolved;
     backdropLayer?.apply(isTransparent ? null : resolved);
     stage?.setBackdropTheme?.(isTransparent ? null : resolved);
-    if (backdropBtn) {
-      backdropBtn.setAttribute('aria-pressed', !isTransparent ? 'true' : 'false');
-      backdropBtn.textContent = backdropButtonLabel();
-    }
+    syncBackdropButtons();
   }
 
   function applyBackdrop(mode) {
@@ -332,10 +437,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     if (stageHost) stageHost.dataset.backdrop = isTransparent ? 'transparent' : 'studio';
     stage?.setTransparent(isTransparent);
     applyChamberVisuals();
-    if (backdropBtn) {
-      backdropBtn.setAttribute('aria-pressed', !isTransparent ? 'true' : 'false');
-      backdropBtn.textContent = backdropButtonLabel();
-    }
+    syncBackdropButtons();
   }
 
   function renderCouncilBar(item, modelEntry) {
@@ -391,7 +493,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
         const autoSpec = viewerMod.getThemedPlinth?.(autoMatch?.plinthId);
         const groups = viewerMod.PLINTH_GROUPS || [];
         const themed = viewerMod.THEMED_PLINTHS || [];
-        const autoLabel = autoSpec ? `✨ Auto (${autoSpec.name})` : '✨ Auto (Lore Match)';
+        const autoLabel = autoSpec ? `Auto (${autoSpec.name})` : 'Auto (Lore Match)';
         plinthSelect.innerHTML = `<option value="auto">${escapeHtml(autoLabel)}</option>` + groups.map(grp => {
           const items = themed.filter(p => p.group === grp.id);
           if (!items.length) return '';
@@ -546,6 +648,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
           isSplashing = true;
           overlayDialog.dataset.splashing = 'true';
           splashBtn?.setAttribute('aria-pressed', 'true');
+          setMobileControlsOpen(false);
         },
         onSplashEnd: () => {
           isSplashing = false;
@@ -573,6 +676,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     activeModelIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : 0;
     splashSticky = false;
     isSplashing = false;
+    setMobileControlsOpen(false);
     applyBackdrop(initialBackdrop);
     localizeOverlayChrome();
     if (!overlayDialog.open) overlayDialog.showModal();
@@ -622,6 +726,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     activeModelIndex = modelEntry.activeModelIndex || 0;
     splashSticky = false;
     isSplashing = false;
+    setMobileControlsOpen(false);
     applyBackdrop(initialBackdrop);
     localizeOverlayChrome();
     if (!overlayDialog.open) overlayDialog.showModal();
@@ -634,10 +739,17 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     splashSticky = false;
     delete overlayDialog.dataset.splashing;
     splashBtn?.setAttribute('aria-pressed', 'false');
+    setMobileControlsOpen(false);
     backdropLayer?.clear();
     if (stage) {
       stage.dispose();
       stage = null;
+    }
+  });
+
+  stageHost?.addEventListener('pointerdown', () => {
+    if (isMobileControlsOpen()) {
+      setMobileControlsOpen(false);
     }
   });
 
@@ -655,17 +767,22 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     const actionEl = event.target.closest('[data-3d-action]');
     if (actionEl) {
       const act = actionEl.getAttribute('data-3d-action');
-      if (act === 'toggle-pause') {
+      if (act === 'toggle-controls') {
+        const nextOpen = !isMobileControlsOpen();
+        setMobileControlsOpen(nextOpen, { focusSheet: nextOpen, restoreFocus: !nextOpen });
+      } else if (act === 'close-controls') {
+        setMobileControlsOpen(false, { restoreFocus: true });
+      } else if (act === 'toggle-pause' || act === 'toggle-pause-mobile') {
         stage?.setPaused(!isPaused);
       } else if (act === 'speed') {
         const nextIdx = (SPEEDS.indexOf(currentSpeed) + 1) % SPEEDS.length;
         stage?.setSpeed(SPEEDS[nextIdx]);
-      } else if (act === 'backdrop') {
+      } else if (act === 'backdrop' || act === 'backdrop-mobile') {
         const nextBackdrop = backdropMode === 'obsidian'
           ? 'auto'
           : (backdropMode === 'auto' ? 'transparent' : 'obsidian');
         applyBackdrop(nextBackdrop);
-      } else if (act === 'turntable') {
+      } else if (act === 'turntable' || act === 'turntable-mobile') {
         const pressed = turntableBtn?.getAttribute('aria-pressed') === 'true';
         stage?.setTurntable(!pressed);
       } else if (act === 'fx') {
@@ -678,6 +795,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
           stage?.exitSplash({ animate: true, animateCamera: true });
         } else {
           splashSticky = true;
+          setMobileControlsOpen(false);
           stage?.enterSplash({
             autoExit: false,
             animateEnter: true,
@@ -685,8 +803,18 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
               isSplashing = true;
               overlayDialog.dataset.splashing = 'true';
               splashBtn?.setAttribute('aria-pressed', 'true');
+              setMobileControlsOpen(false);
               if (splashBgCanvas && activeSplashPresentation && splashMod?.renderSplashBackdropToCanvas) {
                 splashMod.renderSplashBackdropToCanvas(splashBgCanvas, activeSplashPresentation);
+              }
+              if (splashBanner && activeSplashPresentation && splashMod?.fitSplashBannerToLane) {
+                const bounds = stage?.getSplashBoundsReport?.({ settled: true }) || null;
+                splashMod.fitSplashBannerToLane(overlayDialog, splashBanner, {
+                  nameEl: splashName,
+                  taglineEl: splashTagline,
+                  pres: activeSplashPresentation,
+                  bounds,
+                });
               }
               splashMod?.preloadSplashBrandLogo?.();
               delete overlayDialog.dataset.splashSlam;
@@ -707,8 +835,9 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
         const slug = (titleEl?.textContent || item?.boss?.name || 'boss').toLowerCase().replace(/[^a-z0-9]+/g, '-');
         if (isSplashing && (splashMod?.renderSplashPosterDataURLAsync || splashMod?.renderSplashPosterDataURL) && activeSplashPresentation && stage?.getCanvas) {
           stage.captureDataURL?.('image/png');
+          const subjectBounds = stage.getSplashBoundsReport?.({ settled: true }) || null;
           const renderFn = splashMod.renderSplashPosterDataURLAsync || splashMod.renderSplashPosterDataURL;
-          Promise.resolve(renderFn(stage.getCanvas(), activeSplashPresentation, { width: 1920, height: 1080 })).then(url => {
+          Promise.resolve(renderFn(stage.getCanvas(), activeSplashPresentation, { width: 1920, height: 1080, subjectBounds })).then(url => {
             if (!url) {
               stage?.snapshotPNG(`wowcosmos-${slug}.png`);
               return;
@@ -791,6 +920,13 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   });
 
   overlayDialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && isMobileControlsOpen()) {
+      event.preventDefault();
+      event.stopPropagation();
+      lastEscapeClosedControlsAt = Date.now();
+      setMobileControlsOpen(false, { restoreFocus: true });
+      return;
+    }
     if (event.key === ' ') {
       event.preventDefault();
       stage?.setPaused(!isPaused);
@@ -902,8 +1038,8 @@ export function createAmbient3DController(hostContainer, {
 
   async function show(descriptor, {
     lighting,
-    entranceClip = 'Stand',
-    idleClip = 'Stand',
+    entranceClip = 'Ready',
+    idleClip = 'Ready',
     styleMode = defaultStyleMode,
     turntable = defaultTurntable,
     splash = false,

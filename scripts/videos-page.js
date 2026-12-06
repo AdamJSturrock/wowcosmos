@@ -1,3 +1,4 @@
+import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { AUDIBLE_TRIAL_URL, bookPath, communityPath, libraryPath, videosPath } from '../src/library-paths.js';
@@ -10,7 +11,7 @@ import { booksById } from './library-catalog.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 
 const playSvg = '<svg viewBox="0 0 68 48" width="60" height="42" aria-hidden="true"><path d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z" fill="#181224e0"/><path d="M45 24 27 14v20" fill="#efc98e"/></svg>';
-const audioIconSvg = '<svg class="library-audio-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="7" rx="1.5"/><rect x="18" y="13" width="4" height="7" rx="1.5"/></svg>';
+const audioIconSvg = brandIcon('headphones', { size: 17, className: 'library-audio-icon' });
 
 const atlasPlaceById = new Map();
 for (const entry of canonicalSocialEntries()) {
@@ -226,7 +227,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     basePath: videosPath,
     locale,
     head,
-    assets: '<link rel="stylesheet" href="/src/videos.css"><script type="module" src="/src/videos-page.js"></script>',
+    assets: '<link rel="stylesheet" href="/src/brand-icons.css"><link rel="stylesheet" href="/src/videos.css"><script type="module" src="/src/videos-page.js"></script>',
     body: `<header class="videos-hero">
       <div class="videos-hero-grid">
         <div class="videos-hero-copy">

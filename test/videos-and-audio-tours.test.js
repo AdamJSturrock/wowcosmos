@@ -1023,7 +1023,7 @@ test('all 266 stops and all sentence-synced routeCues resolve cleanly in atlas a
     }
   }
   assert.equal(audioTours.length, 106);
-  assert.equal(totalStops, 608);
+  assert.equal(totalStops, 619);
   assert.ok(totalCues >= 100, `expected comprehensive routeCues across tours, got ${totalCues}`);
 
   // Key upgraded routes: Nazjatar and Silvermoon City

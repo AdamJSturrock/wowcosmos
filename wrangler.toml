@@ -30,7 +30,8 @@ run_worker_first = [
   "!/src/audio-tours/cutouts/*",
   "!/brand/*",
   "!/covers/*",
-  "!/social/*"
+  "!/social/*",
+  "!/models-dossier.json"
 ]
 
 [triggers]

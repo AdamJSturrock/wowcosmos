@@ -1,5 +1,6 @@
 import { achievementById, achievementCategories } from './achievements-data.js';
 import { achFormat, achLabel } from './achievements-i18n.js';
+import { brandIcon } from './brand-icons.js';
 import { sightings } from './celestial-sightings-data.js';
 import { escape } from './cartography.js';
 import { getLocale, localeMeta } from './i18n.js';
@@ -268,7 +269,7 @@ export function createAchievementsUI({
       <button type="button" class="ach-toast-body">
         <span class="ach-toast-kicker"><span class="ach-pip" aria-hidden="true">✦</span> ${escape(kicker)} <span class="ach-pip" aria-hidden="true">✦</span></span>
         <strong class="ach-toast-title">${escape(title)}</strong>
-        ${item.rewardTitle ? `<span class="ach-toast-reward">★ ${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
+        ${item.rewardTitle ? `<span class="ach-toast-reward">${brandIcon('star', { size: 13 })} ${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
       </button>
       <div class="ach-toast-points" aria-hidden="true">${shieldBadgeMarkup(item.points, true)}</div>`;
 
@@ -363,7 +364,7 @@ export function createAchievementsUI({
           <div class="ach-card-copy">
             <div class="ach-card-head">
               <h3>${escape(title)}</h3>
-              ${item.rewardTitle ? `<span class="ach-title-tag">★ ${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
+              ${item.rewardTitle ? `<span class="ach-title-tag">${brandIcon('star', { size: 13 })} ${escape(L('Reward Title'))}: ${escape(L(item.rewardTitle))}</span>` : ''}
             </div>
             <p class="ach-card-desc">${escape(desc)}</p>
             <div class="ach-card-progress-row">
@@ -424,7 +425,7 @@ export function createAchievementsUI({
           <section class="ach-section">
             <h3>${escape(L('Earned Titles'))}</h3>
             <div class="ach-titles-list">
-              ${summary.titles.map(t => `<span class="ach-title-pill">★ ${escape(L(t))}</span>`).join('')}
+              ${summary.titles.map(t => `<span class="ach-title-pill">${brandIcon('star', { size: 13 })} ${escape(L(t))}</span>`).join('')}
             </div>
           </section>` : ''}
         <section class="ach-section">

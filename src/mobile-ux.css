@@ -498,7 +498,7 @@
   }
 
   /* ── 4. Map controls, detail card, legend & bottom-docked extras ───── */
-  .map-shell > .map-controls {
+  .map-shell > .map-controls:not(.earth-controls-host) {
     right: var(--mux-right);
     bottom: 64px;
     gap: 0;
@@ -509,7 +509,7 @@
     box-shadow: 0 6px 18px rgba(4, 2, 12, 0.4);
     backdrop-filter: blur(10px);
   }
-  .map-shell > .map-controls > button {
+  .map-shell > .map-controls:not(.earth-controls-host) > button {
     position: relative;
     display: grid;
     place-items: center;

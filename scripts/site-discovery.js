@@ -13,6 +13,7 @@ import {
   merchandisePath,
   modelsEmbedDocsPath,
   modelsPath,
+  playPath,
   storeDigitalPath,
   storePath,
   toursPath,
@@ -40,6 +41,7 @@ function canonicalPaths() {
   return [
     '/',
     ...canonicalSocialEntries().map(socialPath),
+    playPath,
     addonPath,
     ...tourPaths,
     galleryPath,
@@ -151,6 +153,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 ## Sources and contributions
 
+- [WoWGuesser](${new URL(playPath, origin).href}): Play the 360-degree Azeroth GeoGuessr-style geography challenge across Normal, Heroic, and Mythic tiers, Daily Azeroth seeds, Lore Rivals, and shareable friend challenges.
 - [WoWCosmos World of Warcraft Addon](${new URL(addonPath, origin).href}): Download the free in-game companion addon (core + optional Chronicles and Raid Lore audio packs) for Retail (Midnight / The War Within) and Classic, with a World Map Lore Side Drawer and ${audioTours.length} narrated audio tours.
 - [Narrated Audio Tours](${new URL(toursPath, origin).href}): Browse ${audioTours.length} guided Expansion Stories, Character Sagas, World Chronicles, and Raid Lore Tours (narrated in English) and launch any tour directly into the autoplaying atlas.
 - [Warcraft Artwork Gallery](${new URL(galleryPath, origin).href}): Search and filter official Blizzard Entertainment artwork, WoWCosmos concept art, and credited community artwork featured across our Audio Tours with source attribution links.

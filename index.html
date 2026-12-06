@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/src/worlds-scene.css">
   <link rel="stylesheet" href="/src/region-soundtrack.css">
   <link rel="stylesheet" href="/src/timeline.css">
+  <link rel="stylesheet" href="/src/launch-events.css">
   <link rel="stylesheet" href="/src/cinematic-mode.css">
   <link rel="stylesheet" href="/src/audio-tours.css">
   <link rel="stylesheet" href="/src/place-lore.css">
@@ -36,6 +37,9 @@
   <link rel="stylesheet" href="/src/finder.css">
   <link rel="stylesheet" href="/src/instances.css">
   <link rel="stylesheet" href="/src/boss-viewer-3d.css">
+  <link rel="stylesheet" href="/src/brand-icons.css">
+  <link rel="stylesheet" href="/src/map-earth-controls.css">
+  <link rel="stylesheet" href="/src/streetview-viewer.css">
   <link rel="stylesheet" href="/src/mobile-ux.css">
 </head>
 <body>
@@ -68,7 +72,7 @@
         <a class="index-github" href="https://github.com/AdamJSturrock/wowcosmos" target="_blank" rel="noopener noreferrer">Fan-made atlas
           <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         </a>
-        <span>·</span> <a href="/tours/">Tours</a> <span>·</span> <a href="/store/">Store</a> <span>·</span> <a href="/terms/">T&amp;Cs</a> <span>·</span> <a href="/privacy/">Privacy</a>
+        <span>·</span> <a href="/play/">Play</a> <span>·</span> <a href="/tours/">Tours</a> <span>·</span> <a href="/store/">Store</a> <span>·</span> <a href="/terms/">T&amp;Cs</a> <span>·</span> <a href="/privacy/">Privacy</a>
       </footer>
     </aside>
     <div class="map-panel">
@@ -104,6 +108,7 @@
           <button type="button" data-toggle-lore aria-controls="place-lore" aria-expanded="false">Lore</button>
           <button type="button" data-open-audio-tours aria-controls="audio-tours-panel" aria-expanded="false">Audio Tours</button>
           <button type="button" data-toggle-mobile-clean aria-pressed="false">Hide map UI</button>
+          <a href="/play/">WoWGuesser</a>
           <a href="/tours/">Audio Tours</a>
           <a href="/library/">Library</a>
           <a href="/videos/">Videos</a>
@@ -449,11 +454,8 @@
         </div>
         <ul class="instance-hub-list" aria-label="Instances in this hub"></ul>
       </div>
-      <div class="map-controls" aria-label="Map zoom">
-        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
-        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
-        <button id="reset" type="button" aria-label="Reset view">⌖</button>
-      </div>
+      <div class="map-controls earth-controls-host" id="earth-controls-host"></div>
+      <p id="earth-controls-status" class="visually-hidden" role="status"></p>
       <div class="legend" id="legend" aria-label="Map legend"></div>
       <div id="region-soundtrack" class="region-soundtrack" hidden>
         <button class="atlas-header-button soundtrack-toggle" type="button" aria-label="Soundtrack" title="Soundtrack" aria-expanded="false" aria-controls="soundtrack-panel">
@@ -659,8 +661,8 @@
           <button type="button" class="boss-3d-icon-btn" data-3d-action="prev" aria-label="Previous 3D boss" hidden>‹</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="next" aria-label="Next 3D boss" hidden>›</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="backdrop" aria-pressed="true" title="Cycle Obsidian, Auto Chamber, or transparent backdrop">Chamber: Obsidian</button>
-          <button type="button" class="boss-3d-icon-btn" data-3d-action="splash" aria-pressed="false" title="Toggle Borderlands boss splash">⚡ Splash</button>
-          <button type="button" class="boss-3d-icon-btn" data-3d-action="snapshot" title="Download transparent PNG snapshot">📷 PNG</button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="splash" aria-pressed="false" aria-label="Splash" title="Toggle Borderlands boss splash"><svg class="wc-icon wc-icon--bolt" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H12l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg><span class="boss-3d-btn-label">Splash</span></button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="snapshot" title="Download transparent PNG snapshot"><svg class="wc-icon wc-icon--camera" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H9l1.4-2h3.2L15 6h2.5A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="13" r="3.2"/></svg> PNG</button>
           <button type="button" class="boss-3d-icon-btn boss-3d-close" data-3d-action="close" aria-label="Close 3D boss viewer" autofocus>×</button>
         </div>
       </header>
@@ -675,11 +677,32 @@
       </div>
       <div class="boss-3d-dock-wrap">
         <div class="boss-3d-models-bar" role="group" aria-label="Encounter models" hidden></div>
-        <div class="boss-3d-dock" role="toolbar" aria-label="3D model controls">
+        <div class="boss-3d-mobile-bar" role="toolbar" aria-label="Quick 3D controls">
+          <button type="button" class="boss-3d-mobile-icon-btn" data-3d-action="toggle-pause-mobile" aria-pressed="false" aria-label="Freeze pose"><svg class="wc-icon wc-icon--pause" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg></button>
+          <button type="button" class="boss-3d-mobile-controls-btn" data-3d-action="toggle-controls" aria-expanded="false" aria-controls="boss-3d-dock">
+            <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M2.5 5h13M2.5 9h13M2.5 13h13"/>
+              <circle cx="6" cy="5" r="1.8" fill="currentColor"/>
+              <circle cx="12" cy="9" r="1.8" fill="currentColor"/>
+              <circle cx="7.5" cy="13" r="1.8" fill="currentColor"/>
+            </svg>
+            <span class="boss-3d-mobile-controls-label">Controls</span>
+          </button>
+          <button type="button" class="boss-3d-mobile-icon-btn" data-3d-action="turntable-mobile" aria-pressed="false" aria-label="Spin"><span aria-hidden="true">↻</span></button>
+        </div>
+        <div class="boss-3d-controls-backdrop" data-3d-action="close-controls" aria-hidden="true"></div>
+        <div id="boss-3d-dock" class="boss-3d-dock" role="toolbar" aria-label="3D model controls">
+          <div class="boss-3d-dock-mobile-head">
+            <span class="boss-3d-dock-grab" aria-hidden="true"></span>
+            <div class="boss-3d-dock-mobile-title-row">
+              <span class="boss-3d-dock-mobile-title">3D Controls</span>
+              <button type="button" class="boss-3d-dock-mobile-close" data-3d-action="close-controls" aria-label="Close 3D controls">✕</button>
+            </div>
+          </div>
           <div class="boss-3d-dock-row">
             <div class="boss-3d-dock-group">
               <select class="boss-3d-select" aria-label="Animation clip"></select>
-              <button type="button" class="boss-3d-btn" data-3d-action="toggle-pause" aria-pressed="false">⏸ Freeze Pose</button>
+              <button type="button" class="boss-3d-btn" data-3d-action="toggle-pause" aria-pressed="false"><svg class="wc-icon wc-icon--pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg> Freeze Pose</button>
               <button type="button" class="boss-3d-btn" data-3d-action="speed" title="Playback speed">1×</button>
             </div>
             <div class="boss-3d-scrubber-group">
@@ -714,10 +737,15 @@
             </div>
             <span class="boss-3d-hint">Drag to orbit · Scroll to zoom · Space to freeze</span>
           </div>
+          <div class="boss-3d-mobile-extra">
+            <button type="button" class="boss-3d-btn boss-3d-mobile-extra-btn" data-3d-action="backdrop-mobile" aria-pressed="true">Chamber: Obsidian</button>
+            <button type="button" class="boss-3d-btn boss-3d-mobile-extra-btn" data-3d-action="snapshot">📷 PNG</button>
+          </div>
         </div>
       </div>
     </div>
   </dialog>
+  <dialog id="streetview-dialog" class="streetview-dialog" closedby="any" aria-label="Azeroth Street View"></dialog>
   <script type="module" src="/src/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 import { audioTourCategories, audioTours, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
 import { orderedAudioTours } from '../src/audio-tours.js';
 import { presentationForTour, recommendedBooksForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
+import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { amazonListing, atlasRootPath, audibleListing, storeDigitalPath, tourPath, toursPath } from '../src/library-paths.js';
@@ -324,7 +325,7 @@ function renderCompanionBooksShelf(tour, locale = DEFAULT_LOCALE) {
           ${authors ? `<p class="tour-book-author">${escape(authors)}</p>` : ''}
           <div class="tour-book-actions">
             ${amazon ? `<a class="tour-book-cta tour-book-cta--amazon" href="${escape(amazon.url)}" target="_blank" rel="sponsored noopener noreferrer">${escape(amazon.label)} <span aria-hidden="true">↗</span></a>` : ''}
-            ${audible ? `<a class="tour-book-cta tour-book-cta--audible" href="${escape(audible.url)}" target="_blank" rel="sponsored noopener noreferrer"><span aria-hidden="true">🎧</span> ${escape(audible.label)} <span aria-hidden="true">↗</span></a>` : ''}
+            ${audible ? `<a class="tour-book-cta tour-book-cta--audible" href="${escape(audible.url)}" target="_blank" rel="sponsored noopener noreferrer">${brandIcon('headphones', { size: 15 })} ${escape(audible.label)} <span aria-hidden="true">↗</span></a>` : ''}
           </div>
         </div>
       </li>`;
@@ -468,7 +469,7 @@ export function renderToursPage(origin = productionOrigin, tour = undefined, loc
     basePath,
     locale,
     head: tourHead(origin, tour, locale),
-    assets: '<link rel="stylesheet" href="/src/tours.css">\n  <script type="module" src="/src/tours-preview.js"></script>',
+    assets: '<link rel="stylesheet" href="/src/brand-icons.css">\n  <link rel="stylesheet" href="/src/tours.css">\n  <script type="module" src="/src/tours-preview.js"></script>',
     body: tour ? renderTourDetail(tour, locale) : renderToursIndex(locale),
   });
 }

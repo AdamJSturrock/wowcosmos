@@ -44,6 +44,9 @@ test('renderModelsEmbedPage renders frameless YouTube-style player with assets, 
   assert.match(html, /data-embed-canvas/);
   assert.match(html, /data-embed-controls="full"/);
   assert.match(html, /data-embed-controls="minimal"/);
+  assert.match(html, /data-embed-mobile-controls="closed"/);
+  assert.match(html, /data-embed-controls-toggle[^>]*aria-expanded="false"[^>]*aria-controls="embed-controls-full"/);
+  assert.match(html, /data-embed-controls-close/);
   assert.match(html, /data-embed-brand/);
   assert.match(html, /https:\/\/wowcosmos\.com\/models\/\?model=arthas-menethil/);
   assert.match(html, /src="\/src\/brand-masthead\.webp"/);
@@ -77,7 +80,7 @@ test('parseEmbedParams, normalizeHexColor, and buildWatchUrl support bg=auto, Wa
   assert.equal(defaults.style, 'classic');
   assert.equal(defaults.lighting, 'gold');
   assert.equal(defaults.camera, 'full');
-  assert.equal(defaults.anim, 'Stand');
+  assert.equal(defaults.anim, 'Ready');
   assert.equal(defaults.autoplay, true);
   assert.equal(defaults.turntable, true);
   assert.equal(defaults.pedestal, true);

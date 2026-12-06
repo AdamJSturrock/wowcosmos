@@ -1,0 +1,73 @@
+/* WoWCosmos Observatory Brand Icon System */
+
+.wc-icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+  pointer-events: none;
+  color: inherit;
+}
+
+.wc-icon .wc-icon-fill {
+  fill: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* Two-tone observatory compass needle (crimson north / silver south) */
+.wc-icon .wc-icon-north {
+  fill: #e05252;
+  stroke: #e05252;
+}
+
+.wc-icon .wc-icon-south {
+  fill: #eee8f7;
+  stroke: #eee8f7;
+}
+
+.wc-icon .wc-icon-pivot {
+  fill: #181524;
+  stroke: #eee8f7;
+}
+
+/* Subtle semantic tints for chamber/element chips when desired */
+.wc-icon--fel {
+  color: #4ade80;
+}
+
+.wc-icon--void {
+  color: #c084fc;
+}
+
+.wc-icon--flame {
+  color: #fb923c;
+}
+
+@media (forced-colors: active) {
+  .wc-icon {
+    forced-color-adjust: auto;
+  }
+
+  .wc-icon .wc-icon-fill {
+    fill: none;
+  }
+
+  .wc-icon .wc-icon-north {
+    fill: Highlight;
+    stroke: Highlight;
+  }
+
+  .wc-icon .wc-icon-south {
+    fill: CanvasText;
+    stroke: CanvasText;
+  }
+
+  .wc-icon .wc-icon-pivot {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .wc-icon--fel,
+  .wc-icon--void,
+  .wc-icon--flame {
+    color: inherit;
+  }
+}

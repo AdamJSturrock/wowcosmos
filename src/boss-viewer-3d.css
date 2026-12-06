@@ -585,6 +585,7 @@
    Borderlands-Style Dynamic Comic Boss Splash Stage & Typography
    ============================================================================ */
 .boss-3d-overlay {
+  container-type: inline-size;
   --splash-primary: #ff6b2b;
   --splash-primary-hi: #ffd166;
   --splash-secondary: #ffb703;
@@ -713,14 +714,15 @@
 .boss-splash-banner {
   position: absolute;
   top: 49%;
-  left: clamp(22px, 4.2vw, 68px);
+  left: clamp(24px, 3.6cqi, 56px);
   right: auto;
   z-index: 4;
-  width: min(54vw, 760px);
-  max-width: calc(100vw - 44px);
+  width: var(--splash-lane-px, min(41cqi, 600px));
+  max-width: calc(100% - 48px);
   pointer-events: none;
   opacity: 0;
   text-align: left;
+  transform-origin: left center;
   transform: translate3d(-64px, -50%, 0) rotate(var(--splash-tilt)) scale(0.9);
   transition:
     opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -729,8 +731,9 @@
 
 .boss-3d-overlay[data-splash-side="right"] .boss-splash-banner {
   left: auto;
-  right: clamp(22px, 4.2vw, 68px);
+  right: clamp(24px, 3.6cqi, 56px);
   text-align: right;
+  transform-origin: right center;
   transform: translate3d(64px, -50%, 0) rotate(var(--splash-tilt)) scale(0.9);
 }
 
@@ -762,7 +765,7 @@
   border: 2px solid var(--splash-secondary);
   color: var(--splash-secondary);
   clip-path: polygon(2% 0, 100% 6%, 98% 100%, 0 92%);
-  font: 900 clamp(0.72rem, 0.64rem + 0.4vw, 1.0rem)/1.12 'Barlow Condensed', sans-serif;
+  font: 900 clamp(0.7rem, 0.56rem + 0.42cqi, 1.0rem)/1.12 'Barlow Condensed', sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   box-shadow: 5px 5px 0 var(--splash-ink);
@@ -774,10 +777,14 @@
 
 .boss-splash-name {
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   font-family: var(--splash-font);
   font-weight: var(--splash-font-weight);
   font-style: var(--splash-font-style);
-  font-size: clamp(2.6rem, 1.6rem + 4.8vw, 6.4rem);
+  font-size: clamp(2.0rem, 1.1rem + 4.3cqi, 5.6rem);
   line-height: 0.90;
   letter-spacing: var(--splash-letter-spacing);
   text-transform: uppercase;
@@ -802,21 +809,25 @@
 }
 
 .boss-3d-overlay[data-splash-len="short"] .boss-splash-name {
-  font-size: clamp(3.3rem, 2.0rem + 6.0vw, 8.0rem);
+  font-size: clamp(2.4rem, 1.3rem + 5.4cqi, 6.8rem);
 }
 
 .boss-3d-overlay[data-splash-len="long"] .boss-splash-name {
-  font-size: clamp(1.9rem, 1.2rem + 3.0vw, 4.1rem);
+  font-size: clamp(1.65rem, 0.92rem + 2.8cqi, 3.6rem);
   line-height: 0.94;
 }
 
 .boss-splash-tagline {
   margin: 0.16rem 0 0;
   padding: 0;
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   background: none;
   border: 0;
   color: var(--splash-tagline-ink);
-  font: italic 900 clamp(1.25rem, 0.88rem + 2.0vw, 2.85rem)/1.02 'Barlow Condensed', sans-serif;
+  font: italic 900 clamp(1.08rem, 0.7rem + 1.85cqi, 2.55rem)/1.02 'Barlow Condensed', sans-serif;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   text-wrap: balance;
@@ -832,7 +843,7 @@
 .boss-splash-sub {
   margin: 0.2rem 0 0;
   color: #f4eefc;
-  font: 800 clamp(0.78rem, 0.7rem + 0.36vw, 1.0rem)/1.2 'Barlow Condensed', sans-serif;
+  font: 800 clamp(0.74rem, 0.62rem + 0.36cqi, 0.98rem)/1.2 'Barlow Condensed', sans-serif;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-shadow: 2px 2px 0 var(--splash-ink), 3px 3px 0 var(--splash-ink);
@@ -1096,55 +1107,460 @@
   font-size: 11px;
 }
 
-@media (max-width: 720px) {
+.boss-3d-mobile-bar,
+.boss-3d-controls-backdrop,
+.boss-3d-dock-mobile-head,
+.boss-3d-mobile-extra {
+  display: none;
+}
+
+.boss-3d-mobile-icon-btn:focus-visible,
+.boss-3d-mobile-controls-btn:focus-visible,
+.boss-3d-dock-mobile-close:focus-visible {
+  outline: 2px solid #ffe8b8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 820px) {
   .boss-3d-hint {
     display: none;
   }
 
   .boss-3d-topbar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 6px;
-    padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px))
-      6px max(8px, env(safe-area-inset-left, 0px));
+    padding:
+      max(10px, env(safe-area-inset-top, 0px))
+      max(10px, env(safe-area-inset-right, 0px))
+      6px
+      max(10px, env(safe-area-inset-left, 0px));
   }
 
-  .boss-3d-title-pill { flex: 1 1 120px; min-width: 0; padding: 6px 8px; overflow-wrap: anywhere; }
-  .boss-3d-top-actions { gap: 4px; flex-wrap: wrap; }
-  .boss-3d-icon-btn { height: 44px; min-width: 44px; padding-inline: 5px; }
+  .boss-3d-title-pill {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+
+  .boss-3d-kicker {
+    font-size: 9.5px;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .boss-3d-title {
+    font-size: 15px;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .boss-3d-top-actions {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .boss-3d-topbar [data-3d-action="backdrop"],
+  .boss-3d-topbar [data-3d-action="snapshot"],
+  .boss-3d-topbar [data-3d-action="splash"] .boss-3d-btn-label {
+    display: none;
+  }
+
+  .boss-3d-icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 15px;
+  }
+
+  .boss-3d-close {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
 
   .boss-3d-dock-wrap {
-    gap: 4px;
-    padding: 0 max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px))
-      max(8px, env(safe-area-inset-left, 0px));
+    gap: 6px;
+    padding:
+      0
+      max(10px, env(safe-area-inset-right, 0px))
+      max(12px, env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
   }
 
-  .boss-3d-dock {
-    gap: 4px;
-    padding: 5px 6px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-
-  .boss-3d-dock-row { flex-wrap: nowrap; width: max-content; min-width: 100%; gap: 4px 6px; }
-  .boss-3d-select { max-width: min(140px, 36vw); }
-  .boss-3d-btn, .boss-3d-select { height: 40px; }
-
-  .boss-splash-banner {
-    bottom: 144px;
-    left: 16px;
+  .boss-3d-overlay[data-mobile-controls="open"] .boss-3d-dock-wrap {
+    z-index: 6;
   }
 
   .boss-3d-models-bar {
     flex-wrap: nowrap;
     justify-content: flex-start;
+    max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
-    border-radius: 12px;
+    border-radius: 999px;
+    padding: 4px 8px;
   }
 
   .boss-3d-models-bar::-webkit-scrollbar {
     display: none;
+  }
+
+  .boss-3d-mobile-bar {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border: 1px solid rgba(239, 201, 142, 0.36);
+    border-radius: 999px;
+    background: rgba(13, 10, 23, 0.86);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px rgba(255, 240, 204, 0.08);
+    transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .boss-3d-overlay[data-splashing="true"] .boss-3d-mobile-bar {
+    display: none;
+  }
+
+  .boss-3d-overlay[data-mobile-controls="open"] .boss-3d-mobile-bar {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .boss-3d-mobile-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4ecff;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .boss-3d-mobile-icon-btn:is(:hover, :focus-visible) {
+    background: rgba(239, 201, 142, 0.2);
+    border-color: rgba(239, 201, 142, 0.6);
+    color: #ffffff;
+  }
+
+  .boss-3d-mobile-icon-btn[aria-pressed="true"] {
+    background: linear-gradient(135deg, rgba(239, 201, 142, 0.34), rgba(182, 134, 62, 0.28));
+    border-color: #ffe8b8;
+    color: #fff9ec;
+  }
+
+  .boss-3d-mobile-controls-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid rgba(239, 201, 142, 0.56);
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(239, 201, 142, 0.28), rgba(168, 85, 247, 0.22));
+    color: #fff8e6;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .boss-3d-mobile-controls-btn:is(:hover, :focus-visible) {
+    background: linear-gradient(135deg, rgba(239, 201, 142, 0.4), rgba(168, 85, 247, 0.32));
+    border-color: #ffe8b8;
+    color: #ffffff;
+  }
+
+  .boss-3d-controls-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: rgba(6, 4, 14, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition: opacity 220ms ease, visibility 0s linear 220ms;
+  }
+
+  .boss-3d-overlay[data-mobile-controls="open"] .boss-3d-controls-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transition: opacity 220ms ease, visibility 0s linear 0s;
+  }
+
+  .boss-3d-overlay .boss-3d-dock {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 6;
+    width: 100%;
+    max-width: none;
+    max-height: min(54svh, 430px);
+    gap: 10px;
+    padding: 0 14px max(16px, env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+    border-inline: 0;
+    border-bottom: 0;
+    background: rgba(13, 10, 23, 0.94);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease,
+      visibility 0s linear 280ms;
+  }
+
+  .boss-3d-overlay[data-mobile-controls="open"] .boss-3d-dock {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease,
+      visibility 0s linear 0s;
+  }
+
+  .boss-3d-overlay[data-splashing="true"] .boss-3d-dock {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .boss-3d-dock-mobile-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 0 -14px;
+    padding: 8px 14px 6px;
+    background: rgba(13, 10, 23, 0.96);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(239, 201, 142, 0.18);
+  }
+
+  .boss-3d-dock-grab {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(239, 201, 142, 0.36);
+  }
+
+  .boss-3d-dock-mobile-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .boss-3d-dock-mobile-title {
+    color: #efc98e;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .boss-3d-dock-mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    margin: -6px -6px -6px 0;
+    border: 1px solid rgba(239, 201, 142, 0.28);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff6e0;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+
+  .boss-3d-dock-mobile-close:is(:hover, :focus-visible) {
+    background: rgba(239, 201, 142, 0.2);
+    border-color: #ffe8b8;
+  }
+
+  .boss-3d-dock-row {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .boss-3d-dock-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .boss-3d-dock .boss-3d-select,
+  .boss-3d-dock .boss-3d-plinth-select {
+    flex: 1 1 150px;
+    max-width: none;
+    min-height: 40px;
+    height: auto;
+  }
+
+  .boss-3d-btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    height: auto;
+    padding: 6px 12px;
+  }
+
+  .boss-3d-scrubber-group {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .boss-3d-scrubber {
+    min-height: 36px;
+  }
+
+  .boss-3d-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 6px 4px;
+  }
+
+  .boss-3d-swatch {
+    position: relative;
+    width: 24px;
+    height: 24px;
+  }
+
+  .boss-3d-swatch::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  .boss-3d-mobile-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid rgba(239, 201, 142, 0.16);
+  }
+
+  .boss-3d-mobile-extra-btn {
+    flex: 1 1 calc(50% - 4px);
+  }
+}
+
+@media (max-width: 720px) {
+  .boss-3d-dock-wrap {
+    gap: 4px;
+    padding: 0 max(8px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .boss-splash-banner,
+  .boss-3d-overlay[data-splash-side="right"] .boss-splash-banner {
+    bottom: max(60px, calc(env(safe-area-inset-bottom, 0px) + 46px));
+  }
+}
+
+@media (pointer: coarse) {
+  .boss-3d-mini-btn,
+  .boss-3d-mini-select {
+    min-height: 40px;
+    height: auto;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+
+  .boss-3d-icon-btn,
+  .boss-3d-mobile-icon-btn,
+  .boss-3d-mobile-controls-btn,
+  .boss-3d-dock-mobile-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .boss-3d-btn,
+  .boss-3d-select {
+    min-height: 44px;
+    height: auto;
+  }
+
+  .boss-3d-model-chip {
+    min-height: 38px;
+    height: auto;
+    padding-inline: 14px;
+  }
+
+  .boss-3d-swatches {
+    gap: 14px;
+  }
+
+  .boss-3d-swatch {
+    position: relative;
+    width: 24px;
+    height: 24px;
+  }
+
+  .boss-3d-swatch::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-3d-dock,
+  .boss-3d-controls-backdrop,
+  .boss-3d-mobile-bar {
+    transition-duration: 80ms;
   }
 }
 

@@ -6,7 +6,15 @@ import sharp from 'sharp';
 import opentype from 'opentype.js';
 import { libraryCoverLayer } from './library-card-cover.js';
 import { audioTours, voiceForTour } from '../src/audio-tours-data.js';
+import { boss3DManifest } from '../src/boss-3d-manifest.js';
+import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { socialDestination } from '../src/social-catalog.js';
+
+const totalUnique3DModels = new Set([
+  ...Object.values(boss3DManifest).map(entry => entry.file),
+  ...Object.values(showcase3DManifest).map(entry => entry.file),
+]).size;
+const formattedModelCount = totalUnique3DModels.toLocaleString('en-US');
 
 export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
@@ -791,8 +799,15 @@ export const sectionSocialCards = [
     path: '/social/models.png',
     kicker: 'INTERACTIVE 3D STUDIO',
     title: 'Warcraft 3D Model Viewer',
-    subtitle: '1,115 Animated Bosses, Heroes, Starships & Monuments',
+    subtitle: `${formattedModelCount} Animated Bosses, Heroes, Weapons, Mounts & Starships`,
     backdrop: 'src/audio-tours/art/raid-icecrown-frozen-throne.webp',
+  },
+  {
+    path: '/social/models-embed-docs.png',
+    kicker: '3D EMBED API · DEVELOPER DOCS',
+    title: 'Embed WoW 3D Models',
+    subtitle: `${formattedModelCount}+ Free iframe Embeds, Live Playground & postMessage API`,
+    backdrop: 'src/social-galaxy-legion.webp',
   },
   {
     path: '/social/videos.png',
@@ -833,6 +848,7 @@ export const sectionSocialCards = [
 
 const SECTION_THEMES = {
   '/social/models.png': themes.astral,
+  '/social/models-embed-docs.png': themes.tide,
   '/social/videos.png': themes.tide,
   '/social/community.png': themes.gilded,
   '/social/store.png': themes.astral,

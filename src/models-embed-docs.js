@@ -1,3 +1,5 @@
+import { brandIcon } from './brand-icons.js';
+
 export const EMBED_SIZE_PRESETS = {
   compact: { width: 560, height: 380, responsive: false, label: '560 × 380 px' },
   standard: { width: 800, height: 520, responsive: false, label: '800 × 520 px' },
@@ -104,7 +106,7 @@ export function buildEmbedQueryParams(opts = {}) {
     params.set('camera', opts.camera);
   }
 
-  if (opts.anim && opts.anim !== 'Stand') params.set('anim', opts.anim);
+  if (opts.anim && opts.anim !== 'Ready') params.set('anim', opts.anim);
   if (opts.autoplay === false) params.set('autoplay', '0');
   if (opts.turntable === false) params.set('turntable', '0');
 
@@ -228,7 +230,7 @@ function initEmbedDocs(root) {
     zoom: null,
     panX: null,
     panY: null,
-    anim: 'Stand',
+    anim: 'Ready',
     speed: 1,
     controls: '1',
     turntable: true,
@@ -281,7 +283,7 @@ function initEmbedDocs(root) {
         opt.textContent = state.anim;
         animSelect.appendChild(opt);
       }
-      animSelect.value = state.anim || 'Stand';
+      animSelect.value = state.anim || 'Ready';
     }
     if (speedSelect) speedSelect.value = String(state.speed || 1);
     if (hexInput && state.bgHex) hexInput.value = state.bgHex;
@@ -447,10 +449,10 @@ function initEmbedDocs(root) {
     syncCameraSlidersFromValues(view);
     updateOutputs({ skipIframeReload: true });
     if (captureCamBtn) {
-      const orig = captureCamBtn.dataset.origLabel || captureCamBtn.textContent;
-      captureCamBtn.dataset.origLabel = orig;
-      captureCamBtn.textContent = '✓ View Captured!';
-      setTimeout(() => { captureCamBtn.textContent = orig; }, 1600);
+      const orig = captureCamBtn.dataset.origHtml || captureCamBtn.innerHTML;
+      captureCamBtn.dataset.origHtml = orig;
+      captureCamBtn.innerHTML = `${brandIcon('check', { size: 14 })} View Captured!`;
+      setTimeout(() => { captureCamBtn.innerHTML = orig; }, 1600);
     }
   }
 
@@ -510,7 +512,7 @@ function initEmbedDocs(root) {
   }
 
   animSelect?.addEventListener('change', () => {
-    state.anim = animSelect.value || 'Stand';
+    state.anim = animSelect.value || 'Ready';
     updateOutputs();
   });
 
@@ -580,7 +582,7 @@ function initEmbedDocs(root) {
         state.zoom = cfg.zoom ?? null;
         state.panX = cfg.panX ?? null;
         state.panY = cfg.panY ?? null;
-        state.anim = cfg.anim || 'Stand';
+        state.anim = cfg.anim || 'Ready';
         state.speed = Number(cfg.speed) || 1;
         state.controls = cfg.controls != null ? String(cfg.controls) : '1';
         state.title = cfg.title !== false;
@@ -621,11 +623,15 @@ function initEmbedDocs(root) {
       const rawVal = btn.dataset.apiDemoValue;
       if (action === 'togglePlay') {
         apiDemoState.paused = !apiDemoState.paused;
-        btn.textContent = apiDemoState.paused ? '▶ Play' : '⏸ Pause';
+        btn.innerHTML = apiDemoState.paused
+          ? `${brandIcon('play', { size: 14 })} Play`
+          : `${brandIcon('pause', { size: 14 })} Pause`;
         sendApiDemoMessage({ type: 'wowcosmos-3d', action: apiDemoState.paused ? 'pause' : 'play' });
       } else if (action === 'toggleStyle') {
         apiDemoState.style = apiDemoState.style === 'classic' ? 'comic' : 'classic';
-        btn.textContent = apiDemoState.style === 'comic' ? '🎨 Comic → Classic' : '🎨 Classic → Comic';
+        btn.innerHTML = apiDemoState.style === 'comic'
+          ? `${brandIcon('palette', { size: 14 })} Comic → Classic`
+          : `${brandIcon('palette', { size: 14 })} Classic → Comic`;
         sendApiDemoMessage({ type: 'wowcosmos-3d', action: 'setStyle', value: apiDemoState.style });
       } else if (action === 'togglePedestal') {
         apiDemoState.pedestal = !apiDemoState.pedestal;
@@ -699,7 +705,7 @@ function initEmbedDocs(root) {
         }),
       );
       if (clips.includes(prev)) animSelect.value = prev;
-      else animSelect.value = clips[0];
+      else animSelect.value = clips.find(c => c.toLowerCase() === 'ready') || clips.find(c => c.toLowerCase() === 'stand') || clips[0];
     }
   });
 

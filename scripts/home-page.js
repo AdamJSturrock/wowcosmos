@@ -1,3 +1,4 @@
+import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import {
   alternateLinksHtml,
@@ -327,6 +328,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="stylesheet" href="/src/home.css">
+  <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/site-nav.css">
   <script type="module" src="/src/analytics.js"></script>
   <script type="module" src="/src/site-nav.js"></script>
@@ -504,7 +506,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             </div>
             <p class="home-audible-row">
               <a class="home-audible-cta" href="${escape(AUDIBLE_TRIAL_URL)}" target="_blank" rel="sponsored noopener noreferrer">
-                <span aria-hidden="true">🎧</span>
+                ${brandIcon('headphones', { size: 16 })}
                 <span>${escape(tr('Explore Warcraft Audiobooks on Audible', locale))}</span>
                 <span aria-hidden="true">↗</span>
               </a>
@@ -680,7 +682,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <a class="video-tile" href="${escape(`${locVideos}#video-${video.id}`)}">
                   <div class="video-tile-thumb">
                     <img src="${escape(youtubeThumbUrl(video.id))}" alt="" width="480" height="270" loading="lazy" decoding="async">
-                    <div class="video-tile-play" aria-hidden="true"><span>▶</span></div>
+                    <div class="video-tile-play" aria-hidden="true">${brandIcon('play', { size: 18 })}</div>
                   </div>
                   <div class="video-tile-meta">
                     <small>${escape(creator ? tr(creator.name, locale) : video.creator)}</small>

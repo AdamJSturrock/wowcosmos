@@ -80,9 +80,11 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 .map-tools button span { margin-right: 4px; }
 .faction-icon { color: #9fc6ff; }
 .route-icon { color: #ef8d7a; }
-.map-controls { right: 18px; bottom: 48px; display: grid; gap: 5px; }
-.map-controls button { width: 36px; height: 35px; font-size: 21px; }
-.map-controls button:hover, .map-tools button:hover { color: var(--gold); border-color: var(--gold); }
+.map-controls:not(.earth-controls-host) { right: 18px; bottom: 48px; display: grid; gap: 5px; }
+.map-controls:not(.earth-controls-host) button { width: 36px; height: 35px; font-size: 21px; }
+.map-controls:not(.earth-controls-host) button:hover, .map-tools button:hover { color: var(--gold); border-color: var(--gold); }
+.map-controls.earth-controls-host { position: static; }
+.visually-hidden:where(:not(:focus-within, :active)) { position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important; }
 .map-title { pointer-events: none; left: 25px; bottom: 65px; text-shadow: 0 2px 8px #10191c; max-width: min(68%, 470px); }
 .map-title p { margin: 0; color: #d2d6c9; font-size: 13px; }
 #map-kicker { font-size: 10px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: .22em; }
@@ -869,10 +871,57 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 /* Hide world landmarks cleanly during Audio Tours and Cinematic Mode */
 .workspace:is([data-cinematic], [data-audio-tour-immersive], .cinematic-mode, .audio-tour-active) :is(.world-landmarks-layer, .world-landmark),
 html[data-audio-tour-launching="true"] .workspace :is(.world-landmarks-layer, .world-landmark),
+.workspace:is([data-cinematic], [data-audio-tour-immersive], .cinematic-mode, .audio-tour-active) .world-bosses-layer,
+html[data-audio-tour-launching="true"] .workspace .world-bosses-layer,
 .workspace:is([data-cinematic], [data-audio-tour-immersive], .cinematic-mode, .audio-tour-active) .monument-lore-card,
 html[data-audio-tour-launching="true"] .workspace .monument-lore-card {
   display: none;
   pointer-events: none;
+}
+
+/* ── Zone-Scale World Bosses, Patrol Paths & Fel Reaver Stomp Rings ── */
+.world-bosses-layer {
+  pointer-events: none;
+}
+.boss-patrol-path {
+  fill: none;
+  stroke: var(--patrol-color, #76ff58);
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 5 5;
+  stroke-opacity: 0.28;
+  transition: stroke-opacity 0.22s ease, stroke-width 0.22s ease;
+  pointer-events: none;
+}
+.boss-patrol-path.is-hovered {
+  stroke-opacity: 0.82;
+  stroke-width: 2.35;
+}
+.fel-stomp-ring {
+  fill: none;
+  stroke: var(--stomp-color, #76ff58);
+  stroke-width: 1.8;
+  pointer-events: none;
+}
+.fel-stomp-ring--static {
+  fill: none;
+  stroke: var(--stomp-color, #76ff58);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3;
+  stroke-opacity: 0.42;
+  pointer-events: none;
+}
+@keyframes fel-reaver-tremor {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-2.5px, 1.5px, 0); }
+  45% { transform: translate3d(2.5px, -1.5px, 0); }
+  70% { transform: translate3d(-1.5px, -1px, 0); }
+}
+.globe-view.is-fel-tremor {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fel-reaver-tremor 0.34s ease-out 1;
+  }
 }
 
 /* ── Tilted 3D Monument Focus & Lore Card ── */

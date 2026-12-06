@@ -452,11 +452,17 @@ export function monumentFrameOnSlab(slabPoint, rotation, scale, placement = {}, 
   const focusScale = placement.focusScale ?? 1;
   const baseH = placement.slabHeight ?? (placement.baseHeight ?? 0.056) * 1.45;
   const height = scaleForZoom(baseH, placement.zoomDamp ?? 0.28, scale) * focusScale;
+  const bob = placement.bobAmp
+    ? Math.sin(timeMs * (placement.bobSpeed ?? 0.0014) + (placement.bobPhase ?? 0)) * placement.bobAmp
+    : 0;
+  const hover = placement.hover
+    ? scaleForZoom(placement.hover, placement.zoomDamp ?? 0.28, scale) * focusScale + bob * (height / (baseH || 0.08))
+    : 0;
   const sink = (placement.sink ?? 0.03) * height;
   const origin = [
-    originBase[0] - up[0] * sink,
-    originBase[1] - up[1] * sink,
-    originBase[2] - up[2] * sink,
+    originBase[0] + radial[0] * hover - up[0] * sink,
+    originBase[1] + radial[1] * hover - up[1] * sink,
+    originBase[2] + radial[2] * hover - up[2] * sink,
   ];
   const shadowRadius = height * 0.62;
   const shadowOrigin = [

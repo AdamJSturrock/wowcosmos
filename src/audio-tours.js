@@ -255,7 +255,7 @@ export function recommendNextTours(
   return picks;
 }
 
-export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange, onTourAnalytics }) {
+export function createAudioTours({ panel, openButtons = [], beacon, mapShell, stage, resolvePlaceArt, navigateStop, onPlayingChange, onStopHeard, isStopHeard, onTourStateChange, onStopProgress, onTourAnalytics }) {
   const audio = new Audio();
   audio.preload = 'metadata';
   const themeAudio = new Audio();
@@ -1003,6 +1003,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       span.classList.toggle('is-spoken', isSpoken);
     });
     const stop = currentStop();
+    if (stop && activeTour) {
+      onStopProgress?.({ tour: activeTour, stop, stopIndex, progress: ratio });
+    }
     if (stop?.routeCues?.length && activeTour) {
       const resolved = resolveStopRouteCue(stop, segments, ratio);
       if (resolved.route && resolved.route !== activeStopRoute) {

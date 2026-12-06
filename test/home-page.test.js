@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
+import { renderPlayPage } from '../scripts/play-page.js';
 import { renderToursPage } from '../scripts/tours-page.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
 import { booksById } from '../scripts/library-catalog.js';
@@ -116,6 +117,7 @@ test('sitemaps include both the homepage (/) and interactive atlas (/atlas/)', (
 test('every non-atlas website page shares the same site-masthead nav without Digital or Merchandise links', () => {
   const pages = [
     ['home', renderHomePage(productionOrigin, 'en'), null],
+    ['play', renderPlayPage(productionOrigin, 'en'), '/play/'],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
     ['addon', renderAddonPage(productionOrigin, 'en'), '/addon/'],
@@ -147,7 +149,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/addon/', '/gallery/', '/models/', '/library/', '/videos/', '/store/', '/community/'],
+      ['/atlas/', '/play/', '/tours/', '/addon/', '/gallery/', '/models/', '/library/', '/videos/', '/store/', '/community/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

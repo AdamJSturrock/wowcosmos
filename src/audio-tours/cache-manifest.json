@@ -17530,5 +17530,335 @@
         ]
       ]
     }
+  },
+  "expansion-burning-crusade-prologue-dark-portal-awakens.mp3": {
+    "hash": "6a212de3c92885bf1993f4d6ba87879f84ef2a83808736206630455ec8e53af8",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 559,
+    "bytes": 299510,
+    "timings": {
+      "duration": 37.44,
+      "ranges": [
+        [
+          0,
+          0.2799
+        ],
+        [
+          0.281,
+          0.5299
+        ],
+        [
+          0.5321,
+          0.7756
+        ],
+        [
+          0.7778,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-cataclysm-prologue-elemental-unrest.mp3": {
+    "hash": "c1f35f7e6d8e24d511a8fbe08c6c966d3ba06f76081941560dbeecfa46e67e19",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 559,
+    "bytes": 296167,
+    "timings": {
+      "duration": 37.04,
+      "ranges": [
+        [
+          0,
+          0.149
+        ],
+        [
+          0.1685,
+          0.4654
+        ],
+        [
+          0.4795,
+          0.7883
+        ],
+        [
+          0.7927,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-wrath-prologue-scourge-invasion.mp3": {
+    "hash": "f4c51de64805d7709cf79a6f9d4764b40bb61b71296cc39e357fc1443c5c7aea",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 597,
+    "bytes": 316020,
+    "timings": {
+      "duration": 39.52,
+      "ranges": [
+        [
+          0,
+          0.2126
+        ],
+        [
+          0.2206,
+          0.503
+        ],
+        [
+          0.5121,
+          0.7399
+        ],
+        [
+          0.749,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-legion-prologue-legion-invasions.mp3": {
+    "hash": "f7fd2c415501225b1afd139523eafe8a587008f86e2c691cfcee4f229f97c906",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 573,
+    "bytes": 303899,
+    "timings": {
+      "duration": 38,
+      "ranges": [
+        [
+          0,
+          0.2632
+        ],
+        [
+          0.2653,
+          0.5453
+        ],
+        [
+          0.5495,
+          0.7811
+        ],
+        [
+          0.7832,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-mists-prologue-fall-of-theramore.mp3": {
+    "hash": "f6ff7ea7e309ab72dade73bb985672c94dbb2a48c44dd1337f5aafd65490d91a",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 563,
+    "bytes": 306407,
+    "timings": {
+      "duration": 38.32,
+      "ranges": [
+        [
+          0,
+          0.2432
+        ],
+        [
+          0.2547,
+          0.4969
+        ],
+        [
+          0.5177,
+          0.7745
+        ],
+        [
+          0.7975,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-warlords-prologue-iron-tide.mp3": {
+    "hash": "0431dd8138a0c2efc32895d26b8a8043874457ddfae4bda9dc0f0da18ca753ff",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 567,
+    "bytes": 288016,
+    "timings": {
+      "duration": 36,
+      "ranges": [
+        [
+          0,
+          0.1611
+        ],
+        [
+          0.1689,
+          0.4489
+        ],
+        [
+          0.4711,
+          0.7489
+        ],
+        [
+          0.7689,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-shadowlands-prologue-death-rising.mp3": {
+    "hash": "08e151153919bcebf498fbbe7e23a6f3d9db2d8090c0323f3c5c006531198b50",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 565,
+    "bytes": 291778,
+    "timings": {
+      "duration": 36.48,
+      "ranges": [
+        [
+          0,
+          0.2939
+        ],
+        [
+          0.3136,
+          0.5614
+        ],
+        [
+          0.5746,
+          0.8224
+        ],
+        [
+          0.8311,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-battle-for-azeroth-prologue-war-of-the-thorns.mp3": {
+    "hash": "ecf70234ddc5ce32d12d177890fdddf6100e0127464199f9b9476d0ec71f6e3a",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 605,
+    "bytes": 308496,
+    "timings": {
+      "duration": 38.56,
+      "ranges": [
+        [
+          0,
+          0.2614
+        ],
+        [
+          0.2697,
+          0.5104
+        ],
+        [
+          0.5124,
+          0.7635
+        ],
+        [
+          0.7718,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-dragonflight-prologue-primal-storms.mp3": {
+    "hash": "72a933b6d753cec88c712945a78060ea1eba47f6da4462f2915ec4ab05ef12dd",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 609,
+    "bytes": 336500,
+    "timings": {
+      "duration": 42.08,
+      "ranges": [
+        [
+          0,
+          0.1939
+        ],
+        [
+          0.2091,
+          0.5532
+        ],
+        [
+          0.5608,
+          0.8413
+        ],
+        [
+          0.8498,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-the-war-within-prologue-radiant-echoes.mp3": {
+    "hash": "b1afcf78f76ca10b8748fa99c8943dd5c9b4ae47bd0be50d926f9ad6882e8a9e",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 618,
+    "bytes": 350710,
+    "timings": {
+      "duration": 43.84,
+      "ranges": [
+        [
+          0,
+          0.1898
+        ],
+        [
+          0.1971,
+          0.552
+        ],
+        [
+          0.562,
+          0.8102
+        ],
+        [
+          0.823,
+          1
+        ]
+      ]
+    }
+  },
+  "expansion-midnight-prologue-twilight-ascension.mp3": {
+    "hash": "2ba598bf71559ffa4c75d67bc5e772afeb9447843428036f1eda871db52b8c7e",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 583,
+    "bytes": 305153,
+    "timings": {
+      "duration": 38.16,
+      "ranges": [
+        [
+          0,
+          0.2264
+        ],
+        [
+          0.2432,
+          0.5618
+        ],
+        [
+          0.5702,
+          0.7442
+        ],
+        [
+          0.7526,
+          1
+        ]
+      ]
+    }
   }
 }
