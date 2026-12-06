@@ -188,11 +188,25 @@
 }
 .finder-record p { line-height: 1.5; }
 
-@media (max-width: 540px) {
-  .finder-dialog { --finder-top: 12px; }
-  .finder-dialog header button, .finder-filters button { min-height: 44px; }
+@media (max-width: 780px) {
+  #atlas-finder {
+    --finder-top: max(8px, env(safe-area-inset-top, 0px));
+    width: min(640px, calc(100vw - 12px));
+    max-height: calc(100dvh - 16px);
+    max-height: calc(100dvh - var(--finder-top) - 8px);
+    height: 100%;
+    border-radius: 16px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .finder-shell { height: 100%; }
+  .finder-browse:not([hidden]), .finder-record:not([hidden]) { flex: 1; }
+  .finder-dialog header button { flex: 0 0 44px; height: 44px; }
+  .finder-dialog :is(.finder-search input, .finder-filters button, .finder-results button, .finder-more, .finder-record > button) {
+    min-height: 44px;
+  }
   .finder-filters button { padding-inline: 8px; }
   .finder-dialog header { padding-inline: 12px; }
   .finder-search, .finder-filters, .finder-status { margin-inline: 12px; }
-  .finder-scroll, .finder-record { padding-inline: 12px; }
+  .finder-scroll, .finder-record { padding-inline: 12px; overflow-wrap: anywhere; }
 }

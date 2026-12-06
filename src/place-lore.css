@@ -358,8 +358,27 @@
   .location-lore-open, .map-tour-open, .location-lore-dialog > header button { min-height: 44px; }
   .map-actions :is(.location-lore-open, .map-tour-open) { padding: 5px 10px; }
   .location-lore-dialog > header button { min-width: 44px; }
-  .location-lore-dialog,
-  .location-lore-dialog[data-has-tabs="true"]:not([data-has-bosses="true"]) { width: min(760px, calc(100% - 20px)); }
+  #location-lore {
+    box-sizing: border-box;
+    width: min(760px, calc(100vw - 12px));
+    max-height: calc(100dvh - 16px);
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top, 0px)) - 8px);
+    margin-block-start: max(8px, env(safe-area-inset-top, 0px));
+    border-radius: 16px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-wrap: break-word;
+  }
+
+  #place-lore :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  #location-lore:modal { height: 100%; }
+  .location-lore-dialog > header { gap: 8px; padding: 12px 14px; }
+  .location-lore-tabs { padding-inline: 14px; }
+  .location-lore-tabs [role="tab"] { min-height: 44px; }
+  .location-lore-dialog :is(h2, h3) { text-wrap: balance; }
+  .location-lore-dialog p { text-wrap: pretty; }
 }
 .map-shell {
   --lore-toggle-width: 88px;
@@ -441,10 +460,49 @@
 .place-lore-footer .place-lore-references { margin-top: 0; }
 .workspace[data-cinematic] .place-lore-dock { display: none; }
 @media (max-width: 780px) {
-  .place-lore-dock { top: 10px; right: 10px; width: min(360px, calc(100% - 20px)); max-height: min(calc(46% + 50px), 480px); }
-  .place-lore { padding: 14px 16px 17px; }
+  .place-lore-dock { top: 10px; right: 10px; }
+  .place-lore-dock:has(#place-lore:not([hidden])) {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-height: 78dvh;
+    z-index: 30;
+  }
+
+  .place-lore-dock:has(#place-lore:not([hidden])) > #place-lore-toggle { display: none; }
+
+  #place-lore {
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px))
+      max(20px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -10px 40px rgba(4, 2, 12, 0.78);
+    overflow-wrap: anywhere;
+  }
+
+  #place-lore .place-lore-close {
+    position: sticky;
+    inset: 0 0 auto auto;
+    float: right;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    margin-inline-start: 10px;
+  }
+
+  .place-lore :is(h2, h3, #place-lore-title) { text-wrap: balance; }
   .place-lore h2, .place-lore #place-lore-title { font-size: 22px; }
-  .place-lore nav a { min-height: 40px; }
+  .place-lore-content > p { font-size: 15px; text-wrap: pretty; }
+  .place-lore nav a { min-height: 44px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #place-lore:not([hidden]) {
+      transform: translateY(0);
+      transition: transform 240ms ease-out;
+      @starting-style { transform: translateY(100%); }
+    }
+  }
 }
 
 .lore-gallery { margin: 14px 0 0; }
