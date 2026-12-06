@@ -626,7 +626,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }
     const defaultLight = (item.lighting && mod.LIGHTING_PRESETS[item.lighting])
       ? item.lighting
-      : 'gold';
+      : mod.defaultLightingForExpansion(item.expansion, item.kind, item);
 
     if (!stage) {
       stage = await mod.createBoss3DStage(stageHost, {
@@ -976,7 +976,7 @@ export async function mountInlineBoss3D(host, entry, options = {}) {
     ? options.lighting
     : (entry?.lighting && mod.LIGHTING_PRESETS[entry.lighting])
       ? entry.lighting
-      : mod.defaultLightingForExpansion(options.expansion, options.kind);
+      : mod.defaultLightingForExpansion(options.expansion, options.kind, entry);
   const stage = await mod.createBoss3DStage(host, {
     transparent: Boolean(options.transparent),
     styleMode: options.styleMode || 'classic',
@@ -1095,7 +1095,7 @@ export function createAmbient3DController(hostContainer, {
       ? lighting
       : (modelEntry.lighting && mod.LIGHTING_PRESETS[modelEntry.lighting])
         ? modelEntry.lighting
-        : mod.defaultLightingForExpansion(modelEntry.expansion, modelEntry.kind);
+        : mod.defaultLightingForExpansion(modelEntry.expansion, modelEntry.kind, modelEntry);
 
     try {
       if (!stage) {

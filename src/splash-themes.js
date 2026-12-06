@@ -832,6 +832,32 @@ export function resolveSplashThemeMeta(item = {}, resolved = null, curated = nul
   return { themeId: 'earthen-stone', source: 'default', confidence: 'fallback' };
 }
 
+// Maps a splash theme to the matching viewer lighting preset so default model lighting
+// agrees with the Borderlands splash palette (e.g. Deathwing -> orange ember, never green).
+const THEME_LIGHTING_MAP = {
+  dragonfire: 'ember',
+  'iron-horde': 'ember',
+  'blood-revendreth': 'ember',
+  'fel-legion': 'fel',
+  'void-cosmic': 'void',
+  'scourge-frost': 'frost',
+  'abyssal-tide': 'celestial',
+  'titan-storm': 'celestial',
+  'arcane-kirin': 'celestial',
+};
+
+export function lightingForSplashTheme(themeId) {
+  return THEME_LIGHTING_MAP[themeId] || 'gold';
+}
+
+/** Default lighting preset for an entry, derived from its (non-fallback) splash theme. */
+export function defaultLightingForSplashEntry(entry) {
+  if (!entry) return 'gold';
+  const meta = resolveSplashThemeMeta(entry, null);
+  if (meta.confidence === 'fallback') return 'gold';
+  return lightingForSplashTheme(meta.themeId);
+}
+
 export function resolveSplashThemeId(item = {}, resolved = null, curated = null, opts = {}) {
   return resolveSplashThemeMeta(item, resolved, curated, opts).themeId;
 }

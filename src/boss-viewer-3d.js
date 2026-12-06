@@ -8,6 +8,7 @@ import {
   SPLASH_THEMES,
   resolveSplashFraming,
   resolveSplashThemeId,
+  defaultLightingForSplashEntry,
 } from './splash-themes.js';
 import {
   PLINTH_GROUPS,
@@ -871,8 +872,8 @@ export const LIGHTING_PRESETS = {
 
 export const CAMERA_PRESETS = ['full', 'hero', 'portrait', 'closeup', 'distant', 'low', 'side', 'back'];
 
-export function defaultLightingForExpansion() {
-  return 'gold';
+export function defaultLightingForExpansion(_expansion, _kind, entry = null) {
+  return entry ? defaultLightingForSplashEntry(entry) : 'gold';
 }
 
 function toRadians(val, fallback) {
@@ -5307,7 +5308,8 @@ export async function createBoss3DStage(container, options = {}) {
 
     // Honor curated lighting from explicit option or manifest entry (preserving user's colour-lighting-off choice)
     const explicitLight = normalizeLightingKey(lighting);
-    const entryLight = normalizeLightingKey(entry.lighting);
+    const entryLight = normalizeLightingKey(entry.lighting)
+      || normalizeLightingKey(defaultLightingForSplashEntry(entry));
     if (entryLight && entryLight !== 'neutral') {
       lastColoredLighting = entryLight;
     }
