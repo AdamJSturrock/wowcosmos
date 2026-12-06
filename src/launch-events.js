@@ -923,7 +923,7 @@ export function createLaunchEventController({
       badgeEl.textContent = `Patch ${event.patch}`;
       badgeEl.style.setProperty('--le-logo', `url("/src/patch-logo-${String(event.patch).replace(/\./g, '-')}.webp")`);
     }
-    if (barEl) {
+    if (barEl && typeof Image === 'function') {
       const evId = event.id;
       const patchSrc = `/src/patch-logo-${String(event.patch).replace(/\./g, '-')}.webp`;
       const eraSrc = `/src/era-logo-${event.expansionId}.webp`;
