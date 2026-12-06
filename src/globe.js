@@ -2,8 +2,9 @@ import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { projectSwordAnchor, silithusSwordSite } from './silithus-sword.js';
 import { active3DLandmarksForState, landmarkChartPoint } from './world-landmarks.js';
-import { active3DBossesForState, WORLD_BOSS_ROAMER_BY_ID } from './world-bosses-map.js';
+import { active3DBossesForState, WORLD_BOSS_ROAMER_BY_ID, worldBossOverlay } from './world-bosses-map.js';
 import { launchEvent3DMonuments } from './launch-events.js';
+import { activeLaunchEventVfx } from './launch-event-vfx.js';
 import { monumentFrameOnSphere, projectMonumentHit } from './world-landmark-gl.js';
 import { historicalTeldrassilId, teldrassilFireSite } from './retail-teldrassil.js';
 import { clipRealmArtwork } from './realm-artwork.js';
@@ -971,6 +972,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let handoffFrame;
   let lastFrame = 0;
   let overlayKey;
+  let bossOverlayKey;
   let surface;
   let argus;
   let textureKey;
@@ -1364,7 +1366,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const launchEvKey = state.launchEvent?.event
       ? `${state.launchEvent.event.id}:${Math.round((state.launchEvent.progress ?? 0) * 400)}`
       : '';
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.worldBosses, bossTick, hoveredBossKey, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.worldBosses, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const nextBossKey = `${key}|${bossTick}|${hoveredBossKey}`;
     if (state.cinematic) {
       const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld
         ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))
@@ -1395,6 +1398,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
     } else if (key !== overlayKey) {
       overlayKey = key;
+      bossOverlayKey = nextBossKey;
       const netherMap = world === 'outland' && flatTransform;
       netherWorlds.update(netherMap ? width : 0, netherMap ? height : 0, flatPose, point =>
         !flatSurface?.chartAt(point.x, point.y, flatFocus, center, flatTransform[2], flatPose, true));
@@ -1522,6 +1526,53 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (focusedHandle) [...overlay.querySelectorAll('[data-layout-region]')]
         .find(node => node.dataset.layoutRegion === focusedHandle)?.focus({ preventScroll: true });
       lastFrame = -Infinity;
+    } else if (!state.cinematic && nextBossKey !== bossOverlayKey) {
+      // Update moving world-boss hit targets / patrol trails in place without rebuilding the SVG
+      // overlay DOM, so hovered zone polygons never lose :hover or flicker at the patrol tick rate.
+      bossOverlayKey = nextBossKey;
+      if (!state.layoutEditing && !region?.diagram && !region?.standaloneChart && !standaloneZone() && !brokenWorld) {
+        let bossHits = null;
+        if (activeBossesNow.length) {
+          if ((onAzeroth || world === 'draenor') && !plane) {
+            bossHits = new Map();
+            for (const item of activeBossesNow) {
+              const frame = monumentFrameOnSphere(item.site, view, item.placement, monumentAnimTime);
+              if (!frame) continue;
+              const hit = projectMonumentHit(frame, center, radius, width, height, item.placement?.aspectX ?? 0.72);
+              if (hit) bossHits.set(item.id, hit);
+            }
+          } else if (plane && region?.world === 'outland' && flatSurface?.monumentHits) {
+            bossHits = flatSurface.monumentHits(
+              activeBossesNow, width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale },
+              monumentAnimTime,
+            );
+          }
+        }
+        const bossMarkup = worldBossOverlay(state, project, width, height, view.scale, bossHits, {
+          hoveredId: hoveredLandmarkId,
+          animTimeMs: monumentAnimTime,
+        });
+        const existingLayer = overlay.querySelector('.world-bosses-layer');
+        if (bossMarkup) {
+          const tpl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          tpl.innerHTML = bossMarkup;
+          const nextLayer = tpl.firstElementChild;
+          if (nextLayer) {
+            if (getLocale() !== 'en' || isMurlocMode()) {
+              for (const node of nextLayer.querySelectorAll('[aria-label]')) {
+                node.setAttribute('aria-label', label(node.getAttribute('aria-label')));
+              }
+              for (const node of nextLayer.querySelectorAll('title')) {
+                node.textContent = label(node.textContent);
+              }
+            }
+            if (existingLayer) existingLayer.replaceWith(nextLayer);
+            else overlay.appendChild(nextLayer);
+          }
+        } else if (existingLayer) {
+          existingLayer.remove();
+        }
+      }
     }
     if (!state.cinematic && !wanderingTimer && wanderingMarker && !reducedMotion.matches) updateWanderingIsle();
     const formationMotion = argusFormation.update(now, isArgus() && Boolean(argus) && !state.zone,
@@ -1596,8 +1647,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const hasFloatingMonuments = Boolean(
       activeWorldMonuments?.some(m => m.floating || m.placement?.spinSpeed || m.placement?.isMoving) && !reducedMotion.matches && !document.hidden,
     );
+    const launchVfx = !plane && !brokenWorld && onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
+      ? activeLaunchEventVfx(state, monumentAnimTime)
+      : null;
+    const launchVfxAnimated = Boolean(launchVfx && launchVfx.count > 0 && !reducedMotion.matches && !document.hidden);
     let monumentFading = false;
-    const idleFloatOnly = hasFloatingMonuments && !cameraMotion && !animated && !fireAnimated && !clouds && !cityFading && !monumentFading;
+    const idleFloatOnly = hasFloatingMonuments && !cameraMotion && !animated && !fireAnimated && !launchVfxAnimated && !clouds && !cityFading && !monumentFading;
     const interval = plane
       ? ((chartMotion || hasFloatingMonuments) && !cameraMotion ? 32 : 0)
       : idleFloatOnly ? 33 : surface?.frameInterval ?? 0;
@@ -1621,7 +1676,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           : null;
         const res = surface.draw(width, height, center, radius, textureView, phase,
           clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime,
-          activeWorldMonuments, monumentOptions, orbitalClouds, earth3d);
+          activeWorldMonuments, monumentOptions, orbitalClouds, earth3d, launchVfx);
         if (res?.animatingFade) monumentFading = true;
       }
       lastFrame = now;
@@ -1641,7 +1696,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       };
       for (const cb of frameListeners) cb(pose);
     }
-    if (cameraMotion && !cameraMotion.pausedAt || monumentBlendAnimating || animated || fireAnimated || clouds || formationMotion || chartMotion || cityFading || hasFloatingMonuments || monumentFading) schedule();
+    if (cameraMotion && !cameraMotion.pausedAt || monumentBlendAnimating || animated || fireAnimated || launchVfxAnimated || clouds || formationMotion || chartMotion || cityFading || hasFloatingMonuments || monumentFading) schedule();
   }
 
   function schedule() {
@@ -3455,6 +3510,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return true;
   }
 
+  // Google-Earth-style basemap switch: painted artwork vs in-game minimap squares (3D terrain path).
+  let basemap = 'artwork';
+  function setBasemap(mode) {
+    basemap = mode === 'minimap' ? 'minimap' : 'artwork';
+    lastFrame = -Infinity;
+    schedule();
+    return basemap;
+  }
+  function getBasemap() { return basemap; }
+
   function toggle3D() {
     const active = (view.tilt || 0) > 0.08;
     setTilt(active ? 0 : DEFAULT_3D_TILT_RAD, true);
@@ -3505,16 +3570,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       schedule();
       return true;
     }
-  // Google-Earth-style basemap switch: painted artwork vs in-game minimap squares (3D terrain path).
-  let basemap = 'artwork';
-  function setBasemap(mode) {
-    basemap = mode === 'minimap' ? 'minimap' : 'artwork';
-    lastFrame = -Infinity;
-    schedule();
-    return basemap;
-  }
-  function getBasemap() { return basemap; }
-
     cameraMotion = {
       start: { ...view },
       target: { ...view, bearing: 0, tilt: nextTilt },
@@ -3541,6 +3596,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       center: [...center],
       radius,
       regionId: region?.id || null,
+      basemap,
     };
   }
 
@@ -3591,7 +3647,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       bearing: view.bearing || 0,
     };
     if (reducedMotion.matches) {
-      basemap,
       cameraMotion = null;
       Object.assign(view, target);
       schedule();

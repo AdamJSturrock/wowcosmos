@@ -705,3 +705,51 @@
     opacity: 0.52;
   }
 }
+
+/* ── Explorable Zone Territory Invasion Highlights (Clipped to Real Zone Borders) ── */
+.le-zone-territory {
+  pointer-events: none;
+}
+
+.le-zone-fill {
+  fill: var(--le-color, #42f27a);
+  fill-opacity: 0.14;
+  stroke: none;
+}
+
+.le-zone-border {
+  fill: none;
+  stroke: var(--le-color, #42f27a);
+  stroke-width: 1.75;
+  stroke-opacity: 0.72;
+  stroke-linejoin: round;
+  stroke-dasharray: 6 4;
+  filter: drop-shadow(0 0 4px var(--le-color, #42f27a));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .le-zone-border {
+    animation: le-zone-border-flow 3.2s linear infinite;
+  }
+  .le-zone-fill {
+    animation: le-zone-fill-breathe 3.6s ease-in-out infinite;
+  }
+}
+
+@keyframes le-zone-border-flow {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes le-zone-fill-breathe {
+  0%, 100% {
+    fill-opacity: 0.10;
+  }
+  50% {
+    fill-opacity: 0.20;
+  }
+}

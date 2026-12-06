@@ -2,7 +2,7 @@ import { escape } from './cartography.js';
 import { sampleSmoothRoute, sliceJourneyCurve } from './character-journey.js';
 import { activeInstanceChart } from './instances.js';
 import { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, launchEventForExpansion } from './launch-events-data.js';
-import { chartPoint, localZoneChart, regionChart, retailVortex, worldChart } from './map-projection.js';
+import { chartPoint, localZoneChart, regionChart, retailVortex, targetPath, worldChart } from './map-projection.js';
 import { subdividePath, visiblePath } from './sphere.js';
 
 export { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, launchEventForExpansion };
@@ -605,10 +605,10 @@ function formatTagSvg(label, x, y, width) {
 }
 
 /**
- * Render the active Launch Event SVG map layer (animated routes, monument flight trails,
- * and pulsing thematic hotspot markers) on top of the Azeroth globe.
+ * Render the active Launch Event SVG map layer (explorable-zone territory highlights,
+ * animated routes, monument flight trails, and pulsing thematic hotspot markers) on Azeroth.
  */
-export function launchEventOverlay(state, project, width, height, nowMs = 0) {
+export function launchEventOverlay(state, project, width, height, nowMs = 0, coastClips = null) {
   const event = resolveStateLaunchEvent(state);
   if (!event || !state.catalog || !project) return '';
   if (state.layoutEditing || state.city || activeInstanceChart(state)) return '';
@@ -620,6 +620,44 @@ export function launchEventOverlay(state, project, width, height, nowMs = 0) {
 
   const progress = state.launchEvent.progress ?? 0;
   const evaluated = evaluateLaunchEvent(event, state.catalog, progress, nowMs);
+
+  // 0. Explorable-zone polygon boundaries clipped to real coastlines so players see exact affected zones
+  const zoneTerritories = [];
+  if (state.catalog.targets) {
+    const seenZones = new Set();
+    for (const zone of evaluated.zones) {
+      if (!zone.zone || zone.intensity <= 0.04) continue;
+      let targetZone = state.catalog.zoneById?.get(zone.zone) || null;
+      if (!targetZone && ZONE_ALIASES[zone.zone]) {
+        for (const alias of ZONE_ALIASES[zone.zone]) {
+          const candidate = state.catalog.zoneById?.get(alias);
+          if (candidate) {
+            targetZone = candidate;
+            break;
+          }
+        }
+      }
+      if (!targetZone || seenZones.has(targetZone.id)) continue;
+      const regionTargets = state.catalog.targets.get(targetZone.region);
+      const target = regionTargets?.find(t => t.zone?.id === targetZone.id);
+      const paths = target?.paths?.length ? target.paths : target?.detailPaths;
+      if (!paths?.length) continue;
+      const d = targetPath(paths, project);
+      if (!d) continue;
+      seenZones.add(targetZone.id);
+      const clip = coastClips?.get?.(targetZone.region);
+      const clipAttr = clip ? ` clip-path="url(#${clip.id})"` : '';
+      const color = escape(zone.color || event.accent);
+      const kind = escape(zone.kind || 'fel');
+      zoneTerritories.push(
+        `<g class="le-zone-territory le-zone-territory--${kind}" data-zone="${escape(targetZone.id)}" style="--le-color:${color};opacity:${zone.intensity.toFixed(3)}" aria-hidden="true">` +
+        `<path class="le-zone-fill" d="${d}"${clipAttr}/>` +
+        `<path class="le-zone-border" d="${d}"${clipAttr}/>` +
+        '</g>',
+      );
+    }
+  }
+  const territoryMarkup = zoneTerritories.join('');
 
   // 1. Monument flight trails
   const trailMarkup = evaluated.movingMonuments.map(mon => {
@@ -683,7 +721,7 @@ export function launchEventOverlay(state, project, width, height, nowMs = 0) {
   }).join('');
 
   return `<g class="launch-event-layer" data-event="${escape(event.id)}" style="--le-accent:${escape(event.accent)}">` +
-    `${trailMarkup}${routeMarkup}${hotspotMarkup}</g>`;
+    `${territoryMarkup}${trailMarkup}${routeMarkup}${hotspotMarkup}</g>`;
 }
 
 function prefersReducedMotion() {

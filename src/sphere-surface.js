@@ -93,6 +93,10 @@ const fragmentSource = `
   uniform float phase;
   uniform vec4 teldrassilFire;
   uniform vec2 teldrassilGlow;
+  uniform vec4 launchVfxPos[8];
+  uniform vec4 launchVfxMeta[8];
+  uniform vec3 launchVfxGlobal;
+  uniform vec3 launchVfxWash;
 
   vec3 inlay(vec3 base, sampler2D map, vec4 rect, vec2 uv, float blend, float mask) {
     if (blend <= 0.0) return base;
@@ -416,10 +420,225 @@ const fragmentSource = `
       }
     }
 
+    // ── AAA Procedural Expansion Launch Event Invasion / Scorch / Corruption VFX ──
+    if (launchVfxGlobal.y > 0.5) {
+      float lvTime = launchVfxGlobal.x;
+      float lvCount = launchVfxGlobal.y;
+      for (int i = 0; i < 8; i++) {
+        if (float(i) >= lvCount) break;
+        vec4 p = launchVfxPos[i];
+        vec4 m = launchVfxMeta[i];
+        if (p.z <= 0.0 || m.y <= 0.005) continue;
+
+        float dx = fract(uv.x - p.x + 0.5) - 0.5;
+        float dy = uv.y - p.y;
+        vec2 lp = vec2(dx / p.z, dy / p.w);
+        // Fast AABB reject covering ground scorch + downwind volumetric smoke plume
+        if (lp.x < -3.8 || lp.x > 1.75 || abs(lp.y) > 2.25) continue;
+
+        float spread = m.x;
+        float inten = m.y;
+        float style = m.z;
+        float seed = m.w * 23.7 + float(i) * 4.13;
+        float r = length(lp);
+
+        // Select bespoke AAA palette per cosmic/elemental invasion style (0..7)
+        vec3 charCol = vec3(0.045, 0.095, 0.052);   // 0: FEL (charred fel-obsidian)
+        vec3 deepCol = vec3(0.06, 0.44, 0.12);
+        vec3 midCol  = vec3(0.26, 0.96, 0.34);
+        vec3 hotCol  = vec3(0.86, 1.00, 0.62);
+        vec3 smokeDark = vec3(0.055, 0.095, 0.065);
+        vec3 smokeLit  = vec3(0.24, 0.42, 0.27);
+        float smokeStrength = 0.74;
+
+        if (style > 0.5 && style < 1.5) {
+          // 1: PLAGUE / SCOURGE / BLIGHT
+          charCol = vec3(0.085, 0.125, 0.095);
+          deepCol = vec3(0.07, 0.38, 0.28);
+          midCol  = vec3(0.32, 0.90, 0.58);
+          hotCol  = vec3(0.76, 1.00, 0.84);
+          smokeDark = vec3(0.075, 0.145, 0.115);
+          smokeLit  = vec3(0.34, 0.54, 0.44);
+          smokeStrength = 0.84;
+        } else if (style > 1.5 && style < 2.5) {
+          // 2: MAGMA / CATACLYSM / SHATTERING / TELDRASSIL INFERNO
+          charCol = vec3(0.068, 0.054, 0.048);
+          deepCol = vec3(0.68, 0.09, 0.01);
+          midCol  = vec3(1.00, 0.38, 0.04);
+          hotCol  = vec3(1.00, 0.84, 0.34);
+          smokeDark = vec3(0.09, 0.078, 0.072);
+          smokeLit  = vec3(0.56, 0.52, 0.48);
+          smokeStrength = 0.86;
+        } else if (style > 2.5 && style < 3.5) {
+          // 3: ARCANE MANA BOMB (Theramore detonation)
+          charCol = vec3(0.11, 0.07, 0.19);
+          deepCol = vec3(0.38, 0.12, 0.78);
+          midCol  = vec3(0.76, 0.40, 1.00);
+          hotCol  = vec3(0.98, 0.90, 1.00);
+          smokeDark = vec3(0.16, 0.09, 0.26);
+          smokeLit  = vec3(0.64, 0.46, 0.88);
+          smokeStrength = 0.58;
+        } else if (style > 3.5 && style < 4.5) {
+          // 4: VOIDSTORM / TWILIGHT CORRUPTION
+          charCol = vec3(0.042, 0.022, 0.088);
+          deepCol = vec3(0.24, 0.05, 0.56);
+          midCol  = vec3(0.62, 0.22, 1.00);
+          hotCol  = vec3(0.92, 0.72, 1.00);
+          smokeDark = vec3(0.055, 0.025, 0.12);
+          smokeLit  = vec3(0.32, 0.18, 0.54);
+          smokeStrength = 0.82;
+        } else if (style > 4.5 && style < 5.5) {
+          // 5: PRIMAL ELEMENTAL STORMS
+          charCol = vec3(0.085, 0.11, 0.145);
+          deepCol = vec3(0.12, 0.42, 0.66);
+          midCol  = vec3(0.46, 0.84, 1.00);
+          hotCol  = vec3(1.00, 0.90, 0.56);
+          smokeDark = vec3(0.10, 0.14, 0.19);
+          smokeLit  = vec3(0.56, 0.64, 0.70);
+          smokeStrength = 0.76;
+        } else if (style > 5.5 && style < 6.5) {
+          // 6: RADIANT ECHOES / AZERITE / SCARAB SANDS
+          charCol = vec3(0.16, 0.12, 0.06);
+          deepCol = vec3(0.62, 0.34, 0.05);
+          midCol  = vec3(0.98, 0.72, 0.20);
+          hotCol  = vec3(1.00, 0.96, 0.72);
+          smokeDark = vec3(0.22, 0.17, 0.10);
+          smokeLit  = vec3(0.76, 0.64, 0.40);
+          smokeStrength = 0.42;
+        } else if (style > 6.5) {
+          // 7: FROST / SHATTERED VEIL (Shadowlands Icecrown)
+          charCol = vec3(0.06, 0.105, 0.165);
+          deepCol = vec3(0.10, 0.36, 0.72);
+          midCol  = vec3(0.42, 0.84, 1.00);
+          hotCol  = vec3(0.88, 0.98, 1.00);
+          smokeDark = vec3(0.08, 0.14, 0.22);
+          smokeLit  = vec3(0.48, 0.68, 0.84);
+          smokeStrength = 0.66;
+        }
+
+        // 1. Domain-warped organic spreading scorch / corruption crust mapped to zone footprint
+        float frontR = 0.22 + 0.96 * spread;
+        if (r < frontR * 1.48) {
+          vec2 sampleLp = lp;
+          // Primal storms & Voidstorms spin dynamically around their eye
+          if ((style > 4.5 && style < 5.5) || (style > 3.5 && style < 4.5)) {
+            float spinAng = lvTime * (style > 4.5 ? 0.58 : -0.36) + (1.4 - min(r, 1.4)) * 1.25;
+            float cs = cos(spinAng);
+            float sn = sin(spinAng);
+            sampleLp = vec2(lp.x * cs - lp.y * sn, lp.x * sn + lp.y * cs);
+          }
+
+          vec3 nPos = vec3(sampleLp * 3.4 + vec2(lvTime * 0.22, -lvTime * 0.14), lvTime * 0.34 + seed);
+          float n1 = grain(nPos);
+          float n2 = grain(nPos * 2.16 + vec3(3.7, -2.1, 1.3));
+          float n3 = grain(nPos * 4.52 - vec3(1.8, 3.2, 2.1));
+          float ridge1 = 1.0 - abs(n1 * 2.0 - 1.0);
+          float ridge2 = 1.0 - abs(n2 * 2.0 - 1.0);
+          float flameField = n1 * 0.30 + ridge1 * 0.34 + ridge2 * 0.24 + n3 * 0.12;
+
+          // Ragged, organic tendril-warped front boundary spreading out from the epicentre
+          float warpedR = r + (n1 - 0.5) * 0.50 + (n2 - 0.5) * 0.24;
+          float zoneMask = 1.0 - smoothstep(frontR * 0.68, frontR * 1.14, warpedR);
+
+          // Scorch / corrupt the real terrain beneath (preserving subtle relief + readability up close)
+          float charStrength = zoneMask * mix(0.84, 0.40, nativeMix) * inten;
+          if (charStrength > 0.002) {
+            float luma = dot(art, vec3(0.299, 0.587, 0.114));
+            vec3 scorched = charCol * (0.42 + 0.92 * luma);
+            art = mix(art, scorched, charStrength);
+          }
+
+          // Blazing advancing combustion / corruption perimeter + intense epicentre hotspot
+          float rimWidth = (style > 2.5 && style < 3.5) ? 0.28 : 0.40;
+          float activeRim = smoothstep(rimWidth, 0.0, abs(warpedR - frontR * 0.88)) * smoothstep(0.05, 0.28, spread);
+          float coreSpot = smoothstep(0.66, 0.04, r);
+          float hotspot = clamp(max(coreSpot * 0.92, activeRim * 0.96), 0.0, 1.0);
+
+          // Expanding shockwave pulse rings for Arcane Mana Bomb & Radiant Echoes
+          float pulseRing = 0.0;
+          if ((style > 2.5 && style < 3.5) || (style > 5.5 && style < 6.5)) {
+            float waveR = fract(lvTime * 0.42 + seed * 0.13) * frontR * 1.12;
+            pulseRing = smoothstep(0.14, 0.0, abs(r - waveR)) * (1.0 - waveR / (frontR * 1.25));
+          }
+
+          float fireMask = zoneMask * (0.24 + 0.82 * hotspot);
+          float emberBed = smoothstep(0.26, 0.70, flameField + fireMask * 0.34 - 0.16) * fireMask * inten;
+          float activeFlame = smoothstep(0.46, 0.82, flameField + hotspot * 0.30 - 0.08) * fireMask * inten;
+          float hotPeak = (smoothstep(0.68, 0.92, flameField + hotspot * 0.26) * fireMask + pulseRing * 0.85) * inten;
+
+          float zoomFire = mix(0.92, 0.34, nativeMix);
+          vec3 emitCol = deepCol * emberBed * 0.82
+                       + midCol  * activeFlame * 0.94
+                       + hotCol  * hotPeak * 0.68;
+          fireEmit += emitCol * zoomFire;
+        }
+
+        // 2. Billowing wind-swept smoke / toxic miasma / void-storm plume with glowing underbelly
+        float along = -lp.x;
+        float plumeLen = 1.65 + 1.95 * spread;
+        float tPlume = clamp((along + 0.42) / plumeLen, 0.0, 1.0);
+        float driftY = -0.18 * min(along, 1.4) + sin(along * 0.95 - lvTime * 0.28 + seed) * 0.14 * smoothstep(0.1, 1.6, along);
+        float pCross = lp.y - driftY;
+        float halfW = (0.44 + 0.95 * pow(tPlume, 0.82)) * (0.62 + 0.42 * spread);
+
+        if (along > -0.62 && along < plumeLen && abs(pCross) < halfW * 1.45 && smokeStrength > 0.1) {
+          vec2 adv = vec2(along - lvTime * 0.32, pCross * 1.05);
+          vec3 wA = vec3(adv * 0.95, lvTime * 0.08 + seed);
+          vec2 eddy = vec2(grain(wA) - 0.5, grain(wA + vec3(4.1, 1.7, 2.3)) - 0.5) * (0.42 + 0.48 * tPlume);
+          vec3 sPos = vec3((adv + eddy) * vec2(1.05, 1.42), lvTime * 0.10 + tPlume * 0.32 + seed);
+          float s1 = grain(sPos);
+          float s2 = grain(sPos * 2.18 + vec3(3.3, -1.9, 1.2));
+          float s3 = grain(sPos * 4.45 - vec3(1.5, 2.8, 1.7));
+          float billow = s1 * 0.50 + s2 * 0.32 + s3 * 0.18;
+
+          float sLit = grain(sPos + vec3(0.18, -0.20, 0.04)) * 0.65 + grain(sPos * 2.18 + vec3(3.45, -2.05, 1.2)) * 0.35;
+          float relief = clamp((billow - sLit) * 2.6 + 0.52, 0.0, 1.0);
+
+          float edgeWarp = (s1 - 0.5) * 0.54 * halfW + (s2 - 0.5) * 0.22 * halfW;
+          float cEnv = 1.0 - smoothstep(0.18, 1.08, abs(pCross + edgeWarp * 0.46) / max(halfW, 0.08));
+          float uEnv = smoothstep(-0.56, 0.24, along);
+          float dEnv = 1.0 - smoothstep(0.28, 1.0, tPlume);
+          float env = uEnv * dEnv * cEnv;
+          float smokeAlpha = smoothstep(0.26, 0.72, billow * 0.92 + env * 0.42 - 0.10) * env;
+          smokeAlpha = clamp(smokeAlpha * smokeStrength * mix(0.82, 0.32, nativeMix) * inten, 0.0, 0.80);
+
+          if (smokeAlpha > 0.003) {
+            vec3 sCol = mix(smokeDark, smokeLit, relief * (0.45 + 0.55 * tPlume));
+            fireEmit *= (1.0 - smokeAlpha * 0.34 * smoothstep(-0.15, 0.55, along));
+            art = mix(art, sCol, smokeAlpha);
+
+            // Flickering color-matched subsurface glow lighting the belly of the plume from below
+            float under = (1.0 - smoothstep(0.0, 0.36, tPlume)) * (1.0 - smoothstep(0.0, 1.02, abs(pCross) / max(halfW, 0.1)));
+            float flicker = 0.74 + 0.26 * grain(vec3(lp * 2.6 + vec2(lvTime * 0.48, 0.0), lvTime * 0.62 + seed));
+            fireEmit += midCol * smokeAlpha * under * flicker * (1.0 - relief * 0.5) * 0.78 * mix(1.0, 0.38, nativeMix);
+          }
+        }
+
+        // 3. Razor-sharp wind-borne embers / fel sparks / necrotic spores / arcane motes
+        if (along > -0.45 && along < plumeLen * 0.88 && abs(pCross) < halfW * 0.92) {
+          vec2 eUv = vec2(along - lvTime * 0.64, pCross + sin(along * 2.6 - lvTime * 0.85 + seed) * 0.09) * 14.0;
+          vec2 eCell = floor(eUv);
+          vec2 eLoc = fract(eUv);
+          float hA = hashCell(vec3(eCell, 2.3 + float(i)));
+          float hB = hashCell(vec3(eCell, 8.7 + float(i)));
+          float hL = hashCell(vec3(eCell, 14.9 + float(i)));
+          float sparkDot = smoothstep(0.13, 0.018, length(eLoc - vec2(0.18 + 0.64 * hA, 0.18 + 0.64 * hB)));
+          float twinkle = 0.45 + 0.55 * sin(lvTime * (3.0 + 4.2 * hL) + hA * 6.2831);
+          float sparkActive = step(0.74, hL) * sparkDot * twinkle;
+          float sparkEnv = smoothstep(-0.45, 0.16, along) * (1.0 - smoothstep(0.0, plumeLen * 0.88, max(0.0, along)))
+                         * (1.0 - smoothstep(0.18, 0.88, abs(pCross) / max(halfW, 0.1)));
+          fireEmit += mix(midCol, hotCol, 0.58) * sparkActive * sparkEnv * inten * mix(1.0, 0.72, nativeMix);
+        }
+      }
+    }
+
     vec3 lit = art * (0.49 + 0.62 * light) + fireEmit;
     float edge = pow(1.0 - z, 3.0);
     vec3 rim = dream ? mix(vec3(0.08, 0.28, 0.17), vec3(0.30, 0.76, 0.49), light)
                      : mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), light);
+    if (launchVfxGlobal.z > 0.5) {
+      rim = mix(rim, launchVfxWash * (0.42 + 0.58 * light), 0.28);
+    }
     gl_FragColor = vec4(mix(lit, rim, edge * 0.67), 1.0);
   }
 `;
@@ -494,7 +713,7 @@ function gpuSurface(canvas, options = {}) {
     attribute = gl.getAttribLocation(program, 'position');
     gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(attribute);
-    locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'orbitalClouds', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow'].map(name => [name, gl.getUniformLocation(program, name)]));
+    locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'orbitalClouds', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow', 'launchVfxPos', 'launchVfxMeta', 'launchVfxGlobal', 'launchVfxWash'].map(name => [name, gl.getUniformLocation(program, name)]));
     whirlpoolLocation = gl.getUniformLocation(program, 'whirlpool');
     gl.uniform4fv(whirlpoolLocation, whirlpoolTexture);
     textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'cityMap', 'polarMap'].map((name, index) => makeTexture(index, name));
@@ -657,7 +876,7 @@ function gpuSurface(canvas, options = {}) {
     sampleElevation(regionId, u, v) {
       return terrain3d?.sampleElevation?.(regionId, u, v) || 0;
     },
-    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null, orbitalClouds = null, earth3d = null) {
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null, orbitalClouds = null, earth3d = null, launchVfx = null) {
       if (contextLost || gl.isContextLost()) return null;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
@@ -717,6 +936,16 @@ function gpuSurface(canvas, options = {}) {
       gl.uniform1f(locations.cityMix, hasCity ? Math.max(0, Math.min(1, cityMix)) : 0);
       gl.uniform4f(locations.teldrassilFire, fire ? fire.u : 0, fire ? fire.v : 0, fire ? fire.rx : 0, fire ? fire.ry : 0);
       gl.uniform2f(locations.teldrassilGlow, fire ? fire.intensity : 0, fireTime);
+      if (locations.launchVfxGlobal) {
+        if (launchVfx && launchVfx.count > 0) {
+          gl.uniform4fv(locations.launchVfxPos, launchVfx.pos);
+          gl.uniform4fv(locations.launchVfxMeta, launchVfx.meta);
+          gl.uniform3fv(locations.launchVfxGlobal, launchVfx.global);
+          gl.uniform3fv(locations.launchVfxWash, launchVfx.washColor);
+        } else {
+          gl.uniform3f(locations.launchVfxGlobal, 0, 0, 0);
+        }
+      }
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
