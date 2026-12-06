@@ -134,6 +134,7 @@
   font-size: clamp(1.4rem, 2.5vw, 1.9rem);
   color: #fde68a;
   margin: 0 0 0.5rem;
+  scroll-margin-block-start: 84px;
 }
 
 .addon-section-intro {

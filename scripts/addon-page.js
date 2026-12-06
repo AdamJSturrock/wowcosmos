@@ -122,14 +122,14 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
   <link rel="canonical" href="${escape(canonical)}">
-  ${alternateLinksHtml(addonPath, origin)}
+  ${alternateLinksHtml(addonPath, origin).join('\n')}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WoWCosmos">
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${escape(canonical)}">
   <meta property="og:image" content="${escape(socialImage)}">
-  ${ogLocaleMetaHtml(locale)}
+  ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escape(title)}">
   <meta name="twitter:description" content="${escape(description)}">

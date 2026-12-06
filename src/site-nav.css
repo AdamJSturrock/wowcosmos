@@ -218,7 +218,7 @@
 
 /* ── Wide Layout: Inline Navigation (activated via ResizeObserver) ─────── */
 .site-masthead.is-wide .site-nav {
-  gap: clamp(10px, 1.8vw, 22px);
+  gap: clamp(10px, 1.2vw, 16px);
 }
 
 .site-masthead.is-wide .site-menu-toggle {
@@ -229,7 +229,7 @@
   position: static;
   display: flex;
   align-items: center;
-  gap: clamp(12px, 2vw, 24px);
+  gap: clamp(10px, 1.1vw, 16px);
   inline-size: auto;
   max-inline-size: none;
   block-size: auto;

@@ -110,6 +110,7 @@ test('/addon/ web page renders download packs, slash command table, and appears 
   assert.match(html, new RegExp(`WoWCosmos_Audio_Chronicles-${ADDON_RELEASE_VERSION}\\.zip`));
   assert.match(html, new RegExp(`WoWCosmos_Audio_Raids-${ADDON_RELEASE_VERSION}\\.zip`));
   assert.match(html, /<dt>Voice Chapters<\/dt><dd>608<\/dd>/);
+  assert.doesNotMatch(html, />,\s*<(?:link rel="alternate"|meta property="og:locale)/);
   assert.match(html, /href="\/addon\/" aria-current="page">WoW Addon<\/a>/);
   assert.match(html, /role="region" aria-labelledby="addon-commands-caption"/);
   assert.match(html, /\/wc tours/);

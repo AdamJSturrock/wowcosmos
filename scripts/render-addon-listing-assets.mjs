@@ -92,7 +92,7 @@ async function renderBanner() {
       <rect x="408" width="212" height="44" rx="22" fill="#131c31" stroke="#86efac" stroke-width="1.5"/>
       <text x="514" y="28" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#bbf7d0">World Map Side Drawer</text>
     </g>
-    <text x="312" y="352" font-family="system-ui, -apple-system, sans-serif" font-size="17" fill="#94a3b8">100% Free Companion Addon · wowcosmos.com/addon · CurseForge · Wago · WoWInterface</text>
+    <text x="312" y="352" font-family="system-ui, -apple-system, sans-serif" font-size="17" fill="#94a3b8">Free and open source · wowcosmos.com/addon</text>
   </svg>`);
 
   const out = await sharp(bg)
