@@ -1,4 +1,5 @@
 import { projectSphere } from './sphere.js';
+import { perspectiveInvDistance } from './terrain-3d.js';
 
 export const SHOWCASE_GLB_BASE = 'https://models.wowcosmos.com/showcase';
 
@@ -373,7 +374,21 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
   const baseForward = unit(cross(baseRight, up));
 
   const spin = placement.spinSpeed ? timeMs * placement.spinSpeed : 0;
-  const yaw = (placement.yaw ?? 0) + spin;
+  let facingYaw = placement.yaw ?? 0;
+  if (placement.headingAhead && placement.headingBehind) {
+    // Face the direction of travel as it actually appears on the globe: project the chart points just
+    // ahead of and behind the monument and measure that vector in its local right/forward plane.
+    const a = projectSphere(placement.headingAhead[0], placement.headingAhead[1], view);
+    const b = projectSphere(placement.headingBehind[0], placement.headingBehind[1], view);
+    const d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const dRight = d[0] * baseRight[0] + d[1] * baseRight[1] + d[2] * baseRight[2];
+    const dForward = d[0] * baseForward[0] + d[1] * baseForward[1] + d[2] * baseForward[2];
+    if (Math.hypot(dRight, dForward) > 1e-6) {
+      // Models face local +Z (toward the viewer at yaw 0), so +Z must point along the travel vector.
+      facingYaw = Math.atan2(-dRight, dForward) + (placement.headingOffset ?? 0);
+    }
+  }
+  const yaw = facingYaw + spin;
   const cy = Math.cos(yaw);
   const sy = Math.sin(yaw);
   const right = [
@@ -426,7 +441,77 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
     shadowNorth: north,
     shadowRadius,
     shadowOpacity: placement.shadowOpacity ?? (placement.hover ? 0.40 : 0.36),
+    flap: monumentFlap(placement, timeMs),
   };
+}
+
+/**
+ * Monument frame for the Google-Earth style 3D terrain camera (tilt + bearing + perspective + relief).
+ * Takes the flat-globe frame and carries it through the exact same transform as `projectTiltedPoint`
+ * so models sit on the terrain and stay upright as the camera orbits.
+ * Frame vectors are in the monument pass's orthographic screen space (xy post perspective divide,
+ * z = camera-space depth), so render with `sphereClip: false`.
+ *
+ * @param {object} pose `{ tilt, bearing, radius, height, elevation, elevationScale }` where radius/height
+ *   are CSS pixels (globe radius and viewport height) and elevation is the normalized DEM sample.
+ */
+export function monumentFrameOnPose(site, view, pose, placement = {}, timeMs = 0) {
+  const base = monumentFrameOnSphere(site, view, { ...placement, cullZ: -1 }, timeMs);
+  if (!base) return null;
+  const tilt = Math.max(0, Number(pose.tilt) || 0);
+  const bearing = Number(pose.bearing) || 0;
+  const cb = Math.cos(bearing);
+  const sb = Math.sin(bearing);
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  const rot = v => {
+    const bx = v[0] * cb - v[1] * sb;
+    const by = v[0] * sb + v[1] * cb;
+    return [bx, by * ct + v[2] * st, -by * st + v[2] * ct];
+  };
+  const k = (Number(pose.radius) || 1) * perspectiveInvDistance(pose.height, tilt);
+  const lift = 1 + (Number(pose.elevation) || 0) * (Number(pose.elevationScale) || 0);
+  const place = p => {
+    const q = rot([p[0] * lift, p[1] * lift, p[2] * lift - 1]);
+    const denom = 1 - q[2] * k;
+    return denom > 0.05 ? { pos: [q[0] / denom, q[1] / denom, q[2]], q, denom } : null;
+  };
+  const ground = place(base.radial);
+  if (!ground) return null;
+  // Visibility: outward normal dotted with the camera ray, same as projectTiltedPoint's depth.
+  const n = rot(base.radial);
+  const vx = -k * ground.q[0];
+  const vy = -k * ground.q[1];
+  const vLen = Math.hypot(vx, vy, ground.denom) || 1;
+  const depth = (n[0] * vx + n[1] * vy + n[2] * ground.denom) / vLen;
+  if (depth < (placement.cullZ ?? -0.18)) return null;
+  const origin = place(base.origin);
+  const shadow = place(base.shadowOrigin);
+  if (!origin || !shadow) return null;
+  return {
+    ...base,
+    origin: origin.pos,
+    radial: [ground.pos[0], ground.pos[1], depth],
+    right: rot(base.right),
+    up: rot(base.up),
+    forward: rot(base.forward),
+    height: base.height / ground.denom,
+    depth,
+    shadowOrigin: shadow.pos,
+    shadowEast: rot(base.shadowEast),
+    shadowNorth: rot(base.shadowNorth),
+    shadowRadius: base.shadowRadius / ground.denom,
+  };
+}
+
+/**
+ * Wing-flap parameters `[amplitudeRad, phaseRad, pivotY, hingeSpan]` for flying monuments, or null.
+ * Wings (|x| beyond the body) rotate about a spanwise hinge in the vertex shader.
+ */
+function monumentFlap(placement, timeMs) {
+  const flap = placement.flap;
+  if (!flap || !(flap.amp > 0)) return null;
+  return [flap.amp, timeMs * (flap.speed ?? 0.006) + (flap.phase ?? 0), flap.pivot ?? 0.5, flap.hinge ?? 0.5];
 }
 
 /**
@@ -574,6 +659,7 @@ const MONUMENT_VS = `
   uniform vec3 uUp;
   uniform vec3 uForward;
   uniform float uScale;
+  uniform vec4 uFlap;
   uniform vec2 uScreenOrigin;
   uniform vec2 uScreenScale;
   uniform float uZScale;
@@ -582,9 +668,26 @@ const MONUMENT_VS = `
   varying highp vec2 vUv;
   varying highp float vLocalY;
   void main() {
-    vec3 worldPos = uOrigin + uScale * (aPosition.x * uRight + aPosition.y * uUp + aPosition.z * uForward);
+    vec3 pos = aPosition;
+    vec3 nrm = aNormal;
+    if (uFlap.x > 0.0001) {
+      // Wing flap: each wing pivots about the body's spanwise hinge, with a slower downstroke feel
+      // from a second harmonic. The central body (|x| near 0) stays put.
+      float side = aPosition.x >= 0.0 ? 1.0 : -1.0;
+      float reach = smoothstep(0.05, max(uFlap.w, 0.12), abs(aPosition.x));
+      float stroke = sin(uFlap.y) + 0.24 * sin(2.0 * uFlap.y + 0.9);
+      float ang = side * uFlap.x * reach * stroke;
+      float ca = cos(ang);
+      float sa = sin(ang);
+      float py = aPosition.y - uFlap.z;
+      pos.x = aPosition.x * ca - py * sa;
+      pos.y = py * ca + aPosition.x * sa + uFlap.z;
+      nrm.x = aNormal.x * ca - aNormal.y * sa;
+      nrm.y = aNormal.y * ca + aNormal.x * sa;
+    }
+    vec3 worldPos = uOrigin + uScale * (pos.x * uRight + pos.y * uUp + pos.z * uForward);
     vWorldPos = worldPos;
-    vWorldNormal = aNormal.x * uRight + aNormal.y * uUp + aNormal.z * uForward;
+    vWorldNormal = nrm.x * uRight + nrm.y * uUp + nrm.z * uForward;
     vUv = aUv;
     vLocalY = aPosition.y;
     gl_Position = vec4(uScreenOrigin + worldPos.xy * uScreenScale, -worldPos.z * uZScale, 1.0);
@@ -808,6 +911,8 @@ function uploadMonumentToGl(gl, model) {
  * Create a self-contained WebGL1 pass that renders real Blizzard CASC GLB monuments
  * plus soft surface drop-shadows directly inside the globe or planar slab WebGL context.
  */
+const NO_FLAP = new Float32Array(4);
+
 export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.55, premultiplied = false } = {}) {
   const link = (vs, fs) => {
     const prog = gl.createProgram();
@@ -829,7 +934,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     uv: gl.getAttribLocation(meshProg, 'aUv'),
   };
   const mUni = Object.fromEntries([
-    'uOrigin', 'uRight', 'uUp', 'uForward', 'uScale',
+    'uOrigin', 'uRight', 'uUp', 'uForward', 'uScale', 'uFlap',
     'uScreenOrigin', 'uScreenScale', 'uZScale',
     'uMap', 'uHasTexture', 'uBaseColor', 'uEmissiveFactor', 'uEmissiveTint', 'uBaseGlow',
     'uAlphaMode', 'uAlphaCutoff', 'uAdditive', 'uAdditiveBase', 'uUnlit', 'uGrounded',
@@ -1017,6 +1122,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform3fv(mUni.uRight, f.right);
       gl.uniform3fv(mUni.uUp, f.up);
       gl.uniform3fv(mUni.uForward, f.forward);
+      gl.uniform4fv(mUni.uFlap, f.flap || NO_FLAP);
       gl.uniform1f(mUni.uScale, f.height);
       gl.uniform1f(mUni.uGrounded, f.grounded ? 1 : 0);
       gl.uniform3fv(mUni.uBaseGlow, item.placement?.baseGlow || [0, 0, 0]);
@@ -1044,6 +1150,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform3fv(mUni.uRight, f.right);
       gl.uniform3fv(mUni.uUp, f.up);
       gl.uniform3fv(mUni.uForward, f.forward);
+      gl.uniform4fv(mUni.uFlap, f.flap || NO_FLAP);
       gl.uniform1f(mUni.uScale, f.height);
       gl.uniform1f(mUni.uGrounded, f.grounded ? 1 : 0);
       gl.uniform3fv(mUni.uBaseGlow, item.placement?.baseGlow || [0, 0, 0]);
@@ -1067,6 +1174,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform3fv(mUni.uRight, f.right);
       gl.uniform3fv(mUni.uUp, f.up);
       gl.uniform3fv(mUni.uForward, f.forward);
+      gl.uniform4fv(mUni.uFlap, f.flap || NO_FLAP);
       gl.uniform1f(mUni.uScale, f.height);
       gl.uniform1f(mUni.uGrounded, 0);
       gl.uniform1f(mUni.uHover, hoveredId && item.id === hoveredId ? 1 : 0);

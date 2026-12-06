@@ -4,6 +4,8 @@ import { activeInstanceChart } from './instances.js';
 import { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, launchEventForExpansion } from './launch-events-data.js';
 import { chartPoint, localZoneChart, regionChart, retailVortex, targetPath, worldChart } from './map-projection.js';
 import { subdividePath, visiblePath } from './sphere.js';
+import { isDornSurface, isSirenIsleSurface } from './retail-dorn-surface.js';
+import { isZaralekSurface } from './dragon-isles-layout.js';
 
 export { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, launchEventForExpansion };
 
@@ -86,6 +88,33 @@ function lerpPt(a, b, t) {
  * @param {object|number[]} loc - `{ region, zone, zoneUv, regionAnchor, worldAnchor }` or `[x, y]`
  * @returns {number[]|null}
  */
+function pathContains(points, x, y) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[j];
+    if ((ay > y) !== (by > y) && x < ax + (y - ay) * (bx - ax) / (by - ay)) inside = !inside;
+  }
+  return inside;
+}
+
+/** Surface islands drawn on their own chart rectangle (Isle of Dorn, Siren Isle, Zaralek Cavern). */
+function isSurfaceIslandZone(region, zone) {
+  return isDornSurface(region, zone) || isSirenIsleSurface(region, zone) || isZaralekSurface(region, zone);
+}
+
+/**
+ * Keep an event point inside the zone's real drawn shape. If an authored `zoneUv` (or anchor) lands
+ * outside the zone the atlas actually paints, fall back to the zone's own interior anchor so VFX and
+ * highlights always sit on the correct piece of the map.
+ */
+function snapIntoZone(catalog, region, zone, point) {
+  const target = catalog?.targets?.get?.(region.id)?.find(entry => entry.zone.id === zone.id);
+  if (!target?.paths?.length || !target.anchor) return point;
+  if (target.paths.some(path => pathContains(path, point[0], point[1]))) return point;
+  return chartPoint(regionChart(region), target.anchor[0], target.anchor[1]);
+}
+
 export function resolveEventLocation(catalog, loc) {
   if (!loc) return null;
   if (Array.isArray(loc) && loc.length >= 2) {
@@ -120,8 +149,13 @@ export function resolveEventLocation(catalog, loc) {
       : (loc.region ? catalog.regionById.get(loc.region) : null);
 
     if (zone && region) {
+      if (isSurfaceIslandZone(region, zone)) {
+        const uv = loc.zoneUv || [0.5, 0.5];
+        return chartPoint(localZoneChart(region, zone), uv[0], uv[1]);
+      }
       if (loc.zoneUv && zone.bounds && zone.kind !== 'capital') {
-        return chartPoint(localZoneChart(region, zone), loc.zoneUv[0], loc.zoneUv[1]);
+        const point = chartPoint(localZoneChart(region, zone), loc.zoneUv[0], loc.zoneUv[1]);
+        return snapIntoZone(catalog, region, zone, point);
       }
       if (zone.anchor) {
         return chartPoint(regionChart(region), zone.anchor[0], zone.anchor[1]);
@@ -336,6 +370,8 @@ function evaluateMonumentTrack(catalog, monument, u) {
     site,
     trailPoints,
     headingYaw,
+    headingAhead: ahead,
+    headingBehind: behind,
     moving: true,
   };
 }
@@ -441,6 +477,10 @@ export function evaluateLaunchEvent(event, catalog, progress, nowMs = 0) {
     const placement = {
       ...basePlacement,
       yaw: useHeadingYaw ? track.headingYaw : (basePlacement.yaw ?? 0),
+      // Real travel direction (chart points ahead of / behind the monument) so the renderer can face
+      // the model along its projected path on the globe instead of in raw chart space.
+      headingAhead: useHeadingYaw ? track.headingAhead : null,
+      headingBehind: useHeadingYaw ? track.headingBehind : null,
       focusScale: (basePlacement.focusScale ?? 1) * (0.88 + 0.12 * visibilityScale),
     };
 

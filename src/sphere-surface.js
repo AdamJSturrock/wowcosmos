@@ -3,8 +3,8 @@ import { whirlpoolTexture } from './game-maps.js';
 import { paintedOcean } from './ocean-texture.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
 import { paintSwordPixels, projectSilithusSword, SWORD_PLACEMENT, SWORD_SHOWCASE_ID } from './silithus-sword.js';
-import { createMonumentPass, monumentFrameOnSphere } from './world-landmark-gl.js';
-import { createTerrain3DRenderer } from './terrain-3d.js';
+import { createMonumentPass, monumentFrameOnPose, monumentFrameOnSphere } from './world-landmark-gl.js';
+import { computeElevationScale, createTerrain3DRenderer } from './terrain-3d.js';
 
 const vertexSource = `
   attribute vec2 position;
@@ -95,6 +95,7 @@ const fragmentSource = `
   uniform vec2 teldrassilGlow;
   uniform vec4 launchVfxPos[8];
   uniform vec4 launchVfxMeta[8];
+  uniform vec2 launchVfxWind[8];
   uniform vec3 launchVfxGlobal;
   uniform vec3 launchVfxWash;
 
@@ -324,7 +325,7 @@ const fragmentSource = `
 
         // 3. Volumetric westward-sweeping billowing smoke plume into The Veiled Sea
         //    Rises WNW clearing Bloodmyst/Azuremyst Isles, then rides westward trade winds away from Icecrown.
-        float along = -lp.x;
+        float along = lpw.x;
         float tPlume = clamp((along + 0.55) / 8.8, 0.0, 1.0);
         float windDrift = -0.25 * min(along, 2.3) - 0.05 * max(0.0, along - 2.3)
                           + 0.16 * smoothstep(3.4, 8.6, along);
@@ -434,8 +435,13 @@ const fragmentSource = `
         float dx = fract(uv.x - p.x + 0.5) - 0.5;
         float dy = uv.y - p.y;
         vec2 lp = vec2(dx / p.z, dy / p.w);
-        // Fast AABB reject covering ground scorch + long downwind volumetric smoke plume
-        if (lp.x < -6.2 || lp.x > 1.75 || abs(lp.y) > 2.8) continue;
+        // Smoke drifts downwind. Moving sites (e.g. Deathwing) supply the direction opposite to their
+        // travel; stationary sites keep the prevailing westward wind.
+        vec2 wd = launchVfxWind[i];
+        wd = dot(wd, wd) < 0.01 ? vec2(-1.0, 0.0) : normalize(wd);
+        vec2 lpw = vec2(dot(lp, wd), dot(lp, vec2(wd.y, -wd.x)));
+        // Fast reject covering ground scorch + long downwind volumetric smoke plume
+        if (lpw.x < -1.75 || lpw.x > 6.2 || abs(lpw.y) > 2.8) continue;
 
         float spread = m.x;
         float inten = m.y;
@@ -586,22 +592,22 @@ const fragmentSource = `
         }
 
         // 2. Teldrassil-Grade Volumetric Sunlit Downwind Smoke / Miasma Plume + Cast Shadow
-        float along = -lp.x;
+        float along = lpw.x;
         float plumeLen = 2.8 + 2.8 * spread;
         float tPlume = clamp((along + 0.45) / plumeLen, 0.0, 1.0);
         float windDrift = -0.22 * min(along, 1.8) - 0.04 * max(0.0, along - 1.8) + 0.12 * smoothstep(2.4, 5.4, along);
         float meander = sin(along * 0.78 - lvTime * 0.22 + seed) * 0.16 * smoothstep(0.12, 2.0, along)
                       + cos(along * 1.45 - lvTime * 0.34 + seed) * 0.06 * smoothstep(0.4, 2.6, along);
         float spineY = windDrift + meander;
-        float pCross = lp.y - spineY;
+        float pCross = lpw.y - spineY;
         float halfW = (0.42 + 1.32 * pow(tPlume, 0.82)) * (0.58 + 0.42 * spread);
 
         // Soft cast shadow on map surface shifted down-right away from upper-left sun
-        float shAlong = -(lp.x - 0.18);
+        float shAlong = lpw.x + 0.18;
         float shT = clamp((shAlong + 0.45) / plumeLen, 0.0, 1.0);
         float shDrift = -0.22 * min(shAlong, 1.8) - 0.04 * max(0.0, shAlong - 1.8);
         float shHalfW = (0.42 + 1.32 * pow(shT, 0.82)) * (0.58 + 0.42 * spread);
-        float shCross = (lp.y - 0.20) - shDrift;
+        float shCross = (lpw.y - 0.20) - shDrift;
         float shEnv = smoothstep(-0.55, 0.35, shAlong) * (1.0 - smoothstep(0.30, 0.96, shT))
                     * (1.0 - smoothstep(0.18, 1.05, abs(shCross) / max(shHalfW, 0.08)));
         if (shEnv > 0.002 && smokeWeight > 0.2) {
@@ -719,6 +725,7 @@ function gpuSurface(canvas, options = {}) {
   let hasCity = false;
   let lastImages = [];
   let monumentPass;
+  let monumentPass3d;
   let savedTextureArgs = null;
   let savedBaseImage = null;
   let savedCityLayer = null;
@@ -757,7 +764,7 @@ function gpuSurface(canvas, options = {}) {
     attribute = gl.getAttribLocation(program, 'position');
     gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(attribute);
-    locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'orbitalClouds', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow', 'launchVfxPos', 'launchVfxMeta', 'launchVfxGlobal', 'launchVfxWash'].map(name => [name, gl.getUniformLocation(program, name)]));
+    locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'orbitalClouds', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow', 'launchVfxPos', 'launchVfxMeta', 'launchVfxWind', 'launchVfxGlobal', 'launchVfxWash'].map(name => [name, gl.getUniformLocation(program, name)]));
     whirlpoolLocation = gl.getUniformLocation(program, 'whirlpool');
     gl.uniform4fv(whirlpoolLocation, whirlpoolTexture);
     textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'cityMap', 'polarMap'].map((name, index) => makeTexture(index, name));
@@ -766,6 +773,7 @@ function gpuSurface(canvas, options = {}) {
     lastImages = [];
     textureCache?.clear();
     monumentPass = null;
+    monumentPass3d = null;
     viewportWidth = 0;
     viewportHeight = 0;
   }
@@ -862,6 +870,7 @@ function gpuSurface(canvas, options = {}) {
     contextLost = true;
     lostAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
     monumentPass = null;
+    monumentPass3d = null;
     terrain3d?.dispose?.();
     terrain3d = null;
     textureCache?.clear();
@@ -909,6 +918,7 @@ function gpuSurface(canvas, options = {}) {
       canvas.removeEventListener?.('webglcontextrestored', onRestored, false);
       textureCache?.clear();
       monumentPass = null;
+    monumentPass3d = null;
       terrain3d?.dispose?.();
       terrain3d = null;
       try {
@@ -973,6 +983,54 @@ function gpuSurface(canvas, options = {}) {
         gl.bindBuffer(gl.ARRAY_BUFFER, quad);
         gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
         gl.enableVertexAttribArray(attribute);
+        // Placed 3D models ride the same tilt/bearing/perspective/relief camera as the terrain.
+        const poseMonuments = monuments && monuments.length
+          ? monuments
+          : sword
+            ? [{ id: SWORD_SHOWCASE_ID, showcaseId: SWORD_SHOWCASE_ID, site: sword, placement: SWORD_PLACEMENT }]
+            : null;
+        if (poseMonuments?.length) {
+          const animTime = monumentOptions?.animTimeMs ?? 0;
+          const elevationScale = computeElevationScale(view.scale, earth3d.tilt || 0);
+          const drawItems = [];
+          for (const item of poseMonuments) {
+            const u = (item.site[0] - textureBounds[0]) / textureBounds[2];
+            const v = (item.site[1] - textureBounds[1]) / textureBounds[3];
+            const frame = monumentFrameOnPose(item.site, view, {
+              tilt: earth3d.tilt || 0,
+              bearing: earth3d.bearing || 0,
+              radius,
+              height,
+              elevation: terrain3d?.sampleElevation?.(earth3d.regionId || null, u, v) || 0,
+              elevationScale,
+            }, item.placement, animTime);
+            if (!frame) continue;
+            const sx = center[0] + frame.radial[0] * radius;
+            const sy = center[1] - frame.radial[1] * radius;
+            const pad = radius * Math.max(0.18, frame.height * 1.6);
+            if (sx + pad < 0 || sx - pad > width || sy + pad < 0 || sy - pad > height) continue;
+            drawItems.push({ ...item, frame });
+          }
+          if (drawItems.length) {
+            monumentPass3d ??= createMonumentPass(gl, compile, { sphereClip: false, zScale: 0.55, premultiplied: false });
+            const res = monumentPass3d(
+              drawItems,
+              [center[0] * ratio, center[1] * ratio],
+              radius * ratio,
+              pixelWidth,
+              pixelHeight,
+              sun,
+              monumentOptions?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0),
+              monumentOptions?.hoveredId || null,
+              monumentOptions?.onReady || null,
+            );
+            gl.useProgram(program);
+            gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+            gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+            gl.enableVertexAttribArray(attribute);
+            return res;
+          }
+        }
         return null;
       }
       gl.uniform2f(locations.center, center[0] * ratio, pixelHeight - center[1] * ratio);
@@ -991,6 +1049,7 @@ function gpuSurface(canvas, options = {}) {
         if (launchVfx && launchVfx.count > 0) {
           gl.uniform4fv(locations.launchVfxPos, launchVfx.pos);
           gl.uniform4fv(locations.launchVfxMeta, launchVfx.meta);
+          if (locations.launchVfxWind) gl.uniform2fv(locations.launchVfxWind, launchVfx.wind || new Float32Array(16));
           gl.uniform3fv(locations.launchVfxGlobal, launchVfx.global);
           gl.uniform3fv(locations.launchVfxWash, launchVfx.washColor);
         } else {

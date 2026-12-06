@@ -776,6 +776,8 @@ export const LAUNCH_EVENTS = [
           aspectX: 1.22,
           shadowRadius: 0.048,
           shadowOpacity: 0.48,
+          // Slow, heavy wingbeat: wings hinge about the shoulders (model y ≈ 0.5) over the outer half-span.
+          flap: { amp: 0.5, speed: 0.0058, pivot: 0.5, hinge: 0.55 },
         },
         waypoints: [
           { region: 'the-maelstrom', t: 0 },

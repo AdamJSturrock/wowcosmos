@@ -227,21 +227,42 @@ export function computeLaunchEventVfxSites(catalog, event, progress, nowMs = 0) 
     const [left, top, spanW, spanH] = textureBounds;
     const trail = mon.trailPoints;
     if (isDeathwing) {
-      // Sample 2 crisp burning wake pockets directly behind Deathwing's wings so his trail smokes & smolders naturally.
-      const ratios = [0.95, 0.68];
-      for (let r = 0; r < ratios.length; r++) {
-        const idx = Math.min(trail.length - 1, Math.max(0, Math.floor((trail.length - 1) * ratios[r])));
-        const pt = trail[idx];
+      // Wake pockets sit at fixed distances BEHIND Deathwing along his real flight path (not at fixed
+      // fractions of the trail), so they travel with him. Fire is hottest near the wings and the smoke
+      // plume of each pocket is blown directly backwards, opposite to his local direction of travel.
+      const pocketDistances = [5, 24, 52];
+      const headIndex = trail.length - 1;
+      const head = trail[headIndex];
+      let walked = 0;
+      let cursor = headIndex;
+      for (let r = 0; r < pocketDistances.length; r++) {
+        while (cursor > 0 && walked < pocketDistances[r]) {
+          walked += Math.hypot(trail[cursor][0] - trail[cursor - 1][0], trail[cursor][1] - trail[cursor - 1][1]);
+          cursor--;
+        }
+        const pt = trail[cursor];
         if (!pt) continue;
+        // Local travel direction at this pocket: trail points a little ahead of / behind it.
+        const aheadPt = trail[Math.min(headIndex, cursor + 2)] || head;
+        const behindPt = trail[Math.max(0, cursor - 2)] || pt;
+        const rx = 0.0095 + r * 0.003;
+        const ry = 0.0125 + r * 0.004;
+        const du = (aheadPt[0] - behindPt[0]) / spanW;
+        const dv = (aheadPt[1] - behindPt[1]) / spanH;
+        // Wind blows opposite to travel; expressed in the shader's elliptical site space.
+        const wx = -du / rx;
+        const wy = -dv / ry;
+        const wl = Math.hypot(wx, wy);
         candidates.push({
           u: (pt[0] - left) / spanW,
           v: (pt[1] - top) / spanH,
-          rx: 0.0095 + r * 0.003,
-          ry: 0.0125 + r * 0.004,
-          spread: 0.48 + r * 0.34,
+          rx,
+          ry,
+          spread: 0.48 + r * 0.26,
           intensity: 0.92 - r * 0.18,
           style: VFX_STYLES.MAGMA,
           seed: 0.17 + r * 0.29,
+          wind: wl > 1e-6 ? [wx / wl, wy / wl] : null,
           zoneId: null,
           regionId: null,
           kind: 'deathwing-wake',
@@ -297,6 +318,7 @@ export function computeLaunchEventVfxSites(catalog, event, progress, nowMs = 0) 
 export function packLaunchEventVfxUniforms(sites, timeSec = 0, event = null) {
   const pos = new Float32Array(MAX_LAUNCH_VFX * 4);
   const meta = new Float32Array(MAX_LAUNCH_VFX * 4);
+  const wind = new Float32Array(MAX_LAUNCH_VFX * 2);
   const count = Math.min(MAX_LAUNCH_VFX, Array.isArray(sites) ? sites.length : 0);
 
   for (let i = 0; i < count; i++) {
@@ -310,6 +332,10 @@ export function packLaunchEventVfxUniforms(sites, timeSec = 0, event = null) {
     meta[o + 1] = clamp(s.intensity, 0, 1);
     meta[o + 2] = clamp(Math.round(s.style ?? 0), 0, 7);
     meta[o + 3] = clamp(s.seed ?? 0.5, 0, 1);
+    if (Array.isArray(s.wind)) {
+      wind[i * 2] = s.wind[0];
+      wind[i * 2 + 1] = s.wind[1];
+    }
   }
 
   const wash = (event?.id && WASH_RGB_BY_EVENT[event.id]) || [0.95, 0.72, 0.32];
@@ -320,7 +346,7 @@ export function packLaunchEventVfxUniforms(sites, timeSec = 0, event = null) {
   ]);
   const washColor = new Float32Array(wash);
 
-  return { count, pos, meta, global, washColor };
+  return { count, pos, meta, wind, global, washColor };
 }
 
 /**
