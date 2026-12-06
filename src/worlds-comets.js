@@ -139,11 +139,11 @@ export function addWorldsComets(element, detail, motion, onHistory) {
       marker.choose(trigger || marker.button, updateUrl);
       return true;
     },
-    position(positions, unit, available, retail, cinematic) {
+    position(positions, unit, available, retail, cinematic, clipDepth = Infinity) {
       for (const { comet, button, art } of markers) {
         const [x, y, size, depth] = positions[comet.id];
         const nearEdge = x < .02 || x > .985 || y < .04 || y > .969;
-        button.hidden = !retail || !available.has(comet.gate) || (!cinematic && nearEdge);
+        button.hidden = !retail || !available.has(comet.gate) || (!cinematic && nearEdge) || depth > clipDepth;
         if (button.hidden) continue;
         button.style.zIndex = String(worldDepthIndex(depth));
         button.style.setProperty('--stellar-x', x * 100 + '%');

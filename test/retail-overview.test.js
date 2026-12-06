@@ -280,5 +280,5 @@ test('Azeroth orbital clouds fade cleanly on zoom and Veiled/Forbidding Sea fog 
   assert.match(shaderSource, /uniform\s+vec2\s+orbitalClouds;/);
 
   const worldsSource = readFileSync(new URL('../src/worlds-scene.js', import.meta.url), 'utf8');
-  assert.match(worldsSource, /renderAzeroth\?\.\(globe,\s*edition,\s*yaw,\s*light,\s*time\)/);
+  assert.match(worldsSource, /renderAzeroth\?\.\(globe,\s*edition,\s*yaw,\s*light,\s*time(?:,\s*pitch)?\)/);
 });

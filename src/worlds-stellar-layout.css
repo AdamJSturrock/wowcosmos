@@ -38,6 +38,15 @@
   pointer-events: none;
 }
 
+.stellar-distant-world canvas {
+  width: clamp(12px, var(--stellar-size), 100%);
+  height: auto;
+}
+
+.stellar-distant-world[data-planar-stellar] canvas {
+  transform: perspective(420px) rotateY(var(--world-tilt-y, 0deg)) rotateX(var(--world-tilt-x, 0deg));
+}
+
 .stellar-sun {
   display: block;
   width: clamp(9px, var(--stellar-size), 30px);

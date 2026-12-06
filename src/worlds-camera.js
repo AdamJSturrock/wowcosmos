@@ -9,33 +9,94 @@ const depths = {
 
 // Volumetric 3D depths for the Exploded Great Dark Beyond view: spreads realms,
 // moons, cosmic powers, and distant worlds across foreground and deep-space shells
-// so rotating the camera reveals a full 360° galaxy instead of a flat plane.
+// while keeping each planet's moons, local suns, Pantheon arc, and linked worlds
+// coherently grouped in 3D space.
 const explodedDepths = {
+  // Core Azeroth system
   azeroth: 0,
-  'white-lady': .32,
-  'blue-child': -.26,
-  sun: -.64,
-  'emerald-dream': .48,
-  firelands: .42,
-  'throne-of-the-tides': -.36,
-  deepholm: .62,
-  skywall: -.42,
-  shadowlands: .58,
-  helheim: -.48,
-  skyhold: -.24,
-  'turalyons-hammer': .34,
+  'white-lady': .22,
+  'blue-child': -.18,
+  sun: -.52,
+  skyhold: -.18,
+  'caverns-of-time': .16,
+  azmerloth: -.36,
+  'turalyons-hammer': -.32,
+
+  // Elemental planes & cosmic echoes around Azeroth
+  'emerald-dream': .30,
+  firelands: .24,
+  'throne-of-the-tides': -.26,
+  deepholm: .34,
+  skywall: -.30,
+  shadowlands: .38,
+  helheim: .26,
+
+  // Draenor system (planet, moons, red sun, comet, and Shadowmoon omens stay grouped)
   draenor: .44,
-  outland: -.62,
-  argus: -.82,
-  mardum: .66,
-  niskara: -.68,
-  'dreadscar-rift': .52,
-  'netherlight-temple': -.34,
-  'caverns-of-time': .28,
-  'twisting-nether': -.56,
-  sargeras: -.74,
+  'pale-lady': .50,
+  'draenor-small-moon': .38,
+  'draenor-sun': .34,
+  'draenor-comet': .48,
+  'shadowmoon-omens': .30,
+
+  // Titan Pantheon & Order arc
+  'seat-of-the-pantheon': .38,
+  amanthul: .46,
+  eonar: .50,
+  norgannon: .42,
+  khazgoroth: .34,
+  golganneth: .38,
+  aggramar: .44,
+  elunaria: .36,
+  fanlindeskor: .28,
+
+  // Twisting Nether & Outland system (Outland and its three sky moons stay grouped)
+  outland: -.56,
+  'outland-body-0': -.61,
+  'outland-body-1': -.51,
+  'outland-body-2': -.64,
+  'twisting-nether': -.60,
+  'dreadscar-rift': -.42,
+  'netherlight-temple': -.38,
+  niskara: -.66,
+  mardum: -.48,
+  xandros: -.52,
+  'harasamid-sector': -.50,
+  'xarodi-sector': -.54,
+
+  // Argus & Legion campaign system (Argus, its sun, and invasion worlds stay grouped)
+  argus: -.72,
+  'argus-sun': -.76,
+  sargeras: -.68,
+  nihilam: -.64,
+  nathreza: -.58,
+  'invasion-aurinor': -.60,
+  'shattered-grove': -.58,
+  'invasion-bonich': -.50,
+  'invasion-cengar': -.74,
+  'invasion-naigtal': -.68,
+  'invasion-sangua': -.76,
+  'invasion-val': -.52,
+  'chills-reach': -.50,
+  tarratus: -.64,
+  'tarratus-sun': -.68,
+  xoroth: -.62,
+  rancora: -.66,
+  xerrath: -.58,
+
+  // Void sector (true 3D coordinates when exploded)
+  karesh: -.60,
+  predacea: -.72,
+  'telogrus-rift': -.54,
+  'unnamed-corrupted-world': -.66,
+  fyzandi: -.46,
+  karkora: -.54,
+  frachtorn: -.62,
+  anshuul: -.44,
+  anxoth: -.68,
+  anzuq: -.74,
+
   uluu: -.54,
-  azmerloth: -.46,
 };
 
 function hashDepth(id) {
@@ -45,9 +106,9 @@ function hashDepth(id) {
     hash = Math.imul(hash, 16777619);
   }
   const unit = (hash >>> 0) / 0xffffffff;
-  // Distribute across foreground (+0.72) and deep background (-0.92) shells,
+  // Distribute ungrouped distant worlds across foreground (+0.56) and deep background (-0.82) shells,
   // avoiding a flat plane around Azeroth (z = 0).
-  const raw = -0.92 + unit * 1.64;
+  const raw = -0.82 + unit * 1.38;
   return Math.abs(raw) < 0.14 ? (raw < 0 ? -0.18 : 0.18) : raw;
 }
 
@@ -59,9 +120,13 @@ export function worldDepthFor(id, explode = 0) {
 }
 
 const baseDistance = 1.75;
+export function worldCameraDistance(explode = 0) {
+  return baseDistance + 0.95 * explode;
+}
+
 const voidWorlds = ['karesh', 'predacea', 'telogrus-rift'];
 const skyGroups = [
-  { ids: voidWorlds, depth: -.61, explodedDepth: -.78 },
+  { ids: voidWorlds, depth: -.61, explodedDepth: -.62 },
 ];
 const connectedWorlds = { 'telogrus-rift': 'karesh', azmerloth: 'caverns-of-time' };
 
@@ -74,8 +139,8 @@ export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY, explo
   const [originX, originY] = layout.azeroth;
   const sy = Math.sin(yaw), cy = Math.cos(yaw);
   const sp = Math.sin(pitch), cp = Math.cos(pitch);
-  const distance = baseDistance + 0.45 * explode;
-  const minPlane = explode ? .42 : .30;
+  const distance = worldCameraDistance(explode);
+  const minPlane = explode ? .45 : .30;
   const project = ([left, top, diameter], z) => {
     const home = distance / (distance - z);
     const x = (left - originX) * aspect / home;
@@ -90,18 +155,24 @@ export function projectWorldLayout(layout, { yaw, pitch, zoom, panX, panY, explo
   };
   const projected = Object.fromEntries(Object.entries(layout).map(([id, placement]) =>
     [id, project(placement, worldDepthFor(id, explode))]));
-  // Keep each local chart facing the viewer as its center orbits through the wider atlas.
-  for (const group of skyGroups) {
-    const members = group.ids.filter(id => layout[id]);
-    if (members.length < 2) continue;
-    const centerX = members.reduce((sum, id) => sum + layout[id][0], 0) / members.length;
-    const centerY = members.reduce((sum, id) => sum + layout[id][1], 0) / members.length;
-    const groupDepth = group.depth + ((group.explodedDepth ?? group.depth) - group.depth) * explode;
-    const [x, y, size, depth] = project([centerX, centerY, 1], groupDepth);
-    const scale = Math.max(.72 * zoom, Math.min(1.3 * zoom, size));
-    for (const id of members) {
-      const [left, top, diameter] = layout[id];
-      projected[id] = [x + (left - centerX) * scale, y + (top - centerY) * scale, diameter * scale, depth];
+  // In flat star-chart view, keep the Void local formation facing the viewer.
+  // As Exploded 3D Cosmos blends in, release them into true 3D coordinates so they
+  // orbit and layer naturally instead of staying locked as a flat 2D billboard.
+  if (explode < 1) {
+    for (const group of skyGroups) {
+      const members = group.ids.filter(id => layout[id]);
+      if (members.length < 2) continue;
+      const centerX = members.reduce((sum, id) => sum + layout[id][0], 0) / members.length;
+      const centerY = members.reduce((sum, id) => sum + layout[id][1], 0) / members.length;
+      const groupDepth = group.depth + ((group.explodedDepth ?? group.depth) - group.depth) * explode;
+      const [x, y, size, depth] = project([centerX, centerY, 1], groupDepth);
+      const scale = Math.max(.72 * zoom, Math.min(1.3 * zoom, size));
+      for (const id of members) {
+        const [left, top, diameter] = layout[id];
+        const flatPos = [x + (left - centerX) * scale, y + (top - centerY) * scale, diameter * scale, depth];
+        if (!explode) projected[id] = flatPos;
+        else projected[id] = projected[id].map((value, index) => flatPos[index] + (value - flatPos[index]) * explode);
+      }
     }
   }
   return projected;
@@ -134,11 +205,12 @@ function mistTexture(rgb) {
   return texture;
 }
 
-export function drawWorldConnections(context, width, height, layout, available, time, pantheon, showRiftRoutes, comparison) {
+export function drawWorldConnections(context, width, height, layout, available, time, pantheon, showRiftRoutes, comparison, clipDepth = Infinity) {
   context.clearRect(0, 0, width, height);
+  const visible = id => Boolean(layout[id]) && !(layout[id][3] > clipDepth);
   const point = id => [layout[id][0] * width, layout[id][1] * height];
-  const azeroth = point('azeroth');
-  if (voidWorlds.every(id => available.has(id))) {
+  const azeroth = visible('azeroth') ? point('azeroth') : null;
+  if (voidWorlds.every(id => available.has(id) && visible(id))) {
     const [kx, ky] = point('karesh'), [px, py] = point('predacea'), [tx, ty] = point('telogrus-rift');
     const x = (kx + px + tx) / 3, y = (ky + py + ty) / 3;
     const radius = Math.hypot(tx - px, ky - py) * .96;
@@ -149,6 +221,7 @@ export function drawWorldConnections(context, width, height, layout, available, 
     context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
   const dottedLink = (endpoints, color, bend, glow) => {
+    if (!endpoints.every(visible)) return;
     const [from, to] = endpoints.map(point);
     context.save();
     context.beginPath();
@@ -165,14 +238,14 @@ export function drawWorldConnections(context, width, height, layout, available, 
     context.stroke();
     context.restore();
   };
-  if (available.has('draenor') && available.has('outland') && layout.draenor && layout.outland) {
+  if (available.has('draenor') && available.has('outland') && visible('draenor') && visible('outland')) {
     dottedLink(['draenor', 'outland'], '#dfc293ac', -height * .14);
   }
   if (comparison) dottedLink(comparison, '#b8d9ff', Math.min(width * .06, 48), '#79afff');
-  if (available.has('dreadscar-rift') && available.has('argus') && layout['dreadscar-rift'] && layout.xerrath) {
+  if (available.has('dreadscar-rift') && available.has('argus') && visible('dreadscar-rift') && visible('xerrath')) {
     dottedLink(['dreadscar-rift', 'xerrath'], '#e1bc83b8', Math.min(width * .085, height * .14));
   }
-  if (available.has('azmerloth') && available.has('caverns-of-time') && layout.azmerloth && layout['caverns-of-time']) {
+  if (available.has('azmerloth') && available.has('caverns-of-time') && visible('azmerloth') && visible('caverns-of-time')) {
     const from = point('caverns-of-time');
     const to = point('azmerloth');
     const bend = -Math.min(width * .038, height * .055, 28);
@@ -196,18 +269,18 @@ export function drawWorldConnections(context, width, height, layout, available, 
     context.restore();
   }
   for (const { id, invasion } of sharedTerrainLinks) {
-    if (available.has('shadowlands') && available.has(invasion) && layout[id] && layout[invasion]) {
+    if (available.has('shadowlands') && available.has(invasion) && visible(id) && visible(invasion)) {
       dottedLink([invasion, id], '#a6d4eddd', Math.min(width * .018, height * .023, 14));
     }
   }
   for (const id of available) {
-    if (['azeroth', 'karesh', 'predacea', 'azmerloth'].includes(id) || !layout[id]) continue;
+    if (['azeroth', 'karesh', 'predacea', 'azmerloth'].includes(id) || !visible(id)) continue;
     const invasion = id.startsWith('invasion-');
     const hasVoidstormPortal = available.has('predacea') && ['invasion-naigtal', 'invasion-val'].includes(id);
     if (invasion && !showRiftRoutes && !hasVoidstormPortal) continue;
     const relatedWorld = connectedWorlds[id];
-    const start = invasion ? point(showRiftRoutes ? 'argus' : 'predacea') :
-      relatedWorld ? available.has(relatedWorld) && point(relatedWorld) : azeroth;
+    const startId = invasion ? (showRiftRoutes ? 'argus' : 'predacea') : relatedWorld;
+    const start = startId ? (available.has(startId) && visible(startId) ? point(startId) : null) : azeroth;
     if (!start) continue;
     const end = point(id);
     const dx = end[0] - start[0], dy = end[1] - start[1];
@@ -258,7 +331,7 @@ export function drawWorldConnections(context, width, height, layout, available, 
     }
     context.restore();
   }
-  if (available.has('argus')) {
+  if (available.has('argus') && pantheon.every(visible)) {
     const chart = pantheon.map(point);
     context.save();
     context.strokeStyle = '#eed39a4d';

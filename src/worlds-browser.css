@@ -155,5 +155,5 @@
     padding-inline: 11px;
     font-weight: 650;
   }
-  .worlds-tools:not([data-expanded]) > button:not(.worlds-tools-more, .worlds-camera-reset) { display: none; }
+  .worlds-tools:not([data-expanded]) > button:not(.worlds-tools-more, .worlds-camera-reset, .worlds-depth-toggle) { display: none; }
 }

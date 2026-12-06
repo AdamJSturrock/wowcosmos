@@ -22,7 +22,11 @@
 .titan-body .titan-orb { width:72%; margin:14% 0 0; }
 .titan-body .titan-label { font:600 clamp(8px,.82vw,12px)/1.2 Georgia,serif; color:#eadabf; white-space:nowrap; text-shadow:0 1px 3px black; }
 .titan-body:hover .titan-label,.titan-body:focus-visible .titan-label { color:white; }
-.titan-orb.has-orb-texture { background: none; }
+.titan-orb.has-orb-texture,
+.invasion-orb.has-orb-texture { background: none; }
+.worlds-rift[data-planar-rift] .invasion-orb {
+  transform: scale(1.27) perspective(420px) rotateY(var(--world-tilt-y, 0deg)) rotateX(var(--world-tilt-x, 0deg));
+}
 .draenor-moon .titan-orb { width: 85%; margin: 7.5% 0; }
 .atlas-orbit-layer {
   position: absolute;

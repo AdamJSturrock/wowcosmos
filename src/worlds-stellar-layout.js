@@ -1,6 +1,7 @@
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { distantWorldPlacements, sharedTerrainLinks } from './distant-world-placements.js';
-import { paintDistantWorld } from './distant-world-preview.js';
+import { hasDistantWorldSurface, loadDistantWorldPreviewSurface, paintDistantWorld } from './distant-world-preview.js';
+import { drawMoon } from './moon-surface.js';
 import { worldDepthIndex } from './worlds-camera.js';
 
 const suns = [
@@ -91,18 +92,41 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     return { id, world, node: stellarButton(id, name, artwork, button => openRecord(record, button)) };
   });
 
-  const distantWorlds = distantWorldPlacements.map(({ id, gate, small }) => {
+  const rotatingWorlds = [];
+  const distantWorlds = distantWorldPlacements.map(({ id, gate, small }, index) => {
     const entry = distantWorldCatalog.find(world => world.id === id);
     const artwork = document.createElement('canvas');
     const isPantheonSeat = id === 'seat-of-the-pantheon';
-    artwork.width = artwork.height = isPantheonSeat ? 512 : 156;
+    const spherical = hasDistantWorldSurface(entry);
+    artwork.width = artwork.height = isPantheonSeat ? 512 : spherical ? 96 : 156;
     artwork.setAttribute('aria-hidden', 'true');
-    paintDistantWorld(artwork, entry, { detail: isPantheonSeat });
     const node = stellarButton(id, entry.name, artwork, button => openWorld(id, button));
     const shared = sharedTerrainLinks.find(link => link.id === id);
     node.title = shared ? `${entry.name} · Same map as ${shared.name}` : entry.name;
     node.classList.add('stellar-distant-world');
     node.toggleAttribute('data-small-sighting', Boolean(small && !shared));
+    node.toggleAttribute('data-planar-stellar', !spherical);
+    if (spherical) {
+      const record = {
+        id,
+        node,
+        canvas: artwork,
+        surface: null,
+        spin: ((index % 2 ? 1 : -1) * (0.000055 + (index % 5) * 0.000014)),
+        phase: (index * 1.17) % (Math.PI * 2),
+        lastPaint: -Infinity,
+        lastYaw: NaN,
+        lastPitch: NaN,
+      };
+      rotatingWorlds.push(record);
+      loadDistantWorldPreviewSurface(entry).then(surface => {
+        if (!surface) return;
+        record.surface = surface;
+        drawMoon(artwork, surface, { yaw: record.phase, pitch: 0.06, zoom: .91 });
+      }).catch(() => {});
+    } else {
+      paintDistantWorld(artwork, entry, { detail: isPantheonSeat });
+    }
     return { id, node, world: gate };
   });
 
@@ -140,11 +164,12 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
     node.hidden = true;
     element.append(node);
   }
-  return function positionStellarLayout(positions, unit, available, retail, cinematic) {
+  let paintCursor = 0;
+  function positionStellarLayout(positions, unit, available, retail, cinematic, clipDepth = Infinity) {
     for (const { id, node, world } of markers) {
       const [x, y, size, depth] = positions[id];
       const nearEdge = x < .02 || x > .985 || y < .03 || y > .975;
-      node.hidden = !retail || Boolean(world && !available.has(world)) || (!cinematic && nearEdge);
+      node.hidden = !retail || Boolean(world && !available.has(world)) || (!cinematic && nearEdge) || depth > clipDepth;
       if (node.hidden) continue;
       node.toggleAttribute('data-east-edge', x > .87);
       node.toggleAttribute('data-west-edge', x < .13);
@@ -153,7 +178,29 @@ export function addStellarLayout(element, { openRecord, openWorld }) {
       node.style.setProperty('--stellar-y', `${y * 100}%`);
       node.style.setProperty('--stellar-size', `${Math.round(size * unit)}px`);
     }
+  }
+  positionStellarLayout.paint = function paintSphericalDistantWorlds(time, yaw = 0, pitch = 0, directions, force = false) {
+    const total = rotatingWorlds.length;
+    if (!total) return;
+    const budget = force ? total : 6;
+    let painted = 0;
+    for (let step = 0; step < total && painted < budget; step++) {
+      const index = force ? step : (paintCursor + step) % total;
+      const item = rotatingWorlds[index];
+      if (!item.surface || item.node.hidden) continue;
+      const cameraChanged = Math.abs(yaw - item.lastYaw) > .012 || Math.abs(pitch - item.lastPitch) > .012;
+      if (!force && !cameraChanged && time - item.lastPaint < 180) continue;
+      const worldYaw = item.phase + yaw * .7 + time * item.spin;
+      const worldPitch = Math.max(-1.15, Math.min(1.15, .06 - pitch * .45));
+      drawMoon(item.canvas, item.surface, { yaw: worldYaw, pitch: worldPitch, zoom: .91 }, directions?.get(item.id));
+      item.lastPaint = time;
+      item.lastYaw = yaw;
+      item.lastPitch = pitch;
+      painted++;
+    }
+    if (!force) paintCursor = (paintCursor + budget) % total;
   };
+  return positionStellarLayout;
 }
 
 export function paintStellarFocus(canvas, trigger) {

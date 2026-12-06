@@ -20,7 +20,7 @@ import { drawMapFragments } from './worlds-fragments.js';
 import { hasElementalPreviewEffect } from './elemental-preview-effects.js';
 import { attachInvasionSurface, legionInvasionCharts } from './legion-invasions.js';
 import { addTitanAtlas, pantheon, titanLayout } from './titan-atlas.js';
-import { drawWorldConnections, projectWorldLayout, worldDepthIndex } from './worlds-camera.js';
+import { drawWorldConnections, projectWorldLayout, worldCameraDistance, worldDepthIndex } from './worlds-camera.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { addStellarLayout, paintStellarFocus, stellarLayout } from './worlds-stellar-layout.js';
 
@@ -617,7 +617,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     onHistory: inspectorHistory,
   });
   netherAtmosphere.append(netherArt);
-  worldObjects.append(netherWorlds.element);
   const netherName = document.createElement('button');
   netherName.type = 'button';
   netherName.className = 'worlds-nether-label';
@@ -625,7 +624,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   netherName.hidden = true;
   netherName.addEventListener('click', () => selectTwistingNether(netherName));
   nether.append(netherAtmosphere);
-  element.append(nether, netherName, worldObjects);
+  worldObjects.append(nether, netherName, netherWorlds.element);
+  element.append(worldObjects);
 
   const sun = document.createElement('button');
   sun.className = 'worlds-sun';
@@ -751,6 +751,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     button.className = 'worlds-body';
     button.type = 'button';
     button.dataset.world = id;
+    if (hasCosmicPreview(id)) button.dataset.planar = '';
     button.setAttribute('aria-label', localizedName);
     const globe = createBody('worlds-object');
     const nameLabel = document.createElement('span');
@@ -843,10 +844,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   resetView.className = 'worlds-camera-reset';
   resetView.textContent = label('Reset view');
   resetView.hidden = true;
-  resetView.addEventListener('click', () => {
+  resetView.addEventListener('click', event => {
+    cinematicMotion = undefined;
     Object.assign(camera, cameraHome);
     resize();
-    element.focus({ preventScroll: true });
+    if (!event.detail) element.focus({ preventScroll: true });
   });
   tools.prepend(resetView);
   const syncDepthToggle = () => {
@@ -886,10 +888,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const riftLabel = document.createElement('span');
     riftLabel.textContent = localized;
     button.append(riftLabel);
-    attachInvasionSurface(button, id);
+    const surface = attachInvasionSurface(button, id);
     button.addEventListener('click', () => onSelect(id));
     worldObjects.append(button);
-    return { id, name, terrain, button, riftLabel, image };
+    return { id, name, terrain, button, riftLabel, image, paint: surface.paint, orbReady: surface.ready };
   });
   const titanAtlas = addTitanAtlas(worldObjects, detail, inspector, () => netherWorlds.select(outlandBlueBody), canCompareMoons, inspectorHistory);
   const { bodies: titans } = titanAtlas;
@@ -1111,8 +1113,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   function paintConnections() {
     const active = canCompareMoons() && ['pale-lady', outlandBlueId].includes(detail.id);
+    const nearClipDepth = worldCameraDistance(explodeAmount) - .35;
     drawWorldConnections(connectionInk, connections.width, connections.height, positions, available, clock, pantheon,
-      showRiftRoutes, active ? ['pale-lady', outlandBlueId] : undefined);
+      showRiftRoutes, active ? ['pale-lady', outlandBlueId] : undefined, nearClipDepth);
   }
 
   function paint(body, time) {
@@ -1120,10 +1123,11 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (sighting) body.sightingReady ??= drawMardumSighting(sighting);
     const light = directions.get(id);
     const yaw = previewYaw(id, time) + camera.yaw * .54;
+    const pitch = -camera.pitch * .42;
     if (hasCosmicPreview(id)) return drawCosmicPreview(globe, id === 'skywall' && edition === 'retail' ? 'skywall-retail' : id, time);
     const preview = (id === 'azeroth' || id === 'azmerloth')
-      ? renderAzeroth?.(globe, edition, yaw, light, time)
-      : renderDestination?.(globe, id, yaw, light, time);
+      ? renderAzeroth?.(globe, edition, yaw, light, time, pitch)
+      : renderDestination?.(globe, id, yaw, light, time, pitch);
     if (preview) {
       body.view = preview.view;
       return preview.ready;
@@ -1140,8 +1144,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   function paintSatellite(moon, time) {
     const texture = moonViews.get(moon.id);
     if (!texture) return;
-    const yaw = time * (moon.id === 'white-lady' ? -.000075 : .00011);
-    drawMoon(moon.globe, texture, { yaw }, directions.get(moon.id));
+    const yaw = time * (moon.id === 'white-lady' ? -.000075 : .00011) + camera.yaw * .7;
+    const pitch = Math.max(-1.15, Math.min(1.15, -camera.pitch * .45));
+    drawMoon(moon.globe, texture, { yaw, pitch }, directions.get(moon.id));
     moon.button.dataset.textured = '';
   }
 
@@ -1186,7 +1191,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       paintSatellite(moon, clock);
       nextDraw.set(moon.id, time + 150);
     }
-    for (const body of titans) body.paint(clock, camera.yaw);
+    for (const rift of rifts) rift.paint(clock, camera.yaw, camera.pitch, directions.get(rift.id));
+    for (const body of titans) body.paint(clock, camera.yaw, camera.pitch, directions.get(body.id));
+    positionStars.paint(clock, camera.yaw, camera.pitch, directions);
     frame = requestAnimationFrame(tick);
   }
 
@@ -1236,19 +1243,24 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       }
     }
     const projection = { ...camera, zoom: camera.zoom * framing.zoom, explode: explodeAmount };
+    const nearClipDepth = worldCameraDistance(explodeAmount) - .35;
     const aspect = width / height;
     positions = projectWorldLayout(layout, projection, aspect);
     const unit = Math.min(width * 1.1, height * (narrow ? 1.0 : 1.35));
+    const tiltY = Math.sin(camera.yaw) * 18 * explodeAmount;
+    const tiltX = Math.max(-18, Math.min(18, -camera.pitch * 15)) * explodeAmount;
+    worldObjects.style.setProperty('--world-tilt-y', `${tiltY.toFixed(2)}deg`);
+    worldObjects.style.setProperty('--world-tilt-x', `${tiltX.toFixed(2)}deg`);
     moveEverdrifter = () => drifter.move(clock, width, height, unit, narrow, everdrifterAvailable && !cinematic && !sightings?.suppressed, ([x, y, size]) => {
       const [originX, originY] = layout.azeroth;
       const [spacingX, spacingY] = hasRealmLayout ? framing.spacing : [1, 1];
       const placement = [originX + (x - originX) * spacingX, originY + (y - originY) * spacingY, size];
       return projectWorldLayout({ azeroth: layout.azeroth, uluu: placement }, projection, aspect).uluu;
-    });
+    }, nearClipDepth);
     moveEverdrifter();
     // The cinematic viewport clips the artwork, including glows and trails.
-    positionStars(positions, unit, available, edition === 'retail', cinematic);
-    comets.position(positions, unit, available, edition === 'retail', cinematic);
+    positionStars(positions, unit, available, edition === 'retail', cinematic, nearClipDepth);
+    comets.position(positions, unit, available, edition === 'retail', cinematic, nearClipDepth);
     if (!sunPainted) {
       drawBody(sunArt, 'sun');
       sunPainted = true;
@@ -1265,25 +1277,35 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       const minDiameter = isSmallMarker ? (narrow ? 18 : 21) : (narrow ? 28 : 38);
       node.style.setProperty('--world-size', `${Math.max(minDiameter, Math.round(unit * diameter))}px`);
       node.style.zIndex = String(worldDepthIndex(depth));
+      node.toggleAttribute('data-behind-camera', depth > nearClipDepth);
       if (isMoon) {
         node.style.setProperty('--moon-lit-x', `${50 + direction[0] * 40}%`);
         node.style.setProperty('--moon-lit-y', `${50 - direction[1] * 40}%`);
       }
     }
+    for (const { id } of distantWorldPlacements) {
+      const pos = positions[id];
+      if (pos) directions.set(id, sunlight(positions.sun, pos, width, height));
+    }
     element.toggleAttribute('data-camera-moved', Object.keys(cameraHome).some(key => camera[key] !== cameraHome[key]));
     resetView.hidden = !element.hasAttribute('data-camera-moved');
-    const [outlandX, outlandY, outlandDiameter] = positions.outland;
-    const [argusX, argusY, argusDiameter] = available.has('argus') ? positions.argus : positions.outland;
+    const [outlandX, outlandY, outlandDiameter, outlandDepth] = positions.outland;
+    const [argusX, argusY, argusDiameter, argusDepth] = available.has('argus') ? positions.argus : positions.outland;
     const netherRadius = Math.max(40, unit * (outlandDiameter + argusDiameter) * .62);
     const netherX = (outlandX + argusX) / 2;
     const netherY = (outlandY + argusY) / 2;
+    const netherDepth = Math.min(outlandDepth, argusDepth) - .05;
     nether.style.setProperty('--nether-x', `${netherX * 100}%`);
     nether.style.setProperty('--nether-y', `${netherY * 100}%`);
     nether.style.setProperty('--nether-width', `${Math.round(Math.abs(argusX - outlandX) * width + netherRadius * 2.30)}px`);
     nether.style.setProperty('--nether-height', `${Math.round(Math.abs(argusY - outlandY) * height + netherRadius * 1.90)}px`);
-    const [netherLabelX, netherLabelY] = positions['twisting-nether'];
+    nether.style.zIndex = String(worldDepthIndex(netherDepth));
+    nether.toggleAttribute('data-behind-camera', Math.max(outlandDepth, argusDepth) > nearClipDepth);
+    const [netherLabelX, netherLabelY, , netherLabelDepth] = positions['twisting-nether'];
     netherName.style.left = `${netherLabelX * 100}%`;
     netherName.style.top = `${netherLabelY * 100}%`;
+    netherName.style.zIndex = String(worldDepthIndex(netherLabelDepth + .01));
+    netherName.toggleAttribute('data-behind-camera', netherLabelDepth > nearClipDepth);
     const sceneKey = [edition, ...available].join('/');
     if (sceneKey !== preparedScene) {
       preparedScene = sceneKey;
@@ -1297,7 +1319,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         if (!rift.ready) {
           const image = new Image();
           image.src = rift.image;
-          rift.ready = image.decode();
+          rift.ready = Promise.allSettled([image.decode(), rift.orbReady]);
         }
         return rift.ready;
       });
@@ -1309,6 +1331,10 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       });
     } else if (reducedMotion.matches && element.hasAttribute('data-scene-ready')) {
       for (const body of bodies) if (available.has(body.id)) paint(body, clock);
+      for (const moon of satellites) paintSatellite(moon, clock);
+      for (const rift of rifts) rift.paint(clock, camera.yaw, camera.pitch, directions.get(rift.id), true);
+      for (const body of titans) body.paint(clock, camera.yaw, camera.pitch, directions.get(body.id), true);
+      positionStars.paint(clock, camera.yaw, camera.pitch, directions, true);
     }
     const backgroundKey = [width, height, window.devicePixelRatio, edition, ...available].join('/');
     if (backgroundKey !== lastBackground) {
@@ -1331,14 +1357,15 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       }
       lastBackground = backgroundKey;
     }
-    const localBodies = available.has('outland') ? outlandMoons.map((_, index) => {
+    const localBodies = available.has('outland') ? outlandMoons.flatMap((_, index) => {
       const [x, y, size, depth] = positions['outland-body-' + index];
       netherWorlds.buttons[index].style.zIndex = String(worldDepthIndex(depth));
+      if (depth > nearClipDepth) return [];
       const radius = size * unit * .5;
-      return { index, x: x * width, y: y * height, radiusX: radius, radiusY: radius };
+      return [{ index, x: x * width, y: y * height, radiusX: radius, radiusY: radius }];
     }) : [];
     netherWorlds.update(width, height, { localBodies });
-    drawWorldConnections(connectionInk, width, height, positions, available, clock, pantheon, showRiftRoutes);
+    paintConnections();
   };
   const moonLoads = satellites.map(moon => loadMoonSurface(moon.id).then(texture => {
     moonViews.set(moon.id, texture);
@@ -1359,9 +1386,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   };
   const inputBlocked = () => browser.active || !element.hasAttribute('data-scene-ready') || element.inert ||
     element.matches('.has-celestial-focus') || element.querySelector('dialog[open]');
+  let clearSuppressTimer;
+  const uiControlsSelector = 'dialog,.worlds-tools,.worlds-view-picker,.celestial-detail,.worlds-browser';
   element.addEventListener('pointerdown', event => {
-    if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset,.worlds-depth-toggle,.worlds-view-picker,.worlds-tools-more')) return;
-    if (!pointers.size) suppressClick = false;
+    if (!pointers.size) {
+      clearTimeout(clearSuppressTimer);
+      suppressClick = false;
+    }
+    if (inputBlocked() || (event.button !== 0 && event.pointerType !== 'touch') || event.target.closest(uiControlsSelector)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   });
   element.addEventListener('pointermove', event => {
@@ -1375,9 +1407,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (pointers.size > 1) {
       const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
       setZoom(camera.zoom * Math.hypot(x - other.x, y - other.y) / Math.max(1, Math.hypot(previous.x - other.x, previous.y - other.y)));
+      // Allow simultaneous 2-finger pan on touchscreens alongside pinch-zoom.
+      camera.panX = Math.max(-.65, Math.min(.65, camera.panX + dx * .5 / Math.max(1, element.clientWidth)));
+      camera.panY = Math.max(-.65, Math.min(.65, camera.panY + dy * .5 / Math.max(1, element.clientHeight)));
     } else if (event.shiftKey) {
-      camera.panX = Math.max(-.65, Math.min(.65, camera.panX + dx / element.clientWidth));
-      camera.panY = Math.max(-.65, Math.min(.65, camera.panY + dy / element.clientHeight));
+      camera.panX = Math.max(-.65, Math.min(.65, camera.panX + dx / Math.max(1, element.clientWidth)));
+      camera.panY = Math.max(-.65, Math.min(.65, camera.panY + dy / Math.max(1, element.clientHeight)));
     } else {
       camera.yaw -= dx * .007;
       camera.pitch = Math.max(-1.5, Math.min(1.5, camera.pitch + dy * .007));
@@ -1385,11 +1420,19 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     pointers.set(event.pointerId, { x, y });
     queueResize();
   });
-  const finishDrag = event => pointers.delete(event.pointerId);
+  const finishDrag = event => {
+    pointers.delete(event.pointerId);
+    if (!pointers.size && suppressClick) {
+      clearTimeout(clearSuppressTimer);
+      clearSuppressTimer = setTimeout(() => {
+        if (!pointers.size) suppressClick = false;
+      }, 0);
+    }
+  };
   window.addEventListener('pointerup', finishDrag);
   window.addEventListener('pointercancel', finishDrag);
   element.addEventListener('click', event => {
-    if (!suppressClick || !event.detail || event.target.closest('.worlds-browser')) return;
+    if (!suppressClick || !event.detail || event.target.closest(uiControlsSelector)) return;
     suppressClick = false;
     event.preventDefault();
     event.stopImmediatePropagation();

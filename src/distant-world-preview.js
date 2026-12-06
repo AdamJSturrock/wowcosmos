@@ -7,6 +7,7 @@ import { randomFrom } from './geometry.js';
 const size = 156;
 const defaultPalette = ['#111827', '#3b4963', '#8998b4'];
 const previews = new WeakMap();
+const previewSurfaces = new WeakMap();
 const textures = new WeakMap();
 const thumbnailWidth = 192;
 const thumbnailColumns = 7;
@@ -315,19 +316,39 @@ function createCleavedWorld(entry) {
   return canvas;
 }
 
+export function loadDistantWorldPreviewSurface(entry) {
+  if (!hasDistantWorldSurface(entry)) return Promise.resolve(null);
+  if (!previewSurfaces.has(entry)) {
+    const promise = (async () => {
+      const slot = distantWorldArt.get(entry.id);
+      const sheet = slot === undefined ? null : await loadDistantWorldThumbnails();
+      if (sheet) {
+        const left = slot % thumbnailColumns * thumbnailWidth;
+        const top = Math.floor(slot / thumbnailColumns) * thumbnailWidth;
+        const region = drawImageRegion(sheet, left, top, thumbnailWidth, thumbnailWidth / 2);
+        return readSurface(entry, region);
+      }
+      return buildTexture(entry, 192);
+    })();
+    previewSurfaces.set(entry, promise);
+  }
+  return previewSurfaces.get(entry);
+}
+
 async function createPreview(entry) {
+  if (hasDistantWorldSurface(entry)) {
+    const surface = await loadDistantWorldPreviewSurface(entry);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    drawMoon(canvas, surface, { zoom: .91 });
+    return canvas;
+  }
   const slot = distantWorldArt.get(entry.id);
   const sheet = slot === undefined ? null : await loadDistantWorldThumbnails();
   if (sheet) {
     const left = slot % thumbnailColumns * thumbnailWidth;
     const top = Math.floor(slot / thumbnailColumns) * thumbnailWidth;
-    const globe = hasDistantWorldSurface(entry);
-    const region = drawImageRegion(sheet, left, top, thumbnailWidth, globe ? thumbnailWidth / 2 : thumbnailWidth);
-    if (!globe) return region;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    drawMoon(canvas, readSurface(entry, region), { zoom: .91 });
-    return canvas;
+    return drawImageRegion(sheet, left, top, thumbnailWidth, thumbnailWidth);
   }
   if (entry.surface?.style === 'fragment') return createFragment(entry);
   if (entry.surface?.style === 'sector') return createSector(entry);

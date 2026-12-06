@@ -67,3 +67,18 @@ test('mobile polishing preserves the desktop instance offset and immersive overl
   assert.doesNotMatch(audio.match(/#audio-tours-panel\[data-mode="minified"\]\s*\{[^}]*\}/)?.[0] ?? '', /overflow(?:-y)?\s*:\s*visible/);
   assert.match(audio, /\.workspace\[data-audio-tour-immersive\]\s+#audio-tours-panel\s*\{[^}]*top:\s*auto[^}]*bottom:\s*max\(10px,\s*env\(safe-area-inset-bottom/);
 });
+
+test('mobile worlds controls (Reset view, 3D Cosmos, Labels) stay tappable and respect hidden state', () => {
+  const mobileJs = read('src/mobile-ux.js');
+  const mobileCss = read('src/mobile-ux.css');
+
+  // Canvas pointerdown must not collapse the layers drawer when tapping inside .worlds-tools
+  assert.match(mobileJs, /CANVAS_UI_SELECTOR\s*=.*\.worlds-tools/);
+  assert.match(mobileJs, /onCanvasPointerDown[\s\S]*closest\(CANVAS_UI_SELECTOR\)/);
+  assert.match(mobileJs, /#worlds-depth-toggle/);
+
+  // Mobile CSS exposes both Reset view and 3D Cosmos pills, respects [hidden], and keeps >= 44px drawer buttons
+  assert.match(mobileCss, /button:not\(\.worlds-camera-reset,\s*\.worlds-depth-toggle\)/);
+  assert.match(mobileCss, /\.worlds-tools\s*>\s*button\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(mobileCss, /button:not\(\.worlds-tools-more,\s*\[data-unavailable\],\s*\[hidden\]\)\s*\{[^}]*min-height:\s*44px/);
+});

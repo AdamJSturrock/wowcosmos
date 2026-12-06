@@ -1580,10 +1580,10 @@ window.addEventListener('storage', event => {
 });
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
-  (canvas, edition, yawOffset, light, time) => globe.renderPreview(canvas,
-    edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : editions[edition], yawOffset, light, 'azeroth', time),
-  (canvas, destination, yawOffset, light, time) => globe.renderPreview(
-    canvas, destination === emeraldDreamChart.id ? catalogForExpansion(retailCatalog, state.expansion) : editions.retail, yawOffset, light, destination, time),
+  (canvas, edition, yawOffset, light, time, pitchOffset) => globe.renderPreview(canvas,
+    edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : editions[edition], yawOffset, light, 'azeroth', time, pitchOffset),
+  (canvas, destination, yawOffset, light, time, pitchOffset) => globe.renderPreview(
+    canvas, destination === emeraldDreamChart.id ? catalogForExpansion(retailCatalog, state.expansion) : editions.retail, yawOffset, light, destination, time, pitchOffset),
   inspectorLore => {
     const footerSlot = inspectorLore?.querySelector('.celestial-lore-footer') || inspectorLore || loreFooter;
     share.mount(footerSlot);

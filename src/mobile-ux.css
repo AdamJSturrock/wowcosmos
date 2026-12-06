@@ -281,22 +281,30 @@
     left: auto;
     flex-wrap: nowrap;
     justify-content: flex-end;
+    gap: 8px;
     max-width: calc(100% - var(--mux-left) - var(--mux-right));
   }
   .map-shell .worlds-tools > .worlds-tools-more,
-  .map-shell:not([data-mobile-layers="open"]) .worlds-tools > button:not(.worlds-camera-reset) { display: none; }
-  .map-shell .worlds-tools > .worlds-camera-reset {
+  .map-shell:not([data-mobile-layers="open"]) .worlds-tools > button:not(.worlds-camera-reset, .worlds-depth-toggle) { display: none; }
+  .map-shell .worlds-tools > :is(.worlds-camera-reset, .worlds-depth-toggle) {
     position: relative;
     height: 36px;
-    padding: 0 14px;
+    padding: 0 13px;
     border-color: var(--mux-edge);
     border-radius: 999px;
     background: var(--mux-glass);
     box-shadow: var(--mux-float);
     backdrop-filter: blur(10px);
     font-size: 11.5px;
+    white-space: nowrap;
   }
-  .map-shell .worlds-tools > .worlds-camera-reset::after { content: ""; position: absolute; inset: -4px; }
+  .map-shell .worlds-tools > .worlds-depth-toggle[aria-pressed="true"] {
+    border-color: var(--chrome-focus);
+    background: var(--mux-pressed);
+    color: #f6eeff;
+  }
+  .map-shell .worlds-tools > :is(.worlds-camera-reset, .worlds-depth-toggle)::after { content: ""; position: absolute; inset: -4px -3px; }
+  .map-shell .worlds-tools > button[hidden] { display: none; }
   .map-shell[data-worlds="true"][data-mobile-layers="open"] .worlds-scene > .worlds-tools {
     flex-direction: column;
     align-items: stretch;
@@ -317,15 +325,18 @@
     font: 600 13px/1.2 var(--title);
     letter-spacing: .08em;
   }
-  .map-shell[data-mobile-layers="open"] .worlds-tools > button:not(.worlds-tools-more, [data-unavailable]) {
+  .map-shell[data-mobile-layers="open"] .worlds-tools > button:not(.worlds-tools-more, [data-unavailable], [hidden]) {
     display: flex;
     align-items: center;
     width: 100%;
     height: auto;
-    min-height: 42px;
+    min-height: 44px;
     padding: 8px 12px;
     border-radius: 10px;
     font-size: 12.5px;
+  }
+  .map-shell[data-mobile-layers="open"] .worlds-tools > :is(.worlds-camera-reset, .worlds-depth-toggle)::after {
+    content: none;
   }
 
   /* Top-right pills sit just under the bar now that rows 2 and 3 are gone. */
@@ -680,7 +691,7 @@
   /* ── Interaction feedback ──────────────────────────────────────────── */
   @media (hover: hover) {
     .map-navigation :is([data-open-finder], #mobile-layers-toggle, #atlas-more):hover,
-    .map-shell .worlds-tools > .worlds-camera-reset:hover,
+    .map-shell .worlds-tools > :is(.worlds-camera-reset, .worlds-depth-toggle):hover,
     .map-shell .globe-view > .globe-inset:hover,
     .map-shell > .map-controls > button:hover,
     :is(.mobile-sheet-toggle, .mobile-era-step:enabled, .mobile-era-toggle):hover,

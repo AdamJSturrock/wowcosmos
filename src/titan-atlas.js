@@ -52,11 +52,18 @@ export function addTitanAtlas(element, detail, inspector, onCompare, canCompare,
     if (orbits.length) button.append(orbitCanvas);
     let surface;
     let lastPaint = -Infinity;
-    const paint = (time, yaw = 0) => {
-      if (button.hidden || time - lastPaint < 100) return;
-      if (surface) drawMoon(orb, surface, { yaw: yaw * .7 + time * .00009, pitch: .08 });
+    let lastYaw = NaN;
+    let lastPitch = NaN;
+    const paint = (time, yaw = 0, pitch = 0, light, force = false) => {
+      if (button.hidden) return;
+      const cameraChanged = Math.abs(yaw - lastYaw) > .012 || Math.abs(pitch - lastPitch) > .012;
+      if (!force && !cameraChanged && time - lastPaint < 100) return;
+      const orbPitch = Math.max(-1.15, Math.min(1.15, .08 - pitch * .45));
+      if (surface) drawMoon(orb, surface, { yaw: yaw * .7 + time * .00009, pitch: orbPitch }, light);
       if (orbits.length) drawOrbitingMoons(orbitCanvas, orbits, time, 51, yaw);
       lastPaint = time;
+      lastYaw = yaw;
+      lastPitch = pitch;
     };
     const ready = loadOrbTexture(id).then(texture => {
       surface = texture;

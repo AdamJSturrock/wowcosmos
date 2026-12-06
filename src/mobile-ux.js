@@ -121,8 +121,10 @@ export function createMobileUx({
     if (!layersDot) return;
     if (mapShell.dataset.worlds === 'true') {
       const worldsLabels = worldsElement?.querySelector('#worlds-labels-toggle');
+      const worldsDepth = worldsElement?.querySelector('#worlds-depth-toggle');
       const labelsOff = worldsLabels?.getAttribute('aria-pressed') === 'false';
-      layersDot.hidden = !labelsOff;
+      const flatView = worldsDepth?.getAttribute('aria-pressed') === 'false';
+      layersDot.hidden = !(labelsOff || flatView);
       return;
     }
     const labelsOff = document.querySelector('#labels-toggle')?.getAttribute('aria-pressed') === 'false';
@@ -217,12 +219,17 @@ export function createMobileUx({
 
   mapTools?.addEventListener('click', () => requestAnimationFrame(syncLayersIndicator));
   worldsElement?.addEventListener('click', event => {
+    if (event.target.closest('.worlds-camera-reset') && layersOpen) {
+      setLayers(false);
+    }
     if (event.target.closest('.worlds-tools')) requestAnimationFrame(syncLayersIndicator);
   });
 
+  const CANVAS_UI_SELECTOR = '.worlds-tools, .celestial-detail, .worlds-browser, .globe-inset, .legion-invasions, dialog';
   let dragStart = null;
   function onCanvasPointerDown(event) {
     if (!isMobile()) return;
+    if (event.target instanceof Element && event.target.closest(CANVAS_UI_SELECTOR)) return;
     dragStart = { x: event.clientX, y: event.clientY };
     if (layersOpen || eraOpen || sheetOpen) collapseAll();
   }

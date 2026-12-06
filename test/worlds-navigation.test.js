@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { editions } from '../src/editions.js';
 import { availableAtExpansion, expansionById, worldsForExpansion, worldsExploreNext } from '../src/expansion-timeline.js';
 import { portalDestination, portalLinksFor } from '../src/world-portals.js';
-import { projectWorldLayout, worldDepthFor, worldDepthIndex } from '../src/worlds-camera.js';
+import { projectWorldLayout, worldCameraDistance, worldDepthFor, worldDepthIndex } from '../src/worlds-camera.js';
 import { everdrifterPose } from '../src/worlds-everdrifter.js';
 import { distantWorldPlacements, sharedTerrainLinks } from '../src/distant-world-placements.js';
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
@@ -350,4 +351,76 @@ test('Dragonblight alternate timelines unlock by expansion and chain-link cleanl
     assert.ok(region.image.endsWith(`timeway-${id}.webp`));
     assert.match(region.source, /^https:\/\/warcraft\.wiki\.gg\/wiki\//);
   }
+});
+
+test('Exploded 3D Cosmos keeps planetary systems coherently grouped, frees Void worlds into 3D, and avoids behind-camera clipping', () => {
+  // Outland moons stay near Outland instead of flying in front of Azeroth
+  const outlandZ = worldDepthFor('outland', 1);
+  for (const moonId of ['outland-body-0', 'outland-body-1', 'outland-body-2']) {
+    assert.ok(Math.abs(worldDepthFor(moonId, 1) - outlandZ) <= .12, `${moonId} stays near Outland`);
+    assert.ok(worldDepthFor(moonId, 1) < 0, `${moonId} stays behind Azeroth at home`);
+  }
+
+  // Argus's sun and Draenor's moons/sun stay with their host worlds
+  assert.ok(Math.abs(worldDepthFor('argus-sun', 1) - worldDepthFor('argus', 1)) <= .10);
+  for (const id of ['pale-lady', 'draenor-small-moon', 'draenor-sun', 'draenor-comet', 'shadowmoon-omens']) {
+    assert.ok(Math.abs(worldDepthFor(id, 1) - worldDepthFor('draenor', 1)) <= .16, `${id} stays near Draenor`);
+  }
+
+  // Shared-terrain worlds stay beside their invasion points
+  assert.ok(Math.abs(worldDepthFor('shattered-grove', 1) - worldDepthFor('invasion-aurinor', 1)) <= .08);
+  assert.ok(Math.abs(worldDepthFor('chills-reach', 1) - worldDepthFor('invasion-val', 1)) <= .08);
+
+  // Void worlds occupy distinct true 3D coordinates when exploded (instead of a flat billboard plane)
+  const voidLayout = {
+    azeroth: [.445, .423, .24],
+    karesh: [.618, .700, .112],
+    predacea: [.610, .862, .105],
+    'telogrus-rift': [.742, .794, .091],
+  };
+  const turned3d = projectWorldLayout(voidLayout, { ...home, yaw: Math.PI / 2, explode: 1 }, 1.6);
+  const voidDepths = new Set(['karesh', 'predacea', 'telogrus-rift'].map(id => turned3d[id][3].toFixed(3)));
+  assert.equal(voidDepths.size, 3, 'Void worlds separate cleanly in true 3D depth');
+
+  // Camera stays safely outside the 3D galaxy shell across full 360° orbits on widescreen
+  const sampleLayout = {
+    azeroth: [.445, .423, .24],
+    argus: [.891, .110, .128],
+    draenor: [.167, .172, .105],
+    outland: [.793, .356, .102],
+    ...Object.fromEntries(distantWorldPlacements.map(p => [p.id, p.desktop])),
+  };
+  const [cx, cy] = sampleLayout.azeroth;
+  for (const [id, [x, y, s]] of Object.entries(sampleLayout)) {
+    sampleLayout[id] = [cx + (x - cx) * 1.52, cy + (y - cy) * 1.53, s];
+  }
+  const cameraDist = worldCameraDistance(1);
+  for (let step = 0; step < 16; step++) {
+    const proj = projectWorldLayout(sampleLayout, { ...home, yaw: step * Math.PI / 8, pitch: .6, zoom: .64, explode: 1 }, 1.8);
+    for (const [id, [, , , depth]] of Object.entries(proj)) {
+      assert.ok(cameraDist - depth > .35, `${id} keeps positive camera clearance (${(cameraDist - depth).toFixed(3)})`);
+    }
+  }
+});
+
+test('Great Dark Beyond unifies 3D z-index layering, live-rotates spherical planets, and never swallows Worlds UI clicks', () => {
+  const sceneJs = readFileSync(new URL('../src/worlds-scene.js', import.meta.url), 'utf8');
+  const sceneCss = readFileSync(new URL('../src/worlds-scene.css', import.meta.url), 'utf8');
+  const stellarJs = readFileSync(new URL('../src/worlds-stellar-layout.js', import.meta.url), 'utf8');
+  const invasionsJs = readFileSync(new URL('../src/legion-invasions.js', import.meta.url), 'utf8');
+
+  // Twisting Nether cloud & label live inside worldObjects so they layer in 3D instead of floating above every planet
+  assert.match(sceneJs, /worldObjects\.append\(\s*nether\s*,\s*netherName/);
+  assert.doesNotMatch(sceneCss.match(/\.worlds-nether-label\s*\{[^}]*\}/)?.[0] ?? '', /\bz-index\s*:\s*26\b/);
+  assert.match(sceneCss, /\.worlds-objects\s*>\s*\.nether-body-layer\s*\{[^}]*overflow\s*:\s*visible/);
+
+  // Spherical distant worlds and invasion worlds rotate live with drawMoon
+  assert.match(stellarJs, /loadDistantWorldPreviewSurface/);
+  assert.match(stellarJs, /positionStellarLayout\.paint\s*=/);
+  assert.match(invasionsJs, /drawMoon\(/);
+
+  // Pointer drag/pinch cleanup never traps suppressClick against .worlds-tools (Reset view / 3D Cosmos / Labels)
+  assert.match(sceneJs, /uiControlsSelector\s*=.*\.worlds-tools/);
+  assert.match(sceneJs, /event\.target\.closest\(uiControlsSelector\)/);
+  assert.match(sceneJs, /clearSuppressTimer\s*=\s*setTimeout/);
 });

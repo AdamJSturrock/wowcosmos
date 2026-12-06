@@ -151,12 +151,16 @@
   width: 100%;
   height: auto;
   pointer-events: none;
-  transition: transform 220ms ease, filter 220ms ease;
+  transition: scale 220ms ease, filter 220ms ease;
+}
+
+.worlds-body[data-planar] .worlds-object {
+  transform: perspective(520px) rotateY(var(--world-tilt-y, 0deg)) rotateX(var(--world-tilt-x, 0deg));
 }
 
 .worlds-body:not(:disabled):hover .worlds-object,
 .worlds-body:focus-visible .worlds-object {
-  transform: scale(1.065);
+  scale: 1.065;
   filter: saturate(1.12) brightness(1.14);
 }
 
@@ -205,7 +209,7 @@
 
 .worlds-body[data-world='azmerloth']:not(:disabled):hover .worlds-object,
 .worlds-body[data-world='azmerloth']:focus-visible .worlds-object {
-  transform: scale(1.08);
+  scale: 1.08;
   filter: hue-rotate(-28deg) saturate(1.5) brightness(1.18) drop-shadow(0 0 14px rgba(108, 242, 214, .78));
 }
 
@@ -355,7 +359,7 @@
 
 .worlds-body:is([data-world='azeroth'], [data-world='draenor']):not(:disabled):hover .worlds-object,
 .worlds-body:is([data-world='azeroth'], [data-world='draenor']):focus-visible .worlds-object {
-  transform: none;
+  scale: 1;
   filter: none;
 }
 .worlds-body:is([data-world='azeroth'], [data-world='draenor']):hover .worlds-name {
@@ -455,6 +459,11 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* Inside .worlds-objects, avoid overflow:hidden so WebKit/Safari never traps
+   Outland's sky bodies in a separate compositing layer above/below 3D worlds. */
+.worlds-objects > .nether-body-layer {
+  overflow: visible;
+}
 .globe-view[data-plane-world='outland'] .globe-surface { pointer-events: none; }
 .nether-body-hotspot {
   position: absolute;
@@ -472,7 +481,6 @@
 }
 .worlds-nether-label {
   position: absolute;
-  z-index: 26;
   width: max-content;
   padding: 3px 5px;
   border: 0;
@@ -486,6 +494,10 @@
   text-shadow: 0 1px 4px #080510, 0 0 12px #6550a2;
 }
 .worlds-nether-label:is(:hover, :focus-visible) { background: var(--chrome-raised); color: var(--chrome-text); }
+.worlds-objects [data-behind-camera] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 
 @keyframes nether-perimeter {
   from { transform: scale(.98, 1.02) rotate(-2deg); }

@@ -63,7 +63,7 @@ export function addEverdrifter(scene, onSelect) {
   let elapsed = 0;
   let previousClock;
 
-  function move(clock, width, height, unit, compact, enabled, project) {
+  function move(clock, width, height, unit, compact, enabled, project, clipDepth = Infinity) {
     if (!enabled) {
       node.hidden = true;
       previousClock = undefined;
@@ -78,7 +78,7 @@ export function addEverdrifter(scene, onSelect) {
     const left = x * width, top = y * height, size = unit * diameter;
     // Let the viewport clip the sprite and its wake before hiding the button.
     const reach = size * 1.5;
-    node.hidden = left < -reach || left > width + reach || top < -reach || top > height + reach;
+    node.hidden = depth > clipDepth || left < -reach || left > width + reach || top < -reach || top > height + reach;
     node.style.zIndex = String(worldDepthIndex(depth));
     node.style.setProperty('--uluu-x', `${left}px`);
     node.style.setProperty('--uluu-y', `${top}px`);

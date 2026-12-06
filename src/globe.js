@@ -2317,7 +2317,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return closest && activeChart(closest);
   }
 
-  function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth', time = 0) {
+  function renderPreview(canvas, catalog, yawOffset = 0, light, destination = 'azeroth', time = 0, pitchOffset = 0) {
     if (crustWorlds.has(destination)) {
       let preview = outlandPreviews.get(canvas);
       if (!preview) {
@@ -2331,7 +2331,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       preview.paint = () => {
         if (!preview.image) return;
-        const view = { yaw: outlandPose.yaw + yawOffset * .6, pitch: outlandPose.pitch - .12, scale: 1 };
+        const pitch = Math.max(-1.05, Math.min(1.05, outlandPose.pitch - .12 + pitchOffset * .55));
+        const view = { yaw: outlandPose.yaw + yawOffset * .6, pitch, scale: 1 };
         crustPreviewRenderer ??= createCrustPreviewRenderer();
         crustPreviewRenderer.drawCrust(canvas, destination, preview.image, 248, 248, view, light);
       };
@@ -2346,8 +2347,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       preview.paint = () => {
         crustPreviewRenderer ??= createCrustPreviewRenderer();
+        const pitch = Math.max(-1.05, Math.min(1.05, .12 + pitchOffset * .7));
         crustPreviewRenderer.drawArgus(canvas, 248, 248, [121, 120], 113,
-          { yaw: -.22 + yawOffset * .8, pitch: .12, scale: 1 }, light, () => preview.paint());
+          { yaw: -.22 + yawOffset * .8, pitch, scale: 1 }, light, () => preview.paint());
       };
       preview.paint();
       return preview;
@@ -2361,7 +2363,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const dream = destination === 'emerald-dream';
     const expansion = dream ? state.expansion : null;
     const yaws = { azeroth: initialView.yaw, draenor: 0, 'emerald-dream': initialView.yaw };
-    preview.view = { ...initialView, yaw: yaws[destination] + yawOffset };
+    const pitch = Math.max(-1.05, Math.min(1.05, initialView.pitch + pitchOffset * .65));
+    preview.view = { ...initialView, yaw: yaws[destination] + yawOffset, pitch };
     preview.light = light;
     preview.cloudTime = (dream || destination === 'azeroth' || destination === 'draenor') ? time % 42000 / 42000 : 0;
     const show = () => {
