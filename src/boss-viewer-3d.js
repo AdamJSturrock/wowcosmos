@@ -46,13 +46,24 @@ export async function loadBoss3DManifest() {
       } catch {
         return { baseUrl: '', entries: {} };
       }
-      // Best-effort live manifest refresh from R2 so newly extracted bosses appear automatically.
+      const result = { baseUrl: base.replace(/\/$/, ''), entries };
+      // If bundled manifest is already populated, return immediately (0 ms network stall)
+      // and refresh from R2 silently in the background.
+      if (Object.keys(entries).length > 0) {
+        fetchRemoteManifest(base).then(remote => {
+          const remoteEntries = remote?.bosses || remote?.entries || (remote && !remote.showcase ? remote : null);
+          if (remoteEntries && typeof remoteEntries === 'object') {
+            Object.assign(result.entries, remoteEntries);
+          }
+        }).catch(() => {});
+        return result;
+      }
       const remote = await fetchRemoteManifest(base);
       const remoteEntries = remote?.bosses || remote?.entries || (remote && !remote.showcase ? remote : null);
       if (remoteEntries && typeof remoteEntries === 'object') {
-        entries = { ...entries, ...remoteEntries };
+        Object.assign(result.entries, remoteEntries);
       }
-      return { baseUrl: base.replace(/\/$/, ''), entries };
+      return result;
     })();
   }
   return manifestPromise;
@@ -81,14 +92,27 @@ export async function loadShowcase3DManifest() {
           base = DEFAULT_MODEL_BASE_URL;
         }
       }
+      const result = { baseUrl: base.replace(/\/$/, ''), entries, aliases };
+      // Return bundled showcase manifest immediately when populated; refresh R2 in background.
+      if (Object.keys(entries).length > 0) {
+        fetchRemoteManifest(base).then(remote => {
+          if (remote?.showcase && typeof remote.showcase === 'object') {
+            Object.assign(result.entries, remote.showcase);
+          }
+          if (remote?.showcaseAliases && typeof remote.showcaseAliases === 'object') {
+            Object.assign(result.aliases, remote.showcaseAliases);
+          }
+        }).catch(() => {});
+        return result;
+      }
       const remote = await fetchRemoteManifest(base);
       if (remote?.showcase && typeof remote.showcase === 'object') {
-        entries = { ...entries, ...remote.showcase };
+        Object.assign(result.entries, remote.showcase);
       }
       if (remote?.showcaseAliases && typeof remote.showcaseAliases === 'object') {
-        aliases = { ...aliases, ...remote.showcaseAliases };
+        Object.assign(result.aliases, remote.showcaseAliases);
       }
-      return { baseUrl: base.replace(/\/$/, ''), entries, aliases };
+      return result;
     })();
   }
   return showcaseManifestPromise;

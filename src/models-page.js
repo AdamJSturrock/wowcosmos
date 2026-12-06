@@ -9,11 +9,6 @@ import {
 import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 
-const shell = document.querySelector('[data-models-shell]');
-if (shell) {
-  initModelsStudio(shell);
-}
-
 const SHOWCASE_ROUTES = {
   'arthas-menethil': '#retail/northrend/icecrown',
   'illidan-stormrage': '#retail/outland/shadowmoon-valley',
@@ -173,6 +168,7 @@ async function initModelsStudio(root) {
     transparent: false,
     styleMode: 'classic',
     lighting: 'frost',
+    duration: 0,
     scrubbing: false,
     stage: null,
     loadSeq: 0,
@@ -212,11 +208,13 @@ async function initModelsStudio(root) {
   catalogCloseBtn?.addEventListener('click', () => setDrawerOpen(false));
   backdropEl?.addEventListener('click', () => setDrawerOpen(false));
 
-  // Build unified searchable catalog from Showcase + Boss manifests
+  // Start downloading Three.js engine in parallel with manifests so the first 3D model renders immediately.
+  const stageWarmup = ensureStage().catch(() => null);
   const [showcaseManifest, bossManifest] = await Promise.all([
     loadShowcase3DManifest(),
     loadBoss3DManifest(),
   ]);
+  void stageWarmup;
 
   const featuredOrder = new Map(FEATURED_SLUGS.map((slug, idx) => [slug, idx]));
   const items = [];
@@ -389,8 +387,9 @@ async function initModelsStudio(root) {
       playBtn.setAttribute('aria-label', state.paused ? (d.labelPlay || 'Play animation') : (d.labelPause || 'Pause animation'));
     }
 
-    if (scrubber && !state.scrubbing && stageState.duration > 0) {
-      scrubber.value = String(Math.min(1, Math.max(0, stageState.time / stageState.duration)));
+    state.duration = stageState.duration || 0;
+    if (scrubber && !state.scrubbing && state.duration > 0) {
+      scrubber.value = String(Math.min(1, Math.max(0, stageState.time / state.duration)));
     }
     if (timeEl) {
       timeEl.textContent = `${(stageState.time || 0).toFixed(1)}s`;
@@ -420,15 +419,23 @@ async function initModelsStudio(root) {
 
   async function ensureStage() {
     if (state.stage) return state.stage;
-    state.stage = await createBoss3DStage(canvasHost, {
-      turntable: state.turntable,
-      lighting: state.lighting,
-      styleMode: state.styleMode,
-      transparent: state.transparent,
-      particles: state.particles,
-      onStateChange: syncDockState,
-    });
-    return state.stage;
+    if (!state.stagePromise) {
+      state.stagePromise = createBoss3DStage(canvasHost, {
+        turntable: state.turntable,
+        lighting: state.lighting,
+        styleMode: state.styleMode,
+        transparent: state.transparent,
+        particles: state.particles,
+        onStateChange: syncDockState,
+      }).then(stage => {
+        state.stage = stage;
+        return stage;
+      }).catch(err => {
+        state.stagePromise = null;
+        throw err;
+      });
+    }
+    return state.stagePromise;
   }
 
   function updateUrl(item, variantIndex) {
@@ -620,7 +627,9 @@ async function initModelsStudio(root) {
   scrubber?.addEventListener('pointerup', () => { state.scrubbing = false; });
   scrubber?.addEventListener('input', () => {
     state.stage?.setPaused(true);
-    state.stage?.scrubTo(Number(scrubber.value));
+    const ratio = Number(scrubber.value);
+    const seconds = state.duration > 0 ? ratio * state.duration : ratio;
+    state.stage?.scrubTo(seconds);
   });
   speedBtn?.addEventListener('click', () => {
     state.speedIndex = (state.speedIndex + 1) % SPEED_STEPS.length;
@@ -710,4 +719,9 @@ async function initModelsStudio(root) {
   if (initialLighting && ['gold', 'frost', 'fel', 'ember', 'void'].includes(initialLighting)) {
     state.stage?.applyLighting(initialLighting);
   }
+}
+
+const shell = document.querySelector('[data-models-shell]');
+if (shell) {
+  initModelsStudio(shell);
 }
