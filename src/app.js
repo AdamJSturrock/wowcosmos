@@ -627,6 +627,8 @@ function translateStaticShell(locale) {
   setText('#atlas-overflow a[href$="/videos/"]', 'Videos');
   setText('#atlas-overflow a[href$="/gallery/"]', 'Gallery');
   setText('#atlas-overflow a[href$="/store/"]', 'Store');
+  setText('.atlas-tour-shop span', 'Store');
+  setAttr('.atlas-tour-shop', 'aria-label', 'Store');
   setText('#atlas-overflow a[href$="/community/"]', 'Community');
   setLeadingText('#atlas-overflow .collection-launch', 'Collections');
   setText('#atlas-overflow .about-open', 'About WoWCosmos');
@@ -3628,11 +3630,11 @@ const earthControls = earthControlsHost ? createEarthControls({
     globe.setBasemap(mode);
     earthControls.update({ ...globe.getEarthPose(), is3D: (globe.getEarthPose().tilt || 0) > 0.08 });
   },
-  onResetNorth: resetTilt => {
-    globe.resetNorth(Boolean(resetTilt));
+  onResetNorth: opts => {
+    globe.resetNorth(Boolean(typeof opts === 'object' ? opts?.resetTilt : opts));
   },
-  onOrbitBearing: deltaRad => {
-    globe.orbitBy(deltaRad, 0);
+  onOrbitBearing: opts => {
+    globe.orbitBy(typeof opts === 'object' ? opts?.deltaRad : opts, 0);
   },
   onZoomIn: () => globe.zoom(1.22),
   onZoomOut: () => globe.zoom(.82),
@@ -3718,8 +3720,19 @@ window.addEventListener('keydown', event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
   if (document.querySelector('dialog[open]') || state.worlds || state.cinematic || state.audioTour?.tour) return;
+  const step = event.shiftKey ? 0.26 : 0.09;
   if (event.key === 'n' || event.key === 'N') {
     globe.resetNorth(false);
+  } else if (event.key === 'q' || event.key === 'Q') {
+    globe.orbitBy(-step, 0);
+  } else if (event.key === 'e' || event.key === 'E') {
+    globe.orbitBy(step, 0);
+  } else if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+    event.preventDefault();
+    globe.orbitBy(0, event.key === 'ArrowUp' ? 0.1 : -0.1);
+  } else if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    event.preventDefault();
+    globe.orbitBy(event.key === 'ArrowLeft' ? -0.1 : 0.1, 0);
   } else if (event.key === '3') {
     globe.toggle3D();
   } else if (event.key === 'v' || event.key === 'V') {

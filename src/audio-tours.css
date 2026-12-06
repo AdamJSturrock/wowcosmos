@@ -3426,3 +3426,26 @@ html[data-audio-tour-launching="true"] .workspace .atlas-site-menu.atlas-header-
     transition-duration: 180ms;
   }
 }
+
+/* During audio tours the overflow menu is unreachable; show a plain Store link instead. */
+.atlas-tour-shop { display: none; }
+.workspace[data-audio-tour-immersive] .atlas-site-menu.atlas-header-button { display: none; }
+.workspace[data-audio-tour-immersive] .atlas-tour-shop.atlas-header-button {
+  position: absolute;
+  z-index: 6;
+  top: 18px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 650;
+}
+@media (max-width: 780px) {
+  .workspace[data-audio-tour-immersive] .atlas-tour-shop.atlas-header-button {
+    top: max(12px, env(safe-area-inset-top, 0px));
+    right: 12px;
+  }
+}
