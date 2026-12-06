@@ -121,6 +121,10 @@ const SHOWCASE_EXPANSIONS = {
   'the-genedar': 'burning-crusade',
   'tempest-keep': 'burning-crusade',
   'the-fel-hammer': 'legion',
+  'orgrims-hammer': 'wrath',
+  'the-skybreaker': 'wrath',
+  'horde-zeppelin': 'wrath',
+  'dark-iron-steam-tank': 'warlords',
   'dalaran': 'wrath',
   'dark-portal': 'burning-crusade',
 };
@@ -644,7 +648,7 @@ async function initModelsStudio(root) {
     if (cat === 'pet') return d.labelPet || 'Battle Pet';
     if (cat === 'world-boss') return d.labelWorldBoss || 'World Boss';
     if (cat === 'rare') return d.labelRare || 'Rare Mob';
-    if (cat === 'starship') return d.labelStarship || 'Starship';
+    if (cat === 'starship') return d.labelStarship || 'Vehicle';
     if (cat === 'monument') return d.labelMonument || 'Monument';
     if (cat === 'raid') return d.labelRaid || 'Raid Boss';
     return d.labelDungeon || 'Dungeon Boss';

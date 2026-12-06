@@ -1405,6 +1405,8 @@ export default {
     "Transparent": "Transparent",
     "Heroes": "Helden",
     "Starships": "Raumschiffe",
+    "Ships & Vehicles": "Schiffe & Fahrzeuge",
+    "Vehicle": "Fahrzeug",
     "Monuments": "Monumente",
     "Raid Bosses": "Schlachtzugbosse",
     "Dungeon Bosses": "Dungeonbosse",

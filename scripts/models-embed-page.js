@@ -66,7 +66,7 @@ ${alternateLinksHtml(modelsEmbedPath, origin).join('\n')}
     data-label-enter-fs="${escape(tr('Enter full screen', locale))}"
     data-label-exit-fs="${escape(tr('Exit full screen', locale))}"
     data-label-hero="${escape(tr('Hero', locale))}"
-    data-label-starship="${escape(tr('Starship', locale))}"
+    data-label-starship="${escape(tr('Vehicle', locale))}"
     data-label-monument="${escape(tr('Monument', locale))}"
     data-label-raid="${escape(tr('Raid Boss', locale))}"
     data-label-dungeon="${escape(tr('Dungeon Boss', locale))}"

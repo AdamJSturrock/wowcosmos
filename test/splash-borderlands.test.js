@@ -113,12 +113,19 @@ test('resolveSplashPresentation dynamically matches themes, fonts, opposite-side
   assert.equal(formatHeightLabel(0, 'hero'), '');
 
   const felPres = resolveSplashPresentation(
-    { name: 'The Fel Hammer', slug: 'the-fel-hammer', category: 'starship', expansionName: 'Starship 3D' },
+    { name: 'The Fel Hammer', slug: 'the-fel-hammer', category: 'starship', expansionName: 'Vehicle' },
     showcase3DManifest['the-fel-hammer'],
-    { categoryLabelText: 'Starship 3D', heightLabel: formatHeightLabel(showcase3DManifest['the-fel-hammer'].height, 'starship') },
+    { categoryLabelText: 'Vehicle', heightLabel: formatHeightLabel(showcase3DManifest['the-fel-hammer'].height, 'starship') },
   );
-  assert.equal(felPres.kicker, 'Starship 3D', 'duplicate kicker parts should be deduplicated');
+  assert.equal(felPres.kicker, 'ILLIDARI COMMAND SHIP', 'curated starship kicker overrides generic Vehicle label');
   assert.doesNotMatch(felPres.stamp, /\dm tall/i, 'comic splash stamp omits mechanical height measurements');
+
+  const dedupPres = resolveSplashPresentation(
+    { name: 'Custom Vessel', slug: 'custom-vessel-test', category: 'starship', expansionName: 'Vehicle 3D' },
+    { height: 80, radius: 90 },
+    { categoryLabelText: 'Vehicle 3D' },
+  );
+  assert.equal(dedupPres.kicker, 'Vehicle 3D', 'duplicate kicker parts should be deduplicated');
 });
 
 test('models page HTML, CSS, JS, and Atlas 3D overlay wire Borderlands splash stage, dynamic fonts, poster export, and mouse-idle auto-hide', () => {

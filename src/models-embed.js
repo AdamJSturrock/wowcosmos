@@ -503,7 +503,7 @@ async function initEmbedPlayer(root) {
     if (cat === 'pet') return d.labelPet || 'Battle Pet';
     if (cat === 'world-boss') return d.labelWorldBoss || 'World Boss';
     if (cat === 'rare') return d.labelRare || 'Rare Mob';
-    if (cat === 'starship') return d.labelStarship || 'Starship';
+    if (cat === 'starship') return d.labelStarship || 'Vehicle';
     if (cat === 'monument') return d.labelMonument || 'Monument';
     if (cat === 'raid') return d.labelRaid || 'Raid Boss';
     return d.labelDungeon || 'Dungeon Boss';

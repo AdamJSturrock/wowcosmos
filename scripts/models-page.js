@@ -80,7 +80,7 @@ function dossierCategoryLabel(cat, locale) {
   if (cat === 'pet') return tr('Battle Pet', locale);
   if (cat === 'world-boss') return tr('World Boss', locale);
   if (cat === 'rare') return tr('Rare Mob', locale);
-  if (cat === 'starship') return tr('Starship', locale);
+  if (cat === 'starship') return tr('Vehicle', locale);
   if (cat === 'monument') return tr('Monument', locale);
   if (cat === 'raid') return tr('Raid Boss', locale);
   return tr('Dungeon Boss', locale);
@@ -364,7 +364,7 @@ export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOC
     ...(showcasePetCount > 0 ? [{ key: 'pet', label: tr('Battle Pets', locale), count: showcasePetCount }] : []),
     { key: 'world-boss', label: tr('World Bosses', locale), count: showcaseWorldBossCount },
     ...(showcaseRareCount > 0 ? [{ key: 'rare', label: tr('Rare Mobs', locale), count: showcaseRareCount }] : []),
-    { key: 'starship', label: tr('Starships', locale), count: showcaseStarshipCount },
+    { key: 'starship', label: tr('Ships & Vehicles', locale), count: showcaseStarshipCount },
     { key: 'monument', label: tr('Monuments', locale), count: showcaseMonumentCount },
     { key: 'raid', label: tr('Raid Bosses', locale), count: raidBossCount },
     { key: 'dungeon', label: tr('Dungeon Bosses', locale), count: dungeonBossCount },
@@ -445,7 +445,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     data-label-pet="${escape(tr('Battle Pet', locale))}"
     data-label-world-boss="${escape(tr('World Boss', locale))}"
     data-label-rare="${escape(tr('Rare Mob', locale))}"
-    data-label-starship="${escape(tr('Starship', locale))}"
+    data-label-starship="${escape(tr('Vehicle', locale))}"
     data-label-monument="${escape(tr('Monument', locale))}"
     data-label-raid="${escape(tr('Raid Boss', locale))}"
     data-label-dungeon="${escape(tr('Dungeon Boss', locale))}"
@@ -531,7 +531,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           data-model-key="showcase:${escape(slug)}"
         >
           <span class="models-list-name">${escape(entry.name)}</span>
-          <span class="models-list-meta">${escape(tr(entry.category === 'starship' ? 'Starship' : entry.category === 'monument' ? 'Monument' : entry.category === 'weapon' ? 'Weapon' : entry.category === 'mount' ? 'Mount' : entry.category === 'world-boss' ? 'World Boss' : 'Hero', locale))}</span>
+          <span class="models-list-meta">${escape(tr(entry.category === 'starship' ? 'Vehicle' : entry.category === 'monument' ? 'Monument' : entry.category === 'weapon' ? 'Weapon' : entry.category === 'mount' ? 'Mount' : entry.category === 'world-boss' ? 'World Boss' : 'Hero', locale))}</span>
         </button>`).join('')}
       </div>
 

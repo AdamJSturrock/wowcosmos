@@ -1430,6 +1430,8 @@ export default {
     "Transparent": "Trasparente",
     "Heroes": "Eroi",
     "Starships": "Astronavi",
+    "Ships & Vehicles": "Navi e veicoli",
+    "Vehicle": "Veicolo",
     "Monuments": "Monumenti",
     "Raid Bosses": "Boss incursioni",
     "Dungeon Bosses": "Boss spedizioni",

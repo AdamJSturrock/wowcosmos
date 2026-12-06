@@ -458,8 +458,12 @@ export function mergeRemoteManifestEntries(localEntries, remoteEntries) {
     }
     const localHv = Number(localEntry.hv) || 0;
     const remoteHv = Number(remoteEntry.hv) || 0;
-    if (remoteHv >= localHv) {
+    const localRv = Number(localEntry.rv) || 0;
+    const remoteRv = Number(remoteEntry.rv) || 0;
+    if (remoteHv >= localHv && remoteRv >= localRv) {
       localEntries[key] = remoteEntry;
+    } else if (remoteHv >= localHv) {
+      localEntries[key] = { ...remoteEntry, rv: localRv };
     } else {
       // Preserve calibrated local dimensions when remote manifest predates height calibration
       const merged = {
@@ -576,7 +580,11 @@ function cacheBustedModelUrl(entry) {
   if (!url) return url;
   if (url.includes('?') || url.startsWith('blob:') || url.startsWith('data:')) return url;
   const ver = entry?.sizeBytes;
-  return Number.isFinite(ver) && ver > 0 ? `${url}?v=${ver}` : url;
+  const rev = entry?.rv;
+  if (Number.isFinite(ver) && ver > 0) {
+    return rev ? `${url}?v=${ver}-r${rev}` : `${url}?v=${ver}`;
+  }
+  return rev ? `${url}?v=r${rev}` : url;
 }
 
 export async function resolveBoss3DModel(bossId, modelIndex = 0) {

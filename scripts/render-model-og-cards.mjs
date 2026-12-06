@@ -122,7 +122,7 @@ const CATEGORY_LABELS = {
   weapon: 'Legendary Weapon',
   mount: 'Iconic Mount',
   'world-boss': 'World Boss',
-  starship: 'Starship',
+  starship: 'Vehicle',
   monument: 'Monument',
 };
 

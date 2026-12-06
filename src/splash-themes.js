@@ -1152,13 +1152,15 @@ export function resolveSplashFraming(entry = {}) {
     ? entry.splashTime
     : null;
 
-  if (!curated && defaultClip === 'Roar') {
+  if (!curated && (defaultClip === 'Roar' || defaultClip === 'Attack')) {
     const anims = Array.isArray(entry.animations) ? entry.animations : [];
     const hasAnim = (n) => anims.some(a => String(a).toLowerCase() === n.toLowerCase());
     const h = Number(entry.height) || 2.2;
     const r = Number(entry.radius) || 1.3;
+    const catLower = String(entry.category || '').toLowerCase();
     const isHumanoidLike = Boolean(entry.humanoid)
-      || (String(entry.category || '').toLowerCase() === 'hero' && h < 4.5 && r / Math.max(h, 0.2) < 0.95);
+      || (catLower === 'hero' && h < 4.5 && r / Math.max(h, 0.2) < 0.95)
+      || ((catLower === 'rare' || catLower === 'world-boss') && r / Math.max(h, 0.2) < 0.92);
     if (isHumanoidLike) {
       const name = String(entry.name || '');
       const isCaster = /\b(mage|archmage|priest|priestess|prophet|warlock|witch|sorcer|shaman|druid|binder|weaver|oracle|seer|arcanist|necromancer|cultist|jaina|khadgar|medivh|velen|xal'atath|tyrande|malfurion|azshara|kael'thas|kalecgos|chromie|ysera|alexstrasza|nozdormu|gul'dan|whitemane)\b/i.test(name);
@@ -1168,7 +1170,7 @@ export function resolveSplashFraming(entry = {}) {
       } else if (hasAnim('Ready')) {
         defaultClip = 'Ready';
         defaultTime = 0.32;
-      } else if (hasAnim('Attack')) {
+      } else if (defaultClip === 'Roar' && hasAnim('Attack')) {
         defaultClip = 'Attack';
         defaultTime = 0.26;
       }
