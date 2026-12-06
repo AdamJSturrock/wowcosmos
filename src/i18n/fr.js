@@ -1328,6 +1328,8 @@ export default {
     "Auto-advance": "Enchaînement auto",
     "Watch lore videos": "Regarder les vidéos du lore",
     "All videos →": "Toutes les vidéos →",
+    "Official Trailer": "Bande-annonce officielle",
+    "Blizzard Official": "Blizzard officiel",
     "Warcraft lore video": "Vidéo du lore Warcraft",
     "The Shattered Abyss": "L'Abîme brisé",
     "Expansion controls": "Commandes des extensions",

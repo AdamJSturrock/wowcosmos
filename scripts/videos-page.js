@@ -92,13 +92,13 @@ export function renderVideosPage(origin, locale = DEFAULT_LOCALE) {
   const title = formatTemplate('videos.title', 'Warcraft Lore Videos · WoWCosmos', undefined, locale);
   const description = formatTemplate(
     'videos.description',
-    'Watch curated World of Warcraft lore videos and animated shorts from Nobbel87, PlatinumWoW, The Karazhan Library, Doronsmovies, Hirumaredx & Blizzard.',
+    'Watch official World of Warcraft expansion cinematic trailers, curated lore videos, and animated shorts from Blizzard, Nobbel87, PlatinumWoW, The Karazhan Library, Doronsmovies & Hirumaredx.',
     undefined,
     locale,
   );
   const keywords = formatTemplate(
     'videos.keywords',
-    'World of Warcraft lore videos, Warcraft animated shorts, Nobbel87, PlatinumWoW, Warcraft history, Azeroth lore, WoWCosmos',
+    'World of Warcraft expansion trailers, WoW cinematic trailers, Warcraft lore videos, Warcraft animated shorts, Nobbel87, PlatinumWoW, Warcraft history, Azeroth lore, WoWCosmos',
     undefined,
     locale,
   );
@@ -200,7 +200,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
   const heroLead = formatTemplate(
     'videos.heroLead',
-    'Watch verified lore timelines, animated breakdowns, novel recaps, and official Blizzard shorts, linked directly to Azeroth’s map and the {libraryLink}.',
+    'Watch every official expansion cinematic trailer alongside verified lore timelines, animated breakdowns, novel recaps, and Blizzard shorts, linked directly to Azeroth’s map and the {libraryLink}.',
     { libraryLink: `<a href="${escape(localizedLibraryPath)}">${escape(tr('Warcraft Lore Library', locale))}</a>` },
     locale,
   );

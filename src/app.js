@@ -2151,7 +2151,7 @@ function renderPlaceLore() {
     });
   }
   renderPlaceMusic(lorePanel.querySelector('.lore-music'), id, state.edition, expansion?.id);
-  renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id);
+  renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id, { edition: state.edition, expansion: expansion?.id });
   renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references, activeLocale);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
   if (lastLorePlace !== loreLocation) lorePanel.scrollTop = 0;

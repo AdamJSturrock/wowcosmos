@@ -1274,6 +1274,8 @@ export default {
     "Auto-advance": "Automatisch fortfahren",
     "Watch lore videos": "Lore-Videos ansehen",
     "All videos →": "Alle Videos →",
+    "Official Trailer": "Offizieller Trailer",
+    "Blizzard Official": "Blizzard Offiziell",
     "Warcraft lore video": "Warcraft-Lore-Video",
     "The Shattered Abyss": "Der Zerschlagene Abgrund",
     "Expansion controls": "Erweiterungssteuerung",

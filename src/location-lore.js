@@ -1522,7 +1522,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
 
   function open({ preserveScroll = false, tab = 'overview', skyEvent, cosmicTopic } = {}) {
     if (music) renderPlaceMusic(music, lore.id, entry?.edition, entry?.expansion);
-    if (videos) renderPlaceVideos(videos, lore.id);
+    if (videos) renderPlaceVideos(videos, lore.id, { edition: entry?.edition, expansion: entry?.expansion });
     if (books) renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
     if (!dialog.open) dialog.showModal();
     selectTab(tab, { scrollTabIntoView: tab !== 'overview', skyEvent, cosmicTopic });

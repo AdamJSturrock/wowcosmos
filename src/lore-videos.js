@@ -25,8 +25,8 @@ export const videoCreators = [
   },
   {
     id: 'blizzard-official',
-    name: 'Official Blizzard Shorts',
-    tagline: 'Official animated preludes including Lords of War, Harbingers, Warbringers, Afterlives, and Legacies.',
+    name: 'Blizzard Official',
+    tagline: 'Official World of Warcraft expansion cinematic trailers and animated preludes including Lords of War, Harbingers, Warbringers, Afterlives, and Legacies.',
     channelUrl: 'https://www.youtube.com/@Warcraft',
   },
   {
@@ -83,6 +83,7 @@ export const creatorById = new Map(videoCreators.map(creator => [creator.id, cre
 
 export const videoTopics = [
   ['overview', 'Start here'],
+  ['trailers', 'Expansion trailers'],
   ['timeline', 'Timeline & wars'],
   ['zones', 'Zones & kingdoms'],
   ['characters', 'Characters'],
@@ -99,6 +100,11 @@ export const videoCollections = [
     id: 'start-here',
     title: 'Start Here · Full Warcraft History',
     description: 'Essential overviews tracing Azeroth from the ordering of the cosmos through modern expansions.',
+  },
+  {
+    id: 'expansion-trailers',
+    title: 'Official Expansion Cinematic Trailers',
+    description: 'Every official World of Warcraft cinematic trailer in release order, from Classic and The Burning Crusade through Midnight, The Last Titan, and Forever.',
   },
   {
     id: 'blizzard-shorts',
@@ -197,6 +203,176 @@ export const loreVideos = [
     topics: ['timeline', 'cosmic'],
     summary: 'A full catch-up on the Void’s assault on Quel’Thalas, the Sunwell, Harandar, and the Midnight chapter of the Worldsoul Saga.',
     places: ['quelthalas', 'eversong-woods', 'silvermoon-city', 'predacea', 'harandar'],
+    books: [],
+  },
+
+  // Official Expansion Cinematic Trailers
+  {
+    id: 'vlVSJ0AvZe0',
+    title: 'World of Warcraft Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'classic',
+    series: 'Classic · 2004',
+    topics: ['trailers', 'overview', 'timeline'],
+    summary: 'Blizzard’s iconic 2004 opening cinematic introduces Azeroth’s mortal races across Dun Morogh, Teldrassil, Mulgore, and the Eastern Kingdoms.',
+    places: ['azeroth', 'eastern-kingdoms', 'kalimdor', 'dun-morogh', 'ironforge', 'teldrassil', 'teldrassil-before-the-burning', 'ashenvale', 'mulgore', 'tirisfal-glades', 'undercity', 'durotar', 'elwynn-forest', 'stormwind-city', 'stormwind', 'orgrimmar', 'thunder-bluff', 'darnassus', 'the-barrens'],
+    books: ['the-art-of-world-of-warcraft', 'chronicle-volume-3'],
+  },
+  {
+    id: 'IBHL_-biMrQ',
+    title: 'World of Warcraft: The Burning Crusade Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'burning-crusade',
+    series: 'Burning Crusade · 2007',
+    topics: ['trailers', 'burning-legion', 'timeline'],
+    summary: 'Illidan Stormrage declares Azeroth unprepared as heroes cross the Dark Portal into shattered Outland alongside the blood elves and draenei.',
+    places: ['outland', 'hellfire-peninsula', 'blasted-lands', 'shadowmoon-valley', 'zangarmarsh', 'terokkar-forest', 'nagrand', 'blades-edge-mountains', 'netherstorm', 'shattrath-city', 'azuremyst-isle', 'bloodmyst-isle', 'the-exodar', 'ghostlands', 'eversong-woods', 'silvermoon-city', 'isle-of-queldanas'],
+    books: ['illidan', 'chronicle-volume-3'],
+  },
+  {
+    id: 'BCr7y4SLhck',
+    title: 'World of Warcraft: Wrath of the Lich King Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'wrath',
+    series: 'Wrath · 2008',
+    topics: ['trailers', 'scourge', 'villains', 'timeline'],
+    summary: 'King Terenas’s haunting narration echoes across frozen Northrend as Arthas awakens Sindragosa beneath Icecrown’s glaciers.',
+    places: ['northrend', 'icecrown', 'howling-fjord', 'borean-tundra', 'dragonblight', 'grizzly-hills', 'zuldrak', 'sholazar-basin', 'the-storm-peaks', 'crystalsong-forest', 'wintergrasp', 'dalaran-northrend'],
+    books: ['arthas-rise-of-the-lich-king', 'exploring-azeroth-northrend'],
+  },
+  {
+    id: 'Wq4Y7ztznKc',
+    title: 'World of Warcraft: Cataclysm Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'cataclysm',
+    series: 'Cataclysm · 2010',
+    topics: ['trailers', 'villains', 'timeline'],
+    summary: 'Forged in Deepholm’s obsidian plates, Deathwing tears through the Maelstrom to shatter Azeroth’s continents and perch atop Stormwind’s gates.',
+    places: ['the-maelstrom', 'deepholm', 'stormwind-city', 'stormwind', 'the-maelstrom-rift', 'kezan', 'the-lost-isles', 'vashjir', 'mount-hyjal', 'firelands', 'uldum', 'twilight-highlands', 'tol-barad', 'darkshore', 'northern-barrens', 'southern-barrens', 'thousand-needles', 'northern-stranglethorn', 'the-cape-of-stranglethorn', 'badlands', 'ruins-of-gilneas', 'gilneas-city', 'vortex-pinnacle', 'throne-of-the-four-winds', 'throne-of-the-tides'],
+    books: ['the-shattering', 'chronicle-volume-3'],
+  },
+  {
+    id: 'wvYXoyxLv64',
+    title: 'World of Warcraft: Mists of Pandaria Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'mists',
+    series: 'Mists of Pandaria · 2012',
+    topics: ['trailers', 'zones', 'timeline'],
+    summary: 'Shipwrecked Alliance and Horde rivals clash on uncharted mist-shrouded shores before meeting Chen Stormstout in Pandaria.',
+    places: ['pandaria', 'the-jade-forest', 'the-wandering-isle', 'valley-of-the-four-winds', 'krasarang-wilds', 'kun-lai-summit', 'townlong-steppes', 'dread-wastes', 'vale-of-eternal-blossoms', 'the-veiled-stair', 'isle-of-thunder', 'isle-of-giants', 'timeless-isle'],
+    books: ['exploring-azeroth-pandaria', 'chronicle-volume-4'],
+  },
+  {
+    id: 'TLzhlsEFcVQ',
+    title: 'World of Warcraft: Warlords of Draenor Cinematic',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'warlords',
+    series: 'Warlords of Draenor · 2014',
+    topics: ['trailers', 'burning-legion', 'timeline'],
+    summary: 'Garrosh alters Draenor’s history as Grommash Hellscream rejects Mannoroth’s demon blood and forges the Iron Horde beneath the Dark Portal.',
+    places: ['draenor', 'tanaan-jungle', 'frostfire-ridge', 'shadowmoon-valley-draenor', 'gorgrond', 'talador', 'spires-of-arak', 'nagrand-draenor', 'ashran', 'blasted-lands'],
+    books: ['war-crimes', 'chronicle-volume-4'],
+  },
+  {
+    id: 'eYNCCu0y-Is',
+    title: 'World of Warcraft: Legion Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'legion',
+    series: 'Legion · 2016',
+    topics: ['trailers', 'burning-legion', 'timeline'],
+    summary: 'Gul’dan awakens Illidan’s prison while Varian Wrynn and Sylvanas Windrunner lead Azeroth’s skyfleet against the Burning Legion at the Broken Shore.',
+    places: ['broken-isles', 'broken-shore', 'dalaran-broken-isles', 'azsuna', 'valsharah', 'highmountain', 'stormheim', 'suramar', 'argus', 'mardum', 'krokuun', 'eredath-macaree', 'antoran-wastes'],
+    books: ['illidan', 'chronicle-volume-4'],
+  },
+  {
+    id: 'jSJr3dXZfcg',
+    title: 'World of Warcraft: Battle for Azeroth Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'battle-for-azeroth',
+    series: 'Battle for Azeroth · 2018',
+    topics: ['trailers', 'characters', 'timeline'],
+    summary: 'Sylvanas and Anduin rally the Horde and Alliance in the climactic Battle for Lordaeron as total war ignites across Kul Tiras and Zandalar.',
+    places: ['kul-tiras', 'zandalar', 'tirisfal-glades', 'undercity', 'tiragarde-sound', 'boralus', 'drustvar', 'stormsong-valley', 'zuldazar', 'dazaralor', 'nazmir', 'voldun', 'nazjatar', 'mechagon-island'],
+    books: ['before-the-storm', 'chronicle-volume-4'],
+  },
+  {
+    id: 's4gBChg6AII',
+    title: 'World of Warcraft: Shadowlands Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'shadowlands',
+    series: 'Shadowlands · 2020',
+    topics: ['trailers', 'cosmic', 'scourge', 'timeline'],
+    summary: 'Sylvanas Windrunner duels Bolvar Fordragon atop Icecrown Citadel and shatters the Helm of Domination, tearing open the sky above the Shadowlands.',
+    places: ['shadowlands', 'icecrown', 'oribos', 'the-maw', 'bastion', 'maldraxxus', 'ardenweald', 'revendreth', 'korthia', 'zereth-mortis'],
+    books: ['shadows-rising', 'grimoire-of-the-shadowlands-and-beyond'],
+  },
+  {
+    id: '3ZtedjN1JXY',
+    title: 'Dragonflight Announce Cinematic Trailer | World of Warcraft',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'dragonflight',
+    series: 'Dragonflight · 2022',
+    topics: ['trailers', 'zones', 'timeline'],
+    summary: 'A solitary titan watcher scales Tyrhold to relight the beacon of the Dragon Isles, calling Alexstrasza and the dragonflights home.',
+    places: ['dragon-isles', 'thaldraszus', 'the-waking-shores', 'valdrakken', 'ohnahran-plains', 'the-azure-span', 'the-forbidden-reach', 'zaralek-cavern', 'emerald-dream', 'amirdrassil'],
+    books: ['the-dragonflight-codex', 'war-of-the-scaleborn'],
+  },
+  {
+    id: 'o03STclgxSc',
+    title: 'The War Within Announce Cinematic | World of Warcraft',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'the-war-within',
+    series: 'The War Within · 2024',
+    topics: ['trailers', 'cosmic', 'timeline'],
+    summary: 'Beneath the looming sword of Sargeras in Silithus, Anduin and Thrall hear Azeroth’s Radiant Song calling heroes down into Khaz Algar.',
+    places: ['khaz-algar', 'silithus', 'isle-of-dorn', 'dornogal', 'the-ringing-deeps', 'hallowfall', 'azj-kahet', 'undermine', 'siren-isle', 'karesh', 'tazavesh-the-veiled-market'],
+    books: ['the-voices-within'],
+  },
+  {
+    id: 'SiIjThwKLaE',
+    title: 'Midnight | Intercession Cinematic | World of Warcraft',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'midnight',
+    series: 'Midnight · 2026',
+    topics: ['trailers', 'cosmic', 'timeline'],
+    summary: 'Xal’atath’s Voidstorm descends upon the Sunwell as Lady Liadrin prays for deliverance and the Army of the Light answers above Quel’Thalas.',
+    places: ['quelthalas', 'isle-of-queldanas', 'silvermoon-city', 'eversong-woods', 'zulaman', 'harandar', 'predacea', 'the-coiled-isle'],
+    books: ['blood-ties'],
+  },
+  {
+    id: 'F9Xb5PhF5pc',
+    title: 'The Last Titan Teaser | COLOSSAL | World of Warcraft',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'last-titan',
+    series: 'The Last Titan',
+    topics: ['trailers', 'cosmic', 'timeline'],
+    summary: 'The concluding Worldsoul Saga teaser returns to the snowbound Titan stronghold of Ulduar in Northrend as the Titans’ reckoning approaches.',
+    places: ['the-storm-peaks', 'northrend', 'azeroth', 'worlds'],
+    books: ['chronicle-volume-1'],
+  },
+  {
+    id: 'xXaXYxcbA6A',
+    title: 'World of Warcraft: Forever | New Horizons | Cinematic Trailer',
+    creator: 'blizzard-official',
+    collection: 'expansion-trailers',
+    expansion: 'forever',
+    series: 'Forever · 2026',
+    topics: ['trailers', 'overview', 'timeline'],
+    summary: 'Blizzard’s cinematic reveal for World of Warcraft: Forever charts a new horizon across classic Azeroth, Skywall, and the Skyborne homeland of Zephras Isle.',
+    places: ['zephras-isle', 'skywall', 'shendralas', 'riverglades', 'azeroth', 'eastern-kingdoms', 'kalimdor'],
     books: [],
   },
 
@@ -1178,10 +1354,47 @@ export function youtubeThumbUrl(id) {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }
 
-export function videosForPlace(placeId, limit = 3) {
+function trailerEraPriority(video, edition, expansion) {
+  if (edition === 'classic') return video.expansion === 'classic' ? 0 : 1;
+  if (edition === 'forever') {
+    if (video.expansion === 'forever') return 0;
+    if (video.expansion === 'classic') return 1;
+    return 2;
+  }
+  if (expansion) return video.expansion === expansion ? 0 : 1;
+  return 1;
+}
+
+export function videosForPlace(placeId, limit = 3, { edition, expansion } = {}) {
   if (!placeId) return [];
   const matches = loreVideos.filter(video => video.places.includes(placeId));
+  const trailers = matches.filter(video => video.collection === 'expansion-trailers');
+  const other = matches.filter(video => video.collection !== 'expansion-trailers');
+
+  trailers.sort((a, b) =>
+    trailerEraPriority(a, edition, expansion) - trailerEraPriority(b, edition, expansion) ||
+    a.places.indexOf(placeId) - b.places.indexOf(placeId),
+  );
   // Prefer videos where this place is a primary (earlier) tag over broad continent/world tags.
-  matches.sort((a, b) => a.places.indexOf(placeId) - b.places.indexOf(placeId) || a.places.length - b.places.length);
-  return limit > 0 ? matches.slice(0, limit) : matches;
+  other.sort((a, b) => a.places.indexOf(placeId) - b.places.indexOf(placeId) || a.places.length - b.places.length);
+
+  if (limit <= 0) return [...trailers, ...other];
+  if (!trailers.length) return other.slice(0, limit);
+  if (!other.length) return trailers.slice(0, limit);
+
+  // Feature the most relevant official expansion trailer first, and allow a second when
+  // two trailers share top-billing for the same place (e.g. Northrend or Icecrown).
+  const allowTwoTrailers =
+    limit >= 3 &&
+    edition !== 'classic' &&
+    trailers.length >= 2 &&
+    trailers[1].places.indexOf(placeId) <= 1;
+  const trailerSlots = Math.min(trailers.length, allowTwoTrailers ? 2 : 1);
+  const pickedTrailers = trailers.slice(0, trailerSlots);
+  const pickedOther = other.slice(0, limit - pickedTrailers.length);
+  const combined = [...pickedTrailers, ...pickedOther];
+  if (combined.length < limit) {
+    combined.push(...trailers.slice(trailerSlots, trailerSlots + (limit - combined.length)));
+  }
+  return combined;
 }

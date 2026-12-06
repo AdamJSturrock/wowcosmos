@@ -1278,6 +1278,8 @@ export default {
     "Auto-advance": "Avance automático",
     "Watch lore videos": "Ver vídeos de historia",
     "All videos →": "Todos los vídeos →",
+    "Official Trailer": "Tráiler oficial",
+    "Blizzard Official": "Blizzard Oficial",
     "Warcraft lore video": "Vídeo de historia de Warcraft",
     "The Shattered Abyss": "El Abismo Quebrado",
     "Expansion controls": "Controles de expansión",

@@ -664,6 +664,24 @@
   background: var(--chrome-ink);
   overflow: hidden;
 }
+.lore-video-item.is-official-trailer {
+  border-color: color-mix(in srgb, var(--chrome-accent) 55%, var(--chrome-subtle-edge));
+}
+.lore-video-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--chrome-accent) 48%, transparent);
+  border-radius: 4px;
+  background: #171020e3;
+  color: var(--chrome-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
 .lore-video-item .yt-facade {
   position: relative;
   width: 100%;

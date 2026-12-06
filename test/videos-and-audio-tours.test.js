@@ -74,6 +74,80 @@ test('videos page renders click-to-load facades, consistent site navigation, and
   assert.ok(videosForPlace('icecrown').length > 0);
 });
 
+test('official expansion trailers cover every WoW era on /videos/ and prioritize into relevant continent and zone lore modals', () => {
+  const trailers = loreVideos.filter(v => v.collection === 'expansion-trailers');
+  assert.equal(trailers.length, 14);
+  for (const trailer of trailers) {
+    assert.equal(trailer.creator, 'blizzard-official', trailer.id);
+    assert.ok(trailer.topics.includes('trailers'), `${trailer.id} tagged with trailers topic`);
+    assert.ok(trailer.places.length > 0, `${trailer.id} maps to atlas places`);
+  }
+
+  const html = renderVideosPage('https://atlas.example');
+  assert.match(html, /id="expansion-trailers"/);
+  assert.match(html, /Official Expansion Cinematic Trailers/);
+  assert.match(html, /data-topic-filter="trailers"/);
+  for (const trailer of trailers) {
+    assert.ok(html.includes(`id="video-${trailer.id}"`), `/videos/ renders ${trailer.id}`);
+  }
+
+  // Every major continent and expansion hub surfaces its official trailer first alongside lore videos.
+  const expectedPrimary = [
+    ['azeroth', 'vlVSJ0AvZe0'],
+    ['eastern-kingdoms', 'vlVSJ0AvZe0'],
+    ['kalimdor', 'vlVSJ0AvZe0'],
+    ['outland', 'IBHL_-biMrQ'],
+    ['hellfire-peninsula', 'IBHL_-biMrQ'],
+    ['northrend', 'BCr7y4SLhck'],
+    ['icecrown', 'BCr7y4SLhck'],
+    ['the-storm-peaks', 'F9Xb5PhF5pc'],
+    ['the-maelstrom', 'Wq4Y7ztznKc'],
+    ['deepholm', 'Wq4Y7ztznKc'],
+    ['stormwind-city', 'Wq4Y7ztznKc'],
+    ['pandaria', 'wvYXoyxLv64'],
+    ['the-jade-forest', 'wvYXoyxLv64'],
+    ['draenor', 'TLzhlsEFcVQ'],
+    ['tanaan-jungle', 'TLzhlsEFcVQ'],
+    ['broken-isles', 'eYNCCu0y-Is'],
+    ['broken-shore', 'eYNCCu0y-Is'],
+    ['kul-tiras', 'jSJr3dXZfcg'],
+    ['zandalar', 'jSJr3dXZfcg'],
+    ['tirisfal-glades', 'jSJr3dXZfcg'],
+    ['shadowlands', 's4gBChg6AII'],
+    ['oribos', 's4gBChg6AII'],
+    ['dragon-isles', '3ZtedjN1JXY'],
+    ['thaldraszus', '3ZtedjN1JXY'],
+    ['khaz-algar', 'o03STclgxSc'],
+    ['silithus', 'o03STclgxSc'],
+    ['quelthalas', 'SiIjThwKLaE'],
+    ['isle-of-queldanas', 'SiIjThwKLaE'],
+    ['zephras-isle', 'xXaXYxcbA6A'],
+    ['skywall', 'xXaXYxcbA6A'],
+  ];
+
+  for (const [placeId, expectedId] of expectedPrimary) {
+    const picked = videosForPlace(placeId, 3);
+    assert.ok(picked.length > 0, `${placeId} resolves videos`);
+    assert.equal(picked[0].id, expectedId, `${placeId} features official trailer ${expectedId} first`);
+  }
+
+  // Dual-trailer hotspots show both primary trailers plus a community lore video.
+  const northrend = videosForPlace('northrend', 3);
+  assert.deepEqual(northrend.slice(0, 2).map(v => v.id), ['BCr7y4SLhck', 'F9Xb5PhF5pc']);
+  assert.notEqual(northrend[2].collection, 'expansion-trailers');
+
+  const icecrown = videosForPlace('icecrown', 3);
+  assert.deepEqual(icecrown.slice(0, 2).map(v => v.id), ['BCr7y4SLhck', 's4gBChg6AII']);
+  assert.notEqual(icecrown[2].collection, 'expansion-trailers');
+
+  // Edition & era awareness surfaces the era-matched trailer in shared places.
+  assert.equal(videosForPlace('stormwind-city', 3, { edition: 'classic' })[0].id, 'vlVSJ0AvZe0');
+  assert.equal(videosForPlace('tirisfal-glades', 3, { edition: 'classic' })[0].id, 'vlVSJ0AvZe0');
+  assert.equal(videosForPlace('azeroth', 3, { edition: 'forever' })[0].id, 'xXaXYxcbA6A');
+  assert.equal(videosForPlace('eversong-woods', 3, { edition: 'retail', expansion: 'burning-crusade' })[0].id, 'IBHL_-biMrQ');
+  assert.equal(videosForPlace('eversong-woods', 3, { edition: 'retail', expansion: 'midnight' })[0].id, 'SiIjThwKLaE');
+});
+
 test('all audio tours resolve canonical routes, voice casting, pronunciation lexicon, and generated MP3 files on disk', () => {
   assert.ok(audioTours.length >= 8);
   assert.ok(audioTourVoice.id && audioTourVoice.name);

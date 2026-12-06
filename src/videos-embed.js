@@ -42,6 +42,12 @@ export function resetVideoFacades(container) {
     if (!id) continue;
     delete frame.dataset.loaded;
     frame.replaceChildren(createFacadeButton(id, title));
+    if (frame.dataset.badge) {
+      const badge = document.createElement('span');
+      badge.className = 'lore-video-badge';
+      badge.textContent = frame.dataset.badge;
+      frame.append(badge);
+    }
   }
 }
 
@@ -64,9 +70,9 @@ export function createFacadeButton(id, title) {
   return button;
 }
 
-export function renderPlaceVideos(container, placeId) {
+export function renderPlaceVideos(container, placeId, options) {
   if (!container) return;
-  const matches = videosForPlace(placeId, 3);
+  const matches = videosForPlace(placeId, 3, options);
   if (!matches.length) {
     container.replaceChildren();
     container.hidden = true;
@@ -88,14 +94,23 @@ export function renderPlaceVideos(container, placeId) {
 
   for (const video of matches) {
     const creator = creatorById.get(video.creator);
+    const isTrailer = video.collection === 'expansion-trailers';
     const item = document.createElement('li');
-    item.className = 'lore-video-item';
+    item.className = isTrailer ? 'lore-video-item is-official-trailer' : 'lore-video-item';
 
     const facade = document.createElement('div');
     facade.className = 'yt-facade';
     facade.dataset.videoId = video.id;
     facade.dataset.videoTitle = video.title;
     facade.append(createFacadeButton(video.id, video.title));
+    if (isTrailer) {
+      const badgeLabel = tr('Official Trailer', locale);
+      facade.dataset.badge = badgeLabel;
+      const badge = document.createElement('span');
+      badge.className = 'lore-video-badge';
+      badge.textContent = badgeLabel;
+      facade.append(badge);
+    }
 
     const meta = document.createElement('div');
     meta.className = 'lore-video-meta';
@@ -105,7 +120,7 @@ export function renderPlaceVideos(container, placeId) {
     title.rel = 'noopener noreferrer';
     title.textContent = video.title;
     const byline = document.createElement('p');
-    byline.textContent = creator ? creator.name : video.creator;
+    byline.textContent = creator ? tr(creator.name, locale) : video.creator;
     meta.append(title, byline);
 
     item.append(facade, meta);
