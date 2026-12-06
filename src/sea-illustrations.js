@@ -28,18 +28,20 @@ export function findOpenSea(points, size, intersectsPaint) {
 // Index blocks of painted terrain once so checking a label's whole footprint
 // is cheap while the globe rotates. Transparent inlays use the same index.
 export function indexSeaLand(world, rect = textureBounds, ocean) {
-  const scale = Math.min(1, 1536 / Math.max(world.width, world.height));
+  const scale = Math.min(1, 512 / Math.max(world.width, world.height));
+  let downsampled = false;
   if (!ocean && scale < 1) {
     const sample = document.createElement('canvas');
     sample.width = Math.ceil(world.width * scale);
     sample.height = Math.ceil(world.height * scale);
     sample.getContext('2d', { willReadFrequently: true }).drawImage(world, 0, 0, sample.width, sample.height);
     world = sample;
+    downsampled = true;
   }
   const { width, height } = world;
   const pixels = world.getContext('2d').getImageData(0, 0, width, height).data;
   const clear = ocean?.getContext('2d').getImageData(0, 0, width, height).data;
-  const block = 4;
+  const block = downsampled ? 2 : 4;
   const columns = Math.ceil(width / block);
   const rows = Math.ceil(height / block);
   const stride = columns + 1;

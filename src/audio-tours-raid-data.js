@@ -1,4 +1,4 @@
-// Boss-by-boss Raid Lore Audio Tours (42 iconic raids across Classic through Midnight).
+// Boss-by-boss Raid Lore Audio Tours (64 raids — 100% coverage across Classic through Midnight).
 export const raidAudioTours = [
   {
     "id": "raid-molten-core",
@@ -856,6 +856,171 @@ export const raidAudioTours = [
           }
         ],
         "expansion": "burning-crusade"
+      }
+    ]
+  },
+  {
+    "id": "raid-ruins-of-ahnqiraj",
+    "category": "raid-chronicle",
+    "raidId": "ruins-of-ahnqiraj",
+    "expansion": "classic",
+    "title": "Ruins of Ahn’Qiraj: The Shifting Sands",
+    "voiceKey": "george",
+    "theme": "/src/audio-tours/themes/raid-temple-of-ahnqiraj.mp3",
+    "regionLabel": "Kalimdor · Silithus",
+    "durationLabel": "~5 min · 6 chapters",
+    "summary": "March beyond the reopened Scarab Wall in Silithus alongside General Andorov’s expedition, battling the Qiraji vanguard from Kurinnaxx and General Rajaxx to Ossirian the Unscarred.",
+    "stops": [
+      {
+        "id": "silithus-scarab-wall-breach",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Beyond the Scarab Gong",
+        "placeName": "Silithus",
+        "placeId": "silithus",
+        "route": "#classic/kalimdor/silithus",
+        "audio": "/src/audio-tours/raid-ruins-of-ahnqiraj-silithus-scarab-wall-breach.mp3",
+        "narration": "Ruins of Ahn’Qiraj: The Shifting Sands, an audio tour by WoWCosmos. A thousand years after the War of the Shifting Sands sealed the insectoid qiraji behind the Scarab Wall, the great gong rang once more across the scorching dunes of Silithus. As the combined Might of Kalimdor surged through the shattered gate, the outer city revealed itself as a sun-bleached labyrinth of broken sandstone obelisks and buzzing hives. While the deepest legions prepared to assault C’Thun’s inner temple, an elite vanguard struck straight into the Ruins of Ahn’Qiraj to smash General Rajaxx’s armies before they could pour across southern Kalimdor."
+      },
+      {
+        "id": "outer-sands-kurinnaxx",
+        "eraLabel": "Chapter 2 · The Outer Dunes",
+        "title": "Kurinnaxx & the Sand Traps",
+        "placeName": "Ruins of Ahn’Qiraj",
+        "placeId": "ruins-of-ahnqiraj",
+        "route": "#retail/ruins-of-ahnqiraj",
+        "expansion": "midnight",
+        "floor": 1,
+        "bossFocus": [
+          "Kurinnaxx"
+        ],
+        "audio": "/src/audio-tours/raid-ruins-of-ahnqiraj-outer-sands-kurinnaxx.mp3",
+        "narration": "Scarcely past the broken entrance arches, the desert floor itself erupts beneath the boots of invading champions. Towering above the outer plaza stands Kurinnaxx, a massive silithid sand reaver guarding the road toward the command courtyard. With every crushing claw swipe, Kurinnaxx inflicts grievous mortal wounds while raising swirling pockets of quicksand that erupt in blinding dust storms across the ruins. Bringing the giant insect crashing into the dunes clears the path to Lieutenant General Andorov and his Kaldorei scouts, who rally at the gates to prepare the counterattack against the Qiraji garrison.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Kurinnaxx",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "command-plaza-general-rajaxx",
+        "eraLabel": "Chapter 3 · The Garrison Plaza",
+        "title": "General Rajaxx & the Seven Waves",
+        "placeName": "Ruins of Ahn’Qiraj",
+        "placeId": "ruins-of-ahnqiraj",
+        "route": "#retail/ruins-of-ahnqiraj",
+        "expansion": "midnight",
+        "floor": 1,
+        "bossFocus": [
+          "General Rajaxx"
+        ],
+        "audio": "/src/audio-tours/raid-ruins-of-ahnqiraj-command-plaza-general-rajaxx.mp3",
+        "narration": "At the heart of the sunken courtyard waits the ruthless commander who slew Fandral Staghelm’s son during the War of the Shifting Sands. General Rajaxx does not rush recklessly into melee; instead he dispatches seven relentless regiments of qiraji captains, swarmguards, and warriors against Andorov’s brave defenders while mocking mortal resolve from the rear. Only when his lieutenants lie broken across the sandstone does Rajaxx stride forward himself, unleashing deafening thundercrashes that halve every fighter’s health in a single blow. Toppling the hated warlord avenges a millennium of Kaldorei grief and breaks the city’s military spine.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "General Rajaxx",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "obsidian-vault-moam",
+        "eraLabel": "Chapter 4 · The Vault of Obsidian",
+        "title": "Moam, the Mana-Hungry Destroyer",
+        "placeName": "Ruins of Ahn’Qiraj",
+        "placeId": "ruins-of-ahnqiraj",
+        "route": "#retail/ruins-of-ahnqiraj",
+        "expansion": "midnight",
+        "floor": 1,
+        "bossFocus": [
+          "Moam"
+        ],
+        "audio": "/src/audio-tours/raid-ruins-of-ahnqiraj-obsidian-vault-moam.mp3",
+        "narration": "West of the central avenue rises a silent, sun-baked chamber lined with carved black monoliths pulsing with stolen arcane power. Hovering at its center waits Moam, a winged obsidian destroyer fashioned by the qiraji to hunt down rival spellcasters and feast upon their magical reserves. As battle unfolds, Moam siphons mana relentlessly from priests and mages, turning temporarily into impervious stone while summoning three volatile mana fiends to replenish his strength. Should his energy ever reach its peak, his arcane eruption obliterates the room. Shattering Moam before he can detonate silences the ruins’ deadliest construct.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Moam",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "hatchery-hive-buru-ayamiss",
+        "eraLabel": "Chapter 5 · The Southern Hives",
+        "title": "Buru the Gorger & Ayamiss the Hunter",
+        "placeName": "Ruins of Ahn’Qiraj",
+        "placeId": "ruins-of-ahnqiraj",
+        "route": "#retail/ruins-of-ahnqiraj",
+        "expansion": "midnight",
+        "floor": 1,
+        "bossFocus": [
+          "Buru the Gorger",
+          "Ayamiss the Hunter"
+        ],
+        "audio": "/src/audio-tours/raid-ruins-of-ahnqiraj-hatchery-hive-buru-ayamiss.mp3",
+        "narration": "Deeper within the cracked southern quarters, the silithid brood multiplies beneath rotting stone domes. Slithering around clusters of pulsing eggs hunts Buru the Gorger, a colossal armored grub whose thick carapace shrugs off ordinary blades until clever raiders kite him straight over detonating hatchery eggs to crack his shell wide open. Beyond the brood pits hovers Ayamiss the Hunter, a towering venomous wasp patrolling a stepped sacrificial altar where bound champions are dragged skyward for grub larvae to devour. Slaying both winged and burrowing horrors clears the broad boulevard leading toward the city’s immortal guardian.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Buru the Gorger",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "Ayamiss the Hunter",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "terrace-of-ossirian",
+        "eraLabel": "Chapter 6 · The Shattered Terrace",
+        "title": "Ossirian the Unscarred & the Crystal Wards",
+        "placeName": "Ruins of Ahn’Qiraj",
+        "placeId": "ruins-of-ahnqiraj",
+        "route": "#retail/ruins-of-ahnqiraj",
+        "expansion": "midnight",
+        "floor": 1,
+        "bossFocus": [
+          "Ossirian the Unscarred"
+        ],
+        "audio": "/src/audio-tours/raid-ruins-of-ahnqiraj-terrace-of-ossirian.mp3",
+        "narration": "At the western edge of the fallen city stands a vast sandy plaza swept by howling desert cyclones. Striding amid the ruins looms Ossirian the Unscarred, the mighty Anubisath hero who struck down the bronze dragon Grakkarond a thousand years ago and was bound directly to ancient crystalline artifacts to make him nearly invincible. Surging with supreme strength that obliterates any tank caught unprepared, Ossirian can only be weakened by luring him across shimmering Ossirian Crystals that briefly strip his armor and expose him to elemental fury. When the towering sentinel finally collapses, the Ruins of Ahn’Qiraj belong to Azeroth once more.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Ossirian the Unscarred",
+            "floor": 1
+          }
+        ]
       }
     ]
   },
@@ -1961,6 +2126,153 @@ export const raidAudioTours = [
     ]
   },
   {
+    "id": "raid-gruuls-lair",
+    "category": "raid-chronicle",
+    "raidId": "gruuls-lair",
+    "expansion": "burning-crusade",
+    "title": "Gruul’s Lair: The Dragonkiller’s Cavern",
+    "voiceKey": "arkadius",
+    "theme": "/src/audio-tours/themes/shattered-outland.mp3",
+    "regionLabel": "Outland · Blade’s Edge Mountains",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Enter the jagged mountain cavern of Blade’s Edge Mountains to challenge High King Maulgar’s ogre council and the colossal gronn overlord Gruul the Dragonkiller.",
+    "stops": [
+      {
+        "id": "blades-edge-dragon-spines",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Spines of the Black Dragonflight",
+        "placeName": "Blade’s Edge Mountains",
+        "placeId": "blades-edge-mountains",
+        "route": "#retail/outland/blades-edge-mountains",
+        "audio": "/src/audio-tours/raid-gruuls-lair-blades-edge-dragon-spines.mp3",
+        "narration": "Gruul’s Lair: The Dragonkiller’s Cavern, an audio tour by WoWCosmos. Across the razor-sharp crags of Blade’s Edge Mountains, the skeletal husks of black dragons still hang impaled upon towering rock spires. They are the grim trophies of Gruul the Dragonkiller, ancient patriarch of the one-eyed gronn who once battled Deathwing himself to protect his mountain domain. Worshiped as a living god by the brutal Bladespire and Bloodmaul ogres, Gruul now sits deep inside his stone cavern, crushing every outsider who dares challenge his savage supremacy over Outland’s northern peaks."
+      },
+      {
+        "id": "ogre-council-high-king-maulgar",
+        "eraLabel": "Chapter 2 · The Outer Hall",
+        "title": "High King Maulgar & His Ogre Council",
+        "placeName": "Gruul’s Lair",
+        "placeId": "gruuls-lair",
+        "route": "#retail/gruuls-lair",
+        "floor": 1,
+        "bossFocus": [
+          "High King Maulgar"
+        ],
+        "audio": "/src/audio-tours/raid-gruuls-lair-ogre-council-high-king-maulgar.mp3",
+        "narration": "Before anyone can disturb the Dragonkiller’s slumber, they must break his most fanatical ogre retainers. Towering inside the wide entrance grotto stands High King Maulgar, flanked by four eccentric ogre specialists: the fire-hurling Krosh Firehand, the felhunter-summoning Olm, the healing priest Blindeye the Seer, and the polymorphing shaman Kiggler the Crazed. Overcoming Maulgar’s chaotic brawl requires mages to steal ogre shields and warlocks to enslave demons on the fly before cutting down the giant warlord’s spinning steel. Only then does the heavy portcullis grind open into Gruul’s inner chamber.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "High King Maulgar",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "inner-cavern-gruul-dragonkiller",
+        "eraLabel": "Chapter 3 · The Dragonkiller’s Pit",
+        "title": "Gruul the Dragonkiller’s Shattering Stomp",
+        "placeName": "Gruul’s Lair",
+        "placeId": "gruuls-lair",
+        "route": "#retail/gruuls-lair",
+        "floor": 1,
+        "bossFocus": [
+          "Gruul the Dragonkiller"
+        ],
+        "audio": "/src/audio-tours/raid-gruuls-lair-inner-cavern-gruul-dragonkiller.mp3",
+        "narration": "Inside the cavernous amphitheater rises a titan of living rock and muscle whose massive silhouette fills the cavern ceiling. Gruul the Dragonkiller grows larger and deadlier with every passing minute, shaking loose crushing cave-ins while launching every hero across the floor with his seismic Ground Slam. Moments later, his deafening Shatter turns anyone standing too close to an ally into flying fragments of petrified stone. Enduring his escalating fury until the colossal gronn finally topples breaks the ogre tyranny over Blade’s Edge and claims one of Outland’s fiercest legends.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Gruul the Dragonkiller",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-magtheridons-lair",
+    "category": "raid-chronicle",
+    "raidId": "magtheridons-lair",
+    "expansion": "burning-crusade",
+    "title": "Magtheridon’s Lair: Chains Beneath Hellfire",
+    "voiceKey": "arkadius",
+    "theme": "/src/audio-tours/themes/raid-hellfire-citadel.mp3",
+    "regionLabel": "Outland · Hellfire Peninsula",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Descend into the subterranean dungeon beneath Hellfire Citadel where Illidan imprisoned Outland’s former pit-lord ruler Magtheridon to harvest fel blood for his armies.",
+    "stops": [
+      {
+        "id": "hellfire-citadel-blood-furnace-depths",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Fallen Lord of Outland",
+        "placeName": "Hellfire Peninsula",
+        "placeId": "hellfire-peninsula",
+        "route": "#retail/outland/hellfire-peninsula",
+        "audio": "/src/audio-tours/raid-magtheridons-lair-hellfire-citadel-blood-furnace-depths.mp3",
+        "narration": "Magtheridon’s Lair: Chains Beneath Hellfire, an audio tour by WoWCosmos. Before Illidan Stormrage ever claimed the Black Temple, Outland belonged to Magtheridon, a brutal pit lord who rallied surviving Legion remnants inside the scarred crimson walls of Hellfire Citadel. When Illidan, Kael’thas, and Lady Vashj overthrew him, they did not kill the demon. Instead, they dragged Magtheridon down into a hidden iron dungeon beneath the citadel, binding him in arcane shackles to endlessly drain his corrupted blood and forge a savage army of red-skinned Fel Orcs."
+      },
+      {
+        "id": "prison-chamber-hellfire-channelers",
+        "eraLabel": "Chapter 2 · The Binding Ritual",
+        "title": "The Hellfire Channelers & the Five Cubes",
+        "placeName": "Magtheridon’s Lair",
+        "placeId": "magtheridons-lair",
+        "route": "#retail/magtheridons-lair",
+        "floor": 1,
+        "bossFocus": [
+          "Magtheridon"
+        ],
+        "audio": "/src/audio-tours/raid-magtheridons-lair-prison-chamber-hellfire-channelers.mp3",
+        "narration": "Stepping inside the smoky iron vault reveals the colossal pit lord suspended in glowing emerald chains at the center of five humming Manticron Cubes. Surrounding Magtheridon stand five fanatical Hellfire Channelers pouring dark energy into his bonds while summoning blazing abyssals and shadowy bolts across the circular floor. Heroes must strike down the channelers quickly before their fallen magic awakens the captive titan early, all while organizing five coordinated pairs ready to channel the glowing cubes the instant the pit lord snaps his shackles free.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Magtheridon",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "shattered-vault-magtheridon",
+        "eraLabel": "Chapter 3 · The Pit Lord Unbound",
+        "title": "Magtheridon’s Blast Nova & Collapsing Ceiling",
+        "placeName": "Magtheridon’s Lair",
+        "placeId": "magtheridons-lair",
+        "route": "#retail/magtheridons-lair",
+        "floor": 1,
+        "bossFocus": [
+          "Magtheridon"
+        ],
+        "audio": "/src/audio-tours/raid-magtheridons-lair-shattered-vault-magtheridon.mp3",
+        "narration": "With a roar that shakes Hellfire Peninsula to its roots, Magtheridon tears loose from his chains and sweeps his massive glaive through the chamber. Whenever the pit lord gathers scorching fel fire for his devastating Blast Nova, five brave clickers must channel every Manticron Cube in unison to briefly re-bind the demon and extinguish the flame. Near death, Magtheridon brings the very ceiling of his prison crashing down in flaming rubble, demanding nerves of steel until the fallen lord of Outland finally collapses and Hellfire’s fel-blood harvest ends forever.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Magtheridon",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "raid-naxxramas",
     "category": "raid-chronicle",
     "raidId": "naxxramas",
@@ -2728,6 +3040,415 @@ export const raidAudioTours = [
     ]
   },
   {
+    "id": "raid-vault-of-archavon",
+    "category": "raid-chronicle",
+    "raidId": "vault-of-archavon",
+    "expansion": "wrath",
+    "title": "Vault of Archavon: Keepers of Wintergrasp",
+    "voiceKey": "george",
+    "theme": "/src/audio-tours/themes/northrend-frozen-roof.mp3",
+    "regionLabel": "Northrend · Wintergrasp",
+    "durationLabel": "~4 min · 5 chapters",
+    "summary": "Enter the contested Titan vault beneath Wintergrasp Fortress, overcoming the four colossal elemental stone watchers Archavon, Emalon, Koralon, and Toravon.",
+    "stops": [
+      {
+        "id": "wintergrasp-fortress-gates",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Prize Beneath Wintergrasp",
+        "placeName": "Wintergrasp",
+        "placeId": "wintergrasp",
+        "route": "#retail/northrend/wintergrasp",
+        "audio": "/src/audio-tours/raid-vault-of-archavon-wintergrasp-fortress-gates.mp3",
+        "narration": "Vault of Archavon: Keepers of Wintergrasp, an audio tour by WoWCosmos. Between the jagged cliffs of Dragonblight and the lush basin of Sholazar stretches Wintergrasp, a frozen plateau where Alliance and Horde siege engines clash endlessly for control of an ancient Titan fortress. Beneath its battered battlements lies the Vault of Archavon, a vast subterranean reliquary built by the Keepers of Ulduar to safeguard primordial artifacts. Only the faction holding Wintergrasp’s walls may pass through its storm-blue doors to test their steel against four awakened elemental colossi."
+      },
+      {
+        "id": "stone-hall-archavon",
+        "eraLabel": "Chapter 2 · The Stone Hall",
+        "title": "Archavon the Stone Watcher",
+        "placeName": "Vault of Archavon",
+        "placeId": "vault-of-archavon",
+        "route": "#retail/vault-of-archavon",
+        "floor": 1,
+        "bossFocus": [
+          "Archavon the Stone Watcher"
+        ],
+        "audio": "/src/audio-tours/raid-vault-of-archavon-stone-hall-archavon.mp3",
+        "narration": "Straight down the grand central hall looms the namesake guardian of the ancient vault. Archavon the Stone Watcher is a towering granite giant etched with glowing Titan runes who leaps unpredictably across the stone floor, leaving choking clouds of pulverized rock in his wake. In his fiercest moments, Archavon hoists his primary opponent high into the air in a crushing grip before hurling them down and unleashing a spray of razor-sharp stone shards across the room. Toppling the heavy monolith proves a warband worthy of delving into the vault’s side chambers.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Archavon the Stone Watcher",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "storm-wing-emalon",
+        "eraLabel": "Chapter 3 · The Storm Wing",
+        "title": "Emalon the Storm Watcher",
+        "placeName": "Vault of Archavon",
+        "placeId": "vault-of-archavon",
+        "route": "#retail/vault-of-archavon",
+        "floor": 1,
+        "bossFocus": [
+          "Emalon the Storm Watcher"
+        ],
+        "audio": "/src/audio-tours/raid-vault-of-archavon-storm-wing-emalon.mp3",
+        "narration": "In the western chamber crackles the furious ozone of an indoor tempest. Guarded by four restless tempest minions stands Emalon the Storm Watcher, a giant forged of storm-forged iron who chains blinding lightning between clustered defenders and erupts with crackling Lightning Novas that scatter melee fighters outward. Throughout the battle, Emalon supercharges one of his smaller elemental attendants with unstable power; unless raiders destroy the overcharged minion within seconds, it detonates in a room-wiping thunderclap. Silencing Emalon tames the storm wing of Wintergrasp’s vault.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Emalon the Storm Watcher",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "flame-wing-koralon",
+        "eraLabel": "Chapter 4 · The Flame Wing",
+        "title": "Koralon the Flame Watcher",
+        "placeName": "Vault of Archavon",
+        "placeId": "vault-of-archavon",
+        "route": "#retail/vault-of-archavon",
+        "floor": 1,
+        "bossFocus": [
+          "Koralon the Flame Watcher"
+        ],
+        "audio": "/src/audio-tours/raid-vault-of-archavon-flame-wing-koralon.mp3",
+        "narration": "Across the main nave glows the eastern hall, where frozen Northrend stone gives way to blistering volcanic heat. Burning with molten fury stands Koralon the Flame Watcher, an incandescent colossus who coats his gauntlets in Meteor Fists that must be shared closely between two tanks to survive the scorching impact. As Koralon spins through a blazing Burning Breath and leaves pools of bubbling magma cinders underfoot, his growing fury pushes healers to the limit until his inner fire finally burns out into cooling slag.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Koralon the Flame Watcher",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "frost-wing-toravon",
+        "eraLabel": "Chapter 5 · The Frost Wing",
+        "title": "Toravon the Ice Watcher",
+        "placeName": "Vault of Archavon",
+        "placeId": "vault-of-archavon",
+        "route": "#retail/vault-of-archavon",
+        "floor": 1,
+        "bossFocus": [
+          "Toravon the Ice Watcher"
+        ],
+        "audio": "/src/audio-tours/raid-vault-of-archavon-frost-wing-toravon.mp3",
+        "narration": "In the final northern chamber hangs a biting glacial chill that freezes breath in mid-air. Awakening atop a rime-crusted pedestal towers Toravon the Ice Watcher, the last and deadliest sentinel of the vault. Calling down drifting Frozen Orbs that lash everyone nearby with bitter frost while blanketing the chamber in relentless Whiteout blizzards, Toravon steadily stacks chilling Frostbite across the entire warband, turning the battle into a razor-tight race against hypothermia. Shattering Toravon completes the conquest of Wintergrasp’s Titan reliquary.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Toravon the Ice Watcher",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-the-obsidian-sanctum",
+    "category": "raid-chronicle",
+    "raidId": "the-obsidian-sanctum",
+    "expansion": "wrath",
+    "title": "The Obsidian Sanctum: Clutch of Twilight",
+    "voiceKey": "beatrice",
+    "theme": "/src/audio-tours/themes/raid-blackwing-lair.mp3",
+    "regionLabel": "Northrend · Dragonblight",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Descend beneath Wyrmrest Temple into the black dragonflight’s volcanic sanctum, uncovering Sartharion’s twilight clutch and his three twilight drake lieutenants.",
+    "stops": [
+      {
+        "id": "dragonblight-wyrmrest-chamber",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Beneath Wyrmrest Temple",
+        "placeName": "Dragonblight",
+        "placeId": "dragonblight",
+        "route": "#retail/northrend/dragonblight",
+        "audio": "/src/audio-tours/raid-the-obsidian-sanctum-dragonblight-wyrmrest-chamber.mp3",
+        "narration": "The Obsidian Sanctum: Clutch of Twilight, an audio tour by WoWCosmos. Deep beneath the frozen spires of Wyrmrest Temple in Dragonblight lies the Chamber of the Aspects, where five portals open onto hidden sanctuaries for each great dragonflight. While the other Aspects rallied to defend Northrend from the Lich King and Malygos, troubling whispers drifted from the black flight’s obsidian doorway. Inside, Deathwing’s hidden servants were quietly incubating a sinister new breed of shadowy twilight eggs meant to herald a coming age of devastation."
+      },
+      {
+        "id": "lava-isles-twilight-drakes",
+        "eraLabel": "Chapter 2 · The Twilight Lieutenants",
+        "title": "Tenebron, Shadron & Vesperon",
+        "placeName": "The Obsidian Sanctum",
+        "placeId": "the-obsidian-sanctum",
+        "route": "#retail/the-obsidian-sanctum",
+        "floor": 1,
+        "bossFocus": [
+          "Sartharion"
+        ],
+        "audio": "/src/audio-tours/raid-the-obsidian-sanctum-lava-isles-twilight-drakes.mp3",
+        "narration": "Stepping onto the jagged volcanic islands suspended over glowing lava reveals three formidable twilight drakes circling the central brood chamber: Tenebron brooding over shadow whelps, Shadron cloaking his master in dark immunity, and Vesperon cursing mortal resolve from the Twilight Realm. Heroes may clear each drake individually before approaching the central island, or leave one, two, or all three drakes alive to join Sartharion in battle, an iconic challenge of escalating peril that tests a warband’s courage to its absolute limit.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Sartharion",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "central-island-sartharion",
+        "eraLabel": "Chapter 3 · The Onyx Guardian",
+        "title": "Sartharion & the Waves of Flame",
+        "placeName": "The Obsidian Sanctum",
+        "placeId": "the-obsidian-sanctum",
+        "route": "#retail/the-obsidian-sanctum",
+        "floor": 1,
+        "bossFocus": [
+          "Sartharion"
+        ],
+        "audio": "/src/audio-tours/raid-the-obsidian-sanctum-central-island-sartharion.mp3",
+        "narration": "Standing fiercely over the precious twilight eggs at the sanctum’s center roars Sartharion, the Onyx Guardian sworn to protect Deathwing’s next generation at any cost. As battle erupts, towering walls of molten fire surge across the obsidian island from east and west, forcing raiders to sprint through narrow gaps in the lava waves while dodging void fissures and furious fire elementals. Bringing down Sartharion and his drakes delays the rise of the twilight dragonflight, yet the shadowy eggs left behind whisper an unmistakable warning of the Cataclysm to come.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Sartharion",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-the-eye-of-eternity",
+    "category": "raid-chronicle",
+    "raidId": "the-eye-of-eternity",
+    "expansion": "wrath",
+    "title": "The Eye of Eternity: Madness of the Spell-Weaver",
+    "voiceKey": "elariel",
+    "theme": "/src/audio-tours/themes/raid-ulduar.mp3",
+    "regionLabel": "Northrend · Coldarra",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Ascend to the pinnacle of the Nexus in Borean Tundra to confront Malygos, Aspect of Magic, across floating arcane discs and atop red drakes amid the swirling Twisting Nether.",
+    "stops": [
+      {
+        "id": "borean-tundra-nexus-war",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The War Against Mortal Magic",
+        "placeName": "Borean Tundra",
+        "placeId": "borean-tundra",
+        "route": "#retail/northrend/borean-tundra",
+        "audio": "/src/audio-tours/raid-the-eye-of-eternity-borean-tundra-nexus-war.mp3",
+        "narration": "The Eye of Eternity: Madness of the Spell-Weaver, an audio tour by WoWCosmos. Above the icy ring of Coldarra off Borean Tundra’s western shore, radiant blue ley lines stream skyward into the Nexus, ancient bastion of the blue dragonflight. After ten thousand years of grief over Deathwing’s betrayal, Aspect of Magic Malygos regained his lucidity only to decide that reckless mortal spellcasters were tearing Azeroth apart. Channeling the world’s ley energy straight into the Twisting Nether, Malygos forced Alexstrasza and the Kirin Tor to launch a desperate assault on the Eye of Eternity."
+      },
+      {
+        "id": "arcane-platform-malygos-vortex",
+        "eraLabel": "Chapter 2 · The Focusing Iris",
+        "title": "Malygos & the Arcane Vortex",
+        "placeName": "The Eye of Eternity",
+        "placeId": "the-eye-of-eternity",
+        "route": "#retail/the-eye-of-eternity",
+        "floor": 1,
+        "bossFocus": [
+          "Malygos"
+        ],
+        "audio": "/src/audio-tours/raid-the-eye-of-eternity-arcane-platform-malygos-vortex.mp3",
+        "narration": "Activating the shimmering Focusing Iris upon the suspended stone platform calls down Malygos the Spell-Weaver in a blaze of sapphire frost. Swooping across the circular floor, Malygos lifts the entire raid into a spinning arcane vortex while drifting power sparks surge toward him, empowering heroes who shatter them before the Aspect can claim their strength. Driven skyward in fury, Malygos summons blue scions riding hover-discs across the clouds, forcing champions to seize the fallen riders’ floating discs and strike down every arcane defender before the Aspect’s wrath shatters the floor.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Malygos",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "twisting-nether-malygos-fall",
+        "eraLabel": "Chapter 3 · Wings of the Red Flight",
+        "title": "Battle in the Stars & Alexstrasza’s Grief",
+        "placeName": "The Eye of Eternity",
+        "placeId": "the-eye-of-eternity",
+        "route": "#retail/the-eye-of-eternity",
+        "floor": 1,
+        "bossFocus": [
+          "Malygos"
+        ],
+        "audio": "/src/audio-tours/raid-the-eye-of-eternity-twisting-nether-malygos-fall.mp3",
+        "narration": "When Malygos blasts the stone platform into floating dust, heroes plummet into the starry void until Alexstrasza’s red drakes swoop in to catch every single champion on their fiery backs. Soaring through cosmic space, dragon-mounted raiders weave flame spikes, protective amber shields, and rejuvenating emerald embers against Malygos’s crackling static fields and blinding surges of power. When the ancient Spell-Weaver finally tumbles lifeless into the abyss, Alexstrasza arrives in mournful grace, lamenting the fallen brother whose devotion to order had cost him his life.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Malygos",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-onyxias-lair",
+    "category": "raid-chronicle",
+    "raidId": "onyxias-lair",
+    "expansion": "wrath",
+    "title": "Onyxia’s Lair: The Broodmother of Wyrmbog",
+    "voiceKey": "george",
+    "theme": "/src/audio-tours/themes/raid-blackwing-lair.mp3",
+    "regionLabel": "Kalimdor · Dustwallow Marsh",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Follow the trail of Lady Katrana Prestor’s unmasking from Stormwind Keep to the smoky caves of Dustwallow Marsh, confronting the scheming black dragon Broodmother Onyxia.",
+    "stops": [
+      {
+        "id": "dustwallow-wyrmbog-conspiracy",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Mask of Katrana Prestor",
+        "placeName": "Dustwallow Marsh",
+        "placeId": "dustwallow-marsh",
+        "route": "#classic/kalimdor/dustwallow-marsh",
+        "audio": "/src/audio-tours/raid-onyxias-lair-dustwallow-wyrmbog-conspiracy.mp3",
+        "narration": "Onyxia’s Lair: The Broodmother of Wyrmbog, an audio tour by WoWCosmos. For years, the noblewoman Lady Katrana Prestor poisoned the politics of Stormwind Keep from within, orchestrating King Varian Wrynn’s abduction and sabotaging the kingdom’s defenses while her brother Nefarian schemed atop Blackrock Spire. When Marshal Reginald Windsor bravely unmasked her true draconic form before the royal court, Onyxia fled back across the Great Sea to her ancient volcanic cavern in Dustwallow Marsh’s Wyrmbog. Marching into her smoke-choked grotto meant cutting out one of the black flight’s sharpest fangs."
+      },
+      {
+        "id": "brood-cavern-onyxia-ground",
+        "eraLabel": "Chapter 2 · The Broodmother’s Cavern",
+        "title": "Onyxia Awakens in the Whelp Caves",
+        "placeName": "Onyxia’s Lair",
+        "placeId": "onyxias-lair",
+        "route": "#retail/onyxias-lair",
+        "expansion": "midnight",
+        "floor": 1,
+        "bossFocus": [
+          "Onyxia"
+        ],
+        "audio": "/src/audio-tours/raid-onyxias-lair-brood-cavern-onyxia-ground.mp3",
+        "narration": "Past patrolling black dragonspawn guards yawns a vast charred cavern ringed by clutch alcoves brimming with dark eggs. Rising from the glowing embers towers Onyxia, cunning daughter of Deathwing, unleashing scorching flame breaths forward and sweeping reckless fighters straight into the whelp pits with vicious tail lashes. Disciplined tanks pin her carefully along the northern ridge while warriors and mages guard their footing, knowing a single stray knockback into the side caves can unleash a swarming flood of newly hatched black whelps across the entire raid.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Onyxia",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "deep-breath-onyxia-fall",
+        "eraLabel": "Chapter 3 · Deep Breath & Triumph",
+        "title": "Skyfire, Bellowing Roar & the Broodmother’s Fall",
+        "placeName": "Onyxia’s Lair",
+        "placeId": "onyxias-lair",
+        "route": "#retail/onyxias-lair",
+        "expansion": "midnight",
+        "floor": 1,
+        "bossFocus": [
+          "Onyxia"
+        ],
+        "audio": "/src/audio-tours/raid-onyxias-lair-deep-breath-onyxia-fall.mp3",
+        "narration": "Wounded and furious, Onyxia beats her immense ebony wings and ascends above the lava cracks, raining fireballs while whelps pour out of both side chambers. Every raider’s pulse freezes the instant she inhales a dreaded Deep Breath, sweeping an unstoppable ribbon of incinerating flame across the cavern floor. Forced back down to the charred stone, Onyxia erupts with terrifying Bellowing Roars that send heroes fleeing over erupting lava fissures until Varian’s wrath and mortal steel finally bring her down, hoisting the Broodmother’s head high above Stormwind and Orgrimmar.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Onyxia",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-the-ruby-sanctum",
+    "category": "raid-chronicle",
+    "raidId": "the-ruby-sanctum",
+    "expansion": "wrath",
+    "title": "The Ruby Sanctum: Twilight Before the Storm",
+    "voiceKey": "beatrice",
+    "theme": "/src/audio-tours/themes/raid-dragon-soul.mp3",
+    "regionLabel": "Northrend · Dragonblight",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Defend Alexstrasza’s sacred red dragonflight sanctuary beneath Wyrmrest Temple from an ambush by Halion the Twilight Destroyer, harbinger of Deathwing’s return.",
+    "stops": [
+      {
+        "id": "dragonblight-ruby-ambush",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Smoke Beneath the Red Portal",
+        "placeName": "Dragonblight",
+        "placeId": "dragonblight",
+        "route": "#retail/northrend/dragonblight",
+        "audio": "/src/audio-tours/raid-the-ruby-sanctum-dragonblight-ruby-ambush.mp3",
+        "narration": "The Ruby Sanctum: Twilight Before the Storm, an audio tour by WoWCosmos. Scarcely had the Lich King fallen atop Icecrown Citadel when an alarming silence settled over the Ruby Sanctum beneath Wyrmrest Temple. Within this serene autumn grove, the red dragonflight sheltered its most precious clutches of life-giving eggs. Breaking through the golden wards marched a ruthless strike force of black dragonspawn and twilight zealots led by Halion, sent directly by a waking Deathwing to shatter Wyrmrest Accord’s strength before the Cataclysm broke the world apart."
+      },
+      {
+        "id": "crimson-grove-generals-halion",
+        "eraLabel": "Chapter 2 · The Burning Grove",
+        "title": "Breaking the Assault & Halion’s Arrival",
+        "placeName": "The Ruby Sanctum",
+        "placeId": "the-ruby-sanctum",
+        "route": "#retail/the-ruby-sanctum",
+        "floor": 1,
+        "bossFocus": [
+          "Halion"
+        ],
+        "audio": "/src/audio-tours/raid-the-ruby-sanctum-crimson-grove-generals-halion.mp3",
+        "narration": "Inside the once-peaceful glade, scorched red leaves drift over fallen wardens as heroes cut through three fierce black-flight commanders: Baltharus the Warborn, Saviana Ragefire, and General Zarithrian. The moment the last lieutenant falls, a blazing ring of crimson flame erupts around the central clearing and Halion the Twilight Destroyer descends from the smoke. Wreathed in scorching meteors and burning combustion curses, the massive twilight dragon mocks mortal victory over the Scourge, proclaiming a far deadlier fire rising from beneath Azeroth’s crust.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Halion",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "twilight-realm-halion-balance",
+        "eraLabel": "Chapter 3 · Between Two Realms",
+        "title": "Halion’s Twilight Cutter & Corporeality",
+        "placeName": "The Ruby Sanctum",
+        "placeId": "the-ruby-sanctum",
+        "route": "#retail/the-ruby-sanctum",
+        "floor": 1,
+        "bossFocus": [
+          "Halion"
+        ],
+        "audio": "/src/audio-tours/raid-the-ruby-sanctum-twilight-realm-halion-balance.mp3",
+        "narration": "Midway through the clash, Halion tears open a dark portal into the shadowy Twilight Realm, forcing heroes to divide into two synchronized strike teams fighting simultaneously across physical fire and ethereal shadow. Inside the darkened mirror grove, revolving orbs fire lethal Twilight Cutters that slice the arena in half while both groups carefully balance Halion’s Corporeality so neither realm overwhelms the other. Slaying the Twilight Destroyer preserves the red flight’s future clutches, yet his dying boast leaves Azeroth bracing for Deathwing’s impending flight.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Halion",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "raid-firelands",
     "category": "raid-chronicle",
     "raidId": "firelands",
@@ -3345,6 +4066,179 @@ export const raidAudioTours = [
     ]
   },
   {
+    "id": "raid-baradin-hold",
+    "category": "raid-chronicle",
+    "raidId": "baradin-hold",
+    "expansion": "cataclysm",
+    "title": "Baradin Hold: The Prison of Tol Barad",
+    "voiceKey": "arkadius",
+    "theme": "/src/audio-tours/themes/raid-tomb-of-sargeras.mp3",
+    "regionLabel": "Eastern Kingdoms · Tol Barad",
+    "durationLabel": "~3.5 min · 4 chapters",
+    "summary": "Descend into Kul Tiras’s ancient island prison beneath Tol Barad to contain three escaped horrors locked inside its warded cells: Argaloth, Occu’thar, and Alizabal.",
+    "stops": [
+      {
+        "id": "tol-barad-island-prison",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Fortress of Forbidden Prisoners",
+        "placeName": "Tol Barad",
+        "placeId": "tol-barad",
+        "route": "#retail/eastern-kingdoms/tol-barad",
+        "audio": "/src/audio-tours/raid-baradin-hold-tol-barad-island-prison.mp3",
+        "narration": "Baradin Hold: The Prison of Tol Barad, an audio tour by WoWCosmos. Anchored off the western coast of the Eastern Kingdoms sits Tol Barad, a storm-swept island fortified since the Second War to house the most dangerous criminals, demons, and magical abominations in Azeroth. After the Cataclysm strained the prison’s ancient Kirin Tor wards, Alliance Baradin’s Wardens and Horde Hellscream’s Reach battled relentlessly over the island’s spires, sending victorious raid parties down into the iron dungeons of Baradin Hold to quell the nightmares rattling their chains."
+      },
+      {
+        "id": "west-wing-argaloth",
+        "eraLabel": "Chapter 2 · The Western Cell",
+        "title": "Argaloth, Pit Lord of the Hold",
+        "placeName": "Baradin Hold",
+        "placeId": "baradin-hold",
+        "route": "#retail/baradin-hold",
+        "floor": 1,
+        "bossFocus": [
+          "Argaloth"
+        ],
+        "audio": "/src/audio-tours/raid-baradin-hold-west-wing-argaloth.mp3",
+        "narration": "Down the damp iron corridor of the western cellblock strains a hulking demon captured from the Burning Legion’s earlier invasions. Argaloth swings his blazing polearm in crushing Meteor Slashes that split raw fel devastation across stacked defenders, forcing two groups to trade blows cleanly while healers purge consuming shadow curses. Twice during battle, Argaloth unleashes a blinding Fel Firestorm that rains emerald fire across every stone flagstone until the raging pit lord finally crashes motionless against his prison bars.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Argaloth",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "south-wing-occuthar",
+        "eraLabel": "Chapter 3 · The Southern Cell",
+        "title": "Occu’thar, the All-Seeing Terror",
+        "placeName": "Baradin Hold",
+        "placeId": "baradin-hold",
+        "route": "#retail/baradin-hold",
+        "floor": 1,
+        "bossFocus": [
+          "Occu'thar"
+        ],
+        "audio": "/src/audio-tours/raid-baradin-hold-south-wing-occuthar.mp3",
+        "narration": "Sealed behind reinforced violet wards in the southern wing hovers a grotesque demonic beholder so ravenous it devoured an entire wing of fellow inmates before wardens contained it. Occu’thar sweeps the dungeon with searing purple Searing Shadows and Focused Fire beams while sprouting parasitic Eyes of Occu’thar directly onto every single hero in the room. Unless raiders swiftly destroy the gazing orbs before their ten-second countdown expires, the entire cell erupts in blinding shadow detonation. Extinguishing the giant eye restores silence to the lower gallery.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Occu'thar",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "east-wing-alizabal",
+        "eraLabel": "Chapter 4 · The Eastern Cell",
+        "title": "Alizabal, Mistress of Hate",
+        "placeName": "Baradin Hold",
+        "placeId": "baradin-hold",
+        "route": "#retail/baradin-hold",
+        "floor": 1,
+        "bossFocus": [
+          "Alizabal, Mistress of Hate"
+        ],
+        "audio": "/src/audio-tours/raid-baradin-hold-east-wing-alizabal.mp3",
+        "narration": "In the deepest eastern cell waits the deadliest prisoner ever entrusted to Tol Barad’s wardens. Alizabal, Mistress of Hate, is a six-armed shivarra demon whose cruel elegance conceals blinding martial fury. Skewering tanks on razor steel while blasting clustered allies with shared Seething Hate strikes, Alizabal periodically spins across the stone chamber in a lethal Blade Dance that shreds anyone caught in her whirling path. Ending her bloody performance secures the iron vaults of Baradin Hold until the next battle for Tol Barad begins.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Alizabal, Mistress of Hate",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-throne-of-the-four-winds",
+    "category": "raid-chronicle",
+    "raidId": "throne-of-the-four-winds",
+    "expansion": "cataclysm",
+    "title": "Throne of the Four Winds: Crown of Skywall",
+    "voiceKey": "elariel",
+    "theme": "/src/audio-tours/themes/realms-of-death-and-elements.mp3",
+    "regionLabel": "Elemental Plane · Skywall",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Soar into the cloud-borne spires of Skywall above Uldum to break the Conclave of Wind and overthrow Al’Akir the Windlord atop his tempestuous elemental throne.",
+    "stops": [
+      {
+        "id": "uldum-skywall-rift",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Rift to the Realm of Air",
+        "placeName": "Uldum",
+        "placeId": "uldum",
+        "route": "#retail/kalimdor/uldum",
+        "audio": "/src/audio-tours/raid-throne-of-the-four-winds-uldum-skywall-rift.mp3",
+        "narration": "Throne of the Four Winds: Crown of Skywall, an audio tour by WoWCosmos. High above the golden pyramids and palm-fringed rivers of Uldum, the Cataclysm tore open a radiant portal into Skywall, the endless azure domain of the Elemental Plane of Air. Allied with Deathwing and the Old Gods, Al’Akir the Windlord dispatched his storm-forged djinn to seize Uldum’s ancient Titan weapon, the Forge of Origination. Rising on streams of living wind through sunlit clouds brings mortal champions directly onto the gleaming floating palaces of the Throne of the Four Winds."
+      },
+      {
+        "id": "outer-palaces-conclave-of-wind",
+        "eraLabel": "Chapter 2 · The Three Wind Platforms",
+        "title": "The Conclave of Wind: Anshal, Nezir & Rohash",
+        "placeName": "Throne of the Four Winds",
+        "placeId": "throne-of-the-four-winds",
+        "route": "#retail/throne-of-the-four-winds",
+        "floor": 1,
+        "bossFocus": [
+          "The Conclave of Wind"
+        ],
+        "audio": "/src/audio-tours/raid-throne-of-the-four-winds-outer-palaces-conclave-of-wind.mp3",
+        "narration": "Before reaching Al’Akir’s central sanctuary, raiders must split across three separate cloud-wrapped marble islands linked by roaring slipstreams of air. Defending them stands The Conclave of Wind: Anshal of the West Wind nourishing toxic healing blooms, Nezir of the North Wind freezing invaders in biting sleet storms, and Rohash of the East Wind slicing the sky with howling wind blasts and tornadoes. Because any fallen djinn rapidly revives unless all three fall together, champions leap daringly across the clouds on slipstreams until the entire Conclave collapses in unison.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "The Conclave of Wind",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "central-spire-alakir",
+        "eraLabel": "Chapter 3 · Heart of the Hurricane",
+        "title": "Al’Akir the Windlord & the Eye of the Storm",
+        "placeName": "Throne of the Four Winds",
+        "placeId": "throne-of-the-four-winds",
+        "route": "#retail/throne-of-the-four-winds",
+        "floor": 1,
+        "bossFocus": [
+          "Al'Akir"
+        ],
+        "audio": "/src/audio-tours/raid-throne-of-the-four-winds-central-spire-alakir.mp3",
+        "narration": "At the center of Skywall’s crown rises Al’Akir the Windlord, ancient elemental sovereign of storms and trickery, surrounding himself with circling squall lines of towering tornadoes, freezing ice patches, and crackling lightning arcs. As the battle intensifies, acid rain drenches the marble platform until Al’Akir shatters the floor entirely, hurling every fighter weightlessly into the roaring Eye of the Storm. Soaring freely around the colossal djinn while dodging layered vertical lightning clouds, heroes shatter Al’Akir’s storm-bound form and break the Elemental Lord’s alliance with Deathwing forever.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Al'Akir",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "raid-throne-of-thunder",
     "category": "raid-chronicle",
     "raidId": "throne-of-thunder",
@@ -3885,6 +4779,294 @@ export const raidAudioTours = [
             "sentence": 1,
             "boss": "Will of the Emperor",
             "floor": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-heart-of-fear",
+    "category": "raid-chronicle",
+    "raidId": "heart-of-fear",
+    "expansion": "mists",
+    "title": "Heart of Fear: Madness of the Mantid",
+    "voiceKey": "beatrice",
+    "theme": "/src/audio-tours/themes/pandaria-mists.mp3",
+    "regionLabel": "Pandaria · Dread Wastes",
+    "durationLabel": "~5 min · 6 chapters",
+    "summary": "Breach the amber-drenched palace of the mantid empire in the Dread Wastes, confronting Imperial Vizier Zor’lok, Garalon, Amber-Shaper Un’sok, and Sha-possessed Grand Empress Shek’zeer.",
+    "stops": [
+      {
+        "id": "dread-wastes-mantid-swarm",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Swarm Driven by Dread",
+        "placeName": "Dread Wastes",
+        "placeId": "dread-wastes",
+        "route": "#retail/pandaria/dread-wastes",
+        "audio": "/src/audio-tours/raid-heart-of-fear-dread-wastes-mantid-swarm.mp3",
+        "narration": "Heart of Fear: Madness of the Mantid, an audio tour by WoWCosmos. Beyond the Serpent’s Spine wall stretch the shadowed roots of the Dread Wastes, homeland of the proud insectoid mantid empire. Every century, the mantid send a disciplined swarm against the wall to cull their weak and preserve their finest warriors. Yet this cycle came early and in blind panic: the Sha of Fear had whispered its way into the heart of Grand Empress Shek’zeer, driving her to throw her entire civilization into suicidal war. Aided by the ancient Klaxxi Paragons, heroes marched straight into her amber palace to sever the corruption."
+      },
+      {
+        "id": "oratorium-zorlok-tayak",
+        "eraLabel": "Chapter 2 · Oratorium of the Voice",
+        "title": "Imperial Vizier Zor’lok & Blade Lord Ta’yak",
+        "placeName": "Heart of Fear",
+        "placeId": "heart-of-fear",
+        "route": "#retail/heart-of-fear",
+        "floor": 1,
+        "bossFocus": [
+          "Imperial Vizier Zor'lok",
+          "Blade Lord Ta'yak"
+        ],
+        "audio": "/src/audio-tours/raid-heart-of-fear-oratorium-zorlok-tayak.mp3",
+        "narration": "Inside the soaring amber halls of the Oratorium of the Voice, the empress’s fanatical court rallies to silence every dissenter. Flitting between elevated podiums echoes Imperial Vizier Zor’lok, the manic mouthpiece of Shek’zeer, unleashing hypnotic voice waves and whirling sonic rings that heroes evade beneath protective noise-canceling domes. Beyond the corridor of roaring windstorms awaits Blade Lord Ta’yak, legendary weaponmaster of the mantid army, who strikes from invisibility and sweeps the entire raid down a howling tempest corridor until his peerless blades are finally stilled.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Imperial Vizier Zor'lok",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "Blade Lord Ta'yak",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "amber-bridge-garalon",
+        "eraLabel": "Chapter 3 · The Crushed Pavilion",
+        "title": "Garalon, the Living Siege Engine",
+        "placeName": "Heart of Fear",
+        "placeId": "heart-of-fear",
+        "route": "#retail/heart-of-fear",
+        "floor": 2,
+        "bossFocus": [
+          "Garalon"
+        ],
+        "audio": "/src/audio-tours/raid-heart-of-fear-amber-bridge-garalon.mp3",
+        "narration": "Stepping out onto the massive central nave brings raiders face to face with the largest kunchong siege beast ever bred by the mantid. Garalon lumbers relentlessly after whichever scout carries his pungent pheromones, trailing burning golden pools around the perimeter while unleashing bone-jarring crushes whenever anyone strays beneath his belly. By dashing underneath his massive flank to shatter each of his four armored legs in turn, agile champions slow the colossal behemoth down and bring the living fortress crashing through the amber floor.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 2
+          },
+          {
+            "sentence": 1,
+            "boss": "Garalon",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "sky-balcony-meljarak",
+        "eraLabel": "Chapter 4 · The Warlord’s Terrace",
+        "title": "Wind Lord Mel’jarak & the Mantid Swarm",
+        "placeName": "Heart of Fear",
+        "placeId": "heart-of-fear",
+        "route": "#retail/heart-of-fear",
+        "floor": 2,
+        "bossFocus": [
+          "Wind Lord Mel'jarak"
+        ],
+        "audio": "/src/audio-tours/raid-heart-of-fear-sky-balcony-meljarak.mp3",
+        "narration": "High upon a windswept terrace overlooking the Dread Wastes stands the supreme field commander of the mantid armies. Wind Lord Mel’jarak fights surrounded by nine elite bodyguards, battle-menders, amber-trappers, and blademasters, that share health by squad and can be impaled into stasis using salvaged mantid spears. Every fallen platoon drives Mel’jarak into deeper recklessness, flinging spinning whirling blades and explosive amber wind bombs across the terrace until the proud general falls beside his shattered banner.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 2
+          },
+          {
+            "sentence": 1,
+            "boss": "Wind Lord Mel'jarak",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "amber-vault-unsok",
+        "eraLabel": "Chapter 5 · The Amber Laboratory",
+        "title": "Amber-Shaper Un’sok & the Living Constructs",
+        "placeName": "Heart of Fear",
+        "placeId": "heart-of-fear",
+        "route": "#retail/heart-of-fear",
+        "floor": 2,
+        "bossFocus": [
+          "Amber-Shaper Un'sok"
+        ],
+        "audio": "/src/audio-tours/raid-heart-of-fear-amber-vault-unsok.mp3",
+        "narration": "Deep inside a glowing golden workshop, the mantid’s most brilliant scientist has turned kypari resin into a weapon of nightmare. Amber-Shaper Un’sok twists living raiders straight into hulking mutated amber constructs, forcing transformed heroes to fight for control of their own willpower and interrupt deadly amber explosions before devouring golden pools to stay alive. Even when Un’sok unleashes his towering Amber Monstrosity, heroes turn his own mutated creations against him, shattering his laboratory and clearing the descent to the empress’s throne.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 2
+          },
+          {
+            "sentence": 1,
+            "boss": "Amber-Shaper Un'sok",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "throne-of-fear-shekzeer",
+        "eraLabel": "Chapter 6 · Heart of Fear",
+        "title": "Grand Empress Shek’zeer’s Final Cry",
+        "placeName": "Heart of Fear",
+        "placeId": "heart-of-fear",
+        "route": "#retail/heart-of-fear",
+        "floor": 2,
+        "bossFocus": [
+          "Grand Empress Shek'zeer"
+        ],
+        "audio": "/src/audio-tours/raid-heart-of-fear-throne-of-fear-shekzeer.mp3",
+        "narration": "Within the darkened core of the palace pulses an ancient heart of Sha shadow cradling a monarch consumed by terror. Grand Empress Shek’zeer batters invaders with dissonant sonic fields that drain health until balanced precisely, before retreating inside a protective cocoon while waves of loyal windblades and amber trappers swarm the chamber. In her desperate final phase, raw black-and-white terror erupts around her throne until mortal champions strike the possessed empress down, driving the Sha of Fear fleeing east toward the tranquil Terrace of Endless Spring.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 2
+          },
+          {
+            "sentence": 1,
+            "boss": "Grand Empress Shek'zeer",
+            "floor": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-terrace-of-endless-spring",
+    "category": "raid-chronicle",
+    "raidId": "terrace-of-endless-spring",
+    "expansion": "mists",
+    "title": "Terrace of Endless Spring: Shadow Over the Waters",
+    "voiceKey": "elariel",
+    "theme": "/src/audio-tours/themes/pandaria-mists.mp3",
+    "regionLabel": "Pandaria · The Veiled Stair",
+    "durationLabel": "~4 min · 5 chapters",
+    "summary": "Ascend the misty stairs of Pandaria to cleanse the sacred Terrace of Endless Spring, freeing the corrupted Protectors, Tsulong, and Lei Shi before banishing the Sha of Fear.",
+    "stops": [
+      {
+        "id": "veiled-stair-sacred-terrace",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Purest Sanctuary of Pandaria",
+        "placeName": "The Veiled Stair",
+        "placeId": "the-veiled-stair",
+        "route": "#retail/pandaria/the-veiled-stair",
+        "audio": "/src/audio-tours/raid-terrace-of-endless-spring-veiled-stair-sacred-terrace.mp3",
+        "narration": "Terrace of Endless Spring: Shadow Over the Waters, an audio tour by WoWCosmos. Tucked high above the misty cliffs of the Veiled Stair rests the Terrace of Endless Spring, a tranquil jade pavilion whose enchanted waters nourished the Vale of Eternal Blossoms for ages. When mortal heroes drove the Sha of Fear out of the mantid palace in the Dread Wastes, the towering spirit of terror fled straight to this sacred refuge. Drinking greedily from its pure springs, the Sha turned the terrace’s ancient guardians into frenzied servants of darkness."
+      },
+      {
+        "id": "outer-pool-protectors-endless",
+        "eraLabel": "Chapter 2 · The Outer Pool",
+        "title": "Protectors of the Endless: Kaolan, Regail & Asani",
+        "placeName": "Terrace of Endless Spring",
+        "placeId": "terrace-of-endless-spring",
+        "route": "#retail/terrace-of-endless-spring",
+        "floor": 1,
+        "bossFocus": [
+          "Protectors of the Endless"
+        ],
+        "audio": "/src/audio-tours/raid-terrace-of-endless-spring-outer-pool-protectors-endless.mp3",
+        "narration": "Standing knee-deep in the darkening lotus pools wait three venerable jinyu waterspeakers sworn to defend the spring. Twisted by creeping dread, the Protectors of the Endless, Protector Kaolan, Elder Regail, and Elder Asani, turn sacred waters and crackling lightning against intruders. Each time one guardian falls, the surviving elders absorb his corrupted essence and unlock deadlier storm and shadow spells, letting bold warbands choose which protector to defeat last to claim the terrace’s elite blessing. Cleansing all three restores calm to the lower waters.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Protectors of the Endless",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "sunlit-court-tsulong",
+        "eraLabel": "Chapter 3 · Night & Day",
+        "title": "Tsulong, the Golden Cloud Serpent",
+        "placeName": "Terrace of Endless Spring",
+        "placeId": "terrace-of-endless-spring",
+        "route": "#retail/terrace-of-endless-spring",
+        "floor": 1,
+        "bossFocus": [
+          "Tsulong"
+        ],
+        "audio": "/src/audio-tours/raid-terrace-of-endless-spring-sunlit-court-tsulong.mp3",
+        "narration": "On the upper courtyard coils a noble golden cloud serpent torn painfully between light and shadow. During the dark Night phase, Tsulong falls prey to Sha corruption, sweeping the court with shadow breaths and nightmares while heroes gather inside narrow sunbeams to purge their creeping dread. When dawn breaks in the Day phase, Tsulong sheds his darkness and begs healers to pour life-giving light directly into his wounded scales while warriors cut down embodied terrors racing toward him. Fully restoring the serpent’s radiant vitality breaks the Sha’s hold forever.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Tsulong",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "mirror-basin-lei-shi",
+        "eraLabel": "Chapter 4 · The Shimmering Basin",
+        "title": "Lei Shi, Spirit of the Waters",
+        "placeName": "Terrace of Endless Spring",
+        "placeId": "terrace-of-endless-spring",
+        "route": "#retail/terrace-of-endless-spring",
+        "floor": 1,
+        "bossFocus": [
+          "Lei Shi"
+        ],
+        "audio": "/src/audio-tours/raid-terrace-of-endless-spring-mirror-basin-lei-shi.mp3",
+        "narration": "Beyond Tsulong’s court trembles the once-playful water spirit who watched over the terrace’s glistening waterfalls. Overwhelmed by panic as black mist swallowed her home, Lei Shi lashes out blindly with freezing sprays and rushing currents that shove heroes backward across the water while vanishing into mist to play frantic hide-and-seek around the basin. Gently overcoming her fear without destroying her essence snaps the spirit free from the Sha’s terror, parting the dark veil above the final lotus altar.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Lei Shi",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "dread-altar-sha-of-fear",
+        "eraLabel": "Chapter 5 · The Eclipse Altar",
+        "title": "The Sha of Fear & the Wall of Light",
+        "placeName": "Terrace of Endless Spring",
+        "placeId": "terrace-of-endless-spring",
+        "route": "#retail/terrace-of-endless-spring",
+        "floor": 1,
+        "bossFocus": [
+          "Sha of Fear"
+        ],
+        "audio": "/src/audio-tours/raid-terrace-of-endless-spring-dread-altar-sha-of-fear.mp3",
+        "narration": "Towering at the summit of the terrace looms the physical manifestation of Emperor Shaohao’s deepest dread. The Sha of Fear hurls strike teams across the mist onto outer shrines to duel ghostly pandaren archers while those on the central dais shelter within a glowing golden triangle of Pure Light to survive its terrifying Breath of Fear. On its fiercest stand, the Sha drags the entire raid into an endless black sea lit only by a single shared champion’s light until mortal courage shatters the phantom forever and sunlight breaks once more over the Endless Spring.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Sha of Fear",
+            "floor": 1
           }
         ]
       }
@@ -5046,6 +6228,98 @@ export const raidAudioTours = [
     ]
   },
   {
+    "id": "raid-trial-of-valor",
+    "category": "raid-chronicle",
+    "raidId": "trial-of-valor",
+    "expansion": "legion",
+    "title": "Trial of Valor: Halls of Odyn & Helheim",
+    "voiceKey": "adam",
+    "theme": "/src/audio-tours/themes/broken-isles-legion.mp3",
+    "regionLabel": "Broken Isles · Stormheim",
+    "durationLabel": "~3.5 min · 4 chapters",
+    "summary": "Answer Prime Designate Odyn’s challenge atop the golden Halls of Valor before descending into the misty shores of Helheim to slay Guarm and break Helya’s curse over the Stormheim seas.",
+    "stops": [
+      {
+        "id": "stormheim-valkyr-feud",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Bitter Curse of Stormheim",
+        "placeName": "Stormheim",
+        "placeId": "stormheim",
+        "route": "#retail/broken-isles/stormheim",
+        "audio": "/src/audio-tours/raid-trial-of-valor-stormheim-valkyr-feud.mp3",
+        "narration": "Trial of Valor: Halls of Odyn & Helheim, an audio tour by WoWCosmos. Above the thunderous fjords of Stormheim float the golden Halls of Valor, home to Prime Designate Odyn and his immortal Valarjar warriors. Yet for millennia, Odyn remained trapped inside his own sky-bound fortress by the vengeful sea-witch Helya, his former adopted daughter whom he had cruelly forced to become the first val’kyr. With the Burning Legion invading the Broken Isles and Helya’s ghostly Kvaldir raiding Stormheim’s coasts, Odyn summoned Azeroth’s finest heroes to prove their mettle and strike straight into Helheim."
+      },
+      {
+        "id": "golden-halls-odyn",
+        "eraLabel": "Chapter 2 · The Golden Hall",
+        "title": "Odyn, Prime Designate of the Valarjar",
+        "placeName": "Trial of Valor",
+        "placeId": "trial-of-valor",
+        "route": "#retail/trial-of-valor",
+        "floor": 2,
+        "bossFocus": [
+          "Odyn"
+        ],
+        "audio": "/src/audio-tours/raid-trial-of-valor-golden-halls-odyn.mp3",
+        "narration": "Before loosing mortals against Helya’s abyss, Odyn insists on testing their valor personally inside his blazing banquet hall. First his greatest champions, Hymdall and Hyrja, clash beside glowing Runes of Power that must be matched carefully to banish Valarjar runebearers before Odyn himself strides down from his golden throne. Wielding storm-forged spears that shatter into blinding golden orbs and scorching entire thirds of the chamber in Radiant Smite, Odyn battles with booming joy until he declares the raid worthy and opens the shadowed descent to Helheim.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Odyn",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "helheim-gates-guarm",
+        "eraLabel": "Chapter 3 · Gates of Helheim",
+        "title": "Guarm, Three-Headed Hound of the Mists",
+        "placeName": "Trial of Valor",
+        "placeId": "trial-of-valor",
+        "route": "#retail/trial-of-valor",
+        "floor": 2,
+        "bossFocus": [
+          "Guarm"
+        ],
+        "audio": "/src/audio-tours/raid-trial-of-valor-helheim-gates-guarm.mp3",
+        "narration": "Descending from golden splendor into the bone-chilling fog of Helheim reveals a colossal guardian pacing before the wrecked shoreline. Guarm, Helya’s ferocious three-headed hellhound, breathes three distinct elemental cones at once: fiery flame, flash-freezing frost, and choking shadow, forcing heroes to match their chosen color swiftly or perish. Between breaths, Guarm charges recklessly from one end of the misty causeway to the other like a runaway battering ram. Bringing down the ravenous hound opens the cursed beach where the mistress of Helheim awaits.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 2
+          },
+          {
+            "sentence": 1,
+            "boss": "Guarm",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "cursed-shore-helya",
+        "eraLabel": "Chapter 4 · The Cursed Shore",
+        "title": "Helya, Queen of the Kvaldir",
+        "placeName": "Trial of Valor",
+        "placeId": "trial-of-valor",
+        "route": "#retail/trial-of-valor",
+        "floor": 2,
+        "bossFocus": [
+          "Helya"
+        ],
+        "audio": "/src/audio-tours/raid-trial-of-valor-cursed-shore-helya.mp3",
+        "narration": "Rising waist-deep from the swirling emerald surf towers Helya, colossal queen of the damned Kvaldir, gripping rotting shipwrecks as her monstrous tentacles lash the rocky beach. Calling down toxic bilewater slimes and searing violet Orbs of Corruption, Helya plunges beneath the crashing Fury of the Maw to unleash waves of grimelords and ghostly mariners across the shore. Only when heroes hack away every gripping tentacle and shatter her tainted tides does Helya sink into the abyss, breaking Odyn’s ancient prison so the Prime Designate can walk Azeroth once more.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Helya",
+            "floor": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "raid-the-eternal-palace",
     "category": "raid-chronicle",
     "raidId": "the-eternal-palace",
@@ -5563,6 +6837,249 @@ export const raidAudioTours = [
             "sentence": 1,
             "boss": "Lady Jaina Proudmoore",
             "floor": 7
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-uldir",
+    "category": "raid-chronicle",
+    "raidId": "uldir",
+    "expansion": "battle-for-azeroth",
+    "title": "Uldir: The Blood God’s Quarantine",
+    "voiceKey": "beatrice",
+    "theme": "/src/audio-tours/themes/raid-nyalotha.mp3",
+    "regionLabel": "Zandalar · Nazmir",
+    "durationLabel": "~5 min · 6 chapters",
+    "summary": "Descend into the ancient Titan testing pyramid beneath Nazmir, navigating MOTHER’s sterilization chambers, Zul’s dark prophecy, Mythrax the Unraveler, and the artificial Old God G’huun.",
+    "stops": [
+      {
+        "id": "nazmir-titan-pyramid",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Experiment That Should Never Have Woken",
+        "placeName": "Nazmir",
+        "placeId": "nazmir",
+        "route": "#retail/zandalar/nazmir",
+        "audio": "/src/audio-tours/raid-uldir-nazmir-titan-pyramid.mp3",
+        "narration": "Uldir: The Blood God’s Quarantine, an audio tour by WoWCosmos. Half-sunk beneath the blood-soaked swamps of Nazmir rises Uldir, a colossal golden Titan pyramid built millennia ago not as a vault of creation, but as a dark research laboratory. Studying captured samples of Old God corruption in search of a cure, the Titans accidentally birthed a horrifying fifth Old God: G’huun, a ravenous parasite of blood and rot. Sealed behind three massive golden discs for ages, Uldir’s locks were shattered by the traitor prophet Zul, forcing heroes to descend before G’huun could bleed across Zandalar."
+      },
+      {
+        "id": "descent-sanitation-taloc-mother",
+        "eraLabel": "Chapter 2 · The Containment Threshold",
+        "title": "Taloc & MOTHER’s Sterilization Protocol",
+        "placeName": "Uldir",
+        "placeId": "uldir",
+        "route": "#retail/uldir",
+        "floor": 1,
+        "bossFocus": [
+          "Taloc",
+          "MOTHER"
+        ],
+        "audio": "/src/audio-tours/raid-uldir-descent-sanitation-taloc-mother.mp3",
+        "narration": "Breaching Ruin’s Descent plunges heroes directly onto a massive Titan elevator sinking into the heart of the pyramid. Guarding the lift stands Taloc, a once-proud metallic sentinel now saturated with glowing crimson corruption, swinging a colossal cudgel across the descending shaft while blood droplets rain from above. Inside the pristine white Hall of Sanitation waits MOTHER, Uldir’s dutiful Titan matron, who insists on purging every foreign organism through three consecutive cleansing chambers filled with sweeping fire beams and wind tunnels until heroes survive her protocol and earn her vital alliance.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Taloc",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "MOTHER",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "containment-labs-fetid-zekvoz",
+        "eraLabel": "Chapter 3 · The Outer Laboratories",
+        "title": "Fetid Devourer & Zek’voz, Herald of N’Zoth",
+        "placeName": "Uldir",
+        "placeId": "uldir",
+        "route": "#retail/uldir",
+        "floor": 6,
+        "bossFocus": [
+          "Fetid Devourer",
+          "Zek'voz, Herald of N'Zoth"
+        ],
+        "audio": "/src/audio-tours/raid-uldir-containment-labs-fetid-zekvoz.mp3",
+        "narration": "Beyond MOTHER’s quarantine doors lie the abandoned test chambers where Uldir’s darkest mistakes still prowl. Stalking the Gallery of Failures lumbers Fetid Devourer, a stitched hound-like horror fed on waste biomass that rushes toward glowing trash chutes to feast on corrupt corpuscles unless raiders intercept them first. Within the Archives of Eternity awakens Zek’voz, Herald of N’Zoth, a towering C’Thraxxi general captured ages ago who taps directly into broken Titan projection discs to unleash echoes of both C’Thun and Yogg-Saron across the archive floor.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 6
+          },
+          {
+            "sentence": 1,
+            "boss": "Fetid Devourer",
+            "floor": 6
+          },
+          {
+            "sentence": 2,
+            "boss": "Zek'voz, Herald of N'Zoth",
+            "floor": 4
+          }
+        ]
+      },
+      {
+        "id": "plague-vault-vectis",
+        "eraLabel": "Chapter 4 · The Plague Vault",
+        "title": "Vectis & the Omega Vector",
+        "placeName": "Uldir",
+        "placeId": "uldir",
+        "route": "#retail/uldir",
+        "floor": 5,
+        "bossFocus": [
+          "Vectis"
+        ],
+        "audio": "/src/audio-tours/raid-uldir-plague-vault-vectis.mp3",
+        "narration": "Inside the sealed Plague Vault ripples a living river of crimson blood that coalesces into a sleek, terrifying avatar of contagion. Vectis embodies the virulent blood plague that destroyed Nazmir’s ancient blood trolls, leaping invisibly between defenders through the relentless Omega Vector that leaves lingering vulnerability on every host it touches. Periodically dissolving into a swirling crimson pool that fires bolts of contagion across the room, Vectis tests healers’ discipline until the living plague evaporates and the final bridge to the Oblivion Door opens.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 5
+          },
+          {
+            "sentence": 1,
+            "boss": "Vectis",
+            "floor": 5
+          }
+        ]
+      },
+      {
+        "id": "oblivion-door-zul-mythrax",
+        "eraLabel": "Chapter 5 · The Oblivion Door",
+        "title": "Zul, Reborn & Mythrax the Unraveler",
+        "placeName": "Uldir",
+        "placeId": "uldir",
+        "route": "#retail/uldir",
+        "floor": 7,
+        "bossFocus": [
+          "Zul, Reborn",
+          "Mythrax the Unraveler"
+        ],
+        "audio": "/src/audio-tours/raid-uldir-oblivion-door-zul-mythrax.mp3",
+        "narration": "Atop the grand sacrificial balcony overlooking the final seal stands the dark prophet who orchestrated Zandalar’s ruin. Empowered by G’huun’s crimson blood, Zul, Reborn summons swarms of bloodthirsty crawgs and Nazmani hexers before embracing pure void shadow in a desperate final stand. When Zul tumbles into the pit below, Mythrax the Unraveler rises in answer, a colossal faceless destroyer who shattered the Zandalari seal and shears fragments of mortal existence away with Oblivion Spheres and blinding beam sweeps until the last lock falls away.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 7
+          },
+          {
+            "sentence": 1,
+            "boss": "Zul, Reborn",
+            "floor": 7
+          },
+          {
+            "sentence": 2,
+            "boss": "Mythrax the Unraveler",
+            "floor": 7
+          }
+        ]
+      },
+      {
+        "id": "heart-of-uldir-ghuun",
+        "eraLabel": "Chapter 6 · The Heart of Uldir",
+        "title": "G’huun & the Reorigination Drive",
+        "placeName": "Uldir",
+        "placeId": "uldir",
+        "route": "#retail/uldir",
+        "floor": 7,
+        "bossFocus": [
+          "G'huun"
+        ],
+        "audio": "/src/audio-tours/raid-uldir-heart-of-uldir-ghuun.mp3",
+        "narration": "At the deepest point of Uldir writhes a colossal grub-like mountain of pale flesh, glowing pustules, and endless crimson hunger. G’huun cannot be felled by mortal steel alone; while defenders hold off swarming tendrils on the lower floor, brave runners race along twin elevated catwalks passing glowing Power Matrices from hand to hand to charge MOTHER’s Titan Reorigination Drive. When blinding golden fire finally scorches G’huun’s chamber and exposes the artificial Old God’s core, heroes shatter the Blood God forever and seal Uldir’s nightmare in ash.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 7
+          },
+          {
+            "sentence": 1,
+            "boss": "G'huun",
+            "floor": 7
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-crucible-of-storms",
+    "category": "raid-chronicle",
+    "raidId": "crucible-of-storms",
+    "expansion": "battle-for-azeroth",
+    "title": "Crucible of Storms: Whispers Beneath Stormsong",
+    "voiceKey": "elariel",
+    "theme": "/src/audio-tours/themes/raid-nyalotha.mp3",
+    "regionLabel": "Kul Tiras · Stormsong Valley",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Descend beneath the Shrine of the Storm in Stormsong Valley to confront the Restless Cabal and Uu’nat, Harbinger of the Void, wielding three ancient relics of N’Zoth.",
+    "stops": [
+      {
+        "id": "stormsong-shrine-whispers",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "What Sleeps Beneath the Shrine of the Storm",
+        "placeName": "Stormsong Valley",
+        "placeId": "stormsong-valley",
+        "route": "#retail/kul-tiras/stormsong-valley",
+        "audio": "/src/audio-tours/raid-crucible-of-storms-stormsong-shrine-whispers.mp3",
+        "narration": "Crucible of Storms: Whispers Beneath Stormsong, an audio tour by WoWCosmos. Beneath the crashing cliffs of Stormsong Valley’s Shrine of the Storm, Kul Tiras’s revered tidesages had long listened to the soothing song of the sea. Yet deep under the monastery’s sea-caves lay a far older, darker choir: a sunken obsidian shrine pulsing with the living whispers of N’Zoth. Following the trail of Xal’atath’s empty blade into the flooded cavern reveals three ominous gifts of the Void already humming with ancient power."
+      },
+      {
+        "id": "shrine-shadows-restless-cabal",
+        "eraLabel": "Chapter 2 · The Relics of N’Zoth",
+        "title": "The Restless Cabal: Zaxasj & Fa’thuul",
+        "placeName": "Crucible of Storms",
+        "placeId": "crucible-of-storms",
+        "route": "#retail/crucible-of-storms",
+        "floor": 1,
+        "bossFocus": [
+          "The Restless Cabal"
+        ],
+        "audio": "/src/audio-tours/raid-crucible-of-storms-shrine-shadows-restless-cabal.mp3",
+        "narration": "Around the central water-slick altar loom two towering servants of the deep guarding three cursed relics: the Void Stone, the Tempest Caller, and the Trident of Deep Ocean. The Restless Cabal pairs Zaxasj the Speaker, warping mortal minds with crushing psychic blasts, alongside Fa’thuul the Feared, cleaving stone with abyssal strikes. Every time either servant weakens, they channel one of the relics to summon storms, shields, or oceanic waves until heroes shatter both eldritch champions and claim the three volatile artifacts themselves.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "The Restless Cabal",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "abyssal-altar-uunat",
+        "eraLabel": "Chapter 3 · The Gift of N’Zoth",
+        "title": "Uu’nat, Harbinger of the Void",
+        "placeName": "Crucible of Storms",
+        "placeId": "crucible-of-storms",
+        "route": "#retail/crucible-of-storms",
+        "floor": 1,
+        "bossFocus": [
+          "Uu'nat, Harbinger of the Void"
+        ],
+        "audio": "/src/audio-tours/raid-crucible-of-storms-abyssal-altar-uunat.mp3",
+        "narration": "Rising straight out of the foaming abyssal well towers Uu’nat, Harbinger of the Void, an immense n’raqi herald gazing through N’Zoth’s own burning amber eyes. To survive Uu’nat’s piercing gazes, engulfing storm currents, and relentless armies of undying guardians, three designated heroes must actively wield the captured Trident, Tempest Caller, and Void Stone at the exact heartbeat of danger. When Uu’nat finally collapses into the dark tide, N’Zoth’s triumphant whisper lingers in the cavern, announcing that his true awakening beneath Nazjatar has only just begun.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Uu'nat, Harbinger of the Void",
+            "floor": 1
           }
         ]
       }
@@ -6414,6 +7931,174 @@ export const raidAudioTours = [
     ]
   },
   {
+    "id": "raid-aberrus-the-shadowed-crucible",
+    "category": "raid-chronicle",
+    "raidId": "aberrus-the-shadowed-crucible",
+    "expansion": "dragonflight",
+    "title": "Aberrus: Neltharion’s Shadowed Crucible",
+    "voiceKey": "george",
+    "theme": "/src/audio-tours/themes/raid-blackwing-lair.mp3",
+    "regionLabel": "Dragon Isles · Zaralek Cavern",
+    "durationLabel": "~5 min · 6 chapters",
+    "summary": "Delve into Neltharion’s secret subterranean laboratory beneath Zaralek Cavern, confronting shadowflame experiments, Zaqali djaradin, the Echo of Neltharion, and Scalecommander Sarkareth.",
+    "stops": [
+      {
+        "id": "zaralek-cavern-hidden-lab",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Secret Laboratory of the Earth-Warder",
+        "placeName": "Zaralek Cavern",
+        "placeId": "zaralek-cavern",
+        "route": "#retail/dragon-isles/zaralek-cavern",
+        "audio": "/src/audio-tours/raid-aberrus-the-shadowed-crucible-zaralek-cavern-hidden-lab.mp3",
+        "narration": "Aberrus: Neltharion’s Shadowed Crucible, an audio tour by WoWCosmos. Deep beneath the Dragon Isles in the glowing volcanic tunnels of Zaralek Cavern stands Aberrus, the forbidden laboratory where Neltharion first created the dracthyr, and where he first surrendered to the whispering Old Gods. After Fyrakk cracked the cavern open, rogue Scalecommander Sarkareth led the Sundered Flame into the crucible to claim his creator’s legacy. Joined by Wrathion, Sabellian, and Ebyssian, Azeroth’s heroes marched through the obsidian doors to confront the black flight’s darkest secrets."
+      },
+      {
+        "id": "molten-crucible-kazzara-amalgamation",
+        "eraLabel": "Chapter 2 · The Crucible Threshold",
+        "title": "Kazzara the Hellforged & the Amalgamation Chamber",
+        "placeName": "Aberrus, the Shadowed Crucible",
+        "placeId": "aberrus-the-shadowed-crucible",
+        "route": "#retail/aberrus-the-shadowed-crucible",
+        "floor": 1,
+        "bossFocus": [
+          "Kazzara, the Hellforged",
+          "The Amalgamation Chamber"
+        ],
+        "audio": "/src/audio-tours/raid-aberrus-the-shadowed-crucible-molten-crucible-kazzara-amalgamation.mp3",
+        "narration": "Guarding the entrance to the Molten Crucible screeches Kazzara, the Hellforged, a tragic dragon bolted into jagged elementium plates by Neltharion’s cruel experiments, sweeping the stone bridge with blinding rays of molten agony. Beyond the main hall inside the Onyx Laboratory lurks The Amalgamation Chamber, where twin essences of Shadow and Eternal Blaze must be kept apart until they violently fuse into a roaring Shadowflame Amalgamation. Surviving this volatile birth reveals the terrifying elemental fire Neltharion forged in the dark.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Kazzara, the Hellforged",
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "The Amalgamation Chamber",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "crucible-wings-experiments-zaqali",
+        "eraLabel": "Chapter 3 · Experiments & Siege",
+        "title": "The Forgotten Experiments & Assault of the Zaqali",
+        "placeName": "Aberrus, the Shadowed Crucible",
+        "placeId": "aberrus-the-shadowed-crucible",
+        "route": "#retail/aberrus-the-shadowed-crucible",
+        "floor": 1,
+        "bossFocus": [
+          "The Forgotten Experiments",
+          "Assault of the Zaqali"
+        ],
+        "audio": "/src/audio-tours/raid-aberrus-the-shadowed-crucible-crucible-wings-experiments-zaqali.mp3",
+        "narration": "Inside the stasis galleries wait Neltharion’s discarded prototypes for the dracthyr. Breaking free in frantic succession come The Forgotten Experiments: Neldris charging with rending claws, Thadrion scattering unstable arcane essences, and Rionthus sweeping the hall with temporal breaths. Meanwhile, atop the Defiant Ramparts erupts the Assault of the Zaqali, as Warlord Kagni leads fierce dragon-hunting djaradin scaling both north and south battlements with massive magma boulders until heroes break their siege and reclaim the fortress bridge.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "The Forgotten Experiments",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "Assault of the Zaqali",
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "crucible-heart-rashok-zskarn-magmorax",
+        "eraLabel": "Chapter 4 · Guardians of the Vault",
+        "title": "Rashok, Steward Zskarn & Magmorax",
+        "placeName": "Aberrus, the Shadowed Crucible",
+        "placeId": "aberrus-the-shadowed-crucible",
+        "route": "#retail/aberrus-the-shadowed-crucible",
+        "floor": 1,
+        "bossFocus": [
+          "Rashok, the Elder",
+          "The Vigilant Steward, Zskarn",
+          "Magmorax"
+        ],
+        "audio": "/src/audio-tours/raid-aberrus-the-shadowed-crucible-crucible-heart-rashok-zskarn-magmorax.mp3",
+        "narration": "Three lethal wardens guard the road to Neltharion’s inner sanctum. Chained to a lava siphon roars Rashok, the Elder, an ancient Zaqali titan whose molten polearm slams shockwaves through the chamber until his energy overloads in searing blasts. In the workshop beyond stands The Vigilant Steward, Zskarn, activating blazing dragonhead flamethrowers and shrapnel traps across a gridded arena. Finally, barring the lava threshold snarls Magmorax, a gigantic two-headed lava hydra whose soaking magma puddles leave scarcely a safe patch of obsidian before the sanctum doors open.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Rashok, the Elder",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "The Vigilant Steward, Zskarn",
+            "floor": 1
+          },
+          {
+            "sentence": 3,
+            "boss": "Magmorax",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "neltharions-sanctum-echo",
+        "eraLabel": "Chapter 5 · Neltharion’s Sanctum",
+        "title": "Echo of Neltharion & the Twisted Earth",
+        "placeName": "Aberrus, the Shadowed Crucible",
+        "placeId": "aberrus-the-shadowed-crucible",
+        "route": "#retail/aberrus-the-shadowed-crucible",
+        "floor": 4,
+        "bossFocus": [
+          "Echo of Neltharion"
+        ],
+        "audio": "/src/audio-tours/raid-aberrus-the-shadowed-crucible-neltharions-sanctum-echo.mp3",
+        "narration": "Within the colossal vaulted heart of Neltharion’s Sanctum lingers a terrifying phantom born from the Earth-Warder’s darkest memories. The Echo of Neltharion raises towering walls of cracked volcanic earth across the chamber, forcing heroes to smash through stone barriers using his own crushing blasts before Voices from Beyond whisper corruption into their minds. As shattering reality portals swallow the floor in violet void storms, overcoming the Echo lays Deathwing’s haunting shadow to rest and leaves only Sarkareth standing at the edge of the abyss.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 4
+          },
+          {
+            "sentence": 1,
+            "boss": "Echo of Neltharion",
+            "floor": 4
+          }
+        ]
+      },
+      {
+        "id": "void-edge-sarkareth",
+        "eraLabel": "Chapter 6 · Edge of the Oblivion",
+        "title": "Scalecommander Sarkareth & the Void’s Emptiness",
+        "placeName": "Aberrus, the Shadowed Crucible",
+        "placeId": "aberrus-the-shadowed-crucible",
+        "route": "#retail/aberrus-the-shadowed-crucible",
+        "floor": 4,
+        "bossFocus": [
+          "Scalecommander Sarkareth"
+        ],
+        "audio": "/src/audio-tours/raid-aberrus-the-shadowed-crucible-void-edge-sarkareth.mp3",
+        "narration": "Atop a shattered ledge overlooking swirling cosmic void stands Scalecommander Sarkareth, desperate to seize the forbidden power he believes will secure the dracthyr’s future. Drinking deeply from the Void’s glittering emptiness, Sarkareth unleashes scorching disintegrate beams, plunging heroes into an ethereal shadow realm where they race to gather glittering cosmic fragments before black holes tear the platform apart. Dying in quiet clarity as the corruption fades, Sarkareth sees at last that his people’s destiny belongs not to Neltharion’s shadow, but to the free skies of the Dragon Isles.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Scalecommander Sarkareth",
+            "floor": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "raid-nerub-ar-palace",
     "category": "raid-chronicle",
     "raidId": "nerub-ar-palace",
@@ -6733,6 +8418,173 @@ export const raidAudioTours = [
     ]
   },
   {
+    "id": "raid-liberation-of-undermine",
+    "category": "raid-chronicle",
+    "raidId": "liberation-of-undermine",
+    "expansion": "the-war-within",
+    "title": "Liberation of Undermine: Fall of the Chrome King",
+    "voiceKey": "adam",
+    "theme": "/src/audio-tours/themes/khaz-algar-worldsoul.mp3",
+    "regionLabel": "Khaz Algar · Undermine",
+    "durationLabel": "~5 min · 6 chapters",
+    "summary": "Lead a raucous goblin uprising through the neon streets of Undermine and straight into the gilded Gallagio casino to overthrow Chrome King Gallywix and secure the Dark Heart.",
+    "stops": [
+      {
+        "id": "undermine-goblin-uprising",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Rebellion in the Neon Metropolis",
+        "placeName": "Undermine",
+        "placeId": "undermine",
+        "route": "#retail/khaz-algar/undermine",
+        "audio": "/src/audio-tours/raid-liberation-of-undermine-undermine-goblin-uprising.mp3",
+        "narration": "Liberation of Undermine: Fall of the Chrome King, an audio tour by WoWCosmos. Deep beneath the crust of Azeroth sparkles Undermine, the chaotic subterranean capital of the goblin trade cartels. Striking a secret bargain with Xal’atath to repair the fractured Dark Heart, former Trade Prince Jastor Gallywix seized total control of the city behind his Darkfuse enforcers and fortified himself inside the towering Gallagio casino. Uniting Gazlowe, Monte Gazlowe’s Bilgewater rebels, and the cartel underdogs, heroes sparked an explosive street rebellion to topple the Chrome King."
+      },
+      {
+        "id": "streets-vexie-cauldron",
+        "eraLabel": "Chapter 2 · The Raucous Streets",
+        "title": "Vexie’s Geargrinders & the Cauldron of Carnage",
+        "placeName": "Liberation of Undermine",
+        "placeId": "liberation-of-undermine",
+        "route": "#retail/liberation-of-undermine",
+        "floor": 1,
+        "bossFocus": [
+          "Vexie and the Geargrinders",
+          "Cauldron of Carnage"
+        ],
+        "audio": "/src/audio-tours/raid-liberation-of-undermine-streets-vexie-cauldron.mp3",
+        "narration": "The march on the Gallagio begins right in the roaring asphalt lanes of Undermine. Blocking the main avenue revs Vexie and the Geargrinders, a manic biker queen piloting a heavily armored turbo-tank whose protective plating only cracks when heroes hijack burning goblin choppers and ram them straight into her chassis. Nearby inside the demolition arena erupts the Cauldron of Carnage, where twin mechanical titans, Flarendo the Furious and Torq the Tempest, trade blazing rockets and crackling voltaic shocks across a roaring stadium crowd before collapsing in sparks.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Vexie and the Geargrinders",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "Cauldron of Carnage",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "plaza-rik-reverb-stix",
+        "eraLabel": "Chapter 3 · Sound & Scrap",
+        "title": "Rik Reverb & Stix Bunkjunker",
+        "placeName": "Liberation of Undermine",
+        "placeId": "liberation-of-undermine",
+        "route": "#retail/liberation-of-undermine",
+        "floor": 1,
+        "bossFocus": [
+          "Rik Reverb",
+          "Stix Bunkjunker"
+        ],
+        "audio": "/src/audio-tours/raid-liberation-of-undermine-plaza-rik-reverb-stix.mp3",
+        "narration": "Every block closer to Gallywix’s palace grows louder and more chaotic. Spinning deafening propaganda beats atop a hovering party platform blasts Rik Reverb, dropping echoing amplifier speakers across the street that heroes must drain steadily before his booming soundwaves rattle the neighborhood apart. Down in the steaming trash heaps rules Stix Bunkjunker, a giant mech-mounted garbage tycoon who hurls flaming trash piles across the junkyard, forcing designated raiders to roll giant snowballing spheres of scrap straight into his explosive bombshells to clear the way.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Rik Reverb",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "Stix Bunkjunker",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "gallagio-lockenstock-bandit",
+        "eraLabel": "Chapter 4 · Inside the Gallagio",
+        "title": "Sprocketmonger Lockenstock & The One-Armed Bandit",
+        "placeName": "Liberation of Undermine",
+        "placeId": "liberation-of-undermine",
+        "route": "#retail/liberation-of-undermine",
+        "floor": 1,
+        "bossFocus": [
+          "Sprocketmonger Lockenstock",
+          "The One-Armed Bandit"
+        ],
+        "audio": "/src/audio-tours/raid-liberation-of-undermine-gallagio-lockenstock-bandit.mp3",
+        "narration": "Breaching the velvet doors of Gallywix’s lavish casino reveals deadly gadgets disguised as glittering entertainment. Inside the research wing cackles Sprocketmonger Lockenstock, sending sweeping conveyor belts of drills, laser turrets, and giant foot-blasters across an electrified workshop floor. Up on the glittering gaming floor of the Lucky Heart towers The One-Armed Bandit, a gargantuan living slot machine whose spinning reels trigger fiery coins, electric shocks, and golden jackpots depending on which glowing tokens heroes feed into its slot before pulling the final lever.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Sprocketmonger Lockenstock",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "The One-Armed Bandit",
+            "floor": 4
+          }
+        ]
+      },
+      {
+        "id": "tower-spades-mugzee",
+        "eraLabel": "Chapter 5 · Tower of Spades",
+        "title": "Mug’Zee, Heads of Security",
+        "placeName": "Liberation of Undermine",
+        "placeId": "liberation-of-undermine",
+        "route": "#retail/liberation-of-undermine",
+        "floor": 5,
+        "bossFocus": [
+          "Mug'Zee, Heads of Security"
+        ],
+        "audio": "/src/audio-tours/raid-liberation-of-undermine-tower-spades-mugzee.mp3",
+        "narration": "Guarding the penthouse doors atop the Tower of Spades looms Gallywix’s most feared bouncer: a hulking two-headed ogre clad in pinstripe chrome. Mug’Zee, Heads of Security switches personalities depending on which side of the room he occupies, with Mug locking raiders inside rocky earth prisons and hurling frost boots while Zee rains crawling mines, rocket salvos, and blazing goblin goons across the carpet. Outsmarting both feuding heads clears the golden elevator straight into Gallywix’s private vault.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 5
+          },
+          {
+            "sentence": 1,
+            "boss": "Mug'Zee, Heads of Security",
+            "floor": 5
+          }
+        ]
+      },
+      {
+        "id": "penthouse-chrome-king-gallywix",
+        "eraLabel": "Chapter 6 · The Chrome King’s Vault",
+        "title": "Chrome King Gallywix & the Black Blood Engine",
+        "placeName": "Liberation of Undermine",
+        "placeId": "liberation-of-undermine",
+        "route": "#retail/liberation-of-undermine",
+        "floor": 5,
+        "bossFocus": [
+          "Chrome King Gallywix"
+        ],
+        "audio": "/src/audio-tours/raid-liberation-of-undermine-penthouse-chrome-king-gallywix.mp3",
+        "narration": "In a shimmering penthouse powered by bubbling Black Blood tanks struts Chrome King Gallywix inside his towering, gold-plated super-mech. Blasting gatling cannons, rolling explosive canisters across the floor, and sweeping the circular arena in sizzling laser cones fueled by Old God energy, Gallywix boasts that money conquers even cosmic fate. Yet when heroes overload his Giga Coils and smash his prized walker into smoking wreckage, the crushing suit pins the greedy tyrant flat, freeing Undermine’s cartels while the Ethereals slip away with the repaired Dark Heart toward K’aresh.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Chrome King Gallywix",
+            "floor": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "raid-the-voidspire",
     "category": "raid-chronicle",
     "raidId": "the-voidspire",
@@ -7005,6 +8857,447 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": null,
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-the-dreamrift",
+    "category": "raid-chronicle",
+    "raidId": "the-dreamrift",
+    "expansion": "midnight",
+    "title": "The Dreamrift: The Undreamt God",
+    "voiceKey": "elariel",
+    "theme": "/src/audio-tours/themes/raid-amirdrassil.mp3",
+    "regionLabel": "Harandar · Rift of Aln",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Step into the forgotten depths beneath Harandar where Aln’hara’s dreams once took shape, confronting the ravenous nightmare entity Chimaerus the Undreamt God.",
+    "stops": [
+      {
+        "id": "harandar-cradle-absence",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Where Aln’hara’s Dreams Fractured",
+        "placeName": "Harandar",
+        "placeId": "harandar",
+        "route": "#retail/harandar",
+        "audio": "/src/audio-tours/raid-the-dreamrift-harandar-cradle-absence.mp3",
+        "narration": "The Dreamrift: The Undreamt God, an audio tour by WoWCosmos. Deep beneath the luminous fungal roots of Harandar opens the Dreamrift, a primordial seam inside the Rift of Aln where the goddess Aln’hara’s earliest dreams once took living form. When Aln’hara was torn from her Cradle, only grief and raw chaos remained to fill the hollow void. Over countless ages, half-formed manifestations devoured one another in the dark until even the bravest haranir scouts barred the passage against what had grown in the abyss."
+      },
+      {
+        "id": "dreamrift-threshold-chimaerus",
+        "eraLabel": "Chapter 2 · The Ravenous Chasm",
+        "title": "Chimaerus Awakens in the Rift",
+        "placeName": "The Dreamrift",
+        "placeId": "the-dreamrift",
+        "route": "#retail/the-dreamrift",
+        "floor": 1,
+        "bossFocus": [
+          "Chimaerus the Undreamt God"
+        ],
+        "audio": "/src/audio-tours/raid-the-dreamrift-dreamrift-threshold-chimaerus.mp3",
+        "narration": "Crossing onto the floating stone remnants reveals a shimmering horizon where serene dreamlight bleeds violently into jagged nightmare. Rising from the fractured mists looms Chimaerus the Undreamt God, a shifting monstrosity forged from every discarded agony and unformed terror that ever drifted through the Rift. Surrounded by swarming shades and haunting essences that feed its endless hunger, Chimaerus batters champions with echoing waves of despair that test both mind and steel.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Chimaerus the Undreamt God",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "dreamrift-heart-undreamt-fall",
+        "eraLabel": "Chapter 3 · Quiet in the Cradle",
+        "title": "Unmaking the Undreamt God",
+        "placeName": "The Dreamrift",
+        "placeId": "the-dreamrift",
+        "route": "#retail/the-dreamrift",
+        "floor": 1,
+        "bossFocus": [
+          "Chimaerus the Undreamt God"
+        ],
+        "audio": "/src/audio-tours/raid-the-dreamrift-dreamrift-heart-undreamt-fall.mp3",
+        "narration": "As Chimaerus swells with colossal horrors torn straight from the rift’s edges, mortal champions anchor themselves against its storm of rage and sever the feeding shades one by one. With a final discordant wail that ripples across the subterranean roots of Harandar, the Undreamt God dissolves back into quiet mist. Though Aln’hara’s Cradle remains scarred by her long absence, the Dreamrift breathes peacefully once more beneath the watchful eyes of the haranir.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Chimaerus the Undreamt God",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-sporefall",
+    "category": "raid-chronicle",
+    "raidId": "sporefall",
+    "expansion": "midnight",
+    "title": "Sporefall: Giant of the Fungal Canopy",
+    "voiceKey": "arkadius",
+    "theme": "/src/audio-tours/themes/khaz-algar-worldsoul.mp3",
+    "regionLabel": "Harandar · Fungal Valleys",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Venture beneath the towering bioluminescent mushrooms of Harandar’s Sporefall valley to halt the fungarian sporecallers and topple their overgrown champion Rotmire.",
+    "stops": [
+      {
+        "id": "harandar-fungal-valleys",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Sporecallers of the Grudge Pit",
+        "placeName": "Harandar",
+        "placeId": "harandar",
+        "route": "#retail/harandar",
+        "audio": "/src/audio-tours/raid-sporefall-harandar-fungal-valleys.mp3",
+        "narration": "Sporefall: Giant of the Fungal Canopy, an audio tour by WoWCosmos. Hidden deep within the misty fungal valleys of Harandar lies Sporefall, a sunken glade shaded by colossal glowing mushroom caps dripping with golden spores. Here, ambitious fungarian sporecallers have been secretly cultivating a living siege weapon for the Grudge Pit, pumping dark subterranean nutrients into a single fungal colossus until it towered far beyond nature’s limits. Descending into the spore-choked valley means pruning this threat before its toxic blooms overrun the cavern."
+      },
+      {
+        "id": "spore-glade-rotmire-awakening",
+        "eraLabel": "Chapter 2 · The Overgrown Basin",
+        "title": "Rotmire & the Living Spores",
+        "placeName": "Sporefall",
+        "placeId": "sporefall",
+        "route": "#retail/sporefall",
+        "floor": 1,
+        "bossFocus": [
+          "Rotmire"
+        ],
+        "audio": "/src/audio-tours/raid-sporefall-spore-glade-rotmire-awakening.mp3",
+        "narration": "Through swirling clouds of luminescent pollen lurches the sporecallers’ prized creation. Rotmire is a hulking mountain of knotted roots, glowing caps, and sheer brute strength whose heavy footfalls rupture the mossy floor in shockwaves of decay. Every spore cloud Rotmire shakes loose catalyzes nearby fungi into frantic growth, sprouting snapping shroomlings and volatile sporecaps across the clearing to swarm anyone caught out of position.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Rotmire",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "canopy-collapse-rotmire-fall",
+        "eraLabel": "Chapter 3 · Clearing the Canopy",
+        "title": "Toppling the Fungal Colossus",
+        "placeName": "Sporefall",
+        "placeId": "sporefall",
+        "route": "#retail/sporefall",
+        "floor": 1,
+        "bossFocus": [
+          "Rotmire"
+        ],
+        "audio": "/src/audio-tours/raid-sporefall-canopy-collapse-rotmire-fall.mp3",
+        "narration": "Cutting rapidly through the sprouting funglings while steering clear of erupting spore rings, Azeroth’s warbands turn the valley’s own rhythm against the colossus. Stripped of its nourishing blooms, Rotmire’s monstrous frame cracks apart and crashes thunderously into the glowing moss, scattering harmless golden dust across the cavern stream. With the sporecallers’ champion felled, the Grudge Pit is denied its fiercest titan and Harandar’s valleys breathe clean once again.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Rotmire",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-the-tidebound-grotto",
+    "category": "raid-chronicle",
+    "raidId": "the-tidebound-grotto",
+    "expansion": "midnight",
+    "title": "The Tidebound Grotto: Lair of the Wavecaller",
+    "voiceKey": "elariel",
+    "theme": "/src/audio-tours/themes/raid-the-eternal-palace.mp3",
+    "regionLabel": "Quel’Thalas · Eversong Coast",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Uncover the submerged coastal cavern hidden beneath Atal’Utek’s shifting waves, braving murloc raiders and rising tides to defeat the naga sorceress Nymrissa Wavecaller.",
+    "stops": [
+      {
+        "id": "eversong-coastal-tides",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "Hidden Beneath Shifting Waves",
+        "placeName": "Eversong Woods",
+        "placeId": "eversong-woods",
+        "route": "#retail/quelthalas/eversong-woods",
+        "audio": "/src/audio-tours/raid-the-tidebound-grotto-eversong-coastal-tides.mp3",
+        "narration": "The Tidebound Grotto: Lair of the Wavecaller, an audio tour by WoWCosmos. Along the mist-veiled northern shore of Quel’Thalas, beneath the crashing surf near Atal’Utek, lies a hidden sea cave revealed only when the shifting tides retreat. Within these coral-encrusted chambers rules Nymrissa Wavecaller, a cunning naga sea-witch who bends ocean currents to cloak her domain from elven scouts while plotting to drown anyone bold enough to slip beneath the waves. Timing the ebbing tide opens the dripping threshold into her luminous aquatic sanctuary."
+      },
+      {
+        "id": "submerged-cavern-nymrissa",
+        "eraLabel": "Chapter 2 · The Rising Surf",
+        "title": "Nymrissa Wavecaller & the Bubblefin Host",
+        "placeName": "The Tidebound Grotto",
+        "placeId": "the-tidebound-grotto",
+        "route": "#retail/the-tidebound-grotto",
+        "floor": 1,
+        "bossFocus": [
+          "Nymrissa Wavecaller"
+        ],
+        "audio": "/src/audio-tours/raid-the-tidebound-grotto-submerged-cavern-nymrissa.mp3",
+        "narration": "Sunlight filters through turquoise swells overhead as Nymrissa Wavecaller rises gracefully above the central tidepool, weaving walls of surging brine and crackling sea-frost across the slick stone floor. Answering their mistress’s echoing call, packs of Bubblefin shorerunners, frostscales, and berserkers scramble out of flooded side tunnels to overwhelm invading defenders. Holding firm against both crashing currents and swarming murlocs forces the proud sorceress to unleash the full fury of the sea.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Nymrissa Wavecaller",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "ebbing-waters-nymrissa-fall",
+        "eraLabel": "Chapter 3 · Calming the Grotto",
+        "title": "Breaking the Wavecaller’s Tide",
+        "placeName": "The Tidebound Grotto",
+        "placeId": "the-tidebound-grotto",
+        "route": "#retail/the-tidebound-grotto",
+        "floor": 1,
+        "bossFocus": [
+          "Nymrissa Wavecaller"
+        ],
+        "audio": "/src/audio-tours/raid-the-tidebound-grotto-ebbing-waters-nymrissa-fall.mp3",
+        "narration": "As Nymrissa’s swirling vortex climbs toward the cavern roof in a desperate bid to flood the entire grotto, heroes shatter her tidal totems and strike through her watery wards. With a final echoing hiss, the Wavecaller sinks beneath the calming surf, her control over the coastal currents broken at last. As the waters recede along Eversong’s rocky strand, Quel’Thalas’s shores stand free of another lurking shadow from the deep.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Nymrissa Wavecaller",
+            "floor": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-the-venomous-abyss",
+    "category": "raid-chronicle",
+    "raidId": "the-venomous-abyss",
+    "expansion": "midnight",
+    "title": "The Venomous Abyss: Vaults of Atal’Utek",
+    "voiceKey": "george",
+    "theme": "/src/audio-tours/themes/raid-throne-of-thunder.mp3",
+    "regionLabel": "Quel’Thalas · Zul’Aman",
+    "durationLabel": "~5 min · 6 chapters",
+    "summary": "Answer Zul’jarra’s urgent plea beneath Zul’Aman to descend into the ancient Vaults of Atal’Utek, confronting Nek’zali, Vashnik, Zul’jan’s Coiled Altar, and the awakened serpent horror Ula’tek.",
+    "stops": [
+      {
+        "id": "zulaman-atalutek-plea",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The Great Shame of the Amani",
+        "placeName": "Zul’Aman",
+        "placeId": "zulaman",
+        "route": "#retail/quelthalas/zulaman",
+        "audio": "/src/audio-tours/raid-the-venomous-abyss-zulaman-atalutek-plea.mp3",
+        "narration": "The Venomous Abyss: Vaults of Atal’Utek, an audio tour by WoWCosmos. Deep beneath the ancient forest-troll lands of Zul’Aman lies Atal’Utek, a vast sealed prison built to hide the Amani empire’s darkest secret: Ula’tek, a living serpent weapon so venomous it proved as lethal to its creators as to their foes. Guided by the lingering whispers of Hex Lord Malacrass, the ambitious warrior Zul’jan broke the vault’s seals to awaken its forgotten broods. Racing to stop her brother before the monster escapes, Zul’jarra calls Azeroth’s champions down into the Venomous Abyss."
+      },
+      {
+        "id": "soulcoil-well-nekzali-sentinels",
+        "eraLabel": "Chapter 2 · The Soulcoil Well",
+        "title": "Nek’zali the Soulcoiler & the Entombed Sentinels",
+        "placeName": "The Venomous Abyss",
+        "placeId": "the-venomous-abyss",
+        "route": "#retail/the-venomous-abyss",
+        "floor": 1,
+        "bossFocus": [
+          "Nek'zali the Soulcoiler",
+          "Entombed Sentinels"
+        ],
+        "audio": "/src/audio-tours/raid-the-venomous-abyss-soulcoil-well-nekzali-sentinels.mp3",
+        "narration": "Descending into the dripping emerald stonework of the Soulcoil Well awakens ancient zealots buried alive for their heresy. Leading them rises Nek’zali the Soulcoiler, the banished shadow hunter who originally summoned Ula’tek, now restored by the serpent’s rising venom to rally restless Amani cultists from their mossy sarcophagi. Further inside the Vile Crypt stand the Entombed Sentinels, twin ancient golems dubbed the Blood and Breath of Ula’tek, whose stone frames weep glowing poison meant to dissolve anyone approaching the deeper sanctums.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Nek'zali the Soulcoiler",
+            "floor": 1
+          },
+          {
+            "sentence": 2,
+            "boss": "Entombed Sentinels",
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "vile-crypt-explorers-vashnik",
+        "eraLabel": "Chapter 3 · Chamber of Virulence",
+        "title": "The Lost Explorers & Vashnik the Malignant",
+        "placeName": "The Venomous Abyss",
+        "placeId": "the-venomous-abyss",
+        "route": "#retail/the-venomous-abyss",
+        "floor": 4,
+        "bossFocus": [
+          "The Lost Explorers",
+          "Vashnik the Malignant"
+        ],
+        "audio": "/src/audio-tours/raid-the-venomous-abyss-vile-crypt-explorers-vashnik.mp3",
+        "narration": "Even within the suffocating Crypt of the Soulcoilers, unexpected travelers find themselves caught in ancient curses. Near a towering sarcophagus battle The Lost Explorers, a hapless band of tortollan scholars, Mor’zahi, Scrollsage Epu, First Mate Nema, and Trader Gebbo, desperately hunting relics to fend off vengeful possessing spirits. Deeper in the noxious Chamber of Virulence slithers Vashnik the Malignant, distilling Ula’tek’s toxins into clotting, burning, and shrouded venoms that coat the chamber floor until raiders shatter its poisonous cauldrons.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 4
+          },
+          {
+            "sentence": 1,
+            "boss": "The Lost Explorers",
+            "floor": 4
+          },
+          {
+            "sentence": 2,
+            "boss": "Vashnik the Malignant",
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "pit-of-fangs-sszorak-twin-fangs",
+        "eraLabel": "Chapter 4 · Pit of Fangs",
+        "title": "Sszorak & The Twin Fangs",
+        "placeName": "The Venomous Abyss",
+        "placeId": "the-venomous-abyss",
+        "route": "#retail/the-venomous-abyss",
+        "floor": 4,
+        "bossFocus": [
+          "Sszorak",
+          "The Twin Fangs"
+        ],
+        "audio": "/src/audio-tours/raid-the-venomous-abyss-pit-of-fangs-sszorak-twin-fangs.mp3",
+        "narration": "Howling subterranean drafts tear through the deeper stone tunnels where Ula’tek’s deadliest brood hunts. Sweeping out of the gloom strikes Sszorak, a monstrous creature warped beyond recognition by virulent venom, riding the howling vault winds to shred every living intruder. Down in the roiling acid sea of the Pit of Fangs coil The Twin Fangs, Vexhul and Ithraz, firstborn of Ula’tek’s cursed bloodline, snapping with synchronized venomous jaws and barbed bulwarks until champions strike down both guardians guarding the final altar.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 4
+          },
+          {
+            "sentence": 1,
+            "boss": "Sszorak",
+            "floor": 4
+          },
+          {
+            "sentence": 2,
+            "boss": "The Twin Fangs",
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "coiled-altar-zuljan-malacrass",
+        "eraLabel": "Chapter 5 · The Coiled Altar",
+        "title": "Zul’jan & the Whisper of Malacrass",
+        "placeName": "The Venomous Abyss",
+        "placeId": "the-venomous-abyss",
+        "route": "#retail/the-venomous-abyss",
+        "floor": 4,
+        "bossFocus": [
+          "The Coiled Altar"
+        ],
+        "audio": "/src/audio-tours/raid-the-venomous-abyss-coiled-altar-zuljan-malacrass.mp3",
+        "narration": "Before the innermost seal rises the smoke-wreathed dais of The Coiled Altar, where the tragedy of the Amani siblings reaches its breaking point. Still gripped by the vengeful spirit of Hex Lord Malacrass, Zul’jan channels manifestations of dread and spiteful soulcoilers to complete the dark ritual of vengeance against his own people. Even as heroes break Malacrass’s ghostly hold and bring Zul’jan’s desperate stand to an end, the final stone lock cracks wide open, waking the ancient serpent weapon coiled directly beneath the altar.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "The Coiled Altar",
+            "floor": 4
+          }
+        ]
+      },
+      {
+        "id": "vault-heart-ulatek",
+        "eraLabel": "Chapter 6 · Crypt of the Soulcoilers",
+        "title": "Ula’tek, the Awakened Serpent",
+        "placeName": "The Venomous Abyss",
+        "placeId": "the-venomous-abyss",
+        "route": "#retail/the-venomous-abyss",
+        "floor": 4,
+        "bossFocus": [
+          "Ula'tek"
+        ],
+        "audio": "/src/audio-tours/raid-the-venomous-abyss-vault-heart-ulatek.mp3",
+        "narration": "Unfurling from millennia of venomous slumber towers Ula’tek, a colossal blightscale serpent whose toxic gaze and rattling gore-strikes threaten to poison all of Quel’Thalas and beyond. Calling waves of blightscale vipers and doomscale wardens across the crumbling crypt, the living weapon lashes furiously to break free toward the surface sky. Only through Zul’jarra’s courage and mortal resolve is Ula’tek finally brought crashing down, yet in silencing the serpent jailer, an even older prison far below begins to crack open.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Ula'tek",
+            "floor": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "raid-the-unbinding-of-kithix",
+    "category": "raid-chronicle",
+    "raidId": "the-unbinding-of-kithix",
+    "expansion": "midnight",
+    "title": "The Unbinding of Kith’ix: Terror Beneath Atal’Utek",
+    "voiceKey": "beatrice",
+    "theme": "/src/audio-tours/themes/raid-the-voidspire.mp3",
+    "regionLabel": "Quel’Thalas · Tomb of Ula’tek",
+    "durationLabel": "~2.5 min · 3 chapters",
+    "summary": "Plunge beneath the Vaults of Atal’Utek after Ula’tek’s defeat to confront Kith’ix, the ancient C’Thraxxi general finally breaking free from his subterranean Amani prison.",
+    "stops": [
+      {
+        "id": "zulaman-kithix-legend",
+        "eraLabel": "Chapter 1 · Before the Descent",
+        "title": "The C’Thraxxi Slain in Myth",
+        "placeName": "Zul’Aman",
+        "placeId": "zulaman",
+        "route": "#retail/quelthalas/zulaman",
+        "audio": "/src/audio-tours/raid-the-unbinding-of-kithix-zulaman-kithix-legend.mp3",
+        "narration": "The Unbinding of Kith’ix: Terror Beneath Atal’Utek, an audio tour by WoWCosmos. Sixteen thousand years before the Dark Portal, the ancient troll tribes fought a legendary war against the C’Thraxxi general Kith’ix, driving the monstrous servant of the Old Gods into the forested hills that became Zul’Aman. For ages, historians believed Kith’ix perished beneath the spears of ancient heroes. Yet deep under the Tomb of Ula’tek lay the truth: Kith’ix had only been restrained by Ula’tek’s venom, and with the serpent’s fall, his ancient chains have snapped."
+      },
+      {
+        "id": "tomb-ulatek-kithix-unleashed",
+        "eraLabel": "Chapter 2 · The Broken Restraints",
+        "title": "Kith’ix Breaks Free From the Abyss",
+        "placeName": "The Unbinding of Kith’ix",
+        "placeId": "the-unbinding-of-kithix",
+        "route": "#retail/the-unbinding-of-kithix",
+        "floor": 1,
+        "bossFocus": [
+          "Kith'ix"
+        ],
+        "audio": "/src/audio-tours/raid-the-unbinding-of-kithix-tomb-ulatek-kithix-unleashed.mp3",
+        "narration": "Stepping into the fractured obsidian basin beneath Atal’Utek reveals shattered stone seals dripping with violet shadow and lingering green venom. Pulling his towering, tentacled form upright looms Kith’ix, burning with sixteen millennia of hatred toward the Amani and every mortal civilization on Azeroth. Summoning hulking venomous horrors and voidweavers out of the cracked earth, the awakened C’Thraxxi unleashes dark psychic storms that shake the roots of Zul’Aman overhead.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": null,
+            "floor": 1
+          },
+          {
+            "sentence": 1,
+            "boss": "Kith'ix",
+            "floor": 1
+          }
+        ]
+      },
+      {
+        "id": "tomb-ulatek-kithix-end",
+        "eraLabel": "Chapter 3 · End of the Ancient Nemesis",
+        "title": "Silencing the C’Thraxxi General",
+        "placeName": "The Unbinding of Kith’ix",
+        "placeId": "the-unbinding-of-kithix",
+        "route": "#retail/the-unbinding-of-kithix",
+        "floor": 1,
+        "bossFocus": [
+          "Kith'ix"
+        ],
+        "audio": "/src/audio-tours/raid-the-unbinding-of-kithix-tomb-ulatek-kithix-end.mp3",
+        "narration": "Refusing to let the Black Empire’s oldest warlord climb back into the sunlit woods of Quel’Thalas, Azeroth’s heroes stand unbroken amid collapsing void rifts and crushing claws. Cutting through Kith’ix’s voidweaver wards and shattering his ancient armor, champions finally finish the battle the troll tribes began sixteen thousand years ago. As Kith’ix crumbles permanently into silent ash, the deepest secret beneath Zul’Aman is laid to rest at last.",
+        "bossCues": [
+          {
+            "sentence": 0,
+            "boss": "Kith'ix",
             "floor": 1
           }
         ]

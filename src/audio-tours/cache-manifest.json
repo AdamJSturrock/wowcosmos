@@ -15038,5 +15038,2497 @@
         ]
       ]
     }
+  },
+  "raid-ruins-of-ahnqiraj-silithus-scarab-wall-breach.mp3": {
+    "hash": "8ce3006ea39ba8d0b81e194a2543e53891c1b437cc6062dcee67696feb060faa",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 656,
+    "bytes": 350710,
+    "timings": {
+      "duration": 43.84,
+      "ranges": [
+        [
+          0,
+          0.1405
+        ],
+        [
+          0.1624,
+          0.4343
+        ],
+        [
+          0.4416,
+          0.6971
+        ],
+        [
+          0.7044,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-ruins-of-ahnqiraj-outer-sands-kurinnaxx.mp3": {
+    "hash": "2a7f8989fcfecd19de5a257a79289aa66cb619b960c8374c6d5a88eaa1fdfca9",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 628,
+    "bytes": 320617,
+    "timings": {
+      "duration": 40.08,
+      "ranges": [
+        [
+          0,
+          0.1896
+        ],
+        [
+          0.1916,
+          0.4112
+        ],
+        [
+          0.4152,
+          0.6926
+        ],
+        [
+          0.7006,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-ruins-of-ahnqiraj-command-plaza-general-rajaxx.mp3": {
+    "hash": "383524c02eb700bb645567465cfec1e2e24d9dc08dd1c2b254aba6bc5e168ee7",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 660,
+    "bytes": 341097,
+    "timings": {
+      "duration": 42.64,
+      "ranges": [
+        [
+          0,
+          0.197
+        ],
+        [
+          0.2045,
+          0.5497
+        ],
+        [
+          0.5666,
+          0.833
+        ],
+        [
+          0.8405,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-ruins-of-ahnqiraj-obsidian-vault-moam.mp3": {
+    "hash": "be313061faf6d2227429c55dbae7de9c74291f1a6a26a9726b0142228833f172",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 638,
+    "bytes": 359696,
+    "timings": {
+      "duration": 44.96,
+      "ranges": [
+        [
+          0,
+          0.2117
+        ],
+        [
+          0.2189,
+          0.4662
+        ],
+        [
+          0.4769,
+          0.7633
+        ],
+        [
+          0.7669,
+          0.8861
+        ],
+        [
+          0.8879,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-ruins-of-ahnqiraj-hatchery-hive-buru-ayamiss.mp3": {
+    "hash": "f55b40cdc2680bea465df018ae7137280dbb2747eb805e5fa937b18000996a67",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 640,
+    "bytes": 346113,
+    "timings": {
+      "duration": 43.28,
+      "ranges": [
+        [
+          0,
+          0.1534
+        ],
+        [
+          0.1608,
+          0.5416
+        ],
+        [
+          0.5434,
+          0.817
+        ],
+        [
+          0.8373,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-ruins-of-ahnqiraj-terrace-of-ossirian.mp3": {
+    "hash": "c0db6265553ee0b86f83f56d3f536ce9a81337705bf31bc2e136715f13ce7e2c",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 667,
+    "bytes": 365966,
+    "timings": {
+      "duration": 45.76,
+      "ranges": [
+        [
+          0,
+          0.1617
+        ],
+        [
+          0.1696,
+          0.5184
+        ],
+        [
+          0.528,
+          0.8531
+        ],
+        [
+          0.8549,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-gruuls-lair-blades-edge-dragon-spines.mp3": {
+    "hash": "e0bf7518efe63d8f32229fd43be1eeb629994d0144fc5c96b27c68c39e2eeb93",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 581,
+    "bytes": 350710,
+    "timings": {
+      "duration": 43.84,
+      "ranges": [
+        [
+          0,
+          0.1505
+        ],
+        [
+          0.1624,
+          0.3869
+        ],
+        [
+          0.3942,
+          0.6423
+        ],
+        [
+          0.6533,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-gruuls-lair-ogre-council-high-king-maulgar.mp3": {
+    "hash": "b3a885f237f9000f287aa8b5b2bb6a17ce89a003d0037dd3cda7de643e4ff102",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 608,
+    "bytes": 356980,
+    "timings": {
+      "duration": 44.64,
+      "ranges": [
+        [
+          0,
+          0.1667
+        ],
+        [
+          0.1738,
+          0.603
+        ],
+        [
+          0.6093,
+          0.8737
+        ],
+        [
+          0.8799,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-gruuls-lair-inner-cavern-gruul-dragonkiller.mp3": {
+    "hash": "527c42c7ee2e52903cd011692edab12664aa9f559eeabe33d8ef7a3f5713959a",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 586,
+    "bytes": 342978,
+    "timings": {
+      "duration": 42.88,
+      "ranges": [
+        [
+          0,
+          0.2071
+        ],
+        [
+          0.222,
+          0.5187
+        ],
+        [
+          0.5261,
+          0.7276
+        ],
+        [
+          0.7351,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-magtheridons-lair-hellfire-citadel-blood-furnace-depths.mp3": {
+    "hash": "a656424e162913022c318f3354d540b8f828b85a077c943a3f45dc070cd8b610",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 587,
+    "bytes": 360950,
+    "timings": {
+      "duration": 45.12,
+      "ranges": [
+        [
+          0,
+          0.1693
+        ],
+        [
+          0.1809,
+          0.516
+        ],
+        [
+          0.5266,
+          0.6587
+        ],
+        [
+          0.6649,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-magtheridons-lair-prison-chamber-hellfire-channelers.mp3": {
+    "hash": "7320ed0ce4a288c1728d9a7dbc1b6f6f172b6b627c0ec9a0aa84045f9f55264f",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 567,
+    "bytes": 309123,
+    "timings": {
+      "duration": 38.56,
+      "ranges": [
+        [
+          0,
+          0.2894
+        ],
+        [
+          0.2967,
+          0.6131
+        ],
+        [
+          0.6203,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-magtheridons-lair-shattered-vault-magtheridon.mp3": {
+    "hash": "6902eda9e03a8136e879ad72190ade282a66ca7bcfdad7a8bd9c8b09acf23e2e",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 576,
+    "bytes": 323125,
+    "timings": {
+      "duration": 40.4,
+      "ranges": [
+        [
+          0,
+          0.2574
+        ],
+        [
+          0.2713,
+          0.6
+        ],
+        [
+          0.6158,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-vault-of-archavon-wintergrasp-fortress-gates.mp3": {
+    "hash": "ec8017ee69b5cecd04af2e010bda1e1b64f9f135d149238ced51bbefb2387082",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 594,
+    "bytes": 338380,
+    "timings": {
+      "duration": 42.32,
+      "ranges": [
+        [
+          0,
+          0.155
+        ],
+        [
+          0.1664,
+          0.5009
+        ],
+        [
+          0.5123,
+          0.7703
+        ],
+        [
+          0.7807,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-vault-of-archavon-stone-hall-archavon.mp3": {
+    "hash": "4cf87d1d56ef57f1a82561912bcf6f64a35171ce931aed01253f76c4dc10f572",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 567,
+    "bytes": 286554,
+    "timings": {
+      "duration": 35.84,
+      "ranges": [
+        [
+          0,
+          0.1462
+        ],
+        [
+          0.154,
+          0.4955
+        ],
+        [
+          0.5045,
+          0.846
+        ],
+        [
+          0.8482,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-vault-of-archavon-storm-wing-emalon.mp3": {
+    "hash": "9dfdbaece9a80c4de7713483a6ae97cfb08b5e7b609672ae587967ff01ff70b4",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 601,
+    "bytes": 318736,
+    "timings": {
+      "duration": 39.84,
+      "ranges": [
+        [
+          0,
+          0.1225
+        ],
+        [
+          0.1305,
+          0.5562
+        ],
+        [
+          0.5612,
+          0.8936
+        ],
+        [
+          0.8956,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-vault-of-archavon-flame-wing-koralon.mp3": {
+    "hash": "18e19823774d383d91c4f269f17f670b3220ff4d3ce443ad49a19dca0631e671",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 528,
+    "bytes": 284046,
+    "timings": {
+      "duration": 35.52,
+      "ranges": [
+        [
+          0,
+          0.2252
+        ],
+        [
+          0.2275,
+          0.6149
+        ],
+        [
+          0.6182,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-vault-of-archavon-frost-wing-toravon.mp3": {
+    "hash": "39126180c1d3b7f0facb97a149337f9188ef30bbe486c97246a58dff001c34ac",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 567,
+    "bytes": 300137,
+    "timings": {
+      "duration": 37.52,
+      "ranges": [
+        [
+          0,
+          0.1578
+        ],
+        [
+          0.1727,
+          0.3881
+        ],
+        [
+          0.3966,
+          0.8603
+        ],
+        [
+          0.8699,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-obsidian-sanctum-dragonblight-wyrmrest-chamber.mp3": {
+    "hash": "db441e41aba8d0b80f2e752b8e772ce2ece8d2834a9808140778c41b1dd4b5ae",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 555,
+    "bytes": 332738,
+    "timings": {
+      "duration": 41.6,
+      "ranges": [
+        [
+          0,
+          0.1519
+        ],
+        [
+          0.175,
+          0.4788
+        ],
+        [
+          0.4885,
+          0.7221
+        ],
+        [
+          0.7327,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-obsidian-sanctum-lava-isles-twilight-drakes.mp3": {
+    "hash": "ca9de956a20219b4077ee305afe875ded697936ce0d3345625382f21a269cefd",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 545,
+    "bytes": 312885,
+    "timings": {
+      "duration": 39.12,
+      "ranges": [
+        [
+          0,
+          0.5337
+        ],
+        [
+          0.5501,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-obsidian-sanctum-central-island-sartharion.mp3": {
+    "hash": "4976bd8e45a1769478871611c6a0d0b65e5bd3bddb9acbea6d753d6c7b662bc1",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 576,
+    "bytes": 318736,
+    "timings": {
+      "duration": 39.84,
+      "ranges": [
+        [
+          0,
+          0.3052
+        ],
+        [
+          0.3233,
+          0.6968
+        ],
+        [
+          0.7048,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-eye-of-eternity-borean-tundra-nexus-war.mp3": {
+    "hash": "c4fbac1fe3be13208c3ad225bf25a46169f88802df76b203c6eda16cb3bf9500",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 611,
+    "bytes": 354472,
+    "timings": {
+      "duration": 44.32,
+      "ranges": [
+        [
+          0,
+          0.1625
+        ],
+        [
+          0.1733,
+          0.4495
+        ],
+        [
+          0.4567,
+          0.7527
+        ],
+        [
+          0.7581,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-eye-of-eternity-arcane-platform-malygos-vortex.mp3": {
+    "hash": "0fa7d1dfefa38d7de2f5a0a80b774e9a62bf49f17eb943cd971f90d29d6e943b",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 607,
+    "bytes": 325006,
+    "timings": {
+      "duration": 40.64,
+      "ranges": [
+        [
+          0,
+          0.2382
+        ],
+        [
+          0.2539,
+          0.6004
+        ],
+        [
+          0.6122,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-eye-of-eternity-twisting-nether-malygos-fall.mp3": {
+    "hash": "56e7fad04a2c911650fa85763e9907118b98dc290da06cb52c7ea4f9aecaea8f",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 592,
+    "bytes": 323125,
+    "timings": {
+      "duration": 40.4,
+      "ranges": [
+        [
+          0,
+          0.3208
+        ],
+        [
+          0.3287,
+          0.6713
+        ],
+        [
+          0.6832,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-onyxias-lair-dustwallow-wyrmbog-conspiracy.mp3": {
+    "hash": "ebedbb011ab469ff03728f2707232418f01f88fe693ae2ae58d069915c2a219b",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 612,
+    "bytes": 336500,
+    "timings": {
+      "duration": 42.08,
+      "ranges": [
+        [
+          0,
+          0.1559
+        ],
+        [
+          0.1673,
+          0.5485
+        ],
+        [
+          0.557,
+          0.8631
+        ],
+        [
+          0.865,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-onyxias-lair-brood-cavern-onyxia-ground.mp3": {
+    "hash": "968142e1a94b9e8106ed47ea4b4c677e209245b681f6b3ae408ed34893a77248",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 567,
+    "bytes": 290524,
+    "timings": {
+      "duration": 36.32,
+      "ranges": [
+        [
+          0,
+          0.2379
+        ],
+        [
+          0.2401,
+          0.5969
+        ],
+        [
+          0.5991,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-onyxias-lair-deep-breath-onyxia-fall.mp3": {
+    "hash": "c5f1e1c86b04de3a914afb328da791e81fb5dec5367260ba41bb6b3a14cba732",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 583,
+    "bytes": 312885,
+    "timings": {
+      "duration": 39.12,
+      "ranges": [
+        [
+          0,
+          0.2781
+        ],
+        [
+          0.2802,
+          0.5399
+        ],
+        [
+          0.5419,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-ruby-sanctum-dragonblight-ruby-ambush.mp3": {
+    "hash": "a79c516c0c4e0bf585cd2209e5e07e58420c45c2edc6d0308b25e7d12afc408f",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 568,
+    "bytes": 332738,
+    "timings": {
+      "duration": 41.6,
+      "ranges": [
+        [
+          0,
+          0.1558
+        ],
+        [
+          0.1788,
+          0.3942
+        ],
+        [
+          0.4154,
+          0.5885
+        ],
+        [
+          0.6115,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-ruby-sanctum-crimson-grove-generals-halion.mp3": {
+    "hash": "c3994932f2bd442ddfa1d9f97588ba87b13e6dbe7869f934c146cf4189f983b9",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 569,
+    "bytes": 323125,
+    "timings": {
+      "duration": 40.4,
+      "ranges": [
+        [
+          0,
+          0.3762
+        ],
+        [
+          0.3921,
+          0.6614
+        ],
+        [
+          0.6693,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-ruby-sanctum-twilight-realm-halion-balance.mp3": {
+    "hash": "dca07a36bd5819754a856d91e05f79168fae70268e408ff2709e74c5f49abcd0",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 588,
+    "bytes": 312885,
+    "timings": {
+      "duration": 39.12,
+      "ranges": [
+        [
+          0,
+          0.3763
+        ],
+        [
+          0.3988,
+          0.7454
+        ],
+        [
+          0.7587,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-baradin-hold-tol-barad-island-prison.mp3": {
+    "hash": "db6c480947ccf7b560df054c14a5d494de4361c2b00440fdd82c9a4f6620623b",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 571,
+    "bytes": 339216,
+    "timings": {
+      "duration": 42.4,
+      "ranges": [
+        [
+          0,
+          0.1594
+        ],
+        [
+          0.1717,
+          0.5198
+        ],
+        [
+          0.5302,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-baradin-hold-west-wing-argaloth.mp3": {
+    "hash": "5d887fadfdd763aefd88e2183b0da1347d3a403b97373b287bad81f249aff597",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 539,
+    "bytes": 302018,
+    "timings": {
+      "duration": 37.76,
+      "ranges": [
+        [
+          0,
+          0.2299
+        ],
+        [
+          0.2373,
+          0.6239
+        ],
+        [
+          0.6314,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-baradin-hold-south-wing-occuthar.mp3": {
+    "hash": "fb4e7d5848c12c382d6d83e937d84a61b74077d0376ee471d9f9e794686c674a",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 572,
+    "bytes": 323752,
+    "timings": {
+      "duration": 40.48,
+      "ranges": [
+        [
+          0,
+          0.3123
+        ],
+        [
+          0.334,
+          0.6403
+        ],
+        [
+          0.6482,
+          0.8883
+        ],
+        [
+          0.8953,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-baradin-hold-east-wing-alizabal.mp3": {
+    "hash": "1e15cfbb00abf7e585655d722604f8c059de0b7e2c754fce32bb377af7b35753",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 561,
+    "bytes": 319363,
+    "timings": {
+      "duration": 39.92,
+      "ranges": [
+        [
+          0,
+          0.1764
+        ],
+        [
+          0.1924,
+          0.4198
+        ],
+        [
+          0.4289,
+          0.7976
+        ],
+        [
+          0.8096,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-throne-of-the-four-winds-uldum-skywall-rift.mp3": {
+    "hash": "ef865acef8b24a09076cda39857e0d019fdef6e385fafb4880b1cd7358b2c011",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 573,
+    "bytes": 351337,
+    "timings": {
+      "duration": 43.92,
+      "ranges": [
+        [
+          0,
+          0.1566
+        ],
+        [
+          0.1676,
+          0.4754
+        ],
+        [
+          0.4791,
+          0.7523
+        ],
+        [
+          0.7541,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-throne-of-the-four-winds-outer-palaces-conclave-of-wind.mp3": {
+    "hash": "7fc0bcd0992ac79e39ec0a6905a17541781b9c04dfa33f2963715d4c70dcc0fb",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 583,
+    "bytes": 335873,
+    "timings": {
+      "duration": 42,
+      "ranges": [
+        [
+          0,
+          0.2467
+        ],
+        [
+          0.2533,
+          0.6981
+        ],
+        [
+          0.7048,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-throne-of-the-four-winds-central-spire-alakir.mp3": {
+    "hash": "789b204f8e0323f355374b502fe77ccac46d0ef83733ca1d124951e7830ccb41",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 619,
+    "bytes": 335873,
+    "timings": {
+      "duration": 42,
+      "ranges": [
+        [
+          0,
+          0.4
+        ],
+        [
+          0.4057,
+          0.7029
+        ],
+        [
+          0.7067,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-heart-of-fear-dread-wastes-mantid-swarm.mp3": {
+    "hash": "751bfd07c401608993d877984a85a282c9d0e5c4630fe7ccd48b8dc107cce31b",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 618,
+    "bytes": 373071,
+    "timings": {
+      "duration": 46.64,
+      "ranges": [
+        [
+          0,
+          0.1252
+        ],
+        [
+          0.1441,
+          0.3276
+        ],
+        [
+          0.3482,
+          0.5129
+        ],
+        [
+          0.5317,
+          0.825
+        ],
+        [
+          0.8473,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-heart-of-fear-oratorium-zorlok-tayak.mp3": {
+    "hash": "1003016f57131488ba2b3393fe23386d8baa14d13560e6b4b3d9cb5c9e619c4c",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 594,
+    "bytes": 337127,
+    "timings": {
+      "duration": 42.16,
+      "ranges": [
+        [
+          0,
+          0.2277
+        ],
+        [
+          0.2296,
+          0.593
+        ],
+        [
+          0.6034,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-heart-of-fear-amber-bridge-garalon.mp3": {
+    "hash": "a5033b81f9047b71d6adc6f0c1e03efb41f511290a1e6c81d6100252fca8c0ce",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 549,
+    "bytes": 296794,
+    "timings": {
+      "duration": 37.12,
+      "ranges": [
+        [
+          0,
+          0.2306
+        ],
+        [
+          0.2543,
+          0.6293
+        ],
+        [
+          0.653,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-heart-of-fear-sky-balcony-meljarak.mp3": {
+    "hash": "975c6a021f727efcc7968949bb6e0ce84bc5c57341a53979892bb426d3270910",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 530,
+    "bytes": 289897,
+    "timings": {
+      "duration": 36.24,
+      "ranges": [
+        [
+          0,
+          0.2141
+        ],
+        [
+          0.223,
+          0.6137
+        ],
+        [
+          0.6225,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-heart-of-fear-amber-vault-unsok.mp3": {
+    "hash": "e910ab21b28a6def7042fb52f2042eee09482193b3eac3e4bcb3d73aed8f64b8",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 560,
+    "bytes": 309123,
+    "timings": {
+      "duration": 38.56,
+      "ranges": [
+        [
+          0,
+          0.2386
+        ],
+        [
+          0.2469,
+          0.6805
+        ],
+        [
+          0.6888,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-heart-of-fear-throne-of-fear-shekzeer.mp3": {
+    "hash": "f625c393dce7998319fc4a062f038a759e71a2409908fa8dcac297b787075ef6",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 567,
+    "bytes": 320617,
+    "timings": {
+      "duration": 40.08,
+      "ranges": [
+        [
+          0,
+          0.2226
+        ],
+        [
+          0.2315,
+          0.6148
+        ],
+        [
+          0.6248,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-terrace-of-endless-spring-veiled-stair-sacred-terrace.mp3": {
+    "hash": "db6680c2217ca6f051d604407e1bbd8ffcc0132eed3d9648ffb441982f415a2b",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 546,
+    "bytes": 322498,
+    "timings": {
+      "duration": 40.32,
+      "ranges": [
+        [
+          0,
+          0.1865
+        ],
+        [
+          0.1984,
+          0.5238
+        ],
+        [
+          0.5337,
+          0.7827
+        ],
+        [
+          0.7877,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-terrace-of-endless-spring-outer-pool-protectors-endless.mp3": {
+    "hash": "8ab062d0f141dd9143756e3ef3ab31f5914231b37bc56cfe61b474b7734a02d4",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 564,
+    "bytes": 331484,
+    "timings": {
+      "duration": 41.44,
+      "ranges": [
+        [
+          0,
+          0.2027
+        ],
+        [
+          0.2143,
+          0.5193
+        ],
+        [
+          0.5251,
+          0.8967
+        ],
+        [
+          0.9015,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-terrace-of-endless-spring-sunlit-court-tsulong.mp3": {
+    "hash": "3acdc4c053ae28d14c4aa44e643752f9ff6d7ad224c4e9964d976b61372d639f",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 573,
+    "bytes": 326260,
+    "timings": {
+      "duration": 40.8,
+      "ranges": [
+        [
+          0,
+          0.1824
+        ],
+        [
+          0.198,
+          0.5255
+        ],
+        [
+          0.5333,
+          0.8588
+        ],
+        [
+          0.8647,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-terrace-of-endless-spring-mirror-basin-lei-shi.mp3": {
+    "hash": "9a265e80aceffd47df80bd64afa74d1d0f2b35223386d5e804f3b0610efa5545",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 514,
+    "bytes": 282165,
+    "timings": {
+      "duration": 35.28,
+      "ranges": [
+        [
+          0,
+          0.2211
+        ],
+        [
+          0.229,
+          0.6825
+        ],
+        [
+          0.7007,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-terrace-of-endless-spring-dread-altar-sha-of-fear.mp3": {
+    "hash": "773edd75aa97a72b346058d46c0d8182167d3dbf23e4ee6f7f891375f70d59a7",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 571,
+    "bytes": 323752,
+    "timings": {
+      "duration": 40.48,
+      "ranges": [
+        [
+          0,
+          0.1759
+        ],
+        [
+          0.1818,
+          0.5939
+        ],
+        [
+          0.6008,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-trial-of-valor-stormheim-valkyr-feud.mp3": {
+    "hash": "5a832d609480b9e11af73f529ba3bcf906807bc7a2809a6ce313999719130b68",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 619,
+    "bytes": 332738,
+    "timings": {
+      "duration": 41.6,
+      "ranges": [
+        [
+          0,
+          0.1615
+        ],
+        [
+          0.1731,
+          0.3981
+        ],
+        [
+          0.4058,
+          0.6962
+        ],
+        [
+          0.7038,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-trial-of-valor-golden-halls-odyn.mp3": {
+    "hash": "7fe93c95faf09f7be8c8fbb793aafa81a60269aba725114d4154a029ffa754ca",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 575,
+    "bytes": 300764,
+    "timings": {
+      "duration": 37.6,
+      "ranges": [
+        [
+          0,
+          0.217
+        ],
+        [
+          0.2362,
+          0.5809
+        ],
+        [
+          0.6021,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-trial-of-valor-helheim-gates-guarm.mp3": {
+    "hash": "322476986350183c5c1ad2924557104c253ea4964a7bb0bfb6eaff80f08e4526",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 565,
+    "bytes": 300137,
+    "timings": {
+      "duration": 37.52,
+      "ranges": [
+        [
+          0,
+          0.2271
+        ],
+        [
+          0.2367,
+          0.6418
+        ],
+        [
+          0.6588,
+          0.838
+        ],
+        [
+          0.8529,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-trial-of-valor-cursed-shore-helya.mp3": {
+    "hash": "e871a4c68821e27391a7dff927969efc44acb90513f860769dbaa4bdb35ac541",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 578,
+    "bytes": 302645,
+    "timings": {
+      "duration": 37.84,
+      "ranges": [
+        [
+          0,
+          0.3214
+        ],
+        [
+          0.3298,
+          0.6586
+        ],
+        [
+          0.6681,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-uldir-nazmir-titan-pyramid.mp3": {
+    "hash": "480f22b5f067dd1a150b361ec40430b374e734dfcfc9522377e79f1c19931c59",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 614,
+    "bytes": 382684,
+    "timings": {
+      "duration": 47.84,
+      "ranges": [
+        [
+          0,
+          0.1254
+        ],
+        [
+          0.1355,
+          0.4281
+        ],
+        [
+          0.4482,
+          0.7333
+        ],
+        [
+          0.7441,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-uldir-descent-sanitation-taloc-mother.mp3": {
+    "hash": "04a538485392e4a259b070aab181c162ad3030c11d192d3405989cc877f1b6e1",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 615,
+    "bytes": 339843,
+    "timings": {
+      "duration": 42.48,
+      "ranges": [
+        [
+          0,
+          0.1846
+        ],
+        [
+          0.1921,
+          0.5217
+        ],
+        [
+          0.533,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-uldir-containment-labs-fetid-zekvoz.mp3": {
+    "hash": "82654cf0bcf074a206c4ae06cea9fd5d409c65a71ddbc4c33f00efaece960153",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 576,
+    "bytes": 337754,
+    "timings": {
+      "duration": 42.24,
+      "ranges": [
+        [
+          0,
+          0.1818
+        ],
+        [
+          0.197,
+          0.5634
+        ],
+        [
+          0.5758,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-uldir-plague-vault-vectis.mp3": {
+    "hash": "98b86f7d691bc14734a68b96313d0e9e09b1386c8e703d3624aa1f08d7e41219",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 573,
+    "bytes": 314139,
+    "timings": {
+      "duration": 39.28,
+      "ranges": [
+        [
+          0,
+          0.2424
+        ],
+        [
+          0.2587,
+          0.6151
+        ],
+        [
+          0.6314,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-uldir-oblivion-door-zul-mythrax.mp3": {
+    "hash": "7325a467f963af5166e3f5b9a790029e05444bbea260cbf9b4d7bbbe8e65f4cb",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 564,
+    "bytes": 332738,
+    "timings": {
+      "duration": 41.6,
+      "ranges": [
+        [
+          0,
+          0.2058
+        ],
+        [
+          0.2135,
+          0.5279
+        ],
+        [
+          0.5385,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-uldir-heart-of-uldir-ghuun.mp3": {
+    "hash": "3de23628868e23616525689e49b827444e82e518584c04a524899ecf91e358aa",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 566,
+    "bytes": 335873,
+    "timings": {
+      "duration": 42,
+      "ranges": [
+        [
+          0,
+          0.2505
+        ],
+        [
+          0.259,
+          0.6838
+        ],
+        [
+          0.6867,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-crucible-of-storms-stormsong-shrine-whispers.mp3": {
+    "hash": "34f96bcc0df2071f120c0c2eb47684b6204eba713ad80c7eec39edb1f4bbc340",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 526,
+    "bytes": 321871,
+    "timings": {
+      "duration": 40.24,
+      "ranges": [
+        [
+          0,
+          0.1869
+        ],
+        [
+          0.1988,
+          0.4592
+        ],
+        [
+          0.4652,
+          0.7435
+        ],
+        [
+          0.7515,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-crucible-of-storms-shrine-shadows-restless-cabal.mp3": {
+    "hash": "3ae6c983c3b59d576293ec7cd07ea2734a0d45167d0c9b860d4ae09a46972bbd",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 542,
+    "bytes": 318736,
+    "timings": {
+      "duration": 39.84,
+      "ranges": [
+        [
+          0,
+          0.3233
+        ],
+        [
+          0.3313,
+          0.6325
+        ],
+        [
+          0.6386,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-crucible-of-storms-abyssal-altar-uunat.mp3": {
+    "hash": "c956549f19a5ce26e91e934a66705bb9f0efe824ff6e908fa4b10be10788310a",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 578,
+    "bytes": 337754,
+    "timings": {
+      "duration": 42.24,
+      "ranges": [
+        [
+          0,
+          0.2907
+        ],
+        [
+          0.2973,
+          0.6913
+        ],
+        [
+          0.7045,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-aberrus-the-shadowed-crucible-zaralek-cavern-hidden-lab.mp3": {
+    "hash": "ebf3c5b28698f4b93792e75b5c71e79f0dad1e3ae4b972a0f6df72c1c2b63f1a",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 598,
+    "bytes": 328976,
+    "timings": {
+      "duration": 41.12,
+      "ranges": [
+        [
+          0,
+          0.1586
+        ],
+        [
+          0.1712,
+          0.5282
+        ],
+        [
+          0.5389,
+          0.7568
+        ],
+        [
+          0.7743,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-aberrus-the-shadowed-crucible-molten-crucible-kazzara-amalgamation.mp3": {
+    "hash": "0d45b40bdbbb5bbfb61f5f0e3c4aea126faa9f2e766eeb809f272f8f9b193c76",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 556,
+    "bytes": 300764,
+    "timings": {
+      "duration": 37.6,
+      "ranges": [
+        [
+          0,
+          0.4043
+        ],
+        [
+          0.4277,
+          0.8074
+        ],
+        [
+          0.817,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-aberrus-the-shadowed-crucible-crucible-wings-experiments-zaqali.mp3": {
+    "hash": "18db7df621c105fd81499b2b0200730ec3cb9edd8b6b2dd6707f932d9d1503a0",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 562,
+    "bytes": 296794,
+    "timings": {
+      "duration": 37.12,
+      "ranges": [
+        [
+          0,
+          0.1422
+        ],
+        [
+          0.1573,
+          0.5463
+        ],
+        [
+          0.5625,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-aberrus-the-shadowed-crucible-crucible-heart-rashok-zskarn-magmorax.mp3": {
+    "hash": "5777c3a2b0855297dc1bd63c97537da430f7fec1101087aa28d19db8b4b52e8c",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 592,
+    "bytes": 327514,
+    "timings": {
+      "duration": 40.96,
+      "ranges": [
+        [
+          0,
+          0.1113
+        ],
+        [
+          0.1191,
+          0.4219
+        ],
+        [
+          0.4395,
+          0.668
+        ],
+        [
+          0.6875,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-aberrus-the-shadowed-crucible-neltharions-sanctum-echo.mp3": {
+    "hash": "9a9a8d8700666af9a419c4aaffc0b9cb5a6fc0784112077e816aff7f4cad2572",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 567,
+    "bytes": 301391,
+    "timings": {
+      "duration": 37.68,
+      "ranges": [
+        [
+          0,
+          0.241
+        ],
+        [
+          0.2527,
+          0.6645
+        ],
+        [
+          0.6677,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-aberrus-the-shadowed-crucible-void-edge-sarkareth.mp3": {
+    "hash": "e259ff8a0a003c427de62a3e661579b3fed8df12eb94f1df01d2174f3911c539",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 611,
+    "bytes": 318736,
+    "timings": {
+      "duration": 39.84,
+      "ranges": [
+        [
+          0,
+          0.2952
+        ],
+        [
+          0.3052,
+          0.6908
+        ],
+        [
+          0.7068,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-liberation-of-undermine-undermine-goblin-uprising.mp3": {
+    "hash": "b57b67a6e528ad21743fd23f36f0bfc11325265b236210c70b1282c7f986c3f4",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 585,
+    "bytes": 311631,
+    "timings": {
+      "duration": 38.96,
+      "ranges": [
+        [
+          0,
+          0.1725
+        ],
+        [
+          0.1848,
+          0.3778
+        ],
+        [
+          0.386,
+          0.7454
+        ],
+        [
+          0.7618,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-liberation-of-undermine-streets-vexie-cauldron.mp3": {
+    "hash": "e1616cd1873a1c72cad93a01aadf9187ef676b52ea16e60d7edc4ea501e10c5c",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 568,
+    "bytes": 291778,
+    "timings": {
+      "duration": 36.48,
+      "ranges": [
+        [
+          0,
+          0.1338
+        ],
+        [
+          0.1425,
+          0.5406
+        ],
+        [
+          0.5526,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-liberation-of-undermine-plaza-rik-reverb-stix.mp3": {
+    "hash": "5cf706ea10a08cc8e223a90767e84c821d0a639a7c9d16bc146c7206620375df",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 573,
+    "bytes": 285927,
+    "timings": {
+      "duration": 35.76,
+      "ranges": [
+        [
+          0,
+          0.1275
+        ],
+        [
+          0.1365,
+          0.5302
+        ],
+        [
+          0.5436,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-liberation-of-undermine-gallagio-lockenstock-bandit.mp3": {
+    "hash": "575df123928f1d8f44e3e45aa3e912a8d998b0444dad2615992fa6733a11ca78",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 583,
+    "bytes": 295540,
+    "timings": {
+      "duration": 36.96,
+      "ranges": [
+        [
+          0,
+          0.1905
+        ],
+        [
+          0.2078,
+          0.526
+        ],
+        [
+          0.539,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-liberation-of-undermine-tower-spades-mugzee.mp3": {
+    "hash": "d99321690f020ef065c17d20ac3876443fd4b58faebba807197832a75ace182f",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 507,
+    "bytes": 258550,
+    "timings": {
+      "duration": 32.32,
+      "ranges": [
+        [
+          0,
+          0.2896
+        ],
+        [
+          0.3168,
+          0.8267
+        ],
+        [
+          0.8317,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-liberation-of-undermine-penthouse-chrome-king-gallywix.mp3": {
+    "hash": "4319ee2165514c58abc1cb1fccc40294845e2fb7a1a2470efb87b904710caa79",
+    "voiceId": "U5UjeJMsOvyhYhXfZdvZ",
+    "voiceName": "Adam - Classic Scottish Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 592,
+    "bytes": 304526,
+    "timings": {
+      "duration": 38.08,
+      "ranges": [
+        [
+          0,
+          0.2248
+        ],
+        [
+          0.2332,
+          0.5945
+        ],
+        [
+          0.5987,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-dreamrift-harandar-cradle-absence.mp3": {
+    "hash": "6cbe639becc7decb0c64376cd998936250276227d95dc00934ba0f4151ed186a",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 526,
+    "bytes": 321244,
+    "timings": {
+      "duration": 40.16,
+      "ranges": [
+        [
+          0,
+          0.1554
+        ],
+        [
+          0.1673,
+          0.502
+        ],
+        [
+          0.51,
+          0.6892
+        ],
+        [
+          0.7012,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-dreamrift-dreamrift-threshold-chimaerus.mp3": {
+    "hash": "eddf19132b4490a09ec7303226b495e2dd9007be7533ce34a1074f7eee627fbb",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 490,
+    "bytes": 285300,
+    "timings": {
+      "duration": 35.68,
+      "ranges": [
+        [
+          0,
+          0.2646
+        ],
+        [
+          0.2735,
+          0.6401
+        ],
+        [
+          0.648,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-dreamrift-dreamrift-heart-undreamt-fall.mp3": {
+    "hash": "49203079ebeddd3ec31972477a51627b2f2f08895361f65a3cc5b10a63a682eb",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 472,
+    "bytes": 263566,
+    "timings": {
+      "duration": 32.96,
+      "ranges": [
+        [
+          0,
+          0.3786
+        ],
+        [
+          0.3932,
+          0.682
+        ],
+        [
+          0.699,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-sporefall-harandar-fungal-valleys.mp3": {
+    "hash": "2141be0642b98c07d15247d449a0271bc77efb1a6adc29a2fb2990a1555a4f9c",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 561,
+    "bytes": 332738,
+    "timings": {
+      "duration": 41.6,
+      "ranges": [
+        [
+          0,
+          0.1635
+        ],
+        [
+          0.175,
+          0.4625
+        ],
+        [
+          0.4673,
+          0.8327
+        ],
+        [
+          0.8394,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-sporefall-spore-glade-rotmire-awakening.mp3": {
+    "hash": "39c0b987cde9e2621b2fb04775bb7e2bf3bab1350236605b91da9d40586fc58b",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 442,
+    "bytes": 257296,
+    "timings": {
+      "duration": 32.16,
+      "ranges": [
+        [
+          0,
+          0.199
+        ],
+        [
+          0.2214,
+          0.5672
+        ],
+        [
+          0.5871,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-sporefall-canopy-collapse-rotmire-fall.mp3": {
+    "hash": "093cff7c42bb3886aa911e9d18f10ec5a715cea3018e885e5ec57328ab625a7f",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 482,
+    "bytes": 259177,
+    "timings": {
+      "duration": 32.4,
+      "ranges": [
+        [
+          0,
+          0.3284
+        ],
+        [
+          0.3383,
+          0.6963
+        ],
+        [
+          0.7136,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-tidebound-grotto-eversong-coastal-tides.mp3": {
+    "hash": "e172ea3f390b4f0975ef93ac14cefcb154c86acfb682cc17d81a01603eea7351",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 562,
+    "bytes": 328140,
+    "timings": {
+      "duration": 41.04,
+      "ranges": [
+        [
+          0,
+          0.1579
+        ],
+        [
+          0.1754,
+          0.462
+        ],
+        [
+          0.4717,
+          0.8499
+        ],
+        [
+          0.8558,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-tidebound-grotto-submerged-cavern-nymrissa.mp3": {
+    "hash": "f6f0a78bb50cf2a88d1ce9ba2e3d20a50d3d6144ff22beb9b4c7a922863fe8aa",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 507,
+    "bytes": 277776,
+    "timings": {
+      "duration": 34.72,
+      "ranges": [
+        [
+          0,
+          0.4078
+        ],
+        [
+          0.4171,
+          0.735
+        ],
+        [
+          0.7465,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-tidebound-grotto-ebbing-waters-nymrissa-fall.mp3": {
+    "hash": "70937457e9e9776239bc30a01b4804a8a258b61f4f7f6b6ea535475e5ebfedb9",
+    "voiceId": "ksryVoNAGZT8GxWCTiVm",
+    "voiceName": "Elariel - Ethereal Oracle",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 434,
+    "bytes": 250191,
+    "timings": {
+      "duration": 31.28,
+      "ranges": [
+        [
+          0,
+          0.3939
+        ],
+        [
+          0.4015,
+          0.7072
+        ],
+        [
+          0.7161,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-venomous-abyss-zulaman-atalutek-plea.mp3": {
+    "hash": "53f6d7b9cdea0917d3a4a1a70e55453f8e1e6b3821a1315277cc516a76419d14",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 600,
+    "bytes": 339843,
+    "timings": {
+      "duration": 42.48,
+      "ranges": [
+        [
+          0,
+          0.1582
+        ],
+        [
+          0.1695,
+          0.5904
+        ],
+        [
+          0.5989,
+          0.8107
+        ],
+        [
+          0.8192,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-venomous-abyss-soulcoil-well-nekzali-sentinels.mp3": {
+    "hash": "a8e0a4efd5cccc763344f28af232dad311ba6644f992a0b1b52b5d2789e6309e",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 562,
+    "bytes": 297420,
+    "timings": {
+      "duration": 37.2,
+      "ranges": [
+        [
+          0,
+          0.2194
+        ],
+        [
+          0.228,
+          0.6108
+        ],
+        [
+          0.6258,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-venomous-abyss-vile-crypt-explorers-vashnik.mp3": {
+    "hash": "75a13755fddbf4d5c2ddba9aa85952354980fed9cdbc83d709b2a2c8b442a4ea",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 565,
+    "bytes": 303899,
+    "timings": {
+      "duration": 38,
+      "ranges": [
+        [
+          0,
+          0.2
+        ],
+        [
+          0.2032,
+          0.6253
+        ],
+        [
+          0.6274,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-venomous-abyss-pit-of-fangs-sszorak-twin-fangs.mp3": {
+    "hash": "413b096cec11138a60a8a3ad951e2e10f6e05cfcdd9475e3a26551f979b829b7",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 548,
+    "bytes": 303272,
+    "timings": {
+      "duration": 37.92,
+      "ranges": [
+        [
+          0,
+          0.1878
+        ],
+        [
+          0.1962,
+          0.4958
+        ],
+        [
+          0.5084,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-venomous-abyss-coiled-altar-zuljan-malacrass.mp3": {
+    "hash": "7bbfcfcca4fbc71c7c94d3b509f547434d9f356da1d2a51314862c82a5056352",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 547,
+    "bytes": 282792,
+    "timings": {
+      "duration": 35.36,
+      "ranges": [
+        [
+          0,
+          0.2658
+        ],
+        [
+          0.2805,
+          0.6222
+        ],
+        [
+          0.629,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-venomous-abyss-vault-heart-ulatek.mp3": {
+    "hash": "c58188100ccb077e3ec301451a253e5d521db07cf894385566e9f9a1bffa7915",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 536,
+    "bytes": 294286,
+    "timings": {
+      "duration": 36.8,
+      "ranges": [
+        [
+          0,
+          0.3533
+        ],
+        [
+          0.363,
+          0.6326
+        ],
+        [
+          0.65,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-unbinding-of-kithix-zulaman-kithix-legend.mp3": {
+    "hash": "7ec907b7b1a8fbcd43e7c6be2ced5f544d2a00cda374a2c68ae69efd1c357dd6",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 579,
+    "bytes": 335246,
+    "timings": {
+      "duration": 41.92,
+      "ranges": [
+        [
+          0,
+          0.1756
+        ],
+        [
+          0.1985,
+          0.5668
+        ],
+        [
+          0.5697,
+          0.7023
+        ],
+        [
+          0.7176,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-unbinding-of-kithix-tomb-ulatek-kithix-unleashed.mp3": {
+    "hash": "18d8c8a8e8de95e3383fdffa59b5561b7684040d289f581ecbd7a353273c6054",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 499,
+    "bytes": 283419,
+    "timings": {
+      "duration": 35.44,
+      "ranges": [
+        [
+          0,
+          0.3115
+        ],
+        [
+          0.3205,
+          0.6501
+        ],
+        [
+          0.6682,
+          1
+        ]
+      ]
+    }
+  },
+  "raid-the-unbinding-of-kithix-tomb-ulatek-kithix-end.mp3": {
+    "hash": "87d04e08f2b8f8c993b8600eaa29483dc6683061bf86aa14ce56294596185531",
+    "voiceId": "kkPJzQOWz2Oz9cUaEaQd",
+    "voiceName": "Beatrice - Mature, Gentle & Engaging",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 462,
+    "bytes": 261685,
+    "timings": {
+      "duration": 32.72,
+      "ranges": [
+        [
+          0,
+          0.3961
+        ],
+        [
+          0.4059,
+          0.7335
+        ],
+        [
+          0.7433,
+          1
+        ]
+      ]
+    }
   }
 }

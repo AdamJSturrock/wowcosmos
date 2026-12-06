@@ -1,7 +1,7 @@
 import { paintedOcean } from './ocean-texture.js';
 import { draenorOceanTint } from './draenor-layout.js';
 import { worldXNear, unprojectSphere } from './sphere.js';
-import { paintRetailNativeMosaic } from './zone-mosaic.js';
+import { paintRetailNativeMosaicAsync } from './zone-mosaic.js';
 import { localZoneChart } from './map-projection.js';
 import { isDornSurface, isSirenIsleSurface } from './retail-dorn-surface.js';
 import { isZaralekSurface } from './dragon-isles-layout.js';
@@ -67,7 +67,7 @@ function framesOverlap([x, y, width, height], [left, top, w, h]) {
   return x < left + w && y < top + h && x + width > left && y + height > top;
 }
 
-export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, cityFocus, includeZones = true, available, density = 20 }) {
+export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cities, cityFocus, includeZones = true, available, density = 20, isStale }) {
   const { catalog } = atlas.base;
   const edition = catalog?.id || 'retail';
   const retail = edition === 'retail';
@@ -104,7 +104,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
     return tile && { ...frame, image: tile.image };
   }));
   const loaded = tiles.filter(Boolean);
-  if (!loaded.length && !surfaceFeatures.length) return null;
+  if (isStale?.() || (!loaded.length && !surfaceFeatures.length)) return null;
   // Draw in catalog order as the view pans. City inlays sit above zone charts.
   loaded.sort((a, b) => Number(Boolean(a.place.kind === 'capital' || a.place.chartInset)) - Number(Boolean(b.place.kind === 'capital' || b.place.chartInset))
     || (edition === 'forever'
@@ -115,7 +115,8 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   const waterOcean = atlas.regions.some(region => region.world === 'draenor')
     ? paintedOcean({ tint: draenorOceanTint })
     : paintedOcean();
-  const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, waterOcean, actualDensity, edition);
+  const image = await paintRetailNativeMosaicAsync(rect, loaded, surfaceFeatures, waterOcean, actualDensity, edition, isStale);
+  if (!image) return null;
   const ids = [...loaded.map(({ place }) => place.id), ...surfaceFeatures.filter(layer => layer.nativeSurface && layer.id).map(layer => layer.id)];
   return { image, rect, density: actualDensity, reveal: nativeDetailReveal, masked: true, ids };
 }

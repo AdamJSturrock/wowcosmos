@@ -118,7 +118,7 @@ test('tour detail More Audio Tours shelf rotates forward across all tours with n
     assert.equal(count, 3, `${id} receives 3 inbound More Audio Tours links`);
   }
 
-  // Following the first recommendation from any starting tour visits all 84 unique tours before wrapping
+  // Following the first recommendation from any starting tour visits all 106 unique tours before wrapping
   for (const startId of ['expansion-classic', 'arthas-menethil', 'titan-pantheon-facilities', 'raid-molten-core']) {
     const visited = [startId];
     let current = audioTours.find(t => t.id === startId);

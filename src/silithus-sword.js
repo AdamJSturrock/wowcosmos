@@ -128,12 +128,37 @@ for (const side of [-1, 1]) {
   }
 }
 
+const uniquePoints = [];
+const uniquePointIndex = new Map();
+const compiledTriangles = triangles.map(({ points, normal, color, glow }) => {
+  const indices = points.map(point => {
+    let idx = uniquePointIndex.get(point);
+    if (idx === undefined) {
+      idx = uniquePoints.length;
+      uniquePoints.push(point);
+      uniquePointIndex.set(point, idx);
+    }
+    return idx;
+  });
+  return { indices, points, normal, color, glow };
+});
+
 export function silithusSwordSite(catalog, expansion, zone) {
   if (catalog.id !== 'retail' || expansion.year < expansionById.get('legion').year ||
     zone === 'silithus-before-the-wound') return undefined;
   const kalimdor = catalog.regionById.get('kalimdor');
   const silithus = catalog.zoneById.get('silithus');
   if (kalimdor && silithus) return chartPoint(localZoneChart(kalimdor, silithus), .509, .464);
+}
+
+export function swordVisible(site, view, [cx, cy], radius, width, height) {
+  if (!site) return false;
+  const radial = projectSphere(site[0], site[1], view);
+  if (radial[2] < -.72) return false;
+  const sx = cx + radial[0] * radius;
+  const sy = cy - radial[1] * radius;
+  const pad = radius * .32;
+  return sx + pad >= 0 && sx - pad <= width && sy + pad >= 0 && sy - pad <= height;
 }
 
 export function projectSilithusSword(site, view, sun) {
@@ -144,29 +169,54 @@ export function projectSilithusSword(site, view, sun) {
   if (radial[2] < -.72) return [];
   const east = unit(subtract(projectSphere(x + .05, y, view), radial));
   const north = unit(cross(radial, east));
-  const up = unit(radial.map((value, i) => value + .38 * north[i] + .14 * east[i]));
+  const up = unit([
+    radial[0] + .38 * north[0] + .14 * east[0],
+    radial[1] + .38 * north[1] + .14 * east[1],
+    radial[2] + .38 * north[2] + .14 * east[2],
+  ]);
   const across = unit(cross(north, up));
   const side = cross(across, up);
-  const right = across.map((value, i) => value * .78 + side[i] * .626);
+  const right = [
+    across[0] * .78 + side[0] * .626,
+    across[1] * .78 + side[1] * .626,
+    across[2] * .78 + side[2] * .626,
+  ];
   const forward = cross(right, up);
   const light = unit(sun);
   const halfLight = unit([light[0], light[1], light[2] + 1]);
-  const poses = new Map();
-  function place(point) {
-    if (!poses.has(point)) {
-      const [across, above, depth] = point;
-      poses.set(point, radial.map((value, i) =>
-        value + height * (across * right[i] + above * up[i] + depth * forward[i])));
-    }
-    return poses.get(point);
+  const [rx, ry, rz] = radial;
+  const [r0, r1, r2] = right;
+  const [u0, u1, u2] = up;
+  const [f0, f1, f2] = forward;
+  const placed = new Array(uniquePoints.length);
+  for (let i = 0; i < uniquePoints.length; i++) {
+    const [a, b, d] = uniquePoints[i];
+    placed[i] = [
+      rx + height * (a * r0 + b * u0 + d * f0),
+      ry + height * (a * r1 + b * u1 + d * f1),
+      rz + height * (a * r2 + b * u2 + d * f2),
+    ];
   }
-  return triangles.map(({ points, normal, color, glow }) => {
-    const orientation = right.map((value, i) => value * normal[0] + up[i] * normal[1] + forward[i] * normal[2]);
-    const diffuse = Math.max(0, dot(orientation, light));
-    const glint = glow ? 0 : .24 * Math.max(0, dot(orientation, halfLight)) ** 16;
+  const [lx, ly, lz] = light;
+  const [hx, hy, hz] = halfLight;
+  const out = new Array(compiledTriangles.length);
+  for (let i = 0; i < compiledTriangles.length; i++) {
+    const { indices, points, normal, color, glow } = compiledTriangles[i];
+    const [nx, ny, nz] = normal;
+    const ox = r0 * nx + u0 * ny + f0 * nz;
+    const oy = r1 * nx + u1 * ny + f1 * nz;
+    const oz = r2 * nx + u2 * ny + f2 * nz;
+    const diffuse = Math.max(0, ox * lx + oy * ly + oz * lz);
+    const glint = glow ? 0 : .24 * Math.max(0, ox * hx + oy * hy + oz * hz) ** 16;
     const shade = glow ? 1 : .46 + .54 * diffuse + glint;
-    return { points: points.map(place), surface: points, glow, color: color.map(value => value * shade) };
-  });
+    out[i] = {
+      points: [placed[indices[0]], placed[indices[1]], placed[indices[2]]],
+      surface: points,
+      glow,
+      color: [color[0] * shade, color[1] * shade, color[2] * shade],
+    };
+  }
+  return out;
 }
 
 export function createSwordPass(gl, compile) {
@@ -232,21 +282,40 @@ export function createSwordPass(gl, compile) {
   const scale = gl.getUniformLocation(program, 'screenScale');
   const detail = gl.getUniformLocation(program, 'textureStrength');
   const vertices = new Float32Array(triangles.length * 30);
+  let vertexCount = 0;
   return (faces, [cx, cy], radius, width, height) => {
-    let index = 0;
-    for (const face of faces) {
-      const color = face.color.map(channel => channel / 255);
-      for (const [vertex, point] of face.points.entries()) {
-        vertices.set(point, index);
-        vertices.set(color, index + 3);
-        vertices[index + 6] = Number(face.glow);
-        vertices.set(face.surface[vertex], index + 7);
-        index += 10;
-      }
-    }
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+    if (faces) {
+      let index = 0;
+      for (let f = 0; f < faces.length; f++) {
+        const face = faces[f];
+        const cr = face.color[0] / 255;
+        const cg = face.color[1] / 255;
+        const cb = face.color[2] / 255;
+        const glow = face.glow ? 1 : 0;
+        const pts = face.points;
+        const surf = face.surface;
+        for (let v = 0; v < 3; v++) {
+          const p = pts[v];
+          const s = surf[v];
+          vertices[index] = p[0];
+          vertices[index + 1] = p[1];
+          vertices[index + 2] = p[2];
+          vertices[index + 3] = cr;
+          vertices[index + 4] = cg;
+          vertices[index + 5] = cb;
+          vertices[index + 6] = glow;
+          vertices[index + 7] = s[0];
+          vertices[index + 8] = s[1];
+          vertices[index + 9] = s[2];
+          index += 10;
+        }
+      }
+      vertexCount = index / 10;
+      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+    }
+    if (!vertexCount) return;
     gl.enableVertexAttribArray(position);
     gl.enableVertexAttribArray(color);
     gl.enableVertexAttribArray(material);
@@ -258,7 +327,7 @@ export function createSwordPass(gl, compile) {
     gl.uniform1f(detail, Math.min(1, radius / 700));
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLES, 0, index / 10);
+    gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
     gl.disable(gl.DEPTH_TEST);
     gl.disableVertexAttribArray(position);
     gl.disableVertexAttribArray(color);

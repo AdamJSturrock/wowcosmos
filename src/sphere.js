@@ -66,14 +66,26 @@ export function unprojectSphere(x, y, view, cosine = Math.cos(view.pitch), sine 
 }
 
 export function subdividePath(points, maxLength = 7) {
-  return points.flatMap((point, index) => {
+  const out = [];
+  const last = points.length - 1;
+  for (let index = 0; index <= last; index++) {
+    const point = points[index];
+    out.push(point);
+    if (index === last) break;
     const next = points[index + 1];
-    if (!next) return [point];
     const dx = next[0] - point[0];
     const dy = next[1] - point[1];
-    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / maxLength));
-    return Array.from({ length: steps }, (_, i) => [point[0] + dx * i / steps, point[1] + dy * i / steps]);
-  });
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxLength) {
+      const steps = Math.ceil(dist / maxLength);
+      const inv = 1 / steps;
+      for (let i = 1; i < steps; i++) {
+        const t = i * inv;
+        out.push([point[0] + dx * t, point[1] + dy * t]);
+      }
+    }
+  }
+  return out;
 }
 
 export function visiblePath(points, project) {

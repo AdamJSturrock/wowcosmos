@@ -1497,7 +1497,7 @@ export async function convertBossM2ToGlb(opts) {
     const tex = m2.textures[texIdx];
     if (!tex) return bakedSkinFid || 0;
     if (tex.type === 1) return bakedSkinFid || textureVariations[0] || m2.txid[texIdx] || 0;
-    if (tex.type === 2) return capeTextureFid || m2.txid[texIdx] || bakedSkinFid || 0;
+    if (tex.type === 2) return capeTextureFid || m2.txid[texIdx] || textureVariations[0] || bakedSkinFid || 0;
     if (tex.type === 6) return m2.txid[texIdx] || bakedSkinFid || 0;
     if (tex.type === 8) return bakedSkinFid || m2.txid[texIdx] || 0;
     if (tex.type === 11) return textureVariations[0] || bakedSkinFid || m2.txid[texIdx] || 0;

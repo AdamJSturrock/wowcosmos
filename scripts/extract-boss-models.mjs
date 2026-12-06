@@ -216,31 +216,410 @@ export const CURATED_FRAMING = {
   2691: { splashClip: 'Roar', splashTime: 0.48, cameraYaw: 0.12, cameraPitch: 0.12, zoomScale: 1.10, lighting: 'void' },   // Dimensius, the All-Devouring
 };
 
-// Phase 3 Iconic Showcase Catalog (Character Saga Heroes + Starships / Sky Vessels / Monuments)
+// Phase 3 Iconic Showcase Catalog (Character Saga Heroes, Era Variants, Starships / Sky Vessels & Monuments)
 export const SHOWCASE_SPECS = [
-  // Character Saga Heroes (aliased to extracted Raid Boss GLBs where canonical)
-  { slug: 'arthas-menethil', aliases: ['lich-king'], name: 'Arthas Menethil (The Lich King)', category: 'hero', bossIdAlias: 1636, lighting: 'frost' },
-  { slug: 'illidan-stormrage', aliases: ['illidan'], name: 'Illidan Stormrage', category: 'hero', bossIdAlias: 1590, lighting: 'fel' },
-  { slug: 'sylvanas-windrunner', aliases: ['sylvanas'], name: 'Sylvanas Windrunner', category: 'hero', bossIdAlias: 2441, lighting: 'void' },
-  { slug: 'anduin-wrynn', aliases: ['anduin'], name: 'Anduin Wrynn', category: 'hero', bossIdAlias: 2469, lighting: 'frost' },
-  { slug: 'jaina-proudmoore', aliases: ['jaina'], name: 'Lady Jaina Proudmoore', category: 'hero', bossIdAlias: 2343, lighting: 'frost' },
-  { slug: 'queen-azshara', aliases: ['azshara'], name: 'Queen Azshara', category: 'hero', bossIdAlias: 2361, lighting: 'void' },
+  // Existing Canonical Character Saga Heroes (preserved for backward compatibility)
+  { slug: 'arthas-menethil', aliases: [], name: 'Arthas Menethil (The Lich King)', category: 'hero', bossIdAlias: 1636, lighting: 'frost' },
+  { slug: 'illidan-stormrage', aliases: [], name: 'Illidan Stormrage', category: 'hero', bossIdAlias: 1590, lighting: 'fel' },
+  { slug: 'sylvanas-windrunner', aliases: [], name: 'Sylvanas Windrunner', category: 'hero', bossIdAlias: 2441, lighting: 'void' },
+  { slug: 'anduin-wrynn', aliases: [], name: 'Anduin Wrynn', category: 'hero', bossIdAlias: 2469, lighting: 'frost' },
+  { slug: 'jaina-proudmoore', aliases: [], name: 'Lady Jaina Proudmoore', category: 'hero', bossIdAlias: 2343, lighting: 'frost' },
+  { slug: 'queen-azshara', aliases: [], name: 'Queen Azshara', category: 'hero', bossIdAlias: 2361, lighting: 'void' },
   { slug: 'garrosh-hellscream', aliases: ['garrosh'], name: 'Garrosh Hellscream', category: 'hero', bossIdAlias: 869, lighting: 'ember' },
   { slug: 'guldan', aliases: ['gul-dan'], name: "Gul'dan", category: 'hero', bossIdAlias: 1737, lighting: 'fel' },
-  { slug: 'kaelthas-sunstrider', aliases: ['kaelthas'], name: "Kael'thas Sunstrider", category: 'hero', bossIdAlias: 1576, lighting: 'ember' },
-  { slug: 'deathwing-earth-warder', aliases: ['deathwing'], name: 'Deathwing, the Destroyer', category: 'hero', bossIdAlias: 333, lighting: 'ember' },
+  { slug: 'kaelthas-sunstrider', aliases: [], name: "Kael'thas Sunstrider", category: 'hero', bossIdAlias: 1576, lighting: 'ember' },
+  { slug: 'deathwing-earth-warder', aliases: [], name: 'Deathwing, the Destroyer', category: 'hero', bossIdAlias: 333, lighting: 'ember' },
 
-  // Character Saga Heroes (dedicated non-boss M2 extractions -> showcase/<slug>.glb)
-  { slug: 'thrall', aliases: ['thrall-son-of-frostwolf'], name: 'Thrall, Son of Durotan', category: 'hero', m2FileDataId: 3952870, textureVariations: [3952946, 3952943, 0, 0], lighting: 'gold' },
-  { slug: 'khadgar', aliases: ['archmage-khadgar'], name: 'Archmage Khadgar', category: 'hero', m2FileDataId: 1024776, textureVariations: [], lighting: 'frost' },
-  { slug: 'medivh', aliases: ['medivh-last-guardian'], name: 'Medivh, The Last Guardian', category: 'hero', m2FileDataId: 1498858, textureVariations: [], lighting: 'void' },
+  // Existing Dedicated Non-Boss Hero Extractions (-> showcase/<slug>.glb)
+  { slug: 'thrall', aliases: [], name: 'Thrall, Son of Durotan', category: 'hero', m2FileDataId: 3952870, textureVariations: [3952946, 3952943, 0, 0], lighting: 'gold' },
+  { slug: 'khadgar', aliases: [], name: 'Archmage Khadgar', category: 'hero', m2FileDataId: 1024776, textureVariations: [], lighting: 'frost' },
+  { slug: 'medivh', aliases: [], name: 'Medivh, The Last Guardian', category: 'hero', m2FileDataId: 1498858, textureVariations: [], lighting: 'void' },
   { slug: 'alexstrasza', aliases: ['alexstrasza-the-life-binder'], name: 'Alexstrasza the Life-Binder', category: 'hero', m2FileDataId: 4218362, textureVariations: [4218775, 4218770, 4218774, 0], lighting: 'ember' },
   { slug: 'alexstrasza-dragon', aliases: [], name: 'Alexstrasza (Aspect Form)', category: 'hero', m2FileDataId: 4495214, textureVariations: [], lighting: 'ember' },
-  { slug: 'xalatath', aliases: ['xalatath-harbinger'], name: "Xal'atath, Harbinger of the Void", category: 'hero', m2FileDataId: 5159886, textureVariations: [], lighting: 'void' },
+  { slug: 'xalatath', aliases: [], name: "Xal'atath, Harbinger of the Void", category: 'hero', m2FileDataId: 5159886, textureVariations: [], lighting: 'void' },
   { slug: 'varian', aliases: ['varian-wrynn'], name: 'King Varian Wrynn', category: 'hero', m2FileDataId: 1466423, textureVariations: [], lighting: 'gold' },
   { slug: 'tyrande', aliases: ['tyrande-whisperwind'], name: 'Tyrande Whisperwind', category: 'hero', m2FileDataId: 4198151, textureVariations: [4198229, 4198231, 0, 0], lighting: 'frost' },
   { slug: 'malfurion', aliases: ['malfurion-stormrage'], name: 'Malfurion Stormrage', category: 'hero', m2FileDataId: 1249799, textureVariations: [], lighting: 'fel' },
-  { slug: 'magni-bronzebeard', aliases: ['bronzebeard-legacy', 'magni'], name: 'Magni Bronzebeard', category: 'hero', m2FileDataId: 5353632, textureVariations: [], lighting: 'gold' },
+  { slug: 'magni-bronzebeard', aliases: [], name: 'Magni Bronzebeard', category: 'hero', m2FileDataId: 5353632, textureVariations: [], lighting: 'gold' },
+
+  // -------------------------------------------------------------------------
+  // Era-Variant Character Models (Audio Tours & Cinematic Mode)
+  // -------------------------------------------------------------------------
+
+  // 1. Arthas Menethil
+  {
+    slug: 'arthas-paladin',
+    aliases: [],
+    name: 'Prince Arthas Menethil (Paladin)',
+    category: 'hero',
+    m2FileDataId: 122965, // creature/arthas/arthas.m2
+    cdiId: 24949,
+    textureVariations: [122966, 122967, 0, 0],
+    attachments: [{ attachmentId: 1, modelFid: 146907, textureFid: 146908, label: 'LightsVengeance' }],
+    lighting: 'gold',
+  },
+  {
+    slug: 'arthas-death-knight',
+    aliases: [],
+    name: 'Arthas Menethil (Death Knight)',
+    category: 'hero',
+    m2FileDataId: 122971, // creature/arthasundead/arthasundead.m2
+    cdiId: 27545,
+    textureVariations: [],
+    attachments: [{ attachmentId: 1, modelFid: 340549, textureFid: 0, label: 'Frostmourne' }],
+    lighting: 'frost',
+  },
+  {
+    slug: 'arthas-lich-king',
+    aliases: ['arthas', 'lich-king'],
+    name: 'Arthas Menethil (The Lich King)',
+    category: 'hero',
+    bossIdAlias: 1636, // bosses/1636.glb (creature/arthaslichking/arthaslichking_unarmed.m2)
+    lighting: 'frost',
+  },
+
+  // 2. Anduin Wrynn
+  {
+    slug: 'anduin-boy-king',
+    aliases: [],
+    name: 'Prince Anduin Wrynn',
+    category: 'hero',
+    m2FileDataId: 353670, // creature/anduin/anduin.m2
+    cdiId: 31201,
+    textureVariations: [353669, 0, 0, 0],
+    lighting: 'gold',
+  },
+  {
+    slug: 'anduin-high-king',
+    aliases: ['anduin'],
+    name: 'High King Anduin Wrynn',
+    category: 'hero',
+    m2FileDataId: 1811548, // creature/anduin3/anduin3.m2
+    cdiId: 82047,
+    textureVariations: [],
+    geosetOverrides: { 1: 1 },
+    attachments: [{ attachmentId: 1, modelFid: 1994489, textureFid: 1992574, label: 'Shalamayne' }],
+    lighting: 'gold',
+  },
+  {
+    slug: 'anduin-domination',
+    aliases: [],
+    name: 'Anduin Wrynn (Mawsworn)',
+    category: 'hero',
+    bossIdAlias: 2469, // bosses/2469.glb (creature/anduinshadowlands/anduinshadowlands.m2)
+    lighting: 'frost',
+  },
+  {
+    slug: 'anduin-tww',
+    aliases: [],
+    name: 'Anduin Wrynn (The War Within)',
+    category: 'hero',
+    m2FileDataId: 5376513, // creature/anduin4/anduin4.m2
+    cdiId: 115995,
+    textureVariations: [],
+    lighting: 'gold',
+  },
+
+  // 3. Jaina Proudmoore
+  {
+    slug: 'jaina-young',
+    aliases: [],
+    name: 'Jaina Proudmoore (Kirin Tor)',
+    category: 'hero',
+    bossIdAlias: 285, // bosses/285.glb (creature/jaina/jaina.m2)
+    lighting: 'frost',
+  },
+  {
+    slug: 'jaina-archmage',
+    aliases: [],
+    name: 'Archmage Jaina Proudmoore',
+    category: 'hero',
+    m2FileDataId: 646095, // creature/jaina/jaina2.m2
+    cdiId: 47713,
+    textureVariations: [],
+    lighting: 'frost',
+  },
+  {
+    slug: 'jaina-lord-admiral',
+    aliases: ['jaina'],
+    name: 'Lord Admiral Jaina Proudmoore',
+    category: 'hero',
+    bossIdAlias: 2343, // bosses/2343.glb (creature/jaina3/jaina3.m2)
+    lighting: 'frost',
+  },
+
+  // 4. Sylvanas Windrunner
+  {
+    slug: 'sylvanas-ranger-general',
+    aliases: [],
+    name: 'Sylvanas Windrunner (Ranger-General)',
+    category: 'hero',
+    m2FileDataId: 4201178, // creature/sylvanasshadowlands2/sylvanasshadowlands2.m2 (Restored blue-eyed Ranger-General soul)
+    cdiId: 102133,
+    textureVariations: [4201258, 4201260, 4216970, 0],
+    lighting: 'frost',
+  },
+  {
+    slug: 'sylvanas-banshee-queen',
+    aliases: [],
+    name: 'Lady Sylvanas Windrunner (Banshee Queen)',
+    category: 'hero',
+    m2FileDataId: 234701, // creature/ladysylvanaswindrunner/ladysylvanaswindrunner.m2
+    textureVariations: [],
+    lighting: 'void',
+  },
+  {
+    slug: 'sylvanas-warchief',
+    aliases: ['sylvanas'],
+    name: 'Warchief Sylvanas Windrunner',
+    category: 'hero',
+    bossIdAlias: 323, // bosses/323.glb (creature/sylvanas/sylvanas.m2)
+    lighting: 'void',
+  },
+  {
+    slug: 'sylvanas-mawsworn',
+    aliases: [],
+    name: 'Sylvanas Windrunner (Mawsworn)',
+    category: 'hero',
+    bossIdAlias: 2441, // bosses/2441.glb (creature/sylvanasshadowlands/sylvanasshadowlands.m2)
+    lighting: 'void',
+  },
+  {
+    slug: 'sylvanas-restored',
+    aliases: [],
+    name: 'Sylvanas Windrunner (Maw Penance)',
+    category: 'hero',
+    m2FileDataId: 4214530, // creature/sylvanasshadowlands3/sylvanasshadowlands3.m2
+    cdiId: 102134,
+    textureVariations: [4214544, 4214559, 4214562, 0],
+    attachments: [{ attachmentId: 2, modelFid: 4214532, textureFid: 0, label: 'SylvanasBow' }],
+    lighting: 'frost',
+  },
+
+  // 5. Thrall
+  {
+    slug: 'thrall-warchief',
+    aliases: [],
+    name: 'Warchief Thrall (Doomplate)',
+    category: 'hero',
+    m2FileDataId: 962097, // creature/thralldoomplate/thralldoomplate.m2
+    cdiId: 53057,
+    textureVariations: [],
+    lighting: 'ember',
+  },
+  {
+    slug: 'thrall-world-shaman',
+    aliases: [],
+    name: 'Thrall (World-Shaman)',
+    category: 'hero',
+    m2FileDataId: 447138, // creature/shaman_thrall/shaman_thrall.m2
+    cdiId: 35571,
+    textureVariations: [],
+    lighting: 'gold',
+  },
+  {
+    slug: 'thrall-modern',
+    aliases: ['thrall-son-of-frostwolf'],
+    name: 'Thrall, Son of Durotan',
+    category: 'hero',
+    showcaseSlugAlias: 'thrall', // showcase/thrall.glb (creature/thrallshadowlands/thrallshadowlands.m2)
+    lighting: 'gold',
+  },
+
+  // 6. Illidan Stormrage
+  {
+    slug: 'illidan-kaldorei',
+    aliases: [],
+    name: 'Illidan Stormrage (Kaldorei Sorcerer)',
+    category: 'hero',
+    m2FileDataId: 532924, // creature/illidan_past/illidan_past.m2
+    cdiId: 39183,
+    textureVariations: [532923, 0, 0, 0],
+    lighting: 'void',
+  },
+  {
+    slug: 'illidan-tbc',
+    aliases: ['illidan'],
+    name: 'Illidan Stormrage (Black Temple)',
+    category: 'hero',
+    m2FileDataId: 124612, // creature/illidan/illidan.m2 (original TBC Black Temple model)
+    textureVariations: [124611, 124616, 0, 0],
+    lighting: 'fel',
+  },
+  {
+    slug: 'illidan-legion',
+    aliases: [],
+    name: 'Illidan Stormrage (Legion)',
+    category: 'hero',
+    bossIdAlias: 1590, // bosses/1590.glb (creature/illidan2/illidan2.m2)
+    lighting: 'fel',
+  },
+
+  // 7. Medivh
+  {
+    slug: 'medivh-classic',
+    aliases: [],
+    name: 'Medivh (Classic Guardian)',
+    category: 'hero',
+    m2FileDataId: 124890, // creature/medivh/medivh.m2
+    textureVariations: [],
+    attachments: [{ attachmentId: 1, modelFid: 147581, textureFid: 147580, label: 'Atiesh' }],
+    lighting: 'void',
+  },
+  {
+    slug: 'medivh-legion',
+    aliases: ['medivh-last-guardian'],
+    name: 'Medivh, The Last Guardian (Karazhan)',
+    category: 'hero',
+    showcaseSlugAlias: 'medivh', // showcase/medivh.glb (creature/medivh2/medivh2.m2)
+    lighting: 'void',
+  },
+  {
+    slug: 'medivh-raven',
+    aliases: ['medivh-prophet', 'stormcrow'],
+    name: 'Medivh (The Prophet Raven)',
+    category: 'hero',
+    m2FileDataId: 1255609, // creature/raven2/raven2.m2
+    cdiId: 32546,
+    textureVariations: [1257948, 0, 0, 0],
+    lighting: 'void',
+  },
+
+  // 8. Kael'thas Sunstrider
+  {
+    slug: 'kaelthas-tempest-keep',
+    aliases: ['kaelthas'],
+    name: "Kael'thas Sunstrider (Tempest Keep)",
+    category: 'hero',
+    bossIdAlias: 1576, // bosses/1576.glb (creature/kaelthas/kaelthas.m2)
+    lighting: 'ember',
+  },
+  {
+    slug: 'kaelthas-fel',
+    aliases: [],
+    name: "Kael'thas Sunstrider (Magisters' Terrace)",
+    category: 'hero',
+    bossIdAlias: 533, // bosses/533.glb (creature/kaelthas_broken/kaelthasbroken.m2)
+    lighting: 'fel',
+  },
+  {
+    slug: 'kaelthas-revendreth',
+    aliases: [],
+    name: "Kael'thas Sunstrider (Revendreth)",
+    category: 'hero',
+    bossIdAlias: 2422,
+    bossSubIndex: 1, // bosses/2422-1.glb (creature/kaelthasshadowlands/kaelthasshadowlands.m2)
+    lighting: 'ember',
+  },
+
+  // 9. Queen Azshara
+  {
+    slug: 'azshara-highborne',
+    aliases: [],
+    name: 'Queen Azshara (Highborne Empress)',
+    category: 'hero',
+    bossIdAlias: 291, // bosses/291.glb (creature/azshara/azshara.m2)
+    lighting: 'void',
+  },
+  {
+    slug: 'azshara-naga',
+    aliases: ['azshara'],
+    name: 'Queen Azshara (Empress of Nazjatar)',
+    category: 'hero',
+    bossIdAlias: 2361, // bosses/2361.glb (creature/azsharanaga/azsharanaga.m2)
+    lighting: 'void',
+  },
+
+  // 10. Deathwing / Neltharion
+  {
+    slug: 'deathwing-neltharion',
+    aliases: ['neltharion'],
+    name: 'Neltharion, the Earth-Warder',
+    category: 'hero',
+    bossIdAlias: 2523, // bosses/2523.glb (creature/neltharion/neltharion.m2)
+    lighting: 'ember',
+  },
+  {
+    slug: 'deathwing-cataclysm',
+    aliases: ['deathwing'],
+    name: 'Deathwing, the Worldbreaker',
+    category: 'hero',
+    bossIdAlias: 318, // bosses/318.glb (creature/deathwing/deathwing.m2)
+    lighting: 'ember',
+  },
+  {
+    slug: 'deathwing-madness',
+    aliases: [],
+    name: 'Deathwing (Madness of the Destroyer)',
+    category: 'hero',
+    bossIdAlias: 333, // bosses/333.glb (creature/deathwingcorrupted/smalldeathwingcorrupted.m2)
+    lighting: 'ember',
+  },
+
+  // 11. Bronzebeards
+  {
+    slug: 'magni-king',
+    aliases: [],
+    name: 'King Magni Bronzebeard',
+    category: 'hero',
+    m2FileDataId: 5794850, // creature/magnibronzebeard/magnibronzebeard.m2 (Restored flesh Magni)
+    cdiId: 120317,
+    textureVariations: [],
+    lighting: 'gold',
+  },
+  {
+    slug: 'magni-diamond',
+    aliases: ['magni', 'bronzebeard-legacy'],
+    name: 'Magni Bronzebeard (Speaker of Azeroth)',
+    category: 'hero',
+    showcaseSlugAlias: 'magni-bronzebeard', // showcase/magni-bronzebeard.glb (creature/magnibronzebeard3/magnibronzebeard3.m2)
+    lighting: 'frost',
+  },
+  {
+    slug: 'muradin',
+    aliases: ['muradin-bronzebeard'],
+    name: 'Muradin Bronzebeard',
+    category: 'hero',
+    bossIdAlias: 1627, // bosses/1627.glb (CDI 30508 dwarfmale_hd.m2)
+    lighting: 'frost',
+  },
+  {
+    slug: 'brann',
+    aliases: ['brann-bronzebeard'],
+    name: 'Brann Bronzebeard',
+    category: 'hero',
+    bossIdAlias: 606, // bosses/606.glb (CDI 26353 dwarfmale_hd.m2)
+    lighting: 'gold',
+  },
+
+  // 12. Xal'atath
+  {
+    slug: 'xalatath-blade',
+    aliases: [],
+    name: "Xal'atath, Blade of the Black Empire",
+    category: 'hero',
+    m2FileDataId: 1129649, // item/objectcomponents/weapon/knife_1h_artifactcthun_d_01.m2
+    textureVariations: [1129651, 0, 0, 0], // knife_1h_artifactcthun_d_01purple.blp
+    lighting: 'void',
+  },
+  {
+    slug: 'xalatath-harbinger',
+    aliases: [],
+    name: "Xal'atath, Harbinger of the Void",
+    category: 'hero',
+    showcaseSlugAlias: 'xalatath', // showcase/xalatath.glb (creature/xalatath/xalatath.m2)
+    lighting: 'void',
+  },
+
+  // 13. Khadgar
+  {
+    slug: 'khadgar-archmage',
+    aliases: ['archmage-khadgar'],
+    name: 'Archmage Khadgar',
+    category: 'hero',
+    showcaseSlugAlias: 'khadgar', // showcase/khadgar.glb (creature/khadgar2/khadgar2.m2)
+    lighting: 'frost',
+  },
 
   // Iconic Starships, Sky Vessels & Monuments (-> showcase/<slug>.glb)
   { slug: 'the-vindicaar', aliases: ['vindicaar'], name: 'The Vindicaar', category: 'starship', m2FileDataId: 1694141, textureVariations: [], lighting: 'gold' },
@@ -584,6 +963,15 @@ function readWranglerOAuthToken() {
   return null;
 }
 
+const CACHED_WRANGLER_BIN = '/tmp/npm-cache-fix/_npx/32026684e21afda6/node_modules/wrangler/bin/wrangler.js';
+
+async function runWranglerCli(wranglerArgs, maxBuffer = 8 * 1024 * 1024) {
+  if (fs.existsSync(CACHED_WRANGLER_BIN)) {
+    return execFileAsync(process.execPath, [CACHED_WRANGLER_BIN, ...wranglerArgs], { maxBuffer });
+  }
+  return execFileAsync('npx', ['-y', 'wrangler', ...wranglerArgs], { maxBuffer });
+}
+
 async function ensureR2Auth(forceRefresh = false) {
   if (!forceRefresh && r2Auth.ready && r2Auth.token && Date.now() < r2Auth.expiresAt - 120_000) {
     return true;
@@ -592,7 +980,7 @@ async function ensureR2Auth(forceRefresh = false) {
   if (!creds || Date.now() >= creds.expiresAt - 120_000 || forceRefresh) {
     // Trigger wrangler whoami to refresh OAuth token if expired
     try {
-      await execFileAsync('npx', ['-y', 'wrangler', 'whoami'], { maxBuffer: 4 * 1024 * 1024 });
+      await runWranglerCli(['whoami'], 4 * 1024 * 1024);
       creds = readWranglerOAuthToken();
     } catch {
       // Keep existing token if refresh failed
@@ -646,16 +1034,15 @@ async function uploadToR2(bucket, objectKey, localPath, contentType, cacheContro
     return;
   }
 
-  // Fallback to wrangler CLI
-  const args = [
-    '-y', 'wrangler', 'r2', 'object', 'put',
+  // Fallback to wrangler CLI (preferring cached binary)
+  await runWranglerCli([
+    'r2', 'object', 'put',
     `${bucket}/${objectKey}`,
     '--file', localPath,
     '--content-type', contentType,
     '--cache-control', cacheControl,
     '--remote',
-  ];
-  await execFileAsync('npx', args, { maxBuffer: 8 * 1024 * 1024 });
+  ]);
 }
 
 // ---------------------------------------------------------------------------
@@ -883,7 +1270,18 @@ function saveUploadedSizes(outDir, uploadedSizes) {
   fs.writeFileSync(path.join(outDir, '.uploaded-sizes.json'), JSON.stringify(uploadedSizes, null, 2));
 }
 
-function persistManifests(outDir, baseUrl, manifestEntries, writeJs) {
+function persistManifests(outDir, baseUrl, manifestEntries, writeJs, showcaseMeta = null) {
+  const manifestJsonPath = path.join(outDir, 'manifest.json');
+  let prevShowcase = null;
+  let prevShowcaseAliases = null;
+  if (!showcaseMeta && fs.existsSync(manifestJsonPath)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(manifestJsonPath, 'utf8'));
+      if (prev.showcase) prevShowcase = prev.showcase;
+      if (prev.showcaseAliases) prevShowcaseAliases = prev.showcaseAliases;
+    } catch { /* ignore */ }
+  }
+
   const manifestJson = {
     version: 3,
     generatedAt: new Date().toISOString(),
@@ -891,7 +1289,11 @@ function persistManifests(outDir, baseUrl, manifestEntries, writeJs) {
     count: Object.keys(manifestEntries).length,
     bosses: manifestEntries,
   };
-  const manifestJsonPath = path.join(outDir, 'manifest.json');
+  const finalShowcase = showcaseMeta?.entries || prevShowcase;
+  const finalShowcaseAliases = showcaseMeta?.aliases || prevShowcaseAliases;
+  if (finalShowcase) manifestJson.showcase = finalShowcase;
+  if (finalShowcaseAliases) manifestJson.showcaseAliases = finalShowcaseAliases;
+
   fs.writeFileSync(manifestJsonPath, JSON.stringify(manifestJson));
 
   if (writeJs) {
@@ -906,7 +1308,7 @@ function persistManifests(outDir, baseUrl, manifestEntries, writeJs) {
 // ---------------------------------------------------------------------------
 
 async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
-  console.log(`\n[showcase] Extracting ${SHOWCASE_SPECS.length} showcase heroes, starships & monuments...`);
+  console.log(`\n[showcase] Extracting ${SHOWCASE_SPECS.length} showcase heroes, era variants, starships & monuments...`);
   const showcaseEntries = {};
   const aliasMap = {};
   const toUpload = [];
@@ -920,25 +1322,59 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
     if (spec.bossIdAlias) {
       const bossEntry = manifestEntries[String(spec.bossIdAlias)];
       if (bossEntry) {
+        let src = bossEntry;
+        if (typeof spec.bossSubIndex === 'number') {
+          const sub = Array.isArray(bossEntry.models)
+            ? bossEntry.models.find((m) => Number(m.index) === spec.bossSubIndex)
+            : null;
+          if (!sub) {
+            failures.push({ slug: spec.slug, reason: `Boss alias ${spec.bossIdAlias} sub-model #${spec.bossSubIndex} not in manifest` });
+            continue;
+          }
+          src = sub;
+        }
         showcaseEntries[spec.slug] = {
-          file: bossEntry.file,
+          file: src.file,
           name: spec.name,
           category: spec.category,
           bossId: spec.bossIdAlias,
-          sizeBytes: bossEntry.sizeBytes,
-          animations: bossEntry.animations,
-          splashClip: bossEntry.splashClip,
-          splashTime: bossEntry.splashTime,
-          height: bossEntry.height,
-          radius: bossEntry.radius,
-          yOffset: bossEntry.yOffset || 0,
+          sizeBytes: src.sizeBytes,
+          animations: src.animations,
+          splashClip: src.splashClip,
+          splashTime: src.splashTime,
+          height: src.height,
+          radius: src.radius,
+          yOffset: src.yOffset || 0,
           lighting: spec.lighting || bossEntry.lighting || 'gold',
         };
-        if (bossEntry.m2Emitters > 0) showcaseEntries[spec.slug].m2Emitters = bossEntry.m2Emitters;
-        console.log(`[showcase:alias] ${spec.slug.padEnd(24)} -> ${bossEntry.file} (${(bossEntry.sizeBytes / 1024).toFixed(1)} KB)`);
+        if (typeof spec.bossSubIndex === 'number') showcaseEntries[spec.slug].bossSubIndex = spec.bossSubIndex;
+        if (src.m2Emitters > 0) showcaseEntries[spec.slug].m2Emitters = src.m2Emitters;
+        console.log(
+          `[showcase:alias] ${spec.slug.padEnd(26)} -> ${src.file.padEnd(20)} ` +
+          `(${(src.sizeBytes / 1024).toFixed(1).padStart(7)} KB, anims=${src.animations?.length || 0}, h=${src.height}, r=${src.radius})`,
+        );
         continue;
       }
       failures.push({ slug: spec.slug, reason: `Boss alias ${spec.bossIdAlias} not in manifest` });
+      continue;
+    }
+
+    if (spec.showcaseSlugAlias) {
+      const src = showcaseEntries[spec.showcaseSlugAlias];
+      if (src) {
+        showcaseEntries[spec.slug] = {
+          ...src,
+          name: spec.name,
+          category: spec.category,
+          lighting: spec.lighting || src.lighting || 'gold',
+        };
+        console.log(
+          `[showcase:alias] ${spec.slug.padEnd(26)} -> ${src.file.padEnd(20)} ` +
+          `(${(src.sizeBytes / 1024).toFixed(1).padStart(7)} KB, anims=${src.animations?.length || 0}, h=${src.height}, r=${src.radius})`,
+        );
+        continue;
+      }
+      failures.push({ slug: spec.slug, reason: `Showcase alias ${spec.showcaseSlugAlias} not yet resolved` });
       continue;
     }
 
@@ -946,12 +1382,25 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
     const outPath = path.join(opts.outDir, relFile);
     try {
       const t0 = Date.now();
+      const geosetOverrides = new Map(
+        Object.entries(spec.geosetOverrides || {}).map(([k, v]) => [Number(k), Number(v)]),
+      );
+      const humanoidInfo = spec.attachments?.length
+        ? {
+            extId: 0,
+            bakedSkinFid: 0,
+            capeTextureFid: 0,
+            equipmentGeosets: new Map(),
+            attachments: spec.attachments,
+          }
+        : null;
       const { glbBuffer, stats } = await convertBossM2ToGlb({
         bossId: 0,
         bossName: spec.name,
         m2FileDataId: spec.m2FileDataId,
         textureVariations: spec.textureVariations || [],
-        geosetOverrides: new Map(),
+        geosetOverrides,
+        humanoidInfo,
         fetchCASC,
         maxTextureSize: opts.maxTextureSize,
         webpQuality: opts.webpQuality,
@@ -974,13 +1423,14 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
         yOffset: stats.yOffset,
         lighting: spec.lighting || 'gold',
       };
+      if (spec.cdiId) entry.cdiId = spec.cdiId;
       if (stats.m2Emitters > 0) entry.m2Emitters = stats.m2Emitters;
       showcaseEntries[spec.slug] = entry;
       toUpload.push({ key: relFile, localPath: outPath, sizeBytes: stats.sizeBytes });
       console.log(
-        `[showcase:ok]    ${spec.slug.padEnd(24)} | ${(stats.sizeBytes / 1024).toFixed(1).padStart(7)} KB | ` +
-        `v=${String(stats.vertices).padStart(5)} tex=${stats.textures} emit=${stats.m2Emitters} ` +
-        `anims=${stats.animations.length} (${Date.now() - t0}ms)`,
+        `[showcase:ok]    ${spec.slug.padEnd(26)} | m2=${String(spec.m2FileDataId).padStart(7)} cdi=${String(spec.cdiId || 0).padStart(6)} | ` +
+        `${(stats.sizeBytes / 1024).toFixed(1).padStart(7)} KB | v=${String(stats.vertices).padStart(5)} tex=${stats.textures} ` +
+        `att=${stats.attachedMeshes || 0} emit=${stats.m2Emitters} anims=${stats.animations.length} h=${stats.height} r=${stats.radius} (${Date.now() - t0}ms)`,
       );
     } catch (err) {
       console.error(`[showcase:err]   ${spec.slug}: ${err.message}`);
@@ -989,7 +1439,7 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
   }
 
   const showcaseJson = {
-    version: 1,
+    version: 2,
     generatedAt: new Date().toISOString(),
     baseUrl: opts.baseUrl,
     count: Object.keys(showcaseEntries).length,
@@ -1003,7 +1453,13 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
   fs.writeFileSync(jsPath, generateShowcaseManifestModule(opts.baseUrl, showcaseEntries, aliasMap));
   console.log(`[showcase] Wrote ${jsPath} (${showcaseJson.count} entries, failures=${failures.length})`);
 
-  if (opts.upload && toUpload.length > 0) {
+  // Also embed showcase + showcaseAliases inside manifest.json (preserving all bosses)
+  const manifestJsonPath = persistManifests(opts.outDir, opts.baseUrl, manifestEntries, false, {
+    entries: showcaseEntries,
+    aliases: aliasMap,
+  });
+
+  if (opts.upload) {
     const uploadLimiter = new ConcurrencyLimiter(opts.uploadConcurrency);
     let uploaded = 0;
     await Promise.all(
@@ -1015,8 +1471,9 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
       })),
     );
     await uploadToR2(opts.bucket, 'showcase-manifest.json', showcaseJsonPath, 'application/json', 'public, max-age=300');
+    await uploadToR2(opts.bucket, 'manifest.json', manifestJsonPath, 'application/json', 'public, max-age=300');
     saveUploadedSizes(opts.outDir, uploadedSizes);
-    console.log(`[r2] Uploaded ${uploaded} showcase GLBs + showcase-manifest.json`);
+    console.log(`[r2] Uploaded ${uploaded} showcase GLBs + showcase-manifest.json + manifest.json`);
   }
 
   return { count: showcaseJson.count, failures };

@@ -64,7 +64,12 @@ export function randomFrom(seed) {
 }
 
 export function polygon(points) {
-  return points.length ? `M${points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z` : '';
+  if (!points.length) return '';
+  let d = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
+  for (let i = 1; i < points.length; i++) {
+    d += `L${points[i][0].toFixed(1)},${points[i][1].toFixed(1)}`;
+  }
+  return d + 'Z';
 }
 
 function weathered(points, seed, amplitude) {

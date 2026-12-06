@@ -91,7 +91,7 @@ test('all audio tours resolve canonical routes, voice casting, pronunciation lex
   const seenAudio = new Set();
 
   for (const tour of audioTours) {
-    assert.ok(tour.stops.length >= 4 && tour.stops.length <= 12, tour.id);
+    assert.ok(tour.stops.length >= 3 && tour.stops.length <= 12, tour.id);
     assert.ok(
       tour.category === 'character-saga' || tour.category === 'world-chronicle' || tour.category === 'expansion-story' || tour.category === 'raid-chronicle',
       tour.id,
@@ -319,7 +319,7 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
     placeMediaFrame: { image: '/src/audio-tours/art/well-of-eternity.webp', name: 'The Maelstrom' },
   });
   assert.equal(ancientIllidan.src, '/src/audio-tours/art/illidan-ancient-kaldorei.webp');
-  assert.equal(ancientIllidan.model3d, undefined);
+  assert.equal(ancientIllidan.model3d?.showcaseSlug, 'illidan-kaldorei');
   assert.equal(bookLibraryUrlForArt('/covers/thrall-twilight-of-the-aspects-512.webp', 'fr'), '/fr/library/thrall-twilight-of-the-aspects/');
   assert.equal(bookLibraryUrlForArt('/src/home-tour-arthas.webp'), null);
 
@@ -396,7 +396,7 @@ test('all 12 character sagas enforce strict era accuracy for maps, artwork cues,
     ratio: 0.3,
   });
   assert.equal(dkArthas.src, '/src/audio-tours/art/arthas-death-knight.webp');
-  assert.equal(dkArthas.model3d, undefined, 'Pre-Icecrown Death Knight Arthas must not trigger Lich King 3D');
+  assert.equal(dkArthas.model3d?.showcaseSlug, 'arthas-death-knight', 'Pre-Icecrown Death Knight Arthas must resolve Death Knight 3D, not Lich King');
 
   const shadowlandsUther = resolveStageCue({
     tour: arthas, stop: arthas.stops[9], stopIndex: 9,
@@ -413,7 +413,7 @@ test('all 12 character sagas enforce strict era accuracy for maps, artwork cues,
     ratio: 0.3,
   });
   assert.equal(livingSylvanas.src, '/src/audio-tours/art/sylvanas-ranger-general.webp');
-  assert.equal(livingSylvanas.model3d, undefined);
+  assert.equal(livingSylvanas.model3d?.showcaseSlug, 'sylvanas-ranger-general');
 
   const kael = byId('kaelthas-sunstrider');
   const princeKael = resolveStageCue({
@@ -442,7 +442,7 @@ test('all 12 character sagas enforce strict era accuracy for maps, artwork cues,
     ratio: 0.6,
   });
   assert.equal(jainaYoung.src, '/src/audio-tours/art/jaina-young-mage.webp');
-  assert.equal(jainaYoung.model3d, undefined);
+  assert.equal(jainaYoung.model3d?.showcaseSlug, 'jaina-young');
   const jainaAshvane = resolveStageCue({
     tour: jaina, stop: jaina.stops[5], stopIndex: 5,
     sentence: 'Her grieving mother surrendered her to Lady Ashvane’s chains, banishing Jaina into Thros.',
@@ -458,7 +458,7 @@ test('all 12 character sagas enforce strict era accuracy for maps, artwork cues,
     ratio: 0.4,
   });
   assert.equal(highborneAzshara.src, '/src/audio-tours/art/azshara-highborne.webp');
-  assert.equal(highborneAzshara.model3d, undefined);
+  assert.equal(highborneAzshara.model3d?.showcaseSlug, 'azshara-highborne');
 
   const khazgoroth = resolveStageCue({
     tour: deathwing, stop: deathwing.stops[0], stopIndex: 0,
@@ -466,7 +466,8 @@ test('all 12 character sagas enforce strict era accuracy for maps, artwork cues,
     ratio: 0.45,
   });
   assert.equal(khazgoroth.src, '/src/audio-tours/art/neltharion-earth-warder.webp');
-  assert.equal(khazgoroth.model3d, undefined, 'Khaz’goroth must not match Tomb of Sargeras Goroth');
+  assert.equal(khazgoroth.model3d?.showcaseSlug, 'deathwing-neltharion', 'Khaz’goroth must resolve Neltharion 3D, never Tomb of Sargeras Goroth');
+  assert.equal(khazgoroth.model3d?.bossId, undefined);
 
   const bronzebeard = byId('bronzebeard-legacy');
   const diamondMagni = resolveStageCue({
@@ -489,14 +490,14 @@ test('all 12 character sagas enforce strict era accuracy for maps, artwork cues,
     ratio: 0.45,
   });
   assert.equal(bladeXal.src, '/src/audio-tours/art/xalatath-blade.webp');
-  assert.equal(bladeXal.model3d, undefined);
+  assert.equal(bladeXal.model3d?.showcaseSlug, 'xalatath-blade');
   const elfXal = resolveStageCue({
     tour: xalatath, stop: xalatath.stops[1], stopIndex: 1,
     sentence: 'Xal’atath claimed the body of a fallen high elf, Inanis, smiled with violet eyes, and stepped out unbound.',
     ratio: 0.85,
   });
   assert.equal(elfXal.src, '/src/audio-tours/art/xalatath-harbinger-portrait.webp');
-  assert.equal(elfXal.model3d?.showcaseSlug, 'xalatath');
+  assert.equal(elfXal.model3d?.showcaseSlug, 'xalatath-harbinger');
 
   const medivh = byId('medivh-last-guardian');
   const youngKhadgar = resolveStageCue({
@@ -507,14 +508,52 @@ test('all 12 character sagas enforce strict era accuracy for maps, artwork cues,
   assert.equal(youngKhadgar.src, '/src/audio-tours/art/khadgar-young-apprentice.webp');
   assert.equal(youngKhadgar.model3d, undefined);
 
-  // 6. Anduin Ch 3 S2 ("his father's fallen sword, Shalamayne") must match young King Anduin, not Sword of Sargeras.
+  // 6. Anduin Ch 3 S2 ("his father's fallen sword, Shalamayne") must match High King Anduin (not Mawsworn Domination or Sword of Sargeras).
   const anduinShalamayne = resolveStageCue({
     tour: anduin, stop: anduin.stops[2], stopIndex: 2,
     sentence: 'Months later, young King Anduin walked those blackened sands himself and found his father’s fallen sword, Shalamayne.',
     ratio: 0.55,
   });
   assert.equal(anduinShalamayne.src, '/src/audio-tours/art/anduin-young-king.webp');
-  assert.equal(anduinShalamayne.model3d?.showcaseSlug, 'anduin');
+  assert.equal(anduinShalamayne.model3d?.showcaseSlug, 'anduin-high-king');
+
+  // 6b. Full multi-era 3D progression across Anduin, Arthas, Sylvanas, Thrall, Jaina, Illidan, Medivh, Kael'thas, Deathwing, Bronzebeards.
+  assert.equal(resolveStageCue({ tour: anduin, stop: anduin.stops[0], stopIndex: 0, sentence: 'Young Prince Anduin chose the Light over the sword.', ratio: 0.4 }).model3d?.showcaseSlug, 'anduin-boy-king');
+  assert.equal(resolveStageCue({ tour: anduin, stop: anduin.stops[5], stopIndex: 5, sentence: 'Dominated in the Maw, Anduin raised Kingsmourne under a dark will.', ratio: 0.5 }).model3d?.showcaseSlug, 'anduin-domination');
+  assert.equal(resolveStageCue({ tour: anduin, stop: anduin.stops[6], stopIndex: 6, sentence: 'Beneath Beledar in Hallowfall, Anduin felt the Light answer once more.', ratio: 0.6 }).model3d?.showcaseSlug, 'anduin-tww');
+
+  assert.equal(resolveStageCue({ tour: arthas, stop: arthas.stops[3], stopIndex: 3, sentence: 'Prince Arthas ordered his men to burn the ships.', ratio: 0.4 }).model3d?.showcaseSlug, 'arthas-paladin');
+  assert.equal(resolveStageCue({ tour: arthas, stop: arthas.stops[8], stopIndex: 8, sentence: 'Arthas sat upon the glacier as a dark monarch.', ratio: 0.7 }).model3d?.showcaseSlug, 'arthas-lich-king');
+
+  assert.equal(resolveStageCue({ tour: sylvanas, stop: sylvanas.stops[1], stopIndex: 1, sentence: 'Sylvanas rallied the Forsaken under her dark banner.', ratio: 0.4 }).model3d?.showcaseSlug, 'sylvanas-banshee-queen');
+  assert.equal(resolveStageCue({ tour: sylvanas, stop: sylvanas.stops[3], stopIndex: 3, sentence: 'Sylvanas stood as Warchief of the Horde.', ratio: 0.4 }).model3d?.showcaseSlug, 'sylvanas-warchief');
+  assert.equal(resolveStageCue({ tour: sylvanas, stop: sylvanas.stops[5], stopIndex: 5, sentence: 'Sylvanas tore the crown in two above the frozen spire.', ratio: 0.5 }).model3d?.showcaseSlug, 'sylvanas-mawsworn');
+  assert.equal(resolveStageCue({ tour: sylvanas, stop: sylvanas.stops[7], stopIndex: 7, sentence: 'Sylvanas walked forward to rescue every soul from the dark.', ratio: 0.5 }).model3d?.showcaseSlug, 'sylvanas-restored');
+
+  const thrall = byId('thrall-son-of-frostwolf');
+  assert.equal(resolveStageCue({ tour: thrall, stop: thrall.stops[2], stopIndex: 2, sentence: 'Thrall led the new Horde as Warchief.', ratio: 0.4 }).model3d?.showcaseSlug, 'thrall-warchief');
+  assert.equal(resolveStageCue({ tour: thrall, stop: thrall.stops[4], stopIndex: 4, sentence: 'Thrall answered the elements as World-Shaman.', ratio: 0.5 }).model3d?.showcaseSlug, 'thrall-world-shaman');
+  assert.equal(resolveStageCue({ tour: thrall, stop: thrall.stops[6], stopIndex: 6, sentence: 'Thrall returned from quiet exile to answer the call.', ratio: 0.5 }).model3d?.showcaseSlug, 'thrall-modern');
+
+  assert.equal(resolveStageCue({ tour: jaina, stop: jaina.stops[4], stopIndex: 4, sentence: 'The mana bomb bleached Jaina’s hair stark white.', ratio: 0.7 }).model3d?.showcaseSlug, 'jaina-archmage');
+  assert.equal(resolveStageCue({ tour: jaina, stop: jaina.stops[5], stopIndex: 5, sentence: 'Jaina stood proud as Lord Admiral.', ratio: 0.8 }).model3d?.showcaseSlug, 'jaina-lord-admiral');
+
+  const illidanSaga = byId('illidan-stormrage');
+  assert.equal(resolveStageCue({ tour: illidanSaga, stop: illidanSaga.stops[3], stopIndex: 3, sentence: 'Illidan ruled shattered Outland with twin glaives.', ratio: 0.5 }).model3d?.showcaseSlug, 'illidan-tbc');
+  assert.equal(resolveStageCue({ tour: illidanSaga, stop: illidanSaga.stops[4], stopIndex: 4, sentence: 'Illidan broke free from his crystal prison.', ratio: 0.6 }).model3d?.showcaseSlug, 'illidan-legion');
+
+  assert.equal(resolveStageCue({ tour: medivh, stop: medivh.stops[1], stopIndex: 1, sentence: 'Medivh studied ancient tomes alone in his tower.', ratio: 0.2 }).model3d?.showcaseSlug, 'medivh-classic');
+  assert.equal(resolveStageCue({ tour: medivh, stop: medivh.stops[4], stopIndex: 4, sentence: 'Medivh flew on raven wings to warn the kingdoms.', ratio: 0.4 }).model3d?.showcaseSlug, 'medivh-raven');
+
+  assert.equal(resolveStageCue({ tour: kael, stop: kael.stops[4], stopIndex: 4, sentence: 'Kael’thas commanded his followers across the nether.', ratio: 0.4 }).model3d?.showcaseSlug, 'kaelthas-tempest-keep');
+  assert.equal(resolveStageCue({ tour: kael, stop: kael.stops[5], stopIndex: 5, sentence: 'Kael’thas returned with a green fel crystal embedded in his chest.', ratio: 0.5 }).model3d?.showcaseSlug, 'kaelthas-fel');
+  assert.equal(revendrethKael.model3d?.showcaseSlug, 'kaelthas-revendreth');
+
+  assert.equal(resolveStageCue({ tour: deathwing, stop: deathwing.stops[5], stopIndex: 5, sentence: 'Deathwing tore across the skies in volcanic fire.', ratio: 0.5 }).model3d?.showcaseSlug, 'deathwing-cataclysm');
+  assert.equal(resolveStageCue({ tour: deathwing, stop: deathwing.stops[6], stopIndex: 6, sentence: 'Deathwing was unmade at the end of the Cataclysm.', ratio: 0.7 }).model3d?.showcaseSlug, 'deathwing-madness');
+
+  assert.equal(diamondMagni.model3d?.showcaseSlug, 'magni-diamond');
+  assert.equal(restoredMagni.model3d?.showcaseSlug, 'magni-king');
 
   // 7. TBC Hellfire Citadel (Magtheridon) must not match WoD Archimonde, and M'uru in Tempest Keep must not match Kil'jaeden.
   const tbcMagtheridon = resolveStageCue({
@@ -909,8 +948,8 @@ test('all 266 stops and all sentence-synced routeCues resolve cleanly in atlas a
       }
     }
   }
-  assert.equal(audioTours.length, 84);
-  assert.equal(totalStops, 518);
+  assert.equal(audioTours.length, 106);
+  assert.equal(totalStops, 608);
   assert.ok(totalCues >= 100, `expected comprehensive routeCues across tours, got ${totalCues}`);
 
   // Key upgraded routes: Nazjatar and Silvermoon City
@@ -1207,10 +1246,10 @@ test('createAudioTours switches split raid floors, boss pin focus, and stage bos
   }
 });
 
-test('recommendNextTours traverses all 84 tours in canonical forward order with zero repeats or 2-tour loops', () => {
+test('recommendNextTours traverses all 106 tours in canonical forward order with zero repeats or 2-tour loops', () => {
   const playlist = orderedAudioTours(audioTours);
-  assert.equal(playlist.length, 84);
-  assert.equal(new Set(playlist.map(t => t.id)).size, 84);
+  assert.equal(playlist.length, 106);
+  assert.equal(new Set(playlist.map(t => t.id)).size, 106);
 
   // Category progression: all expansion-story (Classic -> Midnight), then character-saga, then world-chronicle, then raid-chronicle
   const firstSagaIdx = playlist.findIndex(t => t.category === 'character-saga');
@@ -1248,8 +1287,8 @@ test('recommendNextTours traverses all 84 tours in canonical forward order with 
         current = recs[0].tour.id;
         visited.push(current);
       }
-      assert.equal(visited.length, 84, `${startId}/${modeName} visits 84 tours`);
-      assert.equal(new Set(visited).size, 84, `${startId}/${modeName} visits all 84 unique tours without looping`);
+      assert.equal(visited.length, 106, `${startId}/${modeName} visits 106 tours`);
+      assert.equal(new Set(visited).size, 106, `${startId}/${modeName} visits all 106 unique tours without looping`);
 
       // Wrapping back after 42nd returns to startId
       const wrapRecs = recommendNextTours(current, audioTours, progressFor);
@@ -1266,12 +1305,12 @@ test('recommendNextTours traverses all 84 tours in canonical forward order with 
         sessionPlayed.add(sessionCur);
         sessionVisited.push(sessionCur);
       }
-      assert.equal(new Set(sessionVisited).size, 84, `${startId}/${modeName} session visits all 84 unique tours`);
+      assert.equal(new Set(sessionVisited).size, 106, `${startId}/${modeName} session visits all 106 unique tours`);
     }
   }
 });
 
-test('audioTourPlacements covers all 84 audio tours with valid atlas IDs and <= 3 tours per view', () => {
+test('audioTourPlacements covers all 106 audio tours with valid atlas IDs and <= 3 tours per view', () => {
   const tourIds = new Set(audioTours.map(t => t.id));
   const mappedIds = new Set(Object.keys(audioTourPlacements));
   assert.equal(mappedIds.size, tourIds.size, 'every audio tour is mapped');

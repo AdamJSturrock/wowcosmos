@@ -50,12 +50,47 @@ export function nativeCoastOptions(id, profile = 'retail') {
   return retailNativeCoasts[id];
 }
 
+const parsedRingCache = new WeakMap();
+
+function parsedNormalizedRings(coast, type) {
+  let byType = parsedRingCache.get(coast);
+  if (!byType) {
+    byType = Object.create(null);
+    parsedRingCache.set(coast, byType);
+  }
+  if (type in byType) return byType[type];
+  const raw = coast[type];
+  if (!raw) return byType[type] = undefined;
+  const invW = 1 / coast.size[0];
+  const invH = 1 / coast.size[1];
+  return byType[type] = raw.map(ring => {
+    const pairs = ring.split(' ');
+    const out = new Float64Array(pairs.length * 2);
+    for (let i = 0; i < pairs.length; i++) {
+      const pair = pairs[i];
+      const comma = pair.indexOf(',');
+      out[i * 2] = Number(pair.slice(0, comma)) * invW;
+      out[i * 2 + 1] = Number(pair.slice(comma + 1)) * invH;
+    }
+    return out;
+  });
+}
+
 export function nativeCoastRings(id, [left, top, width, height], type = 'rings', profile = 'retail') {
   const coast = nativeCoastOptions(id, profile);
-  return coast?.[type]?.map(ring => ring.split(' ').map(pair => {
-    const [x, y] = pair.split(',').map(Number);
-    return [left + width * x / coast.size[0], top + height * y / coast.size[1]];
-  }));
+  const normalized = coast && parsedNormalizedRings(coast, type);
+  if (!normalized) return undefined;
+  const result = new Array(normalized.length);
+  for (let r = 0; r < normalized.length; r++) {
+    const coords = normalized[r];
+    const len = coords.length >> 1;
+    const ring = new Array(len);
+    for (let i = 0; i < len; i++) {
+      ring[i] = [left + width * coords[i * 2], top + height * coords[i * 2 + 1]];
+    }
+    result[r] = ring;
+  }
+  return result;
 }
 
 export function coastAtEveryZoom(id, profile = 'retail') {

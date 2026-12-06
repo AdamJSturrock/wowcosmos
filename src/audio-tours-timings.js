@@ -5772,6 +5772,136 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "raid-ruins-of-ahnqiraj/silithus-scarab-wall-breach": {
+    "duration": 43.84,
+    "ranges": [
+      [
+        0,
+        0.1405
+      ],
+      [
+        0.1624,
+        0.4343
+      ],
+      [
+        0.4416,
+        0.6971
+      ],
+      [
+        0.7044,
+        1
+      ]
+    ]
+  },
+  "raid-ruins-of-ahnqiraj/outer-sands-kurinnaxx": {
+    "duration": 40.08,
+    "ranges": [
+      [
+        0,
+        0.1896
+      ],
+      [
+        0.1916,
+        0.4112
+      ],
+      [
+        0.4152,
+        0.6926
+      ],
+      [
+        0.7006,
+        1
+      ]
+    ]
+  },
+  "raid-ruins-of-ahnqiraj/command-plaza-general-rajaxx": {
+    "duration": 42.64,
+    "ranges": [
+      [
+        0,
+        0.197
+      ],
+      [
+        0.2045,
+        0.5497
+      ],
+      [
+        0.5666,
+        0.833
+      ],
+      [
+        0.8405,
+        1
+      ]
+    ]
+  },
+  "raid-ruins-of-ahnqiraj/obsidian-vault-moam": {
+    "duration": 44.96,
+    "ranges": [
+      [
+        0,
+        0.2117
+      ],
+      [
+        0.2189,
+        0.4662
+      ],
+      [
+        0.4769,
+        0.7633
+      ],
+      [
+        0.7669,
+        0.8861
+      ],
+      [
+        0.8879,
+        1
+      ]
+    ]
+  },
+  "raid-ruins-of-ahnqiraj/hatchery-hive-buru-ayamiss": {
+    "duration": 43.28,
+    "ranges": [
+      [
+        0,
+        0.1534
+      ],
+      [
+        0.1608,
+        0.5416
+      ],
+      [
+        0.5434,
+        0.817
+      ],
+      [
+        0.8373,
+        1
+      ]
+    ]
+  },
+  "raid-ruins-of-ahnqiraj/terrace-of-ossirian": {
+    "duration": 45.76,
+    "ranges": [
+      [
+        0,
+        0.1617
+      ],
+      [
+        0.1696,
+        0.5184
+      ],
+      [
+        0.528,
+        0.8531
+      ],
+      [
+        0.8549,
+        1
+      ]
+    ]
+  },
   "raid-karazhan/deadwind-pass-leyline-spire": {
     "duration": 53.6,
     "ranges": [
@@ -6690,6 +6820,124 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "raid-gruuls-lair/blades-edge-dragon-spines": {
+    "duration": 43.84,
+    "ranges": [
+      [
+        0,
+        0.1505
+      ],
+      [
+        0.1624,
+        0.3869
+      ],
+      [
+        0.3942,
+        0.6423
+      ],
+      [
+        0.6533,
+        1
+      ]
+    ]
+  },
+  "raid-gruuls-lair/ogre-council-high-king-maulgar": {
+    "duration": 44.64,
+    "ranges": [
+      [
+        0,
+        0.1667
+      ],
+      [
+        0.1738,
+        0.603
+      ],
+      [
+        0.6093,
+        0.8737
+      ],
+      [
+        0.8799,
+        1
+      ]
+    ]
+  },
+  "raid-gruuls-lair/inner-cavern-gruul-dragonkiller": {
+    "duration": 42.88,
+    "ranges": [
+      [
+        0,
+        0.2071
+      ],
+      [
+        0.222,
+        0.5187
+      ],
+      [
+        0.5261,
+        0.7276
+      ],
+      [
+        0.7351,
+        1
+      ]
+    ]
+  },
+  "raid-magtheridons-lair/hellfire-citadel-blood-furnace-depths": {
+    "duration": 45.12,
+    "ranges": [
+      [
+        0,
+        0.1693
+      ],
+      [
+        0.1809,
+        0.516
+      ],
+      [
+        0.5266,
+        0.6587
+      ],
+      [
+        0.6649,
+        1
+      ]
+    ]
+  },
+  "raid-magtheridons-lair/prison-chamber-hellfire-channelers": {
+    "duration": 38.56,
+    "ranges": [
+      [
+        0,
+        0.2894
+      ],
+      [
+        0.2967,
+        0.6131
+      ],
+      [
+        0.6203,
+        1
+      ]
+    ]
+  },
+  "raid-magtheridons-lair/shattered-vault-magtheridon": {
+    "duration": 40.4,
+    "ranges": [
+      [
+        0,
+        0.2574
+      ],
+      [
+        0.2713,
+        0.6
+      ],
+      [
+        0.6158,
+        1
+      ]
+    ]
+  },
   "raid-naxxramas/dragonblight-dread-citadel": {
     "duration": 51.2,
     "ranges": [
@@ -7218,6 +7466,323 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "raid-vault-of-archavon/wintergrasp-fortress-gates": {
+    "duration": 42.32,
+    "ranges": [
+      [
+        0,
+        0.155
+      ],
+      [
+        0.1664,
+        0.5009
+      ],
+      [
+        0.5123,
+        0.7703
+      ],
+      [
+        0.7807,
+        1
+      ]
+    ]
+  },
+  "raid-vault-of-archavon/stone-hall-archavon": {
+    "duration": 35.84,
+    "ranges": [
+      [
+        0,
+        0.1462
+      ],
+      [
+        0.154,
+        0.4955
+      ],
+      [
+        0.5045,
+        0.846
+      ],
+      [
+        0.8482,
+        1
+      ]
+    ]
+  },
+  "raid-vault-of-archavon/storm-wing-emalon": {
+    "duration": 39.84,
+    "ranges": [
+      [
+        0,
+        0.1225
+      ],
+      [
+        0.1305,
+        0.5562
+      ],
+      [
+        0.5612,
+        0.8936
+      ],
+      [
+        0.8956,
+        1
+      ]
+    ]
+  },
+  "raid-vault-of-archavon/flame-wing-koralon": {
+    "duration": 35.52,
+    "ranges": [
+      [
+        0,
+        0.2252
+      ],
+      [
+        0.2275,
+        0.6149
+      ],
+      [
+        0.6182,
+        1
+      ]
+    ]
+  },
+  "raid-vault-of-archavon/frost-wing-toravon": {
+    "duration": 37.52,
+    "ranges": [
+      [
+        0,
+        0.1578
+      ],
+      [
+        0.1727,
+        0.3881
+      ],
+      [
+        0.3966,
+        0.8603
+      ],
+      [
+        0.8699,
+        1
+      ]
+    ]
+  },
+  "raid-the-obsidian-sanctum/dragonblight-wyrmrest-chamber": {
+    "duration": 41.6,
+    "ranges": [
+      [
+        0,
+        0.1519
+      ],
+      [
+        0.175,
+        0.4788
+      ],
+      [
+        0.4885,
+        0.7221
+      ],
+      [
+        0.7327,
+        1
+      ]
+    ]
+  },
+  "raid-the-obsidian-sanctum/lava-isles-twilight-drakes": {
+    "duration": 39.12,
+    "ranges": [
+      [
+        0,
+        0.5337
+      ],
+      [
+        0.5501,
+        1
+      ]
+    ]
+  },
+  "raid-the-obsidian-sanctum/central-island-sartharion": {
+    "duration": 39.84,
+    "ranges": [
+      [
+        0,
+        0.3052
+      ],
+      [
+        0.3233,
+        0.6968
+      ],
+      [
+        0.7048,
+        1
+      ]
+    ]
+  },
+  "raid-the-eye-of-eternity/borean-tundra-nexus-war": {
+    "duration": 44.32,
+    "ranges": [
+      [
+        0,
+        0.1625
+      ],
+      [
+        0.1733,
+        0.4495
+      ],
+      [
+        0.4567,
+        0.7527
+      ],
+      [
+        0.7581,
+        1
+      ]
+    ]
+  },
+  "raid-the-eye-of-eternity/arcane-platform-malygos-vortex": {
+    "duration": 40.64,
+    "ranges": [
+      [
+        0,
+        0.2382
+      ],
+      [
+        0.2539,
+        0.6004
+      ],
+      [
+        0.6122,
+        1
+      ]
+    ]
+  },
+  "raid-the-eye-of-eternity/twisting-nether-malygos-fall": {
+    "duration": 40.4,
+    "ranges": [
+      [
+        0,
+        0.3208
+      ],
+      [
+        0.3287,
+        0.6713
+      ],
+      [
+        0.6832,
+        1
+      ]
+    ]
+  },
+  "raid-onyxias-lair/dustwallow-wyrmbog-conspiracy": {
+    "duration": 42.08,
+    "ranges": [
+      [
+        0,
+        0.1559
+      ],
+      [
+        0.1673,
+        0.5485
+      ],
+      [
+        0.557,
+        0.8631
+      ],
+      [
+        0.865,
+        1
+      ]
+    ]
+  },
+  "raid-onyxias-lair/brood-cavern-onyxia-ground": {
+    "duration": 36.32,
+    "ranges": [
+      [
+        0,
+        0.2379
+      ],
+      [
+        0.2401,
+        0.5969
+      ],
+      [
+        0.5991,
+        1
+      ]
+    ]
+  },
+  "raid-onyxias-lair/deep-breath-onyxia-fall": {
+    "duration": 39.12,
+    "ranges": [
+      [
+        0,
+        0.2781
+      ],
+      [
+        0.2802,
+        0.5399
+      ],
+      [
+        0.5419,
+        1
+      ]
+    ]
+  },
+  "raid-the-ruby-sanctum/dragonblight-ruby-ambush": {
+    "duration": 41.6,
+    "ranges": [
+      [
+        0,
+        0.1558
+      ],
+      [
+        0.1788,
+        0.3942
+      ],
+      [
+        0.4154,
+        0.5885
+      ],
+      [
+        0.6115,
+        1
+      ]
+    ]
+  },
+  "raid-the-ruby-sanctum/crimson-grove-generals-halion": {
+    "duration": 40.4,
+    "ranges": [
+      [
+        0,
+        0.3762
+      ],
+      [
+        0.3921,
+        0.6614
+      ],
+      [
+        0.6693,
+        1
+      ]
+    ]
+  },
+  "raid-the-ruby-sanctum/twilight-realm-halion-balance": {
+    "duration": 39.12,
+    "ranges": [
+      [
+        0,
+        0.3763
+      ],
+      [
+        0.3988,
+        0.7454
+      ],
+      [
+        0.7587,
+        1
+      ]
+    ]
+  },
   "raid-firelands/mount-hyjal-elemental-breach": {
     "duration": 50.88,
     "ranges": [
@@ -7738,6 +8303,137 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "raid-baradin-hold/tol-barad-island-prison": {
+    "duration": 42.4,
+    "ranges": [
+      [
+        0,
+        0.1594
+      ],
+      [
+        0.1717,
+        0.5198
+      ],
+      [
+        0.5302,
+        1
+      ]
+    ]
+  },
+  "raid-baradin-hold/west-wing-argaloth": {
+    "duration": 37.76,
+    "ranges": [
+      [
+        0,
+        0.2299
+      ],
+      [
+        0.2373,
+        0.6239
+      ],
+      [
+        0.6314,
+        1
+      ]
+    ]
+  },
+  "raid-baradin-hold/south-wing-occuthar": {
+    "duration": 40.48,
+    "ranges": [
+      [
+        0,
+        0.3123
+      ],
+      [
+        0.334,
+        0.6403
+      ],
+      [
+        0.6482,
+        0.8883
+      ],
+      [
+        0.8953,
+        1
+      ]
+    ]
+  },
+  "raid-baradin-hold/east-wing-alizabal": {
+    "duration": 39.92,
+    "ranges": [
+      [
+        0,
+        0.1764
+      ],
+      [
+        0.1924,
+        0.4198
+      ],
+      [
+        0.4289,
+        0.7976
+      ],
+      [
+        0.8096,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-the-four-winds/uldum-skywall-rift": {
+    "duration": 43.92,
+    "ranges": [
+      [
+        0,
+        0.1566
+      ],
+      [
+        0.1676,
+        0.4754
+      ],
+      [
+        0.4791,
+        0.7523
+      ],
+      [
+        0.7541,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-the-four-winds/outer-palaces-conclave-of-wind": {
+    "duration": 42,
+    "ranges": [
+      [
+        0,
+        0.2467
+      ],
+      [
+        0.2533,
+        0.6981
+      ],
+      [
+        0.7048,
+        1
+      ]
+    ]
+  },
+  "raid-throne-of-the-four-winds/central-spire-alakir": {
+    "duration": 42,
+    "ranges": [
+      [
+        0,
+        0.4
+      ],
+      [
+        0.4057,
+        0.7029
+      ],
+      [
+        0.7067,
+        1
+      ]
+    ]
+  },
   "raid-throne-of-thunder/isle-of-thunder-resurrection": {
     "duration": 50.4,
     "ranges": [
@@ -8116,6 +8812,213 @@ export const audioTourTimings = {
       ],
       [
         0.7711,
+        1
+      ]
+    ]
+  },
+  "raid-heart-of-fear/dread-wastes-mantid-swarm": {
+    "duration": 46.64,
+    "ranges": [
+      [
+        0,
+        0.1252
+      ],
+      [
+        0.1441,
+        0.3276
+      ],
+      [
+        0.3482,
+        0.5129
+      ],
+      [
+        0.5317,
+        0.825
+      ],
+      [
+        0.8473,
+        1
+      ]
+    ]
+  },
+  "raid-heart-of-fear/oratorium-zorlok-tayak": {
+    "duration": 42.16,
+    "ranges": [
+      [
+        0,
+        0.2277
+      ],
+      [
+        0.2296,
+        0.593
+      ],
+      [
+        0.6034,
+        1
+      ]
+    ]
+  },
+  "raid-heart-of-fear/amber-bridge-garalon": {
+    "duration": 37.12,
+    "ranges": [
+      [
+        0,
+        0.2306
+      ],
+      [
+        0.2543,
+        0.6293
+      ],
+      [
+        0.653,
+        1
+      ]
+    ]
+  },
+  "raid-heart-of-fear/sky-balcony-meljarak": {
+    "duration": 36.24,
+    "ranges": [
+      [
+        0,
+        0.2141
+      ],
+      [
+        0.223,
+        0.6137
+      ],
+      [
+        0.6225,
+        1
+      ]
+    ]
+  },
+  "raid-heart-of-fear/amber-vault-unsok": {
+    "duration": 38.56,
+    "ranges": [
+      [
+        0,
+        0.2386
+      ],
+      [
+        0.2469,
+        0.6805
+      ],
+      [
+        0.6888,
+        1
+      ]
+    ]
+  },
+  "raid-heart-of-fear/throne-of-fear-shekzeer": {
+    "duration": 40.08,
+    "ranges": [
+      [
+        0,
+        0.2226
+      ],
+      [
+        0.2315,
+        0.6148
+      ],
+      [
+        0.6248,
+        1
+      ]
+    ]
+  },
+  "raid-terrace-of-endless-spring/veiled-stair-sacred-terrace": {
+    "duration": 40.32,
+    "ranges": [
+      [
+        0,
+        0.1865
+      ],
+      [
+        0.1984,
+        0.5238
+      ],
+      [
+        0.5337,
+        0.7827
+      ],
+      [
+        0.7877,
+        1
+      ]
+    ]
+  },
+  "raid-terrace-of-endless-spring/outer-pool-protectors-endless": {
+    "duration": 41.44,
+    "ranges": [
+      [
+        0,
+        0.2027
+      ],
+      [
+        0.2143,
+        0.5193
+      ],
+      [
+        0.5251,
+        0.8967
+      ],
+      [
+        0.9015,
+        1
+      ]
+    ]
+  },
+  "raid-terrace-of-endless-spring/sunlit-court-tsulong": {
+    "duration": 40.8,
+    "ranges": [
+      [
+        0,
+        0.1824
+      ],
+      [
+        0.198,
+        0.5255
+      ],
+      [
+        0.5333,
+        0.8588
+      ],
+      [
+        0.8647,
+        1
+      ]
+    ]
+  },
+  "raid-terrace-of-endless-spring/mirror-basin-lei-shi": {
+    "duration": 35.28,
+    "ranges": [
+      [
+        0,
+        0.2211
+      ],
+      [
+        0.229,
+        0.6825
+      ],
+      [
+        0.7007,
+        1
+      ]
+    ]
+  },
+  "raid-terrace-of-endless-spring/dread-altar-sha-of-fear": {
+    "duration": 40.48,
+    "ranges": [
+      [
+        0,
+        0.1759
+      ],
+      [
+        0.1818,
+        0.5939
+      ],
+      [
+        0.6008,
         1
       ]
     ]
@@ -8962,6 +9865,82 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "raid-trial-of-valor/stormheim-valkyr-feud": {
+    "duration": 41.6,
+    "ranges": [
+      [
+        0,
+        0.1615
+      ],
+      [
+        0.1731,
+        0.3981
+      ],
+      [
+        0.4058,
+        0.6962
+      ],
+      [
+        0.7038,
+        1
+      ]
+    ]
+  },
+  "raid-trial-of-valor/golden-halls-odyn": {
+    "duration": 37.6,
+    "ranges": [
+      [
+        0,
+        0.217
+      ],
+      [
+        0.2362,
+        0.5809
+      ],
+      [
+        0.6021,
+        1
+      ]
+    ]
+  },
+  "raid-trial-of-valor/helheim-gates-guarm": {
+    "duration": 37.52,
+    "ranges": [
+      [
+        0,
+        0.2271
+      ],
+      [
+        0.2367,
+        0.6418
+      ],
+      [
+        0.6588,
+        0.838
+      ],
+      [
+        0.8529,
+        1
+      ]
+    ]
+  },
+  "raid-trial-of-valor/cursed-shore-helya": {
+    "duration": 37.84,
+    "ranges": [
+      [
+        0,
+        0.3214
+      ],
+      [
+        0.3298,
+        0.6586
+      ],
+      [
+        0.6681,
+        1
+      ]
+    ]
+  },
   "raid-the-eternal-palace/nazjatar-parted-seas": {
     "duration": 50.32,
     "ranges": [
@@ -9328,6 +10307,167 @@ export const audioTourTimings = {
       ],
       [
         0.7073,
+        1
+      ]
+    ]
+  },
+  "raid-uldir/nazmir-titan-pyramid": {
+    "duration": 47.84,
+    "ranges": [
+      [
+        0,
+        0.1254
+      ],
+      [
+        0.1355,
+        0.4281
+      ],
+      [
+        0.4482,
+        0.7333
+      ],
+      [
+        0.7441,
+        1
+      ]
+    ]
+  },
+  "raid-uldir/descent-sanitation-taloc-mother": {
+    "duration": 42.48,
+    "ranges": [
+      [
+        0,
+        0.1846
+      ],
+      [
+        0.1921,
+        0.5217
+      ],
+      [
+        0.533,
+        1
+      ]
+    ]
+  },
+  "raid-uldir/containment-labs-fetid-zekvoz": {
+    "duration": 42.24,
+    "ranges": [
+      [
+        0,
+        0.1818
+      ],
+      [
+        0.197,
+        0.5634
+      ],
+      [
+        0.5758,
+        1
+      ]
+    ]
+  },
+  "raid-uldir/plague-vault-vectis": {
+    "duration": 39.28,
+    "ranges": [
+      [
+        0,
+        0.2424
+      ],
+      [
+        0.2587,
+        0.6151
+      ],
+      [
+        0.6314,
+        1
+      ]
+    ]
+  },
+  "raid-uldir/oblivion-door-zul-mythrax": {
+    "duration": 41.6,
+    "ranges": [
+      [
+        0,
+        0.2058
+      ],
+      [
+        0.2135,
+        0.5279
+      ],
+      [
+        0.5385,
+        1
+      ]
+    ]
+  },
+  "raid-uldir/heart-of-uldir-ghuun": {
+    "duration": 42,
+    "ranges": [
+      [
+        0,
+        0.2505
+      ],
+      [
+        0.259,
+        0.6838
+      ],
+      [
+        0.6867,
+        1
+      ]
+    ]
+  },
+  "raid-crucible-of-storms/stormsong-shrine-whispers": {
+    "duration": 40.24,
+    "ranges": [
+      [
+        0,
+        0.1869
+      ],
+      [
+        0.1988,
+        0.4592
+      ],
+      [
+        0.4652,
+        0.7435
+      ],
+      [
+        0.7515,
+        1
+      ]
+    ]
+  },
+  "raid-crucible-of-storms/shrine-shadows-restless-cabal": {
+    "duration": 39.84,
+    "ranges": [
+      [
+        0,
+        0.3233
+      ],
+      [
+        0.3313,
+        0.6325
+      ],
+      [
+        0.6386,
+        1
+      ]
+    ]
+  },
+  "raid-crucible-of-storms/abyssal-altar-uunat": {
+    "duration": 42.24,
+    "ranges": [
+      [
+        0,
+        0.2907
+      ],
+      [
+        0.2973,
+        0.6913
+      ],
+      [
+        0.7045,
         1
       ]
     ]
@@ -9910,6 +11050,116 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "raid-aberrus-the-shadowed-crucible/zaralek-cavern-hidden-lab": {
+    "duration": 41.12,
+    "ranges": [
+      [
+        0,
+        0.1586
+      ],
+      [
+        0.1712,
+        0.5282
+      ],
+      [
+        0.5389,
+        0.7568
+      ],
+      [
+        0.7743,
+        1
+      ]
+    ]
+  },
+  "raid-aberrus-the-shadowed-crucible/molten-crucible-kazzara-amalgamation": {
+    "duration": 37.6,
+    "ranges": [
+      [
+        0,
+        0.4043
+      ],
+      [
+        0.4277,
+        0.8074
+      ],
+      [
+        0.817,
+        1
+      ]
+    ]
+  },
+  "raid-aberrus-the-shadowed-crucible/crucible-wings-experiments-zaqali": {
+    "duration": 37.12,
+    "ranges": [
+      [
+        0,
+        0.1422
+      ],
+      [
+        0.1573,
+        0.5463
+      ],
+      [
+        0.5625,
+        1
+      ]
+    ]
+  },
+  "raid-aberrus-the-shadowed-crucible/crucible-heart-rashok-zskarn-magmorax": {
+    "duration": 40.96,
+    "ranges": [
+      [
+        0,
+        0.1113
+      ],
+      [
+        0.1191,
+        0.4219
+      ],
+      [
+        0.4395,
+        0.668
+      ],
+      [
+        0.6875,
+        1
+      ]
+    ]
+  },
+  "raid-aberrus-the-shadowed-crucible/neltharions-sanctum-echo": {
+    "duration": 37.68,
+    "ranges": [
+      [
+        0,
+        0.241
+      ],
+      [
+        0.2527,
+        0.6645
+      ],
+      [
+        0.6677,
+        1
+      ]
+    ]
+  },
+  "raid-aberrus-the-shadowed-crucible/void-edge-sarkareth": {
+    "duration": 39.84,
+    "ranges": [
+      [
+        0,
+        0.2952
+      ],
+      [
+        0.3052,
+        0.6908
+      ],
+      [
+        0.7068,
+        1
+      ]
+    ]
+  },
   "raid-nerub-ar-palace/azj-kahet-usurped-throne": {
     "duration": 51.76,
     "ranges": [
@@ -10146,6 +11396,112 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "raid-liberation-of-undermine/undermine-goblin-uprising": {
+    "duration": 38.96,
+    "ranges": [
+      [
+        0,
+        0.1725
+      ],
+      [
+        0.1848,
+        0.3778
+      ],
+      [
+        0.386,
+        0.7454
+      ],
+      [
+        0.7618,
+        1
+      ]
+    ]
+  },
+  "raid-liberation-of-undermine/streets-vexie-cauldron": {
+    "duration": 36.48,
+    "ranges": [
+      [
+        0,
+        0.1338
+      ],
+      [
+        0.1425,
+        0.5406
+      ],
+      [
+        0.5526,
+        1
+      ]
+    ]
+  },
+  "raid-liberation-of-undermine/plaza-rik-reverb-stix": {
+    "duration": 35.76,
+    "ranges": [
+      [
+        0,
+        0.1275
+      ],
+      [
+        0.1365,
+        0.5302
+      ],
+      [
+        0.5436,
+        1
+      ]
+    ]
+  },
+  "raid-liberation-of-undermine/gallagio-lockenstock-bandit": {
+    "duration": 36.96,
+    "ranges": [
+      [
+        0,
+        0.1905
+      ],
+      [
+        0.2078,
+        0.526
+      ],
+      [
+        0.539,
+        1
+      ]
+    ]
+  },
+  "raid-liberation-of-undermine/tower-spades-mugzee": {
+    "duration": 32.32,
+    "ranges": [
+      [
+        0,
+        0.2896
+      ],
+      [
+        0.3168,
+        0.8267
+      ],
+      [
+        0.8317,
+        1
+      ]
+    ]
+  },
+  "raid-liberation-of-undermine/penthouse-chrome-king-gallywix": {
+    "duration": 38.08,
+    "ranges": [
+      [
+        0,
+        0.2248
+      ],
+      [
+        0.2332,
+        0.5945
+      ],
+      [
+        0.5987,
+        1
+      ]
+    ]
+  },
   "raid-the-voidspire/voidstorm-citadel-of-shadow": {
     "duration": 51.68,
     "ranges": [
@@ -10374,6 +11730,332 @@ export const audioTourTimings = {
       ],
       [
         0.6829,
+        1
+      ]
+    ]
+  },
+  "raid-the-dreamrift/harandar-cradle-absence": {
+    "duration": 40.16,
+    "ranges": [
+      [
+        0,
+        0.1554
+      ],
+      [
+        0.1673,
+        0.502
+      ],
+      [
+        0.51,
+        0.6892
+      ],
+      [
+        0.7012,
+        1
+      ]
+    ]
+  },
+  "raid-the-dreamrift/dreamrift-threshold-chimaerus": {
+    "duration": 35.68,
+    "ranges": [
+      [
+        0,
+        0.2646
+      ],
+      [
+        0.2735,
+        0.6401
+      ],
+      [
+        0.648,
+        1
+      ]
+    ]
+  },
+  "raid-the-dreamrift/dreamrift-heart-undreamt-fall": {
+    "duration": 32.96,
+    "ranges": [
+      [
+        0,
+        0.3786
+      ],
+      [
+        0.3932,
+        0.682
+      ],
+      [
+        0.699,
+        1
+      ]
+    ]
+  },
+  "raid-sporefall/harandar-fungal-valleys": {
+    "duration": 41.6,
+    "ranges": [
+      [
+        0,
+        0.1635
+      ],
+      [
+        0.175,
+        0.4625
+      ],
+      [
+        0.4673,
+        0.8327
+      ],
+      [
+        0.8394,
+        1
+      ]
+    ]
+  },
+  "raid-sporefall/spore-glade-rotmire-awakening": {
+    "duration": 32.16,
+    "ranges": [
+      [
+        0,
+        0.199
+      ],
+      [
+        0.2214,
+        0.5672
+      ],
+      [
+        0.5871,
+        1
+      ]
+    ]
+  },
+  "raid-sporefall/canopy-collapse-rotmire-fall": {
+    "duration": 32.4,
+    "ranges": [
+      [
+        0,
+        0.3284
+      ],
+      [
+        0.3383,
+        0.6963
+      ],
+      [
+        0.7136,
+        1
+      ]
+    ]
+  },
+  "raid-the-tidebound-grotto/eversong-coastal-tides": {
+    "duration": 41.04,
+    "ranges": [
+      [
+        0,
+        0.1579
+      ],
+      [
+        0.1754,
+        0.462
+      ],
+      [
+        0.4717,
+        0.8499
+      ],
+      [
+        0.8558,
+        1
+      ]
+    ]
+  },
+  "raid-the-tidebound-grotto/submerged-cavern-nymrissa": {
+    "duration": 34.72,
+    "ranges": [
+      [
+        0,
+        0.4078
+      ],
+      [
+        0.4171,
+        0.735
+      ],
+      [
+        0.7465,
+        1
+      ]
+    ]
+  },
+  "raid-the-tidebound-grotto/ebbing-waters-nymrissa-fall": {
+    "duration": 31.28,
+    "ranges": [
+      [
+        0,
+        0.3939
+      ],
+      [
+        0.4015,
+        0.7072
+      ],
+      [
+        0.7161,
+        1
+      ]
+    ]
+  },
+  "raid-the-venomous-abyss/zulaman-atalutek-plea": {
+    "duration": 42.48,
+    "ranges": [
+      [
+        0,
+        0.1582
+      ],
+      [
+        0.1695,
+        0.5904
+      ],
+      [
+        0.5989,
+        0.8107
+      ],
+      [
+        0.8192,
+        1
+      ]
+    ]
+  },
+  "raid-the-venomous-abyss/soulcoil-well-nekzali-sentinels": {
+    "duration": 37.2,
+    "ranges": [
+      [
+        0,
+        0.2194
+      ],
+      [
+        0.228,
+        0.6108
+      ],
+      [
+        0.6258,
+        1
+      ]
+    ]
+  },
+  "raid-the-venomous-abyss/vile-crypt-explorers-vashnik": {
+    "duration": 38,
+    "ranges": [
+      [
+        0,
+        0.2
+      ],
+      [
+        0.2032,
+        0.6253
+      ],
+      [
+        0.6274,
+        1
+      ]
+    ]
+  },
+  "raid-the-venomous-abyss/pit-of-fangs-sszorak-twin-fangs": {
+    "duration": 37.92,
+    "ranges": [
+      [
+        0,
+        0.1878
+      ],
+      [
+        0.1962,
+        0.4958
+      ],
+      [
+        0.5084,
+        1
+      ]
+    ]
+  },
+  "raid-the-venomous-abyss/coiled-altar-zuljan-malacrass": {
+    "duration": 35.36,
+    "ranges": [
+      [
+        0,
+        0.2658
+      ],
+      [
+        0.2805,
+        0.6222
+      ],
+      [
+        0.629,
+        1
+      ]
+    ]
+  },
+  "raid-the-venomous-abyss/vault-heart-ulatek": {
+    "duration": 36.8,
+    "ranges": [
+      [
+        0,
+        0.3533
+      ],
+      [
+        0.363,
+        0.6326
+      ],
+      [
+        0.65,
+        1
+      ]
+    ]
+  },
+  "raid-the-unbinding-of-kithix/zulaman-kithix-legend": {
+    "duration": 41.92,
+    "ranges": [
+      [
+        0,
+        0.1756
+      ],
+      [
+        0.1985,
+        0.5668
+      ],
+      [
+        0.5697,
+        0.7023
+      ],
+      [
+        0.7176,
+        1
+      ]
+    ]
+  },
+  "raid-the-unbinding-of-kithix/tomb-ulatek-kithix-unleashed": {
+    "duration": 35.44,
+    "ranges": [
+      [
+        0,
+        0.3115
+      ],
+      [
+        0.3205,
+        0.6501
+      ],
+      [
+        0.6682,
+        1
+      ]
+    ]
+  },
+  "raid-the-unbinding-of-kithix/tomb-ulatek-kithix-end": {
+    "duration": 32.72,
+    "ranges": [
+      [
+        0,
+        0.3961
+      ],
+      [
+        0.4059,
+        0.7335
+      ],
+      [
+        0.7433,
         1
       ]
     ]

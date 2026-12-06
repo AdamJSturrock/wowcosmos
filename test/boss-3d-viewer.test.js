@@ -44,10 +44,26 @@ test('3D boss manifest covers all 1,095 encounters + council sub-models on live 
   assert.ok(horsemen1?.url?.endsWith('/bosses/1609-1.glb'), `Expected council sub-model URL, got ${horsemen1?.url}`);
 });
 
-test('3D showcase manifest resolves Character Saga heroes, Starships, and Monuments via canonical slugs and aliases', async () => {
+test('3D showcase manifest resolves Character Saga heroes, era variants, Starships, and Monuments via canonical slugs and aliases', async () => {
   assert.equal(SHOWCASE_3D_BASE_URL, 'https://models.wowcosmos.com');
-  assert.ok(Object.keys(showcase3DManifest).length >= 25);
-  for (const slug of ['arthas', 'illidan', 'sylvanas', 'thrall', 'jaina', 'anduin', 'xalatath', 'vindicaar', 'exodar', 'genedar', 'xenedar', 'tempest-keep', 'fel-hammer', 'dalaran', 'dark-portal']) {
+  assert.ok(Object.keys(showcase3DManifest).length >= 60, `Expected >=60 showcase entries, got ${Object.keys(showcase3DManifest).length}`);
+  const requiredSlugs = [
+    'arthas-paladin', 'arthas-death-knight', 'arthas-lich-king',
+    'anduin-boy-king', 'anduin-high-king', 'anduin-domination', 'anduin-tww',
+    'jaina-young', 'jaina-archmage', 'jaina-lord-admiral',
+    'sylvanas-ranger-general', 'sylvanas-banshee-queen', 'sylvanas-warchief', 'sylvanas-mawsworn', 'sylvanas-restored',
+    'thrall-warchief', 'thrall-world-shaman', 'thrall-modern',
+    'illidan-kaldorei', 'illidan-tbc', 'illidan-legion',
+    'medivh-classic', 'medivh-legion', 'medivh-raven',
+    'kaelthas-tempest-keep', 'kaelthas-fel', 'kaelthas-revendreth',
+    'azshara-highborne', 'azshara-naga',
+    'deathwing-neltharion', 'deathwing-cataclysm', 'deathwing-madness',
+    'magni-king', 'magni-diamond', 'muradin', 'brann',
+    'xalatath-blade', 'xalatath-harbinger', 'khadgar-archmage',
+    'arthas', 'illidan', 'sylvanas', 'thrall', 'jaina', 'anduin', 'xalatath',
+    'vindicaar', 'exodar', 'genedar', 'xenedar', 'tempest-keep', 'fel-hammer', 'dalaran', 'dark-portal',
+  ];
+  for (const slug of requiredSlugs) {
     const direct = getShowcase3DEntry(slug);
     assert.ok(direct?.url?.startsWith('https://models.wowcosmos.com/'), `Missing direct showcase entry for ${slug}`);
     const resolved = await resolveShowcase3DModel(slug);

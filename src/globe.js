@@ -33,7 +33,7 @@ import { clipVashjirArtwork } from './vashjir-layout.js';
 import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering.js';
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
-import { composeZoneMosaics, nearbyZones, paintCityOverlay, zoneMosaic } from './zone-mosaic.js';
+import { composeZoneMosaics, nearbyZones, paintCityOverlay, zoneMosaic, zoneMosaicAsync } from './zone-mosaic.js';
 import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativePatchDensity, nativeViewport } from './retail-native-detail.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
 import { softenOffworldChart } from './offworld-chart.js';
@@ -60,15 +60,40 @@ const cameraCenter = (width, height) => [width * .5, height * (width < 580 ? .46
 const cameraRadius = (width, height) => Math.min(width * .49, height * .463);
 const mixVector = (start, end, time) => start.map((value, i) => value + (end[i] - value) * time);
 
+const artworkAlphaGrids = new WeakMap();
+
+function artworkAlphaGrid(image) {
+  let grid = artworkAlphaGrids.get(image);
+  if (grid) return grid;
+  const srcW = image.width || image.naturalWidth;
+  const srcH = image.height || image.naturalHeight;
+  if (!srcW || !srcH) return null;
+  const scale = Math.min(1, 256 / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+  const sample = document.createElement('canvas');
+  sample.width = w;
+  sample.height = h;
+  const ctx = sample.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0, w, h);
+  const rgba = ctx.getImageData(0, 0, w, h).data;
+  const alpha = new Uint8Array(w * h);
+  for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+  grid = { w, h, alpha };
+  artworkAlphaGrids.set(image, grid);
+  return grid;
+}
+
 function artworkContains(layer, point) {
   if (!layer) return false;
   const [left, top, width, height] = layer.rect;
   const worldX = worldXNear(point[0], left + width / 2);
   if (!inside(worldX, point[1], layer.rect)) return false;
-  const { image } = layer;
-  const x = Math.floor((worldX - left) / width * image.width);
-  const y = Math.floor((point[1] - top) / height * image.height);
-  return image.getContext('2d').getImageData(x, y, 1, 1).data[3] > 160;
+  const grid = artworkAlphaGrid(layer.image);
+  if (!grid) return false;
+  const x = Math.max(0, Math.min(grid.w - 1, Math.floor((worldX - left) / width * grid.w)));
+  const y = Math.max(0, Math.min(grid.h - 1, Math.floor((point[1] - top) / height * grid.h)));
+  return grid.alpha[y * grid.w + x] > 160;
 }
 
 function registerLayer(layer, rect) {
@@ -344,7 +369,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
     if (region !== selected && region.reveal && scale < 2.2) return '';
     if (region.id === 'the-maelstrom' && region !== selected && scale < maelstromZoom) return regionMarker(region);
     if (region.seaIsland || region !== selected && (region.diagram || region.standaloneChart)) return regionMarker(region);
-    return regionOverlay(state, region, project, width, height, coastClips.get(region.id)?.id, detailed, nativeTiles, scale);
+    return regionOverlay(state, region, project, width, height, coastClips, detailed, nativeTiles, scale);
   }).join('') + goblinLabels + southSeasLandmark + portalOverlay(state, selected, project, width, height) +
     riftPortalOverlay(state, selected, project, width, height);
 }
@@ -467,12 +492,33 @@ function bossOverlay(state, chart, project, width, height, customBox) {
   }).join('');
 }
 
-function regionOverlay(state, region, project, width, height, coast, detailed, nativeTiles, scale) {
+function regionOnScreen(frame, project, width, height) {
+  const [left, top, w, h] = frame;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  let front = 0;
+  for (let iy = 0; iy <= 2; iy++) {
+    const py = top + h * iy * .5;
+    for (let ix = 0; ix <= 2; ix++) {
+      const [sx, sy, depth] = project(left + w * ix * .5, py);
+      if (depth >= .05) front++;
+      if (sx < minX) minX = sx;
+      if (sx > maxX) maxX = sx;
+      if (sy < minY) minY = sy;
+      if (sy > maxY) maxY = sy;
+    }
+  }
+  if (!front) return false;
+  const pad = 220;
+  return maxX >= -pad && minX <= width + pad && maxY >= -pad && minY <= height + pad;
+}
+
+function regionOverlay(state, region, project, width, height, coastClips, detailed, nativeTiles, scale) {
   const { catalog } = state;
   const current = state.city || state.zone;
   const activeZone = catalog.zoneById.get(current);
   const activeParent = !activeZone?.chartInset && activeZone?.chartParent;
   const frame = regionChart(region);
+  if (!regionOnScreen(frame, project, width, height)) return '';
   const plazas = state.hubs ? catalog.zones.filter(zone => zone.region === region.id && zone.kind === 'capital' && zone.anchor) : [];
   const depthOverview = region.surface && scale < khazDetailReveal[1];
   const hasDetail = target => !depthOverview && Boolean(detailed?.has(target.zone.id) && target.detailPaths);
@@ -511,7 +557,8 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const inscription = rift || region.id === 'draenor' || maelstromIslands.has(id) ||
       ['shadowlands', 'firelands', 'karesh', 'argus'].includes(region.id);
     const name = rift ? region.name : region.id === 'draenor' ? label(zone.name).replace(/\s*\(Draenor\)$/i, '') : zone.name;
-    return marker('zone', id, name, x, y, path, id === current, exact ? undefined : coast,
+    const coast = !exact && path ? coastClips?.get(region.id)?.id : undefined;
+    return marker('zone', id, name, x, y, path, id === current, coast,
       ['the-maelstrom', 'shadowlands', 'firelands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
       rift ? maelstromLabelOffset : 0);
   }).join('');
@@ -826,6 +873,21 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let dragOrigin;
   let dragged = false;
   let lastAction;
+  let interactingUntil = 0;
+  let settleTimer;
+
+  const userInteracting = () => pointers.size > 0 || performance.now() < interactingUntil;
+  function markInteracting(ms = 140) {
+    interactingUntil = Math.max(interactingUntil, performance.now() + ms);
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      settleTimer = undefined;
+      schedule();
+      if (activeAtlas && !state.layoutEditing && view.scale >= 1.24) {
+        primeSurfaceAtlas(activeAtlas, state.region);
+      }
+    }, ms + 16);
+  }
 
   const currentRegion = () => {
     const region = state.catalog.regionById.get(state.region);
@@ -1026,7 +1088,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         }
       }
     } else if (view.scale >= nativeDetailReveal[0] && !state.layoutEditing && (!cameraMotion || cameraMotion.cinematic || cameraMotion.tourOrbit)) {
-      activeAtlas?.requestNative?.();
+      if (cameraMotion?.cinematic || cameraMotion?.tourOrbit || !userInteracting()) {
+        activeAtlas?.requestNative?.();
+      }
     }
     const nativeActive = nativeTileIds && view.scale >= nativeDetailReveal[1];
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
@@ -1089,15 +1153,25 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       const azeroth = (!region || isAzeroth(region)) && !region?.diagram;
       const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
-      const coastClips = new Map();
-      for (const [id, layer] of base?.regions || []) {
-        const [main, ...islands] = layer.shoreline || [];
-        if (!main) continue;
-        const shape = targetPath([main], project);
-        if (shape) coastClips.set(id, { id: `coast-${id}`, path: shape + targetPath(islands, project) });
-      }
-      const clipDefinitions = coastClips.size ? '<defs>' + [...coastClips.values()].map(clip =>
-        `<clipPath id="${clip.id}"><path d="${clip.path}" clip-rule="evenodd"/></clipPath>`).join('') + '</defs>' : '';
+      const computedClips = new Map();
+      const coastClips = {
+        get(id) {
+          if (computedClips.has(id)) return computedClips.get(id);
+          const layer = base?.regions?.get(id);
+          const [main, ...islands] = layer?.shoreline || [];
+          const shape = main ? targetPath([main], project) : '';
+          const clip = shape ? { id: `coast-${id}`, path: shape + targetPath(islands, project) } : undefined;
+          computedClips.set(id, clip);
+          return clip;
+        },
+        definitions() {
+          let defs = '';
+          for (const clip of computedClips.values()) {
+            if (clip) defs += `<clipPath id="${clip.id}"><path d="${clip.path}" clip-rule="evenodd"/></clipPath>`;
+          }
+          return defs ? `<defs>${defs}</defs>` : '';
+        },
+      };
       const focusedHandle = document.activeElement?.dataset.layoutRegion;
       const chartAt = (x, y) => unprojectSphere((x - center[0]) / radius, (center[1] - y) / radius, view);
       const intersectsLand = base?.seaLand && ((...box) => base.seaLand(...box) ||
@@ -1127,15 +1201,21 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const zoneBossPins = activeInst && (state.zone || state.city)
         ? bossOverlay(state, activeInst, project, width, height, argusBox || (region?.projection === 'plane' ? null : undefined))
         : '';
-      overlay.innerHTML = state.layoutEditing ? editOverlay(base, width, height)
-        : (region?.id === 'shadowlands' || region?.id === 'firelands') && state.zone ? standaloneJourney + portalOverlay(state, region, project, width, height) + zoneBossPins
-        : region?.standaloneChart ? (state.city ? standaloneJourney : state.zone ? standaloneJourney + zoneBossPins : artOverlay(state, project, width, height, view.scale))
-        : standaloneZone() || (brokenWorld && !argusChart.hidden) ? standaloneJourney + zoneBossPins
-        : clipDefinitions + (seaLabels || '') +
-          drawPaintedOverlays(state, project, width, height, view.scale, base,
-            artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
-              nativeActive ? nativeTileIds : undefined) + zoneBossPins,
-            coastClips);
+      if (state.layoutEditing) {
+        overlay.innerHTML = editOverlay(base, width, height);
+      } else if ((region?.id === 'shadowlands' || region?.id === 'firelands') && state.zone) {
+        overlay.innerHTML = standaloneJourney + portalOverlay(state, region, project, width, height) + zoneBossPins;
+      } else if (region?.standaloneChart) {
+        overlay.innerHTML = state.city ? standaloneJourney : state.zone ? standaloneJourney + zoneBossPins : artOverlay(state, project, width, height, view.scale);
+      } else if (standaloneZone() || (brokenWorld && !argusChart.hidden)) {
+        overlay.innerHTML = standaloneJourney + zoneBossPins;
+      } else {
+        const painted = drawPaintedOverlays(state, project, width, height, view.scale, base,
+          artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
+            nativeActive ? nativeTileIds : undefined) + zoneBossPins,
+          coastClips);
+        overlay.innerHTML = coastClips.definitions() + (seaLabels || '') + painted;
+      }
       if (getLocale() !== 'en' || isMurlocMode()) {
         const seaTitles = { 'THE GREAT SEA': 'The Great Sea', 'THE FORBIDDING SEA': 'The Forbidding Sea', 'THE VEILED SEA': 'The Veiled Sea' };
         for (const node of overlay.querySelectorAll('.sea-atlas-label textPath, .sea-regional-name, .sea-atlas-label')) {
@@ -1560,7 +1640,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function primeSurfaceAtlas(atlas, preferred) {
-    if (atlas !== activeAtlas || !atlas.pending.size || atlas.loading >= 2) return;
+    if (atlas !== activeAtlas || !atlas.pending.size || atlas.loading >= 2 || userInteracting()) return;
     const { base } = atlas;
     const distance = region => 1 - projectSphere(...regionAnchor(base.catalog.id, region), view)[2];
     const regions = [...atlas.pending].sort((a, b) =>
@@ -1576,12 +1656,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const prior = reusableMosaics.get(cacheKey);
       const cached = prior?.tiles.length === zones.length ? prior : undefined;
       const tileLoad = cached ? Promise.resolve([]) : Promise.all(zones.map(loadTile));
-      tileLoad.then(results => {
+      tileLoad.then(async results => {
         const tiles = results.filter(Boolean);
         if (cached) {
           atlas.mosaics.set(region.id, { layer: registerLayer(cached.layer, regionChart(region)), tiles: cached.tiles });
         } else if (tiles.length) {
-          const layer = zoneMosaic(region, targets, tiles, base.regions.get(region.id).image, true, base.catalog.id, true);
+          const layer = await zoneMosaicAsync(region, targets, tiles, base.regions.get(region.id).image, true, base.catalog.id, true,
+            () => atlas !== activeAtlas);
+          if (!layer) {
+            atlas.pending.add(region);
+            return;
+          }
           const mosaic = { layer, tiles: tiles.map(({ place }) => ({ place })) };
           atlas.mosaics.set(region.id, mosaic);
           for (const { place } of tiles) images.delete(place.image);
@@ -1598,7 +1683,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           atlas.tiles = mosaics.flatMap(mosaic => mosaic.tiles);
           atlas.render?.();
         }
-        if (!atlas.loading) primeSurfaceAtlas(atlas, preferred);
+        if (!atlas.loading && !userInteracting()) primeSurfaceAtlas(atlas, preferred);
       });
     }
   }
@@ -1718,10 +1803,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         renderAtlas();
         return;
       }
+      const isStale = () => {
+        if (request !== updateId) return true;
+        if (targetView !== view) return false;
+        const current = nativeSpecFor(view)?.viewport;
+        return Boolean(current && !coversNativeViewport(coverage, current));
+      };
       pending = loadNativeDetail(atlas, coverage, { activeChart, loadTile, cities,
-        includeZones: true, available: id => availableAtExpansion(state.expansion, id), density })
+        includeZones: true, available: id => availableAtExpansion(state.expansion, id), density, isStale })
         .then(detail => {
-          if (request !== updateId) return;
+          if (request !== updateId || isStale()) return;
           if (!detail) {
             failed = { rect: coverage, density };
             return;
@@ -1729,7 +1820,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           native = atlas.native = { ...detail, selection };
           renderAtlas();
         })
-        .catch(() => { failed = { rect: coverage, density }; })
+        .catch(() => { if (!isStale()) failed = { rect: coverage, density }; })
         .finally(() => {
           pending = undefined;
           if (request === updateId) schedule();
@@ -1784,7 +1875,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         surface ??= createSurface(canvas);
         const atmosphere = catalog.id !== 'retail' ? 'unexplored' : hasRetailFog(region) ? 'retail-unexplored' : region?.world;
         const details = globeDetails(base, layers);
-        visibleSeaLayers = base.seaLand ? [...details, native].filter(Boolean) : [];
+        visibleSeaLayers = base.seaLand ? details.filter(Boolean) : [];
         surface.texture(base.image, details, atmosphere,
           catalog.id === 'retail' ? retailVortexTexture : undefined, base.fogBand, native);
       }
@@ -2515,6 +2606,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         }
       }
     }
+    markInteracting(140);
     view.scale = next;
     viewportDetail();
     schedule();
@@ -2571,7 +2663,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!pointers.delete(event.pointerId)) return;
     if (!pointers.size) {
       element.classList.remove('dragging');
-      if (dragged) viewportDetail();
+      if (dragged) {
+        markInteracting(80);
+        viewportDetail();
+      }
     }
   }
 
@@ -2661,6 +2756,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
       const oldDistance = Math.max(1, Math.hypot(before[0] - other[0], before[1] - other[1]));
       dragged = true;
+      markInteracting(140);
       zoom(Math.hypot(x - other[0], y - other[1]) / oldDistance, (x + other[0]) / 2, (y + other[1]) / 2);
       return;
     }
@@ -2690,6 +2786,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     event.preventDefault();
     if (state.audioTour?.tour) return;
     clearHoverLabel();
+    markInteracting(140);
     if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
       const factor = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
       rotate(-(event.deltaX || event.deltaY) * factor, 0);

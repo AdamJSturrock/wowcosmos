@@ -1,4 +1,4 @@
-// Curated mapping from every WoWCosmos Audio Tour (all 84 tours across Raid Lore,
+// Curated mapping from every WoWCosmos Audio Tour (all 106 tours across Raid Lore,
 // Character Sagas, World Chronicles, and Expansion Stories) to the atlas views where
 // its contextual "Take audio tour" button appears next to "Read more lore".
 //
@@ -265,12 +265,13 @@ export const audioTourPlacements = {
     { kind: 'city', id: 'ironforge' },
   ],
 
-  // ── Raid Lore Tours (42) ──────────────────────────────────────────────────
+  // ── Raid Lore Tours (64 — 100% of all 66 raid maps) ───────────────────────
   // Exclusively anchored on their raid chart(s), including multi-chart Firelands,
-  // zone-mounted Antorus, and Classic/Forever Naxxramas.
+  // zone-mounted Antorus, and Classic/Forever Naxxramas & Onyxia's Lair.
   'raid-molten-core': [{ kind: 'region', id: 'molten-core' }],
   'raid-blackwing-lair': [{ kind: 'region', id: 'blackwing-lair' }],
   'raid-temple-of-ahnqiraj': [{ kind: 'region', id: 'temple-of-ahnqiraj' }],
+  'raid-ruins-of-ahnqiraj': [{ kind: 'region', id: 'ruins-of-ahnqiraj' }],
   'raid-blackrock-depths': [{ kind: 'region', id: 'blackrock-depths-raid' }],
   'raid-zulgurub': [{ kind: 'region', id: 'zulgurub-classic' }],
   'raid-karazhan': [{ kind: 'region', id: 'karazhan' }],
@@ -280,6 +281,8 @@ export const audioTourPlacements = {
   'raid-the-eye': [{ kind: 'region', id: 'the-eye' }],
   'raid-battle-for-mount-hyjal': [{ kind: 'region', id: 'battle-for-mount-hyjal' }],
   'raid-zulaman': [{ kind: 'region', id: 'zulaman-tbc' }],
+  'raid-gruuls-lair': [{ kind: 'region', id: 'gruuls-lair' }],
+  'raid-magtheridons-lair': [{ kind: 'region', id: 'magtheridons-lair' }],
   'raid-naxxramas': [
     { kind: 'region', id: 'naxxramas' },
     { kind: 'region', id: 'naxxramas-classic' },
@@ -287,6 +290,14 @@ export const audioTourPlacements = {
   'raid-ulduar': [{ kind: 'region', id: 'ulduar' }],
   'raid-icecrown-citadel': [{ kind: 'region', id: 'icecrown-citadel' }],
   'raid-trial-of-the-crusader': [{ kind: 'region', id: 'trial-of-the-crusader' }],
+  'raid-vault-of-archavon': [{ kind: 'region', id: 'vault-of-archavon' }],
+  'raid-the-obsidian-sanctum': [{ kind: 'region', id: 'the-obsidian-sanctum' }],
+  'raid-the-eye-of-eternity': [{ kind: 'region', id: 'the-eye-of-eternity' }],
+  'raid-onyxias-lair': [
+    { kind: 'region', id: 'onyxias-lair' },
+    { kind: 'region', id: 'onyxias-lair-classic' },
+  ],
+  'raid-the-ruby-sanctum': [{ kind: 'region', id: 'the-ruby-sanctum' }],
   'raid-firelands': [
     { kind: 'region', id: 'firelands' },
     { kind: 'zone', id: 'firelands-raid' },
@@ -296,9 +307,13 @@ export const audioTourPlacements = {
   'raid-dragon-soul': [{ kind: 'region', id: 'dragon-soul' }],
   'raid-blackwing-descent': [{ kind: 'region', id: 'blackwing-descent' }],
   'raid-the-bastion-of-twilight': [{ kind: 'region', id: 'the-bastion-of-twilight' }],
+  'raid-baradin-hold': [{ kind: 'region', id: 'baradin-hold' }],
+  'raid-throne-of-the-four-winds': [{ kind: 'region', id: 'throne-of-the-four-winds' }],
   'raid-throne-of-thunder': [{ kind: 'region', id: 'throne-of-thunder' }],
   'raid-siege-of-orgrimmar': [{ kind: 'region', id: 'siege-of-orgrimmar' }],
   'raid-mogushan-vaults': [{ kind: 'region', id: 'mogushan-vaults' }],
+  'raid-heart-of-fear': [{ kind: 'region', id: 'heart-of-fear' }],
+  'raid-terrace-of-endless-spring': [{ kind: 'region', id: 'terrace-of-endless-spring' }],
   'raid-blackrock-foundry': [{ kind: 'region', id: 'blackrock-foundry' }],
   'raid-hellfire-citadel': [{ kind: 'region', id: 'hellfire-citadel' }],
   'raid-highmaul': [{ kind: 'region', id: 'highmaul' }],
@@ -306,18 +321,28 @@ export const audioTourPlacements = {
   'raid-tomb-of-sargeras': [{ kind: 'region', id: 'tomb-of-sargeras' }],
   'raid-antorus': [{ kind: 'zone', id: 'antorus' }],
   'raid-the-emerald-nightmare': [{ kind: 'region', id: 'the-emerald-nightmare' }],
+  'raid-trial-of-valor': [{ kind: 'region', id: 'trial-of-valor' }],
   'raid-the-eternal-palace': [{ kind: 'region', id: 'the-eternal-palace' }],
   'raid-nyalotha': [{ kind: 'region', id: 'nyalotha-the-waking-city' }],
   'raid-battle-of-dazaralor': [{ kind: 'region', id: 'battle-of-dazaralor' }],
+  'raid-uldir': [{ kind: 'region', id: 'uldir' }],
+  'raid-crucible-of-storms': [{ kind: 'region', id: 'crucible-of-storms' }],
   'raid-castle-nathria': [{ kind: 'region', id: 'castle-nathria' }],
   'raid-sepulcher': [{ kind: 'region', id: 'sepulcher-of-the-first-ones' }],
   'raid-sanctum-of-domination': [{ kind: 'region', id: 'sanctum-of-domination' }],
   'raid-amirdrassil': [{ kind: 'region', id: 'amirdrassil-the-dreams-hope' }],
   'raid-vault-of-the-incarnates': [{ kind: 'region', id: 'vault-of-the-incarnates' }],
+  'raid-aberrus-the-shadowed-crucible': [{ kind: 'region', id: 'aberrus-the-shadowed-crucible' }],
   'raid-nerub-ar-palace': [{ kind: 'region', id: 'nerub-ar-palace' }],
   'raid-manaforge-omega': [{ kind: 'region', id: 'manaforge-omega' }],
+  'raid-liberation-of-undermine': [{ kind: 'region', id: 'liberation-of-undermine' }],
   'raid-the-voidspire': [{ kind: 'region', id: 'the-voidspire' }],
   'raid-march-on-queldanas': [{ kind: 'region', id: 'march-on-queldanas' }],
+  'raid-the-dreamrift': [{ kind: 'region', id: 'the-dreamrift' }],
+  'raid-sporefall': [{ kind: 'region', id: 'sporefall' }],
+  'raid-the-tidebound-grotto': [{ kind: 'region', id: 'the-tidebound-grotto' }],
+  'raid-the-venomous-abyss': [{ kind: 'region', id: 'the-venomous-abyss' }],
+  'raid-the-unbinding-of-kithix': [{ kind: 'region', id: 'the-unbinding-of-kithix' }],
 };
 
 // Precomputed reverse index keyed by `${kind}:${id || ''}` -> [{ tour, expansions }]

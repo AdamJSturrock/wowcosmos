@@ -326,8 +326,8 @@ test("all Raid Lore Audio Tour interior chapters map to valid split raid floors,
         `Initial stop.floor must match first bossCue floor for ${tour.id}/${stop.id}`);
     }
   }
-  assert.equal(interiorStops, 210);
-  assert.ok(totalBossCues >= 420, `Expected >=420 verified bossCues, got ${totalBossCues}`);
+  assert.equal(interiorStops, 278);
+  assert.ok(totalBossCues >= 500, `Expected >=500 verified bossCues, got ${totalBossCues}`);
 });
 
 test('all 1,145 raid and dungeon bosses resolve verified official Blizzard 2D boss renders', () => {

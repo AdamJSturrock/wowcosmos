@@ -90,6 +90,78 @@ function offshoreRings(place, rect) {
   }));
 }
 
+const MAX_SHALLOW_CACHE = 96;
+const MAX_TILE_CACHE_PIXELS = 48_000_000;
+const shallowWaterCache = new Map();
+const tileCache = new Map();
+let tileCachePixels = 0;
+let shallowSrcCanvas;
+let shallowMaskCanvas;
+
+function yieldToMain() {
+  if (typeof scheduler !== 'undefined' && typeof scheduler.yield === 'function') {
+    return scheduler.yield();
+  }
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+function imageCacheKey(image) {
+  return image?.currentSrc || image?.src || '';
+}
+
+function getShallowCached(key, image) {
+  const entry = shallowWaterCache.get(key);
+  if (!entry) return undefined;
+  if (!imageCacheKey(image) && entry.image !== image) return undefined;
+  shallowWaterCache.delete(key);
+  shallowWaterCache.set(key, entry);
+  return entry.canvas;
+}
+
+function setShallowCached(key, canvas, image) {
+  const existing = shallowWaterCache.get(key);
+  if (existing) {
+    existing.canvas.width = existing.canvas.height = 0;
+    shallowWaterCache.delete(key);
+  }
+  while (shallowWaterCache.size >= MAX_SHALLOW_CACHE) {
+    const oldestKey = shallowWaterCache.keys().next().value;
+    const oldest = shallowWaterCache.get(oldestKey);
+    oldest.canvas.width = oldest.canvas.height = 0;
+    shallowWaterCache.delete(oldestKey);
+  }
+  shallowWaterCache.set(key, { canvas, image });
+}
+
+function getTileCached(key, image, regionShore) {
+  const entry = tileCache.get(key);
+  if (!entry) return undefined;
+  if ((!imageCacheKey(image) && entry.image !== image) || (entry.usesShore && entry.regionShore !== regionShore)) {
+    return undefined;
+  }
+  tileCache.delete(key);
+  tileCache.set(key, entry);
+  return entry;
+}
+
+function setTileCached(key, entry) {
+  const existing = tileCache.get(key);
+  if (existing) {
+    tileCachePixels -= existing.pixels;
+    existing.canvas.width = existing.canvas.height = 0;
+    tileCache.delete(key);
+  }
+  while (tileCache.size > 0 && tileCachePixels + entry.pixels > MAX_TILE_CACHE_PIXELS) {
+    const oldestKey = tileCache.keys().next().value;
+    const oldest = tileCache.get(oldestKey);
+    tileCachePixels -= oldest.pixels;
+    oldest.canvas.width = oldest.canvas.height = 0;
+    tileCache.delete(oldestKey);
+  }
+  tileCache.set(key, entry);
+  tileCachePixels += entry.pixels;
+}
+
 function paintTile(paint, map, stencil, data, region, target, rect, density, tracedShore, nativeFrame, edition = 'retail') {
   const { image, place, regionShore, focusedCity } = data;
   const registration = localZoneChart(region, place);
@@ -104,15 +176,6 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const width = Math.max(1, Math.round(sourceWidth * size));
   const height = Math.max(1, Math.round(sourceHeight * size));
   const padding = fullSource ? 0 : Math.ceil(Math.min(width, height) * (place.kind === 'capital' ? .0 : .10));
-  map.width = stencil.width = width + padding * 2;
-  map.height = stencil.height = height + padding * 2;
-  const tile = map.getContext('2d');
-  const mask = stencil.getContext('2d');
-  const paper = fullSource ? 0 : (place.kind === 'capital' ? .022 : .017) * Math.min(sourceWidth, sourceHeight);
-  const source = [sourceX + paper, sourceY + paper, sourceWidth - 2 * paper, sourceHeight - 2 * paper];
-  if (padding && place.reflectArtwork !== false) reflectedMargin(tile, image, source, width, height, padding);
-  else tile.drawImage(image, ...source, padding, padding, width, height);
-  warpZoneArt(tile, width, height, padding, place.artWarp);
   const externalX = w * padding / width;
   const externalY = h * padding / height;
   const frame = [left - externalX, top - externalY, w + 2 * externalX, h + 2 * externalY];
@@ -121,6 +184,28 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const overflow = place.detailArtworkOverflow?.map(ring =>
     ring.map(point => chartPoint(regionFrame, ...point))) || [];
   const offshore = tracedShore ? detailedIslands : offshoreRings(place, regionFrame);
+  const hasNativeMask = Boolean(cityMask) || (fullSource && Boolean(nativeCoastOptions(coastId, profile)?.rings?.length));
+  const imgKey = imageCacheKey(image);
+  const canCache = Boolean(imgKey) && !data.cityOverlay;
+  const cacheKey = canCache ? (hasNativeMask
+    ? `${edition}|${region.id}|${place.id}|${coastId}|${profile}|${nativeFrame ? 1 : 0}|${cityMask ? 1 : 0}|${focusedCity ? 1 : 0}|${width}x${height}|${imgKey}`
+    : `${edition}|${region.id}|${place.id}|${profile}|${nativeFrame ? 1 : 0}|${focusedCity ? 1 : 0}|${tracedShore ? 1 : 0}|${target?.registered ? 1 : 0}|${target?.paths?.length || 0}|${target?.detailPaths?.length || 0}|${Math.round(w * 10)}x${Math.round(h * 10)}|${imgKey}`) : '';
+  const cached = cacheKey ? getTileCached(cacheKey, image, regionShore) : undefined;
+  const [x, y] = rect;
+  if (cached) {
+    paint.drawImage(cached.canvas, (frame[0] - x) * density, (frame[1] - y) * density, frame[2] * density, frame[3] * density);
+    return { offshore, overflow, hit: true };
+  }
+  const targetCanvas = canCache ? document.createElement('canvas') : map;
+  targetCanvas.width = stencil.width = width + padding * 2;
+  targetCanvas.height = stencil.height = height + padding * 2;
+  const tile = targetCanvas.getContext('2d');
+  const mask = stencil.getContext('2d');
+  const paper = fullSource ? 0 : (place.kind === 'capital' ? .022 : .017) * Math.min(sourceWidth, sourceHeight);
+  const source = [sourceX + paper, sourceY + paper, sourceWidth - 2 * paper, sourceHeight - 2 * paper];
+  if (padding && place.reflectArtwork !== false) reflectedMargin(tile, image, source, width, height, padding);
+  else tile.drawImage(image, ...source, padding, padding, width, height);
+  warpZoneArt(tile, width, height, padding, place.artWarp);
   const cityLayout = data.cityOverlay && place.layout;
   const coverage = focusedCity ? undefined : cityLayout?.zoneOutline || place.coverage;
   const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
@@ -134,21 +219,21 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const nativeSharpCoast = !cityMask && nativeRings && nativeCoastRings(coastId, frame, 'coast', profile);
   const shift = left - registration[0];
   const shape = nativeRings || [...(nativeFrame && target?.detailPaths && !coverage ? target.detailPaths : known || []),
-    ...offshore, ...overflow].map(ring => ring.map(([x, y]) => [x + shift, y]));
+    ...offshore, ...overflow].map(ring => ring.map(([rx, ry]) => [rx + shift, ry]));
   if (focusedCity && !cityMask) {
-    mask.fillRect(0, 0, map.width, map.height);
+    mask.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
   } else if (shape.length) {
-    trace(mask, shape, frame, map.width, map.height);
+    trace(mask, shape, frame, targetCanvas.width, targetCanvas.height);
     mask.fill();
     if (!nativeRings) {
-      mask.lineWidth = place.bleed ? place.bleed * regionFrame[2] / frame[2] * map.width
+      mask.lineWidth = place.bleed ? place.bleed * regionFrame[2] / frame[2] * targetCanvas.width
         : target?.registered ? 35 : 26;
       mask.lineJoin = 'round';
       mask.stroke();
     }
   } else {
-    const inset = Math.min(map.width, map.height) * .016;
-    mask.fillRect(inset, inset, map.width - inset * 2, map.height - inset * 2);
+    const inset = Math.min(targetCanvas.width, targetCanvas.height) * .016;
+    mask.fillRect(inset, inset, targetCanvas.width - inset * 2, targetCanvas.height - inset * 2);
   }
   tile.globalCompositeOperation = 'destination-in';
   const feather = nativeRings ? (nativeOptions?.feather ?? 1.8) : target?.registered || coverage ? 9 : 12;
@@ -156,34 +241,35 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   tile.drawImage(stencil, 0, 0);
   tile.filter = 'none';
   if (nativeSharpCoast?.length) {
-    mask.clearRect(0, 0, map.width, map.height);
-    trace(mask, nativeSharpCoast, frame, map.width, map.height);
+    mask.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+    trace(mask, nativeSharpCoast, frame, targetCanvas.width, targetCanvas.height);
     mask.fill();
     tile.filter = `blur(${nativeOptions?.coastFeather ?? 1.2}px)`;
     tile.drawImage(stencil, 0, 0);
     tile.filter = 'none';
   }
-  if (regionShore && !nativeRings) {
+  const usesShore = Boolean(regionShore && !nativeRings);
+  if (usesShore) {
     const [shoreX, shoreY, shoreWidth, shoreHeight] = regionFrame;
     const offset = worldXNear(shoreX, frame[0]) - frame[0];
     const shoreIslands = (tracedShore ? [...offshore, ...overflow] : offshore)
       .map(ring => ring.map(([rx, ry]) => [rx + shift, ry]));
     if (shoreIslands.length) {
-      mask.clearRect(0, 0, map.width, map.height);
-      mask.drawImage(regionShore, offset / frame[2] * map.width, (shoreY - frame[1]) / frame[3] * map.height,
-        shoreWidth / frame[2] * map.width, shoreHeight / frame[3] * map.height);
-      trace(mask, shoreIslands, frame, map.width, map.height);
+      mask.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      mask.drawImage(regionShore, offset / frame[2] * targetCanvas.width, (shoreY - frame[1]) / frame[3] * targetCanvas.height,
+        shoreWidth / frame[2] * targetCanvas.width, shoreHeight / frame[3] * targetCanvas.height);
+      trace(mask, shoreIslands, frame, targetCanvas.width, targetCanvas.height);
       mask.filter = tracedShore ? 'blur(0.55px)' : 'blur(2px)';
       mask.fill();
       mask.filter = 'none';
       tile.drawImage(stencil, 0, 0);
     } else {
-      tile.drawImage(regionShore, offset / frame[2] * map.width, (shoreY - frame[1]) / frame[3] * map.height,
-        shoreWidth / frame[2] * map.width, shoreHeight / frame[3] * map.height);
+      tile.drawImage(regionShore, offset / frame[2] * targetCanvas.width, (shoreY - frame[1]) / frame[3] * targetCanvas.height,
+        shoreWidth / frame[2] * targetCanvas.width, shoreHeight / frame[3] * targetCanvas.height);
     }
   }
   if (!nativeOptions?.noEdgeFade) {
-    for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
+    for (const [end, horizontal] of [[targetCanvas.width, true], [targetCanvas.height, false]]) {
       const fade = tile.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
       const margin = nativeOptions?.edgeFade ?? (fullSource ? .045 : place.kind === 'capital' ? .065 : .035);
       fade.addColorStop(0, '#fff0');
@@ -191,12 +277,20 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
       fade.addColorStop(1 - margin, '#fff');
       fade.addColorStop(1, '#fff0');
       tile.fillStyle = fade;
-      tile.fillRect(0, 0, map.width, map.height);
+      tile.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
     }
   }
-  const [x, y] = rect;
-  paint.drawImage(map, (frame[0] - x) * density, (frame[1] - y) * density, frame[2] * density, frame[3] * density);
-  return { offshore, overflow };
+  if (canCache) {
+    setTileCached(cacheKey, {
+      canvas: targetCanvas,
+      pixels: targetCanvas.width * targetCanvas.height,
+      image,
+      regionShore: usesShore ? regionShore : null,
+      usesShore,
+    });
+  }
+  paint.drawImage(targetCanvas, (frame[0] - x) * density, (frame[1] - y) * density, frame[2] * density, frame[3] * density);
+  return { offshore, overflow, hit: false };
 }
 
 export function paintCityOverlay(region, place, image, edition = 'retail') {
@@ -292,26 +386,36 @@ function chamferOutside(land, width, height) {
 // Preserve each coastal plate's natural painted shallow-water shelf around
 // ocean shorelines so islands and coastlines sit organically on the sea texture
 // without leaking parchment borders, wave hatching, corner frames, or inland seams.
-function paintShallowWater(paint, scratch, maskCanvas, data, region, rect, density, nativeFrame, edition = 'retail') {
-  if (edition === 'forever' || region.id === 'outland' || region.projection === 'plane') return;
+function paintShallowWater(paint, data, region, rect, density, nativeFrame, edition = 'retail') {
+  if (edition === 'forever' || region.id === 'outland' || region.projection === 'plane') return false;
   const { image, place, focusedCity } = data;
-  if (focusedCity || place.kind === 'capital' || place.chartInset) return;
+  if (focusedCity || place.kind === 'capital' || place.chartInset) return false;
   const profile = coastProfileFor(place, region, edition);
-  if (profile === 'none') return;
+  if (profile === 'none') return false;
   const coastId = place.coastId || place.id;
-  if (!nativeFrame && !coastAtEveryZoom(coastId, profile)) return;
+  if (!nativeFrame && !coastAtEveryZoom(coastId, profile)) return false;
   const frame = nativeFrame || localZoneChart(region, place);
+  const [rx, ry] = rect;
+  const imgKey = imageCacheKey(image);
+  const cacheKey = `${edition}|${region.id}|${place.id}|${coastId}|${profile}|${imgKey}`;
+  const cached = getShallowCached(cacheKey, image);
+  if (cached) {
+    paint.drawImage(cached, (frame[0] - rx) * density, (frame[1] - ry) * density, frame[2] * density, frame[3] * density);
+    return false;
+  }
   const nativeRings = nativeCoastRings(coastId, frame, 'rings', profile);
   const nativeWater = nativeCoastRings(coastId, frame, 'water', profile);
-  if (!nativeRings?.length || !nativeWater?.length) return;
+  if (!nativeRings?.length || !nativeWater?.length) return false;
   const nativeSharpCoast = nativeCoastRings(coastId, frame, 'coast', profile);
   const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
   const maskW = Math.max(1, Math.min(512, sourceWidth));
   const maskH = Math.max(1, Math.round(sourceHeight * maskW / sourceWidth));
-  scratch.width = maskCanvas.width = maskW;
-  scratch.height = maskCanvas.height = maskH;
-  const srcCtx = scratch.getContext('2d', { willReadFrequently: true });
-  const mCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+  shallowSrcCanvas ??= document.createElement('canvas');
+  shallowMaskCanvas ??= document.createElement('canvas');
+  shallowSrcCanvas.width = shallowMaskCanvas.width = maskW;
+  shallowSrcCanvas.height = shallowMaskCanvas.height = maskH;
+  const srcCtx = shallowSrcCanvas.getContext('2d', { willReadFrequently: true });
+  const mCtx = shallowMaskCanvas.getContext('2d', { willReadFrequently: true });
   srcCtx.clearRect(0, 0, maskW, maskH);
   srcCtx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, maskW, maskH);
   warpZoneArt(srcCtx, maskW, maskH, 0, place.artWarp);
@@ -383,19 +487,24 @@ function paintShallowWater(paint, scratch, maskCanvas, data, region, rect, densi
   mCtx.putImageData(maskOut, 0, 0);
   srcCtx.globalCompositeOperation = 'destination-in';
   srcCtx.filter = `blur(${Math.max(1, 1.2 * maskW / 512)}px)`;
-  srcCtx.drawImage(maskCanvas, 0, 0);
+  srcCtx.drawImage(shallowMaskCanvas, 0, 0);
   srcCtx.filter = 'none';
   srcCtx.globalCompositeOperation = 'source-over';
-  const [rx, ry] = rect;
-  paint.drawImage(scratch, (frame[0] - rx) * density, (frame[1] - ry) * density, frame[2] * density, frame[3] * density);
+  const stored = document.createElement('canvas');
+  stored.width = maskW;
+  stored.height = maskH;
+  stored.getContext('2d').drawImage(shallowSrcCanvas, 0, 0);
+  setShallowCached(cacheKey, stored, image);
+  paint.drawImage(stored, (frame[0] - rx) * density, (frame[1] - ry) * density, frame[2] * density, frame[3] * density);
+  return true;
 }
 
-export function zoneMosaic(region, targets, tiles, land, wide = false, edition, separateWater = false) {
+function prepareZoneMosaic(region, targets, tiles, wide, edition) {
   const landFrame = regionChart(region);
   const focus = localZoneChart(region, tiles.at(-1).place);
   const padding = Math.max(focus[2], focus[3]) * 1.55;
   const rect = wide ? landFrame : [focus[0] - padding, focus[1] - padding, focus[2] + padding * 2, focus[3] + padding * 2];
-  const [x, y, width, height] = rect;
+  const [, , width, height] = rect;
   const density = (!wide || edition === 'forever' || region.id === 'outland' ? 4096 : 2700) / Math.max(width, height);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * density);
@@ -419,8 +528,13 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition, 
       .sort((a, b) => (nativeCoastOptions(a.place.coastId || a.place.id, coastProfileFor(a.place, region, edition))?.paintPriority ?? 0)
         - (nativeCoastOptions(b.place.coastId || b.place.id, coastProfileFor(b.place, region, edition))?.paintPriority ?? 0));
   const postLandInsets = sourceCoasts.length ? layers.filter(isInset) : [];
-  const paintedTiles = layers.filter(data => !sourceCoasts.includes(data) && !postLandInsets.includes(data)).map(data => paintTile(paint, map, stencil, data, region,
-    targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore, undefined, edition));
+  const baseTiles = layers.filter(data => !sourceCoasts.includes(data) && !postLandInsets.includes(data));
+  return { landFrame, rect, density, canvas, paint, map, stencil, targetById, tracedShore, sourceCoasts, postLandInsets, baseTiles };
+}
+
+function finishZoneMosaicLand(state, paintedTiles, land, region, edition, separateWater) {
+  const { landFrame, rect, density, canvas, paint, tracedShore, sourceCoasts } = state;
+  const [x, y] = rect;
   // Feathered registration ovals from older maps can bring the sea hatching back.
   const islandShapes = paintedTiles.flatMap(({ offshore, overflow }) =>
     tracedShore ? [...offshore, ...overflow] : offshore);
@@ -449,14 +563,61 @@ export function zoneMosaic(region, targets, tiles, land, wide = false, edition, 
     waterImage = renderWater(canvas.width, canvas.height, water, rect, waterOcean);
     if (!separateWater) paint.drawImage(waterImage, 0, 0, canvas.width, canvas.height);
   }
+  return waterImage;
+}
+
+export function zoneMosaic(region, targets, tiles, land, wide = false, edition, separateWater = false) {
+  const state = prepareZoneMosaic(region, targets, tiles, wide, edition);
+  const { rect, density, canvas, paint, map, stencil, targetById, tracedShore, sourceCoasts, postLandInsets, baseTiles } = state;
+  const paintedTiles = baseTiles.map(data => paintTile(paint, map, stencil, data, region,
+    targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore, undefined, edition));
+  const waterImage = finishZoneMosaicLand(state, paintedTiles, land, region, edition, separateWater);
   for (const data of sourceCoasts) {
-    paintShallowWater(paint, map, stencil, data, region, rect, density, undefined, edition);
+    paintShallowWater(paint, data, region, rect, density, undefined, edition);
   }
   for (const data of sourceCoasts) {
     paintTile(paint, map, stencil, data, region, targetById.get(data.place.chartParent || data.place.id), rect, density, false, undefined, edition);
   }
   for (const data of postLandInsets) {
     paintTile(paint, map, stencil, data, region, targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore, undefined, edition);
+  }
+  return { image: canvas, ...(separateWater && waterImage ? { waterImage } : {}), rect, masked: true, reveal: [1.95, 2.85] };
+}
+
+export async function zoneMosaicAsync(region, targets, tiles, land, wide = false, edition, separateWater = false, isStale) {
+  const state = prepareZoneMosaic(region, targets, tiles, wide, edition);
+  const { rect, density, canvas, paint, map, stencil, targetById, tracedShore, sourceCoasts, postLandInsets, baseTiles } = state;
+  let sliceStart = performance.now();
+  const maybeYield = async () => {
+    if (performance.now() - sliceStart >= 12) {
+      await yieldToMain();
+      if (isStale?.()) {
+        canvas.width = canvas.height = 0;
+        return false;
+      }
+      sliceStart = performance.now();
+    }
+    return true;
+  };
+  const paintedTiles = [];
+  for (const data of baseTiles) {
+    paintedTiles.push(paintTile(paint, map, stencil, data, region,
+      targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore, undefined, edition));
+    if (!await maybeYield()) return null;
+  }
+  const waterImage = finishZoneMosaicLand(state, paintedTiles, land, region, edition, separateWater);
+  if (!await maybeYield()) return null;
+  for (const data of sourceCoasts) {
+    paintShallowWater(paint, data, region, rect, density, undefined, edition);
+    if (!await maybeYield()) return null;
+  }
+  for (const data of sourceCoasts) {
+    paintTile(paint, map, stencil, data, region, targetById.get(data.place.chartParent || data.place.id), rect, density, false, undefined, edition);
+    if (!await maybeYield()) return null;
+  }
+  for (const data of postLandInsets) {
+    paintTile(paint, map, stencil, data, region, targetById.get(data.place.chartParent || data.place.id), rect, density, tracedShore, undefined, edition);
+    if (!await maybeYield()) return null;
   }
   return { image: canvas, ...(separateWater && waterImage ? { waterImage } : {}), rect, masked: true, reveal: [1.95, 2.85] };
 }
@@ -531,35 +692,14 @@ function paintWater(paint, rings, rect, ocean) {
   paint.drawImage(water, 0, 0, paint.canvas.width, paint.canvas.height);
 }
 
-// This frame covers the camera and a margin for panning. Tile masks belong to
-// their individual charts. A continent's coarse cutout never clips this layer.
-export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean, requestedDensity, edition = 'retail') {
-  const [left, top, width, height] = rect;
-  const textureLimit = 4096;
-  const density = Math.min(requestedDensity, textureLimit / Math.max(width, height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.min(textureLimit, Math.ceil(width * density));
-  canvas.height = Math.min(textureLimit, Math.ceil(height * density));
-  const paint = canvas.getContext('2d');
+function finishRetailNativeMosaic(paint, canvas, rect, density, surfaces, insetTiles, drawTile) {
+  const [left, top, width] = rect;
   const worldWidth = textureBounds[2];
-  const water = edition === 'forever'
-    ? []
-    : tiles.flatMap(({ place, frame, region }) => nativeCoastRings(place.coastId || place.id, frame, 'water', coastProfileFor(place, region, edition)) || []);
-  if (water.length) paintWater(paint, water, rect, ocean);
-  const map = document.createElement('canvas');
-  const stencil = document.createElement('canvas');
-  const isInset = ({ place }) => place.kind === 'capital' || place.chartInset;
-  const landTiles = tiles.filter(tile => !isInset(tile));
-  for (const tile of landTiles) {
-    paintShallowWater(paint, map, stencil, tile, tile.region, rect, density, tile.frame, edition);
-  }
-  const drawTile = tile => paintTile(paint, map, stencil, tile, tile.region, tile.target, rect, density, Boolean(tile.tracedShore), tile.frame, edition);
-  landTiles.forEach(drawTile);
   for (const { image, rect: [x, y, w, h] } of surfaces) {
     const unwrapped = x + worldWidth * Math.round((left + width / 2 - x - w / 2) / worldWidth);
     paint.drawImage(image, (unwrapped - left) * density, (y - top) * density, w * density, h * density);
   }
-  tiles.filter(isInset).forEach(drawTile);
+  insetTiles.forEach(drawTile);
   paint.globalCompositeOperation = 'destination-in';
   for (const [extent, horizontal] of [[canvas.width, true], [canvas.height, false]]) {
     const gradient = paint.createLinearGradient(0, 0, horizontal ? extent : 0, horizontal ? 0 : extent);
@@ -571,4 +711,73 @@ export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean, requestedD
     paint.fillRect(0, 0, canvas.width, canvas.height);
   }
   return canvas;
+}
+
+// This frame covers the camera and a margin for panning. Tile masks belong to
+// their individual charts. A continent's coarse cutout never clips this layer.
+export function paintRetailNativeMosaic(rect, tiles, surfaces, ocean, requestedDensity, edition = 'retail') {
+  const [, , width, height] = rect;
+  const textureLimit = 4096;
+  const density = Math.min(requestedDensity, textureLimit / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(textureLimit, Math.ceil(width * density));
+  canvas.height = Math.min(textureLimit, Math.ceil(height * density));
+  const paint = canvas.getContext('2d');
+  const water = edition === 'forever'
+    ? []
+    : tiles.flatMap(({ place, frame, region }) => nativeCoastRings(place.coastId || place.id, frame, 'water', coastProfileFor(place, region, edition)) || []);
+  if (water.length) paintWater(paint, water, rect, ocean);
+  const map = document.createElement('canvas');
+  const stencil = document.createElement('canvas');
+  const isInset = ({ place }) => place.kind === 'capital' || place.chartInset;
+  const landTiles = tiles.filter(tile => !isInset(tile));
+  for (const tile of landTiles) {
+    paintShallowWater(paint, tile, tile.region, rect, density, tile.frame, edition);
+  }
+  const drawTile = tile => paintTile(paint, map, stencil, tile, tile.region, tile.target, rect, density, Boolean(tile.tracedShore), tile.frame, edition);
+  landTiles.forEach(drawTile);
+  return finishRetailNativeMosaic(paint, canvas, rect, density, surfaces, tiles.filter(isInset), drawTile);
+}
+
+export async function paintRetailNativeMosaicAsync(rect, tiles, surfaces, ocean, requestedDensity, edition = 'retail', isStale) {
+  const [, , width, height] = rect;
+  const textureLimit = 4096;
+  const density = Math.min(requestedDensity, textureLimit / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(textureLimit, Math.ceil(width * density));
+  canvas.height = Math.min(textureLimit, Math.ceil(height * density));
+  const paint = canvas.getContext('2d');
+  let sliceStart = performance.now();
+  const maybeYield = async () => {
+    if (performance.now() - sliceStart >= 12) {
+      await yieldToMain();
+      if (isStale?.()) {
+        canvas.width = canvas.height = 0;
+        return false;
+      }
+      sliceStart = performance.now();
+    }
+    return true;
+  };
+  const water = edition === 'forever'
+    ? []
+    : tiles.flatMap(({ place, frame, region }) => nativeCoastRings(place.coastId || place.id, frame, 'water', coastProfileFor(place, region, edition)) || []);
+  if (water.length) {
+    paintWater(paint, water, rect, ocean);
+    if (!await maybeYield()) return null;
+  }
+  const map = document.createElement('canvas');
+  const stencil = document.createElement('canvas');
+  const isInset = ({ place }) => place.kind === 'capital' || place.chartInset;
+  const landTiles = tiles.filter(tile => !isInset(tile));
+  for (const tile of landTiles) {
+    paintShallowWater(paint, tile, tile.region, rect, density, tile.frame, edition);
+    if (!await maybeYield()) return null;
+  }
+  const drawTile = tile => paintTile(paint, map, stencil, tile, tile.region, tile.target, rect, density, Boolean(tile.tracedShore), tile.frame, edition);
+  for (const tile of landTiles) {
+    drawTile(tile);
+    if (!await maybeYield()) return null;
+  }
+  return finishRetailNativeMosaic(paint, canvas, rect, density, surfaces, tiles.filter(isInset), drawTile);
 }

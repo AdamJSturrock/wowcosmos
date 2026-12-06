@@ -410,23 +410,63 @@ const CINEMATIC_3D_MODELS = {
   'stormwind-city': { showcaseSlug: 'anduin', lighting: 'gold', name: 'Anduin Wrynn', subtitle: 'Stormwind City' },
   stormwind: { showcaseSlug: 'anduin', lighting: 'gold', name: 'Anduin Wrynn', subtitle: 'Stormwind City' },
   orgrimmar: { showcaseSlug: 'thrall', lighting: 'gold', name: 'Thrall', subtitle: 'Orgrimmar' },
+  ironforge: { showcaseSlug: 'magni', lighting: 'gold', name: 'Magni Bronzebeard', subtitle: 'Ironforge' },
   undercity: { showcaseSlug: 'sylvanas', lighting: 'void', name: 'Sylvanas Windrunner', subtitle: 'The Undercity' },
   'tirisfal-glades': { showcaseSlug: 'sylvanas', lighting: 'void', name: 'Sylvanas Windrunner', subtitle: 'Tirisfal Glades' },
-  'kul-tiras': { showcaseSlug: 'jaina', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
-  boralus: { showcaseSlug: 'jaina', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
-  'tiragarde-sound': { showcaseSlug: 'jaina', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
-  nazjatar: { showcaseSlug: 'azshara', lighting: 'void', name: 'Queen Azshara', subtitle: 'Nazjatar' },
-  'the-eternal-palace': { showcaseSlug: 'azshara', lighting: 'void', name: 'Queen Azshara', subtitle: 'The Eternal Palace' },
+  'kul-tiras': { showcaseSlug: 'jaina-lord-admiral', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
+  boralus: { showcaseSlug: 'jaina-lord-admiral', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
+  'tiragarde-sound': { showcaseSlug: 'jaina-lord-admiral', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
+  'well-of-eternity': { showcaseSlug: 'azshara-highborne', lighting: 'gold', name: 'Queen Azshara', subtitle: 'Well of Eternity' },
+  'culling-of-stratholme': { showcaseSlug: 'arthas-paladin', lighting: 'gold', name: 'Prince Arthas Menethil', subtitle: 'Stratholme' },
+  'dragon-soul': { showcaseSlug: 'deathwing-cataclysm', lighting: 'ember', name: 'Deathwing', subtitle: 'Dragon Soul' },
+  deepholm: { showcaseSlug: 'deathwing-cataclysm', lighting: 'ember', name: 'Deathwing', subtitle: 'Deepholm' },
+  'deadwind-pass': { showcaseSlug: 'medivh', lighting: 'void', name: 'Medivh', subtitle: 'Karazhan' },
+  nazjatar: { showcaseSlug: 'azshara-naga', lighting: 'void', name: 'Queen Azshara', subtitle: 'Nazjatar' },
+  'the-eternal-palace': { showcaseSlug: 'azshara-naga', lighting: 'void', name: 'Queen Azshara', subtitle: 'The Eternal Palace' },
   sargeras: { showcaseSlug: 'sargeras', lighting: 'fel', name: 'Sargeras', subtitle: 'Seat of the Pantheon' },
   'seat-of-the-pantheon': { showcaseSlug: 'sargeras', lighting: 'fel', name: 'Sargeras', subtitle: 'Seat of the Pantheon' },
-  karesh: { showcaseSlug: 'xalatath', lighting: 'void', name: 'Xal’atath', subtitle: 'K’aresh' },
-  predacea: { showcaseSlug: 'xalatath', lighting: 'void', name: 'Xal’atath', subtitle: 'Voidstorm' },
+  karesh: { showcaseSlug: 'xalatath-harbinger', lighting: 'void', name: 'Xal’atath', subtitle: 'K’aresh' },
+  predacea: { showcaseSlug: 'xalatath-harbinger', lighting: 'void', name: 'Xal’atath', subtitle: 'Voidstorm' },
 };
+
+function resolveCinematicEraVariant(curated, expansionId) {
+  const exp = typeof expansionId === 'string' ? expansionId : (expansionId?.id || '');
+  const slug = curated.showcaseSlug;
+  if (slug === 'anduin') {
+    if (['classic', 'burning-crusade', 'wrath', 'cataclysm', 'mists'].includes(exp)) return { ...curated, showcaseSlug: 'anduin-boy-king', lighting: 'gold' };
+    if (exp === 'shadowlands') return { ...curated, showcaseSlug: 'anduin-domination', lighting: 'frost' };
+    if (['the-war-within', 'midnight'].includes(exp)) return { ...curated, showcaseSlug: 'anduin-tww', lighting: 'gold' };
+    return { ...curated, showcaseSlug: 'anduin-high-king', lighting: 'gold' };
+  }
+  if (slug === 'thrall') {
+    if (['classic', 'burning-crusade', 'wrath'].includes(exp)) return { ...curated, showcaseSlug: 'thrall-warchief', lighting: 'gold' };
+    if (['cataclysm', 'mists', 'warlords', 'legion'].includes(exp)) return { ...curated, showcaseSlug: 'thrall-world-shaman', lighting: 'gold' };
+    return { ...curated, showcaseSlug: 'thrall-modern', lighting: 'gold' };
+  }
+  if (slug === 'sylvanas') {
+    if (['classic', 'burning-crusade', 'wrath', 'cataclysm', 'mists'].includes(exp)) return { ...curated, showcaseSlug: 'sylvanas-banshee-queen', lighting: 'void' };
+    if (['legion', 'battle-for-azeroth'].includes(exp)) return { ...curated, showcaseSlug: 'sylvanas-warchief', lighting: 'void' };
+    if (exp === 'shadowlands') return { ...curated, showcaseSlug: 'sylvanas-mawsworn', lighting: 'void' };
+    return { ...curated, showcaseSlug: 'sylvanas-restored', lighting: 'frost' };
+  }
+  if (slug === 'magni') {
+    if (['cataclysm', 'mists', 'warlords', 'legion', 'battle-for-azeroth', 'shadowlands', 'dragonflight'].includes(exp)) {
+      return { ...curated, showcaseSlug: 'magni-diamond', lighting: 'frost' };
+    }
+    return { ...curated, showcaseSlug: 'magni-king', lighting: 'gold' };
+  }
+  if (slug === 'medivh') {
+    if (['classic', 'burning-crusade'].includes(exp)) return { ...curated, showcaseSlug: 'medivh-classic', lighting: 'void' };
+    return { ...curated, showcaseSlug: 'medivh-legion', lighting: 'void' };
+  }
+  return curated;
+}
 
 export function resolveCinematic3DModel({ shot, expansion, manifestEntries = null } = {}) {
   if (!shot?.id) return null;
-  const curated = CINEMATIC_3D_MODELS[shot.id];
-  if (curated) {
+  const rawCurated = CINEMATIC_3D_MODELS[shot.id];
+  if (rawCurated) {
+    const curated = rawCurated.showcaseSlug ? resolveCinematicEraVariant(rawCurated, expansion) : rawCurated;
     if (curated.bossId != null) {
       if (!manifestEntries || manifestEntries[String(curated.bossId)]) {
         return { ...curated, kicker: 'Cinematic 3D · Boss' };

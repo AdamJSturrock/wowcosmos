@@ -114,10 +114,44 @@ export function zoneTargets(zones, frame, outlines = {}) {
 }
 
 export function targetPath(paths, project) {
-  return paths.map(points => {
-    const projected = subdividePath(points.concat(points.slice(0, 1))).map(([x, y]) => project(x, y));
-    return projected.some(([, , depth]) => depth < .06) ? '' : polygon(projected);
-  }).join('');
+  let result = '';
+  for (let p = 0; p < paths.length; p++) {
+    const points = paths[p];
+    const count = points.length;
+    if (!count) continue;
+    let ring = '';
+    let visible = true;
+    const first = points[0];
+    for (let i = 0; i < count; i++) {
+      const point = points[i];
+      const next = i + 1 < count ? points[i + 1] : first;
+      const [px, py, pz] = project(point[0], point[1]);
+      if (pz < .06) {
+        visible = false;
+        break;
+      }
+      ring += (i === 0 ? 'M' : 'L') + px.toFixed(1) + ',' + py.toFixed(1);
+      const dx = next[0] - point[0];
+      const dy = next[1] - point[1];
+      const dist = Math.hypot(dx, dy);
+      if (dist > 7) {
+        const steps = Math.ceil(dist / 7);
+        const inv = 1 / steps;
+        for (let s = 1; s < steps; s++) {
+          const t = s * inv;
+          const [sx, sy, sz] = project(point[0] + dx * t, point[1] + dy * t);
+          if (sz < .06) {
+            visible = false;
+            break;
+          }
+          ring += 'L' + sx.toFixed(1) + ',' + sy.toFixed(1);
+        }
+        if (!visible) break;
+      }
+    }
+    if (visible) result += ring + 'Z';
+  }
+  return result;
 }
 
 function containsPoint(points, x, y) {

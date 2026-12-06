@@ -2,7 +2,7 @@ import { composeChart } from './map-projection.js';
 import { whirlpoolTexture } from './game-maps.js';
 import { paintedOcean } from './ocean-texture.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
-import { createSwordPass, paintSwordPixels, projectSilithusSword } from './silithus-sword.js';
+import { createSwordPass, paintSwordPixels, projectSilithusSword, swordVisible } from './silithus-sword.js';
 
 const vertexSource = `
   attribute vec2 position;
@@ -171,7 +171,9 @@ const fragmentSource = `
     }
     vec3 point = vec3(xy.x * cos(yaw) + sourceZ * sin(yaw), sourceY,
                       sourceZ * cos(yaw) - xy.x * sin(yaw));
-    art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
+    if (radius > 420.0) {
+      art += (grain(point * 480.0) - 0.5) * 0.037 * smoothstep(420.0, 780.0, radius);
+    }
     if (dream) {
       float turn = cloudTime * 6.2831853;
       vec3 drift = vec3(cos(turn), sin(turn), cos(turn + 1.5));
@@ -181,22 +183,26 @@ const fragmentSource = `
                  + grain(wind * 4.1) * 0.13;
       art = mix(art, vec3(0.53, 0.96, 0.71), smoothstep(0.38, 0.76, mist) * 0.48);
     } else if (cloudMode > 0.0) {
-      float unexplored = smoothstep(0.67, 1.06,
-        length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
+      float unexplored = 0.0;
       if (cloudMode > 2.5) {
         float distance = abs(fract(uv.x - fogBand.x + 0.5) - 0.5);
         unexplored = (1.0 - smoothstep(fogBand.y * 0.63, max(fogBand.y, 0.000001), distance)) *
           step(0.000001, fogBand.y) * (1.0 - smoothstep(0.83, 0.98, abs(point.y)));
       } else if (cloudMode > 1.5) {
         unexplored = max(smoothstep(0.78, 0.99, abs(point.y)), smoothstep(-0.18, 0.64, -point.z));
+      } else {
+        unexplored = smoothstep(0.67, 1.06,
+          length((uv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
       }
-      float angle = cloudTime * 6.2831853;
-      vec3 drift = vec3(cos(angle), sin(angle), cos(angle + 1.1)) * 0.42;
-      float folds = grain(point * 9.0 + drift) * 0.52
-                  + grain(point * 21.0 + drift * 1.8) * 0.29
-                  + grain(point * 47.0 + drift * 2.8) * 0.19;
-      float opacity = smoothstep(0.27, 0.73, folds) * unexplored;
-      art = mix(art, vec3(0.80, 0.81, 0.75), opacity * 0.64);
+      if (unexplored > 0.001) {
+        float angle = cloudTime * 6.2831853;
+        vec3 drift = vec3(cos(angle), sin(angle), cos(angle + 1.1)) * 0.42;
+        float folds = grain(point * 9.0 + drift) * 0.52
+                    + grain(point * 21.0 + drift * 1.8) * 0.29
+                    + grain(point * 47.0 + drift * 2.8) * 0.19;
+        float opacity = smoothstep(0.27, 0.73, folds) * unexplored;
+        art = mix(art, vec3(0.80, 0.81, 0.75), opacity * 0.64);
+      }
     }
 
     float light = max(0.0, dot(normal, normalize(sunDirection)));
@@ -278,52 +284,54 @@ const fragmentSource = `
         }
 
         // Double domain-warped 4-octave atmospheric smoke advected smoothly westward
-        float tailStretch = mix(1.18, 0.64, smoothstep(0.25, 0.92, tPlume));
-        vec2 advect = vec2(along - ft * 0.34, cross * 1.04);
-        vec3 warpA = vec3(advect * vec2(0.78, 0.92), ft * 0.065);
-        vec2 eddyA = vec2(grain(warpA) - 0.5, grain(warpA + vec3(5.2, 1.3, 2.7)) - 0.5) * (0.52 + 0.68 * tPlume);
-        vec3 warpB = vec3((advect + eddyA * 0.65) * 1.85, ft * 0.11 + 3.4);
-        vec2 eddyB = vec2(grain(warpB) - 0.5, grain(warpB + vec3(2.9, -4.1, 1.8)) - 0.5) * (0.24 + 0.28 * tPlume);
-        vec3 sPos = vec3((advect + eddyA + eddyB) * vec2(tailStretch, 1.42), ft * 0.095 + tPlume * 0.36);
-        float s1 = grain(sPos);
-        float s2 = grain(sPos * 2.14 + vec3(4.3, -2.1, 1.4));
-        float s3 = grain(sPos * 4.38 - vec3(1.9, 3.7, 2.2));
-        float s4 = grain(sPos * 8.75 + vec3(2.5, 1.1, -3.3));
-        float billow = s1 * 0.45 + s2 * 0.29 + s3 * 0.17 + s4 * 0.09;
+        if (along > -0.80 && along < 8.4 && abs(cross) < halfW * 1.65) {
+          float tailStretch = mix(1.18, 0.64, smoothstep(0.25, 0.92, tPlume));
+          vec2 advect = vec2(along - ft * 0.34, cross * 1.04);
+          vec3 warpA = vec3(advect * vec2(0.78, 0.92), ft * 0.065);
+          vec2 eddyA = vec2(grain(warpA) - 0.5, grain(warpA + vec3(5.2, 1.3, 2.7)) - 0.5) * (0.52 + 0.68 * tPlume);
+          vec3 warpB = vec3((advect + eddyA * 0.65) * 1.85, ft * 0.11 + 3.4);
+          vec2 eddyB = vec2(grain(warpB) - 0.5, grain(warpB + vec3(2.9, -4.1, 1.8)) - 0.5) * (0.24 + 0.28 * tPlume);
+          vec3 sPos = vec3((advect + eddyA + eddyB) * vec2(tailStretch, 1.42), ft * 0.095 + tPlume * 0.36);
+          float s1 = grain(sPos);
+          float s2 = grain(sPos * 2.14 + vec3(4.3, -2.1, 1.4));
+          float s3 = grain(sPos * 4.38 - vec3(1.9, 3.7, 2.2));
+          float s4 = grain(sPos * 8.75 + vec3(2.5, 1.1, -3.3));
+          float billow = s1 * 0.45 + s2 * 0.29 + s3 * 0.17 + s4 * 0.09;
 
-        // Directional sunlit cumulus relief (light from upper-left -> sample slightly WNW)
-        float sLit = grain(sPos + vec3(0.20, -0.22, 0.05)) * 0.60
-                   + grain((sPos + vec3(0.13, -0.15, 0.0)) * 2.14 + vec3(4.3, -2.1, 1.4)) * 0.40;
-        float relief = clamp((billow - sLit) * 2.85 + 0.50, 0.0, 1.0);
+          // Directional sunlit cumulus relief (light from upper-left -> sample slightly WNW)
+          float sLit = grain(sPos + vec3(0.20, -0.22, 0.05)) * 0.60
+                     + grain((sPos + vec3(0.13, -0.15, 0.0)) * 2.14 + vec3(4.3, -2.1, 1.4)) * 0.40;
+          float relief = clamp((billow - sLit) * 2.85 + 0.50, 0.0, 1.0);
 
-        float edgeWarp = (s1 - 0.5) * 0.62 * halfW + (s2 - 0.5) * 0.24 * halfW;
-        float crossDist = abs(cross + edgeWarp * 0.48) / halfW;
-        float crossEnv = 1.0 - smoothstep(0.20, 1.12, crossDist);
-        float upwindEnv = smoothstep(-0.74, 0.28, along);
-        float downwindEnv = 1.0 - smoothstep(0.30, 1.0, tPlume);
-        float env = upwindEnv * downwindEnv * crossEnv;
-        float smokeAlpha = smoothstep(0.24, 0.72, billow * 0.94 + env * 0.44 - 0.10) * env;
-        // Dramatic volumetric plume from space/continent view; lighter wisps up close so map stays readable
-        float zoomSmoke = mix(0.92, 0.38, nativeMix) * inten;
-        smokeAlpha = clamp(smokeAlpha * zoomSmoke, 0.0, 0.90);
+          float edgeWarp = (s1 - 0.5) * 0.62 * halfW + (s2 - 0.5) * 0.24 * halfW;
+          float crossDist = abs(cross + edgeWarp * 0.48) / halfW;
+          float crossEnv = 1.0 - smoothstep(0.20, 1.12, crossDist);
+          float upwindEnv = smoothstep(-0.74, 0.28, along);
+          float downwindEnv = 1.0 - smoothstep(0.30, 1.0, tPlume);
+          float env = upwindEnv * downwindEnv * crossEnv;
+          float smokeAlpha = smoothstep(0.24, 0.72, billow * 0.94 + env * 0.44 - 0.10) * env;
+          // Dramatic volumetric plume from space/continent view; lighter wisps up close so map stays readable
+          float zoomSmoke = mix(0.92, 0.38, nativeMix) * inten;
+          smokeAlpha = clamp(smokeAlpha * zoomSmoke, 0.0, 0.90);
 
-        if (smokeAlpha > 0.002) {
-          // Dense pyrocumulus soot -> sunlit warm ash-gray -> wispy blue-silver marine haze
-          vec3 sootColor = mix(vec3(0.085, 0.075, 0.072), vec3(0.32, 0.28, 0.25), relief);
-          vec3 midSmoke = mix(vec3(0.24, 0.24, 0.25), vec3(0.68, 0.64, 0.59), relief);
-          vec3 farHaze = mix(vec3(0.36, 0.41, 0.46), vec3(0.63, 0.66, 0.68), relief);
-          vec3 smokeCol = mix(sootColor, midSmoke, smoothstep(0.03, 0.34, tPlume));
-          smokeCol = mix(smokeCol, farHaze, smoothstep(0.42, 0.92, tPlume));
+          if (smokeAlpha > 0.002) {
+            // Dense pyrocumulus soot -> sunlit warm ash-gray -> wispy blue-silver marine haze
+            vec3 sootColor = mix(vec3(0.085, 0.075, 0.072), vec3(0.32, 0.28, 0.25), relief);
+            vec3 midSmoke = mix(vec3(0.24, 0.24, 0.25), vec3(0.68, 0.64, 0.59), relief);
+            vec3 farHaze = mix(vec3(0.36, 0.41, 0.46), vec3(0.63, 0.66, 0.68), relief);
+            vec3 smokeCol = mix(sootColor, midSmoke, smoothstep(0.03, 0.34, tPlume));
+            smokeCol = mix(smokeCol, farHaze, smoothstep(0.42, 0.92, tPlume));
 
-          // Dense rising smoke naturally veils underlying fire slightly for real 3D depth
-          fireEmit *= (1.0 - smokeAlpha * 0.42 * smoothstep(-0.2, 0.65, along));
-          art = mix(art, smokeCol, smokeAlpha);
+            // Dense rising smoke naturally veils underlying fire slightly for real 3D depth
+            fireEmit *= (1.0 - smokeAlpha * 0.42 * smoothstep(-0.2, 0.65, along));
+            art = mix(art, smokeCol, smokeAlpha);
 
-          // Flickering fiery-orange subsurface scattering illuminating the belly of the rising smoke column
-          float underGlow = (1.0 - smoothstep(0.0, 0.24, tPlume)) * (1.0 - smoothstep(0.0, 1.05, abs(cross) / max(halfW, 0.1)));
-          float glowPulse = 0.76 + 0.24 * grain(vec3(lp * 2.8 + vec2(ft * 0.45, 0.0), ft * 0.65));
-          float belly = 1.0 - relief * 0.55;
-          fireEmit += vec3(0.96, 0.30, 0.04) * smokeAlpha * underGlow * glowPulse * belly * 0.72 * mix(1.0, 0.38, nativeMix);
+            // Flickering fiery-orange subsurface scattering illuminating the belly of the rising smoke column
+            float underGlow = (1.0 - smoothstep(0.0, 0.24, tPlume)) * (1.0 - smoothstep(0.0, 1.05, abs(cross) / max(halfW, 0.1)));
+            float glowPulse = 0.76 + 0.24 * grain(vec3(lp * 2.8 + vec2(ft * 0.45, 0.0), ft * 0.65));
+            float belly = 1.0 - relief * 0.55;
+            fireEmit += vec3(0.96, 0.30, 0.04) * smokeAlpha * underGlow * glowPulse * belly * 0.72 * mix(1.0, 0.38, nativeMix);
+          }
         }
 
         // 4. Razor-sharp wind-borne pinpoint ember sparks drifting westward out of the blaze
@@ -400,6 +408,7 @@ function gpuSurface(canvas) {
   let hasCity = false;
   const lastImages = [];
   let swordPass;
+  let lastSwordKey = '';
   const cap = polarPigment();
 
   return {
@@ -465,14 +474,21 @@ function gpuSurface(canvas) {
       gl.uniform2f(locations.teldrassilGlow, fire ? fire.intensity : 0, fireTime);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      const faces = projectSilithusSword(sword, view, sun);
-      if (faces.length) {
-        swordPass ??= createSwordPass(gl, compile);
-        swordPass(faces, center.map(value => value * ratio), radius * ratio, pixelWidth, pixelHeight);
-        gl.useProgram(program);
-        gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-        gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
-        gl.enableVertexAttribArray(attribute);
+      if (sword && swordVisible(sword, view, center, radius, width, height)) {
+        const swordKey = `${sword[0]},${sword[1]},${view.yaw},${view.pitch},${sun[0]},${sun[1]},${sun[2]}`;
+        let faces = null;
+        if (swordKey !== lastSwordKey || !swordPass) {
+          faces = projectSilithusSword(sword, view, sun);
+          lastSwordKey = faces.length ? swordKey : '';
+        }
+        if (faces === null || faces.length) {
+          swordPass ??= createSwordPass(gl, compile);
+          swordPass(faces, [center[0] * ratio, center[1] * ratio], radius * ratio, pixelWidth, pixelHeight);
+          gl.useProgram(program);
+          gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+          gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+          gl.enableVertexAttribArray(attribute);
+        }
       }
     },
   };

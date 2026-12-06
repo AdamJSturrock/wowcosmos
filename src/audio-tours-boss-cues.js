@@ -6,7 +6,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/ragnaros.webp",
       "title": "Ragnaros the Firelord",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Magmadar",
@@ -85,7 +85,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/nefarian.webp",
       "title": "Nefarian, Lord of Blackwing Lair",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Razorgore the Untamed",
@@ -136,7 +136,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/cthun.webp",
       "title": "C’Thun, Old God of Ahn’Qiraj",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Princess Huhuran",
@@ -201,7 +201,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/prince-malchezaar.webp",
       "title": "Prince Malchezaar in Netherspace",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Attumen the Huntsman",
@@ -280,7 +280,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-black-temple-illidan.webp",
       "title": "Illidan Stormrage atop the Black Temple",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Supremus",
@@ -345,7 +345,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-sunwell-kiljaeden.webp",
       "title": "Kil’jaeden the Deceiver",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Kalecgos",
@@ -410,7 +410,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/kelthuzad.webp",
       "title": "Kel’Thuzad, Archlich of Naxxramas",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Noth the Plaguebringer",
@@ -503,14 +503,14 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/yogg-saron.webp",
       "title": "Yogg-Saron, Fiend of a Thousand Faces",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Algalon the Observer",
       "src": "/src/audio-tours/art/algalon.webp",
       "title": "Algalon the Observer",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Razorscale",
@@ -603,14 +603,14 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/sindragosa.webp",
       "title": "Sindragosa, Queen of the Frostbrood",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "The Lich King",
       "src": "/src/audio-tours/art/raid-icecrown-frozen-throne.webp",
       "title": "The Lich King upon the Frozen Throne",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Lady Deathwhisper",
@@ -682,7 +682,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/ragnaros.webp",
       "title": "Ragnaros the Firelord",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Baleroc, the Gatekeeper",
@@ -740,7 +740,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/deathwing.webp",
       "title": "Deathwing the Destroyer",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Warlord Zon'ozz",
@@ -798,7 +798,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/lei-shen.webp",
       "title": "Lei Shen, the Thunder King",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Jin'rokh the Breaker",
@@ -905,7 +905,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-siege-orgrimmar-garrosh.webp",
       "title": "Garrosh Hellscream beneath Orgrimmar",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Norushen",
@@ -984,7 +984,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-blackrock-foundry-blackhand.webp",
       "title": "Warlord Blackhand in the Crucible",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Beastlord Darmac",
@@ -1070,7 +1070,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/archimonde.webp",
       "title": "Archimonde the Defiler",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Kormrok",
@@ -1149,14 +1149,14 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-nighthold-elisande.webp",
       "title": "Grand Magistrix Elisande",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Gul'dan",
       "src": "/src/audio-tours/art/guldan.webp",
       "title": "Gul’dan at the Font of Night",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Skorpyron",
@@ -1221,7 +1221,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-sunwell-kiljaeden.webp",
       "title": "Kil’jaeden the Deceiver",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Mistress Sassz'ine",
@@ -1286,7 +1286,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/argus-the-unmaker.webp",
       "title": "Argus the Unmaker",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Felhounds of Sargeras",
@@ -1365,7 +1365,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/queen-azshara.webp",
       "title": "Queen Azshara in the Eternal Palace",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Radiance of Azshara",
@@ -1423,7 +1423,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/nzoth.webp",
       "title": "N’Zoth the Corruptor",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Wrathion, the Black Emperor",
@@ -1509,7 +1509,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/sire-denathrius.webp",
       "title": "Sire Denathrius of Castle Nathria",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Shriekwing",
@@ -1581,7 +1581,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/zovaal.webp",
       "title": "Zovaal the Jailer",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Prototype Pantheon",
@@ -1667,7 +1667,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-amirdrassil-fyrakk.webp",
       "title": "Fyrakk the Blazing",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "Igira the Cruel",
@@ -1725,7 +1725,7 @@ export const raidBossArtByTour = {
       "src": "/src/audio-tours/art/raid-nerub-ar-ansurek.webp",
       "title": "Queen Ansurek in Nerub-ar Palace",
       "kind": "landscape",
-      "credit": "World of Warcraft / WoWCosmos"
+      "credit": "Blizzard Entertainment"
     },
     {
       "name": "The Bloodbound Horror",
@@ -2635,6 +2635,568 @@ export const raidBossArtByTour = {
       "name": "Dimensius, the All-Devouring",
       "src": "/src/audio-tours/art/boss-dimensius-the-all-devouring.webp",
       "title": "Dimensius, the All-Devouring · Manaforge Omega",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-ruins-of-ahnqiraj": [
+    {
+      "name": "Kurinnaxx",
+      "src": "/src/audio-tours/art/boss-kurinnaxx.webp",
+      "title": "Kurinnaxx · Ruins of Ahn'Qiraj",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "General Rajaxx",
+      "src": "/src/audio-tours/art/boss-general-rajaxx.webp",
+      "title": "General Rajaxx · Ruins of Ahn'Qiraj",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Moam",
+      "src": "/src/audio-tours/art/boss-moam.webp",
+      "title": "Moam · Ruins of Ahn'Qiraj",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Buru the Gorger",
+      "src": "/src/audio-tours/art/boss-buru-the-gorger.webp",
+      "title": "Buru the Gorger · Ruins of Ahn'Qiraj",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Ayamiss the Hunter",
+      "src": "/src/audio-tours/art/boss-ayamiss-the-hunter.webp",
+      "title": "Ayamiss the Hunter · Ruins of Ahn'Qiraj",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Ossirian the Unscarred",
+      "src": "/src/audio-tours/art/boss-ossirian-the-unscarred.webp",
+      "title": "Ossirian the Unscarred · Ruins of Ahn'Qiraj",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-gruuls-lair": [
+    {
+      "name": "High King Maulgar",
+      "src": "/src/audio-tours/art/boss-high-king-maulgar.webp",
+      "title": "High King Maulgar · Gruul's Lair",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Gruul the Dragonkiller",
+      "src": "/src/audio-tours/art/boss-gruul-the-dragonkiller.webp",
+      "title": "Gruul the Dragonkiller · Gruul's Lair",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-magtheridons-lair": [
+    {
+      "name": "Magtheridon",
+      "src": "/src/audio-tours/art/boss-magtheridon.webp",
+      "title": "Magtheridon · Magtheridon's Lair",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-vault-of-archavon": [
+    {
+      "name": "Archavon the Stone Watcher",
+      "src": "/src/audio-tours/art/boss-archavon-the-stone-watcher.webp",
+      "title": "Archavon the Stone Watcher · Vault of Archavon",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Emalon the Storm Watcher",
+      "src": "/src/audio-tours/art/boss-emalon-the-storm-watcher.webp",
+      "title": "Emalon the Storm Watcher · Vault of Archavon",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Koralon the Flame Watcher",
+      "src": "/src/audio-tours/art/boss-koralon-the-flame-watcher.webp",
+      "title": "Koralon the Flame Watcher · Vault of Archavon",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Toravon the Ice Watcher",
+      "src": "/src/audio-tours/art/boss-toravon-the-ice-watcher.webp",
+      "title": "Toravon the Ice Watcher · Vault of Archavon",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-the-obsidian-sanctum": [
+    {
+      "name": "Sartharion",
+      "src": "/src/audio-tours/art/boss-sartharion.webp",
+      "title": "Sartharion · The Obsidian Sanctum",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-the-eye-of-eternity": [
+    {
+      "name": "Malygos",
+      "src": "/src/audio-tours/art/boss-malygos.webp",
+      "title": "Malygos · The Eye of Eternity",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-onyxias-lair": [
+    {
+      "name": "Onyxia",
+      "src": "/src/audio-tours/art/boss-onyxia.webp",
+      "title": "Onyxia · Onyxia's Lair",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-the-ruby-sanctum": [
+    {
+      "name": "Halion",
+      "src": "/src/audio-tours/art/boss-halion.webp",
+      "title": "Halion · The Ruby Sanctum",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-baradin-hold": [
+    {
+      "name": "Argaloth",
+      "src": "/src/audio-tours/art/boss-argaloth.webp",
+      "title": "Argaloth · Baradin Hold",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Occu'thar",
+      "src": "/src/audio-tours/art/boss-occuthar.webp",
+      "title": "Occu'thar · Baradin Hold",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Alizabal, Mistress of Hate",
+      "src": "/src/audio-tours/art/boss-alizabal-mistress-of-hate.webp",
+      "title": "Alizabal, Mistress of Hate · Baradin Hold",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-throne-of-the-four-winds": [
+    {
+      "name": "The Conclave of Wind",
+      "src": "/src/audio-tours/art/boss-the-conclave-of-wind.webp",
+      "title": "The Conclave of Wind · Throne of the Four Winds",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Al'Akir",
+      "src": "/src/audio-tours/art/boss-alakir.webp",
+      "title": "Al'Akir · Throne of the Four Winds",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-heart-of-fear": [
+    {
+      "name": "Imperial Vizier Zor'lok",
+      "src": "/src/audio-tours/art/boss-imperial-vizier-zorlok.webp",
+      "title": "Imperial Vizier Zor'lok · Heart of Fear",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Blade Lord Ta'yak",
+      "src": "/src/audio-tours/art/boss-blade-lord-tayak.webp",
+      "title": "Blade Lord Ta'yak · Heart of Fear",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Garalon",
+      "src": "/src/audio-tours/art/boss-garalon.webp",
+      "title": "Garalon · Heart of Fear",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Wind Lord Mel'jarak",
+      "src": "/src/audio-tours/art/boss-wind-lord-meljarak.webp",
+      "title": "Wind Lord Mel'jarak · Heart of Fear",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Amber-Shaper Un'sok",
+      "src": "/src/audio-tours/art/boss-amber-shaper-unsok.webp",
+      "title": "Amber-Shaper Un'sok · Heart of Fear",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Grand Empress Shek'zeer",
+      "src": "/src/audio-tours/art/boss-grand-empress-shekzeer.webp",
+      "title": "Grand Empress Shek'zeer · Heart of Fear",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-terrace-of-endless-spring": [
+    {
+      "name": "Protectors of the Endless",
+      "src": "/src/audio-tours/art/boss-protectors-of-the-endless.webp",
+      "title": "Protectors of the Endless · Terrace of Endless Spring",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Tsulong",
+      "src": "/src/audio-tours/art/boss-tsulong.webp",
+      "title": "Tsulong · Terrace of Endless Spring",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Lei Shi",
+      "src": "/src/audio-tours/art/boss-lei-shi.webp",
+      "title": "Lei Shi · Terrace of Endless Spring",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Sha of Fear",
+      "src": "/src/audio-tours/art/boss-sha-of-fear.webp",
+      "title": "Sha of Fear · Terrace of Endless Spring",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-trial-of-valor": [
+    {
+      "name": "Odyn",
+      "src": "/src/audio-tours/art/boss-odyn.webp",
+      "title": "Odyn · Trial of Valor",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Guarm",
+      "src": "/src/audio-tours/art/boss-guarm.webp",
+      "title": "Guarm · Trial of Valor",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Helya",
+      "src": "/src/audio-tours/art/boss-helya.webp",
+      "title": "Helya · Trial of Valor",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-uldir": [
+    {
+      "name": "Taloc",
+      "src": "/src/audio-tours/art/boss-taloc.webp",
+      "title": "Taloc · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "MOTHER",
+      "src": "/src/audio-tours/art/boss-mother.webp",
+      "title": "MOTHER · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Fetid Devourer",
+      "src": "/src/audio-tours/art/boss-fetid-devourer.webp",
+      "title": "Fetid Devourer · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Zek'voz, Herald of N'Zoth",
+      "src": "/src/audio-tours/art/boss-zekvoz-herald-of-nzoth.webp",
+      "title": "Zek'voz, Herald of N'Zoth · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Vectis",
+      "src": "/src/audio-tours/art/boss-vectis.webp",
+      "title": "Vectis · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Zul, Reborn",
+      "src": "/src/audio-tours/art/boss-zul-reborn.webp",
+      "title": "Zul, Reborn · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Mythrax the Unraveler",
+      "src": "/src/audio-tours/art/boss-mythrax-the-unraveler.webp",
+      "title": "Mythrax the Unraveler · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "G'huun",
+      "src": "/src/audio-tours/art/boss-ghuun.webp",
+      "title": "G'huun · Uldir",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-crucible-of-storms": [
+    {
+      "name": "The Restless Cabal",
+      "src": "/src/audio-tours/art/boss-the-restless-cabal.webp",
+      "title": "The Restless Cabal · Crucible of Storms",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Uu'nat, Harbinger of the Void",
+      "src": "/src/audio-tours/art/boss-uunat-harbinger-of-the-void.webp",
+      "title": "Uu'nat, Harbinger of the Void · Crucible of Storms",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-aberrus-the-shadowed-crucible": [
+    {
+      "name": "Kazzara, the Hellforged",
+      "src": "/src/audio-tours/art/boss-kazzara-the-hellforged.webp",
+      "title": "Kazzara, the Hellforged · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "The Amalgamation Chamber",
+      "src": "/src/audio-tours/art/boss-the-amalgamation-chamber.webp",
+      "title": "The Amalgamation Chamber · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "The Forgotten Experiments",
+      "src": "/src/audio-tours/art/boss-the-forgotten-experiments.webp",
+      "title": "The Forgotten Experiments · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Assault of the Zaqali",
+      "src": "/src/audio-tours/art/boss-assault-of-the-zaqali.webp",
+      "title": "Assault of the Zaqali · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Rashok, the Elder",
+      "src": "/src/audio-tours/art/boss-rashok-the-elder.webp",
+      "title": "Rashok, the Elder · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "The Vigilant Steward, Zskarn",
+      "src": "/src/audio-tours/art/boss-the-vigilant-steward-zskarn.webp",
+      "title": "The Vigilant Steward, Zskarn · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Magmorax",
+      "src": "/src/audio-tours/art/boss-magmorax.webp",
+      "title": "Magmorax · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Echo of Neltharion",
+      "src": "/src/audio-tours/art/boss-echo-of-neltharion.webp",
+      "title": "Echo of Neltharion · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Scalecommander Sarkareth",
+      "src": "/src/audio-tours/art/boss-scalecommander-sarkareth.webp",
+      "title": "Scalecommander Sarkareth · Aberrus, the Shadowed Crucible",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-liberation-of-undermine": [
+    {
+      "name": "Vexie and the Geargrinders",
+      "src": "/src/audio-tours/art/boss-vexie-and-the-geargrinders.webp",
+      "title": "Vexie and the Geargrinders · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Cauldron of Carnage",
+      "src": "/src/audio-tours/art/boss-cauldron-of-carnage.webp",
+      "title": "Cauldron of Carnage · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Rik Reverb",
+      "src": "/src/audio-tours/art/boss-rik-reverb.webp",
+      "title": "Rik Reverb · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Stix Bunkjunker",
+      "src": "/src/audio-tours/art/boss-stix-bunkjunker.webp",
+      "title": "Stix Bunkjunker · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Sprocketmonger Lockenstock",
+      "src": "/src/audio-tours/art/boss-sprocketmonger-lockenstock.webp",
+      "title": "Sprocketmonger Lockenstock · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "The One-Armed Bandit",
+      "src": "/src/audio-tours/art/boss-the-one-armed-bandit.webp",
+      "title": "The One-Armed Bandit · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Mug'Zee, Heads of Security",
+      "src": "/src/audio-tours/art/boss-mugzee-heads-of-security.webp",
+      "title": "Mug'Zee, Heads of Security · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Chrome King Gallywix",
+      "src": "/src/audio-tours/art/boss-chrome-king-gallywix.webp",
+      "title": "Chrome King Gallywix · Liberation of Undermine",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-the-dreamrift": [
+    {
+      "name": "Chimaerus the Undreamt God",
+      "src": "/src/audio-tours/art/boss-chimaerus-the-undreamt-god.webp",
+      "title": "Chimaerus the Undreamt God · The Dreamrift",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-sporefall": [
+    {
+      "name": "Rotmire",
+      "src": "/src/audio-tours/art/boss-rotmire.webp",
+      "title": "Rotmire · Sporefall",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-the-tidebound-grotto": [
+    {
+      "name": "Nymrissa Wavecaller",
+      "src": "/src/audio-tours/art/boss-nymrissa-wavecaller.webp",
+      "title": "Nymrissa Wavecaller · The Tidebound Grotto",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-the-venomous-abyss": [
+    {
+      "name": "Nek'zali the Soulcoiler",
+      "src": "/src/audio-tours/art/boss-nekzali-the-soulcoiler.webp",
+      "title": "Nek'zali the Soulcoiler · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Entombed Sentinels",
+      "src": "/src/audio-tours/art/boss-entombed-sentinels.webp",
+      "title": "Entombed Sentinels · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "The Lost Explorers",
+      "src": "/src/audio-tours/art/boss-the-lost-explorers.webp",
+      "title": "The Lost Explorers · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Vashnik the Malignant",
+      "src": "/src/audio-tours/art/boss-vashnik-the-malignant.webp",
+      "title": "Vashnik the Malignant · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Sszorak",
+      "src": "/src/audio-tours/art/boss-sszorak.webp",
+      "title": "Sszorak · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "The Twin Fangs",
+      "src": "/src/audio-tours/art/boss-the-twin-fangs.webp",
+      "title": "The Twin Fangs · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "The Coiled Altar",
+      "src": "/src/audio-tours/art/boss-the-coiled-altar.webp",
+      "title": "The Coiled Altar · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    },
+    {
+      "name": "Ula'tek",
+      "src": "/src/audio-tours/art/boss-ulatek.webp",
+      "title": "Ula'tek · The Venomous Abyss",
+      "kind": "boss-cutout",
+      "credit": "Blizzard Entertainment · World of Warcraft"
+    }
+  ],
+  "raid-the-unbinding-of-kithix": [
+    {
+      "name": "Kith'ix",
+      "src": "/src/audio-tours/art/boss-kithix.webp",
+      "title": "Kith'ix · The Unbinding of Kith'ix",
       "kind": "boss-cutout",
       "credit": "Blizzard Entertainment · World of Warcraft"
     }
