@@ -12,3 +12,4 @@ data/catalog-shards/
 addon-dist/
 addon/WoWCosmos_Audio_Chronicles/Sounds/
 addon/WoWCosmos_Audio_Raids/Sounds/
+out/

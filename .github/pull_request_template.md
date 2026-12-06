@@ -10,3 +10,12 @@
 | --- | --- |
 | Screenshot | Screenshot |
 -->
+
+## Rendering changes
+
+<!-- For satellite basemap, ocean, polar, or 3D model changes, run `node scripts/gpu-smoke.mjs` on a real GPU
+and attach the screenshots (see docs/GPU-VERIFICATION.md). -->
+
+- [ ] `npm test` passes
+- [ ] Verified on a real GPU (state model, OS, browser)
+- [ ] No game files or credentials included
