@@ -366,6 +366,10 @@
     margin-block-start: max(8px, env(safe-area-inset-top, 0px));
     border-radius: 16px;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-wrap: break-word;
+  }
+
+  #place-lore :where(a, code) {
     overflow-wrap: anywhere;
   }
 

@@ -2,6 +2,7 @@ import './about.js';
 import { recordAtlasView, recordAudioTourEvent } from './analytics.js';
 import { atlasRoute, atlasUrl, tourSearch } from './atlas-url.js';
 import { createFinder } from './finder.js';
+import { createMobileUx } from './mobile-ux.js';
 import { getLocale, isSupportedLocale, loadLocale, localeFromPath, localeMeta, localizePath, renderLanguageSwitcher, setLocale, stripLocalePrefix, t, tr } from './i18n.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
@@ -602,7 +603,8 @@ function translateStaticShell(locale) {
   setAttr('.worlds-view-picker', 'aria-label', 'Worlds view');
   setText('.worlds-view-picker [data-view="browse"]', 'Browse');
   setText('.worlds-view-picker [data-view="map"]', 'Map');
-  setText('#atlas-more', 'More');
+  setText('#atlas-more .atlas-more-label', 'More');
+  setAttr('#atlas-more', 'aria-label', 'More');
   setAttr('#atlas-overflow', 'aria-label', 'Atlas options');
   setText('#atlas-overflow [data-open-directory]', 'Directory');
   setText('#atlas-overflow [data-toggle-lore]', 'Lore');
@@ -893,6 +895,15 @@ let audioTourBasePathname = null;
 let activeTourRoute = null;
 const updateSoundtrack = createRegionSoundtrack(document.querySelector('#region-soundtrack'));
 const mobileAudioTours = atlasOverflow.querySelector('[data-open-audio-tours]');
+const mobileUx = createMobileUx({
+  workspace,
+  mapShell,
+  globeElement,
+  worldsElement,
+  timelineEl: document.querySelector('.era-timeline'),
+  atlasOverflow,
+  closeAtlasOverflow,
+});
 let achievementsStorage;
 try { achievementsStorage = window.localStorage; } catch { /* Use session memory. */ }
 const achievementsProgress = createAchievementsProgress({ storage: achievementsStorage });
@@ -1846,6 +1857,7 @@ function renderTimeline() {
     if (marker.left < viewport.left) timelineScroll.scrollLeft += marker.left - viewport.left;
     if (marker.right > viewport.right) timelineScroll.scrollLeft += marker.right - viewport.right;
   }
+  mobileUx.sync();
 }
 
 function item(kind, entry, subtitle, glyph) {
@@ -2384,6 +2396,8 @@ function renderPage(reset = false, cinematicCut = false) {
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
+  mobileUx.collapseAll();
+  mobileUx.sync();
   const ready = updateMap(reset, fromWorlds, marker, cinematicCut);
   if (reset && huntAvailable(state.edition, state.expansion) && state.region && !state.zone && !state.city && !state.cinematic && !state.audioTour?.tour) {
     celestialSightings.arrive(state.region, globeElement);
@@ -2556,6 +2570,7 @@ function renderInstancesFilter() {
   for (const btn of instancesFilterEl.querySelectorAll('[data-instances-filter]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.instancesFilter === state.instancesFilter));
   }
+  mobileUx.sync();
 }
 
 function renderInstanceFloorBar() {

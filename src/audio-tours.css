@@ -2378,6 +2378,10 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
 
 /* ── Mobile Audio Tour Picker & Immersive Player Layout ── */
 @media (max-width: 780px) {
+  #audio-tour-beacon {
+    top: calc(62px + env(safe-area-inset-top, 0px));
+  }
+
   #audio-tours-panel {
     top: calc(62px + env(safe-area-inset-top, 0px));
     right: 10px;

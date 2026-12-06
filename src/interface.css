@@ -290,7 +290,6 @@ body { background: var(--chrome-ink); }
     color: #f6eeff;
   }
 
-  .place-lore-dock { top: 62px; max-height: min(calc(100% - 72px), 480px); }
   :is(.place-lore-close, .celestial-lore-close).atlas-header-button {
     display: inline-flex;
     float: right;

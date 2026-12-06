@@ -1,0 +1,755 @@
+/* Mobile-first unobstructed atlas UX (<= 780px).
+ * Desktop only receives the rules that hide the mobile-only controls.
+ * Display rules stay below the cinematic hide list (specificity 1,2,0) and never touch
+ * opacity/visibility, so cinematic, immersive audio tours and launch hiding keep winning. */
+
+.mobile-layers-toggle,
+.mobile-layers-head,
+.mobile-title-controls,
+.mobile-hud-restore,
+.mobile-era-bar,
+.atlas-more-icon { display: none; }
+
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) { display: none; }
+}
+
+@keyframes mux-drop-in { from { opacity: 0; translate: 0 -6px; } }
+@keyframes mux-rise-in { from { opacity: .4; translate: 0 10px; } }
+
+@media (max-width: 780px) {
+  .workspace {
+    --mux-top: max(8px, env(safe-area-inset-top, 0px));
+    --mux-left: max(10px, env(safe-area-inset-left, 0px));
+    --mux-right: max(10px, env(safe-area-inset-right, 0px));
+    --mux-below-bar: calc(var(--mux-top) + 52px);
+    --mux-glass: rgba(18, 15, 29, 0.74);
+    --mux-card: linear-gradient(160deg, rgba(30, 25, 45, 0.96), rgba(16, 13, 25, 0.97));
+    --mux-edge: rgba(154, 130, 191, 0.36);
+    --mux-edge-soft: rgba(154, 130, 191, 0.24);
+    --mux-lift: inset 0 1px rgba(246, 233, 255, 0.07);
+    --mux-float: 0 4px 14px rgba(4, 2, 12, 0.45);
+    --mux-card-shadow: 0 16px 40px rgba(4, 2, 12, 0.72);
+    --mux-pressed: linear-gradient(145deg, rgba(112, 66, 160, 0.45), rgba(56, 39, 78, 0.72));
+  }
+
+  /* ── 1. Single-row top bar ─────────────────────────────────────────── */
+  .map-shell > .map-navigation,
+  .map-shell[data-worlds="true"] > .map-navigation {
+    top: var(--mux-top);
+    left: var(--mux-left);
+    right: var(--mux-right);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: none;
+    min-height: 44px;
+    pointer-events: none;
+  }
+  .map-navigation > :not(.map-brand),
+  .map-navigation > .map-brand > * { pointer-events: auto; }
+
+  .map-navigation :is([data-open-finder], #mobile-layers-toggle, #atlas-more) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    gap: 0;
+    border: 1px solid var(--mux-edge);
+    border-radius: 12px;
+    background: var(--mux-glass);
+    color: var(--chrome-text);
+    box-shadow: var(--mux-float), var(--mux-lift);
+    backdrop-filter: blur(12px) saturate(1.2);
+  }
+  .map-navigation :is(.map-search-label, .atlas-more-label) { display: none; }
+  .map-navigation .atlas-more-icon { display: block; }
+  .map-navigation #atlas-more { margin-inline-start: 0; }
+  .map-navigation #mobile-layers-toggle { margin-inline-start: auto; }
+  .map-shell[data-worlds="true"]:has(> .map-navigation > .worlds-view-picker:not([hidden])) #mobile-layers-toggle {
+    margin-inline-start: 0;
+  }
+  .map-shell:has(.worlds-scene[data-browsing]) #mobile-layers-toggle { display: none; }
+
+  .map-navigation #mobile-layers-toggle[aria-expanded="true"],
+  .map-navigation:has(#atlas-overflow:is(:popover-open, .\:popover-open)) #atlas-more {
+    border-color: var(--chrome-focus);
+    background: var(--mux-pressed);
+    color: #f6eeff;
+  }
+  .map-navigation .mobile-layers-dot {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #dcc0ff;
+    box-shadow: 0 0 0 2px rgba(18, 15, 29, 0.92), 0 0 9px 1px rgba(201, 166, 255, 0.9);
+    pointer-events: none;
+  }
+
+  .map-navigation > .breadcrumbs {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+    max-width: none;
+    min-height: 40px;
+    max-height: 44px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 0 14px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    white-space: nowrap;
+    scrollbar-width: none;
+    border: 1px solid var(--mux-edge-soft);
+    border-radius: 12px;
+    background: rgba(18, 15, 29, 0.66);
+    color: var(--chrome-muted);
+    box-shadow: 0 4px 14px rgba(4, 2, 12, 0.38);
+    backdrop-filter: blur(12px);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .map-navigation > .breadcrumbs::-webkit-scrollbar { display: none; }
+  .map-navigation > .breadcrumbs > a { display: inline-flex; align-items: center; align-self: stretch; }
+  .map-navigation > .breadcrumbs a:focus-visible { outline-offset: -2px; }
+
+  .map-shell[data-worlds="true"] > .map-navigation > .worlds-view-picker {
+    flex: none;
+    width: 132px;
+    height: 44px;
+    margin-inline: auto;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--mux-edge);
+    border-radius: 12px;
+    background: var(--mux-glass);
+    box-shadow: var(--mux-float);
+    backdrop-filter: blur(12px);
+  }
+  .map-navigation > .worlds-view-picker > button { min-height: 0; border-radius: 9px; font-size: 12.5px; }
+
+  #atlas-overflow:is(:popover-open, .\:popover-open) {
+    position: fixed;
+    inset: var(--mux-below-bar) var(--mux-right) auto auto;
+    display: grid;
+    gap: 2px;
+    width: min(232px, calc(100vw - 20px));
+    max-height: calc(100dvh - var(--mux-below-bar) - 12px);
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--mux-edge);
+    border-radius: 14px;
+    background: var(--mux-card);
+    color: var(--chrome-text);
+    box-shadow: var(--mux-card-shadow);
+    backdrop-filter: blur(16px);
+  }
+  #atlas-overflow > :is(button, a) { border-radius: 9px; }
+
+  /* ── 2. On-demand layers & filters sheet ───────────────────────────── */
+  .map-shell:not([data-mobile-layers="open"]) > .map-tools { display: none; }
+  .map-shell[data-mobile-layers="open"] > .map-tools {
+    position: absolute;
+    top: var(--mux-below-bar);
+    right: var(--mux-right);
+    left: auto;
+    z-index: 24;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 8px;
+    width: min(320px, calc(100% - var(--mux-left) - var(--mux-right)));
+    max-width: none;
+    max-height: min(calc(100dvh - 140px), calc(100% - var(--mux-below-bar) - 12px));
+    padding: 12px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--mux-edge);
+    border-radius: 14px;
+    background: var(--mux-card);
+    box-shadow: var(--mux-card-shadow);
+    backdrop-filter: blur(16px);
+  }
+  .map-tools > .mobile-layers-head {
+    display: flex;
+    grid-column: 1 / -1;
+    order: -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: -6px -6px 0 2px;
+  }
+  .mobile-layers-title {
+    color: var(--chrome-accent);
+    font: 600 13px/1.2 var(--title);
+    letter-spacing: .08em;
+  }
+  .map-tools .mobile-layers-head > .mobile-panel-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--chrome-muted);
+    font-size: 24px;
+    line-height: 1;
+  }
+  .map-tools > button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid var(--mux-edge-soft);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: none;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: start;
+    white-space: nowrap;
+  }
+  .map-tools > button[aria-pressed="true"] {
+    border-color: var(--chrome-focus);
+    background: var(--mux-pressed);
+    color: #f6eeff;
+    box-shadow: 0 0 14px rgba(201, 166, 255, 0.16), var(--mux-lift);
+  }
+  .map-tools > button span { margin: 0; }
+  .map-tools > .instances-filter {
+    position: static;
+    grid-column: 1 / -1;
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+    padding: 6px;
+    border: 1px solid var(--mux-edge-soft);
+    border-radius: 12px;
+    background: rgba(8, 6, 16, 0.45);
+    box-shadow: none;
+  }
+  .map-tools > .instances-filter::before {
+    content: attr(aria-label);
+    flex: 1 0 100%;
+    padding: 0 4px 2px;
+    color: var(--chrome-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .map-tools > .instances-filter > .instances-filter-icon { display: none; }
+  .map-tools > .instances-filter > button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding: 4px 6px;
+    overflow: hidden;
+    border-radius: 8px;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .map-tools > :is(#retail-projection, .placement-tools) { grid-column: 1 / -1; order: 2; }
+  .map-tools > #retail-projection { min-height: 42px; border-radius: 10px; }
+  .map-tools .placement-adjustments { position: static; flex: 1 0 100%; width: auto; margin-top: 6px; }
+
+  /* Worlds overlays: the top-bar layers button replaces the floating "Map tools" row. */
+  .map-shell .worlds-scene > .worlds-tools {
+    top: var(--mux-below-bar);
+    right: var(--mux-right);
+    left: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    max-width: calc(100% - var(--mux-left) - var(--mux-right));
+  }
+  .map-shell .worlds-tools > .worlds-tools-more,
+  .map-shell:not([data-mobile-layers="open"]) .worlds-tools > button:not(.worlds-camera-reset) { display: none; }
+  .map-shell .worlds-tools > .worlds-camera-reset {
+    position: relative;
+    height: 36px;
+    padding: 0 14px;
+    border-color: var(--mux-edge);
+    border-radius: 999px;
+    background: var(--mux-glass);
+    box-shadow: var(--mux-float);
+    backdrop-filter: blur(10px);
+    font-size: 11.5px;
+  }
+  .map-shell .worlds-tools > .worlds-camera-reset::after { content: ""; position: absolute; inset: -4px; }
+  .map-shell[data-worlds="true"][data-mobile-layers="open"] .worlds-scene > .worlds-tools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: min(220px, calc(100% - var(--mux-left) - var(--mux-right)));
+    padding: 12px;
+    border: 1px solid var(--mux-edge);
+    border-radius: 14px;
+    background: var(--mux-card);
+    box-shadow: var(--mux-card-shadow);
+    backdrop-filter: blur(16px);
+    pointer-events: auto;
+  }
+  .map-shell[data-worlds="true"][data-mobile-layers="open"] .worlds-scene > .worlds-tools::before {
+    content: attr(aria-label);
+    padding: 0 2px 2px;
+    color: var(--chrome-accent);
+    font: 600 13px/1.2 var(--title);
+    letter-spacing: .08em;
+  }
+  .map-shell[data-mobile-layers="open"] .worlds-tools > button:not(.worlds-tools-more, [data-unavailable]) {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: auto;
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+  }
+
+  /* Top-right pills sit just under the bar now that rows 2 and 3 are gone. */
+  .map-shell .globe-view > .globe-inset {
+    top: var(--mux-below-bar);
+    right: var(--mux-right);
+    min-height: 34px;
+    padding: 7px 12px;
+    border-color: var(--mux-edge);
+    border-radius: 999px;
+    background: var(--mux-glass);
+    box-shadow: var(--mux-float);
+    backdrop-filter: blur(10px);
+    font-size: 10.5px;
+  }
+  .map-shell .legion-invasions {
+    top: var(--mux-below-bar);
+    right: var(--mux-right);
+    min-width: 0;
+    max-width: min(220px, calc(100% - var(--mux-left) - var(--mux-right)));
+    overflow: hidden;
+    border-color: var(--mux-edge);
+    border-radius: 14px;
+    background: rgba(18, 15, 29, 0.84);
+    box-shadow: var(--mux-float);
+    backdrop-filter: blur(12px);
+  }
+  .map-shell .legion-invasions summary { display: flex; align-items: center; min-height: 36px; padding: 0 14px; font-weight: 600; }
+  .map-shell .legion-invasions button { min-height: 40px; border-radius: 8px; }
+  .map-shell[data-mobile-layers="open"] :is(.globe-inset, .legion-invasions) { display: none; }
+
+  /* ── 3. Bottom info bar (collapsed) & sheet (expanded) ─────────────── */
+  .map-shell > .map-title {
+    position: absolute;
+    top: auto;
+    left: var(--mux-left);
+    right: var(--mux-right);
+    bottom: 8px;
+    z-index: 12;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "copy actions toggle";
+    align-items: center;
+    column-gap: 6px;
+    max-width: none;
+    padding: 6px 6px 6px 14px;
+    border: 1px solid var(--mux-edge);
+    border-radius: 14px;
+    background: rgba(18, 15, 29, 0.84);
+    box-shadow: 0 8px 24px rgba(4, 2, 12, 0.55), var(--mux-lift);
+    backdrop-filter: blur(14px) saturate(1.15);
+    text-shadow: none;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .map-title > [aria-live] { grid-area: copy; min-width: 0; }
+  .map-title > .mobile-title-controls { grid-area: toggle; display: flex; }
+  .map-title > .map-actions { grid-area: actions; flex-wrap: nowrap; gap: 6px; margin: 0; }
+  .map-title > .recovered-fleet { position: absolute; inset: auto auto calc(100% + 6px) 0; }
+
+  .mobile-sheet-toggle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--mux-edge);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--chrome-accent);
+  }
+  .map-title .map-actions > :is(.location-lore-open, .map-tour-open) { position: relative; }
+  :is(.mobile-sheet-toggle, .map-title .map-actions > :is(.location-lore-open, .map-tour-open))::after {
+    content: "";
+    position: absolute;
+    inset: -4px -3px;
+  }
+
+  .map-shell:not([data-mobile-sheet="expanded"]) > .map-title :is(#map-kicker, #map-description, #era-coverage, .chart-links, #map-status, #map-credit, .map-tour-label, .map-tour-caret) {
+    display: none;
+  }
+  .map-shell:not([data-mobile-sheet="expanded"]) > .map-title #map-title {
+    margin: 0;
+    overflow: hidden;
+    font-size: clamp(14px, 4vw, 17px);
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .map-shell:not([data-mobile-sheet="expanded"]) > .map-title .map-actions > :is(.location-lore-open, .map-tour-open) {
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .map-shell[data-mobile-sheet="expanded"] > .map-title {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "copy toggle" "fleet fleet" "actions actions";
+    align-items: start;
+    z-index: 22;
+    max-height: min(56dvh, calc(100% - 76px - env(safe-area-inset-top, 0px)));
+    padding: 14px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-color: var(--chrome-edge);
+    border-radius: 16px;
+    background: var(--mux-card);
+    box-shadow: 0 -4px 36px rgba(4, 2, 12, 0.78);
+  }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title > .mobile-title-controls {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: -6px -8px 0 8px;
+  }
+  .map-shell[data-mobile-sheet="expanded"] .mobile-sheet-toggle svg { rotate: 180deg; }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title > .recovered-fleet { position: static; grid-area: fleet; margin-top: 10px; }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title #map-title {
+    margin: 4px 0 6px;
+    font-size: clamp(20px, 6vw, 28px);
+    line-height: 1.12;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title #map-description {
+    color: #d9d2e6;
+    font-size: 13px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title .chart-links { gap: 6px; margin: 10px 0 2px; }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title .chart-links > :is(a, span) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    margin: 0;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title > .map-actions { flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .map-shell[data-mobile-sheet="expanded"] > .map-title .map-actions > :is(.location-lore-open, .map-tour-open) {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  /* Cards never stack on top of each other. */
+  .map-shell:has(> #detail:not([hidden]), > #instance-hub-popover:not([hidden]), > #audio-tours-panel[data-mode="picker"]:not([hidden]),
+    .worlds-scene[data-browsing], #place-lore:not([hidden])) > .map-title {
+    display: none;
+  }
+
+  /* ── 4. Map controls, detail card, legend & bottom-docked extras ───── */
+  .map-shell > .map-controls {
+    right: var(--mux-right);
+    bottom: 64px;
+    gap: 0;
+    padding: 1px;
+    border: 1px solid var(--mux-edge-soft);
+    border-radius: 999px;
+    background: rgba(18, 15, 29, 0.58);
+    box-shadow: 0 6px 18px rgba(4, 2, 12, 0.4);
+    backdrop-filter: blur(10px);
+  }
+  .map-shell > .map-controls > button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--chrome-text);
+    font-size: 20px;
+    line-height: 1;
+  }
+  .map-shell > .map-controls > button::after { content: ""; position: absolute; inset: -2px -5px; }
+  .map-shell:is([data-mobile-sheet="expanded"], [data-mobile-layers="open"]) > .map-controls,
+  .map-shell:has(> #detail:not([hidden]), > #instance-hub-popover:not([hidden])) > .map-controls { display: none; }
+
+  .map-shell > #detail,
+  .map-shell:has(> #region-soundtrack:not([hidden])) > #detail {
+    left: var(--mux-left);
+    right: var(--mux-right);
+    bottom: 10px;
+    z-index: 23;
+    width: auto;
+    max-height: 45dvh;
+    padding: 14px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 14px;
+    box-shadow: 0 -4px 30px rgba(4, 2, 12, 0.7);
+  }
+  .map-shell > #detail > button:first-child { top: 4px; right: 4px; width: 40px; height: 40px; }
+  .map-shell > #detail > h3 { margin-right: 40px; }
+
+  .map-shell > .legend,
+  .map-shell:has(> #region-soundtrack:not([hidden])) > .legend {
+    left: var(--mux-left);
+    bottom: 62px;
+    gap: 4px 8px;
+    max-width: calc(100% - 72px);
+    padding: 4px 9px;
+    border: 1px solid var(--mux-edge-soft);
+    border-radius: 8px;
+    background: rgba(16, 13, 26, 0.78);
+    backdrop-filter: blur(8px);
+  }
+  .map-shell:has(#recovered-fleet:not([hidden])) > .legend { bottom: 116px; }
+  .map-shell:is([data-mobile-sheet="expanded"], [data-mobile-layers="open"]) > .legend,
+  .map-shell:has(> #detail:not([hidden]), > #instance-hub-popover:not([hidden])) > .legend { display: none; }
+
+  .map-shell > #region-soundtrack { right: var(--mux-right); bottom: 64px; }
+  .map-shell:has(> #region-soundtrack:not([hidden])) > .map-controls { bottom: 116px; }
+  .map-shell > .instance-floor-bar { bottom: 62px; max-width: calc(100% - 128px); }
+  .map-shell > .murloc-mode-banner { bottom: 62px; }
+
+  /* ── 5. Compact era dock ───────────────────────────────────────────── */
+  .workspace:not([data-cinematic]) .map-panel > .era-timeline {
+    position: relative;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: 50px;
+    align-items: stretch;
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    border-top: 1px solid rgba(154, 130, 191, 0.38);
+    background: linear-gradient(180deg, rgba(30, 25, 45, 0.98), rgba(14, 11, 22, 0.99));
+    box-shadow: 0 -8px 24px rgba(4, 2, 12, 0.5);
+  }
+  .workspace:not([data-cinematic]) .era-timeline > :is(#cinematic-open, #audio-tours-open) {
+    width: 48px;
+    min-width: 44px;
+    padding: 0;
+    gap: 0;
+    border-width: 0 1px 0 0;
+    border-color: var(--mux-edge-soft);
+    background: transparent;
+  }
+  .workspace:not([data-cinematic]) .era-timeline > :is(#cinematic-open, #audio-tours-open):is(:focus-visible, [aria-expanded="true"]) {
+    background: rgba(56, 39, 78, 0.7);
+    color: var(--chrome-text);
+  }
+  .workspace:not([data-cinematic]) .era-timeline > :is(#cinematic-open, #audio-tours-open) > span,
+  .workspace:not([data-cinematic]) .era-timeline > :is(.era-step, .era-scroll) { display: none; }
+
+  .workspace:not([data-cinematic]) .era-timeline > .mobile-era-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 4px 0 6px;
+  }
+  .mobile-era-step {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--chrome-accent);
+    font: 24px/1 Georgia, serif;
+  }
+  .mobile-era-step:disabled { color: rgba(189, 178, 200, 0.32); cursor: default; }
+  .mobile-era-toggle {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--mux-edge);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--chrome-text);
+    box-shadow: var(--mux-lift);
+  }
+  .mobile-era-toggle[aria-expanded="true"] { border-color: var(--chrome-focus); background: rgba(112, 66, 160, 0.28); }
+  .mobile-era-logo { flex: none; width: auto; max-width: 48px; height: 20px; object-fit: contain; filter: drop-shadow(0 1px 2px #08050e); }
+  .mobile-era-name {
+    min-width: 0;
+    overflow: hidden;
+    font: 700 12.5px/1.2 var(--title);
+    letter-spacing: .02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mobile-era-year { flex: none; color: var(--chrome-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .mobile-era-caret { flex: none; margin-inline-start: auto; color: var(--chrome-accent); }
+  .era-timeline[data-mobile-era="expanded"] .mobile-era-caret { rotate: 180deg; }
+
+  .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] > .era-scroll {
+    --logo-height: 36px;
+    position: absolute;
+    inset: auto 0 100%;
+    display: block;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 8px;
+    scrollbar-width: none;
+    border-top: 1px solid rgba(154, 130, 191, 0.38);
+    border-bottom: 1px solid var(--mux-edge-soft);
+    background: linear-gradient(180deg, rgba(24, 20, 36, 0.97), rgba(16, 13, 25, 0.98));
+    box-shadow: 0 -12px 30px rgba(4, 2, 12, 0.6);
+  }
+  .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] .era-track { padding: 8px 8px 4px; }
+  .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] .era-stop { flex: 0 0 92px; width: 92px; scroll-snap-align: center; }
+  .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] .era-stop--classic { flex-basis: 184px; width: 184px; }
+  .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] .era-node { min-height: 64px; }
+
+  /* ── 6. Clean view ─────────────────────────────────────────────────── */
+  .workspace[data-mobile-clean="true"] :is(.map-navigation, .map-tools, .worlds-tools, .map-title, .map-controls, .legend,
+    .globe-inset, .legion-invasions, .era-timeline, #region-soundtrack, .murloc-mode-banner) {
+    display: none;
+  }
+  .workspace[data-mobile-clean="true"]:not([data-cinematic]) .mobile-hud-restore {
+    position: absolute;
+    right: max(14px, env(safe-area-inset-right, 14px));
+    bottom: max(14px, env(safe-area-inset-bottom, 14px));
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(154, 130, 191, 0.4);
+    border-radius: 999px;
+    background: rgba(18, 15, 29, 0.56);
+    color: var(--chrome-text);
+    box-shadow: 0 6px 20px rgba(4, 2, 12, 0.5);
+    backdrop-filter: blur(10px);
+    font-size: 12.5px;
+    font-weight: 650;
+  }
+
+  /* ── Interaction feedback ──────────────────────────────────────────── */
+  @media (hover: hover) {
+    .map-navigation :is([data-open-finder], #mobile-layers-toggle, #atlas-more):hover,
+    .map-shell .worlds-tools > .worlds-camera-reset:hover,
+    .map-shell .globe-view > .globe-inset:hover,
+    .map-shell > .map-controls > button:hover,
+    :is(.mobile-sheet-toggle, .mobile-era-step:enabled, .mobile-era-toggle):hover,
+    .workspace[data-mobile-clean="true"]:not([data-cinematic]) .mobile-hud-restore:hover,
+    .map-tools .mobile-layers-head > .mobile-panel-close:hover,
+    .workspace:not([data-cinematic]) .era-timeline > :is(#cinematic-open, #audio-tours-open):hover {
+      border-color: var(--chrome-focus);
+      background: rgba(56, 39, 78, 0.86);
+      color: var(--chrome-accent);
+    }
+  }
+
+  @media (max-width: 419px) {
+    /* Icon-only lore pill; the text stays in the accessibility tree off-screen. */
+    .map-shell:not([data-mobile-sheet="expanded"]) > .map-title .location-lore-open {
+      width: 36px;
+      padding: 0;
+      color: transparent;
+      text-indent: -9999px;
+    }
+    .map-shell:not([data-mobile-sheet="expanded"]) > .map-title .location-lore-open::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 16px;
+      height: 16px;
+      margin: auto;
+      background: var(--chrome-text);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4a5.5 5.5 0 0 0-6-1v9a5.5 5.5 0 0 1 6 1 5.5 5.5 0 0 1 6-1V3a5.5 5.5 0 0 0-6 1v9'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+  }
+  @media (max-width: 374px) {
+    .mobile-era-year { display: none; }
+    .mobile-era-step { width: 34px; }
+  }
+  @media (max-width: 359px) {
+    .workspace:not([data-cinematic]) .era-timeline > :is(#cinematic-open, #audio-tours-open) { width: 44px; }
+    .mobile-era-logo { display: none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .map-navigation :is([data-open-finder], #mobile-layers-toggle, #atlas-more),
+    .map-shell > .map-controls > button,
+    :is(.mobile-sheet-toggle, .mobile-era-step, .mobile-era-toggle, .mobile-hud-restore) {
+      transition: background-color .16s ease, border-color .16s ease, color .16s ease, scale .12s ease;
+    }
+    :is(.map-navigation button, .map-controls > button, .mobile-sheet-toggle, .mobile-era-bar button, .mobile-hud-restore):active { scale: .96; }
+    :is(.mobile-sheet-toggle svg, .mobile-era-caret) { transition: rotate .22s ease; }
+    .map-shell[data-mobile-layers="open"] > .map-tools,
+    .map-shell[data-worlds="true"][data-mobile-layers="open"] .worlds-scene > .worlds-tools { animation: mux-drop-in .18s ease-out; }
+    .map-shell[data-mobile-sheet="expanded"] > .map-title,
+    .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] > .era-scroll { animation: mux-rise-in .22s ease-out; }
+    .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] > .era-scroll { scroll-behavior: smooth; }
+  }
+}
+
+/* ── Integration polish: era tray & lore sheet stacking on mobile ── */
+@media (max-width: 780px) {
+  .map-panel:has(.era-timeline[data-mobile-era="expanded"]) .map-shell > :is(.map-controls, .map-title, .legend) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .map-shell:has(#place-lore:not([hidden])) {
+    z-index: 30;
+  }
+
+  .map-shell:has(#place-lore:not([hidden])) > .map-controls {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
