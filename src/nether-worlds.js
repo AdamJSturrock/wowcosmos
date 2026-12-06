@@ -1,5 +1,6 @@
 import { outlandSkyEntries } from './celestial-catalog.js';
 import { createCelestialDetail } from './celestial-detail.js';
+import { getLocale, tr } from './i18n.js';
 import { drawNetherBodyDisc, netherSkyBodies } from './worlds-sky.js';
 
 const exposedSamples = [[0, 0], [-.8, 0], [.8, 0], [0, -.8], [0, .8],
@@ -44,7 +45,7 @@ export function createUnknownNetherBodies(owner, { detail, onCompare, canCompare
     button.className = 'nether-body-hotspot';
     button.dataset.netherBody = index;
     button.hidden = true;
-    button.setAttribute('aria-label', name + ' in Outland’s sky');
+    button.setAttribute('aria-label', tr(`${name} in Outland’s sky`, getLocale()));
     button.addEventListener('click', event => {
       if (event.detail && canPick && !canPick(event)) return;
       event.stopPropagation();

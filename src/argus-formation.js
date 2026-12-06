@@ -1,5 +1,7 @@
 import { rotateCrustPoint } from './argus-surface.js';
 import { argusCrustRadius } from './argus-crust.js';
+import { getLocale, tr } from './i18n.js';
+import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 
 const fleet = [
   {
@@ -33,14 +35,18 @@ function paintShip(canvas, image, time, view) {
 }
 
 export function createArgusFormation(element, schedule) {
+  const localize = text => {
+    const out = tr(text, getLocale());
+    return isMurlocMode() ? murlocize(out) : out;
+  };
   const bodies = fleet.map(body => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'argus-formation-body';
     button.dataset.action = body.action;
     button.dataset.id = body.id;
-    button.setAttribute('aria-label', body.name);
-    button.title = body.title;
+    button.setAttribute('aria-label', localize(body.name));
+    button.title = localize(body.title);
     button.hidden = true;
     const canvas = document.createElement('canvas');
     canvas.width = 224;
@@ -50,11 +56,19 @@ export function createArgusFormation(element, schedule) {
     label.className = 'argus-formation-label';
     label.setAttribute('aria-hidden', 'true');
     label.hidden = true;
-    label.textContent = body.name;
+    label.textContent = localize(body.name);
     button.append(canvas);
     element.append(button, label);
     return { ...body, button, canvas, label };
   });
+  const refreshLabels = () => {
+    for (const body of bodies) {
+      body.button.setAttribute('aria-label', localize(body.name));
+      body.button.title = localize(body.title);
+      body.label.textContent = localize(body.name);
+    }
+  };
+  subscribeMurlocMode(refreshLabels);
   let time = 0;
   let last;
   let lastPaint = -Infinity;

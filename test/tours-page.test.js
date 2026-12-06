@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { audioTours } from '../src/audio-tours-data.js';
 import { renderTourCard, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
 import {
+  relatedToursFor,
   renderToursPage,
   tourAtlasLaunchHref,
   tourCardForPath,
@@ -97,5 +98,47 @@ test('audio tour Open Graph cards render valid 1200x630 PNGs for index, hero tou
     assert.equal(meta.format, 'png');
     assert.equal(meta.width, SOCIAL_CARD_WIDTH);
     assert.equal(meta.height, SOCIAL_CARD_HEIGHT);
+  }
+});
+
+test('tour detail More Audio Tours shelf rotates forward across all tours with no small loops', () => {
+  const inboundCounts = new Map(audioTours.map(tour => [tour.id, 0]));
+
+  for (const tour of audioTours) {
+    const picks = relatedToursFor(tour, 3);
+    assert.equal(picks.length, 3, `${tour.id} has 3 related tours`);
+    assert.equal(new Set(picks.map(p => p.id)).size, 3, `${tour.id} related tours are distinct`);
+    assert.ok(picks.every(p => p.id !== tour.id), `${tour.id} never recommends itself`);
+    for (const pick of picks) {
+      inboundCounts.set(pick.id, (inboundCounts.get(pick.id) || 0) + 1);
+    }
+  }
+
+  for (const [id, count] of inboundCounts) {
+    assert.equal(count, 3, `${id} receives 3 inbound More Audio Tours links`);
+  }
+
+  // Following the first recommendation from any starting tour visits all 68 unique tours before wrapping
+  for (const startId of ['expansion-classic', 'arthas-menethil', 'titan-pantheon-facilities', 'raid-molten-core']) {
+    const visited = [startId];
+    let current = audioTours.find(t => t.id === startId);
+    for (let step = 0; step < audioTours.length - 1; step++) {
+      current = relatedToursFor(current, 3)[0];
+      visited.push(current.id);
+    }
+    assert.equal(visited.length, audioTours.length, `${startId} chain visits every tour`);
+    assert.equal(new Set(visited).size, audioTours.length, `${startId} chain has no repeats or small loops`);
+    assert.equal(relatedToursFor(current, 3)[0].id, startId, `${startId} chain wraps cleanly back to start`);
+  }
+
+  // Rendered detail page HTML embeds the rotated recommendations (not stuck on the first 3 of the category)
+  const sampleTour = audioTours.find(t => t.id === 'raid-molten-core');
+  const laterRaid = audioTours.find(t => t.id === 'raid-ulduar');
+  const laterHtml = renderToursPage(productionOrigin, laterRaid);
+  const moreSection = laterHtml.match(/More Audio Tours[\s\S]*?<ul class="tours-grid">([\s\S]*?)<\/ul>/)?.[1] || '';
+  assert.ok(moreSection.length > 0, 'renders More Audio Tours grid');
+  assert.ok(!moreSection.includes(`data-tour-id="${sampleTour.id}"`), 'later raid page rotates forward instead of looping back to the first raid');
+  for (const expected of relatedToursFor(laterRaid, 3)) {
+    assert.ok(moreSection.includes(`data-tour-id="${expected.id}"`), `includes forward recommendation ${expected.id}`);
   }
 });

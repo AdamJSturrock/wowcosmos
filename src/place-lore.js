@@ -290,9 +290,9 @@ for (const group of instanceSiblingGroups) {
 }
 
 function firstSentence(text) {
-  const clean = String(text || '').replace(/s+/g, ' ').trim();
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (!clean) return '';
-  const match = clean.match(/^.+?[.!?](?=s|$)/);
+  const match = clean.match(/^.+?[.!?](?=\s|$)/);
   return match ? match[0] : clean;
 }
 

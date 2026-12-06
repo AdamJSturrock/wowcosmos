@@ -518,7 +518,7 @@ const topicArtworkCues = [
   { pattern: /\b(Anub’Rekhan|Faerlina|Maexxna|Heigan|Loatheb|Patchwerk|Thaddius|Sapphiron)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Naxxramas', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Flame Leviathan|XT-002|Kologarn|Hodir|Thorim|Freya|Mimiron|General Vezax)\b/i, src: '/src/audio-tours/art/ulduar.webp', title: 'Keepers of Ulduar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Lord Marrowgar|Lady Deathwhisper|Deathbringer Saurfang|Professor Putricide|Festergut|Rotface|Blood-Queen Lana’thel|Lana’thel|Valithria)\b/i, src: '/src/audio-tours/art/icecrown-citadel.webp', title: 'Icecrown Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Beth’tilac|Lord Rhyolith|Alysrazor|Shannox|Baleroc|Majordomo Staghelm|Fandral Staghelm|Sulfuron Keep)\b/i, src: '/src/audio-tours/art/ragnaros.webp', title: 'The Firelands', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Beth’tilac|Lord Rhyolith|Alysrazor|Shannox|Baleroc|Majordomo Staghelm|Fandral Staghelm|Sulfuron Keep)\b/i, src: '/src/audio-tours/art/ragnaros.webp', title: 'The Firelands', credit: 'Blizzard Entertainment', kind: 'concept', allow: ({ tour }) => tour?.id !== 'raid-temple-of-ahnqiraj' },
   { pattern: /\b(Morchok|Warlord Zon’ozz|Yor’sahj|Hagara|Warmaster Blackhorn|Spine of Deathwing|Madness of Deathwing)\b/i, src: '/src/audio-tours/art/deathwing.webp', title: 'Dragon Soul', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Jin’rokh|Horridon|Tortos|Megaera|Ji-Kun|Durumu|Primordius|Dark Animus|Iron Qon|Twin Empyreans|Ra-den)\b/i, src: '/src/audio-tours/art/lei-shen.webp', title: 'Throne of Thunder', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Immerseus|Norushen|Sha of Pride|Galakras|General Nazgrim|Malkorok|Siegecrafter|Paragons of the Klaxxi)\b/i, src: '/src/audio-tours/art/garrosh-hellscream.webp', title: 'Siege of Orgrimmar', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -666,7 +666,7 @@ const topicArtworkCues = [
   { pattern: /\b(Malfurion)\b/i, src: '/src/audio-tours/art/malfurion-stormrage.webp', title: 'Malfurion Stormrage', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Tyrande|Whisperwind)\b/i, src: '/src/audio-tours/art/tyrande-whisperwind.webp', title: 'Tyrande Whisperwind', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Cenarius)\b/i, src: '/src/audio-tours/art/cenarius.webp', title: 'Cenarius, Lord of the Forest', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Malygos|Nexus)\b/i, src: '/src/audio-tours/art/malygos.webp', title: 'Malygos the Spell-Weaver', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Malygos|Nexus)\b/i, src: '/src/audio-tours/art/malygos.webp', title: 'Malygos the Spell-Weaver', credit: 'Blizzard Entertainment', kind: 'concept', allow: ({ tour }) => tour?.id !== 'raid-karazhan' },
   { pattern: /\b(Ysera)\b/i, src: '/src/audio-tours/art/ysera.webp', title: 'Ysera the Dreamer', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Nozdormu)\b/i, src: '/src/audio-tours/art/nozdormu.webp', title: 'Nozdormu the Timeless One', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Kalecgos)\b/i, src: '/src/audio-tours/art/kalecgos.webp', title: 'Kalecgos', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -784,7 +784,7 @@ const topicArtworkCues = [
   { pattern: /\b(Undercity|Forsaken(?!\s+blight\b))\b/i, src: '/src/audio-tours/art/undercity.webp', title: 'The Undercity', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Plaguelands|Andorhal)\b/i, src: '/src/lore-eastern-plaguelands.webp', title: 'Plaguelands of Lordaeron', credit: 'Warcraft Concept Art', kind: 'concept' },
   { pattern: /\b(Dragon Isles|Aspects)\b/i, src: '/src/audio-tours/titles/expansion-dragonflight.webp', title: 'The Dragon Isles', credit: 'WoWCosmos Original Art', kind: 'concept' },
-  { pattern: /\b(Outland|Draenor|Hellfire)\b/i, src: '/src/audio-tours/titles/expansion-burning-crusade.webp', title: 'Beyond the Dark Portal', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  { pattern: /\b(Outland|Draenor|Hellfire)\b/i, src: '/src/audio-tours/titles/expansion-burning-crusade.webp', title: 'Beyond the Dark Portal', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ({ tour }) => tour?.id !== 'raid-blackrock-foundry' && tour?.id !== 'raid-hellfire-citadel' },
   { pattern: /\b(Sundering|Maelstrom)\b/i, src: '/src/audio-tours/titles/expansion-cataclysm.webp', title: 'The Maelstrom', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Shadowlands)\b/i, src: '/src/audio-tours/titles/expansion-shadowlands.webp', title: 'The Shadowlands', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => !PRE_SHADOWLANDS_BFA_STOPS.has(ctx.stop?.id) },
   { pattern: /\b(Pandaria|Vale of Eternal Blossoms|Jade Forest)\b/i, src: '/src/audio-tours/titles/expansion-mists.webp', title: 'Pandaria', credit: 'WoWCosmos Original Art', kind: 'concept' },
@@ -1241,6 +1241,12 @@ export function resolveCompanionBook({ tour, stopIndex = 0, sentence = '', local
   return books[0];
 }
 
+const BOSS_CUTOUT_RE = /\/boss-[a-z0-9-]+\.webp(?:\?.*)?$/i;
+
+function isBossCutoutCue(cue) {
+  return Boolean(cue && (cue.kind === 'boss-cutout' || (typeof cue.src === 'string' && BOSS_CUTOUT_RE.test(cue.src))));
+}
+
 export function createAudioTourStage(container) {
   if (!container) {
     return {
@@ -1347,8 +1353,9 @@ export function createAudioTourStage(container) {
     const prevBackdrop = activeSlot === 0 ? backdropA : backdropB;
     if (!nextSlot || !prevSlot) return;
 
-    const nextKind = cue.kind || 'concept';
-    const nextOrientation = orientation || (nextKind === 'character' ? 'portrait' : 'landscape');
+    const isCutout = isBossCutoutCue(cue);
+    const nextKind = isCutout ? 'boss-cutout' : (cue.kind || 'concept');
+    const nextOrientation = isCutout ? 'portrait' : (orientation || (nextKind === 'character' ? 'portrait' : 'landscape'));
     const wasHidden = container.hidden || !container.classList.contains('is-active');
 
     // Per-slot orientation keeps the viewport locked at a stable aspect ratio so outgoing and
@@ -1360,12 +1367,14 @@ export function createAudioTourStage(container) {
 
     nextSlot.dataset.kind = nextKind;
     nextSlot.dataset.orientation = nextOrientation;
+    if (isCutout) nextSlot.dataset.cutout = 'true';
+    else delete nextSlot.dataset.cutout;
     nextSlot.src = cue.src;
     nextSlot.alt = cue.title || '';
 
     if (nextBackdrop) {
       nextBackdrop.classList.remove('is-visible');
-      if (nextOrientation === 'portrait') {
+      if (nextOrientation === 'portrait' && !isCutout) {
         nextBackdrop.src = cue.src;
         void nextBackdrop.offsetWidth;
         nextBackdrop.classList.add('is-visible');
@@ -1376,6 +1385,8 @@ export function createAudioTourStage(container) {
 
     container.dataset.kind = nextKind;
     container.dataset.orientation = nextOrientation;
+    if (isCutout) container.dataset.cutout = 'true';
+    else delete container.dataset.cutout;
 
     // Restart smooth Ken Burns drift on the incoming slot cleanly while fading out the previous slot.
     nextSlot.classList.remove('is-visible');
@@ -1791,7 +1802,9 @@ export function createAudioTourStage(container) {
     currentKind = '';
     currentOrientation = '';
     currentBookId = '';
+    delete container.dataset.kind;
     delete container.dataset.orientation;
+    delete container.dataset.cutout;
     delete container.dataset.paused;
     container.classList.remove('is-active');
     slotA?.classList.remove('is-visible');
@@ -1800,6 +1813,8 @@ export function createAudioTourStage(container) {
     backdropB?.classList.remove('is-visible');
     delete slotA?.dataset.orientation;
     delete slotB?.dataset.orientation;
+    delete slotA?.dataset.cutout;
+    delete slotB?.dataset.cutout;
     if (titleCard) {
       titleCard.classList.remove('is-visible');
       titleCard.hidden = true;

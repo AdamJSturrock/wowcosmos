@@ -69,8 +69,9 @@ const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\
 });
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/vendor/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
+const vendorSources = await readdir(new URL('src/vendor/', project), { withFileTypes: true }).catch(() => []);
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
 const audioArtFiles = await readdir(new URL('src/audio-tours/art/', project), { withFileTypes: true }).catch(() => []);
@@ -85,6 +86,8 @@ const brand = await readdir(new URL('brand/', project), { withFileTypes: true })
 const files = [
   ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|mp4|webm|webp)$/.test(asset.name))
     .map(asset => `src/${asset.name}`),
+  ...vendorSources.filter(asset => asset.isFile() && /^[a-z0-9.-]+\.(js|wasm)$/.test(asset.name))
+    .map(asset => `src/vendor/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
     .map(asset => `src/audio-tours/${asset.name}`),
   ...audioThemeFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
@@ -153,6 +156,9 @@ await Promise.all([
     '  Cache-Control: public, max-age=86400',
     '',
     '/src/audio-tours/*',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/vendor/*',
     '  Cache-Control: public, max-age=604800',
     '',
     '/src/instances/*',

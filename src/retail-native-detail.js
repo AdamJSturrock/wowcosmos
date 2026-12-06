@@ -1,9 +1,11 @@
 import { paintedOcean } from './ocean-texture.js';
+import { draenorOceanTint } from './draenor-layout.js';
 import { worldXNear, unprojectSphere } from './sphere.js';
 import { paintRetailNativeMosaic } from './zone-mosaic.js';
 import { localZoneChart } from './map-projection.js';
 import { isDornSurface, isSirenIsleSurface } from './retail-dorn-surface.js';
 import { isZaralekSurface } from './dragon-isles-layout.js';
+import { coastProfileFor, nativeCoastOptions } from './retail-native-coasts.js';
 
 export const nativeDetailReveal = [3.15, 4.1];
 export const nativeTextureLimit = 4096;
@@ -73,7 +75,7 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   const centerX = left + width * .5;
   const frames = atlas.regions.filter(region => available(region.id)).flatMap(region => {
     const targets = catalog.targets.get(region.id);
-    const regionShore = !retail || region.id === 'pandaria' || region.maskProfile === 'tbc' ? atlas.base.regions.get(region.id)?.image : undefined;
+    const regionShore = atlas.base.regions.get(region.id)?.image;
     const tracedShore = edition === 'forever' && ['kalimdor', 'eastern-kingdoms'].includes(region.id);
     const places = includeZones ? targets.map(({ zone }) => activeChart(zone)) : [];
     places.push(...cities.filter(place => place.region === region.id));
@@ -105,9 +107,15 @@ export async function loadNativeDetail(atlas, rect, { activeChart, loadTile, cit
   if (!loaded.length && !surfaceFeatures.length) return null;
   // Draw in catalog order as the view pans. City inlays sit above zone charts.
   loaded.sort((a, b) => Number(Boolean(a.place.kind === 'capital' || a.place.chartInset)) - Number(Boolean(b.place.kind === 'capital' || b.place.chartInset))
-    || (edition === 'forever' ? (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0) : 0));
+    || (edition === 'forever'
+      ? (a.place.paintPriority ?? 0) - (b.place.paintPriority ?? 0)
+      : (nativeCoastOptions(a.place.coastId || a.place.id, coastProfileFor(a.place, a.region, edition))?.paintPriority ?? 0)
+        - (nativeCoastOptions(b.place.coastId || b.place.id, coastProfileFor(b.place, b.region, edition))?.paintPriority ?? 0)));
   const actualDensity = nativePatchDensity(rect, density);
-  const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, paintedOcean(), actualDensity, edition);
+  const waterOcean = atlas.regions.some(region => region.world === 'draenor')
+    ? paintedOcean({ tint: draenorOceanTint })
+    : paintedOcean();
+  const image = paintRetailNativeMosaic(rect, loaded, surfaceFeatures, waterOcean, actualDensity, edition);
   const ids = [...loaded.map(({ place }) => place.id), ...surfaceFeatures.filter(layer => layer.nativeSurface && layer.id).map(layer => layer.id)];
   return { image, rect, density: actualDensity, reveal: nativeDetailReveal, masked: true, ids };
 }

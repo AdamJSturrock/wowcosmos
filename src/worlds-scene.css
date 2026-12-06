@@ -166,8 +166,7 @@
   outline-offset: 6px;
 }
 
-.worlds-body:disabled,
-.worlds-observatory[data-unavailable] {
+.worlds-body:disabled {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -249,57 +248,6 @@
   .worlds-moon[data-moon='blue-child'] > span { transform: translateX(6px); }
 }
 
-.worlds-observatory {
-  position: absolute;
-  z-index: 2;
-  top: 17px;
-  right: 18px;
-  padding: 8px 11px;
-  font: 600 11px/1.2 var(--sans, sans-serif);
-  transition: opacity 380ms ease, visibility 0s;
-}
-
-.worlds-observatory-dialog {
-  box-sizing: border-box;
-  width: min(calc(100% - 30px), 690px);
-  max-height: 90dvh;
-  overflow-y: auto;
-  padding: clamp(13px, 3vw, 24px);
-  border: 1px solid var(--chrome-edge);
-  border-radius: 11px;
-  box-shadow: 0 24px 86px #02070dce;
-}
-
-.worlds-observatory-dialog header,
-.worlds-observatory-dialog footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.worlds-observatory-dialog h2 {
-  margin: 0;
-  font: 600 clamp(21px, 3vw, 32px)/1.1 var(--title, Georgia, serif);
-}
-
-.worlds-observatory-dialog p {
-  margin: 6px 0 14px;
-  color: var(--chrome-muted);
-  font-size: 13px;
-}
-
-.worlds-observatory-dialog header button {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--chrome-edge);
-  border-radius: 6px;
-  color: var(--chrome-text);
-  background: var(--chrome-raised);
-  font-size: 23px;
-  line-height: 1;
-}
-
 .worlds-observatory-image {
   display: block;
   margin-bottom: 12px;
@@ -379,25 +327,9 @@
   font-size: 13px;
 }
 
-.worlds-observatory-dialog footer {
-  flex-wrap: wrap;
-  color: var(--chrome-accent);
-  font-size: 12px;
-}
-
-.worlds-observatory-dialog footer a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@media (max-width: 780px) {
-  .worlds-observatory { top: 10px; right: 10px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .worlds-scene:not([hidden]) { animation: none; }
-  .worlds-object, .worlds-sun, .worlds-body, .worlds-moon, .worlds-body:disabled,
-  .worlds-observatory, .worlds-observatory[data-unavailable] { transition: none; }
+  .worlds-object, .worlds-sun, .worlds-body, .worlds-moon, .worlds-body:disabled { transition: none; }
 }
 
 /* Keep nearby bodies in the same scene as the camera closes in. */
@@ -456,29 +388,6 @@
 @keyframes world-sky-handoff { from { opacity: 0; } to { opacity: 1; } }
 @keyframes world-markers-handoff { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
 
-.worlds-cosmology-launch {
-  position: absolute; top: 17px; right: 156px; z-index: 35;
-  padding: 8px 11px;
-  font: 600 11px/1.2 var(--sans,sans-serif);
-}
-.worlds-observatory[data-unavailable] ~ .worlds-cosmology-launch { right: 18px; }
-.has-sky-events > .worlds-cosmology-launch { visibility: hidden; }
-.worlds-cosmology {
-  box-sizing: border-box; width: min(750px, calc(100% - 22px)); max-height: 92dvh;
-  overflow-y: auto; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--chrome-edge);
-  border-radius: 9px;
-}
-.worlds-cosmology header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-.worlds-cosmology h2, .worlds-cosmology h3, .worlds-cosmology p { margin: 0; }
-.worlds-cosmology h2 { font: 500 clamp(23px,4vw,33px)/1.1 var(--title,Georgia,serif); }
-.worlds-cosmology header p { margin: 5px 0 12px; font-size: 12px; color: var(--chrome-muted); }
-.worlds-cosmology button {
-  background: var(--chrome-raised); color: var(--chrome-text); border: 1px solid var(--chrome-edge); border-radius: 6px;
-}
-:is(.worlds-observatory-dialog header, .worlds-cosmology) button:not([data-topic]):hover {
-  border-color: var(--chrome-focus); background: var(--chrome-hover);
-}
-.worlds-cosmology form button { font-size: 21px; width: 34px; height: 34px; }
 .cosmology-wheel {
   display: grid; grid-template-columns: 1.36fr .68fr 1.12fr .68fr 1.36fr; gap: 8px 5px;
   grid-template-areas: ". . light . ." "life spirit . fire disorder" ". water reality air ." "order earth . decay death" ". . shadow . .";
@@ -492,16 +401,6 @@
   background: radial-gradient(circle, #e3ddbc93 0 1px, transparent 1.3px) center / 29px 32px;
   mask-image: radial-gradient(ellipse at center, #000 10%, transparent 73%);
 }
-.worlds-cosmology .cosmology-force,
-.worlds-cosmology .cosmology-reality {
-  min-width: 0; align-self: center; padding: 9px 4px; border-radius: 18px;
-  border-color: color-mix(in srgb, var(--force-color, var(--chrome-accent)) 48%, var(--chrome-panel));
-  background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--force-color, var(--chrome-accent)) 17%, var(--chrome-raised)), var(--chrome-panel) 80%);
-}
-.worlds-cosmology [data-topic][aria-pressed="true"], .worlds-cosmology [data-topic]:hover {
-  border-color: var(--force-color, var(--chrome-focus));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--force-color, var(--chrome-focus)) 25%, transparent);
-}
 .cosmology-force[data-force=light] { grid-area:light; }
 .cosmology-force[data-force=life] { grid-area:life; }
 .cosmology-force[data-force=disorder] { grid-area:disorder; }
@@ -513,12 +412,6 @@
 .cosmology-force small { color: #c0c8ce; font-size: 11px; }
 .cosmology-reality { grid-area:reality; align-self:center; }
 .cosmology-reality .cosmology-star { font-size: 24px; line-height: 1; color: #e5cc84; text-shadow: 0 0 12px #d9bd66; }
-.worlds-cosmology .cosmology-element {
-  align-self: center; justify-self: center; min-width: min(100%,66px); min-height: 44px; padding: 5px 4px;
-  font: 600 clamp(11px, 2.2vw, 16px)/1 var(--title,Georgia,serif); border-radius: 50%;
-  border-color: color-mix(in srgb, var(--force-color) 40%, var(--chrome-panel));
-  background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--force-color) 28%, var(--chrome-raised)), var(--chrome-panel) 94%);
-}
 .cosmology-element[data-topic=spirit] { grid-area:spirit; --force-color:#82d6b4; }
 .cosmology-element[data-topic=fire] { grid-area:fire; --force-color:#ea9b66; }
 .cosmology-element[data-topic=water] { grid-area:water; --force-color:#80b1dd; }
@@ -530,15 +423,9 @@
 .cosmology-detail p { margin-top:5px; font-size:13px; }
 .cosmology-topic-routes { margin-top: 6px; display:flex; flex-wrap:wrap; gap:5px; }
 .cosmology-topic-routes button { padding:5px 9px; font-size:12px; }
-.worlds-cosmology footer { margin-top:12px; color:var(--chrome-muted); font-size:11px; }
-@media (max-width:780px) {
-  .worlds-cosmology-launch { top:10px; right:135px; }
-  .worlds-observatory[data-unavailable] ~ .worlds-cosmology-launch { right:10px; }
-}
 @media (max-width:560px) {
   .cosmology-wheel { gap: 8px 2px; grid-template-columns: 1.39fr .68fr 1.05fr .68fr 1.39fr; }
   .cosmology-force small, .cosmology-force span, .cosmology-reality > span:last-child { display: none; }
-  .worlds-cosmology .cosmology-element { padding-inline: 2px; }
 }
 
 .worlds-nether {
@@ -599,13 +486,11 @@
   text-shadow: 0 1px 4px #080510, 0 0 12px #6550a2;
 }
 .worlds-nether-label:is(:hover, :focus-visible) { background: var(--chrome-raised); color: var(--chrome-text); }
-.worlds-scene.has-sky-events > :is(.worlds-nether, .worlds-nether-label, .worlds-objects, .worlds-connections) { visibility: hidden; }
 
 @keyframes nether-perimeter {
   from { transform: scale(.98, 1.02) rotate(-2deg); }
   to { transform: scale(1.08, 1.10) rotate(3deg); }
 }
-.worlds-observatory { z-index: 35; }
 .worlds-scene:active { cursor: grabbing; }
 .worlds-scene:focus-visible { outline: 1px solid #b48e55; outline-offset: -2px; }
 .worlds-scene[data-camera-moved] :is(.worlds-sun,.worlds-body,.worlds-moon) { transition: none; }
@@ -640,10 +525,6 @@
   .worlds-nether-art { animation: none; }
   .worlds-scene[data-handoff] :is(.worlds-body,.worlds-moon,.worlds-sun,.worlds-rift,.worlds-nether,.worlds-nether-label,.worlds-connections,.stellar-anchor,.nether-body-layer) { animation: none; }
 }
-.worlds-cosmology .cosmology-element {
-  display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 72px;
-  padding: 5px 2px; border-radius: 12px;
-}
 .cosmology-element strong { font: inherit; }
 .cosmology-element small { font: 500 9px/1.15 var(--copy, system-ui, sans-serif); color: #c9cfd0; }
 .cosmology-medallion {
@@ -662,7 +543,6 @@
     radial-gradient(ellipse at 31% 27%,var(--force-color),#194044 49%,#0d1723 100%);
 }
 @media (max-width: 560px) {
-  .worlds-cosmology .cosmology-element { min-height: 52px; }
   .cosmology-element small { display: none; }
 }
 .worlds-body[data-world='skywall'] .worlds-object {
@@ -693,8 +573,7 @@
   pointer-events: none;
 }
 .worlds-tools > button { height: var(--worlds-control-height); pointer-events: auto; }
-.worlds-tools :is(.worlds-observatory,.worlds-cosmology-launch) { position: static; }
-.worlds-tools [data-unavailable], .has-sky-events > .worlds-tools { display: none; }
+.worlds-tools [data-unavailable] { display: none; }
 .worlds-tools :is(.labels-toggle, .worlds-camera-reset) {
   padding: 8px 11px;
   font: 600 11px/1.2 var(--sans,sans-serif);

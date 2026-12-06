@@ -1,0 +1,644 @@
+/* ============================================================================
+   WoWCosmos In-Browser 3D Boss Model Viewer & Borderlands Transparent Overlay
+   ============================================================================ */
+
+/* --- Inline 3D Stage Mount inside Boss Encounter Spotlight --- */
+.boss-stage-3d-toggle {
+  position: absolute;
+  top: 10px;
+  right: 48px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(239, 201, 142, 0.56);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.24), rgba(139, 92, 246, 0.22));
+  backdrop-filter: blur(8px);
+  color: #fff6e0;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 14px rgba(239, 201, 142, 0.2);
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.boss-stage-3d-toggle[hidden] {
+  display: none;
+}
+
+.boss-stage-3d-toggle:is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.38), rgba(168, 85, 247, 0.34));
+  border-color: #ffe8b8;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.52), 0 0 18px rgba(239, 201, 142, 0.36);
+}
+
+.boss-stage-3d-toggle[aria-pressed="true"] {
+  background: linear-gradient(135deg, #efc98e, #d49a44);
+  border-color: #fff4d6;
+  color: #16100a;
+}
+
+.boss-stage-3d-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 256px;
+  display: grid;
+  place-items: center;
+}
+
+.boss-stage-3d-wrap[hidden] {
+  display: none;
+}
+
+.boss-stage-3d-host {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.boss-3d-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+  cursor: grab;
+}
+
+.boss-3d-canvas:active {
+  cursor: grabbing;
+}
+
+.boss-3d-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  pointer-events: none;
+  color: #ffe8b8;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.boss-3d-loading[hidden] {
+  display: none;
+}
+
+.boss-3d-spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(239, 201, 142, 0.22);
+  border-top-color: #efc98e;
+  animation: boss3dSpin 750ms linear infinite;
+}
+
+@keyframes boss3dSpin {
+  to { transform: rotate(360deg); }
+}
+
+.boss-stage-3d-minibar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.boss-stage-3d-minibar[hidden] {
+  display: none;
+}
+
+.boss-3d-mini-btn,
+.boss-3d-mini-select {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(239, 201, 142, 0.28);
+  border-radius: 999px;
+  background: rgba(14, 11, 24, 0.84);
+  color: #eee6f9;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.boss-3d-mini-btn:is(:hover, :focus-visible),
+.boss-3d-mini-select:is(:hover, :focus-visible) {
+  border-color: #efc98e;
+  background: rgba(239, 201, 142, 0.18);
+  color: #ffffff;
+}
+
+.boss-3d-mini-btn[aria-pressed="true"] {
+  border-color: #ffe5b0;
+  background: rgba(239, 201, 142, 0.28);
+  color: #fff7e2;
+}
+
+.boss-stage-3d-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid rgba(192, 132, 252, 0.58);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.26), rgba(239, 201, 142, 0.18));
+  color: #f8efff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.boss-stage-3d-launch[hidden] {
+  display: none;
+}
+
+.boss-stage-3d-launch:is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42), rgba(239, 201, 142, 0.3));
+  border-color: #f0d3ff;
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.32);
+}
+
+/* Badge on boss roster cards indicating live 3D model availability */
+.lore-boss-3d-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.92), rgba(202, 138, 4, 0.92));
+  color: #16100a;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  line-height: 1.35;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* ============================================================================
+   Full-Viewport Borderlands Transparent 3D Overlay Dialog (#boss-3d-overlay)
+   ============================================================================ */
+.boss-3d-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f5effc;
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+.boss-3d-overlay:modal {
+  overscroll-behavior: contain;
+}
+
+.boss-3d-overlay[open]:where(:not([data-closing])) {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.boss-3d-overlay::backdrop {
+  background: transparent;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 260ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+/* Transparent Floating Mode: subtle vignette over the live atlas so the 3D boss floats right over the world */
+.boss-3d-overlay[data-backdrop="transparent"][open]:where(:not([data-closing]))::backdrop {
+  background: radial-gradient(ellipse 68% 68% at 50% 48%, rgba(7, 5, 14, 0.36), rgba(5, 3, 12, 0.72));
+  backdrop-filter: blur(2.5px);
+  @starting-style {
+    background: transparent;
+    backdrop-filter: blur(0px);
+  }
+}
+
+/* Studio Chamber Mode: rich Warcraft obsidian-gold backdrop */
+.boss-3d-overlay[data-backdrop="studio"][open]:where(:not([data-closing]))::backdrop {
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 48%, rgba(34, 26, 48, 0.94), rgba(10, 8, 18, 0.98));
+  backdrop-filter: blur(12px);
+  @starting-style {
+    background: transparent;
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-3d-overlay,
+  .boss-3d-overlay::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
+.boss-3d-overlay-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+/* Full-bleed transparent WebGL canvas sitting behind the HUD chrome */
+.boss-3d-overlay-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.boss-3d-overlay-stage[data-backdrop="studio"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 54%, rgba(239, 201, 142, 0.13), transparent 46%),
+    radial-gradient(ellipse 64% 28% at 50% 80%, rgba(168, 85, 247, 0.14), transparent 65%);
+  pointer-events: none;
+}
+
+/* Top Bar */
+.boss-3d-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(16px, env(safe-area-inset-top)) clamp(16px, 3vw, 28px) 10px;
+  pointer-events: none;
+}
+
+.boss-3d-topbar > * {
+  pointer-events: auto;
+}
+
+.boss-3d-title-pill {
+  padding: 10px 16px;
+  border: 1px solid rgba(239, 201, 142, 0.34);
+  border-radius: 12px;
+  background: rgba(12, 9, 22, 0.72);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+
+.boss-3d-overlay[data-splashing="true"] .boss-3d-title-pill {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.boss-3d-kicker {
+  margin: 0 0 2px;
+  color: #efc98e;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.boss-3d-title {
+  margin: 0;
+  color: #fff6e0;
+  font: 600 clamp(18px, 2.4vw, 26px)/1.15 var(--title, Georgia, serif);
+  letter-spacing: 0.02em;
+}
+
+.boss-3d-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.boss-3d-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid rgba(239, 201, 142, 0.36);
+  border-radius: 10px;
+  background: rgba(14, 11, 24, 0.78);
+  backdrop-filter: blur(10px);
+  color: #f6eeff;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.boss-3d-icon-btn:is(:hover, :focus-visible) {
+  background: rgba(239, 201, 142, 0.22);
+  border-color: #ffe6b8;
+  color: #ffffff;
+}
+
+.boss-3d-icon-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.34), rgba(182, 134, 62, 0.28));
+  border-color: #ffe8b8;
+  color: #fff9ec;
+}
+
+.boss-3d-close {
+  font-size: 22px;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+}
+
+/* ============================================================================
+   Borderlands-Style Kinetic Boss Splash Intro Banner
+   ============================================================================ */
+.boss-splash-banner {
+  position: absolute;
+  left: clamp(20px, 5vw, 68px);
+  bottom: clamp(104px, 16vh, 152px);
+  z-index: 4;
+  max-width: min(560px, calc(100vw - 40px));
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-44px, 10px, 0) skewX(-6deg) scale(0.95);
+  transition:
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.boss-3d-overlay[data-splashing="true"] .boss-splash-banner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) skewX(-6deg) scale(1);
+}
+
+.boss-splash-plate {
+  position: relative;
+  padding: 16px 26px 18px 24px;
+  border-left: 6px solid #f5c14a;
+  background:
+    linear-gradient(110deg, rgba(14, 10, 22, 0.94) 0%, rgba(28, 18, 42, 0.88) 76%, rgba(28, 18, 42, 0) 100%);
+  box-shadow: -8px 14px 36px rgba(0, 0, 0, 0.72);
+}
+
+.boss-splash-plate::before {
+  content: "";
+  position: absolute;
+  inset: -3px auto -3px -9px;
+  width: 3px;
+  background: #fff4d1;
+  box-shadow: 0 0 18px #f5c14a;
+}
+
+.boss-splash-tag {
+  margin: 0 0 4px;
+  color: #f5c14a;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transform: skewX(6deg);
+}
+
+.boss-splash-name {
+  margin: 0;
+  color: #ffffff;
+  font: 700 clamp(28px, 4.6vw, 48px)/1.02 var(--title, Georgia, serif);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-shadow:
+    3px 3px 0 #140b1f,
+    0 6px 26px rgba(0, 0, 0, 0.92),
+    0 0 28px rgba(245, 193, 74, 0.35);
+  transform: skewX(6deg);
+}
+
+.boss-splash-sub {
+  margin: 7px 0 0;
+  color: #e6dcf5;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  transform: skewX(6deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-splash-banner {
+    transform: none;
+    transition: opacity 150ms ease;
+  }
+  .boss-3d-overlay[data-splashing="true"] .boss-splash-banner {
+    transform: none;
+  }
+  .boss-splash-tag,
+  .boss-splash-name,
+  .boss-splash-sub {
+    transform: none;
+  }
+}
+
+/* ============================================================================
+   Wowhead-Grade Floating Bottom Controls Dock
+   ============================================================================ */
+.boss-3d-dock-wrap {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 14px max(16px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.boss-3d-dock {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(880px, 100%);
+  padding: 10px 14px;
+  border: 1px solid rgba(239, 201, 142, 0.34);
+  border-radius: 14px;
+  background: rgba(13, 10, 23, 0.84);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.72), inset 0 1px rgba(255, 240, 204, 0.08);
+  transition: opacity 240ms ease, transform 240ms ease;
+}
+
+.boss-3d-overlay[data-splashing="true"] .boss-3d-dock {
+  opacity: 0.22;
+}
+
+.boss-3d-dock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+}
+
+.boss-3d-dock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.boss-3d-select {
+  height: 32px;
+  max-width: 170px;
+  padding: 0 10px;
+  border: 1px solid rgba(239, 201, 142, 0.34);
+  border-radius: 8px;
+  background: rgba(24, 19, 38, 0.92);
+  color: #fff6e0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boss-3d-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ebe2f7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.boss-3d-btn:is(:hover, :focus-visible) {
+  background: rgba(239, 201, 142, 0.16);
+  border-color: rgba(239, 201, 142, 0.56);
+  color: #ffffff;
+}
+
+.boss-3d-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.3), rgba(182, 134, 62, 0.22));
+  border-color: #efc98e;
+  color: #fff8e8;
+}
+
+.boss-3d-scrubber-group {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 160px;
+}
+
+.boss-3d-scrubber {
+  flex: 1 1 auto;
+  accent-color: #efc98e;
+  cursor: pointer;
+}
+
+.boss-3d-time {
+  flex: none;
+  min-width: 72px;
+  color: #d6cbe6;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.boss-3d-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px;
+}
+
+.boss-3d-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.boss-3d-swatch:is(:hover, :focus-visible) {
+  transform: scale(1.16);
+  border-color: #ffffff;
+}
+
+.boss-3d-swatch[aria-pressed="true"] {
+  border-color: #ffffff;
+  box-shadow: 0 0 10px currentColor;
+  transform: scale(1.14);
+}
+
+.boss-3d-swatch[data-light="gold"] { background: #f5c14a; color: #f5c14a; }
+.boss-3d-swatch[data-light="frost"] { background: #38bdf8; color: #38bdf8; }
+.boss-3d-swatch[data-light="fel"] { background: #4ade80; color: #4ade80; }
+.boss-3d-swatch[data-light="ember"] { background: #f97316; color: #f97316; }
+.boss-3d-swatch[data-light="void"] { background: #c084fc; color: #c084fc; }
+
+.boss-3d-hint {
+  margin-left: auto;
+  color: #b4a7c8;
+  font-size: 11px;
+}
+
+@media (max-width: 720px) {
+  .boss-3d-hint {
+    display: none;
+  }
+
+  .boss-3d-dock {
+    padding: 9px 10px;
+  }
+
+  .boss-3d-btn,
+  .boss-3d-select {
+    height: 36px;
+  }
+
+  .boss-splash-banner {
+    bottom: 144px;
+    left: 16px;
+  }
+}

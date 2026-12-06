@@ -39,7 +39,6 @@
   .map-shell[data-worlds="true"]:has(.worlds-scene[data-browsing]) > .map-title {
     display: none;
   }
-  .has-sky-events > .worlds-browser { visibility: hidden; }
 
   .worlds-browser {
     position: absolute;

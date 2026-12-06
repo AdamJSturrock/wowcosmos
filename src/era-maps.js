@@ -133,18 +133,20 @@ function buildPreCataclysmZones(region, rows, isWrath) {
     const id = zoneId(name);
     let prefix = explicitPrefix !== undefined ? explicitPrefix : 'tbc';
     let zoneBounds = bounds;
+    let coastId;
     if (isWrath && id === 'stormwind-city') {
       prefix = 'wrath';
       zoneBounds = [0.40375, 0.70617, 0.44639, 0.74883];
     } else if (isWrath && id === 'eastern-plaguelands') {
       prefix = 'wrath';
       zoneBounds = [0.50218, 0.27522, 0.60113, 0.37421];
+      coastId = 'eastern-plaguelands-wrath';
     }
     const image = wowhead(prefix, areaId);
     const [faction, zone] = preCataclysmCities[id] || [];
     return {
       id, name, region, bounds: zoneBounds, anchor: center(zoneBounds),
-      kind, faction, zone, art: image, image,
+      kind, faction, zone, art: image, image, ...(coastId ? { coastId } : {}),
     };
   });
 }
@@ -216,7 +218,7 @@ const preMidnightQuelThalasZones = [
   const [faction, zone] = preCataclysmCities[id] || [];
   return {
     id, name, region: 'eastern-kingdoms', bounds, anchor: center(bounds),
-    kind, faction, zone, art: image, image,
+    kind, faction, zone, art: image, image, coastProfile: 'classic',
   };
 });
 

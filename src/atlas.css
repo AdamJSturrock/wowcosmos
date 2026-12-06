@@ -283,7 +283,7 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 .legion-invasions {
   position: absolute;
   right: 18px;
-  top: 57px;
+  top: 106px;
   z-index: 4;
   min-width: 134px;
   border: 1px solid var(--chrome-edge);
@@ -305,8 +305,11 @@ html[data-atlas-mobile="true"] .index:not(.open) {
   cursor: pointer;
 }
 .legion-invasions :is(summary, button):hover, .legion-invasions button[aria-current] { background: var(--chrome-hover); color: var(--chrome-accent); }
+@media (max-width: 1050px) {
+  .legion-invasions { right: 18px; top: 140px; }
+}
 @media (max-width: 780px) {
-  .legion-invasions { right: 10px; top: 56px; }
+  .legion-invasions { right: 10px; top: 138px; }
 }
 .globe-overlay text {
   user-select: none;
@@ -447,7 +450,7 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 }
 
 .map-tools { top: 17px; }
-.globe-inset { top: 57px; }
+.globe-inset { top: 106px; }
 .painted-faction { fill-opacity: .24; stroke-opacity: .66; stroke-width: .8; pointer-events: none; }
 .painted-route-stroke { fill: none; stroke: var(--route-color); stroke-width: 1.65; paint-order: stroke; }
 .painted-route[data-mode="tram"] .painted-route-stroke { stroke-dasharray: 2 3; }
@@ -491,7 +494,7 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 
 @media (max-width: 780px) {
   .map-tools { top: 55px; }
-  .globe-inset { top: 92px; }
+  .globe-inset { top: 138px; }
 }
 
 .globe-zone.active-zone .zone-dot { fill: var(--gold); }

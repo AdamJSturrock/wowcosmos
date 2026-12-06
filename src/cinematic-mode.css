@@ -19,11 +19,11 @@
 }
 .workspace:not([data-cinematic]) :is(#cinematic-controls, .tour-fade, #cinematic-stage),
 .workspace[data-cinematic] :is(#cinematic-open, .index, .map-navigation, .map-tools,
-  .map-title, .detail, .legend, .map-controls, .globe-inset, #region-soundtrack,
-  .atlas-library, .atlas-videos, .atlas-community, .lang-switcher--atlas,
+  .map-title, #map-tour-menu, .detail, .legend, .map-controls, .globe-inset, #region-soundtrack,
+  .atlas-library, .atlas-videos, .atlas-tours, .lang-switcher--atlas,
   .worlds-name, .worlds-story, .worlds-moon > span, .worlds-sun > span,
   .worlds-nether-label, .worlds-rift > span, .titan-label, .stellar-caption, .stellar-omens-title,
-  .worlds-tools, .worlds-sky-events-launch, .celestial-detail, .celestial-focus,
+  .worlds-tools, .celestial-detail, .celestial-focus,
   .legion-invasions, .argus-formation-label) {
   display: none;
 }

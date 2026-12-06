@@ -2,8 +2,7 @@ import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { addWorldsBrowser } from './worlds-browser.js';
 import { atlasRoute, atlasUrl } from './atlas-url.js';
-import { addAzerothSkyEvents } from './azeroth-sky-events.js';
-import { addCosmicRelations } from './cosmic-relations.js';
+import { azerothSkyEvents } from './azeroth-sky-events.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
 import { createUnknownNetherBodies, outlandBlueBody, outlandBlueId } from './nether-worlds.js';
 import { azerothSunEntry, isCelestialDestination, twistingNetherEntry } from './celestial-catalog.js';
@@ -542,58 +541,6 @@ function createBody(className, size = textureSize) {
   return canvas;
 }
 
-function addObservatory(element) {
-  const image = new URL('./ulduar-observatory.webp', import.meta.url).href;
-  const celestialDisplay = new URL('./ulduar-celestial-display.webp', import.meta.url).href;
-  const caverns = new URL('./caverns-of-time-sky.webp', import.meta.url).href;
-  const launcher = document.createElement('button');
-  launcher.className = 'worlds-observatory';
-  launcher.type = 'button';
-  launcher.setAttribute('aria-haspopup', 'dialog');
-  launcher.textContent = label('Ulduar Observatory');
-
-  const dialog = document.createElement('dialog');
-  dialog.className = 'worlds-observatory-dialog';
-  dialog.setAttribute('aria-labelledby', 'worlds-observatory-title');
-  dialog.innerHTML = `
-    <header>
-      <div>
-        <h2 id="worlds-observatory-title">${label('Ulduar Observatory')}</h2>
-        <p>${label('Terrestrial Watchtower · Halls of Lightning')}</p>
-      </div>
-      <form method="dialog"><button type="submit" aria-label="${label('Close observatory')}" autofocus>×</button></form>
-    </header>
-    <a class="worlds-observatory-image" href="${image}" target="_blank" rel="noopener" aria-label="${label('Open full Ulduar hologram image in a new tab')}">
-      <img src="${image}" width="1100" height="500" loading="lazy" alt="Ulduar's glowing Azeroth projection with green, violet and blue bodies in the surrounding arches">
-    </a>
-    <p>${label('The three large bodies around Azeroth’s projection are unidentified. Their orbits are unknown.')}</p>
-    <ul class="worlds-observatory-bodies" aria-label="${label('Unidentified bodies in the display')}">
-      <li><span aria-hidden="true"></span>${label('Pale green body')}</li>
-      <li><span aria-hidden="true"></span>${label('Violet ringed body')}</li>
-      <li><span aria-hidden="true"></span>${label('Blue ringed body')}</li>
-    </ul>
-    <figure class="worlds-observatory-display">
-      <a class="worlds-observatory-image" href="${celestialDisplay}" target="_blank" rel="noopener" aria-label="${label('Open full celestial display image in a new tab')}">
-        <img src="${celestialDisplay}" width="1920" height="1080" loading="lazy" alt="Four large blue, orange, violet and pale globes float beneath constellations alongside smaller spheres">
-      </a>
-      <figcaption>${label('In this separate display, four large globes and several smaller bodies hang beneath a field of constellations. Their identities and relationship to Azeroth are unknown.')}</figcaption>
-    </figure>
-    <figure class="worlds-observatory-display">
-      <a class="worlds-observatory-image" href="${caverns}" target="_blank" rel="noopener" aria-label="${label('Open Caverns of Time sky image')}">
-        <img src="${caverns}" loading="lazy" alt="Purple and red celestial bodies and a large ringed body against a star field">
-      </a>
-      <figcaption>${label('The Caverns of Time sky shows several bodies, including a ringed one. Their names are unknown.')}</figcaption>
-    </figure>
-    <footer>
-      <a href="${atlasUrl('#retail/northrend/the-storm-peaks')}">${label('Find Ulduar in The Storm Peaks')}</a>
-      <a href="https://warcraft.wiki.gg/wiki/Terrestrial_Watchtower" target="_blank" rel="noopener">${label('Terrestrial Watchtower')} ↗</a>
-      <a href="https://worldofwarcraft.blizzard.com/en-us/news/24165125/take-a-timewalk-through-turbulent-timeways" target="_blank" rel="noopener">${label('Blizzard’s dungeon guide')} ↗</a>
-    </footer>`;
-  launcher.addEventListener('click', () => dialog.showModal());
-  element.append(launcher, dialog);
-  return launcher;
-}
-
 const azerothSunLore = {
   ...azerothSunEntry,
   render: canvas => drawBody(canvas, 'sun'),
@@ -603,7 +550,7 @@ const twistingNetherLore = {
   ...twistingNetherEntry,
 };
 
-export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore, sightings, openSkyRecord) {
+export function createWorldsScene(element, onSelect, renderAzeroth, renderDestination, onInspectorLore, sightings, loreActions = {}) {
   element.classList.add('worlds-scene');
   const background = document.createElement('canvas');
   background.className = 'worlds-background';
@@ -809,8 +756,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     return { id, name, story, button, globe, nameLabel, subtitle, seed, sighting, paintInterval: hasElementalPreviewEffect(id) ? 32 : 95 };
   });
 
-  const observatory = addObservatory(element);
-  const relations = addCosmicRelations(element, onSelect, openSkyRecord);
+  const { openCosmic, openObservatory, openAzerothSky } = loreActions;
   function selectDistant(id, trigger, updateUrl = true) {
     const entry = distantWorldCatalog.find(world => world.id === id);
     const map = entry.mapId || id;
@@ -864,9 +810,8 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   labelToggle.className = 'labels-toggle';
   labelToggle.id = 'worlds-labels-toggle';
   labelToggle.textContent = label('Labels');
-  tools.append(moreTools, labelToggle, relations.launcher, observatory);
+  tools.append(moreTools, labelToggle);
   element.append(tools);
-  const skyEvents = addAzerothSkyEvents(element);
   // Store zoom relative to the current layout so resets and resizes use the same framing.
   const cameraHome = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
   const camera = { ...cameraHome };
@@ -913,8 +858,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     })),
   }));
   if (getLocale() !== 'en') {
-    relations.launcher.textContent = label('Cosmic forces');
-    skyEvents.launcher.textContent = label('Azeroth’s sky');
     const localizeNode = node => {
       for (const attr of ['aria-label', 'title']) {
         const value = node.getAttribute?.(attr);
@@ -935,19 +878,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       localizeNode(root);
       root.querySelectorAll('*').forEach(localizeNode);
     };
-    for (const root of [worldObjects, element.querySelector('.worlds-cosmology'), element.querySelector('.azeroth-sky-events')]) {
-      if (root) localizeTree(root);
-    }
-    for (const dynamic of [element.querySelector('.cosmology-detail'), element.querySelector('.sky-event-details')]) {
-      if (!dynamic) continue;
-      let syncing = false;
-      new MutationObserver(() => {
-        if (syncing) return;
-        syncing = true;
-        localizeTree(dynamic);
-        syncing = false;
-      }).observe(dynamic, { childList: true, subtree: true, characterData: true });
-    }
+    localizeTree(worldObjects);
   }
   const objects = [{id: 'sun', button: sun}, ...bodies, ...satellites, ...rifts, ...titans];
   let sunPainted = false;
@@ -1005,11 +936,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       }
     }
     const tools = [
-      { name: label('Cosmic forces'), dialog: true, select: () => relations.open() },
-      ...(edition === 'retail' ? [
-        { name: label('Ulduar Observatory'), dialog: true, select: () => observatory.click() },
-        { name: label('Azeroth’s sky'), select: () => skyEvents.open() },
-      ] : []),
+      { name: label('Cosmic forces'), dialog: true, select: () => openCosmic?.() },
+      { name: label('Ulduar Observatory'), dialog: true, select: () => openObservatory?.() },
+      { name: label('Azeroth’s sky'), dialog: true, select: () => openAzerothSky?.() },
     ];
     browser.refresh({ key: [edition, isMurlocMode() ? 'murloc' : 'normal', ...available].join('/'), entries, tools }, cinematic);
   }
@@ -1023,9 +952,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     moreTools.textContent = label('Map tools');
     labelToggle.textContent = label('Labels');
     resetView.textContent = label('Reset view');
-    observatory.textContent = label('Ulduar Observatory');
-    relations.launcher.textContent = label('Cosmic forces');
-    skyEvents.launcher.textContent = label('Azeroth’s sky');
     const browserTitle = element.querySelector('#worlds-browser-title');
     if (browserTitle) browserTitle.textContent = label('Great Dark Beyond');
     for (const moon of satellites) {
@@ -1159,7 +1085,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
 
   const isVisible = () => !element.hidden && !document.hidden && element.clientWidth > 0 && element.clientHeight > 0;
   const canAnimate = () => !browser.active && isVisible() && element.hasAttribute('data-scene-ready') &&
-    !reducedMotion.matches && !element.matches('.has-celestial-focus, .has-sky-events');
+    !reducedMotion.matches && !element.matches('.has-celestial-focus');
   const moonViews = new Map();
 
   function paintSatellite(moon, time) {
@@ -1221,7 +1147,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     if (!isVisible()) {
       if (element.hidden) {
         detail.close();
-        skyEvents.close();
         for (const dialog of element.querySelectorAll('dialog[open]')) dialog.close();
       }
       return;
@@ -1375,7 +1300,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     camera.zoom = Math.min(2.1 / framing.zoom, Math.max(framing.minZoom / framing.zoom, value));
   };
   const inputBlocked = () => browser.active || !element.hasAttribute('data-scene-ready') || element.inert ||
-    element.matches('.has-celestial-focus, .has-sky-events') || element.querySelector('dialog[open]');
+    element.matches('.has-celestial-focus') || element.querySelector('dialog[open]');
   element.addEventListener('pointerdown', event => {
     if (inputBlocked() || event.button !== 0 || event.target.closest('dialog,.worlds-camera-reset,.worlds-view-picker,.worlds-tools-more')) return;
     if (!pointers.size) suppressClick = false;
@@ -1452,7 +1377,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       Object.assign(camera, cameraHome);
       if (alternate) Object.assign(camera, { yaw: .27, pitch: -.12, zoom: 1.08 });
       detail.close();
-      skyEvents.close();
       for (const dialog of element.querySelectorAll('dialog[open]')) dialog.close();
     },
     pauseCinematic(paused) {
@@ -1470,7 +1394,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         duration, started, lastUpdate: started, paused, pausedAt: started };
     },
     stopCinematicDrift() { cinematicMotion = undefined; },
-    openCosmology: relations.open,
     finderEntries() {
       const result = (key, name, category, subtitle, select, options) => ({
         key: 'scene/' + key, name: label(name), category, subtitle: label(subtitle), path: '#retail/worlds', select, ...options,
@@ -1484,15 +1407,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
           .map(({ id, name, trait, choose }) => result(id, name, trait === 'Draenor moon' ? 'sky' : 'worlds', trait, choose)),
         ...netherWorlds.names.map((name, index) => result('outland-body-' + index, name, 'sky', 'Outland sky sighting',
           () => netherWorlds.select(index))),
-        result('observatory', 'Ulduar Observatory', 'sky', 'Celestial displays', () => observatory.click()),
-        result('cosmic-forces', 'Cosmic forces', 'worlds', 'Warcraft cosmology', () => relations.open()),
-        result('azeroth-sky', 'Azeroth’s sky', 'sky', 'Sky events', () => skyEvents.open()),
-        ...skyEvents.events.map(({ id, name }) => result(id, name, 'sky', 'Azeroth sky event', () => skyEvents.open(id))),
+        result('observatory', 'Ulduar Observatory', 'sky', 'Celestial displays', () => openObservatory?.(), { currentWorlds: true }),
+        result('cosmic-forces', 'Cosmic forces', 'worlds', 'Warcraft cosmology', () => openCosmic?.(), { currentWorlds: true }),
+        result('azeroth-sky', 'Azeroth’s sky', 'sky', 'Sky events', () => openAzerothSky?.(), { path: '#retail/world', currentAzeroth: true }),
+        ...azerothSkyEvents.map(({ id, name }) => result(id, name, 'sky', 'Azeroth sky event', () => openAzerothSky?.(id), { path: '#retail/world', currentAzeroth: true })),
       ];
     },
     showMap() {
       detail.close();
-      skyEvents.close();
       browser.showMap();
     },
     ready: () => sceneReady,
@@ -1564,10 +1486,6 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         button.disabled = unavailable;
         button.inert = unavailable;
       }
-      relations.refresh(new Set([...available, ...loreDestinations]));
-      observatory.inert = edition !== 'retail';
-      skyEvents.launcher.hidden = edition !== 'retail';
-      observatory.toggleAttribute('data-unavailable', observatory.inert);
       const skywall = bodies.find(body => body.id === 'skywall');
       skywall.button.querySelector('.worlds-story').textContent = label(edition === 'forever'
         ? 'Zephras Isle · Plane of Air' : 'Elemental Plane of Air');

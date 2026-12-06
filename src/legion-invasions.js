@@ -1,3 +1,6 @@
+import { getLocale, tr } from './i18n.js';
+import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
+
 const aurinorFragment = new URL('./aurinor-fragment.webp', import.meta.url).href;
 
 const invasionCharts = [
@@ -41,22 +44,33 @@ export function attachInvasionSurface(button, id) {
 }
 
 export function createLegionInvasionPicker(element) {
+  const localize = text => {
+    const out = tr(text, getLocale());
+    return isMurlocMode() ? murlocize(out) : out;
+  };
   const picker = document.createElement('details');
   picker.className = 'legion-invasions';
   picker.hidden = true;
   const summary = document.createElement('summary');
-  summary.textContent = 'Invasion Points';
+  summary.textContent = localize('Invasion Points');
   const list = document.createElement('ul');
+  const buttons = [];
   for (const chart of legionInvasionCharts) {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.id = chart.id;
     button.dataset.action = 'region';
-    button.textContent = chart.name;
+    button.textContent = localize(chart.name);
     item.append(button);
     list.append(item);
+    buttons.push([button, chart.name]);
   }
+  const refreshLabels = () => {
+    summary.textContent = localize('Invasion Points');
+    for (const [button, name] of buttons) button.textContent = localize(name);
+  };
+  subscribeMurlocMode(refreshLabels);
   picker.append(summary, list);
   picker.addEventListener('pointerdown', event => event.stopPropagation());
   picker.addEventListener('keydown', event => event.stopPropagation());

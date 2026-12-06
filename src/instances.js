@@ -270,12 +270,37 @@ const altHubAnchors = {
   },
 };
 
+const returnZoneNames = {
+  'ungoro-crater': "Un'Goro Crater",
+  'isle-of-queldanas': "Isle of Quel'Danas",
+  'blades-edge-mountains': "Blade's Edge Mountains",
+  zuldrak: "Zul'Drak",
+  zulaman: "Zul'Aman",
+  valsharah: "Val'sharah",
+  voldun: "Vol'dun",
+  'kelpthar-forest': "Kelp'thar Forest",
+  karesh: "K'aresh",
+  quelthalas: "Quel'Thalas",
+  vashjir: "Vashj'ir",
+  ahnqiraj: "Ahn'Qiraj",
+  'the-hinterlands': 'The Hinterlands',
+  'the-storm-peaks': 'The Storm Peaks',
+  'the-jade-forest': 'The Jade Forest',
+  'the-azure-span': 'The Azure Span',
+  'the-veiled-stair': 'The Veiled Stair',
+  'the-maw': 'The Maw',
+  'the-waking-shores': 'The Waking Shores',
+  'the-ringing-deeps': 'The Ringing Deeps',
+  'the-barrens': 'The Barrens',
+  'maldraxxus': 'Maldraxxus',
+};
+
 function formatReturnZoneName(zoneId) {
+  if (returnZoneNames[zoneId]) return returnZoneNames[zoneId];
   return zoneId
     .split('-')
-    .map(part => (['of', 'the', 'in', 'to', 'for', 'and'].includes(part) ? part : part.charAt(0).toUpperCase() + part.slice(1)))
-    .join(' ')
-    .replace(/^the /, 'the ');
+    .map((part, index) => (index > 0 && ['of', 'the', 'in', 'to', 'for', 'and'].includes(part) ? part : part.charAt(0).toUpperCase() + part.slice(1)))
+    .join(' ');
 }
 
 function buildInstancePortalLinks() {

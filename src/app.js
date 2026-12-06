@@ -27,7 +27,7 @@ import { renderPlaceBookLinks } from './library-links.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
 import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
-import { createLocationLoreDialog, locationPageTitle } from './location-lore.js';
+import { createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
@@ -616,9 +616,13 @@ function translateStaticShell(locale) {
 
   setAttr('.map-tools', 'aria-label', 'Map overlays');
   setText('#labels-toggle', 'Labels');
-  setText('#cosmic-forces-toggle', 'Cosmic forces');
   setLeadingText('#faction-toggle', 'Factions');
   setLeadingText('#hubs-toggle', 'Places');
+  setAttr('#instances-filter', 'aria-label', 'Dungeons and raids');
+  setText('[data-instances-filter="all"]', 'All');
+  setText('[data-instances-filter="raids"]', 'Raids');
+  setText('[data-instances-filter="dungeons"]', 'Dungeons');
+  setText('[data-instances-filter="off"]', 'Off');
   setAttr('#capitals-toggle', 'aria-label', 'Overlay surface capital maps');
   setText('#capitals-toggle', 'City maps');
   setLeadingText('#routes-toggle', 'Routes');
@@ -652,9 +656,9 @@ function translateStaticShell(locale) {
   setAttr('.atlas-store', 'aria-label', 'Store');
   setAttr('.atlas-store', 'title', 'WoWCosmos Store');
   setText('.atlas-store span', 'Store');
-  setAttr('.atlas-community', 'aria-label', 'Community');
-  setAttr('.atlas-community', 'title', 'Warcraft Community Hub');
-  setText('.atlas-community span', 'Community');
+  setAttr('.atlas-tours', 'aria-label', 'Audio Tours');
+  setAttr('.atlas-tours', 'title', 'Guided Audio Tours');
+  setText('.atlas-tours span', 'Audio Tours');
   setAttr('.atlas-videos', 'aria-label', 'Lore Videos');
   setAttr('.atlas-videos', 'title', 'Warcraft Lore Videos');
   setText('.atlas-videos span', 'Videos');
@@ -698,6 +702,8 @@ function translateStaticShell(locale) {
   setAttr('[data-tour="next"]', 'title', 'Next stop (→)');
   setAttr('[data-tour="artwork"]', 'aria-label', 'Zone artwork');
   setAttr('[data-tour="artwork"]', 'title', 'Toggle zone artwork (A)');
+  setAttr('[data-tour="music"]', 'aria-label', 'Main theme music');
+  setAttr('[data-tour="music"]', 'title', 'Toggle main theme music (M)');
   setText('[data-tour="autoplay"]', 'All eras');
   setAttr('[data-tour="autoplay"]', 'title', 'Auto-play across all expansions');
   setText('[data-tour="explore"]', 'Explore this stop');
@@ -710,23 +716,51 @@ function translateStaticShell(locale) {
   setText('#audio-tours-open span', 'Audio Tours');
   setText('.audio-tours-kicker', 'Guided Atlas Narration');
   setText('#audio-tours-heading', 'Audio Tours');
-  setAttr('[data-audio-tour="close"]', 'aria-label', 'Close Audio Tours');
+  setText('.audio-tours-hub-link', 'Full catalog ↗');
+  setAttr('.audio-tours-hub-link', 'title', 'Open full Audio Tours hub');
+  setAttr('.audio-tours-picker [data-audio-tour="close"]', 'aria-label', 'Close Audio Tours');
+  setAttr('.audio-tours-player [data-audio-tour="close"]', 'aria-label', 'Exit to Atlas');
   setAttr('.audio-tours-tabs', 'aria-label', 'Audio tour categories');
-  setText('.audio-tour-back', '← All tours');
+  setText('.audio-tour-back', '← Tours');
   setAttr('.audio-tour-stops', 'aria-label', 'Tour stops');
   setAttr('.audio-tour-scrubber', 'aria-label', 'Seek narration');
-  setAttr('[data-audio-tour="prev"]', 'aria-label', 'Previous stop');
-  setAttr('[data-audio-tour="prev"]', 'title', 'Previous stop');
+  setAttr('.audio-tour-controls', 'aria-label', 'Audio tour controls');
+  setAttr('[data-audio-tour="replay"]', 'aria-label', 'Restart tour from beginning');
+  setAttr('[data-audio-tour="prev"]', 'aria-label', 'Previous chapter');
   setAttr('[data-audio-tour="play"]', 'aria-label', 'Play');
-  setAttr('[data-audio-tour="play"]', 'title', 'Play');
-  setAttr('[data-audio-tour="next"]', 'aria-label', 'Next stop');
-  setAttr('[data-audio-tour="next"]', 'title', 'Next stop');
+  setAttr('[data-audio-tour="next"]', 'aria-label', 'Next chapter');
   setAttr('.audio-tour-speed', 'aria-label', 'Playback speed');
-  setAttr('.audio-tour-speed', 'title', 'Playback speed');
+  setAttr('[data-audio-tour="toggle-music"]', 'aria-label', 'Toggle theme music');
+  setAttr('[data-audio-tour="toggle-auto"]', 'aria-label', 'Toggle auto-advance chapters');
+  setAttr('[data-audio-tour="toggle-auto-next"]', 'aria-label', 'Toggle auto-play next tour');
   setAttr('.audio-tour-volume', 'aria-label', 'Audio tour volume');
   setAttr('[data-audio-tour="toggle-mute"]', 'aria-label', 'Mute audio tour');
-  setAttr('[data-audio-tour="toggle-mute"]', 'title', 'Mute');
-  setLeadingText('.audio-tour-auto', 'Auto-advance');
+  setAttr('[data-audio-tour="toggle-details"]', 'aria-label', 'Show script & chapters');
+  setAttr('[data-audio-tour="toggle-controls"]', 'aria-label', 'Show player controls');
+  setAttr('.audio-tour-upnext', 'aria-label', 'Up next audio tours');
+  setText('.audio-title-card-skip', 'Skip intro ›');
+  setText('.audio-book-kicker', 'Companion Book');
+  setText('.audio-book-cta', 'Read in Library ↗');
+  setText('#tip-audio-back .audio-tour-tooltip-body', 'Back to Audio Tours');
+  setLeadingText('#tip-audio-details .audio-tour-tooltip-body', 'Show script & chapters');
+  setLeadingText('#tip-audio-controls .audio-tour-tooltip-body', 'Show player controls');
+  setLeadingText('#tip-audio-close .audio-tour-tooltip-body', 'Exit to Atlas');
+  setLeadingText('#tip-audio-replay .audio-tour-tooltip-body', 'Restart from beginning');
+  setLeadingText('#tip-audio-prev .audio-tour-tooltip-body', 'Previous chapter');
+  setLeadingText('#tip-audio-play .audio-tour-tooltip-body', 'Play / Pause');
+  setLeadingText('#tip-audio-next .audio-tour-tooltip-body', 'Next chapter');
+  setText('#tip-audio-speed .audio-tour-tooltip-body', 'Narration speed: 1× (click to cycle)');
+  setLeadingText('#tip-audio-music .audio-tour-tooltip-body', 'Theme music: On');
+  setText('#tip-audio-auto .audio-tour-tooltip-body', 'Auto-advance chapters: On');
+  setText('#tip-audio-auto-next .audio-tour-tooltip-body', 'Auto-play next tour: Off');
+  setText('#tip-audio-mute .audio-tour-tooltip-body', 'Mute audio');
+  setAttr('#instance-floor-bar', 'aria-label', 'Instance floors');
+  setText('#instance-hub-title', 'Instance Hub');
+  setAttr('.instance-hub-close', 'aria-label', 'Close hub menu');
+  setAttr('.instance-hub-list', 'aria-label', 'Instances in this hub');
+  setAttr('#atlas-lore-index', 'aria-label', 'Atlas lore and directory');
+  setAttr('.atlas-lore-index-close', 'aria-label', 'Close lore view');
+  setText('.index-footer a[href$="/terms/"]', 'T&Cs');
   setAttr('.era-step--previous', 'aria-label', 'Scroll to earlier eras');
   setAttr('.era-step--next', 'aria-label', 'Scroll to later eras');
 
@@ -971,9 +1005,9 @@ const audioTours = createAudioTours({
         state.instanceFloor = resolvedFloor;
         renderInstanceFloorBar();
       }
-      globe.sync(state);
+      globe.refresh();
     } else if (state.tourBossFocus) {
-      globe.sync(state);
+      globe.refresh();
     }
     // If both stops share the same zone route (e.g. Forgotten Shore -> Frostmourne Cavern in Dragonblight),
     // followPath won't trigger a route change, so consume pendingJourneyFlight directly here.
@@ -1025,7 +1059,7 @@ const audioTours = createAudioTours({
       state.tourBossFocus = null;
       if (typeof globe !== 'undefined') {
         globe.stopTourOrbit();
-        globe.sync(state);
+        globe.refresh();
       }
       if (wasImmersive || audioTourBasePathname || activeTourRoute || new URLSearchParams(location.search).has('tour')) {
         clearAudioTourUrl();
@@ -1067,13 +1101,29 @@ mobileAudioTours?.addEventListener('click', () => {
 const shareElement = loreFooter.querySelector('.atlas-share');
 const share = createAtlasShare(shareElement, shareHash);
 const locationLoreElement = document.querySelector('#location-lore');
-const locationLoreDialog = createLocationLoreDialog(locationLoreElement);
+const locationLoreDialog = createLocationLoreDialog(locationLoreElement, {
+  selectWorld,
+  openSkyRecord: id => finder.openRecord(worldSkyRecord(id)),
+});
 const [mapLoreButton, drawerLoreButton] = document.querySelectorAll('[data-open-location-lore]');
 const inspectorLoreButton = mapLoreButton.cloneNode(true);
-function openLocationLore({ preserveScroll = false } = {}) {
+function cosmicDestinationsForState() {
+  const availableWorlds = worldsForExpansion(state.catalog, state.expansion);
+  const loreDestinations = cosmicMapIds.filter(id => {
+    const region = state.catalog.regionById.get(id)?.id || state.catalog.zoneById.get(id)?.region;
+    return region && availableAtExpansion(state.expansion, region);
+  });
+  return { availableWorlds, loreDestinations };
+}
+function openLocationLore({ preserveScroll = false, tab = 'overview', skyEvent, cosmicTopic } = {}) {
+  if (!lorePanel.hidden) setPlaceLore(false, false);
   const dest = socialDestination(shareHash());
+  if (dest?.placeId === 'worlds') {
+    const { availableWorlds, loreDestinations } = cosmicDestinationsForState();
+    locationLoreDialog.setAvailableCosmicDestinations(new Set([...availableWorlds, ...loreDestinations]));
+  }
   locationLoreDialog.update(dest);
-  locationLoreDialog.open({ preserveScroll });
+  locationLoreDialog.open({ preserveScroll, tab, skyEvent, cosmicTopic });
   if (dest?.placeId) {
     const unlocked = achievementsProgress.recordLoreRead(dest.placeId);
     notifyAchievements(unlocked);
@@ -1168,14 +1218,21 @@ const worldsScene = createWorldsScene(worldsElement, selectWorld,
       });
     }
     locationLoreDialog.update(socialDestination(shareHash()));
-  }, celestialSightings,
-  id => finder.openRecord(worldSkyRecord(id)));
+  }, celestialSightings, {
+    openCosmic: () => openLocationLore({ tab: 'cosmic' }),
+    openObservatory: () => openLocationLore({ tab: 'observatory' }),
+    openAzerothSky: skyEvent => {
+      if (state.worlds || state.region || state.zone || state.city) followPath(pathFor('world'), true);
+      openLocationLore({ tab: 'sky', skyEvent });
+    },
+  });
 const finder = createFinder(document.querySelector('#atlas-finder'), {
   getExpansion: () => state.expansion.id,
   getSceneEntries: worldsScene.finderEntries,
   shortcutEnabled: () => !state.cinematic,
   onSelect(entry, opener) {
     const path = entry.currentWorlds ? pathFor('worlds') :
+      entry.currentAzeroth ? pathFor('world') :
       entry.distantWorld && state.edition === 'retail' ? pathFor('worlds') + '/world/' + entry.distantWorld : entry.path;
     followPath(path, Boolean(entry.select));
     if (entry.select) entry.select(opener?.getClientRects().length ? opener : worldsElement);
@@ -1281,10 +1338,6 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   if (state.edition !== 'retail' || expansion.regions || region === 'worlds') state.layoutEditing = false;
   state.catalog = edition === 'retail' ? catalogForExpansion(retailCatalog, expansion) : editions[edition];
   state.worlds = region === 'worlds';
-  if (state.worlds && worldSelectionLore) {
-    worldSelectionLore = false;
-    setPlaceLore(false, false);
-  }
   const prevLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
   const previousRegion = state.region;
   state.region = state.catalog.regionById.has(region) ? region : null;
@@ -1300,6 +1353,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   if (prevLocationKey !== nextLocationKey) {
     state.instanceFloor = 1;
     closeInstanceHub();
+    if (!lorePanel.hidden) setPlaceLore(false, false);
   }
   state.route = null;
   currentDetail = null;
@@ -1311,6 +1365,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
 
 function followPath(path, immediate = false, { tourNavigation = false } = {}) {
   if (langSwitcherEl?.open) langSwitcherEl.open = false;
+  if (!tourNavigation && !lorePanel.hidden) setPlaceLore(false, false);
   if (tourNavigation) {
     if (activeTourRoute !== path) {
       activeTourRoute = path;
@@ -1338,16 +1393,11 @@ function go(kind, id, edition = state.edition) {
 }
 
 function selectWorld(id, trigger) {
-  const revealLore = state.worlds && lorePanel.hidden;
   if (id === 'azeroth') go('world');
   else if (id === 'emerald-dream') go('region', emeraldDreamEcho.id);
   else if (id === 'skywall') go('region', state.edition === 'forever' ? 'zephras-isle' : 'vortex-pinnacle');
   else if (state.catalog.regionById.has(id)) go('region', id);
   else if (state.catalog.zoneById.has(id)) go('zone', id);
-  if (!state.worlds && !state.cinematic && revealLore) {
-    worldSelectionLore = true;
-    setPlaceLore(true, false);
-  }
   if (!state.worlds && trigger?.hasAttribute('data-browse-object')) {
     focusPlaceLore();
   }
@@ -1556,7 +1606,10 @@ function renderContext() {
     ? textLabel('Drag to orbit · Pinch to zoom')
     : textLabel('Drag to orbit · Shift-drag to pan · Scroll to zoom');
   const entry = socialDestination(shareHash());
-  document.querySelector('#map-description').textContent = entry.loreSummary ? textLabel(entry.description) : subtitle;
+  const localizedDesc = entry.loreSummary ? locationMetaDescription(entry, activeLocale) : '';
+  document.querySelector('#map-description').textContent = localizedDesc
+    ? (isMurlocMode() ? murlocize(localizedDesc) : localizedDesc)
+    : subtitle;
   const coverage = document.querySelector('#era-coverage');
   const historical = state.expansion.regions;
   coverage.hidden = !historical;
@@ -1614,7 +1667,6 @@ function external(url, label) {
 }
 
 let lastLorePlace;
-let worldSelectionLore = false;
 
 function focusPlaceLore() {
   const target = indexOverlay.matches ? (lorePanel.hidden ? atlasMore : loreClose) : loreToggle;
@@ -1623,7 +1675,6 @@ function focusPlaceLore() {
 
 function setPlaceLore(open, moveFocus = true) {
   const wasHidden = lorePanel.hidden;
-  if (moveFocus) worldSelectionLore = false;
   lorePanel.hidden = !open;
   loreToggle.setAttribute('aria-expanded', open);
   mobileLore.setAttribute('aria-expanded', open);
@@ -1732,6 +1783,11 @@ loreDock.addEventListener('keydown', event => {
   event.stopPropagation();
   setPlaceLore(false);
 });
+document.addEventListener('pointerdown', event => {
+  if (lorePanel.hidden) return;
+  if (loreDock.contains(event.target) || event.target.closest?.('[data-toggle-lore]')) return;
+  setPlaceLore(false, false);
+});
 
 function renderDetail() {
   const info = state.route ? routeById.get(state.route) : currentDetail;
@@ -1812,22 +1868,14 @@ function clearWorldHandoff(keepWorlds = false) {
 }
 
 function refreshWorlds() {
-  const availableWorlds = worldsForExpansion(state.catalog, state.expansion);
-  const loreDestinations = cosmicMapIds.filter(id => {
-    const region = state.catalog.regionById.get(id)?.id || state.catalog.zoneById.get(id)?.region;
-    return region && availableAtExpansion(state.expansion, region);
-  });
+  const { availableWorlds, loreDestinations } = cosmicDestinationsForState();
+  locationLoreDialog.setAvailableCosmicDestinations(new Set([...availableWorlds, ...loreDestinations]));
   worldsScene.refresh({
     edition: state.edition, availableWorlds, loreDestinations, cinematic: state.cinematic,
     showEverdrifter: huntAvailable(state.edition, state.expansion),
     route: activeTourRoute || atlasRoute(),
   });
 }
-
-document.querySelector('#cosmic-forces-toggle').addEventListener('click', () => {
-  refreshWorlds();
-  worldsScene.openCosmology();
-});
 
 function departForWorlds() {
   if (globeElement.dataset.texture !== 'game' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -2188,8 +2236,8 @@ function openInstanceHub(hubId, trigger) {
     const bossCount = member.instanceBosses?.length || 0;
     const floorCount = member.instanceFloors?.length || 1;
     const parts = [];
-    if (bossCount) parts.push(`${bossCount} ${bossCount === 1 ? 'boss' : 'bosses'}`);
-    if (floorCount > 1) parts.push(`${floorCount} floors`);
+    if (bossCount) parts.push(label(`${bossCount} ${bossCount === 1 ? 'boss' : 'bosses'}`));
+    if (floorCount > 1) parts.push(label(`${floorCount} floors`));
     metaEl.textContent = parts.join(' · ');
     main.append(nameEl, metaEl);
     const badge = document.createElement('span');

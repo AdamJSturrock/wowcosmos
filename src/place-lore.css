@@ -1,4 +1,4 @@
-.map-actions { display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: center; margin-top: 9px; pointer-events: none; }
+.map-actions { display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: center; margin-top: 14px; pointer-events: none; }
 .map-actions > button { pointer-events: auto; }
 .location-lore-open {
   min-height: 34px;
@@ -11,7 +11,6 @@
   font-size: 12px;
 }
 .location-lore-open:hover { background: var(--chrome-selection); }
-.map-actions .location-lore-open { margin-top: 11px; }
 .place-lore > .location-lore-open { margin-top: 15px; }
 
 .location-lore-dialog {
@@ -35,6 +34,9 @@
 }
 .location-lore-dialog[data-has-bosses="true"] {
   width: min(940px, calc(100% - 32px));
+}
+.location-lore-dialog[data-has-tabs="true"]:not([data-has-bosses="true"]) {
+  width: min(820px, calc(100% - 32px));
 }
 .location-lore-dialog:modal {
   overscroll-behavior: contain;
@@ -120,6 +122,177 @@
   text-transform: uppercase;
 }
 .location-lore-context:empty { display: none; }
+.location-lore-tabs[hidden] { display: none; }
+.location-lore-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: inline proximity;
+  padding: 0 clamp(20px, 4.5vw, 38px);
+  border-bottom: 1px solid var(--chrome-subtle-edge);
+  background: color-mix(in srgb, var(--chrome-raised) 62%, var(--chrome-panel));
+  scrollbar-width: none;
+}
+.location-lore-tabs::-webkit-scrollbar { display: none; }
+.location-lore-tabs [role="tab"] {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--chrome-muted);
+  font: 600 13px/1.25 var(--sans);
+  letter-spacing: .015em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+.location-lore-tabs [role="tab"]:is(:hover, :focus-visible) {
+  color: var(--chrome-text);
+}
+.location-lore-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--chrome-focus);
+  outline-offset: -3px;
+}
+.location-lore-tabs [role="tab"][aria-selected="true"] {
+  color: #fff3da;
+}
+.location-lore-tabs [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--chrome-accent);
+}
+.location-lore-panel {
+  /* Keep margin/padding/border/background off the panel itself so hidden="until-found" renders zero strip. */
+}
+.location-lore-panel-inner {
+  min-width: 0;
+}
+.location-lore-cosmic,
+.location-lore-observatory,
+.location-lore-sky {
+  padding: 20px clamp(20px, 4.5vw, 38px) 30px;
+}
+.location-lore-cosmic .location-lore-cosmic-intro {
+  margin: 0 0 14px;
+  color: var(--chrome-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.location-lore-cosmic .cosmology-wheel {
+  margin-top: 0;
+  padding-top: 10px;
+  border-top: 0;
+}
+.location-lore-cosmic button {
+  background: var(--chrome-raised);
+  color: var(--chrome-text);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.location-lore-cosmic button:not([data-topic]):hover {
+  border-color: var(--chrome-focus);
+  background: var(--chrome-hover);
+}
+.location-lore-cosmic .cosmology-force,
+.location-lore-cosmic .cosmology-reality {
+  min-width: 0;
+  align-self: center;
+  padding: 9px 4px;
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--force-color, var(--chrome-accent)) 48%, var(--chrome-panel));
+  background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--force-color, var(--chrome-accent)) 17%, var(--chrome-raised)), var(--chrome-panel) 80%);
+}
+.location-lore-cosmic [data-topic][aria-pressed="true"],
+.location-lore-cosmic [data-topic]:hover {
+  border-color: var(--force-color, var(--chrome-focus));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--force-color, var(--chrome-focus)) 25%, transparent);
+}
+.location-lore-cosmic .cosmology-element {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: min(100%, 66px);
+  min-height: 72px;
+  padding: 5px 2px;
+  align-self: center;
+  justify-self: center;
+  font: 600 clamp(11px, 2.2vw, 16px)/1 var(--title, Georgia, serif);
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--force-color) 40%, var(--chrome-panel));
+  background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--force-color) 28%, var(--chrome-raised)), var(--chrome-panel) 94%);
+}
+.location-lore-cosmic .cosmology-detail {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--chrome-subtle-edge);
+}
+.location-lore-cosmic .cosmology-detail p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.58;
+}
+.location-lore-cosmic .cosmology-topic-routes {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.location-lore-cosmic .cosmology-topic-routes button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.location-lore-cosmic-footer,
+.location-lore-observatory-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--chrome-subtle-edge);
+  font-size: 13px;
+}
+.location-lore-observatory > p {
+  margin: 8px 0 14px;
+  color: var(--chrome-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.location-lore-observatory > p.location-lore-observatory-kicker {
+  margin: 0 0 14px;
+  color: var(--chrome-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+.location-lore-observatory .worlds-observatory-bodies {
+  padding-left: 0;
+  list-style: none;
+}
+.location-lore-observatory .worlds-observatory-bodies li {
+  margin: 0;
+  font-size: clamp(11px, 2.6vw, 13px);
+  line-height: 1.35;
+}
+.location-lore-observatory .worlds-observatory-display figcaption {
+  color: var(--chrome-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+@media (max-width: 560px) {
+  .location-lore-cosmic .cosmology-element { min-height: 52px; padding-inline: 2px; }
+}
 .location-lore-article { padding: 24px clamp(20px, 5vw, 38px) 30px; }
 .location-lore-dialog :is(.lore-videos, .lore-books) {
   margin: 0 clamp(20px, 5vw, 38px) 26px;
@@ -181,21 +354,25 @@
   line-height: 1.45;
 }
 @media (max-width: 780px) {
-  .location-lore-open, .location-lore-dialog > header button { min-height: 44px; }
+  .map-actions { gap: 6px 8px; margin-top: 10px; }
+  .location-lore-open, .map-tour-open, .location-lore-dialog > header button { min-height: 44px; }
+  .map-actions :is(.location-lore-open, .map-tour-open) { padding: 5px 10px; }
   .location-lore-dialog > header button { min-width: 44px; }
-  .location-lore-dialog { width: min(760px, calc(100% - 20px)); }
+  .location-lore-dialog,
+  .location-lore-dialog[data-has-tabs="true"]:not([data-has-bosses="true"]) { width: min(760px, calc(100% - 20px)); }
 }
 .map-shell {
   --lore-toggle-width: 88px;
   --library-toggle-width: 84px;
   --videos-toggle-width: 82px;
-  --community-toggle-width: 108px;
+  --tours-toggle-width: 114px;
   --lang-toggle-width: 66px;
-  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width) + var(--lang-toggle-width) + 32px);
+  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--tours-toggle-width) + var(--lang-toggle-width) + 32px);
 }
 :root:not(:lang(en)) .map-shell {
   --lore-toggle-width: 104px;
   --library-toggle-width: 118px;
+  --tours-toggle-width: 118px;
 }
 .place-lore-dock {
   position: absolute;
@@ -209,6 +386,9 @@
   width: min(360px, 44%);
   max-height: calc(100% - 170px);
   pointer-events: none;
+}
+.place-lore-dock:has(#place-lore:not([hidden])) {
+  z-index: 20;
 }
 .place-lore-dock > * { pointer-events: auto; }
 #place-lore-toggle {
@@ -378,7 +558,7 @@
 @media (pointer: coarse) { .lore-art-size { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .lore-art-size { transition: none; } }
 
-.atlas-community.atlas-header-button,
+.atlas-tours.atlas-header-button,
 .atlas-videos.atlas-header-button,
 .atlas-library.atlas-header-button {
   position: absolute;
@@ -398,14 +578,11 @@
   right: calc(30px + var(--lore-toggle-width) + var(--library-toggle-width));
   width: var(--videos-toggle-width);
 }
-.atlas-community.atlas-header-button {
+.atlas-tours.atlas-header-button {
   right: calc(36px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width));
-  width: var(--community-toggle-width);
+  width: var(--tours-toggle-width);
 }
-.map-shell[data-worlds="true"] :is(.atlas-library, .atlas-videos, .atlas-community) { height: var(--worlds-control-height); }
-.map-shell:has(.has-sky-events) > .atlas-library { right: 18px; }
-.map-shell:has(.has-sky-events) > .atlas-videos { right: calc(24px + var(--library-toggle-width)); }
-.map-shell:has(.has-sky-events) > .atlas-community { right: calc(30px + var(--library-toggle-width) + var(--videos-toggle-width)); }
+.map-shell[data-worlds="true"] :is(.atlas-library, .atlas-videos, .atlas-tours) { height: var(--worlds-control-height); }
 
 .lore-videos-header {
   display: flex;
@@ -572,7 +749,7 @@
   position: absolute;
   z-index: 30;
   top: 17px;
-  right: calc(42px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
+  right: calc(42px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--tours-toggle-width));
   transition: right 160ms ease;
 }
 .lang-switcher-toggle {
@@ -653,9 +830,6 @@
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.24);
 }
 .lang-switcher-menu a[aria-current="true"] .lang-code { color: var(--chrome-accent); }
-.map-shell:has(.has-sky-events) > .lang-switcher--atlas {
-  right: calc(36px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
-}
 @media (prefers-reduced-motion: reduce) {
   .lang-switcher--atlas { transition: none; }
 }
@@ -798,14 +972,11 @@
 
 @media (max-width: 780px) {
   .map-shell,
-  :root:not(:lang(en)) .map-shell { --library-toggle-width: 44px; --videos-toggle-width: 44px; --community-toggle-width: 44px; }
+  :root:not(:lang(en)) .map-shell { --library-toggle-width: 44px; --videos-toggle-width: 44px; --tours-toggle-width: 44px; }
   .atlas-library.atlas-header-button { top: 10px; right: calc(16px + var(--lore-toggle-width)); padding-inline: 0; }
   .atlas-videos.atlas-header-button { top: 10px; right: calc(22px + var(--lore-toggle-width) + var(--library-toggle-width)); padding-inline: 0; }
-  .atlas-community.atlas-header-button { top: 10px; right: calc(28px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width)); padding-inline: 0; }
-  :is(.atlas-library, .atlas-videos, .atlas-community) span { display: none; }
-  .map-shell:has(.has-sky-events) > .atlas-library { right: 10px; }
-  .map-shell:has(.has-sky-events) > .atlas-videos { right: calc(16px + var(--library-toggle-width)); }
-  .map-shell:has(.has-sky-events) > .atlas-community { right: calc(22px + var(--library-toggle-width) + var(--videos-toggle-width)); }
+  .atlas-tours.atlas-header-button { top: 10px; right: calc(28px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width)); padding-inline: 0; }
+  :is(.atlas-library, .atlas-videos, .atlas-tours) span { display: none; }
 }
 
 @media (max-width: 370px) {

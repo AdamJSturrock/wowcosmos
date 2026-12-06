@@ -258,7 +258,7 @@
 }
 @media (min-width: 781px) and (max-width: 1050px) {
   .map-tools { top: 60px; }
-  .globe-inset { top: 99px; }
+  .globe-inset { top: 140px; }
 }
 @media (max-width: 360px) {
   .index-heading .brand { font-size: 14px; gap: 6px; }

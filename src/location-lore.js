@@ -1,6 +1,8 @@
+import { mountAzerothSky } from './azeroth-sky-events.js';
 import { bossModelsFor, wowheadBossUrl } from './boss-renders.js';
 import { escape } from './cartography.js';
 import { celestialEntry } from './celestial-catalog.js';
+import { mountCosmicForces } from './cosmic-relations.js';
 import { distantWorldCatalog } from './distant-world-catalog.js';
 import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
@@ -13,6 +15,7 @@ import { loreReferences, placeMedia } from './lore-media.js';
 import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
+import { renderUlduarObservatoryMarkup } from './ulduar-observatory.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
 import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
@@ -53,13 +56,17 @@ const uiLabels = {
     'Encounter Spotlight': 'Focus sur le boss',
     'All floors': 'Tous les étages',
     'Locate on map': 'Voir sur la carte',
-    'View 3D on Wowhead': 'Voir en 3D sur Wowhead',
     'Previous boss': 'Boss précédent',
     'Next boss': 'Boss suivant',
     'Inspect boss render': 'Agrandir le modèle du boss',
     'Close boss render': 'Fermer l’aperçu',
     Models: 'Modèles',
     'Filter bosses by floor': 'Filtrer les boss par étage',
+    'Lore sections': 'Sections de lore',
+    Lore: 'Lore',
+    'Cosmic forces': 'Forces cosmiques',
+    'Ulduar Observatory': 'Observatoire d’Ulduar',
+    'Azeroth’s sky': 'Ciel d’Azeroth',
   },
   es: {
     Capital: 'Capital',
@@ -95,13 +102,17 @@ const uiLabels = {
     'Encounter Spotlight': 'Jefe destacado',
     'All floors': 'Todos los niveles',
     'Locate on map': 'Ver en el mapa',
-    'View 3D on Wowhead': 'Ver en 3D en Wowhead',
     'Previous boss': 'Jefe anterior',
     'Next boss': 'Siguiente jefe',
     'Inspect boss render': 'Ampliar modelo del jefe',
     'Close boss render': 'Cerrar vista',
     Models: 'Modelos',
     'Filter bosses by floor': 'Filtrar jefes por nivel',
+    'Lore sections': 'Secciones de lore',
+    Lore: 'Lore',
+    'Cosmic forces': 'Fuerzas cósmicas',
+    'Ulduar Observatory': 'Observatorio de Ulduar',
+    'Azeroth’s sky': 'Cielo de Azeroth',
   },
   de: {
     Capital: 'Hauptstadt',
@@ -137,13 +148,17 @@ const uiLabels = {
     'Encounter Spotlight': 'Boss-Fokus',
     'All floors': 'Alle Ebenen',
     'Locate on map': 'Auf Karte zeigen',
-    'View 3D on Wowhead': '3D auf Wowhead ansehen',
     'Previous boss': 'Vorheriger Boss',
     'Next boss': 'Nächster Boss',
     'Inspect boss render': 'Bossmodell vergrößern',
     'Close boss render': 'Vorschau schließen',
     Models: 'Modelle',
     'Filter bosses by floor': 'Bosse nach Ebene filtern',
+    'Lore sections': 'Lore-Abschnitte',
+    Lore: 'Lore',
+    'Cosmic forces': 'Kosmische Mächte',
+    'Ulduar Observatory': 'Observatorium von Ulduar',
+    'Azeroth’s sky': 'Himmel von Azeroth',
   },
   it: {
     Capital: 'Capitale',
@@ -179,13 +194,17 @@ const uiLabels = {
     'Encounter Spotlight': 'Dettaglio boss',
     'All floors': 'Tutti i piani',
     'Locate on map': 'Mostra sulla mappa',
-    'View 3D on Wowhead': 'Vedi in 3D su Wowhead',
     'Previous boss': 'Boss precedente',
     'Next boss': 'Boss successivo',
     'Inspect boss render': 'Ingrandisci modello del boss',
     'Close boss render': 'Chiudi anteprima',
     Models: 'Modelli',
     'Filter bosses by floor': 'Filtra i boss per piano',
+    'Lore sections': 'Sezioni di lore',
+    Lore: 'Lore',
+    'Cosmic forces': 'Forze cosmiche',
+    'Ulduar Observatory': 'Osservatorio di Ulduar',
+    'Azeroth’s sky': 'Cielo di Azeroth',
   },
 };
 
@@ -201,7 +220,7 @@ function labelFor(text, locale, secondary) {
   return uiLabels[locale]?.[text] || text;
 }
 
-function fallbackBossSummary(boss, instance, dossier, floorName) {
+function fallbackBossSummary(boss, instance, dossier, floorName, locale = 'en') {
   const sections = dossier?.sections || [];
   const orderedSections = [
     ...sections.filter(s => /Bosses|Encounters/i.test(s.heading)),
@@ -225,13 +244,35 @@ function fallbackBossSummary(boss, instance, dossier, floorName) {
           const peerHits = peerNeedles.filter(p => norm.includes(p)).length;
           return peerHits < 3;
         });
-        if (hit) return hit;
+        if (hit) {
+          if (!locale || locale === 'en') return hit;
+          const trHit = tr(hit, locale);
+          if (trHit !== hit) return trHit;
+        }
       }
     }
   }
-  const where = floorName && floorName.toLowerCase() !== String(instance.name || '').toLowerCase()
-    ? `${floorName} inside ${instance.name}`
-    : instance.name;
+  const bossDisplay = (locale && locale !== 'en' && boss.names?.[locale]) || tr(boss.name, locale);
+  const instDisplay = (locale && locale !== 'en' && instance.names?.[locale]) || tr(instance.name, locale);
+  const hasDistinctFloor = floorName && floorName.toLowerCase() !== String(instance.name || '').toLowerCase();
+  const floorDisplay = hasDistinctFloor ? tr(floorName, locale) : '';
+  if (locale === 'fr') {
+    const where = hasDistinctFloor ? `${floorDisplay} (${instDisplay})` : instDisplay;
+    return `${bossDisplay} affronte les aventuriers dans ${where}.`;
+  }
+  if (locale === 'es') {
+    const where = hasDistinctFloor ? `${floorDisplay} en ${instDisplay}` : instDisplay;
+    return `${bossDisplay} se enfrenta a los aventureros en ${where}.`;
+  }
+  if (locale === 'de') {
+    const where = hasDistinctFloor ? `${floorDisplay} in ${instDisplay}` : instDisplay;
+    return `${bossDisplay} stellt sich den Herausforderern in ${where}.`;
+  }
+  if (locale === 'it') {
+    const where = hasDistinctFloor ? `${floorDisplay} in ${instDisplay}` : instDisplay;
+    return `${bossDisplay} affronta gli sfidanti in ${where}.`;
+  }
+  const where = hasDistinctFloor ? `${floorName} inside ${instance.name}` : instance.name;
   return `${boss.name} confronts challengers within ${where}.`;
 }
 
@@ -375,7 +416,8 @@ export function locationLore(entry, locale = getLocale()) {
         ? `${L('Floor')} ${floorNumber} · ${T(rawFloorName)}`
         : `${L('Floor')} ${floorNumber}`;
       const localizedName = (locale && locale !== 'en' && boss.names?.[locale]) || T(boss.name);
-      const rawSummary = (boss.summary || '').trim() || fallbackBossSummary(boss, instance, dossier, rawFloorName);
+      const rawSummary = (boss.summary || '').trim();
+      const translatedSummary = rawSummary ? T(rawSummary) : fallbackBossSummary(boss, instance, dossier, rawFloorName, locale);
       const models = bossModelsFor(boss);
       return {
         id: boss.id,
@@ -386,7 +428,7 @@ export function locationLore(entry, locale = getLocale()) {
         floorName: rawFloorName ? T(rawFloorName) : '',
         floorBadge,
         hasPosition: Array.isArray(boss.pos) && boss.pos.length >= 2,
-        summary: T(rawSummary),
+        summary: translatedSummary,
         models,
         wowheadUrl: wowheadBossUrl(boss, instance),
       };
@@ -439,18 +481,33 @@ export function locationPageTitle(entry, locale = getLocale()) {
   return pageTitle === 'site.title.pageEra' ? `${vars.title} · ${vars.expansion} · WoWCosmos` : pageTitle;
 }
 
+function trimLocalizedSummary(text, max = 165) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const sliced = clean.slice(0, max - 1);
+  const cut = sliced.lastIndexOf(' ');
+  return (cut > max * 0.55 ? sliced.slice(0, cut) : sliced).replace(/[,:;—–-]+$/, '') + '…';
+}
+
+function firstLocalizedSentence(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const match = clean.match(/^.+?[.!?](?=\s|$)/);
+  return match ? match[0] : clean;
+}
+
 export function locationMetaDescription(entry, locale = getLocale()) {
   if (!entry) return '';
+  const { placeId: id, placeKind: kind, edition } = entry;
+  const catalog = edition ? editions[edition] : undefined;
+  const place = catalog && id ? (kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id)) : undefined;
+  const story = id ? placeLore(id, place) : {};
+  const history = id ? placeHistory(id)?.[1] : '';
+  const dossier = id ? deepPlaceLore(id) : undefined;
+  const parent = catalog && place
+    ? (catalog.regionById.get(place.zone || place.region) || catalog.zoneById.get(place.zone))
+    : undefined;
   if (!locale || locale === 'en') {
-    const { placeId: id, placeKind: kind, edition } = entry;
-    const catalog = edition ? editions[edition] : undefined;
-    const place = catalog && id ? (kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id)) : undefined;
-    const story = id ? placeLore(id, place) : {};
-    const history = id ? placeHistory(id)?.[1] : '';
-    const dossier = id ? deepPlaceLore(id) : undefined;
-    const parent = catalog && place
-      ? (catalog.regionById.get(place.zone || place.region) || catalog.zoneById.get(place.zone))
-      : undefined;
     return buildMetaDescription(entry, {
       lead: entry.loreSummary || story.lead || entry.description,
       note: story.note,
@@ -459,8 +516,59 @@ export function locationMetaDescription(entry, locale = getLocale()) {
       context: parent?.name || '',
     });
   }
-  const translated = tr(entry.description || '', locale);
-  return translated || entry.description || '';
+  const direct = tr(entry.description || '', locale);
+  if (direct && direct !== entry.description) return direct;
+  if (!entry.hash) {
+    const homeDesc = t('site.description.home', undefined, locale);
+    if (homeDesc && homeDesc !== 'site.description.home') return homeDesc;
+  }
+  const translatedIfKnown = text => {
+    if (!text) return '';
+    const tText = tr(text, locale);
+    return tText !== text ? tText : '';
+  };
+  const variant = eraLoreVariant(entry);
+  const trVariantMeta = translatedIfKnown(variant?.metaDescription);
+  if (trVariantMeta) return trimLocalizedSummary(trVariantMeta, 165);
+  const inspector = kind === 'sighting' ? everdrifter
+    : kind === 'distant-world' ? distantWorldCatalog.find(world => world.id === id)
+    : kind === 'celestial' || kind === 'moon' ? celestialEntry(id)
+    : undefined;
+  const altPlace = catalog && id ? (catalog.regionById.get(id) || catalog.zoneById.get(id)) : undefined;
+  const altStory = id && altPlace && altPlace !== place ? placeLore(id, altPlace) : {};
+  const moonSummary = id === 'white-lady'
+    ? 'The larger, pale moon of Azeroth. It shares the sky with the Blue Child.'
+    : id === 'blue-child'
+      ? 'The smaller of Azeroth’s two moons. It has a blue hue and shares the sky with the White Lady.'
+      : '';
+  const historyFirst = history ? (history.split('. ')[0] + (history.split('. ')[0].endsWith('.') ? '' : '.')) : '';
+  const trLead = translatedIfKnown(variant?.lead)
+    || translatedIfKnown(story.lead)
+    || translatedIfKnown(altStory.lead)
+    || translatedIfKnown(historyFirst)
+    || translatedIfKnown(inspector?.description)
+    || translatedIfKnown(moonSummary)
+    || translatedIfKnown(entry.loreSummary)
+    || translatedIfKnown(place?.description)
+    || translatedIfKnown(place?.summary)
+    || translatedIfKnown(altPlace?.description)
+    || translatedIfKnown(altPlace?.summary);
+  const trNote = translatedIfKnown(variant?.note) || translatedIfKnown(story.note) || translatedIfKnown(inspector?.note);
+  if (trLead) {
+    let combined = trLead.trim();
+    if (!/[.!?…]$/.test(combined)) combined += '.';
+    if (combined.length < 115 && trNote) {
+      const extra = firstLocalizedSentence(trNote);
+      if (extra && !combined.toLowerCase().includes(extra.toLowerCase().slice(0, 28))) {
+        const joined = `${combined} ${extra}`;
+        if (joined.length <= 180) return joined;
+        return trimLocalizedSummary(joined, 165);
+      }
+    }
+    return trimLocalizedSummary(combined, 165);
+  }
+  if (trNote) return trimLocalizedSummary(trNote, 165);
+  return direct || entry.description || '';
 }
 
 export function locationKeywords(entry, locale = getLocale()) {
@@ -508,16 +616,33 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
     : '';
   const showModelSubname = primary?.name && primary.name.toLowerCase() !== String(boss.name || '').toLowerCase();
 
-  return `<div class="lore-boss-spotlight" data-spotlight-boss-id="${escape(String(boss.id))}" data-model-index="0">
+  return `<div class="lore-boss-spotlight" data-spotlight-boss-id="${escape(String(boss.id))}" data-model-index="0" data-view-mode="2d">
     <div class="boss-stage-visual">
       <div class="boss-stage-aura" aria-hidden="true"></div>
       <span class="boss-stage-counter" aria-live="polite">${escape(orderLabel)}</span>
+      <button type="button" class="boss-stage-3d-toggle" data-boss-action="toggle-3d" aria-pressed="false" hidden>
+        <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
+        <span>3D</span>
+      </button>
       ${primary ? `<button type="button" class="boss-stage-expand" data-boss-action="expand" aria-label="${escape(L('Inspect boss render'))}" title="${escape(L('Inspect boss render'))}">
         <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5h4v4M6.5 15.5h-4v-4M15.5 2.5 10.5 7.5M2.5 15.5l5-5"/></svg>
       </button>` : ''}
       <button type="button" class="boss-stage-canvas" data-boss-action="expand" aria-label="${escape(`${boss.name} — ${L('Inspect boss render')}`)}">
         ${primary ? `<img class="boss-stage-image${primary.isLocal ? ' is-local-art' : ''}" src="${escape(primary.url)}" alt="${escape(boss.name)}" width="512" height="512" decoding="async" referrerpolicy="no-referrer">` : '<span class="boss-stage-sigil" aria-hidden="true">☠</span>'}
       </button>
+      <div class="boss-stage-3d-wrap" hidden>
+        <div class="boss-stage-3d-host"></div>
+        <div class="boss-3d-loading" hidden>
+          <span class="boss-3d-spinner" aria-hidden="true"></span>
+          <span>3D…</span>
+        </div>
+      </div>
+      <div class="boss-stage-3d-minibar" hidden>
+        <select class="boss-3d-mini-select" data-inline-3d="clip" aria-label="Animation"></select>
+        <button type="button" class="boss-3d-mini-btn" data-inline-3d="pause" aria-pressed="false">⏸ Freeze</button>
+        <button type="button" class="boss-3d-mini-btn" data-inline-3d="comic" aria-pressed="false">Comic</button>
+        <button type="button" class="boss-3d-mini-btn" data-boss-action="launch-3d-overlay">⬡ Overlay</button>
+      </div>
       <div class="boss-stage-models" role="group" aria-label="${escape(L('Models'))}"${models.length <= 1 ? ' hidden' : ''}>${modelButtons}</div>
     </div>
     <div class="boss-stage-body">
@@ -537,11 +662,10 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
           <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><circle cx="9" cy="9" r="1.5" fill="currentColor" stroke="none"/><path d="M9 1.5v2.2M9 14.3v2.2M1.5 9h2.2M14.3 9h2.2"/></svg>
           <span>${escape(L('Locate on map'))}</span>
         </button>
-        <a class="boss-stage-wowhead" href="${escape(boss.wowheadUrl || '#')}" target="_blank" rel="noopener noreferrer"${boss.wowheadUrl ? '' : ' hidden'}>
-          <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
-          <span>${escape(L('View 3D on Wowhead'))}</span>
-          <span class="boss-stage-ext" aria-hidden="true">↗</span>
-        </a>
+        <button type="button" class="boss-stage-3d-launch" data-boss-action="launch-3d-overlay" hidden>
+          <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
+          <span>3D Stage</span>
+        </button>
       </div>
     </div>
   </div>`;
@@ -686,19 +810,338 @@ function installDialogEnhancements(el) {
   });
 }
 
-export function createLocationLoreDialog(dialog) {
+export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } = {}) {
   const title = dialog.querySelector('h2');
   const context = dialog.querySelector('.location-lore-context');
   const article = dialog.querySelector('.location-lore-article');
   const music = dialog.querySelector('.lore-music');
   const videos = dialog.querySelector('.lore-videos');
   const books = dialog.querySelector('.lore-books');
+  const tabsBar = dialog.querySelector('.location-lore-tabs');
+  const panels = {
+    overview: dialog.querySelector('#location-lore-panel-overview'),
+    cosmic: dialog.querySelector('#location-lore-panel-cosmic'),
+    observatory: dialog.querySelector('#location-lore-panel-observatory'),
+    sky: dialog.querySelector('#location-lore-panel-sky'),
+  };
   const lightbox = typeof document !== 'undefined' ? document.querySelector('#boss-render-lightbox') : null;
+  const overlay3D = typeof document !== 'undefined' ? document.querySelector('#boss-3d-overlay') : null;
   let entry;
   let lore;
   let activeBossId = null;
   let activeModelIndex = 0;
   let activeFloorFilter = 'all';
+  let inline3DStage = null;
+  let inline3DMode = false;
+  let inline3DPaused = false;
+  let inline3DComic = false;
+  let overlay3DController = null;
+  let ui3DModulePromise = null;
+  let cached3DEntries = null;
+  let activeTab = 'overview';
+  let availableTabs = [];
+  let cosmicController = null;
+  let availableCosmicDestinations = null;
+  let observatoryRenderedLocale = null;
+  let skyController = null;
+
+  function tabsForPlace(placeId) {
+    if (placeId === 'worlds') {
+      return [
+        { id: 'overview', label: 'Lore' },
+        { id: 'cosmic', label: 'Cosmic forces' },
+        { id: 'observatory', label: 'Ulduar Observatory' },
+      ];
+    }
+    if (placeId === 'azeroth') {
+      return [
+        { id: 'overview', label: 'Lore' },
+        { id: 'sky', label: 'Azeroth’s sky' },
+      ];
+    }
+    return [];
+  }
+
+  function ensureCosmicMounted() {
+    if (!panels.cosmic) return null;
+    if (!cosmicController) {
+      cosmicController = mountCosmicForces(panels.cosmic, {
+        selectWorld,
+        openSkyRecord,
+        onClose: () => closeTopLayerDialog(dialog),
+      });
+    } else {
+      cosmicController.localize();
+    }
+    if (availableCosmicDestinations) cosmicController.refresh(availableCosmicDestinations);
+    return cosmicController;
+  }
+
+  function ensureObservatoryMounted() {
+    if (!panels.observatory) return;
+    const locale = getLocale();
+    if (observatoryRenderedLocale !== locale || !panels.observatory.childElementCount) {
+      observatoryRenderedLocale = locale;
+      panels.observatory.innerHTML = renderUlduarObservatoryMarkup(locale);
+    }
+  }
+
+  function ensureSkyMounted() {
+    if (!panels.sky) return null;
+    if (!skyController) {
+      skyController = mountAzerothSky(panels.sky);
+    } else {
+      skyController.localize();
+    }
+    return skyController;
+  }
+
+  function selectTab(tabId, { scrollTabIntoView = false, skyEvent, cosmicTopic } = {}) {
+    const valid = availableTabs.some(tab => tab.id === tabId) ? tabId : 'overview';
+    activeTab = valid;
+    if (tabsBar) {
+      for (const btn of tabsBar.querySelectorAll('[role="tab"]')) {
+        const selected = btn.dataset.loreTab === activeTab;
+        btn.setAttribute('aria-selected', String(selected));
+        btn.tabIndex = selected ? 0 : -1;
+        btn.toggleAttribute?.('focusgroupstart', selected);
+        if (selected && scrollTabIntoView) {
+          try {
+            btn.scrollIntoView?.({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+          } catch {
+            btn.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+          }
+        }
+      }
+    }
+    const currentSet = new Set(availableTabs.map(t => t.id));
+    for (const [id, panel] of Object.entries(panels)) {
+      if (!panel) continue;
+      if (!availableTabs.length) {
+        if (id === 'overview') {
+          panel.removeAttribute('hidden');
+          panel.removeAttribute('role');
+          panel.removeAttribute('aria-labelledby');
+        } else {
+          panel.setAttribute('hidden', '');
+        }
+        continue;
+      }
+      if (!currentSet.has(id)) {
+        panel.setAttribute('hidden', '');
+        continue;
+      }
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', `location-lore-tab-${id}`);
+      if (id === activeTab) {
+        panel.removeAttribute('hidden');
+      } else {
+        panel.setAttribute('hidden', 'until-found');
+      }
+    }
+    if (activeTab === 'cosmic') {
+      const cosmic = ensureCosmicMounted();
+      if (cosmic && cosmicTopic) cosmic.showTopic(cosmicTopic);
+    } else if (activeTab === 'observatory') {
+      ensureObservatoryMounted();
+    } else if (activeTab === 'sky') {
+      const sky = ensureSkyMounted();
+      sky?.activate(skyEvent);
+    }
+    if (activeTab !== 'sky') {
+      skyController?.deactivate();
+    }
+  }
+
+  function syncTabs() {
+    const locale = getLocale();
+    const L = text => labelFor(text, locale);
+    availableTabs = tabsForPlace(lore?.id);
+    if (dialog.dataset) {
+      dialog.dataset.hasTabs = availableTabs.length ? 'true' : 'false';
+    }
+    if (!tabsBar) return;
+    if (!availableTabs.length) {
+      tabsBar.hidden = true;
+      tabsBar.innerHTML = '';
+      selectTab('overview');
+      return;
+    }
+    tabsBar.hidden = false;
+    tabsBar.setAttribute('aria-label', L('Lore sections'));
+    tabsBar.innerHTML = availableTabs.map((tab, index) => {
+      const selected = index === 0;
+      return `<button type="button" role="tab" id="location-lore-tab-${tab.id}" data-lore-tab="${tab.id}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}"${selected ? ' focusgroupstart' : ''}>${escape(L(tab.label))}</button>`;
+    }).join('');
+    if (lore?.id === 'worlds') {
+      ensureCosmicMounted();
+      ensureObservatoryMounted();
+    } else if (lore?.id === 'azeroth') {
+      ensureSkyMounted();
+    }
+    selectTab('overview');
+  }
+
+  for (const [id, panel] of Object.entries(panels)) {
+    panel?.addEventListener('beforematch', () => {
+      if (availableTabs.some(tab => tab.id === id)) {
+        selectTab(id, { scrollTabIntoView: true });
+      }
+    });
+  }
+
+  function load3DUI() {
+    if (!ui3DModulePromise) ui3DModulePromise = import('./boss-viewer-3d-ui.js');
+    return ui3DModulePromise;
+  }
+
+  function disposeInline3D() {
+    inline3DMode = false;
+    inline3DPaused = false;
+    inline3DComic = false;
+    if (inline3DStage) {
+      inline3DStage.dispose();
+      inline3DStage = null;
+    }
+    const spotlight = article?.querySelector?.('.lore-boss-spotlight');
+    if (spotlight) {
+      spotlight.dataset.viewMode = '2d';
+      const toggle = spotlight.querySelector('.boss-stage-3d-toggle');
+      if (toggle) toggle.setAttribute('aria-pressed', 'false');
+      const canvas2d = spotlight.querySelector('.boss-stage-canvas');
+      if (canvas2d) canvas2d.hidden = false;
+      const wrap3d = spotlight.querySelector('.boss-stage-3d-wrap');
+      if (wrap3d) wrap3d.hidden = true;
+      const miniBar = spotlight.querySelector('.boss-stage-3d-minibar');
+      if (miniBar) miniBar.hidden = true;
+    }
+  }
+
+  async function hydrate3DAvailability() {
+    if (!lore?.bosses?.length || typeof document === 'undefined') return;
+    try {
+      const ui = await load3DUI();
+      const manifest = await ui.getBoss3DManifestMap();
+      cached3DEntries = manifest?.entries || {};
+      const cards = article?.querySelectorAll?.('.lore-boss-card');
+      cards?.forEach(card => {
+        const id = card.dataset.bossId;
+        const has3d = Boolean(cached3DEntries[id]);
+        const thumb = card.querySelector('.lore-boss-thumb');
+        if (has3d && thumb && !thumb.querySelector('.lore-boss-3d-badge')) {
+          const badge = document.createElement('span');
+          badge.className = 'lore-boss-3d-badge';
+          badge.textContent = '3D';
+          thumb.appendChild(badge);
+        }
+      });
+      sync3DButtonsForBoss(findBoss(activeBossId) || lore.bosses[0]);
+    } catch {
+      /* 3D manifest unavailable — keep 2D Blizzard renders cleanly. */
+    }
+  }
+
+  function sync3DButtonsForBoss(boss) {
+    const spotlight = article?.querySelector?.('.lore-boss-spotlight');
+    if (!spotlight || !boss) return;
+    const has3d = Boolean(cached3DEntries && cached3DEntries[String(boss.id)]);
+    const toggleBtn = spotlight.querySelector('.boss-stage-3d-toggle');
+    const launchBtn = spotlight.querySelector('.boss-stage-3d-launch');
+    if (toggleBtn) toggleBtn.hidden = !has3d;
+    if (launchBtn) launchBtn.hidden = !has3d;
+    if (!has3d && inline3DMode) disposeInline3D();
+  }
+
+  async function enableInline3D(boss) {
+    const spotlight = article?.querySelector?.('.lore-boss-spotlight');
+    if (!spotlight || !boss) return;
+    const ui = await load3DUI();
+    const modelEntry = await ui.getBoss3DEntry(boss.id);
+    if (!modelEntry) return;
+
+    disposeInline3D();
+    inline3DMode = true;
+    spotlight.dataset.viewMode = '3d';
+    const toggle = spotlight.querySelector('.boss-stage-3d-toggle');
+    if (toggle) toggle.setAttribute('aria-pressed', 'true');
+    const canvas2d = spotlight.querySelector('.boss-stage-canvas');
+    if (canvas2d) canvas2d.hidden = true;
+    const wrap3d = spotlight.querySelector('.boss-stage-3d-wrap');
+    const host3d = spotlight.querySelector('.boss-stage-3d-host');
+    const loading = wrap3d?.querySelector('.boss-3d-loading');
+    const miniBar = spotlight.querySelector('.boss-stage-3d-minibar');
+    const miniSelect = miniBar?.querySelector('[data-inline-3d="clip"]');
+    const miniPause = miniBar?.querySelector('[data-inline-3d="pause"]');
+    const miniComic = miniBar?.querySelector('[data-inline-3d="comic"]');
+    if (wrap3d) wrap3d.hidden = false;
+    if (loading) loading.hidden = false;
+
+    try {
+      inline3DStage = await ui.mountInlineBoss3D(host3d, modelEntry, {
+        expansion: lore?.instanceMeta?.expansion,
+        kind: lore?.instanceMeta?.kind,
+        onStateChange: state => {
+          inline3DPaused = Boolean(state.paused);
+          inline3DComic = state.styleMode === 'comic';
+          if (miniPause) {
+            miniPause.setAttribute('aria-pressed', inline3DPaused ? 'true' : 'false');
+            miniPause.textContent = inline3DPaused ? '▶ Play' : '⏸ Freeze';
+          }
+          if (miniComic) miniComic.setAttribute('aria-pressed', inline3DComic ? 'true' : 'false');
+          if (miniSelect && Array.isArray(state.clips)) {
+            const key = state.clips.map(c => c.name).join('|');
+            if (miniSelect.dataset.clipsKey !== key) {
+              miniSelect.dataset.clipsKey = key;
+              miniSelect.innerHTML = state.clips.length
+                ? state.clips.map(c => `<option value="${escape(c.name)}">${escape(c.name)}</option>`).join('')
+                : '<option value="">Pose</option>';
+              miniSelect.hidden = state.clips.length <= 1;
+            }
+            if (state.activeClip) miniSelect.value = state.activeClip;
+          }
+        },
+      });
+      if (miniBar) miniBar.hidden = false;
+    } catch {
+      disposeInline3D();
+    } finally {
+      if (loading) loading.hidden = true;
+    }
+  }
+
+  async function launch3DOverlay(boss) {
+    if (!overlay3D || !boss) return;
+    const ui = await load3DUI();
+    if (!overlay3DController) {
+      overlay3DController = ui.createBoss3DOverlayController(overlay3D, {
+        installEnhancements: installDialogEnhancements,
+        closeDialog: closeTopLayerDialog,
+      });
+    }
+    const manifest = await ui.getBoss3DManifestMap();
+    const entries = manifest?.entries || {};
+    const all3DBosses = [];
+    for (const b of visibleBosses()) {
+      if (entries[String(b.id)]) {
+        const m = await ui.getBoss3DEntry(b.id);
+        if (m) all3DBosses.push({ boss: b, model3d: m });
+      }
+    }
+    if (!all3DBosses.length) return;
+    disposeInline3D();
+    await overlay3DController.open({
+      boss,
+      all3DBosses,
+      meta: {
+        title: lore?.title,
+        kind: lore?.instanceMeta?.kind,
+        kindLabel: lore?.instanceMeta?.kindLabel,
+        expansion: lore?.instanceMeta?.expansion,
+      },
+      initialBackdrop: 'transparent',
+      triggerSplash: true,
+    });
+  }
 
   installDialogEnhancements(dialog);
   if (lightbox) installDialogEnhancements(lightbox);
@@ -787,14 +1230,14 @@ export function createLocationLoreDialog(dialog) {
 
     const locateBtn = spotlight.querySelector('.boss-stage-locate');
     if (locateBtn) locateBtn.hidden = !boss.hasPosition;
-    const wowheadLink = spotlight.querySelector('.boss-stage-wowhead');
-    if (wowheadLink) {
-      wowheadLink.hidden = !boss.wowheadUrl;
-      if (boss.wowheadUrl) wowheadLink.href = boss.wowheadUrl;
-    }
 
     const navWrap = spotlight.querySelector('.boss-stage-nav');
     if (navWrap) navWrap.hidden = list.length <= 1;
+
+    sync3DButtonsForBoss(boss);
+    if (inline3DMode && cached3DEntries?.[String(boss.id)]) {
+      enableInline3D(boss);
+    }
   }
 
   function syncLightbox() {
@@ -931,13 +1374,28 @@ export function createLocationLoreDialog(dialog) {
   }
 
   dialog.addEventListener('close', () => {
+    disposeInline3D();
+    skyController?.deactivate();
     if (lightbox?.open) lightbox.close();
+    if (overlay3D?.open) overlay3D.close();
     clearBossFocus();
     if (music) resetZoneMusic(music);
     if (videos) resetVideoFacades(videos);
   });
 
+  dialog.addEventListener('change', event => {
+    const inlineClip = event.target?.closest?.('[data-inline-3d="clip"]');
+    if (inlineClip && inline3DStage && inlineClip.value) {
+      inline3DStage.playClip(inlineClip.value);
+    }
+  });
+
   dialog.addEventListener('click', event => {
+    const tabBtn = event.target.closest?.('[data-lore-tab]');
+    if (tabBtn) {
+      selectTab(tabBtn.dataset.loreTab, { scrollTabIntoView: true });
+      return;
+    }
     const musicToggle = event.target.closest('.lore-music-toggle');
     if (musicToggle) {
       toggleZoneMusic(musicToggle);
@@ -946,6 +1404,13 @@ export function createLocationLoreDialog(dialog) {
     const playButton = event.target.closest('.yt-play-button');
     if (playButton) {
       activateVideoFacade(playButton);
+      return;
+    }
+    const inlineBtn = event.target.closest('[data-inline-3d]');
+    if (inlineBtn && inline3DStage) {
+      const cmd = inlineBtn.getAttribute('data-inline-3d');
+      if (cmd === 'pause') inline3DStage.setPaused(!inline3DPaused);
+      else if (cmd === 'comic') inline3DStage.applyStyleMode(inline3DComic ? 'classic' : 'comic');
       return;
     }
     const floorBtn = event.target.closest('[data-boss-floor-filter]');
@@ -963,8 +1428,17 @@ export function createLocationLoreDialog(dialog) {
       const action = actionBtn.dataset.bossAction;
       if (action === 'prev') stepBoss(-1);
       else if (action === 'next') stepBoss(1);
-      else if (action === 'expand') openLightbox();
-      else if (action === 'select-model') {
+      else if (action === 'expand') {
+        if (inline3DMode) launch3DOverlay(findBoss(activeBossId));
+        else openLightbox();
+      } else if (action === 'toggle-3d') {
+        const boss = findBoss(activeBossId);
+        if (inline3DMode) disposeInline3D();
+        else if (boss) enableInline3D(boss);
+      } else if (action === 'launch-3d-overlay') {
+        const boss = findBoss(activeBossId);
+        if (boss) launch3DOverlay(boss);
+      } else if (action === 'select-model') {
         const idx = Number(actionBtn.dataset.modelIndex);
         const boss = findBoss(activeBossId);
         if (boss && Number.isFinite(idx)) syncSpotlight(boss, idx);
@@ -987,6 +1461,18 @@ export function createLocationLoreDialog(dialog) {
   });
 
   dialog.addEventListener('keydown', event => {
+    const tabBtn = event.target?.closest?.('[data-lore-tab]');
+    if (tabBtn && availableTabs.length > 1 && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const index = availableTabs.findIndex(tab => tab.id === activeTab);
+      const next = event.key === 'Home' ? 0
+        : event.key === 'End' ? availableTabs.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + availableTabs.length) % availableTabs.length;
+      const nextId = availableTabs[next].id;
+      selectTab(nextId, { scrollTabIntoView: true });
+      tabsBar?.querySelector(`[data-lore-tab="${nextId}"]`)?.focus();
+      return;
+    }
     if (!lore?.bosses?.length) return;
     if (event.target?.closest?.('.lore-boss-spotlight')) {
       if (event.key === 'ArrowLeft') { event.preventDefault(); stepBoss(-1); }
@@ -1008,6 +1494,7 @@ export function createLocationLoreDialog(dialog) {
       if (lore.instanceMeta?.kind) dialog.dataset.instanceKind = lore.instanceMeta.kind;
       else delete dialog.dataset.instanceKind;
     }
+    syncTabs();
     if (dialog.dataset.route === entry.hash && (locale === 'en' && !dialog.dataset.locale || dialog.dataset.locale === locale)) return;
     dialog.dataset.route = entry.hash;
     dialog.dataset.locale = locale;
@@ -1016,16 +1503,25 @@ export function createLocationLoreDialog(dialog) {
     article.innerHTML = renderLocationLore(lore, locale);
   }
 
-  function open({ preserveScroll = false } = {}) {
+  function open({ preserveScroll = false, tab = 'overview', skyEvent, cosmicTopic } = {}) {
     if (music) renderPlaceMusic(music, lore.id, entry?.edition, entry?.expansion);
     if (videos) renderPlaceVideos(videos, lore.id);
     if (books) renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
     if (!dialog.open) dialog.showModal();
+    selectTab(tab, { scrollTabIntoView: tab !== 'overview', skyEvent, cosmicTopic });
     if (!preserveScroll) dialog.scrollTop = 0;
+    if (lore?.bosses?.length) hydrate3DAvailability();
   }
 
   function close() {
     closeTopLayerDialog(dialog);
+  }
+
+  function setAvailableCosmicDestinations(destinations) {
+    availableCosmicDestinations = destinations ? new Set(destinations) : null;
+    if (cosmicController && availableCosmicDestinations) {
+      cosmicController.refresh(availableCosmicDestinations);
+    }
   }
 
   function focusBoss(bossId, { openDialog = true, fromMap = false } = {}) {
@@ -1046,5 +1542,5 @@ export function createLocationLoreDialog(dialog) {
     return card;
   }
 
-  return { update, open, close, focusBoss };
+  return { update, open, close, focusBoss, selectTab, setAvailableCosmicDestinations };
 }

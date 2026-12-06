@@ -1,3 +1,4 @@
+import { getLocale, tr } from './i18n.js';
 import { bookCitationPath } from './library-links.js';
 import { wikiLoreMedia } from './lore-wiki-media.js';
 import { mardumSkyImage } from './worlds-sky-catalog.js';
@@ -326,6 +327,7 @@ function setArtworkCredit(container, frame) {
 }
 
 export function createLoreGallery(container) {
+  const L = text => tr(text, getLocale());
   const figure = document.createElement('figure');
   figure.className = 'lore-gallery';
   figure.hidden = true;
@@ -335,21 +337,21 @@ export function createLoreGallery(container) {
       <img alt="" decoding="async" referrerpolicy="no-referrer">
     </div>
     <img class="lore-gallery-image" alt="" decoding="async" referrerpolicy="no-referrer">
-    <button class="lore-art-size" type="button" aria-label="Expand artwork" aria-haspopup="dialog">
+    <button class="lore-art-size" type="button" aria-label="${L('Expand artwork')}" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6"/></svg>
     </button>
   </div>
     <figcaption><span></span><div class="lore-gallery-controls">
-      <button type="button" aria-label="Previous lore image">‹</button>
+      <button type="button" aria-label="${L('Previous lore image')}">‹</button>
       <span aria-live="polite"></span>
-      <button type="button" aria-label="Next lore image">›</button>
+      <button type="button" aria-label="${L('Next lore image')}">›</button>
     </div></figcaption>`;
   container.append(figure);
 
   const dialog = document.createElement('dialog');
   dialog.className = 'lore-art-dialog';
-  dialog.setAttribute('aria-label', 'Expanded lore artwork');
-  dialog.innerHTML = `<button class="lore-art-size" type="button" aria-label="Close expanded artwork" autofocus>
+  dialog.setAttribute('aria-label', L('Expanded lore artwork'));
+  dialog.innerHTML = `<button class="lore-art-size" type="button" aria-label="${L('Close expanded artwork')}" autofocus>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6 6m0-6v6h6M4 20l6-6m0 6v-6H4"/></svg>
   </button>
   <figure><img alt="" decoding="async" referrerpolicy="no-referrer"><figcaption></figcaption></figure>`;

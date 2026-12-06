@@ -351,7 +351,7 @@ test('raid and dungeon lore modal renders AAA Boss Encounter Spotlight, floor fi
   assert.match(html, /class="boss-stage-image"/);
   assert.match(html, /https:\/\/render\.worldofwarcraft\.com\/us\/npcs\/zoom\/creature-display-\d+\.jpg/);
   assert.match(html, /data-boss-action="locate"/);
-  assert.match(html, /class="boss-stage-wowhead"/);
+  assert.doesNotMatch(html, /class="boss-stage-wowhead"/);
   assert.match(html, /class="lore-boss-card-btn"/);
 
   // French locale translates boss encounter UI chrome

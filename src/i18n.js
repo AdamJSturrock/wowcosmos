@@ -139,15 +139,91 @@ function interpolate(template, vars) {
   ));
 }
 
+const dynamicPatterns = {
+  fr: {
+    returnTo: place => `Retour vers ${place}`,
+    boss: n => `${n} boss`,
+    floor: n => `Étage ${n}`,
+    floors: n => `${n} étages`,
+    outlandSky: name => `${name} dans le ciel de l’Outreterre`,
+  },
+  es: {
+    returnTo: place => `Volver a ${place}`,
+    boss: n => (n === 1 ? '1 jefe' : `${n} jefes`),
+    floor: n => `Planta ${n}`,
+    floors: n => `${n} plantas`,
+    outlandSky: name => `${name} en el cielo de Terrallende`,
+  },
+  de: {
+    returnTo: place => `Zurück nach ${place}`,
+    boss: n => (n === 1 ? '1 Boss' : `${n} Bosse`),
+    floor: n => `Ebene ${n}`,
+    floors: n => `${n} Ebenen`,
+    outlandSky: name => `${name} am Himmel der Scherbenwelt`,
+  },
+  it: {
+    returnTo: place => `Torna a ${place}`,
+    boss: n => `${n} boss`,
+    floor: n => `Piano ${n}`,
+    floors: n => `${n} piani`,
+    outlandSky: name => `${name} nel cielo delle Terre Esterne`,
+  },
+};
+
+function lookupExact(dict, key) {
+  if (Object.hasOwn(dict.strings, key)) return dict.strings[key];
+  if (key.includes('’')) {
+    const straight = key.replaceAll('’', "'");
+    if (Object.hasOwn(dict.strings, straight)) return dict.strings[straight];
+  } else if (key.includes("'")) {
+    const curly = key.replaceAll("'", '’');
+    if (Object.hasOwn(dict.strings, curly)) return dict.strings[curly];
+  }
+  return undefined;
+}
+
+function translateDynamic(text, locale) {
+  const fmt = dynamicPatterns[locale];
+  if (!fmt) return undefined;
+  const returnMatch = /^Return to (.+)$/.exec(text);
+  if (returnMatch) {
+    const rawPlace = returnMatch[1];
+    const capPlace = rawPlace.startsWith('the ') ? `The ${rawPlace.slice(4)}` : rawPlace;
+    const translated = tr(capPlace, locale);
+    const place = translated !== capPlace ? translated : tr(rawPlace, locale);
+    return fmt.returnTo(place);
+  }
+  const instSubMatch = /^(Dungeon|Raid) · (\d+) boss(?:es)?$/.exec(text);
+  if (instSubMatch) {
+    const kind = tr(instSubMatch[1], locale);
+    return `${kind} · ${fmt.boss(Number(instSubMatch[2]))}`;
+  }
+  const bossCountMatch = /^(\d+) boss(?:es)?$/.exec(text);
+  if (bossCountMatch) return fmt.boss(Number(bossCountMatch[1]));
+  const floorsCountMatch = /^(\d+) floors$/.exec(text);
+  if (floorsCountMatch) return fmt.floors(Number(floorsCountMatch[1]));
+  const floorNumMatch = /^Floor (\d+)$/.exec(text);
+  if (floorNumMatch) return fmt.floor(Number(floorNumMatch[1]));
+  const wikiMatch = /^Warcraft Wiki · (.+)$/.exec(text);
+  if (wikiMatch) return `Warcraft Wiki · ${tr(wikiMatch[1], locale)}`;
+  const outlandSkyMatch = /^(.+) in Outland[’']s sky$/.exec(text);
+  if (outlandSkyMatch) return fmt.outlandSky(tr(outlandSkyMatch[1], locale));
+  return undefined;
+}
+
 export function tr(text, locale = activeLocale) {
   if (typeof text !== 'string' || !text || !locale || locale === DEFAULT_LOCALE) return text;
   const dict = dictionaries.get(locale);
   if (!dict) return text;
-  if (Object.hasOwn(dict.strings, text)) return dict.strings[text];
+  const exact = lookupExact(dict, text);
+  if (exact !== undefined) return exact;
   const trimmed = text.trim();
-  if (trimmed !== text && Object.hasOwn(dict.strings, trimmed)) {
-    return text.replace(trimmed, dict.strings[trimmed]);
+  if (trimmed !== text) {
+    const trimmedExact = lookupExact(dict, trimmed);
+    if (trimmedExact !== undefined) return text.replace(trimmed, trimmedExact);
   }
+  const dynamic = translateDynamic(trimmed, locale);
+  if (dynamic !== undefined) return trimmed !== text ? text.replace(trimmed, dynamic) : dynamic;
   return text;
 }
 

@@ -308,7 +308,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       loreToggle.querySelector('span').textContent = label('Lore', locale);
       loreClose.setAttribute('aria-label', label('Close lore', locale));
       lore.scrollTop = 0;
-      setLoreOpen(!hasVisual);
+      setLoreOpen(false);
     } else {
       closeButton.setAttribute('aria-label', label('Close details', locale));
     }
@@ -417,7 +417,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
         titleActions.append(chartButton);
       }
       titleActions.hidden = !titleActions.childElementCount;
-      (hasVisual ? titleName : heading).focus({ preventScroll: true });
+      titleName.focus({ preventScroll: true });
     } else {
       heading.focus({ preventScroll: true });
     }
@@ -425,8 +425,14 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
 
   closeButton.addEventListener('click', () => close(true));
   if (focus) {
+    const loreDock = panel.querySelector('.celestial-lore-dock');
     loreToggle.addEventListener('click', () => setLoreOpen(lore.hidden));
     loreClose.addEventListener('click', () => setLoreOpen(false, true));
+    panel.addEventListener('pointerdown', event => {
+      if (!lore.hidden && loreDock && !loreDock.contains(event.target)) {
+        setLoreOpen(false);
+      }
+    });
   }
   compare.addEventListener('click', () => selected.comparison?.select?.());
   panel.addEventListener('click', event => {
@@ -439,7 +445,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   owner.addEventListener('keydown', event => {
     if (selected && event.key === 'Escape' && !event.defaultPrevented && !event.target.closest('dialog')) {
       event.preventDefault();
-      if (focus && panel.hasAttribute('data-has-visual') && !lore.hidden) {
+      if (focus && !lore.hidden) {
         setLoreOpen(false, true);
       } else {
         close(true);

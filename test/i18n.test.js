@@ -9,6 +9,7 @@ import {
   loadAllLocales,
   localeFromPath,
   localeMeta,
+  localeStrings,
   localizePath,
   stripLocalePrefix,
   t,
@@ -30,9 +31,11 @@ import { audioTours } from '../src/audio-tours-data.js';
 import { communityCreators, communitySites, interactiveMaps } from '../src/community-data.js';
 import { digitalCategories, digitalProducts } from '../src/digital-store-data.js';
 import { loreVideos } from '../src/lore-videos.js';
-import { socialDestination } from '../src/social-catalog.js';
+import { socialDestination, socialEntries } from '../src/social-catalog.js';
+import { locationMetaDescription } from '../src/location-lore.js';
+import { placeLore } from '../src/place-lore.js';
 
-await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio']);
+await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio', 'instances']);
 const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('locale path helpers default to English unprefixed and prefix fr/es/de/it cleanly', () => {
@@ -284,4 +287,61 @@ test('home, store, digital store, merchandise UI, and 404 templates and strings 
     assert.ok(!notFoundHtml.includes('>Lost in the Twisting Nether<'), `${locale} 404 translates H1`);
     assert.ok(!notFoundHtml.includes('>Emergency Escape Portals<'), `${locale} 404 translates portals heading`);
   }
+});
+
+test('Argus UI, Invasion Points, Instances filter, Cosmic Forces, Azeroth sky, and all 4,260 map descriptions localize in fr/es/de/it', async () => {
+  const requiredUiPhrases = [
+    'The Vindicaar',
+    'The Vindicaar · Lightforged vessel',
+    'Invasion Points',
+    'Dungeons and raids',
+    'All',
+    'Off',
+    'Gates of Valor',
+    'The Deaths of Chromie',
+    'Select a force or element to explore its connections.',
+    'The Embrace',
+    'Bring the moons together',
+    'Return to Ashenvale',
+    'Dungeon · 8 bosses',
+    'Raid · 10 bosses',
+    '3 floors',
+  ];
+  const loanwordOkKeys = ['Raids', 'Dungeons'];
+  const entries = socialEntries();
+  for (const locale of NON_DEFAULT_LOCALES) {
+    const dict = localeStrings(locale);
+    for (const key of loanwordOkKeys) {
+      assert.ok(Object.hasOwn(dict, key), `${locale} defines key "${key}"`);
+    }
+    for (const phrase of requiredUiPhrases) {
+      assert.notEqual(tr(phrase, locale), phrase, `${locale} translates "${phrase}"`);
+    }
+    const argusDesc = locationMetaDescription(socialDestination('#retail/era/legion/argus'), locale);
+    assert.ok(!argusDesc.includes('Argus was home to the eredar'), `${locale} translates Argus description`);
+    let untranslated = 0;
+    for (const entry of entries) {
+      if (locationMetaDescription(entry, locale) === entry.description) untranslated++;
+    }
+    assert.equal(untranslated, 0, `${locale} translates 100% of social/map meta descriptions (${entries.length})`);
+  }
+
+  // Verify instance placeLore preserves the letter 's' (regression for /s+/g typo).
+  const bfd = placeLore('blackfathom-deeps');
+  assert.ok(bfd.note.includes('Classic') || bfd.note.includes('s'), 'instance placeLore note preserves s characters');
+  assert.doesNotMatch(bfd.note, /Cla ic/, 'instance placeLore note does not strip letter s');
+
+  // Verify Argus Invasion Points sit cleanly below the dungeon/raid filter bar and lore drawer stays closed on clicks.
+  const [atlasCss, instancesCss, appJs, celestialDetailJs] = await Promise.all([
+    readFile(new URL('../src/atlas.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/instances.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/app.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/celestial-detail.js', import.meta.url), 'utf8'),
+  ]);
+  const filterTop = Number(/\.instances-filter\s*\{[^}]*top:\s*(\d+)px/.exec(instancesCss)?.[1]);
+  const invasionTop = Number(/\.legion-invasions\s*\{[^}]*top:\s*(\d+)px/.exec(atlasCss)?.[1]);
+  assert.ok(Number.isFinite(filterTop) && Number.isFinite(invasionTop), 'found desktop top offsets for instances-filter and legion-invasions');
+  assert.ok(invasionTop >= filterTop + 34, `legion-invasions top (${invasionTop}px) sits cleanly below instances-filter (${filterTop}px)`);
+  assert.ok(!appJs.includes('setPlaceLore(true, false)'), 'app.js does not auto-open top-right lore panel on world click');
+  assert.ok(celestialDetailJs.includes('setLoreOpen(false)'), 'celestial-detail.js starts celestial lore panel closed');
 });

@@ -96,12 +96,12 @@ body { background: var(--chrome-ink); }
 }
 
 :is(.place-lore, .celestial-detail, .celestial-focus .celestial-lore, .placement-adjustments,
-  .about-dialog, .artwork-dialog, .worlds-observatory-dialog, .worlds-cosmology) {
+  .about-dialog, .artwork-dialog) {
   border-color: var(--chrome-edge);
   background: var(--chrome-surface);
   color: var(--chrome-text);
 }
-:is(.about-dialog, .artwork-dialog, .worlds-observatory-dialog, .worlds-cosmology)::backdrop {
+:is(.about-dialog, .artwork-dialog)::backdrop {
   background: var(--chrome-backdrop);
 }
 .place-lore h2, .place-lore #place-lore-title { color: var(--chrome-text); }
@@ -118,21 +118,20 @@ body { background: var(--chrome-ink); }
 .place-lore nav a span { color: var(--chrome-accent); }
 
 :is(.directory, .era-scroll, .breadcrumbs, .place-lore, .about-dialog,
-  .atlas-share-panel, .artwork-viewport, .celestial-detail, .celestial-lore, .worlds-browser,
-  .worlds-cosmology, .worlds-observatory-dialog) {
+  .atlas-share-panel, .artwork-viewport, .celestial-detail, .celestial-lore, .worlds-browser) {
   scrollbar-color: var(--chrome-scroll) var(--chrome-ink);
   scrollbar-width: thin;
 }
 
 .map-shell {
   --store-toggle-width: 76px;
-  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width) + var(--store-toggle-width) + var(--lang-toggle-width) + 38px);
+  --lore-toggle-space: calc(var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--tours-toggle-width) + var(--store-toggle-width) + var(--lang-toggle-width) + 38px);
 }
 .atlas-store.atlas-header-button {
   position: absolute;
   z-index: 4;
   top: 17px;
-  right: calc(42px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
+  right: calc(42px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--tours-toggle-width));
   width: var(--store-toggle-width);
   gap: 6px;
   padding-inline: 8px;
@@ -141,14 +140,8 @@ body { background: var(--chrome-ink); }
   font-weight: 650;
 }
 .map-shell[data-worlds="true"] .atlas-store { height: var(--worlds-control-height); }
-.map-shell:has(.has-sky-events) > .atlas-store {
-  right: calc(36px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
-}
 .lang-switcher--atlas {
-  right: calc(48px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width) + var(--store-toggle-width));
-}
-.map-shell:has(.has-sky-events) > .lang-switcher--atlas {
-  right: calc(42px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width) + var(--store-toggle-width));
+  right: calc(48px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--tours-toggle-width) + var(--store-toggle-width));
 }
 .workspace[data-cinematic] .atlas-store { display: none; }
 
@@ -206,19 +199,16 @@ body { background: var(--chrome-ink); }
   .map-shell[data-worlds="true"] .map-navigation .breadcrumbs,
   .map-navigation .map-brand > :is(.about-open, .collection-launch, .index-open, .achievements-launch),
   #place-lore-toggle,
-  .workspace:not([data-cinematic]) .map-shell:not(:has(.has-sky-events)) > :is(.atlas-library, .atlas-videos, .atlas-community, .atlas-store),
+  .workspace:not([data-cinematic]) .map-shell > :is(.atlas-library, .atlas-videos, .atlas-tours, .atlas-store),
   .lang-switcher--atlas {
     display: none;
   }
   .atlas-store.atlas-header-button {
     top: 10px;
-    right: calc(34px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
+    right: calc(34px + var(--lore-toggle-width) + var(--library-toggle-width) + var(--videos-toggle-width) + var(--tours-toggle-width));
     padding-inline: 0;
   }
   .atlas-store span { display: none; }
-  .map-shell:has(.has-sky-events) > .atlas-store {
-    right: calc(28px + var(--library-toggle-width) + var(--videos-toggle-width) + var(--community-toggle-width));
-  }
 
   .map-navigation .map-brand [data-open-finder],
   #atlas-more {

@@ -15,7 +15,7 @@
 }
 .worlds-scene.has-celestial-focus > :not(.worlds-background, .celestial-focus) { transition: opacity 430ms ease; }
 .worlds-scene.has-celestial-focus:not(.is-celestial-returning) > :not(.worlds-background, .celestial-focus) { opacity: 0; }
-.map-shell:has(:is(.has-celestial-focus, .has-sky-events)) > :is(.map-title, .map-navigation, .map-controls, .place-lore-dock, #region-soundtrack) { visibility: hidden; }
+.map-shell:has(.has-celestial-focus) > :is(.map-title, .map-navigation, .map-controls, .place-lore-dock, #region-soundtrack) { visibility: hidden; }
 .celestial-focus > .celestial-close {
   position: absolute;
   top: 17px;

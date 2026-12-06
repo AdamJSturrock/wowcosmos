@@ -1,4 +1,5 @@
 import { audioTourCategories, audioTours, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
+import { orderedAudioTours } from '../src/audio-tours.js';
 import { presentationForTour, recommendedBooksForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
@@ -11,6 +12,17 @@ import { productionOrigin, socialCardHeight, socialCardWidth } from './social-pa
 export const toursById = new Map(audioTours.map(tour => [tour.id, tour]));
 export const tourPaths = [toursPath, ...audioTours.map(tour => tourPath(tour.id))];
 export const tourCards = [undefined, ...audioTours];
+
+const orderedPlaylist = orderedAudioTours(audioTours);
+
+export function relatedToursFor(tour, count = 3) {
+  if (!tour || !orderedPlaylist.length) return [];
+  const idx = orderedPlaylist.findIndex(item => item.id === tour.id);
+  const forward = idx >= 0
+    ? [...orderedPlaylist.slice(idx + 1), ...orderedPlaylist.slice(0, idx)]
+    : orderedPlaylist.filter(item => item.id !== tour.id);
+  return forward.slice(0, count);
+}
 
 const totalAudioChapters = audioTours.reduce((sum, tour) => sum + tour.stops.length, 0);
 
@@ -345,9 +357,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
   const hasCutout = Boolean(presentation.cutout);
   const cutoutLayout = presentation.cutoutLayout === 'wide' ? 'wide' : 'tall';
   const heroStyle = `--tour-accent: ${presentation.accent}; --tour-glow: ${presentation.glow};`;
-  const related = audioTours
-    .filter(item => item.id !== tour.id && item.category === tour.category)
-    .slice(0, 3);
+  const related = relatedToursFor(tour, 3);
 
   return `
     <header class="tours-hero tours-hero--detail${hasCutout ? ' tours-hero--has-character' : ''}" style="${escape(heroStyle)}">

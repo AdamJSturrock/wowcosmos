@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="/src/interface.css">
   <link rel="stylesheet" href="/src/finder.css">
   <link rel="stylesheet" href="/src/instances.css">
+  <link rel="stylesheet" href="/src/boss-viewer-3d.css">
 </head>
 <body>
   <div class="workspace">
@@ -115,7 +116,6 @@
       </div>
       <div class="map-tools" aria-label="Map overlays" hidden>
         <button id="labels-toggle" class="labels-toggle" type="button" aria-pressed="true">Labels</button>
-        <button id="cosmic-forces-toggle" type="button" aria-haspopup="dialog">Cosmic forces</button>
         <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
         <div id="instances-filter" class="instances-filter" role="group" aria-label="Dungeons and raids">
@@ -237,14 +237,27 @@
           <nav class="chart-links" aria-label="Related maps" hidden></nav>
           <p id="map-status" role="status" hidden></p>
           <p id="map-credit" hidden>Map artwork © Blizzard Entertainment</p>
-          <div class="map-actions">
-            <button class="location-lore-open" data-open-location-lore type="button" aria-haspopup="dialog" aria-controls="location-lore">Read more lore</button>
+        </div>
+        <div class="map-actions">
+          <button class="location-lore-open" data-open-location-lore type="button" aria-haspopup="dialog" aria-controls="location-lore">Read more lore</button>
+          <button id="map-tour-open" class="map-tour-open" type="button" hidden>
+            <svg class="map-tour-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="3.5" height="6" rx="1.5"/><rect x="17.5" y="13" width="3.5" height="6" rx="1.5"/></svg>
+            <span class="map-tour-label">Take audio tour</span>
+            <span class="map-tour-count" hidden></span>
+            <svg class="map-tour-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M2.5 7.5 6 4l3.5 3.5"/></svg>
+          </button>
+          <div id="map-tour-menu" class="map-tour-menu" popover="auto">
+            <div class="map-tour-menu-head">
+              <span id="map-tour-menu-title" class="map-tour-menu-kicker">Audio tours for this place</span>
+              <span class="map-tour-menu-count"></span>
+            </div>
+            <div class="map-tour-menu-list" focusgroup="menu nomemory" aria-labelledby="map-tour-menu-title"></div>
           </div>
         </div>
       </div>
       <!--LANGUAGE_SWITCHER-->
       <a class="atlas-header-button atlas-store" href="/store/" aria-label="Store" title="WoWCosmos Store"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.25 5.5h9.5l-.85 8H4.1l-.85-8Z"/><path d="M5.75 5.5V4.25a2.25 2.25 0 0 1 4.5 0V5.5"/></svg><span>Store</span></a>
-      <a class="atlas-header-button atlas-community" href="/community/" aria-label="Community" title="Warcraft Community Hub"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.25"/><path d="M1.75 13a4.25 4.25 0 0 1 8.5 0"/><circle cx="11.25" cy="6.25" r="1.75"/><path d="M11 10.25a3.25 3.25 0 0 1 3.25 2.75"/></svg><span>Community</span></a>
+      <a class="atlas-header-button atlas-tours" href="/tours/" aria-label="Audio Tours" title="Guided Audio Tours"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.75 8.75a5.25 5.25 0 0 1 10.5 0"/><rect x="2" y="8.75" width="2.5" height="4.25" rx="1"/><rect x="11.5" y="8.75" width="2.5" height="4.25" rx="1"/></svg><span>Audio Tours</span></a>
       <a class="atlas-header-button atlas-videos" href="/videos/" aria-label="Lore Videos" title="Warcraft Lore Videos"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.75"/><path d="m6.75 6 3.5 2-3.5 2Z" fill="currentColor" stroke="none"/></svg><span>Videos</span></a>
       <a class="atlas-header-button atlas-library" href="/library/" aria-label="Library" title="Warcraft Lore Library"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13.5h12M3 11V3h2.5v8M7 11V3h2.5v8m2 0 1.7-.4L11.5 3l-1.7.4"/></svg><span>Library</span></a>
       <div class="place-lore-dock">
@@ -560,10 +573,18 @@
         <button class="atlas-header-button" type="submit" aria-label="Close lore">×</button>
       </form>
     </header>
-    <section class="lore-music" hidden></section>
-    <article class="location-lore-article"></article>
-    <section class="lore-videos" hidden></section>
-    <section class="lore-books" hidden></section>
+    <div class="location-lore-tabs" focusgroup="tablist nomemory" role="tablist" aria-label="Lore sections" hidden></div>
+    <div class="location-lore-panel" id="location-lore-panel-overview">
+      <div class="location-lore-panel-inner">
+        <section class="lore-music" hidden></section>
+        <article class="location-lore-article"></article>
+        <section class="lore-videos" hidden></section>
+        <section class="lore-books" hidden></section>
+      </div>
+    </div>
+    <div class="location-lore-panel" id="location-lore-panel-cosmic" role="tabpanel" aria-labelledby="location-lore-tab-cosmic" hidden></div>
+    <div class="location-lore-panel" id="location-lore-panel-observatory" role="tabpanel" aria-labelledby="location-lore-tab-observatory" hidden></div>
+    <div class="location-lore-panel" id="location-lore-panel-sky" role="tabpanel" aria-labelledby="location-lore-tab-sky" hidden></div>
   </dialog>
   <dialog id="boss-render-lightbox" class="boss-render-lightbox" closedby="any" aria-labelledby="boss-lightbox-title">
     <div class="boss-lightbox-shell">
@@ -587,6 +608,70 @@
       <div class="boss-lightbox-footer">
         <div class="boss-lightbox-models" role="group" aria-label="Models" hidden></div>
         <p class="boss-lightbox-credit">Blizzard Entertainment · World of Warcraft</p>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="boss-3d-overlay" class="boss-3d-overlay" closedby="any" data-backdrop="transparent" aria-labelledby="boss-3d-overlay-title">
+    <div class="boss-3d-overlay-shell">
+      <div class="boss-3d-overlay-stage" data-backdrop="transparent"></div>
+      <div class="boss-3d-loading" hidden>
+        <span class="boss-3d-spinner" aria-hidden="true"></span>
+        <span>Loading 3D Model…</span>
+      </div>
+      <header class="boss-3d-topbar">
+        <div class="boss-3d-title-pill">
+          <p class="boss-3d-kicker"></p>
+          <h2 id="boss-3d-overlay-title" class="boss-3d-title">3D Boss Viewer</h2>
+        </div>
+        <div class="boss-3d-top-actions">
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="prev" aria-label="Previous 3D boss" hidden>‹</button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="next" aria-label="Next 3D boss" hidden>›</button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="backdrop" aria-pressed="true" title="Toggle transparent floating overlay vs studio backdrop">Backdrop: Off</button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="splash" title="Replay Borderlands boss splash">⚡ Splash</button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="snapshot" title="Download transparent PNG snapshot">📷 PNG</button>
+          <button type="button" class="boss-3d-icon-btn boss-3d-close" data-3d-action="close" aria-label="Close 3D boss viewer" autofocus>×</button>
+        </div>
+      </header>
+      <div class="boss-splash-banner" aria-hidden="true">
+        <div class="boss-splash-plate">
+          <p class="boss-splash-tag"></p>
+          <p class="boss-splash-name"></p>
+          <p class="boss-splash-sub"></p>
+        </div>
+      </div>
+      <div class="boss-3d-dock-wrap">
+        <div class="boss-3d-dock" role="toolbar" aria-label="3D model controls">
+          <div class="boss-3d-dock-row">
+            <div class="boss-3d-dock-group">
+              <select class="boss-3d-select" aria-label="Animation clip"></select>
+              <button type="button" class="boss-3d-btn" data-3d-action="toggle-pause" aria-pressed="false">⏸ Freeze Pose</button>
+              <button type="button" class="boss-3d-btn" data-3d-action="speed" title="Playback speed">1×</button>
+            </div>
+            <div class="boss-3d-scrubber-group">
+              <input type="range" class="boss-3d-scrubber" min="0" max="1" step="0.01" value="0" aria-label="Scrub animation pose">
+              <span class="boss-3d-time">0.00s</span>
+            </div>
+          </div>
+          <div class="boss-3d-dock-row">
+            <div class="boss-3d-dock-group" role="group" aria-label="Visual style">
+              <button type="button" class="boss-3d-btn" data-3d-style="comic" aria-pressed="true">Comic Outline</button>
+              <button type="button" class="boss-3d-btn" data-3d-style="classic" aria-pressed="false">Classic</button>
+              <button type="button" class="boss-3d-btn" data-3d-style="wireframe" aria-pressed="false">Wireframe</button>
+            </div>
+            <div class="boss-3d-swatches" role="group" aria-label="Lighting preset">
+              <button type="button" class="boss-3d-swatch" data-light="gold" aria-label="Azeroth Gold lighting" aria-pressed="true"></button>
+              <button type="button" class="boss-3d-swatch" data-light="frost" aria-label="Icecrown Frost lighting" aria-pressed="false"></button>
+              <button type="button" class="boss-3d-swatch" data-light="fel" aria-label="Fel Emerald lighting" aria-pressed="false"></button>
+              <button type="button" class="boss-3d-swatch" data-light="ember" aria-label="Firelands Ember lighting" aria-pressed="false"></button>
+              <button type="button" class="boss-3d-swatch" data-light="void" aria-label="Void Amethyst lighting" aria-pressed="false"></button>
+            </div>
+            <div class="boss-3d-dock-group">
+              <button type="button" class="boss-3d-btn" data-3d-action="turntable" aria-pressed="false">↻ Spin</button>
+              <button type="button" class="boss-3d-btn" data-3d-action="reset">⌖ Reset</button>
+            </div>
+            <span class="boss-3d-hint">Drag to orbit · Scroll to zoom · Space to freeze</span>
+          </div>
+        </div>
       </div>
     </div>
   </dialog>

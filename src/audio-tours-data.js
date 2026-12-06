@@ -3619,3 +3619,10 @@ export const audioTourById = new Map(audioTours.map(tour => [tour.id, tour]));
 export function voiceForTour(tour) {
   return audioTourVoices[tour?.voiceKey] || audioTourVoice;
 }
+
+export function audioTourCategoryLabel(category) {
+  if (category === 'raid-chronicle') return 'Raid Lore Tour';
+  if (category === 'expansion-story') return 'Expansion Story';
+  if (category === 'character-saga') return 'Character Saga';
+  return 'World Chronicle';
+}

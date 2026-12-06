@@ -1556,7 +1556,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         if (cached) {
           atlas.mosaics.set(region.id, { layer: registerLayer(cached.layer, regionChart(region)), tiles: cached.tiles });
         } else if (tiles.length) {
-          const layer = zoneMosaic(region, targets, tiles, base.regions.get(region.id).image, true, base.catalog.id);
+          const layer = zoneMosaic(region, targets, tiles, base.regions.get(region.id).image, true, base.catalog.id, true);
           const mosaic = { layer, tiles: tiles.map(({ place }) => ({ place })) };
           atlas.mosaics.set(region.id, mosaic);
           for (const { place } of tiles) images.delete(place.image);

@@ -1,4 +1,4 @@
-import { audioTourCategories, audioTours, voiceForTour } from './audio-tours-data.js';
+import { audioTourCategories, audioTourCategoryLabel, audioTours, voiceForTour } from './audio-tours-data.js';
 import { audioTourTimings } from './audio-tours-timings.js';
 import { recommendedBooksForTour, resolveCompanionBook, resolveStageCue } from './audio-tour-stage.js';
 import { escape } from './cartography.js';
@@ -637,27 +637,30 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
 
   function updateMusicButton() {
     if (!musicBtn) return;
+    const locale = getLocale();
     const hasTheme = Boolean(activeTour?.theme);
     musicBtn.hidden = !hasTheme;
     musicBtn.setAttribute('aria-pressed', String(musicEnabled));
-    setTooltip(musicBtn, musicEnabled ? 'Theme music: On' : 'Theme music: Off', 'M');
+    setTooltip(musicBtn, tr(musicEnabled ? 'Theme music: On' : 'Theme music: Off', locale), 'M');
   }
 
   function updateAutoButtons() {
+    const locale = getLocale();
     if (autoBtn) {
       autoBtn.setAttribute('aria-pressed', String(autoAdvance));
-      setTooltip(autoBtn, autoAdvance ? 'Auto-advance chapters: On' : 'Auto-advance chapters: Off');
+      setTooltip(autoBtn, tr(autoAdvance ? 'Auto-advance chapters: On' : 'Auto-advance chapters: Off', locale));
     }
     if (autoNextBtn) {
       autoNextBtn.setAttribute('aria-pressed', String(autoNextTour));
-      setTooltip(autoNextBtn, autoNextTour ? 'Auto-play next tour: On' : 'Auto-play next tour: Off');
+      setTooltip(autoNextBtn, tr(autoNextTour ? 'Auto-play next tour: On' : 'Auto-play next tour: Off', locale));
     }
     if (backBtn) {
-      const locale = getLocale();
       setTooltip(backBtn, tr(launchedFromDeepLink ? 'Back to Audio Tours page' : 'Switch audio tour', locale));
     }
     if (speedBtn) {
-      setTooltip(speedBtn, `Narration speed: ${SPEED_OPTIONS[speedIndex]}× (click to cycle)`);
+      const rate = `${SPEED_OPTIONS[speedIndex]}×`;
+      const template = tr('Narration speed: {rate} (click to cycle)', locale);
+      setTooltip(speedBtn, template.replace('{rate}', rate));
     }
   }
 
@@ -765,8 +768,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       const savedIdx = Number.isInteger(resumeMap[tour.id]) ? resumeMap[tour.id] : 0;
       const isSaga = tour.category === 'character-saga';
       const isExpansion = tour.category === 'expansion-story';
-      const usesChapters = isSaga || isExpansion;
-      const categoryBadge = isExpansion ? 'Expansion Story' : isSaga ? 'Character Saga' : 'World Chronicle';
+      const isRaid = tour.category === 'raid-chronicle';
+      const usesChapters = isSaga || isExpansion || isRaid;
+      const categoryBadge = audioTourCategoryLabel(tour.category);
       const startVerb = isExpansion ? 'Start story' : isSaga ? 'Start saga' : 'Start tour';
       const ctaLabel = prog.complete
         ? tr('Replay tour', locale)
@@ -1314,7 +1318,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     playNarrationNow();
   }
 
-  function startTour(tourId, stopId = null, { autoplay = true, fromDeepLink = false } = {}) {
+  function startTour(tourId, stopId = null, { autoplay = true, fromDeepLink = false, fromBeginning = false } = {}) {
     const tour = audioTours.find(item => item.id === tourId);
     if (!tour) return false;
     const switchingTour = activeTour?.id !== tour.id;
@@ -1333,7 +1337,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     if (stopId) {
       const found = tour.stops.findIndex(s => s.id === stopId);
       if (found >= 0) targetIndex = found;
-    } else if (!fromDeepLink && Number.isInteger(resumeMap[tour.id]) && resumeMap[tour.id] < tour.stops.length) {
+    } else if (!fromDeepLink && !fromBeginning && Number.isInteger(resumeMap[tour.id]) && resumeMap[tour.id] < tour.stops.length) {
       const prog = tourProgress(tour);
       targetIndex = prog.complete ? 0 : resumeMap[tour.id];
     }
