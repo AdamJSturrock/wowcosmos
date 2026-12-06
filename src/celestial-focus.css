@@ -35,20 +35,188 @@
 .celestial-focus .celestial-visual:not([hidden]) {
   width: 100%;
   height: 100%;
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
   box-sizing: border-box;
-  container-type: size;
+  container: celestial-visual / size;
+}
+.celestial-focus .celestial-stage-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.celestial-focus .celestial-planet-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 .celestial-focus .celestial-surface {
   flex: none;
   width: min(86cqw, calc(86cqh - 48px), 580px);
   margin: 0;
+}
+.celestial-focus .celestial-surface > :is(canvas, .celestial-portrait) {
+  display: block;
+}
+.celestial-focus .celestial-titan-model[hidden] {
+  display: none;
+}
+.celestial-focus .celestial-visual[data-has-titan-model="true"]:not([hidden]) {
+  padding: 54px clamp(16px, 3cqw, 40px) 128px;
+}
+.celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(14px, 2.4cqw, 36px);
+  inline-size: min(880px, 100%);
+  max-block-size: 100%;
+}
+.celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-surface {
+  width: min(42cqw, calc(84cqh - 140px), 420px);
+}
+.celestial-focus .celestial-titan-model {
+  margin: 0;
+  inline-size: 100%;
+  max-inline-size: min(44cqw, 440px);
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.celestial-focus .celestial-titan-stage {
+  position: relative;
+  inline-size: min(42cqw, calc(84cqh - 140px), 420px);
+  aspect-ratio: 1 / 1.04;
+  max-block-size: calc(82cqh - 128px);
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.celestial-focus .celestial-titan-aura {
+  position: absolute;
+  inset: 8% 10% 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 62%,
+    color-mix(in srgb, var(--titan-accent, #efc98e) 26%, transparent) 0%,
+    color-mix(in srgb, var(--titan-accent, #efc98e) 9%, transparent) 44%,
+    transparent 74%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+}
+.celestial-focus .celestial-titan-host {
+  position: relative;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.celestial-focus .celestial-titan-host canvas {
+  display: block;
+}
+.celestial-focus .celestial-titan-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  text-shadow: 0 1px 6px #04070e;
+}
+.celestial-focus .celestial-titan-label {
+  color: var(--titan-accent, var(--gold, #efc98e));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.celestial-focus .celestial-titan-hint {
+  color: #b7c2d0;
+  font-size: 11.5px;
+}
+.celestial-focus .celestial-titan-inspect {
+  margin-block-start: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--titan-accent, #efc98e) 50%, var(--chrome-edge, #463a62));
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(28, 22, 44, 0.86), rgba(14, 11, 24, 0.92));
+  color: #f8f1ff;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.celestial-focus .celestial-titan-inspect[hidden] {
+  display: none;
+}
+.celestial-focus .celestial-titan-inspect:is(:hover, :focus-visible) {
+  border-color: var(--titan-accent, #efc98e);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--titan-accent, #efc98e) 24%, #1e1730), rgba(18, 13, 30, 0.96));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 18px color-mix(in srgb, var(--titan-accent, #efc98e) 26%, transparent);
+}
+.celestial-focus .celestial-titan-inspect:focus-visible {
+  outline: 2px solid var(--titan-accent, #efc98e);
+  outline-offset: 3px;
+}
+@container celestial-visual (inline-size < 740px) {
+  .celestial-focus .celestial-visual[data-has-titan-model="true"]:not([hidden]) {
+    padding: 54px 12px 136px;
+  }
+  .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-stage-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-surface,
+  .celestial-focus .celestial-titan-stage {
+    inline-size: min(44cqw, calc(58cqh - 90px), 240px);
+    width: min(44cqw, calc(58cqh - 90px), 240px);
+  }
+  .celestial-focus .celestial-titan-hint {
+    display: none;
+  }
+}
+@container celestial-visual (inline-size < 460px) {
+  .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-surface,
+  .celestial-focus .celestial-titan-stage {
+    inline-size: min(56cqw, calc(34cqh - 32px), 190px);
+    width: min(56cqw, calc(34cqh - 32px), 190px);
+  }
+}
+@media (pointer: coarse) {
+  .celestial-focus .celestial-titan-inspect {
+    min-block-size: 44px;
+    padding-inline: 16px;
+  }
 }
 .celestial-focus .celestial-art-credit,
 .celestial-focus .celestial-controls {

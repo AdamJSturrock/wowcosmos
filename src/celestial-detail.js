@@ -23,7 +23,12 @@ const celestialUi = {
     'Select the Pale Lady': 'Sélectionner la Dame pâle',
     'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'La Dame pâle a survécu au cataclysme de Draenor. Le corps bleu dans le ciel de l’Outreterre pourrait être cette lune.',
     'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'La Dame pâle est connue dans l’histoire de l’Outreterre. L’identité du corps bleu dans le ciel n’est pas confirmée.',
+    'In-game Titan model': 'Modèle du Titan en jeu',
+    'Drag to rotate · Scroll to zoom': 'Glisser pour faire pivoter · Molette pour zoomer',
+    'Loading 3D Model…': 'Chargement du modèle 3D…',
+    '3D Stage': 'Scène 3D',
     globe: name => `Globe interactif de ${name}`,
+    titanModel: name => `Modèle 3D interactif en jeu de ${name}`,
   },
   es: {
     'Celestial object details': 'Detalles del objeto celestial',
@@ -43,7 +48,12 @@ const celestialUi = {
     'Select the Pale Lady': 'Seleccionar la Dama Pálida',
     'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'La Dama Pálida sobrevivió al cataclismo de Draenor. El cuerpo azul del cielo de Terrallende podría ser esa luna.',
     'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'La Dama Pálida aparece en la historia de Terrallende. La identidad del cuerpo azul no está confirmada.',
+    'In-game Titan model': 'Modelo del Titán en el juego',
+    'Drag to rotate · Scroll to zoom': 'Arrastra para rotar · Rueda para zoom',
+    'Loading 3D Model…': 'Cargando modelo 3D…',
+    '3D Stage': 'Escena 3D',
     globe: name => `Globo interactivo de ${name}`,
+    titanModel: name => `Modelo 3D interactivo en el juego de ${name}`,
   },
   de: {
     'Celestial object details': 'Details zum Himmelsobjekt',
@@ -63,7 +73,12 @@ const celestialUi = {
     'Select the Pale Lady': 'Die Bleiche Dame wählen',
     'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'Die Bleiche Dame überdauerte die Zerstörung Draenors. Der blaue Körper am Himmel der Scherbenwelt könnte dieser Mond sein.',
     'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'Die Bleiche Dame ist aus der Geschichte der Scherbenwelt bekannt. Die Identität des blauen Körpers ist unbestätigt.',
+    'In-game Titan model': 'Titanen-Modell im Spiel',
+    'Drag to rotate · Scroll to zoom': 'Ziehen zum Drehen · Scrollen zum Zoomen',
+    'Loading 3D Model…': '3D-Modell wird geladen…',
+    '3D Stage': '3D-Bühne',
     globe: name => `Interaktiver Globus von ${name}`,
+    titanModel: name => `Interaktives 3D-Spielmodell von ${name}`,
   },
   it: {
     'Celestial object details': 'Dettagli dell’oggetto celeste',
@@ -83,7 +98,12 @@ const celestialUi = {
     'Select the Pale Lady': 'Seleziona la Dama Pallida',
     'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.': 'La Dama Pallida è sopravvissuta alla distruzione di Draenor. Il corpo blu nel cielo delle Terre Esterne potrebbe essere quella luna.',
     'The Pale Lady is known from Outland’s lore. The blue skybox body’s identity is unconfirmed.': 'La Dama Pallida è nota nella storia delle Terre Esterne. L’identità del corpo blu non è confermata.',
+    'In-game Titan model': 'Modello del Titano in gioco',
+    'Drag to rotate · Scroll to zoom': 'Trascina per ruotare · Scorri per ingrandire',
+    'Loading 3D Model…': 'Caricamento modello 3D…',
+    '3D Stage': 'Scena 3D',
     globe: name => `Globo interattivo di ${name}`,
+    titanModel: name => `Modello 3D interattivo in gioco di ${name}`,
   },
 };
 
@@ -150,13 +170,35 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     </div>`;
   panel.innerHTML = `<button type="button" class="celestial-close" aria-label="${label(focus ? 'Back to Worlds' : 'Close details')}">${focus ? label('← Back to Worlds') : '×'}</button>
     <div class="celestial-visual" hidden>
-      <div class="celestial-surface">
-        <canvas width="540" height="540" tabindex="0"></canvas>
-        <canvas class="celestial-orbits" aria-hidden="true"></canvas>
-        <img class="celestial-portrait" alt="" hidden>
+      <div class="celestial-stage-grid">
+        <div class="celestial-planet-column">
+          <div class="celestial-surface">
+            <canvas width="540" height="540" tabindex="0"></canvas>
+            <canvas class="celestial-orbits" aria-hidden="true"></canvas>
+            <img class="celestial-portrait" alt="" hidden>
+          </div>
+          <small class="celestial-art-credit" hidden></small>
+          <small class="celestial-controls" hidden>${label('Drag to rotate · Scroll or pinch to zoom')}</small>
+        </div>
+        <figure class="celestial-titan-model" hidden>
+          <div class="celestial-titan-stage">
+            <div class="celestial-titan-aura" aria-hidden="true"></div>
+            <div class="celestial-titan-host"></div>
+            <div class="boss-3d-loading celestial-titan-loading" hidden>
+              <span class="boss-3d-spinner" aria-hidden="true"></span>
+              <span>${label('Loading 3D Model…')}</span>
+            </div>
+          </div>
+          <figcaption class="celestial-titan-caption">
+            <span class="celestial-titan-label">${label('In-game Titan model')}</span>
+            <span class="celestial-titan-hint">${label('Drag to rotate · Scroll to zoom')}</span>
+            <button type="button" class="celestial-titan-inspect" hidden>
+              <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
+              <span>${label('3D Stage')}</span>
+            </button>
+          </figcaption>
+        </figure>
       </div>
-      <small class="celestial-art-credit" hidden></small>
-      <small class="celestial-controls" hidden>${label('Drag to rotate · Scroll or pinch to zoom')}</small>
     </div>
     ${loreSection}`;
   owner.append(panel);
@@ -175,6 +217,12 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const surface = panel.querySelector('.celestial-surface');
   const [canvas, orbitCanvas, portrait] = surface.children;
   const controls = panel.querySelector('.celestial-controls');
+  const titanFigure = panel.querySelector('.celestial-titan-model');
+  const titanHost = panel.querySelector('.celestial-titan-host');
+  const titanLoading = panel.querySelector('.celestial-titan-loading');
+  const titanLabelEl = panel.querySelector('.celestial-titan-label');
+  const titanHintEl = panel.querySelector('.celestial-titan-hint');
+  const titanInspectBtn = panel.querySelector('.celestial-titan-inspect');
   const note = panel.querySelector('.celestial-note');
   const relation = panel.querySelector('.celestial-relationship');
   const compare = relation.querySelector('button');
@@ -194,7 +242,151 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   let animation;
   let fade;
   let titleChartButton;
+  let titanUiPromise = null;
+  let titanStage = null;
+  let titanLoadToken = 0;
+  let titanOverlayController = null;
+  let titanStagePausedByModal = false;
   const flight = { duration: 430, easing: 'cubic-bezier(.2,.72,.2,1)' };
+
+  function loadTitan3DUI() {
+    if (!titanUiPromise) titanUiPromise = import('./boss-viewer-3d-ui.js');
+    return titanUiPromise;
+  }
+
+  function updateTitanCanvasAria(details, locale = getLocale()) {
+    const titanCanvas = titanHost?.querySelector?.('canvas');
+    if (!titanCanvas || !details) return;
+    const name = label(details.name, locale);
+    const baseLabel = locale !== 'en' && celestialUi[locale]?.titanModel
+      ? celestialUi[locale].titanModel(name)
+      : `Interactive 3D in-game model of ${name}`;
+    titanCanvas.setAttribute('aria-label', isMurlocMode() ? murlocize(baseLabel) : baseLabel);
+  }
+
+  function disposeTitanModel() {
+    ++titanLoadToken;
+    panel.removeAttribute('data-has-titan-model');
+    visual.removeAttribute('data-has-titan-model');
+    if (titanFigure) titanFigure.hidden = true;
+    if (titanLoading) titanLoading.hidden = true;
+    if (titanInspectBtn) titanInspectBtn.hidden = true;
+    if (titanStage) {
+      titanStage.dispose();
+      titanStage = null;
+    }
+    if (titanHost) titanHost.innerHTML = '';
+  }
+
+  async function mountTitanModel(details) {
+    if (!focus || !details?.model3d?.slug || !titanFigure || !titanHost) {
+      disposeTitanModel();
+      return;
+    }
+    const token = ++titanLoadToken;
+    const spec = details.model3d;
+    panel.setAttribute('data-has-titan-model', 'true');
+    visual.setAttribute('data-has-titan-model', 'true');
+    titanFigure.style.setProperty('--titan-accent', spec.accent || '#efc98e');
+    titanFigure.hidden = false;
+    titanLoading.hidden = false;
+    titanInspectBtn.hidden = true;
+
+    try {
+      const ui = await loadTitan3DUI();
+      if (token !== titanLoadToken) return;
+      const modelEntry = await ui.getShowcase3DEntry(spec.slug);
+      if (!modelEntry || token !== titanLoadToken) {
+        if (token === titanLoadToken) disposeTitanModel();
+        return;
+      }
+      const lighting = spec.lighting || modelEntry.lighting || 'gold';
+      if (titanStage) {
+        titanStage.setSuspended(false);
+        titanStage.setPaused(false);
+        titanStage.applyLighting(lighting);
+        await titanStage.loadModel(modelEntry, { triggerSplash: false, lighting, keepPreviousWhileLoading: false });
+      } else {
+        titanStage = await ui.mountInlineBoss3D(titanHost, modelEntry, {
+          transparent: true,
+          pedestal: false,
+          turntable: true,
+          lighting,
+        });
+      }
+      if (token !== titanLoadToken) {
+        if (!selected?.model3d) {
+          titanStage?.dispose();
+          titanStage = null;
+        }
+        return;
+      }
+      titanStage.playClip('Stand', { fade: 0.2 });
+      updateTitanCanvasAria(details);
+      titanLoading.hidden = true;
+      titanInspectBtn.hidden = false;
+      if (titanStagePausedByModal) {
+        titanStage.setPaused(true);
+        titanStage.setSuspended(true);
+      } else {
+        requestAnimationFrame(() => titanStage?.resize?.());
+      }
+    } catch {
+      if (token === titanLoadToken) disposeTitanModel();
+    }
+  }
+
+  async function launchTitan3DOverlay() {
+    const details = selected;
+    if (!details?.model3d?.slug || typeof document === 'undefined') return;
+    const overlayEl = document.querySelector('#boss-3d-overlay');
+    if (!overlayEl) return;
+    try {
+      const ui = await loadTitan3DUI();
+      if (!titanOverlayController) {
+        titanOverlayController = ui.createBoss3DOverlayController(overlayEl);
+      }
+      titanStage?.setPaused(true);
+      titanStage?.setSuspended(true);
+      overlayEl.addEventListener('close', () => {
+        if (selected?.model3d && titanStage && !titanStagePausedByModal) {
+          titanStage.setSuspended(false);
+          titanStage.setPaused(false);
+          titanStage.resize?.();
+        }
+      }, { once: true });
+      const locale = getLocale();
+      await titanOverlayController.openShowcase(details.model3d.slug, {
+        title: label(details.model3d.title || details.name, locale),
+        subtitle: label(details.category || '', locale),
+        kicker: label(details.trait || details.context || 'Pantheon', locale),
+        lighting: details.model3d.lighting || 'gold',
+        initialBackdrop: details.model3d.backdrop || 'argus',
+        triggerSplash: true,
+      });
+    } catch {
+      if (selected?.model3d && titanStage && !titanStagePausedByModal) {
+        titanStage.setSuspended(false);
+        titanStage.setPaused(false);
+      }
+    }
+  }
+
+  if (focus && typeof window !== 'undefined') {
+    window.addEventListener('wowcosmos:modal-3d-active', event => {
+      const active = Boolean(event?.detail?.active);
+      titanStagePausedByModal = active;
+      if (!titanStage) return;
+      if (active) {
+        titanStage.setPaused(true);
+        titanStage.setSuspended(true);
+      } else if (selected?.model3d) {
+        titanStage.setSuspended(false);
+        titanStage.setPaused(false);
+        titanStage.resize?.();
+      }
+    });
+  }
 
   function setLoreOpen(open, restoreToggleFocus = false) {
     if (!focus) return;
@@ -213,6 +405,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     animation?.cancel();
     fade?.cancel();
     previous.stop?.();
+    disposeTitanModel();
     gallery?.close();
     resetVideoFacades(videos);
     if (focus) setLoreOpen(false);
@@ -307,6 +500,12 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       titleSummary.textContent = descriptionText;
       loreToggle.querySelector('span').textContent = label('Lore', locale);
       loreClose.setAttribute('aria-label', label('Close lore', locale));
+      if (titanLabelEl) titanLabelEl.textContent = label('In-game Titan model', locale);
+      if (titanHintEl) titanHintEl.textContent = label('Drag to rotate · Scroll to zoom', locale);
+      const titanLoadText = titanLoading?.querySelector('span:last-child');
+      if (titanLoadText) titanLoadText.textContent = label('Loading 3D Model…', locale);
+      const titanInspectText = titanInspectBtn?.querySelector('span');
+      if (titanInspectText) titanInspectText.textContent = label('3D Stage', locale);
       lore.scrollTop = 0;
       setLoreOpen(false);
     } else {
@@ -374,11 +573,21 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       }
       details.render(canvas, orbitCanvas);
     }
+    if (focus && details.model3d) {
+      mountTitanModel(details);
+    } else {
+      disposeTitanModel();
+    }
     if (hasVisual && origin?.width) {
       animation = surface.animate([
         { transform: anchorTransform(origin) }, { transform: 'none' },
       ], flight);
-      animation.finished.then(() => { if (selected === details) details.refresh?.(); }).catch(() => {});
+      animation.finished.then(() => {
+        if (selected === details) {
+          details.refresh?.();
+          titanStage?.resize?.();
+        }
+      }).catch(() => {});
     }
     if (focus && !motion.matches) fade = panel.animate([{ opacity: 0 }, { opacity: 1 }], flight);
     onChange(details.id);
@@ -424,6 +633,7 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   }
 
   closeButton.addEventListener('click', () => close(true));
+  titanInspectBtn?.addEventListener('click', () => launchTitan3DOverlay());
   if (focus) {
     const loreDock = panel.querySelector('.celestial-lore-dock');
     loreToggle.addEventListener('click', () => setLoreOpen(lore.hidden));
@@ -464,10 +674,17 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
       closeButton.setAttribute('aria-label', label('Back to Worlds', locale));
       loreToggle.querySelector('span').textContent = label('Lore', locale);
       loreClose.setAttribute('aria-label', label('Close lore', locale));
+      if (titanLabelEl) titanLabelEl.textContent = label('In-game Titan model', locale);
+      if (titanHintEl) titanHintEl.textContent = label('Drag to rotate · Scroll to zoom', locale);
+      const titanLoadText = titanLoading?.querySelector('span:last-child');
+      if (titanLoadText) titanLoadText.textContent = label('Loading 3D Model…', locale);
+      const titanInspectText = titanInspectBtn?.querySelector('span');
+      if (titanInspectText) titanInspectText.textContent = label('3D Stage', locale);
     } else {
       closeButton.setAttribute('aria-label', label('Close details', locale));
     }
     if (!selected || panel.hidden) return;
+    if (selected.model3d) updateTitanCanvasAria(selected, locale);
     const name = label(selected.name, locale);
     const categoryText = label(selected.category, locale);
     const descriptionText = label(selected.description, locale);

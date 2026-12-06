@@ -578,6 +578,15 @@ const SHOWCASE_PLINTH_MAP = {
 
   'malfurion': 'ardenweald-dream',
   'tyrande': 'ardenweald-dream',
+
+  // Titan Pantheon & Sargeras
+  'amanthul': 'celestial-starfield',
+  'eonar': 'ardenweald-dream',
+  'norgannon': 'celestial-starfield',
+  'khazgoroth': 'molten-crucible',
+  'golganneth': 'celestial-starfield',
+  'aggramar': 'celestial-starfield',
+  'sargeras': 'legion-fel',
 };
 
 // Tier 1B: Iconic Boss ID Overrides (when a boss's signature aesthetic differs from its dungeon/raid default)

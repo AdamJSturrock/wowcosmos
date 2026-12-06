@@ -781,14 +781,19 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
 
 export async function mountInlineBoss3D(host, entry, options = {}) {
   const mod = await loadViewerModule();
-  const lighting = (entry?.lighting && mod.LIGHTING_PRESETS[entry.lighting])
-    ? entry.lighting
-    : mod.defaultLightingForExpansion(options.expansion, options.kind);
+  const lighting = (options.lighting && mod.LIGHTING_PRESETS[options.lighting])
+    ? options.lighting
+    : (entry?.lighting && mod.LIGHTING_PRESETS[entry.lighting])
+      ? entry.lighting
+      : mod.defaultLightingForExpansion(options.expansion, options.kind);
   const stage = await mod.createBoss3DStage(host, {
-    transparent: false,
-    styleMode: 'classic',
+    transparent: Boolean(options.transparent),
+    styleMode: options.styleMode || 'classic',
     lighting,
-    turntable: true,
+    turntable: options.turntable !== false,
+    pedestal: options.pedestal,
+    plinthMode: options.plinthMode,
+    plinthTheme: options.plinthTheme,
     onStateChange: options.onStateChange,
   });
   await stage.loadModel(entry, { triggerSplash: false, lighting });

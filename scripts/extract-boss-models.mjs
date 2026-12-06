@@ -723,6 +723,15 @@ export const SHOWCASE_SPECS = [
   { slug: 'the-primus', aliases: ['primus'], name: 'The Primus', category: 'hero', m2FileDataId: 3762412, cdiId: 99095, textureVariations: [3762414, 0, 0, 0], lighting: 'fel', backdrop: 'maw' },
   { slug: 'the-archon', aliases: ['archon', 'kyrestia'], name: 'Kyrestia the Firstborne (The Archon)', category: 'hero', m2FileDataId: 3431647, cdiId: 95666, textureVariations: [3432702, 3432698, 3432708, 0], lighting: 'gold', backdrop: 'sepulcher' },
 
+  // Titan Pantheon & Sargeras (Seat of the Pantheon in-game models)
+  { slug: 'amanthul', aliases: ['aman-thul'], name: "Aman'Thul, Highfather of the Pantheon", category: 'hero', m2FileDataId: 1676551, cdiId: 78493, textureVariations: [1677650, 0, 0, 0], lighting: 'gold', backdrop: 'argus' },
+  { slug: 'eonar', aliases: ['eonar-the-lifebinder', 'eonar-the-life-binder'], name: 'Eonar, the Life-Binder', category: 'hero', m2FileDataId: 1677664, cdiId: 78492, textureVariations: [1677719, 0, 0, 0], lighting: 'gold', backdrop: 'emerald-dream' },
+  { slug: 'norgannon', aliases: ['norgannon-dreamweaver'], name: 'Norgannon, the Dreamweaver', category: 'hero', m2FileDataId: 1676110, cdiId: 78489, textureVariations: [1676219, 0, 0, 0], lighting: 'void', backdrop: 'argus' },
+  { slug: 'khazgoroth', aliases: ['khaz-goroth'], name: "Khaz'goroth, Shaper of Worlds", category: 'hero', m2FileDataId: 1677833, cdiId: 78490, textureVariations: [1677917, 0, 0, 0], lighting: 'ember', backdrop: 'ulduar' },
+  { slug: 'golganneth', aliases: ['golganneth-the-thunderer'], name: 'Golganneth, the Thunderer', category: 'hero', m2FileDataId: 1677834, cdiId: 78491, textureVariations: [1677949, 0, 0, 0], lighting: 'frost', backdrop: 'argus' },
+  { slug: 'aggramar', aliases: ['aggramar-pantheon', 'aggramar-the-avenger'], name: 'Aggramar, the Avenger', category: 'hero', m2FileDataId: 1676323, cdiId: 78488, textureVariations: [1677634, 1677636, 0, 0], lighting: 'ember', backdrop: 'argus' },
+  { slug: 'sargeras', aliases: ['sargeras-the-destroyer', 'dark-titan'], name: 'Sargeras, the Dark Titan', category: 'hero', m2FileDataId: 1677811, cdiId: 78494, textureVariations: [1677936, 0, 0, 0], lighting: 'ember', backdrop: 'twisting-nether' },
+
   // -------------------------------------------------------------------------
   // Expanded Phase 4 Catalog: Legendary Mounts (category: 'mount')
   // -------------------------------------------------------------------------

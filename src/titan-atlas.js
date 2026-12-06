@@ -32,7 +32,7 @@ export function addTitanAtlas(element, detail, inspector, onCompare, canCompare,
     cancelAnimationFrame(orbitFrame);
   };
   const distantIds = new Set(titanDistantEntries.map(({ id }) => id));
-  const bodies = [...titanEntries, ...titanDistantEntries].map(({ id, name, trait, category, description, note, sources, moons }) => {
+  const bodies = [...titanEntries, ...titanDistantEntries].map(({ id, name, trait, category, context, description, note, sources, moons, model3d }) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.titan = id;
@@ -74,10 +74,11 @@ export function addTitanAtlas(element, detail, inspector, onCompare, canCompare,
     const choose = (trigger = button, updateUrl = true) => {
       const onBack = onHistory?.('world', id, updateUrl);
       detail.show({
-        id, name, description, sources, stop, onBack, rotatable: true, orbits: orbits.length, refresh: inspector.refresh,
+        id, name, trait, context, description, sources, stop, onBack, rotatable: true, orbits: orbits.length, refresh: inspector.refresh,
         illustratedSurface: true,
         note,
         category,
+        model3d,
         comparison: id === 'pale-lady' ? {
           copy: 'The Pale Lady survived Draenor’s shattering. The blue body in Outland’s sky could be that moon.',
           label: 'Select Outland’s blue body',

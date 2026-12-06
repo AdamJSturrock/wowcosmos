@@ -67,6 +67,16 @@ const uiLabels = {
     'Cosmic forces': 'Forces cosmiques',
     'Ulduar Observatory': 'Observatoire d’Ulduar',
     'Azeroth’s sky': 'Ciel d’Azeroth',
+    'In-game Titan model': 'Modèle du Titan en jeu',
+    'Drag to rotate · Scroll to zoom': 'Glisser pour faire pivoter · Molette pour zoomer',
+    'Open in 3D Viewer': 'Ouvrir dans la visionneuse 3D',
+    Animation: 'Animation',
+    'Loading 3D Model…': 'Chargement du modèle 3D…',
+    'Freeze Pose': 'Figer la pose',
+    Resume: 'Reprendre',
+    'Comic Outline': 'Contour BD',
+    '3D Stage': 'Scène 3D',
+    'Static Pose': 'Pose statique',
   },
   es: {
     Capital: 'Capital',
@@ -113,6 +123,16 @@ const uiLabels = {
     'Cosmic forces': 'Fuerzas cósmicas',
     'Ulduar Observatory': 'Observatorio de Ulduar',
     'Azeroth’s sky': 'Cielo de Azeroth',
+    'In-game Titan model': 'Modelo del Titán en el juego',
+    'Drag to rotate · Scroll to zoom': 'Arrastra para rotar · Rueda para zoom',
+    'Open in 3D Viewer': 'Abrir en el visor 3D',
+    Animation: 'Animación',
+    'Loading 3D Model…': 'Cargando modelo 3D…',
+    'Freeze Pose': 'Congelar pose',
+    Resume: 'Reanudar',
+    'Comic Outline': 'Contorno cómic',
+    '3D Stage': 'Escena 3D',
+    'Static Pose': 'Pose estática',
   },
   de: {
     Capital: 'Hauptstadt',
@@ -159,6 +179,16 @@ const uiLabels = {
     'Cosmic forces': 'Kosmische Mächte',
     'Ulduar Observatory': 'Observatorium von Ulduar',
     'Azeroth’s sky': 'Himmel von Azeroth',
+    'In-game Titan model': 'Titanen-Modell im Spiel',
+    'Drag to rotate · Scroll to zoom': 'Ziehen zum Drehen · Scrollen zum Zoomen',
+    'Open in 3D Viewer': 'Im 3D-Viewer öffnen',
+    Animation: 'Animation',
+    'Loading 3D Model…': '3D-Modell wird geladen…',
+    'Freeze Pose': 'Pose einfrieren',
+    Resume: 'Fortsetzen',
+    'Comic Outline': 'Comic-Kontur',
+    '3D Stage': '3D-Bühne',
+    'Static Pose': 'Statische Pose',
   },
   it: {
     Capital: 'Capitale',
@@ -205,6 +235,16 @@ const uiLabels = {
     'Cosmic forces': 'Forze cosmiche',
     'Ulduar Observatory': 'Osservatorio di Ulduar',
     'Azeroth’s sky': 'Cielo di Azeroth',
+    'In-game Titan model': 'Modello del Titano in gioco',
+    'Drag to rotate · Scroll to zoom': 'Trascina per ruotare · Scorri per ingrandire',
+    'Open in 3D Viewer': 'Apri nel visualizzatore 3D',
+    Animation: 'Animazione',
+    'Loading 3D Model…': 'Caricamento modello 3D…',
+    'Freeze Pose': 'Blocca posa',
+    Resume: 'Riprendi',
+    'Comic Outline': 'Contorno fumetto',
+    '3D Stage': 'Scena 3D',
+    'Static Pose': 'Posa statica',
   },
 };
 
@@ -435,6 +475,14 @@ export function locationLore(entry, locale = getLocale()) {
     });
   }
 
+  const titanModel = inspector?.model3d ? {
+    ...inspector.model3d,
+    name: T(inspector.name),
+    title: T(inspector.model3d.title || inspector.name),
+    trait: T(inspector.trait || ''),
+    context: T(inspector.context || 'Pantheon'),
+  } : null;
+
   return {
     id,
     title: T(entry.title),
@@ -446,6 +494,7 @@ export function locationLore(entry, locale = getLocale()) {
     context: T(context),
     instanceMeta,
     bosses,
+    titanModel,
     facts: [
       (placeType || (kind !== 'region' && place?.subtitle)) && [L('Location'), placeType || T(place.subtitle)],
       (inspector?.encounter || place?.encounterEra) && [L('Story era'), T(inspector?.encounter || place.encounterEra)],
@@ -717,11 +766,53 @@ export function renderBossRoster(bosses, instanceMetaOrLocale, maybeLocale) {
   </section>`;
 }
 
+export function renderTitanModelShowcase(titanModel, locale = getLocale()) {
+  if (!titanModel?.slug) return '';
+  const L = (text, alt) => labelFor(text, locale, alt);
+  const viewerHref = localizePath(`/models/?model=${encodeURIComponent(titanModel.slug)}`, locale);
+  return `<section class="lore-titan-showcase" data-titan-slug="${escape(titanModel.slug)}" style="--titan-accent:${escape(titanModel.accent || '#efc98e')}" aria-label="${escape(L('In-game Titan model'))}">
+    <div class="lore-titan-stage-col">
+      <div class="lore-titan-stage-wrap">
+        <div class="lore-titan-stage-aura" aria-hidden="true"></div>
+        <div class="lore-titan-stage-host"></div>
+        <div class="boss-3d-loading lore-titan-loading" hidden>
+          <span class="boss-3d-spinner" aria-hidden="true"></span>
+          <span>${escape(L('Loading 3D Model…'))}</span>
+        </div>
+      </div>
+      <div class="boss-stage-3d-minibar lore-titan-minibar" hidden>
+        <select class="boss-3d-mini-select" data-titan-3d="clip" aria-label="${escape(L('Animation'))}"></select>
+        <button type="button" class="boss-3d-mini-btn" data-titan-3d="pause" aria-pressed="false">⏸ ${escape(L('Freeze Pose'))}</button>
+        <button type="button" class="boss-3d-mini-btn" data-titan-3d="comic" aria-pressed="false">${escape(L('Comic Outline'))}</button>
+      </div>
+    </div>
+    <div class="lore-titan-info">
+      <div class="boss-stage-eyebrow">
+        <span class="boss-stage-kicker">${escape(L('In-game Titan model'))}</span>
+        ${titanModel.trait ? `<span class="boss-stage-floor-pill">${escape(titanModel.trait)}</span>` : ''}
+      </div>
+      <h3 class="lore-titan-name">${escape(titanModel.title)}</h3>
+      <p class="lore-titan-hint">${escape(L('Drag to rotate · Scroll to zoom'))}</p>
+      <div class="lore-titan-actions">
+        <button type="button" class="boss-stage-3d-launch" data-titan-3d="overlay">
+          <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
+          <span>${escape(L('3D Stage'))}</span>
+        </button>
+        <a class="lore-titan-viewer-link" href="${escape(viewerHref)}">
+          <span>${escape(L('Open in 3D Viewer'))}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </section>`;
+}
+
 export function renderLocationLore(lore, locale = getLocale()) {
-  const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references, instanceMeta, bosses = [] } = lore;
+  const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references, instanceMeta, bosses = [], titanModel } = lore;
   const L = (text, alt) => labelFor(text, locale, alt);
   return `
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
+    ${renderTitanModelShowcase(titanModel, locale)}
     ${renderInstanceMetaStrip(instanceMeta, locale)}
     ${renderBossRoster(bosses, instanceMeta, locale)}
     ${sections.length
@@ -836,6 +927,10 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
   let inline3DPaused = false;
   let inline3DComic = false;
   let inline3DLoadToken = 0;
+  let titan3DStage = null;
+  let titan3DPaused = false;
+  let titan3DComic = false;
+  let titan3DLoadToken = 0;
   let overlay3DController = null;
   let ui3DModulePromise = null;
   let cached3DEntries = null;
@@ -1390,8 +1485,132 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     });
   }
 
+  function notifyModal3DActive(active) {
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('wowcosmos:modal-3d-active', { detail: { active: Boolean(active) } }));
+    }
+  }
+
+  function disposeTitan3D() {
+    ++titan3DLoadToken;
+    titan3DPaused = false;
+    titan3DComic = false;
+    if (titan3DStage) {
+      titan3DStage.dispose();
+      titan3DStage = null;
+    }
+    const showcase = article?.querySelector?.('.lore-titan-showcase');
+    if (showcase) {
+      const host = showcase.querySelector('.lore-titan-stage-host');
+      if (host) host.innerHTML = '';
+      const loading = showcase.querySelector('.lore-titan-loading');
+      if (loading) loading.hidden = true;
+      const minibar = showcase.querySelector('.lore-titan-minibar');
+      if (minibar) minibar.hidden = true;
+    }
+    notifyModal3DActive(false);
+  }
+
+  async function mountTitan3D(titanModel) {
+    if (!titanModel?.slug || !article) return;
+    const showcase = article.querySelector('.lore-titan-showcase');
+    if (!showcase) return;
+    const host = showcase.querySelector('.lore-titan-stage-host');
+    const loading = showcase.querySelector('.lore-titan-loading');
+    const minibar = showcase.querySelector('.lore-titan-minibar');
+    const clipSelect = minibar?.querySelector('[data-titan-3d="clip"]');
+    const pauseBtn = minibar?.querySelector('[data-titan-3d="pause"]');
+    const comicBtn = minibar?.querySelector('[data-titan-3d="comic"]');
+    if (!host) return;
+
+    disposeTitan3D();
+    const token = ++titan3DLoadToken;
+    notifyModal3DActive(true);
+    if (loading) loading.hidden = false;
+    const L = text => labelFor(text, getLocale());
+
+    try {
+      const ui = await load3DUI();
+      if (token !== titan3DLoadToken) return;
+      const modelEntry = await ui.getShowcase3DEntry(titanModel.slug);
+      if (!modelEntry || token !== titan3DLoadToken) {
+        if (token === titan3DLoadToken && loading) loading.hidden = true;
+        return;
+      }
+      titan3DStage = await ui.mountInlineBoss3D(host, modelEntry, {
+        transparent: true,
+        plinthMode: 'themed',
+        lighting: titanModel.lighting || modelEntry.lighting || 'gold',
+        turntable: true,
+        onStateChange: state => {
+          titan3DPaused = Boolean(state.paused);
+          titan3DComic = state.styleMode === 'comic';
+          if (pauseBtn) {
+            pauseBtn.setAttribute('aria-pressed', titan3DPaused ? 'true' : 'false');
+            pauseBtn.textContent = titan3DPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
+          }
+          if (comicBtn) comicBtn.setAttribute('aria-pressed', titan3DComic ? 'true' : 'false');
+          if (clipSelect && Array.isArray(state.clips)) {
+            const key = `${getLocale()}|${state.clips.map(c => c.name).join('|')}`;
+            if (clipSelect.dataset.clipsKey !== key) {
+              clipSelect.dataset.clipsKey = key;
+              clipSelect.innerHTML = state.clips.length
+                ? state.clips.map(c => `<option value="${escape(c.name)}">${escape(c.name)}</option>`).join('')
+                : `<option value="">${escape(L('Static Pose'))}</option>`;
+              clipSelect.hidden = state.clips.length <= 1;
+            }
+            if (state.activeClip) clipSelect.value = state.activeClip;
+          }
+        },
+      });
+      if (token !== titan3DLoadToken) {
+        titan3DStage?.dispose();
+        titan3DStage = null;
+        return;
+      }
+      titan3DStage.playClip('Stand', { fade: 0.2 });
+      const canvas = host.querySelector('canvas');
+      if (canvas) canvas.setAttribute('aria-label', `${titanModel.title} · ${L('In-game Titan model')}`);
+      if (minibar) minibar.hidden = false;
+      requestAnimationFrame(() => titan3DStage?.resize?.());
+    } catch {
+      if (token === titan3DLoadToken) disposeTitan3D();
+    } finally {
+      if (loading && token === titan3DLoadToken) loading.hidden = true;
+    }
+  }
+
+  async function launchTitan3DOverlay(titanModel) {
+    if (!overlay3D || !titanModel?.slug) return;
+    const ui = await load3DUI();
+    if (!overlay3DController) {
+      overlay3DController = ui.createBoss3DOverlayController(overlay3D, {
+        installEnhancements: installDialogEnhancements,
+        closeDialog: closeTopLayerDialog,
+      });
+    }
+    titan3DStage?.setPaused(true);
+    titan3DStage?.setSuspended(true);
+    overlay3D.addEventListener('close', () => {
+      if (dialog.open && titan3DStage) {
+        titan3DStage.setSuspended(false);
+        titan3DStage.setPaused(titan3DPaused);
+        titan3DStage.resize?.();
+      }
+    }, { once: true });
+    await overlay3DController.openShowcase(titanModel.slug, {
+      title: titanModel.title || lore?.title,
+      subtitle: lore?.title,
+      kicker: titanModel.trait || titanModel.context || 'Pantheon',
+      lighting: titanModel.lighting || 'gold',
+      initialBackdrop: titanModel.backdrop || 'argus',
+      triggerSplash: true,
+    });
+  }
+
   dialog.addEventListener('close', () => {
     disposeInline3D();
+    disposeTitan3D();
     skyController?.deactivate();
     if (lightbox?.open) lightbox.close();
     if (overlay3D?.open) overlay3D.close();
@@ -1404,6 +1623,11 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     const inlineClip = event.target?.closest?.('[data-inline-3d="clip"]');
     if (inlineClip && inline3DStage && inlineClip.value) {
       inline3DStage.playClip(inlineClip.value);
+      return;
+    }
+    const titanClip = event.target?.closest?.('[data-titan-3d="clip"]');
+    if (titanClip && titan3DStage && titanClip.value) {
+      titan3DStage.playClip(titanClip.value);
     }
   });
 
@@ -1421,6 +1645,14 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     const playButton = event.target.closest('.yt-play-button');
     if (playButton) {
       activateVideoFacade(playButton);
+      return;
+    }
+    const titanBtn = event.target.closest('[data-titan-3d]');
+    if (titanBtn) {
+      const cmd = titanBtn.getAttribute('data-titan-3d');
+      if (cmd === 'pause' && titan3DStage) titan3DStage.setPaused(!titan3DPaused);
+      else if (cmd === 'comic' && titan3DStage) titan3DStage.applyStyleMode(titan3DComic ? 'classic' : 'comic');
+      else if (cmd === 'overlay' && lore?.titanModel) launchTitan3DOverlay(lore.titanModel);
       return;
     }
     const inlineBtn = event.target.closest('[data-inline-3d]');
@@ -1512,7 +1744,8 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
       else delete dialog.dataset.instanceKind;
     }
     syncTabs();
-    if (dialog.dataset.route === entry.hash && (locale === 'en' && !dialog.dataset.locale || dialog.dataset.locale === locale)) return;
+    const needsTitanShowcase = Boolean(lore.titanModel && !article.querySelector('.lore-titan-showcase'));
+    if (!needsTitanShowcase && dialog.dataset.route === entry.hash && (locale === 'en' && !dialog.dataset.locale || dialog.dataset.locale === locale)) return;
     dialog.dataset.route = entry.hash;
     dialog.dataset.locale = locale;
     title.textContent = lore.title;
@@ -1528,6 +1761,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     selectTab(tab, { scrollTabIntoView: tab !== 'overview', skyEvent, cosmicTopic });
     if (!preserveScroll) dialog.scrollTop = 0;
     if (lore?.bosses?.length) hydrate3DAvailability();
+    if (lore?.titanModel) mountTitan3D(lore.titanModel);
   }
 
   function close() {
