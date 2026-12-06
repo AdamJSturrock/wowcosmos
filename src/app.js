@@ -3127,9 +3127,14 @@ for (const tab of document.querySelectorAll('[data-tab]')) {
   });
 }
 
+function patchLogoSrc(ev) {
+  return `/src/patch-logo-${String(ev.patch).replace(/\./g, '-')}.webp`;
+}
+
 function timelineEventNode(ev) {
   const tip = `${ev.title} (Patch ${ev.patch} · ${ev.year}) — Click to relive launch event`;
-  return `<li class="era-event-stop"><button type="button" class="era-event-node" data-launch-event="${ev.id}" style="--ev-accent:${ev.accent || '#edc985'}" title="${escape(tip)}" aria-label="${escape(tip)}" aria-pressed="false"><span class="era-event-diamond" aria-hidden="true"></span><span class="era-event-badge">${escape(ev.patch)}</span></button></li>`;
+  const card = `<span class="era-event-card" aria-hidden="true"><img class="era-event-logo" src="${patchLogoSrc(ev)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="if(this.dataset.f){this.remove()}else{this.dataset.f=1;this.src='/src/era-logo-${escape(ev.expansionId)}.webp'}"><strong>${escape(ev.title)}</strong><small>Patch ${escape(ev.patch)} · ${escape(ev.year)}</small><em>Click to relive</em></span>`;
+  return `<li class="era-event-stop"><button type="button" class="era-event-node" data-launch-event="${ev.id}" style="--ev-accent:${ev.accent || '#edc985'}" aria-label="${escape(tip)}" aria-pressed="false"><span class="era-event-diamond" aria-hidden="true"></span><span class="era-event-badge">${escape(ev.patch)}</span>${card}</button></li>`;
 }
 
 const launchEventByExpansion = new Map(LAUNCH_EVENTS.map(ev => [ev.expansionId, ev]));
@@ -3496,6 +3501,18 @@ function followAtlasLink(event) {
   }
   else followPath(link.dataset.atlasRoute || '');
 }
+function placeEventCard(event) {
+  const node = event.target.closest?.('.era-event-node');
+  const card = node?.querySelector('.era-event-card');
+  if (!card) return;
+  const rect = node.getBoundingClientRect();
+  const half = 95;
+  const x = Math.min(Math.max(rect.left + rect.width / 2, half + 8), window.innerWidth - half - 8);
+  card.style.setProperty('--card-x', `${x}px`);
+  card.style.setProperty('--card-bottom', `${window.innerHeight - rect.top + 6}px`);
+}
+timeline.addEventListener('pointerover', placeEventCard);
+timeline.addEventListener('focusin', placeEventCard);
 timeline.addEventListener('click', event => {
   const eventBtn = event.target.closest('[data-launch-event]');
   if (eventBtn) {

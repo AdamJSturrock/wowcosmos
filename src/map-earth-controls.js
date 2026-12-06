@@ -288,7 +288,7 @@ export function createEarthControls({
     'data-earth-control': 'compass',
     'aria-label': 'Reset north',
     'data-rotated': 'false',
-    title: 'Reset north (double-click to reset tilt, drag to orbit)',
+    title: 'Reset north (drag to rotate, double-click to reset tilt). Map: right-drag or Ctrl/Shift-drag to rotate and tilt, Q/E to rotate',
   });
   const compassSvg = icons.compass();
   compassBtn.appendChild(compassSvg);
