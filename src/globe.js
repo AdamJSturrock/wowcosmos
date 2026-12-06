@@ -16,10 +16,10 @@ import { drawPaintedOverlays } from './globe-overlays.js';
 import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
-import { azerothOrbitalCloudMix, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
+import { azerothOrbitalCloudMix, createSpherePreviewRenderer, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
-import { argusFocus, createArgusSurface, createPlanarCrust, crustWorlds, drawCrustPreview, outlandPose } from './argus-surface.js';
+import { argusFocus, createArgusSurface, createCrustPreviewRenderer, createPlanarCrust, crustWorlds, outlandPose } from './argus-surface.js';
 import { createArgusFormation } from './argus-formation.js';
 import { huntAvailable, sightingRegionAnchor } from './celestial-sightings.js';
 import { createSightingMarkers } from './celestial-sightings-markers.js';
@@ -604,8 +604,8 @@ function regionOverlay(state, region, project, width, height, coastClips, detail
 }
 
 
-function createPlanarSurface(canvas, region) {
-  if (crustWorlds.has(region.id)) return createPlanarCrust(canvas, region.id);
+function createPlanarSurface(canvas, region, options) {
+  if (crustWorlds.has(region.id)) return createPlanarCrust(canvas, region.id, options);
   const map = createFlatMap(canvas);
   return {
     texture(layers) {
@@ -624,7 +624,7 @@ function createPlanarSurface(canvas, region) {
 }
 
 export function createGlobe(element, state, onSelect, onArtFailure, onAscend, onPlacement, onPlacementSelect, sightings) {
-  const canvas = element.querySelector('canvas');
+  let canvas = element.querySelector('canvas');
   const overlay = element.querySelector('svg');
   const hoverLabel = document.createElement('span');
   hoverLabel.className = 'globe-hover-label';
@@ -632,6 +632,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   element.append(hoverLabel);
   const flatCanvases = new Map();
   const flatSurfaces = new Map();
+  const lastPlanarLayers = new Map();
+  const crustDisposeTimers = new Map();
+  let lastMainTextureArgs;
+  let lastArgusZoneArgs;
+  let spherePreviewRenderer;
+  let crustPreviewRenderer;
   let supportsDisplayTransition;
 
   function canTransitionDisplay() {
@@ -678,17 +684,123 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
   }
 
+  function scheduleContextRecoveryCheck() {
+    setTimeout(() => {
+      if (!element.hidden) {
+        lastFrame = -Infinity;
+        schedule();
+      }
+    }, 240);
+  }
+
+  function surfaceLifecycleOptions() {
+    return {
+      onContextLost: scheduleContextRecoveryCheck,
+      onContextRestored: () => {
+        lastFrame = -Infinity;
+        schedule();
+      },
+    };
+  }
+
+  function cancelCrustDispose(id) {
+    const timer = crustDisposeTimers.get(id);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      crustDisposeTimers.delete(id);
+    }
+  }
+
+  function scheduleCrustDispose(id) {
+    if (!crustWorlds.has(id) || crustDisposeTimers.has(id)) return;
+    const timer = setTimeout(() => {
+      crustDisposeTimers.delete(id);
+      const model = flatCanvases.get(id);
+      const renderer = flatSurfaces.get(id);
+      if (!model || !renderer || !model.hidden || currentRegion()?.id === id) return;
+      renderer.dispose?.();
+      model.remove();
+      flatCanvases.delete(id);
+      flatSurfaces.delete(id);
+    }, 600);
+    crustDisposeTimers.set(id, timer);
+  }
+
   function planarSurface(region) {
-    if (flatSurfaces.has(region.id)) return flatSurfaces.get(region.id);
+    cancelCrustDispose(region.id);
+    const existing = flatSurfaces.get(region.id);
+    if (existing) {
+      if (!existing.isLost?.()) return existing;
+      const lostFor = existing.lostSince?.() ? performance.now() - existing.lostSince() : Infinity;
+      if (lostFor < 180) return existing;
+      existing.dispose?.();
+      const oldModel = flatCanvases.get(region.id);
+      const freshModel = document.createElement('canvas');
+      freshModel.className = 'globe-surface globe-surface--planar';
+      freshModel.setAttribute('aria-hidden', 'true');
+      freshModel.hidden = oldModel ? oldModel.hidden : true;
+      if (oldModel?.isConnected) oldModel.replaceWith(freshModel);
+      else element.insertBefore(freshModel, overlay);
+      const freshRenderer = createPlanarSurface(freshModel, region, surfaceLifecycleOptions());
+      flatCanvases.set(region.id, freshModel);
+      flatSurfaces.set(region.id, freshRenderer);
+      const savedLayers = lastPlanarLayers.get(region.id);
+      if (savedLayers) freshRenderer.texture(savedLayers);
+      return freshRenderer;
+    }
     const model = document.createElement('canvas');
     model.className = 'globe-surface globe-surface--planar';
     model.setAttribute('aria-hidden', 'true');
     model.hidden = true;
     element.insertBefore(model, overlay);
-    const renderer = createPlanarSurface(model, region);
+    const renderer = createPlanarSurface(model, region, surfaceLifecycleOptions());
     flatCanvases.set(region.id, model);
     flatSurfaces.set(region.id, renderer);
     return renderer;
+  }
+
+  function ensureMainSurface() {
+    if (surface && !surface.isLost?.()) return surface;
+    if (surface) {
+      const lostFor = surface.lostSince?.() ? performance.now() - surface.lostSince() : Infinity;
+      if (lostFor < 180) return surface;
+      surface.dispose?.();
+      const fresh = document.createElement('canvas');
+      fresh.className = 'globe-surface';
+      fresh.setAttribute('aria-hidden', 'true');
+      fresh.hidden = canvas.hidden;
+      if (canvas.isConnected) canvas.replaceWith(fresh);
+      else element.insertBefore(fresh, overlay);
+      canvas = fresh;
+      surface = undefined;
+    }
+    surface = createSurface(canvas, surfaceLifecycleOptions());
+    if (!canvas.isConnected) {
+      canvas = element.querySelector('.globe-surface:not(.globe-surface--planar):not(.argus-crust)') || canvas;
+    }
+    if (lastMainTextureArgs) surface.texture(...lastMainTextureArgs);
+    if (cityFade?.layer) surface.city?.(cityFade.layer);
+    return surface;
+  }
+
+  function ensureArgusSurface() {
+    if (argus && !argus.isLost?.()) return argus;
+    if (argus) {
+      const lostFor = argus.lostSince?.() ? performance.now() - argus.lostSince() : Infinity;
+      if (lostFor < 180) return argus;
+      argus.dispose?.();
+      const fresh = document.createElement('canvas');
+      fresh.className = 'globe-surface argus-crust';
+      fresh.setAttribute('aria-hidden', 'true');
+      fresh.hidden = argusCanvas.hidden;
+      if (argusCanvas.isConnected) argusCanvas.replaceWith(fresh);
+      else element.insertBefore(fresh, overlay);
+      argusCanvas = fresh;
+      argus = undefined;
+    }
+    argus = createArgusSurface(argusCanvas, surfaceLifecycleOptions());
+    if (lastArgusZoneArgs) argus.zone(...lastArgusZoneArgs);
+    return argus;
   }
   let cityFade = null;
   let cityCutInstant = false;
@@ -777,7 +889,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     lastFrame = -Infinity;
     schedule();
   };
-  const argusCanvas = document.createElement('canvas');
+  let argusCanvas = document.createElement('canvas');
   argusCanvas.className = 'globe-surface argus-crust';
   argusCanvas.setAttribute('aria-hidden', 'true');
   argusCanvas.hidden = true;
@@ -1063,10 +1175,27 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     invasionPicker(!state.cinematic && !state.audioTour?.tour && (region?.invasionPoint || brokenWorld && !state.zone), region?.id);
     element.dataset.projection = plane ? 'plane' : brokenWorld ? 'fragments' : 'globe';
     element.dataset.planeWorld = plane ? region.id : '';
-    flatSurface = plane ? flatSurfaces.get(region.id) : undefined;
+    if (plane) {
+      cancelCrustDispose(region.id);
+      if (flatSurfaces.has(region.id)) {
+        flatSurface = planarSurface(region);
+      } else if (lastPlanarLayers.has(region.id)) {
+        flatSurface = planarSurface(region);
+        flatSurface.texture(lastPlanarLayers.get(region.id));
+      } else {
+        flatSurface = undefined;
+      }
+    } else {
+      flatSurface = undefined;
+    }
     for (const [id, model] of flatCanvases) {
-      if (plane && id === region.id) showPlanarCanvas(model);
-      else hidePlanarCanvas(model, Boolean(state.cinematic));
+      if (plane && id === region.id) {
+        cancelCrustDispose(id);
+        showPlanarCanvas(model);
+      } else {
+        hidePlanarCanvas(model, Boolean(state.cinematic));
+        scheduleCrustDispose(id);
+      }
     }
     canvas.hidden = plane || brokenWorld;
     argusCanvas.hidden = !brokenWorld;
@@ -1142,9 +1271,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     const nativeActive = nativeTileIds && view.scale >= nativeDetailReveal[1];
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
-    if (!plane && !brokenWorld && !surface) {
-      surface = createSurface(canvas);
-      if (cityFade?.layer) surface.city?.(cityFade.layer);
+    if (!plane && !brokenWorld) {
+      ensureMainSurface();
+    } else if (brokenWorld && argus) {
+      ensureArgusSurface();
     }
     const onAzeroth = (!region || isAzeroth(region) && !region.diagram) && !standaloneZone();
     const orbitalCloudWeight = !plane && !brokenWorld && onAzeroth && !state.layoutEditing
@@ -1690,8 +1820,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return [combinedRegionalLayers.get(first), ...rest];
   }
   async function paintArgus(request, region, place) {
-    argus ??= createArgusSurface(argusCanvas);
+    ensureArgusSurface();
     const install = (selected, detail) => {
+      ensureArgusSurface();
+      lastArgusZoneArgs = [selected, detail];
       argus.zone(selected, detail);
       argusChart.hidden = !selected || Boolean(detail?.detailAnchor);
       if (!argusChart.hidden) argusChart.src = selected.src;
@@ -1971,15 +2103,16 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const install = (base, layers, stage, count = 0, tiles = [], native) => {
       if (request !== updateId) return;
       if (display?.projection === 'plane') {
+        lastPlanarLayers.set(display.id, layers);
         planarSurface(display).texture(layers);
       }
       else {
-        surface ??= createSurface(canvas);
         const atmosphere = catalog.id !== 'retail' ? 'unexplored' : hasRetailFog(region) ? 'retail-unexplored' : region?.world;
         const details = globeDetails(base, layers);
         visibleSeaLayers = base.seaLand ? details.filter(Boolean) : [];
-        surface.texture(base.image, details, atmosphere,
-          catalog.id === 'retail' ? retailVortexTexture : undefined, base.fogBand, native);
+        lastMainTextureArgs = [base.image, details, atmosphere,
+          catalog.id === 'retail' ? retailVortexTexture : undefined, base.fogBand, native];
+        ensureMainSurface().texture(...lastMainTextureArgs);
       }
       nativeTileIds = native && new Set(native.ids);
       if (native) {
@@ -2188,7 +2321,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (crustWorlds.has(destination)) {
       let preview = outlandPreviews.get(canvas);
       if (!preview) {
-        preview = { surface: createPlanarCrust(canvas, destination) };
+        preview = {};
         outlandPreviews.set(canvas, preview);
         preview.ready = imageAt(catalog.regionById.get(destination).image).then(image => {
           preview.image = image;
@@ -2199,7 +2332,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       preview.paint = () => {
         if (!preview.image) return;
         const view = { yaw: outlandPose.yaw + yawOffset * .6, pitch: outlandPose.pitch - .12, scale: 1 };
-        drawCrustPreview(preview.surface, preview.image, 248, 248, view, light, destination);
+        crustPreviewRenderer ??= createCrustPreviewRenderer();
+        crustPreviewRenderer.drawCrust(canvas, destination, preview.image, 248, 248, view, light);
       };
       preview.paint();
       return preview;
@@ -2207,17 +2341,20 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (destination === 'argus') {
       let preview = argusPreviews.get(canvas);
       if (!preview) {
-        preview = { surface: createArgusSurface(canvas) };
+        preview = {};
         argusPreviews.set(canvas, preview);
       }
-      preview.paint = () => preview.surface.draw(248, 248, [121, 120], 113,
-        { yaw: -.22 + yawOffset * .8, pitch: .12, scale: 1 }, light);
+      preview.paint = () => {
+        crustPreviewRenderer ??= createCrustPreviewRenderer();
+        crustPreviewRenderer.drawArgus(canvas, 248, 248, [121, 120], 113,
+          { yaw: -.22 + yawOffset * .8, pitch: .12, scale: 1 }, light, () => preview.paint());
+      };
       preview.paint();
       return preview;
     }
     let preview = worldPreviews.get(canvas);
     if (!preview) {
-      preview = { card: canvas.parentElement, surface: createSurface(canvas) };
+      preview = { card: canvas.parentElement };
       worldPreviews.set(canvas, preview);
     }
     const { card } = preview;
@@ -2228,14 +2365,18 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     preview.light = light;
     preview.cloudTime = (dream || destination === 'azeroth' || destination === 'draenor') ? time % 42000 / 42000 : 0;
     const show = () => {
+      if (!preview.textureArgs) return;
       const size = 248;
       const sword = destination === 'azeroth' ? silithusSwordSite(catalog, state.expansion) : undefined;
       const fire = destination === 'azeroth' ? teldrassilFireSite(catalog, state.expansion) : undefined;
       const orbitalClouds = destination === 'azeroth' ? [1, (time % 3600000) / 1000] : null;
-      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword, false, 0, fire, fire ? (time % 3600000) / 1000 : 0, null, {
-        nowMs: performance.now(),
-        onReady: () => { if (preview.textured) show(); },
-      }, orbitalClouds);
+      spherePreviewRenderer ??= createSpherePreviewRenderer();
+      spherePreviewRenderer.drawTo(canvas, preview.textureArgs, [
+        size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword, false, 0, fire, fire ? (time % 3600000) / 1000 : 0, null, {
+          nowMs: performance.now(),
+          onReady: () => { if (preview.textured) show(); },
+        }, orbitalClouds,
+      ]);
     };
     if (preview.catalog === catalog && preview.expansion === expansion) {
       if (preview.textured) show();
@@ -2251,7 +2392,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     preview.ready = Promise.all([map, layers]).then(([base, details]) => {
       if (preview.catalog !== catalog || preview.expansion !== expansion) return;
       const atmosphere = catalog.id !== 'retail' ? 'unexplored' : hasRetailFog(region) ? 'retail-unexplored' : region?.world;
-      preview.surface.texture(base.image, details, atmosphere, undefined, base.fogBand);
+      preview.textureArgs = [base.image, details, atmosphere, undefined, base.fogBand];
       preview.textured = true;
       show();
       card.dataset.previewReady = '';

@@ -467,40 +467,94 @@ function makeTextures(gl, program) {
   });
 }
 
-function gpuRenderer(canvas, gl, mask, model) {
-  const program = programFor(gl);
+function gpuRenderer(canvas, gl, mask, model, options = {}) {
   const { vertices, vertexWidth } = fragmentMesh(model);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
   const zoneMesh = model.outland && model.zonePaths ? fragmentMesh(model, model.zonePaths) : null;
-  const zoneBuffer = zoneMesh ? gl.createBuffer() : null;
-  if (zoneBuffer) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, zoneBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, zoneMesh.vertices, gl.STATIC_DRAW);
-  }
-  const attribs = [['position', 3, 0], ['normal', 3, 3], ['material', 4, 6]].map(([name, size, offset]) => {
-    const location = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(location);
-    return [location, size, offset];
-  });
+  let program;
+  let buffer;
+  let zoneBuffer;
+  let attribs;
+  let applyArtwork;
+  let applyMask;
+  let applyDetail;
+  let applySkin;
+  let uniforms;
+  let monumentPass;
+  let savedArtwork = null;
+  let savedDetail = null;
+  let savedSkin = null;
+  let contextLost = false;
+  let lostAt = 0;
+  let disposed = false;
+
   const bindMesh = target => {
     gl.bindBuffer(gl.ARRAY_BUFFER, target);
     for (const [location, size, offset] of attribs) {
       gl.vertexAttribPointer(location, size, gl.FLOAT, false, vertexWidth * 4, offset * 4);
     }
   };
-  bindMesh(buffer);
-  const [artwork, applyMask, detail, applySkin] = makeTextures(gl, program);
-  const uniforms = Object.fromEntries(['viewport', 'orient', 'light', 'chart', 'zoom', 'slab', 'outland', 'slabPass', 'hasSkin'].map(name =>
-    [name, gl.getUniformLocation(program, name)]));
-  if (mask) applyMask(mask);
-  gl.uniform1f(uniforms.slab, model.fel ? 2 : Number(Boolean(model.slab)));
-  gl.uniform1f(uniforms.outland, Number(Boolean(model.outland)));
-  gl.uniform2f(uniforms.slabPass, 0, 1);
-  gl.enable(gl.DEPTH_TEST);
-  gl.enable(gl.BLEND);
-  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  function initGl() {
+    program = programFor(gl);
+    buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    zoneBuffer = zoneMesh ? gl.createBuffer() : null;
+    if (zoneBuffer) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, zoneBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, zoneMesh.vertices, gl.STATIC_DRAW);
+    }
+    attribs = [['position', 3, 0], ['normal', 3, 3], ['material', 4, 6]].map(([name, size, offset]) => {
+      const location = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(location);
+      return [location, size, offset];
+    });
+    bindMesh(buffer);
+    [applyArtwork, applyMask, applyDetail, applySkin] = makeTextures(gl, program);
+    uniforms = Object.fromEntries(['viewport', 'orient', 'light', 'chart', 'zoom', 'slab', 'outland', 'slabPass', 'hasSkin'].map(name =>
+      [name, gl.getUniformLocation(program, name)]));
+    if (mask) applyMask(mask);
+    gl.uniform1f(uniforms.slab, model.fel ? 2 : Number(Boolean(model.slab)));
+    gl.uniform1f(uniforms.outland, Number(Boolean(model.outland)));
+    gl.uniform2f(uniforms.slabPass, 0, 1);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    monumentPass = null;
+  }
+
+  initGl();
+
+  const onLost = event => {
+    if (disposed) return;
+    event.preventDefault();
+    contextLost = true;
+    lostAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    monumentPass = null;
+    options.onContextLost?.();
+  };
+
+  const onRestored = () => {
+    if (disposed) return;
+    try {
+      initGl();
+      contextLost = false;
+      lostAt = 0;
+      if (savedArtwork) applyArtwork(savedArtwork);
+      if (savedDetail) applyDetail(savedDetail);
+      if (savedSkin) {
+        applySkin(savedSkin);
+        gl.uniform1f(uniforms.hasSkin, 1);
+      }
+      options.onContextRestored?.();
+    } catch {
+      contextLost = true;
+    }
+  };
+
+  canvas.addEventListener?.('webglcontextlost', onLost, false);
+  canvas.addEventListener?.('webglcontextrestored', onRestored, false);
+
   const drawDepthCrossfadePass = (target, count, mode, alpha, additive) => {
     bindMesh(target);
     gl.uniform2f(uniforms.slabPass, mode, alpha);
@@ -517,15 +571,39 @@ function gpuRenderer(canvas, gl, mask, model) {
     gl.depthFunc(gl.LESS);
     gl.depthMask(true);
   };
-  let monumentPass;
   return {
-    artwork,
-    detail,
+    artwork(image) {
+      savedArtwork = image;
+      if (contextLost || gl.isContextLost()) return;
+      applyArtwork(image);
+    },
+    detail(image) {
+      savedDetail = image;
+      if (contextLost || gl.isContextLost()) return;
+      applyDetail(image);
+    },
     skin(image) {
+      savedSkin = image;
+      if (contextLost || gl.isContextLost()) return;
       applySkin(image);
       gl.uniform1f(uniforms.hasSkin, 1);
     },
+    isLost: () => contextLost || gl.isContextLost(),
+    lostSince: () => lostAt,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      canvas.removeEventListener?.('webglcontextlost', onLost, false);
+      canvas.removeEventListener?.('webglcontextrestored', onRestored, false);
+      monumentPass = null;
+      try {
+        if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        /* ignore */
+      }
+    },
     draw(w, h, [cx, cy], radius, view, light, tile, drawMonuments = null, monumentOptions = null) {
+      if (contextLost || gl.isContextLost()) return null;
       const ratio = Math.min(1.6, window.devicePixelRatio || 1);
       const px = Math.max(1, Math.round(w * ratio));
       const py = Math.max(1, Math.round(h * ratio));
@@ -672,10 +750,10 @@ function loadArgusSkybox() {
   return skyboxTexture;
 }
 
-export function createArgusSurface(canvas) {
+export function createArgusSurface(canvas, options) {
   const mask = makeMask(argusModel);
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
-  const renderer = gl ? gpuRenderer(canvas, gl, null, argusModel) : softwareRenderer(canvas);
+  const renderer = gl ? gpuRenderer(canvas, gl, null, argusModel, options) : softwareRenderer(canvas);
   const paintedFragment = (u, v) => fragmentAt(mask.pixels, u, v, argusModel);
   let tile;
   let lastDraw;
@@ -712,6 +790,9 @@ export function createArgusSurface(canvas) {
       lastDraw = [w, h, center, radius, view, light, tile];
       renderer.draw(...lastDraw);
     },
+    isLost: () => renderer.isLost?.() || false,
+    lostSince: () => renderer.lostSince?.() || 0,
+    dispose: () => renderer.dispose?.(),
     project(x, y, view) {
       return projectArt(...artPoint(x, y), view);
     },
@@ -858,7 +939,7 @@ function outlandSoftwareRenderer(canvas, model) {
   };
 }
 
-export function createPlanarCrust(canvas, id) {
+export function createPlanarCrust(canvas, id, options) {
   const model = slabWorlds[id];
   const { width, height, radius, elevations, origin, frame } = model;
   const [left, top, chartWidth, chartHeight] = frame;
@@ -874,7 +955,7 @@ export function createPlanarCrust(canvas, id) {
   };
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
   const flatFallback = !gl && !model.outland;
-  const renderer = gl ? gpuRenderer(canvas, gl, mask.canvas, model) :
+  const renderer = gl ? gpuRenderer(canvas, gl, mask.canvas, model, options) :
     flatFallback ? createFlatMap(canvas) : outlandSoftwareRenderer(canvas, model);
   const cameraCenter = (center, focus, density, rotation) => {
     const [dx, dy] = rotate(pointOnSlab(model, ...modelPoint(...focus)), rotation);
@@ -890,6 +971,9 @@ export function createPlanarCrust(canvas, id) {
     return { uv: [(u + origin[0]) / width, (origin[1] - v) / height], t };
   };
   return {
+    isLost: () => renderer.isLost?.() || false,
+    lostSince: () => renderer.lostSince?.() || 0,
+    dispose: () => renderer.dispose?.(),
     texture(layers) {
       if (flatFallback) {
         const [first, ...details] = layers;
@@ -1006,4 +1090,223 @@ export function argusFocus(point, scale, place) {
   if (!place) return { yaw: 0, pitch: 0, scale: Math.min(scale, .94) };
   const [x, y, z] = pointOnCrust(...(place.anchor || artPoint(...point)));
   return { yaw: Math.atan2(x, z), pitch: Math.atan2(y, Math.hypot(x, z)), scale };
+}
+
+// Single shared offscreen WebGL context for all Worlds Scene crust previews
+// (Argus, Outland, Mardum, Niskara, Dreadscar Rift) so opening Worlds never
+// allocates a separate WebGL context per world card.
+export function createCrustPreviewRenderer() {
+  let offscreen;
+  let gl;
+  let program;
+  let attribs;
+  let uniforms;
+  let placeholderTex;
+  let worldEntries = new Map();
+  let skinImage = null;
+  let skinCallbacks = new Set();
+  let softwareFallbacks = new WeakMap();
+  let gpuUnavailable = false;
+
+  const createTex = (nearest = false) => {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    return tex;
+  };
+
+  function resetGl() {
+    if (gl && !gl.isContextLost()) {
+      try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* ignore */ }
+    }
+    gl = undefined;
+    offscreen = undefined;
+    program = undefined;
+    attribs = undefined;
+    uniforms = undefined;
+    placeholderTex = undefined;
+    worldEntries = new Map();
+  }
+
+  function ensureGl() {
+    if (gpuUnavailable) return false;
+    if (gl && !gl.isContextLost()) return true;
+    resetGl();
+    offscreen = document.createElement('canvas');
+    gl = offscreen.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
+    if (!gl) {
+      gpuUnavailable = true;
+      return false;
+    }
+    try {
+      program = programFor(gl);
+      attribs = [['position', 3, 0], ['normal', 3, 3], ['material', 4, 6]].map(([name, size, offset]) => {
+        const location = gl.getAttribLocation(program, name);
+        gl.enableVertexAttribArray(location);
+        return [location, size, offset];
+      });
+      ['art', 'mask', 'detail', 'skin'].forEach((name, index) => {
+        gl.uniform1i(gl.getUniformLocation(program, name), index);
+      });
+      uniforms = Object.fromEntries(['viewport', 'orient', 'light', 'chart', 'zoom', 'slab', 'outland', 'slabPass', 'hasSkin'].map(name =>
+        [name, gl.getUniformLocation(program, name)]));
+      placeholderTex = createTex(false);
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      offscreen.addEventListener?.('webglcontextlost', event => {
+        event.preventDefault();
+      }, false);
+      return true;
+    } catch {
+      resetGl();
+      gpuUnavailable = true;
+      return false;
+    }
+  }
+
+  function worldEntry(id) {
+    if (worldEntries.has(id)) return worldEntries.get(id);
+    const model = id === 'argus' ? argusModel : slabWorlds[id];
+    const { vertices, vertexWidth } = fragmentMesh(model);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    const artTex = createTex(false);
+    const maskTex = id === 'argus' ? placeholderTex : createTex(true);
+    if (id !== 'argus') {
+      const mask = makeMask(model);
+      gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask.canvas);
+    }
+    const skinTex = id === 'argus' ? createTex(false) : placeholderTex;
+    const entry = {
+      model,
+      buffer,
+      vertexWidth,
+      count: vertices.length / vertexWidth,
+      artTex,
+      maskTex,
+      skinTex,
+      lastArt: null,
+      skinUploaded: false,
+    };
+    worldEntries.set(id, entry);
+    return entry;
+  }
+
+  function blit(targetCanvas) {
+    if (!offscreen || !offscreen.width || !offscreen.height) return;
+    if (targetCanvas.width !== offscreen.width || targetCanvas.height !== offscreen.height) {
+      targetCanvas.width = offscreen.width;
+      targetCanvas.height = offscreen.height;
+    }
+    const ctx = targetCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+    ctx.drawImage(offscreen, 0, 0);
+  }
+
+  function renderWorld(targetCanvas, id, w, h, [cx, cy], radius, view, light, artImage = null) {
+    const entry = worldEntry(id);
+    const ratio = Math.min(1.6, window.devicePixelRatio || 1);
+    const px = Math.max(1, Math.round(w * ratio));
+    const py = Math.max(1, Math.round(h * ratio));
+    if (offscreen.width !== px || offscreen.height !== py) {
+      offscreen.width = px;
+      offscreen.height = py;
+    }
+    gl.viewport(0, 0, px, py);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindBuffer(gl.ARRAY_BUFFER, entry.buffer);
+    for (const [location, size, offset] of attribs) {
+      gl.vertexAttribPointer(location, size, gl.FLOAT, false, entry.vertexWidth * 4, offset * 4);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, entry.artTex);
+    if (artImage && entry.lastArt !== artImage) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, artImage);
+      entry.lastArt = artImage;
+    }
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, entry.maskTex);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, placeholderTex);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, entry.skinTex);
+    if (id === 'argus' && skinImage && !entry.skinUploaded) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, skinImage);
+      entry.skinUploaded = true;
+    }
+    gl.uniform1f(uniforms.slab, entry.model.fel ? 2 : Number(Boolean(entry.model.slab)));
+    gl.uniform1f(uniforms.outland, Number(Boolean(entry.model.outland)));
+    gl.uniform1f(uniforms.hasSkin, id === 'argus' && entry.skinUploaded ? 1 : 0);
+    gl.uniform2f(uniforms.slabPass, 0, 1);
+    gl.uniform4f(uniforms.viewport, 2 * cx / w - 1, 1 - 2 * cy / h, 2 * radius / w, 2 * radius / h);
+    gl.uniform4fv(uniforms.orient, rotationFor(view));
+    gl.uniform3fv(uniforms.light, light);
+    gl.uniform4fv(uniforms.chart, [0, 0, 1, 1]);
+    gl.uniform2f(uniforms.zoom, 0, 0);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLES, 0, entry.count);
+    blit(targetCanvas);
+  }
+
+  return {
+    drawArgus(targetCanvas, w, h, center, radius, view, light = lightDirection, onSkinReady = null) {
+      if (!skinImage) {
+        if (onSkinReady) skinCallbacks.add(onSkinReady);
+        loadArgusSkybox().then(image => {
+          if (!image || skinImage) return;
+          skinImage = image;
+          for (const cb of skinCallbacks) {
+            try { cb(); } catch { /* ignore */ }
+          }
+          skinCallbacks.clear();
+        });
+      }
+      if (ensureGl()) {
+        renderWorld(targetCanvas, 'argus', w, h, center, radius, view, light);
+        return;
+      }
+      let fallback = softwareFallbacks.get(targetCanvas);
+      if (!fallback) {
+        fallback = softwareRenderer(targetCanvas);
+        softwareFallbacks.set(targetCanvas, fallback);
+        if (skinImage) fallback.skin(skinImage);
+        else loadArgusSkybox().then(img => { if (img) { fallback.skin(img); onSkinReady?.(); } });
+      }
+      fallback.draw(w, h, center, radius, view, light);
+    },
+    drawCrust(targetCanvas, id, image, w, h, view, light = lightDirection) {
+      const model = slabWorlds[id];
+      const { width: sourceWidth, height: sourceHeight, radius, origin: [x, y],
+        crop: [, , slabWidth, slabHeight], frame } = model;
+      const [left, top, spanX, spanY] = frame;
+      const focus = [left + x / sourceWidth * spanX, top + y / sourceHeight * spanY];
+      const density = .77 * Math.min(w / (spanX * slabWidth / sourceWidth), h / (spanY * slabHeight / sourceHeight));
+      if (ensureGl()) {
+        const rotation = rotationFor(view);
+        const [dx, dy] = rotate(pointOnSlab(model, x / sourceWidth, y / sourceHeight), rotation);
+        const k = density * radius * spanX / sourceWidth;
+        const cam = [w / 2 - dx * k, h * .47 + dy * k];
+        renderWorld(targetCanvas, id, w, h, cam, k, view, light, image);
+        return;
+      }
+      let fallback = softwareFallbacks.get(targetCanvas);
+      if (!fallback) {
+        fallback = createPlanarCrust(targetCanvas, id);
+        softwareFallbacks.set(targetCanvas, fallback);
+      }
+      drawCrustPreview(fallback, image, w, h, view, light, id);
+    },
+    dispose() {
+      resetGl();
+      skinCallbacks.clear();
+    },
+  };
 }

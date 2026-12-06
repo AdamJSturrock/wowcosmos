@@ -3397,6 +3397,10 @@ export async function createBoss3DStage(container, options = {}) {
 
   const canvas = renderer.domElement;
   canvas.className = 'boss-3d-canvas';
+  const handleContextLost = event => {
+    event.preventDefault();
+  };
+  canvas.addEventListener('webglcontextlost', handleContextLost, false);
   container.innerHTML = '';
   container.appendChild(canvas);
 
@@ -5755,6 +5759,7 @@ export async function createBoss3DStage(container, options = {}) {
     rafId = 0;
     canvas.removeEventListener('pointerdown', cancelCameraTween);
     canvas.removeEventListener('wheel', cancelCameraTween);
+    canvas.removeEventListener('webglcontextlost', handleContextLost, false);
     controls.removeEventListener?.('end', handleControlsEnd);
     ro?.disconnect();
     clearCurrentModel();
@@ -5763,6 +5768,13 @@ export async function createBoss3DStage(container, options = {}) {
     comparePedestal?.dispose();
     bloomRenderer?.dispose();
     renderer.dispose();
+    try {
+      renderer.forceContextLoss?.();
+    } catch {
+      /* ignore */
+    }
+    canvas.width = 0;
+    canvas.height = 0;
     canvas.remove();
   }
 

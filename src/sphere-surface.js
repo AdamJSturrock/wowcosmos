@@ -433,94 +433,222 @@ function compile(gl, type, source) {
   return shader;
 }
 
-function gpuSurface(canvas) {
+function gpuSurface(canvas, options = {}) {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
   if (!gl) return null;
-  const program = gl.createProgram();
-  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertexSource));
-  gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragmentSource));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Globe shader could not link');
-  gl.useProgram(program);
-  const quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-  const attribute = gl.getAttribLocation(program, 'position');
-  gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
-  gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'orbitalClouds', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow'].map(name => [name, gl.getUniformLocation(program, name)]));
-  gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
-  const textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'cityMap', 'polarMap'].map((name, index) => {
+  const [left, top, width, height] = textureBounds;
+  const cap = polarPigment();
+  const cacheTextures = Boolean(options.cacheTextures);
+  const textureCache = cacheTextures ? new Map() : null;
+  let program;
+  let quad;
+  let attribute;
+  let locations;
+  let whirlpoolLocation;
+  let textures;
+  let rects;
+  let layerVisibility;
+  let viewportWidth = 0;
+  let viewportHeight = 0;
+  let detailLayers = [];
+  let nativeReveal;
+  let hasCity = false;
+  let lastImages = [];
+  let monumentPass;
+  let savedTextureArgs = null;
+  let savedCityLayer = null;
+  let contextLost = false;
+  let lostAt = 0;
+  let disposed = false;
+
+  function makeTexture(index, name) {
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + index);
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.uniform1i(gl.getUniformLocation(program, name), index);
+    if (name) gl.uniform1i(gl.getUniformLocation(program, name), index);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([41, 79, 88, 255]));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     return texture;
-  });
-  const rects = detailSlots.map(slot => gl.getUniformLocation(program, slot + 'Rect'));
-  const layerVisibility = gl.getUniformLocation(program, 'layers');
-  const [left, top, width, height] = textureBounds;
-  let detailLayers = [];
-  let nativeReveal;
-  let hasCity = false;
-  const lastImages = [];
-  let monumentPass;
-  const cap = polarPigment();
+  }
+
+  function initGl() {
+    program = gl.createProgram();
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertexSource));
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragmentSource));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Globe shader could not link');
+    gl.useProgram(program);
+    quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    attribute = gl.getAttribLocation(program, 'position');
+    gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(attribute);
+    locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'orbitalClouds', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow'].map(name => [name, gl.getUniformLocation(program, name)]));
+    whirlpoolLocation = gl.getUniformLocation(program, 'whirlpool');
+    gl.uniform4fv(whirlpoolLocation, whirlpoolTexture);
+    textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'cityMap', 'polarMap'].map((name, index) => makeTexture(index, name));
+    rects = detailSlots.map(slot => gl.getUniformLocation(program, slot + 'Rect'));
+    layerVisibility = gl.getUniformLocation(program, 'layers');
+    lastImages = [];
+    textureCache?.clear();
+    monumentPass = null;
+    viewportWidth = 0;
+    viewportHeight = 0;
+  }
+
+  function bindCachedImage(index, image, premultiply) {
+    gl.activeTexture(gl.TEXTURE0 + index);
+    if (!image) {
+      gl.bindTexture(gl.TEXTURE_2D, textures[index]);
+      return;
+    }
+    const cached = textureCache.get(image);
+    if (cached && cached.premultiply === premultiply) {
+      textureCache.delete(image);
+      textureCache.set(image, cached);
+      gl.bindTexture(gl.TEXTURE_2D, cached.tex);
+      return;
+    }
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    if (cached) gl.deleteTexture(cached.tex);
+    textureCache.set(image, { tex, premultiply });
+    if (textureCache.size > 16) {
+      const oldestKey = textureCache.keys().next().value;
+      const oldest = textureCache.get(oldestKey);
+      textureCache.delete(oldestKey);
+      if (oldest?.tex) gl.deleteTexture(oldest.tex);
+    }
+  }
+
+  function applyTexture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
+    gl.uniform2fv(locations.fogBand, band);
+    gl.uniform4fv(whirlpoolLocation, vortex);
+    const inputs = [base, ...detailSlots.map((_, index) => details[index]?.image), native?.image, undefined, cap];
+    inputs.forEach((image, index) => {
+      if (index === citySlot) return;
+      const premultiply = index === nativeSlot;
+      if (textureCache) {
+        bindCachedImage(index, image, premultiply);
+        return;
+      }
+      if (!image || image === lastImages[index]) return;
+      gl.activeTexture(gl.TEXTURE0 + index);
+      gl.bindTexture(gl.TEXTURE_2D, textures[index]);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      lastImages[index] = image;
+    });
+    detailLayers = details;
+    nativeReveal = native?.reveal;
+    if (native) {
+      const [x, y, w, h] = native.rect;
+      gl.uniform4f(locations.nativeRect, (x - left) / width, (y - top) / height, w / width, h / height);
+    }
+    gl.uniform3f(locations.trimmed, ...detailSlots.map((_, index) => Number(Boolean(details[index]?.masked))));
+    gl.uniform1f(locations.cloudMode, world === 'emerald-dream' ? 4 : world === 'draenor' ? 1 :
+      world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
+    details.forEach(({ rect: [x, y, w, h] }, index) =>
+      gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
+  }
+
+  function applyCity(layer) {
+    if (!layer) {
+      hasCity = false;
+      return;
+    }
+    hasCity = true;
+    const [x, y, w, h] = layer.rect;
+    gl.uniform4f(locations.cityRect, (x - left) / width, (y - top) / height, w / width, h / height);
+    if (layer.image && layer.image !== lastImages[citySlot]) {
+      gl.activeTexture(gl.TEXTURE0 + citySlot);
+      gl.bindTexture(gl.TEXTURE_2D, textures[citySlot]);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer.image);
+      lastImages[citySlot] = layer.image;
+    }
+  }
+
+  initGl();
+
+  const onLost = event => {
+    if (disposed) return;
+    event.preventDefault();
+    contextLost = true;
+    lostAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    monumentPass = null;
+    textureCache?.clear();
+    lastImages = [];
+    options.onContextLost?.();
+  };
+
+  const onRestored = () => {
+    if (disposed) return;
+    try {
+      initGl();
+      contextLost = false;
+      lostAt = 0;
+      if (savedTextureArgs) applyTexture(...savedTextureArgs);
+      if (savedCityLayer) applyCity(savedCityLayer);
+      options.onContextRestored?.();
+    } catch {
+      contextLost = true;
+    }
+  };
+
+  canvas.addEventListener?.('webglcontextlost', onLost, false);
+  canvas.addEventListener?.('webglcontextrestored', onRestored, false);
 
   return {
     texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
-      gl.uniform2fv(locations.fogBand, band);
-      gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), vortex);
-      const inputs = [base, ...detailSlots.map((_, index) => details[index]?.image), native?.image, undefined, cap];
-      inputs.forEach((image, index) => {
-        if (!image || image === lastImages[index]) return;
-        gl.activeTexture(gl.TEXTURE0 + index);
-        gl.bindTexture(gl.TEXTURE_2D, textures[index]);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, index === nativeSlot || index === citySlot);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-        lastImages[index] = image;
-      });
+      savedTextureArgs = [base, details, world, vortex, band, native];
       detailLayers = details;
       nativeReveal = native?.reveal;
-      if (native) {
-        const [x, y, w, h] = native.rect;
-        gl.uniform4f(locations.nativeRect, (x - left) / width, (y - top) / height, w / width, h / height);
-      }
-      gl.uniform3f(locations.trimmed, ...detailSlots.map((_, index) => Number(Boolean(details[index]?.masked))));
-      gl.uniform1f(locations.cloudMode, world === 'emerald-dream' ? 4 : world === 'draenor' ? 1 :
-        world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
-      details.forEach(({ rect: [x, y, w, h] }, index) =>
-        gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
+      if (contextLost || gl.isContextLost()) return;
+      applyTexture(base, details, world, vortex, band, native);
     },
     city(layer) {
-      if (!layer) {
-        hasCity = false;
-        return;
-      }
-      hasCity = true;
-      const [x, y, w, h] = layer.rect;
-      gl.uniform4f(locations.cityRect, (x - left) / width, (y - top) / height, w / width, h / height);
-      if (layer.image && layer.image !== lastImages[citySlot]) {
-        gl.activeTexture(gl.TEXTURE0 + citySlot);
-        gl.bindTexture(gl.TEXTURE_2D, textures[citySlot]);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer.image);
-        lastImages[citySlot] = layer.image;
+      savedCityLayer = layer;
+      hasCity = Boolean(layer);
+      if (contextLost || gl.isContextLost()) return;
+      applyCity(layer);
+    },
+    isLost: () => contextLost || gl.isContextLost(),
+    lostSince: () => lostAt,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      canvas.removeEventListener?.('webglcontextlost', onLost, false);
+      canvas.removeEventListener?.('webglcontextrestored', onRestored, false);
+      textureCache?.clear();
+      monumentPass = null;
+      try {
+        if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        /* ignore */
       }
     },
     draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0, monuments = null, monumentOptions = null, orbitalClouds = null) {
+      if (contextLost || gl.isContextLost()) return null;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight || viewportWidth !== pixelWidth || viewportHeight !== pixelHeight) {
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
         gl.viewport(0, 0, pixelWidth, pixelHeight);
+        viewportWidth = pixelWidth;
+        viewportHeight = pixelHeight;
       }
       gl.uniform2f(locations.center, center[0] * ratio, pixelHeight - center[1] * ratio);
       gl.uniform1f(locations.radius, radius * ratio);
@@ -853,9 +981,9 @@ function softwareSurface(canvas) {
   };
 }
 
-export function createSurface(canvas) {
+export function createSurface(canvas, options) {
   try {
-    const surface = gpuSurface(canvas);
+    const surface = gpuSurface(canvas, options);
     if (surface) return surface;
   } catch {
     const replacement = canvas.cloneNode();
@@ -863,4 +991,47 @@ export function createSurface(canvas) {
     return softwareSurface(replacement);
   }
   return softwareSurface(canvas);
+}
+
+// Single shared offscreen WebGL context for all 248px Worlds Scene globe previews
+// (Azeroth, Azmerloth, Draenor, Emerald Dream) so opening Worlds never consumes
+// multiple browser WebGL contexts.
+export function createSpherePreviewRenderer() {
+  let offscreen;
+  let surface;
+
+  function ensureSurface() {
+    if (surface && !surface.isLost?.()) return surface;
+    if (surface) {
+      surface.dispose?.();
+      surface = undefined;
+      offscreen = undefined;
+    }
+    offscreen = document.createElement('canvas');
+    surface = createSurface(offscreen, { cacheTextures: true });
+    return surface;
+  }
+
+  return {
+    drawTo(targetCanvas, textureArgs, drawArgs) {
+      const renderer = ensureSurface();
+      if (!renderer) return;
+      renderer.texture(...textureArgs);
+      renderer.draw(...drawArgs);
+      if (renderer.isLost?.() || !offscreen || !offscreen.width || !offscreen.height) return;
+      if (targetCanvas.width !== offscreen.width || targetCanvas.height !== offscreen.height) {
+        targetCanvas.width = offscreen.width;
+        targetCanvas.height = offscreen.height;
+      }
+      const ctx = targetCanvas.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      ctx.drawImage(offscreen, 0, 0);
+    },
+    dispose() {
+      surface?.dispose?.();
+      surface = undefined;
+      offscreen = undefined;
+    },
+  };
 }
