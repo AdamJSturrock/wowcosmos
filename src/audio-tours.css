@@ -1728,29 +1728,65 @@
   }
 }
 
-/* ── Audio Tour Concept Art & Character Portrait Stage (Feathered Cinematic Crossfade) ──
- * Positioned in the upper-right with soft feathered edges matching Cinematic Mode. */
+/* ── Audio Tour Concept Art & Character Portrait Stage (Alternating Corners + Painterly Reveals) ──
+ * Desktop alternates across all 4 safe corners with an overlapping ghost echo of the outgoing
+ * painting; mobile stays anchored in a single clean top-center slot with aspect-true framing. */
 .audio-tour-stage {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   contain: layout style;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  padding: clamp(54px, 8vh, 88px) clamp(20px, 3.6vw, 48px) 180px;
 }
 
 .audio-stage-frame {
   margin: 0;
-  position: relative;
-  width: clamp(270px, 31dvw, 450px);
+  position: absolute;
+  z-index: 3;
+  top: clamp(58px, 7.2dvh, 84px);
+  right: clamp(22px, 3.2dvw, 44px);
+  bottom: auto;
+  left: auto;
+  width: min(clamp(280px, 28.5dvw, 435px), 68dvh);
   contain: layout style;
   opacity: 0;
-  transform: translateY(10px) scale(.985);
+  transform: translate3d(0, 10px, 0) scale(.985);
   transition: opacity 520ms ease, transform 700ms cubic-bezier(.22, 1, .36, 1);
   will-change: opacity, transform;
+}
+
+/* Desktop 4-corner alternation (top-right -> bottom-left -> top-left -> bottom-right) */
+.audio-tour-stage[data-corner="top-right"] .audio-stage-frame {
+  top: clamp(58px, 7.2dvh, 84px);
+  right: clamp(22px, 3.2dvw, 44px);
+  bottom: auto;
+  left: auto;
+}
+
+.audio-tour-stage[data-corner="top-left"] .audio-stage-frame {
+  top: clamp(58px, 7.2dvh, 84px);
+  left: clamp(22px, 3.2dvw, 44px);
+  bottom: auto;
+  right: auto;
+}
+
+.audio-tour-stage[data-corner="bottom-right"] .audio-stage-frame {
+  top: auto;
+  right: clamp(22px, 3.2dvw, 44px);
+  bottom: clamp(128px, 15.5dvh, 162px);
+  left: auto;
+}
+
+.audio-tour-stage[data-corner="bottom-left"] .audio-stage-frame {
+  top: auto;
+  left: clamp(22px, 3.2dvw, 44px);
+  bottom: clamp(232px, 27dvh, 278px);
+  right: auto;
+}
+
+.audio-tour-stage:is([data-corner="top-left"], [data-corner="bottom-left"]):not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-caption {
+  align-items: flex-start;
+  text-align: left;
 }
 
 .audio-tour-stage[data-swapping="true"] .audio-stage-frame {
@@ -1759,11 +1795,113 @@
 
 .audio-tour-stage.is-active .audio-stage-frame {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .audio-tour-stage[data-orientation="portrait"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-frame {
-  width: min(clamp(210px, 23dvw, 320px), 37dvh);
+  width: min(clamp(210px, 21.5dvw, 310px), 37dvh);
+}
+
+/* ── Overlapping Desktop Echo Layer (outgoing corner lingers softly as incoming paints in) ── */
+.audio-stage-echo {
+  margin: 0;
+  position: absolute;
+  z-index: 1;
+  top: clamp(58px, 7.2dvh, 84px);
+  right: clamp(22px, 3.2dvw, 44px);
+  width: min(clamp(260px, 26dvw, 405px), 62dvh);
+  pointer-events: none;
+  contain: layout style;
+  opacity: 0;
+  transform: scale(.96);
+  transition: opacity 2100ms cubic-bezier(.22, 1, .36, 1), transform 2200ms ease-out;
+  will-change: opacity, transform;
+}
+
+.audio-stage-echo[data-corner="top-right"] {
+  top: clamp(58px, 7.2dvh, 84px);
+  right: clamp(22px, 3.2dvw, 44px);
+  bottom: auto;
+  left: auto;
+}
+
+.audio-stage-echo[data-corner="top-left"] {
+  top: clamp(58px, 7.2dvh, 84px);
+  left: clamp(22px, 3.2dvw, 44px);
+  bottom: auto;
+  right: auto;
+}
+
+.audio-stage-echo[data-corner="bottom-right"] {
+  top: auto;
+  right: clamp(22px, 3.2dvw, 44px);
+  bottom: clamp(128px, 15.5dvh, 162px);
+  left: auto;
+}
+
+.audio-stage-echo[data-corner="bottom-left"] {
+  top: auto;
+  left: clamp(22px, 3.2dvw, 44px);
+  bottom: clamp(232px, 27dvh, 278px);
+  right: auto;
+}
+
+.audio-stage-echo[data-orientation="portrait"]:not([data-cutout="true"]) {
+  width: min(clamp(196px, 20dvw, 286px), 35dvh);
+}
+
+.audio-stage-echo[data-cutout="true"] {
+  width: min(clamp(232px, 24.5dvw, 365px), 38dvh);
+}
+
+.audio-stage-echo.is-lingering {
+  opacity: .7;
+  transform: scale(.975);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.audio-stage-echo.is-lingering.is-fading {
+  opacity: 0;
+  transform: scale(.925);
+  transition: opacity 2150ms cubic-bezier(.22, 1, .36, 1), transform 2200ms ease-out;
+}
+
+.audio-stage-echo-veil {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  mask-image:
+    linear-gradient(to right, transparent 0%, rgb(0 0 0 / .24) 6%, rgb(0 0 0 / .72) 13%, #000 22%, #000 78%, rgb(0 0 0 / .72) 87%, rgb(0 0 0 / .24) 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / .24) 6%, rgb(0 0 0 / .72) 13%, #000 22%, #000 78%, rgb(0 0 0 / .72) 87%, rgb(0 0 0 / .24) 94%, transparent 100%),
+    radial-gradient(ellipse 68% 66% at 50% 48%, #000 44%, rgb(0 0 0 / .62) 66%, rgb(0 0 0 / .18) 82%, transparent 96%);
+  mask-composite: intersect;
+}
+
+.audio-stage-echo[data-orientation="portrait"]:not([data-cutout="true"]) .audio-stage-echo-veil {
+  aspect-ratio: 4 / 5;
+}
+
+.audio-stage-echo[data-cutout="true"] .audio-stage-echo-veil {
+  aspect-ratio: 1 / 1;
+  overflow: visible;
+  mask-image: none;
+  mask-composite: add;
+}
+
+.audio-stage-echo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: saturate(.85);
+}
+
+.audio-stage-echo[data-cutout="true"] .audio-stage-echo-img {
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 14px 24px rgb(3 1 10 / .72)) saturate(.85);
 }
 
 .audio-stage-frame::before {
@@ -1799,8 +1937,8 @@
   object-position: center 22%;
   opacity: 0;
   transform: scale(1.03);
-  transition: opacity 1200ms ease;
-  will-change: opacity, transform;
+  transition: opacity 1100ms ease;
+  will-change: opacity, transform, clip-path;
 }
 
 .audio-stage-img[data-orientation="portrait"] {
@@ -1811,16 +1949,145 @@
 
 .audio-stage-img.is-visible {
   opacity: .94;
-  animation: audio-stage-drift 13s ease-out forwards;
 }
 
-.audio-stage-img[data-orientation="portrait"].is-visible {
-  animation: audio-stage-drift-portrait 13s ease-out forwards;
+/* ── Painterly Reveal Transitions (strictly opt-in under prefers-reduced-motion: no-preference) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .audio-stage-img.is-visible {
+    animation: audio-stage-drift 18s ease-out forwards;
+  }
+
+  .audio-stage-img[data-orientation="portrait"].is-visible {
+    animation: audio-stage-drift-portrait 18s ease-out forwards;
+  }
+
+  /* 1. Ragged dry-brush horizontal sweep */
+  .audio-stage-img[data-reveal="brush-sweep"].is-visible {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%23000'/%3E%3Cstop offset='46%25' stop-color='%23000'/%3E%3Cstop offset='60%25' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='100%25' stop-color='%23000' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0 H132 C142 6 126 14 146 21 C156 26 130 34 150 42 C160 48 134 56 152 64 C162 71 128 79 144 86 C152 92 134 97 140 100 H0 Z' fill='%23000'/%3E%3Crect width='260' height='100' fill='url(%23g)' opacity='.55'/%3E%3C/svg%3E");
+    mask-size: 260% 100%;
+    mask-repeat: no-repeat;
+    animation:
+      audio-reveal-brush-sweep 1350ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift 18s ease-out forwards;
+  }
+
+  .audio-stage-img[data-orientation="portrait"][data-reveal="brush-sweep"].is-visible {
+    animation:
+      audio-reveal-brush-sweep 1350ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift-portrait 18s ease-out forwards;
+  }
+
+  /* 2. Organic ink-splatch bloom expanding from center */
+  .audio-stage-img[data-reveal="ink-splatch"].is-visible {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='%23000'%3E%3Cpath d='M100 18 C118 14 134 28 146 24 C162 20 176 38 172 56 C188 68 186 92 178 106 C192 122 180 148 162 156 C158 176 134 186 116 178 C100 192 74 188 64 172 C44 176 24 160 28 140 C12 128 12 102 24 88 C14 70 26 44 46 42 C54 22 78 14 100 18 Z'/%3E%3Ccircle cx='28' cy='34' r='9'/%3E%3Ccircle cx='178' cy='32' r='7'/%3E%3Ccircle cx='182' cy='166' r='8'/%3E%3Ccircle cx='22' cy='164' r='6'/%3E%3C/g%3E%3C/svg%3E");
+    mask-position: center;
+    mask-repeat: no-repeat;
+    animation:
+      audio-reveal-ink-splatch 1450ms cubic-bezier(.16, 1, .3, 1) forwards,
+      audio-stage-drift 18s ease-out forwards;
+  }
+
+  .audio-stage-img[data-orientation="portrait"][data-reveal="ink-splatch"].is-visible {
+    animation:
+      audio-reveal-ink-splatch 1450ms cubic-bezier(.16, 1, .3, 1) forwards,
+      audio-stage-drift-portrait 18s ease-out forwards;
+  }
+
+  /* 3. Broad calligraphic diagonal brush wash */
+  .audio-stage-img[data-reveal="diagonal-wash"].is-visible {
+    animation:
+      audio-reveal-diagonal-wash 1300ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift 18s ease-out forwards;
+  }
+
+  .audio-stage-img[data-orientation="portrait"][data-reveal="diagonal-wash"].is-visible {
+    animation:
+      audio-reveal-diagonal-wash 1300ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift-portrait 18s ease-out forwards;
+  }
+
+  /* 4. Dual-pool watercolor wash bleeding outward */
+  .audio-stage-img[data-reveal="watercolor-bloom"].is-visible {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 200'%3E%3Cdefs%3E%3CradialGradient id='w1' cx='42%25' cy='46%25' r='44%25'%3E%3Cstop offset='0%25' stop-color='%23000'/%3E%3Cstop offset='68%25' stop-color='%23000'/%3E%3Cstop offset='100%25' stop-color='%23000' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='w2' cx='62%25' cy='56%25' r='42%25'%3E%3Cstop offset='0%25' stop-color='%23000'/%3E%3Cstop offset='65%25' stop-color='%23000'/%3E%3Cstop offset='100%25' stop-color='%23000' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='92' cy='92' r='86' fill='url(%23w1)'/%3E%3Ccircle cx='134' cy='110' r='82' fill='url(%23w2)'/%3E%3C/svg%3E");
+    mask-position: center;
+    mask-repeat: no-repeat;
+    animation:
+      audio-reveal-watercolor 1500ms cubic-bezier(.2, .9, .3, 1) forwards,
+      audio-stage-drift 18s ease-out forwards;
+  }
+
+  .audio-stage-img[data-orientation="portrait"][data-reveal="watercolor-bloom"].is-visible {
+    animation:
+      audio-reveal-watercolor 1500ms cubic-bezier(.2, .9, .3, 1) forwards,
+      audio-stage-drift-portrait 18s ease-out forwards;
+  }
+
+  /* 5. Illuminated parchment unroll */
+  .audio-stage-img[data-reveal="parchment-unroll"].is-visible {
+    animation:
+      audio-reveal-parchment 1250ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift 18s ease-out forwards;
+  }
+
+  .audio-stage-img[data-orientation="portrait"][data-reveal="parchment-unroll"].is-visible {
+    animation:
+      audio-reveal-parchment 1250ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift-portrait 18s ease-out forwards;
+  }
+
+  /* 6. Soft painterly elliptical iris */
+  .audio-stage-img[data-reveal="painterly-iris"].is-visible {
+    animation:
+      audio-reveal-iris 1350ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift 18s ease-out forwards;
+  }
+
+  .audio-stage-img[data-orientation="portrait"][data-reveal="painterly-iris"].is-visible {
+    animation:
+      audio-reveal-iris 1350ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-stage-drift-portrait 18s ease-out forwards;
+  }
 }
 
 .audio-tour-stage[data-paused="true"] .audio-stage-img.is-visible,
 .audio-tour-stage[data-paused="true"] .audio-title-card-img {
   animation-play-state: paused;
+}
+
+@keyframes audio-reveal-brush-sweep {
+  0% { mask-position: 100% 50%; opacity: .15; }
+  25% { opacity: .94; }
+  100% { mask-position: 0% 50%; opacity: .94; }
+}
+
+@keyframes audio-reveal-ink-splatch {
+  0% { mask-size: 16% 16%; opacity: .1; }
+  30% { opacity: .94; }
+  100% { mask-size: 320% 320%; opacity: .94; }
+}
+
+@keyframes audio-reveal-diagonal-wash {
+  0% { clip-path: polygon(-25% 0%, 0% 0%, -35% 100%, -60% 100%); opacity: .18; }
+  28% { opacity: .94; }
+  100% { clip-path: polygon(-25% 0%, 155% 0%, 125% 100%, -45% 100%); opacity: .94; }
+}
+
+@keyframes audio-reveal-watercolor {
+  0% { mask-size: 20% 20%; opacity: .08; }
+  35% { opacity: .94; }
+  100% { mask-size: 360% 360%; opacity: .94; }
+}
+
+@keyframes audio-reveal-parchment {
+  0% { clip-path: inset(46% 3% 46% 3% round 16px); opacity: .2; }
+  30% { opacity: .94; }
+  100% { clip-path: inset(0% 0% 0% 0% round 0px); opacity: .94; }
+}
+
+@keyframes audio-reveal-iris {
+  0% { clip-path: ellipse(10% 8% at 50% 48%); opacity: .15; }
+  30% { opacity: .94; }
+  100% { clip-path: ellipse(98% 95% at 50% 48%); opacity: .94; }
 }
 
 @keyframes audio-stage-drift {
@@ -1835,7 +2102,7 @@
 
 /* ── Floating Transparent Raid Boss Cutout Presentation ── */
 .audio-tour-stage[data-cutout="true"] .audio-stage-frame {
-  width: clamp(270px, 29dvw, 420px);
+  width: min(clamp(250px, 26.5dvw, 395px), 40dvh);
   contain: layout;
 }
 
@@ -1871,14 +2138,52 @@
 .audio-stage-img[data-cutout="true"].is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  animation:
-    audio-cutout-enter 820ms cubic-bezier(.22, 1, .36, 1) forwards,
-    audio-cutout-breathe 6.5s ease-in-out 820ms infinite alternate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .audio-stage-img[data-cutout="true"].is-visible {
+    animation:
+      audio-cutout-enter 880ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-cutout-breathe 6.5s ease-in-out 880ms infinite alternate;
+  }
+
+  .audio-stage-img[data-cutout="true"][data-reveal="ink-rise"].is-visible {
+    animation:
+      audio-cutout-ink-rise 1050ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-cutout-breathe 6.5s ease-in-out 1050ms infinite alternate;
+  }
+
+  .audio-stage-img[data-cutout="true"][data-reveal="brush-mist"].is-visible {
+    animation:
+      audio-cutout-brush-mist 1000ms cubic-bezier(.22, 1, .36, 1) forwards,
+      audio-cutout-breathe 6.5s ease-in-out 1000ms infinite alternate;
+  }
+
+  .audio-stage-img[data-cutout="true"][data-reveal="shadow-bloom"].is-visible {
+    animation:
+      audio-cutout-shadow-bloom 1050ms cubic-bezier(.16, 1, .3, 1) forwards,
+      audio-cutout-breathe 6.5s ease-in-out 1050ms infinite alternate;
+  }
 }
 
 @keyframes audio-cutout-enter {
   from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.94); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes audio-cutout-ink-rise {
+  0% { opacity: .15; clip-path: inset(82% 0 0 0); transform: translate3d(0, 22px, 0) scale(.95); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes audio-cutout-brush-mist {
+  0% { opacity: .12; clip-path: polygon(0 0, 0 0, -25% 100%, -25% 100%); transform: translate3d(-12px, 6px, 0) scale(.96); }
+  100% { opacity: 1; clip-path: polygon(0 0, 125% 0, 100% 100%, -25% 100%); transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes audio-cutout-shadow-bloom {
+  0% { opacity: .08; clip-path: ellipse(18% 18% at 50% 60%); transform: translate3d(0, 12px, 0) scale(.91); }
+  100% { opacity: 1; clip-path: ellipse(95% 95% at 50% 50%); transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes audio-cutout-breathe {
@@ -1920,10 +2225,54 @@
   letter-spacing: .02em;
 }
 
-.audio-stage-credit {
+.audio-stage-credit,
+.audio-stage-credit-link {
+  position: relative;
+  z-index: 3;
   color: #c7b8d8cc;
   font-size: 10.5px;
   letter-spacing: .03em;
+  text-decoration: none;
+}
+
+.audio-stage-credit-link {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #9cc8ff38;
+  background: #0d1628b8;
+  color: #cfe4ff;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+
+.audio-stage-credit-link:is(:hover, :focus-visible) {
+  border-color: #9cc8ff99;
+  background: #142442e0;
+  color: #fff;
+  text-decoration: underline;
+}
+
+.audio-tour-stage[data-art-source="wowcosmos"] .audio-stage-credit {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #efc98e47;
+  background: #1f1629c4;
+  color: #f4d6a0;
+}
+
+.audio-tour-stage[data-art-source="atlas"] .audio-stage-credit {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #a896d642;
+  background: #161124bf;
+  color: #d6c8f5;
 }
 
 /* ── Persistent Interactive 3D Companion Book (Bottom-Right Corner) ── */
@@ -2077,17 +2426,35 @@
 }
 
 @media (max-width: 960px) {
-  .audio-tour-stage {
-    padding: 58px 14px 14px;
+  .audio-stage-echo {
+    display: none !important;
   }
-  .audio-stage-frame {
-    width: min(210px, 44vw);
+  .audio-tour-stage,
+  .audio-tour-stage[data-corner] {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: calc(52px + env(safe-area-inset-top, 0px)) 14px 14px;
+  }
+  .audio-stage-frame,
+  .audio-tour-stage[data-corner] .audio-stage-frame {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: min(clamp(220px, 56dvw, 340px), 52dvh);
   }
   .audio-tour-stage[data-orientation="portrait"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-frame {
-    width: min(176px, 38vw);
+    width: min(clamp(176px, 42dvw, 240px), 34dvh);
   }
   .audio-tour-stage[data-cutout="true"] .audio-stage-frame {
-    width: min(230px, 46vw);
+    width: min(clamp(200px, 48dvw, 260px), 34dvh);
+  }
+  .audio-stage-caption,
+  .audio-tour-stage:is([data-corner="top-left"], [data-corner="bottom-left"]):not([data-cutout="true"]) .audio-stage-caption {
+    align-items: center;
+    text-align: center;
   }
   .audio-book-dock {
     display: none;
@@ -2095,6 +2462,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .audio-stage-echo {
+    display: none !important;
+  }
   .audio-tour-stage,
   .audio-stage-frame,
   .audio-stage-img,
@@ -2112,6 +2482,7 @@
     transition-duration: 200ms;
     animation: none !important;
     transform: none;
+    clip-path: none !important;
   }
 }
 
@@ -2495,15 +2866,26 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
     right: 12px;
   }
 
-  .workspace[data-audio-tour-immersive] .audio-tour-stage {
+  .workspace[data-audio-tour-immersive] .audio-tour-stage,
+  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-corner] {
+    display: flex;
     align-items: flex-start;
     justify-content: center;
     padding: 0;
   }
 
+  .workspace[data-audio-tour-immersive] .audio-stage-echo {
+    display: none !important;
+  }
+
   .workspace[data-audio-tour-immersive] .audio-stage-frame,
-  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-orientation="portrait"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-frame {
-    width: 100%;
+  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-corner] .audio-stage-frame {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: min(100dvw, 520px);
     max-width: 100%;
     border-radius: 0;
   }
@@ -2513,17 +2895,37 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
     background: linear-gradient(180deg, rgb(10 6 20 / .62) 0%, transparent 32%, transparent 64%, rgb(10 6 20 / .45) 100%);
   }
 
-  .workspace[data-audio-tour-immersive] .audio-stage-veil,
-  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-orientation="portrait"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-veil {
+  .workspace[data-audio-tour-immersive] .audio-stage-veil {
     width: 100%;
     aspect-ratio: 16 / 9;
-    max-height: 36dvh;
+    max-height: 31dvh;
     mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgb(0 0 0 / .45) 86%, transparent 100%);
     mask-composite: add;
   }
 
-  .workspace[data-audio-tour-immersive] .audio-stage-caption {
-    margin-top: -30px;
+  /* Keep portrait character art aspect-true (4:5) in a clean centered mobile slot rather than cropping into 16:9 */
+  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-orientation="portrait"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-frame {
+    width: min(56dvw, 236px);
+    margin-top: calc(44px + env(safe-area-inset-top, 0px));
+  }
+
+  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-orientation="portrait"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-veil {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 34dvh;
+    mask-image:
+      linear-gradient(to right, transparent 0%, rgb(0 0 0 / .3) 8%, #000 20%, #000 80%, rgb(0 0 0 / .3) 92%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / .3) 7%, #000 18%, #000 78%, rgb(0 0 0 / .35) 90%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .workspace[data-audio-tour-immersive] .audio-tour-stage[data-orientation="portrait"]:not([data-cutout="true"]):not([data-live3d="true"]) .audio-stage-caption {
+    margin-top: -12px;
+  }
+
+  .workspace[data-audio-tour-immersive] .audio-stage-caption,
+  .workspace[data-audio-tour-immersive] .audio-tour-stage:is([data-corner="top-left"], [data-corner="bottom-left"]):not([data-cutout="true"]) .audio-stage-caption {
+    margin-top: -28px;
     padding: 8px 14px 4px;
     align-items: center;
     text-align: center;
@@ -2538,7 +2940,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   }
 
   .workspace[data-audio-tour-immersive] .audio-tour-stage[data-cutout="true"] .audio-stage-frame {
-    width: min(240px, 62dvw);
+    width: min(58dvw, 232px);
     margin-top: calc(44px + env(safe-area-inset-top, 0px));
   }
 
@@ -2550,7 +2952,7 @@ html[data-audio-tour-launching="true"] .workspace .atlas-store.atlas-header-butt
   .workspace[data-audio-tour-immersive] .audio-tour-stage[data-cutout="true"] .audio-stage-veil {
     width: 100%;
     aspect-ratio: 1 / 1;
-    max-height: 34dvh;
+    max-height: 32dvh;
     overflow: visible;
     mask-image: none;
     mask-composite: add;

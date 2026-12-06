@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { booksById } from '../scripts/library-catalog.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
@@ -1494,4 +1494,147 @@ test('Invasion Points, Dungeons & Raids filter UI, and instance map pins are hid
   assert.match(appSrc, /instancesFilterEl\.hidden = state\.worlds \|\| inInstance \|\| Boolean\(state\.cinematic\) \|\| Boolean\(state\.audioTour\?\.tour\);/);
   const filterWrites = appSrc.match(/state\.instancesFilter\s*=/g) || [];
   assert.equal(filterWrites.length, 1, 'state.instancesFilter is only mutated on explicit user filter clicks');
+});
+
+test('all audio tour stage artworks exist on disk, credit official Blizzard vs WoWCosmos Concept Art accurately, and resolve all new era scenes', async () => {
+  const stageSrc = readFileSync(new URL('../src/audio-tour-stage.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const audioCss = readFileSync(new URL('../src/audio-tours.css', import.meta.url), 'utf8');
+
+  // 1. Every referenced /src/audio-tours/art/*.webp asset exists on disk
+  const artRefs = [...new Set([...stageSrc.matchAll(/\/src\/audio-tours\/art\/[a-z0-9._-]+\.webp/gi)].map(m => m[0]))];
+  assert.ok(artRefs.length >= 150, `Expected rich stage artwork catalog, found ${artRefs.length}`);
+  for (const rel of artRefs) {
+    assert.ok(existsSync(new URL(`..${rel}`, import.meta.url)), `Missing stage artwork file on disk: ${rel}`);
+  }
+
+  // 2. Attribution UI markup & styles exist for Official Art link vs WoWCosmos Concept Art badge
+  assert.match(html, /<a class="audio-stage-credit-link" target="_blank" rel="noopener noreferrer" hidden><\/a>/);
+  assert.match(audioCss, /\.audio-stage-credit-link\b/);
+  assert.match(audioCss, /\[data-art-source="wowcosmos"\]/);
+  assert.match(audioCss, /\[data-art-source="atlas"\]/);
+
+  // 3. Stage controller renders linked Official Art credit for Blizzard cues and distinct WoWCosmos Concept Art pill for generated art
+  const { createAudioTourStage } = await import('../src/audio-tour-stage.js');
+  const makeEl = () => ({
+    hidden: false,
+    textContent: '',
+    href: '',
+    src: '',
+    alt: '',
+    dataset: {},
+    attrs: {},
+    style: { setProperty() {} },
+    classList: { add() {}, remove() {}, contains() { return false; } },
+    setAttribute(k, v) { this.attrs[k] = v; },
+    removeAttribute(k) { delete this.attrs[k]; if (k === 'href') this.href = ''; },
+    addEventListener() {},
+  });
+  const elements = {
+    '[data-stage-slot="a"]': makeEl(),
+    '[data-stage-slot="b"]': makeEl(),
+    '.audio-stage-title': makeEl(),
+    '.audio-stage-credit': makeEl(),
+    '.audio-stage-credit-link': makeEl(),
+    '.audio-stage-cta': makeEl(),
+    '.audio-stage-link': makeEl(),
+  };
+  const container = {
+    ...makeEl(),
+    querySelector: sel => elements[sel] || null,
+  };
+  const origImage = globalThis.Image;
+  const origRaf = globalThis.requestAnimationFrame;
+  globalThis.Image = class {
+    set src(v) {
+      this._src = v;
+      this.naturalWidth = 1360;
+      this.naturalHeight = 759;
+      this.onload?.();
+    }
+  };
+  globalThis.requestAnimationFrame = fn => fn();
+  try {
+    const stage = createAudioTourStage(container);
+    stage.show({
+      src: '/src/audio-tours/art/arthas-prince.webp',
+      title: 'Prince Arthas Menethil',
+      credit: 'Blizzard Entertainment',
+      kind: 'character',
+    }, { immediate: true });
+    assert.equal(container.dataset.artSource, 'official');
+    assert.equal(elements['.audio-stage-credit-link'].hidden, false);
+    assert.equal(elements['.audio-stage-credit-link'].href, 'https://worldofwarcraft.blizzard.com/');
+    assert.equal(elements['.audio-stage-credit-link'].textContent, 'Official Art · Blizzard Entertainment ↗');
+    assert.equal(elements['.audio-stage-credit'].hidden, true);
+
+    stage.clear();
+    stage.show({
+      src: '/src/audio-tours/art/anduin-high-king-stormwind.webp',
+      title: 'High King Anduin Wrynn of Stormwind',
+      credit: 'WoWCosmos Concept Art',
+      kind: 'concept',
+    }, { immediate: true });
+    assert.equal(container.dataset.artSource, 'wowcosmos');
+    assert.equal(elements['.audio-stage-credit-link'].hidden, true);
+    assert.equal(elements['.audio-stage-credit'].hidden, false);
+    assert.equal(elements['.audio-stage-credit'].textContent, 'WoWCosmos Concept Art');
+
+    stage.clear();
+    stage.show({
+      src: '/src/argus-skybox.webp',
+      title: 'Eredath, Argus',
+      credit: 'WoWCosmos Atlas',
+      kind: 'concept',
+    }, { immediate: true });
+    assert.equal(container.dataset.artSource, 'atlas');
+    assert.equal(elements['.audio-stage-credit-link'].hidden, true);
+    assert.equal(elements['.audio-stage-credit'].textContent, 'WoWCosmos Atlas');
+    stage.clear();
+  } finally {
+    globalThis.Image = origImage;
+    globalThis.requestAnimationFrame = origRaf;
+  }
+
+  // 4. Verify all 17 new WoWCosmos Concept Art cues resolve cleanly and Pandaria Y'Shaarj never leaks to Xal'atath
+  const byId = id => audioTours.find(t => t.id === id);
+  const stopOf = (tid, sid) => {
+    const tour = byId(tid);
+    const stopIndex = tour.stops.findIndex(s => s.id === sid);
+    return { tour, stop: tour.stops[stopIndex], stopIndex };
+  };
+  const checks = [
+    [stopOf('anduin-wrynn', 'stormwind-boy-king'), 'Anduin Wrynn: The Lion’s Burden, an audio tour by WoWCosmos.', '/src/audio-tours/art/anduin-boy-king.webp'],
+    [stopOf('anduin-wrynn', 'lordaeron-siege'), 'When blight swallowed his front lines, the young king dropped his helm, raised his hands to the sky, and called down a dome of radiant Light.', '/src/audio-tours/art/anduin-high-king-stormwind.webp'],
+    [stopOf('anduin-wrynn', 'lordaeron-siege'), 'After the ashes of Teldrassil darkened the western sea, Anduin marched the Alliance across the blighted hills of Tirisfal to confront Sylvanas Windrunner at the gates of Lordaeron.', '/src/audio-tours/art/battle-for-lordaeron.webp'],
+    [stopOf('anduin-wrynn', 'maw-domination'), 'Abducted from Stormwind by winged Mawsworn and dragged into the abyss of the Maw, Anduin was forced to wield Kingsmourne.', '/src/audio-tours/art/anduin-domination.webp'],
+    [stopOf('sylvanas-windrunner', 'teldrassil-burning'), 'Flames swallowed the towering boughs and thousands of innocents inside.', '/src/audio-tours/art/sylvanas-warchief.webp'],
+    [stopOf('sylvanas-windrunner', 'icecrown-shattered-sky'), 'Instead of crowning herself Lich Queen, she snapped the helm clean in two.', '/src/audio-tours/art/sylvanas-mawsworn.webp'],
+    [stopOf('thrall-son-of-frostwolf', 'orgrimmar-new-horde'), 'Warchief Thrall raised the new Horde in Orgrimmar.', '/src/audio-tours/art/thrall-warchief.webp'],
+    [stopOf('kaelthas-sunstrider', 'queldanas-sunwell-fall'), 'Kael’thas returned to Magisters’ Terrace with a green fel crystal embedded in his chest.', '/src/audio-tours/art/kaelthas-fel.webp'],
+    [stopOf('jaina-proudmoore', 'boralus-lord-admiral'), 'Forgiven by her mother, Jaina rose as Lord Admiral commanding the Kul Tiran fleet.', '/src/audio-tours/art/jaina-lord-admiral.webp'],
+    [stopOf('xalatath-harbinger', 'isle-of-dorn-dark-heart'), 'Channeling the Dark Heart, Xal’atath shattered Dalaran above the Isle of Dorn.', '/src/audio-tours/art/xalatath-dalaran.webp'],
+    [stopOf('medivh-last-guardian', 'tirisfal-raven-prophet'), 'Cloaked in tattered robes and shifting into the shape of a great black raven prophet, Medivh warned Lordaeron.', '/src/audio-tours/art/medivh-raven-prophet.webp'],
+    [stopOf('illidan-stormrage', 'mardum-sargerite-keystone'), 'Illidan sent his Illidari across the Twisting Nether to the shattered prison world of Mardum to seize the Sargerite Keystone.', '/src/audio-tours/art/the-fel-hammer.webp'],
+    [stopOf('expansion-legion', 'argus-antorus-pantheon'), 'Aboard the Vindicaar starship, the Army of the Light struck across Argus.', '/src/audio-tours/art/the-vindicaar.webp'],
+    [stopOf('raid-the-eye', 'netherstorm-tempest-keep-sky'), 'High above the arcane rifts of Netherstorm hovers Tempest Keep.', '/src/audio-tours/art/tempest-keep.webp'],
+    [stopOf('war-of-the-three-hammers', 'grim-batol-modgud-curse'), 'With her dying breath, Modgud cursed Grim Batol forever.', '/src/audio-tours/art/grim-batol.webp'],
+    [stopOf('war-of-the-three-hammers', 'searing-gorge-shattering'), 'His reckless spell tore the Redridge Mountains apart, blasting open the ash-choked wastes of the Searing Gorge.', '/src/audio-tours/art/searing-gorge.webp'],
+    [stopOf('pandaria-mists', 'jade-forest-arrival'), 'Pandaria: Beyond the Parted Mists, an audio tour by WoWCosmos.', '/src/audio-tours/art/jade-forest.webp'],
+  ];
+  for (const [ctx, sentence, expectedSrc] of checks) {
+    const cue = resolveStageCue({ ...ctx, sentence, ratio: 0.5 });
+    assert.equal(cue?.src, expectedSrc, `Expected ${expectedSrc} for "${sentence.slice(0, 50)}"`);
+    assert.equal(cue?.credit, 'WoWCosmos Concept Art', `Expected WoWCosmos Concept Art credit for ${expectedSrc}`);
+  }
+
+  // Pandaria Y'Shaarj's "dark heart" must resolve to Y'Shaarj / Garrosh, NEVER Xal'atath
+  const pandariaStop = stopOf('pandaria-mists', 'vale-eternal-blossoms');
+  const yshaarjHeart = resolveStageCue({
+    ...pandariaStop,
+    sentence: 'Scarred when Garrosh Hellscream unleashed Y’Shaarj’s dark heart, the golden Vale still endures.',
+    ratio: 0.65,
+  });
+  assert.notEqual(yshaarjHeart?.src, '/src/audio-tours/art/xalatath-dalaran.webp');
+  assert.notEqual(yshaarjHeart?.src, '/src/audio-tours/art/xalatath-harbinger-portrait.webp');
 });

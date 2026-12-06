@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
-import { createAudioTourStage, resolveStageCue } from '../src/audio-tour-stage.js';
+import {
+  CUTOUT_REVEALS,
+  STAGE_CORNERS,
+  STAGE_REVEALS,
+  createAudioTourStage,
+  resolveStageCue,
+} from '../src/audio-tour-stage.js';
 import { editions } from '../src/editions.js';
 import { expansionAt, expansionById, expansions } from '../src/expansion-timeline.js';
 import { locationKeywords, locationLore, locationMetaDescription, locationPageTitle } from '../src/location-lore.js';
@@ -349,4 +355,237 @@ test('createAudioTourStage crossfades landscape and portrait slots independently
     globalThis.Image = origImage;
     globalThis.requestAnimationFrame = origRaf;
   }
+});
+
+test('resolveStageCue preserves chapter continuity and avoids repeating earlier tour concept art', () => {
+  const tour = {
+    id: 'expansion-classic',
+    title: 'World of Warcraft: Classic',
+    stops: [{ id: 'stop-a', placeName: 'Elwynn Forest' }],
+  };
+  const stop = tour.stops[0];
+  const zoneFrame = { image: '/src/lore-elwynn.webp', name: 'Elwynn Forest', credit: 'Blizzard Entertainment' };
+  const seenSrcs = new Set();
+
+  // Beat 1 opens with zone concept art.
+  const opening = resolveStageCue({
+    tour,
+    stop,
+    stopIndex: 0,
+    sentence: 'Lanterns glow along the forest road.',
+    ratio: 0.05,
+    placeMediaFrame: zoneFrame,
+    seenSrcs,
+    currentCue: null,
+  });
+  assert.equal(opening.src, '/src/lore-elwynn.webp');
+  assert.equal(opening.tier, 'zone');
+  seenSrcs.add(opening.src);
+
+  // Mid-chapter topic match switches to Stormwind.
+  const stormwind = resolveStageCue({
+    tour,
+    stop,
+    stopIndex: 0,
+    sentence: 'Bannermen march toward Stormwind before dusk.',
+    ratio: 0.35,
+    placeMediaFrame: zoneFrame,
+    seenSrcs,
+    currentCue: opening,
+  });
+  assert.equal(stormwind.src, '/src/audio-tours/art/stormwind-city.webp');
+  assert.equal(stormwind.tier, 'topic');
+  seenSrcs.add(stormwind.src);
+
+  // Subsequent sentence with no new regex match holds Stormwind instead of reverting to Elwynn/fallback.
+  const held = resolveStageCue({
+    tour,
+    stop,
+    stopIndex: 0,
+    sentence: 'The bells echo across the valley in silence.',
+    ratio: 0.55,
+    placeMediaFrame: zoneFrame,
+    seenSrcs,
+    currentCue: stormwind,
+  });
+  assert.equal(held.src, stormwind.src, 'unmatched sentence must hold current chapter artwork instead of reverting');
+
+  // Sentence matching both an already-seen cue (Stormwind) and an unseen cue (Orgrimmar) picks the fresh unseen cue.
+  const freshPick = resolveStageCue({
+    tour,
+    stop,
+    stopIndex: 0,
+    sentence: 'Envoys travel between Stormwind and Orgrimmar.',
+    ratio: 0.72,
+    placeMediaFrame: zoneFrame,
+    seenSrcs,
+    currentCue: held,
+  });
+  assert.equal(freshPick.src, '/src/audio-tours/art/orgrimmar.webp');
+  seenSrcs.add(freshPick.src);
+
+  // A later sentence mentioning only an already-seen cue (Stormwind) must not jump backward from Orgrimmar.
+  const noJumpBack = resolveStageCue({
+    tour,
+    stop,
+    stopIndex: 0,
+    sentence: 'Riders return to Stormwind at dawn.',
+    ratio: 0.88,
+    placeMediaFrame: zoneFrame,
+    seenSrcs,
+    currentCue: freshPick,
+  });
+  assert.equal(noJumpBack.src, freshPick.src, 'must not jump back to already-seen art while a specific topic cue is active');
+
+  // On a new chapter whose zone art was already seen earlier in the tour, Beat 1 prefers a fresh topic cue.
+  const beatOneFresh = resolveStageCue({
+    tour,
+    stop,
+    stopIndex: 0,
+    sentence: 'Shadows gather over Undercity.',
+    ratio: 0.08,
+    placeMediaFrame: zoneFrame,
+    seenSrcs,
+    currentCue: null,
+  });
+  assert.equal(beatOneFresh.src, '/src/audio-tours/art/undercity.webp');
+});
+
+test('createAudioTourStage alternates desktop corners, hands off lingering echo, cycles painterly reveals, and respects expanded panel & dwell hold', async () => {
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...names) => names.forEach(n => set.add(n)),
+      remove: (...names) => names.forEach(n => set.delete(n)),
+      contains: name => set.has(name),
+    };
+  };
+  const makeNode = (extra = {}) => ({
+    hidden: false,
+    src: '',
+    alt: '',
+    textContent: '',
+    style: {},
+    dataset: {},
+    classList: makeClassList(),
+    offsetWidth: 0,
+    setAttribute() {},
+    removeAttribute(attr) { if (attr === 'src') this.src = ''; },
+    addEventListener() {},
+    ...extra,
+  });
+
+  const slotA = makeNode({ dataset: { stageSlot: 'a' } });
+  const slotB = makeNode({ dataset: { stageSlot: 'b' } });
+  const echoImg = makeNode();
+  const echoEl = makeNode({
+    hidden: true,
+    querySelector(sel) { return sel === '.audio-stage-echo-img' ? echoImg : null; },
+  });
+  const container = makeNode({
+    hidden: true,
+    querySelector(sel) {
+      if (sel === '[data-stage-slot="a"]') return slotA;
+      if (sel === '[data-stage-slot="b"]') return slotB;
+      if (sel === '.audio-stage-echo') return echoEl;
+      return null;
+    },
+  });
+
+  const origImage = globalThis.Image;
+  const origRaf = globalThis.requestAnimationFrame;
+  const origMatchMedia = globalThis.matchMedia;
+  globalThis.requestAnimationFrame = fn => fn();
+  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.Image = class FakeImage {
+    constructor() {
+      this.naturalWidth = 1280;
+      this.naturalHeight = 720;
+      this._src = '';
+    }
+    set src(val) {
+      this._src = val;
+      queueMicrotask(() => this.onload?.());
+    }
+    get src() { return this._src; }
+    decode() { return Promise.resolve(); }
+  };
+
+  try {
+    const stage = createAudioTourStage(container);
+
+    // 1st cue -> top-right, first painterly reveal
+    stage.show({ src: '/src/test-1.webp', title: 'One', kind: 'concept' }, { force: true });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(container.dataset.corner, STAGE_CORNERS[0]);
+    assert.equal(container.dataset.reveal, STAGE_REVEALS[0]);
+    assert.equal(echoEl.hidden, true);
+
+    // Immediate non-forced cue is held/queued (5500ms dwell) rather than cutting away instantly.
+    stage.show({ src: '/src/test-queued.webp', title: 'Queued', kind: 'concept' });
+    await new Promise(resolve => setTimeout(resolve, 25));
+    assert.equal(container.dataset.corner, STAGE_CORNERS[0], 'concept art should dwell instead of immediately replacing');
+
+    // 2nd forced cue -> moves to bottom-left and hands outgoing image to desktop echo in top-right.
+    stage.show({ src: '/src/test-2.webp', title: 'Two', kind: 'concept' }, { force: true });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(container.dataset.corner, STAGE_CORNERS[1]);
+    assert.equal(container.dataset.reveal, STAGE_REVEALS[1]);
+    assert.equal(echoEl.hidden, false);
+    assert.equal(echoEl.dataset.corner, STAGE_CORNERS[0]);
+    assert.equal(echoImg.src, '/src/test-1.webp');
+    assert.equal(echoEl.classList.contains('is-lingering'), true);
+
+    // Expanding the bottom-left player immediately vacates bottom-left to top-left.
+    stage.setPanelExpanded(true);
+    assert.equal(container.dataset.corner, 'top-left');
+
+    // Subsequent cues cycle through corners while skipping bottom-left while panel is expanded.
+    const seenWhileExpanded = new Set();
+    for (let i = 3; i <= 7; i++) {
+      stage.show({ src: `/src/test-${i}.webp`, title: `Cue ${i}`, kind: 'concept' }, { force: true });
+      await new Promise(resolve => setTimeout(resolve, 10));
+      seenWhileExpanded.add(container.dataset.corner);
+      assert.notEqual(container.dataset.corner, 'bottom-left', 'expanded panel must keep bottom-left clear');
+    }
+    assert.ok(seenWhileExpanded.has('top-right') && seenWhileExpanded.has('top-left') && seenWhileExpanded.has('bottom-right'));
+
+    // Cutout cue uses CUTOUT_REVEALS.
+    stage.setPanelExpanded(false);
+    stage.show({ src: '/src/audio-tours/art/boss-moroes.webp', title: 'Moroes', kind: 'boss-cutout' }, { force: true });
+    await new Promise(resolve => setTimeout(resolve, 420));
+    assert.equal(container.dataset.cutout, 'true');
+    assert.equal(container.dataset.reveal, CUTOUT_REVEALS[0]);
+
+    stage.clear();
+  } finally {
+    globalThis.Image = origImage;
+    globalThis.requestAnimationFrame = origRaf;
+    globalThis.matchMedia = origMatchMedia;
+  }
+});
+
+test('audio tours HTML and CSS wire painterly reveals, desktop echo, mobile single-slot portrait framing, and reduced-motion guards', async () => {
+  const [indexHtml, audioToursCss] = await Promise.all([
+    readFile(new URL('../index.html', import.meta.url), 'utf8'),
+    readFile(new URL('../src/audio-tours.css', import.meta.url), 'utf8'),
+  ]);
+
+  assert.match(indexHtml, /class="audio-stage-echo"[^>]*aria-hidden="true"/);
+  assert.match(indexHtml, /class="audio-stage-echo-img"/);
+
+  for (const reveal of STAGE_REVEALS) {
+    assert.ok(audioToursCss.includes(`[data-reveal="${reveal}"]`), `missing CSS reveal rule for ${reveal}`);
+  }
+  for (const reveal of CUTOUT_REVEALS) {
+    assert.ok(audioToursCss.includes(`[data-reveal="${reveal}"]`), `missing CSS cutout reveal rule for ${reveal}`);
+  }
+  for (const corner of STAGE_CORNERS) {
+    assert.ok(audioToursCss.includes(`[data-corner="${corner}"]`), `missing CSS corner rule for ${corner}`);
+  }
+
+  assert.match(audioToursCss, /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[\s\S]*data-reveal="brush-sweep"[\s\S]*data-reveal="ink-splatch"/);
+  assert.match(audioToursCss, /@media\s*\(max-width:\s*960px\)\s*\{[\s\S]*\.audio-stage-echo\s*\{[^}]*display:\s*none/s);
+  assert.match(audioToursCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*\.audio-stage-echo\s*\{[^}]*display:\s*none/s);
+  assert.match(audioToursCss, /@media\s*\(max-width:\s*780px\)\s*\{[\s\S]*\[data-orientation="portrait"\][^{]*\.audio-stage-veil\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5/s);
 });

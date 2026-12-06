@@ -327,6 +327,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   })();
   let cachedStopArt = null;
   let cachedStopArtKey = '';
+  let shownTourArtSrcs = new Set();
+  let shownArtTourId = '';
+  let currentStopArtCue = null;
+  let currentStopArtKey = '';
+  let lastStageRatio = -1;
   let volume = loadSavedVolume();
   let lastNonZeroVolume = volume > 0 ? volume : 1;
   let themeBaseVolume = 0;
@@ -726,10 +731,23 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       return;
     }
     const artKey = `${activeTour.id}/${stop.id}`;
+    if (activeTour.id !== shownArtTourId) {
+      shownArtTourId = activeTour.id;
+      shownTourArtSrcs = new Set();
+      currentStopArtCue = null;
+      currentStopArtKey = '';
+      lastStageRatio = -1;
+    }
     if (artKey !== cachedStopArtKey) {
       cachedStopArtKey = artKey;
       cachedStopArt = resolvePlaceArt?.(stop, activeTour) || null;
     }
+    const scrubbedBack = lastStageRatio >= 0 && ratio + 0.04 < lastStageRatio;
+    if (artKey !== currentStopArtKey || force || scrubbedBack) {
+      currentStopArtKey = artKey;
+      currentStopArtCue = null;
+    }
+    lastStageRatio = ratio;
     const resolvedBossCue = bossCue !== undefined
       ? bossCue
       : (stop.bossCues?.length ? resolveStopBossCue(stop, segments, ratio) : undefined);
@@ -741,7 +759,13 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       ratio,
       placeMediaFrame: cachedStopArt,
       bossCue: resolvedBossCue,
+      seenSrcs: shownTourArtSrcs,
+      currentCue: currentStopArtCue,
     });
+    if (cue?.src) {
+      currentStopArtCue = cue;
+      shownTourArtSrcs.add(cue.src);
+    }
     stage.show(cue, { force });
   }
   const scrubber = panel.querySelector('.audio-tour-scrubber');
@@ -898,10 +922,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const locale = getLocale();
     if (!activeTour) {
       panel.dataset.mode = 'picker';
+      stage?.setPanelExpanded?.(false);
       return;
     }
     panel.dataset.mode = detailsExpanded ? 'expanded' : 'minified';
     panel.dataset.controlsExpanded = String(controlsExpanded);
+    stage?.setPanelExpanded?.(detailsExpanded);
     if (playerView) {
       playerView.dataset.expanded = String(detailsExpanded);
       playerView.dataset.controlsExpanded = String(controlsExpanded);
