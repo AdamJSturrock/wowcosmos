@@ -201,6 +201,7 @@
           <div class="audio-stage-veil audio-stage-viewport">
             <img class="audio-stage-img" data-stage-slot="a" alt="" decoding="async">
             <img class="audio-stage-img" data-stage-slot="b" alt="" decoding="async">
+            <div class="audio-stage-3d-host" aria-hidden="true" hidden></div>
           </div>
           <figcaption class="audio-stage-caption">
             <span class="audio-stage-title"></span>
@@ -209,6 +210,10 @@
               <span class="audio-stage-cta" hidden>View in Library ↗</span>
             </span>
           </figcaption>
+          <div class="audio-stage-3d-actions" hidden>
+            <button type="button" class="audio-stage-3d-btn" data-stage-3d="toggle" aria-pressed="true" hidden>⬡ 3D</button>
+            <button type="button" class="audio-stage-3d-btn" data-stage-3d="inspect" hidden>⬡ Inspect 3D</button>
+          </div>
           <a class="audio-stage-link" target="_blank" rel="noopener" hidden></a>
         </figure>
         <a id="audio-tour-book" class="audio-book-dock" target="_blank" rel="noopener" hidden>
@@ -465,6 +470,13 @@
         </div>
       </section>
     </main>
+      <div id="cinematic-3d-stage" class="cinematic-3d-stage" aria-hidden="true" hidden>
+        <div class="cinematic-3d-host"></div>
+        <div class="cinematic-3d-badge">
+          <span class="cinematic-3d-name"></span>
+          <button type="button" class="cinematic-3d-inspect" data-cinematic-3d="inspect">⬡ 3D Stage</button>
+        </div>
+      </div>
       <div id="cinematic-controls" aria-label="Cinematic tour">
         <button id="cinematic-close" data-tour="exit" type="button" aria-label="Exit cinematic mode" title="Exit cinematic mode (Esc)">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
@@ -491,6 +503,7 @@
             <button data-tour="artwork" type="button" aria-pressed="true" aria-label="Zone artwork" title="Toggle zone artwork (A)">
               <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><circle cx="5.75" cy="6.25" r="1.1"/><path d="m14 10.5-3.2-3.2L6.5 11.5 4.8 9.8 2 12.6"/></svg>
             </button>
+            <button data-tour="models3d" type="button" aria-pressed="true" aria-label="3D models" title="Toggle 3D models (3)">⬡ 3D</button>
             <button data-tour="autoplay" type="button" aria-pressed="true" title="Auto-play across all expansions">All eras</button>
             <button data-tour="explore" type="button">Explore this stop</button>
           </div>
@@ -640,6 +653,7 @@
         </div>
       </div>
       <div class="boss-3d-dock-wrap">
+        <div class="boss-3d-models-bar" role="group" aria-label="Encounter models" hidden></div>
         <div class="boss-3d-dock" role="toolbar" aria-label="3D model controls">
           <div class="boss-3d-dock-row">
             <div class="boss-3d-dock-group">
@@ -666,6 +680,7 @@
               <button type="button" class="boss-3d-swatch" data-light="void" aria-label="Void Amethyst lighting" aria-pressed="false"></button>
             </div>
             <div class="boss-3d-dock-group">
+              <button type="button" class="boss-3d-btn" data-3d-action="fx" aria-pressed="true" title="Toggle spell &amp; aura particles">✦ FX</button>
               <button type="button" class="boss-3d-btn" data-3d-action="turntable" aria-pressed="false">↻ Spin</button>
               <button type="button" class="boss-3d-btn" data-3d-action="reset">⌖ Reset</button>
             </div>

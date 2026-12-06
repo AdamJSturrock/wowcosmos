@@ -620,7 +620,7 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
     <div class="boss-stage-visual">
       <div class="boss-stage-aura" aria-hidden="true"></div>
       <span class="boss-stage-counter" aria-live="polite">${escape(orderLabel)}</span>
-      <button type="button" class="boss-stage-3d-toggle" data-boss-action="toggle-3d" aria-pressed="false" hidden>
+      <button type="button" class="boss-stage-3d-toggle" data-boss-action="toggle-3d" aria-pressed="false" aria-label="${escape(L('View 3D'))}" title="${escape(L('View 3D'))}" hidden>
         <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
         <span>3D</span>
       </button>
@@ -634,14 +634,14 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
         <div class="boss-stage-3d-host"></div>
         <div class="boss-3d-loading" hidden>
           <span class="boss-3d-spinner" aria-hidden="true"></span>
-          <span>3D…</span>
+          <span>${escape(L('Loading 3D Model…'))}</span>
         </div>
       </div>
       <div class="boss-stage-3d-minibar" hidden>
         <select class="boss-3d-mini-select" data-inline-3d="clip" aria-label="Animation"></select>
-        <button type="button" class="boss-3d-mini-btn" data-inline-3d="pause" aria-pressed="false">⏸ Freeze</button>
-        <button type="button" class="boss-3d-mini-btn" data-inline-3d="comic" aria-pressed="false">Comic</button>
-        <button type="button" class="boss-3d-mini-btn" data-boss-action="launch-3d-overlay">⬡ Overlay</button>
+        <button type="button" class="boss-3d-mini-btn" data-inline-3d="pause" aria-pressed="false">⏸ ${escape(L('Freeze Pose'))}</button>
+        <button type="button" class="boss-3d-mini-btn" data-inline-3d="comic" aria-pressed="false">${escape(L('Comic Outline'))}</button>
+        <button type="button" class="boss-3d-mini-btn" data-boss-action="launch-3d-overlay">⬡ ${escape(L('3D Stage'))}</button>
       </div>
       <div class="boss-stage-models" role="group" aria-label="${escape(L('Models'))}"${models.length <= 1 ? ' hidden' : ''}>${modelButtons}</div>
     </div>
@@ -664,7 +664,7 @@ function renderBossSpotlightMarkup(boss, totalCount, locale) {
         </button>
         <button type="button" class="boss-stage-3d-launch" data-boss-action="launch-3d-overlay" hidden>
           <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 15.5 5.6v6.8L9 16 2.5 12.4V5.6L9 2Z"/><path d="M9 9v7M9 9l6.5-3.4M9 9 2.5 5.6"/></svg>
-          <span>3D Stage</span>
+          <span>${escape(L('3D Stage'))}</span>
         </button>
       </div>
     </div>
@@ -835,6 +835,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
   let inline3DMode = false;
   let inline3DPaused = false;
   let inline3DComic = false;
+  let inline3DLoadToken = 0;
   let overlay3DController = null;
   let ui3DModulePromise = null;
   let cached3DEntries = null;
@@ -996,6 +997,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
   }
 
   function disposeInline3D() {
+    ++inline3DLoadToken;
     inline3DMode = false;
     inline3DPaused = false;
     inline3DComic = false;
@@ -1052,14 +1054,20 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     if (!has3d && inline3DMode) disposeInline3D();
   }
 
-  async function enableInline3D(boss) {
+  async function enableInline3D(boss, modelIndex = activeModelIndex) {
     const spotlight = article?.querySelector?.('.lore-boss-spotlight');
     if (!spotlight || !boss) return;
+    const token = ++inline3DLoadToken;
     const ui = await load3DUI();
-    const modelEntry = await ui.getBoss3DEntry(boss.id);
-    if (!modelEntry) return;
+    const modelEntry = await ui.getBoss3DEntry(boss.id, modelIndex);
+    if (!modelEntry || token !== inline3DLoadToken) return;
 
-    disposeInline3D();
+    const canReuseStage = Boolean(inline3DStage && inline3DMode);
+    if (!canReuseStage) {
+      disposeInline3D();
+      // Restore current load token after disposeInline3D incremented it
+      inline3DLoadToken = token;
+    }
     inline3DMode = true;
     spotlight.dataset.viewMode = '3d';
     const toggle = spotlight.querySelector('.boss-stage-3d-toggle');
@@ -1076,40 +1084,47 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     if (wrap3d) wrap3d.hidden = false;
     if (loading) loading.hidden = false;
 
+    const L = text => labelFor(text, getLocale());
+
     try {
-      inline3DStage = await ui.mountInlineBoss3D(host3d, modelEntry, {
-        expansion: lore?.instanceMeta?.expansion,
-        kind: lore?.instanceMeta?.kind,
-        onStateChange: state => {
-          inline3DPaused = Boolean(state.paused);
-          inline3DComic = state.styleMode === 'comic';
-          if (miniPause) {
-            miniPause.setAttribute('aria-pressed', inline3DPaused ? 'true' : 'false');
-            miniPause.textContent = inline3DPaused ? '▶ Play' : '⏸ Freeze';
-          }
-          if (miniComic) miniComic.setAttribute('aria-pressed', inline3DComic ? 'true' : 'false');
-          if (miniSelect && Array.isArray(state.clips)) {
-            const key = state.clips.map(c => c.name).join('|');
-            if (miniSelect.dataset.clipsKey !== key) {
-              miniSelect.dataset.clipsKey = key;
-              miniSelect.innerHTML = state.clips.length
-                ? state.clips.map(c => `<option value="${escape(c.name)}">${escape(c.name)}</option>`).join('')
-                : '<option value="">Pose</option>';
-              miniSelect.hidden = state.clips.length <= 1;
+      if (canReuseStage && inline3DStage) {
+        await inline3DStage.loadModel(modelEntry, { triggerSplash: false });
+      } else {
+        inline3DStage = await ui.mountInlineBoss3D(host3d, modelEntry, {
+          expansion: lore?.instanceMeta?.expansion,
+          kind: lore?.instanceMeta?.kind,
+          onStateChange: state => {
+            inline3DPaused = Boolean(state.paused);
+            inline3DComic = state.styleMode === 'comic';
+            if (miniPause) {
+              miniPause.setAttribute('aria-pressed', inline3DPaused ? 'true' : 'false');
+              miniPause.textContent = inline3DPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
             }
-            if (state.activeClip) miniSelect.value = state.activeClip;
-          }
-        },
-      });
+            if (miniComic) miniComic.setAttribute('aria-pressed', inline3DComic ? 'true' : 'false');
+            if (miniSelect && Array.isArray(state.clips)) {
+              const key = `${getLocale()}|${state.clips.map(c => c.name).join('|')}`;
+              if (miniSelect.dataset.clipsKey !== key) {
+                miniSelect.dataset.clipsKey = key;
+                miniSelect.innerHTML = state.clips.length
+                  ? state.clips.map(c => `<option value="${escape(c.name)}">${escape(c.name)}</option>`).join('')
+                  : `<option value="">${escape(L('Static Pose'))}</option>`;
+                miniSelect.hidden = state.clips.length <= 1;
+              }
+              if (state.activeClip) miniSelect.value = state.activeClip;
+            }
+          },
+        });
+      }
+      if (token !== inline3DLoadToken) return;
       if (miniBar) miniBar.hidden = false;
     } catch {
-      disposeInline3D();
+      if (token === inline3DLoadToken) disposeInline3D();
     } finally {
-      if (loading) loading.hidden = true;
+      if (loading && token === inline3DLoadToken) loading.hidden = true;
     }
   }
 
-  async function launch3DOverlay(boss) {
+  async function launch3DOverlay(boss, modelIndex = activeModelIndex) {
     if (!overlay3D || !boss) return;
     const ui = await load3DUI();
     if (!overlay3DController) {
@@ -1123,7 +1138,8 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     const all3DBosses = [];
     for (const b of visibleBosses()) {
       if (entries[String(b.id)]) {
-        const m = await ui.getBoss3DEntry(b.id);
+        const idxForBoss = String(b.id) === String(boss.id) ? modelIndex : 0;
+        const m = await ui.getBoss3DEntry(b.id, idxForBoss);
         if (m) all3DBosses.push({ boss: b, model3d: m });
       }
     }
@@ -1131,6 +1147,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     disposeInline3D();
     await overlay3DController.open({
       boss,
+      modelIndex,
       all3DBosses,
       meta: {
         title: lore?.title,
@@ -1236,7 +1253,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
 
     sync3DButtonsForBoss(boss);
     if (inline3DMode && cached3DEntries?.[String(boss.id)]) {
-      enableInline3D(boss);
+      enableInline3D(boss, safeIdx);
     }
   }
 
@@ -1429,15 +1446,15 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
       if (action === 'prev') stepBoss(-1);
       else if (action === 'next') stepBoss(1);
       else if (action === 'expand') {
-        if (inline3DMode) launch3DOverlay(findBoss(activeBossId));
+        if (inline3DMode) launch3DOverlay(findBoss(activeBossId), activeModelIndex);
         else openLightbox();
       } else if (action === 'toggle-3d') {
         const boss = findBoss(activeBossId);
         if (inline3DMode) disposeInline3D();
-        else if (boss) enableInline3D(boss);
+        else if (boss) enableInline3D(boss, activeModelIndex);
       } else if (action === 'launch-3d-overlay') {
         const boss = findBoss(activeBossId);
-        if (boss) launch3DOverlay(boss);
+        if (boss) launch3DOverlay(boss, activeModelIndex);
       } else if (action === 'select-model') {
         const idx = Number(actionBtn.dataset.modelIndex);
         const boss = findBoss(activeBossId);

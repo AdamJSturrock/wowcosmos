@@ -11610,5 +11610,561 @@
         ]
       ]
     }
+  },
+  "cosmic-void-karesh-dimensius.mp3": {
+    "hash": "29270cdc4ccdce054652efd8bb524e96cc773b31cf5e9486d63bc52cb048dbf6",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 660,
+    "bytes": 378714,
+    "timings": {
+      "duration": 47.36,
+      "ranges": [
+        [
+          0,
+          0.2196
+        ],
+        [
+          0.2348,
+          0.4595
+        ],
+        [
+          0.4713,
+          0.6436
+        ],
+        [
+          0.6571,
+          1
+        ]
+      ]
+    }
+  },
+  "cosmic-void-void-prison-world.mp3": {
+    "hash": "00ac373bd84307c2180f41c8b474f1b2d66f939d1d8a0d2f597fa5f9524897f8",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 662,
+    "bytes": 347994,
+    "timings": {
+      "duration": 43.52,
+      "ranges": [
+        [
+          0,
+          0.2849
+        ],
+        [
+          0.3051,
+          0.5653
+        ],
+        [
+          0.5735,
+          0.8346
+        ],
+        [
+          0.8511,
+          1
+        ]
+      ]
+    }
+  },
+  "cosmic-void-netherlight-light-shadow.mp3": {
+    "hash": "3004c4f987da26d2ad6f9bfd6df2d64c63dbbdcded2ad6407c7469ae0856a4b0",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 650,
+    "bytes": 381430,
+    "timings": {
+      "duration": 47.68,
+      "ranges": [
+        [
+          0,
+          0.1258
+        ],
+        [
+          0.1359,
+          0.3255
+        ],
+        [
+          0.3339,
+          0.5319
+        ],
+        [
+          0.5503,
+          0.7617
+        ],
+        [
+          0.7768,
+          1
+        ]
+      ]
+    }
+  },
+  "cosmic-void-telogrus-rendorei.mp3": {
+    "hash": "8b8f75d15eb09f9e2b93ab6176597560c4ee463531f20e3788d3f0c53b5d9205",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 688,
+    "bytes": 356353,
+    "timings": {
+      "duration": 44.56,
+      "ranges": [
+        [
+          0,
+          0.2074
+        ],
+        [
+          0.2172,
+          0.5242
+        ],
+        [
+          0.5368,
+          0.6661
+        ],
+        [
+          0.6732,
+          1
+        ]
+      ]
+    }
+  },
+  "cosmic-void-hallowfall-beledar-shift.mp3": {
+    "hash": "b3c291f462b2ffa585e6e705f866da22f70b9d749ca3320296f224eb5e128515",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 694,
+    "bytes": 378087,
+    "timings": {
+      "duration": 47.28,
+      "ranges": [
+        [
+          0,
+          0.2809
+        ],
+        [
+          0.2944,
+          0.5347
+        ],
+        [
+          0.5415,
+          0.797
+        ],
+        [
+          0.802,
+          1
+        ]
+      ]
+    }
+  },
+  "cosmic-void-voidstorm-midnight-horizon.mp3": {
+    "hash": "45f39af258e3605d8b20900c1308223a3a7c069a9139aa78f8e8bcd90657ead4",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 682,
+    "bytes": 376833,
+    "timings": {
+      "duration": 47.12,
+      "ranges": [
+        [
+          0,
+          0.2275
+        ],
+        [
+          0.236,
+          0.4958
+        ],
+        [
+          0.5042,
+          0.7334
+        ],
+        [
+          0.747,
+          1
+        ]
+      ]
+    }
+  },
+  "old-gods-black-empire-black-empire-arrival.mp3": {
+    "hash": "867d12371e137350aba75924782a4ef66259b19f52528306de382f84d5d550b6",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 691,
+    "bytes": 419047,
+    "timings": {
+      "duration": 52.4,
+      "ranges": [
+        [
+          0,
+          0.0992
+        ],
+        [
+          0.116,
+          0.313
+        ],
+        [
+          0.3145,
+          0.4763
+        ],
+        [
+          0.487,
+          0.7252
+        ],
+        [
+          0.7313,
+          1
+        ]
+      ]
+    }
+  },
+  "old-gods-black-empire-yshaarj-pandaria-sha.mp3": {
+    "hash": "e5e1e89cbbcd8b2a841cd53df909e703e04a445a113b5d3265a2477a3c0c4e2d",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 682,
+    "bytes": 359696,
+    "timings": {
+      "duration": 44.96,
+      "ranges": [
+        [
+          0,
+          0.2028
+        ],
+        [
+          0.2046,
+          0.4626
+        ],
+        [
+          0.4644,
+          0.6601
+        ],
+        [
+          0.6628,
+          1
+        ]
+      ]
+    }
+  },
+  "old-gods-black-empire-cthun-ahnqiraj-sands.mp3": {
+    "hash": "4fe64c388fa1f7936ac1030433df306b9802347e81f6f745f7d3e980815d80ce",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 686,
+    "bytes": 360950,
+    "timings": {
+      "duration": 45.12,
+      "ranges": [
+        [
+          0,
+          0.2305
+        ],
+        [
+          0.2314,
+          0.4681
+        ],
+        [
+          0.4699,
+          0.6968
+        ],
+        [
+          0.7039,
+          1
+        ]
+      ]
+    }
+  },
+  "old-gods-black-empire-yogg-saron-ulduar-madness.mp3": {
+    "hash": "fd01ca0036dec364f3025f21b141c07ec2a83286d5fa9effcffc5b33f2a38aa1",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 660,
+    "bytes": 345486,
+    "timings": {
+      "duration": 43.2,
+      "ranges": [
+        [
+          0,
+          0.2278
+        ],
+        [
+          0.2296,
+          0.5944
+        ],
+        [
+          0.5981,
+          0.8185
+        ],
+        [
+          0.8204,
+          1
+        ]
+      ]
+    }
+  },
+  "old-gods-black-empire-ghuun-uldir-blood.mp3": {
+    "hash": "58f02a683807024b160025172c42ddefe57cb6527815854683019b62dc303c54",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 719,
+    "bytes": 398567,
+    "timings": {
+      "duration": 49.84,
+      "ranges": [
+        [
+          0,
+          0.1982
+        ],
+        [
+          0.2071,
+          0.4968
+        ],
+        [
+          0.5072,
+          0.7881
+        ],
+        [
+          0.7945,
+          1
+        ]
+      ]
+    }
+  },
+  "old-gods-black-empire-nzoth-nyalotha-waking.mp3": {
+    "hash": "608e85d5b97008060f3fc12f562906b4f46f62f723df1eaa5467968e631170bf",
+    "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George - Warm, Captivating Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 743,
+    "bytes": 397940,
+    "timings": {
+      "duration": 49.76,
+      "ranges": [
+        [
+          0,
+          0.1994
+        ],
+        [
+          0.2058,
+          0.5161
+        ],
+        [
+          0.5305,
+          0.7958
+        ],
+        [
+          0.7974,
+          1
+        ]
+      ]
+    }
+  },
+  "war-of-the-three-hammers-dun-morogh-clans-civil-war.mp3": {
+    "hash": "7d9399984f735ae30f7d1529e3e13b80285d0ded2ff1f10c94e9454df46882ab",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 642,
+    "bytes": 369100,
+    "timings": {
+      "duration": 46.16,
+      "ranges": [
+        [
+          0,
+          0.1334
+        ],
+        [
+          0.1404,
+          0.3934
+        ],
+        [
+          0.4055,
+          0.5182
+        ],
+        [
+          0.5303,
+          0.662
+        ],
+        [
+          0.6759,
+          1
+        ]
+      ]
+    }
+  },
+  "war-of-the-three-hammers-ironforge-modimus-passing.mp3": {
+    "hash": "1873c6ac0c08a99dd7bfa3ed91ec4deeff86bf43834585714827ff3837f62400",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 683,
+    "bytes": 418420,
+    "timings": {
+      "duration": 52.32,
+      "ranges": [
+        [
+          0,
+          0.104
+        ],
+        [
+          0.1239,
+          0.3196
+        ],
+        [
+          0.3272,
+          0.7355
+        ],
+        [
+          0.7446,
+          1
+        ]
+      ]
+    }
+  },
+  "war-of-the-three-hammers-grim-batol-modgud-curse.mp3": {
+    "hash": "cdaf23dccbb9d37aec50ce0fadc5667ec2fa63c4e0ee4ec8f6373f28918ac427",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 690,
+    "bytes": 394805,
+    "timings": {
+      "duration": 49.36,
+      "ranges": [
+        [
+          0,
+          0.2099
+        ],
+        [
+          0.2156,
+          0.4003
+        ],
+        [
+          0.4052,
+          0.6118
+        ],
+        [
+          0.6175,
+          0.7536
+        ],
+        [
+          0.7585,
+          1
+        ]
+      ]
+    }
+  },
+  "war-of-the-three-hammers-hinterlands-aerie-peak.mp3": {
+    "hash": "daa259661fbc86ff74347cfc790027a9643d56b7cc8a0b3f5c0fe151b20ae629",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 665,
+    "bytes": 356353,
+    "timings": {
+      "duration": 44.56,
+      "ranges": [
+        [
+          0,
+          0.2873
+        ],
+        [
+          0.3016,
+          0.5153
+        ],
+        [
+          0.5224,
+          0.7181
+        ],
+        [
+          0.7253,
+          1
+        ]
+      ]
+    }
+  },
+  "war-of-the-three-hammers-searing-gorge-shattering.mp3": {
+    "hash": "1e9746c72ccab70cf12b315ba1ae80500ff8d17935e73aea28c814fe61a859dc",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 646,
+    "bytes": 377460,
+    "timings": {
+      "duration": 47.2,
+      "ranges": [
+        [
+          0,
+          0.3034
+        ],
+        [
+          0.3119,
+          0.4703
+        ],
+        [
+          0.4797,
+          0.7771
+        ],
+        [
+          0.7847,
+          1
+        ]
+      ]
+    }
+  },
+  "war-of-the-three-hammers-blackrock-ragnaros-council.mp3": {
+    "hash": "e20625242af48f0af4eb28ebdc2e6f1ff228a8245872dced28f3fdf887a6c660",
+    "voiceId": "O4uxPTtvgxrA0QCLHI1J",
+    "voiceName": "Arkadius - Old Storyteller",
+    "modelId": "eleven_v4",
+    "format": "mp3_44100_64",
+    "chars": 695,
+    "bytes": 394178,
+    "timings": {
+      "duration": 49.28,
+      "ranges": [
+        [
+          0,
+          0.3214
+        ],
+        [
+          0.3328,
+          0.4448
+        ],
+        [
+          0.4497,
+          0.6071
+        ],
+        [
+          0.6169,
+          1
+        ]
+      ]
+    }
   }
 }

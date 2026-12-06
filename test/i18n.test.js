@@ -232,6 +232,9 @@ test('home, store, digital store, merchandise UI, and 404 templates and strings 
     'Open Interactive Atlas',
     'Pause motion',
     'Resume motion',
+    'Take audio tour',
+    'Audio tours',
+    'Audio tours for this place',
   ];
 
   const enHomeHtml = renderHomePage(productionOrigin, 'en');

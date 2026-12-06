@@ -216,11 +216,11 @@ test('audio tour stage and wiki media contain zero WoW loading screens and lock 
   assert.ok(cue?.src);
   assert.doesNotMatch(cue.src, loadingScreenPattern);
 
-  // Audio stage viewport stays locked to one constant aspect ratio (no portrait container resize jump),
-  // while portrait slots render via per-slot object-fit: contain over a blurred ambient backdrop.
-  assert.doesNotMatch(audioToursCss, /\[data-orientation="portrait"\][^}]*aspect-ratio:/s);
-  assert.match(audioToursCss, /\.audio-stage-img\[data-orientation="portrait"\]\s*\{[^}]*object-fit:\s*contain/);
-  assert.match(audioToursCss, /\.audio-stage-backdrop\s*\{[^}]*filter:\s*blur\(/);
+  // Portrait concept art fills its own portrait-proportioned veil with object-fit: cover so all four
+  // edges dissolve seamlessly through the feathered mask without rectangular borders or blurred side wings.
+  assert.match(audioToursCss, /\[data-orientation="portrait"\][^{]*\.audio-stage-veil\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5/s);
+  assert.match(audioToursCss, /\.audio-stage-img\[data-orientation="portrait"\]\s*\{[^}]*object-fit:\s*cover/);
+  assert.doesNotMatch(audioToursCss, /\.audio-stage-backdrop\b/);
 
   // Both launching and immersive audio tour chrome-hiding blocks suppress Great Dark Beyond celestial-focus chrome.
   const launchingBlock = audioToursCss.match(/html\[data-audio-tour-launching="true"\]\s+\.workspace\s+:is\(([\s\S]*?)\)\s*\{/)?.[1] || '';
@@ -308,26 +308,43 @@ test('createAudioTourStage crossfades landscape and portrait slots independently
 
   try {
     const stage = createAudioTourStage(container);
-    const backdropA = viewport.querySelector('[data-stage-backdrop="a"]');
-    const backdropB = viewport.querySelector('[data-stage-backdrop="b"]');
-    assert.ok(backdropA && backdropB, 'paired ambient backdrops created inside viewport');
+    assert.equal(viewport.querySelector('[data-stage-backdrop="a"]'), null, 'no blurred backdrop element is injected');
+    assert.equal(viewport.querySelector('[data-stage-backdrop="b"]'), null, 'no blurred backdrop element is injected');
 
     // First cue: landscape -> lands on slot B (since activeSlot starts at 0).
     stage.show({ src: '/src/test-landscape.webp', title: 'Landscape', kind: 'concept' }, { force: true });
     await new Promise(resolve => setTimeout(resolve, 10));
     assert.equal(slotB.dataset.orientation, 'landscape');
     assert.equal(slotB.classList.contains('is-visible'), true);
-    assert.equal(backdropB.classList.contains('is-visible'), false);
 
-    // Second cue: portrait -> crossfades onto slot A while slot B preserves landscape framing while fading out.
+    // Second cue: portrait -> fades out completely BEFORE changing container aspect ratio/orientation, then fades in.
     stage.show({ src: '/src/test-portrait.webp', title: 'Portrait', kind: 'character' }, { force: true });
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise(resolve => setTimeout(resolve, 15));
+    assert.equal(container.classList.contains('is-active'), false, 'stage must fade out completely before aspect ratio change');
+    assert.equal(container.dataset.swapping, 'true');
+    assert.equal(container.dataset.orientation, 'landscape', 'container must retain outgoing aspect ratio during fade-out');
+    assert.equal(slotB.dataset.orientation, 'landscape', 'outgoing slot must retain its original orientation while fading out');
+
+    // After fade-out finishes, container switches to portrait while invisible and fades the new slot in cleanly.
+    await new Promise(resolve => setTimeout(resolve, 400));
+    assert.equal(container.dataset.swapping, undefined);
+    assert.equal(container.dataset.orientation, 'portrait');
+    assert.equal(container.classList.contains('is-active'), true);
     assert.equal(slotA.dataset.orientation, 'portrait');
     assert.equal(slotA.classList.contains('is-visible'), true);
-    assert.equal(backdropA.classList.contains('is-visible'), true);
-    assert.equal(slotB.dataset.orientation, 'landscape', 'outgoing slot must retain its original orientation while fading out');
     assert.equal(slotB.classList.contains('is-visible'), false);
-    assert.equal(backdropB.classList.contains('is-visible'), false);
+
+    // Third cue: boss-cutout -> also fades out before switching to cutout framing, then swaps cleanly.
+    stage.show({ src: '/src/audio-tours/art/boss-moroes.webp', title: 'Moroes · Karazhan', kind: 'boss-cutout' }, { force: true });
+    await new Promise(resolve => setTimeout(resolve, 15));
+    assert.equal(container.classList.contains('is-active'), false);
+    assert.equal(container.dataset.cutout, undefined, 'container must not flip to cutout while portrait is still fading out');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    assert.equal(container.dataset.cutout, 'true');
+    assert.equal(container.classList.contains('is-active'), true);
+    assert.equal(slotB.dataset.cutout, 'true');
+    assert.equal(slotB.classList.contains('is-visible'), true);
+    assert.equal(slotA.classList.contains('is-visible'), false);
   } finally {
     globalThis.Image = origImage;
     globalThis.requestAnimationFrame = origRaf;

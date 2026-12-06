@@ -318,8 +318,52 @@ function artwork(entry, defer = false) {
   return art;
 }
 
+const STARSHIP_3D_SHOWCASE = {
+  vindicaar: { slug: 'vindicaar', lighting: 'gold' },
+  'the-vindicaar': { slug: 'vindicaar', lighting: 'gold' },
+  'tempest-eye': { slug: 'tempest-keep', lighting: 'void' },
+  arcatraz: { slug: 'tempest-keep', lighting: 'void' },
+  mechanar: { slug: 'tempest-keep', lighting: 'frost' },
+  botanica: { slug: 'tempest-keep', lighting: 'void' },
+  'tempest-keep': { slug: 'tempest-keep', lighting: 'void' },
+  'fel-hammer': { slug: 'fel-hammer', lighting: 'fel' },
+  'the-fel-hammer': { slug: 'fel-hammer', lighting: 'fel' },
+  aurobos: { slug: 'aurobos', lighting: 'gold' },
+  genedar: { slug: 'genedar', lighting: 'void' },
+  xenedar: { slug: 'xenedar', lighting: 'gold' },
+  exodar: { slug: 'exodar', lighting: 'gold' },
+};
+
+let defaultCollectionInspect3D = null;
+let ui3DModulePromise = null;
+const showcase3DCache = new Map();
+
+export function registerCollectionInspect3D(handler) {
+  defaultCollectionInspect3D = typeof handler === 'function' ? handler : null;
+}
+
+async function resolveStarship3DEntry(id) {
+  const spec = STARSHIP_3D_SHOWCASE[id];
+  if (!spec) return null;
+  if (showcase3DCache.has(spec.slug)) {
+    const cached = showcase3DCache.get(spec.slug);
+    return cached ? { ...spec, entry: cached } : null;
+  }
+  try {
+    if (!ui3DModulePromise) {
+      ui3DModulePromise = import('./boss-viewer-3d-ui.js');
+    }
+    const ui = await ui3DModulePromise;
+    const entry = await ui?.getShowcase3DEntry?.(spec.slug);
+    showcase3DCache.set(spec.slug, entry || null);
+    return entry ? { ...spec, entry } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createCollectionBook({
-  entries, getProgress, playSound, getClue, nextSighting, openHunt, openAchievements, navigateRoute, restart, undoRestart, canUndoRestart,
+  entries, getProgress, playSound, getClue, nextSighting, openHunt, openAchievements, navigateRoute, onInspect3D, restart, undoRestart, canUndoRestart,
   getSoundEnabled = () => true, setSoundEnabled = () => {},
 }) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -457,6 +501,8 @@ export function createCollectionBook({
   let opener;
   let continuing = false;
   let selected;
+  let select3DToken = 0;
+  let fallen3DToken = 0;
   let toastTimer;
   let toastAnimation;
   let toastEntry;
@@ -496,6 +542,88 @@ export function createCollectionBook({
     navigateRoute(route);
   }
 
+  function inspectVessel3D(payload) {
+    const handler = onInspect3D || defaultCollectionInspect3D;
+    if (!handler || !payload) return;
+    hideToast();
+    if (dialog.open) {
+      continuing = true;
+      opener = undefined;
+      dialog.close();
+    }
+    handler(payload);
+  }
+
+  function createView3DButton({ slug, entry, title, subtitle, kicker, lighting }) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'collection-button collection-landmark-jump collection-view-3d';
+    btn.textContent = '⬡ View 3D';
+    btn.addEventListener('click', () => inspectVessel3D({
+      showcaseSlug: slug,
+      entry,
+      title,
+      subtitle,
+      kicker,
+      lighting,
+    }));
+    return btn;
+  }
+
+  function hydrateFallenVessels3D(locale) {
+    if (!dialog.open || !(onInspect3D || defaultCollectionInspect3D)) return;
+    const token = ++fallen3DToken;
+    for (const vessel of fallenVessels) {
+      const card = fallenGrid.querySelector(`[data-vessel="${vessel.id}"]`);
+      if (!card || card.querySelector('.collection-view-3d')) continue;
+      resolveStarship3DEntry(vessel.id).then(resolved => {
+        if (token !== fallen3DToken || !resolved || !card.isConnected || card.querySelector('.collection-view-3d')) return;
+        let actions = card.querySelector('.collection-landmark-actions');
+        if (!actions) {
+          actions = document.createElement('div');
+          actions.className = 'collection-landmark-actions';
+          card.append(actions);
+        }
+        actions.append(createView3DButton({
+          slug: resolved.slug,
+          entry: resolved.entry,
+          title: label(vessel.name, locale),
+          subtitle: label(vessel.location, locale),
+          kicker: label('Fallen Vessels of the Light', locale),
+          lighting: resolved.lighting,
+        }));
+      });
+    }
+  }
+
+  function hydrateSelected3D(known, locale, existingActions) {
+    const token = ++select3DToken;
+    if (!known || !dialog.open || !(onInspect3D || defaultCollectionInspect3D)) return;
+    if (!STARSHIP_3D_SHOWCASE[known.id]) return;
+    resolveStarship3DEntry(known.id).then(resolved => {
+      if (token !== select3DToken || selected !== known.id || !resolved) return;
+      if (landmarkBox.querySelector('.collection-view-3d')) return;
+      let actions = existingActions && existingActions.isConnected
+        ? existingActions
+        : landmarkBox.querySelector('.collection-landmark-actions');
+      if (!actions) {
+        actions = document.createElement('div');
+        actions.className = 'collection-landmark-actions';
+        landmarkBox.append(actions);
+      }
+      const btn = createView3DButton({
+        slug: resolved.slug,
+        entry: resolved.entry,
+        title: label(known.name, locale),
+        subtitle: known.category ? label(known.category, locale) : '',
+        kicker: label('Starship 3D', locale),
+        lighting: resolved.lighting,
+      });
+      actions.prepend(btn);
+      landmarkBox.hidden = false;
+    });
+  }
+
   function renderFallenVessels(locale) {
     fallenGrid.replaceChildren();
     for (const vessel of fallenVessels) {
@@ -527,17 +655,23 @@ export function createCollectionBook({
 
       card.append(header, summary);
 
+      const actions = document.createElement('div');
+      actions.className = 'collection-landmark-actions';
       if (navigateRoute && vessel.route) {
         const jump = document.createElement('button');
         jump.type = 'button';
         jump.className = 'collection-button collection-fallen-jump';
         jump.textContent = `${label(vessel.jumpLabel, locale)} →`;
         jump.addEventListener('click', () => jumpToRoute(vessel.route));
-        card.append(jump);
+        actions.append(jump);
+      }
+      if (actions.childElementCount || STARSHIP_3D_SHOWCASE[vessel.id]) {
+        card.append(actions);
       }
 
       fallenGrid.append(card);
     }
+    hydrateFallenVessels3D(locale);
   }
 
   function select(id, collected = new Set(getProgress())) {
@@ -566,6 +700,7 @@ export function createCollectionBook({
     landmarkBox.replaceChildren();
     const landmark = known?.landmark;
     landmarkBox.hidden = !landmark;
+    let actionsEl = null;
     if (landmark) {
       const specs = document.createElement('dl');
       specs.className = 'collection-landmark-specs';
@@ -585,15 +720,15 @@ export function createCollectionBook({
       }
       landmarkBox.append(specs);
 
-      const actions = document.createElement('div');
-      actions.className = 'collection-landmark-actions';
+      actionsEl = document.createElement('div');
+      actionsEl.className = 'collection-landmark-actions';
       if (navigateRoute && landmark.zoneRoute) {
         const explore = document.createElement('button');
         explore.type = 'button';
         explore.className = 'collection-button collection-landmark-jump';
         explore.textContent = `${label('Explore', locale)} ${label(landmark.zoneLabel, locale)} →`;
         explore.addEventListener('click', () => jumpToRoute(landmark.zoneRoute));
-        actions.append(explore);
+        actionsEl.append(explore);
       }
       if (landmark.wikiUrl) {
         const wiki = document.createElement('a');
@@ -602,7 +737,7 @@ export function createCollectionBook({
         wiki.target = '_blank';
         wiki.rel = 'noopener noreferrer';
         wiki.textContent = `${label('Warcraft Wiki', locale)} ↗`;
-        actions.append(wiki);
+        actionsEl.append(wiki);
       }
       if (landmark.wowheadUrl) {
         const wowhead = document.createElement('a');
@@ -611,10 +746,12 @@ export function createCollectionBook({
         wowhead.target = '_blank';
         wowhead.rel = 'noopener noreferrer';
         wowhead.textContent = `${label('Wowhead', locale)} ↗`;
-        actions.append(wowhead);
+        actionsEl.append(wowhead);
       }
-      if (actions.childElementCount) landmarkBox.append(actions);
+      if (actionsEl.childElementCount) landmarkBox.append(actionsEl);
     }
+
+    hydrateSelected3D(known, locale, actionsEl);
 
     for (const [tileId, { tile }] of tiles) tile.setAttribute('aria-pressed', String(tileId === id));
   }
@@ -683,14 +820,23 @@ export function createCollectionBook({
     refresh();
     if (id && getProgress().includes(id)) select(id);
     hideToast();
-    if (dialog.open) return;
-    rules.hidden = true;
-    rulesToggle.setAttribute('aria-expanded', 'false');
-    showRestartConfirmation(false);
-    opener = trigger;
-    dialog.showModal();
-    dialog.scrollTop = 0;
-    close.focus({ preventScroll: true });
+    if (!dialog.open) {
+      rules.hidden = true;
+      rulesToggle.setAttribute('aria-expanded', 'false');
+      showRestartConfirmation(false);
+      opener = trigger;
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      close.focus({ preventScroll: true });
+    }
+    const collected = new Set(getProgress());
+    const locale = getLocale();
+    if (selected && collected.has(selected)) {
+      hydrateSelected3D(byId.get(selected), locale);
+    }
+    if (!fallenGrid.hidden) {
+      hydrateFallenVessels3D(locale);
+    }
   }
 
   function showToast(entry) {

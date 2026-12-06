@@ -2,6 +2,7 @@ import { textureBounds, worldXNear, wrappedLayerLefts } from './sphere.js';
 import { paintedOcean } from './ocean-texture.js';
 import { draenorOceanTint } from './draenor-layout.js';
 import { coastAtEveryZoom, coastProfileFor, nativeCoastOptions, nativeCoastRings } from './retail-native-coasts.js';
+import { capitalMaskFor, capitalMaskRings } from './capital-masks.js';
 import { chartPoint, localZoneChart, regionChart } from './map-projection.js';
 
 const intersects = (a, b, margin) =>
@@ -95,8 +96,9 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const [left, top, w, h] = nativeFrame || registration;
   const profile = coastProfileFor(place, region, edition);
   const coastId = place.coastId || place.id;
+  const cityMask = place.kind === 'capital' ? capitalMaskFor(place, region, edition) : null;
   const hasCoast = profile !== 'none';
-  const fullSource = hasCoast && (Boolean(nativeFrame) || coastAtEveryZoom(coastId, profile));
+  const fullSource = Boolean(cityMask) || (hasCoast && (Boolean(nativeFrame) || coastAtEveryZoom(coastId, profile)));
   const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
   const size = Math.min(1, nativeFrame ? 4096 / Math.max(sourceWidth, sourceHeight) : 1000 / sourceWidth);
   const width = Math.max(1, Math.round(sourceWidth * size));
@@ -123,13 +125,17 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   const coverage = focusedCity ? undefined : cityLayout?.zoneOutline || place.coverage;
   const coverageFrame = cityLayout ? data.parentFrame : regionFrame;
   const known = coverage?.map(ring => ring.map(point => chartPoint(coverageFrame, ...point))) || target?.paths;
-  const nativeRings = fullSource && nativeCoastRings(coastId, frame, 'rings', profile);
-  const nativeOptions = nativeRings ? nativeCoastOptions(coastId, profile) : undefined;
-  const nativeSharpCoast = nativeRings && nativeCoastRings(coastId, frame, 'coast', profile);
+  const nativeRings = cityMask
+    ? capitalMaskRings(place, region, frame, edition)
+    : fullSource && nativeCoastRings(coastId, frame, 'rings', profile);
+  const nativeOptions = cityMask
+    ? { feather: cityMask.feather * width / cityMask.size[0], edgeFade: .015 }
+    : nativeRings ? nativeCoastOptions(coastId, profile) : undefined;
+  const nativeSharpCoast = !cityMask && nativeRings && nativeCoastRings(coastId, frame, 'coast', profile);
   const shift = left - registration[0];
   const shape = nativeRings || [...(nativeFrame && target?.detailPaths && !coverage ? target.detailPaths : known || []),
     ...offshore, ...overflow].map(ring => ring.map(([x, y]) => [x + shift, y]));
-  if (focusedCity) {
+  if (focusedCity && !cityMask) {
     mask.fillRect(0, 0, map.width, map.height);
   } else if (shape.length) {
     trace(mask, shape, frame, map.width, map.height);
@@ -146,7 +152,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   }
   tile.globalCompositeOperation = 'destination-in';
   const feather = nativeRings ? (nativeOptions?.feather ?? 1.8) : target?.registered || coverage ? 9 : 12;
-  tile.filter = focusedCity ? 'none' : `blur(${feather}px)`;
+  tile.filter = focusedCity && !cityMask ? 'none' : `blur(${feather}px)`;
   tile.drawImage(stencil, 0, 0);
   tile.filter = 'none';
   if (nativeSharpCoast?.length) {
@@ -179,7 +185,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   if (!nativeOptions?.noEdgeFade) {
     for (const [end, horizontal] of [[map.width, true], [map.height, false]]) {
       const fade = tile.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
-      const margin = fullSource ? .045 : place.kind === 'capital' ? .065 : .035;
+      const margin = nativeOptions?.edgeFade ?? (fullSource ? .045 : place.kind === 'capital' ? .065 : .035);
       fade.addColorStop(0, '#fff0');
       fade.addColorStop(margin, '#fff');
       fade.addColorStop(1 - margin, '#fff');
@@ -193,7 +199,7 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   return { offshore, overflow };
 }
 
-export function paintCityOverlay(region, place, image) {
+export function paintCityOverlay(region, place, image, edition = 'retail') {
   const frame = localZoneChart(region, place);
   const [sourceX, sourceY, sourceWidth, sourceHeight] = place.sourceCrop || [0, 0, image.naturalWidth, image.naturalHeight];
   const scale = Math.min(1, 1024 / Math.max(sourceWidth, sourceHeight));
@@ -206,9 +212,33 @@ export function paintCityOverlay(region, place, image) {
   ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
   warpZoneArt(ctx, width, height, 0, place.artWarp);
   ctx.globalCompositeOperation = 'destination-in';
+  const cityMask = capitalMaskFor(place, region, edition);
+  if (cityMask) {
+    const stencil = document.createElement('canvas');
+    stencil.width = width;
+    stencil.height = height;
+    const mask = stencil.getContext('2d');
+    const [sw, sh] = cityMask.size;
+    mask.beginPath();
+    for (const ring of cityMask.rings) {
+      ring.split(' ').forEach((pair, index) => {
+        const [x, y] = pair.split(',').map(Number);
+        const px = x / sw * width;
+        const py = y / sh * height;
+        if (index === 0) mask.moveTo(px, py);
+        else mask.lineTo(px, py);
+      });
+      mask.closePath();
+    }
+    mask.fill();
+    const feather = cityMask.feather * width / sw;
+    ctx.filter = `blur(${feather.toFixed(2)}px)`;
+    ctx.drawImage(stencil, 0, 0);
+    ctx.filter = 'none';
+  }
+  const margin = cityMask ? 0.015 : 0.055;
   for (const [end, horizontal] of [[width, true], [height, false]]) {
     const fade = ctx.createLinearGradient(0, 0, horizontal ? end : 0, horizontal ? 0 : end);
-    const margin = 0.055;
     fade.addColorStop(0, '#fff0');
     fade.addColorStop(margin, '#fff');
     fade.addColorStop(1 - margin, '#fff');

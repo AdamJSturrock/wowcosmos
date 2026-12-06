@@ -168,6 +168,29 @@ export function resolveStopRouteCue(stop, segs, ratio) {
   return { route: stop.route, placeName: stop.placeName || '', cueIndex: -1 };
 }
 
+export function resolveStopBossCue(stop, segs, ratio) {
+  const cues = stop?.bossCues;
+  if (!Array.isArray(cues) || !cues.length || !Array.isArray(segs) || !segs.length) {
+    return null;
+  }
+  let matchedIndex = 0;
+  for (let i = 0; i < cues.length; i++) {
+    const trigger = cueTriggerRatio(cues[i], segs);
+    if (trigger == null) continue;
+    if (ratio >= trigger) {
+      matchedIndex = i;
+    }
+  }
+  const cue = cues[matchedIndex];
+  return {
+    boss: cue.boss ?? null,
+    floor: Number.isInteger(cue.floor) ? cue.floor : (stop.floor ?? null),
+    route: cue.route || stop.route || '',
+    art: cue.art || null,
+    cueIndex: matchedIndex,
+  };
+}
+
 export function orderedAudioTours(tours = audioTours) {
   const chronicleRank = new Map(WORLD_CHRONICLE_ORDER.map((id, idx) => [id, idx]));
   return tours
@@ -319,6 +342,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   let pendingZoneDive = null;
   let activeStopRoute = '';
   let activeRouteCueIndex = -1;
+  let activeBossCueIndex = -1;
+  let activeStopFloor = null;
+  let activeStopBoss = undefined;
   let launchedFromDeepLink = false;
   let autoNextCountdownTimer = 0;
   const playedTourIds = new Set();
@@ -664,7 +690,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }
   }
 
-  function syncStageVisual({ ratio = 0, sentence = '', force = false } = {}) {
+  function syncStageVisual({ ratio = 0, sentence = '', bossCue = undefined, force = false } = {}) {
     if (!stage) return;
     const stop = currentStop();
     if (!open || !activeTour || !stop) {
@@ -689,11 +715,11 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       stage.hide();
       return;
     }
-    if (audio.paused && musicPhase !== 'outro') {
+    if (audio.paused && musicPhase !== 'outro' && !force) {
       stage.setPaused?.(true);
       return;
     }
-    stage.setPaused?.(false);
+    stage.setPaused?.(audio.paused && musicPhase !== 'outro');
     // Keep the feathered concept art hidden while the full-screen Chapter 1 title sequence is up.
     if (stopIndex === 0 && ratio < 0.085 && !force) {
       stage.hide();
@@ -704,6 +730,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       cachedStopArtKey = artKey;
       cachedStopArt = resolvePlaceArt?.(stop, activeTour) || null;
     }
+    const resolvedBossCue = bossCue !== undefined
+      ? bossCue
+      : (stop.bossCues?.length ? resolveStopBossCue(stop, segments, ratio) : undefined);
     const cue = resolveStageCue({
       tour: activeTour,
       stop,
@@ -711,6 +740,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       sentence,
       ratio,
       placeMediaFrame: cachedStopArt,
+      bossCue: resolvedBossCue,
     });
     stage.show(cue, { force });
   }
@@ -911,7 +941,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     onPlayingChange?.(playing);
   }
 
-  function updateCaptionsAndScrubber() {
+  function updateCaptionsAndScrubber({ fromSeek = false } = {}) {
     const duration = audio.duration;
     const current = audio.currentTime;
     const ratio = Number.isFinite(duration) && duration > 0 ? Math.min(1, Math.max(0, current / duration)) : 0;
@@ -949,8 +979,41 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
         );
       }
     }
-    if (!audio.paused && !audio.ended) {
-      syncStageVisual({ ratio, sentence: activeSentence });
+    let resolvedBossCue = undefined;
+    let bossCueChanged = false;
+    if (stop?.bossCues?.length && activeTour) {
+      resolvedBossCue = resolveStopBossCue(stop, segments, ratio);
+      if (resolvedBossCue && (
+        resolvedBossCue.cueIndex !== activeBossCueIndex
+        || resolvedBossCue.floor !== activeStopFloor
+        || resolvedBossCue.boss !== activeStopBoss
+        || (resolvedBossCue.route && resolvedBossCue.route !== activeStopRoute)
+      )) {
+        bossCueChanged = true;
+        activeBossCueIndex = resolvedBossCue.cueIndex;
+        activeStopFloor = resolvedBossCue.floor;
+        activeStopBoss = resolvedBossCue.boss;
+        if (resolvedBossCue.route) activeStopRoute = resolvedBossCue.route;
+        const nextFocus = resolvedBossCue.boss ? [resolvedBossCue.boss] : [];
+        navigateStop?.(
+          {
+            ...stop,
+            route: resolvedBossCue.route || stop.route,
+            floor: resolvedBossCue.floor ?? stop.floor,
+            bossFocus: nextFocus,
+          },
+          activeTour,
+          { prevStop: null, prevIndex: stopIndex, stopIndex, animateJourney: false, routeCue: true, bossCue: true },
+        );
+      }
+    }
+    if ((!audio.paused && !audio.ended) || fromSeek || bossCueChanged) {
+      syncStageVisual({
+        ratio,
+        sentence: activeSentence,
+        bossCue: resolvedBossCue,
+        force: fromSeek || bossCueChanged,
+      });
     }
   }
 
@@ -1121,7 +1184,12 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     }, 6500);
     armStallGuard();
     audio.play().then(() => {
-      syncStageVisual({ ratio: 0, sentence: segments[0]?.text || '', force: true });
+      const dur = audio.duration;
+      const curRatio = Number.isFinite(dur) && dur > 0 ? Math.min(1, Math.max(0, audio.currentTime / dur)) : 0;
+      const curSeg = segments.find((seg, idx) =>
+        curRatio >= seg.start && (curRatio < seg.end || (idx === segments.length - 1 && curRatio <= 1))
+      ) || segments[0];
+      syncStageVisual({ ratio: curRatio, sentence: curSeg?.text || '', force: true });
     }).catch(error => {
       if (error?.name === 'AbortError') return;
       clearTitleCardGuard();
@@ -1218,19 +1286,33 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     segments = captionSegments(stop.narration, `${activeTour.id}/${stop.id}`);
     const hasRouteCues = Boolean(stop.routeCues?.length);
     const initialCue = hasRouteCues ? resolveStopRouteCue(stop, segments, 0) : null;
+    const initialBossCue = stop.bossCues?.length ? resolveStopBossCue(stop, segments, 0) : null;
     const shouldAnimate = animateJourney && prevStop && prevIndex !== stopIndex && activeTour.category === 'character-saga';
-    const overviewRoute = !shouldAnimate && !hasRouteCues ? autoOverviewRoute(stop, prevStop) : null;
+    const overviewRoute = !shouldAnimate && !hasRouteCues && !initialBossCue ? autoOverviewRoute(stop, prevStop) : null;
     onTourStateChange?.({
       tour: activeTour,
       stopIndex,
       fromStopIndex: shouldAnimate ? prevIndex : null,
       journeyProgress: shouldAnimate ? 0 : 1,
     });
-    const initialRoute = overviewRoute || initialCue?.route || stop.route;
+    const initialRoute = overviewRoute || initialBossCue?.route || initialCue?.route || stop.route;
+    const initialFloor = initialBossCue?.floor ?? stop.floor;
+    const initialBossFocus = initialBossCue
+      ? (initialBossCue.boss ? [initialBossCue.boss] : [])
+      : stop.bossFocus;
     activeStopRoute = initialRoute;
     activeRouteCueIndex = initialCue ? initialCue.cueIndex : -1;
-    const navStop = initialRoute !== stop.route
-      ? { ...stop, route: initialRoute, placeName: initialCue?.placeName || stop.placeName }
+    activeBossCueIndex = initialBossCue ? initialBossCue.cueIndex : -1;
+    activeStopFloor = initialFloor ?? null;
+    activeStopBoss = initialBossCue ? initialBossCue.boss : undefined;
+    const navStop = (initialRoute !== stop.route || initialFloor !== stop.floor || initialBossCue)
+      ? {
+        ...stop,
+        route: initialRoute,
+        placeName: initialCue?.placeName || stop.placeName,
+        floor: initialFloor,
+        bossFocus: initialBossFocus,
+      }
       : stop;
     if (overviewRoute) {
       pendingZoneDive = { stop, tour: activeTour, triggered: false };
@@ -1382,6 +1464,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     stopIndex = 0;
     activeStopRoute = '';
     activeRouteCueIndex = -1;
+    activeBossCueIndex = -1;
+    activeStopFloor = null;
+    activeStopBoss = undefined;
     onTourStateChange?.(null);
     setOpen(false);
   }
@@ -1408,7 +1493,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       const seg = segments[Number(segBtn.dataset.segment)];
       if (seg) {
         audio.currentTime = seg.start * audio.duration;
-        updateCaptionsAndScrubber();
+        updateCaptionsAndScrubber({ fromSeek: true });
         if (audio.paused) audio.play().catch(() => {});
       }
       return;
@@ -1437,6 +1522,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       activeTour = null;
       activeStopRoute = '';
       activeRouteCueIndex = -1;
+      activeBossCueIndex = -1;
+      activeStopFloor = null;
+      activeStopBoss = undefined;
       onTourStateChange?.(null);
       renderPlayer();
       updatePlayState();
@@ -1517,7 +1605,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       audio.currentTime = (Number(scrubber.value) / 1000) * audio.duration;
     }
     scrubbing = false;
-    updateCaptionsAndScrubber();
+    updateCaptionsAndScrubber({ fromSeek: true });
   });
 
   autoAdvanceInput?.addEventListener('change', () => {
@@ -1749,6 +1837,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('keydown', event => {
       if (!open || !activeTour || event.defaultPrevented) return;
+      if (document.querySelector?.('dialog[open]')) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const tag = event.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
@@ -1789,9 +1878,22 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     });
   }
 
+  function pause() {
+    if (!open || !activeTour) return;
+    if (musicPhase === 'intro' || musicPhase === 'transition') {
+      cancelMusicTimers();
+      musicPhase = 'idle';
+    }
+    audio.pause();
+    stopTheme();
+    stage?.setPaused?.(true);
+    updatePlayState();
+  }
+
   return {
     open: () => { setOpen(true); renderPlayer(); },
     close: () => setOpen(false),
+    pause,
     stop,
     startTour,
     selectStop: index => {

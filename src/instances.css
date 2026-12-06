@@ -540,6 +540,10 @@
   fill: #fef08a;
   font-weight: 700;
 }
+.boss-pin--tour-muted {
+  opacity: 0.42;
+  transition: opacity 260ms ease;
+}
 @keyframes bossTourPulse {
   0%, 100% { opacity: 0.95; }
   50% { opacity: 0.45; }

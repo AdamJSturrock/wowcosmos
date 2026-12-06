@@ -4,6 +4,8 @@ import { escape } from './cartography.js';
 import { getLocale, localizePath, tr } from './i18n.js';
 import { audibleListing, bookPath } from './library-paths.js';
 import { raidBossArtByTour } from './audio-tours-boss-cues.js';
+import { audioTourTimings } from './audio-tours-timings.js';
+import { instanceById, instanceCatalog } from './instances-data.js';
 
 export const tourPresentation = {
   // ── Character Sagas (AI-generated dynamic-pose transparent hero cutouts + bespoke accents & epilogues) ──
@@ -488,6 +490,17 @@ const ARTHAS_PRE_FALL_STOPS = new Set([
   'tirisfal-crownlands',
   'andorhal-plague',
   'stratholme-marches',
+  'dalaran-apprentice',
+  'stratholme-parting',
+]);
+
+const ARTHAS_DEATH_KNIGHT_STOPS = new Set([
+  'undercity-patricide',
+  'quelthalas-dead-scar',
+  'dalaran-sandcastle',
+  'eversong-ranger-general',
+  'eversong-blood-elves',
+  'undercity-forsaken-birth',
 ]);
 
 function isPreFallArthas({ tour, stop, stopIndex }) {
@@ -497,14 +510,171 @@ function isPreFallArthas({ tour, stop, stopIndex }) {
   return false;
 }
 
-const ILLIDAN_PRE_OUTLAND_STOPS = new Set([
-  'maelstrom-amber-eyes',
-  'hyjal-second-well',
-  'felwood-skull-of-guldan',
+function isDeathKnightArthas({ tour, stop, stopIndex }) {
+  if (stop?.id && ARTHAS_DEATH_KNIGHT_STOPS.has(stop.id)) return true;
+  if (tour?.id === 'arthas-menethil' && Number.isInteger(stopIndex)) return stopIndex >= 5 && stopIndex <= 7;
+  return false;
+}
+
+function isShadowlandsEra({ tour, stop }) {
+  if (stop?.expansion === 'shadowlands') return true;
+  if (stop?.route && /\/shadowlands\//i.test(stop.route)) return true;
+  if (tour?.expansion === 'shadowlands') return true;
+  if (tour?.id === 'expansion-shadowlands' || tour?.id === 'realms-of-death-and-elements' || tour?.id === 'raid-castle-nathria' || tour?.id === 'raid-sepulcher') {
+    return true;
+  }
+  return false;
+}
+
+const PRE_PLAGUE_TIRISFAL_STOPS = new Set([
+  'tirisfal-golden-heir',
+  'tirisfal-raven-prophet',
+  'undercity-patricide',
+  'tirisfal-crownlands',
 ]);
 
+const HUMAN_KELTHUZAD_STOPS = new Set(['andorhal-cursed-grain', 'andorhal-plague']);
+
+const ILLIDAN_ANCIENT_STOPS = new Set([
+  'maelstrom-amber-eyes',
+  'hyjal-second-well',
+  'well-of-eternity-empress',
+  'suramar-highborne-pact',
+]);
+
+function isAncientKaldoreiIllidan({ stop, sentence }) {
+  if (stop?.id && ILLIDAN_ANCIENT_STOPS.has(stop.id)) return true;
+  if (stop?.id === 'felwood-skull-of-guldan') {
+    return !/\b(skull|horns|wings|fel power|demon|betrayer)\b/i.test(sentence || '');
+  }
+  return false;
+}
+
+function isLivingSylvanas({ stop, sentence }) {
+  if (/\bRanger-General\b/i.test(sentence || '')) return true;
+  if (stop?.id === 'eversong-ranger-general') {
+    return !/\b(banshee|shrieking|tore her soul)\b/i.test(sentence || '');
+  }
+  return false;
+}
+
+const JAINA_YOUNG_MAGE_STOPS = new Set([
+  'tiragarde-seafarer',
+  'dalaran-apprentice',
+  'stratholme-parting',
+  'hyjal-exodus',
+  'tirisfal-golden-heir',
+  'andorhal-cursed-grain',
+  'stratholme-culling',
+  'andorhal-plague',
+  'stratholme-marches',
+  'orgrimmar-new-horde',
+  'hyjal-mortal-alliance',
+  'hillsbrad-garithos-betrayal',
+  'tirisfal-raven-prophet',
+  'hyjal-mortal-legacy',
+  'silvermoon-golden-prince',
+]);
+
+function isYoungBlondeJaina({ stop, sentence }) {
+  if (stop?.id && JAINA_YOUNG_MAGE_STOPS.has(stop.id)) return true;
+  if (stop?.id === 'theramore-mana-bomb') {
+    return !/\b(bleached|stark white|white hair|mana bomb|portal at the final)\b/i.test(sentence || '');
+  }
+  return false;
+}
+
+const AZSHARA_HIGHBORNE_STOPS = new Set([
+  'well-of-eternity-empress',
+  'suramar-highborne-pact',
+  'maelstrom-amber-eyes',
+  'hyjal-second-well',
+]);
+
+function isHighborneAzshara({ stop, sentence }) {
+  if (stop?.id && AZSHARA_HIGHBORNE_STOPS.has(stop.id)) return true;
+  if (stop?.id === 'azsuna-tidestone-wrath' && /\bTen millennia earlier\b/i.test(sentence || '')) return true;
+  if (stop?.id === 'maelstrom-sundering-bargain') {
+    return !/\b(naga|serpent|transformed|empire beneath the waves)\b/i.test(sentence || '');
+  }
+  return false;
+}
+
+const NELTHARION_UNFALLEN_STOPS = new Set([
+  'waking-shores-earth-warder',
+  'highmountain-deep-whispers',
+]);
+
+function isUnfallenNeltharion({ stop, sentence }) {
+  if (stop?.id && NELTHARION_UNFALLEN_STOPS.has(stop.id)) return true;
+  if (/\bDeathwing\b/i.test(sentence || '')) return false;
+  if (stop?.id === 'dragonblight-demon-soul') {
+    return !/\b(volcanic fury|tore his own flesh|claimed a new name|Destroyer)\b/i.test(sentence || '');
+  }
+  return false;
+}
+
+function isDiamondMagni({ stop, sentence }) {
+  if (/\b(warm flesh|restored to warm flesh)\b/i.test(sentence || '')) return false;
+  if (stop?.id === 'silithus-speaker-of-azeroth') return true;
+  if (stop?.id === 'ironforge-diamond-king') {
+    return /\b(diamond|statue|crystalline)\b/i.test(sentence || '');
+  }
+  if (stop?.id === 'ringing-deeps-awakening') {
+    return /\b(diamond|surrendering his diamond)\b/i.test(sentence || '');
+  }
+  return /\bDiamond King\b/i.test(sentence || '');
+}
+
 const ANDUIN_YOUTH_STOPS = new Set(['stormwind-boy-king', 'pandaria-divine-bell']);
+const ANDUIN_YOUNG_KING_STOPS = new Set([
+  'broken-shore-shalamayne',
+  'lordaeron-siege',
+  'kul-tiras-fleet',
+  'maw-domination',
+  'teldrassil-burning',
+  'teldrassil-and-lordaeron',
+]);
+
 const THRALL_EARLY_STOPS = new Set(['frostfire-frostwolf-blood', 'hillsbrad-durnholde']);
+const THRALL_WARCHIEF_STOPS = new Set([
+  'orgrimmar-new-horde',
+  'hyjal-mortal-alliance',
+  'hyjal-exodus',
+  'hyjal-mortal-legacy',
+  'tirisfal-raven-prophet',
+]);
+const THRALL_SHAMAN_STOPS = new Set([
+  'maelstrom-world-shaman',
+  'maelstrom-dragon-soul-end',
+]);
+
+function isYoungApprenticeKhadgar({ tour, stop }) {
+  return tour?.id === 'medivh-last-guardian' && (stop?.id === 'karazhan-ivory-tower' || stop?.id === 'stormwind-guardian-fall');
+}
+
+function isXalatathBladeEra({ stop, sentence }) {
+  if (stop?.id === 'silithus-ancient-blade') return true;
+  if (stop?.id === 'stormsong-crucible-bargain') {
+    return !/\b(high elf|Inanis|violet eyes|unbound|body of a fallen)\b/i.test(sentence || '');
+  }
+  return false;
+}
+
+const PRE_WRATH_GROUND_DALARAN_STOPS = new Set([
+  'dalaran-sandcastle',
+  'dalaran-apprentice',
+  'hillsbrad-garithos-betrayal',
+  'hillsbrad-durnholde',
+  'silvermoon-golden-prince',
+]);
+
+const PRE_SUNDERING_WELL_STOPS = new Set([
+  'maelstrom-amber-eyes',
+  'well-of-eternity-empress',
+  'maelstrom-sundering-bargain',
+]);
+
 const PRE_SHADOWLANDS_BFA_STOPS = new Set(['teldrassil-burning', 'teldrassil-and-lordaeron']);
 
 const topicArtworkCues = [
@@ -514,7 +684,7 @@ const topicArtworkCues = [
   { pattern: /\b(Twin Emperors|Vek’lor|Vek’nilash|Prophet Skeram|Princess Huhuran|Ouro)\b/i, src: '/src/audio-tours/art/cthun.webp', title: 'Temple of Ahn’Qiraj', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Attumen|Moroes|Opera Hall|Shade of Aran|Netherspite|Gamesman’s Hall)\b/i, src: '/src/audio-tours/art/karazhan.webp', title: 'Karazhan', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Naj’entus|Supremus|Shade of Akama|Teron Gorefiend|Reliquary of Souls|Mother Shahraz|Illidari Council)\b/i, src: '/src/home-tour-illidan.webp', title: 'The Black Temple', credit: 'WoWCosmos Original Art', kind: 'concept' },
-  { pattern: /\b(Brutallus|Felmyst|Eredar Twins|Sacrolash|Alythess|M’uru|Entropius|Anveena)\b/i, src: '/src/audio-tours/art/kiljaeden.webp', title: 'Sunwell Plateau', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Brutallus|Felmyst|Eredar Twins|Sacrolash|Alythess|M’uru|Entropius|Anveena)\b/i, src: '/src/audio-tours/art/kiljaeden.webp', title: 'Sunwell Plateau', credit: 'Blizzard Entertainment', kind: 'concept', allow: ({ sentence }) => !/\b(Tempest Keep|Velen|rekindle|purified spark|captur)/i.test(sentence || '') },
   { pattern: /\b(Anub’Rekhan|Faerlina|Maexxna|Heigan|Loatheb|Patchwerk|Thaddius|Sapphiron)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Naxxramas', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Flame Leviathan|XT-002|Kologarn|Hodir|Thorim|Freya|Mimiron|General Vezax)\b/i, src: '/src/audio-tours/art/ulduar.webp', title: 'Keepers of Ulduar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Lord Marrowgar|Lady Deathwhisper|Deathbringer Saurfang|Professor Putricide|Festergut|Rotface|Blood-Queen Lana’thel|Lana’thel|Valithria)\b/i, src: '/src/audio-tours/art/icecrown-citadel.webp', title: 'Icecrown Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -523,17 +693,17 @@ const topicArtworkCues = [
   { pattern: /\b(Jin’rokh|Horridon|Tortos|Megaera|Ji-Kun|Durumu|Primordius|Dark Animus|Iron Qon|Twin Empyreans|Ra-den)\b/i, src: '/src/audio-tours/art/lei-shen.webp', title: 'Throne of Thunder', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Immerseus|Norushen|Sha of Pride|Galakras|General Nazgrim|Malkorok|Siegecrafter|Paragons of the Klaxxi)\b/i, src: '/src/audio-tours/art/garrosh-hellscream.webp', title: 'Siege of Orgrimmar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Oregorger|Hans’gar|Franzok|Beastlord Darmac|Operator Thogar|Iron Maidens|Blast Furnace|Kromog)\b/i, src: '/src/audio-tours/art/blackhand.webp', title: 'Blackrock Foundry', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Kormrok|Shadow-Lord Iskar|Socrethar|Fel Lord Zakuun|Xhul’horac|Tyrant Velhari|Hellfire Citadel)\b/i, src: '/src/audio-tours/art/archimonde.webp', title: 'Hellfire Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Kormrok|Shadow-Lord Iskar|Socrethar|Fel Lord Zakuun|Xhul’horac|Tyrant Velhari|Hellfire Citadel)\b/i, src: '/src/audio-tours/art/archimonde.webp', title: 'Hellfire Citadel', credit: 'Blizzard Entertainment', kind: 'concept', allow: ({ tour, stop, sentence }) => stop?.expansion === 'warlords' || tour?.expansion === 'warlords' || tour?.id === 'raid-hellfire-citadel' || /\b(Kormrok|Iskar|Socrethar|Zakuun|Xhul|Velhari)\b/i.test(sentence || '') },
   { pattern: /\b(Skorpyron|Chronomatic Anomaly|Trilliax|Spellblade Aluriel|Krosus|High Botanist Tel’arn|Star Augur Etraeus)\b/i, src: '/src/audio-tours/art/elisande.webp', title: 'The Nighthold', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Goroth|Demonic Inquisition|Harjatan|Mistress Sassz’ine|Sisters of the Moon|Desolate Host|Maiden of Vigilance|Fallen Avatar)\b/i, src: '/src/audio-tours/art/tomb-of-sargeras.webp', title: 'Tomb of Sargeras', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /(?<![’'])\b(Goroth|Demonic Inquisition|Harjatan|Mistress Sassz’ine|Sisters of the Moon|Desolate Host|Maiden of Vigilance|Fallen Avatar)\b/i, src: '/src/audio-tours/art/tomb-of-sargeras.webp', title: 'Tomb of Sargeras', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Garothi Worldbreaker|Felhounds of Sargeras|Portal Keeper Hasabel|Imonar|Kin’garoth|Coven of Shivarra|Varimathras|Aggramar)\b/i, src: '/src/audio-tours/art/argus-the-unmaker.webp', title: 'Antorus, the Burning Throne', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Commander Sivara|Blackwater Behemoth|Radiance of Azshara|Lady Ashvane|Priscilla Ashvane|Orgozoa|Queen’s Court|Za’qul)\b/i, src: '/src/audio-tours/art/queen-azshara.webp', title: 'The Eternal Palace', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Commander Sivara|Blackwater Behemoth|Radiance of Azshara|Lady Ashvane|Priscilla Ashvane|Orgozoa|Queen’s Court|Za’qul)\b/i, src: '/src/audio-tours/art/queen-azshara.webp', title: 'The Eternal Palace', credit: 'Blizzard Entertainment', kind: 'concept', allow: ({ tour, stop, sentence }) => tour?.id === 'raid-the-eternal-palace' || stop?.placeId === 'nazjatar' || /\b(Sivara|Behemoth|Radiance|Orgozoa|Queen’s Court|Za’qul)\b/i.test(sentence || '') },
   { pattern: /\b(Maut|Prophet Skitra|Dark Inquisitor Xanesh|Shad’har|Drest’agath|Il’gynoth|Vexiona|Carapace of N’Zoth)\b/i, src: '/src/audio-tours/art/nzoth.webp', title: 'Ny’alotha, the Waking City', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Shriekwing|Huntsman Altimor|Hungering Destroyer|Artificer Xy’mox|Lady Inerva|Council of Blood|Sludgefist|Stone Legion Generals|Remornia)\b/i, src: '/src/audio-tours/art/sire-denathrius.webp', title: 'Castle Nathria', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Vigilant Guardian|Skolex|Dausegne|Prototype Pantheon|Lihuvim|Halondrus|Lords of Dread|Rygelon|Sepulcher)\b/i, src: '/src/audio-tours/art/zovaal.webp', title: 'Sepulcher of the First Ones', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Gnarlroot|Igira|Volcoross|Council of Dreams|Larodar|Nymue|Smolderon|Tindral Sageswift|Fyr’alath)\b/i, src: '/src/audio-tours/art/fyrakk.webp', title: 'Amirdrassil, the Dream’s Hope', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ulgrax|Bloodbound Horror|Sikran|Rasha’nan|Broodtwister Ovi’nax|Ky’veza|Silken Court|Anub’arash|Takazj)\b/i, src: '/src/audio-tours/art/queen-ansurek.webp', title: 'Nerub-ar Palace', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Imperator Averzian|Vorasius|Salhadaar|Vaelgor|Ezzorak|Lightblinded Vanguard|Crown of the Cosmos|Voidspire)\b/i, src: '/src/audio-tours/art/xalatath.webp', title: 'The Voidspire', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Imperator Averzian|Vorasius|Salhadaar|Vaelgor|Ezzorak|Lightblinded Vanguard|Crown of the Cosmos|Voidspire)\b/i, src: '/src/audio-tours/art/xalatath-harbinger-portrait.webp', title: 'The Voidspire', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Belo’ren|Midnight Falls|L’ura|March on Quel’Danas)\b/i, src: '/src/audio-tours/art/alleria-windrunner.webp', title: 'March on Quel’Danas', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Edwin VanCleef|VanCleef|Defias)\b/i, src: '/src/audio-tours/art/edwin-vancleef.webp', title: 'Edwin VanCleef', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Onyxia|Katrana Prestor)\b/i, src: '/src/audio-tours/art/onyxia.webp', title: 'Onyxia the Broodmother', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -549,7 +719,8 @@ const topicArtworkCues = [
   { pattern: /\b(Kargath Bladefist|Kargath)\b/i, src: '/src/audio-tours/art/kargath-bladefist.webp', title: 'Kargath Bladefist', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Four Horsemen)\b/i, src: '/src/audio-tours/art/four-horsemen.webp', title: 'The Four Horsemen', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Light’s Hope Chapel|Light's Hope Chapel|Light’s Hope)\b/i, src: '/src/audio-tours/art/lights-hope-chapel.webp', title: 'Light’s Hope Chapel', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Kel’Thuzad|Kel'Thuzad)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Kel’Thuzad', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Kel’Thuzad|Kel'Thuzad)\b/i, src: '/src/audio-tours/art/kelthuzad-necromancer.webp', title: 'Kel’Thuzad, Cult of the Damned', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => HUMAN_KELTHUZAD_STOPS.has(ctx.stop?.id) },
+  { pattern: /\b(Kel’Thuzad|Kel'Thuzad)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Kel’Thuzad', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => !HUMAN_KELTHUZAD_STOPS.has(ctx.stop?.id) },
   { pattern: /\b(Naxxramas)\b/i, src: '/src/audio-tours/art/kelthuzad.webp', title: 'Naxxramas, the Dread Citadel', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Putress|Apothecary)\b/i, src: '/src/audio-tours/art/putress.webp', title: 'Grand Apothecary Putress', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Wrathgate|Angrathar)\b/i, src: '/src/audio-tours/art/wrathgate.webp', title: 'Angrathar the Wrathgate', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -561,25 +732,28 @@ const topicArtworkCues = [
   { pattern: /\b(Yogg-Saron|Fiend of a Thousand Faces)\b/i, src: '/src/audio-tours/art/yogg-saron.webp', title: 'Yogg-Saron', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Algalon)\b/i, src: '/src/audio-tours/art/algalon.webp', title: 'Algalon the Observer', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ulduar)\b/i, src: '/src/audio-tours/art/ulduar.webp', title: 'Ulduar', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Dragon Soul)\b/i, src: '/src/audio-tours/art/wyrmrest-temple.webp', title: 'The Dragon Soul', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Dragon Soul)\b/i, src: '/src/audio-tours/art/wyrmrest-temple.webp', title: 'The Dragon Soul', credit: 'Blizzard Entertainment', kind: 'concept', allow: ({ sentence }) => !/\bDark Heart\b/i.test(sentence || '') },
   { pattern: /\b(Ultraxion)\b/i, src: '/src/audio-tours/art/ultraxion.webp', title: 'Ultraxion', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Neptulon)\b/i, src: '/src/audio-tours/art/neptulon.webp', title: 'Neptulon the Tidehunter', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Deathwing|Neltharion|Destroyer)\b/i, src: '/src/audio-tours/art/deathwing.webp', title: 'Deathwing the Destroyer', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Deathwing|Neltharion|Earth-Warder|Destroyer)\b/i, src: '/src/audio-tours/art/neltharion-earth-warder.webp', title: 'Neltharion the Earth-Warder', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => isUnfallenNeltharion(ctx) },
+  { pattern: /\b(Deathwing|Neltharion|Destroyer)\b/i, src: '/src/audio-tours/art/deathwing.webp', title: 'Deathwing the Destroyer', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => !isUnfallenNeltharion(ctx) },
   { pattern: /\b(Lei Shen|Thunder King)\b/i, src: '/src/audio-tours/art/lei-shen.webp', title: 'Lei Shen, the Thunder King', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Y’Shaarj|Y'Shaarj)\b/i, src: '/src/audio-tours/art/yshaarj.webp', title: 'Y’Shaarj', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Sha of Doubt|Sha of Fear|awakening Sha)\b/i, src: '/src/audio-tours/art/sha-of-doubt.webp', title: 'The Sha of Pandaria', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Kilrogg|Deadeye)\b/i, src: '/src/audio-tours/art/kilrogg-deadeye.webp', title: 'Kilrogg Deadeye', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Mannoroth)\b/i, src: '/src/audio-tours/art/mannoroth.webp', title: 'Mannoroth the Destructor', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Magtheridon)\b/i, src: '/src/audio-tours/art/magtheridon.webp', title: 'Magtheridon', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Lady Vashj|Vashj(?![’']ir\b)|Coilfang)\b/i, src: '/src/audio-tours/art/lady-vashj.webp', title: 'Lady Vashj', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Kael’thas|Kael'thas|Tempest Keep)\b/i, src: '/src/audio-tours/art/kaelthas.webp', title: 'Prince Kael’thas Sunstrider', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Lady Vashj|Vashj(?![’']ir\b)|Coilfang)\b/i, src: '/src/audio-tours/art/lady-vashj.webp', title: 'Baroness Vashj', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => isShadowlandsEra(ctx) },
+  { pattern: /\b(Lady Vashj|Vashj(?![’']ir\b)|Coilfang)\b/i, src: '/src/audio-tours/art/vashj-naga.webp', title: 'Lady Vashj', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => !isShadowlandsEra(ctx) },
+  { pattern: /\b(Kael’thas|Kael'thas)\b/i, src: '/src/audio-tours/art/kaelthas.webp', title: 'Kael’thas in Revendreth', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => isShadowlandsEra(ctx) },
+  { pattern: /\b(Kael’thas|Kael'thas|Tempest Keep)\b/i, src: '/src/audio-tours/art/kaelthas-prince.webp', title: 'Prince Kael’thas Sunstrider', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => !isShadowlandsEra(ctx) },
   { pattern: /\b(Tomb of Sargeras|Broken Shore)\b/i, src: '/src/audio-tours/art/tomb-of-sargeras.webp', title: 'Tomb of Sargeras', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Gul’dan|Gul'dan)\b/i, src: '/src/audio-tours/art/guldan.webp', title: 'Gul’dan', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Kil’jaeden|Kil'jaeden|Deceiver)\b/i, src: '/src/audio-tours/art/kiljaeden.webp', title: 'Kil’jaeden the Deceiver', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Archimonde|Defiler)\b/i, src: '/src/audio-tours/art/archimonde.webp', title: 'Archimonde the Defiler', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Tichondrius)\b/i, src: '/src/audio-tours/art/tichondrius.webp', title: 'Tichondrius the Darkener', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Xe’ra|Xe'ra)\b/i, src: '/src/audio-tours/art/xera.webp', title: 'Xe’ra, Prime Naaru', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Sword of Sargeras|Gorribal|Azerite)\b/i, src: '/src/audio-tours/art/sword-of-sargeras.webp', title: 'The Sword of Sargeras', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Sword of Sargeras|Gorribal|Azerite|colossal blade|giant blade|Sargeras[’']?s fallen sword)\b/i, src: '/src/audio-tours/art/sword-of-sargeras.webp', title: 'The Sword of Sargeras', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Sargeras|Dark Titan)\b/i, src: '/src/audio-tours/art/sargeras.webp', title: 'Sargeras, the Dark Titan', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Argus the Unmaker)\b/i, src: '/src/audio-tours/art/argus-the-unmaker.webp', title: 'Argus the Unmaker', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Xavius|Emerald Nightmare)\b/i, src: '/src/audio-tours/art/xavius.webp', title: 'Xavius, Nightmare Lord', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -589,7 +763,8 @@ const topicArtworkCues = [
   { pattern: /\b(G’huun|G'huun|Uldir)\b/i, src: '/src/audio-tours/art/ghuun.webp', title: 'G’huun', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Battle of Dazar’alor|Battle of Dazar'alor)\b/i, src: '/src/audio-tours/art/battle-of-dazaralor.webp', title: 'Battle of Dazar’alor', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Battle for Lordaeron)\b/i, src: '/src/audio-tours/art/battle-for-lordaeron.webp', title: 'Battle for Lordaeron', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Queen Azshara|Azshara|Eternal Palace)\b/i, src: '/src/audio-tours/art/queen-azshara.webp', title: 'Queen Azshara', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Queen Azshara|Azshara)\b/i, src: '/src/audio-tours/art/azshara-highborne.webp', title: 'Empress Azshara of Zin-Azshari', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => isHighborneAzshara(ctx) },
+  { pattern: /\b(Queen Azshara|Azshara|Eternal Palace)\b/i, src: '/src/audio-tours/art/queen-azshara.webp', title: 'Queen Azshara', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => !isHighborneAzshara(ctx) },
   { pattern: /\b(N’Zoth|N'Zoth|Black Empire)\b/i, src: '/src/audio-tours/art/nzoth.webp', title: 'N’Zoth the Corruptor', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Denathrius|Remornia)\b/i, src: '/src/audio-tours/art/sire-denathrius.webp', title: 'Sire Denathrius', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Castle Nathria)\b/i, src: '/src/audio-tours/art/sire-denathrius.webp', title: 'Castle Nathria', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -609,31 +784,39 @@ const topicArtworkCues = [
   { pattern: /\b(Undermine)\b/i, src: '/src/audio-tours/art/undermine.webp', title: 'Undermine', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ansurek|Nerub-ar)\b/i, src: '/src/audio-tours/art/queen-ansurek.webp', title: 'Queen Ansurek', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Dimensius|All-Devouring)\b/i, src: '/src/audio-tours/art/dimensius.webp', title: 'Dimensius the All-Devouring', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Xal’atath|Xal'atath|Harbinger|Dark Heart)\b/i, src: '/src/audio-tours/art/xalatath.webp', title: 'Xal’atath, Harbinger of the Void', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Xal’atath|Xal'atath|obsidian dagger|black dagger|ancient blade|the blade)\b/i, src: '/src/audio-tours/art/xalatath-blade.webp', title: 'Xal’atath, Blade of the Black Empire', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => isXalatathBladeEra(ctx) },
+  { pattern: /\b(Xal’atath|Xal'atath|Harbinger|Dark Heart)\b/i, src: '/src/audio-tours/art/xalatath-harbinger-portrait.webp', title: 'Xal’atath, Harbinger of the Void', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => !isXalatathBladeEra(ctx) },
 
   // ── Tier 2: Core Iconic Heroes, Monarchs, Aspects & Character Sagas ──
   { pattern: /\b(Saurfang)\b/i, src: '/src/audio-tours/art/varok-saurfang.webp', title: 'Varok Saurfang', credit: 'Blizzard Entertainment', kind: 'character' },
-  { pattern: /\b(Sylvanas|Ranger-General|Banshee|Dark Lady)\b/i, src: '/src/home-tour-sylvanas.webp', title: 'Sylvanas Windrunner', credit: 'WoWCosmos Original Art', kind: 'concept' },
+  { pattern: /\b(Sylvanas|Ranger-General|Banshee|Dark Lady)\b/i, src: '/src/audio-tours/art/sylvanas-ranger-general.webp', title: 'Ranger-General Sylvanas Windrunner', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => isLivingSylvanas(ctx) },
+  { pattern: /\b(Sylvanas|Banshee|Dark Lady)\b/i, src: '/src/audio-tours/art/sylvanas-banshee-queen.webp', title: 'Sylvanas Windrunner, the Banshee Queen', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => !isLivingSylvanas(ctx) },
+  { pattern: /\b(Frostmourne)\b/i, src: '/src/audio-tours/art/frostmourne-blade.webp', title: 'Frostmourne', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Lich King|Frozen Throne|Helm of Domination)\b/i, src: '/src/home-tour-arthas.webp', title: 'The Frozen Throne', credit: 'Icecrown Citadel', kind: 'concept', allow: ctx => ctx.stop?.id !== 'tirisfal-golden-heir' && ctx.stop?.id !== 'andorhal-cursed-grain' && ctx.stop?.id !== 'stratholme-culling' && ctx.stop?.id !== 'howling-fjord-landfall' },
-  { pattern: /\b(Frostmourne)\b/i, src: '/src/audio-tours/art/frostmourne.webp', title: 'Frostmourne', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Invincible)\b/i, src: '/src/audio-tours/art/invincible.webp', title: 'Invincible', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Invincible)\b/i, src: '/src/audio-tours/art/invincible-living.webp', title: 'Invincible, Steed of Lordaeron', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => isPreFallArthas(ctx) },
+  { pattern: /\b(Invincible)\b/i, src: '/src/audio-tours/art/invincible.webp', title: 'Invincible', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => !isPreFallArthas(ctx) },
   { pattern: /\b(Anasterian)\b/i, src: '/src/audio-tours/art/anasterian-sunstrider.webp', title: 'King Anasterian Sunstrider', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Antonidas)\b/i, src: '/src/audio-tours/art/antonidas.webp', title: 'Archmage Antonidas', credit: 'Blizzard Entertainment', kind: 'character' },
-  { pattern: /\b(Uther|Lightbringer)\b/i, src: '/src/audio-tours/art/uther.webp', title: 'Uther the Lightbringer', credit: 'Blizzard Entertainment', kind: 'character' },
+  { pattern: /\b(Uther|Lightbringer)\b/i, src: '/src/audio-tours/art/uther.webp', title: 'Uther in Bastion', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => isShadowlandsEra(ctx) },
+  { pattern: /\b(Uther|Lightbringer)\b/i, src: '/src/audio-tours/art/uther-paladin.webp', title: 'Uther the Lightbringer', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => !isShadowlandsEra(ctx) },
   { pattern: /\b(Terenas)\b/i, src: '/src/audio-tours/art/terenas.webp', title: 'King Terenas Menethil II', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Mal’Ganis|Mal'Ganis)\b/i, src: '/src/audio-tours/art/malganis.webp', title: 'Mal’Ganis the Dreadlord', credit: 'Blizzard Entertainment', kind: 'character' },
-  { pattern: /\b(Jaina|Proudmoore|Theramore)\b/i, src: '/src/audio-tours/art/jaina-proudmoore.webp', title: 'Jaina Proudmoore', credit: 'Blizzard Entertainment', kind: 'character' },
+  { pattern: /\b(Jaina|Proudmoore|Theramore)\b/i, src: '/src/audio-tours/art/jaina-young-mage.webp', title: 'Young Archmage Jaina Proudmoore', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => isYoungBlondeJaina(ctx) },
+  { pattern: /\b(Jaina|Proudmoore|Theramore)\b/i, src: '/src/audio-tours/art/jaina-proudmoore.webp', title: 'Jaina Proudmoore', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !isYoungBlondeJaina(ctx) },
   { pattern: /\b(Stratholme)\b/i, src: '/src/audio-tours/art/stratholme.webp', title: 'Stratholme', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Arthas|Menethil)\b/i, src: '/src/audio-tours/art/arthas-prince.webp', title: 'Prince Arthas Menethil', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => isPreFallArthas(ctx) },
-  { pattern: /\b(Arthas|Menethil)\b/i, src: '/src/audio-tours/art/arthas-lich-king.webp', title: 'Arthas, the Lich King', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !isPreFallArthas(ctx) },
+  { pattern: /\b(Arthas|Menethil|frost-bleached hair)\b/i, src: '/src/audio-tours/art/arthas-death-knight.webp', title: 'Death Knight Arthas Menethil', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => !isPreFallArthas(ctx) && isDeathKnightArthas(ctx) },
+  { pattern: /\b(Arthas|Menethil)\b/i, src: '/src/audio-tours/art/arthas-lich-king.webp', title: 'Arthas, the Lich King', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !isPreFallArthas(ctx) && !isDeathKnightArthas(ctx) },
   { pattern: /\b(Maiev|Shadowsong)\b/i, src: '/src/audio-tours/art/maiev.webp', title: 'Maiev Shadowsong', credit: 'Blizzard Entertainment', kind: 'character' },
-  { pattern: /\b(Illidan|Betrayer|Demon Hunters?|Illidari)\b/i, src: '/src/home-tour-illidan.webp', title: 'Illidan & the Black Temple', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => !ILLIDAN_PRE_OUTLAND_STOPS.has(ctx.stop?.id) },
+  { pattern: /\b(Illidan)\b/i, src: '/src/audio-tours/art/illidan-ancient-kaldorei.webp', title: 'Illidan Stormrage of Ancient Kalimdor', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => isAncientKaldoreiIllidan(ctx) },
+  { pattern: /\b(Illidan|Betrayer|Demon Hunters?|Illidari)\b/i, src: '/src/home-tour-illidan.webp', title: 'Illidan & the Black Temple', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => !isAncientKaldoreiIllidan(ctx) },
   { pattern: /\b(Faerin(?:\s+Lothar)?|Arathi Expedition)\b/i, src: '/src/audio-tours/art/faerin-lothar.webp', title: 'Faerin Lothar', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Anduin Lothar|(?<!Faerin\s)Lothar)\b/i, src: '/src/audio-tours/art/anduin-lothar.webp', title: 'Anduin Lothar', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(King Llane|Llane Wrynn|Llane)\b/i, src: '/src/audio-tours/art/llane-wrynn.webp', title: 'King Llane Wrynn', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Varian Wrynn|King Varian)\b/i, src: '/src/audio-tours/art/varian-wrynn.webp', title: 'King Varian Wrynn', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Prophet Velen|Velen)\b/i, src: '/src/audio-tours/art/velen.webp', title: 'Prophet Velen', credit: 'Blizzard Entertainment', kind: 'character' },
-  { pattern: /\b(Anduin|Shalamayne)\b/i, src: '/src/audio-tours/art/anduin-wrynn.webp', title: 'Anduin Wrynn', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !ANDUIN_YOUTH_STOPS.has(ctx.stop?.id) },
+  { pattern: /\b(Anduin|Shalamayne)\b/i, src: '/src/audio-tours/art/anduin-young-king.webp', title: 'King Anduin Wrynn', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => ANDUIN_YOUNG_KING_STOPS.has(ctx.stop?.id) },
+  { pattern: /\b(Anduin|Shalamayne)\b/i, src: '/src/audio-tours/art/anduin-wrynn.webp', title: 'Anduin Wrynn', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !ANDUIN_YOUTH_STOPS.has(ctx.stop?.id) && !ANDUIN_YOUNG_KING_STOPS.has(ctx.stop?.id) },
   { pattern: /\b(Liam Greymane|Liam)\b/i, src: '/src/audio-tours/art/liam-greymane.webp', title: 'Prince Liam Greymane', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Greymane)\b/i, src: '/src/audio-tours/art/genn-greymane.webp', title: 'King Genn Greymane', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Val’kyr|Val'kyr)\b/i, src: '/src/audio-tours/art/valkyr.webp', title: 'The Val’kyr', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -641,11 +824,12 @@ const topicArtworkCues = [
   { pattern: /\b(Modimus Anvilmar|Anvilmar)\b/i, src: '/src/audio-tours/art/modimus-anvilmar.webp', title: 'High King Modimus Anvilmar', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Dagran)\b/i, src: '/src/audio-tours/art/dagran-thaurissan-ii.webp', title: 'Dagran Thaurissan II', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\bMoira(?:\s+Thaurissan)?\b/i, src: '/src/audio-tours/art/moira-thaurissan.webp', title: 'Moira Thaurissan', credit: 'Blizzard Entertainment', kind: 'character' },
-  { pattern: /\b(Magni|Diamond King)\b/i, src: '/src/audio-tours/art/magni-bronzebeard.webp', title: 'Magni Bronzebeard', credit: 'Blizzard Entertainment', kind: 'character' },
+  { pattern: /\b(Magni|Diamond King|Speaker for Azeroth)\b/i, src: '/src/audio-tours/art/magni-diamond-king.webp', title: 'Magni Bronzebeard, the Diamond King', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => isDiamondMagni(ctx) },
+  { pattern: /\b(Magni|Diamond King)\b/i, src: '/src/audio-tours/art/magni-bronzebeard.webp', title: 'Magni Bronzebeard', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !isDiamondMagni(ctx) },
   { pattern: /\b(Brann)\b/i, src: '/src/audio-tours/art/brann-bronzebeard.webp', title: 'Brann Bronzebeard', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Muradin)\b/i, src: '/src/audio-tours/art/muradin-bronzebeard.webp', title: 'Muradin Bronzebeard', credit: 'Blizzard Entertainment', kind: 'character' },
-  { pattern: /\b(Draka)\b/i, src: '/src/audio-tours/art/draka.webp', title: 'Draka of the Frostwolves', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Durotan)\b/i, src: '/src/audio-tours/art/durotan.webp', title: 'Durotan of the Frostwolves', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Draka)\b/i, src: '/src/audio-tours/art/draka.webp', title: 'Baroness Draka', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => isShadowlandsEra(ctx) },
   { pattern: /\b(Blackmoore)\b/i, src: '/src/audio-tours/art/aedelas-blackmoore.webp', title: 'Aedelas Blackmoore', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Taretha)\b/i, src: '/src/audio-tours/art/taretha-foxton.webp', title: 'Taretha Foxton', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Durnholde)\b/i, src: '/src/audio-tours/art/durnholde-keep.webp', title: 'Durnholde Keep', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -659,8 +843,13 @@ const topicArtworkCues = [
   { pattern: /\b(Vol’jin|Vol'jin|Darkspear)\b/i, src: '/src/audio-tours/art/voljin.webp', title: 'Vol’jin', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Wyrmrest Temple|Wyrmrest)\b/i, src: '/src/audio-tours/art/wyrmrest-temple.webp', title: 'Wyrmrest Temple', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Alexstrasza|Life-Binder)\b/i, src: '/src/audio-tours/art/alexstrasza.webp', title: 'Alexstrasza the Life-Binder', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Thrall|Frostwolf|World-Shaman|Doomhammer)\b/i, src: '/src/audio-tours/art/thrall.webp', title: 'Thrall, Son of Frostwolf', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !THRALL_EARLY_STOPS.has(ctx.stop?.id) },
-  { pattern: /\b(Khadgar)\b/i, src: '/src/audio-tours/art/khadgar.webp', title: 'Archmage Khadgar', credit: 'Blizzard Entertainment', kind: 'character' },
+  { pattern: /\b(Thrall|Frostwolf|World-Shaman|Doomhammer)\b/i, src: '/src/audio-tours/art/orgrim-doomhammer.webp', title: 'Warchief Thrall', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => THRALL_WARCHIEF_STOPS.has(ctx.stop?.id) },
+  { pattern: /\b(Thrall|Frostwolf|World-Shaman|Doomhammer)\b/i, src: '/src/audio-tours/art/thrall-shaman.webp', title: 'Thrall, the World-Shaman', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => !THRALL_EARLY_STOPS.has(ctx.stop?.id) && !THRALL_WARCHIEF_STOPS.has(ctx.stop?.id) && (THRALL_SHAMAN_STOPS.has(ctx.stop?.id) || ctx.stop?.expansion === 'cataclysm') },
+  { pattern: /\b(Thrall|Frostwolf|World-Shaman|Doomhammer)\b/i, src: '/src/audio-tours/art/thrall.webp', title: 'Thrall, Son of Frostwolf', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !THRALL_EARLY_STOPS.has(ctx.stop?.id) && !THRALL_WARCHIEF_STOPS.has(ctx.stop?.id) && !THRALL_SHAMAN_STOPS.has(ctx.stop?.id) && ctx.stop?.expansion !== 'cataclysm' },
+  { pattern: /\b(Khadgar)\b/i, src: '/src/audio-tours/art/khadgar-young-apprentice.webp', title: 'Apprentice Khadgar', credit: 'WoWCosmos Original Art', kind: 'character', allow: ctx => isYoungApprenticeKhadgar(ctx) },
+  { pattern: /\b(Khadgar)\b/i, src: '/src/audio-tours/art/khadgar.webp', title: 'Archmage Khadgar', credit: 'Blizzard Entertainment', kind: 'character', allow: ctx => !isYoungApprenticeKhadgar(ctx) },
+  { pattern: /\b((?<!Spellbook of )Medivh|raven prophet)\b/i, src: '/src/audio-tours/art/medivh-guardian.webp', title: 'Medivh, the Last Guardian', credit: 'WoWCosmos Original Art', kind: 'character' },
+  { pattern: /\b(the Prophet|Last Guardian)\b/i, src: '/src/audio-tours/art/medivh-guardian.webp', title: 'Medivh, the Last Guardian', credit: 'WoWCosmos Original Art', kind: 'character', allow: ({ tour }) => tour?.id === 'medivh-last-guardian' },
   { pattern: /\b(Alleria)\b/i, src: '/src/audio-tours/art/alleria-windrunner.webp', title: 'Alleria Windrunner', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Turalyon)\b/i, src: '/src/audio-tours/art/turalyon.webp', title: 'High Exarch Turalyon', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Malfurion)\b/i, src: '/src/audio-tours/art/malfurion-stormrage.webp', title: 'Malfurion Stormrage', credit: 'Blizzard Entertainment', kind: 'character' },
@@ -703,7 +892,7 @@ const topicArtworkCues = [
   { pattern: /\b(Valdrakken)\b/i, src: '/src/audio-tours/art/valdrakken.webp', title: 'Valdrakken', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Azure Span|Blue Dragonflight|tuskarr)\b/i, src: '/src/audio-tours/art/azure-span.webp', title: 'The Azure Span', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Blackrock Mountain|Blackrock Foundry)\b/i, src: '/src/audio-tours/art/blackrock-mountain.webp', title: 'Blackrock Mountain', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Karazhan|(?<!Spellbook of )Medivh)\b/i, src: '/src/audio-tours/art/karazhan.webp', title: 'Karazhan', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Karazhan)\b/i, src: '/src/audio-tours/art/karazhan.webp', title: 'Karazhan', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Black Temple|Karabor)\b/i, src: '/src/home-tour-illidan.webp', title: 'The Black Temple', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Sunwell Plateau)\b/i, src: '/src/audio-tours/titles/title-kaelthas-sunwell.webp', title: 'Sunwell Plateau', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Zul’Aman|Zul'Aman|Amani)\b/i, src: '/src/lore-zulaman.webp', title: 'Zul’Aman', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -733,7 +922,8 @@ const topicArtworkCues = [
   { pattern: /\b(Townlong|Serpent’s Spine|Serpent's Spine)\b/i, src: '/src/audio-tours/art/townlong-steppes.webp', title: 'Townlong Steppes', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ashenvale|Moonwell|Sentinels)\b/i, src: '/src/audio-tours/art/ashenvale.webp', title: 'Ashenvale', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Elwynn|Northshire|Goldshire)\b/i, src: '/src/audio-tours/art/elwynn-forest.webp', title: 'Elwynn Forest', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Tirisfal)\b/i, src: '/src/audio-tours/art/tirisfal-glades.webp', title: 'Tirisfal Glades', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Tirisfal)\b/i, src: '/src/audio-tours/art/tirisfal-golden-lordaeron.webp', title: 'Tirisfal Glades · Kingdom of Lordaeron', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => PRE_PLAGUE_TIRISFAL_STOPS.has(ctx.stop?.id) },
+  { pattern: /\b(Tirisfal)\b/i, src: '/src/audio-tours/art/tirisfal-glades.webp', title: 'Tirisfal Glades', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => !PRE_PLAGUE_TIRISFAL_STOPS.has(ctx.stop?.id) },
   { pattern: /\b(Eredath|Mac’Aree|Mac'Aree)\b/i, src: '/src/argus-skybox.webp', title: 'Eredath, Argus', credit: 'WoWCosmos Atlas', kind: 'concept' },
   { pattern: /\b(Telogrus)\b/i, src: '/src/audio-tours/art/telogrus-rift.webp', title: 'Telogrus Rift', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Firelands|Sulfuron Keep)\b/i, src: '/src/elemental-firelands.webp', title: 'The Firelands', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -784,7 +974,7 @@ const topicArtworkCues = [
   { pattern: /\b(Undercity|Forsaken(?!\s+blight\b))\b/i, src: '/src/audio-tours/art/undercity.webp', title: 'The Undercity', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Plaguelands|Andorhal)\b/i, src: '/src/lore-eastern-plaguelands.webp', title: 'Plaguelands of Lordaeron', credit: 'Warcraft Concept Art', kind: 'concept' },
   { pattern: /\b(Dragon Isles|Aspects)\b/i, src: '/src/audio-tours/titles/expansion-dragonflight.webp', title: 'The Dragon Isles', credit: 'WoWCosmos Original Art', kind: 'concept' },
-  { pattern: /\b(Outland|Draenor|Hellfire)\b/i, src: '/src/audio-tours/titles/expansion-burning-crusade.webp', title: 'Beyond the Dark Portal', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ({ tour }) => tour?.id !== 'raid-blackrock-foundry' && tour?.id !== 'raid-hellfire-citadel' },
+  { pattern: /\b(Outland|Draenor|Hellfire)\b/i, src: '/src/audio-tours/titles/expansion-burning-crusade.webp', title: 'Beyond the Dark Portal', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ({ tour, stop }) => tour?.id !== 'raid-blackrock-foundry' && tour?.id !== 'raid-hellfire-citadel' && stop?.expansion !== 'warlords' },
   { pattern: /\b(Sundering|Maelstrom)\b/i, src: '/src/audio-tours/titles/expansion-cataclysm.webp', title: 'The Maelstrom', credit: 'WoWCosmos Original Art', kind: 'concept' },
   { pattern: /\b(Shadowlands)\b/i, src: '/src/audio-tours/titles/expansion-shadowlands.webp', title: 'The Shadowlands', credit: 'WoWCosmos Original Art', kind: 'concept', allow: ctx => !PRE_SHADOWLANDS_BFA_STOPS.has(ctx.stop?.id) },
   { pattern: /\b(Pandaria|Vale of Eternal Blossoms|Jade Forest)\b/i, src: '/src/audio-tours/titles/expansion-mists.webp', title: 'Pandaria', credit: 'WoWCosmos Original Art', kind: 'concept' },
@@ -1110,11 +1300,47 @@ const BOSS_STOP_WORDS = new Set([
 ]);
 
 function normBossKey(s) {
-  return (s || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return (s || "").toLowerCase().replace(/[’'`]s\b/g, "").replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function splitNarrationSegments(text, timingKey) {
+  const sentences = (text || '').match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || (text ? [text] : []);
+  const exact = timingKey ? audioTourTimings[timingKey]?.ranges : null;
+  if (Array.isArray(exact) && exact.length === sentences.length) {
+    return sentences.map((sentence, idx) => ({ text: sentence, start: exact[idx][0], end: exact[idx][1] }));
+  }
+  const total = sentences.reduce((sum, s) => sum + s.length, 0) || 1;
+  let cursor = 0;
+  return sentences.map(sentence => {
+    const start = cursor / total;
+    cursor += sentence.length;
+    return { text: sentence, start, end: cursor / total };
+  });
+}
+
+function resolveInlineBossCue(tour, stop, ratio) {
+  if (!Array.isArray(stop?.bossCues) || !stop.bossCues.length) return undefined;
+  const segs = splitNarrationSegments(stop.narration, tour?.id && stop?.id ? `${tour.id}/${stop.id}` : null);
+  let matched = stop.bossCues[0];
+  for (const cue of stop.bossCues) {
+    const seg = segs[cue.sentence];
+    if (!seg) continue;
+    let trigger = seg.start;
+    if (typeof cue.offset === 'number' && Number.isFinite(cue.offset)) {
+      trigger = seg.start + (seg.end - seg.start) * Math.max(0, Math.min(1, cue.offset));
+    } else if (typeof cue.match === 'string' && cue.match) {
+      const pos = seg.text.toLowerCase().indexOf(cue.match.toLowerCase());
+      if (pos > 0 && seg.text.length > 0) {
+        trigger = seg.start + (seg.end - seg.start) * (pos / seg.text.length);
+      }
+    }
+    if (ratio >= trigger) matched = cue;
+  }
+  return matched;
 }
 
 const compiledRaidBossCues = new Map();
@@ -1139,28 +1365,52 @@ function bossCuesForRaidTour(tourId) {
   return list;
 }
 
-function resolveRaidBossCue(tour, stop, sentence, ratio) {
+const KARAZHAN_CHESS_CUE = {
+  src: "/src/audio-tours/art/raid-karazhan-chess.webp",
+  title: "The Chess Event in Gamesman’s Hall · Karazhan",
+  credit: "World of Warcraft / WoWCosmos",
+  kind: "landscape",
+};
+
+function cueForExactBossName(tourId, bossName, artHint = null) {
+  if (!bossName) return null;
+  if (artHint === "karazhan-chess" || (tourId === "raid-karazhan" && normBossKey(bossName) === "chess event")) {
+    return KARAZHAN_CHESS_CUE;
+  }
+  const cues = bossCuesForRaidTour(tourId);
+  const target = normBossKey(bossName);
+  const exact = cues.find(c => c.full === target)
+    || cues.find(c => c.full.includes(target) || target.includes(c.full));
+  return exact ? { src: exact.src, title: exact.title, credit: exact.credit, kind: exact.kind, bossName: exact.name || bossName } : null;
+}
+
+function resolveRaidBossCue(tour, stop, sentence, ratio, bossCue = undefined) {
   if (tour?.category !== "raid-chronicle") return null;
+  const effectiveBossCue = bossCue !== undefined ? bossCue : resolveInlineBossCue(tour, stop, ratio);
+  // 0. Authoritative sentence-synced bossCue (shared 1:1 with map floor & boss pin spotlight).
+  if (effectiveBossCue !== undefined) {
+    if (!effectiveBossCue || !effectiveBossCue.boss) return null;
+    return cueForExactBossName(tour.id, effectiveBossCue.boss, effectiveBossCue.art);
+  }
   const cues = bossCuesForRaidTour(tour.id);
   if (!cues.length) return null;
   const normSent = normBossKey(sentence);
   // 1. Special Karazhan Chess Event painterly cue
   if (tour.id === "raid-karazhan" && /\bchess\b/i.test(normSent)) {
-    return {
-      src: "/src/audio-tours/art/raid-karazhan-chess.webp",
-      title: "The Chess Event in Gamesman’s Hall · Karazhan",
-      credit: "World of Warcraft / WoWCosmos",
-      kind: "landscape",
-    };
+    return KARAZHAN_CHESS_CUE;
   }
+  // On outdoor Chapter 1 intro stops (no floor / bossFocus), only allow painterly landscape hero art,
+  // never stray 2D boss cutouts from coincidental title/zone words (e.g. "Furnace", "Antoran", "Silken").
+  const isOutdoorIntro = !stop.floor && !stop.bossFocus?.length;
+  const eligible = isOutdoorIntro ? cues.filter(c => c.kind !== "boss-cutout") : cues;
   // 2. Direct sentence match against this raid's bosses (preferring bosses in this chapter's bossFocus first!)
   const focusKeys = (stop.bossFocus || []).map(normBossKey);
   const isFocused = cue => focusKeys.some(fk => fk && (cue.full === fk || cue.full.includes(fk) || fk.includes(cue.full)));
-  const prioritized = [...cues.filter(isFocused), ...cues.filter(c => !isFocused(c))];
+  const prioritized = [...eligible.filter(isFocused), ...eligible.filter(c => !isFocused(c))];
   if (normSent) {
     for (const cue of prioritized) {
       if (cue.pattern && cue.pattern.test(normSent)) {
-        return { src: cue.src, title: cue.title, credit: cue.credit, kind: cue.kind };
+        return { src: cue.src, title: cue.title, credit: cue.credit, kind: cue.kind, bossName: cue.name };
       }
     }
   }
@@ -1172,21 +1422,251 @@ function resolveRaidBossCue(tour, stop, sentence, ratio) {
     if (focusCues.length) {
       const idx = Math.min(focusCues.length - 1, Math.floor(Math.max(0, ratio) * focusCues.length));
       const cue = focusCues[idx];
-      return { src: cue.src, title: cue.title, credit: cue.credit, kind: cue.kind };
+      return { src: cue.src, title: cue.title, credit: cue.credit, kind: cue.kind, bossName: cue.name };
     }
   }
   return null;
 }
 
+const STAGE_3D_PREF_KEY = 'wowcosmos-audio-stage-3d';
+
+function stageLightingForExpansion(expansion) {
+  if (expansion === 'wrath' || expansion === 'shadowlands') return 'frost';
+  if (expansion === 'burning-crusade' || expansion === 'legion') return 'fel';
+  if (expansion === 'cataclysm' || expansion === 'dragonflight') return 'ember';
+  if (expansion === 'the-war-within' || expansion === 'midnight' || expansion === 'battle-for-azeroth') return 'void';
+  return 'gold';
+}
+
+const CHARACTER_SAGA_3D = {
+  'arthas-menethil': { showcaseSlug: 'arthas', lighting: 'frost', heroPattern: /\b(arthas|lich king)\b/i },
+  'illidan-stormrage': { showcaseSlug: 'illidan', lighting: 'fel', heroPattern: /\billidan\b/i },
+  'sylvanas-windrunner': { showcaseSlug: 'sylvanas', lighting: 'void', heroPattern: /\bsylvanas\b/i },
+  'thrall-son-of-frostwolf': { showcaseSlug: 'thrall', lighting: 'gold', heroPattern: /\bthrall\b/i },
+  'jaina-proudmoore': { showcaseSlug: 'jaina', lighting: 'frost', heroPattern: /\bjaina\b/i },
+  'anduin-wrynn': { showcaseSlug: 'anduin', lighting: 'gold', heroPattern: /\banduin\b/i },
+  'xalatath-harbinger': { showcaseSlug: 'xalatath', lighting: 'void', heroPattern: /\bxal[’']?atath\b/i },
+  'queen-azshara': { showcaseSlug: 'azshara', lighting: 'void', heroPattern: /\bazshara\b/i },
+};
+
+const SHOWCASE_TITLE_3D = [
+  { pattern: /\b(lich king|arthas)\b/i, showcaseSlug: 'arthas', lighting: 'frost', skipPreFallArthas: true },
+  { pattern: /\billidan\b/i, showcaseSlug: 'illidan', lighting: 'fel' },
+  { pattern: /\bsylvanas\b/i, showcaseSlug: 'sylvanas', lighting: 'void' },
+  { pattern: /\bthrall\b/i, showcaseSlug: 'thrall', lighting: 'gold' },
+  { pattern: /\bjaina\b/i, showcaseSlug: 'jaina', lighting: 'frost' },
+  { pattern: /\banduin wrynn\b/i, showcaseSlug: 'anduin', lighting: 'gold' },
+  { pattern: /\bkhadgar\b/i, showcaseSlug: 'khadgar', lighting: 'frost' },
+  { pattern: /\bgul[’']?dan\b/i, showcaseSlug: 'guldan', lighting: 'fel' },
+  { pattern: /\balexstrasza\b/i, showcaseSlug: 'alexstrasza', lighting: 'ember' },
+  { pattern: /\bxal[’']?atath\b/i, showcaseSlug: 'xalatath', lighting: 'void' },
+  { pattern: /\bazshara\b/i, showcaseSlug: 'azshara', lighting: 'void' },
+  { pattern: /(?<!of )\bsargeras\b/i, showcaseSlug: 'sargeras', lighting: 'fel' },
+  { pattern: /\bvindicaar\b/i, showcaseSlug: 'vindicaar', lighting: 'gold' },
+  { pattern: /\bexodar\b/i, showcaseSlug: 'exodar', lighting: 'gold' },
+  { pattern: /\bgenedar\b/i, showcaseSlug: 'genedar', lighting: 'void' },
+  { pattern: /\bxenedar\b/i, showcaseSlug: 'xenedar', lighting: 'gold' },
+  { pattern: /\btempest keep\b/i, showcaseSlug: 'tempest-keep', lighting: 'void' },
+  { pattern: /\bfel hammer\b/i, showcaseSlug: 'fel-hammer', lighting: 'fel' },
+  { pattern: /\bdalaran\b/i, showcaseSlug: 'dalaran', lighting: 'frost' },
+];
+
+const BOSS_TITLE_3D = [
+  { pattern: /\bragnaros\b/i, bossId: 1528, lighting: 'ember' },
+  { pattern: /\bnefarian\b/i, bossId: 1536, lighting: 'ember' },
+  { pattern: /\bchromaggus\b/i, bossId: 1535, lighting: 'ember' },
+  { pattern: /\bc[’']?thun\b/i, bossId: 1551, lighting: 'void' },
+  { pattern: /\bonyxia\b/i, bossId: 1651, lighting: 'ember' },
+  { pattern: /\bkil[’']?jaeden\b/i, bossId: 1596, lighting: 'fel' },
+  { pattern: /\byogg-saron\b/i, bossId: 1649, lighting: 'void' },
+  { pattern: /\balgalon\b/i, bossId: 1650, lighting: 'frost' },
+  { pattern: /\bsindragosa\b/i, bossId: 1635, lighting: 'frost' },
+  { pattern: /\bargus the unmaker\b/i, bossId: 2031, lighting: 'void' },
+  { pattern: /\bfyrakk\b/i, bossId: 2519, lighting: 'ember' },
+  { pattern: /\bqueen ansurek\b/i, bossId: 2602, lighting: 'void' },
+];
+
+let bossLookupById = null;
+function lookupBossRecord(bossId) {
+  if (!bossLookupById) {
+    bossLookupById = new Map();
+    for (const inst of instanceCatalog) {
+      for (const boss of inst.bosses || []) {
+        if (!bossLookupById.has(String(boss.id))) {
+          bossLookupById.set(String(boss.id), { boss, instance: inst });
+        }
+      }
+    }
+  }
+  return bossLookupById.get(String(bossId)) || null;
+}
+
+function resolveRaidInstanceForTour(tour, stop) {
+  if (!tour) return null;
+  if (typeof tour.id === 'string' && tour.id.startsWith('raid-')) {
+    const direct = instanceById.get(tour.id.slice('raid-'.length));
+    if (direct) return direct;
+  }
+  if (stop?.placeId) {
+    const fromStop = instanceById.get(stop.placeId);
+    if (fromStop) return fromStop;
+  }
+  if (Array.isArray(tour.stops)) {
+    for (const s of tour.stops) {
+      const inst = s?.placeId ? instanceById.get(s.placeId) : null;
+      if (inst) return inst;
+    }
+  }
+  return null;
+}
+
+function matchBossInInstance(instance, bossName) {
+  if (!instance?.bosses?.length || !bossName) return null;
+  const target = normBossKey(bossName);
+  if (!target) return null;
+  const exact = instance.bosses.find(b => normBossKey(b.name) === target);
+  if (exact) return exact;
+  return instance.bosses.find(b => {
+    const key = normBossKey(b.name);
+    return key && (key.startsWith(target) || target.startsWith(key) || key.includes(target) || target.includes(key));
+  }) || null;
+}
+
+function isShowcaseEraAllowed(showcaseSlug, ctx) {
+  switch (showcaseSlug) {
+    case 'arthas':
+      return !isPreFallArthas(ctx) && !isDeathKnightArthas(ctx);
+    case 'illidan':
+      return !isAncientKaldoreiIllidan(ctx);
+    case 'sylvanas':
+      return !isLivingSylvanas(ctx);
+    case 'jaina':
+      return !isYoungBlondeJaina(ctx);
+    case 'anduin':
+      return !ANDUIN_YOUTH_STOPS.has(ctx.stop?.id);
+    case 'azshara':
+      return !isHighborneAzshara(ctx);
+    case 'xalatath':
+      return !isXalatathBladeEra(ctx);
+    case 'khadgar':
+      return !isYoungApprenticeKhadgar(ctx);
+    case 'thrall':
+      return !THRALL_EARLY_STOPS.has(ctx.stop?.id);
+    case 'dalaran':
+      return !PRE_WRATH_GROUND_DALARAN_STOPS.has(ctx.stop?.id);
+    default:
+      return true;
+  }
+}
+
+export function resolveStage3DDescriptor({ tour, stop, stopIndex = undefined, sentence = '', ratio = 0, cue, bossCue = undefined } = {}) {
+  if (!cue) return null;
+
+  // 1. Direct bossId on cue
+  if (cue.bossId != null) {
+    const rec = lookupBossRecord(cue.bossId);
+    const inst = rec?.instance || null;
+    const boss = rec?.boss || { id: Number(cue.bossId), name: cue.title || 'Boss' };
+    const expansion = inst?.expansion || tour?.expansion;
+    return {
+      type: 'boss',
+      bossId: Number(boss.id),
+      boss,
+      instance: inst,
+      title: boss.name,
+      subtitle: inst?.name || tour?.title || '',
+      kicker: inst ? `${inst.kind === 'dungeon' ? 'Dungeon' : 'Raid'} · ${inst.name}` : (tour?.title || 'Audio Tour'),
+      expansion,
+      lighting: stageLightingForExpansion(expansion),
+    };
+  }
+
+  // 2. Raid Audio Tour boss cues (transparent boss cutouts or named raid boss beats)
+  if (tour?.category === 'raid-chronicle' && (cue.kind === 'boss-cutout' || bossCue?.boss || cue.bossName)) {
+    const instance = resolveRaidInstanceForTour(tour, stop);
+    const candidateName = bossCue?.boss || cue.bossName || (cue.title || '').split('·')[0].trim();
+    const boss = matchBossInInstance(instance, candidateName);
+    if (boss) {
+      const expansion = instance?.expansion || tour.expansion;
+      return {
+        type: 'boss',
+        bossId: Number(boss.id),
+        boss,
+        instance,
+        title: boss.name,
+        subtitle: instance.name,
+        kicker: `${instance.kind === 'dungeon' ? 'Dungeon' : 'Raid'} · ${instance.name}`,
+        expansion,
+        lighting: stageLightingForExpansion(expansion),
+      };
+    }
+  }
+
+  const ctx = { tour, stop, stopIndex, sentence, ratio };
+
+  // 3. Character Saga hero 3D showcase (strictly only when the cue depicts the saga's own protagonist in a matching era)
+  const sagaSpec = tour?.id ? CHARACTER_SAGA_3D[tour.id] : null;
+  if (sagaSpec) {
+    const isHeroCue = sagaSpec.heroPattern.test(cue.title || '')
+      || (tourFallbackArt[tour.id]?.src && cue.src === tourFallbackArt[tour.id].src);
+    if (isHeroCue && isShowcaseEraAllowed(sagaSpec.showcaseSlug, ctx)) {
+      return {
+        type: 'showcase',
+        showcaseSlug: sagaSpec.showcaseSlug,
+        title: cue.title || tour.title || '',
+        subtitle: tour.title || '',
+        kicker: 'Character Saga · 3D',
+        lighting: sagaSpec.lighting,
+      };
+    }
+  }
+
+  // 4. Named showcase characters / starships in any tour cue
+  const titleText = cue.title || '';
+  if (titleText && (cue.kind === 'character' || cue.kind === 'boss-cutout' || cue.kind === 'concept')) {
+    for (const item of SHOWCASE_TITLE_3D) {
+      if (!item.pattern.test(titleText)) continue;
+      if (!isShowcaseEraAllowed(item.showcaseSlug, ctx)) continue;
+      return {
+        type: 'showcase',
+        showcaseSlug: item.showcaseSlug,
+        title: titleText,
+        subtitle: tour?.title || '',
+        kicker: tour?.category === 'character-saga' ? 'Character Saga · 3D' : 'Audio Tour · 3D',
+        lighting: item.lighting,
+      };
+    }
+    for (const item of BOSS_TITLE_3D) {
+      if (!item.pattern.test(titleText)) continue;
+      const rec = lookupBossRecord(item.bossId);
+      const inst = rec?.instance || null;
+      const boss = rec?.boss || { id: item.bossId, name: titleText };
+      return {
+        type: 'boss',
+        bossId: item.bossId,
+        boss,
+        instance: inst,
+        title: boss.name,
+        subtitle: inst?.name || tour?.title || '',
+        kicker: inst ? `${inst.kind === 'dungeon' ? 'Dungeon' : 'Raid'} · ${inst.name}` : (tour?.title || 'Audio Tour'),
+        expansion: inst?.expansion || tour?.expansion,
+        lighting: item.lighting,
+      };
+    }
+  }
+
+  return null;
+}
+
 const EXCLUDED_SPLASH_RE = new RegExp(`(?:${['load', 'screen'].join('[-_ ]?')}|${['loading', 'screen'].join('[-_ ]?')})`, 'i');
 
-export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = '', ratio = 0, placeMediaFrame = null }) {
+export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = '', ratio = 0, placeMediaFrame = null, bossCue = undefined }) {
   if (!tour || !stop) return null;
   const resolvedStopIndex = Number.isInteger(stopIndex)
     ? stopIndex
     : (tour.stops ? tour.stops.findIndex(item => item === stop || item.id === stop.id) : -1);
-  const ctx = { tour, stop, stopIndex: resolvedStopIndex };
-  const zoneCue = placeMediaFrame?.image && !EXCLUDED_SPLASH_RE.test(placeMediaFrame.image)
+  const ctx = { tour, stop, stopIndex: resolvedStopIndex, sentence, ratio };
+  let zoneCue = placeMediaFrame?.image && !EXCLUDED_SPLASH_RE.test(placeMediaFrame.image)
     ? {
       src: placeMediaFrame.image,
       title: placeMediaFrame.name || stop.placeName,
@@ -1195,32 +1675,82 @@ export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = 
     }
     : null;
 
-  const fallback = tourFallbackArt[tour.id] || {
+  if (PRE_PLAGUE_TIRISFAL_STOPS.has(stop.id)) {
+    zoneCue = {
+      src: '/src/audio-tours/art/tirisfal-golden-lordaeron.webp',
+      title: 'Tirisfal Glades · Kingdom of Lordaeron',
+      credit: 'WoWCosmos Original Art',
+      kind: 'concept',
+    };
+  } else if (PRE_SUNDERING_WELL_STOPS.has(stop.id) && (!zoneCue || /maelstrom/i.test(zoneCue.src))) {
+    zoneCue = {
+      src: '/src/audio-tours/art/well-of-eternity.webp',
+      title: 'The Well of Eternity · Ancient Kalimdor',
+      credit: 'Blizzard Entertainment',
+      kind: 'concept',
+    };
+  }
+
+  let fallback = tourFallbackArt[tour.id] || {
     src: '/src/home-hero-cosmos.webp',
     title: tour.title,
     credit: 'WoWCosmos Atlas',
     kind: 'concept',
   };
+  if (tour.id === 'arthas-menethil' && isPreFallArthas(ctx)) {
+    fallback = { src: '/src/audio-tours/art/arthas-prince.webp', title: 'Prince Arthas Menethil', credit: 'WoWCosmos Original Art', kind: 'character' };
+  } else if (tour.id === 'arthas-menethil' && isDeathKnightArthas(ctx)) {
+    fallback = { src: '/src/audio-tours/art/arthas-death-knight.webp', title: 'Death Knight Arthas Menethil', credit: 'WoWCosmos Original Art', kind: 'character' };
+  } else if (tour.id === 'xalatath-harbinger' && isXalatathBladeEra(ctx)) {
+    fallback = { src: '/src/audio-tours/art/xalatath-blade.webp', title: 'Xal’atath, Blade of the Black Empire', credit: 'WoWCosmos Original Art', kind: 'concept' };
+  } else if (tour.id === 'deathwing-earth-warder' && isUnfallenNeltharion(ctx)) {
+    fallback = { src: '/src/audio-tours/art/neltharion-earth-warder.webp', title: 'Neltharion the Earth-Warder', credit: 'WoWCosmos Original Art', kind: 'concept' };
+  } else if (tour.id === 'illidan-stormrage' && isAncientKaldoreiIllidan(ctx)) {
+    fallback = { src: '/src/audio-tours/art/illidan-ancient-kaldorei.webp', title: 'Illidan Stormrage of Ancient Kalimdor', credit: 'WoWCosmos Original Art', kind: 'character' };
+  } else if (tour.id === 'jaina-proudmoore' && isYoungBlondeJaina(ctx)) {
+    fallback = { src: '/src/audio-tours/art/jaina-young-mage.webp', title: 'Young Archmage Jaina Proudmoore', credit: 'WoWCosmos Original Art', kind: 'character' };
+  } else if (tour.id === 'queen-azshara' && isHighborneAzshara(ctx)) {
+    fallback = { src: '/src/audio-tours/art/azshara-highborne.webp', title: 'Empress Azshara of Zin-Azshari', credit: 'WoWCosmos Original Art', kind: 'character' };
+  }
 
-  // For Raid Lore Tours, match this raid's exact bosses first (sentence-synced boss portraits + chapter bossFocus progression).
-  const raidBossCue = resolveRaidBossCue(tour, stop, sentence, ratio);
-  if (raidBossCue) return withBookLink(raidBossCue);
+  const effectiveBossCue = bossCue !== undefined ? bossCue : resolveInlineBossCue(tour, stop, ratio);
+  const attach3D = base => {
+    const linked = withBookLink(base);
+    if (!linked) return null;
+    const model3d = resolveStage3DDescriptor({
+      tour,
+      stop,
+      stopIndex: resolvedStopIndex,
+      sentence,
+      ratio,
+      cue: linked,
+      bossCue: effectiveBossCue,
+    });
+    return model3d ? { ...linked, model3d } : linked;
+  };
+
+  // For Raid Lore Tours, match this raid's exact bosses first (authoritative bossCue or sentence-synced boss portraits).
+  const raidBossCue = resolveRaidBossCue(tour, stop, sentence, ratio, effectiveBossCue);
+  if (raidBossCue) return attach3D(raidBossCue);
 
   // Beat 1 (0%–22%): Establish the location with zone concept art when available.
-  if (ratio < 0.22 && zoneCue) return withBookLink(zoneCue);
+  if (ratio < 0.22 && zoneCue) return attach3D(zoneCue);
 
   // Match the currently spoken sentence to an era-appropriate character portrait, boss, god, or landmark cue.
-  const matched = sentence
+  // When an interior raid beat explicitly sets bossCue.boss === null (wing/room intro), prefer the raid scene art
+  // over unrelated raid-boss topic cues from other chapters.
+  const suppressTopicCues = tour.category === 'raid-chronicle' && effectiveBossCue && effectiveBossCue.boss === null;
+  const matched = sentence && !suppressTopicCues
     ? topicArtworkCues.find(cue => cue.pattern.test(sentence) && (!cue.allow || cue.allow(ctx)))
     : null;
 
   if (matched) {
-    return withBookLink({ src: matched.src, title: matched.title, credit: matched.credit, kind: matched.kind });
+    return attach3D({ src: matched.src, title: matched.title, credit: matched.credit, kind: matched.kind });
   }
 
   // Prefer the current chapter's actual zone concept art over generic tour hero art to avoid out-of-era spoilers.
-  if (zoneCue) return withBookLink(zoneCue);
-  return withBookLink(fallback);
+  if (zoneCue) return attach3D(zoneCue);
+  return attach3D(fallback);
 }
 
 export function resolveCompanionBook({ tour, stopIndex = 0, sentence = '', locale = getLocale() } = {}) {
@@ -1247,7 +1777,30 @@ function isBossCutoutCue(cue) {
   return Boolean(cue && (cue.kind === 'boss-cutout' || (typeof cue.src === 'string' && BOSS_CUTOUT_RE.test(cue.src))));
 }
 
-export function createAudioTourStage(container) {
+function loadStage3DPreference() {
+  try {
+    return globalThis.sessionStorage?.getItem(STAGE_3D_PREF_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function saveStage3DPreference(enabled) {
+  try {
+    globalThis.sessionStorage?.setItem(STAGE_3D_PREF_KEY, enabled ? 'on' : 'off');
+  } catch {
+    /* Keep preference in memory without storage. */
+  }
+}
+
+function cueIdentity(cue) {
+  if (!cue?.src) return '';
+  const m = cue.model3d;
+  const tag = m ? (m.type === 'boss' ? `boss:${m.bossId}:${m.modelIndex || 0}` : `showcase:${m.showcaseSlug}`) : '';
+  return `${cue.src}|${tag}`;
+}
+
+export function createAudioTourStage(container, { onInspect3D } = {}) {
   if (!container) {
     return {
       show() {}, hide() {}, clear() {}, setPaused() {}, setBook() {},
@@ -1255,25 +1808,12 @@ export function createAudioTourStage(container) {
     };
   }
 
-  const viewport = container.querySelector('.audio-stage-veil');
   const slotA = container.querySelector('[data-stage-slot="a"]');
   const slotB = container.querySelector('[data-stage-slot="b"]');
-  const createBackdrop = key => {
-    const existing = viewport?.querySelector(`[data-stage-backdrop="${key}"]`);
-    if (existing) return existing;
-    const doc = container.ownerDocument;
-    if (!viewport || !doc?.createElement || !viewport.insertBefore || !slotA) return null;
-    const img = doc.createElement('img');
-    img.className = 'audio-stage-backdrop';
-    img.dataset.stageBackdrop = key;
-    img.alt = '';
-    img.decoding = 'async';
-    img.setAttribute('aria-hidden', 'true');
-    viewport.insertBefore(img, slotA);
-    return img;
-  };
-  const backdropA = createBackdrop('a');
-  const backdropB = createBackdrop('b');
+  const host3D = container.querySelector('.audio-stage-3d-host');
+  const actions3D = container.querySelector('.audio-stage-3d-actions');
+  const toggle3DBtn = container.querySelector('[data-stage-3d="toggle"]');
+  const inspect3DBtn = container.querySelector('[data-stage-3d="inspect"]');
   const captionTitle = container.querySelector('.audio-stage-title');
   const captionCredit = container.querySelector('.audio-stage-credit');
   const captionCta = container.querySelector('.audio-stage-cta');
@@ -1300,6 +1840,7 @@ export function createAudioTourStage(container) {
 
   let activeSlot = 0; // 0 = A, 1 = B
   let currentSrc = '';
+  let currentCueKey = '';
   let currentKind = '';
   let currentOrientation = '';
   let currentBookId = '';
@@ -1307,12 +1848,141 @@ export function createAudioTourStage(container) {
   let pendingToken = 0;
   let queuedCue = null;
   let queueTimer = 0;
+  let swapTimer = 0;
   let bookSwapTimer = 0;
   let bookToken = 0;
   let titleCardHideTimer = 0;
   let outroCardHideTimer = 0;
   let titleSkipHandler = null;
   let outroHandlers = null;
+
+  // Lazy Live 3D controller state (0 KB until a 3D-capable boss/hero cue plays)
+  let live3DEnabled = loadStage3DPreference();
+  let pausedState = false;
+  let live3DToken = 0;
+  let current3DModel = null;
+  let ui3DModulePromise = null;
+  let ambient3D = null;
+  let ambient3DInitPromise = null;
+
+  function load3DUI() {
+    if (!ui3DModulePromise) {
+      ui3DModulePromise = import('./boss-viewer-3d-ui.js').catch(() => null);
+    }
+    return ui3DModulePromise;
+  }
+
+  function sync3DButtons(available) {
+    if (actions3D) actions3D.hidden = !available;
+    if (toggle3DBtn) {
+      toggle3DBtn.hidden = !available;
+      toggle3DBtn.setAttribute('aria-pressed', String(live3DEnabled));
+    }
+    if (inspect3DBtn) {
+      inspect3DBtn.hidden = !available;
+    }
+  }
+
+  function deactivateLive3D({ keepModel = false } = {}) {
+    delete container.dataset.live3d;
+    if (host3D) host3D.hidden = true;
+    ambient3D?.hide?.();
+    if (!keepModel) {
+      current3DModel = null;
+      sync3DButtons(false);
+    }
+  }
+
+  async function ensureAmbient3D() {
+    if (!host3D) return null;
+    if (ambient3D) return ambient3D;
+    if (!ambient3DInitPromise) {
+      ambient3DInitPromise = load3DUI().then(ui => {
+        if (!ui?.createAmbient3DController) return null;
+        ambient3D = ui.createAmbient3DController(host3D, {
+          onInspect3D: () => {
+            if (current3DModel) onInspect3D?.(current3DModel);
+          },
+          styleMode: 'comic',
+          turntable: false,
+        });
+        if (pausedState) ambient3D?.setPaused?.(true);
+        return ambient3D;
+      }).catch(() => null);
+    }
+    return ambient3DInitPromise;
+  }
+
+  async function mountLive3D(modelInfo, token) {
+    if (!host3D || !modelInfo) return;
+    const ctrl = await ensureAmbient3D();
+    if (token !== live3DToken || !ctrl || !live3DEnabled) return;
+    host3D.hidden = false;
+    const descriptor = modelInfo.type === 'boss'
+      ? { bossId: modelInfo.bossId, modelIndex: modelInfo.modelIndex || 0 }
+      : { showcaseSlug: modelInfo.showcaseSlug };
+    try {
+      const mounted = await ctrl.show(descriptor, {
+        lighting: modelInfo.lighting,
+        entranceClip: 'Roar',
+        idleClip: 'Stand',
+        styleMode: 'comic',
+        turntable: false,
+        splash: false,
+      });
+      if (token !== live3DToken) return;
+      if (mounted && live3DEnabled) {
+        container.dataset.live3d = 'true';
+        if (pausedState) ctrl.setPaused?.(true);
+      } else {
+        deactivateLive3D({ keepModel: true });
+      }
+    } catch {
+      if (token === live3DToken) deactivateLive3D({ keepModel: true });
+    }
+  }
+
+  async function syncCue3D(descriptor) {
+    const token = ++live3DToken;
+    deactivateLive3D({ keepModel: false });
+    if (!descriptor || !host3D) return;
+    const ui = await load3DUI();
+    if (token !== live3DToken || !ui) return;
+    let entry = null;
+    try {
+      if (descriptor.type === 'boss') {
+        entry = await ui.getBoss3DEntry?.(descriptor.bossId, descriptor.modelIndex || 0);
+      } else if (descriptor.type === 'showcase') {
+        entry = await ui.getShowcase3DEntry?.(descriptor.showcaseSlug);
+      }
+    } catch {
+      entry = null;
+    }
+    if (token !== live3DToken || !entry) return;
+    current3DModel = { ...descriptor, entry };
+    sync3DButtons(true);
+    if (!live3DEnabled) return;
+    await mountLive3D(current3DModel, token);
+  }
+
+  toggle3DBtn?.addEventListener('click', event => {
+    event.stopPropagation();
+    live3DEnabled = !live3DEnabled;
+    saveStage3DPreference(live3DEnabled);
+    sync3DButtons(Boolean(current3DModel));
+    if (!live3DEnabled) {
+      live3DToken++;
+      deactivateLive3D({ keepModel: true });
+    } else if (current3DModel) {
+      const token = ++live3DToken;
+      mountLive3D(current3DModel, token);
+    }
+  });
+
+  inspect3DBtn?.addEventListener('click', event => {
+    event.stopPropagation();
+    if (current3DModel) onInspect3D?.(current3DModel);
+  });
 
   titleCardSkip?.addEventListener('click', () => {
     titleSkipHandler?.();
@@ -1346,23 +2016,30 @@ export function createAudioTourStage(container) {
     }
   }
 
-  function commitCue(cue, orientation) {
+  function clearSwapTimer() {
+    if (swapTimer) {
+      clearTimeout(swapTimer);
+      swapTimer = 0;
+    }
+    delete container.dataset.swapping;
+  }
+
+  function frameModeFor(isCutout, orientation) {
+    return isCutout ? 'cutout' : (orientation === 'portrait' ? 'portrait' : 'landscape');
+  }
+
+  function finishCommit(cue, nextKind, nextOrientation, isCutout, hardSwap) {
     const nextSlot = activeSlot === 0 ? slotB : slotA;
     const prevSlot = activeSlot === 0 ? slotA : slotB;
-    const nextBackdrop = activeSlot === 0 ? backdropB : backdropA;
-    const prevBackdrop = activeSlot === 0 ? backdropA : backdropB;
     if (!nextSlot || !prevSlot) return;
 
-    const isCutout = isBossCutoutCue(cue);
-    const nextKind = isCutout ? 'boss-cutout' : (cue.kind || 'concept');
-    const nextOrientation = isCutout ? 'portrait' : (orientation || (nextKind === 'character' ? 'portrait' : 'landscape'));
-    const wasHidden = container.hidden || !container.classList.contains('is-active');
+    delete container.dataset.swapping;
 
-    // Per-slot orientation keeps the viewport locked at a stable aspect ratio so outgoing and
-    // incoming images never resize, jump, or alter each other's framing during crossfades.
-    if (wasHidden) {
+    if (hardSwap) {
+      if (prevSlot.style) prevSlot.style.transition = 'none';
       prevSlot.classList.remove('is-visible');
-      prevBackdrop?.classList.remove('is-visible');
+      void prevSlot.offsetWidth;
+      if (prevSlot.style) prevSlot.style.transition = '';
     }
 
     nextSlot.dataset.kind = nextKind;
@@ -1371,17 +2048,6 @@ export function createAudioTourStage(container) {
     else delete nextSlot.dataset.cutout;
     nextSlot.src = cue.src;
     nextSlot.alt = cue.title || '';
-
-    if (nextBackdrop) {
-      nextBackdrop.classList.remove('is-visible');
-      if (nextOrientation === 'portrait' && !isCutout) {
-        nextBackdrop.src = cue.src;
-        void nextBackdrop.offsetWidth;
-        nextBackdrop.classList.add('is-visible');
-      } else {
-        nextBackdrop.removeAttribute('src');
-      }
-    }
 
     container.dataset.kind = nextKind;
     container.dataset.orientation = nextOrientation;
@@ -1392,13 +2058,13 @@ export function createAudioTourStage(container) {
     nextSlot.classList.remove('is-visible');
     void nextSlot.offsetWidth;
     nextSlot.classList.add('is-visible');
-    if (!wasHidden) {
+    if (!hardSwap) {
       prevSlot.classList.remove('is-visible');
-      prevBackdrop?.classList.remove('is-visible');
     }
 
     activeSlot = activeSlot === 0 ? 1 : 0;
     currentSrc = cue.src;
+    currentCueKey = cueIdentity(cue);
     currentKind = nextKind;
     currentOrientation = nextOrientation;
     lastSwitchAt = performance.now();
@@ -1426,7 +2092,35 @@ export function createAudioTourStage(container) {
       if (captionCta) captionCta.hidden = true;
     }
     container.hidden = false;
+    void container.offsetWidth;
     requestAnimationFrame(() => requestAnimationFrame(() => container.classList.add('is-active')));
+    syncCue3D(cue.model3d);
+  }
+
+  function commitCue(cue, orientation, token) {
+    clearSwapTimer();
+    const isCutout = isBossCutoutCue(cue);
+    const nextKind = isCutout ? 'boss-cutout' : (cue.kind || 'concept');
+    const nextOrientation = isCutout ? 'portrait' : (orientation || (nextKind === 'character' ? 'portrait' : 'landscape'));
+    const wasHidden = container.hidden || !container.classList.contains('is-active');
+    const prevMode = currentSrc ? frameModeFor(currentKind === 'boss-cutout', currentOrientation) : '';
+    const nextMode = frameModeFor(isCutout, nextOrientation);
+    const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
+    // Whenever the frame geometry/aspect-ratio/mask changes (e.g. landscape <-> portrait <-> boss-cutout),
+    // fade out the outgoing artwork completely first, swap the aspect ratio while invisible, then fade in.
+    if (!wasHidden && prevMode && prevMode !== nextMode && !reducedMotion) {
+      container.dataset.swapping = 'true';
+      container.classList.remove('is-active');
+      swapTimer = setTimeout(() => {
+        swapTimer = 0;
+        if (token !== pendingToken) return;
+        finishCommit(cue, nextKind, nextOrientation, isCutout, true);
+      }, 380);
+      return;
+    }
+
+    finishCommit(cue, nextKind, nextOrientation, isCutout, wasHidden);
   }
 
   function preloadAndApply(cue) {
@@ -1442,7 +2136,7 @@ export function createAudioTourStage(container) {
         : (cue.kind === 'character' ? 'portrait' : 'landscape');
       const finish = () => {
         if (token !== pendingToken) return;
-        commitCue(cue, orientation);
+        commitCue(cue, orientation, token);
       };
       if (typeof preloader.decode === 'function') {
         preloader.decode().then(finish, finish);
@@ -1461,7 +2155,8 @@ export function createAudioTourStage(container) {
       hide();
       return;
     }
-    if (cue.src === currentSrc && !container.hidden && container.classList.contains('is-active')) {
+    const nextKey = cueIdentity(cue);
+    if (nextKey === currentCueKey && !container.hidden && container.classList.contains('is-active')) {
       clearQueue();
       return;
     }
@@ -1475,7 +2170,7 @@ export function createAudioTourStage(container) {
           queueTimer = 0;
           const next = queuedCue;
           queuedCue = null;
-          if (next && next.src !== currentSrc) preloadAndApply(next);
+          if (next && cueIdentity(next) !== currentCueKey) preloadAndApply(next);
         }, Math.max(80, minHoldMs - elapsed));
       }
       return;
@@ -1485,8 +2180,10 @@ export function createAudioTourStage(container) {
   }
 
   function setPaused(paused) {
-    if (paused) container.dataset.paused = 'true';
+    pausedState = Boolean(paused);
+    if (pausedState) container.dataset.paused = 'true';
     else delete container.dataset.paused;
+    ambient3D?.setPaused?.(pausedState);
   }
 
   function commitBook(book) {
@@ -1776,12 +2473,16 @@ export function createAudioTourStage(container) {
 
   function hide() {
     clearQueue();
+    clearSwapTimer();
     pendingToken++;
+    live3DToken++;
+    deactivateLive3D({ keepModel: false });
     container.classList.remove('is-active');
   }
 
   function clear() {
     clearQueue();
+    clearSwapTimer();
     titleSkipHandler = null;
     outroHandlers = null;
     if (titleCardHideTimer) {
@@ -1797,11 +2498,20 @@ export function createAudioTourStage(container) {
       bookSwapTimer = 0;
     }
     pendingToken++;
+    live3DToken++;
     bookToken += 1;
     currentSrc = '';
+    currentCueKey = '';
     currentKind = '';
     currentOrientation = '';
     currentBookId = '';
+    pausedState = false;
+    deactivateLive3D({ keepModel: false });
+    if (ambient3D) {
+      ambient3D.dispose?.();
+      ambient3D = null;
+      ambient3DInitPromise = null;
+    }
     delete container.dataset.kind;
     delete container.dataset.orientation;
     delete container.dataset.cutout;
@@ -1809,8 +2519,6 @@ export function createAudioTourStage(container) {
     container.classList.remove('is-active');
     slotA?.classList.remove('is-visible');
     slotB?.classList.remove('is-visible');
-    backdropA?.classList.remove('is-visible');
-    backdropB?.classList.remove('is-visible');
     delete slotA?.dataset.orientation;
     delete slotB?.dataset.orientation;
     delete slotA?.dataset.cutout;

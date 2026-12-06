@@ -1,15 +1,37 @@
 // Lazy-loaded In-Browser 3D Boss Model Viewer (Three.js + GLTFLoader + MeshoptDecoder).
-// Supports both studio-backdrop inspection and transparent-canvas Borderlands-style boss splash intros
-// with frame-accurate pose freezing, skeletal animation scrubbing, lighting presets, and PNG snapshot export.
+// Supports studio-backdrop inspection, transparent-canvas Borderlands-style boss splash intros,
+// live M2 bone-attached particle emitter replay, multi-creature council switching, curated framing,
+// frame-accurate pose freezing, skeletal animation scrubbing, lighting presets, and PNG snapshot export.
 
 let enginePromise = null;
 let manifestPromise = null;
+let showcaseManifestPromise = null;
+let remoteManifestPromise = null;
+
+const DEFAULT_MODEL_BASE_URL = 'https://models.wowcosmos.com';
 
 export function load3DEngine() {
   if (!enginePromise) {
     enginePromise = import('./vendor/boss-3d-engine.min.js');
   }
   return enginePromise;
+}
+
+function fetchRemoteManifest(baseUrl) {
+  const cleanBase = (baseUrl || '').replace(/\/$/, '');
+  if (!cleanBase || typeof fetch !== 'function') return Promise.resolve(null);
+  if (!remoteManifestPromise) {
+    remoteManifestPromise = (async () => {
+      try {
+        const res = await fetch(`${cleanBase}/manifest.json`, { mode: 'cors' });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return remoteManifestPromise;
 }
 
 export async function loadBoss3DManifest() {
@@ -25,19 +47,10 @@ export async function loadBoss3DManifest() {
         return { baseUrl: '', entries: {} };
       }
       // Best-effort live manifest refresh from R2 so newly extracted bosses appear automatically.
-      if (base && typeof fetch === 'function') {
-        try {
-          const res = await fetch(`${base.replace(/\/$/, '')}/manifest.json`, { mode: 'cors' });
-          if (res.ok) {
-            const remote = await res.json();
-            const remoteEntries = remote?.bosses || remote?.entries || remote;
-            if (remoteEntries && typeof remoteEntries === 'object') {
-              entries = { ...entries, ...remoteEntries };
-            }
-          }
-        } catch {
-          /* Keep bundled local manifest fallback cleanly. */
-        }
+      const remote = await fetchRemoteManifest(base);
+      const remoteEntries = remote?.bosses || remote?.entries || (remote && !remote.showcase ? remote : null);
+      if (remoteEntries && typeof remoteEntries === 'object') {
+        entries = { ...entries, ...remoteEntries };
       }
       return { baseUrl: base.replace(/\/$/, ''), entries };
     })();
@@ -45,15 +58,142 @@ export async function loadBoss3DManifest() {
   return manifestPromise;
 }
 
-export async function resolveBoss3DModel(bossId) {
+export async function loadShowcase3DManifest() {
+  if (!showcaseManifestPromise) {
+    showcaseManifestPromise = (async () => {
+      let base = '';
+      let entries = {};
+      let aliases = {};
+      try {
+        const modPath = './showcase-3d-manifest.js';
+        const mod = await import(modPath);
+        base = mod.SHOWCASE_3D_BASE_URL || mod.BOSS_3D_BASE_URL || '';
+        entries = { ...(mod.showcase3DManifest || mod.default || {}) };
+        aliases = { ...(mod.showcase3DAliases || {}) };
+      } catch {
+        /* showcase-3d-manifest.js is optional before extraction; fall back to live R2 manifest. */
+      }
+      if (!base) {
+        try {
+          const bossManifest = await loadBoss3DManifest();
+          base = bossManifest.baseUrl || DEFAULT_MODEL_BASE_URL;
+        } catch {
+          base = DEFAULT_MODEL_BASE_URL;
+        }
+      }
+      const remote = await fetchRemoteManifest(base);
+      if (remote?.showcase && typeof remote.showcase === 'object') {
+        entries = { ...entries, ...remote.showcase };
+      }
+      if (remote?.showcaseAliases && typeof remote.showcaseAliases === 'object') {
+        aliases = { ...aliases, ...remote.showcaseAliases };
+      }
+      return { baseUrl: base.replace(/\/$/, ''), entries, aliases };
+    })();
+  }
+  return showcaseManifestPromise;
+}
+
+function resolveModelUrl(baseUrl, entry) {
+  if (!entry) return null;
+  if (entry.url) return entry.url;
+  if (entry.file && baseUrl) return `${baseUrl}/${entry.file.replace(/^\//, '')}`;
+  return null;
+}
+
+export async function resolveBoss3DModel(bossId, modelIndex = 0) {
   if (bossId == null) return null;
   const manifest = await loadBoss3DManifest();
   const entry = manifest.entries[String(bossId)] || manifest.entries[Number(bossId)];
   if (!entry) return null;
-  const url = entry.url
-    || (entry.file && manifest.baseUrl ? `${manifest.baseUrl}/${entry.file.replace(/^\//, '')}` : null);
-  if (!url) return null;
-  return { ...entry, id: Number(bossId), url };
+
+  const rawModels = Array.isArray(entry.models) ? entry.models : [];
+  const hasPrimaryInModels = rawModels.some(m => m.index === 0 || m.file === entry.file);
+  const models = rawModels.length && !hasPrimaryInModels
+    ? [
+      {
+        index: 0,
+        name: entry.name,
+        file: entry.file,
+        sizeBytes: entry.sizeBytes,
+        animations: entry.animations,
+        splashClip: entry.splashClip,
+        splashTime: entry.splashTime,
+        height: entry.height,
+        radius: entry.radius,
+        yOffset: entry.yOffset,
+      },
+      ...rawModels,
+    ]
+    : rawModels;
+
+  const requestedIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : 0;
+  const sub = models[requestedIndex];
+  const subUrl = sub ? resolveModelUrl(manifest.baseUrl, sub) : null;
+
+  if (sub && subUrl) {
+    return {
+      ...entry,
+      ...sub,
+      id: Number(bossId),
+      bossName: entry.name,
+      name: sub.name || entry.name,
+      models,
+      activeModelIndex: requestedIndex,
+      url: subUrl,
+    };
+  }
+
+  const primaryUrl = resolveModelUrl(manifest.baseUrl, entry);
+  if (!primaryUrl) return null;
+  return {
+    ...entry,
+    id: Number(bossId),
+    bossName: entry.name,
+    models,
+    activeModelIndex: 0,
+    url: primaryUrl,
+  };
+}
+
+export async function resolveShowcase3DModel(slug, modelIndex = 0) {
+  if (!slug) return null;
+  const manifest = await loadShowcase3DManifest();
+  const key = String(slug).trim();
+  const lower = key.toLowerCase();
+  const resolvedSlug = manifest.entries[key]
+    ? key
+    : (manifest.entries[lower] ? lower : (manifest.aliases?.[lower] || lower));
+  const entry = manifest.entries[resolvedSlug]
+    || Object.entries(manifest.entries).find(([k]) => k.toLowerCase() === resolvedSlug)?.[1];
+  if (!entry) return null;
+
+  const models = Array.isArray(entry.models) ? entry.models : [];
+  const requestedIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : 0;
+  const sub = models[requestedIndex];
+  const subUrl = sub ? resolveModelUrl(manifest.baseUrl, sub) : null;
+
+  if (sub && subUrl) {
+    return {
+      ...entry,
+      ...sub,
+      slug: key,
+      name: sub.name || entry.name,
+      models,
+      activeModelIndex: requestedIndex,
+      url: subUrl,
+    };
+  }
+
+  const primaryUrl = resolveModelUrl(manifest.baseUrl, entry);
+  if (!primaryUrl) return null;
+  return {
+    ...entry,
+    slug: key,
+    models,
+    activeModelIndex: 0,
+    url: primaryUrl,
+  };
 }
 
 export const LIGHTING_PRESETS = {
@@ -147,6 +287,419 @@ export function defaultLightingForExpansion(expansionId, instanceKind) {
   }
 }
 
+function toRadians(val, fallback) {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.abs(val) > Math.PI * 2 ? (val * Math.PI) / 180 : val;
+}
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function normalizeRGB(arr, fallbackHex, THREE) {
+  if (Array.isArray(arr) && arr.length >= 3) {
+    const r = Number(arr[0]);
+    const g = Number(arr[1]);
+    const b = Number(arr[2]);
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+      const scale = Math.max(r, g, b) > 1.01 ? 1 / 255 : 1;
+      return [clamp(r * scale, 0, 1), clamp(g * scale, 0, 1), clamp(b * scale, 0, 1)];
+    }
+  }
+  const c = new THREE.Color(fallbackHex || 0xf5b851);
+  return [c.r, c.g, c.b];
+}
+
+function createSoftGlowSpriteTexture(THREE) {
+  if (!THREE.CanvasTexture || typeof document === 'undefined') return null;
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext?.('2d');
+  if (!ctx) return null;
+  const half = size * 0.5;
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.85)');
+  grad.addColorStop(0.62, 'rgba(255, 255, 255, 0.24)');
+  grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Lightweight GPU billboard particle system supporting live M2 bone-attached emitters
+// and subtle atmospheric boss aura embers with separated RGB/Alpha additive blending.
+function createBossParticleSystem(THREE, {
+  model,
+  normScale,
+  normBox,
+  normSize,
+  normCenter,
+  rawEmitters = [],
+  hasAdditiveMaterials = false,
+  preset,
+  pixelRatio = 1,
+}) {
+  const validRaw = Array.isArray(rawEmitters) ? rawEmitters.slice(0, 24) : [];
+  if (!validRaw.length && !hasAdditiveMaterials) return null;
+
+  // Build lookup of skeleton bones and named nodes for bone_N / boneName attachment
+  const boneByName = new Map();
+  const boneByIndex = new Map();
+  model.traverse(node => {
+    if (node.name) {
+      boneByName.set(node.name, node);
+      boneByName.set(node.name.toLowerCase(), node);
+      const m = /^bone_(\d+)$/i.exec(node.name);
+      if (m) boneByIndex.set(Number(m[1]), node);
+    }
+    if (node.isSkinnedMesh && node.skeleton?.bones) {
+      node.skeleton.bones.forEach((b, idx) => {
+        if (!boneByIndex.has(idx)) boneByIndex.set(idx, b);
+        if (b.name && !boneByName.has(b.name)) {
+          boneByName.set(b.name, b);
+          boneByName.set(b.name.toLowerCase(), b);
+        }
+      });
+    }
+  });
+
+  const rimFallback = preset?.rimColor || 0xf5b851;
+  const fillFallback = preset?.fillColor || 0x7aa2f7;
+
+  const emitters = [];
+  for (const desc of validRaw) {
+    if (!desc || typeof desc !== 'object') continue;
+    const boneIdx = typeof desc.boneIndex === 'number' ? desc.boneIndex : Number(desc.boneIndex);
+    const boneNode = (Number.isInteger(boneIdx) && (boneByName.get(`bone_${boneIdx}`) || boneByIndex.get(boneIdx)))
+      || (desc.boneName && (boneByName.get(desc.boneName) || boneByName.get(String(desc.boneName).toLowerCase())))
+      || model;
+
+    const rawPos = Array.isArray(desc.pos) && desc.pos.length >= 3 ? desc.pos : [0, 0, 0];
+    const color = normalizeRGB(desc.color, rimFallback, THREE);
+    const midColor = desc.midColor ? normalizeRGB(desc.midColor, fillFallback, THREE) : color;
+    const lifespan = clamp(Number(desc.lifespan) || 1.25, 0.35, 3.2);
+    const rate = clamp(Number(desc.rate) || 12, 2, 28);
+    const rawSpeed = Number(desc.speed);
+    const worldSpeed = Number.isFinite(rawSpeed)
+      ? clamp(Math.abs(rawSpeed) * normScale, 0.14, 1.35)
+      : 0.42;
+    const rawScale = Number(desc.scale);
+    const worldScale = Number.isFinite(rawScale)
+      ? clamp(Math.abs(rawScale) * normScale, 0.05, 0.34)
+      : 0.13;
+
+    emitters.push({
+      boneNode,
+      localPos: new THREE.Vector3(Number(rawPos[0]) || 0, Number(rawPos[1]) || 0, Number(rawPos[2]) || 0),
+      color,
+      midColor,
+      lifespan,
+      rate,
+      speed: worldSpeed,
+      scale: worldScale,
+      blendType: desc.blendType || 'add',
+      accumulator: 0,
+      isAura: false,
+    });
+  }
+
+  // Synthesize subtle atmospheric boss aura embers/sparks when additive FX or M2 emitters exist
+  if (hasAdditiveMaterials || emitters.length > 0) {
+    const rimRgb = normalizeRGB(null, rimFallback, THREE);
+    const fillRgb = normalizeRGB(null, fillFallback, THREE);
+    const spreadX = Math.max(0.35, normSize.x * 0.44);
+    const spreadZ = Math.max(0.35, normSize.z * 0.44);
+    const baseY = normBox.min.y + normSize.y * 0.16;
+    const spanY = Math.max(0.4, normSize.y * 0.72);
+    emitters.push({
+      boneNode: null,
+      localPos: new THREE.Vector3(normCenter.x, baseY, normCenter.z),
+      spread: [spreadX, spanY, spreadZ],
+      color: rimRgb,
+      midColor: fillRgb,
+      lifespan: 2.2,
+      rate: emitters.length > 0 ? 7 : 13,
+      speed: 0.36,
+      scale: 0.095,
+      blendType: 'add',
+      accumulator: 0,
+      isAura: true,
+    });
+  }
+
+  const MAX_PARTICLES = Math.min(360, Math.max(96, emitters.length * 42));
+  const positions = new Float32Array(MAX_PARTICLES * 3);
+  const colors = new Float32Array(MAX_PARTICLES * 3);
+  const sizes = new Float32Array(MAX_PARTICLES);
+  const alphas = new Float32Array(MAX_PARTICLES);
+
+  const pool = new Array(MAX_PARTICLES);
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    pool[i] = {
+      active: false,
+      age: 0,
+      life: 1,
+      px: 0, py: 0, pz: 0,
+      vx: 0, vy: 0, vz: 0,
+      r0: 1, g0: 0.85, b0: 0.5,
+      r1: 1, g1: 0.6, b1: 0.2,
+      baseSize: 0.1,
+      swayPhase: Math.random() * Math.PI * 2,
+      isAura: false,
+    };
+  }
+
+  // Access BufferGeometry & BufferAttribute even in tree-shaken vendor bundles
+  const BufferGeometryCtor = THREE.BufferGeometry || Object.getPrototypeOf(THREE.CircleGeometry);
+  const probeGeom = new THREE.CircleGeometry(0.1, 3);
+  const BufferAttributeCtor = THREE.BufferAttribute || probeGeom.attributes.position.constructor;
+  probeGeom.dispose();
+
+  const geometry = new BufferGeometryCtor();
+  const posAttr = new BufferAttributeCtor(positions, 3);
+  const colAttr = new BufferAttributeCtor(colors, 3);
+  const sizeAttr = new BufferAttributeCtor(sizes, 1);
+  const alphaAttr = new BufferAttributeCtor(alphas, 1);
+  geometry.setAttribute('position', posAttr);
+  geometry.setAttribute('aColor', colAttr);
+  geometry.setAttribute('aSize', sizeAttr);
+  geometry.setAttribute('aAlpha', alphaAttr);
+
+  const spriteTexture = createSoftGlowSpriteTexture(THREE);
+  const uniforms = {
+    uPixelRatio: { value: pixelRatio },
+  };
+  if (spriteTexture) {
+    uniforms.uSprite = { value: spriteTexture };
+  }
+
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aAlpha;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        vColor = aColor;
+        vAlpha = aAlpha;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float dist = max(-mvPosition.z, 0.25);
+        gl_PointSize = aAlpha > 0.002 ? clamp((aSize * uPixelRatio * 290.0) / dist, 1.5, 84.0) : 0.0;
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: spriteTexture
+      ? `
+        uniform sampler2D uSprite;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          if (vAlpha <= 0.002) discard;
+          vec4 tex = texture2D(uSprite, gl_PointCoord);
+          float alpha = tex.a * vAlpha;
+          if (alpha < 0.004) discard;
+          vec3 col = vColor * (0.85 + tex.a * 0.55);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+      : `
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          if (vAlpha <= 0.002) discard;
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float core = exp(-d * d * 5.0);
+          float halo = pow(max(0.0, 1.0 - d), 2.1) * 0.52;
+          float mask = clamp(core + halo, 0.0, 1.0);
+          float alpha = mask * vAlpha;
+          if (alpha < 0.004) discard;
+          vec3 col = vColor * (0.85 + core * 0.65);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+  });
+
+  const Object3DCtor = THREE.Object3D || Object.getPrototypeOf(THREE.Group);
+  const points = THREE.Points
+    ? new THREE.Points(geometry, material)
+    : Object.assign(new Object3DCtor(), {
+      isPoints: true,
+      type: 'Points',
+      geometry,
+      material,
+    });
+  points.name = 'wowcosmos_m2_particles';
+  points.frustumCulled = false;
+  points.renderOrder = 10;
+
+  let nextSlot = 0;
+  const tmpVec = new THREE.Vector3();
+
+  function spawnFromEmitter(em) {
+    let slot = null;
+    for (let k = 0; k < MAX_PARTICLES; k++) {
+      const idx = (nextSlot + k) % MAX_PARTICLES;
+      if (!pool[idx].active) {
+        slot = pool[idx];
+        nextSlot = (idx + 1) % MAX_PARTICLES;
+        break;
+      }
+    }
+    if (!slot) {
+      slot = pool[nextSlot];
+      nextSlot = (nextSlot + 1) % MAX_PARTICLES;
+    }
+
+    if (em.isAura) {
+      const theta = Math.random() * Math.PI * 2;
+      const rad = 0.45 + Math.random() * 0.65;
+      slot.px = em.localPos.x + Math.cos(theta) * em.spread[0] * rad;
+      slot.py = em.localPos.y + Math.random() * em.spread[1];
+      slot.pz = em.localPos.z + Math.sin(theta) * em.spread[2] * rad;
+      slot.vx = (Math.random() - 0.5) * 0.14;
+      slot.vy = em.speed * (0.65 + Math.random() * 0.7);
+      slot.vz = (Math.random() - 0.5) * 0.14;
+    } else {
+      tmpVec.copy(em.localPos);
+      if (em.boneNode?.matrixWorld) {
+        tmpVec.applyMatrix4(em.boneNode.matrixWorld);
+      }
+      const jitter = em.scale * 0.45;
+      slot.px = tmpVec.x + (Math.random() - 0.5) * jitter;
+      slot.py = tmpVec.y + (Math.random() - 0.5) * jitter;
+      slot.pz = tmpVec.z + (Math.random() - 0.5) * jitter;
+      const dirTheta = Math.random() * Math.PI * 2;
+      const horiz = em.speed * (0.18 + Math.random() * 0.32);
+      slot.vx = Math.cos(dirTheta) * horiz;
+      slot.vy = em.speed * (0.55 + Math.random() * 0.65);
+      slot.vz = Math.sin(dirTheta) * horiz;
+    }
+
+    slot.active = true;
+    slot.age = 0;
+    slot.life = em.lifespan * (0.72 + Math.random() * 0.56);
+    slot.r0 = em.color[0];
+    slot.g0 = em.color[1];
+    slot.b0 = em.color[2];
+    slot.r1 = em.midColor[0];
+    slot.g1 = em.midColor[1];
+    slot.b1 = em.midColor[2];
+    slot.baseSize = em.scale * (0.72 + Math.random() * 0.58);
+    slot.swayPhase = Math.random() * Math.PI * 2;
+    slot.isAura = em.isAura;
+  }
+
+  function update(dt) {
+    const step = Math.min(Math.max(dt, 0), 0.06);
+    for (const em of emitters) {
+      em.accumulator += em.rate * step;
+      const count = Math.min(6, Math.floor(em.accumulator));
+      if (count > 0) {
+        em.accumulator -= count;
+        for (let i = 0; i < count; i++) spawnFromEmitter(em);
+      }
+    }
+
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const p = pool[i];
+      if (!p.active) {
+        alphas[i] = 0;
+        sizes[i] = 0;
+        continue;
+      }
+      p.age += step;
+      if (p.age >= p.life) {
+        p.active = false;
+        alphas[i] = 0;
+        sizes[i] = 0;
+        continue;
+      }
+
+      const t = p.age / p.life;
+      const sway = Math.sin(p.age * 3.1 + p.swayPhase) * 0.08 * step;
+      p.px += p.vx * step + sway;
+      p.py += p.vy * step;
+      p.pz += p.vz * step - sway * 0.6;
+      const drag = Math.max(0, 1 - 0.55 * step);
+      p.vx *= drag;
+      p.vz *= drag;
+
+      const fadeIn = Math.min(1, t * 5.0);
+      const fadeOut = Math.pow(1 - t, 1.55);
+      const peakAlpha = p.isAura ? 0.52 : 0.78;
+      alphas[i] = fadeIn * fadeOut * peakAlpha;
+      sizes[i] = p.baseSize * (0.7 + Math.sin(t * Math.PI) * 0.55);
+
+      const i3 = i * 3;
+      positions[i3] = p.px;
+      positions[i3 + 1] = p.py;
+      positions[i3 + 2] = p.pz;
+      colors[i3] = p.r0 + (p.r1 - p.r0) * t;
+      colors[i3 + 1] = p.g0 + (p.g1 - p.g0) * t;
+      colors[i3 + 2] = p.b0 + (p.b1 - p.b0) * t;
+    }
+
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    sizeAttr.needsUpdate = true;
+    alphaAttr.needsUpdate = true;
+  }
+
+  function setAuraColor(rimHex, fillHex) {
+    const rimRgb = normalizeRGB(null, rimHex, THREE);
+    const fillRgb = normalizeRGB(null, fillHex, THREE);
+    for (const em of emitters) {
+      if (em.isAura) {
+        em.color = rimRgb;
+        em.midColor = fillRgb;
+      }
+    }
+  }
+
+  function setPixelRatio(pr) {
+    uniforms.uPixelRatio.value = pr;
+  }
+
+  function dispose() {
+    geometry.dispose();
+    material.dispose();
+    spriteTexture?.dispose?.();
+  }
+
+  // Pre-warm so particles glow immediately on frame 1 (including Borderlands Splash Freeze Pose)
+  for (let s = 0; s < 16; s++) {
+    update(0.05);
+  }
+
+  return {
+    points,
+    emitterCount: emitters.length,
+    m2EmitterCount: validRaw.length,
+    update,
+    setAuraColor,
+    setPixelRatio,
+    dispose,
+  };
+}
+
 function createOutlineMaterial(THREE, thickness = 0.018) {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -222,15 +775,22 @@ function applyRimShader(mat, THREE, rimHex) {
   mat.needsUpdate = true;
 }
 
-function pickPreferredClip(clips, preferredNames) {
+function findMatchingClip(clips, preferredNames) {
   if (!clips?.length) return null;
   for (const name of preferredNames) {
-    const exact = clips.find(c => c.name.toLowerCase() === name);
+    if (!name) continue;
+    const low = String(name).toLowerCase();
+    const exact = clips.find(c => c.name.toLowerCase() === low);
     if (exact) return exact;
-    const partial = clips.find(c => c.name.toLowerCase().includes(name));
+    const partial = clips.find(c => c.name.toLowerCase().includes(low));
     if (partial) return partial;
   }
-  return clips[0];
+  return null;
+}
+
+function pickPreferredClip(clips, preferredNames) {
+  if (!clips?.length) return null;
+  return findMatchingClip(clips, preferredNames) || clips[0];
 }
 
 export async function createBoss3DStage(container, options = {}) {
@@ -254,7 +814,8 @@ export async function createBoss3DStage(container, options = {}) {
   } catch (error) {
     throw new Error(`WebGL unavailable: ${error?.message || error}`);
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -272,7 +833,7 @@ export async function createBoss3DStage(container, options = {}) {
   controls.minDistance = 0.8;
   controls.maxDistance = 14;
   controls.maxPolarAngle = Math.PI * 0.92;
-  controls.autoRotate = Boolean(options.turntable);
+  controls.autoRotate = Boolean(options.turntable) && !reducedMotion;
   controls.autoRotateSpeed = 1.35;
 
   // Lighting rig
@@ -327,9 +888,11 @@ export async function createBoss3DStage(container, options = {}) {
   }
 
   let disposed = false;
+  let suspended = false;
   let rafId = 0;
   let rootGroup = null;
   let mixer = null;
+  let mixerFinishedHandler = null;
   let clips = [];
   let activeAction = null;
   let activeClipName = '';
@@ -338,11 +901,16 @@ export async function createBoss3DStage(container, options = {}) {
   let styleMode = options.styleMode || 'classic'; // 'classic' | 'comic' | 'wireframe'
   let lightingKey = options.lighting || 'gold';
   let transparentMode = Boolean(options.transparent);
+  let particlesEnabled = options.particles !== false;
+  let particleSystem = null;
   let outlineMeshes = [];
   let rimMaterials = [];
   let baseMaterials = [];
   let defaultCamPos = new THREE.Vector3(0, 1.4, 4.0);
   let defaultTarget = new THREE.Vector3(0, 0.95, 0);
+  let defaultYaw = 0.14;
+  let defaultPitch = 0.08;
+  let defaultDist = 4.0;
   let splashTimer = 0;
   let currentEntry = null;
   let loadToken = 0;
@@ -365,6 +933,8 @@ export async function createBoss3DStage(container, options = {}) {
       lighting: lightingKey,
       transparent: transparentMode,
       turntable: controls.autoRotate,
+      particlesEnabled,
+      emitterCount: particleSystem?.emitterCount || 0,
     });
   }
 
@@ -389,6 +959,7 @@ export async function createBoss3DStage(container, options = {}) {
         mat.userData._wowRimUniforms.uRimColor.value.setHex(preset.rimColor);
       }
     }
+    particleSystem?.setAuraColor(preset.rimColor, preset.fillColor);
     emitState();
   }
 
@@ -423,6 +994,14 @@ export async function createBoss3DStage(container, options = {}) {
     emitState();
   }
 
+  function setParticlesEnabled(flag) {
+    particlesEnabled = Boolean(flag);
+    if (particleSystem?.points) {
+      particleSystem.points.visible = particlesEnabled;
+    }
+    emitState();
+  }
+
   function setSpeed(speed) {
     const val = Number(speed);
     if (!Number.isFinite(val) || val <= 0) return;
@@ -449,15 +1028,29 @@ export async function createBoss3DStage(container, options = {}) {
     emitState();
   }
 
-  function playClip(name, { fade = 0.28, startTime = 0, freezeAt = null } = {}) {
+  function clearMixerFinished() {
+    if (mixer && mixerFinishedHandler) {
+      mixer.removeEventListener('finished', mixerFinishedHandler);
+      mixerFinishedHandler = null;
+    }
+  }
+
+  function playClip(name, { fade = 0.28, startTime = 0, freezeAt = null, loopOnce = false, onFinished = null } = {}) {
     if (!mixer || !clips.length) return;
+    clearMixerFinished();
     const target = clips.find(c => c.name === name)
       || clips.find(c => c.name.toLowerCase() === String(name || '').toLowerCase())
       || clips[0];
     if (!target) return;
     const nextAction = mixer.clipAction(target);
     nextAction.reset();
-    nextAction.setLoop(THREE.LoopRepeat, Infinity);
+    if (loopOnce) {
+      nextAction.setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = true;
+    } else {
+      nextAction.setLoop(THREE.LoopRepeat, Infinity);
+      nextAction.clampWhenFinished = false;
+    }
     nextAction.time = Math.max(0, Math.min(startTime, Math.max(0, target.duration - 0.001)));
     nextAction.play();
 
@@ -477,8 +1070,48 @@ export async function createBoss3DStage(container, options = {}) {
     } else {
       paused = false;
       activeAction.paused = false;
+      if (loopOnce && typeof onFinished === 'function') {
+        mixerFinishedHandler = e => {
+          if (e.action !== nextAction) return;
+          clearMixerFinished();
+          onFinished();
+        };
+        mixer.addEventListener('finished', mixerFinishedHandler);
+      }
     }
     emitState();
+  }
+
+  function playEntranceThenIdle(entranceName = 'Roar', idleName = 'Stand', { fade = 0.38 } = {}) {
+    if (!mixer || !clips.length) return;
+    const idleClip = pickPreferredClip(clips, [String(idleName || 'stand').toLowerCase(), 'stand', 'ready', 'idle']);
+    if (reducedMotion) {
+      if (idleClip) playClip(idleClip.name, { fade: 0, freezeAt: 0 });
+      return;
+    }
+    const entranceClip = entranceName ? findMatchingClip(clips, [entranceName]) : null;
+    if (entranceClip && idleClip && entranceClip !== idleClip) {
+      playClip(entranceClip.name, {
+        fade: 0.14,
+        loopOnce: true,
+        onFinished: () => {
+          if (disposed || activeAction?.getClip() !== entranceClip) return;
+          playClip(idleClip.name, { fade });
+        },
+      });
+    } else if (idleClip) {
+      playClip(idleClip.name, { fade: 0.2 });
+    }
+  }
+
+  function computeCameraPosition(yaw, pitch, dist, out) {
+    const cosPitch = Math.cos(pitch);
+    out.set(
+      defaultTarget.x + Math.sin(yaw) * cosPitch * dist,
+      defaultTarget.y + Math.sin(pitch) * dist,
+      defaultTarget.z + Math.cos(yaw) * cosPitch * dist,
+    );
+    return out;
   }
 
   function resetCamera() {
@@ -499,11 +1132,12 @@ export async function createBoss3DStage(container, options = {}) {
     applyStyleMode('comic');
     controls.autoRotate = false;
 
-    // Dramatic low-angle Borderlands hero shot with full head-to-toe framing
-    const heroPos = defaultCamPos.clone();
-    heroPos.x = defaultTarget.x + (defaultCamPos.z * 0.22);
-    heroPos.y = Math.max(0.45, defaultTarget.y * 0.82);
-    heroPos.z = defaultCamPos.z * 1.05;
+    // Dramatic low-angle Borderlands hero shot honoring curated cameraYaw, cameraPitch, and zoomScale
+    const heroYaw = defaultYaw + 0.14;
+    const heroPitch = clamp(defaultPitch - 0.11, -0.35, 0.65);
+    const heroDist = defaultDist * 1.04;
+    const heroPos = computeCameraPosition(heroYaw, heroPitch, heroDist, new THREE.Vector3());
+    heroPos.y = Math.max(0.45, heroPos.y);
     camera.fov = 34;
     camera.updateProjectionMatrix();
     camera.position.copy(heroPos);
@@ -556,9 +1190,15 @@ export async function createBoss3DStage(container, options = {}) {
 
   function clearCurrentModel() {
     clearTimeout(splashTimer);
+    clearMixerFinished();
     if (mixer) {
       mixer.stopAllAction();
       mixer = null;
+    }
+    if (particleSystem) {
+      scene.remove(particleSystem.points);
+      particleSystem.dispose();
+      particleSystem = null;
     }
     activeAction = null;
     activeClipName = '';
@@ -582,7 +1222,7 @@ export async function createBoss3DStage(container, options = {}) {
     }
   }
 
-  async function loadModel(entry, { triggerSplash = false, onSplashStart, onSplashEnd } = {}) {
+  async function loadModel(entry, { triggerSplash = false, lighting, onSplashStart, onSplashEnd } = {}) {
     const token = ++loadToken;
     clearCurrentModel();
     currentEntry = entry;
@@ -593,11 +1233,18 @@ export async function createBoss3DStage(container, options = {}) {
     });
     if (disposed || token !== loadToken) return null;
 
+    // Honor curated lighting from explicit option or manifest entry
+    if (lighting && LIGHTING_PRESETS[lighting]) {
+      lightingKey = lighting;
+    } else if (entry.lighting && LIGHTING_PRESETS[entry.lighting]) {
+      lightingKey = entry.lighting;
+    }
+
     const model = gltf.scene;
     const wrapper = new THREE.Group();
     wrapper.add(model);
 
-    // Normalize bounding box to a clean ~2.1-unit hero height resting on y = 0
+    // Normalize bounding box to a clean ~2.15-unit hero height resting on y = 0
     model.updateMatrixWorld(true);
     const rawBox = new THREE.Box3().setFromObject(model);
     const rawSize = new THREE.Vector3();
@@ -625,6 +1272,7 @@ export async function createBoss3DStage(container, options = {}) {
     const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
     const outlineMat = createOutlineMaterial(THREE, Math.max(0.008, maxDim * 0.0055));
     const toAttachOutlines = [];
+    let hasAdditiveMaterials = false;
 
     model.traverse(node => {
       if (!node.isMesh) return;
@@ -635,6 +1283,7 @@ export async function createBoss3DStage(container, options = {}) {
         baseMaterials.push(mat);
         if (mat.userData?.m2Blend === 'add' || node.userData?.m2Blend === 'add') {
           hasAdditive = true;
+          hasAdditiveMaterials = true;
           mat.transparent = true;
           mat.depthWrite = false;
           mat.blending = THREE.CustomBlending;
@@ -677,14 +1326,42 @@ export async function createBoss3DStage(container, options = {}) {
     rootGroup = wrapper;
     scene.add(wrapper);
 
-    // Frame camera generously based on actual normalized bounds (leaving headroom above the floating bottom dock)
+    // Phase 3: Live M2 bone-attached particle emitter replay + atmospheric aura embers
+    const rawEmitters = gltf.userData?.m2Emitters
+      || gltf.scene?.userData?.m2Emitters
+      || gltf.parser?.json?.extras?.m2Emitters
+      || [];
+    particleSystem = createBossParticleSystem(THREE, {
+      model,
+      normScale,
+      normBox,
+      normSize,
+      normCenter,
+      rawEmitters,
+      hasAdditiveMaterials,
+      preset,
+      pixelRatio,
+    });
+    if (particleSystem) {
+      particleSystem.points.visible = particlesEnabled;
+      scene.add(particleSystem.points);
+    }
+
+    // Frame camera generously based on actual normalized bounds + optional curated framing overrides
     const radius = Math.max(normSize.length() * 0.5, 0.8);
     const fovRad = (camera.fov * Math.PI) / 180;
-    const dist = Math.max(2.5, (radius / Math.sin(fovRad / 2)) * 1.15);
+    const zoomScale = typeof entry.zoomScale === 'number' && Number.isFinite(entry.zoomScale) && entry.zoomScale > 0
+      ? clamp(entry.zoomScale, 0.4, 2.5)
+      : 1;
+    const baseDist = Math.max(2.5, (radius / Math.sin(fovRad / 2)) * 1.15);
+    defaultDist = Math.max(1.5, baseDist / zoomScale);
     defaultTarget.set(normCenter.x, normCenter.y * 0.94, normCenter.z);
-    defaultCamPos.set(normCenter.x + dist * 0.14, normCenter.y + normSize.y * 0.12, normCenter.z + dist);
+    const fallbackPitch = Math.atan2(normSize.y * 0.12 + normCenter.y * 0.06, defaultDist);
+    defaultYaw = toRadians(entry.cameraYaw, 0.14);
+    defaultPitch = clamp(toRadians(entry.cameraPitch, fallbackPitch), -1.05, 1.05);
+    computeCameraPosition(defaultYaw, defaultPitch, defaultDist, defaultCamPos);
     controls.minDistance = Math.max(0.7, radius * 0.65);
-    controls.maxDistance = Math.max(9, dist * 3.2);
+    controls.maxDistance = Math.max(9, defaultDist * 3.2);
     resetCamera();
 
     // Scale studio pedestal to boss footprint
@@ -713,6 +1390,7 @@ export async function createBoss3DStage(container, options = {}) {
     return {
       clips: clips.map(c => c.name),
       size: normSize,
+      emitterCount: particleSystem?.emitterCount || 0,
     };
   }
 
@@ -724,6 +1402,9 @@ export async function createBoss3DStage(container, options = {}) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pr);
+    particleSystem?.setPixelRatio(pr);
   }
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
@@ -732,11 +1413,21 @@ export async function createBoss3DStage(container, options = {}) {
 
   let frameCounter = 0;
   function tick() {
-    if (disposed) return;
+    if (disposed || suspended) {
+      rafId = 0;
+      return;
+    }
     rafId = requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.05);
     if (mixer && !paused) {
       mixer.update(dt);
+    }
+    if (particleSystem) {
+      particleSystem.points.visible = particlesEnabled;
+      if (particlesEnabled && !paused && !reducedMotion) {
+        rootGroup?.updateMatrixWorld(false);
+        particleSystem.update(dt);
+      }
     }
     controls.update();
     renderer.render(scene, camera);
@@ -744,12 +1435,30 @@ export async function createBoss3DStage(container, options = {}) {
       emitState();
     }
   }
+
+  function setSuspended(flag) {
+    const next = Boolean(flag);
+    if (suspended === next) return;
+    suspended = next;
+    if (suspended) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else if (!disposed && !rafId) {
+      clock.getDelta();
+      tick();
+    }
+  }
+
   tick();
 
   function dispose() {
     disposed = true;
+    suspended = true;
     clearTimeout(splashTimer);
-    cancelAnimationFrame(rafId);
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
     ro?.disconnect();
     clearCurrentModel();
     controls.dispose();
@@ -766,7 +1475,10 @@ export async function createBoss3DStage(container, options = {}) {
   return {
     loadModel,
     playClip,
+    playEntranceThenIdle,
     setPaused,
+    setSuspended,
+    setParticlesEnabled,
     scrubTo,
     setSpeed,
     applyStyleMode,

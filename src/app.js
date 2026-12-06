@@ -17,9 +17,11 @@ import {
 } from './retail-layout-editor.js';
 import { catalogForExpansion, displayMapRegion, editions, focusFor } from './editions.js';
 import { createCinematicMode } from './cinematic-mode.js';
-import { createCinematicStage, resolveCinematicArtwork } from './cinematic-stage.js';
+import { createCinematic3DStage, createCinematicStage, resolveCinematicArtwork } from './cinematic-stage.js';
 import { createAudioTours } from './audio-tours.js';
 import { createAudioTourStage } from './audio-tour-stage.js';
+import { audioTourCategoryLabel } from './audio-tours-data.js';
+import { audioToursForView } from './audio-tour-placements.js';
 import { buildLegPath, resolveStopWorldPoint } from './character-journey.js';
 import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops } from './cinematic-tour.js';
 import { placeLore } from './place-lore.js';
@@ -32,6 +34,7 @@ import { expansions, foreverExpansion, expansionById, expansionAt, availableAtEx
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
 import { createCelestialSightings, huntAvailable } from './celestial-sightings.js';
+import { registerCollectionInspect3D } from './collection-book.js';
 import { achievementsKey, createAchievementsProgress } from './achievements.js';
 import { createAchievementsUI } from './achievements-ui.js';
 import { achLabel } from './achievements-i18n.js';
@@ -42,7 +45,7 @@ import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { isMurlocMode, murlocize, setMurlocMode, subscribeMurlocMode } from './murloc-mode.js';
 import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
-import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById } from './instances.js';
+import { activeInstanceChart, hubVisibleMembers, instanceById, instanceFloorFor, instanceHubById } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
 const pathLocale = localeFromPath(location.pathname);
@@ -653,6 +656,7 @@ function translateStaticShell(locale) {
   setAttr('.chart-links', 'aria-label', 'Related maps');
   setText('#map-credit', 'Map artwork © Blizzard Entertainment');
   setText('[data-open-location-lore]', 'Read more lore');
+  setText('#map-tour-menu-title', 'Audio tours for this place');
   setAttr('.atlas-store', 'aria-label', 'Store');
   setAttr('.atlas-store', 'title', 'WoWCosmos Store');
   setText('.atlas-store span', 'Store');
@@ -926,7 +930,76 @@ function clearAudioTourUrl() {
   activeTourRoute = null;
 }
 
-const audioTourStage = createAudioTourStage(document.querySelector('#audio-tour-stage'));
+let ui3DModulePromise = null;
+let shared3DOverlay = null;
+function load3DUI() {
+  if (!ui3DModulePromise) {
+    ui3DModulePromise = import('./boss-viewer-3d-ui.js');
+  }
+  return ui3DModulePromise;
+}
+
+async function openInspect3DOverlay(descriptor) {
+  if (!descriptor) return;
+  const overlayEl = document.querySelector('#boss-3d-overlay');
+  if (!overlayEl) return;
+  try {
+    const ui = await load3DUI();
+    if (!shared3DOverlay) {
+      shared3DOverlay = ui.createBoss3DOverlayController(overlayEl);
+    }
+    if (!shared3DOverlay) return;
+    if (descriptor.bossId != null) {
+      const manifest = await ui.getBoss3DManifestMap?.();
+      const entries = manifest?.entries || {};
+      const instance = descriptor.instance || (descriptor.instanceId ? instanceById.get(descriptor.instanceId) : null);
+      const boss = descriptor.boss
+        || instance?.bosses?.find(b => String(b.id) === String(descriptor.bossId))
+        || { id: descriptor.bossId, name: descriptor.title || descriptor.name || 'Boss' };
+      const resolvedEntry = descriptor.entry?.url
+        ? descriptor.entry
+        : await ui.getBoss3DEntry?.(boss.id, descriptor.modelIndex || 0);
+      const all3DBosses = instance?.bosses?.length
+        ? instance.bosses
+            .filter(b => Boolean(entries[String(b.id)]))
+            .map(b => (String(b.id) === String(boss.id) && resolvedEntry ? { boss: b, model3d: resolvedEntry } : { boss: b }))
+        : [{ boss, ...(resolvedEntry ? { model3d: resolvedEntry } : {}) }];
+      await shared3DOverlay.open({
+        boss,
+        all3DBosses,
+        meta: {
+          title: descriptor.subtitle || instance?.name || '',
+          expansion: descriptor.expansion || instance?.expansion || state.expansion?.id,
+          kind: instance?.kind || 'raid',
+          kindLabel: instance?.kind === 'dungeon' ? 'Dungeon' : 'Raid',
+        },
+        initialBackdrop: 'transparent',
+        triggerSplash: true,
+        modelIndex: descriptor.modelIndex || 0,
+      });
+    } else if (descriptor.showcaseSlug || descriptor.entry) {
+      const target = descriptor.entry || descriptor.showcaseSlug;
+      if (typeof shared3DOverlay.openShowcase === 'function') {
+        await shared3DOverlay.openShowcase(target, {
+          title: descriptor.title || descriptor.name || '',
+          subtitle: descriptor.subtitle || '',
+          kicker: descriptor.kicker || '3D Showcase',
+          lighting: descriptor.lighting || 'gold',
+          triggerSplash: true,
+        });
+      }
+    }
+  } catch {
+    /* Graceful fallback when WebGL or 3D showcase is unavailable. */
+  }
+}
+
+const audioTourStage = createAudioTourStage(document.querySelector('#audio-tour-stage'), {
+  onInspect3D(modelInfo) {
+    audioTours.pause();
+    openInspect3DOverlay(modelInfo);
+  },
+});
 const audioTours = createAudioTours({
   panel: document.querySelector('#audio-tours-panel'),
   openButtons: [document.querySelector('#audio-tours-open'), mobileAudioTours].filter(Boolean),
@@ -947,7 +1020,7 @@ const audioTours = createAudioTours({
     return placeMedia({ id: stop.placeId, place, catalog, expansion: exp })?.frames?.[0] || null;
   },
   navigateStop(stop, tour, meta = {}) {
-    if (typeof globe !== 'undefined') globe.stopTourOrbit();
+    if (!meta.bossCue && typeof globe !== 'undefined') globe.stopTourOrbit();
     if (tour?.id) syncAudioTourUrl(tour.id, stop.id);
     const eraId = stop.expansion || tour?.expansion;
     let targetRoute = stop.route;
@@ -960,10 +1033,14 @@ const audioTours = createAudioTours({
     }
     pendingJourneyFlight = null;
     let travelDuration = 0;
+    const targetParts = (targetRoute || '').slice(1).split('/');
+    const targetEdition = Object.hasOwn(editions, targetParts[0]) ? targetParts.shift() : 'forever';
+    const targetExp = expansionAt(targetEdition, targetEdition === 'retail' && targetParts[0] === 'era' ? targetParts.splice(0, 2)[1] : undefined);
+    const targetCatalog = targetEdition === 'retail' ? catalogForExpansion(retailCatalog, targetExp) : editions[targetEdition];
     const currentWorld = state.catalog.regionById.get(state.region)?.world || 'azeroth';
     if (meta.animateJourney && meta.prevStop && tour?.category === 'character-saga' && !state.worlds && currentWorld === 'azeroth') {
-      const prevLoc = resolveStopWorldPoint(retailCatalog, tour.id, meta.prevStop);
-      const nextLoc = resolveStopWorldPoint(retailCatalog, tour.id, stop);
+      const prevLoc = resolveStopWorldPoint(targetCatalog, tour.id, meta.prevStop);
+      const nextLoc = resolveStopWorldPoint(targetCatalog, tour.id, stop);
       if (prevLoc?.world === 'azeroth' && nextLoc?.world === 'azeroth') {
         const isAdjacent = Number.isInteger(meta.prevIndex) && Number.isInteger(meta.stopIndex)
           && Math.abs(meta.stopIndex - meta.prevIndex) === 1;
@@ -974,7 +1051,7 @@ const audioTours = createAudioTours({
         if (!isAdjacent && Number.isInteger(meta.stopIndex) && meta.stopIndex > (meta.prevIndex ?? -1)) {
           for (let j = meta.stopIndex - 1; j >= 0; j--) {
             const candidate = tour.stops[j];
-            const candLoc = resolveStopWorldPoint(retailCatalog, tour.id, candidate);
+            const candLoc = resolveStopWorldPoint(targetCatalog, tour.id, candidate);
             if (candLoc?.world === 'azeroth') {
               flightFromStop = candidate;
               flightFromPoint = candLoc.point;
@@ -983,7 +1060,7 @@ const audioTours = createAudioTours({
             }
           }
         }
-        const points = buildLegPath(retailCatalog, tour.id, flightFromStop, stop, flightFromPoint, nextLoc.point);
+        const points = buildLegPath(targetCatalog, tour.id, flightFromStop, stop, flightFromPoint, nextLoc.point);
         const dist = Math.hypot(nextLoc.point[0] - flightFromPoint[0], nextLoc.point[1] - flightFromPoint[1]);
         travelDuration = Math.round(Math.max(1700, Math.min(3400, 1400 + dist * 3.2)));
         pendingJourneyFlight = { points, duration: travelDuration };
@@ -996,17 +1073,20 @@ const audioTours = createAudioTours({
       state.audioTour.fromStopIndex = null;
     }
     const prevRoute = activeTourRoute;
-    followPath(targetRoute, state.worlds, { tourNavigation: true });
+    const isSameRouteBossCue = Boolean(meta.bossCue && prevRoute === targetRoute);
+    if (!isSameRouteBossCue && typeof globe !== 'undefined') globe.stopTourOrbit();
     state.tourBossFocus = Array.isArray(stop.bossFocus) && stop.bossFocus.length ? stop.bossFocus : null;
-    if (Number.isInteger(stop.floor) && stop.floor > 0) {
+    const desiredFloor = Number.isInteger(stop.floor) && stop.floor > 0 ? stop.floor : null;
+    followPath(targetRoute, state.worlds, { tourNavigation: true, initialFloor: desiredFloor });
+    if (desiredFloor) {
       const instChart = activeInstanceChart(state);
-      const resolvedFloor = instChart ? instanceFloorFor(instChart, stop.floor).floor : stop.floor;
+      const resolvedFloor = instChart ? instanceFloorFor(instChart, desiredFloor).floor : desiredFloor;
       if (state.instanceFloor !== resolvedFloor) {
         state.instanceFloor = resolvedFloor;
         renderInstanceFloorBar();
       }
       globe.refresh();
-    } else if (state.tourBossFocus) {
+    } else {
       globe.refresh();
     }
     // If both stops share the same zone route (e.g. Forgotten Shore -> Frostmourne Cavern in Dragonblight),
@@ -1023,7 +1103,7 @@ const audioTours = createAudioTours({
         place,
       }, scale, region ? displayMapRegion(region, place) : undefined).target;
       globe.travelJourney(flight.points, Math.max(crispScale, 4.6), flight.duration, beginAudioTourOrbit);
-    } else if (activeTourRoute === prevRoute) {
+    } else if (activeTourRoute === prevRoute && !isSameRouteBossCue) {
       beginAudioTourOrbit();
     }
     return travelDuration;
@@ -1041,6 +1121,8 @@ const audioTours = createAudioTours({
         storeLink.setAttribute('rel', 'noopener');
       }
       closeAtlasOverflow();
+      closeMapTourMenu();
+      closeInstanceHub();
       if (!lorePanel.hidden) setPlaceLore(false);
       locationLoreDialog?.close?.();
       achievementsUI?.close?.();
@@ -1068,6 +1150,7 @@ const audioTours = createAudioTours({
         updateLanguageSwitchers(atlasRoute());
         if (!state.cinematic) recordAtlasView(atlasUrl(shareHash()), document.title);
         if (!indexOverlay.matches && index.hidden) setIndex(true, false);
+        renderMapTourAction();
       } else {
         activeTourRoute = null;
       }
@@ -1075,6 +1158,8 @@ const audioTours = createAudioTours({
     if (typeof celestialSightings !== 'undefined') {
       celestialSightings.setSuppressed(Boolean(state.cinematic || immersive));
     }
+    renderInstancesFilter();
+    renderInstanceFloorBar();
     if (typeof globe !== 'undefined') globe.refresh();
   },
   onPlayingChange(playing) {
@@ -1116,6 +1201,7 @@ function cosmicDestinationsForState() {
   return { availableWorlds, loreDestinations };
 }
 function openLocationLore({ preserveScroll = false, tab = 'overview', skyEvent, cosmicTopic } = {}) {
+  closeMapTourMenu();
   if (!lorePanel.hidden) setPlaceLore(false, false);
   const dest = socialDestination(shareHash());
   if (dest?.placeId === 'worlds') {
@@ -1132,6 +1218,298 @@ function openLocationLore({ preserveScroll = false, tab = 'overview', skyEvent, 
 }
 for (const button of [mapLoreButton, drawerLoreButton, inspectorLoreButton]) button.addEventListener('click', () => openLocationLore());
 
+// ── Contextual Audio Tour Action Button & Anchored Popover Menu ──────────
+if (typeof HTMLElement !== 'undefined' && !Object.hasOwn(HTMLElement.prototype, 'popover')) {
+  import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+}
+const supportsCommandInvoker = typeof HTMLButtonElement !== 'undefined'
+  && 'commandForElement' in HTMLButtonElement.prototype;
+const supportsFocusGroup = typeof HTMLElement !== 'undefined'
+  && 'focusGroup' in HTMLElement.prototype;
+const supportsAnchorArea = typeof CSS !== 'undefined'
+  && Boolean(CSS.supports?.('position-area: block-start'));
+
+const mapTourOpen = document.querySelector('#map-tour-open');
+const mapTourLabel = mapTourOpen?.querySelector('.map-tour-label');
+const mapTourCount = mapTourOpen?.querySelector('.map-tour-count');
+const mapTourCaret = mapTourOpen?.querySelector('.map-tour-caret');
+const mapTourMenu = document.querySelector('#map-tour-menu');
+const mapTourMenuTitle = mapTourMenu?.querySelector('#map-tour-menu-title');
+const mapTourMenuCount = mapTourMenu?.querySelector('.map-tour-menu-count');
+const mapTourMenuList = mapTourMenu?.querySelector('.map-tour-menu-list');
+
+let activeMapTours = [];
+let enterMapTourOnOpen = false;
+let focusMapTourLast = false;
+let pointerOpeningMapTour = false;
+
+if (mapTourMenuList && !supportsFocusGroup) {
+  mapTourMenuList.setAttribute('role', 'menu');
+}
+
+function isMapTourMenuOpen() {
+  if (!mapTourMenu) return false;
+  try {
+    if (mapTourMenu.matches(':popover-open')) return true;
+  } catch { /* unsupported pseudo-class before polyfill */ }
+  return mapTourMenu.classList.contains(':popover-open');
+}
+
+function positionMapTourMenu() {
+  if (!mapTourOpen || !mapTourMenu || supportsAnchorArea) return;
+  const rect = mapTourOpen.getBoundingClientRect();
+  const menuWidth = mapTourMenu.offsetWidth || Math.min(350, window.innerWidth - 24);
+  const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuWidth - 12));
+  const bottom = Math.max(12, window.innerHeight - rect.top + 8);
+  mapTourMenu.style.left = `${Math.round(left)}px`;
+  mapTourMenu.style.bottom = `${Math.round(bottom)}px`;
+  mapTourMenu.style.top = 'auto';
+  mapTourMenu.style.right = 'auto';
+}
+
+function closeMapTourMenu({ restoreFocus = false } = {}) {
+  if (!mapTourMenu || !isMapTourMenuOpen()) return;
+  if (typeof mapTourMenu.hidePopover === 'function') {
+    try { mapTourMenu.hidePopover(); } catch { /* ignore */ }
+  } else {
+    mapTourMenu.classList.remove(':popover-open');
+    mapTourOpen?.setAttribute('aria-expanded', 'false');
+  }
+  if (restoreFocus) mapTourOpen?.focus({ preventScroll: true });
+}
+
+function mapTourMenuItems() {
+  if (!mapTourMenuList) return [];
+  return [...mapTourMenuList.querySelectorAll('.map-tour-option')]
+    .filter(item => !item.disabled && item.getAttribute('aria-disabled') !== 'true');
+}
+
+function isTourComplete(tour) {
+  return Boolean(tour?.stops?.length) && tour.stops.every(stop => achievementsProgress.hasHeardStop(tour.id, stop.id));
+}
+
+function renderMapTourAction() {
+  if (!mapTourOpen || !mapTourMenu) return;
+  closeMapTourMenu();
+  const tours = audioToursForView({
+    worlds: state.worlds,
+    region: state.region,
+    zone: state.zone,
+    city: state.city,
+    expansionId: state.expansion?.id || null,
+  });
+  activeMapTours = tours;
+  if (!tours.length) {
+    mapTourOpen.hidden = true;
+    delete mapTourOpen.dataset.tourMode;
+    mapTourOpen.removeAttribute('commandfor');
+    mapTourOpen.removeAttribute('command');
+    mapTourOpen.removeAttribute('popovertarget');
+    mapTourOpen.removeAttribute('aria-haspopup');
+    mapTourOpen.removeAttribute('aria-expanded');
+    mapTourOpen.removeAttribute('aria-controls');
+    if (mapTourMenuList) mapTourMenuList.replaceChildren();
+    return;
+  }
+
+  mapTourOpen.hidden = false;
+  if (tours.length === 1) {
+    const [tour] = tours;
+    const tourTitle = textLabel(tour.title);
+    const duration = textLabel(tour.durationLabel);
+    const cta = textLabel('Take audio tour');
+    mapTourOpen.dataset.tourMode = 'single';
+    mapTourOpen.removeAttribute('commandfor');
+    mapTourOpen.removeAttribute('command');
+    mapTourOpen.removeAttribute('popovertarget');
+    mapTourOpen.removeAttribute('aria-haspopup');
+    mapTourOpen.removeAttribute('aria-expanded');
+    mapTourOpen.removeAttribute('aria-controls');
+    if (mapTourLabel) mapTourLabel.textContent = cta;
+    if (mapTourCount) {
+      mapTourCount.textContent = '';
+      mapTourCount.hidden = true;
+    }
+    if (mapTourCaret) mapTourCaret.hidden = true;
+    mapTourOpen.title = `${tourTitle} · ${duration}`;
+    mapTourOpen.setAttribute('aria-label', `${cta}: ${tourTitle}`);
+    if (mapTourMenuList) mapTourMenuList.replaceChildren();
+    return;
+  }
+
+  const pickerLabel = textLabel('Audio tours');
+  const menuHeading = textLabel('Audio tours for this place');
+  mapTourOpen.dataset.tourMode = 'picker';
+  mapTourOpen.setAttribute('aria-haspopup', 'menu');
+  mapTourOpen.setAttribute('aria-expanded', 'false');
+  mapTourOpen.setAttribute('aria-controls', 'map-tour-menu');
+  if (supportsCommandInvoker) {
+    mapTourOpen.setAttribute('commandfor', 'map-tour-menu');
+    mapTourOpen.setAttribute('command', 'toggle-popover');
+    mapTourOpen.removeAttribute('popovertarget');
+  } else {
+    mapTourOpen.setAttribute('popovertarget', 'map-tour-menu');
+    mapTourOpen.removeAttribute('commandfor');
+    mapTourOpen.removeAttribute('command');
+  }
+  if (mapTourLabel) mapTourLabel.textContent = pickerLabel;
+  if (mapTourCount) {
+    mapTourCount.textContent = String(tours.length);
+    mapTourCount.hidden = false;
+  }
+  if (mapTourCaret) mapTourCaret.hidden = false;
+  mapTourOpen.title = menuHeading;
+  mapTourOpen.removeAttribute('aria-label');
+
+  if (mapTourMenuTitle) mapTourMenuTitle.textContent = menuHeading;
+  if (mapTourMenuCount) mapTourMenuCount.textContent = String(tours.length);
+  if (mapTourMenuList) {
+    const completeLabel = textLabel('✓ Complete');
+    mapTourMenuList.innerHTML = tours.map(tour => {
+      const catLabel = textLabel(audioTourCategoryLabel(tour.category));
+      const title = textLabel(tour.title);
+      const dur = textLabel(tour.durationLabel);
+      const done = isTourComplete(tour);
+      const roleAttr = supportsFocusGroup ? '' : ' role="menuitem"';
+      return `<button type="button" class="map-tour-option"${roleAttr} data-map-tour-id="${escape(tour.id)}">
+        <span class="map-tour-option-meta">
+          <span class="map-tour-option-cat" data-category="${escape(tour.category)}">${escape(catLabel)}</span>
+          <span class="map-tour-option-dur">${escape(dur)}${done ? `<span class="map-tour-option-done" title="${escape(completeLabel)}" aria-label="${escape(completeLabel)}">✓</span>` : ''}</span>
+        </span>
+        <span class="map-tour-option-main">
+          <svg class="map-tour-option-play" viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M4.5 2.75 13 8l-8.5 5.25Z"/></svg>
+          <span class="map-tour-option-title">${escape(title)}</span>
+        </span>
+      </button>`;
+    }).join('');
+  }
+}
+
+mapTourOpen?.addEventListener('pointerdown', () => {
+  pointerOpeningMapTour = true;
+});
+
+mapTourOpen?.addEventListener('click', () => {
+  const fromPointer = pointerOpeningMapTour;
+  pointerOpeningMapTour = false;
+  if (mapTourOpen.dataset.tourMode === 'single') {
+    const tour = activeMapTours[0];
+    if (tour) audioTours.startTour(tour.id, null, { fromBeginning: true });
+    return;
+  }
+  if (mapTourOpen.dataset.tourMode === 'picker') {
+    if (!fromPointer && !isMapTourMenuOpen()) enterMapTourOnOpen = true;
+    if (typeof mapTourMenu?.showPopover !== 'function') {
+      const nextOpen = !isMapTourMenuOpen();
+      mapTourMenu?.classList.toggle(':popover-open', nextOpen);
+      mapTourOpen.setAttribute('aria-expanded', String(nextOpen));
+      if (nextOpen) {
+        positionMapTourMenu();
+        if (enterMapTourOnOpen) {
+          enterMapTourOnOpen = false;
+          const items = mapTourMenuItems();
+          (focusMapTourLast ? items.at(-1) : items[0])?.focus({ preventScroll: true });
+          focusMapTourLast = false;
+        }
+      }
+    }
+  }
+});
+
+mapTourOpen?.addEventListener('keydown', event => {
+  if (mapTourOpen.dataset.tourMode !== 'picker') return;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const goLast = event.key === 'ArrowUp';
+    if (!isMapTourMenuOpen()) {
+      enterMapTourOnOpen = true;
+      focusMapTourLast = goLast;
+      pointerOpeningMapTour = false;
+      mapTourOpen.click();
+    } else {
+      const items = mapTourMenuItems();
+      (goLast ? items.at(-1) : items[0])?.focus({ preventScroll: true });
+    }
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    pointerOpeningMapTour = false;
+    if (!isMapTourMenuOpen()) {
+      enterMapTourOnOpen = true;
+      focusMapTourLast = false;
+    }
+  }
+});
+
+mapTourMenu?.addEventListener('toggle', event => {
+  const isOpen = event.newState === 'open';
+  mapTourOpen?.setAttribute('aria-expanded', String(isOpen));
+  if (isOpen) {
+    positionMapTourMenu();
+    if (enterMapTourOnOpen) {
+      enterMapTourOnOpen = false;
+      const items = mapTourMenuItems();
+      (focusMapTourLast ? items.at(-1) : items[0])?.focus({ preventScroll: true });
+      focusMapTourLast = false;
+    } else {
+      mapTourOpen?.focus({ preventScroll: true });
+    }
+  } else {
+    enterMapTourOnOpen = false;
+    focusMapTourLast = false;
+  }
+});
+
+mapTourMenuList?.addEventListener('click', event => {
+  const option = event.target.closest('.map-tour-option[data-map-tour-id]');
+  if (!option) return;
+  const tourId = option.dataset.mapTourId;
+  closeMapTourMenu();
+  if (tourId) audioTours.startTour(tourId, null, { fromBeginning: true });
+});
+
+mapTourMenuList?.addEventListener('pointermove', event => {
+  const option = event.target.closest('.map-tour-option');
+  if (!option || document.activeElement === option) return;
+  option.focus({ preventScroll: true });
+});
+
+mapTourMenuList?.addEventListener('keydown', event => {
+  const items = mapTourMenuItems();
+  if (!items.length) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeMapTourMenu({ restoreFocus: true });
+    return;
+  }
+  if (event.key === 'Tab') {
+    closeMapTourMenu();
+    return;
+  }
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    (event.key === 'Home' ? items[0] : items.at(-1))?.focus({ preventScroll: true });
+    return;
+  }
+  if (!supportsFocusGroup && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    const current = items.indexOf(document.activeElement);
+    const delta = event.key === 'ArrowUp' ? -1 : 1;
+    const next = current < 0 ? (delta > 0 ? 0 : items.length - 1) : (current + delta + items.length) % items.length;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    items[next].focus({ preventScroll: true });
+  }
+});
+
+document.addEventListener('focusin', event => {
+  if (!isMapTourMenuOpen()) return;
+  if (mapTourMenu?.contains(event.target) || mapTourOpen?.contains(event.target)) return;
+  closeMapTourMenu();
+});
+
+window.addEventListener('resize', () => {
+  if (isMapTourMenuOpen()) positionMapTourMenu();
+});
+
 const celestialSightings = createCelestialSightings({
   fleet: document.querySelector('#recovered-fleet'),
   openHunt() {
@@ -1145,6 +1523,9 @@ const celestialSightings = createCelestialSightings({
   navigateRoute(route) {
     followPath(route, state.worlds);
   },
+});
+registerCollectionInspect3D(modelInfo => {
+  openInspect3DOverlay(modelInfo);
 });
 celestialSightings.setSuppressed(Boolean(state.cinematic || state.audioTour?.tour));
 achievementsProgress.syncSightings(celestialSightings.found, { silent: true });
@@ -1180,6 +1561,7 @@ window.addEventListener('storage', event => {
     achievementsProgress.refresh();
     achievementsUI.refresh();
     renderDirectory();
+    renderMapTourAction();
   }
 });
 const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
@@ -1285,7 +1667,7 @@ function replaceAtlasPath(path) {
   history.replaceState({ ...history.state, atlasRoute: path }, '', atlasUrl(path, location.search));
 }
 
-function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false, { tourNavigation = false } = {}) {
+function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false, { tourNavigation = false, initialFloor = null } = {}) {
   const parts = (hash || '#retail/worlds').slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
@@ -1351,9 +1733,15 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
     detail?.kind === 'capital' && detail.region === state.region ? zone : null;
   const nextLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
   if (prevLocationKey !== nextLocationKey) {
-    state.instanceFloor = 1;
+    const instChart = activeInstanceChart(state);
+    state.instanceFloor = Number.isInteger(initialFloor) && initialFloor > 0
+      ? (instChart ? instanceFloorFor(instChart, initialFloor).floor : initialFloor)
+      : 1;
     closeInstanceHub();
     if (!lorePanel.hidden) setPlaceLore(false, false);
+  } else if (Number.isInteger(initialFloor) && initialFloor > 0) {
+    const instChart = activeInstanceChart(state);
+    state.instanceFloor = instChart ? instanceFloorFor(instChart, initialFloor).floor : initialFloor;
   }
   state.route = null;
   currentDetail = null;
@@ -1363,7 +1751,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   return ready;
 }
 
-function followPath(path, immediate = false, { tourNavigation = false } = {}) {
+function followPath(path, immediate = false, { tourNavigation = false, initialFloor = null } = {}) {
   if (langSwitcherEl?.open) langSwitcherEl.open = false;
   if (!tourNavigation && !lorePanel.hidden) setPlaceLore(false, false);
   if (tourNavigation) {
@@ -1371,7 +1759,7 @@ function followPath(path, immediate = false, { tourNavigation = false } = {}) {
       activeTourRoute = path;
       directory.scrollTop = 0;
       if (immediate && worldHandoff) clearWorldHandoff();
-      readPath(immediate, path, false, { tourNavigation: true });
+      readPath(immediate, path, false, { tourNavigation: true, initialFloor });
     } else if (state.worlds) {
       refreshWorlds();
     }
@@ -1637,6 +2025,7 @@ function renderContext() {
     chartLinks.append(anchor);
   }
   chartLinks.hidden = !chartLinks.childElementCount;
+  renderMapTourAction();
   renderTimeline();
   const currentImage = (currentPlace() || state.catalog).image;
   document.querySelector('#map-credit').hidden = state.worlds || !currentImage;
@@ -1679,6 +2068,7 @@ function setPlaceLore(open, moveFocus = true) {
   loreToggle.setAttribute('aria-expanded', open);
   mobileLore.setAttribute('aria-expanded', open);
   if (open) {
+    closeMapTourMenu();
     if (wasHidden) {
       window.wowcosmosTrack?.('lore_drawer_open', {
         place_id: currentPlace()?.id || (state.worlds ? 'worlds' : 'azeroth'),
@@ -2162,7 +2552,7 @@ function showArtFailure(message) {
 function renderInstancesFilter() {
   if (!instancesFilterEl) return;
   const inInstance = Boolean(activeInstanceChart(state));
-  instancesFilterEl.hidden = state.worlds || inInstance;
+  instancesFilterEl.hidden = state.worlds || inInstance || Boolean(state.cinematic) || Boolean(state.audioTour?.tour);
   for (const btn of instancesFilterEl.querySelectorAll('[data-instances-filter]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.instancesFilter === state.instancesFilter));
   }
@@ -2205,7 +2595,7 @@ function closeInstanceHub() {
 }
 
 function openInstanceHub(hubId, trigger) {
-  if (!instanceHubPopover || !instanceHubTitle || !instanceHubList) return;
+  if (!instanceHubPopover || !instanceHubTitle || !instanceHubList || state.cinematic || state.audioTour?.tour) return;
   const hub = instanceHubById.get(hubId);
   const members = hubVisibleMembers(state, hubId, state.instancesFilter, availableAtExpansion);
   if (!hub || !members.length) {
@@ -2536,12 +2926,22 @@ const tourControls = document.querySelector('#cinematic-controls');
 const tourPauseButton = tourControls.querySelector('[data-tour="pause"]');
 const tourMusicButton = tourControls.querySelector('[data-tour="music"]');
 const tourArtworkButton = tourControls.querySelector('[data-tour="artwork"]');
+const tourModels3DButton = tourControls.querySelector('[data-tour="models3d"]');
 updateSoundtrack.onStateChange?.(active => {
   tourMusicButton?.setAttribute('aria-pressed', String(active));
 });
 const cinematicStage = createCinematicStage(document.querySelector('#cinematic-stage'), {
   onStateChange(enabled) {
     tourArtworkButton?.setAttribute('aria-pressed', String(enabled));
+  },
+});
+const cinematic3DStage = createCinematic3DStage(document.querySelector('#cinematic-3d-stage'), {
+  onStateChange(enabled) {
+    tourModels3DButton?.setAttribute('aria-pressed', String(enabled));
+  },
+  onInspect3D(modelInfo) {
+    cinematic.setPaused(true);
+    openInspect3DOverlay(modelInfo);
   },
 });
 function showCinematicArtwork(shot, { reducedMotion, paused }) {
@@ -2555,6 +2955,7 @@ function showCinematicArtwork(shot, { reducedMotion, paused }) {
     title: entry.title ? label(entry.title) : '',
   }));
   cinematicStage.show(candidates, { duration: shot.duration, reducedMotion, paused });
+  cinematic3DStage.show(shot, { expansion: state.expansion, paused });
 }
 if (activeLocale !== 'en' && tourPauseButton) {
   new MutationObserver(() => {
@@ -2608,14 +3009,21 @@ const cinematic = createCinematicMode({
   controls: tourControls,
   onStart() {
     window.wowcosmosTrack?.('cinematic_mode_start', { expansion: state.expansion?.id });
+    closeMapTourMenu();
     audioTours.stop();
     cinematicOrigin = { hash: atlasRoute(), view: globe.captureView(), worldsView: worldsScene.captureView(),
       directoryTop: directory.scrollTop, lore: !lorePanel.hidden, tab: state.tab };
     if (worldHandoff) clearWorldHandoff();
     state.cinematic = true;
+    closeInstanceHub();
+    renderInstancesFilter();
+    renderInstanceFloorBar();
     celestialSightings.setSuppressed(true);
+    globe.refresh();
     cinematicStage.clear();
+    cinematic3DStage.clear();
     tourArtworkButton?.setAttribute('aria-pressed', String(cinematicStage.enabled));
+    tourModels3DButton?.setAttribute('aria-pressed', String(cinematic3DStage.enabled));
     updateSoundtrack(true, { cinematic: true });
     share.close();
     state.layoutEditing = false;
@@ -2632,6 +3040,7 @@ const cinematic = createCinematicMode({
     globe.pauseCinematic(paused);
     worldsScene.pauseCinematic(paused);
     cinematicStage.setPaused(paused);
+    cinematic3DStage.setPaused(paused);
   },
   onEraStep(direction, { fromBoundary } = {}) {
     const nextEra = adjacentExpansion(state.expansion, direction);
@@ -2645,6 +3054,9 @@ const cinematic = createCinematicMode({
   onArtworkToggle() {
     cinematicStage.toggle();
   },
+  onModels3DToggle() {
+    cinematic3DStage.toggle();
+  },
   onStop(explore) {
     const origin = cinematicOrigin;
     cinematicOrigin = undefined;
@@ -2654,6 +3066,7 @@ const cinematic = createCinematicMode({
     tourTransition.style.opacity = '';
     tourCaptionBox?.removeAttribute('data-swapping');
     cinematicStage.clear();
+    cinematic3DStage.clear();
     stopTourDrift();
     showTourEras(false);
     state.cinematic = false;
@@ -2719,6 +3132,7 @@ const cinematic = createCinematicMode({
     if (!reducedMotion && hasTourFrame && tourTransition.style.opacity !== '1') {
       // Keep the outgoing renderer live until the scene is fully covered.
       cinematicStage.fadeOut();
+      cinematic3DStage.fadeOut();
       await fadeTourFrame(1);
       if (signal.aborted) return;
     }

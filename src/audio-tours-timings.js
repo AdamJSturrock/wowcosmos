@@ -4696,6 +4696,400 @@ export const audioTourTimings = {
       ]
     ]
   },
+  "cosmic-void/netherlight-light-shadow": {
+    "duration": 47.68,
+    "ranges": [
+      [
+        0,
+        0.1258
+      ],
+      [
+        0.1359,
+        0.3255
+      ],
+      [
+        0.3339,
+        0.5319
+      ],
+      [
+        0.5503,
+        0.7617
+      ],
+      [
+        0.7768,
+        1
+      ]
+    ]
+  },
+  "cosmic-void/karesh-dimensius": {
+    "duration": 47.36,
+    "ranges": [
+      [
+        0,
+        0.2196
+      ],
+      [
+        0.2348,
+        0.4595
+      ],
+      [
+        0.4713,
+        0.6436
+      ],
+      [
+        0.6571,
+        1
+      ]
+    ]
+  },
+  "cosmic-void/void-prison-world": {
+    "duration": 43.52,
+    "ranges": [
+      [
+        0,
+        0.2849
+      ],
+      [
+        0.3051,
+        0.5653
+      ],
+      [
+        0.5735,
+        0.8346
+      ],
+      [
+        0.8511,
+        1
+      ]
+    ]
+  },
+  "cosmic-void/telogrus-rendorei": {
+    "duration": 44.56,
+    "ranges": [
+      [
+        0,
+        0.2074
+      ],
+      [
+        0.2172,
+        0.5242
+      ],
+      [
+        0.5368,
+        0.6661
+      ],
+      [
+        0.6732,
+        1
+      ]
+    ]
+  },
+  "cosmic-void/hallowfall-beledar-shift": {
+    "duration": 47.28,
+    "ranges": [
+      [
+        0,
+        0.2809
+      ],
+      [
+        0.2944,
+        0.5347
+      ],
+      [
+        0.5415,
+        0.797
+      ],
+      [
+        0.802,
+        1
+      ]
+    ]
+  },
+  "cosmic-void/voidstorm-midnight-horizon": {
+    "duration": 47.12,
+    "ranges": [
+      [
+        0,
+        0.2275
+      ],
+      [
+        0.236,
+        0.4958
+      ],
+      [
+        0.5042,
+        0.7334
+      ],
+      [
+        0.747,
+        1
+      ]
+    ]
+  },
+  "old-gods-black-empire/black-empire-arrival": {
+    "duration": 52.4,
+    "ranges": [
+      [
+        0,
+        0.0992
+      ],
+      [
+        0.116,
+        0.313
+      ],
+      [
+        0.3145,
+        0.4763
+      ],
+      [
+        0.487,
+        0.7252
+      ],
+      [
+        0.7313,
+        1
+      ]
+    ]
+  },
+  "old-gods-black-empire/yshaarj-pandaria-sha": {
+    "duration": 44.96,
+    "ranges": [
+      [
+        0,
+        0.2028
+      ],
+      [
+        0.2046,
+        0.4626
+      ],
+      [
+        0.4644,
+        0.6601
+      ],
+      [
+        0.6628,
+        1
+      ]
+    ]
+  },
+  "old-gods-black-empire/cthun-ahnqiraj-sands": {
+    "duration": 45.12,
+    "ranges": [
+      [
+        0,
+        0.2305
+      ],
+      [
+        0.2314,
+        0.4681
+      ],
+      [
+        0.4699,
+        0.6968
+      ],
+      [
+        0.7039,
+        1
+      ]
+    ]
+  },
+  "old-gods-black-empire/yogg-saron-ulduar-madness": {
+    "duration": 43.2,
+    "ranges": [
+      [
+        0,
+        0.2278
+      ],
+      [
+        0.2296,
+        0.5944
+      ],
+      [
+        0.5981,
+        0.8185
+      ],
+      [
+        0.8204,
+        1
+      ]
+    ]
+  },
+  "old-gods-black-empire/ghuun-uldir-blood": {
+    "duration": 49.84,
+    "ranges": [
+      [
+        0,
+        0.1982
+      ],
+      [
+        0.2071,
+        0.4968
+      ],
+      [
+        0.5072,
+        0.7881
+      ],
+      [
+        0.7945,
+        1
+      ]
+    ]
+  },
+  "old-gods-black-empire/nzoth-nyalotha-waking": {
+    "duration": 49.76,
+    "ranges": [
+      [
+        0,
+        0.1994
+      ],
+      [
+        0.2058,
+        0.5161
+      ],
+      [
+        0.5305,
+        0.7958
+      ],
+      [
+        0.7974,
+        1
+      ]
+    ]
+  },
+  "war-of-the-three-hammers/ironforge-modimus-passing": {
+    "duration": 52.32,
+    "ranges": [
+      [
+        0,
+        0.104
+      ],
+      [
+        0.1239,
+        0.3196
+      ],
+      [
+        0.3272,
+        0.7355
+      ],
+      [
+        0.7446,
+        1
+      ]
+    ]
+  },
+  "war-of-the-three-hammers/dun-morogh-clans-civil-war": {
+    "duration": 46.16,
+    "ranges": [
+      [
+        0,
+        0.1334
+      ],
+      [
+        0.1404,
+        0.3934
+      ],
+      [
+        0.4055,
+        0.5182
+      ],
+      [
+        0.5303,
+        0.662
+      ],
+      [
+        0.6759,
+        1
+      ]
+    ]
+  },
+  "war-of-the-three-hammers/grim-batol-modgud-curse": {
+    "duration": 49.36,
+    "ranges": [
+      [
+        0,
+        0.2099
+      ],
+      [
+        0.2156,
+        0.4003
+      ],
+      [
+        0.4052,
+        0.6118
+      ],
+      [
+        0.6175,
+        0.7536
+      ],
+      [
+        0.7585,
+        1
+      ]
+    ]
+  },
+  "war-of-the-three-hammers/hinterlands-aerie-peak": {
+    "duration": 44.56,
+    "ranges": [
+      [
+        0,
+        0.2873
+      ],
+      [
+        0.3016,
+        0.5153
+      ],
+      [
+        0.5224,
+        0.7181
+      ],
+      [
+        0.7253,
+        1
+      ]
+    ]
+  },
+  "war-of-the-three-hammers/searing-gorge-shattering": {
+    "duration": 47.2,
+    "ranges": [
+      [
+        0,
+        0.3034
+      ],
+      [
+        0.3119,
+        0.4703
+      ],
+      [
+        0.4797,
+        0.7771
+      ],
+      [
+        0.7847,
+        1
+      ]
+    ]
+  },
+  "war-of-the-three-hammers/blackrock-ragnaros-council": {
+    "duration": 49.28,
+    "ranges": [
+      [
+        0,
+        0.3214
+      ],
+      [
+        0.3328,
+        0.4448
+      ],
+      [
+        0.4497,
+        0.6071
+      ],
+      [
+        0.6169,
+        1
+      ]
+    ]
+  },
   "raid-molten-core/blackrock-summoning-scar": {
     "duration": 55.04,
     "ranges": [

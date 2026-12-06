@@ -1,6 +1,7 @@
 // Feathered-edge zone artwork & concept art stage for Cinematic Mode.
 // Renders in front of the map canvas and strictly behind cinematic controls and fade curtains.
 import { placeMedia } from './lore-media.js';
+import { instanceById, instanceCatalog } from './instances-data.js';
 
 const asset = name => new URL(`./${name}.webp`, import.meta.url).href;
 
@@ -119,6 +120,7 @@ export function createCinematicStage(container, {
   let paused = false;
   let activeSlot = 0; // 0 = A, 1 = B
   let currentSrc = '';
+  let currentOrientation = '';
   let pendingToken = 0;
   let lastRequest = null;
 
@@ -161,10 +163,20 @@ export function createCinematicStage(container, {
     phaseStarted = undefined;
   }
 
-  function applyCue(cue, orientation, duration, reducedMotion) {
+  const swapFadeMs = 380;
+
+  function commitCueSlot(cue, orientation, duration, reducedMotion, hardSwap) {
     const nextSlot = activeSlot === 0 ? slotB : slotA;
     const prevSlot = activeSlot === 0 ? slotA : slotB;
     if (!nextSlot || !prevSlot) return;
+
+    if (container.dataset) delete container.dataset.swapping;
+    if (hardSwap) {
+      if (prevSlot.style) prevSlot.style.transition = 'none';
+      prevSlot.classList.remove('is-visible');
+      if (typeof prevSlot.offsetWidth === 'number') void prevSlot.offsetWidth;
+      if (prevSlot.style) prevSlot.style.transition = '';
+    }
 
     nextSlot.src = cue.src;
     nextSlot.alt = cue.title || '';
@@ -174,10 +186,11 @@ export function createCinematicStage(container, {
     nextSlot.classList.remove('is-visible');
     if (typeof nextSlot.offsetWidth === 'number') void nextSlot.offsetWidth;
     nextSlot.classList.add('is-visible');
-    prevSlot.classList.remove('is-visible');
+    if (!hardSwap) prevSlot.classList.remove('is-visible');
 
     activeSlot = activeSlot === 0 ? 1 : 0;
     currentSrc = cue.src;
+    currentOrientation = orientation;
 
     if (titleEl) titleEl.textContent = cue.title || '';
     if (creditEl) {
@@ -200,9 +213,27 @@ export function createCinematicStage(container, {
     }
   }
 
+  function applyCue(cue, orientation, duration, reducedMotion) {
+    const wasActive = !container.hidden && container.classList.contains('is-active');
+    const orientationChanged = Boolean(currentOrientation && currentOrientation !== orientation);
+    if (wasActive && orientationChanged && !reducedMotion) {
+      // Fade out completely before changing container aspect ratio so outgoing art never squashes.
+      if (container.dataset) container.dataset.swapping = 'true';
+      container.classList.remove('is-active');
+      const token = pendingToken;
+      schedulePhase(swapFadeMs, () => {
+        if (token !== pendingToken || !enabled) return;
+        commitCueSlot(cue, orientation, Math.max(0, duration - swapFadeMs), reducedMotion, true);
+      });
+      return;
+    }
+    commitCueSlot(cue, orientation, duration, reducedMotion, !wasActive);
+  }
+
   function fadeOut() {
     pendingToken++;
     clearPhaseTimer();
+    if (container.dataset) delete container.dataset.swapping;
     container.classList.remove('is-active');
   }
 
@@ -286,11 +317,13 @@ export function createCinematicStage(container, {
     pendingToken++;
     clearPhaseTimer();
     currentSrc = '';
+    currentOrientation = '';
     lastRequest = null;
     paused = false;
     if (container.dataset) {
       delete container.dataset.paused;
       delete container.dataset.orientation;
+      delete container.dataset.swapping;
     }
     container.classList.remove('is-active');
     slotA?.classList.remove('is-visible');
@@ -307,5 +340,331 @@ export function createCinematicStage(container, {
     toggle,
     get enabled() { return enabled; },
     get currentSrc() { return currentSrc; },
+  };
+}
+
+function cinematicLightingForExpansion(expansionId) {
+  if (expansionId === 'wrath' || expansionId === 'shadowlands') return 'frost';
+  if (expansionId === 'burning-crusade' || expansionId === 'legion') return 'fel';
+  if (expansionId === 'cataclysm' || expansionId === 'dragonflight') return 'ember';
+  if (expansionId === 'the-war-within' || expansionId === 'midnight' || expansionId === 'battle-for-azeroth') return 'void';
+  return 'gold';
+}
+
+const CINEMATIC_3D_MODELS = {
+  icecrown: { bossId: 1636, lighting: 'frost', name: 'The Lich King', subtitle: 'Icecrown Citadel', expansion: 'wrath' },
+  'icecrown-citadel': { bossId: 1636, lighting: 'frost', name: 'The Lich King', subtitle: 'Icecrown Citadel', expansion: 'wrath' },
+  'shadowmoon-valley': { bossId: 1590, lighting: 'fel', name: 'Illidan Stormrage', subtitle: 'Black Temple', expansion: 'burning-crusade' },
+  'black-temple': { bossId: 1590, lighting: 'fel', name: 'Illidan Stormrage', subtitle: 'Black Temple', expansion: 'burning-crusade' },
+  'burning-steppes': { bossId: 1528, lighting: 'ember', name: 'Ragnaros', subtitle: 'Molten Core', expansion: 'classic' },
+  'blackrock-mountain': { bossId: 1528, lighting: 'ember', name: 'Ragnaros', subtitle: 'Molten Core', expansion: 'classic' },
+  'molten-core': { bossId: 1528, lighting: 'ember', name: 'Ragnaros', subtitle: 'Molten Core', expansion: 'classic' },
+  'searing-gorge': { bossId: 1536, lighting: 'ember', name: 'Nefarian', subtitle: 'Blackwing Lair', expansion: 'classic' },
+  'blackwing-lair': { bossId: 1536, lighting: 'ember', name: 'Nefarian', subtitle: 'Blackwing Lair', expansion: 'classic' },
+  'mount-hyjal': { bossId: 198, lighting: 'ember', name: 'Ragnaros', subtitle: 'Firelands', expansion: 'cataclysm' },
+  firelands: { bossId: 198, lighting: 'ember', name: 'Ragnaros', subtitle: 'Firelands', expansion: 'cataclysm' },
+  'storm-peaks': { bossId: 1650, lighting: 'frost', name: 'Algalon the Observer', subtitle: 'Ulduar', expansion: 'wrath' },
+  'the-storm-peaks': { bossId: 1650, lighting: 'frost', name: 'Algalon the Observer', subtitle: 'Ulduar', expansion: 'wrath' },
+  ulduar: { bossId: 1649, lighting: 'void', name: 'Yogg-Saron', subtitle: 'Ulduar', expansion: 'wrath' },
+  'dustwallow-marsh': { bossId: 1651, lighting: 'ember', name: 'Onyxia', subtitle: 'Onyxia’s Lair', expansion: 'classic' },
+  'onyxias-lair': { bossId: 1651, lighting: 'ember', name: 'Onyxia', subtitle: 'Onyxia’s Lair', expansion: 'classic' },
+  silithus: { bossId: 1551, lighting: 'void', name: 'C’Thun', subtitle: 'Temple of Ahn’Qiraj', expansion: 'classic' },
+  'silithus-before-the-wound': { bossId: 1551, lighting: 'void', name: 'C’Thun', subtitle: 'Temple of Ahn’Qiraj', expansion: 'classic' },
+  ahnqiraj: { bossId: 1551, lighting: 'void', name: 'C’Thun', subtitle: 'Temple of Ahn’Qiraj', expansion: 'classic' },
+  'temple-of-ahnqiraj': { bossId: 1551, lighting: 'void', name: 'C’Thun', subtitle: 'Temple of Ahn’Qiraj', expansion: 'classic' },
+  'isle-of-queldanas': { bossId: 1596, lighting: 'fel', name: 'Kil’jaeden', subtitle: 'Sunwell Plateau', expansion: 'burning-crusade' },
+  'sunwell-plateau': { bossId: 1596, lighting: 'fel', name: 'Kil’jaeden', subtitle: 'Sunwell Plateau', expansion: 'burning-crusade' },
+  argus: { bossId: 2031, lighting: 'void', name: 'Argus the Unmaker', subtitle: 'Antorus, the Burning Throne', expansion: 'legion' },
+  'antoran-wastes': { bossId: 2031, lighting: 'void', name: 'Argus the Unmaker', subtitle: 'Antorus, the Burning Throne', expansion: 'legion' },
+  antorus: { bossId: 2031, lighting: 'void', name: 'Argus the Unmaker', subtitle: 'Antorus, the Burning Throne', expansion: 'legion' },
+  'antorus-the-burning-throne': { bossId: 2031, lighting: 'void', name: 'Argus the Unmaker', subtitle: 'Antorus, the Burning Throne', expansion: 'legion' },
+  'emerald-dream': { bossId: 2519, lighting: 'ember', name: 'Fyrakk the Blazing', subtitle: 'Amirdrassil, the Dream’s Hope', expansion: 'dragonflight' },
+  amirdrassil: { bossId: 2519, lighting: 'ember', name: 'Fyrakk the Blazing', subtitle: 'Amirdrassil, the Dream’s Hope', expansion: 'dragonflight' },
+  'amirdrassil-the-dreams-hope': { bossId: 2519, lighting: 'ember', name: 'Fyrakk the Blazing', subtitle: 'Amirdrassil, the Dream’s Hope', expansion: 'dragonflight' },
+  'dragon-isles': { bossId: 2519, lighting: 'ember', name: 'Fyrakk the Blazing', subtitle: 'Dragon Isles', expansion: 'dragonflight' },
+  'azj-kahet': { bossId: 2602, lighting: 'void', name: 'Queen Ansurek', subtitle: 'Nerub-ar Palace', expansion: 'the-war-within' },
+  'khaz-algar': { bossId: 2602, lighting: 'void', name: 'Queen Ansurek', subtitle: 'Nerub-ar Palace', expansion: 'the-war-within' },
+  'nerubar-palace': { bossId: 2602, lighting: 'void', name: 'Queen Ansurek', subtitle: 'Nerub-ar Palace', expansion: 'the-war-within' },
+  'nerub-ar-palace': { bossId: 2602, lighting: 'void', name: 'Queen Ansurek', subtitle: 'Nerub-ar Palace', expansion: 'the-war-within' },
+  netherstorm: { showcaseSlug: 'tempest-keep', lighting: 'void', name: 'Tempest Keep', subtitle: 'Netherstorm · Outland' },
+  'tempest-keep': { showcaseSlug: 'tempest-keep', lighting: 'void', name: 'Tempest Keep', subtitle: 'Netherstorm · Outland' },
+  'the-eye': { showcaseSlug: 'tempest-keep', lighting: 'void', name: 'Tempest Keep', subtitle: 'Netherstorm · Outland' },
+  'azuremyst-isle': { showcaseSlug: 'exodar', lighting: 'gold', name: 'The Exodar', subtitle: 'Azuremyst Isle' },
+  'the-exodar': { showcaseSlug: 'exodar', lighting: 'gold', name: 'The Exodar', subtitle: 'Azuremyst Isle' },
+  exodar: { showcaseSlug: 'exodar', lighting: 'gold', name: 'The Exodar', subtitle: 'Azuremyst Isle' },
+  macaree: { showcaseSlug: 'vindicaar', lighting: 'gold', name: 'The Vindicaar', subtitle: 'Argus' },
+  eredath: { showcaseSlug: 'vindicaar', lighting: 'gold', name: 'The Vindicaar', subtitle: 'Argus' },
+  'eredath-macaree': { showcaseSlug: 'vindicaar', lighting: 'gold', name: 'The Vindicaar', subtitle: 'Argus' },
+  krokuun: { showcaseSlug: 'vindicaar', lighting: 'gold', name: 'The Vindicaar', subtitle: 'Argus' },
+  westfall: { bossId: 91, lighting: 'gold', name: 'Foe Reaper 5000', subtitle: 'Deadmines', expansion: 'classic' },
+  deadmines: { bossId: 91, lighting: 'gold', name: 'Foe Reaper 5000', subtitle: 'Deadmines', expansion: 'classic' },
+  ashenvale: { bossId: 444, lighting: 'void', name: 'Aku’mai', subtitle: 'Blackfathom Deeps', expansion: 'classic' },
+  darkshore: { bossId: 444, lighting: 'void', name: 'Aku’mai', subtitle: 'Blackfathom Deeps', expansion: 'classic' },
+  'blackfathom-deeps': { bossId: 444, lighting: 'void', name: 'Aku’mai', subtitle: 'Blackfathom Deeps', expansion: 'classic' },
+  mardum: { showcaseSlug: 'fel-hammer', lighting: 'fel', name: 'The Fel Hammer', subtitle: 'Mardum' },
+  'the-fel-hammer': { showcaseSlug: 'fel-hammer', lighting: 'fel', name: 'The Fel Hammer', subtitle: 'Mardum' },
+  dalaran: { showcaseSlug: 'dalaran', lighting: 'frost', name: 'Dalaran', subtitle: 'City of the Kirin Tor' },
+  'dalaran-broken-isles': { showcaseSlug: 'dalaran', lighting: 'frost', name: 'Dalaran', subtitle: 'City of the Kirin Tor' },
+  'crystalsong-forest': { showcaseSlug: 'dalaran', lighting: 'frost', name: 'Dalaran', subtitle: 'Northrend' },
+  nagrand: { showcaseSlug: 'genedar', lighting: 'void', name: 'The Genedar', subtitle: 'Nagrand · Outland' },
+  'stormwind-city': { showcaseSlug: 'anduin', lighting: 'gold', name: 'Anduin Wrynn', subtitle: 'Stormwind City' },
+  stormwind: { showcaseSlug: 'anduin', lighting: 'gold', name: 'Anduin Wrynn', subtitle: 'Stormwind City' },
+  orgrimmar: { showcaseSlug: 'thrall', lighting: 'gold', name: 'Thrall', subtitle: 'Orgrimmar' },
+  undercity: { showcaseSlug: 'sylvanas', lighting: 'void', name: 'Sylvanas Windrunner', subtitle: 'The Undercity' },
+  'tirisfal-glades': { showcaseSlug: 'sylvanas', lighting: 'void', name: 'Sylvanas Windrunner', subtitle: 'Tirisfal Glades' },
+  'kul-tiras': { showcaseSlug: 'jaina', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
+  boralus: { showcaseSlug: 'jaina', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
+  'tiragarde-sound': { showcaseSlug: 'jaina', lighting: 'frost', name: 'Jaina Proudmoore', subtitle: 'Kul Tiras' },
+  nazjatar: { showcaseSlug: 'azshara', lighting: 'void', name: 'Queen Azshara', subtitle: 'Nazjatar' },
+  'the-eternal-palace': { showcaseSlug: 'azshara', lighting: 'void', name: 'Queen Azshara', subtitle: 'The Eternal Palace' },
+  sargeras: { showcaseSlug: 'sargeras', lighting: 'fel', name: 'Sargeras', subtitle: 'Seat of the Pantheon' },
+  'seat-of-the-pantheon': { showcaseSlug: 'sargeras', lighting: 'fel', name: 'Sargeras', subtitle: 'Seat of the Pantheon' },
+  karesh: { showcaseSlug: 'xalatath', lighting: 'void', name: 'Xal’atath', subtitle: 'K’aresh' },
+  predacea: { showcaseSlug: 'xalatath', lighting: 'void', name: 'Xal’atath', subtitle: 'Voidstorm' },
+};
+
+export function resolveCinematic3DModel({ shot, expansion, manifestEntries = null } = {}) {
+  if (!shot?.id) return null;
+  const curated = CINEMATIC_3D_MODELS[shot.id];
+  if (curated) {
+    if (curated.bossId != null) {
+      if (!manifestEntries || manifestEntries[String(curated.bossId)]) {
+        return { ...curated, kicker: 'Cinematic 3D · Boss' };
+      }
+    } else if (curated.showcaseSlug) {
+      return { ...curated, kicker: 'Cinematic 3D · Showcase' };
+    }
+  }
+
+  // Dynamic fallback: if shot.id matches any raid/dungeon (or zone hosting an instance) with a boss in boss3DManifest, pick its flagship final boss.
+  if (manifestEntries) {
+    const directInst = instanceById.get(shot.id);
+    const matchingInstances = directInst
+      ? [directInst]
+      : instanceCatalog
+          .filter(inst => inst.parentZone === shot.id || inst.parentRegion === shot.id)
+          .sort((a, b) => (b.kind === 'raid' ? 1 : 0) - (a.kind === 'raid' ? 1 : 0));
+    for (const inst of matchingInstances) {
+      const bosses = inst.bosses || [];
+      for (let i = bosses.length - 1; i >= 0; i--) {
+        const boss = bosses[i];
+        if (manifestEntries[String(boss.id)]) {
+          const expId = inst.expansion || expansion?.id;
+          return {
+            bossId: Number(boss.id),
+            boss,
+            instance: inst,
+            lighting: cinematicLightingForExpansion(expId),
+            name: boss.name,
+            subtitle: inst.name,
+            kicker: `${inst.kind === 'dungeon' ? 'Dungeon' : 'Raid'} · ${inst.name}`,
+            expansion: expId,
+          };
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+export function createCinematic3DStage(container, { onStateChange, onInspect3D } = {}) {
+  if (!container) {
+    return {
+      show() {},
+      fadeOut() {},
+      clear() {},
+      setPaused() {},
+      setEnabled() {},
+      toggle() { return false; },
+      get enabled() { return false; },
+      get currentModel() { return null; },
+    };
+  }
+
+  const host = container.querySelector('.cinematic-3d-host');
+  const nameEl = container.querySelector('.cinematic-3d-name');
+  const inspectBtn = container.querySelector('[data-cinematic-3d="inspect"]');
+
+  let enabled = true;
+  let paused = false;
+  let pendingToken = 0;
+  let lastRequest = null;
+  let currentModel = null;
+  let uiModulePromise = null;
+  let manifestPromise = null;
+  let ambient3D = null;
+
+  function load3DUI() {
+    if (!uiModulePromise) {
+      uiModulePromise = import('./boss-viewer-3d-ui.js').catch(() => null);
+    }
+    return uiModulePromise;
+  }
+
+  async function ensureController() {
+    if (!host) return null;
+    if (ambient3D) return ambient3D;
+    const ui = await load3DUI();
+    if (!ui?.createAmbient3DController) return null;
+    ambient3D = ui.createAmbient3DController(host, {
+      onInspect3D: () => {
+        if (currentModel) onInspect3D?.(currentModel);
+      },
+      styleMode: 'comic',
+      turntable: true,
+    });
+    if (paused) ambient3D?.setPaused?.(true);
+    return ambient3D;
+  }
+
+  function hideVisual() {
+    container.classList.remove('is-active');
+    container.setAttribute('aria-hidden', 'true');
+    ambient3D?.hide?.();
+  }
+
+  async function show(shot, { expansion, paused: nextPaused } = {}) {
+    if (nextPaused !== undefined) setPaused(nextPaused);
+    lastRequest = shot ? { shot, expansion } : null;
+    const token = ++pendingToken;
+    currentModel = null;
+
+    if (!enabled || !shot || !host) {
+      hideVisual();
+      container.hidden = true;
+      return;
+    }
+
+    const ui = await load3DUI();
+    if (token !== pendingToken || !enabled || !ui) return;
+
+    if (!manifestPromise) {
+      manifestPromise = ui.getBoss3DManifestMap?.().then(m => m?.entries || {}).catch(() => ({})) || Promise.resolve({});
+    }
+    const manifestEntries = await manifestPromise;
+    if (token !== pendingToken || !enabled) return;
+
+    const candidate = resolveCinematic3DModel({ shot, expansion, manifestEntries });
+    if (!candidate) {
+      hideVisual();
+      container.hidden = true;
+      return;
+    }
+
+    let entry = null;
+    try {
+      if (candidate.bossId != null) {
+        entry = await ui.getBoss3DEntry?.(candidate.bossId, candidate.modelIndex || 0);
+      } else if (candidate.showcaseSlug) {
+        entry = await ui.getShowcase3DEntry?.(candidate.showcaseSlug);
+      }
+    } catch {
+      entry = null;
+    }
+    if (token !== pendingToken || !enabled || !entry) {
+      hideVisual();
+      container.hidden = true;
+      return;
+    }
+
+    const ctrl = await ensureController();
+    if (token !== pendingToken || !enabled || !ctrl) return;
+
+    container.hidden = false;
+    const descriptor = candidate.bossId != null
+      ? { bossId: candidate.bossId, modelIndex: candidate.modelIndex || 0 }
+      : { showcaseSlug: candidate.showcaseSlug };
+
+    try {
+      const mounted = await ctrl.show(descriptor, {
+        lighting: candidate.lighting,
+        entranceClip: 'Roar',
+        idleClip: 'Stand',
+        styleMode: 'comic',
+        turntable: true,
+        splash: false,
+      });
+      if (token !== pendingToken || !enabled) return;
+      if (!mounted) {
+        hideVisual();
+        container.hidden = true;
+        return;
+      }
+      currentModel = { ...candidate, entry };
+      if (nameEl) nameEl.textContent = candidate.name || entry.name || '';
+      container.removeAttribute('aria-hidden');
+      container.classList.add('is-active');
+      if (paused) ctrl.setPaused?.(true);
+    } catch {
+      if (token === pendingToken) {
+        hideVisual();
+        container.hidden = true;
+      }
+    }
+  }
+
+  function fadeOut() {
+    pendingToken++;
+    hideVisual();
+  }
+
+  function setPaused(next) {
+    const nextPaused = Boolean(next);
+    if (nextPaused === paused) return;
+    paused = nextPaused;
+    if (container.dataset) container.dataset.paused = String(paused);
+    ambient3D?.setPaused?.(paused);
+  }
+
+  function setEnabled(next) {
+    const nextEnabled = Boolean(next);
+    if (nextEnabled === enabled) return enabled;
+    enabled = nextEnabled;
+    onStateChange?.(enabled);
+    if (!enabled) {
+      pendingToken++;
+      currentModel = null;
+      hideVisual();
+      container.hidden = true;
+    } else if (lastRequest?.shot) {
+      show(lastRequest.shot, { expansion: lastRequest.expansion });
+    }
+    return enabled;
+  }
+
+  function toggle() {
+    return setEnabled(!enabled);
+  }
+
+  function clear() {
+    pendingToken++;
+    lastRequest = null;
+    currentModel = null;
+    paused = false;
+    if (container.dataset) delete container.dataset.paused;
+    container.classList.remove('is-active');
+    container.setAttribute('aria-hidden', 'true');
+    container.hidden = true;
+    if (ambient3D) {
+      ambient3D.dispose?.();
+      ambient3D = null;
+    }
+  }
+
+  inspectBtn?.addEventListener('click', event => {
+    event.stopPropagation();
+    if (currentModel) onInspect3D?.(currentModel);
+  });
+
+  return {
+    show,
+    fadeOut,
+    clear,
+    setPaused,
+    setEnabled,
+    toggle,
+    get enabled() { return enabled; },
+    get currentModel() { return currentModel; },
   };
 }

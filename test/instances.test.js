@@ -282,30 +282,52 @@ test('index.html and instances.css wire up the filter, floor switcher, and hub p
   assert.match(css, /\.boss-pin/);
 });
 
-test("all Raid Lore Audio Tour interior chapters map to valid split raid floors and bosses", async () => {
+test("all Raid Lore Audio Tour interior chapters map to valid split raid floors, bossCues, and portraits", async () => {
   const { raidAudioTours } = await import("../src/audio-tours-raid-data.js");
   const { instanceById } = await import("../src/instances-data.js");
+  const { raidBossArtByTour } = await import("../src/audio-tours-boss-cues.js");
+  const { captionSegments } = await import("../src/audio-tours.js");
   const norm = s => (s || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   let interiorStops = 0;
+  let totalBossCues = 0;
   for (const tour of raidAudioTours) {
+    const inst = instanceById.get(tour.raidId);
+    assert.ok(inst, `Missing raid instance ${tour.raidId} for ${tour.id}`);
+    const artEntries = raidBossArtByTour[tour.id] || [];
     for (const stop of tour.stops) {
       if (!stop.floor) continue;
       interiorStops++;
-      const inst = instanceById.get(stop.placeId);
-      assert.ok(inst, `Missing instance ${stop.placeId} for ${tour.id}/${stop.id}`);
       assert.ok(stop.floor >= 1 && stop.floor <= inst.floors.length,
         `Floor ${stop.floor} out of range (1..${inst.floors.length}) for ${tour.id}/${stop.id}`);
-      if (stop.bossFocus?.length) {
-        const matched = stop.bossFocus
-          .map(name => inst.bosses.find(b => norm(b.name) === norm(name) || norm(b.name).includes(norm(name))))
-          .filter(Boolean);
-        assert.ok(matched.length > 0, `No boss match for ${tour.id}/${stop.id}`);
-        assert.ok(matched.some(b => b.floor === stop.floor),
-          `Stop floor ${stop.floor} does not match boss floors for ${tour.id}/${stop.id}`);
+      assert.ok(Array.isArray(stop.bossCues) && stop.bossCues.length > 0,
+        `Missing sentence-synced bossCues for ${tour.id}/${stop.id}`);
+      const segs = captionSegments(stop.narration, `${tour.id}/${stop.id}`);
+      for (const cue of stop.bossCues) {
+        totalBossCues++;
+        assert.ok(Number.isInteger(cue.sentence) && cue.sentence >= 0 && cue.sentence < segs.length,
+          `Invalid bossCue sentence ${cue.sentence} in ${tour.id}/${stop.id}`);
+        if (cue.match) {
+          assert.ok(segs[cue.sentence].text.toLowerCase().includes(cue.match.toLowerCase()),
+            `bossCue match "${cue.match}" missing in sentence ${cue.sentence} of ${tour.id}/${stop.id}`);
+        }
+        assert.ok(Number.isInteger(cue.floor) && cue.floor >= 1 && cue.floor <= inst.floors.length,
+          `Invalid bossCue floor ${cue.floor} in ${tour.id}/${stop.id}`);
+        if (cue.boss) {
+          const matchedBoss = inst.bosses.find(b => norm(b.name) === norm(cue.boss));
+          assert.ok(matchedBoss, `Boss "${cue.boss}" missing in instances-data.js for ${tour.id}/${stop.id}`);
+          const expectedFloor = tour.id === "raid-firelands" ? 1 : matchedBoss.floor;
+          assert.equal(cue.floor, expectedFloor,
+            `Boss "${cue.boss}" floor mismatch in ${tour.id}/${stop.id}: got ${cue.floor}, expected ${expectedFloor}`);
+          assert.ok(artEntries.some(a => norm(a.name) === norm(cue.boss)),
+            `Boss portrait missing in raidBossArtByTour for ${tour.id} / ${cue.boss}`);
+        }
       }
+      assert.equal(stop.floor, stop.bossCues[0].floor,
+        `Initial stop.floor must match first bossCue floor for ${tour.id}/${stop.id}`);
     }
   }
   assert.equal(interiorStops, 130);
+  assert.ok(totalBossCues >= 290, `Expected >=290 verified bossCues, got ${totalBossCues}`);
 });
 
 test('all 1,145 raid and dungeon bosses resolve verified official Blizzard 2D boss renders', () => {

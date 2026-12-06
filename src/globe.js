@@ -15,6 +15,7 @@ import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } fr
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
 import { createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
+import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
 import { argusFocus, createArgusSurface, createPlanarCrust, crustWorlds, drawCrustPreview, outlandPose } from './argus-surface.js';
 import { createArgusFormation } from './argus-formation.js';
 import { huntAvailable, sightingRegionAnchor } from './celestial-sightings.js';
@@ -373,7 +374,7 @@ function portalOverlay(state, region, project, width, height) {
   if (!region) return '';
   const area = state.city || state.zone || region.id;
   const links = portalLinksFor(state, area);
-  const filter = state.instancesFilter || 'all';
+  const filter = state.cinematic || state.audioTour?.tour ? 'off' : (state.instancesFilter || 'all');
   return links.filter(link => link.anchor || link.detailAnchor).map(link => {
     const { id, name, zone, anchor, detailAnchor, instanceKind, instanceHub, hubId } = link;
     if (instanceHub) {
@@ -444,14 +445,16 @@ function bossOverlay(state, chart, project, width, height, customBox) {
     if (depth < .12 || x < -10 || x > width + 10 || y < -10 || y > height + 10) return '';
     const bossName = escape(boss.names?.[getLocale()] || boss.name);
     const normFocus = s => (s || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const hasTourFocus = Boolean(state.audioTour?.tour && Array.isArray(state.tourBossFocus) && state.tourBossFocus.length);
     const focused = Array.isArray(state.tourBossFocus) && state.tourBossFocus.some(f => {
       const nf = normFocus(f);
       const nb = normFocus(boss.name);
       return nf && nb && (nb === nf || nb.includes(nf) || nf.includes(nb));
     });
+    const muted = hasTourFocus && !focused;
     const located = state.locatedBossId != null && String(state.locatedBossId) === String(boss.id);
     const kindClass = chart.instanceKind === 'raid' ? ' boss-pin--raid' : ' boss-pin--dungeon';
-    return `<g class="map-target boss-pin${kindClass}${focused ? ' boss-pin--tour-focus' : ''}${located ? ' boss-pin--located' : ''}" data-action="instance-boss" data-id="${escape(String(boss.id))}"
+    return `<g class="map-target boss-pin${kindClass}${focused ? ' boss-pin--tour-focus' : ''}${muted ? ' boss-pin--tour-muted' : ''}${located ? ' boss-pin--located' : ''}" data-action="instance-boss" data-id="${escape(String(boss.id))}"
       data-boss-name="${bossName}" role="button" tabindex="0" aria-label="${bossName}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <title>${bossName}</title>
       ${located ? '<circle class="boss-pin-beacon" r="14"/>' : ''}
@@ -522,14 +525,23 @@ function regionOverlay(state, region, project, width, height, coast, detailed, n
     const parent = layout && state.zone === layout.zone && catalog.zoneById.get(layout.zone);
     const targetFrame = parent ? localZoneChart(region, parent) : frame;
     const anchor = parent ? layout.zoneAnchor : zone.anchor;
-    const cityBox = !layout && zone.zone === state.zone && surfaceCapital(zone) ? zone.artBounds || zone.bounds : null;
+    const cityFrame = !layout && zone.bounds && !zone.detachedCityChart ? localZoneChart(region, zone) : null;
+    const maskedRings = cityFrame && zone.zone === state.zone
+      ? capitalMaskRings(zone, region, cityFrame, catalog.id) : null;
+    const cityBox = !layout && !maskedRings && zone.zone === state.zone && surfaceCapital(zone) ? zone.artBounds || zone.bounds : null;
     const outline = parent ? layout.zoneOutline : layout?.continentOutline || (cityBox && [[
       [cityBox[0], cityBox[1]], [cityBox[2], cityBox[1]], [cityBox[2], cityBox[3]], [cityBox[0], cityBox[3]],
     ]]);
+    const maskBounds = cityFrame ? capitalMaskBounds(zone, region, catalog.id) : null;
     const point = region.surface && zone.id === 'dornogal'
-      ? chartPoint(localZoneChart(region, zone), .5, .5) : chartPoint(targetFrame, ...anchor);
+      ? chartPoint(localZoneChart(region, zone), ...(maskBounds ? [(maskBounds[0] + maskBounds[2]) / 2, (maskBounds[1] + maskBounds[3]) / 2] : [.5, .5]))
+      : cityFrame && maskBounds
+        ? chartPoint(cityFrame, (maskBounds[0] + maskBounds[2]) / 2, (maskBounds[1] + maskBounds[3]) / 2)
+        : chartPoint(targetFrame, ...anchor);
     const [x, y, depth] = project(...point);
-    const path = outline ? targetPath(outline.map(ring => ring.map(point => chartPoint(targetFrame, ...point))), project) : '';
+    const path = maskedRings
+      ? targetPath(maskedRings, project)
+      : outline ? targetPath(outline.map(ring => ring.map(point => chartPoint(targetFrame, ...point))), project) : '';
     if (zone.id === current || depth < .13 || x < 0 || x > width || y < 0 || y > height) return '';
     const name = escape(label(zone.name));
     return `<g class="map-target capital-pin" data-action="city" data-id="${escape(zone.id)}" role="button" tabindex="0" aria-label="${name}">
@@ -967,7 +979,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const plane = region?.projection === 'plane';
     element.toggleAttribute('data-subterranean', Boolean(standaloneZone() || (plane && region.world === 'azeroth' && region.mapParent && !region.realmSky)));
     const brokenWorld = isArgus();
-    invasionPicker(region?.invasionPoint || brokenWorld && !state.zone, region?.id);
+    invasionPicker(!state.cinematic && !state.audioTour?.tour && (region?.invasionPoint || brokenWorld && !state.zone), region?.id);
     element.dataset.projection = plane ? 'plane' : brokenWorld ? 'fragments' : 'globe';
     element.dataset.planeWorld = plane ? region.id : '';
     flatSurface = plane ? flatSurfaces.get(region.id) : undefined;
@@ -1028,7 +1040,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const animated = !plane && (state.edition !== 'retail' || onAzeroth) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, state.locatedBossId, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const tourFocusKey = Array.isArray(state.tourBossFocus) ? state.tourBossFocus.join('|') : '';
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     if (state.cinematic) {
       const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld
         ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))
@@ -1728,7 +1741,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const loaded = await cityTile;
       if (request !== updateId) return true;
       if (loaded) {
-        focusedCityLayer = paintCityOverlay(region, focusedCity, loaded.image);
+        focusedCityLayer = paintCityOverlay(region, focusedCity, loaded.image, base.catalog.id);
         fadeInCity(focusedCityLayer, cityCutInstant);
         renderAtlas();
       } else onArtFailure(label('The published zone artwork could not be loaded.'));
@@ -1885,7 +1898,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       });
       const shore = isAzeroth(region) || region.id === 'draenor' || region.projection === 'plane' ? regional?.image : null;
       const detail = tiles.length ? zoneMosaic(region, zoneTargets, tiles, shore, wide, catalog.id) : null;
-      if (globeCity) fadeInCity(paintCityOverlay(region, place, selected.image), cityCutInstant);
+      if (globeCity) fadeInCity(paintCityOverlay(region, place, selected.image, catalog.id), cityCutInstant);
       install(base, [...layers, ...(detail ? [detail] : [])], 'zone', tiles.length + (globeCity ? 1 : 0), tiles);
     } catch {
       if (request !== updateId) return;

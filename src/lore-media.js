@@ -172,9 +172,29 @@ const eraSpecificFrames = {
       wikiFrame('Eversong_Woods_concept_art_1.jpg/560px-Eversong_Woods_concept_art_1.jpg?aabb2a', 'Eversong_Woods_concept_art_1.jpg', 'Eversong Woods (The Burning Crusade)'),
     ],
   },
+  'eastern-kingdoms/eversong-woods': {
+    'burning-crusade': [
+      wikiFrame('Eversong_Woods_concept_art_1.jpg/560px-Eversong_Woods_concept_art_1.jpg?aabb2a', 'Eversong_Woods_concept_art_1.jpg', 'Eversong Woods (The Burning Crusade)'),
+    ],
+  },
   'quelthalas/silvermoon-city': {
     'burning-crusade': [
       wikiFrame('Silvermoon_City_Concept_art.jpg/560px-Silvermoon_City_Concept_art.jpg?aa40c1', 'Silvermoon_City_Concept_art.jpg', 'Silvermoon City (The Burning Crusade)'),
+    ],
+  },
+  'eastern-kingdoms/silvermoon-city': {
+    'burning-crusade': [
+      wikiFrame('Silvermoon_City_Concept_art.jpg/560px-Silvermoon_City_Concept_art.jpg?aa40c1', 'Silvermoon_City_Concept_art.jpg', 'Silvermoon City (The Burning Crusade)'),
+    ],
+  },
+  'eastern-kingdoms/isle-of-queldanas': {
+    'burning-crusade': [
+      wikiFrame('Isle_of_Quel%27Danas.jpg/560px-Isle_of_Quel%27Danas.jpg?d95db8', "Isle_of_Quel'Danas.jpg", "Isle of Quel'Danas & the Sunwell"),
+    ],
+  },
+  'kalimdor/silithus-before-the-wound': {
+    retail: [
+      wikiFrame('Silithus.jpg/560px-Silithus.jpg?9099ce', 'Silithus.jpg', 'Silithus before Sargeras’s Sword'),
     ],
   },
 };
@@ -187,6 +207,9 @@ function selectEraFrames(key, catalog, expansion) {
   if (expId && byEra[expId]) return byEra[expId];
   if (edition === 'classic' || edition === 'forever') {
     return byEra[edition] || byEra.classic || null;
+  }
+  if (expId === 'classic' || expId === 'burning-crusade' || expId === 'wrath') {
+    return byEra.classic || null;
   }
   return byEra.retail || null;
 }

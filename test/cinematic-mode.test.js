@@ -499,15 +499,32 @@ test('createCinematicStage crossfades A/B slots, falls back on error, pauses, an
   assert.equal(titleEl.textContent, 'Elwynn Forest');
   assert.equal(creditEl.textContent, 'Blizzard');
 
-  // Next shot swaps cleanly into slot A and detects portrait orientation.
+  // Next shot with motion enabled fades out fully before swapping aspect ratio from landscape to portrait.
   stage.show([
     { src: 'https://example.test/portrait-cover.webp', title: 'Northrend', credit: 'Exploring Azeroth' },
+  ], { duration: 1900, reducedMotion: false });
+
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.equal(container.classList.contains('is-active'), false);
+  assert.equal(container.dataset.swapping, 'true');
+  assert.equal(container.dataset.orientation, 'landscape');
+
+  await new Promise(resolve => setTimeout(resolve, 410));
+  assert.equal(container.dataset.swapping, undefined);
+  assert.equal(container.dataset.orientation, 'portrait');
+  assert.equal(container.classList.contains('is-active'), true);
+  assert.equal(slotA.classList.contains('is-visible'), true);
+  assert.equal(slotB.classList.contains('is-visible'), false);
+
+  // Reduced-motion mode swaps immediately without waiting for the fade-out delay.
+  stage.show([
+    { src: 'https://example.test/nagrand.jpg', title: 'Nagrand', credit: 'Blizzard' },
   ], { duration: 1900, reducedMotion: true });
 
   await new Promise(resolve => setTimeout(resolve, 10));
-  assert.equal(container.dataset.orientation, 'portrait');
-  assert.equal(slotA.classList.contains('is-visible'), true);
-  assert.equal(slotB.classList.contains('is-visible'), false);
+  assert.equal(container.dataset.orientation, 'landscape');
+  assert.equal(slotB.classList.contains('is-visible'), true);
+  assert.equal(slotA.classList.contains('is-visible'), false);
 
   // Pausing sets data-paused and toggling off fades out, then toggling back on restores.
   stage.setPaused(true);

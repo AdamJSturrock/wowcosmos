@@ -4,10 +4,11 @@ import test from 'node:test';
 import { booksById } from '../scripts/library-catalog.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
-import { audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
+import { audioTourCategoryLabel, audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
+import { audioTourPlacements, audioToursForView } from '../src/audio-tour-placements.js';
 import {
   captionSegments, createAudioTours, cueTriggerRatio, orderedAudioTours,
-  recommendNextTours, resolveStopRouteCue,
+  recommendNextTours, resolveStopBossCue, resolveStopRouteCue,
 } from '../src/audio-tours.js';
 import { bookLibraryUrlForArt, presentationForTour, resolveStageCue, tourFallbackArt, tourPresentation } from '../src/audio-tour-stage.js';
 import { isCelestialDestination } from '../src/celestial-catalog.js';
@@ -17,7 +18,7 @@ import {
 } from '../src/character-journey.js';
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { catalogForExpansion, editions } from '../src/editions.js';
-import { availableAtExpansion, expansionAt, expansionById } from '../src/expansion-timeline.js';
+import { availableAtExpansion, expansionAt, expansionById, expansions } from '../src/expansion-timeline.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   videosForPlace, youtubeEmbedUrl, youtubeThumbUrl,
@@ -252,8 +253,9 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
     sentence: 'He closed his gauntleted hand around Frostmourne and claimed the Lich King’s curse.',
     ratio: 0.5,
   });
-  assert.equal(frostmourneCue.src, '/src/home-tour-arthas.webp');
+  assert.equal(frostmourneCue.src, '/src/audio-tours/art/frostmourne-blade.webp');
   assert.equal(frostmourneCue.kind, 'concept');
+  assert.equal(frostmourneCue.model3d, undefined);
 
   const princeCue = resolveStageCue({
     tour: arthas,
@@ -316,7 +318,8 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
     ratio: 0.5,
     placeMediaFrame: { image: '/src/audio-tours/art/well-of-eternity.webp', name: 'The Maelstrom' },
   });
-  assert.equal(ancientIllidan.src, '/src/audio-tours/art/well-of-eternity.webp');
+  assert.equal(ancientIllidan.src, '/src/audio-tours/art/illidan-ancient-kaldorei.webp');
+  assert.equal(ancientIllidan.model3d, undefined);
   assert.equal(bookLibraryUrlForArt('/covers/thrall-twilight-of-the-aspects-512.webp', 'fr'), '/fr/library/thrall-twilight-of-the-aspects/');
   assert.equal(bookLibraryUrlForArt('/src/home-tour-arthas.webp'), null);
 
@@ -332,6 +335,200 @@ test('audio tour stage resolves talk-track cues and fallback artwork for all 18 
   assert.equal(recs[1].kind, 'next');
   assert.equal(recs[1].tour.id, 'sylvanas-windrunner');
   assert.notEqual(recs[1].tour.id, 'arthas-menethil');
+});
+
+test('all 12 character sagas enforce strict era accuracy for maps, artwork cues, regex boundaries, and 3D showcases', () => {
+  const byId = id => audioTours.find(t => t.id === id);
+
+  // 1. Era-exact map routes: pre-Cataclysm stops use Classic maps, Cataclysm/BfA/Mists use their exact era maps.
+  const arthas = byId('arthas-menethil');
+  assert.equal(arthas.stops[0].route, '#classic/eastern-kingdoms/tirisfal-glades');
+  assert.equal(arthas.stops[1].route, '#classic/eastern-kingdoms/western-plaguelands');
+  assert.equal(arthas.stops[2].route, '#classic/eastern-kingdoms/eastern-plaguelands');
+  assert.equal(arthas.stops[5].route, '#classic/eastern-kingdoms/tirisfal-glades');
+  assert.equal(arthas.stops[7].route, '#classic/eastern-kingdoms/hillsbrad-foothills');
+
+  const anduin = byId('anduin-wrynn');
+  assert.equal(anduin.stops[0].route, '#classic/eastern-kingdoms/elwynn-forest/stormwind-city');
+  assert.equal(anduin.stops[3].expansion, 'battle-for-azeroth');
+
+  const jaina = byId('jaina-proudmoore');
+  assert.equal(jaina.stops[1].route, '#classic/eastern-kingdoms/hillsbrad-foothills');
+  assert.equal(jaina.stops[4].route, '#classic/kalimdor/dustwallow-marsh');
+  assert.equal(jaina.stops[4].routeCues?.[0]?.route, '#retail/era/mists/kalimdor/dustwallow-marsh');
+
+  const deathwing = byId('deathwing-earth-warder');
+  assert.equal(deathwing.stops[5].expansion, 'cataclysm');
+
+  // 2. Arthas Ch 1–10: Living Paladin Uther, Living Invincible, Golden Lordaeron, Human Kel'Thuzad, Frostmourne blade, Death Knight -> Lich King -> Shadowlands Uther.
+  const ch1Opening = resolveStageCue({
+    tour: arthas, stop: arthas.stops[0], stopIndex: 0,
+    sentence: 'Before the plague withered a single leaf, Tirisfal Glades was the emerald crown of humanity.',
+    ratio: 0.1, placeMediaFrame: { image: 'https://example.com/Tirisfal_Glades_concept.jpg', name: 'Tirisfal Glades' },
+  });
+  assert.equal(ch1Opening.src, '/src/audio-tours/art/tirisfal-golden-lordaeron.webp');
+
+  const livingUther = resolveStageCue({
+    tour: arthas, stop: arthas.stops[0], stopIndex: 0,
+    sentence: 'Trained in the Light by Uther the Lightbringer and sharpened in steel by Muradin Bronzebeard.',
+    ratio: 0.55,
+  });
+  assert.equal(livingUther.src, '/src/audio-tours/art/uther-paladin.webp');
+  assert.equal(livingUther.model3d, undefined, 'Uther cue must never be hijacked by Lich King 3D');
+
+  const livingInvincible = resolveStageCue({
+    tour: arthas, stop: arthas.stops[0], stopIndex: 0,
+    sentence: 'When his beloved steed Invincible died in a winter accident he could not prevent.',
+    ratio: 0.8,
+  });
+  assert.equal(livingInvincible.src, '/src/audio-tours/art/invincible-living.webp');
+
+  const humanKelThuzad = resolveStageCue({
+    tour: arthas, stop: arthas.stops[1], stopIndex: 1,
+    sentence: 'Hidden beneath the silos, the fallen archmage Kel’Thuzad and his Cult of the Damned laced the grain.',
+    ratio: 0.45,
+  });
+  assert.equal(humanKelThuzad.src, '/src/audio-tours/art/kelthuzad-necromancer.webp');
+
+  const dkArthas = resolveStageCue({
+    tour: arthas, stop: arthas.stops[7], stopIndex: 7,
+    sentence: 'From the smoking ruins of Quel’Thalas, Arthas turned south toward Dalaran.',
+    ratio: 0.3,
+  });
+  assert.equal(dkArthas.src, '/src/audio-tours/art/arthas-death-knight.webp');
+  assert.equal(dkArthas.model3d, undefined, 'Pre-Icecrown Death Knight Arthas must not trigger Lich King 3D');
+
+  const shadowlandsUther = resolveStageCue({
+    tour: arthas, stop: arthas.stops[9], stopIndex: 9,
+    sentence: 'Denied a fair judgment by Uther’s own grief-stricken hand, the fallen prince was cast into the Maw.',
+    ratio: 0.3,
+  });
+  assert.equal(shadowlandsUther.src, '/src/audio-tours/art/uther.webp');
+
+  // 3. Sylvanas: Living Ranger-General -> Banshee Queen; Kael'thas: Living Prince -> Revendreth; Vashj: Naga Sea Witch.
+  const sylvanas = byId('sylvanas-windrunner');
+  const livingSylvanas = resolveStageCue({
+    tour: sylvanas, stop: sylvanas.stops[0], stopIndex: 0,
+    sentence: 'Beneath the eternal autumn canopy of Eversong Woods, Sylvanas Windrunner once stood as Quel’Thalas’s fiercest shield.',
+    ratio: 0.3,
+  });
+  assert.equal(livingSylvanas.src, '/src/audio-tours/art/sylvanas-ranger-general.webp');
+  assert.equal(livingSylvanas.model3d, undefined);
+
+  const kael = byId('kaelthas-sunstrider');
+  const princeKael = resolveStageCue({
+    tour: kael, stop: kael.stops[0], stopIndex: 0,
+    sentence: 'Born to the ancient Sunstrider line, Prince Kael’thas grew up in Silvermoon.',
+    ratio: 0.3,
+  });
+  assert.equal(princeKael.src, '/src/audio-tours/art/kaelthas-prince.webp');
+  const nagaVashj = resolveStageCue({
+    tour: kael, stop: kael.stops[2], stopIndex: 2,
+    sentence: 'The prince accepted aid from Lady Vashj and her serpentine naga.',
+    ratio: 0.5,
+  });
+  assert.equal(nagaVashj.src, '/src/audio-tours/art/vashj-naga.webp');
+  const revendrethKael = resolveStageCue({
+    tour: kael, stop: kael.stops[6], stopIndex: 6,
+    sentence: 'Choosing at last to shoulder his own sinstone, Kael’thas began toward redemption.',
+    ratio: 0.8,
+  });
+  assert.equal(revendrethKael.src, '/src/audio-tours/art/kaelthas.webp');
+
+  // 4. Jaina: Young golden-blonde mage -> white-haired Lord Admiral after mana bomb; Boralus Ashvane no Azshara false positive.
+  const jainaYoung = resolveStageCue({
+    tour: jaina, stop: jaina.stops[2], stopIndex: 2,
+    sentence: 'Torn between devotion and conscience, Jaina turned her heel and walked away.',
+    ratio: 0.6,
+  });
+  assert.equal(jainaYoung.src, '/src/audio-tours/art/jaina-young-mage.webp');
+  assert.equal(jainaYoung.model3d, undefined);
+  const jainaAshvane = resolveStageCue({
+    tour: jaina, stop: jaina.stops[5], stopIndex: 5,
+    sentence: 'Her grieving mother surrendered her to Lady Ashvane’s chains, banishing Jaina into Thros.',
+    ratio: 0.35,
+  });
+  assert.equal(jainaAshvane.src, '/src/audio-tours/art/jaina-proudmoore.webp');
+
+  // 5. Azshara (Highborne -> Naga), Deathwing (Neltharion -> Deathwing, Khaz'goroth != Goroth), Bronzebeard (Flesh -> Diamond -> Flesh), Xal'atath (Blade -> Harbinger), Medivh & Young Khadgar.
+  const azshara = byId('queen-azshara');
+  const highborneAzshara = resolveStageCue({
+    tour: azshara, stop: azshara.stops[0], stopIndex: 0,
+    sentence: 'In gleaming marble Zin-Azshari ruled Queen Azshara.',
+    ratio: 0.4,
+  });
+  assert.equal(highborneAzshara.src, '/src/audio-tours/art/azshara-highborne.webp');
+  assert.equal(highborneAzshara.model3d, undefined);
+
+  const khazgoroth = resolveStageCue({
+    tour: deathwing, stop: deathwing.stops[0], stopIndex: 0,
+    sentence: 'He received the blessing of Titan Khaz’goroth through Keeper Tyr, becoming Aspect of Earth.',
+    ratio: 0.45,
+  });
+  assert.equal(khazgoroth.src, '/src/audio-tours/art/neltharion-earth-warder.webp');
+  assert.equal(khazgoroth.model3d, undefined, 'Khaz’goroth must not match Tomb of Sargeras Goroth');
+
+  const bronzebeard = byId('bronzebeard-legacy');
+  const diamondMagni = resolveStageCue({
+    tour: bronzebeard, stop: bronzebeard.stops[4], stopIndex: 4,
+    sentence: 'Magni’s flesh turned to gleaming diamond, freezing him like a statue.',
+    ratio: 0.65,
+  });
+  assert.equal(diamondMagni.src, '/src/audio-tours/art/magni-diamond-king.webp');
+  const restoredMagni = resolveStageCue({
+    tour: bronzebeard, stop: bronzebeard.stops[7], stopIndex: 7,
+    sentence: 'Restored to warm flesh at last, Magni stood beside his daughter and grandson.',
+    ratio: 0.8,
+  });
+  assert.equal(restoredMagni.src, '/src/audio-tours/art/magni-bronzebeard.webp');
+
+  const xalatath = byId('xalatath-harbinger');
+  const bladeXal = resolveStageCue({
+    tour: xalatath, stop: xalatath.stops[0], stopIndex: 0,
+    sentence: 'A cunning Void entity known as Xal’atath was sealed inside a curved sacrificial dagger.',
+    ratio: 0.45,
+  });
+  assert.equal(bladeXal.src, '/src/audio-tours/art/xalatath-blade.webp');
+  assert.equal(bladeXal.model3d, undefined);
+  const elfXal = resolveStageCue({
+    tour: xalatath, stop: xalatath.stops[1], stopIndex: 1,
+    sentence: 'Xal’atath claimed the body of a fallen high elf, Inanis, smiled with violet eyes, and stepped out unbound.',
+    ratio: 0.85,
+  });
+  assert.equal(elfXal.src, '/src/audio-tours/art/xalatath-harbinger-portrait.webp');
+  assert.equal(elfXal.model3d?.showcaseSlug, 'xalatath');
+
+  const medivh = byId('medivh-last-guardian');
+  const youngKhadgar = resolveStageCue({
+    tour: medivh, stop: medivh.stops[1], stopIndex: 1,
+    sentence: 'To those stone halls came a keen young Kirin Tor apprentice named Khadgar.',
+    ratio: 0.55,
+  });
+  assert.equal(youngKhadgar.src, '/src/audio-tours/art/khadgar-young-apprentice.webp');
+  assert.equal(youngKhadgar.model3d, undefined);
+
+  // 6. Anduin Ch 3 S2 ("his father's fallen sword, Shalamayne") must match young King Anduin, not Sword of Sargeras.
+  const anduinShalamayne = resolveStageCue({
+    tour: anduin, stop: anduin.stops[2], stopIndex: 2,
+    sentence: 'Months later, young King Anduin walked those blackened sands himself and found his father’s fallen sword, Shalamayne.',
+    ratio: 0.55,
+  });
+  assert.equal(anduinShalamayne.src, '/src/audio-tours/art/anduin-young-king.webp');
+  assert.equal(anduinShalamayne.model3d?.showcaseSlug, 'anduin');
+
+  // 7. TBC Hellfire Citadel (Magtheridon) must not match WoD Archimonde, and M'uru in Tempest Keep must not match Kil'jaeden.
+  const tbcMagtheridon = resolveStageCue({
+    tour: kael, stop: kael.stops[3], stopIndex: 3,
+    sentence: 'Alongside Lady Vashj, Kael’thas helped Illidan topple the pit lord Magtheridon inside Hellfire Citadel.',
+    ratio: 0.6,
+  });
+  assert.equal(tbcMagtheridon.src, '/src/audio-tours/art/magtheridon.webp');
+  const muruCapture = resolveStageCue({
+    tour: kael, stop: kael.stops[4], stopIndex: 4,
+    sentence: 'Capturing the naaru M’uru and shipping it back to Silvermoon to fuel the Blood Knights, Kael’thas tapped vast manaforges.',
+    ratio: 0.45,
+  });
+  assert.equal(muruCapture.src, '/src/audio-tours/art/kaelthas-prince.webp');
 });
 
 test('audio tour interface includes a volume slider with mute toggle, persistence, and scaled audio output', () => {
@@ -871,6 +1068,145 @@ test('createAudioTours fires sentence-synced routeCues during timeupdate and rev
   }
 });
 
+test('createAudioTours switches split raid floors, boss pin focus, and stage boss portraits in lockstep with bossCues', () => {
+  const createdAudios = [];
+  const origAudio = globalThis.Audio;
+  const origLocalStorage = globalThis.localStorage;
+  const storage = new Map();
+
+  class StubAudio {
+    constructor() {
+      this.volume = 1;
+      this.muted = false;
+      this.paused = true;
+      this.ended = false;
+      this.currentTime = 0;
+      this.duration = 100;
+      this.playbackRate = 1;
+      this.src = '';
+      this._listeners = new Map();
+      createdAudios.push(this);
+    }
+    addEventListener(name, fn) { this._listeners.set(name, fn); }
+    dispatch(name) { this._listeners.get(name)?.(); }
+    removeAttribute(attr) { if (attr === 'src') this.src = ''; }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+
+  function makeEl(extra = {}) {
+    const attrs = new Map();
+    const styles = new Map();
+    const listeners = new Map();
+    return {
+      hidden: false, disabled: false, value: '0', min: '0', max: '1000', checked: true,
+      textContent: '', innerHTML: '', dataset: {},
+      style: { setProperty(k, v) { styles.set(k, v); }, getPropertyValue(k) { return styles.get(k) || ''; } },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      addEventListener(name, fn) { listeners.set(name, fn); },
+      dispatch(name, event = {}) { listeners.get(name)?.(event); },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      ...extra,
+    };
+  }
+
+  const scrubber = makeEl({ value: '0', max: '1000' });
+  const selectors = new Map([
+    ['.audio-tours-picker', makeEl()], ['.audio-tours-player', makeEl()], ['.audio-tours-tabs', makeEl()],
+    ['.audio-tours-list', makeEl()], ['.audio-tours-voice', makeEl()], ['.audio-tour-title', makeEl()],
+    ['.audio-tour-narrator', makeEl()], ['.audio-tour-progress', makeEl()], ['.audio-tour-stop-era', makeEl()],
+    ['.audio-tour-stop-title', makeEl()], ['.audio-tour-stop-place', makeEl()], ['.audio-tour-stops', makeEl()],
+    ['.audio-tour-captions', makeEl()], ['[data-audio-tour="prev"]', makeEl()], ['[data-audio-tour="play"]', makeEl()],
+    ['[data-audio-tour="next"]', makeEl()], ['[data-audio-tour="speed"]', makeEl()], ['[data-audio-tour="toggle-music"]', makeEl()],
+    ['[data-audio-tour="toggle-mute"]', makeEl()], ['.audio-tour-volume', makeEl()], ['.audio-tour-volume-value', makeEl()],
+    ['[data-audio-tour="toggle-details"]', makeEl()], ['.audio-tour-details', makeEl()], ['.audio-tour-scrubber', scrubber],
+    ['.audio-tour-current', makeEl()], ['.audio-tour-duration', makeEl()], ['.audio-tour-status', makeEl()],
+  ]);
+  const panel = makeEl({ querySelector: sel => selectors.get(sel) || null });
+
+  globalThis.Audio = StubAudio;
+  globalThis.localStorage = {
+    getItem: k => (storage.has(k) ? storage.get(k) : null),
+    setItem: (k, v) => storage.set(k, String(v)),
+  };
+
+  try {
+    const navigated = [];
+    const shownArt = [];
+    const stage = {
+      show(cue, opts) { shownArt.push({ cue, opts }); },
+      hide() {},
+      clear() {},
+      setPaused() {},
+      setBook() {},
+      showTitleCard() {},
+      hideTitleCard() {},
+      showOutroCard() {},
+      hideOutroCard() {},
+    };
+    const controller = createAudioTours({
+      panel,
+      stage,
+      navigateStop(stop, _tour, meta) {
+        navigated.push({ route: stop.route, floor: stop.floor, bossFocus: stop.bossFocus, bossCue: Boolean(meta?.bossCue) });
+      },
+    });
+    const narrationAudio = createdAudios[0];
+    const karazhanTour = audioTours.find(t => t.id === 'raid-karazhan');
+    const ch2 = karazhanTour.stops.find(s => s.id === 'attumen-moroes-banquet-ghosts');
+    const segs = captionSegments(ch2.narration, 'raid-karazhan/attumen-moroes-banquet-ghosts');
+
+    // Starts on Floor 1 (Servant's Quarters / Livery Stables) with Attumen the Huntsman spotlighted.
+    controller.startTour('raid-karazhan', ch2.id, { autoplay: true });
+    assert.equal(navigated[0].floor, 1);
+    assert.deepEqual(navigated[0].bossFocus, ['Attumen the Huntsman']);
+
+    // Advance to Moroes (sentence 1 -> Floor 3 Banquet Hall).
+    narrationAudio.currentTime = (cueTriggerRatio(ch2.bossCues[1], segs) + 0.02) * narrationAudio.duration;
+    narrationAudio.dispatch('timeupdate');
+    assert.equal(navigated.at(-1).floor, 3);
+    assert.deepEqual(navigated.at(-1).bossFocus, ['Moroes']);
+    assert.equal(navigated.at(-1).bossCue, true);
+    assert.equal(shownArt.at(-1).cue?.title, 'Moroes · Karazhan');
+    assert.equal(shownArt.at(-1).opts?.force, true);
+
+    // Advance to Maiden of Virtue (sentence 3 -> Floor 4 Guest Chambers).
+    narrationAudio.currentTime = (cueTriggerRatio(ch2.bossCues[2], segs) + 0.02) * narrationAudio.duration;
+    narrationAudio.dispatch('timeupdate');
+    assert.equal(navigated.at(-1).floor, 4);
+    assert.deepEqual(navigated.at(-1).bossFocus, ['Maiden of Virtue']);
+    assert.equal(shownArt.at(-1).cue?.title, 'Maiden of Virtue · Karazhan');
+
+    // Scrub back to the start -> reverts cleanly to Floor 1 + Attumen the Huntsman.
+    scrubber.value = '50';
+    scrubber.dispatch('change');
+    assert.equal(navigated.at(-1).floor, 1);
+    assert.deepEqual(navigated.at(-1).bossFocus, ['Attumen the Huntsman']);
+    assert.equal(shownArt.at(-1).cue?.title, 'Attumen the Huntsman · Karazhan');
+
+    // Verify mid-sentence split-floor transitions in Blackwing Lair Ch4 (Ebonroc f3 -> Flamegor f4)
+    // and Icecrown Citadel Ch2 (Gunship f2 -> Deathbringer Saurfang f3).
+    const bwlCh4 = audioTours.find(t => t.id === 'raid-blackwing-lair').stops.find(s => s.id === 'broodlord-drakes-gauntlet');
+    const bwlSegs = captionSegments(bwlCh4.narration, 'raid-blackwing-lair/broodlord-drakes-gauntlet');
+    const flamegorCue = bwlCh4.bossCues.find(c => c.boss === 'Flamegor');
+    assert.equal(resolveStopBossCue(bwlCh4, bwlSegs, cueTriggerRatio(flamegorCue, bwlSegs) - 0.01).floor, 3);
+    assert.equal(resolveStopBossCue(bwlCh4, bwlSegs, cueTriggerRatio(flamegorCue, bwlSegs) + 0.01).floor, 4);
+
+    const iccCh2 = audioTours.find(t => t.id === 'raid-icecrown-citadel').stops.find(s => s.id === 'lower-spire-marrowgar-saurfang');
+    const iccSegs = captionSegments(iccCh2.narration, 'raid-icecrown-citadel/lower-spire-marrowgar-saurfang');
+    const saurfangCue = iccCh2.bossCues.find(c => c.boss === 'Deathbringer Saurfang');
+    assert.equal(resolveStopBossCue(iccCh2, iccSegs, cueTriggerRatio(saurfangCue, iccSegs) - 0.01).floor, 2);
+    assert.equal(resolveStopBossCue(iccCh2, iccSegs, cueTriggerRatio(saurfangCue, iccSegs) + 0.01).floor, 3);
+
+    controller.stop();
+  } finally {
+    globalThis.Audio = origAudio;
+    globalThis.localStorage = origLocalStorage;
+  }
+});
+
 test('recommendNextTours traverses all 68 tours in canonical forward order with zero repeats or 2-tour loops', () => {
   const playlist = orderedAudioTours(audioTours);
   assert.equal(playlist.length, 68);
@@ -933,4 +1269,116 @@ test('recommendNextTours traverses all 68 tours in canonical forward order with 
       assert.equal(new Set(sessionVisited).size, 68, `${startId}/${modeName} session visits all 68 unique tours`);
     }
   }
+});
+
+test('audioTourPlacements covers all 68 audio tours with valid atlas IDs and <= 3 tours per view', () => {
+  const tourIds = new Set(audioTours.map(t => t.id));
+  const mappedIds = new Set(Object.keys(audioTourPlacements));
+  assert.equal(mappedIds.size, tourIds.size, 'every audio tour is mapped');
+  for (const id of tourIds) {
+    assert.ok(Array.isArray(audioTourPlacements[id]) && audioTourPlacements[id].length > 0, `${id} has at least one placement`);
+  }
+  for (const id of mappedIds) {
+    assert.ok(tourIds.has(id), `mapped tour ${id} exists in audioTours`);
+  }
+
+  // Collect every valid region, zone, and city ID across Retail (all eras), Classic, and Forever
+  const validRegions = new Set();
+  const validZones = new Set();
+  const validCities = new Set();
+  for (const ed of Object.values(editions)) {
+    for (const r of ed.regions) validRegions.add(r.id);
+    for (const z of ed.zones) (z.kind === 'capital' ? validCities : validZones).add(z.id);
+  }
+  for (const exp of expansions) {
+    const cat = catalogForExpansion(editions.retail, exp);
+    for (const r of cat.regions) validRegions.add(r.id);
+    for (const z of cat.zones) (z.kind === 'capital' ? validCities : validZones).add(z.id);
+  }
+
+  const allTargets = new Map();
+  for (const [tourId, targets] of Object.entries(audioTourPlacements)) {
+    for (const target of targets) {
+      if (target.kind === 'region') assert.ok(validRegions.has(target.id), `${tourId}: invalid region "${target.id}"`);
+      if (target.kind === 'zone') assert.ok(validZones.has(target.id), `${tourId}: invalid zone "${target.id}"`);
+      if (target.kind === 'city') assert.ok(validCities.has(target.id), `${tourId}: invalid city "${target.id}"`);
+      const k = `${target.kind}:${target.id || ''}`;
+      allTargets.set(k, target);
+    }
+  }
+
+  // No view exceeds 3 simultaneous tours across any expansion era
+  const allExpansionIds = ['forever', ...expansions.map(e => e.id)];
+  for (const [key, target] of allTargets) {
+    for (const expId of allExpansionIds) {
+      const view = target.kind === 'worlds'
+        ? { worlds: true, expansionId: expId }
+        : target.kind === 'world'
+          ? { expansionId: expId }
+          : { [target.kind]: target.id, expansionId: expId };
+      const matches = audioToursForView(view);
+      assert.ok(matches.length <= 3, `${key} @ ${expId} has ${matches.length} tours (max 3): ${matches.map(m => m.id).join(', ')}`);
+    }
+  }
+
+  // Spot-check key raid, continent, zone, city, world, and worlds views
+  assert.deepEqual(audioToursForView({ region: 'karazhan', expansionId: 'midnight' }).map(t => t.id), ['raid-karazhan']);
+  assert.deepEqual(audioToursForView({ zone: 'antorus', region: 'argus', expansionId: 'midnight' }).map(t => t.id), ['raid-antorus']);
+  assert.deepEqual(audioToursForView({ region: 'naxxramas-classic', expansionId: 'classic' }).map(t => t.id), ['raid-naxxramas']);
+  assert.deepEqual(audioToursForView({ zone: 'firelands-raid', region: 'firelands', expansionId: 'midnight' }).map(t => t.id), ['raid-firelands']);
+  assert.deepEqual(audioToursForView({ region: 'pandaria', expansionId: 'midnight' }).map(t => t.id), ['pandaria-mists', 'expansion-mists']);
+  assert.deepEqual(audioToursForView({ zone: 'icecrown', region: 'northrend', expansionId: 'midnight' }).map(t => t.id), ['arthas-menethil']);
+  assert.deepEqual(audioToursForView({ city: 'stormwind', expansionId: 'forever' }).map(t => t.id), ['anduin-wrynn', 'stormwind-first-war']);
+  assert.deepEqual(audioToursForView({ expansionId: 'mists' }).map(t => t.id), ['expansion-mists']);
+  assert.deepEqual(audioToursForView({ worlds: true, expansionId: 'midnight' }).map(t => t.id), ['great-dark-beyond', 'sargeras-burning-crusade']);
+
+  // Verify category label helper covers raid-chronicle cleanly
+  assert.equal(audioTourCategoryLabel('raid-chronicle'), 'Raid Lore Tour');
+  assert.equal(audioTourCategoryLabel('character-saga'), 'Character Saga');
+  assert.equal(audioTourCategoryLabel('world-chronicle'), 'World Chronicle');
+  assert.equal(audioTourCategoryLabel('expansion-story'), 'Expansion Story');
+});
+
+test('contextual map-actions audio tour trigger and popover menu follow modern web markup & hiding rules', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<button id="map-tour-open" class="map-tour-open" type="button" hidden>/);
+  assert.match(html, /<div id="map-tour-menu" class="map-tour-menu" popover="auto">/);
+  assert.match(html, /<div class="map-tour-menu-list" focusgroup="menu nomemory" aria-labelledby="map-tour-menu-title"><\/div>/);
+  assert.doesNotMatch(html, /id="map-tour-menu"[^>]*role="menu"/, 'focusgroup menu omits hardcoded role="menu" in shared HTML');
+
+  const audioCss = readFileSync(new URL('../src/audio-tours.css', import.meta.url), 'utf8');
+  const cinematicCss = readFileSync(new URL('../src/cinematic-mode.css', import.meta.url), 'utf8');
+  assert.match(audioCss, /@supports \(position-area: block-start\)/);
+  assert.match(audioCss, /position-try-fallbacks:\s*flip-block,\s*flip-inline,\s*flip-block flip-inline/);
+  assert.match(audioCss, /#map-tour-menu/);
+  assert.match(cinematicCss, /#map-tour-menu/);
+
+  const audioJs = readFileSync(new URL('../src/audio-tours.js', import.meta.url), 'utf8');
+  assert.match(audioJs, /fromBeginning = false/);
+});
+
+test('Invasion Points, Dungeons & Raids filter UI, and instance map pins are hidden during Audio Tours and Cinematic Mode without altering user filter state', () => {
+  const audioCss = readFileSync(new URL('../src/audio-tours.css', import.meta.url), 'utf8');
+  const cinematicCss = readFileSync(new URL('../src/cinematic-mode.css', import.meta.url), 'utf8');
+  const globeSrc = readFileSync(new URL('../src/globe.js', import.meta.url), 'utf8');
+  const overlaysSrc = readFileSync(new URL('../src/globe-overlays.js', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+
+  for (const selector of ['.legion-invasions', '.instances-filter', '.instance-hub-popover', '.instance-floor-bar', '.instance-pin']) {
+    const pattern = new RegExp(`\\.workspace:is\\(\\[data-audio-tour-immersive\\],\\s*\\[data-cinematic\\]\\)\\s*:is\\([\\s\\S]*?${selector.replace('.', '\\.')}`);
+    assert.match(audioCss, pattern, `audio-tours.css hides ${selector} in audio tour and cinematic modes`);
+    const launchPattern = new RegExp(`html\\[data-audio-tour-launching="true"\\]\\s*\\.workspace\\s*:is\\([\\s\\S]*?${selector.replace('.', '\\.')}`);
+    assert.match(audioCss, launchPattern, `audio-tours.css hides ${selector} on ?tour= launch`);
+  }
+  assert.match(cinematicCss, /\.legion-invasions[\s\S]*?\.instances-filter/);
+
+  // Globe suppresses invasion picker and instance entrance pins during cinematic/audio tour while keeping state.instancesFilter intact
+  assert.match(globeSrc, /invasionPicker\(!state\.cinematic && !state\.audioTour\?\.tour && \(region\?\.invasionPoint \|\| brokenWorld && !state\.zone\), region\?\.id\)/);
+  assert.match(globeSrc, /const filter = state\.cinematic \|\| state\.audioTour\?\.tour \? 'off' : \(state\.instancesFilter \|\| 'all'\);/);
+  assert.match(overlaysSrc, /if \(state\.cinematic \|\| state\.audioTour\?\.tour \|\| state\.edition === 'retail' \|\| state\.instancesFilter !== 'off'\) return '';/);
+
+  // App hides filter bar & closes hub popover during cinematic/audio tour and restores via renderInstancesFilter without mutating state.instancesFilter
+  assert.match(appSrc, /instancesFilterEl\.hidden = state\.worlds \|\| inInstance \|\| Boolean\(state\.cinematic\) \|\| Boolean\(state\.audioTour\?\.tour\);/);
+  const filterWrites = appSrc.match(/state\.instancesFilter\s*=/g) || [];
+  assert.equal(filterWrites.length, 1, 'state.instancesFilter is only mutated on explicit user filter clicks');
 });

@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { BOSS_3D_BASE_URL, BOSS_3D_MANIFEST_URL, boss3DManifest, getBoss3DEntry, hasBoss3DModel } from '../src/boss-3d-manifest.js';
-import { defaultLightingForExpansion, LIGHTING_PRESETS } from '../src/boss-viewer-3d.js';
+import { SHOWCASE_3D_BASE_URL, showcase3DManifest, getShowcase3DEntry } from '../src/showcase-3d-manifest.js';
+import { defaultLightingForExpansion, LIGHTING_PRESETS, resolveBoss3DModel, resolveShowcase3DModel } from '../src/boss-viewer-3d.js';
 import { instanceCatalog } from '../src/instances-data.js';
 
-test('3D boss manifest maps verified flagship bosses to live R2 models with valid metadata', () => {
+test('3D boss manifest covers all 1,095 encounters + council sub-models on live R2 with valid metadata', async () => {
   assert.equal(BOSS_3D_BASE_URL, 'https://models.wowcosmos.com');
   assert.equal(BOSS_3D_MANIFEST_URL, 'https://models.wowcosmos.com/manifest.json');
 
@@ -15,16 +16,42 @@ test('3D boss manifest maps verified flagship bosses to live R2 models with vali
   }
 
   const keys = Object.keys(boss3DManifest);
-  assert.ok(keys.length >= 20, `Expected >=20 flagship 3D boss models, got ${keys.length}`);
+  assert.equal(keys.length, allBossIds.size, `Expected all ${allBossIds.size} encounters in boss3DManifest, got ${keys.length}`);
+  let animatedCount = 0;
+  let councilSubCount = 0;
   for (const id of keys) {
     assert.ok(allBossIds.has(id), `3D manifest boss ID ${id} does not exist in instances-data.js`);
     const entry = getBoss3DEntry(id);
     assert.ok(entry && hasBoss3DModel(id), `getBoss3DEntry failed for ${id}`);
     assert.match(entry.file, /^bosses\/\d+\.glb$/);
     assert.ok(entry.sizeBytes > 10_000, `Suspiciously small GLB for ${id}: ${entry.sizeBytes}`);
-    assert.ok(Array.isArray(entry.animations) && entry.animations.length >= 1, `Missing animations for ${id}`);
+    assert.ok(Array.isArray(entry.animations), `Missing animations array for ${id}`);
+    if (entry.animations.length >= 1) animatedCount++;
     assert.ok(typeof entry.splashClip === 'string' && entry.splashClip.length > 0, `Missing splashClip for ${id}`);
     assert.ok(typeof entry.splashTime === 'number' && entry.splashTime >= 0, `Invalid splashTime for ${id}`);
+    if (Array.isArray(entry.models)) {
+      for (const sub of entry.models) {
+        assert.match(sub.file, /^bosses\/\d+(?:-\d+)?\.glb$/);
+        if (sub.index > 0) councilSubCount++;
+      }
+    }
+  }
+  assert.ok(animatedCount >= 1090, `Expected >=1090 animated bosses, got ${animatedCount}`);
+  assert.ok(councilSubCount >= 400, `Expected >=400 council sub-models, got ${councilSubCount}`);
+
+  // Council sub-model resolution (Four Horsemen #1609)
+  const horsemen1 = await resolveBoss3DModel(1609, 1);
+  assert.ok(horsemen1?.url?.endsWith('/bosses/1609-1.glb'), `Expected council sub-model URL, got ${horsemen1?.url}`);
+});
+
+test('3D showcase manifest resolves Character Saga heroes, Starships, and Monuments via canonical slugs and aliases', async () => {
+  assert.equal(SHOWCASE_3D_BASE_URL, 'https://models.wowcosmos.com');
+  assert.ok(Object.keys(showcase3DManifest).length >= 25);
+  for (const slug of ['arthas', 'illidan', 'sylvanas', 'thrall', 'jaina', 'anduin', 'xalatath', 'vindicaar', 'exodar', 'genedar', 'xenedar', 'tempest-keep', 'fel-hammer', 'dalaran', 'dark-portal']) {
+    const direct = getShowcase3DEntry(slug);
+    assert.ok(direct?.url?.startsWith('https://models.wowcosmos.com/'), `Missing direct showcase entry for ${slug}`);
+    const resolved = await resolveShowcase3DModel(slug);
+    assert.ok(resolved?.url?.startsWith('https://models.wowcosmos.com/'), `resolveShowcase3DModel failed for ${slug}`);
   }
 });
 

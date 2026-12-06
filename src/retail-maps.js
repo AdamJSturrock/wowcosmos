@@ -229,8 +229,8 @@ const zoneGroups = {
     ["Nagrand (Draenor)", 6755, [.1291, .4137, .3787, .6633], undefined, "nagrand-draenor"],
     ["Tanaan Jungle", 6723, [.4633, .347, .6942, .5779]],
     ["Ashran", 6941, [.656, .3705, .7934, .5078]],
-    ["Stormshield", 7332, undefined, "capital", undefined, [.81, .54]],
-    ["Warspear", 7333, undefined, "capital", undefined, [.80, .45]],
+    ["Stormshield", 7332, [.6977, .4800, .7270, .5092], "capital"],
+    ["Warspear", 7333, [.6982, .3746, .7289, .4052], "capital"],
   ],
   "argus": [
     ["Krokuun", 8574, [.5309, .5284, .7745, .8084]],

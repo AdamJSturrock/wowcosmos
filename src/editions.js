@@ -21,6 +21,7 @@ import { aqOutdoor } from './aq-layout.js';
 import { easternArtwork } from './eastern-art-layout.js';
 import { kalimdorArtLayouts } from './kalimdor-art-layout.js';
 import { capitalLayouts, classicCapitalLayouts } from './capital-layout.js';
+import { capitalMaskBounds } from './capital-masks.js';
 import { flatMapExtent } from './flat-map.js';
 import { midnightCharts } from './midnight-offworld.js';
 import { cosmicRealmCharts } from './cosmic-realms.js';
@@ -93,9 +94,21 @@ function createEdition(id, name, regions, places, image, art, summary) {
     const parent = places.find(zone => zone.id === layout.zone);
     if (!parent?.bounds) return place;
     const [left, top, right, bottom] = parent.artBounds || parent.bounds;
-    const [x1, y1, x2, y2] = layout.zoneBounds;
-    const placement = [left + x1 * (right - left), top + y1 * (bottom - top),
-      left + x2 * (right - left), top + y2 * (bottom - top)];
+    let placement;
+    if (layout.preserveRegistration || !place.bounds) {
+      const [x1, y1, x2, y2] = layout.zoneBounds;
+      placement = [left + x1 * (right - left), top + y1 * (bottom - top),
+        left + x2 * (right - left), top + y2 * (bottom - top)];
+    } else if (parent.artBounds) {
+      const [pLeft, pTop, pRight, pBottom] = parent.bounds;
+      const remap = (x, y) => [
+        left + (x - pLeft) / (pRight - pLeft) * (right - left),
+        top + (y - pTop) / (pBottom - pTop) * (bottom - top),
+      ];
+      placement = [...remap(place.bounds[0], place.bounds[1]), ...remap(place.bounds[2], place.bounds[3])];
+    } else {
+      placement = place.bounds;
+    }
     const coverage = layout.preserveRegistration ? layout.zoneOutline.map(ring => ring.map(([u, v]) =>
       [left + u * (right - left), top + v * (bottom - top)])) : place.coverage;
     return { ...place, layout, zone: layout.zone, bounds: placement, anchor: layout.continentAnchor, coverage };
@@ -212,11 +225,13 @@ export function focusFor(region, zone) {
   const frame = zone && zone.id !== region.id ? localZoneChart(region, zone) : regionChart(region);
   const point = chartPoint(frame, .5, .5);
   if (zone?.kind === 'capital') {
-    const camera = centeredView(...point, 1);
-    const [left, top] = projectSphere(...chartPoint(frame, 0, 0), camera);
-    const [right, bottom] = projectSphere(...chartPoint(frame, 1, 1), camera);
+    const [u0, v0, u1, v1] = capitalMaskBounds(zone, region) || [0, 0, 1, 1];
+    const cityCenter = chartPoint(frame, (u0 + u1) / 2, (v0 + v1) / 2);
+    const camera = centeredView(...cityCenter, 1);
+    const [left, top] = projectSphere(...chartPoint(frame, u0, v0), camera);
+    const [right, bottom] = projectSphere(...chartPoint(frame, u1, v1), camera);
     const span = Math.max(right - left, top - bottom);
-    return { point, scale: Math.max(2.7, Math.min(44, 1.45 / span)) };
+    return { point: cityCenter, scale: Math.max(2.7, Math.min(44, 1.32 / span)) };
   }
   if ((!zone || zone.id === region.id) && region.initialScale) return { point, scale: region.initialScale };
   if (!zone && region.world && region.world !== 'azeroth') return { point, scale: 1.255 };
