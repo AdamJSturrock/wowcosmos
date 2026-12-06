@@ -3602,6 +3602,43 @@ export async function convertBossM2ToGlb(opts) {
 
   const glbBuffer = glb.build([rootNodeIdx], assetExtras, rootExtras);
 
+  // Exclude upward-modeled free-hanging physics hair/chains (e.g. Lor'themar's +60° bind ponytail)
+  // from inflating reported height before gravity drapes them down at runtime.
+  let reportedHeight = height;
+  let reportedRadius = radius;
+  if (m2Physics?.bones?.length && hasBones && jointsList.length === (posList.length / 3) * 4) {
+    const upwardPhysBones = new Set();
+    for (const pb of m2Physics.bones) {
+      if (
+        (pb.restDir?.[1] > 0.35 && pb.stiffness < 0.08 && pb.gravityScale > 0 && pb.maxAngleDeg >= 50)
+        || upwardPhysBones.has(pb.parentBoneIndex)
+      ) {
+        upwardPhysBones.add(pb.boneIndex);
+      }
+    }
+    if (upwardPhysBones.size > 0) {
+      let bodyMaxY = 0;
+      const vCount = posList.length / 3;
+      for (let vi = 0; vi < vCount; vi++) {
+        const jOff = vi * 4;
+        let physW = 0;
+        for (let k = 0; k < 4; k++) {
+          if (upwardPhysBones.has(jointsList[jOff + k])) {
+            physW += weightsList[jOff + k];
+          }
+        }
+        if (physW < 0.5) {
+          const vy = posList[vi * 3 + 1];
+          if (vy > bodyMaxY) bodyMaxY = vy;
+        }
+      }
+      if (bodyMaxY > 0.25 && bodyMaxY < height) {
+        reportedHeight = bodyMaxY;
+        reportedRadius = Math.max(0.1, Math.hypot(widthX / 2, reportedHeight / 2, depthZ / 2));
+      }
+    }
+  }
+
   return {
     glbBuffer,
     stats: {
@@ -3624,8 +3661,8 @@ export async function convertBossM2ToGlb(opts) {
       animationDetails: animationMeta,
       splashClip,
       splashTime,
-      height: Number(height.toFixed(3)),
-      radius: Number(radius.toFixed(3)),
+      height: Number(reportedHeight.toFixed(3)),
+      radius: Number(reportedRadius.toFixed(3)),
       yOffset: 0,
     },
   };

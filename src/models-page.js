@@ -1,9 +1,12 @@
+import { brandIcon } from './brand-icons.js';
 import {
   CAMERA_PRESETS,
   createBoss3DStage,
   createChamberBackdropLayer,
   defaultLightingForExpansion,
   loadBoss3DManifest,
+  loadCatalogShard,
+  loadCatalogShardsIndex,
   loadChamberBackdrops,
   loadShowcase3DManifest,
   resolveBoss3DModel,
@@ -13,6 +16,7 @@ import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 import { audioTourById } from './audio-tours-data.js';
 import { tourPath } from './library-paths.js';
+import { canonicalSlugForModelParam, resolveModelPathSlug } from './model-slugs.js';
 import { applyPreviewFrameSize, buildEmbedUrl, buildIframeSnippet } from './models-embed-docs.js';
 import {
   PLINTH_GROUPS,
@@ -26,6 +30,7 @@ import {
 import {
   applySplashPresentationToElement,
   createSplashIdleController,
+  fitSplashBannerToLane,
   formatHeightLabel,
   preloadSplashBrandLogo,
   renderSplashBackdropToCanvas,
@@ -261,7 +266,8 @@ const CHARACTER_ERA_FAMILIES = [
     label: 'Uther the Lightbringer',
     eras: [
       { label: 'Paladin', slugs: ['uther-paladin', 'uther'] },
-      { label: 'Kyrian', slugs: ['uther-kyrian', 'uther-forsworn'] },
+      { label: 'Ascended Kyrian', slugs: ['uther-kyrian'] },
+      { label: 'Forsworn', slugs: ['uther-forsworn'] },
     ],
   },
   {
@@ -269,7 +275,8 @@ const CHARACTER_ERA_FAMILIES = [
     label: 'Nozdormu',
     eras: [
       { label: 'Visage', slugs: ['nozdormu', 'nozdormu-visage'] },
-      { label: 'Dragon', slugs: ['nozdormu-dragon', 'murozond'] },
+      { label: 'Aspect Dragon', slugs: ['nozdormu-dragon'] },
+      { label: 'Murozond', slugs: ['murozond', 'boss-289'] },
     ],
   },
   {
@@ -277,7 +284,25 @@ const CHARACTER_ERA_FAMILIES = [
     label: 'Ysera',
     eras: [
       { label: 'Visage', slugs: ['ysera', 'ysera-visage'] },
-      { label: 'Dragon', slugs: ['ysera-dragon', 'ysera-ardenweald'] },
+      { label: 'Aspect Dragon', slugs: ['ysera-dragon'] },
+      { label: 'Nightmare', slugs: ['ysera-nightmare'] },
+      { label: 'Ardenweald', slugs: ['ysera-ardenweald'] },
+    ],
+  },
+  {
+    id: 'kalecgos',
+    label: 'Kalecgos',
+    eras: [
+      { label: 'Visage', slugs: ['kalecgos'] },
+      { label: 'Aspect Dragon', slugs: ['kalecgos-dragon'] },
+    ],
+  },
+  {
+    id: 'arbiter',
+    label: 'The Arbiter',
+    eras: [
+      { label: 'Original Arbiter', slugs: ['the-arbiter'] },
+      { label: 'Pelagos', slugs: ['pelagos-arbiter'] },
     ],
   },
 ];
@@ -341,6 +366,35 @@ function formatHeightMeters(val) {
   return h >= 100 ? `${Math.round(h)}m` : `${h.toFixed(1)}m`;
 }
 
+function formatDossierHeight(val) {
+  const h = Number(val);
+  if (!Number.isFinite(h) || h <= 0) return '';
+  const mStr = h >= 100 ? `${Math.round(h)}m` : `${h.toFixed(1)}m`;
+  const ftVal = h * 3.28084;
+  const ftStr = ftVal < 1 ? `${ftVal.toFixed(1)} ft` : `${Math.round(ftVal)} ft`;
+  return `${mStr} (${ftStr})`;
+}
+
+function defaultWikiSlug(name) {
+  return String(name || '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .trim()
+    .replace(/\s+/g, '_');
+}
+
+let modelDossiersPromise = null;
+function loadModelDossiers() {
+  if (!modelDossiersPromise) {
+    modelDossiersPromise = fetch('/models-dossier.json')
+      .then((res) => {
+        if (res.ok) return res.json();
+        return fetch('/src/models-dossier.json').then(r => (r.ok ? r.json() : {}));
+      })
+      .catch(() => ({}));
+  }
+  return modelDossiersPromise;
+}
+
 async function initModelsStudio(root) {
   const stageEl = root.querySelector('[data-models-stage]');
   const canvasHost = root.querySelector('[data-models-canvas]');
@@ -359,16 +413,46 @@ async function initModelsStudio(root) {
   const expansionSelect = root.querySelector('[data-expansion-filter]');
 
   const titleEl = root.querySelector('[data-model-title]');
+  const titleMirrorEl = root.querySelector('[data-model-title-mirror]');
   const subtitleEl = root.querySelector('[data-model-subtitle]');
   const badgeEl = root.querySelector('[data-model-badge]');
   const expEl = root.querySelector('[data-model-exp]');
   const erasEl = root.querySelector('[data-model-eras]');
   const variantsEl = root.querySelector('[data-model-variants]');
   const atlasLinkEl = root.querySelector('[data-model-atlas-link]');
+  const loreJumpLink = root.querySelector('[data-model-lore-jump]');
   const tourLinkEl = root.querySelector('[data-model-tour-link]');
   const copyBtn = root.querySelector('[data-model-copy]');
   const embedBtn = root.querySelector('[data-model-embed]');
   const randomBtns = [...root.querySelectorAll('[data-model-random]')];
+
+  // Below-the-fold Lore & Model Dossier section (sibling after </main>)
+  const dossierEl = document.querySelector('[data-model-dossier]');
+  const dossierEyebrowEl = dossierEl?.querySelector('[data-dossier-eyebrow]');
+  const dossierTitleEl = dossierEl?.querySelector('[data-dossier-title]');
+  const dossierEpithetEl = dossierEl?.querySelector('[data-dossier-epithet]');
+  const dossierTaglineEl = dossierEl?.querySelector('[data-dossier-tagline]');
+  const dossierLoreEl = dossierEl?.querySelector('[data-dossier-lore]');
+  const dossierLinksEl = dossierEl?.querySelector('[data-dossier-links]');
+  const dossierFactsEl = dossierEl?.querySelector('[data-dossier-facts]');
+  const dossierRelatedEl = dossierEl?.querySelector('[data-dossier-related]');
+
+  // Mobile HUD & bottom-sheet controls
+  const hudTitlebar = root.querySelector('.models-hud-titlebar');
+  const mobileInfoToggle = root.querySelector('[data-mobile-info-toggle]');
+  const mobileInfoClose = root.querySelector('[data-mobile-info-close]');
+  const controlsBackdropEl = root.querySelector('[data-controls-backdrop]');
+  const mobilePlayBtn = root.querySelector('[data-mobile-play]');
+  const mobileControlsToggle = root.querySelector('[data-mobile-controls-toggle]');
+  const mobileControlsClose = root.querySelector('[data-mobile-controls-close]');
+  const mobileSpinBtn = root.querySelector('[data-mobile-spin]');
+  const mobileProxyCompareBtn = root.querySelector('[data-mobile-proxy="compare"]');
+  const mobileProxyResetBtn = root.querySelector('[data-mobile-proxy="reset"]');
+  const mobileProxySnapshotBtn = root.querySelector('[data-mobile-proxy="snapshot"]');
+  const mobileProxyRecordBtn = root.querySelector('[data-mobile-proxy="record"]');
+  const mobileProxyRecordLabel = mobileProxyRecordBtn?.querySelector('[data-mobile-record-label]');
+  const mobileProxyFullscreenBtn = root.querySelector('[data-mobile-proxy="fullscreen"]');
+  const mobileProxyFullscreenLabel = mobileProxyFullscreenBtn?.querySelector('[data-mobile-fullscreen-label]');
 
   // Compare mode UI
   const compareToggleBtn = root.querySelector('[data-compare-toggle]');
@@ -379,7 +463,12 @@ async function initModelsStudio(root) {
   const compareQuickBtns = [...root.querySelectorAll('[data-compare-quick]')];
   const compareRulerEl = root.querySelector('[data-compare-ruler]');
   const compareLabelEl = root.querySelector('[data-compare-label]');
+  const compareBadgeEl = root.querySelector('[data-compare-badge]');
   const compareBarsEl = root.querySelector('[data-compare-bars]');
+  const compareToolbarEl = root.querySelector('[data-compare-toolbar]');
+  const compareScaleBtns = [...root.querySelectorAll('[data-compare-scale]')];
+  const compareHsrcBtns = [...root.querySelectorAll('[data-compare-hsrc]')];
+  const compareRulerToggleBtn = root.querySelector('[data-compare-ruler-toggle]');
   const compareSwapBtn = root.querySelector('[data-compare-swap]');
   const compareExitBtn = root.querySelector('[data-compare-exit]');
 
@@ -458,6 +547,7 @@ async function initModelsStudio(root) {
   const splashNameEl = root.querySelector('[data-splash-name]');
   const splashTaglineEl = root.querySelector('[data-splash-tagline]');
   const splashSubEl = root.querySelector('[data-splash-sub]');
+  const splashBannerEl = root.querySelector('.models-splash-banner');
   const splashLockupEl = root.querySelector('.models-splash-lockup');
   const splashBgCanvasEl = root.querySelector('[data-splash-bg-canvas]');
   const splashPrevBtn = root.querySelector('[data-splash-prev]');
@@ -488,6 +578,7 @@ async function initModelsStudio(root) {
   const locale = d.locale || 'en';
   const atlasHref = d.atlasHref || '/atlas/';
   const modelsBasePath = d.modelsPath || '/models/';
+  const normModelsBase = modelsBasePath.endsWith('/') ? modelsBasePath : `${modelsBasePath}/`;
   const embedBasePath = d.embedPath || '/models/embed/';
   const prodEmbedBase = `${(d.productionOrigin || 'https://wowcosmos.com').replace(/\/$/, '')}/models/embed/`;
   const mobileQuery = matchMedia('(max-width: 960px)');
@@ -498,6 +589,7 @@ async function initModelsStudio(root) {
   wirePopoverFallback(chamberTriggerBtn, chamberPopover);
   wirePopoverFallback(plinthTriggerBtn, plinthPopover);
   wirePopoverFallback(compareToggleBtn, comparePopover);
+  wirePopoverFallback(mobileProxyCompareBtn, comparePopover);
   chamberPopoverClose?.addEventListener('click', () => hidePopoverSafe(chamberPopover));
   plinthPopoverClose?.addEventListener('click', () => hidePopoverSafe(plinthPopover));
   comparePopoverClose?.addEventListener('click', () => hidePopoverSafe(comparePopover));
@@ -545,19 +637,77 @@ async function initModelsStudio(root) {
   function categoryLabel(cat) {
     if (cat === 'hero') return d.labelHero || 'Hero';
     if (cat === 'weapon') return d.labelWeapon || 'Weapon';
+    if (cat === 'artifact') return d.labelArtifact || 'Legion Artifact';
     if (cat === 'mount') return d.labelMount || 'Mount';
+    if (cat === 'pet') return d.labelPet || 'Battle Pet';
     if (cat === 'world-boss') return d.labelWorldBoss || 'World Boss';
+    if (cat === 'rare') return d.labelRare || 'Rare Mob';
     if (cat === 'starship') return d.labelStarship || 'Starship';
     if (cat === 'monument') return d.labelMonument || 'Monument';
     if (cat === 'raid') return d.labelRaid || 'Raid Boss';
     return d.labelDungeon || 'Dungeon Boss';
   }
 
-  function setDrawerOpen(open) {
+  function isMobileControlsOpen() {
+    return mobileQuery.matches && stageEl?.dataset.mobileControls === 'open';
+  }
+
+  function isMobileInfoOpen() {
+    return mobileQuery.matches && stageEl?.dataset.mobileInfo === 'open';
+  }
+
+  function syncMobileBackdrop() {
+    if (!controlsBackdropEl) return;
+    const open = mobileQuery.matches && (isMobileControlsOpen() || isMobileInfoOpen());
+    controlsBackdropEl.hidden = !open;
+  }
+
+  function setMobileControlsOpen(open, { restoreFocus = false } = {}) {
+    if (!stageEl) return;
+    const shouldOpen = Boolean(open) && mobileQuery.matches;
+    if (shouldOpen) {
+      if (isMobileInfoOpen()) setMobileInfoOpen(false);
+      if (isCatalogOpen()) setDrawerOpen(false);
+    }
+    stageEl.dataset.mobileControls = shouldOpen ? 'open' : 'closed';
+    mobileControlsToggle?.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    syncMobileBackdrop();
+    if (shouldOpen) {
+      mobileControlsClose?.focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      mobileControlsToggle?.focus();
+    }
+  }
+
+  function setMobileInfoOpen(open, { restoreFocus = false } = {}) {
+    if (!stageEl) return;
+    const shouldOpen = Boolean(open) && mobileQuery.matches;
+    if (shouldOpen) {
+      if (isMobileControlsOpen()) setMobileControlsOpen(false);
+      if (isCatalogOpen()) setDrawerOpen(false);
+    }
+    stageEl.dataset.mobileInfo = shouldOpen ? 'open' : 'closed';
+    mobileInfoToggle?.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    syncMobileBackdrop();
+    if (shouldOpen) {
+      mobileInfoClose?.focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      mobileInfoToggle?.focus();
+    }
+  }
+
+  function setDrawerOpen(open, { restoreFocus = false } = {}) {
     if (mobileQuery.matches) {
+      if (open) {
+        if (isMobileControlsOpen()) setMobileControlsOpen(false);
+        if (isMobileInfoOpen()) setMobileInfoOpen(false);
+      }
       root.dataset.mobileDrawer = open ? 'open' : 'closed';
       if (backdropEl) backdropEl.hidden = !open;
       catalogToggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open && restoreFocus) {
+        catalogToggleBtn?.focus();
+      }
     } else {
       root.dataset.catalogCollapsed = open ? 'false' : 'true';
       catalogToggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -570,21 +720,80 @@ async function initModelsStudio(root) {
     return root.dataset.catalogCollapsed !== 'true';
   }
 
-  if (mobileQuery.matches) {
-    root.dataset.mobileDrawer = 'closed';
-    catalogToggleBtn?.setAttribute('aria-expanded', 'false');
+  function syncViewportMode() {
+    if (mobileQuery.matches) {
+      root.dataset.mobileDrawer = 'closed';
+      if (backdropEl) backdropEl.hidden = true;
+      if (stageEl) {
+        stageEl.dataset.mobileControls = 'closed';
+        stageEl.dataset.mobileInfo = 'closed';
+      }
+      catalogToggleBtn?.setAttribute('aria-expanded', 'false');
+      mobileControlsToggle?.setAttribute('aria-expanded', 'false');
+      mobileInfoToggle?.setAttribute('aria-expanded', 'false');
+      syncMobileBackdrop();
+    } else {
+      root.dataset.mobileDrawer = 'closed';
+      if (backdropEl) backdropEl.hidden = true;
+      if (stageEl) {
+        stageEl.dataset.mobileControls = 'closed';
+        stageEl.dataset.mobileInfo = 'closed';
+      }
+      catalogToggleBtn?.setAttribute('aria-expanded', root.dataset.catalogCollapsed !== 'true' ? 'true' : 'false');
+      mobileControlsToggle?.setAttribute('aria-expanded', 'false');
+      mobileInfoToggle?.setAttribute('aria-expanded', 'false');
+      syncMobileBackdrop();
+    }
+    requestAnimationFrame(() => state.stage?.resize());
   }
 
+  if (mobileQuery.matches) {
+    root.dataset.mobileDrawer = 'closed';
+    if (stageEl) {
+      stageEl.dataset.mobileControls = 'closed';
+      stageEl.dataset.mobileInfo = 'closed';
+    }
+    catalogToggleBtn?.setAttribute('aria-expanded', 'false');
+    mobileControlsToggle?.setAttribute('aria-expanded', 'false');
+    mobileInfoToggle?.setAttribute('aria-expanded', 'false');
+    syncMobileBackdrop();
+  }
+
+  mobileQuery.addEventListener('change', syncViewportMode);
+
   catalogToggleBtn?.addEventListener('click', () => setDrawerOpen(!isCatalogOpen()));
-  catalogCloseBtn?.addEventListener('click', () => setDrawerOpen(false));
-  backdropEl?.addEventListener('click', () => setDrawerOpen(false));
+  catalogCloseBtn?.addEventListener('click', () => setDrawerOpen(false, { restoreFocus: mobileQuery.matches }));
+  backdropEl?.addEventListener('click', () => setDrawerOpen(false, { restoreFocus: true }));
+
+  mobileInfoToggle?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setMobileInfoOpen(!isMobileInfoOpen(), { restoreFocus: isMobileInfoOpen() });
+  });
+  hudTitlebar?.addEventListener('click', (event) => {
+    if (!mobileQuery.matches) return;
+    if (event.target?.closest?.('[data-mobile-info-toggle]')) return;
+    setMobileInfoOpen(!isMobileInfoOpen());
+  });
+  mobileInfoClose?.addEventListener('click', () => setMobileInfoOpen(false, { restoreFocus: true }));
+
+  mobileControlsToggle?.addEventListener('click', () => setMobileControlsOpen(!isMobileControlsOpen()));
+  mobileControlsClose?.addEventListener('click', () => setMobileControlsOpen(false, { restoreFocus: true }));
+  controlsBackdropEl?.addEventListener('click', () => {
+    if (isMobileControlsOpen()) setMobileControlsOpen(false, { restoreFocus: true });
+    if (isMobileInfoOpen()) setMobileInfoOpen(false, { restoreFocus: true });
+  });
+  canvasHost?.addEventListener('pointerdown', () => {
+    if (isMobileControlsOpen()) setMobileControlsOpen(false);
+    if (isMobileInfoOpen()) setMobileInfoOpen(false);
+  });
 
   // Start downloading Three.js engine in parallel with manifests and chamber backdrops
   const stageWarmup = ensureStage().catch(() => null);
-  const [showcaseManifest, bossManifest, chamberApi] = await Promise.all([
+  const [showcaseManifest, bossManifest, chamberApi, shardsIndex] = await Promise.all([
     loadShowcase3DManifest(),
     loadBoss3DManifest(),
     loadChamberBackdrops(),
+    loadCatalogShardsIndex(),
   ]);
   state.chamberApi = chamberApi;
   void stageWarmup;
@@ -669,17 +878,122 @@ async function initModelsStudio(root) {
 
   state.catalog = items;
 
-  // Update live category counts (reflects any R2 additions for weapons, mounts, world-bosses)
-  const catCounts = new Map([['all', items.length]]);
-  for (const item of items) {
-    catCounts.set(item.category, (catCounts.get(item.category) || 0) + 1);
-  }
-  for (const badge of root.querySelectorAll('[data-cat-count]')) {
-    const key = badge.dataset.catCount;
-    if (key && catCounts.has(key)) {
-      badge.textContent = String(catCounts.get(key));
+  // ── On-Demand R2 Catalog Shards (World Bosses, Legion Artifacts, Mounts, Pets, Rares) ──
+  const loadedShardIds = new Set();
+  const loadingShardPromises = new Map();
+  const showcaseCatNameKeys = new Set(
+    items
+      .filter(it => it.kind === 'showcase')
+      .map(it => `${it.category}|${String(it.name || '').trim().toLowerCase()}`),
+  );
+
+  function syncCategoryBadges() {
+    const catCounts = new Map([['all', state.catalog.length]]);
+    for (const item of state.catalog) {
+      catCounts.set(item.category, (catCounts.get(item.category) || 0) + 1);
+    }
+    // Include unloaded R2 shard counts so category pills show true totals immediately
+    for (const shard of Object.values(shardsIndex?.shards || {})) {
+      if (loadedShardIds.has(shard.id)) continue;
+      const n = Number(shard.count) || 0;
+      if (n <= 0) continue;
+      catCounts.set(shard.category, (catCounts.get(shard.category) || 0) + n);
+      catCounts.set('all', (catCounts.get('all') || 0) + n);
+    }
+    for (const badge of root.querySelectorAll('[data-cat-count]')) {
+      const key = badge.dataset.catCount;
+      if (key && catCounts.has(key)) {
+        badge.textContent = String(catCounts.get(key));
+      }
     }
   }
+
+  function mergeShardData(shardId, shardData) {
+    if (loadedShardIds.has(shardId)) return 0;
+    loadedShardIds.add(shardId);
+    const entries = shardData?.entries || {};
+    let added = 0;
+    for (const [slug, entry] of Object.entries(entries)) {
+      const lowerSlug = slug.toLowerCase();
+      if (itemByParam.has(lowerSlug)) continue;
+      const cat = entry.category || 'hero';
+      const normKey = `${cat}|${String(entry.name || '').trim().toLowerCase()}`;
+      if (showcaseCatNameKeys.has(normKey)) continue;
+      const expId = entry.expansion || 'classic';
+      const exp = expansionById.get(expId);
+      const shardItem = {
+        key: `showcase:${slug}`,
+        param: slug,
+        kind: 'showcase',
+        slug,
+        shardId,
+        name: entry.name || slug,
+        category: cat,
+        expansion: expId,
+        expansionName: exp?.name || '',
+        instanceId: entry.instanceId || '',
+        instanceName: entry.zone || entry.subtitle || '',
+        height: Number(entry.height) || 0,
+        atlasRoute: entry.atlasRoute || '',
+        lighting: entry.lighting || defaultLightingForExpansion(expId, 'raid'),
+        animations: entry.animations || [],
+        emitterCount: entry.m2Emitters || 0,
+        modelCount: Array.isArray(entry.models) ? entry.models.length : 1,
+        featuredRank: 1500,
+        searchText: `${entry.name || ''} ${slug} ${cat} ${exp?.name || ''} ${entry.zone || ''} ${entry.subtitle || ''}`.toLowerCase(),
+      };
+      state.catalog.push(shardItem);
+      itemByParam.set(lowerSlug, shardItem);
+      added++;
+    }
+    if (added > 0) {
+      state.catalog.sort((a, b) => {
+        if (a.featuredRank !== b.featuredRank) return a.featuredRank - b.featuredRank;
+        if (a.kind !== b.kind) return a.kind === 'showcase' ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+    }
+    syncCategoryBadges();
+    return added;
+  }
+
+  async function ensureCatalogShardLoaded(shardId) {
+    if (!shardId || loadedShardIds.has(shardId) || !shardsIndex?.shards?.[shardId]) return false;
+    if (!loadingShardPromises.has(shardId)) {
+      loadingShardPromises.set(
+        shardId,
+        loadCatalogShard(shardId)
+          .then((data) => {
+            mergeShardData(shardId, data);
+            return true;
+          })
+          .catch(() => false),
+      );
+    }
+    return loadingShardPromises.get(shardId);
+  }
+
+  async function ensureShardsForCategory(category) {
+    const needed = (shardsIndex?.shardIdsForCategory?.(category) || [])
+      .filter(id => !loadedShardIds.has(id));
+    if (!needed.length) return false;
+    await Promise.all(needed.map(id => ensureCatalogShardLoaded(id)));
+    return true;
+  }
+
+  let allShardsTriggered = false;
+  function hydrateAllShardsInBackground(onEachBatch) {
+    if (allShardsTriggered) return;
+    allShardsTriggered = true;
+    const ids = Object.keys(shardsIndex?.shards || {}).filter(id => !loadedShardIds.has(id));
+    for (const id of ids) {
+      ensureCatalogShardLoaded(id).then((changed) => {
+        if (changed && typeof onEachBatch === 'function') onEachBatch();
+      });
+    }
+  }
+
+  syncCategoryBadges();
 
   // ── Grouped Chamber Backdrop Picker ──────────────────────────────────────
   function buildChamberPicker() {
@@ -1085,7 +1399,7 @@ async function initModelsStudio(root) {
     erasEl.replaceChildren(frag);
   }
 
-  // ── "Hear Their Story 🎧" Audio Tour Deep Link ───────────────────────────
+  // ── "Hear Their Story" Audio Tour Deep Link ──────────────────────────────
   function resolveAudioTourForItem(item) {
     if (!item) return null;
     const param = String(item.param || '').toLowerCase();
@@ -1115,6 +1429,11 @@ async function initModelsStudio(root) {
   }
 
   // ── Catalog Filtering & Rendering ────────────────────────────────────────
+  function pendingShardsForCurrentCategory() {
+    const needed = shardsIndex?.shardIdsForCategory?.(state.category) || [];
+    return needed.filter(id => !loadedShardIds.has(id));
+  }
+
   function applyFilters() {
     const q = state.query.trim().toLowerCase();
     state.filtered = state.catalog.filter(item => {
@@ -1124,7 +1443,15 @@ async function initModelsStudio(root) {
       return true;
     });
     state.renderedLimit = PAGE_SIZE;
-    if (countEl) countEl.textContent = String(state.filtered.length);
+    if (countEl) {
+      let displayCount = state.filtered.length;
+      if (!q && state.expansion === 'all') {
+        for (const id of pendingShardsForCurrentCategory()) {
+          displayCount += Number(shardsIndex?.shards?.[id]?.count) || 0;
+        }
+      }
+      countEl.textContent = String(displayCount);
+    }
     renderList();
   }
 
@@ -1133,7 +1460,10 @@ async function initModelsStudio(root) {
     if (!state.filtered.length) {
       const empty = document.createElement('p');
       empty.className = 'models-list-empty';
-      empty.textContent = d.labelNoResults || 'No matching 3D models found.';
+      const pending = pendingShardsForCurrentCategory();
+      empty.textContent = pending.length
+        ? `Loading ${categoryLabel(state.category)} catalog…`
+        : (d.labelNoResults || 'No matching 3D models found.');
       listEl.replaceChildren(empty);
       return;
     }
@@ -1225,17 +1555,39 @@ async function initModelsStudio(root) {
       playBtn.innerHTML = state.paused ? PLAY_ICON : PAUSE_ICON;
       playBtn.setAttribute('aria-label', state.paused ? (d.labelPlay || 'Play animation') : (d.labelPause || 'Pause animation'));
     }
+    if (mobilePlayBtn) {
+      mobilePlayBtn.hidden = !hasClips;
+      if (mobilePlayBtn.dataset.pausedState !== pausedKey) {
+        mobilePlayBtn.dataset.pausedState = pausedKey;
+        mobilePlayBtn.innerHTML = state.paused ? PLAY_ICON : PAUSE_ICON;
+        mobilePlayBtn.setAttribute('aria-label', state.paused ? (d.labelPlay || 'Play animation') : (d.labelPause || 'Pause animation'));
+      }
+    }
 
     const wasSplashing = state.splashing;
     state.splashing = Boolean(stageState.splashing);
     if (stageEl) {
-      if (state.splashing) stageEl.dataset.splashing = 'true';
-      else delete stageEl.dataset.splashing;
+      if (state.splashing) {
+        stageEl.dataset.splashing = 'true';
+        if (isMobileControlsOpen()) setMobileControlsOpen(false);
+        if (isMobileInfoOpen()) setMobileInfoOpen(false);
+      } else {
+        delete stageEl.dataset.splashing;
+      }
     }
     splashToggleBtn?.setAttribute('aria-pressed', state.splashing ? 'true' : 'false');
     if (wasSplashing !== state.splashing) {
       splashIdle?.setSplashActive(state.splashing, {
         immediateHideMs: state.splashSticky ? 1450 : 140,
+      });
+    }
+    if (state.splashing && state.activeSplashPresentation && splashBannerEl) {
+      const bounds = stageState.splashBounds || state.stage?.getSplashBoundsReport?.({ settled: true }) || null;
+      fitSplashBannerToLane(stageEl, splashBannerEl, {
+        nameEl: splashNameEl,
+        taglineEl: splashTaglineEl,
+        pres: state.activeSplashPresentation,
+        bounds,
       });
     }
 
@@ -1267,6 +1619,7 @@ async function initModelsStudio(root) {
 
     state.turntable = Boolean(stageState.turntable);
     turntableBtn?.setAttribute('aria-pressed', state.turntable ? 'true' : 'false');
+    mobileSpinBtn?.setAttribute('aria-pressed', state.turntable ? 'true' : 'false');
 
     state.particles = Boolean(stageState.particlesEnabled);
     particlesBtn?.setAttribute('aria-pressed', state.particles ? 'true' : 'false');
@@ -1320,8 +1673,16 @@ async function initModelsStudio(root) {
   function updateUrl(item, variantIndex) {
     try {
       const url = new URL(location.href);
-      url.searchParams.set('model', item.param);
-      url.searchParams.delete('boss');
+      const canonSlug = canonicalSlugForModelParam(item.param);
+      let targetPath = normModelsBase;
+      if (canonSlug) {
+        targetPath = `${normModelsBase}${canonSlug}/`;
+        url.searchParams.delete('model');
+        url.searchParams.delete('boss');
+      } else {
+        url.searchParams.set('model', item.param);
+        url.searchParams.delete('boss');
+      }
       if (variantIndex > 0) url.searchParams.set('variant', String(variantIndex));
       else url.searchParams.delete('variant');
       if (state.backdropMode && state.backdropMode !== 'obsidian') url.searchParams.set('bg', state.backdropMode);
@@ -1343,9 +1704,333 @@ async function initModelsStudio(root) {
       } else {
         url.searchParams.delete('camera');
       }
-      history.replaceState(null, '', `${modelsBasePath}${url.search}`);
+      if (state.compareItem?.param) {
+        url.searchParams.set('compare', state.compareItem.param);
+        if (state.compareScaleMode && state.compareScaleMode !== 'auto') {
+          url.searchParams.set('cscale', state.compareScaleMode);
+        } else {
+          url.searchParams.delete('cscale');
+        }
+        if (state.compareHeightSource && state.compareHeightSource !== 'encounter') {
+          url.searchParams.set('chsrc', state.compareHeightSource);
+        } else {
+          url.searchParams.delete('chsrc');
+        }
+      } else {
+        url.searchParams.delete('compare');
+        url.searchParams.delete('cscale');
+        url.searchParams.delete('chsrc');
+      }
+      history.replaceState(null, '', `${targetPath}${url.search}`);
+      document.title = `${item.name} · Interactive 3D Model & Lore · WoWCosmos`;
     } catch {}
   }
+
+  function findCatalogItemBySlugOrParam(rawValue) {
+    const clean = String(rawValue || '').trim().toLowerCase();
+    if (!clean) return null;
+    const direct = itemByParam.get(clean);
+    if (direct) return direct;
+
+    const resolvedSlug = resolveModelPathSlug(clean);
+    if (resolvedSlug) {
+      if (resolvedSlug.kind === 'boss' && resolvedSlug.bossId) {
+        return state.catalog.find(i => i.kind === 'boss' && String(i.bossId) === String(resolvedSlug.bossId))
+          || bossItemsById.get(String(resolvedSlug.bossId))
+          || null;
+      }
+      if (resolvedSlug.kind === 'showcase') {
+        return itemByParam.get(resolvedSlug.requestedSlug)
+          || itemByParam.get(resolvedSlug.slug)
+          || state.catalog.find(i => i.kind === 'showcase' && (i.slug === resolvedSlug.requestedSlug || i.slug === resolvedSlug.slug))
+          || null;
+      }
+    }
+
+    const aliasTarget = showcaseManifest.aliases?.[clean];
+    if (aliasTarget) {
+      const aliasedItem = itemByParam.get(aliasTarget)
+        || state.catalog.find(i => i.kind === 'showcase' && i.slug === aliasTarget);
+      if (aliasedItem) return aliasedItem;
+    }
+
+    const bossMatch = /^(?:boss-)?(\d+)$/.exec(clean);
+    if (bossMatch) {
+      return state.catalog.find(i => i.kind === 'boss' && String(i.bossId) === bossMatch[1])
+        || bossItemsById.get(bossMatch[1])
+        || null;
+    }
+    return null;
+  }
+
+  // ── Below-the-Fold Lore & Model Dossier Renderer ─────────────────────────
+  function renderModelDossier(item, dossier, resolved = null, loaded = null) {
+    if (!dossierEl || !item) return;
+
+    const catText = categoryLabel(item.category);
+    const eraText = dossier?.era || item.expansionName || '';
+    const eyebrowText = [catText, eraText].filter(Boolean).join(' · ');
+    const epithetText = dossier?.title || (item.instanceName ? `${catText} of ${item.instanceName}` : '');
+    const taglineText = dossier?.tagline || '';
+    const originText = dossier?.origin || item.instanceName || '';
+    const factionText = dossier?.faction || (item.kind === 'boss' ? item.instanceName : '') || '';
+    const loreText = dossier?.lore || `${item.name} is a ${catText.toLowerCase()} from World of Warcraft${eraText ? ` (${eraText})` : ''}${item.instanceName ? `, encountered in ${item.instanceName}` : ''}. Inspect this interactive 3D model from every angle, compare its true Warcraft scale, or preview its animations above.`;
+
+    if (dossierEyebrowEl) dossierEyebrowEl.textContent = eyebrowText;
+    if (dossierTitleEl) dossierTitleEl.textContent = item.name;
+    if (dossierEpithetEl) {
+      dossierEpithetEl.textContent = epithetText;
+      dossierEpithetEl.hidden = !epithetText;
+    }
+    if (dossierTaglineEl) {
+      dossierTaglineEl.textContent = taglineText ? `“${taglineText}”` : '';
+      dossierTaglineEl.hidden = !taglineText;
+    }
+    if (dossierLoreEl) {
+      dossierLoreEl.textContent = loreText;
+    }
+
+    if (dossierLinksEl) {
+      const linksFrag = document.createDocumentFragment();
+      const atlasRoute = dossier?.atlas || item.atlasRoute || '';
+      const atlasLink = document.createElement('a');
+      atlasLink.className = 'model-dossier-action model-dossier-action--primary';
+      atlasLink.href = atlasRoute ? `${atlasHref}${atlasRoute}` : atlasHref;
+      const atlasText = document.createElement('span');
+      atlasText.textContent = d.labelViewAtlas || 'View in Atlas';
+      const atlasArrow = document.createElement('span');
+      atlasArrow.setAttribute('aria-hidden', 'true');
+      atlasArrow.textContent = '→';
+      atlasLink.append(atlasText, atlasArrow);
+      linksFrag.appendChild(atlasLink);
+
+      const tourId = dossier?.tourId || resolveAudioTourForItem(item)?.id || '';
+      if (tourId) {
+        const tourA = document.createElement('a');
+        tourA.className = 'model-dossier-action model-dossier-action--tour';
+        tourA.href = tourPath(tourId, locale);
+        tourA.innerHTML = brandIcon('headphones', { size: 15 });
+        const tourSpan = document.createElement('span');
+        tourSpan.textContent = 'Hear Audio Tour';
+        tourA.appendChild(tourSpan);
+        linksFrag.appendChild(tourA);
+      }
+
+      const wikiSlug = dossier?.wiki || defaultWikiSlug(item.name);
+      if (wikiSlug) {
+        const wikiA = document.createElement('a');
+        wikiA.className = 'model-dossier-action';
+        wikiA.href = `https://warcraft.wiki.gg/wiki/${encodeURIComponent(wikiSlug)}`;
+        wikiA.target = '_blank';
+        wikiA.rel = 'noopener noreferrer';
+        const wikiSpan = document.createElement('span');
+        wikiSpan.textContent = 'Read on Warcraft Wiki';
+        const wikiExt = document.createElement('span');
+        wikiExt.setAttribute('aria-hidden', 'true');
+        wikiExt.textContent = '↗';
+        wikiA.append(wikiSpan, wikiExt);
+        linksFrag.appendChild(wikiA);
+      }
+
+      const embedAction = document.createElement('button');
+      embedAction.type = 'button';
+      embedAction.className = 'model-dossier-action model-dossier-action--embed';
+      embedAction.dataset.dossierEmbed = '';
+      const codeGlyph = document.createElement('span');
+      codeGlyph.className = 'models-code-glyph';
+      codeGlyph.setAttribute('aria-hidden', 'true');
+      codeGlyph.textContent = '</>';
+      const embedText = document.createElement('span');
+      embedText.textContent = 'Copy Embed Code';
+      embedAction.append(codeGlyph, embedText);
+      linksFrag.appendChild(embedAction);
+
+      dossierLinksEl.replaceChildren(linksFrag);
+    }
+
+    if (dossierFactsEl) {
+      const factsFrag = document.createDocumentFragment();
+      const addFact = (label, valueNodeOrText, ddClass = '') => {
+        const wrap = document.createElement('div');
+        wrap.className = 'model-dossier-fact';
+        const dt = document.createElement('dt');
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        if (ddClass) dd.className = ddClass;
+        if (typeof valueNodeOrText === 'string') {
+          dd.textContent = valueNodeOrText;
+        } else {
+          dd.appendChild(valueNodeOrText);
+        }
+        wrap.append(dt, dd);
+        factsFrag.appendChild(wrap);
+      };
+
+      addFact('Category', catText);
+      if (eraText) addFact('Expansion Era', eraText);
+      if (originText) addFact('Origin / Location', originText);
+      if (factionText) addFact('Faction / Raid', factionText);
+
+      const heightVal = Number(resolved?.height || dossier?.height || item.height) || 0;
+      const heightFormatted = formatDossierHeight(heightVal);
+      if (heightFormatted) {
+        const heightFrag = document.createDocumentFragment();
+        const heightSpan = document.createElement('span');
+        heightSpan.textContent = heightFormatted;
+        const isHumanTarget = item.param.toLowerCase() === 'anduin-high-king';
+        const cmpBtn = document.createElement('button');
+        cmpBtn.type = 'button';
+        cmpBtn.className = 'model-dossier-compare-btn';
+        cmpBtn.dataset.dossierCompare = isHumanTarget ? 'arthas-lich-king' : 'anduin-high-king';
+        cmpBtn.textContent = isHumanTarget ? 'Compare vs Lich King' : 'Compare vs Human';
+        heightFrag.append(heightSpan, cmpBtn);
+        addFact('True Warcraft Height', heightFrag, 'model-dossier-fact-height');
+      }
+
+      const liveClips = Array.isArray(loaded?.clips) && loaded.clips.length
+        ? loaded.clips.map(c => c.name).filter(Boolean)
+        : null;
+      const animList = liveClips
+        || (Array.isArray(dossier?.anims) && dossier.anims.length ? dossier.anims : null)
+        || (Array.isArray(item.animations) && item.animations.length ? item.animations : []);
+
+      const pillsFrag = document.createDocumentFragment();
+      if (animList.length) {
+        for (const animName of animList) {
+          const pill = document.createElement('span');
+          pill.className = 'model-dossier-pill';
+          pill.textContent = animName;
+          pillsFrag.appendChild(pill);
+        }
+      } else {
+        const staticPill = document.createElement('span');
+        staticPill.className = 'model-dossier-pill model-dossier-pill--muted';
+        staticPill.textContent = d.labelStatic || 'Static model';
+        pillsFrag.appendChild(staticPill);
+      }
+      addFact('Animations', pillsFrag, 'model-dossier-pills');
+
+      const emitterCount = loaded?.emitterCount != null
+        ? Number(loaded.emitterCount)
+        : Number(dossier?.emitters ?? item.emitterCount ?? 0);
+      const emitterLabel = emitterCount > 0
+        ? `${emitterCount} ${emitterCount === 1 ? 'emitter' : 'emitters'}`
+        : 'None';
+      addFact('Particle Emitters', emitterLabel);
+
+      dossierFactsEl.replaceChildren(factsFrag);
+    }
+
+    if (dossierRelatedEl) {
+      let relatedList = Array.isArray(dossier?.related) ? dossier.related : [];
+      if (!relatedList.length) {
+        const canonSelf = canonicalSlugForModelParam(item.param);
+        const fallbackPeers = [];
+        const seenSlugs = new Set(canonSelf ? [canonSelf] : []);
+        for (const cand of state.catalog) {
+          if (cand.key === item.key || cand.category !== item.category) continue;
+          const relSlug = canonicalSlugForModelParam(cand.param);
+          if (!relSlug || seenSlugs.has(relSlug)) continue;
+          seenSlugs.add(relSlug);
+          fallbackPeers.push({ s: relSlug, n: cand.name, c: cand.category });
+          if (fallbackPeers.length >= 6) break;
+        }
+        relatedList = fallbackPeers;
+      }
+
+      if (!relatedList.length) {
+        dossierRelatedEl.hidden = true;
+      } else {
+        dossierRelatedEl.hidden = false;
+        let heading = dossierRelatedEl.querySelector('.model-dossier-related-heading');
+        if (!heading) {
+          heading = document.createElement('h3');
+          heading.className = 'model-dossier-related-heading';
+          heading.textContent = 'Related 3D Models';
+          dossierRelatedEl.prepend(heading);
+        }
+        let grid = dossierRelatedEl.querySelector('.model-dossier-related-grid');
+        if (!grid) {
+          grid = document.createElement('div');
+          grid.className = 'model-dossier-related-grid';
+          dossierRelatedEl.appendChild(grid);
+        }
+        const relFrag = document.createDocumentFragment();
+        for (const rel of relatedList) {
+          const card = document.createElement('a');
+          card.className = 'model-dossier-rel-card';
+          card.href = `${normModelsBase}${rel.s}/`;
+          card.dataset.dossierRelSlug = rel.s;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'model-dossier-rel-name';
+          nameSpan.textContent = rel.n;
+
+          const catSpan = document.createElement('span');
+          catSpan.className = 'model-dossier-rel-cat';
+          catSpan.textContent = categoryLabel(rel.c);
+
+          card.append(nameSpan, catSpan);
+          relFrag.appendChild(card);
+        }
+        grid.replaceChildren(relFrag);
+      }
+    }
+  }
+
+  function updateModelDossierForItem(item, seq, resolved = null, loaded = null) {
+    if (!dossierEl || !item) return;
+    const canonSlug = canonicalSlugForModelParam(item.param);
+    loadModelDossiers().then((dossiers) => {
+      if (seq !== state.loadSeq) return;
+      const entry = (canonSlug && dossiers && Object.hasOwn(dossiers, canonSlug))
+        ? dossiers[canonSlug]
+        : null;
+      renderModelDossier(item, entry, resolved, loaded);
+    });
+  }
+
+  loreJumpLink?.addEventListener('click', (event) => {
+    if (!dossierEl) return;
+    event.preventDefault();
+    if (isMobileInfoOpen()) setMobileInfoOpen(false);
+    dossierEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    const heading = dossierEl.querySelector('#dossier-heading');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
+  });
+
+  dossierEl?.addEventListener('click', (event) => {
+    const relCard = event.target?.closest?.('[data-dossier-rel-slug]');
+    if (relCard && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      const slug = relCard.dataset.dossierRelSlug;
+      const targetItem = findCatalogItemBySlugOrParam(slug);
+      if (targetItem) {
+        event.preventDefault();
+        selectItem(targetItem, 0);
+        root.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        return;
+      }
+    }
+
+    const cmpBtn = event.target?.closest?.('[data-dossier-compare]');
+    if (cmpBtn) {
+      const targetParam = cmpBtn.dataset.dossierCompare || 'anduin-high-king';
+      const targetItem = findCatalogItemBySlugOrParam(targetParam);
+      if (targetItem) {
+        root.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        startCompareWith(targetItem);
+        return;
+      }
+    }
+
+    const embBtn = event.target?.closest?.('[data-dossier-embed]');
+    if (embBtn) {
+      openEmbedModal();
+    }
+  });
 
   function renderVariantButtons(resolved, item) {
     if (!variantsEl) return;
@@ -1370,19 +2055,36 @@ async function initModelsStudio(root) {
   }
 
   // ── True-Scale Side-by-Side Comparison Mode ──────────────────────────────
-  function exitCompareMode() {
+  function exitCompareMode({ updateHistory = true } = {}) {
     state.compareItem = null;
     state.compareResolved = null;
     state.stage?.clearCompareModel?.();
     if (compareRulerEl) compareRulerEl.hidden = true;
     compareToggleBtn?.setAttribute('aria-pressed', 'false');
+    mobileProxyCompareBtn?.setAttribute('aria-pressed', 'false');
+    if (updateHistory && state.activeItem) {
+      updateUrl(state.activeItem, state.activeVariantIndex);
+    }
+  }
+
+  function syncCompareToolbarButtons(info) {
+    const effectiveMode = info?.effectiveScaleMode || (state.compareScaleMode === 'fitted' ? 'fitted' : 'true');
+    const hSrc = info?.heightSource || state.compareHeightSource || 'encounter';
+    const rulerOn = info?.rulerVisible ?? (state.compareRulerVisible !== false);
+    for (const btn of compareScaleBtns) {
+      btn.setAttribute('aria-pressed', btn.dataset.compareScale === effectiveMode ? 'true' : 'false');
+    }
+    for (const btn of compareHsrcBtns) {
+      btn.setAttribute('aria-pressed', btn.dataset.compareHsrc === hSrc ? 'true' : 'false');
+    }
+    compareRulerToggleBtn?.setAttribute('aria-pressed', rulerOn ? 'true' : 'false');
   }
 
   function updateCompareRuler(info) {
     if (!compareRulerEl || !state.activeItem || !state.compareItem) return;
     const h1 = info?.primaryHeight || state.activeResolved?.height || state.activeItem.height || 2.0;
     const h2 = info?.compareHeight || state.compareResolved?.height || state.compareItem.height || 2.0;
-    const ratio = Math.max(h1, h2) / Math.max(0.05, Math.min(h1, h2));
+    const ratio = info?.ratio || (Math.max(h1, h2) / Math.max(0.05, Math.min(h1, h2)));
     const tallerLabel = ratio < 1.06
       ? 'same height'
       : `${ratio.toFixed(1)}× taller`;
@@ -1390,22 +2092,37 @@ async function initModelsStudio(root) {
     if (compareLabelEl) {
       compareLabelEl.textContent = `${state.activeItem.name} (${formatHeightMeters(h1)}) vs ${state.compareItem.name} (${formatHeightMeters(h2)}) · ${tallerLabel}`;
     }
+    if (compareBadgeEl) {
+      if (info?.isCapped) {
+        compareBadgeEl.textContent = `Visual 1:${Math.round(info.visualRatio || 6)} (click True 1:1)`;
+        compareBadgeEl.hidden = false;
+      } else if (info?.heightSource === 'natural') {
+        compareBadgeEl.textContent = '1:1 Natural Mesh';
+        compareBadgeEl.hidden = false;
+      } else {
+        compareBadgeEl.textContent = '1:1 True Scale';
+        compareBadgeEl.hidden = false;
+      }
+    }
     if (compareBarsEl) {
       const maxH = Math.max(h1, h2, 0.1);
-      const pct1 = Math.max(8, Math.round((h1 / maxH) * 100));
-      const pct2 = Math.max(8, Math.round((h2 / maxH) * 100));
+      const pct1 = Math.max(4, Math.round((h1 / maxH) * 100));
+      const pct2 = Math.max(4, Math.round((h2 / maxH) * 100));
       compareBarsEl.innerHTML = `<span class="compare-bar-track"><span class="compare-bar compare-bar--a" style="inline-size:${pct1}%"></span></span><span class="compare-bar-track"><span class="compare-bar compare-bar--b" style="inline-size:${pct2}%"></span></span>`;
     }
+    syncCompareToolbarButtons(info);
     compareRulerEl.hidden = false;
     compareToggleBtn?.setAttribute('aria-pressed', 'true');
+    mobileProxyCompareBtn?.setAttribute('aria-pressed', 'true');
   }
 
-  async function startCompareWith(item) {
+  async function startCompareWith(item, { updateHistory = true } = {}) {
     if (!item || !state.stage) return;
     if (state.splashing) {
       state.splashSticky = false;
       state.stage.exitSplash?.({ animate: false, animateCamera: false });
     }
+    if (isMobileControlsOpen()) setMobileControlsOpen(false);
     hidePopoverSafe(comparePopover);
     if (loadingEl) {
       loadingEl.hidden = false;
@@ -1418,12 +2135,17 @@ async function initModelsStudio(root) {
       if (!resolved) throw new Error('Compare model unavailable');
       state.compareItem = item;
       state.compareResolved = resolved;
+      if (state.compareScaleMode) state.stage.setCompareScaleMode?.(state.compareScaleMode);
+      if (state.compareHeightSource) state.stage.setCompareHeightSource?.(state.compareHeightSource);
       const info = await state.stage.loadCompareModel(resolved);
       if (info) {
         updateCompareRuler(info);
+        if (updateHistory && state.activeItem) {
+          updateUrl(state.activeItem, state.activeVariantIndex);
+        }
       }
     } catch {
-      exitCompareMode();
+      exitCompareMode({ updateHistory });
     } finally {
       if (loadingEl) loadingEl.hidden = true;
     }
@@ -1461,8 +2183,14 @@ async function initModelsStudio(root) {
     compareResultsEl.replaceChildren(frag);
   }
 
-  compareSearchInput?.addEventListener('input', () => renderCompareSearchResults(compareSearchInput.value));
+  compareSearchInput?.addEventListener('input', () => {
+    if (compareSearchInput.value.trim().length >= 2) {
+      hydrateAllShardsInBackground(() => renderCompareSearchResults(compareSearchInput.value));
+    }
+    renderCompareSearchResults(compareSearchInput.value);
+  });
   compareToggleBtn?.addEventListener('click', () => renderCompareSearchResults(compareSearchInput?.value || ''));
+  mobileProxyCompareBtn?.addEventListener('click', () => renderCompareSearchResults(compareSearchInput?.value || ''));
 
   for (const btn of compareQuickBtns) {
     btn.addEventListener('click', () => {
@@ -1473,15 +2201,69 @@ async function initModelsStudio(root) {
     });
   }
 
-  compareExitBtn?.addEventListener('click', exitCompareMode);
+  compareExitBtn?.addEventListener('click', () => exitCompareMode());
   compareSwapBtn?.addEventListener('click', async () => {
     if (!state.activeItem || !state.compareItem) return;
     const prevPrimary = state.activeItem;
     const prevCompare = state.compareItem;
-    exitCompareMode();
-    await selectItem(prevCompare, 0);
-    await startCompareWith(prevPrimary);
+    exitCompareMode({ updateHistory: false });
+    await selectItem(prevCompare, 0, { updateHistory: false });
+    await startCompareWith(prevPrimary, { updateHistory: true });
   });
+
+  for (const btn of compareScaleBtns) {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.compareScale === 'fitted' ? 'fitted' : 'true';
+      state.compareScaleMode = mode;
+      const info = state.stage?.setCompareScaleMode?.(mode);
+      if (info) updateCompareRuler(info);
+      if (state.activeItem) updateUrl(state.activeItem, state.activeVariantIndex);
+    });
+  }
+
+  for (const btn of compareHsrcBtns) {
+    btn.addEventListener('click', () => {
+      const src = btn.dataset.compareHsrc === 'natural' ? 'natural' : 'encounter';
+      state.compareHeightSource = src;
+      const info = state.stage?.setCompareHeightSource?.(src);
+      if (info) updateCompareRuler(info);
+      if (state.activeItem) updateUrl(state.activeItem, state.activeVariantIndex);
+    });
+  }
+
+  compareRulerToggleBtn?.addEventListener('click', () => {
+    const next = !(state.compareRulerVisible !== false);
+    state.compareRulerVisible = next;
+    state.stage?.setCompareRulerVisible?.(next);
+    compareRulerToggleBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+  });
+
+  // Roving-tabindex keyboard fallback for compare toolbar only where native focusgroup is unsupported
+  if (compareToolbarEl && !('focusGroup' in HTMLElement.prototype)) {
+    const toolbarItems = [...compareToolbarEl.querySelectorAll('button')];
+    toolbarItems.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; });
+    compareToolbarEl.addEventListener('focusin', ({ target }) => {
+      if (toolbarItems.includes(target)) {
+        toolbarItems.forEach(b => { b.tabIndex = b === target ? 0 : -1; });
+      }
+    });
+    compareToolbarEl.addEventListener('keydown', (event) => {
+      const idx = toolbarItems.indexOf(document.activeElement);
+      if (idx < 0) return;
+      const rtl = getComputedStyle(compareToolbarEl).direction === 'rtl';
+      const step = event.key === 'ArrowRight'
+        ? (rtl ? -1 : 1)
+        : (event.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0);
+      let nextIdx = -1;
+      if (step !== 0) nextIdx = (idx + step + toolbarItems.length) % toolbarItems.length;
+      else if (event.key === 'Home') nextIdx = 0;
+      else if (event.key === 'End') nextIdx = toolbarItems.length - 1;
+      if (nextIdx >= 0) {
+        event.preventDefault();
+        toolbarItems[nextIdx].focus();
+      }
+    });
+  }
 
   function updateSplashBanner(item, resolved) {
     if (!item) return;
@@ -1516,6 +2298,25 @@ async function initModelsStudio(root) {
     if (splashSubEl) {
       splashSubEl.textContent = pres.stamp || '';
       splashSubEl.hidden = !pres.stamp;
+    }
+    if (splashBannerEl) {
+      const bounds = state.stage?.getSplashBoundsReport?.({ settled: true }) || null;
+      fitSplashBannerToLane(stageEl, splashBannerEl, {
+        nameEl: splashNameEl,
+        taglineEl: splashTaglineEl,
+        pres,
+        bounds,
+      });
+      document.fonts?.ready?.then(() => {
+        if (state.splashing && state.activeSplashPresentation === pres) {
+          fitSplashBannerToLane(stageEl, splashBannerEl, {
+            nameEl: splashNameEl,
+            taglineEl: splashTaglineEl,
+            pres,
+            bounds: state.stage?.getSplashBoundsReport?.({ settled: true }) || bounds,
+          });
+        }
+      });
     }
   }
 
@@ -1552,7 +2353,8 @@ async function initModelsStudio(root) {
     }
     // Render a fresh frame before compositing poster with bottom-left WoWCosmos logo
     state.stage?.captureDataURL?.('image/png');
-    const dataUrl = await renderSplashPosterDataURLAsync(canvas, pres, { width: 1920, height: 1080 });
+    const subjectBounds = state.stage?.getSplashBoundsReport?.({ settled: true }) || null;
+    const dataUrl = await renderSplashPosterDataURLAsync(canvas, pres, { width: 1920, height: 1080, subjectBounds });
     if (!dataUrl) return;
     const slug = state.activeItem?.param || 'wowcosmos-3d';
     const a = document.createElement('a');
@@ -1569,7 +2371,14 @@ async function initModelsStudio(root) {
     isHoveringControls: () => Boolean(
       stageEl?.querySelector('.models-stage-tools:hover, .models-splash-quickbar:hover, .models-dock:hover'),
     ),
-    isPopoverOpen: () => Boolean(root.querySelector('.models-popover:popover-open')),
+    isPopoverOpen: () => {
+      if (supportsNativePopover()) {
+        try {
+          return Boolean(root.querySelector('.models-popover:popover-open'));
+        } catch {}
+      }
+      return Boolean(root.querySelector('.models-popover.is-popover-open'));
+    },
     enableParallax: true,
   });
 
@@ -1588,6 +2397,7 @@ async function initModelsStudio(root) {
     syncListHighlight();
 
     if (titleEl) titleEl.textContent = item.name;
+    if (titleMirrorEl) titleMirrorEl.textContent = item.name;
     if (badgeEl) {
       badgeEl.textContent = categoryLabel(item.category);
       badgeEl.dataset.category = item.category;
@@ -1602,6 +2412,7 @@ async function initModelsStudio(root) {
     renderEraSwitcher(item);
     updateAudioTourLink(item);
     updateSplashBanner(item, null);
+    updateModelDossierForItem(item, seq);
 
     if (errorEl) errorEl.hidden = true;
     if (loadingEl) {
@@ -1651,6 +2462,7 @@ async function initModelsStudio(root) {
         metaParts.push(`${loaded.emitterCount} ${d.labelEmitters || 'particle emitters'}`);
       }
       if (subtitleEl) subtitleEl.textContent = metaParts.join(' · ');
+      updateModelDossierForItem(item, seq, resolved, loaded);
       if (loadingEl) loadingEl.hidden = true;
     } catch (err) {
       if (seq !== state.loadSeq) return;
@@ -1692,7 +2504,11 @@ async function initModelsStudio(root) {
       if (recordLabelEl) {
         const prev = recordLabelEl.textContent;
         recordLabelEl.textContent = 'WebM unsupported';
-        setTimeout(() => { recordLabelEl.textContent = prev; }, 2200);
+        if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = 'WebM unsupported';
+        setTimeout(() => {
+          recordLabelEl.textContent = prev;
+          if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = prev;
+        }, 2200);
       }
       return;
     }
@@ -1743,6 +2559,7 @@ async function initModelsStudio(root) {
     state.cancelRecording = () => { cancelled = true; };
 
     record360Btn?.setAttribute('aria-pressed', 'true');
+    mobileProxyRecordBtn?.setAttribute('aria-pressed', 'true');
     const origLabel = recordLabelEl?.textContent || 'Record 360°';
 
     const drawCompositedFrame = () => {
@@ -1829,6 +2646,7 @@ async function initModelsStudio(root) {
         const t = Math.min(1, (now - startTime) / durationMs);
         const pct = Math.round(t * 100);
         if (recordLabelEl) recordLabelEl.textContent = `Recording 360°… ${pct}%`;
+        if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = `Recording… ${pct}%`;
 
         stage.setCameraAngle({
           yaw: camStart.yaw + t * Math.PI * 2,
@@ -1867,7 +2685,9 @@ async function initModelsStudio(root) {
     state.recording = false;
     state.cancelRecording = null;
     record360Btn?.setAttribute('aria-pressed', 'false');
+    mobileProxyRecordBtn?.setAttribute('aria-pressed', 'false');
     if (recordLabelEl) recordLabelEl.textContent = origLabel;
+    if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = origLabel;
 
     if (!cancelled && chunks.length) {
       const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
@@ -1887,16 +2707,23 @@ async function initModelsStudio(root) {
   // Wire catalog filters
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value;
+    if (state.query.trim().length >= 2) {
+      hydrateAllShardsInBackground(() => applyFilters());
+    }
     applyFilters();
   });
 
   for (const btn of catButtons) {
     btn.addEventListener('click', () => {
-      state.category = btn.dataset.catFilter || 'all';
+      const cat = btn.dataset.catFilter || 'all';
+      state.category = cat;
       for (const other of catButtons) {
         other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
       }
       applyFilters();
+      ensureShardsForCategory(cat).then((loadedNew) => {
+        if (loadedNew) applyFilters();
+      });
     });
   }
 
@@ -1915,11 +2742,28 @@ async function initModelsStudio(root) {
 
   copyBtn?.addEventListener('click', async () => {
     try {
-      const shareUrl = new URL(location.href);
-      if (state.activeItem) shareUrl.searchParams.set('model', state.activeItem.param);
+      const canonSlug = state.activeItem ? canonicalSlugForModelParam(state.activeItem.param) : null;
+      const shareUrl = canonSlug
+        ? new URL(`${normModelsBase}${canonSlug}/`, location.origin)
+        : new URL(normModelsBase, location.origin);
+      if (!canonSlug && state.activeItem) {
+        shareUrl.searchParams.set('model', state.activeItem.param);
+      }
+      if (state.activeVariantIndex > 0) shareUrl.searchParams.set('variant', String(state.activeVariantIndex));
       if (state.styleMode && state.styleMode !== 'classic') shareUrl.searchParams.set('style', state.styleMode);
       if (state.lighting && state.lighting !== 'gold') shareUrl.searchParams.set('lighting', state.lighting);
       if (state.backdropMode && state.backdropMode !== 'obsidian') shareUrl.searchParams.set('bg', state.backdropMode);
+      const plinthParam = serializePlinthParam();
+      if (plinthParam) shareUrl.searchParams.set('plinth', plinthParam);
+      if (state.compareItem?.param) {
+        shareUrl.searchParams.set('compare', state.compareItem.param);
+        if (state.compareScaleMode && state.compareScaleMode !== 'auto') {
+          shareUrl.searchParams.set('cscale', state.compareScaleMode);
+        }
+        if (state.compareHeightSource && state.compareHeightSource !== 'encounter') {
+          shareUrl.searchParams.set('chsrc', state.compareHeightSource);
+        }
+      }
       const liveView = state.stage?.getCameraView?.();
       if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
         shareUrl.searchParams.set('camera', state.cameraPreset);
@@ -1956,7 +2800,7 @@ async function initModelsStudio(root) {
     panY: null,
     style: 'classic',
     lighting: 'gold',
-    anim: 'Stand',
+    anim: 'Ready',
     controls: '1',
     turntable: true,
     pedestal: true,
@@ -2026,7 +2870,7 @@ async function initModelsStudio(root) {
       : [];
     const fallbackClips = Array.isArray(state.activeItem?.animations) && state.activeItem.animations.length
       ? state.activeItem.animations
-      : ['Stand'];
+      : ['Ready'];
     const clips = liveClips.length ? liveClips : fallbackClips;
     embedAnimSelect.replaceChildren(
       ...clips.map(name => {
@@ -2036,7 +2880,7 @@ async function initModelsStudio(root) {
         return opt;
       }),
     );
-    const activeAnim = animSelect?.value || clips[0] || 'Stand';
+    const activeAnim = animSelect?.value || clips[0] || 'Ready';
     embedState.anim = clips.includes(activeAnim) ? activeAnim : clips[0];
     embedAnimSelect.value = embedState.anim;
   }
@@ -2077,6 +2921,8 @@ async function initModelsStudio(root) {
 
   function openEmbedModal() {
     if (!embedDialog || typeof embedDialog.showModal !== 'function') return;
+    if (isMobileInfoOpen()) setMobileInfoOpen(false);
+    if (isMobileControlsOpen()) setMobileControlsOpen(false);
     embedState.model = state.activeItem?.param || 'arthas-menethil';
     embedState.name = state.activeItem?.name || embedState.model;
     embedState.variant = state.activeVariantIndex || 0;
@@ -2231,10 +3077,10 @@ async function initModelsStudio(root) {
       syncEmbedCameraSliders(view);
       updateEmbedBuilder({ skipIframeReload: true });
       if (embedCaptureCamBtn) {
-        const orig = embedCaptureCamBtn.dataset.origLabel || embedCaptureCamBtn.textContent;
-        embedCaptureCamBtn.dataset.origLabel = orig;
-        embedCaptureCamBtn.textContent = '✓ View Captured!';
-        setTimeout(() => { embedCaptureCamBtn.textContent = orig; }, 1600);
+        const orig = embedCaptureCamBtn.dataset.origHtml || embedCaptureCamBtn.innerHTML;
+        embedCaptureCamBtn.dataset.origHtml = orig;
+        embedCaptureCamBtn.innerHTML = `${brandIcon('check', { size: 14 })} View Captured!`;
+        setTimeout(() => { embedCaptureCamBtn.innerHTML = orig; }, 1600);
       }
     };
 
@@ -2334,7 +3180,7 @@ async function initModelsStudio(root) {
     }
 
     embedAnimSelect?.addEventListener('change', () => {
-      embedState.anim = embedAnimSelect.value || 'Stand';
+      embedState.anim = embedAnimSelect.value || 'Ready';
       updateEmbedBuilder();
     });
 
@@ -2423,6 +3269,8 @@ async function initModelsStudio(root) {
       state.stage.exitSplash?.({ animate: true, animateCamera: true });
     } else {
       if (state.compareItem) exitCompareMode();
+      if (isMobileControlsOpen()) setMobileControlsOpen(false);
+      if (isMobileInfoOpen()) setMobileInfoOpen(false);
       state.splashSticky = true;
       updateSplashBanner(state.activeItem, state.activeResolved);
       triggerSplashLockupAnimation();
@@ -2472,13 +3320,29 @@ async function initModelsStudio(root) {
   fullscreenBtn?.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', () => {
     const isFs = Boolean(document.fullscreenElement);
+    const fsLabel = isFs ? (d.labelExitFs || 'Exit Full Screen') : (d.labelEnterFs || 'Full Screen');
     fullscreenBtn?.setAttribute('aria-pressed', isFs ? 'true' : 'false');
     fullscreenBtn?.setAttribute('aria-label', isFs ? (d.labelExitFs || 'Exit full screen') : (d.labelEnterFs || 'Enter full screen'));
     if (fullscreenLabelEl) {
-      fullscreenLabelEl.textContent = isFs ? (d.labelExitFs || 'Exit Full Screen') : (d.labelEnterFs || 'Full Screen');
+      fullscreenLabelEl.textContent = fsLabel;
+    }
+    mobileProxyFullscreenBtn?.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+    if (mobileProxyFullscreenLabel) {
+      mobileProxyFullscreenLabel.textContent = fsLabel;
     }
     requestAnimationFrame(() => state.stage?.resize());
   });
+
+  // Wire mobile quick bar & controls sheet proxy tools
+  mobilePlayBtn?.addEventListener('click', () => state.stage?.setPaused(!state.paused));
+  mobileSpinBtn?.addEventListener('click', () => state.stage?.setTurntable(!state.turntable));
+  mobileProxyResetBtn?.addEventListener('click', () => cameraResetBtn?.click());
+  mobileProxySnapshotBtn?.addEventListener('click', () => snapshotBtn?.click());
+  mobileProxyRecordBtn?.addEventListener('click', () => {
+    if (!state.recording && isMobileControlsOpen()) setMobileControlsOpen(false);
+    record360Btn?.click();
+  });
+  mobileProxyFullscreenBtn?.addEventListener('click', () => fullscreenBtn?.click());
 
   // Wire bottom studio controls dock
   playBtn?.addEventListener('click', () => state.stage?.setPaused(!state.paused));
@@ -2546,7 +3410,35 @@ async function initModelsStudio(root) {
   document.addEventListener('keydown', (event) => {
     if (embedDialog?.open) return;
     const tag = event.target?.tagName;
+    const isTextInput = (tag === 'INPUT' && event.target?.type !== 'range') || tag === 'TEXTAREA';
     const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (event.key === 'Escape' && !isTextInput) {
+      let hasOpenPopover = false;
+      if (supportsNativePopover()) {
+        try {
+          hasOpenPopover = Boolean(root.querySelector('.models-popover:popover-open'));
+        } catch {}
+      } else {
+        hasOpenPopover = Boolean(root.querySelector('.models-popover.is-popover-open'));
+      }
+      if (hasOpenPopover) return;
+      if (state.splashing) {
+        toggleSplashMode();
+        return;
+      }
+      if (isMobileControlsOpen()) {
+        setMobileControlsOpen(false, { restoreFocus: true });
+        return;
+      }
+      if (isMobileInfoOpen()) {
+        setMobileInfoOpen(false, { restoreFocus: true });
+        return;
+      }
+      if (mobileQuery.matches && isCatalogOpen()) {
+        setDrawerOpen(false, { restoreFocus: true });
+        return;
+      }
+    }
     if (event.key === '/' && !isTyping) {
       event.preventDefault();
       if (!isCatalogOpen()) setDrawerOpen(true);
@@ -2569,42 +3461,58 @@ async function initModelsStudio(root) {
       stepItem(1);
     } else if (event.key === 'ArrowLeft' || event.key === '[') {
       stepItem(-1);
-    } else if (event.key === 'Escape' && state.splashing) {
-      toggleSplashMode();
-    } else if (event.key === 'Escape' && mobileQuery.matches && isCatalogOpen()) {
-      setDrawerOpen(false);
     }
   });
 
-  // Resolve initial model, backdrop, lighting, style, and camera from URL query
-  applyFilters();
+  // Resolve initial model, backdrop, lighting, style, and camera from SSR attributes, URL path, or query
   const params = new URLSearchParams(location.search);
-  const rawModel = (params.get('model') || '').trim().toLowerCase();
-  const rawBoss = (params.get('boss') || '').trim();
-  const initialVariant = Math.max(0, Number.parseInt(params.get('variant') || '0', 10) || 0);
-  const aliasTarget = showcaseManifest.aliases?.[rawModel];
+  const ssrInitialModel = (d.initialModel || '').trim().toLowerCase();
+  const ssrInitialSlug = (d.initialSlug || '').trim().toLowerCase();
 
-  let initialItem = null;
-  if (rawBoss) {
-    initialItem = state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawBoss)
-      || bossItemsById.get(rawBoss)
-      || null;
-  } else if (rawModel) {
-    const bossMatch = /^boss-(\d+)$/.exec(rawModel);
-    if (bossMatch) {
-      initialItem = state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === bossMatch[1])
-        || bossItemsById.get(bossMatch[1])
-        || null;
-    } else {
-      const slug = aliasTarget || rawModel;
-      initialItem = state.catalog.find(item => item.kind === 'showcase' && item.slug === slug)
-        || state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawModel)
-        || bossItemsById.get(rawModel)
-        || null;
+  let pathResolved = null;
+  if (location.pathname.startsWith(normModelsBase)) {
+    const remainder = location.pathname.slice(normModelsBase.length).replace(/^\/+|\/+$/g, '');
+    if (remainder && !remainder.includes('/')) {
+      try {
+        pathResolved = resolveModelPathSlug(decodeURIComponent(remainder));
+      } catch {
+        pathResolved = resolveModelPathSlug(remainder);
+      }
     }
   }
+
+  const queryModel = (params.get('model') || '').trim().toLowerCase();
+  const rawBoss = (params.get('boss') || '').trim();
+  const rawModel = ssrInitialModel
+    || (ssrInitialSlug ? (resolveModelPathSlug(ssrInitialSlug)?.param || ssrInitialSlug) : '')
+    || (pathResolved?.param || '')
+    || queryModel;
+  const explicitVariantParam = params.get('variant');
+  const initialVariant = explicitVariantParam != null
+    ? Math.max(0, Number.parseInt(explicitVariantParam || '0', 10) || 0)
+    : Math.max(0, Number(pathResolved?.subIndex) || 0);
+
+  // If URL deep-links a sharded model (mount-*, pet-*, artifact-*, wb-*, rare-*), load its shard first
+  const initialShardId = rawModel ? shardsIndex?.shardIdForModelSlug?.(rawModel) : null;
+  if (initialShardId) {
+    await ensureCatalogShardLoaded(initialShardId);
+  }
+  applyFilters();
+
+  let initialItem = null;
+  if (rawModel) {
+    initialItem = findCatalogItemBySlugOrParam(rawModel);
+  } else if (rawBoss) {
+    initialItem = findCatalogItemBySlugOrParam(`boss-${rawBoss}`)
+      || state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawBoss)
+      || bossItemsById.get(rawBoss)
+      || null;
+  }
   if (!initialItem) {
-    initialItem = state.catalog.find(item => item.slug === 'arthas-menethil') || state.catalog[0];
+    initialItem = itemByParam.get('arthas-lich-king')
+      || state.catalog.find(item => item.slug === 'arthas-lich-king')
+      || state.catalog.find(item => item.slug === 'arthas-menethil')
+      || state.catalog[0];
   }
 
   const initialBg = (params.get('bg') || 'obsidian').trim().toLowerCase();
@@ -2634,8 +3542,19 @@ async function initModelsStudio(root) {
     || initialCamView.panX != null
     || initialCamView.panY != null;
 
+  const rawCompareParam = (params.get('compare') || '').trim().toLowerCase();
+  const rawCompareScale = (params.get('cscale') || '').trim().toLowerCase();
+  const rawCompareHsrc = (params.get('chsrc') || '').trim().toLowerCase();
+  if (rawCompareScale === 'true' || rawCompareScale === 'fitted') {
+    state.compareScaleMode = rawCompareScale;
+  }
+  if (rawCompareHsrc === 'natural' || rawCompareHsrc === 'encounter') {
+    state.compareHeightSource = rawCompareHsrc;
+  }
+
   const rawSplashParam = (params.get('splash') || '').trim().toLowerCase();
   const skipIntroSplash = rawSplashParam === '0' || rawSplashParam === 'false' || rawSplashParam === 'off'
+    || Boolean(rawCompareParam)
     || hasInitialCustomCam
     || (initialCamera && VALID_CAMERAS.has(initialCamera) && initialCamera !== 'full');
   const targetStyle = (initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle))
@@ -2689,6 +3608,27 @@ async function initModelsStudio(root) {
       state.stage?.setPlinth({ mode: 'themed', theme: rawPlinthParam });
     }
     syncPlinthUI();
+  }
+
+  // Deep-link side-by-side comparison (?compare=<slug|boss-ID>&cscale=true|fitted&chsrc=natural)
+  if (rawCompareParam) {
+    const compareShardId = shardsIndex?.shardIdForModelSlug?.(rawCompareParam) || null;
+    if (compareShardId) {
+      await ensureCatalogShardLoaded(compareShardId);
+      applyFilters();
+    }
+    const compareAlias = showcaseManifest.aliases?.[rawCompareParam] || rawCompareParam;
+    const bossCmpMatch = /^boss-(\d+)$/.exec(rawCompareParam);
+    const compareTarget = bossCmpMatch
+      ? (state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === bossCmpMatch[1]) || bossItemsById.get(bossCmpMatch[1]) || null)
+      : (itemByParam.get(compareAlias)
+        || state.catalog.find(item => item.kind === 'showcase' && item.slug === compareAlias)
+        || state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawCompareParam)
+        || bossItemsById.get(rawCompareParam)
+        || null);
+    if (compareTarget && compareTarget.key !== state.activeItem?.key) {
+      await startCompareWith(compareTarget, { updateHistory: false });
+    }
   }
 }
 

@@ -454,3 +454,72 @@ test('boss-viewer-3d physics solver preserves paused gravity poses, full cone li
   assert.match(src, /applyLastSolved\(\)/, 'Paused / reduced-motion frames must re-apply settled gravity pose');
   assert.match(src, /clampDirToCone\(/, 'Anti-parallel straight-up hair must clamp cleanly via deterministic axis');
 });
+
+test('Compare Mode supports True 1:1 / Fitted scale, In-Game / Natural heights, 3D ruler, symmetric plinths, animation sync & URL deep-links', () => {
+  const viewerSrc = readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  const pageJs = readFileSync(new URL('../src/models-page.js', import.meta.url), 'utf8');
+  const pageHtml = readFileSync(new URL('../scripts/models-page.js', import.meta.url), 'utf8');
+  const cssSrc = readFileSync(new URL('../src/models.css', import.meta.url), 'utf8');
+
+  // Viewer Compare Mode engine guarantees
+  assert.match(viewerSrc, /function createCompareHeightRuler\(/, '3D studio height ruler helper must exist');
+  assert.match(viewerSrc, /function setCompareScaleMode\(/, 'True 1:1 / Fitted toggle must be exposed');
+  assert.match(viewerSrc, /function setCompareHeightSource\(/, 'In-Game / Natural height source toggle must be exposed');
+  assert.match(viewerSrc, /function setCompareRulerVisible\(/, '3D height ruler visibility toggle must be exposed');
+  assert.match(viewerSrc, /function syncCompareClip\(/, 'Compare model animations must sync with primary clip changes');
+  assert.match(viewerSrc, /particleSystem\?\.setWorldTransform\(pScale, x1\)/, 'Primary particles must rescale & track offset in Compare Mode');
+  assert.match(viewerSrc, /primaryFootSpan \* pScale \* 0\.54/, 'Primary and compare plinths must use symmetric footSpan math');
+  assert.match(viewerSrc, /compareFootSpan \* cScale \* 0\.54/, 'Compare plinth must use identical footSpan math');
+
+  // Models page UI & accessible toolbar + URL deep-links
+  assert.match(pageHtml, /role="toolbar" focusgroup="toolbar wrap"/, 'Compare toolbar must use role="toolbar" with focusgroup');
+  assert.match(pageHtml, /data-compare-scale="true"/, 'Compare toolbar must include True 1:1 toggle');
+  assert.match(pageHtml, /data-compare-hsrc="natural"/, 'Compare toolbar must include Natural mesh scale toggle');
+  assert.match(pageHtml, /data-compare-ruler-toggle/, 'Compare toolbar must include 3D Ruler toggle');
+  assert.match(pageJs, /url\.searchParams\.set\('compare'/, 'Compare model must persist to ?compare= URL parameter');
+  assert.match(pageJs, /focusGroup' in HTMLElement\.prototype/, 'Compare toolbar must guard roving-tabindex fallback behind focusGroup feature detection');
+  assert.match(cssSrc, /\.models-compare-actions \.models-chip-btn\[aria-pressed="true"\]/, 'Toggled toolbar state must be styled from aria-pressed');
+});
+
+test('3D turntable models default to Ready stance with Stand/Idle fallback and expose mobile collapsible controls', async () => {
+  const { DEFAULT_TURNTABLE_CLIPS, pickDefaultTurntableClip } = await import('../src/boss-viewer-3d.js');
+  assert.deepEqual(DEFAULT_TURNTABLE_CLIPS, ['ready', 'stand', 'idle']);
+
+  // Prefers Ready over Stand when both exist
+  assert.equal(
+    pickDefaultTurntableClip([{ name: 'Stand' }, { name: 'Attack' }, { name: 'Ready' }])?.name,
+    'Ready',
+  );
+  // Falls back to Stand when Ready is absent (e.g. starships, weapons, monuments)
+  assert.equal(
+    pickDefaultTurntableClip([{ name: 'Attack' }, { name: 'Stand' }])?.name,
+    'Stand',
+  );
+  // Falls back to Idle or first clip
+  assert.equal(
+    pickDefaultTurntableClip([{ name: 'Walk' }, { name: 'IdleLoop' }])?.name,
+    'IdleLoop',
+  );
+  assert.equal(
+    pickDefaultTurntableClip([{ name: 'Roar' }])?.name,
+    'Roar',
+  );
+  assert.equal(pickDefaultTurntableClip([]), null);
+
+  // Overlay dialog mobile UI hooks in index.html, boss-viewer-3d-ui.js, and boss-viewer-3d.css
+  const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /id="boss-3d-dock"/);
+  assert.match(indexHtml, /data-3d-action="toggle-controls"[^>]*aria-expanded="false"[^>]*aria-controls="boss-3d-dock"/);
+  assert.match(indexHtml, /data-3d-action="close-controls"/);
+  assert.match(indexHtml, /class="boss-3d-mobile-bar"/);
+
+  const uiJs = readFileSync(new URL('../src/boss-viewer-3d-ui.js', import.meta.url), 'utf8');
+  assert.match(uiJs, /overlayDialog\.dataset\.mobileControls\s*=\s*openState\s*\?\s*'open'\s*:\s*'closed'/);
+  assert.match(uiJs, /setMobileControlsOpen\(false\)/);
+  assert.match(uiJs, /entranceClip\s*=\s*'Ready'/);
+  assert.match(uiJs, /idleClip\s*=\s*'Ready'/);
+
+  const css = readFileSync(new URL('../src/boss-viewer-3d.css', import.meta.url), 'utf8');
+  assert.match(css, /\.boss-3d-mobile-bar/);
+  assert.match(css, /\[data-mobile-controls="open"\]/);
+});

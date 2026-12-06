@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import {
   alternateLinksHtml,
@@ -6,10 +8,11 @@ import {
   ogLocaleMetaHtml,
   tr,
 } from '../src/i18n.js';
-import { atlasRootPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath, toursPath } from '../src/library-paths.js';
+import { atlasRootPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath, tourPath, toursPath } from '../src/library-paths.js';
 import { expansions } from '../src/expansion-timeline.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
+import { getShowcaseLore } from '../src/model-lore.js';
 import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
 import { formatTemplate } from './catalogue-page.js';
 import { renderSiteHeader } from './site-nav.js';
@@ -20,6 +23,7 @@ export const modelsSocialImagePath = '/social/models.png';
 
 const chamberBackdropsMod = await import('../src/chamber-backdrops.js').catch(() => null);
 const plinthsMod = await import('../src/plinths-manifest.js').catch(() => null);
+const catalogShardsMod = await import('../src/catalog-shards-manifest.js').catch(() => null);
 
 const DEFAULT_CHAMBER_GROUPS = [
   { id: 'studio', label: 'Studio Modes' },
@@ -46,6 +50,171 @@ const PLINTH_GROUPS_LIST = plinthsMod?.PLINTH_GROUPS || [];
 const THEMED_PLINTHS_LIST = plinthsMod?.THEMED_PLINTHS || [];
 const SIMPLE_FINISHES_LIST = plinthsMod?.SIMPLE_PLINTH_FINISHES || [];
 
+const DEFAULT_DOSSIER_SLUG = 'arthas-lich-king';
+let defaultDossierRecord = null;
+try {
+  const rawDossiers = JSON.parse(readFileSync(new URL('../src/models-dossier.json', import.meta.url), 'utf8'));
+  defaultDossierRecord = rawDossiers?.[DEFAULT_DOSSIER_SLUG] || null;
+} catch {
+  defaultDossierRecord = null;
+}
+
+function cleanDossierText(text) {
+  return String(text || '').replace(/\s*—\s*/g, ' - ').trim();
+}
+
+function formatDossierHeight(meters) {
+  const h = Number(meters);
+  if (!Number.isFinite(h) || h <= 0) return '';
+  const mStr = h >= 100 ? `${Math.round(h)}m` : `${h.toFixed(1)}m`;
+  const ftVal = h * 3.28084;
+  const ftStr = ftVal < 1 ? `${ftVal.toFixed(1)} ft` : `${Math.round(ftVal)} ft`;
+  return `${mStr} (${ftStr})`;
+}
+
+function dossierCategoryLabel(cat, locale) {
+  if (cat === 'hero') return tr('Hero', locale);
+  if (cat === 'weapon') return tr('Weapon', locale);
+  if (cat === 'artifact') return tr('Legion Artifact', locale);
+  if (cat === 'mount') return tr('Mount', locale);
+  if (cat === 'pet') return tr('Battle Pet', locale);
+  if (cat === 'world-boss') return tr('World Boss', locale);
+  if (cat === 'rare') return tr('Rare Mob', locale);
+  if (cat === 'starship') return tr('Starship', locale);
+  if (cat === 'monument') return tr('Monument', locale);
+  if (cat === 'raid') return tr('Raid Boss', locale);
+  return tr('Dungeon Boss', locale);
+}
+
+function renderDefaultModelDossier(locale, { locAtlas, locModels }) {
+  const manifestEntry = showcase3DManifest[DEFAULT_DOSSIER_SLUG] || {};
+  const fallbackLore = getShowcaseLore(DEFAULT_DOSSIER_SLUG) || {};
+  const rec = defaultDossierRecord || {
+    lore: fallbackLore.lore || '',
+    title: fallbackLore.title || 'Sovereign of the Frozen Throne',
+    faction: fallbackLore.faction || 'The Scourge',
+    origin: fallbackLore.origin || 'Icecrown Citadel, Northrend',
+    era: fallbackLore.era || 'Wrath of the Lich King',
+    wiki: fallbackLore.wiki || 'Arthas_Menethil',
+    tagline: 'FROSTMOURNE HUNGERS.',
+    height: Number(manifestEntry.height) || 6.06,
+    anims: Array.isArray(manifestEntry.animations) ? manifestEntry.animations : [],
+    emitters: Number(manifestEntry.m2Emitters) || 0,
+    atlas: '#retail/icecrown-citadel',
+    tourId: 'arthas-menethil',
+    tourTitle: 'Arthas Menethil: The Fall of a Prince',
+    related: [],
+  };
+
+  const modelName = cleanDossierText(manifestEntry.name || 'Arthas Menethil (The Lich King)');
+  const catLabel = dossierCategoryLabel(manifestEntry.category || 'hero', locale);
+  const eraText = cleanDossierText(rec.era || 'Wrath of the Lich King');
+  const eyebrow = [catLabel, eraText].filter(Boolean).join(' · ');
+  const epithet = cleanDossierText(rec.title || '');
+  const tagline = cleanDossierText(rec.tagline || '');
+  const loreText = cleanDossierText(rec.lore || '');
+  const originText = cleanDossierText(rec.origin || '');
+  const factionText = cleanDossierText(rec.faction || '');
+  const heightText = formatDossierHeight(rec.height);
+  const anims = Array.isArray(rec.anims) ? rec.anims : [];
+  const emitters = Number(rec.emitters) || 0;
+  const emittersText = emitters > 0
+    ? `${emitters} ${tr(emitters === 1 ? 'emitter' : 'emitters', locale)}`
+    : tr('None', locale);
+  const atlasUrl = rec.atlas ? `${locAtlas}${rec.atlas}` : locAtlas;
+  const wikiSlug = String(rec.wiki || '').trim();
+  const tourId = String(rec.tourId || '').trim();
+  const related = Array.isArray(rec.related) ? rec.related : [];
+  const normLocModels = locModels.endsWith('/') ? locModels : `${locModels}/`;
+
+  const animsHtml = anims.length
+    ? anims.map(anim => `<span class="model-dossier-pill">${escape(cleanDossierText(anim))}</span>`).join('')
+    : `<span class="model-dossier-pill model-dossier-pill--muted">${escape(tr('Static model', locale))}</span>`;
+
+  return `<!--MODEL_DOSSIER_START-->
+  <section id="model-dossier" class="model-dossier" data-model-dossier aria-labelledby="dossier-heading">
+    <div class="model-dossier-inner">
+      <header class="model-dossier-head">
+        <p class="model-dossier-eyebrow" data-dossier-eyebrow>${escape(eyebrow)}</p>
+        <h2 id="dossier-heading" class="model-dossier-title" data-dossier-title>${escape(modelName)}</h2>
+        <p class="model-dossier-epithet" data-dossier-epithet${epithet ? '' : ' hidden'}>${escape(epithet)}</p>
+        <p class="model-dossier-tagline" data-dossier-tagline${tagline ? '' : ' hidden'}>${tagline ? `&ldquo;${escape(tagline)}&rdquo;` : ''}</p>
+      </header>
+
+      <div class="model-dossier-grid">
+        <div class="model-dossier-story">
+          <p class="model-dossier-lore" data-dossier-lore>${escape(loreText)}</p>
+          <div class="model-dossier-links" data-dossier-links>
+            <a class="model-dossier-action model-dossier-action--primary" href="${escape(atlasUrl)}">
+              <span>${escape(tr('View in Atlas', locale))}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            ${tourId ? `<a class="model-dossier-action model-dossier-action--tour" href="${escape(tourPath(tourId, locale))}">
+              ${brandIcon('headphones', { size: 15 })}
+              <span>${escape(tr('Hear Audio Tour', locale))}</span>
+            </a>` : ''}
+            ${wikiSlug ? `<a class="model-dossier-action" href="https://warcraft.wiki.gg/wiki/${encodeURIComponent(wikiSlug)}" target="_blank" rel="noopener noreferrer">
+              <span>${escape(tr('Read on Warcraft Wiki', locale))}</span>
+              <span aria-hidden="true">↗</span>
+            </a>` : ''}
+            <button type="button" class="model-dossier-action model-dossier-action--embed" data-dossier-embed>
+              <span class="models-code-glyph" aria-hidden="true">&lt;/&gt;</span>
+              <span>${escape(tr('Copy Embed Code', locale))}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="model-dossier-specs">
+          <dl class="model-dossier-facts" data-dossier-facts>
+            <div class="model-dossier-fact">
+              <dt>${escape(tr('Category', locale))}</dt>
+              <dd>${escape(catLabel)}</dd>
+            </div>
+            ${eraText ? `<div class="model-dossier-fact">
+              <dt>${escape(tr('Expansion Era', locale))}</dt>
+              <dd>${escape(eraText)}</dd>
+            </div>` : ''}
+            ${originText ? `<div class="model-dossier-fact">
+              <dt>${escape(tr('Origin / Location', locale))}</dt>
+              <dd>${escape(originText)}</dd>
+            </div>` : ''}
+            ${factionText ? `<div class="model-dossier-fact">
+              <dt>${escape(tr('Faction / Raid', locale))}</dt>
+              <dd>${escape(factionText)}</dd>
+            </div>` : ''}
+            ${heightText ? `<div class="model-dossier-fact">
+              <dt>${escape(tr('True Warcraft Height', locale))}</dt>
+              <dd class="model-dossier-fact-height">
+                <span>${escape(heightText)}</span>
+                <button type="button" class="model-dossier-compare-btn" data-dossier-compare="anduin-high-king">${escape(tr('Compare vs Human', locale))}</button>
+              </dd>
+            </div>` : ''}
+            <div class="model-dossier-fact">
+              <dt>${escape(tr('Animations', locale))}</dt>
+              <dd class="model-dossier-pills">${animsHtml}</dd>
+            </div>
+            <div class="model-dossier-fact">
+              <dt>${escape(tr('Particle Emitters', locale))}</dt>
+              <dd>${escape(emittersText)}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="model-dossier-related" data-dossier-related${related.length ? '' : ' hidden'}>
+        <h3 class="model-dossier-related-heading">${escape(tr('Related 3D Models', locale))}</h3>
+        <div class="model-dossier-related-grid">
+          ${related.map(rel => `<a class="model-dossier-rel-card" href="${escape(normLocModels)}${escape(rel.s)}/" data-dossier-rel-slug="${escape(rel.s)}">
+            <span class="model-dossier-rel-name">${escape(cleanDossierText(rel.n))}</span>
+            <span class="model-dossier-rel-cat">${escape(dossierCategoryLabel(rel.c, locale))}</span>
+          </a>`).join('')}
+        </div>
+      </div>
+    </div>
+  </section>
+  <!--MODEL_DOSSIER_END-->`;
+}
+
 function renderEmbedPlinthOptgroups() {
   const simpleOpts = SIMPLE_FINISHES_LIST.map(f =>
     `<option value="simple:${escape(f.id)}">Simple · ${escape(f.label)}</option>`,
@@ -62,16 +231,23 @@ function renderEmbedPlinthOptgroups() {
 
 const boss3DCount = Object.keys(boss3DManifest).length;
 const showcaseEntries = Object.entries(showcase3DManifest);
+const catalogShards = catalogShardsMod?.catalogShardsManifest || {};
+const shardCountFor = (id) => Number(catalogShards[id]?.count) || 0;
 const showcaseHeroCount = showcaseEntries.filter(([, entry]) => entry.category === 'hero').length;
 const showcaseWeaponCount = showcaseEntries.filter(([, entry]) => entry.category === 'weapon').length;
-const showcaseMountCount = showcaseEntries.filter(([, entry]) => entry.category === 'mount').length;
-const showcaseWorldBossCount = showcaseEntries.filter(([, entry]) => entry.category === 'world-boss').length;
+const showcaseArtifactCount = shardCountFor('artifacts');
+const showcaseMountCount = showcaseEntries.filter(([, entry]) => entry.category === 'mount').length + shardCountFor('mounts');
+const showcasePetCount = shardCountFor('pets');
+const showcaseWorldBossCount = showcaseEntries.filter(([, entry]) => entry.category === 'world-boss').length + shardCountFor('world-bosses');
+const showcaseRareCount = shardCountFor('rares');
 const showcaseStarshipCount = showcaseEntries.filter(([, entry]) => entry.category === 'starship').length;
 const showcaseMonumentCount = showcaseEntries.filter(([, entry]) => entry.category === 'monument').length;
-const totalUnique3DModels = new Set([
+const baseUnique3DModels = new Set([
   ...Object.values(boss3DManifest).map(entry => entry.file),
   ...Object.values(showcase3DManifest).map(entry => entry.file),
 ]).size;
+const shardTotalEntries = Number(catalogShardsMod?.CATALOG_SHARD_TOTAL_ENTRIES) || 0;
+const totalUnique3DModels = baseUnique3DModels + shardTotalEntries;
 const raidBossCount = Object.values(boss3DManifest).filter(entry => {
   const inst = instanceCatalog.find(i => i.id === entry.instanceId);
   return inst?.kind === 'raid';
@@ -132,6 +308,7 @@ export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOC
   const ogImage = new URL(modelsSocialImagePath, origin).href;
   const locAtlas = localizePath(atlasRootPath, locale);
   const locTours = localizePath(toursPath, locale);
+  const locModels = localizePath(modelsPath, locale);
   const locEmbed = localizePath(modelsEmbedPath, locale);
   const locEmbedDocs = localizePath(modelsEmbedDocsPath, locale);
 
@@ -182,8 +359,11 @@ export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOC
     { key: 'all', label: tr('All', locale), count: totalUnique3DModels },
     { key: 'hero', label: tr('Heroes', locale), count: showcaseHeroCount },
     { key: 'weapon', label: tr('Weapons', locale), count: showcaseWeaponCount },
+    ...(showcaseArtifactCount > 0 ? [{ key: 'artifact', label: tr('Artifacts', locale), count: showcaseArtifactCount }] : []),
     { key: 'mount', label: tr('Mounts', locale), count: showcaseMountCount },
+    ...(showcasePetCount > 0 ? [{ key: 'pet', label: tr('Battle Pets', locale), count: showcasePetCount }] : []),
     { key: 'world-boss', label: tr('World Bosses', locale), count: showcaseWorldBossCount },
+    ...(showcaseRareCount > 0 ? [{ key: 'rare', label: tr('Rare Mobs', locale), count: showcaseRareCount }] : []),
     { key: 'starship', label: tr('Starships', locale), count: showcaseStarshipCount },
     { key: 'monument', label: tr('Monuments', locale), count: showcaseMonumentCount },
     { key: 'raid', label: tr('Raid Bosses', locale), count: raidBossCount },
@@ -227,6 +407,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/models.css">
   <script type="module" src="/src/analytics.js"></script>
   <script type="module" src="/src/site-nav.js"></script>
@@ -238,10 +419,12 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <main
     class="models-shell"
     data-models-shell
+    data-initial-model=""
+    data-initial-slug=""
     data-locale="${escape(locale)}"
     data-atlas-href="${escape(locAtlas)}"
     data-tours-href="${escape(locTours)}"
-    data-models-path="${escape(localizePath(modelsPath, locale))}"
+    data-models-path="${escape(locModels)}"
     data-embed-path="${escape(locEmbed)}"
     data-embed-docs-path="${escape(locEmbedDocs)}"
     data-production-origin="${escape(productionOrigin)}"
@@ -257,8 +440,11 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     data-label-static="${escape(tr('Static model', locale))}"
     data-label-hero="${escape(tr('Hero', locale))}"
     data-label-weapon="${escape(tr('Weapon', locale))}"
+    data-label-artifact="${escape(tr('Legion Artifact', locale))}"
     data-label-mount="${escape(tr('Mount', locale))}"
+    data-label-pet="${escape(tr('Battle Pet', locale))}"
     data-label-world-boss="${escape(tr('World Boss', locale))}"
+    data-label-rare="${escape(tr('Rare Mob', locale))}"
     data-label-starship="${escape(tr('Starship', locale))}"
     data-label-monument="${escape(tr('Monument', locale))}"
     data-label-raid="${escape(tr('Raid Boss', locale))}"
@@ -365,6 +551,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       data-lighting="frost"
       data-transparent="false"
       data-backdrop-mode="obsidian"
+      data-mobile-controls="closed"
+      data-mobile-info="closed"
       aria-label="${escape(tr('Interactive 3D Stage', locale))}"
     >
       <div class="models-stage-glow" aria-hidden="true"></div>
@@ -392,39 +580,84 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <!-- Floating True-Scale Comparison Ruler Overlay -->
       <div class="models-compare-ruler" data-compare-ruler hidden role="region" aria-label="${escape(tr('True-scale model comparison', locale))}">
         <div class="models-compare-summary">
-          <span class="models-compare-icon" aria-hidden="true">⚖</span>
+          <span class="models-compare-icon" aria-hidden="true">${brandIcon('scale', { size: 16 })}</span>
           <strong data-compare-label>Comparing models...</strong>
+          <span class="models-compare-badge" data-compare-badge hidden></span>
         </div>
         <div class="models-compare-bars" data-compare-bars aria-hidden="true"></div>
-        <div class="models-compare-actions">
+        <div class="models-compare-actions" data-compare-toolbar role="toolbar" focusgroup="toolbar wrap" aria-label="${escape(tr('Comparison scale controls', locale))}">
+          <div class="models-compare-group" role="group" aria-label="${escape(tr('Scale ratio mode', locale))}">
+            <button type="button" class="models-chip-btn models-compare-seg" data-compare-scale="true" aria-pressed="true" title="${escape(tr('Render models at true 1:1 height ratio', locale))}">${escape(tr('True 1:1', locale))}</button>
+            <button type="button" class="models-chip-btn models-compare-seg" data-compare-scale="fitted" aria-pressed="false" title="${escape(tr('Cap visual ratio at 1:6 so giant bosses stay side-by-side readable', locale))}">${escape(tr('Fitted', locale))}</button>
+          </div>
+          <span class="models-compare-sep" role="separator" aria-orientation="vertical"></span>
+          <div class="models-compare-group" role="group" aria-label="${escape(tr('Height source', locale))}">
+            <button type="button" class="models-chip-btn models-compare-seg" data-compare-hsrc="encounter" aria-pressed="true" title="${escape(tr('Use in-game WoW DB2 encounter scale (includes raid boss sizing)', locale))}">${escape(tr('In-Game', locale))}</button>
+            <button type="button" class="models-chip-btn models-compare-seg" data-compare-hsrc="natural" aria-pressed="false" title="${escape(tr('Use intrinsic M2 mesh proportions without raid-boss scale inflation', locale))}">${escape(tr('Natural', locale))}</button>
+          </div>
+          <span class="models-compare-sep" role="separator" aria-orientation="vertical"></span>
+          <button type="button" class="models-chip-btn" data-compare-ruler-toggle aria-pressed="true" title="${escape(tr('Toggle 3D metric height ruler backdrop', locale))}">${escape(tr('Ruler', locale))}</button>
           <button type="button" class="models-chip-btn" data-compare-swap title="${escape(tr('Swap primary and compared model', locale))}">⇄ ${escape(tr('Swap', locale))}</button>
-          <button type="button" class="models-chip-btn models-chip-btn--danger" data-compare-exit>✕ ${escape(tr('Exit Compare', locale))}</button>
+          <button type="button" class="models-chip-btn models-chip-btn--danger" data-compare-exit>✕ ${escape(tr('Exit', locale))}</button>
         </div>
       </div>
 
       <!-- Top-Left Floating Model Info HUD -->
       <header class="models-hud-top">
         <div class="models-hud-identity">
-          <div class="models-hud-badges">
-            <span class="models-badge models-badge--cat" data-model-badge>${escape(tr('Hero', locale))}</span>
-            <span class="models-badge models-badge--sub" data-model-exp>Wrath of the Lich King</span>
-          </div>
-          <h1 class="models-hud-title" data-model-title>Arthas Menethil (The Lich King)</h1>
-          <p class="models-hud-subtitle" data-model-subtitle>${escape(formatTemplate('models.defaultSubtitle', '{raids} Raids · {dungeons} Dungeons · {count} 3D Models', { raids: raidInstances.length, dungeons: dungeonInstances.length, count: totalUnique3DModels }, locale))}</p>
-          <div class="models-era-strip" data-model-eras hidden role="group" aria-label="${escape(tr('Character era evolution', locale))}"></div>
-          <div class="models-variants" data-model-variants hidden role="group" aria-label="${escape(tr('Model variants', locale))}"></div>
-          <div class="models-hud-actions">
-            <a class="models-chip-link" data-model-atlas-link href="${escape(locAtlas)}">${escape(tr('View in Atlas', locale))} <span aria-hidden="true">→</span></a>
-            <a class="models-chip-link models-chip-link--tour" data-model-tour-link href="${escape(locTours)}" hidden>
-              <span aria-hidden="true">🎧</span>
-              <span>${escape(tr('Hear Their Story', locale))}</span>
-            </a>
-            <button type="button" class="models-chip-btn" data-model-copy>${escape(tr('Copy Link', locale))}</button>
-            <button type="button" class="models-chip-btn models-chip-btn--embed" data-model-embed>
-              <span class="models-code-glyph" aria-hidden="true">&lt;/&gt;</span>
-              <span>${escape(tr('Embed', locale))}</span>
+          <div class="models-hud-titlebar">
+            <h1 class="models-hud-title" data-model-title>Arthas Menethil (The Lich King)</h1>
+            <button
+              type="button"
+              class="models-hud-info-toggle"
+              data-mobile-info-toggle
+              aria-expanded="false"
+              aria-controls="models-hud-details"
+              aria-label="${escape(tr('Toggle model details', locale))}"
+            >
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m5.5 7.5 4.5 4.5 4.5-4.5"/>
+              </svg>
             </button>
-            <button type="button" class="models-chip-btn" data-model-random>${escape(tr('Random', locale))}</button>
+          </div>
+          <div id="models-hud-details" class="models-hud-details" data-mobile-info-panel>
+            <div class="models-hud-details-head">
+              <strong class="models-hud-details-title" data-model-title-mirror>Arthas Menethil (The Lich King)</strong>
+              <button
+                type="button"
+                class="models-icon-btn models-hud-info-close"
+                data-mobile-info-close
+                aria-label="${escape(tr('Close model details', locale))}"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M5 5l10 10M15 5 5 15"/>
+                </svg>
+              </button>
+            </div>
+            <div class="models-hud-badges">
+              <span class="models-badge models-badge--cat" data-model-badge>${escape(tr('Hero', locale))}</span>
+              <span class="models-badge models-badge--sub" data-model-exp>Wrath of the Lich King</span>
+            </div>
+            <p class="models-hud-subtitle" data-model-subtitle>${escape(formatTemplate('models.defaultSubtitle', '{raids} Raids · {dungeons} Dungeons · {count} 3D Models', { raids: raidInstances.length, dungeons: dungeonInstances.length, count: totalUnique3DModels }, locale))}</p>
+            <div class="models-era-strip" data-model-eras hidden role="group" aria-label="${escape(tr('Character era evolution', locale))}"></div>
+            <div class="models-variants" data-model-variants hidden role="group" aria-label="${escape(tr('Model variants', locale))}"></div>
+            <div class="models-hud-actions">
+              <a class="models-chip-link" data-model-atlas-link href="${escape(locAtlas)}">${escape(tr('View in Atlas', locale))} <span aria-hidden="true">→</span></a>
+              <a class="models-chip-link models-chip-link--lore" data-model-lore-jump href="#model-dossier">
+                <span aria-hidden="true">📖</span>
+                <span>${escape(tr('Lore & Info', locale))}</span>
+              </a>
+              <a class="models-chip-link models-chip-link--tour" data-model-tour-link href="${escape(locTours)}" hidden>
+                ${brandIcon('headphones', { size: 14 })}
+                <span>${escape(tr('Hear Their Story', locale))}</span>
+              </a>
+              <button type="button" class="models-chip-btn" data-model-copy>${escape(tr('Copy Link', locale))}</button>
+              <button type="button" class="models-chip-btn models-chip-btn--embed" data-model-embed>
+                <span class="models-code-glyph" aria-hidden="true">&lt;/&gt;</span>
+                <span>${escape(tr('Embed', locale))}</span>
+              </button>
+              <button type="button" class="models-chip-btn" data-model-random>${escape(tr('Random', locale))}</button>
+            </div>
           </div>
         </div>
 
@@ -432,16 +665,17 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <div class="models-stage-tools" role="toolbar" aria-label="${escape(tr('Viewport controls', locale))}">
           <button
             type="button"
-            class="models-tool-btn"
+            class="models-tool-btn models-tool-btn--catalog"
             data-catalog-toggle
             aria-controls="models-catalog"
             aria-expanded="true"
+            aria-label="${escape(tr('Catalog', locale))}"
             title="${escape(tr('Toggle catalog', locale))}"
           >
             <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
               <path d="M3 5h14M3 10h10M3 15h14"/>
             </svg>
-            <span>${escape(tr('Catalog', locale))}</span>
+            <span class="models-tool-label">${escape(tr('Catalog', locale))}</span>
           </button>
 
           <button
@@ -450,9 +684,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             data-compare-toggle
             popovertarget="models-compare-popover"
             aria-pressed="false"
+            aria-label="${escape(tr('Compare', locale))}"
             title="${escape(tr('Compare 2 models side-by-side at true Warcraft scale', locale))}"
           >
-            <span aria-hidden="true">⚖</span>
+            ${brandIcon('scale', { size: 16 })}
             <span class="models-tool-label">${escape(tr('Compare', locale))}</span>
           </button>
 
@@ -461,9 +696,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             class="models-tool-btn models-tool-btn--splash"
             data-splash-toggle
             aria-pressed="false"
+            aria-label="${escape(tr('Splash', locale))}"
             title="${escape(tr('Toggle Borderlands comic splash', locale))}"
           >
-            <span aria-hidden="true">⚡</span>
+            ${brandIcon('bolt', { size: 16 })}
             <span class="models-tool-label">${escape(tr('Splash', locale))}</span>
           </button>
 
@@ -483,7 +719,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           </button>
 
           <button type="button" class="models-tool-btn models-tool-btn--record" data-record-360 aria-pressed="false" aria-label="${escape(tr('Record 360-degree turntable video', locale))}" title="${escape(tr('Record 360-degree turntable WebM video', locale))}">
-            <span aria-hidden="true">🎬</span>
+            ${brandIcon('film', { size: 16 })}
             <span class="models-tool-label" data-record-label>${escape(tr('Record 360°', locale))}</span>
           </button>
 
@@ -513,7 +749,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <div class="models-splash-quickbar" data-splash-quickbar role="toolbar" aria-label="${escape(tr('Splash controls', locale))}">
         <button type="button" class="models-splash-qbtn" data-splash-prev aria-label="${escape(tr('Previous character splash', locale))}" title="${escape(tr('Previous (Left Arrow)', locale))}">‹</button>
         <button type="button" class="models-splash-qbtn models-splash-qbtn--label" data-splash-replay title="${escape(tr('Replay splash entrance (Space)', locale))}">↻ <span>${escape(tr('Replay', locale))}</span></button>
-        <button type="button" class="models-splash-qbtn models-splash-qbtn--label" data-splash-poster title="${escape(tr('Download 1920x1080 Borderlands Splash Poster PNG', locale))}">🖼 <span>${escape(tr('Poster PNG', locale))}</span></button>
+        <button type="button" class="models-splash-qbtn models-splash-qbtn--label" data-splash-poster title="${escape(tr('Download 1920x1080 Borderlands Splash Poster PNG', locale))}">${brandIcon('frame', { size: 15 })} <span>${escape(tr('Poster PNG', locale))}</span></button>
         <button type="button" class="models-splash-qbtn" data-splash-next aria-label="${escape(tr('Next character splash', locale))}" title="${escape(tr('Next (Right Arrow)', locale))}">›</button>
         <button type="button" class="models-splash-qbtn models-splash-qbtn--exit" data-splash-exit aria-label="${escape(tr('Exit splash mode', locale))}" title="${escape(tr('Exit splash (Esc)', locale))}">✕</button>
       </div>
@@ -552,7 +788,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <button type="button" class="models-chamber-auto-btn" data-chamber-pick="auto" aria-pressed="false">
           <span class="models-chamber-swatch-mini" data-chamber-auto-preview></span>
           <span class="models-chamber-auto-copy">
-            <strong>✨ ${escape(tr('Auto (Location Match)', locale))}</strong>
+            <strong>${brandIcon('sparkle', { size: 14 })} ${escape(tr('Auto (Location Match)', locale))}</strong>
             <small data-chamber-auto-name>Icecrown Citadel</small>
           </span>
         </button>
@@ -581,7 +817,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <button type="button" class="models-chamber-auto-btn" data-plinth-pick="auto" aria-pressed="true">
             <span class="models-plinth-auto-thumb" data-plinth-auto-preview></span>
             <span class="models-chamber-auto-copy">
-              <strong>✨ ${escape(tr('Auto (Lore Match)', locale))}</strong>
+              <strong>${brandIcon('sparkle', { size: 14 })} ${escape(tr('Auto (Lore Match)', locale))}</strong>
               <small data-plinth-auto-name>Icecrown Runeforge</small>
             </span>
           </button>
@@ -589,8 +825,67 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
       </div>
 
-      <!-- Bottom Floating 3D Studio Controls Dock -->
-      <div class="models-dock" data-models-dock role="region" aria-label="${escape(tr('3D viewer controls', locale))}">
+      <!-- Mobile Backdrop & Compact Floating Bottom Pill Bar -->
+      <div class="models-controls-backdrop" data-controls-backdrop hidden></div>
+
+      <div class="models-mobile-bar" data-mobile-bar role="toolbar" aria-label="${escape(tr('Quick 3D controls', locale))}">
+        <button
+          type="button"
+          class="models-mobile-bar-icon"
+          data-mobile-play
+          aria-label="${escape(tr('Pause animation', locale))}"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>
+        </button>
+
+        <button
+          type="button"
+          class="models-mobile-bar-primary"
+          data-mobile-controls-toggle
+          aria-expanded="false"
+          aria-controls="models-dock"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 5.5h14M3 10h14M3 14.5h14"/>
+            <circle cx="7" cy="5.5" r="2" fill="currentColor" stroke="none"/>
+            <circle cx="13" cy="10" r="2" fill="currentColor" stroke="none"/>
+            <circle cx="8.5" cy="14.5" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>${escape(tr('Controls', locale))}</span>
+        </button>
+
+        <button
+          type="button"
+          class="models-mobile-bar-icon"
+          data-mobile-spin
+          aria-pressed="true"
+          aria-label="${escape(tr('Toggle turntable spin', locale))}"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 10a6 6 0 1 1-1.7-4.2L16 7.5M16 3.5v4h-4"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Bottom Floating 3D Studio Controls Dock (Slide-up Sheet on Mobile) -->
+      <div id="models-dock" class="models-dock" data-models-dock role="region" aria-label="${escape(tr('3D viewer controls', locale))}">
+        <div class="models-dock-mobile-head">
+          <span class="models-dock-grabber" aria-hidden="true"></span>
+          <div class="models-dock-mobile-titlebar">
+            <strong class="models-dock-mobile-title">${escape(tr('3D Controls', locale))}</strong>
+            <button
+              type="button"
+              class="models-icon-btn models-dock-mobile-close"
+              data-mobile-controls-close
+              aria-label="${escape(tr('Close controls', locale))}"
+            >
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 5l10 10M15 5 5 15"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
         <div class="models-dock-row models-dock-row--anim" data-anim-row>
           <button type="button" class="models-dock-play" data-anim-play aria-label="${escape(tr('Pause animation', locale))}">
             <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>
@@ -615,7 +910,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             popovertarget="models-chamber-popover"
             title="${escape(tr('Choose Warcraft chamber backdrop', locale))}"
           >
-            <span aria-hidden="true">🏛</span>
+            ${brandIcon('temple', { size: 15 })}
             <span data-chamber-trigger-label>${escape(tr('Chamber: Obsidian', locale))}</span>
           </button>
 
@@ -630,7 +925,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <span data-plinth-trigger-label>${escape(tr('Plinth: Auto', locale))}</span>
           </button>
 
-          <div class="models-dock-group" role="group" aria-label="${escape(tr('Camera framing', locale))}">
+          <span class="models-sheet-label">${escape(tr('Camera Framing', locale))}</span>
+          <div class="models-dock-group models-camera-group" role="group" aria-label="${escape(tr('Camera framing', locale))}">
             <button type="button" class="models-dock-pill" data-camera-preset="full" aria-pressed="true">${escape(tr('Full', locale))}</button>
             <button type="button" class="models-dock-pill" data-camera-preset="hero" aria-pressed="false">${escape(tr('Hero', locale))}</button>
             <button type="button" class="models-dock-pill" data-camera-preset="portrait" aria-pressed="false">${escape(tr('Portrait', locale))}</button>
@@ -641,12 +937,14 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <button type="button" class="models-dock-pill" data-camera-preset="back" aria-pressed="false">${escape(tr('Back', locale))}</button>
           </div>
 
-          <div class="models-dock-group" role="group" aria-label="${escape(tr('Render style', locale))}">
+          <span class="models-sheet-label">${escape(tr('Render Style', locale))}</span>
+          <div class="models-dock-group models-style-group" role="group" aria-label="${escape(tr('Render style', locale))}">
             <button type="button" class="models-dock-pill" data-style-mode="classic" aria-pressed="true">${escape(tr('Classic', locale))}</button>
             <button type="button" class="models-dock-pill" data-style-mode="comic" aria-pressed="false">${escape(tr('Comic', locale))}</button>
             <button type="button" class="models-dock-pill" data-style-mode="wireframe" aria-pressed="false">${escape(tr('Wireframe', locale))}</button>
           </div>
 
+          <span class="models-sheet-label">${escape(tr('Lighting', locale))}</span>
           <div class="models-dock-group models-lighting-group" role="group" aria-label="${escape(tr('Lighting preset', locale))}">
             ${lightingSwatches.map(swatch => `
             <button
@@ -660,10 +958,50 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             ></button>`).join('')}
           </div>
 
-          <div class="models-dock-group" role="group" aria-label="${escape(tr('Stage options', locale))}">
+          <span class="models-sheet-label">${escape(tr('Stage Options', locale))}</span>
+          <div class="models-dock-group models-stage-options-group" role="group" aria-label="${escape(tr('Stage options', locale))}">
             <button type="button" class="models-dock-pill" data-toggle-turntable aria-pressed="true">${escape(tr('Turntable', locale))}</button>
             <button type="button" class="models-dock-pill" data-toggle-particles aria-pressed="true">${escape(tr('Particles', locale))}</button>
             <button type="button" class="models-dock-pill" data-toggle-transparent aria-pressed="false">${escape(tr('Transparent', locale))}</button>
+          </div>
+        </div>
+
+        <div class="models-sheet-tools-wrap">
+          <span class="models-sheet-label">${escape(tr('Quick Tools', locale))}</span>
+          <div class="models-sheet-tools" role="group" aria-label="${escape(tr('Stage tools', locale))}">
+            <button
+              type="button"
+              class="models-dock-pill models-sheet-tool-btn"
+              data-mobile-proxy="compare"
+              popovertarget="models-compare-popover"
+              aria-pressed="false"
+            >
+              ${brandIcon('scale', { size: 15 })}
+              <span>${escape(tr('Compare', locale))}</span>
+            </button>
+            <button type="button" class="models-dock-pill models-sheet-tool-btn" data-mobile-proxy="reset">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 10a5.5 5.5 0 1 0 1.4-3.7L4 8.2M4 4.5v3.7h3.7"/>
+              </svg>
+              <span>${escape(tr('Reset', locale))}</span>
+            </button>
+            <button type="button" class="models-dock-pill models-sheet-tool-btn" data-mobile-proxy="snapshot">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 6.5h2.4l1.4-2h5.4l1.4 2h2.4a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 2 15V8a1.5 1.5 0 0 1 1.5-1.5Z"/>
+                <circle cx="10" cy="11.3" r="2.7"/>
+              </svg>
+              <span>PNG</span>
+            </button>
+            <button type="button" class="models-dock-pill models-sheet-tool-btn models-sheet-tool-btn--record" data-mobile-proxy="record" aria-pressed="false">
+              ${brandIcon('film', { size: 15 })}
+              <span data-mobile-record-label>${escape(tr('Record 360°', locale))}</span>
+            </button>
+            <button type="button" class="models-dock-pill models-sheet-tool-btn models-sheet-tool-btn--accent" data-mobile-proxy="fullscreen" aria-pressed="false">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/>
+              </svg>
+              <span data-mobile-fullscreen-label>${escape(tr('Full Screen', locale))}</span>
+            </button>
           </div>
         </div>
 
@@ -767,7 +1105,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <button type="button" class="models-dock-pill" data-embed-opt-camera="back" aria-pressed="false">${escape(tr('Back', locale))}</button>
             </div>
             <div class="embed-cam-actions">
-              <button type="button" class="models-dock-pill embed-capture-btn" data-embed-capture-camera>📍 ${escape(tr('Use Preview Angle', locale))}</button>
+              <button type="button" class="models-dock-pill embed-capture-btn" data-embed-capture-camera>${brandIcon('pin', { size: 14 })} ${escape(tr('Use Preview Angle', locale))}</button>
               <button type="button" class="models-dock-pill" data-embed-reset-camera>↺ ${escape(tr('Reset Camera', locale))}</button>
             </div>
             <div class="embed-cam-sliders">
@@ -827,7 +1165,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <label class="embed-ctrl-group">
             <span class="embed-ctrl-label">${escape(tr('Animation Clip', locale))}</span>
             <select class="models-select" data-embed-opt-anim>
-              <option value="Stand">Stand</option>
+              <option value="Ready">Ready</option>
             </select>
           </label>
 
@@ -869,6 +1207,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </dialog>
   </main>
+
+  ${renderDefaultModelDossier(locale, { locAtlas, locModels })}
 </body>
 </html>\n`;
 }

@@ -634,6 +634,71 @@ export async function resolveBoss3DModel(bossId, modelIndex = 0) {
   };
 }
 
+const catalogShardPromises = new Map();
+let catalogShardsIndexPromise = null;
+
+export async function loadCatalogShardsIndex() {
+  if (!catalogShardsIndexPromise) {
+    catalogShardsIndexPromise = (async () => {
+      try {
+        const mod = await import('./catalog-shards-manifest.js');
+        return {
+          baseUrl: (mod.CATALOG_SHARDS_BASE_URL || DEFAULT_MODEL_BASE_URL).replace(/\/$/, ''),
+          shards: mod.catalogShardsManifest || {},
+          totalEntries: mod.CATALOG_SHARD_TOTAL_ENTRIES || 0,
+          uniqueGlbs: mod.CATALOG_SHARD_UNIQUE_GLBS || 0,
+          shardIdForModelSlug: mod.shardIdForModelSlug || (() => null),
+          shardIdsForCategory: mod.shardIdsForCategory || (() => []),
+        };
+      } catch {
+        return {
+          baseUrl: DEFAULT_MODEL_BASE_URL,
+          shards: {},
+          totalEntries: 0,
+          uniqueGlbs: 0,
+          shardIdForModelSlug: () => null,
+          shardIdsForCategory: () => [],
+        };
+      }
+    })();
+  }
+  return catalogShardsIndexPromise;
+}
+
+export async function loadCatalogShard(shardId) {
+  if (!shardId) return { shardId: '', baseUrl: DEFAULT_MODEL_BASE_URL, entries: {} };
+  if (!catalogShardPromises.has(shardId)) {
+    catalogShardPromises.set(shardId, (async () => {
+      const idx = await loadCatalogShardsIndex();
+      const meta = idx.shards[shardId];
+      if (!meta || !meta.file || typeof fetch !== 'function') {
+        return { shardId, baseUrl: idx.baseUrl, entries: {} };
+      }
+      const ver = meta.generatedAt ? `?v=${encodeURIComponent(meta.generatedAt)}` : '';
+      const url = `${idx.baseUrl}/${meta.file.replace(/^\//, '')}${ver}`;
+      try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) return { shardId, baseUrl: idx.baseUrl, entries: {} };
+        const json = await res.json();
+        return {
+          shardId,
+          baseUrl: (json.baseUrl || idx.baseUrl).replace(/\/$/, ''),
+          entries: json.entries && typeof json.entries === 'object' ? json.entries : {},
+        };
+      } catch {
+        return { shardId, baseUrl: idx.baseUrl, entries: {} };
+      }
+    })());
+  }
+  return catalogShardPromises.get(shardId);
+}
+
+export async function loadAllCatalogShards() {
+  const idx = await loadCatalogShardsIndex();
+  const ids = Object.keys(idx.shards);
+  return Promise.all(ids.map((id) => loadCatalogShard(id)));
+}
+
 export async function resolveShowcase3DModel(slug, modelIndex = 0) {
   if (!slug) return null;
   const manifest = await loadShowcase3DManifest();
@@ -642,14 +707,25 @@ export async function resolveShowcase3DModel(slug, modelIndex = 0) {
   const resolvedSlug = manifest.entries[key]
     ? key
     : (manifest.entries[lower] ? lower : (manifest.aliases?.[lower] || lower));
-  const entry = manifest.entries[resolvedSlug]
+  let entry = manifest.entries[resolvedSlug]
     || Object.entries(manifest.entries).find(([k]) => k.toLowerCase() === resolvedSlug)?.[1];
+  let baseUrl = manifest.baseUrl;
+
+  if (!entry) {
+    const idx = await loadCatalogShardsIndex();
+    const shardId = idx.shardIdForModelSlug(lower);
+    if (shardId) {
+      const shard = await loadCatalogShard(shardId);
+      entry = shard.entries[key] || shard.entries[lower] || null;
+      if (entry) baseUrl = shard.baseUrl || idx.baseUrl;
+    }
+  }
   if (!entry) return null;
 
   const models = Array.isArray(entry.models) ? entry.models : [];
   const requestedIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : 0;
   const sub = models[requestedIndex];
-  const subUrl = sub ? resolveModelUrl(manifest.baseUrl, sub) : null;
+  const subUrl = sub ? resolveModelUrl(baseUrl, sub) : null;
 
   if (sub && subUrl) {
     return {
@@ -664,7 +740,7 @@ export async function resolveShowcase3DModel(slug, modelIndex = 0) {
     };
   }
 
-  const primaryUrl = resolveModelUrl(manifest.baseUrl, entry);
+  const primaryUrl = resolveModelUrl(baseUrl, entry);
   if (!primaryUrl) return null;
   return {
     ...entry,
@@ -859,6 +935,7 @@ function createBossParticleSystem(THREE, {
   rawEmitters = [],
   hasAdditiveMaterials = false,
   preset,
+  initialClipName = 'Ready',
 }) {
   const validRaw = Array.isArray(rawEmitters) ? rawEmitters.slice(0, 56) : [];
   if (!validRaw.length && !hasAdditiveMaterials) return null;
@@ -1208,6 +1285,21 @@ function createBossParticleSystem(THREE, {
   const camUp = new THREE.Vector3(0, 1, 0);
   const tmpAxisA = new THREE.Vector3();
   const tmpAxisB = new THREE.Vector3();
+  let worldScaleFactor = 1;
+  let worldOffsetX = 0;
+
+  function setWorldTransform(scaleFactor = 1, offsetX = 0) {
+    const nextScale = Number.isFinite(scaleFactor) && scaleFactor > 1e-4 ? scaleFactor : 1;
+    const nextOffX = Number.isFinite(offsetX) ? offsetX : 0;
+    if (Math.abs(nextScale - worldScaleFactor) < 1e-4 && Math.abs(nextOffX - worldOffsetX) < 1e-4) {
+      return;
+    }
+    worldScaleFactor = nextScale;
+    worldOffsetX = nextOffX;
+    for (const bucket of buckets) {
+      for (const p of bucket.pool) p.active = false;
+    }
+  }
 
   function spawnInBucket(bucket, em) {
     const { pool, maxP } = bucket;
@@ -1234,17 +1326,18 @@ function createBossParticleSystem(THREE, {
     slot.scaleJitter = 0.84 + Math.random() * 0.32;
     slot.swayPhase = Math.random() * Math.PI * 2;
     slot.tileOffset = Math.floor(Math.random() * (em.rows * em.cols));
+    const sf = worldScaleFactor;
 
     if (em.isAura) {
       const theta = Math.random() * Math.PI * 2;
       const rad = 0.45 + Math.random() * 0.65;
-      slot.px = em.localPos.x + Math.cos(theta) * em.spread[0] * rad;
-      slot.py = em.localPos.y + Math.random() * em.spread[1];
-      slot.pz = em.localPos.z + Math.sin(theta) * em.spread[2] * rad;
+      slot.px = em.localPos.x * sf + worldOffsetX + Math.cos(theta) * em.spread[0] * sf * rad;
+      slot.py = em.localPos.y * sf + Math.random() * em.spread[1] * sf;
+      slot.pz = em.localPos.z * sf + Math.sin(theta) * em.spread[2] * sf * rad;
       slot.ox = 0; slot.oy = 0; slot.oz = 0;
-      slot.vx = (Math.random() - 0.5) * 0.1;
-      slot.vy = em.speed * (0.65 + Math.random() * 0.7);
-      slot.vz = (Math.random() - 0.5) * 0.1;
+      slot.vx = (Math.random() - 0.5) * 0.1 * sf;
+      slot.vy = em.speed * sf * (0.65 + Math.random() * 0.7);
+      slot.vz = (Math.random() - 0.5) * 0.1 * sf;
       return;
     }
 
@@ -1258,8 +1351,8 @@ function createBossParticleSystem(THREE, {
     let jx = 0;
     let jy = 0;
     let jz = 0;
-    const areaX = em.area[0] * 0.5;
-    const areaZ = em.area[1] * 0.5;
+    const areaX = em.area[0] * 0.5 * sf;
+    const areaZ = em.area[1] * 0.5 * sf;
     if (em.emitterType === 1 && (areaX > 0 || areaZ > 0)) {
       // Plane emitter (XZ in glTF = WoW XY)
       jx = (Math.random() * 2 - 1) * areaX;
@@ -1274,7 +1367,7 @@ function createBossParticleSystem(THREE, {
       jy = r * Math.cos(ph);
       jz = r * Math.sin(ph) * Math.sin(th);
     } else if (!em.isXYQuad) {
-      const tiny = em.scales[0] * 0.14;
+      const tiny = em.scales[0] * 0.14 * sf;
       jx = (Math.random() - 0.5) * tiny;
       jy = (Math.random() - 0.5) * tiny;
       jz = (Math.random() - 0.5) * tiny;
@@ -1288,10 +1381,10 @@ function createBossParticleSystem(THREE, {
     slot.pz = tmpPos.z + jz;
 
     // Velocity: respect zero-speed hugging flames & spinning XYQUAD rings!
-    const spd = em.speed + (Math.random() * 2 - 1) * em.speedVary;
-    if (Math.abs(spd) < 0.015) {
+    const spd = (em.speed + (Math.random() - 0.5) * 2 * em.speedVary) * sf;
+    if (Math.abs(spd) < 0.015 * sf) {
       slot.vx = 0;
-      slot.vy = em.isXYQuad ? 0 : (em.scales[0] * 0.18 * (0.4 + Math.random() * 0.6));
+      slot.vy = em.isXYQuad ? 0 : (em.scales[0] * sf * 0.18 * (0.4 + Math.random() * 0.6));
       slot.vz = 0;
     } else {
       const az = (Math.random() - 0.5) * (em.hRange || Math.PI * 2);
@@ -1357,7 +1450,7 @@ function createBossParticleSystem(THREE, {
         let sz;
         if (t < 0.5) sz = em.scales[0] + (em.scales[1] - em.scales[0]) * (t * 2);
         else sz = em.scales[1] + (em.scales[2] - em.scales[1]) * ((t - 0.5) * 2);
-        const half = sz * p.scaleJitter * 0.5;
+        const half = sz * worldScaleFactor * p.scaleJitter * 0.5;
 
         // Quad basis axes: horizontal XZ ring for XYQUAD, camera billboard otherwise
         const cosA = Math.cos(p.angle);
@@ -1447,7 +1540,7 @@ function createBossParticleSystem(THREE, {
           const em = p.em;
           p.angle += p.spin * step;
           if (em.gravity !== 0) {
-            p.vy -= em.gravity * step;
+            p.vy -= em.gravity * worldScaleFactor * step;
           }
           if (em.drag > 0) {
             const damp = Math.exp(-em.drag * step);
@@ -1465,7 +1558,7 @@ function createBossParticleSystem(THREE, {
             p.py = tmpPos.y + p.oy;
             p.pz = tmpPos.z + p.oz;
           } else {
-            const sway = em.isXYQuad ? 0 : Math.sin(p.age * 3.1 + p.swayPhase) * 0.03 * step;
+            const sway = em.isXYQuad ? 0 : Math.sin(p.age * 3.1 + p.swayPhase) * 0.03 * worldScaleFactor * step;
             p.px += p.vx * step + sway;
             p.py += p.vy * step;
             p.pz += p.vz * step - sway * 0.6;
@@ -1505,7 +1598,7 @@ function createBossParticleSystem(THREE, {
 
   // Pre-warm so particles & vortex rings glow immediately on frame 1 (including Splash Freeze Pose)
   for (let s = 0; s < 22; s++) {
-    update(0.05, null, 'Stand');
+    update(0.05, null, initialClipName);
   }
 
   return {
@@ -1514,6 +1607,7 @@ function createBossParticleSystem(THREE, {
     m2EmitterCount: validRaw.length,
     update,
     setAuraColor,
+    setWorldTransform,
     setPixelRatio,
     dispose,
   };
@@ -3365,6 +3459,188 @@ function pickPreferredClip(clips, preferredNames) {
   return findMatchingClip(clips, preferredNames) || clips[0];
 }
 
+export const DEFAULT_TURNTABLE_CLIPS = ['ready', 'stand', 'idle'];
+
+export function pickDefaultTurntableClip(clips) {
+  return pickPreferredClip(clips, DEFAULT_TURNTABLE_CLIPS);
+}
+
+function formatRulerMeters(m) {
+  if (!Number.isFinite(m) || m <= 0) return '0m';
+  if (m >= 1000) return `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)}km`;
+  if (m >= 100) return `${Math.round(m)}m`;
+  if (m >= 10) return `${Number(m.toFixed(1))}m`;
+  return `${Number(m.toFixed(m < 1 ? 2 : 1))}m`;
+}
+
+function pickRulerStep(maxMeters) {
+  const candidates = [0.25, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
+  for (const step of candidates) {
+    const count = maxMeters / step;
+    if (count >= 2.5 && count <= 6.5) return step;
+  }
+  return Math.max(1, Math.pow(10, Math.floor(Math.log10(Math.max(1, maxMeters))) - 1) * 2);
+}
+
+// 3D Studio Height Ruler Backdrop rendered behind side-by-side Compare Mode models
+function createCompareHeightRuler(THREE) {
+  if (typeof document === 'undefined' || !THREE.CanvasTexture || !THREE.PlaneGeometry) {
+    return null;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'CompareHeightRuler';
+  mesh.renderOrder = -2;
+  mesh.frustumCulled = false;
+
+  const group = new THREE.Group();
+  group.name = 'CompareHeightRulerGroup';
+  group.visible = false;
+  group.add(mesh);
+
+  function update({
+    totalW = 3.2,
+    maxWorldY = 2.35,
+    maxMeters = 2.5,
+    primaryWorldY = 2.0,
+    compareWorldY = 2.0,
+    primaryMeters = 2.0,
+    compareMeters = 2.0,
+    zBack = -1.2,
+    isCapped = false,
+  } = {}) {
+    const planeW = Math.max(2.6, totalW * 1.18);
+    const padTopWorld = maxWorldY * 0.12;
+    const planeH = Math.max(0.8, maxWorldY + padTopWorld);
+    mesh.scale.set(planeW, planeH, 1);
+    mesh.position.set(0, planeH * 0.5, zBack);
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle studio backdrop vignette so horizontal meter ticks read clearly on any chamber
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, 'rgba(12, 10, 24, 0.0)');
+    bgGrad.addColorStop(0.15, 'rgba(12, 10, 24, 0.16)');
+    bgGrad.addColorStop(0.92, 'rgba(12, 10, 24, 0.22)');
+    bgGrad.addColorStop(1, 'rgba(12, 10, 24, 0.0)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(48, 0, w - 96, h);
+
+    const worldYToCanvasY = (wy) => h - 10 - (wy / planeH) * (h - 20);
+    const metersPerWorld = maxMeters / Math.max(0.05, maxWorldY);
+    const maxTickMeters = maxMeters * 1.06;
+    const step = pickRulerStep(maxTickMeters);
+
+    // Ground 0m baseline
+    const baseY = worldYToCanvasY(0);
+    ctx.strokeStyle = 'rgba(245, 200, 105, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(64, baseY);
+    ctx.lineTo(w - 64, baseY);
+    ctx.stroke();
+
+    // Horizontal metric grid ticks
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    for (let m = step; m <= maxTickMeters + 1e-6; m += step) {
+      const wy = m / metersPerWorld;
+      const cy = worldYToCanvasY(wy);
+      if (cy < 20 || cy > h - 18) continue;
+      ctx.strokeStyle = 'rgba(226, 214, 245, 0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(96, cy);
+      ctx.lineTo(w - 96, cy);
+      ctx.stroke();
+
+      const label = formatRulerMeters(m);
+      ctx.fillStyle = 'rgba(232, 224, 248, 0.65)';
+      ctx.textAlign = 'right';
+      ctx.fillText(label, 86, cy);
+      ctx.textAlign = 'left';
+      ctx.fillText(label, w - 86, cy);
+    }
+
+    // Primary model (left, gold) & Compare model (right, ice-blue) top callout markers
+    const drawMarker = (wy, meters, color, side) => {
+      const cy = clamp(worldYToCanvasY(wy), 22, h - 18);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      if (side === 'left') {
+        ctx.moveTo(96, cy);
+        ctx.lineTo(w * 0.48, cy);
+      } else {
+        ctx.moveTo(w * 0.52, cy);
+        ctx.lineTo(w - 96, cy);
+      }
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+      const tag = formatRulerMeters(meters);
+      if (side === 'left') {
+        ctx.textAlign = 'left';
+        ctx.fillText(tag, 102, Math.max(24, cy - 14));
+      } else {
+        ctx.textAlign = 'right';
+        ctx.fillText(tag, w - 102, Math.max(24, cy - 14));
+      }
+    };
+
+    if (!isCapped) {
+      drawMarker(primaryWorldY, primaryMeters, 'rgba(245, 198, 92, 0.88)', 'left');
+      drawMarker(compareWorldY, compareMeters, 'rgba(104, 211, 255, 0.88)', 'right');
+    } else {
+      // When fitted-capped, still mark each model's visual crown cleanly with its true height label
+      drawMarker(primaryWorldY, primaryMeters, 'rgba(245, 198, 92, 0.85)', 'left');
+      drawMarker(compareWorldY, compareMeters, 'rgba(104, 211, 255, 0.85)', 'right');
+      ctx.fillStyle = 'rgba(245, 198, 92, 0.72)';
+      ctx.font = '600 16px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FITTED VISUAL RATIO (NOT 1:1)', w * 0.5, 22);
+    }
+
+    texture.needsUpdate = true;
+  }
+
+  function setVisible(flag) {
+    group.visible = Boolean(flag);
+  }
+
+  function dispose() {
+    geometry.dispose();
+    material.dispose();
+    texture.dispose();
+  }
+
+  return { group, update, setVisible, dispose };
+}
+
 export async function createBoss3DStage(container, options = {}) {
   const THREE = await load3DEngine();
   const reducedMotion = typeof window !== 'undefined'
@@ -3505,6 +3781,7 @@ export async function createBoss3DStage(container, options = {}) {
   let compareGroup = null;
   let compareMixer = null;
   let compareAction = null;
+  let compareClips = [];
   let compareEntry = null;
   let compareParticleSystem = null;
   let compareBillboardController = null;
@@ -3512,6 +3789,18 @@ export async function createBoss3DStage(container, options = {}) {
   let compareOutlineMeshes = [];
   let compareRimMaterials = [];
   let compareBaseMaterials = [];
+  let compareRawHeight = 2.0;
+  let compareMeshHeight = 2.0;
+  let compareNormSize = new THREE.Vector3(1.2, 2.15, 1.2);
+  let compareNormCenter = new THREE.Vector3(0, 1.05, 0);
+  let compareFootSpan = 1.0;
+  let compareScaleMode = 'auto'; // 'auto' | 'true' | 'fitted'
+  let compareHeightSource = 'encounter'; // 'encounter' | 'natural'
+  let compareRulerVisible = true;
+  const compareHeightRuler = createCompareHeightRuler(THREE);
+  if (compareHeightRuler) {
+    scene.add(compareHeightRuler.group);
+  }
 
   function renderFrame() {
     let appliedRoll = 0;
@@ -3533,6 +3822,8 @@ export async function createBoss3DStage(container, options = {}) {
   }
   let compareLoadToken = 0;
   let primaryRawHeight = 2.0;
+  let primaryMeshHeight = 2.0;
+  let primaryFootSpan = 1.0;
   let primaryNormSize = new THREE.Vector3(1.2, 2.15, 1.2);
   let primaryNormCenter = new THREE.Vector3(0, 1.05, 0);
   let primaryPedestalScale = new THREE.Vector3(1, 1, 1);
@@ -3979,7 +4270,7 @@ export async function createBoss3DStage(container, options = {}) {
   function setPaused(flag) {
     paused = Boolean(flag);
     if (!paused && !activeAction && clips.length) {
-      const idleClip = pickPreferredClip(clips, ['stand', 'ready', 'idle']);
+      const idleClip = pickDefaultTurntableClip(clips);
       if (idleClip) {
         playClip(idleClip.name, { fade: 0 });
         return;
@@ -3998,6 +4289,56 @@ export async function createBoss3DStage(container, options = {}) {
     emitState();
   }
 
+  function syncCompareClip(primaryClipName, { fade = 0.28, freezeAt = null, loopOnce = false, primaryDuration = 0 } = {}) {
+    if (!compareMixer || !compareClips.length) return;
+    const lower = String(primaryClipName || '').toLowerCase();
+    const target = compareClips.find(c => c.name === primaryClipName)
+      || compareClips.find(c => c.name.toLowerCase() === lower)
+      || findMatchingClip(compareClips, [lower, ...DEFAULT_TURNTABLE_CLIPS])
+      || compareClips[0];
+    if (!target) return;
+    const nextAction = compareMixer.clipAction(target);
+    nextAction.reset();
+    if (loopOnce) {
+      nextAction.setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = true;
+    } else {
+      nextAction.setLoop(THREE.LoopRepeat, Infinity);
+      nextAction.clampWhenFinished = false;
+    }
+    const cDur = target.duration || 0;
+    if (freezeAt != null && primaryDuration > 0 && cDur > 0) {
+      const frac = clamp(freezeAt / primaryDuration, 0, 1);
+      nextAction.time = Math.max(0, Math.min(frac * cDur, Math.max(0, cDur - 0.001)));
+    }
+    nextAction.play();
+    if (compareAction && compareAction !== nextAction && fade > 0) {
+      compareAction.crossFadeTo(nextAction, fade, true);
+    } else if (compareAction && compareAction !== nextAction) {
+      compareAction.stop();
+    }
+    compareAction = nextAction;
+    if (freezeAt != null) {
+      compareAction.paused = true;
+      comparePhysicsSystem?.resetBeforeMixer();
+      compareBillboardController?.resetBeforeMixer();
+      compareMixer.update(0);
+      compareGroup?.updateMatrixWorld(true);
+      comparePhysicsSystem?.settle(48);
+      compareBillboardController?.update(camera);
+    } else {
+      compareAction.paused = paused;
+      if (fade <= 0) {
+        comparePhysicsSystem?.resetBeforeMixer();
+        compareBillboardController?.resetBeforeMixer();
+        compareMixer.update(0);
+        compareGroup?.updateMatrixWorld(true);
+        comparePhysicsSystem?.settle(48);
+        compareBillboardController?.update(camera);
+      }
+    }
+  }
+
   function scrubTo(seconds) {
     if (!activeAction || !mixer) return;
     const clip = activeAction.getClip();
@@ -4010,9 +4351,22 @@ export async function createBoss3DStage(container, options = {}) {
     billboardController?.resetBeforeMixer();
     mixer.update(0);
     rootGroup?.updateMatrixWorld(true);
-    physicsSystem?.settle(28);
+    physicsSystem?.settle(48);
     billboardController?.update(camera);
     particleSystem?.update(0, camera, activeClipName);
+    if (compareAction && compareMixer) {
+      const cDur = compareAction.getClip()?.duration || 0;
+      const frac = dur > 0 ? clamp(clamped / dur, 0, 1) : 0;
+      compareAction.paused = true;
+      compareAction.time = cDur > 0 ? Math.max(0, Math.min(frac * cDur, Math.max(0, cDur - 0.001))) : 0;
+      comparePhysicsSystem?.resetBeforeMixer();
+      compareBillboardController?.resetBeforeMixer();
+      compareMixer.update(0);
+      compareGroup?.updateMatrixWorld(true);
+      comparePhysicsSystem?.settle(48);
+      compareBillboardController?.update(camera);
+      compareParticleSystem?.update(0, camera, compareAction.getClip()?.name || '');
+    }
     emitState();
   }
 
@@ -4069,9 +4423,9 @@ export async function createBoss3DStage(container, options = {}) {
       billboardController?.resetBeforeMixer();
       mixer.update(0);
       rootGroup?.updateMatrixWorld(true);
-      physicsSystem?.settle(32);
+      physicsSystem?.settle(48);
       billboardController?.update(camera);
-      regroundActivePose();
+      if (!compareGroup) regroundActivePose();
     } else {
       paused = false;
       activeAction.paused = false;
@@ -4082,9 +4436,9 @@ export async function createBoss3DStage(container, options = {}) {
         billboardController?.resetBeforeMixer();
         mixer.update(0);
         rootGroup?.updateMatrixWorld(true);
-        physicsSystem?.settle(24);
+        physicsSystem?.settle(48);
         billboardController?.update(camera);
-        regroundActivePose();
+        if (!compareGroup) regroundActivePose();
       }
       if (loopOnce && typeof onFinished === 'function') {
         mixerFinishedHandler = e => {
@@ -4095,12 +4449,15 @@ export async function createBoss3DStage(container, options = {}) {
         mixer.addEventListener('finished', mixerFinishedHandler);
       }
     }
+    if (compareGroup && compareMixer) {
+      syncCompareClip(target.name, { fade, freezeAt, loopOnce, primaryDuration: target.duration || 0 });
+    }
     emitState();
   }
 
-  function playEntranceThenIdle(entranceName = 'Roar', idleName = 'Stand', { fade = 0.38 } = {}) {
+  function playEntranceThenIdle(entranceName = 'Roar', idleName = 'Ready', { fade = 0.38 } = {}) {
     if (!mixer || !clips.length) return;
-    const idleClip = pickPreferredClip(clips, [String(idleName || 'stand').toLowerCase(), 'stand', 'ready', 'idle']);
+    const idleClip = pickPreferredClip(clips, [String(idleName || 'ready').toLowerCase(), ...DEFAULT_TURNTABLE_CLIPS]);
     if (reducedMotion) {
       if (idleClip) playClip(idleClip.name, { fade: 0, freezeAt: 0 });
       return;
@@ -4215,16 +4572,16 @@ export async function createBoss3DStage(container, options = {}) {
       baseTarget.y = defaultTarget.y * 1.02;
       fov = 34;
     } else if (key === 'portrait') {
-      yaw = defaultYaw + 0.1;
+      yaw = defaultYaw + (compareGroup ? 0.04 : 0.1);
       pitch = 0.04;
-      dist = Math.max(0.55, defaultDist * 0.48);
-      baseTarget.y = Math.max(0.35, spanY * 0.76);
+      dist = Math.max(compareGroup ? 0.75 : 0.55, defaultDist * (compareGroup ? 0.66 : 0.48));
+      baseTarget.y = Math.max(0.35, spanY * (compareGroup ? 0.68 : 0.76));
       fov = 30;
     } else if (key === 'closeup') {
-      yaw = defaultYaw + 0.06;
+      yaw = defaultYaw + (compareGroup ? 0.03 : 0.06);
       pitch = 0.02;
-      dist = Math.max(0.28, defaultDist * 0.28);
-      baseTarget.y = Math.max(0.38, spanY * 0.83);
+      dist = Math.max(compareGroup ? 0.45 : 0.28, defaultDist * (compareGroup ? 0.44 : 0.28));
+      baseTarget.y = Math.max(0.38, spanY * (compareGroup ? 0.74 : 0.83));
       fov = 28;
     } else if (key === 'distant') {
       yaw = defaultYaw + 0.18;
@@ -4239,7 +4596,8 @@ export async function createBoss3DStage(container, options = {}) {
       baseTarget.y = Math.max(0.3, spanY * 0.58);
       fov = 33;
     } else if (key === 'side') {
-      yaw = defaultYaw + Math.PI * 0.5;
+      // In Compare Mode, use an oblique 3/4 side angle so one model doesn't eclipse the other
+      yaw = defaultYaw + Math.PI * (compareGroup ? 0.36 : 0.5);
       pitch = defaultPitch;
       dist = Math.max(0.9, defaultDist * 0.98);
       fov = 36;
@@ -4541,7 +4899,7 @@ export async function createBoss3DStage(container, options = {}) {
     }
     controls.autoRotate = Boolean(splashReturnTurntable) && !reducedMotion;
 
-    const idleClip = pickPreferredClip(clips, ['stand', 'ready', 'idle']);
+    const idleClip = pickDefaultTurntableClip(clips);
     if (idleClip && !reducedMotion) {
       paused = false;
       if (activeAction) activeAction.paused = false;
@@ -4810,6 +5168,7 @@ export async function createBoss3DStage(container, options = {}) {
       compareMixer = null;
     }
     compareAction = null;
+    compareClips = [];
     if (compareParticleSystem) {
       scene.remove(compareParticleSystem.points);
       compareParticleSystem.dispose();
@@ -4828,10 +5187,13 @@ export async function createBoss3DStage(container, options = {}) {
     if (comparePedestal) {
       comparePedestal.group.visible = false;
     }
+    compareHeightRuler?.setVisible(false);
     if (rootGroup) {
       rootGroup.position.set(0, 0, 0);
       rootGroup.scale.set(1, 1, 1);
       rootGroup.updateMatrixWorld(true);
+      physicsSystem?.settle(48);
+      particleSystem?.setWorldTransform(1, 0);
       pedestalGroup.position.set(0, 0, 0);
       pedestalGroup.scale.copy(primaryPedestalScale);
       const baseOutline = 2.15 * 0.0055;
@@ -4938,7 +5300,7 @@ export async function createBoss3DStage(container, options = {}) {
     const wrapper = new THREE.Group();
     wrapper.add(model);
 
-    // Setup AnimationMixer & evaluate the live Stand idle pose + PHYS gravity BEFORE measuring bounds,
+    // Setup AnimationMixer & evaluate the live default turntable pose (Ready, falling back to Stand/Idle) + PHYS gravity BEFORE measuring bounds,
     // so skinned/animated models (like Queen Azshara's coiled tail) and gravity-draped hair/cloth
     // (like Lor'themar's ponytail) are grounded & framed accurately on y = 0.
     const rawPhysics = gltf.userData?.m2Physics
@@ -4952,7 +5314,7 @@ export async function createBoss3DStage(container, options = {}) {
       rawPhysics,
     });
     clips = gltf.animations || [];
-    const idleClip = clips.length ? pickPreferredClip(clips, ['stand', 'ready', 'idle']) : null;
+    const idleClip = clips.length ? pickDefaultTurntableClip(clips) : null;
     if (clips.length) {
       mixer = new THREE.AnimationMixer(model);
       mixer.timeScale = timeScale;
@@ -5128,10 +5490,12 @@ export async function createBoss3DStage(container, options = {}) {
     rootGroup = wrapper;
     scene.add(wrapper);
 
-    // Save primary normalized bounds & real Warcraft height for camera presets and Compare Mode
-    primaryRawHeight = Number(entry.height) > 0 ? Number(entry.height) : Math.max(0.5, rawSize.y);
+    // Save primary normalized bounds, settled M2 mesh height & DB2 encounter height for camera presets and Compare Mode
+    primaryMeshHeight = Math.max(0.25, rawSize.y);
+    primaryRawHeight = Number(entry.height) > 0 ? Number(entry.height) : primaryMeshHeight;
     primaryNormSize.copy(normSize);
     primaryNormCenter.copy(normCenter);
+    primaryFootSpan = Math.max(normPlacement.footSpanX || normSize.x, normPlacement.footSpanZ || normSize.z, 0.25);
 
     // Phase 3: Live M2 bone-attached particle emitter replay, billboard glow bones, & real-time PHYS gravity
     const rawEmitters = gltf.userData?.m2Emitters
@@ -5162,6 +5526,7 @@ export async function createBoss3DStage(container, options = {}) {
       rawEmitters,
       hasAdditiveMaterials,
       preset,
+      initialClipName: idleClip?.name || 'Ready',
     });
     if (particleSystem) {
       particleSystem.points.visible = particlesEnabled;
@@ -5266,8 +5631,8 @@ export async function createBoss3DStage(container, options = {}) {
       rawPhysics: compareRawPhysics,
     });
 
-    const compareClips = gltf.animations || [];
-    const idleClip = compareClips.length ? pickPreferredClip(compareClips, ['stand', 'ready', 'idle']) : null;
+    compareClips = gltf.animations || [];
+    const idleClip = compareClips.length ? pickDefaultTurntableClip(compareClips) : null;
     if (compareClips.length) {
       compareMixer = new THREE.AnimationMixer(model);
       compareMixer.timeScale = timeScale;
@@ -5434,66 +5799,14 @@ export async function createBoss3DStage(container, options = {}) {
     }
     if (!usedOpaqueOutline) opaqueOutlineMat.dispose();
 
-    // True-scale proportional height scaling clamped reasonably to 1:5 max visual ratio
-    const h1 = Math.max(0.25, primaryRawHeight);
-    const h2 = Number(entry.height) > 0 ? Math.max(0.25, Number(entry.height)) : Math.max(0.5, rawSize.y);
-    const trueRatio = Math.max(h1, h2) / Math.min(h1, h2);
-    const visualRatio = clamp(trueRatio, 1, 5);
-
-    const primaryY = Math.max(0.2, primaryNormSize.y);
-    const compareY = Math.max(0.2, normSize.y);
-    const maxHeroHeight = 2.35;
-    let pScale = 1;
-    let cScale = 1;
-    if (h1 >= h2) {
-      pScale = maxHeroHeight / primaryY;
-      cScale = (maxHeroHeight / visualRatio) / compareY;
-    } else {
-      cScale = maxHeroHeight / compareY;
-      pScale = (maxHeroHeight / visualRatio) / primaryY;
-    }
-
-    rootGroup.scale.setScalar(pScale);
-    wrapper.scale.setScalar(cScale);
-
-    // Scale Compare Mode outline thickness gently with hero scale so smaller heroes keep crisp lines
-    const pOutlineScale = clamp(pScale, 0.42, 1.18);
-    const cOutlineScale = clamp(cScale, 0.42, 1.18);
-    for (const outline of compareOutlineMeshes) {
-      const m = outline.material;
-      if (m?.uniforms?.uThickness) {
-        m.userData._baseThickness = outlineThickness * cOutlineScale;
-        m.uniforms.uThickness.value = m.userData._baseThickness * currentComicFactor;
-      }
-    }
-    for (const outline of outlineMeshes) {
-      const m = outline.material;
-      if (m?.uniforms?.uThickness) {
-        m.userData._baseThickness = outlineThickness * pOutlineScale;
-        m.uniforms.uThickness.value = m.userData._baseThickness * currentComicFactor;
-      }
-    }
-
-    const pFoot = clamp(Math.max(primaryNormSize.x, primaryNormSize.z) * pScale * 0.46, 0.48, 1.24);
-    const cFoot = clamp(Math.max(normPlacement.footSpanX || normSize.x, normPlacement.footSpanZ || normSize.z) * cScale * 0.56, 0.48, 1.24);
-    const pWidth = Math.max(0.6, primaryNormSize.x * pScale, pFoot * 2.15);
-    const cWidth = Math.max(0.6, normSize.x * cScale, cFoot * 2.15);
-    const gap = clamp((pWidth + cWidth) * 0.14, 0.42, 0.95);
-    const totalW = pWidth + cWidth + gap;
-    const x1 = -totalW * 0.5 + pWidth * 0.5;
-    const x2 = totalW * 0.5 - cWidth * 0.5;
-
-    rootGroup.position.set(x1, 0, 0);
-    wrapper.position.set(x2, 0, 0);
-    rootGroup.updateMatrixWorld(true);
-    wrapper.updateMatrixWorld(true);
+    compareMeshHeight = Math.max(0.25, rawSize.y);
+    compareRawHeight = Number(entry.height) > 0 ? Math.max(0.25, Number(entry.height)) : compareMeshHeight;
+    compareNormSize.copy(normSize);
+    compareNormCenter.copy(normCenter);
+    compareFootSpan = Math.max(normPlacement.footSpanX || normSize.x, normPlacement.footSpanZ || normSize.z, 0.25);
 
     compareGroup = wrapper;
     scene.add(wrapper);
-
-    // Position dual sanctuary plinths cleanly beneath each model without overlap
-    pedestalGroup.position.set(x1, 0, 0);
-    pedestalGroup.scale.set(pFoot, clamp(pFoot, 0.72, 1.05), pFoot);
 
     if (!comparePedestal) {
       comparePedestal = createPlinthController(THREE, {
@@ -5506,10 +5819,7 @@ export async function createBoss3DStage(container, options = {}) {
       });
       scene.add(comparePedestal.group);
     }
-    comparePedestal.group.position.set(x2, 0, 0);
-    comparePedestal.group.scale.set(cFoot, clamp(cFoot, 0.72, 1.05), cFoot);
     comparePedestal.setAccentColor(lightTargets.pedestalCurrent);
-    applyActivePlinthConfig();
 
     // Optional M2 particles, billboards & gravity physics for compare model
     const rawEmitters = gltf.userData?.m2Emitters
@@ -5525,45 +5835,228 @@ export async function createBoss3DStage(container, options = {}) {
       model,
       rawBillboardBones,
     });
-    if (comparePhysicsSystem) {
-      wrapper.updateMatrixWorld(true);
-      comparePhysicsSystem.settle(48);
-    }
 
     compareParticleSystem = createBossParticleSystem(THREE, {
       model,
       gltfParser: gltf.parser,
-      normScale: normScale * cScale,
+      normScale,
       normBox,
-      normSize: normSize.clone().multiplyScalar(cScale),
-      normCenter: normCenter.clone().multiplyScalar(cScale).add(new THREE.Vector3(x2, 0, 0)),
+      normSize,
+      normCenter,
       rawEmitters,
       hasAdditiveMaterials,
       preset,
+      initialClipName: idleClip?.name || 'Ready',
     });
     if (compareParticleSystem) {
       compareParticleSystem.points.visible = particlesEnabled;
       scene.add(compareParticleSystem.points);
     }
 
-    // Re-frame camera cleanly to fit BOTH models side-by-side
-    const combinedBox = new THREE.Box3();
-    combinedBox.expandByObject(rootGroup);
-    combinedBox.expandByObject(wrapper);
-    const combSize = new THREE.Vector3();
-    const combCenter = new THREE.Vector3();
-    combinedBox.getSize(combSize);
-    combinedBox.getCenter(combCenter);
-    frameCameraForBounds(combSize, combCenter, { cameraYaw: 0.06, zoomScale: 0.92 }, { animate: true });
-
+    const layoutInfo = applyCompareLayout({ animateCamera: true });
+    if (activeClipName && compareMixer && compareClips.length) {
+      syncCompareClip(activeClipName, { fade: 0 });
+    }
     applyStyleMode(styleMode);
     computeCombinedLightTargets({ snap: false });
     emitState();
 
+    return layoutInfo;
+  }
+
+  function computeCompareMetrics() {
+    const h1 = compareHeightSource === 'natural'
+      ? Math.max(0.25, primaryMeshHeight)
+      : Math.max(0.25, primaryRawHeight);
+    const h2 = compareHeightSource === 'natural'
+      ? Math.max(0.25, compareMeshHeight)
+      : Math.max(0.25, compareRawHeight);
+    const trueRatio = Math.max(h1, h2) / Math.min(h1, h2);
+    let visualRatio = trueRatio;
+    let isCapped = false;
+    let effectiveScaleMode = 'true';
+    if (compareScaleMode === 'fitted') {
+      visualRatio = clamp(trueRatio, 1, 6);
+      isCapped = trueRatio > 6.01;
+      effectiveScaleMode = 'fitted';
+    } else if (compareScaleMode === 'true') {
+      visualRatio = clamp(trueRatio, 1, 120);
+      isCapped = trueRatio > 120;
+      effectiveScaleMode = 'true';
+    } else if (trueRatio > 12) {
+      // 'auto': true 1:1 up to 12:1, gracefully fitted above 12:1 with explicit UI pill to toggle True 1:1
+      visualRatio = 6;
+      isCapped = true;
+      effectiveScaleMode = 'fitted';
+    }
+    return { h1, h2, trueRatio, visualRatio, isCapped, effectiveScaleMode };
+  }
+
+  function applyCompareLayout({ animateCamera = true } = {}) {
+    if (!rootGroup || !compareGroup) return null;
+    const { h1, h2, trueRatio, visualRatio, isCapped, effectiveScaleMode } = computeCompareMetrics();
+    const primaryY = Math.max(0.2, primaryNormSize.y);
+    const compareY = Math.max(0.2, compareNormSize.y);
+    const maxHeroHeight = 2.35;
+    let pScale = 1;
+    let cScale = 1;
+    if (h1 >= h2) {
+      pScale = maxHeroHeight / primaryY;
+      cScale = (maxHeroHeight / visualRatio) / compareY;
+    } else {
+      cScale = maxHeroHeight / compareY;
+      pScale = (maxHeroHeight / visualRatio) / primaryY;
+    }
+
+    rootGroup.scale.setScalar(pScale);
+    compareGroup.scale.setScalar(cScale);
+
+    // Scale Compare Mode comic outline thickness smoothly with each hero's scale
+    const baseOutline = 2.15 * 0.0055;
+    const pOutlineScale = clamp(pScale, 0.28, 1.18);
+    const cOutlineScale = clamp(cScale, 0.28, 1.18);
+    for (const outline of compareOutlineMeshes) {
+      const m = outline.material;
+      if (m?.uniforms?.uThickness) {
+        m.userData._baseThickness = baseOutline * cOutlineScale;
+        m.uniforms.uThickness.value = m.userData._baseThickness * currentComicFactor;
+      }
+    }
+    for (const outline of outlineMeshes) {
+      const m = outline.material;
+      if (m?.uniforms?.uThickness) {
+        m.userData._baseThickness = baseOutline * pOutlineScale;
+        m.uniforms.uThickness.value = m.userData._baseThickness * currentComicFactor;
+      }
+    }
+
+    // Symmetric plinth sizing using identical footSpan formula & proportional pedestal thickness
+    const pFoot = clamp(primaryFootSpan * pScale * 0.54, 0.22, 1.24);
+    const cFoot = clamp(compareFootSpan * cScale * 0.54, 0.22, 1.24);
+    const pWidth = Math.max(0.45, primaryNormSize.x * pScale, pFoot * 2.1);
+    const cWidth = Math.max(0.45, compareNormSize.x * cScale, cFoot * 2.1);
+    const gap = clamp((pWidth + cWidth) * 0.14, 0.36, 0.95);
+    const totalW = pWidth + cWidth + gap;
+    const x1 = -totalW * 0.5 + pWidth * 0.5;
+    const x2 = totalW * 0.5 - cWidth * 0.5;
+
+    rootGroup.position.set(x1, 0, 0);
+    compareGroup.position.set(x2, 0, 0);
+    rootGroup.updateMatrixWorld(true);
+    compareGroup.updateMatrixWorld(true);
+
+    pedestalGroup.position.set(x1, 0, 0);
+    pedestalGroup.scale.set(pFoot, clamp(pFoot * 0.85, 0.22, 1.0), pFoot);
+    if (comparePedestal) {
+      comparePedestal.group.position.set(x2, 0, 0);
+      comparePedestal.group.scale.set(cFoot, clamp(cFoot * 0.85, 0.22, 1.0), cFoot);
+    }
+    applyActivePlinthConfig();
+
+    // Re-settle BOTH physics systems & rescale BOTH particle systems after world scale/position update
+    if (physicsSystem) {
+      physicsSystem.settle(48);
+    }
+    if (comparePhysicsSystem) {
+      comparePhysicsSystem.settle(48);
+    }
+    particleSystem?.setWorldTransform(pScale, x1);
+    compareParticleSystem?.setWorldTransform(cScale, x2);
+
+    // Update 3D studio metric height ruler backdrop behind the two models
+    const primaryWorldY = primaryY * pScale;
+    const compareWorldY = compareY * cScale;
+    const maxWorldY = Math.max(primaryWorldY, compareWorldY);
+    const maxMeters = Math.max(h1, h2);
+    const maxDepth = Math.max(primaryNormSize.z * pScale, compareNormSize.z * cScale);
+    if (compareHeightRuler) {
+      compareHeightRuler.update({
+        totalW,
+        maxWorldY,
+        maxMeters,
+        primaryWorldY,
+        compareWorldY,
+        primaryMeters: h1,
+        compareMeters: h2,
+        zBack: -maxDepth * 0.55 - 0.38,
+        isCapped,
+      });
+      compareHeightRuler.setVisible(compareRulerVisible);
+    }
+
+    // Re-frame camera cleanly to fit BOTH models + 3D height ruler side-by-side with generous studio headroom
+    const combinedBox = new THREE.Box3();
+    combinedBox.expandByObject(rootGroup);
+    combinedBox.expandByObject(compareGroup);
+    const combSize = new THREE.Vector3();
+    const combCenter = new THREE.Vector3();
+    combinedBox.getSize(combSize);
+    combinedBox.getCenter(combCenter);
+    frameCameraForBounds(combSize, combCenter, { cameraYaw: 0.06, zoomScale: 1.16 }, { animate: animateCamera });
+
     return {
       primaryHeight: h1,
       compareHeight: h2,
+      primaryMeshHeight,
+      compareMeshHeight,
+      primaryEncounterHeight: primaryRawHeight,
+      compareEncounterHeight: compareRawHeight,
       ratio: trueRatio,
+      visualRatio,
+      isCapped,
+      scaleMode: compareScaleMode,
+      effectiveScaleMode,
+      heightSource: compareHeightSource,
+      rulerVisible: compareRulerVisible,
+      taller: h2 >= h1 ? 'compare' : 'primary',
+      clips: compareClips.map(c => c.name),
+    };
+  }
+
+  function setCompareScaleMode(mode = 'auto') {
+    const clean = ['auto', 'true', 'fitted'].includes(mode) ? mode : 'auto';
+    compareScaleMode = clean;
+    if (!compareGroup) return null;
+    const info = applyCompareLayout({ animateCamera: true });
+    emitState();
+    return info;
+  }
+
+  function setCompareHeightSource(source = 'encounter') {
+    const clean = source === 'natural' ? 'natural' : 'encounter';
+    compareHeightSource = clean;
+    if (!compareGroup) return null;
+    const info = applyCompareLayout({ animateCamera: true });
+    emitState();
+    return info;
+  }
+
+  function setCompareRulerVisible(flag) {
+    compareRulerVisible = Boolean(flag);
+    if (compareHeightRuler) {
+      compareHeightRuler.setVisible(compareRulerVisible && Boolean(compareGroup));
+    }
+    emitState();
+    return compareRulerVisible;
+  }
+
+  function getCompareInfo() {
+    if (!compareGroup) return null;
+    const { h1, h2, trueRatio, visualRatio, isCapped, effectiveScaleMode } = computeCompareMetrics();
+    return {
+      primaryHeight: h1,
+      compareHeight: h2,
+      primaryMeshHeight,
+      compareMeshHeight,
+      primaryEncounterHeight: primaryRawHeight,
+      compareEncounterHeight: compareRawHeight,
+      ratio: trueRatio,
+      visualRatio,
+      isCapped,
+      scaleMode: compareScaleMode,
+      effectiveScaleMode,
+      heightSource: compareHeightSource,
+      rulerVisible: compareRulerVisible,
       taller: h2 >= h1 ? 'compare' : 'primary',
       clips: compareClips.map(c => c.name),
     };
@@ -5766,6 +6259,7 @@ export async function createBoss3DStage(container, options = {}) {
     controls.dispose();
     pedestal.dispose();
     comparePedestal?.dispose();
+    compareHeightRuler?.dispose();
     bloomRenderer?.dispose();
     renderer.dispose();
     try {
@@ -5783,6 +6277,10 @@ export async function createBoss3DStage(container, options = {}) {
     loadCompareModel,
     clearCompareModel,
     isComparing,
+    setCompareScaleMode,
+    setCompareHeightSource,
+    setCompareRulerVisible,
+    getCompareInfo,
     playClip,
     playEntranceThenIdle,
     setPaused,
