@@ -302,3 +302,15 @@ test('All 8 world monuments expose tilt-down inspectCamera presets, canonical lo
   assert.ok(focusedTree?.placement?.focusScale > 1.05, 'Focused monument should receive focusScale boost');
   assert.equal(unfocusedSword?.placement?.focusScale ?? 1, 1, 'Unfocused monuments should stay at focusScale = 1');
 });
+
+test('world-landmark-gl.js cache-busts monument GLB URLs by showcase sizeBytes without static manifest import', async () => {
+  const glSrc = readFileSync(new URL('../src/world-landmark-gl.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(glSrc, /^\s*import\s+[^;]*?showcase-3d-manifest/m, 'world-landmark-gl.js must keep manifest import lazy');
+  const { resolveMonumentGlbUrl, SHOWCASE_GLB_BASE } = await import('../src/world-landmark-gl.js');
+  const { showcase3DManifest } = await import('../src/showcase-3d-manifest.js');
+  assert.equal(
+    resolveMonumentGlbUrl('dalaran', showcase3DManifest),
+    `${SHOWCASE_GLB_BASE}/dalaran.glb?v=${showcase3DManifest.dalaran.sizeBytes}`,
+  );
+  assert.equal(resolveMonumentGlbUrl('unknown-monument', showcase3DManifest), `${SHOWCASE_GLB_BASE}/unknown-monument.glb`);
+});

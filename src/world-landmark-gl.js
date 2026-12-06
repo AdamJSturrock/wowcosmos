@@ -267,6 +267,22 @@ async function decodeImageBytes(bytes, mimeType) {
 const modelCache = new Map();
 const pendingLoads = new Map();
 const failedLoads = new Set();
+let monumentManifestPromise = null;
+
+function loadMonumentManifest() {
+  if (!monumentManifestPromise) {
+    monumentManifestPromise = import('./showcase-3d-manifest.js')
+      .then(mod => mod.showcase3DManifest || mod.default || {})
+      .catch(() => ({}));
+  }
+  return monumentManifestPromise;
+}
+
+export function resolveMonumentGlbUrl(slug, manifest = null) {
+  const base = `${SHOWCASE_GLB_BASE}/${slug}.glb`;
+  const ver = manifest?.[slug]?.sizeBytes;
+  return Number.isFinite(ver) && ver > 0 ? `${base}?v=${ver}` : base;
+}
 
 export function getMonumentModel(slug) {
   return modelCache.get(slug) || null;
@@ -284,7 +300,8 @@ export function requestMonumentModel(slug, onReady) {
   }
   const callbacks = new Set();
   if (onReady) callbacks.add(onReady);
-  const promise = fetch(`${SHOWCASE_GLB_BASE}/${slug}.glb`, { mode: 'cors', credentials: 'omit' })
+  const promise = loadMonumentManifest()
+    .then(manifest => fetch(resolveMonumentGlbUrl(slug, manifest), { mode: 'cors', credentials: 'omit' }))
     .then(res => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.arrayBuffer();
