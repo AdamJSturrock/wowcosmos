@@ -1839,6 +1839,13 @@ const phaseEraOverrides = {
       sections: [{ heading: 'In This Era', paragraphs: ['Before the Fourth War rebuilds Stromgarde and raises the Horde fortress of Ar’gorok, Syndicate brigands, ogres, and trolls hold the shattered districts of Stromgarde Keep.'] }],
     },
   },
+  teldrassil: {
+    legion: {
+      metaDescription: 'Explore Cataclysm through Legion Teldrassil: Alexstrasza and Ysera’s blessed boughs, Shadowglen, Dolanaar, and Darnassus before the War of the Thorns.',
+      lead: 'From Cataclysm through Legion, Teldrassil flourishes beneath Alexstrasza and Ysera’s blessing, sheltering Shadowglen, Dolanaar, Starbreeze Village, and Darnassus before the Fourth War.',
+      sections: [{ heading: 'In This Era', paragraphs: ['With the Emerald Nightmare purged from its roots and Gilnean exiles welcomed beneath the Howling Oak, Teldrassil stands in verdant peace prior to the Burning of Teldrassil in Battle for Azeroth.'] }],
+    },
+  },
   darkshore: {
     legion: {
       metaDescription: 'Explore Cataclysm through Legion Darkshore: shattered Ruins of Auberdine, Lor’danel, and the Eye of the Vortex before the Battle for Darkshore Warfront.',

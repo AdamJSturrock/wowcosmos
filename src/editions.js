@@ -3,6 +3,7 @@ import { classicRegions, classicZones, classicWorldImage, classicWorldSource } f
 import { retailRegions, retailZones, retailWorldImage, retailWorldSource } from './retail-maps.js';
 import { legionHallCharts } from './legion-order-halls.js';
 import { retailSilithusPhases } from './retail-silithus.js';
+import { retailTeldrassilPhases } from './retail-teldrassil.js';
 import { zones } from './zones.js';
 import { cities } from './travel.js';
 import { regions } from './geometry.js';
@@ -178,7 +179,8 @@ export const editions = {
     ...[...retailSurfaceRegions, ...playableDistantWorlds, ...[darkmoonIsland, wanderingIsle, nazjatarRegion, ...islandExpeditions].map(registerAzerothIsland), maelstromRegion, registerVashjir(retailEasternKingdoms), kareshChart, ...midnightCharts, ...cosmicRealmCharts, deepholm, ...elementalPlaneCharts, brackenhideHollow, telogrusRiftChart, ...legionInvasionCharts, cavernsOfTimeHub, ...cavernsOfTimeBranches, ...legionHallCharts].map(enrichInstanceRegion),
     ...retailInstanceCharts,
   ],
-    [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone) : [
+    [...retailZones.flatMap(zone => zone.id === 'silithus' ? retailSilithusPhases(zone)
+      : zone.id === 'teldrassil' ? retailTeldrassilPhases(zone) : [
       { ...zone, ...argusLayouts[zone.id], ...midnightSurfaceLayouts[zone.id],
         ...(zone.id === 'ruins-of-gilneas' ? gilneasZoneLayout : {}),
         ...(zone.id === zaralekCavern.id ? { image: zaralekCavern.image } : {}) },

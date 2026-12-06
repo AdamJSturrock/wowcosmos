@@ -909,8 +909,8 @@ test('all 266 stops and all sentence-synced routeCues resolve cleanly in atlas a
       }
     }
   }
-  assert.equal(audioTours.length, 68);
-  assert.equal(totalStops, 422);
+  assert.equal(audioTours.length, 84);
+  assert.equal(totalStops, 518);
   assert.ok(totalCues >= 100, `expected comprehensive routeCues across tours, got ${totalCues}`);
 
   // Key upgraded routes: Nazjatar and Silvermoon City
@@ -1207,10 +1207,10 @@ test('createAudioTours switches split raid floors, boss pin focus, and stage bos
   }
 });
 
-test('recommendNextTours traverses all 68 tours in canonical forward order with zero repeats or 2-tour loops', () => {
+test('recommendNextTours traverses all 84 tours in canonical forward order with zero repeats or 2-tour loops', () => {
   const playlist = orderedAudioTours(audioTours);
-  assert.equal(playlist.length, 68);
-  assert.equal(new Set(playlist.map(t => t.id)).size, 68);
+  assert.equal(playlist.length, 84);
+  assert.equal(new Set(playlist.map(t => t.id)).size, 84);
 
   // Category progression: all expansion-story (Classic -> Midnight), then character-saga, then world-chronicle, then raid-chronicle
   const firstSagaIdx = playlist.findIndex(t => t.category === 'character-saga');
@@ -1248,8 +1248,8 @@ test('recommendNextTours traverses all 68 tours in canonical forward order with 
         current = recs[0].tour.id;
         visited.push(current);
       }
-      assert.equal(visited.length, 68, `${startId}/${modeName} visits 68 tours`);
-      assert.equal(new Set(visited).size, 68, `${startId}/${modeName} visits all 68 unique tours without looping`);
+      assert.equal(visited.length, 84, `${startId}/${modeName} visits 84 tours`);
+      assert.equal(new Set(visited).size, 84, `${startId}/${modeName} visits all 84 unique tours without looping`);
 
       // Wrapping back after 42nd returns to startId
       const wrapRecs = recommendNextTours(current, audioTours, progressFor);
@@ -1266,12 +1266,12 @@ test('recommendNextTours traverses all 68 tours in canonical forward order with 
         sessionPlayed.add(sessionCur);
         sessionVisited.push(sessionCur);
       }
-      assert.equal(new Set(sessionVisited).size, 68, `${startId}/${modeName} session visits all 68 unique tours`);
+      assert.equal(new Set(sessionVisited).size, 84, `${startId}/${modeName} session visits all 84 unique tours`);
     }
   }
 });
 
-test('audioTourPlacements covers all 68 audio tours with valid atlas IDs and <= 3 tours per view', () => {
+test('audioTourPlacements covers all 84 audio tours with valid atlas IDs and <= 3 tours per view', () => {
   const tourIds = new Set(audioTours.map(t => t.id));
   const mappedIds = new Set(Object.keys(audioTourPlacements));
   assert.equal(mappedIds.size, tourIds.size, 'every audio tour is mapped');

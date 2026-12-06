@@ -1,6 +1,7 @@
 import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { silithusSwordSite } from './silithus-sword.js';
+import { historicalTeldrassilId, teldrassilFireSite } from './retail-teldrassil.js';
 import { clipRealmArtwork } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
 import { shadowlandsOverview } from './shadowlands-atlas.js';
@@ -833,6 +834,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   };
 
   function activeChart(zone) {
+    if (state.city === 'darnassus' && zone.id === 'teldrassil') {
+      return state.catalog.zoneById.get(historicalTeldrassilId) || zone;
+    }
     const selected = state.catalog.zoneById.get(state.zone);
     return selected?.chartParent === zone.id && !selected.chartInset ? selected : zone;
   }
@@ -1037,6 +1041,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const vortexVisible = vortexDepth > -.12 && vortexX > -80 && vortexX < width + 80 &&
       vortexY > -80 && vortexY < height + 80;
     const onAzeroth = (!region || isAzeroth(region) && !region.diagram) && !standaloneZone();
+    const fire = !plane && !brokenWorld && onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
+      ? teldrassilFireSite(state.catalog, state.expansion, state.zone, state.city) : undefined;
+    const fireVisible = Boolean(fire && (() => {
+      const [fx, fy, fDepth] = project(textureBounds[0] + fire.u * textureBounds[2], textureBounds[1] + fire.v * textureBounds[3]);
+      return fDepth > -.25 && fx > -radius * .6 && fx < width + radius * .6 && fy > -radius * .4 && fy < height + radius * .4;
+    })());
+    const fireAnimated = fireVisible && !reducedMotion.matches && !document.hidden;
     const animated = !plane && (state.edition !== 'retail' || onAzeroth) && element.dataset.texture === 'game' &&
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
@@ -1213,12 +1224,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const textureView = handoffFrame ? { ...view, scale: Math.max(1, view.scale) } : view;
         const sword = onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
+        const fireTime = fireAnimated ? (now % 3600000) / 1000 : 0;
         surface.draw(width, height, center, radius, textureView, phase,
-          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix);
+          clouds ? now % 42000 / 42000 * chartProgress : 0, handoffFrame?.light, sword, Boolean(state.zone && !state.city), cityMix, fire, fireTime);
       }
       lastFrame = now;
     }
-    if (cameraMotion && !cameraMotion.pausedAt || animated || clouds || formationMotion || chartMotion || cityFading) schedule();
+    if (cameraMotion && !cameraMotion.pausedAt || animated || fireAnimated || clouds || formationMotion || chartMotion || cityFading) schedule();
   }
 
   function schedule() {
@@ -1600,10 +1612,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     else if (baseChanged) fadeOutCity(true);
     const chosen = state.capitals && place?.kind !== 'capital' ?
       base.catalog.zones.filter(city => surfaceCapital(city) && city.zone === place?.id) : [];
-    const alternatives = [...chosen, ...(place?.chartParent && place.kind !== 'capital' && place.image ? [place] : [])];
+    const darnassusPast = place?.id === 'darnassus' ? base.catalog.zoneById.get(historicalTeldrassilId) : null;
+    const alternatives = [...chosen, ...(darnassusPast?.image ? [darnassusPast] : []),
+      ...(place?.chartParent && place.kind !== 'capital' && place.image ? [place] : [])];
     let inlay;
     let focusedCityLayer;
-    const selection = [place?.chartInset || place?.chartParent ? place.id : null, state.capitals, state.expansion.id].join('/');
+    const selection = [darnassusPast?.id || (place?.chartInset || place?.chartParent ? place.id : null), state.capitals, state.expansion.id].join('/');
     let native = atlas.native?.selection === selection ? atlas.native : undefined;
     let pending;
     let failed;
@@ -2023,7 +2037,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const show = () => {
       const size = 248;
       const sword = destination === 'azeroth' ? silithusSwordSite(catalog, state.expansion) : undefined;
-      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword);
+      const fire = destination === 'azeroth' ? teldrassilFireSite(catalog, state.expansion) : undefined;
+      preview.surface.draw(size, size, [size / 2, size / 2], size * .4, preview.view, -1, preview.cloudTime, preview.light, sword, false, 0, fire, fire ? (time % 3600000) / 1000 : 0);
     };
     if (preview.catalog === catalog && preview.expansion === expansion) {
       if (preview.textured) show();

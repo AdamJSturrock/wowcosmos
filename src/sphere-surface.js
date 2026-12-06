@@ -80,6 +80,8 @@ const fragmentSource = `
   uniform vec2 pitch;
   uniform vec4 whirlpool;
   uniform float phase;
+  uniform vec4 teldrassilFire;
+  uniform vec2 teldrassilGlow;
 
   vec3 inlay(vec3 base, sampler2D map, vec4 rect, vec2 uv, float blend, float mask) {
     if (blend <= 0.0) return base;
@@ -198,7 +200,152 @@ const fragmentSource = `
     }
 
     float light = max(0.0, dot(normal, normalize(sunDirection)));
-    vec3 lit = art * (0.49 + 0.62 * light);
+    vec3 fireEmit = vec3(0.0);
+    if (teldrassilFire.z > 0.0 && teldrassilGlow.x > 0.0) {
+      float dx = fract(uv.x - teldrassilFire.x + 0.5) - 0.5;
+      float dy = uv.y - teldrassilFire.y;
+      vec2 lp = vec2(dx / teldrassilFire.z, dy / teldrassilFire.w);
+      if (lp.x > -9.6 && lp.x < 1.9 && lp.y > -4.2 && lp.y < 2.8) {
+        float inten = teldrassilGlow.x;
+        float ft = teldrassilGlow.y;
+        float rCrown = length(lp);
+
+        // 1. Charred obsidian-ash crown darkening on overview/continent zoom
+        float barkNoise = grain(vec3(lp * 3.1, 1.3)) * 0.56 + grain(vec3(lp * 7.2, 4.1)) * 0.44;
+        float crownMask = 1.0 - smoothstep(0.64, 1.15, rCrown + (barkNoise - 0.5) * 0.42);
+        float overviewChar = crownMask * (1.0 - nativeMix * 0.88) * inten;
+        if (overviewChar > 0.001) {
+          float luma = dot(art, vec3(0.299, 0.587, 0.114));
+          vec3 charred = vec3(0.072, 0.062, 0.058) * (0.42 + 0.90 * luma);
+          art = mix(art, charred, overviewChar * 0.92);
+        }
+
+        // 2. Live flickering conflagration fronts & molten ember veins (no blown-out disc)
+        if (rCrown < 1.38) {
+          vec3 fPos = vec3(lp * 4.2 + vec2(ft * 0.34, ft * 0.08), ft * 0.54);
+          float f1 = grain(fPos);
+          float f2 = grain(fPos * 2.18 + vec3(3.1, -1.7, 0.9));
+          float f3 = grain(fPos * 4.65 - vec3(1.4, 2.8, 1.6));
+          float ridge1 = 1.0 - abs(f1 * 2.0 - 1.0);
+          float ridge2 = 1.0 - abs(f2 * 2.0 - 1.0);
+          float flameField = f1 * 0.34 + ridge1 * 0.30 + ridge2 * 0.22 + f3 * 0.14;
+
+          // Distinct burning fronts: Darnassus western boughs, inner canopy fissures, Shadowglen rim, southern roots
+          float hDarn = smoothstep(0.64, 0.04, length(lp - vec2(-0.46, 0.06)));
+          float hCore = smoothstep(0.72, 0.05, length(lp - vec2(0.05, -0.05)));
+          float hGlen = smoothstep(0.54, 0.04, length(lp - vec2(0.26, -0.34)));
+          float hSouth = smoothstep(0.50, 0.04, length(lp - vec2(-0.08, 0.36)));
+          float spots = clamp(max(max(hDarn * 0.96, hCore * 0.84), max(hGlen * 0.72, hSouth * 0.66)), 0.0, 1.0);
+          float fireMask = crownMask * (0.18 + 0.88 * spots);
+
+          float emberBed = smoothstep(0.28, 0.72, flameField + fireMask * 0.34 - 0.18) * fireMask * inten;
+          float activeFlame = smoothstep(0.48, 0.82, flameField + spots * 0.28 - 0.08) * fireMask * inten;
+          float hotPeak = smoothstep(0.68, 0.92, flameField + spots * 0.24) * fireMask * inten;
+          // Rich glowing fronts from space; subtle flickering embers at close-up so landmark text stays crisp
+          float zoomFire = mix(0.84, 0.25, nativeMix);
+          vec3 flameColor = vec3(0.68, 0.08, 0.01) * emberBed * 0.78
+                          + vec3(0.98, 0.36, 0.03) * activeFlame * 0.86
+                          + vec3(1.00, 0.80, 0.30) * hotPeak * 0.58;
+          fireEmit += flameColor * zoomFire;
+        }
+
+        // 3. Volumetric westward-sweeping billowing smoke plume into The Veiled Sea
+        //    Rises WNW clearing Bloodmyst/Azuremyst Isles, then rides westward trade winds away from Icecrown.
+        float along = -lp.x;
+        float tPlume = clamp((along + 0.55) / 8.8, 0.0, 1.0);
+        float windDrift = -0.25 * min(along, 2.3) - 0.05 * max(0.0, along - 2.3)
+                          + 0.16 * smoothstep(3.4, 8.6, along);
+        float meander = sin(along * 0.66 - ft * 0.20) * 0.19 * smoothstep(0.15, 2.6, along)
+                      + cos(along * 1.32 - ft * 0.32) * 0.08 * smoothstep(0.45, 3.2, along);
+        float spineY = windDrift + meander;
+        float cross = lp.y - spineY;
+        float halfW = 0.58 + 2.05 * pow(tPlume, 0.80);
+
+        // Soft cast shadow on ocean/surface shifted slightly down-right away from upper-left sun
+        float shAlong = -(lp.x - 0.22);
+        float shT = clamp((shAlong + 0.55) / 8.8, 0.0, 1.0);
+        float shDrift = -0.25 * min(shAlong, 2.3) - 0.05 * max(0.0, shAlong - 2.3)
+                        + 0.16 * smoothstep(3.4, 8.6, shAlong);
+        float shMeander = sin(shAlong * 0.66 - ft * 0.20) * 0.19 * smoothstep(0.15, 2.6, shAlong);
+        float shHalfW = 0.58 + 2.05 * pow(shT, 0.80);
+        float shCross = (lp.y - 0.24) - (shDrift + shMeander);
+        float shEnv = smoothstep(-0.65, 0.45, shAlong) * (1.0 - smoothstep(0.32, 0.96, shT))
+                    * (1.0 - smoothstep(0.18, 1.05, abs(shCross) / shHalfW));
+        if (shEnv > 0.002) {
+          float shNoise = grain(vec3((shAlong - ft * 0.34) * 0.95, shCross * 1.15, ft * 0.08));
+          float shAlpha = smoothstep(0.24, 0.72, shNoise * 0.7 + shEnv * 0.48) * shEnv * mix(0.34, 0.10, nativeMix) * inten;
+          art *= (1.0 - shAlpha);
+        }
+
+        // Double domain-warped 4-octave atmospheric smoke advected smoothly westward
+        float tailStretch = mix(1.18, 0.64, smoothstep(0.25, 0.92, tPlume));
+        vec2 advect = vec2(along - ft * 0.34, cross * 1.04);
+        vec3 warpA = vec3(advect * vec2(0.78, 0.92), ft * 0.065);
+        vec2 eddyA = vec2(grain(warpA) - 0.5, grain(warpA + vec3(5.2, 1.3, 2.7)) - 0.5) * (0.52 + 0.68 * tPlume);
+        vec3 warpB = vec3((advect + eddyA * 0.65) * 1.85, ft * 0.11 + 3.4);
+        vec2 eddyB = vec2(grain(warpB) - 0.5, grain(warpB + vec3(2.9, -4.1, 1.8)) - 0.5) * (0.24 + 0.28 * tPlume);
+        vec3 sPos = vec3((advect + eddyA + eddyB) * vec2(tailStretch, 1.42), ft * 0.095 + tPlume * 0.36);
+        float s1 = grain(sPos);
+        float s2 = grain(sPos * 2.14 + vec3(4.3, -2.1, 1.4));
+        float s3 = grain(sPos * 4.38 - vec3(1.9, 3.7, 2.2));
+        float s4 = grain(sPos * 8.75 + vec3(2.5, 1.1, -3.3));
+        float billow = s1 * 0.45 + s2 * 0.29 + s3 * 0.17 + s4 * 0.09;
+
+        // Directional sunlit cumulus relief (light from upper-left -> sample slightly WNW)
+        float sLit = grain(sPos + vec3(0.20, -0.22, 0.05)) * 0.60
+                   + grain((sPos + vec3(0.13, -0.15, 0.0)) * 2.14 + vec3(4.3, -2.1, 1.4)) * 0.40;
+        float relief = clamp((billow - sLit) * 2.85 + 0.50, 0.0, 1.0);
+
+        float edgeWarp = (s1 - 0.5) * 0.62 * halfW + (s2 - 0.5) * 0.24 * halfW;
+        float crossDist = abs(cross + edgeWarp * 0.48) / halfW;
+        float crossEnv = 1.0 - smoothstep(0.20, 1.12, crossDist);
+        float upwindEnv = smoothstep(-0.74, 0.28, along);
+        float downwindEnv = 1.0 - smoothstep(0.30, 1.0, tPlume);
+        float env = upwindEnv * downwindEnv * crossEnv;
+        float smokeAlpha = smoothstep(0.24, 0.72, billow * 0.94 + env * 0.44 - 0.10) * env;
+        // Dramatic volumetric plume from space/continent view; lighter wisps up close so map stays readable
+        float zoomSmoke = mix(0.92, 0.38, nativeMix) * inten;
+        smokeAlpha = clamp(smokeAlpha * zoomSmoke, 0.0, 0.90);
+
+        if (smokeAlpha > 0.002) {
+          // Dense pyrocumulus soot -> sunlit warm ash-gray -> wispy blue-silver marine haze
+          vec3 sootColor = mix(vec3(0.085, 0.075, 0.072), vec3(0.32, 0.28, 0.25), relief);
+          vec3 midSmoke = mix(vec3(0.24, 0.24, 0.25), vec3(0.68, 0.64, 0.59), relief);
+          vec3 farHaze = mix(vec3(0.36, 0.41, 0.46), vec3(0.63, 0.66, 0.68), relief);
+          vec3 smokeCol = mix(sootColor, midSmoke, smoothstep(0.03, 0.34, tPlume));
+          smokeCol = mix(smokeCol, farHaze, smoothstep(0.42, 0.92, tPlume));
+
+          // Dense rising smoke naturally veils underlying fire slightly for real 3D depth
+          fireEmit *= (1.0 - smokeAlpha * 0.42 * smoothstep(-0.2, 0.65, along));
+          art = mix(art, smokeCol, smokeAlpha);
+
+          // Flickering fiery-orange subsurface scattering illuminating the belly of the rising smoke column
+          float underGlow = (1.0 - smoothstep(0.0, 0.24, tPlume)) * (1.0 - smoothstep(0.0, 1.05, abs(cross) / max(halfW, 0.1)));
+          float glowPulse = 0.76 + 0.24 * grain(vec3(lp * 2.8 + vec2(ft * 0.45, 0.0), ft * 0.65));
+          float belly = 1.0 - relief * 0.55;
+          fireEmit += vec3(0.96, 0.30, 0.04) * smokeAlpha * underGlow * glowPulse * belly * 0.72 * mix(1.0, 0.38, nativeMix);
+        }
+
+        // 4. Razor-sharp wind-borne pinpoint ember sparks drifting westward out of the blaze
+        if (along > -0.45 && along < 2.6 && abs(cross) < halfW * 0.78) {
+          vec2 eUv = vec2(along - ft * 0.68, cross + sin(along * 2.4 - ft * 0.9) * 0.10) * 16.0;
+          vec2 eCell = floor(eUv);
+          vec2 eLocal = fract(eUv);
+          float hA = hashCell(vec3(eCell, 1.7));
+          float hB = hashCell(vec3(eCell, 7.3));
+          float hLife = hashCell(vec3(eCell, 13.1));
+          vec2 dotCenter = vec2(0.18 + 0.64 * hA, 0.18 + 0.64 * hB);
+          float sparkDot = smoothstep(0.11, 0.015, length(eLocal - dotCenter));
+          float twinkle = 0.5 + 0.5 * sin(ft * (3.2 + 4.5 * hLife) + hA * 6.2831);
+          float sparkActive = step(0.76, hLife) * sparkDot * twinkle;
+          float sparkEnv = smoothstep(-0.45, 0.18, along) * (1.0 - smoothstep(0.0, 2.6, max(0.0, along)))
+                         * (1.0 - smoothstep(0.18, 0.78, abs(cross) / halfW));
+          fireEmit += vec3(1.0, 0.64, 0.16) * sparkActive * sparkEnv * inten * mix(0.95, 0.75, nativeMix);
+        }
+      }
+    }
+
+    vec3 lit = art * (0.49 + 0.62 * light) + fireEmit;
     float edge = pow(1.0 - z, 3.0);
     vec3 rim = dream ? mix(vec3(0.08, 0.28, 0.17), vec3(0.30, 0.76, 0.49), light)
                      : mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), light);
@@ -231,7 +378,7 @@ function gpuSurface(canvas) {
   const attribute = gl.getAttribLocation(program, 'position');
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(attribute);
-  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix'].map(name => [name, gl.getUniformLocation(program, name)]));
+  const locations = Object.fromEntries(['center', 'radius', 'pitch', 'yaw', 'phase', 'cloudMode', 'cloudTime', 'fogBand', 'trimmed', 'sunDirection', 'nativeRect', 'nativeMix', 'cityRect', 'cityMix', 'teldrassilFire', 'teldrassilGlow'].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform4fv(gl.getUniformLocation(program, 'whirlpool'), whirlpoolTexture);
   const textures = ['atlas', ...detailSlots.map(slot => slot + 'Map'), 'nativeMap', 'cityMap', 'polarMap'].map((name, index) => {
     const texture = gl.createTexture();
@@ -296,7 +443,7 @@ function gpuSurface(canvas) {
         lastImages[citySlot] = layer.image;
       }
     },
-    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0) {
+    draw(width, height, center, radius, view, phase, time, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0) {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -314,6 +461,8 @@ function gpuSurface(canvas) {
       gl.uniform3f(layerVisibility, ...detailSlots.map((_, index) => detailLayers[index] ? layerFade(view.scale, detailLayers[index], index) : 0));
       gl.uniform1f(locations.nativeMix, nativeReveal ? nativeOpacity(view.scale, nativeReveal, sharpDetail) : 0);
       gl.uniform1f(locations.cityMix, hasCity ? Math.max(0, Math.min(1, cityMix)) : 0);
+      gl.uniform4f(locations.teldrassilFire, fire ? fire.u : 0, fire ? fire.v : 0, fire ? fire.rx : 0, fire ? fire.ry : 0);
+      gl.uniform2f(locations.teldrassilGlow, fire ? fire.intensity : 0, fireTime);
       gl.uniform2f(locations.pitch, Math.cos(view.pitch), Math.sin(view.pitch));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const faces = projectSilithusSword(sword, view, sun);
@@ -371,7 +520,7 @@ function softwareSurface(canvas) {
       }
     },
     frameInterval: 80,
-    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword, sharpDetail = false, cityMix = 0) {
+    draw(width, height, center, radius, view, phase, time = 0, sun = defaultSun, sword, sharpDetail = false, cityMix = 0, fire, fireTime = 0) {
       const fades = detailLayers.map((detail, index) => Math.round(layerFade(view.scale, detail, index) * 8) / 8);
       if (baseImage && fades.join() !== blendKey) {
         blendKey = fades.join();
@@ -424,6 +573,7 @@ function softwareSurface(canvas) {
           let red = 41;
           let green = 79;
           let blue = 88;
+          let emitR = 0, emitG = 0, emitB = 0;
           if (pixels) {
             const north = y * pitchCosine + z * pitchSine;
             const point = unprojectSphere(x, y, view, pitchCosine, pitchSine);
@@ -521,12 +671,55 @@ function softwareSurface(canvas) {
                 blue += (191 - blue) * opacity;
               }
             }
+            if (fire) {
+              let fdx = u - fire.u;
+              fdx -= Math.floor(fdx + .5);
+              const fdy = v - fire.v;
+              const lpx = fdx / fire.rx;
+              const lpy = fdy / fire.ry;
+              if (lpx > -9.6 && lpx < 1.9 && lpy > -4.2 && lpy < 2.8) {
+                const rCrown = Math.hypot(lpx, lpy);
+                const crown = 1 - smoothStep(.64, 1.15, rCrown);
+                if (crown > 0) {
+                  const charAmt = crown * (1 - nativeFade * .88) * fire.intensity * .92;
+                  const luma = .299 * red + .587 * green + .114 * blue;
+                  red += (20 * (.42 + luma / 255) - red) * charAmt;
+                  green += (16 * (.42 + luma / 255) - green) * charAmt;
+                  blue += (15 * (.42 + luma / 255) - blue) * charAmt;
+                  const flick = .5 + .3 * Math.sin(lpx * 8 + fireTime * 2.4) * Math.cos(lpy * 7 - fireTime * 1.9);
+                  const live = crown * flick * fire.intensity * (.82 - nativeFade * .58);
+                  emitR += 235 * live;
+                  emitG += 92 * live * live;
+                  emitB += 14 * live * live;
+                }
+                const along = -lpx;
+                const tPlume = Math.max(0, Math.min(1, (along + .55) / 8.8));
+                const windDrift = -.25 * Math.min(along, 2.3) - .05 * Math.max(0, along - 2.3)
+                  + .16 * smoothStep(3.4, 8.6, along);
+                const spineY = windDrift + Math.sin(along * .66 - fireTime * .20) * .18 * smoothStep(.15, 2.6, along);
+                const cross = lpy - spineY;
+                const halfW = .58 + 2.05 * Math.pow(tPlume, .80);
+                const env = smoothStep(-.74, .28, along) * (1 - smoothStep(.30, 1, tPlume)) * (1 - smoothStep(.20, 1.12, Math.abs(cross) / halfW));
+                if (env > .01) {
+                  const puff = .55 + .25 * Math.sin((along - fireTime * .34) * 3.1 + cross * 2.4) + .2 * Math.cos((along - fireTime * .34) * 5.7 - cross * 4.2);
+                  const sa = Math.min(.88, env * puff * fire.intensity * (.90 - nativeFade * .52));
+                  const sg = 52 + 95 * tPlume;
+                  red += (sg + 8 - red) * sa;
+                  green += (sg + 4 - green) * sa;
+                  blue += (sg + 7 * tPlume - blue) * sa;
+                  const ug = (1 - smoothStep(0, .24, tPlume)) * sa;
+                  emitR += 205 * ug;
+                  emitG += 64 * ug;
+                  emitB += 10 * ug;
+                }
+              }
+            }
           }
           const shade = .49 + .62 * light;
           const rim = (1 - z) ** 3 * .67;
-          data[i] = red * shade * (1 - rim) + (dream ? 20 + 56 * light : 26 + 75 * light) * rim;
-          data[i + 1] = green * shade * (1 - rim) + (dream ? 71 + 123 * light : 59 + 111 * light) * rim;
-          data[i + 2] = blue * shade * (1 - rim) + (dream ? 43 + 82 * light : 71 + 96 * light) * rim;
+          data[i] = Math.min(255, red * shade * (1 - rim) + emitR * (1 - rim) + (dream ? 20 + 56 * light : 26 + 75 * light) * rim);
+          data[i + 1] = Math.min(255, green * shade * (1 - rim) + emitG * (1 - rim) + (dream ? 71 + 123 * light : 59 + 111 * light) * rim);
+          data[i + 2] = Math.min(255, blue * shade * (1 - rim) + emitB * (1 - rim) + (dream ? 43 + 82 * light : 71 + 96 * light) * rim);
           data[i + 3] = 255;
         }
       }

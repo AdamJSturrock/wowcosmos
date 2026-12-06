@@ -376,3 +376,5 @@ export const kalimdorNativeCoasts = {
 
 // Historical pre-Wound Silithus plate shares the same clean coastline & excludes UN'GORO CRATER.
 kalimdorNativeCoasts['silithus-before-the-wound'] = kalimdorNativeCoasts.silithus;
+// Historical pre-Burning Teldrassil plate shares the identical World Tree crown silhouette.
+kalimdorNativeCoasts['teldrassil-before-the-burning'] = kalimdorNativeCoasts.teldrassil;

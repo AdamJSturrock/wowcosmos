@@ -158,6 +158,29 @@ export default {
     ],
   },
 
+  'teldrassil-before-the-burning': {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'Preserved through Zidormi’s bronze-flight magic, this chart restores the towering World Tree Teldrassil as it stood from the years after the Third War through the close of Legion—long before the War of the Thorns turned its emerald boughs to ash.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'Beneath the unbroken purple-barked canopy, serene woods surround Shadowglen, Starbreeze Village, Dolanaar, and the mirror-calm waters of Lake Al’Ameth. To the west, the grand stone terraces and moonlit gardens of Darnassus welcome travelers across the harbor bridge from Rut’theran Village below.',
+        ],
+      },
+      {
+        heading: 'Role Across the Eras',
+        paragraphs: [
+          'By stepping into Zidormi’s timeline on Darkshore, travelers can still walk Teldrassil’s intact boughs, explore the Temple of the Moon and the Howling Oak in Darnassus, and witness the homeland the night elves defended for over a decade before Amirdrassil took root in the Dragon Isles.',
+        ],
+      },
+    ],
+  },
+
   'darkshore': {
     sections: [
       {

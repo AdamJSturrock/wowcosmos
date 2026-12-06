@@ -561,6 +561,22 @@ const TOUR_HERO_ART = {
   'raid-nerub-ar-palace': 'src/audio-tours/titles/raid-nerub-ar-palace.webp',
   'raid-the-voidspire': 'src/audio-tours/titles/raid-the-voidspire.webp',
   'raid-march-on-queldanas': 'src/audio-tours/titles/raid-march-on-queldanas.webp',
+  'raid-blackrock-depths': 'src/audio-tours/titles/raid-blackrock-depths.webp',
+  'raid-zulgurub': 'src/audio-tours/titles/raid-zulgurub.webp',
+  'raid-serpentshrine-cavern': 'src/audio-tours/titles/raid-serpentshrine-cavern.webp',
+  'raid-the-eye': 'src/audio-tours/titles/raid-the-eye.webp',
+  'raid-battle-for-mount-hyjal': 'src/audio-tours/titles/raid-battle-for-mount-hyjal.webp',
+  'raid-zulaman': 'src/audio-tours/titles/raid-zulaman.webp',
+  'raid-trial-of-the-crusader': 'src/audio-tours/titles/raid-trial-of-the-crusader.webp',
+  'raid-blackwing-descent': 'src/audio-tours/titles/raid-blackwing-descent.webp',
+  'raid-the-bastion-of-twilight': 'src/audio-tours/titles/raid-the-bastion-of-twilight.webp',
+  'raid-mogushan-vaults': 'src/audio-tours/titles/raid-mogushan-vaults.webp',
+  'raid-highmaul': 'src/audio-tours/titles/raid-highmaul.webp',
+  'raid-the-emerald-nightmare': 'src/audio-tours/titles/raid-the-emerald-nightmare.webp',
+  'raid-battle-of-dazaralor': 'src/audio-tours/titles/raid-battle-of-dazaralor.webp',
+  'raid-sanctum-of-domination': 'src/audio-tours/titles/raid-sanctum-of-domination.webp',
+  'raid-vault-of-the-incarnates': 'src/audio-tours/titles/raid-vault-of-the-incarnates.webp',
+  'raid-manaforge-omega': 'src/audio-tours/titles/raid-manaforge-omega.webp',
 };
 
 const TOUR_HERO_CUTOUT = {

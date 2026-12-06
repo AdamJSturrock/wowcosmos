@@ -1,4 +1,4 @@
-// Curated mapping from every WoWCosmos Audio Tour (all 68 tours across Raid Lore,
+// Curated mapping from every WoWCosmos Audio Tour (all 84 tours across Raid Lore,
 // Character Sagas, World Chronicles, and Expansion Stories) to the atlas views where
 // its contextual "Take audio tour" button appears next to "Read more lore".
 //
@@ -265,21 +265,28 @@ export const audioTourPlacements = {
     { kind: 'city', id: 'ironforge' },
   ],
 
-  // ── Raid Lore Tours (26) ──────────────────────────────────────────────────
+  // ── Raid Lore Tours (42) ──────────────────────────────────────────────────
   // Exclusively anchored on their raid chart(s), including multi-chart Firelands,
   // zone-mounted Antorus, and Classic/Forever Naxxramas.
   'raid-molten-core': [{ kind: 'region', id: 'molten-core' }],
   'raid-blackwing-lair': [{ kind: 'region', id: 'blackwing-lair' }],
   'raid-temple-of-ahnqiraj': [{ kind: 'region', id: 'temple-of-ahnqiraj' }],
+  'raid-blackrock-depths': [{ kind: 'region', id: 'blackrock-depths-raid' }],
+  'raid-zulgurub': [{ kind: 'region', id: 'zulgurub-classic' }],
   'raid-karazhan': [{ kind: 'region', id: 'karazhan' }],
   'raid-black-temple': [{ kind: 'region', id: 'black-temple' }],
   'raid-sunwell-plateau': [{ kind: 'region', id: 'sunwell-plateau' }],
+  'raid-serpentshrine-cavern': [{ kind: 'region', id: 'serpentshrine-cavern' }],
+  'raid-the-eye': [{ kind: 'region', id: 'the-eye' }],
+  'raid-battle-for-mount-hyjal': [{ kind: 'region', id: 'battle-for-mount-hyjal' }],
+  'raid-zulaman': [{ kind: 'region', id: 'zulaman-tbc' }],
   'raid-naxxramas': [
     { kind: 'region', id: 'naxxramas' },
     { kind: 'region', id: 'naxxramas-classic' },
   ],
   'raid-ulduar': [{ kind: 'region', id: 'ulduar' }],
   'raid-icecrown-citadel': [{ kind: 'region', id: 'icecrown-citadel' }],
+  'raid-trial-of-the-crusader': [{ kind: 'region', id: 'trial-of-the-crusader' }],
   'raid-firelands': [
     { kind: 'region', id: 'firelands' },
     { kind: 'zone', id: 'firelands-raid' },
@@ -287,19 +294,28 @@ export const audioTourPlacements = {
     { kind: 'zone', id: 'sulfuron-keep' },
   ],
   'raid-dragon-soul': [{ kind: 'region', id: 'dragon-soul' }],
+  'raid-blackwing-descent': [{ kind: 'region', id: 'blackwing-descent' }],
+  'raid-the-bastion-of-twilight': [{ kind: 'region', id: 'the-bastion-of-twilight' }],
   'raid-throne-of-thunder': [{ kind: 'region', id: 'throne-of-thunder' }],
   'raid-siege-of-orgrimmar': [{ kind: 'region', id: 'siege-of-orgrimmar' }],
+  'raid-mogushan-vaults': [{ kind: 'region', id: 'mogushan-vaults' }],
   'raid-blackrock-foundry': [{ kind: 'region', id: 'blackrock-foundry' }],
   'raid-hellfire-citadel': [{ kind: 'region', id: 'hellfire-citadel' }],
+  'raid-highmaul': [{ kind: 'region', id: 'highmaul' }],
   'raid-the-nighthold': [{ kind: 'region', id: 'the-nighthold' }],
   'raid-tomb-of-sargeras': [{ kind: 'region', id: 'tomb-of-sargeras' }],
   'raid-antorus': [{ kind: 'zone', id: 'antorus' }],
+  'raid-the-emerald-nightmare': [{ kind: 'region', id: 'the-emerald-nightmare' }],
   'raid-the-eternal-palace': [{ kind: 'region', id: 'the-eternal-palace' }],
   'raid-nyalotha': [{ kind: 'region', id: 'nyalotha-the-waking-city' }],
+  'raid-battle-of-dazaralor': [{ kind: 'region', id: 'battle-of-dazaralor' }],
   'raid-castle-nathria': [{ kind: 'region', id: 'castle-nathria' }],
   'raid-sepulcher': [{ kind: 'region', id: 'sepulcher-of-the-first-ones' }],
+  'raid-sanctum-of-domination': [{ kind: 'region', id: 'sanctum-of-domination' }],
   'raid-amirdrassil': [{ kind: 'region', id: 'amirdrassil-the-dreams-hope' }],
+  'raid-vault-of-the-incarnates': [{ kind: 'region', id: 'vault-of-the-incarnates' }],
   'raid-nerub-ar-palace': [{ kind: 'region', id: 'nerub-ar-palace' }],
+  'raid-manaforge-omega': [{ kind: 'region', id: 'manaforge-omega' }],
   'raid-the-voidspire': [{ kind: 'region', id: 'the-voidspire' }],
   'raid-march-on-queldanas': [{ kind: 'region', id: 'march-on-queldanas' }],
 };

@@ -393,6 +393,86 @@ export const tourPresentation = {
     glow: 'rgba(251, 191, 36, 0.56)',
     epilogue: "With L’ura’s eclipse broken and the reunited elven nations standing guard over a radiant Sunwell, Azeroth turned north toward the Last Titan.",
   },
+  'raid-blackrock-depths': {
+    accent: '#f97316',
+    glow: 'rgba(249, 115, 22, 0.54)',
+    epilogue: "From the smoking anvils of Shadowforge City to Moira’s grief beside the Imperial Seat, Blackrock Depths forged the path toward dwarven unity.",
+  },
+  'raid-zulgurub': {
+    accent: '#22c55e',
+    glow: 'rgba(34, 197, 94, 0.52)',
+    epilogue: "With Hakkar’s corrupted heart claimed atop the mossy ziggurat, Stranglethorn’s ancient jungle fell quiet above the ruined Gurubashi capital.",
+  },
+  'raid-serpentshrine-cavern': {
+    accent: '#14b8a6',
+    glow: 'rgba(20, 184, 166, 0.52)',
+    epilogue: "When Lady Vashj fell beside Coilfang’s broken pumps, Zangarmarsh’s stolen waters returned to Outland and another Vial of Eternity was won.",
+  },
+  'raid-the-eye': {
+    accent: '#e879f9',
+    glow: 'rgba(232, 121, 249, 0.54)',
+    epilogue: "Above Netherstorm’s violet storms, the shattered crystal halls of Tempest Keep echoed with the tragedy of a prince who traded grace for power.",
+  },
+  'raid-battle-for-mount-hyjal': {
+    accent: '#34d399',
+    glow: 'rgba(52, 211, 153, 0.54)',
+    epilogue: "In the blinding emerald burst of ancestral wisps beneath Nordrassil, mortals proved that even the Burning Legion could be broken on Azeroth.",
+  },
+  'raid-zulaman': {
+    accent: '#eab308',
+    glow: 'rgba(234, 179, 8, 0.52)',
+    epilogue: "Though Warlord Zul’jin fell beneath the autumn pines of Zul’Aman, the fierce drums of the Amani never truly faded from the Ghostlands.",
+  },
+  'raid-trial-of-the-crusader': {
+    accent: '#60a5fa',
+    glow: 'rgba(96, 165, 250, 0.52)',
+    epilogue: "Rising victorious from Anub’arak’s frozen pit beneath the Argent Coliseum, Tirion’s chosen vanguard stood forged for the march on Icecrown Citadel.",
+  },
+  'raid-blackwing-descent': {
+    accent: '#ef4444',
+    glow: 'rgba(239, 68, 68, 0.52)',
+    epilogue: "With Nefarian and reanimated Onyxia silenced at last beneath Blackrock’s crown, the black flight’s darkest laboratory crumbled into cooling ash.",
+  },
+  'raid-the-bastion-of-twilight': {
+    accent: '#a855f7',
+    glow: 'rgba(168, 85, 247, 0.54)',
+    epilogue: "Toppling Cho’gall and Sinestra inside the Bastion of Twilight broke the cult’s prophecy and carried the battle straight toward Deathwing himself.",
+  },
+  'raid-mogushan-vaults': {
+    accent: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.54)',
+    epilogue: "Silencing the celestial Engine of Nalak’sha atop Kun-Lai Summit ended the mogu’s terracotta dream and revealed the Titan secrets shaping Pandaria.",
+  },
+  'raid-highmaul': {
+    accent: '#f59e0b',
+    glow: 'rgba(245, 158, 11, 0.52)',
+    epilogue: "With Imperator Mar’gok fallen atop Highmaul’s gleaming spire, the ancient Gorian Empire crumbled across Nagrand’s windswept cliffs.",
+  },
+  'raid-the-emerald-nightmare': {
+    accent: '#f43f5e',
+    glow: 'rgba(244, 63, 94, 0.54)',
+    epilogue: "As Xavius vanished within the Rift of Aln, emerald light returned to the Dream, though a lone hidden shadow lingered quietly beneath the petals.",
+  },
+  'raid-battle-of-dazaralor': {
+    accent: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.54)',
+    epilogue: "Between King Rastakhan’s fall and Lady Jaina’s frozen retreat across the harbor, Dazar’alor’s siege scarred both factions forever.",
+  },
+  'raid-sanctum-of-domination': {
+    accent: '#2dd4bf',
+    glow: 'rgba(45, 212, 191, 0.52)',
+    epilogue: "High atop Torghast’s iron summit, Zovaal slipped through the veil to Zereth Mortis while Sylvanas awoke to the full weight of her restored soul.",
+  },
+  'raid-vault-of-the-incarnates': {
+    accent: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.54)',
+    epilogue: "Though Raszageth fell amid Thaldraszus’s shattered lightning peaks, her final storm broke the Titan seals and freed the remaining Incarnates.",
+  },
+  'raid-manaforge-omega': {
+    accent: '#c084fc',
+    glow: 'rgba(192, 132, 252, 0.56)',
+    epilogue: "Atop the drifting shards of K’aresh, mortal champions shattered Dimensius before he could fully wake, buying Azeroth precious time against the Void.",
+  },
 };
 
 export function presentationForTour(tourId) {
@@ -479,6 +559,22 @@ export const tourFallbackArt = {
   'raid-nerub-ar-palace': { src: '/src/audio-tours/titles/raid-nerub-ar-palace.webp', title: "Nerub-ar Palace", credit: 'WoWCosmos Original Art', kind: 'concept' },
   'raid-the-voidspire': { src: '/src/audio-tours/titles/raid-the-voidspire.webp', title: "The Voidspire", credit: 'WoWCosmos Original Art', kind: 'concept' },
   'raid-march-on-queldanas': { src: '/src/audio-tours/titles/raid-march-on-queldanas.webp', title: "March on Quel’Danas", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-blackrock-depths': { src: '/src/audio-tours/titles/raid-blackrock-depths.webp', title: "Blackrock Depths", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-zulgurub': { src: '/src/audio-tours/titles/raid-zulgurub.webp', title: "Zul’Gurub", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-serpentshrine-cavern': { src: '/src/audio-tours/titles/raid-serpentshrine-cavern.webp', title: "Serpentshrine Cavern", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-the-eye': { src: '/src/audio-tours/titles/raid-the-eye.webp', title: "The Eye of Tempest Keep", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-battle-for-mount-hyjal': { src: '/src/audio-tours/titles/raid-battle-for-mount-hyjal.webp', title: "The Battle for Mount Hyjal", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-zulaman': { src: '/src/audio-tours/titles/raid-zulaman.webp', title: "Zul’Aman", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-trial-of-the-crusader': { src: '/src/audio-tours/titles/raid-trial-of-the-crusader.webp', title: "Trial of the Crusader", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-blackwing-descent': { src: '/src/audio-tours/titles/raid-blackwing-descent.webp', title: "Blackwing Descent", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-the-bastion-of-twilight': { src: '/src/audio-tours/titles/raid-the-bastion-of-twilight.webp', title: "The Bastion of Twilight", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-mogushan-vaults': { src: '/src/audio-tours/titles/raid-mogushan-vaults.webp', title: "Mogu’shan Vaults", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-highmaul': { src: '/src/audio-tours/titles/raid-highmaul.webp', title: "Highmaul", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-the-emerald-nightmare': { src: '/src/audio-tours/titles/raid-the-emerald-nightmare.webp', title: "The Emerald Nightmare", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-battle-of-dazaralor': { src: '/src/audio-tours/titles/raid-battle-of-dazaralor.webp', title: "Battle of Dazar’alor", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-sanctum-of-domination': { src: '/src/audio-tours/titles/raid-sanctum-of-domination.webp', title: "Sanctum of Domination", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-vault-of-the-incarnates': { src: '/src/audio-tours/titles/raid-vault-of-the-incarnates.webp', title: "Vault of the Incarnates", credit: 'WoWCosmos Original Art', kind: 'concept' },
+  'raid-manaforge-omega': { src: '/src/audio-tours/titles/raid-manaforge-omega.webp', title: "Manaforge Omega", credit: 'WoWCosmos Original Art', kind: 'concept' },
 };
 
 const ARTHAS_PRE_FALL_STOPS = new Set([
@@ -1255,6 +1351,70 @@ export const tourRecommendedBooks = {
   'raid-march-on-queldanas': [
     { id: "blood-ties", title: "Blood Ties" },
     { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+  ],
+  'raid-blackrock-depths': [
+    { id: "exploring-azeroth-eastern-kingdoms", title: "Exploring Azeroth: The Eastern Kingdoms" },
+    { id: "the-shattering", title: "The Shattering: Prelude to Cataclysm" },
+  ],
+  'raid-zulgurub': [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "exploring-azeroth-eastern-kingdoms", title: "Exploring Azeroth: The Eastern Kingdoms" },
+  ],
+  'raid-serpentshrine-cavern': [
+    { id: "illidan", title: "Illidan" },
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+  ],
+  'raid-the-eye': [
+    { id: "illidan", title: "Illidan" },
+    { id: "sunwell-ultimate-edition", title: "Warcraft: The Sunwell Trilogy" },
+  ],
+  'raid-battle-for-mount-hyjal': [
+    { id: "chronicle-volume-3", title: "World of Warcraft: Chronicle Volume 3" },
+    { id: "the-sundering", title: "The Sundering" },
+  ],
+  'raid-zulaman': [
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+    { id: "exploring-azeroth-eastern-kingdoms", title: "Exploring Azeroth: The Eastern Kingdoms" },
+  ],
+  'raid-trial-of-the-crusader': [
+    { id: "arthas-rise-of-the-lich-king", title: "Arthas: Rise of the Lich King" },
+    { id: "exploring-azeroth-northrend", title: "Exploring Azeroth: Northrend" },
+  ],
+  'raid-blackwing-descent': [
+    { id: "the-shattering", title: "The Shattering: Prelude to Cataclysm" },
+    { id: "thrall-twilight-of-the-aspects", title: "Thrall: Twilight of the Aspects" },
+  ],
+  'raid-the-bastion-of-twilight': [
+    { id: "night-of-the-dragon", title: "Night of the Dragon" },
+    { id: "thrall-twilight-of-the-aspects", title: "Thrall: Twilight of the Aspects" },
+  ],
+  'raid-mogushan-vaults': [
+    { id: "exploring-azeroth-pandaria", title: "Exploring Azeroth: Pandaria" },
+    { id: "chronicle-volume-1", title: "World of Warcraft: Chronicle Volume 1" },
+  ],
+  'raid-highmaul': [
+    { id: "chronicle-volume-2", title: "World of Warcraft: Chronicle Volume 2" },
+    { id: "rise-of-the-horde", title: "Rise of the Horde" },
+  ],
+  'raid-the-emerald-nightmare': [
+    { id: "stormrage", title: "Stormrage" },
+    { id: "chronicle-volume-4", title: "World of Warcraft: Chronicle Volume 4" },
+  ],
+  'raid-battle-of-dazaralor': [
+    { id: "before-the-storm", title: "Before the Storm" },
+    { id: "shadows-rising", title: "Shadows Rising" },
+  ],
+  'raid-sanctum-of-domination': [
+    { id: "sylvanas", title: "Sylvanas" },
+    { id: "grimoire-of-the-shadowlands-and-beyond", title: "Grimoire of the Shadowlands and Beyond" },
+  ],
+  'raid-vault-of-the-incarnates': [
+    { id: "war-of-the-scaleborn", title: "War of the Scaleborn" },
+    { id: "the-dragonflight-codex", title: "The Dragonflight Codex" },
+  ],
+  'raid-manaforge-omega': [
+    { id: "the-voices-within", title: "The Voices Within" },
+    { id: "crossroads-the-war-within-anthology", title: "Crossroads: The War Within" },
   ],
 };
 

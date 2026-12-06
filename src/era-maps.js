@@ -231,6 +231,10 @@ export function postCataclysmZoneArt(id, year) {
     const url = wowhead('', 1377);
     return { image: url, art: url, chartLabel: undefined, chartLinks: undefined };
   }
+  if (id === 'teldrassil' && year < 2018) {
+    const url = wowhead('', 141);
+    return { image: url, art: url, chartLabel: undefined, chartLinks: undefined };
+  }
   if (id === 'stormwind-city') {
     if (year < 2016) {
       const url = wowhead('cata', 1519);
@@ -375,6 +379,7 @@ export function catalogForExpansion(baseCatalog, expansion) {
       if (zone.region === 'quelthalas') return [];
       if (zone.id === 'founders-point') return [];
       if (zone.id === 'silithus-before-the-wound' && year < 2016) return [];
+      if (zone.id === 'teldrassil-before-the-burning' && year < 2018) return [];
 
       let next = zone;
       if (zone.region === 'eastern-kingdoms') {
