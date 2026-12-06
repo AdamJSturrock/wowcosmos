@@ -223,92 +223,83 @@ export async function resolveShowcase3DModel(slug, modelIndex = 0) {
 export const LIGHTING_PRESETS = {
   gold: {
     label: 'Azeroth Gold',
-    ambient: 0x3b3348,
+    ambient: 0x40424c,
     ambientIntensity: 1.05,
-    hemiSky: 0xffe9c4,
-    hemiGround: 0x1a1524,
+    hemiSky: 0xf4f6fb,
+    hemiGround: 0x22202b,
     hemiIntensity: 0.95,
-    keyColor: 0xfff0d2,
-    keyIntensity: 2.35,
-    fillColor: 0x7aa2f7,
-    fillIntensity: 1.05,
-    rimColor: 0xf5b851,
-    rimIntensity: 1.9,
+    keyColor: 0xfffaf0,
+    keyIntensity: 2.3,
+    fillColor: 0xdbe6ff,
+    fillIntensity: 0.95,
+    rimColor: 0xffe2b0,
+    rimIntensity: 0.85,
     pedestalColor: 0xefc98e,
   },
   frost: {
     label: 'Icecrown Frost',
-    ambient: 0x1e2c44,
-    ambientIntensity: 1.05,
-    hemiSky: 0xbfeaff,
-    hemiGround: 0x0f172a,
-    hemiIntensity: 1.0,
-    keyColor: 0xdff6ff,
+    ambient: 0x383e4a,
+    ambientIntensity: 1.0,
+    hemiSky: 0xeef5fc,
+    hemiGround: 0x1b2230,
+    hemiIntensity: 0.9,
+    keyColor: 0xf7fbff,
     keyIntensity: 2.25,
-    fillColor: 0x38bdf8,
-    fillIntensity: 1.35,
+    fillColor: 0x9ad8f5,
+    fillIntensity: 0.75,
     rimColor: 0x7dd3fc,
-    rimIntensity: 2.3,
+    rimIntensity: 1.15,
     pedestalColor: 0x38bdf8,
   },
   fel: {
     label: 'Fel Emerald',
-    ambient: 0x162b1f,
+    ambient: 0x38423d,
     ambientIntensity: 1.0,
-    hemiSky: 0x86efac,
-    hemiGround: 0x14111c,
-    hemiIntensity: 0.95,
-    keyColor: 0xdcfce7,
-    keyIntensity: 2.1,
-    fillColor: 0x22c55e,
-    fillIntensity: 1.45,
+    hemiSky: 0xf0faf3,
+    hemiGround: 0x1b241f,
+    hemiIntensity: 0.9,
+    keyColor: 0xf7fff9,
+    keyIntensity: 2.2,
+    fillColor: 0x7ee0a0,
+    fillIntensity: 0.7,
     rimColor: 0x4ade80,
-    rimIntensity: 2.35,
+    rimIntensity: 1.15,
     pedestalColor: 0x4ade80,
   },
   ember: {
     label: 'Firelands Ember',
-    ambient: 0x361c17,
-    ambientIntensity: 1.05,
-    hemiSky: 0xffd2a1,
-    hemiGround: 0x1c0d0a,
-    hemiIntensity: 0.95,
-    keyColor: 0xffe4c4,
-    keyIntensity: 2.2,
-    fillColor: 0xf97316,
-    fillIntensity: 1.4,
+    ambient: 0x443b38,
+    ambientIntensity: 1.0,
+    hemiSky: 0xfbf4ee,
+    hemiGround: 0x251c19,
+    hemiIntensity: 0.9,
+    keyColor: 0xfffaf5,
+    keyIntensity: 2.25,
+    fillColor: 0xf5b182,
+    fillIntensity: 0.75,
     rimColor: 0xfb923c,
-    rimIntensity: 2.35,
+    rimIntensity: 1.15,
     pedestalColor: 0xf97316,
   },
   void: {
     label: 'Void Amethyst',
-    ambient: 0x241738,
-    ambientIntensity: 1.05,
-    hemiSky: 0xe9d5ff,
-    hemiGround: 0x10091c,
-    hemiIntensity: 0.95,
-    keyColor: 0xf3e8ff,
-    keyIntensity: 2.15,
-    fillColor: 0xa855f7,
-    fillIntensity: 1.45,
+    ambient: 0x3d3848,
+    ambientIntensity: 1.0,
+    hemiSky: 0xf5f1fc,
+    hemiGround: 0x1f1a29,
+    hemiIntensity: 0.9,
+    keyColor: 0xfbf8ff,
+    keyIntensity: 2.2,
+    fillColor: 0xc4a4f5,
+    fillIntensity: 0.75,
     rimColor: 0xc084fc,
-    rimIntensity: 2.4,
+    rimIntensity: 1.15,
     pedestalColor: 0xc084fc,
   },
 };
 
-export function defaultLightingForExpansion(expansionId, instanceKind) {
-  switch (expansionId) {
-    case 'wrath': return 'frost';
-    case 'burning-crusade':
-    case 'legion': return 'fel';
-    case 'cataclysm': return 'ember';
-    case 'shadowlands':
-    case 'the-war-within':
-    case 'midnight': return 'void';
-    default: return instanceKind === 'raid' ? 'gold' : 'gold';
-  }
+export function defaultLightingForExpansion() {
+  return 'gold';
 }
 
 function toRadians(val, fallback) {
@@ -724,18 +715,26 @@ function createBossParticleSystem(THREE, {
   };
 }
 
-function createOutlineMaterial(THREE, thickness = 0.018) {
+function createOutlineMaterial(THREE, thickness = 0.018, { map = null, alphaTest = 0 } = {}) {
+  const useAlphaMask = Boolean(map && alphaTest > 0);
+  const uniforms = {
+    uThickness: { value: thickness },
+    uColor: { value: new THREE.Color(0x09070f) },
+    uOpacity: { value: 0.92 },
+  };
+  if (useAlphaMask) {
+    uniforms.uMap = { value: map };
+    uniforms.uAlphaCutoff = { value: Math.max(0.55, alphaTest) };
+  }
   return new THREE.ShaderMaterial({
-    uniforms: {
-      uThickness: { value: thickness },
-      uColor: { value: new THREE.Color(0x09070f) },
-      uOpacity: { value: 0.92 },
-    },
+    uniforms,
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
       uniform float uThickness;
+      ${useAlphaMask ? 'varying vec2 vUv;' : ''}
       void main() {
+        ${useAlphaMask ? 'vUv = uv;' : ''}
         #include <beginnormal_vertex>
         #include <skinbase_vertex>
         #include <skinnormal_vertex>
@@ -745,17 +744,650 @@ function createOutlineMaterial(THREE, thickness = 0.018) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(outlinePos, 1.0);
       }
     `,
-    fragmentShader: `
-      uniform vec3 uColor;
-      uniform float uOpacity;
-      void main() {
-        gl_FragColor = vec4(uColor, uOpacity);
-      }
-    `,
+    fragmentShader: useAlphaMask
+      ? `
+        uniform sampler2D uMap;
+        uniform float uAlphaCutoff;
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          if (texture2D(uMap, vUv).a < uAlphaCutoff) discard;
+          gl_FragColor = vec4(uColor, uOpacity);
+        }
+      `
+      : `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        void main() {
+          gl_FragColor = vec4(uColor, uOpacity);
+        }
+      `,
     side: THREE.BackSide,
     transparent: false,
     depthWrite: true,
   });
+}
+
+function isOutlineSkippedMaterial(mat, node, normalBlending) {
+  if (!mat) return true;
+  if (mat.transparent === true) return true;
+  if (mat.blending !== undefined && mat.blending !== normalBlending) return true;
+  if (mat.userData?.m2Blend === 'add' || node?.userData?.m2Blend === 'add') return true;
+  if (typeof mat.opacity === 'number' && mat.opacity < 0.98) return true;
+  if (mat.depthWrite === false) return true;
+  return false;
+}
+
+function computeSkinnedBounds(root, THREE) {
+  root.updateMatrixWorld(true);
+  const fullBox = new THREE.Box3();
+  const solidBox = new THREE.Box3();
+  const v = new THREE.Vector3();
+
+  root.traverse(node => {
+    if (!node.isMesh || !node.visible || node.userData?._isOutline) return;
+    const geom = node.geometry;
+    const pos = geom?.attributes?.position;
+    if (!pos || pos.count === 0) return;
+
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    const isFxOnly = mats.length > 0 && mats.every(m =>
+      !m
+      || m.userData?.m2Blend === 'add'
+      || node.userData?.m2Blend === 'add'
+      || (m.transparent && m.depthWrite === false),
+    );
+
+    if (node.isSkinnedMesh && node.skeleton) {
+      node.skeleton.update();
+    }
+    const useSkinned = Boolean(node.isSkinnedMesh && typeof node.getVertexPosition === 'function');
+    const idx = geom.index;
+    const count = idx && idx.count > 0 ? idx.count : pos.count;
+    const stride = Math.max(1, Math.floor(count / 2500));
+
+    for (let i = 0; i < count; i += stride) {
+      const vi = idx && idx.count > 0 ? idx.getX(i) : i;
+      if (useSkinned) node.getVertexPosition(vi, v);
+      else v.fromBufferAttribute(pos, vi);
+      v.applyMatrix4(node.matrixWorld);
+      if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) continue;
+      fullBox.expandByPoint(v);
+      if (!isFxOnly) solidBox.expandByPoint(v);
+    }
+  });
+
+  if (!solidBox.isEmpty()) return solidBox;
+  if (!fullBox.isEmpty()) return fullBox;
+  return new THREE.Box3().setFromObject(root);
+}
+
+// Procedural 3D frustum/bevel cylinder side-wall using exported BufferGeometry (zero extra bundle weight).
+function createBeveledSkirtGeometry(THREE, topRadius, bottomRadius, topY, bottomY, segments = 64) {
+  const BufferGeometryCtor = THREE.BufferGeometry || Object.getPrototypeOf(THREE.CircleGeometry);
+  const probeGeom = new THREE.CircleGeometry(0.1, 3);
+  const BufferAttributeCtor = THREE.BufferAttribute || probeGeom.attributes.position.constructor;
+  probeGeom.dispose();
+
+  const vertCount = (segments + 1) * 2;
+  const positions = new Float32Array(vertCount * 3);
+  const normals = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = [];
+
+  const dr = bottomRadius - topRadius;
+  const dy = topY - bottomY;
+  const slopeLen = Math.hypot(dr, dy) || 1;
+  const ny = dr / slopeLen;
+  const nr = dy / slopeLen;
+
+  for (let i = 0; i <= segments; i++) {
+    const u = i / segments;
+    const theta = u * Math.PI * 2;
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+
+    const topIdx = i * 2;
+    positions[topIdx * 3] = cos * topRadius;
+    positions[topIdx * 3 + 1] = topY;
+    positions[topIdx * 3 + 2] = sin * topRadius;
+    normals[topIdx * 3] = cos * nr;
+    normals[topIdx * 3 + 1] = ny;
+    normals[topIdx * 3 + 2] = sin * nr;
+    uvs[topIdx * 2] = u * 8;
+    uvs[topIdx * 2 + 1] = 1;
+
+    const botIdx = topIdx + 1;
+    positions[botIdx * 3] = cos * bottomRadius;
+    positions[botIdx * 3 + 1] = bottomY;
+    positions[botIdx * 3 + 2] = sin * bottomRadius;
+    normals[botIdx * 3] = cos * nr;
+    normals[botIdx * 3 + 1] = ny;
+    normals[botIdx * 3 + 2] = sin * nr;
+    uvs[botIdx * 2] = u * 8;
+    uvs[botIdx * 2 + 1] = 0;
+
+    if (i < segments) {
+      const a = topIdx;
+      const b = botIdx;
+      const c = topIdx + 2;
+      const d = botIdx + 2;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geom = new BufferGeometryCtor();
+  geom.setAttribute('position', new BufferAttributeCtor(positions, 3));
+  geom.setAttribute('normal', new BufferAttributeCtor(normals, 3));
+  geom.setAttribute('uv', new BufferAttributeCtor(uvs, 2));
+  geom.setIndex(indices);
+  return geom;
+}
+
+// Draws an angular Warcraft/Titan glyph centered at (0, 0) in a ±size box.
+function strokeTitanRune(ctx, variant, size) {
+  const s = size;
+  ctx.beginPath();
+  switch (variant % 8) {
+    case 0: // Diamond eye
+      ctx.moveTo(0, -s); ctx.lineTo(s * 0.72, 0); ctx.lineTo(0, s); ctx.lineTo(-s * 0.72, 0); ctx.closePath();
+      ctx.moveTo(0, -s * 0.48); ctx.lineTo(0, s * 0.48);
+      break;
+    case 1: // Twin chevron spear
+      ctx.moveTo(0, -s); ctx.lineTo(0, s);
+      ctx.moveTo(-s * 0.68, -s * 0.25); ctx.lineTo(0, -s * 0.9); ctx.lineTo(s * 0.68, -s * 0.25);
+      ctx.moveTo(-s * 0.52, s * 0.42); ctx.lineTo(0, -s * 0.12); ctx.lineTo(s * 0.52, s * 0.42);
+      break;
+    case 2: // Titan hourglass
+      ctx.moveTo(-s * 0.65, -s * 0.85); ctx.lineTo(s * 0.65, -s * 0.85);
+      ctx.lineTo(-s * 0.65, s * 0.85); ctx.lineTo(s * 0.65, s * 0.85); ctx.closePath();
+      ctx.moveTo(-s * 0.45, 0); ctx.lineTo(s * 0.45, 0);
+      break;
+    case 3: // Runic trident
+      ctx.moveTo(0, -s); ctx.lineTo(0, s);
+      ctx.moveTo(-s * 0.65, -s * 0.65); ctx.lineTo(-s * 0.65, 0); ctx.lineTo(s * 0.65, 0); ctx.lineTo(s * 0.65, -s * 0.65);
+      ctx.moveTo(-s * 0.42, s * 0.62); ctx.lineTo(s * 0.42, s * 0.62);
+      break;
+    case 4: // Hexagonal seal
+      ctx.moveTo(0, -s * 0.92); ctx.lineTo(s * 0.7, -s * 0.42); ctx.lineTo(s * 0.7, s * 0.42);
+      ctx.lineTo(0, s * 0.92); ctx.lineTo(-s * 0.7, s * 0.42); ctx.lineTo(-s * 0.7, -s * 0.42); ctx.closePath();
+      ctx.moveTo(-s * 0.36, -s * 0.2); ctx.lineTo(s * 0.36, s * 0.2);
+      break;
+    case 5: // Arcane branch
+      ctx.moveTo(-s * 0.5, -s * 0.92); ctx.lineTo(-s * 0.5, s * 0.92);
+      ctx.moveTo(-s * 0.5, -s * 0.5); ctx.lineTo(s * 0.62, -s * 0.85);
+      ctx.moveTo(-s * 0.5, 0.0); ctx.lineTo(s * 0.62, -s * 0.25);
+      ctx.moveTo(-s * 0.5, s * 0.38); ctx.lineTo(s * 0.52, s * 0.82);
+      break;
+    case 6: // Astral compass
+      ctx.moveTo(0, -s); ctx.lineTo(0, s);
+      ctx.moveTo(-s * 0.75, 0); ctx.lineTo(s * 0.75, 0);
+      ctx.moveTo(-s * 0.46, -s * 0.46); ctx.lineTo(s * 0.46, s * 0.46);
+      ctx.moveTo(s * 0.46, -s * 0.46); ctx.lineTo(-s * 0.46, s * 0.46);
+      break;
+    default: // Split obelisk
+      ctx.moveTo(-s * 0.45, -s * 0.9); ctx.lineTo(s * 0.45, -s * 0.9);
+      ctx.moveTo(0, -s * 0.9); ctx.lineTo(0, -s * 0.15);
+      ctx.moveTo(-s * 0.68, s * 0.2); ctx.lineTo(0, -s * 0.15); ctx.lineTo(s * 0.68, s * 0.2);
+      ctx.moveTo(-s * 0.45, s * 0.88); ctx.lineTo(0, s * 0.35); ctx.lineTo(s * 0.45, s * 0.88);
+      break;
+  }
+  ctx.stroke();
+}
+
+function createSanctuaryDaisTextures(THREE) {
+  if (!THREE.CanvasTexture || typeof document === 'undefined') return { stoneTex: null, runeTex: null };
+
+  const size = 1024;
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  const maxR = size * 0.492;
+
+  // Deterministic PRNG for chiseled stone grain
+  let seed = 0x51a7c9e3;
+  const rand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+
+  // 1) Stone & antique-bronze inlaid dais surface texture
+  const stoneCanvas = document.createElement('canvas');
+  stoneCanvas.width = size;
+  stoneCanvas.height = size;
+  const ctx = stoneCanvas.getContext?.('2d');
+  if (!ctx) return { stoneTex: null, runeTex: null };
+
+  // Base obsidian-slate stone disc
+  const baseGrad = ctx.createRadialGradient(cx, cy, 24, cx, cy, maxR);
+  baseGrad.addColorStop(0.0, '#2e2d3b');
+  baseGrad.addColorStop(0.38, '#242432');
+  baseGrad.addColorStop(0.76, '#1c1d28');
+  baseGrad.addColorStop(0.94, '#14151e');
+  baseGrad.addColorStop(1.0, '#0e0f17');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Radial flagstone blocks with subtle tonal variation & beveled mortar seams
+  const ringRadii = [0.22, 0.44, 0.66, 0.85, 0.93];
+  const spokeCounts = [8, 12, 16, 16];
+  for (let rIdx = 0; rIdx < spokeCounts.length; rIdx++) {
+    const r0 = ringRadii[rIdx] * maxR;
+    const r1 = ringRadii[rIdx + 1] * maxR;
+    const spokes = spokeCounts[rIdx];
+    const phase = (rIdx % 2) * (Math.PI / spokes);
+    for (let s = 0; s < spokes; s++) {
+      const a0 = phase + (s / spokes) * Math.PI * 2;
+      const a1 = phase + ((s + 1) / spokes) * Math.PI * 2;
+      const shade = Math.round((rand() - 0.5) * 14);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r1, a0, a1);
+      ctx.arc(cx, cy, r0, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = shade >= 0
+        ? `rgba(210, 218, 245, ${0.014 + shade * 0.0022})`
+        : `rgba(8, 9, 16, ${0.05 + (-shade) * 0.004})`;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(7, 8, 14, 0.72)';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(195, 206, 238, 0.08)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Fine chiseled stone speckle grain
+  for (let i = 0; i < 6500; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = Math.sqrt(rand()) * maxR * 0.94;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    const sz = 1 + rand() * 2.2;
+    const light = rand() > 0.5;
+    ctx.fillStyle = light
+      ? `rgba(215, 222, 242, ${0.025 + rand() * 0.035})`
+      : `rgba(6, 7, 12, ${0.06 + rand() * 0.09})`;
+    ctx.fillRect(x, y, sz, sz);
+  }
+
+  // Carved inner medallion & antique-gold/bronze inlaid border rings
+  const drawMetallicRing = (radiusRatio, width, outerCol, innerCol) => {
+    const r = radiusRatio * maxR;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(6, 7, 12, 0.85)';
+    ctx.lineWidth = width + 5;
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    grad.addColorStop(0.0, outerCol);
+    grad.addColorStop(0.32, innerCol);
+    grad.addColorStop(0.55, '#8c6936');
+    grad.addColorStop(0.8, innerCol);
+    grad.addColorStop(1.0, outerCol);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  drawMetallicRing(0.955, 24, '#7d5f32', '#d7b06b');
+  drawMetallicRing(0.912, 5, '#6d5027', '#c79f59');
+  drawMetallicRing(0.848, 7, '#6f532a', '#d2ab64');
+  drawMetallicRing(0.658, 6, '#5c4524', '#b8914f');
+  drawMetallicRing(0.44, 4, '#4e3c22', '#9d7c45');
+  drawMetallicRing(0.22, 3.5, '#544024', '#a88449');
+
+  // Subtle geometric Titan compass lines in the bronze inlay
+  ctx.save();
+  ctx.strokeStyle = 'rgba(206, 168, 102, 0.24)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rStart = (i % 2 === 0 ? 0.22 : 0.44) * maxR;
+    const rEnd = 0.848 * maxR;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * rStart, cy + Math.sin(a) * rStart);
+    ctx.lineTo(cx + Math.cos(a) * rEnd, cy + Math.sin(a) * rEnd);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Embossed bronze rivets & 8 cardinal compass notches along the outer bronze rim
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const isCardinal = i % 3 === 0;
+    const rr = 0.955 * maxR;
+    const x = cx + Math.cos(a) * rr;
+    const y = cy + Math.sin(a) * rr;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    if (isCardinal) {
+      // Warcraft compass diamond bracket
+      ctx.fillStyle = '#302313';
+      ctx.beginPath();
+      ctx.moveTo(15, 0); ctx.lineTo(0, 11); ctx.lineTo(-15, 0); ctx.lineTo(0, -11); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e7c686';
+      ctx.beginPath();
+      ctx.moveTo(11, 0); ctx.lineTo(0, 7.5); ctx.lineTo(-11, 0); ctx.lineTo(0, -7.5); ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#2b2012';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d4ae68';
+      ctx.beginPath();
+      ctx.arc(-1, -1, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Engraved recessed rune channel & dark carved glyph grooves
+  ctx.save();
+  for (let i = 0; i < 16; i++) {
+    const a = ((i + 0.5) / 16) * Math.PI * 2;
+    const rr = 0.752 * maxR;
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    ctx.rotate(a + Math.PI / 2);
+    ctx.strokeStyle = 'rgba(8, 9, 15, 0.85)';
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    strokeTitanRune(ctx, i, 22);
+    ctx.strokeStyle = 'rgba(218, 184, 118, 0.42)';
+    ctx.lineWidth = 2.0;
+    strokeTitanRune(ctx, i, 22);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Soft grounded ambient occlusion shadow right in the center beneath the character's feet
+  const aoGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR * 0.52);
+  aoGrad.addColorStop(0.0, 'rgba(4, 5, 10, 0.66)');
+  aoGrad.addColorStop(0.36, 'rgba(5, 6, 12, 0.42)');
+  aoGrad.addColorStop(0.72, 'rgba(6, 7, 14, 0.14)');
+  aoGrad.addColorStop(1.0, 'rgba(6, 7, 14, 0.0)');
+  ctx.fillStyle = aoGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, maxR * 0.52, 0, Math.PI * 2);
+  ctx.fill();
+
+  const stoneTex = new THREE.CanvasTexture(stoneCanvas);
+  stoneTex.colorSpace = THREE.SRGBColorSpace;
+  stoneTex.anisotropy = 4;
+  stoneTex.needsUpdate = true;
+
+  // 2) Tinted glowing Titan rune overlay texture (drawn in crisp white so material.color tints per preset)
+  const runeCanvas = document.createElement('canvas');
+  runeCanvas.width = size;
+  runeCanvas.height = size;
+  const rctx = runeCanvas.getContext?.('2d');
+  if (!rctx) return { stoneTex, runeTex: null };
+
+  // Delicate luminous arcane perimeter rings
+  rctx.save();
+  rctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+  rctx.lineWidth = 2.2;
+  rctx.beginPath();
+  rctx.arc(cx, cy, 0.848 * maxR, 0, Math.PI * 2);
+  rctx.stroke();
+
+  rctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+  rctx.lineWidth = 1.8;
+  rctx.beginPath();
+  rctx.arc(cx, cy, 0.658 * maxR, 0, Math.PI * 2);
+  rctx.stroke();
+
+  rctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  rctx.lineWidth = 1.5;
+  rctx.beginPath();
+  rctx.arc(cx, cy, 0.44 * maxR, 0, Math.PI * 2);
+  rctx.stroke();
+
+  // Glowing Titan glyphs with soft radial aura
+  for (let i = 0; i < 16; i++) {
+    const a = ((i + 0.5) / 16) * Math.PI * 2;
+    const rr = 0.752 * maxR;
+    const gx = cx + Math.cos(a) * rr;
+    const gy = cy + Math.sin(a) * rr;
+
+    const glow = rctx.createRadialGradient(gx, gy, 2, gx, gy, 34);
+    glow.addColorStop(0.0, 'rgba(255, 255, 255, 0.32)');
+    glow.addColorStop(0.5, 'rgba(255, 255, 255, 0.10)');
+    glow.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    rctx.fillStyle = glow;
+    rctx.beginPath();
+    rctx.arc(gx, gy, 34, 0, Math.PI * 2);
+    rctx.fill();
+
+    rctx.save();
+    rctx.translate(gx, gy);
+    rctx.rotate(a + Math.PI / 2);
+    rctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    rctx.lineWidth = 2.8;
+    rctx.lineCap = 'round';
+    rctx.lineJoin = 'round';
+    strokeTitanRune(rctx, i, 22);
+    rctx.restore();
+  }
+
+  // Subtle glowing cardinal pips on the outer compass markers
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rr = 0.955 * maxR;
+    const gx = cx + Math.cos(a) * rr;
+    const gy = cy + Math.sin(a) * rr;
+    const pip = rctx.createRadialGradient(gx, gy, 1, gx, gy, 14);
+    pip.addColorStop(0.0, 'rgba(255, 255, 255, 0.9)');
+    pip.addColorStop(0.45, 'rgba(255, 255, 255, 0.25)');
+    pip.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    rctx.fillStyle = pip;
+    rctx.beginPath();
+    rctx.arc(gx, gy, 14, 0, Math.PI * 2);
+    rctx.fill();
+  }
+  rctx.restore();
+
+  const runeTex = new THREE.CanvasTexture(runeCanvas);
+  runeTex.colorSpace = THREE.SRGBColorSpace;
+  runeTex.anisotropy = 4;
+  runeTex.needsUpdate = true;
+
+  return { stoneTex, runeTex };
+}
+
+function createSanctuaryPedestal(THREE, initialColor = 0xefc98e) {
+  const group = new THREE.Group();
+  group.name = 'wowcosmos_sanctuary_pedestal';
+  const disposables = { geometries: [], materials: [], textures: [] };
+
+  const { stoneTex, runeTex } = createSanctuaryDaisTextures(THREE);
+  if (stoneTex) disposables.textures.push(stoneTex);
+  if (runeTex) disposables.textures.push(runeTex);
+
+  // Top carved stone & inlaid bronze dais surface (flush at y = 0)
+  const topDiscGeom = new THREE.CircleGeometry(1.24, 72);
+  const topDiscMat = stoneTex
+    ? new THREE.MeshStandardMaterial({
+      map: stoneTex,
+      roughness: 0.74,
+      metalness: 0.24,
+    })
+    : new THREE.MeshStandardMaterial({
+      color: 0x20202e,
+      roughness: 0.78,
+      metalness: 0.2,
+    });
+  const topDisc = new THREE.Mesh(topDiscGeom, topDiscMat);
+  topDisc.rotation.x = -Math.PI / 2;
+  topDisc.position.y = -0.001;
+  group.add(topDisc);
+  disposables.geometries.push(topDiscGeom);
+  disposables.materials.push(topDiscMat);
+
+  // Tier 1 beveled obsidian-slate stone skirt
+  const upperSkirtGeom = createBeveledSkirtGeometry(THREE, 1.24, 1.32, -0.001, -0.105, 64);
+  const upperSkirtMat = new THREE.MeshStandardMaterial({
+    color: 0x1e202c,
+    roughness: 0.76,
+    metalness: 0.22,
+  });
+  const upperSkirt = new THREE.Mesh(upperSkirtGeom, upperSkirtMat);
+  group.add(upperSkirt);
+  disposables.geometries.push(upperSkirtGeom);
+  disposables.materials.push(upperSkirtMat);
+
+  // Antique-gold/bronze chamfered collar rim around the upper lip
+  const bronzeRimGeom = createBeveledSkirtGeometry(THREE, 1.245, 1.262, 0.002, -0.022, 64);
+  const bronzeRimMat = new THREE.MeshStandardMaterial({
+    color: 0xb99252,
+    roughness: 0.42,
+    metalness: 0.68,
+  });
+  const bronzeRim = new THREE.Mesh(bronzeRimGeom, bronzeRimMat);
+  group.add(bronzeRim);
+  disposables.geometries.push(bronzeRimGeom);
+  disposables.materials.push(bronzeRimMat);
+
+  // Tier 2 lower stepped stone foundation ledge + beveled base
+  const stepLedgeGeom = new THREE.RingGeometry(1.31, 1.40, 64);
+  const stepLedgeMat = new THREE.MeshStandardMaterial({
+    color: 0x181924,
+    roughness: 0.82,
+    metalness: 0.18,
+  });
+  const stepLedge = new THREE.Mesh(stepLedgeGeom, stepLedgeMat);
+  stepLedge.rotation.x = -Math.PI / 2;
+  stepLedge.position.y = -0.104;
+  group.add(stepLedge);
+  disposables.geometries.push(stepLedgeGeom);
+  disposables.materials.push(stepLedgeMat);
+
+  const lowerSkirtGeom = createBeveledSkirtGeometry(THREE, 1.40, 1.48, -0.104, -0.185, 64);
+  const lowerSkirtMat = new THREE.MeshStandardMaterial({
+    color: 0x14151f,
+    roughness: 0.84,
+    metalness: 0.16,
+  });
+  const lowerSkirt = new THREE.Mesh(lowerSkirtGeom, lowerSkirtMat);
+  group.add(lowerSkirt);
+  disposables.geometries.push(lowerSkirtGeom);
+  disposables.materials.push(lowerSkirtMat);
+
+  // Thin bronze trim accent on the lower tier step
+  const lowerTrimGeom = new THREE.RingGeometry(1.375, 1.402, 64);
+  const lowerTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x997740,
+    roughness: 0.46,
+    metalness: 0.62,
+  });
+  const lowerTrim = new THREE.Mesh(lowerTrimGeom, lowerTrimMat);
+  lowerTrim.rotation.x = -Math.PI / 2;
+  lowerTrim.position.y = -0.102;
+  group.add(lowerTrim);
+  disposables.geometries.push(lowerTrimGeom);
+  disposables.materials.push(lowerTrimMat);
+
+  // Glowing Titan rune overlay on the top face (dynamically tinted by active lighting preset)
+  const runeGlowMats = [];
+  if (runeTex) {
+    const runeDiscGeom = new THREE.CircleGeometry(1.235, 72);
+    const runeDiscMat = new THREE.MeshBasicMaterial({
+      map: runeTex,
+      color: initialColor,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    });
+    const runeDisc = new THREE.Mesh(runeDiscGeom, runeDiscMat);
+    runeDisc.rotation.x = -Math.PI / 2;
+    runeDisc.position.y = 0.0025;
+    group.add(runeDisc);
+    disposables.geometries.push(runeDiscGeom);
+    disposables.materials.push(runeDiscMat);
+    runeGlowMats.push(runeDiscMat);
+  }
+
+  // Subtle hovering concentric arcane rune halo floating slightly above the stone rim
+  const haloGroup = new THREE.Group();
+  haloGroup.position.y = 0.026;
+  const outerHaloGeom = new THREE.RingGeometry(1.19, 1.225, 72);
+  const outerHaloMat = new THREE.MeshBasicMaterial({
+    color: initialColor,
+    transparent: true,
+    opacity: 0.38,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+  });
+  const outerHalo = new THREE.Mesh(outerHaloGeom, outerHaloMat);
+  outerHalo.rotation.x = -Math.PI / 2;
+  haloGroup.add(outerHalo);
+  disposables.geometries.push(outerHaloGeom);
+  disposables.materials.push(outerHaloMat);
+  runeGlowMats.push(outerHaloMat);
+
+  const innerHaloGeom = new THREE.RingGeometry(0.84, 0.858, 64);
+  const innerHaloMat = new THREE.MeshBasicMaterial({
+    color: initialColor,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+  });
+  const innerHalo = new THREE.Mesh(innerHaloGeom, innerHaloMat);
+  innerHalo.rotation.x = -Math.PI / 2;
+  innerHalo.position.y = -0.012;
+  haloGroup.add(innerHalo);
+  disposables.geometries.push(innerHaloGeom);
+  disposables.materials.push(innerHaloMat);
+  runeGlowMats.push(innerHaloMat);
+
+  group.add(haloGroup);
+
+  function setAccentColor(hex) {
+    for (const mat of runeGlowMats) {
+      mat.color.setHex(hex);
+    }
+  }
+
+  function update(dt) {
+    haloGroup.rotation.y += dt * 0.14;
+  }
+
+  function dispose() {
+    for (const g of disposables.geometries) g.dispose();
+    for (const m of disposables.materials) m.dispose();
+    for (const t of disposables.textures) t.dispose();
+  }
+
+  return { group, setAccentColor, update, dispose };
 }
 
 function applyRimShader(mat, THREE, rimHex) {
@@ -860,50 +1492,23 @@ export async function createBoss3DStage(container, options = {}) {
   controls.autoRotate = Boolean(options.turntable) && !reducedMotion;
   controls.autoRotateSpeed = 1.35;
 
-  // Lighting rig
-  const ambient = new THREE.AmbientLight(0x3b3348, 1.05);
-  const hemi = new THREE.HemisphereLight(0xffe9c4, 0x1a1524, 0.95);
-  const keyLight = new THREE.DirectionalLight(0xfff0d2, 2.35);
+  // Neutral studio lighting rig (defaults to Azeroth Gold neutral white key)
+  const initialPreset = LIGHTING_PRESETS[options.lighting] || LIGHTING_PRESETS.gold;
+  const ambient = new THREE.AmbientLight(initialPreset.ambient, initialPreset.ambientIntensity);
+  const hemi = new THREE.HemisphereLight(initialPreset.hemiSky, initialPreset.hemiGround, initialPreset.hemiIntensity);
+  const keyLight = new THREE.DirectionalLight(initialPreset.keyColor, initialPreset.keyIntensity);
   keyLight.position.set(3.8, 6.2, 5.4);
-  const fillLight = new THREE.DirectionalLight(0x7aa2f7, 1.05);
+  const fillLight = new THREE.DirectionalLight(initialPreset.fillColor, initialPreset.fillIntensity);
   fillLight.position.set(-4.5, 2.8, 3.2);
-  const rimLight = new THREE.DirectionalLight(0xf5b851, 1.9);
+  const rimLight = new THREE.DirectionalLight(initialPreset.rimColor, initialPreset.rimIntensity);
   rimLight.position.set(-2.2, 4.4, -5.2);
   scene.add(ambient, hemi, keyLight, fillLight, rimLight);
 
-  // Subtle Warcraft studio pedestal (hidden automatically in transparent Borderlands overlay mode)
-  const pedestalGroup = new THREE.Group();
-  const discMat = new THREE.MeshBasicMaterial({
-    color: 0x130f1e,
-    transparent: true,
-    opacity: 0.56,
-    depthWrite: false,
-  });
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.18, 48), discMat);
-  disc.rotation.x = -Math.PI / 2;
-  disc.position.y = 0.002;
-  const outerRingMat = new THREE.MeshBasicMaterial({
-    color: 0xefc98e,
-    transparent: true,
-    opacity: 0.42,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  const outerRing = new THREE.Mesh(new THREE.RingGeometry(1.13, 1.18, 64), outerRingMat);
-  outerRing.rotation.x = -Math.PI / 2;
-  outerRing.position.y = 0.004;
-  const innerRingMat = new THREE.MeshBasicMaterial({
-    color: 0xefc98e,
-    transparent: true,
-    opacity: 0.18,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  const innerRing = new THREE.Mesh(new THREE.RingGeometry(0.74, 0.77, 48), innerRingMat);
-  innerRing.rotation.x = -Math.PI / 2;
-  innerRing.position.y = 0.003;
-  pedestalGroup.add(disc, outerRing, innerRing);
-  pedestalGroup.visible = !options.transparent;
+  // Carved Titan / Runic Sanctuary Plinth (hidden automatically in transparent floating overlay mode)
+  const pedestal = createSanctuaryPedestal(THREE, initialPreset.pedestalColor);
+  const pedestalGroup = pedestal.group;
+  let pedestalEnabled = options.pedestal !== false;
+  pedestalGroup.visible = pedestalEnabled && !options.transparent;
   scene.add(pedestalGroup);
 
   const loader = new THREE.GLTFLoader();
@@ -936,6 +1541,7 @@ export async function createBoss3DStage(container, options = {}) {
   let defaultPitch = 0.08;
   let defaultDist = 4.0;
   let splashTimer = 0;
+  let clipGroundTimer = 0;
   let currentEntry = null;
   let loadToken = 0;
   const clock = new THREE.Clock();
@@ -976,8 +1582,7 @@ export async function createBoss3DStage(container, options = {}) {
     fillLight.intensity = preset.fillIntensity;
     rimLight.color.setHex(preset.rimColor);
     rimLight.intensity = preset.rimIntensity;
-    outerRingMat.color.setHex(preset.pedestalColor);
-    innerRingMat.color.setHex(preset.pedestalColor);
+    pedestal.setAccentColor(preset.pedestalColor);
     for (const mat of rimMaterials) {
       if (mat.userData._wowRimUniforms) {
         mat.userData._wowRimUniforms.uRimColor.value.setHex(preset.rimColor);
@@ -1000,7 +1605,7 @@ export async function createBoss3DStage(container, options = {}) {
     for (const mat of rimMaterials) {
       const u = mat.userData._wowRimUniforms;
       if (u) {
-        u.uRimStrength.value = isComic ? 0.85 : 0.16;
+        u.uRimStrength.value = isComic ? 0.42 : (isWire ? 0.0 : 0.12);
         u.uCelStrength.value = isComic ? 1.0 : 0.0;
       }
     }
@@ -1009,7 +1614,13 @@ export async function createBoss3DStage(container, options = {}) {
 
   function setTransparent(flag) {
     transparentMode = Boolean(flag);
-    pedestalGroup.visible = !transparentMode;
+    pedestalGroup.visible = pedestalEnabled && !transparentMode;
+    emitState();
+  }
+
+  function setPedestalVisible(flag) {
+    pedestalEnabled = Boolean(flag);
+    pedestalGroup.visible = pedestalEnabled && !transparentMode;
     emitState();
   }
 
@@ -1059,9 +1670,20 @@ export async function createBoss3DStage(container, options = {}) {
     }
   }
 
+  function regroundActivePose() {
+    if (!rootGroup) return;
+    rootGroup.position.y = 0;
+    const box = computeSkinnedBounds(rootGroup, THREE);
+    if (Number.isFinite(box.min.y) && Math.abs(box.min.y) > 0.14) {
+      rootGroup.position.y = -box.min.y;
+      rootGroup.updateMatrixWorld(true);
+    }
+  }
+
   function playClip(name, { fade = 0.28, startTime = 0, freezeAt = null, loopOnce = false, onFinished = null } = {}) {
     if (!mixer || !clips.length) return;
     clearMixerFinished();
+    clipGroundTimer = 0;
     const target = clips.find(c => c.name === name)
       || clips.find(c => c.name.toLowerCase() === String(name || '').toLowerCase())
       || clips[0];
@@ -1091,9 +1713,16 @@ export async function createBoss3DStage(container, options = {}) {
       activeAction.paused = true;
       activeAction.time = Math.max(0, Math.min(freezeAt, Math.max(0, target.duration - 0.001)));
       mixer.update(0);
+      regroundActivePose();
     } else {
       paused = false;
       activeAction.paused = false;
+      if (fade > 0) {
+        clipGroundTimer = fade + 0.05;
+      } else {
+        mixer.update(0);
+        regroundActivePose();
+      }
       if (loopOnce && typeof onFinished === 'function') {
         mixerFinishedHandler = e => {
           if (e.action !== nextAction) return;
@@ -1144,6 +1773,22 @@ export async function createBoss3DStage(container, options = {}) {
     camera.position.copy(defaultCamPos);
     controls.target.copy(defaultTarget);
     controls.update();
+  }
+
+  function setCameraAngle({ yaw = defaultYaw, pitch = defaultPitch, distScale = 1, targetYOffset = 0, fov = 36 } = {}) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    const targetY = defaultTarget.y + targetYOffset;
+    const dist = Math.max(0.6, defaultDist * distScale);
+    const cosPitch = Math.cos(pitch);
+    controls.target.set(defaultTarget.x, targetY, defaultTarget.z);
+    camera.position.set(
+      defaultTarget.x + Math.sin(yaw) * cosPitch * dist,
+      targetY + Math.sin(pitch) * dist,
+      defaultTarget.z + Math.cos(yaw) * cosPitch * dist,
+    );
+    controls.update();
+    renderer.render(scene, camera);
   }
 
   function playBorderlandsSplash({ holdMs = 1550, onSplashStart, onSplashEnd } = {}) {
@@ -1200,9 +1845,13 @@ export async function createBoss3DStage(container, options = {}) {
     }, reducedMotion ? 900 : holdMs);
   }
 
-  function snapshotPNG(filename = 'wowcosmos-boss.png') {
+  function captureDataURL(mimeType = 'image/png') {
     renderer.render(scene, camera);
-    const dataUrl = canvas.toDataURL('image/png');
+    return canvas.toDataURL(mimeType);
+  }
+
+  function snapshotPNG(filename = 'wowcosmos-boss.png') {
+    const dataUrl = captureDataURL('image/png');
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = filename;
@@ -1214,6 +1863,7 @@ export async function createBoss3DStage(container, options = {}) {
 
   function clearCurrentModel() {
     clearTimeout(splashTimer);
+    clipGroundTimer = 0;
     clearMixerFinished();
     if (mixer) {
       mixer.stopAllAction();
@@ -1268,9 +1918,24 @@ export async function createBoss3DStage(container, options = {}) {
     const wrapper = new THREE.Group();
     wrapper.add(model);
 
-    // Normalize bounding box to a clean ~2.15-unit hero height resting on y = 0
-    model.updateMatrixWorld(true);
-    const rawBox = new THREE.Box3().setFromObject(model);
+    // Setup AnimationMixer & evaluate the live Stand idle pose BEFORE measuring bounds,
+    // so skinned/animated models (like Queen Azshara's coiled tail) are grounded accurately on y = 0.
+    clips = gltf.animations || [];
+    const idleClip = clips.length ? pickPreferredClip(clips, ['stand', 'ready', 'idle']) : null;
+    if (clips.length) {
+      mixer = new THREE.AnimationMixer(model);
+      mixer.timeScale = timeScale;
+      if (idleClip) {
+        const probeAction = mixer.clipAction(idleClip);
+        probeAction.reset();
+        probeAction.setLoop(THREE.LoopRepeat, Infinity);
+        probeAction.play();
+        mixer.update(0.05);
+      }
+    }
+
+    // Normalize true animated bounding box to a clean ~2.15-unit hero height resting squarely on y = 0
+    const rawBox = computeSkinnedBounds(model, THREE);
     const rawSize = new THREE.Vector3();
     const rawCenter = new THREE.Vector3();
     rawBox.getSize(rawSize);
@@ -1287,26 +1952,38 @@ export async function createBoss3DStage(container, options = {}) {
     );
     wrapper.updateMatrixWorld(true);
 
-    const normBox = new THREE.Box3().setFromObject(wrapper);
+    let normBox = computeSkinnedBounds(wrapper, THREE);
+    if (Number.isFinite(normBox.min.y) && Math.abs(normBox.min.y) > 0.001) {
+      model.position.y -= normBox.min.y;
+      wrapper.updateMatrixWorld(true);
+      normBox = computeSkinnedBounds(wrapper, THREE);
+    }
     const normSize = new THREE.Vector3();
     const normCenter = new THREE.Vector3();
     normBox.getSize(normSize);
     normBox.getCenter(normCenter);
 
     const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
-    const outlineMat = createOutlineMaterial(THREE, Math.max(0.008, maxDim * 0.0055));
+    const normalBlending = THREE.NormalBlending ?? 1;
+    const outlineThickness = Math.max(0.008, maxDim * 0.0055);
+    const opaqueOutlineMat = createOutlineMaterial(THREE, outlineThickness);
+    const alphaOutlineMats = new Map();
     const toAttachOutlines = [];
     let hasAdditiveMaterials = false;
 
     model.traverse(node => {
       if (!node.isMesh) return;
       const mats = Array.isArray(node.material) ? node.material : [node.material];
-      let hasAdditive = false;
+      let skipOutline = false;
+      let alphaMaskMat = null;
       for (const mat of mats) {
-        if (!mat) continue;
+        if (!mat) {
+          skipOutline = true;
+          continue;
+        }
         baseMaterials.push(mat);
         if (mat.userData?.m2Blend === 'add' || node.userData?.m2Blend === 'add') {
-          hasAdditive = true;
+          skipOutline = true;
           hasAdditiveMaterials = true;
           mat.transparent = true;
           mat.depthWrite = false;
@@ -1321,23 +1998,50 @@ export async function createBoss3DStage(container, options = {}) {
           if (mat.alphaTest > 0) mat.side = THREE.DoubleSide;
           applyRimShader(mat, THREE, preset.rimColor);
           rimMaterials.push(mat);
+          if (isOutlineSkippedMaterial(mat, node, normalBlending)) {
+            skipOutline = true;
+          } else if (mat.alphaTest > 0) {
+            if (mat.map && node.geometry?.attributes?.uv) {
+              alphaMaskMat = mat;
+            } else {
+              skipOutline = true;
+            }
+          }
         }
       }
-      if (!hasAdditive) {
-        toAttachOutlines.push(node);
+      if (!skipOutline) {
+        toAttachOutlines.push({ node, alphaMaskMat });
       }
     });
 
     // Inverted-hull skinned ink outlines sharing the live skeleton for Borderlands Comic look
-    for (const mesh of toAttachOutlines) {
+    // Strictly skips transparent gradients / additive FX and alpha-discards MASK cutouts along true silhouette.
+    let usedOpaqueOutline = false;
+    for (const { node: mesh, alphaMaskMat } of toAttachOutlines) {
+      let chosenOutlineMat = opaqueOutlineMat;
+      if (alphaMaskMat) {
+        const key = alphaMaskMat.map;
+        chosenOutlineMat = alphaOutlineMats.get(key);
+        if (!chosenOutlineMat) {
+          chosenOutlineMat = createOutlineMaterial(THREE, outlineThickness, {
+            map: alphaMaskMat.map,
+            alphaTest: alphaMaskMat.alphaTest,
+          });
+          alphaOutlineMats.set(key, chosenOutlineMat);
+        }
+      } else {
+        usedOpaqueOutline = true;
+      }
+
       let outline;
       if (mesh.isSkinnedMesh && mesh.skeleton) {
-        outline = new THREE.SkinnedMesh(mesh.geometry, outlineMat);
+        outline = new THREE.SkinnedMesh(mesh.geometry, chosenOutlineMat);
         outline.bind(mesh.skeleton, mesh.bindMatrix);
       } else {
-        outline = new THREE.Mesh(mesh.geometry, outlineMat);
+        outline = new THREE.Mesh(mesh.geometry, chosenOutlineMat);
       }
       outline.name = `${mesh.name || 'mesh'}__outline`;
+      outline.userData._isOutline = true;
       outline.frustumCulled = false;
       outline.visible = styleMode === 'comic';
       outline.position.copy(mesh.position);
@@ -1345,6 +2049,9 @@ export async function createBoss3DStage(container, options = {}) {
       outline.scale.copy(mesh.scale);
       mesh.parent?.add(outline);
       outlineMeshes.push(outline);
+    }
+    if (!usedOpaqueOutline) {
+      opaqueOutlineMat.dispose();
     }
 
     rootGroup = wrapper;
@@ -1371,7 +2078,7 @@ export async function createBoss3DStage(container, options = {}) {
       scene.add(particleSystem.points);
     }
 
-    // Frame camera generously based on actual normalized bounds + optional curated framing overrides
+    // Frame camera generously based on actual animated normalized bounds + optional curated framing overrides
     const radius = Math.max(normSize.length() * 0.5, 0.8);
     const fovRad = (camera.fov * Math.PI) / 180;
     const zoomScale = typeof entry.zoomScale === 'number' && Number.isFinite(entry.zoomScale) && entry.zoomScale > 0
@@ -1388,25 +2095,20 @@ export async function createBoss3DStage(container, options = {}) {
     controls.maxDistance = Math.max(9, defaultDist * 3.2);
     resetCamera();
 
-    // Scale studio pedestal to boss footprint
-    const footRadius = Math.max(0.7, Math.min(1.8, Math.max(normSize.x, normSize.z) * 0.62));
-    pedestalGroup.scale.setScalar(footRadius);
-
-    // Setup AnimationMixer
-    clips = gltf.animations || [];
-    if (clips.length) {
-      mixer = new THREE.AnimationMixer(model);
-      mixer.timeScale = timeScale;
-    }
+    // Scale studio sanctuary plinth to boss footprint
+    const footRadius = Math.max(0.76, Math.min(1.85, Math.max(normSize.x, normSize.z) * 0.64));
+    pedestalGroup.scale.set(footRadius, clamp(footRadius, 0.85, 1.15), footRadius);
 
     applyLighting(lightingKey);
     applyStyleMode(styleMode);
 
+    if (mixer) {
+      mixer.stopAllAction();
+    }
     if (triggerSplash && clips.length) {
       playBorderlandsSplash({ onSplashStart, onSplashEnd });
-    } else if (clips.length) {
-      const idle = pickPreferredClip(clips, ['stand', 'ready', 'idle']);
-      playClip(idle.name, { fade: 0, freezeAt: reducedMotion ? 0 : null });
+    } else if (idleClip) {
+      playClip(idleClip.name, { fade: 0, startTime: reducedMotion ? 0 : 0.05, freezeAt: reducedMotion ? 0 : null });
     } else {
       emitState();
     }
@@ -1445,6 +2147,16 @@ export async function createBoss3DStage(container, options = {}) {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (mixer && !paused) {
       mixer.update(dt);
+      if (clipGroundTimer > 0) {
+        clipGroundTimer -= dt;
+        if (clipGroundTimer <= 0) {
+          clipGroundTimer = 0;
+          regroundActivePose();
+        }
+      }
+    }
+    if (!paused && !reducedMotion && pedestalGroup.visible) {
+      pedestal.update(dt);
     }
     if (particleSystem) {
       particleSystem.points.visible = particlesEnabled;
@@ -1486,12 +2198,7 @@ export async function createBoss3DStage(container, options = {}) {
     ro?.disconnect();
     clearCurrentModel();
     controls.dispose();
-    disc.geometry.dispose();
-    discMat.dispose();
-    outerRing.geometry.dispose();
-    outerRingMat.dispose();
-    innerRing.geometry.dispose();
-    innerRingMat.dispose();
+    pedestal.dispose();
     renderer.dispose();
     canvas.remove();
   }
@@ -1508,9 +2215,12 @@ export async function createBoss3DStage(container, options = {}) {
     applyStyleMode,
     applyLighting,
     setTransparent,
+    setPedestalVisible,
     setTurntable,
     resetCamera,
+    setCameraAngle,
     playBorderlandsSplash,
+    captureDataURL,
     snapshotPNG,
     resize,
     dispose,

@@ -6,6 +6,7 @@ import { runScheduledXPost } from './x-poster.js';
 const CANONICAL_HOST = 'wowcosmos.com';
 const STORE_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/store\/(library|merchandise)\/?$/;
 const FIRELANDS_ZONE_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/cataclysm\/(molten-front|anvil-of-conflagration|sulfuron-keep)\/?$/;
+const MODELS_EMBED_RE = /^(\/(?:fr|es|de|it))?\/models\/embed(?:\/(?:index\.html)?)?$/;
 
 let legacyPaths;
 
@@ -46,6 +47,16 @@ export default {
     }
 
     const asset = await env.ASSETS.fetch(request);
+    if (MODELS_EMBED_RE.test(url.pathname)) {
+      const embedHeaders = new Headers(asset.headers);
+      embedHeaders.delete('X-Frame-Options');
+      embedHeaders.set('Content-Security-Policy', 'frame-ancestors *');
+      return new Response(asset.body, {
+        status: asset.status,
+        statusText: asset.statusText,
+        headers: embedHeaders,
+      });
+    }
     if (!isAudio || asset.status !== 200) return asset;
 
     const headers = new Headers(asset.headers);

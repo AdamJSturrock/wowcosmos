@@ -117,7 +117,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   let isPaused = false;
   let currentSpeed = 1;
   let backdropMode = 'transparent';
-  let currentStyle = 'comic';
+  let currentStyle = 'classic';
   let particlesEnabled = true;
   let isScrubbing = false;
 
@@ -256,7 +256,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     return parts.map(p => String(p || '').trim()).filter(Boolean).join(' · ');
   }
 
-  async function mountCurrentBoss({ triggerSplash = true, modelIndex } = {}) {
+  async function mountCurrentBoss({ triggerSplash = false, modelIndex } = {}) {
     const item = bossList[activeIndex];
     if (!item) return;
     const mod = await loadViewerModule();
@@ -304,15 +304,14 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     renderCouncilBar(item, modelEntry);
 
     if (loadingEl) loadingEl.hidden = false;
-    const curatedLight = item.lighting || modelEntry.lighting;
-    const defaultLight = (curatedLight && mod.LIGHTING_PRESETS[curatedLight])
-      ? curatedLight
-      : mod.defaultLightingForExpansion(currentMeta?.expansion, currentMeta?.kind);
+    const defaultLight = (item.lighting && mod.LIGHTING_PRESETS[item.lighting])
+      ? item.lighting
+      : 'gold';
 
     if (!stage) {
       stage = await mod.createBoss3DStage(stageHost, {
         transparent: backdropMode === 'transparent',
-        styleMode: 'comic',
+        styleMode: 'classic',
         lighting: defaultLight,
         onStateChange: syncControls,
       });
@@ -342,7 +341,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     all3DBosses = [],
     meta = {},
     initialBackdrop = 'transparent',
-    triggerSplash = true,
+    triggerSplash = false,
   } = {}) {
     currentMeta = meta;
     bossList = all3DBosses.length ? all3DBosses : (boss ? [{ boss }] : []);
@@ -360,7 +359,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     kicker,
     lighting,
     initialBackdrop = 'transparent',
-    triggerSplash = true,
+    triggerSplash = false,
   } = {}) {
     const mod = await loadViewerModule();
     let modelEntry = null;
@@ -450,11 +449,11 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       } else if (act === 'prev' && bossList.length > 1) {
         activeIndex = (activeIndex - 1 + bossList.length) % bossList.length;
         activeModelIndex = 0;
-        mountCurrentBoss({ triggerSplash: true, modelIndex: 0 });
+        mountCurrentBoss({ triggerSplash: false, modelIndex: 0 });
       } else if (act === 'next' && bossList.length > 1) {
         activeIndex = (activeIndex + 1) % bossList.length;
         activeModelIndex = 0;
-        mountCurrentBoss({ triggerSplash: true, modelIndex: 0 });
+        mountCurrentBoss({ triggerSplash: false, modelIndex: 0 });
       } else if (act === 'close') {
         if (closeDialog) closeDialog(overlayDialog);
         else overlayDialog.close();
@@ -492,12 +491,12 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       event.preventDefault();
       activeIndex = (activeIndex - 1 + bossList.length) % bossList.length;
       activeModelIndex = 0;
-      mountCurrentBoss({ triggerSplash: true, modelIndex: 0 });
+      mountCurrentBoss({ triggerSplash: false, modelIndex: 0 });
     } else if (event.key === 'ArrowRight' && bossList.length > 1) {
       event.preventDefault();
       activeIndex = (activeIndex + 1) % bossList.length;
       activeModelIndex = 0;
-      mountCurrentBoss({ triggerSplash: true, modelIndex: 0 });
+      mountCurrentBoss({ triggerSplash: false, modelIndex: 0 });
     }
   });
 
@@ -527,7 +526,7 @@ export async function mountInlineBoss3D(host, entry, options = {}) {
  */
 export function createAmbient3DController(hostContainer, {
   onInspect3D,
-  styleMode: defaultStyleMode = 'comic',
+  styleMode: defaultStyleMode = 'classic',
   turntable: defaultTurntable = false,
 } = {}) {
   let stage = null;
@@ -591,7 +590,7 @@ export function createAmbient3DController(hostContainer, {
 
   async function show(descriptor, {
     lighting,
-    entranceClip = 'Roar',
+    entranceClip = 'Stand',
     idleClip = 'Stand',
     styleMode = defaultStyleMode,
     turntable = defaultTurntable,

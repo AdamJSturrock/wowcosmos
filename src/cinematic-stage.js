@@ -551,7 +551,7 @@ export function createCinematic3DStage(container, { onStateChange, onInspect3D }
       onInspect3D: () => {
         if (currentModel) onInspect3D?.(currentModel);
       },
-      styleMode: 'comic',
+      styleMode: 'classic',
       turntable: true,
     });
     if (paused) ambient3D?.setPaused?.(true);
@@ -619,9 +619,9 @@ export function createCinematic3DStage(container, { onStateChange, onInspect3D }
     try {
       const mounted = await ctrl.show(descriptor, {
         lighting: candidate.lighting,
-        entranceClip: 'Roar',
+        entranceClip: 'Stand',
         idleClip: 'Stand',
-        styleMode: 'comic',
+        styleMode: 'classic',
         turntable: true,
         splash: false,
       });

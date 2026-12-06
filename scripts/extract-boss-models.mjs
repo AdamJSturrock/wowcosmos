@@ -216,6 +216,28 @@ export const CURATED_FRAMING = {
   2691: { splashClip: 'Roar', splashTime: 0.48, cameraYaw: 0.12, cameraPitch: 0.12, zoomScale: 1.10, lighting: 'void' },   // Dimensius, the All-Devouring
 };
 
+// Verified Signature Weapons for unarmed flagship bosses (never double-attached onto baked weapons)
+// All M2 & BLP FileDataIDs verified against community-listfile.csv + Blizzard CASC + hand attachment bones.
+export const SIGNATURE_BOSS_WEAPONS = {
+  1636: [{ attachmentId: 1, modelFid: 340549, textureFid: 0, label: 'Frostmourne' }], // The Lich King
+  2469: [{ attachmentId: 1, modelFid: 3607377, textureFid: 3607739, label: 'Kingsmourne' }], // Anduin Wrynn (Mawsworn)
+  1590: [ // Illidan Stormrage (Legion) — Twin Warglaives of Azzinoth
+    { attachmentId: 1, modelFid: 145562, textureFid: 145561, label: 'WarglaiveRight' },
+    { attachmentId: 2, modelFid: 145564, textureFid: 145561, label: 'WarglaiveLeft' },
+  ],
+  198:  [{ attachmentId: 1, modelFid: 515208, textureFid: 515207, label: 'Sulfuras' }], // Ragnaros (Firelands; hand bone scale=30)
+  869:  [{ attachmentId: 1, modelFid: 1063015, textureFid: 1063026, label: 'Gorehowl' }], // Garrosh Hellscream
+  323:  [{ attachmentId: 2, modelFid: 1245872, textureFid: 1245878, label: 'SylvanasBow' }], // Sylvanas (Warchief)
+  2441: [{ attachmentId: 2, modelFid: 3597252, textureFid: 0, label: 'RaeShalare' }], // Sylvanas (Mawsworn)
+  285:  [{ attachmentId: 1, modelFid: 1247608, textureFid: 1247614, label: 'StaffOfAntonidas' }], // Jaina (Kirin Tor)
+  2343: [{ attachmentId: 1, modelFid: 1717765, textureFid: 0, label: 'JainaStaff' }], // Lady Jaina Proudmoore (Lord Admiral)
+  1624: [{ attachmentId: 1, modelFid: 309981, textureFid: 309982, label: 'Bryntroll', scale: 2.2 }], // Lord Marrowgar
+  1628: [{ attachmentId: 1, modelFid: 1779319, textureFid: 1779947, label: 'SaurfangAxe' }], // Deathbringer Saurfang
+  2031: [{ attachmentId: 1, modelFid: 1689887, textureFid: 1692613, label: 'ScytheOfTheUnmaker' }], // Argus the Unmaker (hand bone scale=4.5)
+  2424: [{ attachmentId: 1, modelFid: 3307325, textureFid: 0, label: 'Remornia' }], // Sire Denathrius
+  2464: [{ attachmentId: 1, modelFid: 3950333, textureFid: 0, label: 'GavelOfTheFirstArbiter', scale: 5.5 }], // The Jailer
+};
+
 // Phase 3 Iconic Showcase Catalog (Character Saga Heroes, Era Variants, Starships / Sky Vessels & Monuments)
 export const SHOWCASE_SPECS = [
   // Existing Canonical Character Saga Heroes (preserved for backward compatibility)
@@ -231,14 +253,14 @@ export const SHOWCASE_SPECS = [
   { slug: 'deathwing-earth-warder', aliases: [], name: 'Deathwing, the Destroyer', category: 'hero', bossIdAlias: 333, lighting: 'ember' },
 
   // Existing Dedicated Non-Boss Hero Extractions (-> showcase/<slug>.glb)
-  { slug: 'thrall', aliases: [], name: 'Thrall, Son of Durotan', category: 'hero', m2FileDataId: 3952870, textureVariations: [3952946, 3952943, 0, 0], lighting: 'gold' },
-  { slug: 'khadgar', aliases: [], name: 'Archmage Khadgar', category: 'hero', m2FileDataId: 1024776, textureVariations: [], lighting: 'frost' },
-  { slug: 'medivh', aliases: [], name: 'Medivh, The Last Guardian', category: 'hero', m2FileDataId: 1498858, textureVariations: [], lighting: 'void' },
+  { slug: 'thrall', aliases: [], name: 'Thrall, Son of Durotan', category: 'hero', m2FileDataId: 3952870, textureVariations: [3952946, 3952943, 0, 0], attachments: [{ attachmentId: 1, modelFid: 2887299, textureFid: 2887301, label: 'FrostwolfAxe' }], lighting: 'gold' },
+  { slug: 'khadgar', aliases: [], name: 'Archmage Khadgar', category: 'hero', m2FileDataId: 1024776, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 147581, textureFid: 147580, label: 'Atiesh' }], lighting: 'frost' },
+  { slug: 'medivh', aliases: [], name: 'Medivh, The Last Guardian', category: 'hero', m2FileDataId: 1498858, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 147581, textureFid: 147580, label: 'Atiesh' }], lighting: 'void' },
   { slug: 'alexstrasza', aliases: ['alexstrasza-the-life-binder'], name: 'Alexstrasza the Life-Binder', category: 'hero', m2FileDataId: 4218362, textureVariations: [4218775, 4218770, 4218774, 0], lighting: 'ember' },
   { slug: 'alexstrasza-dragon', aliases: [], name: 'Alexstrasza (Aspect Form)', category: 'hero', m2FileDataId: 4495214, textureVariations: [], lighting: 'ember' },
   { slug: 'xalatath', aliases: [], name: "Xal'atath, Harbinger of the Void", category: 'hero', m2FileDataId: 5159886, textureVariations: [], lighting: 'void' },
-  { slug: 'varian', aliases: ['varian-wrynn'], name: 'King Varian Wrynn', category: 'hero', m2FileDataId: 1466423, textureVariations: [], lighting: 'gold' },
-  { slug: 'tyrande', aliases: ['tyrande-whisperwind'], name: 'Tyrande Whisperwind', category: 'hero', m2FileDataId: 4198151, textureVariations: [4198229, 4198231, 0, 0], lighting: 'frost' },
+  { slug: 'varian', aliases: ['varian-wrynn'], name: 'King Varian Wrynn', category: 'hero', m2FileDataId: 1466423, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 1994489, textureFid: 1992574, label: 'Shalamayne' }], lighting: 'gold' },
+  { slug: 'tyrande', aliases: ['tyrande-whisperwind'], name: 'Tyrande Whisperwind', category: 'hero', m2FileDataId: 4198151, textureVariations: [4198229, 4198231, 0, 0], attachments: [{ attachmentId: 1, modelFid: 2267316, textureFid: 0, label: 'MoonGlaiveRight' }, { attachmentId: 2, modelFid: 2267316, textureFid: 0, label: 'MoonGlaiveLeft' }], lighting: 'frost' },
   { slug: 'malfurion', aliases: ['malfurion-stormrage'], name: 'Malfurion Stormrage', category: 'hero', m2FileDataId: 1249799, textureVariations: [], lighting: 'fel' },
   { slug: 'magni-bronzebeard', aliases: [], name: 'Magni Bronzebeard', category: 'hero', m2FileDataId: 5353632, textureVariations: [], lighting: 'gold' },
 
@@ -317,6 +339,7 @@ export const SHOWCASE_SPECS = [
     m2FileDataId: 5376513, // creature/anduin4/anduin4.m2
     cdiId: 115995,
     textureVariations: [],
+    attachments: [{ attachmentId: 1, modelFid: 1994489, textureFid: 1992574, label: 'Shalamayne' }],
     lighting: 'gold',
   },
 
@@ -337,6 +360,7 @@ export const SHOWCASE_SPECS = [
     m2FileDataId: 646095, // creature/jaina/jaina2.m2
     cdiId: 47713,
     textureVariations: [],
+    attachments: [{ attachmentId: 1, modelFid: 1247608, textureFid: 1247614, label: 'StaffOfAntonidas' }],
     lighting: 'frost',
   },
   {
@@ -357,6 +381,7 @@ export const SHOWCASE_SPECS = [
     m2FileDataId: 4201178, // creature/sylvanasshadowlands2/sylvanasshadowlands2.m2 (Restored blue-eyed Ranger-General soul)
     cdiId: 102133,
     textureVariations: [4201258, 4201260, 4216970, 0],
+    attachments: [{ attachmentId: 2, modelFid: 1245872, textureFid: 1245878, label: 'SylvanasBow' }],
     lighting: 'frost',
   },
   {
@@ -366,6 +391,7 @@ export const SHOWCASE_SPECS = [
     category: 'hero',
     m2FileDataId: 234701, // creature/ladysylvanaswindrunner/ladysylvanaswindrunner.m2
     textureVariations: [],
+    attachments: [{ attachmentId: 2, modelFid: 1245872, textureFid: 1245878, label: 'SylvanasBow' }],
     lighting: 'void',
   },
   {
@@ -405,6 +431,7 @@ export const SHOWCASE_SPECS = [
     m2FileDataId: 962097, // creature/thralldoomplate/thralldoomplate.m2
     cdiId: 53057,
     textureVariations: [],
+    attachments: [{ attachmentId: 1, modelFid: 953089, textureFid: 953088, label: 'Doomhammer' }],
     lighting: 'ember',
   },
   {
@@ -415,6 +442,7 @@ export const SHOWCASE_SPECS = [
     m2FileDataId: 447138, // creature/shaman_thrall/shaman_thrall.m2
     cdiId: 35571,
     textureVariations: [],
+    attachments: [{ attachmentId: 1, modelFid: 953089, textureFid: 953088, label: 'Doomhammer' }],
     lighting: 'gold',
   },
   {
@@ -444,6 +472,10 @@ export const SHOWCASE_SPECS = [
     category: 'hero',
     m2FileDataId: 124612, // creature/illidan/illidan.m2 (original TBC Black Temple model)
     textureVariations: [124611, 124616, 0, 0],
+    attachments: [
+      { attachmentId: 1, modelFid: 145562, textureFid: 145561, label: 'WarglaiveRight' },
+      { attachmentId: 2, modelFid: 145564, textureFid: 145561, label: 'WarglaiveLeft' },
+    ],
     lighting: 'fel',
   },
   {
@@ -621,15 +653,13 @@ export const SHOWCASE_SPECS = [
     lighting: 'frost',
   },
 
-  // Iconic Starships, Sky Vessels & Monuments (-> showcase/<slug>.glb)
+  // Iconic Cosmic Starships & Monuments (-> showcase/<slug>.glb)
   { slug: 'the-vindicaar', aliases: ['vindicaar'], name: 'The Vindicaar', category: 'starship', m2FileDataId: 1694141, textureVariations: [], lighting: 'gold' },
-  { slug: 'the-xenedar', aliases: ['xenedar'], name: 'The Xenedar', category: 'starship', m2FileDataId: 1694137, textureVariations: [], lighting: 'gold' },
+  { slug: 'the-xenedar', aliases: ['xenedar'], name: 'The Xenedar', category: 'starship', m2FileDataId: 1695541, textureVariations: [], lighting: 'gold' },
   { slug: 'the-exodar', aliases: ['exodar'], name: 'The Exodar', category: 'starship', m2FileDataId: 7288557, textureVariations: [], lighting: 'void' },
   { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 125059, textureVariations: [125065, 125061, 0, 0], lighting: 'gold' },
-  { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', m2FileDataId: 193558, textureVariations: [], lighting: 'void' },
-  { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, textureVariations: [], lighting: 'fel' },
-  { slug: 'icecrown-gunship', aliases: ['the-skybreaker', 'skyfire'], name: 'Icecrown Gunship (The Skybreaker)', category: 'starship', m2FileDataId: 1633240, textureVariations: [], lighting: 'frost' },
-  { slug: 'orgrims-hammer', aliases: ['horde-gunship'], name: "Orgrim's Hammer", category: 'starship', m2FileDataId: 1634235, textureVariations: [], lighting: 'ember' },
+  { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', m2FileDataId: 1694137, textureVariations: [], lighting: 'void' },
+  { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, textureVariations: [], skipSubmeshes: [0], lighting: 'fel' },
   { slug: 'dalaran', aliases: ['dalaran-floating-city'], name: 'Dalaran (Violet Spire)', category: 'monument', m2FileDataId: 793026, textureVariations: [], lighting: 'void' },
   { slug: 'dark-portal', aliases: ['the-dark-portal'], name: 'The Dark Portal', category: 'monument', m2FileDataId: 7476464, textureVariations: [], lighting: 'fel' },
 ];
@@ -1184,6 +1214,7 @@ async function extractSingleCreature({
   idx,
   opts,
   relFile,
+  isSubModel = false,
 }) {
   const cdi = idx.cdiMap.get(cdiId);
   if (!cdi) throw new Error(`Missing CreatureDisplayInfo ${cdiId}`);
@@ -1201,7 +1232,30 @@ async function extractSingleCreature({
     Number(cdi.TextureVariationFileDataID_3) || 0,
   ];
   const geosetOverrides = idx.geosetByCdi.get(cdiId) || new Map();
-  const humanoidInfo = resolveHumanoidInfo(cdi, idx);
+  const baseHumanoidInfo = resolveHumanoidInfo(cdi, idx);
+
+  // Merge verified flagship signature weapons for primary boss model without duplicating occupied slots
+  const sigWeapons = !isSubModel ? (SIGNATURE_BOSS_WEAPONS[Number(bossId)] || null) : null;
+  let effectiveHumanoidInfo = baseHumanoidInfo;
+  if (sigWeapons?.length) {
+    const existingAtts = baseHumanoidInfo?.attachments ? [...baseHumanoidInfo.attachments] : [];
+    const occupied = new Set(existingAtts.map((a) => a.attachmentId));
+    for (const w of sigWeapons) {
+      if (!occupied.has(w.attachmentId)) {
+        existingAtts.push(w);
+        occupied.add(w.attachmentId);
+      }
+    }
+    effectiveHumanoidInfo = baseHumanoidInfo
+      ? { ...baseHumanoidInfo, attachments: existingAtts }
+      : {
+          extId: 0,
+          bakedSkinFid: 0,
+          capeTextureFid: 0,
+          equipmentGeosets: new Map(),
+          attachments: existingAtts,
+        };
+  }
 
   const { glbBuffer, stats } = await convertBossM2ToGlb({
     bossId,
@@ -1209,7 +1263,7 @@ async function extractSingleCreature({
     m2FileDataId,
     textureVariations,
     geosetOverrides,
-    humanoidInfo,
+    humanoidInfo: effectiveHumanoidInfo,
     fetchCASC,
     maxTextureSize: opts.maxTextureSize,
     webpQuality: opts.webpQuality,
@@ -1222,8 +1276,8 @@ async function extractSingleCreature({
 
   return {
     stats,
-    humanoid: Boolean(humanoidInfo),
-    bakedSkin: Boolean(humanoidInfo?.bakedSkinFid),
+    humanoid: Boolean(baseHumanoidInfo),
+    bakedSkin: Boolean(baseHumanoidInfo?.bakedSkinFid),
     attachedMeshes: stats.attachedMeshes || 0,
     m2Emitters: stats.m2Emitters || 0,
     outPath,
@@ -1401,6 +1455,7 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
         textureVariations: spec.textureVariations || [],
         geosetOverrides,
         humanoidInfo,
+        skipSubmeshes: spec.skipSubmeshes || null,
         fetchCASC,
         maxTextureSize: opts.maxTextureSize,
         webpQuality: opts.webpQuality,
@@ -1766,6 +1821,7 @@ async function main() {
                   idx,
                   opts,
                   relFile: subRelFile,
+                  isSubModel: true,
                 });
                 subModels.push({
                   index: subOrd,

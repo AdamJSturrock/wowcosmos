@@ -8,6 +8,7 @@ import {
 } from './boss-viewer-3d.js';
 import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
+import { buildEmbedUrl, buildIframeSnippet } from './models-embed-docs.js';
 
 const SHOWCASE_ROUTES = {
   'arthas-menethil': '#retail/northrend/icecrown',
@@ -36,8 +37,6 @@ const SHOWCASE_ROUTES = {
   'the-genedar': '#retail/outland/nagrand',
   'tempest-keep': '#retail/outland/netherstorm',
   'the-fel-hammer': '#retail/mardum',
-  'icecrown-gunship': '#retail/icecrown-citadel',
-  'orgrims-hammer': '#retail/icecrown-citadel',
   'dalaran': '#retail/broken-isles/dalaran',
   'dark-portal': '#retail/eastern-kingdoms/blasted-lands',
 };
@@ -69,8 +68,6 @@ const SHOWCASE_EXPANSIONS = {
   'the-genedar': 'burning-crusade',
   'tempest-keep': 'burning-crusade',
   'the-fel-hammer': 'legion',
-  'icecrown-gunship': 'wrath',
-  'orgrims-hammer': 'wrath',
   'dalaran': 'wrath',
   'dark-portal': 'burning-crusade',
 };
@@ -89,8 +86,6 @@ const FEATURED_SLUGS = [
   'the-exodar',
   'the-genedar',
   'the-xenedar',
-  'icecrown-gunship',
-  'orgrims-hammer',
   'dark-portal',
   'dalaran',
 ];
@@ -124,7 +119,28 @@ async function initModelsStudio(root) {
   const variantsEl = root.querySelector('[data-model-variants]');
   const atlasLinkEl = root.querySelector('[data-model-atlas-link]');
   const copyBtn = root.querySelector('[data-model-copy]');
+  const embedBtn = root.querySelector('[data-model-embed]');
   const randomBtns = [...root.querySelectorAll('[data-model-random]')];
+
+  const embedDialog = root.querySelector('#models-embed-dialog');
+  const embedModalName = embedDialog?.querySelector('[data-embed-modal-name]');
+  const embedPreviewShell = embedDialog?.querySelector('[data-embed-preview-shell]');
+  const embedPreview = embedDialog?.querySelector('[data-embed-preview]');
+  const embedCodeEl = embedDialog?.querySelector('[data-embed-code]');
+  const embedCopyCodeBtn = embedDialog?.querySelector('[data-embed-copy-code]');
+  const embedCopyUrlBtn = embedDialog?.querySelector('[data-embed-copy-url]');
+  const embedSizeBtns = [...(embedDialog?.querySelectorAll('[data-embed-size]') || [])];
+  const embedBgBtns = [...(embedDialog?.querySelectorAll('[data-embed-bg]') || [])];
+  const embedHexInput = embedDialog?.querySelector('[data-embed-hex]');
+  const embedStyleBtns = [...(embedDialog?.querySelectorAll('[data-embed-opt-style]') || [])];
+  const embedLightingBtns = [...(embedDialog?.querySelectorAll('[data-embed-opt-lighting]') || [])];
+  const embedAnimSelect = embedDialog?.querySelector('[data-embed-opt-anim]');
+  const embedControlBtns = [...(embedDialog?.querySelectorAll('[data-embed-opt-controls]') || [])];
+  const embedTurntableCheck = embedDialog?.querySelector('[data-embed-opt-turntable]');
+  const embedPedestalCheck = embedDialog?.querySelector('[data-embed-opt-pedestal]');
+  const embedParticlesCheck = embedDialog?.querySelector('[data-embed-opt-particles]');
+  const embedTitleCheck = embedDialog?.querySelector('[data-embed-opt-title]');
+  const embedAutoplayCheck = embedDialog?.querySelector('[data-embed-opt-autoplay]');
 
   const catalogToggleBtn = root.querySelector('[data-catalog-toggle]');
   const catalogCloseBtn = root.querySelector('[data-catalog-close]');
@@ -149,6 +165,8 @@ async function initModelsStudio(root) {
   const d = root.dataset;
   const atlasHref = d.atlasHref || '/atlas/';
   const modelsBasePath = d.modelsPath || '/models/';
+  const embedBasePath = d.embedPath || '/models/embed/';
+  const prodEmbedBase = `${(d.productionOrigin || 'https://wowcosmos.com').replace(/\/$/, '')}/models/embed/`;
   const mobileQuery = matchMedia('(max-width: 960px)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -167,7 +185,7 @@ async function initModelsStudio(root) {
     particles: true,
     transparent: false,
     styleMode: 'classic',
-    lighting: 'frost',
+    lighting: 'gold',
     duration: 0,
     scrubbing: false,
     stage: null,
@@ -245,12 +263,19 @@ async function initModelsStudio(root) {
     });
   }
 
-  for (const [bossId, entry] of Object.entries(bossManifest.entries || {})) {
+  // Sort boss entries by numeric encounter ID ascending so canonical lower IDs win when deduplicating
+  // exact same-instance/same-model duplicates (e.g. 20th Anniversary Deadmines 2620-2624 vs 89-93).
+  const bossEntriesSorted = Object.entries(bossManifest.entries || {})
+    .sort((a, b) => Number(a[0]) - Number(b[0]));
+  const seenBossSignature = new Set();
+  const bossItemsById = new Map();
+
+  for (const [bossId, entry] of bossEntriesSorted) {
     const inst = instanceById.get(entry.instanceId);
     const expId = entry.expansion || inst?.expansion || 'classic';
     const exp = expansionById.get(expId);
     const cat = inst?.kind === 'raid' ? 'raid' : 'dungeon';
-    items.push({
+    const bossItem = {
       key: `boss:${bossId}`,
       param: `boss-${bossId}`,
       kind: 'boss',
@@ -268,7 +293,14 @@ async function initModelsStudio(root) {
       modelCount: Array.isArray(entry.models) ? entry.models.length : 1,
       featuredRank: 1000,
       searchText: `${entry.name || ''} ${inst?.name || ''} ${entry.instanceId || ''} ${exp?.name || ''} ${cat} ${bossId}`.toLowerCase(),
-    });
+    };
+    bossItemsById.set(String(bossId), bossItem);
+
+    const normName = String(entry.name || '').trim().toLowerCase();
+    const sig = `${normName}|${entry.instanceId || ''}|${Math.round((Number(entry.height) || 0) * 100)}|${Math.round((Number(entry.radius) || 0) * 100)}`;
+    if (normName && seenBossSignature.has(sig)) continue;
+    if (normName) seenBossSignature.add(sig);
+    items.push(bossItem);
   }
 
   items.sort((a, b) => {
@@ -508,7 +540,7 @@ async function initModelsStudio(root) {
 
       renderVariantButtons(resolved, item);
       const loaded = await stage.loadModel(resolved, {
-        lighting: item.lighting,
+        lighting: state.lighting,
         triggerSplash: false,
       });
       if (seq !== state.loadSeq) return;
@@ -590,6 +622,226 @@ async function initModelsStudio(root) {
     } catch {}
   });
 
+  // ── Interactive </> Embed Builder Modal ───────────────────────────────
+  const embedState = {
+    model: 'arthas-menethil',
+    name: 'Arthas Menethil (The Lich King)',
+    variant: 0,
+    size: 'standard',
+    bg: 'studio',
+    bgHex: '#1a1628',
+    style: 'classic',
+    lighting: 'gold',
+    anim: 'Stand',
+    controls: '1',
+    turntable: true,
+    pedestal: true,
+    particles: true,
+    title: true,
+    autoplay: true,
+  };
+  let embedFrameTimer = 0;
+
+  function syncEmbedButtons(buttons, dataKey, activeValue) {
+    for (const btn of buttons) {
+      btn.setAttribute('aria-pressed', btn.dataset[dataKey] === activeValue ? 'true' : 'false');
+    }
+  }
+
+  function updateEmbedBuilder({ immediateFrame = false } = {}) {
+    if (!embedDialog) return;
+    const snippet = buildIframeSnippet(embedState, {
+      base: prodEmbedBase,
+      title: `${embedState.name || embedState.model} 3D Model on WoWCosmos`,
+    });
+    if (embedCodeEl) embedCodeEl.textContent = snippet;
+    if (embedPreviewShell) {
+      embedPreviewShell.dataset.transparentPreview = embedState.bg === 'transparent' ? 'true' : 'false';
+    }
+
+    clearTimeout(embedFrameTimer);
+    if (!embedDialog.open || !embedPreview) return;
+
+    const localPreviewUrl = buildEmbedUrl(embedState, embedBasePath);
+    const applySrc = () => {
+      if (embedDialog.open && embedPreview.getAttribute('src') !== localPreviewUrl) {
+        embedPreview.setAttribute('src', localPreviewUrl);
+      }
+    };
+    if (immediateFrame) applySrc();
+    else embedFrameTimer = setTimeout(applySrc, 180);
+  }
+
+  function populateEmbedAnimOptions() {
+    if (!embedAnimSelect) return;
+    const liveClips = animSelect
+      ? [...animSelect.options].map(opt => opt.value).filter(Boolean)
+      : [];
+    const fallbackClips = Array.isArray(state.activeItem?.animations) && state.activeItem.animations.length
+      ? state.activeItem.animations
+      : ['Stand'];
+    const clips = liveClips.length ? liveClips : fallbackClips;
+    embedAnimSelect.replaceChildren(
+      ...clips.map(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        return opt;
+      }),
+    );
+    const activeAnim = animSelect?.value || clips[0] || 'Stand';
+    embedState.anim = clips.includes(activeAnim) ? activeAnim : clips[0];
+    embedAnimSelect.value = embedState.anim;
+  }
+
+  function openEmbedModal() {
+    if (!embedDialog || typeof embedDialog.showModal !== 'function') return;
+    embedState.model = state.activeItem?.param || 'arthas-menethil';
+    embedState.name = state.activeItem?.name || embedState.model;
+    embedState.variant = state.activeVariantIndex || 0;
+    embedState.style = state.styleMode || 'classic';
+    embedState.lighting = state.lighting || 'gold';
+    embedState.bg = state.transparent ? 'transparent' : 'studio';
+    embedState.turntable = state.turntable;
+    embedState.pedestal = !state.transparent;
+    embedState.particles = state.particles;
+    embedState.autoplay = !state.paused;
+
+    if (embedModalName) embedModalName.textContent = embedState.name;
+    populateEmbedAnimOptions();
+
+    syncEmbedButtons(embedSizeBtns, 'embedSize', embedState.size);
+    syncEmbedButtons(embedBgBtns, 'embedBg', embedState.bg);
+    syncEmbedButtons(embedStyleBtns, 'embedOptStyle', embedState.style);
+    syncEmbedButtons(embedLightingBtns, 'embedOptLighting', embedState.lighting);
+    syncEmbedButtons(embedControlBtns, 'embedOptControls', embedState.controls);
+    if (embedTurntableCheck) embedTurntableCheck.checked = embedState.turntable;
+    if (embedPedestalCheck) embedPedestalCheck.checked = embedState.pedestal;
+    if (embedParticlesCheck) embedParticlesCheck.checked = embedState.particles;
+    if (embedTitleCheck) embedTitleCheck.checked = embedState.title;
+    if (embedAutoplayCheck) embedAutoplayCheck.checked = embedState.autoplay;
+
+    embedDialog.showModal();
+    updateEmbedBuilder({ immediateFrame: true });
+  }
+
+  embedBtn?.addEventListener('click', openEmbedModal);
+
+  if (embedDialog) {
+    embedDialog.addEventListener('close', () => {
+      embedDialog.returnValue = '';
+      clearTimeout(embedFrameTimer);
+      if (embedPreview) embedPreview.setAttribute('src', 'about:blank');
+    });
+
+    // Safari fallback for <dialog closedby="any"> light-dismiss
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = embedDialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      embedDialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+      embedDialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e)) embedDialog.close();
+      });
+    }
+
+    for (const btn of embedSizeBtns) {
+      btn.addEventListener('click', () => {
+        embedState.size = btn.dataset.embedSize || 'standard';
+        syncEmbedButtons(embedSizeBtns, 'embedSize', embedState.size);
+        updateEmbedBuilder();
+      });
+    }
+
+    for (const btn of embedBgBtns) {
+      btn.addEventListener('click', () => {
+        embedState.bg = btn.dataset.embedBg || 'studio';
+        syncEmbedButtons(embedBgBtns, 'embedBg', embedState.bg);
+        if (embedState.bg === 'transparent') {
+          embedState.pedestal = false;
+          if (embedPedestalCheck) embedPedestalCheck.checked = false;
+        }
+        updateEmbedBuilder();
+      });
+    }
+
+    embedHexInput?.addEventListener('input', () => {
+      embedState.bgHex = embedHexInput.value || '#1a1628';
+      embedState.bg = 'custom';
+      syncEmbedButtons(embedBgBtns, 'embedBg', 'custom');
+      updateEmbedBuilder();
+    });
+
+    for (const btn of embedStyleBtns) {
+      btn.addEventListener('click', () => {
+        embedState.style = btn.dataset.embedOptStyle || 'classic';
+        syncEmbedButtons(embedStyleBtns, 'embedOptStyle', embedState.style);
+        updateEmbedBuilder();
+      });
+    }
+
+    for (const btn of embedLightingBtns) {
+      btn.addEventListener('click', () => {
+        embedState.lighting = btn.dataset.embedOptLighting || 'gold';
+        syncEmbedButtons(embedLightingBtns, 'embedOptLighting', embedState.lighting);
+        updateEmbedBuilder();
+      });
+    }
+
+    embedAnimSelect?.addEventListener('change', () => {
+      embedState.anim = embedAnimSelect.value || 'Stand';
+      updateEmbedBuilder();
+    });
+
+    for (const btn of embedControlBtns) {
+      btn.addEventListener('click', () => {
+        embedState.controls = btn.dataset.embedOptControls || '1';
+        syncEmbedButtons(embedControlBtns, 'embedOptControls', embedState.controls);
+        updateEmbedBuilder();
+      });
+    }
+
+    embedTurntableCheck?.addEventListener('change', () => {
+      embedState.turntable = embedTurntableCheck.checked;
+      updateEmbedBuilder();
+    });
+    embedPedestalCheck?.addEventListener('change', () => {
+      embedState.pedestal = embedPedestalCheck.checked;
+      updateEmbedBuilder();
+    });
+    embedParticlesCheck?.addEventListener('change', () => {
+      embedState.particles = embedParticlesCheck.checked;
+      updateEmbedBuilder();
+    });
+    embedTitleCheck?.addEventListener('change', () => {
+      embedState.title = embedTitleCheck.checked;
+      updateEmbedBuilder();
+    });
+    embedAutoplayCheck?.addEventListener('change', () => {
+      embedState.autoplay = embedAutoplayCheck.checked;
+      updateEmbedBuilder();
+    });
+
+    const wireModalCopy = (button, getValue) => {
+      if (!button) return;
+      const defaultLabel = button.textContent;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(getValue());
+          button.textContent = 'Copied!';
+          setTimeout(() => {
+            button.textContent = defaultLabel;
+          }, 1700);
+        } catch {}
+      });
+    };
+
+    wireModalCopy(embedCopyCodeBtn, () => embedCodeEl?.textContent || '');
+    wireModalCopy(embedCopyUrlBtn, () => buildEmbedUrl(embedState, prodEmbedBase));
+  }
+
   // Wire studio viewport toolbar
   cameraResetBtn?.addEventListener('click', () => state.stage?.resetCamera());
   snapshotBtn?.addEventListener('click', () => {
@@ -660,6 +912,7 @@ async function initModelsStudio(root) {
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (event) => {
+    if (embedDialog?.open) return;
     const tag = event.target?.tagName;
     const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     if (event.key === '/' && !isTyping) {
@@ -695,15 +948,21 @@ async function initModelsStudio(root) {
 
   let initialItem = null;
   if (rawBoss) {
-    initialItem = state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawBoss);
+    initialItem = state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawBoss)
+      || bossItemsById.get(rawBoss)
+      || null;
   } else if (rawModel) {
     const bossMatch = /^boss-(\d+)$/.exec(rawModel);
     if (bossMatch) {
-      initialItem = state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === bossMatch[1]);
+      initialItem = state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === bossMatch[1])
+        || bossItemsById.get(bossMatch[1])
+        || null;
     } else {
       const slug = aliasTarget || rawModel;
       initialItem = state.catalog.find(item => item.kind === 'showcase' && item.slug === slug)
-        || state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawModel);
+        || state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawModel)
+        || bossItemsById.get(rawModel)
+        || null;
     }
   }
   if (!initialItem) {
@@ -712,6 +971,12 @@ async function initModelsStudio(root) {
 
   const initialStyle = params.get('style');
   const initialLighting = params.get('lighting');
+  if (initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle)) {
+    state.styleMode = initialStyle;
+  }
+  if (initialLighting && ['gold', 'frost', 'fel', 'ember', 'void'].includes(initialLighting)) {
+    state.lighting = initialLighting;
+  }
   await selectItem(initialItem, initialVariant, { updateHistory: false });
   if (initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle)) {
     state.stage?.applyStyleMode(initialStyle);

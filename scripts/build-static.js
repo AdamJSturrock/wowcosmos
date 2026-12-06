@@ -9,12 +9,15 @@ import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
+import { renderModelsEmbedDocsPage } from './models-embed-docs-page.js';
+import { renderModelsEmbedPage } from './models-embed-page.js';
 import { renderModelsPage } from './models-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderVideosPage } from './videos-page.js';
 import {
-  bookPath, communityPath, libraryPath, merchandisePath, modelsPath,
+  bookPath, communityPath, libraryPath, merchandisePath,
+  modelsEmbedDocsPath, modelsEmbedPath, modelsPath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath,
 } from '../src/library-paths.js';
@@ -141,6 +144,12 @@ await Promise.all([
     const modelsDir = new URL(localizePath(modelsPath, locale).slice(1), output);
     await mkdir(modelsDir, { recursive: true });
     await writeFile(new URL('index.html', modelsDir), renderModelsPage(origin, locale));
+    const modelsEmbedDir = new URL(localizePath(modelsEmbedPath, locale).slice(1), output);
+    await mkdir(modelsEmbedDir, { recursive: true });
+    await writeFile(new URL('index.html', modelsEmbedDir), renderModelsEmbedPage(origin, locale));
+    const modelsEmbedDocsDir = new URL(localizePath(modelsEmbedDocsPath, locale).slice(1), output);
+    await mkdir(modelsEmbedDocsDir, { recursive: true });
+    await writeFile(new URL('index.html', modelsEmbedDocsDir), renderModelsEmbedDocsPage(origin, locale));
     const communityDir = new URL(localizePath(communityPath, locale).slice(1), output);
     await mkdir(communityDir, { recursive: true });
     await writeFile(new URL('index.html', communityDir), renderCommunityPage(origin, locale));
@@ -149,6 +158,12 @@ await Promise.all([
     '/*',
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: strict-origin-when-cross-origin',
+    '',
+    '/models/embed/*',
+    '  Content-Security-Policy: frame-ancestors *',
+    '',
+    '/*/models/embed/*',
+    '  Content-Security-Policy: frame-ancestors *',
     '',
     '/covers/*',
     '  Cache-Control: public, max-age=604800',

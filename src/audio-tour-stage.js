@@ -2218,7 +2218,40 @@ export function resolveStage3DDescriptor({ tour, stop, stopIndex = undefined, se
 
 const EXCLUDED_SPLASH_RE = new RegExp(`(?:${['load', 'screen'].join('[-_ ]?')}|${['loading', 'screen'].join('[-_ ]?')})`, 'i');
 
-export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = '', ratio = 0, placeMediaFrame = null, bossCue = undefined }) {
+export const STAGE_REVEALS = [
+  'brush-sweep',
+  'ink-splatch',
+  'diagonal-wash',
+  'watercolor-bloom',
+  'parchment-unroll',
+  'painterly-iris',
+];
+
+export const CUTOUT_REVEALS = [
+  'ink-rise',
+  'brush-mist',
+  'shadow-bloom',
+];
+
+// Diagonal-alternating desktop corners framing the center map while keeping clear of the player & book dock.
+export const STAGE_CORNERS = [
+  'top-right',
+  'bottom-left',
+  'top-left',
+  'bottom-right',
+];
+
+export function resolveStageCue({
+  tour,
+  stop,
+  stopIndex = undefined,
+  sentence = '',
+  ratio = 0,
+  placeMediaFrame = null,
+  bossCue = undefined,
+  seenSrcs = null,
+  currentCue = null,
+}) {
   if (!tour || !stop) return null;
   const resolvedStopIndex = Number.isInteger(stopIndex)
     ? stopIndex
@@ -2272,7 +2305,7 @@ export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = 
   }
 
   const effectiveBossCue = bossCue !== undefined ? bossCue : resolveInlineBossCue(tour, stop, ratio);
-  const attach3D = base => {
+  const attach3D = (base, tier = 'topic') => {
     const linked = withBookLink(base);
     if (!linked) return null;
     const model3d = resolveStage3DDescriptor({
@@ -2284,31 +2317,57 @@ export function resolveStageCue({ tour, stop, stopIndex = undefined, sentence = 
       cue: linked,
       bossCue: effectiveBossCue,
     });
-    return model3d ? { ...linked, model3d } : linked;
+    return model3d ? { ...linked, tier, model3d } : { ...linked, tier };
   };
 
   // For Raid Lore Tours, match this raid's exact bosses first (authoritative bossCue or sentence-synced boss portraits).
   const raidBossCue = resolveRaidBossCue(tour, stop, sentence, ratio, effectiveBossCue);
-  if (raidBossCue) return attach3D(raidBossCue);
-
-  // Beat 1 (0%–22%): Establish the location with zone concept art when available.
-  if (ratio < 0.22 && zoneCue) return attach3D(zoneCue);
+  if (raidBossCue) return attach3D(raidBossCue, 'boss');
 
   // Match the currently spoken sentence to an era-appropriate character portrait, boss, god, or landmark cue.
   // When an interior raid beat explicitly sets bossCue.boss === null (wing/room intro), prefer the raid scene art
   // over unrelated raid-boss topic cues from other chapters.
   const suppressTopicCues = tour.category === 'raid-chronicle' && effectiveBossCue && effectiveBossCue.boss === null;
-  const matched = sentence && !suppressTopicCues
-    ? topicArtworkCues.find(cue => cue.pattern.test(sentence) && (!cue.allow || cue.allow(ctx)))
+  const topicMatches = sentence && !suppressTopicCues
+    ? topicArtworkCues.filter(cue => cue.pattern.test(sentence) && (!cue.allow || cue.allow(ctx)))
+    : [];
+
+  // Anti-repeat selection: when multiple cues match a sentence during live playback, prefer one not yet shown in this tour.
+  const freshTopicMatch = seenSrcs
+    ? topicMatches.find(cue => !seenSrcs.has(cue.src))
     : null;
+  const matched = freshTopicMatch
+    || (seenSrcs && currentCue?.src ? topicMatches.find(cue => cue.src !== currentCue.src) : null)
+    || topicMatches[0]
+    || null;
+
+  // Beat 1 (0%–22%): Establish the location with zone concept art when available,
+  // unless that exact zone art already appeared earlier in the tour and we have a fresh unseen topic match.
+  if (ratio < 0.22 && zoneCue) {
+    if (seenSrcs?.has(zoneCue.src) && freshTopicMatch) {
+      return attach3D({ src: freshTopicMatch.src, title: freshTopicMatch.title, credit: freshTopicMatch.credit, kind: freshTopicMatch.kind }, 'topic');
+    }
+    return attach3D(zoneCue, 'zone');
+  }
 
   if (matched) {
-    return attach3D({ src: matched.src, title: matched.title, credit: matched.credit, kind: matched.kind });
+    // Avoid jumping backward to an already-seen broad artwork if the current chapter artwork is already a specific topic/boss match.
+    if (seenSrcs?.has(matched.src) && currentCue?.src && matched.src !== currentCue.src
+      && (currentCue.tier === 'topic' || currentCue.tier === 'boss') && !freshTopicMatch) {
+      return currentCue;
+    }
+    return attach3D({ src: matched.src, title: matched.title, credit: matched.credit, kind: matched.kind }, 'topic');
+  }
+
+  // Sticky chapter continuity: if this sentence had no new topic match, keep the chapter's current artwork on screen
+  // instead of abruptly reverting back to earlier zone/fallback art mid-chapter.
+  if (!suppressTopicCues && currentCue?.src) {
+    return currentCue;
   }
 
   // Prefer the current chapter's actual zone concept art over generic tour hero art to avoid out-of-era spoilers.
-  if (zoneCue) return attach3D(zoneCue);
-  return attach3D(fallback);
+  if (zoneCue) return attach3D(zoneCue, 'zone');
+  return attach3D(fallback, 'fallback');
 }
 
 export function resolveCompanionBook({ tour, stopIndex = 0, sentence = '', locale = getLocale() } = {}) {
@@ -2361,13 +2420,15 @@ function cueIdentity(cue) {
 export function createAudioTourStage(container, { onInspect3D } = {}) {
   if (!container) {
     return {
-      show() {}, hide() {}, clear() {}, setPaused() {}, setBook() {},
+      show() {}, hide() {}, clear() {}, setPaused() {}, setPanelExpanded() {}, setBook() {},
       showTitleCard() {}, hideTitleCard() {}, showOutroCard() {}, hideOutroCard() {},
     };
   }
 
   const slotA = container.querySelector('[data-stage-slot="a"]');
   const slotB = container.querySelector('[data-stage-slot="b"]');
+  const echoEl = container.querySelector('.audio-stage-echo');
+  const echoImg = echoEl?.querySelector('.audio-stage-echo-img') || null;
   const host3D = container.querySelector('.audio-stage-3d-host');
   const actions3D = container.querySelector('.audio-stage-3d-actions');
   const toggle3DBtn = container.querySelector('[data-stage-3d="toggle"]');
@@ -2401,12 +2462,19 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
   let currentCueKey = '';
   let currentKind = '';
   let currentOrientation = '';
+  let currentCorner = STAGE_CORNERS[0];
+  let cornerIndex = -1;
+  let revealIndex = -1;
+  let cutoutRevealIndex = -1;
+  let panelExpanded = false;
   let currentBookId = '';
   let lastSwitchAt = 0;
   let pendingToken = 0;
   let queuedCue = null;
   let queueTimer = 0;
   let swapTimer = 0;
+  let echoTimer = 0;
+  let echoFadeTimer = 0;
   let bookSwapTimer = 0;
   let bookToken = 0;
   let titleCardHideTimer = 0;
@@ -2461,7 +2529,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
           onInspect3D: () => {
             if (current3DModel) onInspect3D?.(current3DModel);
           },
-          styleMode: 'comic',
+          styleMode: 'classic',
           turntable: false,
         });
         if (pausedState) ambient3D?.setPaused?.(true);
@@ -2482,9 +2550,9 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     try {
       const mounted = await ctrl.show(descriptor, {
         lighting: modelInfo.lighting,
-        entranceClip: 'Roar',
+        entranceClip: 'Stand',
         idleClip: 'Stand',
-        styleMode: 'comic',
+        styleMode: 'classic',
         turntable: false,
         splash: false,
       });
@@ -2582,11 +2650,77 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     delete container.dataset.swapping;
   }
 
+  function clearEcho() {
+    if (echoTimer) {
+      clearTimeout(echoTimer);
+      echoTimer = 0;
+    }
+    if (echoFadeTimer) {
+      clearTimeout(echoFadeTimer);
+      echoFadeTimer = 0;
+    }
+    if (echoEl) {
+      echoEl.classList.remove('is-lingering', 'is-fading');
+      echoEl.hidden = true;
+      delete echoEl.dataset.corner;
+      delete echoEl.dataset.orientation;
+      delete echoEl.dataset.cutout;
+    }
+  }
+
+  function isDesktopStage() {
+    if (typeof globalThis.matchMedia !== 'function') return true;
+    return !globalThis.matchMedia('(max-width: 960px)').matches;
+  }
+
+  function nextRevealEffect(isCutout) {
+    if (isCutout) {
+      cutoutRevealIndex = (cutoutRevealIndex + 1) % CUTOUT_REVEALS.length;
+      return CUTOUT_REVEALS[cutoutRevealIndex];
+    }
+    revealIndex = (revealIndex + 1) % STAGE_REVEALS.length;
+    return STAGE_REVEALS[revealIndex];
+  }
+
+  function pickNextCorner() {
+    for (let step = 0; step < STAGE_CORNERS.length; step++) {
+      cornerIndex = (cornerIndex + 1) % STAGE_CORNERS.length;
+      const candidate = STAGE_CORNERS[cornerIndex];
+      if (panelExpanded && candidate === 'bottom-left') continue;
+      return candidate;
+    }
+    return STAGE_CORNERS[0];
+  }
+
+  function launchEcho(src, corner, orientation, wasCutout) {
+    if (!echoEl || !echoImg || !src || !isDesktopStage()) return;
+    const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    if (reducedMotion) return;
+    clearEcho();
+    echoEl.dataset.corner = corner || STAGE_CORNERS[0];
+    echoEl.dataset.orientation = orientation || 'landscape';
+    if (wasCutout) echoEl.dataset.cutout = 'true';
+    else delete echoEl.dataset.cutout;
+    echoImg.src = src;
+    echoEl.hidden = false;
+    echoEl.classList.remove('is-lingering', 'is-fading');
+    void echoEl.offsetWidth;
+    echoEl.classList.add('is-lingering');
+    echoFadeTimer = setTimeout(() => {
+      echoFadeTimer = 0;
+      echoEl.classList.add('is-fading');
+    }, 620);
+    echoTimer = setTimeout(() => {
+      echoTimer = 0;
+      clearEcho();
+    }, 2900);
+  }
+
   function frameModeFor(isCutout, orientation) {
     return isCutout ? 'cutout' : (orientation === 'portrait' ? 'portrait' : 'landscape');
   }
 
-  function finishCommit(cue, nextKind, nextOrientation, isCutout, hardSwap) {
+  function finishCommit(cue, nextKind, nextOrientation, isCutout, hardSwap, nextCorner, revealEffect) {
     const nextSlot = activeSlot === 0 ? slotB : slotA;
     const prevSlot = activeSlot === 0 ? slotA : slotB;
     if (!nextSlot || !prevSlot) return;
@@ -2602,6 +2736,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
 
     nextSlot.dataset.kind = nextKind;
     nextSlot.dataset.orientation = nextOrientation;
+    nextSlot.dataset.reveal = revealEffect;
     if (isCutout) nextSlot.dataset.cutout = 'true';
     else delete nextSlot.dataset.cutout;
     nextSlot.src = cue.src;
@@ -2609,10 +2744,12 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
 
     container.dataset.kind = nextKind;
     container.dataset.orientation = nextOrientation;
+    container.dataset.corner = nextCorner;
+    container.dataset.reveal = revealEffect;
     if (isCutout) container.dataset.cutout = 'true';
     else delete container.dataset.cutout;
 
-    // Restart smooth Ken Burns drift on the incoming slot cleanly while fading out the previous slot.
+    // Restart smooth painterly reveal & Ken Burns drift on the incoming slot cleanly while fading out the previous slot.
     nextSlot.classList.remove('is-visible');
     void nextSlot.offsetWidth;
     nextSlot.classList.add('is-visible');
@@ -2625,6 +2762,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     currentCueKey = cueIdentity(cue);
     currentKind = nextKind;
     currentOrientation = nextOrientation;
+    currentCorner = nextCorner;
     lastSwitchAt = performance.now();
 
     if (captionTitle) captionTitle.textContent = cue.title || '';
@@ -2664,21 +2802,36 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     const prevMode = currentSrc ? frameModeFor(currentKind === 'boss-cutout', currentOrientation) : '';
     const nextMode = frameModeFor(isCutout, nextOrientation);
     const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const nextCorner = pickNextCorner();
+    const revealEffect = nextRevealEffect(isCutout);
+    const cornerChanged = Boolean(!wasHidden && currentSrc && echoEl && isDesktopStage() && nextCorner !== currentCorner);
+
+    // On desktop when moving between alternating corners, hand off the previous artwork to the
+    // overlapping echo layer in its old corner so both corners breathe together gracefully while
+    // the new artwork paints itself in with a brush/ink reveal in the new corner.
+    if (cornerChanged && prevMode === nextMode && !reducedMotion) {
+      launchEcho(currentSrc, currentCorner, currentOrientation, currentKind === 'boss-cutout');
+      finishCommit(cue, nextKind, nextOrientation, isCutout, true, nextCorner, revealEffect);
+      return;
+    }
 
     // Whenever the frame geometry/aspect-ratio/mask changes (e.g. landscape <-> portrait <-> boss-cutout),
-    // fade out the outgoing artwork completely first, swap the aspect ratio while invisible, then fade in.
+    // fade out the outgoing artwork completely first, swap the aspect ratio while invisible, then reveal in.
     if (!wasHidden && prevMode && prevMode !== nextMode && !reducedMotion) {
+      if (cornerChanged) {
+        launchEcho(currentSrc, currentCorner, currentOrientation, currentKind === 'boss-cutout');
+      }
       container.dataset.swapping = 'true';
       container.classList.remove('is-active');
       swapTimer = setTimeout(() => {
         swapTimer = 0;
         if (token !== pendingToken) return;
-        finishCommit(cue, nextKind, nextOrientation, isCutout, true);
+        finishCommit(cue, nextKind, nextOrientation, isCutout, true, nextCorner, revealEffect);
       }, 380);
       return;
     }
 
-    finishCommit(cue, nextKind, nextOrientation, isCutout, wasHidden);
+    finishCommit(cue, nextKind, nextOrientation, isCutout, wasHidden, nextCorner, revealEffect);
   }
 
   function preloadAndApply(cue) {
@@ -2719,7 +2872,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
       return;
     }
     const elapsed = performance.now() - lastSwitchAt;
-    const minHoldMs = 2800;
+    const minHoldMs = isBossCutoutCue(cue) ? 2400 : 5500;
     if (!force && currentSrc && elapsed < minHoldMs) {
       // Queue the latest cue instead of dropping it so fast dramatic beats still land cleanly.
       queuedCue = cue;
@@ -2742,6 +2895,19 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     if (pausedState) container.dataset.paused = 'true';
     else delete container.dataset.paused;
     ambient3D?.setPaused?.(pausedState);
+  }
+
+  function setPanelExpanded(expanded) {
+    panelExpanded = Boolean(expanded);
+    if (panelExpanded) {
+      container.dataset.panelExpanded = 'true';
+      if (currentCorner === 'bottom-left') {
+        currentCorner = 'top-left';
+        container.dataset.corner = 'top-left';
+      }
+    } else {
+      delete container.dataset.panelExpanded;
+    }
   }
 
   function commitBook(book) {
@@ -3032,6 +3198,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
   function hide() {
     clearQueue();
     clearSwapTimer();
+    clearEcho();
     pendingToken++;
     live3DToken++;
     deactivateLive3D({ keepModel: false });
@@ -3041,6 +3208,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
   function clear() {
     clearQueue();
     clearSwapTimer();
+    clearEcho();
     titleSkipHandler = null;
     outroHandlers = null;
     if (titleCardHideTimer) {
@@ -3062,6 +3230,10 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     currentCueKey = '';
     currentKind = '';
     currentOrientation = '';
+    currentCorner = STAGE_CORNERS[0];
+    cornerIndex = -1;
+    revealIndex = -1;
+    cutoutRevealIndex = -1;
     currentBookId = '';
     pausedState = false;
     deactivateLive3D({ keepModel: false });
@@ -3072,6 +3244,8 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     }
     delete container.dataset.kind;
     delete container.dataset.orientation;
+    delete container.dataset.corner;
+    delete container.dataset.reveal;
     delete container.dataset.cutout;
     delete container.dataset.paused;
     container.classList.remove('is-active');
@@ -3079,6 +3253,8 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     slotB?.classList.remove('is-visible');
     delete slotA?.dataset.orientation;
     delete slotB?.dataset.orientation;
+    delete slotA?.dataset.reveal;
+    delete slotB?.dataset.reveal;
     delete slotA?.dataset.cutout;
     delete slotB?.dataset.cutout;
     if (titleCard) {
@@ -3096,5 +3272,5 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     container.hidden = true;
   }
 
-  return { show, hide, clear, setPaused, setBook, showTitleCard, hideTitleCard, showOutroCard, hideOutroCard };
+  return { show, hide, clear, setPaused, setPanelExpanded, setBook, showTitleCard, hideTitleCard, showOutroCard, hideOutroCard };
 }

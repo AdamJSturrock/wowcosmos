@@ -361,6 +361,30 @@ export function parseM2(buf) {
   const vertCount = vertArr.count;
   const vertBase = md20Base + vertArr.offset;
 
+  // Colors (40 bytes each: M2Track<C3Vector> color + M2Track<int16> alpha, header offset 0x48)
+  const readTrackHeaderAt = (tOff) => ({
+    interpolationType: buf.readUInt16LE(tOff),
+    globalSequence: buf.readInt16LE(tOff + 2),
+    timestampsCount: buf.readUInt32LE(tOff + 4),
+    timestampsOffset: buf.readUInt32LE(tOff + 8),
+    valuesCount: buf.readUInt32LE(tOff + 12),
+    valuesOffset: buf.readUInt32LE(tOff + 16),
+  });
+
+  const colors = [];
+  if (md20Base + 0x50 <= md20End) {
+    const colArr = readM2Array(buf, md20Base, 0x48);
+    if (colArr.count > 0 && colArr.count < 4096 && md20Base + colArr.offset + colArr.count * 40 <= md20End) {
+      for (let i = 0; i < colArr.count; i++) {
+        const o = md20Base + colArr.offset + i * 40;
+        colors.push({
+          color: readTrackHeaderAt(o),
+          alpha: readTrackHeaderAt(o + 20),
+        });
+      }
+    }
+  }
+
   // Textures (16 bytes each)
   const texArr = readM2Array(buf, md20Base, 0x50);
   const textures = [];
@@ -374,6 +398,17 @@ export function parseM2(buf) {
       filename = buf.toString('ascii', md20Base + fnArr.offset, md20Base + fnArr.offset + fnArr.count - 1);
     }
     textures.push({ type, flags, filename });
+  }
+
+  // Texture Weights / Transparency tracks (20 bytes each: M2Track<int16>, header offset 0x58)
+  const textureWeights = [];
+  if (md20Base + 0x60 <= md20End) {
+    const twArr = readM2Array(buf, md20Base, 0x58);
+    if (twArr.count > 0 && twArr.count < 4096 && md20Base + twArr.offset + twArr.count * 20 <= md20End) {
+      for (let i = 0; i < twArr.count; i++) {
+        textureWeights.push(readTrackHeaderAt(md20Base + twArr.offset + i * 20));
+      }
+    }
   }
 
   // Materials (4 bytes each)
@@ -408,6 +443,7 @@ export function parseM2(buf) {
   const boneCombos = readU16Array(0x78);
   const textureCombos = readU16Array(0x80);
   const textureCoordCombos = readI16Array(0x88);
+  const transparencyLookup = readU16Array(0x90);
 
   // Attachments (40 bytes each, header offset 0xf0)
   const attachments = [];
@@ -594,11 +630,14 @@ export function parseM2(buf) {
     particleEmitters,
     vertCount,
     vertBase,
+    colors,
     textures,
+    textureWeights,
     materials,
     boneCombos,
     textureCombos,
     textureCoordCombos,
+    transparencyLookup,
     sfid,
     txid,
     afid,
@@ -884,17 +923,209 @@ function readTrackKeyframes(m2, track, seqIdx, animSlice, valueType) {
   return { times, values, isGlobal };
 }
 
-function filterGeosetSubmeshes(submeshes, geosetOverrides) {
-  // geosetOverrides: Map<group (GeosetIndex + 1), variation (GeosetValue)>
+function readScalarShortTrack(m2, track, seqIdx, animSlice) {
+  if (!track) return null;
+  const isGlobal = track.globalSequence >= 0;
+  const tIdx = isGlobal ? 0 : seqIdx;
+  if (tIdx < 0 || tIdx >= track.valuesCount) return null;
+
+  const hdrBuf = m2.buf;
+  const hdrBase = m2.md20Base;
+  const hdrEnd = m2.md20End;
+
+  const valArrOff = hdrBase + track.valuesOffset + tIdx * 8;
+  if (valArrOff + 8 > hdrEnd) return null;
+
+  const valCount = hdrBuf.readUInt32LE(valArrOff);
+  const valOff = hdrBuf.readUInt32LE(valArrOff + 4);
+  if (valCount === 0 || valCount > 100000) return null;
+
+  const srcBuf = (!isGlobal && animSlice) ? animSlice.buf : hdrBuf;
+  const srcBase = (!isGlobal && animSlice) ? animSlice.base : hdrBase;
+  const srcEnd = (!isGlobal && animSlice) ? animSlice.end : hdrEnd;
+
+  if (srcBase + valOff + valCount * 2 > srcEnd) return null;
+
+  const values = [];
+  for (let k = 0; k < valCount; k++) {
+    values.push(srcBuf.readInt16LE(srcBase + valOff + k * 2) / 32767);
+  }
+  return { values, isGlobal };
+}
+
+export function findStandSequence(m2) {
+  if (!m2.sequences || m2.sequences.length === 0) return null;
+  const standCandidates = m2.sequences
+    .filter((s) => s.id === 0)
+    .sort((a, b) => a.subAnimId - b.subAnimId);
+  const chosen = standCandidates[0] || m2.sequences[0];
+  return resolveAliasSequence(m2.sequences, chosen);
+}
+
+/**
+ * Filter out M2 batches that are hidden during the model's `Stand` animation via:
+ *   1. `M2Colors[batch.colorIndex].alpha` max <= 0.02
+ *   2. `M2TextureWeights[transparencyLookup[batch.textureWeightComboIndex]]` max <= 0.02
+ *   3. All vertices of the batch's submesh bound exclusively to bones with zero scale in `Stand`
+ *
+ * Always falls back to `candidateBatches` if filtering would leave 0 batches.
+ */
+export async function filterStandVisibleBatches(m2, skin, candidateBatches, fetchCASC) {
+  if (!candidateBatches || candidateBatches.length === 0) return { batches: [], hiddenCount: 0, reasons: {} };
+  const standSeq = findStandSequence(m2);
+  if (!standSeq) return { batches: candidateBatches, hiddenCount: 0, reasons: {} };
+
+  const isInline = Boolean(standSeq.flags & 0x20);
+  let m2AnimSlice = null;
+  let boneAnimSlice = null;
+  if (!isInline && fetchCASC) {
+    const afidFid = m2.afid?.get(`${standSeq.id}:${standSeq.subAnimId}`) || 0;
+    if (afidFid > 0) {
+      try {
+        const extBuf = await fetchCASC(afidFid);
+        if (extBuf) {
+          m2AnimSlice = getAnimPayloadSlice(extBuf, false);
+          boneAnimSlice = getAnimPayloadSlice(extBuf, m2.usesExternalSkel);
+        }
+      } catch { /* ignore external anim fetch failure */ }
+    }
+  }
+
+  // Precompute zero-scale bones in Stand (and propagate down child bones)
+  const zeroScaleBones = new Set();
+  if (m2.bones && m2.bones.length > 0) {
+    for (let bi = 0; bi < m2.bones.length; bi++) {
+      const bone = m2.bones[bi];
+      const isGlobalScale = bone.scale.globalSequence >= 0;
+      if (!isGlobalScale && !isInline && !boneAnimSlice) continue;
+      const sRaw = readTrackKeyframes(m2, bone.scale, standSeq.index, boneAnimSlice, 'scale');
+      if (!sRaw || sRaw.values.length === 0) continue;
+      let maxComp = 0;
+      for (const v of sRaw.values) {
+        const m = Math.max(Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));
+        if (m > maxComp) maxComp = m;
+      }
+      if (maxComp <= 0.01) {
+        zeroScaleBones.add(bi);
+      }
+    }
+    if (zeroScaleBones.size > 0) {
+      let changed = true;
+      let guard = 0;
+      while (changed && guard++ < 16) {
+        changed = false;
+        for (let bi = 0; bi < m2.bones.length; bi++) {
+          if (zeroScaleBones.has(bi)) continue;
+          const p = m2.bones[bi].parentBone;
+          if (p >= 0 && zeroScaleBones.has(p)) {
+            zeroScaleBones.add(bi);
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+
+  const maxBoneIdx = Math.max(0, (m2.bones?.length || 1) - 1);
+  const subZeroScaleCache = new Map();
+  const isSubmeshZeroScaled = (subIdx) => {
+    if (zeroScaleBones.size === 0 || !m2.bones?.length) return false;
+    if (subZeroScaleCache.has(subIdx)) return subZeroScaleCache.get(subIdx);
+    const sub = skin.submeshes[subIdx];
+    if (!sub || sub.indexCount < 3) {
+      subZeroScaleCache.set(subIdx, false);
+      return false;
+    }
+    let checkedVerts = 0;
+    let allZero = true;
+    const end = Math.min(skin.triangleIndices.length, sub.indexStart + sub.indexCount);
+    for (let i = sub.indexStart; i < end; i++) {
+      const mIdx = skin.vertexLookup[skin.triangleIndices[i]];
+      if (mIdx >= m2.vertCount) continue;
+      const vo = m2.vertBase + mIdx * 48;
+      let hasWeight = false;
+      for (let k = 0; k < 4; k++) {
+        const w = m2.buf.readUInt8(vo + 12 + k);
+        if (w > 0) {
+          hasWeight = true;
+          const bi = Math.min(maxBoneIdx, m2.buf.readUInt8(vo + 16 + k));
+          if (!zeroScaleBones.has(bi)) {
+            allZero = false;
+            break;
+          }
+        }
+      }
+      if (!allZero) break;
+      if (hasWeight) checkedVerts++;
+    }
+    const res = checkedVerts > 0 && allZero;
+    subZeroScaleCache.set(subIdx, res);
+    return res;
+  };
+
+  const kept = [];
+  const reasons = { colorAlpha: 0, texWeight: 0, zeroScaleBone: 0 };
+  for (const b of candidateBatches) {
+    // 1. M2Colors.alpha check
+    if (b.colorIndex >= 0 && m2.colors && b.colorIndex < m2.colors.length) {
+      const alphaTr = m2.colors[b.colorIndex].alpha;
+      if (alphaTr.globalSequence >= 0 || isInline || m2AnimSlice) {
+        const aTrack = readScalarShortTrack(m2, alphaTr, standSeq.index, m2AnimSlice);
+        if (aTrack && aTrack.values.length > 0 && Math.max(...aTrack.values) <= 0.02) {
+          reasons.colorAlpha++;
+          continue;
+        }
+      }
+    }
+    // 2. M2TextureWeights check
+    if (
+      b.textureWeightComboIndex >= 0 &&
+      m2.transparencyLookup &&
+      b.textureWeightComboIndex < m2.transparencyLookup.length
+    ) {
+      const twIdx = m2.transparencyLookup[b.textureWeightComboIndex];
+      if (m2.textureWeights && twIdx < m2.textureWeights.length) {
+        const twTr = m2.textureWeights[twIdx];
+        if (twTr.globalSequence >= 0 || isInline || m2AnimSlice) {
+          const twTrack = readScalarShortTrack(m2, twTr, standSeq.index, m2AnimSlice);
+          if (twTrack && twTrack.values.length > 0 && Math.max(...twTrack.values) <= 0.02) {
+            reasons.texWeight++;
+            continue;
+          }
+        }
+      }
+    }
+    // 3. Zero-scale bone check
+    if (isSubmeshZeroScaled(b.skinSectionIndex)) {
+      reasons.zeroScaleBone++;
+      continue;
+    }
+    kept.push(b);
+  }
+
+  if (kept.length === 0) {
+    return { batches: candidateBatches, hiddenCount: 0, reasons: { colorAlpha: 0, texWeight: 0, zeroScaleBone: 0 } };
+  }
+  return { batches: kept, hiddenCount: candidateBatches.length - kept.length, reasons };
+}
+
+export function filterGeosetSubmeshes(submeshes, geosetOverrides) {
+  // geosetOverrides: Map<group (0 for hair, or GeosetIndex + 1), variation (GeosetValue)>
   const groups = new Map();
+  const g0Vars = new Set();
   for (const s of submeshes) {
     if (s.skinSectionId === 0) continue;
     const g = Math.floor(s.skinSectionId / 100);
     const v = s.skinSectionId % 100;
-    if (g === 0) continue;
+    if (g === 0) {
+      if (v > 0) g0Vars.add(v);
+      continue;
+    }
     if (!groups.has(g)) groups.set(g, new Set());
     groups.get(g).add(v);
   }
+
+  const defaultG0Hair = g0Vars.size > 0 ? (g0Vars.has(1) ? 1 : Math.min(...g0Vars)) : 0;
 
   const allowed = new Set();
   for (const s of submeshes) {
@@ -905,7 +1136,15 @@ function filterGeosetSubmeshes(submeshes, geosetOverrides) {
     const g = Math.floor(s.skinSectionId / 100);
     const v = s.skinSectionId % 100;
     if (g === 0) {
-      allowed.add(s.index);
+      if (geosetOverrides && geosetOverrides.has(0)) {
+        // Explicit hair override (0 hides all hairstyles, e.g. closed helm)
+        if (v === geosetOverrides.get(0)) allowed.add(s.index);
+      } else if (g0Vars.size > 2) {
+        // Playable-race hairstyle list: keep ONLY ONE hairstyle variation
+        if (v === defaultG0Hair) allowed.add(s.index);
+      } else {
+        allowed.add(s.index);
+      }
       continue;
     }
     if (geosetOverrides && geosetOverrides.has(g)) {
@@ -1241,9 +1480,15 @@ async function buildAttachmentMesh(glb, {
       return attM2.txid[texIdx] || textureFid || 0;
     };
 
+    const attCandidates = attSkin.batches.filter((b) => {
+      const sub = attSkin.submeshes[b.skinSectionIndex];
+      return Boolean(sub && sub.indexCount >= 3);
+    });
+    const { batches: attVisibleBatches } = await filterStandVisibleBatches(attM2, attSkin, attCandidates, fetchCASC);
+
     const usedFids = new Set();
     const attBatchInfo = [];
-    for (const b of attSkin.batches) {
+    for (const b of attVisibleBatches) {
       const sub = attSkin.submeshes[b.skinSectionIndex];
       if (!sub || sub.indexCount < 3) continue;
       const texIdx = b.textureComboIndex < attM2.textureCombos.length ? attM2.textureCombos[b.textureComboIndex] : 0;
@@ -1393,6 +1638,7 @@ export async function convertBossM2ToGlb(opts) {
     textureVariations = [],
     geosetOverrides = new Map(),
     humanoidInfo = null,
+    skipSubmeshes = null,
     fetchCASC,
     maxTextureSize = 1024,
     webpQuality = 85,
@@ -1452,19 +1698,11 @@ export async function convertBossM2ToGlb(opts) {
     throw new Error(`M2 ${m2FileDataId} has no SFID skin entries`);
   }
 
-  // Pick LOD0 skin (or LOD1 if LOD0 has > 26000 vertices and LOD1 exists for huge modern bosses)
-  let skinBuf = await fetchCASC(m2.sfid[0]);
+  // ALWAYS use LOD0 skin (`sfid[0]`): switching to `sfid[1]` on high-poly HD humanoids
+  // causes misaligned vertex indices and exploded triangles!
+  const skinBuf = await fetchCASC(m2.sfid[0]);
   if (!skinBuf) throw new Error(`Failed to fetch SKIN FileDataID ${m2.sfid[0]}`);
-  let skin = parseSkin(skinBuf);
-  if (skin.vertexLookup.length > 26000 && m2.sfid.length > 1) {
-    const lod1Buf = await fetchCASC(m2.sfid[1]);
-    if (lod1Buf) {
-      const lod1 = parseSkin(lod1Buf);
-      if (lod1.vertexLookup.length >= 4000 && lod1.submeshes.length > 0 && lod1.batches.length > 0) {
-        skin = lod1;
-      }
-    }
-  }
+  const skin = parseSkin(skinBuf);
 
   // Merge humanoid equipment geoset overrides with CreatureDisplayInfoGeosetData
   const effectiveGeosets = new Map();
@@ -1474,21 +1712,34 @@ export async function convertBossM2ToGlb(opts) {
   if (geosetOverrides) {
     for (const [g, v] of geosetOverrides) effectiveGeosets.set(g, v);
   }
+  // Skip hair when a closed helm attachment (attachmentId 11) is present unless explicitly overridden
+  if (
+    !effectiveGeosets.has(0) &&
+    humanoidInfo?.attachments?.some((a) => a.attachmentId === 11 && a.hidesHair)
+  ) {
+    effectiveGeosets.set(0, 0);
+  }
 
-  // Filter submeshes by CreatureDisplayInfoGeosetData + humanoid equipment geosets
+  // Filter submeshes by CreatureDisplayInfoGeosetData + humanoid equipment geosets (and deduplicated hair)
   const allowedSubmeshes = filterGeosetSubmeshes(skin.submeshes, effectiveGeosets);
+  const skipSet = skipSubmeshes ? new Set(skipSubmeshes) : null;
 
-  // Collect active batches
-  const activeBatches = skin.batches.filter((b) => {
+  // Collect geoset-allowed batches
+  const geosetBatches = skin.batches.filter((b) => {
     if (!allowedSubmeshes.has(b.skinSectionIndex)) return false;
+    if (skipSet && skipSet.has(b.skinSectionIndex)) return false;
     const sub = skin.submeshes[b.skinSectionIndex];
     if (!sub || sub.indexCount < 3) return false;
     return true;
   });
 
-  if (activeBatches.length === 0) {
+  if (geosetBatches.length === 0) {
     throw new Error(`No renderable batches after geoset filtering for ${bossName}`);
   }
+
+  // Filter out batches hidden during Stand via M2Colors.alpha, M2TextureWeights, or zero-scale bones
+  const standVis = await filterStandVisibleBatches(m2, skin, geosetBatches, fetchCASC);
+  const activeBatches = standVis.batches;
 
   // Resolve required BLP texture FileDataIDs (with Phase 2 humanoid baked skin & cape support)
   const bakedSkinFid = humanoidInfo?.bakedSkinFid || 0;
@@ -1885,11 +2136,15 @@ export async function convertBossM2ToGlb(opts) {
         m2Att.pos[2] - hostBone.pivot[2],
       ];
       const attNodeIdx = glb.nodes.length;
-      glb.nodes.push({
+      const attNode = {
         name: eq.label || `attachment_${eq.attachmentId}`,
         mesh: attMeshIdx,
         translation: localTx,
-      });
+      };
+      if (typeof eq.scale === 'number' && Number.isFinite(eq.scale) && eq.scale > 0 && Math.abs(eq.scale - 1) > 1e-4) {
+        attNode.scale = [eq.scale, eq.scale, eq.scale];
+      }
+      glb.nodes.push(attNode);
       const hostNode = glb.nodes[hostBoneNodeIdx];
       if (!hostNode.children) hostNode.children = [];
       hostNode.children.push(attNodeIdx);
@@ -2087,6 +2342,7 @@ export async function convertBossM2ToGlb(opts) {
       materials: glb.materials.length,
       textures: glb.images.length,
       additiveMaterials: glb.materials.filter((m) => m.extras?.m2Blend === 'add').length,
+      hiddenBatches: standVis.hiddenCount,
       attachedMeshes: attachedCount,
       m2Emitters: m2Emitters.length,
       animations: animationMeta.map((a) => a.name),

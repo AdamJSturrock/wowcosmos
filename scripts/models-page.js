@@ -6,7 +6,7 @@ import {
   ogLocaleMetaHtml,
   tr,
 } from '../src/i18n.js';
-import { atlasRootPath, modelsPath } from '../src/library-paths.js';
+import { atlasRootPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { expansions } from '../src/expansion-timeline.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -60,6 +60,8 @@ export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOC
   const canonical = new URL(localizePath(modelsPath, locale), origin).href;
   const ogImage = new URL(modelsSocialImagePath, origin).href;
   const locAtlas = localizePath(atlasRootPath, locale);
+  const locEmbed = localizePath(modelsEmbedPath, locale);
+  const locEmbedDocs = localizePath(modelsEmbedDocsPath, locale);
 
   const title = formatTemplate(
     'models.title',
@@ -164,6 +166,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     data-locale="${escape(locale)}"
     data-atlas-href="${escape(locAtlas)}"
     data-models-path="${escape(localizePath(modelsPath, locale))}"
+    data-embed-path="${escape(locEmbed)}"
+    data-embed-docs-path="${escape(locEmbedDocs)}"
+    data-production-origin="${escape(productionOrigin)}"
     data-label-copied="${escape(tr('Link Copied', locale))}"
     data-label-copy="${escape(tr('Copy Link', locale))}"
     data-label-loading="${escape(tr('Loading 3D model...', locale))}"
@@ -263,6 +268,14 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <span class="models-list-meta">${escape(tr(entry.category === 'starship' ? 'Starship' : entry.category === 'monument' ? 'Monument' : 'Hero', locale))}</span>
         </button>`).join('')}
       </div>
+
+      <div class="models-catalog-foot">
+        <a class="models-catalog-docs-link" href="${escape(locEmbedDocs)}">
+          <span class="models-code-glyph" aria-hidden="true">&lt;/&gt;</span>
+          <span>${escape(tr('Embed Docs & API', locale))}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
     </aside>
 
     <!-- ── FULL-SCREEN INTERACTIVE 3D STUDIO STAGE ──────────────────── -->
@@ -299,6 +312,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div class="models-hud-actions">
             <a class="models-chip-link" data-model-atlas-link href="${escape(locAtlas)}">${escape(tr('View in Atlas', locale))} <span aria-hidden="true">→</span></a>
             <button type="button" class="models-chip-btn" data-model-copy>${escape(tr('Copy Link', locale))}</button>
+            <button type="button" class="models-chip-btn models-chip-btn--embed" data-model-embed>
+              <span class="models-code-glyph" aria-hidden="true">&lt;/&gt;</span>
+              <span>${escape(tr('Embed', locale))}</span>
+            </button>
             <button type="button" class="models-chip-btn" data-model-random>${escape(tr('Random', locale))}</button>
           </div>
         </div>
@@ -388,6 +405,130 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <p class="models-dock-hint">${escape(tr('Drag to orbit · Scroll to zoom · Right-drag to pan · Space play/pause · F full screen · ←/→ browse', locale))}</p>
       </div>
     </section>
+
+    <!-- ── INTERACTIVE 3D EMBED BUILDER MODAL ───────────────────────── -->
+    <dialog
+      id="models-embed-dialog"
+      class="models-embed-dialog"
+      closedby="any"
+      aria-labelledby="models-embed-title"
+    >
+      <div class="embed-modal-head">
+        <div>
+          <span class="models-kicker">${escape(tr('Embeddable 3D Player', locale))}</span>
+          <h1 id="models-embed-title" class="embed-modal-title">${escape(tr('Embed 3D Model', locale))}</h1>
+          <p class="embed-modal-sub" data-embed-modal-name>Arthas Menethil (The Lich King)</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="embed-modal-close" value="close" aria-label="${escape(tr('Close embed builder', locale))}">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M5 5l10 10M15 5 5 15"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="embed-modal-body">
+        <div class="embed-modal-preview-col">
+          <div class="embed-preview-shell" data-embed-preview-shell>
+            <iframe
+              class="embed-preview-frame"
+              data-embed-preview
+              src="about:blank"
+              title="${escape(tr('Live 3D model embed preview', locale))}"
+              loading="lazy"
+              allow="fullscreen; accelerometer"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div class="embed-snippet-box">
+            <div class="embed-snippet-label">HTML <code>&lt;iframe&gt;</code></div>
+            <pre class="embed-code-block"><code data-embed-code></code></pre>
+            <div class="embed-modal-actions">
+              <button type="button" class="embed-primary-btn" data-embed-copy-code autofocus>${escape(tr('Copy Embed Code', locale))}</button>
+              <button type="button" class="models-chip-btn" data-embed-copy-url>${escape(tr('Copy Embed URL', locale))}</button>
+              <a class="embed-docs-cta" href="${escape(locEmbedDocs)}">${escape(tr('Developer Docs & API', locale))} <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </div>
+
+        <div class="embed-modal-controls">
+          <fieldset class="embed-ctrl-group">
+            <legend class="embed-ctrl-label">${escape(tr('Size Preset', locale))}</legend>
+            <div class="embed-ctrl-pills">
+              <button type="button" class="models-dock-pill" data-embed-size="compact" aria-pressed="false">Compact (560×380)</button>
+              <button type="button" class="models-dock-pill" data-embed-size="standard" aria-pressed="true">Standard (720×480)</button>
+              <button type="button" class="models-dock-pill" data-embed-size="wide" aria-pressed="false">Widescreen (960×540)</button>
+              <button type="button" class="models-dock-pill" data-embed-size="responsive" aria-pressed="false">Responsive 16:9</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="embed-ctrl-group">
+            <legend class="embed-ctrl-label">${escape(tr('Background', locale))}</legend>
+            <div class="embed-ctrl-pills">
+              <button type="button" class="models-dock-pill" data-embed-bg="studio" aria-pressed="true">${escape(tr('Studio Chamber', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-bg="transparent" aria-pressed="false">${escape(tr('Transparent', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-bg="obsidian" aria-pressed="false">${escape(tr('Obsidian', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-bg="custom" aria-pressed="false">${escape(tr('Custom Hex', locale))}</button>
+              <input type="color" class="embed-color-input" data-embed-hex value="#1a1628" aria-label="${escape(tr('Custom background color', locale))}">
+            </div>
+          </fieldset>
+
+          <fieldset class="embed-ctrl-group">
+            <legend class="embed-ctrl-label">${escape(tr('Render Style', locale))}</legend>
+            <div class="embed-ctrl-pills">
+              <button type="button" class="models-dock-pill" data-embed-opt-style="classic" aria-pressed="true">${escape(tr('Classic', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-opt-style="comic" aria-pressed="false">${escape(tr('Comic', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-opt-style="wireframe" aria-pressed="false">${escape(tr('Wireframe', locale))}</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="embed-ctrl-group">
+            <legend class="embed-ctrl-label">${escape(tr('Lighting', locale))}</legend>
+            <div class="embed-ctrl-pills">
+              ${lightingSwatches.map(swatch => `
+              <button
+                type="button"
+                class="models-dock-pill embed-light-pill"
+                data-embed-opt-lighting="${escape(swatch.key)}"
+                aria-pressed="${swatch.key === 'gold' ? 'true' : 'false'}"
+              >
+                <span class="embed-light-dot" style="--swatch:${swatch.color}" aria-hidden="true"></span>
+                <span>${escape(swatch.key.charAt(0).toUpperCase() + swatch.key.slice(1))}</span>
+              </button>`).join('')}
+            </div>
+          </fieldset>
+
+          <label class="embed-ctrl-group">
+            <span class="embed-ctrl-label">${escape(tr('Animation Clip', locale))}</span>
+            <select class="models-select" data-embed-opt-anim>
+              <option value="Stand">Stand</option>
+            </select>
+          </label>
+
+          <fieldset class="embed-ctrl-group">
+            <legend class="embed-ctrl-label">${escape(tr('Controls Bar', locale))}</legend>
+            <div class="embed-ctrl-pills">
+              <button type="button" class="models-dock-pill" data-embed-opt-controls="1" aria-pressed="true">${escape(tr('Full', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-opt-controls="minimal" aria-pressed="false">${escape(tr('Minimal', locale))}</button>
+              <button type="button" class="models-dock-pill" data-embed-opt-controls="0" aria-pressed="false">${escape(tr('Hidden', locale))}</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="embed-ctrl-group">
+            <legend class="embed-ctrl-label">${escape(tr('Options', locale))}</legend>
+            <div class="embed-checks-grid">
+              <label class="embed-check"><input type="checkbox" data-embed-opt-turntable checked> <span>${escape(tr('Turntable Spin', locale))}</span></label>
+              <label class="embed-check"><input type="checkbox" data-embed-opt-pedestal checked> <span>${escape(tr('Stone Plinth', locale))}</span></label>
+              <label class="embed-check"><input type="checkbox" data-embed-opt-particles checked> <span>${escape(tr('Particle FX', locale))}</span></label>
+              <label class="embed-check"><input type="checkbox" data-embed-opt-title checked> <span>${escape(tr('Title Badge', locale))}</span></label>
+              <label class="embed-check"><input type="checkbox" data-embed-opt-autoplay checked> <span>${escape(tr('Autoplay', locale))}</span></label>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>\n`;
