@@ -1,7 +1,7 @@
 import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { projectSwordAnchor, silithusSwordSite } from './silithus-sword.js';
-import { active3DLandmarksForState } from './world-landmarks.js';
+import { active3DLandmarksForState, landmarkChartPoint } from './world-landmarks.js';
 import { monumentFrameOnSphere, projectMonumentHit } from './world-landmark-gl.js';
 import { historicalTeldrassilId, teldrassilFireSite } from './retail-teldrassil.js';
 import { clipRealmArtwork } from './realm-artwork.js';
@@ -889,6 +889,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let lastAction;
   let interactingUntil = 0;
   let settleTimer;
+  let monumentFocus = null;
 
   const userInteracting = () => pointers.size > 0 || performance.now() < interactingUntil;
   function markInteracting(ms = 140) {
@@ -1087,8 +1088,41 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       drawWorldsSky(sky.getContext('2d'), width, height, variant, flatPose);
     }
     size = [width, height];
-    center = handoffFrame?.center || cameraCenter(width, height);
+    let monumentBlendAnimating = false;
+    if (monumentFocus && (state.cinematic || state.audioTour?.tour || state.layoutEditing || brokenWorld || Boolean(plane) !== Boolean(monumentFocus.plane))) {
+      monumentFocus = null;
+      delete element.dataset.monumentFocus;
+    }
+    if (monumentFocus && monumentFocus.started != null) {
+      const mt = Math.min(1, Math.max(0, (now - monumentFocus.started) / (monumentFocus.duration || 760)));
+      const me = 1 - (1 - mt) ** 3;
+      monumentFocus.blend = monumentFocus.startBlend + (monumentFocus.targetBlend - monumentFocus.startBlend) * me;
+      if (mt >= 1) {
+        monumentFocus.started = null;
+        if (monumentFocus.clearing) {
+          monumentFocus = null;
+          delete element.dataset.monumentFocus;
+        }
+      } else {
+        monumentBlendAnimating = true;
+      }
+    }
+    const baseCenter = handoffFrame?.center || cameraCenter(width, height);
     radius = cameraRadius(width, height) * view.scale;
+    if (monumentFocus && !handoffFrame && !brokenWorld) {
+      const heroPos = width >= 820 ? [width * 0.35, height * 0.63] : [width * 0.50, height * 0.42];
+      if (plane && monumentFocus.plane) {
+        center = mixVector(baseCenter, heroPos, monumentFocus.blend);
+      } else if (!plane && !monumentFocus.plane) {
+        const radial = projectSphere(monumentFocus.site[0], monumentFocus.site[1], view);
+        const focusCenter = [heroPos[0] - radial[0] * radius, heroPos[1] + radial[1] * radius];
+        center = mixVector(baseCenter, focusCenter, monumentFocus.blend);
+      } else {
+        center = baseCenter;
+      }
+    } else {
+      center = baseCenter;
+    }
     if (cameraMotion?.cinematic === 'glide' && !plane) {
       const flyProgress = cameraMotion.flyProgress ?? 0;
       if (flyProgress >= .5 || view.scale < nativeDetailReveal[0]) {
@@ -1130,7 +1164,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       !reducedMotion.matches && !document.hidden && vortexVisible;
     const camera = plane ? [...flatFocus, flatPose.yaw, flatPose.pitch] : [view.yaw, view.pitch];
     const tourFocusKey = Array.isArray(state.tourBossFocus) ? state.tourBossFocus.join('|') : '';
-    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const monumentFocusKey = monumentFocus ? `${monumentFocus.id}:${Math.round(monumentFocus.blend * 100)}` : '';
+    const key = [width, height, ...center, ...camera, view.scale, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     if (state.cinematic) {
       const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld
         ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))
@@ -1227,9 +1262,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const swordSite = onAzeroth && !plane && !brokenWorld && !state.layoutEditing
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         const swordHit = swordSite ? projectSwordAnchor(swordSite, view, center, radius, width, height) : null;
+        const mfId = monumentFocus?.id || null;
+        const mfProg = monumentFocus?.blend || 0;
         let landmarkHits = null;
         if (onAzeroth && !plane && !brokenWorld && !state.layoutEditing) {
-          const activeMonuments = active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale });
+          const activeMonuments = active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale, focusedId: mfId, focusProgress: mfProg });
           if (activeMonuments.length) {
             landmarkHits = new Map();
             const animTime = !reducedMotion.matches && !document.hidden ? now : 0;
@@ -1241,7 +1278,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             }
           }
         } else if (plane && region?.world === 'outland' && flatSurface?.monumentHits && !state.layoutEditing) {
-          const outlandMonuments = active3DLandmarksForState(state, { world: 'outland', scale: view.scale });
+          const outlandMonuments = active3DLandmarksForState(state, { world: 'outland', scale: view.scale, focusedId: mfId, focusProgress: mfProg });
           if (outlandMonuments.length) {
             landmarkHits = flatSurface.monumentHits(
               outlandMonuments, width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale },
@@ -1338,9 +1375,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       onReady: onMonumentReady,
     };
     const activeWorldMonuments = plane && region?.world === 'outland' && !state.layoutEditing && element.dataset.texture === 'game'
-      ? active3DLandmarksForState(state, { world: 'outland', scale: view.scale })
+      ? active3DLandmarksForState(state, { world: 'outland', scale: view.scale, focusedId: monumentFocus?.id || null, focusProgress: monumentFocus?.blend || 0 })
       : !plane && !brokenWorld && onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
-        ? active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale })
+        ? active3DLandmarksForState(state, { world: 'azeroth', scale: view.scale, focusedId: monumentFocus?.id || null, focusProgress: monumentFocus?.blend || 0 })
         : null;
     const hasFloatingMonuments = Boolean(
       activeWorldMonuments?.some(m => m.floating || m.placement?.spinSpeed) && !reducedMotion.matches && !document.hidden,
@@ -1371,7 +1408,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
       lastFrame = now;
     }
-    if (cameraMotion && !cameraMotion.pausedAt || animated || fireAnimated || clouds || formationMotion || chartMotion || cityFading || hasFloatingMonuments || monumentFading) schedule();
+    if (cameraMotion && !cameraMotion.pausedAt || monumentBlendAnimating || animated || fireAnimated || clouds || formationMotion || chartMotion || cityFading || hasFloatingMonuments || monumentFading) schedule();
   }
 
   function schedule() {
@@ -2255,6 +2292,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   function reset() {
     cameraMotion = null;
+    if (monumentFocus) {
+      monumentFocus = null;
+      delete element.dataset.monumentFocus;
+    }
     Object.assign(flatPose, outlandPose);
     const region = currentRegion();
     if (region?.id === emeraldDreamEcho.id) {
@@ -2276,6 +2317,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function focus(point, scale = 1, fromWorlds = false, keepDetailScale = false, pose, onArrival, cinematicCut = false) {
+    if (monumentFocus) {
+      monumentFocus = null;
+      delete element.dataset.monumentFocus;
+    }
     const region = currentRegion();
     if (region?.seaIsland && region.anchor) {
       if (region.id === wanderingIsle.id && !state.cinematic) wanderingPaused ??= performance.now();
@@ -2518,14 +2563,182 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   function restoreView(saved) {
     cameraMotion = null;
+    if (monumentFocus) {
+      monumentFocus = null;
+      delete element.dataset.monumentFocus;
+    }
     Object.assign(view, saved.view);
     Object.assign(flatPose, saved.flatPose);
     flatFocus = saved.flatFocus;
     schedule();
   }
 
+  function focusMonument(entry) {
+    if (!entry) return false;
+    const region = currentRegion();
+    const plane = region?.projection === 'plane';
+    const isOutlandSlab = plane && region?.world === 'outland';
+    if (plane && !isOutlandSlab) return false;
+    if (isArgus()) return false;
+
+    const cam = entry.inspectCamera || {};
+    const targetScale = isOutlandSlab ? (cam.slabScale ?? 3.5) : (cam.scale ?? 7.2);
+    const site = landmarkChartPoint(state.catalog, entry, {
+      scale: targetScale,
+      activeRegion: entry.region,
+      activeZone: entry.zone,
+    });
+    if (!site) return false;
+
+    const saved = monumentFocus?.saved || captureView();
+    const now = performance.now();
+    const instant = reducedMotion.matches;
+    const duration = instant ? 0 : 780;
+
+    if (isOutlandSlab) {
+      const targetPose = cam.slabPose || { yaw: -0.26, pitch: -0.96 };
+      monumentFocus = {
+        id: entry.id,
+        site,
+        plane: true,
+        saved,
+        blend: instant ? 1 : (monumentFocus?.blend ?? 0),
+        startBlend: monumentFocus?.blend ?? 0,
+        targetBlend: 1,
+        started: instant ? null : now,
+        duration,
+        clearing: false,
+      };
+      element.dataset.monumentFocus = entry.id;
+      if (instant) {
+        cameraMotion = null;
+        flatFocus = [...site];
+        Object.assign(flatPose, targetPose);
+        view.scale = targetScale;
+      } else {
+        cameraMotion = {
+          start: { ...view },
+          target: { ...view, scale: targetScale },
+          started: now,
+          duration,
+          startPoint: [...flatFocus],
+          flatPoint: [...site],
+          flatStartPose: [flatPose.yaw, flatPose.pitch],
+          flatTargetPose: [targetPose.yaw, targetPose.pitch],
+        };
+      }
+      schedule();
+      return true;
+    }
+
+    const base = centeredView(site[0], site[1], targetScale);
+    const tiltRad = cam.tiltRad ?? 0.94;
+    const targetYaw = normalizeYaw(base.yaw + (cam.yawOffset ?? 0));
+    const targetPitch = Math.max(-1.46, Math.min(1.46, base.pitch - tiltRad));
+
+    monumentFocus = {
+      id: entry.id,
+      site,
+      plane: false,
+      baseYaw: base.yaw,
+      basePitch: base.pitch,
+      saved,
+      blend: instant ? 1 : (monumentFocus?.blend ?? 0),
+      startBlend: monumentFocus?.blend ?? 0,
+      targetBlend: 1,
+      started: instant ? null : now,
+      duration,
+      clearing: false,
+    };
+    element.dataset.monumentFocus = entry.id;
+    if (instant) {
+      cameraMotion = null;
+      view.yaw = targetYaw;
+      view.pitch = targetPitch;
+      view.scale = targetScale;
+    } else {
+      cameraMotion = {
+        start: { ...view },
+        target: { yaw: targetYaw, pitch: targetPitch, scale: targetScale },
+        started: now,
+        duration,
+        distance: normalizeYaw(targetYaw - view.yaw),
+      };
+    }
+    schedule();
+    return true;
+  }
+
+  function clearMonumentFocus({ restore = true, instant = false } = {}) {
+    if (!monumentFocus) return;
+    const active = monumentFocus;
+    delete element.dataset.monumentFocus;
+    if (!restore || instant || reducedMotion.matches) {
+      monumentFocus = null;
+      if (restore && active.saved) {
+        cameraMotion = null;
+        Object.assign(view, active.saved.view);
+        Object.assign(flatPose, active.saved.flatPose);
+        flatFocus = [...active.saved.flatFocus];
+      }
+      schedule();
+      return;
+    }
+    const now = performance.now();
+    const duration = 580;
+    const saved = active.saved;
+    monumentFocus = {
+      ...active,
+      startBlend: active.blend,
+      targetBlend: 0,
+      started: now,
+      duration,
+      clearing: true,
+    };
+    if (active.plane) {
+      cameraMotion = {
+        start: { ...view },
+        target: { ...view, scale: saved.view.scale },
+        started: now,
+        duration,
+        startPoint: [...flatFocus],
+        flatPoint: [...saved.flatFocus],
+        flatStartPose: [flatPose.yaw, flatPose.pitch],
+        flatTargetPose: [saved.flatPose.yaw, saved.flatPose.pitch],
+      };
+    } else {
+      cameraMotion = {
+        start: { ...view },
+        target: { ...saved.view },
+        started: now,
+        duration,
+        distance: normalizeYaw(saved.view.yaw - view.yaw),
+      };
+    }
+    schedule();
+  }
+
   function rotate(dx, dy) {
     cameraMotion = null;
+    if (monumentFocus && !monumentFocus.clearing) {
+      if (monumentFocus.plane) {
+        flatPose.yaw = normalizeYaw(flatPose.yaw - dx * 0.0045);
+        flatPose.pitch = Math.max(-1.24, Math.min(-0.18, flatPose.pitch + dy * 0.0045));
+      } else {
+        const minYaw = monumentFocus.baseYaw - 0.72;
+        const maxYaw = monumentFocus.baseYaw + 0.72;
+        const nextYaw = normalizeYaw(view.yaw - dx * 0.0038);
+        const relYaw = normalizeYaw(nextYaw - monumentFocus.baseYaw);
+        view.yaw = normalizeYaw(monumentFocus.baseYaw + Math.max(-0.72, Math.min(0.72, relYaw)));
+        const minPitch = Math.max(-1.48, monumentFocus.basePitch - 1.22);
+        const maxPitch = Math.min(1.48, monumentFocus.basePitch - 0.14);
+        view.pitch = Math.max(minPitch, Math.min(maxPitch, view.pitch + dy * 0.0038));
+        void minYaw; void maxYaw;
+      }
+      viewportDetail();
+      schedule();
+      return;
+    }
     const region = currentRegion();
     if (region?.projection === 'plane') {
       const density = flatPixels(region);
@@ -2605,6 +2818,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   function zoom(factor, x, y) {
     if (element.inert || performance.now() < zoomPause) return;
     cameraMotion = null;
+    if (monumentFocus && !monumentFocus.clearing) {
+      const minS = monumentFocus.plane ? 1.6 : 2.0;
+      const maxS = monumentFocus.plane ? 7.5 : 16;
+      view.scale = Math.max(minS, Math.min(maxS, view.scale * factor));
+      markInteracting(140);
+      viewportDetail();
+      schedule();
+      return;
+    }
     let next = Math.max(state.layoutEditing ? .82 : .48, Math.min(48, view.scale * factor));
     const region = currentRegion();
     const place = state.catalog.zoneById.get(state.city || state.zone);
@@ -2844,8 +3066,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const hit = event.target.closest('[data-action]') || (event.detail ? lastAction : null);
     lastAction = null;
     if (dragged && event.detail && !event.target.closest('button')) return;
-    if (hit) onSelect(hit.dataset.action, hit.dataset.id, hit);
-    else if (event.detail) {
+    if (hit) {
+      if (monumentFocus && !monumentFocus.clearing && hit.dataset.action !== 'world-landmark') return;
+      onSelect(hit.dataset.action, hit.dataset.id, hit);
+    } else if (event.detail && !(monumentFocus && !monumentFocus.clearing)) {
       const action = landAt(event.clientX, event.clientY);
       if (action) onSelect(...action);
     }
@@ -2906,5 +3130,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   });
   return { refresh, reset, zoom, focus, travelJourney, renderPreview, departWorld, finishHandoff, cinematicDetail,
     cinematicDrift, cinematicGlide, stopCinematicDrift, pauseCinematic,
-    startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView };
+    startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView,
+    focusMonument, clearMonumentFocus };
 }

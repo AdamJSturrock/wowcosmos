@@ -91,6 +91,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   const splashName = overlayDialog.querySelector('.boss-splash-name');
   const splashTagline = overlayDialog.querySelector('.boss-splash-tagline');
   const splashSub = overlayDialog.querySelector('.boss-splash-sub');
+  const splashBgCanvas = overlayDialog.querySelector('.boss-splash-bg-canvas');
   const clipSelect = overlayDialog.querySelector('.boss-3d-select');
   const pauseBtn = overlayDialog.querySelector('[data-3d-action="toggle-pause"]');
   const scrubber = overlayDialog.querySelector('.boss-3d-scrubber');
@@ -355,7 +356,17 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   }
 
   function formatJoined(...parts) {
-    return parts.map(p => String(p || '').trim()).filter(Boolean).join(' · ');
+    const seen = new Set();
+    const out = [];
+    for (const part of parts) {
+      const clean = String(part || '').trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(clean);
+    }
+    return out.join(' · ');
   }
 
   function syncPlinthOverlayControls(autoMatch) {
@@ -460,22 +471,29 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
         {
           displayNameOverride: displayName,
           categoryLabelText: formatJoined(currentMeta?.kindLabel || L('3D Stage'), item.boss?.floorBadge),
-          heightLabel: modelEntry.height > 0 ? `${Number(modelEntry.height).toFixed(1)}m tall` : '',
+          heightLabel: splashMod.formatHeightLabel
+            ? splashMod.formatHeightLabel(modelEntry.height, item.isShowcase ? (modelEntry.category || 'hero') : 'raid-boss')
+            : (modelEntry.height > 0 ? `${Number(modelEntry.height).toFixed(1)}m tall` : ''),
         },
       );
       activeSplashPresentation = pres;
       splashMod.applySplashPresentationToElement(overlayDialog, pres);
-      if (splashTag) splashTag.textContent = pres.kicker;
+      splashMod.preloadSplashBrandLogo?.();
+      if (splashBgCanvas && splashMod.renderSplashBackdropToCanvas) {
+        splashMod.renderSplashBackdropToCanvas(splashBgCanvas, pres);
+      }
+      if (splashTag) {
+        splashTag.textContent = pres.kicker;
+        splashTag.hidden = !pres.kicker;
+      }
       if (splashName) {
         splashName.textContent = pres.title;
         splashName.dataset.text = pres.title.toUpperCase();
       }
       if (splashTagline) splashTagline.textContent = pres.tagline;
       if (splashSub) {
-        splashSub.textContent = pres.stamp
-          || (subModels.length > 1 && item.boss?.name && displayName !== item.boss.name
-            ? formatJoined(item.boss.name, currentMeta?.title)
-            : (currentMeta?.subtitle || currentMeta?.title || ''));
+        splashSub.textContent = pres.stamp || '';
+        splashSub.hidden = !pres.stamp;
       }
     } else {
       if (splashTag) {
@@ -593,7 +611,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       boss: {
         id: null,
         name: title || modelEntry.name || '',
-        floorBadge: kicker || '',
+        floorBadge: '',
       },
       model3d: modelEntry,
       showcaseSlug,
@@ -667,10 +685,19 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
               isSplashing = true;
               overlayDialog.dataset.splashing = 'true';
               splashBtn?.setAttribute('aria-pressed', 'true');
+              if (splashBgCanvas && activeSplashPresentation && splashMod?.renderSplashBackdropToCanvas) {
+                splashMod.renderSplashBackdropToCanvas(splashBgCanvas, activeSplashPresentation);
+              }
+              splashMod?.preloadSplashBrandLogo?.();
+              delete overlayDialog.dataset.splashSlam;
+              void overlayDialog.offsetWidth;
+              overlayDialog.dataset.splashSlam = 'true';
+              setTimeout(() => delete overlayDialog.dataset.splashSlam, 320);
             },
             onSplashEnd: () => {
               isSplashing = false;
               delete overlayDialog.dataset.splashing;
+              delete overlayDialog.dataset.splashSlam;
               splashBtn?.setAttribute('aria-pressed', 'false');
             },
           });
@@ -678,18 +705,22 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       } else if (act === 'snapshot') {
         const item = bossList[activeIndex];
         const slug = (titleEl?.textContent || item?.boss?.name || 'boss').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        if (isSplashing && splashMod?.renderSplashPosterDataURL && activeSplashPresentation && stage?.getCanvas) {
+        if (isSplashing && (splashMod?.renderSplashPosterDataURLAsync || splashMod?.renderSplashPosterDataURL) && activeSplashPresentation && stage?.getCanvas) {
           stage.captureDataURL?.('image/png');
-          const url = splashMod.renderSplashPosterDataURL(stage.getCanvas(), activeSplashPresentation, { width: 1920, height: 1080 });
-          if (url) {
+          const renderFn = splashMod.renderSplashPosterDataURLAsync || splashMod.renderSplashPosterDataURL;
+          Promise.resolve(renderFn(stage.getCanvas(), activeSplashPresentation, { width: 1920, height: 1080 })).then(url => {
+            if (!url) {
+              stage?.snapshotPNG(`wowcosmos-${slug}.png`);
+              return;
+            }
             const a = document.createElement('a');
             a.href = url;
             a.download = `wowcosmos-${slug}-splash.png`;
             document.body.appendChild(a);
             a.click();
             a.remove();
-            return;
-          }
+          });
+          return;
         }
         stage?.snapshotPNG(`wowcosmos-${slug}.png`);
       } else if (act === 'prev' && bossList.length > 1) {

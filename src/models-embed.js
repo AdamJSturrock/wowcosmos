@@ -153,6 +153,7 @@ export function parseEmbedParams(search = '') {
   const rawStyle = (params.get('style') || 'classic').trim().toLowerCase();
   const style = VALID_STYLES.has(rawStyle) ? rawStyle : 'classic';
 
+  const lightingExplicit = params.has('lighting');
   const rawLighting = (params.get('lighting') || 'gold').trim().toLowerCase();
   const normLighting = rawLighting === 'off' || rawLighting === 'none' ? 'neutral' : rawLighting;
   const lighting = VALID_LIGHTINGS.has(normLighting) ? normLighting : 'gold';
@@ -203,6 +204,7 @@ export function parseEmbedParams(search = '') {
     transparent: bgInfo.transparent,
     style,
     lighting,
+    lightingExplicit,
     camera,
     yaw,
     pitch,
@@ -682,13 +684,17 @@ async function initEmbedPlayer(root) {
       updateBrandBadge();
 
       const loaded = await stage.loadModel(target.resolved, {
-        lighting: state.lighting,
+        lighting: state.lightingExplicit ? state.lighting : undefined,
         triggerSplash: false,
       });
       if (seq !== state.loadSeq) return;
 
       stage.applyStyleMode(state.style);
-      stage.applyLighting(state.lighting);
+      if (state.lightingExplicit) {
+        stage.applyLighting(state.lighting);
+      } else if (target.resolved?.lighting) {
+        state.lighting = target.resolved.lighting;
+      }
       applyBackgroundVisuals(chamberApi);
       if (state.plinth?.explicit) {
         stage.setPlinth({
@@ -702,17 +708,6 @@ async function initEmbedPlayer(root) {
       stage.setParticlesEnabled(state.particles);
       stage.setTurntable(state.turntable);
       stage.setSpeed(state.speed);
-      if (state.hasCustomCamera) {
-        stage.setCameraView({
-          yaw: state.yaw,
-          pitch: state.pitch,
-          zoom: state.zoom,
-          panX: state.panX,
-          panY: state.panY,
-        }, { animate: false });
-      } else if (state.camera && state.camera !== 'full') {
-        stage.setCameraPreset(state.camera, { animate: false });
-      }
 
       const clips = loaded?.clips || [];
       if (clips.length) {
@@ -726,6 +721,18 @@ async function initEmbedPlayer(root) {
         } else if (!requestedAutoplay) {
           stage.setPaused(true);
         }
+      }
+
+      if (state.hasCustomCamera) {
+        stage.setCameraView({
+          yaw: state.yaw,
+          pitch: state.pitch,
+          zoom: state.zoom,
+          panX: state.panX,
+          panY: state.panY,
+        }, { animate: false });
+      } else if (state.camera && state.camera !== 'full') {
+        stage.setCameraPreset(state.camera, { animate: false });
       }
 
       if (loadingEl) loadingEl.hidden = true;

@@ -4,9 +4,10 @@ import test from 'node:test';
 import { editions } from '../src/editions.js';
 import { expansionById, expansions, foreverExpansion } from '../src/expansion-timeline.js';
 import { projectSphere, centeredView } from '../src/sphere.js';
-import { projectSwordAnchor, silithusSwordSite, SWORD_SHOWCASE_ID } from '../src/silithus-sword.js';
+import { projectSwordAnchor, silithusSwordSite, SWORD_PLACEMENT, SWORD_SHOWCASE_ID } from '../src/silithus-sword.js';
 import {
   WORLD_LANDMARKS,
+  active3DLandmarksForState,
   getActiveLandmarks,
   landmarkChartPoint,
   landmarkEmblemSvg,
@@ -93,6 +94,9 @@ test('Dark Portal, Frozen Throne, Beledar, Sword of Sargeras, and Nordrassil pha
     assert.ok(outlandPortal, `Dark Portal should exist in Hellfire Peninsula in ${era}`);
     assert.equal(outlandPortal.region, 'outland');
     assert.equal(outlandPortal.zone, 'hellfire-peninsula');
+    assert.equal(outlandPortal.mesh3d?.yaw, -0.36);
+    assert.equal(outlandPortal.mesh3d?.slabHeight, 0.135);
+    assert.equal(outlandPortal.mesh3d?.aspectX, 1.05);
   }
 
   // Frozen Throne (Wrath+)
@@ -261,4 +265,40 @@ test('world-landmarks.js and silithus-sword.js keep initial Atlas 3D payload str
   assert.match(atlasCss, /\.workspace:is\(\[data-cinematic\],\s*\[data-audio-tour-immersive\][^)]*\)\s*:is\(\.world-landmarks-layer,\s*\.world-landmark\)/);
   assert.match(atlasCss, /html\[data-audio-tour-launching="true"\]\s*\.workspace\s*:is\(\.world-landmarks-layer,\s*\.world-landmark\)/);
   assert.match(atlasCss, /prefers-reduced-motion:\s*reduce[\s\S]*\.world-landmark--floating\s+\.world-landmark-float/);
+});
+
+test('All 8 world monuments expose tilt-down inspectCamera presets, canonical lore, grounded limb placement, and focusScale boost', () => {
+  assert.equal(WORLD_LANDMARKS.length, 8);
+  for (const lm of WORLD_LANDMARKS) {
+    assert.ok(lm.inspectCamera && typeof lm.inspectCamera.scale === 'number' && typeof lm.inspectCamera.tiltRad === 'number',
+      `${lm.id} should define inspectCamera preset`);
+    assert.ok(lm.lore?.category && lm.lore?.summary, `${lm.id} should define lore category and summary`);
+    assert.ok(Array.isArray(lm.lore.paragraphs) && lm.lore.paragraphs.length >= 1, `${lm.id} should define lore paragraphs`);
+    assert.ok(Array.isArray(lm.lore.facts) && lm.lore.facts.length >= 3, `${lm.id} should define lore facts`);
+  }
+
+  // Nordrassil roots are sunk into the globe crust and tilt fades out on the limb (preserveTilt unset)
+  const nordrassil = WORLD_LANDMARKS.find(l => l.id === 'nordrassil');
+  assert.ok(nordrassil.mesh3d.sink >= 0.1, 'Nordrassil should sink its splayed roots into the globe surface');
+  assert.ok(!nordrassil.mesh3d.preserveTilt, 'Nordrassil should stand perpendicular to the globe limb');
+
+  // Sword of Sargeras preserves its diagonal impact angle and aligns NNW-SSE with Silithus crater
+  assert.equal(SWORD_PLACEMENT.preserveTilt, true);
+  assert.ok(SWORD_PLACEMENT.yaw > 1.0 && SWORD_PLACEMENT.yaw < 1.35, 'Silithus sword yaw should align with NNW-SSE wound');
+
+  // Outland Dark Portal slab pose uses negative pitch to tilt upright toward horizon
+  const darkPortal = WORLD_LANDMARKS.find(l => l.id === 'dark-portal');
+  assert.ok(darkPortal.inspectCamera.slabPose.pitch < -0.5, 'Outland slab focus pitch must be negative for upright horizon view');
+
+  // active3DLandmarksForState applies focusScale boost to the focused monument only
+  const retail = editions.retail;
+  const midnight = expansionById.get('midnight');
+  const active = active3DLandmarksForState(
+    { catalog: retail, edition: 'retail', expansion: midnight, region: null, zone: null, city: null },
+    { focusedId: 'nordrassil', focusProgress: 1 },
+  );
+  const focusedTree = active.find(d => d.id === 'nordrassil');
+  const unfocusedSword = active.find(d => d.id === 'sword-of-sargeras');
+  assert.ok(focusedTree?.placement?.focusScale > 1.05, 'Focused monument should receive focusScale boost');
+  assert.equal(unfocusedSword?.placement?.focusScale ?? 1, 1, 'Unfocused monuments should stay at focusScale = 1');
 });

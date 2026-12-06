@@ -318,6 +318,11 @@ function scaleForZoom(baseHeight, zoomDamp, scale) {
   return baseHeight / Math.pow(s, zoomDamp ?? 0.32);
 }
 
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
  * Compute world-space 3D frame on the Azeroth unit sphere for a monument at chart point `site`.
  */
@@ -331,8 +336,11 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
   const east = unit(subtract(projectSphere(x + 0.05, y, view), radial));
   const north = unit(cross(radial, east));
 
-  const tiltNorth = placement.tiltNorth ?? 0.56;
-  const tiltEast = placement.tiltEast ?? 0;
+  // Stand upright monuments flush/perpendicular to the curved globe near the horizon or
+  // during tilted side-view inspection; apply viewing tilt smoothly only when looking straight down.
+  const topDownBlend = placement.preserveTilt ? 1 : smoothstep(0.48, 0.94, radial[2]);
+  const tiltNorth = (placement.tiltNorth ?? 0.56) * topDownBlend;
+  const tiltEast = (placement.tiltEast ?? 0) * topDownBlend;
   const up = unit([
     radial[0] + tiltNorth * north[0] + tiltEast * east[0],
     radial[1] + tiltNorth * north[1] + tiltEast * east[1],
@@ -358,12 +366,13 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
     baseForward[2] * cy - baseRight[2] * sy,
   ];
 
-  const height = scaleForZoom(placement.baseHeight ?? 0.056, placement.zoomDamp ?? 0.32, view.scale);
+  const focusScale = placement.focusScale ?? 1;
+  const height = scaleForZoom(placement.baseHeight ?? 0.056, placement.zoomDamp ?? 0.32, view.scale) * focusScale;
   const bob = placement.bobAmp
     ? Math.sin(timeMs * (placement.bobSpeed ?? 0.0014) + (placement.bobPhase ?? 0)) * placement.bobAmp
     : 0;
   const hover = placement.hover
-    ? scaleForZoom(placement.hover, placement.zoomDamp ?? 0.32, view.scale) + bob * (height / (placement.baseHeight || 0.056))
+    ? scaleForZoom(placement.hover, placement.zoomDamp ?? 0.32, view.scale) * focusScale + bob * (height / (placement.baseHeight || 0.056))
     : 0;
   const sink = (placement.sink ?? 0) * height;
 
@@ -375,7 +384,7 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
 
   // Surface contact/drop shadow sits flush just above the unit sphere.
   const shadowLift = 0.0022;
-  const shadowRadius = scaleForZoom(placement.shadowRadius ?? (placement.baseHeight ?? 0.056) * 0.58, placement.zoomDamp ?? 0.32, view.scale);
+  const shadowRadius = scaleForZoom(placement.shadowRadius ?? (placement.baseHeight ?? 0.056) * 0.58, placement.zoomDamp ?? 0.32, view.scale) * focusScale;
   const shadowOrigin = [
     radial[0] * (1 + shadowLift),
     radial[1] * (1 + shadowLift),
@@ -415,8 +424,9 @@ export function monumentFrameOnSlab(slabPoint, rotation, scale, placement = {}, 
   const north = rot([0, 1, 0]);
   const originBase = rot(slabPoint);
 
-  const tiltNorth = (placement.tiltNorth ?? 0.56) * 0.55;
-  const tiltEast = (placement.tiltEast ?? 0) * 0.55;
+  const topDownBlend = placement.preserveTilt ? 1 : smoothstep(0.54, 0.94, radial[2]);
+  const tiltNorth = (placement.tiltNorth ?? 0.56) * 0.55 * topDownBlend;
+  const tiltEast = (placement.tiltEast ?? 0) * 0.55 * topDownBlend;
   const up = unit([
     radial[0] + tiltNorth * north[0] + tiltEast * east[0],
     radial[1] + tiltNorth * north[1] + tiltEast * east[1],
@@ -439,8 +449,9 @@ export function monumentFrameOnSlab(slabPoint, rotation, scale, placement = {}, 
     baseForward[2] * cyaw - baseRight[2] * syaw,
   ];
 
+  const focusScale = placement.focusScale ?? 1;
   const baseH = placement.slabHeight ?? (placement.baseHeight ?? 0.056) * 1.45;
-  const height = scaleForZoom(baseH, placement.zoomDamp ?? 0.28, scale);
+  const height = scaleForZoom(baseH, placement.zoomDamp ?? 0.28, scale) * focusScale;
   const sink = (placement.sink ?? 0.03) * height;
   const origin = [
     originBase[0] - up[0] * sink,
@@ -564,6 +575,7 @@ const MONUMENT_FS = `
   uniform float uAlphaMode;
   uniform float uAlphaCutoff;
   uniform float uAdditive;
+  uniform float uAdditiveBase;
   uniform float uUnlit;
   uniform float uGrounded;
   uniform float uOpacity;
@@ -587,19 +599,6 @@ const MONUMENT_FS = `
 
     if (uAlphaMode > 0.5 && uAlphaMode < 1.5 && base.a < uAlphaCutoff) discard;
 
-    if (uAdditive > 0.5) {
-      vec3 emTex = texel.rgb;
-      if (uEmissiveTint.a > 0.01) {
-        float lum = dot(emTex, vec3(0.299, 0.587, 0.114));
-        emTex = mix(emTex, vec3(lum * 1.55) * uEmissiveTint.rgb, uEmissiveTint.a);
-      }
-      vec3 glow = emTex * base.a * uEmissiveFactor * (1.35 + uHover * 0.38) * uOpacity;
-      float peak = max(glow.r, max(glow.g, glow.b));
-      if (peak < 0.02) discard;
-      gl_FragColor = vec4(glow, clamp(peak, 0.0, 1.0));
-      return;
-    }
-
     vec3 n = normalize(vWorldNormal);
     if (!gl_FrontFacing) n = -n;
     vec3 sun = normalize(uSun);
@@ -607,9 +606,37 @@ const MONUMENT_FS = `
     float diffuse = max(0.0, ndl);
     float wrap = max(0.0, ndl * 0.5 + 0.5);
     float camFill = 0.5 + 0.5 * abs(n.z);
+    float rim = pow(1.0 - min(1.0, abs(n.z)), 2.4);
+
+    if (uAdditiveBase > 0.5) {
+      // Translucent deep-toned architectural core for additive-only arcane models (e.g. Dalaran)
+      // so spires read crisply with rich royal saturation over bright parchment & snow maps.
+      float lum = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+      float alpha = clamp(max(lum, base.a) * 0.86, 0.0, 0.92) * uOpacity;
+      if (alpha < 0.04) discard;
+      vec3 bodyCol = mix(uBaseColor.rgb * 0.34, base.rgb * 0.72, 0.55) * (0.68 + 0.34 * diffuse + 0.22 * rim);
+      bodyCol += vec3(0.55, 0.36, 0.85) * rim * (0.22 + 0.30 * uHover);
+      gl_FragColor = vec4(uPremultiplied > 0.5 ? bodyCol * alpha : bodyCol, alpha);
+      return;
+    }
+
+    if (uAdditive > 0.5) {
+      vec3 emTex = texel.rgb;
+      if (uEmissiveTint.a > 0.01) {
+        float lum = dot(emTex, vec3(0.299, 0.587, 0.114));
+        emTex = mix(emTex, vec3(lum * 1.55) * uEmissiveTint.rgb, uEmissiveTint.a);
+      }
+      vec3 rawGlow = emTex * base.a * uEmissiveFactor * (0.96 + uHover * 0.34) * uOpacity;
+      // Soft filmic shoulder keeps vortex veins & arcane spires vividly saturated instead of clipping white.
+      vec3 glow = rawGlow / (vec3(1.0) + rawGlow * 0.38);
+      float peak = max(glow.r, max(glow.g, glow.b));
+      if (peak < 0.02) discard;
+      gl_FragColor = vec4(glow, clamp(peak, 0.0, 1.0));
+      return;
+    }
+
     vec3 halfVec = normalize(sun + vec3(0.0, 0.0, 1.0));
     float spec = pow(max(0.0, dot(n, halfVec)), 18.0) * 0.24;
-    float rim = pow(1.0 - min(1.0, abs(n.z)), 2.4);
     float hasBaseGlow = step(0.01, uBaseGlow.r + uBaseGlow.g + uBaseGlow.b);
     float ao = (uGrounded > 0.5 && hasBaseGlow < 0.5) ? mix(0.80, 1.0, smoothstep(0.0, 0.12, vLocalY)) : 1.0;
     float woundBounce = (1.0 - smoothstep(0.0, 0.26, vLocalY)) * hasBaseGlow;
@@ -621,7 +648,10 @@ const MONUMENT_FS = `
         float lum = dot(unlitCol, vec3(0.299, 0.587, 0.114));
         unlitCol = mix(unlitCol, vec3(lum * 1.35) * uEmissiveTint.rgb, uEmissiveTint.a);
       }
-      lit = unlitCol * (1.12 + uHover * 0.18) + vec3(0.14, 0.12, 0.10) * rim * uHover;
+      // Gentle sculptural facet shading preserves crystal detail (e.g. Beledar, Frozen Throne ice) without clipping white.
+      float crystalShade = 0.76 + 0.24 * diffuse + 0.08 * wrap;
+      vec3 rimGlow = mix(vec3(0.22, 0.18, 0.10), vec3(0.55, 0.44, 0.24), uHover) * rim;
+      lit = unlitCol * crystalShade * (1.0 + uHover * 0.16) + rimGlow;
     } else {
       float shade = (0.56 + 0.44 * diffuse + 0.16 * wrap + 0.14 * camFill) * ao;
       vec3 rimCol = mix(vec3(0.36, 0.30, 0.24), vec3(1.0, 0.88, 0.58), uHover);
@@ -775,7 +805,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     'uOrigin', 'uRight', 'uUp', 'uForward', 'uScale',
     'uScreenOrigin', 'uScreenScale', 'uZScale',
     'uMap', 'uHasTexture', 'uBaseColor', 'uEmissiveFactor', 'uEmissiveTint', 'uBaseGlow',
-    'uAlphaMode', 'uAlphaCutoff', 'uAdditive', 'uUnlit', 'uGrounded',
+    'uAlphaMode', 'uAlphaCutoff', 'uAdditive', 'uAdditiveBase', 'uUnlit', 'uGrounded',
     'uOpacity', 'uHover', 'uSphereClip', 'uPremultiplied', 'uSun',
   ].map(name => [name, gl.getUniformLocation(meshProg, name)]));
 
@@ -813,7 +843,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     state.boundGpu = gpu;
   }
 
-  function drawPrimList(gpu, prims, opacity, emissiveTint, state) {
+  function drawPrimList(gpu, prims, opacity, emissiveTint, state, additiveBase = false) {
     for (let i = 0; i < prims.length; i++) {
       const prim = prims[i];
       const mat = prim.material;
@@ -838,7 +868,8 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform4fv(mUni.uEmissiveTint, emissiveTint || [1, 1, 1, 0]);
       gl.uniform1f(mUni.uAlphaMode, mat.alphaMode === 'MASK' ? 1 : mat.alphaMode === 'BLEND' ? 2 : 0);
       gl.uniform1f(mUni.uAlphaCutoff, mat.alphaCutoff);
-      gl.uniform1f(mUni.uAdditive, mat.additive ? 1 : 0);
+      gl.uniform1f(mUni.uAdditive, mat.additive && !additiveBase ? 1 : 0);
+      gl.uniform1f(mUni.uAdditiveBase, additiveBase ? 1 : 0);
       gl.uniform1f(mUni.uUnlit, mat.unlit ? 1 : 0);
       gl.uniform1f(mUni.uOpacity, opacity);
 
@@ -966,7 +997,9 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       drawPrimList(gpu, gpu.opaquePrims, opacity, item.emissiveTint, bindState);
     }
 
-    // Pass 2b: Translucent alpha-blend geometry (reads depth, does not write depth).
+    // Pass 2b: Translucent alpha-blend geometry (reads depth, does not write depth),
+    // plus a rich translucent core pass for additive-only arcane models (e.g. Dalaran)
+    // so they never wash out to white over bright parchment/snow maps.
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(
@@ -977,7 +1010,8 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     );
     for (let i = 0; i < ready.length; i++) {
       const { item, gpu, opacity } = ready[i];
-      if (!gpu.blendPrims.length) continue;
+      const additiveOnly = !gpu.opaquePrims.length && !gpu.blendPrims.length && gpu.additivePrims.length > 0;
+      if (!gpu.blendPrims.length && !additiveOnly) continue;
       const f = item.frame;
       gl.uniform3fv(mUni.uOrigin, f.origin);
       gl.uniform3fv(mUni.uRight, f.right);
@@ -987,7 +1021,12 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform1f(mUni.uGrounded, f.grounded ? 1 : 0);
       gl.uniform3fv(mUni.uBaseGlow, item.placement?.baseGlow || [0, 0, 0]);
       gl.uniform1f(mUni.uHover, hoveredId && item.id === hoveredId ? 1 : 0);
-      drawPrimList(gpu, gpu.blendPrims, opacity, item.emissiveTint, bindState);
+      if (gpu.blendPrims.length) {
+        drawPrimList(gpu, gpu.blendPrims, opacity, item.emissiveTint, bindState, false);
+      }
+      if (additiveOnly) {
+        drawPrimList(gpu, gpu.additivePrims, opacity, item.emissiveTint, bindState, true);
+      }
     }
 
     // Pass 2c: Additive WoW M2 VFX glow geometry (Dalaran arcane spire, Dark Portal vortex, Acherus runes).
@@ -995,6 +1034,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     for (let i = 0; i < ready.length; i++) {
       const { item, gpu, opacity } = ready[i];
       if (!gpu.additivePrims.length) continue;
+      const additiveOnly = !gpu.opaquePrims.length && !gpu.blendPrims.length;
       const f = item.frame;
       gl.uniform3fv(mUni.uOrigin, f.origin);
       gl.uniform3fv(mUni.uRight, f.right);
@@ -1003,7 +1043,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform1f(mUni.uScale, f.height);
       gl.uniform1f(mUni.uGrounded, 0);
       gl.uniform1f(mUni.uHover, hoveredId && item.id === hoveredId ? 1 : 0);
-      drawPrimList(gpu, gpu.additivePrims, opacity, item.emissiveTint, bindState);
+      drawPrimList(gpu, gpu.additivePrims, additiveOnly ? opacity * 0.56 : opacity, item.emissiveTint, bindState, false);
     }
 
     // Restore clean WebGL state for caller.

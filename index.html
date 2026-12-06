@@ -637,16 +637,14 @@
   <dialog id="boss-3d-overlay" class="boss-3d-overlay" closedby="any" data-backdrop="transparent" aria-labelledby="boss-3d-overlay-title">
     <div class="boss-3d-overlay-shell">
       <div class="boss-splash-backdrop" aria-hidden="true">
-        <div class="boss-splash-bg-wash"></div>
-        <div class="boss-splash-bg-rays"></div>
-        <div class="boss-splash-bg-splatter"></div>
-        <div class="boss-splash-bg-motif"></div>
-        <div class="boss-splash-bg-halftone"></div>
+        <canvas class="boss-splash-bg-canvas"></canvas>
+        <div class="boss-splash-bar boss-splash-bar--top"></div>
       </div>
       <div class="boss-3d-overlay-stage" data-backdrop="transparent"></div>
       <div class="boss-splash-frame" aria-hidden="true">
-        <div class="boss-splash-bar boss-splash-bar--top"></div>
         <div class="boss-splash-bar boss-splash-bar--bottom"></div>
+        <div class="boss-splash-sparks"></div>
+        <div class="boss-splash-flash"></div>
       </div>
       <div class="boss-3d-loading" hidden>
         <span class="boss-3d-spinner" aria-hidden="true"></span>

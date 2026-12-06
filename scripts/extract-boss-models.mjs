@@ -248,6 +248,19 @@ export const SIGNATURE_BOSS_WEAPONS = {
   2464: [{ attachmentId: 1, modelFid: 3950333, textureFid: 0, label: 'GavelOfTheFirstArbiter', scale: 5.5 }], // The Jailer
 };
 
+// Height calibration version marker stamped on calibrated manifest entries (`hv: 2`).
+// Combines WoW DB2 CreatureDisplayInfo.CreatureModelScale * CreatureModelData.ModelScale
+// with canonical world-scale overrides for miniature/pet/skybox prop M2s.
+export const HEIGHT_CALIBRATION_VERSION = 2;
+
+// Bosses whose JournalEncounterCreature CreatureDisplayInfo scale is miniature/unscaled
+// relative to their actual in-game encounter scale (server-side CreatureTemplate scale).
+export const BOSS_HEIGHT_OVERRIDES = {
+  110: 10.5,  // Corborus (Stonecore giant crystal worm; CDI scale=0.30 shrinks coiled mesh to 0.57m)
+  2347: 12.0, // Blackwater Behemoth (Eternal Palace deep-sea leviathan; CDI scale=1 on compact base M2)
+  2463: 16.0, // Halondrus the Reclaimer (Sepulcher colossal mechanical crab; CDI scale=1 on 2.1m base M2)
+};
+
 // Phase 3 Iconic Showcase Catalog (Character Saga Heroes, Era Variants, Starships / Sky Vessels & Monuments)
 export const SHOWCASE_SPECS = [
   // Existing Canonical Character Saga Heroes (preserved for backward compatibility)
@@ -266,8 +279,8 @@ export const SHOWCASE_SPECS = [
   { slug: 'thrall', aliases: [], name: 'Thrall, Son of Durotan', category: 'hero', m2FileDataId: 3952870, textureVariations: [3952946, 3952943, 0, 0], attachments: [{ attachmentId: 1, modelFid: 2887299, textureFid: 2887301, label: 'FrostwolfAxe' }], lighting: 'gold' },
   { slug: 'khadgar', aliases: [], name: 'Archmage Khadgar', category: 'hero', m2FileDataId: 1024776, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 147581, textureFid: 147580, label: 'Atiesh' }], lighting: 'frost' },
   { slug: 'medivh', aliases: [], name: 'Medivh, The Last Guardian', category: 'hero', m2FileDataId: 1498858, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 147581, textureFid: 147580, label: 'Atiesh' }], lighting: 'void' },
-  { slug: 'alexstrasza', aliases: ['alexstrasza-the-life-binder'], name: 'Alexstrasza the Life-Binder', category: 'hero', m2FileDataId: 4218362, textureVariations: [4218775, 4218770, 4218774, 0], lighting: 'ember' },
-  { slug: 'alexstrasza-dragon', aliases: [], name: 'Alexstrasza (Aspect Form)', category: 'hero', m2FileDataId: 4495214, textureVariations: [], lighting: 'ember' },
+  { slug: 'alexstrasza', aliases: ['alexstrasza-the-life-binder'], name: 'Alexstrasza the Life-Binder', category: 'hero', m2FileDataId: 4218362, cdiId: 28227, textureVariations: [4218775, 4218770, 4218774, 0], lighting: 'ember' },
+  { slug: 'alexstrasza-dragon', aliases: [], name: 'Alexstrasza (Aspect Form)', category: 'hero', m2FileDataId: 4495214, cdiId: 92146, textureVariations: [], lighting: 'ember' },
   { slug: 'xalatath', aliases: [], name: "Xal'atath, Harbinger of the Void", category: 'hero', m2FileDataId: 5159886, textureVariations: [], lighting: 'void' },
   { slug: 'varian', aliases: ['varian-wrynn'], name: 'King Varian Wrynn', category: 'hero', m2FileDataId: 1466423, textureVariations: [], attachments: [{ attachmentId: 1, modelFid: 1994489, textureFid: 1992574, label: 'Shalamayne' }], lighting: 'gold' },
   { slug: 'tyrande', aliases: ['tyrande-whisperwind'], name: 'Tyrande Whisperwind', category: 'hero', m2FileDataId: 4198151, textureVariations: [4198229, 4198231, 0, 0], attachments: [{ attachmentId: 1, modelFid: 2267316, textureFid: 0, label: 'MoonGlaiveRight' }, { attachmentId: 2, modelFid: 2267316, textureFid: 0, label: 'MoonGlaiveLeft' }], lighting: 'frost' },
@@ -481,6 +494,7 @@ export const SHOWCASE_SPECS = [
     name: 'Illidan Stormrage (Black Temple)',
     category: 'hero',
     m2FileDataId: 124612, // creature/illidan/illidan.m2 (original TBC Black Temple model)
+    heightScale: 1.5, // Matches Black Temple encounter CDI scale (bossId 1590)
     textureVariations: [124611, 124616, 0, 0],
     attachments: [
       { attachmentId: 1, modelFid: 145562, textureFid: 145561, label: 'WarglaiveRight' },
@@ -668,12 +682,12 @@ export const SHOWCASE_SPECS = [
   // Iconic Cosmic Starships & Monuments (-> showcase/<slug>.glb)
   { slug: 'the-vindicaar', aliases: ['vindicaar'], name: 'The Vindicaar', category: 'starship', m2FileDataId: 1694141, textureVariations: [], lighting: 'gold', backdrop: 'argus' },
   { slug: 'the-xenedar', aliases: ['xenedar'], name: 'The Xenedar', category: 'starship', m2FileDataId: 1695541, textureVariations: [], lighting: 'gold', backdrop: 'argus' },
-  { slug: 'the-exodar', aliases: ['exodar'], name: 'The Exodar', category: 'starship', m2FileDataId: 7288557, textureVariations: [], lighting: 'void', backdrop: 'twisting-nether' },
-  { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 125059, textureVariations: [125065, 125061, 0, 0], lighting: 'gold', backdrop: 'dark-portal' },
+  { slug: 'the-exodar', aliases: ['exodar'], name: 'The Exodar', category: 'starship', m2FileDataId: 7288557, heightOverride: 210, textureVariations: [], lighting: 'void', backdrop: 'twisting-nether' },
+  { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 125059, heightOverride: 280, textureVariations: [125065, 125061, 0, 0], lighting: 'gold', backdrop: 'dark-portal' },
   { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', m2FileDataId: 1694137, textureVariations: [], lighting: 'void', backdrop: 'tempest-keep' },
-  { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, textureVariations: [], skipSubmeshes: [0], lighting: 'fel', backdrop: 'twisting-nether' },
+  { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, heightOverride: 160, textureVariations: [], skipSubmeshes: [0], lighting: 'fel', backdrop: 'twisting-nether' },
   { slug: 'dalaran', aliases: ['dalaran-floating-city'], name: 'Dalaran (Violet Spire)', category: 'monument', m2FileDataId: 793026, textureVariations: [], lighting: 'void', backdrop: 'dalaran' },
-  { slug: 'dark-portal', aliases: ['the-dark-portal'], name: 'The Dark Portal', category: 'monument', m2FileDataId: 7476464, textureVariations: [], lighting: 'fel', backdrop: 'dark-portal' },
+  { slug: 'dark-portal', aliases: ['the-dark-portal'], name: 'The Dark Portal', category: 'monument', m2FileDataId: 7476464, heightOverride: 65, textureVariations: [], lighting: 'fel', backdrop: 'dark-portal' },
 
   // -------------------------------------------------------------------------
   // Expanded Phase 4 Catalog: Legendary Weapons (category: 'weapon')
@@ -698,8 +712,8 @@ export const SHOWCASE_SPECS = [
   // -------------------------------------------------------------------------
   { slug: 'nozdormu-visage', aliases: ['nozdormu'], name: 'Nozdormu (Visage)', category: 'hero', m2FileDataId: 4218967, cdiId: 38754, textureVariations: [4220340, 0, 0, 0], lighting: 'gold', backdrop: 'dragon-isles' },
   { slug: 'nozdormu-dragon', aliases: [], name: 'Nozdormu (Aspect of Time)', category: 'hero', m2FileDataId: 4498270, cdiId: 105959, textureVariations: [], lighting: 'gold', backdrop: 'dragon-isles' },
-  { slug: 'ysera-visage', aliases: ['ysera'], name: 'Ysera (Visage)', category: 'hero', m2FileDataId: 3483612, textureVariations: [3484402, 3484398, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
-  { slug: 'ysera-dragon', aliases: [], name: 'Ysera (Aspect of Dreams)', category: 'hero', m2FileDataId: 3483610, textureVariations: [3483620, 3483614, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
+  { slug: 'ysera-visage', aliases: ['ysera'], name: 'Ysera (Visage)', category: 'hero', m2FileDataId: 3483612, cdiId: 96928, textureVariations: [3484402, 3484398, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
+  { slug: 'ysera-dragon', aliases: [], name: 'Ysera (Aspect of Dreams)', category: 'hero', m2FileDataId: 3483610, cdiId: 95442, textureVariations: [3483620, 3483614, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
   { slug: 'kalecgos', aliases: ['kalecgos-aspect'], name: 'Kalecgos (Aspect of Magic)', category: 'hero', m2FileDataId: 4238520, cdiId: 43582, textureVariations: [4238558, 4238559, 0, 0], lighting: 'frost', backdrop: 'dragon-isles' },
   { slug: 'wrathion', aliases: ['black-prince'], name: 'Wrathion, The Black Prince', category: 'hero', m2FileDataId: 3055446, cdiId: 93216, textureVariations: [3055591, 3055593, 0, 0], lighting: 'ember', backdrop: 'dragon-isles' },
   { slug: 'bolvar-lich-king', aliases: ['bolvar', 'bolvar-fordragon'], name: 'Bolvar Fordragon (Jailer of the Damned)', category: 'hero', m2FileDataId: 3256097, cdiId: 95194, textureVariations: [], lighting: 'ember', backdrop: 'icecrown' },
@@ -718,7 +732,7 @@ export const SHOWCASE_SPECS = [
   { slug: 'darion-mograine', aliases: ['darion', 'mograine'], name: 'Highlord Darion Mograine', category: 'hero', useDb2Cdi: true, cdiId: 27153, attachments: [{ attachmentId: 1, modelFid: 148238, textureFid: 148237, label: 'CorruptedAshbringer' }], lighting: 'frost', backdrop: 'icecrown' },
   { slug: 'chromie', aliases: ['chronormu'], name: 'Chromie (Chronormu)', category: 'hero', m2FileDataId: 4218359, cdiId: 96559, textureVariations: [], lighting: 'gold', backdrop: 'dragon-isles' },
   { slug: 'faerin-lothar', aliases: ['faerin'], name: 'Faerin Lothar', category: 'hero', m2FileDataId: 5680838, cdiId: 115280, textureVariations: [5684582, 5684581, 5684581, 0], lighting: 'gold', backdrop: 'hallowfall' },
-  { slug: 'adal-naaru', aliases: ['adal', 'a-dal'], name: "A'dal, Prime Naaru", category: 'hero', m2FileDataId: 125059, textureVariations: [125066, 125062, 0, 0], lighting: 'gold', backdrop: 'tempest-keep' },
+  { slug: 'adal-naaru', aliases: ['adal', 'a-dal'], name: "A'dal, Prime Naaru", category: 'hero', m2FileDataId: 125059, cdiId: 18135, textureVariations: [125066, 125062, 0, 0], lighting: 'gold', backdrop: 'tempest-keep' },
   { slug: 'winter-queen', aliases: ['the-winter-queen'], name: 'The Winter Queen', category: 'hero', m2FileDataId: 3446018, cdiId: 95678, textureVariations: [3446310, 3446038, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
   { slug: 'the-primus', aliases: ['primus'], name: 'The Primus', category: 'hero', m2FileDataId: 3762412, cdiId: 99095, textureVariations: [3762414, 0, 0, 0], lighting: 'fel', backdrop: 'maw' },
   { slug: 'the-archon', aliases: ['archon', 'kyrestia'], name: 'Kyrestia the Firstborne (The Archon)', category: 'hero', m2FileDataId: 3431647, cdiId: 95666, textureVariations: [3432702, 3432698, 3432708, 0], lighting: 'gold', backdrop: 'sepulcher' },
@@ -761,8 +775,8 @@ export const SHOWCASE_SPECS = [
   // Expanded Phase 4 Catalog: Iconic World Landmarks & Sky Monuments
   // -------------------------------------------------------------------------
   { slug: 'sword-of-sargeras', aliases: ['sargeras-sword', 'gorribal'], name: 'The Sword of Sargeras', category: 'monument', wmoFileDataId: 1668175, lighting: 'ember', backdrop: 'silithus' },
-  { slug: 'naxxramas', aliases: ['naxxramas-necropolis'], name: 'Naxxramas (Floating Necropolis)', category: 'monument', m2FileDataId: 201077, textureVariations: [], lighting: 'fel', backdrop: 'naxxramas' },
-  { slug: 'acherus', aliases: ['ebon-hold', 'acherus-the-ebon-hold'], name: 'Acherus: The Ebon Hold', category: 'monument', m2FileDataId: 1240638, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'naxxramas', aliases: ['naxxramas-necropolis'], name: 'Naxxramas (Floating Necropolis)', category: 'monument', m2FileDataId: 201077, heightOverride: 150, textureVariations: [], lighting: 'fel', backdrop: 'naxxramas' },
+  { slug: 'acherus', aliases: ['ebon-hold', 'acherus-the-ebon-hold'], name: 'Acherus: The Ebon Hold', category: 'monument', m2FileDataId: 1240638, heightOverride: 110, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
   { slug: 'frozen-throne', aliases: ['the-frozen-throne'], name: 'The Frozen Throne', category: 'monument', m2FileDataId: 335587, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
   { slug: 'beledar', aliases: ['beledar-crystal'], name: 'Beledar (Hallowfall Star Crystal)', category: 'monument', m2FileDataId: 5151911, textureVariations: [], skipSubmeshes: [6], lighting: 'gold', backdrop: 'hallowfall' },
   { slug: 'nordrassil', aliases: ['world-tree', 'mount-hyjal-world-tree'], name: 'Nordrassil (The World Tree)', category: 'monument', m2FileDataId: 201992, textureVariations: [], lighting: 'fel', backdrop: 'emerald-dream' },
@@ -898,6 +912,11 @@ function buildDb2Indexes(db2) {
 
   const cdiMap = new Map(db2.CreatureDisplayInfo.map((r) => [Number(r.ID), r]));
   const cmdMap = new Map(db2.CreatureModelData.map((r) => [Number(r.ID), r]));
+  const cmdByFid = new Map();
+  for (const r of db2.CreatureModelData) {
+    const fid = Number(r.FileDataID);
+    if (fid && !cmdByFid.has(fid)) cmdByFid.set(fid, r);
+  }
   const cdieMap = new Map(db2.CreatureDisplayInfoExtra.map((r) => [Number(r.ID), r]));
   const idiMap = new Map(db2.ItemDisplayInfo.map((r) => [Number(r.ID), r]));
 
@@ -1059,6 +1078,7 @@ function buildDb2Indexes(db2) {
     jecByEncounter,
     cdiMap,
     cmdMap,
+    cmdByFid,
     cdieMap,
     idiMap,
     geosetByCdi,
@@ -1654,6 +1674,45 @@ function applyCuratedFraming(bossId, entry, stats) {
   };
 }
 
+/**
+ * Resolve WoW's canonical creature scale factor (`CreatureDisplayInfo.CreatureModelScale *
+ * CreatureModelData.ModelScale`) so exported heights match true in-game encounter scale
+ * instead of unscaled raw M2 vertex coordinates.
+ */
+function resolveDb2ModelScale(cdiId, m2FileDataId, idx) {
+  if (!idx) return 1;
+  const cdi = cdiId ? idx.cdiMap.get(Number(cdiId)) : null;
+  const cmd = cdi
+    ? idx.cmdMap.get(Number(cdi.ModelID))
+    : (m2FileDataId ? idx.cmdByFid?.get(Number(m2FileDataId)) : null);
+  const cdiScale = Number(cdi?.CreatureModelScale);
+  const cmdScale = Number(cmd?.ModelScale);
+  const s1 = Number.isFinite(cdiScale) && cdiScale > 0 ? cdiScale : 1;
+  const s2 = Number.isFinite(cmdScale) && cmdScale > 0 ? cmdScale : 1;
+  return s1 * s2;
+}
+
+/**
+ * Calibrate height & radius proportionally using either a canonical world-height override
+ * (for miniature/battle-pet/skybox M2s) or WoW's DB2 model scale factor.
+ */
+function calibrateDimensions(rawHeight, rawRadius, { scale = 1, heightOverride = null } = {}) {
+  const baseH = Number(rawHeight) > 0 ? Number(rawHeight) : 0.1;
+  const baseR = Number(rawRadius) > 0 ? Number(rawRadius) : baseH * 0.6;
+  if (Number.isFinite(heightOverride) && heightOverride > 0) {
+    const ratio = baseR / baseH;
+    return {
+      height: Number(heightOverride.toFixed(3)),
+      radius: Number((heightOverride * ratio).toFixed(3)),
+    };
+  }
+  const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  return {
+    height: Number((baseH * s).toFixed(3)),
+    radius: Number((baseR * s).toFixed(3)),
+  };
+}
+
 async function extractSingleCreature({
   bossId,
   labelName,
@@ -1721,8 +1780,17 @@ async function extractSingleCreature({
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, glbBuffer);
 
+  const db2Scale = resolveDb2ModelScale(cdiId, m2FileDataId, idx);
+  const heightOverride = !isSubModel ? (BOSS_HEIGHT_OVERRIDES[Number(bossId)] ?? null) : null;
+  const calibrated = calibrateDimensions(stats.height, stats.radius, { scale: db2Scale, heightOverride });
+  const calibratedStats = {
+    ...stats,
+    height: calibrated.height,
+    radius: calibrated.radius,
+  };
+
   return {
-    stats,
+    stats: calibratedStats,
     humanoid: Boolean(baseHumanoidInfo),
     bakedSkin: Boolean(baseHumanoidInfo?.bakedSkinFid),
     attachedMeshes: stats.attachedMeshes || 0,
@@ -1921,6 +1989,7 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
           height: src.height,
           radius: src.radius,
           yOffset: src.yOffset || 0,
+          hv: HEIGHT_CALIBRATION_VERSION,
           lighting: spec.lighting || bossEntry.lighting || 'gold',
         };
         if (spec.backdrop) showcaseEntries[spec.slug].backdrop = spec.backdrop;
@@ -2036,6 +2105,15 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
         fs.mkdirSync(path.dirname(outPath), { recursive: true });
         fs.writeFileSync(outPath, glbBuffer);
 
+        const db2Scale = spec.wmoFileDataId
+          ? 1
+          : resolveDb2ModelScale(spec.cdiId, resolvedM2Fid, db2Idx);
+        const totalScale = (Number.isFinite(spec.heightScale) && spec.heightScale > 0 ? spec.heightScale : 1) * db2Scale;
+        const calibrated = calibrateDimensions(stats.height, stats.radius, {
+          scale: totalScale,
+          heightOverride: spec.heightOverride ?? null,
+        });
+
         const entry = {
           file: relFile,
           name: spec.name,
@@ -2045,9 +2123,10 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
           animations: stats.animations,
           splashClip: stats.splashClip,
           splashTime: stats.splashTime,
-          height: stats.height,
-          radius: stats.radius,
+          height: calibrated.height,
+          radius: calibrated.radius,
           yOffset: stats.yOffset,
+          hv: HEIGHT_CALIBRATION_VERSION,
           lighting: spec.lighting || 'gold',
         };
         if (spec.backdrop) entry.backdrop = spec.backdrop;
@@ -2233,8 +2312,163 @@ function buildBossCatalogMeta() {
   return { bossCatalogMeta, raidBossIds, dungeonBossIds };
 }
 
+/**
+ * Fast, idempotent offline height calibration pass (`--mode calibrate-heights`):
+ * Re-calibrates `src/boss-3d-manifest.js` and `src/showcase-3d-manifest.js` using
+ * cached WoW DB2 scales (`CreatureDisplayInfo.CreatureModelScale * CreatureModelData.ModelScale`)
+ * and canonical world-scale overrides for miniature/battle-pet/skybox M2s without re-extracting GLBs.
+ */
+async function runHeightCalibration(opts) {
+  const { boss3DManifest, BOSS_3D_BASE_URL } = await import('../src/boss-3d-manifest.js');
+  const { showcase3DManifest, showcase3DAliases, SHOWCASE_3D_BASE_URL } = await import('../src/showcase-3d-manifest.js');
+
+  console.log(`[calibrate] Loading DB2 tables from ${DB2_DIR}...`);
+  const db2 = await loadDB2Tables();
+  const idx = buildDb2Indexes(db2);
+
+  const bossEntries = JSON.parse(JSON.stringify(boss3DManifest));
+  const showcaseEntries = JSON.parse(JSON.stringify(showcase3DManifest));
+  const aliasMap = { ...showcase3DAliases };
+
+  let bossUpdated = 0;
+  let subUpdated = 0;
+  for (const [bossIdStr, entry] of Object.entries(bossEntries)) {
+    const bossId = Number(bossIdStr);
+    const rows = (idx.jecByEncounter.get(bossId) || [])
+      .slice()
+      .sort((a, b) => Number(a.OrderIndex) - Number(b.OrderIndex));
+    const c0 = rows[0];
+    const cdiId = c0 ? Number(c0.CreatureDisplayInfoID) : 0;
+    const heightOverride = BOSS_HEIGHT_OVERRIDES[bossId] ?? null;
+
+    if ((entry.hv || 0) < HEIGHT_CALIBRATION_VERSION || heightOverride != null) {
+      const db2Scale = (entry.hv || 0) < HEIGHT_CALIBRATION_VERSION
+        ? resolveDb2ModelScale(cdiId, 0, idx)
+        : 1;
+      const cal = calibrateDimensions(entry.height, entry.radius, {
+        scale: db2Scale,
+        heightOverride,
+      });
+      if (cal.height !== entry.height || cal.radius !== entry.radius) bossUpdated++;
+      entry.height = cal.height;
+      entry.radius = cal.radius;
+    }
+
+    if (Array.isArray(entry.models) && (entry.hv || 0) < HEIGHT_CALIBRATION_VERSION) {
+      for (const sub of entry.models) {
+        const subScale = resolveDb2ModelScale(Number(sub.displayId) || 0, 0, idx);
+        const subCal = calibrateDimensions(sub.height, sub.radius, { scale: subScale });
+        if (subCal.height !== sub.height || subCal.radius !== sub.radius) subUpdated++;
+        sub.height = subCal.height;
+        sub.radius = subCal.radius;
+      }
+    }
+    entry.hv = HEIGHT_CALIBRATION_VERSION;
+  }
+
+  const specBySlug = new Map(SHOWCASE_SPECS.map((s) => [s.slug, s]));
+  let showcaseUpdated = 0;
+
+  // Pass 1: Direct specs & bossIdAlias entries
+  for (const [slug, entry] of Object.entries(showcaseEntries)) {
+    const spec = specBySlug.get(slug);
+    if (spec?.showcaseSlugAlias) continue;
+
+    const prevH = entry.height;
+    const prevR = entry.radius;
+
+    if (spec?.bossIdAlias || entry.bossId) {
+      const bossKey = String(spec?.bossIdAlias ?? entry.bossId);
+      const bossEntry = bossEntries[bossKey];
+      if (bossEntry) {
+        let src = bossEntry;
+        const subIdx = typeof spec?.bossSubIndex === 'number'
+          ? spec.bossSubIndex
+          : (typeof entry.bossSubIndex === 'number' ? entry.bossSubIndex : null);
+        if (subIdx !== null && Array.isArray(bossEntry.models)) {
+          src = bossEntry.models.find((m) => Number(m.index) === subIdx) || bossEntry;
+        }
+        entry.height = src.height;
+        entry.radius = src.radius;
+      }
+    } else {
+      const cdiId = spec?.cdiId || entry.cdiId || 0;
+      const m2Fid = entry.m2FileDataId || spec?.m2FileDataId || 0;
+      const heightOverride = spec?.heightOverride ?? null;
+      if ((entry.hv || 0) < HEIGHT_CALIBRATION_VERSION || heightOverride != null) {
+        const db2Scale = ((entry.hv || 0) < HEIGHT_CALIBRATION_VERSION && !entry.wmoFileDataId)
+          ? resolveDb2ModelScale(cdiId, m2Fid, idx)
+          : 1;
+        const extraScale = (entry.hv || 0) < HEIGHT_CALIBRATION_VERSION && Number.isFinite(spec?.heightScale) && spec.heightScale > 0
+          ? spec.heightScale
+          : 1;
+        const cal = calibrateDimensions(entry.height, entry.radius, {
+          scale: db2Scale * extraScale,
+          heightOverride,
+        });
+        entry.height = cal.height;
+        entry.radius = cal.radius;
+      }
+      if (spec?.cdiId && !entry.cdiId) entry.cdiId = spec.cdiId;
+    }
+
+    entry.hv = HEIGHT_CALIBRATION_VERSION;
+    if (entry.height !== prevH || entry.radius !== prevR) showcaseUpdated++;
+  }
+
+  // Pass 2: showcaseSlugAlias entries copy calibrated dimensions from canonical target
+  for (const [slug, entry] of Object.entries(showcaseEntries)) {
+    const spec = specBySlug.get(slug);
+    if (!spec?.showcaseSlugAlias) continue;
+    const src = showcaseEntries[spec.showcaseSlugAlias];
+    if (!src) continue;
+    const prevH = entry.height;
+    const prevR = entry.radius;
+    entry.height = src.height;
+    entry.radius = src.radius;
+    entry.hv = HEIGHT_CALIBRATION_VERSION;
+    if (entry.height !== prevH || entry.radius !== prevR) showcaseUpdated++;
+  }
+
+  const baseUrl = opts.baseUrl || BOSS_3D_BASE_URL || SHOWCASE_3D_BASE_URL || 'https://models.wowcosmos.com';
+  const bossJsPath = path.join(REPO_ROOT, 'src', 'boss-3d-manifest.js');
+  const showcaseJsPath = path.join(REPO_ROOT, 'src', 'showcase-3d-manifest.js');
+  fs.writeFileSync(bossJsPath, generateBossManifestModule(baseUrl, bossEntries));
+  fs.writeFileSync(showcaseJsPath, generateShowcaseManifestModule(baseUrl, showcaseEntries, aliasMap));
+
+  fs.mkdirSync(opts.outDir, { recursive: true });
+  const manifestJsonPath = persistManifests(opts.outDir, baseUrl, bossEntries, false, {
+    entries: showcaseEntries,
+    aliases: aliasMap,
+  });
+  const showcaseJsonPath = path.join(opts.outDir, 'showcase-manifest.json');
+  fs.writeFileSync(showcaseJsonPath, JSON.stringify({
+    version: 3,
+    generatedAt: new Date().toISOString(),
+    baseUrl,
+    count: Object.keys(showcaseEntries).length,
+    entries: showcaseEntries,
+    aliases: aliasMap,
+  }, null, 2));
+
+  console.log(
+    `[calibrate] Done! Updated ${bossUpdated}/${Object.keys(bossEntries).length} bosses, ` +
+    `${subUpdated} sub-models, ${showcaseUpdated}/${Object.keys(showcaseEntries).length} showcase models (hv=${HEIGHT_CALIBRATION_VERSION}).`,
+  );
+
+  if (opts.upload) {
+    await uploadToR2(opts.bucket, 'showcase-manifest.json', showcaseJsonPath, 'application/json', 'public, max-age=300');
+    await uploadToR2(opts.bucket, 'manifest.json', manifestJsonPath, 'application/json', 'public, max-age=300');
+    console.log('[r2] Uploaded calibrated manifest.json + showcase-manifest.json');
+  }
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  if (opts.mode === 'calibrate-heights') {
+    await runHeightCalibration(opts);
+    return;
+  }
   fs.mkdirSync(path.join(opts.outDir, 'bosses'), { recursive: true });
   fs.mkdirSync(path.join(opts.outDir, 'showcase'), { recursive: true });
 
@@ -2376,6 +2610,7 @@ async function main() {
           height: res.stats.height,
           radius: res.stats.radius,
           yOffset: res.stats.yOffset,
+          hv: HEIGHT_CALIBRATION_VERSION,
           p: 3, // Phase 3 pipeline version marker
         };
         if (res.humanoid) {

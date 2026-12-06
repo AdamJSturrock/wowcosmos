@@ -26,7 +26,10 @@ import {
 import {
   applySplashPresentationToElement,
   createSplashIdleController,
-  renderSplashPosterDataURL,
+  formatHeightLabel,
+  preloadSplashBrandLogo,
+  renderSplashBackdropToCanvas,
+  renderSplashPosterDataURLAsync,
   resolveSplashPresentation,
 } from './splash-themes.js';
 
@@ -456,6 +459,7 @@ async function initModelsStudio(root) {
   const splashTaglineEl = root.querySelector('[data-splash-tagline]');
   const splashSubEl = root.querySelector('[data-splash-sub]');
   const splashLockupEl = root.querySelector('.models-splash-lockup');
+  const splashBgCanvasEl = root.querySelector('[data-splash-bg-canvas]');
   const splashPrevBtn = root.querySelector('[data-splash-prev]');
   const splashNextBtn = root.querySelector('[data-splash-next]');
   const splashReplayBtn = root.querySelector('[data-splash-replay]');
@@ -1486,7 +1490,7 @@ async function initModelsStudio(root) {
     const displayName = (subModels.length > 1 && activeSub?.name)
       ? activeSub.name
       : item.name;
-    const heightLabel = resolved?.height > 0 ? `${formatHeightMeters(resolved.height)} tall` : '';
+    const heightLabel = formatHeightLabel(resolved?.height, item.category);
     const pres = resolveSplashPresentation(item, resolved, {
       displayNameOverride: displayName,
       categoryLabelText: categoryLabel(item.category),
@@ -1494,9 +1498,13 @@ async function initModelsStudio(root) {
     });
     state.activeSplashPresentation = pres;
     applySplashPresentationToElement(stageEl, pres);
+    if (splashBgCanvasEl) {
+      renderSplashBackdropToCanvas(splashBgCanvasEl, pres);
+    }
 
     if (splashTagEl) {
       splashTagEl.textContent = pres.kicker;
+      splashTagEl.hidden = !pres.kicker;
     }
     if (splashNameEl) {
       splashNameEl.textContent = pres.title;
@@ -1506,11 +1514,27 @@ async function initModelsStudio(root) {
       splashTaglineEl.textContent = pres.tagline;
     }
     if (splashSubEl) {
-      splashSubEl.textContent = pres.stamp || item.expansionName || categoryLabel(item.category);
+      splashSubEl.textContent = pres.stamp || '';
+      splashSubEl.hidden = !pres.stamp;
     }
   }
 
+  let splashSlamTimer = 0;
+
   function triggerSplashLockupAnimation() {
+    preloadSplashBrandLogo();
+    if (splashBgCanvasEl && state.activeSplashPresentation) {
+      renderSplashBackdropToCanvas(splashBgCanvasEl, state.activeSplashPresentation);
+    }
+    if (stageEl) {
+      clearTimeout(splashSlamTimer);
+      delete stageEl.dataset.splashSlam;
+      void stageEl.offsetWidth;
+      stageEl.dataset.splashSlam = 'true';
+      splashSlamTimer = setTimeout(() => {
+        delete stageEl.dataset.splashSlam;
+      }, 320);
+    }
     if (!splashLockupEl) return;
     splashLockupEl.style.animation = 'none';
     // Force reflow so keyframe slam replays crisply
@@ -1518,7 +1542,7 @@ async function initModelsStudio(root) {
     splashLockupEl.style.animation = '';
   }
 
-  function downloadSplashPoster() {
+  async function downloadSplashPoster() {
     const canvas = state.stage?.getCanvas?.();
     const pres = state.activeSplashPresentation;
     if (!canvas || !pres) {
@@ -1526,9 +1550,9 @@ async function initModelsStudio(root) {
       state.stage?.snapshotPNG(`wowcosmos-${slug}.png`);
       return;
     }
-    // Render a fresh frame before compositing poster
+    // Render a fresh frame before compositing poster with bottom-left WoWCosmos logo
     state.stage?.captureDataURL?.('image/png');
-    const dataUrl = renderSplashPosterDataURL(canvas, pres, { width: 1920, height: 1080 });
+    const dataUrl = await renderSplashPosterDataURLAsync(canvas, pres, { width: 1920, height: 1080 });
     if (!dataUrl) return;
     const slug = state.activeItem?.param || 'wowcosmos-3d';
     const a = document.createElement('a');
@@ -1616,7 +1640,8 @@ async function initModelsStudio(root) {
 
       const metaParts = [];
       if (item.instanceName) metaParts.push(item.instanceName);
-      if (resolved.height > 0) metaParts.push(`${formatHeightMeters(resolved.height)} tall`);
+      const heightDesc = formatHeightLabel(resolved.height, item.category);
+      if (heightDesc) metaParts.push(heightDesc);
       if (loaded?.clips?.length) {
         metaParts.push(`${loaded.clips.length} ${d.labelAnimations || 'animations'}`);
       } else {

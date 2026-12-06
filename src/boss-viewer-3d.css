@@ -630,75 +630,15 @@
   opacity: 1;
 }
 
-.boss-splash-bg-wash {
+.boss-splash-bg-canvas {
   position: absolute;
-  inset: -4%;
-  background:
-    radial-gradient(
-      ellipse 62% 72% at var(--splash-subject-x) 52%,
-      color-mix(in oklab, var(--splash-splatter-1) 42%, transparent) 0%,
-      color-mix(in oklab, var(--splash-bg-2) 86%, transparent) 52%,
-      var(--splash-bg-3) 100%
-    ),
-    linear-gradient(125deg, var(--splash-bg-1) 0%, var(--splash-bg-2) 52%, var(--splash-bg-3) 100%);
-}
-
-.boss-splash-bg-rays {
-  position: absolute;
-  inset: -12%;
-  opacity: 0.34;
-  mix-blend-mode: screen;
-  background: repeating-conic-gradient(
-    from -12deg at var(--splash-subject-x) 50%,
-    color-mix(in oklab, var(--splash-primary-hi) 38%, transparent) 0deg 4deg,
-    transparent 4deg 14deg
-  );
-}
-
-.boss-splash-bg-splatter {
-  position: absolute;
-  inset: -6%;
-  opacity: 0.9;
-  background: radial-gradient(
-    circle at var(--splash-subject-x) 48%,
-    var(--splash-splatter-1) 0%,
-    var(--splash-splatter-2) 54%,
-    var(--splash-accent) 100%
-  );
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cg fill='%23000'%3E%3Cpath d='M620 40l48 115 95-72-36 124 148-48-84 106 168 20-128 76 154 78-166 28 112 118-160-38 42 138-128-92-54 104-46-114-122 86 30-134-158 34 94-108-174-36 138-68-140-88 164-16-86-126 144 48 20-132 106 96z'/%3E%3Ccircle cx='390' cy='165' r='22'/%3E%3Ccircle cx='980' cy='140' r='18'/%3E%3Ccircle cx='920' cy='580' r='26'/%3E%3Ccircle cx='310' cy='540' r='16'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cg fill='%23000'%3E%3Cpath d='M620 40l48 115 95-72-36 124 148-48-84 106 168 20-128 76 154 78-166 28 112 118-160-38 42 138-128-92-54 104-46-114-122 86 30-134-158 34 94-108-174-36 138-68-140-88 164-16-86-126 144 48 20-132 106 96z'/%3E%3Ccircle cx='390' cy='165' r='22'/%3E%3Ccircle cx='980' cy='140' r='18'/%3E%3Ccircle cx='920' cy='580' r='26'/%3E%3Ccircle cx='310' cy='540' r='16'/%3E%3C/g%3E%3C/svg%3E");
-  -webkit-mask-size: 92% 106%;
-  mask-size: 92% 106%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: 100% 50%;
-  mask-position: 100% 50%;
-}
-
-.boss-3d-overlay[data-splash-subject-side="left"] .boss-splash-bg-splatter {
-  -webkit-mask-position: 0% 50%;
-  mask-position: 0% 50%;
-}
-
-.boss-splash-bg-motif {
-  position: absolute;
-  inset: 0;
-  opacity: 0.22;
-  mix-blend-mode: overlay;
-  background: repeating-linear-gradient(-42deg, var(--splash-secondary) 0 16px, transparent 0 42px);
-}
-
-.boss-splash-bg-halftone {
-  --dot-d: 14px;
-  --dot-r: 2.2px;
-  --dot-grad: radial-gradient(circle, rgba(6, 4, 10, 0.52) var(--dot-r), transparent calc(var(--dot-r) + 0.8px));
-  position: absolute;
-  inset: 0;
-  background:
-    var(--dot-grad) 0 0,
-    var(--dot-grad) calc(var(--dot-d) * 0.5) calc(var(--dot-d) * 0.5);
-  background-size: var(--dot-d) var(--dot-d);
-  opacity: 0.65;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  display: block;
+  object-fit: cover;
+  transform: translate3d(calc(var(--splash-px) * -12px), calc(var(--splash-py) * -8px), 0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .boss-splash-frame {
@@ -717,20 +657,22 @@
 .boss-splash-bar {
   position: absolute;
   inset-inline: 0;
-  block-size: clamp(26px, 5vh, 52px);
+  block-size: clamp(28px, 5.2vh, 56px);
   background: #060409;
   transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .boss-splash-bar--top {
   inset-block-start: 0;
-  clip-path: polygon(0 0, 100% 0, 100% 82%, 86% 64%, 72% 94%, 56% 70%, 38% 92%, 20% 66%, 8% 88%, 0 74%);
+  z-index: 2;
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 92% 62%, 82% 88%, 71% 66%, 58% 92%, 44% 68%, 31% 90%, 19% 64%, 8% 86%, 0 72%);
   transform: translate3d(0, -100%, 0);
 }
 
 .boss-splash-bar--bottom {
   inset-block-end: 0;
-  clip-path: polygon(0 28%, 14% 12%, 32% 38%, 52% 10%, 68% 36%, 84% 14%, 100% 30%, 100% 100%, 0 100%);
+  block-size: clamp(32px, 5.6vh, 62px);
+  clip-path: polygon(0 28%, 11% 10%, 24% 36%, 38% 12%, 52% 38%, 67% 10%, 81% 34%, 93% 14%, 100% 28%, 100% 100%, 0 100%);
   transform: translate3d(0, 100%, 0);
 }
 
@@ -739,34 +681,63 @@
   transform: translate3d(0, 0, 0);
 }
 
+.boss-splash-sparks {
+  position: absolute;
+  inset: 0;
+  opacity: 0.72;
+  background-image:
+    radial-gradient(circle at 16% 26%, var(--splash-primary-hi) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 80% 22%, var(--splash-splatter-1) 0 3px, transparent 4px),
+    radial-gradient(circle at 48% 76%, var(--splash-secondary) 0 2.2px, transparent 3.2px),
+    radial-gradient(circle at 72% 66%, var(--splash-primary-hi) 0 2px, transparent 3px);
+}
+
+.boss-splash-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--splash-subject-x) 48%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.22) 55%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes bossSplashFlashPop {
+  0% { opacity: 0.78; }
+  35% { opacity: 0.22; }
+  100% { opacity: 0; }
+}
+
+.boss-3d-overlay[data-splash-slam="true"] .boss-splash-flash {
+  animation: bossSplashFlashPop 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .boss-splash-banner {
   position: absolute;
-  top: 50%;
-  left: clamp(24px, 5vw, 72px);
+  top: 49%;
+  left: clamp(22px, 4.2vw, 68px);
   right: auto;
   z-index: 4;
-  width: min(46vw, 600px);
-  max-width: calc(100vw - 48px);
+  width: min(54vw, 760px);
+  max-width: calc(100vw - 44px);
   pointer-events: none;
   opacity: 0;
   text-align: left;
-  transform: translate3d(-56px, -50%, 0) rotate(var(--splash-tilt)) scale(0.92);
+  transform: translate3d(-64px, -50%, 0) rotate(var(--splash-tilt)) scale(0.9);
   transition:
-    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 400ms cubic-bezier(0.16, 1.16, 0.32, 1);
+    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 380ms cubic-bezier(0.16, 1.18, 0.32, 1);
 }
 
 .boss-3d-overlay[data-splash-side="right"] .boss-splash-banner {
   left: auto;
-  right: clamp(24px, 5vw, 72px);
+  right: clamp(22px, 4.2vw, 68px);
   text-align: right;
-  transform: translate3d(56px, -50%, 0) rotate(var(--splash-tilt)) scale(0.92);
+  transform: translate3d(64px, -50%, 0) rotate(var(--splash-tilt)) scale(0.9);
 }
 
 .boss-3d-overlay[data-splashing="true"] .boss-splash-banner {
   opacity: 1;
   transform:
-    translate3d(calc(var(--splash-px) * 10px), calc(-50% + var(--splash-py) * 7px), 0)
+    translate3d(calc(var(--splash-px) * 12px), calc(-50% + var(--splash-py) * 8px), 0)
     rotate(var(--splash-tilt))
     scale(1);
 }
@@ -776,7 +747,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.4rem;
+  gap: 0.34rem;
 }
 
 .boss-3d-overlay[data-splash-side="right"] .boss-splash-plate {
@@ -786,27 +757,19 @@
 .boss-splash-tag {
   display: inline-block;
   margin: 0;
-  padding: 0.2rem 0.68rem;
+  padding: 0.22rem 0.85rem;
   background: var(--splash-ink);
   border: 2px solid var(--splash-secondary);
   color: var(--splash-secondary);
-  font: 800 clamp(0.68rem, 0.6rem + 0.35vw, 0.9rem)/1.15 'Barlow Condensed', sans-serif;
-  letter-spacing: 0.16em;
+  clip-path: polygon(2% 0, 100% 6%, 98% 100%, 0 92%);
+  font: 900 clamp(0.72rem, 0.64rem + 0.4vw, 1.0rem)/1.12 'Barlow Condensed', sans-serif;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  box-shadow: 4px 4px 0 var(--splash-ink);
+  box-shadow: 5px 5px 0 var(--splash-ink);
 }
 
 .boss-splash-flourish {
-  width: clamp(88px, 13vw, 180px);
-  height: 6px;
-  background: linear-gradient(90deg, var(--splash-primary-hi), var(--splash-primary), transparent);
-  clip-path: polygon(0 0, 100% 30%, 92% 100%, 4% 100%);
-  filter: drop-shadow(3px 3px 0 var(--splash-ink));
-}
-
-.boss-3d-overlay[data-splash-side="right"] .boss-splash-flourish {
-  background: linear-gradient(270deg, var(--splash-primary-hi), var(--splash-primary), transparent);
-  clip-path: polygon(0 30%, 100% 0, 96% 100%, 8% 100%);
+  display: none;
 }
 
 .boss-splash-name {
@@ -814,59 +777,65 @@
   font-family: var(--splash-font);
   font-weight: var(--splash-font-weight);
   font-style: var(--splash-font-style);
-  font-size: clamp(2.2rem, 1.3rem + 4.2vw, 5.2rem);
-  line-height: 0.94;
+  font-size: clamp(2.6rem, 1.6rem + 4.8vw, 6.4rem);
+  line-height: 0.90;
   letter-spacing: var(--splash-letter-spacing);
   text-transform: uppercase;
   text-wrap: balance;
   color: var(--splash-primary);
-  background: linear-gradient(180deg, var(--splash-primary-hi) 0%, var(--splash-primary) 54%, var(--splash-secondary) 100%);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg stroke='%2305030a' stroke-width='2.2' fill='none' opacity='0.44'%3E%3Cpath d='M12 24l68-14M124 18l82 32M8 94l94 22M110 132l98-28M22 178l118-16M156 76l54 62'/%3E%3C/g%3E%3Cg fill='%23ffffff' opacity='0.18'%3E%3Cellipse cx='54' cy='46' rx='36' ry='9' transform='rotate(-12 54 46)'/%3E%3Cellipse cx='164' cy='112' rx='42' ry='10' transform='rotate(8 164 112)'/%3E%3Cellipse cx='88' cy='168' rx='48' ry='11' transform='rotate(-6 88 168)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--splash-primary-hi) 0%, var(--splash-primary) 44%, var(--splash-secondary) 88%, var(--splash-primary) 100%);
+  background-size: 220px 220px, 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2.8px var(--splash-ink);
+  paint-order: stroke fill;
+  filter:
+    drop-shadow(2px 2px 0 var(--splash-ink))
+    drop-shadow(4px 4px 0 var(--splash-ink))
+    drop-shadow(6px 6px 0 var(--splash-ink))
+    drop-shadow(9px 9px 0 var(--splash-ink))
+    drop-shadow(12px 12px 0 var(--splash-ink))
+    drop-shadow(0 14px 26px rgba(0, 0, 0, 0.88));
+}
+
+.boss-3d-overlay[data-splash-len="short"] .boss-splash-name {
+  font-size: clamp(3.3rem, 2.0rem + 6.0vw, 8.0rem);
+}
+
+.boss-3d-overlay[data-splash-len="long"] .boss-splash-name {
+  font-size: clamp(1.9rem, 1.2rem + 3.0vw, 4.1rem);
+  line-height: 0.94;
+}
+
+.boss-splash-tagline {
+  margin: 0.16rem 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--splash-tagline-ink);
+  font: italic 900 clamp(1.25rem, 0.88rem + 2.0vw, 2.85rem)/1.02 'Barlow Condensed', sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
   -webkit-text-stroke: 2px var(--splash-ink);
   paint-order: stroke fill;
   filter:
     drop-shadow(2px 2px 0 var(--splash-ink))
     drop-shadow(4px 4px 0 var(--splash-ink))
     drop-shadow(6px 6px 0 var(--splash-ink))
-    drop-shadow(0 10px 22px rgba(0, 0, 0, 0.85));
-}
-
-.boss-3d-overlay[data-splash-len="short"] .boss-splash-name {
-  font-size: clamp(2.6rem, 1.5rem + 4.8vw, 6rem);
-}
-
-.boss-3d-overlay[data-splash-len="long"] .boss-splash-name {
-  font-size: clamp(1.75rem, 1.1rem + 2.6vw, 3.6rem);
-}
-
-.boss-splash-tagline {
-  margin: 0.2rem 0 0;
-  padding: 0.22rem 0.72rem;
-  background: color-mix(in oklab, var(--splash-tagline-bg) 90%, transparent);
-  border-inline-start: 5px solid var(--splash-primary);
-  color: var(--splash-tagline-ink);
-  font: italic 900 clamp(1.05rem, 0.75rem + 1.45vw, 2.1rem)/1.06 'Barlow Condensed', sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-wrap: balance;
-  text-shadow: 2px 2px 0 var(--splash-ink), 4px 4px 0 var(--splash-ink);
-  box-shadow: 5px 5px 0 var(--splash-ink);
-}
-
-.boss-3d-overlay[data-splash-side="right"] .boss-splash-tagline {
-  border-inline-start: 0;
-  border-inline-end: 5px solid var(--splash-primary);
+    drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9));
 }
 
 .boss-splash-sub {
   margin: 0.2rem 0 0;
   color: #f4eefc;
-  font: 700 clamp(0.75rem, 0.68rem + 0.3vw, 0.92rem)/1.25 sans-serif;
-  letter-spacing: 0.06em;
+  font: 800 clamp(0.78rem, 0.7rem + 0.36vw, 1.0rem)/1.2 'Barlow Condensed', sans-serif;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  text-shadow: 1px 1px 0 var(--splash-ink), 2px 2px 0 var(--splash-ink);
+  text-shadow: 2px 2px 0 var(--splash-ink), 3px 3px 0 var(--splash-ink);
 }
 
 @media (max-width: 820px) {

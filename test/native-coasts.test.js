@@ -124,3 +124,17 @@ test('Classic, TBC, Wrath, and Cataclysm-TWW timelines resolve the right coast p
   );
   assert.ok(nativeCoastOptions('silithus-before-the-wound', 'retail')?.exactAtAllZooms);
 });
+
+test('Wintergrasp native cutout trims outer border mountains so neighboring Northrend landmarks stay unobstructed', () => {
+  const wg = nativeCoastOptions('wintergrasp', 'retail');
+  assert.ok(wg?.rings?.length === 1);
+  const pts = wg.rings[0].trim().split(/\s+/).map(pair => pair.split(',').map(Number));
+  const xs = pts.map(([x]) => x);
+  const ys = pts.map(([, y]) => y);
+  assert.ok(Math.min(...xs) >= 150, 'western edge should stay inside playable Wintergrasp basin');
+  assert.ok(Math.max(...xs) <= 840, 'eastern edge should not bleed over Dragonblight mountains');
+  assert.ok(Math.min(...ys) >= 80, 'northern edge should stay south of Icecrown Citadel ridge');
+  assert.ok(Math.max(...ys) <= 550, 'southern edge should stay north of Temple City of En\'kilah and Icemist Village');
+  const southeast = pts.filter(([x]) => x >= 650);
+  assert.ok(southeast.every(([, y]) => y <= 470), 'southeastern edge should not cover Dragonblight\'s Icemist Village');
+});

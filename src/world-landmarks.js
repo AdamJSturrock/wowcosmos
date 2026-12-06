@@ -81,19 +81,34 @@ export const WORLD_LANDMARKS = [
     lighting: 'void',
     floating: true,
     accent: '#b88aff',
+    inspectCamera: { scale: 7.4, tiltRad: 0.96, yawOffset: 0.04, focusBoost: 0.42 },
+    lore: {
+      category: 'Arcane Citadel',
+      erasLabel: 'Wrath of the Lich King – Dragonflight',
+      summary: 'The violet city of the Kirin Tor, torn from the earth of Hillsbrad and held aloft by arcane ley-lines across Azeroth’s deadliest wars.',
+      paragraphs: [
+        'After Archimonde razed the original magocracy during the Third War, the surviving archmages sealed Dalaran’s ruins inside an impenetrable violet dome. When Malygos’s Nexus War and the Lich King’s Scourge threatened the world, the Kirin Tor ripped the rebuilt city clean out of the Alterac foothills and teleported it into the freezing skies above Crystalsong Forest.',
+        'Generations later, Archmage Khadgar and the Council of Six relocated the flying metropolis once more—first over Karazhan, then above the Broken Isles to anchor the mortal counteroffensive against the Burning Legion—until Xal’atath’s Void assault finally shattered the city above the Isle of Dorn.',
+      ],
+      facts: [
+        ['Power', 'Kirin Tor · Arcane'],
+        ['Origin', 'Alterac Foothills'],
+        ['Fate', 'Shattered in The War Within'],
+      ],
+    },
     mesh3d: {
-      baseHeight: 0.062,
+      baseHeight: 0.056,
       zoomDamp: 0.30,
-      hover: 0.028,
-      bobAmp: 0.0028,
+      hover: 0.026,
+      bobAmp: 0.0026,
       bobSpeed: 0.0012,
       bobPhase: 3.1,
-      tiltNorth: 0.62,
+      tiltNorth: 0.60,
       tiltEast: 0.0,
       yaw: 0.25,
       spinSpeed: 0.00018,
-      aspectX: 0.62,
-      shadowRadius: 0.034,
+      aspectX: 0.58,
+      shadowRadius: 0.032,
       shadowOpacity: 0.38,
     },
     phases: [
@@ -106,6 +121,7 @@ export const WORLD_LANDMARKS = [
         regionAnchor: [0.48435, 0.42325],
         eraNote: 'Hovering above Crystalsong Forest',
         variant: 'northrend',
+        loreNote: 'Anchored high above Crystalsong Forest, Dalaran serves as the neutral staging citadel for both Alliance and Horde campaigns against Icecrown Citadel and the Blue Dragonflight.',
       },
       {
         eras: LEGION_TO_DF,
@@ -116,6 +132,7 @@ export const WORLD_LANDMARKS = [
         regionAnchor: [0.45855, 0.64655],
         eraNote: 'Floating above the Broken Isles',
         variant: 'broken-isles',
+        loreNote: 'Positioned over the southern Broken Isles near the Tomb of Sargeras, Dalaran coordinates the Class Order Halls and houses the Pillars of Creation within the Chamber of the Guardian.',
       },
     ],
   },
@@ -126,11 +143,26 @@ export const WORLD_LANDMARKS = [
     lighting: 'fel',
     floating: false,
     accent: '#42f27a',
+    inspectCamera: { scale: 7.2, tiltRad: 0.96, yawOffset: -0.06, focusBoost: 0.38, slabScale: 2.8, slabPose: { yaw: -0.26, pitch: -0.96 } },
+    lore: {
+      category: 'Interdimensional Rift',
+      erasLabel: 'Classic – Midnight',
+      summary: 'The titanic stone gateway that bridged Draenor and Azeroth, unleashing the First War and forever binding two worlds in blood and fel fire.',
+      paragraphs: [
+        'Constructed simultaneously on both sides of the Great Dark Beyond by the warlock Gul’dan and the Sargeras-possessed Guardian Medivh, the Dark Portal tore open the dimensional veil between Hellfire Peninsula and the Black Morass—turning the lush swamp into the scorched wasteland known as the Blasted Lands.',
+        'Destroyed after the Second War yet repeatedly reopened across eras, the monumental obsidian archway has pulsed emerald with Outland’s fel rift and burned fiery crimson when Garrosh Hellscream linked it to an alternate-timeline Draenor.',
+      ],
+      facts: [
+        ['Builders', 'Medivh & Gul’dan'],
+        ['Conduit', 'Azeroth ↔ Outland / Draenor'],
+        ['First Opened', 'Year 0 (The First War)'],
+      ],
+    },
     mesh3d: {
       baseHeight: 0.062,
       slabHeight: 0.11,
       zoomDamp: 0.30,
-      sink: 0.04,
+      sink: 0.08,
       tiltNorth: 0.72,
       tiltEast: 0.0,
       yaw: 0.18,
@@ -150,6 +182,7 @@ export const WORLD_LANDMARKS = [
         lighting: 'ember',
         accent: '#ff6432',
         emissiveTint: [1.0, 0.28, 0.08, 0.94],
+        loreNote: 'During Warlords of Draenor, the portal’s emerald vortex turned blazing crimson as the Iron Horde severed its tie to Outland and marched out of Tanaan Jungle thirty-five years in an alternate past.',
       },
       {
         eras: ALL_ERAS.filter(era => era !== 'warlords'),
@@ -159,15 +192,21 @@ export const WORLD_LANDMARKS = [
         zoneUv: [0.549, 0.50],
         eraNote: 'Blasted Lands · Eastern Kingdoms',
         variant: 'fel',
+        loreNote: 'Standing at the southern heart of the Blasted Lands, the glowing emerald frame anchors Azeroth’s crossing to the shattered remnants of Outland.',
       },
       {
         eras: TBC_ONWARD,
         world: 'outland',
         region: 'outland',
         zone: 'hellfire-peninsula',
-        zoneUv: [0.888, 0.495],
+        zoneUv: [0.884, 0.448],
         eraNote: 'Hellfire Peninsula · Stair of Destiny',
         variant: 'fel',
+        loreNote: 'Looming over the eastern rim of Hellfire Peninsula at the Stair of Destiny, the Outland gate faces the demon-haunted Path of Glory and guards the lifeline back to Azeroth.',
+        mesh3d: {
+          yaw: -0.36,
+          slabHeight: 0.135,
+        },
       },
     ],
   },
@@ -178,6 +217,21 @@ export const WORLD_LANDMARKS = [
     lighting: 'fel',
     floating: true,
     accent: '#6cf08c',
+    inspectCamera: { scale: 7.0, tiltRad: 0.96, yawOffset: 0.05, focusBoost: 0.36 },
+    lore: {
+      category: 'Scourge Necropolis',
+      erasLabel: 'Classic – Midnight',
+      summary: 'The Dread Citadel of Archlich Kel’Thuzad—a colossal floating ziggurat carved from ancient Nerubian stone and packed with the Scourge’s deadliest horrors.',
+      paragraphs: [
+        'Originally raised from the subterranean strongholds of Azjol-Nerub by the Lich King, Naxxramas drifted into the skies above the Eastern Plaguelands to serve as the Scourge’s mobile seat of plague, construct-forging, and necromancy in Lordaeron.',
+        'Divided into four dreaded wings—the Arachnid, Plague, Military, and Construct Quarters—the necropolis was thought vanquished above Stratholme, only for Kel’Thuzad’s phylactery to be betrayed back to the Lich King and the entire citadel summoned north to Dragonblight.',
+      ],
+      facts: [
+        ['Commander', 'Archlich Kel’Thuzad'],
+        ['Origin', 'Nerubian Ziggurat'],
+        ['Wings', '4 Quarters + Frostwyrm Lair'],
+      ],
+    },
     mesh3d: {
       baseHeight: 0.068,
       zoomDamp: 0.30,
@@ -201,6 +255,7 @@ export const WORLD_LANDMARKS = [
         zoneUv: [0.395, 0.258],
         eraNote: 'Floating over Eastern Plaguelands',
         variant: 'plaguelands',
+        loreNote: 'Casting its sickly green shadow across Plaguewood and burning Stratholme, Naxxramas commands the Scourge assault on the Argent Dawn at Light’s Hope Chapel.',
       },
       {
         eras: WRATH_ONWARD,
@@ -210,6 +265,7 @@ export const WORLD_LANDMARKS = [
         zoneUv: [0.87, 0.51],
         eraNote: 'Dread Citadel over Dragonblight',
         variant: 'dragonblight',
+        loreNote: 'Relocated to the frozen wastes of eastern Dragonblight above Wintergarde Keep, the Dread Citadel besieges the Alliance vanguard and threatens Wyrmrest Temple.',
       },
     ],
   },
@@ -220,6 +276,21 @@ export const WORLD_LANDMARKS = [
     lighting: 'frost',
     floating: true,
     accent: '#68d8ff',
+    inspectCamera: { scale: 7.4, tiltRad: 0.96, yawOffset: 0.04, focusBoost: 0.40 },
+    lore: {
+      category: 'Ebon Blade Citadel',
+      erasLabel: 'Wrath of the Lich King – Midnight',
+      summary: 'Once a Scourge training necropolis hovering over the Scarlet Enclave, now the flying fortress and order hall of the Knights of the Ebon Blade.',
+      paragraphs: [
+        'Constructed as the Lich King’s vanguard citadel to break the Scarlet Crusade in the Eastern Plaguelands, Acherus forged a new generation of death knights—until the Battle for Light’s Hope Chapel shattered Arthas’s mental dominion over Highlord Darion Mograine.',
+        'Reclaimed in blood from the Scourge loyalists aboard, the necropolis became the sovereign home of the free death knights. When the Burning Legion returned, the Ebon Blade piloted Acherus all the way south to hover over the Broken Shore.',
+      ],
+      facts: [
+        ['Order', 'Knights of the Ebon Blade'],
+        ['Leader', 'Highlord Darion Mograine'],
+        ['Role', 'Death Knight Class Hall'],
+      ],
+    },
     mesh3d: {
       baseHeight: 0.058,
       zoomDamp: 0.30,
@@ -243,6 +314,7 @@ export const WORLD_LANDMARKS = [
         zoneUv: [0.835, 0.495],
         eraNote: 'Hovering over Eastern Plaguelands',
         variant: 'plaguelands',
+        loreNote: 'Suspended high above the ruined Scarlet Enclave on the eastern cliffs of the Plaguelands, Acherus stands watch over Light’s Hope Chapel as a redeemed bastion of the Ebon Blade.',
       },
       {
         eras: LEGION_ONWARD,
@@ -252,6 +324,7 @@ export const WORLD_LANDMARKS = [
         zoneUv: [0.76, 0.56],
         eraNote: 'Hovering above the Broken Shore',
         variant: 'broken-shore',
+        loreNote: 'Anchored off the demon-scarred coast of the Broken Shore, Acherus launches the Ebon Blade’s campaigns—including the raising of the Four Horsemen and the march into the Shadowlands.',
       },
     ],
   },
@@ -262,16 +335,31 @@ export const WORLD_LANDMARKS = [
     lighting: 'frost',
     floating: false,
     accent: '#82e2ff',
+    inspectCamera: { scale: 6.8, tiltRad: 0.98, yawOffset: 0.06, focusBoost: 0.40 },
+    lore: {
+      category: 'Seat of the Lich King',
+      erasLabel: 'Wrath of the Lich King – Midnight',
+      summary: 'The jagged pinnacle of diamond-hard Twisting Nether ice crowning Icecrown Citadel, where Ner’zhul, Arthas Menethil, and Bolvar Fordragon bore the Helm of Domination.',
+      paragraphs: [
+        'Hurling Ner’zhul’s tortured spirit down from the Twisting Nether in a cask of enchanted ice, Kil’jaeden impaled the Frozen Throne into the summit of Icecrown Glacier. From this glacial peak, the Lich King’s telepathic will forged the Scourge and drew Prince Arthas across the sea to shatter the ice with Frostmourne and ascend as its sovereign.',
+        'High atop the saronite spires of Icecrown Citadel, Tirion Fordring shattered Frostmourne and Bolvar Fordragon took the burning crown to keep the mindless undead in check—until Sylvanas Windrunner tore the Helm of Domination apart, ripping open the veil to the Shadowlands directly above the throne.',
+      ],
+      facts: [
+        ['Location', 'Summit of Icecrown Citadel'],
+        ['Bearers', 'Ner’zhul · Arthas · Bolvar'],
+        ['Relic', 'Helm of Domination (Shattered)'],
+      ],
+    },
     mesh3d: {
-      baseHeight: 0.062,
+      baseHeight: 0.078,
       zoomDamp: 0.30,
-      sink: 0.03,
-      tiltNorth: 0.70,
+      sink: 0.06,
+      tiltNorth: 0.60,
       tiltEast: 0.0,
-      yaw: 0.34,
-      aspectX: 0.58,
-      shadowRadius: 0.030,
-      shadowOpacity: 0.38,
+      yaw: -1.28,
+      aspectX: 0.62,
+      shadowRadius: 0.036,
+      shadowOpacity: 0.40,
     },
     phases: [
       {
@@ -279,7 +367,7 @@ export const WORLD_LANDMARKS = [
         world: 'azeroth',
         region: 'northrend',
         zone: 'icecrown',
-        zoneUv: [0.538, 0.871],
+        zoneUv: [0.538, 0.858],
         eraNote: 'Icecrown Citadel · Northrend',
         variant: 'icecrown',
       },
@@ -292,19 +380,34 @@ export const WORLD_LANDMARKS = [
     lighting: 'gold',
     floating: true,
     accent: '#ffd86b',
+    inspectCamera: { scale: 7.4, tiltRad: 0.88, yawOffset: 0.04, focusBoost: 0.44 },
+    lore: {
+      category: 'Radiant Crystal Star',
+      erasLabel: 'The War Within – Midnight',
+      summary: 'The titanic crystalline star embedded in the cavern ceiling of Hallowfall, sustaining an entire subterranean sea with Light—yet periodically shifting into Shadow.',
+      paragraphs: [
+        'Known to the Arathi expedition as the Emperor’s Vision, Beledar hangs like a captive sun above the underground valleys of Hallowfall. Drawn across the storming seas by visions of its golden radiance, the Arathi built Mereldar beneath its warmth, farming crops and sailing airships under its perpetual glow.',
+        'Ever since the day Sargeras’s sword pierced Azeroth’s crust, however, Beledar has suffered violent shifts into Void—plunging Hallowfall into shadowed twilight and awakening ancient horrors. Scholars whisper the colossal crystal is a calcified fragment of Azeroth’s own world-soul essence.',
+      ],
+      facts: [
+        ['Location', 'Ceiling of Hallowfall · Khaz Algar'],
+        ['Nature', 'Calcified World-Soul Crystal'],
+        ['Cycle', 'Radiant Light ↔ Shadow Shift'],
+      ],
+    },
     mesh3d: {
-      baseHeight: 0.064,
+      baseHeight: 0.058,
       zoomDamp: 0.30,
-      hover: 0.028,
-      bobAmp: 0.0030,
+      hover: 0.026,
+      bobAmp: 0.0028,
       bobSpeed: 0.0013,
       bobPhase: 4.5,
-      tiltNorth: 0.62,
+      tiltNorth: 0.56,
       tiltEast: 0.0,
       yaw: 0.0,
       spinSpeed: 0.00028,
-      aspectX: 0.55,
-      shadowRadius: 0.030,
+      aspectX: 0.52,
+      shadowRadius: 0.028,
       shadowOpacity: 0.36,
     },
     phases: [
@@ -314,7 +417,7 @@ export const WORLD_LANDMARKS = [
         region: 'khaz-algar',
         zone: 'hallowfall',
         zoneUv: [0.53, 0.36],
-        surfaceWorldAnchor: [0.214, 1.076],
+        surfaceWorldAnchor: [0.219, 1.087],
         eraNote: 'Hallowfall · Shifting Crystal Star',
         variant: 'hallowfall',
       },
@@ -328,6 +431,21 @@ export const WORLD_LANDMARKS = [
     floating: false,
     integrated3D: true,
     accent: '#ff7034',
+    inspectCamera: { scale: 3.4, tiltRad: 0.90, yawOffset: -0.06, focusBoost: 0.08 },
+    lore: {
+      category: 'Titan Greatsword',
+      erasLabel: 'Legion (7.3.5) – Midnight',
+      summary: 'Gorribal—the planet-cleaving blade driven straight through the heart of Silithus in Sargeras’s final vindictive strike before his imprisonment at the Seat of the Pantheon.',
+      paragraphs: [
+        'As the Titanic Pantheon wrenched the Dark Titan away from Azeroth at the end of the Antorus campaign, Sargeras plunged his colossal blade deep into the southern sands of Kalimdor. The cataclysmic strike obliterated Cenarion Hold, cracked the crust open into the bleeding Wound, and caused Azeroth’s sleeping world-soul to hemorrhage molten Azerite across the globe.',
+        'Though Azeroth’s champions sacrificed the power of their Legion Artifact weapons to draw out the blade’s lethal corruption, the mountain-sized obsidian sword still towers above Silithus—a permanent monument to the Worldsoul Saga’s awakening.',
+      ],
+      facts: [
+        ['Wielder', 'Sargeras, the Dark Titan'],
+        ['Impact Site', 'The Wound · Silithus'],
+        ['Aftermath', 'Azerite Crisis & Radiant Song'],
+      ],
+    },
     mesh3d: {
       ...SWORD_PLACEMENT,
       aspectX: 0.77,
@@ -352,11 +470,26 @@ export const WORLD_LANDMARKS = [
     lighting: 'gold',
     floating: false,
     accent: '#98e878',
+    inspectCamera: { scale: 7.0, tiltRad: 0.96, yawOffset: 0.04, focusBoost: 0.38 },
+    lore: {
+      category: 'World Tree',
+      erasLabel: 'Classic – Midnight',
+      summary: 'The first and mightiest World Tree of Azeroth, grown over the second Well of Eternity atop Mount Hyjal and blessed by the Dragon Aspects.',
+      paragraphs: [
+        'After Illidan Stormrage poured stolen waters of the original Well of Eternity into a mountain lake atop Mount Hyjal, Alexstrasza planted an enchanted acorn from G’Hanir to seal its volatile arcane power. Ysera bound the towering tree to the Emerald Dream, while Nozdormu blessed the night elves with immortality so long as Nordrassil stood.',
+        'At the climax of the Third War, Malfurion Stormrage sacrificed that immortality to detonate countless ancestral wisps around Nordrassil’s trunk—incinerating Archimonde the Defiler and scorching the boughs. Healed by the Guardians of Hyjal during the Cataclysm, Nordrassil’s emerald canopy once again crowns northern Kalimdor.',
+      ],
+      facts: [
+        ['Blessings', 'Alexstrasza · Ysera · Nozdormu'],
+        ['Roots', 'Second Well of Eternity'],
+        ['Location', 'Summit of Mount Hyjal'],
+      ],
+    },
     mesh3d: {
       baseHeight: 0.074,
       zoomDamp: 0.30,
-      sink: 0.04,
-      tiltNorth: 0.68,
+      sink: 0.14,
+      tiltNorth: 0.42,
       tiltEast: 0.0,
       yaw: 0.18,
       aspectX: 0.82,
@@ -410,7 +543,11 @@ export function getActiveLandmarks(expansionOrId, { world = null, zone = null, e
         eraNote: phase.eraNote,
         variant: phase.variant || 'default',
         emissiveTint: phase.emissiveTint || null,
-        mesh3d: landmark.mesh3d || null,
+        mesh3d: phase.mesh3d ? { ...landmark.mesh3d, ...phase.mesh3d } : (landmark.mesh3d || null),
+        inspectCamera: landmark.inspectCamera || null,
+        lore: landmark.lore
+          ? { ...landmark.lore, phaseNote: phase.loreNote || '' }
+          : null,
         era,
       });
     }
@@ -422,7 +559,7 @@ export function getActiveLandmarks(expansionOrId, { world = null, zone = null, e
  * Resolve active 3D monument placements (with chart coordinates) to render directly in WebGL
  * above the 2D map artwork for the current world/expansion/zone.
  */
-export function active3DLandmarksForState(state, { world = 'azeroth', scale = 1 } = {}) {
+export function active3DLandmarksForState(state, { world = 'azeroth', scale = 1, focusedId = null, focusProgress = 0 } = {}) {
   if (!state?.catalog) return [];
   if (state.layoutEditing || state.city || activeInstanceChart(state)) return [];
   const active = getActiveLandmarks(state.expansion, {
@@ -439,6 +576,11 @@ export function active3DLandmarksForState(state, { world = 'azeroth', scale = 1 
       activeZone: state.zone,
     });
     if (!site) continue;
+    const basePlacement = entry.mesh3d || {};
+    const boost = focusedId === entry.id && focusProgress > 0
+      ? 1 + (entry.inspectCamera?.focusBoost ?? 0.36) * focusProgress
+      : 1;
+    const placement = boost !== 1 ? { ...basePlacement, focusScale: boost } : basePlacement;
     placements.push({
       id: entry.id,
       showcaseId: entry.showcaseId,
@@ -446,7 +588,7 @@ export function active3DLandmarksForState(state, { world = 'azeroth', scale = 1 
       floating: entry.floating,
       variant: entry.variant,
       emissiveTint: entry.emissiveTint,
-      placement: entry.mesh3d || {},
+      placement,
       site,
     });
   }

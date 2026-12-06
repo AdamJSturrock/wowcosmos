@@ -1166,11 +1166,11 @@ export function parsePhys(physBuf, m2) {
     if (colliders.length >= 24) break;
   }
 
-  // 3. Parse joints (JOIN=16B, SHJ2=124B / SHOJ=120B, WLJ3=116B / WLJ2=112B / WELJ=108B)
+  // 3. Parse joints (JOIN=16B, SHJ2=124B / SHOJ=116B, WLJ3=116B / WLJ2=112B / WELJ=108B, REV2=120B / REVJ=112B)
   const shjSpec = chunks.SHJ2
-    ? { chunk: chunks.SHJ2, stride: 124, coneOff: 104 }
+    ? { chunk: chunks.SHJ2, stride: 124, coneOff: 104, freqOff: 112 }
     : chunks.SHOJ
-      ? { chunk: chunks.SHOJ, stride: 120, coneOff: 104 }
+      ? { chunk: chunks.SHOJ, stride: 116, coneOff: 104, freqOff: 112 }
       : null;
   const wljSpec = chunks.WLJ3
     ? { chunk: chunks.WLJ3, stride: 116, freqOff: 96 }
@@ -1179,6 +1179,11 @@ export function parsePhys(physBuf, m2) {
       : chunks.WELJ
         ? { chunk: chunks.WELJ, stride: 108, freqOff: 96 }
         : null;
+  const revSpec = chunks.REV2
+    ? { chunk: chunks.REV2, stride: 120, loOff: 96, hiOff: 100, freqOff: 108 }
+    : chunks.REVJ
+      ? { chunk: chunks.REVJ, stride: 112, loOff: 96, hiOff: 100, freqOff: 108 }
+      : null;
 
   const jointByChildBody = new Map();
   if (chunks.JOIN && chunks.JOIN.size >= 16) {
@@ -1192,21 +1197,62 @@ export function parsePhys(physBuf, m2) {
       if (b1 >= bodies.length || b2 >= bodies.length) continue;
 
       let maxAngleDeg = 48;
-      let stiffness = 0.14;
+      let stiffness = 0;
+      let skipRotational = false;
       if (jType === 1 && shjSpec && (jIdx + 1) * shjSpec.stride <= shjSpec.chunk.size) {
-        const cone = physBuf.readFloatLE(shjSpec.chunk.start + jIdx * shjSpec.stride + shjSpec.coneOff);
-        if (Number.isFinite(cone) && cone > 1 && cone <= 175) {
-          maxAngleDeg = Math.max(12, Math.min(85, cone));
+        const so = shjSpec.chunk.start + jIdx * shjSpec.stride;
+        const cone = physBuf.readFloatLE(so + shjSpec.coneOff);
+        if (Number.isFinite(cone)) {
+          if (cone <= 0.1) {
+            maxAngleDeg = 0;
+            skipRotational = true;
+          } else {
+            // Preserve authentic Blizzard cone limits up to 175° (e.g. Lor'themar's 120° ponytail root)
+            maxAngleDeg = Math.max(5, Math.min(175, cone));
+          }
+        }
+        const freq = shjSpec.freqOff + 4 <= shjSpec.stride ? physBuf.readFloatLE(so + shjSpec.freqOff) : 0;
+        if (Number.isFinite(freq) && freq > 0.001 && freq < 100) {
+          stiffness = Math.max(0.04, Math.min(0.65, freq * 0.14));
+        } else {
+          // Pure gravity-driven spherical joint (motorFrequencyHz === 0): no artificial upward return spring
+          stiffness = 0;
         }
       } else if (jType === 2 && wljSpec && (jIdx + 1) * wljSpec.stride <= wljSpec.chunk.size) {
         const freq = physBuf.readFloatLE(wljSpec.chunk.start + jIdx * wljSpec.stride + wljSpec.freqOff);
         if (Number.isFinite(freq) && freq > 0 && freq < 100) {
           // Soft weld spring: higher frequency -> tighter return-to-rest stiffness
           stiffness = Math.max(0.08, Math.min(0.65, freq * 0.18));
-          maxAngleDeg = Math.max(22, Math.min(65, 58 - freq * 3.5));
+          maxAngleDeg = Math.max(15, Math.min(65, 58 - freq * 3.5));
+        } else {
+          stiffness = 0.14;
         }
+      } else if (jType === 3 && revSpec && (jIdx + 1) * revSpec.stride <= revSpec.chunk.size) {
+        const so = revSpec.chunk.start + jIdx * revSpec.stride;
+        const lo = physBuf.readFloatLE(so + revSpec.loOff);
+        const hi = physBuf.readFloatLE(so + revSpec.hiOff);
+        const span = Math.max(
+          Number.isFinite(lo) ? Math.abs(lo) : 0,
+          Number.isFinite(hi) ? Math.abs(hi) : 0,
+        );
+        if (span <= 0.1) {
+          maxAngleDeg = 0;
+          skipRotational = true;
+        } else {
+          maxAngleDeg = Math.max(5, Math.min(175, span));
+        }
+        const freq = revSpec.freqOff + 4 <= revSpec.stride ? physBuf.readFloatLE(so + revSpec.freqOff) : 0;
+        if (Number.isFinite(freq) && freq > 0.001 && freq < 100) {
+          stiffness = Math.max(0.04, Math.min(0.65, freq * 0.14));
+        } else {
+          stiffness = 0;
+        }
+      } else if (jType === 4) {
+        // Prismatic (linear-slide) joint (e.g. Iridikron's floating stone plates): 0 rotational DOF
+        maxAngleDeg = 0;
+        skipRotational = true;
       }
-      jointByChildBody.set(b2, { parentBody: b1, jType, maxAngleDeg, stiffness });
+      jointByChildBody.set(b2, { parentBody: b1, jType, maxAngleDeg, stiffness, skipRotational });
     }
   }
 
@@ -1254,6 +1300,7 @@ export function parsePhys(physBuf, m2) {
     if (body.type !== 1 || body.boneIndex >= m2.bones.length) continue;
     const bone = m2.bones[body.boneIndex];
     const joint = jointByChildBody.get(body.index);
+    if (joint?.skipRotational) continue;
     const parentBody = joint ? bodies[joint.parentBody] : null;
     const parentBoneIndex = parentBody && parentBody.boneIndex < m2.bones.length
       ? parentBody.boneIndex
@@ -1268,7 +1315,7 @@ export function parsePhys(physBuf, m2) {
       boneIndex: body.boneIndex,
       parentBoneIndex,
       maxAngleDeg: joint?.maxAngleDeg ?? 48,
-      stiffness: joint?.stiffness ?? 0.14,
+      stiffness: joint?.stiffness ?? 0,
     });
   }
 

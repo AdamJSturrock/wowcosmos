@@ -369,17 +369,14 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     >
       <div class="models-stage-glow" aria-hidden="true"></div>
       <div class="models-splash-backdrop" data-models-splash-bg aria-hidden="true">
-        <div class="models-splash-bg-wash"></div>
-        <div class="models-splash-bg-rays"></div>
-        <div class="models-splash-bg-splatter"></div>
-        <div class="models-splash-bg-motif"></div>
-        <div class="models-splash-bg-halftone"></div>
-        <div class="models-splash-bg-grunge"></div>
+        <canvas class="models-splash-bg-canvas" data-splash-bg-canvas></canvas>
+        <div class="models-splash-bar models-splash-bar--top"></div>
       </div>
       <div class="models-canvas-host" data-models-canvas></div>
       <div class="models-splash-frame" aria-hidden="true">
-        <div class="models-splash-bar models-splash-bar--top"></div>
         <div class="models-splash-bar models-splash-bar--bottom"></div>
+        <div class="models-splash-sparks"></div>
+        <div class="models-splash-flash"></div>
       </div>
 
       <!-- Loading & Error Overlays -->

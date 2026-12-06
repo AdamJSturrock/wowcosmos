@@ -447,6 +447,39 @@ function fetchRemoteManifest(baseUrl) {
   return remoteManifestPromise;
 }
 
+export function mergeRemoteManifestEntries(localEntries, remoteEntries) {
+  if (!localEntries || !remoteEntries || typeof remoteEntries !== 'object') return;
+  for (const [key, remoteEntry] of Object.entries(remoteEntries)) {
+    if (!remoteEntry || typeof remoteEntry !== 'object') continue;
+    const localEntry = localEntries[key];
+    if (!localEntry) {
+      localEntries[key] = remoteEntry;
+      continue;
+    }
+    const localHv = Number(localEntry.hv) || 0;
+    const remoteHv = Number(remoteEntry.hv) || 0;
+    if (remoteHv >= localHv) {
+      localEntries[key] = remoteEntry;
+    } else {
+      // Preserve calibrated local dimensions when remote manifest predates height calibration
+      const merged = {
+        ...remoteEntry,
+        height: localEntry.height,
+        radius: localEntry.radius,
+        hv: localEntry.hv,
+      };
+      if (Array.isArray(localEntry.models) && Array.isArray(remoteEntry.models)) {
+        const localSubByIdx = new Map(localEntry.models.map(m => [m.index, m]));
+        merged.models = remoteEntry.models.map(rm => {
+          const lm = localSubByIdx.get(rm.index);
+          return lm ? { ...rm, height: lm.height, radius: lm.radius } : rm;
+        });
+      }
+      localEntries[key] = merged;
+    }
+  }
+}
+
 export async function loadBoss3DManifest() {
   if (!manifestPromise) {
     manifestPromise = (async () => {
@@ -466,7 +499,7 @@ export async function loadBoss3DManifest() {
         fetchRemoteManifest(base).then(remote => {
           const remoteEntries = remote?.bosses || remote?.entries || (remote && !remote.showcase ? remote : null);
           if (remoteEntries && typeof remoteEntries === 'object') {
-            Object.assign(result.entries, remoteEntries);
+            mergeRemoteManifestEntries(result.entries, remoteEntries);
           }
         }).catch(() => {});
         return result;
@@ -474,7 +507,7 @@ export async function loadBoss3DManifest() {
       const remote = await fetchRemoteManifest(base);
       const remoteEntries = remote?.bosses || remote?.entries || (remote && !remote.showcase ? remote : null);
       if (remoteEntries && typeof remoteEntries === 'object') {
-        Object.assign(result.entries, remoteEntries);
+        mergeRemoteManifestEntries(result.entries, remoteEntries);
       }
       return result;
     })();
@@ -510,7 +543,7 @@ export async function loadShowcase3DManifest() {
       if (Object.keys(entries).length > 0) {
         fetchRemoteManifest(base).then(remote => {
           if (remote?.showcase && typeof remote.showcase === 'object') {
-            Object.assign(result.entries, remote.showcase);
+            mergeRemoteManifestEntries(result.entries, remote.showcase);
           }
           if (remote?.showcaseAliases && typeof remote.showcaseAliases === 'object') {
             Object.assign(result.aliases, remote.showcaseAliases);
@@ -520,7 +553,7 @@ export async function loadShowcase3DManifest() {
       }
       const remote = await fetchRemoteManifest(base);
       if (remote?.showcase && typeof remote.showcase === 'object') {
-        Object.assign(result.entries, remote.showcase);
+        mergeRemoteManifestEntries(result.entries, remote.showcase);
       }
       if (remote?.showcaseAliases && typeof remote.showcaseAliases === 'object') {
         Object.assign(result.aliases, remote.showcaseAliases);
@@ -767,6 +800,10 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
+function srgbChannelToLinear(c) {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
 function normalizeRGB(arr, fallbackHex, THREE) {
   if (Array.isArray(arr) && arr.length >= 3) {
     const r = Number(arr[0]);
@@ -774,7 +811,11 @@ function normalizeRGB(arr, fallbackHex, THREE) {
     const b = Number(arr[2]);
     if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
       const scale = Math.max(r, g, b) > 1.01 ? 1 / 255 : 1;
-      return [clamp(r * scale, 0, 1), clamp(g * scale, 0, 1), clamp(b * scale, 0, 1)];
+      return [
+        srgbChannelToLinear(clamp(r * scale, 0, 1)),
+        srgbChannelToLinear(clamp(g * scale, 0, 1)),
+        srgbChannelToLinear(clamp(b * scale, 0, 1)),
+      ];
     }
   }
   const c = new THREE.Color(fallbackHex || 0xf5b851);
@@ -1101,7 +1142,7 @@ function createBossParticleSystem(THREE, {
       blendDst: bInfo.isAlphaBlend && THREE.OneMinusSrcAlphaFactor
         ? THREE.OneMinusSrcAlphaFactor
         : THREE.OneFactor,
-      blendSrcAlpha: bInfo.isAlphaBlend ? THREE.SrcAlphaFactor : THREE.ZeroFactor,
+      blendSrcAlpha: bInfo.isAlphaBlend ? THREE.OneFactor : THREE.ZeroFactor,
       blendDstAlpha: bInfo.isAlphaBlend && THREE.OneMinusSrcAlphaFactor
         ? THREE.OneMinusSrcAlphaFactor
         : THREE.OneFactor,
@@ -1490,11 +1531,12 @@ function createBillboardBoneController(THREE, { model, rawBillboardBones = [] })
 
   const targets = [];
   for (const desc of rawBillboardBones) {
-    if (!desc || !(desc.flags & 0x08)) continue; // spherical billboard glow planes
+    if (!desc || !(desc.flags & 0x78)) continue; // spherical (0x08) & cylindrical (0x10/0x20/0x40) billboard glow planes
     const node = boneByName.get(desc.boneName) || boneByName.get(`bone_${desc.boneIndex}`);
     if (!node) continue;
     targets.push({
       node,
+      flags: desc.flags,
       bindQuat: node.quaternion.clone(),
     });
   }
@@ -1502,6 +1544,7 @@ function createBillboardBoneController(THREE, { model, rawBillboardBones = [] })
 
   const boneWorldPos = new THREE.Vector3();
   const camWorldPos = new THREE.Vector3();
+  const aimPos = new THREE.Vector3();
   const lookMat = new THREE.Matrix4();
   const targetWorldQuat = new THREE.Quaternion();
   const parentWorldQuat = new THREE.Quaternion();
@@ -1520,7 +1563,12 @@ function createBillboardBoneController(THREE, { model, rawBillboardBones = [] })
       const node = t.node;
       node.updateWorldMatrix(true, false);
       node.getWorldPosition(boneWorldPos);
-      lookMat.lookAt(camWorldPos, boneWorldPos, worldUp);
+      aimPos.copy(camWorldPos);
+      if (!(t.flags & 0x08)) {
+        aimPos.y = boneWorldPos.y;
+        if (aimPos.distanceToSquared(boneWorldPos) < 1e-6) continue;
+      }
+      lookMat.lookAt(aimPos, boneWorldPos, worldUp);
       targetWorldQuat.setFromRotationMatrix(lookMat);
       if (node.parent) {
         node.parent.getWorldQuaternion(parentWorldQuat);
@@ -1558,18 +1606,28 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
     if (restLocalDir.lengthSq() < 1e-6) restLocalDir.set(0, -1, 0);
     else restLocalDir.normalize();
 
+    const rawLen = Number(desc.boneLength);
+    const rawGrav = Number(desc.gravityScale);
+    const rawDamp = Number(desc.damping);
+    const rawStiff = Number(desc.stiffness);
+    const rawWind = Number(desc.windScale);
+    const rawMaxDeg = Number(desc.maxAngleDeg);
+
     nodes.push({
       boneNode,
       boneIndex: desc.boneIndex,
       parentBoneIndex: desc.parentBoneIndex,
       bindLocalQuat: boneNode.quaternion.clone(),
+      animLocalQuat: boneNode.quaternion.clone(),
+      solvedLocalQuat: boneNode.quaternion.clone(),
+      hasSolved: false,
       restLocalDir,
-      rawLength: Math.max(0.05, Number(desc.boneLength) || 0.18),
-      gravityScale: Number.isFinite(Number(desc.gravityScale)) ? Number(desc.gravityScale) : 1.0,
-      damping: clamp(Number(desc.damping) || 7.0, 2.5, 18.0),
-      stiffness: clamp(Number(desc.stiffness) || 0.14, 0.04, 0.65),
-      windScale: clamp(Number(desc.windScale) || 0.04, 0, 1.5),
-      maxAngleRad: (clamp(Number(desc.maxAngleDeg) || 48, 16, 82) * Math.PI) / 180,
+      rawLength: Math.max(0.05, Number.isFinite(rawLen) && rawLen > 0 ? rawLen : 0.18),
+      gravityScale: Number.isFinite(rawGrav) ? clamp(rawGrav, -2, 4) : 1.0,
+      damping: clamp(Number.isFinite(rawDamp) ? rawDamp : 7.0, 2.5, 18.0),
+      stiffness: Number.isFinite(rawStiff) ? clamp(rawStiff, 0, 0.65) : 0.0,
+      windScale: clamp(Number.isFinite(rawWind) ? rawWind : 0.04, 0, 1.5),
+      maxAngleRad: (clamp(Number.isFinite(rawMaxDeg) ? rawMaxDeg : 48, 0, 175) * Math.PI) / 180,
       currTip: new THREE.Vector3(),
       prevTip: new THREE.Vector3(),
       initialized: false,
@@ -1600,6 +1658,7 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
 
   let enabled = true;
   let simTime = 0;
+  let needsAnimCapture = true;
 
   const headPos = new THREE.Vector3();
   const parentWorldQuat = new THREE.Quaternion();
@@ -1671,9 +1730,57 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
     return pushed;
   }
 
+  const gravSeedDir = new THREE.Vector3();
+  const modelBackWorld = new THREE.Vector3();
+  const modelWorldQuat = new THREE.Quaternion();
+
+  function clampDirToCone(dir, axis, maxAngleRad) {
+    if (maxAngleRad <= 1e-4) {
+      dir.copy(axis);
+      return;
+    }
+    const cosAng = clamp(axis.dot(dir), -1, 1);
+    const ang = Math.acos(cosAng);
+    if (ang > maxAngleRad && ang > 1e-4) {
+      rotAxis.crossVectors(axis, dir);
+      if (rotAxis.lengthSq() <= 1e-8) {
+        // Anti-parallel singularity (e.g. straight-up bind hair vs downward gravity):
+        // bend backward along model -Z (away from face) using a deterministic perpendicular axis.
+        model.getWorldQuaternion(modelWorldQuat);
+        modelBackWorld.set(0, 0, -1).applyQuaternion(modelWorldQuat);
+        rotAxis.crossVectors(axis, modelBackWorld);
+        if (rotAxis.lengthSq() <= 1e-8) {
+          rotAxis.set(1, 0, 0).cross(axis);
+        }
+      }
+      if (rotAxis.lengthSq() > 1e-8) {
+        rotAxis.normalize();
+        deltaQuat.setFromAxisAngle(rotAxis, maxAngleRad);
+        dir.copy(axis).applyQuaternion(deltaQuat).normalize();
+      }
+    }
+  }
+
   function resetBeforeMixer() {
     for (const n of nodes) {
       n.boneNode.quaternion.copy(n.bindLocalQuat);
+    }
+    needsAnimCapture = true;
+  }
+
+  function captureAnimPose() {
+    for (const n of nodes) {
+      n.animLocalQuat.copy(n.boneNode.quaternion);
+    }
+    needsAnimCapture = false;
+  }
+
+  function applyLastSolved() {
+    if (!enabled) return;
+    for (const n of nodes) {
+      if (!n.hasSolved) continue;
+      n.boneNode.quaternion.copy(n.solvedLocalQuat);
+      n.boneNode.updateMatrixWorld(true);
     }
   }
 
@@ -1696,15 +1803,32 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
       } else {
         parentWorldQuat.identity();
       }
-      animWorldQuat.copy(parentWorldQuat).multiply(bone.quaternion);
+      // Always measure rest direction from the captured animation pose (never from the previous physics solve)
+      animWorldQuat.copy(parentWorldQuat).multiply(n.animLocalQuat);
       animRestDirWorld.copy(n.restLocalDir).applyQuaternion(animWorldQuat).normalize();
 
       const segLen = n.rawLength * wScale;
       restTipWorld.copy(headPos).addScaledVector(animRestDirWorld, segLen);
 
       if (!n.initialized) {
-        n.currTip.copy(restTipWorld);
-        n.prevTip.copy(restTipWorld);
+        if (n.gravityScale > 0 && n.stiffness < 0.08 && n.maxAngleRad > 1e-4) {
+          // Seed free-hanging hair/cloaks directly into their gravity-draped equilibrium direction
+          // (breaks inverted-pendulum singularity for upward-modeled bind poses like Lor'themar's ponytail)
+          gravSeedDir.set(0, -1, 0);
+          clampDirToCone(gravSeedDir, animRestDirWorld, n.maxAngleRad);
+          nextTip.copy(headPos).addScaledVector(gravSeedDir, segLen);
+          pushOutOfColliders(nextTip, 0.018 * wScale, n.parentBoneIndex);
+          gravSeedDir.subVectors(nextTip, headPos);
+          if (gravSeedDir.lengthSq() > 1e-8) gravSeedDir.normalize();
+          else gravSeedDir.copy(animRestDirWorld);
+          clampDirToCone(gravSeedDir, animRestDirWorld, n.maxAngleRad);
+          nextTip.copy(headPos).addScaledVector(gravSeedDir, segLen);
+          n.currTip.copy(nextTip);
+          n.prevTip.copy(nextTip);
+        } else {
+          n.currTip.copy(restTipWorld);
+          n.prevTip.copy(restTipWorld);
+        }
         n.initialized = true;
       }
 
@@ -1712,7 +1836,7 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
       const damp = Math.exp(-n.damping * dt);
       vel.subVectors(n.currTip, n.prevTip).multiplyScalar(damp);
 
-      // Forces: Gravity (-Y) + soft rest-pose spring + gentle wind
+      // Forces: Gravity (-Y) + optional spring-back (WLJ) + gentle wind
       const gravY = -9.8 * n.gravityScale * wScale;
       const springK = n.stiffness * 28.0;
       const windAmp = (0.14 + n.windScale * 1.1) * wScale;
@@ -1727,17 +1851,8 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
       if (solvedDir.lengthSq() < 1e-8) solvedDir.copy(animRestDirWorld);
       else solvedDir.normalize();
 
-      // Angular cone constraint around animated rest direction (from SHJ2/WLJ3)
-      const cosAng = clamp(animRestDirWorld.dot(solvedDir), -1, 1);
-      const ang = Math.acos(cosAng);
-      if (ang > n.maxAngleRad && ang > 1e-4) {
-        rotAxis.crossVectors(animRestDirWorld, solvedDir);
-        if (rotAxis.lengthSq() > 1e-8) {
-          rotAxis.normalize();
-          deltaQuat.setFromAxisAngle(rotAxis, n.maxAngleRad);
-          solvedDir.copy(animRestDirWorld).applyQuaternion(deltaQuat).normalize();
-        }
-      }
+      // Angular cone constraint around animated rest direction (from SHJ2/SHOJ/REV2/WLJ3)
+      clampDirToCone(solvedDir, animRestDirWorld, n.maxAngleRad);
 
       // Push tip & midpoint outside kinematic body capsule colliders (thighs, pelvis, torso, arms)
       nextTip.copy(headPos).addScaledVector(solvedDir, segLen);
@@ -1763,6 +1878,8 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
       bone.quaternion.copy(parentWorldQuat).invert().multiply(targetWorldQuat);
       bone.updateMatrixWorld(true);
 
+      n.solvedLocalQuat.copy(bone.quaternion);
+      n.hasSolved = true;
       n.prevTip.copy(n.currTip);
       n.currTip.copy(nextTip);
     }
@@ -1772,25 +1889,29 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
     if (!enabled) return;
     const clamped = Math.min(Math.max(dt, 0), 0.05);
     if (clamped <= 0) {
-      // Re-apply last solved orientation cleanly without advancing time (e.g. when paused)
-      stepOnce(1 / 120, false);
+      // Frozen / paused / reduced-motion pose: re-apply last gravity-settled orientation cleanly
+      applyLastSolved();
       return;
     }
+    if (needsAnimCapture) captureAnimPose();
     // Fixed-step sub-stepping keeps cloth/hair rock-solid at any frame rate
     const subSteps = clamped > 0.024 ? 2 : 1;
     const subDt = clamped / subSteps;
     for (let s = 0; s < subSteps; s++) {
-      if (s > 0) resetBeforeMixer();
       stepOnce(subDt, wind);
     }
   }
 
-  function settle(steps = 36) {
+  function settle(steps = 48) {
     if (!enabled) return;
+    if (needsAnimCapture) captureAnimPose();
     for (const n of nodes) n.initialized = false;
     for (let i = 0; i < steps; i++) {
-      resetBeforeMixer();
       stepOnce(1 / 60, false);
+    }
+    // Zero residual settle velocity so the first live frame starts smoothly at rest
+    for (const n of nodes) {
+      n.prevTip.copy(n.currTip);
     }
   }
 
@@ -1803,6 +1924,7 @@ function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null 
     boneCount: nodes.length,
     colliderCount: colliders.length,
     resetBeforeMixer,
+    applyLastSolved,
     update,
     settle,
     setEnabled,
@@ -1822,11 +1944,18 @@ function createTransparentBloomRenderer(THREE, renderer) {
   ) {
     return null;
   }
+  const hasHalfFloatColorBuffer = Boolean(
+    renderer.extensions?.has?.('EXT_color_buffer_float')
+    || renderer.extensions?.has?.('EXT_color_buffer_half_float')
+    || renderer.getContext?.()?.getExtension?.('EXT_color_buffer_float')
+    || renderer.getContext?.()?.getExtension?.('EXT_color_buffer_half_float'),
+  );
+  if (!hasHalfFloatColorBuffer) return null;
 
   let width = 1;
   let height = 1;
-  let bloomStrength = 0.36;
-  let threshold = 0.92;
+  let bloomStrength = 0.28;
+  let threshold = 0.96;
   let enabled = true;
 
   const rtOpts = {
@@ -1837,7 +1966,8 @@ function createTransparentBloomRenderer(THREE, renderer) {
     depthBuffer: true,
     stencilBuffer: false,
   };
-  const sceneRT = new THREE.WebGLRenderTarget(2, 2, { ...rtOpts, samples: 4 });
+  const maxSamples = Math.min(4, Math.max(0, Number(renderer.capabilities.maxSamples) || 0));
+  const sceneRT = new THREE.WebGLRenderTarget(2, 2, { ...rtOpts, samples: maxSamples });
   const bloomRTA = new THREE.WebGLRenderTarget(2, 2, { ...rtOpts, depthBuffer: false });
   const bloomRTB = new THREE.WebGLRenderTarget(2, 2, { ...rtOpts, depthBuffer: false });
 
@@ -1937,17 +2067,21 @@ function createTransparentBloomRenderer(THREE, renderer) {
         vec4 sc = texture2D(tScene, vUv);
         vec3 bl = texture2D(tBloom, vUv).rgb * uBloomStrength;
         float a = clamp(sc.a, 0.0, 1.0);
-        // Un-premultiply surface pixels for accurate ACES tone mapping, while preserving
-        // pure additive particles & bloom halos over transparent canvas (sc.a == 0).
-        vec3 baseRgb = a > 0.004 ? (sc.rgb / a) : vec3(0.0);
+        // Cap premultiplied surface recovery proportional to alpha so additive VFX overlapping
+        // translucent meshes or MSAA silhouette edges (a << 1) never explodes via sc.rgb / a.
+        vec3 surfPremul = a > 0.995 ? sc.rgb : min(sc.rgb, vec3(a * 1.8));
+        vec3 excessAdd = max(sc.rgb - surfPremul, vec3(0.0));
+        vec3 baseRgb = a > 0.004 ? (surfPremul / a) : vec3(0.0);
+        vec3 baseBloom = bl * a;
         // Suppress tiny 1-3/255 DXT/WebP black-corner noise on additive flare quads over empty canvas
-        vec3 rawAdd = a > 0.004 ? bl : (sc.rgb + bl);
+        vec3 rawAdd = excessAdd + bl * (1.0 - a);
         vec3 addRgb = max(rawAdd - vec3(0.014), vec3(0.0));
-        vec3 mappedBase = linearToSrgb(acesFilm((baseRgb + bl) * uExposure)) * a;
-        vec3 mappedAdd = linearToSrgb(acesFilm(addRgb * uExposure)) * (1.0 - a);
-        vec3 outRgb = clamp(mappedBase + mappedAdd, 0.0, 1.0);
-        float addPeak = max(mappedAdd.r, max(mappedAdd.g, mappedAdd.b));
-        float outAlpha = clamp(max(a, addPeak), 0.0, 1.0);
+        vec3 mappedBase = linearToSrgb(acesFilm((baseRgb + baseBloom) * uExposure)) * a;
+        vec3 mappedAdd = linearToSrgb(acesFilm(addRgb * uExposure));
+        vec3 outRgb = clamp(mappedBase + mappedAdd * (1.0 - mappedBase * 0.35), 0.0, 1.0);
+        // Guarantee valid premultiplied alpha (outAlpha >= max(outRgb)) for canvas & PNG export
+        float rgbPeak = max(outRgb.r, max(outRgb.g, outRgb.b));
+        float outAlpha = clamp(max(a, rgbPeak), 0.0, 1.0);
         gl_FragColor = vec4(outRgb, outAlpha);
       }
     `,
@@ -2038,12 +2172,13 @@ function createTransparentBloomRenderer(THREE, renderer) {
   return { setSize, render, setEnabled, dispose };
 }
 
-function createOutlineMaterial(THREE, thickness = 0.012, { map = null, alphaTest = 0 } = {}) {
+function createOutlineMaterial(THREE, thickness = 0.012, { map = null, alphaTest = 0, uvChannel = 0 } = {}) {
   const useAlphaMask = Boolean(map && alphaTest > 0);
+  const useUv1 = useAlphaMask && uvChannel === 1;
   const uniforms = {
     uThickness: { value: thickness },
     uColor: { value: new THREE.Color(0x09070f) },
-    uOpacity: { value: 0.92 },
+    uOpacity: { value: 1.0 },
   };
   if (useAlphaMask) {
     uniforms.uMap = { value: map };
@@ -2055,20 +2190,29 @@ function createOutlineMaterial(THREE, thickness = 0.012, { map = null, alphaTest
       #include <common>
       #include <skinning_pars_vertex>
       uniform float uThickness;
+      varying float vFrontFacingNormal;
+      ${useUv1 ? '#ifndef USE_UV1\n  attribute vec2 uv1;\n#endif' : ''}
       ${useAlphaMask ? 'varying vec2 vUv;' : ''}
       void main() {
-        ${useAlphaMask ? 'vUv = uv;' : ''}
+        ${useAlphaMask ? `vUv = ${useUv1 ? 'uv1' : 'uv'};` : ''}
         #include <beginnormal_vertex>
         #include <skinbase_vertex>
         #include <skinnormal_vertex>
         #include <begin_vertex>
         #include <skinning_vertex>
         // Extrude in view space so attached/bone-scaled sub-meshes (e.g. weapons) keep consistent ink width.
+        // Track unclamped normal-vs-view alignment so inverted-normal back-facing sheets (dragon wings/hair cards) discard cleanly.
         float skinScale = clamp(length(objectNormal), 0.0, 1.0);
         vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
         vec3 transformedNormal = normalMatrix * objectNormal;
         float nLen = length(transformedNormal);
         vec3 viewNormal = nLen > 1e-5 ? transformedNormal / nLen : vec3(0.0);
+        vec3 viewDir = normalize(-mvPosition.xyz);
+        vFrontFacingNormal = nLen > 1e-5 ? dot(viewNormal, viewDir) : 0.0;
+        if (nLen > 1e-5) {
+          viewNormal.z = min(viewNormal.z, -0.15);
+          viewNormal = normalize(viewNormal);
+        }
         mvPosition.xyz += viewNormal * (uThickness * skinScale);
         gl_Position = projectionMatrix * mvPosition;
       }
@@ -2080,7 +2224,9 @@ function createOutlineMaterial(THREE, thickness = 0.012, { map = null, alphaTest
         uniform vec3 uColor;
         uniform float uOpacity;
         varying vec2 vUv;
+        varying float vFrontFacingNormal;
         void main() {
+          if (vFrontFacingNormal > 0.12) discard;
           if (texture2D(uMap, vUv).a < uAlphaCutoff) discard;
           gl_FragColor = vec4(uColor, uOpacity);
         }
@@ -2088,7 +2234,9 @@ function createOutlineMaterial(THREE, thickness = 0.012, { map = null, alphaTest
       : `
         uniform vec3 uColor;
         uniform float uOpacity;
+        varying float vFrontFacingNormal;
         void main() {
+          if (vFrontFacingNormal > 0.12) discard;
           gl_FragColor = vec4(uColor, uOpacity);
         }
       `,
@@ -2187,7 +2335,9 @@ function computeModelPlacement(root, THREE) {
   // never shove a character's boots off the center of the turntable.
   let stanceX = center.x;
   let stanceZ = center.z;
-  const stancePool = skinnedPts.length >= 40 ? skinnedPts : null;
+  let footSpanX = size.x;
+  let footSpanZ = size.z;
+  const stancePool = skinnedPts.length >= 40 ? skinnedPts : (solidPts.length >= 40 ? solidPts : null);
   if (stancePool) {
     let sMinY = Infinity;
     let sMaxY = -Infinity;
@@ -2214,25 +2364,34 @@ function computeModelPlacement(root, THREE) {
     if (footPts.length >= 8) {
       const fXs = footPts.map(p => p[0]).sort((a, b) => a - b);
       const fZs = footPts.map(p => p[2]).sort((a, b) => a - b);
-      const footX = (sortedPercentile(fXs, 0.1) + sortedPercentile(fXs, 0.9)) * 0.5;
-      const footZ = (sortedPercentile(fZs, 0.1) + sortedPercentile(fZs, 0.9)) * 0.5;
+      const fX10 = sortedPercentile(fXs, 0.1);
+      const fX90 = sortedPercentile(fXs, 0.9);
+      const fZ10 = sortedPercentile(fZs, 0.1);
+      const fZ90 = sortedPercentile(fZs, 0.9);
+      footSpanX = Math.max(0.25, fX90 - fX10);
+      footSpanZ = Math.max(0.25, fZ90 - fZ10);
+      const footX = (fX10 + fX90) * 0.5;
+      const footZ = (fZ10 + fZ90) * 0.5;
       const maxSpan = Math.max(size.x, size.y, size.z, 0.001);
       const footToBody = Math.hypot(footX - bodyMedX, footZ - bodyMedZ) / maxSpan;
       // If lowest vertices are far from body mass (e.g. flying mount's trailing tail feathers), center on body median
-      if (footToBody <= 0.24) {
-        stanceX = footX;
-        stanceZ = footZ;
-      } else {
-        stanceX = bodyMedX;
-        stanceZ = bodyMedZ;
+      if (skinnedPts.length >= 40) {
+        if (footToBody <= 0.24) {
+          stanceX = footX;
+          stanceZ = footZ;
+        } else {
+          stanceX = bodyMedX;
+          stanceZ = bodyMedZ;
+        }
       }
-    } else {
+    } else if (skinnedPts.length >= 40) {
       stanceX = bodyMedX;
       stanceZ = bodyMedZ;
     }
   }
 
-  return { box, groundY, stanceX, stanceZ };
+  const fullMaxY = !fullBox.isEmpty() && Number.isFinite(fullBox.max.y) ? fullBox.max.y : box.max.y;
+  return { box, groundY, stanceX, stanceZ, footSpanX, footSpanZ, fullMaxY };
 }
 
 function computeSkinnedBounds(root, THREE) {
@@ -2255,11 +2414,11 @@ function measurePosedSplashBounds(root, THREE, yawRad, pitchRad, focus = 'full-a
 
   let sliceMinY = fullBox.min.y;
   if (focus === 'portrait') {
-    sliceMinY = fullBox.min.y + totalH * 0.42;
+    sliceMinY = fullBox.min.y + totalH * 0.46;
   } else if (focus === 'hero-upper') {
-    sliceMinY = fullBox.min.y + totalH * 0.24;
+    sliceMinY = fullBox.min.y + totalH * 0.30;
   } else if (focus === 'colossal') {
-    sliceMinY = fullBox.min.y + totalH * 0.06;
+    sliceMinY = fullBox.min.y + totalH * 0.08;
   }
 
   // Camera basis vectors for the candidate orbit (yaw, pitch)
@@ -3065,6 +3224,7 @@ function applyRimShader(mat, THREE, rimHex, { includeRim = true } = {}) {
     uRimStrength: { value: 0.0 },
     uRimColor: { value: new THREE.Color(rimHex || 0xf5c14a) },
     uCelStrength: { value: 0.0 },
+    uSplashFactor: { value: 0.0 },
   };
   if (includeRim) {
     mat.userData._wowRimUniforms = uniforms;
@@ -3080,6 +3240,7 @@ function applyRimShader(mat, THREE, rimHex, { includeRim = true } = {}) {
       shader.uniforms.uRimStrength = uniforms.uRimStrength;
       shader.uniforms.uRimColor = uniforms.uRimColor;
       shader.uniforms.uCelStrength = uniforms.uCelStrength;
+      shader.uniforms.uSplashFactor = uniforms.uSplashFactor;
     }
     if (hasTex2) {
       shader.uniforms.uM2Tex2 = { value: m2Tex2Map };
@@ -3106,6 +3267,7 @@ function applyRimShader(mat, THREE, rimHex, { includeRim = true } = {}) {
         'uniform float uRimStrength;',
         'uniform vec3 uRimColor;',
         'uniform float uCelStrength;',
+        'uniform float uSplashFactor;',
       );
     }
     if (hasTex2) {
@@ -3142,14 +3304,39 @@ function applyRimShader(mat, THREE, rimHex, { includeRim = true } = {}) {
         '#include <dithering_fragment>',
         `if (uCelStrength > 0.01) {
           float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
-          float stepped = floor(lum * 4.5 + 0.35) / 4.5;
-          float boost = lum > 0.001 ? mix(1.0, clamp(stepped / lum, 0.72, 1.32), uCelStrength * 0.42) : 1.0;
+          float stepped = floor(lum * 4.5 + 0.25) / 4.5;
+          // Preserve deep dark metal/armor contrast instead of lifting dark steel to washed-out pastel
+          float celWeight = uCelStrength * 0.38 * smoothstep(0.02, 0.14, lum);
+          float boost = lum > 0.001 ? mix(1.0, clamp(stepped / lum, 0.72, 1.24), celWeight) : 1.0;
           gl_FragColor.rgb *= boost;
         }
+        if (uSplashFactor > 0.01) {
+          // Borderlands Graphic-Novel Comic Treatment: lifted midtone readability, vivid color pop,
+          // crisp shadow pen crosshatching, and subtle interior grazing ink crease
+          float sLum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+          vec3 lifted = mix(gl_FragColor.rgb, pow(max(gl_FragColor.rgb, vec3(0.0001)), vec3(0.84)) * 1.16, 0.62 * uSplashFactor);
+          float lLum = dot(lifted, vec3(0.299, 0.587, 0.114));
+          // Graphic-novel saturation punch
+          vec3 comicRgb = mix(vec3(lLum), lifted, 1.0 + 0.24 * uSplashFactor);
+          // Subtle diagonal hand-inked crosshatch lines strictly in deep shadows
+          float shadowMask = (1.0 - smoothstep(0.07, 0.25, sLum)) * smoothstep(0.015, 0.05, sLum);
+          float h1 = sin((gl_FragCoord.x + gl_FragCoord.y) * 1.25);
+          float h2 = sin((gl_FragCoord.x - gl_FragCoord.y * 0.85) * 1.15);
+          float hatch = smoothstep(0.45, 0.88, h1) * 0.65 + smoothstep(0.62, 0.94, h2) * 0.35;
+          comicRgb *= 1.0 - (shadowMask * hatch * 0.28 * uSplashFactor);
+          // Subtle interior hand-inked grazing crease (gives facial features & armor seams Borderlands pen weight)
+          vec3 sNrm = normalize(normal);
+          vec3 sView = normalize(vViewPosition);
+          float ndv = clamp(abs(dot(sNrm, sView)), 0.0, 1.0);
+          float innerInk = smoothstep(0.14, 0.24, ndv) * (1.0 - smoothstep(0.24, 0.34, ndv));
+          comicRgb *= 1.0 - (innerInk * 0.22 * uSplashFactor);
+          gl_FragColor.rgb = comicRgb;
+        }
         if (uRimStrength > 0.01) {
-          vec3 nrm = normalize(vNormal);
+          vec3 nrm = normalize(normal);
           vec3 viewDir = normalize(vViewPosition);
-          float fresnel = pow(1.0 - clamp(abs(dot(nrm, viewDir)), 0.0, 1.0), 2.4);
+          float rimPow = mix(2.8, 2.2, uSplashFactor);
+          float fresnel = pow(1.0 - clamp(abs(dot(nrm, viewDir)), 0.0, 1.0), rimPow);
           gl_FragColor.rgb += uRimColor * fresnel * uRimStrength * gl_FragColor.a;
         }
         #include <dithering_fragment>`,
@@ -3378,9 +3565,10 @@ export async function createBoss3DStage(container, options = {}) {
   let splashUserMoved = false;
   let splashPoseOverride = null;
   let activeSplashFraming = null;
+  let lastSplashSettledBounds = null;
   let styleTween = null;
   let currentComicFactor = styleMode === 'comic' ? 1 : 0;
-  let currentRimStrength = styleMode === 'comic' ? 0.42 : (styleMode === 'wireframe' ? 0.0 : 0.12);
+  let currentRimStrength = styleMode === 'comic' ? 0.28 : (styleMode === 'wireframe' ? 0.0 : 0.16);
   let clipGroundTimer = 0;
   let currentEntry = null;
   let loadToken = 0;
@@ -3409,6 +3597,7 @@ export async function createBoss3DStage(container, options = {}) {
       cameraPreset: activeCameraPreset,
       comparing: Boolean(compareGroup),
       splashing: splashActive,
+      splashBounds: splashActive ? lastSplashSettledBounds : null,
       plinthMode,
       plinthEffectiveMode: getEffectivePlinthMode(),
       plinthSimpleFinish,
@@ -3570,19 +3759,25 @@ export async function createBoss3DStage(container, options = {}) {
       }
     }
     const isNeutralLight = lightingKey === 'neutral';
-    const effectiveRimStrength = isNeutralLight ? (styleMode === 'comic' ? currentRimStrength * 0.45 : 0) : currentRimStrength;
+    const baseRimStrength = isNeutralLight ? (styleMode === 'comic' ? currentRimStrength * 0.45 : 0) : currentRimStrength;
+    const effectiveRimStrength = splashActive
+      ? Math.max(baseRimStrength, 0.46 * currentComicFactor)
+      : baseRimStrength;
+    const splashFactorVal = splashActive ? currentComicFactor : 0;
     for (const mat of rimMaterials) {
       const u = mat.userData._wowRimUniforms;
       if (u) {
         u.uRimStrength.value = effectiveRimStrength;
         u.uCelStrength.value = currentComicFactor;
+        if (u.uSplashFactor) u.uSplashFactor.value = splashFactorVal;
       }
     }
     for (const mat of compareRimMaterials) {
       const u = mat.userData._wowRimUniforms;
       if (u) {
-        u.uRimStrength.value = effectiveRimStrength;
+        u.uRimStrength.value = baseRimStrength;
         u.uCelStrength.value = currentComicFactor;
+        if (u.uSplashFactor) u.uSplashFactor.value = 0;
       }
     }
   }
@@ -3601,7 +3796,7 @@ export async function createBoss3DStage(container, options = {}) {
       if ('wireframe' in mat) mat.wireframe = isWire;
     }
     const targetComic = isComic ? 1 : 0;
-    const targetRim = isComic ? 0.42 : (isWire ? 0.0 : 0.12);
+    const targetRim = isComic ? 0.28 : (isWire ? 0.0 : 0.16);
     if (
       animate
       && !reducedMotion
@@ -3979,7 +4174,7 @@ export async function createBoss3DStage(container, options = {}) {
   controls.addEventListener?.('end', handleControlsEnd);
 
   function getModelSpanY() {
-    return Math.max(0.8, primaryNormSize.y * (rootGroup?.scale?.y || 1));
+    return Math.max(0.35, primaryNormSize.y * (rootGroup?.scale?.y || 1));
   }
 
   function round1(n) {
@@ -4185,20 +4380,19 @@ export async function createBoss3DStage(container, options = {}) {
     const midD = (m.minD + m.maxD) * 0.5;
     const frontHalfD = Math.max(0.05, m.maxD - midD);
 
-    // Safe viewport fill targets (accounting for top/bottom jagged Borderlands ink bars)
+    // Bold heroic Borderlands fill targets while keeping a guaranteed clear text lane beside wide wingspans
     const isUpperCrop = focus === 'hero-upper' || focus === 'portrait';
-    const safeHFrac = isPortrait ? 0.80 : (focus === 'wide-profile' ? 0.56 : 0.49);
-    const safeVFrac = isPortrait ? 0.54 : (isUpperCrop ? 0.80 : 0.74);
+    const safeHFrac = isPortrait ? 0.84 : (focus === 'wide-profile' ? 0.54 : 0.52);
+    const safeVFrac = isPortrait ? 0.58 : (isUpperCrop ? 0.90 : 0.84);
 
     const halfR = m.spanR * 0.5;
     const halfU = m.spanU * 0.5;
-    const distH = (halfR / (safeHFrac * tanHalfH)) + frontHalfD * 0.65;
-    const distV = (halfU / (safeVFrac * tanHalfV)) + frontHalfD * 0.65;
-    const baseDist = Math.max(0.75, Math.max(distH, distV));
-    const dist = Math.max(0.62, baseDist / zoom);
+    const distH = (halfR / (safeHFrac * tanHalfH)) + frontHalfD * 0.62;
+    const distV = (halfU / (safeVFrac * tanHalfV)) + frontHalfD * 0.62;
+    const baseDist = Math.max(0.72, Math.max(distH, distV));
+    const dist = Math.max(0.58, baseDist / zoom);
 
-    // Compute lateral screen-space offset so character stands heroically on its side
-    // while leaving huge unobstructed negative space for the Borderlands 3D title card!
+    // Lock character firmly on its rule-of-thirds side so wide wings/weapons stay out of the title lane
     let targetShiftR = 0;
     let targetShiftU = 0;
     const effDist = Math.max(0.4, dist - frontHalfD * 0.45);
@@ -4206,20 +4400,21 @@ export async function createBoss3DStage(container, options = {}) {
     const visHalfV = effDist * tanHalfV;
 
     if (!isPortrait) {
-      const desiredNdcX = aspect >= 1.45 ? 0.34 : 0.27;
+      const desiredNdcX = aspect >= 1.45 ? 0.34 : 0.31;
       const subjHalfNdcX = halfR / Math.max(0.05, visHalfH);
-      const maxSafeOffset = Math.max(0.08, 0.91 - subjHalfNdcX);
+      const maxSafeOffset = Math.max(0.10, 0.95 - subjHalfNdcX);
       const clampedNdcX = Math.min(desiredNdcX, maxSafeOffset);
       // Shifting target LEFT (-camRight) moves subject RIGHT (+ndcX) on screen
       const sideSign = framing.side === 'right' ? -1 : 1;
       targetShiftR = sideSign * clampedNdcX * visHalfH;
 
-      // Vertical headroom & upper-crop positioning
-      const baseVerticalNdc = isUpperCrop ? -0.04 : 0.0;
+      // Vertical headroom & grounded upper-crop positioning
+      const baseVerticalNdc = isUpperCrop ? -0.05 : 0.0;
       targetShiftU = (-baseVerticalNdc - yBias * 0.45) * visHalfV;
 
-      // Guarantee top of head/horns/raised weapon NEVER clips behind the top jagged ink bar (NDC y <= 0.82)
-      const topLimitNdc = 0.80;
+      // Allow tall weapons/horns/helms to break dramatically OVER the top ink bar (top bar renders behind canvas)
+      // while guaranteeing zero viewport cropping (NDC y <= 0.87)
+      const topLimitNdc = 0.87;
       const topOffsetU = m.maxU - (midU + targetShiftU);
       const topNdc = topOffsetU / Math.max(0.05, visHalfV);
       if (topNdc > topLimitNdc) {
@@ -4227,7 +4422,7 @@ export async function createBoss3DStage(container, options = {}) {
       }
       // For full-action / wide-profile / colossal, also keep bottom above the bottom ink bar
       if (!isUpperCrop) {
-        const botLimitNdc = -0.82;
+        const botLimitNdc = -0.80;
         const botOffsetU = m.minU - (midU + targetShiftU);
         const botNdc = botOffsetU / Math.max(0.05, visHalfV);
         if (botNdc < botLimitNdc) {
@@ -4240,7 +4435,7 @@ export async function createBoss3DStage(container, options = {}) {
       // Mobile / portrait composition: character centered in upper ~62%, title below
       targetShiftR = 0;
       targetShiftU = -0.17 * visHalfV - yBias * 0.25 * visHalfV;
-      const topLimitNdc = 0.82;
+      const topLimitNdc = 0.86;
       const topNdc = (m.maxU - (midU + targetShiftU)) / Math.max(0.05, visHalfV);
       if (topNdc > topLimitNdc) {
         targetShiftU += (topNdc - topLimitNdc) * visHalfV;
@@ -4257,7 +4452,41 @@ export async function createBoss3DStage(container, options = {}) {
     return { pos, target, fov: fovDeg, dist, bounds: m };
   }
 
+  function computeShotScreenBounds(shot, rollRad = 0) {
+    if (!rootGroup || !shot) return null;
+    const tmpCam = new THREE.PerspectiveCamera(shot.fov, Math.max(0.45, camera.aspect || 1.6), camera.near, camera.far);
+    tmpCam.position.copy(shot.pos);
+    tmpCam.lookAt(shot.target);
+    if (Math.abs(rollRad) > 0.0004) {
+      tmpCam.rotateZ(rollRad);
+    }
+    tmpCam.updateMatrixWorld(true);
+    tmpCam.updateProjectionMatrix();
+    return projectModelScreenBounds(rootGroup, tmpCam, THREE);
+  }
+
+  let savedSplashLightIntensities = null;
+
   function applySplashRimTint(enable) {
+    if (enable) {
+      if (!savedSplashLightIntensities) {
+        savedSplashLightIntensities = {
+          key: keyLight.intensity,
+          hemi: hemi.intensity,
+          ambient: ambient.intensity,
+        };
+      }
+      // Sculpted comic-book key/fill lighting lift so dark skins & armor read vividly
+      keyLight.intensity = savedSplashLightIntensities.key * 1.24;
+      hemi.intensity = savedSplashLightIntensities.hemi * 1.22;
+      ambient.intensity = savedSplashLightIntensities.ambient * 1.15;
+    } else if (savedSplashLightIntensities) {
+      keyLight.intensity = savedSplashLightIntensities.key;
+      hemi.intensity = savedSplashLightIntensities.hemi;
+      ambient.intensity = savedSplashLightIntensities.ambient;
+      savedSplashLightIntensities = null;
+    }
+
     if (!rimMaterials.length) return;
     if (enable && currentEntry) {
       const themeId = resolveSplashThemeId(currentEntry, currentEntry);
@@ -4265,8 +4494,10 @@ export async function createBoss3DStage(container, options = {}) {
       if (theme?.rimHex != null) {
         tmpColor.setHex(theme.rimHex);
         for (const mat of rimMaterials) {
-          const u = mat.userData?._rimUniforms;
+          const u = mat.userData?._wowRimUniforms;
           if (u?.uRimColor) u.uRimColor.value.copy(tmpColor);
+          if (u?.uSplashFactor) u.uSplashFactor.value = 1.0;
+          if (u?.uRimStrength) u.uRimStrength.value = Math.max(u.uRimStrength.value, 0.46);
         }
         return;
       }
@@ -4274,8 +4505,9 @@ export async function createBoss3DStage(container, options = {}) {
     const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
     tmpColor.setHex(preset.rimColor);
     for (const mat of rimMaterials) {
-      const u = mat.userData?._rimUniforms;
+      const u = mat.userData?._wowRimUniforms;
       if (u?.uRimColor) u.uRimColor.value.copy(tmpColor);
+      if (u?.uSplashFactor) u.uSplashFactor.value = 0.0;
     }
   }
 
@@ -4287,6 +4519,7 @@ export async function createBoss3DStage(container, options = {}) {
     splashUserMoved = false;
     splashRollTarget = 0;
     activeSplashFraming = null;
+    lastSplashSettledBounds = null;
     if (!animate || reducedMotion) {
       currentSplashRoll = 0;
     }
@@ -4384,6 +4617,7 @@ export async function createBoss3DStage(container, options = {}) {
     // Step 2: Compute frustum-exact Borderlands framing from the ACTUAL frozen posed vertices!
     const shot = computeSplashCameraShot(framing);
     splashRollTarget = reducedMotion ? 0 : clamp(framing.rollRad || 0, -0.08, 0.08);
+    lastSplashSettledBounds = computeShotScreenBounds(shot, splashRollTarget);
     if (!animateEnter || reducedMotion) {
       currentSplashRoll = splashRollTarget;
     }
@@ -4441,7 +4675,8 @@ export async function createBoss3DStage(container, options = {}) {
     }
   }
 
-  function getSplashBoundsReport() {
+  function getSplashBoundsReport({ settled = false } = {}) {
+    if (settled && lastSplashSettledBounds) return lastSplashSettledBounds;
     if (!rootGroup) return null;
     let appliedRoll = 0;
     if (Math.abs(currentSplashRoll) > 0.0004) {
@@ -4513,17 +4748,51 @@ export async function createBoss3DStage(container, options = {}) {
   }
 
   function frameCameraForBounds(boxSize, boxCenter, entry = null, { animate = false } = {}) {
-    const radius = Math.max(boxSize.length() * 0.5, 0.8);
     const fovRad = (36 * Math.PI) / 180;
+    const aspect = clamp(Number(camera?.aspect) || 1.25, 0.5, 2.4);
+    const halfTanV = Math.tan(fovRad / 2);
+    const halfTanH = halfTanV * aspect;
+
     const zoomScale = typeof entry?.zoomScale === 'number' && Number.isFinite(entry.zoomScale) && entry.zoomScale > 0
       ? clamp(entry.zoomScale, 0.4, 2.5)
       : 1;
-    const baseDist = Math.max(2.5, (radius / Math.sin(fovRad / 2)) * 1.15);
-    defaultDist = Math.max(1.5, baseDist / zoomScale);
-    defaultTarget.set(boxCenter.x, boxCenter.y * 0.94, boxCenter.z);
-    const fallbackPitch = Math.atan2(boxSize.y * 0.12 + boxCenter.y * 0.06, defaultDist);
-    defaultYaw = toRadians(entry?.cameraYaw, 0.14);
+
+    // Auto-pick heroic default yaw when manifest doesn't override:
+    // - WoW weapons are authored edge-on along YZ -> rotate ~76 deg to display full broad blade face.
+    // - Long quadrupeds, mounts, and dragons (Z > X) -> rotate ~33 deg into a dramatic 3/4 silhouette.
+    let autoYaw = 0.14;
+    const isWeaponShape = entry?.category === 'weapon'
+      || (boxSize.y > Math.max(boxSize.x, boxSize.z) * 1.65 && boxSize.z > boxSize.x * 1.3);
+    const isLongCreature = !isWeaponShape && (
+      entry?.category === 'mount'
+      || boxSize.z > Math.max(boxSize.x, 0.1) * 1.22
+    );
+    if (isWeaponShape && boxSize.z > boxSize.x * 1.12) {
+      autoYaw = Math.PI * 0.42;
+    } else if (isLongCreature) {
+      autoYaw = 0.58;
+    }
+    defaultYaw = toRadians(entry?.cameraYaw, autoYaw);
+
+    // Estimate projected horizontal/vertical extents at (defaultYaw, pitch) so low-slung dragons/mounts
+    // fill the frame generously while tall/wide rigs respect viewport aspect without clipping edges.
+    const cY = Math.abs(Math.cos(defaultYaw));
+    const sY = Math.abs(Math.sin(defaultYaw));
+    const projW = boxSize.x * cY + boxSize.z * sY;
+    const projD = boxSize.x * sY + boxSize.z * cY;
+    const estDist = Math.max(2.4, (Math.max(boxSize.y, projW) * 0.5) / halfTanV);
+    const fallbackPitch = Math.atan2(boxSize.y * 0.14 + boxCenter.y * 0.08, estDist);
     defaultPitch = clamp(toRadians(entry?.cameraPitch, fallbackPitch), -1.05, 1.05);
+
+    const cP = Math.abs(Math.cos(defaultPitch));
+    const sP = Math.abs(Math.sin(defaultPitch));
+    const projH = boxSize.y * cP + projD * sP;
+
+    const distV = ((projH * 0.5) * 1.26) / halfTanV + projD * 0.48;
+    const distH = ((projW * 0.5) * 1.22) / halfTanH + projD * 0.48;
+    const baseDist = Math.max(2.25, distV, distH);
+    defaultDist = Math.max(1.4, baseDist / zoomScale);
+    defaultTarget.set(boxCenter.x * 0.45, boxCenter.y * 0.94, boxCenter.z * 0.45);
     computeCameraPosition(defaultYaw, defaultPitch, defaultDist, defaultCamPos);
     controls.minDistance = Math.max(0.22, defaultDist * 0.16);
     controls.maxDistance = Math.max(9, defaultDist * 3.4);
@@ -4561,6 +4830,14 @@ export async function createBoss3DStage(container, options = {}) {
       rootGroup.updateMatrixWorld(true);
       pedestalGroup.position.set(0, 0, 0);
       pedestalGroup.scale.copy(primaryPedestalScale);
+      const baseOutline = 2.15 * 0.0055;
+      for (const outline of outlineMeshes) {
+        const m = outline.material;
+        if (m?.uniforms?.uThickness) {
+          m.userData._baseThickness = baseOutline;
+          m.uniforms.uThickness.value = baseOutline * currentComicFactor;
+        }
+      }
       if (restoreCamera) {
         frameCameraForBounds(primaryNormSize, primaryNormCenter, currentEntry, { animate: true });
       }
@@ -4657,8 +4934,19 @@ export async function createBoss3DStage(container, options = {}) {
     const wrapper = new THREE.Group();
     wrapper.add(model);
 
-    // Setup AnimationMixer & evaluate the live Stand idle pose BEFORE measuring bounds,
-    // so skinned/animated models (like Queen Azshara's coiled tail) are grounded accurately on y = 0.
+    // Setup AnimationMixer & evaluate the live Stand idle pose + PHYS gravity BEFORE measuring bounds,
+    // so skinned/animated models (like Queen Azshara's coiled tail) and gravity-draped hair/cloth
+    // (like Lor'themar's ponytail) are grounded & framed accurately on y = 0.
+    const rawPhysics = gltf.userData?.m2Physics
+      || gltf.parser?.json?.extras?.m2Physics
+      || gltf.parser?.json?.asset?.extras?.m2Physics
+      || null;
+    // Create physics system BEFORE mixer runs so bindLocalQuat preserves the true glTF bind pose
+    physicsSystem = createM2PhysicsSystem(THREE, {
+      model,
+      normScale: 1,
+      rawPhysics,
+    });
     clips = gltf.animations || [];
     const idleClip = clips.length ? pickPreferredClip(clips, ['stand', 'ready', 'idle']) : null;
     if (clips.length) {
@@ -4671,6 +4959,11 @@ export async function createBoss3DStage(container, options = {}) {
         probeAction.play();
         mixer.update(0.05);
       }
+    }
+    if (physicsSystem) {
+      model.updateMatrixWorld(true);
+      physicsSystem.settle(48);
+      model.updateMatrixWorld(true);
     }
 
     // Normalize true animated bounding box to a clean ~2.15-unit hero height, centered by stance footprint & resting squarely on y = 0
@@ -4718,6 +5011,11 @@ export async function createBoss3DStage(container, options = {}) {
     let hasAdditiveMaterials = false;
 
     await resolveM2Tex2Materials(gltf, model, THREE);
+    if (disposed || token !== loadToken) {
+      opaqueOutlineMat.dispose();
+      disposeModelHierarchy(wrapper);
+      return null;
+    }
 
     model.traverse(node => {
       if (!node.isMesh) return;
@@ -4737,7 +5035,7 @@ export async function createBoss3DStage(container, options = {}) {
           mat.depthWrite = false;
           // Additive WoW materials are unlit pure emission (avoid double-brightening via diffuse lights)
           if (mat.emissiveMap && mat.color) mat.color.setRGB(0, 0, 0);
-          if ('emissiveIntensity' in mat) mat.emissiveIntensity = 1.15;
+          if ('emissiveIntensity' in mat) mat.emissiveIntensity = 0.92;
           mat.blending = THREE.CustomBlending;
           mat.blendEquation = THREE.AddEquation;
           mat.blendSrc = THREE.SrcAlphaFactor;
@@ -4747,18 +5045,27 @@ export async function createBoss3DStage(container, options = {}) {
           applyRimShader(mat, THREE, preset.rimColor, { includeRim: false });
           mat.needsUpdate = true;
         } else {
+          const nativeDoubleSided = mat.side === THREE.DoubleSide;
+          const isUnlit = mat.userData?.m2Emissive === 'unlit';
           if (mat.userData?.m2Emissive === 'glowMap' && 'emissiveIntensity' in mat) {
-            mat.emissiveIntensity = 1.65;
-          } else if (mat.emissiveMap && mat.userData?.m2Emissive !== 'unlit' && 'emissiveIntensity' in mat) {
             mat.emissiveIntensity = 1.35;
+          } else if (isUnlit && mat.emissiveMap) {
+            // WoW unlit materials should not stack full PBR diffuse lighting + 0.65 emissive into blown-out white
+            if (mat.color) mat.color.multiplyScalar(0.38);
+            if ('emissiveIntensity' in mat) mat.emissiveIntensity = 0.85;
+          } else if (mat.emissiveMap && !isUnlit && 'emissiveIntensity' in mat) {
+            mat.emissiveIntensity = 1.18;
           }
           if (mat.alphaTest > 0) mat.side = THREE.DoubleSide;
-          applyRimShader(mat, THREE, preset.rimColor);
-          rimMaterials.push(mat);
-          if (isOutlineSkippedMaterial(mat, node, normalBlending)) {
+          const includeRim = !mat.transparent && !isUnlit;
+          applyRimShader(mat, THREE, preset.rimColor, { includeRim });
+          if (includeRim) rimMaterials.push(mat);
+          if (isOutlineSkippedMaterial(mat, node, normalBlending) || (nativeDoubleSided && !(mat.alphaTest > 0))) {
             skipOutline = true;
           } else if (mat.alphaTest > 0) {
-            if (mat.map && node.geometry?.attributes?.uv && !mat.userData?.m2Tex2) {
+            const uvChannel = mat.map?.channel === 1 ? 1 : 0;
+            const hasUvAttr = uvChannel === 1 ? Boolean(node.geometry?.attributes?.uv1) : Boolean(node.geometry?.attributes?.uv);
+            if (mat.map && hasUvAttr && !mat.userData?.m2Tex2) {
               alphaMaskMat = mat;
             } else {
               skipOutline = true;
@@ -4772,17 +5079,19 @@ export async function createBoss3DStage(container, options = {}) {
     });
 
     // Inverted-hull skinned ink outlines sharing the live skeleton for Borderlands Comic look
-    // Strictly skips transparent gradients / additive FX and alpha-discards MASK cutouts along true silhouette.
+    // Strictly skips transparent gradients / additive FX / thin double-sided cards and alpha-discards MASK cutouts along true silhouette.
     let usedOpaqueOutline = false;
     for (const { node: mesh, alphaMaskMat } of toAttachOutlines) {
       let chosenOutlineMat = opaqueOutlineMat;
       if (alphaMaskMat) {
-        const key = alphaMaskMat.map;
+        const uvChannel = alphaMaskMat.map?.channel === 1 ? 1 : 0;
+        const key = `${alphaMaskMat.map.uuid}:${uvChannel}`;
         chosenOutlineMat = alphaOutlineMats.get(key);
         if (!chosenOutlineMat) {
           chosenOutlineMat = createOutlineMaterial(THREE, outlineThickness, {
             map: alphaMaskMat.map,
             alphaTest: alphaMaskMat.alphaTest,
+            uvChannel,
           });
           alphaOutlineMats.set(key, chosenOutlineMat);
         }
@@ -4794,17 +5103,18 @@ export async function createBoss3DStage(container, options = {}) {
       if (mesh.isSkinnedMesh && mesh.skeleton) {
         outline = new THREE.SkinnedMesh(mesh.geometry, chosenOutlineMat);
         outline.bind(mesh.skeleton, mesh.bindMatrix);
+        outline.position.copy(mesh.position);
+        outline.quaternion.copy(mesh.quaternion);
+        outline.scale.copy(mesh.scale);
+        mesh.parent?.add(outline);
       } else {
         outline = new THREE.Mesh(mesh.geometry, chosenOutlineMat);
+        mesh.add(outline);
       }
       outline.name = `${mesh.name || 'mesh'}__outline`;
       outline.userData._isOutline = true;
       outline.frustumCulled = false;
       outline.visible = styleMode === 'comic';
-      outline.position.copy(mesh.position);
-      outline.quaternion.copy(mesh.quaternion);
-      outline.scale.copy(mesh.scale);
-      mesh.parent?.add(outline);
       outlineMeshes.push(outline);
     }
     if (!usedOpaqueOutline) {
@@ -4829,20 +5139,14 @@ export async function createBoss3DStage(container, options = {}) {
       || gltf.parser?.json?.extras?.m2BillboardBones
       || gltf.parser?.json?.asset?.extras?.m2BillboardBones
       || [];
-    const rawPhysics = gltf.userData?.m2Physics
-      || gltf.parser?.json?.extras?.m2Physics
-      || gltf.parser?.json?.asset?.extras?.m2Physics
-      || null;
-
     billboardController = createBillboardBoneController(THREE, {
       model,
       rawBillboardBones,
     });
-    physicsSystem = createM2PhysicsSystem(THREE, {
-      model,
-      normScale,
-      rawPhysics,
-    });
+    if (physicsSystem) {
+      wrapper.updateMatrixWorld(true);
+      physicsSystem.settle(48);
+    }
 
     particleSystem = createBossParticleSystem(THREE, {
       model,
@@ -4860,15 +5164,23 @@ export async function createBoss3DStage(container, options = {}) {
       scene.add(particleSystem.points);
     }
 
-    // Frame camera generously around the centered turntable axis + optional curated framing overrides
-    frameCameraForBounds(normSize, new THREE.Vector3(0, normCenter.y, 0), entry, { animate: false });
+    // Frame camera generously around the centered turntable axis + optional curated framing overrides.
+    // Include tall FX/orb/flame plumes above solidBox (capped at +22%) so heads/flames never clip top edge.
+    const extraTop = Math.min(normSize.y * 0.22, Math.max(0, (normPlacement.fullMaxY ?? normBox.max.y) - normBox.max.y));
+    const frameSize = new THREE.Vector3(normSize.x, normSize.y + extraTop, normSize.z);
+    const frameCenter = new THREE.Vector3(normCenter.x, normCenter.y + extraTop * 0.5, normCenter.z);
+    frameCameraForBounds(frameSize, frameCenter, entry, { animate: false });
 
-    // Scale studio plinth to boss footprint & resolve canonical lore-matched Blizzard plinth
-    const footRadius = Math.max(0.92, Math.min(1.78, Math.max(normSize.x, normSize.z) * 0.66));
+    // Scale studio plinth to grounded stance footprint (not full wingspan!) so dragons, mounts,
+    // world bosses, and wide-weapon heroes sit cleanly on proportioned plinths without edge clipping.
+    const groundedSpan = Math.max(normPlacement.footSpanX || normSize.x, normPlacement.footSpanZ || normSize.z);
+    const bodySpan = Math.max(normSize.x, normSize.z);
+    const blendedFoot = groundedSpan * 0.72 + Math.min(bodySpan, 1.85) * 0.28;
+    const footRadius = clamp(blendedFoot * 0.56, 0.78, 1.16);
     pedestalGroup.position.set(0, 0, 0);
-    pedestalGroup.scale.set(footRadius, clamp(footRadius, 0.88, 1.12), footRadius);
+    pedestalGroup.scale.set(footRadius, clamp(footRadius, 0.82, 1.05), footRadius);
     primaryPedestalScale.copy(pedestalGroup.scale);
-    pedestal.setContactRadius(clamp(Math.max(normSize.x, normSize.z) * 0.56 / footRadius, 0.55, 1.15));
+    pedestal.setContactRadius(clamp(blendedFoot * 0.48 / footRadius, 0.52, 1.02));
 
     resolvedAutoPlinth = resolveDefaultPlinth(entry);
     applyActivePlinthConfig();
@@ -4940,6 +5252,16 @@ export async function createBoss3DStage(container, options = {}) {
     const wrapper = new THREE.Group();
     wrapper.add(model);
 
+    const compareRawPhysics = gltf.userData?.m2Physics
+      || gltf.parser?.json?.extras?.m2Physics
+      || gltf.parser?.json?.asset?.extras?.m2Physics
+      || null;
+    comparePhysicsSystem = createM2PhysicsSystem(THREE, {
+      model,
+      normScale: 1,
+      rawPhysics: compareRawPhysics,
+    });
+
     const compareClips = gltf.animations || [];
     const idleClip = compareClips.length ? pickPreferredClip(compareClips, ['stand', 'ready', 'idle']) : null;
     if (compareClips.length) {
@@ -4953,6 +5275,11 @@ export async function createBoss3DStage(container, options = {}) {
         compareAction.paused = paused;
         compareMixer.update(0.05);
       }
+    }
+    if (comparePhysicsSystem) {
+      model.updateMatrixWorld(true);
+      comparePhysicsSystem.settle(48);
+      model.updateMatrixWorld(true);
     }
 
     const rawPlacement = computeModelPlacement(model, THREE);
@@ -4999,6 +5326,11 @@ export async function createBoss3DStage(container, options = {}) {
     let hasAdditiveMaterials = false;
 
     await resolveM2Tex2Materials(gltf, model, THREE);
+    if (disposed || token !== compareLoadToken) {
+      opaqueOutlineMat.dispose();
+      disposeModelHierarchy(wrapper);
+      return null;
+    }
 
     model.traverse(node => {
       if (!node.isMesh) return;
@@ -5018,7 +5350,7 @@ export async function createBoss3DStage(container, options = {}) {
           mat.depthWrite = false;
           // Additive WoW materials are unlit pure emission (avoid double-brightening via diffuse lights)
           if (mat.emissiveMap && mat.color) mat.color.setRGB(0, 0, 0);
-          if ('emissiveIntensity' in mat) mat.emissiveIntensity = 1.15;
+          if ('emissiveIntensity' in mat) mat.emissiveIntensity = 0.92;
           mat.blending = THREE.CustomBlending;
           mat.blendEquation = THREE.AddEquation;
           mat.blendSrc = THREE.SrcAlphaFactor;
@@ -5028,18 +5360,26 @@ export async function createBoss3DStage(container, options = {}) {
           applyRimShader(mat, THREE, lightTargets.rim.getHex(), { includeRim: false });
           mat.needsUpdate = true;
         } else {
+          const nativeDoubleSided = mat.side === THREE.DoubleSide;
+          const isUnlit = mat.userData?.m2Emissive === 'unlit';
           if (mat.userData?.m2Emissive === 'glowMap' && 'emissiveIntensity' in mat) {
-            mat.emissiveIntensity = 1.65;
-          } else if (mat.emissiveMap && mat.userData?.m2Emissive !== 'unlit' && 'emissiveIntensity' in mat) {
             mat.emissiveIntensity = 1.35;
+          } else if (isUnlit && mat.emissiveMap) {
+            if (mat.color) mat.color.multiplyScalar(0.38);
+            if ('emissiveIntensity' in mat) mat.emissiveIntensity = 0.85;
+          } else if (mat.emissiveMap && !isUnlit && 'emissiveIntensity' in mat) {
+            mat.emissiveIntensity = 1.18;
           }
           if (mat.alphaTest > 0) mat.side = THREE.DoubleSide;
-          applyRimShader(mat, THREE, lightTargets.rim.getHex());
-          compareRimMaterials.push(mat);
-          if (isOutlineSkippedMaterial(mat, node, normalBlending)) {
+          const includeRim = !mat.transparent && !isUnlit;
+          applyRimShader(mat, THREE, lightTargets.rim.getHex(), { includeRim });
+          if (includeRim) compareRimMaterials.push(mat);
+          if (isOutlineSkippedMaterial(mat, node, normalBlending) || (nativeDoubleSided && !(mat.alphaTest > 0))) {
             skipOutline = true;
           } else if (mat.alphaTest > 0) {
-            if (mat.map && node.geometry?.attributes?.uv && !mat.userData?.m2Tex2) {
+            const uvChannel = mat.map?.channel === 1 ? 1 : 0;
+            const hasUvAttr = uvChannel === 1 ? Boolean(node.geometry?.attributes?.uv1) : Boolean(node.geometry?.attributes?.uv);
+            if (mat.map && hasUvAttr && !mat.userData?.m2Tex2) {
               alphaMaskMat = mat;
             } else {
               skipOutline = true;
@@ -5056,12 +5396,14 @@ export async function createBoss3DStage(container, options = {}) {
     for (const { node: mesh, alphaMaskMat } of toAttachOutlines) {
       let chosenOutlineMat = opaqueOutlineMat;
       if (alphaMaskMat) {
-        const key = alphaMaskMat.map;
+        const uvChannel = alphaMaskMat.map?.channel === 1 ? 1 : 0;
+        const key = `${alphaMaskMat.map.uuid}:${uvChannel}`;
         chosenOutlineMat = alphaOutlineMats.get(key);
         if (!chosenOutlineMat) {
           chosenOutlineMat = createOutlineMaterial(THREE, outlineThickness, {
             map: alphaMaskMat.map,
             alphaTest: alphaMaskMat.alphaTest,
+            uvChannel,
           });
           alphaOutlineMats.set(key, chosenOutlineMat);
         }
@@ -5072,17 +5414,18 @@ export async function createBoss3DStage(container, options = {}) {
       if (mesh.isSkinnedMesh && mesh.skeleton) {
         outline = new THREE.SkinnedMesh(mesh.geometry, chosenOutlineMat);
         outline.bind(mesh.skeleton, mesh.bindMatrix);
+        outline.position.copy(mesh.position);
+        outline.quaternion.copy(mesh.quaternion);
+        outline.scale.copy(mesh.scale);
+        mesh.parent?.add(outline);
       } else {
         outline = new THREE.Mesh(mesh.geometry, chosenOutlineMat);
+        mesh.add(outline);
       }
       outline.name = `${mesh.name || 'mesh'}__outline`;
       outline.userData._isOutline = true;
       outline.frustumCulled = false;
       outline.visible = styleMode === 'comic';
-      outline.position.copy(mesh.position);
-      outline.quaternion.copy(mesh.quaternion);
-      outline.scale.copy(mesh.scale);
-      mesh.parent?.add(outline);
       compareOutlineMeshes.push(outline);
     }
     if (!usedOpaqueOutline) opaqueOutlineMat.dispose();
@@ -5109,9 +5452,29 @@ export async function createBoss3DStage(container, options = {}) {
     rootGroup.scale.setScalar(pScale);
     wrapper.scale.setScalar(cScale);
 
-    const pWidth = Math.max(0.6, primaryNormSize.x * pScale);
-    const cWidth = Math.max(0.6, normSize.x * cScale);
-    const gap = clamp((pWidth + cWidth) * 0.16, 0.42, 0.95);
+    // Scale Compare Mode outline thickness gently with hero scale so smaller heroes keep crisp lines
+    const pOutlineScale = clamp(pScale, 0.42, 1.18);
+    const cOutlineScale = clamp(cScale, 0.42, 1.18);
+    for (const outline of compareOutlineMeshes) {
+      const m = outline.material;
+      if (m?.uniforms?.uThickness) {
+        m.userData._baseThickness = outlineThickness * cOutlineScale;
+        m.uniforms.uThickness.value = m.userData._baseThickness * currentComicFactor;
+      }
+    }
+    for (const outline of outlineMeshes) {
+      const m = outline.material;
+      if (m?.uniforms?.uThickness) {
+        m.userData._baseThickness = outlineThickness * pOutlineScale;
+        m.uniforms.uThickness.value = m.userData._baseThickness * currentComicFactor;
+      }
+    }
+
+    const pFoot = clamp(Math.max(primaryNormSize.x, primaryNormSize.z) * pScale * 0.46, 0.48, 1.24);
+    const cFoot = clamp(Math.max(normPlacement.footSpanX || normSize.x, normPlacement.footSpanZ || normSize.z) * cScale * 0.56, 0.48, 1.24);
+    const pWidth = Math.max(0.6, primaryNormSize.x * pScale, pFoot * 2.15);
+    const cWidth = Math.max(0.6, normSize.x * cScale, cFoot * 2.15);
+    const gap = clamp((pWidth + cWidth) * 0.14, 0.42, 0.95);
     const totalW = pWidth + cWidth + gap;
     const x1 = -totalW * 0.5 + pWidth * 0.5;
     const x2 = totalW * 0.5 - cWidth * 0.5;
@@ -5124,10 +5487,9 @@ export async function createBoss3DStage(container, options = {}) {
     compareGroup = wrapper;
     scene.add(wrapper);
 
-    // Position dual sanctuary plinths cleanly beneath each model
-    const pFoot = clamp(Math.max(primaryNormSize.x, primaryNormSize.z) * pScale * 0.58, 0.48, 1.65);
+    // Position dual sanctuary plinths cleanly beneath each model without overlap
     pedestalGroup.position.set(x1, 0, 0);
-    pedestalGroup.scale.set(pFoot, clamp(pFoot, 0.72, 1.1), pFoot);
+    pedestalGroup.scale.set(pFoot, clamp(pFoot, 0.72, 1.05), pFoot);
 
     if (!comparePedestal) {
       comparePedestal = createPlinthController(THREE, {
@@ -5140,9 +5502,8 @@ export async function createBoss3DStage(container, options = {}) {
       });
       scene.add(comparePedestal.group);
     }
-    const cFoot = clamp(Math.max(normSize.x, normSize.z) * cScale * 0.58, 0.48, 1.65);
     comparePedestal.group.position.set(x2, 0, 0);
-    comparePedestal.group.scale.set(cFoot, clamp(cFoot, 0.72, 1.1), cFoot);
+    comparePedestal.group.scale.set(cFoot, clamp(cFoot, 0.72, 1.05), cFoot);
     comparePedestal.setAccentColor(lightTargets.pedestalCurrent);
     applyActivePlinthConfig();
 
@@ -5156,20 +5517,14 @@ export async function createBoss3DStage(container, options = {}) {
       || gltf.parser?.json?.extras?.m2BillboardBones
       || gltf.parser?.json?.asset?.extras?.m2BillboardBones
       || [];
-    const rawPhysics = gltf.userData?.m2Physics
-      || gltf.parser?.json?.extras?.m2Physics
-      || gltf.parser?.json?.asset?.extras?.m2Physics
-      || null;
     compareBillboardController = createBillboardBoneController(THREE, {
       model,
       rawBillboardBones,
     });
-    comparePhysicsSystem = createM2PhysicsSystem(THREE, {
-      model,
-      normScale: normScale * cScale,
-      rawPhysics,
-    });
-    comparePhysicsSystem?.settle(36);
+    if (comparePhysicsSystem) {
+      wrapper.updateMatrixWorld(true);
+      comparePhysicsSystem.settle(48);
+    }
 
     compareParticleSystem = createBossParticleSystem(THREE, {
       model,
@@ -5226,6 +5581,8 @@ export async function createBoss3DStage(container, options = {}) {
     if (splashActive && !splashUserMoved && rootGroup && activeSplashFraming) {
       const shot = computeSplashCameraShot(activeSplashFraming);
       animateCameraTo(shot.pos, shot.target, shot.fov, { animate: false, duration: 0 });
+      lastSplashSettledBounds = computeShotScreenBounds(shot, splashRollTarget);
+      emitState();
     }
   }
 
@@ -5332,22 +5689,26 @@ export async function createBoss3DStage(container, options = {}) {
 
     if (rootGroup) {
       if (paused) {
-        physicsSystem?.resetBeforeMixer();
         billboardController?.resetBeforeMixer();
         if (mixer) mixer.update(0);
+        rootGroup.updateMatrixWorld(true);
+        physicsSystem?.applyLastSolved();
+      } else {
+        rootGroup.updateMatrixWorld(true);
+        physicsSystem?.update(reducedMotion ? 0 : dt, { wind: !reducedMotion });
       }
-      rootGroup.updateMatrixWorld(true);
-      physicsSystem?.update(paused || reducedMotion ? 0 : dt, { wind: !paused && !reducedMotion });
       billboardController?.update(camera);
     }
     if (compareGroup) {
       if (paused) {
-        comparePhysicsSystem?.resetBeforeMixer();
         compareBillboardController?.resetBeforeMixer();
         if (compareMixer) compareMixer.update(0);
+        compareGroup.updateMatrixWorld(true);
+        comparePhysicsSystem?.applyLastSolved();
+      } else {
+        compareGroup.updateMatrixWorld(true);
+        comparePhysicsSystem?.update(reducedMotion ? 0 : dt, { wind: !reducedMotion });
       }
-      compareGroup.updateMatrixWorld(true);
-      comparePhysicsSystem?.update(paused || reducedMotion ? 0 : dt, { wind: !paused && !reducedMotion });
       compareBillboardController?.update(camera);
     }
     if (particleSystem) {

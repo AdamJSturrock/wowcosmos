@@ -1682,6 +1682,7 @@ function replaceAtlasPath(path) {
 }
 
 function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false, { tourNavigation = false, initialFloor = null } = {}) {
+  closeMonumentFocus({ restore: false, instant: true });
   const parts = (hash || '#retail/worlds').slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
@@ -2759,6 +2760,126 @@ document.addEventListener('keydown', event => {
   }
 });
 
+let activeMonumentFocus = null;
+let monumentCardEl = null;
+
+function ensureMonumentCard() {
+  if (monumentCardEl || typeof document === 'undefined' || !mapShell) return monumentCardEl;
+  const card = document.createElement('aside');
+  card.id = 'monument-lore-card';
+  card.className = 'monument-lore-card';
+  card.setAttribute('role', 'region');
+  card.setAttribute('aria-label', 'Monument lore');
+  card.hidden = true;
+  mapShell.appendChild(card);
+  card.addEventListener('click', event => {
+    const btn = event.target.closest('[data-monument-action]');
+    if (!btn || !activeMonumentFocus) return;
+    const action = btn.dataset.monumentAction;
+    const entry = activeMonumentFocus;
+    if (action === 'close') {
+      closeMonumentFocus({ restore: true });
+    } else if (action === 'studio') {
+      openInspect3DOverlay({
+        showcaseSlug: entry.showcaseId,
+        title: label(entry.name),
+        subtitle: label(entry.eraNote || ''),
+        kicker: label('World Monument · 3D'),
+        lighting: entry.lighting || 'gold',
+      });
+    } else if (action === 'explore' && entry.zone && state.catalog.zoneById.has(entry.zone)) {
+      closeMonumentFocus({ restore: false, instant: true });
+      go('zone', entry.zone);
+    }
+  });
+  monumentCardEl = card;
+  return card;
+}
+
+function closeMonumentFocus({ restore = true, instant = false } = {}) {
+  if (!activeMonumentFocus && (!monumentCardEl || monumentCardEl.hidden)) return;
+  activeMonumentFocus = null;
+  if (monumentCardEl) {
+    monumentCardEl.hidden = true;
+    monumentCardEl.removeAttribute('data-open');
+  }
+  globe?.clearMonumentFocus?.({ restore, instant });
+}
+
+function openMonumentFocus(landmark) {
+  if (!landmark) return;
+  const focused = globe?.focusMonument?.(landmark);
+  if (!focused) {
+    openInspect3DOverlay({
+      showcaseSlug: landmark.showcaseId,
+      title: label(landmark.name),
+      subtitle: label(landmark.eraNote || ''),
+      kicker: label('World Monument · 3D'),
+      lighting: landmark.lighting || 'gold',
+    });
+    return;
+  }
+  activeMonumentFocus = landmark;
+  const card = ensureMonumentCard();
+  if (!card) return;
+  const lore = landmark.lore || {};
+  const category = lore.category ? label(lore.category) : label('World Monument');
+  const name = label(landmark.name);
+  const subtitle = label(landmark.eraNote || '');
+  const erasLabel = lore.erasLabel ? label(lore.erasLabel) : '';
+  const summary = lore.summary ? label(lore.summary) : '';
+  const phaseNote = lore.phaseNote ? label(lore.phaseNote) : '';
+  const paragraphs = (lore.paragraphs || []).map(p => label(p));
+  const facts = (lore.facts || []).map(([k, v]) => [label(k), label(v)]);
+  const zoneObj = landmark.zone ? state.catalog.zoneById.get(landmark.zone) : null;
+  const showExplore = Boolean(zoneObj && state.zone !== landmark.zone);
+
+  card.style.setProperty('--monument-accent', landmark.accent || '#e7bd75');
+  card.setAttribute('aria-label', name);
+  card.innerHTML = `
+    <div class="monument-lore-header">
+      <div class="monument-lore-kicker">
+        <span>${escape(label('World Monument'))}</span>
+        ${category ? `<span class="monument-lore-dot" aria-hidden="true">·</span><span>${escape(category)}</span>` : ''}
+      </div>
+      <button type="button" class="monument-lore-close" data-monument-action="close" aria-label="${escape(label('Close monument view'))}">×</button>
+    </div>
+    <h2 class="monument-lore-title">${escape(name)}</h2>
+    ${subtitle || erasLabel ? `
+      <div class="monument-lore-sub">
+        ${subtitle ? `<span>${escape(subtitle)}</span>` : ''}
+        ${erasLabel ? `<span class="monument-lore-era">${escape(erasLabel)}</span>` : ''}
+      </div>` : ''}
+    <div class="monument-lore-body">
+      ${summary ? `<p class="monument-lore-lead">${escape(summary)}</p>` : ''}
+      ${facts.length ? `
+        <dl class="monument-lore-facts">
+          ${facts.map(([k, v]) => `<div><dt>${escape(k)}</dt><dd>${escape(v)}</dd></div>`).join('')}
+        </dl>` : ''}
+      ${phaseNote ? `<p class="monument-lore-phase">${escape(phaseNote)}</p>` : ''}
+      ${paragraphs.map(p => `<p class="monument-lore-copy">${escape(p)}</p>`).join('')}
+    </div>
+    <div class="monument-lore-footer">
+      <div class="monument-lore-actions">
+        <button type="button" class="monument-lore-btn monument-lore-btn--primary" data-monument-action="studio">
+          <span aria-hidden="true">◈</span> ${escape(label('Inspect in 3D Studio'))}
+        </button>
+        ${showExplore ? `
+          <button type="button" class="monument-lore-btn" data-monument-action="explore">
+            ${escape(label('Explore'))} ${escape(label(zoneObj.name))}
+          </button>` : ''}
+        <button type="button" class="monument-lore-btn monument-lore-btn--ghost" data-monument-action="close">
+          ${escape(label('Back to Map'))}
+        </button>
+      </div>
+      <p class="monument-lore-hint">${escape(label('Drag map to orbit · Scroll to zoom · Esc to return'))}</p>
+    </div>`;
+  card.hidden = false;
+  requestAnimationFrame(() => {
+    if (activeMonumentFocus === landmark && card) card.setAttribute('data-open', 'true');
+  });
+}
+
 function activate(kind, id, trigger) {
   if (kind === 'instance-hub') {
     openInstanceHub(id, trigger);
@@ -2775,19 +2896,7 @@ function activate(kind, id, trigger) {
   if (kind === 'world-landmark') {
     const currentWorld = state.catalog.regionById.get(state.region)?.world || 'azeroth';
     const landmark = resolveWorldLandmark(id, state.expansion, { world: currentWorld, zone: state.zone });
-    if (landmark) {
-      openInspect3DOverlay({
-        showcaseSlug: landmark.showcaseId,
-        title: label(landmark.name),
-        subtitle: label(landmark.eraNote || ''),
-        kicker: label('World Monument · 3D'),
-        lighting: landmark.lighting || 'gold',
-      }).then(opened => {
-        if (opened === false && landmark.zone && state.catalog.zoneById.has(landmark.zone)) {
-          go('zone', landmark.zone);
-        }
-      });
-    }
+    if (landmark) openMonumentFocus(landmark);
     return;
   }
   if (kind === 'sea-landmark' && id === telAbim.id) {
@@ -3271,6 +3380,11 @@ indexOverlay.addEventListener('change', () => {
   setIndex(!indexOverlay.matches, index.contains(document.activeElement));
 });
 window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]') && activeMonumentFocus) {
+    event.preventDefault();
+    closeMonumentFocus({ restore: true });
+    return;
+  }
   if (event.key === 'Escape' && !document.querySelector('dialog[open]') && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
 function readBrowserHistory() {

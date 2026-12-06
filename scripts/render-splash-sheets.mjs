@@ -154,9 +154,10 @@ import {
   resolveBoss3DModel,
 } from '/src/boss-viewer-3d.js';
 import {
+  formatHeightLabel,
   resolveSplashPresentation,
   resolveSplashFraming,
-  renderSplashPosterDataURL,
+  renderSplashPosterDataURLAsync,
 } from '/src/splash-themes.js';
 
 const JOBS = ${JSON.stringify(jobs)};
@@ -175,7 +176,16 @@ async function postJson(endpoint, payload) {
 
 async function run() {
   if (document.fonts && MODE !== 'audit') {
-    await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]);
+    await Promise.allSettled([
+      document.fonts.load("400 72px 'Anton'"),
+      document.fonts.load("400 72px 'Bangers'"),
+      document.fonts.load("800 72px 'Cinzel'"),
+      document.fonts.load("400 72px 'Metal Mania'"),
+      document.fonts.load("italic 700 72px 'Chakra Petch'"),
+      document.fonts.load("400 72px 'Permanent Marker'"),
+      document.fonts.load("italic 900 40px 'Barlow Condensed'"),
+    ]);
+    await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]);
   }
   const container = document.getElementById('stage');
   const stage = await createBoss3DStage(container, {
@@ -329,10 +339,10 @@ async function run() {
         };
         const pres = resolveSplashPresentation(item, resolved, {
           categoryLabelText: (item.category || 'boss').replace(/-/g, ' '),
-          heightLabel: resolved.height > 0 ? Number(resolved.height).toFixed(1) + 'm tall' : '',
+          heightLabel: formatHeightLabel(resolved.height, item.category),
         });
         stage.captureDataURL('image/png');
-        const posterUrl = renderSplashPosterDataURL(stage.getCanvas(), pres, { width: OUT_W, height: OUT_H });
+        const posterUrl = await renderSplashPosterDataURLAsync(stage.getCanvas(), pres, { width: OUT_W, height: OUT_H });
         await postJson('/__result?w=' + WORKER_ID, {
           id: job.id,
           name: resolved.name,

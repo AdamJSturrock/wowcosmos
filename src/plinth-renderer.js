@@ -717,6 +717,8 @@ function cloneAndNormalizeBlizzardPlinth(THREE, gltf, spec) {
       if (mat.userData?.m2Blend === 'add' || node.userData?.m2Blend === 'add') {
         mat.transparent = true;
         mat.depthWrite = false;
+        if (mat.emissiveMap && mat.color) mat.color.setRGB(0, 0, 0);
+        if ('emissiveIntensity' in mat) mat.emissiveIntensity = 0.9;
         mat.blending = THREE.CustomBlending;
         mat.blendEquation = THREE.AddEquation;
         mat.blendSrc = THREE.SrcAlphaFactor;
@@ -773,6 +775,9 @@ function cloneAndNormalizeBlizzardPlinth(THREE, gltf, spec) {
     -(cal.standTopY || 0) * vertScale,
     -(cal.cz || 0) * horizScale,
   );
+  if (typeof spec.yawOffset === 'number' && Number.isFinite(spec.yawOffset) && spec.yawOffset !== 0) {
+    wrapper.rotation.y = spec.yawOffset;
+  }
   wrapper.add(clone);
 
   // Play built-in Blizzard M2 idle animations (rotating arcane rings, pulsing runes, etc.)
@@ -835,15 +840,16 @@ export function createPlinthController(THREE, {
   const contactShadow = new THREE.Mesh(contactGeom, contactMat);
   contactShadow.rotation.x = -Math.PI / 2;
   contactShadow.position.y = 0.0015;
-  contactShadow.renderOrder = 2;
+  contactShadow.renderOrder = -1;
   root.add(contactShadow);
 
   // Subtle colored bounce uplight illuminating boots, robes, hooves & undersides of wings
+  // Positioned high enough (y = 0.52) with gentle decay so it never burns a white hotspot into the floor or lower robes.
   const uplight = (enableUplight && THREE.PointLight)
-    ? new THREE.PointLight(accentHex, 0.9, 3.6, 2.0)
+    ? new THREE.PointLight(accentHex, 0.55, 3.8, 1.6)
     : null;
   if (uplight) {
-    uplight.position.set(0, 0.16, 0.12);
+    uplight.position.set(0, 0.52, 0.34);
     root.add(uplight);
   }
 
@@ -880,7 +886,7 @@ export function createPlinthController(THREE, {
       if (activeThemed) activeThemed.group.visible = false;
       if (uplight) {
         uplight.color.setHex(resolvedHex);
-        uplight.intensity = uplightEnabled ? 0.65 : 0;
+        uplight.intensity = uplightEnabled ? 0.38 : 0;
       }
       return;
     }
@@ -898,10 +904,10 @@ export function createPlinthController(THREE, {
         uplight.intensity = 0;
       } else if (spec.id === 'obsidian-mirror') {
         uplight.color.setHex(accentHex);
-        uplight.intensity = 0.72;
+        uplight.intensity = 0.42;
       } else {
         uplight.color.set(spec.uplight || spec.accent || '#efc98e');
-        uplight.intensity = spec.uplightIntensity ?? 1.05;
+        uplight.intensity = (spec.uplightIntensity ?? 1.05) * 0.56;
       }
     }
   }

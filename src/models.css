@@ -1456,159 +1456,29 @@ body.models-body {
 }
 
 .models-stage[data-splashing='true'] .models-canvas-host {
-  z-index: 4;
+  z-index: 6;
 }
 
-.models-splash-bg-wash {
+.models-splash-bg-canvas {
   position: absolute;
-  inset: -4%;
-  background:
-    radial-gradient(
-      ellipse 62% 72% at var(--splash-subject-x) 52% var(--in-oklab),
-      color-mix(in oklab, var(--splash-splatter-1) 42%, transparent) 0%,
-      color-mix(in oklab, var(--splash-bg-2) 86%, transparent) 52%,
-      var(--splash-bg-3) 100%
-    ),
-    linear-gradient(125deg var(--in-oklab), var(--splash-bg-1) 0%, var(--splash-bg-2) 52%, var(--splash-bg-3) 100%);
-  transform: translate3d(calc(var(--splash-px) * -10px), calc(var(--splash-py) * -7px), 0);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Diagonal Comic Speed Rays radiating behind the 3D subject */
-.models-splash-bg-rays {
-  position: absolute;
-  inset: -12%;
-  opacity: 0.34;
-  mix-blend-mode: screen;
-  background:
-    repeating-conic-gradient(
-      from -12deg at var(--splash-subject-x) 50%,
-      color-mix(in oklab, var(--splash-primary-hi) 38%, transparent) 0deg 4deg,
-      transparent 4deg 14deg
-    );
+  inset: -3%;
+  inline-size: 106%;
+  block-size: 106%;
+  display: block;
+  object-fit: cover;
   transform: translate3d(calc(var(--splash-px) * -14px), calc(var(--splash-py) * -9px), 0);
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Dynamic SVG Ink Paint Splatter Burst (tinted via CSS mask-image) */
-.models-splash-bg-splatter {
-  position: absolute;
-  inset: -6%;
-  opacity: 0.92;
-  background:
-    radial-gradient(
-      circle at var(--splash-subject-x) 48% var(--in-oklch),
-      var(--splash-splatter-1) 0%,
-      var(--splash-splatter-2) 54%,
-      var(--splash-accent) 100%
-    );
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cg fill='%23000'%3E%3Cpath d='M620 40l48 115 95-72-36 124 148-48-84 106 168 20-128 76 154 78-166 28 112 118-160-38 42 138-128-92-54 104-46-114-122 86 30-134-158 34 94-108-174-36 138-68-140-88 164-16-86-126 144 48 20-132 106 96z'/%3E%3Ccircle cx='390' cy='165' r='22'/%3E%3Ccircle cx='980' cy='140' r='18'/%3E%3Ccircle cx='920' cy='580' r='26'/%3E%3Ccircle cx='310' cy='540' r='16'/%3E%3Ccircle cx='1060' cy='370' r='14'/%3E%3Cpath d='M180 280l180-48-28 56 140 10-165 36 22-46z'/%3E%3Cpath d='M860 110l195-56-62 72 90 12-160 28z'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cg fill='%23000'%3E%3Cpath d='M620 40l48 115 95-72-36 124 148-48-84 106 168 20-128 76 154 78-166 28 112 118-160-38 42 138-128-92-54 104-46-114-122 86 30-134-158 34 94-108-174-36 138-68-140-88 164-16-86-126 144 48 20-132 106 96z'/%3E%3Ccircle cx='390' cy='165' r='22'/%3E%3Ccircle cx='980' cy='140' r='18'/%3E%3Ccircle cx='920' cy='580' r='26'/%3E%3Ccircle cx='310' cy='540' r='16'/%3E%3Ccircle cx='1060' cy='370' r='14'/%3E%3Cpath d='M180 280l180-48-28 56 140 10-165 36 22-46z'/%3E%3Cpath d='M860 110l195-56-62 72 90 12-160 28z'/%3E%3C/g%3E%3C/svg%3E");
-  -webkit-mask-size: 92% 106%;
-  mask-size: 92% 106%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: 100% 50%;
-  mask-position: 100% 50%;
-  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.72));
-  transform: translate3d(calc(var(--splash-px) * -20px), calc(var(--splash-py) * -12px), 0);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.models-stage[data-splash-subject-side='left'] .models-splash-bg-splatter {
-  -webkit-mask-position: 0% 50%;
-  mask-position: 0% 50%;
-}
-
-/* Per-Theme Signature Comic Graphic Motifs */
-.models-splash-bg-motif {
-  position: absolute;
-  inset: 0;
-  opacity: 0.24;
-  mix-blend-mode: overlay;
-}
-
-.models-stage[data-splash-motif='hazard-stripes'] .models-splash-bg-motif {
-  background: repeating-linear-gradient(-42deg, var(--splash-secondary) 0 18px, transparent 0 42px);
-  opacity: 0.16;
-}
-
-.models-stage[data-splash-motif='hex-grid'] .models-splash-bg-motif {
-  background-image:
-    radial-gradient(circle at 50% 50%, transparent 58%, var(--splash-primary) 59%, var(--splash-primary) 64%, transparent 65%);
-  background-size: 46px 40px;
-  opacity: 0.22;
-}
-
-.models-stage[data-splash-motif='ice-shards'] .models-splash-bg-motif,
-.models-stage[data-splash-motif='claw-slash'] .models-splash-bg-motif {
-  background: repeating-linear-gradient(-28deg, transparent 0 48px, var(--splash-primary-hi) 48px 54px, transparent 54px 112px);
-  opacity: 0.22;
-}
-
-.models-stage[data-splash-motif='void-rings'] .models-splash-bg-motif {
-  background: repeating-radial-gradient(circle at var(--splash-subject-x) 50%, transparent 0 36px, var(--splash-accent) 36px 40px);
-  opacity: 0.28;
-}
-
-.models-stage[data-splash-motif='sunburst'] .models-splash-bg-motif {
-  background: repeating-conic-gradient(from 0deg at var(--splash-subject-x) 48%, var(--splash-primary-hi) 0deg 8deg, transparent 8deg 22deg);
-  opacity: 0.22;
-}
-
-.models-stage[data-splash-motif='lightning-crack'] .models-splash-bg-motif {
-  background: repeating-linear-gradient(64deg, transparent 0 64px, var(--splash-secondary) 64px 67px, transparent 67px 140px);
-  opacity: 0.24;
-}
-
-.models-stage[data-splash-motif='graffiti-burst'] .models-splash-bg-motif,
-.models-stage[data-splash-motif='fel-splatter'] .models-splash-bg-motif {
-  background:
-    repeating-linear-gradient(-55deg, color-mix(in oklab, var(--splash-accent) 30%, transparent) 0 12px, transparent 0 34px);
-  opacity: 0.24;
-}
-
-/* Pure CSS Comic Ben-Day Halftone Dot Pattern */
-.models-splash-bg-halftone {
-  --dot-d: 14px;
-  --dot-r: 2.3px;
-  --dot-grad: radial-gradient(circle, rgba(6, 4, 10, 0.54) var(--dot-r), transparent calc(var(--dot-r) + 0.8px));
-  position: absolute;
-  inset: 0;
-  background:
-    var(--dot-grad) 0 0,
-    var(--dot-grad) calc(var(--dot-d) * 0.5) calc(var(--dot-d) * 0.5);
-  background-size: var(--dot-d) var(--dot-d);
-  opacity: 0.65;
-}
-
-/* Weathered Ink Grunge Texture (CSS Masking per visually-texture-content) */
-.models-splash-bg-grunge {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.32));
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='%23000' opacity='0.45'%3E%3Cpath d='M0 24l260-12v3L0 27zM0 110l260 18v2L0 112zM0 198l260-22v2L0 200z'/%3E%3Ccircle cx='34' cy='58' r='2.5'/%3E%3Ccircle cx='128' cy='19' r='1.8'/%3E%3Ccircle cx='214' cy='92' r='3'/%3E%3Ccircle cx='88' cy='164' r='2.2'/%3E%3Ccircle cx='192' cy='228' r='2.8'/%3E%3Ccircle cx='24' cy='230' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='%23000' opacity='0.45'%3E%3Cpath d='M0 24l260-12v3L0 27zM0 110l260 18v2L0 112zM0 198l260-22v2L0 200z'/%3E%3Ccircle cx='34' cy='58' r='2.5'/%3E%3Ccircle cx='128' cy='19' r='1.8'/%3E%3Ccircle cx='214' cy='92' r='3'/%3E%3Ccircle cx='88' cy='164' r='2.2'/%3E%3Ccircle cx='192' cy='228' r='2.8'/%3E%3Ccircle cx='24' cy='230' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-size: 260px 260px;
-  mask-size: 260px 260px;
-}
-
-@supports (not (mask-image: url(x))) and (not (-webkit-mask-image: url(x))) {
-  .models-splash-bg-grunge {
-    opacity: 0.14;
-  }
-}
-
-/* Jagged Hand-Inked Borderlands Letterbox Cinema Bars */
+/* Break-the-Frame Jagged Hand-Inked Borderlands Letterbox Cinema Bars */
+/* Top bar sits inside .models-splash-backdrop (behind 3D canvas) so weapons/horns break the frame! */
 .models-splash-frame {
   position: absolute;
   inset: 0;
-  z-index: 12;
+  z-index: 11;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 280ms ease;
+  transition: opacity 260ms ease;
 }
 
 .models-stage[data-splashing='true'] .models-splash-frame {
@@ -1618,20 +1488,22 @@ body.models-body {
 .models-splash-bar {
   position: absolute;
   inset-inline: 0;
-  block-size: clamp(28px, 5.2vh, 56px);
+  block-size: clamp(30px, 5.4vh, 58px);
   background: #060409;
-  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .models-splash-bar--top {
   inset-block-start: 0;
-  clip-path: polygon(0 0, 100% 0, 100% 82%, 86% 64%, 72% 94%, 56% 70%, 38% 92%, 20% 66%, 8% 88%, 0 74%);
+  z-index: 3;
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 92% 62%, 82% 88%, 71% 66%, 58% 92%, 44% 68%, 31% 90%, 19% 64%, 8% 86%, 0 72%);
   transform: translate3d(0, -100%, 0);
 }
 
 .models-splash-bar--bottom {
   inset-block-end: 0;
-  clip-path: polygon(0 28%, 14% 12%, 32% 38%, 52% 10%, 68% 36%, 84% 14%, 100% 30%, 100% 100%, 0 100%);
+  block-size: clamp(34px, 5.8vh, 64px);
+  clip-path: polygon(0 28%, 11% 10%, 24% 36%, 38% 12%, 52% 38%, 67% 10%, 81% 34%, 93% 14%, 100% 28%, 100% 100%, 0 100%);
   transform: translate3d(0, 100%, 0);
 }
 
@@ -1640,33 +1512,84 @@ body.models-body {
   transform: translate3d(0, 0, 0);
 }
 
-/* Dynamic Asymmetric 3D Extruded Borderlands Title Card */
+/* Floating Foreground Comic Sparks / Ink Flecks */
+.models-splash-sparks {
+  position: absolute;
+  inset: 0;
+  opacity: 0.72;
+  background-image:
+    radial-gradient(circle at 14% 28%, var(--splash-primary-hi) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 82% 24%, var(--splash-splatter-1) 0 3px, transparent 4px),
+    radial-gradient(circle at 46% 78%, var(--splash-secondary) 0 2.2px, transparent 3.2px),
+    radial-gradient(circle at 71% 64%, var(--splash-primary-hi) 0 2px, transparent 3px),
+    radial-gradient(circle at 26% 72%, var(--splash-splatter-2) 0 2.8px, transparent 3.8px),
+    radial-gradient(circle at 60% 19%, var(--splash-secondary) 0 2px, transparent 3px);
+  animation: modelsSplashSparksDrift 9s ease-in-out infinite alternate;
+}
+
+@keyframes modelsSplashSparksDrift {
+  0% { transform: translate3d(-6px, 8px, 0); }
+  100% { transform: translate3d(10px, -12px, 0); }
+}
+
+/* 2-Frame White-Hot Borderlands Impact Slam Flash */
+.models-splash-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--splash-subject-x) 48%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.25) 55%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes modelsSplashFlashPop {
+  0% { opacity: 0.78; }
+  35% { opacity: 0.24; }
+  100% { opacity: 0; }
+}
+
+@keyframes modelsSplashRecoil {
+  0% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 4px, 0); }
+  45% { transform: translate3d(4px, -3px, 0); }
+  70% { transform: translate3d(-2px, 2px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.models-stage[data-splash-slam='true'] .models-splash-flash {
+  animation: modelsSplashFlashPop 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.models-stage[data-splash-slam='true'] .models-canvas-host {
+  animation: modelsSplashRecoil 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* MASSIVE Asymmetric Distressed 3D-Extruded Borderlands Title Card */
 .models-splash-banner {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: clamp(24px, 5.2vw, 76px);
+  inset-block-start: 49%;
+  inset-inline-start: clamp(22px, 4.2vw, 68px);
   inset-inline-end: auto;
   z-index: 15;
-  inline-size: min(46vw, 620px);
-  max-inline-size: calc(100% - 48px);
+  inline-size: min(54vw, 760px);
+  max-inline-size: calc(100% - 44px);
   pointer-events: none;
   opacity: 0;
   text-align: left;
-  transform: translate3d(-64px, -50%, 0) rotate(var(--splash-tilt)) scale(0.92);
-  transition: opacity 280ms ease;
+  transform: translate3d(-72px, -50%, 0) rotate(var(--splash-tilt)) scale(0.9);
+  transition: opacity 240ms ease;
 }
 
 .models-stage[data-splash-side='right'] .models-splash-banner {
   inset-inline-start: auto;
-  inset-inline-end: clamp(24px, 5.2vw, 76px);
+  inset-inline-end: clamp(22px, 4.2vw, 68px);
   text-align: right;
-  transform: translate3d(64px, -50%, 0) rotate(var(--splash-tilt)) scale(0.92);
+  transform: translate3d(72px, -50%, 0) rotate(var(--splash-tilt)) scale(0.9);
 }
 
 .models-stage[data-splashing='true'] .models-splash-banner {
   opacity: 1;
   transform:
-    translate3d(calc(var(--splash-px) * 12px), calc(-50% + var(--splash-py) * 8px), 0)
+    translate3d(calc(var(--splash-px) * 14px), calc(-50% + var(--splash-py) * 9px), 0)
     rotate(var(--splash-tilt))
     scale(1);
 }
@@ -1674,18 +1597,33 @@ body.models-body {
 @media (prefers-reduced-motion: no-preference) {
   .models-stage[data-splashing='true'] .models-splash-banner {
     transition:
-      opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 420ms cubic-bezier(0.16, 1.18, 0.32, 1);
+      opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 380ms cubic-bezier(0.16, 1.2, 0.32, 1);
   }
 
   @keyframes modelsSplashSlam {
     0% {
       opacity: 0;
-      transform: scale(1.22) translate3d(0, -10px, 0);
+      transform: scale(1.28) translate3d(0, -14px, 0);
     }
-    55% {
+    52% {
       opacity: 1;
-      transform: scale(0.96) translate3d(0, 2px, 0);
+      transform: scale(0.95) translate3d(0, 3px, 0);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes modelsSplashTagPop {
+    0% {
+      opacity: 0;
+      transform: scale(1.32) translate3d(0, 12px, 0);
+    }
+    65% {
+      opacity: 1;
+      transform: scale(0.96) translate3d(0, -2px, 0);
     }
     100% {
       opacity: 1;
@@ -1694,7 +1632,11 @@ body.models-body {
   }
 
   .models-stage[data-splashing='true'] .models-splash-lockup {
-    animation: modelsSplashSlam 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: modelsSplashSlam 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .models-stage[data-splashing='true'] .models-splash-tagline {
+    animation: modelsSplashTagPop 320ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
   }
 }
 
@@ -1703,7 +1645,7 @@ body.models-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.45rem;
+  gap: 0.36rem;
 }
 
 .models-stage[data-splash-side='right'] .models-splash-lockup {
@@ -1718,97 +1660,90 @@ body.models-body {
 .models-splash-tag {
   display: inline-block;
   margin: 0;
-  padding: 0.22rem 0.72rem;
+  padding: 0.24rem 0.9rem;
   background: var(--splash-ink);
   border: 2px solid var(--splash-secondary);
   color: var(--splash-secondary);
-  font: 800 clamp(0.7rem, 0.62rem + 0.35vw, 0.92rem)/1.15 'Barlow Condensed', var(--models-body);
-  letter-spacing: 0.16em;
+  clip-path: polygon(2% 0, 100% 6%, 98% 100%, 0 92%);
+  font: 900 clamp(0.76rem, 0.66rem + 0.42vw, 1.05rem)/1.12 'Barlow Condensed', var(--models-body);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  box-shadow: 4px 4px 0 var(--splash-ink), 0 8px 20px rgba(0, 0, 0, 0.6);
+  box-shadow: 5px 5px 0 var(--splash-ink), 0 8px 20px rgba(0, 0, 0, 0.7);
 }
 
 .models-splash-flourish {
-  inline-size: clamp(92px, 14vw, 190px);
-  block-size: 6px;
-  background: linear-gradient(90deg var(--in-oklab), var(--splash-primary-hi), var(--splash-primary), transparent);
-  clip-path: polygon(0 0, 100% 30%, 92% 100%, 4% 100%);
-  filter: drop-shadow(3px 3px 0 var(--splash-ink));
+  display: none;
 }
 
-.models-stage[data-splash-side='right'] .models-splash-flourish {
-  background: linear-gradient(270deg var(--in-oklab), var(--splash-primary-hi), var(--splash-primary), transparent);
-  clip-path: polygon(0 30%, 100% 0, 96% 100%, 8% 100%);
-}
-
-/* Massive 3D-Extruded Borderlands Display Title */
+/* MASSIVE Distressed 3D-Extruded Borderlands Display Title with Inner Ink Grunge */
 .models-splash-name {
   position: relative;
   margin: 0;
   font-family: var(--splash-font);
   font-weight: var(--splash-font-weight);
   font-style: var(--splash-font-style);
-  font-size: clamp(2.4rem, 1.4rem + 4.4vw, 5.6rem);
-  line-height: 0.94;
+  font-size: clamp(2.8rem, 1.7rem + 5.0vw, 6.8rem);
+  line-height: 0.90;
   letter-spacing: var(--splash-letter-spacing);
   text-transform: uppercase;
   text-wrap: balance;
   color: var(--splash-primary);
-  background: linear-gradient(180deg var(--in-oklab), var(--splash-primary-hi) 0%, var(--splash-primary) 54%, var(--splash-secondary) 100%);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg stroke='%2305030a' stroke-width='2.2' fill='none' opacity='0.44'%3E%3Cpath d='M12 24l68-14M124 18l82 32M8 94l94 22M110 132l98-28M22 178l118-16M156 76l54 62'/%3E%3C/g%3E%3Cg fill='%23ffffff' opacity='0.18'%3E%3Cellipse cx='54' cy='46' rx='36' ry='9' transform='rotate(-12 54 46)'/%3E%3Cellipse cx='164' cy='112' rx='42' ry='10' transform='rotate(8 164 112)'/%3E%3Cellipse cx='88' cy='168' rx='48' ry='11' transform='rotate(-6 88 168)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg var(--in-oklab), var(--splash-primary-hi) 0%, var(--splash-primary) 44%, var(--splash-secondary) 88%, var(--splash-primary) 100%);
+  background-size: 220px 220px, 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 2.2px var(--splash-ink);
+  -webkit-text-stroke: 3px var(--splash-ink);
   paint-order: stroke fill;
   filter:
     drop-shadow(2px 2px 0 var(--splash-ink))
     drop-shadow(4px 4px 0 var(--splash-ink))
-    drop-shadow(7px 7px 0 var(--splash-ink))
-    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85));
+    drop-shadow(6px 6px 0 var(--splash-ink))
+    drop-shadow(9px 9px 0 var(--splash-ink))
+    drop-shadow(12px 12px 0 var(--splash-ink))
+    drop-shadow(0 16px 28px rgba(0, 0, 0, 0.88));
 }
 
 .models-stage[data-splash-len='short'] .models-splash-name {
-  font-size: clamp(2.8rem, 1.6rem + 5.2vw, 6.5rem);
+  font-size: clamp(3.6rem, 2.2rem + 6.4vw, 8.6rem);
 }
 
 .models-stage[data-splash-len='long'] .models-splash-name {
-  font-size: clamp(1.85rem, 1.15rem + 2.8vw, 3.85rem);
-  line-height: 0.98;
+  font-size: clamp(2.0rem, 1.25rem + 3.2vw, 4.3rem);
+  line-height: 0.94;
 }
 
+/* Punchy Unboxed Multi-Color Borderlands Comic Tagline (Mouthpiece / Deadlift / Fiona style) */
 .models-splash-tagline {
-  margin: 0.2rem 0 0;
-  padding: 0.24rem 0.78rem;
-  background: color-mix(in oklab, var(--splash-tagline-bg) 90%, transparent);
-  border-inline-start: 5px solid var(--splash-primary);
+  margin: 0.16rem 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
   color: var(--splash-tagline-ink);
-  font: italic 900 clamp(1.1rem, 0.78rem + 1.55vw, 2.25rem)/1.06 'Barlow Condensed', var(--models-body);
-  letter-spacing: 0.04em;
+  font: italic 900 clamp(1.35rem, 0.92rem + 2.15vw, 3.05rem)/1.02 'Barlow Condensed', var(--models-body);
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   text-wrap: balance;
-  -webkit-text-stroke: 1px var(--splash-ink);
+  -webkit-text-stroke: 2px var(--splash-ink);
   paint-order: stroke fill;
-  text-shadow:
-    2px 2px 0 var(--splash-ink),
-    4px 4px 0 var(--splash-ink),
-    0 6px 18px rgba(0, 0, 0, 0.92);
-  box-shadow: 6px 6px 0 var(--splash-ink), 0 12px 28px rgba(0, 0, 0, 0.72);
-}
-
-.models-stage[data-splash-side='right'] .models-splash-tagline {
-  border-inline-start: 0;
-  border-inline-end: 5px solid var(--splash-primary);
+  filter:
+    drop-shadow(2px 2px 0 var(--splash-ink))
+    drop-shadow(4px 4px 0 var(--splash-ink))
+    drop-shadow(6px 6px 0 var(--splash-ink))
+    drop-shadow(0 10px 20px rgba(0, 0, 0, 0.92));
 }
 
 .models-splash-sub {
-  margin: 0.25rem 0 0;
+  margin: 0.22rem 0 0;
   color: #f6f1ff;
-  font: 700 clamp(0.76rem, 0.68rem + 0.32vw, 0.96rem)/1.25 var(--models-body);
-  letter-spacing: 0.06em;
+  font: 800 clamp(0.8rem, 0.7rem + 0.38vw, 1.04rem)/1.2 'Barlow Condensed', var(--models-body);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   text-shadow:
-    1px 1px 0 var(--splash-ink),
     2px 2px 0 var(--splash-ink),
+    3px 3px 0 var(--splash-ink),
     0 4px 12px rgba(0, 0, 0, 0.96);
 }
 
@@ -1902,11 +1837,12 @@ body.models-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .models-splash-bg-wash,
-  .models-splash-bg-rays,
-  .models-splash-bg-splatter {
+  .models-splash-bg-canvas,
+  .models-splash-sparks,
+  .models-splash-flash {
     transform: none;
     transition: none;
+    animation: none;
   }
 
   .models-splash-bar--top,

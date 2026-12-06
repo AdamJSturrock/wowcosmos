@@ -9,10 +9,11 @@ export const SWORD_SHOWCASE_ID = 'sword-of-sargeras';
 export const SWORD_PLACEMENT = {
   baseHeight: 0.24,
   zoomDamp: 0.30,
-  sink: 0.085,
-  tiltNorth: 0.66,
-  tiltEast: 0.18,
-  yaw: 0.34,
+  sink: 0.14,
+  tiltNorth: 0.34,
+  tiltEast: 0.38,
+  yaw: 1.18,
+  preserveTilt: true,
   cullZ: -0.72,
   shadowRadius: 0.048,
   shadowOpacity: 0.36,
@@ -275,22 +276,28 @@ const compiledTriangles = triangles.map(({ points, normal, color, glow }) => {
 function swordFrame(site, view) {
   const [x, y] = site;
   const radial = projectSphere(x, y, view);
-  if (radial[2] < -.72) return null;
+  if (radial[2] < SWORD_PLACEMENT.cullZ) return null;
   const east = unit(subtract(projectSphere(x + .05, y, view), radial));
   const north = unit(cross(radial, east));
   const up = unit([
-    radial[0] + .38 * north[0] + .14 * east[0],
-    radial[1] + .38 * north[1] + .14 * east[1],
-    radial[2] + .38 * north[2] + .14 * east[2],
+    radial[0] + SWORD_PLACEMENT.tiltNorth * north[0] + SWORD_PLACEMENT.tiltEast * east[0],
+    radial[1] + SWORD_PLACEMENT.tiltNorth * north[1] + SWORD_PLACEMENT.tiltEast * east[1],
+    radial[2] + SWORD_PLACEMENT.tiltNorth * north[2] + SWORD_PLACEMENT.tiltEast * east[2],
   ]);
-  const across = unit(cross(north, up));
-  const side = cross(across, up);
+  const baseRight = unit(cross(north, up));
+  const baseForward = unit(cross(baseRight, up));
+  const cy = Math.cos(SWORD_PLACEMENT.yaw);
+  const sy = Math.sin(SWORD_PLACEMENT.yaw);
   const right = [
-    across[0] * .78 + side[0] * .626,
-    across[1] * .78 + side[1] * .626,
-    across[2] * .78 + side[2] * .626,
+    baseRight[0] * cy + baseForward[0] * sy,
+    baseRight[1] * cy + baseForward[1] * sy,
+    baseRight[2] * cy + baseForward[2] * sy,
   ];
-  const forward = cross(right, up);
+  const forward = [
+    baseForward[0] * cy - baseRight[0] * sy,
+    baseForward[1] * cy - baseRight[1] * sy,
+    baseForward[2] * cy - baseRight[2] * sy,
+  ];
   return { radial, right, up, forward };
 }
 

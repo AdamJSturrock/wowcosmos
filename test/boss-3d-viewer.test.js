@@ -4,7 +4,7 @@ import test from 'node:test';
 import { BOSS_3D_BASE_URL, BOSS_3D_MANIFEST_URL, boss3DManifest, getBoss3DEntry, hasBoss3DModel } from '../src/boss-3d-manifest.js';
 import { SHOWCASE_3D_BASE_URL, showcase3DManifest, getShowcase3DEntry } from '../src/showcase-3d-manifest.js';
 import { defaultLightingForExpansion, LIGHTING_PRESETS, resolveBoss3DModel, resolveShowcase3DModel } from '../src/boss-viewer-3d.js';
-import { getEmissiveTextureInfo, parsePhys } from '../scripts/wow-m2-to-glb.mjs';
+import { getEmissiveTextureInfo, getMaskTextureInfo, parsePhys } from '../scripts/wow-m2-to-glb.mjs';
 import { instanceCatalog } from '../src/instances-data.js';
 
 test('3D boss manifest covers all 1,095 encounters + council sub-models on live R2 with valid metadata', async () => {
@@ -208,4 +208,249 @@ test('3D overlay stage stays full-bleed absolute so the plinth and canvas are ne
   );
   assert.match(css, /\.boss-3d-overlay-stage\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/s);
   assert.match(css, /\.boss-3d-overlay-shell\s*\{[^}]*z-index:\s*1;/s);
+});
+
+test('M2 dual-texture mask combiners (m2Tex2) and opaque alpha stripping prevent wing quad & black-block artifacts', () => {
+  // Dual-UV multiplicative combiners (Alysrazor wings 0x4014, Beledar runes 0x4011, Mod2xNA 0x4016, EdgeFade 0x8015 / 0x8021)
+  assert.deepEqual(
+    getMaskTextureInfo({ shaderId: 0x4014, textureCount: 2, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }),
+    { slot: 1, scale: 2.0, multiplyAlpha: true, uvSlot: 1 },
+  );
+  assert.deepEqual(
+    getMaskTextureInfo({ shaderId: 0x4011, textureCount: 2, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }),
+    { slot: 1, scale: 1.0, multiplyAlpha: true, uvSlot: 1 },
+  );
+  assert.deepEqual(
+    getMaskTextureInfo({ shaderId: 0x4016, textureCount: 2, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }),
+    { slot: 1, scale: 2.0, multiplyAlpha: false, uvSlot: 1 },
+  );
+  assert.deepEqual(
+    getMaskTextureInfo({ shaderId: 0x8015, textureCount: 2, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }),
+    { slot: 1, scale: 2.0, multiplyAlpha: true, uvSlot: 1 },
+  );
+  assert.deepEqual(
+    getMaskTextureInfo({ shaderId: 0x8021, textureCount: 2, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }),
+    { slot: 1, scale: 1.0, multiplyAlpha: true, uvSlot: 1 },
+  );
+  // Environment-map and single-texture batches must NOT be treated as dual-texture masks
+  assert.equal(getMaskTextureInfo({ shaderId: 0x8000, textureCount: 2, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }), null);
+  assert.equal(getMaskTextureInfo({ shaderId: 0x8003, textureCount: 3, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }), null);
+  assert.equal(getMaskTextureInfo({ shaderId: 0x4014, textureCount: 1, textureCoordComboIndex: 0 }, { textureCoordCombos: [] }), null);
+  assert.equal(
+    getMaskTextureInfo({ shaderId: 0x4014, textureCount: 2, textureCoordComboIndex: 0 }, { textureCoordCombos: [0, -1] }),
+    null,
+  );
+
+  // Viewer resolves & binds m2Tex2 on both standard and additive materials
+  const viewerJs = readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  assert.match(viewerJs, /async function resolveM2Tex2Materials\(/);
+  assert.match(viewerJs, /uniform sampler2D uM2Tex2;/);
+  assert.match(viewerJs, /diffuseColor\.a \*= clamp\(m2T2Sample\.a \* uM2Tex2Scale/);
+  assert.match(viewerJs, /totalEmissiveRadiance \*= m2T2Rgb;/);
+
+  // Converter strips alpha for opaque BLP2 materials and uses the golden Hallowfall Beledar skybox crystal (5151911)
+  const converterJs = readFileSync(new URL('../scripts/wow-m2-to-glb.mjs', import.meta.url), 'utf8');
+  assert.match(converterJs, /stripAlpha = false/);
+  const showcaseManifest = readFileSync(new URL('../src/showcase-3d-manifest.js', import.meta.url), 'utf8');
+  assert.match(showcaseManifest, /"beledar":\s*\{[^}]*"m2FileDataId":5151911/);
+});
+
+test('visual audit regressions: comic thin-sheet discard, bloom/particle safety, framing, plinth yaw/uplight, and embed lighting', () => {
+  const viewerJs = readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  const plinthRendererJs = readFileSync(new URL('../src/plinth-renderer.js', import.meta.url), 'utf8');
+  const plinthManifestJs = readFileSync(new URL('../src/plinths-manifest.js', import.meta.url), 'utf8');
+  const embedJs = readFileSync(new URL('../src/models-embed.js', import.meta.url), 'utf8');
+
+  // Comic outline discards inverted-normal back-facing sheets (dragon wing membranes / hair cards) & clamps Z
+  assert.match(viewerJs, /if \(vFrontFacingNormal > 0\.12\) discard;/);
+  assert.match(viewerJs, /viewNormal\.z = min\(viewNormal\.z, -0\.15\);/);
+
+  // Particle color linearization & alpha-blended SrcAlpha=OneFactor (prevents bloom blow-out on smoke)
+  assert.match(viewerJs, /function srgbChannelToLinear\(/);
+  assert.match(viewerJs, /blendSrcAlpha:\s*bInfo\.isAlphaBlend\s*\?\s*THREE\.OneFactor\s*:\s*THREE\.ZeroFactor/);
+
+  // Transparent bloom WebGL2 float guard & capped premultiplied surface recovery
+  assert.match(viewerJs, /EXT_color_buffer_float/);
+  assert.match(viewerJs, /min\(sc\.rgb,\s*vec3\(a \* 1\.8\)\)/);
+
+  // Aspect-aware framing, weapon/quadruped auto-yaw, grounded pedestal foot spans, and rim shader normal/typo fixes
+  assert.match(viewerJs, /const isWeaponShape =/);
+  assert.match(viewerJs, /const isLongCreature =/);
+  assert.match(viewerJs, /const halfTanH = halfTanV \* aspect;/);
+  assert.match(viewerJs, /footSpanX/);
+  assert.match(viewerJs, /vec3 nrm = normalize\(normal\);/);
+  assert.doesNotMatch(viewerJs, /mat\.userData\?\._rimUniforms/);
+
+  // Plinth contact shadow behind glow rings, yawOffset rotation, additive color zeroing, and Horde spike clearance
+  assert.match(plinthRendererJs, /contactShadow\.renderOrder = -1;/);
+  assert.match(plinthRendererJs, /spec\.yawOffset/);
+  assert.match(plinthRendererJs, /m2Blend === 'add'[\s\S]{0,200}mat\.color\.setRGB\(0, 0, 0\)/);
+  assert.match(plinthManifestJs, /id:\s*'horde-citadel'[\s\S]{0,200}yawOffset:\s*-0\.42/);
+
+  // Embed preserves curated lighting when &lighting= is omitted
+  assert.match(embedJs, /const lightingExplicit = params\.has\('lighting'\);/);
+});
+
+test('calibrated model heights: starships, monuments, Titan Pantheon, and DB2-scaled bosses reflect true in-game scale and survive stale remote manifest merges', async () => {
+  const { mergeRemoteManifestEntries } = await import('../src/boss-viewer-3d.js');
+
+  // Starships & colossal monuments must never report miniature pet/prop M2 heights (<50m)
+  for (const slug of ['the-fel-hammer', 'the-exodar', 'the-genedar', 'tempest-keep', 'the-vindicaar', 'the-xenedar']) {
+    const entry = showcase3DManifest[slug];
+    assert.ok(entry?.height >= 150, `${slug} starship should be >= 150m tall, got ${entry?.height}`);
+    assert.ok(entry?.hv >= 2, `${slug} should carry calibrated height version marker`);
+  }
+  assert.ok(showcase3DManifest['acherus'].height >= 100, 'Acherus necropolis should be >= 100m tall');
+  assert.ok(showcase3DManifest['dark-portal'].height >= 50, 'The Dark Portal should be >= 50m tall');
+  assert.ok(showcase3DManifest['naxxramas'].height >= 100, 'Naxxramas should be >= 100m tall');
+
+  // Titan Pantheon & Sargeras share consistent colossal scale (>= 20m)
+  for (const titan of ['amanthul', 'eonar', 'norgannon', 'khazgoroth', 'golganneth', 'aggramar', 'sargeras']) {
+    assert.ok(showcase3DManifest[titan].height >= 20, `${titan} should be >= 20m tall, got ${showcase3DManifest[titan].height}`);
+  }
+
+  // DB2-scaled iconic raid/dungeon bosses (Archimonde, Mana Devourer, Tortos, Lich King, Vexamus, Corborus)
+  assert.ok(boss3DManifest['1581'].height >= 30, 'Archimonde (Hyjal) should be >= 30m tall');
+  assert.ok(boss3DManifest['1818'].height >= 9, 'Mana Devourer should be >= 9m tall (not 0.5m)');
+  assert.ok(boss3DManifest['825'].height >= 30, 'Tortos should be >= 30m tall');
+  assert.ok(boss3DManifest['1636'].height >= 5, 'The Lich King should be >= 5m tall');
+  assert.ok(boss3DManifest['2509'].height < 10, 'Vexamus should be scaled down by ModelScale=0.2 (< 10m)');
+  assert.ok(boss3DManifest['110'].height >= 8, 'Corborus should not be shrunk to 0.6m');
+
+  // Stale remote R2 manifest without hv must NOT overwrite local calibrated heights/radii
+  const local = {
+    'the-fel-hammer': { file: 'showcase/the-fel-hammer.glb', height: 160, radius: 293.543, hv: 2, sizeBytes: 218816 },
+    '1581': {
+      file: 'bosses/1581.glb',
+      height: 32.352,
+      radius: 21.1,
+      hv: 2,
+      models: [{ index: 1, height: 12.5, radius: 7.2 }],
+    },
+  };
+  mergeRemoteManifestEntries(local, {
+    'the-fel-hammer': { file: 'showcase/the-fel-hammer.glb', height: 0.762, radius: 1.398, sizeBytes: 218816, lighting: 'fel' },
+    '1581': {
+      file: 'bosses/1581.glb',
+      height: 2.696,
+      radius: 1.758,
+      models: [{ index: 1, height: 2.5, radius: 1.44 }],
+    },
+    'new-remote-ship': { file: 'showcase/new-remote-ship.glb', height: 180, radius: 120 },
+  });
+  assert.equal(local['the-fel-hammer'].height, 160);
+  assert.equal(local['the-fel-hammer'].radius, 293.543);
+  assert.equal(local['the-fel-hammer'].lighting, 'fel');
+  assert.equal(local['1581'].height, 32.352);
+  assert.equal(local['1581'].models[0].height, 12.5);
+  assert.equal(local['new-remote-ship'].height, 180);
+
+  // Newer remote manifest with hv >= 2 updates cleanly
+  mergeRemoteManifestEntries(local, {
+    'the-fel-hammer': { file: 'showcase/the-fel-hammer.glb', height: 175, radius: 310, hv: 2 },
+  });
+  assert.equal(local['the-fel-hammer'].height, 175);
+});
+
+test('parsePhys preserves >85° SHJ2/SHOJ cones, 116B SHOJ stride, REV2 hinges, zero-spring gravity & skips PRS2', async () => {
+  const { parsePhys } = await import('../scripts/wow-m2-to-glb.mjs');
+
+  const makeChunk = (tag, payload) => {
+    const hdr = Buffer.alloc(8);
+    hdr.write(tag.split('').reverse().join(''), 0, 4, 'ascii');
+    hdr.writeUInt32LE(payload.length, 4);
+    return Buffer.concat([hdr, payload]);
+  };
+
+  // Build 6 bodies: 0=kinematic head, 1=SHJ2 hair root (120° cone, 0Hz), 2=SHJ2 hair child (80°, 0Hz),
+  // 3=REV2 coat flap (-90..0°, 0Hz), 4=WLJ3 spring tendril (5Hz), 5=PRS2 prismatic stone plate (must skip)
+  const bdyBuf = Buffer.alloc(6 * 48);
+  const writeBody = (idx, type, boneIdx) => {
+    const o = idx * 48;
+    bdyBuf.writeUInt16LE(type, o);
+    bdyBuf.writeUInt16LE(boneIdx, o + 2);
+    bdyBuf.writeFloatLE(1.0, o + 24); // drag
+    bdyBuf.writeFloatLE(1.0, o + 28); // gravityScale
+    bdyBuf.writeFloatLE(6.0, o + 32); // linearDamping
+    bdyBuf.writeFloatLE(6.0, o + 36); // angularDamping
+    bdyBuf.writeFloatLE(0.5, o + 40); // windScale
+  };
+  writeBody(0, 0, 0);
+  writeBody(1, 1, 1);
+  writeBody(2, 1, 2);
+  writeBody(3, 1, 3);
+  writeBody(4, 1, 4);
+  writeBody(5, 1, 5);
+
+  // 2 SHOJ records at exact 116-byte stride (verifying stride 116, not 120)
+  const shojBuf = Buffer.alloc(2 * 116);
+  shojBuf.writeFloatLE(120, 0 * 116 + 104); // cone=120°
+  shojBuf.writeFloatLE(0, 0 * 116 + 112);   // motorFrequencyHz=0
+  shojBuf.writeFloatLE(90, 1 * 116 + 104);  // cone=90° on 2nd entry (would corrupt if stride were 120)
+  shojBuf.writeFloatLE(0, 1 * 116 + 112);
+
+  // 1 REV2 record (120B): lower=-90°, upper=0°, hz=0
+  const rev2Buf = Buffer.alloc(120);
+  rev2Buf.writeFloatLE(-90, 96);
+  rev2Buf.writeFloatLE(0, 100);
+  rev2Buf.writeFloatLE(0, 108);
+
+  // 1 WLJ3 record (116B): freq=5Hz
+  const wlj3Buf = Buffer.alloc(116);
+  wlj3Buf.writeFloatLE(5, 96);
+
+  // 5 JOIN records (16B each)
+  const joinBuf = Buffer.alloc(5 * 16);
+  const writeJoin = (idx, b1, b2, jType, jIdx) => {
+    const o = idx * 16;
+    joinBuf.writeUInt32LE(b1, o);
+    joinBuf.writeUInt32LE(b2, o + 4);
+    joinBuf.writeUInt16LE(jType, o + 12);
+    joinBuf.writeUInt16LE(jIdx, o + 14);
+  };
+  writeJoin(0, 0, 1, 1, 0); // SHOJ #0 -> bone 1 (120°)
+  writeJoin(1, 1, 2, 1, 1); // SHOJ #1 -> bone 2 (90°)
+  writeJoin(2, 0, 3, 3, 0); // REV2 #0 -> bone 3 (90°)
+  writeJoin(3, 0, 4, 2, 0); // WLJ3 #0 -> bone 4 (spring 5Hz)
+  writeJoin(4, 0, 5, 4, 0); // PRS2 #0 -> bone 5 (prismatic -> skipped)
+
+  const physBuf = Buffer.concat([
+    makeChunk('BDY4', bdyBuf),
+    makeChunk('SHOJ', shojBuf),
+    makeChunk('REV2', rev2Buf),
+    makeChunk('WLJ3', wlj3Buf),
+    makeChunk('JOIN', joinBuf),
+  ]);
+
+  const fakeM2 = {
+    vertCount: 0,
+    bones: [
+      { parentBone: -1, pivot: [0, 1.9, 0.08] },
+      { parentBone: 0, pivot: [0, 2.23, -0.07] },
+      { parentBone: 1, pivot: [0, 2.37, -0.15] },
+      { parentBone: 0, pivot: [0.1, 1.0, 0] },
+      { parentBone: 0, pivot: [-0.1, 1.5, 0] },
+      { parentBone: 0, pivot: [0, 2.5, 0] },
+    ],
+  };
+
+  const parsed = parsePhys(physBuf, fakeM2);
+  assert.ok(parsed && Array.isArray(parsed.bones));
+  const byBone = new Map(parsed.bones.map(b => [b.boneIndex, b]));
+
+  assert.equal(byBone.get(1)?.maxAngleDeg, 120, 'Hair root SHOJ 120° cone must not be clamped to 85°');
+  assert.equal(byBone.get(1)?.stiffness, 0, 'Zero-Hz SHOJ must have 0 return-to-bind-pose stiffness');
+  assert.equal(byBone.get(2)?.maxAngleDeg, 90, 'Second SHOJ record must read cleanly at 116-byte stride');
+  assert.equal(byBone.get(3)?.maxAngleDeg, 90, 'REV2 hinge [-90°, 0°] must parse full 90° swing');
+  assert.equal(byBone.get(3)?.stiffness, 0, 'Zero-Hz REV2 hinge must have 0 return spring');
+  assert.ok((byBone.get(4)?.stiffness ?? 0) > 0.5, 'WLJ3 5Hz spring weld must preserve spring stiffness');
+  assert.equal(byBone.has(5), false, 'PRS2 prismatic linear-slide joint must be excluded from rotational pendulum solver');
+});
+
+test('boss-viewer-3d physics solver preserves paused gravity poses, full cone limits, and pre-bounds settling', () => {
+  const src = readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  assert.match(src, /clamp\(Number\.isFinite\(rawMaxDeg\) \? rawMaxDeg : 48, 0, 175\)/, 'Cone limit must support up to 175°');
+  assert.match(src, /Number\.isFinite\(rawStiff\) \? clamp\(rawStiff, 0, 0\.65\) : 0\.0/, 'Zero stiffness must not fall back to 0.14');
+  assert.match(src, /applyLastSolved\(\)/, 'Paused / reduced-motion frames must re-apply settled gravity pose');
+  assert.match(src, /clampDirToCone\(/, 'Anti-parallel straight-up hair must clamp cleanly via deterministic axis');
 });
