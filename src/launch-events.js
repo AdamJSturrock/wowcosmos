@@ -919,7 +919,28 @@ export function createLaunchEventController({
     barEl.hidden = false;
     barEl.setAttribute('data-event', event.id);
     barEl.style.setProperty('--le-accent', event.accent || '#e7bd75');
-    if (badgeEl) badgeEl.textContent = `Patch ${event.patch}`;
+    if (badgeEl) {
+      badgeEl.textContent = `Patch ${event.patch}`;
+      badgeEl.style.setProperty('--le-logo', `url("/src/patch-logo-${String(event.patch).replace(/\./g, '-')}.webp")`);
+    }
+    if (barEl) {
+      const evId = event.id;
+      const patchSrc = `/src/patch-logo-${String(event.patch).replace(/\./g, '-')}.webp`;
+      const eraSrc = `/src/era-logo-${event.expansionId}.webp`;
+      const apply = src => {
+        if (barEl.getAttribute('data-event') !== evId) return;
+        badgeEl?.style.setProperty('--le-logo', `url("${src}")`);
+        barEl.setAttribute('data-has-logo', '');
+      };
+      barEl.removeAttribute('data-has-logo');
+      const tryLoad = (src, onFail) => {
+        const probe = new Image();
+        probe.onload = () => apply(src);
+        probe.onerror = onFail;
+        probe.src = src;
+      };
+      tryLoad(patchSrc, () => tryLoad(eraSrc, () => {}));
+    }
     if (yearEl) yearEl.textContent = String(event.year);
     if (titleEl) titleEl.textContent = event.title;
     if (subtitleEl) subtitleEl.textContent = event.subtitle;

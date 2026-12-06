@@ -753,3 +753,84 @@
     fill-opacity: 0.20;
   }
 }
+
+/* ── Timeline node hover card (patch logo + details) ───────────────────── */
+.era-event-card {
+  position: fixed;
+  z-index: 60;
+  left: var(--card-x, 0px);
+  bottom: var(--card-bottom, 0px);
+  display: none;
+  width: 190px;
+  padding: 10px 12px 9px;
+  gap: 3px;
+  justify-items: center;
+  border: 1px solid color-mix(in srgb, var(--ev-accent) 55%, #5a4a30);
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 100% 90% at 50% 0%, color-mix(in srgb, var(--ev-accent) 16%, transparent), transparent 70%),
+    linear-gradient(170deg, #1f2627f7, #121719fa);
+  box-shadow: 0 16px 36px #06090bd0, inset 0 1px 0 #ffedc21f;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  animation: era-event-card-in 0.16s ease-out;
+}
+
+.era-event-node:is(:hover, :focus-visible) .era-event-card {
+  display: grid;
+}
+
+.era-event-logo {
+  width: 100%;
+  max-height: 64px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px #000a);
+}
+
+.era-event-card strong {
+  color: #f3e6c4;
+  font: 700 12px/1.25 var(--sans, system-ui, sans-serif);
+}
+
+.era-event-card small {
+  color: #c9b78d;
+  font: 600 10px/1.2 var(--sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.era-event-card em {
+  margin-top: 2px;
+  color: color-mix(in srgb, var(--ev-accent) 80%, #fff);
+  font: 600 9.5px/1.2 var(--sans, system-ui, sans-serif);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@keyframes era-event-card-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .era-event-card { animation: none; }
+}
+
+@media (hover: none) {
+  .era-event-node:hover .era-event-card { display: none; }
+}
+
+/* Event bar: show the patch (or expansion) logo beside the patch number */
+.launch-event-bar[data-has-logo] .le-patch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.launch-event-bar[data-has-logo] .le-patch-badge::before {
+  content: "";
+  width: 72px;
+  height: 30px;
+  background: var(--le-logo) center / contain no-repeat;
+  filter: drop-shadow(0 1px 4px #0009);
+}
