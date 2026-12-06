@@ -5,6 +5,37 @@ export const DEM_MANIFEST_URL = `${ELEVATION_CDN_BASE}/manifest.json`;
 export const MAX_TILT_RAD = 0.96;
 export const DEFAULT_3D_TILT_RAD = 0.84;
 
+// Exact Blizzard UiMapAssignment (Retail 12.1.x) sub-rectangles [u0, v0, du, dv]
+// mapping each continent's CASC ADT worldBounds onto [0..1, 0..1] of its painted
+// 3:2 in-game continent chart so satellite minimaps & 3D DEMs scale 1:1 with zone art.
+export const CASC_REGION_ART_SUBRECTS = {
+  'eastern-kingdoms': [0.2630, -0.0346, 0.5383, 1.0574],
+  kalimdor: [0.2754, 0.0017, 0.4493, 1.0217],
+  northrend: [-0.0763, -0.0924, 1.1041, 1.2314],
+  outland: [0.1334, -0.0039, 0.8245, 1.0079],
+  pandaria: [0.0141, -0.0761, 1.0312, 1.2375],
+  'broken-isles': [0.1009, -0.0588, 0.7644, 1.1466],
+  'dragon-isles': [0.0002, -0.1314, 0.9002, 1.1933],
+  'khaz-algar': [0.4753, -0.0885, 0.5033, 0.6679],
+  quelthalas: [0.2478, -0.1348, 0.4492, 0.8811],
+};
+
+/**
+ * Calibrates a continent's atlas chart rect [x, y, w, h] to the exact CASC ADT
+ * worldBounds sub-rect from Blizzard UiMapAssignment so minimap & DEM match artwork scale.
+ */
+export function calibrateCascRegionRect(regionId, regionRect) {
+  if (!Array.isArray(regionRect) || regionRect.length !== 4) return regionRect || null;
+  const sub = CASC_REGION_ART_SUBRECTS[regionId];
+  if (!sub) return regionRect;
+  return [
+    regionRect[0] + sub[0] * regionRect[2],
+    regionRect[1] + sub[1] * regionRect[3],
+    sub[2] * regionRect[2],
+    sub[3] * regionRect[3],
+  ];
+}
+
 const TAU = Math.PI * 2;
 const LONGITUDE_SCALE = TAU / textureBounds[2];
 const LATITUDE_SCALE = Math.PI / textureBounds[3];
@@ -444,6 +475,7 @@ const TERRAIN_VS_BASE = `
   uniform sampler2D uDemMap;
   uniform float uUseVertexDem;
   uniform vec4 uDemRect;
+  uniform vec4 uMinimapRect;
   uniform vec2 uViewport;
   uniform vec2 uCenter;
   uniform float uRadius;
@@ -458,6 +490,8 @@ const TERRAIN_VS_BASE = `
   varying vec2 vAtlasUv;
   varying vec2 vDemUv;
   varying float vDemMask;
+  varying vec2 vMinimapUv;
+  varying float vMinimapMask;
   varying float vHeight;
   varying vec3 vNormalView;
   varying float vViewDepth;
@@ -503,6 +537,13 @@ const TERRAIN_VS_BASE = `
     vec2 border = min(demUv, 1.0 - demUv);
     float demMask = smoothstep(0.0, 0.03, min(border.x, border.y));
     vDemMask = demMask;
+
+    // Independent minimap UV mapping (supports both per-continent calibrated rects & world composite).
+    float miniLocalU = atlasUv.x + floor(uMinimapRect.x + uMinimapRect.z * 0.5 - atlasUv.x + 0.5);
+    vec2 miniUv = (vec2(miniLocalU, atlasUv.y) - uMinimapRect.xy) / max(uMinimapRect.zw, vec2(0.0001));
+    vMinimapUv = miniUv;
+    vec2 miniBorder = min(miniUv, 1.0 - miniUv);
+    vMinimapMask = smoothstep(0.0, 0.02, min(miniBorder.x, miniBorder.y));
 
     float h = 0.0;
     if (uUseVertexDem > 0.5 && demMask > 0.001) {
@@ -570,6 +611,8 @@ const TERRAIN_FS = `
   varying vec2 vAtlasUv;
   varying vec2 vDemUv;
   varying float vDemMask;
+  varying vec2 vMinimapUv;
+  varying float vMinimapMask;
   varying float vHeight;
   varying vec3 vNormalView;
   varying float vViewDepth;
@@ -606,30 +649,41 @@ const TERRAIN_FS = `
 
     vec4 baseSample = texture2D(uColorMap, vAtlasUv);
     vec3 art = baseSample.rgb;
+    // Mercator chart ends short of the poles; beyond it the clamped edge row smears into radial streaks.
+    // Fade into the averaged edge row instead so the polar caps read as a smooth tone.
+    float polarOver = max(0.015 - vAtlasUv.y, vAtlasUv.y - 0.985);
+    if (polarOver > 0.0) {
+      float edgeY = vAtlasUv.y < 0.5 ? 0.004 : 0.996;
+      vec3 polar = vec3(0.0);
+      for (int i = 0; i < 8; i++) polar += texture2D(uColorMap, vec2((float(i) + 0.5) / 8.0, edgeY)).rgb;
+      art = mix(art, polar / 8.0, smoothstep(0.0, 0.06, polarOver));
+    }
     art = inlayArt(art, uRegionalMap, uRegionalRect, vAtlasUv, uLayers.x, uTrimmed.x);
     art = inlayArt(art, uLocalMap, uLocalRect, vAtlasUv, uLayers.y, uTrimmed.y);
     art = inlayArt(art, uUpperMap, uUpperRect, vAtlasUv, uLayers.z, uTrimmed.z);
     art = wrappedInlay(art, uNativeMap, uNativeRect, vAtlasUv, uNativeMix);
     art = wrappedInlay(art, uCityMap, uCityRect, vAtlasUv, uCityMix);
-    if (uMinimapMix > 0.0 && vDemMask > 0.001) {
-      // In-game minimap squares share the DEM rect, so they register exactly with the relief.
-      vec4 mini = texture2D(uMinimapMap, clamp(vDemUv, 0.0, 1.0));
-      art = mix(art, mini.rgb, mini.a * uMinimapMix * smoothstep(0.0, 0.5, vDemMask));
+    if (uMinimapMix > 0.0 && vMinimapMask > 0.001) {
+      // Ocean-feathered CASC minimap squares align 1:1 to UiMapAssignment continent & zone charts.
+      vec4 mini = texture2D(uMinimapMap, clamp(vMinimapUv, 0.0, 1.0));
+      float miniWeight = smoothstep(0.02, 0.96, mini.a) * uMinimapMix * vMinimapMask;
+      art = mix(art, mini.rgb, miniWeight);
     }
 
     float h = vDemMask > 0.001 ? readHeight(vDemUv) * vDemMask : vHeight;
+    float reliefMix = smoothstep(0.0, 0.14, uTiltFactor);
 
-    // Finite-difference surface normals from the 16-bit RG DEM.
+    // Finite-difference surface normals from the 16-bit RG DEM (active when tilted in 3D).
     vec3 surfaceNormal = normalize(vNormalView);
-    if (vDemMask > 0.001) {
+    if (reliefMix > 0.001 && vDemMask > 0.001) {
       float hL = readHeight(vDemUv - vec2(uDemTexel.x, 0.0));
       float hR = readHeight(vDemUv + vec2(uDemTexel.x, 0.0));
       float hD = readHeight(vDemUv - vec2(0.0, uDemTexel.y));
       float hU = readHeight(vDemUv + vec2(0.0, uDemTexel.y));
 
       vec3 slope = normalize(vec3(
-        (hL - hR) * uNormalStrength * vDemMask,
-        (hU - hD) * uNormalStrength * vDemMask,
+        (hL - hR) * uNormalStrength * vDemMask * reliefMix,
+        (hU - hD) * uNormalStrength * vDemMask * reliefMix,
         1.0
       ));
       vec3 upHint = abs(surfaceNormal.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
@@ -642,26 +696,32 @@ const TERRAIN_FS = `
     float ndotl = max(0.0, dot(surfaceNormal, sunDir));
     float macroLight = max(0.0, dot(normalize(vNormalView), sunDir));
 
-    // Directional golden-hour hillshade + cool obsidian ambient fill.
+    // Flat 2D globe lighting matches sphere-surface.js cleanly when 3D relief is off.
+    vec3 flatLit = art * (0.49 + 0.62 * macroLight);
+
+    // Directional golden-hour hillshade + cool obsidian ambient fill when 3D relief is active.
     vec3 warmKey = vec3(1.08, 0.99, 0.88) * ndotl * 0.66;
     vec3 coolFill = vec3(0.45, 0.47, 0.58) * (0.62 + 0.38 * macroLight);
     float ridgeAo = mix(0.90, 1.08, smoothstep(0.02, 0.72, h));
-    vec3 lit = art * (coolFill + warmKey) * ridgeAo;
+    vec3 reliefLit = art * (coolFill + warmKey) * ridgeAo;
 
-    // Subtle water specular sheen at sea level (height < 0.04).
-    float waterMask = 1.0 - smoothstep(0.015, 0.04, h);
+    // Subtle water specular sheen at sea level when tilted in 3D.
+    float waterMask = (1.0 - smoothstep(0.015, 0.04, h)) * reliefMix;
     if (waterMask > 0.001) {
       vec3 viewDir = vec3(0.0, 0.0, 1.0);
       vec3 halfVec = normalize(sunDir + viewDir);
       float spec = pow(max(0.0, dot(normalize(vNormalView), halfVec)), 40.0);
-      lit += vec3(0.74, 0.88, 0.98) * spec * waterMask * 0.28;
+      reliefLit += vec3(0.74, 0.88, 0.98) * spec * waterMask * 0.28;
     }
 
-    // Distant horizon atmospheric Azeroth sky glow.
-    float limb = pow(1.0 - clamp(vViewDepth, 0.0, 1.0), 2.4);
+    vec3 lit = mix(flatLit, reliefLit, reliefMix);
+
+    // Subtle spherical rim matching flat globe in 2D, expanding to atmospheric horizon glow in 3D.
+    float limb = pow(1.0 - clamp(vViewDepth, 0.0, 1.0), mix(3.0, 2.4, reliefMix));
     float distHaze = smoothstep(0.56, 1.0, vHorizon) * uTiltFactor * 0.42;
-    float atmoMix = clamp(limb * 0.68 + distHaze, 0.0, 0.82);
-    vec3 skyGlow = mix(uSkyColor * 0.55, uSkyColor * 1.18, macroLight);
+    float atmoMix = clamp(limb * mix(0.58, 0.68, reliefMix) + distHaze, 0.0, 0.82);
+    vec3 flatRim = mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), macroLight);
+    vec3 skyGlow = mix(flatRim, mix(uSkyColor * 0.55, uSkyColor * 1.18, macroLight), reliefMix);
     vec3 finalColor = mix(lit, skyGlow, atmoMix);
 
     float edgeAlpha = smoothstep(-0.04, 0.03, vViewDepth);
@@ -775,7 +835,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
   const aGrid = gl.getAttribLocation(program, 'aGrid');
   const u = Object.fromEntries([
-    'uDemMap', 'uColorMap', 'uUseVertexDem', 'uDemRect',
+    'uDemMap', 'uColorMap', 'uUseVertexDem', 'uDemRect', 'uMinimapRect',
     'uViewport', 'uCenter', 'uRadius', 'uCapRadius',
     'uYaw', 'uPitch', 'uBearingTrig', 'uTiltTrig',
     'uPerspK', 'uElevationScale', 'uDemTexel',
@@ -810,8 +870,10 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
   let uploadedColorImage = null;
   const demCache = new Map(); // key -> { tex, grid, width, height, rect, source }
   const inflightDem = new Map();
-  const minimapCache = new Map(); // regionId -> { tex, width, height } | 'pending' | 'failed'
+  const minimapCache = new Map(); // regionId -> { tex, img, width, height } | 'pending' | 'failed'
   const manifestMeta = new Map();
+  let worldMinimapTex = null;
+  let worldMinimapSig = '';
   let manifestPromise = null;
   let manifestData = null;
   let disposed = false;
@@ -882,6 +944,11 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       .then(res => (res.ok ? res.json() : null))
       .then(json => {
         manifestData = json || null;
+        if (manifestData?.regions && typeof manifestData.regions === 'object') {
+          for (const [id, meta] of Object.entries(manifestData.regions)) {
+            if (meta) manifestMeta.set(id, meta);
+          }
+        }
         return manifestData;
       })
       .catch(() => null);
@@ -956,7 +1023,15 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     const cached = minimapCache.get(regionId);
     if (cached && typeof cached === 'object') return cached;
     if (cached) return null;
-    const meta = manifestMeta.get(regionId);
+    const meta = manifestMeta.get(regionId) || manifestData?.regions?.[regionId] || null;
+    if (!meta) {
+      if (!manifestData) {
+        loadManifest().then(() => {
+          if (!disposed) onDemReady?.(regionId);
+        });
+      }
+      return null;
+    }
     const mini = meta?.minimap;
     if (!mini || typeof Image === 'undefined') return null;
     const maxSize = gl.getParameter?.(gl.MAX_TEXTURE_SIZE) ?? 4096;
@@ -983,12 +1058,67 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       gl.bindTexture(gl.TEXTURE_2D, prevBound);
       gl.activeTexture(prevActive);
-      minimapCache.set(regionId, { tex, width: img.naturalWidth, height: img.naturalHeight });
+      minimapCache.set(regionId, { tex, img, width: img.naturalWidth, height: img.naturalHeight });
+      worldMinimapSig = '';
       onDemReady?.(regionId);
     };
     img.onerror = () => minimapCache.set(regionId, 'failed');
     img.src = /^https?:\/\//i.test(mini.url || '') ? mini.url : `${ELEVATION_CDN_BASE}/${String(mini.file || '').replace(/^elevation\//, '')}`;
     return null;
+  }
+
+  function ensureWorldMinimap(worldMinimapRegions) {
+    if (!Array.isArray(worldMinimapRegions) || !worldMinimapRegions.length || disposed || typeof document === 'undefined') {
+      return null;
+    }
+    if (!manifestData) {
+      loadManifest().then(() => {
+        if (!disposed) onDemReady?.('__world__');
+      });
+      return null;
+    }
+    const ready = [];
+    for (const item of worldMinimapRegions) {
+      if (!item?.regionId || !Array.isArray(item.rect)) continue;
+      const entry = ensureMinimap(item.regionId);
+      if (entry?.img) ready.push({ regionId: item.regionId, rect: item.rect, img: entry.img });
+    }
+    if (!ready.length) return null;
+    const sig = ready.map(r => `${r.regionId}:${r.rect.map(n => n.toFixed(4)).join(',')}`).join('|');
+    if (worldMinimapTex && sig === worldMinimapSig) return worldMinimapTex;
+
+    const cw = 2048;
+    const ch = 1024;
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, cw, ch);
+    for (const item of ready) {
+      const cal = calibrateCascRegionRect(item.regionId, item.rect);
+      if (!cal) continue;
+      const x = cal[0] * cw;
+      const y = cal[1] * ch;
+      const w = cal[2] * cw;
+      const h = cal[3] * ch;
+      ctx.drawImage(item.img, x, y, w, h);
+    }
+    if (!worldMinimapTex) worldMinimapTex = gl.createTexture();
+    const prevActive = gl.getParameter?.(gl.ACTIVE_TEXTURE) ?? gl.TEXTURE0;
+    gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+    const prevBound = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
+    gl.bindTexture(gl.TEXTURE_2D, worldMinimapTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.bindTexture(gl.TEXTURE_2D, prevBound);
+    gl.activeTexture(prevActive);
+    worldMinimapSig = sig;
+    return worldMinimapTex;
   }
 
   function draw(options = {}) {
@@ -1004,6 +1134,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       elevationScale,
       regionId = null,
       regionRect = null,
+      worldMinimapRegions = null,
       colorTexture = null,
       colorImage = null,
       demTexture = null,
@@ -1088,8 +1219,9 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.bindTexture(gl.TEXTURE_2D, chosenDemTex);
     gl.uniform1i(u.uDemMap, DEM_TEX_UNIT);
 
-    // Real CASC elevation covers the continent only; place it on the atlas where the art chart sits.
-    const rect = demRect || (activeDem?.source === 'casc' && regionRect && !activeDem.hasOwnRect ? regionRect : activeDem?.rect) || [0, 0, 1, 1];
+    // Real CASC elevation & minimaps share exact Blizzard UiMapAssignment calibration inside regionRect.
+    const calibratedRegionRect = regionId && regionRect ? calibrateCascRegionRect(regionId, regionRect) : regionRect;
+    const rect = demRect || (activeDem?.source === 'casc' && calibratedRegionRect && !activeDem.hasOwnRect ? calibratedRegionRect : activeDem?.rect) || [0, 0, 1, 1];
     const demW = activeDem?.width || 256;
     const demH = activeDem?.height || 128;
     const elevScale = elevationScale !== undefined
@@ -1143,16 +1275,29 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform1f(u.uNativeMix, ov.nativeMix || 0);
     gl.uniform1f(u.uCityMix, ov.cityMix || 0);
 
-    // Minimap basemap shares the DEM rect; only used once the CASC DEM + minimap are both loaded.
+    // Minimap basemap works independently of 3D tilt/DEM — both on individual continents/zones
+    // (full-res per-continent WebP) and on Azeroth World view (composite across all continents).
     let minimapMix = 0;
-    if (basemap === 'minimap' && regionId && activeDem?.source === 'casc') {
-      const mini = ensureMinimap(regionId);
-      if (mini?.tex) {
-        gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
-        gl.bindTexture(gl.TEXTURE_2D, mini.tex);
-        minimapMix = 1;
+    let miniRect = calibratedRegionRect || rect;
+    if (basemap === 'minimap') {
+      if (regionId) {
+        const mini = ensureMinimap(regionId);
+        if (mini?.tex) {
+          gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+          gl.bindTexture(gl.TEXTURE_2D, mini.tex);
+          minimapMix = 1;
+        }
+      } else if (Array.isArray(worldMinimapRegions) && worldMinimapRegions.length) {
+        const worldTex = ensureWorldMinimap(worldMinimapRegions);
+        if (worldTex) {
+          gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+          gl.bindTexture(gl.TEXTURE_2D, worldTex);
+          miniRect = [0, 0, 1, 1];
+          minimapMix = 1;
+        }
       }
     }
+    gl.uniform4f(u.uMinimapRect, miniRect[0], miniRect[1], miniRect[2], miniRect[3]);
     gl.uniform1i(u.uMinimapMap, MINIMAP_TEX_UNIT);
     gl.uniform1f(u.uMinimapMix, minimapMix);
 
@@ -1205,6 +1350,10 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     }
     for (const entry of minimapCache.values()) {
       if (entry?.tex) { try { gl.deleteTexture?.(entry.tex); } catch { /* ignore */ } }
+    }
+    if (worldMinimapTex) {
+      try { gl.deleteTexture?.(worldMinimapTex); } catch { /* ignore */ }
+      worldMinimapTex = null;
     }
     minimapCache.clear();
     demCache.clear();
