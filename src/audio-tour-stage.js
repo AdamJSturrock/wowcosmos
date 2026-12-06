@@ -921,7 +921,20 @@ const PRE_SUNDERING_WELL_STOPS = new Set([
 
 const PRE_SHADOWLANDS_BFA_STOPS = new Set(['teldrassil-burning', 'teldrassil-and-lordaeron']);
 
-const topicArtworkCues = [
+export const topicArtworkCues = [
+  // ── Tier 0: Iconic Character Saga Keyframes (CGI Cinematics & Master Paintings) ─
+  { pattern: /\b(burn his own fleet|burn(?:ed|ing) (?:his|the) (?:own )?(?:fleet|ships)|Forgotten Shore|Daggercap Bay)\b/i, src: '/src/audio-tours/art/arthas-burning-ships.webp', title: 'Arthas Burning the Fleet · Northrend', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(frozen cavern|rune-carved sword|suspended in jagged ice|Frostmourne Cavern)\b/i, src: '/src/audio-tours/art/arthas-frostmourne-cavern.webp', title: 'Frostmourne Cavern · Dragonblight', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(strode into the throne room|rose petals|ended the Menethil dynasty|blood-stained crown|frost-bleached hair|Kneeling before King Terenas)\b/i, src: '/src/audio-tours/art/arthas-lordaeron-patricide.webp', title: 'Fall of Lordaeron · Throne Room Patricide', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(mana bomb|Focusing Iris|white citadel|bleached her hair|Rhonin thrust Jaina|destruction of Theramore|fall of Theramore)\b/i, src: '/src/audio-tours/art/theramore-mana-bomb.webp', title: 'Jaina Proudmoore & the Mana Bomb of Theramore', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(oceans crashed down|shimmering barrier of pure willpower|suffocating abyss|cold bargain as an equal sovereign|empire beneath the waves|Well of Eternity implod)\b/i, src: '/src/audio-tours/art/azshara-sundering-bargain.webp', title: 'Queen Azshara · Bargain of the Sundering', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(desperate duel|drained Khadgar[’']s youth|fel-tainted sorcery|drove a blade through his master|struck the final blow|Karazhan[’']s dark caverns|Karazhan[’']s shadows)\b/i, src: '/src/audio-tours/art/medivh-karazhan-duel.webp', title: 'The Fall of Medivh · Duel in Karazhan', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(gripped the great marble towers|melting stone beneath his blazing talons|Park District|crimson sky over Stormwind|Worldbreaker.*Stormwind)\b/i, src: '/src/audio-tours/art/deathwing-cataclysm-stormwind.webp', title: 'Deathwing’s Cataclysm Over Stormwind', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(Skull of Gul[’']dan|shattered the skull|drank its fel power|sprouting horns and leathery wings|corrupted woods of Felwood)\b/i, src: '/src/audio-tours/art/illidan-skull-of-guldan.webp', title: 'Illidan & the Skull of Gul’dan · Felwood', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(Old Ironforge|Earthen ritual|tablets of Ulduar)\b/i, src: '/src/audio-tours/art/magni-diamond-ritual.webp', title: 'King Magni’s Diamond Ritual · Old Ironforge', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(Stones of Prophecy|bitter Mak[’']gora|bolt of lightning to end the duel|Mak[’']gora.*Garrosh|Garrosh.*Mak[’']gora)\b/i, src: '/src/audio-tours/art/thrall-garrosh-makgora.webp', title: 'Thrall vs Garrosh · Mak’gora in Nagrand', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+  { pattern: /\b(outmaneuvered the undead|river and gate|marched north toward Silvermoon|proudest defender of the high elves)\b/i, src: '/src/audio-tours/art/sylvanas-silvermoon-stand.webp', title: 'Ranger-General Sylvanas · Defense of Silvermoon', credit: 'WoWCosmos Concept Art', kind: 'concept' },
+
   // ── Tier 1: Specific Raid Bosses, Villains, Artifacts & Iconic Moments ─
   { pattern: /\b(Majordomo Executus|Lucifron|Magmadar|Baron Geddon|Golemagg|Sulfuron Harbinger)\b/i, src: '/src/audio-tours/art/ragnaros.webp', title: 'Ragnaros & the Molten Core', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Vaelastrasz|Razorgore|Chromaggus|Lord Victor Nefarius)\b/i, src: '/src/audio-tours/art/nefarian.webp', title: 'Blackwing Lair', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -998,7 +1011,7 @@ const topicArtworkCues = [
   { pattern: /\b(Archimonde|Defiler)\b/i, src: '/src/audio-tours/art/archimonde.webp', title: 'Archimonde the Defiler', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Tichondrius)\b/i, src: '/src/audio-tours/art/tichondrius.webp', title: 'Tichondrius the Darkener', credit: 'Blizzard Entertainment', kind: 'character' },
   { pattern: /\b(Xe’ra|Xe'ra)\b/i, src: '/src/audio-tours/art/xera.webp', title: 'Xe’ra, Prime Naaru', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Sword of Sargeras|Gorribal|Azerite|colossal blade|giant blade|Sargeras[’']?s fallen sword)\b/i, src: '/src/audio-tours/art/sword-of-sargeras.webp', title: 'The Sword of Sargeras', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Sword of Sargeras|Gorribal|Azerite|colossal blade|giant blade|Sargeras[’']?s fallen sword)\b/i, src: '/src/audio-tours/art/sword-of-sargeras.webp', title: 'The Sword of Sargeras · Silithus', credit: 'WoWCosmos Concept Art', kind: 'concept' },
   { pattern: /\b(Sargeras|Dark Titan)\b/i, src: '/src/audio-tours/art/sargeras.webp', title: 'Sargeras, the Dark Titan', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Argus the Unmaker)\b/i, src: '/src/audio-tours/art/argus-the-unmaker.webp', title: 'Argus the Unmaker', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Xavius|Emerald Nightmare)\b/i, src: '/src/audio-tours/art/xavius.webp', title: 'Xavius, Nightmare Lord', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -1161,7 +1174,7 @@ const topicArtworkCues = [
   { pattern: /\b(Vol’dun|Vol'dun|Vulpera|Sethrak)\b/i, src: '/src/audio-tours/art/voldun.webp', title: 'Vol’dun', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Nazjatar)\b/i, src: '/src/audio-tours/art/queen-azshara.webp', title: 'Nazjatar & the Eternal Palace', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Ny’alotha|Ny'alotha|Waking City)\b/i, src: '/src/audio-tours/art/nyalotha.webp', title: 'Ny’alotha, the Waking City', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Dalaran)\b/i, src: '/src/audio-tours/art/dalaran.webp', title: 'Dalaran', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Dalaran)\b/i, src: '/src/audio-tours/art/dalaran.webp', title: 'Dalaran', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => ctx.stop?.id !== 'dalaran-sandcastle' },
   { pattern: /\b(Suramar|Nightwell)\b/i, src: '/src/audio-tours/art/suramar.webp', title: 'Suramar', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Azsuna|Farondis)\b/i, src: '/src/audio-tours/art/azsuna.webp', title: 'Azsuna', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Zangarmarsh)\b/i, src: '/src/audio-tours/art/zangarmarsh.webp', title: 'Zangarmarsh', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -1222,7 +1235,7 @@ const topicArtworkCues = [
   { pattern: /\b(Dread Wastes|kypari|mantid)\b/i, src: '/src/audio-tours/art/dread-wastes.webp', title: 'Dread Wastes, Pandaria', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Divine Bell|Sha of Hatred)\b/i, src: '/src/audio-tours/art/sha-of-doubt.webp', title: 'The Sha of Pandaria', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Waking Shores|Obsidian Citadel)\b/i, src: '/src/audio-tours/art/waking-shores.webp', title: 'The Waking Shores', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Forgotten Shore|First Legion)\b/i, src: '/src/audio-tours/art/coldarra.webp', title: 'Expedition to Northrend', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Forgotten Shore|First Legion)\b/i, src: '/src/audio-tours/art/arthas-burning-ships.webp', title: 'Arthas Burning the Fleet · Northrend', credit: 'WoWCosmos Concept Art', kind: 'concept' },
   { pattern: /\b(gilded plains|Four Covenants|afterlife)\b/i, src: '/src/shadowlands-oribos.webp', title: 'The Shadowlands', credit: 'Blizzard Entertainment', kind: 'concept' },
   { pattern: /\b(Fel Hammer|Sargerite|command ship)\b/i, src: '/src/audio-tours/art/the-fel-hammer.webp', title: 'The Fel Hammer · Over Mardum', credit: 'WoWCosmos Concept Art', kind: 'concept' },
   { pattern: /\b(Mardum)\b/i, src: '/src/audio-tours/art/mardum.webp', title: 'Mardum & the Illidari', credit: 'Blizzard Entertainment', kind: 'concept' },
@@ -1238,7 +1251,7 @@ const topicArtworkCues = [
   { pattern: /\b(Shadowlands)\b/i, src: '/src/shadowlands-oribos.webp', title: 'The Shadowlands', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => !PRE_SHADOWLANDS_BFA_STOPS.has(ctx.stop?.id) },
   { pattern: /\b(Jade Forest|Serpent’s Heart|Serpent's Heart|Parted Mists)\b/i, src: '/src/audio-tours/art/jade-forest.webp', title: 'The Jade Forest · Pandaria', credit: 'WoWCosmos Concept Art', kind: 'concept' },
   { pattern: /\b(Pandaria|Vale of Eternal Blossoms)\b/i, src: '/src/audio-tours/art/pandaria-vale.webp', title: 'Pandaria · Vale of Eternal Blossoms', credit: 'Blizzard Entertainment', kind: 'concept' },
-  { pattern: /\b(Khaz Algar|Hallowfall|Radiant Song|Earthen(?!\s+Ring\b))\b/i, src: '/src/audio-tours/art/dornogal.webp', title: 'Khaz Algar', credit: 'Blizzard Entertainment', kind: 'concept' },
+  { pattern: /\b(Khaz Algar|Hallowfall|Radiant Song|Earthen(?!\s+Ring\b))\b/i, src: '/src/audio-tours/art/dornogal.webp', title: 'Khaz Algar', credit: 'Blizzard Entertainment', kind: 'concept', allow: ctx => ctx.stop?.id !== 'ironforge-diamond-king' },
   { pattern: /\b(Northrend|Storm Peaks|Dragonblight|Howling Fjord)\b/i, src: '/src/audio-tours/art/wyrmrest-temple.webp', title: 'Northrend', credit: 'Blizzard Entertainment', kind: 'concept' },
 ];
 
@@ -2495,8 +2508,19 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
 
   const slotA = container.querySelector('[data-stage-slot="a"]');
   const slotB = container.querySelector('[data-stage-slot="b"]');
-  const echoEl = container.querySelector('.audio-stage-echo');
-  const echoImg = echoEl?.querySelector('.audio-stage-echo-img') || null;
+  const rawEchoNodes = typeof container.querySelectorAll === 'function'
+    ? Array.from(container.querySelectorAll('.audio-stage-echo'))
+    : [container.querySelector('.audio-stage-echo')].filter(Boolean);
+  const echoSlots = rawEchoNodes.map(el => ({
+    el,
+    img: el?.querySelector?.('.audio-stage-echo-img') || null,
+    caption: el?.querySelector?.('.audio-stage-echo-caption') || null,
+    fadeTimer: 0,
+    clearTimer: 0,
+    src: '',
+    corner: '',
+    launchedAt: 0,
+  })).filter(slot => slot.el && slot.img);
   const host3D = container.querySelector('.audio-stage-3d-host');
   const actions3D = container.querySelector('.audio-stage-3d-actions');
   const toggle3DBtn = container.querySelector('[data-stage-3d="toggle"]');
@@ -2528,6 +2552,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
 
   let activeSlot = 0; // 0 = A, 1 = B
   let currentSrc = '';
+  let currentTitle = '';
   let currentCueKey = '';
   let currentKind = '';
   let currentOrientation = '';
@@ -2542,8 +2567,6 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
   let queuedCue = null;
   let queueTimer = 0;
   let swapTimer = 0;
-  let echoTimer = 0;
-  let echoFadeTimer = 0;
   let bookSwapTimer = 0;
   let bookToken = 0;
   let titleCardHideTimer = 0;
@@ -2719,21 +2742,35 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     delete container.dataset.swapping;
   }
 
-  function clearEcho() {
-    if (echoTimer) {
-      clearTimeout(echoTimer);
-      echoTimer = 0;
+  function clearEchoSlot(slot) {
+    if (!slot) return;
+    if (slot.fadeTimer) {
+      clearTimeout(slot.fadeTimer);
+      slot.fadeTimer = 0;
     }
-    if (echoFadeTimer) {
-      clearTimeout(echoFadeTimer);
-      echoFadeTimer = 0;
+    if (slot.clearTimer) {
+      clearTimeout(slot.clearTimer);
+      slot.clearTimer = 0;
     }
-    if (echoEl) {
-      echoEl.classList.remove('is-lingering', 'is-fading');
-      echoEl.hidden = true;
-      delete echoEl.dataset.corner;
-      delete echoEl.dataset.orientation;
-      delete echoEl.dataset.cutout;
+    slot.src = '';
+    slot.corner = '';
+    slot.launchedAt = 0;
+    slot.el.classList.remove('is-lingering', 'is-aged', 'is-fading');
+    slot.el.hidden = true;
+    delete slot.el.dataset.corner;
+    delete slot.el.dataset.orientation;
+    delete slot.el.dataset.cutout;
+    if (slot.caption) {
+      slot.caption.textContent = '';
+      slot.caption.hidden = true;
+    }
+  }
+
+  function clearEcho({ corner = '', src = '' } = {}) {
+    for (const slot of echoSlots) {
+      if (corner && slot.corner !== corner) continue;
+      if (src && slot.src !== src) continue;
+      clearEchoSlot(slot);
     }
   }
 
@@ -2761,28 +2798,54 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     return STAGE_CORNERS[0];
   }
 
-  function launchEcho(src, corner, orientation, wasCutout) {
-    if (!echoEl || !echoImg || !src || !isDesktopStage()) return;
+  function launchEcho(src, title, corner, orientation, wasCutout, incomingCorner, incomingSrc) {
+    if (!echoSlots.length || !src || !isDesktopStage()) return;
     const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     if (reducedMotion) return;
-    clearEcho();
-    echoEl.dataset.corner = corner || STAGE_CORNERS[0];
-    echoEl.dataset.orientation = orientation || 'landscape';
-    if (wasCutout) echoEl.dataset.cutout = 'true';
-    else delete echoEl.dataset.cutout;
-    echoImg.src = src;
-    echoEl.hidden = false;
-    echoEl.classList.remove('is-lingering', 'is-fading');
-    void echoEl.offsetWidth;
-    echoEl.classList.add('is-lingering');
-    echoFadeTimer = setTimeout(() => {
-      echoFadeTimer = 0;
-      echoEl.classList.add('is-fading');
-    }, 620);
-    echoTimer = setTimeout(() => {
-      echoTimer = 0;
-      clearEcho();
-    }, 2900);
+
+    // Never leave an echo colliding with the new active corner or duplicating the incoming artwork.
+    if (incomingCorner) clearEcho({ corner: incomingCorner });
+    if (incomingSrc) clearEcho({ src: incomingSrc });
+    if (panelExpanded) clearEcho({ corner: 'bottom-left' });
+
+    // Softly age any already-lingering echo so the newest handoff reads as the primary companion.
+    for (const existing of echoSlots) {
+      if (!existing.el.hidden && existing.corner !== corner) {
+        existing.el.classList.add('is-aged');
+      }
+    }
+
+    // Reuse an echo already sitting in the same corner, otherwise pick a free slot or the oldest slot.
+    let target = echoSlots.find(s => !s.el.hidden && s.corner === corner)
+      || echoSlots.find(s => s.el.hidden)
+      || echoSlots.reduce((oldest, s) => (s.launchedAt < oldest.launchedAt ? s : oldest), echoSlots[0]);
+
+    clearEchoSlot(target);
+    target.src = src;
+    target.corner = corner || STAGE_CORNERS[0];
+    target.launchedAt = performance.now();
+    target.el.dataset.corner = target.corner;
+    target.el.dataset.orientation = orientation || 'landscape';
+    if (wasCutout) target.el.dataset.cutout = 'true';
+    else delete target.el.dataset.cutout;
+    target.img.src = src;
+    if (target.caption) {
+      const label = String(title || '').trim();
+      target.caption.textContent = label;
+      target.caption.hidden = !label;
+    }
+    target.el.hidden = false;
+    target.el.classList.remove('is-lingering', 'is-aged', 'is-fading');
+    void target.el.offsetWidth;
+    target.el.classList.add('is-lingering');
+    target.fadeTimer = setTimeout(() => {
+      target.fadeTimer = 0;
+      target.el.classList.add('is-fading');
+    }, 6800);
+    target.clearTimer = setTimeout(() => {
+      target.clearTimer = 0;
+      clearEchoSlot(target);
+    }, 9200);
   }
 
   function frameModeFor(isCutout, orientation) {
@@ -2828,6 +2891,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
 
     activeSlot = activeSlot === 0 ? 1 : 0;
     currentSrc = cue.src;
+    currentTitle = cue.title || '';
     currentCueKey = cueIdentity(cue);
     currentKind = nextKind;
     currentOrientation = nextOrientation;
@@ -2924,13 +2988,13 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     const nextCorner = pickNextCorner();
     const revealEffect = nextRevealEffect(isCutout);
-    const cornerChanged = Boolean(!wasHidden && currentSrc && echoEl && isDesktopStage() && nextCorner !== currentCorner);
+    const cornerChanged = Boolean(!wasHidden && currentSrc && echoSlots.length && isDesktopStage() && nextCorner !== currentCorner);
 
-    // On desktop when moving between alternating corners, hand off the previous artwork to the
-    // overlapping echo layer in its old corner so both corners breathe together gracefully while
-    // the new artwork paints itself in with a brush/ink reveal in the new corner.
+    // On desktop when moving between alternating corners, hand off the previous artwork to an
+    // overlapping echo corner so up to 3 corners (1 active + 2 lingering echoes) frame the Atlas
+    // while mobile stays strictly 1-at-a-time.
     if (cornerChanged && prevMode === nextMode && !reducedMotion) {
-      launchEcho(currentSrc, currentCorner, currentOrientation, currentKind === 'boss-cutout');
+      launchEcho(currentSrc, currentTitle, currentCorner, currentOrientation, currentKind === 'boss-cutout', nextCorner, cue.src);
       finishCommit(cue, nextKind, nextOrientation, isCutout, true, nextCorner, revealEffect);
       return;
     }
@@ -2939,7 +3003,10 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     // fade out the outgoing artwork completely first, swap the aspect ratio while invisible, then reveal in.
     if (!wasHidden && prevMode && prevMode !== nextMode && !reducedMotion) {
       if (cornerChanged) {
-        launchEcho(currentSrc, currentCorner, currentOrientation, currentKind === 'boss-cutout');
+        launchEcho(currentSrc, currentTitle, currentCorner, currentOrientation, currentKind === 'boss-cutout', nextCorner, cue.src);
+      } else {
+        clearEcho({ corner: nextCorner });
+        clearEcho({ src: cue.src });
       }
       container.dataset.swapping = 'true';
       container.classList.remove('is-active');
@@ -2951,6 +3018,8 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
       return;
     }
 
+    clearEcho({ corner: nextCorner });
+    clearEcho({ src: cue.src });
     finishCommit(cue, nextKind, nextOrientation, isCutout, wasHidden, nextCorner, revealEffect);
   }
 
@@ -2992,7 +3061,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
       return;
     }
     const elapsed = performance.now() - lastSwitchAt;
-    const minHoldMs = isBossCutoutCue(cue) ? 2400 : 5500;
+    const minHoldMs = isBossCutoutCue(cue) ? 2400 : 4200;
     if (!force && currentSrc && elapsed < minHoldMs) {
       // Queue the latest cue instead of dropping it so fast dramatic beats still land cleanly.
       queuedCue = cue;
@@ -3025,9 +3094,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
         currentCorner = 'top-left';
         container.dataset.corner = 'top-left';
       }
-      if (echoEl?.dataset.corner === 'bottom-left') {
-        clearEcho();
-      }
+      clearEcho({ corner: 'bottom-left' });
     } else {
       delete container.dataset.panelExpanded;
     }
@@ -3350,6 +3417,7 @@ export function createAudioTourStage(container, { onInspect3D } = {}) {
     live3DToken++;
     bookToken += 1;
     currentSrc = '';
+    currentTitle = '';
     currentCueKey = '';
     currentKind = '';
     currentOrientation = '';

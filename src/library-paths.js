@@ -7,6 +7,7 @@ export const modelsEmbedPath = '/models/embed/';
 export const modelsEmbedDocsPath = '/models/embed-docs/';
 export const libraryPath = '/library/';
 export const videosPath = '/videos/';
+export const galleryPath = '/gallery/';
 export const merchandisePath = '/merchandise/';
 export const communityPath = '/community/';
 export const storePath = '/store/';

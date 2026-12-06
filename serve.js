@@ -24,9 +24,10 @@ import { renderModelsEmbedPage } from './scripts/models-embed-page.js';
 import { renderModelsPage } from './scripts/models-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
+import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import {
-  communityPath, libraryPath, merchandisePath,
+  communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath,
   storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
   toursPath, videosPath,
@@ -211,6 +212,8 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, undefined, undefined, locale));
     } else if (basePath === videosPath || basePath === videosPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
+    } else if (basePath === galleryPath || basePath === galleryPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderGalleryPage(origin, locale));
     } else if (basePath === modelsEmbedPath || basePath === modelsEmbedPath.slice(0, -1)) {
       response.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',

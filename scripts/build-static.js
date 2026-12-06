@@ -14,9 +14,10 @@ import { renderModelsEmbedPage } from './models-embed-page.js';
 import { renderModelsPage } from './models-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
+import { renderGalleryPage } from './gallery-page.js';
 import { renderVideosPage } from './videos-page.js';
 import {
-  bookPath, communityPath, libraryPath, merchandisePath,
+  bookPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath,
@@ -141,6 +142,9 @@ await Promise.all([
     const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
+    const galleryDir = new URL(localizePath(galleryPath, locale).slice(1), output);
+    await mkdir(galleryDir, { recursive: true });
+    await writeFile(new URL('index.html', galleryDir), renderGalleryPage(origin, locale));
     const modelsDir = new URL(localizePath(modelsPath, locale).slice(1), output);
     await mkdir(modelsDir, { recursive: true });
     await writeFile(new URL('index.html', modelsDir), renderModelsPage(origin, locale));

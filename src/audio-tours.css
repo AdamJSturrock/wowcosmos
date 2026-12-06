@@ -1802,19 +1802,19 @@
   width: min(clamp(210px, 21.5dvw, 310px), 37dvh);
 }
 
-/* ── Overlapping Desktop Echo Layer (outgoing corner lingers softly as incoming paints in) ── */
+/* ── Overlapping Desktop Multi-Corner Echo Layer (up to 2 lingering corners frame the Atlas) ── */
 .audio-stage-echo {
   margin: 0;
   position: absolute;
   z-index: 1;
   top: clamp(58px, 7.2dvh, 84px);
   right: clamp(22px, 3.2dvw, 44px);
-  width: min(clamp(260px, 26dvw, 405px), 62dvh);
+  width: min(clamp(235px, 23.5dvw, 370px), 56dvh);
   pointer-events: none;
   contain: layout style;
   opacity: 0;
-  transform: scale(.96);
-  transition: opacity 2100ms cubic-bezier(.22, 1, .36, 1), transform 2200ms ease-out;
+  transform: scale(.93);
+  transition: opacity 2300ms cubic-bezier(.22, 1, .36, 1), transform 2400ms ease-out;
   will-change: opacity, transform;
 }
 
@@ -1847,23 +1847,54 @@
 }
 
 .audio-stage-echo[data-orientation="portrait"]:not([data-cutout="true"]) {
-  width: min(clamp(196px, 20dvw, 286px), 35dvh);
+  width: min(clamp(184px, 18.5dvw, 268px), 33dvh);
 }
 
 .audio-stage-echo[data-cutout="true"] {
-  width: min(clamp(232px, 24.5dvw, 365px), 38dvh);
+  width: min(clamp(218px, 22.5dvw, 340px), 36dvh);
 }
 
 .audio-stage-echo.is-lingering {
-  opacity: .7;
-  transform: scale(.975);
-  transition: opacity 180ms ease, transform 180ms ease;
+  opacity: .76;
+  transform: scale(.945);
+  transition: opacity 420ms ease, transform 560ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.audio-stage-echo.is-lingering.is-aged {
+  opacity: .56;
+  transform: scale(.915);
+  transition: opacity 900ms ease, transform 900ms ease;
 }
 
 .audio-stage-echo.is-lingering.is-fading {
   opacity: 0;
-  transform: scale(.925);
-  transition: opacity 2150ms cubic-bezier(.22, 1, .36, 1), transform 2200ms ease-out;
+  transform: scale(.885);
+  transition: opacity 2350ms cubic-bezier(.22, 1, .36, 1), transform 2400ms ease-out;
+}
+
+.audio-stage-echo-caption {
+  margin-top: -12px;
+  padding: 2px 10px;
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: 92%;
+  margin-left: auto;
+  border-radius: 999px;
+  border: 1px solid rgb(239 201 142 / .24);
+  background: rgb(14 10 24 / .72);
+  color: rgb(255 242 219 / .86);
+  font: 600 10px/1.35 var(--title);
+  letter-spacing: .04em;
+  text-shadow: 0 1px 6px rgb(4 2 10 / .95);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audio-stage-echo:is([data-corner="top-left"], [data-corner="bottom-left"]) .audio-stage-echo-caption {
+  margin-left: 0;
+  margin-right: auto;
 }
 
 .audio-stage-echo-veil {
