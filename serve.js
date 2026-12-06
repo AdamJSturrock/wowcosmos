@@ -3,6 +3,13 @@ import { readFile, stat } from 'node:fs/promises';
 import { loadAllLocales, localeFromPath, stripLocalePrefix } from './src/i18n.js';
 import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
+import {
+  handleModelOgImageRequest,
+  MODEL_OG_IMAGE_RE,
+  resolveModelsAliasRedirect,
+  resolveModelsPageRequestMeta,
+  rewriteModelsPageOgHtml,
+} from './server/model-og.js';
 import { publishedMap } from './server/published-map.js';
 import { booksById, libraryBookForPath, libraryIndexPath, renderLibraryIndex } from './scripts/library-catalog.js';
 import { libraryCardForPath } from './scripts/library-metadata.js';
@@ -159,6 +166,17 @@ async function handleRequest(request, response) {
     response.writeHead(result.status, result.headers).end(result.body);
     return;
   }
+  if (MODEL_OG_IMAGE_RE.test(path)) {
+    const ogRes = await handleModelOgImageRequest(new Request(url.href, { method: request.method || 'GET' }));
+    const body = request.method === 'HEAD' ? undefined : Buffer.from(await ogRes.arrayBuffer());
+    response.writeHead(ogRes.status, Object.fromEntries(ogRes.headers)).end(body);
+    return;
+  }
+  const modelAlias = resolveModelsAliasRedirect(url);
+  if (modelAlias) {
+    response.writeHead(301, { Location: modelAlias.location }).end();
+    return;
+  }
 
   const locale = localeFromPath(path);
   const basePath = stripLocalePrefix(path);
@@ -201,7 +219,12 @@ async function handleRequest(request, response) {
     } else if (basePath === modelsEmbedDocsPath || basePath === modelsEmbedDocsPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderModelsEmbedDocsPage(origin, locale));
     } else if (basePath === modelsPath || basePath === modelsPath.slice(0, -1)) {
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderModelsPage(origin, locale));
+      let html = renderModelsPage(origin, locale);
+      const modelOgReq = resolveModelsPageRequestMeta(url);
+      if (modelOgReq) {
+        html = rewriteModelsPageOgHtml(html, modelOgReq.meta, { pathname: modelOgReq.pathname, origin });
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
     } else if (basePath === communityPath || basePath === communityPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderCommunityPage(origin, locale));
     } else if (cover) {

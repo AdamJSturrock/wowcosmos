@@ -26,7 +26,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { instanceCatalog } from '../src/instances-data.js';
 import { initCASC, fetchCASC, getCASCStats } from './blizzard-casc-cdn.mjs';
-import { convertBossM2ToGlb } from './wow-m2-to-glb.mjs';
+import { convertBossM2ToGlb, convertWmoToGlb } from './wow-m2-to-glb.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,12 +41,22 @@ const DB2_TABLES = [
   'CreatureModelData',
   'CreatureDisplayInfoGeosetData',
   'AnimationData',
-  // Phase 2 humanoid / equipment tables
+  // Phase 2 humanoid / equipment & Retail character customization tables
   'CreatureDisplayInfoExtra',
+  'CreatureDisplayInfoOption',
+  'ChrCustomizationOption',
+  'ChrCustomizationElement',
+  'ChrCustomizationGeoset',
+  'ChrCustomizationMaterial',
+  'ChrModel',
+  'ChrRaceXChrModel',
+  'ChrModelTextureLayer',
   'NpcModelItemSlotDisplayInfo',
   'ItemDisplayInfo',
   'ItemDisplayInfoMaterialRes',
   'ModelFileData',
+  'ComponentModelFileData',
+  'HelmetGeosetData',
   'TextureFileData',
 ];
 
@@ -629,10 +639,12 @@ export const SHOWCASE_SPECS = [
     slug: 'xalatath-blade',
     aliases: [],
     name: "Xal'atath, Blade of the Black Empire",
-    category: 'hero',
+    category: 'weapon',
     m2FileDataId: 1129649, // item/objectcomponents/weapon/knife_1h_artifactcthun_d_01.m2
     textureVariations: [1129651, 0, 0, 0], // knife_1h_artifactcthun_d_01purple.blp
+    uprightWeapon: true,
     lighting: 'void',
+    backdrop: 'nyalotha',
   },
   {
     slug: 'xalatath-harbinger',
@@ -654,14 +666,98 @@ export const SHOWCASE_SPECS = [
   },
 
   // Iconic Cosmic Starships & Monuments (-> showcase/<slug>.glb)
-  { slug: 'the-vindicaar', aliases: ['vindicaar'], name: 'The Vindicaar', category: 'starship', m2FileDataId: 1694141, textureVariations: [], lighting: 'gold' },
-  { slug: 'the-xenedar', aliases: ['xenedar'], name: 'The Xenedar', category: 'starship', m2FileDataId: 1695541, textureVariations: [], lighting: 'gold' },
-  { slug: 'the-exodar', aliases: ['exodar'], name: 'The Exodar', category: 'starship', m2FileDataId: 7288557, textureVariations: [], lighting: 'void' },
-  { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 125059, textureVariations: [125065, 125061, 0, 0], lighting: 'gold' },
-  { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', m2FileDataId: 1694137, textureVariations: [], lighting: 'void' },
-  { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, textureVariations: [], skipSubmeshes: [0], lighting: 'fel' },
-  { slug: 'dalaran', aliases: ['dalaran-floating-city'], name: 'Dalaran (Violet Spire)', category: 'monument', m2FileDataId: 793026, textureVariations: [], lighting: 'void' },
-  { slug: 'dark-portal', aliases: ['the-dark-portal'], name: 'The Dark Portal', category: 'monument', m2FileDataId: 7476464, textureVariations: [], lighting: 'fel' },
+  { slug: 'the-vindicaar', aliases: ['vindicaar'], name: 'The Vindicaar', category: 'starship', m2FileDataId: 1694141, textureVariations: [], lighting: 'gold', backdrop: 'argus' },
+  { slug: 'the-xenedar', aliases: ['xenedar'], name: 'The Xenedar', category: 'starship', m2FileDataId: 1695541, textureVariations: [], lighting: 'gold', backdrop: 'argus' },
+  { slug: 'the-exodar', aliases: ['exodar'], name: 'The Exodar', category: 'starship', m2FileDataId: 7288557, textureVariations: [], lighting: 'void', backdrop: 'twisting-nether' },
+  { slug: 'the-genedar', aliases: ['genedar', 'oshugun'], name: "The Genedar (Oshu'gun)", category: 'starship', m2FileDataId: 125059, textureVariations: [125065, 125061, 0, 0], lighting: 'gold', backdrop: 'dark-portal' },
+  { slug: 'tempest-keep', aliases: ['the-eye'], name: 'Tempest Keep', category: 'starship', m2FileDataId: 1694137, textureVariations: [], lighting: 'void', backdrop: 'tempest-keep' },
+  { slug: 'the-fel-hammer', aliases: ['fel-hammer'], name: 'The Fel Hammer', category: 'starship', m2FileDataId: 1684893, textureVariations: [], skipSubmeshes: [0], lighting: 'fel', backdrop: 'twisting-nether' },
+  { slug: 'dalaran', aliases: ['dalaran-floating-city'], name: 'Dalaran (Violet Spire)', category: 'monument', m2FileDataId: 793026, textureVariations: [], lighting: 'void', backdrop: 'dalaran' },
+  { slug: 'dark-portal', aliases: ['the-dark-portal'], name: 'The Dark Portal', category: 'monument', m2FileDataId: 7476464, textureVariations: [], lighting: 'fel', backdrop: 'dark-portal' },
+
+  // -------------------------------------------------------------------------
+  // Expanded Phase 4 Catalog: Legendary Weapons (category: 'weapon')
+  // -------------------------------------------------------------------------
+  { slug: 'frostmourne', aliases: ['runeblade-frostmourne'], name: 'Frostmourne, Runeblade of the Lich King', category: 'weapon', m2FileDataId: 340549, textureVariations: [], uprightWeapon: true, lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'ashbringer', aliases: ['the-ashbringer'], name: 'The Ashbringer', category: 'weapon', m2FileDataId: 1109477, textureVariations: [1109488, 0, 0, 0], uprightWeapon: true, lighting: 'gold', backdrop: 'stormwind' },
+  { slug: 'corrupted-ashbringer', aliases: [], name: 'Corrupted Ashbringer', category: 'weapon', m2FileDataId: 148238, textureVariations: [148237, 0, 0, 0], uprightWeapon: true, lighting: 'void', backdrop: 'naxxramas' },
+  { slug: 'doomhammer', aliases: ['the-doomhammer'], name: 'Doomhammer', category: 'weapon', m2FileDataId: 953089, textureVariations: [953088, 0, 0, 0], uprightWeapon: true, lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'gorehowl', aliases: [], name: 'Gorehowl', category: 'weapon', m2FileDataId: 1063015, textureVariations: [1063026, 0, 0, 0], uprightWeapon: true, lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'shalamayne', aliases: [], name: 'Shalamayne', category: 'weapon', m2FileDataId: 1994489, textureVariations: [1992574, 0, 0, 0], uprightWeapon: true, lighting: 'gold', backdrop: 'stormwind' },
+  { slug: 'kingsmourne', aliases: [], name: 'Kingsmourne', category: 'weapon', m2FileDataId: 3607377, textureVariations: [3607739, 0, 0, 0], uprightWeapon: true, lighting: 'frost', backdrop: 'maw' },
+  { slug: 'atiesh', aliases: ['atiesh-greatstaff'], name: 'Atiesh, Greatstaff of the Guardian', category: 'weapon', m2FileDataId: 147581, textureVariations: [147580, 0, 0, 0], uprightWeapon: true, lighting: 'void', backdrop: 'karazhan' },
+  { slug: 'sulfuras', aliases: ['hand-of-ragnaros'], name: 'Sulfuras, Hand of Ragnaros', category: 'weapon', m2FileDataId: 515208, textureVariations: [515207, 0, 0, 0], uprightWeapon: true, lighting: 'ember', backdrop: 'molten-core' },
+  { slug: 'thunderfury', aliases: ['windseeker'], name: 'Thunderfury, Blessed Blade of the Windseeker', category: 'weapon', m2FileDataId: 1346444, textureVariations: [1324435, 6245879, 1324436, 1324437, 1795287], uprightWeapon: true, lighting: 'frost', backdrop: 'molten-core' },
+  { slug: 'warglaives-of-azzinoth', aliases: ['warglaive-of-azzinoth', 'azzinoth'], name: 'Warglaive of Azzinoth', category: 'weapon', m2FileDataId: 145562, textureVariations: [145561, 0, 0, 0], uprightWeapon: true, lighting: 'fel', backdrop: 'black-temple' },
+  { slug: 'felomelorn', aliases: ['felo-melorn'], name: "Felo'melorn", category: 'weapon', m2FileDataId: 1118650, textureVariations: [1118649, 0, 0, 0], uprightWeapon: true, lighting: 'ember', backdrop: 'silvermoon' },
+  { slug: 'scythe-of-elune', aliases: [], name: 'Scythe of Elune', category: 'weapon', m2FileDataId: 1248964, textureVariations: [1248966, 0, 0, 0], uprightWeapon: true, lighting: 'frost', backdrop: 'emerald-dream' },
+  { slug: 'fyralath', aliases: ['fyralath-the-dreamrender'], name: "Fyr'alath the Dreamrender", category: 'weapon', m2FileDataId: 5200910, textureVariations: [5205712, 0, 0, 0], uprightWeapon: true, lighting: 'ember', backdrop: 'emerald-dream' },
+
+  // -------------------------------------------------------------------------
+  // Expanded Phase 4 Catalog: Iconic Lore Heroes, Dragon Aspects & Cosmic Figures
+  // -------------------------------------------------------------------------
+  { slug: 'nozdormu-visage', aliases: ['nozdormu'], name: 'Nozdormu (Visage)', category: 'hero', m2FileDataId: 4218967, cdiId: 38754, textureVariations: [4220340, 0, 0, 0], lighting: 'gold', backdrop: 'dragon-isles' },
+  { slug: 'nozdormu-dragon', aliases: [], name: 'Nozdormu (Aspect of Time)', category: 'hero', m2FileDataId: 4498270, cdiId: 105959, textureVariations: [], lighting: 'gold', backdrop: 'dragon-isles' },
+  { slug: 'ysera-visage', aliases: ['ysera'], name: 'Ysera (Visage)', category: 'hero', m2FileDataId: 3483612, textureVariations: [3484402, 3484398, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
+  { slug: 'ysera-dragon', aliases: [], name: 'Ysera (Aspect of Dreams)', category: 'hero', m2FileDataId: 3483610, textureVariations: [3483620, 3483614, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
+  { slug: 'kalecgos', aliases: ['kalecgos-aspect'], name: 'Kalecgos (Aspect of Magic)', category: 'hero', m2FileDataId: 4238520, cdiId: 43582, textureVariations: [4238558, 4238559, 0, 0], lighting: 'frost', backdrop: 'dragon-isles' },
+  { slug: 'wrathion', aliases: ['black-prince'], name: 'Wrathion, The Black Prince', category: 'hero', m2FileDataId: 3055446, cdiId: 93216, textureVariations: [3055591, 3055593, 0, 0], lighting: 'ember', backdrop: 'dragon-isles' },
+  { slug: 'bolvar-lich-king', aliases: ['bolvar', 'bolvar-fordragon'], name: 'Bolvar Fordragon (Jailer of the Damned)', category: 'hero', m2FileDataId: 3256097, cdiId: 95194, textureVariations: [], lighting: 'ember', backdrop: 'icecrown' },
+  { slug: 'uther-paladin', aliases: ['uther', 'uther-the-lightbringer'], name: 'Uther the Lightbringer', category: 'hero', m2FileDataId: 4059402, cdiId: 101125, textureVariations: [4059827, 0, 0, 0], lighting: 'gold', backdrop: 'stormwind' },
+  { slug: 'uther-kyrian', aliases: [], name: 'Uther (Ascended Kyrian)', category: 'hero', m2FileDataId: 3136469, cdiId: 94123, textureVariations: [3148990, 3148989, 3148991, 0], lighting: 'frost', backdrop: 'sepulcher' },
+  { slug: 'genn-greymane', aliases: ['greymane'], name: 'Genn Greymane, King of Gilneas', category: 'hero', m2FileDataId: 1246857, cdiId: 62093, textureVariations: [1467633, 0, 0, 0], lighting: 'gold', backdrop: 'stormwind' },
+  { slug: 'prophet-velen', aliases: ['velen'], name: 'Prophet Velen', category: 'hero', m2FileDataId: 971357, cdiId: 52926, textureVariations: [971355, 971356, 0, 0], lighting: 'gold', backdrop: 'argus' },
+  { slug: 'alleria-windrunner', aliases: ['alleria'], name: 'Alleria Windrunner (Void Ranger)', category: 'hero', m2FileDataId: 5395590, cdiId: 118072, textureVariations: [], lighting: 'void', backdrop: 'voidstorm' },
+  { slug: 'turalyon', aliases: ['high-exarch-turalyon'], name: 'High Exarch Turalyon', category: 'hero', m2FileDataId: 1611191, cdiId: 75811, textureVariations: [], lighting: 'gold', backdrop: 'stormwind' },
+  { slug: 'baine-bloodhoof', aliases: ['baine'], name: 'Baine Bloodhoof', category: 'hero', m2FileDataId: 1729790, cdiId: 81646, textureVariations: [1729870, 1729872, 0, 0], lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'voljin', aliases: ['vol-jin'], name: "Vol'jin, Shadow Hunter", category: 'hero', m2FileDataId: 669393, cdiId: 31232, textureVariations: [774738, 0, 0, 0], lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'lorthemar', aliases: ['lorthemar-theron'], name: "Lor'themar Theron", category: 'hero', m2FileDataId: 2445592, cdiId: 17122, textureVariations: [2445609, 2445610, 0, 0], lighting: 'ember', backdrop: 'silvermoon' },
+  { slug: 'rexxar', aliases: [], name: 'Rexxar, Champion of the Horde', category: 'hero', m2FileDataId: 2031732, cdiId: 60766, textureVariations: [2031782, 2031778, 0, 0], lighting: 'ember', backdrop: 'orgrimmar' },
+  { slug: 'maiev-shadowsong', aliases: ['maiev'], name: 'Maiev Shadowsong', category: 'hero', m2FileDataId: 1239969, cdiId: 20628, textureVariations: [1240015, 1240014, 0, 0], lighting: 'fel', backdrop: 'black-temple' },
+  { slug: 'tirion-fordring', aliases: ['tirion'], name: 'Highlord Tirion Fordring', category: 'hero', useDb2Cdi: true, cdiId: 31011, attachments: [{ attachmentId: 1, modelFid: 1109477, textureFid: 1109488, label: 'Ashbringer' }], lighting: 'gold', backdrop: 'icecrown' },
+  { slug: 'darion-mograine', aliases: ['darion', 'mograine'], name: 'Highlord Darion Mograine', category: 'hero', useDb2Cdi: true, cdiId: 27153, attachments: [{ attachmentId: 1, modelFid: 148238, textureFid: 148237, label: 'CorruptedAshbringer' }], lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'chromie', aliases: ['chronormu'], name: 'Chromie (Chronormu)', category: 'hero', m2FileDataId: 4218359, cdiId: 96559, textureVariations: [], lighting: 'gold', backdrop: 'dragon-isles' },
+  { slug: 'faerin-lothar', aliases: ['faerin'], name: 'Faerin Lothar', category: 'hero', m2FileDataId: 5680838, cdiId: 115280, textureVariations: [5684582, 5684581, 5684581, 0], lighting: 'gold', backdrop: 'hallowfall' },
+  { slug: 'adal-naaru', aliases: ['adal', 'a-dal'], name: "A'dal, Prime Naaru", category: 'hero', m2FileDataId: 125059, textureVariations: [125066, 125062, 0, 0], lighting: 'gold', backdrop: 'tempest-keep' },
+  { slug: 'winter-queen', aliases: ['the-winter-queen'], name: 'The Winter Queen', category: 'hero', m2FileDataId: 3446018, cdiId: 95678, textureVariations: [3446310, 3446038, 0, 0], lighting: 'frost', backdrop: 'emerald-dream' },
+  { slug: 'the-primus', aliases: ['primus'], name: 'The Primus', category: 'hero', m2FileDataId: 3762412, cdiId: 99095, textureVariations: [3762414, 0, 0, 0], lighting: 'fel', backdrop: 'maw' },
+  { slug: 'the-archon', aliases: ['archon', 'kyrestia'], name: 'Kyrestia the Firstborne (The Archon)', category: 'hero', m2FileDataId: 3431647, cdiId: 95666, textureVariations: [3432702, 3432698, 3432708, 0], lighting: 'gold', backdrop: 'sepulcher' },
+
+  // -------------------------------------------------------------------------
+  // Expanded Phase 4 Catalog: Legendary Mounts (category: 'mount')
+  // -------------------------------------------------------------------------
+  { slug: 'invincible', aliases: ['invincibles-reins'], name: "Invincible (Arthas's Undead Steed)", category: 'mount', m2FileDataId: 340846, cdiId: 31007, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'ashes-of-alar', aliases: ['alar'], name: "Ashes of Al'ar", category: 'mount', m2FileDataId: 125644, cdiId: 17890, textureVariations: [125646, 125648, 125645, 0], lighting: 'ember', backdrop: 'tempest-keep' },
+  { slug: 'mimirons-head', aliases: ['mimiron-mount'], name: "Mimiron's Head", category: 'mount', m2FileDataId: 253410, cdiId: 28890, textureVariations: [], lighting: 'gold', backdrop: 'ulduar' },
+  { slug: 'time-lost-proto-drake', aliases: ['tlpd'], name: 'Time-Lost Proto-Drake', category: 'mount', m2FileDataId: 234782, textureVariations: [234786, 234790, 234799, 0], lighting: 'gold', backdrop: 'ulduar' },
+  { slug: 'headless-horsemans-mount', aliases: ['horseman-mount'], name: "Headless Horseman's Mount", category: 'mount', m2FileDataId: 7074388, cdiId: 131407, textureVariations: [7096206, 7096225, 7096228, 0], lighting: 'fel', backdrop: 'karazhan' },
+  { slug: 'spectral-tiger', aliases: ['swift-spectral-tiger'], name: 'Swift Spectral Tiger', category: 'mount', m2FileDataId: 125989, cdiId: 21974, textureVariations: [125986, 125987, 0, 0], lighting: 'frost', backdrop: 'stormwind' },
+  { slug: 'amani-war-bear', aliases: [], name: 'Amani War Bear', category: 'mount', m2FileDataId: 123058, cdiId: 22464, textureVariations: [2015464, 123062, 0, 0], lighting: 'ember', backdrop: 'zuldazar' },
+  { slug: 'mighty-caravan-brutosaur', aliases: ['brutosaur', 'long-boi'], name: 'Mighty Caravan Brutosaur', category: 'mount', m2FileDataId: 1881816, cdiId: 83629, textureVariations: [1881955, 1881966, 0, 0], lighting: 'gold', backdrop: 'zuldazar' },
+  { slug: 'gmod', aliases: ['g-m-o-d'], name: 'G.M.O.D.', category: 'mount', m2FileDataId: 2500382, cdiId: 89159, textureVariations: [], lighting: 'gold', backdrop: 'undermine' },
+
+  // -------------------------------------------------------------------------
+  // Expanded Phase 4 Catalog: Outdoor World Bosses (category: 'world-boss')
+  // -------------------------------------------------------------------------
+  { slug: 'azuregos', aliases: [], name: 'Azuregos', category: 'world-boss', m2FileDataId: 123460, cdiId: 11460, textureVariations: [123469, 123478, 123487, 0], lighting: 'frost', backdrop: 'dragon-isles' },
+  { slug: 'lord-kazzak', aliases: ['kazzak', 'doom-lord-kazzak'], name: 'Supreme Lord Kazzak', category: 'world-boss', m2FileDataId: 1115848, cdiId: 64119, textureVariations: [1115874, 1115877, 0, 0], lighting: 'fel', backdrop: 'dark-portal' },
+  { slug: 'ysondre', aliases: [], name: 'Ysondre (Dragon of Nightmare)', category: 'world-boss', m2FileDataId: 123459, textureVariations: [123474, 123483, 123492, 0], lighting: 'fel', backdrop: 'emerald-dream' },
+  { slug: 'doomwalker', aliases: [], name: 'Doomwalker', category: 'world-boss', m2FileDataId: 123929, textureVariations: [123923, 123927, 0, 0], lighting: 'fel', backdrop: 'black-temple' },
+  { slug: 'sha-of-anger', aliases: [], name: 'Sha of Anger', category: 'world-boss', m2FileDataId: 657807, cdiId: 41448, textureVariations: [657805, 657806, 0, 0], lighting: 'void', backdrop: 'pandaria' },
+  { slug: 'oondasta', aliases: [], name: 'Oondasta', category: 'world-boss', m2FileDataId: 773186, cdiId: 47257, textureVariations: [667401, 773189, 773185, 0], lighting: 'ember', backdrop: 'pandaria' },
+  { slug: 'nalak', aliases: ['nalak-storm-lord'], name: 'Nalak, the Storm Lord', category: 'world-boss', m2FileDataId: 643987, cdiId: 47227, textureVariations: [579078, 643986, 0, 0], lighting: 'frost', backdrop: 'pandaria' },
+  { slug: 'rukhmar', aliases: [], name: 'Rukhmar', category: 'world-boss', m2FileDataId: 1033009, cdiId: 59089, textureVariations: [1033196, 1033201, 1033204, 0], lighting: 'ember', backdrop: 'hellfire-citadel' },
+
+  // -------------------------------------------------------------------------
+  // Expanded Phase 4 Catalog: Iconic World Landmarks & Sky Monuments
+  // -------------------------------------------------------------------------
+  { slug: 'sword-of-sargeras', aliases: ['sargeras-sword', 'gorribal'], name: 'The Sword of Sargeras', category: 'monument', wmoFileDataId: 1668175, lighting: 'ember', backdrop: 'silithus' },
+  { slug: 'naxxramas', aliases: ['naxxramas-necropolis'], name: 'Naxxramas (Floating Necropolis)', category: 'monument', m2FileDataId: 201077, textureVariations: [], lighting: 'fel', backdrop: 'naxxramas' },
+  { slug: 'acherus', aliases: ['ebon-hold', 'acherus-the-ebon-hold'], name: 'Acherus: The Ebon Hold', category: 'monument', m2FileDataId: 1240638, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'frozen-throne', aliases: ['the-frozen-throne'], name: 'The Frozen Throne', category: 'monument', m2FileDataId: 335587, textureVariations: [], lighting: 'frost', backdrop: 'icecrown' },
+  { slug: 'beledar', aliases: ['beledar-crystal'], name: 'Beledar (Hallowfall Star Crystal)', category: 'monument', m2FileDataId: 5345009, textureVariations: [], lighting: 'gold', backdrop: 'hallowfall' },
+  { slug: 'nordrassil', aliases: ['world-tree', 'mount-hyjal-world-tree'], name: 'Nordrassil (The World Tree)', category: 'monument', m2FileDataId: 201992, textureVariations: [], lighting: 'fel', backdrop: 'emerald-dream' },
+  { slug: 'darkmoon-portal', aliases: ['darkmoon-faire-portal'], name: 'Darkmoon Faire Portal', category: 'monument', m2FileDataId: 532853, textureVariations: [], lighting: 'void', backdrop: 'karazhan' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -833,6 +929,123 @@ function buildDb2Indexes(db2) {
     mfdByRes.get(resId).push(fid);
   }
 
+  // ComponentModelFileData: FileDataID -> { raceId, genderIndex, classId, positionIndex }
+  const cmfdMap = new Map();
+  for (const row of db2.ComponentModelFileData || []) {
+    const fid = Number(row.ID);
+    if (!fid) continue;
+    cmfdMap.set(fid, {
+      raceId: Number(row.RaceID) || 0,
+      genderIndex: Number(row.GenderIndex),
+      classId: Number(row.ClassID) || 0,
+      positionIndex: Number(row.PositionIndex),
+    });
+  }
+
+  // HelmetGeosetData: HelmetGeosetVisDataID -> array of { raceId, hideGroup }
+  const helmetHideByVis = new Map();
+  for (const row of db2.HelmetGeosetData || []) {
+    const visId = Number(row.HelmetGeosetVisDataID);
+    const hideGroup = Number(row.HideGeosetGroup);
+    if (!visId || Number.isNaN(hideGroup)) continue;
+    if (!helmetHideByVis.has(visId)) helmetHideByVis.set(visId, []);
+    helmetHideByVis.get(visId).push({
+      raceId: Number(row.RaceID) || 0,
+      hideGroup,
+    });
+  }
+
+  // Retail Character Customization tables (CreatureDisplayInfoOption -> ChrCustomizationElement -> Geoset + Material)
+  const cdioByExt = new Map();
+  for (const row of db2.CreatureDisplayInfoOption || []) {
+    const extId = Number(row.CreatureDisplayInfoExtraID);
+    if (!extId) continue;
+    if (!cdioByExt.has(extId)) cdioByExt.set(extId, []);
+    cdioByExt.get(extId).push({
+      optionId: Number(row.ChrCustomizationOptionID) || 0,
+      choiceId: Number(row.ChrCustomizationChoiceID) || 0,
+    });
+  }
+
+  const custOptModel = new Map();
+  for (const row of db2.ChrCustomizationOption || []) {
+    const id = Number(row.ID);
+    if (id) custOptModel.set(id, Number(row.ChrModelID) || 0);
+  }
+
+  const elemByChoice = new Map();
+  for (const row of db2.ChrCustomizationElement || []) {
+    const choiceId = Number(row.ChrCustomizationChoiceID);
+    if (!choiceId) continue;
+    if (!elemByChoice.has(choiceId)) elemByChoice.set(choiceId, []);
+    elemByChoice.get(choiceId).push({
+      relatedChoiceId: Number(row.RelatedChrCustomizationChoiceID) || 0,
+      geosetId: Number(row.ChrCustomizationGeosetID) || 0,
+      materialId: Number(row.ChrCustomizationMaterialID) || 0,
+    });
+  }
+
+  const custGeoMap = new Map();
+  for (const row of db2.ChrCustomizationGeoset || []) {
+    const id = Number(row.ID);
+    if (!id) continue;
+    custGeoMap.set(id, {
+      group: Number(row.GeosetType),
+      value: Number(row.GeosetID),
+    });
+  }
+
+  const custMatMap = new Map();
+  for (const row of db2.ChrCustomizationMaterial || []) {
+    const id = Number(row.ID);
+    if (!id) continue;
+    custMatMap.set(id, {
+      targetId: Number(row.ChrModelTextureTargetID) || 0,
+      matResId: Number(row.MaterialResourcesID) || 0,
+    });
+  }
+
+  const chrModelMap = new Map();
+  for (const row of db2.ChrModel || []) {
+    const id = Number(row.ID);
+    if (!id) continue;
+    const displayId = Number(row.DisplayID) || 0;
+    const cdiRow = displayId ? cdiMap.get(displayId) : null;
+    const cmdRow = cdiRow ? cmdMap.get(Number(cdiRow.ModelID)) : null;
+    chrModelMap.set(id, {
+      id,
+      sex: Number(row.Sex) || 0,
+      displayId,
+      m2Fid: cmdRow ? Number(cmdRow.FileDataID) || 0 : 0,
+      layoutId: Number(row.CharComponentTextureLayoutID) || 0,
+    });
+  }
+
+  const chrModelsByRaceSex = new Map();
+  for (const row of db2.ChrRaceXChrModel || []) {
+    const cm = chrModelMap.get(Number(row.ChrModelID));
+    if (!cm) continue;
+    const key = `${Number(row.ChrRacesID)}:${Number(row.Sex)}`;
+    if (!chrModelsByRaceSex.has(key)) chrModelsByRaceSex.set(key, []);
+    chrModelsByRaceSex.get(key).push(cm);
+  }
+
+  // ChrModelTextureLayer: layoutId -> Map<ChrModelTextureTargetID, M2 TextureType>
+  const targetTexTypeByLayout = new Map();
+  for (const row of db2.ChrModelTextureLayer || []) {
+    const lid = Number(row.CharComponentTextureLayoutsID);
+    const tt = Number(row.TextureType);
+    const t0 = Number(row.ChrModelTextureTargetID_0);
+    const bm = Number(row.BlendMode);
+    if (!lid || !t0 || !tt) continue;
+    if (!targetTexTypeByLayout.has(lid)) targetTexTypeByLayout.set(lid, new Map());
+    const tMap = targetTexTypeByLayout.get(lid);
+    const existing = tMap.get(t0);
+    if (!existing || (bm === 1 && existing.bm !== 1) || (tt !== 1 && existing.tt === 1)) {
+      tMap.set(t0, { tt, bm });
+    }
+  }
+
   return {
     jecByEncounter,
     cdiMap,
@@ -843,19 +1056,112 @@ function buildDb2Indexes(db2) {
     npcItemsByModel,
     tfdByMat,
     mfdByRes,
+    cmfdMap,
+    helmetHideByVis,
+    cdioByExt,
+    custOptModel,
+    elemByChoice,
+    custGeoMap,
+    custMatMap,
+    chrModelsByRaceSex,
+    targetTexTypeByLayout,
   };
 }
 
+// Default HD CharacterHair BLP textures by DisplayRaceID so tex.type === 6
+// never falls back to face/armor baked skin textures on playable-race humanoids.
+const RACE_DEFAULT_HAIR_FID = {
+  1: 1002498, // Human
+  2: 918869,  // Orc
+  3: 878940,  // Dwarf
+  4: 120781,  // Night Elf
+  5: 959185,  // Undead / Scourge
+  7: 917001,  // Gnome
+  8: 1021450, // Troll
+  9: 3059836, // Goblin
+  10: 1100314, // Blood Elf
+  11: 1003774, // Draenei
+  22: 319450,  // Worgen
+  24: 571922,  // Pandaren
+  25: 571922,
+  26: 571922,
+  27: 1815294, // Nightborne
+  29: 1734145, // Void Elf
+  30: 1594285, // Lightforged Draenei
+  31: 1698996, // Zandalari Troll
+  32: 1728108, // Kul Tiran
+  34: 1905762, // Dark Iron Dwarf
+};
+
+// Fallback ChrModelTextureTargetID -> M2 TextureType when a non-playable race lacks a ChrModelTextureLayer layout
+const DEFAULT_TARGET_TO_TEX_TYPE = new Map([
+  [2, 8],   // Fur / Skin Extra
+  [10, 6],  // Character Hair
+  [25, 19], // HD Character Eyes
+  [27, 20], // HD Character Jewelry
+]);
+
+// Allied / NPC-variant race -> base playable race fallback for helm ComponentModelFileData lookups
+const RACE_HELM_FALLBACK = {
+  12: 2,  // Fel Orc -> Orc
+  14: 11, // Broken -> Draenei
+  18: 8,  // Forest Troll -> Troll
+  21: 8,  // Ice Troll -> Troll
+  25: 24, // Alliance Pandaren -> Pandaren
+  26: 24, // Horde Pandaren -> Pandaren
+  27: 4,  // Nightborne -> Night Elf
+  28: 6,  // Highmountain Tauren -> Tauren
+  29: 10, // Void Elf -> Blood Elf
+  30: 11, // Lightforged Draenei -> Draenei
+  31: 8,  // Zandalari Troll -> Troll
+  32: 1,  // Kul Tiran -> Human
+  34: 3,  // Dark Iron Dwarf -> Dwarf
+  36: 2,  // Mag'har Orc -> Orc
+  37: 7,  // Mechagnome -> Gnome
+  84: 3,  // Earthen (Horde) -> Dwarf
+  85: 3,  // Earthen (Alliance) -> Dwarf
+};
+
+function pickHelmModelFid(fids, displayRaceId, displaySexId, cmfdMap) {
+  if (!fids || fids.length === 0) return 0;
+  const raceCandidates = [displayRaceId];
+  if (RACE_HELM_FALLBACK[displayRaceId]) raceCandidates.push(RACE_HELM_FALLBACK[displayRaceId]);
+  // 1. Exact race + gender match
+  for (const r of raceCandidates) {
+    for (const fid of fids) {
+      const c = cmfdMap.get(fid);
+      if (c && c.raceId === r && c.genderIndex === displaySexId) return fid;
+    }
+  }
+  // 2. Matching race with unisex (genderIndex === 2) or any gender
+  for (const r of raceCandidates) {
+    for (const fid of fids) {
+      const c = cmfdMap.get(fid);
+      if (c && c.raceId === r && c.genderIndex === 2) return fid;
+    }
+  }
+  // 3. Universal / non-race-specific helm (raceId === 0)
+  for (const fid of fids) {
+    const c = cmfdMap.get(fid);
+    if (c && c.raceId === 0) return fid;
+  }
+  return 0;
+}
+
 /**
- * Resolve Phase 2 humanoid metadata (baked armor skin, cape texture, equipment geosets,
- * shoulders & hand weapon attachments) for ExtendedDisplayInfoID > 0 creatures.
+ * Resolve Phase 2 humanoid metadata (baked armor skin, Retail character customizations,
+ * hair/eye/fur/jewelry textures, full equipment geosets, helms, shoulders & weapon attachments)
+ * for ExtendedDisplayInfoID > 0 creatures.
  */
-function resolveHumanoidInfo(cdi, idx) {
+function resolveHumanoidInfo(cdi, idx, m2FileDataId = 0) {
   const extId = Number(cdi?.ExtendedDisplayInfoID) || 0;
   if (extId <= 0) return null;
 
   const cdie = idx.cdieMap.get(extId);
   if (!cdie) return null;
+
+  const displayRaceId = Number(cdie.DisplayRaceID) || 0;
+  const displaySexId = Number(cdie.DisplaySexID) || 0;
 
   const hdBakeMat = Number(cdie.HDBakeMaterialResourcesID) || 0;
   const bakeMat = Number(cdie.BakeMaterialResourcesID) || 0;
@@ -863,12 +1169,68 @@ function resolveHumanoidInfo(cdi, idx) {
     || (bakeMat > 0 ? idx.tfdByMat.get(bakeMat)?.fid : 0)
     || 0;
 
+  // Resolve exact Retail ChrModel & CharComponentTextureLayoutID for (race, sex, m2Fid)
+  const raceSexModels = idx.chrModelsByRaceSex.get(`${displayRaceId}:${displaySexId}`) || [];
+  let matchedChrModel = null;
+  if (raceSexModels.length > 0) {
+    matchedChrModel = raceSexModels.find((cm) => m2FileDataId > 0 && cm.m2Fid === m2FileDataId) || raceSexModels[0];
+  }
+  const targetTexMap = matchedChrModel ? idx.targetTexTypeByLayout.get(matchedChrModel.layoutId) : null;
+
+  // Resolve Retail CreatureDisplayInfoOption customizations (hair, face shape 3202+, ears, eyes, jewelry, fur)
+  const customGeosets = new Map();
+  const customTextures = new Map();
+  const allOpts = idx.cdioByExt.get(extId) || [];
+  let activeOpts = allOpts;
+  if (matchedChrModel && raceSexModels.length > 1) {
+    const filtered = allOpts.filter((o) => {
+      const optModel = idx.custOptModel.get(o.optionId) || 0;
+      return optModel === 0 || optModel === matchedChrModel.id;
+    });
+    if (filtered.length > 0) activeOpts = filtered;
+  }
+  const chosenChoices = new Set(activeOpts.map((o) => o.choiceId));
+
+  for (const opt of activeOpts) {
+    const elems = idx.elemByChoice.get(opt.choiceId) || [];
+    for (const el of elems) {
+      if (el.relatedChoiceId > 0 && !chosenChoices.has(el.relatedChoiceId)) continue;
+      if (el.geosetId > 0) {
+        const g = idx.custGeoMap.get(el.geosetId);
+        if (g && Number.isFinite(g.group) && Number.isFinite(g.value)) {
+          customGeosets.set(g.group, g.value);
+        }
+      }
+      if (el.materialId > 0) {
+        const m = idx.custMatMap.get(el.materialId);
+        if (!m) continue;
+        const fid = m.matResId > 0 ? (idx.tfdByMat.get(m.matResId)?.fid || 0) : 0;
+        if (!fid) continue;
+        const layoutEntry = targetTexMap?.get(m.targetId);
+        const texType = layoutEntry ? layoutEntry.tt : (DEFAULT_TARGET_TO_TEX_TYPE.get(m.targetId) || 0);
+        if (texType > 0 && texType !== 1) {
+          customTextures.set(texType, fid);
+        }
+      }
+    }
+  }
+
+  const hairTextureFid = customTextures.get(6) || RACE_DEFAULT_HAIR_FID[displayRaceId] || 0;
+
   let capeTextureFid = 0;
-  const equipmentGeosets = new Map();
+  const equipmentGeosets = new Map(customGeosets);
   const attachments = [];
+  let hasChestSleeves = false;
+  let hasChestCollar = false;
+  let hasRobe = false;
+  const helmHideGroups = new Set();
 
   const items = idx.npcItemsByModel.get(extId) || [];
-  for (const it of items) {
+  // Sort so Chest (3) is processed before Shirt (2) and Legs (5) for clean priority
+  const slotPriority = { 3: 1, 5: 2, 2: 3, 4: 4, 6: 5, 8: 6, 9: 7, 10: 8, 1: 9, 0: 10 };
+  const sortedItems = [...items].sort((a, b) => (slotPriority[Number(a.ItemSlot)] || 20) - (slotPriority[Number(b.ItemSlot)] || 20));
+
+  for (const it of sortedItems) {
     const slot = Number(it.ItemSlot);
     const idi = idx.idiMap.get(Number(it.ItemDisplayInfoID));
     if (!idi) continue;
@@ -880,24 +1242,84 @@ function resolveHumanoidInfo(cdi, idx) {
     const tex0 = mMat0 > 0 ? (idx.tfdByMat.get(mMat0)?.fid || 0) : 0;
     const tex1 = mMat1 > 0 ? (idx.tfdByMat.get(mMat1)?.fid || 0) : 0;
     const g0 = Number(idi.GeosetGroup_0) || 0;
+    const g1 = Number(idi.GeosetGroup_1) || 0;
+    const g2 = Number(idi.GeosetGroup_2) || 0;
+    const g3 = Number(idi.GeosetGroup_3) || 0;
 
-    if (slot === 10) {
-      // Cape / Back
-      if (tex0 > 0) capeTextureFid = tex0;
-      if (g0 > 0) equipmentGeosets.set(15, g0 + 1);
-    } else if (slot === 1 && mRes0 > 0) {
-      // Shoulders (attachment 6 = Left Shoulder, 5 = Right Shoulder)
-      const fids0 = idx.mfdByRes.get(mRes0) || [];
-      const fids1 = mRes1 > 0 ? (idx.mfdByRes.get(mRes1) || []) : [];
-      if (fids0.length >= 2) {
-        attachments.push({ attachmentId: 6, modelFid: fids0[0], textureFid: tex0, label: 'LeftShoulder' });
-        attachments.push({ attachmentId: 5, modelFid: fids0[1], textureFid: tex1 || tex0, label: 'RightShoulder' });
-      } else if (fids0.length === 1) {
-        attachments.push({ attachmentId: 6, modelFid: fids0[0], textureFid: tex0, label: 'LeftShoulder' });
-        if (fids1.length >= 1) {
-          attachments.push({ attachmentId: 5, modelFid: fids1[0], textureFid: tex1 || tex0, label: 'RightShoulder' });
+    if (slot === 0 && mRes0 > 0) {
+      // Head / Helm -> Attachment ID 11 (Head) with race/gender-matched M2 from ComponentModelFileData
+      const fids = idx.mfdByRes.get(mRes0) || [];
+      const helmFid = pickHelmModelFid(fids, displayRaceId, displaySexId, idx.cmfdMap);
+      if (helmFid > 0) {
+        attachments.push({ attachmentId: 11, modelFid: helmFid, textureFid: tex0, label: 'Helm' });
+        const visId = displaySexId === 1
+          ? (Number(idi.HelmetGeosetVis_1) || Number(idi.HelmetGeosetVis_0) || 0)
+          : (Number(idi.HelmetGeosetVis_0) || 0);
+        if (visId > 0) {
+          const hideRows = idx.helmetHideByVis.get(visId) || [];
+          const fallbackRace = RACE_HELM_FALLBACK[displayRaceId] || 0;
+          for (const hr of hideRows) {
+            if (hr.raceId === displayRaceId || hr.raceId === 0 || (fallbackRace > 0 && hr.raceId === fallbackRace)) {
+              helmHideGroups.add(hr.hideGroup);
+            }
+          }
         }
       }
+    } else if (slot === 1 && mRes0 > 0) {
+      // Shoulders (attachment 6 = Left Shoulder [pos 0], 5 = Right Shoulder [pos 1])
+      const fids0 = idx.mfdByRes.get(mRes0) || [];
+      const fids1 = mRes1 > 0 ? (idx.mfdByRes.get(mRes1) || []) : [];
+      const allFids = [...new Set([...fids0, ...fids1])];
+      let leftFid = 0;
+      let rightFid = 0;
+      for (const fid of allFids) {
+        const c = idx.cmfdMap.get(fid);
+        if (c && c.positionIndex === 0 && !leftFid) leftFid = fid;
+        else if (c && c.positionIndex === 1 && !rightFid) rightFid = fid;
+      }
+      if (!leftFid && fids0.length >= 1) leftFid = fids0[0];
+      if (!rightFid) {
+        if (fids0.length >= 2 && fids0[1] !== leftFid) rightFid = fids0[1];
+        else if (fids1.length >= 1 && fids1[0] !== leftFid) rightFid = fids1[0];
+      }
+      if (leftFid > 0) {
+        attachments.push({ attachmentId: 6, modelFid: leftFid, textureFid: tex0, label: 'LeftShoulder' });
+      }
+      if (rightFid > 0) {
+        attachments.push({ attachmentId: 5, modelFid: rightFid, textureFid: tex1 || tex0, label: 'RightShoulder' });
+      }
+    } else if (slot === 2) {
+      // Shirt
+      if (g0 > 0 && !hasChestSleeves) equipmentGeosets.set(8, g0 + 1);
+      if (g1 > 0 && !hasChestCollar) equipmentGeosets.set(10, g1 + 1);
+    } else if (slot === 3) {
+      // Chest / Robe
+      if (g0 > 0) { equipmentGeosets.set(8, g0 + 1); hasChestSleeves = true; }
+      if (g1 > 0) { equipmentGeosets.set(10, g1 + 1); hasChestCollar = true; }
+      if (g2 > 0) { equipmentGeosets.set(13, g2 + 1); hasRobe = true; }
+      if (g3 > 0) equipmentGeosets.set(22, g3 + 1);
+    } else if (slot === 4) {
+      // Waist / Belt
+      if (g0 > 0) equipmentGeosets.set(18, g0 + 1);
+    } else if (slot === 5) {
+      // Legs / Pants
+      if (g0 > 0) equipmentGeosets.set(11, g0 + 1);
+      if (g1 > 0) equipmentGeosets.set(9, g1 + 1);
+      if (g2 > 0 && !hasRobe) { equipmentGeosets.set(13, g2 + 1); hasRobe = true; }
+    } else if (slot === 6) {
+      // Boots / Feet
+      if (g0 > 0) equipmentGeosets.set(5, g0 + 1);
+      if (g1 > 0) equipmentGeosets.set(20, g1 + 1);
+    } else if (slot === 8) {
+      // Gloves / Hands
+      if (g0 > 0) equipmentGeosets.set(4, g0 + 1);
+    } else if (slot === 9) {
+      // Tabard
+      if (g0 > 0) equipmentGeosets.set(12, g0 + 1);
+    } else if (slot === 10) {
+      // Cape / Back
+      if (tex0 > 0) capeTextureFid = tex0;
+      if (g0 > 0 && tex0 > 0) equipmentGeosets.set(15, g0 + 1);
     } else if ((slot === 21 || slot === 13 || slot === 17) && mRes0 > 0) {
       // Main-hand weapon -> Attachment ID 1 (Right Hand)
       const fids = idx.mfdByRes.get(mRes0) || [];
@@ -910,21 +1332,37 @@ function resolveHumanoidInfo(cdi, idx) {
       if (fids.length > 0) {
         attachments.push({ attachmentId: 2, modelFid: fids[0], textureFid: tex0, label: 'OffHandWeapon' });
       }
-    } else if (slot === 8 && g0 > 0) {
-      equipmentGeosets.set(4, g0 + 1); // Gloves
-    } else if (slot === 6 && g0 > 0) {
-      equipmentGeosets.set(5, g0 + 1); // Boots
-    } else if (slot === 5 && g0 > 0) {
-      equipmentGeosets.set(11, g0 + 1); // Legs / Pants
-    } else if (slot === 3 && g0 > 0) {
-      equipmentGeosets.set(8, g0 + 1); // Chest / Sleeves
+    }
+  }
+
+  // Prevent legs/kneepads/boots/tabard clipping through full robes (group 13 >= 2)
+  if (hasRobe) {
+    equipmentGeosets.set(11, 1);
+    equipmentGeosets.set(9, 1);
+    equipmentGeosets.set(5, 1);
+    equipmentGeosets.set(12, 1);
+  }
+
+  // Apply HelmetGeosetData hiding when an actual helm M2 is equipped
+  for (const hg of helmHideGroups) {
+    if (hg === 32) {
+      // Hide face inside closed helm -> neck stump 3201
+      equipmentGeosets.set(32, 1);
+    } else if (hg === 7) {
+      // Hide ears inside helm
+      equipmentGeosets.set(7, 1);
+    } else {
+      // Hide hair (0), facial hair (1, 2, 3), piercings/jewelry (16, 35, 36, 37, 39, 40)
+      equipmentGeosets.set(hg, 0);
     }
   }
 
   return {
     extId,
     bakedSkinFid,
+    hairTextureFid,
     capeTextureFid,
+    customTextures,
     equipmentGeosets,
     attachments,
   };
@@ -1232,7 +1670,7 @@ async function extractSingleCreature({
     Number(cdi.TextureVariationFileDataID_3) || 0,
   ];
   const geosetOverrides = idx.geosetByCdi.get(cdiId) || new Map();
-  const baseHumanoidInfo = resolveHumanoidInfo(cdi, idx);
+  const baseHumanoidInfo = resolveHumanoidInfo(cdi, idx, m2FileDataId);
 
   // Merge verified flagship signature weapons for primary boss model without duplicating occupied slots
   const sigWeapons = !isSubModel ? (SIGNATURE_BOSS_WEAPONS[Number(bossId)] || null) : null;
@@ -1361,18 +1799,93 @@ function persistManifests(outDir, baseUrl, manifestEntries, writeJs, showcaseMet
 // Showcase Extraction Mode
 // ---------------------------------------------------------------------------
 
+function verifyGlbMeshQuality(buf) {
+  const gltf = verifyGlbBuffer(buf);
+  const jsonLen = buf.readUInt32LE(12);
+  const binStart = 20 + jsonLen + 8;
+
+  let totalTris = 0;
+  let longEdgeTris = 0;
+
+  for (const mesh of gltf.meshes || []) {
+    for (const prim of mesh.primitives || []) {
+      const posIdx = prim.attributes?.POSITION;
+      const idxAccIdx = prim.indices;
+      if (posIdx === undefined || idxAccIdx === undefined) continue;
+      const posAcc = gltf.accessors[posIdx];
+      const posBv = gltf.bufferViews[posAcc.bufferView];
+      const posOff = binStart + (posBv.byteOffset || 0) + (posAcc.byteOffset || 0);
+      const pos = new Float32Array(buf.buffer, buf.byteOffset + posOff, posAcc.count * 3);
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+      const diag = Math.hypot(maxX - minX, maxY - minY, maxZ - minZ);
+      if (!Number.isFinite(diag) || diag <= 0) continue;
+      const edgeThresh = diag * 0.6;
+
+      const idxAcc = gltf.accessors[idxAccIdx];
+      const idxBv = gltf.bufferViews[idxAcc.bufferView];
+      const idxOff = binStart + (idxBv.byteOffset || 0) + (idxAcc.byteOffset || 0);
+      const indices = idxAcc.componentType === 5125
+        ? new Uint32Array(buf.buffer, buf.byteOffset + idxOff, idxAcc.count)
+        : new Uint16Array(buf.buffer, buf.byteOffset + idxOff, idxAcc.count);
+
+      for (let i = 0; i + 2 < indices.length; i += 3) {
+        const a = indices[i] * 3;
+        const b = indices[i + 1] * 3;
+        const c = indices[i + 2] * 3;
+        const e0 = Math.hypot(pos[a] - pos[b], pos[a + 1] - pos[b + 1], pos[a + 2] - pos[b + 2]);
+        const e1 = Math.hypot(pos[b] - pos[c], pos[b + 1] - pos[c + 1], pos[b + 2] - pos[c + 2]);
+        const e2 = Math.hypot(pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]);
+        totalTris++;
+        if (Math.max(e0, e1, e2) > edgeThresh) longEdgeTris++;
+      }
+    }
+  }
+
+  const longEdgePct = totalTris > 0 ? (longEdgeTris / totalTris) * 100 : 0;
+  return {
+    gltf,
+    totalTris,
+    longEdgeTris,
+    longEdgePct: Number(longEdgePct.toFixed(2)),
+    imageCount: (gltf.images || []).length,
+  };
+}
+
 async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
-  console.log(`\n[showcase] Extracting ${SHOWCASE_SPECS.length} showcase heroes, era variants, starships & monuments...`);
+  console.log(`\n[showcase] Extracting ${SHOWCASE_SPECS.length} showcase heroes, weapons, mounts, world bosses, starships & monuments...`);
   const showcaseEntries = {};
   const aliasMap = {};
   const toUpload = [];
   const failures = [];
+  const qualityWarnings = [];
 
+  // Load DB2 tables if any showcase entry resolves full humanoid/equipment metadata via CDI
+  let db2Idx = null;
+  if (SHOWCASE_SPECS.some((s) => s.useDb2Cdi)) {
+    console.log(`[showcase] Loading DB2 tables from ${DB2_DIR} for humanoid showcase heroes...`);
+    const db2 = await loadDB2Tables();
+    db2Idx = buildDb2Indexes(db2);
+  }
+
+  // First pass: register aliases & boss aliases, extract direct models in parallel, then resolve showcaseSlugAlias
   for (const spec of SHOWCASE_SPECS) {
     for (const al of spec.aliases || []) {
       aliasMap[al.toLowerCase()] = spec.slug;
     }
+  }
 
+  const directSpecs = [];
+  const slugAliasSpecs = [];
+
+  for (const spec of SHOWCASE_SPECS) {
     if (spec.bossIdAlias) {
       const bossEntry = manifestEntries[String(spec.bossIdAlias)];
       if (bossEntry) {
@@ -1401,100 +1914,174 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
           yOffset: src.yOffset || 0,
           lighting: spec.lighting || bossEntry.lighting || 'gold',
         };
+        if (spec.backdrop) showcaseEntries[spec.slug].backdrop = spec.backdrop;
         if (typeof spec.bossSubIndex === 'number') showcaseEntries[spec.slug].bossSubIndex = spec.bossSubIndex;
         if (src.m2Emitters > 0) showcaseEntries[spec.slug].m2Emitters = src.m2Emitters;
-        console.log(
-          `[showcase:alias] ${spec.slug.padEnd(26)} -> ${src.file.padEnd(20)} ` +
-          `(${(src.sizeBytes / 1024).toFixed(1).padStart(7)} KB, anims=${src.animations?.length || 0}, h=${src.height}, r=${src.radius})`,
-        );
         continue;
       }
       failures.push({ slug: spec.slug, reason: `Boss alias ${spec.bossIdAlias} not in manifest` });
       continue;
     }
-
     if (spec.showcaseSlugAlias) {
-      const src = showcaseEntries[spec.showcaseSlugAlias];
-      if (src) {
-        showcaseEntries[spec.slug] = {
-          ...src,
-          name: spec.name,
-          category: spec.category,
-          lighting: spec.lighting || src.lighting || 'gold',
-        };
-        console.log(
-          `[showcase:alias] ${spec.slug.padEnd(26)} -> ${src.file.padEnd(20)} ` +
-          `(${(src.sizeBytes / 1024).toFixed(1).padStart(7)} KB, anims=${src.animations?.length || 0}, h=${src.height}, r=${src.radius})`,
-        );
-        continue;
-      }
-      failures.push({ slug: spec.slug, reason: `Showcase alias ${spec.showcaseSlugAlias} not yet resolved` });
-      continue;
-    }
-
-    const relFile = `showcase/${spec.slug}.glb`;
-    const outPath = path.join(opts.outDir, relFile);
-    try {
-      const t0 = Date.now();
-      const geosetOverrides = new Map(
-        Object.entries(spec.geosetOverrides || {}).map(([k, v]) => [Number(k), Number(v)]),
-      );
-      const humanoidInfo = spec.attachments?.length
-        ? {
-            extId: 0,
-            bakedSkinFid: 0,
-            capeTextureFid: 0,
-            equipmentGeosets: new Map(),
-            attachments: spec.attachments,
-          }
-        : null;
-      const { glbBuffer, stats } = await convertBossM2ToGlb({
-        bossId: 0,
-        bossName: spec.name,
-        m2FileDataId: spec.m2FileDataId,
-        textureVariations: spec.textureVariations || [],
-        geosetOverrides,
-        humanoidInfo,
-        skipSubmeshes: spec.skipSubmeshes || null,
-        fetchCASC,
-        maxTextureSize: opts.maxTextureSize,
-        webpQuality: opts.webpQuality,
-      });
-      verifyGlbBuffer(glbBuffer);
-      fs.mkdirSync(path.dirname(outPath), { recursive: true });
-      fs.writeFileSync(outPath, glbBuffer);
-
-      const entry = {
-        file: relFile,
-        name: spec.name,
-        category: spec.category,
-        m2FileDataId: spec.m2FileDataId,
-        sizeBytes: stats.sizeBytes,
-        animations: stats.animations,
-        splashClip: stats.splashClip,
-        splashTime: stats.splashTime,
-        height: stats.height,
-        radius: stats.radius,
-        yOffset: stats.yOffset,
-        lighting: spec.lighting || 'gold',
-      };
-      if (spec.cdiId) entry.cdiId = spec.cdiId;
-      if (stats.m2Emitters > 0) entry.m2Emitters = stats.m2Emitters;
-      showcaseEntries[spec.slug] = entry;
-      toUpload.push({ key: relFile, localPath: outPath, sizeBytes: stats.sizeBytes });
-      console.log(
-        `[showcase:ok]    ${spec.slug.padEnd(26)} | m2=${String(spec.m2FileDataId).padStart(7)} cdi=${String(spec.cdiId || 0).padStart(6)} | ` +
-        `${(stats.sizeBytes / 1024).toFixed(1).padStart(7)} KB | v=${String(stats.vertices).padStart(5)} tex=${stats.textures} ` +
-        `att=${stats.attachedMeshes || 0} emit=${stats.m2Emitters} anims=${stats.animations.length} h=${stats.height} r=${stats.radius} (${Date.now() - t0}ms)`,
-      );
-    } catch (err) {
-      console.error(`[showcase:err]   ${spec.slug}: ${err.message}`);
-      failures.push({ slug: spec.slug, reason: err.message });
+      slugAliasSpecs.push(spec);
+    } else {
+      directSpecs.push(spec);
     }
   }
 
+  const extractLimiter = new ConcurrencyLimiter(opts.concurrency || 6);
+  await Promise.all(
+    directSpecs.map((spec) => extractLimiter.run(async () => {
+      const relFile = `showcase/${spec.slug}.glb`;
+      const outPath = path.join(opts.outDir, relFile);
+      try {
+        const t0 = Date.now();
+        let glbBuffer;
+        let stats;
+        let resolvedM2Fid = spec.m2FileDataId || 0;
+
+        if (spec.wmoFileDataId) {
+          const out = await convertWmoToGlb({
+            bossName: spec.name,
+            wmoFileDataId: spec.wmoFileDataId,
+            groupFileDataIds: spec.groupFileDataIds || null,
+            fetchCASC,
+            maxTextureSize: opts.maxTextureSize,
+            webpQuality: opts.webpQuality,
+          });
+          glbBuffer = out.glbBuffer;
+          stats = out.stats;
+        } else {
+          let textureVariations = spec.textureVariations || [];
+          let geosetOverrides = new Map(
+            Object.entries(spec.geosetOverrides || {}).map(([k, v]) => [Number(k), Number(v)]),
+          );
+          let humanoidInfo = null;
+
+          if (spec.useDb2Cdi && spec.cdiId && db2Idx) {
+            const cdi = db2Idx.cdiMap.get(spec.cdiId);
+            if (!cdi) throw new Error(`Missing CDI ${spec.cdiId}`);
+            const cmd = db2Idx.cmdMap.get(Number(cdi.ModelID));
+            if (!cmd || !Number(cmd.FileDataID)) throw new Error(`Missing CMD ${cdi.ModelID}`);
+            resolvedM2Fid = Number(cmd.FileDataID);
+            if (!textureVariations.length) {
+              textureVariations = [
+                Number(cdi.TextureVariationFileDataID_0) || 0,
+                Number(cdi.TextureVariationFileDataID_1) || 0,
+                Number(cdi.TextureVariationFileDataID_2) || 0,
+                Number(cdi.TextureVariationFileDataID_3) || 0,
+              ];
+            }
+            const cdiGeo = db2Idx.geosetByCdi.get(spec.cdiId);
+            if (cdiGeo) {
+              for (const [g, v] of cdiGeo) {
+                if (!geosetOverrides.has(g)) geosetOverrides.set(g, v);
+              }
+            }
+            humanoidInfo = resolveHumanoidInfo(cdi, db2Idx);
+          }
+
+          if (spec.attachments?.length) {
+            const existingAtts = humanoidInfo?.attachments ? [...humanoidInfo.attachments] : [];
+            const occupied = new Set(existingAtts.map((a) => a.attachmentId));
+            for (const w of spec.attachments) {
+              if (!occupied.has(w.attachmentId)) {
+                existingAtts.push(w);
+                occupied.add(w.attachmentId);
+              }
+            }
+            humanoidInfo = humanoidInfo
+              ? { ...humanoidInfo, attachments: existingAtts }
+              : {
+                  extId: 0,
+                  bakedSkinFid: 0,
+                  hairTextureFid: 0,
+                  capeTextureFid: 0,
+                  equipmentGeosets: new Map(),
+                  attachments: existingAtts,
+                };
+          }
+
+          const out = await convertBossM2ToGlb({
+            bossId: 0,
+            bossName: spec.name,
+            m2FileDataId: resolvedM2Fid,
+            textureVariations,
+            geosetOverrides,
+            humanoidInfo,
+            skipSubmeshes: spec.skipSubmeshes || null,
+            uprightWeapon: Boolean(spec.uprightWeapon),
+            fetchCASC,
+            maxTextureSize: opts.maxTextureSize,
+            webpQuality: opts.webpQuality,
+          });
+          glbBuffer = out.glbBuffer;
+          stats = out.stats;
+        }
+
+        const q = verifyGlbMeshQuality(glbBuffer);
+        if (q.imageCount === 0 || q.longEdgePct >= 2.0) {
+          qualityWarnings.push({ slug: spec.slug, longEdgePct: q.longEdgePct, images: q.imageCount, tris: q.totalTris });
+        }
+
+        fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        fs.writeFileSync(outPath, glbBuffer);
+
+        const entry = {
+          file: relFile,
+          name: spec.name,
+          category: spec.category,
+          ...(spec.wmoFileDataId ? { wmoFileDataId: spec.wmoFileDataId } : { m2FileDataId: resolvedM2Fid }),
+          sizeBytes: stats.sizeBytes,
+          animations: stats.animations,
+          splashClip: stats.splashClip,
+          splashTime: stats.splashTime,
+          height: stats.height,
+          radius: stats.radius,
+          yOffset: stats.yOffset,
+          lighting: spec.lighting || 'gold',
+        };
+        if (spec.backdrop) entry.backdrop = spec.backdrop;
+        if (spec.cdiId) entry.cdiId = spec.cdiId;
+        if (stats.m2Emitters > 0) entry.m2Emitters = stats.m2Emitters;
+        showcaseEntries[spec.slug] = entry;
+        toUpload.push({ key: relFile, localPath: outPath, sizeBytes: stats.sizeBytes });
+        console.log(
+          `[showcase:ok]    ${spec.slug.padEnd(26)} | ${spec.category.padEnd(10)} | ` +
+          `${(stats.sizeBytes / 1024).toFixed(1).padStart(7)} KB | v=${String(stats.vertices).padStart(5)} t=${String(q.totalTris).padStart(5)} ` +
+          `le=${String(q.longEdgePct).padStart(4)}% tex=${q.imageCount} emit=${stats.m2Emitters} anims=${stats.animations.length} h=${stats.height} r=${stats.radius} (${Date.now() - t0}ms)`,
+        );
+      } catch (err) {
+        console.error(`[showcase:err]   ${spec.slug}: ${err.message}`);
+        failures.push({ slug: spec.slug, reason: err.message });
+      }
+    })),
+  );
+
+  // Resolve showcaseSlugAlias entries now that direct specs finished
+  for (const spec of slugAliasSpecs) {
+    const src = showcaseEntries[spec.showcaseSlugAlias];
+    if (src) {
+      showcaseEntries[spec.slug] = {
+        ...src,
+        name: spec.name,
+        category: spec.category,
+        lighting: spec.lighting || src.lighting || 'gold',
+      };
+      if (spec.backdrop) showcaseEntries[spec.slug].backdrop = spec.backdrop;
+    } else {
+      failures.push({ slug: spec.slug, reason: `Showcase alias ${spec.showcaseSlugAlias} not yet resolved` });
+    }
+  }
+
+  if (qualityWarnings.length > 0) {
+    console.warn(`[showcase:quality] ${qualityWarnings.length} warnings:`, qualityWarnings);
+  } else {
+    console.log('[showcase:quality] ALL extracted showcase GLBs passed (<2% long-edge triangles & >=1 texture)!');
+  }
+
   const showcaseJson = {
-    version: 2,
+    version: 3,
     generatedAt: new Date().toISOString(),
     baseUrl: opts.baseUrl,
     count: Object.keys(showcaseEntries).length,
@@ -1531,7 +2118,7 @@ async function runShowcaseExtraction(opts, manifestEntries, uploadedSizes) {
     console.log(`[r2] Uploaded ${uploaded} showcase GLBs + showcase-manifest.json + manifest.json`);
   }
 
-  return { count: showcaseJson.count, failures };
+  return { count: showcaseJson.count, failures, qualityWarnings };
 }
 
 // ---------------------------------------------------------------------------

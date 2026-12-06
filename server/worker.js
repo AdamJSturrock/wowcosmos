@@ -1,5 +1,12 @@
 import { audioResponse } from './audio-response.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
+import {
+  handleModelOgImageRequest,
+  MODEL_OG_IMAGE_RE,
+  resolveModelsAliasRedirect,
+  resolveModelsPageRequestMeta,
+  rewriteModelsPageOgHtml,
+} from './model-og.js';
 import { publishedMap } from './published-map.js';
 import { runScheduledXPost } from './x-poster.js';
 
@@ -27,6 +34,13 @@ export default {
       return Response.redirect(target.toString(), 301);
     }
     if (url.pathname === '/published-map') return publishedMap(url);
+    if (MODEL_OG_IMAGE_RE.test(url.pathname)) {
+      return handleModelOgImageRequest(request, { ctx });
+    }
+    const modelAlias = resolveModelsAliasRedirect(url);
+    if (modelAlias) {
+      return Response.redirect(modelAlias.location, 301);
+    }
 
     const key = legacyAtlasKey(url.pathname);
     if (key) {
@@ -55,6 +69,22 @@ export default {
         status: asset.status,
         statusText: asset.statusText,
         headers: embedHeaders,
+      });
+    }
+    const modelOgReq = resolveModelsPageRequestMeta(url);
+    if (modelOgReq && asset.status === 200 && (asset.headers.get('Content-Type') || '').includes('text/html')) {
+      const rewritten = rewriteModelsPageOgHtml(await asset.text(), modelOgReq.meta, {
+        pathname: modelOgReq.pathname,
+        origin: `https://${CANONICAL_HOST}`,
+      });
+      const ogHeaders = new Headers(asset.headers);
+      ogHeaders.delete('Content-Length');
+      ogHeaders.delete('Content-Encoding');
+      ogHeaders.set('Content-Type', 'text/html; charset=utf-8');
+      return new Response(rewritten, {
+        status: asset.status,
+        statusText: asset.statusText,
+        headers: ogHeaders,
       });
     }
     if (!isAudio || asset.status !== 200) return asset;

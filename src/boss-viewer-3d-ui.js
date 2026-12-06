@@ -49,6 +49,7 @@ const SPEEDS = [0.25, 0.5, 1, 1.5];
 
 const LIGHT_LABEL_KEYS = {
   gold: 'Azeroth Gold',
+  celestial: 'Celestial Starlight',
   frost: 'Icecrown Frost',
   fel: 'Fel Emerald',
   ember: 'Firelands Ember',
@@ -79,6 +80,8 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   const hintEl = overlayDialog.querySelector('.boss-3d-hint');
   const styleBtns = [...overlayDialog.querySelectorAll('[data-3d-style]')];
   const lightBtns = [...overlayDialog.querySelectorAll('[data-light]')];
+  const plinthModeBtns = [...overlayDialog.querySelectorAll('[data-3d-plinth-mode]')];
+  const plinthSelect = overlayDialog.querySelector('[data-3d-plinth-select]');
   const prevBtn = overlayDialog.querySelector('[data-3d-action="prev"]');
   const nextBtn = overlayDialog.querySelector('[data-3d-action="next"]');
 
@@ -110,14 +113,24 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   }
 
   let stage = null;
+  let viewerMod = null;
+  let backdropLayer = null;
+  let chamberApi = null;
+  let activeModelEntry = null;
+  let activeChamberBackdrop = null;
   let bossList = [];
   let activeIndex = 0;
   let activeModelIndex = 0;
   let currentMeta = null;
   let isPaused = false;
+  let isSplashing = false;
+  let splashSticky = false;
   let currentSpeed = 1;
-  let backdropMode = 'transparent';
+  let backdropMode = 'auto';
   let currentStyle = 'classic';
+  let currentPlinthMode = 'themed';
+  let currentPlinthSimpleFinish = 'lighting';
+  let currentPlinthTheme = 'auto';
   let particlesEnabled = true;
   let isScrubbing = false;
 
@@ -126,10 +139,19 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     return `${val.toFixed(2)}s`;
   }
 
+  function backdropButtonLabel() {
+    if (backdropMode === 'transparent') return L('Backdrop: Off');
+    if (backdropMode === 'studio') return L('Backdrop: Studio');
+    if (activeChamberBackdrop?.shortLabel) {
+      return `${L('Chamber')}: ${activeChamberBackdrop.shortLabel}`;
+    }
+    return L('Chamber: Auto');
+  }
+
   function localizeOverlayChrome() {
     if (loadingTextEl) loadingTextEl.textContent = L('Loading 3D Model…');
     if (backdropBtn) {
-      backdropBtn.textContent = backdropMode === 'transparent' ? L('Backdrop: Off') : L('Backdrop: Studio');
+      backdropBtn.textContent = backdropButtonLabel();
     }
     if (splashBtn) splashBtn.textContent = `⚡ ${L('Splash')}`;
     if (pauseBtn) {
@@ -165,13 +187,27 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   function syncControls(state) {
     if (!state) return;
     isPaused = Boolean(state.paused);
+    isSplashing = Boolean(state.splashing);
     currentSpeed = state.timeScale || 1;
     currentStyle = state.styleMode || 'classic';
     particlesEnabled = state.particlesEnabled !== false;
 
+    if (splashBtn) {
+      splashBtn.setAttribute('aria-pressed', isSplashing ? 'true' : 'false');
+    }
+    if (isSplashing) {
+      overlayDialog.dataset.splashing = 'true';
+    } else {
+      delete overlayDialog.dataset.splashing;
+    }
+
     if (pauseBtn) {
-      pauseBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
-      pauseBtn.textContent = isPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
+      const nextPausedKey = `${getLocale()}|${isPaused}`;
+      if (pauseBtn.dataset.pausedState !== nextPausedKey) {
+        pauseBtn.dataset.pausedState = nextPausedKey;
+        pauseBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+        pauseBtn.textContent = isPaused ? `▶ ${L('Resume')}` : `⏸ ${L('Freeze Pose')}`;
+      }
     }
     if (speedBtn) {
       speedBtn.textContent = `${currentSpeed}×`;
@@ -189,14 +225,20 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       fxBtn.setAttribute('aria-label', pLabel);
     }
     if (backdropBtn) {
-      backdropBtn.setAttribute('aria-pressed', backdropMode === 'transparent' ? 'true' : 'false');
-      backdropBtn.textContent = backdropMode === 'transparent' ? L('Backdrop: Off') : L('Backdrop: Studio');
+      backdropBtn.setAttribute('aria-pressed', backdropMode !== 'transparent' ? 'true' : 'false');
+      backdropBtn.textContent = backdropButtonLabel();
     }
     for (const btn of styleBtns) {
       btn.setAttribute('aria-pressed', btn.getAttribute('data-3d-style') === currentStyle ? 'true' : 'false');
     }
     for (const btn of lightBtns) {
       btn.setAttribute('aria-pressed', btn.dataset.light === state.lighting ? 'true' : 'false');
+    }
+    if (state.plinthEffectiveMode) {
+      currentPlinthMode = state.plinthEffectiveMode;
+      currentPlinthSimpleFinish = state.plinthSimpleFinish || currentPlinthSimpleFinish;
+      currentPlinthTheme = state.plinthTheme || currentPlinthTheme;
+      syncPlinthOverlayControls(state.plinthAutoMatch);
     }
     if (clipSelect && Array.isArray(state.clips)) {
       const key = `${getLocale()}|${state.clips.map(c => c.name).join('|')}`;
@@ -224,14 +266,40 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }
   }
 
-  function applyBackdrop(mode) {
-    backdropMode = mode === 'studio' ? 'studio' : 'transparent';
-    overlayDialog.dataset.backdrop = backdropMode;
-    if (stageHost) stageHost.dataset.backdrop = backdropMode;
-    stage?.setTransparent(backdropMode === 'transparent');
+  function applyChamberVisuals() {
+    if (!chamberApi) return;
+    const isTransparent = backdropMode === 'transparent';
+    let resolved = null;
+    if (isTransparent) {
+      resolved = chamberApi.getChamberBackdropById('transparent');
+    } else if (backdropMode === 'studio') {
+      resolved = chamberApi.getChamberBackdropById('obsidian');
+    } else if (backdropMode === 'auto') {
+      resolved = chamberApi.resolveChamberBackdrop(activeModelEntry || currentMeta || {});
+    } else {
+      resolved = chamberApi.getChamberBackdropById(backdropMode)
+        || chamberApi.resolveChamberBackdrop(activeModelEntry || currentMeta || {});
+    }
+    activeChamberBackdrop = resolved;
+    backdropLayer?.apply(isTransparent ? null : resolved);
+    stage?.setBackdropTheme?.(isTransparent ? null : resolved);
     if (backdropBtn) {
-      backdropBtn.setAttribute('aria-pressed', backdropMode === 'transparent' ? 'true' : 'false');
-      backdropBtn.textContent = backdropMode === 'transparent' ? L('Backdrop: Off') : L('Backdrop: Studio');
+      backdropBtn.setAttribute('aria-pressed', !isTransparent ? 'true' : 'false');
+      backdropBtn.textContent = backdropButtonLabel();
+    }
+  }
+
+  function applyBackdrop(mode) {
+    const clean = String(mode || 'auto').trim().toLowerCase();
+    backdropMode = clean || 'auto';
+    const isTransparent = backdropMode === 'transparent';
+    overlayDialog.dataset.backdrop = isTransparent ? 'transparent' : 'studio';
+    if (stageHost) stageHost.dataset.backdrop = isTransparent ? 'transparent' : 'studio';
+    stage?.setTransparent(isTransparent);
+    applyChamberVisuals();
+    if (backdropBtn) {
+      backdropBtn.setAttribute('aria-pressed', !isTransparent ? 'true' : 'false');
+      backdropBtn.textContent = backdropButtonLabel();
     }
   }
 
@@ -256,10 +324,49 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     return parts.map(p => String(p || '').trim()).filter(Boolean).join(' · ');
   }
 
-  async function mountCurrentBoss({ triggerSplash = false, modelIndex } = {}) {
+  function syncPlinthOverlayControls(autoMatch) {
+    for (const btn of plinthModeBtns) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-3d-plinth-mode') === currentPlinthMode ? 'true' : 'false');
+    }
+    if (!plinthSelect || !viewerMod) return;
+    if (currentPlinthMode === 'none') {
+      plinthSelect.hidden = true;
+      return;
+    }
+    plinthSelect.hidden = false;
+    const modeKey = `${currentPlinthMode}|${autoMatch?.plinthId || ''}`;
+    if (plinthSelect.dataset.plinthKey !== modeKey) {
+      plinthSelect.dataset.plinthKey = modeKey;
+      if (currentPlinthMode === 'simple') {
+        const finishes = viewerMod.SIMPLE_PLINTH_FINISHES || [];
+        plinthSelect.innerHTML = finishes
+          .map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}</option>`)
+          .join('');
+      } else {
+        const autoSpec = viewerMod.getThemedPlinth?.(autoMatch?.plinthId);
+        const groups = viewerMod.PLINTH_GROUPS || [];
+        const themed = viewerMod.THEMED_PLINTHS || [];
+        const autoLabel = autoSpec ? `✨ Auto (${autoSpec.name})` : '✨ Auto (Lore Match)';
+        plinthSelect.innerHTML = `<option value="auto">${escapeHtml(autoLabel)}</option>` + groups.map(grp => {
+          const items = themed.filter(p => p.group === grp.id);
+          if (!items.length) return '';
+          return `<optgroup label="${escapeHtml(grp.label)}">${items.map(p =>
+            `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`,
+          ).join('')}</optgroup>`;
+        }).join('');
+      }
+    }
+    const targetVal = currentPlinthMode === 'simple' ? currentPlinthSimpleFinish : currentPlinthTheme;
+    if (plinthSelect.value !== targetVal) {
+      plinthSelect.value = targetVal;
+    }
+  }
+
+  async function mountCurrentBoss({ triggerSplash = false, splashAutoExit = true, modelIndex } = {}) {
     const item = bossList[activeIndex];
     if (!item) return;
     const mod = await loadViewerModule();
+    viewerMod = mod;
     const targetModelIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : activeModelIndex;
 
     let modelEntry = null;
@@ -304,6 +411,17 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     renderCouncilBar(item, modelEntry);
 
     if (loadingEl) loadingEl.hidden = false;
+    activeModelEntry = modelEntry;
+    if (!chamberApi) {
+      chamberApi = await mod.loadChamberBackdrops();
+    }
+    if (!backdropLayer && overlayDialog) {
+      backdropLayer = mod.createChamberBackdropLayer(overlayDialog, { className: 'boss-3d-chamber-backdrop' });
+      if (stageHost && !stageHost.style.zIndex) {
+        stageHost.style.position = stageHost.style.position || 'relative';
+        stageHost.style.zIndex = '1';
+      }
+    }
     const defaultLight = (item.lighting && mod.LIGHTING_PRESETS[item.lighting])
       ? item.lighting
       : 'gold';
@@ -319,17 +437,27 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       stage.applyLighting(defaultLight);
     }
 
+    applyChamberVisuals();
+
     try {
+      const shouldSplash = Boolean(triggerSplash || splashSticky);
       await stage.loadModel(modelEntry, {
-        triggerSplash,
+        triggerSplash: shouldSplash,
+        splashAutoExit: splashSticky ? false : splashAutoExit,
+        splashReturnStyle: 'classic',
         lighting: defaultLight,
         onSplashStart: () => {
+          isSplashing = true;
           overlayDialog.dataset.splashing = 'true';
+          splashBtn?.setAttribute('aria-pressed', 'true');
         },
         onSplashEnd: () => {
+          isSplashing = false;
           delete overlayDialog.dataset.splashing;
+          splashBtn?.setAttribute('aria-pressed', 'false');
         },
       });
+      applyChamberVisuals();
     } finally {
       if (loadingEl) loadingEl.hidden = true;
     }
@@ -340,17 +468,19 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     modelIndex = 0,
     all3DBosses = [],
     meta = {},
-    initialBackdrop = 'transparent',
+    initialBackdrop = 'auto',
     triggerSplash = false,
   } = {}) {
     currentMeta = meta;
     bossList = all3DBosses.length ? all3DBosses : (boss ? [{ boss }] : []);
     activeIndex = Math.max(0, bossList.findIndex(item => String(item.boss?.id) === String(boss?.id)));
     activeModelIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : 0;
+    splashSticky = false;
+    isSplashing = false;
     applyBackdrop(initialBackdrop);
     localizeOverlayChrome();
     if (!overlayDialog.open) overlayDialog.showModal();
-    await mountCurrentBoss({ triggerSplash, modelIndex: activeModelIndex });
+    await mountCurrentBoss({ triggerSplash, splashAutoExit: true, modelIndex: activeModelIndex });
   }
 
   async function openShowcase(slugOrEntry, {
@@ -358,7 +488,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     subtitle,
     kicker,
     lighting,
-    initialBackdrop = 'transparent',
+    initialBackdrop = 'auto',
     triggerSplash = false,
   } = {}) {
     const mod = await loadViewerModule();
@@ -394,15 +524,21 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }];
     activeIndex = 0;
     activeModelIndex = modelEntry.activeModelIndex || 0;
+    splashSticky = false;
+    isSplashing = false;
     applyBackdrop(initialBackdrop);
     localizeOverlayChrome();
     if (!overlayDialog.open) overlayDialog.showModal();
-    await mountCurrentBoss({ triggerSplash, modelIndex: activeModelIndex });
+    await mountCurrentBoss({ triggerSplash, splashAutoExit: true, modelIndex: activeModelIndex });
     return true;
   }
 
   overlayDialog.addEventListener('close', () => {
+    isSplashing = false;
+    splashSticky = false;
     delete overlayDialog.dataset.splashing;
+    splashBtn?.setAttribute('aria-pressed', 'false');
+    backdropLayer?.clear();
     if (stage) {
       stage.dispose();
       stage = null;
@@ -429,19 +565,35 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
         const nextIdx = (SPEEDS.indexOf(currentSpeed) + 1) % SPEEDS.length;
         stage?.setSpeed(SPEEDS[nextIdx]);
       } else if (act === 'backdrop') {
-        applyBackdrop(backdropMode === 'transparent' ? 'studio' : 'transparent');
+        applyBackdrop(backdropMode === 'transparent' ? 'auto' : 'transparent');
       } else if (act === 'turntable') {
         const pressed = turntableBtn?.getAttribute('aria-pressed') === 'true';
         stage?.setTurntable(!pressed);
       } else if (act === 'fx') {
         stage?.setParticlesEnabled(!particlesEnabled);
       } else if (act === 'reset') {
-        stage?.resetCamera();
+        stage?.resetCamera({ animate: true });
       } else if (act === 'splash') {
-        stage?.playBorderlandsSplash({
-          onSplashStart: () => { overlayDialog.dataset.splashing = 'true'; },
-          onSplashEnd: () => { delete overlayDialog.dataset.splashing; },
-        });
+        if (isSplashing) {
+          splashSticky = false;
+          stage?.exitSplash({ animate: true, animateCamera: true });
+        } else {
+          splashSticky = true;
+          stage?.enterSplash({
+            autoExit: false,
+            animateEnter: true,
+            onSplashStart: () => {
+              isSplashing = true;
+              overlayDialog.dataset.splashing = 'true';
+              splashBtn?.setAttribute('aria-pressed', 'true');
+            },
+            onSplashEnd: () => {
+              isSplashing = false;
+              delete overlayDialog.dataset.splashing;
+              splashBtn?.setAttribute('aria-pressed', 'false');
+            },
+          });
+        }
       } else if (act === 'snapshot') {
         const item = bossList[activeIndex];
         const slug = (titleEl?.textContent || item?.boss?.name || 'boss').toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -463,7 +615,16 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
 
     const styleEl = event.target.closest('[data-3d-style]');
     if (styleEl) {
-      stage?.applyStyleMode(styleEl.getAttribute('data-3d-style'));
+      stage?.applyStyleMode(styleEl.getAttribute('data-3d-style'), { animate: true });
+      return;
+    }
+
+    const plinthModeEl = event.target.closest('[data-3d-plinth-mode]');
+    if (plinthModeEl) {
+      const nextMode = plinthModeEl.getAttribute('data-3d-plinth-mode');
+      if (nextMode) {
+        stage?.setPlinth({ mode: nextMode, allowInTransparent: true });
+      }
       return;
     }
 
@@ -475,6 +636,16 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
 
   clipSelect?.addEventListener('change', () => {
     if (clipSelect.value) stage?.playClip(clipSelect.value);
+  });
+
+  plinthSelect?.addEventListener('change', () => {
+    const val = plinthSelect.value;
+    if (!val) return;
+    if (currentPlinthMode === 'simple') {
+      stage?.setPlinth({ mode: 'simple', simpleFinish: val, allowInTransparent: true });
+    } else {
+      stage?.setPlinth({ mode: 'themed', theme: val, allowInTransparent: true });
+    }
   });
 
   scrubber?.addEventListener('pointerdown', () => { isScrubbing = true; });

@@ -46,6 +46,7 @@ import { cavernsOfTimeHub } from './caverns-of-time.js';
 import { isMurlocMode, murlocize, setMurlocMode, subscribeMurlocMode } from './murloc-mode.js';
 import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
+import { resolveWorldLandmark } from './world-landmarks.js';
 import { activeInstanceChart, hubVisibleMembers, instanceById, instanceFloorFor, instanceHubById } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 
@@ -991,7 +992,7 @@ async function openInspect3DOverlay(descriptor) {
     } else if (descriptor.showcaseSlug || descriptor.entry) {
       const target = descriptor.entry || descriptor.showcaseSlug;
       if (typeof shared3DOverlay.openShowcase === 'function') {
-        await shared3DOverlay.openShowcase(target, {
+        return await shared3DOverlay.openShowcase(target, {
           title: descriptor.title || descriptor.name || '',
           subtitle: descriptor.subtitle || '',
           kicker: descriptor.kicker || '3D Showcase',
@@ -1000,8 +1001,10 @@ async function openInspect3DOverlay(descriptor) {
         });
       }
     }
+    return false;
   } catch {
     /* Graceful fallback when WebGL or 3D showcase is unavailable. */
+    return false;
   }
 }
 
@@ -2767,6 +2770,24 @@ function activate(kind, id, trigger) {
   }
   if (kind === 'tour-stop') {
     audioTours.selectStop(Number(id));
+    return;
+  }
+  if (kind === 'world-landmark') {
+    const currentWorld = state.catalog.regionById.get(state.region)?.world || 'azeroth';
+    const landmark = resolveWorldLandmark(id, state.expansion, { world: currentWorld, zone: state.zone });
+    if (landmark) {
+      openInspect3DOverlay({
+        showcaseSlug: landmark.showcaseId,
+        title: label(landmark.name),
+        subtitle: label(landmark.eraNote || ''),
+        kicker: label('World Monument · 3D'),
+        lighting: landmark.lighting || 'gold',
+      }).then(opened => {
+        if (opened === false && landmark.zone && state.catalog.zoneById.has(landmark.zone)) {
+          go('zone', landmark.zone);
+        }
+      });
+    }
     return;
   }
   if (kind === 'sea-landmark' && id === telAbim.id) {

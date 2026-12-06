@@ -216,6 +216,7 @@
             <span class="audio-stage-title"></span>
             <span class="audio-stage-meta">
               <span class="audio-stage-credit"></span>
+              <a class="audio-stage-credit-link" target="_blank" rel="noopener noreferrer" hidden></a>
               <span class="audio-stage-cta" hidden>View in Library ↗</span>
             </span>
           </figcaption>
@@ -652,7 +653,7 @@
           <button type="button" class="boss-3d-icon-btn" data-3d-action="prev" aria-label="Previous 3D boss" hidden>‹</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="next" aria-label="Next 3D boss" hidden>›</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="backdrop" aria-pressed="true" title="Toggle transparent floating overlay vs studio backdrop">Backdrop: Off</button>
-          <button type="button" class="boss-3d-icon-btn" data-3d-action="splash" title="Replay Borderlands boss splash">⚡ Splash</button>
+          <button type="button" class="boss-3d-icon-btn" data-3d-action="splash" aria-pressed="false" title="Toggle Borderlands boss splash">⚡ Splash</button>
           <button type="button" class="boss-3d-icon-btn" data-3d-action="snapshot" title="Download transparent PNG snapshot">📷 PNG</button>
           <button type="button" class="boss-3d-icon-btn boss-3d-close" data-3d-action="close" aria-label="Close 3D boss viewer" autofocus>×</button>
         </div>
@@ -690,6 +691,12 @@
               <button type="button" class="boss-3d-swatch" data-light="fel" aria-label="Fel Emerald lighting" aria-pressed="false"></button>
               <button type="button" class="boss-3d-swatch" data-light="ember" aria-label="Firelands Ember lighting" aria-pressed="false"></button>
               <button type="button" class="boss-3d-swatch" data-light="void" aria-label="Void Amethyst lighting" aria-pressed="false"></button>
+            </div>
+            <div class="boss-3d-dock-group" role="group" aria-label="Plinth style">
+              <button type="button" class="boss-3d-btn" data-3d-plinth-mode="none" aria-pressed="false">None</button>
+              <button type="button" class="boss-3d-btn" data-3d-plinth-mode="simple" aria-pressed="false">Simple</button>
+              <button type="button" class="boss-3d-btn" data-3d-plinth-mode="themed" aria-pressed="true">Themed</button>
+              <select class="boss-3d-select boss-3d-plinth-select" data-3d-plinth-select aria-label="Plinth finish or Warcraft theme"></select>
             </div>
             <div class="boss-3d-dock-group">
               <button type="button" class="boss-3d-btn" data-3d-action="fx" aria-pressed="true" title="Toggle spell &amp; aura particles">✦ FX</button>

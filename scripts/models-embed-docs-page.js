@@ -21,6 +21,46 @@ import { modelsSocialImagePath } from './models-page.js';
 
 const productionOrigin = 'https://wowcosmos.com';
 
+const chamberBackdropsMod = await import('../src/chamber-backdrops.js').catch(() => null);
+
+const DEFAULT_CHAMBER_GROUPS = [
+  { id: 'studio', label: 'Studio Modes' },
+  { id: 'classic', label: 'Warcraft Chambers' },
+];
+
+const DEFAULT_CHAMBERS = [
+  { id: 'obsidian', label: 'Obsidian Void', shortLabel: 'Obsidian', group: 'studio' },
+  { id: 'slate', label: 'Stormwind Slate', shortLabel: 'Slate', group: 'studio' },
+  { id: 'parchment', label: 'Chronicle Parchment', shortLabel: 'Parchment', group: 'studio' },
+  { id: 'transparent', label: 'Transparent Alpha', shortLabel: 'Transparent', group: 'studio' },
+  { id: 'icecrown', label: 'Icecrown Citadel', shortLabel: 'Icecrown', group: 'classic' },
+  { id: 'black-temple', label: 'Black Temple', shortLabel: 'Black Temple', group: 'classic' },
+  { id: 'firelands', label: 'Firelands', shortLabel: 'Firelands', group: 'classic' },
+  { id: 'ulduar', label: 'Ulduar Planetarium', shortLabel: 'Ulduar', group: 'classic' },
+  { id: 'karazhan', label: 'Karazhan Spire', shortLabel: 'Karazhan', group: 'classic' },
+  { id: 'nyalotha', label: "Ny'alotha", shortLabel: "Ny'alotha", group: 'classic' },
+  { id: 'hallowfall', label: 'Hallowfall Crystal', shortLabel: 'Hallowfall', group: 'classic' },
+];
+
+const CHAMBER_GROUPS = chamberBackdropsMod?.CHAMBER_BACKDROP_GROUPS || DEFAULT_CHAMBER_GROUPS;
+const CHAMBER_LIST = chamberBackdropsMod?.CHAMBER_BACKDROPS || DEFAULT_CHAMBERS;
+
+const QUICK_BG_PILLS = [
+  { id: 'auto', label: 'Auto (Location)' },
+  { id: 'icecrown', label: 'Icecrown' },
+  { id: 'black-temple', label: 'Black Temple' },
+  { id: 'firelands', label: 'Firelands' },
+  { id: 'ulduar', label: 'Ulduar' },
+  { id: 'karazhan', label: 'Karazhan' },
+  { id: 'nyalotha', label: "Ny'alotha" },
+  { id: 'hallowfall', label: 'Hallowfall' },
+  { id: 'obsidian', label: 'Obsidian' },
+  { id: 'slate', label: 'Slate' },
+  { id: 'parchment', label: 'Parchment' },
+  { id: 'transparent', label: 'Transparent' },
+  { id: 'custom', label: 'Custom Hex' },
+];
+
 const totalUnique3DModels = new Set([
   ...Object.values(boss3DManifest).map(entry => entry.file),
   ...Object.values(showcase3DManifest).map(entry => entry.file),
@@ -28,23 +68,251 @@ const totalUnique3DModels = new Set([
 
 export const FEATURED_PLAYGROUND_MODELS = [
   { param: 'arthas-menethil', label: 'Lich King', lighting: 'frost', anim: 'Stand' },
-  { param: 'arthas-paladin', label: 'Paladin Arthas', lighting: 'gold', anim: 'Stand' },
-  { param: 'anduin-high-king', label: 'High King Anduin', lighting: 'gold', anim: 'Stand' },
-  { param: 'sylvanas-banshee-queen', label: 'Banshee Queen Sylvanas', lighting: 'void', anim: 'Stand' },
+  { param: 'arthas-death-knight', label: 'Death Knight Arthas', lighting: 'frost', anim: 'Stand' },
+  { param: 'boss-1636', label: 'Lich King (Raid Boss)', lighting: 'frost', anim: 'Stand' },
+  { param: 'sylvanas-banshee-queen', label: 'Sylvanas', lighting: 'void', anim: 'Stand' },
   { param: 'illidan-stormrage', label: 'Illidan Stormrage', lighting: 'fel', anim: 'Stand' },
   { param: 'boss-198', label: 'Ragnaros', lighting: 'ember', anim: 'Stand' },
+  { param: 'frostmourne', label: 'Frostmourne', lighting: 'frost', anim: 'Stand' },
+  { param: 'invincible', label: 'Invincible', lighting: 'frost', anim: 'Stand' },
+  { param: 'anduin-high-king', label: 'High King Anduin', lighting: 'gold', anim: 'Stand' },
   { param: 'queen-azshara', label: 'Queen Azshara', lighting: 'void', anim: 'Stand' },
-  { param: 'the-vindicaar', label: 'The Vindicaar', lighting: 'gold', anim: 'Stand' },
+  { param: 'the-vindicaar', label: 'The Vindicaar', lighting: 'celestial', anim: 'Stand' },
   { param: 'the-exodar', label: 'The Exodar', lighting: 'void', anim: 'Stand' },
   { param: 'dalaran', label: 'Dalaran', lighting: 'void', anim: 'Stand' },
 ];
 
+const CAMERA_SHOT_OPTIONS = [
+  { key: 'full', label: 'Full Body' },
+  { key: 'hero', label: 'Hero 3/4' },
+  { key: 'portrait', label: 'Portrait' },
+  { key: 'closeup', label: 'Face Close-Up' },
+  { key: 'distant', label: 'Distant' },
+  { key: 'low', label: 'Low Angle' },
+  { key: 'side', label: 'Side' },
+  { key: 'back', label: 'Back' },
+];
+
 const LIGHTING_OPTIONS = [
   { key: 'gold', label: 'Azeroth Gold', color: '#efc98e' },
+  { key: 'celestial', label: 'Celestial Starlight', color: '#93c5fd' },
   { key: 'frost', label: 'Icecrown Frost', color: '#7dd3fc' },
   { key: 'fel', label: 'Fel Emerald', color: '#4ade80' },
   { key: 'ember', label: 'Firelands Ember', color: '#fb923c' },
   { key: 'void', label: 'Void Amethyst', color: '#c084fc' },
+];
+
+export const LIVE_EMBED_EXAMPLES = [
+  {
+    id: 'full-boss-showcase',
+    number: 1,
+    badge: 'Full Controls',
+    title: 'Full Interactive Boss Showcase',
+    subtitle: 'The Lich King in Icecrown Citadel',
+    description: 'All controls enabled, authentic Icecrown Citadel chamber backdrop, live turntable spin, M2 frost particles, and full clip/lighting inspectability.',
+    query: 'model=boss-1636&bg=icecrown&controls=1&title=1&turntable=1&particles=1',
+    chips: ['model=boss-1636', 'bg=icecrown', 'controls=1', 'title=1', 'turntable=1', 'particles=1'],
+    config: {
+      model: 'boss-1636',
+      label: 'The Lich King',
+      bg: 'icecrown',
+      controls: '1',
+      title: true,
+      turntable: true,
+      particles: true,
+      pedestal: true,
+      style: 'classic',
+      lighting: 'frost',
+      camera: 'full',
+      autoplay: true,
+      speed: 1,
+      anim: 'Stand',
+    },
+  },
+  {
+    id: 'minimal-guide-card',
+    number: 2,
+    badge: 'Minimal HUD',
+    title: 'Minimal Guide / Blog Card',
+    subtitle: 'Sylvanas Windrunner with Auto-Matched Chamber',
+    description: 'Compact Play, Spin, and Reset buttons only with automatic Warcraft chamber matching. Ideal for lore articles, raid guides, and wiki sidebars.',
+    query: 'model=sylvanas-banshee-queen&bg=auto&controls=minimal&title=1&turntable=1',
+    chips: ['model=sylvanas-banshee-queen', 'bg=auto', 'controls=minimal', 'title=1', 'turntable=1'],
+    config: {
+      model: 'sylvanas-banshee-queen',
+      label: 'Sylvanas Windrunner',
+      bg: 'auto',
+      controls: 'minimal',
+      title: true,
+      turntable: true,
+      particles: true,
+      pedestal: true,
+      style: 'classic',
+      lighting: 'void',
+      camera: 'full',
+      autoplay: true,
+      speed: 1,
+      anim: 'Stand',
+    },
+  },
+  {
+    id: 'frameless-kiosk',
+    number: 3,
+    badge: 'Controls Disabled',
+    title: 'Frameless Kiosk / Auto-Turntable',
+    subtitle: 'Illidan Stormrage in Black Temple',
+    description: 'Zero UI chrome and slow cinematic playback speed for hero banners, guild landing pages, and atmospheric showcases with the unobtrusive WoWCosmos link.',
+    query: 'model=boss-1590&bg=black-temple&controls=0&title=0&turntable=1&speed=0.75',
+    chips: ['model=boss-1590', 'bg=black-temple', 'controls=0', 'title=0', 'turntable=1', 'speed=0.75'],
+    config: {
+      model: 'boss-1590',
+      label: 'Illidan Stormrage',
+      bg: 'black-temple',
+      controls: '0',
+      title: false,
+      turntable: true,
+      particles: true,
+      pedestal: true,
+      style: 'classic',
+      lighting: 'fel',
+      camera: 'full',
+      autoplay: true,
+      speed: 0.75,
+      anim: 'Stand',
+    },
+  },
+  {
+    id: 'transparent-floating-hero',
+    number: 4,
+    badge: 'Transparent Alpha',
+    title: 'Transparent Floating Hero Overlay',
+    subtitle: 'Frostmourne (No Pedestal, No Controls)',
+    description: 'Rendered directly over a custom styled gradient card below to demonstrate true alpha transparency with zero plinth and hero 3/4 framing.',
+    query: 'model=frostmourne&bg=transparent&pedestal=0&controls=0&title=0&turntable=1&camera=hero',
+    chips: ['model=frostmourne', 'bg=transparent', 'pedestal=0', 'controls=0', 'title=0', 'camera=hero'],
+    isTransparentShowcase: true,
+    config: {
+      model: 'frostmourne',
+      label: 'Frostmourne',
+      bg: 'transparent',
+      pedestal: false,
+      controls: '0',
+      title: false,
+      turntable: true,
+      particles: true,
+      style: 'classic',
+      lighting: 'frost',
+      camera: 'hero',
+      autoplay: true,
+      speed: 1,
+      anim: 'Stand',
+    },
+  },
+  {
+    id: 'comic-art-print',
+    number: 5,
+    badge: 'Comic Shader',
+    title: 'Comic Cel-Shaded Art Print + Action Animation',
+    subtitle: 'Ragnaros in Firelands',
+    description: 'Borderlands-inspired inked comic outlines paired with Firelands Ember lighting and a live combat attack animation.',
+    query: 'model=boss-198&bg=firelands&style=comic&lighting=ember&anim=Attack1H&controls=minimal',
+    chips: ['model=boss-198', 'bg=firelands', 'style=comic', 'lighting=ember', 'anim=Attack1H', 'controls=minimal'],
+    config: {
+      model: 'boss-198',
+      label: 'Ragnaros',
+      bg: 'firelands',
+      style: 'comic',
+      lighting: 'ember',
+      anim: 'Attack1H',
+      controls: 'minimal',
+      title: true,
+      turntable: true,
+      pedestal: true,
+      particles: true,
+      camera: 'full',
+      autoplay: true,
+      speed: 1,
+    },
+  },
+  {
+    id: 'static-wiki-blueprint',
+    number: 6,
+    badge: 'Low-CPU Static',
+    title: 'Static Reference / Wiki Blueprint',
+    subtitle: 'The Vindicaar (Autoplay & Spin Off)',
+    description: 'Paused on load over clean Stormwind Slate with particles disabled for low-CPU encyclopedia pages. Readers can drag and zoom on demand.',
+    query: 'model=the-vindicaar&bg=slate&autoplay=0&turntable=0&particles=0&controls=1&camera=hero',
+    chips: ['model=the-vindicaar', 'bg=slate', 'autoplay=0', 'turntable=0', 'particles=0', 'camera=hero'],
+    config: {
+      model: 'the-vindicaar',
+      label: 'The Vindicaar',
+      bg: 'slate',
+      autoplay: false,
+      turntable: false,
+      particles: false,
+      controls: '1',
+      title: true,
+      pedestal: true,
+      style: 'classic',
+      lighting: 'celestial',
+      camera: 'hero',
+      speed: 1,
+      anim: 'Stand',
+    },
+  },
+  {
+    id: 'interactive-postmessage-demo',
+    number: 7,
+    badge: 'Live JS API',
+    title: 'Interactive postMessage JavaScript API Demo',
+    subtitle: 'Drive Playback, Chambers, Camera & Models Live',
+    description: 'Click any control button beside the player to send real window.postMessage commands and inspect the exact JSON payload in real time.',
+    query: 'model=boss-1636&bg=icecrown&controls=minimal&title=1&turntable=1',
+    chips: ['postMessage', 'setBackdrop', 'setStyle', 'setPedestal', 'setCamera', 'setCameraView', 'setModel'],
+    isApiDemo: true,
+    config: {
+      model: 'boss-1636',
+      label: 'The Lich King',
+      bg: 'icecrown',
+      controls: 'minimal',
+      title: true,
+      turntable: true,
+      pedestal: true,
+      particles: true,
+      style: 'classic',
+      lighting: 'frost',
+      camera: 'full',
+      autoplay: true,
+      speed: 1,
+      anim: 'Stand',
+    },
+  },
+  {
+    id: 'comic-closeup-portrait',
+    number: 8,
+    badge: 'Face Close-Up',
+    title: 'Face Close-Up Comic Portrait',
+    subtitle: 'Arthas Death Knight (Tight Face Framing + Comic Frost)',
+    description: 'Tightly framed directly onto the character face using camera=closeup with inked comic outlines, Icecrown Frost lighting, zero UI chrome, and turntable off.',
+    query: 'model=arthas-death-knight&style=comic&lighting=frost&camera=closeup&controls=0&pedestal=0&turntable=0&bg=icecrown',
+    chips: ['model=arthas-death-knight', 'camera=closeup', 'style=comic', 'lighting=frost', 'controls=0', 'pedestal=0', 'turntable=0'],
+    config: {
+      model: 'arthas-death-knight',
+      label: 'Arthas Menethil (Death Knight)',
+      bg: 'icecrown',
+      style: 'comic',
+      lighting: 'frost',
+      camera: 'closeup',
+      controls: '0',
+      pedestal: false,
+      turntable: false,
+      title: true,
+      particles: true,
+      autoplay: true,
+      speed: 1,
+      anim: 'Stand',
+    },
+  },
 ];
 
 export const URL_PARAM_DOCS = [
@@ -52,7 +320,7 @@ export const URL_PARAM_DOCS = [
     name: 'model',
     values: 'slug | boss-<id> | <id>',
     defaultValue: 'arthas-menethil',
-    description: 'Model identifier: showcase slug (arthas-paladin, the-vindicaar), alias (lich-king, vindicaar), or boss encounter ID (boss-1636 or 1636).',
+    description: 'Model identifier: showcase slug (frostmourne, invincible, arthas-paladin, the-vindicaar), alias (lich-king, vindicaar), or boss encounter ID (boss-1636 or 1636).',
   },
   {
     name: 'variant',
@@ -62,9 +330,9 @@ export const URL_PARAM_DOCS = [
   },
   {
     name: 'bg',
-    values: 'studio | transparent | obsidian | #RRGGBB',
-    defaultValue: 'studio',
-    description: 'Stage backdrop. Use transparent for floating overlays with alpha channel, obsidian for flat dark (#0b0914), or any 6-digit hex color (e.g. 1a1628).',
+    values: 'auto | icecrown | black-temple | firelands | ulduar | karazhan | nyalotha | hallowfall | obsidian | slate | parchment | transparent | studio | #RRGGBB',
+    defaultValue: 'auto',
+    description: 'Stage backdrop. auto matches the authentic Warcraft chamber for each model. Also accepts 30+ Blizzard chamber IDs, studio modes (obsidian, slate, parchment), transparent alpha, or any 6-digit hex color.',
   },
   {
     name: 'style',
@@ -74,15 +342,51 @@ export const URL_PARAM_DOCS = [
   },
   {
     name: 'lighting',
-    values: 'gold | frost | fel | ember | void',
+    values: 'gold | celestial | frost | fel | ember | void',
     defaultValue: 'gold',
-    description: 'Three-point studio lighting rig, rim accent, particle aura tint, and studio backdrop glow.',
+    description: 'Three-point studio lighting rig, rim accent, particle aura tint, and plinth glow harmonizer.',
+  },
+  {
+    name: 'camera',
+    values: 'full | hero | portrait | closeup | distant | low | side | back',
+    defaultValue: 'full',
+    description: 'Curated camera shot framing: full body, hero 3/4, head & shoulders bust portrait, tight face close-up, distant wide shot, dramatic low angle, 90-degree side profile, or 180-degree rear view.',
+  },
+  {
+    name: 'yaw',
+    values: '-180 to 180 (degrees)',
+    defaultValue: 'auto',
+    description: 'Custom horizontal camera orbit angle in degrees (overrides preset orbit). Combine with pitch, zoom, panX, panY for exact saved views.',
+  },
+  {
+    name: 'pitch',
+    values: '-75 to 75 (degrees)',
+    defaultValue: 'auto',
+    description: 'Custom vertical camera tilt angle in degrees (negative tilts upward for dramatic low angles, positive looks down from above).',
+  },
+  {
+    name: 'zoom',
+    values: '0.2 to 3.0 (multiplier)',
+    defaultValue: '1',
+    description: 'Camera distance multiplier relative to full-body framing: values below 1 zoom tightly in (e.g. 0.28 for face close-up), values above 1 pull back for wide shots.',
+  },
+  {
+    name: 'panX',
+    values: '-1.5 to 1.5 (height ratio)',
+    defaultValue: '0',
+    description: 'Horizontal camera target pan offset normalized by model height (shifts framing left or right independent of model scale).',
+  },
+  {
+    name: 'panY',
+    values: '-1.5 to 1.5 (height ratio)',
+    defaultValue: '0',
+    description: 'Vertical camera target pan offset normalized by model height (e.g. +0.35 focuses directly on the head and face, -0.2 focuses on weapons/plinth).',
   },
   {
     name: 'anim',
-    values: 'Stand | Roar | Attack | Cast | Ready | Death',
+    values: 'Stand | Attack1H | SpellCastDirected | Walk | Run | Roar | Ready | Death',
     defaultValue: 'Stand',
-    description: 'Initial skeletal animation clip to play (case-insensitive match against the model clips).',
+    description: 'Initial skeletal animation clip to play (case-insensitive exact or partial match against the model clips).',
   },
   {
     name: 'autoplay',
@@ -112,7 +416,7 @@ export const URL_PARAM_DOCS = [
     name: 'controls',
     values: '1 | minimal | 0',
     defaultValue: '1',
-    description: 'Controls HUD density: 1 for full compact pill bar, minimal for Play/Spin/Reset buttons only, or 0 for canvas-only embed.',
+    description: 'Controls HUD density: 1 for full compact pill bar, minimal for Play/Spin/Reset buttons only, or 0 for frameless kiosk embed.',
   },
   {
     name: 'title',
@@ -122,29 +426,33 @@ export const URL_PARAM_DOCS = [
   },
   {
     name: 'speed',
-    values: '0.25 | 0.5 | 1 | 1.5',
+    values: '0.25 | 0.5 | 0.75 | 1 | 1.5 | 2',
     defaultValue: '1',
     description: 'Skeletal animation playback speed multiplier (accepts values from 0.1 to 3.0).',
   },
 ];
 
 const POSTMESSAGE_ACTIONS = [
-  { action: 'playClip', value: 'string (e.g. "Roar")', description: 'Cross-fades smoothly into a matching animation clip by name.' },
-  { action: 'setPaused', value: 'boolean', description: 'Pauses (true) or resumes (false) animation and particle playback.' },
-  { action: 'setStyleMode', value: '"classic" | "comic" | "wireframe"', description: 'Switches the live shader and ink outline render mode.' },
-  { action: 'setLighting', value: '"gold" | "frost" | "fel" | "ember" | "void"', description: 'Changes the three-point studio lighting rig and aura tint.' },
+  { action: 'play / pause / setPaused', value: 'boolean (for setPaused)', description: 'Plays or pauses skeletal animation and particle playback.' },
+  { action: 'playClip / setAnimation', value: 'string (e.g. "Attack1H", "Roar")', description: 'Cross-fades smoothly into a matching animation clip by name.' },
+  { action: 'setBackdrop / bg', value: '"auto" | "icecrown" | "firelands" | "black-temple" | "transparent" | "#RRGGBB"', description: 'Cross-fades the Warcraft chamber backdrop, lighting tint, and plinth glow live.' },
+  { action: 'setCamera / camera', value: '"full" | "hero" | "portrait" | "closeup" | "distant" | "low" | "side" | "back"', description: 'Smoothly transitions the camera to any of the 8 curated shot presets.' },
+  { action: 'setCameraView', value: '{ yaw, pitch, zoom, panX, panY }', description: 'Sets exact custom camera orbit (degrees), tilt (degrees), zoom multiplier (0.2 to 3.0), and normalized pan offset.' },
+  { action: 'getCamera', value: 'none', description: 'Replies immediately with a wowcosmos-3d:camera event containing the live { yaw, pitch, zoom, panX, panY } camera state (also emitted automatically after user orbit/pan/zoom).' },
+  { action: 'setStyle / setStyleMode', value: '"classic" | "comic" | "wireframe"', description: 'Switches the live shader and ink outline render mode.' },
+  { action: 'setLighting', value: '"gold" | "celestial" | "frost" | "fel" | "ember" | "void"', description: 'Changes the three-point studio lighting rig and aura tint.' },
   { action: 'setTurntable', value: 'boolean', description: 'Turns smooth 360-degree camera auto-orbit on or off.' },
-  { action: 'setPedestalVisible', value: 'boolean', description: 'Shows or hides the Carved Titan Sanctuary Plinth.' },
-  { action: 'setParticlesEnabled', value: 'boolean', description: 'Enables or disables M2 particle emitters and embers.' },
+  { action: 'setPedestal / setPedestalVisible', value: 'boolean', description: 'Shows or hides the Carved Titan Sanctuary Plinth.' },
+  { action: 'setParticles / setParticlesEnabled', value: 'boolean', description: 'Enables or disables M2 particle emitters and embers.' },
   { action: 'setSpeed', value: 'number (0.1 to 3.0)', description: 'Adjusts animation playback speed multiplier.' },
   { action: 'resetCamera', value: 'none', description: 'Resets orbit camera position, zoom, and framing to defaults.' },
-  { action: 'loadModel', value: 'string | { model, variant, anim, lighting, style }', description: 'Swaps the active 3D model without reloading the iframe.' },
+  { action: 'setModel / loadModel', value: 'string | { model, variant, bg, camera, anim, lighting, style }', description: 'Swaps the active 3D model without reloading the iframe.' },
 ];
 
 const QUICK_START_IFRAME = `<iframe
   src="https://wowcosmos.com/models/embed/?model=arthas-menethil&lighting=frost"
-  width="720"
-  height="480"
+  width="800"
+  height="520"
   style="border:0;border-radius:12px;"
   title="Arthas Menethil 3D Model on WoWCosmos"
   loading="lazy"
@@ -154,7 +462,7 @@ const QUICK_START_IFRAME = `<iframe
 
 const RESPONSIVE_SNIPPET = `<div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;">
   <iframe
-    src="https://wowcosmos.com/models/embed/?model=the-vindicaar&lighting=gold"
+    src="https://wowcosmos.com/models/embed/?model=the-vindicaar&bg=auto&camera=hero"
     style="position:absolute;inset:0;width:100%;height:100%;border:0;"
     title="The Vindicaar 3D Model on WoWCosmos"
     loading="lazy"
@@ -166,11 +474,11 @@ const RESPONSIVE_SNIPPET = `<div style="position:relative;width:100%;aspect-rati
 const CATALOG_FETCH_SNIPPET = `// Fetch all 1,095+ raid & dungeon boss 3D models (CORS-enabled JSON)
 const bossManifest = await fetch('https://models.wowcosmos.com/manifest.json').then(r => r.json());
 
-// Fetch curated heroes, era variants, starships & monuments
+// Fetch curated heroes, weapons, mounts, world bosses, starships & monuments
 const showcase = await fetch('https://models.wowcosmos.com/showcase-manifest.json').then(r => r.json());
 
-// Build an embed URL for any boss JournalEncounterID
-const embedUrl = \`https://wowcosmos.com/models/embed/?model=boss-1636&lighting=frost\`;`;
+// Build an embed URL with authentic Blizzard chamber backdrop + camera framing
+const embedUrl = \`https://wowcosmos.com/models/embed/?model=boss-1636&bg=icecrown&camera=hero\`;`;
 
 const POSTMESSAGE_SNIPPET = `const iframe = document.getElementById('wow-3d-embed');
 
@@ -182,17 +490,49 @@ window.addEventListener('message', (event) => {
   }
 });
 
-// 2. Send live playback, lighting, or model-switching commands
+// 2. Send live playback, backdrop, camera, or model-switching commands
 iframe.contentWindow.postMessage(
   { type: 'wowcosmos-3d', action: 'playClip', value: 'Roar' },
   'https://wowcosmos.com'
 );
 
+iframe.contentWindow.postMessage(
+  { type: 'wowcosmos-3d', action: 'setBackdrop', value: 'firelands' },
+  'https://wowcosmos.com'
+);
+
 // Swap models dynamically without reloading the iframe
 iframe.contentWindow.postMessage(
-  { type: 'wowcosmos-3d', action: 'loadModel', value: { model: 'illidan-stormrage', lighting: 'fel' } },
+  { type: 'wowcosmos-3d', action: 'setModel', value: { model: 'illidan-stormrage', bg: 'black-temple', lighting: 'fel' } },
   'https://wowcosmos.com'
 );`;
+
+function exampleIframeSnippet(ex, prodOrigin) {
+  const src = `${prodOrigin.replace(/\/$/, '')}/models/embed/?${ex.query}`;
+  return `<iframe\n  src="${src}"\n  width="800"\n  height="520"\n  style="border:0;border-radius:12px;"\n  title="${ex.subtitle} 3D Model on WoWCosmos"\n  loading="lazy"\n  allow="fullscreen; accelerometer"\n  allowfullscreen\n></iframe>`;
+}
+
+function renderBackdropOptgroups() {
+  const byGroup = new Map();
+  for (const b of CHAMBER_LIST) {
+    if (!b || b.id === 'auto') continue;
+    const g = b.group || 'classic';
+    if (!byGroup.has(g)) byGroup.set(g, []);
+    byGroup.get(g).push(b);
+  }
+  const groupsHtml = [];
+  for (const grp of CHAMBER_GROUPS) {
+    const list = byGroup.get(grp.id) || [];
+    if (!list.length) continue;
+    groupsHtml.push(
+      `<optgroup label="${escape(String(grp.label || '').replace(/\s*—\s*/g, ': '))}">${list.map(b => {
+        const cleanLabel = String(b.label || b.shortLabel || b.id).replace(/\s*—\s*/g, ': ');
+        return `<option value="${escape(b.id)}">${escape(cleanLabel)}</option>`;
+      }).join('')}</optgroup>`,
+    );
+  }
+  return groupsHtml.join('');
+}
 
 export function renderModelsEmbedDocsPage(origin = productionOrigin, locale = DEFAULT_LOCALE) {
   const canonical = new URL(localizePath(modelsEmbedDocsPath, locale), origin).href;
@@ -211,7 +551,7 @@ export function renderModelsEmbedDocsPage(origin = productionOrigin, locale = DE
   );
   const description = formatTemplate(
     'models.embedDocs.description',
-    'Embed any of {count}+ animated World of Warcraft 3D models on fan sites, guild portals, wikis, and blogs with a single iframe tag, full URL parameter customization, and JavaScript postMessage API.',
+    'Embed any of {count}+ animated World of Warcraft 3D models on fan sites, guild portals, wikis, and blogs with a single iframe tag, Blizzard chamber backdrops, live examples, and JavaScript postMessage API.',
     { count: totalUnique3DModels },
     locale,
   );
@@ -294,10 +634,11 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <span class="docs-kicker">3D Embed API · Free · Zero Dependencies</span>
         <h1 id="docs-hero-title" class="docs-hero-title">Embed Animated WoW 3D Models Anywhere</h1>
         <p class="docs-hero-lead">
-          Drop any of our <strong>${totalUnique3DModels}+ animated World of Warcraft 3D models</strong> (raid bosses, dungeon bosses, iconic heroes, Draenei starships, and Azeroth monuments) into fan sites, guild portals, lore blogs, and wikis with a single HTML <code>&lt;iframe&gt;</code> tag.
+          Drop any of our <strong>${totalUnique3DModels}+ animated World of Warcraft 3D models</strong> (raid bosses, dungeon bosses, iconic heroes, legendary weapons, mounts, starships, and monuments) into fan sites, guild portals, lore blogs, and wikis with a single HTML <code>&lt;iframe&gt;</code> tag.
         </p>
         <nav class="docs-jump-nav" aria-label="Documentation sections">
           <a class="docs-jump-pill docs-jump-pill--accent" href="#playground">Live Playground</a>
+          <a class="docs-jump-pill docs-jump-pill--accent" href="#examples">8 Live Examples</a>
           <a class="docs-jump-pill" href="#parameters">URL Parameters</a>
           <a class="docs-jump-pill" href="#catalog">Model IDs &amp; JSON</a>
           <a class="docs-jump-pill" href="#api">postMessage API</a>
@@ -311,7 +652,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <header class="docs-code-head">
             <div>
               <h2>10-Second Quick Start</h2>
-              <p>Fixed 720×480 iframe with lazy loading and fullscreen support.</p>
+              <p>Fixed 800×520 iframe with auto-matched Warcraft chamber, lazy loading, and fullscreen support.</p>
             </div>
             <button type="button" class="docs-copy-btn" data-copy-snippet="quickstart-fixed">Copy</button>
           </header>
@@ -336,7 +677,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <div class="docs-section-head">
         <span class="docs-kicker">Interactive Builder</span>
         <h2 id="playground-heading">Live Embed Playground</h2>
-        <p>Pick a featured hero, boss, or starship (or enter any <code>boss-&lt;id&gt;</code> or showcase slug), customize the stage, test live <code>postMessage</code> commands, and copy the ready-to-paste HTML.</p>
+        <p>Configure every single player option live: Warcraft chamber backdrops, controls density, title bar, Titan pedestal, camera framing, shader style, lighting rig, and animation clip.</p>
       </div>
 
       <div class="playground-featured" role="group" aria-label="Curated featured models">
@@ -352,25 +693,31 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <div class="playground-grid">
         <div class="playground-stage-col">
-          <div class="playground-frame-shell" data-pg-shell>
-            <iframe
-              id="playground-embed-frame"
-              class="playground-iframe"
-              data-pg-iframe
-              src="${escape(`${locEmbed}?model=arthas-menethil&lighting=frost`)}"
-              title="Live WoWCosmos 3D Embed Preview"
-              loading="lazy"
-              allow="fullscreen; accelerometer"
-              allowfullscreen
-            ></iframe>
+          <div class="playground-stage-viewport">
+            <div class="playground-size-bar">
+              <span class="playground-size-badge" data-pg-size-badge>800 × 520 px</span>
+              <span class="playground-size-hint">Drag, scroll, or right-drag inside preview, then click Use Preview Angle</span>
+            </div>
+            <div class="playground-frame-shell" data-pg-shell data-size-preset="standard">
+              <iframe
+                id="playground-embed-frame"
+                class="playground-iframe"
+                data-pg-iframe
+                src="${escape(`${locEmbed}?model=arthas-menethil&lighting=frost`)}"
+                title="Live WoWCosmos 3D Embed Preview"
+                allow="fullscreen; accelerometer"
+                allowfullscreen
+              ></iframe>
+            </div>
           </div>
 
           <div class="playground-pm-bar" role="group" aria-label="Test postMessage commands">
             <span class="playground-pm-label">Test <code>postMessage</code>:</span>
             <button type="button" class="pg-mini-btn" data-pg-cmd="playClip" data-pg-val="Roar">Roar</button>
-            <button type="button" class="pg-mini-btn" data-pg-cmd="playClip" data-pg-val="Attack">Attack</button>
-            <button type="button" class="pg-mini-btn" data-pg-cmd="playClip" data-pg-val="Cast">Cast</button>
-            <button type="button" class="pg-mini-btn" data-pg-cmd="playClip" data-pg-val="Stand">Stand</button>
+            <button type="button" class="pg-mini-btn" data-pg-cmd="playClip" data-pg-val="Attack1H">Attack</button>
+            <button type="button" class="pg-mini-btn" data-pg-cmd="playClip" data-pg-val="SpellCastDirected">Cast</button>
+            <button type="button" class="pg-mini-btn" data-pg-cmd="setCamera" data-pg-val="closeup">Close-Up</button>
+            <button type="button" class="pg-mini-btn" data-pg-cmd="setCamera" data-pg-val="distant">Distant</button>
             <button type="button" class="pg-mini-btn" data-pg-cmd="resetCamera">Reset Camera</button>
             <span class="playground-pm-status" data-pg-status role="status" aria-live="polite">Waiting for ready event...</span>
           </div>
@@ -405,23 +752,53 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <fieldset class="pg-group">
             <legend class="pg-label">Size Preset</legend>
             <div class="pg-pills">
-              <button type="button" class="pg-pill" data-pg-size="compact" aria-pressed="false">Compact 560×380</button>
-              <button type="button" class="pg-pill" data-pg-size="standard" aria-pressed="true">Standard 720×480</button>
-              <button type="button" class="pg-pill" data-pg-size="wide" aria-pressed="false">Wide 960×540</button>
-              <button type="button" class="pg-pill" data-pg-size="responsive" aria-pressed="false">Responsive 16:9</button>
+              <button type="button" class="pg-pill" data-pg-size="responsive" aria-pressed="false">16:9 Responsive</button>
+              <button type="button" class="pg-pill" data-pg-size="standard" aria-pressed="true">800×520</button>
+              <button type="button" class="pg-pill" data-pg-size="square" aria-pressed="false">400×400 Square</button>
+              <button type="button" class="pg-pill" data-pg-size="card" aria-pressed="false">320×420 Card</button>
             </div>
           </fieldset>
 
-          <fieldset class="pg-group">
-            <legend class="pg-label">Background (<code>bg</code>)</legend>
+          <div class="pg-group">
+            <label class="pg-field">
+              <span class="pg-label">Chamber Backdrop (<code>bg</code>)</span>
+              <select class="pg-select" data-pg-bg-select>
+                <option value="auto" selected>Auto (Location Match)</option>
+                ${renderBackdropOptgroups()}
+              </select>
+            </label>
             <div class="pg-pills">
-              <button type="button" class="pg-pill" data-pg-bg="studio" aria-pressed="true">Studio</button>
-              <button type="button" class="pg-pill" data-pg-bg="transparent" aria-pressed="false">Transparent</button>
-              <button type="button" class="pg-pill" data-pg-bg="obsidian" aria-pressed="false">Obsidian</button>
-              <button type="button" class="pg-pill" data-pg-bg="custom" aria-pressed="false">Custom Hex</button>
+              ${QUICK_BG_PILLS.map((bg, idx) => `
+              <button type="button" class="pg-pill" data-pg-bg="${escape(bg.id)}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${escape(bg.label)}</button>`).join('')}
               <input type="color" class="pg-color" data-pg-hex value="#1a1628" aria-label="Custom background hex color">
             </div>
+          </div>
+
+          <fieldset class="pg-group">
+            <legend class="pg-label">Controls Mode (<code>controls</code>)</legend>
+            <div class="pg-pills">
+              <button type="button" class="pg-pill" data-pg-controls="1" aria-pressed="true">Full (1)</button>
+              <button type="button" class="pg-pill" data-pg-controls="minimal" aria-pressed="false">Minimal</button>
+              <button type="button" class="pg-pill" data-pg-controls="0" aria-pressed="false">Disabled / Kiosk (0)</button>
+            </div>
           </fieldset>
+
+          <div class="pg-field-row">
+            <fieldset class="pg-group">
+              <legend class="pg-label">Title Bar (<code>title</code>)</legend>
+              <div class="pg-pills">
+                <button type="button" class="pg-pill" data-pg-title="1" aria-pressed="true">Shown (1)</button>
+                <button type="button" class="pg-pill" data-pg-title="0" aria-pressed="false">Hidden (0)</button>
+              </div>
+            </fieldset>
+            <fieldset class="pg-group">
+              <legend class="pg-label">Titan Pedestal (<code>pedestal</code>)</legend>
+              <div class="pg-pills">
+                <button type="button" class="pg-pill" data-pg-pedestal="1" aria-pressed="true">Shown (1)</button>
+                <button type="button" class="pg-pill" data-pg-pedestal="0" aria-pressed="false">Hidden (0)</button>
+              </div>
+            </fieldset>
+          </div>
 
           <fieldset class="pg-group">
             <legend class="pg-label">Render Style (<code>style</code>)</legend>
@@ -448,15 +825,56 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             </div>
           </fieldset>
 
+          <fieldset class="pg-group">
+            <legend class="pg-label">Camera Shot &amp; Angle (<code>camera</code> / <code>yaw</code> / <code>zoom</code> / <code>pan</code>)</legend>
+            <div class="pg-pills">
+              ${CAMERA_SHOT_OPTIONS.map((cam, idx) => `
+              <button type="button" class="pg-pill" data-pg-camera="${escape(cam.key)}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${escape(cam.label)}</button>`).join('')}
+            </div>
+            <div class="pg-cam-actions">
+              <button type="button" class="pg-pill pg-pill--capture" data-pg-capture-camera>📍 Use Preview Angle</button>
+              <button type="button" class="pg-pill" data-pg-reset-camera>↺ Reset Camera</button>
+            </div>
+            <div class="pg-cam-sliders">
+              <label class="pg-slider-row">
+                <span>Orbit (<code>yaw</code>)</span>
+                <input type="range" data-pg-cam-yaw min="-180" max="180" step="1" value="8">
+                <output data-pg-cam-val="yaw">8°</output>
+              </label>
+              <label class="pg-slider-row">
+                <span>Tilt (<code>pitch</code>)</span>
+                <input type="range" data-pg-cam-pitch min="-75" max="75" step="1" value="5">
+                <output data-pg-cam-val="pitch">5°</output>
+              </label>
+              <label class="pg-slider-row">
+                <span>Zoom (<code>zoom</code>)</span>
+                <input type="range" data-pg-cam-zoom min="0.2" max="3.0" step="0.02" value="1.00">
+                <output data-pg-cam-val="zoom">1.00×</output>
+              </label>
+              <label class="pg-slider-row">
+                <span>Pan X (<code>panX</code>)</span>
+                <input type="range" data-pg-cam-panx min="-1.5" max="1.5" step="0.02" value="0">
+                <output data-pg-cam-val="panX">0.00</output>
+              </label>
+              <label class="pg-slider-row">
+                <span>Pan Y (<code>panY</code>)</span>
+                <input type="range" data-pg-cam-pany min="-1.5" max="1.5" step="0.02" value="0">
+                <output data-pg-cam-val="panY">0.00</output>
+              </label>
+            </div>
+          </fieldset>
+
           <div class="pg-field-row">
             <label class="pg-field">
               <span class="pg-label">Animation (<code>anim</code>)</span>
               <select class="pg-select" data-pg-anim>
                 <option value="Stand" selected>Stand</option>
-                <option value="Ready">Ready</option>
+                <option value="Attack1H">Attack1H</option>
+                <option value="SpellCastDirected">SpellCastDirected</option>
+                <option value="Walk">Walk</option>
+                <option value="Run">Run</option>
                 <option value="Roar">Roar</option>
-                <option value="Attack">Attack</option>
-                <option value="Cast">Cast</option>
+                <option value="Ready">Ready</option>
                 <option value="Death">Death</option>
               </select>
             </label>
@@ -465,41 +883,183 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <select class="pg-select" data-pg-speed>
                 <option value="0.25">0.25×</option>
                 <option value="0.5">0.5×</option>
+                <option value="0.75">0.75×</option>
                 <option value="1" selected>1×</option>
                 <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
               </select>
             </label>
           </div>
 
           <fieldset class="pg-group">
-            <legend class="pg-label">Controls Bar (<code>controls</code>)</legend>
-            <div class="pg-pills">
-              <button type="button" class="pg-pill" data-pg-controls="1" aria-pressed="true">Full (1)</button>
-              <button type="button" class="pg-pill" data-pg-controls="minimal" aria-pressed="false">Minimal</button>
-              <button type="button" class="pg-pill" data-pg-controls="0" aria-pressed="false">Hidden (0)</button>
-            </div>
-          </fieldset>
-
-          <fieldset class="pg-group">
-            <legend class="pg-label">Stage Toggles</legend>
+            <legend class="pg-label">Playback Toggles</legend>
             <div class="pg-checks">
-              <label class="pg-check"><input type="checkbox" data-pg-opt="turntable" checked> <span>Turntable Spin</span></label>
-              <label class="pg-check"><input type="checkbox" data-pg-opt="pedestal" checked> <span>Stone Plinth</span></label>
-              <label class="pg-check"><input type="checkbox" data-pg-opt="particles" checked> <span>Particle FX</span></label>
-              <label class="pg-check"><input type="checkbox" data-pg-opt="title" checked> <span>Title Badge</span></label>
               <label class="pg-check"><input type="checkbox" data-pg-opt="autoplay" checked> <span>Autoplay</span></label>
+              <label class="pg-check"><input type="checkbox" data-pg-opt="turntable" checked> <span>Turntable Spin</span></label>
+              <label class="pg-check"><input type="checkbox" data-pg-opt="particles" checked> <span>Particle FX</span></label>
             </div>
           </fieldset>
         </aside>
       </div>
     </section>
 
-    <!-- ── 3. COMPLETE URL PARAMETER REFERENCE TABLE ──────────────────── -->
+    <!-- ── 3. LIVE WORKING EMBED EXAMPLES GALLERY (8 REAL IFRAMES) ───── -->
+    <section id="examples" class="docs-section" aria-labelledby="examples-heading">
+      <div class="docs-section-head">
+        <span class="docs-kicker">Interactive Gallery · 8 Live Showcases</span>
+        <h2 id="examples-heading">Live Embed Examples</h2>
+        <p>Every card below runs a real, live WoWCosmos <code>&lt;iframe&gt;</code> embed configured with different controls, backdrops, shaders, playback settings, and JavaScript API commands. Orbit any model directly, copy its HTML, or load it straight into the playground above.</p>
+      </div>
+
+      <div class="examples-gallery" data-examples-gallery>
+        ${LIVE_EMBED_EXAMPLES.map(ex => {
+          const snippetId = `example-code-${ex.id}`;
+          const snippet = exampleIframeSnippet(ex, productionOrigin);
+          const localSrc = `${locEmbed}?${ex.query}`;
+          const configJson = JSON.stringify(ex.config);
+
+          if (ex.isApiDemo) {
+            return `
+        <article class="example-card example-card--wide" id="example-${escape(ex.id)}" data-example-card="${escape(ex.id)}">
+          <header class="example-card-head">
+            <div class="example-card-title-group">
+              <div class="example-card-meta">
+                <span class="example-num">0${ex.number}</span>
+                <span class="example-badge">${escape(ex.badge)}</span>
+              </div>
+              <h3>${escape(ex.title)}</h3>
+              <p class="example-sub">${escape(ex.subtitle)}</p>
+              <p class="example-desc">${escape(ex.description)}</p>
+            </div>
+            <button type="button" class="docs-copy-btn docs-copy-btn--gold" data-load-example="${escape(configJson)}">Load in Playground ↑</button>
+          </header>
+
+          <div class="example-chips" aria-label="Active API features">
+            ${ex.chips.map(chip => `<code class="example-chip">${escape(chip)}</code>`).join('')}
+          </div>
+
+          <div class="api-demo-grid">
+            <div class="example-frame-shell api-demo-frame-shell" data-api-demo-shell>
+              <iframe
+                class="example-iframe"
+                data-api-demo-iframe
+                src="${escape(localSrc)}"
+                title="${escape(ex.subtitle)} Live API Demo"
+                loading="lazy"
+                allow="fullscreen; accelerometer"
+                allowfullscreen
+              ></iframe>
+            </div>
+
+            <div class="api-demo-panel">
+              <div class="api-demo-group">
+                <span class="pg-label">Playback &amp; Render Style</span>
+                <div class="pg-pills">
+                  <button type="button" class="pg-pill" data-api-demo-action="togglePlay">⏸ Pause</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="toggleStyle">🎨 Classic → Comic</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="togglePedestal" aria-pressed="true">🪨 Toggle Plinth</button>
+                </div>
+              </div>
+
+              <div class="api-demo-group">
+                <span class="pg-label">Chamber Backdrop (<code>setBackdrop</code>)</span>
+                <div class="pg-pills">
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="icecrown">🏛 Icecrown</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="firelands">🔥 Firelands</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="black-temple">💚 Black Temple</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="nyalotha">🟣 Void</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setBackdrop" data-api-demo-value="transparent">◻ Transparent</button>
+                </div>
+              </div>
+
+              <div class="api-demo-group">
+                <span class="pg-label">Camera Shots (<code>setCamera</code> / <code>setCameraView</code>)</span>
+                <div class="pg-pills">
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="full">📷 Full</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="closeup">🔍 Face Close-Up</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="distant">🔭 Distant</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCamera" data-api-demo-value="low">⚡ Low Angle</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setCameraView">🎯 Custom Orbit/Zoom</button>
+                </div>
+              </div>
+
+              <div class="api-demo-group">
+                <span class="pg-label">Switch Model Live (<code>setModel</code>)</span>
+                <div class="pg-pills">
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-1636">⚔ Lich King</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-1590">⚔ Illidan</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="boss-198">⚔ Ragnaros</button>
+                  <button type="button" class="pg-pill" data-api-demo-action="setModel" data-api-demo-value="frostmourne">⚔ Frostmourne</button>
+                </div>
+              </div>
+
+              <div class="api-demo-console">
+                <div class="api-demo-console-head">Last <code>postMessage</code> payload sent</div>
+                <pre class="docs-pre api-demo-pre"><code data-api-demo-log>Click any button above to dispatch a live postMessage command...</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <details class="example-snippet-details">
+            <summary>View <code>&lt;iframe&gt;</code> HTML snippet</summary>
+            <div class="example-snippet-bar">
+              <pre class="docs-pre"><code id="${escape(snippetId)}">${escape(snippet)}</code></pre>
+              <button type="button" class="docs-copy-btn" data-copy-snippet="${escape(snippetId)}">Copy HTML</button>
+            </div>
+          </details>
+        </article>`;
+          }
+
+          return `
+        <article class="example-card${ex.isTransparentShowcase ? ' example-card--transparent-demo' : ''}" id="example-${escape(ex.id)}" data-example-card="${escape(ex.id)}">
+          <header class="example-card-head">
+            <div class="example-card-title-group">
+              <div class="example-card-meta">
+                <span class="example-num">0${ex.number}</span>
+                <span class="example-badge">${escape(ex.badge)}</span>
+              </div>
+              <h3>${escape(ex.title)}</h3>
+              <p class="example-sub">${escape(ex.subtitle)}</p>
+              <p class="example-desc">${escape(ex.description)}</p>
+            </div>
+          </header>
+
+          <div class="example-frame-shell${ex.isTransparentShowcase ? ' example-frame-shell--hero-gradient' : ''}"${ex.isTransparentShowcase ? ' data-example-transparent="true"' : ''}>
+            ${ex.isTransparentShowcase ? '<div class="example-custom-hero-bg" aria-hidden="true"><span>Custom Host Page Gradient</span></div>' : ''}
+            <iframe
+              class="example-iframe"
+              src="${escape(localSrc)}"
+              title="${escape(ex.subtitle)} Live Embed Example"
+              loading="lazy"
+              allow="fullscreen; accelerometer"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div class="example-chips" aria-label="Active query parameters">
+            ${ex.chips.map(chip => `<code class="example-chip">${escape(chip)}</code>`).join('')}
+          </div>
+
+          <div class="example-card-actions">
+            <button type="button" class="docs-copy-btn" data-copy-snippet="${escape(snippetId)}">Copy HTML</button>
+            <button type="button" class="docs-copy-btn docs-copy-btn--gold" data-load-example="${escape(configJson)}">Load in Playground ↑</button>
+          </div>
+
+          <details class="example-snippet-details">
+            <summary>Inspect <code>&lt;iframe&gt;</code> code</summary>
+            <pre class="docs-pre"><code id="${escape(snippetId)}">${escape(snippet)}</code></pre>
+          </details>
+        </article>`;
+        }).join('')}
+      </div>
+    </section>
+
+    <!-- ── 4. COMPLETE URL PARAMETER REFERENCE TABLE ──────────────────── -->
     <section id="parameters" class="docs-section" aria-labelledby="params-heading">
       <div class="docs-section-head">
         <span class="docs-kicker">Query Reference</span>
         <h2 id="params-heading">URL Parameter Reference</h2>
-        <p>Append query parameters to <code>https://wowcosmos.com/models/embed/</code>. All parameters are optional; omitting <code>model</code> defaults to <code>arthas-menethil</code>.</p>
+        <p>Append query parameters to <code>https://wowcosmos.com/models/embed/</code>. All parameters are optional; omitting <code>model</code> defaults to <code>arthas-menethil</code> and omitting <code>bg</code> defaults to <code>auto</code> (location-matched Warcraft chamber).</p>
       </div>
 
       <div tabindex="0" role="region" aria-labelledby="embed-params-caption" class="embed-table-wrap">
@@ -526,12 +1086,12 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </section>
 
-    <!-- ── 4. FINDING MODEL IDS & PUBLIC JSON CATALOG ─────────────────── -->
+    <!-- ── 5. FINDING MODEL IDS & PUBLIC JSON CATALOG ─────────────────── -->
     <section id="catalog" class="docs-section" aria-labelledby="catalog-heading">
       <div class="docs-section-head">
         <span class="docs-kicker">Open Catalog</span>
         <h2 id="catalog-heading">Finding Model IDs &amp; Public JSON Manifests</h2>
-        <p>Every boss encounter uses its World of Warcraft <strong>JournalEncounterID</strong> prefixed with <code>boss-</code>, while curated heroes, era variants, starships, and monuments use readable slugs.</p>
+        <p>Every boss encounter uses its World of Warcraft <strong>JournalEncounterID</strong> prefixed with <code>boss-</code>, while curated heroes, weapons, mounts, world bosses, starships, and monuments use readable slugs.</p>
       </div>
 
       <div class="docs-info-grid">
@@ -545,8 +1105,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </article>
 
         <article class="docs-info-card">
-          <h3>Showcase Slugs &amp; Era Variants</h3>
-          <p>Use slugs like <code>arthas-paladin</code>, <code>arthas-death-knight</code>, <code>arthas-lich-king</code>, <code>anduin-high-king</code>, <code>sylvanas-banshee-queen</code>, <code>the-vindicaar</code>, <code>the-exodar</code>, or <code>dalaran</code>. Short aliases such as <code>lich-king</code> and <code>vindicaar</code> resolve automatically.</p>
+          <h3>Showcase Slugs, Weapons, Mounts &amp; Era Variants</h3>
+          <p>Use slugs like <code>frostmourne</code>, <code>invincible</code>, <code>arthas-paladin</code>, <code>arthas-death-knight</code>, <code>arthas-lich-king</code>, <code>anduin-high-king</code>, <code>sylvanas-banshee-queen</code>, <code>the-vindicaar</code>, or <code>dalaran</code>. Short aliases such as <code>lich-king</code> and <code>vindicaar</code> resolve automatically.</p>
           <a class="docs-manifest-link" href="https://models.wowcosmos.com/showcase-manifest.json" target="_blank" rel="noopener noreferrer">
             <span>https://models.wowcosmos.com/showcase-manifest.json</span>
             <span aria-hidden="true">↗</span>
@@ -566,12 +1126,12 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </article>
     </section>
 
-    <!-- ── 5. JAVASCRIPT POSTMESSAGE CONTROL API ──────────────────────── -->
+    <!-- ── 6. JAVASCRIPT POSTMESSAGE CONTROL API ──────────────────────── -->
     <section id="api" class="docs-section" aria-labelledby="api-heading">
       <div class="docs-section-head">
         <span class="docs-kicker">Programmatic Control</span>
         <h2 id="api-heading">JavaScript <code>postMessage</code> Control API</h2>
-        <p>Drive animations, lighting, render modes, or swap 3D models dynamically from your host page without reloading the iframe.</p>
+        <p>Drive animations, Warcraft chamber backdrops, camera presets, lighting, render modes, or swap 3D models dynamically from your host page without reloading the iframe.</p>
       </div>
 
       <article class="docs-code-card">
@@ -607,7 +1167,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </section>
 
-    <!-- ── 6. ATTRIBUTION & EMBEDDING GUIDELINES ──────────────────────── -->
+    <!-- ── 7. ATTRIBUTION & EMBEDDING GUIDELINES ──────────────────────── -->
     <section id="guidelines" class="docs-section docs-guidelines" aria-labelledby="guidelines-heading">
       <div class="docs-section-head">
         <span class="docs-kicker">Community &amp; Attribution</span>
@@ -616,7 +1176,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <div class="docs-info-grid">
         <article class="docs-info-card">
           <h3>Free for Fan Sites, Guilds &amp; Creators</h3>
-          <p>WoWCosmos 3D embeds are free to use on World of Warcraft fan sites, guild portals, lore blogs, wikis, raid guides, and creator companion pages with no API key required. Please keep the unobtrusive <strong>View on WoWCosmos ↗</strong> badge visible and unobstructed.</p>
+          <p>WoWCosmos 3D embeds are free to use on World of Warcraft fan sites, guild portals, lore blogs, wikis, raid guides, and creator companion pages with no API key required. Please keep the unobtrusive <strong>Powered by WoWCosmos ↗</strong> badge visible and unobstructed.</p>
         </article>
         <article class="docs-info-card">
           <h3>Blizzard Entertainment Trademark Note</h3>

@@ -510,7 +510,11 @@
 }
 
 .boss-3d-overlay[data-splashing="true"] .boss-3d-models-bar {
-  opacity: 0.22;
+  opacity: 0.28;
+}
+
+.boss-3d-overlay[data-splashing="true"] .boss-3d-models-bar:is(:hover, :focus-within) {
+  opacity: 0.96;
 }
 
 .boss-3d-model-chip {
@@ -556,7 +560,11 @@
 }
 
 .boss-3d-overlay[data-splashing="true"] .boss-3d-dock {
-  opacity: 0.22;
+  opacity: 0.28;
+}
+
+.boss-3d-overlay[data-splashing="true"] .boss-3d-dock:is(:hover, :focus-within) {
+  opacity: 0.96;
 }
 
 .boss-3d-dock-row {
@@ -742,6 +750,14 @@
 [data-ambient-state="loading"] {
   opacity: 0;
   transition: opacity 280ms ease;
+}
+
+.boss-3d-plinth-select {
+  max-width: 172px;
+}
+
+.boss-3d-plinth-select[hidden] {
+  display: none;
 }
 
 [data-ambient-state="ready"] {

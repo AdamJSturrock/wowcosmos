@@ -9,6 +9,7 @@ import { aqScarabWall, zulGurub } from './aq-layout.js';
 import { coiledVaultEntrances, coiledVaults } from './midnight-surface.js';
 import { theramoreMap } from './kalimdor-art-layout.js';
 import { subdividePath, visiblePath } from './sphere.js';
+import { worldLandmarksOverlay } from './world-landmarks.js';
 
 const travelByBase = new WeakMap();
 const directions = '<defs><marker id="painted-route-arrow" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7Z" fill="#e3b881"/></marker></defs>';
@@ -149,14 +150,16 @@ function coiledVaultGates(state, project, width, height) {
   }).filter(Boolean).join('');
 }
 
-export function drawPaintedOverlays(state, project, width, height, scale, base, interaction, coastClips) {
+export function drawPaintedOverlays(state, project, width, height, scale, base, interaction, coastClips, options = {}) {
   const world = state.catalog.regionById.get(state.region)?.world;
   const journey = characterJourneyOverlay(state, project, width, height);
+  const landmarks = worldLandmarksOverlay(state, project, width, height, scale, options.swordHit);
   if (world === 'skywall') return interaction + placeOverlay(state, project, width, height, scale) +
     skydockOverlay(state, project, width, height) + journey;
-  if (world && world !== 'azeroth') return interaction + journey;
+  if (world && world !== 'azeroth') return interaction + landmarks + journey;
   return factionOverlay(state, project, coastClips) + flightOverlay(state, project, width, height, scale) + interaction +
     transitOverlay(state, project, width, height, base) + placeOverlay(state, project, width, height, scale) +
     raidEntrance(state, project, width, height) +
-    coiledVaultGates(state, project, width, height) + skydockOverlay(state, project, width, height) + journey;
+    coiledVaultGates(state, project, width, height) + skydockOverlay(state, project, width, height) +
+    landmarks + journey;
 }

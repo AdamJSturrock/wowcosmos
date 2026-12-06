@@ -1,6 +1,6 @@
 import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
-import { silithusSwordSite } from './silithus-sword.js';
+import { projectSwordAnchor, silithusSwordSite } from './silithus-sword.js';
 import { historicalTeldrassilId, teldrassilFireSite } from './retail-teldrassil.js';
 import { clipRealmArtwork } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
@@ -1210,10 +1210,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       } else if (standaloneZone() || (brokenWorld && !argusChart.hidden)) {
         overlay.innerHTML = standaloneJourney + zoneBossPins;
       } else {
+        const swordSite = onAzeroth && !plane && !brokenWorld && !state.layoutEditing
+          ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
+        const swordHit = swordSite ? projectSwordAnchor(swordSite, view, center, radius, width, height) : null;
         const painted = drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined) + zoneBossPins,
-          coastClips);
+          coastClips, { swordHit });
         overlay.innerHTML = coastClips.definitions() + (seaLabels || '') + painted;
       }
       if (getLocale() !== 'en' || isMurlocMode()) {

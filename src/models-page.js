@@ -1,24 +1,48 @@
 import {
+  CAMERA_PRESETS,
   createBoss3DStage,
+  createChamberBackdropLayer,
   defaultLightingForExpansion,
   loadBoss3DManifest,
+  loadChamberBackdrops,
   loadShowcase3DManifest,
   resolveBoss3DModel,
   resolveShowcase3DModel,
 } from './boss-viewer-3d.js';
 import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
-import { buildEmbedUrl, buildIframeSnippet } from './models-embed-docs.js';
+import { audioTourById } from './audio-tours-data.js';
+import { tourPath } from './library-paths.js';
+import { applyPreviewFrameSize, buildEmbedUrl, buildIframeSnippet } from './models-embed-docs.js';
+import {
+  PLINTH_GROUPS,
+  SIMPLE_FINISH_BY_ID,
+  SIMPLE_PLINTH_FINISHES,
+  THEMED_PLINTH_BY_ID,
+  THEMED_PLINTHS,
+  getThemedPlinth,
+  resolveDefaultPlinth,
+} from './plinths-manifest.js';
 
 const SHOWCASE_ROUTES = {
   'arthas-menethil': '#retail/northrend/icecrown',
+  'arthas-lich-king': '#retail/northrend/icecrown',
+  'arthas-death-knight': '#retail/northrend/dragonblight',
+  'arthas-paladin': '#retail/eastern-kingdoms/tirisfal-glades',
   'illidan-stormrage': '#retail/outland/shadowmoon-valley',
+  'illidan-tbc': '#retail/outland/shadowmoon-valley',
+  'illidan-legion': '#retail/broken-isles/broken-shore',
+  'illidan-kaldorei': '#retail/kalimdor/mount-hyjal',
   'sylvanas-windrunner': '#retail/eastern-kingdoms/tirisfal-glades',
+  'sylvanas-banshee-queen': '#retail/eastern-kingdoms/tirisfal-glades',
+  'sylvanas-ranger-general': '#retail/quelthalas/eversong-woods',
   'xalatath': '#retail/quelthalas/eversong-woods',
   'deathwing-earth-warder': '#retail/deepholm',
   'alexstrasza': '#retail/dragon-isles/waking-shores',
   'alexstrasza-dragon': '#retail/dragon-isles/waking-shores',
   'anduin-wrynn': '#retail/eastern-kingdoms/stormwind-city',
+  'anduin-high-king': '#retail/eastern-kingdoms/stormwind-city',
+  'anduin-tww': '#retail/khaz-algar/hallowfall',
   'garrosh-hellscream': '#retail/kalimdor/orgrimmar',
   'guldan': '#retail/broken-isles/broken-shore',
   'jaina-proudmoore': '#retail/kul-tiras/tiragarde-sound',
@@ -31,6 +55,8 @@ const SHOWCASE_ROUTES = {
   'thrall': '#retail/kalimdor/durotar',
   'tyrande': '#retail/kalimdor/teldrassil',
   'varian': '#retail/eastern-kingdoms/stormwind-city',
+  'frostmourne': '#retail/northrend/icecrown',
+  'invincible': '#retail/northrend/icecrown',
   'the-vindicaar': '#retail/argus',
   'the-xenedar': '#retail/argus/krokuun',
   'the-exodar': '#retail/kalimdor/azuremyst-isle',
@@ -43,13 +69,22 @@ const SHOWCASE_ROUTES = {
 
 const SHOWCASE_EXPANSIONS = {
   'arthas-menethil': 'wrath',
+  'arthas-lich-king': 'wrath',
+  'arthas-death-knight': 'wrath',
+  'arthas-paladin': 'classic',
   'illidan-stormrage': 'burning-crusade',
+  'illidan-tbc': 'burning-crusade',
+  'illidan-legion': 'legion',
   'sylvanas-windrunner': 'shadowlands',
+  'sylvanas-banshee-queen': 'wrath',
+  'sylvanas-ranger-general': 'classic',
   'xalatath': 'midnight',
   'deathwing-earth-warder': 'cataclysm',
   'alexstrasza': 'dragonflight',
   'alexstrasza-dragon': 'dragonflight',
   'anduin-wrynn': 'the-war-within',
+  'anduin-high-king': 'battle-for-azeroth',
+  'anduin-tww': 'the-war-within',
   'garrosh-hellscream': 'mists-of-pandaria',
   'guldan': 'legion',
   'jaina-proudmoore': 'battle-for-azeroth',
@@ -62,6 +97,8 @@ const SHOWCASE_EXPANSIONS = {
   'thrall': 'cataclysm',
   'tyrande': 'shadowlands',
   'varian': 'legion',
+  'frostmourne': 'wrath',
+  'invincible': 'wrath',
   'the-vindicaar': 'legion',
   'the-xenedar': 'legion',
   'the-exodar': 'burning-crusade',
@@ -77,6 +114,8 @@ const FEATURED_SLUGS = [
   'illidan-stormrage',
   'sylvanas-windrunner',
   'xalatath',
+  'frostmourne',
+  'invincible',
   'deathwing-earth-warder',
   'alexstrasza-dragon',
   'queen-azshara',
@@ -90,10 +129,208 @@ const FEATURED_SLUGS = [
   'dalaran',
 ];
 
+// Multi-era character evolution timelines displayed right beneath the model title
+const CHARACTER_ERA_FAMILIES = [
+  {
+    id: 'arthas',
+    label: 'Arthas Menethil',
+    eras: [
+      { label: 'Prince', slugs: ['arthas-paladin'] },
+      { label: 'Death Knight', slugs: ['arthas-death-knight'] },
+      { label: 'Lich King', slugs: ['arthas-lich-king', 'arthas-menethil', 'boss-1636'] },
+    ],
+  },
+  {
+    id: 'anduin',
+    label: 'Anduin Wrynn',
+    eras: [
+      { label: 'Boy King', slugs: ['anduin-boy-king'] },
+      { label: 'Stormwind King', slugs: ['anduin-high-king'] },
+      { label: 'Domination', slugs: ['anduin-domination', 'anduin-wrynn', 'boss-2469'] },
+      { label: 'TWW', slugs: ['anduin-tww'] },
+    ],
+  },
+  {
+    id: 'sylvanas',
+    label: 'Sylvanas Windrunner',
+    eras: [
+      { label: 'Ranger-General', slugs: ['sylvanas-ranger-general'] },
+      { label: 'Banshee Queen', slugs: ['sylvanas-banshee-queen'] },
+      { label: 'Warchief', slugs: ['sylvanas-warchief', 'boss-323'] },
+      { label: 'Shadowlands', slugs: ['sylvanas-mawsworn', 'sylvanas-windrunner', 'boss-2441'] },
+      { label: 'Restored', slugs: ['sylvanas-restored'] },
+    ],
+  },
+  {
+    id: 'jaina',
+    label: 'Jaina Proudmoore',
+    eras: [
+      { label: 'Dalaran', slugs: ['jaina-young', 'boss-285'] },
+      { label: 'Archmage', slugs: ['jaina-archmage'] },
+      { label: 'Lord Admiral', slugs: ['jaina-lord-admiral', 'jaina-proudmoore', 'boss-2343'] },
+    ],
+  },
+  {
+    id: 'thrall',
+    label: 'Thrall',
+    eras: [
+      { label: 'Warchief', slugs: ['thrall-warchief'] },
+      { label: 'World Shaman', slugs: ['thrall-world-shaman'] },
+      { label: 'Elder', slugs: ['thrall-modern', 'thrall'] },
+    ],
+  },
+  {
+    id: 'illidan',
+    label: 'Illidan Stormrage',
+    eras: [
+      { label: 'Night Elf', slugs: ['illidan-kaldorei'] },
+      { label: 'Black Temple', slugs: ['illidan-tbc'] },
+      { label: 'Betrayer', slugs: ['illidan-legion', 'illidan-stormrage', 'boss-1590'] },
+    ],
+  },
+  {
+    id: 'medivh',
+    label: 'Medivh',
+    eras: [
+      { label: 'Classic', slugs: ['medivh-classic'] },
+      { label: 'Karazhan', slugs: ['medivh-legion', 'medivh'] },
+      { label: 'Prophet Raven', slugs: ['medivh-raven'] },
+    ],
+  },
+  {
+    id: 'kaelthas',
+    label: "Kael'thas Sunstrider",
+    eras: [
+      { label: 'Tempest Keep', slugs: ['kaelthas-tempest-keep', 'kaelthas-sunstrider', 'boss-1576'] },
+      { label: 'Fel-Touched', slugs: ['kaelthas-fel', 'boss-533'] },
+      { label: 'Revendreth', slugs: ['kaelthas-revendreth'] },
+    ],
+  },
+  {
+    id: 'azshara',
+    label: 'Queen Azshara',
+    eras: [
+      { label: 'Highborne', slugs: ['azshara-highborne', 'boss-291'] },
+      { label: 'Empress of Nazjatar', slugs: ['azshara-naga', 'queen-azshara', 'boss-2361'] },
+    ],
+  },
+  {
+    id: 'deathwing',
+    label: 'Deathwing',
+    eras: [
+      { label: 'Neltharion', slugs: ['deathwing-neltharion', 'boss-2523'] },
+      { label: 'Worldbreaker', slugs: ['deathwing-cataclysm', 'boss-318'] },
+      { label: 'Madness', slugs: ['deathwing-madness', 'deathwing-earth-warder', 'boss-333'] },
+    ],
+  },
+  {
+    id: 'magni',
+    label: 'Magni Bronzebeard',
+    eras: [
+      { label: 'King of Ironforge', slugs: ['magni-king'] },
+      { label: 'Speaker of Azeroth', slugs: ['magni-diamond', 'magni-bronzebeard'] },
+    ],
+  },
+  {
+    id: 'xalatath',
+    label: "Xal'atath",
+    eras: [
+      { label: 'Black Empire Blade', slugs: ['xalatath-blade'] },
+      { label: 'Harbinger', slugs: ['xalatath-harbinger', 'xalatath'] },
+    ],
+  },
+  {
+    id: 'alexstrasza',
+    label: 'Alexstrasza',
+    eras: [
+      { label: 'Visage', slugs: ['alexstrasza'] },
+      { label: 'Aspect Dragon', slugs: ['alexstrasza-dragon'] },
+    ],
+  },
+  {
+    id: 'uther',
+    label: 'Uther the Lightbringer',
+    eras: [
+      { label: 'Paladin', slugs: ['uther-paladin', 'uther'] },
+      { label: 'Kyrian', slugs: ['uther-kyrian', 'uther-forsworn'] },
+    ],
+  },
+  {
+    id: 'nozdormu',
+    label: 'Nozdormu',
+    eras: [
+      { label: 'Visage', slugs: ['nozdormu', 'nozdormu-visage'] },
+      { label: 'Dragon', slugs: ['nozdormu-dragon', 'murozond'] },
+    ],
+  },
+  {
+    id: 'ysera',
+    label: 'Ysera',
+    eras: [
+      { label: 'Visage', slugs: ['ysera', 'ysera-visage'] },
+      { label: 'Dragon', slugs: ['ysera-dragon', 'ysera-ardenweald'] },
+    ],
+  },
+];
+
+// Character Saga Audio Tour slug/prefix mapping
+const CHARACTER_TOUR_RULES = [
+  { pattern: /^(arthas|frostmourne|invincible|boss-1636)/, tourId: 'arthas-menethil' },
+  { pattern: /^(illidan|warglaive|boss-1590)/, tourId: 'illidan-stormrage' },
+  { pattern: /^(sylvanas|boss-2441|boss-323)/, tourId: 'sylvanas-windrunner' },
+  { pattern: /^(anduin|shalamayne|boss-2469)/, tourId: 'anduin-wrynn' },
+  { pattern: /^(thrall|doomhammer)/, tourId: 'thrall-son-of-frostwolf' },
+  { pattern: /^(jaina|boss-2343|boss-285)/, tourId: 'jaina-proudmoore' },
+  { pattern: /^medivh/, tourId: 'medivh-last-guardian' },
+  { pattern: /^(azshara|queen-azshara|boss-2361|boss-291)/, tourId: 'queen-azshara' },
+  { pattern: /^(deathwing|boss-318|boss-333|boss-2523)/, tourId: 'deathwing-earth-warder' },
+  { pattern: /^(kaelthas|ashes-of-alar|boss-1576|boss-533)/, tourId: 'kaelthas-sunstrider' },
+  { pattern: /^xalatath/, tourId: 'xalatath-harbinger' },
+  { pattern: /^(magni|muradin|brann|boss-606|boss-1627)/, tourId: 'bronzebeard-legacy' },
+];
+
+const VALID_LIGHTINGS = new Set(['gold', 'celestial', 'frost', 'fel', 'ember', 'void']);
+const VALID_CAMERAS = new Set(CAMERA_PRESETS);
 const PLAY_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>';
 const SPEED_STEPS = [1, 0.5, 0.25, 1.5];
 const PAGE_SIZE = 120;
+
+function supportsNativePopover() {
+  return typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+}
+
+function hidePopoverSafe(el) {
+  if (!el) return;
+  try {
+    if (supportsNativePopover() && el.matches(':popover-open')) {
+      el.hidePopover();
+    } else {
+      el.classList.remove('is-popover-open');
+    }
+  } catch {
+    el.classList.remove('is-popover-open');
+  }
+}
+
+function wirePopoverFallback(triggerBtn, popoverEl) {
+  if (!triggerBtn || !popoverEl || supportsNativePopover()) return;
+  triggerBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    popoverEl.classList.toggle('is-popover-open');
+  });
+  document.addEventListener('click', (event) => {
+    if (!popoverEl.contains(event.target) && !triggerBtn.contains(event.target)) {
+      popoverEl.classList.remove('is-popover-open');
+    }
+  });
+}
+
+function formatHeightMeters(val) {
+  const h = Number(val);
+  if (!Number.isFinite(h) || h <= 0) return '2.0m';
+  return h >= 100 ? `${Math.round(h)}m` : `${h.toFixed(1)}m`;
+}
 
 async function initModelsStudio(root) {
   const stageEl = root.querySelector('[data-models-stage]');
@@ -116,34 +353,101 @@ async function initModelsStudio(root) {
   const subtitleEl = root.querySelector('[data-model-subtitle]');
   const badgeEl = root.querySelector('[data-model-badge]');
   const expEl = root.querySelector('[data-model-exp]');
+  const erasEl = root.querySelector('[data-model-eras]');
   const variantsEl = root.querySelector('[data-model-variants]');
   const atlasLinkEl = root.querySelector('[data-model-atlas-link]');
+  const tourLinkEl = root.querySelector('[data-model-tour-link]');
   const copyBtn = root.querySelector('[data-model-copy]');
   const embedBtn = root.querySelector('[data-model-embed]');
   const randomBtns = [...root.querySelectorAll('[data-model-random]')];
 
+  // Compare mode UI
+  const compareToggleBtn = root.querySelector('[data-compare-toggle]');
+  const comparePopover = root.querySelector('[data-compare-popover]');
+  const comparePopoverClose = root.querySelector('[data-compare-popover-close]');
+  const compareSearchInput = root.querySelector('[data-compare-search]');
+  const compareResultsEl = root.querySelector('[data-compare-results]');
+  const compareQuickBtns = [...root.querySelectorAll('[data-compare-quick]')];
+  const compareRulerEl = root.querySelector('[data-compare-ruler]');
+  const compareLabelEl = root.querySelector('[data-compare-label]');
+  const compareBarsEl = root.querySelector('[data-compare-bars]');
+  const compareSwapBtn = root.querySelector('[data-compare-swap]');
+  const compareExitBtn = root.querySelector('[data-compare-exit]');
+
+  // Chamber backdrop picker UI
+  const chamberTriggerBtn = root.querySelector('[data-chamber-trigger]');
+  const chamberTriggerLabel = root.querySelector('[data-chamber-trigger-label]');
+  const chamberPopover = root.querySelector('[data-chamber-popover]');
+  const chamberPopoverClose = root.querySelector('[data-chamber-popover-close]');
+  const chamberAutoBtn = root.querySelector('[data-chamber-pick="auto"]');
+  const chamberAutoPreview = root.querySelector('[data-chamber-auto-preview]');
+  const chamberAutoName = root.querySelector('[data-chamber-auto-name]');
+  const chamberGroupsEl = root.querySelector('[data-chamber-groups]');
+
+  // AAA Plinth picker UI
+  const plinthTriggerBtn = root.querySelector('[data-plinth-trigger]');
+  const plinthTriggerLabel = root.querySelector('[data-plinth-trigger-label]');
+  const plinthPopover = root.querySelector('[data-plinth-popover]');
+  const plinthPopoverClose = root.querySelector('[data-plinth-popover-close]');
+  const plinthModeBtns = [...root.querySelectorAll('[data-plinth-mode]')];
+  const plinthSimplePanel = root.querySelector('[data-plinth-simple-panel]');
+  const plinthFinishesEl = root.querySelector('[data-plinth-finishes]');
+  const plinthThemedPanel = root.querySelector('[data-plinth-themed-panel]');
+  const plinthAutoBtn = root.querySelector('[data-plinth-pick="auto"]');
+  const plinthAutoPreview = root.querySelector('[data-plinth-auto-preview]');
+  const plinthAutoName = root.querySelector('[data-plinth-auto-name]');
+  const plinthGroupsEl = root.querySelector('[data-plinth-groups]');
+
+  // 360° Turntable Video Export button
+  const record360Btn = root.querySelector('[data-record-360]');
+  const recordLabelEl = root.querySelector('[data-record-label]');
+
+  // Embed modal
   const embedDialog = root.querySelector('#models-embed-dialog');
   const embedModalName = embedDialog?.querySelector('[data-embed-modal-name]');
   const embedPreviewShell = embedDialog?.querySelector('[data-embed-preview-shell]');
+  const embedSizeBadge = embedDialog?.querySelector('[data-embed-size-badge]');
   const embedPreview = embedDialog?.querySelector('[data-embed-preview]');
   const embedCodeEl = embedDialog?.querySelector('[data-embed-code]');
   const embedCopyCodeBtn = embedDialog?.querySelector('[data-embed-copy-code]');
   const embedCopyUrlBtn = embedDialog?.querySelector('[data-embed-copy-url]');
   const embedSizeBtns = [...(embedDialog?.querySelectorAll('[data-embed-size]') || [])];
   const embedBgBtns = [...(embedDialog?.querySelectorAll('[data-embed-bg]') || [])];
+  const embedBgSelect = embedDialog?.querySelector('[data-embed-bg-select]');
   const embedHexInput = embedDialog?.querySelector('[data-embed-hex]');
+  const embedCameraBtns = [...(embedDialog?.querySelectorAll('[data-embed-opt-camera]') || [])];
+  const embedCaptureCamBtn = embedDialog?.querySelector('[data-embed-capture-camera]');
+  const embedResetCamBtn = embedDialog?.querySelector('[data-embed-reset-camera]');
+  const embedCamYaw = embedDialog?.querySelector('[data-embed-cam-yaw]');
+  const embedCamPitch = embedDialog?.querySelector('[data-embed-cam-pitch]');
+  const embedCamZoom = embedDialog?.querySelector('[data-embed-cam-zoom]');
+  const embedCamPanX = embedDialog?.querySelector('[data-embed-cam-panx]');
+  const embedCamPanY = embedDialog?.querySelector('[data-embed-cam-pany]');
+  const embedCamValEls = {
+    yaw: embedDialog?.querySelector('[data-embed-cam-val="yaw"]'),
+    pitch: embedDialog?.querySelector('[data-embed-cam-val="pitch"]'),
+    zoom: embedDialog?.querySelector('[data-embed-cam-val="zoom"]'),
+    panX: embedDialog?.querySelector('[data-embed-cam-val="panX"]'),
+    panY: embedDialog?.querySelector('[data-embed-cam-val="panY"]'),
+  };
   const embedStyleBtns = [...(embedDialog?.querySelectorAll('[data-embed-opt-style]') || [])];
   const embedLightingBtns = [...(embedDialog?.querySelectorAll('[data-embed-opt-lighting]') || [])];
   const embedAnimSelect = embedDialog?.querySelector('[data-embed-opt-anim]');
   const embedControlBtns = [...(embedDialog?.querySelectorAll('[data-embed-opt-controls]') || [])];
   const embedTurntableCheck = embedDialog?.querySelector('[data-embed-opt-turntable]');
   const embedPedestalCheck = embedDialog?.querySelector('[data-embed-opt-pedestal]');
+  const embedPlinthSelect = embedDialog?.querySelector('[data-embed-plinth-select]');
+  const embedPlinthModeBtns = [...(embedDialog?.querySelectorAll('[data-embed-plinth-mode]') || [])];
   const embedParticlesCheck = embedDialog?.querySelector('[data-embed-opt-particles]');
   const embedTitleCheck = embedDialog?.querySelector('[data-embed-opt-title]');
   const embedAutoplayCheck = embedDialog?.querySelector('[data-embed-opt-autoplay]');
 
   const catalogToggleBtn = root.querySelector('[data-catalog-toggle]');
   const catalogCloseBtn = root.querySelector('[data-catalog-close]');
+  const splashToggleBtn = root.querySelector('[data-splash-toggle]');
+  const splashTagEl = root.querySelector('[data-splash-tag]');
+  const splashNameEl = root.querySelector('[data-splash-name]');
+  const splashSubEl = root.querySelector('[data-splash-sub]');
   const cameraResetBtn = root.querySelector('[data-camera-reset]');
   const snapshotBtn = root.querySelector('[data-snapshot-btn]');
   const fullscreenBtn = root.querySelector('[data-fullscreen-toggle]');
@@ -156,6 +460,7 @@ async function initModelsStudio(root) {
   const timeEl = root.querySelector('[data-anim-time]');
   const speedBtn = root.querySelector('[data-anim-speed]');
   const introBtn = root.querySelector('[data-anim-intro]');
+  const cameraPresetButtons = [...root.querySelectorAll('[data-camera-preset]')];
   const styleButtons = [...root.querySelectorAll('[data-style-mode]')];
   const lightingButtons = [...root.querySelectorAll('[data-lighting-preset]')];
   const turntableBtn = root.querySelector('[data-toggle-turntable]');
@@ -163,12 +468,22 @@ async function initModelsStudio(root) {
   const transparentBtn = root.querySelector('[data-toggle-transparent]');
 
   const d = root.dataset;
+  const locale = d.locale || 'en';
   const atlasHref = d.atlasHref || '/atlas/';
   const modelsBasePath = d.modelsPath || '/models/';
   const embedBasePath = d.embedPath || '/models/embed/';
   const prodEmbedBase = `${(d.productionOrigin || 'https://wowcosmos.com').replace(/\/$/, '')}/models/embed/`;
   const mobileQuery = matchMedia('(max-width: 960px)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const chamberBackdropLayer = createChamberBackdropLayer(stageEl, { className: 'models-chamber-backdrop' });
+
+  wirePopoverFallback(chamberTriggerBtn, chamberPopover);
+  wirePopoverFallback(plinthTriggerBtn, plinthPopover);
+  wirePopoverFallback(compareToggleBtn, comparePopover);
+  chamberPopoverClose?.addEventListener('click', () => hidePopoverSafe(chamberPopover));
+  plinthPopoverClose?.addEventListener('click', () => hidePopoverSafe(plinthPopover));
+  comparePopoverClose?.addEventListener('click', () => hidePopoverSafe(comparePopover));
 
   const state = {
     catalog: [],
@@ -178,9 +493,25 @@ async function initModelsStudio(root) {
     expansion: 'all',
     query: '',
     activeItem: null,
+    activeResolved: null,
     activeVariantIndex: 0,
+    compareItem: null,
+    compareResolved: null,
+    backdropMode: 'auto', // 'auto' | 'transparent' | chamber/studio backdrop id
+    activeBackdrop: null,
+    chamberApi: null,
+    plinthMode: 'themed', // 'none' | 'simple' | 'themed'
+    plinthModeExplicit: false,
+    plinthSimpleFinish: 'lighting',
+    plinthTheme: 'auto', // 'auto' | themed plinth id
+    plinthAutoMatch: { mode: 'themed', plinthId: 'titan-sanctuary' },
+    cameraPreset: 'full',
+    customCameraView: null,
+    userMovedCamera: false,
     speedIndex: 0,
     paused: false,
+    splashing: false,
+    splashSticky: false,
     turntable: !reducedMotion,
     particles: true,
     transparent: false,
@@ -188,12 +519,17 @@ async function initModelsStudio(root) {
     lighting: 'gold',
     duration: 0,
     scrubbing: false,
+    recording: false,
+    cancelRecording: null,
     stage: null,
     loadSeq: 0,
   };
 
   function categoryLabel(cat) {
     if (cat === 'hero') return d.labelHero || 'Hero';
+    if (cat === 'weapon') return d.labelWeapon || 'Weapon';
+    if (cat === 'mount') return d.labelMount || 'Mount';
+    if (cat === 'world-boss') return d.labelWorldBoss || 'World Boss';
     if (cat === 'starship') return d.labelStarship || 'Starship';
     if (cat === 'monument') return d.labelMonument || 'Monument';
     if (cat === 'raid') return d.labelRaid || 'Raid Boss';
@@ -226,24 +562,25 @@ async function initModelsStudio(root) {
   catalogCloseBtn?.addEventListener('click', () => setDrawerOpen(false));
   backdropEl?.addEventListener('click', () => setDrawerOpen(false));
 
-  // Start downloading Three.js engine in parallel with manifests so the first 3D model renders immediately.
+  // Start downloading Three.js engine in parallel with manifests and chamber backdrops
   const stageWarmup = ensureStage().catch(() => null);
-  const [showcaseManifest, bossManifest] = await Promise.all([
+  const [showcaseManifest, bossManifest, chamberApi] = await Promise.all([
     loadShowcase3DManifest(),
     loadBoss3DManifest(),
+    loadChamberBackdrops(),
   ]);
+  state.chamberApi = chamberApi;
   void stageWarmup;
 
   const featuredOrder = new Map(FEATURED_SLUGS.map((slug, idx) => [slug, idx]));
   const items = [];
-  const showcaseFiles = new Set();
+  const itemByParam = new Map();
 
   for (const [slug, entry] of Object.entries(showcaseManifest.entries || {})) {
-    const expId = SHOWCASE_EXPANSIONS[slug] || 'midnight';
+    const expId = entry.expansion || SHOWCASE_EXPANSIONS[slug] || 'midnight';
     const exp = expansionById.get(expId);
     const cat = entry.category || 'hero';
-    showcaseFiles.add(entry.file);
-    items.push({
+    const showcaseItem = {
       key: `showcase:${slug}`,
       param: slug,
       kind: 'showcase',
@@ -252,19 +589,21 @@ async function initModelsStudio(root) {
       category: cat,
       expansion: expId,
       expansionName: exp?.name || '',
-      instanceName: '',
-      atlasRoute: SHOWCASE_ROUTES[slug] || '',
+      instanceId: entry.instanceId || '',
+      instanceName: entry.zone || entry.subtitle || '',
+      height: Number(entry.height) || 0,
+      atlasRoute: entry.atlasRoute || SHOWCASE_ROUTES[slug] || '',
       lighting: entry.lighting || defaultLightingForExpansion(expId, 'raid'),
       animations: entry.animations || [],
       emitterCount: entry.m2Emitters || 0,
       modelCount: Array.isArray(entry.models) ? entry.models.length : 1,
       featuredRank: featuredOrder.has(slug) ? featuredOrder.get(slug) : 99,
-      searchText: `${entry.name || ''} ${slug} ${cat} ${exp?.name || ''}`.toLowerCase(),
-    });
+      searchText: `${entry.name || ''} ${slug} ${cat} ${exp?.name || ''} ${entry.zone || ''} ${entry.faction || ''} ${entry.subtitle || ''} ${entry.description || ''}`.toLowerCase(),
+    };
+    items.push(showcaseItem);
+    itemByParam.set(slug.toLowerCase(), showcaseItem);
   }
 
-  // Sort boss entries by numeric encounter ID ascending so canonical lower IDs win when deduplicating
-  // exact same-instance/same-model duplicates (e.g. 20th Anniversary Deadmines 2620-2624 vs 89-93).
   const bossEntriesSorted = Object.entries(bossManifest.entries || {})
     .sort((a, b) => Number(a[0]) - Number(b[0]));
   const seenBossSignature = new Set();
@@ -286,6 +625,7 @@ async function initModelsStudio(root) {
       expansionName: exp?.name || '',
       instanceId: entry.instanceId || '',
       instanceName: inst?.name || entry.instanceId || '',
+      height: Number(entry.height) || 0,
       atlasRoute: entry.instanceId ? `#retail/${entry.instanceId}` : '',
       lighting: entry.lighting || defaultLightingForExpansion(expId, cat),
       animations: entry.animations || [],
@@ -295,6 +635,7 @@ async function initModelsStudio(root) {
       searchText: `${entry.name || ''} ${inst?.name || ''} ${entry.instanceId || ''} ${exp?.name || ''} ${cat} ${bossId}`.toLowerCase(),
     };
     bossItemsById.set(String(bossId), bossItem);
+    itemByParam.set(`boss-${bossId}`, bossItem);
 
     const normName = String(entry.name || '').trim().toLowerCase();
     const sig = `${normName}|${entry.instanceId || ''}|${Math.round((Number(entry.height) || 0) * 100)}|${Math.round((Number(entry.radius) || 0) * 100)}`;
@@ -311,6 +652,452 @@ async function initModelsStudio(root) {
 
   state.catalog = items;
 
+  // Update live category counts (reflects any R2 additions for weapons, mounts, world-bosses)
+  const catCounts = new Map([['all', items.length]]);
+  for (const item of items) {
+    catCounts.set(item.category, (catCounts.get(item.category) || 0) + 1);
+  }
+  for (const badge of root.querySelectorAll('[data-cat-count]')) {
+    const key = badge.dataset.catCount;
+    if (key && catCounts.has(key)) {
+      badge.textContent = String(catCounts.get(key));
+    }
+  }
+
+  // ── Grouped Chamber Backdrop Picker ──────────────────────────────────────
+  function buildChamberPicker() {
+    if (!chamberGroupsEl || !state.chamberApi) return;
+    const { CHAMBER_BACKDROP_GROUPS = [], CHAMBER_BACKDROPS = [] } = state.chamberApi;
+    const byGroup = new Map();
+    for (const b of CHAMBER_BACKDROPS) {
+      if (!b || b.id === 'auto') continue;
+      const g = b.group || 'classic';
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g).push(b);
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const grp of CHAMBER_BACKDROP_GROUPS) {
+      const list = byGroup.get(grp.id) || [];
+      if (!list.length) continue;
+      const section = document.createElement('div');
+      section.className = 'models-chamber-group';
+
+      const heading = document.createElement('div');
+      heading.className = 'models-chamber-group-title';
+      heading.textContent = grp.label;
+      section.appendChild(heading);
+
+      const grid = document.createElement('div');
+      grid.className = 'models-chamber-grid';
+
+      for (const b of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'models-chamber-swatch';
+        btn.dataset.chamberPick = b.id;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.title = b.label || b.shortLabel || b.id;
+
+        const thumb = document.createElement('span');
+        thumb.className = 'models-chamber-thumb';
+        if (b.isTransparent) {
+          thumb.classList.add('is-transparent');
+        } else {
+          thumb.style.background = b.cssGradient || '#141022';
+          if (b.imageUrl) {
+            thumb.style.backgroundImage = `url("${b.imageUrl}"), ${b.cssGradient || 'linear-gradient(#141022,#0a0812)'}`;
+            thumb.style.backgroundSize = 'cover';
+            thumb.style.backgroundPosition = 'center';
+          }
+        }
+
+        const label = document.createElement('span');
+        label.className = 'models-chamber-label';
+        label.textContent = b.shortLabel || b.label || b.id;
+
+        btn.append(thumb, label);
+        btn.addEventListener('click', () => {
+          setStudioBackdrop(b.id);
+          hidePopoverSafe(chamberPopover);
+        });
+        grid.appendChild(btn);
+      }
+
+      section.appendChild(grid);
+      frag.appendChild(section);
+    }
+
+    chamberGroupsEl.replaceChildren(frag);
+  }
+
+  chamberAutoBtn?.addEventListener('click', () => {
+    setStudioBackdrop('auto');
+    hidePopoverSafe(chamberPopover);
+  });
+
+  function applyChamberBackdropForActive({ updateUrlParam = false } = {}) {
+    const api = state.chamberApi;
+    if (!api) return;
+
+    const entryForMatch = state.activeResolved || state.activeItem || {};
+    const autoMatched = api.resolveChamberBackdrop(entryForMatch);
+
+    if (chamberAutoName && autoMatched) {
+      chamberAutoName.textContent = autoMatched.label || autoMatched.shortLabel || 'Studio';
+    }
+    if (chamberAutoPreview && autoMatched) {
+      chamberAutoPreview.style.background = autoMatched.cssGradient || '#141022';
+      if (autoMatched.imageUrl) {
+        chamberAutoPreview.style.backgroundImage = `url("${autoMatched.imageUrl}"), ${autoMatched.cssGradient || 'none'}`;
+        chamberAutoPreview.style.backgroundSize = 'cover';
+        chamberAutoPreview.style.backgroundPosition = 'center';
+      } else {
+        chamberAutoPreview.style.backgroundImage = '';
+      }
+    }
+
+    let chosen = null;
+    if (state.backdropMode === 'transparent') {
+      chosen = api.getChamberBackdropById('transparent') || { id: 'transparent', shortLabel: 'Transparent', isTransparent: true };
+    } else if (state.backdropMode === 'auto') {
+      chosen = autoMatched;
+    } else {
+      chosen = api.getChamberBackdropById(state.backdropMode) || autoMatched;
+    }
+
+    state.activeBackdrop = chosen;
+    const isTrans = Boolean(chosen?.isTransparent || state.backdropMode === 'transparent');
+    state.transparent = isTrans;
+
+    if (stageEl) {
+      stageEl.dataset.backdropMode = state.backdropMode;
+      stageEl.dataset.transparent = isTrans ? 'true' : 'false';
+    }
+    transparentBtn?.setAttribute('aria-pressed', isTrans ? 'true' : 'false');
+
+    if (isTrans) {
+      chamberBackdropLayer.clear();
+      state.stage?.setTransparent(true);
+      state.stage?.setBackdropTheme?.(null);
+    } else {
+      chamberBackdropLayer.apply(chosen);
+      state.stage?.setTransparent(false);
+      state.stage?.setBackdropTheme?.(chosen);
+    }
+
+    if (chamberTriggerLabel) {
+      if (state.backdropMode === 'auto') {
+        const autoShort = autoMatched?.shortLabel || autoMatched?.label || 'Auto';
+        chamberTriggerLabel.textContent = `Chamber: Auto (${autoShort})`;
+      } else {
+        chamberTriggerLabel.textContent = `Chamber: ${chosen?.shortLabel || chosen?.label || state.backdropMode}`;
+      }
+    }
+
+    for (const btn of root.querySelectorAll('[data-chamber-pick]')) {
+      btn.setAttribute('aria-pressed', btn.dataset.chamberPick === state.backdropMode ? 'true' : 'false');
+    }
+
+    if (updateUrlParam && state.activeItem) {
+      updateUrl(state.activeItem, state.activeVariantIndex);
+    }
+  }
+
+  function setStudioBackdrop(mode, { updateUrlParam = true } = {}) {
+    state.backdropMode = String(mode || 'auto').trim().toLowerCase() || 'auto';
+    applyChamberBackdropForActive({ updateUrlParam });
+  }
+
+  buildChamberPicker();
+
+  // ── AAA Plinth Style & Theme Picker ──────────────────────────────────────
+  function serializePlinthParam() {
+    const effMode = state.plinthModeExplicit ? state.plinthMode : (state.plinthAutoMatch?.mode || 'themed');
+    if (!state.plinthModeExplicit && state.plinthTheme === 'auto') return null;
+    if (effMode === 'none') return 'none';
+    if (effMode === 'simple') {
+      return state.plinthSimpleFinish && state.plinthSimpleFinish !== 'lighting'
+        ? `simple:${state.plinthSimpleFinish}`
+        : 'simple';
+    }
+    return state.plinthTheme === 'auto' ? 'themed' : state.plinthTheme;
+  }
+
+  function applyPlinthThumbBg(el, spec) {
+    if (!el || !spec) return;
+    if (spec.thumbUrl) {
+      el.style.background = `radial-gradient(circle at 50% 62%, ${spec.accent || '#efc98e'}28 0%, #100d1c 74%)`;
+      el.style.backgroundImage = `url("${spec.thumbUrl}"), radial-gradient(circle at 50% 62%, ${spec.accent || '#efc98e'}28 0%, #100d1c 74%)`;
+      el.style.backgroundSize = 'contain, cover';
+      el.style.backgroundRepeat = 'no-repeat';
+      el.style.backgroundPosition = 'center';
+    } else {
+      el.style.backgroundImage = '';
+      el.style.background = spec.previewGradient || '#18142a';
+    }
+  }
+
+  function syncPlinthUI() {
+    const autoMatch = state.plinthAutoMatch || { mode: 'themed', plinthId: 'titan-sanctuary' };
+    const effMode = state.plinthModeExplicit ? state.plinthMode : (autoMatch.mode || 'themed');
+    const autoSpec = getThemedPlinth(autoMatch.plinthId);
+    const activeSpec = state.plinthTheme === 'auto' ? autoSpec : getThemedPlinth(state.plinthTheme);
+
+    for (const btn of plinthModeBtns) {
+      btn.setAttribute('aria-pressed', btn.dataset.plinthMode === effMode ? 'true' : 'false');
+    }
+    if (plinthSimplePanel) plinthSimplePanel.hidden = effMode !== 'simple';
+    if (plinthThemedPanel) plinthThemedPanel.hidden = effMode !== 'themed';
+
+    if (plinthAutoName) {
+      plinthAutoName.textContent = autoMatch.mode === 'none'
+        ? `None (Floating) · ${autoSpec.name}`
+        : autoSpec.name;
+    }
+    applyPlinthThumbBg(plinthAutoPreview, autoSpec);
+    if (plinthAutoBtn) {
+      plinthAutoBtn.setAttribute('aria-pressed', effMode === 'themed' && state.plinthTheme === 'auto' ? 'true' : 'false');
+    }
+
+    for (const btn of root.querySelectorAll('[data-plinth-finish]')) {
+      btn.setAttribute('aria-pressed', btn.dataset.plinthFinish === state.plinthSimpleFinish ? 'true' : 'false');
+    }
+    for (const btn of root.querySelectorAll('[data-plinth-pick]')) {
+      if (btn.dataset.plinthPick === 'auto') continue;
+      btn.setAttribute('aria-pressed', effMode === 'themed' && btn.dataset.plinthPick === state.plinthTheme ? 'true' : 'false');
+    }
+
+    if (plinthTriggerLabel) {
+      if (effMode === 'none') {
+        plinthTriggerLabel.textContent = 'Plinth: None';
+      } else if (effMode === 'simple') {
+        const fin = SIMPLE_FINISH_BY_ID.get(state.plinthSimpleFinish);
+        plinthTriggerLabel.textContent = `Plinth: Simple (${fin?.label || 'Circle'})`;
+      } else if (state.plinthTheme === 'auto') {
+        plinthTriggerLabel.textContent = `Plinth: Auto (${activeSpec.name})`;
+      } else {
+        plinthTriggerLabel.textContent = `Plinth: ${activeSpec.name}`;
+      }
+    }
+  }
+
+  function buildPlinthPicker() {
+    if (plinthFinishesEl) {
+      const finFrag = document.createDocumentFragment();
+      for (const fin of SIMPLE_PLINTH_FINISHES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'models-plinth-finish-btn';
+        btn.dataset.plinthFinish = fin.id;
+        btn.setAttribute('aria-pressed', fin.id === state.plinthSimpleFinish ? 'true' : 'false');
+        btn.title = fin.label;
+
+        const dot = document.createElement('span');
+        dot.className = 'models-plinth-finish-dot';
+        dot.style.background = fin.swatch;
+        dot.setAttribute('aria-hidden', 'true');
+
+        const label = document.createElement('span');
+        label.textContent = fin.label;
+
+        btn.append(dot, label);
+        btn.addEventListener('click', () => {
+          state.plinthMode = 'simple';
+          state.plinthModeExplicit = true;
+          state.plinthSimpleFinish = fin.id;
+          state.stage?.setPlinth({ mode: 'simple', simpleFinish: fin.id });
+          syncPlinthUI();
+          if (state.activeItem) updateUrl(state.activeItem, state.activeVariantIndex);
+        });
+        finFrag.appendChild(btn);
+      }
+      plinthFinishesEl.replaceChildren(finFrag);
+    }
+
+    if (plinthGroupsEl) {
+      const frag = document.createDocumentFragment();
+      for (const grp of PLINTH_GROUPS) {
+        const list = THEMED_PLINTHS.filter(p => p.group === grp.id);
+        if (!list.length) continue;
+
+        const section = document.createElement('div');
+        section.className = 'models-chamber-group';
+
+        const heading = document.createElement('div');
+        heading.className = 'models-chamber-group-title';
+        heading.textContent = grp.label;
+        section.appendChild(heading);
+
+        const grid = document.createElement('div');
+        grid.className = 'models-plinth-grid';
+
+        for (const p of list) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'models-plinth-card';
+          btn.dataset.plinthPick = p.id;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.title = p.name;
+          btn.style.setProperty('--plinth-accent', p.accent || '#efc98e');
+
+          const thumb = document.createElement('span');
+          thumb.className = 'models-plinth-thumb';
+          applyPlinthThumbBg(thumb, p);
+
+          const label = document.createElement('span');
+          label.className = 'models-plinth-label';
+          label.textContent = p.name;
+
+          btn.append(thumb, label);
+          btn.addEventListener('click', () => {
+            state.plinthMode = 'themed';
+            state.plinthModeExplicit = true;
+            state.plinthTheme = p.id;
+            state.stage?.setPlinth({ mode: 'themed', theme: p.id });
+            syncPlinthUI();
+            if (state.activeItem) updateUrl(state.activeItem, state.activeVariantIndex);
+            hidePopoverSafe(plinthPopover);
+          });
+          grid.appendChild(btn);
+        }
+
+        section.appendChild(grid);
+        frag.appendChild(section);
+      }
+      plinthGroupsEl.replaceChildren(frag);
+    }
+  }
+
+  for (const btn of plinthModeBtns) {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.plinthMode;
+      if (!mode) return;
+      state.plinthMode = mode;
+      state.plinthModeExplicit = true;
+      state.stage?.setPlinth({
+        mode,
+        simpleFinish: state.plinthSimpleFinish,
+        theme: state.plinthTheme,
+      });
+      syncPlinthUI();
+      if (state.activeItem) updateUrl(state.activeItem, state.activeVariantIndex);
+      if (mode === 'none') hidePopoverSafe(plinthPopover);
+    });
+  }
+
+  plinthAutoBtn?.addEventListener('click', () => {
+    state.plinthTheme = 'auto';
+    state.plinthMode = 'themed';
+    state.plinthModeExplicit = false;
+    state.stage?.setPlinth({ theme: 'auto' });
+    syncPlinthUI();
+    if (state.activeItem) updateUrl(state.activeItem, state.activeVariantIndex);
+    hidePopoverSafe(plinthPopover);
+  });
+
+  buildPlinthPicker();
+  syncPlinthUI();
+
+  // ── Character Era Evolution Switcher ─────────────────────────────────────
+  function resolveEraCatalogItem(slugs) {
+    for (const slug of slugs) {
+      const found = itemByParam.get(slug.toLowerCase());
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function renderEraSwitcher(activeItem) {
+    if (!erasEl) return;
+    if (!activeItem) {
+      erasEl.hidden = true;
+      erasEl.replaceChildren();
+      return;
+    }
+    const activeParam = activeItem.param.toLowerCase();
+    const family = CHARACTER_ERA_FAMILIES.find(fam =>
+      fam.eras.some(era => era.slugs.some(s => s.toLowerCase() === activeParam)),
+    );
+    if (!family) {
+      erasEl.hidden = true;
+      erasEl.replaceChildren();
+      return;
+    }
+
+    const resolvedEras = [];
+    const seenKeys = new Set();
+    for (const era of family.eras) {
+      const targetItem = resolveEraCatalogItem(era.slugs);
+      if (!targetItem || seenKeys.has(targetItem.key)) continue;
+      seenKeys.add(targetItem.key);
+      const isActive = targetItem.key === activeItem.key
+        || era.slugs.some(s => s.toLowerCase() === activeParam);
+      resolvedEras.push({ label: era.label, item: targetItem, isActive });
+    }
+
+    if (resolvedEras.length < 2) {
+      erasEl.hidden = true;
+      erasEl.replaceChildren();
+      return;
+    }
+
+    erasEl.hidden = false;
+    const frag = document.createDocumentFragment();
+    resolvedEras.forEach((era, idx) => {
+      if (idx > 0) {
+        const arrow = document.createElement('span');
+        arrow.className = 'models-era-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+        frag.appendChild(arrow);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'models-era-pill';
+      btn.textContent = era.label;
+      btn.setAttribute('aria-pressed', era.isActive ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        if (era.item.key !== state.activeItem?.key) {
+          selectItem(era.item, 0);
+        }
+      });
+      frag.appendChild(btn);
+    });
+
+    erasEl.replaceChildren(frag);
+  }
+
+  // ── "Hear Their Story 🎧" Audio Tour Deep Link ───────────────────────────
+  function resolveAudioTourForItem(item) {
+    if (!item) return null;
+    const param = String(item.param || '').toLowerCase();
+    for (const rule of CHARACTER_TOUR_RULES) {
+      if (rule.pattern.test(param)) {
+        const tour = audioTourById.get(rule.tourId);
+        if (tour) return tour;
+      }
+    }
+    if (item.instanceId) {
+      const raidTour = audioTourById.get(`raid-${item.instanceId}`);
+      if (raidTour) return raidTour;
+    }
+    return null;
+  }
+
+  function updateAudioTourLink(item) {
+    if (!tourLinkEl) return;
+    const tour = resolveAudioTourForItem(item);
+    if (!tour) {
+      tourLinkEl.hidden = true;
+      return;
+    }
+    tourLinkEl.hidden = false;
+    tourLinkEl.href = tourPath(tour.id, locale);
+    tourLinkEl.title = `${d.labelHearStory || 'Hear Their Story'}: ${tour.title}`;
+  }
+
+  // ── Catalog Filtering & Rendering ────────────────────────────────────────
   function applyFilters() {
     const q = state.query.trim().toLowerCase();
     state.filtered = state.catalog.filter(item => {
@@ -345,6 +1132,7 @@ async function initModelsStudio(root) {
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
       btn.dataset.modelKey = item.key;
+      btn.dataset.category = item.category;
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'models-list-name';
@@ -414,10 +1202,19 @@ async function initModelsStudio(root) {
     }
 
     state.paused = Boolean(stageState.paused);
-    if (playBtn) {
+    const pausedKey = state.paused ? '1' : '0';
+    if (playBtn && playBtn.dataset.pausedState !== pausedKey) {
+      playBtn.dataset.pausedState = pausedKey;
       playBtn.innerHTML = state.paused ? PLAY_ICON : PAUSE_ICON;
       playBtn.setAttribute('aria-label', state.paused ? (d.labelPlay || 'Play animation') : (d.labelPause || 'Pause animation'));
     }
+
+    state.splashing = Boolean(stageState.splashing);
+    if (stageEl) {
+      if (state.splashing) stageEl.dataset.splashing = 'true';
+      else delete stageEl.dataset.splashing;
+    }
+    splashToggleBtn?.setAttribute('aria-pressed', state.splashing ? 'true' : 'false');
 
     state.duration = stageState.duration || 0;
     if (scrubber && !state.scrubbing && state.duration > 0) {
@@ -438,6 +1235,13 @@ async function initModelsStudio(root) {
       btn.setAttribute('aria-pressed', btn.dataset.lightingPreset === state.lighting ? 'true' : 'false');
     }
 
+    if (stageState.cameraPreset) {
+      state.cameraPreset = stageState.cameraPreset;
+      for (const btn of cameraPresetButtons) {
+        btn.setAttribute('aria-pressed', btn.dataset.cameraPreset === state.cameraPreset ? 'true' : 'false');
+      }
+    }
+
     state.turntable = Boolean(stageState.turntable);
     turntableBtn?.setAttribute('aria-pressed', state.turntable ? 'true' : 'false');
 
@@ -447,6 +1251,20 @@ async function initModelsStudio(root) {
     state.transparent = Boolean(stageState.transparent);
     if (stageEl) stageEl.dataset.transparent = state.transparent ? 'true' : 'false';
     transparentBtn?.setAttribute('aria-pressed', state.transparent ? 'true' : 'false');
+
+    if (stageState.plinthAutoMatch) {
+      state.plinthAutoMatch = stageState.plinthAutoMatch;
+    }
+    if (stageState.plinthMode) {
+      state.plinthMode = stageState.plinthMode;
+    }
+    if (stageState.plinthSimpleFinish) {
+      state.plinthSimpleFinish = stageState.plinthSimpleFinish;
+    }
+    if (stageState.plinthTheme) {
+      state.plinthTheme = stageState.plinthTheme;
+    }
+    syncPlinthUI();
   }
 
   async function ensureStage() {
@@ -459,6 +1277,12 @@ async function initModelsStudio(root) {
         transparent: state.transparent,
         particles: state.particles,
         onStateChange: syncDockState,
+        onCameraChange: (view) => {
+          state.customCameraView = view;
+          if (state.cameraPreset === 'custom') {
+            state.userMovedCamera = true;
+          }
+        },
       }).then(stage => {
         state.stage = stage;
         return stage;
@@ -477,6 +1301,25 @@ async function initModelsStudio(root) {
       url.searchParams.delete('boss');
       if (variantIndex > 0) url.searchParams.set('variant', String(variantIndex));
       else url.searchParams.delete('variant');
+      if (state.backdropMode && state.backdropMode !== 'auto') url.searchParams.set('bg', state.backdropMode);
+      else url.searchParams.delete('bg');
+      const plinthParam = serializePlinthParam();
+      if (plinthParam) url.searchParams.set('plinth', plinthParam);
+      else url.searchParams.delete('plinth');
+      if (state.styleMode && state.styleMode !== 'classic') url.searchParams.set('style', state.styleMode);
+      else url.searchParams.delete('style');
+      if (state.lighting && state.lighting !== 'gold') url.searchParams.set('lighting', state.lighting);
+      else url.searchParams.delete('lighting');
+      url.searchParams.delete('yaw');
+      url.searchParams.delete('pitch');
+      url.searchParams.delete('zoom');
+      url.searchParams.delete('panX');
+      url.searchParams.delete('panY');
+      if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
+        url.searchParams.set('camera', state.cameraPreset);
+      } else {
+        url.searchParams.delete('camera');
+      }
       history.replaceState(null, '', `${modelsBasePath}${url.search}`);
     } catch {}
   }
@@ -503,15 +1346,161 @@ async function initModelsStudio(root) {
     );
   }
 
-  async function selectItem(item, variantIndex = 0, { updateHistory = true } = {}) {
+  // ── True-Scale Side-by-Side Comparison Mode ──────────────────────────────
+  function exitCompareMode() {
+    state.compareItem = null;
+    state.compareResolved = null;
+    state.stage?.clearCompareModel?.();
+    if (compareRulerEl) compareRulerEl.hidden = true;
+    compareToggleBtn?.setAttribute('aria-pressed', 'false');
+  }
+
+  function updateCompareRuler(info) {
+    if (!compareRulerEl || !state.activeItem || !state.compareItem) return;
+    const h1 = info?.primaryHeight || state.activeResolved?.height || state.activeItem.height || 2.0;
+    const h2 = info?.compareHeight || state.compareResolved?.height || state.compareItem.height || 2.0;
+    const ratio = Math.max(h1, h2) / Math.max(0.05, Math.min(h1, h2));
+    const tallerLabel = ratio < 1.06
+      ? 'same height'
+      : `${ratio.toFixed(1)}× taller`;
+
+    if (compareLabelEl) {
+      compareLabelEl.textContent = `${state.activeItem.name} (${formatHeightMeters(h1)}) vs ${state.compareItem.name} (${formatHeightMeters(h2)}) · ${tallerLabel}`;
+    }
+    if (compareBarsEl) {
+      const maxH = Math.max(h1, h2, 0.1);
+      const pct1 = Math.max(8, Math.round((h1 / maxH) * 100));
+      const pct2 = Math.max(8, Math.round((h2 / maxH) * 100));
+      compareBarsEl.innerHTML = `<span class="compare-bar-track"><span class="compare-bar compare-bar--a" style="inline-size:${pct1}%"></span></span><span class="compare-bar-track"><span class="compare-bar compare-bar--b" style="inline-size:${pct2}%"></span></span>`;
+    }
+    compareRulerEl.hidden = false;
+    compareToggleBtn?.setAttribute('aria-pressed', 'true');
+  }
+
+  async function startCompareWith(item) {
+    if (!item || !state.stage) return;
+    if (state.splashing) {
+      state.splashSticky = false;
+      state.stage.exitSplash?.({ animate: false, animateCamera: false });
+    }
+    hidePopoverSafe(comparePopover);
+    if (loadingEl) {
+      loadingEl.hidden = false;
+      if (loadingTextEl) loadingTextEl.textContent = `Loading ${item.name} for scale compare...`;
+    }
+    try {
+      const resolved = item.kind === 'showcase'
+        ? await resolveShowcase3DModel(item.slug, 0)
+        : await resolveBoss3DModel(item.bossId, 0);
+      if (!resolved) throw new Error('Compare model unavailable');
+      state.compareItem = item;
+      state.compareResolved = resolved;
+      const info = await state.stage.loadCompareModel(resolved);
+      if (info) {
+        updateCompareRuler(info);
+      }
+    } catch {
+      exitCompareMode();
+    } finally {
+      if (loadingEl) loadingEl.hidden = true;
+    }
+  }
+
+  function renderCompareSearchResults(queryText = '') {
+    if (!compareResultsEl) return;
+    const q = queryText.trim().toLowerCase();
+    const matches = (q
+      ? state.catalog.filter(item => item.searchText.includes(q))
+      : state.catalog
+    ).filter(item => item.key !== state.activeItem?.key).slice(0, 28);
+
+    const frag = document.createDocumentFragment();
+    for (const item of matches) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'models-compare-result-item';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'models-compare-result-name';
+      nameSpan.textContent = item.name;
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'models-compare-result-meta';
+      metaSpan.textContent = [categoryLabel(item.category), item.height > 0 ? formatHeightMeters(item.height) : ''].filter(Boolean).join(' · ');
+      btn.append(nameSpan, metaSpan);
+      btn.addEventListener('click', () => startCompareWith(item));
+      frag.appendChild(btn);
+    }
+    if (!matches.length) {
+      const p = document.createElement('p');
+      p.className = 'models-list-empty';
+      p.textContent = d.labelNoResults || 'No matching 3D models found.';
+      frag.appendChild(p);
+    }
+    compareResultsEl.replaceChildren(frag);
+  }
+
+  compareSearchInput?.addEventListener('input', () => renderCompareSearchResults(compareSearchInput.value));
+  compareToggleBtn?.addEventListener('click', () => renderCompareSearchResults(compareSearchInput?.value || ''));
+
+  for (const btn of compareQuickBtns) {
+    btn.addEventListener('click', () => {
+      const targetParam = (btn.dataset.compareQuick || '').toLowerCase();
+      const target = itemByParam.get(targetParam)
+        || state.catalog.find(i => i.param.toLowerCase() === targetParam);
+      if (target) startCompareWith(target);
+    });
+  }
+
+  compareExitBtn?.addEventListener('click', exitCompareMode);
+  compareSwapBtn?.addEventListener('click', async () => {
+    if (!state.activeItem || !state.compareItem) return;
+    const prevPrimary = state.activeItem;
+    const prevCompare = state.compareItem;
+    exitCompareMode();
+    await selectItem(prevCompare, 0);
+    await startCompareWith(prevPrimary);
+  });
+
+  function updateSplashBanner(item, resolved) {
+    if (!item) return;
+    const subModels = Array.isArray(resolved?.models) ? resolved.models : [];
+    const activeSub = subModels[state.activeVariantIndex];
+    const displayName = (subModels.length > 1 && activeSub?.name)
+      ? activeSub.name
+      : item.name;
+    if (splashTagEl) {
+      splashTagEl.textContent = [categoryLabel(item.category), item.expansionName].filter(Boolean).join(' · ');
+    }
+    if (splashNameEl) {
+      splashNameEl.textContent = displayName;
+    }
+    if (splashSubEl) {
+      const subParts = [];
+      if (subModels.length > 1 && displayName !== item.name) subParts.push(item.name);
+      if (item.instanceName) subParts.push(item.instanceName);
+      if (resolved?.height > 0) subParts.push(`${formatHeightMeters(resolved.height)} tall`);
+      splashSubEl.textContent = subParts.join(' · ') || item.expansionName || categoryLabel(item.category);
+    }
+  }
+
+  // ── Model Selection ──────────────────────────────────────────────────────
+  async function selectItem(item, variantIndex = 0, {
+    updateHistory = true,
+    triggerSplash = false,
+    splashAutoExit = true,
+    splashReturnStyle,
+  } = {}) {
     if (!item) return;
     const seq = ++state.loadSeq;
+    exitCompareMode();
     state.activeItem = item;
     state.activeVariantIndex = variantIndex;
     syncListHighlight();
 
     if (titleEl) titleEl.textContent = item.name;
-    if (badgeEl) badgeEl.textContent = categoryLabel(item.category);
+    if (badgeEl) {
+      badgeEl.textContent = categoryLabel(item.category);
+      badgeEl.dataset.category = item.category;
+    }
     if (expEl) {
       expEl.textContent = item.expansionName || '';
       expEl.hidden = !item.expansionName;
@@ -519,6 +1508,9 @@ async function initModelsStudio(root) {
     if (atlasLinkEl) {
       atlasLinkEl.href = item.atlasRoute ? `${atlasHref}${item.atlasRoute}` : atlasHref;
     }
+    renderEraSwitcher(item);
+    updateAudioTourLink(item);
+    updateSplashBanner(item, null);
 
     if (errorEl) errorEl.hidden = true;
     if (loadingEl) {
@@ -538,15 +1530,26 @@ async function initModelsStudio(root) {
       if (seq !== state.loadSeq) return;
       if (!resolved) throw new Error('Model unavailable');
 
+      state.activeResolved = resolved;
       renderVariantButtons(resolved, item);
+      updateSplashBanner(item, resolved);
+      applyChamberBackdropForActive({ updateUrlParam: false });
+
+      const shouldSplash = Boolean(triggerSplash || state.splashSticky);
       const loaded = await stage.loadModel(resolved, {
-        lighting: state.lighting,
-        triggerSplash: false,
+        lighting: item.lighting || state.lighting,
+        triggerSplash: shouldSplash,
+        splashAutoExit: state.splashSticky ? false : splashAutoExit,
+        splashReturnStyle: splashReturnStyle || state.styleMode || 'classic',
       });
       if (seq !== state.loadSeq) return;
 
+      // Re-apply chamber theme lighting & plinth glow on top of newly loaded model
+      applyChamberBackdropForActive({ updateUrlParam: false });
+
       const metaParts = [];
       if (item.instanceName) metaParts.push(item.instanceName);
+      if (resolved.height > 0) metaParts.push(`${formatHeightMeters(resolved.height)} tall`);
       if (loaded?.clips?.length) {
         metaParts.push(`${loaded.clips.length} ${d.labelAnimations || 'animations'}`);
       } else {
@@ -583,6 +1586,212 @@ async function initModelsStudio(root) {
     selectItem(next, 0);
   }
 
+  // ── One-Click 360° Turntable Video Export (WebM, 0 KB deps) ─────────────
+  async function record360TurntableVideo() {
+    if (state.recording) {
+      state.cancelRecording?.();
+      return;
+    }
+    const stage = state.stage;
+    const webglCanvas = stage?.getCanvas?.();
+    if (!stage || !webglCanvas) return;
+
+    if (typeof MediaRecorder === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+      if (recordLabelEl) {
+        const prev = recordLabelEl.textContent;
+        recordLabelEl.textContent = 'WebM unsupported';
+        setTimeout(() => { recordLabelEl.textContent = prev; }, 2200);
+      }
+      return;
+    }
+
+    const mimeCandidates = [
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ];
+    const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+
+    const rect = webglCanvas.getBoundingClientRect();
+    const aspect = Math.max(0.5, Math.min(2.4, (rect.width || 1280) / Math.max(1, rect.height || 720)));
+    const outW = Math.round(Math.min(1280, Math.max(640, rect.width || 1280)) / 2) * 2;
+    const outH = Math.round((outW / aspect) / 2) * 2;
+
+    const compCanvas = document.createElement('canvas');
+    compCanvas.width = outW;
+    compCanvas.height = outH;
+    const ctx = compCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const stream = compCanvas.captureStream(30);
+    let recorder;
+    try {
+      recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_500_000 })
+        : new MediaRecorder(stream);
+    } catch {
+      recorder = new MediaRecorder(stream);
+    }
+
+    const chunks = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const prevTurntable = state.turntable;
+    const camStart = stage.getCameraState();
+    stage.setTurntable(false);
+
+    const { backdrop, image: bgImage } = chamberBackdropLayer.getState();
+    const modelLabel = state.activeItem?.name || 'WoWCosmos 3D';
+    const fileSlug = (state.activeItem?.param || 'wowcosmos-3d').replace(/[^a-z0-9-_]+/gi, '-');
+
+    state.recording = true;
+    let cancelled = false;
+    state.cancelRecording = () => { cancelled = true; };
+
+    record360Btn?.setAttribute('aria-pressed', 'true');
+    const origLabel = recordLabelEl?.textContent || 'Record 360°';
+
+    const drawCompositedFrame = () => {
+      ctx.clearRect(0, 0, outW, outH);
+
+      // 1. Background gradient + chamber image (object-fit: cover)
+      const bgGrad = ctx.createRadialGradient(outW * 0.5, outH * 0.42, outW * 0.05, outW * 0.5, outH * 0.45, outW * 0.72);
+      if (backdrop?.isLight) {
+        bgGrad.addColorStop(0, '#efe5cf');
+        bgGrad.addColorStop(1, '#b8a37f');
+      } else {
+        bgGrad.addColorStop(0, '#1f1836');
+        bgGrad.addColorStop(1, '#090710');
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, outW, outH);
+
+      if (bgImage && bgImage.complete && bgImage.naturalWidth > 0 && !state.transparent) {
+        const imgAspect = bgImage.naturalWidth / bgImage.naturalHeight;
+        let dw = outW;
+        let dh = outH;
+        let dx = 0;
+        let dy = 0;
+        if (imgAspect > aspect) {
+          dh = outH;
+          dw = outH * imgAspect;
+          dx = (outW - dw) * 0.5;
+        } else {
+          dw = outW;
+          dh = outW / imgAspect;
+          dy = (outH - dh) * 0.5;
+        }
+        try {
+          ctx.drawImage(bgImage, dx, dy, dw, dh);
+        } catch {}
+
+        // Studio radial depth vignette
+        const vig = ctx.createRadialGradient(outW * 0.5, outH * 0.46, outW * 0.16, outW * 0.5, outH * 0.46, outW * 0.68);
+        vig.addColorStop(0, 'rgba(6, 4, 14, 0)');
+        vig.addColorStop(1, 'rgba(6, 4, 14, 0.72)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, outW, outH);
+      }
+
+      // 2. Live WebGL 3D canvas
+      ctx.drawImage(webglCanvas, 0, 0, outW, outH);
+
+      // 3. Subtle WoWCosmos corner stamp
+      ctx.save();
+      ctx.font = '600 15px "DM Sans", system-ui, sans-serif';
+      const stampText = `${modelLabel} · WoWCosmos.com`;
+      const textW = ctx.measureText(stampText).width;
+      const padX = 14;
+      const boxW = textW + padX * 2;
+      const boxH = 30;
+      const bx = outW - boxW - 18;
+      const by = outH - boxH - 16;
+      ctx.fillStyle = 'rgba(12, 9, 22, 0.72)';
+      ctx.strokeStyle = 'rgba(239, 201, 142, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect?.(bx, by, boxW, boxH, 999) ?? ctx.rect(bx, by, boxW, boxH);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8e6c1';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(stampText, bx + padX, by + boxH * 0.5 + 0.5);
+      ctx.restore();
+    };
+
+    const durationMs = 4000;
+    const stopPromise = new Promise(resolve => {
+      recorder.onstop = () => resolve();
+    });
+    recorder.start(100);
+
+    const startTime = performance.now();
+    await new Promise(resolve => {
+      const step = (now) => {
+        if (cancelled) {
+          resolve();
+          return;
+        }
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const pct = Math.round(t * 100);
+        if (recordLabelEl) recordLabelEl.textContent = `Recording 360°… ${pct}%`;
+
+        stage.setCameraAngle({
+          yaw: camStart.yaw + t * Math.PI * 2,
+          pitch: camStart.pitch,
+          distScale: camStart.distScale,
+          targetYOffset: camStart.targetYOffset,
+          fov: camStart.fov,
+        });
+        drawCompositedFrame();
+
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          resolve();
+        }
+      };
+      requestAnimationFrame(step);
+    });
+
+    if (recorder.state !== 'inactive') {
+      recorder.stop();
+    }
+    await stopPromise;
+    stream.getTracks().forEach(t => t.stop());
+
+    // Restore camera & turntable
+    stage.setCameraAngle({
+      yaw: camStart.yaw,
+      pitch: camStart.pitch,
+      distScale: camStart.distScale,
+      targetYOffset: camStart.targetYOffset,
+      fov: camStart.fov,
+    });
+    stage.setTurntable(prevTurntable);
+
+    state.recording = false;
+    state.cancelRecording = null;
+    record360Btn?.setAttribute('aria-pressed', 'false');
+    if (recordLabelEl) recordLabelEl.textContent = origLabel;
+
+    if (!cancelled && chunks.length) {
+      const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `${fileSlug}-360.webm`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    }
+  }
+
+  record360Btn?.addEventListener('click', record360TurntableVideo);
+
   // Wire catalog filters
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value;
@@ -614,7 +1823,23 @@ async function initModelsStudio(root) {
 
   copyBtn?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(location.href);
+      const shareUrl = new URL(location.href);
+      if (state.activeItem) shareUrl.searchParams.set('model', state.activeItem.param);
+      if (state.styleMode && state.styleMode !== 'classic') shareUrl.searchParams.set('style', state.styleMode);
+      if (state.lighting && state.lighting !== 'gold') shareUrl.searchParams.set('lighting', state.lighting);
+      if (state.backdropMode && state.backdropMode !== 'auto') shareUrl.searchParams.set('bg', state.backdropMode);
+      const liveView = state.stage?.getCameraView?.();
+      if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
+        shareUrl.searchParams.set('camera', state.cameraPreset);
+      } else if (liveView && (Math.abs(liveView.zoom - 1) > 0.08 || Math.abs(liveView.panX) > 0.05 || Math.abs(liveView.panY) > 0.05 || Math.abs(liveView.yaw - 8) > 12)) {
+        shareUrl.searchParams.delete('camera');
+        shareUrl.searchParams.set('yaw', String(liveView.yaw));
+        shareUrl.searchParams.set('pitch', String(liveView.pitch));
+        shareUrl.searchParams.set('zoom', String(liveView.zoom));
+        if (liveView.panX !== 0) shareUrl.searchParams.set('panX', String(liveView.panX));
+        if (liveView.panY !== 0) shareUrl.searchParams.set('panY', String(liveView.panY));
+      }
+      await navigator.clipboard.writeText(shareUrl.href);
       copyBtn.textContent = d.labelCopied || 'Link Copied';
       setTimeout(() => {
         copyBtn.textContent = d.labelCopy || 'Copy Link';
@@ -622,25 +1847,35 @@ async function initModelsStudio(root) {
     } catch {}
   });
 
-  // ── Interactive </> Embed Builder Modal ───────────────────────────────
+  // ── Interactive </> Embed Builder Modal ──────────────────────────────────
   const embedState = {
     model: 'arthas-menethil',
     name: 'Arthas Menethil (The Lich King)',
     variant: 0,
     size: 'standard',
-    bg: 'studio',
+    bg: 'auto',
     bgHex: '#1a1628',
+    camera: 'full',
+    useCustomCamera: false,
+    yaw: null,
+    pitch: null,
+    zoom: null,
+    panX: null,
+    panY: null,
     style: 'classic',
     lighting: 'gold',
     anim: 'Stand',
     controls: '1',
     turntable: true,
     pedestal: true,
+    plinth: 'auto',
     particles: true,
     title: true,
     autoplay: true,
   };
   let embedFrameTimer = 0;
+  let embedLatestCamera = { yaw: 8, pitch: 5, zoom: 1, panX: 0, panY: 0 };
+  let embedAwaitingCapture = false;
 
   function syncEmbedButtons(buttons, dataKey, activeValue) {
     for (const btn of buttons) {
@@ -648,7 +1883,25 @@ async function initModelsStudio(root) {
     }
   }
 
-  function updateEmbedBuilder({ immediateFrame = false } = {}) {
+  function syncEmbedCameraSliders(view) {
+    const yaw = view?.yaw ?? 8;
+    const pitch = view?.pitch ?? 5;
+    const zoom = view?.zoom ?? 1;
+    const panX = view?.panX ?? 0;
+    const panY = view?.panY ?? 0;
+    if (embedCamYaw) embedCamYaw.value = String(yaw);
+    if (embedCamPitch) embedCamPitch.value = String(pitch);
+    if (embedCamZoom) embedCamZoom.value = String(zoom);
+    if (embedCamPanX) embedCamPanX.value = String(panX);
+    if (embedCamPanY) embedCamPanY.value = String(panY);
+    if (embedCamValEls.yaw) embedCamValEls.yaw.textContent = `${yaw}°`;
+    if (embedCamValEls.pitch) embedCamValEls.pitch.textContent = `${pitch}°`;
+    if (embedCamValEls.zoom) embedCamValEls.zoom.textContent = `${Number(zoom).toFixed(2)}×`;
+    if (embedCamValEls.panX) embedCamValEls.panX.textContent = Number(panX).toFixed(2);
+    if (embedCamValEls.panY) embedCamValEls.panY.textContent = Number(panY).toFixed(2);
+  }
+
+  function updateEmbedBuilder({ immediateFrame = false, skipIframeReload = false } = {}) {
     if (!embedDialog) return;
     const snippet = buildIframeSnippet(embedState, {
       base: prodEmbedBase,
@@ -657,8 +1910,10 @@ async function initModelsStudio(root) {
     if (embedCodeEl) embedCodeEl.textContent = snippet;
     if (embedPreviewShell) {
       embedPreviewShell.dataset.transparentPreview = embedState.bg === 'transparent' ? 'true' : 'false';
+      applyPreviewFrameSize(embedPreviewShell, embedState.size, embedSizeBadge);
     }
 
+    if (skipIframeReload) return;
     clearTimeout(embedFrameTimer);
     if (!embedDialog.open || !embedPreview) return;
 
@@ -694,6 +1949,40 @@ async function initModelsStudio(root) {
     embedAnimSelect.value = embedState.anim;
   }
 
+  function populateEmbedBackdropSelect() {
+    if (!embedBgSelect || !state.chamberApi) return;
+    const { CHAMBER_BACKDROP_GROUPS = [], CHAMBER_BACKDROPS = [] } = state.chamberApi;
+    if (!CHAMBER_BACKDROPS.length) return;
+    const frag = document.createDocumentFragment();
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = 'Auto (Location Match)';
+    frag.appendChild(autoOpt);
+
+    const byGroup = new Map();
+    for (const b of CHAMBER_BACKDROPS) {
+      if (!b || b.id === 'auto') continue;
+      const g = b.group || 'classic';
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g).push(b);
+    }
+    for (const grp of CHAMBER_BACKDROP_GROUPS) {
+      const list = byGroup.get(grp.id) || [];
+      if (!list.length) continue;
+      const og = document.createElement('optgroup');
+      og.label = grp.label;
+      for (const b of list) {
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = b.label || b.shortLabel || b.id;
+        og.appendChild(opt);
+      }
+      frag.appendChild(og);
+    }
+    embedBgSelect.replaceChildren(frag);
+  }
+  populateEmbedBackdropSelect();
+
   function openEmbedModal() {
     if (!embedDialog || typeof embedDialog.showModal !== 'function') return;
     embedState.model = state.activeItem?.param || 'arthas-menethil';
@@ -701,22 +1990,54 @@ async function initModelsStudio(root) {
     embedState.variant = state.activeVariantIndex || 0;
     embedState.style = state.styleMode || 'classic';
     embedState.lighting = state.lighting || 'gold';
-    embedState.bg = state.transparent ? 'transparent' : 'studio';
+    const liveStudioCam = state.stage?.getCameraView?.() || null;
+    embedState.camera = VALID_CAMERAS.has(state.cameraPreset) ? state.cameraPreset : 'full';
+    embedState.useCustomCamera = false;
+    embedState.yaw = null;
+    embedState.pitch = null;
+    embedState.zoom = null;
+    embedState.panX = null;
+    embedState.panY = null;
+    if (liveStudioCam) {
+      embedLatestCamera = liveStudioCam;
+      syncEmbedCameraSliders(liveStudioCam);
+    }
+    embedState.bg = state.transparent ? 'transparent' : (state.backdropMode || 'auto');
     embedState.turntable = state.turntable;
     embedState.pedestal = !state.transparent;
+    embedState.plinth = state.transparent ? 'none' : (serializePlinthParam() || 'auto');
     embedState.particles = state.particles;
     embedState.autoplay = !state.paused;
 
     if (embedModalName) embedModalName.textContent = embedState.name;
     populateEmbedAnimOptions();
 
+    const syncEmbedPlinthControls = () => {
+      const val = String(embedState.plinth || 'auto');
+      const mode = val === 'none' ? 'none' : (val.startsWith('simple') ? 'simple' : 'themed');
+      syncEmbedButtons(embedPlinthModeBtns, 'embedPlinthMode', mode);
+      if (embedPlinthSelect) {
+        const target = val === 'themed' ? 'auto' : (val === 'simple' ? 'simple:lighting' : val);
+        if ([...embedPlinthSelect.options].some(o => o.value === target)) {
+          embedPlinthSelect.value = target;
+        }
+      }
+      embedState.pedestal = mode !== 'none';
+      if (embedPedestalCheck) embedPedestalCheck.checked = embedState.pedestal;
+    };
+
     syncEmbedButtons(embedSizeBtns, 'embedSize', embedState.size);
     syncEmbedButtons(embedBgBtns, 'embedBg', embedState.bg);
+    if (embedBgSelect) {
+      const hasVal = [...embedBgSelect.options].some(o => o.value === embedState.bg);
+      embedBgSelect.value = hasVal ? embedState.bg : 'auto';
+    }
+    syncEmbedButtons(embedCameraBtns, 'embedOptCamera', embedState.camera);
     syncEmbedButtons(embedStyleBtns, 'embedOptStyle', embedState.style);
     syncEmbedButtons(embedLightingBtns, 'embedOptLighting', embedState.lighting);
     syncEmbedButtons(embedControlBtns, 'embedOptControls', embedState.controls);
+    syncEmbedPlinthControls();
     if (embedTurntableCheck) embedTurntableCheck.checked = embedState.turntable;
-    if (embedPedestalCheck) embedPedestalCheck.checked = embedState.pedestal;
     if (embedParticlesCheck) embedParticlesCheck.checked = embedState.particles;
     if (embedTitleCheck) embedTitleCheck.checked = embedState.title;
     if (embedAutoplayCheck) embedAutoplayCheck.checked = embedState.autoplay;
@@ -731,19 +2052,20 @@ async function initModelsStudio(root) {
     embedDialog.addEventListener('close', () => {
       embedDialog.returnValue = '';
       clearTimeout(embedFrameTimer);
+      embedAwaitingCapture = false;
       if (embedPreview) embedPreview.setAttribute('src', 'about:blank');
     });
 
     // Safari fallback for <dialog closedby="any"> light-dismiss
     if (!('closedBy' in HTMLDialogElement.prototype)) {
-      const outside = (e) => {
-        const r = embedDialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      let pressedOutside = false;
-      embedDialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
-      embedDialog.addEventListener('pointerup', (e) => {
-        if (pressedOutside && outside(e)) embedDialog.close();
+      embedDialog.addEventListener('click', (event) => {
+        if (event.target !== embedDialog) return;
+        const rect = embedDialog.getBoundingClientRect();
+        const isInside = (
+          rect.top <= event.clientY && event.clientY <= rect.top + rect.height
+          && rect.left <= event.clientX && event.clientX <= rect.left + rect.width
+        );
+        if (!isInside) embedDialog.close();
       });
     }
 
@@ -751,27 +2073,156 @@ async function initModelsStudio(root) {
       btn.addEventListener('click', () => {
         embedState.size = btn.dataset.embedSize || 'standard';
         syncEmbedButtons(embedSizeBtns, 'embedSize', embedState.size);
-        updateEmbedBuilder();
+        updateEmbedBuilder({ skipIframeReload: true });
       });
     }
 
+    const applyEmbedBg = (bgId) => {
+      embedState.bg = bgId || 'auto';
+      syncEmbedButtons(embedBgBtns, 'embedBg', embedState.bg);
+      if (embedBgSelect) {
+        const hasVal = [...embedBgSelect.options].some(o => o.value === embedState.bg);
+        if (hasVal) embedBgSelect.value = embedState.bg;
+      }
+      if (embedState.bg === 'transparent') {
+        embedState.pedestal = false;
+        embedState.plinth = 'none';
+        if (embedPedestalCheck) embedPedestalCheck.checked = false;
+        syncEmbedButtons(embedPlinthModeBtns, 'embedPlinthMode', 'none');
+        if (embedPlinthSelect) embedPlinthSelect.value = 'none';
+      }
+      updateEmbedBuilder();
+    };
+
     for (const btn of embedBgBtns) {
-      btn.addEventListener('click', () => {
-        embedState.bg = btn.dataset.embedBg || 'studio';
-        syncEmbedButtons(embedBgBtns, 'embedBg', embedState.bg);
-        if (embedState.bg === 'transparent') {
-          embedState.pedestal = false;
-          if (embedPedestalCheck) embedPedestalCheck.checked = false;
-        }
-        updateEmbedBuilder();
-      });
+      btn.addEventListener('click', () => applyEmbedBg(btn.dataset.embedBg || 'auto'));
     }
+
+    embedBgSelect?.addEventListener('change', () => applyEmbedBg(embedBgSelect.value || 'auto'));
 
     embedHexInput?.addEventListener('input', () => {
       embedState.bgHex = embedHexInput.value || '#1a1628';
       embedState.bg = 'custom';
       syncEmbedButtons(embedBgBtns, 'embedBg', 'custom');
       updateEmbedBuilder();
+    });
+
+    for (const btn of embedCameraBtns) {
+      btn.addEventListener('click', () => {
+        embedState.camera = btn.dataset.embedOptCamera || 'full';
+        embedState.useCustomCamera = false;
+        embedState.yaw = null;
+        embedState.pitch = null;
+        embedState.zoom = null;
+        embedState.panX = null;
+        embedState.panY = null;
+        syncEmbedButtons(embedCameraBtns, 'embedOptCamera', embedState.camera);
+        if (embedPreview?.contentWindow && embedDialog.open) {
+          embedPreview.contentWindow.postMessage({ type: 'wowcosmos-3d', action: 'setCamera', value: embedState.camera }, '*');
+          updateEmbedBuilder({ skipIframeReload: true });
+        } else {
+          updateEmbedBuilder();
+        }
+      });
+    }
+
+    const applyCapturedEmbedCamera = (view) => {
+      if (!view) return;
+      embedState.useCustomCamera = true;
+      embedState.camera = 'custom';
+      embedState.yaw = view.yaw;
+      embedState.pitch = view.pitch;
+      embedState.zoom = view.zoom;
+      embedState.panX = view.panX;
+      embedState.panY = view.panY;
+      syncEmbedButtons(embedCameraBtns, 'embedOptCamera', '');
+      syncEmbedCameraSliders(view);
+      updateEmbedBuilder({ skipIframeReload: true });
+      if (embedCaptureCamBtn) {
+        const orig = embedCaptureCamBtn.dataset.origLabel || embedCaptureCamBtn.textContent;
+        embedCaptureCamBtn.dataset.origLabel = orig;
+        embedCaptureCamBtn.textContent = '✓ View Captured!';
+        setTimeout(() => { embedCaptureCamBtn.textContent = orig; }, 1600);
+      }
+    };
+
+    embedCaptureCamBtn?.addEventListener('click', () => {
+      if (embedPreview?.contentWindow && embedDialog.open) {
+        embedAwaitingCapture = true;
+        embedPreview.contentWindow.postMessage({ type: 'wowcosmos-3d', action: 'getCamera' }, '*');
+        setTimeout(() => {
+          if (embedAwaitingCapture) {
+            embedAwaitingCapture = false;
+            applyCapturedEmbedCamera(embedLatestCamera);
+          }
+        }, 220);
+      } else {
+        applyCapturedEmbedCamera(embedLatestCamera);
+      }
+    });
+
+    embedResetCamBtn?.addEventListener('click', () => {
+      embedState.camera = 'full';
+      embedState.useCustomCamera = false;
+      embedState.yaw = null;
+      embedState.pitch = null;
+      embedState.zoom = null;
+      embedState.panX = null;
+      embedState.panY = null;
+      syncEmbedButtons(embedCameraBtns, 'embedOptCamera', 'full');
+      syncEmbedCameraSliders({ yaw: 8, pitch: 5, zoom: 1, panX: 0, panY: 0 });
+      embedPreview?.contentWindow?.postMessage({ type: 'wowcosmos-3d', action: 'resetCamera' }, '*');
+      updateEmbedBuilder({ skipIframeReload: true });
+    });
+
+    const handleEmbedCameraSlider = () => {
+      embedState.useCustomCamera = true;
+      embedState.camera = 'custom';
+      embedState.yaw = Number(embedCamYaw?.value ?? 0);
+      embedState.pitch = Number(embedCamPitch?.value ?? 0);
+      embedState.zoom = Number(embedCamZoom?.value ?? 1);
+      embedState.panX = Number(embedCamPanX?.value ?? 0);
+      embedState.panY = Number(embedCamPanY?.value ?? 0);
+      syncEmbedButtons(embedCameraBtns, 'embedOptCamera', '');
+      syncEmbedCameraSliders(embedState);
+      embedPreview?.contentWindow?.postMessage({
+        type: 'wowcosmos-3d',
+        action: 'setCameraView',
+        yaw: embedState.yaw,
+        pitch: embedState.pitch,
+        zoom: embedState.zoom,
+        panX: embedState.panX,
+        panY: embedState.panY,
+      }, '*');
+      updateEmbedBuilder({ skipIframeReload: true });
+    };
+
+    for (const inp of [embedCamYaw, embedCamPitch, embedCamZoom, embedCamPanX, embedCamPanY]) {
+      inp?.addEventListener('input', handleEmbedCameraSlider);
+    }
+
+    window.addEventListener('message', (event) => {
+      if (!embedDialog.open || !embedPreview || event.source !== embedPreview.contentWindow) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'wowcosmos-3d:camera') {
+        embedLatestCamera = {
+          yaw: Number(data.yaw) || 0,
+          pitch: Number(data.pitch) || 0,
+          zoom: Number(data.zoom) || 1,
+          panX: Number(data.panX) || 0,
+          panY: Number(data.panY) || 0,
+        };
+        if (embedAwaitingCapture) {
+          embedAwaitingCapture = false;
+          applyCapturedEmbedCamera(embedLatestCamera);
+        } else if (!embedState.useCustomCamera) {
+          syncEmbedCameraSliders(embedLatestCamera);
+        }
+      } else if (data.type === 'wowcosmos-3d:ready' && data.cameraView) {
+        embedLatestCamera = data.cameraView;
+        if (!embedState.useCustomCamera) syncEmbedCameraSliders(data.cameraView);
+      }
     });
 
     for (const btn of embedStyleBtns) {
@@ -809,6 +2260,37 @@ async function initModelsStudio(root) {
     });
     embedPedestalCheck?.addEventListener('change', () => {
       embedState.pedestal = embedPedestalCheck.checked;
+      embedState.plinth = embedState.pedestal ? 'auto' : 'none';
+      updateEmbedBuilder();
+    });
+    for (const btn of embedPlinthModeBtns) {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.embedPlinthMode || 'themed';
+        if (mode === 'none') {
+          embedState.plinth = 'none';
+          embedState.pedestal = false;
+        } else if (mode === 'simple') {
+          embedState.plinth = embedState.plinth?.startsWith('simple:') ? embedState.plinth : 'simple:lighting';
+          embedState.pedestal = true;
+        } else {
+          embedState.plinth = (embedState.plinth && embedState.plinth !== 'none' && !embedState.plinth.startsWith('simple'))
+            ? embedState.plinth
+            : 'auto';
+          embedState.pedestal = true;
+        }
+        syncEmbedButtons(embedPlinthModeBtns, 'embedPlinthMode', mode);
+        if (embedPlinthSelect && [...embedPlinthSelect.options].some(o => o.value === embedState.plinth)) {
+          embedPlinthSelect.value = embedState.plinth;
+        }
+        updateEmbedBuilder();
+      });
+    }
+    embedPlinthSelect?.addEventListener('change', () => {
+      const val = embedPlinthSelect.value || 'auto';
+      embedState.plinth = val;
+      embedState.pedestal = val !== 'none';
+      const mode = val === 'none' ? 'none' : (val.startsWith('simple') ? 'simple' : 'themed');
+      syncEmbedButtons(embedPlinthModeBtns, 'embedPlinthMode', mode);
       updateEmbedBuilder();
     });
     embedParticlesCheck?.addEventListener('change', () => {
@@ -843,7 +2325,18 @@ async function initModelsStudio(root) {
   }
 
   // Wire studio viewport toolbar
-  cameraResetBtn?.addEventListener('click', () => state.stage?.resetCamera());
+  splashToggleBtn?.addEventListener('click', () => {
+    if (!state.stage) return;
+    if (state.splashing) {
+      state.splashSticky = false;
+      state.stage.exitSplash?.({ animate: true, animateCamera: true });
+    } else {
+      if (state.compareItem) exitCompareMode();
+      state.splashSticky = true;
+      state.stage.enterSplash?.({ autoExit: false, animateEnter: true });
+    }
+  });
+  cameraResetBtn?.addEventListener('click', () => state.stage?.resetCamera({ animate: true }));
   snapshotBtn?.addEventListener('click', () => {
     const slug = state.activeItem?.param || 'wowcosmos-3d';
     state.stage?.snapshotPNG(`wowcosmos-${slug}.png`);
@@ -891,9 +2384,18 @@ async function initModelsStudio(root) {
   });
   introBtn?.addEventListener('click', () => state.stage?.playEntranceThenIdle());
 
+  for (const btn of cameraPresetButtons) {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.cameraPreset || 'full';
+      state.cameraPreset = preset;
+      state.stage?.setCameraPreset(preset, { animate: true });
+      if (state.activeItem) updateUrl(state.activeItem, state.activeVariantIndex);
+    });
+  }
+
   for (const btn of styleButtons) {
     btn.addEventListener('click', () => {
-      state.stage?.applyStyleMode(btn.dataset.styleMode);
+      state.stage?.applyStyleMode(btn.dataset.styleMode, { animate: true });
     });
   }
 
@@ -905,10 +2407,12 @@ async function initModelsStudio(root) {
 
   turntableBtn?.addEventListener('click', () => state.stage?.setTurntable(!state.turntable));
   particlesBtn?.addEventListener('click', () => state.stage?.setParticlesEnabled(!state.particles));
-  transparentBtn?.addEventListener('click', () => state.stage?.setTransparent(!state.transparent));
+  transparentBtn?.addEventListener('click', () => {
+    setStudioBackdrop(state.transparent ? 'auto' : 'transparent');
+  });
 
   // Double-click canvas to reset camera
-  canvasHost?.addEventListener('dblclick', () => state.stage?.resetCamera());
+  canvasHost?.addEventListener('dblclick', () => state.stage?.resetCamera({ animate: true }));
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (event) => {
@@ -928,7 +2432,7 @@ async function initModelsStudio(root) {
     } else if (event.key === 'f' || event.key === 'F') {
       toggleFullscreen();
     } else if (event.key === 'r' || event.key === 'R') {
-      state.stage?.resetCamera();
+      state.stage?.resetCamera({ animate: true });
     } else if (event.key === 'ArrowRight' || event.key === ']') {
       stepItem(1);
     } else if (event.key === 'ArrowLeft' || event.key === '[') {
@@ -938,7 +2442,7 @@ async function initModelsStudio(root) {
     }
   });
 
-  // Resolve initial model from URL query (?model=arthas-menethil or ?model=boss-1636 or ?boss=1636)
+  // Resolve initial model, backdrop, lighting, style, and camera from URL query
   applyFilters();
   const params = new URLSearchParams(location.search);
   const rawModel = (params.get('model') || '').trim().toLowerCase();
@@ -969,20 +2473,88 @@ async function initModelsStudio(root) {
     initialItem = state.catalog.find(item => item.slug === 'arthas-menethil') || state.catalog[0];
   }
 
+  const initialBg = (params.get('bg') || 'auto').trim().toLowerCase();
+  if (initialBg) {
+    state.backdropMode = initialBg;
+  }
+
   const initialStyle = params.get('style');
   const initialLighting = params.get('lighting');
-  if (initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle)) {
-    state.styleMode = initialStyle;
-  }
-  if (initialLighting && ['gold', 'frost', 'fel', 'ember', 'void'].includes(initialLighting)) {
+  const initialCamera = (params.get('camera') || 'full').trim().toLowerCase();
+  const parseOptNum = (k) => {
+    const raw = params.get(k);
+    if (raw == null || raw === '') return null;
+    const n = Number.parseFloat(raw);
+    return Number.isFinite(n) ? n : null;
+  };
+  const initialCamView = {
+    yaw: parseOptNum('yaw'),
+    pitch: parseOptNum('pitch'),
+    zoom: parseOptNum('zoom'),
+    panX: parseOptNum('panX') ?? parseOptNum('panx'),
+    panY: parseOptNum('panY') ?? parseOptNum('pany'),
+  };
+  const hasInitialCustomCam = initialCamView.yaw != null
+    || initialCamView.pitch != null
+    || initialCamView.zoom != null
+    || initialCamView.panX != null
+    || initialCamView.panY != null;
+
+  const rawSplashParam = (params.get('splash') || '').trim().toLowerCase();
+  const skipIntroSplash = rawSplashParam === '0' || rawSplashParam === 'false' || rawSplashParam === 'off'
+    || hasInitialCustomCam
+    || (initialCamera && VALID_CAMERAS.has(initialCamera) && initialCamera !== 'full');
+  const targetStyle = (initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle))
+    ? initialStyle
+    : 'classic';
+  state.styleMode = targetStyle;
+  if (initialLighting && VALID_LIGHTINGS.has(initialLighting)) {
     state.lighting = initialLighting;
   }
-  await selectItem(initialItem, initialVariant, { updateHistory: false });
-  if (initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle)) {
-    state.stage?.applyStyleMode(initialStyle);
+
+  await selectItem(initialItem, initialVariant, {
+    updateHistory: false,
+    triggerSplash: !skipIntroSplash,
+    splashAutoExit: true,
+    splashReturnStyle: targetStyle,
+  });
+  if (skipIntroSplash && initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle)) {
+    state.stage?.applyStyleMode(initialStyle, { animate: false });
   }
-  if (initialLighting && ['gold', 'frost', 'fel', 'ember', 'void'].includes(initialLighting)) {
+  if (initialLighting && VALID_LIGHTINGS.has(initialLighting)) {
     state.stage?.applyLighting(initialLighting);
+  }
+  if (hasInitialCustomCam) {
+    state.stage?.setCameraView(initialCamView, { animate: false });
+  } else if (initialCamera && VALID_CAMERAS.has(initialCamera) && initialCamera !== 'full') {
+    state.stage?.setCameraPreset(initialCamera, { animate: false });
+  }
+
+  // Apply optional ?plinth= URL param (none | simple | simple:<finish> | themed | auto | <themed-id>)
+  const rawPlinthParam = (params.get('plinth') || '').trim().toLowerCase();
+  if (rawPlinthParam) {
+    if (rawPlinthParam === 'none' || rawPlinthParam === 'off' || rawPlinthParam === '0') {
+      state.plinthMode = 'none';
+      state.plinthModeExplicit = true;
+      state.stage?.setPlinth({ mode: 'none' });
+    } else if (rawPlinthParam === 'simple' || rawPlinthParam.startsWith('simple:')) {
+      const fin = rawPlinthParam.includes(':') ? rawPlinthParam.split(':')[1] : 'lighting';
+      state.plinthMode = 'simple';
+      state.plinthModeExplicit = true;
+      state.plinthSimpleFinish = SIMPLE_FINISH_BY_ID.has(fin) ? fin : 'lighting';
+      state.stage?.setPlinth({ mode: 'simple', simpleFinish: state.plinthSimpleFinish });
+    } else if (rawPlinthParam === 'themed' || rawPlinthParam === 'auto') {
+      state.plinthMode = 'themed';
+      state.plinthModeExplicit = rawPlinthParam === 'themed';
+      state.plinthTheme = 'auto';
+      state.stage?.setPlinth({ mode: 'themed', theme: 'auto' });
+    } else if (THEMED_PLINTH_BY_ID.has(rawPlinthParam)) {
+      state.plinthMode = 'themed';
+      state.plinthModeExplicit = true;
+      state.plinthTheme = rawPlinthParam;
+      state.stage?.setPlinth({ mode: 'themed', theme: rawPlinthParam });
+    }
+    syncPlinthUI();
   }
 }
 

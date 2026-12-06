@@ -80,9 +80,23 @@ test('3D boss viewer keeps initial page load 0 KB and wires vendor engine, overl
 
   assert.match(html, /href="\/src\/boss-viewer-3d\.css"/);
   assert.match(html, /id="boss-3d-overlay" class="boss-3d-overlay" closedby="any"/);
+  assert.match(html, /data-3d-action="splash"[^>]*aria-pressed="false"/, 'overlay Splash button exposes toggleable aria-pressed state');
   assert.doesNotMatch(html, /boss-3d-engine\.min\.js/, 'Three.js engine must stay lazy-loaded, not in index.html');
   assert.doesNotMatch(appJs, /boss-3d-engine\.min\.js/, 'Three.js engine must stay lazy-loaded, not in app.js');
   assert.match(wrangler, /"!\/src\/vendor\/\*"/);
+
+  const viewerJs = readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  assert.match(viewerJs, /function enterSplash\(/);
+  assert.match(viewerJs, /function exitSplash\(/);
+  assert.match(viewerJs, /function setSplash\(/);
+  assert.match(viewerJs, /splashing:\s*splashActive/);
+
+  const modelsPageJs = readFileSync(new URL('../src/models-page.js', import.meta.url), 'utf8');
+  assert.match(modelsPageJs, /playBtn\.dataset\.pausedState !== pausedKey/, 'avoids rebuilding play/pause SVG on every animation tick');
+  assert.match(modelsPageJs, /data-splash-toggle/);
+
+  const modelsEmbedJs = readFileSync(new URL('../src/models-embed.js', import.meta.url), 'utf8');
+  assert.match(modelsEmbedJs, /btn\.dataset\.pausedState !== pausedKey/, 'embed play/pause button avoids rebuilding SVG on every tick');
 
   assert.ok(LIGHTING_PRESETS[defaultLightingForExpansion('wrath', 'raid')]);
   assert.ok(LIGHTING_PRESETS[defaultLightingForExpansion('burning-crusade', 'raid')]);

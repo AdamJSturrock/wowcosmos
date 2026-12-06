@@ -94,10 +94,14 @@ ${alternateLinksHtml(modelsEmbedPath, origin).join('\n')}
       href="${escape(watchBaseUrl.href)}"
       target="_blank"
       rel="noopener noreferrer"
+      title="${escape(tr('View on WoWCosmos', locale))}"
     >
-      <img class="embed-brand-icon" src="/brand/icon.svg" width="16" height="16" alt="" aria-hidden="true">
-      <span class="embed-brand-text">View on WoWCosmos</span>
-      <span class="embed-brand-arrow" aria-hidden="true">↗</span>
+      <span class="embed-brand-kicker">${escape(tr('Powered by', locale))}</span>
+      <span class="embed-brand-divider" aria-hidden="true"></span>
+      <img class="embed-brand-logo" src="/src/brand-masthead.webp" width="84" height="28" alt="WoWCosmos">
+      <svg class="embed-brand-arrow" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/>
+      </svg>
     </a>
 
     <div class="embed-controls" data-embed-controls="full" role="toolbar" aria-label="${escape(tr('3D viewer controls', locale))}">
@@ -135,6 +139,7 @@ ${alternateLinksHtml(modelsEmbedPath, origin).join('\n')}
 
       <span class="embed-sep" aria-hidden="true"></span>
 
+      <button type="button" class="embed-pill" data-embed-plinth aria-pressed="true" title="${escape(tr('Cycle 3D plinth mode (Themed / Simple / None)', locale))}">${escape(tr('Plinth', locale))}</button>
       <button type="button" class="embed-pill" data-embed-spin aria-pressed="true" title="${escape(tr('Toggle turntable spin', locale))}">${escape(tr('Spin', locale))}</button>
       <button type="button" class="embed-pill" data-embed-fx aria-pressed="true" title="${escape(tr('Toggle particle FX', locale))}">FX</button>
 

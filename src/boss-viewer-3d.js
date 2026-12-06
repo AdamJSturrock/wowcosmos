@@ -1,14 +1,422 @@
 // Lazy-loaded In-Browser 3D Boss Model Viewer (Three.js + GLTFLoader + MeshoptDecoder).
 // Supports studio-backdrop inspection, transparent-canvas Borderlands-style boss splash intros,
 // live M2 bone-attached particle emitter replay, multi-creature council switching, curated framing,
-// frame-accurate pose freezing, skeletal animation scrubbing, lighting presets, and PNG snapshot export.
+// frame-accurate pose freezing, skeletal animation scrubbing, lighting presets, AAA Blizzard plinths, and PNG snapshot export.
+
+import { createPlinthController } from './plinth-renderer.js';
+import {
+  PLINTH_GROUPS,
+  PLINTH_MODES,
+  SIMPLE_FINISH_BY_ID,
+  SIMPLE_PLINTH_FINISHES,
+  THEMED_PLINTH_BY_ID,
+  THEMED_PLINTHS,
+  getThemedPlinth,
+  resolveDefaultPlinth,
+} from './plinths-manifest.js';
+
+export {
+  PLINTH_GROUPS,
+  PLINTH_MODES,
+  SIMPLE_PLINTH_FINISHES,
+  THEMED_PLINTHS,
+  getThemedPlinth,
+  resolveDefaultPlinth,
+};
 
 let enginePromise = null;
 let manifestPromise = null;
 let showcaseManifestPromise = null;
 let remoteManifestPromise = null;
+let chamberBackdropsPromise = null;
 
 const DEFAULT_MODEL_BASE_URL = 'https://models.wowcosmos.com';
+
+const FALLBACK_BACKDROP_GROUPS = [
+  { id: 'studio', label: 'Studio Modes' },
+  { id: 'classic', label: 'Iconic Warcraft Chambers' },
+];
+
+const FALLBACK_BACKDROPS = [
+  {
+    id: 'obsidian',
+    label: 'Obsidian Void',
+    shortLabel: 'Obsidian',
+    group: 'studio',
+    expansion: 'studio',
+    imageUrl: '',
+    cssGradient: 'radial-gradient(circle at 50% 42%, #1d172e 0%, #0d0a17 58%, #07050d 100%)',
+    keyColor: '#fffaf0',
+    rimColor: '#efc98e',
+    ambientColor: '#3a3748',
+    pedestalGlow: '#efc98e',
+    vignette: 'radial-gradient(ellipse 75% 75% at 50% 45%, transparent 40%, rgba(5, 3, 12, 0.72) 100%)',
+    isStudio: true,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'slate',
+    label: 'Stormwind Slate',
+    shortLabel: 'Slate',
+    group: 'studio',
+    expansion: 'studio',
+    imageUrl: '',
+    cssGradient: 'radial-gradient(circle at 50% 42%, #2b3242 0%, #191e2a 58%, #0f131b 100%)',
+    keyColor: '#f5f8ff',
+    rimColor: '#93c5fd',
+    ambientColor: '#3c4558',
+    pedestalGlow: '#93c5fd',
+    vignette: 'radial-gradient(ellipse 75% 75% at 50% 45%, transparent 45%, rgba(8, 10, 18, 0.65) 100%)',
+    isStudio: true,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'parchment',
+    label: 'Chronicle Parchment',
+    shortLabel: 'Parchment',
+    group: 'studio',
+    expansion: 'studio',
+    imageUrl: '',
+    cssGradient: 'radial-gradient(circle at 50% 40%, #efe5cf 0%, #d8c8a9 60%, #b8a37f 100%)',
+    keyColor: '#fffcf5',
+    rimColor: '#c9974c',
+    ambientColor: '#8f7d63',
+    pedestalGlow: '#d9a44e',
+    vignette: 'radial-gradient(ellipse 76% 76% at 50% 45%, transparent 48%, rgba(52, 36, 18, 0.36) 100%)',
+    isStudio: true,
+    isLight: true,
+    isTransparent: false,
+  },
+  {
+    id: 'transparent',
+    label: 'Transparent Alpha',
+    shortLabel: 'Transparent',
+    group: 'studio',
+    expansion: 'studio',
+    imageUrl: '',
+    cssGradient: 'transparent',
+    keyColor: '#fffaf0',
+    rimColor: '#efc98e',
+    ambientColor: '#40424c',
+    pedestalGlow: '#efc98e',
+    vignette: 'none',
+    isStudio: true,
+    isLight: false,
+    isTransparent: true,
+  },
+  {
+    id: 'icecrown',
+    label: 'Icecrown Citadel',
+    shortLabel: 'Icecrown',
+    group: 'classic',
+    expansion: 'wrath',
+    imageUrl: 'https://models.wowcosmos.com/backdrops/icecrown.webp',
+    cssGradient: 'radial-gradient(circle at 50% 38%, #16304c 0%, #0d1629 58%, #060a14 100%)',
+    keyColor: '#eef7ff',
+    rimColor: '#7dd3fc',
+    ambientColor: '#2c425c',
+    pedestalGlow: '#38bdf8',
+    vignette: 'radial-gradient(ellipse 72% 74% at 50% 44%, transparent 32%, rgba(5, 10, 22, 0.78) 100%)',
+    isStudio: false,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'black-temple',
+    label: 'Black Temple',
+    shortLabel: 'Black Temple',
+    group: 'classic',
+    expansion: 'burning-crusade',
+    imageUrl: 'https://models.wowcosmos.com/backdrops/black-temple.webp',
+    cssGradient: 'radial-gradient(circle at 50% 40%, #143223 0%, #0c1816 58%, #060b0c 100%)',
+    keyColor: '#f3fff6',
+    rimColor: '#4ade80',
+    ambientColor: '#264435',
+    pedestalGlow: '#22c55e',
+    vignette: 'radial-gradient(ellipse 72% 74% at 50% 44%, transparent 32%, rgba(4, 12, 9, 0.78) 100%)',
+    isStudio: false,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'firelands',
+    label: 'Firelands',
+    shortLabel: 'Firelands',
+    group: 'classic',
+    expansion: 'cataclysm',
+    imageUrl: 'https://models.wowcosmos.com/backdrops/firelands.webp',
+    cssGradient: 'radial-gradient(circle at 50% 42%, #421d12 0%, #1d0e11 58%, #0b060a 100%)',
+    keyColor: '#fff5eb',
+    rimColor: '#fb923c',
+    ambientColor: '#4e2b20',
+    pedestalGlow: '#f97316',
+    vignette: 'radial-gradient(ellipse 72% 74% at 50% 44%, transparent 32%, rgba(18, 6, 4, 0.78) 100%)',
+    isStudio: false,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'ulduar',
+    label: 'Ulduar Celestial Planetarium',
+    shortLabel: 'Ulduar',
+    group: 'classic',
+    expansion: 'wrath',
+    imageUrl: 'https://models.wowcosmos.com/backdrops/ulduar.webp',
+    cssGradient: 'radial-gradient(circle at 50% 38%, #1d2a4e 0%, #10152b 58%, #070915 100%)',
+    keyColor: '#f5f8ff',
+    rimColor: '#93c5fd',
+    ambientColor: '#304068',
+    pedestalGlow: '#60a5fa',
+    vignette: 'radial-gradient(ellipse 72% 74% at 50% 44%, transparent 32%, rgba(6, 8, 22, 0.78) 100%)',
+    isStudio: false,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'karazhan',
+    label: 'Karazhan Spire',
+    shortLabel: 'Karazhan',
+    group: 'classic',
+    expansion: 'burning-crusade',
+    imageUrl: 'https://models.wowcosmos.com/backdrops/karazhan.webp',
+    cssGradient: 'radial-gradient(circle at 50% 40%, #2c1b47 0%, #140e24 58%, #090612 100%)',
+    keyColor: '#faf5ff',
+    rimColor: '#c084fc',
+    ambientColor: '#3f2c5c',
+    pedestalGlow: '#a855f7',
+    vignette: 'radial-gradient(ellipse 72% 74% at 50% 44%, transparent 32%, rgba(9, 5, 20, 0.78) 100%)',
+    isStudio: false,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'nyalotha',
+    label: "Ny'alotha, the Waking City",
+    shortLabel: "Ny'alotha",
+    group: 'classic',
+    expansion: 'battle-for-azeroth',
+    imageUrl: 'https://models.wowcosmos.com/backdrops/nyalotha.webp',
+    cssGradient: 'radial-gradient(circle at 50% 40%, #2d1440 0%, #140a21 58%, #080410 100%)',
+    keyColor: '#fdf5ff',
+    rimColor: '#d946ef',
+    ambientColor: '#432158',
+    pedestalGlow: '#c084fc',
+    vignette: 'radial-gradient(ellipse 72% 74% at 50% 44%, transparent 32%, rgba(10, 3, 18, 0.8) 100%)',
+    isStudio: false,
+    isLight: false,
+    isTransparent: false,
+  },
+  {
+    id: 'hallowfall',
+    label: 'Hallowfall Sacred Crystal',
+    shortLabel: 'Hallowfall',
+    group: 'classic',
+    expansion: 'the-war-within',
+    imageUrl: 'https://models.wowcosmos.com/backdrops/hallowfall.webp',
+    cssGradient: 'radial-gradient(circle at 50% 36%, #3f2e1c 0%, #1c1622 58%, #0b0912 100%)',
+    keyColor: '#fffbf0',
+    rimColor: '#fcd34d',
+    ambientColor: '#54422a',
+    pedestalGlow: '#fbbf24',
+    vignette: 'radial-gradient(ellipse 72% 74% at 50% 44%, transparent 32%, rgba(14, 10, 6, 0.74) 100%)',
+    isStudio: false,
+    isLight: false,
+    isTransparent: false,
+  },
+];
+
+export async function loadChamberBackdrops() {
+  if (!chamberBackdropsPromise) {
+    chamberBackdropsPromise = (async () => {
+      try {
+        const modPath = './chamber-backdrops.js';
+        const mod = await import(modPath);
+        if (Array.isArray(mod?.CHAMBER_BACKDROPS) && mod.CHAMBER_BACKDROPS.length > 0) {
+          return mod;
+        }
+      } catch {
+        /* Fallback while chamber-backdrops.js is unavailable. */
+      }
+      const byId = new Map(FALLBACK_BACKDROPS.map(b => [b.id, b]));
+      return {
+        CHAMBER_BACKDROP_BASE: `${DEFAULT_MODEL_BASE_URL}/backdrops/`,
+        CHAMBER_BACKDROP_GROUPS: FALLBACK_BACKDROP_GROUPS,
+        CHAMBER_BACKDROPS: FALLBACK_BACKDROPS,
+        getChamberBackdropById(id) {
+          if (!id) return null;
+          return byId.get(String(id).trim().toLowerCase()) || null;
+        },
+        resolveChamberBackdrop(entry) {
+          const text = `${entry?.slug || ''} ${entry?.name || ''} ${entry?.instanceId || ''} ${entry?.expansion || ''}`.toLowerCase();
+          if (/lich|arthas|icecrown|frostmourne|invincible|wrath|northrend/.test(text)) return byId.get('icecrown');
+          if (/illidan|black-temple|fel|legion|warglaive|guldan/.test(text)) return byId.get('black-temple');
+          if (/ragnaros|firelands|molten|deathwing|cataclysm/.test(text)) return byId.get('firelands');
+          if (/ulduar|algalon|titan|vindicaar|exodar|tempest/.test(text)) return byId.get('ulduar');
+          if (/karazhan|medivh|dalaran|jaina|khadgar/.test(text)) return byId.get('karazhan');
+          if (/void|azshara|xalatath|nzoth|nyalotha|sylvanas/.test(text)) return byId.get('nyalotha');
+          return byId.get('hallowfall') || byId.get('obsidian');
+        },
+      };
+    })();
+  }
+  return chamberBackdropsPromise;
+}
+
+/**
+ * Creates a smooth crossfading Warcraft Chamber Backdrop layer behind a transparent WebGL stage.
+ * Renders the backdrop's cssGradient immediately, preloads backdrop.imageUrl with CORS anonymous
+ * (so 360° canvas video export stays untainted), crossfades between dual image slots, and overlays
+ * a Blizzard-calibrated studio depth vignette.
+ */
+export function createChamberBackdropLayer(stageEl, { className = 'chamber-backdrop-layer' } = {}) {
+  if (!stageEl || typeof document === 'undefined') {
+    return {
+      apply() {},
+      clear() {},
+      getState: () => ({ backdrop: null, image: null }),
+      dispose() {},
+    };
+  }
+
+  let wrap = stageEl.querySelector(`.${className}`);
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = className;
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:opacity 0.4s ease;';
+
+    const baseLayer = document.createElement('div');
+    baseLayer.className = 'chamber-backdrop-gradient';
+    baseLayer.style.cssText = 'position:absolute;inset:0;transition:background 0.45s ease;';
+
+    const slotA = document.createElement('div');
+    slotA.className = 'chamber-backdrop-img';
+    slotA.style.cssText = 'position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transform:scale(1.03);transition:opacity 0.52s ease,transform 0.7s ease;';
+
+    const slotB = document.createElement('div');
+    slotB.className = 'chamber-backdrop-img';
+    slotB.style.cssText = 'position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transform:scale(1.03);transition:opacity 0.52s ease,transform 0.7s ease;';
+
+    const vignetteLayer = document.createElement('div');
+    vignetteLayer.className = 'chamber-backdrop-vignette';
+    vignetteLayer.style.cssText = 'position:absolute;inset:0;transition:background 0.45s ease,opacity 0.45s ease;';
+
+    wrap.append(baseLayer, slotA, slotB, vignetteLayer);
+    stageEl.prepend(wrap);
+  }
+
+  const baseLayer = wrap.querySelector('.chamber-backdrop-gradient');
+  const imgSlots = [...wrap.querySelectorAll('.chamber-backdrop-img')];
+  const vignetteLayer = wrap.querySelector('.chamber-backdrop-vignette');
+
+  let activeSlot = 0;
+  let seq = 0;
+  let currentBackdrop = null;
+  let loadedImage = null;
+
+  function apply(backdrop) {
+    const token = ++seq;
+    currentBackdrop = backdrop || null;
+
+    if (!backdrop || backdrop.isTransparent) {
+      loadedImage = null;
+      wrap.style.opacity = '0';
+      for (const slot of imgSlots) slot.style.opacity = '0';
+      if (stageEl.dataset) {
+        delete stageEl.dataset.lightBackdrop;
+        stageEl.dataset.chamberId = backdrop?.id || 'transparent';
+      }
+      return;
+    }
+
+    wrap.style.opacity = '1';
+    if (stageEl.dataset) {
+      stageEl.dataset.chamberId = backdrop.id || 'custom';
+      if (backdrop.isLight) stageEl.dataset.lightBackdrop = 'true';
+      else delete stageEl.dataset.lightBackdrop;
+    }
+
+    if (baseLayer) {
+      baseLayer.style.background = backdrop.cssGradient || '#0c0a14';
+    }
+    if (vignetteLayer) {
+      if (typeof backdrop.vignette === 'number') {
+        const alpha = clamp(backdrop.vignette, 0, 0.92);
+        if (alpha <= 0.005) {
+          vignetteLayer.style.background = 'none';
+          vignetteLayer.style.opacity = '0';
+        } else {
+          const rgb = backdrop.isLight ? '52, 36, 18' : '6, 4, 14';
+          vignetteLayer.style.background = `radial-gradient(ellipse 72% 74% at 50% 45%, transparent 32%, rgba(${rgb}, ${alpha.toFixed(2)}) 100%)`;
+          vignetteLayer.style.opacity = '1';
+        }
+      } else if (backdrop.vignette === 'none') {
+        vignetteLayer.style.background = 'none';
+        vignetteLayer.style.opacity = '0';
+      } else {
+        const vig = backdrop.vignette
+          || 'radial-gradient(ellipse 74% 74% at 50% 45%, transparent 34%, rgba(6, 4, 14, 0.74) 100%)';
+        vignetteLayer.style.background = vig;
+        vignetteLayer.style.opacity = '1';
+      }
+    }
+
+    const imageUrl = backdrop.imageUrl || '';
+    if (!imageUrl) {
+      loadedImage = null;
+      for (const slot of imgSlots) {
+        slot.style.opacity = '0';
+      }
+      return;
+    }
+
+    if (typeof Image === 'undefined') return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => {
+      if (token !== seq) return;
+      loadedImage = img;
+      const nextIdx = activeSlot === 0 ? 1 : 0;
+      const prevSlot = imgSlots[activeSlot];
+      const nextSlot = imgSlots[nextIdx];
+      if (nextSlot) {
+        nextSlot.style.backgroundImage = `url("${imageUrl.replace(/"/g, '\\"')}")`;
+        nextSlot.style.opacity = '1';
+        nextSlot.style.transform = 'scale(1)';
+      }
+      if (prevSlot) {
+        prevSlot.style.opacity = '0';
+        prevSlot.style.transform = 'scale(1.03)';
+      }
+      activeSlot = nextIdx;
+    };
+    img.onerror = () => {
+      if (token !== seq) return;
+      loadedImage = null;
+      for (const slot of imgSlots) slot.style.opacity = '0';
+    };
+    img.src = imageUrl;
+  }
+
+  function clear() {
+    apply(null);
+  }
+
+  function getState() {
+    return { backdrop: currentBackdrop, image: loadedImage };
+  }
+
+  function dispose() {
+    ++seq;
+    loadedImage = null;
+    currentBackdrop = null;
+  }
+
+  return { apply, clear, getState, dispose };
+}
 
 export function load3DEngine() {
   if (!enginePromise) {
@@ -125,6 +533,14 @@ function resolveModelUrl(baseUrl, entry) {
   return null;
 }
 
+function cacheBustedModelUrl(entry) {
+  const url = entry?.url || '';
+  if (!url) return url;
+  if (url.includes('?') || url.startsWith('blob:') || url.startsWith('data:')) return url;
+  const ver = entry?.sizeBytes;
+  return Number.isFinite(ver) && ver > 0 ? `${url}?v=${ver}` : url;
+}
+
 export async function resolveBoss3DModel(bossId, modelIndex = 0) {
   if (bossId == null) return null;
   const manifest = await loadBoss3DManifest();
@@ -236,6 +652,21 @@ export const LIGHTING_PRESETS = {
     rimIntensity: 0.85,
     pedestalColor: 0xefc98e,
   },
+  celestial: {
+    label: 'Celestial Starlight',
+    ambient: 0x3b4254,
+    ambientIntensity: 1.05,
+    hemiSky: 0xf0f5ff,
+    hemiGround: 0x1b2033,
+    hemiIntensity: 0.95,
+    keyColor: 0xf8fbff,
+    keyIntensity: 2.3,
+    fillColor: 0xa5c8ff,
+    fillIntensity: 0.88,
+    rimColor: 0x93c5fd,
+    rimIntensity: 1.15,
+    pedestalColor: 0x60a5fa,
+  },
   frost: {
     label: 'Icecrown Frost',
     ambient: 0x383e4a,
@@ -298,6 +729,8 @@ export const LIGHTING_PRESETS = {
   },
 };
 
+export const CAMERA_PRESETS = ['full', 'hero', 'portrait', 'closeup', 'distant', 'low', 'side', 'back'];
+
 export function defaultLightingForExpansion() {
   return 'gold';
 }
@@ -346,10 +779,15 @@ function createSoftGlowSpriteTexture(THREE) {
   return tex;
 }
 
-// Lightweight GPU billboard particle system supporting live M2 bone-attached emitters
-// and subtle atmospheric boss aura embers with separated RGB/Alpha additive blending.
+// Full-fidelity WoW M2 particle system:
+// - Dynamic quad-batch meshes grouped by (texture, blendMode) so particles never hit gl_PointSize caps
+// - Real embedded M2 BLP sprite-sheet textures with animated flipbook UVs (rows x cols)
+// - Camera-facing billboards + XYQUAD horizontal vortex rings (flags & 0x1000, e.g. Marrowgar base rings)
+// - DONOTTRAIL bone-locked flames (flags & 0x0010) + stationary speed=0 hugging glows + gravity/drag/spin
+// - Per-clip enabledIn filtering + automatic legacy-GLB bone-local coordinate repair via boneInverses!
 function createBossParticleSystem(THREE, {
   model,
+  gltfParser = null,
   normScale,
   normBox,
   normSize,
@@ -357,14 +795,14 @@ function createBossParticleSystem(THREE, {
   rawEmitters = [],
   hasAdditiveMaterials = false,
   preset,
-  pixelRatio = 1,
 }) {
-  const validRaw = Array.isArray(rawEmitters) ? rawEmitters.slice(0, 24) : [];
+  const validRaw = Array.isArray(rawEmitters) ? rawEmitters.slice(0, 56) : [];
   if (!validRaw.length && !hasAdditiveMaterials) return null;
 
-  // Build lookup of skeleton bones and named nodes for bone_N / boneName attachment
+  // Build lookup of skeleton bones, named attachment nodes, and inverseBindMatrices
   const boneByName = new Map();
   const boneByIndex = new Map();
+  const boneInverseByIndex = new Map();
   model.traverse(node => {
     if (node.name) {
       boneByName.set(node.name, node);
@@ -373,8 +811,10 @@ function createBossParticleSystem(THREE, {
       if (m) boneByIndex.set(Number(m[1]), node);
     }
     if (node.isSkinnedMesh && node.skeleton?.bones) {
+      const invs = node.skeleton.boneInverses || [];
       node.skeleton.bones.forEach((b, idx) => {
         if (!boneByIndex.has(idx)) boneByIndex.set(idx, b);
+        if (invs[idx] && !boneInverseByIndex.has(idx)) boneInverseByIndex.set(idx, invs[idx]);
         if (b.name && !boneByName.has(b.name)) {
           boneByName.set(b.name, b);
           boneByName.set(b.name.toLowerCase(), b);
@@ -389,42 +829,110 @@ function createBossParticleSystem(THREE, {
   const emitters = [];
   for (const desc of validRaw) {
     if (!desc || typeof desc !== 'object') continue;
+    const isV2 = Number(desc.v) >= 2;
     const boneIdx = typeof desc.boneIndex === 'number' ? desc.boneIndex : Number(desc.boneIndex);
-    const boneNode = (Number.isInteger(boneIdx) && (boneByName.get(`bone_${boneIdx}`) || boneByIndex.get(boneIdx)))
-      || (desc.boneName && (boneByName.get(desc.boneName) || boneByName.get(String(desc.boneName).toLowerCase())))
+    const hasBoneIdx = Number.isInteger(boneIdx) && boneIdx >= 0;
+    const boneNode = (desc.boneName && (boneByName.get(desc.boneName) || boneByName.get(String(desc.boneName).toLowerCase())))
+      || (hasBoneIdx && (boneByName.get(`bone_${boneIdx}`) || boneByIndex.get(boneIdx)))
       || model;
 
     const rawPos = Array.isArray(desc.pos) && desc.pos.length >= 3 ? desc.pos : [0, 0, 0];
+    let lx = Number(rawPos[0]) || 0;
+    let ly = Number(rawPos[1]) || 0;
+    let lz = Number(rawPos[2]) || 0;
+    // Legacy v1 GLBs stored model-space pos (em.pos + groundOffset); add IBM translation (-pivot - groundOffset)
+    // to recover exact bone-local offset and prevent double-translation!
+    if (!isV2 && hasBoneIdx && boneInverseByIndex.has(boneIdx)) {
+      const ibmE = boneInverseByIndex.get(boneIdx).elements;
+      lx += ibmE[12];
+      ly += ibmE[13];
+      lz += ibmE[14];
+    }
+
     const color = normalizeRGB(desc.color, rimFallback, THREE);
     const midColor = desc.midColor ? normalizeRGB(desc.midColor, fillFallback, THREE) : color;
-    const lifespan = clamp(Number(desc.lifespan) || 1.25, 0.35, 3.2);
-    const rate = clamp(Number(desc.rate) || 12, 2, 28);
+    const endColor = desc.endColor ? normalizeRGB(desc.endColor, midColor, THREE) : midColor;
+
+    const lifespan = clamp(Number(desc.lifespan) || 1.15, 0.25, 4.5);
+    const rate = clamp(Number(desc.rate) || 8, 1, 32);
+
+    // Respect speed === 0 (hugging bone/eye flames and spinning waist vortex rings)!
     const rawSpeed = Number(desc.speed);
     const worldSpeed = Number.isFinite(rawSpeed)
-      ? clamp(Math.abs(rawSpeed) * normScale, 0.14, 1.35)
-      : 0.42;
-    const rawScale = Number(desc.scale);
-    const worldScale = Number.isFinite(rawScale)
-      ? clamp(Math.abs(rawScale) * normScale, 0.05, 0.34)
-      : 0.13;
+      ? clamp(rawSpeed * normScale, -3.2, 3.2)
+      : (isV2 ? 0 : 0.28);
+    const rawSpeedVary = Number(desc.speedVary);
+    const worldSpeedVary = Number.isFinite(rawSpeedVary) ? clamp(Math.abs(rawSpeedVary) * normScale, 0, 1.5) : 0;
+
+    const rawGravity = Number(desc.gravity);
+    const worldGravity = Number.isFinite(rawGravity) ? clamp(rawGravity * normScale, -6.0, 6.0) : 0;
+
+    const rawScales = Array.isArray(desc.scales) && desc.scales.length >= 3
+      ? desc.scales.map(Number)
+      : [Number(desc.scale) || 0.15, Number(desc.scale) || 0.15, Number(desc.scale) || 0.15];
+    const clampWorldScale = (v) => {
+      const s = Number.isFinite(v) ? Math.abs(v) * normScale : 0.12;
+      return clamp(s, 0.025, 1.45);
+    };
+    const scales = rawScales.map(clampWorldScale);
+
+    const rawArea = Array.isArray(desc.area) && desc.area.length >= 2
+      ? [clamp((Number(desc.area[0]) || 0) * normScale, 0, 1.8), clamp((Number(desc.area[1]) || 0) * normScale, 0, 1.8)]
+      : [0, 0];
+
+    const flags = Number(desc.flags) || 0;
+    const isXYQuad = Boolean(flags & 0x1000);
+    const isBoneLocked = Boolean(flags & 0x0010);
+    const blendNum = typeof desc.blendType === 'number' ? desc.blendType : 4;
+    const isAlphaBlend = blendNum === 1 || blendNum === 2;
+    const alphas = Array.isArray(desc.alphas) && desc.alphas.length >= 3
+      ? desc.alphas.map(a => clamp(Number(a) || 0, 0, 1))
+      : [0, 0.85, 0];
+
+    const texIndex = typeof desc.texIndex === 'number' && Number.isInteger(desc.texIndex) && desc.texIndex >= 0
+      ? desc.texIndex
+      : -1;
+    const rows = clamp(Math.round(Number(desc.rows) || 1), 1, 16);
+    const cols = clamp(Math.round(Number(desc.cols) || 1), 1, 16);
+    const clips = Array.isArray(desc.clips) && desc.clips.length
+      ? new Set(desc.clips.map(c => String(c).toLowerCase()))
+      : null;
 
     emitters.push({
       boneNode,
-      localPos: new THREE.Vector3(Number(rawPos[0]) || 0, Number(rawPos[1]) || 0, Number(rawPos[2]) || 0),
+      localPos: new THREE.Vector3(lx, ly, lz),
       color,
       midColor,
+      endColor,
+      alphas,
       lifespan,
       rate,
       speed: worldSpeed,
-      scale: worldScale,
-      blendType: desc.blendType || 'add',
+      speedVary: worldSpeedVary,
+      vRange: clamp(Number(desc.vRange) || 0, 0, Math.PI * 2),
+      hRange: clamp(Number(desc.hRange) || Math.PI * 2, 0, Math.PI * 2),
+      gravity: worldGravity,
+      area: rawArea,
+      scales,
+      drag: clamp(Number(desc.drag) || 0, 0, 12),
+      baseSpin: clamp(Number(desc.baseSpin) || 0, -12, 12),
+      spin: clamp(Number(desc.spin) || 0, -12, 12),
+      emitterType: Number(desc.emitterType) || 2,
+      isXYQuad,
+      isBoneLocked,
+      isAlphaBlend,
+      pureAdd: Boolean(desc.pureAdd) || (!isAlphaBlend && alphas[0] === 0 && alphas[2] === 0),
+      texIndex,
+      rows,
+      cols,
+      clips,
       accumulator: 0,
       isAura: false,
     });
   }
 
-  // Synthesize subtle atmospheric boss aura embers/sparks when additive FX or M2 emitters exist
-  if (hasAdditiveMaterials || emitters.length > 0) {
+  // Only synthesize subtle atmospheric aura embers when no authentic M2 particle emitters exist
+  if (emitters.length === 0 && hasAdditiveMaterials) {
     const rimRgb = normalizeRGB(null, rimFallback, THREE);
     const fillRgb = normalizeRGB(null, fillFallback, THREE);
     const spreadX = Math.max(0.35, normSize.x * 0.44);
@@ -437,151 +945,231 @@ function createBossParticleSystem(THREE, {
       spread: [spreadX, spanY, spreadZ],
       color: rimRgb,
       midColor: fillRgb,
+      endColor: fillRgb,
+      alphas: [0, 0.52, 0],
       lifespan: 2.2,
-      rate: emitters.length > 0 ? 7 : 13,
-      speed: 0.36,
-      scale: 0.095,
-      blendType: 'add',
+      rate: 12,
+      speed: 0.32,
+      speedVary: 0.12,
+      vRange: 0.4,
+      hRange: Math.PI * 2,
+      gravity: 0,
+      area: [0, 0],
+      scales: [0.06, 0.095, 0.04],
+      drag: 0.5,
+      baseSpin: 0,
+      spin: 0,
+      emitterType: 2,
+      isXYQuad: false,
+      isBoneLocked: false,
+      isAlphaBlend: false,
+      pureAdd: true,
+      texIndex: -1,
+      rows: 1,
+      cols: 1,
+      clips: null,
       accumulator: 0,
       isAura: true,
     });
   }
 
-  const MAX_PARTICLES = Math.min(360, Math.max(96, emitters.length * 42));
-  const positions = new Float32Array(MAX_PARTICLES * 3);
-  const colors = new Float32Array(MAX_PARTICLES * 3);
-  const sizes = new Float32Array(MAX_PARTICLES);
-  const alphas = new Float32Array(MAX_PARTICLES);
-
-  const pool = new Array(MAX_PARTICLES);
-  for (let i = 0; i < MAX_PARTICLES; i++) {
-    pool[i] = {
-      active: false,
-      age: 0,
-      life: 1,
-      px: 0, py: 0, pz: 0,
-      vx: 0, vy: 0, vz: 0,
-      r0: 1, g0: 0.85, b0: 0.5,
-      r1: 1, g1: 0.6, b1: 0.2,
-      baseSize: 0.1,
-      swayPhase: Math.random() * Math.PI * 2,
-      isAura: false,
-    };
-  }
-
-  // Access BufferGeometry & BufferAttribute even in tree-shaken vendor bundles
   const BufferGeometryCtor = THREE.BufferGeometry || Object.getPrototypeOf(THREE.CircleGeometry);
   const probeGeom = new THREE.CircleGeometry(0.1, 3);
   const BufferAttributeCtor = THREE.BufferAttribute || probeGeom.attributes.position.constructor;
   probeGeom.dispose();
 
-  const geometry = new BufferGeometryCtor();
-  const posAttr = new BufferAttributeCtor(positions, 3);
-  const colAttr = new BufferAttributeCtor(colors, 3);
-  const sizeAttr = new BufferAttributeCtor(sizes, 1);
-  const alphaAttr = new BufferAttributeCtor(alphas, 1);
-  geometry.setAttribute('position', posAttr);
-  geometry.setAttribute('aColor', colAttr);
-  geometry.setAttribute('aSize', sizeAttr);
-  geometry.setAttribute('aAlpha', alphaAttr);
+  const fallbackTexture = createSoftGlowSpriteTexture(THREE);
+  const group = new THREE.Group();
+  group.name = 'wowcosmos_m2_particles';
 
-  const spriteTexture = createSoftGlowSpriteTexture(THREE);
-  const uniforms = {
-    uPixelRatio: { value: pixelRatio },
-  };
-  if (spriteTexture) {
-    uniforms.uSprite = { value: spriteTexture };
+  // Group emitters into GPU quad-batch buckets by (texIndex, isAlphaBlend)
+  const bucketMap = new Map();
+  for (const em of emitters) {
+    const key = `${em.texIndex}:${em.isAlphaBlend ? 'alpha' : 'add'}`;
+    let b = bucketMap.get(key);
+    if (!b) {
+      b = { key, texIndex: em.texIndex, isAlphaBlend: em.isAlphaBlend, emitters: [] };
+      bucketMap.set(key, b);
+    }
+    b.emitters.push(em);
   }
 
-  const material = new THREE.ShaderMaterial({
-    uniforms,
-    vertexShader: `
-      attribute vec3 aColor;
-      attribute float aSize;
-      attribute float aAlpha;
-      uniform float uPixelRatio;
-      varying vec3 vColor;
-      varying float vAlpha;
-      void main() {
-        vColor = aColor;
-        vAlpha = aAlpha;
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        float dist = max(-mvPosition.z, 0.25);
-        gl_PointSize = aAlpha > 0.002 ? clamp((aSize * uPixelRatio * 290.0) / dist, 1.5, 84.0) : 0.0;
-        gl_Position = projectionMatrix * mvPosition;
-      }
-    `,
-    fragmentShader: spriteTexture
-      ? `
-        uniform sampler2D uSprite;
-        varying vec3 vColor;
-        varying float vAlpha;
+  const totalRateWeight = emitters.reduce((s, e) => s + Math.max(2, e.rate * e.lifespan), 0);
+  const TOTAL_CAP = Math.min(720, Math.max(128, Math.round(totalRateWeight * 1.4)));
+  const buckets = [];
+  const loadedTextures = [];
+  let disposed = false;
+
+  for (const bInfo of bucketMap.values()) {
+    const bWeight = bInfo.emitters.reduce((s, e) => s + Math.max(2, e.rate * e.lifespan), 0);
+    const maxP = Math.max(32, Math.min(420, Math.round((bWeight / Math.max(1, totalRateWeight)) * TOTAL_CAP)));
+    const positions = new Float32Array(maxP * 4 * 3);
+    const uvs = new Float32Array(maxP * 4 * 2);
+    const colors = new Float32Array(maxP * 4 * 4);
+    const indices = new Uint16Array(maxP * 6);
+    for (let i = 0; i < maxP; i++) {
+      const v = i * 4;
+      const t = i * 6;
+      indices[t + 0] = v + 0;
+      indices[t + 1] = v + 1;
+      indices[t + 2] = v + 2;
+      indices[t + 3] = v + 0;
+      indices[t + 4] = v + 2;
+      indices[t + 5] = v + 3;
+    }
+
+    const geometry = new BufferGeometryCtor();
+    const posAttr = new BufferAttributeCtor(positions, 3);
+    const uvAttr = new BufferAttributeCtor(uvs, 2);
+    const colAttr = new BufferAttributeCtor(colors, 4);
+    geometry.setAttribute('position', posAttr);
+    geometry.setAttribute('uv', uvAttr);
+    geometry.setAttribute('aColor', colAttr);
+    geometry.setIndex(new BufferAttributeCtor(indices, 1));
+
+    const uniforms = {
+      uMap: { value: fallbackTexture },
+      uHasMap: { value: fallbackTexture ? 1.0 : 0.0 },
+      uIsAlpha: { value: bInfo.isAlphaBlend ? 1.0 : 0.0 },
+    };
+
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `
+        attribute vec4 aColor;
+        varying vec2 vUv;
+        varying vec4 vColor;
         void main() {
-          if (vAlpha <= 0.002) discard;
-          vec4 tex = texture2D(uSprite, gl_PointCoord);
-          float alpha = tex.a * vAlpha;
-          if (alpha < 0.004) discard;
-          vec3 col = vColor * (0.85 + tex.a * 0.55);
-          gl_FragColor = vec4(col, alpha);
+          vUv = uv;
+          vColor = aColor;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
-      `
-      : `
-        varying vec3 vColor;
-        varying float vAlpha;
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uHasMap;
+        uniform float uIsAlpha;
+        varying vec2 vUv;
+        varying vec4 vColor;
         void main() {
-          if (vAlpha <= 0.002) discard;
-          vec2 uv = gl_PointCoord - vec2(0.5);
-          float d = length(uv) * 2.0;
-          if (d > 1.0) discard;
-          float core = exp(-d * d * 5.0);
-          float halo = pow(max(0.0, 1.0 - d), 2.1) * 0.52;
-          float mask = clamp(core + halo, 0.0, 1.0);
-          float alpha = mask * vAlpha;
+          if (vColor.a <= 0.003) discard;
+          vec4 tex = vec4(1.0);
+          if (uHasMap > 0.5) {
+            tex = texture2D(uMap, vUv);
+          } else {
+            float d = length(vUv - vec2(0.5)) * 2.0;
+            if (d > 1.0) discard;
+            tex.a = pow(max(0.0, 1.0 - d), 1.8);
+          }
+          float alpha = tex.a * vColor.a;
           if (alpha < 0.004) discard;
-          vec3 col = vColor * (0.85 + core * 0.65);
+          // Boost additive WoW VFX gently into HDR range so selective bloom creates an authentic soft halo
+          float hdrBoost = uIsAlpha > 0.5 ? 1.0 : 1.24;
+          vec3 col = tex.rgb * vColor.rgb * hdrBoost;
           gl_FragColor = vec4(col, alpha);
         }
       `,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.CustomBlending,
-    blendEquation: THREE.AddEquation,
-    blendSrc: THREE.SrcAlphaFactor,
-    blendDst: THREE.OneFactor,
-    blendSrcAlpha: THREE.ZeroFactor,
-    blendDstAlpha: THREE.OneFactor,
-  });
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: bInfo.isAlphaBlend && THREE.OneMinusSrcAlphaFactor
+        ? THREE.OneMinusSrcAlphaFactor
+        : THREE.OneFactor,
+      blendSrcAlpha: bInfo.isAlphaBlend ? THREE.SrcAlphaFactor : THREE.ZeroFactor,
+      blendDstAlpha: bInfo.isAlphaBlend && THREE.OneMinusSrcAlphaFactor
+        ? THREE.OneMinusSrcAlphaFactor
+        : THREE.OneFactor,
+    });
 
-  const Object3DCtor = THREE.Object3D || Object.getPrototypeOf(THREE.Group);
-  const points = THREE.Points
-    ? new THREE.Points(geometry, material)
-    : Object.assign(new Object3DCtor(), {
-      isPoints: true,
-      type: 'Points',
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = bInfo.isAlphaBlend ? 9 : 11;
+    group.add(mesh);
+
+    const pool = new Array(maxP);
+    for (let i = 0; i < maxP; i++) {
+      pool[i] = {
+        active: false,
+        em: null,
+        age: 0,
+        life: 1,
+        px: 0, py: 0, pz: 0,
+        ox: 0, oy: 0, oz: 0,
+        vx: 0, vy: 0, vz: 0,
+        angle: 0,
+        spin: 0,
+        scaleJitter: 1,
+        swayPhase: Math.random() * Math.PI * 2,
+        tileOffset: 0,
+      };
+    }
+
+    const bucket = {
+      ...bInfo,
+      maxP,
+      pool,
+      nextSlot: 0,
+      positions,
+      uvs,
+      colors,
+      posAttr,
+      uvAttr,
+      colAttr,
       geometry,
       material,
-    });
-  points.name = 'wowcosmos_m2_particles';
-  points.frustumCulled = false;
-  points.renderOrder = 10;
+      uniforms,
+      mesh,
+    };
+    buckets.push(bucket);
 
-  let nextSlot = 0;
-  const tmpVec = new THREE.Vector3();
+    // Asynchronously load the authentic embedded WoW BLP WebP sprite sheet from the GLB
+    if (bInfo.texIndex >= 0 && gltfParser && typeof gltfParser.getDependency === 'function') {
+      gltfParser.getDependency('texture', bInfo.texIndex).then(tex => {
+        if (disposed || !tex) return;
+        tex.flipY = false;
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        uniforms.uMap.value = tex;
+        uniforms.uHasMap.value = 1.0;
+        loadedTextures.push(tex);
+      }).catch(() => {});
+    }
+  }
 
-  function spawnFromEmitter(em) {
+  const tmpPos = new THREE.Vector3();
+  const camRight = new THREE.Vector3(1, 0, 0);
+  const camUp = new THREE.Vector3(0, 1, 0);
+  const tmpAxisA = new THREE.Vector3();
+  const tmpAxisB = new THREE.Vector3();
+
+  function spawnInBucket(bucket, em) {
+    const { pool, maxP } = bucket;
     let slot = null;
-    for (let k = 0; k < MAX_PARTICLES; k++) {
-      const idx = (nextSlot + k) % MAX_PARTICLES;
+    for (let k = 0; k < maxP; k++) {
+      const idx = (bucket.nextSlot + k) % maxP;
       if (!pool[idx].active) {
         slot = pool[idx];
-        nextSlot = (idx + 1) % MAX_PARTICLES;
+        bucket.nextSlot = (idx + 1) % maxP;
         break;
       }
     }
     if (!slot) {
-      slot = pool[nextSlot];
-      nextSlot = (nextSlot + 1) % MAX_PARTICLES;
+      slot = pool[bucket.nextSlot];
+      bucket.nextSlot = (bucket.nextSlot + 1) % maxP;
     }
+
+    slot.em = em;
+    slot.active = true;
+    slot.age = 0;
+    slot.life = em.lifespan * (0.8 + Math.random() * 0.4);
+    slot.angle = Math.random() * Math.PI * 2;
+    slot.spin = em.spin !== 0 ? em.spin * (0.82 + Math.random() * 0.36) : em.baseSpin;
+    slot.scaleJitter = 0.84 + Math.random() * 0.32;
+    slot.swayPhase = Math.random() * Math.PI * 2;
+    slot.tileOffset = Math.floor(Math.random() * (em.rows * em.cols));
 
     if (em.isAura) {
       const theta = Math.random() * Math.PI * 2;
@@ -589,93 +1177,240 @@ function createBossParticleSystem(THREE, {
       slot.px = em.localPos.x + Math.cos(theta) * em.spread[0] * rad;
       slot.py = em.localPos.y + Math.random() * em.spread[1];
       slot.pz = em.localPos.z + Math.sin(theta) * em.spread[2] * rad;
-      slot.vx = (Math.random() - 0.5) * 0.14;
+      slot.ox = 0; slot.oy = 0; slot.oz = 0;
+      slot.vx = (Math.random() - 0.5) * 0.1;
       slot.vy = em.speed * (0.65 + Math.random() * 0.7);
-      slot.vz = (Math.random() - 0.5) * 0.14;
-    } else {
-      tmpVec.copy(em.localPos);
-      if (em.boneNode?.matrixWorld) {
-        tmpVec.applyMatrix4(em.boneNode.matrixWorld);
-      }
-      const jitter = em.scale * 0.45;
-      slot.px = tmpVec.x + (Math.random() - 0.5) * jitter;
-      slot.py = tmpVec.y + (Math.random() - 0.5) * jitter;
-      slot.pz = tmpVec.z + (Math.random() - 0.5) * jitter;
-      const dirTheta = Math.random() * Math.PI * 2;
-      const horiz = em.speed * (0.18 + Math.random() * 0.32);
-      slot.vx = Math.cos(dirTheta) * horiz;
-      slot.vy = em.speed * (0.55 + Math.random() * 0.65);
-      slot.vz = Math.sin(dirTheta) * horiz;
+      slot.vz = (Math.random() - 0.5) * 0.1;
+      return;
     }
 
-    slot.active = true;
-    slot.age = 0;
-    slot.life = em.lifespan * (0.72 + Math.random() * 0.56);
-    slot.r0 = em.color[0];
-    slot.g0 = em.color[1];
-    slot.b0 = em.color[2];
-    slot.r1 = em.midColor[0];
-    slot.g1 = em.midColor[1];
-    slot.b1 = em.midColor[2];
-    slot.baseSize = em.scale * (0.72 + Math.random() * 0.58);
-    slot.swayPhase = Math.random() * Math.PI * 2;
-    slot.isAura = em.isAura;
+    // Compute spawn world anchor at boneNode * localPos
+    tmpPos.copy(em.localPos);
+    if (em.boneNode?.matrixWorld) {
+      tmpPos.applyMatrix4(em.boneNode.matrixWorld);
+    }
+
+    // Spawn offset inside WoW emitter area (Plane or Sphere)
+    let jx = 0;
+    let jy = 0;
+    let jz = 0;
+    const areaX = em.area[0] * 0.5;
+    const areaZ = em.area[1] * 0.5;
+    if (em.emitterType === 1 && (areaX > 0 || areaZ > 0)) {
+      // Plane emitter (XZ in glTF = WoW XY)
+      jx = (Math.random() * 2 - 1) * areaX;
+      jz = (Math.random() * 2 - 1) * areaZ;
+      jy = (Math.random() - 0.5) * Math.min(areaX, areaZ) * 0.15;
+    } else if (areaX > 0 || areaZ > 0) {
+      // Sphere emitter
+      const r = Math.max(areaX, areaZ) * Math.cbrt(Math.random());
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      jx = r * Math.sin(ph) * Math.cos(th);
+      jy = r * Math.cos(ph);
+      jz = r * Math.sin(ph) * Math.sin(th);
+    } else if (!em.isXYQuad) {
+      const tiny = em.scales[0] * 0.14;
+      jx = (Math.random() - 0.5) * tiny;
+      jy = (Math.random() - 0.5) * tiny;
+      jz = (Math.random() - 0.5) * tiny;
+    }
+
+    slot.ox = jx;
+    slot.oy = jy;
+    slot.oz = jz;
+    slot.px = tmpPos.x + jx;
+    slot.py = tmpPos.y + jy;
+    slot.pz = tmpPos.z + jz;
+
+    // Velocity: respect zero-speed hugging flames & spinning XYQUAD rings!
+    const spd = em.speed + (Math.random() * 2 - 1) * em.speedVary;
+    if (Math.abs(spd) < 0.015) {
+      slot.vx = 0;
+      slot.vy = em.isXYQuad ? 0 : (em.scales[0] * 0.18 * (0.4 + Math.random() * 0.6));
+      slot.vz = 0;
+    } else {
+      const az = (Math.random() - 0.5) * (em.hRange || Math.PI * 2);
+      const polar = Math.random() * Math.min(Math.PI, em.vRange || Math.PI * 0.5);
+      const sinP = Math.sin(polar);
+      slot.vx = Math.cos(az) * sinP * spd;
+      slot.vy = Math.cos(polar) * spd;
+      slot.vz = Math.sin(az) * sinP * spd;
+    }
   }
 
-  function update(dt) {
-    const step = Math.min(Math.max(dt, 0), 0.06);
-    for (const em of emitters) {
-      em.accumulator += em.rate * step;
-      const count = Math.min(6, Math.floor(em.accumulator));
-      if (count > 0) {
-        em.accumulator -= count;
-        for (let i = 0; i < count; i++) spawnFromEmitter(em);
+  function writeQuadGeometry(camera) {
+    if (camera?.matrixWorld) {
+      const e = camera.matrixWorld.elements;
+      camRight.set(e[0], e[1], e[2]).normalize();
+      camUp.set(e[4], e[5], e[6]).normalize();
+    } else {
+      camRight.set(1, 0, 0);
+      camUp.set(0, 1, 0);
+    }
+
+    for (const bucket of buckets) {
+      const { pool, maxP, positions, uvs, colors, posAttr, uvAttr, colAttr } = bucket;
+      for (let i = 0; i < maxP; i++) {
+        const p = pool[i];
+        const v4 = i * 4;
+        const pOff = v4 * 3;
+        const cOff = v4 * 4;
+
+        if (!p.active || !p.em) {
+          for (let k = 0; k < 12; k++) positions[pOff + k] = 0;
+          for (let k = 0; k < 16; k++) colors[cOff + k] = 0;
+          continue;
+        }
+
+        const em = p.em;
+        const t = clamp(p.age / Math.max(0.01, p.life), 0, 1);
+
+        // 3-stop color interpolation (start -> mid -> end)
+        let r; let g; let b;
+        if (t < 0.5) {
+          const u = t * 2;
+          r = em.color[0] + (em.midColor[0] - em.color[0]) * u;
+          g = em.color[1] + (em.midColor[1] - em.color[1]) * u;
+          b = em.color[2] + (em.midColor[2] - em.color[2]) * u;
+        } else {
+          const u = (t - 0.5) * 2;
+          r = em.midColor[0] + (em.endColor[0] - em.midColor[0]) * u;
+          g = em.midColor[1] + (em.endColor[1] - em.midColor[1]) * u;
+          b = em.midColor[2] + (em.endColor[2] - em.midColor[2]) * u;
+        }
+
+        // 3-stop alpha + smooth spawn/death fade
+        let a;
+        if (t < 0.5) a = em.alphas[0] + (em.alphas[1] - em.alphas[0]) * (t * 2);
+        else a = em.alphas[1] + (em.alphas[2] - em.alphas[1]) * ((t - 0.5) * 2);
+        const envFade = Math.min(1, t * 5.5) * Math.min(1, (1 - t) * 3.5);
+        const densityScale = emitters.length > 16 ? 0.62 : 1.0;
+        const peak = em.isAura ? 0.5 : (em.isXYQuad ? 0.34 : 0.72 * densityScale);
+        const alpha = clamp(a * envFade * peak, 0, 1);
+
+        // 3-stop scale
+        let sz;
+        if (t < 0.5) sz = em.scales[0] + (em.scales[1] - em.scales[0]) * (t * 2);
+        else sz = em.scales[1] + (em.scales[2] - em.scales[1]) * ((t - 0.5) * 2);
+        const half = sz * p.scaleJitter * 0.5;
+
+        // Quad basis axes: horizontal XZ ring for XYQUAD, camera billboard otherwise
+        const cosA = Math.cos(p.angle);
+        const sinA = Math.sin(p.angle);
+        if (em.isXYQuad) {
+          tmpAxisA.set(cosA * half, 0, -sinA * half);
+          tmpAxisB.set(sinA * half, 0, cosA * half);
+        } else {
+          tmpAxisA.set(
+            (camRight.x * cosA + camUp.x * sinA) * half,
+            (camRight.y * cosA + camUp.y * sinA) * half,
+            (camRight.z * cosA + camUp.z * sinA) * half,
+          );
+          tmpAxisB.set(
+            (-camRight.x * sinA + camUp.x * cosA) * half,
+            (-camRight.y * sinA + camUp.y * cosA) * half,
+            (-camRight.z * sinA + camUp.z * cosA) * half,
+          );
+        }
+
+        const ax = tmpAxisA.x; const ay = tmpAxisA.y; const az = tmpAxisA.z;
+        const bx = tmpAxisB.x; const by = tmpAxisB.y; const bz = tmpAxisB.z;
+        positions[pOff + 0] = p.px - ax - bx; positions[pOff + 1] = p.py - ay - by; positions[pOff + 2] = p.pz - az - bz;
+        positions[pOff + 3] = p.px + ax - bx; positions[pOff + 4] = p.py + ay - by; positions[pOff + 5] = p.pz + az - bz;
+        positions[pOff + 6] = p.px + ax + bx; positions[pOff + 7] = p.py + ay + by; positions[pOff + 8] = p.pz + az + bz;
+        positions[pOff + 9] = p.px - ax + bx; positions[pOff + 10] = p.py - ay + by; positions[pOff + 11] = p.pz - az + bz;
+
+        // Flipbook sprite-sheet UVs (rows x cols)
+        const totalTiles = em.rows * em.cols;
+        const tile = totalTiles > 1
+          ? (Math.floor(t * totalTiles) + p.tileOffset) % totalTiles
+          : 0;
+        const colIdx = tile % em.cols;
+        const rowIdx = Math.floor(tile / em.cols);
+        const du = 1 / em.cols;
+        const dv = 1 / em.rows;
+        const u0 = colIdx * du;
+        const u1 = u0 + du;
+        const v0 = rowIdx * dv;
+        const v1 = v0 + dv;
+        const uvOff = v4 * 2;
+        uvs[uvOff + 0] = u0; uvs[uvOff + 1] = v1;
+        uvs[uvOff + 2] = u1; uvs[uvOff + 3] = v1;
+        uvs[uvOff + 4] = u1; uvs[uvOff + 5] = v0;
+        uvs[uvOff + 6] = u0; uvs[uvOff + 7] = v0;
+
+        for (let c = 0; c < 4; c++) {
+          const ci = cOff + c * 4;
+          colors[ci + 0] = r;
+          colors[ci + 1] = g;
+          colors[ci + 2] = b;
+          colors[ci + 3] = alpha;
+        }
+      }
+
+      posAttr.needsUpdate = true;
+      uvAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+    }
+  }
+
+  function update(dt, camera = null, activeClipName = '') {
+    const step = Math.min(Math.max(dt, 0), 0.05);
+    const clipLower = String(activeClipName || '').toLowerCase();
+
+    if (step > 0) {
+      for (const bucket of buckets) {
+        for (const em of bucket.emitters) {
+          if (em.clips && clipLower && !em.clips.has(clipLower)) continue;
+          em.accumulator += em.rate * step;
+          const count = Math.min(5, Math.floor(em.accumulator));
+          if (count > 0) {
+            em.accumulator -= count;
+            for (let k = 0; k < count; k++) spawnInBucket(bucket, em);
+          }
+        }
+
+        const { pool, maxP } = bucket;
+        for (let i = 0; i < maxP; i++) {
+          const p = pool[i];
+          if (!p.active || !p.em) continue;
+          p.age += step;
+          if (p.age >= p.life) {
+            p.active = false;
+            continue;
+          }
+          const em = p.em;
+          p.angle += p.spin * step;
+          if (em.gravity !== 0) {
+            p.vy -= em.gravity * step;
+          }
+          if (em.drag > 0) {
+            const damp = Math.exp(-em.drag * step);
+            p.vx *= damp;
+            p.vy *= damp;
+            p.vz *= damp;
+          }
+          if (em.isBoneLocked && em.boneNode?.matrixWorld) {
+            // DONOTTRAIL: stay anchored to moving bone + integrate local drift
+            p.ox += p.vx * step;
+            p.oy += p.vy * step;
+            p.oz += p.vz * step;
+            tmpPos.copy(em.localPos).applyMatrix4(em.boneNode.matrixWorld);
+            p.px = tmpPos.x + p.ox;
+            p.py = tmpPos.y + p.oy;
+            p.pz = tmpPos.z + p.oz;
+          } else {
+            const sway = em.isXYQuad ? 0 : Math.sin(p.age * 3.1 + p.swayPhase) * 0.03 * step;
+            p.px += p.vx * step + sway;
+            p.py += p.vy * step;
+            p.pz += p.vz * step - sway * 0.6;
+          }
+        }
       }
     }
 
-    for (let i = 0; i < MAX_PARTICLES; i++) {
-      const p = pool[i];
-      if (!p.active) {
-        alphas[i] = 0;
-        sizes[i] = 0;
-        continue;
-      }
-      p.age += step;
-      if (p.age >= p.life) {
-        p.active = false;
-        alphas[i] = 0;
-        sizes[i] = 0;
-        continue;
-      }
-
-      const t = p.age / p.life;
-      const sway = Math.sin(p.age * 3.1 + p.swayPhase) * 0.08 * step;
-      p.px += p.vx * step + sway;
-      p.py += p.vy * step;
-      p.pz += p.vz * step - sway * 0.6;
-      const drag = Math.max(0, 1 - 0.55 * step);
-      p.vx *= drag;
-      p.vz *= drag;
-
-      const fadeIn = Math.min(1, t * 5.0);
-      const fadeOut = Math.pow(1 - t, 1.55);
-      const peakAlpha = p.isAura ? 0.52 : 0.78;
-      alphas[i] = fadeIn * fadeOut * peakAlpha;
-      sizes[i] = p.baseSize * (0.7 + Math.sin(t * Math.PI) * 0.55);
-
-      const i3 = i * 3;
-      positions[i3] = p.px;
-      positions[i3 + 1] = p.py;
-      positions[i3 + 2] = p.pz;
-      colors[i3] = p.r0 + (p.r1 - p.r0) * t;
-      colors[i3 + 1] = p.g0 + (p.g1 - p.g0) * t;
-      colors[i3 + 2] = p.b0 + (p.b1 - p.b0) * t;
-    }
-
-    posAttr.needsUpdate = true;
-    colAttr.needsUpdate = true;
-    sizeAttr.needsUpdate = true;
-    alphaAttr.needsUpdate = true;
+    writeQuadGeometry(camera);
   }
 
   function setAuraColor(rimHex, fillHex) {
@@ -685,27 +1420,32 @@ function createBossParticleSystem(THREE, {
       if (em.isAura) {
         em.color = rimRgb;
         em.midColor = fillRgb;
+        em.endColor = fillRgb;
       }
     }
   }
 
-  function setPixelRatio(pr) {
-    uniforms.uPixelRatio.value = pr;
+  function setPixelRatio() {
+    // 3D quad-batch particles scale naturally with perspective projection (independent of DPR)
   }
 
   function dispose() {
-    geometry.dispose();
-    material.dispose();
-    spriteTexture?.dispose?.();
+    disposed = true;
+    for (const b of buckets) {
+      b.geometry.dispose();
+      b.material.dispose();
+    }
+    for (const t of loadedTextures) t?.dispose?.();
+    fallbackTexture?.dispose?.();
   }
 
-  // Pre-warm so particles glow immediately on frame 1 (including Borderlands Splash Freeze Pose)
-  for (let s = 0; s < 16; s++) {
-    update(0.05);
+  // Pre-warm so particles & vortex rings glow immediately on frame 1 (including Splash Freeze Pose)
+  for (let s = 0; s < 22; s++) {
+    update(0.05, null, 'Stand');
   }
 
   return {
-    points,
+    points: group,
     emitterCount: emitters.length,
     m2EmitterCount: validRaw.length,
     update,
@@ -713,6 +1453,564 @@ function createBossParticleSystem(THREE, {
     setPixelRatio,
     dispose,
   };
+}
+
+// M2 Billboard Bone Controller: keeps spherical-billboard bones (flags & 0x08, e.g. glow flare planes)
+// facing the active camera every frame without compounding rotations across frames.
+function createBillboardBoneController(THREE, { model, rawBillboardBones = [] }) {
+  if (!Array.isArray(rawBillboardBones) || !rawBillboardBones.length || !THREE.Quaternion) return null;
+
+  const boneByName = new Map();
+  model.traverse(node => {
+    if (node.name) boneByName.set(node.name, node);
+  });
+
+  const targets = [];
+  for (const desc of rawBillboardBones) {
+    if (!desc || !(desc.flags & 0x08)) continue; // spherical billboard glow planes
+    const node = boneByName.get(desc.boneName) || boneByName.get(`bone_${desc.boneIndex}`);
+    if (!node) continue;
+    targets.push({
+      node,
+      bindQuat: node.quaternion.clone(),
+    });
+  }
+  if (!targets.length) return null;
+
+  const boneWorldPos = new THREE.Vector3();
+  const camWorldPos = new THREE.Vector3();
+  const lookMat = new THREE.Matrix4();
+  const targetWorldQuat = new THREE.Quaternion();
+  const parentWorldQuat = new THREE.Quaternion();
+  const worldUp = new THREE.Vector3(0, 1, 0);
+
+  function resetBeforeMixer() {
+    for (const t of targets) {
+      t.node.quaternion.copy(t.bindQuat);
+    }
+  }
+
+  function update(camera) {
+    if (!camera) return;
+    camera.getWorldPosition(camWorldPos);
+    for (const t of targets) {
+      const node = t.node;
+      node.updateWorldMatrix(true, false);
+      node.getWorldPosition(boneWorldPos);
+      lookMat.lookAt(camWorldPos, boneWorldPos, worldUp);
+      targetWorldQuat.setFromRotationMatrix(lookMat);
+      if (node.parent) {
+        node.parent.getWorldQuaternion(parentWorldQuat);
+        parentWorldQuat.invert();
+        node.quaternion.copy(parentWorldQuat).multiply(targetWorldQuat);
+      } else {
+        node.quaternion.copy(targetWorldQuat);
+      }
+      node.updateMatrixWorld(true);
+    }
+  }
+
+  return { count: targets.length, resetBeforeMixer, update };
+}
+
+// Real-Time WoW M2 PHYS Gravity & Cloth/Hair/Cloak/Chain Spring-Bone Solver
+// Reads authentic Blizzard PFDC / .phys chains & body capsule colliders from gltf.extras.m2Physics
+// so hair, cloaks, tabards, robes, and chains hang naturally under gravity and drape around body capsules.
+function createM2PhysicsSystem(THREE, { model, normScale = 1, rawPhysics = null }) {
+  if (!rawPhysics || !Array.isArray(rawPhysics.bones) || !rawPhysics.bones.length || !THREE.Quaternion) {
+    return null;
+  }
+
+  const boneByName = new Map();
+  model.traverse(node => {
+    if (node.name) boneByName.set(node.name, node);
+  });
+
+  const nodes = [];
+  for (const desc of rawPhysics.bones) {
+    const boneNode = boneByName.get(desc.boneName) || boneByName.get(`bone_${desc.boneIndex}`);
+    if (!boneNode) continue;
+    const rd = Array.isArray(desc.restDir) && desc.restDir.length >= 3 ? desc.restDir : [0, -1, 0];
+    const restLocalDir = new THREE.Vector3(Number(rd[0]) || 0, Number(rd[1]) || -1, Number(rd[2]) || 0);
+    if (restLocalDir.lengthSq() < 1e-6) restLocalDir.set(0, -1, 0);
+    else restLocalDir.normalize();
+
+    nodes.push({
+      boneNode,
+      boneIndex: desc.boneIndex,
+      parentBoneIndex: desc.parentBoneIndex,
+      bindLocalQuat: boneNode.quaternion.clone(),
+      restLocalDir,
+      rawLength: Math.max(0.05, Number(desc.boneLength) || 0.18),
+      gravityScale: Number.isFinite(Number(desc.gravityScale)) ? Number(desc.gravityScale) : 1.0,
+      damping: clamp(Number(desc.damping) || 7.0, 2.5, 18.0),
+      stiffness: clamp(Number(desc.stiffness) || 0.14, 0.04, 0.65),
+      windScale: clamp(Number(desc.windScale) || 0.04, 0, 1.5),
+      maxAngleRad: (clamp(Number(desc.maxAngleDeg) || 48, 16, 82) * Math.PI) / 180,
+      currTip: new THREE.Vector3(),
+      prevTip: new THREE.Vector3(),
+      initialized: false,
+    });
+  }
+  if (!nodes.length) return null;
+
+  const colliders = [];
+  if (Array.isArray(rawPhysics.colliders)) {
+    for (const c of rawPhysics.colliders) {
+      const boneNode = boneByName.get(c.boneName) || boneByName.get(`bone_${c.boneIndex}`);
+      if (!boneNode || !Array.isArray(c.p1) || c.p1.length < 3) continue;
+      colliders.push({
+        boneNode,
+        boneIndex: c.boneIndex,
+        kind: c.kind === 'sphere' ? 'sphere' : 'capsule',
+        localP1: new THREE.Vector3(Number(c.p1[0]) || 0, Number(c.p1[1]) || 0, Number(c.p1[2]) || 0),
+        localP2: Array.isArray(c.p2) && c.p2.length >= 3
+          ? new THREE.Vector3(Number(c.p2[0]) || 0, Number(c.p2[1]) || 0, Number(c.p2[2]) || 0)
+          : new THREE.Vector3(Number(c.p1[0]) || 0, Number(c.p1[1]) || 0, Number(c.p1[2]) || 0),
+        rawRadius: Math.max(0.01, Number(c.radius) || 0.05),
+        worldP1: new THREE.Vector3(),
+        worldP2: new THREE.Vector3(),
+        worldRadius: 0.05,
+      });
+    }
+  }
+
+  let enabled = true;
+  let simTime = 0;
+
+  const headPos = new THREE.Vector3();
+  const parentWorldQuat = new THREE.Quaternion();
+  const animWorldQuat = new THREE.Quaternion();
+  const animRestDirWorld = new THREE.Vector3();
+  const restTipWorld = new THREE.Vector3();
+  const nextTip = new THREE.Vector3();
+  const vel = new THREE.Vector3();
+  const solvedDir = new THREE.Vector3();
+  const deltaQuat = new THREE.Quaternion();
+  const targetWorldQuat = new THREE.Quaternion();
+  const rotAxis = new THREE.Vector3();
+  const segAB = new THREE.Vector3();
+  const segAP = new THREE.Vector3();
+  const closestPt = new THREE.Vector3();
+  const pushVec = new THREE.Vector3();
+  const worldScaleVec = new THREE.Vector3();
+  const midPt = new THREE.Vector3();
+
+  function getWorldScale() {
+    model.getWorldScale(worldScaleVec);
+    const s = (Math.abs(worldScaleVec.x) + Math.abs(worldScaleVec.y) + Math.abs(worldScaleVec.z)) / 3;
+    return s > 1e-4 ? s : normScale;
+  }
+
+  function updateColliders(wScale) {
+    for (const c of colliders) {
+      c.boneNode.updateWorldMatrix(true, false);
+      c.worldP1.copy(c.localP1).applyMatrix4(c.boneNode.matrixWorld);
+      if (c.kind === 'capsule') {
+        c.worldP2.copy(c.localP2).applyMatrix4(c.boneNode.matrixWorld);
+      } else {
+        c.worldP2.copy(c.worldP1);
+      }
+      c.worldRadius = c.rawRadius * wScale;
+    }
+  }
+
+  function pushOutOfColliders(pt, margin, skipBoneIndex) {
+    let pushed = false;
+    for (const c of colliders) {
+      if (c.boneIndex === skipBoneIndex) continue;
+      if (c.kind === 'capsule') {
+        segAB.subVectors(c.worldP2, c.worldP1);
+        const abLenSq = segAB.lengthSq();
+        let proj = 0;
+        if (abLenSq > 1e-8) {
+          segAP.subVectors(pt, c.worldP1);
+          proj = clamp(segAP.dot(segAB) / abLenSq, 0, 1);
+        }
+        closestPt.copy(c.worldP1).addScaledVector(segAB, proj);
+      } else {
+        closestPt.copy(c.worldP1);
+      }
+      pushVec.subVectors(pt, closestPt);
+      const distSq = pushVec.lengthSq();
+      const minDist = c.worldRadius + margin;
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq);
+        if (dist > 1e-5) {
+          pushVec.multiplyScalar(minDist / dist);
+        } else {
+          pushVec.set(0, 0, minDist);
+        }
+        pt.copy(closestPt).add(pushVec);
+        pushed = true;
+      }
+    }
+    return pushed;
+  }
+
+  function resetBeforeMixer() {
+    for (const n of nodes) {
+      n.boneNode.quaternion.copy(n.bindLocalQuat);
+    }
+  }
+
+  function stepOnce(dt, allowWind) {
+    simTime += dt;
+    const wScale = getWorldScale();
+    updateColliders(wScale);
+
+    // Subtle atmospheric breeze so cloaks & hair stay alive even during calm idle breathing
+    const windX = allowWind ? (Math.sin(simTime * 1.45) * 0.45 + Math.sin(simTime * 3.1) * 0.2) : 0;
+    const windZ = allowWind ? (Math.cos(simTime * 1.15) * 0.35 + Math.sin(simTime * 2.4) * 0.15) : 0;
+    const dt2 = dt * dt;
+
+    for (const n of nodes) {
+      const bone = n.boneNode;
+      bone.updateWorldMatrix(true, false);
+      bone.getWorldPosition(headPos);
+      if (bone.parent) {
+        bone.parent.getWorldQuaternion(parentWorldQuat);
+      } else {
+        parentWorldQuat.identity();
+      }
+      animWorldQuat.copy(parentWorldQuat).multiply(bone.quaternion);
+      animRestDirWorld.copy(n.restLocalDir).applyQuaternion(animWorldQuat).normalize();
+
+      const segLen = n.rawLength * wScale;
+      restTipWorld.copy(headPos).addScaledVector(animRestDirWorld, segLen);
+
+      if (!n.initialized) {
+        n.currTip.copy(restTipWorld);
+        n.prevTip.copy(restTipWorld);
+        n.initialized = true;
+      }
+
+      // Verlet velocity with exponential damping
+      const damp = Math.exp(-n.damping * dt);
+      vel.subVectors(n.currTip, n.prevTip).multiplyScalar(damp);
+
+      // Forces: Gravity (-Y) + soft rest-pose spring + gentle wind
+      const gravY = -9.8 * n.gravityScale * wScale;
+      const springK = n.stiffness * 28.0;
+      const windAmp = (0.14 + n.windScale * 1.1) * wScale;
+
+      nextTip.copy(n.currTip).add(vel);
+      nextTip.x += ((restTipWorld.x - n.currTip.x) * springK + windX * windAmp) * dt2;
+      nextTip.y += ((restTipWorld.y - n.currTip.y) * springK + gravY) * dt2;
+      nextTip.z += ((restTipWorld.z - n.currTip.z) * springK + windZ * windAmp) * dt2;
+
+      // Length constraint
+      solvedDir.subVectors(nextTip, headPos);
+      if (solvedDir.lengthSq() < 1e-8) solvedDir.copy(animRestDirWorld);
+      else solvedDir.normalize();
+
+      // Angular cone constraint around animated rest direction (from SHJ2/WLJ3)
+      const cosAng = clamp(animRestDirWorld.dot(solvedDir), -1, 1);
+      const ang = Math.acos(cosAng);
+      if (ang > n.maxAngleRad && ang > 1e-4) {
+        rotAxis.crossVectors(animRestDirWorld, solvedDir);
+        if (rotAxis.lengthSq() > 1e-8) {
+          rotAxis.normalize();
+          deltaQuat.setFromAxisAngle(rotAxis, n.maxAngleRad);
+          solvedDir.copy(animRestDirWorld).applyQuaternion(deltaQuat).normalize();
+        }
+      }
+
+      // Push tip & midpoint outside kinematic body capsule colliders (thighs, pelvis, torso, arms)
+      nextTip.copy(headPos).addScaledVector(solvedDir, segLen);
+      const tipMargin = 0.018 * wScale;
+      let collided = pushOutOfColliders(nextTip, tipMargin, n.parentBoneIndex);
+      midPt.copy(headPos).addScaledVector(solvedDir, segLen * 0.55);
+      if (pushOutOfColliders(midPt, tipMargin * 0.85, n.parentBoneIndex)) {
+        solvedDir.subVectors(midPt, headPos).normalize();
+        nextTip.copy(headPos).addScaledVector(solvedDir, segLen);
+        pushOutOfColliders(nextTip, tipMargin, n.parentBoneIndex);
+        collided = true;
+      }
+      if (collided) {
+        solvedDir.subVectors(nextTip, headPos);
+        if (solvedDir.lengthSq() > 1e-8) solvedDir.normalize();
+        else solvedDir.copy(animRestDirWorld);
+        nextTip.copy(headPos).addScaledVector(solvedDir, segLen);
+      }
+
+      // Solve minimal rotation from animRestDirWorld -> solvedDir and write bone local quaternion
+      deltaQuat.setFromUnitVectors(animRestDirWorld, solvedDir);
+      targetWorldQuat.copy(deltaQuat).multiply(animWorldQuat);
+      bone.quaternion.copy(parentWorldQuat).invert().multiply(targetWorldQuat);
+      bone.updateMatrixWorld(true);
+
+      n.prevTip.copy(n.currTip);
+      n.currTip.copy(nextTip);
+    }
+  }
+
+  function update(dt, { wind = true } = {}) {
+    if (!enabled) return;
+    const clamped = Math.min(Math.max(dt, 0), 0.05);
+    if (clamped <= 0) {
+      // Re-apply last solved orientation cleanly without advancing time (e.g. when paused)
+      stepOnce(1 / 120, false);
+      return;
+    }
+    // Fixed-step sub-stepping keeps cloth/hair rock-solid at any frame rate
+    const subSteps = clamped > 0.024 ? 2 : 1;
+    const subDt = clamped / subSteps;
+    for (let s = 0; s < subSteps; s++) {
+      if (s > 0) resetBeforeMixer();
+      stepOnce(subDt, wind);
+    }
+  }
+
+  function settle(steps = 36) {
+    if (!enabled) return;
+    for (const n of nodes) n.initialized = false;
+    for (let i = 0; i < steps; i++) {
+      resetBeforeMixer();
+      stepOnce(1 / 60, false);
+    }
+  }
+
+  function setEnabled(flag) {
+    enabled = Boolean(flag);
+    if (!enabled) resetBeforeMixer();
+  }
+
+  return {
+    boneCount: nodes.length,
+    colliderCount: colliders.length,
+    resetBeforeMixer,
+    update,
+    settle,
+    setEnabled,
+  };
+}
+
+// Transparent-alpha-preserving selective HDR Bloom compositor.
+// Renders scene into a HalfFloat offscreen target, extracts bright HDR emissive/additive VFX
+// (glowing eyes, runes, boneguardglow.blp, additive particles), applies a dual separable 9-tap
+// Gaussian blur, and composites back onto the transparent WebGL canvas with ACES Filmic tone mapping.
+function createTransparentBloomRenderer(THREE, renderer) {
+  if (
+    !THREE.WebGLRenderTarget
+    || !THREE.OrthographicCamera
+    || !THREE.PlaneGeometry
+    || !renderer?.capabilities?.isWebGL2
+  ) {
+    return null;
+  }
+
+  let width = 1;
+  let height = 1;
+  let bloomStrength = 0.36;
+  let threshold = 0.92;
+  let enabled = true;
+
+  const rtOpts = {
+    type: THREE.HalfFloatType,
+    format: THREE.RGBAFormat,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthBuffer: true,
+    stencilBuffer: false,
+  };
+  const sceneRT = new THREE.WebGLRenderTarget(2, 2, { ...rtOpts, samples: 4 });
+  const bloomRTA = new THREE.WebGLRenderTarget(2, 2, { ...rtOpts, depthBuffer: false });
+  const bloomRTB = new THREE.WebGLRenderTarget(2, 2, { ...rtOpts, depthBuffer: false });
+
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quadGeo = new THREE.PlaneGeometry(2, 2);
+  const quadScene = new THREE.Scene();
+
+  const vertShader = `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `;
+
+  // 1. Bright-pass extraction (soft knee so HDR emissive/additive pixels bloom smoothly)
+  const brightMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tScene: { value: sceneRT.texture },
+      uThreshold: { value: threshold },
+    },
+    vertexShader: vertShader,
+    fragmentShader: `
+      uniform sampler2D tScene;
+      uniform float uThreshold;
+      varying vec2 vUv;
+      void main() {
+        vec4 s = texture2D(tScene, vUv);
+        float peak = max(s.r, max(s.g, s.b));
+        float knee = 0.25;
+        float soft = clamp(peak - uThreshold + knee, 0.0, 2.0 * knee);
+        soft = (soft * soft) / (4.0 * knee + 0.0001);
+        float contrib = max(soft, peak - uThreshold) / max(peak, 0.0001);
+        vec3 bright = s.rgb * clamp(contrib, 0.0, 4.0);
+        gl_FragColor = vec4(bright, 1.0);
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+  // 2. Separable 9-tap Gaussian blur
+  const blurMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tInput: { value: null },
+      uDir: { value: new THREE.Vector3(1, 0, 0) },
+    },
+    vertexShader: vertShader,
+    fragmentShader: `
+      uniform sampler2D tInput;
+      uniform vec3 uDir;
+      varying vec2 vUv;
+      void main() {
+        vec2 stepUv = uDir.xy;
+        vec3 sum = texture2D(tInput, vUv).rgb * 0.227027;
+        sum += texture2D(tInput, vUv + stepUv * 1.384615).rgb * 0.316216;
+        sum += texture2D(tInput, vUv - stepUv * 1.384615).rgb * 0.316216;
+        sum += texture2D(tInput, vUv + stepUv * 3.230769).rgb * 0.070270;
+        sum += texture2D(tInput, vUv - stepUv * 3.230769).rgb * 0.070270;
+        gl_FragColor = vec4(sum, 1.0);
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+  // 3. Final transparent-alpha-preserving ACES Filmic + sRGB composite pass
+  const compositeMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tScene: { value: sceneRT.texture },
+      tBloom: { value: bloomRTA.texture },
+      uBloomStrength: { value: bloomStrength },
+      uExposure: { value: renderer.toneMappingExposure || 1.12 },
+    },
+    vertexShader: vertShader,
+    fragmentShader: `
+      uniform sampler2D tScene;
+      uniform sampler2D tBloom;
+      uniform float uBloomStrength;
+      uniform float uExposure;
+      varying vec2 vUv;
+
+      vec3 acesFilm(vec3 x) {
+        const float a = 2.51;
+        const float b = 0.03;
+        const float c = 2.43;
+        const float d = 0.59;
+        const float e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+      }
+
+      vec3 linearToSrgb(vec3 c) {
+        return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+      }
+
+      void main() {
+        vec4 sc = texture2D(tScene, vUv);
+        vec3 bl = texture2D(tBloom, vUv).rgb * uBloomStrength;
+        float a = clamp(sc.a, 0.0, 1.0);
+        // Un-premultiply surface pixels for accurate ACES tone mapping, while preserving
+        // pure additive particles & bloom halos over transparent canvas (sc.a == 0).
+        vec3 baseRgb = a > 0.004 ? (sc.rgb / a) : vec3(0.0);
+        vec3 addRgb = a > 0.004 ? bl : (sc.rgb + bl);
+        vec3 mappedBase = linearToSrgb(acesFilm((baseRgb + bl) * uExposure)) * a;
+        vec3 mappedAdd = linearToSrgb(acesFilm(addRgb * uExposure)) * (1.0 - a);
+        vec3 outRgb = clamp(mappedBase + mappedAdd, 0.0, 1.0);
+        float addPeak = max(mappedAdd.r, max(mappedAdd.g, mappedAdd.b));
+        float outAlpha = clamp(max(a, addPeak), 0.0, 1.0);
+        gl_FragColor = vec4(outRgb, outAlpha);
+      }
+    `,
+    transparent: false,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+  const quadMesh = new THREE.Mesh(quadGeo, brightMat);
+  quadMesh.frustumCulled = false;
+  quadScene.add(quadMesh);
+
+  function setSize(w, h, pr = 1) {
+    const pw = Math.max(2, Math.round(w * pr));
+    const ph = Math.max(2, Math.round(h * pr));
+    if (pw === width && ph === height) return;
+    width = pw;
+    height = ph;
+    sceneRT.setSize(pw, ph);
+    const bw = Math.max(2, Math.round(pw * 0.35));
+    const bh = Math.max(2, Math.round(ph * 0.35));
+    bloomRTA.setSize(bw, bh);
+    bloomRTB.setSize(bw, bh);
+  }
+
+  function render(scene, camera) {
+    if (!enabled || width < 4 || height < 4) {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      return;
+    }
+    const prevAutoClear = renderer.autoClear;
+    renderer.autoClear = true;
+
+    // 1. Render full HDR scene into multisampled offscreen RT
+    renderer.setRenderTarget(sceneRT);
+    renderer.clear(true, true, true);
+    renderer.render(scene, camera);
+
+    // 2. Bright-pass extract into bloomRTA
+    quadMesh.material = brightMat;
+    brightMat.uniforms.uThreshold.value = threshold;
+    renderer.setRenderTarget(bloomRTA);
+    renderer.render(quadScene, quadCam);
+
+    // 3. Dual separable Gaussian blur (wide + soft WoW glow halo)
+    const invW = 1 / Math.max(1, bloomRTA.width);
+    const invH = 1 / Math.max(1, bloomRTA.height);
+    quadMesh.material = blurMat;
+    for (let pass = 0; pass < 2; pass++) {
+      const spread = pass === 0 ? 1.15 : 2.1;
+      blurMat.uniforms.tInput.value = bloomRTA.texture;
+      blurMat.uniforms.uDir.value.set(invW * spread, 0, 0);
+      renderer.setRenderTarget(bloomRTB);
+      renderer.render(quadScene, quadCam);
+
+      blurMat.uniforms.tInput.value = bloomRTB.texture;
+      blurMat.uniforms.uDir.value.set(0, invH * spread, 0);
+      renderer.setRenderTarget(bloomRTA);
+      renderer.render(quadScene, quadCam);
+    }
+
+    // 4. Composite HDR scene + bloom onto transparent canvas with ACES tone mapping
+    quadMesh.material = compositeMat;
+    compositeMat.uniforms.uBloomStrength.value = bloomStrength;
+    compositeMat.uniforms.uExposure.value = renderer.toneMappingExposure || 1.12;
+    renderer.setRenderTarget(null);
+    renderer.clear(true, true, true);
+    renderer.render(quadScene, quadCam);
+
+    renderer.autoClear = prevAutoClear;
+  }
+
+  function setEnabled(flag) {
+    enabled = Boolean(flag);
+  }
+
+  function dispose() {
+    sceneRT.dispose();
+    bloomRTA.dispose();
+    bloomRTB.dispose();
+    quadGeo.dispose();
+    brightMat.dispose();
+    blurMat.dispose();
+    compositeMat.dispose();
+  }
+
+  return { setSize, render, setEnabled, dispose };
 }
 
 function createOutlineMaterial(THREE, thickness = 0.018, { map = null, alphaTest = 0 } = {}) {
@@ -726,7 +2024,7 @@ function createOutlineMaterial(THREE, thickness = 0.018, { map = null, alphaTest
     uniforms.uMap = { value: map };
     uniforms.uAlphaCutoff = { value: Math.max(0.55, alphaTest) };
   }
-  return new THREE.ShaderMaterial({
+  const mat = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: `
       #include <common>
@@ -767,6 +2065,8 @@ function createOutlineMaterial(THREE, thickness = 0.018, { map = null, alphaTest
     transparent: false,
     depthWrite: true,
   });
+  mat.userData._baseThickness = thickness;
+  return mat;
 }
 
 function isOutlineSkippedMaterial(mat, node, normalBlending) {
@@ -1371,9 +2671,10 @@ function createSanctuaryPedestal(THREE, initialColor = 0xefc98e) {
 
   group.add(haloGroup);
 
-  function setAccentColor(hex) {
+  function setAccentColor(color) {
     for (const mat of runeGlowMats) {
-      mat.color.setHex(hex);
+      if (typeof color === 'number') mat.color.setHex(color);
+      else mat.color.set(color);
     }
   }
 
@@ -1477,6 +2778,8 @@ export async function createBoss3DStage(container, options = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
 
+  const bloomRenderer = createTransparentBloomRenderer(THREE, renderer);
+
   const canvas = renderer.domElement;
   canvas.className = 'boss-3d-canvas';
   container.innerHTML = '';
@@ -1504,17 +2807,44 @@ export async function createBoss3DStage(container, options = {}) {
   rimLight.position.set(-2.2, 4.4, -5.2);
   scene.add(ambient, hemi, keyLight, fillLight, rimLight);
 
-  // Carved Titan / Runic Sanctuary Plinth (hidden automatically in transparent floating overlay mode)
-  const pedestal = createSanctuaryPedestal(THREE, initialPreset.pedestalColor);
-  const pedestalGroup = pedestal.group;
-  let pedestalEnabled = options.pedestal !== false;
-  pedestalGroup.visible = pedestalEnabled && !options.transparent;
-  scene.add(pedestalGroup);
-
   const loader = new THREE.GLTFLoader();
   if (THREE.MeshoptDecoder) {
     loader.setMeshoptDecoder(THREE.MeshoptDecoder);
   }
+
+  // AAA 3D Plinth System ('none' | 'simple' with 9 finishes | 'themed' with 29 Blizzard M2s + 3 GLSL shaders)
+  const initialPlinthMode = options.pedestal === false
+    ? 'none'
+    : (['none', 'simple', 'themed'].includes(options.plinthMode) ? options.plinthMode : 'themed');
+  const initialSimpleFinish = SIMPLE_FINISH_BY_ID.has(options.plinthSimpleFinish)
+    ? options.plinthSimpleFinish
+    : 'lighting';
+  const initialPlinthTheme = options.plinthTheme && options.plinthTheme !== 'auto' && THEMED_PLINTH_BY_ID.has(options.plinthTheme)
+    ? options.plinthTheme
+    : 'auto';
+
+  let plinthMode = initialPlinthMode;
+  let plinthModeExplicit = Boolean(options.plinthMode) || options.pedestal === false;
+  let plinthSimpleFinish = initialSimpleFinish;
+  let plinthThemeSelection = initialPlinthTheme;
+  let resolvedAutoPlinth = { mode: 'themed', plinthId: 'titan-sanctuary' };
+  let activeThemedPlinthId = initialPlinthTheme === 'auto' ? 'titan-sanctuary' : initialPlinthTheme;
+  let plinthAllowedInTransparent = Boolean(options.plinthInTransparent);
+
+  const pedestal = createPlinthController(THREE, {
+    loader,
+    initialMode: plinthMode,
+    initialSimpleFinish: plinthSimpleFinish,
+    initialThemedId: activeThemedPlinthId,
+    initialAccentColor: initialPreset.pedestalColor,
+    enableUplight: true,
+  });
+  const pedestalGroup = pedestal.group;
+  let pedestalEnabled = options.pedestal !== false;
+  pedestalGroup.visible = pedestalEnabled && plinthMode !== 'none' && (!options.transparent || plinthAllowedInTransparent);
+  scene.add(pedestalGroup);
+
+  let comparePedestal = null;
 
   let disposed = false;
   let suspended = false;
@@ -1529,18 +2859,73 @@ export async function createBoss3DStage(container, options = {}) {
   let timeScale = 1;
   let styleMode = options.styleMode || 'classic'; // 'classic' | 'comic' | 'wireframe'
   let lightingKey = options.lighting || 'gold';
+  let activeBackdropTheme = null;
+  let userExplicitLighting = false;
   let transparentMode = Boolean(options.transparent);
   let particlesEnabled = options.particles !== false;
   let particleSystem = null;
+  let billboardController = null;
+  let physicsSystem = null;
   let outlineMeshes = [];
   let rimMaterials = [];
   let baseMaterials = [];
+
+  // Compare-mode secondary model state
+  let compareGroup = null;
+  let compareMixer = null;
+  let compareAction = null;
+  let compareEntry = null;
+  let compareParticleSystem = null;
+  let compareBillboardController = null;
+  let comparePhysicsSystem = null;
+  let compareOutlineMeshes = [];
+  let compareRimMaterials = [];
+  let compareBaseMaterials = [];
+
+  function renderFrame() {
+    if (bloomRenderer) {
+      bloomRenderer.setEnabled(styleMode !== 'wireframe');
+      bloomRenderer.render(scene, camera);
+    } else {
+      renderer.render(scene, camera);
+    }
+  }
+  let compareLoadToken = 0;
+  let primaryRawHeight = 2.0;
+  let primaryNormSize = new THREE.Vector3(1.2, 2.15, 1.2);
+  let primaryNormCenter = new THREE.Vector3(0, 1.05, 0);
+  let primaryPedestalScale = new THREE.Vector3(1, 1, 1);
+
   let defaultCamPos = new THREE.Vector3(0, 1.4, 4.0);
   let defaultTarget = new THREE.Vector3(0, 0.95, 0);
   let defaultYaw = 0.14;
   let defaultPitch = 0.08;
   let defaultDist = 4.0;
+  let activeCameraPreset = 'full';
+  let cameraTween = null;
+
+  // Smooth lighting color interpolation targets for backdrop theme transitions
+  const lightTargets = {
+    ambient: new THREE.Color(initialPreset.ambient),
+    hemiSky: new THREE.Color(initialPreset.hemiSky),
+    key: new THREE.Color(initialPreset.keyColor),
+    rim: new THREE.Color(initialPreset.rimColor),
+    pedestal: new THREE.Color(initialPreset.pedestalColor),
+    pedestalCurrent: new THREE.Color(initialPreset.pedestalColor),
+    lerping: false,
+  };
+  const tmpColor = new THREE.Color();
+
   let splashTimer = 0;
+  let splashActive = false;
+  let splashAutoIntro = false;
+  let splashReturnStyle = styleMode || 'classic';
+  let splashReturnTurntable = controls.autoRotate;
+  let splashEndCallback = null;
+  let splashInteractCleanup = null;
+  let styleTween = null;
+  let currentComicFactor = styleMode === 'comic' ? 1 : 0;
+  let currentRimStrength = styleMode === 'comic' ? 0.42 : (styleMode === 'wireframe' ? 0.0 : 0.12);
   let clipGroundTimer = 0;
   let currentEntry = null;
   let loadToken = 0;
@@ -1564,68 +2949,328 @@ export async function createBoss3DStage(container, options = {}) {
       transparent: transparentMode,
       turntable: controls.autoRotate,
       particlesEnabled,
-      emitterCount: particleSystem?.emitterCount || 0,
+      emitterCount: (particleSystem?.emitterCount || 0) + (compareParticleSystem?.emitterCount || 0),
+      cameraPreset: activeCameraPreset,
+      comparing: Boolean(compareGroup),
+      splashing: splashActive,
+      plinthMode,
+      plinthEffectiveMode: getEffectivePlinthMode(),
+      plinthSimpleFinish,
+      plinthTheme: plinthThemeSelection,
+      plinthActiveThemedId: activeThemedPlinthId,
+      plinthAutoMatch: resolvedAutoPlinth,
     });
   }
 
-  function applyLighting(key) {
-    const preset = LIGHTING_PRESETS[key] || LIGHTING_PRESETS.gold;
-    lightingKey = LIGHTING_PRESETS[key] ? key : 'gold';
-    ambient.color.setHex(preset.ambient);
-    ambient.intensity = preset.ambientIntensity;
-    hemi.color.setHex(preset.hemiSky);
+  function parseThemeColor(val) {
+    if (val == null || val === '') return null;
+    try {
+      const c = new THREE.Color();
+      if (typeof val === 'number') c.setHex(val);
+      else c.set(String(val));
+      return c;
+    } catch {
+      return null;
+    }
+  }
+
+  function computeCombinedLightTargets({ snap = false } = {}) {
+    const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
+    const theme = activeBackdropTheme && !activeBackdropTheme.isTransparent ? activeBackdropTheme : null;
+
+    const targetAmbient = new THREE.Color(preset.ambient);
+    const targetHemiSky = new THREE.Color(preset.hemiSky);
+    const targetKey = new THREE.Color(preset.keyColor);
+    const targetRim = new THREE.Color(preset.rimColor);
+    const targetPedestal = new THREE.Color(preset.pedestalColor);
+
+    if (theme) {
+      // Blend conservatively (25-35%) with clean neutral/preset lighting so models stay crisp & accurate
+      const keyBlend = userExplicitLighting ? 0.2 : 0.28;
+      const rimBlend = userExplicitLighting ? 0.24 : 0.35;
+      const ambBlend = userExplicitLighting ? 0.2 : 0.28;
+
+      const themeKey = parseThemeColor(theme.keyColor);
+      if (themeKey) targetKey.lerp(themeKey, keyBlend);
+
+      const themeRim = parseThemeColor(theme.rimColor);
+      if (themeRim) targetRim.lerp(themeRim, rimBlend);
+
+      const themeAmbient = parseThemeColor(theme.ambientColor);
+      if (themeAmbient) {
+        targetAmbient.lerp(themeAmbient, ambBlend);
+        targetHemiSky.lerp(themeAmbient, ambBlend * 0.45);
+      }
+
+      const themeGlow = parseThemeColor(theme.pedestalGlow);
+      if (themeGlow) {
+        if (userExplicitLighting) {
+          targetPedestal.lerp(themeGlow, 0.55);
+        } else {
+          targetPedestal.copy(themeGlow);
+        }
+      }
+    }
+
+    ambient.intensity = theme?.isLight ? preset.ambientIntensity * 1.06 : preset.ambientIntensity;
     hemi.groundColor.setHex(preset.hemiGround);
     hemi.intensity = preset.hemiIntensity;
-    keyLight.color.setHex(preset.keyColor);
     keyLight.intensity = preset.keyIntensity;
     fillLight.color.setHex(preset.fillColor);
     fillLight.intensity = preset.fillIntensity;
-    rimLight.color.setHex(preset.rimColor);
     rimLight.intensity = preset.rimIntensity;
-    pedestal.setAccentColor(preset.pedestalColor);
+
+    lightTargets.ambient.copy(targetAmbient);
+    lightTargets.hemiSky.copy(targetHemiSky);
+    lightTargets.key.copy(targetKey);
+    lightTargets.rim.copy(targetRim);
+    lightTargets.pedestal.copy(targetPedestal);
+
+    if (snap || reducedMotion) {
+      ambient.color.copy(targetAmbient);
+      hemi.color.copy(targetHemiSky);
+      keyLight.color.copy(targetKey);
+      rimLight.color.copy(targetRim);
+      lightTargets.pedestalCurrent.copy(targetPedestal);
+      pedestal.setAccentColor(targetPedestal);
+      comparePedestal?.setAccentColor(targetPedestal);
+      lightTargets.lerping = false;
+    } else {
+      lightTargets.lerping = true;
+    }
+
+    const rimHex = targetRim.getHex();
     for (const mat of rimMaterials) {
       if (mat.userData._wowRimUniforms) {
-        mat.userData._wowRimUniforms.uRimColor.value.setHex(preset.rimColor);
+        mat.userData._wowRimUniforms.uRimColor.value.copy(targetRim);
       }
     }
-    particleSystem?.setAuraColor(preset.rimColor, preset.fillColor);
+    for (const mat of compareRimMaterials) {
+      if (mat.userData._wowRimUniforms) {
+        mat.userData._wowRimUniforms.uRimColor.value.copy(targetRim);
+      }
+    }
+    particleSystem?.setAuraColor(rimHex, preset.fillColor);
+    compareParticleSystem?.setAuraColor(rimHex, preset.fillColor);
+  }
+
+  function applyLighting(key, { fromModelLoad = false } = {}) {
+    lightingKey = LIGHTING_PRESETS[key] ? key : 'gold';
+    if (!fromModelLoad) {
+      userExplicitLighting = true;
+    }
+    computeCombinedLightTargets({ snap: fromModelLoad });
     emitState();
   }
 
-  function applyStyleMode(mode) {
-    styleMode = ['classic', 'comic', 'wireframe'].includes(mode) ? mode : 'classic';
-    const isComic = styleMode === 'comic';
-    const isWire = styleMode === 'wireframe';
+  function setBackdropTheme(backdrop, { snap = false } = {}) {
+    activeBackdropTheme = backdrop && typeof backdrop === 'object' ? backdrop : null;
+    computeCombinedLightTargets({ snap });
+  }
+
+  function applyStyleVisuals(comicFactor, rimStrength) {
+    currentComicFactor = clamp(comicFactor, 0, 1);
+    currentRimStrength = Math.max(0, rimStrength);
+    const showOutline = currentComicFactor > 0.008;
     for (const outline of outlineMeshes) {
-      outline.visible = isComic;
+      outline.visible = showOutline;
+      const mat = outline.material;
+      if (mat?.uniforms?.uThickness) {
+        const base = mat.userData?._baseThickness ?? 0.018;
+        mat.uniforms.uThickness.value = base * currentComicFactor;
+      }
     }
-    for (const mat of baseMaterials) {
-      if ('wireframe' in mat) mat.wireframe = isWire;
+    for (const outline of compareOutlineMeshes) {
+      outline.visible = showOutline;
+      const mat = outline.material;
+      if (mat?.uniforms?.uThickness) {
+        const base = mat.userData?._baseThickness ?? 0.018;
+        mat.uniforms.uThickness.value = base * currentComicFactor;
+      }
     }
     for (const mat of rimMaterials) {
       const u = mat.userData._wowRimUniforms;
       if (u) {
-        u.uRimStrength.value = isComic ? 0.42 : (isWire ? 0.0 : 0.12);
-        u.uCelStrength.value = isComic ? 1.0 : 0.0;
+        u.uRimStrength.value = currentRimStrength;
+        u.uCelStrength.value = currentComicFactor;
       }
+    }
+    for (const mat of compareRimMaterials) {
+      const u = mat.userData._wowRimUniforms;
+      if (u) {
+        u.uRimStrength.value = currentRimStrength;
+        u.uCelStrength.value = currentComicFactor;
+      }
+    }
+  }
+
+  function applyStyleMode(mode, { animate = false, duration = 0.56, fromSplash = false } = {}) {
+    styleMode = ['classic', 'comic', 'wireframe'].includes(mode) ? mode : 'classic';
+    if (splashActive && !fromSplash) {
+      splashReturnStyle = styleMode;
+    }
+    const isComic = styleMode === 'comic';
+    const isWire = styleMode === 'wireframe';
+    for (const mat of baseMaterials) {
+      if ('wireframe' in mat) mat.wireframe = isWire;
+    }
+    for (const mat of compareBaseMaterials) {
+      if ('wireframe' in mat) mat.wireframe = isWire;
+    }
+    const targetComic = isComic ? 1 : 0;
+    const targetRim = isComic ? 0.42 : (isWire ? 0.0 : 0.12);
+    if (
+      animate
+      && !reducedMotion
+      && duration > 0
+      && (Math.abs(currentComicFactor - targetComic) > 0.005 || Math.abs(currentRimStrength - targetRim) > 0.005)
+    ) {
+      styleTween = {
+        elapsed: 0,
+        duration,
+        startComic: currentComicFactor,
+        endComic: targetComic,
+        startRim: currentRimStrength,
+        endRim: targetRim,
+      };
+    } else {
+      styleTween = null;
+      applyStyleVisuals(targetComic, targetRim);
     }
     emitState();
   }
 
+  function getEffectivePlinthMode() {
+    if (!pedestalEnabled) return 'none';
+    if (plinthModeExplicit) return plinthMode;
+    return resolvedAutoPlinth?.mode || plinthMode || 'themed';
+  }
+
+  function syncPedestalVisibility() {
+    const effMode = getEffectivePlinthMode();
+    const show = pedestalEnabled && effMode !== 'none' && (!transparentMode || plinthAllowedInTransparent);
+    pedestalGroup.visible = show;
+    if (comparePedestal) {
+      comparePedestal.group.visible = show && Boolean(compareGroup);
+    }
+  }
+
+  function applyActivePlinthConfig() {
+    const effMode = getEffectivePlinthMode();
+    const targetThemedId = plinthThemeSelection === 'auto'
+      ? (resolvedAutoPlinth?.plinthId || 'titan-sanctuary')
+      : plinthThemeSelection;
+    activeThemedPlinthId = targetThemedId;
+    pedestal.setConfig({
+      mode: effMode,
+      simpleFinish: plinthSimpleFinish,
+      themedId: targetThemedId,
+    });
+    if (comparePedestal) {
+      const compareAuto = compareEntry ? resolveDefaultPlinth(compareEntry) : resolvedAutoPlinth;
+      const compareThemedId = plinthThemeSelection === 'auto'
+        ? (compareAuto?.plinthId || targetThemedId)
+        : targetThemedId;
+      comparePedestal.setConfig({
+        mode: effMode,
+        simpleFinish: plinthSimpleFinish,
+        themedId: compareThemedId,
+      });
+    }
+    syncPedestalVisibility();
+  }
+
+  function setPlinth({ mode, simpleFinish, theme, allowInTransparent } = {}) {
+    if (mode && ['none', 'simple', 'themed'].includes(mode)) {
+      plinthMode = mode;
+      plinthModeExplicit = true;
+      pedestalEnabled = mode !== 'none';
+      if (mode !== 'none' && transparentMode && allowInTransparent !== false) {
+        plinthAllowedInTransparent = true;
+      }
+    }
+    if (simpleFinish && SIMPLE_FINISH_BY_ID.has(simpleFinish)) {
+      plinthSimpleFinish = simpleFinish;
+      if (!mode) {
+        plinthMode = 'simple';
+        plinthModeExplicit = true;
+        pedestalEnabled = true;
+        if (transparentMode && allowInTransparent !== false) plinthAllowedInTransparent = true;
+      }
+    }
+    if (theme != null) {
+      if (theme === 'auto') {
+        plinthThemeSelection = 'auto';
+        if (!mode) {
+          plinthMode = 'themed';
+          plinthModeExplicit = false;
+          pedestalEnabled = true;
+        }
+      } else if (THEMED_PLINTH_BY_ID.has(theme)) {
+        plinthThemeSelection = theme;
+        if (!mode) {
+          plinthMode = 'themed';
+          plinthModeExplicit = true;
+          pedestalEnabled = true;
+          if (transparentMode && allowInTransparent !== false) plinthAllowedInTransparent = true;
+        }
+      }
+    }
+    applyActivePlinthConfig();
+    emitState();
+  }
+
+  function setPlinthMode(mode) {
+    setPlinth({ mode });
+  }
+
+  function setPlinthSimpleFinish(finishId) {
+    setPlinth({ simpleFinish: finishId });
+  }
+
+  function setPlinthTheme(themeId) {
+    setPlinth({ theme: themeId });
+  }
+
+  function getPlinthState() {
+    return {
+      mode: plinthMode,
+      effectiveMode: getEffectivePlinthMode(),
+      simpleFinish: plinthSimpleFinish,
+      theme: plinthThemeSelection,
+      activeThemedId: activeThemedPlinthId,
+      autoMatch: resolvedAutoPlinth,
+    };
+  }
+
   function setTransparent(flag) {
     transparentMode = Boolean(flag);
-    pedestalGroup.visible = pedestalEnabled && !transparentMode;
+    if (transparentMode) {
+      plinthAllowedInTransparent = false;
+    }
+    syncPedestalVisibility();
     emitState();
   }
 
   function setPedestalVisible(flag) {
     pedestalEnabled = Boolean(flag);
-    pedestalGroup.visible = pedestalEnabled && !transparentMode;
+    if (!pedestalEnabled) {
+      plinthMode = 'none';
+      plinthModeExplicit = true;
+    } else if (plinthMode === 'none') {
+      plinthMode = 'themed';
+      plinthModeExplicit = false;
+    }
+    applyActivePlinthConfig();
     emitState();
   }
 
   function setTurntable(flag) {
-    controls.autoRotate = Boolean(flag) && !reducedMotion;
+    const next = Boolean(flag) && !reducedMotion;
+    controls.autoRotate = next;
+    if (splashActive) {
+      splashReturnTurntable = next;
+    }
     emitState();
   }
 
@@ -1633,6 +3278,9 @@ export async function createBoss3DStage(container, options = {}) {
     particlesEnabled = Boolean(flag);
     if (particleSystem?.points) {
       particleSystem.points.visible = particlesEnabled;
+    }
+    if (compareParticleSystem?.points) {
+      compareParticleSystem.points.visible = particlesEnabled;
     }
     emitState();
   }
@@ -1642,12 +3290,29 @@ export async function createBoss3DStage(container, options = {}) {
     if (!Number.isFinite(val) || val <= 0) return;
     timeScale = val;
     if (mixer) mixer.timeScale = timeScale;
+    if (compareMixer) compareMixer.timeScale = timeScale;
     emitState();
   }
 
   function setPaused(flag) {
     paused = Boolean(flag);
-    if (activeAction) activeAction.paused = paused;
+    if (!paused && !activeAction && clips.length) {
+      const idleClip = pickPreferredClip(clips, ['stand', 'ready', 'idle']);
+      if (idleClip) {
+        playClip(idleClip.name, { fade: 0 });
+        return;
+      }
+    }
+    if (activeAction) {
+      if (!paused && activeAction.clampWhenFinished) {
+        const dur = activeAction.getClip()?.duration || 0;
+        if (dur > 0 && activeAction.time >= dur - 0.01) {
+          activeAction.reset().play();
+        }
+      }
+      activeAction.paused = paused;
+    }
+    if (compareAction) compareAction.paused = paused;
     emitState();
   }
 
@@ -1659,7 +3324,13 @@ export async function createBoss3DStage(container, options = {}) {
     paused = true;
     activeAction.paused = true;
     activeAction.time = clamped;
+    physicsSystem?.resetBeforeMixer();
+    billboardController?.resetBeforeMixer();
     mixer.update(0);
+    rootGroup?.updateMatrixWorld(true);
+    physicsSystem?.settle(28);
+    billboardController?.update(camera);
+    particleSystem?.update(0, camera, activeClipName);
     emitState();
   }
 
@@ -1712,7 +3383,12 @@ export async function createBoss3DStage(container, options = {}) {
       paused = true;
       activeAction.paused = true;
       activeAction.time = Math.max(0, Math.min(freezeAt, Math.max(0, target.duration - 0.001)));
+      physicsSystem?.resetBeforeMixer();
+      billboardController?.resetBeforeMixer();
       mixer.update(0);
+      rootGroup?.updateMatrixWorld(true);
+      physicsSystem?.settle(32);
+      billboardController?.update(camera);
       regroundActivePose();
     } else {
       paused = false;
@@ -1720,7 +3396,12 @@ export async function createBoss3DStage(container, options = {}) {
       if (fade > 0) {
         clipGroundTimer = fade + 0.05;
       } else {
+        physicsSystem?.resetBeforeMixer();
+        billboardController?.resetBeforeMixer();
         mixer.update(0);
+        rootGroup?.updateMatrixWorld(true);
+        physicsSystem?.settle(24);
+        billboardController?.update(camera);
         regroundActivePose();
       }
       if (loopOnce && typeof onFinished === 'function') {
@@ -1757,25 +3438,220 @@ export async function createBoss3DStage(container, options = {}) {
     }
   }
 
-  function computeCameraPosition(yaw, pitch, dist, out) {
+  function computeCameraPosition(yaw, pitch, dist, out, target = defaultTarget) {
     const cosPitch = Math.cos(pitch);
     out.set(
-      defaultTarget.x + Math.sin(yaw) * cosPitch * dist,
-      defaultTarget.y + Math.sin(pitch) * dist,
-      defaultTarget.z + Math.cos(yaw) * cosPitch * dist,
+      target.x + Math.sin(yaw) * cosPitch * dist,
+      target.y + Math.sin(pitch) * dist,
+      target.z + Math.cos(yaw) * cosPitch * dist,
     );
     return out;
   }
 
-  function resetCamera() {
-    camera.fov = 36;
-    camera.updateProjectionMatrix();
-    camera.position.copy(defaultCamPos);
-    controls.target.copy(defaultTarget);
-    controls.update();
+  function cancelCameraTween() {
+    cameraTween = null;
+  }
+
+  canvas.addEventListener('pointerdown', cancelCameraTween, { passive: true });
+  canvas.addEventListener('wheel', cancelCameraTween, { passive: true });
+
+  function animateCameraTo(targetPos, targetLookAt, targetFov = 36, { animate = true, duration = 0.42 } = {}) {
+    if (!animate || reducedMotion || duration <= 0) {
+      cameraTween = null;
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+      camera.position.copy(targetPos);
+      controls.target.copy(targetLookAt);
+      controls.update();
+      return;
+    }
+    cameraTween = {
+      elapsed: 0,
+      duration,
+      startPos: camera.position.clone(),
+      endPos: targetPos.clone(),
+      startTarget: controls.target.clone(),
+      endTarget: targetLookAt.clone(),
+      startFov: camera.fov,
+      endFov: targetFov,
+    };
+  }
+
+  const onCameraChange = typeof options.onCameraChange === 'function' ? options.onCameraChange : null;
+
+  function emitCameraView() {
+    if (!onCameraChange || disposed) return;
+    onCameraChange(getCameraView());
+  }
+
+  function handleControlsEnd() {
+    if (cameraTween) return;
+    emitCameraView();
+  }
+
+  controls.addEventListener?.('end', handleControlsEnd);
+
+  function getModelSpanY() {
+    return Math.max(0.8, primaryNormSize.y * (rootGroup?.scale?.y || 1));
+  }
+
+  function round1(n) {
+    return Math.round(n * 10) / 10;
+  }
+
+  function round2(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  function resetCamera({ animate = false, duration = 0.42 } = {}) {
+    activeCameraPreset = 'full';
+    animateCameraTo(defaultCamPos, defaultTarget, 36, { animate, duration });
+    emitState();
+    emitCameraView();
+  }
+
+  function setCameraPreset(preset = 'full', { animate = true } = {}) {
+    const lower = String(preset || '').toLowerCase();
+    const key = CAMERA_PRESETS.includes(lower) ? lower : 'full';
+    activeCameraPreset = key;
+
+    const baseTarget = defaultTarget.clone();
+    const spanY = getModelSpanY();
+    let yaw = defaultYaw;
+    let pitch = defaultPitch;
+    let dist = defaultDist;
+    let fov = 36;
+
+    if (key === 'hero') {
+      yaw = defaultYaw + 0.42;
+      pitch = clamp(defaultPitch - 0.1, -0.32, 0.55);
+      dist = Math.max(0.75, defaultDist * 0.88);
+      baseTarget.y = defaultTarget.y * 1.02;
+      fov = 34;
+    } else if (key === 'portrait') {
+      yaw = defaultYaw + 0.1;
+      pitch = 0.04;
+      dist = Math.max(0.55, defaultDist * 0.48);
+      baseTarget.y = Math.max(0.35, spanY * 0.76);
+      fov = 30;
+    } else if (key === 'closeup') {
+      yaw = defaultYaw + 0.06;
+      pitch = 0.02;
+      dist = Math.max(0.28, defaultDist * 0.28);
+      baseTarget.y = Math.max(0.38, spanY * 0.83);
+      fov = 28;
+    } else if (key === 'distant') {
+      yaw = defaultYaw + 0.18;
+      pitch = clamp(defaultPitch + 0.08, -0.3, 0.6);
+      dist = Math.max(1.8, defaultDist * 1.65);
+      baseTarget.y = defaultTarget.y * 0.96;
+      fov = 40;
+    } else if (key === 'low') {
+      yaw = defaultYaw + 0.24;
+      pitch = -0.22;
+      dist = Math.max(0.75, defaultDist * 0.86);
+      baseTarget.y = Math.max(0.3, spanY * 0.58);
+      fov = 33;
+    } else if (key === 'side') {
+      yaw = defaultYaw + Math.PI * 0.5;
+      pitch = defaultPitch;
+      dist = Math.max(0.9, defaultDist * 0.98);
+      fov = 36;
+    } else if (key === 'back') {
+      yaw = defaultYaw + Math.PI;
+      pitch = clamp(defaultPitch + 0.06, -0.5, 0.8);
+      dist = Math.max(0.9, defaultDist * 0.96);
+      fov = 36;
+    }
+
+    const pos = computeCameraPosition(yaw, pitch, dist, new THREE.Vector3(), baseTarget);
+    pos.y = Math.max(key === 'low' ? 0.1 : 0.18, pos.y);
+    animateCameraTo(pos, baseTarget, fov, { animate });
+    emitState();
+    emitCameraView();
+  }
+
+  function getCameraView() {
+    const offset = camera.position.clone().sub(controls.target);
+    const dist = Math.max(0.15, offset.length());
+    const pitchRad = Math.asin(clamp(offset.y / dist, -0.99, 0.99));
+    const yawRad = Math.atan2(offset.x, offset.z);
+    const spanY = getModelSpanY();
+    const zoom = defaultDist > 0 ? clamp(dist / defaultDist, 0.2, 3.0) : 1;
+    const panX = clamp((controls.target.x - defaultTarget.x) / spanY, -1.5, 1.5);
+    const panY = clamp((controls.target.y - defaultTarget.y) / spanY, -1.5, 1.5);
+    const yawDeg = clamp((yawRad * 180) / Math.PI, -180, 180);
+    const pitchDeg = clamp((pitchRad * 180) / Math.PI, -75, 75);
+    return {
+      yaw: round1(yawDeg),
+      pitch: round1(pitchDeg),
+      zoom: round2(zoom),
+      panX: round2(panX),
+      panY: round2(panY),
+    };
+  }
+
+  function setCameraView({ yaw, pitch, zoom, panX, panY } = {}, { animate = false } = {}) {
+    const current = getCameraView();
+    const yawNum = Number(yaw);
+    const pitchNum = Number(pitch);
+    const zoomNum = Number(zoom);
+    const panXNum = Number(panX);
+    const panYNum = Number(panY);
+
+    const safeYawDeg = Number.isFinite(yawNum) ? clamp(yawNum, -180, 180) : current.yaw;
+    const safePitchDeg = Number.isFinite(pitchNum) ? clamp(pitchNum, -75, 75) : current.pitch;
+    const safeZoom = Number.isFinite(zoomNum) ? clamp(zoomNum, 0.2, 3.0) : current.zoom;
+    const safePanX = Number.isFinite(panXNum) ? clamp(panXNum, -1.5, 1.5) : current.panX;
+    const safePanY = Number.isFinite(panYNum) ? clamp(panYNum, -1.5, 1.5) : current.panY;
+
+    const spanY = getModelSpanY();
+    const target = new THREE.Vector3(
+      defaultTarget.x + safePanX * spanY,
+      defaultTarget.y + safePanY * spanY,
+      defaultTarget.z,
+    );
+    const yawRad = (safeYawDeg * Math.PI) / 180;
+    const pitchRad = (safePitchDeg * Math.PI) / 180;
+    const dist = Math.max(0.22, defaultDist * safeZoom);
+    const pos = computeCameraPosition(yawRad, pitchRad, dist, new THREE.Vector3(), target);
+
+    activeCameraPreset = 'custom';
+    animateCameraTo(pos, target, 36, { animate });
+    if (!animate) {
+      billboardController?.update(camera);
+      compareBillboardController?.update(camera);
+      particleSystem?.update(0, camera, activeClipName);
+      compareParticleSystem?.update(0, camera, '');
+      renderFrame();
+    }
+    emitState();
+    emitCameraView();
+  }
+
+  function getCameraState() {
+    const offset = camera.position.clone().sub(controls.target);
+    const dist = Math.max(0.2, offset.length());
+    const pitch = Math.asin(clamp(offset.y / dist, -0.99, 0.99));
+    const yaw = Math.atan2(offset.x, offset.z);
+    return {
+      yaw,
+      pitch,
+      dist,
+      distScale: defaultDist > 0 ? dist / defaultDist : 1,
+      targetYOffset: controls.target.y - defaultTarget.y,
+      fov: camera.fov,
+      preset: activeCameraPreset,
+      view: getCameraView(),
+    };
+  }
+
+  function getCanvas() {
+    return canvas;
   }
 
   function setCameraAngle({ yaw = defaultYaw, pitch = defaultPitch, distScale = 1, targetYOffset = 0, fov = 36 } = {}) {
+    cameraTween = null;
     camera.fov = fov;
     camera.updateProjectionMatrix();
     const targetY = defaultTarget.y + targetYOffset;
@@ -1788,17 +3664,81 @@ export async function createBoss3DStage(container, options = {}) {
       defaultTarget.z + Math.cos(yaw) * cosPitch * dist,
     );
     controls.update();
-    renderer.render(scene, camera);
+    billboardController?.update(camera);
+    compareBillboardController?.update(camera);
+    particleSystem?.update(0, camera, activeClipName);
+    compareParticleSystem?.update(0, camera, '');
+    renderFrame();
   }
 
-  function playBorderlandsSplash({ holdMs = 1550, onSplashStart, onSplashEnd } = {}) {
+  function clearSplashPending() {
     clearTimeout(splashTimer);
-    if (!rootGroup) return;
-    const splashClip = currentEntry?.splashClip
-      ? pickPreferredClip(clips, [currentEntry.splashClip.toLowerCase(), 'roar', 'attack', 'cast', 'stand'])
-      : pickPreferredClip(clips, ['roar', 'battleroar', 'attack', 'cast', 'ready', 'stand']);
+    splashTimer = 0;
+    if (splashInteractCleanup) {
+      splashInteractCleanup();
+      splashInteractCleanup = null;
+    }
+  }
 
-    applyStyleMode('comic');
+  function exitSplash({ animate = true, animateCamera = true } = {}) {
+    clearSplashPending();
+    if (disposed || !splashActive) return;
+    splashActive = false;
+    splashAutoIntro = false;
+
+    const targetStyle = ['classic', 'comic', 'wireframe'].includes(splashReturnStyle)
+      ? splashReturnStyle
+      : 'classic';
+    applyStyleMode(targetStyle, { animate, duration: 0.62, fromSplash: true });
+
+    if (animateCamera) {
+      resetCamera({ animate, duration: 0.72 });
+    }
+    controls.autoRotate = Boolean(splashReturnTurntable) && !reducedMotion;
+
+    const idleClip = pickPreferredClip(clips, ['stand', 'ready', 'idle']);
+    if (idleClip && !reducedMotion) {
+      paused = false;
+      if (activeAction) activeAction.paused = false;
+      playClip(idleClip.name, { fade: 0.48 });
+    } else if (idleClip && reducedMotion) {
+      playClip(idleClip.name, { fade: 0, freezeAt: 0 });
+    }
+
+    const endCb = splashEndCallback;
+    splashEndCallback = null;
+    endCb?.();
+    emitState();
+  }
+
+  function enterSplash({
+    autoExit = false,
+    holdMs = 1650,
+    returnStyle,
+    animateEnter = true,
+    onSplashStart,
+    onSplashEnd,
+  } = {}) {
+    clearSplashPending();
+    if (!rootGroup || disposed) return;
+
+    const validReturn = returnStyle && ['classic', 'comic', 'wireframe'].includes(returnStyle)
+      ? returnStyle
+      : null;
+    if (!splashActive) {
+      splashReturnStyle = validReturn || styleMode || 'classic';
+      splashReturnTurntable = controls.autoRotate;
+    } else if (validReturn) {
+      splashReturnStyle = validReturn;
+    }
+
+    splashActive = true;
+    splashAutoIntro = Boolean(autoExit);
+    if (typeof onSplashEnd === 'function') {
+      splashEndCallback = onSplashEnd;
+    }
+
+    applyStyleMode('comic', { animate: animateEnter, duration: 0.44, fromSplash: true });
     controls.autoRotate = false;
 
     // Dramatic low-angle Borderlands hero shot honoring curated cameraYaw, cameraPitch, and zoomScale
@@ -1807,46 +3747,60 @@ export async function createBoss3DStage(container, options = {}) {
     const heroDist = defaultDist * 1.04;
     const heroPos = computeCameraPosition(heroYaw, heroPitch, heroDist, new THREE.Vector3());
     heroPos.y = Math.max(0.45, heroPos.y);
-    camera.fov = 34;
-    camera.updateProjectionMatrix();
-    camera.position.copy(heroPos);
-    controls.target.set(defaultTarget.x, defaultTarget.y, defaultTarget.z);
-    controls.update();
+    animateCameraTo(heroPos, defaultTarget, 34, { animate: animateEnter, duration: 0.52 });
 
+    const splashClip = currentEntry?.splashClip
+      ? pickPreferredClip(clips, [currentEntry.splashClip.toLowerCase(), 'roar', 'attack', 'cast', 'stand'])
+      : pickPreferredClip(clips, ['roar', 'battleroar', 'attack', 'cast', 'ready', 'stand']);
     if (splashClip) {
       const targetTime = typeof currentEntry?.splashTime === 'number'
         ? currentEntry.splashTime
         : Math.min(splashClip.duration * 0.44, 0.55);
       playClip(splashClip.name, { fade: 0, freezeAt: targetTime });
     }
+
     onSplashStart?.();
+    emitState();
 
-    const settle = () => {
-      if (disposed) return;
-      resetCamera();
-      const idleClip = pickPreferredClip(clips, ['stand', 'ready', 'idle']);
-      if (idleClip && !reducedMotion) {
-        paused = false;
-        if (activeAction) activeAction.paused = false;
-        playClip(idleClip.name, { fade: 0.42 });
-      }
-      onSplashEnd?.();
-    };
+    if (autoExit) {
+      const onUserInteract = () => {
+        if (!splashAutoIntro) return;
+        exitSplash({ animate: true, animateCamera: false });
+      };
+      canvas.addEventListener('pointerdown', onUserInteract, { once: true });
+      splashInteractCleanup = () => canvas.removeEventListener('pointerdown', onUserInteract);
+      splashTimer = setTimeout(() => {
+        if (!splashAutoIntro) return;
+        exitSplash({ animate: true, animateCamera: true });
+      }, reducedMotion ? 900 : holdMs);
+    }
+  }
 
-    const onUserInteract = () => {
-      clearTimeout(splashTimer);
-      canvas.removeEventListener('pointerdown', onUserInteract);
-      if (paused) settle();
-    };
-    canvas.addEventListener('pointerdown', onUserInteract, { once: true });
-    splashTimer = setTimeout(() => {
-      canvas.removeEventListener('pointerdown', onUserInteract);
-      settle();
-    }, reducedMotion ? 900 : holdMs);
+  function setSplash(flag, opts = {}) {
+    if (flag) {
+      enterSplash({ autoExit: false, animateEnter: true, ...opts });
+    } else {
+      exitSplash({ animate: true, animateCamera: true, ...opts });
+    }
+  }
+
+  function playBorderlandsSplash({
+    holdMs = 1650,
+    autoExit = true,
+    returnStyle = 'classic',
+    animateEnter = false,
+    onSplashStart,
+    onSplashEnd,
+  } = {}) {
+    enterSplash({ autoExit, holdMs, returnStyle, animateEnter, onSplashStart, onSplashEnd });
   }
 
   function captureDataURL(mimeType = 'image/png') {
-    renderer.render(scene, camera);
+    billboardController?.update(camera);
+    compareBillboardController?.update(camera);
+    particleSystem?.update(0, camera, activeClipName);
+    compareParticleSystem?.update(0, camera, '');
+    renderFrame();
     return canvas.toDataURL(mimeType);
   }
 
@@ -1861,10 +3815,94 @@ export async function createBoss3DStage(container, options = {}) {
     return dataUrl;
   }
 
+  function disposeModelHierarchy(group) {
+    if (!group) return;
+    scene.remove(group);
+    group.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of mats) {
+        for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+          if (m[key]?.dispose) m[key].dispose();
+        }
+        m.dispose?.();
+      }
+    });
+  }
+
+  function frameCameraForBounds(boxSize, boxCenter, entry = null, { animate = false } = {}) {
+    const radius = Math.max(boxSize.length() * 0.5, 0.8);
+    const fovRad = (36 * Math.PI) / 180;
+    const zoomScale = typeof entry?.zoomScale === 'number' && Number.isFinite(entry.zoomScale) && entry.zoomScale > 0
+      ? clamp(entry.zoomScale, 0.4, 2.5)
+      : 1;
+    const baseDist = Math.max(2.5, (radius / Math.sin(fovRad / 2)) * 1.15);
+    defaultDist = Math.max(1.5, baseDist / zoomScale);
+    defaultTarget.set(boxCenter.x, boxCenter.y * 0.94, boxCenter.z);
+    const fallbackPitch = Math.atan2(boxSize.y * 0.12 + boxCenter.y * 0.06, defaultDist);
+    defaultYaw = toRadians(entry?.cameraYaw, 0.14);
+    defaultPitch = clamp(toRadians(entry?.cameraPitch, fallbackPitch), -1.05, 1.05);
+    computeCameraPosition(defaultYaw, defaultPitch, defaultDist, defaultCamPos);
+    controls.minDistance = Math.max(0.22, defaultDist * 0.16);
+    controls.maxDistance = Math.max(9, defaultDist * 3.4);
+    resetCamera({ animate });
+  }
+
+  function clearCompareModel({ restoreCamera = true } = {}) {
+    ++compareLoadToken;
+    if (compareMixer) {
+      compareMixer.stopAllAction();
+      compareMixer = null;
+    }
+    compareAction = null;
+    if (compareParticleSystem) {
+      scene.remove(compareParticleSystem.points);
+      compareParticleSystem.dispose();
+      compareParticleSystem = null;
+    }
+    compareBillboardController = null;
+    comparePhysicsSystem = null;
+    compareOutlineMeshes = [];
+    compareRimMaterials = [];
+    compareBaseMaterials = [];
+    if (compareGroup) {
+      disposeModelHierarchy(compareGroup);
+      compareGroup = null;
+    }
+    compareEntry = null;
+    if (comparePedestal) {
+      comparePedestal.group.visible = false;
+    }
+    if (rootGroup) {
+      rootGroup.position.set(0, 0, 0);
+      rootGroup.scale.set(1, 1, 1);
+      rootGroup.updateMatrixWorld(true);
+      pedestalGroup.position.set(0, 0, 0);
+      pedestalGroup.scale.copy(primaryPedestalScale);
+      if (restoreCamera) {
+        frameCameraForBounds(primaryNormSize, primaryNormCenter, currentEntry, { animate: true });
+      }
+    }
+    syncPedestalVisibility();
+    emitState();
+  }
+
+  function isComparing() {
+    return Boolean(compareGroup);
+  }
+
   function clearCurrentModel() {
-    clearTimeout(splashTimer);
+    clearSplashPending();
+    styleTween = null;
+    if (splashActive) {
+      splashActive = false;
+      splashAutoIntro = false;
+      controls.autoRotate = Boolean(splashReturnTurntable) && !reducedMotion;
+    }
+    splashEndCallback = null;
     clipGroundTimer = 0;
     clearMixerFinished();
+    clearCompareModel({ restoreCamera: false });
     if (mixer) {
       mixer.stopAllAction();
       mixer = null;
@@ -1874,6 +3912,8 @@ export async function createBoss3DStage(container, options = {}) {
       particleSystem.dispose();
       particleSystem = null;
     }
+    billboardController = null;
+    physicsSystem = null;
     activeAction = null;
     activeClipName = '';
     clips = [];
@@ -1881,29 +3921,26 @@ export async function createBoss3DStage(container, options = {}) {
     rimMaterials = [];
     baseMaterials = [];
     if (rootGroup) {
-      scene.remove(rootGroup);
-      rootGroup.traverse(obj => {
-        if (obj.geometry) obj.geometry.dispose();
-        const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
-        for (const m of mats) {
-          for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
-            if (m[key]?.dispose) m[key].dispose();
-          }
-          m.dispose?.();
-        }
-      });
+      disposeModelHierarchy(rootGroup);
       rootGroup = null;
     }
   }
 
-  async function loadModel(entry, { triggerSplash = false, lighting, onSplashStart, onSplashEnd } = {}) {
+  async function loadModel(entry, {
+    triggerSplash = false,
+    splashAutoExit = true,
+    splashReturnStyle: requestedReturnStyle,
+    lighting,
+    onSplashStart,
+    onSplashEnd,
+  } = {}) {
     const token = ++loadToken;
     clearCurrentModel();
     currentEntry = entry;
     if (!entry?.url) throw new Error('Missing 3D model URL');
 
     const gltf = await new Promise((resolve, reject) => {
-      loader.load(entry.url, resolve, undefined, reject);
+      loader.load(cacheBustedModelUrl(entry), resolve, undefined, reject);
     });
     if (disposed || token !== loadToken) return null;
 
@@ -1987,6 +4024,9 @@ export async function createBoss3DStage(container, options = {}) {
           hasAdditiveMaterials = true;
           mat.transparent = true;
           mat.depthWrite = false;
+          // Additive WoW materials are unlit pure emission (avoid double-brightening via diffuse lights)
+          if (mat.emissiveMap && mat.color) mat.color.setRGB(0, 0, 0);
+          if ('emissiveIntensity' in mat) mat.emissiveIntensity = 1.15;
           mat.blending = THREE.CustomBlending;
           mat.blendEquation = THREE.AddEquation;
           mat.blendSrc = THREE.SrcAlphaFactor;
@@ -1995,6 +4035,11 @@ export async function createBoss3DStage(container, options = {}) {
           mat.blendDstAlpha = THREE.OneFactor;
           mat.needsUpdate = true;
         } else {
+          if (mat.userData?.m2Emissive === 'glowMap' && 'emissiveIntensity' in mat) {
+            mat.emissiveIntensity = 1.65;
+          } else if (mat.emissiveMap && mat.userData?.m2Emissive !== 'unlit' && 'emissiveIntensity' in mat) {
+            mat.emissiveIntensity = 1.35;
+          }
           if (mat.alphaTest > 0) mat.side = THREE.DoubleSide;
           applyRimShader(mat, THREE, preset.rimColor);
           rimMaterials.push(mat);
@@ -2057,13 +4102,39 @@ export async function createBoss3DStage(container, options = {}) {
     rootGroup = wrapper;
     scene.add(wrapper);
 
-    // Phase 3: Live M2 bone-attached particle emitter replay + atmospheric aura embers
+    // Save primary normalized bounds & real Warcraft height for camera presets and Compare Mode
+    primaryRawHeight = Number(entry.height) > 0 ? Number(entry.height) : Math.max(0.5, rawSize.y);
+    primaryNormSize.copy(normSize);
+    primaryNormCenter.copy(normCenter);
+
+    // Phase 3: Live M2 bone-attached particle emitter replay, billboard glow bones, & real-time PHYS gravity
     const rawEmitters = gltf.userData?.m2Emitters
       || gltf.scene?.userData?.m2Emitters
       || gltf.parser?.json?.extras?.m2Emitters
+      || gltf.parser?.json?.asset?.extras?.m2Emitters
       || [];
+    const rawBillboardBones = gltf.userData?.m2BillboardBones
+      || gltf.parser?.json?.extras?.m2BillboardBones
+      || gltf.parser?.json?.asset?.extras?.m2BillboardBones
+      || [];
+    const rawPhysics = gltf.userData?.m2Physics
+      || gltf.parser?.json?.extras?.m2Physics
+      || gltf.parser?.json?.asset?.extras?.m2Physics
+      || null;
+
+    billboardController = createBillboardBoneController(THREE, {
+      model,
+      rawBillboardBones,
+    });
+    physicsSystem = createM2PhysicsSystem(THREE, {
+      model,
+      normScale,
+      rawPhysics,
+    });
+
     particleSystem = createBossParticleSystem(THREE, {
       model,
+      gltfParser: gltf.parser,
       normScale,
       normBox,
       normSize,
@@ -2071,7 +4142,6 @@ export async function createBoss3DStage(container, options = {}) {
       rawEmitters,
       hasAdditiveMaterials,
       preset,
-      pixelRatio,
     });
     if (particleSystem) {
       particleSystem.points.visible = particlesEnabled;
@@ -2079,37 +4149,38 @@ export async function createBoss3DStage(container, options = {}) {
     }
 
     // Frame camera generously based on actual animated normalized bounds + optional curated framing overrides
-    const radius = Math.max(normSize.length() * 0.5, 0.8);
-    const fovRad = (camera.fov * Math.PI) / 180;
-    const zoomScale = typeof entry.zoomScale === 'number' && Number.isFinite(entry.zoomScale) && entry.zoomScale > 0
-      ? clamp(entry.zoomScale, 0.4, 2.5)
-      : 1;
-    const baseDist = Math.max(2.5, (radius / Math.sin(fovRad / 2)) * 1.15);
-    defaultDist = Math.max(1.5, baseDist / zoomScale);
-    defaultTarget.set(normCenter.x, normCenter.y * 0.94, normCenter.z);
-    const fallbackPitch = Math.atan2(normSize.y * 0.12 + normCenter.y * 0.06, defaultDist);
-    defaultYaw = toRadians(entry.cameraYaw, 0.14);
-    defaultPitch = clamp(toRadians(entry.cameraPitch, fallbackPitch), -1.05, 1.05);
-    computeCameraPosition(defaultYaw, defaultPitch, defaultDist, defaultCamPos);
-    controls.minDistance = Math.max(0.7, radius * 0.65);
-    controls.maxDistance = Math.max(9, defaultDist * 3.2);
-    resetCamera();
+    frameCameraForBounds(normSize, normCenter, entry, { animate: false });
 
-    // Scale studio sanctuary plinth to boss footprint
-    const footRadius = Math.max(0.76, Math.min(1.85, Math.max(normSize.x, normSize.z) * 0.64));
-    pedestalGroup.scale.set(footRadius, clamp(footRadius, 0.85, 1.15), footRadius);
+    // Scale studio plinth to boss footprint & resolve canonical lore-matched Blizzard plinth
+    const footRadius = Math.max(0.92, Math.min(1.78, Math.max(normSize.x, normSize.z) * 0.66));
+    pedestalGroup.position.set(0, 0, 0);
+    pedestalGroup.scale.set(footRadius, clamp(footRadius, 0.88, 1.12), footRadius);
+    primaryPedestalScale.copy(pedestalGroup.scale);
+    pedestal.setContactRadius(clamp(Math.max(normSize.x, normSize.z) * 0.56 / footRadius, 0.55, 1.15));
 
-    applyLighting(lightingKey);
-    applyStyleMode(styleMode);
+    resolvedAutoPlinth = resolveDefaultPlinth(entry);
+    applyActivePlinthConfig();
+
+    userExplicitLighting = false;
+    applyLighting(lightingKey, { fromModelLoad: true });
+    applyStyleMode(styleMode, { animate: false });
 
     if (mixer) {
       mixer.stopAllAction();
     }
-    if (triggerSplash && clips.length) {
-      playBorderlandsSplash({ onSplashStart, onSplashEnd });
+    if (triggerSplash) {
+      enterSplash({
+        autoExit: splashAutoExit,
+        returnStyle: requestedReturnStyle || styleMode || 'classic',
+        animateEnter: false,
+        onSplashStart,
+        onSplashEnd,
+      });
     } else if (idleClip) {
       playClip(idleClip.name, { fade: 0, startTime: reducedMotion ? 0 : 0.05, freezeAt: reducedMotion ? 0 : null });
     } else {
+      physicsSystem?.settle(36);
+      billboardController?.update(camera);
       emitState();
     }
 
@@ -2117,6 +4188,303 @@ export async function createBoss3DStage(container, options = {}) {
       clips: clips.map(c => c.name),
       size: normSize,
       emitterCount: particleSystem?.emitterCount || 0,
+      physicsBoneCount: physicsSystem?.boneCount || 0,
+      billboardBoneCount: billboardController?.count || 0,
+    };
+  }
+
+  async function loadCompareModel(entry) {
+    if (!entry?.url || !rootGroup) throw new Error('Missing comparison 3D model URL');
+    const token = ++compareLoadToken;
+
+    // Clean any previous compare model without snapping primary camera yet
+    if (compareMixer) {
+      compareMixer.stopAllAction();
+      compareMixer = null;
+    }
+    compareAction = null;
+    if (compareParticleSystem) {
+      scene.remove(compareParticleSystem.points);
+      compareParticleSystem.dispose();
+      compareParticleSystem = null;
+    }
+    compareBillboardController = null;
+    comparePhysicsSystem = null;
+    compareOutlineMeshes = [];
+    compareRimMaterials = [];
+    compareBaseMaterials = [];
+    if (compareGroup) {
+      disposeModelHierarchy(compareGroup);
+      compareGroup = null;
+    }
+
+    const gltf = await new Promise((resolve, reject) => {
+      loader.load(cacheBustedModelUrl(entry), resolve, undefined, reject);
+    });
+    if (disposed || token !== compareLoadToken || !rootGroup) return null;
+
+    compareEntry = entry;
+    const model = gltf.scene;
+    const wrapper = new THREE.Group();
+    wrapper.add(model);
+
+    const compareClips = gltf.animations || [];
+    const idleClip = compareClips.length ? pickPreferredClip(compareClips, ['stand', 'ready', 'idle']) : null;
+    if (compareClips.length) {
+      compareMixer = new THREE.AnimationMixer(model);
+      compareMixer.timeScale = timeScale;
+      if (idleClip) {
+        compareAction = compareMixer.clipAction(idleClip);
+        compareAction.reset();
+        compareAction.setLoop(THREE.LoopRepeat, Infinity);
+        compareAction.play();
+        compareAction.paused = paused;
+        compareMixer.update(0.05);
+      }
+    }
+
+    const rawBox = computeSkinnedBounds(model, THREE);
+    const rawSize = new THREE.Vector3();
+    const rawCenter = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    rawBox.getCenter(rawCenter);
+    const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
+    const baseSpan = 2.15;
+    const normScale = baseSpan / maxDim;
+
+    model.scale.setScalar(normScale);
+    model.position.set(
+      -rawCenter.x * normScale,
+      -rawBox.min.y * normScale,
+      -rawCenter.z * normScale,
+    );
+    wrapper.updateMatrixWorld(true);
+
+    let normBox = computeSkinnedBounds(wrapper, THREE);
+    if (Number.isFinite(normBox.min.y) && Math.abs(normBox.min.y) > 0.001) {
+      model.position.y -= normBox.min.y;
+      wrapper.updateMatrixWorld(true);
+      normBox = computeSkinnedBounds(wrapper, THREE);
+    }
+    const normSize = new THREE.Vector3();
+    const normCenter = new THREE.Vector3();
+    normBox.getSize(normSize);
+    normBox.getCenter(normCenter);
+
+    const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
+    const normalBlending = THREE.NormalBlending ?? 1;
+    const outlineThickness = Math.max(0.008, maxDim * 0.0055);
+    const opaqueOutlineMat = createOutlineMaterial(THREE, outlineThickness);
+    const alphaOutlineMats = new Map();
+    const toAttachOutlines = [];
+    let hasAdditiveMaterials = false;
+
+    model.traverse(node => {
+      if (!node.isMesh) return;
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      let skipOutline = false;
+      let alphaMaskMat = null;
+      for (const mat of mats) {
+        if (!mat) {
+          skipOutline = true;
+          continue;
+        }
+        compareBaseMaterials.push(mat);
+        if (mat.userData?.m2Blend === 'add' || node.userData?.m2Blend === 'add') {
+          skipOutline = true;
+          hasAdditiveMaterials = true;
+          mat.transparent = true;
+          mat.depthWrite = false;
+          // Additive WoW materials are unlit pure emission (avoid double-brightening via diffuse lights)
+          if (mat.emissiveMap && mat.color) mat.color.setRGB(0, 0, 0);
+          if ('emissiveIntensity' in mat) mat.emissiveIntensity = 1.15;
+          mat.blending = THREE.CustomBlending;
+          mat.blendEquation = THREE.AddEquation;
+          mat.blendSrc = THREE.SrcAlphaFactor;
+          mat.blendDst = THREE.OneFactor;
+          mat.blendSrcAlpha = THREE.ZeroFactor;
+          mat.blendDstAlpha = THREE.OneFactor;
+          mat.needsUpdate = true;
+        } else {
+          if (mat.userData?.m2Emissive === 'glowMap' && 'emissiveIntensity' in mat) {
+            mat.emissiveIntensity = 1.65;
+          } else if (mat.emissiveMap && mat.userData?.m2Emissive !== 'unlit' && 'emissiveIntensity' in mat) {
+            mat.emissiveIntensity = 1.35;
+          }
+          if (mat.alphaTest > 0) mat.side = THREE.DoubleSide;
+          applyRimShader(mat, THREE, lightTargets.rim.getHex());
+          compareRimMaterials.push(mat);
+          if (isOutlineSkippedMaterial(mat, node, normalBlending)) {
+            skipOutline = true;
+          } else if (mat.alphaTest > 0) {
+            if (mat.map && node.geometry?.attributes?.uv) {
+              alphaMaskMat = mat;
+            } else {
+              skipOutline = true;
+            }
+          }
+        }
+      }
+      if (!skipOutline) {
+        toAttachOutlines.push({ node, alphaMaskMat });
+      }
+    });
+
+    let usedOpaqueOutline = false;
+    for (const { node: mesh, alphaMaskMat } of toAttachOutlines) {
+      let chosenOutlineMat = opaqueOutlineMat;
+      if (alphaMaskMat) {
+        const key = alphaMaskMat.map;
+        chosenOutlineMat = alphaOutlineMats.get(key);
+        if (!chosenOutlineMat) {
+          chosenOutlineMat = createOutlineMaterial(THREE, outlineThickness, {
+            map: alphaMaskMat.map,
+            alphaTest: alphaMaskMat.alphaTest,
+          });
+          alphaOutlineMats.set(key, chosenOutlineMat);
+        }
+      } else {
+        usedOpaqueOutline = true;
+      }
+      let outline;
+      if (mesh.isSkinnedMesh && mesh.skeleton) {
+        outline = new THREE.SkinnedMesh(mesh.geometry, chosenOutlineMat);
+        outline.bind(mesh.skeleton, mesh.bindMatrix);
+      } else {
+        outline = new THREE.Mesh(mesh.geometry, chosenOutlineMat);
+      }
+      outline.name = `${mesh.name || 'mesh'}__outline`;
+      outline.userData._isOutline = true;
+      outline.frustumCulled = false;
+      outline.visible = styleMode === 'comic';
+      outline.position.copy(mesh.position);
+      outline.quaternion.copy(mesh.quaternion);
+      outline.scale.copy(mesh.scale);
+      mesh.parent?.add(outline);
+      compareOutlineMeshes.push(outline);
+    }
+    if (!usedOpaqueOutline) opaqueOutlineMat.dispose();
+
+    // True-scale proportional height scaling clamped reasonably to 1:5 max visual ratio
+    const h1 = Math.max(0.25, primaryRawHeight);
+    const h2 = Number(entry.height) > 0 ? Math.max(0.25, Number(entry.height)) : Math.max(0.5, rawSize.y);
+    const trueRatio = Math.max(h1, h2) / Math.min(h1, h2);
+    const visualRatio = clamp(trueRatio, 1, 5);
+
+    const primaryY = Math.max(0.2, primaryNormSize.y);
+    const compareY = Math.max(0.2, normSize.y);
+    const maxHeroHeight = 2.35;
+    let pScale = 1;
+    let cScale = 1;
+    if (h1 >= h2) {
+      pScale = maxHeroHeight / primaryY;
+      cScale = (maxHeroHeight / visualRatio) / compareY;
+    } else {
+      cScale = maxHeroHeight / compareY;
+      pScale = (maxHeroHeight / visualRatio) / primaryY;
+    }
+
+    rootGroup.scale.setScalar(pScale);
+    wrapper.scale.setScalar(cScale);
+
+    const pWidth = Math.max(0.6, primaryNormSize.x * pScale);
+    const cWidth = Math.max(0.6, normSize.x * cScale);
+    const gap = clamp((pWidth + cWidth) * 0.16, 0.42, 0.95);
+    const totalW = pWidth + cWidth + gap;
+    const x1 = -totalW * 0.5 + pWidth * 0.5;
+    const x2 = totalW * 0.5 - cWidth * 0.5;
+
+    rootGroup.position.set(x1, 0, 0);
+    wrapper.position.set(x2, 0, 0);
+    rootGroup.updateMatrixWorld(true);
+    wrapper.updateMatrixWorld(true);
+
+    compareGroup = wrapper;
+    scene.add(wrapper);
+
+    // Position dual sanctuary plinths cleanly beneath each model
+    const pFoot = clamp(Math.max(primaryNormSize.x, primaryNormSize.z) * pScale * 0.58, 0.48, 1.65);
+    pedestalGroup.position.set(x1, 0, 0);
+    pedestalGroup.scale.set(pFoot, clamp(pFoot, 0.72, 1.1), pFoot);
+
+    if (!comparePedestal) {
+      comparePedestal = createPlinthController(THREE, {
+        loader,
+        initialMode: getEffectivePlinthMode(),
+        initialSimpleFinish: plinthSimpleFinish,
+        initialThemedId: activeThemedPlinthId,
+        initialAccentColor: lightTargets.pedestalCurrent.getHex(),
+        enableUplight: false,
+      });
+      scene.add(comparePedestal.group);
+    }
+    const cFoot = clamp(Math.max(normSize.x, normSize.z) * cScale * 0.58, 0.48, 1.65);
+    comparePedestal.group.position.set(x2, 0, 0);
+    comparePedestal.group.scale.set(cFoot, clamp(cFoot, 0.72, 1.1), cFoot);
+    comparePedestal.setAccentColor(lightTargets.pedestalCurrent);
+    applyActivePlinthConfig();
+
+    // Optional M2 particles, billboards & gravity physics for compare model
+    const rawEmitters = gltf.userData?.m2Emitters
+      || gltf.scene?.userData?.m2Emitters
+      || gltf.parser?.json?.extras?.m2Emitters
+      || gltf.parser?.json?.asset?.extras?.m2Emitters
+      || [];
+    const rawBillboardBones = gltf.userData?.m2BillboardBones
+      || gltf.parser?.json?.extras?.m2BillboardBones
+      || gltf.parser?.json?.asset?.extras?.m2BillboardBones
+      || [];
+    const rawPhysics = gltf.userData?.m2Physics
+      || gltf.parser?.json?.extras?.m2Physics
+      || gltf.parser?.json?.asset?.extras?.m2Physics
+      || null;
+    compareBillboardController = createBillboardBoneController(THREE, {
+      model,
+      rawBillboardBones,
+    });
+    comparePhysicsSystem = createM2PhysicsSystem(THREE, {
+      model,
+      normScale: normScale * cScale,
+      rawPhysics,
+    });
+    comparePhysicsSystem?.settle(36);
+
+    compareParticleSystem = createBossParticleSystem(THREE, {
+      model,
+      gltfParser: gltf.parser,
+      normScale: normScale * cScale,
+      normBox,
+      normSize: normSize.clone().multiplyScalar(cScale),
+      normCenter: normCenter.clone().multiplyScalar(cScale).add(new THREE.Vector3(x2, 0, 0)),
+      rawEmitters,
+      hasAdditiveMaterials,
+      preset,
+    });
+    if (compareParticleSystem) {
+      compareParticleSystem.points.visible = particlesEnabled;
+      scene.add(compareParticleSystem.points);
+    }
+
+    // Re-frame camera cleanly to fit BOTH models side-by-side
+    const combinedBox = new THREE.Box3();
+    combinedBox.expandByObject(rootGroup);
+    combinedBox.expandByObject(wrapper);
+    const combSize = new THREE.Vector3();
+    const combCenter = new THREE.Vector3();
+    combinedBox.getSize(combSize);
+    combinedBox.getCenter(combCenter);
+    frameCameraForBounds(combSize, combCenter, { cameraYaw: 0.06, zoomScale: 0.92 }, { animate: true });
+
+    applyStyleMode(styleMode);
+    computeCombinedLightTargets({ snap: false });
+    emitState();
+
+    return {
+      primaryHeight: h1,
+      compareHeight: h2,
+      ratio: trueRatio,
+      taller: h2 >= h1 ? 'compare' : 'primary',
+      clips: compareClips.map(c => c.name),
     };
   }
 
@@ -2130,7 +4498,9 @@ export async function createBoss3DStage(container, options = {}) {
     renderer.setSize(w, h, false);
     const pr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(pr);
+    bloomRenderer?.setSize(w, h, pr);
     particleSystem?.setPixelRatio(pr);
+    compareParticleSystem?.setPixelRatio(pr);
   }
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
@@ -2145,28 +4515,120 @@ export async function createBoss3DStage(container, options = {}) {
     }
     rafId = requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.05);
+
+    // Smoothly interpolate backdrop-tinted lighting & plinth glow
+    if (lightTargets.lerping) {
+      const alpha = Math.min(1, dt * 7.5);
+      ambient.color.lerp(lightTargets.ambient, alpha);
+      hemi.color.lerp(lightTargets.hemiSky, alpha);
+      keyLight.color.lerp(lightTargets.key, alpha);
+      rimLight.color.lerp(lightTargets.rim, alpha);
+      lightTargets.pedestalCurrent.lerp(lightTargets.pedestal, alpha);
+      pedestal.setAccentColor(lightTargets.pedestalCurrent);
+      comparePedestal?.setAccentColor(lightTargets.pedestalCurrent);
+      const diff =
+        Math.abs(keyLight.color.r - lightTargets.key.r)
+        + Math.abs(rimLight.color.r - lightTargets.rim.r)
+        + Math.abs(lightTargets.pedestalCurrent.r - lightTargets.pedestal.r)
+        + Math.abs(lightTargets.pedestalCurrent.g - lightTargets.pedestal.g)
+        + Math.abs(lightTargets.pedestalCurrent.b - lightTargets.pedestal.b);
+      if (diff < 0.002) {
+        ambient.color.copy(lightTargets.ambient);
+        hemi.color.copy(lightTargets.hemiSky);
+        keyLight.color.copy(lightTargets.key);
+        rimLight.color.copy(lightTargets.rim);
+        lightTargets.pedestalCurrent.copy(lightTargets.pedestal);
+        pedestal.setAccentColor(lightTargets.pedestalCurrent);
+        comparePedestal?.setAccentColor(lightTargets.pedestalCurrent);
+        lightTargets.lerping = false;
+      }
+    }
+
+    // Smooth eased comic <-> classic style transition (outline thickness + cel shading + rim)
+    if (styleTween) {
+      styleTween.elapsed += dt;
+      const rawT = Math.min(1, styleTween.elapsed / Math.max(0.01, styleTween.duration));
+      const ease = 1 - Math.pow(1 - rawT, 3);
+      applyStyleVisuals(
+        styleTween.startComic + (styleTween.endComic - styleTween.startComic) * ease,
+        styleTween.startRim + (styleTween.endRim - styleTween.startRim) * ease,
+      );
+      if (rawT >= 1) styleTween = null;
+    }
+
+    // Smooth eased camera preset transition
+    if (cameraTween) {
+      cameraTween.elapsed += dt;
+      const rawT = Math.min(1, cameraTween.elapsed / Math.max(0.01, cameraTween.duration));
+      const ease = 1 - Math.pow(1 - rawT, 3);
+      camera.position.lerpVectors(cameraTween.startPos, cameraTween.endPos, ease);
+      controls.target.lerpVectors(cameraTween.startTarget, cameraTween.endTarget, ease);
+      const nextFov = cameraTween.startFov + (cameraTween.endFov - cameraTween.startFov) * ease;
+      if (Math.abs(camera.fov - nextFov) > 0.01) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+      if (rawT >= 1) cameraTween = null;
+    }
+
     if (mixer && !paused) {
+      physicsSystem?.resetBeforeMixer();
+      billboardController?.resetBeforeMixer();
       mixer.update(dt);
       if (clipGroundTimer > 0) {
         clipGroundTimer -= dt;
         if (clipGroundTimer <= 0) {
           clipGroundTimer = 0;
-          regroundActivePose();
+          if (!compareGroup) regroundActivePose();
         }
       }
     }
+    if (compareMixer && !paused) {
+      comparePhysicsSystem?.resetBeforeMixer();
+      compareBillboardController?.resetBeforeMixer();
+      compareMixer.update(dt);
+    }
     if (!paused && !reducedMotion && pedestalGroup.visible) {
       pedestal.update(dt);
+      if (comparePedestal?.group.visible) comparePedestal.update(dt);
+    }
+
+    // Update controls first so billboard bones and particle quads align with current frame's camera
+    controls.update();
+
+    if (rootGroup) {
+      if (paused) {
+        physicsSystem?.resetBeforeMixer();
+        billboardController?.resetBeforeMixer();
+        if (mixer) mixer.update(0);
+      }
+      rootGroup.updateMatrixWorld(true);
+      physicsSystem?.update(paused || reducedMotion ? 0 : dt, { wind: !paused && !reducedMotion });
+      billboardController?.update(camera);
+    }
+    if (compareGroup) {
+      if (paused) {
+        comparePhysicsSystem?.resetBeforeMixer();
+        compareBillboardController?.resetBeforeMixer();
+        if (compareMixer) compareMixer.update(0);
+      }
+      compareGroup.updateMatrixWorld(true);
+      comparePhysicsSystem?.update(paused || reducedMotion ? 0 : dt, { wind: !paused && !reducedMotion });
+      compareBillboardController?.update(camera);
     }
     if (particleSystem) {
       particleSystem.points.visible = particlesEnabled;
-      if (particlesEnabled && !paused && !reducedMotion) {
-        rootGroup?.updateMatrixWorld(false);
-        particleSystem.update(dt);
+      if (particlesEnabled) {
+        particleSystem.update(!paused && !reducedMotion ? dt : 0, camera, activeClipName);
       }
     }
-    controls.update();
-    renderer.render(scene, camera);
+    if (compareParticleSystem) {
+      compareParticleSystem.points.visible = particlesEnabled;
+      if (particlesEnabled) {
+        compareParticleSystem.update(!paused && !reducedMotion ? dt : 0, camera, '');
+      }
+    }
+    renderFrame();
     if (++frameCounter % 4 === 0 && activeAction && !paused) {
       emitState();
     }
@@ -2192,19 +4654,28 @@ export async function createBoss3DStage(container, options = {}) {
   function dispose() {
     disposed = true;
     suspended = true;
-    clearTimeout(splashTimer);
+    clearSplashPending();
+    styleTween = null;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
+    canvas.removeEventListener('pointerdown', cancelCameraTween);
+    canvas.removeEventListener('wheel', cancelCameraTween);
+    controls.removeEventListener?.('end', handleControlsEnd);
     ro?.disconnect();
     clearCurrentModel();
     controls.dispose();
     pedestal.dispose();
+    comparePedestal?.dispose();
+    bloomRenderer?.dispose();
     renderer.dispose();
     canvas.remove();
   }
 
   return {
     loadModel,
+    loadCompareModel,
+    clearCompareModel,
+    isComparing,
     playClip,
     playEntranceThenIdle,
     setPaused,
@@ -2214,11 +4685,26 @@ export async function createBoss3DStage(container, options = {}) {
     setSpeed,
     applyStyleMode,
     applyLighting,
+    setBackdropTheme,
     setTransparent,
     setPedestalVisible,
+    setPlinth,
+    setPlinthMode,
+    setPlinthSimpleFinish,
+    setPlinthTheme,
+    getPlinthState,
     setTurntable,
     resetCamera,
     setCameraAngle,
+    setCameraPreset,
+    getCameraView,
+    setCameraView,
+    getCameraState,
+    getCanvas,
+    enterSplash,
+    exitSplash,
+    setSplash,
+    isSplashing: () => splashActive,
     playBorderlandsSplash,
     captureDataURL,
     snapshotPNG,

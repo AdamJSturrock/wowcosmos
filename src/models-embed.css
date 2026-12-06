@@ -57,6 +57,9 @@ body.embed-body[data-bg='transparent'] {
 .embed-stage[data-bg='studio'][data-lighting='gold'] {
   background: radial-gradient(circle at 50% 42%, #32241a 0%, #14101c 56%, #090710 100%);
 }
+.embed-stage[data-bg='studio'][data-lighting='celestial'] {
+  background: radial-gradient(circle at 50% 42%, #1a2a4d 0%, #0e1428 56%, #070914 100%);
+}
 .embed-stage[data-bg='studio'][data-lighting='frost'] {
   background: radial-gradient(circle at 50% 42%, #132841 0%, #0d1323 56%, #070912 100%);
 }
@@ -74,25 +77,43 @@ body.embed-body[data-bg='transparent'] {
   background: #0b0914;
 }
 
+.embed-stage[data-bg='slate'] {
+  background: radial-gradient(circle at 50% 42%, #2b3242 0%, #191e2a 58%, #0f131b 100%);
+}
+
+.embed-stage[data-bg='parchment'] {
+  background: radial-gradient(circle at 50% 40%, #efe5cf 0%, #d8c8a9 60%, #b8a37f 100%);
+}
+
 .embed-stage[data-bg='transparent'] {
   background: transparent;
+}
+
+.embed-chamber-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .embed-glow {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background: radial-gradient(ellipse 65% 42% at 50% 78%, #efc98e14, transparent 70%);
 }
 
 .embed-stage[data-bg='transparent'] .embed-glow,
-.embed-stage[data-bg='custom'] .embed-glow {
+.embed-stage[data-bg='custom'] .embed-glow,
+.embed-stage[data-bg='parchment'] .embed-glow {
   opacity: 0;
 }
 
 .embed-canvas-host {
   position: absolute;
   inset: 0;
+  z-index: 2;
   touch-action: none;
 }
 
@@ -171,7 +192,7 @@ body.embed-body[data-bg='transparent'] {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  max-inline-size: calc(100% - 196px);
+  max-inline-size: calc(100% - 236px);
   padding: 5px 11px 5px 7px;
   border-radius: 999px;
   border: 1px solid var(--embed-border);
@@ -207,7 +228,7 @@ body.embed-body[data-bg='transparent'] {
   color: #fff6e5;
 }
 
-/* ── Always-Visible Branded "View on WoWCosmos" Badge ───────────────────── */
+/* ── Always-Visible Branded "Powered by WoWCosmos" Logo Badge ───────────── */
 .embed-brand-badge {
   position: absolute;
   inset-block-start: 10px;
@@ -215,31 +236,48 @@ body.embed-body[data-bg='transparent'] {
   z-index: 16;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px 5px 8px;
+  gap: 8px;
+  min-block-size: 36px;
+  padding: 4px 11px 4px 12px;
   border-radius: 999px;
-  border: 1px solid var(--embed-border-strong);
-  background: linear-gradient(180deg, #19142be0, #0f0c1be8);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 8px 22px #04020a99;
+  border: 1px solid rgba(239, 201, 142, 0.44);
+  background:
+    radial-gradient(ellipse 90% 120% at 68% 50%, rgba(168, 85, 247, 0.2), transparent 72%),
+    linear-gradient(165deg, rgba(24, 18, 44, 0.94), rgba(11, 8, 22, 0.96));
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 8px 24px rgba(4, 2, 10, 0.65),
+    0 0 18px rgba(168, 85, 247, 0.14),
+    inset 0 1px 0 rgba(255, 244, 214, 0.14);
   color: #fff3da;
-  font: 600 11.5px/1 var(--embed-body);
+  font: 600 11px/1 var(--embed-body);
   text-decoration: none;
   white-space: nowrap;
-  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
 }
 
 .embed-brand-badge:hover,
 .embed-brand-badge:focus-visible {
   border-color: var(--embed-gold);
-  background: linear-gradient(180deg, #271f42f2, #17122af2);
+  background:
+    radial-gradient(ellipse 95% 130% at 68% 50%, rgba(192, 132, 252, 0.3), transparent 72%),
+    linear-gradient(165deg, rgba(35, 26, 62, 0.96), rgba(16, 12, 32, 0.98));
+  box-shadow:
+    0 10px 28px rgba(4, 2, 10, 0.74),
+    0 0 22px rgba(168, 85, 247, 0.28),
+    0 0 12px rgba(239, 201, 142, 0.2),
+    inset 0 1px 0 rgba(255, 248, 228, 0.22);
   color: #ffffff;
   transform: translateY(-1px);
-  outline: none;
 }
 
 .embed-brand-badge:focus-visible {
-  box-shadow: 0 0 0 2px var(--embed-gold);
+  outline: 2px solid var(--embed-gold);
+  outline-offset: 2px;
 }
 
 .embed-stage[data-controls='0'] .embed-brand-badge {
@@ -248,16 +286,45 @@ body.embed-body[data-bg='transparent'] {
   inset-inline-end: 10px;
 }
 
-.embed-brand-icon {
+.embed-brand-kicker {
+  color: #d6c5eb;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.embed-brand-divider {
+  inline-size: 1px;
+  block-size: 15px;
+  background: linear-gradient(180deg, transparent, rgba(239, 201, 142, 0.45), transparent);
+}
+
+.embed-brand-logo {
   display: block;
-  inline-size: 16px;
-  block-size: 16px;
-  border-radius: 4px;
+  inline-size: auto;
+  block-size: 25px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 5px rgba(168, 85, 247, 0.36));
+  transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+.embed-brand-badge:hover .embed-brand-logo,
+.embed-brand-badge:focus-visible .embed-brand-logo {
+  filter: drop-shadow(0 1px 8px rgba(192, 132, 252, 0.56)) brightness(1.06);
 }
 
 .embed-brand-arrow {
+  flex: 0 0 auto;
   color: var(--embed-gold);
-  font-weight: 700;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.embed-brand-badge:hover .embed-brand-arrow,
+.embed-brand-badge:focus-visible .embed-brand-arrow {
+  color: #fff3c4;
+  transform: translate(1.5px, -1.5px);
 }
 
 /* ── Compact Bottom Pill Controls Bar (controls=1) ──────────────────────── */
@@ -322,6 +389,10 @@ body.embed-body[data-bg='transparent'] {
   color: var(--embed-ink);
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.embed-ctrl-btn svg {
+  pointer-events: none;
 }
 
 .embed-ctrl-btn:hover,
@@ -428,7 +499,7 @@ body.embed-body[data-bg='transparent'] {
 
 @media (max-width: 520px) {
   .embed-title-pill {
-    max-inline-size: calc(100% - 160px);
+    max-inline-size: calc(100% - 148px);
     padding: 4px 9px 4px 6px;
   }
 
@@ -437,8 +508,18 @@ body.embed-body[data-bg='transparent'] {
   }
 
   .embed-brand-badge {
-    padding: 4px 8px 4px 6px;
-    font-size: 10.5px;
+    min-block-size: 32px;
+    gap: 5px;
+    padding: 3px 9px 3px 8px;
+  }
+
+  .embed-brand-kicker,
+  .embed-brand-divider {
+    display: none;
+  }
+
+  .embed-brand-logo {
+    block-size: 21px;
   }
 
   .embed-controls {
@@ -450,5 +531,18 @@ body.embed-body[data-bg='transparent'] {
 @media (prefers-reduced-motion: reduce) {
   .embed-spinner {
     animation: none;
+  }
+
+  .embed-brand-badge,
+  .embed-brand-logo,
+  .embed-brand-arrow {
+    transition: none;
+  }
+
+  .embed-brand-badge:hover,
+  .embed-brand-badge:focus-visible,
+  .embed-brand-badge:hover .embed-brand-arrow,
+  .embed-brand-badge:focus-visible .embed-brand-arrow {
+    transform: none;
   }
 }

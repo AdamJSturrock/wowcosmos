@@ -211,16 +211,40 @@ export function decodeBLP2(buf) {
   return { width, height, rgba };
 }
 
-async function encodeBlpToWebp(blpBuf, maxDim = 1024, quality = 86) {
+async function encodeBlpToWebp(blpBuf, maxDim = 1024, quality = 86, { premultiplyAlphaForEmissive = false } = {}) {
   const { width, height, rgba } = decodeBLP2(blpBuf);
   let transparentPixels = 0;
+  let litPixels = 0;
   const totalPixels = width * height;
-  for (let i = 3; i < rgba.length; i += 4) {
-    if (rgba[i] < 245) transparentPixels++;
+  for (let i = 0; i < rgba.length; i += 4) {
+    const a = rgba[i + 3];
+    if (a < 245) transparentPixels++;
+    if (rgba[i] > 10 || rgba[i + 1] > 10 || rgba[i + 2] > 10) litPixels++;
   }
   const hasTransparency = totalPixels > 0 && (transparentPixels / totalPixels) > 0.005;
+  const hasGlowPixels = totalPixels > 0 && (litPixels / totalPixels) > 0.0004;
 
-  let pipeline = sharp(Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength), {
+  let outRgba = rgba;
+  if (premultiplyAlphaForEmissive && hasTransparency) {
+    outRgba = new Uint8Array(rgba.length);
+    let premulLit = 0;
+    for (let i = 0; i < rgba.length; i += 4) {
+      const a = rgba[i + 3] / 255;
+      const r = Math.round(rgba[i] * a);
+      const g = Math.round(rgba[i + 1] * a);
+      const b = Math.round(rgba[i + 2] * a);
+      outRgba[i] = r;
+      outRgba[i + 1] = g;
+      outRgba[i + 2] = b;
+      outRgba[i + 3] = 255;
+      if (r > 10 || g > 10 || b > 10) premulLit++;
+    }
+    if (totalPixels === 0 || (premulLit / totalPixels) <= 0.0004) {
+      return { buffer: null, width: 0, height: 0, hasTransparency: false, hasGlowPixels: false };
+    }
+  }
+
+  let pipeline = sharp(Buffer.from(outRgba.buffer, outRgba.byteOffset, outRgba.byteLength), {
     raw: { width, height, channels: 4 },
   });
   if (width > maxDim || height > maxDim) {
@@ -237,7 +261,59 @@ async function encodeBlpToWebp(blpBuf, maxDim = 1024, quality = 86) {
     width: Math.min(width, maxDim),
     height: Math.min(height, maxDim),
     hasTransparency,
+    hasGlowPixels,
   };
+}
+
+/**
+ * Determine whether a multi-texture M2 batch carries a dedicated emissive glow texture
+ * (as opposed to an environment reflection map like shaderId 32768 / 14 / 30).
+ * Returns `{ slot, premultiplyAlpha }` or `null`.
+ */
+export function getEmissiveTextureInfo(batch, m2) {
+  const tc = batch?.textureCount || 0;
+  if (tc < 2) return null;
+  const sid = batch.shaderId || 0;
+  let slot = -1;
+  let premultiplyAlpha = true;
+
+  if (sid & 0x8000) {
+    // Modern M2 shader table IDs (WoWDev M2/Rendering#Shaders):
+    // 0x8003 (32771), 0x8011 (32785): 3-tex (diffuse + envmap + additive glow in slot 2)
+    if ((sid === 32771 || sid === 32785) && tc >= 3) {
+      slot = 2;
+      premultiplyAlpha = true;
+    } else if (
+      // 2-tex additive glow combiners: Opaque_AddAlpha, Mod_AddAlpha, Opaque_AddAlpha_Alpha, etc.
+      sid === 32773 || sid === 32774 || sid === 32778 || sid === 32782 || sid === 32783
+    ) {
+      slot = 1;
+      premultiplyAlpha = true;
+    } else {
+      return null;
+    }
+  } else {
+    // Classic bit-encoded M2 shader_id (e.g. shaderId 7 = Opaque_AddNA -> boneguardglow.blp,
+    // shaderId 19 = Mod_Add -> *_glow.blp, shaderId 23 = Mod_AddNA).
+    const t2Op = sid & 0x07;
+    if (!(sid & 0x4000) && (t2Op === 7 || t2Op === 3)) {
+      slot = 1;
+      premultiplyAlpha = t2Op === 3;
+    } else {
+      return null;
+    }
+  }
+
+  if (slot < 0) return null;
+  // Never treat environment-mapped UV slots (-1) as emissive maps
+  if (
+    m2?.textureCoordCombos?.length > 0 &&
+    batch.textureCoordComboIndex + slot < m2.textureCoordCombos.length &&
+    m2.textureCoordCombos[batch.textureCoordComboIndex + slot] < 0
+  ) {
+    return null;
+  }
+  return { slot, premultiplyAlpha };
 }
 
 // ---------------------------------------------------------------------------
@@ -538,22 +614,54 @@ export function parseM2(buf) {
         return out;
       };
 
+      const readFBlockU16 = (emOff, relOff) => {
+        if (emOff + relOff + 16 > md20End) return [];
+        const nVal = buf.readUInt32LE(emOff + relOff + 8);
+        const oVal = buf.readUInt32LE(emOff + relOff + 12);
+        if (nVal === 0 || nVal > 32 || md20Base + oVal + nVal * 2 > md20End) return [];
+        const out = [];
+        for (let k = 0; k < nVal; k++) {
+          out.push(buf.readUInt16LE(md20Base + oVal + k * 2) / 32767);
+        }
+        return out;
+      };
+
       for (let i = 0; i < prtArr.count; i++) {
         const o = md20Base + prtArr.offset + i * stride;
         if (o + Math.min(stride, 320) > md20End) break;
+        const pFlags = buf.readUInt32LE(o + 4);
         const px = buf.readFloatLE(o + 8);
         const py = buf.readFloatLE(o + 12);
         const pz = buf.readFloatLE(o + 16);
         const bone = buf.readUInt16LE(o + 20);
+        const rawTexIndex = buf.readUInt16LE(o + 22);
+        // Modern M2 multi-texture particles (flags & 0x10000000) pack 3 x 5-bit texture indices in uint16
+        const textureIndex = ((pFlags & 0x10000000) || rawTexIndex >= textures.length)
+          ? (rawTexIndex & 0x1f)
+          : rawTexIndex;
         const blendType = buf.readUInt8(o + 40);
+        const emitterType = buf.readUInt8(o + 41);
+        const tileRows = Math.max(1, Math.min(16, buf.readUInt16LE(o + 48) || 1));
+        const tileCols = Math.max(1, Math.min(16, buf.readUInt16LE(o + 50) || 1));
         if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz)) continue;
         if (Math.abs(px) > 500 || Math.abs(py) > 500 || Math.abs(pz) > 500) continue;
 
-        const speed = readTrackFirstFloat(o + 0, 0x034, 0.6);
+        const speed = readTrackFirstFloat(o + 0, 0x034, 0.0);
+        const speedVary = readTrackFirstFloat(o + 0, 0x048, 0.0);
+        const verticalRange = readTrackFirstFloat(o + 0, 0x05c, 0.0);
+        const horizontalRange = readTrackFirstFloat(o + 0, 0x070, 0.0);
+        const gravity = readTrackFirstFloat(o + 0, 0x084, 0.0);
         const lifespan = readTrackFirstFloat(o + 0, 0x098, 1.0);
         const rate = readTrackFirstFloat(o + 0, 0x0b0, 6.0);
+        const areaLength = readTrackFirstFloat(o + 0, 0x0c8, 0.0);
+        const areaWidth = readTrackFirstFloat(o + 0, 0x0dc, 0.0);
         const colorsRaw = readFBlockVec3(o, 0x104);
+        const alphasRaw = readFBlockU16(o, 0x114);
         const scalesRaw = readFBlockVec2(o, 0x124);
+        const drag = o + 0x178 <= md20End ? buf.readFloatLE(o + 0x174) : 0;
+        const baseSpin = o + 0x17c <= md20End ? buf.readFloatLE(o + 0x178) : 0;
+        const spin = o + 0x184 <= md20End ? buf.readFloatLE(o + 0x180) : 0;
+        const enabledIn = o + 0x1dc <= md20End ? readTrackHeaderAt(o + 0x1c8) : null;
 
         const normColor = (c) => {
           const maxC = Math.max(c[0], c[1], c[2]);
@@ -567,30 +675,74 @@ export function parseM2(buf) {
 
         const color = colorsRaw.length > 0 ? normColor(colorsRaw[0]) : [1, 0.85, 0.55];
         const midColor = colorsRaw.length > 1 ? normColor(colorsRaw[1]) : color;
-        let rawScale = 0.15;
-        if (scalesRaw.length > 0) {
-          const s0 = scalesRaw[Math.min(1, scalesRaw.length - 1)];
-          rawScale = (Math.abs(s0[0]) + Math.abs(s0[1])) * 0.5;
-          if (!Number.isFinite(rawScale) || rawScale <= 0) rawScale = 0.15;
-        }
+        const endColor = colorsRaw.length > 2 ? normColor(colorsRaw[2]) : midColor;
+
+        const normScalePair = (s) => {
+          const v = (Math.abs(s[0]) + Math.abs(s[1])) * 0.5;
+          return Number.isFinite(v) && v > 0 ? Number(Math.max(0.01, Math.min(6.0, v)).toFixed(4)) : 0.15;
+        };
+        const scaleStart = scalesRaw.length > 0 ? normScalePair(scalesRaw[0]) : 0.15;
+        const scaleMid = scalesRaw.length > 1 ? normScalePair(scalesRaw[1]) : scaleStart;
+        const scaleEnd = scalesRaw.length > 2 ? normScalePair(scalesRaw[2]) : scaleMid;
+        const rawScale = scaleMid;
+
+        // WoW BlendAdd (blendType=4) uses alpha=0 for pure additive glow and alpha=1 for luminous smoke
+        const maxAlpha = alphasRaw.length > 0 ? Math.max(...alphasRaw) : 0;
+        const pureAdditiveAlpha = maxAlpha <= 0.01 && blendType >= 3;
+        const alphaCurve = pureAdditiveAlpha
+          ? [0.0, 0.92, 0.0]
+          : alphasRaw.length >= 3
+            ? [
+                Number(Math.max(0, Math.min(1, alphasRaw[0])).toFixed(3)),
+                Number(Math.max(0, Math.min(1, alphasRaw[1])).toFixed(3)),
+                Number(Math.max(0, Math.min(1, alphasRaw[2])).toFixed(3)),
+              ]
+            : alphasRaw.length === 2
+              ? [
+                  Number(Math.max(0, Math.min(1, alphasRaw[0])).toFixed(3)),
+                  Number(Math.max(0, Math.min(1, (alphasRaw[0] + alphasRaw[1]) * 0.5)).toFixed(3)),
+                  Number(Math.max(0, Math.min(1, alphasRaw[1])).toFixed(3)),
+                ]
+              : [0.0, 0.85, 0.0];
 
         particleEmitters.push({
+          flags: pFlags,
           boneIndex: bone,
+          textureIndex,
           posWow: [px, py, pz],
           pos: wowVecToGltf(px, py, pz),
           color,
           midColor,
+          endColor,
+          alphas: alphaCurve,
+          pureAdditive: pureAdditiveAlpha,
           lifespan: Number(Math.max(0.15, Math.min(8.0, Math.abs(lifespan))).toFixed(3)),
           rate: Number(Math.max(0.5, Math.min(60.0, Math.abs(rate))).toFixed(2)),
           speed: Number(Math.max(-25.0, Math.min(25.0, speed)).toFixed(3)),
-          scale: Number(Math.max(0.01, Math.min(4.0, rawScale)).toFixed(4)),
+          speedVary: Number(Math.max(0, Math.min(20.0, Math.abs(speedVary))).toFixed(3)),
+          verticalRange: Number(Math.max(0, Math.min(Math.PI * 2, Math.abs(verticalRange))).toFixed(3)),
+          horizontalRange: Number(Math.max(0, Math.min(Math.PI * 2, Math.abs(horizontalRange))).toFixed(3)),
+          gravity: Number(Math.max(-40.0, Math.min(40.0, gravity)).toFixed(3)),
+          area: [
+            Number(Math.max(0, Math.min(12.0, Math.abs(areaLength))).toFixed(3)),
+            Number(Math.max(0, Math.min(12.0, Math.abs(areaWidth))).toFixed(3)),
+          ],
+          scale: rawScale,
+          scales: [scaleStart, scaleMid, scaleEnd],
+          drag: Number.isFinite(drag) ? Number(Math.max(0, Math.min(20, Math.abs(drag))).toFixed(3)) : 0,
+          baseSpin: Number.isFinite(baseSpin) ? Number(Math.max(-20, Math.min(20, baseSpin)).toFixed(3)) : 0,
+          spin: Number.isFinite(spin) ? Number(Math.max(-20, Math.min(20, spin)).toFixed(3)) : 0,
           blendType,
+          emitterType,
+          rows: tileRows,
+          cols: tileCols,
+          enabledIn,
         });
       }
     }
   }
 
-  // Chunks: SFID, TXID, AFID, SKID
+  // Chunks: SFID, TXID, AFID, SKID, PFID, PFDC
   const sfid = [];
   if (chunks.SFID) {
     for (let i = 0; i + 4 <= chunks.SFID.size; i += 4) {
@@ -613,6 +765,10 @@ export function parseM2(buf) {
     }
   }
   const skid = chunks.SKID && chunks.SKID.size >= 4 ? buf.readUInt32LE(chunks.SKID.start) : 0;
+  const pfid = chunks.PFID && chunks.PFID.size >= 4 ? buf.readUInt32LE(chunks.PFID.start) : 0;
+  const pfdcBuf = chunks.PFDC && chunks.PFDC.size >= 16
+    ? buf.subarray(chunks.PFDC.start, chunks.PFDC.start + chunks.PFDC.size)
+    : null;
 
   return {
     buf,
@@ -642,6 +798,8 @@ export function parseM2(buf) {
     txid,
     afid,
     skid,
+    pfid,
+    pfdcBuf,
   };
 }
 
@@ -769,6 +927,345 @@ export function parseSkel(buf) {
   }
 
   return { buf, globalLoops, sequences, bones, attachments, afid, boneSrcBase, boneSrcEnd, parentSkelFid };
+}
+
+/**
+ * Parse WoW M2 physics data (embedded `PFDC` chunk or external `PFID` `.phys` file)
+ * into glTF-space dynamic gravity/spring bone chains + kinematic capsule/sphere colliders.
+ * Drives realistic in-game gravity, inertia, and body collision for hair, cloaks, tabards, and chains.
+ */
+export function parsePhys(physBuf, m2) {
+  if (!physBuf || physBuf.length < 16 || !m2?.bones?.length) return null;
+
+  const chunks = {};
+  let off = 0;
+  while (off + 8 <= physBuf.length) {
+    const rawId = physBuf.toString('ascii', off, off + 4);
+    const sz = physBuf.readUInt32LE(off + 4);
+    const start = off + 8;
+    const end = Math.min(physBuf.length, start + sz);
+    if (rawId !== '\0\0\0\0') {
+      // PHYS files store reversed FourCC tags (e.g. "4YDB" -> "BDY4", "NIOJ" -> "JOIN", "SPAC" -> "CAPS")
+      const id = rawId.split('').reverse().join('');
+      chunks[id] = { start, size: end - start, end };
+    }
+    if (sz === 0 && rawId === '\0\0\0\0') break;
+    off = start + sz;
+  }
+
+  // 1. Parse rigid bodies (BDY4=48B, BDY3=44B, BDY2=40B, BODY=36B)
+  const bdySpec = chunks.BDY4
+    ? { chunk: chunks.BDY4, stride: 48 }
+    : chunks.BDY3
+      ? { chunk: chunks.BDY3, stride: 44 }
+      : chunks.BDY2
+        ? { chunk: chunks.BDY2, stride: 40 }
+        : chunks.BODY
+          ? { chunk: chunks.BODY, stride: 36 }
+          : null;
+  if (!bdySpec || bdySpec.chunk.size < bdySpec.stride) return null;
+
+  const bodies = [];
+  const bdyCount = Math.floor(bdySpec.chunk.size / bdySpec.stride);
+  for (let i = 0; i < bdyCount; i++) {
+    const o = bdySpec.chunk.start + i * bdySpec.stride;
+    const type = physBuf.readUInt16LE(o); // 0 = kinematic collider/anchor, 1 = dynamic physics bone
+    const boneIndex = physBuf.readUInt16LE(o + 2);
+    const px = physBuf.readFloatLE(o + 4);
+    const py = physBuf.readFloatLE(o + 8);
+    const pz = physBuf.readFloatLE(o + 12);
+    const shapeIndex = physBuf.readUInt16LE(o + 16);
+    const shapeCount = physBuf.readUInt16LE(o + 18);
+    const drag = bdySpec.stride >= 28 ? physBuf.readFloatLE(o + 24) : 0.6;
+    const gravityScale = bdySpec.stride >= 32 ? physBuf.readFloatLE(o + 28) : 1.0;
+    const linearDamping = bdySpec.stride >= 36 ? physBuf.readFloatLE(o + 32) : 6.0;
+    const angularDamping = bdySpec.stride >= 40 ? physBuf.readFloatLE(o + 36) : linearDamping;
+    const windScale = bdySpec.stride >= 44 ? physBuf.readFloatLE(o + 40) : 0.05;
+    bodies.push({
+      index: i,
+      type,
+      boneIndex,
+      posWow: [px, py, pz],
+      shapeIndex,
+      shapeCount,
+      drag: Number.isFinite(drag) ? Math.max(0.05, Math.min(5, drag)) : 0.6,
+      gravityScale: Number.isFinite(gravityScale) ? Math.max(-2, Math.min(4, gravityScale)) : 1.0,
+      damping: Number.isFinite(angularDamping) ? Math.max(0.5, Math.min(25, angularDamping)) : 6.0,
+      windScale: Number.isFinite(windScale) ? Math.max(0, Math.min(2, windScale)) : 0.05,
+    });
+  }
+
+  // 2. Parse shapes (SHP2=32B, SHAP=28B), capsules (CAPS=28B), spheres (SPHS=16B)
+  const shpSpec = chunks.SHP2
+    ? { chunk: chunks.SHP2, stride: 32 }
+    : chunks.SHAP
+      ? { chunk: chunks.SHAP, stride: 28 }
+      : null;
+  const shapes = [];
+  if (shpSpec) {
+    const cnt = Math.floor(shpSpec.chunk.size / shpSpec.stride);
+    for (let i = 0; i < cnt; i++) {
+      const o = shpSpec.chunk.start + i * shpSpec.stride;
+      shapes.push({
+        shapeType: physBuf.readInt16LE(o), // 0=box, 1=capsule, 2=sphere, 3=polytope
+        shapeIndex: physBuf.readInt16LE(o + 2),
+      });
+    }
+  }
+
+  const capsules = [];
+  if (chunks.CAPS && chunks.CAPS.size >= 28) {
+    const cnt = Math.floor(chunks.CAPS.size / 28);
+    for (let i = 0; i < cnt; i++) {
+      const o = chunks.CAPS.start + i * 28;
+      const p1Wow = [physBuf.readFloatLE(o), physBuf.readFloatLE(o + 4), physBuf.readFloatLE(o + 8)];
+      const p2Wow = [physBuf.readFloatLE(o + 12), physBuf.readFloatLE(o + 16), physBuf.readFloatLE(o + 20)];
+      const r = physBuf.readFloatLE(o + 24);
+      if (p1Wow.every(Number.isFinite) && p2Wow.every(Number.isFinite) && Number.isFinite(r) && r > 0.002 && r < 5) {
+        capsules.push({ p1: wowVecToGltf(...p1Wow), p2: wowVecToGltf(...p2Wow), radius: r });
+      } else {
+        capsules.push(null);
+      }
+    }
+  }
+
+  const spheres = [];
+  if (chunks.SPHS && chunks.SPHS.size >= 16) {
+    const cnt = Math.floor(chunks.SPHS.size / 16);
+    for (let i = 0; i < cnt; i++) {
+      const o = chunks.SPHS.start + i * 16;
+      const cWow = [physBuf.readFloatLE(o), physBuf.readFloatLE(o + 4), physBuf.readFloatLE(o + 8)];
+      const r = physBuf.readFloatLE(o + 12);
+      if (cWow.every(Number.isFinite) && Number.isFinite(r) && r > 0.002 && r < 5) {
+        spheres.push({ center: wowVecToGltf(...cWow), radius: r });
+      } else {
+        spheres.push(null);
+      }
+    }
+  }
+
+  // Extract kinematic capsule & sphere colliders (up to 24 per model)
+  const colliders = [];
+  const seenColliderKeys = new Set();
+  for (const body of bodies) {
+    if (body.type !== 0 || body.boneIndex >= m2.bones.length) continue;
+    const count = Math.max(1, body.shapeCount || 1);
+    for (let s = 0; s < count; s++) {
+      const sh = shapes[body.shapeIndex + s];
+      if (!sh) continue;
+      if (sh.shapeType === 1 && capsules[sh.shapeIndex]) {
+        const cap = capsules[sh.shapeIndex];
+        const key = `c:${body.boneIndex}:${sh.shapeIndex}`;
+        if (seenColliderKeys.has(key)) continue;
+        seenColliderKeys.add(key);
+        colliders.push({
+          boneIndex: body.boneIndex,
+          boneName: `bone_${body.boneIndex}`,
+          kind: 'capsule',
+          p1: cap.p1.map((n) => Number(n.toFixed(4))),
+          p2: cap.p2.map((n) => Number(n.toFixed(4))),
+          radius: Number(cap.radius.toFixed(4)),
+        });
+      } else if (sh.shapeType === 2 && spheres[sh.shapeIndex]) {
+        const sph = spheres[sh.shapeIndex];
+        const key = `s:${body.boneIndex}:${sh.shapeIndex}`;
+        if (seenColliderKeys.has(key)) continue;
+        seenColliderKeys.add(key);
+        colliders.push({
+          boneIndex: body.boneIndex,
+          boneName: `bone_${body.boneIndex}`,
+          kind: 'sphere',
+          p1: sph.center.map((n) => Number(n.toFixed(4))),
+          radius: Number(sph.radius.toFixed(4)),
+        });
+      }
+      if (colliders.length >= 24) break;
+    }
+    if (colliders.length >= 24) break;
+  }
+
+  // 3. Parse joints (JOIN=16B, SHJ2=124B / SHOJ=120B, WLJ3=116B / WLJ2=112B / WELJ=108B)
+  const shjSpec = chunks.SHJ2
+    ? { chunk: chunks.SHJ2, stride: 124, coneOff: 104 }
+    : chunks.SHOJ
+      ? { chunk: chunks.SHOJ, stride: 120, coneOff: 104 }
+      : null;
+  const wljSpec = chunks.WLJ3
+    ? { chunk: chunks.WLJ3, stride: 116, freqOff: 96 }
+    : chunks.WLJ2
+      ? { chunk: chunks.WLJ2, stride: 112, freqOff: 96 }
+      : chunks.WELJ
+        ? { chunk: chunks.WELJ, stride: 108, freqOff: 96 }
+        : null;
+
+  const jointByChildBody = new Map();
+  if (chunks.JOIN && chunks.JOIN.size >= 16) {
+    const jCnt = Math.floor(chunks.JOIN.size / 16);
+    for (let i = 0; i < jCnt; i++) {
+      const o = chunks.JOIN.start + i * 16;
+      const b1 = physBuf.readUInt32LE(o);
+      const b2 = physBuf.readUInt32LE(o + 4);
+      const jType = physBuf.readUInt16LE(o + 12);
+      const jIdx = physBuf.readUInt16LE(o + 14);
+      if (b1 >= bodies.length || b2 >= bodies.length) continue;
+
+      let maxAngleDeg = 48;
+      let stiffness = 0.14;
+      if (jType === 1 && shjSpec && (jIdx + 1) * shjSpec.stride <= shjSpec.chunk.size) {
+        const cone = physBuf.readFloatLE(shjSpec.chunk.start + jIdx * shjSpec.stride + shjSpec.coneOff);
+        if (Number.isFinite(cone) && cone > 1 && cone <= 175) {
+          maxAngleDeg = Math.max(12, Math.min(85, cone));
+        }
+      } else if (jType === 2 && wljSpec && (jIdx + 1) * wljSpec.stride <= wljSpec.chunk.size) {
+        const freq = physBuf.readFloatLE(wljSpec.chunk.start + jIdx * wljSpec.stride + wljSpec.freqOff);
+        if (Number.isFinite(freq) && freq > 0 && freq < 100) {
+          // Soft weld spring: higher frequency -> tighter return-to-rest stiffness
+          stiffness = Math.max(0.08, Math.min(0.65, freq * 0.18));
+          maxAngleDeg = Math.max(22, Math.min(65, 58 - freq * 3.5));
+        }
+      }
+      jointByChildBody.set(b2, { parentBody: b1, jType, maxAngleDeg, stiffness });
+    }
+  }
+
+  // Build weighted vertex centroids for dynamic leaf bones so tip segments know their exact drape length/direction
+  const dynamicBodyByBone = new Map();
+  for (const body of bodies) {
+    if (body.type === 1 && body.boneIndex < m2.bones.length) {
+      dynamicBodyByBone.set(body.boneIndex, body);
+    }
+  }
+  if (dynamicBodyByBone.size === 0) return null;
+
+  const boneVertSum = new Map();
+  if (m2.vertCount > 0 && m2.buf) {
+    const maxBoneIdx = m2.bones.length - 1;
+    for (let vi = 0; vi < m2.vertCount; vi++) {
+      const vo = m2.vertBase + vi * 48;
+      for (let k = 0; k < 4; k++) {
+        const w = m2.buf.readUInt8(vo + 12 + k);
+        if (w < 64) continue;
+        const bi = Math.min(maxBoneIdx, m2.buf.readUInt8(vo + 16 + k));
+        if (!dynamicBodyByBone.has(bi)) continue;
+        const px = m2.buf.readFloatLE(vo);
+        const py = m2.buf.readFloatLE(vo + 4);
+        const pz = m2.buf.readFloatLE(vo + 8);
+        const [gx, gy, gz] = wowVecToGltf(px, py, pz);
+        let acc = boneVertSum.get(bi);
+        if (!acc) {
+          acc = { x: 0, y: 0, z: 0, w: 0 };
+          boneVertSum.set(bi, acc);
+        }
+        const wf = w / 255;
+        acc.x += gx * wf;
+        acc.y += gy * wf;
+        acc.z += gz * wf;
+        acc.w += wf;
+      }
+    }
+  }
+
+  // Group dynamic bones into parent -> child chains ordered top-down
+  const childDynByParentBone = new Map();
+  const dynNodes = [];
+  for (const body of bodies) {
+    if (body.type !== 1 || body.boneIndex >= m2.bones.length) continue;
+    const bone = m2.bones[body.boneIndex];
+    const joint = jointByChildBody.get(body.index);
+    const parentBody = joint ? bodies[joint.parentBody] : null;
+    const parentBoneIndex = parentBody && parentBody.boneIndex < m2.bones.length
+      ? parentBody.boneIndex
+      : bone.parentBone;
+    if (parentBoneIndex < 0 || parentBoneIndex >= m2.bones.length || parentBoneIndex === body.boneIndex) continue;
+
+    if (!childDynByParentBone.has(parentBoneIndex)) childDynByParentBone.set(parentBoneIndex, []);
+    childDynByParentBone.get(parentBoneIndex).push(body.boneIndex);
+
+    dynNodes.push({
+      body,
+      boneIndex: body.boneIndex,
+      parentBoneIndex,
+      maxAngleDeg: joint?.maxAngleDeg ?? 48,
+      stiffness: joint?.stiffness ?? 0.14,
+    });
+  }
+
+  const dynNodeByBone = new Map(dynNodes.map((n) => [n.boneIndex, n]));
+  const roots = dynNodes.filter((n) => !dynNodeByBone.has(n.parentBoneIndex));
+  const visited = new Set();
+  const orderedNodes = [];
+
+  function walkChain(node) {
+    if (!node || visited.has(node.boneIndex)) return;
+    visited.add(node.boneIndex);
+    const bone = m2.bones[node.boneIndex];
+    const kids = childDynByParentBone.get(node.boneIndex) || [];
+
+    // Compute segment vector (bone pivot -> child bone pivot, or weighted vertex centroid for leaf tips)
+    let dx = 0;
+    let dy = -0.18;
+    let dz = 0;
+    if (kids.length > 0) {
+      let sx = 0;
+      let sy = 0;
+      let sz = 0;
+      for (const kIdx of kids) {
+        const kp = m2.bones[kIdx].pivot;
+        sx += kp[0] - bone.pivot[0];
+        sy += kp[1] - bone.pivot[1];
+        sz += kp[2] - bone.pivot[2];
+      }
+      dx = sx / kids.length;
+      dy = sy / kids.length;
+      dz = sz / kids.length;
+    } else {
+      const cent = boneVertSum.get(node.boneIndex);
+      if (cent && cent.w > 0.5) {
+        dx = cent.x / cent.w - bone.pivot[0];
+        dy = cent.y / cent.w - bone.pivot[1];
+        dz = cent.z / cent.w - bone.pivot[2];
+      } else {
+        const pp = m2.bones[node.parentBoneIndex].pivot;
+        dx = (bone.pivot[0] - pp[0]) * 0.75;
+        dy = (bone.pivot[1] - pp[1]) * 0.75;
+        dz = (bone.pivot[2] - pp[2]) * 0.75;
+      }
+    }
+    const len = Math.hypot(dx, dy, dz);
+    const boneLength = Number(Math.max(0.05, Math.min(2.5, len > 1e-4 ? len : 0.18)).toFixed(4));
+    const restDir = len > 1e-4
+      ? [Number((dx / len).toFixed(4)), Number((dy / len).toFixed(4)), Number((dz / len).toFixed(4))]
+      : [0, -1, 0];
+
+    orderedNodes.push({
+      boneIndex: node.boneIndex,
+      boneName: `bone_${node.boneIndex}`,
+      parentBoneIndex: node.parentBoneIndex,
+      parentBoneName: `bone_${node.parentBoneIndex}`,
+      gravityScale: Number(node.body.gravityScale.toFixed(3)),
+      damping: Number(node.body.damping.toFixed(2)),
+      drag: Number(node.body.drag.toFixed(3)),
+      windScale: Number(node.body.windScale.toFixed(3)),
+      maxAngleDeg: Number(node.maxAngleDeg.toFixed(1)),
+      stiffness: Number(node.stiffness.toFixed(3)),
+      boneLength,
+      restDir,
+      isRoot: !dynNodeByBone.has(node.parentBoneIndex),
+    });
+
+    for (const kIdx of kids) {
+      walkChain(dynNodeByBone.get(kIdx));
+    }
+  }
+
+  for (const r of roots) walkChain(r);
+  for (const n of dynNodes) walkChain(n);
+  if (orderedNodes.length === 0) return null;
+
+  return {
+    bones: orderedNodes,
+    colliders,
+  };
 }
 
 export function parseSkin(buf) {
@@ -1109,8 +1606,22 @@ export async function filterStandVisibleBatches(m2, skin, candidateBatches, fetc
   return { batches: kept, hiddenCount: candidateBatches.length - kept.length, reasons };
 }
 
-export function filterGeosetSubmeshes(submeshes, geosetOverrides) {
+// Optional character customization groups that default to OFF (0) on playable-race humanoids
+// unless explicitly selected via CreatureDisplayInfoOption or CreatureDisplayInfoGeosetData.
+const HUMANOID_OPT_IN_GROUPS = new Set([
+  1, 2, 3,    // Facial hair / beards / mustaches / tusks
+  16,         // Nose/ear accessories / tusks
+  17,         // Class/race eye glow (Death Knight cyan, Demon Hunter fel, etc.)
+  35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, // Shadowlands+ jewelry, piercings, vines, blindfolds, Allied details (46 = Dracthyr wings!)
+]);
+
+// Equipment & race-specific optional groups on playable-race humanoids whose "bare/none" state is v=1
+// (absent in HD M2s — must NOT fall back to minV like 802/902/1002/1102/1202/1502 or Night Elf 1902 DH blindfold).
+const HUMANOID_EQUIP_V1_ONLY_GROUPS = new Set([8, 9, 10, 11, 12, 15, 19]);
+
+export function filterGeosetSubmeshes(submeshes, geosetOverrides, opts = {}) {
   // geosetOverrides: Map<group (0 for hair, or GeosetIndex + 1), variation (GeosetValue)>
+  const { isHumanoid = false, hasEyeTexture = true } = opts;
   const groups = new Map();
   const g0Vars = new Set();
   for (const s of submeshes) {
@@ -1147,11 +1658,52 @@ export function filterGeosetSubmeshes(submeshes, geosetOverrides) {
       }
       continue;
     }
+    // Group 51 on HD character models is a zero-UV sphere-mapped eye reflection layer
+    if (isHumanoid && g === 51) {
+      continue;
+    }
     if (geosetOverrides && geosetOverrides.has(g)) {
       if (v === geosetOverrides.get(g)) allowed.add(s.index);
       continue;
     }
     const vars = groups.get(g);
+    if (isHumanoid) {
+      // Group 32 = Shadowlands+ HD Face: 3201 is the headless neck stump (~100 tris),
+      // while 3202 is the default full HD head/face (~1800 tris).
+      if (g === 32) {
+        if (vars && vars.has(2)) {
+          if (v === 2) allowed.add(s.index);
+        } else if (vars && vars.has(1)) {
+          if (v === 1) allowed.add(s.index);
+        } else if (vars) {
+          if (v === Math.min(...vars)) allowed.add(s.index);
+        }
+        continue;
+      }
+      // Group 7 = Ears: 702 is standard ears when present (701 is hidden/short)
+      if (g === 7) {
+        if (vars && vars.has(2)) {
+          if (v === 2) allowed.add(s.index);
+        } else if (vars && vars.has(1)) {
+          if (v === 1) allowed.add(s.index);
+        }
+        continue;
+      }
+      // Group 33 = HD Eyes: only render when an actual eye texture (texType=19) was resolved
+      if (g === 33) {
+        if (hasEyeTexture && v === 1) allowed.add(s.index);
+        continue;
+      }
+      // Optional customization groups (beards, jewelry, DK eye glow, etc.) stay OFF unless chosen
+      if (HUMANOID_OPT_IN_GROUPS.has(g)) {
+        continue;
+      }
+      // Optional armor groups (sleeves, kneepads, collar, pants, tabard, cape) default strictly to v=1
+      if (HUMANOID_EQUIP_V1_ONLY_GROUPS.has(g)) {
+        if (v === 1) allowed.add(s.index);
+        continue;
+      }
+    }
     if (!vars || vars.size <= 1) {
       allowed.add(s.index);
     } else if (vars.has(1)) {
@@ -1461,21 +2013,21 @@ async function buildAttachmentMesh(glb, {
   texCache,
   matCache,
 }) {
-  if (!modelFid || modelFid <= 0) return -1;
+  if (!modelFid || modelFid <= 0) return { meshIdx: -1, emitters: [] };
   try {
     const attM2Buf = await fetchCASC(modelFid);
-    if (!attM2Buf) return -1;
+    if (!attM2Buf) return { meshIdx: -1, emitters: [] };
     const attM2 = parseM2(attM2Buf);
-    if (!attM2.sfid.length) return -1;
+    if (!attM2.sfid.length) return { meshIdx: -1, emitters: [] };
     const attSkinBuf = await fetchCASC(attM2.sfid[0]);
-    if (!attSkinBuf) return -1;
+    if (!attSkinBuf) return { meshIdx: -1, emitters: [] };
     const attSkin = parseSkin(attSkinBuf);
-    if (!attSkin.batches.length) return -1;
+    if (!attSkin.batches.length) return { meshIdx: -1, emitters: [] };
 
     const resolveAttTexFid = (texIdx) => {
       const t = attM2.textures[texIdx];
       if (!t) return textureFid || 0;
-      if (t.type === 2) return textureFid || attM2.txid[texIdx] || 0;
+      if (t.type === 2 || t.type === 11 || t.type === 12) return textureFid || attM2.txid[texIdx] || 0;
       if (t.type === 0) return attM2.txid[texIdx] || textureFid || 0;
       return attM2.txid[texIdx] || textureFid || 0;
     };
@@ -1486,28 +2038,62 @@ async function buildAttachmentMesh(glb, {
     });
     const { batches: attVisibleBatches } = await filterStandVisibleBatches(attM2, attSkin, attCandidates, fetchCASC);
 
+    const attBaseSubmeshes = new Set();
+    for (const b of attVisibleBatches) {
+      if (b.materialLayer === 0) attBaseSubmeshes.add(b.skinSectionIndex);
+    }
+
     const usedFids = new Set();
+    const usedEmissiveFids = new Map();
     const attBatchInfo = [];
     for (const b of attVisibleBatches) {
       const sub = attSkin.submeshes[b.skinSectionIndex];
       if (!sub || sub.indexCount < 3) continue;
+      const matDef = attM2.materials[b.materialIndex] || { flags: 0, blendingMode: 0 };
+      if (b.materialLayer > 0 && attBaseSubmeshes.has(b.skinSectionIndex) && (matDef.blendingMode === 5 || matDef.blendingMode === 6)) {
+        continue;
+      }
       const texIdx = b.textureComboIndex < attM2.textureCombos.length ? attM2.textureCombos[b.textureComboIndex] : 0;
       const texDef = attM2.textures[texIdx] || { type: 0, flags: 3 };
       const fid = resolveAttTexFid(texIdx);
-      const matDef = attM2.materials[b.materialIndex] || { flags: 0, blendingMode: 0 };
-      attBatchInfo.push({ batch: b, sub, texDef, fid, matDef });
+      let emissiveFid = 0;
+      let emissivePremul = true;
+      const emInfo = getEmissiveTextureInfo(b, attM2);
+      if (emInfo && b.textureComboIndex + emInfo.slot < attM2.textureCombos.length) {
+        const emTexIdx = attM2.textureCombos[b.textureComboIndex + emInfo.slot];
+        const resolvedEm = resolveAttTexFid(emTexIdx);
+        if (resolvedEm > 0 && resolvedEm !== fid) {
+          emissiveFid = resolvedEm;
+          emissivePremul = emInfo.premultiplyAlpha;
+          usedEmissiveFids.set(`${emissiveFid}:${emissivePremul ? 1 : 0}`, { fid: emissiveFid, premul: emissivePremul });
+        }
+      }
+      attBatchInfo.push({ batch: b, sub, texDef, fid, emissiveFid, emissivePremul, matDef });
       if (fid > 0) usedFids.add(fid);
     }
-    if (!attBatchInfo.length) return -1;
+    if (!attBatchInfo.length) return { meshIdx: -1, emitters: [] };
 
     const fidToWebp = new Map();
-    await Promise.all([...usedFids].map(async (fid) => {
-      const blp = await fetchCASC(fid);
-      if (!blp) return;
-      try {
-        fidToWebp.set(fid, await encodeBlpToWebp(blp, Math.min(maxTextureSize, 512), webpQuality));
-      } catch { /* skip bad blp */ }
-    }));
+    const emKeyToWebp = new Map();
+    await Promise.all([
+      ...[...usedFids].map(async (fid) => {
+        const blp = await fetchCASC(fid);
+        if (!blp) return;
+        try {
+          fidToWebp.set(fid, await encodeBlpToWebp(blp, Math.min(maxTextureSize, 512), webpQuality));
+        } catch { /* skip bad blp */ }
+      }),
+      ...[...usedEmissiveFids.entries()].map(async ([key, { fid, premul }]) => {
+        const blp = await fetchCASC(fid);
+        if (!blp) return;
+        try {
+          const enc = await encodeBlpToWebp(blp, Math.min(maxTextureSize, 512), webpQuality, {
+            premultiplyAlphaForEmissive: premul,
+          });
+          if (enc.buffer && enc.hasGlowPixels) emKeyToWebp.set(key, enc);
+        } catch { /* skip bad blp */ }
+      }),
+    ]);
 
     const vMap = new Map();
     const pos = [];
@@ -1534,7 +2120,8 @@ async function buildAttachmentMesh(glb, {
       const matFlags = info.matDef.flags;
       const wrapS = (info.texDef.flags & 0x01) ? 10497 : 33071;
       const wrapT = (info.texDef.flags & 0x02) ? 10497 : 33071;
-      const matKey = `att:${info.fid}:${blend}:${matFlags}:${wrapS}:${wrapT}`;
+      const emKey = info.emissiveFid > 0 ? `${info.emissiveFid}:${info.emissivePremul ? 1 : 0}` : '';
+      const matKey = `att:${info.fid}:${emKey}:${blend}:${matFlags}:${wrapS}:${wrapT}`;
       let matIdx = matCache.get(matKey);
       if (matIdx === undefined) {
         let gltfTexIdx = -1;
@@ -1546,7 +2133,16 @@ async function buildAttachmentMesh(glb, {
             texCache.set(tKey, gltfTexIdx);
           }
         }
-        const isAdd = blend >= 3;
+        let emGltfTexIdx = -1;
+        if (emKey && emKeyToWebp.has(emKey)) {
+          const tKey = `em:${emKey}:${wrapS}:${wrapT}`;
+          emGltfTexIdx = texCache.get(tKey);
+          if (emGltfTexIdx === undefined) {
+            emGltfTexIdx = glb.addWebpTexture(emKeyToWebp.get(emKey).buffer, wrapS, wrapT);
+            texCache.set(tKey, emGltfTexIdx);
+          }
+        }
+        const isAdd = blend === 3 || blend === 4 || blend === 7;
         const texInfo = fidToWebp.get(info.fid);
         const alphaMode = isAdd ? 'BLEND' : blend === 0 ? 'OPAQUE' : blend === 1 ? 'MASK' : (texInfo && !texInfo.hasTransparency ? 'OPAQUE' : 'BLEND');
         const pbr = {
@@ -1565,6 +2161,14 @@ async function buildAttachmentMesh(glb, {
         if (isAdd) {
           matObj.extras = { m2Blend: 'add' };
           matObj.emissiveFactor = [1, 1, 1];
+          if (gltfTexIdx >= 0) matObj.emissiveTexture = { index: gltfTexIdx, texCoord: 0 };
+        } else if (emGltfTexIdx >= 0) {
+          matObj.extras = { m2Emissive: 'glowMap' };
+          matObj.emissiveFactor = [1, 1, 1];
+          matObj.emissiveTexture = { index: emGltfTexIdx, texCoord: 0 };
+        } else if (matFlags & 0x01) {
+          matObj.extras = { m2Emissive: 'unlit' };
+          matObj.emissiveFactor = [0.65, 0.65, 0.65];
           if (gltfTexIdx >= 0) matObj.emissiveTexture = { index: gltfTexIdx, texCoord: 0 };
         }
         matIdx = glb.materials.length;
@@ -1586,7 +2190,7 @@ async function buildAttachmentMesh(glb, {
       }
     }
 
-    if (vMap.size === 0) return -1;
+    if (vMap.size === 0) return { meshIdx: -1, emitters: [] };
     const posAcc = glb.addAccessor(new Float32Array(pos), 5126, 'VEC3', { target: 34962, computeMinMax: true });
     const normAcc = glb.addAccessor(new Float32Array(norm), 5126, 'VEC3', { target: 34962 });
     const uv0Acc = glb.addAccessor(new Float32Array(uv0), 5126, 'VEC2', { target: 34962 });
@@ -1607,12 +2211,26 @@ async function buildAttachmentMesh(glb, {
         mode: 4,
       });
     }
-    if (!prims.length) return -1;
+    if (!prims.length) return { meshIdx: -1, emitters: [] };
     const meshIdx = glb.meshes.length;
     glb.meshes.push({ name: label, primitives: prims });
-    return meshIdx;
+
+    // Extract weapon/shoulder particle emitters (e.g. Bryntroll, Frostmourne, Sulfuras, Warglaives)
+    const emitters = [];
+    if (attM2.particleEmitters?.length) {
+      for (const em of attM2.particleEmitters.slice(0, 6)) {
+        const texFid = attM2.txid[em.textureIndex] || 0;
+        emitters.push({
+          ...em,
+          boneName: label,
+          texFid,
+          isAttachmentEmitter: true,
+        });
+      }
+    }
+    return { meshIdx, emitters };
   } catch {
-    return -1;
+    return { meshIdx: -1, emitters: [] };
   }
 }
 
@@ -1639,6 +2257,7 @@ export async function convertBossM2ToGlb(opts) {
     geosetOverrides = new Map(),
     humanoidInfo = null,
     skipSubmeshes = null,
+    uprightWeapon = false,
     fetchCASC,
     maxTextureSize = 1024,
     webpQuality = 85,
@@ -1704,7 +2323,11 @@ export async function convertBossM2ToGlb(opts) {
   if (!skinBuf) throw new Error(`Failed to fetch SKIN FileDataID ${m2.sfid[0]}`);
   const skin = parseSkin(skinBuf);
 
-  // Merge humanoid equipment geoset overrides with CreatureDisplayInfoGeosetData
+  const isHumanoid = Boolean(humanoidInfo && (humanoidInfo.extId > 0 || humanoidInfo.bakedSkinFid > 0));
+  const customTextures = humanoidInfo?.customTextures || null;
+  const hasEyeTexture = Boolean(customTextures && customTextures.get(19) > 0);
+
+  // Merge humanoid equipment & customization geoset overrides with CreatureDisplayInfoGeosetData
   const effectiveGeosets = new Map();
   if (humanoidInfo?.equipmentGeosets) {
     for (const [g, v] of humanoidInfo.equipmentGeosets) effectiveGeosets.set(g, v);
@@ -1720,8 +2343,11 @@ export async function convertBossM2ToGlb(opts) {
     effectiveGeosets.set(0, 0);
   }
 
-  // Filter submeshes by CreatureDisplayInfoGeosetData + humanoid equipment geosets (and deduplicated hair)
-  const allowedSubmeshes = filterGeosetSubmeshes(skin.submeshes, effectiveGeosets);
+  // Filter submeshes by CreatureDisplayInfoGeosetData + humanoid equipment/customization geosets
+  const allowedSubmeshes = filterGeosetSubmeshes(skin.submeshes, effectiveGeosets, {
+    isHumanoid,
+    hasEyeTexture,
+  });
   const skipSet = skipSubmeshes ? new Set(skipSubmeshes) : null;
 
   // Collect geoset-allowed batches
@@ -1741,57 +2367,145 @@ export async function convertBossM2ToGlb(opts) {
   const standVis = await filterStandVisibleBatches(m2, skin, geosetBatches, fetchCASC);
   const activeBatches = standVis.batches;
 
-  // Resolve required BLP texture FileDataIDs (with Phase 2 humanoid baked skin & cape support)
+  // Resolve required BLP texture FileDataIDs (with humanoid baked skin, customization textures & DF/TWW skin 4)
   const bakedSkinFid = humanoidInfo?.bakedSkinFid || 0;
   const capeTextureFid = humanoidInfo?.capeTextureFid || 0;
+  const hairTextureFid = humanoidInfo?.hairTextureFid || 0;
   function resolveTextureFid(texIdx) {
     const tex = m2.textures[texIdx];
     if (!tex) return bakedSkinFid || 0;
+    if (tex.type === 0) return m2.txid[texIdx] || textureVariations[texIdx] || 0;
     if (tex.type === 1) return bakedSkinFid || textureVariations[0] || m2.txid[texIdx] || 0;
-    if (tex.type === 2) return capeTextureFid || m2.txid[texIdx] || textureVariations[0] || bakedSkinFid || 0;
-    if (tex.type === 6) return m2.txid[texIdx] || bakedSkinFid || 0;
-    if (tex.type === 8) return bakedSkinFid || m2.txid[texIdx] || 0;
-    if (tex.type === 11) return textureVariations[0] || bakedSkinFid || m2.txid[texIdx] || 0;
-    if (tex.type === 12) return textureVariations[1] || textureVariations[0] || bakedSkinFid || m2.txid[texIdx] || 0;
-    if (tex.type === 13) return textureVariations[2] || textureVariations[0] || bakedSkinFid || m2.txid[texIdx] || 0;
-    if (tex.type === 14) return textureVariations[3] || m2.txid[texIdx] || 0;
-    if (tex.type === 0) return m2.txid[texIdx] || 0;
-    return m2.txid[texIdx] || bakedSkinFid || textureVariations[0] || 0;
+    if (tex.type === 2) return capeTextureFid || m2.txid[texIdx] || (!isHumanoid ? textureVariations[0] : 0) || 0;
+    // Type 5 = MonsterSkin4 (Dragonflight/TWW/Midnight 4th TextureVariationFileDataID_3)
+    if (tex.type === 5) return textureVariations[3] || m2.txid[texIdx] || 0;
+    // Character customization texture slots (Hair=6, Fur/Extra=8, Eyes=19, Jewelry=20, Tattoos/Dracthyr=7,9,10,25,26)
+    // NEVER fall back to bakedSkinFid (body/armor atlas), which would splatter armor onto hair/eyes/face!
+    if (tex.type === 6) return (customTextures?.get(6) || 0) || hairTextureFid || m2.txid[texIdx] || 0;
+    if (tex.type === 7 || tex.type === 8 || tex.type === 9 || tex.type === 10 || tex.type === 19 || tex.type === 20 || tex.type === 25 || tex.type === 26) {
+      return (customTextures?.get(tex.type) || 0) || m2.txid[texIdx] || 0;
+    }
+    if (tex.type === 11) return textureVariations[0] || m2.txid[texIdx] || 0;
+    if (tex.type === 12) return textureVariations[1] || m2.txid[texIdx] || textureVariations[0] || 0;
+    if (tex.type === 13) return textureVariations[2] || m2.txid[texIdx] || textureVariations[0] || 0;
+    if (tex.type === 14) return textureVariations[3] || m2.txid[texIdx] || textureVariations[0] || 0;
+    return (customTextures?.get(tex.type) || 0) || m2.txid[texIdx] || (!isHumanoid ? textureVariations[0] : 0) || 0;
   }
 
-  // Gather unique (fid, wrapS, wrapT) textures referenced by active batches
+  // Track base (materialLayer === 0) batches per submesh to prune non-emissive Mod/Mod2x reflection overlays
+  // and identical-texture duplicate layers that z-fight in glTF.
+  const baseLayerFidBySub = new Map();
+  for (const b of activeBatches) {
+    if (b.materialLayer === 0) {
+      const texIdx = b.textureComboIndex < m2.textureCombos.length ? m2.textureCombos[b.textureComboIndex] : 0;
+      const fid = resolveTextureFid(texIdx);
+      if (fid > 0 && !baseLayerFidBySub.has(b.skinSectionIndex)) {
+        baseLayerFidBySub.set(b.skinSectionIndex, fid);
+      }
+    }
+  }
+
+  // Gather unique (fid, wrapS, wrapT) textures & multi-texture glow maps referenced by active batches
   const usedTexKeys = new Map();
-  const batchInfo = [];
+  const usedEmissiveKeys = new Map();
+  const rawBatchInfo = [];
   for (const b of activeBatches) {
     const texIdx = b.textureComboIndex < m2.textureCombos.length ? m2.textureCombos[b.textureComboIndex] : 0;
     const texDef = m2.textures[texIdx] || { type: 0, flags: 3 };
     const fid = resolveTextureFid(texIdx);
     const matDef = m2.materials[b.materialIndex] || { flags: 0, blendingMode: 0 };
+    const blend = matDef.blendingMode;
+    // Skip materialLayer > 0 sphere-mapped Mod/Mod2x (5/6) overlays and exact-duplicate same-texture alpha passes
+    // on submeshes that already have a textured base layer.
+    if (b.materialLayer > 0 && baseLayerFidBySub.has(b.skinSectionIndex)) {
+      if (blend === 5 || blend === 6) continue;
+      if ((blend === 0 || blend === 2) && fid > 0 && fid === baseLayerFidBySub.get(b.skinSectionIndex)) continue;
+    }
     const uvSlot = b.textureCoordComboIndex < m2.textureCoordCombos.length
       ? m2.textureCoordCombos[b.textureCoordComboIndex]
       : 0;
-    batchInfo.push({ batch: b, texIdx, texDef, fid, matDef, uvSlot: uvSlot === 1 ? 1 : 0 });
-    if (fid > 0) {
-      usedTexKeys.set(fid, { fid, flags: texDef.flags });
+
+    // Detect dedicated 2nd/3rd-slot M2 emissive glow texture (e.g. shaderId=7 boneguardglow.blp)
+    let emissiveFid = 0;
+    let emissivePremul = true;
+    let emissiveUvSlot = uvSlot === 1 ? 1 : 0;
+    let emissiveTexDef = texDef;
+    const emInfo = getEmissiveTextureInfo(b, m2);
+    if (emInfo && b.textureComboIndex + emInfo.slot < m2.textureCombos.length) {
+      const emTexIdx = m2.textureCombos[b.textureComboIndex + emInfo.slot];
+      const resolvedEm = resolveTextureFid(emTexIdx);
+      if (resolvedEm > 0 && resolvedEm !== fid) {
+        emissiveFid = resolvedEm;
+        emissivePremul = emInfo.premultiplyAlpha;
+        emissiveTexDef = m2.textures[emTexIdx] || texDef;
+        if (b.textureCoordComboIndex + emInfo.slot < m2.textureCoordCombos.length) {
+          const rawEmUv = m2.textureCoordCombos[b.textureCoordComboIndex + emInfo.slot];
+          emissiveUvSlot = rawEmUv === 1 ? 1 : 0;
+        }
+      }
+    }
+
+    rawBatchInfo.push({
+      batch: b,
+      texIdx,
+      texDef,
+      fid,
+      emissiveFid,
+      emissivePremul,
+      emissiveUvSlot,
+      emissiveTexDef,
+      matDef,
+      uvSlot: uvSlot === 1 ? 1 : 0,
+    });
+  }
+
+  // Drop untextured dynamic-texture batches (fid === 0) whenever textured batches exist,
+  // preventing blank white plastic artifacts or unresolved optional customization layers.
+  const texturedBatches = rawBatchInfo.filter((info) => info.fid > 0);
+  const batchInfo = texturedBatches.length > 0 ? texturedBatches : rawBatchInfo;
+  for (const info of batchInfo) {
+    if (info.fid > 0) {
+      usedTexKeys.set(info.fid, { fid: info.fid, flags: info.texDef.flags });
+    }
+    if (info.emissiveFid > 0) {
+      const key = `${info.emissiveFid}:${info.emissivePremul ? 1 : 0}`;
+      usedEmissiveKeys.set(key, { fid: info.emissiveFid, premul: info.emissivePremul });
     }
   }
 
   // Choose texture cap based on unique texture count so GLBs stay lean (<1.5MB target)
   const effectiveMaxTex = usedTexKeys.size >= 4 ? Math.min(maxTextureSize, 512) : maxTextureSize;
 
-  // Fetch & decode BLPs -> WebP in parallel
+  // Fetch & decode BLPs -> WebP in parallel (base diffuse + dedicated emissive glow maps)
   const glb = new GlbBuilder();
   const fidToWebp = new Map();
-  await Promise.all([...usedTexKeys.keys()].map(async (fid) => {
-    const blpBuf = await fetchCASC(fid);
-    if (!blpBuf) return;
-    try {
-      const encoded = await encodeBlpToWebp(blpBuf, effectiveMaxTex, webpQuality);
-      fidToWebp.set(fid, encoded);
-    } catch {
-      // Skip malformed/unsupported BLP gracefully
-    }
-  }));
+  const emKeyToWebp = new Map();
+  await Promise.all([
+    ...[...usedTexKeys.keys()].map(async (fid) => {
+      const blpBuf = await fetchCASC(fid);
+      if (!blpBuf) return;
+      try {
+        const encoded = await encodeBlpToWebp(blpBuf, effectiveMaxTex, webpQuality);
+        fidToWebp.set(fid, encoded);
+      } catch {
+        // Skip malformed/unsupported BLP gracefully
+      }
+    }),
+    ...[...usedEmissiveKeys.entries()].map(async ([key, { fid, premul }]) => {
+      const blpBuf = await fetchCASC(fid);
+      if (!blpBuf) return;
+      try {
+        const encoded = await encodeBlpToWebp(blpBuf, Math.min(effectiveMaxTex, 512), webpQuality, {
+          premultiplyAlphaForEmissive: premul,
+        });
+        if (encoded.buffer && encoded.hasGlowPixels) {
+          emKeyToWebp.set(key, encoded);
+        }
+      } catch {
+        // Skip malformed/unsupported glow BLP gracefully
+      }
+    }),
+  ]);
 
   // Build compacted vertex list for only referenced vertices across kept batches
   const m2VertToNew = new Map();
@@ -1866,13 +2580,41 @@ export async function convertBossM2ToGlb(opts) {
   const texCache = new Map();
   const primitivesByMat = new Map();
 
+  // Sample static/Stand RGB pigment from M2Colors[colorIndex] for tinted alpha/additive FX meshes
+  // (e.g., grayscale void smoke tinted to black/purple/cyan via M2Colors).
+  const standSeqForColor = findStandSequence(m2);
+  const sampleBatchRgb = (colorIndex) => {
+    if (colorIndex < 0 || !m2.colors || colorIndex >= m2.colors.length) return null;
+    const tr = m2.colors[colorIndex].color;
+    if (!tr || tr.valuesCount === 0) return null;
+    const tIdx = tr.globalSequence >= 0 ? 0 : (standSeqForColor ? standSeqForColor.index : 0);
+    const useIdx = tIdx >= 0 && tIdx < tr.valuesCount ? tIdx : 0;
+    const arrOff = m2.md20Base + tr.valuesOffset + useIdx * 8;
+    if (arrOff + 8 > m2.md20End) return null;
+    const cnt = m2.buf.readUInt32LE(arrOff);
+    const off = m2.buf.readUInt32LE(arrOff + 4);
+    if (cnt === 0 || m2.md20Base + off + 12 > m2.md20End) return null;
+    const r = m2.buf.readFloatLE(m2.md20Base + off);
+    const g = m2.buf.readFloatLE(m2.md20Base + off + 4);
+    const b = m2.buf.readFloatLE(m2.md20Base + off + 8);
+    if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return null;
+    const cr = Math.max(0, Math.min(1, r));
+    const cg = Math.max(0, Math.min(1, g));
+    const cb = Math.max(0, Math.min(1, b));
+    if (cr > 0.99 && cg > 0.99 && cb > 0.99) return null;
+    return [Number(cr.toFixed(3)), Number(cg.toFixed(3)), Number(cb.toFixed(3))];
+  };
+
   for (const info of batchInfo) {
     const sub = skin.submeshes[info.batch.skinSectionIndex];
     const blend = info.matDef.blendingMode;
     const matFlags = info.matDef.flags;
     const wrapS = (info.texDef.flags & 0x01) ? 10497 : 33071;
     const wrapT = (info.texDef.flags & 0x02) ? 10497 : 33071;
-    const matKey = `${info.fid}:${blend}:${matFlags}:${wrapS}:${wrapT}:${info.uvSlot}`;
+    const fxRgb = blend >= 2 ? sampleBatchRgb(info.batch.colorIndex) : null;
+    const fxKey = fxRgb ? `${fxRgb[0]},${fxRgb[1]},${fxRgb[2]}` : '';
+    const emKey = info.emissiveFid > 0 ? `${info.emissiveFid}:${info.emissivePremul ? 1 : 0}` : '';
+    const matKey = `${info.fid}:${emKey}:${blend}:${matFlags}:${wrapS}:${wrapT}:${info.uvSlot}:${info.emissiveUvSlot}:${fxKey}`;
 
     let matIdx = matCache.get(matKey);
     if (matIdx === undefined) {
@@ -1885,8 +2627,19 @@ export async function convertBossM2ToGlb(opts) {
           texCache.set(texKey, gltfTexIdx);
         }
       }
+      let emGltfTexIdx = -1;
+      if (emKey && emKeyToWebp.has(emKey)) {
+        const emWrapS = (info.emissiveTexDef?.flags & 0x01) ? 10497 : wrapS;
+        const emWrapT = (info.emissiveTexDef?.flags & 0x02) ? 10497 : wrapT;
+        const emTexKey = `em:${emKey}:${emWrapS}:${emWrapT}`;
+        emGltfTexIdx = texCache.get(emTexKey);
+        if (emGltfTexIdx === undefined) {
+          emGltfTexIdx = glb.addWebpTexture(emKeyToWebp.get(emKey).buffer, emWrapS, emWrapT);
+          texCache.set(emTexKey, emGltfTexIdx);
+        }
+      }
 
-      const isAdditive = blend >= 3;
+      const isAdditive = blend === 3 || blend === 4 || blend === 7;
       const texInfo = fidToWebp.get(info.fid);
       const alphaMode = isAdditive
         ? 'BLEND'
@@ -1895,8 +2648,9 @@ export async function convertBossM2ToGlb(opts) {
           : blend === 1
             ? 'MASK'
             : (texInfo && !texInfo.hasTransparency ? 'OPAQUE' : 'BLEND');
+      const tintRgb = fxRgb || [1, 1, 1];
       const pbr = {
-        baseColorFactor: [1, 1, 1, 1],
+        baseColorFactor: [tintRgb[0], tintRgb[1], tintRgb[2], 1],
         metallicFactor: isAdditive ? 0.0 : 0.14,
         roughnessFactor: isAdditive ? 1.0 : 0.72,
       };
@@ -1915,13 +2669,23 @@ export async function convertBossM2ToGlb(opts) {
       }
       if (isAdditive) {
         matObj.extras = { m2Blend: 'add' };
-        matObj.emissiveFactor = [1, 1, 1];
+        matObj.emissiveFactor = [tintRgb[0], tintRgb[1], tintRgb[2]];
         if (gltfTexIdx >= 0) {
           matObj.emissiveTexture = { index: gltfTexIdx, texCoord: info.uvSlot };
         }
+      } else if (emGltfTexIdx >= 0) {
+        // Dedicated M2 multi-texture glow pass (e.g. boneguardglow.blp on shaderId=7)
+        matObj.extras = { m2Emissive: true };
+        matObj.emissiveFactor = [1, 1, 1];
+        matObj.emissiveTexture = { index: emGltfTexIdx, texCoord: info.emissiveUvSlot };
       } else if (matFlags & 0x01) {
         // Unlit non-additive glow (eyes, magical surfaces)
-        matObj.emissiveFactor = [0.65, 0.65, 0.65];
+        matObj.extras = { m2Emissive: true };
+        matObj.emissiveFactor = [
+          Number((tintRgb[0] * 0.72).toFixed(3)),
+          Number((tintRgb[1] * 0.72).toFixed(3)),
+          Number((tintRgb[2] * 0.72).toFixed(3)),
+        ];
         if (gltfTexIdx >= 0) {
           matObj.emissiveTexture = { index: gltfTexIdx, texCoord: info.uvSlot };
         }
@@ -1959,6 +2723,58 @@ export async function convertBossM2ToGlb(opts) {
     throw new Error(`No geometry vertices produced for ${bossName}`);
   }
 
+  // Optional upright orientation for standalone weapon M2s authored horizontally in grip space
+  let uprightRotVec = null;
+  let uprightQuat = null; // [qx, qy, qz, qw]
+  if (uprightWeapon) {
+    const rawW = maxX - minX;
+    const rawH = maxY - minY;
+    const rawD = maxZ - minZ;
+    const s = Math.SQRT1_2;
+    if (rawD > rawH * 1.15 && rawD >= rawW) {
+      if (Math.abs(minZ) > Math.abs(maxZ) * 1.2) {
+        // Long blade points along -Z: rotate +90deg around X so -Z -> +Y
+        uprightRotVec = (x, y, z) => [x, -z, y];
+        uprightQuat = [s, 0, 0, s];
+      } else {
+        // Long blade points along +Z: rotate -90deg around X so +Z -> +Y
+        uprightRotVec = (x, y, z) => [x, z, -y];
+        uprightQuat = [-s, 0, 0, s];
+      }
+    } else if (rawW > rawH * 1.15 && rawW > rawD) {
+      if (Math.abs(minX) > Math.abs(maxX) * 1.2) {
+        // Long blade points along -X: rotate -90deg around Z so -X -> +Y
+        uprightRotVec = (x, y, z) => [y, -x, z];
+        uprightQuat = [0, 0, -s, s];
+      } else {
+        // Long blade points along +X: rotate +90deg around Z so +X -> +Y
+        uprightRotVec = (x, y, z) => [-y, x, z];
+        uprightQuat = [0, 0, s, s];
+      }
+    }
+
+    if (uprightRotVec) {
+      minX = Infinity; minY = Infinity; minZ = Infinity;
+      maxX = -Infinity; maxY = -Infinity; maxZ = -Infinity;
+      for (let i = 0; i < posList.length; i += 3) {
+        const [rx, ry, rz] = uprightRotVec(posList[i], posList[i + 1], posList[i + 2]);
+        posList[i] = rx; posList[i + 1] = ry; posList[i + 2] = rz;
+        if (rx < minX) minX = rx; if (rx > maxX) maxX = rx;
+        if (ry < minY) minY = ry; if (ry > maxY) maxY = ry;
+        if (rz < minZ) minZ = rz; if (rz > maxZ) maxZ = rz;
+
+        const [nx, ny, nz] = uprightRotVec(normList[i], normList[i + 1], normList[i + 2]);
+        normList[i] = nx; normList[i + 1] = ny; normList[i + 2] = nz;
+      }
+      for (const bone of m2.bones) {
+        bone.pivot = uprightRotVec(bone.pivot[0], bone.pivot[1], bone.pivot[2]);
+      }
+      for (const em of m2.particleEmitters || []) {
+        em.pos = uprightRotVec(em.pos[0], em.pos[1], em.pos[2]);
+      }
+    }
+  }
+
   // Grounding & centering offset baked directly into vertices & bone pivots
   // so BossRoot and MeshNode stay at identity (zero SkinnedMesh double-transform!).
   const centerX = (minX + maxX) / 2;
@@ -1981,7 +2797,7 @@ export async function convertBossM2ToGlb(opts) {
   const posAcc = glb.addAccessor(new Float32Array(posList), 5126, 'VEC3', { target: 34962, computeMinMax: true });
   const normAcc = glb.addAccessor(new Float32Array(normList), 5126, 'VEC3', { target: 34962 });
   const uv0Acc = glb.addAccessor(new Float32Array(uv0List), 5126, 'VEC2', { target: 34962 });
-  const hasUv1 = batchInfo.some((b) => b.uvSlot === 1);
+  const hasUv1 = batchInfo.some((b) => b.uvSlot === 1 || b.emissiveUvSlot === 1);
   const uv1Acc = hasUv1 ? glb.addAccessor(new Float32Array(uv1List), 5126, 'VEC2', { target: 34962 }) : -1;
 
   let jointsAcc = -1;
@@ -2108,6 +2924,7 @@ export async function convertBossM2ToGlb(opts) {
 
   // Phase 2: Merge attached weapon / shoulder M2 meshes onto their attachment bones
   let attachedCount = 0;
+  const attachedEmitters = [];
   if (hasBones && humanoidInfo?.attachments?.length && m2.attachments?.length) {
     const attById = new Map();
     for (const a of m2.attachments) {
@@ -2116,17 +2933,18 @@ export async function convertBossM2ToGlb(opts) {
     for (const eq of humanoidInfo.attachments) {
       const m2Att = attById.get(eq.attachmentId);
       if (!m2Att || m2Att.bone >= m2.bones.length) continue;
-      const attMeshIdx = await buildAttachmentMesh(glb, {
+      const attLabel = eq.label || `attachment_${eq.attachmentId}`;
+      const attRes = await buildAttachmentMesh(glb, {
         modelFid: eq.modelFid,
         textureFid: eq.textureFid || 0,
-        label: eq.label || `Att_${eq.attachmentId}`,
+        label: attLabel,
         fetchCASC,
         maxTextureSize: Math.min(maxTextureSize, 512),
         webpQuality,
         texCache,
         matCache,
       });
-      if (attMeshIdx < 0) continue;
+      if (!attRes || attRes.meshIdx < 0) continue;
       const hostBone = m2.bones[m2Att.bone];
       const hostBoneNodeIdx = boneNodeIndices[m2Att.bone];
       // Local offset relative to host bone pivot in glTF space
@@ -2137,8 +2955,8 @@ export async function convertBossM2ToGlb(opts) {
       ];
       const attNodeIdx = glb.nodes.length;
       const attNode = {
-        name: eq.label || `attachment_${eq.attachmentId}`,
-        mesh: attMeshIdx,
+        name: attLabel,
+        mesh: attRes.meshIdx,
         translation: localTx,
       };
       if (typeof eq.scale === 'number' && Number.isFinite(eq.scale) && eq.scale > 0 && Math.abs(eq.scale - 1) > 1e-4) {
@@ -2149,12 +2967,19 @@ export async function convertBossM2ToGlb(opts) {
       if (!hostNode.children) hostNode.children = [];
       hostNode.children.push(attNodeIdx);
       attachedCount++;
+      if (attRes.emitters?.length) {
+        for (const aem of attRes.emitters) {
+          attachedEmitters.push({ ...aem, boneName: attLabel, attScale: eq.scale || 1 });
+        }
+      }
     }
   }
 
   // Curated Skeletal Animations (parallel external .anim pre-fetch)
+  // For upright-reoriented static weapons, skip skeletal tracks that would undo the axis rotation
   const animationMeta = [];
-  if (hasBones && m2.sequences.length > 0) {
+  const selectedSeqSlices = [];
+  if (hasBones && m2.sequences.length > 0 && !uprightQuat) {
     const selected = selectCuratedSequences(m2);
     const extAnimBufs = new Map();
     await Promise.all(
@@ -2168,11 +2993,16 @@ export async function convertBossM2ToGlb(opts) {
 
     for (const sel of selected) {
       let animSlice = null;
+      let m2AnimSlice = null;
       if (!sel.isInline && sel.afidFid > 0) {
         const extBuf = extAnimBufs.get(sel.afidFid);
-        if (extBuf) animSlice = getAnimPayloadSlice(extBuf, m2.usesExternalSkel);
+        if (extBuf) {
+          animSlice = getAnimPayloadSlice(extBuf, m2.usesExternalSkel);
+          m2AnimSlice = getAnimPayloadSlice(extBuf, false);
+        }
       }
       if (!sel.isInline && !animSlice) continue;
+      selectedSeqSlices.push({ clipName: sel.clipName, seq: sel.seq, isInline: sel.isInline, m2AnimSlice });
 
       const durationSec = Math.max(0.1, sel.seq.duration / 1000);
       const samplers = [];
@@ -2267,33 +3097,210 @@ export async function convertBossM2ToGlb(opts) {
     }
   }
 
-  // Phase 3: Extract lightweight M2 Particle Emitter descriptors (up to 16 per model, grounded & clamped)
-  const m2Emitters = [];
+  // Phase 3: Extract full-fidelity v2 M2 Particle Emitters (up to 48 per model, true bone-local coords,
+  // real M2 particle BLP sprite-sheet textures, flipbooks, XYQUAD flags, per-clip enabledIn, + weapon emitters).
+  const evalEnabledInForSeq = (track, seqIdx, isInline, m2AnimSlice, defaultOn) => {
+    if (!track || track.valuesCount === 0) return defaultOn;
+    const isGlobal = track.globalSequence >= 0;
+    const tIdx = isGlobal ? 0 : seqIdx;
+    if (tIdx < 0 || tIdx >= track.valuesCount) return defaultOn;
+    const valArrOff = m2.md20Base + track.valuesOffset + tIdx * 8;
+    if (valArrOff + 8 > m2.md20End) return defaultOn;
+    const valCount = m2.buf.readUInt32LE(valArrOff);
+    const valOff = m2.buf.readUInt32LE(valArrOff + 4);
+    if (valCount === 0 || valCount > 10000) return defaultOn;
+    const useExt = !isGlobal && !isInline && m2AnimSlice;
+    const srcBuf = useExt ? m2AnimSlice.buf : m2.buf;
+    const srcBase = useExt ? m2AnimSlice.base : m2.md20Base;
+    const srcEnd = useExt ? m2AnimSlice.end : m2.md20End;
+    if (srcBase + valOff + valCount > srcEnd) return defaultOn;
+    for (let k = 0; k < valCount; k++) {
+      if (srcBuf.readUInt8(srcBase + valOff + k) > 0) return true;
+    }
+    return false;
+  };
+
+  const inferEmitterDefaultOn = (track) => {
+    if (!track || track.valuesCount === 0 || track.globalSequence >= 0) return true;
+    let sawBurstFromZero = false;
+    let sawStartsOn = false;
+    for (let si = 0; si < Math.min(track.valuesCount, m2.sequences.length); si++) {
+      const seq = m2.sequences[si];
+      if (!seq || !(seq.flags & 0x20)) continue;
+      const valArrOff = m2.md20Base + track.valuesOffset + si * 8;
+      if (valArrOff + 8 > m2.md20End) continue;
+      const valCount = m2.buf.readUInt32LE(valArrOff);
+      const valOff = m2.buf.readUInt32LE(valArrOff + 4);
+      if (valCount === 0 || m2.md20Base + valOff + valCount > m2.md20End) continue;
+      const first = m2.buf.readUInt8(m2.md20Base + valOff);
+      if (first > 0) sawStartsOn = true;
+      else {
+        for (let k = 1; k < valCount; k++) {
+          if (m2.buf.readUInt8(m2.md20Base + valOff + k) > 0) {
+            sawBurstFromZero = true;
+            break;
+          }
+        }
+      }
+    }
+    return sawStartsOn || !sawBurstFromZero;
+  };
+
+  const rawEmitterCandidates = [];
   if (m2.particleEmitters?.length) {
-    const maxScale = Math.max(0.08, Math.min(4.0, height * 0.25));
     const maxCoord = Math.max(radius * 3.0, 20.0);
     for (const em of m2.particleEmitters) {
-      if (m2Emitters.length >= 16) break;
+      if (rawEmitterCandidates.length >= 48) break;
       const boneIndex = hasBones
         ? Math.max(0, Math.min(m2.bones.length - 1, em.boneIndex))
         : 0;
-      const gx = em.pos[0] + groundOffsetX;
-      const gy = em.pos[1] + groundOffsetY;
-      const gz = em.pos[2] + groundOffsetZ;
-      if (!Number.isFinite(gx) || !Number.isFinite(gy) || !Number.isFinite(gz)) continue;
-      if (Math.abs(gx) > maxCoord || Math.abs(gy) > maxCoord * 2 || Math.abs(gz) > maxCoord) continue;
-      m2Emitters.push({
+      const hostPivot = hasBones ? m2.bones[boneIndex].pivot : [0, 0, 0];
+      // TRUE bone-local offset (em.pos - hostPivot) so boneNode.matrixWorld never double-translates!
+      const lx = hasBones ? (em.pos[0] - hostPivot[0]) : (em.pos[0] + groundOffsetX);
+      const ly = hasBones ? (em.pos[1] - hostPivot[1]) : (em.pos[1] + groundOffsetY);
+      const lz = hasBones ? (em.pos[2] - hostPivot[2]) : (em.pos[2] + groundOffsetZ);
+      if (!Number.isFinite(lx) || !Number.isFinite(ly) || !Number.isFinite(lz)) continue;
+      if (Math.abs(lx) > maxCoord || Math.abs(ly) > maxCoord * 2 || Math.abs(lz) > maxCoord) continue;
+
+      // Determine which curated clips enable this emitter (prevents combat-only bursts firing in Stand)
+      const defaultOn = inferEmitterDefaultOn(em.enabledIn);
+      let enabledClips = null;
+      if (selectedSeqSlices.length > 0 && em.enabledIn && em.enabledIn.valuesCount > 0) {
+        const activeClips = [];
+        for (const s of selectedSeqSlices) {
+          if (evalEnabledInForSeq(em.enabledIn, s.seq.index, s.isInline, s.m2AnimSlice, defaultOn)) {
+            activeClips.push(s.clipName);
+          }
+        }
+        if (activeClips.length === 0) continue; // never active in any curated clip
+        if (activeClips.length < selectedSeqSlices.length) {
+          enabledClips = activeClips;
+        }
+      }
+
+      const texFid = em.textureIndex < m2.txid.length ? (m2.txid[em.textureIndex] || 0) : 0;
+      rawEmitterCandidates.push({
+        em,
         boneIndex,
         boneName: `bone_${boneIndex}`,
-        pos: [Number(gx.toFixed(4)), Number(gy.toFixed(4)), Number(gz.toFixed(4))],
-        color: em.color,
-        midColor: em.midColor,
-        lifespan: em.lifespan,
-        rate: em.rate,
-        speed: em.speed,
-        scale: Number(Math.max(0.01, Math.min(maxScale, em.scale)).toFixed(4)),
-        blendType: em.blendType,
+        localPos: [Number(lx.toFixed(4)), Number(ly.toFixed(4)), Number(lz.toFixed(4))],
+        texFid,
+        enabledClips,
       });
+    }
+  }
+  for (const aem of attachedEmitters) {
+    if (rawEmitterCandidates.length >= 54) break;
+    rawEmitterCandidates.push({
+      em: aem,
+      boneIndex: -1,
+      boneName: aem.boneName,
+      localPos: [
+        Number((aem.pos[0] || 0).toFixed(4)),
+        Number((aem.pos[1] || 0).toFixed(4)),
+        Number((aem.pos[2] || 0).toFixed(4)),
+      ],
+      texFid: aem.texFid || 0,
+      enabledClips: null,
+    });
+  }
+
+  // Fetch & embed unique M2 particle BLP sprite-sheet textures (128x128 WebP, tiny ~2-4 KB each)
+  const particleTexFids = new Set();
+  for (const cand of rawEmitterCandidates) {
+    if (cand.texFid > 0) particleTexFids.add(cand.texFid);
+  }
+  const particleTexGltfIdxByFid = new Map();
+  if (particleTexFids.size > 0) {
+    const encodedParts = await Promise.all([...particleTexFids].map(async (fid) => {
+      const blp = await fetchCASC(fid);
+      if (!blp) return null;
+      try {
+        const enc = await encodeBlpToWebp(blp, 128, 82);
+        return enc.buffer ? { fid, buffer: enc.buffer } : null;
+      } catch {
+        return null;
+      }
+    }));
+    for (const item of encodedParts) {
+      if (!item) continue;
+      // Clamp-to-edge (33071) so flipbook sprite-sheet tiles never bleed across edges
+      const gIdx = glb.addWebpTexture(item.buffer, 33071, 33071);
+      particleTexGltfIdxByFid.set(item.fid, gIdx);
+    }
+  }
+
+  const m2Emitters = [];
+  const maxEmitterScale = Math.max(0.15, Math.min(5.0, height * 0.55));
+  for (const cand of rawEmitterCandidates) {
+    const { em, boneIndex, boneName, localPos, texFid, enabledClips } = cand;
+    const clampS = (v) => Number(Math.max(0.01, Math.min(maxEmitterScale, v)).toFixed(4));
+    const desc = {
+      v: 2,
+      boneIndex,
+      boneName,
+      pos: localPos,
+      color: em.color,
+      midColor: em.midColor,
+      endColor: em.endColor || em.midColor,
+      alphas: em.alphas || [0, 0.85, 0],
+      lifespan: em.lifespan,
+      rate: em.rate,
+      speed: em.speed,
+      speedVary: em.speedVary || 0,
+      vRange: em.verticalRange || 0,
+      hRange: em.horizontalRange || 0,
+      gravity: em.gravity || 0,
+      area: em.area || [0, 0],
+      scale: clampS(em.scale),
+      scales: (em.scales || [em.scale, em.scale, em.scale]).map(clampS),
+      drag: em.drag || 0,
+      baseSpin: em.baseSpin || 0,
+      spin: em.spin || 0,
+      blendType: em.blendType,
+      emitterType: em.emitterType || 2,
+      flags: em.flags || 0,
+      rows: em.rows || 1,
+      cols: em.cols || 1,
+    };
+    if (em.pureAdditive) desc.pureAdd = true;
+    if (particleTexGltfIdxByFid.has(texFid)) {
+      desc.texIndex = particleTexGltfIdxByFid.get(texFid);
+    }
+    if (enabledClips) {
+      desc.clips = enabledClips;
+    }
+    m2Emitters.push(desc);
+  }
+
+  // Extract M2 billboard bones (flags & 0x78: spherical/cylindrical camera-facing glow planes)
+  const m2BillboardBones = [];
+  if (hasBones) {
+    for (let i = 0; i < m2.bones.length; i++) {
+      const bf = m2.bones[i].flags & 0x78;
+      if (bf !== 0) {
+        m2BillboardBones.push({
+          boneIndex: i,
+          boneName: `bone_${i}`,
+          flags: bf,
+        });
+      }
+    }
+  }
+
+  // Extract M2 PHYS gravity & cloth/hair/cloak/chain simulation (embedded PFDC or external PFID)
+  let m2Physics = null;
+  if (hasBones && !uprightQuat) {
+    let physBuf = m2.pfdcBuf;
+    if (!physBuf && m2.pfid > 0) {
+      try {
+        physBuf = await fetchCASC(m2.pfid);
+      } catch { /* non-fatal */ }
+    }
+    if (physBuf) {
+      try {
+        m2Physics = parsePhys(physBuf, m2);
+      } catch { /* non-fatal */ }
     }
   }
 
@@ -2327,6 +3334,14 @@ export async function convertBossM2ToGlb(opts) {
     assetExtras.m2Emitters = m2Emitters;
     rootExtras.m2Emitters = m2Emitters;
   }
+  if (m2BillboardBones.length > 0) {
+    assetExtras.m2BillboardBones = m2BillboardBones;
+    rootExtras.m2BillboardBones = m2BillboardBones;
+  }
+  if (m2Physics) {
+    assetExtras.m2Physics = m2Physics;
+    rootExtras.m2Physics = m2Physics;
+  }
 
   const glbBuffer = glb.build([rootNodeIdx], assetExtras, rootExtras);
 
@@ -2342,13 +3357,278 @@ export async function convertBossM2ToGlb(opts) {
       materials: glb.materials.length,
       textures: glb.images.length,
       additiveMaterials: glb.materials.filter((m) => m.extras?.m2Blend === 'add').length,
+      emissiveMaterials: glb.materials.filter((m) => m.extras?.m2Emissive).length,
       hiddenBatches: standVis.hiddenCount,
       attachedMeshes: attachedCount,
       m2Emitters: m2Emitters.length,
+      m2BillboardBones: m2BillboardBones.length,
+      m2PhysicsBones: m2Physics?.bones?.length || 0,
       animations: animationMeta.map((a) => a.name),
       animationDetails: animationMeta,
       splashClip,
       splashTime,
+      height: Number(height.toFixed(3)),
+      radius: Number(radius.toFixed(3)),
+      yOffset: 0,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// WoW Modern WMO (Root + Group) -> glTF 2.0 (.glb) Converter
+// Supports modern Legion+ WMOs with FileDataIDs in MOMT and GFID (e.g. Sword of Sargeras)
+// ---------------------------------------------------------------------------
+
+function readIffChunks(buf, start = 0, end = buf.length) {
+  const out = [];
+  let off = start;
+  while (off + 8 <= end) {
+    const id = buf.toString('ascii', off, off + 4).split('').reverse().join('');
+    const size = buf.readUInt32LE(off + 4);
+    const dataStart = off + 8;
+    const dataEnd = Math.min(end, dataStart + size);
+    out.push({ id, start: dataStart, size: dataEnd - dataStart, end: dataEnd });
+    off = dataStart + size;
+  }
+  return out;
+}
+
+export async function convertWmoToGlb(opts) {
+  const {
+    bossName = 'WMO Monument',
+    wmoFileDataId,
+    groupFileDataIds = null,
+    fetchCASC,
+    maxTextureSize = 1024,
+    webpQuality = 84,
+  } = opts;
+
+  const rootBuf = await fetchCASC(wmoFileDataId);
+  if (!rootBuf) throw new Error(`Failed to fetch WMO root FileDataID ${wmoFileDataId}`);
+
+  const rootChunks = readIffChunks(rootBuf);
+  const momt = rootChunks.find((c) => c.id === 'MOMT');
+  const gfid = rootChunks.find((c) => c.id === 'GFID');
+  if (!momt) throw new Error(`WMO ${wmoFileDataId} missing MOMT chunk`);
+
+  // Parse materials (64 bytes each; tex1 at offset +12 is BLP FileDataID on Legion+ WMOs)
+  const wmoMaterials = [];
+  const matCount = Math.floor(momt.size / 64);
+  for (let i = 0; i < matCount; i++) {
+    const o = momt.start + i * 64;
+    const flags = rootBuf.readUInt32LE(o);
+    const shader = rootBuf.readUInt32LE(o + 4);
+    const blendMode = rootBuf.readUInt32LE(o + 8);
+    const tex1 = rootBuf.readUInt32LE(o + 12);
+    wmoMaterials.push({ flags, shader, blendMode, tex1 });
+  }
+
+  // Group FileDataIDs from GFID chunk (or explicit override)
+  let groupFids = [];
+  if (Array.isArray(groupFileDataIds) && groupFileDataIds.length > 0) {
+    groupFids = groupFileDataIds;
+  } else if (gfid) {
+    const nGrp = Math.floor(gfid.size / 4);
+    for (let i = 0; i < nGrp; i++) {
+      const fid = rootBuf.readUInt32LE(gfid.start + i * 4);
+      if (fid > 0) groupFids.push(fid);
+    }
+  }
+  if (groupFids.length === 0) throw new Error(`WMO ${wmoFileDataId} has no group FileDataIDs`);
+
+  // Decode all referenced group geometries
+  const rawPos = [];
+  const rawNorm = [];
+  const rawUv = [];
+  const primsByMat = new Map();
+  const usedTexFids = new Set();
+
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+  for (const gFid of groupFids) {
+    const gBuf = await fetchCASC(gFid);
+    if (!gBuf) continue;
+    const topChunks = readIffChunks(gBuf);
+    const mogp = topChunks.find((c) => c.id === 'MOGP');
+    if (!mogp || mogp.size < 68) continue;
+
+    const subChunks = readIffChunks(gBuf, mogp.start + 68, mogp.end);
+    const movt = subChunks.find((c) => c.id === 'MOVT');
+    const monr = subChunks.find((c) => c.id === 'MONR');
+    const motv = subChunks.find((c) => c.id === 'MOTV');
+    const movi = subChunks.find((c) => c.id === 'MOVI');
+    const moba = subChunks.find((c) => c.id === 'MOBA');
+    if (!movt || !movi || !moba) continue;
+
+    const vCount = Math.floor(movt.size / 12);
+    const baseVert = rawPos.length / 3;
+    for (let i = 0; i < vCount; i++) {
+      const vo = movt.start + i * 12;
+      const [gx, gy, gz] = wowVecToGltf(
+        gBuf.readFloatLE(vo),
+        gBuf.readFloatLE(vo + 4),
+        gBuf.readFloatLE(vo + 8),
+      );
+      rawPos.push(gx, gy, gz);
+      if (gx < minX) minX = gx; if (gx > maxX) maxX = gx;
+      if (gy < minY) minY = gy; if (gy > maxY) maxY = gy;
+      if (gz < minZ) minZ = gz; if (gz > maxZ) maxZ = gz;
+
+      if (monr && i * 12 + 12 <= monr.size) {
+        const no = monr.start + i * 12;
+        const [nx, ny, nz] = wowVecToGltf(
+          gBuf.readFloatLE(no),
+          gBuf.readFloatLE(no + 4),
+          gBuf.readFloatLE(no + 8),
+        );
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        rawNorm.push(nx / nl, ny / nl, nz / nl);
+      } else {
+        rawNorm.push(0, 1, 0);
+      }
+
+      if (motv && i * 8 + 8 <= motv.size) {
+        const uo = motv.start + i * 8;
+        rawUv.push(gBuf.readFloatLE(uo), gBuf.readFloatLE(uo + 4));
+      } else {
+        rawUv.push(0, 0);
+      }
+    }
+
+    const totalIdx = Math.floor(movi.size / 2);
+    const batchCount = Math.floor(moba.size / 24);
+    for (let bi = 0; bi < batchCount; bi++) {
+      const bo = moba.start + bi * 24;
+      const startIndex = gBuf.readUInt32LE(bo + 12);
+      const count = gBuf.readUInt16LE(bo + 16);
+      const flags = gBuf.readUInt8(bo + 22);
+      const matId = (flags & 0x02) ? gBuf.readUInt16LE(bo + 10) : gBuf.readUInt8(bo + 23);
+      if (matId >= wmoMaterials.length) continue;
+
+      const matDef = wmoMaterials[matId];
+      if (matDef.tex1 > 0) usedTexFids.add(matDef.tex1);
+      if (!primsByMat.has(matId)) primsByMat.set(matId, []);
+      const idxList = primsByMat.get(matId);
+
+      const endIdx = Math.min(totalIdx, startIndex + count);
+      for (let k = startIndex; k + 2 < endIdx; k += 3) {
+        const i0 = gBuf.readUInt16LE(movi.start + k * 2);
+        const i1 = gBuf.readUInt16LE(movi.start + (k + 1) * 2);
+        const i2 = gBuf.readUInt16LE(movi.start + (k + 2) * 2);
+        if (i0 >= vCount || i1 >= vCount || i2 >= vCount) continue;
+        if (i0 === i1 || i1 === i2 || i2 === i0) continue;
+        idxList.push(baseVert + i0, baseVert + i1, baseVert + i2);
+      }
+    }
+  }
+
+  const finalVertCount = rawPos.length / 3;
+  if (finalVertCount === 0) throw new Error(`No geometry vertices in WMO ${wmoFileDataId}`);
+
+  // Ground & center
+  const cx = (minX + maxX) / 2;
+  const cz = (minZ + maxZ) / 2;
+  for (let i = 0; i < rawPos.length; i += 3) {
+    rawPos[i + 0] -= cx;
+    rawPos[i + 1] -= minY;
+    rawPos[i + 2] -= cz;
+  }
+  const height = Math.max(0.1, maxY - minY);
+  const radius = Math.max(0.1, Math.hypot((maxX - minX) / 2, height / 2, (maxZ - minZ) / 2));
+
+  // Fetch & encode BLP textures in parallel
+  const effectiveMaxTex = usedTexFids.size >= 5 ? Math.min(maxTextureSize, 512) : maxTextureSize;
+  const fidToWebp = new Map();
+  await Promise.all([...usedTexFids].map(async (fid) => {
+    const blpBuf = await fetchCASC(fid);
+    if (!blpBuf) return;
+    try {
+      fidToWebp.set(fid, await encodeBlpToWebp(blpBuf, effectiveMaxTex, webpQuality));
+    } catch { /* skip bad blp */ }
+  }));
+
+  const glb = new GlbBuilder();
+  const texCache = new Map();
+  const posAcc = glb.addAccessor(new Float32Array(rawPos), 5126, 'VEC3', { target: 34962, computeMinMax: true });
+  const normAcc = glb.addAccessor(new Float32Array(rawNorm), 5126, 'VEC3', { target: 34962 });
+  const uvAcc = glb.addAccessor(new Float32Array(rawUv), 5126, 'VEC2', { target: 34962 });
+
+  const primitives = [];
+  let totalTriangles = 0;
+  for (const [matId, indices] of primsByMat) {
+    if (indices.length < 3) continue;
+    const matDef = wmoMaterials[matId];
+    let gltfTexIdx = -1;
+    if (fidToWebp.has(matDef.tex1)) {
+      gltfTexIdx = texCache.get(matDef.tex1);
+      if (gltfTexIdx === undefined) {
+        gltfTexIdx = glb.addWebpTexture(fidToWebp.get(matDef.tex1).buffer, 10497, 10497);
+        texCache.set(matDef.tex1, gltfTexIdx);
+      }
+    }
+
+    const blend = matDef.blendMode;
+    const texInfo = fidToWebp.get(matDef.tex1);
+    const alphaMode = blend === 0 ? 'OPAQUE' : blend === 1 ? 'MASK' : (texInfo?.hasTransparency ? 'BLEND' : 'OPAQUE');
+    const pbr = {
+      baseColorFactor: [1, 1, 1, 1],
+      metallicFactor: 0.16,
+      roughnessFactor: 0.72,
+    };
+    if (gltfTexIdx >= 0) pbr.baseColorTexture = { index: gltfTexIdx, texCoord: 0 };
+    const matObj = {
+      name: `wmo_mat_${matId}`,
+      pbrMetallicRoughness: pbr,
+      alphaMode,
+      doubleSided: Boolean((matDef.flags & 0x04) || blend >= 1),
+    };
+    if (alphaMode === 'MASK') matObj.alphaCutoff = 0.5;
+    const matIdx = glb.materials.length;
+    glb.materials.push(matObj);
+
+    const useU32 = finalVertCount > 65535;
+    const idxAcc = glb.addAccessor(
+      useU32 ? new Uint32Array(indices) : new Uint16Array(indices),
+      useU32 ? 5125 : 5123,
+      'SCALAR',
+      { target: 34963 },
+    );
+    totalTriangles += indices.length / 3;
+    primitives.push({
+      attributes: { POSITION: posAcc, NORMAL: normAcc, TEXCOORD_0: uvAcc },
+      indices: idxAcc,
+      material: matIdx,
+      mode: 4,
+    });
+  }
+
+  const meshIdx = glb.meshes.length;
+  glb.meshes.push({ name: `${bossName}_WMO`, primitives });
+  const rootNodeIdx = glb.nodes.length;
+  glb.nodes.push({ name: 'BossRoot', children: [rootNodeIdx + 1] });
+  glb.nodes.push({ name: bossName, mesh: meshIdx });
+
+  const glbBuffer = glb.build([rootNodeIdx], { bossName, wmoFileDataId }, {});
+  return {
+    glbBuffer,
+    stats: {
+      bossId: 0,
+      bossName,
+      sizeBytes: glbBuffer.byteLength,
+      vertices: finalVertCount,
+      triangles: Math.round(totalTriangles),
+      bones: 0,
+      materials: glb.materials.length,
+      textures: glb.images.length,
+      additiveMaterials: 0,
+      hiddenBatches: 0,
+      attachedMeshes: 0,
+      m2Emitters: 0,
+      animations: [],
+      animationDetails: [],
+      splashClip: 'Stand',
+      splashTime: 0.5,
       height: Number(height.toFixed(3)),
       radius: Number(radius.toFixed(3)),
       yOffset: 0,
