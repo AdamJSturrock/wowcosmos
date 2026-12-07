@@ -1708,6 +1708,10 @@ async function initModelsStudio(root) {
         if (isMobileForgeOpen()) setMobileForgeOpen(false);
       } else {
         delete stageEl.dataset.splashing;
+        delete stageEl.dataset.splashIntro;
+        delete stageEl.dataset.splashSlam;
+        cancelSplashBackdropAnimation(splashBgCanvasEl);
+        clearTimeout(splashSlamTimer);
       }
     }
     splashToggleBtn?.setAttribute('aria-pressed', state.splashing ? 'true' : 'false');
@@ -2800,7 +2804,7 @@ async function initModelsStudio(root) {
     state.activeSplashPresentation = pres;
     applySplashPresentationToElement(stageEl, pres);
     state.stage?.setSplashRimTheme?.(pres.themeId);
-    if (splashBgCanvasEl) {
+    if (splashBgCanvasEl && stageEl?.dataset.splashIntro !== 'true') {
       renderSplashBackdropToCanvas(splashBgCanvasEl, pres);
     }
 
@@ -2855,30 +2859,32 @@ async function initModelsStudio(root) {
       applySplashPresentationToElement(stageEl, refined);
       state.stage?.setSplashRimTheme?.(refined.themeId);
       if (splashBgCanvasEl) {
-        renderSplashBackdropToCanvas(splashBgCanvasEl, refined);
+        if (stageEl?.dataset.splashIntro === 'true') {
+          animateSplashBackdropToCanvas(splashBgCanvasEl, refined, { durationMs: 760 });
+        } else {
+          renderSplashBackdropToCanvas(splashBgCanvasEl, refined);
+        }
       }
     });
   }
 
   function triggerSplashLockupAnimation() {
     preloadSplashBrandLogo();
-    if (splashBgCanvasEl && state.activeSplashPresentation) {
-      renderSplashBackdropToCanvas(splashBgCanvasEl, state.activeSplashPresentation);
-    }
     if (stageEl) {
       clearTimeout(splashSlamTimer);
+      delete stageEl.dataset.splashIntro;
       delete stageEl.dataset.splashSlam;
       void stageEl.offsetWidth;
+      stageEl.dataset.splashIntro = 'true';
       stageEl.dataset.splashSlam = 'true';
       splashSlamTimer = setTimeout(() => {
+        delete stageEl.dataset.splashIntro;
         delete stageEl.dataset.splashSlam;
-      }, 320);
+      }, 940);
     }
-    if (!splashLockupEl) return;
-    splashLockupEl.style.animation = 'none';
-    // Force reflow so keyframe slam replays crisply
-    void splashLockupEl.offsetWidth;
-    splashLockupEl.style.animation = '';
+    if (splashBgCanvasEl && state.activeSplashPresentation) {
+      animateSplashBackdropToCanvas(splashBgCanvasEl, state.activeSplashPresentation, { durationMs: 820 });
+    }
   }
 
   async function downloadSplashPoster() {
@@ -2995,9 +3001,17 @@ async function initModelsStudio(root) {
         lighting: item.lighting || state.lighting,
         triggerSplash: shouldSplash,
         splashAutoExit: state.splashSticky ? false : splashAutoExit,
+        splashAnimateEnter: shouldSplash,
         splashReturnStyle: splashReturnStyle || state.styleMode || 'classic',
         keepPreviousWhileLoading,
         preserveCamera,
+        onSplashStart: () => {
+          if (seq !== state.loadSeq) return;
+          if (stageEl) stageEl.dataset.splashing = 'true';
+          state.splashing = true;
+          refitModelsSplashBanner();
+          triggerSplashLockupAnimation();
+        },
       });
       if (seq !== state.loadSeq) return;
 
@@ -3973,8 +3987,16 @@ async function initModelsStudio(root) {
       if (isMobileInfoOpen()) setMobileInfoOpen(false);
       state.splashSticky = true;
       updateSplashBanner(state.activeItem, state.activeResolved);
-      triggerSplashLockupAnimation();
-      state.stage.enterSplash?.({ autoExit: false, animateEnter: true });
+      state.stage.enterSplash?.({
+        autoExit: false,
+        animateEnter: true,
+        onSplashStart: () => {
+          if (stageEl) stageEl.dataset.splashing = 'true';
+          state.splashing = true;
+          refitModelsSplashBanner();
+          triggerSplashLockupAnimation();
+        },
+      });
       state.stage.setSplashRimTheme?.(state.activeSplashPresentation?.themeId);
       scheduleFallbackSplashColorRefinement();
     }
@@ -3985,9 +4007,15 @@ async function initModelsStudio(root) {
     if (state.compareItem) exitCompareMode();
     state.splashSticky = true;
     updateSplashBanner(state.activeItem, state.activeResolved);
-    triggerSplashLockupAnimation();
-    state.stage.replaySplash?.();
-    splashIdle?.setSplashActive(true, { immediateHideMs: 1200 });
+    state.stage.replaySplash?.({
+      onSplashStart: () => {
+        if (stageEl) stageEl.dataset.splashing = 'true';
+        state.splashing = true;
+        refitModelsSplashBanner();
+        triggerSplashLockupAnimation();
+      },
+    });
+    splashIdle?.setSplashActive(true, { immediateHideMs: 1450 });
   }
 
   // Wire studio viewport toolbar
