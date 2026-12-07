@@ -3184,11 +3184,12 @@ const launchEventController = createLaunchEventController({
   },
   onFocusCamera({ focus }) {
     if (!focus || typeof globe === 'undefined') return;
-    // Phases set in another world (Outland, Draenor, Argus, the Shadowlands…) must switch to that
-    // world's own map first; the Azeroth globe cannot show them.
+    clearTimeout(eventWorldFocusTimer);
+    // Switch charts before focusing phases that use their own regional map.
     const ev = launchEventController.getState().event;
-    if (ev && switchEventWorld(ev, focus)) {
-      clearTimeout(eventWorldFocusTimer);
+    const switched = ev && switchEventWorld(ev, focus);
+    if (focus.view === 'region' && !focus.zone) return;
+    if (switched) {
       eventWorldFocusTimer = setTimeout(() => {
         if (!launchEventController.isActive()) return;
         const pt = resolveEventLocation(state.catalog, focus);
@@ -3224,15 +3225,15 @@ const launchEventController = createLaunchEventController({
 
 let eventWorldFocusTimer = 0;
 
-/** Atlas path of the map a launch-event camera focus belongs on: Azeroth's world map or an off-world region. */
+/** Atlas path for the world or region map used by the event camera. */
 function eventViewPath(ev, focus) {
   const edition = ev.expansionId === 'classic' ? 'classic' : 'retail';
   const expansion = expansionById.get(ev.expansionId) || state.expansion;
   const catalog = editions[edition];
   const zone = focus?.zone && catalog.zoneById.get(focus.zone);
   const region = catalog.regionById.get(zone ? zone.region : focus?.region);
-  const offWorld = region?.world && region.world !== 'azeroth';
-  return offWorld
+  const useRegionMap = region && (focus?.view === 'region' || (region.world && region.world !== 'azeroth'));
+  return useRegionMap
     ? pathFor('region', region.id, edition, expansion)
     : pathFor('world', undefined, edition, expansion);
 }

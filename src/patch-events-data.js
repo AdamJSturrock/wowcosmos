@@ -130,7 +130,7 @@ export const PATCH_EVENTS = [
     ['Boralus Besieged', 'The Horde brings the fight to Kul Tiras and its great harbor city.', { region: 'kul-tiras', zone: 'tiragarde-sound', scale: 1.8 }, 'Tiragarde Sound'],
   ]),
   patchEvent('patch-8-2', '8.2', 'battle-for-azeroth', 2019, 'Rise of Azshara', 'Nazjatar and Mechagon', '#4ad0ff', [
-    ['Nazjatar', 'The sunken naga kingdom of Nazjatar surfaces as Queen Azshara returns.', { region: 'nazjatar', scale: 1.7 }, 'Nazjatar'],
+    ['Nazjatar', 'The sunken naga kingdom of Nazjatar surfaces as Queen Azshara returns.', { region: 'nazjatar', view: 'region' }, 'Nazjatar'],
     ['Mechagon', 'The gnomish island of Mechagon opens beside the rising sea.', { region: 'kul-tiras', zone: 'mechagon-island', scale: 2.0 }, 'Mechagon Island'],
   ]),
   patchEvent('patch-8-3', '8.3', 'battle-for-azeroth', 2020, 'Visions of N’Zoth', 'Corrupted Uldum', '#b06aff', [
