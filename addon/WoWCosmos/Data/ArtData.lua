@@ -185,4 +185,13 @@ NS.Addon.Art = {
   ["the-venomous-abyss"]={"Illustrations4",768,128},
   ["the-unbinding-of-kithix"]={"Illustrations4",0,256},
  },
+ FeaturedTours = {
+  ["arthas-menethil"]={"Featured",0,0,512,512},
+  ["raid-icecrown-citadel"]={"Featured",512,0,512,512},
+ },
+ FeaturedPlaces = {
+  ["eversong-woods"]={"Featured",0,256,512,512},
+  ["icecrown-citadel"]={"Featured",512,0,512,512},
+  ["silvermoon-city"]={"Featured",512,256,512,512},
+ },
 }

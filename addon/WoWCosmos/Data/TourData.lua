@@ -112,5 +112,5 @@ Tours[#Tours+1]={id="raid-the-unbinding-of-kithix",category="raid-chronicle",tit
 
 Stats.tourCount=106
 Stats.stopCount=619
-Stats.loreCount=540
-Stats.version="1.1.0"
+Stats.loreCount=541
+Stats.version="1.1.1"
