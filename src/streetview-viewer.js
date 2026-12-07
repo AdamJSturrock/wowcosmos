@@ -18,6 +18,53 @@ import {
 } from './streetview-world-coords.js';
 import { calibrateCascRegionRect } from './terrain-3d.js';
 import { unlockGameAchievement } from './achievement-toast.js';
+import {
+  isLocalCascSupported,
+  hasSavedLocalCascHandle,
+  getLocalCascStatus,
+  pickAndConnectLocalCasc,
+  reconnectSavedLocalCasc,
+  switchLocalCascProduct,
+  disconnectLocalCasc,
+  fetchLocalCascFile,
+} from './streetview-local-casc.js';
+
+const isLocalDevHost = typeof window !== 'undefined'
+  && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const isBakeMode = typeof window !== 'undefined'
+  && new URLSearchParams(window.location.search).get('svbake') === '1';
+
+const LOCAL_WOW_PRODUCT_LABELS = {
+  wow: 'Retail',
+  wowt: 'Retail PTR',
+  wowxptr: 'Retail PTR',
+  wow_beta: 'Beta',
+  wow_classic: 'Classic',
+  wow_classic_era: 'Classic Era',
+  wow_classic_era_ptr: 'Classic Era PTR',
+  wow_classic_ptr: 'Classic PTR',
+  wow_classic_beta: 'Classic Beta',
+  wow_anniversary: 'Anniversary',
+};
+
+function getLocalProductCode(productOrObj) {
+  if (!productOrObj) return '';
+  if (typeof productOrObj === 'string') return productOrObj;
+  return String(productOrObj.id || productOrObj.product || productOrObj.code || productOrObj.key || '');
+}
+
+function formatLocalProductLabel(productOrObj) {
+  if (!productOrObj) return 'WoW';
+  if (typeof productOrObj === 'object') {
+    if (productOrObj.label || productOrObj.name || productOrObj.displayName) {
+      return String(productOrObj.label || productOrObj.name || productOrObj.displayName);
+    }
+    const code = getLocalProductCode(productOrObj);
+    return LOCAL_WOW_PRODUCT_LABELS[code] || code || 'WoW';
+  }
+  const code = String(productOrObj);
+  return LOCAL_WOW_PRODUCT_LABELS[code] || code;
+}
 
 let live3dModulePromise = null;
 function loadLive3DModule() {
@@ -878,6 +925,7 @@ export function createStreetViewViewer({
   let dialogEl = dialog || (typeof document !== 'undefined' ? document.getElementById('streetview-dialog') : null);
   let stage = null;
   let liveStage = null;
+  let liveStageUsingLocalCasc = false;
   let viewMode = 'live3d'; // 'live3d' | 'pano'
   let liveNavMode = 'walk'; // 'walk' | 'fly'
   let liveWorldPos = null;
@@ -899,6 +947,10 @@ export function createStreetViewViewer({
   let teleportOpen = false;
   let teleportRegion = 'all';
   let teleportQuery = '';
+  let localConnectOpen = false;
+  let localConnectBusy = false;
+  let localFlavorMenuOpen = false;
+  let pendingLive3dRequest = null;
   let joyPointerId = null;
   let joyCenter = { x: 0, y: 0 };
   let joyFwd = 0;
@@ -937,6 +989,18 @@ export function createStreetViewViewer({
   let navFlyBtnEl = null;
   let navSwitchEl = null;
   let liveStatusPillEl = null;
+  let localStatusWrapEl = null;
+  let localStatusPillEl = null;
+  let localStatusLabelEl = null;
+  let localFlavorMenuEl = null;
+  let localConnectOverlayEl = null;
+  let localConnectActionsEl = null;
+  let localProgressEl = null;
+  let localProgressBarEl = null;
+  let localProgressTextEl = null;
+  let localErrorEl = null;
+  let localNearestPanoBtnEl = null;
+  let localNearestSubEl = null;
   let keyHintEl = null;
   let toastEl = null;
   let zoneBannerEl = null;
@@ -1068,6 +1132,22 @@ export function createStreetViewViewer({
         </header>
 
         <div class="sv-action-bar" role="toolbar" aria-label="Street View controls">
+          <div class="sv-local-status-wrap" data-sv-local-status-wrap hidden>
+            <button
+              type="button"
+              id="sv-local-status-pill"
+              class="sv-local-status-pill"
+              data-sv-local-status-pill
+              aria-haspopup="menu"
+              aria-expanded="false"
+              title="Connected local World of Warcraft folder"
+            >
+              <span class="sv-local-status-dot" aria-hidden="true"></span>
+              <span class="sv-local-status-label" data-sv-local-status-label>Local · Retail</span>
+              <svg class="sv-local-status-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>
+            </button>
+            <div class="sv-local-flavor-menu" data-sv-local-flavor-menu focusgroup="menu nomemory" aria-labelledby="sv-local-status-pill" hidden></div>
+          </div>
           <div class="sv-nav-switch" data-sv-nav-switch role="group" aria-label="Movement mode">
             <button type="button" class="sv-seg-btn is-active" data-sv-nav="walk" title="Street View Ground Walk (F)" aria-pressed="true">Walk</button>
             <button type="button" class="sv-seg-btn" data-sv-nav="fly" title="Free Fly / Noclip Camera (F)" aria-pressed="false">Fly</button>
@@ -1172,6 +1252,34 @@ export function createStreetViewViewer({
 
         <button type="button" class="sv-hud-restore-btn" data-sv-action="show-hud" hidden>Show HUD <kbd>H</kbd></button>
 
+        <section class="sv-local-connect-overlay" data-sv-local-connect-overlay aria-labelledby="sv-local-connect-title" hidden>
+          <div class="sv-local-connect-card">
+            <button type="button" class="sv-local-connect-close" data-sv-action="close-local-connect" aria-label="Close local folder prompt">×</button>
+            <span class="sv-local-connect-badge">LOCAL WOW CLIENT · ZERO SERVER STREAMING</span>
+            <h3 id="sv-local-connect-title" class="sv-local-connect-title">Connect Your World of Warcraft Folder</h3>
+            <p class="sv-local-connect-body">Live 3D streams terrain, cities, and models straight from your local WoW install at SSD speed — read-only, stays 100% on your PC, works with Retail &amp; Classic.</p>
+            <div class="sv-local-connect-paths" aria-label="Typical World of Warcraft folder paths">
+              <code>C:\\Program Files (x86)\\World of Warcraft</code>
+              <span aria-hidden="true">·</span>
+              <code>/Applications/World of Warcraft</code>
+            </div>
+            <div class="sv-local-connect-actions" data-sv-local-connect-actions></div>
+            <div class="sv-local-progress" data-sv-local-progress hidden>
+              <div class="sv-local-progress-track">
+                <div class="sv-local-progress-bar" data-sv-local-progress-bar></div>
+              </div>
+              <span class="sv-local-progress-text" data-sv-local-progress-text>Indexing local WoW CASC…</span>
+            </div>
+            <p class="sv-local-connect-error" data-sv-local-connect-error role="alert" hidden></p>
+            <div class="sv-local-connect-footer">
+              <button type="button" class="sv-local-connect-btn sv-local-connect-btn--secondary" data-sv-action="local-nearest-pano">
+                <span>View Nearest 360° Panorama</span>
+                <span class="sv-local-connect-nearest-sub" data-sv-local-nearest-sub></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
         <div class="sv-live-status" data-sv-live-status hidden>
           <span class="sv-live-status-dot" aria-hidden="true"></span>
           <span class="sv-live-status-text">Streaming Blizzard CASC…</span>
@@ -1211,6 +1319,18 @@ export function createStreetViewViewer({
     navFlyBtnEl = dialogEl.querySelector('[data-sv-nav="fly"]');
     navSwitchEl = dialogEl.querySelector('[data-sv-nav-switch]');
     liveStatusPillEl = dialogEl.querySelector('[data-sv-live-status]');
+    localStatusWrapEl = dialogEl.querySelector('[data-sv-local-status-wrap]');
+    localStatusPillEl = dialogEl.querySelector('[data-sv-local-status-pill]');
+    localStatusLabelEl = dialogEl.querySelector('[data-sv-local-status-label]');
+    localFlavorMenuEl = dialogEl.querySelector('[data-sv-local-flavor-menu]');
+    localConnectOverlayEl = dialogEl.querySelector('[data-sv-local-connect-overlay]');
+    localConnectActionsEl = dialogEl.querySelector('[data-sv-local-connect-actions]');
+    localProgressEl = dialogEl.querySelector('[data-sv-local-progress]');
+    localProgressBarEl = dialogEl.querySelector('[data-sv-local-progress-bar]');
+    localProgressTextEl = dialogEl.querySelector('[data-sv-local-progress-text]');
+    localErrorEl = dialogEl.querySelector('[data-sv-local-connect-error]');
+    localNearestPanoBtnEl = dialogEl.querySelector('[data-sv-action="local-nearest-pano"]');
+    localNearestSubEl = dialogEl.querySelector('[data-sv-local-nearest-sub]');
     keyHintEl = dialogEl.querySelector('[data-sv-key-hint]');
     toastEl = dialogEl.querySelector('.sv-toast');
     teleportPanelEl = dialogEl.querySelector('[data-sv-teleport-panel]');
@@ -1394,6 +1514,87 @@ export function createStreetViewViewer({
       }
     });
 
+    // Local WoW Client status pill & flavor switcher menu
+    if (localFlavorMenuEl && typeof HTMLElement !== 'undefined' && !('focusGroup' in HTMLElement.prototype)) {
+      localFlavorMenuEl.setAttribute('role', 'menu');
+    }
+    localStatusPillEl?.addEventListener('click', event => {
+      event.stopPropagation();
+      setLocalFlavorMenuOpen(!localFlavorMenuOpen);
+    });
+    localStatusPillEl?.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setLocalFlavorMenuOpen(true, { focusFirst: true });
+      }
+    });
+    localFlavorMenuEl?.addEventListener('click', event => {
+      const btn = event.target?.closest?.('button');
+      if (!btn) return;
+      if (btn.dataset.svLocalProduct) {
+        const productCode = btn.dataset.svLocalProduct;
+        setLocalFlavorMenuOpen(false);
+        handleSwitchLocalProduct(productCode);
+        return;
+      }
+      if (btn.dataset.svAction === 'local-change-folder') {
+        setLocalFlavorMenuOpen(false);
+        handlePickLocalFolderFromToolbar();
+        return;
+      }
+      if (btn.dataset.svAction === 'local-disconnect') {
+        setLocalFlavorMenuOpen(false);
+        handleDisconnectLocalCasc();
+      }
+    });
+    localFlavorMenuEl?.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setLocalFlavorMenuOpen(false);
+        localStatusPillEl?.focus?.();
+        return;
+      }
+      if (event.key === 'Tab') {
+        setLocalFlavorMenuOpen(false);
+        return;
+      }
+      if (typeof HTMLElement !== 'undefined' && 'focusGroup' in HTMLElement.prototype) return;
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const items = [...localFlavorMenuEl.querySelectorAll('button:not([disabled])')];
+      if (!items.length) return;
+      const curIdx = items.indexOf(document.activeElement);
+      const nextIdx = event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? items.length - 1
+          : (curIdx + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+      event.preventDefault();
+      items[nextIdx]?.focus?.({ preventScroll: true });
+    });
+
+    // Local WoW Client Connect Overlay handlers
+    dialogEl.querySelector('[data-sv-action="close-local-connect"]')?.addEventListener('click', () => {
+      dismissLocalConnectOverlay();
+    });
+    localConnectActionsEl?.addEventListener('click', event => {
+      const btn = event.target?.closest?.('[data-sv-action]');
+      if (!btn || localConnectBusy) return;
+      if (btn.dataset.svAction === 'local-reconnect') {
+        runLocalCascConnect('reconnect');
+      } else if (btn.dataset.svAction === 'local-pick') {
+        runLocalCascConnect('pick');
+      }
+    });
+    localNearestPanoBtnEl?.addEventListener('click', () => {
+      openNearestPanoramaFromOverlay();
+    });
+    dialogEl.addEventListener('click', event => {
+      if (localFlavorMenuOpen && !localStatusWrapEl?.contains(event.target)) {
+        setLocalFlavorMenuOpen(false);
+      }
+    });
+
     // Quick-Teleport "Iconic Vistas" drawer listeners
     teleportSearchEl?.addEventListener('input', () => {
       teleportQuery = teleportSearchEl.value || '';
@@ -1515,6 +1716,17 @@ export function createStreetViewViewer({
     });
 
     dialogEl.addEventListener('cancel', event => {
+      if (localFlavorMenuOpen) {
+        event.preventDefault();
+        setLocalFlavorMenuOpen(false);
+        localStatusPillEl?.focus?.();
+        return;
+      }
+      if (localConnectOpen && (stage || liveStage)) {
+        event.preventDefault();
+        hideLocalConnectOverlay();
+        return;
+      }
       if (teleportOpen) {
         event.preventDefault();
         setTeleportOpen(false);
@@ -1530,6 +1742,7 @@ export function createStreetViewViewer({
     syncHeaderCollapsed();
     syncTimeOfDayUi();
     syncWeatherUi();
+    syncLocalCascStatusPill();
     return dialogEl;
   }
 
@@ -1848,6 +2061,429 @@ export function createStreetViewViewer({
     }
   }
 
+  function canStreamLive3D() {
+    return isBakeMode || isLocalDevHost || Boolean(getLocalCascStatus()?.connected);
+  }
+
+  function findNearestPanoNode(refNode) {
+    const panoNodes = allNodes.filter(n => n?.hasLivePano);
+    if (!panoNodes.length) return null;
+    if (refNode?.hasLivePano && !refNode.isLive3dDrop) {
+      return refNode;
+    }
+    const sameRegion = refNode?.regionId
+      ? panoNodes.filter(n => n.regionId === refNode.regionId)
+      : [];
+    const pool = sameRegion.length ? sameRegion : panoNodes;
+
+    const rx = Number(refNode?.worldX ?? refNode?.worldPos?.[0]);
+    const ry = Number(refNode?.worldY ?? refNode?.worldPos?.[1]);
+    const hasWorldCoords = sameRegion.length > 0 && Number.isFinite(rx) && Number.isFinite(ry);
+
+    let best = pool[0];
+    let bestDist = Infinity;
+    for (const candidate of pool) {
+      let dist = Infinity;
+      if (hasWorldCoords && Array.isArray(candidate.worldPos) && candidate.worldPos.length >= 2) {
+        dist = Math.hypot(candidate.worldPos[0] - rx, candidate.worldPos[1] - ry);
+      } else if (Array.isArray(refNode?.worldUv) && Array.isArray(candidate.worldUv)) {
+        dist = Math.hypot(candidate.worldUv[0] - refNode.worldUv[0], candidate.worldUv[1] - refNode.worldUv[1]);
+      }
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = candidate;
+      }
+    }
+    return best;
+  }
+
+  function syncLocalCascStatusPill() {
+    if (!localStatusWrapEl || !localStatusPillEl) return;
+    const status = getLocalCascStatus();
+    const showPill = Boolean(status?.connected) && viewMode === 'live3d';
+    localStatusWrapEl.hidden = !showPill;
+    if (!showPill) {
+      setLocalFlavorMenuOpen(false);
+      return;
+    }
+    const activeLabel = status.productLabel || formatLocalProductLabel(status.product || status.activeProduct);
+    if (localStatusLabelEl) {
+      localStatusLabelEl.textContent = `Local · ${activeLabel}`;
+    }
+    localStatusPillEl.title = status.folderName
+      ? `Local WoW folder (${status.folderName}) · ${activeLabel}`
+      : `Local WoW client · ${activeLabel}`;
+    if (localFlavorMenuOpen) {
+      renderLocalFlavorMenu();
+    }
+  }
+
+  function renderLocalFlavorMenu() {
+    if (!localFlavorMenuEl) return;
+    const status = getLocalCascStatus();
+    const products = Array.isArray(status?.products) ? status.products : [];
+    const activeCode = getLocalProductCode(status?.product || status?.activeProduct);
+    const hasNativeFocusGroup = typeof HTMLElement !== 'undefined' && 'focusGroup' in HTMLElement.prototype;
+    const itemRoleAttr = hasNativeFocusGroup ? '' : ' role="menuitem"';
+
+    const flavorMarkup = products.length
+      ? `
+        <div class="sv-local-flavor-heading">Installed WoW Clients</div>
+        <div role="group" aria-label="Installed WoW versions">
+          ${products.map(prod => {
+            const code = getLocalProductCode(prod);
+            const label = formatLocalProductLabel(prod);
+            const isChecked = code && code === activeCode;
+            const buildText = typeof prod === 'object' && (prod.version || prod.build)
+              ? `<span class="sv-local-flavor-meta">${escapeHtml(prod.version || prod.build)}</span>`
+              : '';
+            return `<button type="button" class="sv-local-flavor-item" role="menuitemradio" aria-checked="${isChecked ? 'true' : 'false'}" data-sv-local-product="${escapeHtml(code)}"><span>${escapeHtml(label)}</span>${buildText}</button>`;
+          }).join('')}
+        </div>
+        <hr aria-hidden="true">
+      `
+      : '';
+
+    localFlavorMenuEl.innerHTML = `
+      ${flavorMarkup}
+      <button type="button" class="sv-local-flavor-item"${itemRoleAttr} data-sv-action="local-change-folder">Change WoW Folder…</button>
+      <button type="button" class="sv-local-flavor-item sv-local-flavor-item--danger"${itemRoleAttr} data-sv-action="local-disconnect">Disconnect</button>
+    `;
+  }
+
+  function setLocalFlavorMenuOpen(next, { focusFirst = false } = {}) {
+    localFlavorMenuOpen = Boolean(next);
+    if (localStatusPillEl) {
+      localStatusPillEl.setAttribute('aria-expanded', localFlavorMenuOpen ? 'true' : 'false');
+    }
+    if (localFlavorMenuEl) {
+      if (localFlavorMenuOpen) {
+        renderLocalFlavorMenu();
+      }
+      localFlavorMenuEl.hidden = !localFlavorMenuOpen;
+      if (localFlavorMenuOpen && focusFirst) {
+        requestAnimationFrame(() => {
+          localFlavorMenuEl?.querySelector?.('button:not([disabled])')?.focus?.({ preventScroll: true });
+        });
+      }
+    }
+  }
+
+  function setLocalConnectProgress({ pct = null, message = '' } = {}) {
+    if (!localProgressEl) return;
+    const show = Boolean(message || Number.isFinite(pct));
+    localProgressEl.hidden = !show;
+    if (!show) return;
+    if (localProgressBarEl) {
+      const clamped = Number.isFinite(pct) ? clamp(pct, 4, 100) : 25;
+      localProgressBarEl.style.width = `${clamped.toFixed(0)}%`;
+    }
+    if (localProgressTextEl) {
+      const suffix = Number.isFinite(pct) ? ` (${Math.round(clamp(pct, 0, 100))}%)` : '';
+      localProgressTextEl.textContent = `${message || 'Indexing local WoW CASC…'}${suffix}`;
+    }
+  }
+
+  function setLocalConnectError(message = '') {
+    if (!localErrorEl) return;
+    const text = String(message || '').trim();
+    localErrorEl.textContent = text;
+    localErrorEl.hidden = !text;
+  }
+
+  function setLocalConnectBusy(busy) {
+    localConnectBusy = Boolean(busy);
+    if (!localConnectActionsEl) return;
+    for (const btn of localConnectActionsEl.querySelectorAll('button')) {
+      btn.disabled = localConnectBusy;
+    }
+  }
+
+  async function renderLocalConnectActions() {
+    if (!localConnectActionsEl) return;
+    const supported = Boolean(isLocalCascSupported());
+    if (!supported) {
+      localConnectActionsEl.innerHTML = `
+        <p class="sv-local-connect-unsupported">
+          Local folder Live 3D requires desktop Chrome, Edge, or Brave. Enjoy instant 4K 360° Street View right here!
+        </p>
+      `;
+      return;
+    }
+
+    let hasSaved = false;
+    try {
+      hasSaved = Boolean(await hasSavedLocalCascHandle());
+    } catch {
+      hasSaved = false;
+    }
+    if (disposed || !localConnectActionsEl) return;
+
+    if (hasSaved) {
+      localConnectActionsEl.innerHTML = `
+        <button type="button" class="sv-local-connect-btn sv-local-connect-btn--primary" data-sv-action="local-reconnect">
+          Reconnect WoW Folder
+        </button>
+        <button type="button" class="sv-local-connect-btn sv-local-connect-btn--ghost" data-sv-action="local-pick">
+          Choose Different Folder
+        </button>
+      `;
+    } else {
+      localConnectActionsEl.innerHTML = `
+        <button type="button" class="sv-local-connect-btn sv-local-connect-btn--primary" data-sv-action="local-pick">
+          Connect WoW Folder
+        </button>
+      `;
+    }
+    setLocalConnectBusy(localConnectBusy);
+  }
+
+  async function showLocalConnectOverlay(requestOpts = null) {
+    if (!localConnectOverlayEl) return;
+    if (hudHidden) setHudHidden(false);
+    setTeleportOpen(false);
+    setLocalFlavorMenuOpen(false);
+    if (requestOpts) {
+      pendingLive3dRequest = requestOpts;
+    }
+    localConnectOpen = true;
+    setLocalConnectBusy(false);
+    setLocalConnectProgress({});
+    setLocalConnectError('');
+
+    const targetRef = requestOpts?.node || currentNode;
+    const nearest = findNearestPanoNode(targetRef);
+    if (localNearestPanoBtnEl) {
+      localNearestPanoBtnEl.hidden = !nearest;
+    }
+    if (localNearestSubEl) {
+      localNearestSubEl.textContent = nearest && nearest.id !== targetRef?.id
+        ? `· ${nearest.name}`
+        : '';
+    }
+
+    localConnectOverlayEl.hidden = false;
+    await renderLocalConnectActions();
+    requestAnimationFrame(() => {
+      const primary = localConnectOverlayEl?.querySelector?.('.sv-local-connect-btn--primary, [data-sv-action="local-nearest-pano"]');
+      primary?.focus?.({ preventScroll: true });
+    });
+  }
+
+  function hideLocalConnectOverlay() {
+    localConnectOpen = false;
+    localConnectBusy = false;
+    if (localConnectOverlayEl) {
+      localConnectOverlayEl.hidden = true;
+    }
+    setLocalConnectProgress({});
+    setLocalConnectError('');
+  }
+
+  function dismissLocalConnectOverlay() {
+    pendingLive3dRequest = null;
+    hideLocalConnectOverlay();
+    if (!stage && !liveStage) {
+      close();
+    }
+  }
+
+  function makeLocalCascProgressHandler() {
+    return (info, fractionArg) => {
+      if (!info && !Number.isFinite(fractionArg)) return;
+      let pct = null;
+      let msg = '';
+      if (typeof info === 'number') {
+        pct = info <= 1 ? info * 100 : info;
+      } else if (typeof info === 'string') {
+        msg = info;
+        if (Number.isFinite(fractionArg)) {
+          pct = fractionArg <= 1 ? fractionArg * 100 : fractionArg;
+        }
+      } else if (typeof info === 'object') {
+        if (Number.isFinite(info.percent)) pct = info.percent;
+        else if (Number.isFinite(info.pct)) pct = info.pct;
+        else if (Number.isFinite(info.progress)) pct = info.progress <= 1 ? info.progress * 100 : info.progress;
+        else if (Number.isFinite(info.loaded) && Number.isFinite(info.total) && info.total > 0) {
+          pct = (info.loaded / info.total) * 100;
+        }
+        msg = info.message || info.text || info.status || info.stage || '';
+      }
+      setLocalConnectProgress({ pct, message: msg || 'Indexing local WoW CASC…' });
+    };
+  }
+
+  async function runLocalCascConnect(kind = 'pick') {
+    if (localConnectBusy) return;
+    setLocalConnectBusy(true);
+    setLocalConnectError('');
+    setLocalConnectProgress({ pct: 6, message: kind === 'reconnect' ? 'Reconnecting saved WoW folder…' : 'Waiting for folder selection…' });
+
+    const onProgress = makeLocalCascProgressHandler();
+    try {
+      const result = kind === 'reconnect'
+        ? await reconnectSavedLocalCasc({ onProgress })
+        : await pickAndConnectLocalCasc({ onProgress });
+
+      if (disposed) return;
+      const status = getLocalCascStatus();
+      if (!status?.connected) {
+        if (result && result.cancelled) {
+          setLocalConnectProgress({});
+          setLocalConnectBusy(false);
+          return;
+        }
+        throw new Error(result?.error || 'Could not find a valid World of Warcraft Data folder.');
+      }
+
+      const target = pendingLive3dRequest || { node: currentNode };
+      pendingLive3dRequest = null;
+      hideLocalConnectOverlay();
+      syncLocalCascStatusPill();
+      const activeLabel = status.productLabel || formatLocalProductLabel(status.product || status.activeProduct);
+      showToast(`Connected Local WoW · ${activeLabel}`);
+
+      // Force recreate liveStage so it binds fetchLocalCascFile cleanly
+      disposeLiveStage();
+      if (target?.node) {
+        currentNode = target.node;
+        updateHeader(target.node);
+        await mountModeStage('live3d', target.node, {
+          initialYawDeg: target.initialYawDeg,
+          initialPitchDeg: target.initialPitchDeg,
+          initialFov: target.initialFov,
+          navMode: target.navMode,
+        });
+      }
+    } catch (err) {
+      if (disposed) return;
+      setLocalConnectBusy(false);
+      setLocalConnectProgress({});
+      const isAbort = err?.name === 'AbortError' || /abort|cancel/i.test(String(err?.message || ''));
+      if (!isAbort) {
+        setLocalConnectError(err?.message || 'Failed to read World of Warcraft CASC folder. Select your main "World of Warcraft" directory.');
+      }
+    }
+  }
+
+  async function handlePickLocalFolderFromToolbar() {
+    if (!currentNode) return;
+    const pos = liveStage?.getWorldPosition?.() || liveWorldPos;
+    const orient = liveStage?.getOrientation?.();
+    const targetNode = pos && Number.isFinite(pos.worldX) && Number.isFinite(pos.worldY)
+      ? { ...currentNode, worldX: pos.worldX, worldY: pos.worldY, worldPos: [pos.worldX, pos.worldY, pos.worldZ ?? 0] }
+      : currentNode;
+    await showLocalConnectOverlay({
+      node: targetNode,
+      initialYawDeg: orient?.yawDeg,
+      initialPitchDeg: orient?.pitchDeg,
+      initialFov: orient?.fov,
+      navMode: liveNavMode,
+    });
+    await runLocalCascConnect('pick');
+  }
+
+  async function handleSwitchLocalProduct(productCode) {
+    if (!productCode || !currentNode) return;
+    const currentStatus = getLocalCascStatus();
+    const activeCode = getLocalProductCode(currentStatus?.product || currentStatus?.activeProduct);
+    if (activeCode === productCode) return;
+
+    const nextLabel = formatLocalProductLabel(productCode);
+    showToast(`Switching to Local · ${nextLabel}…`);
+    updateLiveStatus({ text: `Indexing ${nextLabel} CASC…`, loading: true });
+
+    try {
+      const switchRes = await switchLocalCascProduct(productCode, {
+        onProgress: (info, fractionArg) => {
+          const baseMsg = typeof info === 'string'
+            ? info
+            : (info?.message || info?.text || info?.stage || `Indexing ${nextLabel}…`);
+          const pctSuffix = Number.isFinite(fractionArg) ? ` (${Math.round(clamp(fractionArg * 100, 0, 100))}%)` : '';
+          updateLiveStatus({ text: `${baseMsg}${pctSuffix}`, loading: true });
+        },
+      });
+      if (disposed) return;
+      if (switchRes && switchRes.ok === false) {
+        throw new Error(switchRes.error || `Unable to switch to ${nextLabel}`);
+      }
+      syncLocalCascStatusPill();
+      const pos = liveStage?.getWorldPosition?.() || liveWorldPos;
+      const orient = liveStage?.getOrientation?.();
+      const reloadNode = pos && Number.isFinite(pos.worldX) && Number.isFinite(pos.worldY)
+        ? { ...currentNode, worldX: pos.worldX, worldY: pos.worldY, worldPos: [pos.worldX, pos.worldY, pos.worldZ ?? 0] }
+        : currentNode;
+      disposeLiveStage();
+      await mountModeStage('live3d', reloadNode, {
+        initialYawDeg: orient?.yawDeg,
+        initialPitchDeg: orient?.pitchDeg,
+        initialFov: orient?.fov,
+        navMode: liveNavMode,
+      });
+      showToast(`Switched to Local · ${nextLabel}`);
+    } catch (err) {
+      if (disposed) return;
+      showToast(err?.message || `Unable to switch to ${nextLabel}`);
+      syncLocalCascStatusPill();
+    }
+  }
+
+  async function handleDisconnectLocalCasc() {
+    try {
+      await disconnectLocalCasc();
+    } catch {
+      // Ignore disconnect errors
+    }
+    if (disposed) return;
+    syncLocalCascStatusPill();
+    disposeLiveStage();
+
+    if (!isLocalDevHost && !isBakeMode) {
+      if (currentNode?.hasLivePano) {
+        showToast('Disconnected local WoW folder — switched to 360° Panorama');
+        await mountModeStage('pano', currentNode);
+      } else {
+        showToast('Disconnected local WoW folder');
+        await showLocalConnectOverlay({ node: currentNode });
+      }
+      return;
+    }
+
+    showToast('Disconnected local folder — using local dev server');
+    if (viewMode === 'live3d' && currentNode) {
+      await mountModeStage('live3d', currentNode);
+    }
+  }
+
+  async function openNearestPanoramaFromOverlay() {
+    const targetRef = pendingLive3dRequest?.node || currentNode;
+    const nearest = findNearestPanoNode(targetRef);
+    pendingLive3dRequest = null;
+    hideLocalConnectOverlay();
+    if (!nearest) {
+      close();
+      return;
+    }
+    if (nearest.id === currentNode?.id && viewMode === 'pano' && stage) {
+      return;
+    }
+    currentNode = nearest;
+    weatherMode = 'auto';
+    syncWeatherUi();
+    updateHeader(nearest);
+    onNodeChange?.(nearest);
+    await mountModeStage('pano', nearest);
+  }
+
+  function disposeLiveStage() {
+    if (typeof window !== 'undefined' && liveStage && window.__wowStreetViewLiveStage === liveStage) {
+      window.__wowStreetViewLiveStage = null;
+    }
+    liveStage?.dispose();
+    liveStage = null;
+    liveStageUsingLocalCasc = false;
+  }
+
   function syncModeUi() {
     const isLive = viewMode === 'live3d';
     const hasPano = Boolean(currentNode?.hasLivePano);
@@ -1879,6 +2515,7 @@ export function createStreetViewViewer({
     }
     if (chevronsLayerEl) chevronsLayerEl.hidden = isLive;
     if (liveStatusPillEl && !isLive) liveStatusPillEl.hidden = true;
+    syncLocalCascStatusPill();
     if (keyHintEl) {
       keyHintEl.textContent = isLive
         ? (liveNavMode === 'fly'
@@ -1903,12 +2540,18 @@ export function createStreetViewViewer({
   function disposeStages() {
     stage?.dispose();
     stage = null;
-    liveStage?.dispose();
-    liveStage = null;
+    disposeLiveStage();
   }
 
   async function mountModeStage(targetMode, node, { initialYawDeg, initialPitchDeg, initialFov, navMode = null } = {}) {
     if (disposed || !node || !stageHostEl) return;
+
+    if (targetMode === 'live3d' && !canStreamLive3D()) {
+      await showLocalConnectOverlay({ node, initialYawDeg, initialPitchDeg, initialFov, navMode });
+      return;
+    }
+
+    hideLocalConnectOverlay();
     viewMode = targetMode;
     if (navMode === 'fly' || navMode === 'walk') {
       liveNavMode = navMode;
@@ -1924,10 +2567,16 @@ export function createStreetViewViewer({
       lastDiscoveredZone = '';
       liveZoneName = '';
       lastZoneResolveTs = 0;
+
+      const useLocalCasc = Boolean(getLocalCascStatus()?.connected);
+      if (liveStage && liveStageUsingLocalCasc !== useLocalCasc) {
+        disposeLiveStage();
+      }
       if (!liveStage) {
         const mod = await loadLive3DModule();
         if (disposed || viewMode !== 'live3d') return;
-        liveStage = mod.createLive3DWorldStage(stageHostEl, {
+        const stageOptions = {
+          ...(useLocalCasc ? { cascFileProvider: fetchLocalCascFile } : {}),
           onYawChange: yawDeg => {
             if (compassNeedleEl) {
               compassNeedleEl.setAttribute('transform', `rotate(${(-yawDeg).toFixed(1)} 12 12)`);
@@ -1955,7 +2604,12 @@ export function createStreetViewViewer({
             resetTouchControls();
             syncModeUi();
           },
-        });
+        };
+        liveStage = mod.createLive3DWorldStage(stageHostEl, stageOptions);
+        liveStageUsingLocalCasc = useLocalCasc;
+        if (isBakeMode && typeof window !== 'undefined') {
+          window.__wowStreetViewLiveStage = liveStage;
+        }
       }
       liveStage.setNavMode(liveNavMode);
       const cascMeta = resolveNodeCascMeta(node);
@@ -1978,14 +2632,14 @@ export function createStreetViewViewer({
       syncTimeOfDayUi();
       liveStage?.setWeather?.(weatherMode);
       syncWeatherUi();
+      syncLocalCascStatusPill();
       const settledPos = liveStage?.getWorldPosition?.() || liveWorldPos;
       updateLiveZoneHud(settledPos, { allowBanner: false });
       liveStage?.resize();
       drawMinimap();
       recordStreetViewAchievements(node, 'live3d');
     } else {
-      liveStage?.dispose();
-      liveStage = null;
+      disposeLiveStage();
       lastDiscoveredZone = '';
       liveZoneName = '';
       if (minimapCoordsEl) {
@@ -2028,7 +2682,13 @@ export function createStreetViewViewer({
   }
 
   async function switchViewMode(nextMode) {
-    if (!currentNode || nextMode === viewMode) return;
+    if (!currentNode) return;
+    if (nextMode === 'live3d' && !canStreamLive3D()) {
+      const prevOrient = activeStage()?.getOrientation?.();
+      await showLocalConnectOverlay({ node: currentNode, initialYawDeg: prevOrient?.yawDeg });
+      return;
+    }
+    if (nextMode === viewMode) return;
     if (nextMode === 'pano' && !currentNode.hasLivePano) {
       showToast('Live 3D only at this arbitrary coordinate');
       return;
@@ -2460,6 +3120,21 @@ export function createStreetViewViewer({
   function onDialogKeyDown(event) {
     if (!dialogEl?.open) return;
 
+    if (event.key === 'Escape' && localFlavorMenuOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setLocalFlavorMenuOpen(false);
+      localStatusPillEl?.focus?.();
+      return;
+    }
+
+    if (event.key === 'Escape' && localConnectOpen && (stage || liveStage)) {
+      event.preventDefault();
+      event.stopPropagation();
+      hideLocalConnectOverlay();
+      return;
+    }
+
     // Escape closes just the Quick-Teleport vistas drawer without closing the whole dialog
     if (event.key === 'Escape' && teleportOpen) {
       event.preventDefault();
@@ -2467,6 +3142,8 @@ export function createStreetViewViewer({
       setTeleportOpen(false);
       return;
     }
+
+    if (localConnectOpen) return;
 
     const curStage = activeStage();
     if (!curStage) return;
@@ -2591,6 +3268,9 @@ export function createStreetViewViewer({
     }
     zoneBannerEl?.classList.remove('is-visible');
     setTeleportOpen(false);
+    setLocalFlavorMenuOpen(false);
+    pendingLive3dRequest = null;
+    hideLocalConnectOverlay();
     setHudHidden(false);
     gyroActive = false;
     gyroBtnEl?.setAttribute('aria-pressed', 'false');
@@ -2608,6 +3288,9 @@ export function createStreetViewViewer({
     syncWeatherUi();
     setHeaderCollapsed(true);
     setTeleportOpen(false);
+    setLocalFlavorMenuOpen(false);
+    pendingLive3dRequest = null;
+    hideLocalConnectOverlay();
     setHudHidden(false);
     minimapExpanded = typeof window !== 'undefined' ? window.innerWidth > 780 : true;
     syncMinimapState();
@@ -2617,11 +3300,37 @@ export function createStreetViewViewer({
     }
 
     const isDesktop = typeof window !== 'undefined' ? window.innerWidth > 780 : true;
-    const preferredMode = mode
-      || ((node.isLive3dDrop || !node.hasLivePano || isDesktop) ? 'live3d' : 'pano');
+    const localConnected = Boolean(getLocalCascStatus()?.connected);
+    let preferredMode;
+    if (isBakeMode) {
+      preferredMode = 'live3d';
+    } else if (isLocalDevHost) {
+      preferredMode = mode
+        || ((node.isLive3dDrop || !node.hasLivePano || isDesktop) ? 'live3d' : 'pano');
+    } else {
+      const wantsLive3d = mode === 'live3d' || Boolean(node.isLive3dDrop) || !node.hasLivePano;
+      if (wantsLive3d) {
+        preferredMode = 'live3d';
+      } else {
+        preferredMode = mode === 'pano' ? 'pano' : (localConnected ? 'live3d' : 'pano');
+      }
+    }
 
     updateHeader(node);
     onNodeChange?.(node);
+
+    if (preferredMode === 'live3d' && !canStreamLive3D()) {
+      if (node.hasLivePano) {
+        await mountModeStage('pano', node, { initialYawDeg, initialPitchDeg, initialFov });
+      } else {
+        disposeStages();
+        viewMode = 'live3d';
+        syncModeUi();
+      }
+      await showLocalConnectOverlay({ node, initialYawDeg, initialPitchDeg, initialFov, navMode });
+      return;
+    }
+
     await mountModeStage(preferredMode, node, { initialYawDeg, initialPitchDeg, initialFov, navMode });
   }
 

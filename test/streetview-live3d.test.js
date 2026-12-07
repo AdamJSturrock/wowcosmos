@@ -12,6 +12,7 @@ import {
   buildTileAlphaSplatRGBA,
   classifyLiquidType,
   decodeBLP2,
+  extractBLP2Compressed,
   parseADTObj0,
   parseADTRoot,
   parseADTTex0,
@@ -39,7 +40,8 @@ import {
   resolveLiveZoneInfo,
   resolveNodeCascMeta,
 } from '../src/streetview-world-coords.js';
-import { FALLBACK_STREETVIEW_CATALOG } from '../src/streetview-data.js';
+import { FALLBACK_STREETVIEW_CATALOG, mergeCatalogWithManifest } from '../src/streetview-data.js';
+import workerEntry from '../server/worker.js';
 import { calibrateCascRegionRect } from '../src/terrain-3d.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -259,8 +261,8 @@ test('Live 3D Street View is wired across Worker, dev server, Globe, Pegman, Vie
     fs.readFile(path.join(ROOT, 'scripts/bake-streetview-panos.mjs'), 'utf8'),
   ]);
 
-  assert.ok(workerSrc.includes('handleCascProxyRequest'), 'worker.js should serve /api/casc/:fid');
-  assert.ok(serveSrc.includes('handleCascProxyRequest'), 'serve.js should serve /api/casc/:fid');
+  assert.ok(workerSrc.includes('casc_local_only') && workerSrc.includes('status: 410'), 'worker.js should retire public /api/casc/:fid proxy with 410 casc_local_only');
+  assert.ok(serveSrc.includes('handleCascProxyRequest'), 'serve.js should keep local dev /api/casc/:fid proxy');
   assert.ok(globeSrc.includes('resolveCascDropAtScreen') && globeSrc.includes('getStreetViewLandShapes'), 'globe.js should expose resolveCascDropAtScreen and getStreetViewLandShapes');
   assert.ok(pegmanSrc.includes('resolveAnywhereDrop') && pegmanSrc.includes('getLandShapes'), 'streetview-pegman.js should support anywhere drops and blue land coverage');
   assert.ok(viewerSrc.includes("import('./streetview-3d-world.js')"), 'streetview-viewer.js should lazy-load Live 3D engine');
@@ -621,4 +623,109 @@ test('Weather presets, underground drop spawnHintZ, recalibrated curated vistas,
   for (const sym of ['data-sv-action="weather"', 'data-sv-action="toggle-header"', 'onMinimapUpdate']) {
     assert.ok(viewerSrc.includes(sym), `streetview-viewer.js should wire ${sym}`);
   }
+});
+
+test('Hybrid Local CASC, S3TC pass-through, Frustum Culling, 4K panos-v3 manifest merge, and Worker 410 gate', async () => {
+  // 1. Production Worker /api/casc/:fid returns 410 Gone JSON (no raw binary proxying)
+  const cascRes = await workerEntry.fetch(new Request('https://wowcosmos.com/api/casc/775971'), {}, {});
+  assert.equal(cascRes.status, 410);
+  assert.equal(cascRes.headers.get('Access-Control-Allow-Origin'), '*');
+  const cascBody = await cascRes.json();
+  assert.equal(cascBody.error, 'casc_local_only');
+
+  // 2. extractBLP2Compressed extracts DXT5 mip chain without CPU decompression & rejects uncompressed BLP
+  const dxtBlp = new Uint8Array(148 + 64 + 16); // 8x8 (4 blocks * 16B = 64B) + 4x4 (1 block * 16B = 16B)
+  dxtBlp[0] = 0x42; dxtBlp[1] = 0x4c; dxtBlp[2] = 0x50; dxtBlp[3] = 0x32; // 'BLP2'
+  const dv = new DataView(dxtBlp.buffer);
+  dv.setUint32(4, 1, true);   // type = 1
+  dxtBlp[8] = 2;              // colorEncoding = 2 (DXTC)
+  dxtBlp[9] = 8;              // alphaDepth = 8
+  dxtBlp[10] = 7;             // alphaEncoding = 7 (DXT5)
+  dv.setUint32(12, 8, true);  // width = 8
+  dv.setUint32(16, 8, true);  // height = 8
+  dv.setUint32(20, 148, true);       // mip0 offset
+  dv.setUint32(24, 148 + 64, true);  // mip1 offset
+  dv.setUint32(84, 64, true);        // mip0 size
+  dv.setUint32(88, 16, true);        // mip1 size
+  dxtBlp[148] = 0xaa;
+  dxtBlp[148 + 64] = 0x55;
+  const compressed = extractBLP2Compressed(dxtBlp, { maxDim: 512 });
+  assert.ok(compressed, 'Should extract compressed DXT5 BLP2');
+  assert.equal(compressed.dxtFormat, 'dxt5');
+  assert.equal(compressed.width, 8);
+  assert.equal(compressed.height, 8);
+  assert.equal(compressed.mipmaps.length, 2);
+  assert.equal(compressed.mipmaps[0].data.byteLength, 64);
+  assert.equal(compressed.mipmaps[0].data.buffer.byteLength, 64, 'Mip slice must own a tight ArrayBuffer');
+  assert.equal(compressed.mipmaps[0].data[0], 0xaa);
+  assert.equal(compressed.mipmaps[1].data[0], 0x55);
+
+  // Uncompressed BGRA BLP returns null so caller falls back to decodeBLP2
+  const rawBlp = new Uint8Array(148 + 16);
+  rawBlp[0] = 0x42; rawBlp[1] = 0x4c; rawBlp[2] = 0x50; rawBlp[3] = 0x32;
+  new DataView(rawBlp.buffer).setUint32(4, 1, true);
+  rawBlp[8] = 3;
+  new DataView(rawBlp.buffer).setUint32(12, 2, true);
+  new DataView(rawBlp.buffer).setUint32(16, 2, true);
+  new DataView(rawBlp.buffer).setUint32(20, 148, true);
+  new DataView(rawBlp.buffer).setUint32(84, 16, true);
+  assert.equal(extractBLP2Compressed(rawBlp), null);
+
+  // 3. mergeCatalogWithManifest upgrades curated nodes via canonical panos-v3 IDs and legacy cascPanoId aliases
+  const merged = mergeCatalogWithManifest(FALLBACK_STREETVIEW_CATALOG, {
+    version: 3,
+    nodes: [
+      {
+        id: 'ek-goldshire-crossroads',
+        version: 3,
+        url: 'https://models.wowcosmos.com/streetview/panos-v3/ek-goldshire-crossroads-full.webp',
+        midUrl: 'https://models.wowcosmos.com/streetview/panos-v3/ek-goldshire-crossroads-mid.webp',
+        thumbUrl: 'https://models.wowcosmos.com/streetview/panos-v3/ek-goldshire-crossroads-thumb.webp',
+      },
+    ],
+  });
+  const goldshire = merged.get('ek-goldshire-crossroads');
+  assert.ok(goldshire);
+  assert.equal(goldshire.hasLivePano, true);
+  assert.match(goldshire.assets.full, /panos-v3\/ek-goldshire-crossroads-full\.webp$/);
+  assert.match(goldshire.assets.mid, /panos-v3\/ek-goldshire-crossroads-mid\.webp$/);
+
+  // 4. Engine, Viewer, CSS, Local CASC reader & 4K v3 Baker wiring
+  const [worldSrc, viewerSrc, cssSrc, localCascSrc, bakerV3Src] = await Promise.all([
+    fs.readFile(path.join(ROOT, 'src/streetview-3d-world.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-viewer.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-viewer.css'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-local-casc.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'scripts/bake-streetview-panos-v3.mjs'), 'utf8'),
+  ]);
+  for (const sym of [
+    'CameraFrustum',
+    'WEBGL_compressed_texture_s3tc',
+    'extractBLP2Compressed',
+    'renderEquirectangular360',
+    'setCascFileProvider',
+    'waitUntilIdle',
+    'getStreamingMetrics',
+    'trimRuntimeCaches',
+    'proximityPassAbort',
+  ]) {
+    assert.ok(worldSrc.includes(sym), `streetview-3d-world.js should include ${sym}`);
+  }
+  for (const sym of [
+    'sv-local-connect-overlay',
+    'sv-local-status-pill',
+    'pickAndConnectLocalCasc',
+    'reconnectSavedLocalCasc',
+    'switchLocalCascProduct',
+    '__wowStreetViewLiveStage',
+  ]) {
+    assert.ok(viewerSrc.includes(sym), `streetview-viewer.js should wire ${sym}`);
+  }
+  for (const sel of ['.sv-local-connect-overlay', '.sv-local-connect-card', '.sv-local-status-pill', '.sv-local-flavor-menu']) {
+    assert.ok(cssSrc.includes(sel), `streetview-viewer.css should style ${sel}`);
+  }
+  for (const sym of ['parseBuildInfo', 'parseIdxFile', 'decodeBLTE', 'parseEncodingTable', 'parseRootFile', 'fetchLocalCascFile']) {
+    assert.ok(localCascSrc.includes(sym), `streetview-local-casc.js should export ${sym}`);
+  }
+  assert.ok(bakerV3Src.includes('renderEquirectangular360') && bakerV3Src.includes('panos-v3'), 'bake-streetview-panos-v3.mjs should bake panos-v3 via renderEquirectangular360');
 });

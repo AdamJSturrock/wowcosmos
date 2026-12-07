@@ -1,6 +1,6 @@
 import { audioResponse } from './audio-response.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
-import { CASC_API_RE, handleCascProxyRequest } from './casc-proxy.js';
+import { CASC_API_RE } from './casc-proxy.js';
 import { handleLeaderboardRequest, LEADERBOARD_API_PATH } from './leaderboard-api.js';
 import { handleSpaceMpRequest, SPACE_MP_API_PREFIX, SpaceDogfightRoom } from './space-mp-room.js';
 
@@ -59,7 +59,20 @@ export default {
     }
     if (url.pathname === '/published-map') return publishedMap(url);
     if (CASC_API_RE.test(url.pathname)) {
-      return handleCascProxyRequest(request, { ctx });
+      // Public edge proxy (handleCascProxyRequest) retired: Live 3D streams directly from
+      // the user's local World of Warcraft folder in-browser (serve.js keeps local dev proxy).
+      return new Response(JSON.stringify({
+        error: 'casc_local_only',
+        message: 'Live 3D Street View streams directly from your local World of Warcraft folder in-browser. No game binaries are proxied from wowcosmos.com.',
+      }), {
+        status: 410,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
     }
     if (url.pathname === LEADERBOARD_API_PATH || url.pathname === `${LEADERBOARD_API_PATH}/`) {
       return handleLeaderboardRequest(request, env, { ctx });

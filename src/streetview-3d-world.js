@@ -236,6 +236,7 @@ const {
   parseM2Header,
   buildStaticM2Submeshes,
   decodeBLP2,
+  extractBLP2Compressed,
 } = CascParser;
 
 function classifyLiquidKind(liquidType) {
@@ -261,8 +262,8 @@ const WMO_VIEW_DIST = 1380;
 const WMO_GROUP_DIST = 960;
 const WMO_INTERIOR_DIST = 260;
 const WMO_DOODAD_DIST = 240;
-const DOODAD_VIEW_DIST = 680;
-const MAX_ACTIVE_WMOS = 180;
+const DOODAD_VIEW_DIST = 520;
+const MAX_ACTIVE_WMOS = 52;
 const MAX_ACTIVE_DOODADS = 3200;
 const FOG_START = 220.0;
 const FOG_END = 1650.0;
@@ -317,18 +318,38 @@ async function runAsyncPool(items, concurrency, worker, signal) {
 const CASC_BROWSER_CACHE_NAME = 'wowcosmos-casc-v1';
 
 class CascFetcher {
-  constructor({ apiBase = '/api/casc', maxConcurrent = 10 } = {}) {
+  constructor({ apiBase = '/api/casc', maxConcurrent = 18, fileProvider = null } = {}) {
     this.apiBase = apiBase;
-    this.maxConcurrent = maxConcurrent;
+    this._baseMaxConcurrent = maxConcurrent;
+    this.fileProvider = typeof fileProvider === 'function' ? fileProvider : null;
+    this.maxConcurrent = this.fileProvider ? Math.max(maxConcurrent, 24) : maxConcurrent;
     this.active = 0;
     this.queue = [];
     this.inflight = new Map();
     this.bytesCache = new Map();
-    this.missingFids = new Set(); // Only true 404s, never transient errors
+    this.bytesCacheBytes = 0;
+    this.maxBytesCacheSize = 48 * 1024 * 1024; // Strict 48 MB LRU byte budget
+    this.missingFids = new Set(); // Only true 404s / provider misses, never transient errors
     this.maxBytesEntries = 420;
     this.consecutive429s = 0;
     this.rateLimitedUntil = 0;
     this._browserCachePromise = null;
+  }
+
+  get inFlight() {
+    return this.active;
+  }
+
+  setFileProvider(fn) {
+    const next = typeof fn === 'function' ? fn : null;
+    if (next === this.fileProvider) return;
+    this.fileProvider = next;
+    this.maxConcurrent = next ? Math.max(this._baseMaxConcurrent, 24) : this._baseMaxConcurrent;
+    this.missingFids.clear();
+    this.bytesCache.clear();
+    this.bytesCacheBytes = 0;
+    this.consecutive429s = 0;
+    this.rateLimitedUntil = 0;
   }
 
   _getBrowserCache() {
@@ -344,7 +365,12 @@ class CascFetcher {
   async fetch(fid, { priority = 5, signal = null, cacheBytes = false } = {}) {
     if (!fid || fid <= 0 || this.missingFids.has(fid)) return null;
     if (signal?.aborted) return null;
-    if (this.bytesCache.has(fid)) return this.bytesCache.get(fid);
+    if (this.bytesCache.has(fid)) {
+      const cached = this.bytesCache.get(fid);
+      this.bytesCache.delete(fid);
+      this.bytesCache.set(fid, cached);
+      return cached;
+    }
 
     let entry = this.inflight.get(fid);
     let isNew = false;
@@ -425,11 +451,23 @@ class CascFetcher {
     if (this.inflight.get(entry.fid) === entry) {
       this.inflight.delete(entry.fid);
     }
-    if (entry.cacheBytes && result) {
-      if (this.bytesCache.size >= this.maxBytesEntries) {
-        this.bytesCache.delete(this.bytesCache.keys().next().value);
+    if (entry.cacheBytes && result && result.byteLength <= this.maxBytesCacheSize) {
+      if (this.bytesCache.has(entry.fid)) {
+        const prev = this.bytesCache.get(entry.fid);
+        this.bytesCacheBytes = Math.max(0, this.bytesCacheBytes - (prev?.byteLength || 0));
+        this.bytesCache.delete(entry.fid);
+      }
+      while (
+        this.bytesCache.size > 0
+        && (this.bytesCache.size >= this.maxBytesEntries || this.bytesCacheBytes + result.byteLength > this.maxBytesCacheSize)
+      ) {
+        const oldestKey = this.bytesCache.keys().next().value;
+        const oldestVal = this.bytesCache.get(oldestKey);
+        this.bytesCache.delete(oldestKey);
+        this.bytesCacheBytes = Math.max(0, this.bytesCacheBytes - (oldestVal?.byteLength || 0));
       }
       this.bytesCache.set(entry.fid, result);
+      this.bytesCacheBytes += result.byteLength;
     }
     for (const w of [...entry.waiters]) {
       w.settle(result);
@@ -461,6 +499,34 @@ class CascFetcher {
   }
 
   async _runTask(entry) {
+    const provider = this.fileProvider;
+    if (provider) {
+      if (entry.controller.signal.aborted || entry.waiters.size === 0) {
+        this._finishEntry(entry, null);
+        return;
+      }
+      try {
+        const raw = await provider(entry.fid);
+        if (entry.controller.signal.aborted || entry.waiters.size === 0) {
+          this._finishEntry(entry, null);
+          return;
+        }
+        if (raw && raw.byteLength > 0) {
+          const buf = raw instanceof Uint8Array
+            ? raw
+            : (raw instanceof ArrayBuffer ? new Uint8Array(raw) : new Uint8Array(raw.buffer, raw.byteOffset || 0, raw.byteLength));
+          this._finishEntry(entry, buf);
+          return;
+        }
+        this.missingFids.add(entry.fid);
+        this._finishEntry(entry, null);
+        return;
+      } catch {
+        this._finishEntry(entry, null);
+        return;
+      }
+    }
+
     const reqUrl = `${this.apiBase}/${entry.fid}`;
     const browserCache = await this._getBrowserCache();
     if (browserCache) {
@@ -548,6 +614,94 @@ class CascFetcher {
     }
     this._finishEntry(entry, null);
   }
+}
+
+/**
+ * Lightweight 6-plane Gribb-Hartmann camera frustum (works identically whether or not
+ * THREE.Frustum is exported by the tree-shaken Three.js vendor bundle).
+ */
+class CameraFrustum {
+  constructor() {
+    // 6 planes * 4 floats (nx, ny, nz, d)
+    this.planes = new Float32Array(24);
+    this.valid = false;
+  }
+
+  setFromProjectionMatrix(m) {
+    const me = m.elements;
+    const p = this.planes;
+    const setPlane = (idx, x, y, z, w) => {
+      const len = Math.hypot(x, y, z);
+      const inv = len > 1e-8 ? (1 / len) : 1;
+      p[idx] = x * inv;
+      p[idx + 1] = y * inv;
+      p[idx + 2] = z * inv;
+      p[idx + 3] = w * inv;
+    };
+    // Left, Right, Bottom, Top, Near, Far (OpenGL/WebGL clip space [-w, +w])
+    setPlane(0,  me[3] + me[0], me[7] + me[4], me[11] + me[8],  me[15] + me[12]);
+    setPlane(4,  me[3] - me[0], me[7] - me[4], me[11] - me[8],  me[15] - me[12]);
+    setPlane(8,  me[3] + me[1], me[7] + me[5], me[11] + me[9],  me[15] + me[13]);
+    setPlane(12, me[3] - me[1], me[7] - me[5], me[11] - me[9],  me[15] - me[13]);
+    setPlane(16, me[3] + me[2], me[7] + me[6], me[11] + me[10], me[15] + me[14]);
+    setPlane(20, me[3] - me[2], me[7] - me[6], me[11] - me[10], me[15] - me[14]);
+    this.valid = true;
+    return this;
+  }
+
+  containsPoint(pt) {
+    if (!this.valid) return false;
+    const p = this.planes;
+    const x = pt.x;
+    const y = pt.y;
+    const z = pt.z;
+    for (let i = 0; i < 24; i += 4) {
+      if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < 0) return false;
+    }
+    return true;
+  }
+
+  containsCoords(x, y, z) {
+    if (!this.valid) return false;
+    const p = this.planes;
+    for (let i = 0; i < 24; i += 4) {
+      if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < 0) return false;
+    }
+    return true;
+  }
+
+  intersectsBox(box) {
+    if (!this.valid) return false;
+    const p = this.planes;
+    const minX = box.min.x, minY = box.min.y, minZ = box.min.z;
+    const maxX = box.max.x, maxY = box.max.y, maxZ = box.max.z;
+    for (let i = 0; i < 24; i += 4) {
+      const nx = p[i];
+      const ny = p[i + 1];
+      const nz = p[i + 2];
+      const px = nx > 0 ? maxX : minX;
+      const py = ny > 0 ? maxY : minY;
+      const pz = nz > 0 ? maxZ : minZ;
+      if (nx * px + ny * py + nz * pz + p[i + 3] < 0) return false;
+    }
+    return true;
+  }
+}
+
+function createCompressedS3tcTexture(THREE, comp, glFormat) {
+  if (typeof THREE.CompressedTexture === 'function') {
+    return new THREE.CompressedTexture(comp.mipmaps, comp.width, comp.height, glFormat);
+  }
+  // Vendor Three.js bundle tree-shakes the CompressedTexture export, while WebGLRenderer's
+  // uploadTexture() natively uploads any texture with isCompressedTexture = true!
+  const tex = new THREE.DataTexture(null, comp.width, comp.height, glFormat);
+  tex.isDataTexture = false;
+  tex.isCompressedTexture = true;
+  tex.image = { width: comp.width, height: comp.height };
+  tex.mipmaps = comp.mipmaps;
+  tex.flipY = false;
+  tex.generateMipmaps = false;
+  return tex;
 }
 
 // ---------------------------------------------------------------------------
@@ -1483,6 +1637,7 @@ function createWeatherSystem(THREE) {
 
 export function createLive3DWorldStage(container, {
   apiBase = '/api/casc',
+  cascFileProvider = null,
   onYawChange,
   onPositionChange,
   onStatusChange,
@@ -1509,7 +1664,7 @@ export function createLive3DWorldStage(container, {
   let sessionAbort = null;
   let loadGen = 0;
 
-  const fetcher = new CascFetcher({ apiBase, maxConcurrent: 18 });
+  const fetcher = new CascFetcher({ apiBase, maxConcurrent: 18, fileProvider: cascFileProvider });
   const wdtCache = new Map();
   const blpTexCache = new Map();    // `${fid}:${clampS}:${clampT}:${maxDim}` -> DataTexture
   const blpDecodePromises = new Map(); // `${fid}:${maxDim}` -> Promise<decoded>
@@ -1537,8 +1692,18 @@ export function createLive3DWorldStage(container, {
   let activeTileKey = '';
   let lastProximityX = Infinity;
   let lastProximityY = Infinity;
+  let lastProximityYaw = 0;
+  let lastYawProximityAt = 0;
+  let lastPumpStartX = Infinity;
+  let lastPumpStartY = Infinity;
+  let hasMovedSinceYawPump = false;
   let proximityPumpRunning = false;
   let proximityDirty = false;
+  let proximityPassAbort = null;
+  let hasS3tc = false;
+  let cameraFrustum = null;
+  let frustumProjScreenMatrix = null;
+  let tmpBox3 = null;
 
   // Streaming containers
   let worldRoot = null;
@@ -1731,6 +1896,108 @@ export function createLive3DWorldStage(container, {
     return dot > 0.25 ? -0.32 : 0;
   }
 
+  function computeViewConeBoost(targetWX, targetWY) {
+    if (!Number.isFinite(targetWX) || !Number.isFinite(targetWY)) return 1.0;
+    const dx = targetWX - camWorldX;
+    const dy = targetWY - camWorldY;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-3) return 1.65;
+    const [camFwdWX, camFwdWY] = getCameraForwardWorld2D();
+    const dot = (dx * camFwdWX + dy * camFwdWY) / len;
+    // Front ~70° cone (cos(35°) ≈ 0.819; use 0.80 for crisp front prioritization), side 1.0, behind 0.65
+    if (dot >= 0.80) return 1.65;
+    if (dot >= -0.15) return 1.0;
+    return 0.65;
+  }
+
+  function updateCameraFrustum() {
+    if (!camera || !THREE || !cameraFrustum || !frustumProjScreenMatrix) return;
+    const [cx, cy, cz] = worldToScene(camWorldX, camWorldY, camWorldZ);
+    const yawRad = yawDeg * DEG2RAD;
+    const pitchRad = pitchDeg * DEG2RAD;
+    const cosP = Math.cos(pitchRad);
+    camera.position.set(cx, cy, cz);
+    camera.lookAt(
+      cx + Math.sin(yawRad) * cosP * 50,
+      cy + Math.sin(pitchRad) * 50,
+      cz - Math.cos(yawRad) * cosP * 50,
+    );
+    camera.updateMatrixWorld(true);
+    frustumProjScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    cameraFrustum.setFromProjectionMatrix(frustumProjScreenMatrix);
+  }
+
+  function evaluateWorldAabbVisibility(minWX, maxWX, minWY, maxWY, minWZ, maxWZ, centerWX, centerWY, dist) {
+    const dx = centerWX - camWorldX;
+    const dy = centerWY - camWorldY;
+    const len = Math.hypot(dx, dy);
+    const [camFwdWX, camFwdWY] = getCameraForwardWorld2D();
+    const dot = len < 1e-3 ? 1.0 : (dx * camFwdWX + dy * camFwdWY) / len;
+
+    let inFrustum = false;
+    if (cameraFrustum?.valid && tmpBox3) {
+      tmpBox3.min.set(originY - maxWY, minWZ, originX - maxWX);
+      tmpBox3.max.set(originY - minWY, maxWZ, originX - minWX);
+      inFrustum = cameraFrustum.intersectsBox(tmpBox3);
+    }
+
+    const isBehind = !inFrustum && dot < -0.15 && dist > 45;
+    if (inFrustum) {
+      return { inFrustum: true, isBehind: false, importanceMult: 2.6, fetchPrioDelta: -0.45, dot };
+    }
+    if (isBehind) {
+      return { inFrustum: false, isBehind: true, importanceMult: 0.35, fetchPrioDelta: 0.55, dot };
+    }
+    return {
+      inFrustum: false,
+      isBehind: false,
+      importanceMult: computeViewConeBoost(centerWX, centerWY),
+      fetchPrioDelta: 0,
+      dot,
+    };
+  }
+
+  function evaluateWorldPointVisibility(wx, wy, wz, dist) {
+    const dx = wx - camWorldX;
+    const dy = wy - camWorldY;
+    const len = Math.hypot(dx, dy);
+    const [camFwdWX, camFwdWY] = getCameraForwardWorld2D();
+    const dot = len < 1e-3 ? 1.0 : (dx * camFwdWX + dy * camFwdWY) / len;
+
+    let inFrustum = false;
+    if (cameraFrustum?.valid) {
+      const [sx, sy, sz] = worldToScene(wx, wy, wz);
+      inFrustum = cameraFrustum.containsCoords(sx, sy, sz);
+    }
+
+    const isBehind = !inFrustum && dot < -0.15 && dist > 45;
+    if (inFrustum) {
+      return { inFrustum: true, isBehind: false, importanceMult: 2.6, fetchPrioDelta: -0.45, dot };
+    }
+    if (isBehind) {
+      return { inFrustum: false, isBehind: true, importanceMult: 0.35, fetchPrioDelta: 0.55, dot };
+    }
+    return {
+      inFrustum: false,
+      isBehind: false,
+      importanceMult: computeViewConeBoost(wx, wy),
+      fetchPrioDelta: 0,
+      dot,
+    };
+  }
+
+  function evaluateTileVisibility(tx, ty) {
+    const corner = tileToWorld(tx, ty);
+    const minWX = corner.worldX - TILE_SIZE;
+    const maxWX = corner.worldX;
+    const minWY = corner.worldY - TILE_SIZE;
+    const maxWY = corner.worldY;
+    const centerWX = corner.worldX - TILE_SIZE * 0.5;
+    const centerWY = corner.worldY - TILE_SIZE * 0.5;
+    const dist = pointToAabbDist2D(camWorldX, camWorldY, { minX: minWX, maxX: maxWX, minY: minWY, maxY: maxWY });
+    return evaluateWorldAabbVisibility(minWX, maxWX, minWY, maxWY, -600, 1800, centerWX, centerWY, dist);
+  }
+
   function buildMinimapThumbnailCanvas(rgba, width, height) {
     if (typeof document === 'undefined' || !rgba || !width || !height) return null;
     try {
@@ -1783,7 +2050,7 @@ export function createLive3DWorldStage(container, {
     onMinimapUpdate?.();
   }
 
-  function ensureMinimapTileCached(tx, ty, entry, signal, priority = 3.6) {
+  function ensureMinimapTileCached(tx, ty, entry, signal, priority = 2.25) {
     const key = `${tx}_${ty}`;
     if (minimapTileCanvases.has(key) || minimapFetchingKeys.has(key) || !entry || disposed || signal?.aborted) return;
     const miniFid = entry.minimapTexture || entry.mapTexture || 0;
@@ -1791,7 +2058,7 @@ export function createLive3DWorldStage(container, {
     minimapFetchingKeys.add(key);
     bindBlpTexture(
       miniFid,
-      { clampS: true, clampT: true, priority, maxDim: 256, signal },
+      { clampS: true, clampT: true, priority, maxDim: 256, allowCompressed: false, signal },
       tex => {
         minimapFetchingKeys.delete(key);
         storeMinimapTileCanvas(tx, ty, tex);
@@ -1851,21 +2118,69 @@ export function createLive3DWorldStage(container, {
     return tex;
   }
 
-  async function getBlpDataTexture(fid, { clampS = false, clampT = false, priority = 3, maxDim = 512, signal = null } = {}) {
+  async function getBlpDataTexture(fid, { clampS = false, clampT = false, priority = 1.8, maxDim = 512, allowCompressed = true, signal = null } = {}) {
     if (!fid || !THREE || disposed || signal?.aborted) return null;
-    const key = `${fid}:${clampS ? 1 : 0}:${clampT ? 1 : 0}:${maxDim}`;
-    if (blpTexCache.has(key)) return blpTexCache.get(key);
-    // Reuse a higher-resolution 512px cached texture when a 256px M2 requests the same fid
+    const wantCompressed = Boolean(allowCompressed && hasS3tc && typeof extractBLP2Compressed === 'function');
+    const modeTag = wantCompressed ? 'c' : 'r';
+    const key = `${fid}:${clampS ? 1 : 0}:${clampT ? 1 : 0}:${maxDim}:${modeTag}`;
+    if (blpTexCache.has(key)) {
+      const hit = blpTexCache.get(key);
+      blpTexCache.delete(key);
+      blpTexCache.set(key, hit);
+      return hit;
+    }
+    // Reuse a higher-resolution 512px cached texture when a 256px request asks for the same fid
     if (maxDim < 512) {
-      const hiKey = `${fid}:${clampS ? 1 : 0}:${clampT ? 1 : 0}:512`;
-      if (blpTexCache.has(hiKey)) return blpTexCache.get(hiKey);
+      const hiKey = `${fid}:${clampS ? 1 : 0}:${clampT ? 1 : 0}:512:${modeTag}`;
+      if (blpTexCache.has(hiKey)) {
+        const hit = blpTexCache.get(hiKey);
+        blpTexCache.delete(hiKey);
+        blpTexCache.set(hiKey, hit);
+        return hit;
+      }
     }
 
     // Always route through fetcher.fetch so priority upgrades apply and per-session aborts
     // never cancel or poison shared decode promises for other callers.
     const bytes = await fetcher.fetch(fid, { priority, signal });
     if (!bytes || signal?.aborted || disposed || !THREE) return null;
-    if (blpTexCache.has(key)) return blpTexCache.get(key);
+    if (blpTexCache.has(key)) {
+      const hit = blpTexCache.get(key);
+      blpTexCache.delete(key);
+      blpTexCache.set(key, hit);
+      return hit;
+    }
+
+    // Zero-CPU hardware S3TC/DXT pass-through: upload raw DXT1/DXT3/DXT5 blocks straight to GPU
+    if (wantCompressed) {
+      let comp = null;
+      try {
+        comp = extractBLP2Compressed(bytes, { maxDim });
+      } catch {
+        comp = null;
+      }
+      if (comp && comp.mipmaps?.length > 0) {
+        const glFormat = comp.dxtFormat === 'dxt1'
+          ? (THREE.RGB_S3TC_DXT1_Format ?? 33776)
+          : (comp.dxtFormat === 'dxt1a'
+            ? (THREE.RGBA_S3TC_DXT1_Format ?? 33777)
+            : (comp.dxtFormat === 'dxt3'
+              ? (THREE.RGBA_S3TC_DXT3_Format ?? 33778)
+              : (THREE.RGBA_S3TC_DXT5_Format ?? 33779)));
+        const tex = createCompressedS3tcTexture(THREE, comp, glFormat);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = clampS ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.wrapT = clampT ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.minFilter = comp.hasFullMipChain ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = maxAnisotropy;
+        tex.generateMipmaps = false;
+        tex.flipY = false;
+        tex.needsUpdate = true;
+        blpTexCache.set(key, tex);
+        return tex;
+      }
+    }
 
     const decodeKey = `${fid}:${maxDim}`;
     let decodePromise = blpDecodePromises.get(decodeKey);
@@ -1889,7 +2204,7 @@ export function createLive3DWorldStage(container, {
     if (!decoded || signal?.aborted || disposed || !THREE) return null;
     if (blpTexCache.has(key)) return blpTexCache.get(key);
 
-    // Never dispose active textures mid-session — trimming happens safely on clearWorldSession()/dispose().
+    // Bounded LRU trimming runs safely via trimRuntimeCaches() / clearWorldSession() / dispose().
     const tex = new THREE.DataTexture(decoded.rgba, decoded.width, decoded.height, THREE.RGBAFormat, THREE.UnsignedByteType);
     tex.flipY = false;
     tex.wrapS = clampS ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
@@ -1968,7 +2283,7 @@ export function createLive3DWorldStage(container, {
         const delayMs = TEX_RETRY_BACKOFF_MS[Math.min(attempt, TEX_RETRY_BACKOFF_MS.length - 1)];
         failedTexRetries.push({
           fid,
-          opts: { ...opts, priority: Math.min(opts.priority ?? 3, 1.65) },
+          opts: { ...opts, priority: Math.min(opts.priority ?? 2.0, 1.55) },
           onTexture,
           attempt,
           onGiveUp,
@@ -1979,6 +2294,105 @@ export function createLive3DWorldStage(container, {
         onGiveUp?.();
       }
     });
+  }
+
+  function collectBoundGpuResources() {
+    const usedTextures = new Set();
+    const usedGeos = new Set();
+    if (placeholderGroundTex) usedTextures.add(placeholderGroundTex);
+    for (const tile of loadedTiles.values()) {
+      for (const d of tile.disposables) {
+        const u = d?.uniforms;
+        if (!u) continue;
+        if (u.uMap?.value) usedTextures.add(u.uMap.value);
+        if (u.tTex0?.value) usedTextures.add(u.tTex0.value);
+        if (u.tTex1?.value) usedTextures.add(u.tTex1.value);
+        if (u.tTex2?.value) usedTextures.add(u.tTex2.value);
+        if (u.tTex3?.value) usedTextures.add(u.tTex3.value);
+      }
+    }
+    for (const rec of activeWmos.values()) {
+      for (const mat of rec.wmoMatCache.values()) {
+        if (mat?.uniforms?.uMap?.value) usedTextures.add(mat.uniforms.uMap.value);
+        if (mat?.uniforms?.uMap2?.value) usedTextures.add(mat.uniforms.uMap2.value);
+      }
+      rec.obj?.traverse?.(child => {
+        if (child?.geometry) usedGeos.add(child.geometry);
+        const u = child?.material?.uniforms;
+        if (u?.uMap?.value) usedTextures.add(u.uMap.value);
+        if (u?.uMap2?.value) usedTextures.add(u.uMap2.value);
+      });
+    }
+    for (const rec of activeInstancedDoodads.values()) {
+      for (const p of rec.parts) {
+        if (p?.geo) usedGeos.add(p.geo);
+        if (p?.mat?.uniforms?.uMap?.value) usedTextures.add(p.mat.uniforms.uMap.value);
+      }
+    }
+    return { usedTextures, usedGeos };
+  }
+
+  function trimRuntimeCaches() {
+    if (disposed) return;
+
+    if (wmoRootCache.size > 160) {
+      const target = 120;
+      for (const fid of wmoRootCache.keys()) {
+        if (wmoRootCache.size <= target) break;
+        wmoRootCache.delete(fid);
+      }
+    }
+
+    if (m2ModelCache.size > 340) {
+      const target = 260;
+      for (const fid of m2ModelCache.keys()) {
+        if (m2ModelCache.size <= target) break;
+        m2ModelCache.delete(fid);
+      }
+    }
+
+    if (m2GpuPool.size > 320 || blpTexCache.size > 900) {
+      const { usedTextures, usedGeos } = collectBoundGpuResources();
+
+      if (m2GpuPool.size > 320) {
+        const targetPool = 240;
+        for (const [poolKey, parts] of [...m2GpuPool.entries()]) {
+          if (m2GpuPool.size <= targetPool) break;
+          let inUse = false;
+          for (const p of parts) {
+            if (p?.geo && usedGeos.has(p.geo)) {
+              inUse = true;
+              break;
+            }
+          }
+          if (inUse) continue;
+          m2GpuPool.delete(poolKey);
+          for (const p of parts) {
+            foliageMaterials.delete(p.mat);
+            trackedAtmoMaterials.delete(p.mat);
+            fadingMaterials.delete(p.mat);
+            p.geo?.dispose?.();
+            p.mat?.dispose?.();
+          }
+        }
+      }
+
+      if (blpTexCache.size > 900) {
+        // Protect textures still referenced by surviving m2GpuPool parts
+        for (const parts of m2GpuPool.values()) {
+          for (const p of parts) {
+            if (p?.mat?.uniforms?.uMap?.value) usedTextures.add(p.mat.uniforms.uMap.value);
+          }
+        }
+        const targetTex = 750;
+        for (const [key, tex] of [...blpTexCache.entries()]) {
+          if (blpTexCache.size <= targetTex) break;
+          if (usedTextures.has(tex)) continue;
+          blpTexCache.delete(key);
+          tex?.dispose?.();
+        }
+      }
+    }
   }
 
   function sampleLoadedTerrainAndWater(wx, wy) {
@@ -2325,7 +2739,10 @@ export function createLive3DWorldStage(container, {
       }
     }
 
-    const groundPrio = isCenter ? 1.85 : 2.55;
+    const tileVis = isCenter ? { fetchPrioDelta: 0 } : evaluateTileVisibility(tx, ty);
+    const groundPrio = isCenter
+      ? 0.80
+      : clamp(0.90 + tileVis.fetchPrioDelta * 0.15, 0.82, 1.05);
     for (const [fid, bindings] of texSlotsByFid.entries()) {
       bindBlpTexture(fid, { clampS: false, clampT: false, priority: groundPrio, maxDim: 512, signal }, tex => {
         for (const b of bindings) {
@@ -2421,7 +2838,9 @@ export function createLive3DWorldStage(container, {
     const mesh = new THREE.Mesh(geo, mat);
     const mapTexFid = entry.mapTexture || entry.minimapTexture || 0;
     if (mapTexFid > 0) {
-      bindBlpTexture(mapTexFid, { clampS: true, clampT: true, priority: 2.15, maxDim: 512, signal }, tex => {
+      const tileVis = evaluateTileVisibility(tx, ty);
+      const mapTexPrio = clamp(1.45 + tileVis.fetchPrioDelta * 0.25, 1.20, 1.70);
+      bindBlpTexture(mapTexFid, { clampS: true, clampT: true, priority: mapTexPrio, maxDim: 512, signal }, tex => {
         mat.uniforms.uMap.value = tex;
         mat.uniforms.uHasMap.value = 1.0;
         storeMinimapTileCanvas(tx, ty, tex);
@@ -2500,11 +2919,12 @@ export function createLive3DWorldStage(container, {
   // Dynamic Proximity WMO & M2 Object Streamer (Distance-Prioritized!)
   // -------------------------------------------------------------------------
 
-  async function ensureWmoLoaded(w, atmo, signal) {
+  async function ensureWmoLoaded(w, atmo, passSignal, sessionSignal = sessionAbort?.signal) {
     const uid = w.uid;
     let rec = activeWmos.get(uid);
     const camDist = pointToAabbDist2D(camWorldX, camWorldY, w.boundsWorld);
     const wmoBias = headingPriorityBias(w.worldX, w.worldY);
+    const visPrioDelta = Number.isFinite(w.visPrioDelta) ? w.visPrioDelta : 0;
 
     if (!rec) {
       // Reserve slot immediately to avoid duplicate fetches
@@ -2517,11 +2937,23 @@ export function createLive3DWorldStage(container, {
       wmoObj.updateMatrixWorld(true);
       objectsRoot.add(wmoObj);
 
+      // Per-WMO abort controller linked to sessionSignal so aborting a stale proximity pass
+      // never cancels texture loads for structures that remain active in the scene!
+      const wmoAbort = new AbortController();
+      const onSessionEnd = () => wmoAbort.abort();
+      if (sessionSignal) {
+        if (sessionSignal.aborted) wmoAbort.abort();
+        else sessionSignal.addEventListener('abort', onSessionEnd, { once: true });
+      }
+
       rec = {
         uid,
         placement: w,
         obj: wmoObj,
         root: null,
+        abort: wmoAbort,
+        _sessionSignal: sessionSignal,
+        _onSessionEnd: onSessionEnd,
         loadedGroupFids: new Set(),
         loadedDoodadIndices: new Set(),
         doodadCount: 0,
@@ -2533,16 +2965,24 @@ export function createLive3DWorldStage(container, {
       stats.wmos = activeWmos.size;
     }
 
+    const texSignal = rec.abort.signal;
+
     if (!rec.root) {
       let wmoRoot = wmoRootCache.get(w.fileDataId);
-      if (!wmoRoot) {
-        const baseRootPrio = camDist < 160 ? (1.85 + camDist * 0.004) : (2.95 + Math.min(camDist, 900) * 0.002);
+      if (wmoRoot) {
+        wmoRootCache.delete(w.fileDataId);
+        wmoRootCache.set(w.fileDataId, wmoRoot);
+      } else {
+        const baseRootPrio = camDist < 120
+          ? (0.95 + camDist * 0.0012)
+          : (1.10 + Math.min(camDist, 1000) * 0.00035);
+        const rootPrio = clamp(baseRootPrio + visPrioDelta * 0.35 + wmoBias * 0.25, 0.88, 1.95);
         const rootBytes = await fetcher.fetch(w.fileDataId, {
-          priority: Math.max(0.8, baseRootPrio + wmoBias),
-          signal,
+          priority: rootPrio,
+          signal: passSignal,
           cacheBytes: true,
         });
-        if (!rootBytes || signal?.aborted || disposed || !activeWmos.has(uid)) return;
+        if (!rootBytes || passSignal?.aborted || disposed || !activeWmos.has(uid)) return;
         try {
           wmoRoot = parseWMORoot(rootBytes);
           wmoRootCache.set(w.fileDataId, wmoRoot);
@@ -2554,11 +2994,11 @@ export function createLive3DWorldStage(container, {
     }
 
     const wmoRoot = rec.root;
-    if (!wmoRoot?.groups?.length || signal?.aborted || disposed || !activeWmos.has(uid)) return;
+    if (!wmoRoot?.groups?.length || passSignal?.aborted || disposed || !activeWmos.has(uid)) return;
 
     // Share ONE ShaderMaterial per (matId, hasVC, hasTwoLayer, isInterior) across all groups of this WMO,
-    // and fetch textures at HIGH priority (2.05 + dist*0.003) so buildings never stay grey!
-    const getWmoMaterial = (matId, mDef, hasVC, hasTwoLayer, isInterior, groupDist, groupBias = wmoBias) => {
+    // prioritizing visible building textures in [0.95..1.55] and capping distant (> 140 yd) to 256px!
+    const getWmoMaterial = (matId, mDef, hasVC, hasTwoLayer, isInterior, groupDist, groupPrioDelta = visPrioDelta) => {
       const mKey = `${matId}:${hasVC ? 1 : 0}:${hasTwoLayer ? 1 : 0}:${isInterior ? 1 : 0}`;
       if (rec.wmoMatCache.has(mKey)) return rec.wmoMatCache.get(mKey);
       const blendMode = mDef.blendMode ?? 0;
@@ -2579,25 +3019,25 @@ export function createLive3DWorldStage(container, {
       rec.wmoMatCache.set(mKey, mat);
       rec.disposables.push(mat);
 
-      const baseTexPrio = 1.05 + Math.min(groupDist, 600) * 0.001; // 1.05 .. 1.65 top texture priority
-      const foliageBonus = alphaTest > 0.01 ? -0.2 : 0;
-      const texPrio = Math.max(0.85, baseTexPrio + foliageBonus + groupBias * 0.4);
+      const baseTexPrio = 1.00 + Math.min(groupDist, 700) * 0.00072; // 1.00 .. 1.50
+      const foliageBonus = alphaTest > 0.01 ? -0.10 : 0;
+      const texPrio = clamp(baseTexPrio + foliageBonus + groupPrioDelta * 0.30, 0.90, 1.95);
+      const texMaxDim = groupDist > 140 ? 256 : 512;
       const diffuseFid = mDef.diffuseTexFid || mDef.tex1 || mDef.tex2 || mDef.tex3 || 0;
       if (diffuseFid > 0) {
-        // Textures of already-loaded buildings get TOP priority so they never starve behind distant geometry!
         bindBlpTexture(diffuseFid, {
           clampS: Boolean(mDef.clampS),
           clampT: Boolean(mDef.clampT),
           priority: texPrio,
-          maxDim: 512,
-          signal,
+          maxDim: texMaxDim,
+          signal: texSignal,
         }, tex => {
           mat.uniforms.uMap.value = tex;
           mat.uniforms.uHasMap.value = 1.0;
           mat.uniforms.uTexFailed.value = 0.0;
           startMaterialFade(mat);
         }, 0, () => {
-          if (!signal?.aborted && !disposed && mat.uniforms.uHasMap.value < 0.5) {
+          if (!texSignal?.aborted && !disposed && mat.uniforms.uHasMap.value < 0.5) {
             mat.uniforms.uTexFailed.value = 1.0;
             markDirty(1);
           }
@@ -2609,9 +3049,9 @@ export function createLive3DWorldStage(container, {
         bindBlpTexture(mDef.overlayTexFid, {
           clampS: Boolean(mDef.clampS),
           clampT: Boolean(mDef.clampT),
-          priority: Math.min(1.75, texPrio + 0.08),
-          maxDim: 512,
-          signal,
+          priority: Math.min(1.98, texPrio + 0.05),
+          maxDim: texMaxDim,
+          signal: texSignal,
         }, tex => {
           mat.uniforms.uMap2.value = tex;
           mat.uniforms.uHasMap2.value = 1.0;
@@ -2620,7 +3060,7 @@ export function createLive3DWorldStage(container, {
       return mat;
     };
 
-    // Dynamically pick newly-close WMO groups based on CURRENT camera position!
+    // Dynamically pick newly-close WMO groups based on CURRENT camera position & frustum!
     const [camSx, camSy, camSz] = worldToScene(camWorldX, camWorldY, camWorldZ);
     const camVec = new THREE.Vector3(camSx, camSy, camSz);
     const wmoSpan = w.boundsWorld
@@ -2674,12 +3114,33 @@ export function createLive3DWorldStage(container, {
       }
       if (!containsCam2D && d >= WMO_GROUP_DIST) continue;
 
+      let gVisDelta = visPrioDelta;
+      let gInFrustum = false;
+      if (hasWb && cameraFrustum?.valid && tmpBox3) {
+        tmpBox3.min.set(minX, minY, minZ);
+        tmpBox3.max.set(maxX, maxY, maxZ);
+        gInFrustum = cameraFrustum.intersectsBox(tmpBox3);
+        if (gInFrustum) {
+          gVisDelta = -0.45;
+        } else {
+          const gCenterWX = originX - (minZ + maxZ) * 0.5;
+          const gCenterWY = originY - (minX + maxX) * 0.5;
+          const gdx = gCenterWX - camWorldX;
+          const gdy = gCenterWY - camWorldY;
+          const glen = Math.hypot(gdx, gdy);
+          const [cfx, cfy] = getCameraForwardWorld2D();
+          const gdot = glen < 1e-3 ? 1 : (gdx * cfx + gdy * cfy) / glen;
+          gVisDelta = (gdot < -0.15 && d > 45) ? 0.55 : 0;
+        }
+      }
+
       groupsToLoad.push({
         g,
         d,
         wb,
         containsCam2D,
-        sortKey: containsCam2D ? (-1000 + d) : d,
+        gVisDelta,
+        sortKey: containsCam2D ? (-1000 + d) : (gInFrustum ? (d * 0.45) : (gVisDelta > 0 ? d * 1.9 : d)),
       });
     }
 
@@ -2690,21 +3151,20 @@ export function createLive3DWorldStage(container, {
       rec.loadedGroupFids.add(item.g.fileDataId);
     }
 
-    // Stream groups via work-stealing async pool with containing-group priority first
-    await runAsyncPool(groupSlice, 6, async ({ g: gInfo, d: gDist, wb: groupWb, containsCam2D }) => {
-      if (signal?.aborted || disposed || !activeWmos.has(uid)) {
+    // Stream groups via work-stealing async pool with containing-group & in-frustum priority first
+    await runAsyncPool(groupSlice, 6, async ({ g: gInfo, d: gDist, wb: groupWb, containsCam2D, gVisDelta }) => {
+      if (passSignal?.aborted || disposed || !activeWmos.has(uid)) {
         rec.loadedGroupFids.delete(gInfo.fileDataId);
         return;
       }
-      const gBias = groupWb
-        ? headingPriorityBias(originX - (groupWb.minZ + groupWb.maxZ) * 0.5, originY - (groupWb.minX + groupWb.maxX) * 0.5)
-        : wmoBias;
-      const baseGroupPrio = containsCam2D ? 1.35 : (gDist < 160 ? (2.0 + gDist * 0.004) : (3.15 + Math.min(gDist, 750) * 0.003));
+      const baseGroupPrio = containsCam2D
+        ? 0.96
+        : (gDist < 140 ? (1.02 + gDist * 0.0016) : (1.22 + Math.min(gDist, 900) * 0.00035));
       const gBytes = await fetcher.fetch(gInfo.fileDataId, {
-        priority: Math.max(0.8, baseGroupPrio + gBias),
-        signal,
+        priority: clamp(baseGroupPrio + gVisDelta * 0.35, 0.90, 1.98),
+        signal: passSignal,
       });
-      if (!gBytes || signal?.aborted || disposed || !activeWmos.has(uid)) {
+      if (!gBytes || passSignal?.aborted || disposed || !activeWmos.has(uid)) {
         if (!fetcher.missingFids.has(gInfo.fileDataId)) {
           rec.loadedGroupFids.delete(gInfo.fileDataId);
         }
@@ -2780,7 +3240,7 @@ export function createLive3DWorldStage(container, {
         geo.computeBoundingSphere();
         geo.computeBoundingBox();
 
-        const mat = getWmoMaterial(matId, mDef, hasVC, hasTwoLayer, Boolean(gInfo.isInterior), gDist, gBias);
+        const mat = getWmoMaterial(matId, mDef, hasVC, hasTwoLayer, Boolean(gInfo.isInterior), gDist, gVisDelta);
         const mesh = new THREE.Mesh(geo, mat);
         rec.obj.add(mesh);
         mesh.updateMatrixWorld(true);
@@ -2823,7 +3283,7 @@ export function createLive3DWorldStage(container, {
           }
         }
       }
-    }, signal);
+    }, passSignal);
 
     // Stream WMO-internal doodads asynchronously (non-blocking!) so a giant city WMO's
     // 180 internal lamps/barrels NEVER stall adjacent buildings or surrounding forests!
@@ -2852,21 +3312,22 @@ export function createLive3DWorldStage(container, {
       for (const item of sliceAll) rec.loadedDoodadIndices.add(item.k);
       if (sliceAll.length > 0) {
         runAsyncPool(sliceAll, 6, async ({ d, dist }) => {
-          if (signal?.aborted || disposed || !activeWmos.has(uid)) return;
+          if (passSignal?.aborted || disposed || !activeWmos.has(uid)) return;
           const holder = await attachStaticM2(d.fileDataId, rec.obj, {
             pos: d.pos,
             quat: d.quat,
             scale: d.scale,
             atmo,
             dist: dist + 140, // slightly lower priority than exterior buildings/trees
-            signal,
+            signal: passSignal,
+            texSignal: sessionSignal,
           });
           if (holder && activeWmos.has(uid)) {
             rec.doodadCount++;
             totalWmoDoodads++;
             recomputePropStats();
           }
-        }, signal);
+        }, passSignal);
       }
     }
   }
@@ -2875,6 +3336,10 @@ export function createLive3DWorldStage(container, {
     const rec = activeWmos.get(uid);
     if (!rec) return;
     activeWmos.delete(uid);
+    if (rec._sessionSignal && rec._onSessionEnd) {
+      rec._sessionSignal.removeEventListener('abort', rec._onSessionEnd);
+    }
+    rec.abort?.abort();
     objectsRoot?.remove(rec.obj);
     for (const d of rec.disposables) {
       foliageMaterials.delete(d);
@@ -2888,7 +3353,12 @@ export function createLive3DWorldStage(container, {
   }
 
   async function getStaticM2(m2Fid, priority, signal) {
-    if (m2ModelCache.has(m2Fid)) return m2ModelCache.get(m2Fid);
+    if (m2ModelCache.has(m2Fid)) {
+      const hit = m2ModelCache.get(m2Fid);
+      m2ModelCache.delete(m2Fid);
+      m2ModelCache.set(m2Fid, hit);
+      return hit;
+    }
     const m2Bytes = await fetcher.fetch(m2Fid, { priority, signal });
     if (!m2Bytes || signal?.aborted || disposed) return null;
     const header = parseM2Header(m2Bytes);
@@ -2896,32 +3366,33 @@ export function createLive3DWorldStage(container, {
       m2ModelCache.set(m2Fid, null);
       return null;
     }
-    const skinBytes = await fetcher.fetch(header.sfid[0], { priority: priority - 0.1, signal });
+    const skinBytes = await fetcher.fetch(header.sfid[0], { priority: Math.max(1.2, priority - 0.08), signal });
     if (!skinBytes || signal?.aborted || disposed) return null;
     const built = buildStaticM2Submeshes(header, skinBytes, { maxTriangles: 26000 });
-    if (m2ModelCache.size >= 450) {
+    if (m2ModelCache.size >= 340) {
       m2ModelCache.delete(m2ModelCache.keys().next().value);
     }
     m2ModelCache.set(m2Fid, built);
     return built;
   }
 
-  function ensureM2PartTexturesBound(parts, dist, signal, prioBias = 0) {
+  function ensureM2PartTexturesBound(parts, dist, signal, prioDelta = 0) {
     if (!parts || !parts.length || signal?.aborted || disposed) return;
-    const baseTexPrio = Math.min(1.65, 1.15 + Math.min(dist, 500) * 0.002);
+    const baseTexPrio = 1.65 + Math.min(dist, 520) * 0.0011; // 1.65 .. 2.22
+    const texMaxDim = dist > 140 ? 256 : 512;
     for (const part of parts) {
       if (part.bound || part.pending || !part.texFid || part.texFid <= 0) continue;
       part.pending = true;
       const isAlphaTested = (part.mat?.uniforms?.uAlphaTest?.value || 0) > 0.01 || part.blendMode === 1;
       const foliageBonus = isAlphaTested ? -0.2 : 0;
-      const texPrio = Math.max(0.85, baseTexPrio + foliageBonus + prioBias * 0.4);
+      const texPrio = clamp(baseTexPrio + foliageBonus + prioDelta * 0.65, 1.15, 2.75);
       bindBlpTexture(
         part.texFid,
         {
           clampS: part.clampS,
           clampT: part.clampT,
           priority: texPrio,
-          maxDim: part.maxDim || 256,
+          maxDim: texMaxDim,
           signal,
         },
         tex => {
@@ -2944,27 +3415,29 @@ export function createLive3DWorldStage(container, {
     }
   }
 
-  async function getSharedM2Parts(m2Fid, atmo, dist, signal, prioBias = 0) {
+  async function getSharedM2Parts(m2Fid, atmo, dist, passSignal, prioDelta = 0, texSignal = sessionAbort?.signal) {
     const poolKey = String(m2Fid);
     if (m2GpuPool.has(poolKey)) {
       const cached = m2GpuPool.get(poolKey);
-      ensureM2PartTexturesBound(cached, dist, signal, prioBias);
+      m2GpuPool.delete(poolKey);
+      m2GpuPool.set(poolKey, cached);
+      ensureM2PartTexturesBound(cached, dist, texSignal || passSignal, prioDelta);
       return cached;
     }
     if (m2PoolPromises.has(poolKey)) {
       const parts = await m2PoolPromises.get(poolKey);
-      if (parts && !signal?.aborted && !disposed) {
-        ensureM2PartTexturesBound(parts, dist, signal, prioBias);
+      if (parts && !passSignal?.aborted && !disposed) {
+        ensureM2PartTexturesBound(parts, dist, texSignal || passSignal, prioDelta);
         return parts;
       }
-      if (signal?.aborted || disposed) return null;
+      if (passSignal?.aborted || disposed) return null;
     }
 
     const buildPromise = (async () => {
-      const baseModelPrio = 2.35 + Math.min(dist, 680) * 0.003;
-      const modelPrio = Math.max(1.85, baseModelPrio + prioBias);
-      const model = await getStaticM2(m2Fid, modelPrio, signal);
-      if (!model || !model.submeshes.length || signal?.aborted || disposed) return null;
+      const baseModelPrio = 1.55 + Math.min(dist, 520) * 0.0013; // 1.55 .. 2.23
+      const modelPrio = clamp(baseModelPrio + prioDelta * 0.65, 1.10, 2.75);
+      const model = await getStaticM2(m2Fid, modelPrio, passSignal);
+      if (!model || !model.submeshes.length || passSignal?.aborted || disposed) return null;
       if (m2GpuPool.has(poolKey)) return m2GpuPool.get(poolKey);
 
       const parts = [];
@@ -3008,24 +3481,24 @@ export function createLive3DWorldStage(container, {
           texFid: sub.texFid || 0,
           clampS: Boolean(sub.clampS),
           clampT: Boolean(sub.clampT),
-          maxDim: 256,
+          maxDim: dist > 140 ? 256 : 512,
           blendMode,
           bound: false,
           pending: false,
         });
       }
 
-      // Never dispose shared M2 GPU parts mid-session while active props reference them!
+      // Shared M2 GPU parts are bounded-LRU trimmed safely via trimRuntimeCaches()
       m2GpuPool.set(poolKey, parts);
-      ensureM2PartTexturesBound(parts, dist, signal, prioBias);
+      ensureM2PartTexturesBound(parts, dist, texSignal || passSignal, prioDelta);
       return parts;
     })();
 
     m2PoolPromises.set(poolKey, buildPromise);
     try {
       const parts = await buildPromise;
-      if (parts && !signal?.aborted && !disposed) {
-        ensureM2PartTexturesBound(parts, dist, signal, prioBias);
+      if (parts && !passSignal?.aborted && !disposed) {
+        ensureM2PartTexturesBound(parts, dist, texSignal || passSignal, prioDelta);
       }
       return parts;
     } finally {
@@ -3035,9 +3508,9 @@ export function createLive3DWorldStage(container, {
     }
   }
 
-  async function attachStaticM2(m2Fid, parentObj, { pos, rotDeg = null, quat = null, scale = 1, atmo, dist = 100, signal }) {
+  async function attachStaticM2(m2Fid, parentObj, { pos, rotDeg = null, quat = null, scale = 1, atmo, dist = 100, signal, texSignal = sessionAbort?.signal }) {
     if (!m2Fid || signal?.aborted || disposed) return null;
-    const parts = await getSharedM2Parts(m2Fid, atmo, dist, signal);
+    const parts = await getSharedM2Parts(m2Fid, atmo, dist, signal, 0, texSignal);
     if (!parts || !parts.length || signal?.aborted || disposed) return null;
 
     const holder = new THREE.Group();
@@ -3056,16 +3529,27 @@ export function createLive3DWorldStage(container, {
   }
 
   /**
-   * Scan ALL loaded inner tiles' obj0 lists around the CURRENT camera position.
-   * Interleaves nearby WMOs and GPU-instanced M2 trees/props strictly by distance so nothing close
-   * ever waits behind distant city geometry, and smoothly streams new buildings/forests
-   * as you walk or fly into new tiles!
+   * Scan ALL loaded tiles' obj0 lists around the CURRENT camera position & frustum.
+   * Ranks WMOs by screen-space importance (size + distance + camera frustum + near-building bonus)
+   * and M2 doodads by scale + distance + view cone, aborting stale passes whenever the player
+   * walks/flies >= 42 yd so newly approached landmarks like Lion's Pride Inn jump straight to #1!
    */
   function scheduleProximityUpdate(force = false) {
     if (!sessionAbort || sessionAbort.signal.aborted || disposed) return;
-    if (!force && Math.hypot(camWorldX - lastProximityX, camWorldY - lastProximityY) < 32) return;
+    const moveDist = Math.hypot(camWorldX - lastProximityX, camWorldY - lastProximityY);
+    const yawDiff = Math.abs(((yawDeg - lastProximityYaw + 540) % 360) - 180);
+    if (!force && moveDist < 28 && !(hasMovedSinceYawPump && yawDiff > 55)) return;
+
     lastProximityX = camWorldX;
     lastProximityY = camWorldY;
+    lastProximityYaw = yawDeg;
+    hasMovedSinceYawPump = false;
+
+    const pumpMoveDist = Math.hypot(camWorldX - lastPumpStartX, camWorldY - lastPumpStartY);
+    if (proximityPumpRunning && proximityPassAbort && (pumpMoveDist >= 42 || (force && pumpMoveDist >= 12))) {
+      proximityPassAbort.abort();
+    }
+
     proximityDirty = true;
     if (!proximityPumpRunning) {
       runProximityPump(sessionAbort.signal);
@@ -3083,176 +3567,256 @@ export function createLive3DWorldStage(container, {
     recomputePropStats();
   }
 
-  async function runProximityPump(signal) {
+  async function runProximityPump(sessionSignal) {
     if (proximityPumpRunning) return;
     proximityPumpRunning = true;
     try {
-      while (proximityDirty && !signal.aborted && !disposed) {
+      while (proximityDirty && !sessionSignal.aborted && !disposed) {
         proximityDirty = false;
+        lastPumpStartX = camWorldX;
+        lastPumpStartY = camWorldY;
+        updateCameraFrustum();
 
-        // 1. Gather ALL candidate WMOs & M2 doodads across ALL loaded inner tiles
-        //    (including already-active ones!) and rank strictly by distance to CURRENT camera.
-        const wmoCandidates = new Map();
-        const allDoodadCandidates = new Map();
-
-        for (const tile of loadedTiles.values()) {
-          if (!tile.obj0) continue;
-          for (const w of tile.obj0.wmos) {
-            if (!w.fileDataId) continue;
-            // Deduplicate cross-tile WMO FID swaps (e.g. Retail/Classic double Ironforge sharing uniqueId + position)
-            const uid = w.uniqueId
-              ? `${w.uniqueId}:${Math.round(w.worldX / 4)}:${Math.round(w.worldY / 4)}`
-              : `${w.fileDataId}:${Math.round(w.worldX)}:${Math.round(w.worldY)}`;
-            const existingCand = wmoCandidates.get(uid);
-            if (existingCand) {
-              const activeRec = activeWmos.get(uid);
-              if (activeRec && activeRec.placement.fileDataId === existingCand.fileDataId) continue;
-              if (w.fileDataId <= existingCand.fileDataId) continue;
-            }
-            const dist = pointToAabbDist2D(camWorldX, camWorldY, w.boundsWorld);
-            if (dist <= WMO_VIEW_DIST) {
-              wmoCandidates.set(uid, { ...w, uid, dist });
-            }
-          }
-          for (const d of tile.obj0.doodads) {
-            if (!d.fileDataId || d.scale < 0.05 || d.scale > 35.0) continue;
-            const uid = d.uniqueId
-              ? `${d.uniqueId}:${d.fileDataId}`
-              : `${d.fileDataId}:${Math.round(d.worldX)}:${Math.round(d.worldY)}`;
-            if (allDoodadCandidates.has(uid)) continue;
-            const dist = Math.hypot(d.worldX - camWorldX, d.worldY - camWorldY);
-            const minSpawnDist = (currentMeta && Math.hypot(d.worldX - originX, d.worldY - originY) < 6.0) ? 6.0 : 1.5;
-            if (dist >= minSpawnDist && dist <= DOODAD_VIEW_DIST) {
-              allDoodadCandidates.set(uid, { ...d, uid, dist });
-            }
-          }
+        const passAbort = new AbortController();
+        proximityPassAbort = passAbort;
+        const onSessionAbort = () => passAbort.abort();
+        if (sessionSignal.aborted) {
+          passAbort.abort();
+          break;
         }
+        sessionSignal.addEventListener('abort', onSessionAbort, { once: true });
+        const passSignal = passAbort.signal;
 
-        const sortedWmos = [...wmoCandidates.values()]
-          .sort((a, b) => (a.dist + (headingPriorityBias(a.worldX, a.worldY) < 0 ? -45 : 0)) - (b.dist + (headingPriorityBias(b.worldX, b.worldY) < 0 ? -45 : 0)))
-          .slice(0, MAX_ACTIVE_WMOS);
-        const keepWmoUids = new Set(sortedWmos.map(w => w.uid));
+        try {
+          // 1. Gather ALL candidate WMOs & M2 doodads across ALL loaded tiles and rank by
+          //    screen-space importance (size + distance + real camera frustum visibility)
+          const wmoCandidates = new Map();
+          const allDoodadCandidates = new Map();
 
-        const topDoodads = [...allDoodadCandidates.values()]
-          .sort((a, b) => a.dist - b.dist)
-          .slice(0, MAX_ACTIVE_DOODADS);
-
-        // Group exterior M2 placements by m2Fid for GPU-instanced rendering (THREE.InstancedMesh)
-        const groupsByFid = new Map();
-        for (const d of topDoodads) {
-          let g = groupsByFid.get(d.fileDataId);
-          if (!g) {
-            g = { m2Fid: d.fileDataId, placements: [], minDist: d.dist, prioBias: 0, uids: new Set() };
-            groupsByFid.set(d.fileDataId, g);
-          }
-          g.placements.push(d);
-          g.uids.add(d.uid);
-          if (d.dist < g.minDist) g.minDist = d.dist;
-          if (g.prioBias === 0 && headingPriorityBias(d.worldX, d.worldY) < 0) {
-            g.prioBias = -0.32;
-          }
-        }
-        const m2Groups = [...groupsByFid.values()].sort(
-          (a, b) => (a.minDist + (a.prioBias < 0 ? -40 : 0)) - (b.minDist + (b.prioBias < 0 ? -40 : 0)),
-        );
-
-        // 2. Distance-ranked eviction: unload out-of-range WMOs & evicted m2Fid instanced batches
-        for (const [uid, rec] of [...activeWmos.entries()]) {
-          const d = pointToAabbDist2D(camWorldX, camWorldY, rec.placement.boundsWorld);
-          if (d > WMO_VIEW_DIST + 160 || (!keepWmoUids.has(uid) && activeWmos.size > MAX_ACTIVE_WMOS)) {
-            unloadWmo(uid);
-          }
-        }
-        for (const [m2Fid, rec] of [...activeInstancedDoodads.entries()]) {
-          if (!groupsByFid.has(m2Fid)) {
-            for (const mesh of rec.meshes) {
-              objectsRoot?.remove(mesh);
-              mesh?.dispose?.();
-            }
-            activeInstancedDoodads.delete(m2Fid);
-          }
-        }
-        recomputePropStats();
-
-        // 3. Stream WMOs & GPU-instanced M2 batches concurrently via work-stealing async pools
-        const wmoPromise = runAsyncPool(sortedWmos, 6, async w => {
-          if (signal.aborted || disposed) return;
-          await ensureWmoLoaded(w, currentAtmo, signal);
-          emitStatus(`Live 3D · ${activeWmos.size} structures · ${stats.props} props`, true);
-        }, signal);
-
-        const dummy = new THREE.Object3D();
-        let instBatchUpdates = 0;
-        const doodadPromise = runAsyncPool(m2Groups, 12, async ({ m2Fid, placements, minDist, prioBias, uids }) => {
-          if (signal.aborted || disposed || !placements.length) return;
-
-          const existing = activeInstancedDoodads.get(m2Fid);
-          if (existing && existing.uids.size === uids.size) {
-            let same = true;
-            for (const u of uids) {
-              if (!existing.uids.has(u)) {
-                same = false;
-                break;
+          for (const tile of loadedTiles.values()) {
+            if (!tile.obj0) continue;
+            for (const w of tile.obj0.wmos) {
+              if (!w.fileDataId) continue;
+              // Deduplicate cross-tile WMO FID swaps (e.g. Retail/Classic double Ironforge sharing uniqueId + position)
+              const uid = w.uniqueId
+                ? `${w.uniqueId}:${Math.round(w.worldX / 4)}:${Math.round(w.worldY / 4)}`
+                : `${w.fileDataId}:${Math.round(w.worldX)}:${Math.round(w.worldY)}`;
+              const existingCand = wmoCandidates.get(uid);
+              if (existingCand) {
+                const activeRec = activeWmos.get(uid);
+                if (activeRec && activeRec.placement.fileDataId === existingCand.fileDataId) continue;
+                if (w.fileDataId <= existingCand.fileDataId) continue;
+              }
+              const dist = pointToAabbDist2D(camWorldX, camWorldY, w.boundsWorld);
+              if (dist <= WMO_VIEW_DIST) {
+                const bb = w.boundsWorld;
+                const span = bb ? Math.max(bb.maxX - bb.minX, bb.maxY - bb.minY, 12) : 12;
+                const cx = bb ? (bb.minX + bb.maxX) * 0.5 : w.worldX;
+                const cy = bb ? (bb.minY + bb.maxY) * 0.5 : w.worldY;
+                const vis = bb
+                  ? evaluateWorldAabbVisibility(
+                    bb.minX, bb.maxX,
+                    bb.minY, bb.maxY,
+                    Number.isFinite(bb.minZ) ? bb.minZ : (w.worldZ - 40),
+                    Number.isFinite(bb.maxZ) ? bb.maxZ : (w.worldZ + 120),
+                    cx, cy, dist,
+                  )
+                  : evaluateWorldPointVisibility(w.worldX, w.worldY, w.worldZ, dist);
+                const nearBonus = dist < 75 ? (1000 + (75 - dist) * 12) : 0;
+                const importance = ((span * 1.45 + 32) / (dist + 16)) * vis.importanceMult + nearBonus;
+                wmoCandidates.set(uid, { ...w, uid, dist, importance, visPrioDelta: vis.fetchPrioDelta });
               }
             }
-            if (same) {
-              ensureM2PartTexturesBound(existing.parts, minDist, signal, prioBias);
-              return;
+            for (const d of tile.obj0.doodads) {
+              if (!d.fileDataId || d.scale < 0.05 || d.scale > 35.0) continue;
+              const uid = d.uniqueId
+                ? `${d.uniqueId}:${d.fileDataId}`
+                : `${d.fileDataId}:${Math.round(d.worldX)}:${Math.round(d.worldY)}`;
+              if (allDoodadCandidates.has(uid)) continue;
+              const dist = Math.hypot(d.worldX - camWorldX, d.worldY - camWorldY);
+              const minSpawnDist = (currentMeta && Math.hypot(d.worldX - originX, d.worldY - originY) < 6.0) ? 6.0 : 1.5;
+              const scale = d.scale || 1;
+              const m2MaxDist = scale < 0.85 ? 180 : (scale <= 1.4 ? 340 : DOODAD_VIEW_DIST);
+              if (dist >= minSpawnDist && dist <= m2MaxDist) {
+                const vis = evaluateWorldPointVisibility(d.worldX, d.worldY, d.worldZ, dist);
+                const m2Score = ((scale * 14 + 10) / (dist + 12)) * vis.importanceMult;
+                allDoodadCandidates.set(uid, { ...d, uid, dist, m2Score, inFrustum: vis.inFrustum });
+              }
             }
           }
 
-          const parts = await getSharedM2Parts(m2Fid, currentAtmo, minDist, signal, prioBias);
-          if (!parts || !parts.length || signal.aborted || disposed) return;
+          const sortedWmos = [...wmoCandidates.values()]
+            .sort((a, b) => b.importance - a.importance)
+            .slice(0, MAX_ACTIVE_WMOS);
+          const keepWmoUids = new Set(sortedWmos.map(w => w.uid));
 
-          let rec = activeInstancedDoodads.get(m2Fid);
-          if (!rec || rec.parts !== parts || rec.capacity < placements.length) {
-            if (rec) {
+          const topDoodads = [...allDoodadCandidates.values()]
+            .sort((a, b) => b.m2Score - a.m2Score)
+            .slice(0, MAX_ACTIVE_DOODADS);
+
+          // Group exterior M2 placements by m2Fid for GPU-instanced rendering (THREE.InstancedMesh)
+          const groupsByFid = new Map();
+          for (const d of topDoodads) {
+            let g = groupsByFid.get(d.fileDataId);
+            if (!g) {
+              g = {
+                m2Fid: d.fileDataId,
+                placements: [],
+                minDist: d.dist,
+                maxScore: d.m2Score,
+                anyInFrustum: d.inFrustum,
+                minWX: d.worldX,
+                maxWX: d.worldX,
+                minWY: d.worldY,
+                maxWY: d.worldY,
+                minWZ: d.worldZ,
+                maxWZ: d.worldZ,
+                maxScale: d.scale || 1,
+                uids: new Set(),
+              };
+              groupsByFid.set(d.fileDataId, g);
+            }
+            g.placements.push(d);
+            g.uids.add(d.uid);
+            if (d.dist < g.minDist) g.minDist = d.dist;
+            if (d.m2Score > g.maxScore) g.maxScore = d.m2Score;
+            if (d.inFrustum) g.anyInFrustum = true;
+            if (d.worldX < g.minWX) g.minWX = d.worldX;
+            if (d.worldX > g.maxWX) g.maxWX = d.worldX;
+            if (d.worldY < g.minWY) g.minWY = d.worldY;
+            if (d.worldY > g.maxWY) g.maxWY = d.worldY;
+            if (d.worldZ < g.minWZ) g.minWZ = d.worldZ;
+            if (d.worldZ > g.maxWZ) g.maxWZ = d.worldZ;
+            if ((d.scale || 1) > g.maxScale) g.maxScale = d.scale || 1;
+          }
+          const m2Groups = [];
+          for (const g of groupsByFid.values()) {
+            const pad = Math.min(40, g.maxScale * 8 + 4);
+            const vis = g.anyInFrustum
+              ? { inFrustum: true, importanceMult: 2.6, fetchPrioDelta: -0.45 }
+              : evaluateWorldAabbVisibility(
+                g.minWX - pad, g.maxWX + pad,
+                g.minWY - pad, g.maxWY + pad,
+                g.minWZ - pad, g.maxWZ + pad * 2,
+                (g.minWX + g.maxWX) * 0.5,
+                (g.minWY + g.maxWY) * 0.5,
+                g.minDist,
+              );
+            g.prioDelta = vis.fetchPrioDelta;
+            g.rankScore = g.maxScore * (vis.inFrustum ? 1.35 : (vis.fetchPrioDelta > 0 ? 0.5 : 1.0));
+            m2Groups.push(g);
+          }
+          m2Groups.sort((a, b) => b.rankScore - a.rankScore);
+
+          // 2. Importance-ranked eviction: unload out-of-range or displaced WMOs & evicted m2Fid batches
+          for (const [uid, rec] of [...activeWmos.entries()]) {
+            const d = pointToAabbDist2D(camWorldX, camWorldY, rec.placement.boundsWorld);
+            if (
+              d > WMO_VIEW_DIST + 100
+              || (!keepWmoUids.has(uid) && (activeWmos.size > MAX_ACTIVE_WMOS - 6 || d > 280))
+            ) {
+              unloadWmo(uid);
+            }
+          }
+          for (const [m2Fid, rec] of [...activeInstancedDoodads.entries()]) {
+            if (!groupsByFid.has(m2Fid)) {
               for (const mesh of rec.meshes) {
                 objectsRoot?.remove(mesh);
                 mesh?.dispose?.();
               }
-            }
-            const capacity = Math.max(placements.length, Math.ceil(placements.length * 1.25));
-            const meshes = [];
-            for (const part of parts) {
-              const im = new THREE.InstancedMesh(part.geo, part.mat, capacity);
-              im.frustumCulled = false;
-              objectsRoot.add(im);
-              meshes.push(im);
-            }
-            rec = { parts, meshes, uids: new Set(uids), count: placements.length, capacity };
-            activeInstancedDoodads.set(m2Fid, rec);
-          }
-
-          for (let i = 0; i < placements.length; i++) {
-            const d = placements[i];
-            const [sx, sy, sz] = worldToScene(d.worldX, d.worldY, d.worldZ);
-            dummy.position.set(sx, sy, sz);
-            dummy.rotation.order = 'YXZ';
-            dummy.rotation.set(d.rot[0] * DEG2RAD, d.rot[1] * DEG2RAD, d.rot[2] * DEG2RAD);
-            dummy.scale.setScalar(d.scale || 1);
-            dummy.updateMatrix();
-            for (const mesh of rec.meshes) {
-              mesh.setMatrixAt(i, dummy.matrix);
+              activeInstancedDoodads.delete(m2Fid);
             }
           }
-          for (const mesh of rec.meshes) {
-            mesh.count = placements.length;
-            mesh.instanceMatrix.needsUpdate = true;
-          }
-          rec.uids = new Set(uids);
-          rec.count = placements.length;
           recomputePropStats();
-          markDirty(1);
-          instBatchUpdates++;
-          if (instBatchUpdates % 6 === 0 || instBatchUpdates < 10) {
+
+          // 3. Stream WMOs & GPU-instanced M2 batches concurrently via work-stealing async pools
+          const wmoPromise = runAsyncPool(sortedWmos, 6, async w => {
+            if (passSignal.aborted || disposed) return;
+            await ensureWmoLoaded(w, currentAtmo, passSignal, sessionSignal);
             emitStatus(`Live 3D · ${activeWmos.size} structures · ${stats.props} props`, true);
+          }, passSignal);
+
+          const dummy = new THREE.Object3D();
+          let instBatchUpdates = 0;
+          const doodadPromise = runAsyncPool(m2Groups, 12, async ({ m2Fid, placements, minDist, prioDelta, uids }) => {
+            if (passSignal.aborted || disposed || !placements.length) return;
+
+            const existing = activeInstancedDoodads.get(m2Fid);
+            if (existing && existing.uids.size === uids.size) {
+              let same = true;
+              for (const u of uids) {
+                if (!existing.uids.has(u)) {
+                  same = false;
+                  break;
+                }
+              }
+              if (same) {
+                ensureM2PartTexturesBound(existing.parts, minDist, sessionSignal, prioDelta);
+                return;
+              }
+            }
+
+            const parts = await getSharedM2Parts(m2Fid, currentAtmo, minDist, passSignal, prioDelta, sessionSignal);
+            if (!parts || !parts.length || passSignal.aborted || disposed) return;
+
+            let rec = activeInstancedDoodads.get(m2Fid);
+            if (!rec || rec.parts !== parts || rec.capacity < placements.length) {
+              if (rec) {
+                for (const mesh of rec.meshes) {
+                  objectsRoot?.remove(mesh);
+                  mesh?.dispose?.();
+                }
+              }
+              const capacity = Math.max(placements.length, Math.ceil(placements.length * 1.25));
+              const meshes = [];
+              for (const part of parts) {
+                const im = new THREE.InstancedMesh(part.geo, part.mat, capacity);
+                im.frustumCulled = false;
+                objectsRoot.add(im);
+                meshes.push(im);
+              }
+              rec = { parts, meshes, uids: new Set(uids), count: placements.length, capacity };
+              activeInstancedDoodads.set(m2Fid, rec);
+            }
+
+            for (let i = 0; i < placements.length; i++) {
+              const d = placements[i];
+              const [sx, sy, sz] = worldToScene(d.worldX, d.worldY, d.worldZ);
+              dummy.position.set(sx, sy, sz);
+              dummy.rotation.order = 'YXZ';
+              dummy.rotation.set(d.rot[0] * DEG2RAD, d.rot[1] * DEG2RAD, d.rot[2] * DEG2RAD);
+              dummy.scale.setScalar(d.scale || 1);
+              dummy.updateMatrix();
+              for (const mesh of rec.meshes) {
+                mesh.setMatrixAt(i, dummy.matrix);
+              }
+            }
+            for (const mesh of rec.meshes) {
+              mesh.count = placements.length;
+              mesh.instanceMatrix.needsUpdate = true;
+              mesh.computeBoundingSphere?.();
+              mesh.frustumCulled = Boolean(mesh.boundingSphere);
+            }
+            rec.uids = new Set(uids);
+            rec.count = placements.length;
+            recomputePropStats();
+            markDirty(1);
+            instBatchUpdates++;
+            if (instBatchUpdates % 6 === 0 || instBatchUpdates < 10) {
+              emitStatus(`Live 3D · ${activeWmos.size} structures · ${stats.props} props`, true);
+            }
+          }, passSignal);
+
+          await Promise.all([wmoPromise, doodadPromise]);
+
+          if (!passSignal.aborted && !disposed) {
+            trimRuntimeCaches();
+            emitStatus(`Live 3D · ${activeWmos.size} structures · ${stats.props} props`, false);
           }
-        }, signal);
-
-        await Promise.all([wmoPromise, doodadPromise]);
-
-        emitStatus(`Live 3D · ${activeWmos.size} structures · ${stats.props} props`, false);
+        } finally {
+          sessionSignal.removeEventListener('abort', onSessionAbort);
+          if (proximityPassAbort === passAbort) proximityPassAbort = null;
+        }
       }
     } finally {
       proximityPumpRunning = false;
@@ -3284,14 +3848,23 @@ export function createLive3DWorldStage(container, {
     stats.tiles = loadedTiles.size;
   }
 
-  async function ensureTileAtDetail(tx, ty, targetDetail, isCenter, signal) {
+  async function ensureTileAtDetail(tx, ty, targetDetail, isCenter, signal, { onRootReady = null } = {}) {
     const key = `${tx}_${ty}`;
-    if (!currentWdt || signal?.aborted || disposed) return;
+    if (!currentWdt || signal?.aborted || disposed) {
+      onRootReady?.();
+      return;
+    }
     const entry = currentWdt.tiles.get(key);
-    if (!entry || !entry.rootADT) return;
+    if (!entry || !entry.rootADT) {
+      onRootReady?.();
+      return;
+    }
 
     let rec = loadedTiles.get(key);
-    if (rec && rec.detail === targetDetail && rec.built) return;
+    if (rec && rec.detail === targetDetail && rec.built) {
+      onRootReady?.();
+      return;
+    }
 
     if (!rec) {
       rec = {
@@ -3300,10 +3873,15 @@ export function createLive3DWorldStage(container, {
         ty,
         detail: targetDetail,
         built: false,
+        hasPreview: false,
         group: new THREE.Group(),
         root: null,
         tex0: null,
         obj0: null,
+        obj0IsOuterFiltered: false,
+        outerObj0Pending: false,
+        innerTex0Pending: false,
+        innerObj0Pending: false,
         terrainMeshes: [],
         disposables: [],
       };
@@ -3312,18 +3890,46 @@ export function createLive3DWorldStage(container, {
       stats.tiles = loadedTiles.size;
     } else {
       // Upgrading outer -> inner or downgrading inner -> outer
+      // Keep existing outer mesh visible (hasPreview stays true) until inner 129x129 splat finishes!
+      const wasBuiltOuter = rec.detail === 'outer' && rec.built;
       rec.detail = targetDetail;
       rec.built = false;
+      if (wasBuiltOuter && targetDetail === 'inner') {
+        rec.hasPreview = true;
+      }
     }
 
-    const rootPrio = isCenter ? 1.0 : (targetDetail === 'inner' ? 1.3 : 3.15);
+    const tileVis = isCenter ? { inFrustum: true, isBehind: false, fetchPrioDelta: -0.45 } : evaluateTileVisibility(tx, ty);
+    const corner = tileToWorld(tx, ty);
+    const tileAhead = tileVis.inFrustum || headingPriorityBias(corner.worldX - TILE_SIZE * 0.5, corner.worldY - TILE_SIZE * 0.5) < 0;
+
+    // Terrain chunks NEVER starve behind BLP textures or M2 props!
+    const rootPrio = isCenter
+      ? 0.10
+      : (targetDetail === 'inner'
+        ? (tileAhead ? 0.15 : (tileVis.isBehind ? 0.28 : 0.20))
+        : (tileAhead ? 0.37 : (tileVis.isBehind ? 0.50 : 0.42)));
+
     if (!rec.root) {
       const rootBytes = await fetcher.fetch(entry.rootADT, { priority: rootPrio, signal, cacheBytes: true });
-      if (!rootBytes || signal?.aborted || disposed || !loadedTiles.has(key)) return;
-      try {
-        rec.root = parseADTRoot(rootBytes);
-      } catch {
+      if (!rootBytes || signal?.aborted || disposed || loadedTiles.get(key) !== rec) {
+        // Remove incomplete rec on transient rootADT failure so subsequent movement retries cleanly!
+        if (!rec.root && !rec.built && !rec.hasPreview && loadedTiles.get(key) === rec) {
+          unloadTile(key);
+        }
+        onRootReady?.();
         return;
+      }
+      if (!rec.root) {
+        try {
+          rec.root = parseADTRoot(rootBytes);
+        } catch {
+          if (!rec.built && !rec.hasPreview && loadedTiles.get(key) === rec) {
+            unloadTile(key);
+          }
+          onRootReady?.();
+          return;
+        }
       }
     }
 
@@ -3336,7 +3942,12 @@ export function createLive3DWorldStage(container, {
       emitStatus(`Streaming ${currentMeta.name} · Terrain loaded`, true);
     }
 
+    // Release ring waiters as soon as rootADT is parsed & spawn floor is snapped
+    onRootReady?.();
+
     if (targetDetail === 'outer') {
+      // Stale overwrite guard: never allow an in-flight outer build to clobber an inner upgrade!
+      if (rec.detail !== 'outer' || signal?.aborted || disposed || loadedTiles.get(key) !== rec) return;
       disposeTileMeshes(rec);
       rec.group = new THREE.Group();
       worldRoot.add(rec.group);
@@ -3349,14 +3960,15 @@ export function createLive3DWorldStage(container, {
         rec.disposables.push(...water.disposables);
       }
       rec.built = true;
+      rec.hasPreview = true;
       markDirty(2);
 
       // Asynchronously stream mega-landmark / capital city WMOs (>= 140 yd span) on outer 5x5 horizon tiles
       if (entry.obj0ADT > 0 && !rec.obj0 && !rec.outerObj0Pending) {
         rec.outerObj0Pending = true;
-        fetcher.fetch(entry.obj0ADT, { priority: 2.85, signal, cacheBytes: true }).then(obj0Bytes => {
+        fetcher.fetch(entry.obj0ADT, { priority: 2.45, signal, cacheBytes: true }).then(obj0Bytes => {
           rec.outerObj0Pending = false;
-          if (!obj0Bytes || signal?.aborted || disposed || !loadedTiles.has(key)) return;
+          if (!obj0Bytes || signal?.aborted || disposed || loadedTiles.get(key) !== rec) return;
           if (rec.detail === 'inner' && rec.obj0 && !rec.obj0IsOuterFiltered) return;
           try {
             const parsedObj0 = parseADTObj0(obj0Bytes);
@@ -3385,73 +3997,121 @@ export function createLive3DWorldStage(container, {
       return;
     }
 
-    // Inner 3x3 detail: fetch tex0 + obj0 in parallel at high priority so nearby buildings & trees start immediately
-    const needsFullObj0 = !rec.obj0 || rec.obj0IsOuterFiltered;
-    const [tex0Bytes, obj0Bytes] = await Promise.all([
-      !rec.tex0 && entry.tex0ADT
-        ? fetcher.fetch(entry.tex0ADT, { priority: isCenter ? 1.15 : 1.5, signal, cacheBytes: true })
-        : Promise.resolve(null),
-      needsFullObj0 && entry.obj0ADT
-        ? fetcher.fetch(entry.obj0ADT, { priority: isCenter ? 1.25 : 1.8, signal, cacheBytes: true })
-        : Promise.resolve(null),
-    ]);
-    if (signal?.aborted || disposed || !loadedTiles.has(key) || rec.detail !== 'inner') return;
+    if (rec.detail !== 'inner' || signal?.aborted || disposed || loadedTiles.get(key) !== rec) return;
 
-    if (tex0Bytes && !rec.tex0) {
-      try {
-        rec.tex0 = parseADTTex0(tex0Bytes, { hasBigAlpha: currentWdt.hasBigAlpha });
-      } catch {
-        rec.tex0 = null;
+    // Instant Progressive Terrain Mesh: as soon as rootADT is parsed for an unbuilt inner tile,
+    // IMMEDIATELY attach the lightweight 33x33 heightmap + mapTexture + water mesh so crossing
+    // zone borders (e.g. Elwynn -> Duskwood 31_51) NEVER flashes empty sky!
+    if (!rec.built && !rec.hasPreview) {
+      disposeTileMeshes(rec);
+      rec.group = new THREE.Group();
+      worldRoot.add(rec.group);
+      const preview = buildOuterHorizonTerrainTile(tx, ty, rec.root, entry, currentAtmo, signal);
+      rec.group.add(preview.mesh);
+      rec.terrainMeshes.push(preview.mesh);
+      rec.disposables.push(...preview.disposables);
+      const water = buildWaterMeshForTile(tx, ty, rec.root, currentAtmo);
+      if (water) {
+        rec.group.add(water.mesh);
+        rec.disposables.push(...water.disposables);
       }
+      rec.hasPreview = true;
+      markDirty(2);
     }
-    if (obj0Bytes && needsFullObj0) {
+
+    const tex0Prio = isCenter
+      ? 0.48
+      : (tileAhead ? 0.53 : (tileVis.isBehind ? 0.68 : 0.58));
+    const obj0Prio = isCenter
+      ? 0.55
+      : (tileAhead ? 0.66 : (tileVis.isBehind ? 0.84 : 0.72));
+
+    // Fetch tex0ADT and obj0ADT INDEPENDENTLY (never block 129x129 GPU splat mesh on obj0ADT!)
+    const tex0Task = (async () => {
+      if (rec.built || rec.innerTex0Pending) return;
+      rec.innerTex0Pending = true;
       try {
-        rec.obj0 = parseADTObj0(obj0Bytes);
-        rec.obj0IsOuterFiltered = false;
-      } catch {
-        rec.obj0 = null;
-      }
-    }
-
-    disposeTileMeshes(rec);
-    rec.group = new THREE.Group();
-    worldRoot.add(rec.group);
-    const terrain = buildGpuSplatTerrainTile(tx, ty, rec.root, rec.tex0, currentAtmo, isCenter, signal);
-    rec.group.add(terrain.group);
-    rec.terrainMeshes.push(...terrain.terrainMeshes);
-    rec.disposables.push(...terrain.disposables);
-
-    const water = buildWaterMeshForTile(tx, ty, rec.root, currentAtmo);
-    if (water) {
-      rec.group.add(water.mesh);
-      rec.disposables.push(...water.disposables);
-    }
-    rec.built = true;
-    markDirty(3);
-
-    // Proactively cache crisp 128x128 minimap tile thumbnail at low priority so it never stalls geometry
-    ensureMinimapTileCached(tx, ty, entry, signal, isCenter ? 3.5 : 3.6);
-
-    // Trigger proximity streaming so newly arrived inner tile WMOs & trees pop in immediately!
-    if (rec.obj0) {
-      if (isCenter && currentMeta && !userHasMoved && navMode === 'walk' && currentMeta.fixedEyeZ == null) {
-        const hasCoveringWmo = rec.obj0.wmos.some(w => pointToAabbDist2D(camWorldX, camWorldY, w.boundsWorld) <= 10);
-        if (!hasCoveringWmo) {
-          const floorZ = findSpawnFloorZ(camWorldX, camWorldY, currentMeta.spawnHintZ);
-          if (Number.isFinite(floorZ)) {
-            camWorldZ = floorZ + DEFAULT_EYE_HEIGHT;
-            markDirty(2);
+        if (!rec.tex0 && entry.tex0ADT) {
+          const tex0Bytes = await fetcher.fetch(entry.tex0ADT, { priority: tex0Prio, signal, cacheBytes: true });
+          if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+          if (tex0Bytes && !rec.tex0) {
+            try {
+              rec.tex0 = parseADTTex0(tex0Bytes, { hasBigAlpha: currentWdt.hasBigAlpha });
+            } catch {
+              rec.tex0 = null;
+            }
           }
         }
+        if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+
+        // Seamlessly replace lightweight preview with full 129x129 GPU splat terrain
+        disposeTileMeshes(rec);
+        rec.group = new THREE.Group();
+        worldRoot.add(rec.group);
+        const terrain = buildGpuSplatTerrainTile(tx, ty, rec.root, rec.tex0, currentAtmo, isCenter, signal);
+        rec.group.add(terrain.group);
+        rec.terrainMeshes.push(...terrain.terrainMeshes);
+        rec.disposables.push(...terrain.disposables);
+
+        const water = buildWaterMeshForTile(tx, ty, rec.root, currentAtmo);
+        if (water) {
+          rec.group.add(water.mesh);
+          rec.disposables.push(...water.disposables);
+        }
+        rec.built = true;
+        rec.hasPreview = false;
+        markDirty(3);
+
+        // Minimap tile thumbnails stay behind 3D terrain chunks & WMOs (2.10-2.40)
+        ensureMinimapTileCached(tx, ty, entry, signal, isCenter ? 2.10 : 2.22);
+      } finally {
+        rec.innerTex0Pending = false;
       }
-      scheduleProximityUpdate(true);
-    } else if (isCenter && currentMeta && !userHasMoved && navMode === 'walk' && currentMeta.fixedEyeZ == null) {
-      const floorZ = findSpawnFloorZ(camWorldX, camWorldY, currentMeta.spawnHintZ);
-      if (Number.isFinite(floorZ)) {
-        camWorldZ = floorZ + DEFAULT_EYE_HEIGHT;
-        markDirty(2);
+    })();
+
+    const obj0Task = (async () => {
+      const needsFullObj0 = !rec.obj0 || rec.obj0IsOuterFiltered;
+      if (needsFullObj0 && entry.obj0ADT && !rec.innerObj0Pending) {
+        rec.innerObj0Pending = true;
+        try {
+          const obj0Bytes = await fetcher.fetch(entry.obj0ADT, { priority: obj0Prio, signal, cacheBytes: true });
+          if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+          if (obj0Bytes) {
+            try {
+              rec.obj0 = parseADTObj0(obj0Bytes);
+              rec.obj0IsOuterFiltered = false;
+            } catch {
+              rec.obj0 = null;
+            }
+          }
+        } finally {
+          rec.innerObj0Pending = false;
+        }
       }
-    }
+      if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+
+      if (rec.obj0) {
+        if (isCenter && currentMeta && !userHasMoved && navMode === 'walk' && currentMeta.fixedEyeZ == null) {
+          const hasCoveringWmo = rec.obj0.wmos.some(w => pointToAabbDist2D(camWorldX, camWorldY, w.boundsWorld) <= 10);
+          if (!hasCoveringWmo) {
+            const floorZ = findSpawnFloorZ(camWorldX, camWorldY, currentMeta.spawnHintZ);
+            if (Number.isFinite(floorZ)) {
+              camWorldZ = floorZ + DEFAULT_EYE_HEIGHT;
+              markDirty(2);
+            }
+          }
+        }
+        scheduleProximityUpdate(true);
+      } else if (isCenter && currentMeta && !userHasMoved && navMode === 'walk' && currentMeta.fixedEyeZ == null) {
+        const floorZ = findSpawnFloorZ(camWorldX, camWorldY, currentMeta.spawnHintZ);
+        if (Number.isFinite(floorZ)) {
+          camWorldZ = floorZ + DEFAULT_EYE_HEIGHT;
+          markDirty(2);
+        }
+      }
+    })();
+
+    await Promise.all([tex0Task, obj0Task]);
   }
 
   function updateStreamingRing() {
@@ -3461,6 +4121,7 @@ export function createLive3DWorldStage(container, {
     if (nextKey === activeTileKey) return;
     activeTileKey = nextKey;
     const signal = sessionAbort.signal;
+    updateCameraFrustum();
 
     // 1. Unload tiles outside the 5x5 horizon (Chebyshev distance > 2)
     for (const [key, rec] of [...loadedTiles.entries()]) {
@@ -3469,7 +4130,7 @@ export function createLive3DWorldStage(container, {
       }
     }
 
-    // 1b. Eagerly prefetch all 25 CASC terrain minimap tiles across the 5x5 window
+    // 1b. Prefetch all 25 CASC terrain minimap tiles across the 5x5 window (2.10-2.40, never ahead of 3D terrain!)
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         const mtx = t.tx + dx;
@@ -3479,41 +4140,52 @@ export function createLive3DWorldStage(container, {
           mty,
           currentWdt.tiles.get(`${mtx}_${mty}`),
           signal,
-          1.65 + (Math.abs(dx) + Math.abs(dy)) * 0.04,
+          2.10 + (Math.abs(dx) + Math.abs(dy)) * 0.075,
         );
       }
     }
 
-    // 2. Launch ALL 9 inner terrain tiles FIRST (in parallel — zero missing chunk edges!),
-    //    then immediately fill the 16 outer 5x5 horizon tiles for a 1,400+ yard view distance!
-    const innerCoords = [
-      [0, 0],
+    // 2. Non-blocking Streaming Ring: sort inner neighbors and outer horizon tiles by camera
+    //    frustum visibility, snap spawn floor on center rootADT first, then launch ALL inner
+    //    neighbors and ALL 16 outer tiles concurrently (strict priority queue orders everything!).
+    const sortTilesByView = coords => coords
+      .map(([dx, dy]) => {
+        const vis = evaluateTileVisibility(t.tx + dx, t.ty + dy);
+        return { dx, dy, rank: (vis.inFrustum ? -2 : (vis.isBehind ? 2 : 0)) + (Math.abs(dx) + Math.abs(dy)) * 0.1 };
+      })
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ dx, dy }) => [dx, dy]);
+
+    const innerNeighbors = sortTilesByView([
       [0, -1], [0, 1], [-1, 0], [1, 0],
       [-1, -1], [1, -1], [-1, 1], [1, 1],
-    ];
-    const outerCoords = [];
+    ]);
+    const outerCoordsRaw = [];
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) outerCoords.push([dx, dy]);
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) outerCoordsRaw.push([dx, dy]);
       }
     }
+    const outerCoords = sortTilesByView(outerCoordsRaw);
 
     (async () => {
-      // Center tile first for instant height snap, immediately followed by all 8 inner neighbors in parallel
-      await ensureTileAtDetail(t.tx, t.ty, 'inner', true, signal);
+      // Wait only for center rootADT (instant height snap + preview) before unleashing all neighbors + outer ring
+      let resolveCenterRoot;
+      const centerRootPromise = new Promise(r => { resolveCenterRoot = r; });
+      const centerFullPromise = ensureTileAtDetail(t.tx, t.ty, 'inner', true, signal, {
+        onRootReady: resolveCenterRoot,
+      });
+      await centerRootPromise;
       if (signal.aborted || disposed) return;
 
-      await Promise.all(
-        innerCoords.slice(1).map(([dx, dy]) => ensureTileAtDetail(t.tx + dx, t.ty + dy, 'inner', false, signal)),
-      );
-      if (signal.aborted || disposed) return;
-
-      // Stream outer 5x5 distant horizon mountain ring (4 at a time)
-      for (let i = 0; i < outerCoords.length; i += 4) {
-        if (signal.aborted || disposed) return;
-        await Promise.all(
-          outerCoords.slice(i, i + 4).map(([dx, dy]) => ensureTileAtDetail(t.tx + dx, t.ty + dy, 'outer', false, signal)),
-        );
+      // Launch inner neighbors and outer 5x5 horizon tiles concurrently — never stall outer tiles behind inner obj0!
+      await Promise.all([
+        centerFullPromise,
+        ...innerNeighbors.map(([dx, dy]) => ensureTileAtDetail(t.tx + dx, t.ty + dy, 'inner', false, signal)),
+        ...outerCoords.map(([dx, dy]) => ensureTileAtDetail(t.tx + dx, t.ty + dy, 'outer', false, signal)),
+      ]);
+      if (!signal.aborted && !disposed) {
+        trimRuntimeCaches();
       }
     })();
   }
@@ -3539,6 +4211,10 @@ export function createLive3DWorldStage(container, {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         maxAnisotropy = Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() || 4);
+        hasS3tc = Boolean(
+          renderer.extensions?.has?.('WEBGL_compressed_texture_s3tc')
+          && renderer.extensions?.has?.('WEBGL_compressed_texture_s3tc_srgb'),
+        );
 
         const canvas = renderer.domElement;
         canvas.className = 'sv-canvas sv-canvas--live3d';
@@ -3550,6 +4226,9 @@ export function createLive3DWorldStage(container, {
 
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(fov, 16 / 9, 0.4, 4800);
+        cameraFrustum = new CameraFrustum();
+        frustumProjScreenMatrix = new THREE.Matrix4();
+        tmpBox3 = new THREE.Box3();
         raycaster = new THREE.Raycaster();
         worldRoot = new THREE.Group();
         objectsRoot = new THREE.Group();
@@ -3614,6 +4293,10 @@ export function createLive3DWorldStage(container, {
   }
 
   function clearWorldSession() {
+    if (proximityPassAbort) {
+      proximityPassAbort.abort();
+      proximityPassAbort = null;
+    }
     if (sessionAbort) {
       sessionAbort.abort();
       sessionAbort = null;
@@ -3654,6 +4337,11 @@ export function createLive3DWorldStage(container, {
     activeTileKey = '';
     lastProximityX = Infinity;
     lastProximityY = Infinity;
+    lastProximityYaw = 0;
+    lastYawProximityAt = 0;
+    lastPumpStartX = Infinity;
+    lastPumpStartY = Infinity;
+    hasMovedSinceYawPump = false;
     proximityDirty = false;
     walkGlide = null;
     walkVelZ = 0;
@@ -3773,6 +4461,7 @@ export function createLive3DWorldStage(container, {
       }
     }
 
+    updateCameraFrustum();
     updateStreamingRing();
     return true;
   }
@@ -3990,13 +4679,300 @@ export function createLive3DWorldStage(container, {
     return true;
   }
 
+  function syncCameraAndSceneForRender(nowMs = performance.now(), includeWalkBob = true) {
+    if (!camera) return;
+    const yawRad = yawDeg * DEG2RAD;
+    const pitchRad = pitchDeg * DEG2RAD;
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = -Math.cos(yawRad);
+    const [cx, cyBase, cz] = worldToScene(camWorldX, camWorldY, camWorldZ);
+    const cy = cyBase + (includeWalkBob && navMode === 'walk' && isGrounded ? walkBobOffset : 0);
+    camera.position.set(cx, cy, cz);
+    const cosP = Math.cos(pitchRad);
+    camera.lookAt(cx + fwdX * cosP * 50, cy + Math.sin(pitchRad) * 50, cz + fwdZ * cosP * 50);
+    camera.updateMatrixWorld(true);
+    if (cameraFrustum && frustumProjScreenMatrix) {
+      frustumProjScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      cameraFrustum.setFromProjectionMatrix(frustumProjScreenMatrix);
+    }
+
+    const timeSec = nowMs * 0.001;
+    if (skyMesh) {
+      skyMesh.position.set(cx, cy, cz);
+      skyMesh.material.uniforms.uTime.value = timeSec;
+    }
+    if (weatherMesh && weatherMesh.visible) {
+      weatherMesh.material.uniforms.uTime.value = timeSec;
+      weatherMesh.material.uniforms.uCamPos.value.set(cx, cy, cz);
+    }
+    for (const wm of waterMaterials) {
+      wm.uniforms.uTime.value = timeSec;
+    }
+    for (const fm of foliageMaterials) {
+      fm.uniforms.uTime.value = timeSec;
+    }
+  }
+
   function captureSnapshot() {
     if (disposed || !renderer || !scene || !camera) return null;
+    syncCameraAndSceneForRender(performance.now(), false);
     renderer.render(scene, camera);
     try {
       return renderer.domElement.toDataURL('image/png');
     } catch {
       return null;
+    }
+  }
+
+  function getStreamingMetrics() {
+    return {
+      tiles: loadedTiles.size,
+      wmos: activeWmos.size,
+      props: stats.props,
+      inFlight: fetcher.inFlight,
+      queued: fetcher.queue.length,
+      activeTileKey,
+    };
+  }
+
+  async function waitUntilIdle({ timeoutMs = 28000, settleMs = 1200 } = {}) {
+    const start = Date.now();
+    let idleSince = 0;
+
+    while (!disposed) {
+      const now = Date.now();
+      const isIdle = fetcher.inFlight === 0
+        && fetcher.queue.length === 0
+        && !proximityPumpRunning
+        && !proximityDirty;
+
+      if (isIdle) {
+        if (idleSince === 0) idleSince = now;
+        if (now - idleSince >= settleMs) break;
+      } else {
+        idleSince = 0;
+      }
+
+      if (now - start >= timeoutMs) break;
+      await new Promise(r => setTimeout(r, 150));
+    }
+
+    if (!disposed && renderer && scene && camera) {
+      // Snap any in-progress screen-door fade-ins to 1.0 before the final settled render
+      for (const mat of fadingMaterials.keys()) {
+        if (mat?.uniforms?.uFade) mat.uniforms.uFade.value = 1.0;
+      }
+      fadingMaterials.clear();
+      syncCameraAndSceneForRender(performance.now(), false);
+      renderer.render(scene, camera);
+    }
+    return getStreamingMetrics();
+  }
+
+  /**
+   * In-engine 4K 360° equirectangular panorama capture matching streetview-viewer.js's
+   * PanoStage orientation (u=0.5 North / yaw=0, u=0.75 East, u=0.0 South, u=0.25 West).
+   * Renders 6 true 90° cubemap faces from camera.position and stitches them on GPU.
+   */
+  function renderEquirectangular360({ width = 4096, height = 2048, cubeSize = 1536 } = {}) {
+    if (disposed || !THREE || !renderer || !scene || !camera || typeof document === 'undefined') return null;
+
+    // Ensure no dither fade-in artifacts appear in the captured 360° frame
+    for (const mat of fadingMaterials.keys()) {
+      if (mat?.uniforms?.uFade) mat.uniforms.uFade.value = 1.0;
+    }
+    fadingMaterials.clear();
+
+    const prevCursorVis = groundCursorMesh ? groundCursorMesh.visible : false;
+    if (groundCursorMesh) groundCursorMesh.visible = false;
+
+    const prevTarget = renderer.getRenderTarget();
+    const prevAutoClear = renderer.autoClear;
+
+    const faceTargets = [];
+    let equirectRT = null;
+    let quadGeo = null;
+    let stitchMat = null;
+
+    try {
+      syncCameraAndSceneForRender(performance.now(), false);
+
+      // Use HalfFloatType for intermediate linear cubemap faces when supported (zero shadow banding),
+      // falling back to UnsignedByteType for universal WebGL compatibility.
+      const useHalfFloat = Boolean(
+        THREE.HalfFloatType
+        && (renderer.extensions?.has?.('EXT_color_buffer_float')
+          || renderer.extensions?.has?.('EXT_color_buffer_half_float')),
+      );
+      const faceType = useHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
+
+      for (let i = 0; i < 6; i++) {
+        faceTargets.push(new THREE.WebGLRenderTarget(cubeSize, cubeSize, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat,
+          type: faceType,
+          generateMipmaps: false,
+        }));
+      }
+
+      // 6 right-handed Three.js cubemap faces matching streetview-3d-world.js scene coords
+      // (-Z = North, +X = East, +Z = South, -X = West, +Y = Up; far=4800 covers 4200yd sky dome)
+      const CUBE_FACES = [
+        { target: [1, 0, 0],  up: [0, 1, 0] },  // +X (East)
+        { target: [-1, 0, 0], up: [0, 1, 0] },  // -X (West)
+        { target: [0, 1, 0],  up: [0, 0, 1] },  // +Y (Zenith)
+        { target: [0, -1, 0], up: [0, 0, -1] }, // -Y (Nadir)
+        { target: [0, 0, 1],  up: [0, 1, 0] },  // +Z (South)
+        { target: [0, 0, -1], up: [0, 1, 0] },  // -Z (North)
+      ];
+
+      const cubeCam = new THREE.PerspectiveCamera(90, 1, 0.35, 4800);
+      renderer.autoClear = true;
+      for (let f = 0; f < 6; f++) {
+        const spec = CUBE_FACES[f];
+        cubeCam.position.copy(camera.position);
+        cubeCam.up.set(spec.up[0], spec.up[1], spec.up[2]);
+        cubeCam.lookAt(
+          camera.position.x + spec.target[0],
+          camera.position.y + spec.target[1],
+          camera.position.z + spec.target[2],
+        );
+        cubeCam.updateMatrixWorld(true);
+        renderer.setRenderTarget(faceTargets[f]);
+        renderer.clear();
+        renderer.render(scene, cubeCam);
+      }
+
+      // Stitch the 6 linear cubemap faces into sRGB equirectangular output matching PanoStage
+      equirectRT = new THREE.WebGLRenderTarget(width, height, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        type: THREE.UnsignedByteType,
+        depthBuffer: false,
+        stencilBuffer: false,
+        generateMipmaps: false,
+      });
+
+      const stitchScene = new THREE.Scene();
+      const stitchCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      quadGeo = new THREE.PlaneGeometry(2, 2);
+      stitchMat = new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+          uPX: { value: faceTargets[0].texture },
+          uNX: { value: faceTargets[1].texture },
+          uPY: { value: faceTargets[2].texture },
+          uNY: { value: faceTargets[3].texture },
+          uPZ: { value: faceTargets[4].texture },
+          uNZ: { value: faceTargets[5].texture },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uPX;
+          uniform sampler2D uNX;
+          uniform sampler2D uPY;
+          uniform sampler2D uNY;
+          uniform sampler2D uPZ;
+          uniform sampler2D uNZ;
+          varying vec2 vUv;
+
+          const float PI = 3.141592653589793;
+
+          vec4 sampleCube6(vec3 d) {
+            vec3 a = abs(d);
+            vec2 uv;
+            if (a.x >= a.y && a.x >= a.z) {
+              if (d.x > 0.0) {
+                uv = vec2(d.z, d.y) / a.x * 0.5 + 0.5;
+                return texture2D(uPX, uv);
+              } else {
+                uv = vec2(-d.z, d.y) / a.x * 0.5 + 0.5;
+                return texture2D(uNX, uv);
+              }
+            } else if (a.y >= a.x && a.y >= a.z) {
+              if (d.y > 0.0) {
+                uv = vec2(d.x, d.z) / a.y * 0.5 + 0.5;
+                return texture2D(uPY, uv);
+              } else {
+                uv = vec2(d.x, -d.z) / a.y * 0.5 + 0.5;
+                return texture2D(uNY, uv);
+              }
+            } else {
+              if (d.z > 0.0) {
+                uv = vec2(-d.x, d.y) / a.z * 0.5 + 0.5;
+                return texture2D(uPZ, uv);
+              } else {
+                uv = vec2(d.x, d.y) / a.z * 0.5 + 0.5;
+                return texture2D(uNZ, uv);
+              }
+            }
+          }
+
+          vec3 linearToSrgb(vec3 c) {
+            c = clamp(c, 0.0, 1.0);
+            vec3 lo = c * 12.92;
+            vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
+            return mix(lo, hi, step(vec3(0.0031308), c));
+          }
+
+          void main() {
+            // u=0.5 -> lon=0 -> dir=(0,0,-1) North (yaw=0); u=0.75 -> (+1,0,0) East;
+            // u=0.0 -> (0,0,+1) South; u=0.25 -> (-1,0,0) West; v=1 -> Zenith, v=0 -> Nadir
+            float lon = (vUv.x - 0.5) * 2.0 * PI;
+            float lat = (vUv.y - 0.5) * PI;
+            vec3 dir = vec3(
+              cos(lat) * sin(lon),
+              sin(lat),
+              -cos(lat) * cos(lon)
+            );
+            vec3 lin = sampleCube6(dir).rgb;
+            gl_FragColor = vec4(linearToSrgb(lin), 1.0);
+          }
+        `,
+      });
+      stitchScene.add(new THREE.Mesh(quadGeo, stitchMat));
+
+      renderer.setRenderTarget(equirectRT);
+      renderer.clear();
+      renderer.render(stitchScene, stitchCam);
+
+      const pixels = new Uint8Array(width * height * 4);
+      renderer.readRenderTargetPixels(equirectRT, 0, 0, width, height, pixels);
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = width;
+      outCanvas.height = height;
+      const ctx = outCanvas.getContext('2d');
+      if (!ctx) return null;
+      const imgData = ctx.createImageData(width, height);
+      const dst = imgData.data;
+      const rowBytes = width * 4;
+      for (let y = 0; y < height; y++) {
+        const srcOff = (height - 1 - y) * rowBytes;
+        dst.set(pixels.subarray(srcOff, srcOff + rowBytes), y * rowBytes);
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return outCanvas.toDataURL('image/png');
+    } catch {
+      return null;
+    } finally {
+      for (const rt of faceTargets) rt?.dispose?.();
+      equirectRT?.dispose?.();
+      quadGeo?.dispose?.();
+      stitchMat?.dispose?.();
+      renderer.setRenderTarget(prevTarget);
+      renderer.autoClear = prevAutoClear;
+      if (groundCursorMesh) groundCursorMesh.visible = prevCursorVis;
+      renderer.render(scene, camera);
     }
   }
 
@@ -4042,6 +5018,7 @@ export function createLive3DWorldStage(container, {
       syncWeatherSystem();
     }
 
+    updateCameraFrustum();
     updateStreamingRing();
     scheduleProximityUpdate(true);
     emitPosition();
@@ -4292,6 +5269,8 @@ export function createLive3DWorldStage(container, {
     }
 
     if (moved) {
+      hasMovedSinceYawPump = true;
+      updateCameraFrustum();
       updateStreamingRing();
       scheduleProximityUpdate(false);
       emitPosition();
@@ -4307,6 +5286,14 @@ export function createLive3DWorldStage(container, {
           startAtmoTransition(nextTarget, 2500);
           syncWeatherSystem();
         }
+      }
+    } else if (currentWdt && (now - lastYawProximityAt) >= 350) {
+      // Turning the camera >= 32° re-prioritizes the new frustum view direction immediately
+      const yawDelta = Math.abs(((yawDeg - lastProximityYaw + 540) % 360) - 180);
+      if (yawDelta >= 32) {
+        lastYawProximityAt = now;
+        updateCameraFrustum();
+        scheduleProximityUpdate(true);
       }
     }
 
@@ -4327,28 +5314,7 @@ export function createLive3DWorldStage(container, {
     if (dirtyFrames > 0) dirtyFrames--;
     lastRenderedAt = now;
 
-    const [cx, cyBase, cz] = worldToScene(camWorldX, camWorldY, camWorldZ);
-    const cy = cyBase + (navMode === 'walk' && isGrounded ? walkBobOffset : 0);
-    camera.position.set(cx, cy, cz);
-    const cosP = Math.cos(pitchRad);
-    camera.lookAt(cx + fwdX * cosP * 50, cy + Math.sin(pitchRad) * 50, cz + fwdZ * cosP * 50);
-
-    const timeSec = now * 0.001;
-    if (skyMesh) {
-      skyMesh.position.set(cx, cy, cz);
-      skyMesh.material.uniforms.uTime.value = timeSec;
-    }
-    if (weatherMesh && weatherMesh.visible) {
-      weatherMesh.material.uniforms.uTime.value = timeSec;
-      weatherMesh.material.uniforms.uCamPos.value.set(cx, cy, cz);
-    }
-    for (const wm of waterMaterials) {
-      wm.uniforms.uTime.value = timeSec;
-    }
-    for (const fm of foliageMaterials) {
-      fm.uniforms.uTime.value = timeSec;
-    }
-
+    syncCameraAndSceneForRender(now, true);
     renderer.render(scene, camera);
   }
 
@@ -4364,6 +5330,7 @@ export function createLive3DWorldStage(container, {
     }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    updateCameraFrustum();
     markDirty(2);
   }
 
@@ -4421,6 +5388,9 @@ export function createLive3DWorldStage(container, {
 
   return {
     loadLocation,
+    setCascFileProvider(fn) {
+      fetcher.setFileProvider(fn);
+    },
     setNavMode,
     getNavMode: () => navMode,
     setTimeOfDay,
@@ -4432,6 +5402,9 @@ export function createLive3DWorldStage(container, {
     triggerJump,
     setGyroEnabled,
     captureSnapshot,
+    waitUntilIdle,
+    getStreamingMetrics,
+    renderEquirectangular360,
     getMinimapTiles,
     teleportToWorld,
     setAllowZoom(enabled) { zoomEnabled = Boolean(enabled); },
@@ -4442,6 +5415,7 @@ export function createLive3DWorldStage(container, {
     faceNorth() {
       yawDeg = 0;
       pitchDeg = 0;
+      updateCameraFrustum();
       markDirty(2);
       emitOrientation();
     },
@@ -4451,6 +5425,7 @@ export function createLive3DWorldStage(container, {
     nudgeLook(dYaw, dPitch) {
       yawDeg = wrapDeg(yawDeg + dYaw);
       pitchDeg = clamp(pitchDeg + dPitch, -82, 82);
+      updateCameraFrustum();
       markDirty(2);
       emitOrientation();
     },

@@ -1557,7 +1557,8 @@ body.sv-pegman-carrying .globe-hover-label {
 .sv-zoom-stack,
 .sv-live-status,
 .sv-key-hint,
-.sv-chevrons-layer {
+.sv-chevrons-layer,
+.sv-local-status-wrap {
   transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms ease;
 }
 
@@ -1572,7 +1573,11 @@ dialog.streetview-dialog.is-hud-hidden .sv-teleport-panel,
 dialog.streetview-dialog.is-hud-hidden .sv-touch-controls,
 dialog.streetview-dialog.is-hud-hidden .sv-zone-banner,
 dialog.streetview-dialog.is-hud-hidden .sv-header-collapse-btn,
-dialog.streetview-dialog.is-hud-hidden .sv-weather-btn {
+dialog.streetview-dialog.is-hud-hidden .sv-weather-btn,
+dialog.streetview-dialog.is-hud-hidden .sv-local-status-wrap,
+dialog.streetview-dialog.is-hud-hidden .sv-local-status-pill,
+dialog.streetview-dialog.is-hud-hidden .sv-local-flavor-menu,
+dialog.streetview-dialog.is-hud-hidden .sv-local-connect-overlay {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -1758,6 +1763,421 @@ dialog.streetview-dialog.is-hud-hidden .sv-weather-btn {
 }
 
 /* ============================================================================
+   Local WoW Client Connect Overlay, Progress Bar & Toolbar Status Pill
+   ============================================================================ */
+.sv-local-status-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sv-local-status-wrap[hidden] {
+  display: none !important;
+}
+
+.sv-local-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(15, 23, 42, 0.84));
+  color: #d1fae5;
+  font: 600 11.5px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.18);
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.sv-local-status-pill:is(:hover, :focus-visible),
+.sv-local-status-pill[aria-expanded="true"] {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.34), rgba(15, 23, 42, 0.92));
+  border-color: rgba(110, 231, 183, 0.82);
+  color: #ecfdf5;
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.32), 0 0 0 2px rgba(52, 211, 153, 0.2);
+  outline: none;
+}
+
+.sv-local-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+}
+
+.sv-local-status-caret {
+  flex: none;
+  opacity: 0.8;
+  transition: transform 150ms ease;
+}
+
+.sv-local-status-pill[aria-expanded="true"] .sv-local-status-caret {
+  transform: rotate(180deg);
+}
+
+.sv-local-flavor-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 20;
+  min-width: 216px;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 166, 255, 0.36);
+  background: linear-gradient(155deg, rgba(24, 21, 36, 0.96), rgba(11, 12, 22, 0.98));
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 42px rgba(4, 3, 12, 0.82), 0 0 18px rgba(52, 211, 153, 0.14);
+  color: #f3ecfa;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  --menu-icon-size: 1.1rem;
+}
+
+.sv-local-flavor-menu[hidden] {
+  display: none !important;
+}
+
+.sv-local-flavor-heading {
+  padding: 5px 9px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9f94b6;
+}
+
+.sv-local-flavor-menu hr {
+  width: 100%;
+  height: 1px;
+  margin: 5px 0;
+  border: 0;
+  background: rgba(121, 103, 143, 0.34);
+}
+
+.sv-local-flavor-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #eee8f7;
+  font: 600 12px/1.25 system-ui, -apple-system, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 130ms ease, color 130ms ease;
+}
+
+.sv-local-flavor-item::before {
+  content: "";
+  flex: none;
+  inline-size: var(--menu-icon-size);
+  text-align: center;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.sv-local-flavor-item[aria-checked="true"]::before {
+  content: "✓" / "";
+}
+
+.sv-local-flavor-item[aria-checked="true"] {
+  background: rgba(16, 185, 129, 0.16);
+  color: #ecfdf5;
+}
+
+.sv-local-flavor-item:is(:hover, :focus-visible) {
+  background: rgba(56, 39, 78, 0.88);
+  color: #fff6e0;
+  outline: none;
+}
+
+.sv-local-flavor-item:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(239, 201, 142, 0.56);
+}
+
+.sv-local-flavor-item--danger {
+  color: #fca5a5;
+}
+
+.sv-local-flavor-item--danger:is(:hover, :focus-visible) {
+  background: rgba(185, 28, 28, 0.32);
+  color: #fee2e2;
+}
+
+.sv-local-flavor-meta {
+  margin-inline-start: auto;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #9e93b3;
+}
+
+/* Full-stage Local WoW Client Connect Overlay */
+.sv-local-connect-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(circle at 50% 38%, rgba(18, 16, 34, 0.72), rgba(6, 7, 15, 0.88));
+  backdrop-filter: blur(12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 200ms ease;
+}
+
+.sv-local-connect-overlay[hidden] {
+  display: none !important;
+}
+
+.sv-local-connect-card {
+  position: relative;
+  width: min(480px, 100%);
+  padding: 26px 26px 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(239, 201, 142, 0.42);
+  background: linear-gradient(155deg, rgba(26, 22, 40, 0.95), rgba(11, 12, 24, 0.97));
+  box-shadow:
+    0 24px 64px rgba(3, 2, 10, 0.86),
+    0 0 32px rgba(239, 201, 142, 0.14),
+    inset 0 1px 0 rgba(255, 246, 224, 0.1);
+  color: #f3ecfa;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.sv-local-connect-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(121, 103, 143, 0.44);
+  background: rgba(35, 32, 51, 0.78);
+  color: #ddd0ff;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sv-local-connect-close:is(:hover, :focus-visible) {
+  background: rgba(185, 28, 28, 0.38);
+  border-color: rgba(252, 165, 165, 0.7);
+  color: #fff6e0;
+  outline: none;
+}
+
+.sv-local-connect-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.46);
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  font: 700 10px/1.1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sv-local-connect-title {
+  margin: 0;
+  padding-right: 34px;
+  font: 700 clamp(19px, 2.4vw, 24px)/1.18 var(--title, Cinzel, Georgia, serif);
+  color: #fff6e0;
+  text-shadow: 0 2px 14px rgba(239, 201, 142, 0.22);
+}
+
+.sv-local-connect-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.52;
+  color: #d6cde4;
+}
+
+.sv-local-connect-paths {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(121, 103, 143, 0.34);
+  background: rgba(10, 11, 20, 0.74);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #c9bed6;
+}
+
+.sv-local-connect-paths code {
+  font-family: inherit;
+  color: #f5d996;
+  word-break: break-all;
+}
+
+.sv-local-connect-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 2px;
+}
+
+.sv-local-connect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font: 700 13.5px/1.2 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 120ms ease, background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.sv-local-connect-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.sv-local-connect-btn--primary {
+  border: 1px solid rgba(255, 232, 184, 0.72);
+  background: linear-gradient(135deg, #d4a14a 0%, #efc98e 48%, #b97d28 100%);
+  color: #16110a;
+  box-shadow: 0 8px 24px rgba(212, 161, 74, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.sv-local-connect-btn--primary:not(:disabled):is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, #e2b15c 0%, #f8dcab 50%, #c98c34 100%);
+  border-color: #fff6df;
+  box-shadow: 0 10px 28px rgba(239, 201, 142, 0.46), 0 0 0 2px rgba(239, 201, 142, 0.3);
+  outline: none;
+}
+
+.sv-local-connect-btn--secondary {
+  border: 1px solid rgba(186, 230, 253, 0.38);
+  background: linear-gradient(135deg, rgba(35, 32, 54, 0.86), rgba(18, 22, 38, 0.92));
+  color: #e8e2f4;
+}
+
+.sv-local-connect-btn--secondary:not(:disabled):is(:hover, :focus-visible) {
+  border-color: rgba(125, 211, 252, 0.78);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(45, 35, 72, 0.92));
+  color: #ffffff;
+  outline: none;
+}
+
+.sv-local-connect-btn--ghost {
+  border: 1px solid rgba(121, 103, 143, 0.42);
+  background: rgba(24, 21, 38, 0.56);
+  color: #d7cde6;
+}
+
+.sv-local-connect-btn--ghost:not(:disabled):is(:hover, :focus-visible) {
+  border-color: rgba(239, 201, 142, 0.58);
+  background: rgba(45, 38, 64, 0.86);
+  color: #fff6e0;
+  outline: none;
+}
+
+.sv-local-connect-unsupported {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  background: rgba(14, 116, 144, 0.16);
+  color: #bae6fd;
+  font-size: 13px;
+  line-height: 1.48;
+}
+
+.sv-local-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(239, 201, 142, 0.32);
+  background: rgba(12, 13, 24, 0.82);
+}
+
+.sv-local-progress[hidden] {
+  display: none !important;
+}
+
+.sv-local-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.sv-local-progress-bar {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #efc98e, #34d399);
+  transition: width 160ms ease;
+}
+
+.sv-local-progress-text {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #e6dcf4;
+  font-variant-numeric: tabular-nums;
+}
+
+.sv-local-connect-error {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(185, 28, 28, 0.22);
+  color: #fecaca;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.sv-local-connect-error[hidden] {
+  display: none !important;
+}
+
+.sv-local-connect-footer {
+  padding-top: 4px;
+  border-top: 1px solid rgba(121, 103, 143, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sv-local-connect-nearest-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #7dd3fc;
+}
+
+/* ============================================================================
    Compact Toolbar Labels (<= 920px)
    ============================================================================ */
 @media (max-width: 920px) {
@@ -1847,6 +2267,22 @@ dialog.streetview-dialog.is-hud-hidden .sv-weather-btn {
     font-size: 11.5px;
     padding: 6px 8px 6px 11px;
   }
+
+  .sv-local-status-pill {
+    height: 44px;
+    padding: 0 10px;
+  }
+
+  .sv-local-flavor-menu {
+    top: auto;
+    bottom: calc(100% + 7px);
+    right: 0;
+  }
+
+  .sv-local-connect-card {
+    padding: 20px 18px 18px;
+    border-radius: 15px;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1878,7 +2314,11 @@ dialog.streetview-dialog.is-hud-hidden .sv-weather-btn {
   .sv-chevrons-layer,
   .sv-touch-controls,
   .sv-joystick-pad,
-  .sv-touch-btn {
+  .sv-touch-btn,
+  .sv-local-connect-overlay,
+  .sv-local-progress-bar,
+  .sv-local-status-pill,
+  .sv-local-status-caret {
     transition: none !important;
     animation: none !important;
   }

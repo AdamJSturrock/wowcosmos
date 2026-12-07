@@ -1525,24 +1525,57 @@ export function deriveStreetViewRoads(nodes = []) {
   return roads;
 }
 
-function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
+function resolveAssetUrl(val, cdnBase = STREETVIEW_CDN_BASE) {
+  if (!val || typeof val !== 'string') return '';
+  const trimmed = val.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+    return trimmed;
+  }
+  const cleanBase = String(cdnBase || STREETVIEW_CDN_BASE).replace(/\/$/, '');
+  return `${cleanBase}/${trimmed.replace(/^\//, '')}`;
+}
+
+function isV3AssetSet(assets) {
+  return Boolean(
+    assets && (
+      String(assets.full || '').includes('/panos-v3/')
+      || String(assets.mid || '').includes('/panos-v3/')
+    ),
+  );
+}
+
+function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE, existing = null) {
   if (!raw || !raw.id) return null;
-  const canonicalId = CASC_PANO_ALIASES[raw.id] || String(raw.id);
-  const fallback = FALLBACK_STREETVIEW_CATALOG.find(n => n.id === canonicalId);
+  const rawId = String(raw.id);
+  const canonicalId = CASC_PANO_ALIASES[rawId] || rawId;
+  const fallback = existing || FALLBACK_STREETVIEW_CATALOG.find(n => n.id === canonicalId);
+  const aliasId = CANONICAL_TO_CASC_PANO_ID.get(canonicalId) || null;
   const regionId = raw.regionId || fallback?.regionId || 'eastern-kingdoms';
-  const rawFull = raw.assets?.full || raw.full;
-  const rawMid = raw.assets?.mid || raw.mid;
-  const rawThumb = raw.assets?.thumb || raw.thumb;
+  const rawFull = resolveAssetUrl(raw.assets?.full || raw.full || raw.url, cdnBase);
+  const rawMid = resolveAssetUrl(raw.assets?.mid || raw.mid || raw.midUrl, cdnBase);
+  const rawThumb = resolveAssetUrl(raw.assets?.thumb || raw.thumb || raw.thumbUrl, cdnBase);
   const hasRemoteAssets = Boolean(rawMid || rawFull);
-  const assets = hasRemoteAssets
+  const primaryRemote = rawMid || rawFull;
+  const derivedThumb = primaryRemote
+    ? primaryRemote.replace(/-(?:mid|full)(\.[a-z0-9]+)$/i, '-thumb$1')
+    : '';
+  const remoteAssets = hasRemoteAssets
     ? {
-        thumb: rawThumb || makeAssets(raw.id, cdnBase, true).thumb,
+        thumb: rawThumb || (derivedThumb && derivedThumb !== primaryRemote ? derivedThumb : makeAssets(rawId, cdnBase, true).thumb),
         mid: rawMid || rawFull,
         full: rawFull || rawMid,
       }
-    : (fallback?.assets || makeAssets(canonicalId, cdnBase));
+    : null;
+  const keepExistingV3 = Boolean(existing && isV3AssetSet(existing.assets) && remoteAssets && !isV3AssetSet(remoteAssets));
+  const assets = keepExistingV3
+    ? existing.assets
+    : (remoteAssets || fallback?.assets || makeAssets(canonicalId, cdnBase));
 
-  const spawnOverride = CASC_SPAWN_POS_OVERRIDES[raw.id];
+  const spawnOverride = CASC_SPAWN_POS_OVERRIDES[rawId] || (aliasId ? CASC_SPAWN_POS_OVERRIDES[aliasId] : null);
+  const yawOverride = Number.isFinite(CASC_YAW_OVERRIDES[rawId])
+    ? CASC_YAW_OVERRIDES[rawId]
+    : (aliasId && Number.isFinite(CASC_YAW_OVERRIDES[aliasId]) ? CASC_YAW_OVERRIDES[aliasId] : null);
   const worldPos = spawnOverride
     ? [...spawnOverride]
     : Array.isArray(raw.worldPos) && raw.worldPos.length >= 2
@@ -1563,9 +1596,9 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
     ...(fallback || {}),
     ...raw,
     id: canonicalId,
-    cascPanoId: raw.id,
+    cascPanoId: rawId,
     hasLivePano: Boolean(hasRemoteAssets || fallback?.hasLivePano),
-    provider: raw.provider || fallback?.provider || 'wowcosmos-casc',
+    provider: raw.provider || (hasRemoteAssets ? 'wowcosmos-casc' : (fallback?.provider || 'wowcosmos-casc')),
     name: raw.name || fallback?.name || canonicalId,
     subzone: raw.subzone || fallback?.subzone || raw.zone || '',
     zoneId: raw.zoneId || fallback?.zoneId || '',
@@ -1578,8 +1611,8 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
     continentUv: Array.isArray(raw.continentUv) && raw.continentUv.length >= 2 ? raw.continentUv : fallback?.continentUv,
     worldUv: Array.isArray(raw.worldUv) && raw.worldUv.length >= 2 ? raw.worldUv : (fallback?.worldUv || [0.5, 0.5]),
     northYawDeg: Number.isFinite(raw.northYawDeg) ? raw.northYawDeg : (fallback?.northYawDeg ?? 0),
-    defaultYawDeg: Number.isFinite(CASC_YAW_OVERRIDES[raw.id])
-      ? CASC_YAW_OVERRIDES[raw.id]
+    defaultYawDeg: yawOverride !== null
+      ? yawOverride
       : (Number.isFinite(raw.defaultYawDeg)
         ? raw.defaultYawDeg
         : (Number.isFinite(raw.heading) ? raw.heading : (fallback?.defaultYawDeg ?? 0))),
@@ -1592,6 +1625,35 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
     assets,
     links: normalizedLinks,
   };
+}
+
+/**
+ * Merges manifest inline nodes onto a base catalog (preserving curated overrides
+ * and upgrading any node with live R2 panos-v2 / 4K panos-v3 assets).
+ */
+export function mergeCatalogWithManifest(baseNodes, manifest, cdnBase = STREETVIEW_CDN_BASE) {
+  const cleanBase = String(cdnBase || STREETVIEW_CDN_BASE).replace(/\/$/, '');
+  const mergedMap = new Map(
+    (baseNodes || FALLBACK_STREETVIEW_CATALOG).map(node => [
+      node.id,
+      { ...node, links: Array.isArray(node.links) ? node.links.map(l => ({ ...l })) : [] },
+    ]),
+  );
+  const inlineNodes = Array.isArray(manifest?.nodes)
+    ? manifest.nodes
+    : Array.isArray(manifest?.panoramas)
+      ? manifest.panoramas
+      : [];
+  for (const raw of inlineNodes) {
+    if (!raw || !raw.id) continue;
+    const canonicalId = CASC_PANO_ALIASES[String(raw.id)] || String(raw.id);
+    const existing = mergedMap.get(canonicalId) || null;
+    const norm = normalizeNode(raw, cleanBase, existing);
+    if (norm && (mergedMap.has(norm.id) || (Array.isArray(raw.worldUv) && raw.worldUv.length >= 2))) {
+      mergedMap.set(norm.id, norm);
+    }
+  }
+  return mergedMap;
 }
 
 let cachedCatalogPromise = null;
@@ -1609,9 +1671,7 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
   const cleanBase = String(cdnBase || STREETVIEW_CDN_BASE).replace(/\/$/, '');
 
   const loader = (async () => {
-    const mergedMap = new Map(
-      FALLBACK_STREETVIEW_CATALOG.map(node => [node.id, { ...node, links: node.links.map(l => ({ ...l })) }])
-    );
+    let mergedMap = mergeCatalogWithManifest(FALLBACK_STREETVIEW_CATALOG, null, cleanBase);
     let source = 'fallback';
     let manifest = null;
 
@@ -1621,18 +1681,7 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
         if (res && res.ok) {
           manifest = await res.json();
           source = 'merged';
-
-          const inlineNodes = Array.isArray(manifest?.nodes)
-            ? manifest.nodes
-            : Array.isArray(manifest?.panoramas)
-              ? manifest.panoramas
-              : [];
-          for (const raw of inlineNodes) {
-            const norm = normalizeNode(raw, cleanBase);
-            if (norm && (mergedMap.has(norm.id) || (Array.isArray(raw.worldUv) && raw.worldUv.length >= 2))) {
-              mergedMap.set(norm.id, norm);
-            }
-          }
+          mergedMap = mergeCatalogWithManifest(FALLBACK_STREETVIEW_CATALOG, manifest, cleanBase);
 
           // Load any R2 region shards referenced by manifest.regions / manifest.shards
           const shardUrls = [];
@@ -1661,7 +1710,10 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
               if (result.status !== 'fulfilled' || !result.value) continue;
               const shardNodes = Array.isArray(result.value) ? result.value : (result.value.nodes || []);
               for (const raw of shardNodes) {
-                const norm = normalizeNode(raw, cleanBase);
+                if (!raw || !raw.id) continue;
+                const canonicalId = CASC_PANO_ALIASES[String(raw.id)] || String(raw.id);
+                const existing = mergedMap.get(canonicalId) || null;
+                const norm = normalizeNode(raw, cleanBase, existing);
                 if (norm) mergedMap.set(norm.id, norm);
               }
             }

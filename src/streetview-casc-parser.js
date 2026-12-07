@@ -1476,3 +1476,88 @@ export function decodeBLP2(input, { maxDim = 512 } = {}) {
 
   return { width, height, rgba };
 }
+
+/**
+ * Zero-CPU hardware S3TC/DXT extractor for BLP2 textures (`colorEncoding === 2`).
+ * Returns `{ width, height, dxtFormat: 'dxt1'|'dxt1a'|'dxt3'|'dxt5', mipmaps: [{ data, width, height }], hasFullMipChain }`
+ * or `null` if the BLP2 is paletted/raw/invalid so callers seamlessly fall back to `decodeBLP2`.
+ * Cuts GPU VRAM by 4-8x and eliminates main-thread JS pixel decompression.
+ */
+export function extractBLP2Compressed(input, { maxDim = 512 } = {}) {
+  const bytes = toBytes(input);
+  if (bytes.length < 148) return null;
+  if (bytes[0] !== 0x42 || bytes[1] !== 0x4c || bytes[2] !== 0x50 || bytes[3] !== 0x32) return null;
+
+  const dv = makeView(bytes);
+  const colorEncoding = bytes[8];
+  if (colorEncoding !== 2) return null; // Only DXT1/DXT3/DXT5 can bypass CPU decode
+
+  const alphaSize = bytes[9];
+  const alphaEncoding = bytes[10];
+  let dxtFormat = null;
+  let blockBytes = 16;
+  if (alphaEncoding === 0) {
+    dxtFormat = alphaSize > 0 ? 'dxt1a' : 'dxt1';
+    blockBytes = 8;
+  } else if (alphaEncoding === 1) {
+    dxtFormat = 'dxt3';
+    blockBytes = 16;
+  } else if (alphaEncoding === 7) {
+    dxtFormat = 'dxt5';
+    blockBytes = 16;
+  } else {
+    return null;
+  }
+
+  let width = dv.getUint32(12, true);
+  let height = dv.getUint32(16, true);
+  if (!width || !height) return null;
+
+  // Power-of-two + multiple-of-4 guard for universal WebGL S3TC compatibility
+  const isPow2 = n => n > 0 && (n & (n - 1)) === 0;
+  if (!isPow2(width) || !isPow2(height)) return null;
+
+  let startMip = 0;
+  while (startMip < 15 && Math.max(width, height) > maxDim) {
+    const nextOff = dv.getUint32(20 + (startMip + 1) * 4, true);
+    const nextSize = dv.getUint32(84 + (startMip + 1) * 4, true);
+    if (nextOff === 0 || nextSize === 0 || nextOff + nextSize > bytes.length) break;
+    startMip++;
+    width = Math.max(1, width >> 1);
+    height = Math.max(1, height >> 1);
+  }
+
+  const topWidth = width;
+  const topHeight = height;
+  const mipmaps = [];
+  let mw = topWidth;
+  let mh = topHeight;
+
+  for (let m = startMip; m < 16; m++) {
+    const off = dv.getUint32(20 + m * 4, true);
+    const size = dv.getUint32(84 + m * 4, true);
+    const expected = Math.max(1, Math.ceil(mw / 4)) * Math.max(1, Math.ceil(mh / 4)) * blockBytes;
+    if (off === 0 || size < expected || off + expected > bytes.length) break;
+    // Slice to own tight ArrayBuffer so we don't pin the whole BLP file in JS heap!
+    mipmaps.push({
+      data: bytes.slice(off, off + expected),
+      width: mw,
+      height: mh,
+    });
+    if (mw === 1 && mh === 1) break;
+    mw = Math.max(1, mw >> 1);
+    mh = Math.max(1, mh >> 1);
+  }
+
+  if (mipmaps.length === 0) return null;
+  const lastMip = mipmaps[mipmaps.length - 1];
+  const hasFullMipChain = lastMip.width === 1 && lastMip.height === 1;
+
+  return {
+    width: topWidth,
+    height: topHeight,
+    dxtFormat,
+    mipmaps,
+    hasFullMipChain,
+  };
+}
