@@ -1034,16 +1034,27 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       c[3] / textureBounds[3],
     ];
   };
-  const sharedAzerothRegionEntries = () => (state.catalog?.regions
-    ? state.catalog.regions
-        .filter(r => isAzeroth(r) && r.projection !== 'plane' && !r.standaloneChart && !r.diagram && availableAtExpansion(state.expansion, r.id))
-        .map(r => ({ regionId: r.id, rect: toAtlasRect(r) }))
-    : []);
-  const elevationRegionId = (region = currentRegion()) => {
-    if (!region || (isAzeroth(region) && !region.standaloneChart && !region.diagram && !standaloneZone())) {
-      return activeCameraRegionId || region?.id || null;
+  const sharedAzerothRegionEntries = () => {
+    if (!state.catalog?.regions) return [];
+    const hasEasternKingdoms = Boolean(state.catalog.regionById?.get('eastern-kingdoms'));
+    return state.catalog.regions
+      .filter(r => isAzeroth(r) && r.projection !== 'plane' && !r.standaloneChart && !r.diagram
+        && availableAtExpansion(state.expansion, r.id)
+        && !(hasEasternKingdoms && r.id === 'quelthalas'))
+      .map(r => ({ regionId: r.id, rect: toAtlasRect(r) }));
+  };
+  const fallbackTerrainRegion = (region = currentRegion()) => {
+    if (region?.id === 'quelthalas') {
+      return state.catalog?.regionById?.get('eastern-kingdoms') || region;
     }
-    return region.id || null;
+    return region;
+  };
+  const elevationRegionId = (region = currentRegion()) => {
+    const target = fallbackTerrainRegion(region);
+    if (!target || (isAzeroth(target) && !target.standaloneChart && !target.diagram && !standaloneZone())) {
+      return activeCameraRegionId || target?.id || null;
+    }
+    return target.id || null;
   };
 
   const userInteracting = () => pointers.size > 0 || performance.now() < interactingUntil;
@@ -1365,7 +1376,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const sharedAzerothGlobe = !plane && !brokenWorld && onAzeroth && !region?.standaloneChart && !standaloneZone();
     const globeRegionEntries = sharedAzerothGlobe ? sharedAzerothRegionEntries() : [];
     const cameraEntry = sharedAzerothGlobe ? (rankCameraRegions(textureView, globeRegionEntries)[0] || null) : null;
-    activeCameraRegionId = sharedAzerothGlobe ? (cameraEntry?.regionId || region?.id || null) : (region?.id || null);
+    const terrainFallback = fallbackTerrainRegion(region);
+    activeCameraRegionId = sharedAzerothGlobe ? (cameraEntry?.regionId || terrainFallback?.id || null) : (terrainFallback?.id || null);
     const orbitalCloudWeight = !plane && !brokenWorld && onAzeroth && !state.layoutEditing
       ? azerothOrbitalCloudMix(handoffFrame ? Math.max(1, view.scale) : view.scale) : 0;
     const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor' || region?.id === emeraldDreamEcho.id ||
@@ -1823,11 +1835,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           ? globeRegionEntries
           : null;
         const resolvedRegionId = sharedAzerothGlobe
-          ? (cameraEntry?.regionId || region?.id || null)
-          : (region?.id || null);
+          ? (cameraEntry?.regionId || terrainFallback?.id || null)
+          : (terrainFallback?.id || null);
         const resolvedRegionRect = sharedAzerothGlobe
-          ? (cameraEntry?.rect || (region ? toAtlasRect(region) : null))
-          : (region ? toAtlasRect(region) : null);
+          ? (cameraEntry?.rect || (terrainFallback ? toAtlasRect(terrainFallback) : null))
+          : (terrainFallback ? toAtlasRect(terrainFallback) : null);
         const tiltNow = activeTilt();
         const maelstromActive = onAzeroth && !region?.standaloneChart && !standaloneZone() && element.dataset.texture === 'game';
         const maelstromRiftActive = state.edition === 'retail' && availableAtExpansion(state.expansion, 'the-maelstrom');
@@ -3798,12 +3810,21 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       (region?.id && (CASC_REGION_ART_SUBRECTS[region.id] || region.id === 'shadowlands'))
       || (state.zone && CASC_REGION_ART_SUBRECTS[state.zone])
     );
+    let poseYaw = view.yaw;
+    let posePitch = view.pitch;
+    if (plane && region) {
+      const [left, top, spanW, spanH] = flatMapExtent(region);
+      poseYaw = spanW > 0 ? ((flatFocus[0] - left) / spanW - 0.5) * 2 : 0;
+      posePitch = spanH > 0 ? (0.5 - (flatFocus[1] - top) / spanH) * 2 : 0;
+    }
     return {
-      yaw: view.yaw,
-      pitch: view.pitch,
+      yaw: poseYaw,
+      pitch: posePitch,
       tilt: view.tilt || 0,
       bearing: view.bearing || 0,
       scale: view.scale,
+      projection: plane ? 'plane' : brokenWorld ? 'argus' : 'sphere',
+      worldId: region?.world || 'azeroth',
       can3D: !plane && !brokenWorld && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
       canBasemap: (!plane || hasPlaneBasemap) && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
       width: size[0] || element.clientWidth || 0,
@@ -3816,36 +3837,93 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function setFlightPose({ yaw, pitch, lon, lat, bearing, tilt, scale } = {}) {
-    if (flatTransform || isArgus()) return false;
     cameraMotion = null;
+    const region = currentRegion();
+    const plane = region?.projection === 'plane';
     const nextYaw = Number.isFinite(yaw) ? yaw : lon;
     const nextPitch = Number.isFinite(pitch) ? pitch : lat;
+
+    // Planar & floating-crust realms (Outland, Mardum, etc.): pan flatFocus + deep 3D horizon slab tilt.
+    if (plane && region) {
+      const [left, top, spanW, spanH] = flatMapExtent(region);
+      const u = Number.isFinite(nextYaw) ? Math.max(-1, Math.min(1, nextYaw)) * 0.5 + 0.5 : (flatFocus[0] - left) / (spanW || 1);
+      const v = Number.isFinite(nextPitch) ? 0.5 - Math.max(-1, Math.min(1, nextPitch)) * 0.5 : (flatFocus[1] - top) / (spanH || 1);
+      flatFocus = constrainFlatFocus(region, [left + u * spanW, top + v * spanH]);
+      if (crustWorlds.has(region.id)) {
+        const targetPitch = -Math.max(0.42, Math.min(1.12, (Number.isFinite(tilt) ? tilt : 0.92) * 1.12));
+        flatPose.pitch = targetPitch;
+        if (Number.isFinite(bearing)) {
+          flatPose.yaw = Math.max(-0.56, Math.min(0.56, Math.sin(bearing) * 0.36));
+        }
+      }
+      if (Number.isFinite(scale)) {
+        view.scale = Math.max(1.3, Math.min(15.5, scale * 0.42));
+      }
+      schedule();
+      return true;
+    }
+
+    // Broken-world Argus sphere: smoothly orbit yaw/pitch/scale across Krokuun, Antoran Wastes & Eredath.
+    if (isArgus()) {
+      if (Number.isFinite(nextYaw)) view.yaw = Math.max(-0.82, Math.min(0.82, normalizeYaw(nextYaw)));
+      if (Number.isFinite(nextPitch)) view.pitch = Math.max(-0.72, Math.min(0.72, nextPitch));
+      if (Number.isFinite(scale)) view.scale = Math.max(1.1, Math.min(16, scale * 0.46));
+      schedule();
+      return true;
+    }
+
+    // Spherical worlds (Azeroth, Draenor): full 3D tilted horizon + compass bearing + treetop-to-orbit scale up to 46x.
     if (Number.isFinite(nextYaw)) view.yaw = normalizeYaw(nextYaw);
     if (Number.isFinite(nextPitch)) view.pitch = Math.max(-1.42, Math.min(1.42, nextPitch));
     if (Number.isFinite(bearing)) view.bearing = normalizeYaw(bearing);
     if (Number.isFinite(tilt)) view.tilt = Math.max(0, Math.min(MAX_TILT_RAD, tilt));
-    if (Number.isFinite(scale)) view.scale = Math.max(0.75, Math.min(18, scale));
+    if (Number.isFinite(scale)) view.scale = Math.max(0.75, Math.min(46, scale));
     schedule();
     return true;
   }
 
   function getFlightLocation() {
-    if (flatTransform || isArgus()) return { region: currentRegion()?.name || '', zone: '' };
+    const region = currentRegion();
+    const plane = region?.projection === 'plane';
+    const worldNames = { azeroth: 'Azeroth', outland: 'Outland', draenor: 'Draenor', mardum: 'Mardum', argus: 'Argus' };
+    const worldName = worldNames[region?.world] || (isArgus() ? 'Argus' : region?.name || 'Azeroth');
+    if (plane && region) {
+      const place = visibleZoneAt(flatFocus, true);
+      return {
+        zone: place?.name || '',
+        region: region.name || worldName,
+        world: worldName,
+      };
+    }
+    if (isArgus()) {
+      const coords = argus?.pick?.(0, 0, view);
+      const place = coords ? visibleZoneAt(coords, true) : null;
+      return {
+        zone: place?.name || '',
+        region: 'Argus',
+        world: 'Argus',
+      };
+    }
     const coords = unprojectSphere(0, 0, view);
-    if (!coords) return { region: 'The Great Sea', zone: '' };
+    if (!coords) return { region: region?.name || 'The Great Sea', zone: '', world: worldName };
     const place = visibleZoneAt(coords, false);
     if (place) {
       const reg = state.catalog?.regionById?.get(place.region);
       return {
         zone: place.name || '',
-        region: reg?.name || '',
+        region: reg?.name || region?.name || worldName,
+        world: worldName,
       };
+    }
+    if (region && !isAzeroth(region)) {
+      const nearest = visibleZoneAt(coords, true);
+      return { zone: nearest?.name || '', region: region.name || worldName, world: worldName };
     }
     const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
     const regions = state.catalog?.regions?.filter(r => isAzeroth(r) && !r.diagram && !r.standaloneChart && availableAtExpansion(state.expansion, r.id)) || [];
     const matched = base?.regions && [...regions].reverse().find(r => artworkContains(base.regions.get(r.id), coords));
-    if (matched) return { region: matched.name || '', zone: '' };
-    return { region: 'The Great Sea', zone: '' };
+    if (matched) return { region: matched.name || '', zone: '', world: 'Azeroth' };
+    return { region: 'The Great Sea', zone: '', world: 'Azeroth' };
   }
 
   function projectWorldPoint(wx, wy) {

@@ -163,7 +163,17 @@ export function rankCameraRegions(view, candidates, hasAsset = id => Boolean(CAS
     if (hasAsset && !hasAsset(item.regionId)) continue;
     const cal = calibrateCascRegionRect(item.regionId, item.rect);
     if (!Array.isArray(cal) || cal.length !== 4) continue;
-    const [rx, ry, rw, rh] = cal;
+    // Clamp CASC bounds to the continent's painted atlas rect (+0.008 margin, matching
+    // ensureWorldMinimap) so regions with wide WDT padding (e.g. Zandalar) never hijack focus.
+    const [ax, ay, aw, ah] = item.rect;
+    const minX = Math.max(cal[0], ax - 0.008);
+    const minY = Math.max(cal[1], ay - 0.008);
+    const maxX = Math.min(cal[0] + cal[2], ax + aw + 0.008);
+    const maxY = Math.min(cal[1] + cal[3], ay + ah + 0.008);
+    const rx = maxX > minX ? minX : cal[0];
+    const ry = maxY > minY ? minY : cal[1];
+    const rw = maxX > minX ? maxX - minX : cal[2];
+    const rh = maxY > minY ? maxY - minY : cal[3];
     if (!(rw > 0 && rh > 0)) continue;
     const localU = camU + Math.floor(rx + rw * 0.5 - camU + 0.5);
     const dx = Math.max(0, Math.abs(localU - (rx + rw * 0.5)) - rw * 0.5);
@@ -1849,8 +1859,18 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     return null;
   }
 
+  // Retail 12.1.x eastern-kingdoms (mapDir "azeroth") already includes rebuilt Midnight Quel'Thalas
+  // (Silvermoon City, Eversong Woods, Isle of Quel'Danas, Zul'Aman). Skip the separate legacy TBC
+  // "expansion01" quelthalas minimap whenever eastern-kingdoms is present so it never stamps over EK.
+  function filterWorldMinimapRegions(regions) {
+    if (!Array.isArray(regions) || !regions.length) return [];
+    const hasEasternKingdoms = regions.some(item => item?.regionId === 'eastern-kingdoms');
+    return hasEasternKingdoms ? regions.filter(item => item?.regionId !== 'quelthalas') : regions;
+  }
+
   function ensureWorldMinimap(worldMinimapRegions) {
-    if (!Array.isArray(worldMinimapRegions) || !worldMinimapRegions.length || disposed || typeof document === 'undefined') {
+    const activeRegions = filterWorldMinimapRegions(worldMinimapRegions);
+    if (!activeRegions.length || disposed || typeof document === 'undefined') {
       return null;
     }
     if (!manifestData) {
@@ -1860,7 +1880,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       return null;
     }
     const ready = [];
-    for (const item of worldMinimapRegions) {
+    for (const item of activeRegions) {
       if (!item?.regionId || !Array.isArray(item.rect)) continue;
       const entry = ensureMinimap(item.regionId);
       if (entry?.img) ready.push({ regionId: item.regionId, rect: item.rect, img: entry.img });
@@ -1948,13 +1968,14 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
     // Track the continent(s) currently under the camera viewport so panning in Satellite/3D mode
     // dynamically promotes the visible continent(s) to full-resolution minimap & DEM slots.
+    const activeWorldRegions = filterWorldMinimapRegions(worldMinimapRegions);
     let effectiveRegionId = regionId;
     let effectiveRegionRect = regionRect;
     let secondaryRegion = null;
-    if (Array.isArray(worldMinimapRegions) && worldMinimapRegions.length > 1) {
+    if (activeWorldRegions.length > 1) {
       const ranked = rankCameraRegions(
         view,
-        worldMinimapRegions,
+        activeWorldRegions,
         id => Boolean(manifestMeta.get(id)?.minimap || CASC_REGION_ART_SUBRECTS[id]),
       );
       if (ranked[0]) {

@@ -889,7 +889,18 @@ test('rankCameraRegions ranks continents by viewport proximity, prefers smaller 
   assert.equal(filtered[0].regionId, 'eastern-kingdoms');
   assert.equal(filtered[1].regionId, 'northrend');
 
-  // 4. Antimeridian wrap: camera at u=0.98 is closest to a region near u=0.02 across the seam.
+  // 4. Oversized CASC WDT padding (Zandalar) is clamped to its painted atlas rect so it never hijacks northern EK/Dragon Isles.
+  const zandalarOverlap = [
+    { regionId: 'eastern-kingdoms', rect: [0.5104, 0.2803, 0.3636, 0.4848] },
+    { regionId: 'dragon-isles', rect: [0.5424, 0.2344, 0.1795, 0.2392] },
+    { regionId: 'zandalar', rect: [0.47, 0.56, 0.14, 0.18] },
+  ];
+  const northernRanked = rankCameraRegions(viewAtUv(0.70, 0.30), zandalarOverlap);
+  assert.notEqual(northernRanked[0].regionId, 'zandalar');
+  assert.notEqual(northernRanked[1].regionId, 'zandalar');
+  assert.ok(northernRanked.find(r => r.regionId === 'zandalar').dist > 0.1, 'zandalar stays bounded to its island');
+
+  // 5. Antimeridian wrap: camera at u=0.98 is closest to a region near u=0.02 across the seam.
   const seamCandidates = [
     { regionId: 'kalimdor', rect: [0.00, 0.35, 0.14, 0.30] },
     { regionId: 'eastern-kingdoms', rect: [0.40, 0.35, 0.14, 0.30] },
@@ -921,6 +932,7 @@ test('TERRAIN_FS composites dual high-res minimap slots (uMinimapMap2 then uMini
     { regionId: 'quelthalas', rect: [0.64, 0.23, 0.10, 0.14] },
   ];
 
+  const loadedUrls = [];
   const prevDoc = globalThis.document;
   const prevFetch = globalThis.fetch;
   const prevImage = globalThis.Image;
@@ -943,6 +955,7 @@ test('TERRAIN_FS composites dual high-res minimap slots (uMinimapMap2 then uMini
       }
       set src(v) {
         this._src = v;
+        loadedUrls.push(v);
         this.onload?.();
       }
     };
@@ -971,8 +984,8 @@ test('TERRAIN_FS composites dual high-res minimap slots (uMinimapMap2 then uMini
     const renderer16 = createTerrain3DRenderer(gl16, { mobile: false });
     await renderer16.loadManifest();
 
+    const nrCal = calibrateCascRegionRect('northrend', regions[0].rect);
     const ekCal = calibrateCascRegionRect('eastern-kingdoms', regions[1].rect);
-    const qtCal = calibrateCascRegionRect('quelthalas', regions[2].rect);
     const ekView = viewAtUv(ekCal[0] + ekCal[2] * 0.5, ekCal[1] + ekCal[3] * 0.65, 2.2);
 
     // First draw loads minimaps synchronously via MockImage; second draw composites with ready textures.
@@ -995,7 +1008,8 @@ test('TERRAIN_FS composites dual high-res minimap slots (uMinimapMap2 then uMini
 
     assert.ok(createdCanvases.some(c => c.width === 4096 && c.height === 2048), 'world composite scales to 4096x2048');
     assert.deepEqual(gl16._calls.uniform4f.get('uMinimapRect'), ekCal);
-    assert.deepEqual(gl16._calls.uniform4f.get('uMinimapRect2'), qtCal);
+    assert.deepEqual(gl16._calls.uniform4f.get('uMinimapRect2'), nrCal, 'legacy TBC quelthalas is excluded when eastern-kingdoms is present');
+    assert.ok(!loadedUrls.some(url => url.includes('quelthalas-minimap')), 'never fetches legacy expansion01 quelthalas minimap over eastern-kingdoms');
     assert.equal(gl16._calls.uniform1f.get('uRegionMix'), 1);
     assert.equal(gl16._calls.uniform1f.get('uRegion2Mix'), 1);
     assert.equal(gl16._calls.uniform1f.get('uWorldMix'), 1);
