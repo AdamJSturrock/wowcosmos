@@ -117,4 +117,14 @@ test('every dungeon and raid in instanceCatalog resolves a valid music track via
   const fallbackInstance = dungeonInstances.find(d => !Object.hasOwn(zoneMusic, d.id));
   assert.ok(fallbackInstance, 'Expected at least one dungeon using parentZone/parentRegion fallback');
   assert.ok(musicForPlace(fallbackInstance.id)?.videoId, `Fallback failed for ${fallbackInstance.id}`);
+
+  // Split/companion instance charts and sub-zones inherit their canonical soundtrack
+  for (const placeId of [
+    'firelands-raid', 'anvil-of-conflagration', 'sulfuron-keep', 'molten-front',
+    'throne-of-neptulon', 'elunaria', 'elarian-sanctuary', 'seat-of-the-pantheon',
+    'the-motherlode', 'amirdrassil-in-the-dream', 'kelpthar-forest', 'deaths-of-chromie',
+    'temple-of-five-dawns', 'val', 'naigtal',
+  ]) {
+    assert.ok(musicForPlace(placeId)?.videoId, `Missing music fallback for ${placeId}`);
+  }
 });

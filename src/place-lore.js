@@ -1,4 +1,4 @@
-import { instanceById, instanceHubById } from './instances-data.js';
+import { instanceHubById, resolveInstanceForPlace } from './instances.js';
 import { deepPlaceLore } from './lore/index.js';
 import { mardumSkyImage } from './worlds-sky-catalog.js';
 
@@ -333,7 +333,7 @@ function buildInstancePlaceLore(inst, place) {
 export function placeLore(id, place) {
   const story = entries.get(id);
   if (story) return story;
-  const inst = id ? instanceById.get(id) : undefined;
+  const inst = id ? resolveInstanceForPlace(id) : undefined;
   if (inst) return buildInstancePlaceLore(inst, place);
   if (!place) return { nearby: [] };
   return { lead: place.description || place.summary, nearby: place.nearby || [],

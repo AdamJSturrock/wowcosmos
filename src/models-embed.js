@@ -147,6 +147,9 @@ export function parseEmbedParams(search = '') {
   const rawModel = (params.get('model') || params.get('boss') || 'arthas-menethil').trim();
   const model = rawModel || 'arthas-menethil';
   const variant = Math.max(0, Number.parseInt(params.get('variant') || '0', 10) || 0);
+  const tint = Math.max(0, Number.parseInt(params.get('tint') || '0', 10) || 0);
+  const rawWield = (params.get('wield') || '').trim().toLowerCase();
+  const wield = ['dual', 'single', 'main', 'offhand', 'form'].includes(rawWield) ? rawWield : null;
 
   const bgInfo = parseBackdropParam(params.get('bg') || 'obsidian');
 
@@ -197,6 +200,8 @@ export function parseEmbedParams(search = '') {
   return {
     model,
     variant,
+    tint,
+    wield,
     bg: bgInfo.bg,
     bgMode: bgInfo.bgMode,
     bgChamberId: bgInfo.bgChamberId,
@@ -264,7 +269,7 @@ export function buildWatchUrl({
   return url.href;
 }
 
-async function resolveEmbedTarget(rawInput, variant = 0) {
+async function resolveEmbedTarget(rawInput, variant = 0, { tint = 0, wield = null } = {}) {
   const [showcaseManifest, bossManifest] = await Promise.all([
     loadShowcase3DManifest(),
     loadBoss3DManifest(),
@@ -306,7 +311,11 @@ async function resolveEmbedTarget(rawInput, variant = 0) {
   const canonicalSlug = showcaseManifest.entries?.[raw]
     ? raw
     : (showcaseManifest.entries?.[lower] ? lower : (showcaseManifest.aliases?.[lower] || lower));
-  const resolvedShowcase = await resolveShowcase3DModel(canonicalSlug, safeVariant);
+  const safeTint = Math.max(0, Number.parseInt(String(tint || 0), 10) || 0);
+  const resolvedShowcase = await resolveShowcase3DModel(canonicalSlug, safeVariant, {
+    tintIndex: safeTint,
+    wieldMode: wield,
+  });
   if (resolvedShowcase) {
     return {
       param: canonicalSlug,
@@ -641,6 +650,8 @@ async function initEmbedPlayer(root) {
   async function loadEmbedModel(modelInput, opts = {}) {
     const seq = ++state.loadSeq;
     const requestedVariant = opts.variant != null ? opts.variant : state.variant;
+    const requestedTint = opts.tint != null ? opts.tint : state.tint;
+    const requestedWield = opts.wield !== undefined ? opts.wield : state.wield;
     const requestedAnim = opts.anim != null ? opts.anim : state.anim;
     const requestedAutoplay = opts.autoplay != null ? Boolean(opts.autoplay) : state.autoplay;
     if (opts.style && VALID_STYLES.has(opts.style)) state.style = opts.style;
@@ -676,7 +687,7 @@ async function initEmbedPlayer(root) {
     try {
       const [stage, target, chamberApi] = await Promise.all([
         ensureStage(),
-        resolveEmbedTarget(modelInput, requestedVariant),
+        resolveEmbedTarget(modelInput, requestedVariant, { tint: requestedTint, wield: requestedWield }),
         chamberApiPromise,
       ]);
       if (seq !== state.loadSeq) return;

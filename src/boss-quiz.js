@@ -1,0 +1,1662 @@
+// Who's That Raid Boss?! + World Boss, Hero & Battle Pet Variants!
+// Live 3D Silhouette + Borderlands Comic Reveal Game Engine.
+// Powered by WoWCosmos 3D Boss Viewer (Three.js GLB), R2 Catalog Shards (2,982+ Battle Pets,
+// 80+ World Bosses, 103 Heroes, 439 Raid Bosses), Borderlands Splash Art Engine,
+// synthesized Web Audio game-show SFX, Daily UTC seeds, Ranked Leaderboards, and Lore Dossiers.
+
+import {
+  ALL_HEROES,
+  ALL_RAID_BOSSES,
+  BOSS_LORE_RIVALS,
+  BOSS_QUIZ_DIFFICULTIES,
+  BOSS_QUIZ_DIFFICULTY_LIST,
+  BOSS_QUIZ_MODES,
+  QUIZ_VARIANTS,
+  SHOWCASE_WORLD_BOSSES,
+  booksForRaidBoss,
+  buildBattlePetPool,
+  buildQuestionChoices,
+  buildWorldBossPool,
+  computeRankTier,
+  dailyNumberForDate,
+  dailySeedForDate,
+  decodeBossChallengeParams,
+  encodeBossChallengeUrl,
+  formatBossShareCard,
+  getPoolForDifficulty,
+  maxPossibleScore,
+  msUntilNextUtcMidnight,
+  scoreBossAnswer,
+  selectRoundBosses,
+  silhouetteYawTwist,
+  simulateRivalsRound,
+  utcDateKey,
+} from './boss-quiz-logic.js';
+import {
+  createBoss3DStage,
+  loadCatalogShard,
+  resolveBoss3DModel,
+  resolveShowcase3DModel,
+} from './boss-viewer-3d.js';
+import {
+  ensureSplashFonts,
+  renderSplashBackdropToCanvas,
+  resolveSplashPresentation,
+} from './splash-themes.js';
+
+const STORAGE_KEY = 'wowcosmos-boss-quiz-v1';
+const DOSSIER_URL = '/models-dossier.json';
+
+// ── Synthesized Game-Show Web Audio SFX ─────────────────────────────────────
+
+function createQuizSfx() {
+  let ctx = null;
+  let enabled = true;
+
+  const ensureCtx = () => {
+    if (!enabled || typeof window === 'undefined') return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  };
+
+  const tone = (freq, startOffset, duration, { type = 'triangle', gain = 0.14, freqEnd = null } = {}) => {
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime + startOffset;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (freqEnd != null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+    }
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  };
+
+  return {
+    isEnabled: () => enabled,
+    setEnabled(val) {
+      enabled = Boolean(val);
+    },
+    playQuestionSting() {
+      tone(330, 0.0, 0.14, { type: 'sawtooth', gain: 0.08 });
+      tone(392, 0.11, 0.14, { type: 'sawtooth', gain: 0.08 });
+      tone(494, 0.22, 0.22, { type: 'sawtooth', gain: 0.1 });
+      tone(587.33, 0.36, 0.34, { type: 'triangle', gain: 0.12 });
+    },
+    playTick(urgent = false) {
+      tone(urgent ? 880 : 620, 0, 0.055, { type: 'square', gain: urgent ? 0.065 : 0.03 });
+    },
+    playCorrect(streak = 1) {
+      const pitchBoost = 1 + Math.min(streak - 1, 6) * 0.04;
+      tone(523.25 * pitchBoost, 0.0, 0.14, { type: 'triangle', gain: 0.14 });
+      tone(659.25 * pitchBoost, 0.09, 0.16, { type: 'triangle', gain: 0.14 });
+      tone(783.99 * pitchBoost, 0.18, 0.24, { type: 'sawtooth', gain: 0.1 });
+      tone(1046.5 * pitchBoost, 0.28, 0.42, { type: 'triangle', gain: 0.16 });
+    },
+    playWrong() {
+      tone(240, 0.0, 0.22, { type: 'sawtooth', gain: 0.11, freqEnd: 170 });
+      tone(165, 0.18, 0.35, { type: 'sawtooth', gain: 0.12, freqEnd: 105 });
+    },
+    playLifeline() {
+      tone(440, 0, 0.09, { type: 'sine', gain: 0.11 });
+      tone(660, 0.08, 0.14, { type: 'sine', gain: 0.12 });
+    },
+    playVictory() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const times = [0, 0.11, 0.22, 0.34, 0.5, 0.62];
+      notes.forEach((n, idx) => {
+        tone(n, times[idx], idx === notes.length - 1 ? 0.55 : 0.16, {
+          type: idx % 2 === 0 ? 'triangle' : 'sawtooth',
+          gain: idx === notes.length - 1 ? 0.16 : 0.1,
+        });
+      });
+    },
+  };
+}
+
+// ── Persistent Ranked Storage & Leaderboard Helpers ─────────────────────────
+
+function defaultStore() {
+  return {
+    callsign: 'Champion',
+    sfx: true,
+    dailyStreak: 0,
+    lastDailyDate: '',
+    dailyCompleted: {},
+    bestByDifficulty: {},
+    bestEndless: {},
+    leaderboard: [],
+  };
+}
+
+function loadStore() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultStore();
+    const parsed = JSON.parse(raw);
+    return {
+      ...defaultStore(),
+      ...(parsed && typeof parsed === 'object' ? parsed : {}),
+      dailyCompleted: parsed?.dailyCompleted && typeof parsed.dailyCompleted === 'object' ? parsed.dailyCompleted : {},
+      bestByDifficulty: parsed?.bestByDifficulty && typeof parsed.bestByDifficulty === 'object' ? parsed.bestByDifficulty : {},
+      bestEndless: parsed?.bestEndless && typeof parsed.bestEndless === 'object' ? parsed.bestEndless : {},
+      leaderboard: Array.isArray(parsed?.leaderboard) ? parsed.leaderboard : [],
+    };
+  } catch {
+    return defaultStore();
+  }
+}
+
+function saveStore(store) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    /* ignore */
+  }
+}
+
+function buildBaselineRivalEntries() {
+  return [
+    { id: 'rival-khadgar-insane', callsign: 'Archmage Khadgar', isRival: true, monogram: 'KH', accent: '#c084fc', variant: 'raid-boss', mode: 'ranked', difficulty: 'insane', score: 15840, maxScore: 22000, accuracy: 80, bestStreak: 5, rankTitle: 'Hall of Fame Mythic', dateKey: 'Lore Rival' },
+    { id: 'rival-chromie-hero', callsign: 'Chromie', isRival: true, monogram: 'CH', accent: '#38d9ff', variant: 'hero', mode: 'ranked', difficulty: 'hard', score: 13450, maxScore: 16500, accuracy: 90, bestStreak: 7, rankTitle: 'Cutting Edge Legend', dateKey: 'Lore Rival' },
+    { id: 'rival-cho-pet', callsign: 'Lorewalker Cho', isRival: true, monogram: 'LC', accent: '#4ade80', variant: 'battle-pet', mode: 'ranked', difficulty: 'medium', score: 10920, maxScore: 13750, accuracy: 90, bestStreak: 6, rankTitle: 'Cutting Edge Legend', dateKey: 'Lore Rival' },
+    { id: 'rival-brann-wb', callsign: 'Brann Bronzebeard', isRival: true, monogram: 'BB', accent: '#f5a623', variant: 'world-boss', mode: 'daily', difficulty: 'medium', score: 5180, maxScore: 6875, accuracy: 80, bestStreak: 4, rankTitle: 'Ahead of the Curve', dateKey: 'Daily Rival' },
+    { id: 'rival-millhouse-easy', callsign: 'Millhouse Manastorm', isRival: true, monogram: 'MM', accent: '#fb7185', variant: 'raid-boss', mode: 'ranked', difficulty: 'easy', score: 6250, maxScore: 11000, accuracy: 60, bestStreak: 3, rankTitle: 'Heroic Champion', dateKey: 'Lore Rival' },
+  ];
+}
+
+function formatCountdown(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+// ── Main App Bootstrap ──────────────────────────────────────────────────────
+
+function initBossQuiz() {
+  const shell = document.querySelector('[data-bq-shell]');
+  if (!shell) return;
+
+  const qs = (sel) => shell.querySelector(sel);
+  const qsa = (sel) => [...shell.querySelectorAll(sel)];
+
+  const locale = shell.dataset.locale || 'en';
+  const atlasHref = shell.dataset.atlasHref || '/atlas/';
+  const modelsHref = shell.dataset.modelsHref || '/models/';
+  const libraryHref = shell.dataset.libraryHref || '/library/';
+  const toursHref = shell.dataset.toursHref || '/tours/';
+  const quizPath = shell.dataset.quizPath || '/boss-quiz/';
+  const productionOrigin = shell.dataset.productionOrigin || 'https://wowcosmos.com';
+
+  const els = {
+    announcer: qs('[data-bq-announcer]'),
+    lobbyScreen: qs('[data-bq-screen="lobby"]'),
+    playScreen: qs('[data-bq-screen="play"]'),
+    summaryScreen: qs('[data-bq-screen="summary"]'),
+
+    heroLogo: qs('[data-hero-logo]'),
+    heroSrTitle: qs('[data-hero-sr-title]'),
+    variantStatus: qs('[data-variant-status]'),
+    callsignInput: qs('[data-callsign-input]'),
+    challengeBanner: qs('[data-challenge-banner]'),
+    challengeHeadline: qs('[data-challenge-headline]'),
+    challengeMeta: qs('[data-challenge-meta]'),
+    challengeAccept: qs('[data-challenge-accept]'),
+    challengeDismiss: qs('[data-challenge-dismiss]'),
+
+    dailyNum: qs('[data-daily-num]'),
+    dailyCountdown: qs('[data-daily-countdown]'),
+    dailyStreak: qs('[data-daily-streak]'),
+    dailyDone: qs('[data-daily-done]'),
+    endlessBest: qs('[data-endless-best]'),
+    startBtn: qs('[data-start-game]'),
+    startLabel: qs('[data-start-label]'),
+    lobbyLbBody: qs('[data-lobby-lb-body]'),
+
+    quitBtn: qs('[data-quit-game]'),
+    hudVariant: qs('[data-hud-variant]'),
+    hudMode: qs('[data-hud-mode]'),
+    hudDiff: qs('[data-hud-diff]'),
+    hudRound: qs('[data-hud-round]'),
+    hudLives: qs('[data-hud-lives]'),
+    hudStreak: qs('[data-hud-streak]'),
+    hudScore: qs('[data-hud-score]'),
+
+    stage: qs('[data-bq-stage]'),
+    splashCanvas: qs('[data-splash-canvas]'),
+    impactFlash: qs('[data-impact-flash]'),
+    shockwave: qs('[data-shockwave]'),
+    modelHost: qs('[data-model-host]'),
+    fallbackImg: qs('[data-fallback-img]'),
+    modelLoader: qs('[data-model-loader]'),
+    loaderText: qs('[data-loader-text]'),
+    stageTools: qs('[data-stage-tools]'),
+    toggleComicBtn: qs('[data-toggle-comic]'),
+    replayRoarBtn: qs('[data-replay-roar]'),
+
+    mysteryLockup: qs('[data-mystery-lockup]'),
+    stageLogo: qs('[data-stage-logo]'),
+    eraHint: qs('[data-era-hint]'),
+    twistBadge: qs('[data-twist-badge]'),
+    timerWrap: qs('[data-timer-wrap]'),
+    timerSec: qs('[data-timer-sec]'),
+    timerBarWrap: qs('[data-timer-bar-wrap]'),
+    timerFill: qs('[data-timer-fill]'),
+    lifelineBtn: qs('[data-lifeline-5050]'),
+
+    revealLockup: qs('[data-reveal-lockup]'),
+    resultStamp: qs('[data-result-stamp]'),
+    revealName: qs('[data-reveal-name]'),
+    revealRaid: qs('[data-reveal-raid]'),
+    revealExp: qs('[data-reveal-exp]'),
+    revealTagline: qs('[data-reveal-tagline]'),
+    revealStats: qs('[data-reveal-stats]'),
+
+    choices: qs('[data-choices]'),
+    revealDock: qs('[data-reveal-dock]'),
+    dossierMeta: qs('[data-dossier-meta]'),
+    dossierLore: qs('[data-dossier-lore]'),
+    revealLinks: qs('[data-reveal-links]'),
+    rivalsStrip: qs('[data-rivals-strip]'),
+    rivalsPills: qs('[data-rivals-pills]'),
+    revealBooks: qs('[data-reveal-books]'),
+    nextBtn: qs('[data-next-round]'),
+    nextLabel: qs('[data-next-label]'),
+
+    summaryLogo: qs('[data-summary-logo]'),
+    summaryMeta: qs('[data-summary-meta]'),
+    summaryMedal: qs('[data-summary-medal]'),
+    summaryRank: qs('[data-summary-rank]'),
+    summaryScore: qs('[data-summary-score]'),
+    summaryMax: qs('[data-summary-max]'),
+    summaryAccuracy: qs('[data-summary-accuracy]'),
+    summaryStreak: qs('[data-summary-streak]'),
+    summarySpeed: qs('[data-summary-speed]'),
+    summaryVerdict: qs('[data-summary-verdict]'),
+    summaryPb: qs('[data-summary-pb]'),
+    playAgainBtn: qs('[data-play-again]'),
+    copyShareBtn: qs('[data-copy-share]'),
+    copyChallengeBtn: qs('[data-copy-challenge]'),
+    backLobbyBtn: qs('[data-back-lobby]'),
+    copyStatus: qs('[data-copy-status]'),
+    summaryMatchLb: qs('[data-summary-match-lb]'),
+    summaryHofLb: qs('[data-summary-hof-lb]'),
+    summaryRounds: qs('[data-summary-rounds]'),
+  };
+
+  const sfx = createQuizSfx();
+  const store = loadStore();
+  sfx.setEnabled(store.sfx !== false);
+
+  let dossierCache = null;
+  let libraryIndexCache = null;
+  let stage3D = null;
+  let stage3DFailed = false;
+
+  // Dynamic variant pools (Raid Bosses & Heroes are instant; World Bosses & Battle Pets hydrate from R2 shards)
+  const variantPools = {
+    'raid-boss': ALL_RAID_BOSSES,
+    hero: ALL_HEROES,
+    'world-boss': SHOWCASE_WORLD_BOSSES,
+    'battle-pet': [],
+  };
+  const variantShardLoaded = new Set();
+  const variantShardPromises = new Map();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const incomingChallenge = decodeBossChallengeParams(window.location.search);
+  const requestedVariant = urlParams.get('variant');
+  const initialVariant = incomingChallenge?.variant
+    || (QUIZ_VARIANTS[requestedVariant] ? requestedVariant : 'raid-boss');
+
+  const state = {
+    view: 'lobby',
+    variant: initialVariant,
+    mode: 'daily',
+    difficulty: 'medium',
+    lbFilter: 'all',
+    incomingChallenge,
+
+    seed: 1,
+    dailyNum: dailyNumberForDate(),
+    dateKey: utcDateKey(),
+    items: [],
+    usedIds: new Set(),
+    roundIndex: 0,
+    phase: 'mystery',
+    currentItem: null,
+    currentChoices: [],
+    currentPres: null,
+    currentResolved: null,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    lives: 3,
+    lifelineUsedMatch: false,
+    lifelineUsedRound: false,
+    comicStyleOn: true,
+    rivalStreaks: {},
+    rounds: [],
+    timerRaf: 0,
+    roundStartedAt: 0,
+    timeRemainingSec: 20,
+    lastUrgentSec: -1,
+    loadSequence: 0,
+    prefetchedUrls: new Set(),
+  };
+
+  function announce(message) {
+    if (!els.announcer) return;
+    els.announcer.textContent = '';
+    requestAnimationFrame(() => {
+      els.announcer.textContent = message;
+    });
+  }
+
+  async function ensureVariantPool(variantId) {
+    const vMeta = QUIZ_VARIANTS[variantId] || QUIZ_VARIANTS['raid-boss'];
+    if (!vMeta.shardId || variantShardLoaded.has(variantId)) {
+      return variantPools[variantId] || ALL_RAID_BOSSES;
+    }
+    if (!variantShardPromises.has(variantId)) {
+      variantShardPromises.set(variantId, (async () => {
+        try {
+          const shard = await loadCatalogShard(vMeta.shardId);
+          const entries = shard?.entries || {};
+          if (variantId === 'world-boss') {
+            variantPools['world-boss'] = buildWorldBossPool(entries);
+          } else if (variantId === 'battle-pet') {
+            variantPools['battle-pet'] = buildBattlePetPool(entries);
+          }
+          variantShardLoaded.add(variantId);
+        } catch {
+          /* keep fallback */
+        }
+        return variantPools[variantId];
+      })());
+    }
+    return variantShardPromises.get(variantId);
+  }
+
+  async function ensureDossier() {
+    if (dossierCache) return dossierCache;
+    try {
+      const res = await fetch(DOSSIER_URL);
+      if (res.ok) dossierCache = await res.json();
+    } catch {
+      dossierCache = {};
+    }
+    return dossierCache || {};
+  }
+
+  async function ensureLibraryIndex() {
+    if (libraryIndexCache) return libraryIndexCache;
+    try {
+      const mod = await import('./library-index.js');
+      libraryIndexCache = mod?.default || {};
+    } catch {
+      libraryIndexCache = {};
+    }
+    return libraryIndexCache;
+  }
+
+  function localizedPrefix(path) {
+    const clean = path.startsWith('/') ? path : `/${path}`;
+    if (!locale || locale === 'en') return clean;
+    if (clean.startsWith(`/${locale}/`)) return clean;
+    return `/${locale}${clean}`;
+  }
+
+  function linksForItem(item, dossier) {
+    const modelUrl = item.modelPath?.includes('?')
+      ? localizedPrefix(item.modelPath)
+      : localizedPrefix(item.modelPath || `${modelsHref}${item.slug}/`);
+    const atlasUrl = `${atlasHref}${dossier?.atlas || item.atlasHash || '#retail/world'}`;
+    const tourUrl = dossier?.tourId ? `${toursHref}${dossier.tourId}/` : '';
+    const wikiUrl = dossier?.wiki
+      ? `https://warcraft.wiki.gg/wiki/${encodeURIComponent(dossier.wiki)}`
+      : `https://warcraft.wiki.gg/wiki/${encodeURIComponent(item.name.replaceAll(' ', '_'))}`;
+    const books = booksForRaidBoss(item, libraryIndexCache, 3).map((b) => ({
+      ...b,
+      url: `${libraryHref}${b.id}/`,
+      coverUrl: `/covers/${b.id}-256.webp`,
+    }));
+    return { modelUrl, atlasUrl, tourUrl, tourTitle: dossier?.tourTitle || '', wikiUrl, books };
+  }
+
+  async function resolveItem3D(item) {
+    if (!item) return null;
+    if (item.resolveKind === 'boss') {
+      return resolveBoss3DModel(item.id);
+    }
+    return resolveShowcase3DModel(item.slug);
+  }
+
+  function syncSfxButtons() {
+    const on = sfx.isEnabled();
+    qsa('[data-sfx-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(on));
+      const icon = btn.querySelector('[data-sfx-icon]');
+      const label = btn.querySelector('[data-sfx-label]');
+      if (icon) icon.textContent = on ? '🔊' : '🔇';
+      if (label) label.textContent = on ? 'SFX On' : 'SFX Off';
+    });
+  }
+
+  function switchView(nextView) {
+    state.view = nextView;
+    shell.dataset.view = nextView;
+    if (els.lobbyScreen) els.lobbyScreen.hidden = nextView !== 'lobby';
+    if (els.playScreen) els.playScreen.hidden = nextView !== 'play';
+    if (els.summaryScreen) els.summaryScreen.hidden = nextView !== 'summary';
+    if (nextView !== 'play') {
+      stopTimer();
+      stage3D?.setSuspended(true);
+    } else {
+      stage3D?.setSuspended(false);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // ── Lobby Rendering & Ranked Leaderboard ────────────────────────────────
+
+  function syncLobbyUI() {
+    const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
+    shell.dataset.variant = vMeta.id;
+
+    if (els.heroLogo) {
+      els.heroLogo.src = vMeta.logoSrc;
+      els.heroLogo.alt = vMeta.logoAlt;
+    }
+    if (els.heroSrTitle) els.heroSrTitle.textContent = vMeta.title;
+
+    if (els.callsignInput && els.callsignInput.value !== store.callsign) {
+      els.callsignInput.value = store.callsign || 'Champion';
+    }
+
+    qsa('[data-variant-select]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.variantSelect === state.variant));
+    });
+    qsa('[data-mode-select]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.modeSelect === state.mode));
+    });
+    qsa('[data-diff-select]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.diffSelect === state.difficulty));
+    });
+
+    const activePool = variantPools[state.variant] || [];
+    const displayTotal = activePool.length > 0 ? activePool.length : vMeta.estimatedTotal;
+    if (els.variantStatus) {
+      els.variantStatus.textContent = activePool.length > 0
+        ? `Active Pool: ${displayTotal.toLocaleString('en-US')} ${vMeta.nounPlural} ready · ${vMeta.catchphrase}`
+        : `Loading ${vMeta.estimatedTotal.toLocaleString('en-US')} ${vMeta.nounPlural} 3D catalog...`;
+    }
+
+    const todayKey = utcDateKey();
+    const dailyNo = dailyNumberForDate();
+    if (els.dailyNum) els.dailyNum.textContent = `#${dailyNo}`;
+    if (els.dailyStreak) els.dailyStreak.textContent = `${store.dailyStreak || 0}d streak`;
+    const dailyKey = state.variant === 'raid-boss'
+      ? `${todayKey}:${state.difficulty}`
+      : `${todayKey}:${state.variant}:${state.difficulty}`;
+    const dailyRecord = store.dailyCompleted[dailyKey];
+    if (els.dailyDone) {
+      els.dailyDone.hidden = !dailyRecord;
+      if (dailyRecord) els.dailyDone.textContent = `Done · ${dailyRecord.score.toLocaleString('en-US')} pts`;
+    }
+
+    const endlessKey = `${state.variant}:${state.difficulty}`;
+    const endlessBest = store.bestEndless[endlessKey] || store.bestEndless[state.difficulty] || 0;
+    if (els.endlessBest) els.endlessBest.textContent = `Best Run: ${endlessBest}`;
+
+    for (const diff of BOSS_QUIZ_DIFFICULTY_LIST) {
+      const countEl = qs(`[data-diff-count="${diff.id}"]`);
+      if (countEl) {
+        if (activePool.length > 0) {
+          const n = getPoolForDifficulty(diff.id, activePool).length;
+          countEl.textContent = `${n.toLocaleString('en-US')} ${vMeta.nounPlural}`;
+        } else {
+          countEl.textContent = `${vMeta.nounPlural}`;
+        }
+      }
+      const bestEl = qs(`[data-diff-best="${diff.id}"]`);
+      const rec = store.bestByDifficulty[`${state.variant}:${diff.id}`]
+        || (state.variant === 'raid-boss' ? store.bestByDifficulty[diff.id] : null);
+      if (bestEl) {
+        bestEl.textContent = rec
+          ? `Best: ${rec.score.toLocaleString('en-US')} pts (${rec.accuracy}%)`
+          : 'Best: —';
+      }
+    }
+
+    const diffLabel = BOSS_QUIZ_DIFFICULTIES[state.difficulty]?.label.toUpperCase() || 'MEDIUM';
+    if (els.startLabel) {
+      const vShort = vMeta.shortLabel.toUpperCase();
+      if (state.mode === 'daily') {
+        els.startLabel.textContent = `PLAY ${vShort} DAILY #${dailyNo} · ${diffLabel}`;
+      } else if (state.mode === 'endless') {
+        els.startLabel.textContent = `START ${vShort} ENDLESS · ${diffLabel}`;
+      } else {
+        els.startLabel.textContent = `START ${vShort} RANKED · ${diffLabel}`;
+      }
+    }
+
+    if (els.challengeBanner) {
+      const ch = state.incomingChallenge;
+      els.challengeBanner.hidden = !ch;
+      if (ch) {
+        const dLabel = BOSS_QUIZ_DIFFICULTIES[ch.difficulty]?.label || ch.difficulty;
+        const cvMeta = QUIZ_VARIANTS[ch.variant] || QUIZ_VARIANTS['raid-boss'];
+        const mLabel = ch.mode === 'daily' ? 'Daily Challenge' : 'Ranked 10-Round';
+        if (els.challengeHeadline) {
+          els.challengeHeadline.textContent = ch.rivalName
+            ? `${ch.rivalName} challenged you to ${cvMeta.title}`
+            : `A rival challenged you to ${cvMeta.title}`;
+        }
+        if (els.challengeMeta) {
+          const scorePart = Number.isFinite(ch.rivalScore)
+            ? `Target: ${ch.rivalScore.toLocaleString('en-US')}${ch.rivalMax ? ` / ${ch.rivalMax.toLocaleString('en-US')}` : ''} pts · `
+            : '';
+          els.challengeMeta.textContent = `${scorePart}${mLabel} · ${dLabel} Difficulty`;
+        }
+      }
+    }
+
+    renderLobbyLeaderboard();
+  }
+
+  function renderLobbyLeaderboard() {
+    if (!els.lobbyLbBody) return;
+    const filter = state.lbFilter;
+    const combined = [
+      ...store.leaderboard.map((e) => ({ ...e, variant: e.variant || 'raid-boss', isPlayer: true })),
+      ...buildBaselineRivalEntries(),
+    ].filter((entry) => {
+      if (filter === 'all') return true;
+      if (filter === 'daily') return entry.mode === 'daily';
+      return (entry.variant || 'raid-boss') === filter;
+    });
+
+    combined.sort((a, b) => b.score - a.score);
+    const top = combined.slice(0, 12);
+
+    if (!top.length) {
+      els.lobbyLbBody.innerHTML = '<tr><td colspan="6" class="bq-lb-empty">Play a match to claim #1 on this leaderboard!</td></tr>';
+      return;
+    }
+
+    els.lobbyLbBody.innerHTML = top.map((row, idx) => {
+      const diff = BOSS_QUIZ_DIFFICULTIES[row.difficulty] || BOSS_QUIZ_DIFFICULTIES.medium;
+      const vMeta = QUIZ_VARIANTS[row.variant] || QUIZ_VARIANTS['raid-boss'];
+      const modeLabel = row.mode === 'daily'
+        ? `Daily${row.dailyNum ? ` #${row.dailyNum}` : ''}`
+        : row.mode === 'endless'
+          ? 'Endless'
+          : 'Ranked';
+      const avatarBg = row.isPlayer ? '#ffd836' : (row.accent || '#38d9ff');
+      const monogram = row.isPlayer
+        ? (row.callsign || 'YOU').slice(0, 2).toUpperCase()
+        : (row.monogram || 'LR');
+
+      return `<tr class="${row.isPlayer ? 'bq-lb-row--player' : ''}">
+        <td class="bq-lb-rank">${idx + 1}</td>
+        <td>
+          <span class="bq-lb-name">
+            <span class="bq-lb-avatar" style="background:${escHtml(avatarBg)}" aria-hidden="true">${escHtml(monogram)}</span>
+            <span>${escHtml(row.callsign || 'Champion')}${row.isPlayer ? ' <small style="color:var(--bq-gold)">(You)</small>' : ''}</span>
+          </span>
+        </td>
+        <td>
+          <span style="color:${escHtml(vMeta.accent)};font-weight:800">${escHtml(vMeta.shortLabel)}</span>
+          <span style="color:${escHtml(diff.accent)};font-weight:800"> · ${escHtml(diff.label)}</span>
+          <span style="color:var(--bq-muted)"> · ${escHtml(modeLabel)}</span>
+        </td>
+        <td>${Math.round(row.accuracy ?? 0)}%</td>
+        <td>🔥 ${row.bestStreak ?? 0}x</td>
+        <td class="bq-lb-score">${Math.round(row.score).toLocaleString('en-US')}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function updateCountdown() {
+    if (els.dailyCountdown) {
+      els.dailyCountdown.textContent = formatCountdown(msUntilNextUtcMidnight());
+    }
+  }
+
+  // ── 3D Stage Management ─────────────────────────────────────────────────
+
+  async function ensure3DStage() {
+    if (stage3D || stage3DFailed) return stage3D;
+    if (!els.modelHost) return null;
+    try {
+      stage3D = await createBoss3DStage(els.modelHost, {
+        transparent: true,
+        pedestal: false,
+        plinthMode: 'none',
+        turntable: false,
+        lighting: 'gold',
+        styleMode: 'classic',
+      });
+      stage3D.setTransparent(true);
+      stage3D.setPedestalVisible(false);
+      stage3D.setParticlesEnabled(false);
+    } catch {
+      stage3DFailed = true;
+      stage3D = null;
+    }
+    return stage3D;
+  }
+
+  function prefetchNextModel() {
+    const nextItem = state.items[state.roundIndex + 1];
+    if (!nextItem) return;
+    resolveItem3D(nextItem).then((resolved) => {
+      if (!resolved?.url || state.prefetchedUrls.has(resolved.url)) return;
+      state.prefetchedUrls.add(resolved.url);
+      fetch(resolved.url, { mode: 'cors' }).catch(() => {});
+    }).catch(() => {});
+  }
+
+  // ── Match Lifecycle ─────────────────────────────────────────────────────
+
+  async function startMatch({
+    variant = state.variant,
+    mode = state.mode,
+    difficulty = state.difficulty,
+    seedOverride = null,
+  } = {}) {
+    state.variant = QUIZ_VARIANTS[variant] ? variant : 'raid-boss';
+    state.mode = mode;
+    state.difficulty = BOSS_QUIZ_DIFFICULTIES[difficulty] ? difficulty : 'medium';
+    state.dateKey = utcDateKey();
+    state.dailyNum = dailyNumberForDate();
+
+    const vMeta = QUIZ_VARIANTS[state.variant];
+    const modeCfg = BOSS_QUIZ_MODES[state.mode] || BOSS_QUIZ_MODES.ranked;
+
+    if (els.stageLogo) {
+      els.stageLogo.src = vMeta.logoSrc;
+      els.stageLogo.alt = vMeta.logoAlt;
+    }
+    if (els.summaryLogo) {
+      els.summaryLogo.src = vMeta.logoSrc;
+      els.summaryLogo.alt = vMeta.logoAlt;
+    }
+    if (els.loaderText) {
+      els.loaderText.textContent = `Summoning ${vMeta.nounSingular}...`;
+    }
+
+    switchView('play');
+    if (els.modelLoader) els.modelLoader.hidden = false;
+
+    // Ensure shard pool is loaded for World Bosses / Battle Pets
+    const fullPool = await ensureVariantPool(state.variant);
+
+    if (seedOverride != null) {
+      state.seed = seedOverride >>> 0;
+    } else if (state.mode === 'daily') {
+      state.seed = dailySeedForDate(new Date(), state.difficulty, state.variant);
+    } else {
+      state.seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+    }
+
+    const initialCount = state.mode === 'endless' ? 20 : modeCfg.rounds;
+    state.items = selectRoundBosses(state.difficulty, state.seed, initialCount, new Set(), fullPool);
+    state.usedIds = new Set(state.items.map((b) => b.id));
+    state.roundIndex = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.lives = state.difficulty === 'insane' ? 1 : 3;
+    state.lifelineUsedMatch = false;
+    state.lifelineUsedRound = false;
+    state.rivalStreaks = {};
+    state.rounds = [];
+
+    ensureSplashFonts().catch(() => {});
+    ensureDossier().catch(() => {});
+    ensureLibraryIndex().catch(() => {});
+
+    updateHud();
+    await loadCurrentRound();
+  }
+
+  function updateHud() {
+    const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
+    const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
+    const total = state.mode === 'endless' ? '∞' : state.items.length;
+
+    if (els.hudVariant) {
+      els.hudVariant.textContent = vMeta.shortLabel.toUpperCase();
+      els.hudVariant.style.background = vMeta.accent;
+    }
+    if (els.hudMode) {
+      els.hudMode.textContent = state.mode === 'daily'
+        ? `DAILY #${state.dailyNum}`
+        : state.mode === 'endless'
+          ? 'ENDLESS'
+          : 'RANKED 10';
+    }
+    if (els.hudDiff) {
+      els.hudDiff.textContent = diff.label.toUpperCase();
+      els.hudDiff.style.color = diff.accent;
+    }
+    if (els.hudRound) {
+      els.hudRound.textContent = `ROUND ${state.roundIndex + 1} / ${total}`;
+    }
+    if (els.hudLives) {
+      const showLives = state.mode === 'endless';
+      els.hudLives.hidden = !showLives;
+      if (showLives) {
+        const maxLives = state.difficulty === 'insane' ? 1 : 3;
+        els.hudLives.textContent = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, maxLives - state.lives));
+      }
+    }
+    if (els.hudStreak) {
+      els.hudStreak.hidden = state.streak < 2;
+      els.hudStreak.textContent = `🔥 ${state.streak}x STREAK`;
+    }
+    if (els.hudScore) {
+      els.hudScore.textContent = Math.round(state.score).toLocaleString('en-US');
+    }
+  }
+
+  function stopTimer() {
+    if (state.timerRaf) {
+      cancelAnimationFrame(state.timerRaf);
+      state.timerRaf = 0;
+    }
+  }
+
+  function startTimer() {
+    stopTimer();
+    const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
+    const totalMs = diff.timerSec * 1000;
+    state.roundStartedAt = performance.now();
+    state.timeRemainingSec = diff.timerSec;
+    state.lastUrgentSec = -1;
+    els.timerWrap?.classList.remove('is-urgent');
+
+    const step = (now) => {
+      if (state.phase !== 'mystery' || state.view !== 'play') return;
+      const elapsed = now - state.roundStartedAt;
+      const remainingMs = Math.max(0, totalMs - elapsed);
+      const remainingSec = remainingMs / 1000;
+      state.timeRemainingSec = remainingSec;
+
+      const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+      if (els.timerSec) els.timerSec.textContent = `${remainingSec.toFixed(1)}s`;
+      if (els.timerFill) els.timerFill.style.width = `${pct.toFixed(1)}%`;
+      if (els.timerBarWrap) els.timerBarWrap.setAttribute('aria-valuenow', String(Math.round(pct)));
+
+      if (remainingSec <= 5 && remainingSec > 0) {
+        els.timerWrap?.classList.add('is-urgent');
+        const whole = Math.ceil(remainingSec);
+        if (whole !== state.lastUrgentSec) {
+          state.lastUrgentSec = whole;
+          sfx.playTick(true);
+        }
+      }
+
+      if (remainingMs <= 0) {
+        handleAnswer(null, true);
+        return;
+      }
+      state.timerRaf = requestAnimationFrame(step);
+    };
+    state.timerRaf = requestAnimationFrame(step);
+  }
+
+  async function loadCurrentRound() {
+    stopTimer();
+    const seq = ++state.loadSequence;
+    const fullPool = variantPools[state.variant] || ALL_RAID_BOSSES;
+    const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
+
+    if (state.mode === 'endless' && state.roundIndex >= state.items.length - 2) {
+      const more = selectRoundBosses(state.difficulty, state.seed + state.roundIndex * 97, 15, state.usedIds, fullPool);
+      if (more.length) {
+        more.forEach((b) => state.usedIds.add(b.id));
+        state.items.push(...more);
+      } else {
+        state.usedIds.clear();
+        state.items.push(...selectRoundBosses(state.difficulty, state.seed + state.roundIndex * 131, 15, new Set(), fullPool));
+      }
+    }
+
+    const item = state.items[state.roundIndex];
+    if (!item) {
+      finishMatch();
+      return;
+    }
+
+    state.phase = 'mystery';
+    state.currentItem = item;
+    state.lifelineUsedRound = false;
+    state.currentChoices = buildQuestionChoices(item, state.difficulty, state.seed + state.roundIndex * 31, fullPool);
+    const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
+
+    if (els.stage) els.stage.dataset.phase = 'mystery';
+    if (els.mysteryLockup) els.mysteryLockup.hidden = false;
+    if (els.revealLockup) els.revealLockup.hidden = true;
+    if (els.revealDock) els.revealDock.hidden = true;
+    if (els.stageTools) els.stageTools.hidden = true;
+    if (els.modelLoader) els.modelLoader.hidden = false;
+    if (els.fallbackImg) els.fallbackImg.hidden = true;
+
+    if (els.eraHint) {
+      els.eraHint.hidden = !diff.showExpansionHint;
+      if (diff.showExpansionHint) {
+        els.eraHint.textContent = state.variant === 'battle-pet'
+          ? `FAMILY HINT: ${item.groupName}`
+          : `ERA HINT: ${item.expansionLabel}`;
+      }
+    }
+    if (els.twistBadge) els.twistBadge.hidden = !diff.twistAngle;
+    if (els.lifelineBtn) {
+      els.lifelineBtn.hidden = !diff.allowFiftyFifty;
+      els.lifelineBtn.disabled = state.lifelineUsedMatch;
+    }
+
+    if (els.timerSec) els.timerSec.textContent = `${diff.timerSec.toFixed(1)}s`;
+    if (els.timerFill) els.timerFill.style.width = '100%';
+    els.timerWrap?.classList.remove('is-urgent');
+
+    renderChoiceButtons();
+    updateHud();
+    announce(`Round ${state.roundIndex + 1}. ${vMeta.title}`);
+
+    const [resolved, stage] = await Promise.all([
+      resolveItem3D(item).catch(() => null),
+      ensure3DStage(),
+    ]);
+    if (seq !== state.loadSequence || state.view !== 'play') return;
+
+    state.currentResolved = resolved;
+    const categoryKey = state.variant === 'battle-pet'
+      ? 'pet'
+      : state.variant === 'world-boss'
+        ? 'world-boss'
+        : state.variant === 'hero'
+          ? 'hero'
+          : 'raid-boss';
+
+    state.currentPres = resolveSplashPresentation(
+      {
+        bossId: item.resolveKind === 'boss' ? item.id : undefined,
+        slug: item.slug,
+        name: item.name,
+        expansion: item.expansion,
+        category: categoryKey,
+      },
+      resolved,
+      { displayNameOverride: item.name },
+    );
+
+    let loaded3D = false;
+    if (stage && resolved?.url) {
+      try {
+        stage.setTransparent(true);
+        stage.setPedestalVisible(false);
+        stage.setParticlesEnabled(false);
+        stage.setTurntable(false);
+        stage.applyStyleMode('classic');
+        await stage.loadModel(resolved, {
+          triggerSplash: false,
+          lighting: state.currentPres?.lighting || 'gold',
+        });
+        if (seq !== state.loadSequence || state.view !== 'play') return;
+
+        const clip = resolved.splashClip || 'Roar';
+        stage.playClip(clip);
+        stage.scrubTo(Number.isFinite(resolved.splashTime) ? resolved.splashTime : 0.4);
+        stage.setPaused(true);
+
+        const framing = state.currentPres?.framing || {};
+        const twist = silhouetteYawTwist(state.difficulty, item.id, state.seed + state.roundIndex);
+        stage.setCameraAngle({
+          yaw: (framing.yaw || 0) + twist,
+          pitch: framing.pitch ?? 0.08,
+          distScale: (framing.distScale || 1) * 1.06,
+          targetYOffset: framing.targetYOffset || 0,
+        });
+        stage.resize();
+        loaded3D = true;
+      } catch {
+        loaded3D = false;
+      }
+    }
+
+    if (!loaded3D && els.fallbackImg && item.renderUrl) {
+      els.fallbackImg.src = item.renderUrl;
+      els.fallbackImg.hidden = false;
+    }
+
+    if (els.modelLoader) els.modelLoader.hidden = true;
+
+    qsa('.bq-choice-btn').forEach((btn) => {
+      btn.disabled = false;
+    });
+    sfx.playQuestionSting();
+    startTimer();
+    prefetchNextModel();
+  }
+
+  function renderChoiceButtons() {
+    if (!els.choices) return;
+    els.choices.innerHTML = state.currentChoices.map((choice) => `
+      <button
+        type="button"
+        class="bq-choice-btn"
+        data-choice-id="${escHtml(choice.bossId)}"
+        data-choice-letter="${escHtml(choice.letter)}"
+        disabled
+      >
+        <span class="bq-choice-letter" aria-hidden="true">${escHtml(choice.letter)}</span>
+        <span class="bq-choice-copy">
+          <span class="bq-choice-name">${escHtml(choice.name)}</span>
+          <span class="bq-choice-sub" data-choice-sub hidden>${escHtml(choice.raidName)} · ${escHtml(choice.expansionLabel)}</span>
+        </span>
+        <span class="bq-choice-mark" data-choice-mark aria-hidden="true"></span>
+      </button>
+    `).join('');
+  }
+
+  function useFiftyFifty() {
+    if (state.phase !== 'mystery' || state.lifelineUsedMatch || state.lifelineUsedRound) return;
+    state.lifelineUsedMatch = true;
+    state.lifelineUsedRound = true;
+    if (els.lifelineBtn) els.lifelineBtn.disabled = true;
+
+    const wrongBtns = qsa('.bq-choice-btn').filter((btn) => {
+      const c = state.currentChoices.find((opt) => opt.bossId === btn.dataset.choiceId);
+      return c && !c.isCorrect;
+    });
+    wrongBtns.slice(0, 2).forEach((btn) => {
+      btn.disabled = true;
+      btn.classList.add('is-eliminated');
+    });
+    sfx.playLifeline();
+    announce('50/50 lifeline used. Two wrong answers eliminated.');
+  }
+
+  async function handleAnswer(selectedId, timedOut = false) {
+    if (state.phase !== 'mystery') return;
+    stopTimer();
+    state.phase = 'reveal';
+
+    const item = state.currentItem;
+    const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
+    const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
+    const picked = state.currentChoices.find((c) => c.bossId === selectedId) || null;
+    const correct = Boolean(picked?.isCorrect) && !timedOut;
+    const timeTakenSec = Math.max(0.1, Math.min(diff.timerSec, diff.timerSec - state.timeRemainingSec));
+
+    if (correct) {
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+    } else {
+      state.streak = 0;
+      if (state.mode === 'endless') {
+        state.lives = Math.max(0, state.lives - 1);
+      }
+    }
+
+    const scored = scoreBossAnswer({
+      correct,
+      difficultyId: state.difficulty,
+      timeRemainingSec: state.timeRemainingSec,
+      streakAfter: state.streak,
+      usedFiftyFifty: state.lifelineUsedRound,
+    });
+    state.score += scored.points;
+
+    const rivals = simulateRivalsRound(item, state.difficulty, state.roundIndex, state.seed, state.rivalStreaks);
+    rivals.forEach((rv) => {
+      state.rivalStreaks[rv.rivalId] = rv.streakAfter;
+    });
+
+    const dossierMap = await ensureDossier();
+    await ensureLibraryIndex();
+    const dossier = dossierMap?.[item.slug] || null;
+    const links = linksForItem(item, dossier);
+
+    const fallbackLore = state.variant === 'battle-pet'
+      ? `${item.name} is a collectible ${item.groupName} from ${item.expansionLabel} in World of Warcraft's Pet Battles roster.`
+      : state.variant === 'world-boss'
+        ? `${item.name} roams ${item.groupName} (${item.expansionLabel}), challenging outdoor raid groups across Azeroth.`
+        : state.variant === 'hero'
+          ? `${item.name} (${item.groupName}) is a pivotal figure in Warcraft's ${item.expansionLabel} saga.`
+          : `${item.name} is a raid boss encounter inside ${item.raidName} (${item.expansionLabel}).`;
+
+    const roundRecord = {
+      roundIndex: state.roundIndex,
+      boss: item,
+      correct,
+      timedOut,
+      pickedName: picked?.name || (timedOut ? "Time's Up" : '—'),
+      timeTakenSec,
+      points: scored.points,
+      speedBonus: scored.speedBonus,
+      streakBonus: scored.streakBonus,
+      streakAfter: state.streak,
+      usedFiftyFifty: state.lifelineUsedRound,
+      rivals,
+      lore: dossier?.lore || fallbackLore,
+      tagline: dossier?.tagline || state.currentPres?.tagline || vMeta.catchphrase,
+      links,
+    };
+    state.rounds.push(roundRecord);
+
+    if (correct) sfx.playCorrect(state.streak);
+    else sfx.playWrong();
+
+    if (els.impactFlash) {
+      els.impactFlash.classList.remove('is-flashing');
+      void els.impactFlash.offsetWidth;
+      els.impactFlash.classList.add('is-flashing');
+    }
+    if (els.shockwave) {
+      els.shockwave.classList.remove('is-bursting');
+      void els.shockwave.offsetWidth;
+      els.shockwave.classList.add('is-bursting');
+    }
+
+    const pres = state.currentPres;
+    if (els.splashCanvas && pres) {
+      try {
+        renderSplashBackdropToCanvas(els.splashCanvas, pres, { maxWidth: 1280, maxHeight: 720 });
+      } catch {
+        /* ignore */
+      }
+    }
+
+    if (els.stage) els.stage.dataset.phase = 'reveal';
+    if (els.mysteryLockup) els.mysteryLockup.hidden = true;
+    if (els.revealLockup) els.revealLockup.hidden = false;
+    if (els.stageTools) els.stageTools.hidden = !stage3D;
+
+    if (stage3D) {
+      const framing = pres?.framing || {};
+      stage3D.setCameraAngle({
+        yaw: framing.yaw || 0,
+        pitch: framing.pitch ?? 0.08,
+        distScale: (framing.distScale || 1) * 1.04,
+        targetYOffset: framing.targetYOffset || 0,
+      });
+      stage3D.applyStyleMode(state.comicStyleOn ? 'comic' : 'classic');
+      stage3D.setParticlesEnabled(true);
+      stage3D.setPaused(false);
+      stage3D.setTurntable(true);
+      try {
+        stage3D.playEntranceThenIdle();
+      } catch {
+        stage3D.playClip('Roar');
+      }
+    }
+
+    if (els.revealLockup && pres) {
+      els.revealLockup.style.setProperty('--bq-splash-font', pres.font?.cssFamily || 'var(--bq-font-comic)');
+      els.revealLockup.style.setProperty('--bq-splash-accent', pres.theme?.accent || vMeta.accent);
+    }
+
+    if (els.resultStamp) {
+      els.resultStamp.className = `bq-result-stamp ${correct ? 'bq-result-stamp--correct' : 'bq-result-stamp--wrong'}`;
+      els.resultStamp.textContent = correct
+        ? `IT'S A HIT! +${scored.points.toLocaleString('en-US')} PTS`
+        : timedOut
+          ? "TIME'S UP! +0 PTS"
+          : 'NOT QUITE! +0 PTS';
+    }
+    if (els.revealName) els.revealName.textContent = item.name;
+    if (els.revealRaid) els.revealRaid.textContent = item.groupName || vMeta.nounSingular;
+    if (els.revealExp) els.revealExp.textContent = item.expansionLabel;
+    if (els.revealTagline) els.revealTagline.textContent = `"${roundRecord.tagline}"`;
+
+    if (els.revealStats) {
+      const chips = [
+        `⏱ ${timeTakenSec.toFixed(1)}s`,
+        correct && scored.speedBonus > 0 ? `⚡ +${scored.speedBonus} Speed` : null,
+        correct && state.streak >= 2 ? `🔥 ${state.streak}x Streak` : null,
+        correct && diff.multiplier > 1 ? `×${diff.multiplier} ${diff.label}` : null,
+      ].filter(Boolean);
+      els.revealStats.innerHTML = chips.map((t) => `<span class="bq-stat-chip">${escHtml(t)}</span>`).join('');
+    }
+
+    qsa('.bq-choice-btn').forEach((btn) => {
+      btn.disabled = true;
+      const cid = btn.dataset.choiceId;
+      const sub = btn.querySelector('[data-choice-sub]');
+      const mark = btn.querySelector('[data-choice-mark]');
+      if (sub) sub.hidden = false;
+
+      if (cid === item.id) {
+        btn.classList.add('is-correct');
+        if (mark) mark.textContent = '✓';
+      } else if (cid === selectedId && !correct) {
+        btn.classList.add('is-wrong');
+        if (mark) mark.textContent = '✕';
+      } else {
+        btn.classList.add('is-dimmed');
+      }
+    });
+
+    if (els.dossierMeta) els.dossierMeta.textContent = `${item.groupName} · ${item.expansionLabel}`;
+    if (els.dossierLore) els.dossierLore.textContent = roundRecord.lore;
+
+    if (els.revealLinks) {
+      const loreLabel = state.variant === 'raid-boss' ? '🗺️ Raid Lore & Atlas ↗' : '🗺️ Explore in Atlas ↗';
+      const linkButtons = [
+        `<a class="bq-link-btn bq-link-btn--3d" href="${escHtml(links.modelUrl)}" target="_blank" rel="noopener noreferrer">🧊 Inspect 3D Model ↗</a>`,
+        `<a class="bq-link-btn bq-link-btn--lore" href="${escHtml(links.atlasUrl)}" target="_blank" rel="noopener noreferrer">${loreLabel}</a>`,
+        links.tourUrl
+          ? `<a class="bq-link-btn bq-link-btn--tour" href="${escHtml(links.tourUrl)}" target="_blank" rel="noopener noreferrer">🎧 ${escHtml(links.tourTitle || 'Narrated Audio Tour')} ↗</a>`
+          : '',
+        `<a class="bq-link-btn" href="${escHtml(links.wikiUrl)}" target="_blank" rel="noopener noreferrer">📜 Warcraft Wiki ↗</a>`,
+      ].filter(Boolean);
+      els.revealLinks.innerHTML = linkButtons.join('');
+    }
+
+    if (els.rivalsStrip && els.rivalsPills) {
+      els.rivalsStrip.hidden = state.mode === 'endless';
+      if (state.mode !== 'endless') {
+        els.rivalsPills.innerHTML = rivals.map((rv) => `
+          <span class="bq-rival-chip ${rv.correct ? 'bq-rival-chip--hit' : 'bq-rival-chip--miss'}" title="${escHtml(rv.quip)}">
+            <strong>${escHtml(rv.shortName)}</strong>
+            <span>${rv.correct ? `+${rv.points}` : 'Missed'}</span>
+          </span>
+        `).join('');
+      }
+    }
+
+    if (els.revealBooks) {
+      els.revealBooks.innerHTML = links.books.map((book) => `
+        <a class="bq-book-link" href="${escHtml(book.url)}" target="_blank" rel="noopener noreferrer">
+          <img class="bq-book-cover" src="${escHtml(book.coverUrl)}" alt="" width="40" height="58" loading="lazy" decoding="async" onerror="this.style.display='none'">
+          <span class="bq-book-info">
+            <span class="bq-book-title">${escHtml(book.title)}</span>
+            <span class="bq-book-cta">Read in WoWCosmos Library ↗</span>
+          </span>
+        </a>
+      `).join('');
+    }
+
+    const isLastRound = state.mode === 'endless'
+      ? state.lives <= 0
+      : state.roundIndex >= state.items.length - 1;
+
+    if (els.nextLabel) {
+      els.nextLabel.textContent = isLastRound
+        ? 'VIEW FINAL RESULTS & LEADERBOARD'
+        : `NEXT ${vMeta.nounSingular.toUpperCase()}`;
+    }
+    if (els.revealDock) els.revealDock.hidden = false;
+
+    updateHud();
+    announce(`${correct ? 'Correct!' : timedOut ? "Time's up!" : 'Incorrect.'} It's ${item.name}. ${scored.points} points.`);
+  }
+
+  function advanceRound() {
+    if (state.phase !== 'reveal') return;
+    const isOver = state.mode === 'endless'
+      ? state.lives <= 0
+      : state.roundIndex >= state.items.length - 1;
+
+    if (isOver) finishMatch();
+    else {
+      state.roundIndex += 1;
+      loadCurrentRound();
+    }
+  }
+
+  // ── Final Results & Persistent Ranked Leaderboard Recording ─────────────
+
+  function finishMatch() {
+    stopTimer();
+    const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
+    const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
+    const totalRounds = state.rounds.length || 1;
+    const correctCount = state.rounds.filter((r) => r.correct).length;
+    const accuracy = Math.round((correctCount / totalRounds) * 100);
+    const avgSpeed = state.rounds.reduce((acc, r) => acc + (r.timeTakenSec || 0), 0) / totalRounds;
+    const maxScore = state.mode === 'endless'
+      ? Math.max(state.score, maxPossibleScore(totalRounds, state.difficulty))
+      : maxPossibleScore(totalRounds, state.difficulty);
+    const rank = computeRankTier({
+      accuracy,
+      totalScore: state.score,
+      maxScore,
+      difficultyId: state.difficulty,
+    });
+
+    const callsign = (store.callsign || 'Champion').trim() || 'Champion';
+    let isNewPb = false;
+
+    const bestKey = `${state.variant}:${state.difficulty}`;
+    const prevBest = store.bestByDifficulty[bestKey];
+    if (!prevBest || state.score > prevBest.score) {
+      store.bestByDifficulty[bestKey] = {
+        score: state.score,
+        accuracy,
+        rankTitle: rank.title,
+        dateKey: state.dateKey,
+      };
+      if (state.variant === 'raid-boss') {
+        store.bestByDifficulty[state.difficulty] = store.bestByDifficulty[bestKey];
+      }
+      isNewPb = true;
+    }
+
+    if (state.mode === 'endless') {
+      const eKey = `${state.variant}:${state.difficulty}`;
+      if (correctCount > (store.bestEndless[eKey] || 0)) {
+        store.bestEndless[eKey] = correctCount;
+        isNewPb = true;
+      }
+    }
+
+    if (state.mode === 'daily') {
+      const dKey = state.variant === 'raid-boss'
+        ? `${state.dateKey}:${state.difficulty}`
+        : `${state.dateKey}:${state.variant}:${state.difficulty}`;
+      const existingDaily = store.dailyCompleted[dKey];
+      if (!existingDaily || state.score > existingDaily.score) {
+        store.dailyCompleted[dKey] = { score: state.score, maxScore, accuracy, rankTitle: rank.title };
+      }
+      if (store.lastDailyDate !== state.dateKey) {
+        const yesterday = utcDateKey(new Date(Date.now() - 86400000));
+        store.dailyStreak = store.lastDailyDate === yesterday ? (store.dailyStreak || 0) + 1 : 1;
+        store.lastDailyDate = state.dateKey;
+      }
+    }
+
+    const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    store.leaderboard.push({
+      id: runId,
+      callsign,
+      variant: state.variant,
+      mode: state.mode,
+      difficulty: state.difficulty,
+      score: Math.round(state.score),
+      maxScore: Math.round(maxScore),
+      accuracy,
+      bestStreak: state.bestStreak,
+      rankTitle: rank.title,
+      dateKey: state.dateKey,
+      dailyNum: state.mode === 'daily' ? state.dailyNum : null,
+    });
+    store.leaderboard.sort((a, b) => b.score - a.score);
+    store.leaderboard = store.leaderboard.slice(0, 60);
+    saveStore(store);
+
+    const modeLabel = state.mode === 'daily'
+      ? `DAILY #${state.dailyNum}`
+      : state.mode === 'endless'
+        ? `ENDLESS · ${correctCount} CORRECT`
+        : 'RANKED 10-ROUND';
+
+    if (els.summaryMeta) els.summaryMeta.textContent = `${vMeta.shortLabel.toUpperCase()} · ${modeLabel} · ${diff.label.toUpperCase()}`;
+    if (els.summaryMedal) els.summaryMedal.textContent = rank.badge;
+    if (els.summaryRank) {
+      els.summaryRank.textContent = rank.title.toUpperCase();
+      els.summaryRank.style.color = rank.color;
+    }
+    if (els.summaryScore) els.summaryScore.textContent = Math.round(state.score).toLocaleString('en-US');
+    if (els.summaryMax) {
+      els.summaryMax.textContent = state.mode === 'endless'
+        ? 'PTS'
+        : `/ ${Math.round(maxScore).toLocaleString('en-US')} PTS`;
+    }
+    if (els.summaryAccuracy) els.summaryAccuracy.textContent = `${accuracy}% (${correctCount}/${totalRounds})`;
+    if (els.summaryStreak) els.summaryStreak.textContent = `🔥 ${state.bestStreak}x`;
+    if (els.summarySpeed) els.summarySpeed.textContent = `${avgSpeed.toFixed(1)}s`;
+    if (els.summaryPb) els.summaryPb.hidden = !isNewPb;
+
+    if (els.summaryVerdict) {
+      const ch = state.incomingChallenge;
+      if (ch && Number.isFinite(ch.rivalScore)) {
+        const beat = state.score > ch.rivalScore;
+        const tied = state.score === ch.rivalScore;
+        els.summaryVerdict.hidden = false;
+        els.summaryVerdict.textContent = beat
+          ? `⚔️ VICTORY! You beat ${ch.rivalName || 'your challenger'} (${ch.rivalScore.toLocaleString('en-US')} pts) by +${(state.score - ch.rivalScore).toLocaleString('en-US')} pts!`
+          : tied
+            ? `⚔️ DEAD HEAT! You tied ${ch.rivalName || 'your challenger'} at ${ch.rivalScore.toLocaleString('en-US')} pts!`
+            : `⚔️ ${ch.rivalName || 'Your challenger'} held the crown at ${ch.rivalScore.toLocaleString('en-US')} pts — run it back!`;
+      } else {
+        els.summaryVerdict.hidden = true;
+      }
+    }
+
+    const matchRows = [
+      {
+        name: callsign,
+        sub: `${rank.title} · ${accuracy}% acc`,
+        score: Math.round(state.score),
+        isPlayer: true,
+      },
+    ];
+    if (state.mode !== 'endless') {
+      for (const rival of BOSS_LORE_RIVALS) {
+        const sum = state.rounds.reduce((acc, r) => {
+          const hit = r.rivals?.find((rv) => rv.rivalId === rival.id);
+          return acc + (hit?.points || 0);
+        }, 0);
+        const hits = state.rounds.filter((r) => r.rivals?.find((rv) => rv.rivalId === rival.id)?.correct).length;
+        matchRows.push({
+          name: rival.name,
+          sub: `${rival.title} · ${hits}/${totalRounds} correct`,
+          score: Math.round(sum),
+          isPlayer: false,
+        });
+      }
+    }
+    if (state.incomingChallenge && Number.isFinite(state.incomingChallenge.rivalScore)) {
+      matchRows.push({
+        name: state.incomingChallenge.rivalName || 'Friend Challenger',
+        sub: 'Seeded Challenge Target',
+        score: state.incomingChallenge.rivalScore,
+        isPlayer: false,
+      });
+    }
+    matchRows.sort((a, b) => b.score - a.score);
+
+    if (els.summaryMatchLb) {
+      els.summaryMatchLb.innerHTML = matchRows.map((row, idx) => `
+        <li class="${row.isPlayer ? 'is-player' : ''}">
+          <span class="bq-match-lb-left">
+            <span class="bq-match-lb-pos">${idx + 1}</span>
+            <span class="bq-match-lb-info">
+              <strong>${escHtml(row.name)}${row.isPlayer ? ' (You)' : ''}</strong>
+              <small>${escHtml(row.sub)}</small>
+            </span>
+          </span>
+          <span class="bq-match-lb-score">${row.score.toLocaleString('en-US')}</span>
+        </li>
+      `).join('');
+    }
+
+    const hofRows = store.leaderboard
+      .filter((e) => (e.variant || 'raid-boss') === state.variant && e.difficulty === state.difficulty)
+      .slice(0, 6);
+    if (els.summaryHofLb) {
+      els.summaryHofLb.innerHTML = hofRows.map((row, idx) => `
+        <li class="${row.id === runId ? 'is-player' : ''}">
+          <span class="bq-match-lb-left">
+            <span class="bq-match-lb-pos">${idx + 1}</span>
+            <span class="bq-match-lb-info">
+              <strong>${escHtml(row.callsign)} · ${escHtml(row.rankTitle)}</strong>
+              <small>${escHtml(row.dateKey)} · ${row.accuracy}% acc · 🔥 ${row.bestStreak}x</small>
+            </span>
+          </span>
+          <span class="bq-match-lb-score">${row.score.toLocaleString('en-US')}</span>
+        </li>
+      `).join('');
+    }
+
+    if (els.summaryRounds) {
+      els.summaryRounds.innerHTML = state.rounds.map((r, idx) => {
+        const b = r.boss;
+        const links = r.links;
+        const booksHtml = links.books.map((bk) =>
+          `<a class="bq-link-btn" href="${escHtml(bk.url)}" target="_blank" rel="noopener noreferrer">📖 ${escHtml(bk.title)} ↗</a>`,
+        ).join('');
+        const thumbHtml = b.renderUrl
+          ? `<img class="bq-breakdown-thumb" src="${escHtml(b.renderUrl)}" alt="${escHtml(b.name)}" width="88" height="88" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`
+          : `<div class="bq-breakdown-thumb" aria-hidden="true" style="display:grid;place-items:center;font-family:var(--bq-font-comic);font-size:32px;color:var(--bq-gold)">?</div>`;
+
+        return `<li class="bq-breakdown-card ${r.correct ? 'bq-breakdown-card--hit' : 'bq-breakdown-card--miss'}">
+          ${thumbHtml}
+          <div class="bq-breakdown-body">
+            <div class="bq-breakdown-top">
+              <div>
+                <h4 class="bq-breakdown-title">#${idx + 1} ${escHtml(b.name)}</h4>
+                <span class="bq-breakdown-raid">${escHtml(b.groupName)} · ${escHtml(b.expansionLabel)}</span>
+              </div>
+              <span class="bq-breakdown-pts ${r.correct ? 'bq-breakdown-pts--hit' : 'bq-breakdown-pts--miss'}">
+                ${r.correct ? `✓ +${r.points.toLocaleString('en-US')} pts (${r.timeTakenSec.toFixed(1)}s)` : `✕ You picked: ${escHtml(r.pickedName)}`}
+              </span>
+            </div>
+            <p class="bq-breakdown-lore">${escHtml(r.lore)}</p>
+            <div class="bq-breakdown-links">
+              <a class="bq-link-btn bq-link-btn--3d" href="${escHtml(links.modelUrl)}" target="_blank" rel="noopener noreferrer">🧊 3D Model ↗</a>
+              <a class="bq-link-btn bq-link-btn--lore" href="${escHtml(links.atlasUrl)}" target="_blank" rel="noopener noreferrer">🗺️ Lore &amp; Atlas ↗</a>
+              ${links.tourUrl ? `<a class="bq-link-btn bq-link-btn--tour" href="${escHtml(links.tourUrl)}" target="_blank" rel="noopener noreferrer">🎧 Audio Tour ↗</a>` : ''}
+              <a class="bq-link-btn" href="${escHtml(links.wikiUrl)}" target="_blank" rel="noopener noreferrer">📜 Wiki ↗</a>
+              ${booksHtml}
+            </div>
+          </div>
+        </li>`;
+      }).join('');
+    }
+
+    sfx.playVictory();
+    switchView('summary');
+    syncLobbyUI();
+    els.summaryRank?.focus({ preventScroll: true });
+    announce(`Game complete! ${rank.title} with ${Math.round(state.score)} points and ${accuracy}% accuracy.`);
+  }
+
+  async function copyText(text, okLabel) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (els.copyStatus) els.copyStatus.textContent = okLabel;
+    } catch {
+      if (els.copyStatus) els.copyStatus.textContent = text;
+    }
+    setTimeout(() => {
+      if (els.copyStatus) els.copyStatus.textContent = '';
+    }, 3200);
+  }
+
+  // ── Event Wiring ────────────────────────────────────────────────────────
+
+  els.callsignInput?.addEventListener('input', () => {
+    store.callsign = els.callsignInput.value.trim().slice(0, 24) || 'Champion';
+    saveStore(store);
+    renderLobbyLeaderboard();
+  });
+
+  qsa('[data-variant-select]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextVar = btn.dataset.variantSelect || 'raid-boss';
+      state.variant = QUIZ_VARIANTS[nextVar] ? nextVar : 'raid-boss';
+      syncLobbyUI();
+      ensureVariantPool(state.variant).then(() => syncLobbyUI());
+    });
+  });
+
+  qsa('[data-mode-select]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.modeSelect || 'daily';
+      syncLobbyUI();
+    });
+  });
+
+  qsa('[data-diff-select]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.difficulty = btn.dataset.diffSelect || 'medium';
+      syncLobbyUI();
+    });
+  });
+
+  qsa('[data-lb-filter]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      state.lbFilter = tab.dataset.lbFilter || 'all';
+      qsa('[data-lb-filter]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      renderLobbyLeaderboard();
+    });
+  });
+
+  qsa('[data-sfx-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.setEnabled(!sfx.isEnabled());
+      store.sfx = sfx.isEnabled();
+      saveStore(store);
+      syncSfxButtons();
+    });
+  });
+
+  els.startBtn?.addEventListener('click', () => {
+    state.incomingChallenge = null;
+    startMatch({ variant: state.variant, mode: state.mode, difficulty: state.difficulty });
+  });
+
+  els.challengeAccept?.addEventListener('click', () => {
+    const ch = state.incomingChallenge;
+    if (!ch) return;
+    startMatch({ variant: ch.variant, mode: ch.mode, difficulty: ch.difficulty, seedOverride: ch.seed });
+  });
+
+  els.challengeDismiss?.addEventListener('click', () => {
+    state.incomingChallenge = null;
+    syncLobbyUI();
+  });
+
+  els.quitBtn?.addEventListener('click', () => {
+    switchView('lobby');
+    syncLobbyUI();
+  });
+
+  els.choices?.addEventListener('click', (event) => {
+    const btn = event.target.closest('.bq-choice-btn');
+    if (!btn || btn.disabled || state.phase !== 'mystery') return;
+    handleAnswer(btn.dataset.choiceId, false);
+  });
+
+  els.lifelineBtn?.addEventListener('click', useFiftyFifty);
+  els.nextBtn?.addEventListener('click', advanceRound);
+
+  els.toggleComicBtn?.addEventListener('click', () => {
+    state.comicStyleOn = !state.comicStyleOn;
+    els.toggleComicBtn.setAttribute('aria-pressed', String(state.comicStyleOn));
+    els.toggleComicBtn.textContent = state.comicStyleOn ? 'Comic Ink' : 'Classic 3D';
+    stage3D?.applyStyleMode(state.comicStyleOn ? 'comic' : 'classic');
+  });
+
+  els.replayRoarBtn?.addEventListener('click', () => {
+    stage3D?.playClip('Roar');
+  });
+
+  els.playAgainBtn?.addEventListener('click', () => {
+    startMatch({
+      variant: state.variant,
+      mode: state.mode === 'daily' ? 'ranked' : state.mode,
+      difficulty: state.difficulty,
+    });
+  });
+
+  els.backLobbyBtn?.addEventListener('click', () => {
+    switchView('lobby');
+    syncLobbyUI();
+  });
+
+  els.copyShareBtn?.addEventListener('click', () => {
+    const maxTotal = maxPossibleScore(state.rounds.length || 5, state.difficulty);
+    const rank = computeRankTier({
+      accuracy: state.rounds.length ? (state.rounds.filter((r) => r.correct).length / state.rounds.length) * 100 : 0,
+      totalScore: state.score,
+      maxScore: maxTotal,
+      difficultyId: state.difficulty,
+    });
+    const challengeUrl = encodeBossChallengeUrl(productionOrigin, {
+      seed: state.seed,
+      difficulty: state.difficulty,
+      mode: state.mode === 'daily' ? 'daily' : 'ranked',
+      variant: state.variant,
+      rivalScore: state.score,
+      rivalMax: maxTotal,
+      rivalName: store.callsign || 'Champion',
+      path: quizPath,
+    });
+    const card = formatBossShareCard({
+      mode: state.mode,
+      variant: state.variant,
+      dailyNum: state.dailyNum,
+      difficulty: state.difficulty,
+      rounds: state.rounds,
+      totalScore: state.score,
+      maxTotal,
+      bestStreak: state.bestStreak,
+      rankTitle: rank.title,
+      challengeUrl,
+    });
+    copyText(card, '✓ Share card copied to clipboard!');
+  });
+
+  els.copyChallengeBtn?.addEventListener('click', () => {
+    const maxTotal = maxPossibleScore(state.rounds.length || 5, state.difficulty);
+    const url = encodeBossChallengeUrl(productionOrigin, {
+      seed: state.seed,
+      difficulty: state.difficulty,
+      mode: state.mode === 'daily' ? 'daily' : 'ranked',
+      variant: state.variant,
+      rivalScore: state.score,
+      rivalMax: maxTotal,
+      rivalName: store.callsign || 'Champion',
+      path: quizPath,
+    });
+    copyText(url, '✓ Challenge link copied! Send it to a guildmate.');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (state.view !== 'play') return;
+    if (event.target?.matches('input, textarea, select')) return;
+
+    const key = event.key.toLowerCase();
+    if (state.phase === 'mystery') {
+      const idxMap = { a: 0, '1': 0, b: 1, '2': 1, c: 2, '3': 2, d: 3, '4': 3 };
+      if (Object.hasOwn(idxMap, key)) {
+        const btns = qsa('.bq-choice-btn');
+        const targetBtn = btns[idxMap[key]];
+        if (targetBtn && !targetBtn.disabled) {
+          event.preventDefault();
+          handleAnswer(targetBtn.dataset.choiceId, false);
+        }
+      } else if (key === '5' && els.lifelineBtn && !els.lifelineBtn.hidden && !els.lifelineBtn.disabled) {
+        event.preventDefault();
+        useFiftyFifty();
+      }
+    } else if (state.phase === 'reveal' && (key === 'enter' || key === ' ')) {
+      if (event.target?.closest('a, button')) return;
+      event.preventDefault();
+      advanceRound();
+    }
+  });
+
+  syncSfxButtons();
+  syncLobbyUI();
+  if (state.variant === 'world-boss' || state.variant === 'battle-pet') {
+    ensureVariantPool(state.variant).then(() => syncLobbyUI());
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initBossQuiz);
+} else {
+  initBossQuiz();
+}

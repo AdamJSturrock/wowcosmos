@@ -1,5 +1,6 @@
 import { brandIcon } from './brand-icons.js';
 import { getLocale, loadLocale, localizePath, tr } from './i18n.js';
+import { instanceAliasFor } from './instances.js';
 import { atlasRootPath, audibleListing, bookPath, libraryPath } from './library-paths.js';
 import { illidanBookUrl } from './lore-sources.js';
 
@@ -137,10 +138,46 @@ export function createPlaceAudioTourSection(matches, locale = getLocale()) {
   return wrap;
 }
 
+function relatedPlaceLookupIds(id) {
+  if (!id) return [];
+  const ids = [id];
+  const aliasId = instanceAliasFor(id)?.instanceId;
+  if (aliasId && !ids.includes(aliasId)) ids.push(aliasId);
+  if (aliasId === 'firelands' && !ids.includes('firelands-raid')) ids.push('firelands-raid');
+  if (id === 'molten-front' && !ids.includes('firelands')) ids.push('firelands');
+  return ids;
+}
+
+function mergeTourMatches(toursByPlace, id) {
+  const seen = new Set();
+  const merged = [];
+  for (const placeId of relatedPlaceLookupIds(id)) {
+    for (const entry of toursByPlace.get(placeId) || []) {
+      if (seen.has(entry.tour.id)) continue;
+      seen.add(entry.tour.id);
+      merged.push(entry);
+    }
+  }
+  return merged;
+}
+
+function mergeBookLinks(index, id) {
+  const seen = new Set();
+  const merged = [];
+  for (const placeId of relatedPlaceLookupIds(id)) {
+    for (const book of index[placeId] || []) {
+      if (seen.has(book.id)) continue;
+      seen.add(book.id);
+      merged.push(book);
+    }
+  }
+  return merged;
+}
+
 export function renderPlaceAudioTourLinks(container, id, locale = getLocale()) {
   if (!container) return;
   loadToursByPlace().then(byPlace => {
-    const matches = byPlace.get(id) || [];
+    const matches = mergeTourMatches(byPlace, id);
     const section = createPlaceAudioTourSection(matches, locale);
     if (section) {
       container.replaceChildren(section);
@@ -165,10 +202,10 @@ export function renderPlaceBookLinks(container, id, references = [], locale = ge
   const catalogReady = locale && locale !== 'en' ? loadLocale(locale, ['catalogue']) : Promise.resolve();
   Promise.all([libraryIndex, loadToursByPlace(), catalogReady]).then(([index, toursByPlace]) => {
     if (visiblePlace.get(container) !== id) return;
-    const links = index[id] || [];
+    const links = mergeBookLinks(index, id);
     const cited = new Set(references.map(({ label, rawLabel, url }) => bookCitationPath(rawLabel || label, url, locale)).filter(Boolean));
     const books = links.filter(book => !cited.has(localizePath(bookPath(book.id), locale)));
-    const tourMatches = toursByPlace.get(id) || [];
+    const tourMatches = mergeTourMatches(toursByPlace, id);
 
     const nodes = [];
     const audioTourSection = createPlaceAudioTourSection(tourMatches, locale);

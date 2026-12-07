@@ -72,20 +72,25 @@ const visibleRetailBodies = new Set([
   'blue-child',
 ]);
 
-test('eight ships get tiered unique eligible anchors (3 easy, 2 medium, 3 hard) and eight fixed special sightings stay anchored', () => {
+test('eight ships get tiered unique eligible anchors (3 easy, 2 medium, 3 hard) and nine fixed special sightings stay anchored', () => {
   const counts = { easy: 0, medium: 0, hard: 0, special: 0 };
   for (const sighting of sightings) {
     assert.ok(sightingDifficulties[sighting.difficulty], sighting.id);
     counts[sighting.difficulty]++;
   }
-  assert.deepEqual(counts, { easy: 3, medium: 2, hard: 3, special: 8 });
+  assert.deepEqual(counts, { easy: 3, medium: 2, hard: 3, special: 9 });
 
   const uluu = sightings.find(entry => entry.id === 'uluu');
   const vindicaar = sightings.find(entry => entry.id === 'vindicaar');
+  const micronax = sightings.find(entry => entry.id === 'micronax');
   assert.equal(uluu.difficulty, 'special');
   assert.equal(uluu.anchor, 'uluu');
   assert.equal(vindicaar.difficulty, 'special');
   assert.equal(vindicaar.anchor, 'argus');
+  assert.equal(micronax.difficulty, 'special');
+  assert.equal(micronax.anchor, 'argus');
+  assert.equal(micronax.model3d?.slug, 'pet-666');
+  assert.equal(micronax.model3d?.url, 'https://models.wowcosmos.com/catalog/cdi/78587.glb');
 
   const storage = browserStorage();
   const first = createSightingsProgress({ storage, random: () => .99 });
@@ -285,6 +290,7 @@ test('Tempest Keep four vessels, Aurobos, and The Fel Hammer are fixed special s
     ['botanica', 'outland', 'burning-crusade', 'sighting-botanica.webp'],
     ['aurobos', 'netherlight-temple', 'legion', 'sighting-aurobos.webp'],
     ['fel-hammer', 'mardum', 'legion', 'sighting-fel-hammer.webp'],
+    ['micronax', 'argus', 'legion', 'sighting-fel-hammer.webp'],
   ];
 
   for (const [id, anchor, era, sprite] of expected) {
@@ -327,6 +333,9 @@ test('Tempest Keep four vessels, Aurobos, and The Fel Hammer are fixed special s
   const felHammerList = fixedSightingsForAnchor('mardum');
   assert.deepEqual(felHammerList.map(s => s.id), ['fel-hammer']);
   assert.equal(Object.hasOwn(sightingAnchorTiers.medium, 'mardum'), false);
+
+  const argusFixedList = fixedSightingsForAnchor('argus');
+  assert.deepEqual(argusFixedList.map(s => s.id), ['micronax']);
 
   // Existing v3 save with a legacy medium ship placed on netherlight-temple preserves `found` and re-rolls placements cleanly
   const storage = browserStorage();

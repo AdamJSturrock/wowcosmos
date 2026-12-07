@@ -1306,7 +1306,7 @@ export const achievements = [
     id: 'starships-keeper',
     category: 'starships',
     title: 'Keeper of the Starways',
-    description: 'Recover all 16 Draenei starships and celestial sightings in the collection.',
+    description: 'Recover all 17 Draenei starships and celestial sightings in the collection.',
     points: 50,
     rewardTitle: 'Starcaller',
     icon: 'starship',

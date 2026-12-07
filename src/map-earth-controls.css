@@ -340,11 +340,63 @@
   display: none;
 }
 
-/* Harmonize with cinematic, audio tour immersive, and monument focus modes. */
+/* Harmonize with cinematic, audio tour immersive, flight simulator, and monument focus modes. */
 .workspace[data-cinematic] .earth-controls,
 .workspace[data-audio-tour-immersive] .earth-controls,
+.workspace[data-flight-sim] .earth-controls,
 .map-shell:has(.globe-view[data-monument-focus]) .earth-controls {
   display: none;
+}
+
+.earth-controls .earth-btn--flight-sim {
+  border-color: rgba(233, 201, 131, 0.65);
+  box-shadow:
+    0 0 0 1px rgba(233, 201, 131, 0.18),
+    0 6px 18px rgba(6, 4, 14, 0.6),
+    inset 0 1px rgba(255, 240, 205, 0.16);
+}
+
+/* Crisp micro-badge label ("FLY") anchored cleanly at bottom edge of the Flight Sim crest button */
+.earth-controls .earth-btn--flight-sim::after {
+  content: "FLY";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border: 1px solid rgba(233, 201, 131, 0.72);
+  border-radius: 4px;
+  background: #14111ef2;
+  color: #f6e7c8;
+  font: 800 8px/1 'DM Sans', system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(4, 3, 10, 0.72);
+}
+
+.earth-controls .earth-icon--flight-emblem {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  transform: translateY(-1px);
+  filter:
+    drop-shadow(0 2px 5px rgba(6, 4, 14, 0.78))
+    drop-shadow(0 0 6px rgba(250, 204, 21, 0.28));
+}
+
+.earth-controls .earth-btn--flight-sim[aria-pressed="true"] .earth-icon--flight-sim,
+.earth-controls .earth-btn--flight-sim[aria-pressed="true"] .earth-icon--flight-emblem {
+  filter:
+    drop-shadow(0 2px 6px rgba(6, 4, 14, 0.7))
+    drop-shadow(0 0 9px rgba(250, 204, 21, 0.65));
+}
+
+@media (hover: hover) {
+  .earth-controls .earth-btn--flight-sim:not([aria-disabled="true"]):hover .earth-icon--flight-emblem {
+    filter:
+      drop-shadow(0 2px 6px rgba(6, 4, 14, 0.75))
+      drop-shadow(0 0 9px rgba(250, 204, 21, 0.55));
+  }
 }
 
 /* Responsive mobile layout harmonizing with src/mobile-ux.css (<= 780px). */

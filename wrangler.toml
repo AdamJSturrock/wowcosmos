@@ -22,6 +22,8 @@ run_worker_first = [
   "!/src/i18n/*",
   "!/src/lore/*",
   "!/src/vendor/*",
+  "!/src/models/*",
+  "!/src/space-sim/*",
   "!/src/instances/*",
   "!/src/community/*",
   "!/src/digital/*",

@@ -1,0 +1,419 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import { createEarthControls } from '../src/map-earth-controls.js';
+import { FLIGHT_MODELS_MANIFEST } from '../src/flight-models-manifest.js';
+import {
+  FLIGHT_STARSHIPS,
+  FLIGHT_HERO_MOUNTS,
+  FLIGHT_START_LOCATIONS,
+  CURATED_FLYING_MOUNTS_FALLBACK,
+  MIN_ALTITUDE_FT,
+  MAX_ALTITUDE_FT,
+  normalizeHeadingDeg,
+  altitudeToGlobeScale,
+  altitudeToGlobeTilt,
+  createFlightPhysicsState,
+  stepFlightPhysics,
+  selectFlightAnimationClip,
+  computeAnimationTimeScale,
+  resolveVehicleModelUrls,
+  filterFlyingCatalogMounts,
+  getThrusterAnchorOffsets,
+  formatFlightLocationLine,
+} from '../src/flight-sim.js';
+
+const read = rel => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+
+// ── Minimal DOM Mock for Dock Control Tests ─────────────────────────────
+function createMockDom() {
+  let activeElement = null;
+  class MockElement {
+    constructor(tagName) {
+      this.tagName = tagName.toUpperCase();
+      this.attributes = new Map();
+      this.children = [];
+      this.parentNode = null;
+      this.listeners = new Map();
+      this.style = {
+        setProperty: (k, v) => { this.style[k] = v; },
+      };
+      this.hidden = false;
+      this.tabIndex = 0;
+      this._textContent = '';
+      this._innerHTML = '';
+    }
+    set className(v) { this.attributes.set('class', String(v)); }
+    get className() { return this.attributes.get('class') || ''; }
+    set textContent(v) { this._textContent = String(v); }
+    get textContent() { return this._textContent; }
+    set innerHTML(v) { this._innerHTML = String(v); }
+    get innerHTML() { return this._innerHTML; }
+    setAttribute(k, v) { this.attributes.set(k, String(v)); }
+    getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
+    hasAttribute(k) { return this.attributes.has(k); }
+    removeAttribute(k) { this.attributes.delete(k); }
+    appendChild(child) {
+      child.parentNode = this;
+      this.children.push(child);
+      return child;
+    }
+    remove() {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx >= 0) this.parentNode.children.splice(idx, 1);
+      this.parentNode = null;
+    }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+      this.listeners.get(type).add(fn);
+    }
+    removeEventListener(type, fn) {
+      this.listeners.get(type)?.delete(fn);
+    }
+    dispatchEvent(event) {
+      const evt = {
+        defaultPrevented: false,
+        preventDefault() { this.defaultPrevented = true; },
+        target: this,
+        currentTarget: this,
+        ...event,
+      };
+      let node = this;
+      while (node) {
+        for (const fn of [...(node.listeners.get(evt.type) || [])]) {
+          fn(evt);
+        }
+        node = evt.bubbles ? node.parentNode : null;
+      }
+      return evt;
+    }
+    click() {
+      this.dispatchEvent({ type: 'click', bubbles: true });
+    }
+    focus() {
+      activeElement = this;
+      this.dispatchEvent({ type: 'focusin', bubbles: true });
+    }
+    querySelector() { return null; }
+  }
+
+  const doc = {
+    body: null,
+    createElement: tag => {
+      const el = new MockElement(tag);
+      el.ownerDocument = doc;
+      return el;
+    },
+    createElementNS: (_ns, tag) => {
+      const el = new MockElement(tag);
+      el.ownerDocument = doc;
+      return el;
+    },
+    get activeElement() { return activeElement; },
+  };
+  doc.body = doc.createElement('body');
+  return { doc };
+}
+
+// ── 1. Flight Physics Math Tests ────────────────────────────────────────
+test('normalizeHeadingDeg wraps arbitrary angles cleanly into [0, 360)', () => {
+  assert.equal(normalizeHeadingDeg(0), 0);
+  assert.equal(normalizeHeadingDeg(360), 0);
+  assert.equal(normalizeHeadingDeg(-90), 270);
+  assert.equal(normalizeHeadingDeg(450), 90);
+  assert.equal(normalizeHeadingDeg(-360), 0);
+});
+
+test('altitudeToGlobeScale and altitudeToGlobeTilt vary monotonically across 120–18,000 FT', () => {
+  assert.equal(MIN_ALTITUDE_FT, 120);
+  assert.equal(MAX_ALTITUDE_FT, 18000);
+  const lowScale = altitudeToGlobeScale(120);
+  const midScale = altitudeToGlobeScale(2400);
+  const highScale = altitudeToGlobeScale(18000);
+  assert.ok(lowScale > midScale && midScale > highScale, 'scale zooms out as altitude rises');
+  assert.ok(lowScale >= 42 && lowScale <= 46, `low-altitude zoom reaches ~45x, got ${lowScale}`);
+  assert.ok(highScale >= 1.4 && highScale <= 2.0, `orbital altitude zooms out cleanly, got ${highScale}`);
+
+  const lowTilt = altitudeToGlobeTilt(120);
+  const highTilt = altitudeToGlobeTilt(18000);
+  assert.ok(lowTilt > highTilt, 'horizon tilt flattens gently at orbital altitude');
+  assert.ok(lowTilt <= 0.96 && highTilt >= 0.6);
+});
+
+test('getThrusterAnchorOffsets anchors single/twin stern nozzles for ships and zero jets for flying mounts', () => {
+  const sampleBounds = { minX: -0.6, maxX: 0.6, minY: -0.25, maxY: 0.25, minZ: -0.65, maxZ: 0.65 };
+  const felHammer = FLIGHT_STARSHIPS.find(s => s.id === 'the-fel-hammer');
+  const vindicaar = FLIGHT_STARSHIPS.find(s => s.id === 'the-vindicaar');
+  const gryphon = FLIGHT_HERO_MOUNTS.find(m => m.id === 'golden-gryphon');
+
+  const single = getThrusterAnchorOffsets(felHammer, sampleBounds);
+  assert.equal(single.length, 1, 'Fel Hammer uses a single central stern thruster');
+  assert.equal(single[0][0], 0);
+  assert.ok(single[0][2] > 0.55 && single[0][2] <= sampleBounds.maxZ);
+
+  const twin = getThrusterAnchorOffsets(vindicaar, sampleBounds);
+  assert.equal(twin.length, 2, 'Vindicaar uses twin stern nacelles');
+  assert.ok(twin[0][0] < 0 && twin[1][0] > 0 && Math.abs(twin[0][0] + twin[1][0]) < 1e-9);
+
+  const mountNozzles = getThrusterAnchorOffsets(gryphon, sampleBounds);
+  assert.deepEqual(mountNozzles, [], 'flying mounts must have zero jet cones or floating glow orbs');
+});
+
+test('formatFlightLocationLine displays accurate offworld names without mislabeling as Azeroth', () => {
+  assert.equal(formatFlightLocationLine({ zone: 'Elwynn Forest', region: 'Eastern Kingdoms', world: 'Azeroth' }), 'Elwynn Forest · Eastern Kingdoms');
+  assert.equal(formatFlightLocationLine({ zone: 'Shattered Abyss', region: 'Mardum', world: 'Mardum' }), 'Shattered Abyss · Mardum');
+  assert.equal(formatFlightLocationLine({ zone: '', region: 'Mardum', world: 'Mardum' }), 'Mardum');
+  assert.equal(formatFlightLocationLine({ zone: 'Krokuun', region: 'Argus', world: 'Argus' }), 'Krokuun · Argus');
+  assert.equal(formatFlightLocationLine({ zone: '', region: 'The Great Sea', world: 'Azeroth' }), 'The Great Sea · Azeroth');
+});
+
+test('stepFlightPhysics advances North (+pitch) at heading 0 and East (+yaw) at heading 90', () => {
+  const northState = createFlightPhysicsState({ yaw: 0, pitch: 0, headingDeg: 0, throttle: 0.8, speedKts: 300 });
+  const startPitch = northState.pitch;
+  const startYaw = northState.yaw;
+  for (let i = 0; i < 30; i++) {
+    stepFlightPhysics(northState, {}, 1 / 60, FLIGHT_STARSHIPS[0]);
+  }
+  assert.ok(northState.pitch > startPitch + 0.01, 'heading 0 moves North (+pitch)');
+  assert.ok(Math.abs(northState.yaw - startYaw) < 1e-6, 'heading 0 holds longitude');
+
+  const eastState = createFlightPhysicsState({ yaw: 0, pitch: 0, headingDeg: 90, throttle: 0.8, speedKts: 300 });
+  for (let i = 0; i < 30; i++) {
+    stepFlightPhysics(eastState, {}, 1 / 60, FLIGHT_STARSHIPS[0]);
+  }
+  assert.ok(eastState.yaw > 0.01, 'heading 90 moves East (+yaw)');
+  assert.ok(Math.abs(eastState.pitch) < 1e-6, 'heading 90 holds latitude');
+});
+
+test('stepFlightPhysics banks right, dives faster, climbs higher, and manages surge boost fuel', () => {
+  const state = createFlightPhysicsState({ yaw: 0, pitch: 0, headingDeg: 0, throttle: 0.6, altitudeFt: 2400 });
+  for (let i = 0; i < 30; i++) {
+    stepFlightPhysics(state, { steerRight: 1, climb: 1, boost: true }, 1 / 60, FLIGHT_STARSHIPS[0]);
+  }
+  assert.ok(state.headingDeg > 8 && state.headingDeg < 90, 'steering right turns clockwise via bank-to-turn');
+  assert.ok(state.rollDeg > 15, 'steering right banks positively');
+  assert.ok(state.pitchDeg > 10, 'climb pitches nose up');
+  assert.ok(state.altitudeFt > 2450, 'climb increases altitude');
+  assert.equal(state.boosting, true);
+  assert.ok(state.boostFuel < 1, 'boost consumes surge fuel');
+
+  const speedBeforeDive = state.speedKts;
+  const altBeforeDive = state.altitudeFt;
+  for (let i = 0; i < 40; i++) {
+    stepFlightPhysics(state, { descend: 1, boost: false }, 1 / 60, FLIGHT_STARSHIPS[0]);
+  }
+  assert.equal(state.boosting, false);
+  assert.ok(state.pitchDeg < -12, 'descend pitches nose down');
+  assert.ok(state.altitudeFt < altBeforeDive, 'dive reduces altitude');
+  assert.ok(state.speedKts > 200 && Number.isFinite(speedBeforeDive));
+});
+
+// ── 2. Mount Animation Clip Selection & TimeScale Modulation Tests ──────
+test('selectFlightAnimationClip prioritizes FlyStand / FlyForward / FlyFast and falls back cleanly', () => {
+  const trueFlightClips = ['Stand', 'Attack', 'Death', 'FlyStand', 'FlyForward', 'FlyFast', 'Run'];
+
+  assert.equal(
+    selectFlightAnimationClip(trueFlightClips, { speedRatio: 0.05, isHovering: true }),
+    'FlyStand',
+  );
+  assert.equal(
+    selectFlightAnimationClip(trueFlightClips, { speedRatio: 0.9, isHovering: false, isBoosting: false }),
+    'FlyForward',
+  );
+  assert.equal(
+    selectFlightAnimationClip(trueFlightClips, { speedRatio: 1.5, isHovering: false, isBoosting: true }),
+    'FlyFast',
+  );
+
+  // Fallback for catalog mounts without dedicated Fly* clips
+  const catalogClips = ['Stand', 'Ready', 'Attack', 'Cast', 'Roar', 'Death'];
+  assert.equal(
+    selectFlightAnimationClip(catalogClips, { speedRatio: 0.02, isHovering: true }),
+    'Stand',
+  );
+  assert.equal(
+    selectFlightAnimationClip(catalogClips, { speedRatio: 1.0, isHovering: false }),
+    'Ready',
+  );
+
+  // Minimal clip set
+  assert.equal(
+    selectFlightAnimationClip(['Stand', 'Attack'], { speedRatio: 0.8, isHovering: false }),
+    'Stand',
+  );
+  assert.equal(selectFlightAnimationClip([], { speedRatio: 1 }), null);
+});
+
+test('computeAnimationTimeScale modulates hover (1.0x), cruise (~1.35x), boost (1.85x), and dive glide (0.25x)', () => {
+  assert.equal(computeAnimationTimeScale({ speedRatio: 0.05, isHovering: true }), 1.0);
+  const cruise = computeAnimationTimeScale({ speedRatio: 1.0, pitchDeg: 0, isHovering: false, isBoosting: false });
+  assert.ok(cruise >= 1.30 && cruise <= 1.40, `expected cruise timeScale ~1.35, got ${cruise}`);
+  assert.equal(computeAnimationTimeScale({ speedRatio: 1.4, isBoosting: true }), 1.85);
+  assert.equal(computeAnimationTimeScale({ speedRatio: 1.2, pitchDeg: -22, isBoosting: false, isDiving: true }), 0.25);
+
+  const climb = computeAnimationTimeScale({ speedRatio: 1.0, pitchDeg: 25, isHovering: false, isBoosting: false });
+  assert.ok(climb > cruise, 'climbing beats wings faster than level cruise');
+});
+
+// ── 3. Fleet Catalogs, Local Manifest Resolution & Search Filtering ─────
+test('FLIGHT_STARSHIPS, FLIGHT_HERO_MOUNTS, and FLIGHT_START_LOCATIONS contain all required entries', () => {
+  const shipIds = new Set(FLIGHT_STARSHIPS.map(s => s.id));
+  for (const required of [
+    'the-fel-hammer', 'the-vindicaar', 'the-xenedar', 'the-exodar',
+    'immortal-squadron-fighter', 'micronax', 'the-skybreaker',
+    'orgrims-hammer', 'horde-zeppelin', 'tempest-keep',
+  ]) {
+    assert.ok(shipIds.has(required), `missing starship ${required}`);
+  }
+
+  const mountIds = new Set(FLIGHT_HERO_MOUNTS.map(m => m.id));
+  for (const required of [
+    'golden-gryphon', 'tawny-wind-rider', 'ashes-of-alar', 'onyx-netherwing-drake',
+    'time-lost-proto-drake', 'invincible', 'highland-drake', 'mimirons-head',
+  ]) {
+    assert.ok(mountIds.has(required), `missing hero mount ${required}`);
+  }
+
+  // Every hero mount resolves its self-hosted true-animated GLB FIRST from FLIGHT_MODELS_MANIFEST
+  for (const mount of FLIGHT_HERO_MOUNTS) {
+    const urls = resolveVehicleModelUrls(mount, FLIGHT_MODELS_MANIFEST);
+    assert.ok(urls.length >= 2, `${mount.id} has local + R2 fallback URLs`);
+    assert.match(urls[0], /^\/src\/models\/mount-.*\.glb$/, `${mount.id} prefers local flight-animated GLB`);
+    assert.match(urls[urls.length - 1], /^https:\/\/models\.wowcosmos\.com\//, `${mount.id} keeps R2 fallback`);
+  }
+
+  const locIds = new Set(FLIGHT_START_LOCATIONS.map(l => l.id));
+  for (const required of [
+    'stormwind', 'orgrimmar', 'icecrown', 'hyjal', 'dalaran', 'dragon-isles', 'silithus', 'current',
+    'outland', 'draenor', 'mardum', 'argus',
+  ]) {
+    assert.ok(locIds.has(required), `missing departure location ${required}`);
+  }
+});
+
+test('stepFlightPhysics clamps smoothly on planar (Outland/Mardum) and Argus projections', () => {
+  const planeState = createFlightPhysicsState({ yaw: 0.9, pitch: 0.9, headingDeg: 45, throttle: 1, speedKts: 500 });
+  planeState.worldProjection = 'plane';
+  for (let i = 0; i < 60; i++) {
+    stepFlightPhysics(planeState, {}, 1 / 60, FLIGHT_STARSHIPS[0]);
+  }
+  assert.ok(planeState.yaw <= 0.95 && planeState.pitch <= 0.95, 'planar flight stays within realm bounds');
+
+  const argusState = createFlightPhysicsState({ yaw: 0.75, pitch: 0.65, headingDeg: 45, throttle: 1, speedKts: 500 });
+  argusState.worldProjection = 'argus';
+  for (let i = 0; i < 60; i++) {
+    stepFlightPhysics(argusState, {}, 1 / 60, FLIGHT_STARSHIPS[0]);
+  }
+  assert.ok(argusState.yaw <= 0.80 && argusState.pitch <= 0.70, 'Argus flight stays within visible crust bounds');
+});
+
+test('filterFlyingCatalogMounts finds matching mounts and prioritizes flying mounts', () => {
+  const drakes = filterFlyingCatalogMounts(CURATED_FLYING_MOUNTS_FALLBACK, 'drake');
+  assert.ok(drakes.length >= 3);
+  assert.ok(drakes.every(m => /drake/i.test(m.name)));
+  assert.ok(drakes[0].urls[0].startsWith('https://models.wowcosmos.com/'));
+
+  const defaultFlying = filterFlyingCatalogMounts(CURATED_FLYING_MOUNTS_FALLBACK, '');
+  assert.ok(defaultFlying.length >= 10);
+});
+
+// ── 4. Bottom-Right Dock Flight Simulator Button Tests ──────────────────
+test('createEarthControls renders optional Flight Simulator button next to Pegman with proper ARIA & state sync', () => {
+  const { doc } = createMockDom();
+  const container = doc.createElement('div');
+  const statusEl = doc.createElement('p');
+  const prevHtmlEl = globalThis.HTMLElement;
+  globalThis.HTMLElement = { prototype: {} };
+
+  const events = [];
+  try {
+    // Without onFlightSim: omitted cleanly
+    const withoutFlight = createEarthControls({ container });
+    assert.equal(withoutFlight.buttons.flightSim, undefined);
+    withoutFlight.dispose();
+
+    // With onFlightSim: placed right next to pegman
+    const controls = createEarthControls({
+      container,
+      statusEl,
+      onFlightSim: active => events.push(['flight-sim', active]),
+      onPegmanToggle: active => events.push(['pegman', active]),
+    });
+
+    const btn = controls.buttons.flightSim;
+    assert.ok(btn, 'flightSim button exists');
+    assert.equal(btn.getAttribute('data-earth-control'), 'flight-sim');
+    assert.equal(btn.getAttribute('aria-label'), 'Flight Simulator');
+    assert.equal(btn.getAttribute('aria-pressed'), 'false');
+    assert.equal(btn.getAttribute('title'), 'Flight Simulator (F)');
+
+    // Verify it is adjacent to pegman inside the toolbar
+    const children = controls.element.children;
+    const flightIdx = children.indexOf(btn);
+    const pegmanIdx = children.indexOf(controls.buttons.pegman);
+    assert.equal(Math.abs(flightIdx - pegmanIdx), 1, 'flightSim button sits right next to pegman');
+
+    // Click toggles and announces
+    btn.click();
+    assert.equal(btn.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(events.at(-1), ['flight-sim', true]);
+
+    // External update syncs aria-pressed
+    controls.update({ flightSimActive: false });
+    assert.equal(btn.getAttribute('aria-pressed'), 'false');
+
+    controls.dispose();
+  } finally {
+    globalThis.HTMLElement = prevHtmlEl;
+  }
+});
+
+// ── 5. Modern Web Guidance, Brand & Integration Invariants ──────────────
+test('flight-sim UI follows modern-web-guidance dialog/tabs rules, brand assets, and lazy-load wiring', () => {
+  const js = read('src/flight-sim.js');
+  const css = read('src/flight-sim.css');
+  const html = read('index.html');
+  const appJs = read('src/app.js');
+
+  // Native <dialog closedby="any"> without redundant role="dialog" / aria-modal
+  assert.match(js, /setAttribute\('closedby',\s*'any'\)/);
+  assert.doesNotMatch(js, /role="dialog"/);
+  assert.doesNotMatch(js, /aria-modal/);
+  assert.match(js, /'closedBy' in HTMLDialogElement\.prototype/);
+  assert.match(js, /dialog\.returnValue\s*=\s*''/);
+  assert.match(js, /focusgroup="tablist nomemory"/);
+  assert.match(js, /hidden="until-found"/);
+  assert.match(js, /\/src\/flight-sim-emblem\.webp/);
+  assert.match(js, /\/src\/space-sim-logo\.webp/);
+  assert.match(js, /\/src\/vendor\/space-3d-engine\.min\.js/);
+
+  // Mandatory dialog scroll containment & scoped [open] display
+  assert.match(css, /dialog\.flight-hangar-dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
+  assert.match(css, /dialog\.flight-hangar-dialog::backdrop\s*\{[^}]*overflow:\s*hidden[\s\S]*overscroll-behavior:\s*contain/);
+  assert.match(css, /dialog\.flight-hangar-dialog\[open\]\s*\{[^}]*display:\s*flex/);
+  assert.match(css, /@media\s*\(pointer:\s*coarse\)/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*no-preference\)/);
+  assert.match(css, /@media\s*\(forced-colors:\s*active\)/);
+
+  // Atlas integration: CSS linked in index.html, gilded crest emblem in dock, multi-world support, and lazy-load wiring
+  assert.match(html, /<link rel="stylesheet" href="\/src\/flight-sim\.css">/);
+  assert.match(appJs, /import\('\.\/flight-sim\.js'\)/);
+  assert.doesNotMatch(appJs, /^import .* from '\.\/flight-sim\.js'/m);
+  assert.match(appJs, /earth-icon--flight-emblem[\s\S]*\/src\/flight-sim-emblem\.webp/);
+  assert.match(appJs, /FLIGHT_SIM_WORLDS\s*=\s*new Set\(\['azeroth',\s*'outland',\s*'draenor',\s*'mardum',\s*'argus'\]\)/);
+  assert.match(appJs, /onSelectWorld:/);
+  // Round 3 polish invariants: soft circular exhaust texture, boost-only speed streaks, atmospheric horizon, explicit VS units, clean Deep Space copy, FLY badge
+  assert.match(js, /createSoftExhaustTexture/);
+  assert.match(js, /alphaTest:\s*0\.01/);
+  assert.match(js, /highSpeedRatio > 0\.82/);
+  assert.match(js, /VS \+\$\{vsi\} FT\/M/);
+  assert.doesNotMatch(js, /Explore the Great Dark \(\/space\/\)/);
+  assert.match(js, /Launch Great Dark Beyond/);
+  assert.match(css, /\.flight-atmo-glow/);
+  assert.match(css, /\.flight-hangar-scroll-fade/);
+  assert.match(css, /\.flight-card-medallion/);
+  const earthCss = read('src/map-earth-controls.css');
+  assert.match(earthCss, /\.earth-btn--flight-sim::after[\s\S]*content:\s*"FLY"/);
+});

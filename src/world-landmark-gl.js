@@ -355,18 +355,37 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
   const cullZ = placement.cullZ ?? -0.18;
   if (radial[2] < cullZ) return null;
 
-  const east = unit(subtract(projectSphere(x + 0.05, y, view), radial));
-  const north = unit(cross(radial, east));
+  const eastRaw = subtract(projectSphere(x + 0.05, y, view), radial);
+  const north = unit(cross(radial, eastRaw));
+  const east = unit(cross(north, radial));
 
   // Stand upright monuments flush/perpendicular to the curved globe near the horizon or
-  // during tilted side-view inspection; apply viewing tilt smoothly only when looking straight down.
-  const topDownBlend = placement.preserveTilt ? 1 : smoothstep(0.48, 0.94, radial[2]);
+  // during tilted side-view / 3D / flight-sim inspection; apply viewing tilt smoothly only when looking straight down.
+  const topDownScale = placement.preserveTilt ? 1 : (placement.topDownBlendScale ?? 1);
+  const topDownBlend = placement.preserveTilt ? 1 : smoothstep(0.48, 0.94, radial[2]) * topDownScale;
   const tiltNorth = (placement.tiltNorth ?? 0.56) * topDownBlend;
   const tiltEast = (placement.tiltEast ?? 0) * topDownBlend;
+  let leanNorth = north;
+  let leanEast = east;
+  if (!placement.preserveTilt && placement.tiltBearing) {
+    // When rotating compass bearing in flat 2D view (tilt ≈ 0), lean toward screen-up rather than sideways.
+    const cb = Math.cos(placement.tiltBearing);
+    const sb = Math.sin(placement.tiltBearing);
+    leanNorth = [
+      north[0] * cb + east[0] * sb,
+      north[1] * cb + east[1] * sb,
+      north[2] * cb + east[2] * sb,
+    ];
+    leanEast = [
+      east[0] * cb - north[0] * sb,
+      east[1] * cb - north[1] * sb,
+      east[2] * cb - north[2] * sb,
+    ];
+  }
   const up = unit([
-    radial[0] + tiltNorth * north[0] + tiltEast * east[0],
-    radial[1] + tiltNorth * north[1] + tiltEast * east[1],
-    radial[2] + tiltNorth * north[2] + tiltEast * east[2],
+    radial[0] + tiltNorth * leanNorth[0] + tiltEast * leanEast[0],
+    radial[1] + tiltNorth * leanNorth[1] + tiltEast * leanEast[1],
+    radial[2] + tiltNorth * leanNorth[2] + tiltEast * leanEast[2],
   ]);
 
   // Orthonormal right-handed basis where +X ≈ east, +Y = up, +Z ≈ south (toward viewer).
@@ -403,14 +422,17 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
   ];
 
   const focusScale = placement.focusScale ?? 1;
-  const height = scaleForZoom(placement.baseHeight ?? 0.056, placement.zoomDamp ?? 0.32, view.scale) * focusScale;
+  const clipMinY = Math.max(0, Math.min(0.9, placement.clipMinY ?? 0));
+  const visibleSpan = Math.max(0.05, 1 - clipMinY);
+  const visibleHeight = scaleForZoom(placement.baseHeight ?? 0.056, placement.zoomDamp ?? 0.32, view.scale) * focusScale;
+  const height = visibleHeight / visibleSpan;
   const bob = placement.bobAmp
     ? Math.sin(timeMs * (placement.bobSpeed ?? 0.0014) + (placement.bobPhase ?? 0)) * placement.bobAmp
     : 0;
   const hover = placement.hover
-    ? scaleForZoom(placement.hover, placement.zoomDamp ?? 0.32, view.scale) * focusScale + bob * (height / (placement.baseHeight || 0.056))
+    ? scaleForZoom(placement.hover, placement.zoomDamp ?? 0.32, view.scale) * focusScale + bob * (visibleHeight / (placement.baseHeight || 0.056))
     : 0;
-  const sink = (placement.sink ?? 0) * height;
+  const sink = (clipMinY + (placement.sink ?? 0) * visibleSpan) * height;
 
   const origin = [
     radial[0] + radial[0] * hover - up[0] * sink,
@@ -418,8 +440,8 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
     radial[2] + radial[2] * hover - up[2] * sink,
   ];
 
-  // Surface contact/drop shadow sits flush just above the unit sphere.
-  const shadowLift = 0.0022;
+  // Surface contact/drop shadow sits flush just above the unit sphere at every zoom level.
+  const shadowLift = 0.0018 / Math.pow(Math.max(1, Number(view.scale) || 1), 0.65);
   const shadowRadius = scaleForZoom(placement.shadowRadius ?? (placement.baseHeight ?? 0.056) * 0.58, placement.zoomDamp ?? 0.32, view.scale) * focusScale;
   const shadowOrigin = [
     radial[0] * (1 + shadowLift),
@@ -434,6 +456,7 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
     up,
     forward,
     height,
+    clipMinY,
     depth: radial[2],
     grounded: !placement.hover,
     shadowOrigin,
@@ -446,20 +469,27 @@ export function monumentFrameOnSphere(site, view, placement = {}, timeMs = 0) {
 }
 
 /**
- * Monument frame for the Google-Earth style 3D terrain camera (tilt + bearing + perspective + relief).
- * Takes the flat-globe frame and carries it through the exact same transform as `projectTiltedPoint`
- * so models sit on the terrain and stay upright as the camera orbits.
- * Frame vectors are in the monument pass's orthographic screen space (xy post perspective divide,
- * z = camera-space depth), so render with `sphereClip: false`.
+ * Monument frame for the Google-Earth style 3D terrain camera & Flight Simulator (tilt + bearing + perspective + relief).
+ * Carries the monument's true 3D frame into tilted camera space (`q`) so the vertex shader performs exact
+ * per-vertex perspective projection and depth-buffer matching with `TERRAIN_VS_BASE`.
+ * Upright monuments stand strictly perpendicular to the curved globe (`up = radial`) once tilted, while
+ * `preserveTilt` landmarks (e.g. Sword of Sargeras) preserve their physical slant in world space.
  *
  * @param {object} pose `{ tilt, bearing, radius, height, elevation, elevationScale }` where radius/height
  *   are CSS pixels (globe radius and viewport height) and elevation is the normalized DEM sample.
  */
 export function monumentFrameOnPose(site, view, pose, placement = {}, timeMs = 0) {
-  const base = monumentFrameOnSphere(site, view, { ...placement, cullZ: -1 }, timeMs);
-  if (!base) return null;
   const tilt = Math.max(0, Number(pose.tilt) || 0);
   const bearing = Number(pose.bearing) || 0;
+  // Smoothly stand upright monuments truly vertical (perpendicular to the curved globe) as camera tilts into 3D/flight view.
+  const topDownBlendScale = 1 - smoothstep(0.05, 0.45, tilt);
+  const base = monumentFrameOnSphere(site, view, {
+    ...placement,
+    cullZ: -1,
+    topDownBlendScale,
+    tiltBearing: bearing,
+  }, timeMs);
+  if (!base) return null;
   const cb = Math.cos(bearing);
   const sb = Math.sin(bearing);
   const ct = Math.cos(tilt);
@@ -470,37 +500,39 @@ export function monumentFrameOnPose(site, view, pose, placement = {}, timeMs = 0
     return [bx, by * ct + v[2] * st, -by * st + v[2] * ct];
   };
   const k = (Number(pose.radius) || 1) * perspectiveInvDistance(pose.height, tilt);
-  const lift = 1 + (Number(pose.elevation) || 0) * (Number(pose.elevationScale) || 0);
-  const place = p => {
-    const q = rot([p[0] * lift, p[1] * lift, p[2] * lift - 1]);
-    const denom = 1 - q[2] * k;
-    return denom > 0.05 ? { pos: [q[0] / denom, q[1] / denom, q[2]], q, denom } : null;
-  };
-  const ground = place(base.radial);
-  if (!ground) return null;
-  // Visibility: outward normal dotted with the camera ray, same as projectTiltedPoint's depth.
+  const elevDelta = (Number(pose.elevation) || 0) * (Number(pose.elevationScale) || 0);
+  const toCameraQ = p => rot([
+    p[0] + base.radial[0] * elevDelta,
+    p[1] + base.radial[1] * elevDelta,
+    p[2] + base.radial[2] * elevDelta - 1,
+  ]);
+  const groundQ = toCameraQ(base.radial);
+  const denom = 1 - groundQ[2] * k;
+  if (denom <= 0.10) return null;
+  // Visibility: outward normal dotted with the camera ray, matching projectTiltedPoint's depth.
   const n = rot(base.radial);
-  const vx = -k * ground.q[0];
-  const vy = -k * ground.q[1];
-  const vLen = Math.hypot(vx, vy, ground.denom) || 1;
-  const depth = (n[0] * vx + n[1] * vy + n[2] * ground.denom) / vLen;
+  const vx = -k * groundQ[0];
+  const vy = -k * groundQ[1];
+  const vLen = Math.hypot(vx, vy, denom) || 1;
+  const depth = (n[0] * vx + n[1] * vy + n[2] * denom) / vLen;
   if (depth < (placement.cullZ ?? -0.18)) return null;
-  const origin = place(base.origin);
-  const shadow = place(base.shadowOrigin);
-  if (!origin || !shadow) return null;
+  const originQ = toCameraQ(base.origin);
+  const shadowQ = toCameraQ(base.shadowOrigin);
   return {
     ...base,
-    origin: origin.pos,
-    radial: [ground.pos[0], ground.pos[1], depth],
+    origin: originQ,
+    radial: [groundQ[0] / denom, groundQ[1] / denom, depth],
     right: rot(base.right),
     up: rot(base.up),
     forward: rot(base.forward),
-    height: base.height / ground.denom,
+    height: base.height,
+    screenHeight: base.height / denom,
+    perspK: k,
     depth,
-    shadowOrigin: shadow.pos,
+    shadowOrigin: shadowQ,
     shadowEast: rot(base.shadowEast),
     shadowNorth: rot(base.shadowNorth),
-    shadowRadius: base.shadowRadius / ground.denom,
+    shadowRadius: base.shadowRadius,
   };
 }
 
@@ -530,7 +562,7 @@ export function monumentFrameOnSlab(slabPoint, rotation, scale, placement = {}, 
   const north = rot([0, 1, 0]);
   const originBase = rot(slabPoint);
 
-  const topDownBlend = placement.preserveTilt ? 1 : smoothstep(0.54, 0.94, radial[2]);
+  const topDownBlend = placement.preserveTilt ? 1 : smoothstep(0.76, 0.97, radial[2]);
   const tiltNorth = (placement.tiltNorth ?? 0.56) * 0.55 * topDownBlend;
   const tiltEast = (placement.tiltEast ?? 0) * 0.55 * topDownBlend;
   const up = unit([
@@ -600,24 +632,29 @@ export function monumentFrameOnSlab(slabPoint, rotation, scale, placement = {}, 
 export function projectMonumentHit(frame, [cx, cy], radius, width, height, aspectX = 0.72) {
   if (!frame) return null;
   const { origin, right, up, forward, height: h, depth } = frame;
+  const perspK = Number(frame.perspK) || 0;
+  const y0 = frame.clipMinY || 0;
+  const yAt = t => y0 + (1 - y0) * t;
   const toScreen = (lx, ly, lz) => {
     const wx = origin[0] + h * (lx * right[0] + ly * up[0] + lz * forward[0]);
     const wy = origin[1] + h * (lx * right[1] + ly * up[1] + lz * forward[1]);
     const wz = origin[2] + h * (lx * right[2] + ly * up[2] + lz * forward[2]);
-    return [cx + wx * radius, cy - wy * radius, wz];
+    const denom = perspK > 0 ? Math.max(0.05, 1 - wz * perspK) : 1;
+    return [cx + (wx / denom) * radius, cy - (wy / denom) * radius, wz];
   };
-  const base = toScreen(0, 0.04, 0);
-  const mid = toScreen(0, 0.48, 0);
-  const hilt = toScreen(0, 0.58, 0);
-  const top = toScreen(0, 0.98, 0);
-  const hw = aspectX * 0.5;
+  const base = toScreen(0, yAt(0.04), 0);
+  const mid = toScreen(0, yAt(0.48), 0);
+  const hilt = toScreen(0, yAt(0.58), 0);
+  const top = toScreen(0, yAt(0.98), 0);
+  const hw = aspectX * 0.5 * (1 - y0);
   const samples = [
     base, top, mid,
-    toScreen(-hw, 0.35, 0), toScreen(hw, 0.35, 0),
-    toScreen(-hw, 0.72, 0), toScreen(hw, 0.72, 0),
-    toScreen(0, 0.5, hw), toScreen(0, 0.5, -hw),
+    toScreen(-hw, yAt(0.35), 0), toScreen(hw, yAt(0.35), 0),
+    toScreen(-hw, yAt(0.72), 0), toScreen(hw, yAt(0.72), 0),
+    toScreen(0, yAt(0.5), hw), toScreen(0, yAt(0.5), -hw),
   ];
-  if (base[2] <= -0.15 && top[2] <= 0) return null;
+  if (perspK === 0 && base[2] <= -0.15 && top[2] <= 0) return null;
+  if (perspK > 0 && depth <= -0.18) return null;
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const [sx, sy] of samples) {
     if (sx < minX) minX = sx;
@@ -663,6 +700,7 @@ const MONUMENT_VS = `
   uniform vec2 uScreenOrigin;
   uniform vec2 uScreenScale;
   uniform float uZScale;
+  uniform float uPerspK;
   varying highp vec3 vWorldPos;
   varying highp vec3 vWorldNormal;
   varying highp vec2 vUv;
@@ -692,7 +730,10 @@ const MONUMENT_VS = `
     vWorldNormal = nrm.x * uRight + nrm.y * uUp + nrm.z * uForward;
     vUv = aUv;
     vLocalY = aPosition.y;
-    gl_Position = vec4(uScreenOrigin + worldPos.xy * uScreenScale, -worldPos.z * uZScale, 1.0);
+    float w = 1.0 - worldPos.z * uPerspK;
+    vec2 clipXY = uScreenOrigin * w + worldPos.xy * uScreenScale;
+    float ndcZ = clamp(-worldPos.z * uZScale, -0.98, 0.98);
+    gl_Position = vec4(clipXY, ndcZ * w, w);
   }
 `;
 
@@ -710,10 +751,12 @@ const MONUMENT_FS = `
   uniform float uAdditiveBase;
   uniform float uUnlit;
   uniform float uGrounded;
+  uniform float uClipMinY;
   uniform float uOpacity;
   uniform float uHover;
   uniform float uSphereClip;
   uniform float uPremultiplied;
+  uniform float uPerspK;
   uniform vec3 uSun;
   varying highp vec3 vWorldPos;
   varying highp vec3 vWorldNormal;
@@ -721,6 +764,7 @@ const MONUMENT_FS = `
   varying highp float vLocalY;
 
   void main() {
+    if (vLocalY < uClipMinY) discard;
     if (uSphereClip > 0.5) {
       float r2 = dot(vWorldPos.xy, vWorldPos.xy);
       if (r2 <= 1.0 && vWorldPos.z <= sqrt(1.0 - r2)) discard;
@@ -734,11 +778,15 @@ const MONUMENT_FS = `
     vec3 n = normalize(vWorldNormal);
     if (!gl_FrontFacing) n = -n;
     vec3 sun = normalize(uSun);
+    vec3 viewDir = uPerspK > 0.0001
+      ? normalize(vec3(-vWorldPos.xy * uPerspK, max(0.05, 1.0 - vWorldPos.z * uPerspK)))
+      : vec3(0.0, 0.0, 1.0);
     float ndl = dot(n, sun);
     float diffuse = max(0.0, ndl);
     float wrap = max(0.0, ndl * 0.5 + 0.5);
-    float camFill = 0.5 + 0.5 * abs(n.z);
-    float rim = pow(1.0 - min(1.0, abs(n.z)), 2.4);
+    float ndv = abs(dot(n, viewDir));
+    float camFill = 0.5 + 0.5 * ndv;
+    float rim = pow(1.0 - min(1.0, ndv), 2.4);
 
     if (uAdditiveBase > 0.5) {
       // Translucent deep-toned architectural core for additive-only arcane models (e.g. Dalaran)
@@ -767,11 +815,12 @@ const MONUMENT_FS = `
       return;
     }
 
-    vec3 halfVec = normalize(sun + vec3(0.0, 0.0, 1.0));
+    vec3 halfVec = normalize(sun + viewDir);
     float spec = pow(max(0.0, dot(n, halfVec)), 18.0) * 0.24;
     float hasBaseGlow = step(0.01, uBaseGlow.r + uBaseGlow.g + uBaseGlow.b);
-    float ao = (uGrounded > 0.5 && hasBaseGlow < 0.5) ? mix(0.80, 1.0, smoothstep(0.0, 0.12, vLocalY)) : 1.0;
-    float woundBounce = (1.0 - smoothstep(0.0, 0.26, vLocalY)) * hasBaseGlow;
+    float normLocalY = (vLocalY - uClipMinY) / max(0.05, 1.0 - uClipMinY);
+    float ao = (uGrounded > 0.5 && hasBaseGlow < 0.5) ? mix(0.80, 1.0, smoothstep(0.0, 0.12, normLocalY)) : 1.0;
+    float woundBounce = (1.0 - smoothstep(0.0, 0.26, normLocalY)) * hasBaseGlow;
 
     vec3 lit;
     if (uUnlit > 0.5) {
@@ -808,13 +857,18 @@ const SHADOW_VS = `
   uniform vec2 uScreenOrigin;
   uniform vec2 uScreenScale;
   uniform float uZScale;
+  uniform float uPerspK;
+  uniform float uDepthBias;
   varying highp vec3 vWorldPos;
   varying highp vec2 vQuad;
   void main() {
     vec3 worldPos = uOrigin + uRadius * (aQuad.x * uEast + aQuad.y * uNorth);
     vWorldPos = worldPos;
     vQuad = aQuad;
-    gl_Position = vec4(uScreenOrigin + worldPos.xy * uScreenScale, -worldPos.z * uZScale, 1.0);
+    float w = 1.0 - worldPos.z * uPerspK;
+    vec2 clipXY = uScreenOrigin * w + worldPos.xy * uScreenScale;
+    float ndcZ = clamp(-worldPos.z * uZScale - uDepthBias, -0.98, 0.98);
+    gl_Position = vec4(clipXY, ndcZ * w, w);
   }
 `;
 
@@ -916,6 +970,8 @@ function uploadMonumentToGl(gl, model) {
 const NO_FLAP = new Float32Array(4);
 
 export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.55, premultiplied = false } = {}) {
+  // Enable 32-bit element indices in WebGL1 so large WMO monuments (>65k verts, e.g. Icecrown Citadel) render cleanly.
+  gl.getExtension?.('OES_element_index_uint');
   const link = (vs, fs) => {
     const prog = gl.createProgram();
     gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, vs));
@@ -937,16 +993,16 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
   };
   const mUni = Object.fromEntries([
     'uOrigin', 'uRight', 'uUp', 'uForward', 'uScale', 'uFlap',
-    'uScreenOrigin', 'uScreenScale', 'uZScale',
+    'uScreenOrigin', 'uScreenScale', 'uZScale', 'uPerspK',
     'uMap', 'uHasTexture', 'uBaseColor', 'uEmissiveFactor', 'uEmissiveTint', 'uBaseGlow',
-    'uAlphaMode', 'uAlphaCutoff', 'uAdditive', 'uAdditiveBase', 'uUnlit', 'uGrounded',
+    'uAlphaMode', 'uAlphaCutoff', 'uAdditive', 'uAdditiveBase', 'uUnlit', 'uGrounded', 'uClipMinY',
     'uOpacity', 'uHover', 'uSphereClip', 'uPremultiplied', 'uSun',
   ].map(name => [name, gl.getUniformLocation(meshProg, name)]));
 
   const sAttrPos = gl.getAttribLocation(shadowProg, 'aQuad');
   const sUni = Object.fromEntries([
     'uOrigin', 'uEast', 'uNorth', 'uRadius',
-    'uScreenOrigin', 'uScreenScale', 'uZScale',
+    'uScreenOrigin', 'uScreenScale', 'uZScale', 'uPerspK', 'uDepthBias',
     'uOpacity', 'uSphereClip', 'uPremultiplied',
   ].map(name => [name, gl.getUniformLocation(shadowProg, name)]));
 
@@ -1047,6 +1103,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     gl.uniform2f(sUni.uScreenOrigin, originX, originY);
     gl.uniform2f(sUni.uScreenScale, scaleX, scaleY);
     gl.uniform1f(sUni.uZScale, zScale);
+    gl.uniform1f(sUni.uDepthBias, sphereClip ? 0 : 0.0012);
     gl.uniform1f(sUni.uSphereClip, sphereClip ? 1 : 0);
     gl.uniform1f(sUni.uPremultiplied, premultiplied ? 1 : 0);
 
@@ -1073,6 +1130,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform3fv(sUni.uEast, f.shadowEast);
       gl.uniform3fv(sUni.uNorth, f.shadowNorth);
       gl.uniform1f(sUni.uRadius, f.shadowRadius);
+      gl.uniform1f(sUni.uPerspK, f.perspK || 0);
       gl.uniform1f(sUni.uOpacity, f.shadowOpacity * opacity);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
@@ -1126,7 +1184,9 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform3fv(mUni.uForward, f.forward);
       gl.uniform4fv(mUni.uFlap, f.flap || NO_FLAP);
       gl.uniform1f(mUni.uScale, f.height);
+      gl.uniform1f(mUni.uPerspK, f.perspK || 0);
       gl.uniform1f(mUni.uGrounded, f.grounded ? 1 : 0);
+      gl.uniform1f(mUni.uClipMinY, f.clipMinY || 0);
       gl.uniform3fv(mUni.uBaseGlow, item.placement?.baseGlow || [0, 0, 0]);
       gl.uniform1f(mUni.uHover, hoveredId && item.id === hoveredId ? 1 : 0);
       drawPrimList(gpu, gpu.opaquePrims, opacity, item.emissiveTint, bindState);
@@ -1154,7 +1214,9 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform3fv(mUni.uForward, f.forward);
       gl.uniform4fv(mUni.uFlap, f.flap || NO_FLAP);
       gl.uniform1f(mUni.uScale, f.height);
+      gl.uniform1f(mUni.uPerspK, f.perspK || 0);
       gl.uniform1f(mUni.uGrounded, f.grounded ? 1 : 0);
+      gl.uniform1f(mUni.uClipMinY, f.clipMinY || 0);
       gl.uniform3fv(mUni.uBaseGlow, item.placement?.baseGlow || [0, 0, 0]);
       gl.uniform1f(mUni.uHover, hoveredId && item.id === hoveredId ? 1 : 0);
       if (gpu.blendPrims.length) {
@@ -1178,7 +1240,9 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
       gl.uniform3fv(mUni.uForward, f.forward);
       gl.uniform4fv(mUni.uFlap, f.flap || NO_FLAP);
       gl.uniform1f(mUni.uScale, f.height);
+      gl.uniform1f(mUni.uPerspK, f.perspK || 0);
       gl.uniform1f(mUni.uGrounded, 0);
+      gl.uniform1f(mUni.uClipMinY, f.clipMinY || 0);
       gl.uniform1f(mUni.uHover, hoveredId && item.id === hoveredId ? 1 : 0);
       drawPrimList(gpu, gpu.additivePrims, additiveOnly ? opacity * 0.56 : opacity, item.emissiveTint, bindState, false);
     }

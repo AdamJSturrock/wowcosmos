@@ -57,6 +57,17 @@ function buildIcons(doc) {
       '<path d="M12 6.8l.95 2.1 2.25.25-1.7 1.5.48 2.2-1.98-1.15-1.98 1.15.48-2.2-1.7-1.5 2.25-.25L12 6.8Z" fill="currentColor"/>',
       'earth-icon earth-icon--guesser',
     ),
+    flightSim: () => createSvg(
+      doc,
+      '0 0 28 28',
+      24,
+      24,
+      '<circle cx="14" cy="14" r="10.2" fill="none" stroke="currentColor" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="2.4 2.2"/>' +
+      '<path d="M2.6 11.4c3.4-.3 6.2.8 8.3 2.7l-1.3 2.3c-2.6-.5-5-.3-7 .8 1.5-2.1 1.7-4 0-5.8Zm22.8 0c-3.4-.3-6.2.8-8.3 2.7l1.3 2.3c2.6-.5 5-.3 7 .8-1.5-2.1-1.7-4 0-5.8Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>' +
+      '<path d="M14 4.2 16.4 12.2 14 23.4 11.6 12.2 14 4.2Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<circle cx="14" cy="12.8" r="1.8" fill="currentColor"/>',
+      'earth-icon earth-icon--flight-sim',
+    ),
     pegman: () => createSvg(
       doc,
       '0 0 24 24',
@@ -209,6 +220,7 @@ export function createStatusAnnouncer(statusEl) {
 export function createEarthControls({
   container,
   statusEl = null,
+  onFlightSim,
   onPegmanToggle,
   onPegmanPointerDown,
   onRecenter,
@@ -233,6 +245,7 @@ export function createEarthControls({
   };
 
   const state = {
+    flightSimActive: false,
     pegmanActive: false,
     is3D: false,
     basemap: 'artwork',
@@ -261,6 +274,21 @@ export function createEarthControls({
     });
     guesserBtn.appendChild(icons.guesser());
     toolbar.appendChild(guesserBtn);
+  }
+
+  // Optional Azeroth Flight Simulator toggle button (placed right next to Pegman).
+  let flightSimBtn = null;
+  if (typeof onFlightSim === 'function') {
+    flightSimBtn = createEl(doc, 'button', {
+      type: 'button',
+      className: 'earth-btn earth-btn--circle earth-btn--flight-sim',
+      'data-earth-control': 'flight-sim',
+      'aria-label': 'Flight Simulator',
+      'aria-pressed': 'false',
+      title: 'Flight Simulator (F)',
+    });
+    flightSimBtn.appendChild(icons.flightSim());
+    toolbar.appendChild(flightSimBtn);
   }
 
   // 1. Pegman Street View toggle circle.
@@ -369,6 +397,7 @@ export function createEarthControls({
 
   const buttons = {
     ...(guesserBtn ? { guesser: guesserBtn } : {}),
+    ...(flightSimBtn ? { flightSim: flightSimBtn } : {}),
     pegman: pegmanBtn,
     recenter: recenterBtn,
     toggle3D: toggle3DBtn,
@@ -400,6 +429,17 @@ export function createEarthControls({
       if (isAriaDisabled(guesserBtn)) return;
       onPlayGuesser();
       announcer.announce('Azeroth Guesser opened');
+    });
+  }
+
+  if (flightSimBtn) {
+    listen(flightSimBtn, 'click', () => {
+      if (isAriaDisabled(flightSimBtn)) return;
+      const next = !state.flightSimActive;
+      state.flightSimActive = next;
+      flightSimBtn.setAttribute('aria-pressed', String(next));
+      onFlightSim(next);
+      announcer.announce(next ? 'Flight Simulator active' : 'Flight Simulator closed');
     });
   }
 
@@ -647,6 +687,18 @@ export function createEarthControls({
    */
   function update(next = {}) {
     if (!next || typeof next !== 'object') return;
+
+    if (typeof next.flightSimActive === 'boolean' && flightSimBtn) {
+      state.flightSimActive = next.flightSimActive;
+      flightSimBtn.setAttribute('aria-pressed', String(next.flightSimActive));
+    }
+    if (typeof next.flightSimAvailable === 'boolean' && flightSimBtn) {
+      setAriaDisabled(flightSimBtn, !next.flightSimAvailable);
+    }
+    if (typeof next.flightSimHidden === 'boolean' && flightSimBtn) {
+      flightSimBtn.hidden = next.flightSimHidden;
+      ensureTabStop?.();
+    }
 
     if (typeof next.pegmanActive === 'boolean') {
       state.pegmanActive = next.pegmanActive;

@@ -1,3 +1,5 @@
+import { instanceAliasFor } from './instances.js';
+
 export const videoCreators = [
   {
     id: 'karazhan-library',
@@ -1365,18 +1367,33 @@ function trailerEraPriority(video, edition, expansion) {
   return 1;
 }
 
+const videoFallbackParent = {
+  'molten-front': 'firelands',
+  'amirdrassil-in-the-dream': 'amirdrassil',
+  'emerald-dream-early': 'emerald-dream',
+};
+
 export function videosForPlace(placeId, limit = 3, { edition, expansion } = {}) {
   if (!placeId) return [];
-  const matches = loreVideos.filter(video => video.places.includes(placeId));
+  let lookupId = placeId;
+  let matches = loreVideos.filter(video => video.places.includes(lookupId));
+  if (!matches.length) {
+    const fallbackId = instanceAliasFor(placeId)?.instanceId
+      || (Object.hasOwn(videoFallbackParent, placeId) ? videoFallbackParent[placeId] : null);
+    if (fallbackId) {
+      lookupId = fallbackId;
+      matches = loreVideos.filter(video => video.places.includes(lookupId));
+    }
+  }
   const trailers = matches.filter(video => video.collection === 'expansion-trailers');
   const other = matches.filter(video => video.collection !== 'expansion-trailers');
 
   trailers.sort((a, b) =>
     trailerEraPriority(a, edition, expansion) - trailerEraPriority(b, edition, expansion) ||
-    a.places.indexOf(placeId) - b.places.indexOf(placeId),
+    a.places.indexOf(lookupId) - b.places.indexOf(lookupId),
   );
   // Prefer videos where this place is a primary (earlier) tag over broad continent/world tags.
-  other.sort((a, b) => a.places.indexOf(placeId) - b.places.indexOf(placeId) || a.places.length - b.places.length);
+  other.sort((a, b) => a.places.indexOf(lookupId) - b.places.indexOf(lookupId) || a.places.length - b.places.length);
 
   if (limit <= 0) return [...trailers, ...other];
   if (!trailers.length) return other.slice(0, limit);
@@ -1388,7 +1405,7 @@ export function videosForPlace(placeId, limit = 3, { edition, expansion } = {}) 
     limit >= 3 &&
     edition !== 'classic' &&
     trailers.length >= 2 &&
-    trailers[1].places.indexOf(placeId) <= 1;
+    trailers[1].places.indexOf(lookupId) <= 1;
   const trailerSlots = Math.min(trailers.length, allowTwoTrailers ? 2 : 1);
   const pickedTrailers = trailers.slice(0, trailerSlots);
   const pickedOther = other.slice(0, limit - pickedTrailers.length);

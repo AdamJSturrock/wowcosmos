@@ -13,6 +13,7 @@ import {
   atlasRootPath,
   AUDIBLE_TRIAL_URL,
   bookPath,
+  bossQuizPath,
   communityPath,
   libraryPath,
   merchandisePath,
@@ -162,6 +163,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const locTours = localizePath(toursPath, locale);
   const locModels = localizePath(modelsPath, locale);
   const locPlay = localizePath(playPath, locale);
+  const locBossQuiz = localizePath(bossQuizPath, locale);
   const locLibrary = localizePath(libraryPath, locale);
   const locVideos = localizePath(videosPath, locale);
   const locStore = localizePath(storePath, locale);
@@ -593,6 +595,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               </ul>
               <div class="spotlight-actions">
                 <a class="btn-primary" href="${escape(locPlay)}">${escape(tr('Play WoWGuesser', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(locBossQuiz)}">${escape(tr("Who's That Raid Boss?!", locale))}</a>
                 <a class="btn-secondary" href="${escape(`${locAtlas}?sv=ek-stormwind-gates#retail/world`)}">${escape(tr('Try 360° Street View', locale))}</a>
               </div>
             </div>
@@ -847,6 +850,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <nav aria-label="${escape(tr('Site information', locale))}">
         <a href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
         <a href="${escape(locPlay)}">${escape(tr('WoWGuesser', locale))}</a>
+        <a href="${escape(locBossQuiz)}">${escape(tr("Who's That Raid Boss?!", locale))}</a>
         <a href="${escape(locTours)}">${escape(tr('Audio Tours', locale))}</a>
         <a href="${escape(locModels)}">${escape(tr('3D Models', locale))}</a>
         <a href="${escape(locAddon)}">${escape(tr('WoW Addon', locale))}</a>

@@ -85,9 +85,12 @@ async function featherMinimapOcean(inputBuf, width, height, demEntry) {
       isWaterLike[i] = 1;
       continue;
     }
-    // Deep open ocean minimap color: uniform dark cool teal/navy or near-black void (Outland)
+    // Deep open ocean minimap color: uniform dark cool teal/navy, near-black void (Outland),
+    // or flat neutral-grey untextured WDT dev/placeholder tiles (e.g. Zandalar exterior strips).
     const maxC = Math.max(r, g, b);
+    const minC = Math.min(r, g, b);
     const darkVoid = maxC < 20;
+    const flatDevGrey = (maxC - minC) <= 6 && r >= 88 && r <= 168;
     const darkOceanColor = (b >= r + 6 && g >= r + 3 && r < 42 && g < 74 && b < 96)
       || (b >= r + 14 && r < 52 && g < 86 && b < 116);
     if (demSmall) {
@@ -96,10 +99,10 @@ async function featherMinimapOcean(inputBuf, width, height, demEntry) {
       const waterMask = demSmall[p + 2];
       const landTileMask = demSmall[p + 3];
       const demOcean = (landTileMask < 24) || (waterMask > 150 && z <= 4.0);
-      if (demOcean || darkVoid || (darkOceanColor && z <= 6.0)) {
+      if (demOcean || darkVoid || (flatDevGrey && z <= 4.0) || (darkOceanColor && z <= 6.0)) {
         isWaterLike[i] = 1;
       }
-    } else if (darkVoid || darkOceanColor) {
+    } else if (darkVoid || flatDevGrey || darkOceanColor) {
       isWaterLike[i] = 1;
     }
   }

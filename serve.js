@@ -24,14 +24,16 @@ import { renderMerchandisePage } from './scripts/merchandise-page.js';
 import { renderModelsEmbedDocsPage } from './scripts/models-embed-docs-page.js';
 import { renderModelsEmbedPage } from './scripts/models-embed-page.js';
 import { renderModelsPage } from './scripts/models-page.js';
+import { renderBossQuizPage } from './scripts/boss-quiz-page.js';
 import { renderPlayPage } from './scripts/play-page.js';
+import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import {
-  addonPath, communityPath, galleryPath, libraryPath, merchandisePath,
-  modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath,
+  addonPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
   toursPath, videosPath,
 } from './src/library-paths.js';
@@ -44,6 +46,7 @@ await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio
 const root = new URL('./', import.meta.url);
 const contentTypes = {
   css: 'text/css; charset=utf-8',
+  glb: 'model/gltf-binary',
   js: 'text/javascript; charset=utf-8',
   mp3: 'audio/mpeg',
   mp4: 'video/mp4',
@@ -58,7 +61,7 @@ const port = Number(process.env.PORT ?? 4173);
 const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
-const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
+const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/models\/[a-z0-9-]+\.glb|src\/space-sim\/[a-z0-9-]+\.(?:css|js)|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
 const indexTemplateUrl = new URL('index.html', root);
 let indexTemplateCache = { mtimeMs: -1, text: '' };
 
@@ -263,6 +266,10 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderAddonPage(origin, locale));
     } else if (basePath === playPath || basePath === playPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPlayPage(origin, locale));
+    } else if (basePath === bossQuizPath || basePath === bossQuizPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderBossQuizPage(origin, locale));
+    } else if (basePath === spacePath || basePath === spacePath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderSpacePage(origin, locale));
     } else if (cover) {
       const edition = booksById.get(cover[1]);
       const variants = downloadableCover(edition) && await localCoverVariants(edition);

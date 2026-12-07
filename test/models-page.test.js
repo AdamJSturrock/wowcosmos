@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import sharp from 'sharp';
 import { LOCALES, loadAllLocales, localizePath } from '../src/i18n.js';
@@ -8,6 +9,14 @@ import { siteDiscovery } from '../scripts/site-discovery.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { CATALOG_SHARD_TOTAL_ENTRIES } from '../src/catalog-shards-manifest.js';
+import {
+  defaultWieldModeForEntry,
+  normalizeWieldMode,
+  resolveShowcase3DModel,
+  validWieldModesForEntry,
+} from '../src/boss-viewer-3d.js';
+import { parseEmbedParams } from '../src/models-embed.js';
+import { buildEmbedQueryParams } from '../src/models-embed-docs.js';
 
 const productionOrigin = 'https://wowcosmos.com';
 const root = new URL('../', import.meta.url);
@@ -81,4 +90,88 @@ test('sitemaps, llms.txt, and social card renderer include /models/ and /social/
   assert.equal(meta.format, 'png');
   assert.equal(meta.width, SOCIAL_CARD_WIDTH);
   assert.equal(meta.height, SOCIAL_CARD_HEIGHT);
+});
+
+test('Legion Artifacts shard provides all 36 artifacts with 6 upgrade tiers, color tints, dual-wield & paired off-hands', async () => {
+  const shard = JSON.parse(readFileSync(new URL('../data/catalog-shards/artifacts.json', import.meta.url), 'utf8'));
+  const entries = Object.entries(shard.entries || {});
+  assert.equal(entries.length, 36, 'all 36 Legion class/spec artifacts present');
+
+  const expectedTiers = ['Classic', 'Upgraded', 'Valorous', 'War-Torn', 'Challenging', 'Hidden'];
+  let dualMirrorCount = 0;
+  let pairedOffhandCount = 0;
+  let shapeshiftDualCount = 0;
+
+  for (const [slug, entry] of entries) {
+    assert.ok(Array.isArray(entry.models) && entry.models.length === 6, `${slug} has 6 upgrade tiers`);
+    assert.deepEqual(entry.models.map(m => m.tier), expectedTiers, `${slug} follows Artifact Forge tier order`);
+    for (const m of entry.models) {
+      assert.ok(Array.isArray(m.tints) && m.tints.length >= 4, `${slug}/${m.name} has >=4 color tints`);
+      for (const t of m.tints) {
+        assert.match(t.swatch || '', /^#[0-9a-f]{6}$/i, `${slug}/${m.name} tint has valid hex swatch`);
+        assert.ok(typeof t.file === 'string' && t.file.endsWith('.glb'), `${slug}/${m.name} tint has GLB file`);
+      }
+    }
+
+    if (entry.wieldType === 'dual-mirror') {
+      dualMirrorCount++;
+      assert.equal(defaultWieldModeForEntry(entry), 'dual');
+      assert.deepEqual(validWieldModesForEntry(entry), ['dual', 'single']);
+    } else if (['dual-pair', 'weapon-shield', 'weapon-offhand'].includes(entry.wieldType)) {
+      pairedOffhandCount++;
+      assert.equal(defaultWieldModeForEntry(entry), 'dual');
+      assert.deepEqual(validWieldModesForEntry(entry), ['dual', 'main', 'offhand']);
+      for (const m of entry.models) {
+        for (const t of m.tints) {
+          assert.ok(t.offhand?.file?.endsWith('.glb'), `${slug}/${m.name} tint has paired offhand GLB`);
+        }
+      }
+    } else if (entry.wieldType === 'shapeshift-dual') {
+      shapeshiftDualCount++;
+      assert.equal(defaultWieldModeForEntry(entry), 'form');
+      assert.deepEqual(validWieldModesForEntry(entry), ['form', 'dual', 'single']);
+      for (const m of entry.models) {
+        assert.ok(Array.isArray(m.weaponTints) && m.weaponTints.length >= 4, `${slug}/${m.name} includes dual weapon tints`);
+      }
+    }
+  }
+
+  assert.equal(dualMirrorCount, 8, '8 mirrored dual-wield weapon artifacts');
+  assert.equal(pairedOffhandCount, 10, '10 asymmetric paired weapon/shield/off-hand artifacts');
+  assert.equal(shapeshiftDualCount, 2, '2 Druid shapeshift + dual weapon artifacts');
+
+  // Showcase legendary dual-wield weapons also default to dual presentation
+  const warglaivesDual = await resolveShowcase3DModel('warglaives-of-azzinoth', 0);
+  assert.equal(warglaivesDual?.activeWieldMode, 'dual');
+  assert.equal(warglaivesDual?.dualPresentation?.mode, 'mirror');
+  assert.equal(warglaivesDual?.dualPresentation?.layout, 'glaives');
+
+  const warglaivesSingle = await resolveShowcase3DModel('warglaives-of-azzinoth', 0, { wieldMode: 'single' });
+  assert.equal(warglaivesSingle?.activeWieldMode, 'single');
+  assert.equal(warglaivesSingle?.dualPresentation, null);
+  assert.equal(normalizeWieldMode({ wieldType: 'dual-mirror' }, 'invalid'), 'dual');
+});
+
+test('Model Viewer renders mobile-friendly Artifact Forge UI and embed params support tint & wield', () => {
+  const enHtml = renderModelsPage(productionOrigin, 'en');
+  assert.match(enHtml, /data-mobile-forge="closed"/);
+  assert.match(enHtml, /id="models-artifact-forge"/);
+  assert.match(enHtml, /data-artifact-forge/);
+  assert.match(enHtml, /data-forge-wield-bar[^>]*role="toolbar"[^>]*focusgroup="toolbar wrap"/);
+  assert.match(enHtml, /data-forge-swatches[^>]*role="toolbar"[^>]*focusgroup="toolbar wrap"/);
+  assert.match(enHtml, /data-forge-styles/);
+  assert.match(enHtml, /data-forge-quickbar[^>]*role="toolbar"[^>]*focusgroup="toolbar wrap"/);
+  assert.match(enHtml, /data-mobile-forge-toggle[^>]*aria-controls="models-artifact-forge"/);
+  assert.match(enHtml, /data-forge-status/);
+
+  const parsed = parseEmbedParams('?model=artifact-41&variant=2&tint=3&wield=offhand');
+  assert.equal(parsed.model, 'artifact-41');
+  assert.equal(parsed.variant, 2);
+  assert.equal(parsed.tint, 3);
+  assert.equal(parsed.wield, 'offhand');
+
+  const qs = buildEmbedQueryParams({ model: 'artifact-41', variant: 2, tint: 3, wield: 'offhand' });
+  assert.equal(qs.get('variant'), '2');
+  assert.equal(qs.get('tint'), '3');
+  assert.equal(qs.get('wield'), 'offhand');
 });

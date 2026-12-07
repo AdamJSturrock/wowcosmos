@@ -5,7 +5,7 @@ import { getLocale, localizePath, tr } from './i18n.js';
 import { audibleListing, bookPath } from './library-paths.js';
 import { raidBossArtByTour } from './audio-tours-boss-cues.js';
 import { audioTourTimings } from './audio-tours-timings.js';
-import { instanceById, instanceCatalog } from './instances-data.js';
+import { instanceCatalog, resolveInstanceForPlace } from './instances.js';
 
 export const tourPresentation = {
   // ── Character Sagas (AI-generated dynamic-pose transparent hero cutouts + bespoke accents & epilogues) ──
@@ -1946,16 +1946,16 @@ function lookupBossRecord(bossId) {
 function resolveRaidInstanceForTour(tour, stop) {
   if (!tour) return null;
   if (typeof tour.id === 'string' && tour.id.startsWith('raid-')) {
-    const direct = instanceById.get(tour.id.slice('raid-'.length));
+    const direct = resolveInstanceForPlace(tour.id.slice('raid-'.length));
     if (direct) return direct;
   }
   if (stop?.placeId) {
-    const fromStop = instanceById.get(stop.placeId);
+    const fromStop = resolveInstanceForPlace(stop.placeId);
     if (fromStop) return fromStop;
   }
   if (Array.isArray(tour.stops)) {
     for (const s of tour.stops) {
-      const inst = s?.placeId ? instanceById.get(s.placeId) : null;
+      const inst = s?.placeId ? resolveInstanceForPlace(s.placeId) : null;
       if (inst) return inst;
     }
   }

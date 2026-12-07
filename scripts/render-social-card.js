@@ -838,6 +838,13 @@ export const sectionSocialCards = [
     backdrop: 'src/social-galaxy-the-war-within.webp',
   },
   {
+    path: '/social/boss-quiz.png',
+    kicker: '3D SILHOUETTE QUIZ · 4 VARIANTS',
+    title: "Who's That Raid Boss?!",
+    subtitle: 'Raid Bosses, World Bosses, Heroes & Battle Pets · Daily & Ranked',
+    backdrop: 'src/audio-tours/art/raid-icecrown-frozen-throne.webp',
+  },
+  {
     path: '/social/merchandise.png',
     kicker: 'OFFICIAL COLLECTIBLES',
     title: 'Warcraft Merchandise',
@@ -853,6 +860,7 @@ const SECTION_THEMES = {
   '/social/community.png': themes.gilded,
   '/social/store.png': themes.astral,
   '/social/digital-store.png': themes.ember,
+  '/social/boss-quiz.png': themes.ember,
   '/social/merchandise.png': themes.verdant,
 };
 

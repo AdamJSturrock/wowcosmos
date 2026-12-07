@@ -329,37 +329,38 @@ export const WORLD_LANDMARKS = [
     ],
   },
   {
-    id: 'frozen-throne',
-    showcaseId: 'frozen-throne',
-    name: 'The Frozen Throne',
+    id: 'icecrown-citadel',
+    showcaseId: 'icecrown-citadel',
+    name: 'Icecrown Citadel',
     lighting: 'frost',
     floating: false,
     accent: '#82e2ff',
-    inspectCamera: { scale: 6.8, tiltRad: 0.98, yawOffset: 0.06, focusBoost: 0.40 },
+    inspectCamera: { scale: 6.4, tiltRad: 0.94, yawOffset: 0.06, focusBoost: 0.0 },
     lore: {
-      category: 'Seat of the Lich King',
+      category: 'Citadel of the Lich King',
       erasLabel: 'Wrath of the Lich King – Midnight',
-      summary: 'The jagged pinnacle of diamond-hard Twisting Nether ice crowning Icecrown Citadel, where Ner’zhul, Arthas Menethil, and Bolvar Fordragon bore the Helm of Domination.',
+      summary: 'The colossal saronite fortress built around Icecrown Glacier to anchor the Scourge’s armies and crown the Frozen Throne at its summit.',
       paragraphs: [
-        'Hurling Ner’zhul’s tortured spirit down from the Twisting Nether in a cask of enchanted ice, Kil’jaeden impaled the Frozen Throne into the summit of Icecrown Glacier. From this glacial peak, the Lich King’s telepathic will forged the Scourge and drew Prince Arthas across the sea to shatter the ice with Frostmourne and ascend as its sovereign.',
-        'High atop the saronite spires of Icecrown Citadel, Tirion Fordring shattered Frostmourne and Bolvar Fordragon took the burning crown to keep the mindless undead in check—until Sylvanas Windrunner tore the Helm of Domination apart, ripping open the veil to the Shadowlands directly above the throne.',
+        'Forged from black saronite—the hardened blood of the Old God Yogg-Saron—Icecrown Citadel rose around the glacial peak where Kil’jaeden first hurled Ner’zhul’s spirit in a cask of Twisting Nether ice. From its outer ramparts and the Court of Bones to the towering spire above, the fortress commanded the Lich King’s dominion over Northrend.',
+        'At the climax of the Northrend campaign, the Ashen Verdict stormed its gates, battled through the Plagueworks, Crimson Hall, and Frostwing Halls, and shattered Frostmourne at its summit—where Bolvar Fordragon took up the Helm of Domination until Sylvanas Windrunner tore open the veil to the Shadowlands directly above the spire.',
       ],
       facts: [
-        ['Location', 'Summit of Icecrown Citadel'],
-        ['Bearers', 'Ner’zhul · Arthas · Bolvar'],
-        ['Relic', 'Helm of Domination (Shattered)'],
+        ['Location', 'Southern Icecrown · Northrend'],
+        ['Material', 'Saronite & Glacial Ice'],
+        ['Summit', 'The Frozen Throne'],
       ],
     },
     mesh3d: {
-      baseHeight: 0.078,
-      zoomDamp: 0.30,
-      sink: 0.06,
-      tiltNorth: 0.60,
+      baseHeight: 0.067,
+      zoomDamp: 0.0,
+      clipMinY: 0.345,
+      sink: 0.03,
+      tiltNorth: 0.08,
       tiltEast: 0.0,
-      yaw: -1.28,
-      aspectX: 0.62,
-      shadowRadius: 0.036,
-      shadowOpacity: 0.40,
+      yaw: -0.436,
+      aspectX: 0.85,
+      shadowRadius: 0.040,
+      shadowOpacity: 0.38,
     },
     phases: [
       {
@@ -367,8 +368,8 @@ export const WORLD_LANDMARKS = [
         world: 'azeroth',
         region: 'northrend',
         zone: 'icecrown',
-        zoneUv: [0.538, 0.858],
-        eraNote: 'Icecrown Citadel · Northrend',
+        zoneUv: [0.506, 0.814],
+        eraNote: 'Icecrown Glacier · Northrend',
         variant: 'icecrown',
       },
     ],
@@ -694,9 +695,10 @@ export function landmarkEmblemSvg(id, variant = 'default') {
           <circle cx="6.8" cy="-1.2" r="1.05" fill="#6ce0ff"/>
         </g>`;
 
+    case 'icecrown-citadel':
     case 'frozen-throne':
       return `
-        <g class="wl-glyph wl-glyph--frozen-throne">
+        <g class="wl-glyph wl-glyph--icecrown-citadel">
           <path d="M-9.6 9.8 L-7.2 -3.6 L-4.6 1.2 L-2.4 -8.2 L0 -11.4 L2.4 -8.2 L4.6 1.2 L7.2 -3.6 L9.6 9.8 Z" fill="#2c3a4c" stroke="#101824" stroke-width=".95"/>
           <path d="M-5.2 9.8 L-2.6 -5.2 L0 -9.8 L2.6 -5.2 L5.2 9.8 Z" fill="#465e7a"/>
           <path d="M-2.2 9.8 L0 -6.4 L2.2 9.8 Z" fill="#7be0ff"/>

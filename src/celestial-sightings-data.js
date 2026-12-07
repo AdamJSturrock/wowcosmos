@@ -185,6 +185,31 @@ export const sightings = [
       wowheadUrl: 'https://www.wowhead.com/zone=7927/the-fel-hammer',
     },
   },
+  {
+    id: 'micronax', name: 'Micronax', category: 'Warcraft · Miniature Legion Command Ship',
+    difficulty: 'special',
+    art: art('./sighting-fel-hammer.webp'), accent: '#7cff6b', anchor: 'argus',
+    era: 'legion',
+    persistent: true,
+    formation: { region: 'argus', uv: [0.78, 0.22], scale: 0.68, delay: -2.4 },
+    model3d: {
+      slug: 'pet-666',
+      cdiId: 78587,
+      url: 'https://models.wowcosmos.com/catalog/cdi/78587.glb',
+      lighting: 'fel',
+    },
+    clue: 'Whenever his forces suffered setbacks on Azeroth, Kil’jaeden launched a pocket-sized Burning Legion command ship above Argus to terrorize the local wildlife.',
+    description: 'A miniature Burning Legion command vessel modeled after the Sentinax and rewarded from Glory of the Tomb Raider. Whenever his forces met setbacks on Azeroth, Kil’jaeden deployed Micronax over Argus to vent his frustrations.',
+    landmark: {
+      instanceType: 'Battle Pet · Legion · Glory of the Tomb Raider',
+      purpose: 'Miniature Burning Legion Command Ship (NPC #63724)',
+      bosses: ['Kil’jaeden', 'The Sentinax', 'Tomb of Sargeras'],
+      zoneRoute: '#retail/argus',
+      zoneLabel: 'Argus',
+      wikiUrl: 'https://warcraft.wiki.gg/wiki/Micronax',
+      wowheadUrl: 'https://www.wowhead.com/npc=63724/micronax',
+    },
+  },
 ];
 
 export const fallenVessels = [

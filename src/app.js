@@ -3686,15 +3686,15 @@ let flightSimInstance = null;
 let flightSimModulePromise = null;
 let flightSimRestoreIndex = false;
 
+const FLIGHT_SIM_WORLDS = new Set(['azeroth', 'outland', 'draenor', 'mardum', 'argus']);
+
 async function openFlightSimulator() {
-  // Ensure we are on the spherical Azeroth globe before opening Flight Simulator.
+  // Stay on the current world when flying over Azeroth, Outland, Draenor, Mardum, or Argus;
+  // only switch to Azeroth when launching from the Worlds star-chart or an unsupported interior chart.
   const activeRegion = state.catalog?.regionById?.get(state.region);
-  const onNonAzeroth = Boolean(
-    state.worlds
-    || (activeRegion && (activeRegion.projection === 'plane' || (activeRegion.world && activeRegion.world !== 'azeroth') || activeRegion.standaloneChart))
-    || state.region === 'argus'
-  );
-  if (onNonAzeroth) {
+  const currentWorld = activeRegion?.world || (state.region === 'argus' ? 'argus' : 'azeroth');
+  const supportedWorld = !state.worlds && FLIGHT_SIM_WORLDS.has(currentWorld) && !activeRegion?.standaloneChart;
+  if (!supportedWorld) {
     activate('world', 'azeroth');
   }
 
@@ -3704,6 +3704,20 @@ async function openFlightSimulator() {
     flightSimInstance = mod.createAzerothFlightSim({
       globe,
       hostElement: globeElement,
+      onSelectWorld: worldId => {
+        if (!worldId || worldId === 'azeroth') {
+          const curReg = state.catalog?.regionById?.get(state.region);
+          if (state.worlds || (curReg && curReg.world && curReg.world !== 'azeroth') || state.region === 'argus') {
+            go('world', 'azeroth');
+          }
+          return;
+        }
+        if (state.catalog?.regionById?.has(worldId)) {
+          go('region', worldId);
+        } else {
+          followPath(pathFor('region', worldId, 'retail', expansionById.get('midnight')));
+        }
+      },
       onLaunchSpaceSim: vehicle => {
         const shipQuery = vehicle?.kind === 'starship' && vehicle?.id ? `?ship=${encodeURIComponent(vehicle.id)}` : '';
         location.href = localizePath('/space/', activeLocale) + shipQuery;
@@ -3772,6 +3786,11 @@ const earthControls = earthControlsHost ? createEarthControls({
   onZoomIn: () => globe.zoom(1.22),
   onZoomOut: () => globe.zoom(.82),
 }) : null;
+
+if (earthControls?.buttons?.flightSim) {
+  earthControls.buttons.flightSim.innerHTML =
+    '<img class="earth-icon earth-icon--flight-emblem" src="/src/flight-sim-emblem.webp" alt="" width="28" height="28" decoding="async">';
+}
 
 if (earthControls?.buttons?.pegman) {
   earthControls.buttons.pegman.innerHTML =
@@ -3977,6 +3996,11 @@ if (pendingDeepLinkTour?.tourId) {
 } else {
   setIndex(!indexOverlay.matches);
   readPath();
+  if (new URLSearchParams(location.search).get('hunt') === '1') {
+    requestAnimationFrame(() => {
+      celestialSightings.openBook();
+    });
+  }
 }
 
 requestAnimationFrame(() => {

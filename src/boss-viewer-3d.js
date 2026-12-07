@@ -708,7 +708,51 @@ export async function loadAllCatalogShards() {
   return Promise.all(ids.map((id) => loadCatalogShard(id)));
 }
 
-export async function resolveShowcase3DModel(slug, modelIndex = 0) {
+const SHOWCASE_WIELD_DEFAULTS = {
+  'warglaives-of-azzinoth': {
+    wieldType: 'dual-mirror',
+    wieldLayout: 'glaives',
+    mainLabel: 'Main Hand',
+    offhandLabel: 'Off-Hand',
+  },
+  'fangs-of-the-father': {
+    wieldType: 'dual-mirror',
+    wieldLayout: 'daggers',
+    mainLabel: 'Golad',
+    offhandLabel: 'Tiriosh',
+  },
+};
+
+export function validWieldModesForEntry(entry) {
+  const wt = entry?.wieldType || '';
+  if (wt === 'dual-mirror') return ['dual', 'single'];
+  if (wt === 'dual-pair' || wt === 'weapon-shield' || wt === 'weapon-offhand') {
+    return ['dual', 'main', 'offhand'];
+  }
+  if (wt === 'shapeshift-dual') return ['form', 'dual', 'single'];
+  return [];
+}
+
+export function defaultWieldModeForEntry(entry) {
+  const wt = entry?.wieldType || '';
+  if (wt === 'dual-mirror' || wt === 'dual-pair' || wt === 'weapon-shield' || wt === 'weapon-offhand') {
+    return 'dual';
+  }
+  if (wt === 'shapeshift-dual') return 'form';
+  return null;
+}
+
+export function normalizeWieldMode(entry, requestedMode) {
+  const valid = validWieldModesForEntry(entry);
+  if (!valid.length) return null;
+  const clean = String(requestedMode || '').trim().toLowerCase();
+  if (clean && valid.includes(clean)) return clean;
+  if (clean === 'paired' && valid.includes('dual')) return 'dual';
+  if (clean === 'weapons' && valid.includes('dual')) return 'dual';
+  return defaultWieldModeForEntry(entry);
+}
+
+export async function resolveShowcase3DModel(slug, modelIndex = 0, options = {}) {
   if (!slug) return null;
   const manifest = await loadShowcase3DManifest();
   const key = String(slug).trim();
@@ -731,32 +775,72 @@ export async function resolveShowcase3DModel(slug, modelIndex = 0) {
   }
   if (!entry) return null;
 
-  const models = Array.isArray(entry.models) ? entry.models : [];
-  const requestedIndex = Number.isInteger(modelIndex) && modelIndex >= 0 ? modelIndex : 0;
-  const sub = models[requestedIndex];
-  const subUrl = sub ? resolveModelUrl(baseUrl, sub) : null;
+  const wieldDefaults = SHOWCASE_WIELD_DEFAULTS[resolvedSlug] || null;
+  const enrichedEntry = wieldDefaults ? { ...wieldDefaults, ...entry } : entry;
 
-  if (sub && subUrl) {
-    return {
-      ...entry,
-      ...sub,
-      slug: key,
-      canonicalSlug: resolvedSlug,
-      name: sub.name || entry.name,
-      models,
-      activeModelIndex: requestedIndex,
-      url: subUrl,
-    };
+  const models = Array.isArray(enrichedEntry.models) ? enrichedEntry.models : [];
+  const requestedIndex = Number.isInteger(modelIndex) && modelIndex >= 0 && modelIndex < models.length ? modelIndex : 0;
+  const sub = models[requestedIndex] || null;
+  const activeWieldMode = normalizeWieldMode(enrichedEntry, options?.wieldMode);
+
+  // Select active tint palette (Druid shapeshift artifacts swap between Bear/Cat form tints and Dual Weapon tints)
+  const useDruidWeaponTints = enrichedEntry.wieldType === 'shapeshift-dual'
+    && (activeWieldMode === 'dual' || activeWieldMode === 'single');
+  const rawTints = useDruidWeaponTints
+    ? (Array.isArray(sub?.weaponTints) && sub.weaponTints.length ? sub.weaponTints : (Array.isArray(sub?.tints) ? sub.tints : []))
+    : (Array.isArray(sub?.tints) ? sub.tints : []);
+  const requestedTint = Number.isInteger(options?.tintIndex) && options.tintIndex >= 0 ? options.tintIndex : 0;
+  const activeTintIndex = rawTints.length > 0 ? Math.min(requestedTint, rawTints.length - 1) : 0;
+  const activeTint = rawTints[activeTintIndex] || null;
+
+  const mergedTarget = activeTint || sub || enrichedEntry;
+  const activeOffhand = activeTint?.offhand || sub?.offhand || enrichedEntry.offhand || null;
+  const offhandUrl = activeOffhand ? resolveModelUrl(baseUrl, activeOffhand) : null;
+
+  let primarySource = mergedTarget;
+  let primaryUrl = resolveModelUrl(baseUrl, mergedTarget)
+    || (sub ? resolveModelUrl(baseUrl, sub) : null)
+    || resolveModelUrl(baseUrl, enrichedEntry);
+  let dualPresentation = null;
+
+  if (activeWieldMode === 'offhand' && activeOffhand && offhandUrl) {
+    primarySource = activeOffhand;
+    primaryUrl = offhandUrl;
+  } else if (activeWieldMode === 'dual') {
+    if (enrichedEntry.wieldType === 'dual-mirror' || enrichedEntry.wieldType === 'shapeshift-dual') {
+      dualPresentation = {
+        mode: 'mirror',
+        layout: enrichedEntry.wieldLayout || 'blades',
+      };
+    } else if (activeOffhand && offhandUrl) {
+      dualPresentation = {
+        mode: 'pair',
+        layout: enrichedEntry.wieldLayout || 'offhand-pair',
+        offhandUrl,
+        offhandEntry: activeOffhand,
+      };
+    }
   }
 
-  const primaryUrl = resolveModelUrl(baseUrl, entry);
   if (!primaryUrl) return null;
+
   return {
-    ...entry,
+    ...enrichedEntry,
+    ...(sub || {}),
+    ...primarySource,
     slug: key,
     canonicalSlug: resolvedSlug,
+    name: sub?.name || enrichedEntry.name,
+    baseName: enrichedEntry.name,
+    variantName: sub?.name || null,
+    tier: sub?.tier || null,
     models,
-    activeModelIndex: 0,
+    tints: rawTints,
+    activeModelIndex: sub ? requestedIndex : 0,
+    activeTintIndex,
+    activeWieldMode,
+    dualPresentation,
+    offhand: activeOffhand,
     url: primaryUrl,
   };
 }
@@ -3782,6 +3866,10 @@ export async function createBoss3DStage(container, options = {}) {
   let particleSystem = null;
   let billboardController = null;
   let physicsSystem = null;
+  let companionMixer = null;
+  let companionAction = null;
+  let companionParticleSystem = null;
+  let companionBillboardController = null;
   let outlineMeshes = [];
   let rimMaterials = [];
   let baseMaterials = [];
@@ -3897,7 +3985,7 @@ export async function createBoss3DStage(container, options = {}) {
       transparent: transparentMode,
       turntable: controls.autoRotate,
       particlesEnabled,
-      emitterCount: (particleSystem?.emitterCount || 0) + (compareParticleSystem?.emitterCount || 0),
+      emitterCount: (particleSystem?.emitterCount || 0) + (companionParticleSystem?.emitterCount || 0) + (compareParticleSystem?.emitterCount || 0),
       cameraPreset: activeCameraPreset,
       comparing: Boolean(compareGroup),
       splashing: splashActive,
@@ -4008,6 +4096,7 @@ export async function createBoss3DStage(container, options = {}) {
       }
     }
     particleSystem?.setAuraColor(rimHex, preset.fillColor);
+    companionParticleSystem?.setAuraColor(rimHex, preset.fillColor);
     compareParticleSystem?.setAuraColor(rimHex, preset.fillColor);
   }
 
@@ -4261,6 +4350,9 @@ export async function createBoss3DStage(container, options = {}) {
     if (particleSystem?.points) {
       particleSystem.points.visible = particlesEnabled;
     }
+    if (companionParticleSystem?.points) {
+      companionParticleSystem.points.visible = particlesEnabled;
+    }
     if (compareParticleSystem?.points) {
       compareParticleSystem.points.visible = particlesEnabled;
     }
@@ -4272,6 +4364,7 @@ export async function createBoss3DStage(container, options = {}) {
     if (!Number.isFinite(val) || val <= 0) return;
     timeScale = val;
     if (mixer) mixer.timeScale = timeScale;
+    if (companionMixer) companionMixer.timeScale = timeScale;
     if (compareMixer) compareMixer.timeScale = timeScale;
     emitState();
   }
@@ -5219,6 +5312,7 @@ export async function createBoss3DStage(container, options = {}) {
       rootGroup.updateMatrixWorld(true);
       physicsSystem?.settle(48);
       particleSystem?.setWorldTransform(1, 0);
+      companionParticleSystem?.setWorldTransform(1, 0);
       pedestalGroup.position.set(0, 0, 0);
       pedestalGroup.scale.copy(primaryPedestalScale);
       const baseOutline = 2.15 * 0.0055;
@@ -5262,12 +5356,23 @@ export async function createBoss3DStage(container, options = {}) {
       mixer.stopAllAction();
       mixer = null;
     }
+    if (companionMixer) {
+      companionMixer.stopAllAction();
+      companionMixer = null;
+    }
+    companionAction = null;
     if (particleSystem) {
       scene.remove(particleSystem.points);
       particleSystem.dispose();
       particleSystem = null;
     }
+    if (companionParticleSystem) {
+      scene.remove(companionParticleSystem.points);
+      companionParticleSystem.dispose();
+      companionParticleSystem = null;
+    }
     billboardController = null;
+    companionBillboardController = null;
     physicsSystem = null;
     activeAction = null;
     activeClipName = '';
@@ -5281,25 +5386,173 @@ export async function createBoss3DStage(container, options = {}) {
     }
   }
 
+  function loadGltfUrl(url) {
+    return new Promise((resolve, reject) => {
+      loader.load(url, resolve, undefined, reject);
+    });
+  }
+
+  async function loadMirrorGltfPair(url) {
+    if (typeof fetch === 'function' && typeof loader.parse === 'function') {
+      try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          const parseOnce = (ab) => new Promise((resolve, reject) => {
+            loader.parse(ab, '', resolve, reject);
+          });
+          const [g1, g2] = await Promise.all([parseOnce(buf.slice(0)), parseOnce(buf.slice(0))]);
+          return [g1, g2];
+        }
+      } catch {
+        /* Fallback to standard loader.load below */
+      }
+    }
+    return Promise.all([loadGltfUrl(url), loadGltfUrl(url)]);
+  }
+
+  function composeDualWeaponPair(primaryScene, companionScene, dualPresentation) {
+    const pairGroup = new THREE.Group();
+    const pivotA = new THREE.Group();
+    const pivotB = new THREE.Group();
+
+    primaryScene.updateMatrixWorld(true);
+    companionScene.updateMatrixWorld(true);
+    const boxA = new THREE.Box3().setFromObject(primaryScene);
+    const boxB = new THREE.Box3().setFromObject(companionScene);
+    const sizeA = new THREE.Vector3();
+    const centerA = new THREE.Vector3();
+    const sizeB = new THREE.Vector3();
+    const centerB = new THREE.Vector3();
+    boxA.getSize(sizeA);
+    boxA.getCenter(centerA);
+    boxB.getSize(sizeB);
+    boxB.getCenter(centerB);
+
+    const hA = Math.max(0.25, sizeA.y);
+    const hB = Math.max(0.25, sizeB.y);
+    const spanA = Math.max(sizeA.x, sizeA.z, 0.2);
+    const spanB = Math.max(sizeB.x, sizeB.z, 0.2);
+    const maxH = Math.max(hA, hB);
+
+    // Center each weapon horizontally and ground its bottom on y = 0 inside its pivot
+    primaryScene.position.set(-centerA.x, -boxA.min.y, -centerA.z);
+    companionScene.position.set(-centerB.x, -boxB.min.y, -centerB.z);
+    pivotA.add(primaryScene);
+    pivotB.add(companionScene);
+
+    const layout = dualPresentation?.layout || 'blades';
+    const isMirror = dualPresentation?.mode === 'mirror';
+
+    if (layout === 'glaives') {
+      const sep = Math.max(spanA * 0.44 + hA * 0.14, 0.36);
+      pivotA.position.set(-sep, 0, 0);
+      pivotA.rotation.set(0, 0.24, 0.15);
+      pivotB.position.set(sep, 0, 0);
+      pivotB.rotation.set(0, Math.PI - 0.24, -0.15);
+    } else if (layout === 'daggers') {
+      const sep = Math.max(spanA * 0.52 + hA * 0.15, 0.22);
+      pivotA.position.set(-sep, 0, 0);
+      pivotA.rotation.set(0, 0.18, 0.20);
+      pivotB.position.set(sep, 0, 0);
+      pivotB.rotation.set(0, Math.PI - 0.18, -0.20);
+    } else if (layout === 'fists') {
+      const sep = Math.max(spanA * 0.56 + hA * 0.12, 0.26);
+      pivotA.position.set(-sep, 0, 0);
+      pivotA.rotation.set(0, 0.30, 0.10);
+      pivotB.position.set(sep, 0, 0);
+      pivotB.rotation.set(0, Math.PI - 0.30, -0.10);
+    } else if (layout === 'shield-pair') {
+      const halfSpanA = Math.max(sizeA.x * 0.5, spanA * 0.36);
+      const halfSpanB = Math.max(sizeB.x * 0.5, spanB * 0.44);
+      const gap = Math.max(0.14, maxH * 0.08);
+      const totalHalf = (halfSpanA + halfSpanB + gap) * 0.5;
+      const liftA = hA < hB * 0.85 ? (hB - hA) * 0.22 : 0;
+      const liftB = hB < hA * 0.85 ? (hA - hB) * 0.22 : 0;
+      pivotA.position.set(-totalHalf + halfSpanA * 0.18, liftA, 0.06);
+      pivotA.rotation.set(0, 0.22, 0.11);
+      pivotB.position.set(totalHalf - halfSpanB * 0.08, liftB, -0.06);
+      pivotB.rotation.set(0, -0.24, -0.04);
+    } else if (layout === 'floating-offhand') {
+      const sep = Math.max((spanA + spanB) * 0.42, maxH * 0.28);
+      const floatY = Math.max(0.16, hA * 0.52 - hB * 0.35);
+      pivotA.position.set(-sep * 0.88, 0, 0);
+      pivotA.rotation.set(0, 0.16, 0.11);
+      pivotB.position.set(sep * 0.96, floatY, 0.08);
+      pivotB.rotation.set(0, -0.22, 0);
+    } else if (layout === 'quiver-pair') {
+      const sep = Math.max((spanA + spanB) * 0.36, maxH * 0.18);
+      const liftB = Math.max(0.06, (hA - hB) * 0.36);
+      pivotA.position.set(-sep * 0.72, 0, 0.04);
+      pivotA.rotation.set(0, 0.12, 0.04);
+      pivotB.position.set(sep * 1.05, liftB, -0.08);
+      pivotB.rotation.set(0, -0.30, -0.16);
+    } else if (layout === 'offhand-pair') {
+      const sep = Math.max((spanA + spanB) * 0.44, maxH * 0.24);
+      const floatY = hB < hA * 0.72 ? Math.max(0.10, hA * 0.42 - hB * 0.45) : 0;
+      pivotA.position.set(-sep * 0.85, 0, 0);
+      pivotA.rotation.set(0, 0.16, 0.09);
+      pivotB.position.set(sep * 0.98, floatY, 0.05);
+      pivotB.rotation.set(0, -0.22, -0.05);
+    } else {
+      // 'blades' (twin swords / twin hammers / Doomhammer + Fury of the Stonemother)
+      const sep = Math.max((spanA + spanB) * 0.34 + maxH * 0.13, 0.30);
+      const liftA = hA < hB * 0.88 ? (hB - hA) * 0.18 : 0;
+      const liftB = hB < hA * 0.88 ? (hA - hB) * 0.18 : 0;
+      pivotA.position.set(-sep, liftA, 0);
+      pivotA.rotation.set(0, 0.16, 0.14);
+      pivotB.position.set(sep, liftB, 0);
+      pivotB.rotation.set(0, isMirror ? Math.PI - 0.16 : -0.16, -0.14);
+    }
+
+    pairGroup.add(pivotA, pivotB);
+    pairGroup.updateMatrixWorld(true);
+    return pairGroup;
+  }
+
   async function loadModel(entry, {
     triggerSplash = false,
     splashAutoExit = true,
     splashReturnStyle: requestedReturnStyle,
     lighting,
     keepPreviousWhileLoading = false,
+    preserveCamera = false,
     onSplashStart,
     onSplashEnd,
   } = {}) {
     const token = ++loadToken;
+    const savedCamState = (preserveCamera && rootGroup && !splashActive)
+      ? {
+          pos: camera.position.clone(),
+          target: controls.target.clone(),
+          fov: camera.fov,
+          preset: activeCameraPreset,
+        }
+      : null;
     if (!keepPreviousWhileLoading || !entry?.url) {
       clearCurrentModel();
       currentEntry = entry;
     }
     if (!entry?.url) throw new Error('Missing 3D model URL');
 
-    const gltf = await new Promise((resolve, reject) => {
-      loader.load(cacheBustedModelUrl(entry), resolve, undefined, reject);
-    });
+    const dualPres = entry.dualPresentation || null;
+    let gltf = null;
+    let companionGltf = null;
+    const primaryUrl = cacheBustedModelUrl(entry);
+
+    if (dualPres?.mode === 'mirror') {
+      [gltf, companionGltf] = await loadMirrorGltfPair(primaryUrl);
+    } else if (dualPres?.mode === 'pair' && dualPres.offhandUrl) {
+      const offUrl = cacheBustedModelUrl({ ...(dualPres.offhandEntry || {}), url: dualPres.offhandUrl });
+      const [g1, g2] = await Promise.all([
+        loadGltfUrl(primaryUrl),
+        loadGltfUrl(offUrl).catch(() => null),
+      ]);
+      gltf = g1;
+      companionGltf = g2;
+    } else {
+      gltf = await loadGltfUrl(primaryUrl);
+    }
     if (disposed || token !== loadToken) return null;
     if (keepPreviousWhileLoading) {
       clearCurrentModel();
@@ -5322,9 +5575,8 @@ export async function createBoss3DStage(container, options = {}) {
       lightingKey = entryLight;
     }
 
-    const model = gltf.scene;
-    const wrapper = new THREE.Group();
-    wrapper.add(model);
+    const primaryModel = gltf.scene;
+    const companionModel = companionGltf?.scene || null;
 
     // Setup AnimationMixer & evaluate the live default turntable pose (Ready, falling back to Stand/Idle) + PHYS gravity BEFORE measuring bounds,
     // so skinned/animated models (like Queen Azshara's coiled tail) and gravity-draped hair/cloth
@@ -5335,14 +5587,14 @@ export async function createBoss3DStage(container, options = {}) {
       || null;
     // Create physics system BEFORE mixer runs so bindLocalQuat preserves the true glTF bind pose
     physicsSystem = createM2PhysicsSystem(THREE, {
-      model,
+      model: primaryModel,
       normScale: 1,
       rawPhysics,
     });
     clips = gltf.animations || [];
     const idleClip = clips.length ? pickDefaultTurntableClip(clips) : null;
     if (clips.length) {
-      mixer = new THREE.AnimationMixer(model);
+      mixer = new THREE.AnimationMixer(primaryModel);
       mixer.timeScale = timeScale;
       if (idleClip) {
         const probeAction = mixer.clipAction(idleClip);
@@ -5352,11 +5604,30 @@ export async function createBoss3DStage(container, options = {}) {
         mixer.update(0.05);
       }
     }
-    if (physicsSystem) {
-      model.updateMatrixWorld(true);
-      physicsSystem.settle(48);
-      model.updateMatrixWorld(true);
+    const companionClips = companionGltf?.animations || [];
+    const companionIdleClip = companionClips.length ? pickDefaultTurntableClip(companionClips) : null;
+    if (companionModel && companionClips.length) {
+      companionMixer = new THREE.AnimationMixer(companionModel);
+      companionMixer.timeScale = timeScale;
+      if (companionIdleClip) {
+        companionAction = companionMixer.clipAction(companionIdleClip);
+        companionAction.reset();
+        companionAction.setLoop(THREE.LoopRepeat, Infinity);
+        companionAction.play();
+        companionMixer.update(0.05);
+      }
     }
+    if (physicsSystem) {
+      primaryModel.updateMatrixWorld(true);
+      physicsSystem.settle(48);
+      primaryModel.updateMatrixWorld(true);
+    }
+
+    const model = companionModel
+      ? composeDualWeaponPair(primaryModel, companionModel, dualPres)
+      : primaryModel;
+    const wrapper = new THREE.Group();
+    wrapper.add(model);
 
     // Normalize true animated bounding box to a clean ~2.15-unit hero height, centered by stance footprint & resting squarely on y = 0
     const rawPlacement = computeModelPlacement(model, THREE);
@@ -5402,7 +5673,10 @@ export async function createBoss3DStage(container, options = {}) {
     const toAttachOutlines = [];
     let hasAdditiveMaterials = false;
 
-    await resolveM2Tex2Materials(gltf, model, THREE);
+    await resolveM2Tex2Materials(gltf, primaryModel, THREE);
+    if (companionGltf && companionModel) {
+      await resolveM2Tex2Materials(companionGltf, companionModel, THREE);
+    }
     if (disposed || token !== loadToken) {
       opaqueOutlineMat.dispose();
       disposeModelHierarchy(wrapper);
@@ -5534,16 +5808,26 @@ export async function createBoss3DStage(container, options = {}) {
       || gltf.parser?.json?.asset?.extras?.m2BillboardBones
       || [];
     billboardController = createBillboardBoneController(THREE, {
-      model,
+      model: primaryModel,
       rawBillboardBones,
     });
+    if (companionGltf && companionModel) {
+      const compBillboardBones = companionGltf.userData?.m2BillboardBones
+        || companionGltf.parser?.json?.extras?.m2BillboardBones
+        || companionGltf.parser?.json?.asset?.extras?.m2BillboardBones
+        || [];
+      companionBillboardController = createBillboardBoneController(THREE, {
+        model: companionModel,
+        rawBillboardBones: compBillboardBones,
+      });
+    }
     if (physicsSystem) {
       wrapper.updateMatrixWorld(true);
       physicsSystem.settle(48);
     }
 
     particleSystem = createBossParticleSystem(THREE, {
-      model,
+      model: primaryModel,
       gltfParser: gltf.parser,
       normScale,
       normBox,
@@ -5558,6 +5842,31 @@ export async function createBoss3DStage(container, options = {}) {
       particleSystem.points.visible = particlesEnabled;
       scene.add(particleSystem.points);
     }
+    if (companionGltf && companionModel) {
+      const compEmitters = companionGltf.userData?.m2Emitters
+        || companionGltf.scene?.userData?.m2Emitters
+        || companionGltf.parser?.json?.extras?.m2Emitters
+        || companionGltf.parser?.json?.asset?.extras?.m2Emitters
+        || [];
+      if (compEmitters.length) {
+        companionParticleSystem = createBossParticleSystem(THREE, {
+          model: companionModel,
+          gltfParser: companionGltf.parser,
+          normScale,
+          normBox,
+          normSize,
+          normCenter,
+          rawEmitters: compEmitters,
+          hasAdditiveMaterials,
+          preset,
+          initialClipName: companionIdleClip?.name || 'Ready',
+        });
+        if (companionParticleSystem) {
+          companionParticleSystem.points.visible = particlesEnabled;
+          scene.add(companionParticleSystem.points);
+        }
+      }
+    }
 
     // Frame camera generously around the centered turntable axis + optional curated framing overrides.
     // Include tall FX/orb/flame plumes above solidBox (capped at +22%) so heads/flames never clip top edge.
@@ -5565,6 +5874,14 @@ export async function createBoss3DStage(container, options = {}) {
     const frameSize = new THREE.Vector3(normSize.x, normSize.y + extraTop, normSize.z);
     const frameCenter = new THREE.Vector3(normCenter.x, normCenter.y + extraTop * 0.5, normCenter.z);
     frameCameraForBounds(frameSize, frameCenter, entry, { animate: false });
+    if (savedCamState && !triggerSplash) {
+      camera.position.copy(savedCamState.pos);
+      controls.target.copy(savedCamState.target);
+      camera.fov = savedCamState.fov;
+      camera.updateProjectionMatrix();
+      controls.update();
+      activeCameraPreset = savedCamState.preset;
+    }
 
     // Scale studio plinth to grounded stance footprint (not full wingspan!) so dragons, mounts,
     // world bosses, and wide-weapon heroes sit cleanly on proportioned plinths without edge clipping.
@@ -5606,9 +5923,9 @@ export async function createBoss3DStage(container, options = {}) {
     return {
       clips: clips.map(c => c.name),
       size: normSize,
-      emitterCount: particleSystem?.emitterCount || 0,
+      emitterCount: (particleSystem?.emitterCount || 0) + (companionParticleSystem?.emitterCount || 0),
       physicsBoneCount: physicsSystem?.boneCount || 0,
-      billboardBoneCount: billboardController?.count || 0,
+      billboardBoneCount: (billboardController?.count || 0) + (companionBillboardController?.count || 0),
     };
   }
 
@@ -5987,6 +6304,7 @@ export async function createBoss3DStage(container, options = {}) {
       comparePhysicsSystem.settle(48);
     }
     particleSystem?.setWorldTransform(pScale, x1);
+    companionParticleSystem?.setWorldTransform(pScale, x1);
     compareParticleSystem?.setWorldTransform(cScale, x2);
 
     // Update 3D studio metric height ruler backdrop behind the two models
@@ -6100,6 +6418,7 @@ export async function createBoss3DStage(container, options = {}) {
     renderer.setPixelRatio(pr);
     bloomRenderer?.setSize(w, h, pr);
     particleSystem?.setPixelRatio(pr);
+    companionParticleSystem?.setPixelRatio(pr);
     compareParticleSystem?.setPixelRatio(pr);
     if (splashActive && !splashUserMoved && rootGroup && activeSplashFraming) {
       const shot = computeSplashCameraShot(activeSplashFraming);
@@ -6197,6 +6516,10 @@ export async function createBoss3DStage(container, options = {}) {
         }
       }
     }
+    if (companionMixer && !paused) {
+      companionBillboardController?.resetBeforeMixer();
+      companionMixer.update(dt);
+    }
     if (compareMixer && !paused) {
       comparePhysicsSystem?.resetBeforeMixer();
       compareBillboardController?.resetBeforeMixer();
@@ -6213,7 +6536,9 @@ export async function createBoss3DStage(container, options = {}) {
     if (rootGroup) {
       if (paused) {
         billboardController?.resetBeforeMixer();
+        companionBillboardController?.resetBeforeMixer();
         if (mixer) mixer.update(0);
+        if (companionMixer) companionMixer.update(0);
         rootGroup.updateMatrixWorld(true);
         physicsSystem?.applyLastSolved();
       } else {
@@ -6221,6 +6546,7 @@ export async function createBoss3DStage(container, options = {}) {
         physicsSystem?.update(reducedMotion ? 0 : dt, { wind: !reducedMotion });
       }
       billboardController?.update(camera);
+      companionBillboardController?.update(camera);
     }
     if (compareGroup) {
       if (paused) {
@@ -6238,6 +6564,12 @@ export async function createBoss3DStage(container, options = {}) {
       particleSystem.points.visible = particlesEnabled;
       if (particlesEnabled) {
         particleSystem.update(!paused && !reducedMotion ? dt : 0, camera, activeClipName);
+      }
+    }
+    if (companionParticleSystem) {
+      companionParticleSystem.points.visible = particlesEnabled;
+      if (particlesEnabled) {
+        companionParticleSystem.update(!paused && !reducedMotion ? dt : 0, camera, '');
       }
     }
     if (compareParticleSystem) {

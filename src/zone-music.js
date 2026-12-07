@@ -1,4 +1,4 @@
-import { instanceById } from './instances-data.js';
+import { instanceAliasFor, resolveInstanceForPlace } from './instances.js';
 
 // Verified World of Warcraft in-game zone music YouTube embeds.
 // Re-verify anytime with: node scripts/verify-zone-music.js
@@ -420,11 +420,41 @@ function directMusicForPlace(placeId, edition, expansionId) {
   return Object.hasOwn(zoneMusic, placeId) ? zoneMusic[placeId] : null;
 }
 
+const musicFallbackParent = {
+  'molten-front': 'firelands',
+  'kelpthar-forest': 'vashjir',
+  'shimmering-expanse': 'vashjir',
+  'abyssal-depths': 'vashjir',
+  'deaths-of-chromie': 'caverns-of-time',
+  azmourne: 'caverns-of-time',
+  azmerloth: 'caverns-of-time',
+  'temple-of-five-dawns': 'the-wandering-isle',
+  'emerald-dream-early': 'emerald-dream',
+  'scorching-chasm': 'emerald-dream',
+  'wellspring-of-life': 'emerald-dream',
+  'eye-of-ysera': 'emerald-dream',
+  'smoldering-copse': 'emerald-dream',
+  'lushdream-crags': 'emerald-dream',
+  'amirdrassil-in-the-dream': 'emerald-dream',
+  'ancient-bough': 'emerald-dream',
+  'shoreline-roots': 'emerald-dream',
+  'whorlwing-basin': 'emerald-dream',
+  'the-coiled-isle': 'quelthalas',
+  'vaults-of-atalutek': 'quelthalas',
+  val: 'predacea',
+  naigtal: 'predacea',
+};
+
 export function musicForPlace(placeId, edition, expansionId) {
   if (!placeId) return null;
   const direct = directMusicForPlace(placeId, edition, expansionId);
   if (direct) return direct;
-  const inst = instanceById.get(placeId);
+  const alias = instanceAliasFor(placeId);
+  if (alias) {
+    const aliasTrack = directMusicForPlace(alias.instanceId, edition, expansionId);
+    if (aliasTrack) return aliasTrack;
+  }
+  const inst = resolveInstanceForPlace(placeId);
   if (inst) {
     const fallbackEdition = edition || (inst.expansion === 'classic' ? 'classic' : 'retail');
     const fallbackExpansion = expansionId || inst.expansion;
@@ -436,6 +466,11 @@ export function musicForPlace(placeId, edition, expansionId) {
       const regionTrack = directMusicForPlace(inst.parentRegion, fallbackEdition, fallbackExpansion);
       if (regionTrack) return regionTrack;
     }
+  }
+  const parentId = Object.hasOwn(musicFallbackParent, placeId) ? musicFallbackParent[placeId] : null;
+  if (parentId) {
+    const parentTrack = directMusicForPlace(parentId, edition, expansionId);
+    if (parentTrack) return parentTrack;
   }
   return null;
 }

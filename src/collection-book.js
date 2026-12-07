@@ -15,7 +15,7 @@ const collectionUi = {
     'Can you find them all?': 'Pouvez-vous tous les trouver ?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Résolvez les indices et explorez les mondes qu’ils désignent. Les vaisseaux retrouvés se rassemblent près d’Azeroth.',
     Sightings: 'Observations',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels hold their canonical posts: Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Huit vaisseaux se cachent dans le cosmos (3 Faciles, 2 Moyens, 3 Difficiles), tandis que huit vaisseaux fixes gardent leur emplacement canonique : Uluu, le Vindicaar, Aurobos, le Marteau gangrené et les quatre ailes du donjon de la Tempête.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while nine fixed vessels hold their canonical posts: Uluu, The Vindicaar, Micronax, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Cherchez dans Burning Crusade ou toute extension ultérieure. Huit vaisseaux se cachent dans le cosmos (3 Faciles, 2 Moyens, 3 Difficiles), tandis que neuf vaisseaux fixes gardent leur emplacement canonique : Uluu, le Vindicaar, Micronax, Aurobos, le Marteau gangrené et les quatre ailes du donjon de la Tempête.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Sélectionnez une silhouette pour obtenir un indice. Explorez son monde, sa lune, sa comète ou son royaume lointain pour découvrir l’observation.',
     Easy: 'Facile',
     Medium: 'Moyen',
@@ -84,7 +84,7 @@ const collectionUi = {
     'Can you find them all?': '¿Puedes encontrarlos todos?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Resuelve las pistas y explora los mundos que señalan. Las naves recuperadas se reúnen junto a Azeroth.',
     Sightings: 'Avistamientos',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels hold their canonical posts: Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Busca en The Burning Crusade o cualquier expansión posterior. Ocho naves se esconden por el cosmos (3 Fáciles, 2 Medias, 3 Difíciles), mientras que ocho naves fijas permanecen en sus puestos canónicos: Uluu, el Vindicaar, Aurobos, el Martillo Vil y las cuatro alas del Castillo de la Tempestad.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while nine fixed vessels hold their canonical posts: Uluu, The Vindicaar, Micronax, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Busca en The Burning Crusade o cualquier expansión posterior. Ocho naves se esconden por el cosmos (3 Fáciles, 2 Medias, 3 Difíciles), mientras que nueve naves fijas permanecen en sus puestos canónicos: Uluu, el Vindicaar, Micronax, Aurobos, el Martillo Vil y las cuatro alas del Castillo de la Tempestad.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Selecciona cualquier silueta para obtener una pista. Explora su mundo, luna, cometa o reino lejano para descubrir el avistamiento.',
     Easy: 'Fácil',
     Medium: 'Medio',
@@ -153,7 +153,7 @@ const collectionUi = {
     'Can you find them all?': 'Kannst du alle finden?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Löse Hinweise und erkunde die Welten, auf die sie deuten. Gefundene Schiffe versammeln sich neben Azeroth.',
     Sightings: 'Sichtungen',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels hold their canonical posts: Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Acht Raumschiffe verstecken sich im Kosmos (3 Leicht, 2 Mittel, 3 Schwer), während acht feste Schiffe an ihren kanonischen Orten verweilen: Uluu, die Vindikaar, die Aurobos, die Teufelshammer und die vier Flügel der Festung der Stürme.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while nine fixed vessels hold their canonical posts: Uluu, The Vindicaar, Micronax, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Suche in The Burning Crusade oder einer späteren Erweiterung. Acht Raumschiffe verstecken sich im Kosmos (3 Leicht, 2 Mittel, 3 Schwer), während neun feste Schiffe an ihren kanonischen Orten verweilen: Uluu, die Vindikaar, Micronax, die Aurobos, die Teufelshammer und die vier Flügel der Festung der Stürme.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Wähle eine Silhouette für einen Hinweis. Erkunde ihre Welt, ihren Mond, Kometen oder ein fernes Reich.',
     Easy: 'Leicht',
     Medium: 'Mittel',
@@ -222,7 +222,7 @@ const collectionUi = {
     'Can you find them all?': 'Riesci a trovarle tutte?',
     'Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.': 'Risolvi gli indizi ed esplora i mondi indicati. Le navi recuperate si radunano accanto ad Azeroth.',
     Sightings: 'Avistamenti',
-    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels hold their canonical posts: Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Otto astronavi si nascondono nel cosmo (3 Facili, 2 Medie, 3 Difficili), mentre otto vascelli fissi presidiano i loro luoghi canonici: Uluu, la Vindicaar, Aurobos, la Vilmartello e le quattro ali di Forte Tempesta.',
+    'Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while nine fixed vessels hold their canonical posts: Uluu, The Vindicaar, Micronax, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.': 'Cerca in The Burning Crusade o in qualsiasi espansione successiva. Otto astronavi si nascondono nel cosmo (3 Facili, 2 Medie, 3 Difficili), mentre nove vascelli fissi presidiano i loro luoghi canonici: Uluu, la Vindicaar, Micronax, Aurobos, la Vilmartello e le quattro ali di Forte Tempesta.',
     'Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.': 'Seleziona una sagoma per un indizio. Esplora il suo mondo, luna, cometa o reame lontano per scoprire l’avvistamento.',
     Easy: 'Facile',
     Medium: 'Medio',
@@ -391,7 +391,7 @@ export function createCollectionBook({
       </div>
       <div id="collection-rules" class="collection-rules" hidden>
         <h3>${label('Hunt rules')}</h3>
-        <p>${label('Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while eight fixed vessels hold their canonical posts: Uluu, The Vindicaar, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.')}</p>
+        <p>${label('Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while nine fixed vessels hold their canonical posts: Uluu, The Vindicaar, Micronax, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.')}</p>
         <p>${label('Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.')}</p>
       </div>
     </header>

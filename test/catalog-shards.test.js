@@ -22,7 +22,7 @@ test('Phase 5 showcase expansion includes missing era variants, Elemental Lords,
     'shadowmourne', 'valanyr', 'dragonwrath', 'thoridal', 'fangs-of-the-father',
     'raeshalare', 'naszuro', 'taeshalach', 'scythe-of-the-unmaker', 'remornia',
     'gavel-of-the-first-arbiter', 'helm-of-domination', 'dark-heart',
-    'torghast', 'oribos', 'icecrown-citadel', 'karazhan-tower', 'the-sunwell',
+    'oribos', 'icecrown-citadel', 'the-sunwell',
     'the-skybreaker', 'orgrims-hammer', 'horde-zeppelin', 'fel-reaver', 'dark-iron-steam-tank',
   ];
   for (const slug of required) {

@@ -1,0 +1,2815 @@
+// Google Earth-Style 3D Flight Simulator over Azeroth.
+// Lazy-loaded on first launch so initial WoWCosmos Atlas load stays 0 KB.
+// Drives the live Azeroth 3D globe beneath a transparent high-DPI Three.js aircraft/mount layer.
+
+import { SHOWCASE_3D_BASE_URL, showcase3DManifest } from './showcase-3d-manifest.js';
+import { FLIGHT_MODELS_MANIFEST } from './flight-models-manifest.js';
+
+const TAU = Math.PI * 2;
+const DEG_TO_RAD = Math.PI / 180;
+const RAD_TO_DEG = 180 / Math.PI;
+const CATALOG_MOUNTS_URL = `${SHOWCASE_3D_BASE_URL}/catalog/mounts.json`;
+
+const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const normalizeYaw = rad => Math.atan2(Math.sin(rad), Math.cos(rad));
+
+// ── Curated Fleet: Starships & Airships ─────────────────────────────────
+export const FLIGHT_STARSHIPS = [
+  {
+    id: 'the-vindicaar',
+    name: 'The Vindicaar',
+    kind: 'starship',
+    classLabel: 'Army of the Light Vessel',
+    blurb: 'Crystal-forged dimensional flagship built by the Draenei for the Argus campaign.',
+    showcaseSlug: 'the-vindicaar',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/the-vindicaar.glb`],
+    lighting: 'gold',
+    accent: '#facc15',
+    thrustColor: '#fde047',
+    spaceCapable: true,
+    cruiseSpeedKts: 310,
+    maxSpeedKts: 560,
+    turnRate: 1.05,
+    scaleFactor: 1.08,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.55, -0.05, 1.05], [0.55, -0.05, 1.05]],
+  },
+  {
+    id: 'the-fel-hammer',
+    name: 'The Fel Hammer',
+    kind: 'starship',
+    classLabel: 'Illidari Legion Flagship',
+    blurb: 'Seized Burning Legion command ship piloted by the Demon Hunters of Mardum.',
+    showcaseSlug: 'the-fel-hammer',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/the-fel-hammer.glb`],
+    lighting: 'fel',
+    accent: '#4ade80',
+    thrustColor: '#22c55e',
+    spaceCapable: true,
+    cruiseSpeedKts: 320,
+    maxSpeedKts: 580,
+    turnRate: 1.0,
+    scaleFactor: 1.1,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.6, 0.0, 1.1], [0.6, 0.0, 1.1]],
+  },
+  {
+    id: 'the-xenedar',
+    name: 'The Xenedar',
+    kind: 'starship',
+    classLabel: 'Prime Naaru Dimensional Ship',
+    blurb: 'Golden vessel of the Army of the Light that crossed the Twisting Nether for millennia.',
+    showcaseSlug: 'the-xenedar',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/the-xenedar.glb`],
+    lighting: 'gold',
+    accent: '#fbbf24',
+    thrustColor: '#fef08a',
+    spaceCapable: true,
+    cruiseSpeedKts: 295,
+    maxSpeedKts: 530,
+    turnRate: 0.92,
+    scaleFactor: 1.12,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[0, -0.05, 1.15]],
+  },
+  {
+    id: 'the-exodar',
+    name: 'The Exodar',
+    kind: 'starship',
+    classLabel: 'Draenei Dimensional Fortress',
+    blurb: 'Satellite wing of Tempest Keep that carried Prophet Velen and the Draenei to Azeroth.',
+    showcaseSlug: 'the-exodar',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/the-exodar.glb`],
+    lighting: 'void',
+    accent: '#c084fc',
+    thrustColor: '#a855f7',
+    spaceCapable: true,
+    cruiseSpeedKts: 280,
+    maxSpeedKts: 510,
+    turnRate: 0.88,
+    scaleFactor: 1.08,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.5, -0.08, 1.05], [0.5, -0.08, 1.05]],
+  },
+  {
+    id: 'immortal-squadron-fighter',
+    name: 'Immortal Squadron Fighter',
+    kind: 'starship',
+    classLabel: 'Orbital Interceptor',
+    blurb: 'Agile high-speed starfighter built for atmospheric swoops and orbital ascent.',
+    flightManifestKey: 'immortal-squadron-fighter',
+    localUrl: '/src/models/immortal-squadron-fighter.glb',
+    urls: [
+      '/src/models/immortal-squadron-fighter.glb',
+      `${SHOWCASE_3D_BASE_URL}/catalog/cdi/78587.glb`,
+      `${SHOWCASE_3D_BASE_URL}/showcase/the-vindicaar.glb`,
+    ],
+    lighting: 'frost',
+    accent: '#38bdf8',
+    thrustColor: '#38bdf8',
+    spaceCapable: true,
+    cruiseSpeedKts: 390,
+    maxSpeedKts: 720,
+    turnRate: 1.65,
+    scaleFactor: 1.0,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.36, -0.04, 0.95], [0.36, -0.04, 0.95]],
+  },
+  {
+    id: 'legion-destroyer',
+    name: 'Legion Command Destroyer',
+    kind: 'starship',
+    classLabel: 'Burning Legion Dreadnought',
+    blurb: 'Colossal fel-iron orbital warship armed with green annihilation batteries.',
+    flightManifestKey: 'legion-destroyer',
+    localUrl: '/src/models/legion-destroyer.glb',
+    urls: [
+      '/src/models/legion-destroyer.glb',
+      `${SHOWCASE_3D_BASE_URL}/showcase/the-fel-hammer.glb`,
+    ],
+    lighting: 'fel',
+    accent: '#4ade80',
+    thrustColor: '#22c55e',
+    spaceCapable: true,
+    cruiseSpeedKts: 275,
+    maxSpeedKts: 520,
+    turnRate: 0.86,
+    scaleFactor: 1.14,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.58, 0.0, 1.12], [0.58, 0.0, 1.12]],
+  },
+  {
+    id: 'micronax',
+    name: 'Micronax',
+    kind: 'starship',
+    classLabel: 'Legion Reconnaissance Cruiser',
+    blurb: 'Compact fel-powered dimensional scout craft deployed from the Antoran fleet.',
+    urls: [`${SHOWCASE_3D_BASE_URL}/catalog/cdi/78587.glb`],
+    lighting: 'fel',
+    accent: '#34d399',
+    thrustColor: '#10b981',
+    spaceCapable: true,
+    cruiseSpeedKts: 350,
+    maxSpeedKts: 640,
+    turnRate: 1.48,
+    scaleFactor: 1.0,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[0, -0.04, 0.9]],
+  },
+  {
+    id: 'the-skybreaker',
+    name: 'The Skybreaker',
+    kind: 'starship',
+    classLabel: 'Alliance Sky-Gunship',
+    blurb: 'Armored flagship of the Alliance air fleet patrolling Icecrown and the Eastern Kingdoms.',
+    showcaseSlug: 'the-skybreaker',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/the-skybreaker.glb`],
+    lighting: 'gold',
+    accent: '#60a5fa',
+    thrustColor: '#93c5fd',
+    spaceCapable: false,
+    cruiseSpeedKts: 220,
+    maxSpeedKts: 390,
+    turnRate: 0.85,
+    scaleFactor: 1.15,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.65, 0.02, 1.1], [0.65, 0.02, 1.1]],
+  },
+  {
+    id: 'orgrims-hammer',
+    name: "Orgrim's Hammer",
+    kind: 'starship',
+    classLabel: 'Horde Sky-Gunship',
+    blurb: 'Ironclad Horde dreadnought armed with heavy cannons and furnace-driven turbines.',
+    showcaseSlug: 'orgrims-hammer',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/orgrims-hammer.glb`],
+    lighting: 'ember',
+    accent: '#f87171',
+    thrustColor: '#fb923c',
+    spaceCapable: false,
+    cruiseSpeedKts: 220,
+    maxSpeedKts: 395,
+    turnRate: 0.85,
+    scaleFactor: 1.15,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.65, 0.02, 1.1], [0.65, 0.02, 1.1]],
+  },
+  {
+    id: 'horde-zeppelin',
+    name: 'Horde War Zeppelin',
+    kind: 'starship',
+    classLabel: 'Goblin Dirigible',
+    blurb: 'Iconic crimson-sailed airship ferrying champions between Orgrimmar, Stranglethorn, and Northrend.',
+    showcaseSlug: 'horde-zeppelin',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/horde-zeppelin.glb`],
+    lighting: 'ember',
+    accent: '#fb923c',
+    thrustColor: '#f97316',
+    spaceCapable: false,
+    cruiseSpeedKts: 185,
+    maxSpeedKts: 320,
+    turnRate: 0.82,
+    scaleFactor: 1.1,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.45, -0.15, 0.95], [0.45, -0.15, 0.95]],
+  },
+  {
+    id: 'tempest-keep',
+    name: 'Tempest Keep',
+    kind: 'starship',
+    classLabel: 'Naaru Dimensional Citadel',
+    blurb: 'Crystalline violet-gold interdimensional fortress forged by the Naaru.',
+    showcaseSlug: 'tempest-keep',
+    urls: [`${SHOWCASE_3D_BASE_URL}/showcase/tempest-keep.glb`],
+    lighting: 'void',
+    accent: '#e879f9',
+    thrustColor: '#d946ef',
+    spaceCapable: true,
+    cruiseSpeedKts: 265,
+    maxSpeedKts: 490,
+    turnRate: 0.78,
+    scaleFactor: 1.15,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[0, -0.1, 1.0]],
+  },
+];
+
+// ── Curated Hero Animated Flying Mounts ─────────────────────────────────
+export const FLIGHT_HERO_MOUNTS = [
+  {
+    id: 'golden-gryphon',
+    name: 'Golden Gryphon',
+    kind: 'mount',
+    classLabel: 'Alliance Aerial Steed',
+    blurb: 'Stalwart Wildhammer gryphon bred in the Aerie Peaks and Stormwind Griffon Roost.',
+    flightManifestKey: 'mount-golden-gryphon',
+    trueFlightAnim: true,
+    cdiId: 17697,
+    urls: [`${SHOWCASE_3D_BASE_URL}/catalog/cdi/17697.glb`],
+    lighting: 'gold',
+    accent: '#fbbf24',
+    thrustColor: '#fde68a',
+    spaceCapable: false,
+    cruiseSpeedKts: 245,
+    maxSpeedKts: 440,
+    turnRate: 1.55,
+    scaleFactor: 1.0,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.05, 0.2, 0.05], [1.05, 0.2, 0.05]],
+  },
+  {
+    id: 'tawny-wind-rider',
+    name: 'Tawny Wind Rider',
+    kind: 'mount',
+    classLabel: 'Horde Wyvern',
+    blurb: 'Fierce Kalimdor wyvern soaring from the spires of Orgrimmar and Thunder Bluff.',
+    flightManifestKey: 'mount-wind-rider',
+    trueFlightAnim: true,
+    cdiId: 17699,
+    urls: [`${SHOWCASE_3D_BASE_URL}/catalog/cdi/17699.glb`],
+    lighting: 'ember',
+    accent: '#fb923c',
+    thrustColor: '#fdba74',
+    spaceCapable: false,
+    cruiseSpeedKts: 250,
+    maxSpeedKts: 450,
+    turnRate: 1.6,
+    scaleFactor: 1.0,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.1, 0.18, 0.05], [1.1, 0.18, 0.05]],
+  },
+  {
+    id: 'ashes-of-alar',
+    name: "Ashes of Al'ar",
+    kind: 'mount',
+    classLabel: 'Phoenix of Tempest Keep',
+    blurb: "Beloved flame-winged phoenix of Kael'thas Sunstrider, leaving trails of arcane fire.",
+    flightManifestKey: 'mount-ashes-of-alar',
+    trueFlightAnim: true,
+    showcaseSlug: 'ashes-of-alar',
+    cdiId: 17890,
+    urls: [
+      `${SHOWCASE_3D_BASE_URL}/showcase/ashes-of-alar.glb`,
+      `${SHOWCASE_3D_BASE_URL}/catalog/cdi/17890.glb`,
+    ],
+    lighting: 'ember',
+    accent: '#f472b6',
+    thrustColor: '#fb7185',
+    spaceCapable: false,
+    cruiseSpeedKts: 295,
+    maxSpeedKts: 520,
+    turnRate: 1.72,
+    scaleFactor: 1.05,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.2, 0.18, 0.1], [1.2, 0.18, 0.1]],
+  },
+  {
+    id: 'onyx-netherwing-drake',
+    name: 'Onyx Netherwing Drake',
+    kind: 'mount',
+    classLabel: 'Outland Nether Dragonflight',
+    blurb: 'Crystalline-winged offspring of Neltharaku infused with the energies of the Twisting Nether.',
+    flightManifestKey: 'mount-netherwing-drake',
+    trueFlightAnim: true,
+    cdiId: 21520,
+    urls: [`${SHOWCASE_3D_BASE_URL}/catalog/cdi/21520.glb`],
+    lighting: 'void',
+    accent: '#a78bfa',
+    thrustColor: '#c084fc',
+    spaceCapable: false,
+    cruiseSpeedKts: 280,
+    maxSpeedKts: 500,
+    turnRate: 1.48,
+    scaleFactor: 1.05,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.25, 0.22, 0.0], [1.25, 0.22, 0.0]],
+  },
+  {
+    id: 'time-lost-proto-drake',
+    name: 'Time-Lost Proto-Drake',
+    kind: 'mount',
+    classLabel: 'Storm Peaks Legend',
+    blurb: 'Elusive golden proto-dragon glimpsed circling the freezing peaks of Northrend.',
+    flightManifestKey: 'mount-proto-drake',
+    trueFlightAnim: true,
+    showcaseSlug: 'time-lost-proto-drake',
+    cdiId: 28045,
+    urls: [
+      `${SHOWCASE_3D_BASE_URL}/showcase/time-lost-proto-drake.glb`,
+      `${SHOWCASE_3D_BASE_URL}/catalog/cdi/28045.glb`,
+    ],
+    lighting: 'gold',
+    accent: '#facc15',
+    thrustColor: '#fde047',
+    spaceCapable: false,
+    cruiseSpeedKts: 270,
+    maxSpeedKts: 485,
+    turnRate: 1.38,
+    scaleFactor: 1.06,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.25, 0.24, 0.05], [1.25, 0.24, 0.05]],
+  },
+  {
+    id: 'invincible',
+    name: 'Invincible',
+    kind: 'mount',
+    classLabel: "The Lich King's Steed",
+    blurb: 'Arthas Menethil’s faithful winged charger, raised in frost and shadow atop Icecrown.',
+    flightManifestKey: 'mount-invincible',
+    trueFlightAnim: true,
+    showcaseSlug: 'invincible',
+    cdiId: 31007,
+    urls: [
+      `${SHOWCASE_3D_BASE_URL}/showcase/invincible.glb`,
+      `${SHOWCASE_3D_BASE_URL}/catalog/cdi/31007.glb`,
+    ],
+    lighting: 'frost',
+    accent: '#7dd3fc',
+    thrustColor: '#38bdf8',
+    spaceCapable: false,
+    cruiseSpeedKts: 275,
+    maxSpeedKts: 495,
+    turnRate: 1.52,
+    scaleFactor: 1.02,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.0, 0.25, 0.05], [1.0, 0.25, 0.05]],
+  },
+  {
+    id: 'highland-drake',
+    name: 'Highland Drake',
+    kind: 'mount',
+    classLabel: 'Dragon Isles Skyrider',
+    blurb: 'Swift skyriding drake built for diving surges across Thaldraszus and the Waking Shores.',
+    flightManifestKey: 'mount-highland-drake',
+    trueFlightAnim: true,
+    cdiId: 106003,
+    urls: [`${SHOWCASE_3D_BASE_URL}/catalog/cdi/106003.glb`],
+    lighting: 'frost',
+    accent: '#60a5fa',
+    thrustColor: '#93c5fd',
+    spaceCapable: false,
+    cruiseSpeedKts: 315,
+    maxSpeedKts: 580,
+    turnRate: 1.62,
+    scaleFactor: 1.06,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.3, 0.22, 0.0], [1.3, 0.22, 0.0]],
+  },
+  {
+    id: 'mimirons-head',
+    name: "Mimiron's Head",
+    kind: 'mount',
+    classLabel: 'Ulduar Aerial Contraption',
+    blurb: 'Titan-forged V-07-TR-0N command module propelled by whistling arcane rotors.',
+    flightManifestKey: 'mount-mimirons-head',
+    trueFlightAnim: true,
+    showcaseSlug: 'mimirons-head',
+    cdiId: 28890,
+    urls: [
+      `${SHOWCASE_3D_BASE_URL}/showcase/mimirons-head.glb`,
+      `${SHOWCASE_3D_BASE_URL}/catalog/cdi/28890.glb`,
+    ],
+    lighting: 'gold',
+    accent: '#eab308',
+    thrustColor: '#38bdf8',
+    spaceCapable: false,
+    cruiseSpeedKts: 265,
+    maxSpeedKts: 475,
+    turnRate: 1.58,
+    scaleFactor: 0.96,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-0.6, 0.1, 0.5], [0.6, 0.1, 0.5]],
+  },
+];
+
+// Fallback catalog for mount search when offline / remote mounts.json unavailable
+export const CURATED_FLYING_MOUNTS_FALLBACK = [
+  { id: 'mount-478', name: 'Astral Cloud Serpent', file: 'catalog/cdi/46087.glb', expansion: 'mists', subtitle: 'Drop Mount' },
+  { id: 'mount-448', name: 'Jade Cloud Serpent', file: 'catalog/cdi/40590.glb', expansion: 'mists', subtitle: 'Reputation Mount' },
+  { id: 'mount-475', name: 'Heavenly Golden Cloud Serpent', file: 'catalog/cdi/43693.glb', expansion: 'mists', subtitle: 'Vendor Mount' },
+  { id: 'mount-364', name: 'Icebound Frostbrood Vanquisher', file: 'catalog/cdi/31154.glb', expansion: 'wrath', subtitle: 'Achievement Mount' },
+  { id: 'mount-365', name: 'Bloodbathed Frostbrood Vanquisher', file: 'catalog/cdi/31156.glb', expansion: 'wrath', subtitle: 'Achievement Mount' },
+  { id: 'mount-407', name: 'Sandstone Drake', file: 'catalog/cdi/35750.glb', expansion: 'cataclysm', subtitle: 'Profession Mount' },
+  { id: 'mount-417', name: 'Corrupted Fire Hawk', file: 'catalog/cdi/38046.glb', expansion: 'cataclysm', subtitle: 'Achievement Mount' },
+  { id: 'mount-522', name: 'Sky Golem', file: 'catalog/cdi/46686.glb', expansion: 'mists', subtitle: 'Profession Mount' },
+  { id: 'mount-267', name: 'Violet Proto-Drake', file: 'catalog/cdi/28043.glb', expansion: 'wrath', subtitle: 'Achievement Mount' },
+  { id: 'mount-664', name: 'Emerald Drake', file: 'catalog/cdi/25834.glb', expansion: 'warlords', subtitle: 'Achievement Mount' },
+  { id: 'mount-1217', name: 'G.M.O.D.', file: 'catalog/cdi/90189.glb', expansion: 'battle-for-azeroth', subtitle: 'Drop Mount' },
+  { id: 'mount-1266', name: 'Alabaster Stormtalon', file: 'catalog/cdi/92345.glb', expansion: 'battle-for-azeroth', subtitle: 'Promotion Mount' },
+  { id: 'mount-132', name: 'Swift Blue Gryphon', file: 'catalog/cdi/17759.glb', expansion: 'burning-crusade', subtitle: 'Vendor Mount' },
+  { id: 'mount-136', name: 'Swift Red Wind Rider', file: 'catalog/cdi/17719.glb', expansion: 'burning-crusade', subtitle: 'Vendor Mount' },
+  { id: 'mount-169', name: 'Swift Nether Drake', file: 'catalog/cdi/20344.glb', expansion: 'burning-crusade', subtitle: 'Achievement Mount' },
+  { id: 'mount-219', name: "Headless Horseman's Mount", file: 'catalog/cdi/25159.glb', expansion: 'burning-crusade', subtitle: 'Drop Mount' },
+  { id: 'mount-993', name: 'Squawks', file: 'catalog/cdi/79916.glb', expansion: 'battle-for-azeroth', subtitle: 'Drop Mount' },
+  { id: 'mount-2255', name: "Golden Ashes of Al'ar", file: 'catalog/cdi/121490.glb', expansion: 'the-war-within', subtitle: 'Heroic Mount' },
+];
+
+// ── Curated Multi-World Departure Points (Azeroth, Outland, Draenor, Mardum, Argus) ──
+export const FLIGHT_START_LOCATIONS = [
+  {
+    id: 'current',
+    name: 'Current Map Position',
+    worldId: null,
+    region: 'Current Realm',
+    zone: '',
+    yaw: null,
+    pitch: null,
+    headingDeg: 0,
+    altitudeFt: 3800,
+  },
+  {
+    id: 'stormwind',
+    name: 'Stormwind / Elwynn Forest (Azeroth)',
+    worldId: 'azeroth',
+    region: 'Eastern Kingdoms',
+    zone: 'Elwynn Forest',
+    yaw: 1.1162,
+    pitch: -0.4702,
+    headingDeg: 350,
+    altitudeFt: 3600,
+  },
+  {
+    id: 'orgrimmar',
+    name: 'Orgrimmar / Durotar (Azeroth)',
+    worldId: 'azeroth',
+    region: 'Kalimdor',
+    zone: 'Durotar',
+    yaw: -0.9279,
+    pitch: -0.0623,
+    headingDeg: 295,
+    altitudeFt: 3600,
+  },
+  {
+    id: 'icecrown',
+    name: 'Icecrown Citadel (Azeroth)',
+    worldId: 'azeroth',
+    region: 'Northrend',
+    zone: 'Icecrown',
+    yaw: -0.2720,
+    pitch: 0.9483,
+    headingDeg: 180,
+    altitudeFt: 4800,
+  },
+  {
+    id: 'hyjal',
+    name: 'Mount Hyjal / Nordrassil (Azeroth)',
+    worldId: 'azeroth',
+    region: 'Kalimdor',
+    zone: 'Mount Hyjal',
+    yaw: -1.0287,
+    pitch: 0.2423,
+    headingDeg: 145,
+    altitudeFt: 4400,
+  },
+  {
+    id: 'dalaran',
+    name: 'Dalaran / Broken Isles (Azeroth)',
+    worldId: 'azeroth',
+    region: 'Broken Isles',
+    zone: 'Dalaran',
+    yaw: 0.1932,
+    pitch: 0.0454,
+    headingDeg: 35,
+    altitudeFt: 4200,
+  },
+  {
+    id: 'dragon-isles',
+    name: 'Dragon Isles (Azeroth)',
+    worldId: 'azeroth',
+    region: 'Dragon Isles',
+    zone: 'Thaldraszus',
+    yaw: 0.9431,
+    pitch: 0.4785,
+    headingDeg: 25,
+    altitudeFt: 5200,
+  },
+  {
+    id: 'silithus',
+    name: 'Silithus Sword (Azeroth)',
+    worldId: 'azeroth',
+    region: 'Kalimdor',
+    zone: 'Silithus',
+    yaw: -1.2886,
+    pitch: -0.5104,
+    headingDeg: 15,
+    altitudeFt: 4600,
+  },
+  {
+    id: 'outland',
+    name: 'Outland (Hellfire / Tempest Keep)',
+    worldId: 'outland',
+    region: 'Outland',
+    zone: 'Hellfire Peninsula',
+    yaw: 0.30,
+    pitch: -0.02,
+    headingDeg: 0,
+    altitudeFt: 4200,
+  },
+  {
+    id: 'draenor',
+    name: 'Draenor (Frostfire / Shadowmoon)',
+    worldId: 'draenor',
+    region: 'Draenor',
+    zone: 'Frostfire Ridge',
+    yaw: -0.3537,
+    pitch: 0.2605,
+    headingDeg: 135,
+    altitudeFt: 4400,
+  },
+  {
+    id: 'mardum',
+    name: 'Mardum (Shattered Abyss)',
+    worldId: 'mardum',
+    region: 'Mardum',
+    zone: 'Shattered Abyss',
+    yaw: 0.0,
+    pitch: -0.15,
+    headingDeg: 0,
+    altitudeFt: 4000,
+  },
+  {
+    id: 'argus',
+    name: 'Argus (Krokuun / Antorus)',
+    worldId: 'argus',
+    region: 'Argus',
+    zone: 'Krokuun',
+    yaw: 0.24,
+    pitch: -0.16,
+    headingDeg: 310,
+    altitudeFt: 4600,
+  },
+];
+
+export const FLIGHT_CAMERA_MODES = [
+  { id: 'chase', label: 'Chase' },
+  { id: 'low', label: 'Cinematic Low' },
+  { id: 'hero', label: 'Hero 3/4' },
+  { id: 'nose', label: 'Cockpit' },
+];
+
+const FLYING_NAME_PATTERN = /\b(drake|dragon|gryphon|griffon|wind rider|wyvern|phoenix|serpent|proto-drake|hawk|hippogryph|bat|owl|raven|crow|eagle|parrot|sky|wing|flight|cloud|al'ar|mimiron|invincible|golem|carpet|rocket|shredder|disc|saucer|pterrordax|moth|bee|wasp|wrym|wyrm|faerie|celestial|starlight|stormtalon|dreadwing|netherwing|feldrake|vortex|tempest|spellwing|archmage|ash'adar|raptor|charger|horseman)\b/i;
+
+// ── Pure Math, Physics & Animation Helpers (exported for unit tests) ────
+
+const SINGLE_STERN_SHIPS = new Set([
+  'the-fel-hammer',
+  'micronax',
+  'immortal-squadron-fighter',
+  'legion-destroyer',
+  'the-exodar',
+  'tempest-keep',
+]);
+
+const TWIN_STERN_SHIPS = new Set([
+  'the-vindicaar',
+  'the-xenedar',
+  'the-skybreaker',
+  'orgrims-hammer',
+  'horde-zeppelin',
+]);
+
+/**
+ * Computes exact stern thruster nozzle positions anchored inside the normalized rear (+Z)
+ * bounding box of a starship/airship. Returns `[]` for flying mounts (no jet bars/orbs!).
+ */
+export function getThrusterAnchorOffsets(vehicle, bounds = null) {
+  if (!vehicle || vehicle.kind !== 'starship') return [];
+  const sternZ = Number.isFinite(bounds?.maxZ) ? bounds.maxZ - 0.04 : 0.56;
+  const midY = (Number.isFinite(bounds?.minY) && Number.isFinite(bounds?.maxY))
+    ? (bounds.minY + bounds.maxY) * 0.5 - (bounds.maxY - bounds.minY) * 0.04
+    : -0.02;
+  const spanX = (Number.isFinite(bounds?.minX) && Number.isFinite(bounds?.maxX))
+    ? (bounds.maxX - bounds.minX)
+    : 1.0;
+
+  if (TWIN_STERN_SHIPS.has(vehicle.id)) {
+    const halfSpread = clamp(spanX * 0.16, 0.14, 0.24);
+    return [
+      [-halfSpread, midY, sternZ],
+      [halfSpread, midY, sternZ],
+    ];
+  }
+  if (SINGLE_STERN_SHIPS.has(vehicle.id) || vehicle.kind === 'starship') {
+    return [[0, midY, sternZ]];
+  }
+  return [];
+}
+
+/**
+ * Formats the single top-center HUD location subtitle without mislabeling offworld realms as Azeroth.
+ */
+export function formatFlightLocationLine(loc = {}) {
+  const zone = String(loc.zone || '').trim();
+  const region = String(loc.region || '').trim();
+  const world = String(loc.world || '').trim();
+  if (zone && region && zone.toLowerCase() !== region.toLowerCase()) {
+    return `${zone} · ${region}`;
+  }
+  if (zone && world && zone.toLowerCase() !== world.toLowerCase()) {
+    return `${zone} · ${world}`;
+  }
+  if (region && world && region.toLowerCase() !== world.toLowerCase()) {
+    return `${region} · ${world}`;
+  }
+  return zone || region || world || 'The Great Sea';
+}
+
+export const MIN_ALTITUDE_FT = 120;
+export const MAX_ALTITUDE_FT = 18000;
+
+export function normalizeHeadingDeg(deg) {
+  let d = ((Number(deg) || 0) % 360 + 360) % 360;
+  if (Math.abs(d - 360) < 1e-6 || Object.is(d, -0)) d = 0;
+  return d;
+}
+
+export function altitudeToGlobeScale(altitudeFt) {
+  const alt = clamp(Number(altitudeFt) || 1800, MIN_ALTITUDE_FT, MAX_ALTITUDE_FT);
+  // Smooth log curve: 120ft -> 45.0 (rooftop/treetop skimming), 1600ft -> 12.5, 18000ft -> 1.45 (orbital curvature)
+  const norm = Math.log(alt / MIN_ALTITUDE_FT) / Math.log(MAX_ALTITUDE_FT / MIN_ALTITUDE_FT);
+  return clamp(45.0 * Math.pow(1.45 / 45.0, norm), 1.4, 46.0);
+}
+
+export function altitudeToGlobeTilt(altitudeFt) {
+  const alt = clamp(Number(altitudeFt) || 1800, MIN_ALTITUDE_FT, MAX_ALTITUDE_FT);
+  // Sweeping horizon oblique tilt at low/mid altitude (0.96 rad), flattening gently toward orbit (0.62 rad)
+  if (alt <= 5500) return lerp(0.96, 0.92, (alt - MIN_ALTITUDE_FT) / (5500 - MIN_ALTITUDE_FT));
+  return lerp(0.92, 0.62, (alt - 5500) / (MAX_ALTITUDE_FT - 5500));
+}
+
+export function createFlightPhysicsState(options = {}) {
+  const headingDeg = normalizeHeadingDeg(options.headingDeg ?? 0);
+  const throttle = clamp(options.throttle ?? 0.52, 0, 1);
+  const maxSpeedKts = Number(options.maxSpeedKts) || 480;
+  const cruiseSpeedKts = Number(options.cruiseSpeedKts) || 260;
+  return {
+    yaw: Number.isFinite(options.yaw) ? normalizeYaw(options.yaw) : 1.1162,
+    pitch: Number.isFinite(options.pitch) ? clamp(options.pitch, -1.32, 1.32) : -0.4702,
+    heading: headingDeg * DEG_TO_RAD,
+    headingDeg,
+    throttle,
+    speedKts: options.speedKts ?? cruiseSpeedKts * throttle,
+    altitudeFt: clamp(options.altitudeFt ?? 1800, MIN_ALTITUDE_FT, MAX_ALTITUDE_FT),
+    pitchDeg: 0,
+    rollDeg: 0,
+    verticalSpeedFpm: 0,
+    boostFuel: 1,
+    boosting: false,
+    flightTime: 0,
+    wingPhase: 0,
+    maxSpeedKts,
+    cruiseSpeedKts,
+  };
+}
+
+/**
+ * Steps aircraft/mount flight physics deterministically over `dt` seconds.
+ * Bank-to-turn inertia: A/D banks smoothly up to +-46 deg and heading turns cleanly proportional to bank angle.
+ * Mutates and returns `state` so it can run allocation-free at 60fps.
+ */
+export function stepFlightPhysics(state, input = {}, dtRaw = 1 / 60, vehicle = {}) {
+  const dt = clamp(Number(dtRaw) || 0, 0, 0.1);
+  if (dt <= 0) return state;
+
+  const cruiseKts = Number(vehicle.cruiseSpeedKts) || state.cruiseSpeedKts || 260;
+  const maxKts = Number(vehicle.maxSpeedKts) || state.maxSpeedKts || 480;
+  const baseTurnRate = Number(vehicle.turnRate) || 1.3;
+
+  const throttleDelta = (Number(input.throttleUp) || 0) - (Number(input.throttleDown) || 0);
+  if (typeof input.directThrottle === 'number' && Number.isFinite(input.directThrottle)) {
+    state.throttle = clamp(input.directThrottle, 0, 1);
+  } else if (throttleDelta !== 0) {
+    state.throttle = clamp(state.throttle + throttleDelta * 0.56 * dt, 0, 1);
+  }
+
+  // Boost / Surge management
+  const wantsBoost = Boolean(input.boost) && state.throttle > 0.08;
+  if (wantsBoost && state.boostFuel > 0.02) {
+    state.boosting = true;
+    state.boostFuel = clamp(state.boostFuel - 0.34 * dt, 0, 1);
+  } else {
+    state.boosting = false;
+    state.boostFuel = clamp(state.boostFuel + 0.18 * dt, 0, 1);
+  }
+
+  // Climb / Dive pitch control (+-30 deg) with realistic speed-altitude coupling
+  const climbInput = clamp((Number(input.climb) || 0) - (Number(input.descend) || 0), -1, 1);
+  const targetPitchDeg = climbInput * 30;
+  state.pitchDeg = lerp(state.pitchDeg, targetPitchDeg, clamp(dt * 5.6, 0, 1));
+
+  // Diving builds airspeed, climbing trades speed unless afterburner/surge boost is active
+  const diveBonusKts = state.pitchDeg < -5 ? (-state.pitchDeg - 5) * 4.8 : 0;
+  const climbPenaltyKts = !state.boosting && state.pitchDeg > 6 ? (state.pitchDeg - 6) * 2.4 : 0;
+  const boostBonusKts = state.boosting ? (maxKts - cruiseKts) * 0.95 : 0;
+  const targetSpeedKts = clamp(
+    state.throttle * cruiseKts * 1.25 + boostBonusKts + diveBonusKts - climbPenaltyKts,
+    0,
+    maxKts * 1.15,
+  );
+  const accelRate = state.boosting ? 4.5 : 2.8;
+  state.speedKts = lerp(state.speedKts, targetSpeedKts, clamp(dt * accelRate, 0, 1));
+
+  // Smooth bank-to-turn with spring inertia (+-46 deg max bank)
+  const steerInput = clamp((Number(input.steerRight) || 0) - (Number(input.steerLeft) || 0), -1, 1);
+  const maxBankDeg = vehicle.kind === 'mount' ? 44 : 46;
+  const targetRollDeg = steerInput * maxBankDeg * (0.52 + 0.48 * clamp(state.speedKts / cruiseKts, 0.25, 1));
+  state.rollDeg = lerp(state.rollDeg, targetRollDeg, clamp(dt * 6.8, 0, 1));
+
+  const turnAuthority = 0.48 + 0.52 * clamp(state.speedKts / Math.max(120, cruiseKts), 0, 1.2);
+  const bankFactor = clamp(state.rollDeg / maxBankDeg, -1, 1);
+  const turnSpeed = bankFactor * baseTurnRate * turnAuthority * 1.12;
+  state.heading = normalizeYaw(state.heading + turnSpeed * dt);
+  state.headingDeg = normalizeHeadingDeg(state.heading * RAD_TO_DEG);
+
+  // Altitude climb/dive integration with smooth realistic vertical-speed damping (120 FT to 18,000 FT)
+  const targetVsi = clamp(
+    (state.pitchDeg / 30) * (1600 + state.speedKts * 4.8) + (state.boosting && climbInput > 0 ? 1100 : 0),
+    -4200,
+    4200,
+  );
+  state.verticalSpeedFpm = lerp(state.verticalSpeedFpm || 0, targetVsi, clamp(dt * 7.2, 0, 1));
+  state.altitudeFt = clamp(state.altitudeFt + (state.verticalSpeedFpm / 60) * dt * 4.8, MIN_ALTITUDE_FT, MAX_ALTITUDE_FT);
+
+  // Move across the active world in the direction of `state.heading`
+  // Scale angular speed inversely with zoom magnification so low-altitude skimming feels fast yet controllable
+  const scale = altitudeToGlobeScale(state.altitudeFt);
+  const projection = vehicle.worldProjection || state.worldProjection || 'sphere';
+  const groundAngularSpeed = (state.speedKts / 3400) * (1.35 / Math.pow(scale, 0.72));
+  const ds = groundAngularSpeed * dt;
+  if (ds > 0) {
+    if (projection === 'plane') {
+      const planeStep = ds * 1.55;
+      state.pitch = clamp(state.pitch + Math.cos(state.heading) * planeStep, -0.95, 0.95);
+      state.yaw = clamp(state.yaw + Math.sin(state.heading) * planeStep, -0.95, 0.95);
+    } else if (projection === 'argus') {
+      const argusStep = ds * 1.2;
+      state.pitch = clamp(state.pitch + Math.cos(state.heading) * argusStep, -0.70, 0.70);
+      state.yaw = clamp(state.yaw + Math.sin(state.heading) * argusStep, -0.80, 0.80);
+    } else {
+      const dLat = Math.cos(state.heading) * ds;
+      const cosLat = Math.max(0.24, Math.cos(state.pitch));
+      const dLon = (Math.sin(state.heading) * ds) / cosLat;
+      state.pitch = clamp(state.pitch + dLat, -1.30, 1.30);
+      state.yaw = normalizeYaw(state.yaw + dLon);
+    }
+  }
+
+  state.flightTime += dt;
+  const speedRatio = clamp(state.speedKts / Math.max(100, cruiseKts), 0, 1.8);
+  const isHovering = speedRatio < 0.14;
+  const isDiving = state.pitchDeg < -10 && !state.boosting;
+  const timeScale = computeAnimationTimeScale({
+    speedRatio,
+    pitchDeg: state.pitchDeg,
+    isHovering,
+    isBoosting: state.boosting,
+    isDiving,
+  });
+  state.wingPhase += dt * (isHovering ? 3.8 : 5.4) * timeScale;
+
+  return state;
+}
+
+/**
+ * Selects the best glTF AnimationClip name for a flying mount or vehicle given motion state.
+ * Priority: FlyForward / FlyFast when moving, FlyStand when hovering, graceful fallback to Run / Ready / Stand.
+ */
+export function selectFlightAnimationClip(clipNames = [], motion = {}) {
+  if (!Array.isArray(clipNames) || !clipNames.length) return null;
+  const byLower = new Map();
+  for (const name of clipNames) {
+    if (typeof name === 'string' && name.trim()) {
+      const key = name.trim().toLowerCase();
+      if (!byLower.has(key)) byLower.set(key, name);
+    }
+  }
+  if (!byLower.size) return null;
+
+  const isHovering = Boolean(motion.isHovering) || ((Number(motion.speedRatio) || 0) < 0.14 && !motion.isBoosting);
+  const isBoosting = Boolean(motion.isBoosting);
+
+  const priority = isHovering
+    ? ['flystand', 'flyidle', 'flyhover', 'hover', 'flyforward', 'fly', 'stand', 'idle', 'ready']
+    : isBoosting
+      ? ['flyfast', 'flysprint', 'flyforward', 'flyrun', 'fly', 'flight', 'flystand', 'run', 'sprint', 'ready', 'attack', 'stand']
+      : ['flyforward', 'fly', 'flight', 'flyfast', 'flyrun', 'flystand', 'flyidle', 'run', 'walk', 'ready', 'stand'];
+
+  for (const candidate of priority) {
+    if (byLower.has(candidate)) return byLower.get(candidate);
+  }
+  // Substring match pass (e.g. "Mount_FlyForward_01" or "Fly_Stand")
+  for (const candidate of priority) {
+    for (const [lower, original] of byLower) {
+      if (lower.includes(candidate)) return original;
+    }
+  }
+  return clipNames[0];
+}
+
+/**
+ * Computes AnimationMixer playback speed (`timeScale`) from airspeed, climb pitch, boost, and dive glide.
+ * Targets: 1.0x hover, ~1.35x cruise, 1.85x boost, 0.25x dive glide.
+ */
+export function computeAnimationTimeScale(motion = {}) {
+  const speedRatio = clamp(Number(motion.speedRatio) || 0, 0, 2);
+  const pitchDeg = Number(motion.pitchDeg) || 0;
+  const isHovering = Boolean(motion.isHovering) || (speedRatio < 0.14 && !motion.isBoosting);
+  const isBoosting = Boolean(motion.isBoosting);
+  const isDiving = Boolean(motion.isDiving) || (pitchDeg < -10 && !isBoosting && !isHovering);
+
+  if (isBoosting) return 1.85;
+  if (isDiving) return 0.25;
+  if (isHovering) return 1.0;
+
+  // Cruise range: ~1.12 at slow forward up to 1.35 at standard cruise (speedRatio ~1.0), plus climb effort
+  const cruiseBase = 1.05 + clamp(speedRatio, 0, 1.25) * 0.30;
+  const climbEffort = pitchDeg > 6 ? clamp((pitchDeg - 6) / 26, 0, 1) * 0.24 : 0;
+  return Number(clamp(cruiseBase + climbEffort, 0.25, 1.9).toFixed(3));
+}
+
+/**
+ * Resolves ordered candidate GLB URLs for a vehicle, preferring any local flight-animated GLB
+ * from `src/flight-models-manifest.js` when available, then falling back to R2 showcase/CDI GLBs.
+ */
+export function resolveVehicleModelUrls(vehicle, localManifest = FLIGHT_MODELS_MANIFEST) {
+  const urls = [];
+  const pushUnique = u => {
+    if (typeof u === 'string' && u.trim() && !urls.includes(u.trim())) {
+      urls.push(u.trim());
+    }
+  };
+
+  if (vehicle?.localUrl) pushUnique(vehicle.localUrl);
+
+  if (localManifest && vehicle) {
+    const manifestEntries = localManifest.FLIGHT_MODELS_MANIFEST || localManifest.flightModels || localManifest.models || localManifest.default || localManifest;
+    const key = vehicle.flightManifestKey || vehicle.id;
+    const entry = manifestEntries?.[key] || manifestEntries?.[vehicle.id] || manifestEntries?.[`mount-${vehicle.id}`];
+    if (typeof entry === 'string') {
+      pushUnique(entry);
+    } else if (entry && typeof entry === 'object') {
+      if (entry.localUrl) pushUnique(entry.localUrl);
+      if (entry.url) pushUnique(entry.url);
+      if (entry.file) {
+        pushUnique(entry.file.startsWith('/') || /^https?:\/\//i.test(entry.file) ? entry.file : `/src/models/${entry.file}`);
+      }
+    }
+  }
+
+  if (Array.isArray(vehicle?.urls)) {
+    for (const u of vehicle.urls) pushUnique(u);
+  }
+  if (vehicle?.showcaseSlug && showcase3DManifest[vehicle.showcaseSlug]?.file) {
+    pushUnique(`${SHOWCASE_3D_BASE_URL}/${showcase3DManifest[vehicle.showcaseSlug].file}`);
+  }
+  if (vehicle?.cdiId) {
+    pushUnique(`${SHOWCASE_3D_BASE_URL}/catalog/cdi/${vehicle.cdiId}.glb`);
+  }
+  return urls;
+}
+
+/**
+ * Filters and ranks catalog mounts for the Flight Hangar live search bar,
+ * prioritizing winged / flying mounts when no query is entered.
+ */
+export function filterFlyingCatalogMounts(entries = [], query = '', limit = 36) {
+  const list = Array.isArray(entries)
+    ? entries
+    : (entries && typeof entries === 'object' ? Object.entries(entries).map(([id, v]) => ({ id, ...v })) : []);
+  const q = String(query || '').trim().toLowerCase();
+  const seenNames = new Set();
+  const matches = [];
+
+  for (const item of list) {
+    if (!item?.name || !item?.file) continue;
+    const nameLower = item.name.toLowerCase();
+    const isFlying = FLYING_NAME_PATTERN.test(item.name);
+    if (!q && !isFlying) continue;
+    if (q && !nameLower.includes(q) && !String(item.expansion || '').toLowerCase().includes(q) && !String(item.subtitle || '').toLowerCase().includes(q)) {
+      continue;
+    }
+    if (seenNames.has(nameLower)) continue;
+    seenNames.add(nameLower);
+    const score = (q && nameLower.startsWith(q) ? 4 : 0) + (isFlying ? 2 : 0);
+    matches.push({ item, score });
+  }
+
+  matches.sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name));
+  return matches.slice(0, limit).map(({ item }) => ({
+    id: item.id || `mount-${item.cdiId || item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    name: item.name,
+    kind: 'mount',
+    classLabel: item.subtitle || 'Flying Mount',
+    blurb: item.expansion ? `${item.expansion.replace(/-/g, ' ')} catalog mount` : 'Azeroth catalog mount',
+    cdiId: item.cdiId,
+    urls: [/^https?:\/\//i.test(item.file) ? item.file : `${SHOWCASE_3D_BASE_URL}/${String(item.file).replace(/^\/+/, '')}`],
+    lighting: 'gold',
+    accent: '#ddd0ff',
+    thrustColor: '#c9a6ff',
+    spaceCapable: false,
+    cruiseSpeedKts: 265,
+    maxSpeedKts: 480,
+    turnRate: 1.5,
+    scaleFactor: 1.0,
+    modelYawOffset: Math.PI,
+    wingtipOffsets: [[-1.0, 0.2, 0.0], [1.0, 0.2, 0.0]],
+  }));
+}
+
+// ── Lazy Loaders (Three.js + Optional Local Flight Models Manifest + Mounts JSON) ──
+
+let threePromise = null;
+async function loadThreeEngine() {
+  if (threePromise) return threePromise;
+  threePromise = import('/src/vendor/space-3d-engine.min.js')
+    .catch(() => import('/src/vendor/boss-3d-engine.min.js'))
+    .catch(err => {
+      threePromise = null;
+      throw err;
+    });
+  return threePromise;
+}
+
+let flightManifestPromise = null;
+async function loadLocalFlightManifest() {
+  if (flightManifestPromise) return flightManifestPromise;
+  const manifestPath = './flight-models-manifest.js';
+  flightManifestPromise = import(manifestPath).catch(() => null);
+  return flightManifestPromise;
+}
+
+let remoteMountsCatalogPromise = null;
+async function loadRemoteMountsCatalog() {
+  if (remoteMountsCatalogPromise) return remoteMountsCatalogPromise;
+  if (typeof fetch !== 'function') return CURATED_FLYING_MOUNTS_FALLBACK;
+  remoteMountsCatalogPromise = fetch(CATALOG_MOUNTS_URL, { mode: 'cors' })
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => {
+      if (data?.entries && typeof data.entries === 'object') {
+        return Object.entries(data.entries).map(([id, v]) => ({ id, ...v }));
+      }
+      return CURATED_FLYING_MOUNTS_FALLBACK;
+    })
+    .catch(() => CURATED_FLYING_MOUNTS_FALLBACK);
+  return remoteMountsCatalogPromise;
+}
+
+// ── Procedural Web Audio Flight Synthesizer ─────────────────────────────
+
+function createFlightAudio() {
+  let ctx = null;
+  let masterGain = null;
+  let windFilter = null;
+  let windGain = null;
+  let engineOsc = null;
+  let engineSubOsc = null;
+  let engineGain = null;
+  let wingGain = null;
+  let muted = false;
+  let initialized = false;
+
+  function init() {
+    if (initialized || typeof window === 'undefined') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      ctx = new AudioCtx();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = muted ? 0 : 0.28;
+      masterGain.connect(ctx.destination);
+
+      // Filtered white noise for rushing high-altitude wind
+      const bufferSize = ctx.sampleRate * 2;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      const whiteNoise = ctx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      windFilter = ctx.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.frequency.value = 340;
+      windFilter.Q.value = 0.85;
+
+      windGain = ctx.createGain();
+      windGain.gain.value = 0.04;
+      whiteNoise.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(masterGain);
+
+      // Wingbeat low-pass filtered whoosh branch
+      const wingFilter = ctx.createBiquadFilter();
+      wingFilter.type = 'lowpass';
+      wingFilter.frequency.value = 210;
+      wingGain = ctx.createGain();
+      wingGain.gain.value = 0.0;
+      whiteNoise.connect(wingFilter);
+      wingFilter.connect(wingGain);
+      wingGain.connect(masterGain);
+
+      // Starship engine harmonic hum
+      engineOsc = ctx.createOscillator();
+      engineOsc.type = 'triangle';
+      engineOsc.frequency.value = 78;
+      engineSubOsc = ctx.createOscillator();
+      engineSubOsc.type = 'sine';
+      engineSubOsc.frequency.value = 39;
+
+      const engineFilter = ctx.createBiquadFilter();
+      engineFilter.type = 'lowpass';
+      engineFilter.frequency.value = 240;
+
+      engineGain = ctx.createGain();
+      engineGain.gain.value = 0.0;
+
+      engineOsc.connect(engineFilter);
+      engineSubOsc.connect(engineFilter);
+      engineFilter.connect(engineGain);
+      engineGain.connect(masterGain);
+
+      whiteNoise.start();
+      engineOsc.start();
+      engineSubOsc.start();
+      initialized = true;
+    } catch {
+      ctx = null;
+    }
+  }
+
+  function update({ speedRatio = 0, isMount = false, boosting = false, wingPhase = 0 }) {
+    if (!initialized || !ctx || muted) return;
+    if (ctx.state === 'suspended') return;
+    const now = ctx.currentTime;
+    const spd = clamp(speedRatio, 0, 1.8);
+    windFilter.frequency.setTargetAtTime(240 + spd * 640 + (boosting ? 420 : 0), now, 0.08);
+    windGain.gain.setTargetAtTime(0.025 + spd * 0.14 + (boosting ? 0.09 : 0), now, 0.08);
+
+    if (isMount) {
+      engineGain.gain.setTargetAtTime(0.0, now, 0.12);
+      const pulse = Math.max(0, Math.sin(wingPhase)) ** 2;
+      wingGain.gain.setTargetAtTime(pulse * (0.12 + spd * 0.08), now, 0.04);
+    } else {
+      wingGain.gain.setTargetAtTime(0.0, now, 0.1);
+      engineOsc.frequency.setTargetAtTime(68 + spd * 62 + (boosting ? 48 : 0), now, 0.09);
+      engineSubOsc.frequency.setTargetAtTime(34 + spd * 31 + (boosting ? 24 : 0), now, 0.09);
+      engineGain.gain.setTargetAtTime(0.06 + spd * 0.09 + (boosting ? 0.06 : 0), now, 0.08);
+    }
+  }
+
+  function resume() {
+    if (!initialized) init();
+    if (ctx?.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  function setMuted(nextMuted) {
+    muted = Boolean(nextMuted);
+    if (masterGain && ctx) {
+      masterGain.gain.setTargetAtTime(muted ? 0 : 0.28, ctx.currentTime, 0.06);
+    }
+    if (!muted) resume();
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  function dispose() {
+    if (ctx) {
+      try {
+        ctx.close();
+      } catch { /* ignore */ }
+    }
+    ctx = null;
+    initialized = false;
+  }
+
+  return { init, resume, update, setMuted, isMuted, dispose };
+}
+
+// ── DOM Helper ──────────────────────────────────────────────────────────
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function cardinalLabel(deg) {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  return dirs[Math.round(normalizeHeadingDeg(deg) / 45) % 8];
+}
+
+// ── Main Azeroth Flight Simulator Factory ───────────────────────────────
+
+export function createAzerothFlightSim({
+  globe,
+  hostElement,
+  onSelectWorld,
+  onLaunchSpaceSim,
+  onActiveChange,
+} = {}) {
+  const doc = hostElement?.ownerDocument || document;
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+  let active = false;
+  let hangarOpen = false;
+  let activeTab = 'starships';
+  let selectedVehicle = FLIGHT_STARSHIPS[0];
+  let selectedStartId = 'current';
+  let userPickedStart = false;
+  let cameraModeIndex = 0;
+  let savedGlobeView = null;
+  let savedBasemap = null;
+  let localFlightManifest = FLIGHT_MODELS_MANIFEST;
+  let remoteCatalogEntries = null;
+  let mountSearchQuery = '';
+  let searchDebounce = null;
+
+  let physics = createFlightPhysicsState();
+  const keys = new Set();
+  const touchInput = { steerX: 0, climbY: 0, directThrottle: null, boost: false, climbBtn: false, descendBtn: false };
+  const orbitOffset = { yaw: 0, pitch: 0, dragging: false, pointerId: null, lastX: 0, lastY: 0 };
+
+  // Three.js scene state
+  let THREE = null;
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let vehiclePivot = null;
+  let currentModelRoot = null;
+  let mixer = null;
+  let clips = [];
+  let activeAction = null;
+  let activeClipName = null;
+  let windParticles = null;
+  let contrailGroup = null;
+  let thrusterGlows = [];
+  let loadToken = 0;
+  let rafId = null;
+  let lastFrameTs = 0;
+  let lastLocationPoll = 0;
+  let currentLocation = { region: 'Eastern Kingdoms', zone: 'Elwynn Forest' };
+  let resizeObserver = null;
+
+  const audio = createFlightAudio();
+
+  // ── UI Elements (created lazily on first open) ────────────────────────
+  let overlayRoot = null;
+  let canvasEl = null;
+  let hudEl = null;
+  let hangarDialog = null;
+  let statusBannerEl = null;
+  let compassStripEl = null;
+  let headingReadoutEl = null;
+  let speedReadoutEl = null;
+  let throttleFillEl = null;
+  let throttleLabelEl = null;
+  let boostFillEl = null;
+  let altReadoutEl = null;
+  let vsiReadoutEl = null;
+  let pitchBarEl = null;
+  let locationLineEl = null;
+  let atmoGlowEl = null;
+  let vehiclePillNameEl = null;
+  let cameraBtnEl = null;
+  let soundBtnEl = null;
+  let basemapBtnEl = null;
+  let ascendBtnEl = null;
+  let loadingPillEl = null;
+  let controlsHintEl = null;
+  let thrusterCones = [];
+  let exhaustParticles = null;
+  let softExhaustTexture = null;
+  let cleanups = [];
+
+  function listen(target, type, handler, options) {
+    if (!target) return;
+    target.addEventListener(type, handler, options);
+    cleanups.push(() => target.removeEventListener(type, handler, options));
+  }
+
+  // ── Build Native <dialog closedby="any"> Vehicle Hangar ───────────────
+  function ensureHangarDialog() {
+    if (hangarDialog) return hangarDialog;
+
+    const dialog = doc.createElement('dialog');
+    dialog.className = 'flight-hangar-dialog';
+    dialog.setAttribute('closedby', 'any');
+    dialog.setAttribute('aria-labelledby', 'flight-hangar-title');
+
+    dialog.innerHTML = `
+      <div class="flight-hangar-shell">
+        <header class="flight-hangar-header">
+          <div class="flight-hangar-brand">
+            <img class="flight-hangar-emblem" src="/src/flight-sim-emblem.webp" alt="" width="56" height="56" decoding="async">
+            <div class="flight-hangar-heading">
+              <p class="flight-hangar-kicker">Azeroth Observatory Aviation</p>
+              <h1 id="flight-hangar-title">Azeroth Flight Simulator</h1>
+            </div>
+          </div>
+          <div class="flight-hangar-header-actions">
+            <button type="button" class="flight-space-cta" data-flight-space-cta>
+              <img class="flight-space-cta-logo" src="/src/space-sim-logo.webp" alt="" width="30" height="30" decoding="async">
+              <span class="flight-space-cta-copy">
+                <strong>Deep Space Sim</strong>
+                <small>Launch Great Dark Beyond — Full 3D Space Combat &amp; Star Map ↗</small>
+              </span>
+            </button>
+            <form method="dialog">
+              <button type="submit" value="cancel" class="flight-hangar-close" aria-label="Close Flight Simulator hangar">×</button>
+            </form>
+          </div>
+        </header>
+
+        <div class="flight-hangar-depart">
+          <label class="flight-depart-label" for="flight-start-select">Departure Location</label>
+          <select id="flight-start-select" class="flight-depart-select">
+            ${FLIGHT_START_LOCATIONS.map(loc => `<option value="${escapeHtml(loc.id)}"${loc.id === selectedStartId ? ' selected' : ''}>${escapeHtml(loc.name)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="flight-hangar-tabs" focusgroup="tablist nomemory" role="tablist" aria-label="Vehicle category">
+          <button type="button" role="tab" id="flight-tab-starships" data-flight-tab="starships" aria-selected="true" focusgroupstart>Starships &amp; Airships</button>
+          <button type="button" role="tab" id="flight-tab-mounts" data-flight-tab="mounts" aria-selected="false">Animated Flying Mounts</button>
+        </div>
+
+        <div class="flight-hangar-body-wrap">
+          <div class="flight-hangar-body">
+            <div id="flight-panel-starships" role="tabpanel" aria-labelledby="flight-tab-starships">
+              <div class="flight-panel-inner">
+                <div class="flight-vehicle-grid" data-starships-grid></div>
+              </div>
+            </div>
+
+            <div id="flight-panel-mounts" role="tabpanel" aria-labelledby="flight-tab-mounts" hidden="until-found">
+              <div class="flight-panel-inner">
+                <div class="flight-mount-search-row">
+                  <label class="visually-hidden" for="flight-mount-search">Search flying mounts</label>
+                  <input id="flight-mount-search" class="flight-mount-search" type="search" placeholder="Search 1,700+ WoW mounts (e.g. Drake, Phoenix, Cloud Serpent, Gryphon)..." autocomplete="off">
+                  <span class="flight-mount-search-meta" data-mount-search-meta>Hero Flight Fleet</span>
+                </div>
+                <p class="flight-section-label">Hero Animated Fleet</p>
+                <div class="flight-vehicle-grid" data-hero-mounts-grid></div>
+                <p class="flight-section-label" data-catalog-mounts-heading hidden>Catalog Mounts</p>
+                <div class="flight-vehicle-grid" data-catalog-mounts-grid hidden></div>
+              </div>
+            </div>
+          </div>
+          <div class="flight-hangar-scroll-fade" aria-hidden="true"></div>
+        </div>
+
+        <footer class="flight-hangar-footer">
+          <div class="flight-selected-summary" data-selected-summary></div>
+          <div class="flight-hangar-footer-actions">
+            <button type="button" class="flight-launch-btn" data-flight-launch autofocus>Take Off</button>
+          </div>
+        </footer>
+      </div>
+    `;
+
+    doc.body.appendChild(dialog);
+    hangarDialog = dialog;
+
+    // Fallback light dismiss ONLY when native `closedby` is unsupported (e.g., Safari).
+    // Uses bounding rect pointerdown + pointerup outside check per modern-web-guidance `dialog`.
+    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = e => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      listen(dialog, 'pointerdown', e => { pressedOutside = outside(e); });
+      listen(dialog, 'pointerup', e => {
+        if (pressedOutside && outside(e)) dialog.close('dismiss');
+        pressedOutside = false;
+      });
+    }
+
+    listen(dialog, 'close', () => {
+      hangarOpen = false;
+      const rv = dialog.returnValue;
+      dialog.returnValue = '';
+      if (rv !== 'launch' && !active) {
+        onActiveChange?.(false);
+      }
+    });
+
+    // Tab switching + beforematch sync for hidden="until-found"
+    const tablist = dialog.querySelector('.flight-hangar-tabs');
+    const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+    const panels = {
+      starships: dialog.querySelector('#flight-panel-starships'),
+      mounts: dialog.querySelector('#flight-panel-mounts'),
+    };
+    const hasNativeFocusGroup = typeof HTMLElement !== 'undefined' && 'focusGroup' in HTMLElement.prototype;
+
+    function selectTab(nextTab, { focus = false } = {}) {
+      activeTab = nextTab === 'mounts' ? 'mounts' : 'starships';
+      for (const tab of tabs) {
+        const isSel = tab.dataset.flightTab === activeTab;
+        tab.setAttribute('aria-selected', String(isSel));
+        tab.toggleAttribute('focusgroupstart', isSel);
+        if (!hasNativeFocusGroup) tab.tabIndex = isSel ? 0 : -1;
+        if (focus && isSel) tab.focus();
+      }
+      for (const [key, panel] of Object.entries(panels)) {
+        const isVis = key === activeTab;
+        if (isVis) {
+          panel.removeAttribute('hidden');
+        } else {
+          panel.setAttribute('hidden', 'until-found');
+        }
+      }
+      if (activeTab === 'mounts' && !remoteCatalogEntries) {
+        ensureRemoteMountsLoaded();
+      }
+    }
+
+    for (const tab of tabs) {
+      listen(tab, 'click', () => selectTab(tab.dataset.flightTab));
+    }
+    for (const [key, panel] of Object.entries(panels)) {
+      listen(panel, 'beforematch', () => selectTab(key));
+    }
+
+    // Fallback arrow-key roving tabindex ONLY when native focusGroup is unsupported
+    if (!hasNativeFocusGroup) {
+      tabs.forEach((t, i) => { t.tabIndex = i === 0 ? 0 : -1; });
+      listen(tablist, 'keydown', event => {
+        const idx = tabs.indexOf(event.target);
+        if (idx === -1) return;
+        let next = -1;
+        if (event.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        if (next === -1) return;
+        event.preventDefault();
+        selectTab(tabs[next].dataset.flightTab, { focus: true });
+      });
+    }
+
+    // Departure location select
+    const startSelect = dialog.querySelector('#flight-start-select');
+    listen(startSelect, 'change', () => {
+      selectedStartId = startSelect.value;
+      userPickedStart = true;
+    });
+
+    // Deep Space Sim CTA
+    const spaceBtn = dialog.querySelector('[data-flight-space-cta]');
+    listen(spaceBtn, 'click', () => {
+      dialog.close('space');
+      launchSpaceSim();
+    });
+
+    // Launch button
+    const launchBtn = dialog.querySelector('[data-flight-launch]');
+    listen(launchBtn, 'click', () => {
+      dialog.close('launch');
+      startFlight({ vehicle: selectedVehicle, startLocationId: selectedStartId });
+    });
+
+    // Mount search input
+    const searchInput = dialog.querySelector('#flight-mount-search');
+    listen(searchInput, 'input', () => {
+      mountSearchQuery = searchInput.value;
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => renderCatalogMountResults(), 120);
+    });
+
+    renderHangarCards();
+    return dialog;
+  }
+
+  function renderVehicleCardMarkup(v, isSelected) {
+    // Scale consistently against 720 KTS fleet maximum so speed bars compare honestly across all craft
+    const speedPct = Math.round(clamp((v.maxSpeedKts / 720) * 100, 12, 100));
+    const badge = v.spaceCapable
+      ? '<span class="flight-card-badge flight-card-badge--space">Orbital Capable</span>'
+      : v.trueFlightAnim
+        ? '<span class="flight-card-badge flight-card-badge--anim">Animated Flight</span>'
+        : v.kind === 'mount'
+          ? '<span class="flight-card-badge flight-card-badge--mount">Winged Mount</span>'
+          : '<span class="flight-card-badge">Airship</span>';
+    const emblemSvg = v.kind === 'mount'
+      ? '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M10 15V7.5M10 9.5C7.6 7.4 4.8 6.4 2.2 6.8c1.2 1.8 1.5 3.6.6 5.2 2.2-.8 4.6-.5 7.2 1.2 2.6-1.7 5-2 7.2-1.2-.9-1.6-.6-3.4.6-5.2-2.6-.4-5.4.6-7.8 2.7Z" fill="currentColor" fill-opacity="0.22"/></svg>'
+      : '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6 13.8 11.4 17.2 14l-5 .5L10 17.4 7.8 14.5l-5-.5 3.4-2.6L10 2.6Z" fill="currentColor" fill-opacity="0.22"/></svg>';
+    return `
+      <button type="button" class="flight-vehicle-card${isSelected ? ' is-selected' : ''}" data-vehicle-id="${escapeHtml(v.id)}" aria-pressed="${isSelected ? 'true' : 'false'}" style="--veh-accent:${escapeHtml(v.accent || '#ddd0ff')}">
+        <div class="flight-card-head">
+          <span class="flight-card-medallion" aria-hidden="true">${emblemSvg}</span>
+          <div class="flight-card-titles">
+            <span class="flight-card-name">${escapeHtml(v.name)}</span>
+            <span class="flight-card-class">${escapeHtml(v.classLabel)}</span>
+          </div>
+        </div>
+        <div class="flight-card-badges">
+          ${badge}
+          <span class="flight-card-active-pill" aria-hidden="true">Selected</span>
+        </div>
+        <span class="flight-card-blurb">${escapeHtml(v.blurb || '')}</span>
+        <span class="flight-card-stat">
+          <span class="flight-card-speed-val">${Math.round(v.maxSpeedKts)} KTS</span>
+          <span class="flight-card-bar"><i style="width:${speedPct}%"></i></span>
+        </span>
+      </button>
+    `;
+  }
+
+  function bindGridClicks(grid, list) {
+    const map = new Map(list.map(v => [v.id, v]));
+    grid.onclick = event => {
+      const card = event.target.closest('[data-vehicle-id]');
+      if (!card) return;
+      const v = map.get(card.dataset.vehicleId);
+      if (!v) return;
+      selectedVehicle = v;
+      updateHangarSelectionUI();
+    };
+    grid.ondblclick = event => {
+      const card = event.target.closest('[data-vehicle-id]');
+      if (!card) return;
+      const v = map.get(card.dataset.vehicleId);
+      if (!v) return;
+      selectedVehicle = v;
+      hangarDialog?.close('launch');
+      startFlight({ vehicle: selectedVehicle, startLocationId: selectedStartId });
+    };
+  }
+
+  function updateHangarSelectionUI() {
+    if (!hangarDialog) return;
+    for (const card of hangarDialog.querySelectorAll('[data-vehicle-id]')) {
+      const sel = card.dataset.vehicleId === selectedVehicle?.id;
+      card.classList.toggle('is-selected', sel);
+      card.setAttribute('aria-pressed', String(sel));
+    }
+    const summary = hangarDialog.querySelector('[data-selected-summary]');
+    if (summary && selectedVehicle) {
+      summary.innerHTML = `<strong>${escapeHtml(selectedVehicle.name)}</strong> <span>· ${escapeHtml(selectedVehicle.classLabel)} · ${Math.round(selectedVehicle.cruiseSpeedKts)} KTS cruise</span>`;
+    }
+  }
+
+  function renderHangarCards() {
+    if (!hangarDialog) return;
+    const shipsGrid = hangarDialog.querySelector('[data-starships-grid]');
+    const heroMountsGrid = hangarDialog.querySelector('[data-hero-mounts-grid]');
+    if (shipsGrid) {
+      shipsGrid.innerHTML = FLIGHT_STARSHIPS.map(v => renderVehicleCardMarkup(v, v.id === selectedVehicle?.id)).join('');
+      bindGridClicks(shipsGrid, FLIGHT_STARSHIPS);
+    }
+    if (heroMountsGrid) {
+      heroMountsGrid.innerHTML = FLIGHT_HERO_MOUNTS.map(v => renderVehicleCardMarkup(v, v.id === selectedVehicle?.id)).join('');
+      bindGridClicks(heroMountsGrid, FLIGHT_HERO_MOUNTS);
+    }
+    updateHangarSelectionUI();
+  }
+
+  async function ensureRemoteMountsLoaded() {
+    const metaEl = hangarDialog?.querySelector('[data-mount-search-meta]');
+    if (metaEl) metaEl.textContent = 'Loading catalog…';
+    const entries = await loadRemoteMountsCatalog();
+    remoteCatalogEntries = entries;
+    if (metaEl) metaEl.textContent = `${entries.length.toLocaleString()} mounts searchable`;
+    renderCatalogMountResults();
+  }
+
+  function renderCatalogMountResults() {
+    if (!hangarDialog) return;
+    const catalogGrid = hangarDialog.querySelector('[data-catalog-mounts-grid]');
+    const catalogHeading = hangarDialog.querySelector('[data-catalog-mounts-heading]');
+    const metaEl = hangarDialog.querySelector('[data-mount-search-meta]');
+    if (!catalogGrid || !catalogHeading) return;
+
+    const source = remoteCatalogEntries || CURATED_FLYING_MOUNTS_FALLBACK;
+    const q = mountSearchQuery.trim();
+    const results = filterFlyingCatalogMounts(source, q, q ? 32 : 12);
+
+    if (!results.length) {
+      catalogHeading.hidden = false;
+      catalogHeading.textContent = 'Catalog Mounts';
+      catalogGrid.hidden = false;
+      catalogGrid.innerHTML = '<p class="flight-empty-search">No mounts matched that search. Try “Drake”, “Phoenix”, “Serpent”, or “Gryphon”.</p>';
+      if (metaEl) metaEl.textContent = '0 matches';
+      return;
+    }
+
+    catalogHeading.hidden = false;
+    catalogHeading.textContent = q ? `Search Results (${results.length})` : 'More Iconic Flying Mounts';
+    catalogGrid.hidden = false;
+    catalogGrid.innerHTML = results.map(v => renderVehicleCardMarkup(v, v.id === selectedVehicle?.id)).join('');
+    bindGridClicks(catalogGrid, results);
+    if (metaEl && q) metaEl.textContent = `${results.length} match${results.length === 1 ? '' : 'es'}`;
+  }
+
+  // ── Build Live 3D Overlay + Aviation HUD ──────────────────────────────
+  function ensureOverlay() {
+    if (overlayRoot) return overlayRoot;
+    const parent = hostElement || doc.body;
+    const root = doc.createElement('div');
+    root.className = 'flight-sim-overlay';
+    root.hidden = true;
+
+    const canvas = doc.createElement('canvas');
+    canvas.className = 'flight-sim-canvas';
+    canvas.setAttribute('aria-label', '3D Azeroth Flight Simulator viewport. Drag to orbit camera.');
+    root.appendChild(canvas);
+
+    const hud = doc.createElement('div');
+    hud.className = 'flight-hud flight-sim-hud';
+    hud.innerHTML = `
+      <div class="flight-atmo-glow" data-flight-atmo aria-hidden="true"></div>
+
+      <div class="flight-hud-topbar">
+        <div class="flight-vehicle-pill">
+          <button type="button" class="flight-pill-btn flight-pill-btn--vehicle" data-flight-open-hangar title="Open Hangar (H)">
+            <img class="flight-pill-emblem" src="/src/flight-sim-emblem.webp" alt="" width="22" height="22" decoding="async">
+            <span class="flight-pill-name" data-flight-vehicle-name>The Vindicaar</span>
+            <span class="flight-pill-sub">Hangar</span>
+          </button>
+        </div>
+
+        <div class="flight-compass" aria-label="Compass heading">
+          <div class="flight-compass-window">
+            <div class="flight-compass-strip" data-flight-compass-strip></div>
+            <div class="flight-compass-needle" aria-hidden="true"></div>
+          </div>
+          <div class="flight-compass-meta">
+            <span class="flight-compass-readout" data-flight-heading>000° N</span>
+            <span class="flight-compass-location" data-flight-location-line>ELWYNN FOREST · EASTERN KINGDOMS</span>
+          </div>
+        </div>
+
+        <div class="flight-actions-pill" role="toolbar" aria-label="Flight controls">
+          <button type="button" class="flight-pill-btn" data-flight-camera title="Cycle camera angle (V) · Double-click viewport to reset">
+            <span data-flight-camera-label>Chase</span>
+          </button>
+          <button type="button" class="flight-pill-btn" data-flight-basemap aria-pressed="true" title="Toggle Satellite minimap or Artwork">
+            <span>Sat</span>
+          </button>
+          <button type="button" class="flight-pill-btn" data-flight-sound aria-pressed="true" title="Toggle flight audio (M)">
+            <span>Audio</span>
+          </button>
+          <button type="button" class="flight-pill-btn flight-pill-btn--space" data-flight-ascend-space title="Launch Great Dark Beyond Deep Space Sim">
+            <span>Space ↗</span>
+          </button>
+          <button type="button" class="flight-pill-btn flight-pill-btn--exit" data-flight-exit aria-label="Exit Flight Simulator" title="Exit Flight Simulator (Esc)">
+            <span>✕ Exit</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flight-loading-pill" data-flight-loading hidden>Summoning 3D vessel…</div>
+      <div class="flight-status-banner" role="status" aria-live="polite" data-flight-status></div>
+
+      <aside class="flight-tape flight-tape--left" aria-label="Airspeed and throttle">
+        <span class="flight-tape-label">SPEED</span>
+        <strong class="flight-tape-value" data-flight-speed>240</strong>
+        <span class="flight-tape-unit">KTS</span>
+        <div class="flight-vtape-track" aria-hidden="true">
+          <div class="flight-vtape-ticks"></div>
+          <div class="flight-vtape-fill flight-vtape-fill--throttle" data-flight-throttle-fill></div>
+        </div>
+        <span class="flight-tape-sub" data-flight-throttle-label>52%</span>
+        <div class="flight-boost-bar" aria-hidden="true">
+          <div class="flight-boost-fill" data-flight-boost-fill></div>
+        </div>
+        <span class="flight-tape-micro">BOOST</span>
+      </aside>
+
+      <aside class="flight-tape flight-tape--right" aria-label="Altitude and climb rate">
+        <span class="flight-tape-label">ALTITUDE</span>
+        <strong class="flight-tape-value" data-flight-alt>1,800</strong>
+        <span class="flight-tape-unit">FT AGL</span>
+        <span class="flight-tape-vsi" data-flight-vsi>VS 0 FT/M</span>
+        <div class="flight-pitch-mini" aria-hidden="true">
+          <span class="flight-pitch-center"></span>
+          <span class="flight-pitch-bar" data-flight-pitch-bar></span>
+        </div>
+        <span class="flight-tape-micro">PITCH</span>
+      </aside>
+
+      <div class="flight-controls-hint" data-flight-hint>
+        <kbd>W</kbd>/<kbd>S</kbd> Throttle · <kbd>A</kbd>/<kbd>D</kbd> Bank · <kbd>Space</kbd>/<kbd>C</kbd> Altitude · <kbd>Shift</kbd> Boost · Drag Camera · <kbd>Esc</kbd> Exit
+      </div>
+
+      <div class="flight-touch-controls" aria-label="Touch flight controls">
+        <div class="flight-touch-pad" data-touch-pad role="application" aria-label="Steering and pitch pad">
+          <div class="flight-touch-ring"></div>
+          <div class="flight-touch-knob" data-touch-knob></div>
+        </div>
+        <div class="flight-touch-right">
+          <div class="flight-touch-vertical">
+            <button type="button" class="flight-touch-btn" data-touch-climb aria-label="Climb">▲</button>
+            <button type="button" class="flight-touch-btn flight-touch-btn--boost" data-touch-boost aria-label="Surge Boost">⚡</button>
+            <button type="button" class="flight-touch-btn" data-touch-descend aria-label="Descend">▼</button>
+          </div>
+          <label class="flight-touch-throttle-wrap">
+            <span class="visually-hidden">Throttle</span>
+            <input type="range" class="flight-touch-throttle" data-touch-throttle min="0" max="100" value="52" orient="vertical">
+          </label>
+        </div>
+      </div>
+    `;
+
+    root.appendChild(hud);
+    parent.appendChild(root);
+
+    overlayRoot = root;
+    canvasEl = canvas;
+    hudEl = hud;
+    atmoGlowEl = hud.querySelector('[data-flight-atmo]');
+    statusBannerEl = hud.querySelector('[data-flight-status]');
+    compassStripEl = hud.querySelector('[data-flight-compass-strip]');
+    headingReadoutEl = hud.querySelector('[data-flight-heading]');
+    locationLineEl = hud.querySelector('[data-flight-location-line]');
+    speedReadoutEl = hud.querySelector('[data-flight-speed]');
+    throttleFillEl = hud.querySelector('[data-flight-throttle-fill]');
+    throttleLabelEl = hud.querySelector('[data-flight-throttle-label]');
+    boostFillEl = hud.querySelector('[data-flight-boost-fill]');
+    altReadoutEl = hud.querySelector('[data-flight-alt]');
+    vsiReadoutEl = hud.querySelector('[data-flight-vsi]');
+    pitchBarEl = hud.querySelector('[data-flight-pitch-bar]');
+    vehiclePillNameEl = hud.querySelector('[data-flight-vehicle-name]');
+    cameraBtnEl = hud.querySelector('[data-flight-camera-label]');
+    soundBtnEl = hud.querySelector('[data-flight-sound]');
+    basemapBtnEl = hud.querySelector('[data-flight-basemap]');
+    ascendBtnEl = hud.querySelector('[data-flight-ascend-space]');
+    loadingPillEl = hud.querySelector('[data-flight-loading]');
+    controlsHintEl = hud.querySelector('[data-flight-hint]');
+
+    buildCompassTapeMarkup();
+    wireHudEvents();
+    return overlayRoot;
+  }
+
+  function buildCompassTapeMarkup() {
+    if (!compassStripEl) return;
+    // Render -180..540 degrees in 15° increments (4px per degree => 60px per 15°) for seamless wrap
+    const marks = [];
+    for (let deg = -180; deg <= 540; deg += 15) {
+      const norm = normalizeHeadingDeg(deg);
+      const isCard = norm % 90 === 0;
+      const isInter = norm % 45 === 0 && !isCard;
+      const lbl = isCard ? cardinalLabel(norm) : isInter ? cardinalLabel(norm) : String(norm).padStart(3, '0');
+      marks.push(`<span class="flight-compass-tick${isCard ? ' is-cardinal' : ''}" style="left:${(deg + 180) * 4}px">${lbl}</span>`);
+    }
+    compassStripEl.innerHTML = marks.join('');
+  }
+
+  function wireHudEvents() {
+    listen(hudEl.querySelector('[data-flight-open-hangar]'), 'click', () => openHangar());
+    listen(hudEl.querySelector('[data-flight-camera]'), 'click', () => cycleCameraMode());
+    listen(basemapBtnEl, 'click', () => {
+      if (!globe?.setBasemap || !globe?.getBasemap) return;
+      const next = globe.getBasemap() === 'minimap' ? 'artwork' : 'minimap';
+      const applied = globe.setBasemap(next);
+      const isSat = applied === 'minimap';
+      basemapBtnEl.setAttribute('aria-pressed', String(isSat));
+      basemapBtnEl.querySelector('span').textContent = isSat ? 'Sat' : 'Art';
+    });
+    listen(soundBtnEl, 'click', () => toggleAudioMute());
+    listen(ascendBtnEl, 'click', () => launchSpaceSim());
+    listen(hudEl.querySelector('[data-flight-exit]'), 'click', () => stop());
+
+    // Pointer orbit drag on the 3D canvas: moves CAMERA ONLY (never alters ship heading or flight direction!)
+    listen(canvasEl, 'contextmenu', event => {
+      if (active) event.preventDefault();
+    });
+    listen(canvasEl, 'pointerdown', event => {
+      if (!active) return;
+      if (event.button !== 0 && event.button !== 2 && event.pointerType !== 'touch') return;
+      audio.resume();
+      orbitOffset.dragging = true;
+      orbitOffset.pointerId = event.pointerId;
+      orbitOffset.lastX = event.clientX;
+      orbitOffset.lastY = event.clientY;
+      canvasEl.setPointerCapture?.(event.pointerId);
+    });
+    listen(canvasEl, 'pointermove', event => {
+      if (!orbitOffset.dragging || event.pointerId !== orbitOffset.pointerId) return;
+      const dx = event.clientX - orbitOffset.lastX;
+      const dy = event.clientY - orbitOffset.lastY;
+      orbitOffset.lastX = event.clientX;
+      orbitOffset.lastY = event.clientY;
+      orbitOffset.yaw = normalizeYaw(orbitOffset.yaw - dx * 0.0085);
+      orbitOffset.pitch = clamp(orbitOffset.pitch + dy * 0.006, -0.52, 0.92);
+    });
+    const endOrbit = event => {
+      if (!orbitOffset.dragging || event.pointerId !== orbitOffset.pointerId) return;
+      orbitOffset.dragging = false;
+      orbitOffset.pointerId = null;
+    };
+    listen(canvasEl, 'pointerup', endOrbit);
+    listen(canvasEl, 'pointercancel', endOrbit);
+    listen(canvasEl, 'dblclick', () => {
+      if (!active) return;
+      orbitOffset.yaw = 0;
+      orbitOffset.pitch = 0;
+      announceStatus('Camera centered behind tail');
+    });
+
+    // Wheel adjusts throttle smoothly
+    listen(canvasEl, 'wheel', event => {
+      if (!active) return;
+      event.preventDefault();
+      const delta = -Math.sign(event.deltaY) * 0.06;
+      physics.throttle = clamp(physics.throttle + delta, 0, 1);
+      syncTouchThrottleSlider();
+    }, { passive: false });
+
+    // Mobile virtual steering thumbstick
+    const pad = hudEl.querySelector('[data-touch-pad]');
+    const knob = hudEl.querySelector('[data-touch-knob]');
+    let padPointerId = null;
+    const updatePad = (clientX, clientY) => {
+      const rect = pad.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const maxR = Math.max(24, rect.width * 0.38);
+      const dx = clamp((clientX - cx) / maxR, -1, 1);
+      const dy = clamp((clientY - cy) / maxR, -1, 1);
+      touchInput.steerX = dx;
+      touchInput.climbY = -dy;
+      knob.style.transform = `translate(${(dx * maxR).toFixed(1)}px, ${(dy * maxR).toFixed(1)}px)`;
+    };
+    listen(pad, 'pointerdown', event => {
+      audio.resume();
+      padPointerId = event.pointerId;
+      pad.setPointerCapture?.(event.pointerId);
+      updatePad(event.clientX, event.clientY);
+    });
+    listen(pad, 'pointermove', event => {
+      if (padPointerId === null || event.pointerId !== padPointerId) return;
+      updatePad(event.clientX, event.clientY);
+    });
+    const resetPad = event => {
+      if (padPointerId === null || event.pointerId !== padPointerId) return;
+      padPointerId = null;
+      touchInput.steerX = 0;
+      touchInput.climbY = 0;
+      knob.style.transform = 'translate(0px, 0px)';
+    };
+    listen(pad, 'pointerup', resetPad);
+    listen(pad, 'pointercancel', resetPad);
+
+    // Touch throttle slider & action buttons
+    const throttleRange = hudEl.querySelector('[data-touch-throttle]');
+    listen(throttleRange, 'input', () => {
+      touchInput.directThrottle = clamp(Number(throttleRange.value) / 100, 0, 1);
+    });
+    const bindHoldBtn = (selector, prop) => {
+      const btn = hudEl.querySelector(selector);
+      if (!btn) return;
+      listen(btn, 'pointerdown', () => { audio.resume(); touchInput[prop] = true; btn.setAttribute('data-held', 'true'); });
+      const release = () => { touchInput[prop] = false; btn.removeAttribute('data-held'); };
+      listen(btn, 'pointerup', release);
+      listen(btn, 'pointercancel', release);
+      listen(btn, 'pointerleave', release);
+    };
+    bindHoldBtn('[data-touch-boost]', 'boost');
+    bindHoldBtn('[data-touch-climb]', 'climbBtn');
+    bindHoldBtn('[data-touch-descend]', 'descendBtn');
+
+    // Keyboard controls while flying
+    listen(window, 'keydown', event => {
+      if (!active || hangarOpen) return;
+      if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+      const code = event.code;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(code)) {
+        event.preventDefault();
+        audio.resume();
+        keys.add(code);
+        touchInput.directThrottle = null;
+        if (controlsHintEl && !controlsHintEl.dataset.faded) {
+          controlsHintEl.dataset.faded = 'true';
+        }
+        return;
+      }
+      if (code === 'KeyV') {
+        event.preventDefault();
+        cycleCameraMode();
+      } else if (code === 'KeyM') {
+        event.preventDefault();
+        toggleAudioMute();
+      } else if (code === 'KeyH') {
+        event.preventDefault();
+        openHangar();
+      } else if (code === 'Escape') {
+        event.preventDefault();
+        stop();
+      }
+    });
+    listen(window, 'keyup', event => {
+      keys.delete(event.code);
+    });
+    listen(window, 'blur', () => {
+      keys.clear();
+    });
+  }
+
+  function syncTouchThrottleSlider() {
+    const slider = hudEl?.querySelector('[data-touch-throttle]');
+    if (slider) slider.value = String(Math.round(physics.throttle * 100));
+  }
+
+  function cycleCameraMode() {
+    cameraModeIndex = (cameraModeIndex + 1) % FLIGHT_CAMERA_MODES.length;
+    orbitOffset.yaw = 0;
+    orbitOffset.pitch = 0;
+    const mode = FLIGHT_CAMERA_MODES[cameraModeIndex];
+    if (cameraBtnEl) cameraBtnEl.textContent = mode.label;
+    announceStatus(`Camera: ${mode.label}`);
+  }
+
+  function toggleAudioMute() {
+    const nextMuted = !audio.isMuted();
+    audio.setMuted(nextMuted);
+    if (soundBtnEl) {
+      soundBtnEl.setAttribute('aria-pressed', String(!nextMuted));
+      soundBtnEl.querySelector('span').textContent = nextMuted ? 'Muted' : 'Audio';
+    }
+  }
+
+  function announceStatus(msg) {
+    if (!statusBannerEl) return;
+    statusBannerEl.textContent = msg;
+    statusBannerEl.classList.add('is-visible');
+    clearTimeout(statusBannerEl._timer);
+    statusBannerEl._timer = setTimeout(() => {
+      statusBannerEl?.classList.remove('is-visible');
+    }, 2200);
+  }
+
+  // ── Three.js Transparent Stage Setup ──────────────────────────────────
+  async function ensureThreeScene() {
+    if (renderer && scene && camera) return;
+    THREE = await loadThreeEngine();
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(50, 1, 0.1, 220);
+    camera.position.set(0, 1.45, 5.2);
+
+    renderer = new THREE.WebGLRenderer({
+      canvas: canvasEl,
+      antialias: true,
+      alpha: true,
+      premultipliedAlpha: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+    }
+    if (THREE.ACESFilmicToneMapping !== undefined) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.16;
+    }
+
+    // Heroic 4-point aviation lighting rig so dark feathered mounts & Legion hulls pop vividly against deep oceans
+    const ambient = new THREE.AmbientLight(0xe4ecff, 1.05);
+    scene.add(ambient);
+    if (THREE.HemisphereLight) {
+      const hemi = new THREE.HemisphereLight(0xf8f1ff, 0x403558, 1.18);
+      scene.add(hemi);
+    }
+    const sunKey = new THREE.DirectionalLight(0xfff3d6, 2.48);
+    sunKey.position.set(-4.5, 7.6, 5.6);
+    scene.add(sunKey);
+
+    const skyFill = new THREE.DirectionalLight(0xc8dcff, 1.12);
+    skyFill.position.set(5.2, 4.0, 4.2);
+    scene.add(skyFill);
+
+    const rim = new THREE.DirectionalLight(0xffe9c2, 1.88);
+    rim.position.set(2.2, 4.8, -5.8);
+    scene.add(rim);
+
+    vehiclePivot = new THREE.Group();
+    scene.add(vehiclePivot);
+
+    // Boost/high-speed-only radial speed lines radiating outward from the center vanishing point
+    buildWindStreaks();
+    resizeThree();
+
+    if (typeof ResizeObserver === 'function' && !resizeObserver) {
+      resizeObserver = new ResizeObserver(() => resizeThree());
+      resizeObserver.observe(overlayRoot);
+    }
+  }
+
+  function resizeThree() {
+    if (!renderer || !camera || !overlayRoot) return;
+    const w = Math.max(1, overlayRoot.clientWidth || window.innerWidth || 1);
+    const h = Math.max(1, overlayRoot.clientHeight || window.innerHeight || 1);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+
+  function createSoftExhaustTexture() {
+    if (softExhaustTexture || !THREE?.CanvasTexture) return softExhaustTexture;
+    const c = doc.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext?.('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      grad.addColorStop(0.32, 'rgba(255, 255, 255, 0.58)');
+      grad.addColorStop(0.68, 'rgba(255, 255, 255, 0.16)');
+      grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    softExhaustTexture = new THREE.CanvasTexture(c);
+    return softExhaustTexture;
+  }
+
+  function buildWindStreaks() {
+    if (!THREE || !scene || reducedMotion || !THREE.LineSegments) return;
+    const count = 64;
+    const positions = new Float32Array(count * 6);
+    const radialMeta = new Float32Array(count * 3); // angle, radius, phase
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * TAU + (Math.random() - 0.5) * 0.25;
+      const rad = 3.2 + Math.random() * 4.4;
+      const phase = Math.random();
+      radialMeta[i * 3 + 0] = angle;
+      radialMeta[i * 3 + 1] = rad;
+      radialMeta[i * 3 + 2] = phase;
+      const z0 = -20 + phase * 26;
+      const expand0 = 0.65 + phase * 0.65;
+      const expand1 = expand0 + 0.14;
+      positions[i * 6 + 0] = Math.cos(angle) * rad * expand0;
+      positions[i * 6 + 1] = Math.sin(angle) * rad * 0.68 * expand0;
+      positions[i * 6 + 2] = z0;
+      positions[i * 6 + 3] = Math.cos(angle) * rad * expand1;
+      positions[i * 6 + 4] = Math.sin(angle) * rad * 0.68 * expand1;
+      positions[i * 6 + 5] = z0 + 1.4;
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xf6eeff,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    windParticles = new THREE.LineSegments(geom, mat);
+    windParticles.userData = { radialMeta };
+    scene.add(windParticles);
+  }
+
+  function buildVehicleEffects(vehicle, modelBounds = null) {
+    if (contrailGroup) {
+      contrailGroup.traverse?.(obj => {
+        obj.geometry?.dispose?.();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => m.dispose?.());
+        }
+      });
+      vehiclePivot.remove(contrailGroup);
+      contrailGroup = null;
+      thrusterGlows = [];
+      thrusterCones = [];
+      exhaustParticles = null;
+    }
+    if (!THREE || !vehiclePivot) return;
+    const softTex = createSoftExhaustTexture();
+
+    // Flying mounts get ZERO jet cones and ZERO floating white glow orbs!
+    // Only Ashes of Al'ar receives delicate circular phoenix ember sparkles tightly trailing its tail.
+    if (vehicle.kind === 'mount') {
+      if (vehicle.id === 'ashes-of-alar' && THREE.Points && THREE.PointsMaterial) {
+        contrailGroup = new THREE.Group();
+        const sternZ = Number.isFinite(modelBounds?.maxZ) ? modelBounds.maxZ - 0.04 : 0.62;
+        const midY = Number.isFinite(modelBounds?.minY) && Number.isFinite(modelBounds?.maxY)
+          ? (modelBounds.minY + modelBounds.maxY) * 0.5
+          : 0.0;
+        const count = 26;
+        const pos = new Float32Array(count * 3);
+        const seeds = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          seeds[i * 3 + 0] = (Math.random() - 0.5) * 0.14;
+          seeds[i * 3 + 1] = (Math.random() - 0.5) * 0.12;
+          seeds[i * 3 + 2] = Math.random();
+          pos[i * 3 + 0] = seeds[i * 3 + 0];
+          pos[i * 3 + 1] = midY + seeds[i * 3 + 1];
+          pos[i * 3 + 2] = sternZ + seeds[i * 3 + 2] * 1.1;
+        }
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          color: new THREE.Color('#fb7185'),
+          map: softTex || null,
+          alphaTest: 0.01,
+          size: 0.11,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending ?? undefined,
+          depthWrite: false,
+        });
+        const pts = new THREE.Points(geom, mat);
+        pts.userData = { anchors: [[0, midY, sternZ]], seeds, maxLen: 1.15 };
+        contrailGroup.add(pts);
+        exhaustParticles = pts;
+        vehiclePivot.add(contrailGroup);
+      }
+      return;
+    }
+
+    // Starships & Airships: sleek tapered GLSL thruster plasma cones + smooth circular additive exhaust particles
+    // anchored strictly behind the rear (+Z) exhaust nozzle(s) so the ship silhouette stays crisp!
+    const anchors = getThrusterAnchorOffsets(vehicle, modelBounds);
+    if (!anchors.length) return;
+    contrailGroup = new THREE.Group();
+    const thrustColor = new THREE.Color(vehicle.thrustColor || vehicle.accent || '#38bdf8');
+    const isTwin = anchors.length > 1;
+    const coneRadius = isTwin ? 0.072 : 0.105;
+    const coneLen = isTwin ? 0.56 : 0.70;
+
+    if (THREE.ConeGeometry && THREE.ShaderMaterial) {
+      const coneGeom = new THREE.ConeGeometry(coneRadius, coneLen, 20, 1, true);
+      // Orient cone so wide glowing nozzle base sits at z=0 (flush inside stern engine!) and tapers smoothly to a vanishing point at +Z
+      coneGeom.rotateX(Math.PI / 2);
+      coneGeom.translate(0, 0, coneLen * 0.5);
+
+      for (const [ax, ay, az] of anchors) {
+        const plumeMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending ?? undefined,
+          uniforms: {
+            uColor: { value: thrustColor.clone() },
+            uTime: { value: 0 },
+            uPower: { value: 0.65 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vNormal;
+            varying vec3 vViewPos;
+            void main() {
+              vUv = uv;
+              vNormal = normalize(normalMatrix * normal);
+              vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+              vViewPos = -mvPos.xyz;
+              gl_Position = projectionMatrix * mvPos;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor;
+            uniform float uTime;
+            uniform float uPower;
+            varying vec2 vUv;
+            varying vec3 vNormal;
+            varying vec3 vViewPos;
+            void main() {
+              // vUv.y = 0 at wide nozzle base (z=0), 1 at sharp aft tip (z=+coneLen)
+              float axial = clamp(1.0 - vUv.y, 0.0, 1.0);
+              float core = pow(axial, 1.65);
+              float fresnel = pow(abs(dot(normalize(vNormal), normalize(vViewPos))), 0.85);
+              float flicker = 0.89 + 0.11 * sin(uTime * 34.0 + vUv.y * 16.0);
+              vec3 col = mix(uColor, vec3(1.0, 0.98, 0.95), pow(axial, 3.2) * 0.78);
+              float alpha = core * fresnel * flicker * clamp(uPower, 0.2, 1.3) * 0.86;
+              gl_FragColor = vec4(col, alpha);
+            }
+          `,
+        });
+        const cone = new THREE.Mesh(coneGeom, plumeMat);
+        cone.position.set(ax, ay, az - 0.22);
+        contrailGroup.add(cone);
+        thrusterCones.push(cone);
+      }
+    }
+
+    // Smooth radial circular soft-glow exhaust particles (NEVER blocky squares!)
+    if (THREE.Points && THREE.PointsMaterial) {
+      const perNozzle = 16;
+      const total = anchors.length * perNozzle;
+      const pos = new Float32Array(total * 3);
+      const seeds = new Float32Array(total * 3);
+      for (let i = 0; i < total; i++) {
+        const [ax, ay, az] = anchors[i % anchors.length];
+        seeds[i * 3 + 0] = (Math.random() - 0.5) * coneRadius * 0.75;
+        seeds[i * 3 + 1] = (Math.random() - 0.5) * coneRadius * 0.75;
+        seeds[i * 3 + 2] = Math.random();
+        pos[i * 3 + 0] = ax + seeds[i * 3 + 0];
+        pos[i * 3 + 1] = ay + seeds[i * 3 + 1];
+        pos[i * 3 + 2] = az + 0.04 + seeds[i * 3 + 2] * 0.85;
+      }
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: thrustColor,
+        map: softTex || null,
+        alphaTest: 0.01,
+        size: isTwin ? 0.12 : 0.16,
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending ?? undefined,
+        depthWrite: false,
+      });
+      const pts = new THREE.Points(geom, mat);
+      pts.userData = { anchors, seeds, maxLen: isTwin ? 0.92 : 1.12 };
+      contrailGroup.add(pts);
+      exhaustParticles = pts;
+    }
+
+    vehiclePivot.add(contrailGroup);
+  }
+
+  function buildProceduralFallbackMesh(vehicle) {
+    const group = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(vehicle.accent || '#ddd0ff'),
+      metalness: 0.55,
+      roughness: 0.28,
+      emissive: new THREE.Color(vehicle.thrustColor || '#7042a0'),
+      emissiveIntensity: 0.24,
+    });
+    const wingMat = new THREE.MeshStandardMaterial({
+      color: 0x232033,
+      metalness: 0.65,
+      roughness: 0.32,
+    });
+
+    if (THREE.ConeGeometry && THREE.BoxGeometry) {
+      const fuselage = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.1, 6), bodyMat);
+      fuselage.rotation.x = -Math.PI / 2;
+      group.add(fuselage);
+
+      const wings = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 0.65), wingMat);
+      wings.position.set(0, 0, 0.15);
+      group.add(wings);
+
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.45), bodyMat);
+      tail.position.set(0, 0.24, 0.72);
+      group.add(tail);
+    }
+    return group;
+  }
+
+  function clearCurrentVehicleModel() {
+    if (mixer) {
+      mixer.stopAllAction();
+      mixer = null;
+    }
+    clips = [];
+    activeAction = null;
+    activeClipName = null;
+    if (currentModelRoot && vehiclePivot) {
+      vehiclePivot.remove(currentModelRoot);
+      currentModelRoot.traverse?.(obj => {
+        if (obj.geometry) obj.geometry.dispose?.();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            m.map?.dispose?.();
+            m.dispose?.();
+          }
+        }
+      });
+      currentModelRoot = null;
+    }
+  }
+
+  async function loadVehicleModel(vehicle) {
+    const token = ++loadToken;
+    if (loadingPillEl) {
+      loadingPillEl.textContent = `Summoning ${vehicle.name}…`;
+      loadingPillEl.hidden = false;
+    }
+    await ensureThreeScene();
+    if (token !== loadToken) return;
+
+    if (localFlightManifest === null) {
+      localFlightManifest = await loadLocalFlightManifest();
+    }
+    if (token !== loadToken) return;
+
+    const urls = resolveVehicleModelUrls(vehicle, localFlightManifest);
+    const loader = new THREE.GLTFLoader();
+    if (loader.setCrossOrigin) {
+      loader.setCrossOrigin('anonymous');
+    }
+    if (THREE.MeshoptDecoder && loader.setMeshoptDecoder) {
+      if (THREE.MeshoptDecoder.ready) {
+        try {
+          await THREE.MeshoptDecoder.ready;
+        } catch {
+          // Proceed cleanly if decoder already ready or unavailable
+        }
+      }
+      loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+    }
+
+    let loadedGltf = null;
+    for (const url of urls) {
+      try {
+        loadedGltf = await loader.loadAsync(url);
+        if (loadedGltf?.scene) break;
+      } catch {
+        // Try next fallback URL
+      }
+    }
+    if (token !== loadToken) return;
+
+    clearCurrentVehicleModel();
+
+    let modelScene;
+    let modelBounds = null;
+    if (loadedGltf?.scene) {
+      modelScene = loadedGltf.scene;
+      // Compute tight visual mesh bounds BEFORE parenting/rotating so M2 pivot offsets cancel cleanly!
+      modelScene.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      const meshBox = new THREE.Box3();
+      let meshCount = 0;
+      modelScene.traverse((child) => {
+        if (!child.isMesh || !child.geometry) return;
+        child.frustumCulled = false;
+        child.geometry.computeBoundingBox?.();
+        if (!child.geometry.boundingBox) return;
+        meshBox.copy(child.geometry.boundingBox).applyMatrix4(child.matrixWorld);
+        if (!meshBox.isEmpty()) {
+          box.union(meshBox);
+          meshCount++;
+        }
+      });
+      if (meshCount === 0) box.setFromObject(modelScene);
+
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+      // Heroic scale: ~1.45x larger for mounts (1.98) and ~1.35x for starships (1.84) so craft fills ~14-18% screen height
+      const baseSpan = vehicle.kind === 'mount' ? 1.98 : 1.84;
+      const targetSpan = baseSpan * (vehicle.scaleFactor || 1);
+      const normScale = targetSpan / maxDim;
+
+      const wrapper = new THREE.Group();
+      modelScene.position.sub(center);
+      wrapper.scale.setScalar(normScale);
+      wrapper.rotation.y = vehicle.modelYawOffset ?? Math.PI;
+      wrapper.add(modelScene);
+      wrapper.updateMatrixWorld(true);
+
+      const finalBox = new THREE.Box3().setFromObject(wrapper);
+      const finalCenter = finalBox.getCenter(new THREE.Vector3());
+      wrapper.position.sub(finalCenter);
+      wrapper.updateMatrixWorld(true);
+      const centeredBox = new THREE.Box3().setFromObject(wrapper);
+      modelBounds = {
+        minX: centeredBox.min.x,
+        maxX: centeredBox.max.x,
+        minY: centeredBox.min.y,
+        maxY: centeredBox.max.y,
+        minZ: centeredBox.min.z,
+        maxZ: centeredBox.max.z,
+      };
+      currentModelRoot = wrapper;
+
+      // Setup skeletal AnimationMixer & start immediately at a natural mid-flap phase (never frozen on frame 0!)
+      clips = Array.isArray(loadedGltf.animations) ? loadedGltf.animations : [];
+      if (clips.length && THREE.AnimationMixer) {
+        mixer = new THREE.AnimationMixer(modelScene);
+        syncFlightAnimation(true);
+        if (activeAction) {
+          const clipDur = activeAction.getClip?.()?.duration || 1;
+          activeAction.time = clipDur * 0.25;
+          mixer.update(0.016);
+        }
+      }
+    } else {
+      const fallback = buildProceduralFallbackMesh(vehicle);
+      fallback.scale.setScalar(0.56);
+      fallback.updateMatrixWorld(true);
+      const fbBox = new THREE.Box3().setFromObject(fallback);
+      modelBounds = {
+        minX: fbBox.min.x,
+        maxX: fbBox.max.x,
+        minY: fbBox.min.y,
+        maxY: fbBox.max.y,
+        minZ: fbBox.min.z,
+        maxZ: fbBox.max.z,
+      };
+      currentModelRoot = fallback;
+    }
+
+    vehiclePivot.add(currentModelRoot);
+    buildVehicleEffects(vehicle, modelBounds);
+
+    if (loadingPillEl) loadingPillEl.hidden = true;
+    announceStatus(`Airborne: ${vehicle.name}`);
+  }
+
+  function syncFlightAnimation(immediate = false) {
+    if (!mixer || !clips.length) return;
+    const speedRatio = clamp(physics.speedKts / Math.max(100, selectedVehicle?.cruiseSpeedKts || 260), 0, 1.8);
+    const isHovering = speedRatio < 0.14 && !physics.boosting;
+    const isDiving = physics.pitchDeg < -10 && !physics.boosting && !isHovering;
+    const motion = {
+      speedRatio,
+      pitchDeg: physics.pitchDeg,
+      isHovering,
+      isBoosting: physics.boosting,
+      isDiving,
+    };
+
+    const desiredName = selectFlightAnimationClip(clips.map(c => c.name), motion);
+    if (desiredName && desiredName !== activeClipName) {
+      const clip = clips.find(c => c.name === desiredName);
+      if (clip) {
+        const nextAction = mixer.clipAction(clip);
+        nextAction.reset();
+        nextAction.enabled = true;
+        if (THREE.LoopRepeat !== undefined) nextAction.setLoop(THREE.LoopRepeat, Infinity);
+        nextAction.play();
+        if (activeAction && !immediate) {
+          activeAction.crossFadeTo(nextAction, 0.28, false);
+        }
+        activeAction = nextAction;
+        activeClipName = desiredName;
+      }
+    }
+
+    if (activeAction) {
+      activeAction.timeScale = computeAnimationTimeScale(motion);
+    }
+  }
+
+  // ── Main 60fps Simulation Loop ────────────────────────────────────────
+  function frame(now) {
+    if (!active) return;
+    rafId = requestAnimationFrame(frame);
+    const dt = lastFrameTs ? clamp((now - lastFrameTs) / 1000, 0.001, 0.08) : 1 / 60;
+    lastFrameTs = now;
+
+    // Collect combined keyboard + mobile touch input
+    // W/S: throttle | A/D or Left/Right: bank-to-turn | Space/C or Up/Down or E/Q: climb/dive
+    const input = {
+      throttleUp: keys.has('KeyW') ? 1 : 0,
+      throttleDown: keys.has('KeyS') ? 1 : 0,
+      steerLeft: (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (touchInput.steerX < -0.06 ? -touchInput.steerX : 0),
+      steerRight: (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) + (touchInput.steerX > 0.06 ? touchInput.steerX : 0),
+      climb: (keys.has('Space') || keys.has('ArrowUp') || keys.has('KeyE') || touchInput.climbBtn ? 1 : 0) + (touchInput.climbY > 0.08 ? touchInput.climbY : 0),
+      descend: (keys.has('KeyC') || keys.has('ArrowDown') || keys.has('KeyQ') || touchInput.descendBtn ? 1 : 0) + (touchInput.climbY < -0.08 ? -touchInput.climbY : 0),
+      boost: keys.has('ShiftLeft') || keys.has('ShiftRight') || touchInput.boost,
+      directThrottle: touchInput.directThrottle,
+    };
+
+    const poseNow = globe?.getEarthPose?.();
+    if (poseNow?.projection) physics.worldProjection = poseNow.projection;
+    stepFlightPhysics(physics, input, dt, selectedVehicle);
+
+    // Drive the live 3D world beneath the aircraft/mount
+    const globeScale = altitudeToGlobeScale(physics.altitudeFt);
+    const globeTilt = altitudeToGlobeTilt(physics.altitudeFt);
+    globe?.setFlightPose?.({
+      yaw: physics.yaw,
+      pitch: physics.pitch,
+      bearing: physics.heading,
+      tilt: globeTilt,
+      scale: globeScale,
+    });
+
+    // Update Three.js mount/starship procedural motion & animation
+    if (mixer) {
+      syncFlightAnimation(false);
+      mixer.update(dt);
+    }
+
+    const speedRatio = clamp(physics.speedKts / Math.max(100, selectedVehicle?.cruiseSpeedKts || 260), 0, 1.8);
+    if (vehiclePivot) {
+      const isMount = selectedVehicle?.kind === 'mount';
+      const isDiving = physics.pitchDeg < -10 && !physics.boosting;
+      const bobAmp = reducedMotion ? 0 : (isMount ? (isDiving ? 0.015 : 0.055) : 0.025);
+      const bobY = Math.sin(physics.wingPhase) * bobAmp;
+      vehiclePivot.position.set(0, -0.08 + bobY, 0);
+      // Roll into turn (-rollDeg around Z since nose faces -Z), pitch nose up/down (+pitchDeg around X)
+      vehiclePivot.rotation.set(
+        physics.pitchDeg * DEG_TO_RAD * 0.78 + (physics.boosting ? 0.04 : 0),
+        0,
+        -physics.rollDeg * DEG_TO_RAD * 0.92,
+      );
+    }
+
+    // Update volumetric GLSL thruster plasma cones & tight stern exhaust particles
+    const plumePower = clamp(0.3 + physics.throttle * 0.65 + (physics.boosting ? 0.45 : 0), 0.3, 1.4);
+    for (const cone of thrusterCones) {
+      cone.scale.set(
+        0.78 + plumePower * 0.25,
+        0.78 + plumePower * 0.25,
+        plumePower,
+      );
+      if (cone.material?.uniforms) {
+        cone.material.uniforms.uTime.value = physics.flightTime;
+        cone.material.uniforms.uPower.value = plumePower;
+      }
+    }
+    if (exhaustParticles) {
+      const { anchors, seeds, maxLen } = exhaustParticles.userData;
+      const posAttr = exhaustParticles.geometry.getAttribute('position');
+      const arr = posAttr.array;
+      const flowSpeed = (0.7 + speedRatio * 1.4 + (physics.boosting ? 1.5 : 0)) * dt;
+      const activeLen = maxLen * clamp(0.45 + plumePower * 0.55, 0.35, 1.4);
+      const total = seeds.length / 3;
+      for (let i = 0; i < total; i++) {
+        let phase = seeds[i * 3 + 2] + flowSpeed;
+        if (phase > 1) phase -= Math.floor(phase);
+        seeds[i * 3 + 2] = phase;
+        const [ax, ay, az] = anchors[i % anchors.length];
+        const spread = 1 + phase * 1.25;
+        arr[i * 3 + 0] = ax + seeds[i * 3 + 0] * spread;
+        arr[i * 3 + 1] = ay + seeds[i * 3 + 1] * spread;
+        arr[i * 3 + 2] = az + phase * activeLen;
+      }
+      posAttr.needsUpdate = true;
+      exhaustParticles.material.opacity = clamp(0.22 + plumePower * 0.42, 0.15, 0.85);
+    }
+
+    // Boost / high-speed-only radial speed lines radiating outward from the center vanishing point
+    if (windParticles?.userData?.radialMeta) {
+      const maxKts = Number(selectedVehicle?.maxSpeedKts) || 480;
+      const highSpeedRatio = physics.speedKts / maxKts;
+      const showStreaks = physics.boosting || highSpeedRatio > 0.82;
+      const targetOpacity = showStreaks
+        ? clamp((physics.boosting ? 0.34 : 0) + Math.max(0, (highSpeedRatio - 0.82) / 0.18) * 0.24, 0, 0.42)
+        : 0;
+      windParticles.material.opacity = lerp(windParticles.material.opacity, targetOpacity, clamp(dt * 8, 0, 1));
+      if (windParticles.material.opacity > 0.005) {
+        const { radialMeta } = windParticles.userData;
+        const posAttr = windParticles.geometry.getAttribute('position');
+        const arr = posAttr.array;
+        const count = radialMeta.length / 3;
+        const advance = (physics.boosting ? 2.4 : 1.55) * dt;
+        for (let i = 0; i < count; i++) {
+          const angle = radialMeta[i * 3 + 0];
+          const rad = radialMeta[i * 3 + 1];
+          let phase = radialMeta[i * 3 + 2] + advance;
+          if (phase > 1) phase -= Math.floor(phase);
+          radialMeta[i * 3 + 2] = phase;
+          const z0 = -20 + phase * 26;
+          const len = physics.boosting ? 2.1 : 1.35;
+          const expand0 = 0.58 + phase * 0.72;
+          const expand1 = expand0 + (len / 26) * 0.72;
+          const ca = Math.cos(angle);
+          const sa = Math.sin(angle);
+          arr[i * 6 + 0] = ca * rad * expand0;
+          arr[i * 6 + 1] = sa * rad * 0.68 * expand0;
+          arr[i * 6 + 2] = z0;
+          arr[i * 6 + 3] = ca * rad * expand1;
+          arr[i * 6 + 4] = sa * rad * 0.68 * expand1;
+          arr[i * 6 + 5] = z0 + len;
+        }
+        posAttr.needsUpdate = true;
+      }
+    }
+
+    // Update Three.js camera framing — proud hero framing (~14-18% screen height) & full wingtips in frame even at max bank
+    if (camera) {
+      const mode = FLIGHT_CAMERA_MODES[cameraModeIndex]?.id || 'chase';
+      let baseDist = 4.15;
+      let baseHeight = 0.88;
+      let baseYaw = 0;
+      let targetFov = 48;
+      if (mode === 'low') {
+        baseDist = 3.5;
+        baseHeight = 0.34;
+        targetFov = 54;
+      } else if (mode === 'hero') {
+        baseDist = 3.75;
+        baseHeight = 0.68;
+        baseYaw = 2.45;
+        targetFov = 45;
+      } else if (mode === 'nose') {
+        baseDist = 0.4;
+        baseHeight = 0.26;
+        targetFov = 62;
+      }
+
+      if (physics.boosting) targetFov = 60;
+      else targetFov += clamp(speedRatio * 3.5, 0, 5);
+
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = lerp(camera.fov, targetFov, clamp(dt * 5.2, 0, 1));
+        camera.updateProjectionMatrix();
+      }
+
+      // Smooth chase-camera roll follow (~25% into banks)
+      const camBankRad = mode === 'hero' ? 0 : -physics.rollDeg * DEG_TO_RAD * 0.25;
+      camera.up.set(Math.sin(camBankRad), Math.cos(camBankRad), 0);
+
+      if (mode === 'nose') {
+        camera.position.set(0, 0.22, -0.85);
+        camera.lookAt(0, 0.02 + Math.sin(physics.pitchDeg * DEG_TO_RAD) * 4, -12);
+      } else {
+        const camYaw = baseYaw + orbitOffset.yaw;
+        const camPitch = clamp(0.18 + orbitOffset.pitch - physics.pitchDeg * DEG_TO_RAD * 0.16, -0.32, 1.08);
+        const cx = Math.sin(camYaw) * Math.cos(camPitch) * baseDist;
+        const cy = baseHeight + Math.sin(camPitch) * baseDist * 0.62;
+        const cz = Math.cos(camYaw) * Math.cos(camPitch) * baseDist;
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(0, -0.02, -0.75);
+      }
+    }
+
+    if (renderer && scene && camera) {
+      renderer.render(scene, camera);
+    }
+
+    // Update Web Audio wind / engine / wingbeat
+    audio.update({
+      speedRatio,
+      isMount: selectedVehicle?.kind === 'mount',
+      boosting: physics.boosting,
+      wingPhase: physics.wingPhase,
+    });
+
+    // Update Aviation HUD readouts
+    updateHudDom(now);
+  }
+
+  function updateHudDom(now) {
+    if (!hudEl) return;
+    const hdg = Math.round(physics.headingDeg) % 360;
+    if (headingReadoutEl) {
+      headingReadoutEl.textContent = `${String(hdg).padStart(3, '0')}° ${cardinalLabel(hdg)}`;
+    }
+    if (compassStripEl) {
+      // Shift tape so current heading aligns with center needle
+      const px = (physics.headingDeg + 180) * 4;
+      compassStripEl.style.transform = `translateX(${(-px).toFixed(1)}px)`;
+    }
+    if (speedReadoutEl) speedReadoutEl.textContent = String(Math.round(physics.speedKts));
+    if (throttleFillEl) throttleFillEl.style.height = `${Math.round(physics.throttle * 100)}%`;
+    if (throttleLabelEl) {
+      throttleLabelEl.textContent = physics.boosting
+        ? 'MAX'
+        : physics.throttle < 0.06
+          ? 'HVR'
+          : `${Math.round(physics.throttle * 100)}%`;
+    }
+    if (boostFillEl) {
+      boostFillEl.style.width = `${Math.round(physics.boostFuel * 100)}%`;
+      boostFillEl.classList.toggle('is-boosting', physics.boosting);
+    }
+    if (altReadoutEl) altReadoutEl.textContent = Math.round(physics.altitudeFt).toLocaleString();
+    if (vsiReadoutEl) {
+      const vsi = Math.round(physics.verticalSpeedFpm / 10) * 10;
+      vsiReadoutEl.textContent = vsi > 20 ? `VS +${vsi} FT/M` : vsi < -20 ? `VS ${vsi} FT/M` : 'VS 0 FT/M';
+    }
+    if (atmoGlowEl) {
+      // Fade atmospheric horizon haze out smoothly as altitude climbs above 10,000 FT
+      const atmoOpacity = clamp(1 - (physics.altitudeFt - 3200) / (10500 - 3200), 0, 1);
+      atmoGlowEl.style.opacity = atmoOpacity.toFixed(3);
+      const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
+      if (atmoGlowEl.dataset.realm !== worldKey) atmoGlowEl.dataset.realm = worldKey;
+    }
+    if (pitchBarEl) {
+      pitchBarEl.style.transform = `translateY(${(-physics.pitchDeg * 0.55).toFixed(1)}px) rotate(${(-physics.rollDeg * 0.45).toFixed(1)}deg)`;
+    }
+
+    if (ascendBtnEl) {
+      const highAltOrbital = Boolean(selectedVehicle?.spaceCapable) && physics.altitudeFt >= 13500;
+      ascendBtnEl.classList.toggle('is-orbital-ready', highAltOrbital);
+    }
+
+    // Throttle live world/zone location lookup to ~4Hz (accurately shows Mardum/Outland/Draenor/Argus/Azeroth!)
+    if (now - lastLocationPoll > 250) {
+      lastLocationPoll = now;
+      const loc = globe?.getFlightLocation?.();
+      if (loc && (loc.zone || loc.region || loc.world)) {
+        currentLocation = loc;
+        if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(loc).toUpperCase();
+      }
+    }
+  }
+
+  // ── Public Lifecycle Methods ──────────────────────────────────────────
+
+  function openHangar() {
+    ensureHangarDialog();
+    renderHangarCards();
+    if (!userPickedStart) {
+      const currentWorld = globe?.getEarthPose?.()?.worldId;
+      selectedStartId = currentWorld && currentWorld !== 'azeroth' ? 'current' : 'current';
+    }
+    const startSelect = hangarDialog.querySelector('#flight-start-select');
+    if (startSelect) startSelect.value = selectedStartId;
+    if (!hangarDialog.open) {
+      hangarOpen = true;
+      hangarDialog.showModal();
+    }
+  }
+
+  async function startFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId } = {}) {
+    selectedVehicle = vehicle || FLIGHT_STARSHIPS[0];
+    selectedStartId = startLocationId || 'current';
+    ensureOverlay();
+
+    if (!active) {
+      savedGlobeView = globe?.captureView?.() || null;
+      savedBasemap = globe?.getBasemap?.() || 'artwork';
+    }
+
+    // Resolve departure realm & coordinates
+    const preset = FLIGHT_START_LOCATIONS.find(l => l.id === selectedStartId) || FLIGHT_START_LOCATIONS[0];
+    const beforePose = globe?.getEarthPose?.() || {};
+    if (preset.worldId && preset.worldId !== beforePose.worldId) {
+      await onSelectWorld?.(preset.worldId);
+    }
+
+    const currentPose = globe?.getEarthPose?.() || {};
+    const startYaw = preset.yaw !== null ? preset.yaw : (Number.isFinite(currentPose.yaw) ? currentPose.yaw : 0);
+    const startPitch = preset.pitch !== null ? preset.pitch : (Number.isFinite(currentPose.pitch) ? currentPose.pitch : 0);
+
+    physics = createFlightPhysicsState({
+      yaw: startYaw,
+      pitch: startPitch,
+      headingDeg: preset.headingDeg ?? 0,
+      altitudeFt: Math.min(preset.altitudeFt ?? 1800, 2400),
+      throttle: 0.52,
+      cruiseSpeedKts: selectedVehicle.cruiseSpeedKts,
+      maxSpeedKts: selectedVehicle.maxSpeedKts,
+    });
+    physics.worldProjection = currentPose.projection || (preset.worldId === 'outland' || preset.worldId === 'mardum' ? 'plane' : preset.worldId === 'argus' ? 'argus' : 'sphere');
+    syncTouchThrottleSlider();
+
+    // Automatically engage 3D tilted view + satellite minimap basemap when supported
+    globe?.setTilt?.(0.96, false);
+    if (globe?.setBasemap && currentPose.canBasemap !== false) {
+      const applied = globe.setBasemap('minimap');
+      if (basemapBtnEl) {
+        const isSat = applied === 'minimap';
+        basemapBtnEl.setAttribute('aria-pressed', String(isSat));
+        basemapBtnEl.querySelector('span').textContent = isSat ? 'Sat' : 'Art';
+      }
+    }
+    globe?.setFlightPose?.({
+      yaw: physics.yaw,
+      pitch: physics.pitch,
+      bearing: physics.heading,
+      tilt: altitudeToGlobeTilt(physics.altitudeFt),
+      scale: altitudeToGlobeScale(physics.altitudeFt),
+    });
+
+    if (vehiclePillNameEl) vehiclePillNameEl.textContent = selectedVehicle.name;
+    if (ascendBtnEl) {
+      ascendBtnEl.classList.toggle('is-starship', Boolean(selectedVehicle.spaceCapable));
+    }
+    const locNow = globe?.getFlightLocation?.() || {};
+    const initLoc = {
+      zone: preset.zone || locNow.zone || '',
+      region: preset.worldId ? preset.region : (locNow.region || ''),
+      world: locNow.world || (preset.worldId ? preset.region : ''),
+    };
+    if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(initLoc).toUpperCase();
+
+    active = true;
+    overlayRoot.hidden = false;
+    onActiveChange?.(true, { vehicle: selectedVehicle });
+
+    audio.resume();
+    await loadVehicleModel(selectedVehicle);
+
+    if (!rafId && active) {
+      lastFrameTs = 0;
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function launchSpaceSim() {
+    const vehicle = selectedVehicle;
+    stop({ restoreView: false });
+    if (typeof onLaunchSpaceSim === 'function') {
+      onLaunchSpaceSim(vehicle);
+    } else if (typeof window !== 'undefined') {
+      const q = vehicle?.kind === 'starship' ? `?ship=${encodeURIComponent(vehicle.id)}` : '';
+      window.location.href = `/space/${q}`;
+    }
+  }
+
+  function stop({ restoreView = true } = {}) {
+    if (hangarDialog?.open) hangarDialog.close('stop');
+    const wasActive = active;
+    active = false;
+    keys.clear();
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (overlayRoot) overlayRoot.hidden = true;
+    audio.setMuted(true);
+
+    if (wasActive && restoreView) {
+      if (savedBasemap && globe?.setBasemap) {
+        globe.setBasemap(savedBasemap);
+      }
+      if (savedGlobeView && globe?.restoreView) {
+        globe.restoreView(savedGlobeView);
+      }
+      savedGlobeView = null;
+      savedBasemap = null;
+    }
+
+    if (wasActive) {
+      onActiveChange?.(false);
+    }
+  }
+
+  function open() {
+    openHangar();
+  }
+
+  function dispose() {
+    stop({ restoreView: false });
+    clearTimeout(searchDebounce);
+    clearCurrentVehicleModel();
+    resizeObserver?.disconnect?.();
+    resizeObserver = null;
+    audio.dispose();
+    if (renderer) {
+      renderer.dispose?.();
+      renderer = null;
+    }
+    while (cleanups.length) {
+      const fn = cleanups.pop();
+      fn();
+    }
+    overlayRoot?.remove?.();
+    overlayRoot = null;
+    hangarDialog?.remove?.();
+    hangarDialog = null;
+  }
+
+  return {
+    open,
+    openHangar,
+    startFlight,
+    stop,
+    isActive: () => active,
+    getState: () => ({
+      active,
+      vehicle: selectedVehicle,
+      physics: { ...physics },
+      location: { ...currentLocation },
+      cameraMode: FLIGHT_CAMERA_MODES[cameraModeIndex]?.id || 'chase',
+    }),
+    dispose,
+  };
+}

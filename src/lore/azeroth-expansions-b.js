@@ -1485,4 +1485,28 @@ export default {
       },
     ],
   },
+
+  'naigtal': {
+    sections: [
+      {
+        heading: 'Origins & History',
+        paragraphs: [
+          'First glimpsed through Argus’s Invasion Point portals during the Burning Legion’s assault on Azeroth, the arcane-rich fungal world of Naigtal returned in Midnight when the Voidstorm’s Greater Void Portal at Howling Reach began cycling toward its shrouded marshes.',
+          'Where demonic forces under Inquisitor Meto once harvested the world’s magic, Void-aligned ethereals moved in to siphon its glowing ley currents for their own cosmic ambitions.',
+        ],
+      },
+      {
+        heading: 'Geography & Landmarks',
+        paragraphs: [
+          'Towering bioluminescent mushrooms, spore-choked bogs, and sunken arcane pools stretch across Naigtal’s twilight wetlands, evoking Outland’s Zangarmarsh. Under Voidstorm occupation, humming mana-forges rise among the giant fungi around the Greater Void Portal’s landing zone.',
+        ],
+      },
+      {
+        heading: 'Peoples, Factions & Notable Figures',
+        paragraphs: [
+          'Once contested against Inquisitor Meto and the Burning Legion during the Argus campaign, Midnight’s Naigtal is held by the Hal’hadar ethereals under Nexus-Captain Leth’ir, letting the atlas contrast the same distant world across two eras of cosmic invasion.',
+        ],
+      },
+    ],
+  },
 };

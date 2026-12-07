@@ -80,7 +80,7 @@ test('Acherus: The Ebon Hold appears in Eastern Plaguelands (Wrath–WoD) and re
   }
 });
 
-test('Dark Portal, Frozen Throne, Beledar, Sword of Sargeras, and Nordrassil phase accurately by era', () => {
+test('Dark Portal, Icecrown Citadel, Beledar, Sword of Sargeras, and Nordrassil phase accurately by era', () => {
   // Dark Portal on Azeroth (all eras, fiery red in Warlords) + Outland (TBC+)
   for (const era of [...ALL_RETAIL_ERAS, 'forever']) {
     const azerothPortal = getActiveLandmarks(era, { world: 'azeroth' }).find(l => l.id === 'dark-portal');
@@ -99,15 +99,16 @@ test('Dark Portal, Frozen Throne, Beledar, Sword of Sargeras, and Nordrassil pha
     assert.equal(outlandPortal.mesh3d?.aspectX, 1.05);
   }
 
-  // Frozen Throne (Wrath+)
+  // Icecrown Citadel (Wrath+)
   for (const era of ['classic', 'burning-crusade', 'forever']) {
-    assert.equal(getActiveLandmarks(era).find(l => l.id === 'frozen-throne'), undefined);
+    assert.equal(getActiveLandmarks(era).find(l => l.id === 'icecrown-citadel'), undefined);
   }
   for (const era of ['wrath', 'cataclysm', 'legion', 'shadowlands', 'midnight']) {
-    const ft = getActiveLandmarks(era).find(l => l.id === 'frozen-throne');
-    assert.ok(ft, `Frozen Throne should exist in ${era}`);
-    assert.equal(ft.region, 'northrend');
-    assert.equal(ft.zone, 'icecrown');
+    const icc = getActiveLandmarks(era).find(l => l.id === 'icecrown-citadel');
+    assert.ok(icc, `Icecrown Citadel should exist in ${era}`);
+    assert.equal(icc.region, 'northrend');
+    assert.equal(icc.zone, 'icecrown');
+    assert.equal(icc.showcaseId, 'icecrown-citadel');
   }
 
   // Beledar (TWW+)
@@ -153,7 +154,7 @@ test('all 8 landmarks define valid showcase 3D IDs, valid coordinates across cat
     'dark-portal',
     'naxxramas',
     'acherus',
-    'frozen-throne',
+    'icecrown-citadel',
     'beledar',
     'sword-of-sargeras',
     'nordrassil',

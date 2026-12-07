@@ -1,0 +1,1701 @@
+/* Great Dark Beyond — AAA 3D Warcraft Space Flight Simulator Styles */
+:root {
+  --space-bg: #04060e;
+  --space-glass: rgba(9, 13, 25, 0.74);
+  --space-glass-strong: rgba(7, 10, 20, 0.88);
+  --space-border: rgba(235, 198, 114, 0.28);
+  --space-border-bright: rgba(255, 224, 140, 0.65);
+  --space-gold: #f5cc6c;
+  --space-gold-soft: rgba(245, 204, 108, 0.16);
+  --space-fel: #4eff7d;
+  --space-cyan: #6ce3ff;
+  --space-danger: #ff4f62;
+  --space-text: #eef3ff;
+  --space-muted: #9eb0d0;
+  --space-display: 'Cinzel', Georgia, serif;
+  --space-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body.space-body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--space-bg);
+  color: var(--space-text);
+  font-family: var(--space-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  touch-action: none;
+}
+
+.space-sim-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #0c1429 0%, #04060e 70%);
+}
+
+.space-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.space-viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.space-screen-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(2, 4, 10, 0.52) 100%);
+  transition: box-shadow 0.14s ease, background 0.25s ease;
+}
+
+.space-screen-fx.is-damaged {
+  box-shadow: inset 0 0 110px rgba(255, 48, 72, 0.62);
+}
+
+.space-screen-fx.is-warping {
+  box-shadow: inset 0 0 140px rgba(108, 227, 255, 0.58);
+}
+
+/* Shared Buttons, Chips & Glass Panels */
+.space-glass-panel {
+  background: var(--space-glass);
+  border: 1px solid var(--space-border);
+  border-radius: 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 200, 0.08);
+}
+
+.space-kicker {
+  display: inline-block;
+  font-family: var(--space-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--space-gold);
+}
+
+.space-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--space-border);
+  padding: 0.68rem 1.35rem;
+  font-family: var(--space-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--space-text);
+  background: rgba(14, 20, 38, 0.82);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.space-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--space-border-bright);
+  background: rgba(24, 34, 62, 0.92);
+}
+
+.space-btn--gold {
+  color: #161004;
+  border-color: #ffe39b;
+  background: linear-gradient(135deg, #fff0ba 0%, #f1c054 55%, #c58420 100%);
+  box-shadow: 0 8px 28px rgba(241, 192, 84, 0.34);
+}
+
+.space-btn--gold:hover {
+  background: linear-gradient(135deg, #fff6d4 0%, #f8cc68 55%, #d69328 100%);
+  box-shadow: 0 12px 36px rgba(248, 204, 104, 0.48);
+}
+
+.space-btn--ghost {
+  background: rgba(8, 12, 24, 0.65);
+}
+
+.space-btn--sm {
+  padding: 0.46rem 0.95rem;
+  font-size: 0.74rem;
+}
+
+.space-btn--lg {
+  padding: 0.95rem 2.1rem;
+  font-size: 0.98rem;
+  letter-spacing: 0.12em;
+}
+
+.space-chip {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 18, 34, 0.72);
+  color: var(--space-muted);
+  font-family: var(--space-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.38rem 0.82rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.space-chip[aria-pressed='true'] {
+  color: #120d03;
+  background: var(--space-gold);
+  border-color: #ffe8a3;
+}
+
+/* ── LOADING SCREEN ────────────────────────────────────────────────────── */
+.space-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+}
+
+.space-loader {
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: radial-gradient(ellipse at 50% 42%, rgba(16, 26, 56, 0.94) 0%, rgba(4, 6, 14, 0.99) 75%);
+  transition: opacity 0.45s ease;
+}
+
+.space-loader[hidden],
+.space-menu[hidden],
+.space-cinematic[hidden],
+.space-hud[hidden],
+.space-starmap-host[hidden],
+.space-modal-backdrop[hidden],
+.space-lore-drawer[hidden],
+.space-touch-hud[hidden] {
+  display: none !important;
+}
+
+.space-loader-card {
+  width: min(560px, 92vw);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.space-logo {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 12px rgba(245, 204, 108, 0.14));
+}
+
+.space-logo--loader {
+  width: min(490px, 86vw);
+}
+
+.space-logo--menu {
+  width: clamp(220px, 28vw, 390px);
+}
+
+.space-loader-bar {
+  width: min(380px, 84vw);
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(245, 204, 108, 0.35);
+  overflow: hidden;
+}
+
+.space-loader-fill {
+  width: 18%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--space-fel), var(--space-cyan), var(--space-gold));
+  transition: width 0.24s ease;
+}
+
+.space-loader-status {
+  margin: 0;
+  font-family: var(--space-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+  color: var(--space-gold);
+}
+
+.space-loader-tip {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--space-muted);
+  max-width: 44ch;
+}
+
+/* ── TITLE & STARSHIP HANGAR MENU ──────────────────────────────────────── */
+.space-menu {
+  justify-content: space-between;
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 6, 14, 0.72) 0%, transparent 26%, transparent 74%, rgba(4, 6, 14, 0.84) 100%);
+}
+
+.space-menu-header,
+.space-menu-footer,
+.space-roster-panel,
+.space-dossier-panel {
+  pointer-events: auto;
+}
+
+.space-menu-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.space-menu-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.space-quality-group {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding: 0.24rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 24, 0.72);
+  border: 1px solid var(--space-border);
+}
+
+.space-hangar-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 310px) 1fr minmax(270px, 340px);
+  gap: 1.2rem;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  margin: 0.65rem 0;
+}
+
+.space-roster-panel {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: min(56vh, 470px);
+}
+
+.space-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.space-discovery-count {
+  font-size: 0.72rem;
+  color: var(--space-gold);
+  background: var(--space-gold-soft);
+  border: 1px solid rgba(245, 204, 108, 0.35);
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+}
+
+.space-ship-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  padding-bottom: 1.25rem;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+}
+
+.space-ship-card {
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(13, 19, 36, 0.62);
+  border-radius: 12px;
+  padding: 0.68rem 0.8rem;
+  cursor: pointer;
+  color: var(--space-text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  transition: all 0.16s ease;
+}
+
+.space-ship-card:hover {
+  border-color: rgba(245, 204, 108, 0.48);
+  background: rgba(22, 31, 56, 0.8);
+}
+
+.space-ship-card[aria-selected='true'] {
+  border-color: var(--space-gold);
+  background: linear-gradient(135deg, rgba(245, 204, 108, 0.18), rgba(16, 24, 46, 0.88));
+  box-shadow: 0 0 22px rgba(245, 204, 108, 0.18);
+}
+
+.space-ship-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.space-ship-card strong {
+  font-family: var(--space-display);
+  font-size: 0.88rem;
+  color: #fff6dc;
+}
+
+.space-ship-card small {
+  font-size: 0.74rem;
+  color: var(--space-muted);
+}
+
+.space-atlas-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #161004;
+  background: linear-gradient(135deg, #fff0ba, #e7b54a);
+  white-space: nowrap;
+}
+
+.space-hangar-stage-hint {
+  align-self: flex-end;
+  justify-self: center;
+  font-size: 0.76rem;
+  color: rgba(220, 232, 255, 0.62);
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(6, 10, 22, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.space-dossier-panel {
+  padding: 1.1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+}
+
+.space-ship-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.space-faction-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--space-cyan);
+}
+
+.space-ship-name {
+  margin: 0.12rem 0 0;
+  font-family: var(--space-display);
+  font-size: 1.38rem;
+  line-height: 1.15;
+  color: #fff4d2;
+}
+
+.space-ship-class {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--space-muted);
+}
+
+.space-ship-lore {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #cad6ee;
+}
+
+.space-stat-bars {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.space-stat-row {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.space-stat-row dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--space-muted);
+}
+
+.space-stat-row dd {
+  margin: 0;
+}
+
+.space-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.space-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--space-cyan), var(--space-gold));
+  transition: width 0.28s ease;
+}
+
+.space-ultimate-box {
+  padding: 0.68rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(245, 204, 108, 0.08);
+  border: 1px solid rgba(245, 204, 108, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.space-ultimate-box strong {
+  font-family: var(--space-display);
+  font-size: 0.88rem;
+  color: #ffe8a3;
+}
+
+.space-ultimate-box p {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--space-muted);
+}
+
+.space-menu-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.space-controls-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  font-size: 0.76rem;
+  color: var(--space-muted);
+}
+
+.space-controls-strip kbd,
+.space-cinematic-skip kbd,
+.space-keybind-table kbd {
+  display: inline-block;
+  padding: 0.14rem 0.42rem;
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 0.72rem;
+  color: #fff2cc;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  margin-right: 0.22rem;
+}
+
+/* ── CINEMATIC INTRO OVERLAY ───────────────────────────────────────────── */
+.space-cinematic {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: auto;
+}
+
+.space-letterbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11vh;
+  background: #020308;
+  border-color: rgba(245, 204, 108, 0.25);
+}
+
+.space-letterbox--top {
+  top: 0;
+  border-bottom: 1px solid rgba(245, 204, 108, 0.22);
+}
+
+.space-letterbox--bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(245, 204, 108, 0.22);
+}
+
+.space-cinematic-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 14vh;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(680px, 90vw);
+  padding: 0.75rem 1.35rem;
+  border-radius: 14px;
+  background: rgba(5, 8, 18, 0.66);
+  border: 1px solid rgba(245, 204, 108, 0.25);
+  backdrop-filter: blur(8px);
+}
+
+.space-cinematic-kicker {
+  display: block;
+  font-family: var(--space-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.2em;
+  color: var(--space-gold);
+}
+
+.space-cinematic-line {
+  margin: 0.25rem 0 0;
+  font-size: 1.04rem;
+  color: #f3f7ff;
+}
+
+.space-cinematic-skip {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 2;
+}
+
+/* ── IN-FLIGHT DIEGETIC HUD ────────────────────────────────────────────── */
+.space-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.space-markers-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Projected Target Lock Box, Lead Pip, Off-Screen Directional Arrows & Planet Labels */
+.space-target-box {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  transform: translate(-50%, -50%);
+  border: 1.6px solid rgba(255, 102, 102, 0.85);
+  border-radius: 6px;
+  box-shadow: 0 0 14px rgba(255, 79, 98, 0.35);
+}
+
+.space-target-box--locked {
+  width: 72px;
+  height: 72px;
+  border-color: #ffe27a;
+  box-shadow: 0 0 22px rgba(255, 226, 122, 0.55);
+}
+
+.space-target-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff2cf;
+  text-shadow: 0 1px 4px #000;
+  background: rgba(7, 10, 20, 0.7);
+  padding: 0.12rem 0.42rem;
+  border-radius: 4px;
+}
+
+.space-target-hp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.space-target-hp span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff4b5c, #ffad49);
+}
+
+/* Minimal sleek red diamond reticle for non-locked hostiles (dimmed & decluttered) */
+.space-target-diamond {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1.5px solid rgba(255, 86, 104, 0.85);
+  box-shadow: 0 0 8px rgba(255, 79, 98, 0.35);
+  opacity: 0.72;
+}
+
+.space-target-dist {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: rotate(-45deg) translate(-22%, 7px);
+  font-family: monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: rgba(255, 198, 202, 0.9);
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+}
+
+.space-mobile-telemetry {
+  display: none;
+}
+
+.space-planet-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(215, 236, 255, 0.88);
+  background: rgba(6, 12, 26, 0.52);
+  border: 1px solid rgba(108, 227, 255, 0.28);
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  opacity: 0.72;
+}
+
+.space-lead-pip {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #5eff88;
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(94, 255, 136, 0.8);
+}
+
+.space-lead-pip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.space-offscreen-arrow {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  color: #ff5d6d;
+  font-size: 16px;
+  line-height: 22px;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(255, 79, 98, 0.85);
+}
+
+.space-offscreen-arrow--planet {
+  color: #6ce3ff;
+  text-shadow: 0 0 10px rgba(108, 227, 255, 0.85);
+}
+
+.space-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.86;
+}
+
+.reticle-ring {
+  fill: none;
+  stroke: rgba(255, 229, 152, 0.55);
+  stroke-width: 1.4;
+  stroke-dasharray: 12 8;
+}
+
+.reticle-ticks {
+  stroke: rgba(114, 230, 255, 0.85);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.reticle-dot {
+  fill: #fff6d2;
+}
+
+/* Top HUD Bar */
+.space-hud-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.space-hud-left-cluster,
+.space-hud-right-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.space-hud-right-cluster {
+  justify-content: flex-end;
+}
+
+.space-hud-pill-btn,
+.space-hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--space-border);
+  background: rgba(8, 12, 24, 0.74);
+  backdrop-filter: blur(10px);
+  color: var(--space-text);
+  font-family: var(--space-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.42rem 0.82rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.space-hud-icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 0.92rem;
+}
+
+.space-hud-pill-btn:hover,
+.space-hud-icon-btn:hover {
+  border-color: var(--space-border-bright);
+  background: rgba(18, 28, 54, 0.9);
+}
+
+.space-hud-pill-btn--gold {
+  border-color: rgba(245, 204, 108, 0.65);
+  color: #ffe8a8;
+  background: rgba(245, 204, 108, 0.14);
+}
+
+.space-fps-pill {
+  font-family: monospace;
+  font-size: 0.74rem;
+  color: var(--space-fel);
+  background: rgba(8, 16, 14, 0.78);
+  border: 1px solid rgba(78, 255, 125, 0.35);
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+}
+
+.space-compass-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.36rem 1.05rem;
+  border-radius: 14px;
+  background: rgba(7, 11, 22, 0.68);
+  border: 1px solid rgba(245, 204, 108, 0.26);
+  backdrop-filter: blur(10px);
+}
+
+.space-sector-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
+.space-sector-name {
+  font-family: var(--space-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #ffeaad;
+}
+
+.space-sector-sub {
+  font-size: 0.72rem;
+  color: var(--space-cyan);
+}
+
+.space-compass-bar {
+  position: relative;
+  width: 224px;
+  text-align: center;
+  font-family: monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: rgba(214, 228, 255, 0.76);
+}
+
+.space-compass-ticks {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.space-compass-caret {
+  width: 0;
+  height: 0;
+  margin: 2px auto 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 5px solid var(--space-gold);
+}
+
+/* Mission Tracker Card (Top-Right) */
+.space-mission-card {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+  right: max(14px, env(safe-area-inset-right));
+  width: min(295px, 42vw);
+  padding: 0.78rem 0.92rem;
+  border-radius: 14px;
+  background: rgba(8, 12, 24, 0.72);
+  border: 1px solid var(--space-border);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.space-mission-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.space-score-badge {
+  font-family: monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--space-fel);
+}
+
+.space-mission-title {
+  margin: 0;
+  font-family: var(--space-display);
+  font-size: 0.92rem;
+  color: #fff3d1;
+}
+
+.space-mission-obj {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--space-muted);
+}
+
+.space-mission-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 0.15rem;
+}
+
+.space-mission-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--space-cyan), var(--space-gold));
+  transition: width 0.25s ease;
+}
+
+/* Center Event Banner (nudged high so WARP COMPLETE never overlaps locked targets) */
+.space-banner {
+  position: absolute;
+  top: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 0.65rem 1.5rem;
+  border-radius: 14px;
+  background: rgba(7, 11, 24, 0.84);
+  border: 1px solid var(--space-border-bright);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 36px rgba(245, 204, 108, 0.26);
+}
+
+.space-banner-kicker {
+  display: block;
+  font-family: var(--space-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  color: var(--space-cyan);
+}
+
+.space-banner-title {
+  display: block;
+  font-family: var(--space-display);
+  font-size: 1.24rem;
+  color: #fff4d2;
+  margin-top: 0.15rem;
+}
+
+/* Scan Prompt Pill */
+.space-scan-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 122px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.52rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(108, 227, 255, 0.65);
+  background: rgba(8, 18, 36, 0.84);
+  color: #d6f6ff;
+  font-family: var(--space-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(108, 227, 255, 0.28);
+}
+
+.space-scan-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--space-cyan);
+  box-shadow: 0 0 10px var(--space-cyan);
+}
+
+/* Bottom Flight Telemetry Bar */
+.space-hud-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 18px;
+  background: rgba(7, 11, 22, 0.74);
+  border: 1px solid var(--space-border);
+  backdrop-filter: blur(14px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* Warp State HUD Machine: keep hyperspace tunnel 100% pure — zero floating world markers or scan pills! */
+.space-sim-root[data-phase='warping'] .space-markers-layer,
+.space-sim-root[data-phase='warping'] .space-scan-prompt,
+.space-sim-root[data-phase='warping'] .space-reticle,
+.space-sim-root[data-phase='warping'] .space-mission-card {
+  display: none !important;
+}
+
+/* 1st-Person Cockpit Cleanliness: hide desktop bottom telemetry & mission card, raise scan pill above center MFD */
+.space-sim-root[data-camera='first'] .space-hud-bottom,
+.space-sim-root[data-camera='first'] .space-mission-card {
+  display: none !important;
+}
+
+.space-sim-root[data-camera='first'] .space-scan-prompt {
+  bottom: 35%;
+}
+
+.space-sim-root[data-camera='first'] .space-target-box--locked {
+  width: 56px;
+  height: 56px;
+  opacity: 0.86;
+}
+
+.space-telemetry-group {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+}
+
+.space-telemetry-group--vitals {
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 145px;
+}
+
+.space-meter {
+  width: 100%;
+}
+
+.space-meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+}
+
+.space-meter--shield .space-meter-head { color: var(--space-cyan); }
+.space-meter--hull .space-meter-head { color: var(--space-gold); }
+
+.space-meter-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.space-meter-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  transition: width 0.12s linear;
+}
+
+.space-meter--shield .space-meter-fill { background: linear-gradient(90deg, #35a8ff, #8cf0ff); }
+.space-meter--hull .space-meter-fill { background: linear-gradient(90deg, #d88f28, #ffe082); }
+.space-meter-fill--gold { background: linear-gradient(90deg, #e0a63a, #ffe9a1); }
+.space-meter-fill--cyan { background: linear-gradient(90deg, #27c8ff, #9df7ff); }
+
+.space-speed-readout {
+  text-align: center;
+  min-width: 68px;
+}
+
+.space-speed-readout strong {
+  display: block;
+  font-family: monospace;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.space-speed-readout span {
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  color: var(--space-muted);
+}
+
+.space-flight-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 96px;
+}
+
+.space-mini-meter {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.64rem;
+  font-family: monospace;
+  color: var(--space-muted);
+}
+
+.space-weapon-pill {
+  position: relative;
+  min-width: 78px;
+  padding: 0.36rem 0.56rem;
+  border-radius: 10px;
+  background: rgba(15, 22, 42, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.space-weapon-pill--ult {
+  border-color: rgba(245, 204, 108, 0.52);
+  background: rgba(245, 204, 108, 0.12);
+}
+
+.space-weapon-key {
+  font-family: monospace;
+  font-size: 0.62rem;
+  color: var(--space-gold);
+}
+
+.space-weapon-pill strong {
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  color: #eef4ff;
+}
+
+.space-weapon-pill small {
+  font-family: monospace;
+  font-size: 0.62rem;
+  color: var(--space-fel);
+}
+
+.space-mini-heat {
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.space-mini-heat span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffca55, #ff4757);
+}
+
+/* ── ORBITAL LORE LANDMARK DOSSIER DRAWER ──────────────────────────────── */
+.space-lore-drawer {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(360px, 90vw);
+  max-height: 76vh;
+  overflow-y: auto;
+  padding: 1.15rem 1.25rem;
+  border-radius: 16px;
+  background: var(--space-glass-strong);
+  border: 1px solid var(--space-border-bright);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.space-lore-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.space-dossier-title {
+  margin: 0;
+  font-family: var(--space-display);
+  font-size: 1.42rem;
+  color: #fff3d1;
+}
+
+.space-dossier-sub {
+  margin: -0.35rem 0 0;
+  font-size: 0.82rem;
+  color: var(--space-cyan);
+}
+
+.space-dossier-body {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #d1ddf2;
+}
+
+.space-dossier-facts {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.space-dossier-facts li {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #bdd0ee;
+  margin-left: 1rem;
+}
+
+.space-dossier-actions {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 0.2rem;
+}
+
+/* ── STAR MAP HOST & SETTINGS MODAL ────────────────────────────────────── */
+.space-starmap-host {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+}
+
+.space-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(3, 5, 12, 0.76);
+  backdrop-filter: blur(8px);
+}
+
+.space-modal-card {
+  width: min(560px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 1.4rem 1.5rem;
+  border-radius: 18px;
+  background: var(--space-glass-strong);
+  border: 1px solid var(--space-border-bright);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.space-modal-card--alert {
+  border-color: rgba(255, 79, 98, 0.7);
+  text-align: center;
+}
+
+.space-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.space-modal-card h2 {
+  margin: 0;
+  font-family: var(--space-display);
+  font-size: 1.25rem;
+  color: #fff3d1;
+}
+
+.space-settings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.space-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.88rem;
+  color: #d6e2f7;
+}
+
+.space-setting-row select {
+  background: rgba(15, 22, 42, 0.92);
+  color: var(--space-text);
+  border: 1px solid var(--space-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.65rem;
+}
+
+.space-keybind-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.45rem 0.85rem;
+  padding: 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.78rem;
+  color: var(--space-muted);
+}
+
+.space-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.space-modal-card--alert .space-modal-actions {
+  justify-content: center;
+}
+
+/* ── MOBILE TOUCH HUD (pointer: coarse / <=768px, WCAG 46px+ targets) ─── */
+.space-touch-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.space-touch-left-cluster {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.space-stick-zone {
+  position: relative;
+  width: 112px;
+  height: 118px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.space-stick-base {
+  width: 98px;
+  height: 98px;
+  border-radius: 999px;
+  background: rgba(10, 16, 32, 0.56);
+  border: 2px solid rgba(245, 204, 108, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.space-stick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #fff0bb, #d89b2f);
+  box-shadow: 0 0 18px rgba(245, 204, 108, 0.48);
+  transform: translate(0, 0);
+}
+
+.space-throttle-rail {
+  width: 44px;
+  height: 118px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.space-throttle-track {
+  position: relative;
+  width: 14px;
+  height: 96px;
+  border-radius: 999px;
+  background: rgba(10, 16, 32, 0.68);
+  border: 1.5px solid rgba(245, 204, 108, 0.45);
+  overflow: visible;
+}
+
+.space-throttle-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  border-radius: 999px;
+  background: linear-gradient(0deg, #27c8ff, #f5cc6c);
+}
+
+.space-throttle-thumb {
+  position: absolute;
+  left: 50%;
+  bottom: calc(30% - 10px);
+  width: 30px;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fff0bb, #d89b2f);
+  border: 1px solid #fff7d6;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.space-stick-label {
+  margin-top: 4px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 240, 200, 0.78);
+}
+
+.space-touch-actions {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.space-touch-btn {
+  width: 52px;
+  height: 52px;
+  min-width: 46px;
+  min-height: 46px;
+  border-radius: 999px;
+  border: 1.6px solid rgba(245, 204, 108, 0.55);
+  background: rgba(10, 16, 32, 0.8);
+  color: #fff3d2;
+  font-family: var(--space-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+}
+
+.space-touch-btn small {
+  font-family: monospace;
+  font-size: 0.56rem;
+  color: var(--space-fel);
+  line-height: 1;
+}
+
+.space-touch-btn--fire {
+  grid-column: span 2;
+  width: 112px;
+  background: linear-gradient(135deg, rgba(245, 204, 108, 0.34), rgba(255, 92, 64, 0.38));
+  border-color: #ffe39b;
+}
+
+.space-touch-btn--ult {
+  border-color: var(--space-fel);
+  color: #b7ffca;
+}
+
+@media (max-width: 960px) {
+  .space-hangar-layout {
+    grid-template-columns: 1fr;
+    align-content: space-between;
+  }
+
+  .space-roster-panel {
+    max-height: 22vh;
+  }
+
+  .space-ship-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .space-ship-card {
+    min-width: 185px;
+  }
+
+  .space-dossier-panel {
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+
+  .space-hangar-stage-hint,
+  .space-controls-strip {
+    display: none;
+  }
+
+  .space-mission-card {
+    display: none;
+  }
+
+  .space-hud-bottom {
+    gap: 0.65rem;
+    padding: 0.48rem 0.75rem;
+  }
+
+  .space-telemetry-group--weapons {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .space-kbd-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .space-kbd-hint {
+    display: none;
+  }
+
+  .space-hud-top {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.32rem;
+  }
+
+  .space-hud-left-cluster {
+    order: 1;
+    gap: 0.28rem;
+  }
+
+  .space-hud-right-cluster {
+    order: 2;
+    gap: 0.28rem;
+  }
+
+  .space-compass-wrap {
+    order: 3;
+    flex: 1 0 100%;
+    padding: 0.22rem 0.65rem;
+    gap: 0.1rem;
+  }
+
+  .space-sector-name {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
+
+  .space-sector-sub {
+    font-size: 0.66rem;
+  }
+
+  .space-compass-bar {
+    width: 168px;
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+  }
+
+  .space-hud-pill-btn {
+    font-size: 0.66rem;
+    padding: 0.34rem 0.56rem;
+  }
+
+  .space-hud-icon-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+  }
+
+  /* Compact Mobile Vitals Strip clearly visible below top compass with mini Shield/Hull bars + Speed */
+  .space-mobile-telemetry {
+    position: absolute;
+    top: calc(max(8px, env(safe-area-inset-top)) + 92px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.3rem 0.82rem;
+    border-radius: 999px;
+    background: rgba(7, 11, 22, 0.78);
+    border: 1px solid rgba(245, 204, 108, 0.34);
+    backdrop-filter: blur(10px);
+    font-family: monospace;
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  .space-mob-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 64px;
+  }
+
+  .space-mob-bar {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+
+  .space-mob-bar i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+  }
+
+  .space-mob-stat--shd { color: var(--space-cyan); }
+  .space-mob-stat--shd .space-mob-bar i { background: linear-gradient(90deg, #35a8ff, #8cf0ff); }
+  .space-mob-stat--hull { color: var(--space-gold); }
+  .space-mob-stat--hull .space-mob-bar i { background: linear-gradient(90deg, #d88f28, #ffe082); }
+  .space-mob-stat--spd { color: #eef4ff; font-weight: 700; }
+
+  /* Hide desktop bottom telemetry bar on mobile so touch joystick & action pads sit in clean open space */
+  .space-hud-bottom {
+    display: none !important;
+  }
+
+  /* Position SCAN pill cleanly above touch controls */
+  .space-scan-prompt {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 158px);
+    padding: 0.42rem 0.92rem;
+    font-size: 0.72rem;
+  }
+}

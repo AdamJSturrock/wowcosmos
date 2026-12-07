@@ -1629,8 +1629,24 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         if (activeBossesNow.length) {
           if ((onAzeroth || world === 'draenor') && !plane) {
             bossHits = new Map();
+            const posed3d = has3DPose();
+            const poseTilt = posed3d ? activeTilt() : 0;
+            const poseElevScale = posed3d ? computeElevationScale(view.scale, poseTilt) : 0;
             for (const item of activeBossesNow) {
-              const frame = monumentFrameOnSphere(item.site, view, item.placement, monumentAnimTime);
+              const frame = posed3d
+                ? monumentFrameOnPose(item.site, view, {
+                    tilt: poseTilt,
+                    bearing: view.bearing || 0,
+                    radius,
+                    height,
+                    elevation: surface?.sampleElevation?.(
+                      elevationRegionId(region),
+                      (item.site[0] - textureBounds[0]) / textureBounds[2],
+                      (item.site[1] - textureBounds[1]) / textureBounds[3],
+                    ) || 0,
+                    elevationScale: poseElevScale,
+                  }, item.placement, monumentAnimTime)
+                : monumentFrameOnSphere(item.site, view, item.placement, monumentAnimTime);
               if (!frame) continue;
               const hit = projectMonumentHit(frame, center, radius, width, height, item.placement?.aspectX ?? 0.72);
               if (hit) bossHits.set(item.id, hit);

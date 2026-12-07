@@ -8,9 +8,55 @@ const masthead = document.querySelector('.site-masthead');
 const inner = masthead?.querySelector('.site-masthead-inner');
 const navMenu = document.getElementById('site-nav-menu');
 const navToggle = masthead?.querySelector('.site-menu-toggle');
+const dropdownItems = [...(masthead?.querySelectorAll('[data-nav-dropdown]') || [])].map((item) => ({
+  item,
+  trigger: item.querySelector('.site-nav-dropdown-trigger'),
+  submenu: item.querySelector('.site-nav-dropdown-list'),
+  hoverPreview: false,
+})).filter((entry) => entry.trigger && entry.submenu);
+
+const supportsPositionArea = typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+  && CSS.supports('position-area', 'block-end');
+const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)');
+
+function positionSubmenuFallback(trigger, submenu) {
+  if (supportsPositionArea) return;
+  const triggerRect = trigger.getBoundingClientRect();
+  const subRect = submenu.getBoundingClientRect();
+  const gap = 8;
+  let top = triggerRect.bottom + gap;
+  if (top + subRect.height > window.innerHeight - 12 && triggerRect.top - subRect.height - gap >= 12) {
+    top = triggerRect.top - subRect.height - gap;
+  }
+  const maxLeft = Math.max(12, window.innerWidth - subRect.width - 12);
+  const left = Math.max(12, Math.min(triggerRect.left, maxLeft));
+  submenu.style.top = `${Math.round(top)}px`;
+  submenu.style.left = `${Math.round(left)}px`;
+}
+
+function clearSubmenuFallbackPosition(submenu) {
+  submenu.style.top = '';
+  submenu.style.left = '';
+}
 
 if (masthead && inner && navMenu && navToggle) {
   let lastHeaderWidth = 0;
+
+  const syncDropdownModes = (isWide) => {
+    for (const entry of dropdownItems) {
+      entry.hoverPreview = false;
+      clearSubmenuFallbackPosition(entry.submenu);
+      if (isWide) {
+        entry.submenu.setAttribute('popover', 'auto');
+        entry.submenu.hidden = false;
+        entry.trigger.setAttribute('aria-expanded', 'false');
+      } else {
+        entry.submenu.removeAttribute('popover');
+        entry.submenu.hidden = true;
+        entry.trigger.setAttribute('aria-expanded', 'false');
+      }
+    }
+  };
 
   const syncNavMode = (forceMeasure = false) => {
     const currentWidth = masthead.getBoundingClientRect().width;
@@ -31,9 +77,11 @@ if (masthead && inner && navMenu && navToggle) {
 
     if (fits) {
       navToggle.setAttribute('aria-expanded', 'false');
+      syncDropdownModes(true);
     } else {
       masthead.classList.remove('is-wide');
       navMenu.setAttribute('popover', 'auto');
+      syncDropdownModes(false);
       if (wasOpen) {
         try { navMenu.showPopover(); } catch {}
       }
@@ -61,6 +109,69 @@ if (masthead && inner && navMenu && navToggle) {
   navMenu.addEventListener('toggle', (event) => {
     navToggle.setAttribute('aria-expanded', event.newState === 'open' ? 'true' : 'false');
   });
+
+  // ── Nested Dropdown Submenus (Inline disclosure when narrow, anchored popover when wide)
+  for (const entry of dropdownItems) {
+    const { item, trigger, submenu } = entry;
+
+    trigger.addEventListener('click', (event) => {
+      const isWide = masthead.classList.contains('is-wide');
+      if (!isWide) {
+        event.preventDefault();
+        const nextOpen = submenu.hidden;
+        submenu.hidden = !nextOpen;
+        trigger.setAttribute('aria-expanded', String(nextOpen));
+        return;
+      }
+      if (entry.hoverPreview && submenu.matches(':popover-open')) {
+        // Clicking while hover-previewing pins the dropdown open instead of closing it.
+        entry.hoverPreview = false;
+        event.preventDefault();
+      }
+    });
+
+    submenu.addEventListener('toggle', (event) => {
+      const open = event.newState === 'open';
+      trigger.setAttribute('aria-expanded', String(open));
+      if (open && masthead.classList.contains('is-wide')) {
+        positionSubmenuFallback(trigger, submenu);
+      } else {
+        entry.hoverPreview = false;
+        clearSubmenuFallbackPosition(submenu);
+      }
+    });
+
+    item.addEventListener('pointerenter', (event) => {
+      if (!masthead.classList.contains('is-wide')) return;
+      if (!canHover?.matches || event.pointerType === 'touch') return;
+      if (!submenu.matches(':popover-open')) {
+        entry.hoverPreview = true;
+        try {
+          submenu.showPopover({ source: trigger });
+        } catch {
+          try { submenu.showPopover(); } catch {}
+        }
+      }
+    });
+
+    item.addEventListener('pointerleave', (event) => {
+      if (!masthead.classList.contains('is-wide')) return;
+      if (!entry.hoverPreview || event.pointerType === 'touch') return;
+      entry.hoverPreview = false;
+      if (submenu.matches(':popover-open')) {
+        try { submenu.hidePopover(); } catch {}
+      }
+    });
+
+    item.addEventListener('focusout', (event) => {
+      if (!masthead.classList.contains('is-wide')) return;
+      const next = event.relatedTarget;
+      if (next && !item.contains(next) && submenu.matches(':popover-open')) {
+        entry.hoverPreview = false;
+        try { submenu.hidePopover(); } catch {}
+      }
+    });
+  }
 }
 
 // ── Language Switcher Dismissal (click-outside & Escape) ────────────────────

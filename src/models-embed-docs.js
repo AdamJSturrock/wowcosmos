@@ -75,6 +75,14 @@ export function buildEmbedQueryParams(opts = {}) {
   const variant = Math.max(0, Number.parseInt(String(opts.variant || 0), 10) || 0);
   if (variant > 0) params.set('variant', String(variant));
 
+  const tint = Math.max(0, Number.parseInt(String(opts.tint || 0), 10) || 0);
+  if (tint > 0) params.set('tint', String(tint));
+
+  const wield = typeof opts.wield === 'string' ? opts.wield.trim().toLowerCase() : '';
+  if (wield && ['dual', 'single', 'main', 'offhand', 'form'].includes(wield)) {
+    params.set('wield', wield);
+  }
+
   const bg = String(opts.bg || 'obsidian').trim().toLowerCase();
   if (bg === 'custom' && opts.bgHex) {
     const cleanHex = String(opts.bgHex).replace(/^#/, '').toLowerCase();

@@ -1858,6 +1858,13 @@ const CURATED_CLIP_CATEGORIES = [
   { name: 'Death', ids: [1] },
 ];
 
+const FLIGHT_CLIP_CATEGORIES = [
+  { name: 'FlyStand', ids: [229, 548, 148, 38] },
+  { name: 'FlyForward', ids: [233, 234, 551, 552, 553, 554, 42] },
+  { name: 'FlyFast', ids: [234, 233, 555, 556, 5] },
+  { name: 'Run', ids: [5, 4] },
+];
+
 function resolveAliasSequence(sequences, seq) {
   let curr = seq;
   let guard = 0;
@@ -1867,11 +1874,14 @@ function resolveAliasSequence(sequences, seq) {
   return curr;
 }
 
-function selectCuratedSequences(m2) {
+function selectCuratedSequences(m2, { includeFlightAnims = false } = {}) {
   const chosen = [];
   const usedSeqIndices = new Set();
+  const categories = includeFlightAnims
+    ? [...CURATED_CLIP_CATEGORIES, ...FLIGHT_CLIP_CATEGORIES]
+    : CURATED_CLIP_CATEGORIES;
 
-  for (const cat of CURATED_CLIP_CATEGORIES) {
+  for (const cat of categories) {
     let best = null;
     for (const animId of cat.ids) {
       const candidates = m2.sequences
@@ -2438,6 +2448,7 @@ async function buildAttachmentMesh(glb, {
  * @param {(fileDataId: number) => Promise<Buffer|null>} opts.fetchCASC
  * @param {number} [opts.maxTextureSize=1024]
  * @param {number} [opts.webpQuality=85]
+ * @param {boolean} [opts.includeFlightAnims=false]
  */
 export async function convertBossM2ToGlb(opts) {
   const {
@@ -2453,6 +2464,7 @@ export async function convertBossM2ToGlb(opts) {
     fetchCASC,
     maxTextureSize = 1024,
     webpQuality = 85,
+    includeFlightAnims = false,
   } = opts;
 
   const m2Buf = await fetchCASC(m2FileDataId);
@@ -2568,7 +2580,7 @@ export async function convertBossM2ToGlb(opts) {
     if (!tex) return bakedSkinFid || 0;
     if (tex.type === 0) return m2.txid[texIdx] || textureVariations[texIdx] || 0;
     if (tex.type === 1) return bakedSkinFid || textureVariations[0] || m2.txid[texIdx] || 0;
-    if (tex.type === 2) return capeTextureFid || m2.txid[texIdx] || (!isHumanoid ? textureVariations[0] : 0) || 0;
+    if (tex.type === 2) return capeTextureFid || (uprightWeapon && textureVariations[0]) || m2.txid[texIdx] || (!isHumanoid ? textureVariations[0] : 0) || 0;
     // Type 5 = MonsterSkin4 (Dragonflight/TWW/Midnight 4th TextureVariationFileDataID_3)
     if (tex.type === 5) return textureVariations[3] || m2.txid[texIdx] || 0;
     // Character customization texture slots (Hair=6, Fur/Extra=8, Eyes=19, Jewelry=20, Tattoos/Dracthyr=7,9,10,25,26)
@@ -3265,7 +3277,7 @@ export async function convertBossM2ToGlb(opts) {
   const animationMeta = [];
   const selectedSeqSlices = [];
   if (hasBones && m2.sequences.length > 0 && !uprightQuat) {
-    const selected = selectCuratedSequences(m2);
+    const selected = selectCuratedSequences(m2, { includeFlightAnims });
     const extAnimBufs = new Map();
     await Promise.all(
       selected

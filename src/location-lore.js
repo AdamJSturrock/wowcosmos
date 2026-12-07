@@ -8,11 +8,12 @@ import { distantWorldCatalog } from './distant-world-catalog.js';
 import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { getLocale, localizePath, t, tr } from './i18n.js';
-import { instanceById, instanceHubById } from './instances-data.js';
+import { instanceAliasFor, instanceHubById, resolveInstanceForPlace } from './instances.js';
 import { bookCitationPath, renderPlaceBookLinks } from './library-links.js';
 import { buildLocationKeywords, buildMetaDescription, eraLoreVariant } from './lore/era-variants.js';
 import { deepPlaceLore } from './lore/index.js';
 import { loreReferences, placeMedia } from './lore-media.js';
+import { BOSS_EXTRA_LORE } from './model-lore-bosses.js';
 import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
@@ -325,7 +326,8 @@ export function locationLore(entry, locale = getLocale()) {
   const expansion = expansionById.get(entry.expansion) || foreverExpansion;
   const find = targetId => catalog.regionById.get(targetId) || catalog.zoneById.get(targetId);
   const place = kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id);
-  const instance = id ? instanceById.get(id) : undefined;
+  const instanceAlias = id ? instanceAliasFor(id) : null;
+  const instance = id ? resolveInstanceForPlace(id) : undefined;
   const hub = instance?.hubId ? instanceHubById.get(instance.hubId) : undefined;
   const inspector = kind === 'sighting' ? everdrifter
     : kind === 'distant-world' ? distantWorldCatalog.find(world => world.id === id)
@@ -337,8 +339,9 @@ export function locationLore(entry, locale = getLocale()) {
   const cosmos = kind === 'moon' || inspector || (place?.world && place.world !== 'azeroth');
   const placeType = kind === 'city' ? L('Capital')
     : kind === 'moon' ? T('Moon of Azeroth')
+    : inspector ? T(inspector.kind || inspector.category)
     : instance ? L(instance.kind === 'raid' ? 'Raid' : 'Dungeon')
-    : T(inspector?.kind || inspector?.category);
+    : undefined;
   const relatedEntries = new Map();
   const addRoute = route => {
     const related = socialDestination(route);
@@ -457,7 +460,7 @@ export function locationLore(entry, locale = getLocale()) {
         ? `${L('Floor')} ${floorNumber} · ${T(rawFloorName)}`
         : `${L('Floor')} ${floorNumber}`;
       const localizedName = (locale && locale !== 'en' && boss.names?.[locale]) || T(boss.name);
-      const rawSummary = (boss.summary || '').trim();
+      const rawSummary = (boss.summary || BOSS_EXTRA_LORE[String(boss.id)] || '').trim();
       const translatedSummary = rawSummary ? T(rawSummary) : fallbackBossSummary(boss, instance, dossier, rawFloorName, locale);
       const models = bossModelsFor(boss);
       return {
@@ -474,6 +477,10 @@ export function locationLore(entry, locale = getLocale()) {
         wowheadUrl: wowheadBossUrl(boss, instance),
       };
     });
+    const spotlightFloor = instanceAlias?.spotlightFloor ?? instanceAlias?.floor;
+    const initialBoss = (spotlightFloor != null && bosses.find(b => b.floor === spotlightFloor)) || bosses[0] || null;
+    instanceMeta.initialBossId = initialBoss?.id ?? null;
+    instanceMeta.activeFloor = instanceAlias?.floor ?? null;
   }
 
   const titanModel = inspector?.model3d ? {
@@ -736,7 +743,8 @@ export function renderBossRoster(bosses, instanceMetaOrLocale, maybeLocale) {
         ${floors.map(f => `<button type="button" class="boss-floor-chip" data-boss-floor-filter="${escape(String(f.floor))}" aria-pressed="false"><span class="boss-floor-chip-num">${escape(String(f.floor))}</span>${escape(f.name)} <span class="boss-floor-chip-count">${f.count}</span></button>`).join('')}
       </div>`
     : '';
-  const spotlightHtml = renderBossSpotlightMarkup(bosses[0], bosses.length, locale);
+  const initialBoss = (instanceMeta?.initialBossId != null && bosses.find(b => String(b.id) === String(instanceMeta.initialBossId))) || bosses[0];
+  const spotlightHtml = renderBossSpotlightMarkup(initialBoss, bosses.length, locale);
 
   return `<section class="lore-boss-roster" data-instance-kind="${escape(kind)}" aria-label="${escape(heading)}">
     <div class="lore-boss-roster-head">
@@ -748,7 +756,7 @@ export function renderBossRoster(bosses, instanceMetaOrLocale, maybeLocale) {
     <ol class="lore-boss-list">${bosses.map((boss, idx) => {
       const primary = boss.models?.[0] || null;
       const modelCount = boss.models?.length || 0;
-      const active = idx === 0;
+      const active = String(boss.id) === String(initialBoss?.id);
       return `<li class="lore-boss-card${active ? ' is-focused' : ''}" data-boss-id="${escape(String(boss.id))}" data-boss-index="${idx}" data-boss-floor="${escape(String(boss.floor))}"${active ? ' data-boss-focused="true"' : ''} tabindex="-1">
         <button type="button" class="lore-boss-card-btn" data-boss-select="${escape(String(boss.id))}" aria-pressed="${active ? 'true' : 'false'}">
           <span class="lore-boss-thumb">
@@ -1741,7 +1749,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     entry = next;
     lore = locationLore(entry, locale);
     activeFloorFilter = 'all';
-    activeBossId = lore.bosses?.[0]?.id ?? null;
+    activeBossId = lore.instanceMeta?.initialBossId ?? lore.bosses?.[0]?.id ?? null;
     activeModelIndex = 0;
     if (dialog.dataset) {
       dialog.dataset.hasBosses = lore.bosses?.length ? 'true' : 'false';
@@ -1750,7 +1758,8 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     }
     syncTabs();
     const needsTitanShowcase = Boolean(lore.titanModel && !article.querySelector('.lore-titan-showcase'));
-    if (!needsTitanShowcase && dialog.dataset.route === entry.hash && (locale === 'en' && !dialog.dataset.locale || dialog.dataset.locale === locale)) return;
+    const needsBossRoster = Boolean(lore.bosses?.length && !article.querySelector('.lore-boss-roster'));
+    if (!needsTitanShowcase && !needsBossRoster && dialog.dataset.route === entry.hash && (locale === 'en' && !dialog.dataset.locale || dialog.dataset.locale === locale)) return;
     dialog.dataset.route = entry.hash;
     dialog.dataset.locale = locale;
     title.textContent = lore.title;

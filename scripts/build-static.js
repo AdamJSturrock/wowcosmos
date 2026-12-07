@@ -14,14 +14,16 @@ import { renderModelsEmbedDocsPage } from './models-embed-docs-page.js';
 import { renderModelsEmbedPage } from './models-embed-page.js';
 import { renderModelsPage } from './models-page.js';
 import { buildModelDossierData } from './build-model-dossier-data.mjs';
+import { renderBossQuizPage } from './boss-quiz-page.js';
 import { renderPlayPage } from './play-page.js';
+import { renderSpacePage } from './space-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderGalleryPage } from './gallery-page.js';
 import { renderVideosPage } from './videos-page.js';
 import {
-  addonPath, bookPath, communityPath, galleryPath, libraryPath, merchandisePath,
-  modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath,
+  addonPath, bookPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath,
 } from '../src/library-paths.js';
@@ -77,10 +79,12 @@ const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\
 });
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/addon/', 'src/vendor/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/addon/', 'src/vendor/', 'src/models/', 'src/space-sim/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const addonAssets = await readdir(new URL('src/addon/', project), { withFileTypes: true }).catch(() => []);
 const vendorSources = await readdir(new URL('src/vendor/', project), { withFileTypes: true }).catch(() => []);
+const modelFiles = await readdir(new URL('src/models/', project), { withFileTypes: true }).catch(() => []);
+const spaceSimFiles = await readdir(new URL('src/space-sim/', project), { withFileTypes: true }).catch(() => []);
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
 const audioArtFiles = await readdir(new URL('src/audio-tours/art/', project), { withFileTypes: true }).catch(() => []);
@@ -99,6 +103,10 @@ const files = [
     .map(asset => `src/addon/${asset.name}`),
   ...vendorSources.filter(asset => asset.isFile() && /^[a-z0-9.-]+\.(js|wasm)$/.test(asset.name))
     .map(asset => `src/vendor/${asset.name}`),
+  ...modelFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.glb$/.test(asset.name))
+    .map(asset => `src/models/${asset.name}`),
+  ...spaceSimFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js)$/.test(asset.name))
+    .map(asset => `src/space-sim/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
     .map(asset => `src/audio-tours/${asset.name}`),
   ...audioThemeFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
@@ -171,6 +179,12 @@ await Promise.all([
     const playDir = new URL(localizePath(playPath, locale).slice(1), output);
     await mkdir(playDir, { recursive: true });
     await writeFile(new URL('index.html', playDir), renderPlayPage(origin, locale));
+    const bossQuizDir = new URL(localizePath(bossQuizPath, locale).slice(1), output);
+    await mkdir(bossQuizDir, { recursive: true });
+    await writeFile(new URL('index.html', bossQuizDir), renderBossQuizPage(origin, locale));
+    const spaceDir = new URL(localizePath(spacePath, locale).slice(1), output);
+    await mkdir(spaceDir, { recursive: true });
+    await writeFile(new URL('index.html', spaceDir), renderSpacePage(origin, locale));
   }),
   writeFile(new URL('_headers', output), [
     '/*',
@@ -200,6 +214,16 @@ await Promise.all([
     '',
     '/src/vendor/*',
     '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/models/*.glb',
+    '  Content-Type: model/gltf-binary',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/src/space-sim/*.css',
+    '  Cache-Control: public, max-age=0, must-revalidate',
+    '',
+    '/src/space-sim/*.js',
+    '  Cache-Control: public, max-age=0, must-revalidate',
     '',
     '/src/*.webp',
     '  Cache-Control: public, max-age=604800',

@@ -4,6 +4,7 @@ import {
   createBoss3DStage,
   createChamberBackdropLayer,
   defaultLightingForExpansion,
+  defaultWieldModeForEntry,
   loadBoss3DManifest,
   loadCatalogShard,
   loadCatalogShardsIndex,
@@ -11,6 +12,7 @@ import {
   loadShowcase3DManifest,
   resolveBoss3DModel,
   resolveShowcase3DModel,
+  validWieldModesForEntry,
 } from './boss-viewer-3d.js';
 import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
@@ -462,6 +464,30 @@ async function initModelsStudio(root) {
   const mobileProxyFullscreenBtn = root.querySelector('[data-mobile-proxy="fullscreen"]');
   const mobileProxyFullscreenLabel = mobileProxyFullscreenBtn?.querySelector('[data-mobile-fullscreen-label]');
 
+  // Artifact Forge (Dual-Wield / Off-Hand, 6 Upgrade Styles & Color Tint Swatches)
+  const forgePanelEl = root.querySelector('[data-artifact-forge]');
+  const forgeKickerEl = root.querySelector('[data-forge-kicker]');
+  const forgeActiveTitleEl = root.querySelector('[data-forge-active-title]');
+  const forgeCollapseBtn = root.querySelector('[data-forge-collapse]');
+  const forgeMobileCloseBtn = root.querySelector('[data-mobile-forge-close]');
+  const forgeWieldSection = root.querySelector('[data-forge-wield-section]');
+  const forgeWieldMetaEl = root.querySelector('[data-forge-wield-meta]');
+  const forgeWieldBarEl = root.querySelector('[data-forge-wield-bar]');
+  const forgeTintsSection = root.querySelector('[data-forge-tints-section]');
+  const forgeTintMetaEl = root.querySelector('[data-forge-tint-meta]');
+  const forgeSwatchesEl = root.querySelector('[data-forge-swatches]');
+  const forgeStylesSection = root.querySelector('[data-forge-styles-section]');
+  const forgeStyleMetaEl = root.querySelector('[data-forge-style-meta]');
+  const forgeStylesEl = root.querySelector('[data-forge-styles]');
+  const forgeStatusEl = root.querySelector('[data-forge-status]');
+  const forgeQuickbarEl = root.querySelector('[data-forge-quickbar]');
+  const forgeQuickWieldEl = root.querySelector('[data-forge-quick-wield]');
+  const forgeQuickSepEl = root.querySelector('[data-forge-quick-sep]');
+  const forgeQuickSwatchesEl = root.querySelector('[data-forge-quick-swatches]');
+  const mobileForgeToggleBtn = root.querySelector('[data-mobile-forge-toggle]');
+  const forgeQuickDotEl = root.querySelector('[data-forge-quick-dot]');
+  const forgeQuickLabelEl = root.querySelector('[data-forge-quick-label]');
+
   // Compare mode UI
   const compareToggleBtn = root.querySelector('[data-compare-toggle]');
   const comparePopover = root.querySelector('[data-compare-popover]');
@@ -612,6 +638,9 @@ async function initModelsStudio(root) {
     activeItem: null,
     activeResolved: null,
     activeVariantIndex: 0,
+    activeTintIndex: 0,
+    activeWieldMode: null,
+    forgeCollapsed: false,
     compareItem: null,
     compareResolved: null,
     backdropMode: 'obsidian', // 'obsidian' | 'auto' | 'transparent' | chamber/studio backdrop id
@@ -664,9 +693,13 @@ async function initModelsStudio(root) {
     return mobileQuery.matches && stageEl?.dataset.mobileInfo === 'open';
   }
 
+  function isMobileForgeOpen() {
+    return mobileQuery.matches && stageEl?.dataset.mobileForge === 'open';
+  }
+
   function syncMobileBackdrop() {
     if (!controlsBackdropEl) return;
-    const open = mobileQuery.matches && (isMobileControlsOpen() || isMobileInfoOpen());
+    const open = mobileQuery.matches && (isMobileControlsOpen() || isMobileInfoOpen() || isMobileForgeOpen());
     controlsBackdropEl.hidden = !open;
   }
 
@@ -675,6 +708,7 @@ async function initModelsStudio(root) {
     const shouldOpen = Boolean(open) && mobileQuery.matches;
     if (shouldOpen) {
       if (isMobileInfoOpen()) setMobileInfoOpen(false);
+      if (isMobileForgeOpen()) setMobileForgeOpen(false);
       if (isCatalogOpen()) setDrawerOpen(false);
     }
     stageEl.dataset.mobileControls = shouldOpen ? 'open' : 'closed';
@@ -692,6 +726,7 @@ async function initModelsStudio(root) {
     const shouldOpen = Boolean(open) && mobileQuery.matches;
     if (shouldOpen) {
       if (isMobileControlsOpen()) setMobileControlsOpen(false);
+      if (isMobileForgeOpen()) setMobileForgeOpen(false);
       if (isCatalogOpen()) setDrawerOpen(false);
     }
     stageEl.dataset.mobileInfo = shouldOpen ? 'open' : 'closed';
@@ -704,11 +739,30 @@ async function initModelsStudio(root) {
     }
   }
 
+  function setMobileForgeOpen(open, { restoreFocus = false } = {}) {
+    if (!stageEl) return;
+    const shouldOpen = Boolean(open) && mobileQuery.matches && Boolean(forgePanelEl) && !forgePanelEl.hidden;
+    if (shouldOpen) {
+      if (isMobileControlsOpen()) setMobileControlsOpen(false);
+      if (isMobileInfoOpen()) setMobileInfoOpen(false);
+      if (isCatalogOpen()) setDrawerOpen(false);
+    }
+    stageEl.dataset.mobileForge = shouldOpen ? 'open' : 'closed';
+    mobileForgeToggleBtn?.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    syncMobileBackdrop();
+    if (shouldOpen) {
+      forgeMobileCloseBtn?.focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      mobileForgeToggleBtn?.focus();
+    }
+  }
+
   function setDrawerOpen(open, { restoreFocus = false } = {}) {
     if (mobileQuery.matches) {
       if (open) {
         if (isMobileControlsOpen()) setMobileControlsOpen(false);
         if (isMobileInfoOpen()) setMobileInfoOpen(false);
+        if (isMobileForgeOpen()) setMobileForgeOpen(false);
       }
       root.dataset.mobileDrawer = open ? 'open' : 'closed';
       if (backdropEl) backdropEl.hidden = !open;
@@ -735,10 +789,12 @@ async function initModelsStudio(root) {
       if (stageEl) {
         stageEl.dataset.mobileControls = 'closed';
         stageEl.dataset.mobileInfo = 'closed';
+        stageEl.dataset.mobileForge = 'closed';
       }
       catalogToggleBtn?.setAttribute('aria-expanded', 'false');
       mobileControlsToggle?.setAttribute('aria-expanded', 'false');
       mobileInfoToggle?.setAttribute('aria-expanded', 'false');
+      mobileForgeToggleBtn?.setAttribute('aria-expanded', 'false');
       syncMobileBackdrop();
     } else {
       root.dataset.mobileDrawer = 'closed';
@@ -746,10 +802,12 @@ async function initModelsStudio(root) {
       if (stageEl) {
         stageEl.dataset.mobileControls = 'closed';
         stageEl.dataset.mobileInfo = 'closed';
+        stageEl.dataset.mobileForge = 'closed';
       }
       catalogToggleBtn?.setAttribute('aria-expanded', root.dataset.catalogCollapsed !== 'true' ? 'true' : 'false');
       mobileControlsToggle?.setAttribute('aria-expanded', 'false');
       mobileInfoToggle?.setAttribute('aria-expanded', 'false');
+      mobileForgeToggleBtn?.setAttribute('aria-expanded', 'false');
       syncMobileBackdrop();
     }
     requestAnimationFrame(() => state.stage?.resize());
@@ -760,10 +818,12 @@ async function initModelsStudio(root) {
     if (stageEl) {
       stageEl.dataset.mobileControls = 'closed';
       stageEl.dataset.mobileInfo = 'closed';
+      stageEl.dataset.mobileForge = 'closed';
     }
     catalogToggleBtn?.setAttribute('aria-expanded', 'false');
     mobileControlsToggle?.setAttribute('aria-expanded', 'false');
     mobileInfoToggle?.setAttribute('aria-expanded', 'false');
+    mobileForgeToggleBtn?.setAttribute('aria-expanded', 'false');
     syncMobileBackdrop();
   }
 
@@ -786,13 +846,24 @@ async function initModelsStudio(root) {
 
   mobileControlsToggle?.addEventListener('click', () => setMobileControlsOpen(!isMobileControlsOpen()));
   mobileControlsClose?.addEventListener('click', () => setMobileControlsOpen(false, { restoreFocus: true }));
+  mobileForgeToggleBtn?.addEventListener('click', () => setMobileForgeOpen(!isMobileForgeOpen()));
+  forgeMobileCloseBtn?.addEventListener('click', () => setMobileForgeOpen(false, { restoreFocus: true }));
+  forgeCollapseBtn?.addEventListener('click', () => {
+    state.forgeCollapsed = !state.forgeCollapsed;
+    if (forgePanelEl) {
+      forgePanelEl.dataset.forgeCollapsed = state.forgeCollapsed ? 'true' : 'false';
+    }
+    forgeCollapseBtn.setAttribute('aria-expanded', state.forgeCollapsed ? 'false' : 'true');
+  });
   controlsBackdropEl?.addEventListener('click', () => {
     if (isMobileControlsOpen()) setMobileControlsOpen(false, { restoreFocus: true });
     if (isMobileInfoOpen()) setMobileInfoOpen(false, { restoreFocus: true });
+    if (isMobileForgeOpen()) setMobileForgeOpen(false, { restoreFocus: true });
   });
   canvasHost?.addEventListener('pointerdown', () => {
     if (isMobileControlsOpen()) setMobileControlsOpen(false);
     if (isMobileInfoOpen()) setMobileInfoOpen(false);
+    if (isMobileForgeOpen()) setMobileForgeOpen(false);
   });
 
   // Start downloading Three.js engine in parallel with manifests and chamber backdrops
@@ -1585,6 +1656,7 @@ async function initModelsStudio(root) {
         stageEl.dataset.splashing = 'true';
         if (isMobileControlsOpen()) setMobileControlsOpen(false);
         if (isMobileInfoOpen()) setMobileInfoOpen(false);
+        if (isMobileForgeOpen()) setMobileForgeOpen(false);
       } else {
         delete stageEl.dataset.splashing;
       }
@@ -1684,7 +1756,7 @@ async function initModelsStudio(root) {
     return state.stagePromise;
   }
 
-  function updateUrl(item, variantIndex) {
+  function updateUrl(item, variantIndex, tintIndex = state.activeTintIndex, wieldMode = state.activeWieldMode) {
     try {
       const url = new URL(location.href);
       const canonSlug = canonicalSlugForModelParam(item.param);
@@ -1699,6 +1771,11 @@ async function initModelsStudio(root) {
       }
       if (variantIndex > 0) url.searchParams.set('variant', String(variantIndex));
       else url.searchParams.delete('variant');
+      if (tintIndex > 0) url.searchParams.set('tint', String(tintIndex));
+      else url.searchParams.delete('tint');
+      const defWield = state.activeResolved ? defaultWieldModeForEntry(state.activeResolved) : null;
+      if (wieldMode && defWield && wieldMode !== defWield) url.searchParams.set('wield', String(wieldMode));
+      else url.searchParams.delete('wield');
       if (state.backdropMode && state.backdropMode !== 'obsidian') url.searchParams.set('bg', state.backdropMode);
       else url.searchParams.delete('bg');
       const plinthParam = serializePlinthParam();
@@ -2046,10 +2123,363 @@ async function initModelsStudio(root) {
     }
   });
 
+  function announceForgeStatus(message) {
+    if (!forgeStatusEl || !message) return;
+    forgeStatusEl.textContent = '';
+    requestAnimationFrame(() => {
+      if (forgeStatusEl) forgeStatusEl.textContent = message;
+    });
+  }
+
+  function wireFocusgroupToolbarFallback(toolbarEl) {
+    if (!toolbarEl || typeof HTMLElement === 'undefined') return;
+    if ('focusGroup' in HTMLElement.prototype) return;
+    const getItems = () => [...toolbarEl.querySelectorAll('button:not([hidden])')].filter(b => !b.closest('[hidden]'));
+    const syncTabs = (activeEl = null) => {
+      const items = getItems();
+      if (!items.length) return;
+      const target = (activeEl && items.includes(activeEl))
+        ? activeEl
+        : (items.find(b => b.getAttribute('aria-pressed') === 'true') || items[0]);
+      for (const b of items) b.tabIndex = b === target ? 0 : -1;
+    };
+    syncTabs();
+    if (toolbarEl.dataset.fgFallbackWired === '1') return;
+    toolbarEl.dataset.fgFallbackWired = '1';
+    toolbarEl.addEventListener('focusin', (event) => {
+      const btn = event.target?.closest?.('button');
+      if (btn) syncTabs(btn);
+    });
+    toolbarEl.addEventListener('keydown', (event) => {
+      const items = getItems();
+      if (!items.length) return;
+      const cur = document.activeElement?.closest?.('button');
+      const idx = items.indexOf(cur);
+      if (idx < 0) return;
+      const vertical = toolbarEl.getAttribute('aria-orientation') === 'vertical';
+      const rtl = getComputedStyle(toolbarEl).direction === 'rtl';
+      let nextIdx = -1;
+      if (event.key === 'Home') nextIdx = 0;
+      else if (event.key === 'End') nextIdx = items.length - 1;
+      else if (vertical) {
+        if (event.key === 'ArrowDown') nextIdx = (idx + 1) % items.length;
+        else if (event.key === 'ArrowUp') nextIdx = (idx - 1 + items.length) % items.length;
+      } else {
+        if (event.key === 'ArrowRight') nextIdx = (idx + (rtl ? -1 : 1) + items.length) % items.length;
+        else if (event.key === 'ArrowLeft') nextIdx = (idx + (rtl ? 1 : -1) + items.length) % items.length;
+      }
+      if (nextIdx >= 0) {
+        event.preventDefault();
+        syncTabs(items[nextIdx]);
+        items[nextIdx].focus();
+      }
+    });
+  }
+
+  function wieldOptionMeta(resolved, mode) {
+    const wt = resolved?.wieldType || '';
+    const mainName = resolved?.mainLabel || 'Main Hand';
+    const offName = resolved?.offhandLabel || 'Off-Hand';
+    const formName = resolved?.formLabel || 'Shapeshift';
+    const weaponName = resolved?.weaponLabel || 'Dual Weapons';
+    if (wt === 'dual-mirror') {
+      if (mode === 'dual') return { label: 'Dual Wield', shortLabel: 'Dual', icon: '⚔' };
+      return { label: 'Single', shortLabel: 'Single', icon: '🗡' };
+    }
+    if (wt === 'dual-pair') {
+      if (mode === 'dual') return { label: 'Dual Wield', shortLabel: 'Dual', icon: '⚔' };
+      if (mode === 'main') return { label: mainName, shortLabel: 'Main', icon: '🔨' };
+      return { label: offName, shortLabel: 'Off-Hand', icon: '🔥' };
+    }
+    if (wt === 'weapon-shield') {
+      if (mode === 'dual') return { label: 'Weapon + Shield', shortLabel: 'Paired', icon: '⚔' };
+      if (mode === 'main') return { label: mainName, shortLabel: 'Weapon', icon: '🗡' };
+      return { label: offName, shortLabel: 'Shield', icon: '🛡' };
+    }
+    if (wt === 'weapon-offhand') {
+      if (mode === 'dual') return { label: 'Paired Set', shortLabel: 'Paired', icon: '⚔' };
+      if (mode === 'main') return { label: mainName, shortLabel: 'Main', icon: '🗡' };
+      return { label: offName, shortLabel: 'Off-Hand', icon: '✦' };
+    }
+    if (wt === 'shapeshift-dual') {
+      if (mode === 'form') return { label: formName, shortLabel: formName, icon: '🐾' };
+      if (mode === 'dual') return { label: `Dual ${weaponName}`, shortLabel: 'Dual Weapons', icon: '⚔' };
+      return { label: 'Single Weapon', shortLabel: 'Single', icon: '🗡' };
+    }
+    return { label: mode, shortLabel: mode, icon: '' };
+  }
+
+  function createTintSwatchButton(tint, idx, total, activeIdx, onSelect, { compact = false } = {}) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = compact ? 'models-forge-qswatch' : 'models-forge-swatch';
+    const isActive = idx === activeIdx;
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    const hex = tint?.swatch || '#efc98e';
+    btn.setAttribute('aria-label', `Color tint ${idx + 1} of ${total}`);
+    btn.title = `Color tint ${idx + 1} of ${total}`;
+
+    const dot = document.createElement('span');
+    dot.className = 'models-forge-swatch-dot';
+    dot.style.setProperty('--swatch-color', hex);
+    dot.setAttribute('aria-hidden', 'true');
+    if (isActive) {
+      dot.innerHTML = '<svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 6.3 4.8 9l5-5.6"/></svg>';
+    }
+    btn.append(dot);
+    btn.addEventListener('click', () => onSelect(idx));
+    return btn;
+  }
+
+  function renderArtifactForge(resolved, item) {
+    const models = Array.isArray(resolved?.models) ? resolved.models : [];
+    const tints = Array.isArray(resolved?.tints) ? resolved.tints : [];
+    const wieldModes = validWieldModesForEntry(resolved);
+    const hasRichTints = models.some(m => Array.isArray(m.tints) && m.tints.length > 0);
+    const hasForgeControls = wieldModes.length > 0 || hasRichTints;
+
+    if (!forgePanelEl || !hasForgeControls) {
+      if (forgePanelEl) forgePanelEl.hidden = true;
+      if (forgeQuickbarEl) forgeQuickbarEl.hidden = true;
+      if (stageEl) delete stageEl.dataset.hasForge;
+      if (isMobileForgeOpen()) setMobileForgeOpen(false);
+      return false;
+    }
+
+    forgePanelEl.hidden = false;
+    if (stageEl) stageEl.dataset.hasForge = 'true';
+
+    const activeStyle = models[state.activeVariantIndex] || null;
+    const activeTier = activeStyle?.tier || '';
+    const activeStyleName = activeStyle?.name || resolved?.baseName || item.name;
+    const activeWield = resolved?.activeWieldMode || defaultWieldModeForEntry(resolved);
+    const activeSwatch = tints[state.activeTintIndex]?.swatch || '#efc98e';
+
+    if (forgeKickerEl) {
+      forgeKickerEl.textContent = hasRichTints ? 'Artifact Forge' : 'Weapon Display';
+    }
+    if (forgeActiveTitleEl) {
+      forgeActiveTitleEl.textContent = activeTier
+        ? `${activeTier} · ${activeStyleName}`
+        : activeStyleName;
+    }
+
+    // 1. Wield Mode Segmented Bar (Dual Wield / Single / Paired / Main / Off-Hand / Druid Form)
+    if (forgeWieldSection && forgeWieldBarEl) {
+      if (wieldModes.length > 1) {
+        forgeWieldSection.hidden = false;
+        const activeMeta = wieldOptionMeta(resolved, activeWield);
+        if (forgeWieldMetaEl) forgeWieldMetaEl.textContent = activeMeta.label;
+        forgeWieldBarEl.replaceChildren(
+          ...wieldModes.map((mode) => {
+            const meta = wieldOptionMeta(resolved, mode);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'models-forge-seg';
+            btn.setAttribute('aria-pressed', mode === activeWield ? 'true' : 'false');
+            btn.dataset.wieldOption = mode;
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'models-forge-seg-icon';
+            iconSpan.setAttribute('aria-hidden', 'true');
+            iconSpan.textContent = meta.icon;
+            const textSpan = document.createElement('span');
+            textSpan.textContent = meta.label;
+            btn.append(iconSpan, textSpan);
+            btn.addEventListener('click', () => {
+              if (mode === state.activeWieldMode) return;
+              announceForgeStatus(`${item.name}: ${meta.label}`);
+              selectItem(item, state.activeVariantIndex, {
+                tintIndex: state.activeTintIndex,
+                wieldMode: mode,
+                keepPreviousWhileLoading: true,
+              });
+            });
+            return btn;
+          }),
+        );
+        wireFocusgroupToolbarFallback(forgeWieldBarEl);
+      } else {
+        forgeWieldSection.hidden = true;
+        forgeWieldBarEl.replaceChildren();
+      }
+    }
+
+    // 2. Color Tint Swatches (4-7 authentic WoW Artifact Forge swatches)
+    if (forgeTintsSection && forgeSwatchesEl) {
+      if (tints.length > 1) {
+        forgeTintsSection.hidden = false;
+        if (forgeTintMetaEl) {
+          forgeTintMetaEl.textContent = `Tint ${state.activeTintIndex + 1} of ${tints.length}`;
+        }
+        forgeSwatchesEl.replaceChildren(
+          ...tints.map((tint, idx) =>
+            createTintSwatchButton(tint, idx, tints.length, state.activeTintIndex, (nextTint) => {
+              if (nextTint === state.activeTintIndex) return;
+              announceForgeStatus(`${activeStyleName}, tint ${nextTint + 1} of ${tints.length}`);
+              selectItem(item, state.activeVariantIndex, {
+                tintIndex: nextTint,
+                wieldMode: state.activeWieldMode,
+                keepPreviousWhileLoading: true,
+                preserveCamera: true,
+              });
+            }),
+          ),
+        );
+        wireFocusgroupToolbarFallback(forgeSwatchesEl);
+      } else {
+        forgeTintsSection.hidden = true;
+        forgeSwatchesEl.replaceChildren();
+      }
+    }
+
+    // 3. Upgraded Appearance Styles (6 Legion Forge Tiers: Classic, Upgraded, Valorous, War-Torn, Challenging, Hidden)
+    if (forgeStylesSection && forgeStylesEl) {
+      if (models.length > 1) {
+        forgeStylesSection.hidden = false;
+        if (forgeStyleMetaEl) {
+          forgeStyleMetaEl.textContent = `${state.activeVariantIndex + 1} / ${models.length}`;
+        }
+        forgeStylesEl.replaceChildren(
+          ...models.map((sub, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'models-forge-style-card';
+            const isActive = idx === state.activeVariantIndex;
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+
+            const head = document.createElement('span');
+            head.className = 'models-forge-style-head';
+            const tierSpan = document.createElement('span');
+            tierSpan.className = 'models-forge-tier';
+            tierSpan.dataset.tier = String(sub.tier || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            tierSpan.textContent = sub.tier || `Style ${idx + 1}`;
+            head.append(tierSpan);
+
+            const previewTints = (resolved?.wieldType === 'shapeshift-dual' && (activeWield === 'dual' || activeWield === 'single'))
+              ? (Array.isArray(sub.weaponTints) && sub.weaponTints.length ? sub.weaponTints : sub.tints)
+              : sub.tints;
+            if (Array.isArray(previewTints) && previewTints.length > 0) {
+              const dots = document.createElement('span');
+              dots.className = 'models-forge-mini-dots';
+              dots.setAttribute('aria-hidden', 'true');
+              for (const pt of previewTints.slice(0, 4)) {
+                const dSpan = document.createElement('span');
+                dSpan.className = 'models-forge-mini-dot';
+                dSpan.style.setProperty('--swatch-color', pt.swatch || '#efc98e');
+                dots.append(dSpan);
+              }
+              head.append(dots);
+            }
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'models-forge-style-name';
+            nameSpan.textContent = sub.name || `${item.name} #${idx + 1}`;
+
+            btn.append(head, nameSpan);
+            btn.addEventListener('click', () => {
+              if (idx === state.activeVariantIndex) return;
+              announceForgeStatus(`Appearance: ${sub.name || item.name}`);
+              selectItem(item, idx, {
+                tintIndex: 0,
+                wieldMode: state.activeWieldMode,
+                keepPreviousWhileLoading: true,
+              });
+            });
+            return btn;
+          }),
+        );
+      } else {
+        forgeStylesSection.hidden = true;
+        forgeStylesEl.replaceChildren();
+      }
+    }
+
+    // 4. Mobile Floating Quick-Bar (instant thumb access to Wield toggle, Tint Swatches & Styles Sheet!)
+    if (forgeQuickbarEl) {
+      forgeQuickbarEl.hidden = false;
+      if (forgeQuickWieldEl) {
+        if (wieldModes.length > 1) {
+          forgeQuickWieldEl.hidden = false;
+          const activeMeta = wieldOptionMeta(resolved, activeWield);
+          const nextMode = wieldModes[(wieldModes.indexOf(activeWield) + 1) % wieldModes.length];
+          const nextMeta = wieldOptionMeta(resolved, nextMode);
+          const qBtn = document.createElement('button');
+          qBtn.type = 'button';
+          qBtn.className = 'models-forge-quick-pill';
+          qBtn.setAttribute('aria-pressed', activeWield === 'dual' ? 'true' : 'false');
+          qBtn.setAttribute('aria-label', `${activeMeta.label}. Tap to switch to ${nextMeta.label}`);
+          qBtn.title = `Switch to ${nextMeta.label}`;
+          const iconSpan = document.createElement('span');
+          iconSpan.setAttribute('aria-hidden', 'true');
+          iconSpan.textContent = activeMeta.icon;
+          const lblSpan = document.createElement('span');
+          lblSpan.textContent = activeMeta.shortLabel;
+          qBtn.append(iconSpan, lblSpan);
+          qBtn.addEventListener('click', () => {
+            announceForgeStatus(`${item.name}: ${nextMeta.label}`);
+            selectItem(item, state.activeVariantIndex, {
+              tintIndex: state.activeTintIndex,
+              wieldMode: nextMode,
+              keepPreviousWhileLoading: true,
+            });
+          });
+          forgeQuickWieldEl.replaceChildren(qBtn);
+        } else {
+          forgeQuickWieldEl.hidden = true;
+          forgeQuickWieldEl.replaceChildren();
+        }
+      }
+
+      if (forgeQuickSwatchesEl) {
+        if (tints.length > 1) {
+          forgeQuickSwatchesEl.hidden = false;
+          forgeQuickSwatchesEl.replaceChildren(
+            ...tints.slice(0, 4).map((tint, idx) =>
+              createTintSwatchButton(tint, idx, tints.length, state.activeTintIndex, (nextTint) => {
+                if (nextTint === state.activeTintIndex) return;
+                announceForgeStatus(`${activeStyleName}, tint ${nextTint + 1} of ${tints.length}`);
+                selectItem(item, state.activeVariantIndex, {
+                  tintIndex: nextTint,
+                  wieldMode: state.activeWieldMode,
+                  keepPreviousWhileLoading: true,
+                  preserveCamera: true,
+                });
+              }, { compact: true }),
+            ),
+          );
+        } else {
+          forgeQuickSwatchesEl.hidden = true;
+          forgeQuickSwatchesEl.replaceChildren();
+        }
+      }
+
+      if (forgeQuickSepEl) {
+        forgeQuickSepEl.hidden = !(wieldModes.length > 1 && tints.length > 1);
+      }
+
+      if (mobileForgeToggleBtn) {
+        const showMoreBtn = models.length > 1 || tints.length > 4 || wieldModes.length > 2;
+        mobileForgeToggleBtn.hidden = !showMoreBtn;
+        if (forgeQuickDotEl) {
+          forgeQuickDotEl.style.setProperty('--swatch-color', activeSwatch);
+        }
+        if (forgeQuickLabelEl) {
+          forgeQuickLabelEl.textContent = models.length > 1
+            ? `${activeTier || 'Styles'} (${models.length})`
+            : 'Options';
+        }
+      }
+      wireFocusgroupToolbarFallback(forgeQuickbarEl);
+    }
+
+    return true;
+  }
+
   function renderVariantButtons(resolved, item) {
+    const handledByForge = renderArtifactForge(resolved, item);
     if (!variantsEl) return;
     const models = Array.isArray(resolved?.models) ? resolved.models : [];
-    if (models.length <= 1) {
+    if (handledByForge || models.length <= 1) {
       variantsEl.hidden = true;
       variantsEl.replaceChildren();
       return;
@@ -2443,16 +2873,23 @@ async function initModelsStudio(root) {
 
   // ── Model Selection ──────────────────────────────────────────────────────
   async function selectItem(item, variantIndex = 0, {
+    tintIndex = 0,
+    wieldMode = null,
     updateHistory = true,
     triggerSplash = false,
     splashAutoExit = true,
     splashReturnStyle,
+    keepPreviousWhileLoading = false,
+    preserveCamera = false,
   } = {}) {
     if (!item) return;
+    const isSameItem = state.activeItem?.key === item.key;
     const seq = ++state.loadSeq;
     exitCompareMode();
     state.activeItem = item;
-    state.activeVariantIndex = variantIndex;
+    state.activeVariantIndex = Math.max(0, Number(variantIndex) || 0);
+    state.activeTintIndex = Math.max(0, Number(tintIndex) || 0);
+    state.activeWieldMode = wieldMode || (isSameItem ? state.activeWieldMode : null);
     syncListHighlight();
 
     if (titleEl) titleEl.textContent = item.name;
@@ -2471,27 +2908,35 @@ async function initModelsStudio(root) {
     renderEraSwitcher(item);
     updateAudioTourLink(item);
     updateSplashBanner(item, null);
-    updateModelDossierForItem(item, seq);
+    if (!isSameItem) updateModelDossierForItem(item, seq);
 
     if (errorEl) errorEl.hidden = true;
-    if (loadingEl) {
+    if (loadingEl && !keepPreviousWhileLoading) {
       loadingEl.hidden = false;
       if (loadingTextEl) loadingTextEl.textContent = d.labelLoading || 'Loading 3D model...';
     }
-
-    if (updateHistory) updateUrl(item, variantIndex);
 
     try {
       const [stage, resolved] = await Promise.all([
         ensureStage(),
         item.kind === 'showcase'
-          ? resolveShowcase3DModel(item.slug, variantIndex)
-          : resolveBoss3DModel(item.bossId, variantIndex),
+          ? resolveShowcase3DModel(item.slug, state.activeVariantIndex, {
+              tintIndex: state.activeTintIndex,
+              wieldMode: state.activeWieldMode,
+            })
+          : resolveBoss3DModel(item.bossId, state.activeVariantIndex),
       ]);
       if (seq !== state.loadSeq) return;
       if (!resolved) throw new Error('Model unavailable');
 
       state.activeResolved = resolved;
+      state.activeVariantIndex = Number.isInteger(resolved.activeModelIndex) ? resolved.activeModelIndex : state.activeVariantIndex;
+      state.activeTintIndex = Number.isInteger(resolved.activeTintIndex) ? resolved.activeTintIndex : 0;
+      state.activeWieldMode = resolved.activeWieldMode || null;
+      if (updateHistory) {
+        updateUrl(item, state.activeVariantIndex, state.activeTintIndex, state.activeWieldMode);
+      }
+
       renderVariantButtons(resolved, item);
       updateSplashBanner(item, resolved);
       applyChamberBackdropForActive({ updateUrlParam: false });
@@ -2502,6 +2947,8 @@ async function initModelsStudio(root) {
         triggerSplash: shouldSplash,
         splashAutoExit: state.splashSticky ? false : splashAutoExit,
         splashReturnStyle: splashReturnStyle || state.styleMode || 'classic',
+        keepPreviousWhileLoading,
+        preserveCamera,
       });
       if (seq !== state.loadSeq) return;
 
@@ -2513,7 +2960,14 @@ async function initModelsStudio(root) {
       }
 
       const metaParts = [];
-      if (item.instanceName) metaParts.push(item.instanceName);
+      if (resolved.variantName && resolved.variantName !== item.name) {
+        metaParts.push(resolved.tier ? `${resolved.tier}: ${resolved.variantName}` : resolved.variantName);
+      } else if (item.instanceName) {
+        metaParts.push(item.instanceName);
+      }
+      if (resolved.dualPresentation) {
+        metaParts.push(resolved.wieldType === 'weapon-shield' ? 'Weapon + Shield' : 'Dual Wield');
+      }
       const heightDesc = formatHeightLabel(resolved.height, item.category);
       if (heightDesc) metaParts.push(heightDesc);
       if (loaded?.clips?.length) {
@@ -2813,6 +3267,11 @@ async function initModelsStudio(root) {
         shareUrl.searchParams.set('model', state.activeItem.param);
       }
       if (state.activeVariantIndex > 0) shareUrl.searchParams.set('variant', String(state.activeVariantIndex));
+      if (state.activeTintIndex > 0) shareUrl.searchParams.set('tint', String(state.activeTintIndex));
+      const defShareWield = state.activeResolved ? defaultWieldModeForEntry(state.activeResolved) : null;
+      if (state.activeWieldMode && defShareWield && state.activeWieldMode !== defShareWield) {
+        shareUrl.searchParams.set('wield', state.activeWieldMode);
+      }
       if (state.styleMode && state.styleMode !== 'classic') shareUrl.searchParams.set('style', state.styleMode);
       if (state.lighting && state.lighting !== 'gold') shareUrl.searchParams.set('lighting', state.lighting);
       if (state.backdropMode && state.backdropMode !== 'obsidian') shareUrl.searchParams.set('bg', state.backdropMode);
@@ -2851,6 +3310,8 @@ async function initModelsStudio(root) {
     model: 'arthas-menethil',
     name: 'Arthas Menethil (The Lich King)',
     variant: 0,
+    tint: 0,
+    wield: null,
     size: 'standard',
     bg: 'obsidian',
     bgHex: '#1a1628',
@@ -2986,9 +3447,15 @@ async function initModelsStudio(root) {
     if (!embedDialog || typeof embedDialog.showModal !== 'function') return;
     if (isMobileInfoOpen()) setMobileInfoOpen(false);
     if (isMobileControlsOpen()) setMobileControlsOpen(false);
+    if (isMobileForgeOpen()) setMobileForgeOpen(false);
     embedState.model = state.activeItem?.param || 'arthas-menethil';
     embedState.name = state.activeItem?.name || embedState.model;
     embedState.variant = state.activeVariantIndex || 0;
+    embedState.tint = state.activeTintIndex || 0;
+    const defEmbedWield = state.activeResolved ? defaultWieldModeForEntry(state.activeResolved) : null;
+    embedState.wield = (state.activeWieldMode && defEmbedWield && state.activeWieldMode !== defEmbedWield)
+      ? state.activeWieldMode
+      : null;
     embedState.style = state.styleMode || 'classic';
     embedState.lighting = state.lighting || 'gold';
     const liveStudioCam = state.stage?.getCameraView?.() || null;
@@ -3495,6 +3962,10 @@ async function initModelsStudio(root) {
         setMobileControlsOpen(false, { restoreFocus: true });
         return;
       }
+      if (isMobileForgeOpen()) {
+        setMobileForgeOpen(false, { restoreFocus: true });
+        return;
+      }
       if (isMobileInfoOpen()) {
         setMobileInfoOpen(false, { restoreFocus: true });
         return;
@@ -3556,6 +4027,8 @@ async function initModelsStudio(root) {
   const initialVariant = explicitVariantParam != null
     ? Math.max(0, Number.parseInt(explicitVariantParam || '0', 10) || 0)
     : Math.max(0, Number(pathResolved?.subIndex) || 0);
+  const initialTint = Math.max(0, Number.parseInt(params.get('tint') || '0', 10) || 0);
+  const initialWield = (params.get('wield') || '').trim().toLowerCase() || null;
 
   // If URL deep-links a sharded model (mount-*, pet-*, artifact-*, wb-*, rare-*), load its shard first
   const initialShardId = rawModel ? shardsIndex?.shardIdForModelSlug?.(rawModel) : null;
@@ -3631,6 +4104,8 @@ async function initModelsStudio(root) {
   }
 
   await selectItem(initialItem, initialVariant, {
+    tintIndex: initialTint,
+    wieldMode: initialWield,
     updateHistory: false,
     triggerSplash: !skipIntroSplash,
     splashAutoExit: true,

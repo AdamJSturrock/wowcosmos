@@ -1020,12 +1020,12 @@ function gpuSurface(canvas, options = {}) {
             if (!frame) continue;
             const sx = center[0] + frame.radial[0] * radius;
             const sy = center[1] - frame.radial[1] * radius;
-            const pad = radius * Math.max(0.18, frame.height * 1.6);
+            const pad = radius * Math.max(0.24, (frame.screenHeight ?? frame.height) * 1.8);
             if (sx + pad < 0 || sx - pad > width || sy + pad < 0 || sy - pad > height) continue;
             drawItems.push({ ...item, frame });
           }
           if (drawItems.length) {
-            monumentPass3d ??= createMonumentPass(gl, compile, { sphereClip: false, zScale: 0.55, premultiplied: false });
+            monumentPass3d ??= createMonumentPass(gl, compile, { sphereClip: false, zScale: 0.45, premultiplied: false });
             const res = monumentPass3d(
               drawItems,
               [center[0] * ratio, center[1] * ratio],

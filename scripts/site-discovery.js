@@ -7,6 +7,7 @@ import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
 import {
   addonPath,
+  bossQuizPath,
   communityPath,
   galleryPath,
   libraryPath,
@@ -14,6 +15,7 @@ import {
   modelsEmbedDocsPath,
   modelsPath,
   playPath,
+  spacePath,
   storeDigitalPath,
   storePath,
   toursPath,
@@ -42,6 +44,8 @@ function canonicalPaths() {
     '/',
     ...canonicalSocialEntries().map(socialPath),
     playPath,
+    bossQuizPath,
+    spacePath,
     addonPath,
     ...tourPaths,
     galleryPath,
@@ -154,6 +158,8 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 ## Sources and contributions
 
 - [WoWGuesser](${new URL(playPath, origin).href}): Play the 360-degree Azeroth GeoGuessr-style geography challenge across Normal, Heroic, and Mythic tiers, Daily Azeroth seeds, Lore Rivals, and shareable friend challenges.
+- [Who's That Raid Boss?!](${new URL(bossQuizPath, origin).href}): Guess World of Warcraft Raid Bosses, World Bosses, Heroes, and Battle Pets from live 3D silhouettes across Easy, Medium, Hard, and Insane modes with Daily Challenges, Ranked Leaderboards, and Borderlands comic reveals.
+- [Great Dark Beyond Space Sim](${new URL(spacePath, origin).href}): Pilot iconic Warcraft starships across Azeroth, Argus, Outland, Draenor, and K'aresh in a 3D space flight simulator.
 - [WoWCosmos World of Warcraft Addon](${new URL(addonPath, origin).href}): Download the free in-game companion addon (core + optional Chronicles and Raid Lore audio packs) for Retail (Midnight / The War Within) and Classic, with a World Map Lore Side Drawer and ${audioTours.length} narrated audio tours.
 - [Narrated Audio Tours](${new URL(toursPath, origin).href}): Browse ${audioTours.length} guided Expansion Stories, Character Sagas, World Chronicles, and Raid Lore Tours (narrated in English) and launch any tour directly into the autoplaying atlas.
 - [Warcraft Artwork Gallery](${new URL(galleryPath, origin).href}): Search and filter official Blizzard Entertainment artwork, WoWCosmos concept art, and credited community artwork featured across our Audio Tours with source attribution links.

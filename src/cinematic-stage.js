@@ -1,7 +1,7 @@
 // Feathered-edge zone artwork & concept art stage for Cinematic Mode.
 // Renders in front of the map canvas and strictly behind cinematic controls and fade curtains.
 import { placeMedia } from './lore-media.js';
-import { instanceById, instanceCatalog } from './instances-data.js';
+import { instanceCatalog, resolveInstanceForPlace } from './instances.js';
 
 const asset = name => new URL(`./${name}.webp`, import.meta.url).href;
 
@@ -478,7 +478,7 @@ export function resolveCinematic3DModel({ shot, expansion, manifestEntries = nul
 
   // Dynamic fallback: if shot.id matches any raid/dungeon (or zone hosting an instance) with a boss in boss3DManifest, pick its flagship final boss.
   if (manifestEntries) {
-    const directInst = instanceById.get(shot.id);
+    const directInst = resolveInstanceForPlace(shot.id);
     const matchingInstances = directInst
       ? [directInst]
       : instanceCatalog

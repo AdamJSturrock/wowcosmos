@@ -836,10 +836,8 @@ export const SHOWCASE_SPECS = [
   { slug: 'dark-heart', aliases: ['the-dark-heart'], name: 'The Dark Heart', category: 'weapon', m2FileDataId: 5160932, textureVariations: [], lighting: 'void', backdrop: 'voidstorm' },
 
   // Iconic Monuments, Airships & War Machines
-  { slug: 'torghast', aliases: ['torghast-tower'], name: 'Torghast, Tower of the Damned', category: 'monument', m2FileDataId: 3243001, textureVariations: [], lighting: 'frost', backdrop: 'maw' },
   { slug: 'oribos', aliases: ['oribos-eternal-city'], name: 'Oribos, the Eternal City', category: 'monument', m2FileDataId: 3208918, textureVariations: [], lighting: 'gold', backdrop: 'sepulcher' },
   { slug: 'icecrown-citadel', aliases: ['icc'], name: 'Icecrown Citadel', category: 'monument', wmoFileDataId: 219719, lighting: 'frost', backdrop: 'icecrown' },
-  { slug: 'karazhan-tower', aliases: ['karazhan'], name: 'Karazhan Tower', category: 'monument', wmoFileDataId: 1496588, lighting: 'void', backdrop: 'karazhan' },
   { slug: 'the-sunwell', aliases: ['sunwell'], name: 'The Sunwell', category: 'monument', wmoFileDataId: 112184, lighting: 'gold', backdrop: 'sunwell' },
   { slug: 'the-skybreaker', aliases: ['skybreaker', 'alliance-gunship'], name: 'The Skybreaker (Alliance Gunship)', category: 'starship', wmoFileDataId: 114904, rotateYDeg: 180, rv: 2, lighting: 'gold', backdrop: 'icecrown' },
   { slug: 'orgrims-hammer', aliases: ['horde-gunship'], name: "Orgrim's Hammer (Horde Gunship)", category: 'starship', wmoFileDataId: 115250, rotateYDeg: 180, rv: 2, lighting: 'ember', backdrop: 'icecrown' },

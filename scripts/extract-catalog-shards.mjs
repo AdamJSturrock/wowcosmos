@@ -825,45 +825,53 @@ async function extractWeaponM2ToGlb({
   textureFid,
   ctx,
 }) {
-  const { outDir, weaponMetaCache, opts } = ctx;
-  const outPath = path.join(outDir, relFile);
-  const cached = weaponMetaCache[relFile];
-  if (cached && !opts.force && fs.existsSync(outPath) && fs.statSync(outPath).size === cached.sizeBytes) {
-    queueR2GlbUpload(ctx, relFile, outPath, cached.sizeBytes);
-    return { ...cached, file: relFile, reused: true };
+  if (!ctx.weaponInFlight) ctx.weaponInFlight = new Map();
+  if (ctx.weaponInFlight.has(relFile)) {
+    return ctx.weaponInFlight.get(relFile);
   }
+  const promise = (async () => {
+    const { outDir, weaponMetaCache, opts } = ctx;
+    const outPath = path.join(outDir, relFile);
+    const cached = weaponMetaCache[relFile];
+    if (cached && !opts.force && fs.existsSync(outPath) && fs.statSync(outPath).size === cached.sizeBytes) {
+      queueR2GlbUpload(ctx, relFile, outPath, cached.sizeBytes);
+      return { ...cached, file: relFile, reused: true };
+    }
 
-  const textureVariations = textureFid ? [textureFid, 0, 0, 0] : [];
-  const { glbBuffer, stats } = await convertBossM2ToGlb({
-    bossId: relFile,
-    bossName: labelName,
-    m2FileDataId,
-    textureVariations,
-    uprightWeapon: true,
-    fetchCASC,
-    maxTextureSize: 1024,
-    webpQuality: 85,
-  });
+    const textureVariations = textureFid ? [textureFid, 0, 0, 0] : [];
+    const { glbBuffer, stats } = await convertBossM2ToGlb({
+      bossId: relFile,
+      bossName: labelName,
+      m2FileDataId,
+      textureVariations,
+      uprightWeapon: true,
+      fetchCASC,
+      maxTextureSize: 1024,
+      webpQuality: 85,
+    });
 
-  verifyGlbBuffer(glbBuffer);
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, glbBuffer);
+    verifyGlbBuffer(glbBuffer);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, glbBuffer);
 
-  const meta = {
-    sizeBytes: glbBuffer.length,
-    animations: stats.animations || [],
-    splashClip: stats.splashClip || 'Stand',
-    splashTime: stats.splashTime ?? 0.5,
-    height: Number((stats.height || 1.8).toFixed(3)),
-    radius: Number((stats.radius || 1.0).toFixed(3)),
-    yOffset: 0,
-    m2FileDataId,
-  };
-  if ((stats.m2Emitters || 0) > 0) meta.m2Emitters = stats.m2Emitters;
-  weaponMetaCache[relFile] = meta;
-  queueR2GlbUpload(ctx, relFile, outPath, meta.sizeBytes);
+    const meta = {
+      sizeBytes: glbBuffer.length,
+      animations: stats.animations || [],
+      splashClip: stats.splashClip || 'Stand',
+      splashTime: stats.splashTime ?? 0.5,
+      height: Number((stats.height || 1.8).toFixed(3)),
+      radius: Number((stats.radius || 1.0).toFixed(3)),
+      yOffset: 0,
+      m2FileDataId,
+    };
+    if ((stats.m2Emitters || 0) > 0) meta.m2Emitters = stats.m2Emitters;
+    weaponMetaCache[relFile] = meta;
+    queueR2GlbUpload(ctx, relFile, outPath, meta.sizeBytes);
 
-  return { ...meta, file: relFile, reused: false };
+    return { ...meta, file: relFile, reused: false };
+  })();
+  ctx.weaponInFlight.set(relFile, promise);
+  return promise;
 }
 
 // ---------------------------------------------------------------------------
@@ -1002,40 +1010,95 @@ async function buildWorldBossesShard(db2, idx, ctx) {
   return entries;
 }
 
+const ARTIFACT_TIER_LABELS = ['Classic', 'Upgraded', 'Valorous', 'War-Torn', 'Challenging', 'Hidden'];
+
+// Authoritative Legion Artifact loadout definitions (all 36 class/spec artifacts):
+// - dual-mirror: Twin matched weapons rendered dual-wield (e.g. Twinblades, Warswords, Kingslayers)
+// - dual-pair: Asymmetric dual-wield weapons (Doomhammer + Fury of the Stonemother)
+// - weapon-shield: 1H weapon + Shield pair (Scaleshard + Scale of the Earth-Warder, etc.)
+// - weapon-offhand: Main weapon + Off-hand tome/orb/skull/libram/quiver pair
+// - shapeshift-dual: Druid Bear/Cat Shapeshift Forms + Dual-Wield Claw/Fang weapons
+// - two-hand: Single 2H weapon / bow / gun / staff
+const ARTIFACT_LOADOUT_CONFIG = {
+  2:  { mainItem: 120978, wieldType: 'two-hand', layout: 'single' },
+  3:  { mainItem: 127829, wieldType: 'dual-mirror', layout: 'glaives' },
+  4:  { mainItem: 127857, wieldType: 'two-hand', layout: 'single' },
+  11: { mainItem: 128288, offItem: 128289, wieldType: 'weapon-shield', layout: 'shield-pair', mainLabel: 'Scaleshard', offLabel: 'Scale of the Earth-Warder' },
+  12: { mainItem: 128292, wieldType: 'dual-mirror', layout: 'blades', mainLabel: 'Icebringer', offLabel: 'Frostreaper' },
+  13: { mainItem: 128306, wieldType: 'two-hand', layout: 'single' },
+  15: { mainItem: 128402, wieldType: 'two-hand', layout: 'single' },
+  16: { mainItem: 128403, wieldType: 'two-hand', layout: 'single' },
+  17: { mainItem: 128476, wieldType: 'dual-mirror', layout: 'daggers' },
+  34: { mainItem: 128808, wieldType: 'two-hand', layout: 'single' },
+  35: { mainItem: 128908, wieldType: 'dual-mirror', layout: 'blades' },
+  36: { mainItem: 128910, wieldType: 'two-hand', layout: 'single' },
+  37: { mainItem: 137246, offItem: 128943, wieldType: 'weapon-offhand', layout: 'floating-offhand', mainLabel: "Spine of Thal'kiel", offLabel: "Skull of the Man'ari" },
+  38: { mainItem: 128941, wieldType: 'two-hand', layout: 'single' },
+  39: { mainItem: 128942, wieldType: 'two-hand', layout: 'single' },
+  40: { mainItem: 128935, offItem: 128936, wieldType: 'weapon-shield', layout: 'shield-pair', mainLabel: 'The Fist of Ra-den', offLabel: "The Highkeeper's Ward" },
+  41: { mainItem: 128819, offItem: 128873, wieldType: 'dual-pair', layout: 'blades', mainLabel: 'Doomhammer', offLabel: 'Fury of the Stonemother' },
+  42: { mainItem: 128911, offItem: 128934, wieldType: 'weapon-shield', layout: 'shield-pair', mainLabel: "Sharas'dal", offLabel: 'Shield of the Sea Queen' },
+  43: { mainItem: 128870, wieldType: 'dual-mirror', layout: 'daggers', mainLabel: 'Anguish', offLabel: 'Sorrow' },
+  44: { mainItem: 128872, wieldType: 'dual-mirror', layout: 'blades', mainLabel: 'Fate', offLabel: 'Fortune' },
+  45: { mainItem: 128825, wieldType: 'two-hand', layout: 'single' },
+  46: { mainItem: 128868, wieldType: 'two-hand', layout: 'single' },
+  47: { mainItem: 128827, offItem: 133958, wieldType: 'weapon-offhand', layout: 'offhand-pair', mainLabel: "Xal'atath", offLabel: 'Secrets of the Void' },
+  48: { mainItem: 128823, offFromModel1: true, wieldType: 'weapon-offhand', layout: 'offhand-pair', mainLabel: 'The Silver Hand', offLabel: 'Tome of the Silver Hand' },
+  49: { mainItem: 128867, offItem: 128866, wieldType: 'weapon-shield', layout: 'shield-pair', mainLabel: 'Oathseeker', offLabel: 'Truthguard' },
+  50: { mainItem: 128940, wieldType: 'dual-mirror', layout: 'fists' },
+  51: { mainItem: 128937, wieldType: 'two-hand', layout: 'single' },
+  52: { mainItem: 128938, wieldType: 'two-hand', layout: 'single' },
+  53: { mainItem: 128862, wieldType: 'two-hand', layout: 'single' },
+  54: { mainItem: 128820, offItem: 133959, wieldType: 'weapon-offhand', layout: 'offhand-pair', mainLabel: "Felo'melorn", offLabel: 'Heart of the Phoenix' },
+  55: { mainItem: 128826, offFromModel1: true, wieldType: 'weapon-offhand', layout: 'quiver-pair', mainLabel: "Thas'dorah", offLabel: 'Windrunner Quiver' },
+  56: { mainItem: 128861, wieldType: 'two-hand', layout: 'single' },
+  57: { mainItem: 128821, wieldType: 'shapeshift-dual', layout: 'fists', formLabel: 'Bear Form', weaponLabel: 'Claws of Ursoc' },
+  58: { mainItem: 128860, wieldType: 'shapeshift-dual', layout: 'daggers', formLabel: 'Cat Form', weaponLabel: 'Fangs of Ashamane' },
+  59: { mainItem: 128858, wieldType: 'two-hand', layout: 'single' },
+  60: { mainItem: 128832, wieldType: 'dual-mirror', layout: 'glaives' },
+};
+
+function formatSwatchHex(rawVal) {
+  const num = Number(rawVal);
+  if (!Number.isFinite(num) || num === 0) return '#efc98e';
+  return `#${(num >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
+}
+
+function resolveArtifactItemModel(itemId, modId, idx, useModel1 = false) {
+  const mods = idx.imaByItem.get(Number(itemId));
+  if (!mods) return null;
+  const appId = mods.get(Number(modId));
+  if (!appId) return null;
+  const iaRow = idx.iaMap.get(appId);
+  const dispId = Number(iaRow?.ItemDisplayInfoID) || 0;
+  const idiRow = idx.idiMap.get(dispId);
+  if (!idiRow) return null;
+  const mRes = Number(useModel1 ? idiRow.ModelResourcesID_1 : idiRow.ModelResourcesID_0) || 0;
+  const mFid = (idx.mfdByRes.get(mRes) || [])[0] || 0;
+  if (!mFid || mFid === 5569152) return null;
+  const matRes = Number(useModel1 ? idiRow.ModelMaterialResourcesID_1 : idiRow.ModelMaterialResourcesID_0) || 0;
+  const texFid = idx.tfdByMat.get(matRes)?.fid || 0;
+  return { mFid, texFid };
+}
+
+function compactExtractedMeta(res) {
+  const out = {
+    file: res.file,
+    sizeBytes: res.sizeBytes,
+    animations: res.animations || [],
+    splashClip: res.splashClip || 'Stand',
+    splashTime: res.splashTime ?? 0.5,
+    height: res.height,
+    radius: res.radius,
+    yOffset: 0,
+  };
+  if (res.m2Emitters) out.m2Emitters = res.m2Emitters;
+  return out;
+}
+
 async function buildArtifactsShard(db2, idx, ctx) {
-  console.log('\n=== SHARD: artifacts (All 36 Legion Artifact Weapons + All ~216 Appearance Sets) ===');
+  console.log('\n=== SHARD: artifacts (All 36 Legion Artifacts: 6 Upgrade Tiers × 4+ Color Tints + Dual-Wield / Off-Hand Pairs) ===');
   const entries = {};
-
-  // Map Artifact name -> ItemID (Quality 6 with >= 12 appearance modifiers)
-  const itemByNormName = new Map();
-  for (const row of db2.ItemSearchName) {
-    if (Number(row.OverallQualityID) !== 6) continue;
-    const itemId = Number(row.ID);
-    const itemMeta = idx.itemMap.get(itemId);
-    if (!itemMeta || ![2, 4].includes(Number(itemMeta.ClassID))) continue;
-    const mods = idx.imaByItem.get(itemId);
-    if (!mods || mods.size < 12) continue;
-    const norm = (row.Display_lang || '').trim().toLowerCase();
-    // Prefer higher ID or first weapon (ClassID 2 over shield 4 if same name)
-    const prev = itemByNormName.get(norm);
-    if (!prev || (Number(itemMeta.ClassID) === 2 && prev.classId !== 2)) {
-      itemByNormName.set(norm, { itemId, classId: Number(itemMeta.ClassID), name: row.Display_lang, mods });
-    }
-  }
-
-  // Name overrides where Artifact.Name_lang has a subtitle (", Greatstaff of the Magna") vs ItemSearchName ("Aluneth")
-  function matchArtifactItem(artName) {
-    const low = artName.trim().toLowerCase();
-    if (itemByNormName.has(low)) return itemByNormName.get(low);
-    const shortName = low.split(',')[0].trim();
-    if (itemByNormName.has(shortName)) return itemByNormName.get(shortName);
-    const noThe = shortName.replace(/^the\s+/, '');
-    if (itemByNormName.has(noThe)) return itemByNormName.get(noThe);
-    for (const [k, v] of itemByNormName.entries()) {
-      if (k.replace(/^the\s+/, '') === noThe) return v;
-    }
-    return null;
-  }
 
   const setsByArt = new Map();
   for (const s of db2.ArtifactAppearanceSet) {
@@ -1053,116 +1116,177 @@ async function buildArtifactsShard(db2, idx, ctx) {
   const specArtifacts = db2.Artifact.filter((a) =>
     Number(a.ChrSpecializationID) > 0 && !JUNK_NAME_RE.test(a.Name_lang || ''),
   );
-  // Deduplicate by spec ID (keep first valid with appearance sets)
   const seenSpec = new Set();
   const artifactTasks = [];
   for (const a of specArtifacts) {
     const specId = Number(a.ChrSpecializationID);
     if (seenSpec.has(specId)) continue;
-    const aSets = (setsByArt.get(Number(a.ID)) || [])
+    const aid = Number(a.ID);
+    const aSets = (setsByArt.get(aid) || [])
       .sort((x, y) => Number(x.DisplayIndex) - Number(y.DisplayIndex));
     if (!aSets.length) continue;
+    const loadout = ARTIFACT_LOADOUT_CONFIG[aid];
+    if (!loadout) continue;
     seenSpec.add(specId);
     const specRow = idx.specMap.get(specId);
     const className = CLASS_NAMES[Number(specRow?.ClassID)] || '';
     const specName = specRow?.Name_lang || '';
-    const matchedItem = matchArtifactItem(a.Name_lang);
     artifactTasks.push({
-      artifactId: Number(a.ID),
+      artifactId: aid,
       name: a.Name_lang.trim(),
       subtitle: [specName, className].filter(Boolean).join(' '),
       sets: aSets,
-      matchedItem,
+      loadout,
     });
   }
 
-  console.log(`[artifacts] Processing ${artifactTasks.length} Legion Artifact Weapons (and all Appearance Sets)...`);
+  console.log(`[artifacts] Processing ${artifactTasks.length} Legion Artifacts (all tiers, color tints & paired off-hands)...`);
   let ok = 0;
-  let totalVariants = 0;
+  let totalTints = 0;
+  let totalOffhands = 0;
   let fail = 0;
 
   await Promise.all(artifactTasks.map((t) => ctx.limiter.run(async () => {
     try {
       const models = [];
-      for (const s of t.sets) {
+      const cfg = t.loadout;
+
+      for (let setIdx = 0; setIdx < t.sets.length; setIdx++) {
+        const s = t.sets[setIdx];
         const sApps = (appsBySet.get(Number(s.ID)) || [])
           .sort((x, y) => Number(x.DisplayIndex) - Number(y.DisplayIndex));
         if (!sApps.length) continue;
 
         const setName = (s.Name_lang || t.name).trim();
-        const firstApp = sApps[0];
-        const shapeCdi = Number(firstApp.OverrideShapeshiftDisplayID) || 0;
+        const tierLabel = Number(s.Flags) === 1
+          ? 'Hidden'
+          : (ARTIFACT_TIER_LABELS[setIdx] || `Tier ${setIdx + 1}`);
 
-        // 1) Druid Shapeshift Artifact Form (Claws of Ursoc Bear Forms / Fangs of Ashamane Cat Forms!)
-        if (shapeCdi && idx.cdiMap.has(shapeCdi)) {
-          try {
-            const res = await extractCdiToGlb({
-              cdiId: shapeCdi,
-              labelName: `${t.name} — ${setName}`,
-              idx,
-              ctx,
-              maxTextureSize: 1024,
-            });
-            models.push({
-              index: models.length,
-              name: setName,
-              file: res.file,
-              sizeBytes: res.sizeBytes,
-              animations: res.animations,
-              splashClip: res.splashClip,
-              splashTime: res.splashTime,
-              height: res.height,
-              radius: res.radius,
-              yOffset: 0,
-              ...(res.m2Emitters ? { m2Emitters: res.m2Emitters } : {}),
-            });
-            continue;
-          } catch { /* fallback to weapon */ }
-        }
+        if (cfg.wieldType === 'shapeshift-dual') {
+          // Druid Shapeshift Artifact: extract BOTH all Bear/Cat Form tints AND all Dual Weapon tints!
+          const formTints = [];
+          const weaponTints = [];
+          const seenWeaponMods = new Set();
 
-        // 2) Weapon appearance via ItemModifiedAppearance -> ItemAppearance -> ItemDisplayInfo
-        if (!t.matchedItem) continue;
-        let extracted = null;
-        for (const ap of sApps) {
-          const modId = Number(ap.ItemAppearanceModifierID);
-          const appId = t.matchedItem.mods.get(modId);
-          if (!appId) continue;
-          const iaRow = idx.iaMap.get(appId);
-          const dispId = Number(iaRow?.ItemDisplayInfoID) || 0;
-          const idiRow = idx.idiMap.get(dispId);
-          if (!idiRow) continue;
-          const mRes = Number(idiRow.ModelResourcesID_0) || 0;
-          const mFid = (idx.mfdByRes.get(mRes) || [])[0] || 0;
-          if (!mFid) continue;
-          const matRes = Number(idiRow.ModelMaterialResourcesID_0) || 0;
-          const texFid = idx.tfdByMat.get(matRes)?.fid || 0;
-          const relFile = `catalog/artifacts/${t.artifactId}-set${s.ID}.glb`;
-          try {
-            extracted = await extractWeaponM2ToGlb({
-              relFile,
-              labelName: `${t.name} — ${setName}`,
-              m2FileDataId: mFid,
-              textureFid: texFid,
-              ctx,
-            });
-            break;
-          } catch { /* try next tint in set */ }
-        }
-        if (extracted) {
+          for (const ap of sApps) {
+            const swatch = formatSwatchHex(ap.UiSwatchColor);
+            const shapeCdi = Number(ap.OverrideShapeshiftDisplayID) || 0;
+            if (shapeCdi && idx.cdiMap.has(shapeCdi)) {
+              try {
+                const res = await extractCdiToGlb({
+                  cdiId: shapeCdi,
+                  labelName: `${t.name} — ${setName} (${cfg.formLabel})`,
+                  idx,
+                  ctx,
+                  maxTextureSize: 1024,
+                });
+                formTints.push({
+                  index: formTints.length,
+                  swatch,
+                  ...compactExtractedMeta(res),
+                });
+              } catch { /* skip broken shapeshift tint */ }
+            }
+
+            const modId = Number(ap.ItemAppearanceModifierID);
+            if (!seenWeaponMods.has(modId)) {
+              seenWeaponMods.add(modId);
+              const mainRef = resolveArtifactItemModel(cfg.mainItem, modId, idx, false);
+              if (mainRef) {
+                try {
+                  const relFile = `catalog/artifacts/w-${mainRef.mFid}-${mainRef.texFid || 0}.glb`;
+                  const wRes = await extractWeaponM2ToGlb({
+                    relFile,
+                    labelName: `${t.name} — ${setName} (${cfg.weaponLabel})`,
+                    m2FileDataId: mainRef.mFid,
+                    textureFid: mainRef.texFid,
+                    ctx,
+                  });
+                  weaponTints.push({
+                    index: weaponTints.length,
+                    swatch,
+                    ...compactExtractedMeta(wRes),
+                  });
+                } catch { /* skip broken weapon tint */ }
+              }
+            }
+          }
+
+          const primaryTint = formTints[0] || weaponTints[0];
+          if (!primaryTint) continue;
           models.push({
             index: models.length,
+            setIndex: setIdx,
+            tier: tierLabel,
             name: setName,
-            file: extracted.file,
-            sizeBytes: extracted.sizeBytes,
-            animations: extracted.animations,
-            splashClip: extracted.splashClip,
-            splashTime: extracted.splashTime,
-            height: extracted.height,
-            radius: extracted.radius,
-            yOffset: 0,
-            ...(extracted.m2Emitters ? { m2Emitters: extracted.m2Emitters } : {}),
+            ...compactExtractedMeta(primaryTint),
+            tints: formTints,
+            ...(weaponTints.length ? { weaponTints } : {}),
           });
+          totalTints += formTints.length + weaponTints.length;
+          continue;
         }
+
+        // Standard / Dual-Wield / Weapon+Shield / Weapon+Off-Hand Artifact: extract ALL color tints + paired off-hand!
+        const tints = [];
+        for (const ap of sApps) {
+          const modId = Number(ap.ItemAppearanceModifierID);
+          const swatch = formatSwatchHex(ap.UiSwatchColor);
+          const mainRef = resolveArtifactItemModel(cfg.mainItem, modId, idx, false);
+          if (!mainRef) continue;
+
+          try {
+            const relFile = `catalog/artifacts/w-${mainRef.mFid}-${mainRef.texFid || 0}.glb`;
+            const mainRes = await extractWeaponM2ToGlb({
+              relFile,
+              labelName: `${t.name} — ${setName}`,
+              m2FileDataId: mainRef.mFid,
+              textureFid: mainRef.texFid,
+              ctx,
+            });
+
+            let offhandMeta = null;
+            if (cfg.offItem || cfg.offFromModel1) {
+              const offRef = cfg.offItem
+                ? resolveArtifactItemModel(cfg.offItem, modId, idx, false)
+                : resolveArtifactItemModel(cfg.mainItem, modId, idx, true);
+              if (offRef) {
+                try {
+                  const offRel = `catalog/artifacts/w-${offRef.mFid}-${offRef.texFid || 0}.glb`;
+                  const offRes = await extractWeaponM2ToGlb({
+                    relFile: offRel,
+                    labelName: `${t.name} — ${setName} (${cfg.offLabel || 'Off-Hand'})`,
+                    m2FileDataId: offRef.mFid,
+                    textureFid: offRef.texFid,
+                    ctx,
+                  });
+                  offhandMeta = compactExtractedMeta(offRes);
+                  totalOffhands++;
+                } catch { /* fallback to single weapon if offhand fails */ }
+              }
+            }
+
+            tints.push({
+              index: tints.length,
+              swatch,
+              ...compactExtractedMeta(mainRes),
+              ...(offhandMeta ? { offhand: offhandMeta } : {}),
+            });
+          } catch { /* skip broken tint */ }
+        }
+
+        if (!tints.length) continue;
+        const primaryTint = tints[0];
+        models.push({
+          index: models.length,
+          setIndex: setIdx,
+          tier: tierLabel,
+          name: setName,
+          ...compactExtractedMeta(primaryTint),
+          ...(primaryTint.offhand ? { offhand: primaryTint.offhand } : {}),
+          tints,
+        });
+        totalTints += tints.length;
       }
 
       if (!models.length) {
@@ -1173,12 +1297,18 @@ async function buildArtifactsShard(db2, idx, ctx) {
 
       const primary = models[0];
       const slug = `artifact-${t.artifactId}`;
-      entries[slug] = {
+      const entry = {
         file: primary.file,
         name: t.name,
         category: 'artifact',
         expansion: 'legion',
         subtitle: `${t.subtitle} Artifact`,
+        wieldType: cfg.wieldType,
+        wieldLayout: cfg.layout,
+        ...(cfg.mainLabel ? { mainLabel: cfg.mainLabel } : {}),
+        ...(cfg.offLabel ? { offhandLabel: cfg.offLabel } : {}),
+        ...(cfg.formLabel ? { formLabel: cfg.formLabel } : {}),
+        ...(cfg.weaponLabel ? { weaponLabel: cfg.weaponLabel } : {}),
         lighting: 'gold',
         backdrop: 'tomb-of-sargeras',
         sizeBytes: primary.sizeBytes,
@@ -1189,17 +1319,19 @@ async function buildArtifactsShard(db2, idx, ctx) {
         radius: primary.radius,
         yOffset: 0,
         ...(primary.m2Emitters ? { m2Emitters: primary.m2Emitters } : {}),
-        ...(models.length > 1 ? { models } : {}),
+        ...(primary.offhand ? { offhand: primary.offhand } : {}),
+        ...(models.length > 0 ? { models } : {}),
       };
+      entries[slug] = entry;
       ok++;
-      totalVariants += models.length;
+      console.log(`[artifacts] ${ok}/${artifactTasks.length} ${t.name} [${cfg.wieldType}] (${models.length} tiers, ${models.reduce((s, m) => s + (m.tints?.length || 1), 0)} tints)`);
     } catch (err) {
       fail++;
       console.error(`[artifacts:err] ${t.name}: ${err.message}`);
     }
   })));
 
-  console.log(`[artifacts] Done: ${ok} artifacts (${totalVariants} appearance models), ${fail} failed`);
+  console.log(`[artifacts] Done: ${ok} artifacts (${totalTints} tint variants, ${totalOffhands} paired off-hand variants), ${fail} failed`);
   return entries;
 }
 
@@ -1500,9 +1632,27 @@ function writeShardsIndexModule(baseUrl) {
     let variantCount = 0;
     for (const e of entryValues) {
       if (e.file) uniqueFiles.add(e.file);
+      if (e.offhand?.file) uniqueFiles.add(e.offhand.file);
       if (Array.isArray(e.models)) {
-        variantCount += e.models.length;
-        for (const m of e.models) if (m.file) uniqueFiles.add(m.file);
+        for (const m of e.models) {
+          if (m.file) uniqueFiles.add(m.file);
+          if (m.offhand?.file) uniqueFiles.add(m.offhand.file);
+          if (Array.isArray(m.tints) && m.tints.length > 0) {
+            variantCount += m.tints.length;
+            for (const t of m.tints) {
+              if (t.file) uniqueFiles.add(t.file);
+              if (t.offhand?.file) uniqueFiles.add(t.offhand.file);
+            }
+          } else {
+            variantCount += 1;
+          }
+          if (Array.isArray(m.weaponTints)) {
+            variantCount += m.weaponTints.length;
+            for (const wt of m.weaponTints) {
+              if (wt.file) uniqueFiles.add(wt.file);
+            }
+          }
+        }
       } else {
         variantCount += 1;
       }

@@ -21,8 +21,8 @@ export const catalogShardsManifest = {
     "label": "Legion Artifacts",
     "file": "catalog/artifacts.json",
     "count": 36,
-    "variantCount": 216,
-    "generatedAt": "2026-12-06T21:41:46.019Z"
+    "variantCount": 918,
+    "generatedAt": "2026-12-07T08:33:04.529Z"
   },
   "mounts": {
     "id": "mounts",
@@ -58,7 +58,7 @@ export const catalogShardsManifest = {
 
 export const CATALOG_SHARD_TOTAL_ENTRIES = 5117;
 
-export const CATALOG_SHARD_UNIQUE_GLBS = 4900;
+export const CATALOG_SHARD_UNIQUE_GLBS = 5791;
 
 /**
  * Infer which R2 catalog shard owns a given model slug/param (e.g. "mount-304" -> "mounts").

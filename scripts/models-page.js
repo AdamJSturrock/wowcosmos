@@ -553,6 +553,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       data-backdrop-mode="obsidian"
       data-mobile-controls="closed"
       data-mobile-info="closed"
+      data-mobile-forge="closed"
       aria-label="${escape(tr('Interactive 3D Stage', locale))}"
     >
       <div class="models-stage-glow" aria-hidden="true"></div>
@@ -823,6 +824,105 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           </button>
           <div class="models-chamber-groups" data-plinth-groups></div>
         </div>
+      </div>
+
+      <!-- Artifact Forge: Dual-Wield / Off-Hand Mode, 6 Upgrade Styles & Color Tint Swatches (Side Card on Desktop, Slide-Up Sheet on Mobile) -->
+      <section
+        id="models-artifact-forge"
+        class="models-artifact-forge"
+        data-artifact-forge
+        data-forge-collapsed="false"
+        hidden
+        aria-label="${escape(tr('Artifact appearances and wield options', locale))}"
+      >
+        <div class="models-forge-mobile-head">
+          <span class="models-dock-grabber" aria-hidden="true"></span>
+          <div class="models-forge-header">
+            <div class="models-forge-heading">
+              <span class="models-kicker" data-forge-kicker>${escape(tr('Artifact Forge', locale))}</span>
+              <strong class="models-forge-active-title" data-forge-active-title>${escape(tr('Appearances', locale))}</strong>
+            </div>
+            <div class="models-forge-head-actions">
+              <button
+                type="button"
+                class="models-icon-btn models-forge-collapse-btn"
+                data-forge-collapse
+                aria-expanded="true"
+                aria-controls="models-forge-body"
+                aria-label="${escape(tr('Collapse appearance forge', locale))}"
+                title="${escape(tr('Collapse appearance forge', locale))}"
+              >
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m5.5 7.5 4.5 4.5 4.5-4.5"/>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="models-icon-btn models-forge-mobile-close"
+                data-mobile-forge-close
+                aria-label="${escape(tr('Close appearance forge', locale))}"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M5 5l10 10M15 5 5 15"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="models-forge-body" class="models-forge-body" data-forge-body>
+          <div class="models-forge-section" data-forge-wield-section hidden>
+            <div class="models-forge-section-head">
+              <span class="models-forge-label">${escape(tr('Wield Style', locale))}</span>
+              <span class="models-forge-meta" data-forge-wield-meta></span>
+            </div>
+            <div class="models-forge-wield-bar" data-forge-wield-bar role="toolbar" focusgroup="toolbar wrap" aria-label="${escape(tr('Wield display mode', locale))}"></div>
+          </div>
+
+          <div class="models-forge-section" data-forge-tints-section hidden>
+            <div class="models-forge-section-head">
+              <span class="models-forge-label">${escape(tr('Color Tint', locale))}</span>
+              <span class="models-forge-meta" data-forge-tint-meta></span>
+            </div>
+            <div class="models-forge-swatches" data-forge-swatches role="toolbar" focusgroup="toolbar wrap" aria-label="${escape(tr('Artifact color tints', locale))}"></div>
+          </div>
+
+          <div class="models-forge-section" data-forge-styles-section hidden>
+            <div class="models-forge-section-head">
+              <span class="models-forge-label">${escape(tr('Upgraded Appearances', locale))}</span>
+              <span class="models-forge-meta" data-forge-style-meta></span>
+            </div>
+            <div class="models-forge-styles" data-forge-styles role="group" aria-label="${escape(tr('Artifact upgrade styles', locale))}"></div>
+          </div>
+        </div>
+      </section>
+      <p class="sr-only" role="status" aria-live="polite" data-forge-status></p>
+
+      <!-- Mobile Quick-Access Artifact Bar (Wield Toggle + Instant Tint Swatches + Open Full Styles Sheet) -->
+      <div
+        class="models-forge-quickbar"
+        data-forge-quickbar
+        hidden
+        role="toolbar"
+        focusgroup="toolbar wrap"
+        aria-label="${escape(tr('Quick artifact options', locale))}"
+      >
+        <div class="models-forge-quick-wield" data-forge-quick-wield hidden></div>
+        <span class="models-forge-quick-sep" data-forge-quick-sep role="separator" aria-orientation="vertical" hidden></span>
+        <div class="models-forge-quick-swatches" data-forge-quick-swatches role="group" aria-label="${escape(tr('Color tints', locale))}" hidden></div>
+        <button
+          type="button"
+          class="models-forge-quick-more"
+          data-mobile-forge-toggle
+          aria-expanded="false"
+          aria-controls="models-artifact-forge"
+        >
+          <span class="models-forge-quick-dot" data-forge-quick-dot aria-hidden="true"></span>
+          <span data-forge-quick-label>${escape(tr('Styles', locale))}</span>
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 10 4-4 4 4"/>
+          </svg>
+        </button>
       </div>
 
       <!-- Mobile Backdrop & Compact Floating Bottom Pill Bar -->

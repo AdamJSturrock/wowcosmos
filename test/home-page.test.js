@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
+import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { renderPlayPage } from '../scripts/play-page.js';
 import { renderToursPage } from '../scripts/tours-page.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
@@ -119,6 +120,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
   const pages = [
     ['home', renderHomePage(productionOrigin, 'en'), null],
     ['play', renderPlayPage(productionOrigin, 'en'), '/play/'],
+    ['boss quiz', renderBossQuizPage(productionOrigin, 'en'), '/boss-quiz/'],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
     ['addon', renderAddonPage(productionOrigin, 'en'), '/addon/'],
@@ -141,16 +143,18 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     assert.match(html, /<script type="module" src="\/src\/site-nav\.js"><\/script>/, `${label} loads site-nav.js`);
     assert.match(html, /<header class="site-masthead">/, `${label} renders shared site-masthead`);
     assert.match(html, /popovertarget="site-nav-menu"/, `${label} includes mobile popover toggle`);
+    assert.match(html, /popovertarget="site-games-menu"/, `${label} includes Games dropdown trigger`);
     assert.doesNotMatch(html, /class="library-masthead"/, `${label} omits legacy library-masthead`);
     assert.doesNotMatch(html, /class="policy-header"/, `${label} omits legacy policy-header`);
     assert.doesNotMatch(html, /class="store-nav-menu"/, `${label} omits legacy store dropdown`);
     assert.doesNotMatch(html, /class="store-subnav"/, `${label} omits legacy store subnav`);
 
-    const navMenu = html.match(/<ul id="site-nav-menu"[\s\S]*?<\/ul>/)?.[0] || '';
+    const navSection = html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)?.[0] || '';
+    const navMenu = navSection.match(/<ul id="site-nav-menu"[\s\S]*<\/ul>/)?.[0] || '';
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/models/', '/addon/', '/library/', '/videos/', '/gallery/', '/play/', '/community/', '/store/'],
+      ['/atlas/', '/tours/', '/models/', '/addon/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/play/', '/boss-quiz/', '/space/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

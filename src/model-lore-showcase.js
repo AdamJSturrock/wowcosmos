@@ -681,14 +681,6 @@ export const SHOWCASE_MODEL_LORE = {
     lore: "Soaring over the crystalline ley lines of the Azure Span in his true draconic form, Kalecgos commands shimmering torrents of arcane magic that stabilize Azeroth's fractured conduits. Unlike his predecessor Malygos, who waged the Nexus War to hoard magic from mortals, Kalecgos uses his sapphire wings and ancient archives to share stewardship responsibly. Blessed anew by Azeroth at Amirdrassil, he guides the Blue Dragonflight into a hopeful new age.",
     wiki: "Kalecgos"
   },
-  "karazhan-tower": {
-    title: "Spire of the Last Guardian",
-    faction: "Order of Tirisfal",
-    origin: "Deadwind Pass, Eastern Kingdoms",
-    era: "The Burning Crusade",
-    lore: "Built atop a volatile nexus of arcane ley lines in desolate Deadwind Pass, the narrow ivory tower of Karazhan served as the mystical seat of Medivh, the Last Guardian of Tirisfal. After Medivh's death at the hands of Khadgar and Anduin Lothar, lingering magic warped the tower's interior into an impossible labyrinth of ghostly banquets, celestial observatories, and portals to the Twisting Nether. Its inverted subterranean mirror holds secrets even the Kirin Tor dare not wake.",
-    wiki: "Karazhan"
-  },
   "khadgar": {
     title: "Apprentice of the Last Guardian",
     faction: "Sons of Lothar",
@@ -1312,14 +1304,6 @@ export const SHOWCASE_MODEL_LORE = {
     era: "Wrath of the Lich King",
     lore: "Once stripped of his title and exiled by the Silver Hand for honoring his oath to the orc veteran Eitrigg, Tirion Fordring emerged from solitude after the murder of his son Taelan to unite the Silver Hand and Argent Dawn into the Argent Crusade. Wielding the purified Ashbringer, he led Azeroth's finest champions through Northrend and shattered Frostmourne atop Icecrown Citadel. Though he fell to Gul'dan's fel ambush on the Broken Shore, his unwavering faith defined the paladin ideal.",
     wiki: "Tirion_Fordring"
-  },
-  "torghast": {
-    title: "Tower of the Damned",
-    faction: "The Mawsworn",
-    origin: "The Maw, Shadowlands",
-    era: "Shadowlands",
-    lore: "Rising like a jagged dagger of black iron from the desolate ash of the Maw, Torghast is an ever-shifting celestial prison whose corridors rearrange themselves at Zovaal the Jailer's whim. Within its freezing cells, the Jailer tortured Azeroth's abducted leaders and bound the Primus in chains as the Runecarver to forge cursed weapons of Domination. Mortal Maw Walkers climbed its treacherous spires again and again to rescue allies and recover fragments of lost legends.",
-    wiki: "Torghast,_Tower_of_the_Damned"
   },
   "turalyon": {
     title: "High Exarch of the Army of the Light",
