@@ -34,7 +34,7 @@ const CHRON_DIR = join(ADDON_DIR, 'WoWCosmos_Audio_Chronicles');
 const RAIDS_DIR = join(ADDON_DIR, 'WoWCosmos_Audio_Raids');
 const DIST_DIR = join(ROOT, 'addon-dist');
 
-export const ADDON_VERSION = '1.1.0';
+export const ADDON_VERSION = '1.1.1';
 
 // Comprehensive WoW uiMapID -> WoWCosmos placeId mapping (Retail + Classic Era + Midnight)
 export const WOW_UIMAP_TO_PLACE = {

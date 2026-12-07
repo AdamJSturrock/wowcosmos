@@ -117,14 +117,21 @@ test('Illustrated addon ships a valid texture tile for every audio tour', async 
     assert.ok(tile.x >= 0 && tile.x + 256 <= 1024);
     assert.ok(tile.y >= 0 && tile.y + 128 <= 1024);
   }
+  const featured = [...manifest.matchAll(/\["([^"]+)"\]=\{"Featured",(\d+),(\d+),512,512\}/g)];
+  for (const id of ['arthas-menethil', 'raid-icecrown-citadel', 'eversong-woods', 'icecrown-citadel', 'silvermoon-city']) {
+    const tile = featured.find(([, tileId]) => tileId === id);
+    assert.ok(tile, `Featured artwork for ${id}`);
+    assert.ok([0, 512].includes(Number(tile[2])) && [0, 256].includes(Number(tile[3])));
+  }
   const textures = [...new Set([...tiles.values()].map(tile => tile.sheet))];
-  for (const texture of [...textures, 'AtlasFrame', 'Observatory', 'ChroniclesIcon', 'RaidsIcon']) {
+  for (const texture of [...textures, 'AtlasFrame', 'Observatory', 'Featured', 'ChroniclesIcon', 'RaidsIcon']) {
     const data = await readFile(join(CORE_DIR, 'Media', texture + '.tga'));
     const width = data.readUInt16LE(12);
     const height = data.readUInt16LE(14);
     assert.equal(data[2], 2);
     assert.equal(data[16], 32);
     assert.equal(data.length, 18 + width * height * 4);
+    if (texture === 'Featured') assert.deepEqual([width, height], [1024, 512]);
     if (textures.includes(texture)) assert.deepEqual([width, height], [1024, 1024]);
   }
 });

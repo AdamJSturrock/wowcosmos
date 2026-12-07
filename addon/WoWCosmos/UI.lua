@@ -344,7 +344,7 @@ function UI:CreateToursTab(parent)
   bar:SetValue(0)
   local barBg = bar:CreateTexture(nil, "BACKGROUND")
   barBg:SetAllPoints()
-  barBg:SetColorTexture(0.16, 0.10, 0.20, 1)
+  barBg:SetColorTexture(0.075, 0.14, 0.20, 1)
   local barText = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   barText:SetPoint("CENTER")
   barText:SetText("Ready")
@@ -853,7 +853,7 @@ local function CreateJournalMeter(parent, x, y)
   bar:SetStatusBarColor(0.78, 0.48, 0.24, 1)
   local bed = bar:CreateTexture(nil, "BACKGROUND")
   bed:SetAllPoints()
-  bed:SetColorTexture(0.19, 0.12, 0.22, 1)
+  bed:SetColorTexture(0.075, 0.14, 0.20, 1)
   bar.label = label
   return bar
 end
@@ -1166,7 +1166,7 @@ function UI:CreateMainWindow()
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f:Hide()
   Skin.Frame(f)
-  Skin.Banner(f, 924, 112, 38, -19)
+  Skin.Banner(f, 952, 112, 24, -16, true)
 
   -- Allow Escape key to close the window
   table.insert(UISpecialFrames, "WoWCosmosMainFrame")
