@@ -547,7 +547,21 @@ html[data-atlas-mobile="true"] .index:not(.open) {
 .globe-overlay .atlas-continent-pin + .region-pin-hit { visibility: visible; }
 .globe-overlay .region-label-pin { fill: #f0d393; stroke: #2a2c2a; stroke-width: 1.5px; pointer-events: none; }
 .globe-overlay .region-pin-hit { fill: transparent; pointer-events: all; }
-[data-labels="off"] :is(.globe-label, .globe-overlay text:not(.capital-pin text), .argus-formation-label) {
+[data-labels="off"] :is(
+  .globe-label,
+  .globe-overlay text:not(
+    .capital-pin text,
+    .le-tag text,
+    .world-landmark-tip text,
+    .journey-chapter-badge text,
+    .aq-gate text,
+    .skydock-pin text,
+    .instance-hub-count,
+    .boss-pin-label,
+    .layout-name
+  ),
+  .argus-formation-label
+) {
   visibility: hidden;
   pointer-events: none;
 }

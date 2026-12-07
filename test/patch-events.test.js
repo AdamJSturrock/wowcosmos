@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { editions } from '../src/editions.js';
 import { LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, evaluateLaunchEvent, resolveEventLocation } from '../src/launch-events.js';
@@ -32,5 +33,30 @@ test('every patch event camera focus targets a real region/zone and resolves to 
     const state = evaluateLaunchEvent(ev, catalog, 0.25, 0);
     assert.equal(state.phaseIndex, 0);
     assert.equal(evaluateLaunchEvent(ev, catalog, 0.9, 0).phaseIndex, 1);
+  }
+});
+
+test('same-zone patch events merge into one primary hotspot without overlapping tags', () => {
+  const ulduar = anyLaunchEventById('patch-3-1');
+  assert.equal(ulduar.zones.length, 1);
+  assert.equal(ulduar.zones[0].label, 'Ulduar · Patch 3.1');
+  assert.equal(ulduar.zones[0].primary, true);
+
+  for (const ev of PATCH_EVENTS) {
+    const keys = new Set();
+    for (const z of ev.zones) {
+      const key = `${z.region || ''}:${z.zone || ''}`;
+      assert.ok(!keys.has(key), `${ev.id} should not stack duplicate hotspots on ${key}`);
+      keys.add(key);
+    }
+  }
+});
+
+test('atlas.css keeps event tag and tooltip SVG text visible when map labels are off', () => {
+  const css = readFileSync(new URL('../src/atlas.css', import.meta.url), 'utf8');
+  const ruleMatch = css.match(/\[data-labels="off"\][\s\S]*?\{[\s\S]*?visibility:\s*hidden;/);
+  assert.ok(ruleMatch, 'expected [data-labels="off"] visibility rule in src/atlas.css');
+  for (const exempt of ['.capital-pin text', '.le-tag text', '.world-landmark-tip text', '.journey-chapter-badge text']) {
+    assert.ok(ruleMatch[0].includes(exempt), `expected ${exempt} to be excluded from [data-labels="off"] text hiding`);
   }
 });

@@ -2,6 +2,9 @@ import { audioResponse } from './audio-response.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
 import { CASC_API_RE, handleCascProxyRequest } from './casc-proxy.js';
 import { handleLeaderboardRequest, LEADERBOARD_API_PATH } from './leaderboard-api.js';
+import { handleSpaceMpRequest, SPACE_MP_API_PREFIX, SpaceDogfightRoom } from './space-mp-room.js';
+
+export { SpaceDogfightRoom };
 import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from './game-og.js';
 import {
   handleModelOgImageRequest,
@@ -60,6 +63,9 @@ export default {
     }
     if (url.pathname === LEADERBOARD_API_PATH || url.pathname === `${LEADERBOARD_API_PATH}/`) {
       return handleLeaderboardRequest(request, env);
+    }
+    if (url.pathname === SPACE_MP_API_PREFIX || url.pathname.startsWith(`${SPACE_MP_API_PREFIX}/`)) {
+      return handleSpaceMpRequest(request, env);
     }
     if (MODEL_OG_IMAGE_RE.test(url.pathname)) {
       return handleModelOgImageRequest(request, { ctx, assets: env?.ASSETS });

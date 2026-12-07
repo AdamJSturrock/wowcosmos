@@ -20,7 +20,7 @@ import {
   getShipById,
   getSystemById,
 } from './cosmos-data.js';
-import { createFlightController } from './flight-physics.js';
+import { createFlightController, createGamepadController } from './flight-physics.js';
 import {
   createEnginePlumeMaterial,
   createHyperspaceTunnel,
@@ -36,6 +36,9 @@ import { createSpaceAudio, INTRO_VOICEOVER } from './audio.js';
 import { createCelestialBody3D, createCosmicAnomaly } from './world-builders.js';
 import { createCockpitAndCamera } from './cockpit.js';
 import { createCombatSystem, createModelAnimController } from './combat.js';
+import { createProgressionManager } from './progression.js';
+import { createMultiplayerManager } from './multiplayer.js';
+import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute } from './sortie.js';
 import { loadMoonSurface } from '../moon-surface.js';
 import { loadOrbTexture } from '../orb-textures.js';
 import { maskRegion } from '../region-mask.js';
@@ -181,30 +184,35 @@ function createAzerothSurfaceTexture(THREE) {
     ctx.fill();
   }
 
-  // Paint soft painterly swirling cyan-azure Maelstrom vortex in the Great Sea center
+  // Exact Atlas projection helper: maps Retail Azeroth chart coordinates [0..1] into full equirectangular UV
+  // matching src/sphere.js textureBounds [-413.417, -212.319, 2026.834, 1256.637] over the 1200x832 world chart!
+  const chartToU = (cx) => 0.20397 + cx * 0.59206;
+  const chartToV = (cy) => 0.16896 + cy * 0.66208;
+
+  // Paint soft painterly swirling cyan-azure Maelstrom vortex + Burning Teldrassil & Silithus Wound glow
   function drawMaelstromAndPoles() {
-    const mx = w * 0.455;
-    const my = h * 0.485;
-    const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 68);
+    const mx = w * chartToU(0.455);
+    const my = h * chartToV(0.485);
+    const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 56);
     mGlow.addColorStop(0, 'rgba(215, 250, 255, 0.78)');
     mGlow.addColorStop(0.24, 'rgba(62, 206, 245, 0.56)');
     mGlow.addColorStop(0.58, 'rgba(18, 118, 198, 0.24)');
     mGlow.addColorStop(1, 'rgba(10, 44, 92, 0)');
     ctx.fillStyle = mGlow;
     ctx.beginPath();
-    ctx.arc(mx, my, 68, 0, Math.PI * 2);
+    ctx.arc(mx, my, 56, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft translucent misty sea-foam spiral wisps (no hard thick rings!)
+    // Soft translucent misty sea-foam spiral wisps
     ctx.save();
     for (let arm = 0; arm < 5; arm++) {
-      for (let t = 0; t < 26; t++) {
-        const frac = t / 25;
+      for (let t = 0; t < 24; t++) {
+        const frac = t / 23;
         const a = arm * ((Math.PI * 2) / 5) + frac * 3.8;
-        const r = 5 + frac * 54;
+        const r = 4 + frac * 44;
         const px = mx + Math.cos(a) * r;
         const py = my + Math.sin(a) * r * 0.86;
-        const puffR = 4 + frac * 11;
+        const puffR = 3 + frac * 9;
         const alpha = (1 - frac) * 0.24;
         const pg = ctx.createRadialGradient(px, py, 0, px, py, puffR);
         pg.addColorStop(0, `rgba(195, 246, 255, ${alpha.toFixed(3)})`);
@@ -217,18 +225,43 @@ function createAzerothSurfaceTexture(THREE) {
     }
     ctx.restore();
 
+    // Burning Teldrassil charred ember crown (Northern Kalimdor)
+    const tx = w * 0.296;
+    const ty = h * 0.398;
+    const telGlow = ctx.createRadialGradient(tx, ty, 1, tx, ty, 22);
+    telGlow.addColorStop(0, 'rgba(255, 195, 86, 0.92)');
+    telGlow.addColorStop(0.32, 'rgba(255, 82, 20, 0.72)');
+    telGlow.addColorStop(0.68, 'rgba(84, 24, 14, 0.38)');
+    telGlow.addColorStop(1, 'rgba(40, 12, 8, 0)');
+    ctx.fillStyle = telGlow;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Silithus Wound fiery magma crater (Southern Kalimdor)
+    const sx = w * 0.292;
+    const sy = h * 0.650;
+    const silGlow = ctx.createRadialGradient(sx, sy, 1, sx, sy, 20);
+    silGlow.addColorStop(0, 'rgba(255, 170, 72, 0.86)');
+    silGlow.addColorStop(0.4, 'rgba(220, 56, 18, 0.56)');
+    silGlow.addColorStop(1, 'rgba(80, 18, 8, 0)');
+    ctx.fillStyle = silGlow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 20, 0, Math.PI * 2);
+    ctx.fill();
+
     // Polar ice caps
-    const northCap = ctx.createLinearGradient(0, 0, 0, 74);
+    const northCap = ctx.createLinearGradient(0, 0, 0, 78);
     northCap.addColorStop(0, 'rgba(235, 246, 255, 0.92)');
     northCap.addColorStop(1, 'rgba(235, 246, 255, 0)');
     ctx.fillStyle = northCap;
-    ctx.fillRect(0, 0, w, 74);
+    ctx.fillRect(0, 0, w, 78);
 
-    const southCap = ctx.createLinearGradient(0, h, 0, h - 68);
+    const southCap = ctx.createLinearGradient(0, h, 0, h - 72);
     southCap.addColorStop(0, 'rgba(225, 240, 255, 0.86)');
     southCap.addColorStop(1, 'rgba(225, 240, 255, 0)');
     ctx.fillStyle = southCap;
-    ctx.fillRect(0, h - 68, w, 68);
+    ctx.fillRect(0, h - 72, w, 72);
   }
 
   drawMaelstromAndPoles();
@@ -239,15 +272,17 @@ function createAzerothSurfaceTexture(THREE) {
   tex.needsUpdate = true;
   atlasTextureCache.set('azeroth', tex);
 
-  // Asynchronously composite ALL 7 REAL Blizzard Atlas continents cleanly clipped with zero parchment/text!
+  // Asynchronously composite ALL 9 REAL Blizzard Atlas continents at their exact canonical src/retail-maps.js proportions!
   const continentSpecs = [
-    { id: 'kalimdor', url: '/src/adventure-kalimdor.webp', bounds: [0.055, 0.265, 0.315, 0.825], mode: 'mask' },
-    { id: 'eastern-kingdoms', url: '/src/adventure-eastern-kingdoms-midnight.webp', bounds: [0.740, 0.255, 0.955, 0.805], mode: 'mask-ek' },
-    { id: 'northrend', url: '/src/adventure-northrend.webp', bounds: [0.355, 0.045, 0.625, 0.315], mode: 'clip' },
-    { id: 'pandaria', url: '/src/adventure-pandaria.webp', bounds: [0.365, 0.655, 0.595, 0.935], mode: 'clip' },
-    { id: 'broken-isles', url: '/src/adventure-broken-isles.webp', bounds: [0.500, 0.285, 0.655, 0.535], mode: 'clip' },
-    { id: 'kul-tiras', url: '/src/adventure-kul-tiras.webp', bounds: [0.625, 0.375, 0.765, 0.585], mode: 'clip' },
-    { id: 'zandalar', url: '/src/adventure-zandalar.webp', bounds: [0.475, 0.530, 0.595, 0.720], mode: 'clip' },
+    { id: 'kalimdor', url: '/src/adventure-kalimdor.webp', bounds: [0.050, 0.302, 0.292, 0.813], mode: 'mask' },
+    { id: 'eastern-kingdoms', url: '/src/adventure-eastern-kingdoms-midnight.webp', bounds: [0.797, 0.302, 0.960, 0.788], mode: 'mask-ek' },
+    { id: 'northrend', url: '/src/adventure-northrend.webp', bounds: [0.374, 0.030, 0.616, 0.285], mode: 'clip' },
+    { id: 'pandaria', url: '/src/adventure-pandaria.webp', bounds: [0.381, 0.676, 0.585, 0.944], mode: 'clip' },
+    { id: 'broken-isles', url: '/src/adventure-broken-isles.webp', bounds: [0.518, 0.297, 0.654, 0.527], mode: 'clip' },
+    { id: 'kul-tiras', url: '/src/adventure-kul-tiras.webp', bounds: [0.646, 0.387, 0.773, 0.576], mode: 'clip' },
+    { id: 'zandalar', url: '/src/adventure-zandalar.webp', bounds: [0.488, 0.539, 0.594, 0.717], mode: 'clip' },
+    { id: 'dragon-isles', url: '/src/retail-world.webp', bounds: [0.670, 0.080, 0.837, 0.328], mode: 'world-crop' },
+    { id: 'khaz-algar', url: '/src/retail-world.webp', bounds: [0.181, 0.760, 0.374, 0.930], mode: 'world-crop' },
   ];
 
   Promise.allSettled(
@@ -258,6 +293,46 @@ function createAzerothSurfaceTexture(THREE) {
         clipped = maskRegion(img, 'kalimdor', 'retail');
       } else if (spec.mode === 'mask-ek') {
         clipped = maskRegion(img, { id: 'eastern-kingdoms', midnightNorth: true }, 'retail');
+      } else if (spec.mode === 'world-crop') {
+        // Crop Dragon Isles & Khaz Algar cleanly from retail-world.webp with ocean keying + elliptical coastal fade
+        const [bx0, by0, bx1, by1] = spec.bounds;
+        const cw = Math.max(32, Math.round((bx1 - bx0) * img.naturalWidth));
+        const ch = Math.max(32, Math.round((by1 - by0) * img.naturalHeight));
+        const sub = document.createElement('canvas');
+        sub.width = cw;
+        sub.height = ch;
+        const sctx = sub.getContext('2d');
+        sctx.drawImage(img, bx0 * img.naturalWidth, by0 * img.naturalHeight, cw, ch, 0, 0, cw, ch);
+        const idata = sctx.getImageData(0, 0, cw, ch);
+        const px = idata.data;
+        const halfW = cw * 0.5;
+        const halfH = ch * 0.5;
+        for (let y = 0; y < ch; y++) {
+          const ny = (y - halfH) / halfH;
+          for (let x = 0; x < cw; x++) {
+            const nx = (x - halfW) / halfW;
+            const i = (y * cw + x) * 4;
+            const r = px[i], g = px[i + 1], b = px[i + 2];
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+            const sat = maxC - minC;
+            const blueDom = b - Math.max(r, g);
+            // Key out both deep-blue ocean and desaturated parchment-teal ocean border on retail-world.webp
+            let alpha = 255;
+            if (blueDom > 6 && b > 44) {
+              alpha = Math.max(0, Math.min(255, Math.round((24 - blueDom) * 14)));
+            } else if (b >= r - 6 && b >= g - 8 && sat < 34 && maxC > 55 && maxC < 195) {
+              // Muted blue-grey sea / map parchment water
+              alpha = Math.max(0, Math.min(255, Math.round((sat - 10) * 10)));
+            }
+            // Elliptical vignette so crop rectangle edges NEVER appear on the globe
+            const dist = Math.hypot(nx, ny);
+            const edgeFade = dist <= 0.68 ? 1 : Math.max(0, 1 - (dist - 0.68) / 0.30);
+            px[i + 3] = Math.round(alpha * edgeFade);
+          }
+        }
+        sctx.putImageData(idata, 0, 0);
+        clipped = sub;
       } else {
         clipped = clipRetailContinent(img, spec.id);
       }
@@ -269,15 +344,15 @@ function createAzerothSurfaceTexture(THREE) {
       if (res.status !== 'fulfilled' || !res.value?.clipped) continue;
       const { spec, clipped } = res.value;
       const [x0, y0, x1, y1] = spec.bounds;
-      const dx = x0 * w;
-      const dy = y0 * h;
-      const dw = (x1 - x0) * w;
-      const dh = (y1 - y0) * h;
+      const dx = chartToU(x0) * w;
+      const dy = chartToV(y0) * h;
+      const dw = (chartToU(x1) - chartToU(x0)) * w;
+      const dh = (chartToV(y1) - chartToV(y0)) * h;
 
       // Subtle turquoise coastal shelf aura under each authentic Blizzard continent
       ctx.save();
       ctx.shadowColor = 'rgba(46, 198, 226, 0.55)';
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 14;
       ctx.drawImage(clipped, dx, dy, dw, dh);
       ctx.restore();
       drawn++;
@@ -446,10 +521,18 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   let composer = null;
   let bloomPass = null;
 
+  let adaptiveDprCap = quality === 'ultra' ? 2.0 : quality === 'high' ? 1.5 : 1.0;
+  let currentDpr = Math.min(window.devicePixelRatio || 1, adaptiveDprCap);
+  let lowFpsStreak = 0;
+  let highFpsStreak = 0;
+
   function applyQuality(nextQuality) {
     quality = nextQuality || 'high';
-    const maxDpr = quality === 'ultra' ? 2.0 : quality === 'high' ? 1.5 : 1.0;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    adaptiveDprCap = quality === 'ultra' ? 2.0 : quality === 'high' ? 1.5 : 1.0;
+    currentDpr = Math.min(window.devicePixelRatio || 1, adaptiveDprCap);
+    lowFpsStreak = 0;
+    highFpsStreak = 0;
+    renderer.setPixelRatio(currentDpr);
     bloomEnabled = quality !== 'mobile';
     if (bloomPass) {
       bloomPass.strength = quality === 'ultra' ? 0.46 : 0.40;
@@ -539,11 +622,19 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   // Atlas Celestial Sightings discovery set
   const atlasDiscoveries = readAtlasDiscoveries();
 
+  // Persistent Warcraft Pilot Progression, Talents & Upgrade Forge
+  const progression = createProgressionManager();
+  const gamepad = createGamepadController({ deadzone: 0.12 });
+
   // Player Ship State
   let selectedShip = PLAYABLE_SHIPS[0];
-  let playerHull = selectedShip.maxHull;
-  let playerShield = selectedShip.maxShield;
+  let effectiveMaxHull = selectedShip.maxHull;
+  let effectiveMaxShield = selectedShip.maxShield;
+  let playerHull = effectiveMaxHull;
+  let playerShield = effectiveMaxShield;
   let shieldRegenDelay = 0;
+  let bastionCooldown = 0;
+  let blinkEvasionTimer = 0;
   let weaponHeat = 0;
   let primaryCooldown = 0;
   let missileCooldown = 0;
@@ -551,8 +642,136 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   let score = 0;
   let kills = 0;
   let prevBoosting = false;
+  let collisionFeedbackCd = 0;
+  let lowOrbitState = {
+    active: false,
+    body: null,
+    altitudeKm: 999,
+    intensity: 0,
+    color: '#48c2ff',
+    isSun: false,
+    descentRoute: null,
+  };
+  let orbitalDescentState = null;
+
+  // Photo Mode Free-Orbit State
+  const photoMode = {
+    active: false,
+    yaw: 0.55,
+    pitch: 0.16,
+    distance: 15,
+    roll: 0,
+    fov: 54,
+    bloomScale: 1.0,
+    hideHud: false,
+  };
+
+  // Daily Cosmic Sortie State
+  let sortieSession = null;
 
   const flight = createFlightController(THREE, selectedShip);
+
+  function computeEffectiveShipConfig(ship) {
+    const mods = progression.getModifiers();
+    effectiveMaxHull = Math.round((ship.maxHull || 1000) * mods.maxHull);
+    effectiveMaxShield = Math.round((ship.maxShield || 1000) * mods.maxShield);
+    return {
+      ...ship,
+      maxSpeed: (ship.maxSpeed || 290) * mods.maxSpeed,
+      boostSpeed: (ship.boostSpeed || 540) * mods.boostSpeed,
+      turnRate: (ship.turnRate || 1.85) * mods.turnRate,
+      maxHull: effectiveMaxHull,
+      maxShield: effectiveMaxShield,
+    };
+  }
+
+  function applyShipProgressionStats({ preserveRatios = true } = {}) {
+    const hullRatio = effectiveMaxHull > 0 ? playerHull / effectiveMaxHull : 1;
+    const shieldRatio = effectiveMaxShield > 0 ? playerShield / effectiveMaxShield : 1;
+    const tuned = computeEffectiveShipConfig(selectedShip);
+    flight.setShip(tuned);
+    if (preserveRatios) {
+      playerHull = Math.min(effectiveMaxHull, Math.max(1, Math.round(effectiveMaxHull * hullRatio)));
+      playerShield = Math.min(effectiveMaxShield, Math.round(effectiveMaxShield * shieldRatio));
+    } else {
+      playerHull = effectiveMaxHull;
+      playerShield = effectiveMaxShield;
+    }
+    callbacks.onProgressionChange?.(progression.getState());
+  }
+
+  progression.subscribe((st) => {
+    applyShipProgressionStats({ preserveRatios: true });
+    callbacks.onProgressionChange?.(st);
+  });
+
+  function grantPilotReward({ xp = 0, shards = 0, reason = '', stat = null }) {
+    const res = progression.awardReward({ xp, shards, reason, stat });
+    callbacks.onProgressionChange?.(res.state);
+    if (res.leveledUp) {
+      audio.playDiscoveryChime();
+      callbacks.onBanner?.(
+        `LEVEL ${res.newLevel} REACHED · ${res.rankTitle.toUpperCase()}`,
+        `+${res.gainedTalentPoints} Talent Point · +${res.gainedShards} Astral Shards [K]`,
+        4400,
+      );
+      callbacks.onLevelUp?.(res);
+    }
+    return res;
+  }
+
+  function applyPlayerDamage(rawAmount, { isCollision = false } = {}) {
+    if (phase !== 'playing' || photoMode.active || orbitalDescentState) return;
+    const mods = progression.getModifiers();
+    const pwr = flight.getPowerState();
+    const resistBoost = 1 + (pwr.multipliers.shdResist - 1) * mods.powerTriangleBoost;
+    let amount = rawAmount / Math.max(0.75, resistBoost);
+    if (blinkEvasionTimer > 0 && !isCollision) {
+      amount *= 0.4;
+    }
+
+    shieldRegenDelay = 3.2 * mods.shieldRegenDelay;
+    let rem = amount;
+    if (playerShield > 0) {
+      const abs = Math.min(playerShield, rem);
+      playerShield -= abs;
+      rem -= abs;
+      playerShieldHit = 1.0;
+      if (playerShieldMat?.uniforms?.uHitTime) {
+        playerShieldMat.uniforms.uHitTime.value = 0;
+      }
+      audio.playShieldHit();
+    }
+    if (rem > 0) {
+      playerHull = Math.max(0, playerHull - rem);
+      audio.playHullHit();
+    }
+    cockpit.triggerDamageFlash(rem > 0 ? 1.0 : 0.65);
+    gamepad.pulseRumble(rem > 0 ? 0.55 : 0.25, rem > 0 ? 0.8 : 0.35, 160);
+    callbacks.onDamageFeedback?.();
+
+    if (playerHull <= 0 && mods.hasLightsBastion && bastionCooldown <= 0) {
+      bastionCooldown = 60;
+      playerHull = Math.max(60, Math.round(effectiveMaxHull * 0.15));
+      playerShield = Math.round(effectiveMaxShield * 0.45);
+      playerShieldHit = 1.0;
+      audio.playDiscoveryChime();
+      callbacks.onBanner?.("LIGHT'S BASTION ACTIVATED", 'Emergency 45% Naaru Aegis Restored!', 3400);
+      return;
+    }
+
+    if (playerHull <= 0) {
+      playerAnimController?.playOneShot('Death', { holdEnd: true });
+      combat.spawnExplosion({
+        position: flight.state.position.clone(),
+        scale: 1.8,
+        isCapital: false,
+        debrisCount: 16,
+        playerPos: flight.state.position,
+      });
+      setPhase('gameover');
+    }
+  }
 
   // Player 3D Vessel Hierarchy
   const playerRoot = new THREE.Group();
@@ -623,49 +842,139 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     onEnemyDestroyed(enemy) {
       kills += 1;
       score += enemy.score || 150;
+      if (sortieSession && !sortieSession.completed) {
+        sortieSession.kills += 1;
+        if (enemy.isBoss) sortieSession.bossDefeated = true;
+        checkSortieCompletion();
+      }
+      if (!enemy.isBoss) {
+        grantPilotReward({ xp: 90, shards: 45, reason: `Destroyed ${enemy.name || 'Hostile'}`, stat: 'kill' });
+      }
       const m = MISSIONS[missionIndex];
       if (m) {
         if (m.objectiveType === 'destroy-enemies') {
           advanceMission(1);
-        } else if (m.objectiveType === 'destroy-flagship' && enemy.type === 'battleship') {
+        } else if (m.objectiveType === 'destroy-flagship' && (enemy.type === 'battleship' || enemy.isBoss)) {
           advanceMission(1);
         }
       }
     },
-    onPlayerDamaged(amount) {
-      if (phase !== 'playing') return;
-      shieldRegenDelay = 3.2;
-      let rem = amount;
-      if (playerShield > 0) {
-        const abs = Math.min(playerShield, rem);
-        playerShield -= abs;
-        rem -= abs;
-        playerShieldHit = 1.0;
-        if (playerShieldMat?.uniforms?.uHitTime) {
-          playerShieldMat.uniforms.uHitTime.value = 0;
+    onBossEvent(eventType, boss, sub) {
+      if (eventType === 'boss-spawned') {
+        callbacks.onBanner?.('CAPITAL DREADNOUGHT DETECTED', `${boss.bossName} · ${boss.bossTitle}`, 3800);
+      } else if (eventType === 'subsystem-destroyed' && sub) {
+        score += 450;
+        grantPilotReward({ xp: 220, shards: 150, reason: `${sub.name} Destroyed` });
+        gamepad.pulseRumble(0.45, 0.7, 220);
+        callbacks.onBanner?.('SUB-SYSTEM DESTROYED', `${sub.name} Neutralized (+450 PTS)`, 2800);
+      } else if (eventType === 'phase2') {
+        gamepad.pulseRumble(0.6, 0.9, 320);
+        callbacks.onBanner?.('BOSS SHIELDS COLLAPSED', `${boss.bossName} Core Exposed!`, 3400);
+      } else if (eventType === 'phase3') {
+        callbacks.onBanner?.('REACTOR MELTDOWN', `${boss.bossName} Integrity Critical!`, 3000);
+      } else if (eventType === 'boss-defeated') {
+        score += 2500;
+        grantPilotReward({ xp: 850, shards: 600, reason: `Defeated ${boss.bossName}`, stat: 'boss' });
+        gamepad.pulseRumble(0.75, 1.0, 420);
+        callbacks.onBanner?.('CAPITAL BOSS DESTROYED', `${boss.bossName} Vanquished! (+2,500 PTS · +600 SHARDS)`, 4600);
+        if (sortieSession && !sortieSession.completed) {
+          sortieSession.bossDefeated = true;
+          checkSortieCompletion();
         }
-        audio.playShieldHit();
-      }
-      if (rem > 0) {
-        playerHull = Math.max(0, playerHull - rem);
-        audio.playHullHit();
-      }
-      cockpit.triggerDamageFlash(rem > 0 ? 1.0 : 0.65);
-      callbacks.onDamageFeedback?.();
-
-      if (playerHull <= 0) {
-        playerAnimController?.playOneShot('Death', { holdEnd: true });
-        combat.spawnExplosion({
-          position: flight.state.position.clone(),
-          scale: 1.8,
-          isCapital: false,
-          debrisCount: 16,
-          playerPos: flight.state.position,
-        });
-        setPhase('gameover');
       }
     },
+    onPlayerDamaged(amount) {
+      applyPlayerDamage(amount);
+    },
   });
+
+  // Online Warcraft Space Dogfighting Multiplayer Manager
+  const multiplayer = createMultiplayerManager({
+    THREE,
+    scene,
+    combat,
+    audio,
+    onStateChange(mpState) {
+      callbacks.onMultiplayerChange?.(mpState);
+    },
+    onKillFeed(ev) {
+      callbacks.onKillFeed?.(ev);
+      if (ev?.isLocalKiller) {
+        score += 250;
+        grantPilotReward({ xp: 250, shards: 200, reason: `Arena Takedown: ${ev.victimName}`, stat: 'mpKill' });
+      }
+    },
+    onHitByPlayer(ev) {
+      applyPlayerDamage(ev?.damage || 28);
+    },
+    onEmote(ev) {
+      callbacks.onKillFeed?.({
+        type: 'emote',
+        text: `${ev.callsign}: "${ev.text}"`,
+      });
+    },
+  });
+
+  // ── DAILY COSMIC SORTIE RUNNER ────────────────────────────────────────
+  function checkSortieCompletion() {
+    if (!sortieSession || sortieSession.completed) return;
+    const s = sortieSession.spec;
+    const scanOk = sortieSession.scannedTarget;
+    const relicsOk = sortieSession.relics >= (s.relicTarget || 2);
+    const combatOk = sortieSession.bossDefeated || sortieSession.kills >= (s.killTarget || 6);
+    if (scanOk && relicsOk && combatOk) {
+      sortieSession.completed = true;
+      const elapsedSec = Math.max(1, (performance.now() - sortieSession.startedAt) / 1000);
+      const result = calculateSortieScore({
+        elapsedSec,
+        parTimeSec: s.parTimeSec,
+        kills: sortieSession.kills,
+        bossDefeated: sortieSession.bossDefeated,
+        scanned: sortieSession.scannedTarget ? 1 : 0,
+        relics: sortieSession.relics,
+        hullPct: effectiveMaxHull > 0 ? playerHull / effectiveMaxHull : 1,
+      });
+      sortieSession.elapsedSec = elapsedSec;
+      sortieSession.result = result;
+      score += result.total;
+      grantPilotReward({ xp: 600, shards: 450, reason: `Daily Sortie Complete: ${s.title}` });
+      audio.playDiscoveryChime();
+      callbacks.onBanner?.('DAILY COSMIC SORTIE COMPLETE', `${result.total.toLocaleString()} PTS · ${result.rankTitle}`, 4500);
+      callbacks.onSortieComplete?.({
+        sortie: s,
+        elapsedSec,
+        kills: sortieSession.kills,
+        bossDefeated: sortieSession.bossDefeated,
+        relics: sortieSession.relics,
+        result,
+        shipId: selectedShip.id,
+      });
+    }
+  }
+
+  function startDailySortie(customDate = new Date()) {
+    const spec = getDailySortie(customDate);
+    multiplayer.leaveRoom();
+    audio.unlock();
+    sortieSession = {
+      spec,
+      startedAt: performance.now(),
+      kills: 0,
+      relics: 0,
+      scannedTarget: false,
+      bossDefeated: false,
+      completed: false,
+      elapsedSec: 0,
+      result: null,
+    };
+    loadSystem(spec.systemId, { spawnEnemies: true, focusBodyId: spec.targetBodyId, spawnBoss: true });
+    playerHull = effectiveMaxHull;
+    playerShield = effectiveMaxShield;
+    cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+    setPhase('playing');
+    callbacks.onBanner?.(`DAILY SORTIE #${spec.sortieNumber}`, `${spec.title} · Par ${spec.parTimeSec}s`, 4000);
+    return spec;
+  }
 
   // ── MISSION ENGINE ────────────────────────────────────────────────────
   function getCurrentMission() {
@@ -753,10 +1062,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   async function selectShip(shipId) {
     const ship = getShipById(shipId);
     selectedShip = ship;
-    flight.setShip(ship);
-    cockpit.setFaction(ship.faction);
-    playerHull = ship.maxHull;
-    playerShield = ship.maxShield;
+    applyShipProgressionStats({ preserveRatios: false });
+    cockpit.setShipStyle?.(ship);
     weaponHeat = 0;
     missileCooldown = 0;
     ultCooldown = 0;
@@ -887,7 +1194,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     cockpit.snapToShip(flight.state.position, flight.state.quaternion);
   }
 
-  function loadSystem(systemId, { spawnEnemies = true, focusBodyId = null } = {}) {
+  function loadSystem(systemId, { spawnEnemies = true, focusBodyId = null, spawnBoss = null } = {}) {
     disposeSystem();
     const sys = getSystemById(systemId);
     currentSystem = sys;
@@ -922,7 +1229,17 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
       sunLight.color.set(sys.sun.color || '#fff0c2');
       sunLight.position.copy(sunGroup.position).normalize().multiplyScalar(5200);
-      activeSun = { group: sunGroup, sunMat, flare, flareMat };
+      activeSun = {
+        id: `${sys.id}-sun`,
+        name: sys.sun.name || `${sys.name} Star`,
+        type: 'sun',
+        radius: sunRadius,
+        position: sunGroup.position,
+        group: sunGroup,
+        sunMat,
+        flare,
+        flareMat,
+      };
     }
 
     const sunDir = sunLight.position.clone().normalize();
@@ -969,10 +1286,23 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         cloudMesh: built.cloudMesh,
         updateBody: built.update,
         orbitAngle: Math.atan2(cfg.pos[2], cfg.pos[0]),
+        orbitBaseY: cfg.pos[1] || 0,
+        orbitInclination: cfg.orbitInclination ?? (cfg.type === 'station' ? 0.08 : 0.05),
         color: cfg.atmosphereColor || '#68b8ff',
       };
       activeBodies.push(entry);
       bodyMap.set(cfg.id, entry);
+    }
+
+    // Bind parent references so moons & stations orbit their true parent world in 3D!
+    for (const entry of activeBodies) {
+      if (entry.orbitParent && bodyMap.has(entry.orbitParent)) {
+        entry.parentEntry = bodyMap.get(entry.orbitParent);
+        const dx = entry.position.x - entry.parentEntry.position.x;
+        const dz = entry.position.z - entry.parentEntry.position.z;
+        entry.orbitAngle = Math.atan2(dz, dx);
+        entry.orbitBaseY = entry.position.y - entry.parentEntry.position.y;
+      }
     }
 
     // Spawn 4 Collectible Cosmic Anomalies / Exploration Relics around orbital landmarks!
@@ -1055,8 +1385,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       cockpit.snapToShip(flight.state.position, flight.state.quaternion);
     }
 
-    // Spawn system enemy waves
-    if (spawnEnemies && Array.isArray(sys.enemyWaves)) {
+    // Spawn system enemy waves (skip AI waves when inside an active Multiplayer Arena)
+    const mpActive = multiplayer.getState().active;
+    if (spawnEnemies && !mpActive && Array.isArray(sys.enemyWaves)) {
       for (const wave of sys.enemyWaves) {
         const wPos = new THREE.Vector3(
           wave.pos[0] * COSMOS_WORLD_SCALE,
@@ -1069,6 +1400,19 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           includeBattleship: Boolean(wave.hasFlagship),
           includeCorvette: (wave.count || 3) >= 3,
         });
+      }
+      // Auto-spawn iconic Capital Ship Bosses in major warfront sectors (or when explicitly requested)
+      const isBossSector = ['argus-system', 'void-reach', 'mardum-front'].includes(sys.id);
+      if (spawnBoss === true || (spawnBoss !== false && isBossSector)) {
+        const primary = activeBodies[0];
+        const bossAnchor = primary
+          ? primary.position.clone().add(new THREE.Vector3(
+              (primary.radius || 500) * 1.45 + 320,
+              210,
+              (primary.radius || 500) * 0.95 + 240,
+            ))
+          : flight.state.position.clone().addScaledVector(flight.getForward(), 720);
+        combat.spawnCapitalBoss({ systemId: sys.id, center: bossAnchor });
       }
     }
 
@@ -1173,16 +1517,38 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   }
 
   function respawnPlayer() {
-    playerHull = selectedShip.maxHull;
-    playerShield = selectedShip.maxShield;
+    playerHull = effectiveMaxHull;
+    playerShield = effectiveMaxShield;
     weaponHeat = 0;
-    loadSystem(currentSystem.id, { spawnEnemies: true });
+    bastionCooldown = 0;
+    loadSystem(currentSystem.id, { spawnEnemies: !multiplayer.getState().active });
     setPhase('playing');
   }
 
   function setPhase(next) {
     phase = next;
     callbacks.onPhaseChange?.(phase);
+  }
+
+  function triggerOrbitalDescent(targetBody = null, { useFlightSim = false } = {}) {
+    const body = targetBody || lowOrbitState.body || findNearestScannableBody().body;
+    if (!body || orbitalDescentState) return null;
+    const locale = typeof document !== 'undefined'
+      ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
+      : 'en';
+    const route = getOrbitalDescentRoute(body, locale);
+    const destUrl = useFlightSim && route.flightUrl ? route.flightUrl : route.atlasUrl;
+    audio.unlock();
+    audio.playWarpCharge();
+    orbitalDescentState = {
+      body,
+      destUrl,
+      age: 0,
+      duration: 1.25,
+      navigated: false,
+    };
+    callbacks.onBanner?.('ORBITAL DESCENT ENGAGED', `Entering ${body.name} Atmosphere...`, 2000);
+    return route;
   }
 
   // ── ORBITAL LORE LANDMARK SCANNER [F] ─────────────────────────────────
@@ -1219,6 +1585,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     if (isNew) {
       scannedBodies.add(target.id);
       score += 250;
+      grantPilotReward({ xp: 140, shards: 120, reason: `Scanned ${target.name}`, stat: 'scan' });
       audio.playDiscoveryChime();
       const m = getCurrentMission();
       if (m) {
@@ -1229,7 +1596,15 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         }
       }
     }
-    callbacks.onLoreDossier?.(target, { voiceUrl });
+    if (sortieSession && !sortieSession.completed && target.id === sortieSession.spec.targetBodyId) {
+      sortieSession.scannedTarget = true;
+      checkSortieCompletion();
+    }
+    const locale = typeof document !== 'undefined'
+      ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
+      : 'en';
+    const descentRoute = getOrbitalDescentRoute(target, locale);
+    callbacks.onLoreDossier?.(target, { voiceUrl, descentRoute });
     return target;
   }
 
@@ -1252,37 +1627,78 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   };
 
   function fireSecondaryMissile() {
-    if (phase !== 'playing' || missileCooldown > 0) return false;
-    missileCooldown = selectedShip.secondaryWeapon?.cooldown || 3.2;
+    if (phase !== 'playing' || photoMode.active || missileCooldown > 0) return false;
+    const mods = progression.getModifiers();
+    missileCooldown = (selectedShip.secondaryWeapon?.cooldown || 3.2) * mods.missileCooldown;
     const fwd = flight.getForward();
     const target = combat.getActiveTarget(flight.state.position, fwd);
-    const salvo = selectedShip.secondaryWeapon?.salvo || 2;
+    const salvo = (selectedShip.secondaryWeapon?.salvo || 2) + (mods.extraMissiles || 0);
+    const dmg = Math.round((selectedShip.secondaryWeapon?.damage || 135) * mods.missileDamage);
+    const hexColor = new THREE.Color(selectedShip.secondaryColor || '#7ef0ff').getHex();
     for (let i = 0; i < salvo; i++) {
       combat.fireHomingMissile({
         shipPos: flight.state.position.clone().addScaledVector(flight.getRight(), (i - (salvo - 1) * 0.5) * 4.5),
         shipQuat: flight.state.quaternion,
         target,
-        color: new THREE.Color(selectedShip.secondaryColor || '#7ef0ff').getHex(),
-        damage: selectedShip.secondaryWeapon?.damage || 135,
+        color: hexColor,
+        damage: dmg,
       });
+    }
+    if (multiplayer.getState().active) {
+      multiplayer.reportFire({ kind: 'missile', pos: flight.state.position, dir: fwd, color: hexColor });
+      // Also check guided lock against nearest online rival directly ahead
+      const remotes = multiplayer.getRemoteTargets();
+      let bestRemote = null;
+      let bestDot = 0.86;
+      for (const r of remotes) {
+        const toR = r.position.clone().sub(flight.state.position);
+        const dist = toR.length();
+        if (dist > 1400 || dist < 10) continue;
+        const dot = toR.divideScalar(dist).dot(fwd);
+        if (dot > bestDot) {
+          bestDot = dot;
+          bestRemote = r;
+        }
+      }
+      if (bestRemote) {
+        setTimeout(() => {
+          if (multiplayer.getState().active) {
+            multiplayer.applyLocalDamageToRemote(bestRemote.id, dmg, 'Seeker Missile');
+          }
+        }, 420);
+      }
     }
     playerAnimController?.playOneShot('Attack', { fade: 0.12 });
     cockpit.triggerRecoil(0.05);
+    gamepad.pulseRumble(0.35, 0.55, 130);
     return true;
   }
 
   function fireSignatureUltimate({ force = false } = {}) {
-    if (phase !== 'playing') return false;
+    if (phase !== 'playing' || photoMode.active) return false;
     if (!force && ultCooldown > 0) return false;
-    ultCooldown = selectedShip.ultimateCooldown || 22;
+    const mods = progression.getModifiers();
+    ultCooldown = (selectedShip.ultimateCooldown || 22) * mods.ultCooldown;
+    const hexColor = new THREE.Color(selectedShip.accentColor || '#ffe285').getHex();
     playerAnimController?.playOneShot('Cast', { fade: 0.12 });
     combat.triggerUltimate({
       type: selectedShip.ultimate || 'lights-judgment',
       shipPos: flight.state.position,
       shipQuat: flight.state.quaternion,
-      color: new THREE.Color(selectedShip.accentColor || '#ffe285').getHex(),
+      color: hexColor,
     });
+    if (multiplayer.getState().active) {
+      const fwd = flight.getForward();
+      multiplayer.reportFire({ kind: 'ultimate', pos: flight.state.position, dir: fwd, color: hexColor });
+      multiplayer.applyAreaDamageToRemotes(
+        flight.state.position.clone().addScaledVector(fwd, 180),
+        340,
+        Math.round(280 * mods.ultDamage),
+        selectedShip.ultimateName || 'Ultimate',
+      );
+    }
     cockpit.triggerRecoil(0.07);
+    gamepad.pulseRumble(0.6, 0.9, 260);
     return true;
   }
 
@@ -1327,8 +1743,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   function renderFrame() {
     if (bloomEnabled && composer) {
       if (bloomPass) {
-        const baseStrength = quality === 'ultra' ? 0.46 : 0.40;
-        const inCockpit = cockpit.mode === 'first' && (phase === 'playing' || phase === 'warping');
+        const baseStrength = (quality === 'ultra' ? 0.46 : 0.40) * (photoMode.active ? photoMode.bloomScale : 1.0);
+        const inCockpit = !photoMode.active && cockpit.mode === 'first' && (phase === 'playing' || phase === 'warping');
         bloomPass.strength = inCockpit ? baseStrength * 0.62 : baseStrength;
         bloomPass.threshold = inCockpit ? 0.94 : 0.85;
       }
@@ -1353,46 +1769,85 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       fpsFrames = 0;
       fpsAccum = 0;
       if (showFps) callbacks.onFps?.(currentFps);
+
+      // Adaptive DPR scaling: keep flight silky-smooth on mobile/integrated GPUs without hurting Retina GPUs!
+      if (phase === 'playing' && !paused && !photoMode.active) {
+        if (currentFps < 38) {
+          lowFpsStreak += 1;
+          highFpsStreak = 0;
+          if (lowFpsStreak >= 4 && currentDpr > 1.0) {
+            currentDpr = Math.max(1.0, Number((currentDpr - 0.25).toFixed(2)));
+            renderer.setPixelRatio(currentDpr);
+            resize();
+            lowFpsStreak = 0;
+          }
+        } else if (currentFps >= 55) {
+          highFpsStreak += 1;
+          lowFpsStreak = 0;
+          const targetDpr = Math.min(window.devicePixelRatio || 1, adaptiveDprCap);
+          if (highFpsStreak >= 8 && currentDpr < targetDpr - 0.05) {
+            currentDpr = Math.min(targetDpr, Number((currentDpr + 0.25).toFixed(2)));
+            renderer.setPixelRatio(currentDpr);
+            resize();
+            highFpsStreak = 0;
+          }
+        } else {
+          lowFpsStreak = 0;
+          highFpsStreak = 0;
+        }
+      }
     }
 
-    // Update skybox & planetary motion
-    skybox.update(dt);
+    // Update skybox & planetary motion (freeze orbital motion cleanly during Photo Mode!)
+    const worldDt = photoMode.active ? 0 : dt;
+    skybox.update(worldDt);
     skybox.mesh.position.copy(camera.position);
 
     if (activeSun) {
-      activeSun.sunMat.uniforms.uTime.value += dt;
-      activeSun.flareMat.uniforms.uTime.value += dt;
+      activeSun.sunMat.uniforms.uTime.value += worldDt;
+      activeSun.flareMat.uniforms.uTime.value += worldDt;
       activeSun.flare.lookAt(camera.position);
     }
 
     const elapsedSec = now * 0.001;
     for (const b of activeBodies) {
       if (b.updateBody) {
-        b.updateBody(dt, elapsedSec);
+        b.updateBody(worldDt, elapsedSec);
       } else if (b.planetMat?.uniforms?.uTime) {
-        b.planetMat.uniforms.uTime.value += dt;
+        b.planetMat.uniforms.uTime.value += worldDt;
       }
-      if (b.holder) {
-        b.holder.rotation.y += (b.rotationSpeed || 0.01) * dt;
+      if (b.holder && worldDt > 0) {
+        b.holder.rotation.y += (b.rotationSpeed || 0.01) * worldDt;
         if (b.orbitParent && b.orbitRadius) {
-          b.orbitAngle += (b.orbitSpeed || 0.006) * dt;
-          b.holder.position.x = Math.cos(b.orbitAngle) * b.orbitRadius;
-          b.holder.position.z = Math.sin(b.orbitAngle) * b.orbitRadius;
+          b.orbitAngle += (b.orbitSpeed || 0.006) * worldDt;
+          const px = b.parentEntry ? b.parentEntry.position.x : 0;
+          const py = b.parentEntry ? b.parentEntry.position.y : 0;
+          const pz = b.parentEntry ? b.parentEntry.position.z : 0;
+          b.holder.position.set(
+            px + Math.cos(b.orbitAngle) * b.orbitRadius,
+            py + (b.orbitBaseY || 0) + Math.sin(b.orbitAngle * 1.0) * b.orbitRadius * (b.orbitInclination || 0.05),
+            pz + Math.sin(b.orbitAngle) * b.orbitRadius,
+          );
         }
       }
     }
 
     for (const an of activeAnomalies) {
-      an.update(dt, elapsedSec);
-      if (phase === 'playing' && !paused && !an.isCollected()) {
+      an.update(worldDt, elapsedSec);
+      if (phase === 'playing' && !paused && !photoMode.active && !an.isCollected()) {
         if (flight.state.position.distanceTo(an.position) < 115) {
           an.setCollected(true);
           collectedAnomalies.add(an.id);
           score += 300;
-          playerShield = Math.min(selectedShip.maxShield, playerShield + selectedShip.maxShield * 0.25);
+          grantPilotReward({ xp: 180, shards: 180, reason: `Recovered ${an.name}` });
+          playerShield = Math.min(effectiveMaxShield, playerShield + effectiveMaxShield * 0.25);
           flight.state.boostEnergy = Math.min(100, flight.state.boostEnergy + 35);
           audio.playAnomalyCollect?.();
-          callbacks.onBanner?.('COSMIC RELIC RECOVERED', `${an.name} (+300 PTS)`);
+          callbacks.onBanner?.('COSMIC RELIC RECOVERED', `${an.name} (+300 PTS · +180 SHARDS)`);
+          if (sortieSession && !sortieSession.completed) {
+            sortieSession.relics += 1;
+            checkSortieCompletion();
+          }
           const m = getCurrentMission();
           if (m && m.objectiveType === 'collect-anomalies') {
             advanceMission(1);
@@ -1402,12 +1857,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     }
 
     for (const ast of activeAsteroids) {
-      ast.rotation.y += dt * 0.004;
+      ast.rotation.y += worldDt * 0.004;
     }
 
-    scanWave.update(dt);
-    playerAnimController?.update(dt);
-    spaceDust.update(dt, flight.state.position, flight.state.velocity, phase === 'warping' ? 1.0 : flight.state.boostIntensity);
+    scanWave.update(worldDt);
+    playerAnimController?.update(worldDt);
+    spaceDust.update(worldDt, flight.state.position, flight.state.velocity, phase === 'warping' ? 1.0 : flight.state.boostIntensity);
 
     // Update player shield hit flash & hexagonal impact ripple
     playerShieldHit = Math.max(0, playerShieldHit - dt * 2.4);
@@ -1580,48 +2035,169 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     }
 
     // ── PHASE: LIVE FLIGHT & SPACE COMBAT ───────────────────────────────
-    // Always guarantee player starship is visible in 3rd-person mode (even if paused!)
+    // Always guarantee player starship is visible in 3rd-person OR Photo Mode!
     playerRoot.position.copy(flight.state.position);
     playerRoot.quaternion.copy(flight.state.quaternion);
-    playerRoot.visible = cockpit.mode !== 'first';
+    playerRoot.visible = photoMode.active || cockpit.mode !== 'first';
 
-    if (phase === 'playing' && !paused) {
-      const pitchVal = invertPitch ? -input.pitch : input.pitch;
+    // Handle active Orbital Descent dive transition into Atlas / Flight Sim
+    if (orbitalDescentState) {
+      orbitalDescentState.age += dt;
+      const p = Math.min(1, orbitalDescentState.age / orbitalDescentState.duration);
+      const diveTarget = orbitalDescentState.body.position;
+      const toBody = diveTarget.clone().sub(flight.state.position).normalize();
+      flight.state.position.addScaledVector(toBody, dt * (220 + p * 420));
+      playerRoot.position.copy(flight.state.position);
+      hyperspaceTunnel.group.position.copy(camera.position);
+      hyperspaceTunnel.group.quaternion.copy(camera.quaternion);
+      hyperspaceTunnel.setColor(orbitalDescentState.body.atmosphereColor || '#54d0ff', '#ff9848');
+      hyperspaceTunnel.update(dt, Math.sin(p * Math.PI) * 0.92);
+      cockpit.addTrauma(0.18 * dt * 10);
+      if (p >= 1 && !orbitalDescentState.navigated) {
+        orbitalDescentState.navigated = true;
+        const url = orbitalDescentState.destUrl;
+        orbitalDescentState = null;
+        if (typeof window !== 'undefined' && url) {
+          window.location.assign(url);
+        }
+      }
+    }
+
+    let mpHud = null;
+    const obstacles = activeSun ? [...activeBodies, activeSun] : activeBodies;
+    const shipCollisionRadius = Math.max(8, (selectedShip.baseLength || 16) * 0.42);
+    bastionCooldown = Math.max(0, bastionCooldown - dt);
+    blinkEvasionTimer = Math.max(0, blinkEvasionTimer - dt);
+    collisionFeedbackCd = Math.max(0, collisionFeedbackCd - dt);
+
+    if (phase === 'playing' && !paused && !photoMode.active && !orbitalDescentState) {
+      // Poll Web Gamepad / HOTAS seamlessly alongside Keyboard & Mouse
+      const gp = gamepad.poll();
+      if (gp.connected) {
+        if (gp.powerModeEdge) {
+          flight.setPowerMode(gp.powerModeEdge);
+          audio.playUiClick?.();
+        }
+        if (gp.missile) fireSecondaryMissile();
+        if (gp.ultimate) fireSignatureUltimate();
+        if (gp.cycleTarget) cycleTarget();
+        if (gp.scan) triggerOrbitalScan();
+        if (gp.toggleCockpit) {
+          const next = cockpit.toggleMode();
+          callbacks.onCameraChange?.(next);
+        }
+      }
+
+      const combinedPitch = (input.pitch || 0) + (gp.connected ? gp.pitch : 0);
+      const pitchVal = invertPitch ? -combinedPitch : combinedPitch;
       const mouseYVal = invertPitch ? -input.mouseY : input.mouseY;
+      const combinedYaw = (input.yaw || 0) + (gp.connected ? gp.yaw : 0);
+      const combinedRoll = (input.roll || 0) + (gp.connected ? gp.roll : 0);
+      const combinedStrafeY = (input.strafeY || 0) + (gp.connected ? gp.strafeY : 0);
+      const combinedBoost = Boolean(input.boost || (gp.connected && gp.boost));
+      const combinedBrake = Boolean(input.brake || (gp.connected && gp.brake));
+      const combinedFire = Boolean(input.firePrimary || (gp.connected && gp.firePrimary));
 
       flight.update(dt, {
         mouseX: input.mouseX,
         mouseY: mouseYVal,
         pitch: pitchVal,
-        yaw: input.yaw,
-        roll: input.roll,
+        yaw: combinedYaw,
+        roll: combinedRoll,
         throttleDelta: input.throttleDelta,
         strafeX: input.strafeX,
-        strafeY: input.strafeY,
-        boost: input.boost,
-        brake: input.brake,
+        strafeY: combinedStrafeY,
+        boost: combinedBoost,
+        brake: combinedBrake,
         mouseSteerEnabled: input.mouseSteerEnabled,
       });
 
-      // Trigger authentic WoW `Roar` glTF animation when hitting Afterburner Boost!
+      // SOLID PLANETARY / MOON / SUN / SLAB COLLISION ENFORCEMENT & LOW-ATMOSPHERE ENVELOPE!
+      const col = flight.resolveCollisions(obstacles, shipCollisionRadius);
+      if (col.collided || col.proximityWarning) {
+        const wb = col.body || col.warningBody;
+        const maxWarnDist = Math.max(75, (wb?.radius || 220) * 0.22);
+        const normProx = col.collided
+          ? 1.0
+          : Math.max(0, Math.min(1, 1 - Math.max(0, col.minClearance || 0) / maxWarnDist));
+        const locale = typeof document !== 'undefined'
+          ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
+          : 'en';
+        lowOrbitState = {
+          active: true,
+          body: wb,
+          altitudeKm: Math.max(1, Math.round((col.minClearance || 0) * 0.45)),
+          intensity: normProx,
+          color: col.isSun ? '#ff9d3b' : (wb?.atmosphereColor || '#52d2ff'),
+          isSun: Boolean(col.isSun),
+          descentRoute: wb && wb.type !== 'sun' ? getOrbitalDescentRoute(wb, locale) : null,
+        };
+        if (normProx > 0.35) {
+          cockpit.addTrauma(normProx * 0.08 * dt * 10);
+        }
+      } else {
+        lowOrbitState = {
+          active: false,
+          body: null,
+          altitudeKm: 999,
+          intensity: 0,
+          color: '#48c2ff',
+          isSun: false,
+          descentRoute: null,
+        };
+      }
+
+      if (col.collided) {
+        playerShieldHit = Math.max(playerShieldHit, 0.85);
+        cockpit.addTrauma(Math.min(0.7, 0.25 + (col.impactSpeed || 0) / 360));
+        gamepad.pulseRumble(0.45, 0.75, 180);
+        if (col.isSun) {
+          applyPlayerDamage(48 * dt * 8, { isCollision: true });
+        } else if ((col.impactSpeed || 0) > 135 && collisionFeedbackCd <= 0) {
+          applyPlayerDamage(Math.min(95, (col.impactSpeed - 120) * 0.32), { isCollision: true });
+        }
+        if (collisionFeedbackCd <= 0) {
+          collisionFeedbackCd = 1.6;
+          audio.playShieldHit?.();
+          callbacks.onBanner?.(
+            col.isSun ? 'SOLAR CORONA DEFLECTION' : 'ATMOSPHERIC FLOOR · ORBITAL SKIM',
+            col.isSun
+              ? `Thermal shields deflecting off ${col.body?.name || 'Star'} — pull away!`
+              : `Skimming ${col.body?.name || 'Planet'} crust · Press [Enter] for Orbital Descent`,
+            2400,
+          );
+        }
+      }
+
+      // Trigger authentic WoW `Roar` glTF animation + Blink Afterburner capstone when hitting Boost!
       if (flight.state.isBoosting && !prevBoosting) {
         playerAnimController?.playOneShot('Roar', { fade: 0.14 });
+        gamepad.pulseRumble(0.25, 0.4, 140);
+        if (progression.getModifiers().hasBlinkBoost) {
+          blinkEvasionTimer = 1.0;
+        }
       }
       prevBoosting = flight.state.isBoosting;
 
       playerRoot.position.copy(flight.state.position);
       playerRoot.quaternion.copy(flight.state.quaternion);
-      // Tactile Everspace-style visual ship banking & pitch lead while horizon stays steady!
       playerVisualHolder.rotation.set(flight.state.pitchAngle || 0, 0, -(flight.state.bankAngle || 0));
       playerPlumesGroup.rotation.set(flight.state.pitchAngle || 0, 0, -(flight.state.bankAngle || 0));
-      // Hide external hull in 1st-person cockpit view so pilot looks cleanly through cockpit canopy
       playerRoot.visible = cockpit.mode === 'third';
+
+      // Power Triangle + Talent Progression Modifiers
+      const mods = progression.getModifiers();
+      const pwr = flight.getPowerState();
+      const triBoost = mods.powerTriangleBoost || 1;
+      const shdRegenMul = (1 + (pwr.multipliers.shdRegen - 1) * triBoost) * mods.shieldRegen;
+      const wepCoolMul = (1 + (pwr.multipliers.wepCooling - 1) * triBoost) * mods.weaponCooling;
+      const wepDmgMul = (1 + (pwr.multipliers.wepDamage - 1) * triBoost) * mods.cannonDamage;
 
       // Shield regeneration
       if (shieldRegenDelay > 0) {
         shieldRegenDelay = Math.max(0, shieldRegenDelay - dt);
-      } else if (playerShield < selectedShip.maxShield) {
-        playerShield = Math.min(selectedShip.maxShield, playerShield + (selectedShip.shieldRegen || 35) * dt);
+      } else if (playerShield < effectiveMaxShield) {
+        playerShield = Math.min(effectiveMaxShield, playerShield + (selectedShip.shieldRegen || 35) * shdRegenMul * dt);
       }
 
       // Cooldowns & Weapon Heat
@@ -1629,20 +2205,39 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       missileCooldown = Math.max(0, missileCooldown - dt);
       ultCooldown = Math.max(0, ultCooldown - dt);
 
-      if (input.firePrimary && primaryCooldown <= 0 && weaponHeat < 0.96) {
+      if (combinedFire && primaryCooldown <= 0 && weaponHeat < 0.96) {
         const fireRate = selectedShip.primaryWeapon?.fireRate || 6.0;
         primaryCooldown = 1 / fireRate;
         weaponHeat = Math.min(1, weaponHeat + 0.068);
+        const boltHex = new THREE.Color(selectedShip.primaryWeapon?.color || selectedShip.accentColor || '#ffe285').getHex();
+        const boltDmg = selectedShip.primaryWeapon?.damage || 40;
         combat.firePrimary({
           shipPos: flight.state.position,
           shipQuat: flight.state.quaternion,
-          color: new THREE.Color(selectedShip.primaryWeapon?.color || selectedShip.accentColor || '#ffe285').getHex(),
-          damage: selectedShip.primaryWeapon?.damage || 40,
+          color: boltHex,
+          damage: boltDmg,
           dual: true,
+          damageMultiplier: wepDmgMul,
         });
+        if (multiplayer.getState().active) {
+          const fwd = flight.getForward();
+          multiplayer.reportFire({ kind: 'cannon', pos: flight.state.position, dir: fwd, color: boltHex });
+          // Instant laser hit-cone check against nearby online opponents / Ace Bots
+          for (const rt of multiplayer.getRemoteTargets()) {
+            const toT = rt.position.clone().sub(flight.state.position);
+            const d = toT.length();
+            if (d > 980 || d < 8) continue;
+            const dot = toT.divideScalar(d).dot(fwd);
+            const hitAngle = Math.cos(Math.atan2(rt.radius * 1.85, d));
+            if (dot >= Math.min(0.996, hitAngle)) {
+              multiplayer.applyLocalDamageToRemote(rt.id, Math.round(boltDmg * wepDmgMul), 'Plasma Cannons');
+              break;
+            }
+          }
+        }
         cockpit.triggerRecoil(0.022);
       } else {
-        weaponHeat = Math.max(0, weaponHeat - dt * 0.34);
+        weaponHeat = Math.max(0, weaponHeat - dt * 0.34 * wepCoolMul);
       }
 
       // Engine Audio (with maneuvering RCS thruster puff modulation!)
@@ -1653,18 +2248,38 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         flight.state.turnIntensity || 0,
       );
 
-      // Update Combat AI, Projectiles, Shattering & Chain-Detonations
+      // Update Combat AI, Capital Boss, Projectiles, Shattering & Planet Obstacle Avoidance
       combat.update(dt, {
         playerPos: flight.state.position,
         playerQuat: flight.state.quaternion,
         playerRadius: (selectedShip.baseLength || 16) * 0.34,
         paused: false,
+        obstacles,
       });
     }
 
-    // Update Camera & 3D Interior Cockpit MFDs
+    // Update Camera, Photo Mode & 3D Interior Cockpit MFDs
     const w = Math.max(1, viewport.clientWidth || window.innerWidth);
     const h = Math.max(1, viewport.clientHeight || window.innerHeight);
+
+    if (phase === 'playing' && multiplayer.getState().active) {
+      mpHud = multiplayer.update(photoMode.active ? 0 : dt, {
+        playerPos: flight.state.position,
+        playerQuat: flight.state.quaternion,
+        playerVel: flight.state.velocity,
+        hull: playerHull,
+        maxHull: effectiveMaxHull,
+        shield: playerShield,
+        maxShield: effectiveMaxShield,
+        boosting: flight.state.isBoosting,
+        throttle: flight.state.throttle,
+        camera,
+        width: w,
+        height: h,
+        obstacles,
+      });
+    }
+
     const combatHud = combat.getHudTelemetry({
       camera,
       playerPos: flight.state.position,
@@ -1673,6 +2288,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       height: h,
     });
 
+    const pwrState = flight.getPowerState();
     cockpit.update(dt, {
       shipPosition: flight.state.position,
       shipQuaternion: flight.state.quaternion,
@@ -1685,14 +2301,25 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       firing: input.firePrimary,
       weaponHeat,
       speed: flight.state.speed,
-      shieldPct: playerShield / selectedShip.maxShield,
-      hullPct: playerHull / selectedShip.maxHull,
+      shieldPct: playerShield / effectiveMaxShield,
+      hullPct: playerHull / effectiveMaxHull,
       shipName: selectedShip.name,
       systemName: currentSystem.name,
       enemies: combat.enemies,
       planets: activeBodies,
       target: combatHud.target,
       targetDistance: combatHud.targetDistance,
+      powerState: pwrState,
+      boss: combatHud.boss,
+      proximityWarning: lowOrbitState.active
+        ? {
+            active: true,
+            type: lowOrbitState.isSun ? 'sun' : 'planet',
+            bodyName: lowOrbitState.body?.name || '',
+            solarHeat: lowOrbitState.isSun,
+          }
+        : null,
+      photoMode: photoMode.active ? photoMode : null,
     });
 
     // Push HUD Telemetry at ~30 Hz for smooth zero-jank DOM updates
@@ -1741,8 +2368,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         speed: Math.round(flight.state.speed),
         throttle: Math.max(0, flight.state.throttle),
         boostPct: flight.state.boostEnergy / 100,
-        shieldPct: playerShield / selectedShip.maxShield,
-        hullPct: playerHull / selectedShip.maxHull,
+        shieldPct: playerShield / effectiveMaxShield,
+        hullPct: playerHull / effectiveMaxHull,
         weaponHeat,
         missileCooldown,
         ultCooldown,
@@ -1751,6 +2378,24 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         systemName: currentSystem.name,
         nearestBody: scanInfo.body || scanInfo.nearest,
         scannableBody: scanInfo.body,
+        lowOrbit: lowOrbitState,
+        powerState: pwrState,
+        boss: combatHud.boss,
+        progression: progression.getState(),
+        sortie: sortieSession
+          ? {
+              spec: sortieSession.spec,
+              elapsedSec: Math.round((performance.now() - sortieSession.startedAt) / 1000),
+              kills: sortieSession.kills,
+              relics: sortieSession.relics,
+              scannedTarget: sortieSession.scannedTarget,
+              bossDefeated: sortieSession.bossDefeated,
+              completed: sortieSession.completed,
+            }
+          : null,
+        multiplayer: mpHud,
+        photoMode: { ...photoMode },
+        gamepadConnected: gamepad.isConnected(),
         score,
         kills,
         scannedCount: scannedBodies.size,
@@ -1793,6 +2438,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     cockpit,
     combat,
     flight,
+    progression,
+    multiplayer,
+    gamepad,
     input,
     atlasDiscoveries,
     chartedSystems,
@@ -1802,6 +2450,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     get selectedShip() { return selectedShip; },
     get currentSystem() { return currentSystem; },
     get quality() { return quality; },
+    get lowOrbit() { return lowOrbitState; },
+    get photoMode() { return photoMode; },
     setPhase,
     setPaused(v) { paused = Boolean(v); },
     setQuality: applyQuality,
@@ -1817,10 +2467,86 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     triggerWarp,
     warpToBody,
     triggerOrbitalScan,
+    triggerOrbitalDescent,
     fireSecondaryMissile,
     fireSignatureUltimate,
     demoExplosion,
     cycleTarget,
+    setPowerMode(mode) {
+      flight.setPowerMode(mode);
+      audio.playUiClick?.();
+      return flight.getPowerState();
+    },
+    spawnCapitalBoss(opts = {}) {
+      const fwd = flight.getForward();
+      const center = opts.center || flight.state.position.clone().addScaledVector(fwd, 520);
+      return combat.spawnCapitalBoss({
+        systemId: opts.systemId || currentSystem.id,
+        type: opts.type || null,
+        center,
+      });
+    },
+    startDailySortie,
+    joinMultiplayer({ roomId, systemId, callsign, fillBots = true } = {}) {
+      sortieSession = null;
+      const targetSys = systemId || currentSystem.id;
+      loadSystem(targetSys, { spawnEnemies: false, spawnBoss: false });
+      combat.clearAll();
+      playerHull = effectiveMaxHull;
+      playerShield = effectiveMaxShield;
+      cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+      setPhase('playing');
+      return multiplayer.joinRoom({
+        roomId: roomId || targetSys,
+        systemId: targetSys,
+        callsign,
+        shipId: selectedShip.id,
+        fillBots,
+      });
+    },
+    leaveMultiplayer() {
+      multiplayer.leaveRoom();
+      loadSystem(currentSystem.id, { spawnEnemies: true });
+    },
+    sendMpEmote(text) {
+      multiplayer.sendEmote(text);
+    },
+    setPhotoMode(active) {
+      photoMode.active = Boolean(active);
+      if (photoMode.active) {
+        photoMode.yaw = 0.55;
+        photoMode.pitch = 0.16;
+        photoMode.distance = 15.5;
+        photoMode.roll = 0;
+        photoMode.fov = 54;
+        photoMode.bloomScale = 1.0;
+      }
+      callbacks.onPhotoModeChange?.({ ...photoMode });
+      return { ...photoMode };
+    },
+    updatePhotoMode(patch = {}) {
+      if (typeof patch.yaw === 'number') photoMode.yaw = patch.yaw;
+      if (typeof patch.pitch === 'number') photoMode.pitch = THREE.MathUtils.clamp(patch.pitch, -1.25, 1.25);
+      if (typeof patch.distance === 'number') photoMode.distance = THREE.MathUtils.clamp(patch.distance, 7, 45);
+      if (typeof patch.roll === 'number') photoMode.roll = THREE.MathUtils.clamp(patch.roll, -0.75, 0.75);
+      if (typeof patch.fov === 'number') photoMode.fov = THREE.MathUtils.clamp(patch.fov, 28, 92);
+      if (typeof patch.bloomScale === 'number') photoMode.bloomScale = THREE.MathUtils.clamp(patch.bloomScale, 0, 2.0);
+      return { ...photoMode };
+    },
+    handlePhotoDrag(dx, dy) {
+      if (!photoMode.active) return;
+      photoMode.yaw -= dx * 0.008;
+      photoMode.pitch = THREE.MathUtils.clamp(photoMode.pitch + dy * 0.006, -1.2, 1.2);
+    },
+    capturePhotoPoster() {
+      // Render synchronously right before canvas readback so screenshot is 100% crisp!
+      renderFrame();
+      try {
+        return renderer.domElement.toDataURL('image/png');
+      } catch {
+        return null;
+      }
+    },
     setCameraMode(m) {
       const next = cockpit.setMode(m);
       callbacks.onCameraChange?.(next);
@@ -1851,6 +2577,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       });
     },
     getState() {
+      const pState = progression.getState();
+      const mpState = multiplayer.getState();
       return {
         phase,
         cameraMode: cockpit.mode,
@@ -1859,12 +2587,20 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         systemId: currentSystem.id,
         systemName: currentSystem.name,
         hull: Math.round(playerHull),
-        maxHull: selectedShip.maxHull,
+        maxHull: effectiveMaxHull,
         shield: Math.round(playerShield),
-        maxShield: selectedShip.maxShield,
+        maxShield: effectiveMaxShield,
         speed: Math.round(flight.state.speed),
         score,
         kills,
+        level: pState.level,
+        shards: pState.shards,
+        talentPoints: pState.talentPoints,
+        powerMode: flight.getPowerState().mode,
+        hasBoss: Boolean(combat.getActiveBoss()),
+        lowOrbit: lowOrbitState.active ? lowOrbitState.body?.id : null,
+        photoMode: photoMode.active,
+        multiplayer: mpState.active ? { roomId: mpState.roomId, pilots: mpState.pilotCount, transport: mpState.transport } : null,
         enemies: combat.enemies.filter(e => e.alive).length,
         chartedSystems: [...chartedSystems],
         scannedBodies: [...scannedBodies],
@@ -1876,6 +2612,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       disposed = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      multiplayer.dispose();
       audio.dispose();
       renderer.dispose();
     },

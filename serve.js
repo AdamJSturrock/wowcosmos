@@ -5,6 +5,7 @@ import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
 import { CASC_API_RE, handleCascProxyRequest } from './server/casc-proxy.js';
 import { createMemoryKv, handleLeaderboardRequest, LEADERBOARD_API_PATH } from './server/leaderboard-api.js';
+import { handleSpaceMpRequest, SPACE_MP_API_PREFIX } from './server/space-mp-room.js';
 import {
   handleModelOgImageRequest,
   MODEL_DOSSIER_MANIFEST,
@@ -244,6 +245,29 @@ async function handleRequest(request, response) {
     const apiRes = await handleLeaderboardRequest(webReq, { LEADERBOARD: devLeaderboardKv });
     const resBuf = Buffer.from(await apiRes.arrayBuffer());
     response.writeHead(apiRes.status, Object.fromEntries(apiRes.headers)).end(resBuf);
+    return;
+  }
+  if (path === SPACE_MP_API_PREFIX || path.startsWith(`${SPACE_MP_API_PREFIX}/`)) {
+    const method = (request.method || 'GET').toUpperCase();
+    let bodyText;
+    if (method === 'POST') {
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of request) {
+        bytes += chunk.length;
+        if (bytes > 28 * 1024) break;
+        chunks.push(chunk);
+      }
+      bodyText = Buffer.concat(chunks).toString('utf8');
+    }
+    const webReq = new Request(url.href, {
+      method,
+      headers: method === 'POST' ? { 'Content-Type': request.headers['content-type'] || 'application/json' } : undefined,
+      body: method === 'POST' ? bodyText : undefined,
+    });
+    const mpRes = await handleSpaceMpRequest(webReq, { LEADERBOARD: devLeaderboardKv });
+    const resBuf = Buffer.from(await mpRes.arrayBuffer());
+    response.writeHead(mpRes.status, Object.fromEntries(mpRes.headers)).end(resBuf);
     return;
   }
   if (path === MODEL_DOSSIER_MANIFEST) {

@@ -251,7 +251,7 @@ function createShieldBubbleMaterial(THREE, colorHex) {
     side: THREE.DoubleSide,
     uniforms: {
       uColor: { value: new THREE.Color(colorHex) },
-      uIntensity: { value: 0.22 },
+      uIntensity: { value: 0.15 },
       uTime: { value: 0 },
     },
     vertexShader: `
@@ -271,11 +271,11 @@ function createShieldBubbleMaterial(THREE, colorHex) {
       varying vec3 vNormal;
       varying vec3 vView;
       void main() {
-        float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.6);
+        float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.8);
         float pulse = 0.88 + 0.12 * sin(uTime * 5.0);
         float alpha = fresnel * uIntensity * pulse;
         if (alpha < 0.01) discard;
-        gl_FragColor = vec4(uColor * 2.1, alpha);
+        gl_FragColor = vec4(uColor * 1.25, alpha);
       }
     `,
   });
@@ -580,18 +580,20 @@ function buildCapitalBossMesh(THREE, spec) {
     return { group, animatedParts };
   }
 
-  // Shared dark obsidian / iron / fel materials for Legion capital hulls
+  // Shared dark obsidian-steel / bronze-iron / fel materials for Legion capital hulls (readable PBR without IBL)
   const obsidianMat = new THREE.MeshStandardMaterial({
-    color: 0x161b21,
-    metalness: 0.88,
-    roughness: 0.32,
+    color: 0x3b4858,
+    emissive: 0x162230,
+    emissiveIntensity: 0.42,
+    metalness: 0.42,
+    roughness: 0.46,
   });
   const ironTrimMat = new THREE.MeshStandardMaterial({
-    color: 0x35423c,
-    emissive: 0x0d361a,
-    emissiveIntensity: 0.45,
-    metalness: 0.80,
-    roughness: 0.28,
+    color: 0x62786d,
+    emissive: 0x194a2a,
+    emissiveIntensity: 0.48,
+    metalness: 0.46,
+    roughness: 0.38,
   });
   const felGlowMat = new THREE.MeshBasicMaterial({ color: spec.primaryColor });
   const accentGlowMat = new THREE.MeshBasicMaterial({ color: spec.secondaryColor });

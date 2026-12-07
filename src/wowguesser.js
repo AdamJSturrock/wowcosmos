@@ -1,5 +1,6 @@
 import { FALLBACK_STREETVIEW_CATALOG, loadStreetViewCatalog, buildProceduralPanoramaCanvas } from './streetview-data.js';
 import { createStandalonePanoStage } from './streetview-viewer.js';
+import { resolveNodeCascMeta } from './streetview-world-coords.js';
 import { retailRegions, retailWorldImage, retailZones } from './retail-maps.js';
 import {
   fetchGlobalLeaderboard,
@@ -1429,6 +1430,8 @@ function initWoWGuesser() {
 
   let panoStage = null;
   let panoStageAllowZoom = null;
+  let panoStageKind = null;
+  let live3dModPromise = null;
   let toastTimer = 0;
 
   function disposePanoStage() {
@@ -1441,6 +1444,7 @@ function initWoWGuesser() {
     }
     panoStage = null;
     panoStageAllowZoom = null;
+    panoStageKind = null;
     state.gyroEnabled = false;
     els.gyroToggle?.setAttribute('aria-pressed', 'false');
   }
@@ -1687,9 +1691,10 @@ function initWoWGuesser() {
   // ── Panorama Stage Mounting ──────────────────────────────────────────────
 
   function ensurePanoStage(allowZoom) {
-    if (panoStage && panoStageAllowZoom === allowZoom) return panoStage;
+    if (panoStage && panoStageKind === 'pano' && panoStageAllowZoom === allowZoom) return panoStage;
     if (panoStage) disposePanoStage();
     panoStageAllowZoom = allowZoom;
+    panoStageKind = 'pano';
     try {
       const stage = createStandalonePanoStage(els.panoHost, {
         interactive: true,
@@ -1714,6 +1719,24 @@ function initWoWGuesser() {
     return panoStage;
   }
 
+  async function ensureLive3DGuesserStage(allowZoom) {
+    if (panoStage && panoStageKind === 'live3d') {
+      panoStage.setAllowZoom?.(allowZoom);
+      return panoStage;
+    }
+    if (panoStage) disposePanoStage();
+    live3dModPromise ??= import('./streetview-3d-world.js');
+    const mod = await live3dModPromise;
+    panoStageAllowZoom = allowZoom;
+    panoStageKind = 'live3d';
+    panoStage = mod.createLive3DWorldStage(els.panoHost, {
+      allowMovement: false,
+      allowZoom,
+      onYawChange: (deg) => updateCompass(deg),
+    });
+    return panoStage;
+  }
+
   function startHeadingSync() {
     cancelAnimationFrame(state.headingRaf);
     const sync = () => {
@@ -1733,8 +1756,32 @@ function initWoWGuesser() {
   }
 
   async function loadPanoramaForNode(node, diff) {
-    const stage = ensurePanoStage(diff.allowZoom);
     if (els.panoLoading) els.panoLoading.hidden = false;
+
+    // For viewpoints without a pre-baked R2 panorama, stream real Blizzard CASC Live 3D
+    // (stationary 360° look-around) instead of falling back to 2D procedural paintings!
+    if (!node?.hasLivePano) {
+      try {
+        const liveStage = await ensureLive3DGuesserStage(diff.allowZoom);
+        if (els.panoHint) {
+          els.panoHint.textContent = diff.allowZoom
+            ? 'Live 3D · Drag to look 360° · Scroll to zoom'
+            : 'Live 3D · Drag to look 360° · Zoom locked (Mythic)';
+        }
+        const meta = resolveNodeCascMeta(node);
+        if (meta) {
+          if (Number.isFinite(node.initialYaw)) meta.headingDeg = node.initialYaw;
+          await liveStage.loadLocation(meta);
+          liveStage.resize?.();
+          if (els.panoLoading) els.panoLoading.hidden = true;
+          return;
+        }
+      } catch {
+        // Fall through to standard panorama stage if Live 3D fails
+      }
+    }
+
+    const stage = ensurePanoStage(diff.allowZoom);
 
     stage.setAllowZoom?.(diff.allowZoom);
     stage.setZoomEnabled?.(diff.allowZoom);

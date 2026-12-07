@@ -1328,7 +1328,9 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
         : (boss.maxShield > 0 ? Math.max(0, Math.min(1, (boss.shield ?? 0) / boss.maxShield)) : 0);
       const bHull = Number.isFinite(boss.hullPct)
         ? Math.max(0, Math.min(1, boss.hullPct))
-        : (boss.maxHp > 0 ? Math.max(0, Math.min(1, (boss.hp ?? 0) / boss.maxHp)) : 0);
+        : Number.isFinite(boss.hpPct)
+          ? Math.max(0, Math.min(1, boss.hpPct))
+          : (boss.maxHp > 0 ? Math.max(0, Math.min(1, (boss.hp ?? 0) / boss.maxHp)) : 0);
 
       ctx.fillStyle = '#ffd580';
       ctx.font = 'bold 23px "DM Sans", sans-serif';

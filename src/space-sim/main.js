@@ -3,6 +3,17 @@
 import { PLAYABLE_SHIPS, STAR_SYSTEMS } from './cosmos-data.js';
 import { createSpaceSimEngine } from './engine.js';
 import { createHoloStarMap } from './starmap.js';
+import { TALENT_TREES, SHIP_UPGRADES } from './progression.js';
+import {
+  getDailySortie,
+  getOrbitalDescentRoute,
+  getPlayerCallsign,
+  setPlayerCallsign,
+  fetchSpaceLeaderboard,
+  submitSpaceScore,
+  formatSortieShareText,
+} from './sortie.js';
+import { MP_ARENAS, MP_QUICK_COMMS } from './multiplayer.js';
 
 const ULTIMATE_DESCRIPTIONS = {
   'lights-judgment': 'Fires a blinding golden Lightforged orbital beam from the prow, vaporizing hostile formations along its path.',
@@ -46,6 +57,7 @@ function initSpaceSim() {
   if (!root || !viewport) return;
 
   const fxLayer = root.querySelector('[data-space-fx]');
+  const atmoFxLayer = root.querySelector('[data-atmo-fx]');
   const loaderEl = root.querySelector('[data-space-loader]');
   const loaderBar = root.querySelector('[data-loader-bar]');
   const loaderFill = root.querySelector('[data-loader-fill]');
@@ -103,6 +115,69 @@ function initSpaceSim() {
 
   const scanPromptBtn = root.querySelector('[data-scan-prompt]');
   const scanLabel = root.querySelector('[data-scan-label]');
+  const descentPromptBtn = root.querySelector('[data-descent-prompt]');
+  const descentLabel = root.querySelector('[data-descent-label]');
+  const lowOrbitPill = root.querySelector('[data-low-orbit-pill]');
+  const lowOrbitLabel = root.querySelector('[data-low-orbit-label]');
+  const lowOrbitAlt = root.querySelector('[data-low-orbit-alt]');
+
+  const bossBarEl = root.querySelector('[data-boss-bar]');
+  const bossNameEl = root.querySelector('[data-boss-name]');
+  const bossTitleEl = root.querySelector('[data-boss-title]');
+  const bossPhaseEl = root.querySelector('[data-boss-phase]');
+  const bossShieldFill = root.querySelector('[data-boss-shield-fill]');
+  const bossHullFill = root.querySelector('[data-boss-hull-fill]');
+  const bossSubsEl = root.querySelector('[data-boss-subsystems]');
+
+  const hudLevelEl = root.querySelector('[data-hud-level]');
+  const hudXpBarEl = root.querySelector('[data-hud-xp-bar]');
+  const hudShardsEl = root.querySelector('[data-hud-shards]');
+  const hudTpBadge = root.querySelector('[data-hud-tp-badge]');
+  const hangarTpBadge = root.querySelector('[data-hangar-tp-badge]');
+  const powerBtns = [...root.querySelectorAll('[data-power-mode]')];
+
+  const mpKillfeedEl = root.querySelector('[data-mp-killfeed]');
+  const mpPanelEl = root.querySelector('[data-mp-panel]');
+  const mpRoomLabelEl = root.querySelector('[data-mp-room-label]');
+  const mpTransportEl = root.querySelector('[data-mp-transport]');
+  const mpBoardEl = root.querySelector('[data-mp-board]');
+  const mpCommsEl = root.querySelector('[data-mp-comms]');
+
+  const photoBarEl = root.querySelector('[data-photo-bar]');
+  const photoToolbarEl = root.querySelector('[data-photo-toolbar]');
+  const photoFovInput = root.querySelector('[data-photo-fov]');
+  const photoRollInput = root.querySelector('[data-photo-roll]');
+  const photoBloomInput = root.querySelector('[data-photo-bloom]');
+  const toolbarStatusEl = root.querySelector('[data-toolbar-status]');
+
+  const talentsDialog = root.querySelector('[data-talents-dialog]');
+  const talentsRankEl = root.querySelector('[data-talents-rank]');
+  const talentsPointsEl = root.querySelector('[data-talents-points]');
+  const talentsShardsEl = root.querySelector('[data-talents-shards]');
+  const talentsXpFill = root.querySelector('[data-talents-xp-fill]');
+  const talentsXpLabel = root.querySelector('[data-talents-xp-label]');
+  const talentTreesGrid = root.querySelector('[data-talent-trees-grid]');
+  const upgradesGrid = root.querySelector('[data-upgrades-grid]');
+
+  const arenaDialog = root.querySelector('[data-arena-dialog]');
+  const mpCallsignInput = root.querySelector('[data-mp-callsign]');
+  const mpRoomCodeInput = root.querySelector('[data-mp-room-code]');
+  const mpFillBotsInput = root.querySelector('[data-mp-fill-bots]');
+  const mpArenaListEl = root.querySelector('[data-mp-arena-list]');
+  const sortieDateEl = root.querySelector('[data-sortie-date]');
+  const sortieTitleEl = root.querySelector('[data-sortie-title]');
+  const sortieSubEl = root.querySelector('[data-sortie-sub]');
+  const sortieMetaEl = root.querySelector('[data-sortie-meta]');
+  const sortieResultEl = root.querySelector('[data-sortie-result]');
+  const sortieResultTitleEl = root.querySelector('[data-sortie-result-title]');
+  const sortieCallsignInput = root.querySelector('[data-sortie-callsign]');
+  const lbListEl = root.querySelector('[data-lb-list]');
+  const dossierDescentBtn = root.querySelector('[data-dossier-descent-btn]');
+
+  let activeDossierBody = null;
+  let lastSortieOutcome = null;
+  let activeLbScope = 'daily';
+  const locale = root.dataset.locale || 'en';
 
   const hudShieldVal = root.querySelector('[data-hud-shield-val]');
   const hudShieldBar = root.querySelector('[data-hud-shield-bar]');
@@ -178,8 +253,16 @@ function initSpaceSim() {
       ul.appendChild(li);
     }
     dossierFacts.appendChild(ul);
-    const atlasBase = root.dataset.atlasHref || '/atlas/';
-    dossierAtlasLink.href = `${atlasBase}#retail/${encodeURIComponent(body.id)}`;
+    activeDossierBody = body;
+    const route = meta?.descentRoute || getOrbitalDescentRoute(body, locale);
+    dossierAtlasLink.href = route.atlasUrl;
+    dossierAtlasLink.textContent = `Explore ${body.name} in Atlas ↗`;
+    if (dossierDescentBtn) {
+      dossierDescentBtn.hidden = !route.canDescend;
+      dossierDescentBtn.textContent = route.supportsAtmosphericFlight
+        ? `Enter ${body.name} Atmosphere`
+        : `Descend to ${body.name}`;
+    }
 
     // Wire real Astral Chronicle Voice Narration bar when verified audio-tour clip exists!
     const voiceUrl = meta?.voiceUrl || engine.audio.getVoiceoverUrl?.(body.id) || null;
@@ -262,6 +345,19 @@ function initSpaceSim() {
       },
       onFps(fps) {
         if (fpsPill) fpsPill.textContent = `${fps} FPS`;
+      },
+      onProgressionChange(pState) {
+        syncProgressionUi(pState);
+      },
+      onPhotoModeChange(pm) {
+        syncPhotoModeUi(pm);
+      },
+      onKillFeed(ev) {
+        pushKillFeedItem(ev);
+      },
+      onSortieComplete(outcome) {
+        lastSortieOutcome = outcome;
+        openArenaDialog('sortie');
       },
       onHudUpdate(data) {
         renderHudFrame(data);
@@ -415,13 +511,114 @@ function initSpaceSim() {
     }
 
     const loreOpen = Boolean(dossierEl && !dossierEl.hidden);
-    if (d.scannableBody && !loreOpen) {
+    const inPhoto = Boolean(d.photoMode?.active);
+
+    // Low-Atmosphere / Low-Orbit Visual Transition + Altitude Readout + Enter Atmosphere Action!
+    const lowOrbit = d.lowOrbit;
+    if (atmoFxLayer) {
+      if (lowOrbit?.active && !inPhoto) {
+        atmoFxLayer.style.setProperty('--atmo-color', lowOrbit.color || '#52d2ff');
+        atmoFxLayer.style.setProperty('--atmo-alpha', String(clamp(lowOrbit.intensity * 0.78, 0.14, 0.78)));
+        atmoFxLayer.classList.add('is-active');
+      } else {
+        atmoFxLayer.classList.remove('is-active');
+      }
+    }
+    if (lowOrbitPill) {
+      if (lowOrbit?.active && !inPhoto) {
+        lowOrbitPill.hidden = false;
+        lowOrbitPill.classList.toggle('is-solar', Boolean(lowOrbit.isSun));
+        if (lowOrbitLabel) {
+          lowOrbitLabel.textContent = lowOrbit.isSun
+            ? `SOLAR CORONA · ${(lowOrbit.body?.name || 'STAR').toUpperCase()}`
+            : `LOW ORBIT · ${(lowOrbit.body?.name || 'WORLD').toUpperCase()}`;
+        }
+        if (lowOrbitAlt) lowOrbitAlt.textContent = `ALT ${lowOrbit.altitudeKm} KM`;
+      } else {
+        lowOrbitPill.hidden = true;
+      }
+    }
+
+    if (d.scannableBody && !loreOpen && !inPhoto) {
       scanPromptBtn.hidden = false;
       scanLabel.textContent = compact
         ? `SCAN ${d.scannableBody.name.toUpperCase()}`
         : `Press [F] to Scan ${d.scannableBody.name}`;
     } else {
       scanPromptBtn.hidden = true;
+    }
+
+    const descentTarget = lowOrbit?.active && !lowOrbit.isSun && lowOrbit.descentRoute?.canDescend
+      ? lowOrbit.body
+      : null;
+    if (descentPromptBtn) {
+      if (descentTarget && !loreOpen && !inPhoto) {
+        descentPromptBtn.hidden = false;
+        if (descentLabel) {
+          descentLabel.textContent = compact
+            ? `DESCEND · ${descentTarget.name.toUpperCase()}`
+            : `Enter ${descentTarget.name} Atmosphere [Enter]`;
+        }
+      } else {
+        descentPromptBtn.hidden = true;
+      }
+    }
+
+    // Capital Ship Boss Encounter Telemetry Bar
+    if (bossBarEl) {
+      const boss = d.boss;
+      if (boss && !inPhoto && !compact) {
+        bossBarEl.hidden = false;
+        if (bossNameEl) bossNameEl.textContent = boss.name.toUpperCase();
+        if (bossTitleEl) bossTitleEl.textContent = boss.title || 'Sector Capital Dreadnought';
+        if (bossPhaseEl) bossPhaseEl.textContent = boss.phaseLabel || `PHASE ${boss.phase}`;
+        if (bossShieldFill) bossShieldFill.style.width = `${Math.round(clamp(boss.shieldPct ?? 0, 0, 1) * 100)}%`;
+        if (bossHullFill) bossHullFill.style.width = `${Math.round(clamp(boss.hpPct ?? 0, 0, 1) * 100)}%`;
+        if (bossSubsEl && Array.isArray(boss.subsystems)) {
+          bossSubsEl.innerHTML = boss.subsystems.map((sub) => {
+            const pct = Math.round(clamp(sub.hpPct ?? 0, 0, 1) * 100);
+            const cls = !sub.alive ? 'is-dead' : sub.isLocked ? 'is-locked' : '';
+            return `<span class="space-boss-sub-chip ${cls}"><i></i>${sub.name} · ${sub.alive ? `${pct}%` : 'OFFLINE'}</span>`;
+          }).join('');
+        }
+      } else {
+        bossBarEl.hidden = true;
+      }
+    }
+
+    // Interactive Reactor Power Triangle Buttons
+    if (d.powerState?.mode) {
+      for (const btn of powerBtns) {
+        btn.setAttribute('aria-pressed', btn.dataset.powerMode === d.powerState.mode ? 'true' : 'false');
+      }
+    }
+
+    // Compact Live Pilot Level & XP Strip
+    if (d.progression) {
+      if (hudLevelEl) hudLevelEl.textContent = `LV ${d.progression.level}`;
+      if (hudXpBarEl) hudXpBarEl.style.width = `${Math.round(clamp(d.progression.xpPct || 0, 0, 1) * 100)}%`;
+      if (hudShardsEl) hudShardsEl.textContent = `${d.progression.shards}✦`;
+    }
+
+    // Live Online Multiplayer Arena Scoreboard
+    if (mpPanelEl) {
+      const mp = d.multiplayer;
+      if (mp?.active && !inPhoto) {
+        mpPanelEl.hidden = false;
+        if (mpKillfeedEl) mpKillfeedEl.hidden = false;
+        if (mpRoomLabelEl) mpRoomLabelEl.textContent = `${mp.roomId.toUpperCase()} · ${mp.pilotCount} PILOTS`;
+        if (mpTransportEl) mpTransportEl.textContent = mp.transport === 'ws' ? 'WS LIVE' : mp.transport === 'http' ? 'ONLINE' : 'ARENA';
+        if (mpBoardEl && Array.isArray(mp.scoreboard)) {
+          mpBoardEl.innerHTML = mp.scoreboard.slice(0, 6).map((row) => `
+            <li class="${row.isSelf ? 'is-self' : ''}">
+              <span class="space-mp-name">${row.callsign}${row.isBot ? ' <small>ACE</small>' : ''}</span>
+              <span class="space-mp-kd">${row.kills}K · ${row.score}</span>
+            </li>
+          `).join('');
+        }
+      } else {
+        mpPanelEl.hidden = true;
+      }
     }
 
     const sPct = Math.round(clamp(d.shieldPct, 0, 1) * 100);
@@ -659,6 +856,23 @@ function initSpaceSim() {
         frag.appendChild(arrow);
       }
 
+      // Online Multiplayer Remote Pilot & Ace Bot 3D Markers
+      if (d.multiplayer?.active && Array.isArray(d.multiplayer.remoteMarkers)) {
+        for (const rm of d.multiplayer.remoteMarkers) {
+          if (!rm.screen?.onScreen) continue;
+          if (insideReservedPanel(rm.screen.x, rm.screen.y, 90, 48)) continue;
+          const rbox = document.createElement('div');
+          rbox.className = `space-target-box space-target-box--mp${rm.isBot ? ' is-bot' : ''}`;
+          rbox.style.left = `${rm.screen.x.toFixed(1)}px`;
+          rbox.style.top = `${rm.screen.y.toFixed(1)}px`;
+          rbox.innerHTML = `
+            <span class="space-target-label">${rm.callsign}${rm.isBot ? ' [ACE]' : ''} · ${formatDistance(rm.dist)}</span>
+            <span class="space-target-hp"><span style="width:${Math.round(clamp(rm.hpPct ?? 1, 0, 1) * 100)}%"></span></span>
+          `;
+          frag.appendChild(rbox);
+        }
+      }
+
       markersLayer.replaceChildren(frag);
     }
   }
@@ -716,6 +930,451 @@ function initSpaceSim() {
 
   scanPromptBtn?.addEventListener('click', () => {
     engine.triggerOrbitalScan();
+  });
+
+  descentPromptBtn?.addEventListener('click', () => {
+    engine.audio.unlock();
+    engine.triggerOrbitalDescent();
+  });
+
+  dossierDescentBtn?.addEventListener('click', () => {
+    if (!activeDossierBody) return;
+    dossierEl.hidden = true;
+    engine.audio.stopVoiceover?.();
+    engine.triggerOrbitalDescent(activeDossierBody);
+  });
+
+  // Power Triangle HUD Buttons
+  for (const btn of powerBtns) {
+    btn.addEventListener('click', () => {
+      engine.audio.unlock();
+      engine.setPowerMode(btn.dataset.powerMode);
+    });
+  }
+
+  // ── NATIVE <dialog closedby="any"> LIGHT-DISMISS FALLBACK (Safari) ────
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outsideDialog = (e, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dlg of root.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dlg.addEventListener('pointerdown', (e) => { pressedOutside = outsideDialog(e, dlg); });
+      dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outsideDialog(e, dlg)) dlg.close(); });
+    }
+  }
+
+  // ── PHOTO MODE TOOLBAR + ROVING-TABINDEX FALLBACK WHEN focusgroup ABSENT
+  function announceToolbar(msg) {
+    if (toolbarStatusEl) toolbarStatusEl.textContent = msg;
+  }
+
+  if (photoToolbarEl && !('focusGroup' in HTMLElement.prototype)) {
+    const items = [...photoToolbarEl.querySelectorAll('button')];
+    items.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; });
+    photoToolbarEl.addEventListener('focusin', ({ target }) => {
+      if (items.includes(target)) {
+        items.forEach((b) => { b.tabIndex = b === target ? 0 : -1; });
+      }
+    });
+    photoToolbarEl.addEventListener('keydown', (e) => {
+      const rtl = getComputedStyle(photoToolbarEl).direction === 'rtl';
+      const step = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
+      const idx = items.indexOf(document.activeElement);
+      if (idx < 0) return;
+      if (step !== 0) {
+        e.preventDefault();
+        const next = items[(idx + step + items.length) % items.length];
+        next.focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0]?.focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
+      }
+    });
+  }
+
+  function syncPhotoModeUi(pm) {
+    const active = Boolean(pm?.active);
+    root.dataset.photoMode = active ? 'true' : 'false';
+    if (photoBarEl) photoBarEl.hidden = !active;
+    if (active) {
+      if (photoFovInput) photoFovInput.value = String(Math.round(pm.fov ?? 54));
+      if (photoRollInput) photoRollInput.value = String(Math.round((pm.roll ?? 0) * 180 / Math.PI));
+      if (photoBloomInput) photoBloomInput.value = String(Math.round((pm.bloomScale ?? 1) * 100));
+    }
+  }
+
+  root.querySelector('[data-toggle-photo]')?.addEventListener('click', () => {
+    engine.audio.playUiClick();
+    engine.setPhotoMode(!engine.photoMode.active);
+  });
+  root.querySelector('[data-photo-exit]')?.addEventListener('click', () => {
+    engine.audio.playUiClick();
+    engine.setPhotoMode(false);
+    announceToolbar('Exited photo mode');
+  });
+  root.querySelector('[data-photo-reset]')?.addEventListener('click', () => {
+    engine.audio.playUiClick();
+    const pm = engine.updatePhotoMode({ yaw: 0.55, pitch: 0.16, distance: 15.5, roll: 0, fov: 54, bloomScale: 1.0 });
+    syncPhotoModeUi(pm);
+    announceToolbar('Camera angle reset');
+  });
+  root.querySelector('[data-photo-capture]')?.addEventListener('click', () => {
+    engine.audio.playDiscoveryChime();
+    const dataUrl = engine.capturePhotoPoster();
+    if (dataUrl) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `wowcosmos-${engine.currentSystem.id}-${engine.selectedShip.id}.png`;
+      a.click();
+      showBanner('POSTER CAPTURED', `Saved ${engine.selectedShip.name} · ${engine.currentSystem.name}`, 2400);
+      announceToolbar('Poster screenshot downloaded');
+    } else {
+      announceToolbar('Could not capture poster');
+    }
+  });
+  photoFovInput?.addEventListener('input', () => engine.updatePhotoMode({ fov: Number(photoFovInput.value) }));
+  photoRollInput?.addEventListener('input', () => engine.updatePhotoMode({ roll: (Number(photoRollInput.value) * Math.PI) / 180 }));
+  photoBloomInput?.addEventListener('input', () => engine.updatePhotoMode({ bloomScale: Number(photoBloomInput.value) / 100 }));
+
+  // ── PILOT PROGRESSION, TALENT TREES & UPGRADE FORGE DIALOG [K] ────────
+  function syncProgressionUi(pState = engine.progression.getState()) {
+    const tp = pState.talentPoints || 0;
+    if (hudTpBadge) {
+      hudTpBadge.hidden = tp <= 0;
+      hudTpBadge.textContent = String(tp);
+    }
+    if (hangarTpBadge) {
+      hangarTpBadge.hidden = tp <= 0;
+      hangarTpBadge.textContent = String(tp);
+    }
+    if (hudLevelEl) hudLevelEl.textContent = `LV ${pState.level}`;
+    if (hudXpBarEl) hudXpBarEl.style.width = `${Math.round(clamp(pState.xpPct || 0, 0, 1) * 100)}%`;
+    if (hudShardsEl) hudShardsEl.textContent = `${pState.shards}✦`;
+    if (talentsDialog?.open) renderTalentsDialog(pState);
+  }
+
+  function renderTalentsDialog(pState = engine.progression.getState()) {
+    if (!talentsDialog) return;
+    if (talentsRankEl) talentsRankEl.textContent = `${pState.rankTitle.toUpperCase()} · LEVEL ${pState.level}`;
+    if (talentsPointsEl) talentsPointsEl.textContent = String(pState.talentPoints);
+    if (talentsShardsEl) talentsShardsEl.textContent = String(pState.shards);
+    if (talentsXpFill) talentsXpFill.style.width = `${Math.round(clamp(pState.xpPct || 0, 0, 1) * 100)}%`;
+    if (talentsXpLabel) {
+      talentsXpLabel.textContent = pState.xpToNext > 0
+        ? `${pState.xp} / ${pState.xpToNext} XP to Level ${pState.level + 1}`
+        : 'MAX LEVEL 60 · TITANFORGED ADMIRAL';
+    }
+
+    if (talentTreesGrid) {
+      talentTreesGrid.innerHTML = '';
+      for (const tree of Object.values(TALENT_TREES)) {
+        const spent = engine.progression.getTreePoints(tree.id);
+        const col = document.createElement('div');
+        col.className = `space-talent-tree space-talent-tree--${tree.id}`;
+        col.style.setProperty('--tree-accent', tree.accentHex || '#f5cc6c');
+        col.innerHTML = `
+          <div class="space-tree-head">
+            <h2>${tree.name}</h2>
+            <span class="space-tree-pts">${spent} pts</span>
+          </div>
+          <p class="space-tree-sub">${tree.subtitle}</p>
+        `;
+        const list = document.createElement('div');
+        list.className = 'space-tree-nodes';
+        for (const t of tree.talents) {
+          const rank = pState.talents[t.id] || 0;
+          const check = engine.progression.canUnlockTalent(t.id);
+          const maxed = rank >= t.maxRank;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `space-talent-node${maxed ? ' is-maxed' : check.ok ? ' is-ready' : ' is-locked'}`;
+          btn.disabled = !check.ok;
+          btn.innerHTML = `
+            <div class="space-talent-node-top">
+              <strong>${t.name}</strong>
+              <span class="space-talent-rank">${rank}/${t.maxRank}</span>
+            </div>
+            <small>${t.description}</small>
+            ${!maxed && !check.ok && check.reason ? `<em class="space-talent-req">${check.reason}</em>` : ''}
+          `;
+          btn.addEventListener('click', () => {
+            const res = engine.progression.spendTalentPoint(t.id);
+            if (res.ok) {
+              engine.audio.playDiscoveryChime();
+              renderTalentsDialog(res.state);
+            }
+          });
+          list.appendChild(btn);
+        }
+        col.appendChild(list);
+        talentTreesGrid.appendChild(col);
+      }
+    }
+
+    if (upgradesGrid) {
+      upgradesGrid.innerHTML = '';
+      for (const upg of Object.values(SHIP_UPGRADES)) {
+        const lv = pState.upgrades[upg.id] || 0;
+        const cost = engine.progression.getUpgradeCost(upg.id);
+        const mkLabel = upg.mkLabels?.[lv] || `Mk ${lv + 1}`;
+        const canAfford = cost !== null && pState.shards >= cost;
+        const card = document.createElement('div');
+        card.className = 'space-upgrade-card';
+        card.innerHTML = `
+          <div class="space-upgrade-head">
+            <strong>${upg.name}</strong>
+            <span class="space-upgrade-mk">${mkLabel}</span>
+          </div>
+          <small>${upg.description}</small>
+          <button type="button" class="space-btn ${canAfford ? 'space-btn--gold' : 'space-btn--ghost'} space-btn--xs" ${canAfford ? '' : 'disabled'}>
+            ${cost === null ? 'MAX MK V' : `Upgrade · ${cost}✦`}
+          </button>
+        `;
+        card.querySelector('button')?.addEventListener('click', () => {
+          const res = engine.progression.buyUpgrade(upg.id);
+          if (res.ok) {
+            engine.audio.playDiscoveryChime();
+            renderTalentsDialog(res.state);
+          }
+        });
+        upgradesGrid.appendChild(card);
+      }
+    }
+  }
+
+  function openTalentsDialog() {
+    if (!talentsDialog) return;
+    engine.audio.unlock();
+    engine.audio.playUiClick();
+    if (engine.phase === 'playing') engine.setPaused(true);
+    renderTalentsDialog();
+    if (!talentsDialog.open) talentsDialog.showModal();
+  }
+
+  talentsDialog?.addEventListener('close', () => {
+    talentsDialog.returnValue = '';
+    if (engine.phase === 'playing' && !starMap?.isOpen() && settingsEl.hidden && !arenaDialog?.open) {
+      engine.setPaused(false);
+    }
+  });
+
+  for (const btn of root.querySelectorAll('[data-open-talents]')) {
+    btn.addEventListener('click', () => openTalentsDialog());
+  }
+  root.querySelector('[data-talents-respec]')?.addEventListener('click', () => {
+    engine.audio.playUiClick();
+    const res = engine.progression.respecTalents();
+    renderTalentsDialog(res.state);
+    showBanner('TALENTS RESET', `Refunded ${res.refundedPoints} Talent Points`, 2200);
+  });
+
+  syncProgressionUi();
+
+  // ── ONLINE DOGFIGHT ARENA & DAILY COSMIC SORTIE DIALOG [L] ────────────
+  function pushKillFeedItem(ev) {
+    if (!mpKillfeedEl || !ev) return;
+    mpKillfeedEl.hidden = false;
+    const item = document.createElement('div');
+    item.className = `space-kf-item${ev.isLocalKiller ? ' is-local' : ev.type === 'emote' ? ' is-emote' : ''}`;
+    item.textContent = ev.text || `${ev.killerName || 'Pilot'} eliminated ${ev.victimName || 'Hostile'}${ev.weapon ? ` [${ev.weapon}]` : ''}`;
+    mpKillfeedEl.appendChild(item);
+    while (mpKillfeedEl.children.length > 5) {
+      mpKillfeedEl.removeChild(mpKillfeedEl.firstChild);
+    }
+    setTimeout(() => item.remove(), 6500);
+  }
+
+  if (mpCommsEl) {
+    mpCommsEl.innerHTML = '';
+    for (const msg of MP_QUICK_COMMS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'space-comm-btn';
+      b.textContent = msg;
+      b.addEventListener('click', () => {
+        engine.audio.playUiClick();
+        engine.sendMpEmote(msg);
+      });
+      mpCommsEl.appendChild(b);
+    }
+  }
+
+  root.querySelector('[data-mp-leave]')?.addEventListener('click', () => {
+    engine.audio.playUiClick();
+    engine.leaveMultiplayer();
+    if (mpPanelEl) mpPanelEl.hidden = true;
+    if (mpKillfeedEl) mpKillfeedEl.hidden = true;
+    showBanner('LEFT ARENA', 'Returned to Solo Campaign Patrol', 2400);
+  });
+
+  function setArenaTab(tabId) {
+    for (const btn of root.querySelectorAll('[data-arena-tab]')) {
+      btn.setAttribute('aria-selected', btn.dataset.arenaTab === tabId ? 'true' : 'false');
+    }
+    for (const pane of root.querySelectorAll('[data-arena-pane]')) {
+      pane.hidden = pane.dataset.arenaPane !== tabId;
+    }
+  }
+
+  async function renderLeaderboardList(scope = activeLbScope) {
+    activeLbScope = scope;
+    for (const b of root.querySelectorAll('[data-lb-scope]')) {
+      b.setAttribute('aria-pressed', b.dataset.lbScope === scope ? 'true' : 'false');
+    }
+    if (!lbListEl) return;
+    lbListEl.innerHTML = '<li class="space-lb-empty">Contacting Astrolabe Relay...</li>';
+    const data = await fetchSpaceLeaderboard({ mode: scope === 'daily' ? 'daily' : 'all', limit: 12 });
+    if (!data.entries || data.entries.length === 0) {
+      lbListEl.innerHTML = '<li class="space-lb-empty">No sortie runs recorded yet — launch today’s Daily Sortie to claim #1!</li>';
+      return;
+    }
+    lbListEl.innerHTML = data.entries.map((e, i) => `
+      <li class="space-lb-row${e.isSelf ? ' is-self' : ''}">
+        <span class="space-lb-rank">#${i + 1}</span>
+        <span class="space-lb-callsign">${e.callsign}${e.rankTitle ? ` <small>${e.rankTitle}</small>` : ''}</span>
+        <span class="space-lb-score">${Number(e.score || 0).toLocaleString()} PTS</span>
+      </li>
+    `).join('');
+  }
+
+  async function renderArenaDialog() {
+    if (!arenaDialog) return;
+    const savedCallsign = getPlayerCallsign('Vindicaar Ace');
+    if (mpCallsignInput && !mpCallsignInput.value) mpCallsignInput.value = savedCallsign;
+    if (sortieCallsignInput && !sortieCallsignInput.value) sortieCallsignInput.value = savedCallsign;
+
+    // Fetch live room pilot counts
+    const roomCounts = new Map();
+    try {
+      const roomsData = await engine.multiplayer.fetchRooms();
+      for (const r of roomsData?.rooms || []) {
+        roomCounts.set(r.roomId, r.pilots || 0);
+      }
+    } catch {
+      // Offline graceful fallback
+    }
+
+    if (mpArenaListEl) {
+      mpArenaListEl.innerHTML = '';
+      for (const arena of MP_ARENAS) {
+        const pilots = roomCounts.get(arena.roomId) || 0;
+        const card = document.createElement('div');
+        card.className = 'space-arena-card';
+        card.style.setProperty('--arena-accent', arena.accent);
+        card.innerHTML = `
+          <div class="space-arena-card-head">
+            <strong>${arena.name}</strong>
+            <span class="space-arena-pilots">${pilots > 0 ? `${pilots} Online` : 'Open Arena'}</span>
+          </div>
+          <small>${arena.subtitle}</small>
+          <button type="button" class="space-btn space-btn--cyan space-btn--sm">Deploy to Arena →</button>
+        `;
+        card.querySelector('button')?.addEventListener('click', () => {
+          const callsign = setPlayerCallsign(mpCallsignInput?.value || savedCallsign);
+          const customCode = (mpRoomCodeInput?.value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+          const roomId = customCode || arena.roomId;
+          const fillBots = mpFillBotsInput ? mpFillBotsInput.checked : true;
+          arenaDialog.close();
+          engine.audio.unlock();
+          engine.joinMultiplayer({ roomId, systemId: arena.systemId, callsign, fillBots });
+          showBanner('ONLINE DOGFIGHT DEPLOYED', `${arena.name} · Room ${roomId.toUpperCase()}`, 3200);
+        });
+        mpArenaListEl.appendChild(card);
+      }
+    }
+
+    // Render Daily Cosmic Sortie card
+    const daily = getDailySortie();
+    if (sortieDateEl) sortieDateEl.textContent = `DAILY COSMIC SORTIE #${daily.sortieNumber} · ${daily.dateKey}`;
+    if (sortieTitleEl) sortieTitleEl.textContent = daily.title;
+    if (sortieSubEl) sortieSubEl.textContent = daily.subtitle;
+    if (sortieMetaEl) {
+      sortieMetaEl.innerHTML = `
+        <span>Sector: <strong>${daily.systemName}</strong></span>
+        <span>Par Time: <strong>${daily.parTimeSec}s</strong></span>
+        <span>Objectives: <strong>Scan ${daily.targetBodyName} · ${daily.relicTarget} Relics · Boss / ${daily.killTarget} Kills</strong></span>
+      `;
+    }
+
+    if (sortieResultEl) {
+      if (lastSortieOutcome) {
+        sortieResultEl.hidden = false;
+        if (sortieResultTitleEl) {
+          sortieResultTitleEl.textContent = `Sortie Complete! ${lastSortieOutcome.result.total.toLocaleString()} PTS · ${lastSortieOutcome.result.rankTitle} (${Math.round(lastSortieOutcome.elapsedSec)}s)`;
+        }
+      } else {
+        sortieResultEl.hidden = true;
+      }
+    }
+
+    renderLeaderboardList(activeLbScope);
+  }
+
+  function openArenaDialog(defaultTab = 'mp') {
+    if (!arenaDialog) return;
+    engine.audio.unlock();
+    engine.audio.playUiClick();
+    if (engine.phase === 'playing') engine.setPaused(true);
+    setArenaTab(defaultTab);
+    renderArenaDialog();
+    if (!arenaDialog.open) arenaDialog.showModal();
+  }
+
+  arenaDialog?.addEventListener('close', () => {
+    arenaDialog.returnValue = '';
+    if (engine.phase === 'playing' && !starMap?.isOpen() && settingsEl.hidden && !talentsDialog?.open) {
+      engine.setPaused(false);
+    }
+  });
+
+  for (const btn of root.querySelectorAll('[data-open-arena]')) {
+    btn.addEventListener('click', () => openArenaDialog(btn.dataset.openArena || 'mp'));
+  }
+  for (const btn of root.querySelectorAll('[data-arena-tab]')) {
+    btn.addEventListener('click', () => setArenaTab(btn.dataset.arenaTab));
+  }
+  for (const btn of root.querySelectorAll('[data-lb-scope]')) {
+    btn.addEventListener('click', () => renderLeaderboardList(btn.dataset.lbScope));
+  }
+  root.querySelector('[data-launch-sortie]')?.addEventListener('click', () => {
+    arenaDialog?.close();
+    engine.startDailySortie();
+  });
+  root.querySelector('[data-spawn-boss-now]')?.addEventListener('click', () => {
+    arenaDialog?.close();
+    if (engine.phase !== 'playing') engine.startImmediate();
+    engine.spawnCapitalBoss();
+  });
+  root.querySelector('[data-sortie-submit]')?.addEventListener('click', async () => {
+    if (!lastSortieOutcome) return;
+    const callsign = setPlayerCallsign(sortieCallsignInput?.value || 'Vindicaar Ace');
+    const res = await submitSpaceScore({
+      callsign,
+      shipId: lastSortieOutcome.shipId,
+      score: lastSortieOutcome.result.total,
+      elapsedSec: lastSortieOutcome.elapsedSec,
+      kills: lastSortieOutcome.kills,
+      rankTitle: lastSortieOutcome.result.rankTitle,
+      mode: 'daily',
+      dateKey: lastSortieOutcome.sortie.dateKey,
+    });
+    showBanner('SCORE SUBMITTED', res.rank ? `Global Rank #${res.rank} · ${callsign}` : `Recorded for ${callsign}`, 3000);
+    renderLeaderboardList('daily');
+  });
+  root.querySelector('[data-sortie-share]')?.addEventListener('click', async () => {
+    if (!lastSortieOutcome) return;
+    const text = formatSortieShareText(lastSortieOutcome.sortie, lastSortieOutcome.result);
+    try {
+      await navigator.clipboard.writeText(text);
+      showBanner('SHARE CARD COPIED', 'Ready to paste on X or Discord!', 2400);
+    } catch {
+      showBanner('COPY FAILED', 'Clipboard access was blocked by the browser.', 2400);
+    }
   });
 
   for (const btn of root.querySelectorAll('[data-dossier-close]')) {
@@ -880,18 +1539,58 @@ function initSpaceSim() {
       return;
     }
     if (e.code === 'Escape') {
-      if (starMap?.isOpen()) {
+      if (engine.photoMode.active) {
+        engine.setPhotoMode(false);
+      } else if (starMap?.isOpen()) {
         closeStarMap();
       } else if (!dossierEl.hidden) {
         dossierEl.hidden = true;
         engine.audio.stopVoiceover?.();
-      } else if (engine.phase === 'playing') {
+      } else if (engine.phase === 'playing' && !talentsDialog?.open && !arenaDialog?.open) {
         toggleSettings();
       }
       return;
     }
 
-    if (engine.phase === 'playing' && !starMap?.isOpen()) {
+    if (e.code === 'KeyK' && !starMap?.isOpen()) {
+      if (talentsDialog?.open) talentsDialog.close();
+      else openTalentsDialog();
+      return;
+    }
+    if (e.code === 'KeyL' && !starMap?.isOpen()) {
+      if (arenaDialog?.open) arenaDialog.close();
+      else openArenaDialog('mp');
+      return;
+    }
+
+    if (engine.phase === 'playing' && !starMap?.isOpen() && !talentsDialog?.open && !arenaDialog?.open) {
+      if (e.code === 'KeyP') {
+        engine.setPhotoMode(!engine.photoMode.active);
+        return;
+      }
+      if (engine.photoMode.active) return;
+
+      if (e.code === 'Digit1') {
+        engine.setPowerMode('wep');
+        return;
+      }
+      if (e.code === 'Digit2') {
+        engine.setPowerMode('eng');
+        return;
+      }
+      if (e.code === 'Digit3') {
+        engine.setPowerMode('shd');
+        return;
+      }
+      if (e.code === 'Digit4') {
+        engine.setPowerMode('balanced');
+        return;
+      }
+      if (e.code === 'Enter' && engine.lowOrbit?.active && !engine.lowOrbit?.isSun) {
+        e.preventDefault();
+        engine.triggerOrbitalDescent();
+        return;
+      }
       if (e.code === 'KeyV') {
         engine.toggleCameraMode();
         return;
@@ -900,7 +1599,7 @@ function initSpaceSim() {
         engine.fireSecondaryMissile();
         return;
       }
-      if (e.code === 'KeyX' || e.code === 'Digit1') {
+      if (e.code === 'KeyX') {
         engine.fireSignatureUltimate();
         return;
       }
@@ -934,6 +1633,12 @@ function initSpaceSim() {
       return;
     }
     if (engine.phase === 'playing') {
+      if (engine.photoMode.active) {
+        cameraDragActive = true;
+        cameraDragButton = e.button;
+        cameraDragDist = 0;
+        return;
+      }
       if (engine.input.mouseSteerEnabled) {
         if (e.button === 0) {
           mouseLeftDown = true;
@@ -964,6 +1669,11 @@ function initSpaceSim() {
     }
 
     if (engine.phase === 'playing') {
+      if (engine.photoMode.active && cameraDragActive) {
+        cameraDragDist += Math.abs(dx) + Math.abs(dy);
+        engine.handlePhotoDrag(dx, dy);
+        return;
+      }
       if (cameraDragActive) {
         cameraDragDist += Math.abs(dx) + Math.abs(dy);
         engine.cockpit.handleOrbitPointer(dx, dy, true);
@@ -1015,7 +1725,9 @@ function initSpaceSim() {
     if (engine.phase === 'menu') {
       engine.handleHangarZoom(e.deltaY);
     } else if (engine.phase === 'playing') {
-      if (engine.input.mouseSteerEnabled && !cameraDragActive) {
+      if (engine.photoMode.active) {
+        engine.updatePhotoMode({ distance: engine.photoMode.distance + e.deltaY * 0.015 });
+      } else if (engine.input.mouseSteerEnabled && !cameraDragActive) {
         // Mouse wheel adjusts smooth cruise throttle when flying!
         engine.flight.state.throttle = clamp(engine.flight.state.throttle - Math.sign(e.deltaY) * 0.08, -0.25, 1.0);
       } else {
@@ -1129,10 +1841,18 @@ function initSpaceSim() {
     setCameraMode: (mode) => engine.setCameraMode(mode),
     openStarMap: () => openStarMap(),
     closeStarMap: () => closeStarMap(),
+    openTalents: () => openTalentsDialog(),
+    openArena: (tab) => openArenaDialog(tab),
     triggerWarp: (systemId, bodyId) => engine.triggerWarp(systemId, bodyId),
     warpToBody: (systemId, bodyId) => engine.warpToBody(systemId, bodyId),
     loadSystem: (systemId, opts) => engine.loadSystem(systemId, opts),
     spawnWave: (opts) => engine.spawnWave(opts),
+    spawnCapitalBoss: (opts) => engine.spawnCapitalBoss(opts),
+    setPowerMode: (mode) => engine.setPowerMode(mode),
+    setPhotoMode: (active) => engine.setPhotoMode(active),
+    startDailySortie: () => engine.startDailySortie(),
+    joinMultiplayer: (opts) => engine.joinMultiplayer(opts),
+    leaveMultiplayer: () => engine.leaveMultiplayer(),
     startImmediate: () => engine.startImmediate(),
     startCinematic: () => engine.startCinematic(),
     finishCinematic: () => engine.finishCinematic(),

@@ -9,21 +9,32 @@ const KIND_COLOR = '#f0c869';
 
 function patchEvent(id, patch, expansionId, year, title, subtitle, accent, phases) {
   const zones = [];
+  const zoneByKey = new Map();
   const built = phases.map(([phaseTitle, caption, focus, label], i) => {
     const tStart = i === 0 ? 0 : 0.5;
     const tEnd = i === 0 ? 0.5 : 1;
     if (focus.zone) {
-      zones.push({
-        id: `${id}-${i}`,
-        label: `${label} · Patch ${patch}`,
-        region: focus.region,
-        zone: focus.zone,
-        kind: 'rally',
-        tStart,
-        tEnd: i === phases.length - 1 ? 1 : 1,
-        color: accent || KIND_COLOR,
-        primary: i === 0,
-      });
+      const zoneKey = `${focus.region || ''}:${focus.zone}`;
+      const existing = zoneByKey.get(zoneKey);
+      if (existing) {
+        // Same zone across both phases: keep a single non-overlapping hotspot labeled with the headline target.
+        existing.label = `${label} · Patch ${patch}`;
+        existing.tEnd = 1;
+      } else {
+        const entry = {
+          id: `${id}-${i}`,
+          label: `${label} · Patch ${patch}`,
+          region: focus.region,
+          zone: focus.zone,
+          kind: 'rally',
+          tStart,
+          tEnd: 1,
+          color: accent || KIND_COLOR,
+          primary: true,
+        };
+        zoneByKey.set(zoneKey, entry);
+        zones.push(entry);
+      }
     }
     return {
       id: `${id}-phase-${i + 1}`,

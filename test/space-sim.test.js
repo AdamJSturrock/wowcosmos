@@ -10,7 +10,16 @@ import {
   getSystemById,
   getAllBodies,
 } from '../src/space-sim/cosmos-data.js';
-import { createFlightController, computeLeadPosition } from '../src/space-sim/flight-physics.js';
+import {
+  createFlightController,
+  computeLeadPosition,
+  resolveCelestialCollisions,
+  createGamepadController,
+} from '../src/space-sim/flight-physics.js';
+import { createProgressionManager, TALENT_TREES, SHIP_UPGRADES } from '../src/space-sim/progression.js';
+import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute } from '../src/space-sim/sortie.js';
+import { createMemoryKv, handleLeaderboardRequest } from '../server/leaderboard-api.js';
+import { handleSpaceMpRequest } from '../server/space-mp-room.js';
 import { SYSTEM_MUSIC_TRACKS, INTRO_VOICEOVER, BODY_VOICEOVERS } from '../src/space-sim/audio.js';
 import { renderSpacePage } from '../scripts/space-page.js';
 import * as THREE from '../src/vendor/space-3d-engine.min.js';
@@ -90,10 +99,161 @@ test('6DOF quaternion flight controller accelerates, boosts, rolls, and computes
   assert.ok(lead.x > 18 && lead.x < 24, `Lead intercept X expected ~20.4, got ${lead.x}`);
 });
 
-test('renderSpacePage produces valid HTML referencing painted logo and space-sim entry', () => {
+test('renderSpacePage produces valid HTML referencing painted logo, native modals, photo toolbar, and space-sim entry', () => {
   const html = renderSpacePage('https://wowcosmos.com', 'en');
   assert.match(html, /\/src\/space-sim-logo\.webp/);
   assert.match(html, /\/src\/space-sim\/main\.js/);
   assert.match(html, /\/src\/space-sim\/space-sim\.css/);
   assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /<dialog[^>]*id="space-talents-dialog"[^>]*closedby="any"/);
+  assert.match(html, /<dialog[^>]*id="space-arena-dialog"[^>]*closedby="any"/);
+  assert.match(html, /role="toolbar"\s+focusgroup="toolbar wrap"/);
+  assert.match(html, /data-boss-bar/);
+  assert.match(html, /data-descent-prompt/);
+});
+
+test('solid planetary, sun, and slab collisions prevent flying through worlds & power triangle scales flight', () => {
+  const ship = getShipById('the-vindicaar');
+  const ctrl = createFlightController(THREE, ship);
+
+  // Spherical planet collision deflection (cannot fly into Azeroth)
+  const planet = { id: 'azeroth', name: 'Azeroth', type: 'planet', radius: 500, position: new THREE.Vector3(0, 0, 0) };
+  ctrl.reset(new THREE.Vector3(0, 0, 460));
+  ctrl.state.velocity.set(0, 0, -240);
+  const col = ctrl.resolveCollisions([planet], 10);
+  assert.equal(col.collided, true);
+  assert.ok(ctrl.state.position.length() >= 520, `Ship must be pushed outside planet crust, got dist ${ctrl.state.position.length()}`);
+  assert.ok(ctrl.state.velocity.z >= 0, 'Inward radial velocity toward planet center must be deflected outward');
+
+  // Oblate continental slab collision deflection (Outland / Mardum / K'aresh)
+  const slab = { id: 'outland', name: 'Outland', type: 'planet', renderStyle: 'slab-outland', radius: 400, position: new THREE.Vector3(0, 0, 0) };
+  const slabState = { position: new THREE.Vector3(50, 40, 20), velocity: new THREE.Vector3(0, -180, 0) };
+  const slabCol = resolveCelestialCollisions(THREE, slabState, [slab], 10);
+  assert.equal(slabCol.collided, true);
+  assert.ok(slabState.velocity.y >= 0, 'Slab collision should deflect ship back above continental surface');
+
+  // Power Triangle WEP / ENG / SHD presets preserve 12 total pips
+  const eng = ctrl.setPowerMode('eng');
+  assert.equal(eng.pips.eng, 8);
+  assert.equal(eng.pips.wep + eng.pips.eng + eng.pips.shd, 12);
+  assert.ok(eng.multipliers.engSpeed > 1.15);
+
+  const gp = createGamepadController();
+  assert.equal(gp.isConnected(), false);
+  assert.equal(gp.poll().connected, false);
+});
+
+test('pilot progression handles XP level-ups, 3-tree talent prerequisites, respec, and Mk I-V upgrade forge', () => {
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => mem.set(k, v),
+    removeItem: (k) => mem.delete(k),
+  };
+  const prog = createProgressionManager({ storage });
+  assert.equal(Object.keys(TALENT_TREES).length, 3);
+  assert.equal(Object.keys(SHIP_UPGRADES).length, 5);
+  assert.equal(prog.getState().level, 1);
+  assert.equal(prog.getState().talentPoints, 1);
+
+  // Tier 3 capstone blocked initially
+  assert.equal(prog.canUnlockTalent('avatar-of-judgment').ok, false);
+
+  // Award XP to level up & spend talents
+  const lvl = prog.awardReward({ xp: 850, shards: 300, stat: 'boss' });
+  assert.equal(lvl.leveledUp, true);
+  assert.ok(lvl.newLevel >= 3);
+
+  const spend = prog.spendTalentPoint('overcharged-plasma');
+  assert.equal(spend.ok, true);
+  assert.ok(prog.getModifiers().cannonDamage > 1.05);
+
+  // Buy Mk II weapons upgrade
+  const upg = prog.buyUpgrade('weapons');
+  assert.equal(upg.ok, true);
+  assert.equal(upg.mkLabel, 'Mk II');
+
+  // Free talent respec refunds spent points
+  const respec = prog.respecTalents();
+  assert.equal(respec.ok, true);
+  assert.equal(prog.getState().spentTalentPoints, 0);
+});
+
+test('Daily Cosmic Sortie, canonical Atlas deep-links for all 61 bodies, KV space-sim leaderboard & MP room sync', async () => {
+  const sortie = getDailySortie(new Date('2026-12-07T12:00:00Z'));
+  assert.ok(sortie.systemId && sortie.targetBodyId && sortie.parTimeSec >= 120);
+  const scored = calculateSortieScore({ elapsedSec: 95, parTimeSec: 135, kills: 8, bossDefeated: true, scanned: 1, relics: 2, hullPct: 0.9 });
+  assert.ok(scored.total > 5000 && scored.rankTitle);
+
+  // Every single one of the 61 celestial bodies resolves to an exact canonical Atlas URL
+  for (const body of getAllBodies()) {
+    const route = getOrbitalDescentRoute(body, 'en');
+    assert.ok(route.atlasUrl.startsWith('/'), `Invalid Atlas URL for ${body.id}: ${route.atlasUrl}`);
+    assert.notEqual(route.atlasUrl, '/atlas/', `Body ${body.id} should deep-link to a specific Atlas route`);
+    const frRoute = getOrbitalDescentRoute(body, 'fr');
+    assert.ok(frRoute.atlasUrl.startsWith('/fr/'), `Localized Atlas URL missing /fr/ prefix for ${body.id}`);
+  }
+  assert.equal(getOrbitalDescentRoute({ id: 'argus', name: 'Argus' }).atlasUrl, '/legion/argus/');
+  assert.equal(getOrbitalDescentRoute({ id: 'karesh', name: "K'aresh" }).atlasUrl, '/midnight/karesh/');
+  assert.equal(getOrbitalDescentRoute({ id: 'azeroth', name: 'Azeroth' }).atlasUrl, '/midnight/');
+
+  // Space-sim Cloudflare KV Leaderboard POST & GET
+  const kv = createMemoryKv();
+  const postRes = await handleLeaderboardRequest(
+    new Request('https://wowcosmos.com/api/leaderboard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        game: 'space-sim',
+        mode: 'daily',
+        variant: 'the-vindicaar',
+        difficulty: 'standard',
+        callsign: 'Exarch Romuul',
+        score: scored.total,
+        rankTitle: scored.rankTitle,
+        dateKey: '2026-12-07',
+      }),
+    }),
+    { LEADERBOARD: kv },
+  );
+  const postJson = await postRes.json();
+  assert.equal(postJson.ok, true);
+  assert.equal(postJson.rank, 1);
+
+  // Online Multiplayer Dogfighting room sync (2 pilots + weapon hit + kill score)
+  const syncA = await handleSpaceMpRequest(
+    new Request('https://wowcosmos.com/api/space-mp/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        room: 'test-arena-1',
+        playerId: 'pilot-alpha',
+        callsign: 'Turalyon',
+        shipId: 'the-vindicaar',
+        state: { pos: [0, 0, 0], quat: [0, 0, 0, 1], vel: [0, 0, -50], hp: 1000, maxHp: 1000, shield: 1000, maxShield: 1000 },
+      }),
+    }),
+    { LEADERBOARD: kv },
+  );
+  assert.equal((await syncA.json()).ok, true);
+
+  const syncB = await handleSpaceMpRequest(
+    new Request('https://wowcosmos.com/api/space-mp/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        room: 'test-arena-1',
+        playerId: 'pilot-beta',
+        callsign: 'Illidan',
+        shipId: 'the-fel-hammer',
+        state: { pos: [40, 0, -80], quat: [0, 0, 0, 1], vel: [0, 0, 30], hp: 100, maxHp: 1000, shield: 0, maxShield: 1000 },
+        events: [{ type: 'fire', kind: 'cannon', pos: [40, 0, -80], dir: [0, 0, 1] }],
+      }),
+    }),
+    { LEADERBOARD: kv },
+  );
+  const syncBJson = await syncB.json();
+  assert.equal(syncBJson.ok, true);
+  assert.equal(syncBJson.players.length, 1);
+  assert.equal(syncBJson.players[0].callsign, 'Turalyon');
 });

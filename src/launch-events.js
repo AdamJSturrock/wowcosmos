@@ -631,8 +631,9 @@ function projectVisible(project, point, width, height, margin = 44) {
 }
 
 function formatTagSvg(label, x, y, width) {
+  if (!label || !String(label).trim()) return '';
   const text = escape(label);
-  const approxW = Math.max(76, Math.min(220, Math.round(label.length * 5.8 + 18)));
+  const approxW = Math.max(76, Math.min(280, Math.round(label.length * 5.8 + 18)));
   const half = approxW / 2;
   let dx = 0;
   if (x - half < 8) dx = 8 - (x - half);

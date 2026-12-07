@@ -2353,8 +2353,8 @@ function buildSphereWorld({
   );
   planetMesh.rotation.z = cfg.axialTilt || 0;
   if (cfg.id === 'azeroth') {
-    // Orient iconic Kalimdor + Great Sea Maelstrom + Eastern Kingdoms toward player spawn
-    planetMesh.rotation.y = -Math.PI * 0.52;
+    // Orient Kalimdor (Burning Teldrassil + Sword of Sargeras), Maelstrom & Eastern Kingdoms toward player spawn
+    planetMesh.rotation.y = -Math.PI * 0.30;
   }
   holder.add(planetMesh);
 
@@ -2425,6 +2425,12 @@ function buildSphereWorld({
     animParts.shards = shards;
   }
 
+  // Iconic Azeroth 3D orbital landmarks (Burning Teldrassil fire/smoke plume + Giant Sword of Sargeras in Silithus)
+  let azerothLandmarks = null;
+  if (cfg.id === 'azeroth') {
+    azerothLandmarks = attachAzerothIconicLandmarks(THREE, planetMesh, cfg.radius);
+  }
+
   return {
     planetMat,
     atmoMat,
@@ -2437,6 +2443,195 @@ function buildSphereWorld({
       }
       if (animParts.shards) {
         animParts.shards.rotation.y += dt * 0.009;
+      }
+      if (azerothLandmarks) {
+        azerothLandmarks.update(dt, elapsed);
+      }
+    },
+  };
+}
+
+/**
+ * Converts equirectangular canvas UV (u in [0..1] W->E, v in [0..1] N->S)
+ * to local 3D surface position on Three.js SphereGeometry(radius).
+ */
+function uvToSphereSurface(THREE, u, v, radius) {
+  const phi = u * Math.PI * 2;
+  const theta = v * Math.PI;
+  const sinT = Math.sin(theta);
+  return new THREE.Vector3(
+    -radius * Math.cos(phi) * sinT,
+    radius * Math.cos(theta),
+    radius * Math.sin(phi) * sinT,
+  );
+}
+
+/**
+ * Mounts animated 3D Burning Teldrassil (ember crown + rising flames & smoke wisps)
+ * and 3D Sword of Sargeras / Gorribal (obsidian-crimson titan greatsword + molten wound)
+ * directly onto Azeroth's spinning planetMesh at their exact Atlas UVs.
+ */
+function attachAzerothIconicLandmarks(THREE, planetMesh, radius) {
+  const upAxis = new THREE.Vector3(0, 1, 0);
+
+  // 1. BURNING TELDRASSIL (Northern Kalimdor: u=0.296, v=0.398)
+  const telPos = uvToSphereSurface(THREE, 0.296, 0.398, radius * 1.003);
+  const telNormal = telPos.clone().normalize();
+  const telGroup = new THREE.Group();
+  telGroup.name = 'Azeroth_BurningTeldrassil';
+  telGroup.position.copy(telPos);
+  telGroup.quaternion.setFromUnitVectors(upAxis, telNormal);
+  planetMesh.add(telGroup);
+
+  const emberGlowTex = createSoftGlowTexture(THREE, '#fff3b8', 'rgba(255, 108, 28, 0.85)', 'rgba(120, 22, 4, 0)');
+  const emberDisc = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: emberGlowTex,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  emberDisc.position.y = radius * 0.008;
+  emberDisc.scale.setScalar(radius * 0.068);
+  telGroup.add(emberDisc);
+
+  // Animated flame tongues + drifting ash smoke puffs rising into upper atmosphere
+  const flamePuffs = [];
+  const smokePuffs = [];
+  const puffGeo = new THREE.IcosahedronGeometry(radius * 0.011, 1);
+  for (let i = 0; i < 6; i++) {
+    const fMat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0xffa62b : 0xff4512,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const fMesh = new THREE.Mesh(puffGeo, fMat);
+    telGroup.add(fMesh);
+    flamePuffs.push({ mesh: fMesh, phase: i / 6, angle: i * 1.15 });
+  }
+  for (let i = 0; i < 8; i++) {
+    const sMat = new THREE.MeshBasicMaterial({
+      color: 0x3b2c2a,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    const sMesh = new THREE.Mesh(puffGeo, sMat);
+    telGroup.add(sMesh);
+    smokePuffs.push({ mesh: sMesh, phase: i / 8, drift: (i % 3) * 0.35 });
+  }
+
+  // 2. GIANT SWORD OF SARGERAS — GORRIBAL (Silithus Wound: u=0.292, v=0.650)
+  const silPos = uvToSphereSurface(THREE, 0.292, 0.650, radius * 0.968);
+  const silNormal = silPos.clone().normalize();
+  const swordAnchor = new THREE.Group();
+  swordAnchor.name = 'Azeroth_SwordOfSargeras';
+  swordAnchor.position.copy(silPos);
+  swordAnchor.quaternion.setFromUnitVectors(upAxis, silNormal);
+  // Iconic heroic tilt leaning slightly northeast out of the Silithus crater
+  const swordTilt = new THREE.Group();
+  swordTilt.rotation.set(0.20, 0.42, -0.22);
+  swordAnchor.add(swordTilt);
+  planetMesh.add(swordAnchor);
+
+  const sH = radius * 0.23;
+  const obsidianMat = new THREE.MeshStandardMaterial({
+    color: 0x3b3348,
+    roughness: 0.48,
+    metalness: 0.46,
+    emissive: 0x5c1a0a,
+    emissiveIntensity: 0.42,
+  });
+  const bronzeMat = new THREE.MeshStandardMaterial({
+    color: 0xd49d4f,
+    roughness: 0.42,
+    metalness: 0.54,
+    emissive: 0x4d2a0a,
+    emissiveIntensity: 0.30,
+  });
+  const magmaMat = new THREE.MeshBasicMaterial({
+    color: 0xff6b24,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  // Glowing Silithus impact crater magma aura (soft billboard sprite so it never shows hard edges on the limb)
+  const craterGlowTex = createSoftGlowTexture(THREE, '#fff0b2', 'rgba(255, 98, 28, 0.82)', 'rgba(110, 18, 6, 0)');
+  const craterGlow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: craterGlowTex,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  craterGlow.position.y = radius * 0.036;
+  craterGlow.scale.setScalar(radius * 0.105);
+  swordAnchor.add(craterGlow);
+
+  // Broad jagged blade shaft deeply impaled into Silithus
+  const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(sH * 0.16, sH * 0.78, sH * 0.055), obsidianMat);
+  bladeMesh.position.y = sH * 0.21;
+  swordTilt.add(bladeMesh);
+
+  // Glowing molten fuller spine extending straight down into the wound
+  const spineMesh = new THREE.Mesh(new THREE.BoxGeometry(sH * 0.045, sH * 0.70, sH * 0.068), magmaMat);
+  spineMesh.position.y = sH * 0.23;
+  swordTilt.add(spineMesh);
+
+  // Sweeping twin demonic crossguard wings
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(sH * 0.28, sH * 0.075, sH * 0.075), bronzeMat);
+    wing.position.set(side * sH * 0.17, sH * 0.56, 0);
+    wing.rotation.z = side * 0.42;
+    swordTilt.add(wing);
+  }
+
+  // Ribbed grip + blazing horned pommel crown
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(sH * 0.036, sH * 0.044, sH * 0.28, 8), obsidianMat);
+  grip.position.y = sH * 0.72;
+  swordTilt.add(grip);
+
+  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(sH * 0.065, 0), bronzeMat);
+  pommel.position.y = sH * 0.89;
+  swordTilt.add(pommel);
+
+  const pommelCore = new THREE.Mesh(new THREE.OctahedronGeometry(sH * 0.038, 0), magmaMat);
+  pommelCore.position.y = sH * 0.94;
+  swordTilt.add(pommelCore);
+
+  return {
+    update(_dt, elapsed) {
+      const flicker = 0.86 + Math.sin(elapsed * 9.3) * 0.10 + Math.cos(elapsed * 15.1) * 0.06;
+      emberDisc.scale.setScalar(radius * 0.068 * flicker);
+      craterGlow.scale.setScalar(radius * (0.105 + Math.sin(elapsed * 3.1) * 0.011));
+      for (const f of flamePuffs) {
+        const t = (elapsed * 0.55 + f.phase) % 1;
+        f.mesh.position.set(
+          Math.cos(f.angle + elapsed * 1.4) * radius * 0.011 * (1 - t * 0.4),
+          radius * (0.005 + t * 0.042),
+          Math.sin(f.angle + elapsed * 1.4) * radius * 0.011 * (1 - t * 0.4),
+        );
+        const s = (1 - t * 0.65) * (0.85 + Math.sin(elapsed * 8 + f.angle) * 0.2);
+        f.mesh.scale.setScalar(Math.max(0.15, s));
+        f.mesh.material.opacity = (1 - t) * 0.85;
+      }
+      for (const sm of smokePuffs) {
+        const t = (elapsed * 0.22 + sm.phase) % 1;
+        sm.mesh.position.set(
+          radius * (0.008 + t * 0.048) * Math.cos(sm.drift + 0.5),
+          radius * (0.022 + t * 0.085),
+          radius * (0.006 + t * 0.032) * Math.sin(sm.drift + 0.8),
+        );
+        sm.mesh.scale.setScalar(0.75 + t * 1.9);
+        sm.mesh.material.opacity = Math.sin(t * Math.PI) * 0.36;
       }
     },
   };

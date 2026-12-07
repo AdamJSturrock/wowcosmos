@@ -136,8 +136,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <!-- Live 3D WebGL Viewport -->
     <div class="space-viewport" data-space-viewport aria-label="${escape(tr('Great Dark Beyond 3D Cosmos Viewport', locale))}"></div>
 
-    <!-- Screen Vignette & Damage / Warp Flash Layer -->
+    <!-- Screen Vignette, Low-Atmosphere Entry Glow & Damage / Warp Flash Layer -->
     <div class="space-screen-fx" data-space-fx aria-hidden="true"></div>
+    <div class="space-atmo-fx" data-atmo-fx aria-hidden="true"></div>
 
     <!-- ── SCREEN 1: LOADING SCREEN ────────────────────────────────── -->
     <section class="space-overlay space-loader" data-space-loader aria-label="${escape(tr('Loading Great Dark Beyond', locale))}">
@@ -240,6 +241,16 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <span><kbd>M</kbd> Star Map</span>
         </div>
         <div class="space-launch-actions">
+          <button type="button" class="space-btn space-btn--ghost" data-open-talents>
+            <span>Talents &amp; Forge</span>
+            <span class="space-badge-pip" data-hangar-tp-badge hidden>1</span>
+          </button>
+          <button type="button" class="space-btn space-btn--ghost" data-open-arena="sortie">
+            <span>Daily Sortie</span>
+          </button>
+          <button type="button" class="space-btn space-btn--cyan" data-open-arena="mp">
+            <span>Online Dogfight</span>
+          </button>
           <button type="button" class="space-btn space-btn--gold space-btn--lg" data-launch-cosmos>
             <span>${escape(tr('Launch Into The Cosmos', locale))}</span>
             <span aria-hidden="true">→</span>
@@ -312,6 +323,13 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
 
         <div class="space-hud-right-cluster">
+          <button type="button" class="space-hud-pill-btn space-hud-pill-btn--talents" data-open-talents title="Pilot Talents &amp; Ship Upgrade Forge [K]">
+            <span>Talents</span><span class="space-kbd-hint"> [K]</span>
+            <span class="space-badge-pip" data-hud-tp-badge hidden>1</span>
+          </button>
+          <button type="button" class="space-hud-pill-btn space-hud-pill-btn--arena" data-open-arena="mp" title="Online Dogfight Arena &amp; Daily Sortie [L]">
+            <span>Arena</span><span class="space-kbd-hint"> [L]</span>
+          </button>
           <button type="button" class="space-hud-pill-btn" data-toggle-camera title="Toggle 3D Cockpit / 3rd Person [V]">
             <span data-camera-label>Cockpit</span><span class="space-kbd-hint"> [V]</span>
           </button>
@@ -319,10 +337,47 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <img class="space-btn-mini-icon" src="/src/space-sim/ui/icon-warp.webp" alt="" aria-hidden="true" width="18" height="18">
             <span>Map</span><span class="space-kbd-hint"> [M]</span>
           </button>
+          <button type="button" class="space-hud-icon-btn" data-toggle-photo title="Cinematic Photo Mode [P]" aria-label="Photo Mode">📷</button>
           <button type="button" class="space-hud-icon-btn" data-toggle-audio aria-pressed="true" title="Toggle Audio">🔊</button>
           <button type="button" class="space-hud-icon-btn" data-open-settings title="Settings & Controls [Esc]">⚙</button>
         </div>
       </header>
+
+      <!-- Capital Ship Boss Encounter Bar (shown automatically when a sector dreadnought is engaged) -->
+      <section class="space-boss-bar" data-boss-bar hidden aria-label="Capital Ship Boss Telemetry">
+        <div class="space-boss-head">
+          <div class="space-boss-ident">
+            <strong class="space-boss-name" data-boss-name>KIL'JAEDEN'S WRATH</strong>
+            <span class="space-boss-title" data-boss-title>Burning Legion Command Dreadnought</span>
+          </div>
+          <span class="space-boss-phase" data-boss-phase>PHASE 1 · SHIELDS UP</span>
+        </div>
+        <div class="space-boss-bars">
+          <div class="space-boss-track space-boss-track--shield"><div class="space-boss-fill" data-boss-shield-fill></div></div>
+          <div class="space-boss-track space-boss-track--hull"><div class="space-boss-fill" data-boss-hull-fill></div></div>
+        </div>
+        <div class="space-boss-subsystems" data-boss-subsystems></div>
+      </section>
+
+      <!-- Low-Atmosphere / Low-Orbit Altitude Telemetry Pill -->
+      <div class="space-low-orbit-pill" data-low-orbit-pill hidden role="status" aria-live="polite">
+        <span class="space-low-orbit-dot"></span>
+        <strong data-low-orbit-label>LOW ORBIT · AZEROTH</strong>
+        <span data-low-orbit-alt>ALT 82 KM</span>
+      </div>
+
+      <!-- Multiplayer Arena Kill Feed & Live Scoreboard (shown only in Online Dogfight) -->
+      <div class="space-mp-killfeed" data-mp-killfeed hidden aria-live="polite"></div>
+      <aside class="space-mp-panel" data-mp-panel hidden aria-label="Online Dogfight Scoreboard">
+        <div class="space-mp-head">
+          <span class="space-mp-live-dot"></span>
+          <strong data-mp-room-label>AZEROTH ORBIT</strong>
+          <span class="space-mp-transport" data-mp-transport>LIVE</span>
+        </div>
+        <ol class="space-mp-board" data-mp-board></ol>
+        <div class="space-mp-comms" data-mp-comms></div>
+        <button type="button" class="space-btn space-btn--ghost space-btn--xs" data-mp-leave>Leave Arena</button>
+      </aside>
 
       <!-- Compact Mobile Telemetry Strip (shown below top bar on mobile viewports) -->
       <div class="space-mobile-telemetry" data-mobile-telemetry aria-label="Flight vitals">
@@ -361,11 +416,17 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <strong class="space-banner-title" data-banner-title>Entered Argus System</strong>
       </div>
 
-      <!-- Orbital Lore Landmark Scan Prompt -->
-      <button type="button" class="space-scan-prompt" data-scan-prompt hidden>
-        <span class="space-scan-dot"></span>
-        <span data-scan-label>Press [F] to Scan Azeroth</span>
-      </button>
+      <!-- Orbital Lore Landmark Scan + Atmospheric Descent Action Bar -->
+      <div class="space-orbit-actions" data-orbit-actions>
+        <button type="button" class="space-scan-prompt" data-scan-prompt hidden>
+          <span class="space-scan-dot"></span>
+          <span data-scan-label>Press [F] to Scan Azeroth</span>
+        </button>
+        <button type="button" class="space-descent-prompt" data-descent-prompt hidden>
+          <span class="space-descent-dot"></span>
+          <span data-descent-label>Enter Atmosphere [Enter]</span>
+        </button>
+      </div>
 
       <!-- Bottom Ornate Vindicaar Flight & Weapons Console (minimized cleanly in 1st-person cockpit mode) -->
       <footer class="space-hud-bottom" data-hud-bottom>
@@ -377,6 +438,11 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div class="space-meter space-meter--hull">
             <div class="space-meter-head"><span>HULL</span><strong data-hud-hull-val>100%</strong></div>
             <div class="space-meter-track"><div class="space-meter-fill" data-hud-hull-bar></div></div>
+          </div>
+          <div class="space-pilot-xp-strip" data-open-talents title="Pilot Level &amp; XP · Click for Talents [K]">
+            <span data-hud-level>LV 1</span>
+            <div class="space-xp-track"><div class="space-xp-fill" data-hud-xp-bar></div></div>
+            <span data-hud-shards>150✦</span>
           </div>
         </div>
 
@@ -393,6 +459,12 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <div class="space-mini-meter">
               <span>BST</span>
               <div class="space-meter-track"><div class="space-meter-fill space-meter-fill--cyan" data-hud-boost-bar></div></div>
+            </div>
+            <div class="space-power-pills" role="group" aria-label="Reactor power diversion">
+              <button type="button" class="space-pwr-btn" data-power-mode="wep" aria-pressed="false" title="Divert Power to Weapons [1]">WEP</button>
+              <button type="button" class="space-pwr-btn" data-power-mode="eng" aria-pressed="false" title="Divert Power to Engines [2]">ENG</button>
+              <button type="button" class="space-pwr-btn" data-power-mode="shd" aria-pressed="false" title="Divert Power to Shields [3]">SHD</button>
+              <button type="button" class="space-pwr-btn" data-power-mode="balanced" aria-pressed="true" title="Balance Reactor Power [4]">BAL</button>
             </div>
           </div>
         </div>
@@ -444,10 +516,138 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <dl class="space-dossier-facts" data-dossier-facts></dl>
         <div class="space-dossier-actions">
           <a class="space-btn space-btn--gold space-btn--sm" data-dossier-atlas-link href="${escape(locAtlas)}" target="_blank" rel="noopener">Explore in Atlas ↗</a>
+          <button type="button" class="space-btn space-btn--cyan space-btn--sm" data-dossier-descent-btn hidden>Enter Atmosphere</button>
           <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-dossier-close>Resume Flight</button>
         </div>
       </aside>
     </section>
+
+    <!-- ── PHOTO MODE FLOATING TOOLBAR (modern-web-guidance toolbar pattern) ── -->
+    <section class="space-photo-bar" data-photo-bar hidden aria-label="Cinematic Photo Mode">
+      <div class="space-photo-sliders">
+        <label><span>FOV</span><input type="range" min="28" max="88" value="54" data-photo-fov></label>
+        <label><span>ROLL</span><input type="range" min="-40" max="40" value="0" data-photo-roll></label>
+        <label><span>BLOOM</span><input type="range" min="0" max="200" value="100" data-photo-bloom></label>
+      </div>
+      <div role="toolbar" focusgroup="toolbar wrap" aria-label="Photo mode controls" class="space-photo-toolbar" data-photo-toolbar>
+        <div role="group" aria-label="Capture actions" class="space-photo-group">
+          <button type="button" class="space-btn space-btn--gold space-btn--sm" data-photo-capture title="Download 2x PNG Poster">Capture Poster</button>
+          <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-photo-reset title="Reset Camera Angle">Reset Angle</button>
+        </div>
+        <span role="separator" aria-orientation="vertical" class="space-toolbar-sep"></span>
+        <div role="group" aria-label="Exit photo mode" class="space-photo-group">
+          <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-photo-exit title="Exit Photo Mode [P]">Exit [P]</button>
+        </div>
+      </div>
+      <span class="space-photo-hint">Drag viewport to orbit · Scroll to zoom</span>
+    </section>
+    <p role="status" class="space-sr-only" data-toolbar-status></p>
+
+    <!-- ── NATIVE MODAL DIALOG: PILOT TALENT TREES & UPGRADE FORGE [K] ── -->
+    <dialog id="space-talents-dialog" class="space-native-dialog space-talents-dialog" closedby="any" aria-labelledby="space-talents-title" data-talents-dialog>
+      <div class="space-dialog-shell">
+        <img class="space-panel-crest space-panel-crest--sm" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="160" height="44">
+        <header class="space-dialog-head">
+          <div>
+            <span class="space-kicker" data-talents-rank>ASTRAL INITIATE · LEVEL 1</span>
+            <h1 id="space-talents-title">Starship Talents &amp; Upgrade Forge</h1>
+          </div>
+          <div class="space-dialog-currencies">
+            <span class="space-currency-pill space-currency-pill--tp"><strong data-talents-points>1</strong> Talent Pts</span>
+            <span class="space-currency-pill space-currency-pill--shards"><strong data-talents-shards>150</strong> ✦ Shards</span>
+            <form method="dialog"><button type="submit" class="space-hud-icon-btn" aria-label="Close Talents and Forge" autofocus>✕</button></form>
+          </div>
+        </header>
+        <div class="space-talents-xp-bar">
+          <div class="space-talents-xp-fill" data-talents-xp-fill></div>
+          <span data-talents-xp-label>0 / 300 XP to Level 2</span>
+        </div>
+        <div class="space-talents-body">
+          <section class="space-talent-trees-grid" data-talent-trees-grid aria-label="Warcraft Starship Talent Trees"></section>
+          <section class="space-upgrade-forge" aria-label="Starship Upgrade Forge">
+            <div class="space-forge-head">
+              <h2>Starship Upgrade Forge (Mk I – Mk V)</h2>
+              <button type="button" class="space-btn space-btn--ghost space-btn--xs" data-talents-respec>Free Talent Respec</button>
+            </div>
+            <div class="space-upgrades-grid" data-upgrades-grid></div>
+          </section>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ── NATIVE MODAL DIALOG: ONLINE DOGFIGHT ARENA & DAILY COSMIC SORTIE [L] ── -->
+    <dialog id="space-arena-dialog" class="space-native-dialog space-arena-dialog" closedby="any" aria-labelledby="space-arena-title" data-arena-dialog>
+      <div class="space-dialog-shell">
+        <img class="space-panel-crest space-panel-crest--sm" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="160" height="44">
+        <header class="space-dialog-head">
+          <div>
+            <span class="space-kicker">GREAT DARK BEYOND · COSMIC OPERATIONS</span>
+            <h1 id="space-arena-title">Online Dogfight Arena &amp; Daily Sortie</h1>
+          </div>
+          <form method="dialog"><button type="submit" class="space-hud-icon-btn" aria-label="Close Cosmic Operations" autofocus>✕</button></form>
+        </header>
+
+        <div class="space-arena-tabs" role="tablist" aria-label="Cosmic Operations Mode">
+          <button type="button" role="tab" class="space-chip" data-arena-tab="mp" aria-selected="true">Online Dogfight Arena</button>
+          <button type="button" role="tab" class="space-chip" data-arena-tab="sortie" aria-selected="false">Daily Cosmic Sortie &amp; Leaderboard</button>
+        </div>
+
+        <!-- TAB 1: ONLINE WARCRAFT SPACE DOGFIGHTING -->
+        <div class="space-arena-pane" data-arena-pane="mp">
+          <div class="space-mp-setup-row">
+            <label class="space-field">
+              <span>Pilot Callsign</span>
+              <input type="text" maxlength="20" placeholder="Vindicaar Ace" data-mp-callsign>
+            </label>
+            <label class="space-field">
+              <span>Private Squadron Code (Optional)</span>
+              <input type="text" maxlength="20" placeholder="Leave blank for public sector" data-mp-room-code>
+            </label>
+            <label class="space-setting-row space-setting-row--inline">
+              <span>Ace Bot Wingmen Fill</span>
+              <input type="checkbox" data-mp-fill-bots checked>
+            </label>
+          </div>
+          <div class="space-arena-cards" data-mp-arena-list></div>
+        </div>
+
+        <!-- TAB 2: DAILY COSMIC SORTIE & GLOBAL KV LEADERBOARD -->
+        <div class="space-arena-pane" data-arena-pane="sortie" hidden>
+          <div class="space-sortie-hero" data-sortie-card>
+            <div>
+              <span class="space-kicker" data-sortie-date>DAILY COSMIC SORTIE</span>
+              <h2 data-sortie-title>Argus Orbital Siege</h2>
+              <p data-sortie-sub>Scan the world, recover 2 relics, and defeat the Sector Capital Dreadnought.</p>
+              <div class="space-sortie-meta" data-sortie-meta></div>
+            </div>
+            <div class="space-sortie-cta-col">
+              <button type="button" class="space-btn space-btn--gold" data-launch-sortie>Launch Daily Sortie →</button>
+              <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-spawn-boss-now>Engage Sector Boss</button>
+            </div>
+          </div>
+
+          <div class="space-sortie-result" data-sortie-result hidden>
+            <strong data-sortie-result-title>Sortie Complete!</strong>
+            <div class="space-sortie-result-actions">
+              <input type="text" maxlength="24" placeholder="Pilot Callsign" data-sortie-callsign>
+              <button type="button" class="space-btn space-btn--gold space-btn--sm" data-sortie-submit>Submit to Global Leaderboard</button>
+              <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-sortie-share>Copy Share Card</button>
+            </div>
+          </div>
+
+          <div class="space-lb-wrap">
+            <div class="space-lb-head">
+              <h3>Global Pilot Leaderboard</h3>
+              <div class="space-lb-toggle">
+                <button type="button" class="space-chip" data-lb-scope="daily" aria-pressed="true">Today</button>
+                <button type="button" class="space-chip" data-lb-scope="alltime" aria-pressed="false">All-Time</button>
+              </div>
+            </div>
+            <ol class="space-lb-list" data-lb-list></ol>
+          </div>
+        </div>
+      </div>
+    </dialog>
 
     <!-- ── STAR MAP CONTAINER ──────────────────────────────────────── -->
     <section class="space-starmap-host" data-space-starmap hidden aria-label="${escape(tr('Cosmic Star Map', locale))}"></section>
@@ -499,8 +699,11 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div><kbd>Right Click / R</kbd><span>Homing Seeker Missiles</span></div>
           <div><kbd>X</kbd><span>Signature Ultimate Ability</span></div>
           <div><kbd>T</kbd><span>Cycle Hostile Target Lock</span></div>
-          <div><kbd>F</kbd><span>Orbital Lore Scan + Voiceover</span></div>
+          <div><kbd>1 / 2 / 3 / 4</kbd><span>Reactor Power: WEP / ENG / SHD / BAL</span></div>
+          <div><kbd>K / L / P</kbd><span>Talents &amp; Forge / Online Arena / Photo Mode</span></div>
+          <div><kbd>F / Enter</kbd><span>Orbital Lore Scan / Atmospheric Descent</span></div>
           <div><kbd>V / M / Tab</kbd><span>Cockpit / Star Map / Aim Mode</span></div>
+          <div><kbd>Gamepad</kbd><span>Full Dual-Stick, Triggers &amp; Rumble Support</span></div>
         </div>
 
         <div class="space-modal-actions">

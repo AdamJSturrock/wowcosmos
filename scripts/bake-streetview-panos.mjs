@@ -1119,10 +1119,10 @@ async function prepareViewpointScene(vp) {
 
       if (job.isCenter) centerRoot = parsed;
 
-      // Center tile: full 129x129 (4.16-yard vertex spacing) + 1024x1024 CASC BLP splat!
+      // Center tile: full 129x129 (4.16-yard vertex spacing) + 2048x2048 crisp CASC BLP splat!
       // Surrounding 8 tiles: 65x65 (8.33-yard spacing) + 512x512 CASC BLP splat!
       const stride = job.isCenter ? 1 : 2;
-      const texRes = job.isCenter ? 1024 : 512;
+      const texRes = job.isCenter ? 2048 : 512;
 
       const [texWebp, objBuf] = await Promise.all([
         bakeTileGroundTexture(job.entry, parsed, wdt.hasBigAlpha, texRes),
@@ -1401,7 +1401,10 @@ async function prepareViewpointScene(vp) {
 // Headless Chrome + Three.js 6-Face Cubemap -> Equirectangular Renderer HTML
 // ---------------------------------------------------------------------------
 
-function buildBakerHTML(viewpointIds) {
+function buildBakerHTML(viewpointIds, { outWidth = 4096 } = {}) {
+  const outW = outWidth >= 4096 ? 4096 : 2048;
+  const outH = outW >> 1;
+  const faceRes = outW >= 4096 ? 1536 : 768;
   return `<!doctype html>
 <html>
 <head>
@@ -1409,7 +1412,7 @@ function buildBakerHTML(viewpointIds) {
 <style>html,body{margin:0;padding:0;background:#000;overflow:hidden;}</style>
 </head>
 <body>
-<canvas id="out" width="2048" height="1024"></canvas>
+<canvas id="out" width="${outW}" height="${outH}"></canvas>
 <script type="module">
 import {
   ACESFilmicToneMapping,
@@ -1442,9 +1445,9 @@ const TILE_SIZE = ${TILE_SIZE};
 const DEG2RAD = Math.PI / 180;
 const REPEAT_WRAPPING = 1000;
 const CLAMP_WRAPPING = 1001;
-const FACE_RES = 768;
-const OUT_W = 2048;
-const OUT_H = 1024;
+const FACE_RES = ${faceRes};
+const OUT_W = ${outW};
+const OUT_H = ${outH};
 
 async function postLog(msg) {
   await fetch('/__log', { method: 'POST', body: String(msg) }).catch(() => {});
@@ -2327,11 +2330,13 @@ function parseArgs(argv) {
     outDir: DEFAULT_OUT_DIR,
     bucket: DEFAULT_BUCKET,
     baseUrl: DEFAULT_BASE_URL,
+    res: 4096,
     upload: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--upload') opts.upload = true;
+    else if (a === '--res' && argv[i + 1]) opts.res = Number(argv[++i]) >= 4096 ? 4096 : 2048;
     else if (a === '--region' && argv[i + 1]) opts.region = argv[++i].trim().toLowerCase();
     else if (a === '--limit' && argv[i + 1]) opts.limit = Math.max(1, Number(argv[++i]) || 0);
     else if (a === '--ids' && argv[i + 1]) {
@@ -2395,9 +2400,11 @@ async function main() {
     process.exit(1);
   }
 
-  // Stage 2: Launch Headless Chrome + Three.js to render 6-face cubemaps -> 2048x1024 equirectangular
-  console.log(`[chrome] Baking ${readyIds.length} full 3D CASC (Terrain + WMOs + M2s) 360° panoramas via Three.js...`);
-  const bakerHtml = buildBakerHTML(readyIds);
+  // Stage 2: Launch Headless Chrome + Three.js to render 6-face cubemaps -> 4K/2K equirectangular
+  const outW = opts.res >= 4096 ? 4096 : 2048;
+  const outH = outW >> 1;
+  console.log(`[chrome] Baking ${readyIds.length} full 3D CASC (${outW}x${outH}) 360° panoramas via Three.js...`);
+  const bakerHtml = buildBakerHTML(readyIds, { outWidth: outW });
   const rawPanos = new Map();
   let resolveDone;
   const donePromise = new Promise((r) => { resolveDone = r; });
@@ -2530,16 +2537,17 @@ async function main() {
   const { port } = server.address();
   const chromePath = findChrome();
 
+  const useMetal = process.platform === 'darwin';
   const chromeArgs = [
     '--headless=new',
     '--no-sandbox',
-    '--disable-gpu-sandbox',
     '--ignore-gpu-blocklist',
     '--enable-webgl',
     '--use-gl=angle',
-    '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader',
-    '--window-size=2080,1120',
+    ...(useMetal
+      ? ['--use-angle=metal']
+      : ['--disable-gpu-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+    `--window-size=${Math.min(4096, outW)},${Math.min(2048, outH)}`,
     `http://127.0.0.1:${port}/__baker`,
   ];
 
@@ -2579,8 +2587,8 @@ async function main() {
     const thumbPath = path.join(panosDir, `${id}-thumb.webp`);
 
     const [fullBuf, midBuf, thumbBuf] = await Promise.all([
-      sharp(pngBuf).resize(2048, 1024).webp({ quality: 86, effort: 4 }).toBuffer(),
-      sharp(pngBuf).resize(1024, 512).webp({ quality: 82, effort: 4 }).toBuffer(),
+      sharp(pngBuf).resize(outW, outH).webp({ quality: 86, effort: 4 }).toBuffer(),
+      sharp(pngBuf).resize(outW >= 4096 ? 1536 : 1024, outW >= 4096 ? 768 : 512).webp({ quality: 82, effort: 4 }).toBuffer(),
       sharp(pngBuf).resize(256, 128).webp({ quality: 78, effort: 4 }).toBuffer(),
     ]);
 

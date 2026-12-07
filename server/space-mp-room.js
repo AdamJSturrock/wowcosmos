@@ -800,6 +800,7 @@ export class SpaceDogfightRoom {
     const encoded = JSON.stringify(payload);
     for (const ws of this.getActiveSockets()) {
       if (ws === excludeWs) continue;
+      if (!this.getSocketPlayerId(ws)) continue;
       try {
         ws.send(encoded);
       } catch {
@@ -981,6 +982,7 @@ async function handleRoomsList(env) {
   return jsonResponse({
     ok: true,
     serverTime: now,
+    wsEnabled: Boolean(env?.SPACE_ROOMS && typeof env.SPACE_ROOMS.idFromName === 'function'),
     sectors: ARENA_SECTORS,
     rooms,
   });

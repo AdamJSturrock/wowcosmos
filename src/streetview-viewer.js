@@ -13,6 +13,7 @@ import {
   cascWorldToContinentUv,
   resolveNodeCascMeta,
 } from './streetview-world-coords.js';
+import { calibrateCascRegionRect } from './terrain-3d.js';
 
 let live3dModulePromise = null;
 function loadLive3DModule() {
@@ -1355,7 +1356,8 @@ export function createStreetViewViewer({
     if (viewMode === 'live3d' && liveWorldPos && STREETVIEW_REGIONS[currentNode.regionId]?.bounds) {
       const [cu, cv] = cascWorldToContinentUv(currentNode.regionId, liveWorldPos.worldX, liveWorldPos.worldY);
       const [l, t, r, b] = STREETVIEW_REGIONS[currentNode.regionId].bounds;
-      liveUv = [l + (r - l) * cu, t + (b - t) * cv];
+      const cal = calibrateCascRegionRect(currentNode.regionId, [l, t, r - l, b - t]) || [l, t, r - l, b - t];
+      liveUv = [cal[0] + cal[2] * cu, cal[1] + cal[3] * cv];
     }
 
     let minU = Infinity;
@@ -1420,10 +1422,8 @@ export function createStreetViewViewer({
     if (!curPt && Array.isArray(currentNode.worldUv)) {
       curPt = toPt(currentNode);
     }
-    if (viewMode === 'live3d' && liveWorldPos && STREETVIEW_REGIONS[currentNode.regionId]?.bounds) {
-      const [cu, cv] = cascWorldToContinentUv(currentNode.regionId, liveWorldPos.worldX, liveWorldPos.worldY);
-      const [l, t, r, b] = STREETVIEW_REGIONS[currentNode.regionId].bounds;
-      curPt = toPt({ worldUv: [l + (r - l) * cu, t + (b - t) * cv] });
+    if (viewMode === 'live3d' && liveUv) {
+      curPt = toPt({ worldUv: liveUv });
     }
     if (curPt && curStage) {
       const { yawDeg, fov } = curStage.getOrientation();

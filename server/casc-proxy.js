@@ -86,21 +86,34 @@ export async function handleCascProxyRequest(request, { ctx = null, fetchImpl = 
     }
   }
 
-  // 3. Upstream Wago CASC CDN fetch
+  // 3. Upstream Wago CASC CDN fetch (with retry on transient 429/5xx)
   const upstreamUrl = `${UPSTREAM_BASE}/${fid}`;
-  let upstreamRes;
-  try {
-    upstreamRes = await fetchImpl(upstreamUrl, {
-      method: 'GET',
-      headers: {
-        'User-Agent': 'WoWCosmos-StreetView/2.0 (+https://wowcosmos.com)',
-      },
-    });
-  } catch {
-    return new Response('Upstream CASC unavailable', {
-      status: 502,
-      headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' },
-    });
+  let upstreamRes = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      upstreamRes = await fetchImpl(upstreamUrl, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'WoWCosmos-StreetView/2.0 (+https://wowcosmos.com)',
+        },
+      });
+      if (upstreamRes && (upstreamRes.ok || upstreamRes.status === 404)) break;
+      if (upstreamRes && (upstreamRes.status === 429 || upstreamRes.status >= 500) && attempt < 2) {
+        const delayMs = 180 * (attempt + 1);
+        await new Promise(r => setTimeout(r, delayMs));
+        continue;
+      }
+      break;
+    } catch {
+      if (attempt < 2) {
+        await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
+        continue;
+      }
+      return new Response('Upstream CASC unavailable', {
+        status: 502,
+        headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' },
+      });
+    }
   }
 
   if (!upstreamRes || !upstreamRes.ok) {
