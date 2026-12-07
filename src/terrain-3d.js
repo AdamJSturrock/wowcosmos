@@ -25,7 +25,58 @@ export const CASC_REGION_ART_SUBRECTS = {
   karesh: [-0.3988, -0.6742, 1.9347, 2.4176],
   harandar: [-0.0908, -0.4503, 1.1972, 2.0074],
   predacea: [0.0004, -0.1097, 0.8388, 1.2584],
+  krokuun: [0.1542, -0.2204, 0.7179, 1.2918],
+  'eredath-macaree': [-0.2212, -0.6337, 1.1458, 1.7181],
+  'antoran-wastes': [-0.1336, -0.3189, 1.0980, 1.6471],
+  mardum: [-0.4908, -0.4650, 1.5670, 2.1369],
+  deepholm: [-0.0290, -0.2757, 1.0458, 1.5686],
+  nazjatar: [0.1246, -0.7077, 0.8754, 2.0630],
+  'darkmoon-island': [-0.6805, -0.9597, 2.0090, 3.0118],
+  'the-wandering-isle': [-0.5320, -0.7951, 1.9969, 2.6979],
+  bastion: [-0.0531, -0.0740, 1.0397, 1.1996],
+  maldraxxus: [-0.0698, -0.1230, 1.1852, 1.2698],
+  ardenweald: [-0.0674, -0.0193, 1.1205, 1.2324],
+  revendreth: [-0.0326, -0.0916, 1.1374, 1.2793],
+  'the-maw': [-0.0966, -0.0483, 1.2884, 1.3525],
+  'zereth-mortis': [-0.0451, -0.9526, 1.6196, 2.7527],
 };
+
+export const MINIMAP_ARTIFACT_CUTOUTS = {
+  // Strip untextured flat-grey Blizzard WDT dev/placeholder rectangles outside Zandalar's coastline
+  // (left edge west of Vol'dun and upper-right edge east of Kul Tiras).
+  zandalar: [
+    [0.0, 0.54, 0.08, 0.25],
+    [0.84, 0.18, 0.16, 0.15],
+  ],
+};
+
+/**
+ * Strips known flat-grey CASC WDT placeholder/dev tile artifacts from a region's minimap image
+ * before GPU upload or world-composite drawing, returning a clean canvas (or the original image
+ * untouched when no cutouts apply).
+ */
+export function sanitizeMinimapImage(regionId, img) {
+  const cutouts = MINIMAP_ARTIFACT_CUTOUTS[regionId];
+  if (!cutouts?.length || !img || typeof document === 'undefined') return img;
+  const w = img.naturalWidth || img.width || 0;
+  const h = img.naturalHeight || img.height || 0;
+  if (!w || !h) return img;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext?.('2d');
+  if (!ctx) return img;
+  ctx.drawImage(img, 0, 0, w, h);
+  for (const [u, v, du, dv] of cutouts) {
+    ctx.clearRect(
+      Math.floor(u * w),
+      Math.floor(v * h),
+      Math.ceil(du * w),
+      Math.ceil(dv * h),
+    );
+  }
+  return canvas;
+}
 
 let sharedManifestPromise = null;
 let sharedManifestData = null;
@@ -65,8 +116,9 @@ export function loadRegionMinimapImage(regionId, onReady) {
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.onload = () => {
-      sharedMinimapImages.set(regionId, img);
-      onReady?.(regionId, img);
+      const clean = sanitizeMinimapImage(regionId, img);
+      sharedMinimapImages.set(regionId, clean);
+      onReady?.(regionId, clean);
     };
     img.onerror = () => sharedMinimapImages.set(regionId, 'failed');
     img.src = /^https?:\/\//i.test(mini.url || '')
@@ -98,8 +150,8 @@ const LATITUDE_SCALE = Math.PI / textureBounds[3];
 const ORIGIN_X = textureBounds[0] + textureBounds[2] * 0.5;
 const ORIGIN_Y = textureBounds[1] + textureBounds[3] * 0.5;
 
-const PERSPECTIVE_FOCAL_FACTOR = 1.35;
-const DEFAULT_ELEVATION_SCALE = 0.025;
+const PERSPECTIVE_FOCAL_FACTOR = 2.5;
+const DEFAULT_ELEVATION_SCALE = 0.012;
 const DEFAULT_SUN = [-0.48, 0.62, 0.76];
 const COLOR_TEX_UNIT = 0;
 const DEM_TEX_UNIT = 7;
@@ -113,6 +165,19 @@ const smoothstep = (edge0, edge1, x) => {
 };
 
 /**
+ * Google-Earth-style orbital-to-surface tilt curve: keeps the whole planet centered and spherical
+ * when pulled all the way out to space (scale <= 1.25), while ramping smoothly to full horizon
+ * oblique tilt as you approach continental and zone zoom (scale >= 1.9).
+ */
+export function effectiveTiltForScale(tilt = 0, scale = 1) {
+  const safeTilt = clamp(Number(tilt) || 0, 0, MAX_TILT_RAD);
+  if (safeTilt === 0) return 0;
+  const s = Math.max(0.5, Number(scale) || 1);
+  const zoomFactor = 0.14 + 0.86 * smoothstep(1.15, 1.9, s);
+  return safeTilt * zoomFactor;
+}
+
+/**
  * Inverse perspective camera distance in inverse CSS-pixel units.
  * Equals 0 at tilt === 0 so perspective degrades smoothly to exact orthographic projection.
  */
@@ -123,14 +188,14 @@ export function perspectiveInvDistance(height, tilt) {
 }
 
 /**
- * Zoom-adaptive relief exaggeration so mountains stay dramatic from orbital view down to capital zoom.
+ * Zoom-adaptive relief exaggeration: realistic grounded mountain relief without warping the globe.
  */
 export function computeElevationScale(scale = 1, tilt = DEFAULT_3D_TILT_RAD) {
   const safeTilt = clamp(Math.abs(Number(tilt) || 0), 0, MAX_TILT_RAD);
   if (safeTilt === 0) return 0;
   const tiltRamp = smoothstep(0, 0.35, safeTilt);
   const s = Math.max(0.6, Number(scale) || 1);
-  return (0.032 / Math.pow(s, 0.72)) * tiltRamp;
+  return (0.011 / Math.pow(s, 0.55)) * tiltRamp;
 }
 
 /**
@@ -532,24 +597,21 @@ const TERRAIN_VS_BASE = `
   uniform sampler2D uDemMap;
   uniform float uUseVertexDem;
   uniform vec4 uDemRect;
-  uniform vec4 uMinimapRect;
   uniform vec2 uViewport;
   uniform vec2 uCenter;
   uniform float uRadius;
-  uniform float uCapRadius;
+  uniform float uCapAngle;
   uniform float uYaw;
   uniform vec2 uPitch;
   uniform vec2 uBearingTrig;
   uniform vec2 uTiltTrig;
   uniform float uPerspK;
   uniform float uElevationScale;
+  uniform vec4 uWhirlpool;
+  uniform vec4 uMaelstrom;
 
-  varying vec2 vAtlasUv;
-  varying float vNorth;
-  varying vec2 vDemUv;
-  varying float vDemMask;
-  varying vec2 vMinimapUv;
-  varying float vMinimapMask;
+  varying vec3 vSourceSphere;
+  varying vec3 vWorldPoint;
   varying float vHeight;
   varying vec3 vNormalView;
   varying float vViewDepth;
@@ -561,14 +623,17 @@ const TERRAIN_VS_BASE = `
   }
 
   void main() {
-    // Map unit square [-1, 1]^2 smoothly onto a circular cap around (view.yaw, view.pitch).
+    // Map unit square [-1, 1]^2 smoothly onto a geodesic spherical cap around (view.yaw, view.pitch)
+    // covering past the equator when zoomed out so tilted orbital globes never clip their horizon.
     vec2 disc = vec2(
       aGrid.x * sqrt(max(0.0, 1.0 - 0.5 * aGrid.y * aGrid.y)),
       aGrid.y * sqrt(max(0.0, 1.0 - 0.5 * aGrid.x * aGrid.x))
     );
-    vec2 bPlane = disc * uCapRadius;
-    float r2 = dot(bPlane, bPlane);
-    float pz0 = sqrt(max(0.0, 1.0 - min(1.0, r2)));
+    float dLen = length(disc);
+    float theta = dLen * uCapAngle;
+    vec2 dir2 = dLen > 1e-5 ? (disc / dLen) : vec2(0.0);
+    vec2 bPlane = dir2 * sin(theta);
+    float pz0 = cos(theta);
 
     // Rotate from bearing-aligned cap space back to camera sphere space (inverse bearing).
     float cb = uBearingTrig.x;
@@ -576,37 +641,43 @@ const TERRAIN_VS_BASE = `
     float lx0 = bPlane.x * cb + bPlane.y * sb;
     float ly0 = -bPlane.x * sb + bPlane.y * cb;
 
-    // Exact inverse Mercator chart UV matching sphere-surface.js.
+    // Exact sphere coordinates matching sphere-surface.js (UV computed per-pixel in FS to avoid seam).
     float sourceY = ly0 * uPitch.x + pz0 * uPitch.y;
     float sourceZ = pz0 * uPitch.x - ly0 * uPitch.y;
+    vSourceSphere = vec3(lx0, sourceY, sourceZ);
+
+    float cy = cos(uYaw);
+    float syYaw = sin(uYaw);
+    vWorldPoint = vec3(lx0 * cy + sourceZ * syYaw, sourceY, sourceZ * cy - lx0 * syYaw);
+
     float north = clamp(sourceY, -0.9999999, 0.9999999);
     float chartY = 0.5 - 0.5 * log((1.0 + north) / (1.0 - north)) / 3.14159265;
     vec2 atlasUv = vec2(
       fract(atan(lx0, sourceZ) / 6.2831853 + uYaw / 6.2831853 + 0.5),
       chartY
     );
-    vAtlasUv = atlasUv;
-    vNorth = north;
 
     // Map atlas UV into active DEM rect (handles longitude seam wrap cleanly).
     float localU = atlasUv.x + floor(uDemRect.x + uDemRect.z * 0.5 - atlasUv.x + 0.5);
     vec2 demUv = (vec2(localU, atlasUv.y) - uDemRect.xy) / max(uDemRect.zw, vec2(0.0001));
-    vDemUv = demUv;
-
     vec2 border = min(demUv, 1.0 - demUv);
     float demMask = smoothstep(0.0, 0.03, min(border.x, border.y));
-    vDemMask = demMask;
-
-    // Independent minimap UV mapping (supports both per-continent calibrated rects & world composite).
-    float miniLocalU = atlasUv.x + floor(uMinimapRect.x + uMinimapRect.z * 0.5 - atlasUv.x + 0.5);
-    vec2 miniUv = (vec2(miniLocalU, atlasUv.y) - uMinimapRect.xy) / max(uMinimapRect.zw, vec2(0.0001));
-    vMinimapUv = miniUv;
-    vec2 miniBorder = min(miniUv, 1.0 - miniUv);
-    vMinimapMask = smoothstep(0.0, 0.02, min(miniBorder.x, miniBorder.y));
 
     float h = 0.0;
     if (uUseVertexDem > 0.5 && demMask > 0.001) {
       h = sampleDemHeight(demUv) * demMask;
+    }
+    // Concave 3D whirlpool depression for the Satellite Maelstrom when tilted in 3D.
+    if (uMaelstrom.x > 0.01 && uElevationScale > 0.0001) {
+      float mdx = fract(atlasUv.x - uWhirlpool.x + 0.5) - 0.5;
+      float mdy = atlasUv.y - uWhirlpool.y;
+      vec2 mp = vec2(mdx / max(uWhirlpool.z, 0.001), mdy / max(uWhirlpool.w, 0.001));
+      float mr = length(mp);
+      if (mr < 1.02) {
+        float b = 1.0 - smoothstep(0.04, 1.02, mr);
+        float bowl = b * sqrt(max(0.0001, b)) * step(0.0001, b);
+        h -= bowl * 0.48 * uMaelstrom.x;
+      }
     }
     vHeight = h;
 
@@ -637,7 +708,7 @@ const TERRAIN_VS_BASE = `
 
     vec3 viewVec = normalize(vec3(-uPerspK * tx, -uPerspK * ty, denom));
     vViewDepth = dot(nTilted, viewVec);
-    vHorizon = clamp((bPlane.y / max(uCapRadius, 0.001)) * 0.5 + 0.5, 0.0, 1.0);
+    vHorizon = clamp((bPlane.y / max(sin(min(uCapAngle, 1.5707963)), 0.001)) * 0.5 + 0.5, 0.0, 1.0);
   }
 `;
 
@@ -650,6 +721,10 @@ const TERRAIN_FS = `
   uniform float uNormalStrength;
   uniform float uTiltFactor;
   uniform vec3 uSkyColor;
+  uniform float uYaw;
+  uniform vec2 uBearingTrig;
+  uniform vec4 uDemRect;
+  uniform vec4 uMinimapRect;
   uniform sampler2D uRegionalMap;
   uniform sampler2D uLocalMap;
   uniform sampler2D uUpperMap;
@@ -669,17 +744,37 @@ const TERRAIN_FS = `
   uniform vec3 uTrimmed;
   uniform float uNativeMix;
   uniform float uCityMix;
+  uniform float uCloudMode;
+  uniform float uCloudTime;
+  uniform vec2 uFogBand;
+  uniform vec2 uOrbitalClouds;
+  uniform vec4 uWhirlpool;
+  uniform float uWhirlpoolPhase;
+  uniform vec4 uMaelstrom;
+  uniform vec4 uTeldrassilFire;
+  uniform vec2 uTeldrassilGlow;
 
-  varying vec2 vAtlasUv;
-  varying float vNorth;
-  varying vec2 vDemUv;
-  varying float vDemMask;
-  varying vec2 vMinimapUv;
-  varying float vMinimapMask;
+  varying vec3 vSourceSphere;
+  varying vec3 vWorldPoint;
   varying float vHeight;
   varying vec3 vNormalView;
   varying float vViewDepth;
   varying float vHorizon;
+
+  float hashCell(vec3 p) {
+    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+  }
+
+  float grain(vec3 p) {
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = mix(hashCell(cell), hashCell(cell + vec3(1.0, 0.0, 0.0)), f.x);
+    float b = mix(hashCell(cell + vec3(0.0, 1.0, 0.0)), hashCell(cell + vec3(1.0, 1.0, 0.0)), f.x);
+    float c = mix(hashCell(cell + vec3(0.0, 0.0, 1.0)), hashCell(cell + vec3(1.0, 0.0, 1.0)), f.x);
+    float d = mix(hashCell(cell + vec3(0.0, 1.0, 1.0)), hashCell(cell + vec3(1.0, 1.0, 1.0)), f.x);
+    return mix(mix(a, b, f.y), mix(c, d, f.y), f.z);
+  }
 
   // Zone / region artwork inlays, mirroring the flat globe shader so zone maps show in 3D.
   vec3 inlayArt(vec3 base, sampler2D map, vec4 rect, vec2 uv, float blend, float mask) {
@@ -710,32 +805,68 @@ const TERRAIN_FS = `
   void main() {
     if (vViewDepth < -0.04) discard;
 
-    vec4 baseSample = texture2D(uColorMap, vAtlasUv);
-    vec3 art = baseSample.rgb;
+    // Reconstruct exact Mercator atlas UV per-pixel from the unit sphere so there is zero antimeridian seam.
+    vec3 sp = normalize(vSourceSphere);
+    float north = clamp(sp.y, -0.9999999, 0.9999999);
+    float chartY = 0.5 - 0.5 * log((1.0 + north) / (1.0 - north)) / 3.14159265;
+    vec2 atlasUv = vec2(
+      fract(atan(sp.x, sp.z) / 6.2831853 + uYaw / 6.2831853 + 0.5),
+      chartY
+    );
+
+    float localU = atlasUv.x + floor(uDemRect.x + uDemRect.z * 0.5 - atlasUv.x + 0.5);
+    vec2 demUv = (vec2(localU, atlasUv.y) - uDemRect.xy) / max(uDemRect.zw, vec2(0.0001));
+    vec2 demBorder = min(demUv, 1.0 - demUv);
+    float demMask = smoothstep(0.0, 0.03, min(demBorder.x, demBorder.y));
+
+    float miniLocalU = atlasUv.x + floor(uMinimapRect.x + uMinimapRect.z * 0.5 - atlasUv.x + 0.5);
+    vec2 miniUv = (vec2(miniLocalU, atlasUv.y) - uMinimapRect.xy) / max(uMinimapRect.zw, vec2(0.0001));
+    vec2 miniBorder = min(miniUv, 1.0 - miniUv);
+    float minimapMask = smoothstep(0.0, 0.02, min(miniBorder.x, miniBorder.y));
+
+    vec2 artUv = atlasUv;
+    float artworkFoam = 0.0;
+    if (uMinimapMix < 0.01 && uWhirlpoolPhase >= 0.0) {
+      float adx = fract(atlasUv.x - uWhirlpool.x + 0.5) - 0.5;
+      vec2 aOff = vec2(adx, atlasUv.y - uWhirlpool.y) / max(uWhirlpool.zw, vec2(0.001));
+      float aDist = length(aOff);
+      if (aDist < 1.0 && aDist > 0.0005) {
+        float aAng = atan(aOff.y, aOff.x);
+        float aFall = (1.0 - smoothstep(0.68, 1.0, aDist)) * smoothstep(0.0, 0.18, aDist);
+        float aTurn = aAng * 3.0 + aDist * 15.0 - uWhirlpoolPhase;
+        artUv += vec2(-aOff.y, aOff.x) * uWhirlpool.zw * (sin(aTurn) * 0.07 * aFall);
+        float aWave = 0.5 + 0.5 * sin(aTurn);
+        artworkFoam = (aWave * aWave * aWave - 0.24) * 0.13 * aFall;
+      }
+    }
+    vec4 baseSample = texture2D(uColorMap, artUv);
+    vec3 art = baseSample.rgb + vec3(0.8, 0.92, 0.96) * artworkFoam;
     // Mirror sphere-surface.js: past the painted Mercator chart (~66.5 deg) blend to the atlas pole tone.
-    float polarAbs = abs(vNorth);
+    float polarAbs = abs(north);
     if (polarAbs > 0.887) {
-      vec3 cap = texture2D(uColorMap, vec2(0.5, step(vNorth, 0.0))).rgb;
+      vec3 cap = texture2D(uColorMap, vec2(0.5, step(north, 0.0))).rgb;
       art = mix(art, cap, smoothstep(0.887, 0.911, polarAbs));
     }
-    art = inlayArt(art, uRegionalMap, uRegionalRect, vAtlasUv, uLayers.x, uTrimmed.x);
-    art = inlayArt(art, uLocalMap, uLocalRect, vAtlasUv, uLayers.y, uTrimmed.y);
-    art = inlayArt(art, uUpperMap, uUpperRect, vAtlasUv, uLayers.z, uTrimmed.z);
-    art = wrappedInlay(art, uNativeMap, uNativeRect, vAtlasUv, uNativeMix);
-    art = wrappedInlay(art, uCityMap, uCityRect, vAtlasUv, uCityMix);
+    art = inlayArt(art, uRegionalMap, uRegionalRect, artUv, uLayers.x, uTrimmed.x);
+    art = inlayArt(art, uLocalMap, uLocalRect, artUv, uLayers.y, uTrimmed.y);
+    art = inlayArt(art, uUpperMap, uUpperRect, artUv, uLayers.z, uTrimmed.z);
+    art = wrappedInlay(art, uNativeMap, uNativeRect, atlasUv, uNativeMix);
+    art = wrappedInlay(art, uCityMap, uCityRect, atlasUv, uCityMix);
+    float satLandAlpha = 0.0;
     if (uMinimapMix > 0.0) {
       // Satellite basemap: the all-continent composite is the base layer; the full-resolution minimap of
       // the focused continent is laid over it so every continent/zone switches together.
       vec4 mini = vec4(0.0);
-      float uvY = clamp(vAtlasUv.y, 0.0, 1.0);
-      if (uWorldMix > 0.0) mini = texture2D(uWorldMinimapMap, vec2(vAtlasUv.x, uvY));
+      float uvY = clamp(atlasUv.y, 0.0, 1.0);
+      if (uWorldMix > 0.0) mini = texture2D(uWorldMinimapMap, vec2(atlasUv.x, uvY));
       float regionWeight = 0.0;
-      if (uRegionMix > 0.0 && vMinimapMask > 0.001) {
+      if (uRegionMix > 0.0 && minimapMask > 0.001) {
         // Ocean-feathered CASC minimap squares align 1:1 to UiMapAssignment continent & zone charts.
-        vec4 regional = texture2D(uMinimapMap, clamp(vMinimapUv, 0.0, 1.0));
-        regionWeight = smoothstep(0.02, 0.96, regional.a) * vMinimapMask;
+        vec4 regional = texture2D(uMinimapMap, clamp(miniUv, 0.0, 1.0));
+        regionWeight = smoothstep(0.02, 0.96, regional.a) * minimapMask;
         mini = vec4(mix(mini.rgb, regional.rgb, regionWeight), max(mini.a, regionWeight));
       }
+      satLandAlpha = mini.a;
       float miniWeight = smoothstep(0.02, 0.96, mini.a) * uMinimapMix;
 
       // Replace the stylized painted parchment world/continent base with a clean deep Azeroth ocean
@@ -747,8 +878,8 @@ const TERRAIN_FS = `
           for (int i = 0; i < 8; i++) {
             float a = float(i) * 0.7853982;
             vec2 dir = vec2(cos(a), sin(a));
-            near += texture2D(uWorldMinimapMap, vec2(vAtlasUv.x + dir.x * 0.007, clamp(uvY + dir.y * 0.014, 0.0, 1.0))).a;
-            far += texture2D(uWorldMinimapMap, vec2(vAtlasUv.x + dir.x * 0.026, clamp(uvY + dir.y * 0.052, 0.0, 1.0))).a;
+            near += texture2D(uWorldMinimapMap, vec2(fract(atlasUv.x + dir.x * 0.007), clamp(uvY + dir.y * 0.014, 0.0, 1.0))).a;
+            far += texture2D(uWorldMinimapMap, vec2(fract(atlasUv.x + dir.x * 0.026), clamp(uvY + dir.y * 0.052, 0.0, 1.0))).a;
           }
         }
         float shore = clamp(near * 0.08 + far * 0.045 + mini.a * 0.35, 0.0, 1.0);
@@ -757,8 +888,8 @@ const TERRAIN_FS = `
         vec3 lightWater = vec3(0.145, 0.415, 0.468);
         vec3 water = mix(deepWater, midWater, smoothstep(0.0, 0.55, shore));
         water = mix(water, lightWater, smoothstep(0.58, 1.0, shore));
-        float wave1 = sin(vAtlasUv.x * 88.0 + vAtlasUv.y * 39.0) * cos(vAtlasUv.x * 54.0 - vAtlasUv.y * 67.0);
-        float wave2 = sin(vAtlasUv.x * 196.0 - vAtlasUv.y * 152.0) * 0.5;
+        float wave1 = sin(atlasUv.x * 6.2831853 * 14.0 + atlasUv.y * 39.0) * cos(atlasUv.x * 6.2831853 * 9.0 - atlasUv.y * 67.0);
+        float wave2 = sin(atlasUv.x * 6.2831853 * 31.0 - atlasUv.y * 152.0) * 0.5;
         float swell = 1.0 + (wave1 * 0.075 + wave2 * 0.035);
         water *= swell;
         art = mix(art, water, uMinimapMix * (1.0 - miniWeight));
@@ -766,26 +897,490 @@ const TERRAIN_FS = `
       art = mix(art, mini.rgb, miniWeight);
     }
 
-    float h = vDemMask > 0.001 ? readHeight(vDemUv) * vDemMask : vHeight;
+    // ── AAA Procedural Satellite Maelstrom Vortex, Basalt Crags & Deepholm Rift VFX ──
+    vec3 fireEmit = vec3(0.0);
+    vec2 maelstromSlope = vec2(0.0);
+    float maelstromWallSpec = 0.0;
+    if (uMinimapMix > 0.0 && uMaelstrom.x > 0.001) {
+      float mdx = fract(atlasUv.x - uWhirlpool.x + 0.5) - 0.5;
+      float mdy = atlasUv.y - uWhirlpool.y;
+      vec2 mp = vec2(mdx / max(uWhirlpool.z, 0.001), mdy / max(uWhirlpool.w, 0.001));
+      float mr = length(mp);
+      if (mr < 1.38) {
+        float mStrength = uMaelstrom.x * uMinimapMix;
+        float mt = uMaelstrom.y;
+        float mRift = uMaelstrom.z;
+        float mZoom = uMaelstrom.w;
+        float mSafeR = max(mr, 0.0006);
+        float mAng = mr > 0.0006 ? atan(mp.y, mp.x) : 0.0;
+        vec2 mRadDir = mp / mSafeR;
+
+        // Avoid painting over real continent minimap landmasses near the outer edge.
+        float mLandClear = 1.0;
+        if (uWorldMix > 0.0) {
+          float wAlpha = texture2D(uWorldMinimapMap, vec2(atlasUv.x, clamp(atlasUv.y, 0.0, 1.0))).a;
+          mLandClear = 1.0 - smoothstep(0.08, 0.65, wAlpha);
+        }
+        float outerEnv = (1.0 - smoothstep(0.76, 1.34, mr)) * mStrength * mLandClear;
+        float bodyEnv = (1.0 - smoothstep(0.66, 1.12, mr)) * mStrength * mLandClear;
+
+        if (outerEnv > 0.001) {
+          // 1. Seamless angle-periodic logarithmic spiral coordinates (zero +/-pi polar seam).
+          //    Clockwise inward spiral matches official Azeroth map art & sphere-surface.js.
+          float logR = log(mr + 0.085);
+          float armA = mAng + 3.05 * logR - mt * 0.68;
+          float armB = mAng * 2.0 + 5.70 * logR - mt * 1.12;
+          float ringR = 1.28 + mr * 1.48;
+
+          // Domain-warped fluid eddies pulling water parcels inward down the abyssal funnel.
+          vec3 spWarp = vec3(cos(armA) * ringR, sin(armA) * ringR, logR * 2.35 + mt * 0.44);
+          float warp1 = grain(spWarp * 1.30) - 0.5;
+          float warp2 = grain(spWarp * 2.65 + vec3(3.7, -2.1, 1.4)) - 0.5;
+          float wArm = armA + warp1 * 0.96 + warp2 * 0.44;
+          float wArm2 = armB + warp1 * 1.35 - warp2 * 0.58;
+
+          vec3 fCoord1 = vec3(cos(wArm) * ringR, sin(wArm) * ringR, logR * 3.05 + mt * 0.56);
+          vec3 fCoord2 = vec3(cos(wArm2) * (1.55 + mr * 2.15), sin(wArm2) * (1.55 + mr * 2.15), logR * 5.20 + mt * 0.88);
+          float n1 = grain(fCoord1);
+          float n2 = grain(fCoord2);
+          float n3 = grain(fCoord1 * 2.40 + vec3(4.2, 1.9, -2.7));
+          float n4 = grain(fCoord2 * 2.35 - vec3(2.3, 4.1, 1.8));
+          float turb = n1 * 0.42 + n2 * 0.30 + n3 * 0.18 + n4 * 0.10;
+
+          // Macro logarithmic spiral arms so silhouette reads crisply from orbit AND breaks into rapids up close.
+          float macroArm = 0.5 + 0.5 * sin(wArm * 4.0 + n1 * 1.65);
+          float subArm = 0.5 + 0.5 * sin(wArm2 * 3.0 + n2 * 2.10);
+          float spiralFlow = macroArm * 0.62 + subArm * 0.38;
+
+          // 2. Concave abyssal bathymetry & directional upper-left sunlit funnel wall shading.
+          float abyssDepth = 1.0 - smoothstep(0.06, 0.44, mr);
+          float wallBand = smoothstep(0.10, 0.34, mr) * (1.0 - smoothstep(0.68, 1.14, mr));
+          vec2 sun2D = normalize(vec2(-0.62, -0.78));
+          // Inside a concave bowl, the southeast inner wall faces the upper-left sun.
+          float wallSun = clamp(dot(-mRadDir, sun2D) * 0.5 + 0.5, 0.0, 1.0);
+          float wallLight = mix(0.62, 1.32, wallSun * wallBand + (1.0 - wallBand) * 0.5);
+
+          vec3 abyssCol = vec3(0.009, 0.028, 0.052);
+          vec3 troughCol = vec3(0.022, 0.098, 0.165);
+          vec3 currentCol = vec3(0.065, 0.245, 0.330);
+          vec3 crestCol = vec3(0.145, 0.425, 0.485);
+
+          vec3 vortexWater = mix(troughCol, currentCol, smoothstep(0.24, 0.78, spiralFlow * 0.62 + turb * 0.52));
+          vortexWater = mix(vortexWater, crestCol, smoothstep(0.56, 0.90, spiralFlow * 0.55 + n2 * 0.50) * wallBand);
+          vortexWater *= wallLight;
+          vortexWater = mix(vortexWater, abyssCol, abyssDepth * 0.92);
+
+          // Subtle dark inflow currents extending seamlessly into surrounding Great Sea water.
+          float outerPull = smoothstep(0.32, 0.82, spiralFlow) * (1.0 - smoothstep(0.75, 1.34, mr));
+          vec3 seaPull = mix(art * (0.76 + 0.34 * outerPull), vortexWater, bodyEnv);
+          art = mix(art, seaPull, outerEnv);
+
+          // 3. Multi-scale breaking seafoam streaks, whitecap filaments & inner abyss spray collar.
+          float ridgeA = 1.0 - abs(n2 * 2.0 - 1.0);
+          float ridgeB = 1.0 - abs(n4 * 2.0 - 1.0);
+          float fineStreak = pow(max(0.0, ridgeA), 2.5) * 0.58 + pow(max(0.0, ridgeB), 2.9) * 0.42;
+          float foamBand = smoothstep(0.14, 0.30, mr) * (1.0 - smoothstep(0.64, 1.12, mr));
+          float armCrest = smoothstep(0.42, 0.88, spiralFlow * 0.72 + fineStreak * 0.62);
+          float foamMask = armCrest * (0.36 + 0.64 * fineStreak) * foamBand;
+
+          // Churning white sea-spray collar right at the precipice lip of the abyss.
+          float sprayRing = exp(-pow((mr - 0.31) / 0.135, 2.0));
+          float sprayNoise = n1 * 0.48 + n3 * 0.34 + ridgeA * 0.18;
+          float sprayCollar = smoothstep(0.36, 0.78, sprayNoise + sprayRing * 0.22) * sprayRing * (0.48 + 0.22 * mZoom);
+
+          // Outer delicate current foam wisps fading gracefully to zero.
+          float outerWisp = pow(max(0.0, ridgeA), 3.4) * smoothstep(0.58, 0.92, spiralFlow)
+                          * smoothstep(0.62, 0.85, mr) * (1.0 - smoothstep(0.88, 1.26, mr)) * 0.38;
+
+          float totalFoam = clamp((foamMask * (0.72 + 0.18 * mZoom) + sprayCollar + outerWisp) * outerEnv, 0.0, 0.92);
+          vec3 foamShade = mix(vec3(0.46, 0.74, 0.82), vec3(0.90, 0.97, 0.99), clamp(wallSun * 0.65 + fineStreak * 0.45, 0.0, 1.0));
+          art = mix(art, foamShade, totalFoam);
+
+          // 4. Stationary jagged volcanic basalt crags jutting from the vortex rim + cascading waterfalls.
+          //    Five world-anchored rock shards matching official Maelstrom Rift & world map art.
+          if (mr > 0.30 && mr < 0.86) {
+            float rockAccum = 0.0;
+            float rockLitAccum = 0.0;
+            float rockWakeAccum = 0.0;
+            for (int ri = 0; ri < 5; ri++) {
+              vec2 rPos = vec2(-0.04, -0.50);
+              float rRad = 0.105;
+              if (ri == 1) { rPos = vec2(-0.56, -0.18); rRad = 0.115; }
+              else if (ri == 2) { rPos = vec2(0.54, 0.14); rRad = 0.102; }
+              else if (ri == 3) { rPos = vec2(0.08, 0.56); rRad = 0.118; }
+              else if (ri == 4) { rPos = vec2(0.42, -0.40); rRad = 0.072; }
+
+              vec2 dp = mp - rPos;
+              float distC = length(dp);
+              if (distC < rRad * 2.1) {
+                float cragN = grain(vec3(dp * 16.0 + vec2(float(ri) * 5.3, 1.7), 2.1)) * 0.62
+                            + grain(vec3(dp * 34.0 - vec2(1.4, float(ri) * 3.9), 4.7)) * 0.38;
+                // Elongate slightly tangentially along the rim with jagged triangular cliff silhouette.
+                float angDiff = atan(dp.y, dp.x);
+                float jag = 0.74 + 0.34 * sin(angDiff * 3.0 + float(ri) * 2.1) + (cragN - 0.5) * 0.62;
+                float rockShape = 1.0 - smoothstep(rRad * 0.62 * jag, rRad * 1.02 * jag, distC);
+                // Sunlit basalt ridge vs shadowed cliff face.
+                float ridgeLit = clamp(dot(normalize(dp + vec2(0.001)), sun2D) * 0.55 + cragN * 0.65, 0.0, 1.0);
+                rockAccum = max(rockAccum, rockShape);
+                rockLitAccum = max(rockLitAccum, rockShape * ridgeLit);
+
+                // Turbulent white waterfall & spray wake pouring inward & clockwise off each crag.
+                vec2 inward = -normalize(rPos);
+                vec2 tang = vec2(-inward.y, inward.x);
+                float wakeIn = dot(dp, inward);
+                float wakeTang = dot(dp, tang);
+                float wakeEnv = smoothstep(-rRad * 0.35, rRad * 0.45, wakeIn)
+                              * (1.0 - smoothstep(rRad * 0.45, rRad * 1.65, wakeIn))
+                              * (1.0 - smoothstep(rRad * 0.25, rRad * 1.15, abs(wakeTang - wakeIn * 0.42)));
+                float wakeFoam = wakeEnv * smoothstep(0.32, 0.74, grain(vec3(dp * 22.0 - inward * mt * 1.8, mt * 0.9 + float(ri))));
+                rockWakeAccum = max(rockWakeAccum, wakeFoam * (1.0 - rockShape));
+              }
+            }
+            float cragScale = mix(0.76, 1.0, mZoom) * bodyEnv;
+            if (rockWakeAccum > 0.005) {
+              art = mix(art, vec3(0.84, 0.95, 0.98), clamp(rockWakeAccum * 0.85 * cragScale, 0.0, 0.88));
+            }
+            if (rockAccum > 0.005) {
+              vec3 darkBasalt = vec3(0.09, 0.10, 0.11);
+              vec3 litBasalt = vec3(0.30, 0.30, 0.29);
+              vec3 cragCol = mix(darkBasalt, litBasalt, rockLitAccum);
+              // Subtle warm ember rim bounce on inward cliff edge when Cataclysm rift is active.
+              float innerFace = smoothstep(0.64, 0.36, mr) * mRift;
+              cragCol += vec3(0.36, 0.12, 0.03) * innerFace * (1.0 - rockLitAccum * 0.6);
+              art = mix(art, cragCol, rockAccum * cragScale);
+            }
+          }
+
+          // 5. Era-accurate Abyssal Eye: Cataclysm Deepholm Molten Rift vs Pre-Cataclysm Arcane Abyss.
+          vec3 maelstromEmit = vec3(0.0);
+          if (mr < 0.48) {
+            if (mRift > 0.01) {
+              // Tightly coiled incandescent magma spiral buried deep inside the chasm eye.
+              float riftLogR = log(mr + 0.028);
+              float riftAng = mAng + 4.90 * riftLogR - mt * 0.98;
+              vec3 rCoord = vec3(cos(riftAng) * (1.35 + mr * 3.8), sin(riftAng) * (1.35 + mr * 3.8), riftLogR * 3.6 + mt * 0.72);
+              float rn1 = grain(rCoord);
+              float rn2 = grain(rCoord * 2.35 + vec3(2.9, -1.8, 0.7));
+              float rRidge = 1.0 - abs(rn1 * 2.0 - 1.0);
+              float magmaSpiral = 0.5 + 0.5 * sin(riftAng * 2.0 + rn1 * 2.4);
+              float magmaField = magmaSpiral * 0.56 + rRidge * 0.28 + rn2 * 0.16;
+
+              float coreEnv = 1.0 - smoothstep(0.05, 0.25, mr + (rn1 - 0.5) * 0.045);
+              float eyeHot = 1.0 - smoothstep(0.0, 0.115, mr);
+              float magmaRibbons = smoothstep(0.30, 0.84, magmaField + coreEnv * 0.35 - 0.12) * coreEnv;
+              float hotVeins = smoothstep(0.56, 0.92, magmaField + eyeHot * 0.36) * coreEnv;
+
+              // Swirling semi-translucent mist partially veils the recessed magma for true chasm depth.
+              float mistVeil = 1.0 - sprayCollar * 0.34;
+              float pulse = 0.88 + 0.12 * sin(mt * 1.45 + rn2 * 3.0);
+
+              vec3 riftCol = vec3(0.68, 0.10, 0.01) * coreEnv * 0.72
+                           + vec3(1.00, 0.42, 0.04) * magmaRibbons * 0.95
+                           + vec3(1.00, 0.86, 0.46) * (hotVeins * 0.78 + eyeHot * 0.48);
+              maelstromEmit += riftCol * pulse * mistVeil * mRift * bodyEnv;
+
+              // Warm amber-orange subsurface bounce lighting the inner mist/spray rim (like official Maelstrom art).
+              float rimBounce = exp(-pow((mr - 0.24) / 0.13, 2.0)) * (0.35 + 0.65 * sprayCollar);
+              maelstromEmit += vec3(0.88, 0.30, 0.05) * rimBounce * 0.40 * mRift * bodyEnv;
+            } else {
+              // Pre-Cataclysm (Classic / TBC / Wrath): haunting deep arcane-aqua Well-of-Eternity abyssal glow.
+              float wellEnv = 1.0 - smoothstep(0.02, 0.24, mr);
+              float wellPulse = 0.82 + 0.18 * sin(mt * 1.15 + n1 * 3.5);
+              float wellVeins = smoothstep(0.40, 0.85, spiralFlow * 0.55 + n2 * 0.55) * wellEnv;
+              maelstromEmit += (vec3(0.05, 0.32, 0.46) * wellEnv * 0.46 + vec3(0.24, 0.78, 0.90) * wellVeins * 0.52)
+                             * wellPulse * bodyEnv;
+            }
+          }
+
+          // 6. Brooding cyclonic storm wisps & restrained slow elemental lightning arcs around outer rim.
+          if (mr > 0.28 && mr < 1.28) {
+            float stormAng = mAng + 1.85 * log(mr + 0.16) - mt * 0.34;
+            vec3 stCoord = vec3(cos(stormAng) * (1.2 + mr * 1.3), sin(stormAng) * (1.2 + mr * 1.3), logR * 1.8 + mt * 0.22);
+            float st1 = grain(stCoord * 1.45);
+            float st2 = grain(stCoord * 3.10 + vec3(1.9, -3.2, 2.1));
+            float stField = st1 * 0.62 + st2 * 0.38;
+            float stormRing = smoothstep(0.32, 0.64, mr) * (1.0 - smoothstep(0.82, 1.26, mr));
+            float stormAlpha = smoothstep(0.48, 0.82, stField) * stormRing * mix(0.46, 0.22, mZoom) * outerEnv;
+
+            // Soft storm shadow cast slightly down-right on the sea below.
+            art *= (1.0 - stormAlpha * 0.26);
+            if (stormAlpha > 0.004) {
+              float stLit = clamp((stField - grain(stCoord * 1.45 + vec3(-0.18, 0.18, 0.06))) * 2.4 + 0.52, 0.0, 1.0);
+              vec3 stormCol = mix(vec3(0.18, 0.25, 0.32), vec3(0.68, 0.77, 0.83), stLit);
+              art = mix(art, stormCol, stormAlpha);
+            }
+
+            // Restrained, slow-drifting elemental lightning filaments (well below 3 Hz WCAG flash limit).
+            float arcRing = exp(-pow((mr - 0.42) / 0.14, 2.0));
+            if (arcRing > 0.05) {
+              float arcPhase = mAng * 3.0 + logR * 5.0 - mt * 0.85;
+              float arcN = grain(vec3(cos(arcPhase) * 2.4, sin(arcPhase) * 2.4, mt * 0.42));
+              float arcBolt = pow(max(0.0, 1.0 - abs(arcN * 2.0 - 1.0)), 14.0);
+              float arcGate = smoothstep(0.66, 0.96, sin(mt * 1.35 + mAng * 2.0) * 0.5 + 0.5);
+              vec3 arcCol = mix(vec3(0.46, 0.84, 1.00), vec3(0.74, 0.92, 1.00), 0.5);
+              maelstromEmit += arcCol * arcBolt * arcGate * arcRing * 0.62 * bodyEnv;
+            }
+          }
+
+          // Filmic rolloff keeps molten rift & lightning luminous without neon clipping.
+          fireEmit += maelstromEmit / (vec3(1.0) + maelstromEmit * 0.58);
+
+          // 7. Concave funnel wall normal slope for 3D tilt hillshade & water specular sheen.
+          float slopeEnv = smoothstep(0.06, 0.26, mr) * (1.0 - smoothstep(0.62, 1.02, mr)) * bodyEnv;
+          maelstromSlope = -mRadDir * slopeEnv * (1.35 + 0.45 * spiralFlow);
+          maelstromWallSpec = slopeEnv * (1.0 - totalFoam * 0.72);
+        }
+      }
+    }
+
+    // World clouds, unexplored fog shroud & Emerald Dream mist (exact parity with sphere-surface.js).
+    vec3 wPoint = normalize(vWorldPoint);
+    bool dream = uCloudMode > 3.5;
+    float unexploredMask = 0.0;
+    if (dream) {
+      float turn = uCloudTime * 6.2831853;
+      vec3 drift = vec3(cos(turn), sin(turn), cos(turn + 1.5));
+      vec3 wind = wPoint * 6.0 + sin(wPoint.yzx * 6.0 + drift) * 0.92;
+      float mist = grain(wind + drift * 0.74) * 0.60
+                 + grain(wind * 2.1 + drift * 1.2) * 0.27
+                 + grain(wind * 4.1) * 0.13;
+      art = mix(art, vec3(0.53, 0.96, 0.71), smoothstep(0.38, 0.76, mist) * 0.48);
+    } else if (uCloudMode > 0.0) {
+      float unexplored = 0.0;
+      if (uCloudMode > 2.5) {
+        float bandDist = abs(fract(atlasUv.x - uFogBand.x + 0.5) - 0.5);
+        unexplored = (1.0 - smoothstep(uFogBand.y * 0.58, max(uFogBand.y, 0.000001), bandDist)) *
+          step(0.000001, uFogBand.y) * (1.0 - smoothstep(0.83, 0.98, abs(wPoint.y)));
+      } else if (uCloudMode > 1.5) {
+        unexplored = max(smoothstep(0.78, 0.99, abs(wPoint.y)), smoothstep(-0.18, 0.64, -wPoint.z));
+      } else {
+        unexplored = smoothstep(0.67, 1.06,
+          length((atlasUv - vec2(0.516, 0.485)) / vec2(0.232, 0.255)));
+      }
+      unexploredMask = unexplored;
+      if (unexplored > 0.001) {
+        float angle = uCloudTime * 6.2831853;
+        vec3 drift = vec3(cos(angle), sin(angle), cos(angle + 1.1)) * 0.46;
+        vec3 warp = vec3(
+          grain(wPoint * 4.5 + drift * 0.7) - 0.5,
+          grain(wPoint * 4.5 + drift * 0.7 + vec3(3.7, 1.9, 5.1)) - 0.5,
+          grain(wPoint * 4.5 + drift * 0.7 + vec3(1.3, 6.2, 2.8)) - 0.5
+        ) * 0.55;
+        vec3 fogPos = wPoint * 8.5 + warp + drift;
+        float f1 = grain(fogPos);
+        float f2 = grain(fogPos * 2.25 + drift * 1.4);
+        float f3 = grain(fogPos * 4.8 + drift * 2.4);
+        float folds = f1 * 0.52 + f2 * 0.30 + f3 * 0.18;
+        float fLit = grain(fogPos + vec3(-0.18, 0.20, 0.12)) * 0.62
+                   + grain(fogPos * 2.25 + drift * 1.4 + vec3(-0.12, 0.14, 0.08)) * 0.38;
+        float relief = clamp((folds - fLit) * 2.4 + 0.55, 0.0, 1.0);
+        float shroud = (0.34 + 0.66 * smoothstep(0.24, 0.74, folds)) * unexplored;
+        vec3 fogColor = mix(vec3(0.69, 0.74, 0.76), vec3(0.91, 0.91, 0.87), relief);
+        art = mix(art, fogColor, shroud * 0.78);
+      }
+    }
+    if (uOrbitalClouds.x > 0.001 && !dream && uCloudMode > 1.5) {
+      float wind = -uOrbitalClouds.y * 0.022;
+      float cw = cos(wind);
+      float sw = sin(wind);
+      vec3 cp = vec3(wPoint.x * cw - wPoint.z * sw, wPoint.y, wPoint.x * sw + wPoint.z * cw);
+      float latTwist = sin(cp.y * 5.2) * 0.32;
+      float ct = cos(latTwist);
+      float st = sin(latTwist);
+      vec3 bandPt = vec3(cp.x * ct - cp.z * st, cp.y * 1.38, cp.x * st + cp.z * ct);
+      vec3 cWarp = vec3(
+        grain(bandPt * 2.6 + vec3(1.7, 0.4, 2.9)) - 0.5,
+        grain(bandPt * 2.6 + vec3(4.3, 2.1, 0.8)) - 0.5,
+        grain(bandPt * 2.6 + vec3(0.9, 5.4, 3.6)) - 0.5
+      ) * 0.72;
+      vec3 cPos = bandPt * 4.4 + cWarp;
+      float c1 = grain(cPos);
+      float c2 = grain(cPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55);
+      float c3 = grain(cPos * 4.65 - vec3(1.5, 2.8, -0.9));
+      float cField = c1 * 0.53 + c2 * 0.31 + c3 * 0.16;
+      if (cField > 0.38) {
+        float vd = length((atlasUv - uWhirlpool.xy) / max(uWhirlpool.zw * 1.15, vec2(0.001)));
+        float vortexClear = smoothstep(0.28, 0.95, vd);
+        float fogDamp = 1.0 - unexploredMask * 0.42;
+        float mask = vortexClear * fogDamp * uOrbitalClouds.x;
+        vec3 shPos = cPos + vec3(0.14, -0.15, -0.06);
+        float shField = grain(shPos) * 0.62
+                      + grain(shPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55) * 0.38;
+        float shWisp = smoothstep(0.51, 0.77, shField) * mask;
+        art *= (1.0 - shWisp * 0.15);
+        float wisp = smoothstep(0.50, 0.76, cField) * mask;
+        if (wisp > 0.002) {
+          float cLit = grain(cPos + vec3(-0.16, 0.18, 0.09)) * 0.62
+                     + grain(cPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55 + vec3(-0.11, 0.12, 0.06)) * 0.38;
+          float cRelief = clamp((cField - cLit) * 2.6 + 0.56, 0.0, 1.0);
+          vec3 cloudCol = mix(vec3(0.73, 0.80, 0.85), vec3(0.96, 0.97, 0.95), cRelief);
+          art = mix(art, cloudCol, wisp * 0.58);
+        }
+      }
+    }
+
+    // Teldrassil Burning conflagration, obsidian char, westward smoke plume & embers (2D/3D + Artwork/Satellite).
+    if (uTeldrassilFire.z > 0.0 && uTeldrassilGlow.x > 0.0) {
+      float dx = fract(atlasUv.x - uTeldrassilFire.x + 0.5) - 0.5;
+      float dy = atlasUv.y - uTeldrassilFire.y;
+      vec2 lp = vec2(dx / uTeldrassilFire.z, dy / uTeldrassilFire.w);
+      if (lp.x > -9.6 && lp.x < 1.9 && lp.y > -4.2 && lp.y < 2.8) {
+        float inten = uTeldrassilGlow.x;
+        float ft = uTeldrassilGlow.y;
+        float rCrown = length(lp);
+
+        float barkNoise = grain(vec3(lp * 3.1, 1.3)) * 0.56 + grain(vec3(lp * 7.2, 4.1)) * 0.44;
+        float crownMask = 1.0 - smoothstep(0.64, 1.15, rCrown + (barkNoise - 0.5) * 0.42);
+        // In Satellite mode the CASC minimap is still green, so keep obsidian char full strength even when zoomed in.
+        float charZoomKeep = mix(1.0 - uNativeMix * 0.88, 1.0, uMinimapMix);
+        float overviewChar = crownMask * charZoomKeep * inten;
+        if (overviewChar > 0.001) {
+          float luma = dot(art, vec3(0.299, 0.587, 0.114));
+          vec3 charred = vec3(0.072, 0.062, 0.058) * (0.42 + 0.90 * luma);
+          art = mix(art, charred, overviewChar * 0.92);
+        }
+
+        if (rCrown < 1.38) {
+          vec3 fPos = vec3(lp * 4.2 + vec2(ft * 0.34, ft * 0.08), ft * 0.54);
+          float f1 = grain(fPos);
+          float f2 = grain(fPos * 2.18 + vec3(3.1, -1.7, 0.9));
+          float f3 = grain(fPos * 4.65 - vec3(1.4, 2.8, 1.6));
+          float ridge1 = 1.0 - abs(f1 * 2.0 - 1.0);
+          float ridge2 = 1.0 - abs(f2 * 2.0 - 1.0);
+          float flameField = f1 * 0.34 + ridge1 * 0.30 + ridge2 * 0.22 + f3 * 0.14;
+
+          float hDarn = smoothstep(0.64, 0.04, length(lp - vec2(-0.46, 0.06)));
+          float hCore = smoothstep(0.72, 0.05, length(lp - vec2(0.05, -0.05)));
+          float hGlen = smoothstep(0.54, 0.04, length(lp - vec2(0.26, -0.34)));
+          float hSouth = smoothstep(0.50, 0.04, length(lp - vec2(-0.08, 0.36)));
+          float spots = clamp(max(max(hDarn * 0.96, hCore * 0.84), max(hGlen * 0.72, hSouth * 0.66)), 0.0, 1.0);
+          float fireMask = crownMask * (0.18 + 0.88 * spots);
+
+          float emberBed = smoothstep(0.28, 0.72, flameField + fireMask * 0.34 - 0.18) * fireMask * inten;
+          float activeFlame = smoothstep(0.48, 0.82, flameField + spots * 0.28 - 0.08) * fireMask * inten;
+          float hotPeak = smoothstep(0.68, 0.92, flameField + spots * 0.24) * fireMask * inten;
+          float zoomFire = mix(0.84, mix(0.25, 0.72, uMinimapMix), uNativeMix);
+          vec3 flameColor = vec3(0.68, 0.08, 0.01) * emberBed * 0.78
+                          + vec3(0.98, 0.36, 0.03) * activeFlame * 0.86
+                          + vec3(1.00, 0.80, 0.30) * hotPeak * 0.58;
+          fireEmit += flameColor * zoomFire;
+        }
+
+        float along = -lp.x;
+        float tPlume = clamp((along + 0.55) / 8.8, 0.0, 1.0);
+        float windDrift = -0.25 * min(along, 2.3) - 0.05 * max(0.0, along - 2.3)
+                          + 0.16 * smoothstep(3.4, 8.6, along);
+        float meander = sin(along * 0.66 - ft * 0.20) * 0.19 * smoothstep(0.15, 2.6, along)
+                      + cos(along * 1.32 - ft * 0.32) * 0.08 * smoothstep(0.45, 3.2, along);
+        float spineY = windDrift + meander;
+        float plumeCross = lp.y - spineY;
+        float halfW = 0.58 + 2.05 * pow(tPlume, 0.80);
+
+        float shAlong = -(lp.x - 0.22);
+        float shT = clamp((shAlong + 0.55) / 8.8, 0.0, 1.0);
+        float shDrift = -0.25 * min(shAlong, 2.3) - 0.05 * max(0.0, shAlong - 2.3)
+                        + 0.16 * smoothstep(3.4, 8.6, shAlong);
+        float shMeander = sin(shAlong * 0.66 - ft * 0.20) * 0.19 * smoothstep(0.15, 2.6, shAlong);
+        float shHalfW = 0.58 + 2.05 * pow(shT, 0.80);
+        float shCross = (lp.y - 0.24) - (shDrift + shMeander);
+        float shEnv = smoothstep(-0.65, 0.45, shAlong) * (1.0 - smoothstep(0.32, 0.96, shT))
+                    * (1.0 - smoothstep(0.18, 1.05, abs(shCross) / shHalfW));
+        if (shEnv > 0.002) {
+          float shNoise = grain(vec3((shAlong - ft * 0.34) * 0.95, shCross * 1.15, ft * 0.08));
+          float shAlpha = smoothstep(0.24, 0.72, shNoise * 0.7 + shEnv * 0.48) * shEnv * mix(0.34, 0.14, uNativeMix) * inten;
+          art *= (1.0 - shAlpha);
+        }
+
+        if (along > -0.80 && along < 8.4 && abs(plumeCross) < halfW * 1.65) {
+          float tailStretch = mix(1.18, 0.64, smoothstep(0.25, 0.92, tPlume));
+          vec2 advect = vec2(along - ft * 0.34, plumeCross * 1.04);
+          vec3 warpA = vec3(advect * vec2(0.78, 0.92), ft * 0.065);
+          vec2 eddyA = vec2(grain(warpA) - 0.5, grain(warpA + vec3(5.2, 1.3, 2.7)) - 0.5) * (0.52 + 0.68 * tPlume);
+          vec3 warpB = vec3((advect + eddyA * 0.65) * 1.85, ft * 0.11 + 3.4);
+          vec2 eddyB = vec2(grain(warpB) - 0.5, grain(warpB + vec3(2.9, -4.1, 1.8)) - 0.5) * (0.24 + 0.28 * tPlume);
+          vec3 sPos = vec3((advect + eddyA + eddyB) * vec2(tailStretch, 1.42), ft * 0.095 + tPlume * 0.36);
+          float s1 = grain(sPos);
+          float s2 = grain(sPos * 2.14 + vec3(4.3, -2.1, 1.4));
+          float s3 = grain(sPos * 4.38 - vec3(1.9, 3.7, 2.2));
+          float s4 = grain(sPos * 8.75 + vec3(2.5, 1.1, -3.3));
+          float billow = s1 * 0.45 + s2 * 0.29 + s3 * 0.17 + s4 * 0.09;
+
+          float sLit = grain(sPos + vec3(0.20, -0.22, 0.05)) * 0.60
+                     + grain((sPos + vec3(0.13, -0.15, 0.0)) * 2.14 + vec3(4.3, -2.1, 1.4)) * 0.40;
+          float relief = clamp((billow - sLit) * 2.85 + 0.50, 0.0, 1.0);
+
+          float edgeWarp = (s1 - 0.5) * 0.62 * halfW + (s2 - 0.5) * 0.24 * halfW;
+          float crossDist = abs(plumeCross + edgeWarp * 0.48) / halfW;
+          float crossEnv = 1.0 - smoothstep(0.20, 1.12, crossDist);
+          float upwindEnv = smoothstep(-0.74, 0.28, along);
+          float downwindEnv = 1.0 - smoothstep(0.30, 1.0, tPlume);
+          float env = upwindEnv * downwindEnv * crossEnv;
+          float smokeAlpha = smoothstep(0.24, 0.72, billow * 0.94 + env * 0.44 - 0.10) * env;
+          float zoomSmoke = mix(0.92, mix(0.38, 0.52, uMinimapMix), uNativeMix) * inten;
+          smokeAlpha = clamp(smokeAlpha * zoomSmoke, 0.0, 0.90);
+
+          if (smokeAlpha > 0.002) {
+            vec3 sootColor = mix(vec3(0.085, 0.075, 0.072), vec3(0.32, 0.28, 0.25), relief);
+            vec3 midSmoke = mix(vec3(0.24, 0.24, 0.25), vec3(0.68, 0.64, 0.59), relief);
+            vec3 farHaze = mix(vec3(0.36, 0.41, 0.46), vec3(0.63, 0.66, 0.68), relief);
+            vec3 smokeCol = mix(sootColor, midSmoke, smoothstep(0.03, 0.34, tPlume));
+            smokeCol = mix(smokeCol, farHaze, smoothstep(0.42, 0.92, tPlume));
+
+            fireEmit *= (1.0 - smokeAlpha * 0.42 * smoothstep(-0.2, 0.65, along));
+            art = mix(art, smokeCol, smokeAlpha);
+
+            float underGlow = (1.0 - smoothstep(0.0, 0.24, tPlume)) * (1.0 - smoothstep(0.0, 1.05, abs(plumeCross) / max(halfW, 0.1)));
+            float glowPulse = 0.76 + 0.24 * grain(vec3(lp * 2.8 + vec2(ft * 0.45, 0.0), ft * 0.65));
+            float belly = 1.0 - relief * 0.55;
+            fireEmit += vec3(0.96, 0.30, 0.04) * smokeAlpha * underGlow * glowPulse * belly * 0.72 * mix(1.0, 0.48, uNativeMix);
+          }
+        }
+
+        if (along > -0.45 && along < 2.6 && abs(plumeCross) < halfW * 0.78) {
+          vec2 eUv = vec2(along - ft * 0.68, plumeCross + sin(along * 2.4 - ft * 0.9) * 0.10) * 16.0;
+          vec2 eCell = floor(eUv);
+          vec2 eLocal = fract(eUv);
+          float hA = hashCell(vec3(eCell, 1.7));
+          float hB = hashCell(vec3(eCell, 7.3));
+          float hLife = hashCell(vec3(eCell, 13.1));
+          vec2 dotCenter = vec2(0.18 + 0.64 * hA, 0.18 + 0.64 * hB);
+          float sparkDot = smoothstep(0.11, 0.015, length(eLocal - dotCenter));
+          float twinkle = 0.5 + 0.5 * sin(ft * (3.2 + 4.5 * hLife) + hA * 6.2831);
+          float sparkActive = step(0.76, hLife) * sparkDot * twinkle;
+          float sparkEnv = smoothstep(-0.45, 0.18, along) * (1.0 - smoothstep(0.0, 2.6, max(0.0, along)))
+                         * (1.0 - smoothstep(0.18, 0.78, abs(plumeCross) / halfW));
+          fireEmit += vec3(1.0, 0.64, 0.16) * sparkActive * sparkEnv * inten * mix(0.95, 0.75, uNativeMix);
+        }
+      }
+    }
+
+    float h = demMask > 0.001 ? readHeight(demUv) * demMask : vHeight;
     float reliefMix = smoothstep(0.0, 0.14, uTiltFactor);
 
     // Finite-difference surface normals from the 16-bit RG DEM (active when tilted in 3D).
     vec3 surfaceNormal = normalize(vNormalView);
-    if (reliefMix > 0.001 && vDemMask > 0.001) {
-      float hL = readHeight(vDemUv - vec2(uDemTexel.x, 0.0));
-      float hR = readHeight(vDemUv + vec2(uDemTexel.x, 0.0));
-      float hD = readHeight(vDemUv - vec2(0.0, uDemTexel.y));
-      float hU = readHeight(vDemUv + vec2(0.0, uDemTexel.y));
+    if (reliefMix > 0.001 && demMask > 0.001) {
+      float hL = readHeight(demUv - vec2(uDemTexel.x, 0.0));
+      float hR = readHeight(demUv + vec2(uDemTexel.x, 0.0));
+      float hD = readHeight(demUv - vec2(0.0, uDemTexel.y));
+      float hU = readHeight(demUv + vec2(0.0, uDemTexel.y));
 
       vec3 slope = normalize(vec3(
-        (hL - hR) * uNormalStrength * vDemMask * reliefMix,
-        (hU - hD) * uNormalStrength * vDemMask * reliefMix,
+        (hL - hR) * uNormalStrength * demMask * reliefMix,
+        (hU - hD) * uNormalStrength * demMask * reliefMix,
         1.0
       ));
       vec3 upHint = abs(surfaceNormal.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
       vec3 tangentX = normalize(cross(upHint, surfaceNormal));
       vec3 tangentY = cross(surfaceNormal, tangentX);
       surfaceNormal = normalize(tangentX * slope.x + tangentY * slope.y + surfaceNormal * slope.z);
+    }
+    if (dot(maelstromSlope, maelstromSlope) > 0.0001) {
+      vec3 mUpHint = abs(surfaceNormal.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+      vec3 mTanX = normalize(cross(mUpHint, surfaceNormal));
+      vec3 mTanY = cross(surfaceNormal, mTanX);
+      float mTiltBoost = mix(0.28, 0.95, reliefMix);
+      surfaceNormal = normalize(surfaceNormal + (mTanX * maelstromSlope.x - mTanY * maelstromSlope.y) * mTiltBoost);
     }
 
     vec3 sunDir = normalize(uSunDirection);
@@ -801,21 +1396,22 @@ const TERRAIN_FS = `
     float ridgeAo = mix(0.90, 1.08, smoothstep(0.02, 0.72, h));
     vec3 reliefLit = art * (coolFill + warmKey) * ridgeAo;
 
-    // Subtle water specular sheen at sea level when tilted in 3D.
-    float waterMask = (1.0 - smoothstep(0.015, 0.04, h)) * reliefMix;
+    // Subtle water specular sheen at sea level when tilted in 3D (and plunging Maelstrom walls).
+    float waterMask = max((1.0 - smoothstep(0.015, 0.04, h)) * reliefMix, maelstromWallSpec * mix(0.28, 0.92, reliefMix));
     if (waterMask > 0.001) {
       vec3 viewDir = vec3(0.0, 0.0, 1.0);
       vec3 halfVec = normalize(sunDir + viewDir);
-      float spec = pow(max(0.0, dot(normalize(vNormalView), halfVec)), 40.0);
+      vec3 specN = maelstromWallSpec > 0.01 ? surfaceNormal : normalize(vNormalView);
+      float spec = pow(max(0.0, dot(specN, halfVec)), mix(40.0, 26.0, maelstromWallSpec));
       reliefLit += vec3(0.74, 0.88, 0.98) * spec * waterMask * 0.28;
     }
 
-    vec3 lit = mix(flatLit, reliefLit, reliefMix);
+    vec3 lit = mix(flatLit, reliefLit, reliefMix) + fireEmit;
 
     // Subtle spherical rim matching flat globe in 2D, expanding to atmospheric horizon glow in 3D.
     float limb = pow(1.0 - clamp(vViewDepth, 0.0, 1.0), mix(3.0, 2.4, reliefMix));
-    float distHaze = smoothstep(0.56, 1.0, vHorizon) * uTiltFactor * 0.42;
-    float atmoMix = clamp(limb * mix(0.58, 0.68, reliefMix) + distHaze, 0.0, 0.82);
+    float distHaze = smoothstep(0.56, 1.0, vHorizon) * uTiltFactor * 0.36;
+    float atmoMix = clamp(limb * mix(0.58, 0.66, reliefMix) + distHaze, 0.0, 0.82);
     vec3 flatRim = mix(vec3(0.10, 0.23, 0.28), vec3(0.39, 0.66, 0.65), macroLight);
     vec3 skyGlow = mix(flatRim, mix(uSkyColor * 0.55, uSkyColor * 1.18, macroLight), reliefMix);
     vec3 finalColor = mix(lit, skyGlow, atmoMix);
@@ -932,7 +1528,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
   const aGrid = gl.getAttribLocation(program, 'aGrid');
   const u = Object.fromEntries([
     'uDemMap', 'uColorMap', 'uUseVertexDem', 'uDemRect', 'uMinimapRect',
-    'uViewport', 'uCenter', 'uRadius', 'uCapRadius',
+    'uViewport', 'uCenter', 'uRadius', 'uCapAngle',
     'uYaw', 'uPitch', 'uBearingTrig', 'uTiltTrig',
     'uPerspK', 'uElevationScale', 'uDemTexel',
     'uSunDirection', 'uNormalStrength', 'uTiltFactor', 'uSkyColor',
@@ -940,6 +1536,9 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     'uRegionalRect', 'uLocalRect', 'uUpperRect', 'uNativeRect', 'uCityRect',
     'uLayers', 'uTrimmed', 'uNativeMix', 'uCityMix', 'uMinimapMap', 'uMinimapMix',
     'uWorldMinimapMap', 'uRegionMix', 'uWorldMix',
+    'uCloudMode', 'uCloudTime', 'uFogBand', 'uOrbitalClouds', 'uWhirlpool',
+    'uWhirlpoolPhase', 'uMaelstrom',
+    'uTeldrassilFire', 'uTeldrassilGlow',
   ].map(name => [name, gl.getUniformLocation(program, name)]));
 
   const { vertices, indices } = buildGridGeometry(cols, rows);
@@ -1143,6 +1742,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     img.decoding = 'async';
     img.onload = () => {
       if (disposed || gl.isContextLost?.()) return;
+      const cleanImg = sanitizeMinimapImage(regionId, img);
       const tex = gl.createTexture();
       const prevActive = gl.getParameter?.(gl.ACTIVE_TEXTURE) ?? gl.TEXTURE0;
       gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
@@ -1153,10 +1753,10 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cleanImg);
       gl.bindTexture(gl.TEXTURE_2D, prevBound);
       gl.activeTexture(prevActive);
-      minimapCache.set(regionId, { tex, img, width: img.naturalWidth, height: img.naturalHeight });
+      minimapCache.set(regionId, { tex, img: cleanImg, width: img.naturalWidth, height: img.naturalHeight });
       worldMinimapSig = '';
       onDemReady?.(regionId);
     };
@@ -1216,7 +1816,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.bindTexture(gl.TEXTURE_2D, worldMinimapTex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT || gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
@@ -1250,6 +1850,15 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       pixelRatio,
       overlays = null,
       basemap = 'artwork',
+      cloudMode = 0,
+      cloudTime = 0,
+      fogBand = [0, 0],
+      orbitalClouds = null,
+      whirlpool = [0.5, 0.5, 0.04, 0.06],
+      whirlpoolPhase = -1,
+      maelstrom = null,
+      fire = null,
+      fireTime = 0,
     } = options;
 
     if (colorImage) {
@@ -1340,20 +1949,19 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
     const sinT = Math.sin(safeTilt);
     const cosT = Math.cos(safeTilt);
-    const capRadius = clamp(
-      (Math.max(width, height) * (0.80 + 0.58 * sinT)) / Math.max(radius, 1),
-      0.015,
-      0.996,
-    );
+    const rawSpan = (Math.max(width, height) * (0.85 + 0.55 * sinT)) / Math.max(radius, 1);
+    const capAngle = rawSpan >= 0.92
+      ? Math.PI * 0.92
+      : clamp(Math.asin(clamp(rawSpan, 0.015, 0.996)) + safeTilt * 0.85, 0.02, Math.PI * 0.92);
     const perspK = radius * perspectiveInvDistance(height, safeTilt);
-    const normalStrength = 2.4 + 2.6 * smoothstep(0.1, MAX_TILT_RAD, safeTilt);
+    const normalStrength = 2.2 + 2.4 * smoothstep(0.1, MAX_TILT_RAD, safeTilt);
 
     gl.uniform1f(u.uUseVertexDem, supportsVertexDem ? 1.0 : 0.0);
     gl.uniform4f(u.uDemRect, rect[0], rect[1], rect[2], rect[3]);
     gl.uniform2f(u.uViewport, width, height);
     gl.uniform2f(u.uCenter, center[0], center[1]);
     gl.uniform1f(u.uRadius, radius);
-    gl.uniform1f(u.uCapRadius, capRadius);
+    gl.uniform1f(u.uCapAngle, capAngle);
     gl.uniform1f(u.uYaw, view.yaw || 0);
     gl.uniform2f(u.uPitch, Math.cos(view.pitch || 0), Math.sin(view.pitch || 0));
     gl.uniform2f(u.uBearingTrig, Math.cos(safeBearing), Math.sin(safeBearing));
@@ -1365,6 +1973,22 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform1f(u.uNormalStrength, normalStrength);
     gl.uniform1f(u.uTiltFactor, safeTilt / MAX_TILT_RAD);
     gl.uniform3fv(u.uSkyColor, skyColor);
+    gl.uniform1f(u.uCloudMode, Number(cloudMode) || 0);
+    gl.uniform1f(u.uCloudTime, Number(cloudTime) || 0);
+    gl.uniform2f(u.uFogBand, fogBand?.[0] || 0, fogBand?.[1] || 0);
+    gl.uniform2f(u.uOrbitalClouds, orbitalClouds ? orbitalClouds[0] : 0, orbitalClouds ? orbitalClouds[1] : 0);
+    gl.uniform4f(u.uWhirlpool, whirlpool?.[0] ?? 0.5, whirlpool?.[1] ?? 0.5, whirlpool?.[2] ?? 0.04, whirlpool?.[3] ?? 0.06);
+    gl.uniform1f(u.uWhirlpoolPhase, Number.isFinite(whirlpoolPhase) ? whirlpoolPhase : -1);
+    const maelActive = maelstrom?.active && basemap === 'minimap' ? 1.0 : 0.0;
+    gl.uniform4f(
+      u.uMaelstrom,
+      maelActive,
+      Number(maelstrom?.time) || 0,
+      clamp(Number(maelstrom?.rift) || 0, 0, 1),
+      clamp(Number(maelstrom?.zoom) || 0, 0, 1),
+    );
+    gl.uniform4f(u.uTeldrassilFire, fire ? fire.u : 0, fire ? fire.v : 0, fire ? fire.rx : 0, fire ? fire.ry : 0);
+    gl.uniform2f(u.uTeldrassilGlow, fire ? fire.intensity : 0, Number(fireTime) || 0);
 
     // Overlay samplers reuse the caller's texture units 1-5 (regional, local, upper, native, city),
     // which sphere-surface.js has already populated; no rebinding is needed here.
@@ -1417,6 +2041,12 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
         if (mini?.tex) {
           gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
           gl.bindTexture(gl.TEXTURE_2D, mini.tex);
+          regionMix = 1;
+          minimapMix = 1;
+        } else if (worldTex) {
+          gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+          gl.bindTexture(gl.TEXTURE_2D, worldTex);
+          miniRect = [0, 0, 1, 1];
           regionMix = 1;
           minimapMix = 1;
         }

@@ -757,7 +757,41 @@ export function createArgusSurface(canvas, options) {
   const renderer = gl ? gpuRenderer(canvas, gl, null, argusModel, options) : softwareRenderer(canvas);
   const paintedFragment = (u, v) => fragmentAt(mask.pixels, u, v, argusModel);
   let tile;
+  let savedZoneImage;
+  let savedZonePlace;
+  let activeMiniKey = '';
   let lastDraw;
+
+  function buildZoneMinimapCanvas(img, placeId) {
+    const c = document.createElement('canvas');
+    c.width = 720;
+    c.height = 480;
+    const ctx = c.getContext('2d');
+    const cal = calibrateCascRegionRect(placeId, [0, 0, 1, 1]) || [0, 0, 1, 1];
+    ctx.drawImage(img, cal[0] * c.width, cal[1] * c.height, cal[2] * c.width, cal[3] * c.height);
+    const outline = zoneShorelines[placeId];
+    if (outline) {
+      const m = document.createElement('canvas');
+      m.width = c.width;
+      m.height = c.height;
+      const shape = m.getContext('2d');
+      shape.fill(new Path2D(outline));
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.filter = 'blur(6px)';
+      ctx.drawImage(m, 0, 0);
+    }
+    return c;
+  }
+
+  function zoneTileRect(place) {
+    if (!place?.anchor || !place.detailAnchor || !place.bounds) return null;
+    const span = Math.min(.38, (place.bounds[2] - place.bounds[0]) * 1.17);
+    const vertical = span * (480 / 720) * width / height;
+    const [u, v] = place.anchor;
+    const [a, b] = place.detailAnchor;
+    return [u - a * span, v - b * vertical, span, vertical];
+  }
+
   function projectArt(u, v, view) {
     if (paintedFragment(u, v) < 0) return [0, 0, -1];
     const point = pointOnCrust(u, v);
@@ -776,6 +810,9 @@ export function createArgusSurface(canvas, options) {
   return {
     zone(image, place) {
       tile = undefined;
+      savedZoneImage = image || null;
+      savedZonePlace = place || null;
+      activeMiniKey = '';
       if (!image || !place?.anchor || !place.detailAnchor) return;
       const index = paintedFragment(...place.anchor);
       if (index < 0) return;
@@ -787,8 +824,40 @@ export function createArgusSurface(canvas, options) {
       const outline = zoneShorelines[place.id];
       renderer.detail(outline ? cropZoneArt(image, outline) : image);
     },
-    draw(w, h, center, radius, view, light = lightDirection) {
-      lastDraw = [w, h, center, radius, view, light, tile];
+    draw(w, h, center, radius, view, light = lightDirection, minimapOverlay = null) {
+      let effectiveTile = tile;
+      if (minimapOverlay?.activeZone?.image && savedZonePlace && tile) {
+        const key = `z:${savedZonePlace.id}:${minimapOverlay.activeZone.image.src}`;
+        if (activeMiniKey !== key) {
+          renderer.detail(buildZoneMinimapCanvas(minimapOverlay.activeZone.image, savedZonePlace.id));
+          activeMiniKey = key;
+        }
+        effectiveTile = { ...tile, reveal: [0.45, 0.85] };
+      } else if (Array.isArray(minimapOverlay?.allZones) && minimapOverlay.allZones.length) {
+        const key = `w:${minimapOverlay.allZones.map(z => z.id).join(',')}`;
+        if (activeMiniKey !== key) {
+          const atlas = document.createElement('canvas');
+          atlas.width = width;
+          atlas.height = height;
+          const actx = atlas.getContext('2d');
+          for (const z of minimapOverlay.allZones) {
+            const rect = zoneTileRect(z.place);
+            if (!rect || !z.image) continue;
+            const zc = buildZoneMinimapCanvas(z.image, z.id);
+            actx.drawImage(zc, rect[0] * width, rect[1] * height, rect[2] * width, rect[3] * height);
+          }
+          renderer.detail(atlas);
+          activeMiniKey = key;
+        }
+        effectiveTile = { rect: [0, 0, 1, 1], reveal: [0.3, 0.7] };
+      } else if (activeMiniKey !== '') {
+        activeMiniKey = '';
+        if (savedZoneImage && savedZonePlace) {
+          const outline = zoneShorelines[savedZonePlace.id];
+          renderer.detail(outline ? cropZoneArt(savedZoneImage, outline) : savedZoneImage);
+        }
+      }
+      lastDraw = [w, h, center, radius, view, light, effectiveTile];
       renderer.draw(...lastDraw);
     },
     isLost: () => renderer.isLost?.() || false,

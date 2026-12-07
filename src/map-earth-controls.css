@@ -62,6 +62,12 @@
   border-radius: 999px;
 }
 
+/* Dual-state ON/OFF icons for 3D terrain relief and Map/Satellite basemap toggles */
+.earth-controls .earth-btn[aria-pressed="false"] .earth-icon--state-on,
+.earth-controls .earth-btn[aria-pressed="true"] .earth-icon--state-off {
+  display: none;
+}
+
 /* 3D relief badge typography */
 .earth-controls .earth-3d-label {
   font-size: 12.5px;

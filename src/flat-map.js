@@ -53,7 +53,13 @@ export function createFlatMap(canvas) {
         effect(context, left, top, w * density, h * density, time);
       }
       if (minimapOverlay?.image && Array.isArray(minimapOverlay.rect)) {
-        const [bx, by, bw, bh] = layers[0]?.rect || minimapOverlay.rect;
+        if (minimapOverlay.keepBase && layers.length) {
+          const { image, rect: [x, y, w, h] } = layers[0];
+          const [left, top] = projectFlat(x, y, focus, center, density);
+          context.globalAlpha = 1;
+          context.drawImage(image, left, top, w * density, h * density);
+        }
+        const [bx, by, bw, bh] = minimapOverlay.clipRect || layers[0]?.rect || minimapOverlay.rect;
         const [bLeft, bTop] = projectFlat(bx, by, focus, center, density);
         const [mx, my, mw, mh] = minimapOverlay.rect;
         const [mLeft, mTop] = projectFlat(mx, my, focus, center, density);
@@ -65,6 +71,39 @@ export function createFlatMap(canvas) {
         context.drawImage(minimapOverlay.image, mLeft, mTop, mw * density, mh * density);
         context.restore();
         context.globalAlpha = 1;
+        return;
+      }
+      if (Array.isArray(minimapOverlay?.zones) && minimapOverlay.zones.length) {
+        if (layers.length) {
+          const { image, rect: [x, y, w, h] } = layers[0];
+          const [left, top] = projectFlat(x, y, focus, center, density);
+          context.globalAlpha = 0.72;
+          context.drawImage(image, left, top, w * density, h * density);
+        }
+        context.globalAlpha = 1;
+        for (const z of minimapOverlay.zones) {
+          if (!z?.image || !Array.isArray(z.rect) || !Array.isArray(z.clipRect)) continue;
+          const [bx, by, bw, bh] = z.clipRect;
+          const [bLeft, bTop] = projectFlat(bx, by, focus, center, density);
+          const [mx, my, mw, mh] = z.rect;
+          const [mLeft, mTop] = projectFlat(mx, my, focus, center, density);
+          context.save();
+          context.beginPath();
+          if (z.ellipseClip) {
+            context.ellipse(
+              bLeft + bw * density * 0.5,
+              bTop + bh * density * 0.5,
+              bw * density * 0.49,
+              bh * density * 0.49,
+              0, 0, Math.PI * 2,
+            );
+          } else {
+            context.rect(bLeft, bTop, bw * density, bh * density);
+          }
+          context.clip();
+          context.drawImage(z.image, mLeft, mTop, mw * density, mh * density);
+          context.restore();
+        }
         return;
       }
       for (const { image, rect: [x, y, w, h], reveal } of layers) {

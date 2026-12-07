@@ -106,6 +106,49 @@ function buildIcons(doc) {
       '<path d="M4.25 10h11.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
       'earth-icon earth-icon--zoom-out',
     ),
+    // 2D flat layers icon (shown when 3D terrain relief is OFF)
+    terrainOff: () => createSvg(
+      doc,
+      '0 0 24 24',
+      20,
+      20,
+      '<path d="M12 5.2 3.5 9.8 12 14.4 20.5 9.8 12 5.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'
+      + '<path d="M4.5 14.4 12 18.4 19.5 14.4" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>',
+      'earth-icon earth-icon--state-off earth-icon--terrain-off',
+    ),
+    // 3D mountain peaks relief icon (shown when 3D terrain relief is ON)
+    terrainOn: () => createSvg(
+      doc,
+      '0 0 24 24',
+      20,
+      20,
+      '<path d="M2.8 17.5 8.9 7.6 13.4 14.2 16.4 10.3 21.2 17.5Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'
+      + '<path d="M6.8 11 8.9 7.6 11.1 10.8 9.6 10.1 8.4 11.2Z" fill="currentColor"/>'
+      + '<path d="M2.8 17.5h18.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+      'earth-icon earth-icon--state-on earth-icon--terrain-on',
+    ),
+    // Folded painted map icon (shown when Painted Artwork basemap is active / Satellite OFF)
+    mapArtwork: () => createSvg(
+      doc,
+      '0 0 24 24',
+      19,
+      19,
+      '<path d="M3.5 6.4 9 4.4 15 6.8 20.5 4.8V17.6L15 19.6 9 17.2 3.5 19.2Z" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>'
+      + '<path d="M9 4.4v12.8M15 6.8v12.8" stroke="currentColor" stroke-width="1.45" opacity="0.78"/>',
+      'earth-icon earth-icon--state-off earth-icon--map-artwork',
+    ),
+    // Orbital satellite icon (shown when In-Game Satellite minimap basemap is ON)
+    mapSatellite: () => createSvg(
+      doc,
+      '0 0 24 24',
+      20,
+      20,
+      '<rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1" transform="rotate(-45 12 12)" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6"/>'
+      + '<path d="M4.2 7.2 7.2 4.2 10.4 7.4 7.4 10.4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'
+      + '<path d="M13.6 16.6 16.6 13.6 19.8 16.8 16.8 19.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'
+      + '<path d="M14.8 9.2A4.6 4.6 0 0 1 19 4.8M14.4 12.2A7.5 7.5 0 0 1 20.4 6.2" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" opacity="0.88"/>',
+      'earth-icon earth-icon--state-on earth-icon--map-satellite',
+    ),
   };
 }
 
@@ -243,7 +286,7 @@ export function createEarthControls({
   recenterBtn.appendChild(icons.recenter());
   toolbar.appendChild(recenterBtn);
 
-  // 3. 3D / 2D Relief toggle circle.
+  // 3. 3D / 2D Relief toggle circle (flat layers icon when OFF, 3D mountain peaks icon when ON).
   const toggle3DBtn = createEl(doc, 'button', {
     type: 'button',
     className: 'earth-btn earth-btn--circle earth-btn--3d',
@@ -253,15 +296,11 @@ export function createEarthControls({
     'data-mode': '2d',
     title: 'Toggle 3D terrain relief',
   });
-  const badge3D = createEl(doc, 'span', {
-    className: 'earth-3d-label',
-    'aria-hidden': 'true',
-    textContent: '3D',
-  });
-  toggle3DBtn.appendChild(badge3D);
+  toggle3DBtn.appendChild(icons.terrainOff());
+  toggle3DBtn.appendChild(icons.terrainOn());
   toolbar.appendChild(toggle3DBtn);
 
-  // 3b. Basemap switch (painted artwork vs in-game minimap), like Google Earth satellite/map.
+  // 3b. Basemap switch (folded map icon when Artwork, orbital satellite icon when Satellite minimap).
   let basemapBtn = null;
   if (typeof onToggleBasemap === 'function') {
     basemapBtn = createEl(doc, 'button', {
@@ -273,11 +312,8 @@ export function createEarthControls({
       'data-basemap': 'artwork',
       title: 'Switch between painted artwork and in-game satellite minimap (works in 2D and 3D)',
     });
-    basemapBtn.appendChild(createEl(doc, 'span', {
-      className: 'earth-3d-label',
-      'aria-hidden': 'true',
-      textContent: 'MAP',
-    }));
+    basemapBtn.appendChild(icons.mapArtwork());
+    basemapBtn.appendChild(icons.mapSatellite());
     toolbar.appendChild(basemapBtn);
   }
 

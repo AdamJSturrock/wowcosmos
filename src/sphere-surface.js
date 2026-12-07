@@ -733,6 +733,9 @@ function gpuSurface(canvas, options = {}) {
   let cityRectNorm = null;
   let detailRectsNorm = [];
   let detailTrimmed = [0, 0, 0];
+  let savedCloudMode = 0;
+  let savedFogBand = defaultRetailFogBand;
+  let savedWhirlpool = whirlpoolTexture;
   let terrain3d = null;
   let contextLost = false;
   let lostAt = 0;
@@ -811,6 +814,8 @@ function gpuSurface(canvas, options = {}) {
 
   function applyTexture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
     savedBaseImage = base;
+    savedFogBand = band;
+    savedWhirlpool = vortex;
     gl.uniform2fv(locations.fogBand, band);
     gl.uniform4fv(whirlpoolLocation, vortex);
     const inputs = [base, ...detailSlots.map((_, index) => details[index]?.image), native?.image, undefined, cap];
@@ -838,8 +843,9 @@ function gpuSurface(canvas, options = {}) {
     nativeRectNorm = native ? [(native.rect[0] - left) / width, (native.rect[1] - top) / height, native.rect[2] / width, native.rect[3] / height] : null;
     detailRectsNorm = details.map(d => d?.rect ? [(d.rect[0] - left) / width, (d.rect[1] - top) / height, d.rect[2] / width, d.rect[3] / height] : [0, 0, 1, 1]);
     gl.uniform3f(locations.trimmed, ...detailTrimmed);
-    gl.uniform1f(locations.cloudMode, world === 'emerald-dream' ? 4 : world === 'draenor' ? 1 :
-      world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0);
+    savedCloudMode = world === 'emerald-dream' ? 4 : world === 'draenor' ? 1 :
+      world === 'unexplored' ? 2 : world === 'retail-unexplored' ? 3 : 0;
+    gl.uniform1f(locations.cloudMode, savedCloudMode);
     details.forEach(({ rect: [x, y, w, h] }, index) =>
       gl.uniform4f(rects[index], (x - left) / width, (y - top) / height, w / width, h / height));
   }
@@ -976,6 +982,15 @@ function gpuSurface(canvas, options = {}) {
             cityMix: hasCity ? Math.max(0, Math.min(1, cityMix)) : 0,
           },
           sun,
+          cloudMode: savedCloudMode,
+          cloudTime: time,
+          fogBand: savedFogBand,
+          orbitalClouds,
+          whirlpool: savedWhirlpool,
+          whirlpoolPhase: phase,
+          maelstrom: earth3d.maelstrom || null,
+          fire,
+          fireTime,
           clearColor: true,
           pixelRatio: ratio,
         });
